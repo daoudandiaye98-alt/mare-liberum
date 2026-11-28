@@ -168,7 +168,7 @@ export function createLens(h) {
     // that is gone is left out)
     async seenQuoteLines() {
       const xs = await lens.seenRecent(), out = [];
-      for (const x of xs) { if (!x?.id) continue; if ('fs' in x) { out.push(x); continue; } const r = await lens.seenRecord(x.id).catch(() => null); if (r) out.push(lineOf(r)); }
+      for (const x of xs) { if (!x?.id) continue; if ('fs' in x && 'lp' in x) { out.push(x); continue; } const r = await lens.seenRecord(x.id).catch(() => null); if (r) out.push(lineOf(r)); }
       return out;
     },
     // how many deal checks this node made today (UTC), free and paid: the number GET /deal shows beside how to call it; since

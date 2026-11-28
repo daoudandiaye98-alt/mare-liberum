@@ -162,7 +162,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an offer in another currency as the base', 'node/seen.mjs', 'filter((o) => o && !o.caution && o.currency === cur &&', 'filter((o) => o && !o.caution &&'],
     ['a page compared with nothing counted', 'node/seen.mjs', '  if (!xs.length) return null;\n  const low', '  if (!xs.length) return 0;\n  const low'],
     ['the premium in per cent of the page, not of the offer', 'node/seen.mjs', 'Math.round(((price - low) / low) * 1000)', 'Math.round(((price - low) / price) * 1000)'],
-    ['a line kept before 3.93 not read again', 'node/lens.mjs', "if ('fs' in x) { out.push(x); continue; }", "if ('lp' in x) { out.push(x); continue; }"],
+    ['a line kept before 3.93 not read again', 'node/lens.mjs', "if ('fs' in x && 'lp' in x) { out.push(x); continue; }", "if ('lp' in x) { out.push(x); continue; }"],
     ['the quote without its second sentence', 'node/seen.mjs', '<p id="first-store">${esc(fl)}</p>\n', ''],
     ['fewer than 3 stores without the line', 'node/seen.mjs', 'rec.elsewhere_found > 0 && rec.elsewhere_found < SEEN.few ?', 'false ?'],
     ['the deal check without compared', 'node/deal.mjs', "    compared: { stores: same.length, match: 'title' },\n", ''],
