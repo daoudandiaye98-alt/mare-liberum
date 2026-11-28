@@ -930,6 +930,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/## Ask a website, its docs or a PDF a question \(the pilot\)\n\n[^\n]*\n\n/g, '')
   // (and the reads of the Poppy file of 3.77 in /open.json, proven by tools/poppy-proof.mjs)
   .replace(/\n"poppy":\{\n[\s\S]*?"note":"reads of the Poppy file[^"]*"\n\},/g, '')
+  // (and the arrivals from an answer of 3.94 in /open.json, proven by tools/arrivals-proof.mjs)
+  .replace(/\n"arrivals":\{\n[\s\S]*?"rule":"A person counts as arriving from an answer[^"]*"\n\},/g, '')
   // (and what the treasury says of the keys since PR #84 and #89 – overage apart, the seats, the last sale, the credit –, proven by
   // tools/session-proof.mjs, tools/day-proof.mjs and tools/seat-credit-proof.mjs: everything between its source and its toll)
   .replace(/("source":"this node \(no database\): the sales since the node started")[\s\S]*?(,"toll":\{)/g, '$1$2')

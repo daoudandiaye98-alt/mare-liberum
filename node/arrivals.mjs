@@ -1,0 +1,112 @@
+// Mare Liberum · arrivals from an answer (since 3.94, "Die Ankunft aus der Antwort"). When an assistant (ChatGPT, Perplexity,
+// Gemini, Copilot, Grok, Claude, Meta AI) links a page of the sea in an answer and a person opens it, the sea counts that
+// arrival: the name of the assistant and the kind of page, once per network, assistant, kind of page and UTC day.
+//   who      a person in a browser who navigates to the page: connect's countable(m, 'go') (node/connect.mjs), so never the
+//            sea's own calls, crawlers, programs, driven browsers or prefetches
+//   from     the parameter utm_source names an assistant (the exact values in ARRIVAL.utm), or the Referer's host is one of
+//            the assistants' hosts (ARRIVAL.hosts); a Referer is read for its host only
+//   kept     only the assistant's name and the kind of page, as counts of a day (arrival:day:<YYYY-MM-DD>, kept nine days);
+//            never the Referer's path, the query, the address or the client string. A network is held in memory for the day
+//            as an HMAC under a key the process draws for itself and never writes down, as connect holds its presses
+//   same     the page itself is the same for everyone: an arrival changes no byte of what is answered
+//   shown    /funnel.json and /open.json, field arrivals: today by assistant and kind of page, the last seven days, one line
+// The module imports only connect's rule and the guard's network name; nothing here leads to the deal check or the flow.
+import { createHmac, randomBytes } from 'node:crypto';
+import { countable } from './connect.mjs';
+import { netKey } from './guard.mjs';
+
+export const ARRIVAL = Object.freeze({
+  // the values of utm_source that name an assistant (compared without case and outer spaces) and the name each is counted under
+  utm: Object.freeze({ 'chatgpt.com': 'chatgpt', chatgpt: 'chatgpt', 'perplexity.ai': 'perplexity', perplexity: 'perplexity', 'gemini.google.com': 'gemini', gemini: 'gemini', 'copilot.microsoft.com': 'copilot', 'copilot.com': 'copilot', copilot: 'copilot', 'grok.com': 'grok', grok: 'grok', 'claude.ai': 'claude', claude: 'claude', 'meta.ai': 'meta', 'meta ai': 'meta' }),
+  // the hosts of the assistants' answers, as a Referer names them
+  hosts: Object.freeze({ 'chatgpt.com': 'chatgpt', 'chat.openai.com': 'chatgpt', 'perplexity.ai': 'perplexity', 'www.perplexity.ai': 'perplexity', 'gemini.google.com': 'gemini', 'copilot.microsoft.com': 'copilot', 'copilot.com': 'copilot', 'grok.com': 'grok', 'claude.ai': 'claude', 'meta.ai': 'meta', 'www.meta.ai': 'meta' }),
+  // the names in the order a line gives them, with the words a person reads
+  names: Object.freeze([['chatgpt', 'ChatGPT'], ['perplexity', 'Perplexity'], ['gemini', 'Gemini'], ['copilot', 'Copilot'], ['grok', 'Grok'], ['claude', 'Claude'], ['meta', 'Meta AI']]),
+  // the kinds of page an arrival is counted on
+  doors: Object.freeze(['seen', 'series', 'quote', 'bfcm', 'history', 'buy', 'deal', 'atlas', 'home', 'trust', 'other']),
+  keepSeconds: 9 * 86400,
+  days: 7,
+  // at most this many networks a day are held in memory; past that nothing more is counted that day
+  limit: 50000,
+});
+
+const NAMES = new Set(ARRIVAL.names.map(([n]) => n));
+export const ARRIVAL_RULE = 'A person counts as arriving from an answer when a browser opens a page of the sea with utm_source naming an assistant or a Referer from an assistant\'s host: once per network (an IPv4 address or an IPv6 /64), assistant, kind of page and UTC day. Only the assistant\'s name and the kind of page are kept, never the link the person came from, the address or anything about the person. The sea\'s own calls, crawlers, programs, driven browsers and prefetches count nowhere, and the page is the same for everyone.';
+
+// The assistant an arrival came from: utm_source first, else the Referer's host; null for anything else.
+export function arrivalFrom({ utm, referer } = {}) {
+  const u = String(utm ?? '').trim().toLowerCase();
+  if (u && Object.hasOwn(ARRIVAL.utm, u)) return ARRIVAL.utm[u];
+  let host = '';
+  try { host = referer ? new URL(String(referer)).hostname.toLowerCase() : ''; } catch { host = ''; }
+  return host && Object.hasOwn(ARRIVAL.hosts, host) ? ARRIVAL.hosts[host] : null;
+}
+
+// The kind of page a path is (the path only, never its query).
+export function arrivalDoor(path) {
+  const p = String(path || '/').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  if (p === '/') return 'home';
+  if (/^\/seen\/quote(\.json)?$/.test(p)) return 'quote';
+  if (/^\/seen\/bfcm-2026(\.json)?$/.test(p)) return 'bfcm';
+  if (/^\/seen\/series(\/|$)/.test(p)) return 'series';
+  if (/^\/seen(\.json|\/|$)/.test(p)) return 'seen';
+  if (/^\/history(\.json|\/|$)/.test(p)) return 'history';
+  if (/^\/buy(\.json|\/|$)/.test(p)) return 'buy';
+  if (/^\/(x402\/)?deal(\/|$)/.test(p)) return 'deal';
+  if (/^\/atlas(\.json|\/|$)/.test(p)) return 'atlas';
+  if (/^\/(about|security|privacy|impressum|learn\.md)$/.test(p)) return 'trust';
+  return 'other';
+}
+
+const bump = (into, name, door, n = 1) => { const c = (into[name] ||= {}); c[door] = (Number(c[door]) || 0) + n; };
+const merge = (a, b) => { const o = {}; for (const src of [a, b]) for (const [name, ds] of Object.entries(src || {})) if (NAMES.has(name) && ds && typeof ds === 'object') for (const [d, n] of Object.entries(ds)) if (ARRIVAL.doors.includes(d)) bump(o, name, d, Number(n) || 0); return o; };
+const sumOf = (o) => Object.values(o || {}).reduce((s, ds) => s + Object.values(ds).reduce((t, n) => t + (Number(n) || 0), 0), 0);
+const byName = (o) => Object.fromEntries(Object.entries(o || {}).map(([name, ds]) => [name, Object.values(ds).reduce((t, n) => t + (Number(n) || 0), 0)]));
+
+// The one line a person and the Lotse read: the people of a day and the assistants they came from, most first.
+export function arrivalsLine(today) {
+  const counts = byName(today), total = sumOf(today), words = new Map(ARRIVAL.names);
+  const parts = ARRIVAL.names.map(([n]) => n).filter((n) => counts[n]).sort((a, b) => counts[b] - counts[a]).map((n) => `${words.get(n)} ${counts[n]}`);
+  return `People who came from an assistant's answer today: ${total}${parts.length ? ` (${parts.join(', ')})` : ''}.`;
+}
+
+// The counter of one node. kv: the node's store; now: the clock (ISO); key: the HMAC key for the networks of a day (drawn here
+// when not given, held in memory only).
+export function createArrivals(kv, { now = () => new Date().toISOString(), key = randomBytes(32), limit = ARRIVAL.limit } = {}) {
+  let day0 = '', held = new Set(), pend = {}, chain = Promise.resolve();
+  const dayKey = (d) => `arrival:day:${d}`;
+  const flush = () => (chain = chain.then(async () => {
+    const snap = pend; pend = {};
+    for (const [d, b] of Object.entries(snap)) {
+      try { await kv.set(dayKey(d), merge(await kv.get(dayKey(d)), b), ARRIVAL.keepSeconds); } catch { pend[d] = merge(pend[d], b); }
+    }
+  }).catch(() => {}));
+  return {
+    // m: what connect's rule reads (own, readOnly, kind, driven, mode, dest, purpose) and the address (ip); at: {path, utm, referer}
+    count(m, at = {}) {
+      if (!kv || !countable(m, 'go')) return false;
+      const name = arrivalFrom(at); if (!name) return false;
+      const door = arrivalDoor(at.path), d = now().slice(0, 10);
+      if (d !== day0) { day0 = d; held = new Set(); }
+      const h = createHmac('sha256', key).update(`${d}|${netKey(m.ip)}|${name}|${door}`).digest('base64url').slice(0, 22);
+      if (held.has(h) || held.size >= limit) return false;
+      held.add(h); bump((pend[d] ||= {}), name, door); flush(); return true;
+    },
+    settle: () => chain,
+    // today by assistant and kind of page, the last seven days by assistant, one line
+    async stats() {
+      await chain;
+      const today = now().slice(0, 10), days = Array.from({ length: ARRIVAL.days }, (_, i) => new Date(Date.parse(today) - i * 86400e3).toISOString().slice(0, 10));
+      const got = await Promise.all(days.map((d) => Promise.resolve(kv?.get(dayKey(d))).catch(() => null)));
+      const per = days.map((d, i) => merge(got[i], pend[d]));
+      const week = per.reduce((s, x) => merge(s, x), {});
+      return {
+        today: per[0], total_today: sumOf(per[0]),
+        last_7_days: { by_assistant: byName(week), total: sumOf(week), days: days.map((d, i) => ({ day: d, people: sumOf(per[i]) })) },
+        line: arrivalsLine(per[0]), rule: ARRIVAL_RULE,
+      };
+    },
+  };
+}
+const INST = new WeakMap();
+export const arrivalsOf = (kv) => { if (!kv) return null; let a = INST.get(kv); if (!a) INST.set(kv, (a = createArrivals(kv))); return a; };

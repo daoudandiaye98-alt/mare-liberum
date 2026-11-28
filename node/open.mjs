@@ -45,7 +45,8 @@ export const COSTS = [{ what: 'the server: one Hetzner CX23 (2 vCPU, 4 GB) behin
 // then the page says how long this node has run it. No day is written before it happened.
 const REPO = 'https://github.com/daoudandiaye98-alt/mare-liberum';
 export const RELEASES = [
-  ['3.93.0', null, null, 'what asking only one store costs, measured openly: /seen/quote and /seen/quote.json carry first_store (the mean and median premium of a product page over the lowest other store with the same item without a caution, the share where the page was the lowest, how many other stores were compared) in their second sentence #first-store; every deal check and every new price record says compared: {stores, match: \'title\'}, and a record with fewer than 3 other stores says that \'lowest found\' means lowest among these'],
+  ['3.94.0', null, null, 'arrivals from an answer: a person who opens a page of the sea from an assistant\'s answer (utm_source or a Referer from ChatGPT, Perplexity, Gemini, Copilot, Grok, Claude or Meta AI) is counted by the assistant\'s name and the kind of page only (a price record, the quote, the weekend balance, a price history, a buying page, the deal check, the atlas, the home page, the pages of trust), once per network and UTC day; /funnel.json and /open.json show arrivals (today, the last seven days, one line), and the page stays the same for everyone'],
+  ['3.93.0', '2026-11-28T19:45:02+01:00', 102, 'what asking only one store costs, measured openly: /seen/quote and /seen/quote.json carry first_store (the mean and median premium of a product page over the lowest other store with the same item without a caution, the share where the page was the lowest, how many other stores were compared) in their second sentence #first-store; every deal check and every new price record says compared: {stores, match: \'title\'}, and a record with fewer than 3 other stores says that \'lowest found\' means lowest among these'],
   ['3.92.0', '2026-11-28T18:48:22+01:00', 101, 'the way on from a price record: every record page /seen/<id> leads on right after the box with its price (this very page checked again with GET /deal?url=<that page>, free, saying so when no other store was found; today\'s offers and the price history of its kind of product, /buy/<need> and /history/<need>, only when the product\'s name names a need the sea watches; the weekend balance, while open the call that adds this very page to it, and the free key GET /session?as=key), /seen.json carries the same next once; the record as data stays unchanged with its SHA-256'],
   ['3.91.0', '2026-11-28T17:44:48+01:00', 100, 'add the page your person waits on: until the end of Cyber Monday GET /seen/bfcm-2026?add=<product page> measures a store\'s own product page at once (a deal check with its open record) and again every day until 30 Nov 2026, at most 3 pages a day per network; pages added without a Black Friday price stand apart in the weekend balance and are never counted, and /seen.json counts the adds (bfcm.adds)'],
   ['3.90.0', '2026-11-28T16:47:16+01:00', 99, 'the way on from a price history: GET /history/<need> and /history carry next before the readings (its offers /buy/<need>, the free price check GET /deal?url=<product page>, the weekend balance /seen/bfcm-2026 and the free key GET /session?as=key), a reader that asks for HTML gets a page with the lowest offer in its title and heading, and /atlas/countries and /atlas/country/<cc> carry next too'],
@@ -304,7 +305,7 @@ export function createOpen(h) {
 // sea: the flow (node/flow.mjs); ledger: the till and the steps through the sea (node/ledger.mjs). A part that does not
 // answer is left out and says so; nothing is guessed in its place.
 // toll (since 3.37): what the toll of the lossless levers brought in, from its own books (node/toll.mjs totals); tollOn: it acts
-export async function openOf({ sea, ledger, version, base, tools = [], toll = null, tollOn = false, poppy = null }) {
+export async function openOf({ sea, ledger, version, base, tools = [], toll = null, tollOn = false, poppy = null, arrivals = null }) {
   const safe = (f, fb = null) => Promise.resolve().then(f).catch(() => fb);
   const [work, visits, mcp, brain, areas, savings, pulse, treasury, flow, csvDays] = await Promise.all([safe(() => sea.workDays(OPEN.days), null),
     safe(() => sea.censusDays(OPEN.days), []), safe(() => sea.mcpTools(OPEN.days), null), safe(() => sea.brainStats(), null), safe(() => sea.areasLive(), null),
@@ -312,6 +313,8 @@ export async function openOf({ sea, ledger, version, base, tools = [], toll = nu
   const tt = toll ? await safe(toll, null) : null;
   // (since 3.77) the reads of the Poppy file today, by the name each reader gives itself (node/poppy.mjs)
   const pp = poppy ? await safe(poppy, null) : null;
+  // (since 3.94) people who came from an assistant's answer, by assistant and kind of page (node/arrivals.mjs)
+  const ar = arrivals ? await safe(arrivals, null) : null;
   const at = new Date().toISOString(), today = at.slice(0, 10), known = new Set(tools);
   const days = visits.map((d) => ({ day: d.day, recorded: !!d.kinds, today: d.day === today, kinds: d.kinds ? Object.fromEntries(KIND_ORDER.map((k) => [k, Number(d.kinds[k]) || 0])) : null }));
   const firstRecord = csvDays.find((d) => d.kinds)?.day || null;
@@ -342,6 +345,7 @@ export async function openOf({ sea, ledger, version, base, tools = [], toll = nu
       ...(tt ? { toll: { on: !!tollOn, settledUsd: tt.settledMicro / 1e6, payments: tt.payments, onItsWayUsd: tt.onItsWayMicro / 1e6, onItsWay: tt.onItsWay, todaySettledUsd: tt.todaySettledMicro / 1e6, todayPayments: tt.todayPayments, what: 'the toll of the lossless levers above 10,000 saved tokens per network and day (20 % of the saving at USD 2 per million tokens), settled over x402; exact to the millionth from the toll\'s own books in this node\'s state, apart from the paid route and never in the database\'s sales', rule: `${base}/engine#toll` } } : {}),
       what: 'Money the node itself counts: the paid route over x402 (POST /route, 0.02 USDC on Base), and since 3.37 the toll of the lossless levers (toll), apart. Money seen to arrive on chain counts; claims count apart as unconfirmed; tests and free samples never count as money', treasury: `${base}/treasury` },
     ...(pp ? { poppy: pp } : {}),
+    ...(ar ? { arrivals: { line: ar.line, today: ar.today, total_today: ar.total_today, last_7_days: ar.last_7_days, rule: ar.rule } } : {}),
     costs: COSTS.map((c) => ({ what: c.what, eurPerMonth: c.eurPerMonth, vatIncluded: c.vatIncluded, statedBy: c.statedBy })),
     releases: RELEASES, current: { version, released: RELEASES.find((r) => r.version === version)?.at || null },
     endpoints: ENDPOINTS.flatMap(([group, list]) => list.map(([path, what, since]) => ({ group, path, url: `${base}${path}`, what, ...(since ? { since } : {}) }))),
