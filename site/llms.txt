@@ -177,6 +177,8 @@ Put the deal check into your assistant: https://mareliberum.dev/for/bots (Markdo
 
 https://mareliberum.dev/.well-known/poppy.json follows the Personal Agent Protocol (Poppy) 1.0: protocol_version, organization (Mare Liberum, mareliberum.dev), and two APIs a personal agent may call without a login (no auth block): the OpenAPI description https://mareliberum.dev/openapi.json, whose first door for a person is the free deal check, and the MCP server https://mareliberum.dev/mcp. Reads of the file are counted per UTC day by the name each reader gives itself (/open.json, field poppy), never an address.
 
+Arrivals from an answer: a person who opens a page of the sea from an assistant's answer (utm_source naming the assistant, or a Referer from chatgpt.com, perplexity.ai, gemini.google.com, copilot.microsoft.com, grok.com, claude.ai or meta.ai) is counted per UTC day by the assistant's name and the kind of page only, once per network: https://mareliberum.dev/funnel.json and /open.json, field arrivals (today, the last seven days, one line). The page is the same for everyone; the link a person came from, the address and anything about the person are never kept.
+
 ## The free deal check first
 
 Any assistant that can open a link can check a price for its person: GET https://mareliberum.dev/deal?url=<product page>, free, no key, no account. Example: https://mareliberum.dev/deal?url=https%3A%2F%2Frandysshoes.com%2Fproducts%2Fwomens-clifton-9-white-white. /earn, /about and the agent card say so in their first lines; /earn.json and /about (JSON) lead with price_check, and the agent card's first skill is deal_check.
