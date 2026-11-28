@@ -177,6 +177,8 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     cheapest,
     elsewhere: shown,
     elsewhere_found: same.length,
+    // (since 3.93) how many other stores with the same item were compared, and how an offer counted as the same item (its title)
+    compared: { stores: same.length, match: 'title' },
     median: median != null ? { price: Math.round(median * 100) / 100, currency: want, of: all.length } : null,
     seen: memory,
     rules: DEAL_RULES,
