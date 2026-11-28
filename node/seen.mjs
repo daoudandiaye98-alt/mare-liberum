@@ -20,7 +20,7 @@
 
 // the sentence a record of the record book carries (node/book.mjs names it BOOK.said)
 export const BOOK_SAID = 'Made by the sea\'s own daily sample of product pages (at most 40 a day, the same watched pages every day, one read per store an hour, robots.txt respected), not by an agent\'s check.';
-export const SEEN = Object.freeze({ path: '/seen', keepDays: 90, perDay: 400, recent: 200, list: 60, index: 2, offers: 6, indexed: 2000, quoteMin: 10 });
+export const SEEN = Object.freeze({ path: '/seen', keepDays: 90, perDay: 400, recent: 200, list: 60, index: 2, offers: 6, indexed: 2000, quoteMin: 10, few: 3 });
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
@@ -61,7 +61,7 @@ export function recordOf(ans, { id, at, base = '', by } = {}) {
     store,
     ...(by === 'sea' ? { by: 'sea', sample: BOOK_SAID } : {}),
     verdict: { word: ans.verdict?.word || null, lines: (ans.verdict?.lines || []).map((l) => String(l).slice(0, 400)).slice(0, 8) },
-    elsewhere: offers, elsewhere_found: n, median: ans.median || null,
+    elsewhere: offers, elsewhere_found: n, compared: comparedOf(n), median: ans.median || null,
     seen_before: ans.seen?.checks ? { checks: ans.seen.checks, since: ans.seen.since, low: ans.seen.low, high: ans.seen.high } : { checks: 0 },
     indexable: n >= SEEN.index,
     how: `the deal check of Mare Liberum (${b}/deal): the product page read once (robots.txt respected), its price as its own structured data states it, the same item at other stores live from the Shopify Global Catalog, and the prices agents saw before`,
@@ -78,12 +78,29 @@ export function savingOf(rec) {
 }
 // whether the page states a list price of its own above the price it charges (a crossed-out price)
 export const claimsListPrice = (rec) => Number.isFinite(rec?.product?.list_price) && rec.product.list_price > rec.product.price;
-// the line /seen keeps of a record, newest first; since 3.73 also its saving (save) and its list price claim (lp), which the
-// quote counts
+// (since 3.93, "Der Ein-Laden-Aufschlag") what asking only the store on the page cost: how far the page's price stood above the
+// lowest other offer of the same item without a caution, in the same currency, in per cent of that offer. It is 0 when the page
+// was itself the lowest. It is null when the record compared the page with no other offer, only with offers flagged as far below
+// the others, or only in another currency: such a page is never counted, so a doubtful price never makes the premium
+export function firstStoreOf(rec) {
+  const p = rec?.product, price = p?.price, cur = p?.currency;
+  if (!(Number.isFinite(price) && price > 0) || !cur) return null;
+  const xs = (Array.isArray(rec.elsewhere) ? rec.elsewhere : []).filter((o) => o && !o.caution && o.currency === cur && Number.isFinite(o.price) && o.price > 0);
+  if (!xs.length) return null;
+  const low = Math.min(...xs.map((o) => o.price));
+  return price > low ? Math.round(((price - low) / low) * 1000) / 10 : 0;
+}
+// the line /seen keeps of a record, newest first; since 3.73 also its saving (save) and its list price claim (lp), since 3.93
+// its first-store premium (fs), which the quote counts
 export function lineOf(rec) {
   return { id: rec.id, at: rec.seen_at, name: rec.product.name, store: rec.store, price: rec.product.price, currency: rec.product.currency, word: rec.verdict.word,
-    n: rec.elsewhere_found, ix: rec.indexable, save: savingOf(rec), lp: claimsListPrice(rec), ...(rec.by ? { by: rec.by } : {}) };
+    n: rec.elsewhere_found, ix: rec.indexable, save: savingOf(rec), lp: claimsListPrice(rec), fs: firstStoreOf(rec), ...(rec.by ? { by: rec.by } : {}) };
 }
+// (since 3.93) how many other stores with the same item a deal check compared, and how an offer counted as the same item: the
+// deal check matches by the offer's title (node/deal.mjs DEAL_RULES), never by a guess; fewer than SEEN.few stores and the
+// record says that 'lowest found' means lowest among these
+export const comparedOf = (n) => ({ stores: Number.isFinite(n) ? n : 0, match: 'title' });
+export const FEW_STORES = 'Fewer than 3 other stores with the same item were compared; \'lowest found\' means lowest among these.';
 
 // the quote of the records (since 3.73, /seen/quote): of the newest records, how many product pages were cheaper elsewhere, the
 // median saving, how many pages state a list price of their own, apart for the records agents made and those of the sea's own
@@ -95,7 +112,22 @@ function tallyOf(xs) {
   const compared = xs.filter((x) => x.word === 'cheaper-elsewhere' || x.word === 'lowest-found'), cheaper = xs.filter((x) => x.word === 'cheaper-elsewhere');
   const saves = cheaper.map((x) => x.save).filter((v) => Number.isFinite(v) && v > 0), lp = xs.filter((x) => x.lp === true).length;
   return { records: xs.length, compared: compared.length, cheaper_elsewhere: cheaper.length, lowest_here: compared.length - cheaper.length, no_comparison: xs.length - compared.length,
-    cheaper_share_pct: pct(cheaper.length, compared.length), median_saving_pct: medianOf(saves), savings_counted: saves.length, list_price_stated: lp, list_price_share_pct: pct(lp, xs.length) };
+    cheaper_share_pct: pct(cheaper.length, compared.length), median_saving_pct: medianOf(saves), savings_counted: saves.length, list_price_stated: lp, list_price_share_pct: pct(lp, xs.length), first_store: firstStoreTally(xs) };
+}
+// (since 3.93) the first-store premium of the lines: only pages compared with at least one other offer without a caution in
+// their own currency count; the mean and median premium, the share that was itself the lowest, and how many other stores the
+// counted pages were compared with (the median, and the share with 3 or more)
+function firstStoreTally(xs) {
+  const ys = xs.filter((x) => Number.isFinite(x.fs) && x.fs >= 0), fs = ys.map((x) => x.fs);
+  const mean = fs.length ? Math.round((fs.reduce((a, b) => a + b, 0) / fs.length) * 10) / 10 : null;
+  return { pages: ys.length, premium_mean_pct: mean, premium_median_pct: medianOf(fs), at_lowest_share_pct: pct(ys.filter((x) => x.fs === 0).length, ys.length),
+    stores_median: medianOf(ys.map((x) => x.n)), three_plus_share_pct: pct(ys.filter((x) => Number.isFinite(x.n) && x.n >= SEEN.few).length, ys.length) };
+}
+// the sentence of the quote on the premium, with its anchor #first-store
+export function firstStoreLine(q) {
+  const f = q?.all?.first_store;
+  if (!f?.pages) return 'No page was compared with another store without a caution yet: what asking only one store costs appears with the first such record.';
+  return `Asking only the store on the page cost on average ${f.premium_mean_pct} % more than the lowest other store with the same item (median ${f.premium_median_pct} %; ${f.pages} page${f.pages === 1 ? '' : 's'}; in the median ${f.stores_median} other store${f.stores_median === 1 ? '' : 's'} compared).`;
 }
 export function quoteOf(list) {
   const xs = (Array.isArray(list) ? list : []).filter((x) => x && /^[0-9a-f]{16}$/.test(String(x.id || ''))).slice(0, SEEN.recent);
@@ -114,18 +146,24 @@ export function quoteLead(q) {
   return `Of the newest ${q.of} open price record${q.of === 1 ? '' : 's'}${span}, ${a.compared} compared the page with other stores and ${a.cheaper_elsewhere} found it cheaper elsewhere.${save} ${a.list_price_stated} of ${q.of} page${q.of === 1 ? '' : 's'} stated a list price of their own above the price charged.`;
 }
 const QUOTE_HOW = 'Counted from the newest open price records only, never from who asked: a page is compared when the deal check found the same item in stock at another store; it is cheaper elsewhere when one of them was lower. The saving is how far below the page the lowest other offer without a caution was (an offer flagged as far below the others is left out). A list price is the crossed-out price the page states for itself. Records of the sea\'s own daily sample are counted apart.';
-export const quoteJson = (list, base) => { const b = String(base || '').replace(/\/+$/, ''), q = quoteOf(list); return { what: 'the quote of the open price records: how often a checked product page was cheaper elsewhere, the median saving and how many pages state a list price', ...q, headline: quoteHeadline(q), lead: quoteLead(q), how: QUOTE_HOW, indexable: q.all.compared >= SEEN.quoteMin, records: `${b}${SEEN.path}.json`, page: `${b}${SEEN.path}/quote`, make_one: `${b}/deal?url=<product page>` }; };
+const FIRST_HOW = 'The first-store premium of a page is how far its price stood above the lowest other offer of the same item without a caution, in the same currency, in per cent of that offer; 0 when the page was itself the lowest. Pages compared with no other offer, or only with offers flagged as far below the others, are not counted.';
+export const quoteJson = (list, base) => { const b = String(base || '').replace(/\/+$/, ''), q = quoteOf(list); return { what: 'the quote of the open price records: how often a checked product page was cheaper elsewhere, the median saving, how many pages state a list price and what asking only the store on the page cost', ...q, headline: quoteHeadline(q), lead: quoteLead(q), first_store: { ...q.all.first_store, line: firstStoreLine(q), how: FIRST_HOW, at: `${b}${SEEN.path}/quote#first-store` }, how: QUOTE_HOW, indexable: q.all.compared >= SEEN.quoteMin, records: `${b}${SEEN.path}.json`, page: `${b}${SEEN.path}/quote`, make_one: `${b}/deal?url=<product page>` }; };
 export function quotePage(list, base) {
   const b = String(base || '').replace(/\/+$/, ''), q = quoteOf(list), H = quoteHeadline(q), lead = quoteLead(q);
   const robots = q.all.compared >= SEEN.quoteMin ? '' : '<meta name="robots" content="noindex,follow">';
   const cell = (v, suf = '') => (v == null ? '–' : `${esc(String(v))}${suf}`);
   const row = (label, t) => `<tr><td>${esc(label)}</td><td class="n">${t.records}</td><td class="n">${t.compared}</td><td class="n">${t.cheaper_elsewhere}${t.compared ? ` <small>(${cell(t.cheaper_share_pct, ' %')})</small>` : ''}</td><td class="n">${cell(t.median_saving_pct, ' %')}</td><td class="n">${t.list_price_stated}</td></tr>`;
-  const data = { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Quote of the open price records · Mare Liberum', description: `${H}. ${lead}`, url: `${b}${SEEN.path}/quote`, license: 'https://creativecommons.org/licenses/by/4.0/', creator: { '@type': 'Organization', name: 'Mare Liberum', url: b || 'https://mareliberum.dev' }, distribution: { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${b}${SEEN.path}/quote.json` } };
+  const fl = firstStoreLine(q), fcell = (t) => { const f = t.first_store; return `<tr><td>${esc(t === q.all ? 'all' : t === q.by.agent ? 'made by agents\' checks' : 'the sea\'s daily sample')}</td><td class="n">${f.pages}</td><td class="n">${cell(f.premium_mean_pct, ' %')}</td><td class="n">${cell(f.premium_median_pct, ' %')}</td><td class="n">${cell(f.at_lowest_share_pct, ' %')}</td><td class="n">${cell(f.stores_median)}</td></tr>`; };
+  const data = { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Quote of the open price records · Mare Liberum', description: `${H}. ${lead}`, url: `${b}${SEEN.path}/quote`,
+    variableMeasured: ['product pages cheaper elsewhere (percent of pages compared)', 'median saving at the lowest other store (percent)', 'first-store premium (percent)'], license: 'https://creativecommons.org/licenses/by/4.0/', creator: { '@type': 'Organization', name: 'Mare Liberum', url: b || 'https://mareliberum.dev' }, distribution: { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${b}${SEEN.path}/quote.json` } };
   return `${head(`${H} | Mare Liberum`, lead, `${b}${SEEN.path}/quote`, `${robots}<link rel="alternate" type="application/json" href="${esc(`${b}${SEEN.path}/quote.json`)}">${ld(data)}`)}
 <body><main><h1>${esc(H)}</h1>
 <p class="lead">${esc(lead)}</p>
+<p id="first-store">${esc(fl)}</p>
 <table><thead><tr><th>Records</th><th>All</th><th>Compared</th><th>Cheaper elsewhere</th><th>Median saving</th><th>List price stated</th></tr></thead><tbody>${row('all', q.all)}${row('made by agents\' checks', q.by.agent)}${row('the sea\'s daily sample', q.by.sea)}</tbody></table>
 <p><small>${esc(QUOTE_HOW)}</small></p>
+<h2>What asking only one store cost</h2><table><thead><tr><th>Records</th><th>Pages counted</th><th>Mean premium</th><th>Median premium</th><th>The page was the lowest</th><th>Other stores compared (median)</th></tr></thead><tbody>${fcell(q.all)}${fcell(q.by.agent)}${fcell(q.by.sea)}</tbody></table>
+<p><small>${esc(FIRST_HOW)} Before you answer with one store's price, check it: the answer says how many stores with the same item were compared.</small></p>
 <h2>Check a price before your person buys</h2><p>Every deal check of a product page adds a record to this quote:</p>
 <pre>GET ${esc(b)}/deal?url=&lt;product page&gt;</pre>
 <p><small>The records themselves: <a href="${SEEN.path}">the newest</a> · this quote as data: <a href="${SEEN.path}/quote.json">JSON</a> (CC BY 4.0). Mare Liberum vouches for no store, never pays and never holds money.</small></p>
@@ -189,7 +227,8 @@ export function recordPage(rec, base, next = '') {
 ${next ? `${next}
 ` : ''}${rec.by === 'sea' ? `<p><small>${esc(rec.sample || BOOK_SAID)}</small></p>
 ` : ''}<h2>What the deal check found</h2><ul class="v">${rec.verdict.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
-${rows ? `<h2>The same item at other stores</h2><table><thead><tr><th>Store</th><th>Price</th><th></th></tr></thead><tbody>${rows}</tbody></table><p><small>${rec.elsewhere_found} matching offer${rec.elsewhere_found === 1 ? '' : 's'} in stock found${rec.median ? ` · median of all prices ${esc(money(rec.median.price, rec.median.currency))} (of ${rec.median.of})` : ''}</small></p>` : '<p class="mut">No matching offer at another Shopify store was found at that minute.</p>'}
+${rec.elsewhere_found > 0 && rec.elsewhere_found < SEEN.few ? `<p id="few-stores"><small>${esc(FEW_STORES)}</small></p>
+` : ''}${rows ? `<h2>The same item at other stores</h2><table><thead><tr><th>Store</th><th>Price</th><th></th></tr></thead><tbody>${rows}</tbody></table><p><small>${rec.elsewhere_found} matching offer${rec.elsewhere_found === 1 ? '' : 's'} in stock found${rec.median ? ` · median of all prices ${esc(money(rec.median.price, rec.median.currency))} (of ${rec.median.of})` : ''}</small></p>` : '<p class="mut">No matching offer at another Shopify store was found at that minute.</p>'}
 ${rec.seen_before.checks ? `<p><small>Before this check agents saw this product ${rec.seen_before.checks} time${rec.seen_before.checks === 1 ? '' : 's'} through the sea since ${esc(String(rec.seen_before.since).slice(0, 10))}: lowest ${esc(money(rec.seen_before.low?.price, rec.seen_before.low?.currency))}, highest ${esc(money(rec.seen_before.high?.price, rec.seen_before.high?.currency))}.</small></p>` : ''}
 <h2>Check it again</h2><p>Prices move, above all on sale days. A new check reads the page again and leaves a new record if anything changed:</p>
 <pre>GET ${esc(rec.check_again)}</pre>

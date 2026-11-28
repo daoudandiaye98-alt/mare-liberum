@@ -163,11 +163,12 @@ export function createLens(h) {
       return [...(Array.isArray(own) ? own : []), ...(await lens.seenRecent()).filter((x) => x?.ix)].filter((x) => x && /^[0-9a-f]{16}$/.test(String(x.id)) && String(x.at || '') >= since && !seen.has(x.id) && seen.add(x.id))
         .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, SEEN.indexed).map((x) => ({ id: x.id, at: x.at, ix: true }));
     },
-    // (since 3.73) the newest records as the quote counts them: a line kept before 3.73 has no saving or list price yet, so its
-    // record is read once more and its line made again from it (a record that is gone is left out)
+    // (since 3.73) the newest records as the quote counts them: a line kept before 3.93 has no first-store premium yet (one kept
+    // before 3.73 neither a saving nor a list price), so its record is read once more and its line made again from it (a record
+    // that is gone is left out)
     async seenQuoteLines() {
       const xs = await lens.seenRecent(), out = [];
-      for (const x of xs) { if (!x?.id) continue; if ('lp' in x) { out.push(x); continue; } const r = await lens.seenRecord(x.id).catch(() => null); if (r) out.push(lineOf(r)); }
+      for (const x of xs) { if (!x?.id) continue; if ('fs' in x) { out.push(x); continue; } const r = await lens.seenRecord(x.id).catch(() => null); if (r) out.push(lineOf(r)); }
       return out;
     },
     // how many deal checks this node made today (UTC), free and paid: the number GET /deal shows beside how to call it; since
