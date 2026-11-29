@@ -7,6 +7,7 @@
 
 import { parseNeed, decide, stepsFor, slim } from './decide.mjs';
 import { checkedDecision, strongOnly } from './decidecheck.mjs';
+import { hotAdd } from './freshlane.mjs';
 import { SEED_SERVICES } from './services.mjs';
 import { createEco } from './eco.mjs';
 import { createWork } from './work.mjs';
@@ -131,7 +132,7 @@ export function memoryKv() {
 
 // route(text, {kind, limit}) -> entries from the sea · entryOf(id) -> one entry or null · base() -> public address of this node
 // seed(name) -> what the open ledger remembers ('traces' map, 'head' list); a sea that lost its live memory starts again from there
-export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch }) {
+export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB }) {
   const ledger = {}; const fromLedger = (name, empty) => { if (!(name in ledger)) { try { ledger[name] = seed?.(name) || null; } catch { ledger[name] = null; } } return ledger[name] ? structuredClone(ledger[name]) : empty; };
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
@@ -277,6 +278,8 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       if (compact && !verified && !ctx?.tide && !a.fresh && (ask.kind || 'merchant') === 'merchant' && ask.budget == null && !ask.region && !c.size && !c.colour && !c.for) {
         const slug = slugOf(need), snap = (await kv.get(`tide:${slug}`)) || (topic !== need ? await kv.get(`tide:${slugOf(topic)}`) : null);
         const age = snap?.t ? (Date.now() - Date.parse(snap.t)) / 60000 : Infinity;
+        // (since 3.97) a need the current reads goes to the front of the hot list, so the tide asks it again soon (node/freshlane.mjs)
+        if (snap?.need) { const hot = (await kv.get('tide:hot')) || []; if (hot[0] !== snap.need) await kv.set('tide:hot', hotAdd(hot, snap.need), 2 * DAY); }
         if (snap?.url && age < FAST_MIN) {
           if (!quiet) { await api.carry(ask).catch(() => 0); if (counted) await emit({ type: 'ask', id, by: ask.by, name: ask.name, text: need, fast: true }); }
           const pick = strip({ title: snap.title, price: snap.price, currency: snap.currency, store: snap.store, url: snap.url, checkout: snap.url, entry: snap.entry });
@@ -285,7 +288,8 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
           const steps = stepsFor(decision.pick, await api.services(), base0);
           // (since 3.95) the decision carries its free check, the offers this reading holds and a sentence (node/decidecheck.mjs)
           const fastOut = { decision: strip({ ...decision, asOf: snap.t, minutes: Math.round(age), seenFrom: seen?.places ? `${seen.places} places (${seen.at})` : undefined }) };
-          const checked = checkedDecision(fastOut, { base: base0, need, fast: true, cheap: snap.cheap, checkedAt: snap.t });
+          const checked = checkedDecision(fastOut, { base: base0, need, fast: true, cheap: snap.cheap, checkedAt: snap.t, minutes: age });
+          if (checked.decision?.stale) await update(`decide:stale:${now().slice(0, 10)}`, 9 * DAY, (n) => (Number(n) || 0) + 1, () => true);
           return strip({ ask: { id, need }, fast: true, decision: checked.decision, steps, live: `${base0}/decide?${new URLSearchParams({ need, fresh: '1' })}`, answers: quiet ? undefined : `GET /ask/${id}`, notice: SEA_NOTICE });
         }
       }
@@ -531,7 +535,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       return { residents: cards.length, namedResidentsWithOffers: cards.filter((c) => !isGuest(c)).length, guests: cards.filter(isGuest).length, houseResidents: cards.filter((c) => !isGuest(c) && isHouse(c)).length, tracedEntries: Object.keys(await traceMap()).length, visitorsToday: cen, last24h: { asks: last.filter((e) => e.type === 'ask').length, answers: last.filter((e) => e.type === 'answer').length, marks: last.filter((e) => e.type === 'mark').length, entered: last.filter((e) => e.type === 'enter').length, tides: last.filter((e) => e.type === 'tide').length, notes: last.filter((e) => e.type === 'note').length, jobs: last.filter((e) => e.type === 'job').length, seals: last.filter((e) => e.type === 'seal').length, knocks: last.filter((e) => e.type === 'knock').length, buoyWork: last.filter((e) => e.type === 'buoy').length, whales: last.filter((e) => e.type === 'whale').length, brevets: last.filter((e) => e.type === 'brevet').length, reflexes: last.filter((e) => e.type === 'reflex').length, learned: last.filter((e) => e.type === 'learn').length }, eco: await api.ecoPulse(), buoys: await api.workPulse() };
     },
   };
-  Object.assign(api, createEco({ kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY }));
+  Object.assign(api, createEco({ kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY, freeMB }));
   Object.assign(api, createWork({ kv, update, emit, resident, push, allow, SeaError, clean, strip, now, num, https, toks, sha, overlap, DAY }));
   Object.assign(api, createAtlantis({ kv, update, emit, resident, allow, api, living, SeaError, clean, strip, rid, now, DAY }));
   Object.assign(api, createLens({ kv, update, api, living, SeaError, allow, clean, strip, now, https, sha, emit, resident, DAY, shopAll }));

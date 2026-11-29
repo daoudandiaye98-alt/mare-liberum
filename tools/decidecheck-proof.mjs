@@ -17,6 +17,12 @@
 //   same     every field of the decision that was there before stays as it was (pick, why, rule, asOf, steps)
 //   door     through the node: GET /decide carries check_price and say; a person who opens /decide from ChatGPT's answer counts
 //            as an arrival at the door decide
+//   fresh    (3.97) a fast answer read more than two hours ago carries stale: true and its sentence begins with "Read <n> hours
+//            ago; prices may have moved. Check now, free: check_price.", at most 280 characters and whole, its reasons byte for
+//            byte as before; 30 minutes and exactly 120 minutes old say nothing; each stale answer is counted for the day; a
+//            need /decide was asked for goes to the front of the hot list by the current's own words, and on a stated clock
+//            the tide asks the two oldest hot needs older than 90 minutes first, never with 800 MB of free memory or less, never
+//            after 30 Nov 2026
 //   told     llms.txt says what the decision carries; proof:decidecheck in package.json
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/decidecheck-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
@@ -38,7 +44,7 @@ globalThis.fetch = async (u) => { throw new Error(`the proof does not use the ne
 for (const k of ['error', 'warn', 'info']) console[k] = () => {};
 
 const { DECIDE_CHECK, kernOf, matchOf, conditionOf, productPage, checkPrice, checkedDecision } = await imp('decidecheck.mjs');
-const { createFlow, memoryKv } = await imp('flow.mjs'), { slugOf } = await imp('needs.mjs');
+const { createFlow, memoryKv } = await imp('flow.mjs'), { slugOf } = await imp('needs.mjs'), { FRESH, staleOf, hotPick, aheadOn } = await imp('freshlane.mjs');
 const BASE = 'https://mare.test', ago = (min) => new Date(Date.now() - min * 60e3).toISOString();
 
 // every number the sentence names, the time of day and the link aside, must be a price an offer of the answer carries
@@ -218,10 +224,70 @@ await proof('through the node: GET /decide carries the check, and a person from 
   } finally { try { rmSync(dir, { recursive: true, force: true }); } catch {} }
 });
 
+console.log('fresh');
+// 3.97: on 29 Nov 2026 the fast lane answered from readings five to six hours old and did not say so
+const LEAD3 = 'Read 3 hours ago; prices may have moved. Check now, free: check_price. ';
+await proof('a fast answer read three hours ago says so first, ends whole, and its reasons stay as they were', async () => {
+  const { kv, sea } = seaWith(), need = 'robot vacuum';
+  await kv.set(`tide:${slugOf(need)}`, fastSnap(need, { t: ago(180) }), 86400);
+  const r = await sea.ask({ need, compact: true }, { ip: '203.0.113.30' }), d = r.decision, t = d.say.text;
+  assert.equal(r.fast, true); assert.equal(d.stale, true); assert.equal(d.stale_rule, FRESH.rule);
+  assert.ok(t.startsWith(LEAD3), t); assert.ok(t.length <= DECIDE_CHECK.sayMax && t.endsWith(' Nobody pays for a place.'), t);
+  assert.doesNotMatch(t, /Compare free before you buy/, 'the free check is said once, at the start');
+  assert.deepEqual(d.why, ['read 180 minutes ago at the store\'s own catalog', 'lowest price seen then: 119.99 USD'], 'the reasons byte for byte');
+  assert.equal(d.minutes, 180); assert.ok(d.check_price); backedText(d, [3]);
+  assert.equal(Number(await kv.get(`decide:stale:${new Date().toISOString().slice(0, 10)}`)), 1, 'the stale answer is counted for the day');
+  const t2 = (await sea.tides({})).fast_lane; assert.equal(t2.stale_served_today, 1); assert.equal(t2.hot, 1); assert.equal(t2.ahead_until, FRESH.until);
+});
+await proof('30 minutes and exactly 120 minutes old say nothing; 121 minutes say two hours; a live answer is never stale', async () => {
+  for (const [min, word] of [[30, null], [120, null], [121, 'Read 2 hours ago'], [479, 'Read 8 hours ago']]) {
+    const out = { decision: { pick: { title: 'Robot Vacuum X', price: 199.99, currency: 'USD', store: 'A', url: 'https://a.example/products/x' }, why: [`read ${min} minutes ago at the store's own catalog`], asOf: ago(min) } };
+    const d = checkedDecision(out, { base: BASE, need: 'robot vacuum', fast: true, checkedAt: ago(min), minutes: min }).decision;
+    if (word) { assert.equal(d.stale, true, String(min)); assert.ok(d.say.text.startsWith(`${word}; prices may have moved.`), d.say.text); }
+    else { assert.equal(d.stale, undefined, String(min)); assert.doesNotMatch(d.say.text, /^Read /); assert.match(d.say.text, /Compare free before you buy/); }
+  }
+  const live = checkedDecision({ decision: { pick: { title: 'Robot Vacuum X', price: 199.99, currency: 'USD', store: 'A', url: 'https://a.example/products/x' }, why: [] } }, { base: BASE, need: 'robot vacuum', minutes: 600 }).decision;
+  assert.equal(live.stale, undefined, 'asked the stores now: never stale'); assert.equal(staleOf(undefined), null);
+});
+await proof('a stale reading with a long store name, a weak pick and an unbacked price still fits and ends whole', async () => {
+  for (const store of ['S', LONG_STORE, 'S'.repeat(90)]) for (const min of [121, 300, 470]) {
+    const out = { decision: { pick: { title: shelf['e-reader'][0].title, price: 39.98, currency: 'USD', store, url: 'https://atx.example/products/me-reader-jr' }, why: ['lowest price seen then: 19.99 USD'], asOf: ago(min) } };
+    const d = checkedDecision(out, { base: BASE, need: 'e-reader', fast: true, minutes: min }).decision, t = d.say.text;
+    assert.ok(t.length <= DECIDE_CHECK.sayMax && t.endsWith(' Nobody pays for a place.'), `${store.length}/${min}: ${t}`);
+    assert.ok(t.startsWith(`Read ${Math.round(min / 60)} hours ago; prices may have moved. Check now, free: check_price. No clear match`), t);
+  }
+});
+await proof('a need /decide was asked for goes to the front of the hot list, in the current\'s own words; a need without a reading does not', async () => {
+  const { kv, sea } = seaWith();
+  await kv.set(`tide:${slugOf('robot vacuum')}`, fastSnap('robot vacuum'), 86400); await kv.set(`tide:${slugOf('e-reader')}`, fastSnap('e-reader', { title: 'Kobo Clara e-Reader' }), 86400);
+  await sea.ask({ need: 'Robot Vacuum', compact: true }, { ip: '203.0.113.31' }); await sea.ask({ need: 'e-reader', compact: true }, { ip: '203.0.113.31' });
+  await sea.ask({ need: 'Robot Vacuum', compact: true }, { ip: '203.0.113.31' }); await sea.ask({ need: 'flux capacitor deluxe', compact: true }, { ip: '203.0.113.31' });
+  assert.deepEqual(await kv.get('tide:hot'), ['robot vacuum', 'e-reader']);
+});
+// a stated clock: Date and Date.now say 29 Nov 2026, 12:00 UTC (or the given time) while `fn` runs
+const atClock = async (iso, fn) => { const Real = Date, at = Real.parse(iso); globalThis.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [at])); } static now() { return at; } };
+  try { return await fn(); } finally { globalThis.Date = Real; } };
+await proof('on a stated clock the tide asks the two oldest hot needs older than 90 minutes first; not with too little memory, not after 30 Nov', async () => {
+  const NOW = '2026-11-29T12:00:00.000Z', minus = (m) => new Date(Date.parse(NOW) - m * 60e3).toISOString();
+  const run = async (iso, mb) => atClock(iso, async () => {
+    const kv = memoryKv(), sea = createFlow({ kv, route: async () => [], entryOf: async () => null, log: () => {}, shop: null, shopAll, profile: `${BASE}/ucp/agent.json`, freeMB: () => mb });
+    for (const [need, m] of [['robot vacuum', 200], ['e-reader', 300], ['bluetooth speaker', 100], ['wireless earbuds', 30]]) await kv.set(`tide:${slugOf(need)}`, { ...fastSnap(need), t: minus(m) }, 86400);
+    await kv.set('tide:hot', ['wireless earbuds', 'bluetooth speaker', 'robot vacuum', 'e-reader'], 86400);
+    return (await sea.tide({}, { ip: 'tide' })).refreshed.map((x) => x.slug);
+  });
+  const first = await run(NOW, 2000);
+  assert.deepEqual(first.slice(0, 2), [slugOf('e-reader'), slugOf('robot vacuum')], first.join(','));
+  assert.ok(!first.includes(slugOf('wireless earbuds')) || first.indexOf(slugOf('wireless earbuds')) > 1, 'a fresh hot need does not ride ahead');
+  const tight = await run(NOW, 500); assert.ok(!tight.slice(0, 2).includes(slugOf('e-reader')), `800 MB or less: nothing ahead (${tight.join(',')})`);
+  const later = await run('2026-12-01T12:00:00.000Z', 2000); assert.ok(!later.slice(0, 2).includes(slugOf('e-reader')), `after 30 Nov: nothing ahead (${later.join(',')})`);
+  assert.equal(aheadOn('2026-11-30', 801), true); assert.equal(aheadOn('2026-12-01', 4000), false); assert.equal(aheadOn('2026-11-29', NaN), false);
+  assert.deepEqual(hotPick(['a', 'b'], { a: { t: minus(91) }, b: { t: minus(89) } }, Date.parse(NOW)), ['a']);
+});
+
 console.log('told');
 await proof('llms.txt says what the decision carries; package.json runs this proof', async () => {
   const llms = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8');
-  for (const w of ['The decision checks itself (since 3.95)', 'check_price', 'unbacked: true', 'say.text', 'Nobody pays for a place.']) assert.ok(llms.includes(w), w);
+  for (const w of ['The decision checks itself (since 3.95)', 'check_price', 'unbacked: true', 'say.text', 'Nobody pays for a place.', 'The fast lane says its age (since 3.97)', 'stale: true']) assert.ok(llms.includes(w), w);
   assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts['proof:decidecheck'], 'node tools/decidecheck-proof.mjs');
 });
 
@@ -247,6 +313,16 @@ if (!process.argv.includes('--no-controls')) {
     ['the sentence cut after its last words again (before 3.96.1)', 'node/decidecheck.mjs', 'return `${clip(body(steps[steps.length - 1]), DECIDE_CHECK.sayMax - END.length)}${END}`;', 'return `${body(steps[steps.length - 1])}${END}`.slice(0, DECIDE_CHECK.sayMax);'],
     ['the store\'s name never shortened', 'node/decidecheck.mjs', "at ${clip(pick.store || 'the store', s)}:", "at ${clip(pick.store || 'the store', 40)}:"],
     ['the spare sentence never giving way', 'node/decidecheck.mjs', "const spare = !cheaper && !elsewhere.length && (Boolean(unbacked) || match.strength === 'weak');", 'const spare = false;'],
+    ['an old reading not said (before 3.97)', 'node/decidecheck.mjs', 'const stale = fast ? staleOf(minutes) : null;', 'const stale = null;'],
+    ['stale only past eight hours', 'node/freshlane.mjs', 'Number(minutes) <= FRESH.staleMin) return null;', 'Number(minutes) <= 480) return null;'],
+    ['the reasons changed by the hint', 'node/decidecheck.mjs', '...(stale ? { stale: true, stale_rule: FRESH.rule } : {})', '...(stale ? { stale: true, stale_rule: FRESH.rule, why: [stale.lead] } : {})'],
+    ['the stale answer not counted', 'node/flow.mjs', "if (checked.decision?.stale) await update(`decide:stale:", "if (false) await update(`decide:stale:"],
+    ['the hot list never written', 'node/flow.mjs', "if (hot[0] !== snap.need) await kv.set('tide:hot', hotAdd(hot, snap.need), 2 * DAY);", ''],
+    ['the caller\'s own words in the hot list', 'node/flow.mjs', 'hotAdd(hot, snap.need)', 'hotAdd(hot, need)'],
+    ['hot needs never ahead in the tide', 'node/eco.mjs', 'for (const n of hotPick(hot, snaps, Date.now())) if (!pick.includes(n)) pick.push(n);', ''],
+    ['the tide ahead with too little memory', 'node/freshlane.mjs', ' && Number.isFinite(freeMB) && freeMB > FRESH.freeMB;', ';'],
+    ['a fresh hot need ahead too', 'node/freshlane.mjs', '.filter(({ s }) => s?.t && age(s) > FRESH.hotMin)', '.filter(({ s }) => s?.t)'],
+    ['the age left out of llms.txt', 'site/llms.txt', 'The fast lane says its age (since 3.97)', 'The fast lane'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-decidecheck-ctl-'));

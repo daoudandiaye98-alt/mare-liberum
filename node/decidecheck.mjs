@@ -16,8 +16,12 @@
 //                sentence says plainly that it belongs to an item that is not listed
 //   say          one sentence for the person, at most 280 characters, every number in it taken from this answer
 //                (since 3.96.1 it always ends whole: a long store name, the spare sentence and the title give way first)
+//   stale        (since 3.97) a fast answer whose reading is older than two hours carries stale: true, and its sentence begins
+//                with how many hours ago it was read and the free check (node/freshlane.mjs); its reasons stay as they were
 // Everything here is pure: node/flow.mjs passes the answer, the base address and, in the fast lane, the reading of the
 // current. Nothing here pays, nothing points at /mcp/app or at a paid door, and the order of the offers stays the stores'.
+
+import { FRESH, staleOf } from './freshlane.mjs';
 
 export const DECIDE_CHECK = Object.freeze({
   sayMax: 280,
@@ -104,7 +108,7 @@ export function reasonLow(why, pick) {
 }
 
 // the sentence for the person, built only from the fields of this answer, at most DECIDE_CHECK.sayMax characters
-export function sayOf({ need, pick, match, condition, elsewhere, unbacked, check, checkedAt, fast }) {
+export function sayOf({ need, pick, match, condition, elsewhere, unbacked, check, checkedAt, fast, stale = null }) {
   const cheaper = elsewhere.find((o) => o.currency === pick.currency && o.price < pick.price);
   const at = hhmm(checkedAt);
   const END = ' Nobody pays for a place.';
@@ -116,7 +120,8 @@ export function sayOf({ need, pick, match, condition, elsewhere, unbacked, check
   const spare = !cheaper && !elsewhere.length && (Boolean(unbacked) || match.strength === 'weak');
   const low = unbacked ? ` A lower price (${money(unbacked.price, unbacked.currency)}) was seen for an item not listed here.` : '';
   const cond = CONDITION_WORD[condition] && !lower(pick.title).replace(/-/g, ' ').includes(CONDITION_WORD[condition]) ? `, ${CONDITION_WORD[condition]}` : '';
-  const body = ({ n, link, s = 40, said = true, compare = true, k = 40 }) => `${lead(k)}${clip(pick.title, n)}${cond} at ${clip(pick.store || 'the store', s)}: ${money(pick.price, pick.currency)}, from the store's catalog${at ? `, read ${at}` : ''}.${said ? ` ${mid(s)}` : ''}${low}${check && compare ? ` Compare free before you buy: ${link ? check : 'check_price'}.` : ''}`;
+  // a stale reading opens the sentence with its age and the free check, so the pointer at the end is not said twice
+  const body = ({ n, link, s = 40, said = true, compare = true, k = 40 }) => `${stale ? stale.lead : ''}${lead(k)}${clip(pick.title, n)}${cond} at ${clip(pick.store || 'the store', s)}: ${money(pick.price, pick.currency)}, from the store's catalog${at ? `, read ${at}` : ''}.${said ? ` ${mid(s)}` : ''}${low}${check && compare && !stale ? ` Compare free before you buy: ${link ? check : 'check_price'}.` : ''}`;
   // the link first gives way, then the store's name shortens, then the sentence that no store was compared (when it is
   // spare), then the title, then the pointer to check_price (the field stays in the answer) and the need in the lead
   const steps = [{ n: 80, link: true }, { n: 60, link: true }, { n: 80, link: false }, { n: 60, link: false },
@@ -130,7 +135,7 @@ export function sayOf({ need, pick, match, condition, elsewhere, unbacked, check
 
 // a decide answer with its check: the decision gains check_price, compared, elsewhere, match, condition, say and, when its
 // reasons name a lower price whose offer it does not hold, unbacked; every other field stays as it was
-export function checkedDecision(out, { base = '', need = '', fast = false, cheap = null, checkedAt, others = [] } = {}) {
+export function checkedDecision(out, { base = '', need = '', fast = false, cheap = null, checkedAt, minutes, others = [] } = {}) {
   const d = out?.decision, pick = d?.pick;
   if (!pick || num(pick.price) == null) return out;
   const pickKey = keyOf(pick), low = fast ? reasonLow(d.why, pick) : null;
@@ -145,9 +150,10 @@ export function checkedDecision(out, { base = '', need = '', fast = false, cheap
   const unbacked = low && !backed ? low : null;
   const match = matchOf(need, pick.title), condition = conditionOf(pick), check = checkPrice(base, pick.url || pick.checkout);
   const at = checkedAt || out.decision.asOf || new Date().toISOString();
-  const text = sayOf({ need, pick, match, condition, elsewhere, unbacked, check, checkedAt: at, fast });
+  const stale = fast ? staleOf(minutes) : null;
+  const text = sayOf({ need, pick, match, condition, elsewhere, unbacked, check, checkedAt: at, fast, stale });
   const added = { check_price: check, compared: { stores: new Set(elsewhere.map((o) => o.store || o.url)).size, how: fast ? 'fast lane: one reading of the store catalogs' : 'asked the stores now' },
-    elsewhere, match, condition, ...(unbacked ? { unbacked: true } : {}), say: { text, checked_at: at }, check_rule: DECIDE_CHECK.rule };
+    elsewhere, match, condition, ...(unbacked ? { unbacked: true } : {}), ...(stale ? { stale: true, stale_rule: FRESH.rule } : {}), say: { text, checked_at: at }, check_rule: DECIDE_CHECK.rule };
   return { ...out, decision: { ...d, ...added } };
 }
 
