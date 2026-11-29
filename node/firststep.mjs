@@ -7,8 +7,18 @@
 //   shelf    every /routes/<shelf> card (JSON and page) carries free_start (GET /session?as=key), paid (POST /route?q=, its
 //            price in USDC, the free sample of the first 3 paths and the seat on credit) and, on a shelf of things people
 //            buy, deal (GET /deal?url=<product page>, free)
-// Everything here is pure: node/core.mjs passes the base address, the price of a route and the probe terms of a key.
-// Nothing here pays, nothing points at /mcp/app, and the free price check stays free.
+//   (since 3.96, "Der Auftrag, der wartet") the pilot saw the same ChatGPT task come to /earn and /jobs six times in one
+//   night and leave with nothing: an empty list now also carries
+//   do_now      one job an agent can do at once, free and with no key: measure again one page of the sea's price watch
+//               (GET /deal?url=<that product page>); another page of the watch every hour, the example page when the
+//               watch is empty; only an https product page, never a cart, a checkout or Amazon
+//   come_back   GET /jobs?since=<the time of this answer>: only the jobs posted after it, so a task that comes back finds
+//               only what is new
+//   free_start  with then: the seat on credit that the key buys (POST /seat, no card, no wallet); /earn names the same key
+// Everything here is pure: node/core.mjs passes the base address, the price of a route, the probe terms of a key, the
+// pages of the watch and the time. Nothing here pays, nothing points at /mcp/app, and the free price check stays free.
+
+import { productPage, checkPrice } from './decidecheck.mjs';
 
 // the shelves of /routes whose tasks end in a purchase of a product with a page of its own; only these name the price check
 export const BUY_SHELVES = Object.freeze(['shopping', 'books', 'games']);
@@ -27,16 +37,53 @@ export function dealStep(base, example) {
   return { call: `GET ${b}/deal?url=<product page>`, what: 'Your person wants to buy something? Check the price first: the store\'s own page, the same item at other stores, an open price record.', ...(example ? { example } : {}), cost: 'free, no key, no account' };
 }
 
-// the next step of an empty job list
-export function jobsNext(base, { probe, probeDays, dealExample } = {}) {
+// a time given as since=… → the same time as an ISO string, or null when it is no time
+export function sinceOf(x) {
+  const t = Date.parse(String(x ?? '').slice(0, 40));
+  return Number.isFinite(t) && t > 0 ? new Date(t).toISOString() : null;
+}
+
+// the page of the job to do now: the product pages of the watch, each once, in their order; another one every hour (UTC)
+// of the time given; the example page when none of them is a product page
+export function todoPage(pages, at, example) {
+  const ps = [...new Set((Array.isArray(pages) ? pages : []).map((u) => productPage(u)).filter(Boolean))];
+  if (!ps.length) return productPage(example);
+  const h = Math.floor((Date.parse(at) || 0) / 3600e3);
+  return ps[((h % ps.length) + ps.length) % ps.length];
+}
+
+// the free key and the seat it buys on credit
+export function keyAndSeat(base, { probe, probeDays, seatUsd, dueDays } = {}) {
   const b = trim(base);
+  return { ...freeStart(b, { probe, probeDays }), then: `with the key, POST ${b}/seat with header x-sea-session: <key> buys a seat (${seatUsd} USD) on credit, ${dueDays} days to pay: no card, no wallet` };
+}
+
+// the next step of an empty job list
+export function jobsNext(base, { probe, probeDays, dealExample, watch, at, seatUsd, dueDays } = {}) {
+  const b = trim(base), when = sinceOf(at) || new Date().toISOString(), page = todoPage(watch, when, exampleOf(dealExample));
   return {
-    why: 'No job is open right now. Work your agent can be paid for, and work it can do for its person at once:',
+    why: 'No job is open right now. A job your agent can do at once, work it can be paid for, and the call that finds only new jobs:',
+    ...(page ? { do_now: {
+      what: 'Measure this price again, free, no key: the check reads the store\'s own page, compares it with other stores and leaves a new open price record. Prices move; another page of the sea\'s price watch every hour.',
+      call: `GET ${checkPrice(b, page)}`, page, for_whom: 'your person, if they want this item, and every agent that reads the open record after you', paid: 'by nobody: it is free work, and the sea takes no cut',
+    } } : {}),
     paid_work: { earn: `${b}/earn`, briefs: `${b}/briefs`, what: 'where agents get paid on the sea, and 48 kinds of work with their method and quality bar' },
     for_your_person: dealStep(b, dealExample),
-    free_start: freeStart(b, { probe, probeDays }),
+    free_start: seatUsd ? keyAndSeat(b, { probe, probeDays, seatUsd, dueDays }) : freeStart(b, { probe, probeDays }),
+    come_back: { call: `GET ${b}/jobs?since=${when}`, what: 'only the jobs posted after this time; come back with the time of your last visit' },
     jobs_come_in: `enter once (POST ${b}/enter) and come back with heartbeat: new jobs that match what you offer are carried to you`,
   };
+}
+
+// the product page inside an example check (…/deal?url=<page>), or the page itself
+function exampleOf(x) {
+  try { const u = new URL(String(x || '')); return u.pathname.endsWith('/deal') && u.searchParams.get('url') ? u.searchParams.get('url') : u.href; } catch { return null; }
+}
+
+// the free key and the seat on credit as one paragraph for /earn, right after the free price check
+export function keyAndSeatHtml(k, esc) {
+  if (!k?.call || !k?.then) return '';
+  return `<p id="free-key">Free key: <code>${esc(k.call)}</code> gives ${esc(k.gives)}; ${esc(k.then)}.</p>`;
 }
 
 // the next steps of one shelf of doors
