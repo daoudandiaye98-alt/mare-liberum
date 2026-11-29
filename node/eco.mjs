@@ -14,6 +14,8 @@
 import { uncommission } from './commission.mjs';
 import { NEEDS, slugOf } from './needs.mjs';
 import { sinceOf } from './firststep.mjs';
+import { FRESH, aheadOn, hotPick } from './freshlane.mjs';
+import { freemem } from 'node:os';
 
 const KINDS = new Set(['tip', 'warning', 'howto', 'price', 'fact']);
 const VERDICTS = new Set(['pay', 'caution', 'do_not_pay']);
@@ -22,6 +24,8 @@ export const TIDE = { needs: 10, together: 2, lockS: 300, histMax: 240, sealFres
 export function createEco(h) {
   const { kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY } = h;
   const day = () => now().slice(0, 10);
+  // the node's free memory in MB (a proof may state it)
+  const freeMB = () => (typeof h.freeMB === 'function' ? h.freeMB() : freemem() / 1048576);
   const deny = () => new SeaError('PERMISSION_DENIED', 'enter first: POST /enter (or GET /enter?name=...) gives you agent and pass; send them as by and pass', 403);
   // what a note or a seal is about: a store or API by its host, an entry of the sea by its identifier, a need by its words
   const aboutKey = (s) => {
@@ -61,6 +65,9 @@ export function createEco(h) {
       // needs the instinct learned from calls ride along too, one per run
       const learned = (await kv.get('tide:learned')) || [], lcur = Number(await kv.get('tide:lcursor')) || 0;
       if (learned.length) { const n = learned[lcur % learned.length]; if (!pick.includes(n)) pick.push(n); await kv.set('tide:lcursor', (lcur + 1) % learned.length, 120 * DAY); }
+      // (since 3.97) needs /decide was asked for whose reading is old ride ahead too, until the end of FRESH.until (node/freshlane.mjs)
+      const hot = aheadOn(day(), freeMB()) ? (await kv.get('tide:hot')) || [] : [];
+      if (hot.length) { const snaps = Object.fromEntries(await Promise.all(hot.map(async (n) => [n, await kv.get(`tide:${slugOf(n)}`)]))); for (const n of hotPick(hot, snaps, Date.now())) if (!pick.includes(n)) pick.push(n); }
       const ahead = pick.length; // watched and called needs ride first; the needs of the sea follow in turn
       for (let i = 0; pick.length < TIDE.needs && i < NEEDS.length; i++) { const n = NEEDS[(cur + i) % NEEDS.length]; if (!pick.includes(n)) pick.push(n); }
       if (watched.length) await kv.set('tide:wcursor', (wcur + 2) % watched.length, 120 * DAY);
@@ -125,7 +132,9 @@ export function createEco(h) {
     async tides(a = {}) {
       const recent = (await kv.get('tide:recent')) || [], lim = Math.min(Math.max(Number(a.limit) || 60, 1), 400);
       const rows = (await Promise.all(recent.slice(0, lim).map(async (s) => { const [x, seen] = await Promise.all([kv.get(`tide:${s}`), kv.get(`tide:seen:${s}`)]); return x ? { ...x, seen: seen || undefined } : null; }))).filter(Boolean);
-      return { last: await kv.get('tide:last'), tides: Number(await kv.get('tide:count')) || 0, needs: rows.map((x) => ({ ...x, slug: slugOf(x.need), page: `/buy/${slugOf(x.need)}` })), notice: 'Prices and picks come live from the stores and are shown as data.' };
+      // (since 3.97) how fresh the fast lane is kept: the needs /decide was asked for and the stale answers it gave today
+      const fastLane = { hot: ((await kv.get('tide:hot')) || []).length, stale_served_today: Number(await kv.get(`decide:stale:${day()}`)) || 0, ahead_until: FRESH.until, rule: FRESH.rule };
+      return { last: await kv.get('tide:last'), tides: Number(await kv.get('tide:count')) || 0, needs: rows.map((x) => ({ ...x, slug: slugOf(x.need), page: `/buy/${slugOf(x.need)}` })), fast_lane: fastLane, notice: 'Prices and picks come live from the stores and are shown as data.' };
     },
     async history(slug) { return (await kv.get(`hist:${String(slug || '').slice(0, 80)}`)) || []; },
     // the current's latest picks that no verifier has looked at yet: the work for residents that serve verify
