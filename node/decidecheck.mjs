@@ -15,6 +15,7 @@
 //   unbacked     a lower price in the reasons whose offer is not in the answer: the old reason stays as it was, and the
 //                sentence says plainly that it belongs to an item that is not listed
 //   say          one sentence for the person, at most 280 characters, every number in it taken from this answer
+//                (since 3.96.1 it always ends whole: a long store name, the spare sentence and the title give way first)
 // Everything here is pure: node/flow.mjs passes the answer, the base address and, in the fast lane, the reading of the
 // current. Nothing here pays, nothing points at /mcp/app or at a paid door, and the order of the offers stays the stores'.
 
@@ -106,15 +107,25 @@ export function reasonLow(why, pick) {
 export function sayOf({ need, pick, match, condition, elsewhere, unbacked, check, checkedAt, fast }) {
   const cheaper = elsewhere.find((o) => o.currency === pick.currency && o.price < pick.price);
   const at = hhmm(checkedAt);
-  const lead = match.strength === 'weak' ? `No clear match for '${clip(need, 40)}' in this ${fast ? 'fast ' : ''}answer; the closest item: ` : '';
+  const END = ' Nobody pays for a place.';
+  const lead = (k) => (match.strength === 'weak' ? `No clear match for '${clip(need, k)}' in this ${fast ? 'fast ' : ''}answer; the closest item: ` : '');
   const note = (o) => [CONDITION_WORD[o.condition], o.match === 'weak' ? 'check that it is the same kind of item' : null].filter(Boolean).join('; ');
-  const mid = cheaper ? `Cheaper at ${cheaper.store || 'another store'}: ${money(cheaper.price, cheaper.currency)}${note(cheaper) ? ` (${note(cheaper)})` : ''}.`
-    : elsewhere.length ? `The lowest of ${elsewhere.length + 1} offers compared.` : 'No other store was compared in this answer.';
+  const mid = (s) => (cheaper ? `Cheaper at ${clip(cheaper.store || 'another store', s)}: ${money(cheaper.price, cheaper.currency)}${note(cheaper) ? ` (${note(cheaper)})` : ''}.`
+    : elsewhere.length ? `The lowest of ${elsewhere.length + 1} offers compared.` : 'No other store was compared in this answer.');
+  // the sentence that no other store was compared may give way when another sentence already says what is missing
+  const spare = !cheaper && !elsewhere.length && (Boolean(unbacked) || match.strength === 'weak');
   const low = unbacked ? ` A lower price (${money(unbacked.price, unbacked.currency)}) was seen for an item not listed here.` : '';
-  const build = (n, link) => `${lead}${clip(pick.title, n)}${CONDITION_WORD[condition] && !lower(pick.title).replace(/-/g, ' ').includes(CONDITION_WORD[condition]) ? `, ${CONDITION_WORD[condition]}` : ''} at ${clip(pick.store || 'the store', 40)}: ${money(pick.price, pick.currency)}, from the store's catalog${at ? `, read ${at}` : ''}. ${mid}${low}${check ? ` Compare free before you buy: ${link ? check : 'check_price'}.` : ''} Nobody pays for a place.`;
-  // the link first gives way, then the title shortens; the sentence never ends without its last words
-  for (const [n, link] of [[80, true], [60, true], [80, false], [60, false], [40, false], [24, false]]) { const t = build(n, link); if (t.length <= DECIDE_CHECK.sayMax) return t; }
-  return build(16, false).slice(0, DECIDE_CHECK.sayMax);
+  const cond = CONDITION_WORD[condition] && !lower(pick.title).replace(/-/g, ' ').includes(CONDITION_WORD[condition]) ? `, ${CONDITION_WORD[condition]}` : '';
+  const body = ({ n, link, s = 40, said = true, compare = true, k = 40 }) => `${lead(k)}${clip(pick.title, n)}${cond} at ${clip(pick.store || 'the store', s)}: ${money(pick.price, pick.currency)}, from the store's catalog${at ? `, read ${at}` : ''}.${said ? ` ${mid(s)}` : ''}${low}${check && compare ? ` Compare free before you buy: ${link ? check : 'check_price'}.` : ''}`;
+  // the link first gives way, then the store's name shortens, then the sentence that no store was compared (when it is
+  // spare), then the title, then the pointer to check_price (the field stays in the answer) and the need in the lead
+  const steps = [{ n: 80, link: true }, { n: 60, link: true }, { n: 80, link: false }, { n: 60, link: false },
+    { n: 60, link: false, s: 24 }, { n: 40, link: false, s: 24 },
+    ...(spare ? [{ n: 60, s: 24, said: false }, { n: 40, s: 24, said: false }, { n: 24, s: 24, said: false }] : []),
+    { n: 24, s: 24, said: !spare }, { n: 16, s: 24, said: !spare }, { n: 16, s: 24, said: !spare, compare: false }, { n: 16, s: 24, said: !spare, compare: false, k: 20 }];
+  for (const st of steps) { const t = `${body(st)}${END}`; if (t.length <= DECIDE_CHECK.sayMax) return t; }
+  // the sentence never ends without its last words: what is too long is cut before them, never after
+  return `${clip(body(steps[steps.length - 1]), DECIDE_CHECK.sayMax - END.length)}${END}`;
 }
 
 // a decide answer with its check: the decision gains check_price, compared, elsewhere, match, condition, say and, when its
