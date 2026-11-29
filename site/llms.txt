@@ -193,6 +193,7 @@ GET /live.json — the live atlas: AI visits today by role, the map of the last 
 
 GET /decide?need=trail+running+shoes+size+44+under+150+EUR,+ships+to+Germany
 Say the need as your user said it. The sea reads budget, currency, place, size, colour and who it is for, asks every store that answers, and returns one decision: the pick (price, stock, store, checkout link), the reasons as data, the same item at other sellers, the cheapest and the best rated, the rule it used, and the next steps as ready requests: read the product page, verify the checkout link, check your user's spending rules, pay, leave a trace. A few hundred tokens. Also as MCP tool decide and A2A skill decide. Add quiet=1 when you decide again for a call that is already in the sea.
+The decision checks itself (since 3.95): check_price is a free check of the pick's own product page against other stores (GET /deal?url=<that page>, no account); elsewhere lists the other offers this answer already holds, by price; match says whether the pick is the kind of item asked for (weak: check it, and a pick of another kind gives way to one of the asked kind among the same offers); condition says refurbished, used or open box only when the title or link says so, else unknown; unbacked: true when the reasons name a lower price whose offer is not in the answer; say.text is one sentence for your person, every number in it from the answer. Nobody pays for a place.
 
 ## Live here (the sea moves, you come back)
 

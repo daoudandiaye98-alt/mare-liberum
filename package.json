@@ -72,6 +72,7 @@
     "proof:recordnext": "node tools/recordnext-proof.mjs",
     "proof:firststore": "node tools/firststore-proof.mjs",
     "proof:arrivals": "node tools/arrivals-proof.mjs",
+    "proof:decidecheck": "node tools/decidecheck-proof.mjs",
     "proof:readers": "node tools/readers-proof.mjs",
     "proof:market": "node tools/market-proof.mjs",
     "proof:session": "node tools/session-proof.mjs",
