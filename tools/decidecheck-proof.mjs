@@ -17,6 +17,8 @@
 //   same     every field of the decision that was there before stays as it was (pick, why, rule, asOf, steps)
 //   door     through the node: GET /decide carries check_price and say; a person who opens /decide from ChatGPT's answer counts
 //            as an arrival at the door decide
+//   whole    (3.99.1) a stale weak pick with an unbacked price says the lower price whole: without the time of the reading
+//            and, when there is no room, with the short lead "No clear match; the closest item:"
 //   fresh    (3.97) a fast answer read more than two hours ago carries stale: true and its sentence begins with "Read <n> hours
 //            ago; prices may have moved. Check now, free: check_price.", at most 280 characters and whole, its reasons byte for
 //            byte as before; 30 minutes and exactly 120 minutes old say nothing; each stale answer is counted for the day; a
@@ -43,7 +45,7 @@ const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
 globalThis.fetch = async (u) => { throw new Error(`the proof does not use the network: ${String(u?.url ?? u).slice(0, 80)}`); };
 for (const k of ['error', 'warn', 'info']) console[k] = () => {};
 
-const { DECIDE_CHECK, kernOf, matchOf, conditionOf, productPage, checkPrice, checkedDecision } = await imp('decidecheck.mjs');
+const { DECIDE_CHECK, kernOf, matchOf, conditionOf, productPage, checkPrice, checkedDecision, sayOf } = await imp('decidecheck.mjs');
 const { createFlow, memoryKv } = await imp('flow.mjs'), { slugOf } = await imp('needs.mjs'), { FRESH, staleOf, hotPick, aheadOn } = await imp('freshlane.mjs');
 const BASE = 'https://mare.test', ago = (min) => new Date(Date.now() - min * 60e3).toISOString();
 
@@ -257,6 +259,22 @@ await proof('a stale reading with a long store name, a weak pick and an unbacked
     assert.ok(t.startsWith(`Read ${Math.round(min / 60)} hours ago; prices may have moved. Check now, free: check_price. No clear match`), t);
   }
 });
+await proof('a stale weak pick with an unbacked price says the lower price whole, without the time of the reading (3.99.1)', async () => {
+  for (const store of ['S', LONG_STORE, 'S'.repeat(90)]) for (const min of [121, 300, 440, 470]) {
+    const out = { decision: { pick: { title: shelf['e-reader'][0].title, price: 39.98, currency: 'USD', store, url: 'https://atx.example/products/me-reader-jr' }, why: ['lowest price seen then: 19.99 USD'], asOf: ago(min) } };
+    const d = checkedDecision(out, { base: BASE, need: 'e-reader', fast: true, minutes: min }).decision, t = d.say.text;
+    assert.ok(t.length <= DECIDE_CHECK.sayMax && t.endsWith(' Nobody pays for a place.'), `${store.length}/${min}: ${t}`);
+    assert.ok(t.includes('A lower price (19.99 USD) was seen for an item not listed here.'), `${store.length}/${min}: ${t}`);
+    assert.doesNotMatch(t, / UTC\./, 'the age is said at the start, the time of the reading not again');
+    assert.match(t, /check_price\. No clear match(;| for 'e-reader')/); assert.ok(d.say.checked_at, 'the time stays in the answer');
+  }
+  // when no step is short enough, what is too long is cut before the last words, never after (the rule of 3.96.1)
+  const over = sayOf({ need: 'e-reader', pick: { title: 'T', price: 1, currency: 'USD', store: 'S' }, match: { strength: 'weak' }, condition: 'unknown', elsewhere: [],
+    unbacked: null, check: null, checkedAt: null, fast: true, stale: { lead: `${'w'.repeat(300)} ` } });
+  assert.ok(over.length <= DECIDE_CHECK.sayMax && over.endsWith(' Nobody pays for a place.'), over);
+  const fresh = checkedDecision({ decision: { pick: { title: shelf['e-reader'][0].title, price: 39.98, currency: 'USD', store: 'S', url: 'https://atx.example/products/me-reader-jr' }, why: ['lowest price seen then: 19.99 USD'], asOf: ago(30) } }, { base: BASE, need: 'e-reader', fast: true, minutes: 30 }).decision;
+  assert.match(fresh.say.text, /, read \d\d:\d\d UTC\./, 'a fresh answer still says when it was read'); assert.match(fresh.say.text, /^No clear match for 'e-reader'/);
+});
 await proof('a need /decide was asked for goes to the front of the hot list, in the current\'s own words; a need without a reading does not', async () => {
   const { kv, sea } = seaWith();
   await kv.set(`tide:${slugOf('robot vacuum')}`, fastSnap('robot vacuum'), 86400); await kv.set(`tide:${slugOf('e-reader')}`, fastSnap('e-reader', { title: 'Kobo Clara e-Reader' }), 86400);
@@ -322,6 +340,8 @@ if (!process.argv.includes('--no-controls')) {
     ['hot needs never ahead in the tide', 'node/eco.mjs', 'for (const n of hotPick(hot, snaps, Date.now())) if (!pick.includes(n)) pick.push(n);', ''],
     ['the tide ahead with too little memory', 'node/freshlane.mjs', ' && Number.isFinite(freeMB) && freeMB > FRESH.freeMB;', ';'],
     ['a fresh hot need ahead too', 'node/freshlane.mjs', '.filter(({ s }) => s?.t && age(s) > FRESH.hotMin)', '.filter(({ s }) => s?.t)'],
+    ['the time of a stale reading said again (before 3.99.1)', 'node/decidecheck.mjs', "const readAt = at && !stale ? `, read ${at}` : '';", "const readAt = at ? `, read ${at}` : '';"],
+    ['the need never given way in the lead (before 3.99.1)', 'node/decidecheck.mjs', "{ n: 16, s: 24, said: !spare, compare: false, k: 0 }];", "{ n: 16, s: 24, said: !spare, compare: false, k: 20 }];"],
     ['the age left out of llms.txt', 'site/llms.txt', 'The fast lane says its age (since 3.97)', 'The fast lane'],
   ];
   for (const [name, f, from, to] of CONTROLS) {

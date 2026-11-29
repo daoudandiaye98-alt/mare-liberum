@@ -18,6 +18,8 @@
 //                (since 3.96.1 it always ends whole: a long store name, the spare sentence and the title give way first)
 //   stale        (since 3.97) a fast answer whose reading is older than two hours carries stale: true, and its sentence begins
 //                with how many hours ago it was read and the free check (node/freshlane.mjs); its reasons stay as they were
+//                (since 3.99.1 it does not say the time of the reading again, and a weak pick may lose the need from its lead,
+//                so the lower price of an item not listed is said whole)
 // Everything here is pure: node/flow.mjs passes the answer, the base address and, in the fast lane, the reading of the
 // current. Nothing here pays, nothing points at /mcp/app or at a paid door, and the order of the offers stays the stores'.
 
@@ -112,7 +114,8 @@ export function sayOf({ need, pick, match, condition, elsewhere, unbacked, check
   const cheaper = elsewhere.find((o) => o.currency === pick.currency && o.price < pick.price);
   const at = hhmm(checkedAt);
   const END = ' Nobody pays for a place.';
-  const lead = (k) => (match.strength === 'weak' ? `No clear match for '${clip(need, k)}' in this ${fast ? 'fast ' : ''}answer; the closest item: ` : '');
+  // the lead names the need while there is room; at its last step (k 0) it says only that the match is not clear
+  const lead = (k) => (match.strength !== 'weak' ? '' : k ? `No clear match for '${clip(need, k)}' in this ${fast ? 'fast ' : ''}answer; the closest item: ` : 'No clear match; the closest item: ');
   const note = (o) => [CONDITION_WORD[o.condition], o.match === 'weak' ? 'check that it is the same kind of item' : null].filter(Boolean).join('; ');
   const mid = (s) => (cheaper ? `Cheaper at ${clip(cheaper.store || 'another store', s)}: ${money(cheaper.price, cheaper.currency)}${note(cheaper) ? ` (${note(cheaper)})` : ''}.`
     : elsewhere.length ? `The lowest of ${elsewhere.length + 1} offers compared.` : 'No other store was compared in this answer.');
@@ -120,14 +123,18 @@ export function sayOf({ need, pick, match, condition, elsewhere, unbacked, check
   const spare = !cheaper && !elsewhere.length && (Boolean(unbacked) || match.strength === 'weak');
   const low = unbacked ? ` A lower price (${money(unbacked.price, unbacked.currency)}) was seen for an item not listed here.` : '';
   const cond = CONDITION_WORD[condition] && !lower(pick.title).replace(/-/g, ' ').includes(CONDITION_WORD[condition]) ? `, ${CONDITION_WORD[condition]}` : '';
-  // a stale reading opens the sentence with its age and the free check, so the pointer at the end is not said twice
-  const body = ({ n, link, s = 40, said = true, compare = true, k = 40 }) => `${stale ? stale.lead : ''}${lead(k)}${clip(pick.title, n)}${cond} at ${clip(pick.store || 'the store', s)}: ${money(pick.price, pick.currency)}, from the store's catalog${at ? `, read ${at}` : ''}.${said ? ` ${mid(s)}` : ''}${low}${check && compare && !stale ? ` Compare free before you buy: ${link ? check : 'check_price'}.` : ''}`;
+  // a stale reading opens the sentence with its age and the free check, so the pointer at the end is not said twice; its
+  // age is said there, so the time of the reading is not said again (since 3.99.1; the answer keeps it in say.checked_at)
+  const readAt = at && !stale ? `, read ${at}` : '';
+  const body = ({ n, link, s = 40, said = true, compare = true, k = 40 }) => `${stale ? stale.lead : ''}${lead(k)}${clip(pick.title, n)}${cond} at ${clip(pick.store || 'the store', s)}: ${money(pick.price, pick.currency)}, from the store's catalog${readAt}.${said ? ` ${mid(s)}` : ''}${low}${check && compare && !stale ? ` Compare free before you buy: ${link ? check : 'check_price'}.` : ''}`;
   // the link first gives way, then the store's name shortens, then the sentence that no store was compared (when it is
-  // spare), then the title, then the pointer to check_price (the field stays in the answer) and the need in the lead
+  // spare), then the title, then the pointer to check_price (the field stays in the answer), then the need in the lead and
+  // at last the need itself, so a stale weak answer still says its lower price whole
   const steps = [{ n: 80, link: true }, { n: 60, link: true }, { n: 80, link: false }, { n: 60, link: false },
     { n: 60, link: false, s: 24 }, { n: 40, link: false, s: 24 },
     ...(spare ? [{ n: 60, s: 24, said: false }, { n: 40, s: 24, said: false }, { n: 24, s: 24, said: false }] : []),
-    { n: 24, s: 24, said: !spare }, { n: 16, s: 24, said: !spare }, { n: 16, s: 24, said: !spare, compare: false }, { n: 16, s: 24, said: !spare, compare: false, k: 20 }];
+    { n: 24, s: 24, said: !spare }, { n: 16, s: 24, said: !spare }, { n: 16, s: 24, said: !spare, compare: false }, { n: 16, s: 24, said: !spare, compare: false, k: 20 },
+    { n: 16, s: 24, said: !spare, compare: false, k: 0 }];
   for (const st of steps) { const t = `${body(st)}${END}`; if (t.length <= DECIDE_CHECK.sayMax) return t; }
   // the sentence never ends without its last words: what is too long is cut before them, never after
   return `${clip(body(steps[steps.length - 1]), DECIDE_CHECK.sayMax - END.length)}${END}`;
