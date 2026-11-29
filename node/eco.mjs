@@ -94,7 +94,9 @@ export function createEco(h) {
       const d = r?.decision, p = d?.pick;
       if (!p) return { slug, empty: true };
       const prev = await kv.get(`tide:${slug}`);
-      const snap = strip({ t: at, need, title: clean(p.title, 140), store: clean(p.store, 80), price: p.price, currency: p.currency, url: p.url || p.checkout, entry: p.entry, min: d.cheapest?.price ?? p.price, offers: (r.top || []).length, checked: p.checked });
+      const snap = strip({ t: at, need, title: clean(p.title, 140), store: clean(p.store, 80), price: p.price, currency: p.currency, url: p.url || p.checkout, entry: p.entry, min: d.cheapest?.price ?? p.price, offers: (r.top || []).length, checked: p.checked,
+        // (since 3.95) the cheapest offer itself, so a fast answer that names its price can list it (node/decidecheck.mjs)
+        cheap: d.cheapest ? strip({ title: clean(d.cheapest.title, 140), store: clean(d.cheapest.store, 80), price: d.cheapest.price, currency: d.cheapest.currency, url: d.cheapest.url || d.cheapest.checkout }) : undefined });
       const same = prev && canon(prev.url) === canon(snap.url), change = !prev ? 'charted' : !same ? 'new_pick' : snap.price < prev.price * 0.97 ? 'price_drop' : snap.price > prev.price * 1.03 ? 'price_up' : 'steady';
       await kv.set(`tide:${slug}`, snap, 120 * DAY);
       await api.layFromCurrent?.(snap);

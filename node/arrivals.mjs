@@ -23,7 +23,7 @@ export const ARRIVAL = Object.freeze({
   // the names in the order a line gives them, with the words a person reads
   names: Object.freeze([['chatgpt', 'ChatGPT'], ['perplexity', 'Perplexity'], ['gemini', 'Gemini'], ['copilot', 'Copilot'], ['grok', 'Grok'], ['claude', 'Claude'], ['meta', 'Meta AI']]),
   // the kinds of page an arrival is counted on
-  doors: Object.freeze(['seen', 'series', 'quote', 'bfcm', 'history', 'buy', 'deal', 'atlas', 'home', 'trust', 'other']),
+  doors: Object.freeze(['seen', 'series', 'quote', 'bfcm', 'history', 'buy', 'deal', 'decide', 'atlas', 'home', 'trust', 'other']),
   keepSeconds: 9 * 86400,
   days: 7,
   // at most this many networks a day are held in memory; past that nothing more is counted that day
@@ -53,6 +53,7 @@ export function arrivalDoor(path) {
   if (/^\/history(\.json|\/|$)/.test(p)) return 'history';
   if (/^\/buy(\.json|\/|$)/.test(p)) return 'buy';
   if (/^\/(x402\/)?deal(\/|$)/.test(p)) return 'deal';
+  if (p === '/decide') return 'decide';
   if (/^\/atlas(\.json|\/|$)/.test(p)) return 'atlas';
   if (/^\/(about|security|privacy|impressum|learn\.md)$/.test(p)) return 'trust';
   return 'other';

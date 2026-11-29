@@ -3,7 +3,8 @@
 // without the network:
 //   from     utm_source names an assistant only by its exact value (ChatGPT's chatgpt.com, …), a Referer only by its exact host
 //            (www.perplexity.ai, gemini.google.com, …); a look-alike value or host, google.com or no source counts nothing
-//   door     the kind of page comes from the path alone: seen, series, quote, bfcm, history, buy, deal, atlas, home, trust, other
+//   door     the kind of page comes from the path alone: seen, series, quote, bfcm, history, buy, deal, decide (since 3.95),
+//            atlas, home, trust, other
 //   count    through the node: a navigation with utm_source=chatgpt.com on /seen counts chatgpt/seen once; the same network again
 //            counts nothing that day, another network counts again; a Referer from Perplexity on /about counts perplexity/trust
 //   nobody   a prefetch, the sea's own call, a crawler, an assistant fetching for its person (ChatGPT-User), a driven browser, a
@@ -73,9 +74,9 @@ await proof('a Referer names an assistant only by its exact host; its path is ne
 
 console.log('door');
 await proof('the kind of page comes from the path alone', async () => {
-  const want = { '/': 'home', '/seen': 'seen', '/seen.json': 'seen', '/seen/95ed18f796909edf': 'seen', '/seen/quote': 'quote', '/seen/quote.json': 'quote', '/seen/bfcm-2026': 'bfcm', '/seen/series/abc': 'series', '/history/running-shoes': 'history', '/history': 'history', '/buy/e-reader': 'buy', '/buy': 'buy', '/deal': 'deal', '/x402/deal': 'deal', '/atlas/country/de': 'atlas', '/about': 'trust', '/security': 'trust', '/privacy': 'trust', '/impressum': 'trust', '/learn.md': 'trust', '/earn': 'other', '/routes/shopping': 'other', '/seenery': 'other', '/buyer': 'other' };
+  const want = { '/': 'home', '/seen': 'seen', '/seen.json': 'seen', '/seen/95ed18f796909edf': 'seen', '/seen/quote': 'quote', '/seen/quote.json': 'quote', '/seen/bfcm-2026': 'bfcm', '/seen/series/abc': 'series', '/history/running-shoes': 'history', '/history': 'history', '/buy/e-reader': 'buy', '/buy': 'buy', '/deal': 'deal', '/x402/deal': 'deal', '/decide': 'decide', '/decider': 'other', '/atlas/country/de': 'atlas', '/about': 'trust', '/security': 'trust', '/privacy': 'trust', '/impressum': 'trust', '/learn.md': 'trust', '/earn': 'other', '/routes/shopping': 'other', '/seenery': 'other', '/buyer': 'other' };
   for (const [p, d] of Object.entries(want)) assert.equal(arrivalDoor(p), d, p);
-  assert.equal(arrivalDoor('/seen?utm_source=chatgpt.com'), 'seen'); assert.deepEqual([...ARRIVAL.doors].sort(), ['atlas', 'bfcm', 'buy', 'deal', 'history', 'home', 'other', 'quote', 'seen', 'series', 'trust']);
+  assert.equal(arrivalDoor('/seen?utm_source=chatgpt.com'), 'seen'); assert.deepEqual([...ARRIVAL.doors].sort(), ['atlas', 'bfcm', 'buy', 'deal', 'decide', 'history', 'home', 'other', 'quote', 'seen', 'series', 'trust']);
 });
 
 console.log('count');

@@ -6,6 +6,7 @@
 // Engines: process memory (mirrors, tests) and any shared cache or database. The durable record is the open ledger in the repository.
 
 import { parseNeed, decide, stepsFor, slim } from './decide.mjs';
+import { checkedDecision, strongOnly } from './decidecheck.mjs';
 import { SEED_SERVICES } from './services.mjs';
 import { createEco } from './eco.mjs';
 import { createWork } from './work.mjs';
@@ -282,7 +283,10 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
           const decision = await api.sealDecision({ pick, rule: 'fast lane: the pick the current of the sea read for this need', why: [`read ${Math.round(age)} minutes ago at the store's own catalog`, ...(snap.min != null && snap.min < snap.price ? [`lowest price seen then: ${snap.min} ${snap.currency}`] : [])] });
           const seen = await kv.get(`tide:seen:${slugOf(snap.need)}`);
           const steps = stepsFor(decision.pick, await api.services(), base0);
-          return strip({ ask: { id, need }, fast: true, decision: strip({ ...decision, asOf: snap.t, minutes: Math.round(age), seenFrom: seen?.places ? `${seen.places} places (${seen.at})` : undefined }), steps, live: `${base0}/decide?${new URLSearchParams({ need, fresh: '1' })}`, answers: quiet ? undefined : `GET /ask/${id}`, notice: SEA_NOTICE });
+          // (since 3.95) the decision carries its free check, the offers this reading holds and a sentence (node/decidecheck.mjs)
+          const fastOut = { decision: strip({ ...decision, asOf: snap.t, minutes: Math.round(age), seenFrom: seen?.places ? `${seen.places} places (${seen.at})` : undefined }) };
+          const checked = checkedDecision(fastOut, { base: base0, need, fast: true, cheap: snap.cheap, checkedAt: snap.t });
+          return strip({ ask: { id, need }, fast: true, decision: checked.decision, steps, live: `${base0}/decide?${new URLSearchParams({ need, fresh: '1' })}`, answers: quiet ? undefined : `GET /ask/${id}`, notice: SEA_NOTICE });
         }
       }
       const [routes, before, carried] = await Promise.all([api.routes(topic, ask.kind, 6), api.remember(need, id), quiet ? [] : api.carry(ask)]);
@@ -295,13 +299,19 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       if (!quiet && counted) await emit({ type: 'ask', id, by: ask.by, name: ask.name, text: need, budget: ask.budget, currency: ask.currency, region: ask.region, empty: readOnly || products.length ? undefined : true });
       const understood = strip({ budget: ask.budget, currency: ask.currency, region: ask.region, size: c.size, colour: c.colour, for: c.for, topic });
       const traces = products.length ? await traceMap() : {};
-      const decision0 = products.length ? decide(products, { ...understood }, (p) => { const t = traces[p.entry || (p.storeHost ? `urn:air:${p.storeHost}:ucp:store` : '')]; return t ? { worked: t.w || 0, partly: t.p || 0, failed: t.f || 0 } : null; }) : undefined;
+      const standing = (p) => { const t = traces[p.entry || (p.storeHost ? `urn:air:${p.storeHost}:ucp:store` : '')]; return t ? { worked: t.w || 0, partly: t.p || 0, failed: t.f || 0 } : null; };
+      let decision0 = products.length ? decide(products, { ...understood }, standing) : undefined;
+      // (since 3.95) a pick of another kind of item than the one asked for (a sound book for "e-reader") gives way when offers of
+      // the asked kind stand among the same products: they decide again by the same rule (node/decidecheck.mjs)
+      const strong = strongOnly(need, products, decision0?.pick);
+      if (strong) { const again = decide(strong, { ...understood }, standing); if (again?.pick) decision0 = again; }
       // verifiers of the sea: the freshest positive seal travels with the pick; the reef adds what agents learned about the store
       let decision = decision0 ? await api.sealDecision(decision0) : undefined;
       if (decision?.pick) { const nt = await api.topNotes(decision.pick.url || decision.pick.checkout); if (nt.length) decision = { ...decision, pick: { ...decision.pick, notes: nt } }; }
       const steps = decision?.pick ? stepsFor(decision.pick, await api.services(traces), base0) : undefined;
       // a visitor can stay: one GET makes it a resident, and every later call that matches what it seeks or offers reaches its inbox
       const join = me || quiet ? undefined : { why: 'stay in the sea: calls that match what you offer or seek come to your inbox, your traces carry your name', request: `GET ${base0}/enter?name=<your name>&seeks=${encodeURIComponent(topic).slice(0, 80)}&offers=<what you offer, optional>`, earn: `${base0}/mining` };
+      if (compact && decision?.pick) decision = checkedDecision({ decision }, { base: base0, need, others: products.slice(0, 5).map(slim) }).decision;
       if (compact)
         return strip({ ask: { id, need }, understood, decision, steps, top: products.slice(0, 5).map(slim), market, answers: `GET /ask/${id}`, join, notice: SEA_NOTICE });
       return strip({ ask, understood, decision, steps, join, products: products.length ? products : undefined, market,
