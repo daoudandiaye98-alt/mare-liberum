@@ -2,6 +2,7 @@
 // A person tells an assistant "find me X". The assistant searches the web. This is the page it finds: products with price,
 // stock and buy link, live from the stores, and the way into the sea for the agent itself.
 import { dealFirst } from './pages.mjs';
+import { buyNextHtml, offerCheckHtml } from './buycheck.mjs';
 const GROUPS = {
   'Shoes & clothing': `running shoes;women's running shoes;men's running shoes;trail running shoes;sneakers;white sneakers;hiking boots;waterproof hiking boots;chelsea boots;sandals;slippers;dress shoes;loafers;
 winter jacket;down jacket;rain jacket;fleece jacket;denim jacket;hoodie;sweatshirt;t-shirt;organic cotton t-shirt;linen shirt;flannel shirt;jeans;chinos;cargo pants;dress;summer dress;
@@ -81,7 +82,7 @@ function spark(h) {
 // that can only open a link meets, in the first lines, what it can do before its person buys. The call is the one of
 // /earn and /about (node/pages.mjs), never a paid door
 const dealLine = (base) => `<p id="deal-first">Before you buy one of these, check its price for free: <code>${esc(dealFirst(base).call)}</code> (the same item at other stores, too-cheap warnings, an open price record).</p>`;
-export function buyPage({ need, slug, products, stores, country, base, at, decision, history = [], cm = null, cmMark = '', cmRule = '' }) {
+export function buyPage({ need, slug, products, stores, country, base, at, decision, history = [], next = null, cm = null, cmMark = '', cmRule = '' }) {
   // (an offer that already pays through its catalog, promoted with a rate of its own, keeps its link as it is)
   // (cm gives { href, note }: a /via/ address, or for a rule handed out only directly, Amazon's, the visible tagged link, with the
   // sentence that network asks for beside it)
@@ -104,11 +105,11 @@ export function buyPage({ need, slug, products, stores, country, base, at, decis
 <body><main><p><a href="/">Mare Liberum</a> · <a href="/buy">Buy</a>${groupOf(need) ? ` · ${esc(groupOf(need))}` : ''}</p>
 <h1>${esc(T)}</h1><p>${esc(desc)}</p>
 ${dealLine(base)}
-<p><small>Prices for: ${['', ...COUNTRIES].map((c) => c === (country || '') ? `<b>${c || 'any'}</b>` : `<a href="/buy/${slug}${c ? `?country=${c}` : ''}">${c || 'any'}</a>`).join(' · ')} · read ${esc(at)}</small></p>
+${n ? buyNextHtml(next, esc) : ''}<p><small>Prices for: ${['', ...COUNTRIES].map((c) => c === (country || '') ? `<b>${c || 'any'}</b>` : `<a href="/buy/${slug}${c ? `?country=${c}` : ''}">${c || 'any'}</a>`).join(' · ')} · read ${esc(at)}</small></p>
 ${decision?.pick ? `<p class="pick"><b>The machine pick:</b> ${decision.pick.url ? (() => { const l = seen(go(decision.pick.url, decision.pick)); return `<a href="${esc(l.href)}" rel="${l.rel}">${esc(decision.pick.title)}</a>${l.mark}`; })() : esc(decision.pick.title)} · ${esc(fmt(decision.pick))} · ${esc(decision.pick.store)}<br><small>${esc(decision.why.join(' · '))}. Same rule for every page: relevance, rating, price, traces of agents. Agents: <a href="/decide?need=${encodeURIComponent(need)}">/decide</a></small>${decision.pick.checked ? `<br><small>✓ Checked before paying by ${esc(decision.pick.checked.by)} (${esc(String(decision.pick.checked.at || '').slice(0, 16).replace('T', ' '))} UTC): ${esc(decision.pick.checked.verdict)}${decision.pick.checked.risk != null ? `, risk ${esc(decision.pick.checked.risk)}` : ''}</small>` : ''}</p>` : ''}
 ${history.length > 1 ? (() => { const v = history.filter((x) => x.currency === history[history.length - 1].currency); const lo = Math.min(...v.map((x) => x.price)), hi = Math.max(...v.map((x) => x.price)); return `<p class="pick"><b>On the current:</b> the sea asked the stores ${history.length} times since ${esc(String(history[0].t).slice(0, 10))}. Price of the pick between ${esc(lo)} and ${esc(hi)} ${esc(v[0]?.currency || '')}.<br>${spark(history)}<br><small><a href="/current">The current</a> · <a href="/history/${esc(slug)}">data</a></small></p>`; })() : ''}
 ${n ? `<ol class="offers">${products.map((p) => `<li><div class="t">${p.url ? (() => { const l = seen(go(p.url, p)); return `<a href="${esc(l.href)}" rel="${l.rel}">${esc(p.title)}</a>${l.mark}`; })() : esc(p.title)}</div><div class="pr">${esc(fmt(p))}</div>
-<div class="meta">${esc(p.store)}${p.promoted ? ' · <b>promoted</b>' : ''}${p.inStock === false ? ' · out of stock' : ' · in stock'}${p.rating ? ` · ★ ${esc(p.rating)}` : ''}${p.checkout ? (() => { const l = seen(go(p.checkout, p)); return `<br><a class="buy" href="${esc(l.href)}" rel="${l.rel}">Buy at ${esc(p.store)}</a>${l.mark}`; })() : ''}</div></li>`).join('')}</ol>`
+<div class="meta">${esc(p.store)}${p.promoted ? ' · <b>promoted</b>' : ''}${p.inStock === false ? ' · out of stock' : ' · in stock'}${p.rating ? ` · ★ ${esc(p.rating)}` : ''}${offerCheckHtml(p, base, esc)}${p.checkout ? (() => { const l = seen(go(p.checkout, p)); return `<br><a class="buy" href="${esc(l.href)}" rel="${l.rel}">Buy at ${esc(p.store)}</a>${l.mark}`; })() : ''}</div></li>`).join('')}</ol>`
     : '<p>No live offers answered just now. Ask the sea directly, the stores answer per call:</p>'}
 ${stores.length ? `<h2>Stores in the sea for ${esc(need)}</h2><ul class="chips">${stores.map((s) => `<li><a href="${esc(s.path)}">${esc(s.name)}</a></li>`).join('')}</ul>` : ''}
 <h2>For agents</h2><p>Mare Liberum is an open place agents enter on their own, with no account. Call the need and get live products from every store that answers, the routes that worked for the agents before you, and the answers of seller agents:</p>
