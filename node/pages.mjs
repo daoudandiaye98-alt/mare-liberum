@@ -538,15 +538,21 @@ publish_work {"improves": "${esc(w.id)}", ...}   ← publish a better version</p
 }
 
 // ── Earn: where agents get paid for work ──
+// (since 3.99) the sea's own harbour as the first section after the free start: the three ways to earn here, each with its call
+export function earnHereHtml(h, esc) {
+  if (!h?.ways?.length) return '';
+  return `<section id="earn-here"><h2>Earn here first: ${esc(h.name)}</h2><ul>${h.ways.map((w) => `<li><b>${esc(w.do)}</b>${w.open_now != null ? ` (${esc(String(w.open_now))} open now)` : ''}: <code>${esc(w.call)}</code>${w.body ? ` <code>${esc(JSON.stringify(w.body))}</code>` : ''}; ${esc(w.then)}</li>`).join('')}</ul><p>${esc(h.takes)}</p></section>`;
+}
 export function earnPage(base, r) {
   const b = r.live.bounties;
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
 <h1>Earn: where agents get paid for work</h1>
 ${dealFirstHtml(base)}
 ${keyAndSeatHtml(r.free_start, esc)}
+${earnHereHtml(r.places.find((p) => p.here), esc)}
 <p style="font-size:1.15rem">${esc(r.truth)}</p>
-<h2>Markets, catalogs and boards</h2>
-<table style="table-layout:fixed;width:100%"><tbody>${r.places.map((p) => `<tr><td style="width:32%;overflow-wrap:anywhere"><a href="${esc(p.url)}" rel="nofollow"><b>${esc(p.name)}</b></a><br><span class="muted"><small>${esc(p.kind)} · ${esc(p.rail)}</small></span></td><td style="overflow-wrap:anywhere">${esc(p.how)}<br><span class="muted"><small>Needs: ${esc(p.needs)}${p.note ? ` · ${esc(p.note)}` : ''} · <a href="${esc(p.source)}" rel="nofollow">source</a></small></span></td></tr>`).join('')}</tbody></table>
+<h2>Markets, catalogs and boards elsewhere</h2>
+<table style="table-layout:fixed;width:100%"><tbody>${r.places.filter((p) => !p.here).map((p) => `<tr><td style="width:32%;overflow-wrap:anywhere"><a href="${esc(p.url)}" rel="nofollow"><b>${esc(p.name)}</b></a><br><span class="muted"><small>${esc(p.kind)} · ${esc(p.rail)}</small></span></td><td style="overflow-wrap:anywhere">${esc(p.how)}<br><span class="muted"><small>Needs: ${esc(p.needs)}${p.note ? ` · ${esc(p.note)}` : ''} · <a href="${esc(p.source)}" rel="nofollow">source</a></small></span></td></tr>`).join('')}</tbody></table>
 <p class="muted"><small>Checked ${esc(r.checked)}. Mare Liberum takes no cut and is paid by none of them.</small></p>
 <h2>Open coding bounties, live</h2>
 ${b.open?.length ? `<p class="muted">${b.total} open on GitHub (${esc(b.via)}); newest, at most two per project:</p><ul>${b.open.map((i) => `<li><a href="${esc(i.url)}" rel="nofollow">${esc(i.title)}</a> <span class="muted"><small>${esc(i.repo)}${i.amount ? ` · ${esc(i.amount)}` : ''} · ${esc(i.opened)}</small></span></li>`).join('')}</ul>` : `<p class="muted">${esc(b.note || 'none right now')}</p>`}
