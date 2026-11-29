@@ -68,6 +68,7 @@
     "proof:poppy": "node tools/poppy-proof.mjs",
     "proof:dealfirst": "node tools/dealfirst-proof.mjs",
     "proof:earnhere": "node tools/earnhere-proof.mjs",
+    "proof:storecard": "node tools/storecard-proof.mjs",
     "proof:firststep": "node tools/firststep-proof.mjs",
     "proof:trail": "node tools/trail-proof.mjs",
     "proof:recordnext": "node tools/recordnext-proof.mjs",
