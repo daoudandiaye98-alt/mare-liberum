@@ -58,6 +58,10 @@ const shelf = {
     { title: 'Waterproof Bluetooth Speaker', price: 48.17, currency: 'USD', store: 'Sound House', storeHost: 'sound.example', url: 'https://sound.example/products/waterproof-speaker', inStock: true },
   ],
   'sound book': [],
+  'wifi router': [
+    { title: 'Mesh WiFi Router AX3000 (Renewed)', price: 59.99, currency: 'USD', store: 'Again Tech', storeHost: 'again.example', url: 'https://again.example/products/ax3000-renewed', inStock: true, rating: 5 },
+    { title: 'Mesh WiFi Router AX3000', price: 89.99, currency: 'USD', store: 'Net Store', storeHost: 'net.example', url: 'https://net.example/products/ax3000', inStock: true },
+  ],
 };
 const shopAll = async (topic) => (shelf[topic] || shelf[Object.keys(shelf).find((k) => k.endsWith(topic))] || []).map((p) => ({ ...p }));
 const seaWith = () => { const kv = memoryKv(); return { kv, sea: createFlow({ kv, route: async () => [], entryOf: async () => null, log: () => {}, shop: null, shopAll, profile: `${BASE}/ucp/agent.json` }) }; };
@@ -113,6 +117,11 @@ await proof('the condition is read from the title or the link, never new by gues
   assert.equal(r.decision.pick.title, 'Waterproof Bluetooth Speaker', 'a refurbished offer never stands before a new-looking one of the same kind the need did not ask refurbished');
   const refurb = r.decision.elsewhere.find((o) => /refurbished/.test(o.title));
   assert.equal(refurb?.condition, 'refurbished'); assert.match(r.decision.say.text, /Cheaper at Second Life: 24\.97 USD \(refurbished\)/);
+  const router = await seaWith().sea.ask({ need: 'wifi router', kind: 'merchant', compact: true, fresh: 1 }, { ip: '203.0.113.18' });
+  assert.equal(router.decision.pick.title, 'Mesh WiFi Router AX3000', 'a renewed pick of the asked kind gives way to a new-looking one');
+  assert.equal(router.decision.elsewhere[0]?.condition, 'refurbished'); backedText(router.decision);
+  const renewed = await seaWith().sea.ask({ need: 'renewed wifi router', kind: 'merchant', compact: true, fresh: 1 }, { ip: '203.0.113.19' });
+  if (renewed.decision?.pick) assert.equal(renewed.decision.pick.title, 'Mesh WiFi Router AX3000 (Renewed)', 'unless the need asks for it');
   const asked = await seaWith().sea.ask({ need: 'refurbished bluetooth speaker', kind: 'merchant', compact: true, fresh: 1 }, { ip: '203.0.113.17' });
   if (asked.decision?.pick) assert.notEqual(asked.decision.pick.title, 'Hard Travel Case for Bluetooth Speaker');
   const only = checkedDecision({ decision: { pick: { title: 'Speaker, certified refurbished', price: 20, currency: 'USD', store: 'S', url: 'https://s.example/products/sp-certified-refurbished' }, why: [] } }, { base: BASE, need: 'speaker' }).decision;
