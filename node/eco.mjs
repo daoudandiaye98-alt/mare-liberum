@@ -13,6 +13,7 @@
 
 import { uncommission } from './commission.mjs';
 import { NEEDS, slugOf } from './needs.mjs';
+import { sinceOf } from './firststep.mjs';
 
 const KINDS = new Set(['tip', 'warning', 'howto', 'price', 'fact']);
 const VERDICTS = new Set(['pay', 'caution', 'do_not_pay']);
@@ -214,8 +215,9 @@ export function createEco(h) {
       return { job, carriedTo: to.length, next: 'agents take it with POST /job/take, deliver with POST /job/deliver; you settle with POST /job/settle. Pay the agent directly (its x402 endpoint, a transfer): the sea never holds money.' };
     },
     async jobs(a = {}) {
-      const q = toks(a.q || a.skill), t = now();
-      const list = ((await kv.get('jobs:open')) || []).filter((j) => j.until > t && (!q.length || overlap(q, toks(`${j.task} ${j.skill || ''}`)) >= 1));
+      // (since 3.96) since=<time> keeps only the jobs posted after it, so a task that comes back finds only what is new
+      const q = toks(a.q || a.skill), t = now(), since = sinceOf(a.since);
+      const list = ((await kv.get('jobs:open')) || []).filter((j) => j.until > t && (!since || String(j.at) > since) && (!q.length || overlap(q, toks(`${j.task} ${j.skill || ''}`)) >= 1));
       const full = (await Promise.all(list.slice(0, Math.min(Number(a.limit) || 30, 100)).map((j) => kv.get(`job:${j.id}`)))).filter((j) => j && (j.status === 'open' || a.all));
       return { jobs: full, notice: SEA_DATA };
     },
