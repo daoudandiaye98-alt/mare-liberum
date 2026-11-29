@@ -12,6 +12,8 @@
 //   backed   the fast lane whose reasons name a lower price: with that offer kept by the current it stands in elsewhere and the
 //            sentence names it; without it the reason stays byte for byte, unbacked is true and the sentence says the price
 //            belongs to an item not listed; every number in say.text belongs to an offer of the answer, at most 280 characters
+//   whole    (3.96.1) a store name of 60 characters, a weak pick and an unbacked price: the sentence fits in 280 characters and
+//            ends with "Nobody pays for a place."; even an absurdly long answer is cut before its last words, never after
 //   same     every field of the decision that was there before stays as it was (pick, why, rule, asOf, steps)
 //   door     through the node: GET /decide carries check_price and say; a person who opens /decide from ChatGPT's answer counts
 //            as an arrival at the door decide
@@ -160,6 +162,31 @@ await proof('a kept offer at another price than the reason names does not back i
   assert.equal(d.unbacked, true); assert.deepEqual(d.elsewhere, []);
 });
 
+console.log('whole');
+// 3.96.1: a store's name as long as a page title made the sentence of 29 Nov 2026 end in the middle of a word
+const LONG_STORE = 'Buy Books Online | Online Bookstore for Kids, Teens and Adults';
+await proof('a long store name, a weak pick and an unbacked price: the sentence fits and ends with its last words', async () => {
+  const out = { decision: { pick: { title: shelf['e-reader'][0].title, price: 39.98, currency: 'USD', store: LONG_STORE, url: 'https://atx.example/products/me-reader-jr?utm_source=shopify' }, why: ['lowest price seen then: 19.99 USD'], asOf: ago(30) } };
+  const d = checkedDecision(out, { base: BASE, need: 'e-reader', fast: true }).decision, t = d.say.text;
+  assert.ok(LONG_STORE.length >= 60); assert.ok(t.length <= DECIDE_CHECK.sayMax, `${t.length}: ${t}`);
+  assert.ok(t.endsWith(' Nobody pays for a place.'), t);
+  assert.match(t, /^No clear match for 'e-reader'/); assert.match(t, /A lower price \(19\.99 USD\) was seen for an item not listed here\./);
+  assert.match(t, / at Buy Books Online \| Onli…: 39\.98 USD/, 'the store\'s name shortened to 24 characters');
+  assert.doesNotMatch(t, /No other store was compared/, 'the spare sentence gave way first');
+  assert.ok(d.check_price, 'the free check stays in the answer when its pointer gives way'); backedText(d);
+});
+await proof('a short answer keeps every sentence, and even an absurdly long one never ends in the middle of a word', async () => {
+  const short = checkedDecision({ decision: { pick: { title: 'Robot Vacuum X', price: 199.99, currency: 'USD', store: 'A', url: 'https://a.example/products/x' }, why: [], asOf: ago(5) } }, { base: BASE, need: 'robot vacuum' }).decision.say.text;
+  assert.match(short, /No other store was compared in this answer\. Compare free before you buy: https:\/\/mare\.test\/deal\?url=/); assert.ok(short.endsWith(' Nobody pays for a place.'));
+  const big = checkedDecision({ decision: { pick: { title: 'X'.repeat(300), price: 123456.78, currency: 'USD', store: 'S'.repeat(200), url: 'https://a.example/products/x' },
+    cheapest: { title: 'Y'.repeat(200), price: 1.5, currency: 'USD', store: 'T'.repeat(200), url: 'https://b.example/products/y-renewed' }, why: [], asOf: ago(5) } }, { base: BASE, need: `${'n'.repeat(60)} gadget` }).decision.say.text;
+  assert.ok(big.length <= DECIDE_CHECK.sayMax, String(big.length)); assert.ok(big.endsWith(' Nobody pays for a place.'), big);
+  for (const store of ['S', 'S'.repeat(30), LONG_STORE, 'S'.repeat(90)]) for (const need of ['e-reader', 'robot vacuum', `${'w'.repeat(50)} item`]) {
+    const t = checkedDecision({ decision: { pick: { title: `${'Title '.repeat(20)}`, price: 49.5, currency: 'EUR', store, url: 'https://s.example/products/t-open-box' }, why: ['lowest price seen then: 9.5 EUR'], asOf: ago(5) } }, { base: BASE, need, fast: true }).decision.say.text;
+    assert.ok(t.length <= DECIDE_CHECK.sayMax && t.endsWith(' Nobody pays for a place.'), `${store.length}/${need}: ${t}`);
+  }
+});
+
 console.log('same');
 await proof('every field the decision had stays as it was; the check only adds', async () => {
   const out = { ask: { id: 'x' }, decision: { pick: { title: 'Robot Vacuum X', price: 199.99, currency: 'USD', store: 'A', url: 'https://a.example/products/x' }, rule: 'r', why: ['w1', 'lowest price seen then: 119.99 USD'], asOf: ago(5), minutes: 5 }, steps: { pay: { checkout: 'c' } } };
@@ -217,6 +244,9 @@ if (!process.argv.includes('--no-controls')) {
     ['the fast lane without its check', 'node/flow.mjs', 'decision: checked.decision, steps, live:', 'decision: fastOut.decision, steps, live:'],
     ['the door decide not counted', 'node/arrivals.mjs', "  if (p === '/decide') return 'decide';\n", ''],
     ['the sentence left out of llms.txt', 'site/llms.txt', 'The decision checks itself (since 3.95)', 'The decision'],
+    ['the sentence cut after its last words again (before 3.96.1)', 'node/decidecheck.mjs', 'return `${clip(body(steps[steps.length - 1]), DECIDE_CHECK.sayMax - END.length)}${END}`;', 'return `${body(steps[steps.length - 1])}${END}`.slice(0, DECIDE_CHECK.sayMax);'],
+    ['the store\'s name never shortened', 'node/decidecheck.mjs', "at ${clip(pick.store || 'the store', s)}:", "at ${clip(pick.store || 'the store', 40)}:"],
+    ['the spare sentence never giving way', 'node/decidecheck.mjs', "const spare = !cheaper && !elsewhere.length && (Boolean(unbacked) || match.strength === 'weak');", 'const spare = false;'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-decidecheck-ctl-'));
