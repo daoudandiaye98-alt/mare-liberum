@@ -1,0 +1,327 @@
+// Mare Liberum · the shop (since 3.101): every price as data and one door that sells all of it without a browser
+// An agent goes from "curious" to "paid and holding the goods" in one HTTP request, no form, no e-mail:
+//   prices   GET /prices.json: every SKU of the house in one list (the euro offers of /pricing, their USDC price, the seat and
+//            the path bundles, and every door that is paid per call with its own USDC amount), each with its methods, the
+//            door that sells it (buy_post), a request to copy, what is delivered and where it is explained. One source: the
+//            constants the till already sells with (node/checkout.mjs, node/pricing.mjs, node/credit.mjs, node/mpp.mjs …);
+//            nothing here invents a price.
+//   buy      POST /api/buy {"sku","method"} with the key (Authorization: Bearer mls_…, x-sea-session, or "key" in the body):
+//            x402    402 with the terms of exactly this SKU (USDC on Base, the till's x402 shapes), then the same call with
+//                    the payment: 201 and the goods (reader pages credited on the same key and as a token, a seat, an order)
+//            invoice 201 at once, the goods delivered, 7 days to pay; unpaid, the pages pause from the 8th day (a business
+//                    buys on invoice: "business": true; at most 2 open invoices per key)
+//            card    202: the checkout link for a person (Stripe) and, where one exists, the door an agent wallet pays (MPP)
+//            400     the first line says what is wrong in plain words, "see" the anchor of /api/buy/help that explains it
+//   receipt  every order has a receipt_url (an HMAC-signed address, no key in it): seller, item, amount, § 19 UStG, status
+// The USDC price of an offer in euro is the same number (as the till's USD packs already are: 10 $ and 49 $ for the pages of
+// 10 € and 49 €); a payment in USDC is a purchase in USD and open to everyone for the reader's pages, while the services of
+// a person stay with businesses (§ 14 BGB) as every offer in euro does.
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { Buffer } from 'node:buffer';
+import { TILL, AGENT_TILL, NODE } from './checkout.mjs';
+import { SEAT, PATH_PACKS, CREDIT as ON_CREDIT, USDC_BASE } from './pricing.mjs';
+import { CREDIT as READ_CREDIT } from './credit.mjs';
+import { MPP_DOOR } from './mpp.mjs';
+import { READPAY } from './readpay.mjs';
+import { CHECKPAY } from './checkpay.mjs';
+import { PACKPAY } from './packpay.mjs';
+import { DEAL } from './deal.mjs';
+
+export const SHOP = Object.freeze({ door: '/api/buy', help: '/api/buy/help', prices: '/prices.json', dueDays: ON_CREDIT.dueDays, perKeyOpen: ON_CREDIT.perKey, window: 300, smallInvoiceEur: 250 });
+// when the list of prices last changed (a release that changes a price changes this line)
+export const PRICES_UPDATED = '2026-12-01T19:30:00+01:00';
+export const METHODS = Object.freeze(['card_browser', 'x402_usdc_base', 'invoice_seven_days']);
+const ASKED = Object.freeze({ x402: 'x402_usdc_base', card: 'card_browser', invoice: 'invoice_seven_days' });
+const DAY = 86_400_000;
+const eur = (cents) => Math.round(cents) / 100;
+const fix = (n, d = 2) => Number(Number(n).toFixed(d));
+
+// ------------------------------------------------------------------ the catalog
+const till = (id) => TILL.find((t) => t.id === id);
+const usdTwin = (pages) => AGENT_TILL.find((t) => t.pages === pages) || null;
+const MPP_OF = { 10_000: '10', 100_000: '49', 250_000: '99' };
+const READER = [
+  ['reader_credit_10k', 'reader', 'Reader credit 10,000 pages'],
+  ['kutter_100k', 'kutter', 'Reader pack Kutter, 100,000 pages'],
+  ['kutter_year', 'kutterjahr', 'Reader pack Kutter, one year, 1,200,000 pages'],
+  ['fregatte_500k', 'fregatte', 'Reader pack Fregatte, 500,000 pages'],
+  ['fregatte_year', 'fregattejahr', 'Reader pack Fregatte, one year, 6,000,000 pages'],
+  ['flotte_1m', 'flotte', 'Reader pack Flotte, 1,000,000 pages'],
+  ['flotte_year', 'flottejahr', 'Reader pack Flotte, one year, 12,000,000 pages'],
+];
+// the ladder X-Mare-Next-Step climbs: from the free pages to the next pack
+export const LADDER = Object.freeze(['reader_credit_10k', 'kutter_100k', 'fregatte_500k', 'flotte_1m', 'fregatte_year', 'flotte_year']);
+const sku = (o) => Object.freeze({ price_eur: null, validity_days: null, quota_pages: null, quota_paths: null, needs: null, combo_of: [], ...o });
+const readerSku = ([id, tillId, name]) => {
+  const t = till(tillId), twin = usdTwin(t.pages), d = t.days;
+  return sku({ id, name, kind: 'reader', price_eur: eur(t.cents), price_usdc: eur(twin ? twin.cents : t.cents), billing: 'once', validity_days: d, quota_pages: t.pages,
+    audience: { eur: 'business', usdc: 'everyone' }, methods: METHODS, card: `/c/${t.id}`, ...(twin ? { card_usd: `/c/${twin.id}` } : {}), ...(MPP_OF[t.pages] ? { mpp: `${MPP_DOOR}?pack=${MPP_OF[t.pages]}` } : {}),
+    delivery: `${t.pages.toLocaleString('en-US')} pages of the reader above the free 100 a day, valid ${d} days: credited on the same key at once, and the 201 returns a token (mlc_) that reads them anywhere`, docs: '/pricing.md#reader-credit' });
+};
+const agent99 = AGENT_TILL.find((t) => t.id === 'agent99');
+const SERVICE = [
+  sku({ id: 'owner_check', name: 'Owner check', kind: 'service', price_eur: 19, price_usdc: 19, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, needs: { target: 'the domain of the listing in the open index (example.com)' }, card: '/c/owner',
+    delivery: 'a person confirms that you control the domain and checks the listing against the live service; when it passes, the line "Owner checked" with the date, held 12 months. The outcome can be negative; it changes no order and adds no level of the verified market. The result stands on the order (receipt_url)', docs: '/pricing.md#owner-check' }),
+  sku({ id: 'ai_visibility_report', name: 'AI-visibility report', kind: 'service', price_eur: 29, price_usdc: 29, billing: 'once', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, needs: { target: 'the address of the website (https://example.com)' }, card: '/c/report',
+    delivery: 'how AI agents read the site, checked by a person: up to 10 pages, every AI agent in robots.txt, three competitors, the fixes with ready files, a re-check after 14 days; the report stands on the order (receipt_url)', docs: '/pricing.md#ai-visibility-report' }),
+  sku({ id: 'team_harbour_dev', name: 'Team harbour for coding agents', kind: 'subscription', price_eur: 49, price_usdc: 49, billing: 'month', validity_days: 30, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, needs: { target: 'the id of your harbour (open one free at /harbour); it may follow later with {"order_id","target"}' }, card: '/c/teams',
+    delivery: 'ten times the room of a free harbour (2,000 sources, 10 million characters) and a direct line, set on your harbour by a person, as a rule the same working day; by card the first month is free and it renews monthly; over x402 and on invoice one order is one month', docs: '/pricing.md#team-harbour' }),
+  sku({ id: 'team_harbour_agency', name: 'Team harbour for agencies', kind: 'subscription', price_eur: 79, price_usdc: 79, billing: 'month', validity_days: 30, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, needs: { target: 'the id of your harbour (open one free at /harbour); it may follow later with {"order_id","target"}' }, card: '/c/agency',
+    delivery: '2,000 sources and 10 million characters instead of 200 and 1 million, the first harbour set up together and a direct line; by card the first month is free and it renews monthly; over x402 and on invoice one order is one month', docs: '/pricing.md#team-harbour' }),
+  sku({ id: 'kanzlei_setup', name: 'Kanzlei harbour: setup', kind: 'service', price_eur: 750, price_usdc: 750, billing: 'once', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/law',
+    delivery: 'the knowledge store set up on the firm\'s own machine, empty and without access to client data; a person arranges the date on the order (receipt_url)', docs: '/pricing.md#kanzlei-harbour' }),
+  sku({ id: 'kanzlei_year', name: 'Kanzlei harbour: a year of care per office', kind: 'subscription', price_eur: 990, price_usdc: 990, billing: 'year', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/law',
+    delivery: 'checked updates, help by e-mail within a working day and two dates a year, for one office', docs: '/pricing.md#kanzlei-harbour' }),
+  sku({ id: 'kanzlei_harbour', name: 'Kanzlei harbour: setup and the first year', kind: 'service', price_eur: 1740, price_usdc: 1740, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/law', combo_of: ['kanzlei_setup', 'kanzlei_year'],
+    delivery: 'the two together, as the order page /c/law sells them: 750 € setup and 990 € for the first year', docs: '/pricing.md#kanzlei-harbour' }),
+  ...NODE.terms.map((t) => sku({ id: t.id === 'reederei' ? 'reederei_90d' : 'reederei_year', name: `Reederei: your own reader node, ${t.days === 365 ? '12 months' : '90 days'}`, kind: 'service', price_eur: eur(t.cents), price_usdc: eur(t.cents), billing: 'once', validity_days: t.days, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: `/c/${t.id}`,
+    delivery: 'the reader on a server of your own in the EU: its own address, no shared daily limit, the warden and PDF reading; set up within 48 hours of payment, its address on the order (receipt_url)', docs: '/reader/node' })),
+];
+const SEATS = [
+  sku({ id: 'seat_30d', name: `A seat for an agent: ${SEAT.days} days, ${SEAT.paths.toLocaleString('en-US')} paths`, kind: 'seat', price_usdc: SEAT.cents / 100, billing: 'once', validity_days: SEAT.days, quota_paths: SEAT.paths, audience: { usdc: 'everyone' }, methods: METHODS, card: '/c/seat',
+    delivery: `the key holds a seat at once: ${SEAT.paths.toLocaleString('en-US')} agent paths at the paid doors for ${SEAT.days} days, beyond them ${(SEAT.overCents / 100).toFixed(2)} USD a path, counted and shown, not collected`, docs: '/pricing.md#seat' }),
+  ...PATH_PACKS.map((p) => sku({ id: `paths_${p.paths}`, name: `${p.paths.toLocaleString('en-US')} agent paths for a key`, kind: 'paths', price_usdc: p.cents / 100, billing: 'once', validity_days: SEAT.days, quota_paths: p.paths, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'invoice_seven_days'],
+    delivery: `${p.paths.toLocaleString('en-US')} paths on the key's seat at once (a seat is opened for them when there is none), ${SEAT.days} days`, docs: '/pricing.md#seat' })),
+  sku({ id: 'agent_pack_250k', name: 'Agent pack 99: 250,000 pages', kind: 'reader', price_usdc: agent99.cents / 100, billing: 'once', validity_days: agent99.days, quota_pages: agent99.pages, audience: { usdc: 'everyone' }, methods: METHODS, card: `/c/${agent99.id}`, mpp: `${MPP_DOOR}?pack=99`,
+    delivery: '250,000 pages of the reader above the free 100 a day, valid 30 days: credited on the same key at once, and the 201 returns a token (mlc_)', docs: '/pricing.md#reader-credit' }),
+];
+// the doors that are paid per call at the door itself (x402 at that address; an x402 client pays the 402 by itself)
+const DOORS = [
+  sku({ id: 'route_call', name: 'Paid route: the 10 best paths for a task', kind: 'door', price_usdc: null, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: 'POST /route?q=<task>', example: "POST /route?q=find+a+usdc+price+api (then the same call with PAYMENT-SIGNATURE)", delivery: 'the 10 best agent paths for exactly the task, ranked with reasons; the first 3 free with &free=true', docs: '/pay/howto' }),
+  sku({ id: 'read_page', name: 'One page read past the free limit', kind: 'door', price_usdc: READPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${READPAY.path}?url=<page>`, example: `GET ${READPAY.path}?url=https://example.com (then the same call with PAYMENT-SIGNATURE)`, delivery: 'the page as Markdown, paid only when it was read', docs: '/reader' }),
+  sku({ id: 'check_site', name: 'How agents see a site, past the free checks', kind: 'door', price_usdc: CHECKPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${CHECKPAY.path}?site=<domain>`, example: `GET ${CHECKPAY.path}?site=example.com`, delivery: 'the check of the site with its score', docs: '/check' }),
+  sku({ id: 'deal_check', name: 'Price check of a product page', kind: 'door', price_usdc: DEAL.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${DEAL.path}?url=<product page>`, example: `GET ${DEAL.path}?url=https://shop.example/products/x`, delivery: 'the product, its offers elsewhere and the cheapest', docs: '/deal' }),
+  sku({ id: 'pack_site', name: 'A site read for one question (pack)', kind: 'door', price_usdc: PACKPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${PACKPAY.path}?url=<site>&q=<question>`, example: `GET ${PACKPAY.path}?url=example.com&q=pricing`, delivery: 'the pages of the site that answer the question', docs: '/pack' }),
+  sku({ id: 'reader_credit_50', name: 'Reader credit 50 pages', kind: 'door', price_usdc: READ_CREDIT.micro / 1e6, billing: 'once', validity_days: READ_CREDIT.days, quota_pages: READ_CREDIT.pages, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: 'POST /reader/credit', example: 'POST /reader/credit (then the same call with PAYMENT-SIGNATURE)', delivery: 'a token (mlc_) for 50 pages, 30 days', docs: '/reader#credit' }),
+  sku({ id: 'reader_card_500', name: 'Reader credit 500 pages by card or Link (MPP)', kind: 'door', price_usdc: null, price_usd: 0.5, billing: 'once', validity_days: 30, quota_pages: 500, audience: { usdc: 'everyone' }, methods: ['card_browser'], door: `POST ${MPP_DOOR}`, example: `mpp pay https://mareliberum.dev${MPP_DOOR}`, delivery: 'a token (mlc_) for 500 pages, 30 days; ?pack=10, 49 or 99 for the bigger packs', docs: MPP_DOOR }),
+];
+export const CATALOG = Object.freeze([...READER.map(readerSku), ...SEATS, ...SERVICE, ...DOORS]);
+export const skuOf = (id) => CATALOG.find((s) => s.id === String(id || '').trim().toLowerCase()) || null;
+// what /api/buy sells itself (the doors sell at their own address)
+export const SOLD = Object.freeze(CATALOG.filter((s) => s.kind !== 'door').map((s) => s.id));
+export const sellsHere = (s) => !!s && s.kind !== 'door';
+
+// the route price is set by the operator (node/pricing.mjs priceOf); it is filled in where the list is served
+export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
+  const b = String(base || '').replace(/\/+$/, '');
+  const abs = (p) => (p && p.startsWith('/') ? `${b}${p}` : p);
+  const row = (s) => {
+    const here = sellsHere(s), usdc = s.id === 'route_call' ? routeUsd : s.price_usdc;
+    const ex = here ? { sku: s.id, method: 'x402', key: '<mls_ key>' } : null;
+    return {
+      id: s.id, name: s.name, kind: s.kind, price_eur: s.price_eur, price_usdc: usdc, ...(s.price_usd != null ? { price_usd: s.price_usd } : {}), billing: s.billing, validity_days: s.validity_days,
+      quota_pages: s.quota_pages, ...(s.quota_paths != null ? { quota_paths: s.quota_paths } : {}),
+      audience: s.price_eur != null ? s.audience.eur : s.audience.usdc, audience_by_currency: s.audience, methods: s.methods,
+      buy_post: here ? `${b}${SHOP.door}` : `${b}${String(s.door).replace(/^(GET|POST) /, '').replace(/\?.*$/, '')}`,
+      ...(here ? { buy_get_x402: `${b}${SHOP.door}?sku=${s.id}` } : { door: s.door }),
+      example_request: here ? `POST ${SHOP.door} ${JSON.stringify(ex)}` : s.example,
+      ...(s.needs ? { needs: s.needs } : {}),
+      delivery: s.delivery,
+      ...(s.card ? { card_url: `${abs(s.card)}${s.card.includes('?') ? '&' : '?'}from=api` } : {}), ...(s.card_usd ? { card_url_usd: `${abs(s.card_usd)}?from=api` } : {}), ...(s.mpp ? { mpp_door: abs(s.mpp), mpp_pay: `mpp pay ${abs(s.mpp)}` } : {}),
+      docs: abs(s.docs), combo_of: s.combo_of,
+    };
+  };
+  return {
+    currency_default: 'EUR', updated: PRICES_UPDATED, methods: METHODS,
+    buy: { post: `${b}${SHOP.door}`, body: { sku: '<id>', method: 'x402 | invoice | card (x402 when left out)', key: '<mls_ key> (or Authorization: Bearer <key>, or x-sea-session)', business: 'true when you buy for a business (every offer in euro, every invoice)', target: 'what a service is for (needs)', billing: '{"name","address"} for an invoice with your name (optional)', order_id: 'pay or complete an order you hold' },
+      key: `GET ${b}/api/keys/new (one call, no account; the key carries free probe calls)`, help: `${b}${SHOP.help}`, one_request: `curl -s -X POST ${b}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"reader_credit_10k","method":"x402"}'` },
+    rules: { x402: 'the 402 names exactly the SKU\'s USDC amount on Base; the same call again with PAYMENT-SIGNATURE (x402 v2) or X-PAYMENT (v1) answers 201 with the goods. A payment buys once.',
+      invoice: `201 at once with the goods; payable within ${SHOP.dueDays} days (x402 with {"order_id","method":"x402"}, or by card); unpaid, the pages pause from day ${SHOP.dueDays + 1}. For businesses ("business": true), at most ${SHOP.perKeyOpen} open invoices per key.`,
+      card: '202 with the checkout link for a person (Stripe) and, for packs that have one, the door an agent wallet pays over MPP (mpp pay).',
+      usdc: 'An offer in euro costs the same number in USDC. Paid in USDC, the reader packs and the seat are open to everyone; the services of a person are for businesses only.',
+      ranking: 'No payment changes any order: not in search results, not in answers to agents, not in the verified market.' },
+    skus: CATALOG.map(row),
+    metered: { toll: { what: 'the lossless levers of the engine past 10,000 saved tokens per network and UTC day', price: '20 % of the tokens saved, at USD 2 per million, settled over x402 from USD 0.05', docs: `${b}/engine#toll` }, overage: { what: 'paths past a seat\'s paths', price_usd: SEAT.overCents / 100, collected: false } },
+    talk: { what: 'institutions: a node of their own, volume, terms and support', price: 'by agreement', link: `${b}/c/talk?from=prices` },
+    seller: { name: 'Daouda Ndiaye, Oroboros Design', address: 'Eulenbergstraße 22, 51065 Köln, Germany', mail: 'oroborosdesign@gmail.com', imprint: `${b}/impressum` },
+    tax: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (small business, no VAT). Prices are final.',
+    terms: `${b}/terms#s5b`, page: `${b}/pricing`,
+  };
+}
+
+// ------------------------------------------------------------------ the x402 terms of one SKU (the shapes of node/pay.mjs)
+const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
+const usd6 = (micro) => (Number(micro) / 1e6).toFixed(6);
+export function buyTerms(cfg, s, { base, resource, usdc = s.price_usdc, what = null }) {
+  const micro = Math.round(Number(usdc) * 1e6), atomic = String(micro), window = Number(cfg.window) || SHOP.window;
+  const description = what || `Mare Liberum: ${s.name}, ${usd6(micro)} USDC on Base`;
+  const extra = { name: 'USD Coin', version: '2' };
+  const outputSchema = { input: { type: 'http', method: 'POST', discoverable: true, bodyType: 'json', bodyFields: { sku: { type: 'string', required: true, description: 'the id of the offer (GET /prices.json)' }, method: { type: 'string', required: false, description: 'x402' } } }, output: { type: 'object', properties: { order_id: { type: 'string' }, sku: { type: 'string' }, credited: { type: 'object' }, token: { type: 'string' }, receipt_url: { type: 'string' }, balance: { type: 'object' } } } };
+  const v1 = { scheme: 'exact', network: 'base', maxAmountRequired: atomic, resource, description, mimeType: 'application/json', outputSchema, payTo: cfg.payTo, maxTimeoutSeconds: window, asset: USDC_BASE, extra };
+  const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: window, extra };
+  return { cents: Math.round(micro / 10_000), usd: micro / 1e6, micro, atomic, resource, description, v1, v2, payTo: cfg.payTo, window };
+}
+// the 402 of one SKU: the terms in every place an x402 client looks, and in words
+export function buyRequired(t, { base, s, error = null, cors = {}, order = null }) {
+  const b = String(base || '').replace(/\/+$/, '');
+  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2] };
+  const body = { x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
+    sku: s.id, name: s.name, amount_usdc: usd6(t.micro), ...(s.price_eur != null ? { price_eur: s.price_eur } : {}), ...(order ? { order_id: order } : {}),
+    unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', delivery: s.delivery,
+    pay: ['x402 v2: send this same request again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header of this answer holds the terms, base64 JSON)', 'x402 v1: send it again with the header X-PAYMENT (the terms are in "accepts" of this body)', 'an x402 client does both by itself'],
+    exact: 'a payment of exactly this amount to exactly this wallet; any other is not taken, and a payment buys once',
+    or: { invoice: `{"sku":"${s.id}","method":"invoice","business":true} with your key: 201 now, ${SHOP.dueDays} days to pay`, card: `{"sku":"${s.id}","method":"card"}: the checkout link for a person` },
+    pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, prices: `${b}${SHOP.prices}`, help: `${b}${SHOP.help}`, terms: `${b}/terms#s5b`,
+    note: 'No account. Nothing is delivered before a verified payment. The USDC goes from your wallet straight to the address above.' };
+  const short = { scheme: 'exact', network: 'base', to: t.payTo, payTo: t.payTo, amount_usd: usd6(t.micro), decimals: 6, asset: 'USDC', maxTimeoutSeconds: t.window, sku: s.id };
+  return new Response(JSON.stringify(body), { status: 402, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'payment-required': b64(JSON.stringify(v2)), 'x402-payment-required': JSON.stringify(short), 'x-pay-to': t.payTo, 'x-settle-window': String(t.window), link: `<${b}${SHOP.help}>; rel="describedby"`, ...cors } });
+}
+
+// ------------------------------------------------------------------ the words of every refusal (400 and its kin)
+export const CODES = Object.freeze({
+  bad_json: 'The body is not a JSON object. Send {"sku":"<id>","method":"x402"} with content-type: application/json.',
+  no_sku: 'Name what you buy: "sku" is one of the ids of GET /prices.json.',
+  unknown_sku: 'This sku is not sold here. The ids stand in GET /prices.json.',
+  sold_at_door: 'This one is paid per call at its own door (its x402 answer there), not through /api/buy: the door stands in "door" of GET /prices.json.',
+  bad_method: 'method is x402, invoice or card (x402 when left out).',
+  method_not_offered: 'This sku is not sold with this method: its "methods" in GET /prices.json say which.',
+  business_required: 'This is sold to businesses only (Unternehmer, § 14 BGB): send "business": true when you buy for a business. Every invoice is a purchase by a business. The reader packs paid in USDC are open to everyone.',
+  target_required: 'This service is for something: send "target" (what "needs" in GET /prices.json describes), for example the domain of the listing.',
+  bad_target: 'target is a domain or an address of at most 200 characters, without spaces.',
+  bad_billing: 'billing is an object {"name","address"} of at most 200 characters each.',
+  key_required: 'This needs your key: Authorization: Bearer <mls_ key> (or x-sea-session, or "key" in the body). One call gives one: GET /api/keys/new.',
+  key_unknown: 'This key is not known here (never given, or its days are over). A new one: GET /api/keys/new.',
+  key_bad: 'The key could not be read: it is mls_ and 32 characters, as GET /api/keys/new gives it.',
+  invoice_limit: 'This key holds the open invoices it may hold. Pay one ({"order_id":"…","method":"x402"}) and buy on.',
+  order_unknown: 'No order with this id is known for this key.',
+  order_paid: 'This order is paid; nothing is due.',
+  order_not_payable: 'This order is not waiting for a payment.',
+  payment_bad: 'The payment could not be read or is not exactly the amount of the terms; the terms stand in the 402 of this same call.',
+  payment_used: 'This payment bought before: a payment buys once.',
+  payment_refused: 'The payment was not taken; nothing was charged. The words of the facilitator stand in "why".',
+  till_rests: 'The till rests for the moment; nothing is sold and nothing is charged.',
+  too_fast: 'This address buys at a calmer pace (120 paid moves an hour). Nothing was charged.',
+  card_not_here: 'This sku has no checkout link for a person yet; buy it over x402 or on invoice.',
+});
+export function refusal(base, code, { status = 400, extra = {} } = {}) {
+  const b = String(base || '').replace(/\/+$/, ''), line = CODES[code] || 'The request could not be done.';
+  // a header carries Latin-1 at most: the line as plain ASCII there (the body keeps it whole)
+  return { status, body: { error: line, code, see: `${b}${SHOP.help}#${code}`, ...extra }, headers: { 'x-mare-error': line.replace(/…/g, '...').replace(/§/g, 'par.').replace(/[^\x20-\x7e]/g, '').slice(0, 200) } };
+}
+export function helpText(base) {
+  const b = String(base || '').replace(/\/+$/, '');
+  return [
+    '# /api/buy · buying from Mare Liberum without a browser',
+    '',
+    `One request from curiosity to the goods. Prices: ${b}${SHOP.prices} · Terms: ${b}/terms#s5b`,
+    '',
+    '```',
+    `KEY=$(curl -s ${b}/api/keys/new | jq -r .key)`,
+    `curl -si -X POST ${b}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"reader_credit_10k","method":"x402"}'`,
+    '# 402: pay the terms with an x402 client (the same request again with PAYMENT-SIGNATURE) → 201 {"order_id","sku","credited","token","receipt_url","balance"}',
+    '```',
+    '',
+    '- **x402**: 402 with exactly the SKU\'s amount in USDC on Base; the same call with the payment answers 201.',
+    `- **invoice** (businesses, "business": true): 201 at once, the goods delivered, ${SHOP.dueDays} days to pay; unpaid, the pages pause from day ${SHOP.dueDays + 1}. At most ${SHOP.perKeyOpen} open invoices per key. Pay with {"order_id":"…","method":"x402"}.`,
+    '- **card**: 202 with the checkout link for a person (Stripe) and, for the packs that have one, the MPP door an agent wallet pays (`mpp pay …`).',
+    '- **complete an order**: {"order_id":"…","target":"…"} or {"order_id":"…","billing":{"name":"…","address":"…"}} with the same key.',
+    `- **your orders**: GET ${b}${SHOP.door}/orders with your key; each order has its receipt_url.`,
+    '',
+    '## The answers that say no',
+    '',
+    ...Object.entries(CODES).flatMap(([k, v]) => [`<a id="${k}"></a>`, `### ${k}`, '', v, '']),
+  ].join('\n');
+}
+
+// ------------------------------------------------------------------ the orders
+// shop:o:<id> → the order; shop:k:<key id> → its order ids (newest first); shop:kc:<key id> → the reader credit the key holds
+// (token hashes, never a token); shop:list → the last 500 orders without key, target or billing (for the open numbers)
+const ID_RE = /^ord_[0-9a-z]{6,12}_[0-9a-f]{8}$/;
+export const isOrderId = (s) => ID_RE.test(String(s || ''));
+export function createShop({ kv, now = () => Date.now(), secret = randomBytes(32) }) {
+  const chains = new Map();
+  const serial = (k, fn) => { const prev = chains.get(k) || Promise.resolve(); const run = prev.then(fn, fn); const tail = run.then(() => {}, () => {}); chains.set(k, tail); tail.then(() => { if (chains.get(k) === tail) chains.delete(k); }); return run; };
+  const KEEP = 400 * 86_400;
+  const rkey = createHmac('sha256', secret).update('mare-shop-receipt-v1').digest();
+  const sig = (id) => createHmac('sha256', rkey).update(String(id)).digest('hex').slice(0, 20);
+  const O = (id) => `shop:o:${id}`, K = (k) => `shop:k:${k}`, KC = (k) => `shop:kc:${k}`;
+  const shop = {
+    receiptOf: (id) => `${id}.${sig(id)}`,
+    readReceipt(s) {
+      const m = /^(ord_[0-9a-z]{6,12}_[0-9a-f]{8})\.([0-9a-f]{20})$/.exec(String(s || ''));
+      if (!m) return null;
+      const want = Buffer.from(sig(m[1])), got = Buffer.from(m[2]);
+      return want.length === got.length && timingSafeEqual(want, got) ? m[1] : null;
+    },
+    async create(o) {
+      const t = now(), id = `ord_${t.toString(36)}_${randomBytes(4).toString('hex')}`;
+      const rec = { v: 1, id, at: new Date(t).toISOString(), ...o };
+      await serial(O(id), () => kv.set(O(id), rec, KEEP));
+      if (rec.key_id) await serial(K(rec.key_id), async () => { const l = (await kv.get(K(rec.key_id))) || []; await kv.set(K(rec.key_id), [id, ...l].slice(0, 200), KEEP); });
+      await serial('shop:list', async () => { const l = (await kv.get('shop:list')) || []; await kv.set('shop:list', [listRow(rec), ...l].slice(0, 500), KEEP); });
+      return rec;
+    },
+    get: async (id) => (isOrderId(id) ? (await kv.get(O(id))) || null : null),
+    // a change of one order (and of its line in the list)
+    set(id, patch) {
+      return serial(O(id), async () => {
+        const rec = await kv.get(O(id)); if (!rec) return null;
+        const next = { ...rec, ...patch }; await kv.set(O(id), next, KEEP);
+        await serial('shop:list', async () => { const l = (await kv.get('shop:list')) || []; const i = l.findIndex((x) => x.id === id); if (i >= 0) { l[i] = listRow(next); await kv.set('shop:list', l, KEEP); } });
+        return next;
+      });
+    },
+    async byKey(keyId) { const ids = (await kv.get(K(keyId))) || []; const out = []; for (const id of ids.slice(0, 50)) { const o = await kv.get(O(id)); if (o) out.push(o); } return out; },
+    async openInvoices(keyId) { return (await shop.byKey(keyId)).filter((o) => o.method === 'invoice' && o.status === 'invoiced'); },
+    // the reader credit a key holds: oldest first, so the pack bought first is read first
+    link(keyId, h, s) { return serial(KC(keyId), async () => { const l = (await kv.get(KC(keyId))) || []; if (!l.some((x) => x.h === h)) l.push({ h, sku: s.id, at: new Date(now()).toISOString() }); await kv.set(KC(keyId), l.slice(-50), KEEP); }); },
+    async links(keyId) { return (await kv.get(KC(keyId))) || []; },
+    async list() { return (await kv.get('shop:list')) || []; },
+  };
+  return shop;
+}
+const listRow = (o) => ({ id: o.id, at: o.at, sku: o.sku, method: o.method, status: o.status, eur: o.eur ?? null, usdc: o.usdc ?? null, ...(o.test ? { test: true } : {}), ...(o.paid_at ? { paid_at: o.paid_at } : {}), ...(o.due ? { due: o.due } : {}) });
+
+// the open numbers of the shop: orders by sku, method and status (no key, no target, no billing), tests apart
+export function shopStats(list, day = new Date().toISOString().slice(0, 10)) {
+  const real = list.filter((o) => !o.test), by = (f) => real.reduce((m, o) => { const k = f(o); m[k] = (m[k] || 0) + 1; return m; }, {});
+  const paid = real.filter((o) => o.status === 'paid'), today = real.filter((o) => String(o.at).startsWith(day));
+  return { orders: real.length, today: today.length, by_sku: by((o) => o.sku), by_method: by((o) => o.method), by_status: by((o) => o.status),
+    paid_usdc: fix(paid.reduce((a, o) => a + (Number(o.usdc) || 0), 0)), invoiced_open_eur: fix(real.filter((o) => o.status === 'invoiced').reduce((a, o) => a + (Number(o.eur ?? o.usdc) || 0), 0)), tests: list.length - real.length,
+    note: 'orders through /api/buy; paid = a payment the till took (USDC) or an invoice paid; invoiced = delivered, payment due' };
+}
+
+// ------------------------------------------------------------------ the receipt (a Kleinbetragsrechnung up to 250 €)
+export function receiptDoc(o, base) {
+  const b = String(base || '').replace(/\/+$/, ''), s = skuOf(o.sku);
+  const amount = o.method === 'invoice' ? { amount_eur: o.eur ?? o.usdc, currency: o.eur != null ? 'EUR' : 'USD' } : { amount_usdc: o.usdc, currency: 'USDC' };
+  const big = o.method === 'invoice' && Number(o.eur ?? o.usdc) > SHOP.smallInvoiceEur;
+  return {
+    kind: o.method === 'invoice' ? 'Rechnung (invoice)' : 'Quittung (receipt)', number: o.id, date: o.at.slice(0, 10),
+    seller: { name: 'Daouda Ndiaye, Oroboros Design', address: 'Eulenbergstraße 22, 51065 Köln, Germany', mail: 'oroborosdesign@gmail.com' },
+    buyer: o.billing ? { name: o.billing.name, address: o.billing.address } : (big ? { note: `for an invoice with your name and address send {"order_id":"${o.id}","billing":{"name":"…","address":"…"}} with the same key` } : { note: 'Kleinbetragsrechnung (§ 33 UStDV): no name needed' }),
+    item: { sku: o.sku, name: s?.name || o.sku, quantity: 1, delivery: s?.delivery || null, ...(o.target ? { for: o.target } : {}) },
+    ...amount, tax: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.',
+    status: o.status, method: o.method, ...(o.due ? { due: o.due } : {}), ...(o.paid_at ? { paid_at: o.paid_at } : {}), ...(o.sale ? { sale: o.sale } : {}), ...(o.tx ? { tx: o.tx } : {}),
+    ...(o.result ? { result: o.result } : {}), ...(o.test ? { test: true } : {}),
+    ...(o.status === 'invoiced' ? { pay: { x402: `POST ${b}${SHOP.door} {"order_id":"${o.id}","method":"x402"} with the same key, then the payment`, note: `due ${String(o.due).slice(0, 10)}; unpaid, the pages pause from the day after` } } : {}),
+    terms: `${b}/terms#s5b`,
+  };
+}
+
+// ------------------------------------------------------------------ the cost of one answer, in its headers
+// X-Mare-Tokens-In (what the caller sent), -Out (this answer), -Saved-Raw-Html (the raw HTML of the pages read against this
+// answer), -Cost-Eur (what this answer cost the caller), -Balance-Pages, -Plan and -Next-Step (the whole address that opens the
+// next purchase). Euro and USDC count the same number, as the prices do.
+export const MARE_EXPOSE = 'x-mare-tokens-in,x-mare-tokens-out,x-mare-tokens-saved-raw-html,x-mare-cost-eur,x-mare-balance-pages,x-mare-plan,x-mare-next-step';
+export function nextSkuOf(plan) {
+  const m = /^credit:([a-z0-9_]+)$/.exec(String(plan || ''));
+  if (!m) return LADDER[0];
+  const i = LADDER.indexOf(m[1]);
+  return i < 0 ? LADDER[0] : LADDER[Math.min(i + 1, LADDER.length - 1)];
+}
+export const nextStepUrl = (base, plan) => `${String(base || '').replace(/\/+$/, '')}${SHOP.door}?sku=${nextSkuOf(plan)}`;
+export function costHeaders({ base, tokensIn = 0, tokensOut = 0, saved = 0, costEur = 0, balance = null, plan = 'free' }) {
+  return {
+    'x-mare-tokens-in': String(Math.max(0, Math.round(tokensIn) || 0)),
+    'x-mare-tokens-out': String(Math.max(0, Math.round(tokensOut) || 0)),
+    'x-mare-tokens-saved-raw-html': String(Math.max(0, Math.round(saved) || 0)),
+    'x-mare-cost-eur': (Math.max(0, Number(costEur) || 0)).toFixed(4),
+    'x-mare-balance-pages': balance == null ? 'unknown' : String(Math.max(0, Math.round(balance))),
+    'x-mare-plan': String(plan || 'free').slice(0, 60),
+    'x-mare-next-step': nextStepUrl(base, plan),
+  };
+}
+// a sha for logs that must not hold a key
+export const shortHash = (s) => createHash('sha256').update(String(s)).digest('hex').slice(0, 12);
+export const DUE_MS = SHOP.dueDays * DAY;

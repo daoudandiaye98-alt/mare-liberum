@@ -942,7 +942,9 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\n<h2 id="sitz">[\s\S]*?(?=\n<h2 id="zoll">)/g, '');
 // (and the version each tree names: a release bumps it, the answers stay the same)
 const vers = (t, v) => (v ? t.replaceAll(v, '<version>') : t);
-const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = vers(since0(a.text), MINE.version), y = vers(since0(b.text), THEIRS.version); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual([...a.headers.entries()].sort(), [...b.headers.entries()].sort(), `${what}: headers`); };
+const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = vers(since0(a.text), MINE.version), y = vers(since0(b.text), THEIRS.version); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
+// (3.101) the cost headers (x-mare-*) are new on the reader and the MCP doors, proven in tools/shop-proof.mjs: set apart here
+const noMare = (h) => [...h.entries()].filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]).sort();
 await proof('/mcp/app byte for byte as on origin/main: initialize, tools/list and a tools/call', async () => {
   assert.ok(THEIRS, 'origin/main as a tree');
   for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'books-proof', version: '1' } }], ['tools/list', null], ['tools/call', { name: 'think', arguments: { task: 'find a harbour pilot in Hamburg' } }]]) {

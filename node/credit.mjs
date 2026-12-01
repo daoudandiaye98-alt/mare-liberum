@@ -50,7 +50,7 @@ export function creditOf(headers) {
 // what the limit answer adds for every caller: one line and two headers on how to buy credit (nothing else changes)
 export function creditHint(base, why = null, { payNow = null } = {}) {
   const b = String(base || '').replace(/\/+$/, '');
-  const said = why === 'expired' ? 'This credit has expired. ' : why === 'used up' ? 'This credit is used up. ' : why === 'unknown' || why === 'bad' ? 'This credit token is not known here. ' : why === 'revoked' ? 'This credit was taken back: its payment did not settle. ' : '';
+  const said = why === 'expired' ? 'This credit has expired. ' : why === 'used up' ? 'This credit is used up. ' : why === 'unknown' || why === 'bad' ? 'This credit token is not known here. ' : why === 'revoked' ? 'This credit was taken back: its payment did not settle. ' : why === 'unpaid' ? `The invoice of this credit is past its due day: pay it with POST ${b}/api/buy {"order_id":"<order>","method":"x402"} and it reads on at once (GET ${b}/api/buy/orders with the key names the order). ` : '';
   // (since 3.61) the sea's own ways come first in the limit answer (limitSaid below); at a 402 (payNow) the first way is to pay
   // this very page in the same request; a credit page counts only when the read brings Markdown back
   const first = payNow ? `Read on now: this answer is the x402 payment request for this page (${payNow} USDC on Base, paid in the same request), or with prepaid reader credit` : 'Read on with prepaid reader credit';
@@ -138,7 +138,8 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
   const serial = (k, fn) => { const prev = chains.get(k) || Promise.resolve(); const run = prev.then(fn, fn); const tail = run.then(() => {}, () => {}); chains.set(k, tail); tail.then(() => { if (chains.get(k) === tail) chains.delete(k); }); return run; };
   const put = async (k, v, ttl, soon = false) => { if (soon && typeof kv.setNow === 'function') { const r = kv.setNow(k, v, ttl); if (r !== false) return r; } return kv.set(k, v, ttl); };
   const T = (h) => `credit:t:${h}`, ttlOf = (until) => Math.max(DAY, Math.ceil((Date.parse(until) - now()) / 1000) + DAY);
-  const state = (r) => (!r ? 'unknown' : r.revoked ? 'revoked' : Date.parse(r.until) <= now() ? 'expired' : !(r.left > 0) ? 'used up' : 'ok');
+  // (since 3.101) a credit bought on invoice (node/shop.mjs) pauses once its due day is past unpaid: 'unpaid' until it is paid
+  const state = (r) => (!r ? 'unknown' : r.revoked ? 'revoked' : Date.parse(r.until) <= now() ? 'expired' : r.due && !r.paid && Date.parse(r.due) <= now() ? 'unpaid' : !(r.left > 0) ? 'used up' : 'ok');
   // (CR8) the sales whose settlement has not answered, read once from the state and written at once on every change
   let open = null, openP = null, running = null;
   const counts = { runs: 0, asked: 0, settled: 0, revoked: 0, unclear: 0, expired: 0 }, lastAsked = new Map();
@@ -162,16 +163,19 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
     // node/checkout.mjs. A given token whose credit exists is never filled up again: its credit comes back as it stands,
     // with minted: false)
     // (since 3.60 a pack may run longer than 30 days: a year of the reader ladder runs 365, node/checkout.mjs TILL)
-    async mint(sale, claim = null, pages = CREDIT.pages, given = null, days = CREDIT.days) {
+    // (since 3.101) extra, from the shop (node/shop.mjs): the sku and order it was bought as, the price of one page in euro (pp) and,
+    // bought on invoice, the day its payment is due (due); nothing else is taken from it
+    async mint(sale, claim = null, pages = CREDIT.pages, given = null, days = CREDIT.days, extra = null) {
       const own = given != null && CREDIT_RE.test(String(given));
       const token = own ? String(given) : `${CREDIT_PREFIX}${randomBytes(24).toString('base64url')}`, h = tokenHash(token), t = now();
-      let rec = { pages, left: pages, until: new Date(t + (Number.isSafeInteger(days) && days > 0 ? days : CREDIT.days) * DAY * 1000).toISOString(), at: new Date(t).toISOString(), sale: sale?.id || null }, minted = true;
+      const ex = extra && typeof extra === 'object' ? { ...(typeof extra.sku === 'string' ? { sku: extra.sku.slice(0, 40) } : {}), ...(typeof extra.order === 'string' ? { order: extra.order.slice(0, 40) } : {}), ...(Number(extra.pp) > 0 ? { pp: Number(extra.pp) } : {}), ...(extra.due && Date.parse(extra.due) ? { due: new Date(Date.parse(extra.due)).toISOString() } : {}) } : {};
+      let rec = { pages, left: pages, until: new Date(t + (Number.isSafeInteger(days) && days > 0 ? days : CREDIT.days) * DAY * 1000).toISOString(), at: new Date(t).toISOString(), sale: sale?.id || null, ...ex }, minted = true;
       await serial(h, async () => {
         if (own) { const old = await kv.get(T(h)); if (old) { rec = old; minted = false; return; } }
         await put(T(h), rec, ttlOf(rec.until), true); if (sale?.id) await put(`credit:sale:${sale.id}`, h, (CREDIT.days + 2) * DAY, true);
       });
       if (minted && sale?.id && claim?.chain) { await loadOpen(); open.list.push({ sale: sale.id, at: rec.at, ...claim.chain }); await keepOpen(); }
-      return { token, pages: rec.pages, left: rec.revoked ? 0 : rec.left, until: rec.until, ...(own ? { minted } : {}) };
+      return { token, pages: rec.pages, left: rec.revoked ? 0 : rec.left, until: rec.until, ...(rec.due ? { due: rec.due } : {}), ...(own ? { minted } : {}) };
     },
     // the settlement answered: settled (the sale is closed, the credit stays)
     landed(id) { return closeOpen(id); },
@@ -179,7 +183,7 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
     spend(h) {
       return serial(h, async () => {
         const r = await kv.get(T(h)), s = state(r); if (s !== 'ok') return { ok: false, why: s, until: r?.until };
-        r.left -= 1; await put(T(h), r, ttlOf(r.until)); return { ok: true, left: r.left, until: r.until };
+        r.left -= 1; await put(T(h), r, ttlOf(r.until)); return { ok: true, left: r.left, until: r.until, ...(r.pp ? { pp: r.pp } : {}), ...(r.sku ? { sku: r.sku } : {}) };
       });
     },
     // (since 3.61) one page back, for a read that brought no Markdown (node/lens.mjs, the acceptance test of reader credit):
@@ -190,7 +194,11 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
         r.left = Math.min(r.pages, r.left + 1); await put(T(h), r, ttlOf(r.until)); return { ok: true, left: r.left, until: r.until };
       });
     },
-    async peek(h) { const r = await kv.get(T(h)); return { state: state(r), ...(r ? { pages: r.pages, left: r.revoked ? 0 : r.left, until: r.until } : {}) }; },
+    async peek(h) { const r = await kv.get(T(h)); return { state: state(r), ...(r ? { pages: r.pages, left: r.revoked ? 0 : r.left, until: r.until, ...(r.sku ? { sku: r.sku } : {}), ...(r.due ? { due: r.due, paid: r.paid || null } : {}) } : {}) }; },
+    // (since 3.101) the invoice of a credit is paid (node/shop.mjs): it reads on, also after its due day
+    paid(h, at = new Date(now()).toISOString()) {
+      return serial(h, async () => { const r = await kv.get(T(h)); if (!r) return { ok: false, why: 'unknown' }; if (r.paid) return { ok: true, again: true }; r.paid = at; await put(T(h), r, ttlOf(r.until), true); return { ok: true }; });
+    },
     // the credit of a sale whose payment did not settle is taken back
     async revokeSale(id) {
       await closeOpen(id);

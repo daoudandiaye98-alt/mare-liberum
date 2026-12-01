@@ -13,6 +13,7 @@
 // with the reason, and nothing is delivered for it.
 import { Buffer } from 'node:buffer';
 import { USDC_BASE, HOUSE_WALLET, priceOf, pricingOf, seatLine, CREDIT } from './pricing.mjs';
+import { SESSION } from './session.mjs';
 
 // price, wallet and token live in node/pricing.mjs, the one place that writes them down
 export { USDC_BASE, HOUSE_WALLET };
@@ -107,7 +108,7 @@ export function payHowto(t, base) {
     `curl -s -X POST '${base}/seat?as=host'`,
     '   The answer gives checkout_url: one page, one button, paid on Stripe. Sent with x-sea-session: <key>, that key turns active.',
     '',
-    `0) No wallet needed: one GET gives a key with 20 probe calls for the paid doors (route, read, check, deal, pack); no body, no account.`,
+    `0) No wallet needed: one GET gives a key with ${SESSION.probe} probe calls for the paid doors (route, read, check, deal, pack); no body, no account.`,
     `KEY=$(curl -s ${base}/session?as=key | jq -r .key)`,
     `curl -s -X POST '${base}/route?q=<task>' -H "x-sea-session: $KEY"`,
     `curl -s '${base}/x402/check?site=example.com' -H "x-sea-session: $KEY"`,

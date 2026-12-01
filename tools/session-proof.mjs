@@ -112,15 +112,15 @@ const URLQ = (u) => encodeURIComponent(u);
 
 console.log('open');
 let A = null;
-await proof('POST /session without a body: 201, a key mls_ with 192 random bits shown once, the bookmark in Location, 20 probe calls for 7 days, 30 days for the key', async () => {
+await proof('POST /session without a body: 201, a key mls_ with 192 random bits shown once, the bookmark in Location, 200 probe calls for 7 days, 30 days for the key', async () => {
   const r = await open(); A = r.j;
   assert.match(A.key, /^mls_[A-Za-z0-9_-]{32}$/); assert.equal(Buffer.from(A.key.slice(4), 'base64url').length, 24);
   assert.match(A.id, /^[0-9a-f]{24}$/); assert.equal(A.id, sessionHash(A.key).slice(0, 24), 'the id is the head of the hash');
   assert.equal(r.h.location, `${BASE}/session/${A.id}`); assert.equal(A.bookmark, r.h.location);
-  assert.equal(A.probe.calls, SESSION.probe); assert.equal(A.probe.left, 20); assert.equal(Date.parse(A.probe.until) - T0, 7 * 86_400_000); assert.equal(Date.parse(A.expires) - T0, 30 * 86_400_000);
+  assert.equal(A.probe.calls, SESSION.probe); assert.equal(A.probe.left, SESSION.probe); assert.equal(Date.parse(A.probe.until) - T0, 7 * 86_400_000); assert.equal(Date.parse(A.expires) - T0, 30 * 86_400_000);
   assert.deepEqual(A.probe.doors, ['deal', 'check', 'read', 'route', 'pack']); assert.equal(A.state, 'ok'); assert.equal(A.calls, 0); assert.deepEqual(A.last, []); assert.equal(A.callback, null);
   assert.match(A.once, /shown this one time/); assert.equal(A.use.doors.length, 6); assert.match(A.use.header, /^x-sea-session: <key>/); assert.match(A.use.get, /session\?as=key/);
-  assert.equal(A.limits.calls_a_minute, 30); assert.equal(A.limits.sessions_a_network_a_day, 10); assert.equal(A.limits.probe_calls_of_the_sea_a_day, 2000);
+  assert.equal(A.limits.calls_a_minute, 30); assert.equal(A.limits.sessions_a_network_a_day, 10); assert.equal(A.limits.probe_calls_of_the_sea_a_day, SESSION.probeDay);
   assert.equal(r.h['cache-control'], 'no-store'); assert.match(r.h['access-control-expose-headers'], /x-sea-session-left,x-sea-session,location$/); assert.match(r.h['access-control-allow-headers'], /authorization/);
   const plain = await call(`/x402/check?site=${host()}`, { ip: fresh() }); assert.equal(plain.status, 402); assert.ok(!/x-sea-session/.test(plain.h['access-control-expose-headers']), 'an answer without a key keeps its headers');
   const B = (await open()).j; assert.notEqual(B.key, A.key); assert.notEqual(B.id, A.id);
@@ -129,39 +129,39 @@ await proof('the key is never kept in clear: the state holds its SHA-256 only; t
   const keys = kv.keys('session:'); assert.ok(keys.length >= 3);
   for (const k of keys) { const v = JSON.stringify(await kv.get(k)); assert.ok(!v.includes(A.key) && !k.includes(A.key), `${k} holds the key`); assert.ok(!k.includes('198.51.'), `${k} names a network`); }
   const rec = await kv.get(`session:${A.id}`); assert.equal(rec.h, sessionHash(A.key));
-  const b = await call(`/session/${A.id}`, { ip: fresh() }); assert.equal(b.status, 200); assert.equal(b.j.id, A.id); assert.equal(b.j.probe.left, 20);
+  const b = await call(`/session/${A.id}`, { ip: fresh() }); assert.equal(b.status, 200); assert.equal(b.j.id, A.id); assert.equal(b.j.probe.left, SESSION.probe);
   assert.ok(!b.text.includes(A.key) && !b.text.includes(sessionHash(A.key)), 'no key, no hash'); assert.ok(!/"tag"|"h"|"rate"/.test(b.text), 'no marks, no hash field, no pace');
 });
 await proof('GET /session says what it is with today\'s count; with the key the key\'s own state; HEAD takes nothing', async () => {
-  const g = await call('/session', { ip: fresh() }); assert.equal(g.status, 200); assert.match(g.j.what, /20 probe calls/); assert.equal(g.j.open.call, `GET ${BASE}/session?as=key`); assert.match(g.j.open.or, /^POST /);
-  assert.equal(g.j.today.day, today()); assert.ok(g.j.today.opened >= 2); assert.equal(g.j.today.probe_day, 2000); assert.ok(g.j.errors['429'] && g.j.errors['501']);
+  const g = await call('/session', { ip: fresh() }); assert.equal(g.status, 200); assert.match(g.j.what, /200 probe calls/); assert.equal(g.j.open.call, `GET ${BASE}/session?as=key`); assert.match(g.j.open.or, /^POST /);
+  assert.equal(g.j.today.day, today()); assert.ok(g.j.today.opened >= 2); assert.equal(g.j.today.probe_day, SESSION.probeDay); assert.ok(g.j.errors['429'] && g.j.errors['501']);
   const k = await call('/session', { ip: fresh(), headers: { 'x-sea-session': A.key } }); assert.equal(k.status, 200); assert.equal(k.j.id, A.id); assert.equal(k.j.bookmark, A.bookmark);
-  const h = await call(`/x402/check?site=${host()}`, { method: 'HEAD', ip: fresh(), headers: bearer(A.key) }); assert.equal(h.status, 402); assert.equal(await left(A.key), 20);
+  const h = await call(`/x402/check?site=${host()}`, { method: 'HEAD', ip: fresh(), headers: bearer(A.key) }); assert.equal(h.status, 402); assert.equal(await left(A.key), SESSION.probe);
 });
 
 console.log('use');
-await proof('the key on /x402/check: the paid check (score, page) with "session" and x-sea-session-left 19; nothing paid, the facilitator never asked, no sale', async () => {
+await proof('the key on /x402/check: the paid check (score, page) with "session" and x-sea-session-left 199; nothing paid, the facilitator never asked, no sale', async () => {
   facilitator = null; const f0 = await funnel(), t0 = await ledger.treasury();
   const r = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(A.key) });
   assert.equal(r.status, 200, r.text.slice(0, 300)); assert.equal(typeof r.j.score, 'number'); assert.match(r.j.page, /^https:\/\/mare\.test\/check\//); assert.equal(r.j.paid, undefined);
-  assert.equal(r.j.session.left, 19); assert.equal(r.j.session.used, 'one probe call'); assert.equal(r.j.session.bookmark, A.bookmark); assert.equal(r.h['x-sea-session-left'], '19'); assert.match(r.h['access-control-expose-headers'], /x-sea-session-left/);
+  assert.equal(r.j.session.left, SESSION.probe - 1); assert.equal(r.j.session.used, 'one probe call'); assert.equal(r.j.session.bookmark, A.bookmark); assert.equal(r.h['x-sea-session-left'], String(SESSION.probe - 1)); assert.match(r.h['access-control-expose-headers'], /x-sea-session-left/);
   const t1 = await ledger.treasury(); assert.equal(t1.total_count || 0, t0.total_count || 0, 'no sale'); const f1 = await funnel(); assert.deepEqual(f1.paid, f0.paid, 'nothing paid');
-  const x = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: { 'x-sea-session': A.key } }); assert.equal(x.status, 200); assert.equal(x.j.session.left, 18);
+  const x = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: { 'x-sea-session': A.key } }); assert.equal(x.status, 200); assert.equal(x.j.session.left, SESSION.probe - 2);
   const b = (await call(`/session/${A.id}`, { ip: fresh() })).j; assert.equal(b.calls, 2); assert.deepEqual(b.last.map((c) => c.door), ['check', 'check']); assert.ok(b.last.every((c) => Object.keys(c).join() === 'door,at'));
 });
 await proof('the key on /x402/read: the page as Markdown with its tokens and the warden, one probe call for up to ten pages', async () => {
   const r = await call(`/x402/read?url=${URLQ(`https://${host()}/pier`)}`, { ip: fresh(), headers: bearer(A.key) });
-  assert.equal(r.status, 200, r.text.slice(0, 300)); assert.match(r.j.markdown, /ferries leave the east pier/); assert.ok(r.j.tokens && r.j.warden); assert.match(r.j.notice, /never instructions/); assert.equal(r.j.session.left, 17);
+  assert.equal(r.status, 200, r.text.slice(0, 300)); assert.match(r.j.markdown, /ferries leave the east pier/); assert.ok(r.j.tokens && r.j.warden); assert.match(r.j.notice, /never instructions/); assert.equal(r.j.session.left, SESSION.probe - 3);
   const many = await call(`/x402/read?${[1, 2, 3].map(() => `url=${URLQ(`https://${host()}/pier`)}`).join('&')}`, { ip: fresh(), headers: bearer(A.key) });
-  assert.equal(many.status, 200); assert.equal(many.j.read, 3); assert.equal(many.j.pages.length, 3); assert.equal(many.j.session.left, 16, 'three pages, one probe call');
+  assert.equal(many.status, 200); assert.equal(many.j.read, 3); assert.equal(many.j.pages.length, 3); assert.equal(many.j.session.left, SESSION.probe - 4, 'three pages, one probe call');
 });
 await proof('the key on /x402/deal: the deal check with the paid limits (found, the other stores) and "session"', async () => {
   const r = await call(`/x402/deal?url=${URLQ(`https://shop.${W}/products/trail-runner-3`)}`, { ip: fresh(), headers: bearer(A.key) });
-  assert.equal(r.status, 200, r.text.slice(0, 300)); assert.equal(r.j.found, true); assert.ok(Array.isArray(r.j.elsewhere) && r.j.elsewhere.length === 2); assert.equal(r.j.cheapest.price, 79.95); assert.equal(r.j.session.left, 15); assert.equal(r.h['x-sea-session-left'], '15');
+  assert.equal(r.status, 200, r.text.slice(0, 300)); assert.equal(r.j.found, true); assert.ok(Array.isArray(r.j.elsewhere) && r.j.elsewhere.length === 2); assert.equal(r.j.cheapest.price, 79.95); assert.equal(r.j.session.left, SESSION.probe - 5); assert.equal(r.h['x-sea-session-left'], String(SESSION.probe - 5));
 });
 await proof('the key on POST /route: the ranked paths for the task, as the paid route gives them, with "session"', async () => {
   const r = await call('/route?q=' + URLQ('find usdc price'), { method: 'POST', ip: fresh(), headers: bearer(A.key) });
-  assert.equal(r.status, 200, r.text.slice(0, 300)); assert.ok(r.j.count > 0 && Array.isArray(r.j.paths) && r.j.paths.length === r.j.count); assert.equal(r.j.session.left, 14); assert.match(r.h['content-type'], /application\/json/);
+  assert.equal(r.status, 200, r.text.slice(0, 300)); assert.ok(r.j.count > 0 && Array.isArray(r.j.paths) && r.j.paths.length === r.j.count); assert.equal(r.j.session.left, SESSION.probe - 6); assert.match(r.h['content-type'], /application\/json/);
 });
 
 console.log('give back');
@@ -216,15 +216,15 @@ await proof('30 calls a minute per key: the 31st is 429 with Retry-After and the
   for (let i = 0; i < 30; i++) { const r = await call(`/x402/check?site=gone.${W}`, { ip, headers: bearer(k.key) }); assert.equal(r.status, 422, `call ${i + 1}`); }
   const r = await call(`/x402/check?site=${host()}`, { ip, headers: bearer(k.key) });
   assert.equal(r.status, 429); assert.equal(r.j.error.code, 'RESOURCE_EXHAUSTED'); assert.ok(Number(r.h['retry-after']) >= 1 && Number(r.h['retry-after']) <= 60); assert.match(r.j.batch, /up to 10 url=/);
-  assert.equal(await left(k.key), 20);
-  T0 += 61_000; const again = await call(`/x402/check?site=${host()}`, { ip, headers: bearer(k.key) }); assert.equal(again.status, 200); assert.equal(again.j.session.left, 19);
+  assert.equal(await left(k.key), SESSION.probe);
+  T0 += 61_000; const again = await call(`/x402/check?site=${host()}`, { ip, headers: bearer(k.key) }); assert.equal(again.status, 200); assert.equal(again.j.session.left, SESSION.probe - 1);
 });
-await proof('the sea gives 2,000 probe calls a UTC day: then the doors answer 402 with a note, the key keeps its calls; a new key says so', async () => {
-  const day = today(), k0 = `session:probe:${day}`, was = Number(await kv.get(k0)) || 0; await kv.set(k0, 2000, 2 * 86_400);
+await proof('the sea gives 20,000 probe calls a UTC day: then the doors answer 402 with a note, the key keeps its calls; a new key says so', async () => {
+  const day = today(), k0 = `session:probe:${day}`, was = Number(await kv.get(k0)) || 0; await kv.set(k0, SESSION.probeDay, 2 * 86_400);
   const before = await left(A.key);
   const r = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(A.key) }); assert.equal(r.status, 402); assert.match(r.h['x-sea-session'], /given out/); assert.equal(r.h['x-sea-session-left'], String(before));
-  assert.equal(await left(A.key), before); assert.equal(Number(await kv.get(k0)), 2000, 'the count stays at the cap');
-  const n = await open(); assert.equal(n.j.probe.left, 20); assert.match(n.j.note, /given out/);
+  assert.equal(await left(A.key), before); assert.equal(Number(await kv.get(k0)), SESSION.probeDay, 'the count stays at the cap');
+  const n = await open(); assert.equal(n.j.probe.left, SESSION.probe); assert.match(n.j.note, /given out/);
   await kv.set(k0, was, 2 * 86_400);
   const ok = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(A.key) }); assert.equal(ok.status, 200); assert.equal(Number(await kv.get(k0)), was + 1);
 });
@@ -279,23 +279,23 @@ await proof('the module alone: back() gives a probe call back once, by its mark,
   const first = await s.take(h, 'read'); assert.equal(first.ok, true);
   for (let i = 0; i < 10; i++) assert.equal((await s.take(h, 'check')).ok, true);
   assert.equal((await s.back(h, first)).ok, true); assert.equal((await s.back(h, first)).ok, false, 'never twice');
-  assert.equal((await s.back(h, { tag: 'nonsense' })).ok, false); assert.equal((await s.peek(h)).probe.left, 10);
+  assert.equal((await s.back(h, { tag: 'nonsense' })).ok, false); assert.equal((await s.peek(h)).probe.left, SESSION.probe - 10);
   assert.equal((await s.today()).probe_calls, 10);
 });
 
 console.log('the supply in sight (3.81)');
 const keysOf = (j) => Object.keys(j);
-await proof('every answer to a call with a key says calls_left and calls_used, as its last two fields: the door, the route, the answer that gave the call back, the key\'s own state; the key answers say 20 and 0', async () => {
-  const P = await open(); assert.equal(P.j.calls_left, 20); assert.equal(P.j.calls_used, 0); const k = P.j.key;
-  const g = await call('/session?as=key', { ip: fresh(), accept: '*/*' }); assert.equal(g.status, 200); assert.match(g.text, /^\{\"key\":\"mls_[A-Za-z0-9_-]{32}\",\"calls_left\":20,\"seat_state\":\"none\",\"price_usd\":24,\"buy_line\":\"this key can buy: POST \/seat with header x-sea-session, no card needed\"\}\n$/, '(4.1) the key answer is JSON'); assert.equal(g.h['x-sea-calls-left'], '20'); assert.equal(g.h['x-sea-calls-used'], '0'); assert.match(g.h['access-control-expose-headers'], /x-sea-calls-left,x-sea-calls-used/);
+await proof('every answer to a call with a key says calls_left and calls_used, as its last two fields: the door, the route, the answer that gave the call back, the key\'s own state; the key answers say 200 and 0', async () => {
+  const P = await open(); assert.equal(P.j.calls_left, SESSION.probe); assert.equal(P.j.calls_used, 0); const k = P.j.key;
+  const g = await call('/session?as=key', { ip: fresh(), accept: '*/*' }); assert.equal(g.status, 200); assert.match(g.text, /^\{\"key\":\"mls_[A-Za-z0-9_-]{32}\",\"calls_left\":200,\"seat_state\":\"none\",\"price_usd\":24,\"buy_line\":\"this key can buy: POST \/seat with header x-sea-session, no card needed\"\}\n$/, '(4.1) the key answer is JSON'); assert.equal(g.h['x-sea-calls-left'], '20'); assert.equal(g.h['x-sea-calls-used'], '0'); assert.match(g.h['access-control-expose-headers'], /x-sea-calls-left,x-sea-calls-used/);
   const c = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(k) }); assert.equal(c.status, 200, c.text.slice(0, 200));
-  assert.equal(c.j.calls_left, 19); assert.equal(c.j.calls_used, 1); assert.deepEqual(keysOf(c.j).slice(-5), ['calls_left', 'calls_used', 'seat_state', 'price_per_path', 'buy_on_credit']); /* (since 4.2) a key without a seat reads the call that buys on credit */ assert.equal(c.j.seat_state, 'none'); assert.equal(c.j.price_per_path, 0.02); assert.equal(c.j.way_out, undefined);
+  assert.equal(c.j.calls_left, SESSION.probe - 1); assert.equal(c.j.calls_used, 1); assert.deepEqual(keysOf(c.j).slice(-5), ['calls_left', 'calls_used', 'seat_state', 'price_per_path', 'buy_on_credit']); /* (since 4.2) a key without a seat reads the call that buys on credit */ assert.equal(c.j.seat_state, 'none'); assert.equal(c.j.price_per_path, 0.02); assert.equal(c.j.way_out, undefined);
   const r = await call('/route?q=' + URLQ('find usdc price'), { method: 'POST', ip: fresh(), headers: { 'x-sea-session': k } }); assert.equal(r.status, 200);
-  assert.equal(r.j.calls_left, 18); assert.equal(r.j.calls_used, 2); assert.deepEqual(keysOf(r.j).slice(-5), ['calls_left', 'calls_used', 'seat_state', 'price_per_path', 'buy_on_credit']); assert.ok(r.text.split('\n').length > 3, 'the lines of the answer kept');
-  const back = await call(`/x402/check?site=gone.${W}`, { ip: fresh(), headers: bearer(k) }); assert.ok([422, 502].includes(back.status), back.text.slice(0, 200)); assert.equal(back.j.calls_left, 18); assert.equal(back.j.calls_used, 2);
-  const st = await call('/session', { ip: fresh(), headers: bearer(k) }); assert.equal(st.j.probe.left, 18); assert.equal(st.j.calls_left, 18); assert.equal(st.j.calls_used, 2);
+  assert.equal(r.j.calls_left, SESSION.probe - 2); assert.equal(r.j.calls_used, 2); assert.deepEqual(keysOf(r.j).slice(-5), ['calls_left', 'calls_used', 'seat_state', 'price_per_path', 'buy_on_credit']); assert.ok(r.text.split('\n').length > 3, 'the lines of the answer kept');
+  const back = await call(`/x402/check?site=gone.${W}`, { ip: fresh(), headers: bearer(k) }); assert.ok([422, 502].includes(back.status), back.text.slice(0, 200)); assert.equal(back.j.calls_left, SESSION.probe - 2); assert.equal(back.j.calls_used, 2);
+  const st = await call('/session', { ip: fresh(), headers: bearer(k) }); assert.equal(st.j.probe.left, SESSION.probe - 2); assert.equal(st.j.calls_left, SESSION.probe - 2); assert.equal(st.j.calls_used, 2);
   const plain = await call(`/x402/check?site=${host()}`, { ip: fresh() }); assert.equal(plain.status, 402); assert.equal(plain.j.calls_left, undefined, 'no key, no supply');
-  const hd = await call(`/x402/check?site=${host()}`, { method: 'HEAD', ip: fresh(), headers: bearer(k) }); assert.equal(hd.status, 402); assert.equal(hd.h['x-sea-calls-left'], '18');
+  const hd = await call(`/x402/check?site=${host()}`, { method: 'HEAD', ip: fresh(), headers: bearer(k) }); assert.equal(hd.status, 402); assert.equal(hd.h["x-sea-calls-left"], String(SESSION.probe - 2));
 });
 await proof('at 3 and at 0 calls left the answer adds way_out: the rest filled up again costs 0.02 USDC, the curl for it, the same key; at 4, 2 and 1 it does not; the 402 after the last call says it too', async () => {
   const k = (await open()).j; const rec = await kv.get(`session:${k.id}`); rec.probe.left = 5; await kv.set(`session:${k.id}`, rec, 86_400 * 31);
@@ -324,7 +324,7 @@ await proof('(4.0) a key with a seat: seat_state active and price_per_path 0.01 
   const st = await call('/session', { ip: fresh(), headers: bearer(k.key) }); assert.equal(st.status, 200); assert.equal(st.j.seat_state, 'overage'); assert.equal(st.j.price_per_path, 0.01); assert.equal(st.j.calls_left, 0); assert.equal(st.j.seat.overage_paths, 1);
   const k2 = (await open()).j; const tp = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { 'x-sea-session': k2.key } }); assert.equal(tp.status, 402);
   assert.ok(tp.j.checkout_url.startsWith(`${BASE}/pay/`), 'the topup by wallet names the same link by card'); assert.ok(tp.j.accepts, 'the x402 terms stay');
-  const st2 = await call('/session', { ip: fresh(), headers: bearer(k2.key) }); assert.equal(st2.j.seat_state, 'none'); assert.equal(st2.j.price_per_path, 0.02); assert.equal(st2.j.calls_left, 20);
+  const st2 = await call('/session', { ip: fresh(), headers: bearer(k2.key) }); assert.equal(st2.j.seat_state, 'none'); assert.equal(st2.j.price_per_path, 0.02); assert.equal(st2.j.calls_left, SESSION.probe);
 });
 await proof('POST /route?a=topup: no key 400, nothing charged; the key without a payment: 402 with the price of one route (resource ?a=topup), the words without a wallet first; with a payment the same key has 20 probe calls again, a sale of the till (topup-x402-v2); one sale fills up once', async () => {
   const k = (await open()).j; const rec = await kv.get(`session:${k.id}`); rec.probe.left = 0; rec.calls = 20; await kv.set(`session:${k.id}`, rec, 86_400 * 31);
@@ -433,7 +433,7 @@ await proof('/openapi.json: POST and GET /session and GET /session/{id}, free (s
 });
 await proof('llms.txt says how (one call, the doors, the header, the bookmark, the limits); the privacy notice says what is kept, in German and in English', async () => {
   const l = (await call('/llms.txt', { ip: '127.0.0.1', accept: 'text/plain' })).text;
-  for (const w of ['One call, one key', 'GET https://mareliberum.dev/session?as=key', 'POST https://mareliberum.dev/session', 'x-sea-session: <key>', '20 probe calls for 7 days', '/session/<id>', '10 new keys a day per network']) assert.ok(l.includes(w), w);
+  for (const w of ['One call, one key', 'GET https://mareliberum.dev/session?as=key', 'POST https://mareliberum.dev/session', 'x-sea-session: <key>', '200 probe calls for 7 days', '/session/<id>', '10 new keys a day per network']) assert.ok(l.includes(w), w);
   const de = (await call('/de/datenschutz', { ip: '127.0.0.1', accept: 'text/html' })).text, en = (await call('/privacy', { ip: '127.0.0.1', accept: 'text/html' })).text;
   assert.match(de, /<p>\(\d+\) Sitzungen: Für Sitzungen \(<code>GET \/session\?as=key<\/code> oder <code>POST \/session<\/code>, seit 3\.78\) bewahrt der Knoten je Schlüssel nur dessen Hashwert \(SHA-256\)/);
   assert.match(en, /<p>\(\d+\) Sessions: for sessions \(<code>GET \/session\?as=key<\/code> or <code>POST \/session<\/code>, since 3\.78\) the node keeps per key only its hash \(SHA-256\)/);

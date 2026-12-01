@@ -68,7 +68,10 @@ export async function nodeOf(rootDir, { base = 'https://mare.test', site, cfg: e
   return { core, db, cfg, call, rpc, immune, rootDir };
 }
 // every header of an answer, in order of name (what "the same answer" compares beside the body)
-export const headersOf = (h) => Object.fromEntries([...h.entries()].sort(([a], [b]) => (a < b ? -1 : 1)));
+// (3.101) the cost headers of the shop (x-mare-*, node/shop.mjs) stand on the answers of the reader and the MCP doors since 3.101 and
+// are proven in tools/shop-proof.mjs: they and their names in access-control-expose-headers are set apart here
+export const unMare = (k, v) => (k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v);
+export const headersOf = (h) => Object.fromEntries([...h.entries()].filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, unMare(k, v)]).sort(([a], [b]) => (a < b ? -1 : 1)));
 // objects compared as JSON compares them (members in any order; TOON's tables put fields in the header's order)
 export const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
 export const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));

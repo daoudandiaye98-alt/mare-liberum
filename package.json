@@ -80,7 +80,8 @@
     "proof:readers": "node tools/readers-proof.mjs",
     "proof:market": "node tools/market-proof.mjs",
     "proof:session": "node tools/session-proof.mjs",
-    "proof:contacts": "node tools/contacts-proof.mjs"
+    "proof:contacts": "node tools/contacts-proof.mjs",
+    "proof:shop": "node tools/shop-proof.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

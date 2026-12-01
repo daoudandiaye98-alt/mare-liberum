@@ -361,7 +361,7 @@ await proof('the resident skill is one file in two places (site, skills/), versi
   const site = read('site/skill.md');
   assert.equal(read('skills/mare-liberum/SKILL.md'), site); assert.notEqual(read('plugins/mare-liberum/skills/mare-liberum/SKILL.md'), site);
   assert.match(site, /^---\nname: mare-liberum\nversion: 4\.3\.0\n/); assert.ok(site.split('\n').length < 80, 'a host pastes the skill into its context: under 80 lines');
-  for (const w of ['session?as=key', '/brain?q=', '/route?q=', 'POST "https://mareliberum.dev/seat?as=host"', 'POST "https://mareliberum.dev/seat" -H "x-sea-session: $KEY"', 'status: credit', 'checkout_url', '20 probe calls']) assert.ok(site.includes(w), w);
+  for (const w of ['session?as=key', '/brain?q=', '/route?q=', 'POST "https://mareliberum.dev/seat?as=host"', 'POST "https://mareliberum.dev/seat" -H "x-sea-session: $KEY"', 'status: credit', 'checkout_url', '200 probe calls']) assert.ok(site.includes(w), w);
   for (const w of [priceLine(PRICING), '&free=true', '/pay/howto', '/treasury', '/pulse', '/via/<token>']) assert.ok(site.includes(w), w);
   assert.equal(JSON.parse(read('site/skill.json')).version, '4.3.0'); assert.equal(JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].version, '5.0.0'); assert.equal(JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).version, '5.0.0');
 });

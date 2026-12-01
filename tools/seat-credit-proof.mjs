@@ -47,7 +47,7 @@ await proof('the line of the way on credit is the brief\'s, word for word, from 
 await proof('GET /session?as=key: JSON whose .key is a key (jq -r .key gives a string, not null); ?raw=1 the naked key', async () => {
   const r = await call('/session?as=key');
   assert.equal(r.status, 200); assert.match(r.h.get('content-type'), /^application\/json/);
-  assert.match(r.j.key, /^mls_[A-Za-z0-9_-]{32}$/); assert.equal(r.j.seat_state, 'none'); assert.equal(r.j.price_usd, 24); assert.equal(r.j.calls_left, 20);
+  assert.match(r.j.key, /^mls_[A-Za-z0-9_-]{32}$/); assert.equal(r.j.seat_state, 'none'); assert.equal(r.j.price_usd, 24); assert.equal(r.j.calls_left, 200);
   const raw = await call('/session?as=key&raw=1');
   assert.match(raw.text, /^mls_[A-Za-z0-9_-]{32}\n$/);
 });
@@ -106,6 +106,8 @@ await proof('POST /route {"q":"x"} without anything: 402 whose first words are t
 
 await proof('a key whose calls are spent gets, first, the one call that buys on credit', async () => {
   const k = await keyOf();
+  // (3.101) a key carries 200 probe calls: they are emptied here in its state, as 25 calls emptied the 20 of before
+  { const { createHash } = await import('node:crypto'), id = createHash('sha256').update(k).digest('hex').slice(0, 24), rec = await kv.get(`session:${id}`); rec.probe.left = 0; await kv.set(`session:${id}`, rec, 86_400 * 31); }
   let last = null;
   for (let i = 0; i < 25; i++) { last = await call('/route', { method: 'POST', body: '{"q":"x"}', headers: { 'x-sea-session': k } }); if (last.status === 402) break; }
   assert.equal(last.status, 402, last.text);
