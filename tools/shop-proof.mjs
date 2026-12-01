@@ -20,6 +20,7 @@
 //   receipt   the signed receipt_url answers with seller, § 19 UStG and the status; a changed signature is unknown (404)
 //   errors    bad_json, no_sku, unknown_sku, sold_at_door, bad_method: 400 with a plain first line and "see" its anchor
 //   mcp       an MCP tools/call carries the X-Mare-* headers; the app door /mcp/app none
+//   limit     (3.105) past the free pages every reader door answers 402 naming reader_credit_10k first; the MCP read tool too
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/shop-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs
@@ -160,6 +161,24 @@ await proof('past the network\'s free reads the key reads its bought pages first
   const t = await call(`/read?url=${encodeURIComponent(`https://p.${W}/pier?tok=1`)}`, { ip, headers: { 'x-sea-credit': TOKEN } }); assert.equal(t.status, 200); assert.equal(t.h['x-sea-credit-left'], '9998', 'the token reads the same pages anywhere');
 });
 
+console.log('the reader\'s limit (3.105)');
+await proof('past the 100 free pages every reader door answers 402 that names reader_credit_10k first: the first words, buy, x-mare-buy, the first Link, next_step.buy; the terms of the one page beside it', async () => {
+  const ip = fresh(); for (let i = 0; i < 100; i++) await call(`/read?url=${encodeURIComponent(`https://f${i % 10}.${W}/pier?l=${i}`)}`, { ip });
+  T0 += 61_000; // a new minute: the pace of one host per minute is not what is proven here
+  for (const [path, opts] of [[`/r/https://p.${W}/pier?l=a`, {}], [`/read?url=${encodeURIComponent(`https://p.${W}/pier?l=b`)}`, {}], ['/api/r', { method: 'POST', body: { url: `https://p.${W}/pier?l=c` } }], ['/v1/scrape', { method: 'POST', body: { url: `https://p.${W}/pier?l=d` } }]]) {
+    const r = await call(path, { ip, ...opts }); assert.equal(r.status, 402, `${path}: ${r.text.slice(0, 120)}`);
+    const words = typeof r.j.error === 'string' ? r.j.error : r.j.error.message;
+    assert.ok(words.startsWith(`buy 10,000 pages in one request: POST ${BASE}/api/buy {"sku":"reader_credit_10k","method":"x402"} (10 USDC on Base)`), `${path}: ${words.slice(0, 120)}`);
+    assert.equal(r.j.buy.sku, 'reader_credit_10k'); assert.equal(r.j.buy.price_usdc, 10); assert.equal(r.h['x-mare-buy'], `${BASE}/api/buy?sku=reader_credit_10k`);
+    assert.ok(r.h.link.startsWith(`<${BASE}/api/buy?sku=reader_credit_10k>; rel="payment"`), r.h.link); assert.equal(r.j.next_step.buy.steps[0].body.sku, 'reader_credit_10k');
+    assert.equal(r.j.accepts[0].maxAmountRequired, '10000', `${path}: the one page stays payable in the same request`); assert.equal(r.h['x-mare-next-step'], `${BASE}/api/buy?sku=reader_credit_10k`);
+  }
+  const k = await newKey(), { createHash } = await import('node:crypto'), id = createHash('sha256').update(k).digest('hex').slice(0, 24), rec = await kv.get(`session:${id}`); rec.probe.left = 0; await kv.set(`session:${id}`, rec, 86_400 * 31);
+  const kr = await call(`/r/https://p.${W}/pier?l=k`, { ip, headers: B(k) }); assert.equal(kr.status, 402); assert.ok(kr.j.error.message.startsWith('this key buys 10,000 pages in one request:'), kr.j.error.message.slice(0, 80)); assert.ok(kr.j.next_step.buy.steps[0].headers.authorization);
+  const m = await call('/mcp', { method: 'POST', ip, headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'read_page', arguments: { url: `https://p.${W}/pier?l=m` } } } });
+  assert.match(m.j.result.content[0].text, /^error: 100 free reads a day from one address are used\. Read on: buy 10,000 pages in one request, POST https:\/\/mare\.test\/api\/buy \{"sku":"reader_credit_10k","method":"x402"\}/);
+});
+
 console.log('invoice');
 let INV = null, IKEY = null;
 await proof('on invoice: no "business" 400 business_required with its anchor, no key 401, both: 201 at once with the goods and the due day; a third open invoice 409', async () => {
@@ -236,6 +255,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an unpaid invoice never pauses', 'node/credit.mjs', "r.due && !r.paid && Date.parse(r.due) <= now() ? 'unpaid' : ", ''],
     ['the bought pages not linked to the key', 'node/core.mjs', 'if (keyed) await shop.link(sv.id, h, s);', ''],
     ['no limit of open invoices', 'node/core.mjs', 'if (open.length >= SHOP.perKeyOpen) return', 'if (false) return'],
+    ['the reader\'s limit without the first pack first (3.105)', 'node/core.mjs', "if (!topup && (/^\\/(?:read|v[12]\\/scrape|x402\\/read)$/.test(path) || path.startsWith('/r/'))) return keyed", 'if (false) return keyed'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-shop-ctl-'));

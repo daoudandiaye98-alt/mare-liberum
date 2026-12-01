@@ -75,14 +75,15 @@ export function readRequired(t, { base, error, cors = {} }) {
 // the reader's free limit as a 402 (since 3.54): the answer of before (its error, its words, the credit headers) with the terms of
 // this one page beside it, so a client with x402 pays by itself and asks again; shape 'scrape' keeps the Firecrawl form
 // ({success: false, code, error}), shape 'reader' the sea's ({error: {code, message}})
-export function readLimitRequired(t, { base, shape = 'reader', code = 'RESOURCE_EXHAUSTED', message = '', headers = {}, cors = {} }) {
+// (since 3.105) buy: the first pack, named in the body right after the error (node/shop.mjs readerOffer)
+export function readLimitRequired(t, { base, shape = 'reader', code = 'RESOURCE_EXHAUSTED', message = '', headers = {}, cors = {}, buy = null }) {
   const b = String(base || '').replace(/\/+$/, '');
   const v2 = { x402Version: 2, error: 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };
   const terms = { x402Version: 1, accepts: [t.v1], amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)',
     read_on: `this page for ${usd6(t.micro)} USDC in one step: an x402 client pays this 402 by itself and asks again (header X-PAYMENT, or PAYMENT-SIGNATURE with the PAYMENT-REQUIRED header); a page that cannot be read is not charged`,
     pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, terms: `${b}/terms#s4`,
     door: `GET ${b}${READPAY.path}?url=<the page>: the same page for the same cent, any time (the door listed in the x402 indexes)` };
-  const body = shape === 'scrape' ? { success: false, code, error: message, ...terms } : { error: { code, message }, ...terms };
+  const body = shape === 'scrape' ? { success: false, code, error: message, ...(buy ? { buy } : {}), ...terms } : { error: { code, message }, ...(buy ? { buy } : {}), ...terms };
   const short = { scheme: 'exact', network: 'base', to: t.payTo, payTo: t.payTo, amount_usd: usd6(t.micro), decimals: 6, asset: 'USDC', maxTimeoutSeconds: t.window, read: t.resource };
   const expose = ['payment-required', 'x402-payment-required', ...Object.keys(headers).filter((k) => k !== 'link')].join(',');
   return new Response(JSON.stringify(body), { status: 402, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'payment-required': b64(JSON.stringify(v2)), 'x402-payment-required': JSON.stringify(short), 'x-pay-to': t.payTo, 'x-settle-window': String(t.window), ...headers, ...cors, 'access-control-expose-headers': [cors['access-control-expose-headers'], expose].filter(Boolean).join(',') } });
