@@ -21,6 +21,9 @@
 //   errors    bad_json, no_sku, unknown_sku, sold_at_door, bad_method: 400 with a plain first line and "see" its anchor
 //   mcp       an MCP tools/call carries the X-Mare-* headers; the app door /mcp/app none
 //   limit     (3.105) past the free pages every reader door answers 402 naming reader_credit_10k first; the MCP read tool too
+//   3.106     owner_plus_report (39 €, replaces the two), the framework pilots (five places), the Kanzlei harbour in Q4 (990 € with
+//             its district, counted per district), partners (sub-keys, 80 % of the list on the partner's bill, paid by order),
+//             the monetization of unreadable index rows and the owner invitation, /install, /week.json, payout_share, /de
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/shop-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs
@@ -243,6 +246,90 @@ await proof('an MCP tools/call carries the X-Mare-* headers; the app door /mcp/a
   assert.ok(!Object.keys(a.h).some((k) => k.startsWith('x-mare-')), 'the app door stays as it is');
 });
 
+console.log('the bundle, the framework pilots, the Kanzlei districts, partners (3.106)');
+const { monetizationOf, ownerInviteOf, PARTNER, KANZLEI_PROMO } = await imp('shop.mjs');
+await proof('GET /prices.json (3.106): owner_plus_report 39 € replaces the owner check and the report, which name it; the framework pilot 15,000 + 1,500 € with five places; the Kanzlei promo; the volume table; the partner terms', async () => {
+  const p = (await call('/prices.json')).j, by = Object.fromEntries(p.skus.map((s) => [s.id, s]));
+  assert.equal(by.owner_plus_report.price_eur, 39); assert.deepEqual(by.owner_plus_report.replaces, ['owner_check', 'ai_visibility_report']);
+  assert.equal(by.owner_check.bundle_instead, 'owner_plus_report'); assert.equal(by.ai_visibility_report.bundle_instead, 'owner_plus_report');
+  assert.equal(by.framework_setup.price_eur, 15_000); assert.equal(by.framework_setup.limit.total, 5); assert.equal(by.framework_month.price_eur, 1_500); assert.equal(by.framework_month.billing, 'month');
+  assert.equal(by.framework_pilot.price_eur, 16_500); assert.deepEqual(by.framework_pilot.combo_of, ['framework_setup', 'framework_month']);
+  assert.equal(by.kanzlei_harbour.promo.field, 'district'); assert.equal(by.kanzlei_harbour.promo.until, KANZLEI_PROMO.until);
+  const t = p.volume.tiers; assert.ok(t.length >= 3); for (let i = 1; i < t.length; i++) assert.ok(t[i].per_page_eur >= t[i - 1].per_page_eur, 'the cheapest page first'); assert.equal(t[t.length - 1].sku, 'reader_credit_10k');
+  assert.match(p.partner.what, /80 %/); assert.match(p.partner.become, /\/api\/partner/);
+});
+let P = null, SUB = null, PORDER = null;
+await proof('the bundle on invoice: owner_plus_report needs its target, then 201 with the order for the domain at 39 €', async () => {
+  const k = await newKey();
+  const no = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_plus_report', method: 'invoice', business: true } }); assert.equal(no.status, 400); assert.equal(no.j.code, 'target_required');
+  const r = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_plus_report', method: 'invoice', business: true, target: 'example.com' } });
+  assert.equal(r.status, 201, r.text.slice(0, 200)); assert.equal(r.j.status, 'invoiced'); assert.equal(r.j.credited.for, 'example.com'); assert.match(r.j.invoice.amount, /^39\.00 EUR$/);
+});
+await proof('the Kanzlei harbour in Q4: with its district 990 € (the setup waived) and counted; the eleventh office of a district pays 1,740 €; a district of 80 characters is refused; GET /api/kanzlei counts', async () => {
+  const k = await newKey();
+  const r = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'kanzlei_harbour', method: 'invoice', business: true, district: 'Köln' } });
+  assert.equal(r.status, 201, r.text.slice(0, 200)); assert.match(r.j.invoice.amount, /^990\.00 EUR$/);
+  const kz = await call('/api/kanzlei'); assert.equal(kz.status, 200); assert.equal(kz.j.districts['köln'].offices, 1); assert.equal(kz.j.districts['köln'].free_left, KANZLEI_PROMO.perDistrict - 1); assert.equal(kz.j.open, true);
+  await kv.set('shop:kz:bonn', KANZLEI_PROMO.perDistrict);
+  const full = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'kanzlei_harbour', method: 'invoice', business: true, district: 'Bonn' } });
+  assert.equal(full.status, 201, full.text.slice(0, 200)); assert.match(full.j.invoice.amount, /^1740\.00 EUR$/);
+  const bad = await call('/api/buy', { method: 'POST', headers: B(await newKey()), body: { sku: 'kanzlei_harbour', method: 'invoice', business: true, district: 'x'.repeat(80) } }); assert.equal(bad.status, 400); assert.equal(bad.j.code, 'bad_district');
+});
+await proof('the framework agreement: five pilots, the sixth answers 409 pilots_full', async () => {
+  const keys = [await newKey(), await newKey(), await newKey()]; let n = 0;
+  for (const k of keys) for (let i = 0; i < 2 && n < 5; i++, n++) { const r = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: n % 2 ? 'framework_setup' : 'framework_pilot', method: 'invoice', business: true, target: `pilot${n}.example` } }); assert.equal(r.status, 201, `${n}: ${r.text.slice(0, 160)}`); }
+  const six = await call('/api/buy', { method: 'POST', headers: B(keys[2]), body: { sku: 'framework_setup', method: 'invoice', business: true, target: 'six.example' } });
+  assert.equal(six.status, 409, six.text.slice(0, 160)); assert.equal(six.j.code, 'pilots_full');
+});
+await proof('partners: the terms without a key; a business key becomes a partner once; it opens a sub-key; the sub-key buys at 80 % on the partner\'s bill; a stranger may not; usage counts it', async () => {
+  const terms = await call('/api/partner'); assert.equal(terms.status, 200); assert.match(terms.j.what, /80 %/);
+  P = await newKey();
+  const nb = await call('/api/partner', { method: 'POST', headers: B(P), body: { name: 'Agentur Nord' } }); assert.equal(nb.status, 400); assert.equal(nb.j.code, 'business_required');
+  const mk = await call('/api/partner', { method: 'POST', headers: B(P), body: { business: true, name: 'Agentur Nord' } }); assert.equal(mk.status, 201, mk.text.slice(0, 200)); assert.equal(mk.j.partner.name, 'Agentur Nord');
+  const again = await call('/api/partner', { method: 'POST', headers: B(P), body: { business: true } }); assert.equal(again.status, 409); assert.equal(again.j.code, 'partner_already');
+  const sk = await call('/api/partner/keys', { method: 'POST', headers: B(P), body: { label: 'customer 1' } }); assert.equal(sk.status, 201, sk.text.slice(0, 200)); assert.match(sk.j.key, /^mls_/); SUB = sk.j.key;
+  const notp = await call('/api/partner/keys', { method: 'POST', headers: B(await newKey()) }); assert.equal(notp.status, 403); assert.equal(notp.j.code, 'not_partner');
+  const buy = await call('/api/buy', { method: 'POST', headers: B(SUB), body: { sku: 'reader_credit_10k', method: 'partner' } });
+  assert.equal(buy.status, 201, buy.text.slice(0, 240)); assert.equal(buy.j.status, 'billed'); assert.equal(buy.j.partner.amount, '8.00 EUR'); assert.equal(buy.j.partner.share, PARTNER.share); assert.equal(buy.j.credited.pages, 10_000);
+  assert.equal(buy.j.partner.due.slice(0, 10), '2027-01-08', 'due seven days after the month ends'); PORDER = buy.j.order_id;
+  const stranger = await call('/api/buy', { method: 'POST', headers: B(await newKey()), body: { sku: 'reader_credit_10k', method: 'partner' } }); assert.equal(stranger.status, 403); assert.equal(stranger.j.code, 'not_partner');
+  const u = await call('/api/partner/usage', { headers: B(P) }); assert.equal(u.status, 200); assert.equal(u.j.keys, 1); assert.equal(u.j.orders, 1); assert.equal(u.j.open_eur, 8); assert.equal(u.j.usage[0].orders, 1);
+  const list = await call('/api/partner/keys', { headers: B(P) }); assert.equal(list.j.keys, 1);
+});
+await proof('the partner pays its bill by the order over x402: 402 with exactly 8 USDC, then 201 paid and its first payment noted', async () => {
+  const q = await call('/api/buy', { method: 'POST', headers: B(P), body: { order_id: PORDER, method: 'x402' } }); assert.equal(q.status, 402, q.text.slice(0, 200));
+  const r = await call('/api/buy', { method: 'POST', headers: { ...B(P), ...pay(8_000_000) }, body: { order_id: PORDER, method: 'x402' } }); assert.equal(r.status, 201, r.text.slice(0, 200)); assert.equal(r.j.status, 'paid');
+  const me = await call('/api/partner', { headers: B(P) }); assert.ok(me.j.partner.paid_at, 'the first payment noted');
+});
+await proof('the index and the market: a site agents cannot read carries the report for its owner; the owner check reaches the verified stores a share a day from 2 Dec, none before', async () => {
+  const m = monetizationOf(BASE, 'shut.example', 'agents read no text on this site without JavaScript'); assert.equal(m.sku, 'ai_visibility_report'); assert.equal(m.body.target, 'shut.example'); assert.equal(m.buy_post, `${BASE}/api/buy`);
+  assert.equal(ownerInviteOf(BASE, 'shop.example', 5_000, Date.parse('2026-12-01T12:00:00Z')), null, 'not before the first day');
+  const all = Array.from({ length: 200 }, (_, i) => ownerInviteOf(BASE, `s${i}.example`, 5_000, Date.parse('2026-12-02T12:00:00Z'))).filter(Boolean).length; assert.ok(all > 0 && all < 40, `about 300 of 5,000 on the first day: ${all} of 200`);
+  const later = Array.from({ length: 200 }, (_, i) => ownerInviteOf(BASE, `s${i}.example`, 5_000, Date.parse('2026-12-20T12:00:00Z'))).filter(Boolean).length; assert.equal(later, 200, 'all of them by the 19th day');
+  const one = ownerInviteOf(BASE, 'shop.example', 300, Date.parse('2026-12-02T12:00:00Z')); assert.equal(one.sku, 'owner_check'); assert.equal(one.price_eur, 19); assert.match(one.line, /shop\.example/);
+});
+await proof('GET /install, /install.json and /install.txt: Claude Code and Codex for the sea and a harbour, a curl block for reader and index; no account and no key in the lines', async () => {
+  const h = await call('/install', { headers: { accept: 'text/html' } }); assert.equal(h.status, 200); assert.match(h.h['content-type'], /text\/html/);
+  assert.ok(h.text.includes(`claude mcp add --transport http mare-liberum ${BASE}/mcp`)); assert.ok(h.text.includes(`codex mcp add mare-liberum --url ${BASE}/mcp`));
+  const j = await call('/install.json'); assert.equal(j.status, 200); assert.match(j.j.harbour.codex, /--bearer-token-env-var HARBOUR_KEY$/); assert.ok(j.j.curl.some((x) => x.includes('/r/https://')));
+  const t = await call('/install.txt'); assert.equal(t.status, 200); assert.match(t.h['content-type'], /text\/plain/); assert.ok(!/mls_[a-f0-9]{8}/.test(t.text), 'no key in the lines');
+});
+await proof('GET /week.json: the releases, keys opened and paid, the orders of the week by SKU, the conversion and the one number that lost against its target', async () => {
+  const w = await call('/week.json'); assert.equal(w.status, 200, w.text.slice(0, 200)); const d = w.j;
+  assert.equal(d.to, new Date(T0).toISOString().slice(0, 10)); assert.ok(d.code.releases >= 1); assert.ok(d.keys.opened >= 5, `keys ${d.keys.opened}`);
+  assert.ok(d.paid.by_sku.kanzlei_harbour.orders >= 2, JSON.stringify(d.paid.by_sku)); assert.equal(d.paid.by_sku.reader_credit_10k.paid_eur, 8, 'the partner order paid'); assert.ok(d.paid.orders_paid >= 1); assert.equal(typeof d.conversion.rate, 'number');
+  assert.equal(d.lost.lost, true); assert.ok(d.lost.target_eur > 100_000, `${d.lost.target_eur}`); assert.match(d.paid.card, /Stripe/);
+});
+await proof('GET /savings.json carries payout_share live: money seen to arrive against the value of the tokens saved', async () => {
+  const s = await call('/savings.json'); assert.equal(s.status, 200); const p = s.j.payout_share;
+  assert.ok(p && typeof p.paid_usd === 'number' && typeof p.value_usd === 'number', JSON.stringify(p)); assert.ok(p.share === null || typeof p.share === 'number'); assert.ok(p.paid_usd > 0, 'the payments of this proof arrived');
+});
+await proof('GET /de: three price lines (kostenlos, Team 49 €, Verbrauch nach Bedarf), and the FAQ no longer says it costs nothing', async () => {
+  const r = await call('/de', { headers: { accept: 'text/html' } }); assert.equal(r.status, 200);
+  for (const w of ['Kostenlos', 'Team 49 € im Monat', 'Verbrauch nach Bedarf']) assert.ok(r.text.includes(w), w);
+  assert.ok(!r.text.includes('Nichts. Kein Konto, kein API-Schlüssel.'));
+});
+
 console.log(`\n${passed} proofs held, ${failed} failed`);
 let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
@@ -255,6 +342,10 @@ if (!process.argv.includes('--no-controls')) {
     ['an unpaid invoice never pauses', 'node/credit.mjs', "r.due && !r.paid && Date.parse(r.due) <= now() ? 'unpaid' : ", ''],
     ['the bought pages not linked to the key', 'node/core.mjs', 'if (keyed) await shop.link(sv.id, h, s);', ''],
     ['no limit of open invoices', 'node/core.mjs', 'if (open.length >= SHOP.perKeyOpen) return', 'if (false) return'],
+    ['the five pilots without a limit (3.106)', 'node/core.mjs', 'if (taken >= s.limit.total) return no(\'pilots_full\', { status: 409 });', ''],
+    ['the partner pays the list (3.106)', 'node/core.mjs', 'const share = partner ? PARTNER.share : 1,', 'const share = 1,'],
+    ['the Kanzlei promo without its count (3.106)', 'node/core.mjs', '(await shop.districtCount(district)) < KANZLEI_PROMO.perDistrict', 'true'],
+    ['a stranger buys on a partner\'s bill (3.106)', 'node/core.mjs', "const pk = await shop.partnerOf(sv.id); if (!pk) return no('not_partner', { status: 403 });", "const pk = (await shop.partnerOf(sv.id)) || { partner: { id: 'x', name: null } };"],
     ['the reader\'s limit without the first pack first (3.105)', 'node/core.mjs', "if (!topup && (/^\\/(?:read|v[12]\\/scrape)$/.test(path) || path.startsWith('/r/'))) return keyed", 'if (false) return keyed'],
   ];
   for (const [name, f, from, to] of CONTROLS) {

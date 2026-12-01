@@ -74,6 +74,17 @@ const SERVICE = [
     delivery: 'checked updates, help by e-mail within a working day and two dates a year, for one office', docs: '/pricing.md#kanzlei-harbour' }),
   sku({ id: 'kanzlei_harbour', name: 'Kanzlei harbour: setup and the first year', kind: 'service', price_eur: 1740, price_usdc: 1740, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/law', combo_of: ['kanzlei_setup', 'kanzlei_year'],
     delivery: 'the two together, as the order page /c/law sells them: 750 € setup and 990 € for the first year', docs: '/pricing.md#kanzlei-harbour' }),
+  // (since 3.106) the owner check and the report in one pass over the same domain, instead of the two side by side (Phase 2.2)
+  sku({ id: 'owner_plus_report', name: 'Owner check and AI-visibility report', kind: 'service', price_eur: 39, price_usdc: 39, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], needs: { target: 'the domain (example.com)' },
+    combo_of: ['owner_check', 'ai_visibility_report'], replaces: ['owner_check', 'ai_visibility_report'],
+    delivery: 'one pass over the same domain, both results on the order (receipt_url): the owner check (the line "Owner checked" with the date, 12 months, the outcome can be negative) and the AI-visibility report (up to 10 pages, every AI agent in robots.txt, three competitors, the fixes with ready files, a re-check after 14 days)', docs: '/pricing#more' }),
+  // (since 3.106) the framework agreement: a pilot for companies whose agents use the sea at scale, five pilots (Phase 4.1)
+  sku({ id: 'framework_setup', name: 'Framework agreement: setup of a pilot', kind: 'service', price_eur: 15000, price_usdc: 15000, billing: 'once', audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], limit: { total: 5, what: 'pilots' }, needs: { target: 'the company or its domain' },
+    delivery: 'a node of your own, the volume, the terms and the support worked out together; the pilot runs 60 to 90 days; the start is arranged on the order (receipt_url)', docs: '/pricing#more' }),
+  sku({ id: 'framework_month', name: 'Framework agreement: a month of use', kind: 'subscription', price_eur: 1500, price_usdc: 1500, billing: 'month', validity_days: 30, audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], needs: { target: 'the company or its domain' },
+    delivery: 'a month of the framework: the agreed volume on your node and the direct line', docs: '/pricing#more' }),
+  sku({ id: 'framework_pilot', name: 'Framework agreement: setup and the first month', kind: 'service', price_eur: 16500, price_usdc: 16500, billing: 'once', validity_days: 30, audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], combo_of: ['framework_setup', 'framework_month'], limit: { total: 5, what: 'pilots' }, needs: { target: 'the company or its domain' },
+    delivery: 'the setup and the first month together', docs: '/pricing#more' }),
   ...NODE.terms.map((t) => sku({ id: t.id === 'reederei' ? 'reederei_90d' : 'reederei_year', name: `Reederei: your own reader node, ${t.days === 365 ? '12 months' : '90 days'}`, kind: 'service', price_eur: eur(t.cents), price_usdc: eur(t.cents), billing: 'once', validity_days: t.days, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: `/c/${t.id}`,
     delivery: 'the reader on a server of your own in the EU: its own address, no shared daily limit, the warden and PDF reading; set up within 48 hours of payment, its address on the order (receipt_url)', docs: '/reader/node' })),
 ];
@@ -118,7 +129,8 @@ export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
       ...(s.needs ? { needs: s.needs } : {}),
       delivery: s.delivery,
       ...(s.card ? { card_url: `${abs(s.card)}${s.card.includes('?') ? '&' : '?'}from=api` } : {}), ...(s.card_usd ? { card_url_usd: `${abs(s.card_usd)}?from=api` } : {}), ...(s.mpp ? { mpp_door: abs(s.mpp), mpp_pay: `mpp pay ${abs(s.mpp)}` } : {}),
-      docs: abs(s.docs), combo_of: s.combo_of,
+      docs: abs(s.docs), combo_of: s.combo_of, ...(s.replaces ? { replaces: s.replaces } : {}), ...(s.limit ? { limit: s.limit } : {}),
+      ...(BUNDLED_IN[s.id] ? { bundle_instead: BUNDLED_IN[s.id] } : {}), ...(PROMOS[s.id] ? { promo: PROMOS[s.id] } : {}),
     };
   };
   return {
@@ -131,6 +143,7 @@ export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
       usdc: 'An offer in euro costs the same number in USDC. Paid in USDC, the reader packs and the seat are open to everyone; the services of a person are for businesses only.',
       ranking: 'No payment changes any order: not in search results, not in answers to agents, not in the verified market.' },
     skus: CATALOG.map(row),
+    volume: volumeTable(), partner: partnerTerms(b),
     metered: { toll: { what: 'the lossless levers of the engine past 10,000 saved tokens per network and UTC day', price: '20 % of the tokens saved, at USD 2 per million, settled over x402 from USD 0.05', docs: `${b}/engine#toll` }, overage: { what: 'paths past a seat\'s paths', price_usd: SEAT.overCents / 100, collected: false } },
     talk: { what: 'institutions: a node of their own, volume, terms and support', price: 'by agreement', link: `${b}/c/talk?from=prices` },
     seller: { name: 'Daouda Ndiaye, Oroboros Design', address: 'Eulenbergstraße 22, 51065 Köln, Germany', mail: 'oroborosdesign@gmail.com', imprint: `${b}/impressum` },
@@ -206,6 +219,12 @@ export const CODES = Object.freeze({
   till_rests: 'The till rests for the moment; nothing is sold and nothing is charged.',
   too_fast: 'This address buys at a calmer pace (120 paid moves an hour). Nothing was charged.',
   card_not_here: 'This sku has no checkout link for a person yet; buy it over x402 or on invoice.',
+  pilots_full: 'The five pilots of the framework agreement are taken. Write to oroborosdesign@gmail.com for the next round.',
+  bad_district: 'district is the chamber district (Kammerbezirk) of the office, a name of at most 60 characters, e.g. "Köln".',
+  not_partner: 'This key is not a partner and no partner\'s sub-key: "method":"partner" is for the keys of a partner (POST /api/partner makes one).',
+  partner_limit: 'This partner holds the open partner orders it may hold until its first payment. Pay one ({"order_id":"…","method":"x402"}) and buy on.',
+  partner_keys_today: 'This partner opened the sub-keys it may open today; tomorrow again.',
+  partner_already: 'This key is a partner already.',
 });
 export function refusal(base, code, { status = 400, extra = {} } = {}) {
   const b = String(base || '').replace(/\/+$/, ''), line = CODES[code] || 'The request could not be done.';
@@ -281,10 +300,23 @@ export function createShop({ kv, now = () => Date.now(), secret = randomBytes(32
     link(keyId, h, s) { return serial(KC(keyId), async () => { const l = (await kv.get(KC(keyId))) || []; if (!l.some((x) => x.h === h)) l.push({ h, sku: s.id, at: new Date(now()).toISOString() }); await kv.set(KC(keyId), l.slice(-50), KEEP); }); },
     async links(keyId) { return (await kv.get(KC(keyId))) || []; },
     async list() { return (await kv.get('shop:list')) || []; },
+    // (since 3.106) partners: partner:<key id> → { id, name, at, paid_at? }; partner:sub:<key id> → the partner's key id;
+    // partner:keys:<partner id> → its sub-keys, newest first; partner:day:<partner id>:<day> → sub-keys opened that day
+    async partner(id) { return (await kv.get(`partner:${id}`)) || null; },
+    async partnerOf(keyId) { const own = await kv.get(`partner:${keyId}`); if (own) return { partner: own, sub: false }; const p = await kv.get(`partner:sub:${keyId}`); if (!p) return null; const rec = await kv.get(`partner:${p}`); return rec ? { partner: rec, sub: true } : null; },
+    makePartner(id, name) { return serial(`partner:${id}`, async () => { if (await kv.get(`partner:${id}`)) return { again: true }; const rec = { id, name: name || null, at: new Date(now()).toISOString() }; await kv.set(`partner:${id}`, rec, KEEP); return { rec }; }); },
+    partnerPaid(id) { return serial(`partner:${id}`, async () => { const rec = await kv.get(`partner:${id}`); if (!rec || rec.paid_at) return; rec.paid_at = new Date(now()).toISOString(); await kv.set(`partner:${id}`, rec, KEEP); }); },
+    addSubKey(pid, keyId, day) { return serial(`partner:keys:${pid}`, async () => { const l = (await kv.get(`partner:keys:${pid}`)) || []; await kv.set(`partner:keys:${pid}`, [keyId, ...l].slice(0, 5000), KEEP); await kv.set(`partner:sub:${keyId}`, pid, KEEP); const n = (Number(await kv.get(`partner:day:${pid}:${day}`)) || 0) + 1; await kv.set(`partner:day:${pid}:${day}`, n, 2 * 86_400); return n; }); },
+    async keysToday(pid, day) { return Number(await kv.get(`partner:day:${pid}:${day}`)) || 0; },
+    async subKeys(pid) { return (await kv.get(`partner:keys:${pid}`)) || []; },
+    // (since 3.106) the Kanzlei harbour in the fourth quarter: the offices that took the free setup, per chamber district
+    district(slug) { return serial(`shop:kz:${slug}`, async () => { const n = (Number(await kv.get(`shop:kz:${slug}`)) || 0) + 1; await kv.set(`shop:kz:${slug}`, n, KEEP); const all = (await kv.get('shop:kz:all')) || {}; all[slug] = n; await kv.set('shop:kz:all', all, KEEP); return n; }); },
+    async districts() { return (await kv.get('shop:kz:all')) || {}; },
+    async districtCount(slug) { return Number(await kv.get(`shop:kz:${slug}`)) || 0; },
   };
   return shop;
 }
-const listRow = (o) => ({ id: o.id, at: o.at, sku: o.sku, method: o.method, status: o.status, eur: o.eur ?? null, usdc: o.usdc ?? null, ...(o.test ? { test: true } : {}), ...(o.paid_at ? { paid_at: o.paid_at } : {}), ...(o.due ? { due: o.due } : {}) });
+const listRow = (o) => ({ id: o.id, at: o.at, sku: o.sku, method: o.method, status: o.status, eur: o.eur ?? null, usdc: o.usdc ?? null, ...(o.test ? { test: true } : {}), ...(o.paid_at ? { paid_at: o.paid_at } : {}), ...(o.due ? { due: o.due } : {}), ...(o.key_id ? { key_id: o.key_id } : {}), ...(o.partner ? { partner: o.partner } : {}), ...(o.promo ? { promo: o.promo } : {}) });
 
 // the open numbers of the shop: orders by sku, method and status (no key, no target, no billing), tests apart
 export function shopStats(list, day = new Date().toISOString().slice(0, 10)) {
@@ -295,20 +327,60 @@ export function shopStats(list, day = new Date().toISOString().slice(0, 10)) {
     note: 'orders through /api/buy; paid = a payment the till took (USDC) or an invoice paid; invoiced = delivered, payment due' };
 }
 
+// ------------------------------------------------------------------ bundles, promotions, the volume table, partners (since 3.106)
+const BUNDLED_IN = Object.freeze({ owner_check: 'owner_plus_report', ai_visibility_report: 'owner_plus_report' });
+// the Kanzlei harbour in the fourth quarter (Phase 4.2): the setup costs nothing for the first ten offices per chamber district
+// (Kammerbezirk) until the end of the year; one harbour per district stands as the reference, the next office takes it as its pattern
+export const KANZLEI_PROMO = Object.freeze({ until: '2026-12-31T23:59:59+01:00', perDistrict: 10, waives: 'kanzlei_setup', field: 'district' });
+const PROMOS = Object.freeze({
+  kanzlei_harbour: { what: `until 31 Dec 2026 the setup (750 €) costs nothing for the first ${KANZLEI_PROMO.perDistrict} offices of each chamber district: send "district" (the Kammerbezirk, e.g. "Köln"); the order then costs 990 € (the first year)`, until: KANZLEI_PROMO.until, field: 'district', count: `GET /api/kanzlei` },
+});
+export const districtOf = (v) => { const s = String(v ?? '').normalize('NFKC').trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''); return s && s.length <= 60 ? s : null; };
+export const promoOpen = (now = Date.now()) => now <= Date.parse(KANZLEI_PROMO.until);
+// the falling price of a page along the ladder: the bigger pack, the lower the page (Phase 4.3: the ladder is the volume tier;
+// X-Mare-Next-Step climbs it with what a key holds)
+export function volumeTable() {
+  return { what: 'the price of a page falls with the pack: the volume tier of the reader. X-Mare-Next-Step names the next pack for what a key holds.',
+    tiers: CATALOG.filter((s) => s.kind === 'reader' && s.price_eur != null).map((s) => ({ sku: s.id, pages: s.quota_pages, days: s.validity_days, price_eur: s.price_eur, per_page_eur: Number((s.price_eur / s.quota_pages).toFixed(6)) })).sort((a, b) => a.per_page_eur - b.per_page_eur || a.pages - b.pages) };
+}
+// partners (Phase 2.5): a business that resells the sea to its own customers; its sub-keys buy at 80 % of the list (a margin of 20 %),
+// billed together to the partner
+export const PARTNER = Object.freeze({ share: 0.8, maxKeysPerDay: 100, openBeforeFirstPayment: 10, dueDays: SHOP.dueDays });
+export function partnerTerms(base) {
+  const b = String(base || '').replace(/\/+$/, '');
+  return { what: 'resellers: a partner key opens sub-keys for its customers; their purchases cost 80 % of the list (a margin of 20 %) and are billed together to the partner', become: `POST ${b}/api/partner {"business":true,"name":"<company>"} with your key`, keys: `POST ${b}/api/partner/keys (a new sub-key) · GET ${b}/api/partner/keys`, usage: `GET ${b}/api/partner/usage`, buy: `a sub-key buys with "method":"partner": 201 at once, at 80 % of the list, on the partner's bill (${PARTNER.dueDays} days after the month ends)`, limits: `up to ${PARTNER.maxKeysPerDay} sub-keys a day; up to ${PARTNER.openBeforeFirstPayment} open partner orders until the partner's first payment` };
+}
+// the paid report where the pain shows (Phase 2.3): a site the agents cannot read carries the offer to its owner in its own row
+export function monetizationOf(base, domain, why) {
+  const b = String(base || '').replace(/\/+$/, ''), s = skuOf('ai_visibility_report');
+  return { sku: s.id, price_eur: s.price_eur, price_usdc: s.price_usdc, why, for: 'the owner of this site', buy_post: `${b}${SHOP.door}`, body: { sku: s.id, method: 'x402', business: true, target: domain }, or: `${b}${SHOP.door} {"sku":"owner_plus_report",...} 39 € with the owner check`, rule: 'No payment changes any order.' };
+}
+// the owner check offered to the verified stores (Phase 2.4), a fixed number of stores more each day, no mail: the line stands in
+// the store's own row of the verified market. A store is in once the share of the day reaches its place (a hash of its host)
+export const OWNER_INVITE = Object.freeze({ from: '2026-12-02', perDay: 300 });
+export function ownerInviteOf(base, host, total, now = Date.now()) {
+  const days = Math.floor((now - Date.parse(`${OWNER_INVITE.from}T00:00:00Z`)) / 86_400_000) + 1; if (days < 1 || !host) return null;
+  const share = Math.min(1, (days * OWNER_INVITE.perDay) / Math.max(1, Number(total) || 1)), place = parseInt(createHash('sha256').update(`owner-invite|${String(host).toLowerCase()}`).digest('hex').slice(0, 8), 16) / 0x1_0000_0000;
+  if (place >= share) return null;
+  const b = String(base || '').replace(/\/+$/, ''), s = skuOf('owner_check');
+  return { line: `Is this your store? An owner check (${s.price_eur} €) confirms you control ${host} and checks this line against your live shop: "Owner checked" with the date, 12 months. It changes no order.`, sku: s.id, price_eur: s.price_eur, buy_post: `${b}${SHOP.door}`, body: { sku: s.id, method: 'x402', business: true, target: host }, card: `${b}/c/owner?from=market`, with_report: `owner_plus_report, 39 €` };
+}
+
 // ------------------------------------------------------------------ the receipt (a Kleinbetragsrechnung up to 250 €)
 export function receiptDoc(o, base) {
   const b = String(base || '').replace(/\/+$/, ''), s = skuOf(o.sku);
-  const amount = o.method === 'invoice' ? { amount_eur: o.eur ?? o.usdc, currency: o.eur != null ? 'EUR' : 'USD' } : { amount_usdc: o.usdc, currency: 'USDC' };
-  const big = o.method === 'invoice' && Number(o.eur ?? o.usdc) > SHOP.smallInvoiceEur;
+  const billed = o.method === 'invoice' || o.method === 'partner';
+  const amount = billed ? { amount_eur: o.eur ?? o.usdc, currency: o.eur != null ? 'EUR' : 'USD' } : { amount_usdc: o.usdc, currency: 'USDC' };
+  const big = billed && Number(o.eur ?? o.usdc) > SHOP.smallInvoiceEur;
   return {
-    kind: o.method === 'invoice' ? 'Rechnung (invoice)' : 'Quittung (receipt)', number: o.id, date: o.at.slice(0, 10),
+    kind: billed ? 'Rechnung (invoice)' : 'Quittung (receipt)', number: o.id, date: o.at.slice(0, 10), ...(o.partner ? { partner: o.partner } : {}), ...(o.promo ? { promo: o.promo, district: o.district } : {}),
     seller: { name: 'Daouda Ndiaye, Oroboros Design', address: 'Eulenbergstraße 22, 51065 Köln, Germany', mail: 'oroborosdesign@gmail.com' },
     buyer: o.billing ? { name: o.billing.name, address: o.billing.address } : (big ? { note: `for an invoice with your name and address send {"order_id":"${o.id}","billing":{"name":"…","address":"…"}} with the same key` } : { note: 'Kleinbetragsrechnung (§ 33 UStDV): no name needed' }),
     item: { sku: o.sku, name: s?.name || o.sku, quantity: 1, delivery: s?.delivery || null, ...(o.target ? { for: o.target } : {}) },
     ...amount, tax: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.',
     status: o.status, method: o.method, ...(o.due ? { due: o.due } : {}), ...(o.paid_at ? { paid_at: o.paid_at } : {}), ...(o.sale ? { sale: o.sale } : {}), ...(o.tx ? { tx: o.tx } : {}),
     ...(o.result ? { result: o.result } : {}), ...(o.test ? { test: true } : {}),
-    ...(o.status === 'invoiced' ? { pay: { x402: `POST ${b}${SHOP.door} {"order_id":"${o.id}","method":"x402"} with the same key, then the payment`, note: `due ${String(o.due).slice(0, 10)}; unpaid, the pages pause from the day after` } } : {}),
+    ...(o.status === 'invoiced' || o.status === 'billed' ? { pay: { x402: `POST ${b}${SHOP.door} {"order_id":"${o.id}","method":"x402"} with the same key, then the payment`, note: `due ${String(o.due).slice(0, 10)}; unpaid, the pages pause from the day after` } } : {}),
     terms: `${b}/terms#s5b`,
   };
 }

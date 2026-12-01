@@ -816,6 +816,10 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   // (and the shop of 3.103, proven by tools/shop-proof.mjs: the paragraph of /pricing in HTML and Markdown, the paragraph of
   // llms.txt, § 5b of terms and AGB with its line in their contents, the orders in the privacy notice and their row; cut first)
   .replace(/\n<p id="buy"><b>Buying without a browser\.<\/b>[\s\S]*?<\/p>/g, '')
+  // (and the shop of 3.106: the paragraph "More ways to buy" of /pricing in HTML and Markdown and its line of llms.txt; cut first)
+  .replace(/\n<p id="more"><b>More ways to buy\.<\/b>[\s\S]*?<\/p>/g, '')
+  .replace(/\n\n\*\*More ways to buy\.\*\*[^\n]*/g, '')
+  .replace(/\n\nMore ways to buy \(since 3\.106\): [^\n]*/g, '')
   .replace(/\n\n\*\*Buying without a browser\.\*\*[^\n]*/g, '')
   .replace(/\n\nBuy anything without a browser \(since 3\.103\): [^\n]*/g, '')
   .replace(/<li><a href="\/(?:terms|de\/agb)#s5b">§ 5b [^<]*<\/a><\/li>/g, '')
