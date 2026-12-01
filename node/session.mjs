@@ -1,7 +1,7 @@
 // Mare Liberum · one call, one key (since 3.78): the session of an agent that comes without a wallet
 // An agent that arrives without an account, a wallet or a person to ask gets everything it needs from one call:
 //   open     POST /session (no body needed) answers 201 with a key mls_ and 192 random bits (base64url), shown once. The sea
-//            keeps only its SHA-256; the first 24 hex of it are the session's public id. The key carries probe calls (200 since 3.102, 20 before; for
+//            keeps only its SHA-256; the first 24 hex of it are the session's public id. The key carries probe calls (200 since 3.103, 20 before; for
 //            7 days) for the paid doors that answer one task each: /x402/deal, /x402/check, /x402/read and POST /route.
 //   use      Authorization: Bearer mls_… (or x-sea-session: mls_…) on one of those doors, sent without a payment: one probe
 //            call is taken before the work and given back when the work brought nothing (no product, no site, no page, no
@@ -40,7 +40,7 @@
 import { createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import { SEAT, CREDIT } from './pricing.mjs';
 
-// (since 3.102) a new key carries 200 probe calls (20 before): enough to reach the first payment, not only to look. A topup fills
+// (since 3.103) a new key carries 200 probe calls (20 before): enough to reach the first payment, not only to look. A topup fills
 // up 20 for the price of one route, as before; the sea's probe calls of a day grow with the keys (20,000)
 export const SESSION = Object.freeze({ prefix: 'mls_', probe: 200, topup: 20, probeDays: 7, days: 30, perMinute: 30, perNetDay: 10, probeDay: 20_000, last: 10 });
 export const SESSION_RE = /^mls_[A-Za-z0-9_-]{32}$/;
@@ -162,7 +162,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         const door1 = !rec.door1; if (door1) rec.door1 = new Date(t).toISOString();
         const tag = randomBytes(6).toString('hex');
         rec.last = [{ door: String(door).slice(0, 16), at: new Date(t).toISOString(), day, tag }, ...rec.last].slice(0, SESSION.last);
-        // (since 3.102) the probe log of the key: how many it took, when the first and when the last went (the way from probe to payment)
+        // (since 3.103) the probe log of the key: how many it took, when the first and when the last went (the way from probe to payment)
         rec.probes = { taken: (rec.probes?.taken || 0) + 1, first: rec.probes?.first || new Date(t).toISOString(), ...(rec.probe.left === 0 ? { spent: new Date(t).toISOString() } : rec.probes?.spent ? { spent: rec.probes.spent } : {}) };
         await kv.set(R(id), rec, ttlOf(rec));
         if (door1) await count(`session:used:${day}`, 1, 40 * DAY);

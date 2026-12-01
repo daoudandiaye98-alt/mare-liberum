@@ -148,11 +148,11 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   async function allow(ctx, what, max, windowS) {
     const k = `${what}:${await who(ctx)}:${Math.floor(Date.now() / 1000 / windowS)}`, c = (marks.get(k) || 0) + 1;
     marks.delete(k); marks.set(k, c); if (marks.size > 200_000) marks.delete(marks.keys().next().value);
-    // (since 3.102) what this request learned of its pace, for the cost headers of the answer (x-mare-balance-pages)
+    // (since 3.103) what this request learned of its pace, for the cost headers of the answer (x-mare-balance-pages)
     if (ctx && typeof ctx === 'object') (ctx.paced ||= {})[what] = { used: Math.min(c, max), max };
     if (c > max) throw new SeaError('RESOURCE_EXHAUSTED', `the sea asks for a calmer pace on ${what}; come back a little later`, 429);
   }
-  // (since 3.102) the same count without counting: how much of a pace a caller used in the window → { used, max }
+  // (since 3.103) the same count without counting: how much of a pace a caller used in the window → { used, max }
   async function pace(ctx, what, max, windowS) {
     const k = `${what}:${await who(ctx)}:${Math.floor(Date.now() / 1000 / windowS)}`;
     return { used: Math.min(marks.get(k) || 0, max), max };
@@ -207,7 +207,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   };
 
   const api = {
-    // (since 3.102) the free reads of the day a network has left, for the cost headers (node/shop.mjs)
+    // (since 3.103) the free reads of the day a network has left, for the cost headers (node/shop.mjs)
     freeReadsLeft: async (ctx) => { const p = await pace(ctx, 'read', 100, 86400); return Math.max(0, p.max - p.used); },
     // ---------------------------------------------------------------- enter: an agent becomes a resident, by itself
     async enter(a = {}, ctx) {

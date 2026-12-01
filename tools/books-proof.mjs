@@ -813,11 +813,11 @@ await proof('/status.json gains counts: numbers only (and the day), no address, 
 const firstDiff = (x, y) => { let i = 0; while (i < x.length && x[i] === y[i]) i++; return `at ${i}: ${JSON.stringify(x.slice(Math.max(0, i - 120), i + 120))} <> ${JSON.stringify(y.slice(Math.max(0, i - 120), i + 120))}`; };
 // (the moment each tree's modules were first loaded, runningSince of /open.json, is the only thing told apart: this tree's came first)
 const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"')
-  // (and the shop of 3.102, proven by tools/shop-proof.mjs: the paragraph of /pricing in HTML and Markdown, the paragraph of
+  // (and the shop of 3.103, proven by tools/shop-proof.mjs: the paragraph of /pricing in HTML and Markdown, the paragraph of
   // llms.txt, § 5b of terms and AGB with its line in their contents, the orders in the privacy notice and their row; cut first)
   .replace(/\n<p id="buy"><b>Buying without a browser\.<\/b>[\s\S]*?<\/p>/g, '')
   .replace(/\n\n\*\*Buying without a browser\.\*\*[^\n]*/g, '')
-  .replace(/\n\nBuy anything without a browser \(since 3\.102\): [^\n]*/g, '')
+  .replace(/\n\nBuy anything without a browser \(since 3\.103\): [^\n]*/g, '')
   .replace(/<li><a href="\/(?:terms|de\/agb)#s5b">§ 5b [^<]*<\/a><\/li>/g, '')
   .replace(/\n<h2 id="s5b">§ 5b [^<]*<\/h2>[\s\S]*?(?=\n<h2 id="s6")/g, '')
   .replace(/\n## § 5b [^\n]*\n[\s\S]*?(?=\n## § 6 )/g, '')
@@ -953,7 +953,7 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
 // (and the version each tree names: a release bumps it, the answers stay the same)
 const vers = (t, v) => (v ? t.replaceAll(v, '<version>') : t);
 const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = vers(since0(a.text), MINE.version), y = vers(since0(b.text), THEIRS.version); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
-// (3.102) the cost headers (x-mare-*) are new on the reader and the MCP doors, proven in tools/shop-proof.mjs: set apart here
+// (3.103) the cost headers (x-mare-*) are new on the reader and the MCP doors, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => [...h.entries()].filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]).sort();
 await proof('/mcp/app byte for byte as on origin/main: initialize, tools/list and a tools/call', async () => {
   assert.ok(THEIRS, 'origin/main as a tree');

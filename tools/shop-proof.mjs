@@ -1,10 +1,10 @@
-// Mare Liberum · proof of the shop (3.102, node/shop.mjs): every price as data and one door that sells it without a browser.
+// Mare Liberum · proof of the shop (3.103, node/shop.mjs): every price as data and one door that sells it without a browser.
 // It proves, on a node in this process (handle, as serve.mjs answers), with a stubbed web and facilitator (no network):
 //   prices    GET /prices.json: currency_default EUR, updated, the three methods, every SKU the brief names with the prices of
 //             /pricing (team harbours 49 and 79 €, Kanzlei 750 + 990 €, owner check 19 €, report 29 €, reader 10 €, Kutter 49 and
 //             490 €, Fregatte 199 and 1,990 €) and the USDC price of each paid door; every row with buy_post, example_request,
 //             delivery, docs and combo_of
-//   key       GET /api/keys/new: JSON whose .key is a key with 200 probe calls (20 before 3.102); a topup still gives 20
+//   key       GET /api/keys/new: JSON whose .key is a key with 200 probe calls (20 before 3.103); a topup still gives 20
 //   reader    POST /api/r {"url"} with the key: the page as Markdown and the seven X-Mare-* headers (tokens in and out, saved
 //             against the raw HTML, cost 0.0000, the balance, the plan, X-Mare-Next-Step the whole address of the next purchase)
 //   x402      POST /api/buy {"sku":"reader_credit_10k","method":"x402"}: 402 with exactly 10 USDC on Base (both x402 shapes),

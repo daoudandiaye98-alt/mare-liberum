@@ -1,4 +1,4 @@
-// Mare Liberum · the shop (since 3.102): every price as data and one door that sells all of it without a browser
+// Mare Liberum · the shop (since 3.103): every price as data and one door that sells all of it without a browser
 // An agent goes from "curious" to "paid and holding the goods" in one HTTP request, no form, no e-mail:
 //   prices   GET /prices.json: every SKU of the house in one list (the euro offers of /pricing, their USDC price, the seat and
 //            the path bundles, and every door that is paid per call with its own USDC amount), each with its methods, the
