@@ -255,7 +255,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an unpaid invoice never pauses', 'node/credit.mjs', "r.due && !r.paid && Date.parse(r.due) <= now() ? 'unpaid' : ", ''],
     ['the bought pages not linked to the key', 'node/core.mjs', 'if (keyed) await shop.link(sv.id, h, s);', ''],
     ['no limit of open invoices', 'node/core.mjs', 'if (open.length >= SHOP.perKeyOpen) return', 'if (false) return'],
-    ['the reader\'s limit without the first pack first (3.105)', 'node/core.mjs', "if (!topup && (/^\\/(?:read|v[12]\\/scrape|x402\\/read)$/.test(path) || path.startsWith('/r/'))) return keyed", 'if (false) return keyed'],
+    ['the reader\'s limit without the first pack first (3.105)', 'node/core.mjs', "if (!topup && (/^\\/(?:read|v[12]\\/scrape)$/.test(path) || path.startsWith('/r/'))) return keyed", 'if (false) return keyed'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-shop-ctl-'));

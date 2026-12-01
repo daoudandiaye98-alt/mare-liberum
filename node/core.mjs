@@ -2063,7 +2063,7 @@ export const noWalletOf = (base, path, topup = false, keyed = false) => {
   // voluntary payment (fair share, toll) buys nothing, so its 402 keeps its own words
   const buys = topup || SESSION_PATH.test(path) || /^\/(?:deal|check|read|settle|v[12]\/scrape)$/.test(path) || path.startsWith('/r/') || path.startsWith('/reader/credit');
   // (since 3.105) the reader past its free pages: the first pack first, in one request, then the ways without a wallet
-  if (!topup && (/^\/(?:read|v[12]\/scrape|x402\/read)$/.test(path) || path.startsWith('/r/'))) return keyed
+  if (!topup && (/^\/(?:read|v[12]\/scrape)$/.test(path) || path.startsWith('/r/'))) return keyed
     ? `this key buys 10,000 pages in one request: POST ${base}${SHOP.door} {"sku":"reader_credit_10k","method":"x402"} with header authorization: Bearer <key> (10 USDC on Base); no wallet: the same with "method":"invoice","business":true (a business, ${SHOP.dueDays} days to pay), or a seat on credit: POST ${base}/seat with header x-sea-session: <key>`
     : `buy 10,000 pages in one request: POST ${base}${SHOP.door} {"sku":"reader_credit_10k","method":"x402"} (10 USDC on Base); no wallet: the same with "method":"invoice","business":true and a key (a business, ${SHOP.dueDays} days to pay), or a free key that reads ${SESSION.probe} more pages: curl -s ${base}/api/keys/new | jq -r .key, then this call again with header x-sea-session: <key>`;
   if (buys && (keyed || topup)) return `this key buys on credit, no card, no wallet: POST ${base}/seat with header x-sea-session: <key>. a seat ${SEAT.cents / 100} USD, ${SEAT_CREDIT.dueDays} days to pay`;
@@ -2142,7 +2142,7 @@ async function withSupply(res, s, base, price, method) {
 // (since 3.105) past the reader's free pages next_step also carries buy: the first pack in one request, the pages on the key
 export function nextStepOf(o) {
   const n = nextStepCore(o), { base, path, keyed = false } = o;
-  if (!(/^\/(?:read|v[12]\/scrape|x402\/read)$/.test(path) || path.startsWith('/r/')) || path === SHOP.door) return n;
+  if (!(/^\/(?:read|v[12]\/scrape)$/.test(path) || path.startsWith('/r/')) || path === SHOP.door) return n;
   const st = { method: 'POST', url: `${base}${SHOP.door}`, body: { sku: 'reader_credit_10k', method: 'x402' }, headers: { ...(keyed ? { authorization: 'Bearer {key}' } : {}), 'content-type': 'application/json' } };
   return { ...n, buy: { say: 'Buy 10,000 pages in one request (10 USDC on Base): this request answers 402 with the terms; the same request with the payment answers 201 with the pages on the key and a token.', run: `curl -si -X POST ${sq(st.url)}${keyed ? ' -H "authorization: Bearer $KEY"' : ''} -H 'content-type: application/json' -d ${sq(JSON.stringify(st.body))}`, steps: [st] } };
 }
