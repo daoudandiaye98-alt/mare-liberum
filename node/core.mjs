@@ -1982,7 +1982,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
   if (tillBusy()) return no('too_fast', { status: 429 });
   const claim = await book.claim(pay); if (claim.used) return buyRequired(t, { base, s, error: 'this payment bought before: a payment buys once', cors: CORS });
   const reader = s.kind === 'reader';
-  const books = Object.assign(Object.create(ledger), { saleSet: (id, patch) => { ledger.saleSet(id, patch); if (!reader) return; if (patch?.status && patch.status !== 'settled' && patch.status !== 'pending') book.revokeSale(id).catch(() => {}); if (patch?.status === 'settled') book.landed(id).catch(() => {}); } });
+  const books = Object.assign(Object.create(ledger), { saleSet: (id, patch) => { ledger.saleSet(id, patch); if (!reader) return; const lost = !!patch?.status && !['settled', 'pending'].includes(patch.status); if (lost) book.revokeSale(id).catch(() => {}); else if (patch?.status === 'settled') book.landed(id).catch(() => {}); } });
   let made = null;
   const r = await takePayment({ cfg: payCfg, t, pay, q: `shop ${s.id}`, ledger: books, work: async (sale) => { made = await deliver({ sale, claim: reader ? claim : null }); return made; }, callerHash: caller(), waitUntil: cfg.waitUntil, base, label: 'shop', strict: true });
   if (r.refuse) { await book.release(claim); return buyRequired(t, { base, s, error: r.refuse, cors: CORS }); }
