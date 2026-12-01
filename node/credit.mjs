@@ -138,7 +138,7 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
   const serial = (k, fn) => { const prev = chains.get(k) || Promise.resolve(); const run = prev.then(fn, fn); const tail = run.then(() => {}, () => {}); chains.set(k, tail); tail.then(() => { if (chains.get(k) === tail) chains.delete(k); }); return run; };
   const put = async (k, v, ttl, soon = false) => { if (soon && typeof kv.setNow === 'function') { const r = kv.setNow(k, v, ttl); if (r !== false) return r; } return kv.set(k, v, ttl); };
   const T = (h) => `credit:t:${h}`, ttlOf = (until) => Math.max(DAY, Math.ceil((Date.parse(until) - now()) / 1000) + DAY);
-  // (since 3.101) a credit bought on invoice (node/shop.mjs) pauses once its due day is past unpaid: 'unpaid' until it is paid
+  // (since 3.102) a credit bought on invoice (node/shop.mjs) pauses once its due day is past unpaid: 'unpaid' until it is paid
   const state = (r) => (!r ? 'unknown' : r.revoked ? 'revoked' : Date.parse(r.until) <= now() ? 'expired' : r.due && !r.paid && Date.parse(r.due) <= now() ? 'unpaid' : !(r.left > 0) ? 'used up' : 'ok');
   // (CR8) the sales whose settlement has not answered, read once from the state and written at once on every change
   let open = null, openP = null, running = null;
@@ -163,7 +163,7 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
     // node/checkout.mjs. A given token whose credit exists is never filled up again: its credit comes back as it stands,
     // with minted: false)
     // (since 3.60 a pack may run longer than 30 days: a year of the reader ladder runs 365, node/checkout.mjs TILL)
-    // (since 3.101) extra, from the shop (node/shop.mjs): the sku and order it was bought as, the price of one page in euro (pp) and,
+    // (since 3.102) extra, from the shop (node/shop.mjs): the sku and order it was bought as, the price of one page in euro (pp) and,
     // bought on invoice, the day its payment is due (due); nothing else is taken from it
     async mint(sale, claim = null, pages = CREDIT.pages, given = null, days = CREDIT.days, extra = null) {
       const own = given != null && CREDIT_RE.test(String(given));
@@ -195,7 +195,7 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
       });
     },
     async peek(h) { const r = await kv.get(T(h)); return { state: state(r), ...(r ? { pages: r.pages, left: r.revoked ? 0 : r.left, until: r.until, ...(r.sku ? { sku: r.sku } : {}), ...(r.due ? { due: r.due, paid: r.paid || null } : {}) } : {}) }; },
-    // (since 3.101) the invoice of a credit is paid (node/shop.mjs): it reads on, also after its due day
+    // (since 3.102) the invoice of a credit is paid (node/shop.mjs): it reads on, also after its due day
     paid(h, at = new Date(now()).toISOString()) {
       return serial(h, async () => { const r = await kv.get(T(h)); if (!r) return { ok: false, why: 'unknown' }; if (r.paid) return { ok: true, again: true }; r.paid = at; await put(T(h), r, ttlOf(r.until), true); return { ok: true }; });
     },

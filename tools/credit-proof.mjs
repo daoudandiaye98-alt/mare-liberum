@@ -120,7 +120,7 @@ const refDir = (() => {
 // the version is the only thing a release changes on these answers (since 3.41.0: a release after the credit bumps it); it is masked
 const VERSIONS = new Set();
 const steady = (s) => { let t = String(s).replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
-// (3.101) the cost headers (x-mare-*) are new on the reader's answers, proven in tools/shop-proof.mjs: set apart here
+// (3.102) the cost headers (x-mare-*) are new on the reader's answers, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]));
 const same = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); assert.equal(steady(a.text), steady(b.text), `${what}: body`); assert.deepEqual(Object.fromEntries(Object.entries(noMare(a.h)).map(([k, v]) => [k, steady(v)])), Object.fromEntries(Object.entries(noMare(b.h)).map(([k, v]) => [k, steady(v)])), `${what}: headers`); };
 

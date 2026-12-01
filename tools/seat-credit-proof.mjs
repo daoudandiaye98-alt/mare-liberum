@@ -106,7 +106,7 @@ await proof('POST /route {"q":"x"} without anything: 402 whose first words are t
 
 await proof('a key whose calls are spent gets, first, the one call that buys on credit', async () => {
   const k = await keyOf();
-  // (3.101) a key carries 200 probe calls: they are emptied here in its state, as 25 calls emptied the 20 of before
+  // (3.102) a key carries 200 probe calls: they are emptied here in its state, as 25 calls emptied the 20 of before
   { const { createHash } = await import('node:crypto'), id = createHash('sha256').update(k).digest('hex').slice(0, 24), rec = await kv.get(`session:${id}`); rec.probe.left = 0; await kv.set(`session:${id}`, rec, 86_400 * 31); }
   let last = null;
   for (let i = 0; i < 25; i++) { last = await call('/route', { method: 'POST', body: '{"q":"x"}', headers: { 'x-sea-session': k } }); if (last.status === 402) break; }
