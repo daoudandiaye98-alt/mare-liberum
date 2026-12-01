@@ -2041,7 +2041,7 @@ async function payoutShare(db, cfg, v) {
   try { const tr = await ledgerOf(cfg).treasury(); sales = Number(tr?.total_usd) || 0; } catch {}
   try { toll = ((await tollOf(db, cfg).totals())?.settledMicro || 0) / 1e6; } catch {}
   const value = Number(v?.all?.usd?.measuredMid) || 0, paid = Math.round((sales + toll) * 1e6) / 1e6;
-  return { paid_usd: paid, sales_usd: sales, toll_usd: toll, value_usd: value, share: value > 0 ? Math.round((paid / value) * 1e6) / 1e6 : null, as_of: new Date().toISOString(),
+  return { paid_usd: paid, sales_usd: sales, toll_usd: toll, value_usd: value, share: value > 0 ? Math.round((paid / value) * 1e6) / 1e6 : null,
     read: 'paid_usd is money seen to arrive (sales settled on chain and the toll); value_usd the measured tokens saved at the workhorse list price (all.usd.measuredMid). share = paid_usd / value_usd: what of the value saved came back. Credit not yet paid is not counted.' };
 }
 // (since 3.106) the owner check offered in the store's own row of the verified market: a fixed share more of the stores each day, no mail

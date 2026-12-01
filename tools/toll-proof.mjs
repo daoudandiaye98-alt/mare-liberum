@@ -877,7 +877,8 @@ await proof('/engine (a section "The toll" with the example $0.003630), /engine.
     // here its route, its fair share and the rest of it as the reference, the doors sold beside the route and its words set apart)
     // (since 3.80 /pay/howto begins with the way without a wallet, one GET for a key, proven by tools/till-proof.mjs; since PR #83
     // and #88 the seat on credit and the card link for a host before it, proven by tools/seat-proof.mjs and tools/seat-credit-proof.mjs: set apart)
-    const norm = path === '/.well-known/x402' ? manifestOf : path === '/pay/howto' ? (t) => t.replace(/\n\nNo card, no wallet:[\s\S]*?\n0\) No wallet needed:[^\n]*\n(?:(?:KEY=|curl | {3})[^\n]*\n)+\n/, '\n') : (t) => t;
+    // (since 3.106 /savings.json ends with payout_share, live money against the value saved, proven by tools/shop-proof.mjs: set apart)
+    const norm = path === '/.well-known/x402' ? manifestOf : path === '/pay/howto' ? (t) => t.replace(/\n\nNo card, no wallet:[\s\S]*?\n0\) No wallet needed:[^\n]*\n(?:(?:KEY=|curl | {3})[^\n]*\n)+\n/, '\n') : path === '/savings.json' ? (t) => { try { const j = JSON.parse(t); delete j.payout_share; return JSON.stringify(j); } catch { return t; } } : (t) => t;
     assert.equal(a.status, b.status, path); assert.equal(tmask(norm(a.text), F.version), tmask(norm(b.text), M.version), `${path}: as ${REF}`);
   }
 });
