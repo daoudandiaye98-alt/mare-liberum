@@ -204,7 +204,7 @@ await proof('the key works where the words say so: /x402/pack, the reader past i
   assert.ok(pk.status === 200 || pk.status === 422, pk.text.slice(0, 200)); if (pk.status === 200) assert.ok(pk.j.passages.length && pk.j.session.left === 199); else assert.match(pk.j.error.message, /given back/);
   const ip = fresh(), page = `https://${host()}/pier`;
   for (let i = 0; i < 100; i++) { const r = await call(`/r/${page}?n=${i}`, { ip, ua: 't1-reader/1.0', accept: 'text/markdown' }); assert.equal(r.status, 200, `free read ${i + 1}`); }
-  const wall = await call(`/r/${page}?n=x`, { ip, ua: 't1-reader/1.0', accept: 'text/markdown' }); assert.equal(wall.status, 402); assert.match(wall.h['x-sea-no-wallet'], /session\?as=key/);
+  const wall = await call(`/r/${page}?n=x`, { ip, ua: 't1-reader/1.0', accept: 'text/markdown' }); assert.equal(wall.status, 402); assert.match(wall.h['x-sea-no-wallet'], /api\/keys\/new/, '(3.105) the reader names the first pack first, then the free key');
   const k2 = (await call('/session?as=key', { ip: fresh(), ua: 't1-reader2/1.0' })).text.trim();
   const through = await call(`/r/${page}?n=y`, { ip, ua: 't1-reader/1.0', accept: 'text/markdown', headers: { 'x-sea-session': k2 } }); assert.equal(through.status, 200, through.text.slice(0, 200)); assert.match(through.text, /ferries/); assert.equal(through.h['x-sea-session-left'], '199');
 });

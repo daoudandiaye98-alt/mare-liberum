@@ -139,6 +139,20 @@ export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
   };
 }
 
+// (since 3.105) the reader's limit names the first pack before anything else: one request, 10,000 pages, the pages on the key
+export const READER_PACK = 'reader_credit_10k';
+export function readerOffer(base, { keyed = false } = {}) {
+  const b = String(base || '').replace(/\/+$/, ''), s = skuOf(READER_PACK);
+  return { sku: s.id, name: s.name, pages: s.quota_pages, days: s.validity_days, price_usdc: s.price_usdc, price_eur: s.price_eur, per_page_usdc: (s.price_usdc / s.quota_pages).toFixed(4),
+    post: `POST ${b}${SHOP.door}`, body: { sku: s.id, method: 'x402' },
+    key: keyed ? 'send your key as Authorization: Bearer <key>: the pages are read on this key at once' : `send your key as Authorization: Bearer <key> (one call gives one: GET ${b}/api/keys/new); without a key the 201 returns a token`,
+    curl: `curl -si -X POST ${b}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"${s.id}","method":"x402"}'`,
+    get_x402: `${b}${SHOP.door}?sku=${s.id}`, then: 'that request answers 402 with exactly 10 USDC on Base; the same request with the payment answers 201 with the pages',
+    invoice: `a business: {"sku":"${s.id}","method":"invoice","business":true} with your key: the pages at once, ${SHOP.dueDays} days to pay`,
+    bigger: `${b}${SHOP.prices}` };
+}
+export const readerBuyLine = (base) => { const b = String(base || '').replace(/\/+$/, ''), s = skuOf(READER_PACK); return `Read on: buy ${s.quota_pages.toLocaleString('en-US')} pages in one request, POST ${b}${SHOP.door} {"sku":"${s.id}","method":"x402"} (${s.price_usdc} USDC on Base, 0.001 a page; a business on invoice: "method":"invoice","business":true, ${SHOP.dueDays} days to pay).`; };
+
 // ------------------------------------------------------------------ the x402 terms of one SKU (the shapes of node/pay.mjs)
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
 const usd6 = (micro) => (Number(micro) / 1e6).toFixed(6);
