@@ -175,9 +175,10 @@ await proof('closed: after Cyber Monday an add is 410, the call is no longer nam
   const h = await call('/seen/bfcm-2026', { accept: 'text/html', ip: '192.0.2.80' }); assert.ok(!h.text.includes('id="add"'));
   const m = await call('/for/bots.md', { accept: 'text/markdown', ip: '192.0.2.80' }); assert.equal(m.status, 200); assert.ok(!m.text.includes('Waiting for Cyber Monday'));
 });
-await proof('told: llms.txt, the deal-check skill (both copies) and, until Cyber Monday, /for/bots name the call', async () => {
+// (since 3.101) adding closed with Cyber Monday: llms.txt names the call only as past, the skill names the measured answer
+await proof('told: llms.txt names the call (since 3.101 as past), the deal-check skill (both copies) the answer, until Cyber Monday /for/bots the call', async () => {
   const call0 = 'GET https://mareliberum.dev/seen/bfcm-2026?add=<product page>';
-  assert.ok(SITE['/llms.txt'].body.includes(call0)); assert.ok(SITE['/deal-check.md'].body.includes('`GET https://mareliberum.dev/seen/bfcm-2026?add=<product page>`'));
+  assert.ok(SITE['/llms.txt'].body.includes(call0)); assert.ok(SITE['/llms.txt'].body.includes('adding is closed now')); assert.ok(SITE['/deal-check.md'].body.includes('`GET https://mareliberum.dev/seen/bfcm.json`'));
   assert.equal(readFileSync(join(ROOT, 'skills/deal-check/SKILL.md'), 'utf8'), SITE['/deal-check.md'].body);
   T0 = D.parse('2026-11-29T10:00:00.000Z');
   const m = await call('/for/bots.md', { accept: 'text/markdown', ip: '192.0.2.90' }); assert.ok(m.text.includes(`## Waiting for Cyber Monday?\n\n${bfcmAddSentence(BASE)}\n`));

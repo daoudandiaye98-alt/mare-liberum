@@ -166,7 +166,7 @@ export function quotePage(list, base) {
 <p><small>${esc(FIRST_HOW)} Before you answer with one store's price, check it: the answer says how many stores with the same item were compared.</small></p>
 <h2>Check a price before your person buys</h2><p>Every deal check of a product page adds a record to this quote:</p>
 <pre>GET ${esc(b)}/deal?url=&lt;product page&gt;</pre>
-<p><small>The records themselves: <a href="${SEEN.path}">the newest</a> · this quote as data: <a href="${SEEN.path}/quote.json">JSON</a> (CC BY 4.0). Mare Liberum vouches for no store, never pays and never holds money.</small></p>
+<p><small>The records themselves: <a href="${SEEN.path}">the newest</a> · this quote as data: <a href="${SEEN.path}/quote.json">JSON</a> (CC BY 4.0) · was Cyber Monday cheaper than Black Friday? Measured: <a href="${SEEN.path}/bfcm">the weekend balance</a>. Mare Liberum vouches for no store, never pays and never holds money.</small></p>
 ${NAV()}</main></body></html>`;
 }
 
@@ -266,9 +266,12 @@ export const recordsJson = (list, base, book = null, bfcm = null, next = null) =
 // keeps every record open to search engines for as long as the record is kept, not only the newest SEEN.recent of /seen)
 const okId = (x) => !!x && x.ix === true && /^[0-9a-f]{16}$/.test(String(x.id || ''));
 const dayOf = (x) => (/^\d{4}-\d{2}-\d{2}T/.test(String(x?.at || '')) ? String(x.at).slice(0, 10) : null);
-export function recordsSitemap(list, base) {
+// (since 3.101) `pages`: pages beside the records that may be indexed now (the weekend balance, node/bfcm.mjs bfcmIndexedPaths),
+// named first, without a day, since they change while the records do not
+export function recordsSitemap(list, base, pages = []) {
   const b = String(base || '').replace(/\/+$/, ''), xs = (Array.isArray(list) ? list : []).filter(okId).slice(0, SEEN.indexed);
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${xs.map((x) => `<url><loc>${esc(`${b}${SEEN.path}/${x.id}`)}</loc>${dayOf(x) ? `<lastmod>${dayOf(x)}</lastmod>` : ''}<changefreq>never</changefreq></url>`).join('')}</urlset>`;
+  const ps = (Array.isArray(pages) ? pages : []).filter((p) => /^\/seen\/[a-z0-9-]+$/.test(String(p))).map((p) => `<url><loc>${esc(`${b}${p}`)}</loc><changefreq>daily</changefreq></url>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${ps}${xs.map((x) => `<url><loc>${esc(`${b}${SEEN.path}/${x.id}`)}</loc>${dayOf(x) ? `<lastmod>${dayOf(x)}</lastmod>` : ''}<changefreq>never</changefreq></url>`).join('')}</urlset>`;
 }
 // the day the newest record open to search engines was seen: the lastmod of seen.xml in the sitemap index, or null
 export const recordsDay = (list) => { const x = (Array.isArray(list) ? list : []).find(okId); return x ? dayOf(x) : null; };
