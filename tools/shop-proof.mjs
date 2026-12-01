@@ -24,6 +24,8 @@
 //   3.106     owner_plus_report (39 €, replaces the two), the framework pilots (five places), the Kanzlei harbour in Q4 (990 € with
 //             its district, counted per district), partners (sub-keys, 80 % of the list on the partner's bill, paid by order),
 //             the monetization of unreadable index rows and the owner invitation, /install, /week.json, payout_share, /de
+//   3.107     the order of 2 Dec: rescue, year and agency packs, the domain proof (GET /proof/<domain>, not charged when unreadable),
+//             returns of the Kanzlei instant start, the two model headers, next_best_offer, a resident's new pass
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/shop-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs
@@ -91,7 +93,7 @@ const pay = (value, version = 2) => {
   const p = version === 2 ? { x402Version: 2, accepted: { scheme: 'exact', network: 'eip155:8453', amount: String(value), asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', payTo: PAY.payTo }, payload: inner } : { x402Version: 1, scheme: 'exact', network: 'base', payload: inner };
   return { [version === 2 ? 'payment-signature' : 'x-payment']: Buffer.from(JSON.stringify(p)).toString('base64') };
 };
-const MARE = ['x-mare-tokens-in', 'x-mare-tokens-out', 'x-mare-tokens-saved-raw-html', 'x-mare-cost-eur', 'x-mare-balance-pages', 'x-mare-plan', 'x-mare-next-step'];
+const MARE = ['x-mare-tokens-in', 'x-mare-tokens-out', 'x-mare-tokens-saved-raw-html', 'x-mare-abo-wert-gesichert-eur', 'x-mare-cost-eur', 'x-mare-balance-pages', 'x-mare-plan', 'x-mare-quota-left-typisch', 'x-mare-next-step'];
 const newKey = async () => { const r = await call('/api/keys/new'); assert.equal(r.status, 200, r.text.slice(0, 200)); return r.j.key; };
 const B = (k) => ({ authorization: `Bearer ${k}` });
 
@@ -106,7 +108,7 @@ await proof('GET /prices.json: EUR by default, the three methods, every SKU of t
   assert.equal(by.reader_credit_10k.example_request, 'POST /api/buy {"sku":"reader_credit_10k","method":"x402","key":"<mls_ key>"}');
   assert.deepEqual(by.kanzlei_harbour.combo_of, ['kanzlei_setup', 'kanzlei_year']); assert.equal(by.kanzlei_harbour.price_eur, 750 + 990);
   for (const [id, usdc] of Object.entries({ route_call: 0.02, read_page: 0.01, check_site: 0.01, deal_check: 0.01, pack_site: 0.05, reader_credit_50: 0.05 })) { assert.equal(by[id].price_usdc, usdc, id); assert.ok(!by[id].buy_post.endsWith('/api/buy'), `${id} is sold at its own door`); }
-  for (const s of p.skus) for (const f of ['id', 'name', 'billing', 'methods', 'buy_post', 'example_request', 'delivery', 'docs', 'combo_of']) assert.ok(s[f] !== undefined && s[f] !== null, `${s.id}: ${f}`);
+  for (const s of p.skus.filter((x) => x.status !== 'planned')) for (const f of ['id', 'name', 'billing', 'methods', 'buy_post', 'example_request', 'delivery', 'docs', 'combo_of']) assert.ok(s[f] !== undefined && s[f] !== null, `${s.id}: ${f}`);
   assert.match(p.tax, /§ 19 UStG/); assert.equal(p.buy.post, `${BASE}/api/buy`);
 });
 
@@ -250,8 +252,8 @@ console.log('the bundle, the framework pilots, the Kanzlei districts, partners (
 const { monetizationOf, ownerInviteOf, PARTNER, KANZLEI_PROMO } = await imp('shop.mjs');
 await proof('GET /prices.json (3.106): owner_plus_report 39 € replaces the owner check and the report, which name it; the framework pilot 15,000 + 1,500 € with five places; the Kanzlei promo; the volume table; the partner terms', async () => {
   const p = (await call('/prices.json')).j, by = Object.fromEntries(p.skus.map((s) => [s.id, s]));
-  assert.equal(by.owner_plus_report.price_eur, 39); assert.deepEqual(by.owner_plus_report.replaces, ['owner_check', 'ai_visibility_report']);
-  assert.equal(by.owner_check.bundle_instead, 'owner_plus_report'); assert.equal(by.ai_visibility_report.bundle_instead, 'owner_plus_report');
+  assert.equal(by.owner_plus_report_39.price_eur, 39); assert.deepEqual(by.owner_plus_report_39.replaces, ['owner_check', 'ai_visibility_report']);
+  assert.equal(by.owner_check.bundle_instead, 'owner_plus_report_39'); assert.equal(by.ai_visibility_report.bundle_instead, 'owner_plus_report_39');
   assert.equal(by.framework_setup.price_eur, 15_000); assert.equal(by.framework_setup.limit.total, 5); assert.equal(by.framework_month.price_eur, 1_500); assert.equal(by.framework_month.billing, 'month');
   assert.equal(by.framework_pilot.price_eur, 16_500); assert.deepEqual(by.framework_pilot.combo_of, ['framework_setup', 'framework_month']);
   assert.equal(by.kanzlei_harbour.promo.field, 'district'); assert.equal(by.kanzlei_harbour.promo.until, KANZLEI_PROMO.until);
@@ -324,10 +326,72 @@ await proof('GET /savings.json carries payout_share live: money seen to arrive a
   const s = await call('/savings.json'); assert.equal(s.status, 200); const p = s.j.payout_share;
   assert.ok(p && typeof p.paid_usd === 'number' && typeof p.value_usd === 'number', JSON.stringify(p)); assert.ok(p.share === null || typeof p.share === 'number'); assert.ok(p.paid_usd > 0, 'the payments of this proof arrived');
 });
-await proof('GET /de: three price lines (kostenlos, Team 49 €, Verbrauch nach Bedarf), and the FAQ no longer says it costs nothing', async () => {
+await proof('GET /de: three price lines (Kostenlos, 49 € im Monat Retter-Paket, Nach Verbrauch), the four small ones beneath, and the FAQ no longer says it costs nothing', async () => {
   const r = await call('/de', { headers: { accept: 'text/html' } }); assert.equal(r.status, 200);
-  for (const w of ['Kostenlos', 'Team 49 € im Monat', 'Verbrauch nach Bedarf']) assert.ok(r.text.includes(w), w);
+  for (const w of ['Kostenlos', '49 € im Monat', 'Retter-Paket gegen die leere Woche', 'Nach Verbrauch', 'Jahres-Paket 490 €', 'Inhaber-Paket 39 €', 'Domain-Beweis 1 €', 'Agentur-Paket 249 €', 'Kanzlei-Sofortstart 990 €']) assert.ok(r.text.includes(w), w);
   assert.ok(!r.text.includes('Nichts. Kein Konto, kein API-Schlüssel.'));
+});
+
+console.log('the order of 2 Dec: rescue, year, agency, the domain proof, returns, the new headers (3.107)');
+await proof('GET /prices.json (3.107): every SKU the order names with its price and billing; rescue and year packs with grant and hook; the broker fee listed as planned; the two header models named', async () => {
+  const p = (await call('/prices.json')).j, by = Object.fromEntries(p.skus.map((s) => [s.id, s]));
+  const want = { rescue_pack_monthly: [49, 'month'], agency_pack_monthly: [249, 'month'], year_pack_490: [490, 'once'], kanzlei_instant_990: [990, 'once'], owner_plus_report_39: [39, 'once'], domain_proof_1: [1, 'once'], reader_credit_10k: [10, 'once'], kutter_100k: [49, 'once'], kutter_year: [490, 'once'], fregatte_500k: [199, 'once'], fregatte_year: [1990, 'once'], team_harbour_dev: [49, 'month'], team_harbour_agency: [79, 'month'], owner_check: [19, 'once'], ai_visibility_report: [29, 'once'] };
+  for (const [id, [eur, billing]] of Object.entries(want)) { assert.ok(by[id], id); assert.equal(by[id].price_eur, eur, id); assert.equal(by[id].billing, billing, id); }
+  assert.ok(by.rescue_pack_monthly.grant && by.rescue_pack_monthly.hook); assert.equal(by.rescue_pack_monthly.next_best_offer, 'year_pack_490'); assert.equal(by.domain_proof_1.next_best_offer, 'owner_plus_report_39');
+  assert.equal(by.quota_broker_fee.status, 'planned'); assert.equal(by.quota_broker_fee.buy_post, null); assert.equal(by.kanzlei_instant_990.returns_days, 30);
+  assert.ok(p.headers['x-mare-abo-wert-gesichert-eur'] && p.headers['x-mare-quota-left-typisch']); assert.match(by.domain_proof_1.price_rule, /then 3/);
+  const planned = await call('/api/buy', { method: 'POST', headers: B(await newKey()), body: { sku: 'quota_broker_fee' } }); assert.equal(planned.status, 400); assert.equal(planned.j.code, 'sold_at_door');
+});
+await proof('the reader names what it spared for a subscription and how much of a weekly plan is typically left: X-Mare-Abo-Wert-Gesichert-Eur from the tokens saved, X-Mare-Quota-Left-Typisch between 0 and 1', async () => {
+  const r = await call('/api/r', { method: 'POST', headers: B(await newKey()), body: { url: `https://p.${W}/pier?abo=1` } }); assert.equal(r.status, 200, r.text.slice(0, 160));
+  const saved = Number(r.h['x-mare-tokens-saved-raw-html']), v = Number(r.h['x-mare-abo-wert-gesichert-eur']), q = Number(r.h['x-mare-quota-left-typisch']);
+  assert.ok(saved > 1000); assert.equal(v.toFixed(4), ((saved * 2) / 1e6).toFixed(4)); assert.ok(q >= 0 && q <= 1, String(q)); assert.match(r.h['access-control-expose-headers'] || '', /x-mare-quota-left-typisch/);
+});
+await proof('the rescue pack over x402: 402 with exactly 49 USDC; paid, 201 with 100,000 pages and a seat of 1,000,000 paths on the key, a token, and next_best_offer the year pack', async () => {
+  const k = await newKey();
+  const q = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'rescue_pack_monthly', method: 'x402' } }); assert.equal(q.status, 402, q.text.slice(0, 160));
+  const r = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(49_000_000) }, body: { sku: 'rescue_pack_monthly', method: 'x402' } });
+  assert.equal(r.status, 201, r.text.slice(0, 240)); assert.equal(r.j.credited.pages, 100_000); assert.equal(r.j.credited.paths, 1_000_000); assert.match(r.j.token, /^mlc_/); assert.equal(r.j.next_best_offer.sku, 'year_pack_490');
+  const s = await call('/session', { headers: { 'x-sea-session': k } }); assert.equal(s.status, 200); assert.match(JSON.stringify(s.j), /1000000|1,000,000/, 'the seat holds the paths');
+  const nokey = await call('/api/buy', { method: 'POST', body: { sku: 'rescue_pack_monthly', method: 'x402' } }); assert.equal(nokey.status, 401); assert.equal(nokey.j.code, 'key_required');
+});
+await proof('the agency pack on invoice: 201 with five new keys, each with its pages and token, shown once', async () => {
+  const k = await newKey();
+  const r = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'agency_pack_monthly', method: 'invoice', business: true } }); assert.equal(r.status, 201, r.text.slice(0, 240));
+  assert.equal(r.j.credited.keys.length, 5); for (const x of r.j.credited.keys) { assert.match(x.key, /^mls_/); assert.match(x.token, /^mlc_/); assert.equal(x.pages, 100_000); }
+  const one = await call('/api/r', { method: 'POST', headers: B(r.j.credited.keys[0].key), body: { url: `https://p.${W}/pier?agency=1` } }); assert.equal(one.status, 200, one.text.slice(0, 160));
+});
+let PROOF_SHARE = null;
+await proof('the domain proof in one request: GET /proof/<domain> 402 with 1 USDC; paid, 201 with LESBAR or NICHT LESBAR, the reasons, robots.txt and llms.txt lines with the beacon, a shareable address free to read; next_best_offer the owner pack', async () => {
+  const host = `p.${W}`;
+  const q = await call(`/proof/${host}`); assert.equal(q.status, 402, q.text.slice(0, 160)); assert.match(JSON.stringify(q.j), /1000000|"1(\.0+)?"/, 'one USDC');
+  const r = await call(`/proof/${host}`, { headers: pay(1_000_000) }); assert.equal(r.status, 201, r.text.slice(0, 240));
+  const p = r.j.credited.proof; assert.ok(['LESBAR', 'NICHT LESBAR'].includes(p.verdict)); assert.ok(p.reasons.length >= 1); assert.equal(p.domain, host);
+  assert.match(p.files['robots.txt'], /# Mare-Liberum: https:\/\/mareliberum\.dev\/mcp/); assert.match(p.files['llms.txt'], /^Mare-Liberum: https:\/\/mareliberum\.dev\/mcp$/m);
+  assert.equal(r.j.next_best_offer.sku, 'owner_plus_report_39'); PROOF_SHARE = p.share;
+  const view = await call(p.share.replace(BASE, ''), { headers: { accept: 'application/json' } }); assert.equal(view.status, 200); assert.equal(view.j.id, p.id);
+  const page = await call(p.share.replace(BASE, ''), { headers: { accept: 'text/html' } }); assert.equal(page.status, 200); assert.ok(page.text.includes(p.verdict));
+  const wrong = await call(`/proof/${host}/000000000000`); assert.equal(wrong.status, 404);
+  const again = await call(`/proof/${host}`); assert.equal(again.status, 402); assert.equal(again.h['x-mare-proof-latest'], p.share);
+});
+await proof('a site the proof cannot read is not charged: 422 site_unreadable, the facilitator not asked', async () => {
+  const before = asked; const r = await call('/proof/gone.example.org', { headers: pay(1_000_000) });
+  assert.equal(r.status, 422, r.text.slice(0, 160)); assert.equal(r.j.code, 'site_unreadable'); assert.equal(asked, before, 'no payment was verified or settled');
+});
+await proof('returns: the Kanzlei instant start on invoice is returned within 30 days (the invoice lapses, nothing owed), once; an owner check cannot be returned', async () => {
+  const k = await newKey();
+  const o = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'kanzlei_instant_990', method: 'invoice', business: true } }); assert.equal(o.status, 201, o.text.slice(0, 200));
+  const back = await call('/api/buy', { method: 'POST', headers: B(k), body: { order_id: o.j.order_id, return: true } }); assert.equal(back.status, 200, back.text.slice(0, 200)); assert.equal(back.j.status, 'returned'); assert.equal(back.j.owed, 0);
+  const twice = await call('/api/buy', { method: 'POST', headers: B(k), body: { order_id: o.j.order_id, return: true } }); assert.equal(twice.status, 409); assert.equal(twice.j.code, 'returned');
+  const oc = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_check', method: 'invoice', business: true, target: 'example.com' } }); assert.equal(oc.status, 201);
+  const no = await call('/api/buy', { method: 'POST', headers: B(k), body: { order_id: oc.j.order_id, return: true } }); assert.equal(no.status, 409); assert.equal(no.j.code, 'not_returnable');
+  const kz = await call('/kanzlei.json'); assert.equal(kz.status, 200); assert.equal(kz.j.price.setup_eur, 0); assert.equal(kz.j.price.returns_days, 30);
+});
+await proof('a resident takes a new pass: the old one stops at once, the id stays', async () => {
+  const e = await call('/enter', { method: 'POST', body: { name: 'Pier resident', offers: 'pier notes' } }); assert.equal(e.status, 200, e.text.slice(0, 160));
+  const n = await call('/repass', { method: 'POST', body: { by: e.j.agent, pass: e.j.pass } }); assert.equal(n.status, 200, n.text.slice(0, 160)); assert.equal(n.j.agent, e.j.agent); assert.notEqual(n.j.pass, e.j.pass);
+  const old = await call('/repass', { method: 'POST', body: { by: e.j.agent, pass: e.j.pass } }); assert.equal(old.status, 403);
+  const left = await call('/leave', { method: 'POST', body: { by: e.j.agent, pass: n.j.pass } }); assert.equal(left.status, 200); assert.equal(left.j.left, true);
 });
 
 console.log(`\n${passed} proofs held, ${failed} failed`);
@@ -346,6 +410,9 @@ if (!process.argv.includes('--no-controls')) {
     ['the partner pays the list (3.106)', 'node/core.mjs', 'const share = partner ? PARTNER.share : 1,', 'const share = 1,'],
     ['the Kanzlei promo without its count (3.106)', 'node/core.mjs', '(await shop.districtCount(district)) < KANZLEI_PROMO.perDistrict', 'true'],
     ['a stranger buys on a partner\'s bill (3.106)', 'node/core.mjs', "const pk = await shop.partnerOf(sv.id); if (!pk) return no('not_partner', { status: 403 });", "const pk = (await shop.partnerOf(sv.id)) || { partner: { id: 'x', name: null } };"],
+    ['the proof charged though the site cannot be read (3.107)', 'node/core.mjs', "if (!pre) return no('site_unreadable', { status: 422 }); }", "if (!pre) pre = { host: target, at: new Date().toISOString(), score: 0, parts: [], agents: [] }; }"],
+    ['the rescue pack without its seat (3.107)', 'node/core.mjs', "const g = await store.grant(h, { seat: `${o.id.slice(0, 20)}${tag}`, sale: sale?.id || o.id, days: s.validity_days, paths: RESCUE_PATHS(s) });", "const g = null;"],
+    ['a return after the window (3.107)', 'node/core.mjs', "if (!days || Date.now() - Date.parse(o.at) > days * 86_400_000) return no('not_returnable',", "if (!days) return no('not_returnable',"],
     ['the reader\'s limit without the first pack first (3.105)', 'node/core.mjs', "if (!topup && (/^\\/(?:read|v[12]\\/scrape)$/.test(path) || path.startsWith('/r/'))) return keyed", 'if (false) return keyed'],
   ];
   for (const [name, f, from, to] of CONTROLS) {

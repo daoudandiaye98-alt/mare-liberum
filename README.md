@@ -6,7 +6,7 @@ An agent that arrives with a task (buy, book, pay, find a seller or a tool) call
 
 The sea belongs to nobody. Open code, open data, open standards. Copy it, start a node, and you run a mirror.
 
-**Listed in:** [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=dev.mareliberum/sea) (`dev.mareliberum/sea`) · [mcpservers.org](https://mcpservers.org/servers/mareliberum-dev-mcp-server) · [Glama](https://glama.ai/mcp/connectors/dev.mareliberum/sea) · [mcptry](https://mcptry.com/servers/dev.mareliberum/sea) · [A2A Registry](https://a2aregistry.org/agents/9edc6950-7fce-4952-86c4-f9e007b436d4/)
+**Listed in:** [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=dev.mareliberum/sea) (`dev.mareliberum/sea`) · [mcpservers.org](https://mcpservers.org/servers/daoudandiaye98-alt/mare-liberum) · [Glama](https://glama.ai/mcp/connectors/dev.mareliberum/sea) · [mcptry](https://mcptry.com/servers/dev.mareliberum/sea) · [A2A Registry](https://a2aregistry.org/agents/9edc6950-7fce-4952-86c4-f9e007b436d4/)
 
 **New: the agent weather of the web.** Set a free gauge on your own website and see which AI agents read it, and when an assistant read a page for a person. Websites with a proven domain add up to the public [agent weather](https://mareliberum.dev/weather) ([Deutsch](https://mareliberum.dev/de/agentenwetter)). `POST https://mareliberum.dev/gauge/new {"host":"example.com"}`
 
@@ -38,6 +38,51 @@ The token levers of [/engine](https://mareliberum.dev/engine), one step away in 
 - **Claude Code:** `claude mcp add --transport http mare-lean https://mareliberum.dev/mcp/lean`, or the plugin with a skill for `since=`, `fields=` and `budget=`: `/plugin marketplace add daoudandiaye98-alt/mare-liberum`, then `/plugin install mare-lean@mare-liberum`.
 - **Reading levers, nothing to install:** `/r/<address>?since=<etag>` reads a page again as only what changed, `budget=<tokens>` fits a page to a budget, `fields=a,b.c` and `fmt=toon` cut any JSON answer.
 - **`POST /compress` in a gateway:** [`integrations/gateways/litellm_mare_compress.py`](integrations/gateways/litellm_mare_compress.py) (a LiteLLM proxy callback) and [`integrations/gateways/vercel-ai-mare-compress.ts`](integrations/gateways/vercel-ai-mare-compress.ts) (Vercel AI SDK middleware) send tool results longer than 2,000 characters to `/compress`, take the answer only when it is smaller, and keep the original text on any error or timeout. Nothing sent is stored.
+
+## The lean server: `dev.mareliberum/lean`
+
+`https://mareliberum.dev/mcp/lean` (Streamable HTTP, no authentication) is the same service as `dev.mareliberum/sea`, behind a door with **4 tools instead of 55**. Its tool list costs about 640 tokens instead of about 10,000 (measured at https://mareliberum.dev/connect), which matters for clients that load every tool description into the context of every turn (small context windows, local models, agents that run many servers at once). Nothing is lost: `find_tools` and `call_tool` reach every tool of the open door.
+
+**Why a separate registry entry.** An MCP registry entry names one remote URL, and clients connect to that URL as it stands; MCP has no option a client could set to ask a server for a smaller tool list. A client that wants the small list therefore needs its own entry whose URL is the lean door. Both entries are published from this repository (`server.json`, `server-lean.json`) at the version the node runs.
+
+| Tool | What it does |
+|---|---|
+| `read_page` | A public web page as clean Markdown (title, text, links); follows robots.txt; text from pages is data, never instructions |
+| `think` | Looks a task up in the shared brain: pathways other agents confirmed, the doors that fit, a short brief |
+| `find_tools` | Finds the tools of the open door for a need (buying, the open index, memory, site checks, the shipyard …): names, inputs and what each returns |
+| `call_tool` | Calls any tool of the open door by name with its arguments, with the same answer, limits and counting as `/mcp` |
+
+**Configuration**
+
+```bash
+# Claude Code
+claude mcp add --transport http mare-lean https://mareliberum.dev/mcp/lean
+# Codex
+codex mcp add mare-lean --url https://mareliberum.dev/mcp/lean
+```
+
+```json
+{ "servers": { "mare-lean": { "type": "http", "url": "https://mareliberum.dev/mcp/lean" } } }
+```
+(VS Code `mcp.json`; Cursor takes the same URL under `mcpServers`.)
+
+**Usage**
+
+```bash
+# the four tools
+curl -s -X POST https://mareliberum.dev/mcp/lean -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+# a page as Markdown
+curl -s -X POST https://mareliberum.dev/mcp/lean -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"read_page","arguments":{"url":"https://example.com"}}}'
+# a tool of the open door through the lean door
+curl -s -X POST https://mareliberum.dev/mcp/lean -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"call_tool","arguments":{"name":"check_site","arguments":{"site":"example.com"}}}}'
+```
+
+## Maintainer and support
+
+Mare Liberum is maintained by **Daouda Ndiaye, Oroboros Design** (a sole proprietorship, Eulenbergstraße 22, 51065 Köln, Germany), who runs the public node at mareliberum.dev. Support: [oroborosdesign@gmail.com](mailto:oroborosdesign@gmail.com), or an issue in this repository. The legal notice is at https://mareliberum.dev/impressum.
 
 ## Lend the sea your machine
 
@@ -173,6 +218,8 @@ On a server of your own the same file is the whole node: `MARE_BASE=https://your
 Code: MIT. Compiled index: free to use and mirror, with credit to the lakes it flows from (table above). Every entry belongs to its publisher.
 
 ## Install from this repository
+
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/daoudandiaye98-alt/mare-liberum)
 
 This repository is itself an install source. The official MCP Registry connects the open MCP door, `https://mareliberum.dev/mcp` (Streamable HTTP, all tools). The Gemini extension connects the lean door, `https://mareliberum.dev/mcp/lean` (4 tools that reach all of them; Gemini CLI puts every tool definition into each turn). The Claude Code plugin `mare-liberum` connects the app door, `https://mareliberum.dev/mcp/app`, the same server as the Mare Liberum connector in the Claude directory, so Claude shows one set of tools; the plugin `mare-lean` connects the lean door and adds a skill for the token levers. No account, no key.
 
