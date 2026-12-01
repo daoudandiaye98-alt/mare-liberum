@@ -75,6 +75,7 @@
     "proof:recordnext": "node tools/recordnext-proof.mjs",
     "proof:firststore": "node tools/firststore-proof.mjs",
     "proof:arrivals": "node tools/arrivals-proof.mjs",
+    "proof:onward": "node tools/onward-proof.mjs",
     "proof:decidecheck": "node tools/decidecheck-proof.mjs",
     "proof:buycheck": "node tools/buycheck-proof.mjs",
     "proof:readers": "node tools/readers-proof.mjs",
