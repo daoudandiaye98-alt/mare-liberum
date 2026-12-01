@@ -813,6 +813,16 @@ await proof('/status.json gains counts: numbers only (and the day), no address, 
 const firstDiff = (x, y) => { let i = 0; while (i < x.length && x[i] === y[i]) i++; return `at ${i}: ${JSON.stringify(x.slice(Math.max(0, i - 120), i + 120))} <> ${JSON.stringify(y.slice(Math.max(0, i - 120), i + 120))}`; };
 // (the moment each tree's modules were first loaded, runningSince of /open.json, is the only thing told apart: this tree's came first)
 const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"')
+  // (and the shop of 3.101, proven by tools/shop-proof.mjs: the paragraph of /pricing in HTML and Markdown, the paragraph of
+  // llms.txt, § 5b of terms and AGB with its line in their contents, the orders in the privacy notice and their row; cut first)
+  .replace(/\n<p id="buy"><b>Buying without a browser\.<\/b>[\s\S]*?<\/p>/g, '')
+  .replace(/\n\n\*\*Buying without a browser\.\*\*[^\n]*/g, '')
+  .replace(/\n\nBuy anything without a browser \(since 3\.101\): [^\n]*/g, '')
+  .replace(/<li><a href="\/(?:terms|de\/agb)#s5b">§ 5b [^<]*<\/a><\/li>/g, '')
+  .replace(/\n<h2 id="s5b">§ 5b [^<]*<\/h2>[\s\S]*?(?=\n<h2 id="s6")/g, '')
+  .replace(/\n## § 5b [^\n]*\n[\s\S]*?(?=\n## § 6 )/g, '')
+  .replace(/\n<p>\(\d+\) (?:Bestellungen|Orders) \(<code>POST \/api\/buy<\/code>[\s\S]*?<\/p>/g, '')
+  .replace(/<tr><td>(?:Bestellungen|Orders) \(POST \/api\/buy\)<\/td><td>[^<]*<\/td><\/tr>\n/g, '')
   // (and the sessions of 3.78, proven by tools/session-proof.mjs and tools/legal-proof.mjs: the paragraph of the privacy notice
   // and its row in the table of how long data are kept, in German and in English; cut first)
   .replace(/\n<p>\(\d+\) Sitzungen: [\s\S]*?<\/p>/g, '')
