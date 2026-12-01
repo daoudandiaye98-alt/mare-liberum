@@ -96,6 +96,13 @@ await proof('a newest record that is not this store\'s newest fills in nothing: 
   const c = storeCard({ metadata: { kind: 'merchant', publisher: 'shop.example' }, description: 'Sells boots.' }, BASE, LINES, { ...NEWEST, id: 'ffffffffffffffff' });
   assert.equal(c.check_price.example, undefined); assert.equal(c.check_price.call, `GET ${BASE}/deal?url=https://shop.example/products/<handle>`);
 });
+// node/core.mjs asks for a card only for a store, and every store above has a line of what it sells; the module keeps both
+// rules on its own, so they are proven here directly, where the page could not reach them
+await proof('the module alone: no card for another kind, and no need read from the name when there is no line of what it sells', () => {
+  assert.equal(storeCard({ metadata: { kind: 'mcp', publisher: 'tools.example' }, description: 'Sells waterproof hiking boots.' }, BASE, LINES, null), null, 'an MCP server gets no card');
+  const c = storeCard({ metadata: { kind: 'merchant', publisher: 'barn.example' }, displayName: 'Pillow Barn', description: 'Online store open to shopping agents over UCP.' }, BASE, LINES, null);
+  assert.ok(c, 'a store gets its card'); assert.equal(c.buy, undefined, 'the name "Pillow Barn" names a need, and it is never read for one');
+});
 
 console.log('the page');
 await proof('/e/<store>: the card under the table and before "For agents", with the records, the filled price check, /buy and the checkout sentence', async () => {
