@@ -119,15 +119,16 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
   });
   return {
     // a new session: { key, id, doc } or { refuse: { status, retry, message } }
-    async open({ net = 'unknown', callback = null, agent = null } = {}) {
+    // (since 3.106) a partner's sub-key (node/shop.mjs): its own count per partner (perNetDay) and no probe calls of its own (probe)
+    async open({ net = 'unknown', callback = null, agent = null, perNetDay = SESSION.perNetDay, probe: probeN = SESSION.probe } = {}) {
       const t = now(), day = dayOf(t);
       const cb = callbackOf(callback); if (cb?.bad) return { refuse: { status: 422, message: cb.bad } };
       const nk = `session:net:${day}:${netOf(day, net)}`;
       const n = await count(nk, 1, 2 * DAY);
-      if (n > SESSION.perNetDay) { await count(nk, -1, 2 * DAY); return { refuse: { status: 429, retry: untilDay(t), message: `this network opened ${SESSION.perNetDay} sessions today (UTC); the next can be opened tomorrow. A key lasts ${SESSION.days} days: keep the one you have` } }; }
+      if (n > perNetDay) { await count(nk, -1, 2 * DAY); return { refuse: { status: 429, retry: untilDay(t), message: `this network opened ${perNetDay} sessions today (UTC); the next can be opened tomorrow. A key lasts ${SESSION.days} days: keep the one you have` } }; }
       const given = Number(await kv.get(`session:probe:${day}`)) || 0;
       const key = `${SESSION.prefix}${randomBytes(24).toString('base64url')}`, h = sessionHash(key), id = idOf(h);
-      const probe = SESSION.probe;
+      const probe = Number.isSafeInteger(probeN) && probeN >= 0 ? probeN : SESSION.probe;
       const rec = { v: 1, h, id, at: new Date(t).toISOString(), until: new Date(t + SESSION.days * DAY * 1000).toISOString(), probe: { n: probe, left: probe, until: new Date(t + SESSION.probeDays * DAY * 1000).toISOString() }, calls: 0, last: [], rate: { m: 0, n: 0 }, ...(agentOf(agent) ? { agent: agentOf(agent) } : {}), ...(cb ? { cb: { url: cb.url, host: cb.host, at: new Date(t).toISOString() } } : {}) };
       await serial(id, () => kv.set(R(id), rec, ttlOf(rec)));
       await count(`session:open:${day}`, 1, 2 * DAY);
@@ -335,6 +336,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
     // (since 4.0) the overage of all seats, for the treasury: paths past a seat's 5,000, today and in all, and what they are worth
     async overage() { const day = dayOf(now()), today = Number(await kv.get(`seat:over:${day}`)) || 0, all = Number(await kv.get('seat:over:all')) || 0; return { day, today_paths: today, paths: all, usd: Math.round(all * SEAT.overCents) / 100, today_usd: Math.round(today * SEAT.overCents) / 100 }; },
     // probe calls given today (UTC), for the open numbers
+    // (since 3.106) the same counters for any of the last days (the weekly proof, /week.json)
+    async day(d) { const day = /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? String(d) : dayOf(now()); const g = async (k) => Number(await kv.get(`session:${k}:${day}`)) || 0; return { day, opened: await g('open'), probe_calls: await g('probe'), used_keys: await g('used'), spent_keys: await g('spent'), paid_keys: await g('paid') }; },
     async today() { const day = dayOf(now()); return { day, opened: Number(await kv.get(`session:open:${day}`)) || 0, probe_calls: Number(await kv.get(`session:probe:${day}`)) || 0, probe_day: SESSION.probeDay, used_keys: Number(await kv.get(`session:used:${day}`)) || 0, spent_keys: Number(await kv.get(`session:spent:${day}`)) || 0, paid_keys: Number(await kv.get(`session:paid:${day}`)) || 0 }; },
   };
 }

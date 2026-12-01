@@ -7,12 +7,15 @@
 import { profileSite, expand, wordsOf, prior, shardOf, idxOf, siteOf, leftOut } from './atlas.mjs';
 import { safeHost } from './check.mjs';
 import { TOP } from './web.mjs';
+import { monetizationOf } from './shop.mjs';
 
 const REPO = 'daoudandiaye98-alt/mare-liberum';
 const SOURCES = [(p, v) => `https://raw.githubusercontent.com/${REPO}/atlas-data/${p}?v=${encodeURIComponent(v)}`, (p) => `https://cdn.jsdelivr.net/gh/${REPO}@atlas-data/${p}`];
 const STOP = new Set('the and for with from that this your you our are how what where when who can find site sites website websites page pages online best top free der die das und mit von für wie wo was ein eine les des une pour avec los las para con una que'.split(' '));
 export const queryWords = (q) => [...new Set(String(q || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2 && t.length <= 30 && !STOP.has(t)))].slice(0, 8);
 
+// (since 3.106) a site agents cannot read well carries what its owner can buy to see why: the report of the sea, never a ranking
+const unread = (x) => x.readable?.withoutJavaScript === false ? 'agents read no text on this site without JavaScript' : (/^[DEF]/.test(String(x.grade || '')) ? `agents rate this site ${x.grade} for reading` : null);
 export function createAtlas(h) {
   const { kv, update, now, DAY, allow, SeaError } = h;
   const store = h.store || null; // the Atlas store on our own server (node/atlas-store.mjs), if this node has one
@@ -114,7 +117,7 @@ export function createAtlas(h) {
       for (const [w, l] of lists) { const seen = new Set(); for (const [d, s] of l) { if (seen.has(d)) continue; seen.add(d); const x = score.get(d) || { s: 0, hit: 0, words: [] }; x.s += s; x.hit++; x.words.push(w); score.set(d, x); } }
       const ranked = [...score].map(([d, x]) => [d, x.s * Math.pow(x.hit / ws.length, 2), x.words]).sort((a, b) => b[1] - a[1]).slice(0, limit);
       const sites = (await Promise.all(ranked.map(async ([d, s, words]) => { const p = await stored(d); if (!p) return null; const x = expand(p, base());
-        return { site: d, title: x.title, description: x.description, search: x.search?.template, example: x.search ? x.search.template.replace('{q}', encodeURIComponent(q)) : undefined, readable: x.readable?.withoutJavaScript, blocks: (x.agents || []).filter((a) => a.allowed === false && a.role !== 'training').map((a) => a.name), grade: x.grade, rank: x.rank, matched: words, map: `${base()}/site/${d}` }; }))).filter(Boolean);
+        return { site: d, title: x.title, description: x.description, search: x.search?.template, example: x.search ? x.search.template.replace('{q}', encodeURIComponent(q)) : undefined, readable: x.readable?.withoutJavaScript, blocks: (x.agents || []).filter((a) => a.allowed === false && a.role !== 'training').map((a) => a.name), grade: x.grade, rank: x.rank, matched: words, map: `${base()}/site/${d}` , ...(unread(x) ? { monetization: monetizationOf(base(), d, unread(x)) } : {}) }; }))).filter(Boolean);
       // words agents searched for and found little: the Atlas keeps them, and the frontier looks for their sites
       const found = sites.filter(Boolean).length;
       if (found < 3) update('atlas:hungry', 30 * DAY, (cur) => { const c = cur && typeof cur === 'object' ? cur : {}; for (const w of ws) c[w] = (c[w] || 0) + 1; const top = Object.entries(c).sort((a2, b2) => b2[1] - a2[1]).slice(0, 300); return Object.fromEntries(top); }, () => true).catch(() => {});
