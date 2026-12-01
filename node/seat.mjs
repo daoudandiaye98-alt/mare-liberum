@@ -27,6 +27,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { SEAT, CREDIT, seatTerms, seatSentence, seatLine, pricingOf, priceOf } from './pricing.mjs';
 import { viaKey } from './via.mjs';
+import { SESSION } from './session.mjs';
 import { esc } from './pages.mjs';
 
 const MAC = 12, DAY = 86_400;
@@ -99,7 +100,7 @@ export function seatOffer(base, routeUsd = pricingOf(priceOf(), base).amount_usd
       { way: 'card', for: 'a chat host whose human has a card (most hosts have no wallet)', call: `POST ${b}/seat?as=host`, with_key: 'send the header x-sea-session: <key> and that key turns active once paid', gives: 'checkout_url: one page, one button, paid on Stripe (card, Link, Apple Pay, Google Pay); the sea asks for no login, no e-mail and no address', then: 'give the human the one link and the one_sentence, never paraphrase the price' },
       { way: 'wallet', for: 'an agent with a wallet', call: `POST ${b}/route?q=<task>`, gives: `each path ${routeUsd} USDC over x402 on Base, no seat needed`, how: `${b}/pay/howto` },
     ],
-    free: { call: `GET ${b}/session?as=key`, gives: '20 probe calls for 7 days on the paid doors, no account' },
+    free: { call: `GET ${b}/session?as=key`, gives: `${SESSION.probe} probe calls for 7 days on the paid doors, no account` },
     confirm: `GET ${b}/seat/confirm?session=<Stripe Checkout Session> (Stripe sends the browser there) · POST ${b}/seat/confirm {"token":"…"}`,
     seller: 'Oroboros Design, Daouda Ndiaye, Köln (no VAT charged, § 19 UStG)', terms: `${b}/terms`, withdrawal: `${b}/de/widerruf#en`,
     note: '?as= and ?a= mean the same on /seat, /seats and /licence',

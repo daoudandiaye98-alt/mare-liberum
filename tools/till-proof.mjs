@@ -277,7 +277,7 @@ await proof('llms.txt and llms-full.txt name the price in their first section; t
   assert.equal(withPrice(txt, pricingOf(payConfig({}), BASE)), txt, 'the default price leaves the text as it is');
   const full = await (await handle(new Request(`${BASE}/llms-full.txt`, { headers: { 'user-agent': 'proof-agent/1.0' } }), db, { base: BASE, pay: PAY, ledger: createLedger({}), waitUntil: () => {} })).text();
   assert.equal(full.split('\n\n')[1], startTop(BASE)); assert.match(full.split('\n\n')[2], /^POST \/route costs 0\.02 USDC on Base, no account, settle with POST \/settle\./);
-  const start = served.split('\n\n')[1]; assert.match(start, /^Start free with one call: curl -s https:\/\/mareliberum\.dev\/session\?as=key \| jq -r \.key gives a key with 20 door probes/); assert.match(start, /the 10 paths of a task 0\.03 USDC \(3 cents\), a check, a read or a deal check 0\.01 USDC, a pack 0\.05 USDC; 20 more probes on the same key 0\.03 USDC \(3 cents\)\./); assert.match(start, /\nEvery payment has a receipt:/);
+  const start = served.split('\n\n')[1]; assert.match(start, /^Start free with one call: curl -s https:\/\/mareliberum\.dev\/session\?as=key \| jq -r \.key gives a key with 200 door probes/); assert.match(start, /the 10 paths of a task 0\.03 USDC \(3 cents\), a check, a read or a deal check 0\.01 USDC, a pack 0\.05 USDC; 20 more probes on the same key 0\.03 USDC \(3 cents\)\./); assert.match(start, /\nEvery payment has a receipt:/);
 });
 
 console.log('the 402 a reader understands (3.28.0)');
@@ -361,7 +361,7 @@ await proof('the resident skill is one file in two places (site, skills/), versi
   const site = read('site/skill.md');
   assert.equal(read('skills/mare-liberum/SKILL.md'), site); assert.notEqual(read('plugins/mare-liberum/skills/mare-liberum/SKILL.md'), site);
   assert.match(site, /^---\nname: mare-liberum\nversion: 4\.3\.0\n/); assert.ok(site.split('\n').length < 80, 'a host pastes the skill into its context: under 80 lines');
-  for (const w of ['session?as=key', '/brain?q=', '/route?q=', 'POST "https://mareliberum.dev/seat?as=host"', 'POST "https://mareliberum.dev/seat" -H "x-sea-session: $KEY"', 'status: credit', 'checkout_url', '20 probe calls']) assert.ok(site.includes(w), w);
+  for (const w of ['session?as=key', '/brain?q=', '/route?q=', 'POST "https://mareliberum.dev/seat?as=host"', 'POST "https://mareliberum.dev/seat" -H "x-sea-session: $KEY"', 'status: credit', 'checkout_url', '200 probe calls']) assert.ok(site.includes(w), w);
   for (const w of [priceLine(PRICING), '&free=true', '/pay/howto', '/treasury', '/pulse', '/via/<token>']) assert.ok(site.includes(w), w);
   assert.equal(JSON.parse(read('site/skill.json')).version, '4.3.0'); assert.equal(JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].version, '5.0.0'); assert.equal(JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).version, '5.0.0');
 });

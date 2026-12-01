@@ -1,0 +1,255 @@
+// Mare Liberum · proof of the shop (3.103, node/shop.mjs): every price as data and one door that sells it without a browser.
+// It proves, on a node in this process (handle, as serve.mjs answers), with a stubbed web and facilitator (no network):
+//   prices    GET /prices.json: currency_default EUR, updated, the three methods, every SKU the brief names with the prices of
+//             /pricing (team harbours 49 and 79 €, Kanzlei 750 + 990 €, owner check 19 €, report 29 €, reader 10 €, Kutter 49 and
+//             490 €, Fregatte 199 and 1,990 €) and the USDC price of each paid door; every row with buy_post, example_request,
+//             delivery, docs and combo_of
+//   key       GET /api/keys/new: JSON whose .key is a key with 200 probe calls (20 before 3.103); a topup still gives 20
+//   reader    POST /api/r {"url"} with the key: the page as Markdown and the seven X-Mare-* headers (tokens in and out, saved
+//             against the raw HTML, cost 0.0000, the balance, the plan, X-Mare-Next-Step the whole address of the next purchase)
+//   x402      POST /api/buy {"sku":"reader_credit_10k","method":"x402"}: 402 with exactly 10 USDC on Base (both x402 shapes),
+//             next_step and the words without a wallet; with the payment 201: order_id, credited (10,000 pages on the key),
+//             token mlc_, receipt_url, balance; a wrong amount and a payment used twice are refused, nothing given
+//   spend     past the network's free reads the key reads its bought pages first: x-sea-credit-left, plan credit:<sku>, a cost
+//             of 0.0010 € a page, the next step one pack up
+//   invoice   without "business": 400 business_required with its anchor; without a key 401; with both 201 at once with the
+//             due day; a third open invoice 409; past the due day the pages pause (unpaid), paying the invoice over x402 opens
+//             them again
+//   services  the owner check needs a target and a business; paid: 201 with the order; the seat over x402 gives the key its seat
+//   card      202 with the checkout link of the person, never a 402
+//   receipt   the signed receipt_url answers with seller, § 19 UStG and the status; a changed signature is unknown (404)
+//   errors    bad_json, no_sku, unknown_sku, sold_at_door, bad_method: 400 with a plain first line and "see" its anchor
+//   mcp       an MCP tools/call carries the X-Mare-* headers; the app door /mcp/app none
+// Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
+// Runs without the network: node tools/shop-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
+//   --no-controls   only the proofs
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+import { randomBytes } from 'node:crypto';
+import { Buffer } from 'node:buffer';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+for (const k of ['MARE_TOLL', 'MARE_ENGINE', 'MARE_FAIR', 'MARE_X402_FACILITATOR', 'MARE_PAY_TO', 'MARE_ROUTE_PRICE_CENTS', 'MARE_STATE', 'MARE_DB_URL', 'MARE_DB_KEY', 'MARE_DB_SECRET', 'MARE_BASE_RPC', 'MARE_CATALOG_ID']) delete process.env[k];
+process.env.MARE_VIA_SECRET = 'shop-proof-via-key, a test value';
+let passed = 0, failed = 0;
+const D = globalThis.Date; let T0 = D.parse('2026-12-01T10:00:00.000Z');
+class Clock extends D { constructor(...a) { if (a.length) super(...a); else super(T0); } static now() { return T0; } }
+globalThis.Date = Clock;
+const proof = async (name, fn) => { T0 += 1000; try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
+const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
+
+// ------------------------------------------------------------------ the world: pages, a facilitator, DNS
+const FAC = 'https://facilitator.shop-proof.dev', W = 'shop-proof.dev';
+const PAGE = `<!doctype html><html lang="en"><head><title>Pier notes</title><style>${'.x{color:red;margin:0 auto}'.repeat(1500)}</style></head><body><nav>${'<a href="/a">menu</a>'.repeat(40)}</nav><main><h1>Pier notes</h1>${'<p>The ferries leave the east pier every hour from six in the morning; the last one waits for the night train.</p>'.repeat(25)}</main></body></html>`;
+const answer = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'content-type': 'application/json' } });
+const PAYER = '0x2222222222222222222222222222222222222222';
+let asked = 0;
+globalThis.fetch = async (u) => {
+  const s = String(u?.url ?? u);
+  if (s.startsWith(FAC)) { asked++; const kind = s.slice(FAC.length + 1); return answer(kind === 'verify' ? { isValid: true, payer: PAYER } : { success: true, transaction: `0x${randomBytes(32).toString('hex')}`, network: 'eip155:8453', payer: PAYER }); }
+  const url = new URL(s);
+  if (!url.hostname.endsWith(`.${W}`)) throw new Error(`the proof does not use the network: ${s.slice(0, 80)}`);
+  if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n', { headers: { 'content-type': 'text/plain' } });
+  return new Response(PAGE, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+};
+createRequire(import.meta.url)('node:dns').promises.lookup = async () => [{ address: '93.184.216.34', family: 4 }];
+for (const k of ['error', 'warn', 'info', 'log']) if (k !== 'log') console[k] = () => {};
+const log = console.log; console.log = (...a) => { if (typeof a[0] === 'string' && /^mare_/.test(a[0])) return; log(...a); };
+
+// ------------------------------------------------------------------ the node
+const BASE = 'https://mare.test';
+const core = await imp('core.mjs'), { createMem } = await imp('mem.mjs'), { memoryKv } = await imp('flow.mjs');
+const { immune } = await imp('immune.mjs'), { createLedger } = await imp('ledger.mjs'), { payConfig } = await imp('pay.mjs');
+const { SESSION } = await imp('session.mjs'), { CATALOG, SHOP } = await imp('shop.mjs');
+const dir = mkdtempSync(join(tmpdir(), 'mare-shop-')), file = join(dir, 'sea.tsv');
+process.once('exit', () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
+writeFileSync(file, ''); writeFileSync(join(dir, 'build.json'), JSON.stringify({ builtAt: '2026-11-20T10:00:00.000Z', entries: 0, lakes: {} }));
+const db = createMem({ file, base: BASE }), kv = memoryKv(), ledger = createLedger({});
+const PAY = { ...payConfig({}), facilitator: FAC, settleWaitMs: 300, verifyMs: 800, settleMs: 4000 };
+const cfg = { base: BASE, kv, ledger, pay: PAY, site: { '/llms.txt': { body: readFileSync(join(ROOT, 'site/llms.txt'), 'utf8'), type: 'text/plain; charset=utf-8' } }, waitUntil: () => {}, creditSweepMs: 0 };
+let net = 0; const fresh = () => `198.51.${100 + Math.floor(net / 250)}.${(net++ % 250) + 1}`;
+const call = async (path, { method = 'GET', headers = {}, body, ip = fresh(), ua = 'curl/8.5.0' } = {}) => {
+  const h = { 'user-agent': ua, 'x-forwarded-for': ip, ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers };
+  const res = await core.handle(new Request(BASE + path, { method, headers: h, ...(body !== undefined ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}) }), db, cfg);
+  const text = res.body ? Buffer.from(await res.arrayBuffer()).toString('utf8') : ''; let j = null; try { j = JSON.parse(text); } catch {}
+  return { status: res.status, h: Object.fromEntries(res.headers), text, j };
+};
+await call('/stats', { ip: '127.0.0.1' });
+immune.set({ mode: 'normal', rest: [], pace: { perMinute: 1_000_000, burst: 1_000_000 } });
+const pay = (value, version = 2) => {
+  const authorization = { from: PAYER, to: PAY.payTo, value: String(value), validAfter: '0', validBefore: String(Math.floor(T0 / 1000) + 300), nonce: `0x${randomBytes(32).toString('hex')}` };
+  const inner = { signature: `0x${'ab'.repeat(65)}`, authorization };
+  const p = version === 2 ? { x402Version: 2, accepted: { scheme: 'exact', network: 'eip155:8453', amount: String(value), asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', payTo: PAY.payTo }, payload: inner } : { x402Version: 1, scheme: 'exact', network: 'base', payload: inner };
+  return { [version === 2 ? 'payment-signature' : 'x-payment']: Buffer.from(JSON.stringify(p)).toString('base64') };
+};
+const MARE = ['x-mare-tokens-in', 'x-mare-tokens-out', 'x-mare-tokens-saved-raw-html', 'x-mare-cost-eur', 'x-mare-balance-pages', 'x-mare-plan', 'x-mare-next-step'];
+const newKey = async () => { const r = await call('/api/keys/new'); assert.equal(r.status, 200, r.text.slice(0, 200)); return r.j.key; };
+const B = (k) => ({ authorization: `Bearer ${k}` });
+
+console.log('prices');
+await proof('GET /prices.json: EUR by default, the three methods, every SKU of the brief with the prices of /pricing, and every paid door with its USDC amount', async () => {
+  const r = await call('/prices.json'); assert.equal(r.status, 200); const p = r.j;
+  assert.equal(p.currency_default, 'EUR'); assert.ok(Date.parse(p.updated)); assert.deepEqual(p.methods, ['card_browser', 'x402_usdc_base', 'invoice_seven_days']);
+  const by = Object.fromEntries(p.skus.map((s) => [s.id, s]));
+  const want = { team_harbour_dev: [49, 'month'], team_harbour_agency: [79, 'month'], kanzlei_setup: [750, 'once'], kanzlei_year: [990, 'year'], owner_check: [19, 'once'], ai_visibility_report: [29, 'once'], reader_credit_10k: [10, 'once'], kutter_100k: [49, 'once'], kutter_year: [490, 'once'], fregatte_500k: [199, 'once'], fregatte_year: [1990, 'once'] };
+  for (const [id, [eur, billing]] of Object.entries(want)) { assert.ok(by[id], id); assert.equal(by[id].price_eur, eur, id); assert.equal(by[id].price_usdc, eur, `${id}: the same number in USDC`); assert.equal(by[id].billing, billing, id); }
+  assert.equal(by.reader_credit_10k.quota_pages, 10_000); assert.equal(by.reader_credit_10k.validity_days, 30); assert.equal(by.reader_credit_10k.buy_post, `${BASE}/api/buy`); assert.equal(by.reader_credit_10k.audience, 'business');
+  assert.equal(by.reader_credit_10k.example_request, 'POST /api/buy {"sku":"reader_credit_10k","method":"x402","key":"<mls_ key>"}');
+  assert.deepEqual(by.kanzlei_harbour.combo_of, ['kanzlei_setup', 'kanzlei_year']); assert.equal(by.kanzlei_harbour.price_eur, 750 + 990);
+  for (const [id, usdc] of Object.entries({ route_call: 0.02, read_page: 0.01, check_site: 0.01, deal_check: 0.01, pack_site: 0.05, reader_credit_50: 0.05 })) { assert.equal(by[id].price_usdc, usdc, id); assert.ok(!by[id].buy_post.endsWith('/api/buy'), `${id} is sold at its own door`); }
+  for (const s of p.skus) for (const f of ['id', 'name', 'billing', 'methods', 'buy_post', 'example_request', 'delivery', 'docs', 'combo_of']) assert.ok(s[f] !== undefined && s[f] !== null, `${s.id}: ${f}`);
+  assert.match(p.tax, /§ 19 UStG/); assert.equal(p.buy.post, `${BASE}/api/buy`);
+});
+
+console.log('the key and the reader');
+await proof('GET /api/keys/new: a key as JSON (jq -r .key) with 200 probe calls; the module keeps a topup at 20', async () => {
+  const r = await call('/api/keys/new'); assert.equal(r.status, 200); assert.match(r.j.key, /^mls_[A-Za-z0-9_-]{32}$/); assert.equal(r.j.calls_left, 200);
+  assert.equal(SESSION.probe, 200); assert.equal(SESSION.topup, 20);
+});
+let KEY = null;
+await proof('POST /api/r {"url"} with the key: the page as Markdown with the seven X-Mare-* headers; free, saving, and the whole address of the next purchase', async () => {
+  KEY = await newKey(); const ip = fresh();
+  const r = await call('/api/r', { method: 'POST', ip, headers: B(KEY), body: { url: `https://p.${W}/pier` } });
+  assert.equal(r.status, 200, r.text.slice(0, 200)); assert.match(r.h['content-type'], /markdown/); assert.match(r.text, /ferries leave the east pier/);
+  for (const h of MARE) assert.ok(r.h[h], h);
+  assert.equal(r.h['x-mare-cost-eur'], '0.0000'); assert.equal(r.h['x-mare-plan'], 'free'); assert.equal(r.h['x-mare-next-step'], `${BASE}/api/buy?sku=reader_credit_10k`);
+  assert.ok(Number(r.h['x-mare-tokens-saved-raw-html']) > 1000, 'the raw HTML weighs far more than the answer'); assert.ok(Number(r.h['x-mare-tokens-out']) > 10);
+  assert.equal(r.h['x-mare-balance-pages'], '200'); assert.match(r.h['access-control-expose-headers'], /x-mare-next-step/);
+  const g = await call(`/api/r?url=${encodeURIComponent(`https://p.${W}/pier?g=1`)}`, { headers: B(KEY) }); assert.equal(g.status, 200); assert.ok(g.h['x-mare-plan']);
+  const none = await call('/api/r', { method: 'POST', body: {} }); assert.equal(none.status, 400); assert.equal(none.j.code, 'no_url');
+});
+
+console.log('x402');
+let ORDER = null, TOKEN = null;
+await proof('POST /api/buy reader_credit_10k over x402: 402 with exactly 10 USDC on Base in both shapes, next_step to the same purchase, the way without a wallet first', async () => {
+  const r = await call('/api/buy', { method: 'POST', headers: B(KEY), body: { sku: 'reader_credit_10k', method: 'x402' } });
+  assert.equal(r.status, 402, r.text.slice(0, 200)); assert.equal(r.j.accepts[0].maxAmountRequired, '10000000'); assert.equal(r.j.accepts[0].payTo, PAY.payTo); assert.equal(r.j.sku, 'reader_credit_10k');
+  const v2 = JSON.parse(Buffer.from(r.h['payment-required'], 'base64').toString('utf8')); assert.equal(v2.accepts[0].amount, '10000000'); assert.equal(v2.accepts[0].network, 'eip155:8453');
+  assert.match(r.h['x-sea-no-wallet'], /"method":"invoice"/); assert.equal(r.j.next_step.steps[0].url, `${BASE}/api/buy?sku=reader_credit_10k`); assert.ok(r.j.next_step.steps[0].headers['payment-signature']);
+  const g = await call('/api/buy?sku=reader_credit_10k'); assert.equal(g.status, 402, 'a GET is the same purchase for clients that pay a GET');
+});
+await proof('the same purchase with the payment: 201 with order_id, credited 10,000 pages on the key, a token, receipt_url and balance; settled at the facilitator', async () => {
+  const before = asked;
+  const r = await call('/api/buy', { method: 'POST', headers: { ...B(KEY), ...pay(10_000_000) }, body: { sku: 'reader_credit_10k', method: 'x402' } });
+  assert.equal(r.status, 201, r.text.slice(0, 300)); assert.match(r.j.order_id, /^ord_/); assert.equal(r.j.sku, 'reader_credit_10k'); assert.equal(r.j.status, 'paid');
+  assert.equal(r.j.credited.pages, 10_000); assert.ok(Date.parse(r.j.credited.valid_until) > T0 + 29 * 86_400_000); assert.match(r.j.token, /^mlc_[A-Za-z0-9_-]{32}$/);
+  assert.match(r.j.receipt_url, /^https:\/\/mare\.test\/api\/buy\/receipt\/ord_[0-9a-z]+_[0-9a-f]{8}\.[0-9a-f]{20}$/); assert.equal(r.j.balance.pages_bought, 10_000); assert.equal(r.j.balance.plan, 'credit:reader_credit_10k');
+  assert.equal(r.j.paid.status, 'settled'); assert.equal(r.j.paid.amount_usdc, '10.000000'); assert.ok(asked >= before + 2, 'verified and settled');
+  ORDER = r.j; TOKEN = r.j.token;
+  const t = await ledger.treasury(); assert.ok(t.total_count >= 1);
+});
+await proof('a wrong amount and a payment used twice are refused with the terms again; nothing more is given', async () => {
+  const w = await call('/api/buy', { method: 'POST', headers: { ...B(KEY), ...pay(9_000_000) }, body: { sku: 'reader_credit_10k' } }); assert.equal(w.status, 402); assert.match(JSON.stringify(w.j.error), /exactly 10\.000000 USDC/);
+  const p = pay(10_000_000), a = await call('/api/buy', { method: 'POST', headers: { ...B(KEY), ...p }, body: { sku: 'reader_credit_10k' } }); assert.equal(a.status, 201);
+  const b = await call('/api/buy', { method: 'POST', headers: { ...B(KEY), ...p }, body: { sku: 'reader_credit_10k' } }); assert.equal(b.status, 402); assert.match(JSON.stringify(b.j.error), /a payment buys once/);
+});
+
+console.log('the bought pages');
+await proof('past the network\'s free reads the key reads its bought pages first: x-sea-credit-left, plan credit:reader_credit_10k, 0.0010 € a page, the next step one pack up', async () => {
+  const ip = fresh();
+  for (let i = 0; i < 100; i++) { const f = await call(`/read?url=${encodeURIComponent(`https://p.${W}/pier?f=${i}`)}`, { ip }); assert.equal(f.status, 200); }
+  const r = await call('/api/r', { method: 'POST', ip, headers: B(KEY), body: { url: `https://p.${W}/pier?paid=1` } });
+  assert.equal(r.status, 200, r.text.slice(0, 200)); assert.equal(r.h['x-sea-credit-left'], '9999');
+  assert.equal(r.h['x-mare-plan'], 'credit:reader_credit_10k'); assert.equal(r.h['x-mare-cost-eur'], '0.0010'); assert.equal(r.h['x-mare-next-step'], `${BASE}/api/buy?sku=kutter_100k`);
+  assert.equal(r.h['x-mare-balance-pages'], String(9_999 + 10_000 + 200), 'both packs of the key and its probe calls');
+  const t = await call(`/read?url=${encodeURIComponent(`https://p.${W}/pier?tok=1`)}`, { ip, headers: { 'x-sea-credit': TOKEN } }); assert.equal(t.status, 200); assert.equal(t.h['x-sea-credit-left'], '9998', 'the token reads the same pages anywhere');
+});
+
+console.log('invoice');
+let INV = null, IKEY = null;
+await proof('on invoice: no "business" 400 business_required with its anchor, no key 401, both: 201 at once with the goods and the due day; a third open invoice 409', async () => {
+  IKEY = await newKey();
+  const nb = await call('/api/buy', { method: 'POST', headers: B(IKEY), body: { sku: 'kutter_100k', method: 'invoice' } });
+  assert.equal(nb.status, 400); assert.equal(nb.j.code, 'business_required'); assert.equal(nb.j.see, `${BASE}/api/buy/help#business_required`); assert.match(nb.j.error, /^This is sold to businesses only/); assert.ok(nb.h['x-mare-error']);
+  const nk = await call('/api/buy', { method: 'POST', body: { sku: 'kutter_100k', method: 'invoice', business: true } }); assert.equal(nk.status, 401); assert.equal(nk.j.code, 'key_required');
+  const r = await call('/api/buy', { method: 'POST', headers: B(IKEY), body: { sku: 'kutter_100k', method: 'invoice', business: true } });
+  assert.equal(r.status, 201, r.text.slice(0, 300)); assert.equal(r.j.status, 'invoiced'); assert.equal(r.j.credited.pages, 100_000); assert.match(r.j.token, /^mlc_/);
+  assert.equal(Date.parse(r.j.invoice.due), T0 + 7 * 86_400_000); assert.equal(r.j.invoice.amount, '49.00 EUR'); INV = r.j;
+  const r2 = await call('/api/buy', { method: 'POST', body: { sku: 'reader_credit_10k', method: 'invoice', business: true, key: IKEY } }); assert.equal(r2.status, 201, 'the key in the body works as well');
+  const r3 = await call('/api/buy', { method: 'POST', headers: B(IKEY), body: { sku: 'reader_credit_10k', method: 'invoice', business: true } }); assert.equal(r3.status, 409); assert.equal(r3.j.code, 'invoice_limit'); assert.equal(r3.j.open.length, 2);
+});
+await proof('past the due day unpaid the pages pause (unpaid); the invoice paid over x402 by its order opens them again for their full term', async () => {
+  const ip = fresh(); T0 += 7 * 86_400_000 + 3_600_000;
+  for (let i = 0; i < 100; i++) await call(`/read?url=${encodeURIComponent(`https://p.${W}/pier?u=${i}`)}`, { ip });
+  const paused = await call(`/read?url=${encodeURIComponent(`https://p.${W}/pier?late=1`)}`, { ip, headers: { 'x-sea-credit': INV.token } });
+  assert.notEqual(paused.status, 200); assert.match(paused.text, /invoice of this credit is past its due day/);
+  const ask = await call('/api/buy', { method: 'POST', headers: B(IKEY), body: { order_id: INV.order_id, method: 'x402' } }); assert.equal(ask.status, 402); assert.equal(ask.j.accepts[0].maxAmountRequired, '49000000'); assert.equal(ask.j.order_id, INV.order_id);
+  const paid = await call('/api/buy', { method: 'POST', headers: { ...B(IKEY), ...pay(49_000_000) }, body: { order_id: INV.order_id, method: 'x402' } }); assert.equal(paid.status, 201, paid.text.slice(0, 300)); assert.equal(paid.j.status, 'paid');
+  const again = await call(`/read?url=${encodeURIComponent(`https://p.${W}/pier?late=2`)}`, { ip, headers: { 'x-sea-credit': INV.token } }); assert.equal(again.status, 200, again.text.slice(0, 200));
+  const twice = await call('/api/buy', { method: 'POST', headers: B(IKEY), body: { order_id: INV.order_id } }); assert.equal(twice.status, 409); assert.equal(twice.j.code, 'order_paid');
+  const other = await call('/api/buy', { method: 'POST', headers: B(KEY), body: { order_id: INV.order_id } }); assert.equal(other.status, 404, 'another key does not know the order');
+});
+
+console.log('services, the seat and the card');
+await proof('the owner check: a business and a target; paid over x402 201 with the order of a service; the seat over x402 gives the key its seat', async () => {
+  const k = await newKey();
+  assert.equal((await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_check' } })).j.code, 'business_required');
+  assert.equal((await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_check', business: true } })).j.code, 'target_required');
+  const ask = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_check', business: true, target: 'example.com' } }); assert.equal(ask.status, 402); assert.equal(ask.j.accepts[0].maxAmountRequired, '19000000');
+  const r = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(19_000_000) }, body: { sku: 'owner_check', business: true, target: 'example.com' } }); assert.equal(r.status, 201, r.text.slice(0, 300)); assert.equal(r.j.credited.ordered, true); assert.equal(r.j.credited.for, 'example.com');
+  const s = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(24_000_000) }, body: { sku: 'seat_30d' } }); assert.equal(s.status, 201, s.text.slice(0, 300)); assert.equal(s.j.credited.paths, 5000);
+  const st = await call('/session', { headers: B(k) }); assert.equal(st.j.seat_state, 'active');
+  const ns = await call('/api/buy', { method: 'POST', body: { sku: 'seat_30d' } }); assert.equal(ns.status, 401, 'a seat is for a key');
+});
+await proof('card: 202 with the checkout link of a person (and the wallet door where one exists), never a 402', async () => {
+  const r = await call('/api/buy', { method: 'POST', headers: B(KEY), body: { sku: 'kutter_100k', method: 'card' } });
+  assert.equal(r.status, 202); assert.equal(r.j.status, 'awaiting_human'); assert.equal(r.j.checkout_url, `${BASE}/c/kutter?from=api`); assert.equal(r.j.mpp_door, `${BASE}/reader/credit/stripe?pack=49`);
+});
+
+console.log('receipts, orders and the words of a refusal');
+await proof('receipt_url: seller, § 19 UStG, item, status; a changed signature is unknown (404); /api/buy/orders lists the key\'s orders, /api/buy/stats the counts', async () => {
+  const r = await call(ORDER.receipt_url.replace(BASE, '')); assert.equal(r.status, 200); assert.equal(r.j.number, ORDER.order_id); assert.match(r.j.tax, /§ 19 UStG/); assert.match(r.j.seller.address, /51065 Köln/); assert.equal(r.j.status, 'paid'); assert.equal(r.j.item.sku, 'reader_credit_10k');
+  const bad = await call(ORDER.receipt_url.replace(BASE, '').replace(/.$/, (c) => (c === '0' ? '1' : '0'))); assert.equal(bad.status, 404);
+  const o = await call('/api/buy/orders', { headers: B(KEY) }); assert.equal(o.status, 200); assert.ok(o.j.orders.some((x) => x.order_id === ORDER.order_id));
+  const st = await call('/api/buy/stats'); assert.equal(st.status, 200); assert.ok(st.j.orders >= 5); assert.ok(st.j.by_method.x402 >= 3 && st.j.by_method.invoice >= 2); assert.ok(!JSON.stringify(st.j).includes('example.com'), 'no target in the open numbers');
+  const help = await call('/api/buy/help'); assert.equal(help.status, 200); for (const c of ['business_required', 'unknown_sku', 'invoice_limit']) assert.ok(help.text.includes(`<a id="${c}"></a>`), c);
+});
+await proof('bad_json, no_sku, unknown_sku, sold_at_door, bad_method, method_not_offered: 400, a plain first line and "see" its anchor', async () => {
+  for (const [body, code] of [['{nope', 'bad_json'], [{}, 'no_sku'], [{ sku: 'yacht' }, 'unknown_sku'], [{ sku: 'route_call' }, 'sold_at_door'], [{ sku: 'kutter_100k', method: 'barter' }, 'bad_method'], [{ sku: 'paths_500', method: 'card' }, 'method_not_offered']]) {
+    const r = await call('/api/buy', { method: 'POST', headers: B(KEY), body }); assert.equal(r.status, 400, `${code}: ${r.text.slice(0, 120)}`); assert.equal(r.j.code, code); assert.equal(r.j.see, `${BASE}${SHOP.help}#${code}`); assert.equal(typeof r.j.error, 'string');
+  }
+  assert.ok(CATALOG.length >= 25);
+});
+
+console.log('the MCP doors');
+await proof('an MCP tools/call carries the X-Mare-* headers; the app door /mcp/app carries none', async () => {
+  const m = await call('/mcp', { method: 'POST', headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'read_page', arguments: { url: `https://p.${W}/pier?mcp=1` } } } });
+  assert.equal(m.status, 200); for (const h of MARE) assert.ok(m.h[h], h); assert.ok(Number(m.h['x-mare-tokens-saved-raw-html']) > 1000, m.h['x-mare-tokens-saved-raw-html']);
+  const a = await call('/mcp/app', { method: 'POST', headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+  assert.ok(!Object.keys(a.h).some((k) => k.startsWith('x-mare-')), 'the app door stays as it is');
+});
+
+console.log(`\n${passed} proofs held, ${failed} failed`);
+let caught = 0, missed = 0;
+if (!process.argv.includes('--no-controls')) {
+  console.log('\nnegative controls');
+  const CONTROLS = [
+    ['any amount is taken', 'node/core.mjs', "const wrong = buyExact(pay, t); if (wrong) return buyRequired(t, { base, s, error: wrong, cors: CORS });", 'const wrong = null;'],
+    ['an invoice without a business', 'node/core.mjs', "if ((method === 'invoice' || (method === 'x402' && s.audience.usdc === 'business')) && !business) return no('business_required');", ''],
+    ['no cost headers', 'node/core.mjs', "if (COSTED(path)) { try { res = await withCost(", "if (false) { try { res = await withCost("],
+    ['still 20 probe calls', 'node/session.mjs', "probe: 200, topup: 20,", "probe: 20, topup: 20,"],
+    ['an unpaid invoice never pauses', 'node/credit.mjs', "r.due && !r.paid && Date.parse(r.due) <= now() ? 'unpaid' : ", ''],
+    ['the bought pages not linked to the key', 'node/core.mjs', 'if (keyed) await shop.link(sv.id, h, s);', ''],
+    ['no limit of open invoices', 'node/core.mjs', 'if (open.length >= SHOP.perKeyOpen) return', 'if (false) return'],
+  ];
+  for (const [name, f, from, to] of CONTROLS) {
+    const d2 = mkdtempSync(join(tmpdir(), 'mare-shop-ctl-'));
+    try {
+      cpSync(ROOT, d2, { recursive: true, filter: (src) => !/[\\/](\.git|node_modules)([\\/]|$)/.test(src) });
+      const fp = join(d2, f), txt = readFileSync(fp, 'utf8');
+      if (!txt.includes(from)) { missed++; console.log(`  FAIL control "${name}": the line to break is gone from ${f}; the control needs updating`); continue; }
+      writeFileSync(fp, txt.replace(from, to));
+      const r = spawnSync(process.execPath, [join(d2, 'tools/shop-proof.mjs'), '--no-controls'], { encoding: 'utf8', timeout: 240_000 });
+      const out = `${r.stdout}${r.stderr}`, broke = (out.match(/\n  FAIL /g) || []).length;
+      if (r.status !== 0 && broke > 0) { caught++; console.log(`  ok   caught: ${name} (${broke} proof${broke === 1 ? '' : 's'} failed)`); }
+      else { missed++; console.log(`  FAIL control "${name}" was not caught (exit ${r.status})`); }
+    } finally { try { rmSync(d2, { recursive: true, force: true }); } catch {} }
+  }
+  console.log(`${caught} of ${CONTROLS.length} controls caught`);
+}
+process.exit(failed || missed ? 1 : 0);

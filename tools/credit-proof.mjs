@@ -120,7 +120,9 @@ const refDir = (() => {
 // the version is the only thing a release changes on these answers (since 3.41.0: a release after the credit bumps it); it is masked
 const VERSIONS = new Set();
 const steady = (s) => { let t = String(s).replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
-const same = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); assert.equal(steady(a.text), steady(b.text), `${what}: body`); assert.deepEqual(Object.fromEntries(Object.entries(a.h).map(([k, v]) => [k, steady(v)])), Object.fromEntries(Object.entries(b.h).map(([k, v]) => [k, steady(v)])), `${what}: headers`); };
+// (3.103) the cost headers (x-mare-*) are new on the reader's answers, proven in tools/shop-proof.mjs: set apart here
+const noMare = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]));
+const same = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); assert.equal(steady(a.text), steady(b.text), `${what}: body`); assert.deepEqual(Object.fromEntries(Object.entries(noMare(a.h)).map(([k, v]) => [k, steady(v)])), Object.fromEntries(Object.entries(noMare(b.h)).map(([k, v]) => [k, steady(v)])), `${what}: headers`); };
 
 const node = await nodeOf(ROOT);
 const ref = refDir ? await nodeOf(refDir) : null;
@@ -166,7 +168,7 @@ await proof('a non-payer past the free limit: since 3.54 a 402 with the terms of
   const LIMIT1 = '100 free reads a day from one address are used.'; assert.ok(b.j.error.message.startsWith(`${LIMIT1} Angel`), b.j.error.message);
   // (since 3.80) every 402 begins with the way out without a wallet: one GET for a key, then this call again with it; since PR #87
   // and #88 in the words of the credit, then what a new key does at a door whose first calls are free (as tools/contacts-proof.mjs)
-  const NOWALLET = `no card, no wallet: curl -s ${BASE}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key>. that buys on credit, 7 days. (a new key's first 20 calls are free; then POST ${BASE}/seat with the key buys a seat on credit) · `;
+  const NOWALLET = `no card, no wallet: curl -s ${BASE}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key>. that buys on credit, 7 days. (a new key's first 200 calls are free; then POST ${BASE}/seat with the key buys a seat on credit) · `;
   assert.ok(a.j.error.message.startsWith(NOWALLET), a.j.error.message); const amsg = a.j.error.message; a.j.error.message = a.j.error.message.slice(NOWALLET.length); assert.equal(a.h['x-sea-no-wallet'], NOWALLET.slice(0, -3));
   assert.ok(a.j.error.message.startsWith(`${LIMIT1} Read on now: this answer is the x402 payment request for this page (0.01 USDC on Base, paid in the same request), or with prepaid reader credit: POST ${BASE}/reader/credit`), a.j.error.message);
   assert.ok(a.j.error.message.endsWith(` A credit page counts only when the read brings Markdown back. ${b.j.error.message.slice(LIMIT1.length + 1)}`), a.j.error.message);
@@ -174,7 +176,7 @@ await proof('a non-payer past the free limit: since 3.54 a 402 with the terms of
   assert.equal(a.h['x-sea-credit-buy-card'], `${BASE}/reader/credit/stripe`); assert.ok(a.j.error.message.includes(`or by card or Link: POST ${BASE}/reader/credit/stripe over MPP (0.50 USD for 500 pages, 30 days; for agents with a Link wallet also ?pack=10, ?pack=49 or ?pack=99: 10,000, 100,000 or 250,000 pages for 10, 49 or 99 USD, paid with mpp pay once their person approves; what a page saves, measured: ${BASE}/reader/credit/stripe)`), a.j.error.message);
   assert.equal(a.h['x-sea-credit-buy-business'], `${BASE}/c/reader?from=limit`); assert.ok(a.j.error.message.includes(`or as a business by card in the browser: ${BASE}/c/reader?from=limit (EUR 10 for 10,000 pages, 30 days)`), a.j.error.message);
   const extra = new Set(['x-sea-no-wallet', 'x-sea-credit-buy', 'x-sea-credit-buy-card', 'x-sea-credit-buy-business', 'link', 'access-control-expose-headers', 'content-length', 'payment-required', 'x402-payment-required', 'x-pay-to', 'x-settle-window', 'cache-control', 'x-robots-tag']);
-  for (const k of new Set([...Object.keys(a.h), ...Object.keys(b.h)])) if (!extra.has(k)) assert.equal(a.h[k], b.h[k], k);
+  for (const k of new Set([...Object.keys(a.h), ...Object.keys(b.h)])) if (!extra.has(k) && !/^x-mare-/.test(k)) assert.equal(a.h[k], b.h[k], k);
   const s = await node.call('/v2/scrape', { method: 'POST', accept: 'application/json', ip, body: { url: nextPage() } }); assert.equal(s.status, 402); assert.match(s.j.error, /reader\/credit/); assert.equal(s.h['x-sea-credit-buy'], `${BASE}/reader/credit`);
   const fc = await node.call(`/r/${nextPage()}`, { ip, headers: { authorization: 'Bearer fc-not-credit-123' } }); assert.equal(fc.j.error.message, amsg, 'an Authorization without mlc_ is not read');
 });

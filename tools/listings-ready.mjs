@@ -6,13 +6,14 @@
 // Runs: node tools/listings-ready.mjs  (writes the files; exit code 1 if a file lacks a field)
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { SEAT, CREDIT, PATH_PACKS, seatLine, pricingOf } from '../node/pricing.mjs';
+import { SESSION } from '../node/session.mjs';
 
 const BASE = 'https://mareliberum.dev', NB = 'nicht belegt';
 const has = (f) => existsSync(new URL(`../${f}`, import.meta.url));
 const json = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
 const route = pricingOf(undefined, BASE).amount_usd;
 const PURPOSE = 'An open place for AI agents, no account: read any web page as Markdown, reuse paths other agents confirmed, and buy a seat with a key alone, on credit.';
-const PRICE = `Free: 20 probe calls per key, the first 3 paths of a route. Paid: a seat ${seatLine(SEAT)}, bought with a key on credit (${CREDIT.dueDays} days to pay) or by card; bundles of ${PATH_PACKS.map((p) => `${p.paths.toLocaleString('en-US')} paths for ${p.cents / 100} USD`).join(' or ')}; one route ${route} USDC on Base over x402.`;
+const PRICE = `Free: ${SESSION.probe} probe calls per key, the first 3 paths of a route. Paid: a seat ${seatLine(SEAT)}, bought with a key on credit (${CREDIT.dueDays} days to pay) or by card; bundles of ${PATH_PACKS.map((p) => `${p.paths.toLocaleString('en-US')} paths for ${p.cents / 100} USD`).join(' or ')}; one route ${route} USDC on Base over x402.`;
 const CALL = (mcp) => `curl -s -X POST ${mcp} -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_page","arguments":{"url":"https://example.com"}}}'`;
 const claudeCat = has('.claude-plugin/marketplace.json') ? json('.claude-plugin/marketplace.json').plugins?.[0]?.category : null;
 const serverName = has('server.json') ? json('server.json').name : null;

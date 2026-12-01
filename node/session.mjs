@@ -1,7 +1,7 @@
 // Mare Liberum · one call, one key (since 3.78): the session of an agent that comes without a wallet
 // An agent that arrives without an account, a wallet or a person to ask gets everything it needs from one call:
 //   open     POST /session (no body needed) answers 201 with a key mls_ and 192 random bits (base64url), shown once. The sea
-//            keeps only its SHA-256; the first 24 hex of it are the session's public id. The key carries probe calls (20, for
+//            keeps only its SHA-256; the first 24 hex of it are the session's public id. The key carries probe calls (200 since 3.103, 20 before; for
 //            7 days) for the paid doors that answer one task each: /x402/deal, /x402/check, /x402/read and POST /route.
 //   use      Authorization: Bearer mls_… (or x-sea-session: mls_…) on one of those doors, sent without a payment: one probe
 //            call is taken before the work and given back when the work brought nothing (no product, no site, no page, no
@@ -40,7 +40,9 @@
 import { createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import { SEAT, CREDIT } from './pricing.mjs';
 
-export const SESSION = Object.freeze({ prefix: 'mls_', probe: 20, probeDays: 7, days: 30, perMinute: 30, perNetDay: 10, probeDay: 2000, last: 10 });
+// (since 3.103) a new key carries 200 probe calls (20 before): enough to reach the first payment, not only to look. A topup fills
+// up 20 for the price of one route, as before; the sea's probe calls of a day grow with the keys (20,000)
+export const SESSION = Object.freeze({ prefix: 'mls_', probe: 200, topup: 20, probeDays: 7, days: 30, perMinute: 30, perNetDay: 10, probeDay: 20_000, last: 10 });
 export const SESSION_RE = /^mls_[A-Za-z0-9_-]{32}$/;
 export const SESSION_DOORS = Object.freeze(['deal', 'check', 'read', 'route', 'pack']);
 export const SESSION_EXPOSE = 'x-sea-session-left,x-sea-session';
@@ -109,7 +111,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
   const doc = (rec, t = now()) => ({
     id: rec.id, opened: rec.at, expires: rec.until, state: state(rec, t),
     probe: { calls: rec.probe.n, left: Date.parse(rec.probe.until) <= t ? 0 : rec.probe.left, until: rec.probe.until, doors: SESSION_DOORS },
-    calls: rec.calls, last: rec.last.map((c) => ({ door: c.door, at: c.at, ...(c.back ? { given_back: true } : {}) })),
+    calls: rec.calls, ...(rec.probes ? { probes: rec.probes } : {}), last: rec.last.map((c) => ({ door: c.door, at: c.at, ...(c.back ? { given_back: true } : {}) })),
     ...(rec.topups?.length ? { topups: rec.topups.map((x) => ({ at: x.at, status: x.status })) } : {}),
     seat: seatDoc(rec.seat, t),
     ...(rec.agent ? { agent: rec.agent } : {}),
@@ -160,8 +162,11 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         const door1 = !rec.door1; if (door1) rec.door1 = new Date(t).toISOString();
         const tag = randomBytes(6).toString('hex');
         rec.last = [{ door: String(door).slice(0, 16), at: new Date(t).toISOString(), day, tag }, ...rec.last].slice(0, SESSION.last);
+        // (since 3.103) the probe log of the key: how many it took, when the first and when the last went (the way from probe to payment)
+        rec.probes = { taken: (rec.probes?.taken || 0) + 1, first: rec.probes?.first || new Date(t).toISOString(), ...(rec.probe.left === 0 ? { spent: new Date(t).toISOString() } : rec.probes?.spent ? { spent: rec.probes.spent } : {}) };
         await kv.set(R(id), rec, ttlOf(rec));
         if (door1) await count(`session:used:${day}`, 1, 40 * DAY);
+        if (rec.probe.left === 0) await count(`session:spent:${day}`, 1, 40 * DAY);
         return { ok: true, left: rec.probe.left, used: rec.calls, id, until: rec.probe.until, tag, day };
       });
     },
@@ -245,7 +250,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (!rec || rec.h !== h) return { ok: false, why: 'unknown' };
         const live = Date.parse(rec.probe.until) > t, before = live ? rec.probe.left : 0;
         if (mark && (rec.topups || []).some((x) => x.sale === mark)) return { ok: true, again: true, before, left: before, used: rec.calls, id, until: rec.probe.until };
-        rec.probe = { n: SESSION.probe, left: SESSION.probe, until: new Date(t + SESSION.probeDays * DAY * 1000).toISOString() }; rec.round = (rec.round || 0) + 1;
+        rec.probe = { n: SESSION.topup, left: SESSION.topup, until: new Date(t + SESSION.probeDays * DAY * 1000).toISOString() }; rec.round = (rec.round || 0) + 1;
         rec.until = new Date(Math.max(Date.parse(rec.until), t + SESSION.days * DAY * 1000)).toISOString();
         rec.topups = [{ at: new Date(t).toISOString(), sale: mark || null, status: String(status || '').slice(0, 16) || null, before }, ...(rec.topups || [])].slice(0, 20);
         await kv.set(R(id), rec, ttlOf(rec));
@@ -330,7 +335,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
     // (since 4.0) the overage of all seats, for the treasury: paths past a seat's 5,000, today and in all, and what they are worth
     async overage() { const day = dayOf(now()), today = Number(await kv.get(`seat:over:${day}`)) || 0, all = Number(await kv.get('seat:over:all')) || 0; return { day, today_paths: today, paths: all, usd: Math.round(all * SEAT.overCents) / 100, today_usd: Math.round(today * SEAT.overCents) / 100 }; },
     // probe calls given today (UTC), for the open numbers
-    async today() { const day = dayOf(now()); return { day, opened: Number(await kv.get(`session:open:${day}`)) || 0, probe_calls: Number(await kv.get(`session:probe:${day}`)) || 0, probe_day: SESSION.probeDay, used_keys: Number(await kv.get(`session:used:${day}`)) || 0, paid_keys: Number(await kv.get(`session:paid:${day}`)) || 0 }; },
+    async today() { const day = dayOf(now()); return { day, opened: Number(await kv.get(`session:open:${day}`)) || 0, probe_calls: Number(await kv.get(`session:probe:${day}`)) || 0, probe_day: SESSION.probeDay, used_keys: Number(await kv.get(`session:used:${day}`)) || 0, spent_keys: Number(await kv.get(`session:spent:${day}`)) || 0, paid_keys: Number(await kv.get(`session:paid:${day}`)) || 0 }; },
   };
 }
 
