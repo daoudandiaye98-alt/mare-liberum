@@ -145,6 +145,12 @@ await check('every answer names the next call in its headers, a wall (404, 402) 
   }
   const rd = await call(`/r/https://${site}/`); assert.ok(rd.h['x-mare-next'], 'a page read names the next call in a header');
 });
+await check('the stream answers: /feed, /flow.json, /index.csv and the four lines of /api/today', async () => {
+  const f = await call('/feed'); assert.equal(f.status, 200); assert.ok(Array.isArray(f.j?.items), 'feed items');
+  const fl = await call('/flow.json'); assert.equal(fl.status, 200); assert.ok(fl.j?.keys && 'opened_last_hour' in fl.j.keys, 'flow keys');
+  const csv = await call('/index.csv'); assert.equal(csv.status, 200); assert.match(csv.text, /^kind,id,name,url,/);
+  const t = await call('/api/today'); assert.equal(t.status, 200); assert.equal(t.j?.lines?.length, 4); return t.j.lines.join(' · ');
+});
 await check('every row of the open index that agents cannot read carries monetization with its buy_post', async () => {
   let rows = 0, unread = 0; const bad = [];
   for (const q of ['shoes', 'train tickets', 'invoice api', 'hotel', 'news']) {
