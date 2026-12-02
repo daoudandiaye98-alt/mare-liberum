@@ -259,7 +259,8 @@ ${NAV()}</main></body></html>`;
 // (since 3.91) `bfcm`: the pages agents added to the weekend balance ({ adds }), only when there are any or adding is open;
 // (since 3.92) `next`: the next steps from the records (node/recordnext.mjs recordsNext), before the records
 // (since 3.108) `december`: who read the December watch today ({ reads }), only once anyone did (node/decembercall.mjs)
-export const recordsJson = (list, base, book = null, bfcm = null, next = null, december = null) => { const b = String(base || '').replace(/\/+$/, ''); return { what: 'the newest open price records: what the deal check saw on product pages, each unchanged at its own address', ...(next ? { next } : {}), records: (Array.isArray(list) ? list : []).slice(0, SEEN.list).map((x) => ({ ...x, url: `${b}${SEEN.path}/${x.id}`, json: `${b}${SEEN.path}/${x.id}.json` })), make_one: `${b}/deal?url=<product page>`, ...(book ? { book } : {}), ...(bfcm ? { bfcm } : {}), ...(december ? { december } : {}) }; };
+// (since 3.115) `gifts`: who read the gift shelves today ({ reads }), only once anyone did (node/giftscall.mjs)
+export const recordsJson = (list, base, book = null, bfcm = null, next = null, december = null, gifts = null) => { const b = String(base || '').replace(/\/+$/, ''); return { what: 'the newest open price records: what the deal check saw on product pages, each unchanged at its own address', ...(next ? { next } : {}), records: (Array.isArray(list) ? list : []).slice(0, SEEN.list).map((x) => ({ ...x, url: `${b}${SEEN.path}/${x.id}`, json: `${b}${SEEN.path}/${x.id}.json` })), make_one: `${b}/deal?url=<product page>`, ...(book ? { book } : {}), ...(bfcm ? { bfcm } : {}), ...(december ? { december } : {}), ...(gifts ? { gifts } : {}) }; };
 
 // the records open to search engines as a sitemap of their own (/sitemaps/seen.xml, since 3.66): only those that compare 3 or
 // more prices (the others say noindex, so a map that named them would contradict their pages), each dated by the day it was
@@ -269,9 +270,10 @@ const okId = (x) => !!x && x.ix === true && /^[0-9a-f]{16}$/.test(String(x.id ||
 const dayOf = (x) => (/^\d{4}-\d{2}-\d{2}T/.test(String(x?.at || '')) ? String(x.at).slice(0, 10) : null);
 // (since 3.101) `pages`: pages beside the records that may be indexed now (the weekend balance, node/bfcm.mjs bfcmIndexedPaths),
 // named first, without a day, since they change while the records do not
+// (since 3.115 also one level deeper: the gift shelves, /seen/gifts-2026/under-50-eur)
 export function recordsSitemap(list, base, pages = []) {
   const b = String(base || '').replace(/\/+$/, ''), xs = (Array.isArray(list) ? list : []).filter(okId).slice(0, SEEN.indexed);
-  const ps = (Array.isArray(pages) ? pages : []).filter((p) => /^\/seen\/[a-z0-9-]+$/.test(String(p))).map((p) => `<url><loc>${esc(`${b}${p}`)}</loc><changefreq>daily</changefreq></url>`).join('');
+  const ps = (Array.isArray(pages) ? pages : []).filter((p) => /^\/seen\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(String(p))).map((p) => `<url><loc>${esc(`${b}${p}`)}</loc><changefreq>daily</changefreq></url>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${ps}${xs.map((x) => `<url><loc>${esc(`${b}${SEEN.path}/${x.id}`)}</loc>${dayOf(x) ? `<lastmod>${dayOf(x)}</lastmod>` : ''}<changefreq>never</changefreq></url>`).join('')}</urlset>`;
 }
 // the day the newest record open to search engines was seen: the lastmod of seen.xml in the sitemap index, or null
