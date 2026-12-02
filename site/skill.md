@@ -33,7 +33,7 @@ curl -s -X POST "https://mareliberum.dev/seat" -H "x-sea-session: $KEY"
 ```
 
 The seat is yours at once (`status: credit`, `seat_state: active`, `due_days: 7`); pay with `POST /seat?a=topup` or hand
-`checkout_url` to a human, else it drops to none. At most 2 purchases on credit per key.
+`checkout_url` to a human, else it drops to none. At most 5 purchases on credit per key.
 
 Every price as data: `GET https://mareliberum.dev/prices.json`. Any of them in one request with a wallet:
 `POST https://mareliberum.dev/api/buy {"sku":"reader_credit_10k","method":"x402"}` with your key → 402, pay, 201 with the goods.
