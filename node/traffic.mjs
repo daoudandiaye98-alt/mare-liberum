@@ -57,11 +57,12 @@ export async function trafficReport({ kv, day, census = null, base }) {
   const direct = { channel: 'direkt/sonstiges', code: null, visitors: total != null ? Math.max(0, total - ownVisitors) : null, purchases: (sold || {}).direct?.purchases || 0, revenue_usd: ((sold || {}).direct?.cents || 0) / 100 };
   const pages = { readings: Number(readings) || 0, day_page: 1 }; pages.total = pages.readings + pages.day_page;
   const purchases = rows.reduce((s, r) => s + r.purchases, 0) + direct.purchases, revenue = Math.round((rows.reduce((s, r) => s + r.revenue_usd, 0) + direct.revenue_usd) * 100) / 100;
-  const multiplier = total ? Math.round((pages.total / total) * 1000) / 1000 : null;
+  // (since 3.121) six decimals: at tens of thousands of visits three decimals said 0 for every day; per_1000_visits says the same readably
+  const multiplier = total ? Math.round((pages.total / total) * 1e6) / 1e6 : null, per1000 = total ? Math.round((pages.total / total) * 1000 * 100) / 100 : null;
   const lost = multiplier == null ? null : multiplier < 1 ? 'the multiplier: below 1.0 the sea answers more than it publishes' : null;
   return { date: day, heading: `${day}: ${total ?? 0} visits, ${pages.total} new public pages, multiplier ${multiplier ?? '–'}`,
     visits: { total, own_requests: own, own_visitors: ownVisitors, own_share: total ? Math.round((ownVisitors / total) * 1000) / 1000 : null }, channels: [...rows, direct],
-    purchases: { total: purchases, revenue_usd: revenue }, new_public_pages: pages, multiplier, target: { multiplier_above: 1, own_share: { day3: 0.4, day7: 0.55, day14: 0.65, day22: 0.7, day30: 0.75 } }, losing: lost,
+    purchases: { total: purchases, revenue_usd: revenue }, new_public_pages: pages, multiplier, pages_per_1000_visits: per1000, target: { multiplier_above: 1, own_share: { day3: 0.4, day7: 0.55, day14: 0.65, day22: 0.7, day30: 0.75 } }, losing: lost,
     rule: 'visits: every client the census counted that day; a channel counts requests that carried ?via=<code> and, once a day per caller (network and program, hashed), its visitors; purchases: sales of the till that are settled or pending, for the channel the caller came by that day (direct when none); new public pages: the readings made that day and the day\'s own page',
     limits: 'a caller is known for one day (the sea forgets addresses daily); a purchase on a later day counts as direct; channel codes live from 3.113.0 on, purchases from 3.118.0 on',
     links: { channels: `${b}/api/channels`, day: `${b}/day/${day}`, readings: `${b}/readings` } };
