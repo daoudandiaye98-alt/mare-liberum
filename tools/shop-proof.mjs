@@ -213,7 +213,9 @@ console.log('services, the seat and the card');
 await proof('the owner check: a business and a target; paid over x402 201 with the order of a service; the seat over x402 gives the key its seat', async () => {
   const k = await newKey();
   assert.equal((await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_check' } })).j.code, 'business_required');
-  assert.equal((await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_check', business: true } })).j.code, 'target_required');
+  const bare = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_check', business: true } }); assert.equal(bare.status, 402); assert.ok(bare.j.needs.target, 'the 402 names what it needs (3.107.1)');
+  assert.equal((await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(19_000_000) }, body: { sku: 'owner_check', business: true } })).j.code, 'target_required');
+  assert.equal((await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_check', method: 'invoice', business: true } })).j.code, 'target_required');
   const ask = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_check', business: true, target: 'example.com' } }); assert.equal(ask.status, 402); assert.equal(ask.j.accepts[0].maxAmountRequired, '19000000');
   const r = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(19_000_000) }, body: { sku: 'owner_check', business: true, target: 'example.com' } }); assert.equal(r.status, 201, r.text.slice(0, 300)); assert.equal(r.j.credited.ordered, true); assert.equal(r.j.credited.for, 'example.com');
   const s = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(24_000_000) }, body: { sku: 'seat_30d' } }); assert.equal(s.status, 201, s.text.slice(0, 300)); assert.equal(s.j.credited.paths, 5000);
@@ -365,6 +367,9 @@ let PROOF_SHARE = null;
 await proof('the domain proof in one request: GET /proof/<domain> 402 with 1 USDC; paid, 201 with LESBAR or NICHT LESBAR, the reasons, robots.txt and llms.txt lines with the beacon, a shareable address free to read; next_best_offer the owner pack', async () => {
   const host = `p.${W}`;
   const q = await call(`/proof/${host}`); assert.equal(q.status, 402, q.text.slice(0, 160)); assert.match(JSON.stringify(q.j), /1000000|"1(\.0+)?"/, 'one USDC');
+  // (3.107.1) the acceptance of the order asks without a target: the price first (402, naming what it needs), the target with the payment
+  const bare = await call('/api/buy', { method: 'POST', headers: B(await newKey()), body: { sku: 'domain_proof_1', method: 'x402' } }); assert.equal(bare.status, 402, bare.text.slice(0, 160)); assert.equal(bare.j.needs.target, 'the domain (example.com)'); assert.ok(!bare.j.or.invoice && !bare.j.or.card, 'only the ways it is sold');
+  const paidBare = await call('/api/buy', { method: 'POST', headers: { ...B(await newKey()), ...pay(1_000_000) }, body: { sku: 'domain_proof_1', method: 'x402' } }); assert.equal(paidBare.status, 400); assert.equal(paidBare.j.code, 'target_required');
   const r = await call(`/proof/${host}`, { headers: pay(1_000_000) }); assert.equal(r.status, 201, r.text.slice(0, 240));
   const p = r.j.credited.proof; assert.ok(['LESBAR', 'NICHT LESBAR'].includes(p.verdict)); assert.ok(p.reasons.length >= 1); assert.equal(p.domain, host);
   assert.match(p.files['robots.txt'], /# Mare-Liberum: https:\/\/mareliberum\.dev\/mcp/); assert.match(p.files['llms.txt'], /^Mare-Liberum: https:\/\/mareliberum\.dev\/mcp$/m);
@@ -415,6 +420,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a stranger buys on a partner\'s bill (3.106)', 'node/core.mjs', "const pk = await shop.partnerOf(sv.id); if (!pk) return no('not_partner', { status: 403 });", "const pk = (await shop.partnerOf(sv.id)) || { partner: { id: 'x', name: null } };"],
     ['the proof charged though the site cannot be read (3.107)', 'node/core.mjs', "if (!pre) return no('site_unreadable', { status: 422 }); }", "if (!pre) pre = { host: target, at: new Date().toISOString(), score: 0, parts: [], agents: [] }; }"],
     ['the rescue pack without its seat (3.107)', 'node/core.mjs', "const g = await store.grant(h, { seat: `${o.id.slice(0, 20)}${tag}`, sale: sale?.id || o.id, days: s.validity_days, paths: RESCUE_PATHS(s) });", "const g = null;"],
+    ['a payment taken without its target (3.107.1)', 'node/core.mjs', "&& !target && method !== 'card' && !(method === 'x402' && !pay)) return no('target_required'", "&& !target && method !== 'card' && !(method === 'x402')) return no('target_required'"],
     ['a return after the window (3.107)', 'node/core.mjs', "if (!days || Date.now() - Date.parse(o.at) > days * 86_400_000) return no('not_returnable',", "if (!days) return no('not_returnable',"],
     ['the reader\'s limit without the first pack first (3.105)', 'node/core.mjs', "if (!topup && (/^\\/(?:read|v[12]\\/scrape)$/.test(path) || path.startsWith('/r/'))) return keyed", 'if (false) return keyed'],
   ];
