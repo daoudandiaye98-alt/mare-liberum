@@ -57,6 +57,11 @@ export function createMem({ file, base, blobToken } = {}) {
     }
   }
   const row = (i) => JSON.parse(buf.toString('utf8', jOff[i], jOff[i] + jLen[i]));
+  // a row that has a page of its own (the rule of mare_pages), its line (id, name, kind) and the order of the pages, made once
+  const isPage = (i) => { if (!ep[i] || (THIN_LAKES.has(lakes[lake[i]]) && !paid[i] && !dom[i])) return false; const h = hays[i], b2 = h.indexOf('\u0001', h.indexOf('\u0001') + 1); return h.length - b2 >= 40; };
+  const lineOf = (i) => { let name = ''; try { name = String(row(i).display_name || ''); } catch {} const h = hays[i]; return { id: ids[i], name: (name || h.slice(0, Math.max(0, h.indexOf('\u0001'))) || ids[i].split(':').pop()).replace(/\s+/g, ' ').trim().slice(0, 120), kind: KINDS[kind[i]] || 'other' }; };
+  let PX = null;
+  const pagesIx = () => { if (PX) return PX; const rows = [], rank = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) if (isPage(i)) { rank[i] = rows.length; rows.push(i); } return (PX = { rows: Int32Array.from(rows), rank }); };
   const find = (id) => { let lo = 0, hi = n - 1; while (lo <= hi) { const mid = (lo + hi) >> 1; if (ids[mid] === id) return mid; if (ids[mid] < id) lo = mid + 1; else hi = mid - 1; } return -1; };
   const upper = (id) => { let lo = 0, hi = n; while (lo < hi) { const mid = (lo + hi) >> 1; if (ids[mid] <= id) lo = mid + 1; else hi = mid; } return lo; };
 
@@ -128,6 +133,21 @@ export function createMem({ file, base, blobToken } = {}) {
         if (seen++ >= off) { out.push(ids[i]); if (days) days.push((/"updated_at":"(\d{4}-\d{2}-\d{2})/.exec(buf.toString('utf8', jOff[i], jOff[i] + jLen[i])) || [])[1] || null); }
       }
       return days ? { ids: out, days } : { ids: out };
+    },
+    // (since 3.120, the traffic order B2) the pages in their order, made once: rank → row and row → rank, so a page of the open index
+    // (/index/<n>, 100 entries) and an entry's neighbours are a lookup, not a walk through the whole sea
+    async mare_pages_at(p) {
+      const ix = pagesIx(), off = Math.max(Number(p?.offset) || 0, 0), lim = Math.min(Math.max(Number(p?.limit) || 100, 1), 10000), out = [];
+      for (let r = off; r < ix.rows.length && out.length < lim; r++) out.push(lineOf(ix.rows[r]));
+      return { total: ix.rows.length, entries: out };
+    },
+    async mare_page_near(p) {
+      const ix = pagesIx(), i = find(String(p?.id || '')), k = Math.min(Math.max(Number(p?.around) || 3, 1), 10);
+      if (i < 0 || ix.rank[i] < 0) return { total: ix.rows.length, rank: null, prev: [], next: [] };
+      const r = ix.rank[i], prev = [], next = [];
+      for (let j = Math.max(0, r - k); j < r; j++) prev.push(lineOf(ix.rows[j]));
+      for (let j = r + 1; j <= Math.min(ix.rows.length - 1, r + k); j++) next.push(lineOf(ix.rows[j]));
+      return { total: ix.rows.length, rank: r, prev, next };
     },
     async mare_pages_count() { let c = 0; for (let i = 0; i < n; i++) { if (!ep[i] || (THIN_LAKES.has(lakes[lake[i]]) && !paid[i] && !dom[i])) continue; const h = hays[i], b2 = h.indexOf('\u0001', h.indexOf('\u0001') + 1); if (h.length - b2 >= 40) c++; } return { count: c }; },
     async mare_get(p) { await syncExtra(); const x = extra.get(p?.id); if (x) return pub(x.r, true); const i = find(String(p?.id || '')); return i < 0 ? null : pub(row(i), true); },

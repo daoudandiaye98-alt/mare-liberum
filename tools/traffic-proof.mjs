@@ -84,7 +84,7 @@ await proof('a sale counts once for the channel its caller came by that day; a t
 await proof('new public pages: the readings made that day and the day page; the multiplier is pages per visit; the losing number is named', async () => {
   await call(`/r/https://www.${W}/fine/one`, { ip: IP_C }); await call(`/r/https://www.${W}/fine/two`, { ip: IP_C });
   const j = await rep(); assert.equal(j.new_public_pages.readings, 2); assert.equal(j.new_public_pages.total, 3);
-  assert.equal(j.multiplier, Math.round((3 / j.visits.total) * 1000) / 1000); if (j.multiplier < 1) assert.match(j.losing, /multiplier/);
+  assert.equal(j.multiplier, Math.round((3 / j.visits.total) * 1e6) / 1e6); assert.equal(j.pages_per_1000_visits, Math.round((3 / j.visits.total) * 1000 * 100) / 100); if (j.multiplier < 1) assert.match(j.losing, /multiplier/);
 });
 await proof('dated: the report as a page with the date in the heading; /api/registry and /api/beacon/count carry the date in a field and a heading', async () => {
   const p = await call('/api/traffic/report', { headers: HTML }); assert.equal(p.status, 200); assert.match(p.text, /<h1>2 Dec 2026: \d+ visits, \d+ new public pages<\/h1>/); assert.match(p.text, /\?via=read/);

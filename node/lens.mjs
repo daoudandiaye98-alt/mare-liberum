@@ -16,6 +16,8 @@ import { BFCM } from './bfcm.mjs';
 import { BFCM_ADD, bfcmAddOpen, bfcmAddCall } from './bfcmadd.mjs';
 import { amazonPage } from './amazonpage.mjs';
 import { createReadings } from './readings.mjs';
+import { checkLine } from './indexhub.mjs';
+import { lesbarOf } from './orderh.mjs';
 
 const FEED = new Set(['read', 'whale', 'brevet', 'seal', 'buoy', 'path', 'knock', 'enter', 'answer', 'ask', 'tide', 'job', 'job_done', 'note', 'mark', 'reflex', 'learn', 'course', 'outcome']);
 export const TAG = /^[a-z0-9]{4,12}$/;
@@ -27,6 +29,7 @@ export function createLens(h) {
   // (since 3.112) the readings (node/readings.mjs): every read leaves a thin page of its own, made once, kept for good
   const readings = createReadings({ kv, now, freeMB: () => freemem() / 1048576 });
   const lens = {
+    async lastCheck(host) { const h = safeHost(String(host || '')); return h ? (await kv.get(`lastcheck:${h}`).catch(() => null)) : null; },
     async reading(id) { return readings.get(id); },
     async readingsRecent() { return readings.recent(); },
     async readingsCount() { return { count: await readings.count(), today: await readings.today(), shards: await readings.shards() }; },
@@ -68,6 +71,8 @@ export function createLens(h) {
       // limit says it is the limit (checkLimit), so the doors can answer it with the terms of a paid check
       if (!ctx?.paidCheck) { try { await allow(ctx, 'check', 20, 3600); } catch (e) { if (e instanceof SeaError) e.checkLimit = true; throw e; } }
       const r = await checkSite(host);
+      // (since 3.120) the last check of a site stays a year, short, for its entry pages (node/indexhub.mjs checkLine)
+      if (r.reachable !== false) await kv.set(`lastcheck:${host}`, checkLine(r, lesbarOf(r)), 400 * 86400).catch(() => {});
       if (r.reachable !== false) { await kv.set(`check:${host}`, r, 3600); const day = now().slice(0, 10); if (!ctx?.uncounted) { await kv.set(`check:count:${day}`, (Number(await kv.get(`check:count:${day}`)) || 0) + 1, 3 * DAY); await kv.set('check:total', (Number(await kv.get('check:total')) || 0) + 1, 400 * DAY); } }
       return { ...r, offers: await lens.offers() };
     },
