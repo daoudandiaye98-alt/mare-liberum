@@ -13,11 +13,14 @@ export const WEEK = Object.freeze({ days: 7, goalEur: 500_000, goalBy: '2026-12-
 const DAY_MS = 86_400_000;
 export const weekDays = (now = Date.now(), n = WEEK.days) => { const d = new Date(now).toISOString().slice(0, 10); return Array.from({ length: n }, (_, i) => new Date(Date.parse(d) - (n - 1 - i) * DAY_MS).toISOString().slice(0, 10)); };
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
+// one release as {version, at, pr}, whether it came as an object (node/open.mjs) or as a row [version, at, pr]
+export const releaseRow = (r) => (Array.isArray(r) ? { version: r[0] || null, at: r[1] ?? null, pr: r[2] ?? null } : { version: r?.version || null, at: r?.at ?? null, pr: r?.pr ?? null });
 
 // the document from what the node counted: every input may be missing, and a missing count says so (null), never 0
 export function weekDoc({ base, now = Date.now(), version, releases = [], keyDays = [], work = null, mcp = null, orders = [], treasury = null, toll = null }) {
   const days = weekDays(now), from = days[0], to = days[days.length - 1], inWeek = (t) => { const d = String(t || '').slice(0, 10); return d >= from && d <= to; };
-  const shipped = releases.filter((r) => r[1] == null || inWeek(new Date(r[1]).toISOString())).map((r) => ({ version: r[0], at: r[1] || 'live now', pr: r[2] || null }));
+  // (since 3.109) RELEASES of node/open.mjs is a list of objects {version, at, pr, what}; a row as [version, at, pr] is still read
+  const shipped = releases.map(releaseRow).filter((r) => r.version && (r.at == null || inWeek(new Date(r.at).toISOString()))).map((r) => ({ version: r.version, at: r.at || 'live now', pr: r.pr || null }));
   const sum = (k) => (keyDays.length ? keyDays.reduce((a, d) => a + (Number(d?.[k]) || 0), 0) : null);
   const keys = { opened: sum('opened'), used_a_probe: sum('used_keys'), probes_spent: sum('spent_keys'), first_payment: sum('paid_keys'), probe_calls: sum('probe_calls'), by_day: keyDays };
   const workWeek = work?.days ? work.days.filter((d) => days.includes(d.day)) : null;

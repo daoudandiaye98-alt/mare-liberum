@@ -14,6 +14,7 @@ import { SEEN, recordKey, recordOf, recordRef, canonical, lineOf } from './seen.
 import { BOOK, AGAIN, bookUrl, bookHost, freshOf, nextVisit, watchAfter, seriesAfter, bookSays, dryAfter, isDry, againOn, againOf, perDayOn } from './book.mjs';
 import { BFCM } from './bfcm.mjs';
 import { BFCM_ADD, bfcmAddOpen, bfcmAddCall } from './bfcmadd.mjs';
+import { amazonPage } from './amazonpage.mjs';
 
 const FEED = new Set(['read', 'whale', 'brevet', 'seal', 'buoy', 'path', 'knock', 'enter', 'answer', 'ask', 'tide', 'job', 'job_done', 'note', 'mark', 'reflex', 'learn', 'course', 'outcome']);
 export const TAG = /^[a-z0-9]{4,12}$/;
@@ -90,7 +91,10 @@ export function createLens(h) {
       const book = !!ctx?.book;
       if (!paid) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); } catch (e) { if (e instanceof SeaError) e.dealLimit = true; throw e; } }
       let page = null, product = null;
-      if (url) {
+      // (since 3.109) an Amazon link is never read: no request goes to Amazon, and the page says why (node/amazonpage.mjs)
+      const amazon = url ? amazonPage(url) : null;
+      if (amazon) page = amazon;
+      else if (url) {
         const r = await lens.read({ url, shape: { raw: true } }, { ...ctx, dealRead: true, ...(book ? { uncounted: true } : {}) }).catch((e) => ({ error: String(e?.message || e) }));
         const final = r.final || r.url || url;
         page = { url: final, asked: url, host: hostOf(final), read: !!(r.rawHtml || r.markdown), blocked: r.blocked ? true : undefined,
