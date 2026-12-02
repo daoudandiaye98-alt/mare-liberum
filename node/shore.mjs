@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { page, esc, dealFirst, dealFirstHtml } from './pages.mjs';
 import { SELLER } from './offers.mjs';
 import { STAND } from './legal.mjs';
+import { trustSays, trustCheck, TRUST, TRUST_MEASURED } from './trust.mjs';
 
 // ---------------------------------------------------------------- addresses that are another door's other name
 // people's words for the same page: the sea answers at its own address, the old one points there (308 keeps the method)
@@ -38,6 +39,8 @@ export function aboutOf(base, price, seller = SELLER) {
   return {
     name: 'Mare Liberum',
     what: 'The open sea for agents: an ownerless place agents enter on their own, without an account. The brain hands out the pathways other agents walked and confirmed for a task, the doors answer a program, the reader turns any page into Markdown, and one move is paid.',
+    // (since 3.110) who runs it and what it never does, in two sentences an assistant can pass on as they are (node/trust.mjs)
+    trust: { says: trustSays(base, seller), check: trustCheck(base), page: `${base}${TRUST.path}` },
     // (since 3.70) what an assistant can do for its person at once, before who runs the sea
     price_check: dealFirst(base),
     operator: { business: seller.business, owner: seller.name, address: seller.address, email: seller.email, vat: seller.vatEn },
@@ -50,9 +53,26 @@ export function aboutOf(base, price, seller = SELLER) {
   };
 }
 const link = (u, t) => `<a href="${esc(u)}">${esc(t || u)}</a>`;
+// (since 3.110) the two sentences of node/trust.mjs as the first paragraph of a page, with the plain price check and /trust
+function trustHtml(base, seller) {
+  return `<p id="trust">${esc(trustSays(base, seller).join(' '))} Check a price free: <code>GET ${esc(base)}/deal?url=&lt;product page&gt;</code> · ${link(`${base}${TRUST.path}`, 'who measures, and how')}</p>`;
+}
+// (since 3.110) /trust as a page: the two sentences first, then how a price is measured and the numbers of the newest records
+export function trustPage(base, t, seller = SELLER) {
+  const n = t.numbers;
+  const body = `<h1>Who runs Mare Liberum</h1>
+${trustHtml(base, seller)}
+<h2>What it never does</h2><ul>${t.never.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+<h2 id="measured">How a price is measured</h2><p>${esc(TRUST_MEASURED.replace(/^How a price is measured: /, ''))}</p>
+<h2 id="numbers">The open price records</h2><p>${esc(n.line)}</p><p>${link(t.records, 'the newest records')} · ${link(t.quote, 'how often a page was cheaper elsewhere')} · ${link(t.json, 'these numbers as data')}</p>
+<h2>Who to ask</h2><p>${esc(seller.business)} · ${esc(seller.name)} · ${esc(seller.place)} · <a href="mailto:${esc(seller.email)}">${esc(seller.email)}</a> · ${link(t.legal.imprint, 'Impressum / legal notice')} · ${link(t.legal.terms, 'Terms')} · ${link(t.legal.privacy, 'Privacy')} · ${link(t.source, 'source code')}</p>`;
+  const ld = { '@context': 'https://schema.org', '@type': 'AboutPage', '@id': `${base}${TRUST.path}#page`, url: `${base}${TRUST.path}`, name: 'Who runs Mare Liberum', description: t.line, isPartOf: { '@id': `${base}/#site` }, about: { '@id': `${base}/#org` }, license: 'https://creativecommons.org/licenses/by/4.0/' };
+  return page(base, TRUST.path, 'Who runs Mare Liberum and how it measures prices', t.line, body, ld);
+}
 export function aboutPage(base, price, seller = SELLER) {
   const a = aboutOf(base, price, seller);
   const body = `<h1>About Mare Liberum</h1>
+${trustHtml(base, seller)}
 ${dealFirstHtml(base)}
 <p>${esc(a.what)}</p>
 <h2 id="contact">Who runs it</h2><p>${esc(seller.business)} · ${esc(seller.name)} · ${esc(seller.address)}<br>Email: <a href="mailto:${esc(seller.email)}">${esc(seller.email)}</a> (English or German). ${esc(seller.vatEn)}</p>
