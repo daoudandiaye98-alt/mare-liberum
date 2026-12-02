@@ -85,7 +85,7 @@ import { READPAY, readTerms, readRequired, readExact, readTarget, readTargets, r
 import { CHECKPAY, checkTerms, checkRequired, checkExact, checkTarget, checkBazaar } from './checkpay.mjs';
 import { DEAL, dealTerms, dealRequired, dealExact, dealTarget, dealQuery, dealBazaar, dealHow } from './deal.mjs';
 import { SEEN, recordPage, recordsPage, recordsJson, recordsSitemap, recordsDay, quotePage, quoteJson } from './seen.mjs';
-import { NUMBERS, stuckJson, stuckHtml, worstJson, worstHtml, createRegistry, registryJson, registryHtml, createBeacons, beaconJson, beaconHtml, beaconIn, wantsHtml as numHtml, registrable } from './numbers.mjs';
+import { NUMBERS, NUMBERS_FROM, dayNumbers, dayHtml, daysSitemap, daysFrom, stuckJson, stuckHtml, worstJson, worstHtml, createRegistry, registryJson, registryHtml, createBeacons, beaconJson, beaconHtml, beaconIn, wantsHtml as numHtml, registrable } from './numbers.mjs';
 import { READING, readingPage, readingMd, readingJson, readingsHub, readingsHubMd, shardSitemap, readingFields, readingPaths } from './readings.mjs';
 import { BFCM, bfcmJson, bfcmHtml, bfcmIndexedPaths } from './bfcm.mjs';
 import { BFCM_ADD, BFCM_FIXED, bfcmReadCount, bfcmReadsOf } from './bfcmadd.mjs';
@@ -2641,6 +2641,18 @@ async function handleOne(req, db, cfg = {}) {
         if (!b || typeof b !== 'object') return json({ error: 'send JSON: {"name","url","kind","description"}', code: 'bad_json' }, 400, { 'cache-control': 'no-store' });
         const r = await registryOf(db, cfg).add(b, String(sv.h).slice(0, 16)); return json(r.entry ? { entry: { ...r.entry, at: `${base}/api/registry/${r.entry.id}` }, ...(r.known ? { known: true } : {}) } : { error: r.error, code: r.code }, r.status, { 'cache-control': 'no-store' });
       }
+      // (since 3.113) one page a day with the four numbers: /day/<date>, today live, a day gone kept as first seen after its end
+      const dm = /^\/day\/(\d{4}-\d{2}-\d{2})$/.exec(np);
+      if (dm && (req.method === 'GET' || req.method === 'HEAD')) {
+        const day = dm[1], today = new Date().toISOString().slice(0, 10), K = cfg.kv || db.kv || memoryKv();
+        let j = day < today ? await K.get(`daysnap:${day}`).catch(() => null) : null;
+        const fresh = Date.parse(`${day}T00:00:00Z`) >= Date.parse(`${today}T00:00:00Z`) - (NUMBERS.days - 1) * 86400000;
+        if (!j && (day < NUMBERS_FROM || day > today || !fresh)) return json({ error: `no numbers for ${day}: the days run from ${NUMBERS_FROM} to today`, code: 'not_found' }, 404, { 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex' });
+        if (!j) { j = await dayNumbers({ day, today, week: (await contactsOf(db, cfg).week?.(NUMBERS.days).catch(() => [])) || [], kv: K, registry: registryOf(db, cfg), beacons: beaconsOf(db, cfg), base }); if (day < today) await K.set(`daysnap:${day}`, j).catch(() => {}); }
+        const dh = { 'cache-control': day < today ? 'public, max-age=86400' : 'public, max-age=300', vary: 'accept', ...CORS };
+        return numHtml(req, url) || !/application\/json/.test(req.headers.get('accept') || '') && !np.endsWith('.json') && !path.endsWith('.json') ? new Response(dayHtml(j, base), { headers: { 'content-type': 'text/html; charset=utf-8', ...dh } }) : json(j, 200, dh);
+      }
+      if (path === '/sitemaps/days.xml') return new Response(daysSitemap(daysFrom(new Date().toISOString().slice(0, 10)), base), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
       const rg = /^\/api\/registry\/([0-9a-f]{12})$/.exec(np);
       if (rg && (req.method === 'GET' || req.method === 'HEAD')) { const R = registryOf(db, cfg), e = await R.get(rg[1]); if (!e) return json({ error: 'no such entry', code: 'not_found' }, 404, { 'cache-control': 'public, max-age=60', 'x-robots-tag': 'noindex' }); if (req.method === 'GET' && !['ai-crawler', 'crawler', 'search', 'search-ai', 'self'].includes(callerOf(req.headers).kind)) await R.call(e.id, createHmac('sha256', 'mare-registry').update(prefixOf(ip)).digest('hex').slice(0, 16)).catch(() => {}); return json({ ...e, registry: `${base}/api/registry` }, 200, { 'cache-control': 'no-store', ...CORS }); }
     }
@@ -2678,7 +2690,7 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.112) after the price records, the shards of the readings (node/readings.mjs), each dated by its newest day
       const rc = (await sea.readingsCount?.().catch(() => null)) || { shards: 0 }, readMaps = Array.from({ length: rc.shards || 0 }, (_, i) => `read-${String(i + 1).padStart(4, '0')}`), readDay = {};
       for (const m of readMaps) { const rows = (await sea.readingShard?.(Number(m.slice(5))).catch(() => null)) || []; let d = ''; for (const x of rows) if (String(x[3]) > d) d = String(x[3]); if (d) readDay[m] = d; }
-      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', 'seen', ...readMaps, 'site', 'briefs-i18n', 'buy', 'brain', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i))];
+      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', 'seen', ...readMaps, 'days', 'site', 'briefs-i18n', 'buy', 'brain', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i))];
       // the hubs' map is dated by the newest day a hub changed (node/tidings.mjs), the price records' map by the day of the newest
       // record open to search engines (node/seen.mjs), the entry maps by the build
       const seenDay = recordsDay(await (sea.seenIndexed || sea.seenRecent)?.().catch(() => []));

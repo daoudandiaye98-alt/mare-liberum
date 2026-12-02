@@ -110,5 +110,15 @@ await proof('every reader answer carries X-Mare-Tokens-Saved, the same number as
   assert.match(r.h['x-mare-next-step'], /^https:\/\//); assert.ok(r.h['x-mare-cost-eur']);
 });
 
+await proof('/day/<date>: the four numbers of one day, dated, one page a day; a day gone is kept as first seen after it ended; /sitemaps/days.xml lists every day, the index names it', async () => {
+  const p = await call('/day/2026-12-02', { headers: HTML }); assert.equal(p.status, 200); assert.match(p.text, /<h1>2 Dec 2026: the four numbers of Mare Liberum<\/h1>/); assert.match(p.text, /still move/);
+  const j = (await call('/day/2026-12-02', { headers: { accept: 'application/json' } })).j; assert.equal(j.date, TODAY); assert.equal(j.final, false); assert.equal(j.beacon.sites, 2); assert.equal(j.registry.entries, 22); assert.ok(j.stuck.agents >= 2); assert.ok(j.worst.failures_7d >= 4);
+  assert.equal((await call('/day/2026-11-01')).status, 404); assert.equal((await call('/day/2026-12-09')).status, 404, 'no day after today');
+  assert.ok((await call('/sitemaps/days.xml')).text.includes(`<loc>${BASE}/day/2026-12-02</loc><lastmod>2026-12-02</lastmod>`)); assert.ok((await call('/sitemap.xml')).text.includes(`${BASE}/sitemaps/days.xml`));
+  T0 = D.parse('2026-12-03T08:00:00.000Z');
+  const k = (await call('/day/2026-12-02', { headers: { accept: 'application/json' } })).j; assert.equal(k.final, true); assert.match((await call('/day/2026-12-02', { headers: HTML })).h['cache-control'], /max-age=86400/);
+  await call('/api/beacon/check', { method: 'POST', body: { site: 'beacon-three.dev' } }); assert.deepEqual((await call('/day/2026-12-02', { headers: { accept: 'application/json' } })).j, k, 'a day gone does not change');
+});
+
 console.log(`\nnumbers: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -166,3 +166,28 @@ export function beaconJson({ count, byDay, today, base, goal = 8000, goalDay = '
 export const beaconHtml = (j, base) => numberPage({ base, path: '/api/beacon/count', day: j.date, title: `${num(j.count)} other sites carry the Mare Liberum beacon`, big: num(j.count),
   lead: `sites carry the line “${j.line}” in their llms.txt or robots.txt (${num(j.new_today)} new today; goal: ${num(j.goal.sites)} by ${j.goal.by}).`, head: ['Day', 'New sites'], rows: j.by_day.filter((d) => d.new).map((d) => [esc(d.date), d.new]),
   note: `Carry it: put <code>${esc(j.line)}</code> into your llms.txt or robots.txt, then <code>${esc(j.check)}</code>. ${esc(j.how)}.` });
+
+// ------------------------------------------------------------------ the day: the four numbers of one UTC day, one page a day
+// /day/<date> from the first day of the numbers (NUMBERS_FROM) to today: today live, a day gone kept as it was first seen after
+// it ended (daysnap:<date>, never changed again); a day older than the counters (7 days) without a kept page has none (404)
+export const NUMBERS_FROM = '2026-12-02';
+export async function dayNumbers({ day, today, week, kv, registry, beacons, base }) {
+  const b = String(base || '').replace(/\/+$/, ''), w = (week || []).find((x) => x.day === day) || { contacts402: 0, p402: 0 };
+  const worst = await worstJson(kv, b, day), list = registry ? await registry.list(day, NUMBERS.regMax) : [];
+  const end = `${day}T23:59:59.999Z`, entries = list.filter((e) => String(e.added) <= end).length;
+  let calls = 0; for (const e of list) calls += Number(await kv.get(`reg:calls:${e.id}:${day}`).catch(() => 0)) || 0;
+  const now = beacons ? await beacons.count() : 0, after = beacons ? (await beacons.byDay(today, 400)).filter((x) => x.date > day).reduce((s, x) => s + x.new, 0) : 0, newDay = Number(await kv.get(`beacon:new:${day}`).catch(() => 0)) || 0;
+  return { date: day, heading: `${longDay(day)}: the four numbers of Mare Liberum`, final: day < today,
+    stuck: { agents: w.contacts402 || 0, answers_402: w.p402 || 0, at: `${b}/api/stuck/today` },
+    worst: { domains: worst.domains.length, failures_7d: worst.domains.reduce((s, x) => s + x.failures, 0), top: worst.domains.slice(0, 10).map((x) => ({ domain: x.domain, failures: x.failures })), at: `${b}/api/worst/readability` },
+    registry: { entries, calls: calls, at: `${b}/api/registry` }, beacon: { sites: Math.max(0, now - after), new: newDay, at: `${b}/api/beacon/count` } };
+}
+export const dayHtml = (j, base) => numberPage({ base, path: `/day/${j.date}`, day: j.date, title: 'the four numbers of Mare Liberum', big: num(j.stuck.agents),
+  lead: `agents were stuck at an empty or missing quota; ${num(j.worst.failures_7d)} failed reads on the ${num(j.worst.domains)} least readable domains (7 days); ${num(j.registry.entries)} tools in the open registry (${num(j.registry.calls)} calls); ${num(j.beacon.sites)} other sites carry the beacon (${num(j.beacon.new)} new).${j.final ? '' : ' The day is not over: the numbers still move.'}`,
+  head: ['Number', `${longDay(j.date)}`], rows: [[`<a href="/api/stuck/today">Agents stuck at an empty or missing quota</a>`, j.stuck.agents], [`<a href="/api/worst/readability">Failed reads, least readable domains (7 days)</a>`, j.worst.failures_7d], [`<a href="/api/registry">Tools in the open registry</a>`, j.registry.entries], [`<a href="/api/registry">Calls of registry entries</a>`, j.registry.calls], [`<a href="/api/beacon/count">Other sites with the beacon</a>`, j.beacon.sites]],
+  note: `${j.worst.top.length ? `Least readable: ${j.worst.top.map((x) => `<a href="/check/${esc(x.domain)}">${esc(x.domain)}</a> (${num(x.failures)})`).join(', ')}. ` : ''}${j.final ? 'Kept as it was at the end of the day.' : 'Live until the day ends (UTC).'}` });
+export function daysSitemap(days, base) {
+  const b = String(base || '').replace(/\/+$/, '');
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${days.map((d) => `<url><loc>${esc(`${b}/day/${d}`)}</loc><lastmod>${esc(d)}</lastmod></url>`).join('')}</urlset>`;
+}
+export function daysFrom(today) { const out = []; for (let d = NUMBERS_FROM; d <= today && out.length < 4000; d = addDays(d, 1)) out.push(d); return out; }
