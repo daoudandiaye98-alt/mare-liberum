@@ -431,7 +431,7 @@ export function receiptDoc(o, base) {
 // X-Mare-Tokens-In (what the caller sent), -Out (this answer), -Saved-Raw-Html (the raw HTML of the pages read against this
 // answer), -Cost-Eur (what this answer cost the caller), -Balance-Pages, -Plan and -Next-Step (the whole address that opens the
 // next purchase). Euro and USDC count the same number, as the prices do.
-export const MARE_EXPOSE = 'x-mare-tokens-in,x-mare-tokens-out,x-mare-tokens-saved-raw-html,x-mare-abo-wert-gesichert-eur,x-mare-cost-eur,x-mare-balance-pages,x-mare-plan,x-mare-quota-left-typisch,x-mare-next-step';
+export const MARE_EXPOSE = 'x-mare-tokens-in,x-mare-tokens-out,x-mare-tokens-saved,x-mare-tokens-saved-raw-html,x-mare-abo-wert-gesichert-eur,x-mare-cost-eur,x-mare-balance-pages,x-mare-plan,x-mare-quota-left-typisch,x-mare-next-step';
 // (since 3.107) what the tokens a call spared are worth to a subscription, and how much of a weekly plan is typically left now.
 // Both are models, named as such on /prices.json: the tokens at the workhorse list price of input tokens (USD 2 per million,
 // node/open.mjs savings price), counted one to one in euro like every USDC price here; the weekly plan as the order describes it,
@@ -463,6 +463,8 @@ export function costHeaders({ base, tokensIn = 0, tokensOut = 0, saved = 0, cost
   return {
     'x-mare-tokens-in': String(Math.max(0, Math.round(tokensIn) || 0)),
     'x-mare-tokens-out': String(Math.max(0, Math.round(tokensOut) || 0)),
+    // (since 3.113) the short name the traffic order asks for, the same number
+    'x-mare-tokens-saved': String(Math.max(0, Math.round(saved) || 0)),
     'x-mare-tokens-saved-raw-html': String(Math.max(0, Math.round(saved) || 0)),
     'x-mare-abo-wert-gesichert-eur': aboValueEur(saved).toFixed(4),
     'x-mare-cost-eur': (Math.max(0, Number(costEur) || 0)).toFixed(4),

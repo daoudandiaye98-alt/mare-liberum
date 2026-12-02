@@ -15,7 +15,8 @@ import { BOOK, AGAIN, AFTER, bookUrl, bookHost, freshOf, nextVisit, watchAfter, 
 import { BFCM } from './bfcm.mjs';
 import { BFCM_ADD, bfcmAddOpen, bfcmAddCall } from './bfcmadd.mjs';
 import { amazonPage } from './amazonpage.mjs';
-import { createReadings } from './readings.mjs';
+import { createReadings, verdictOf } from './readings.mjs';
+import { failureOf, countFailure } from './numbers.mjs';
 
 const FEED = new Set(['read', 'whale', 'brevet', 'seal', 'buoy', 'path', 'knock', 'enter', 'answer', 'ask', 'tide', 'job', 'job_done', 'note', 'mark', 'reflex', 'learn', 'course', 'outcome']);
 export const TAG = /^[a-z0-9]{4,12}$/;
@@ -397,6 +398,8 @@ export function createLens(h) {
       // crawler's tool call, not for a read that hands the page's markup over or narrows it in another reader's form
       let reading = null;
       if (r.host && (r.markdown || r.blocked || (r.status === 200 && !r.error && r.htmlBytes)) && !ctx?.uncounted && !markup && !shape) { try { reading = await readings.keep(r); } catch (e) { reading = null; } }
+      // (since 3.113) a read that failed counts for its domain (node/numbers.mjs, /api/worst/readability); a crawler's call does not
+      if (r.host && !ctx?.uncounted && !markup && !shape) { const why = failureOf(r, r.markdown || r.blocked || r.status === 200 ? verdictOf(r) : null); if (why) await countFailure(kv, r.host, why, now().slice(0, 10)).catch(() => {}); }
       const [site, paths] = r.host ? await Promise.all([kv.get(`check:${r.host}`).then((x) => x || kv.get(`webcheck:${r.host}`)), api.pathsToHost?.(r.host).catch(() => [])]) : [null, []];
       // (since 3.103) what the pages of this request weigh as HTML and as Markdown, for the cost headers of its answer (node/shop.mjs)
       if (r.markdown && r.htmlBytes && !markup) { const w = WEIGHT.getStore() || (ctx && typeof ctx === 'object' ? (ctx.readWeight ||= newWeight()) : null); if (w) { w.htmlBytes += Number(r.htmlBytes) || 0; w.mdChars += r.markdown.length; w.pages += 1; } }

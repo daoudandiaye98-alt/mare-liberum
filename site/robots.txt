@@ -34,6 +34,7 @@ Allow: /read/
 Disallow: /read?
 Disallow: /api/r$
 Disallow: /api/r?
+Disallow: /api/registry/
 Disallow: /go/
 Disallow: /go?
 Disallow: /go$
