@@ -1,6 +1,6 @@
 // Proof of the self-report (since 3.110, node/trust.mjs): who runs Mare Liberum, what it never does, how a price is measured,
 // and the numbers of its newest open price records, at /trust (+ .json) and as two sentences at the top of /about, /learn.md
-// and llms.txt. It proves, with a memory store and no network:
+// and llms.txt (on /about right after the free price check, which stays first). It proves, with a memory store and no network:
 //   says     the two sentences name the business, the owner, the place and the imprint as SELLER states them, say that the sea
 //            never holds the money of a purchase and sells no places, and the price check after them carries no utm_source
 //   numbers  counted from the lines of seen:recent alone: only lines with a record id, stores without regard to case,
@@ -102,8 +102,8 @@ await proof('GET /trust as a page: heading, then the two sentences as the first 
 });
 await proof('/about as data and as a page, /learn.md, and llms.txt (the file and as served) open with the same sentences', async () => {
   const a = await call('/about'); assert.equal(a.status, 200); assert.deepEqual(a.j.trust, { says: T.trustSays(BASE, SELLER), check: T.trustCheck(BASE), page: `${BASE}/trust` });
-  const h = await call('/about', 'text/html'); assert.match(h.text, /<h1>About Mare Liberum<\/h1>\n<p id="trust">Mare Liberum is run by Oroboros Design/);
-  assert.ok(h.text.indexOf('id="trust"') < h.text.indexOf('id="deal-first"'), 'before the price check paragraph');
+  const h = await call('/about', 'text/html'); assert.match(h.text, /<h1>About Mare Liberum<\/h1>\n<p id="deal-first"[^\n]*<\/p>\n<p id="trust">Mare Liberum is run by Oroboros Design/);
+  assert.deepEqual(Object.keys(a.j).slice(0, 4), ['name', 'what', 'price_check', 'trust'], 'right after the price check, which stays first (proof:dealfirst)');
   const m = await call('/learn.md', 'text/markdown'); assert.equal(m.status, 200);
   assert.equal(m.text.split('\n\n')[1], T.trustTop(BASE, SELLER), 'the first paragraph of /learn.md');
   const para = `Who runs it (since 3.110): ${T.trustTop('https://mareliberum.dev', SELLER)} · who measures, and how: https://mareliberum.dev/trust`;
@@ -125,7 +125,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a store counted twice by its case', 'node/trust.mjs', "xs.map((x) => String(x.store || '').toLowerCase())", "xs.map((x) => String(x.store || ''))"],
     ['only cheaper-elsewhere counted as compared', 'node/trust.mjs', "x.word === 'cheaper-elsewhere' || x.word === 'lowest-found').length", "x.word === 'cheaper-elsewhere').length"],
     ['the year left out of the times', 'node/trust.mjs', "${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}, ", '${MONTHS[Number(iso.slice(5, 7)) - 1]}, '],
-    ['/about without the sentences', 'node/shore.mjs', '${trustHtml(base, seller)}\n${dealFirstHtml(base)}', '${dealFirstHtml(base)}'],
+    ['/about without the sentences', 'node/shore.mjs', '${dealFirstHtml(base)}\n${trustHtml(base, seller)}', '${dealFirstHtml(base)}'],
     ['/learn.md without the sentences', 'node/core.mjs', 'lessonsMd(base, L, trustTop(base, SELLER))', 'lessonsMd(base, L)'],
     ['/trust as a page answers data', 'node/core.mjs', 'return path === TRUST.path && /text\\/html/.test(', 'return path === TRUST.path && false && /text\\/html/.test('],
     ['llms.txt without the paragraph', 'site/llms.txt', 'Who runs it (since 3.110): ', 'Who ran it (since 3.110): '],
