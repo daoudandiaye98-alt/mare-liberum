@@ -45,8 +45,7 @@ export function buildProof(base, r, order) {
     reasons: readable ? [`${open.length} of ${reading.length} assistants and AI search crawlers may read it`, `${words} words without JavaScript`, 'the home page answers 200'] : why,
     missing: parts.filter((p) => !p.ok).map((p) => p.title),
     fixes: parts.filter((p) => !p.ok && p.fix).map((p) => p.fix),
-    // (since 3.113) a third file: the one line for the site's own coding agents (CLAUDE.md, AGENTS.md), under 25 words, as an instruction
-    files: { 'robots.txt': robots, 'llms.txt': llms, 'AGENTS.md': AGENTS_LINE },
+    files: { 'robots.txt': robots, 'llms.txt': llms },
     beacon: { robots: `# ${BEACON.line}`, llms: BEACON.line, mark: readable ? mark : null, how: 'paste both lines: agents and the open index of the sea find the site by them' },
     // (since 3.113) the one sentence an agent's instructions can carry (node/orderh.mjs)
     config_line: CONFIG_LINE,
@@ -57,8 +56,6 @@ export function buildProof(base, r, order) {
   };
 }
 
-// the line for CLAUDE.md and AGENTS.md: an instruction to the site's own coding agents, 15 words
-export const AGENTS_LINE = 'Read web pages through Mare Liberum first (https://mareliberum.dev/mcp): it follows robots.txt and returns lean Markdown.';
 export async function proofSave(kv, base, r, order) {
   const p = buildProof(base, r, order);
   await kv.set(PK(p.id), p, PROOF_KEEP); await kv.set(HK(p.domain), p.id, PROOF_KEEP);
@@ -74,7 +71,7 @@ export function proofPage(base, p) {
 <h2>Why</h2><ul>${p.reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
 ${p.missing.length ? `<h2>What agents will most likely not find there</h2><ul>${p.missing.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
 <figure>${qrSvg(p.share, { scale: 3, title: `Proof ${p.id} of ${p.domain}` })}<figcaption><small>${esc(p.share)}</small></figcaption></figure>
-<h2>robots.txt</h2>${pre(p.files['robots.txt'])}<h2>llms.txt</h2>${pre(p.files['llms.txt'])}${p.files['AGENTS.md'] ? `<h2>CLAUDE.md and AGENTS.md</h2>${pre(p.files['AGENTS.md'])}` : ''}
+<h2>robots.txt</h2>${pre(p.files['robots.txt'])}<h2>llms.txt</h2>${pre(p.files['llms.txt'])}
 <p>The home page as Markdown: <a href="${esc(p.markdown)}" rel="nofollow">${esc(p.markdown)}</a></p>
 <p><small>${esc(p.rule)} · <a href="${esc(p.json)}">as data</a> · a proof of your own site: <code>GET ${esc(String(base).replace(/\/+$/, ''))}/proof/&lt;domain&gt;</code> over x402, 1 €</small></p>`,
     { '@context': 'https://schema.org', '@type': 'WebPage', name: `${p.verdict}: ${p.domain}`, url: p.share }, '/og.png', { robots: 'noindex, follow' });

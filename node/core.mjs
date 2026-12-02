@@ -88,7 +88,7 @@ import { READPAY, readTerms, readRequired, readExact, readTarget, readTargets, r
 import { CHECKPAY, checkTerms, checkRequired, checkExact, checkTarget, checkBazaar } from './checkpay.mjs';
 import { DEAL, dealTerms, dealRequired, dealExact, dealTarget, dealQuery, dealBazaar, dealHow } from './deal.mjs';
 import { SEEN, recordPage, recordsPage, recordsJson, recordsSitemap, recordsDay, quotePage, quoteJson } from './seen.mjs';
-import { NUMBERS, NUMBERS_FROM, dayNumbers, dayHtml, daysSitemap, daysFrom, stuckJson, stuckHtml, worstJson, worstHtml, createRegistry, registryJson, registryHtml, createBeacons, beaconJson, beaconHtml, beaconIn, wantsHtml as numHtml, registrable } from './numbers.mjs';
+import { NUMBERS, NUMBERS_FROM, dayNumbers, dayHtml, daysSitemap, daysFrom, stuckWeek, stuckHtml, worstJson, worstHtml, registryHtml, beaconHtml, wantsHtml as numHtml } from './numbers.mjs';
 import { READING, readingPage, readingMd, readingJson, readingsHub, readingsHubMd, shardSitemap, readingFields, readingPaths } from './readings.mjs';
 import { BFCM, bfcmJson, bfcmHtml, bfcmIndexedPaths } from './bfcm.mjs';
 import { BFCM_ADD, BFCM_FIXED, bfcmReadCount, bfcmReadsOf } from './bfcmadd.mjs';
@@ -1551,8 +1551,6 @@ export function lineJson(v) {
   return at(JSON.parse(JSON.stringify(v ?? null)), 0);
 }
 // (since 3.112) the reading a read left (node/readings.mjs) gets its whole address, so the cite line of the answer can name it
-const registryOf = (db, cfg) => (db.registry ||= createRegistry({ kv: cfg.kv || db.kv || memoryKv(), sha: async (s) => createHmac('sha256', 'mare-registry-id').update(String(s)).digest('hex') }));
-const beaconsOf = (db, cfg) => (db.beacons ||= createBeacons({ kv: cfg.kv || db.kv || memoryKv() }));
 const BEACON_UA = 'MareLiberum-Beacon/1.0 (+https://mareliberum.dev/api/beacon/count; reads llms.txt and robots.txt once when asked)';
 const BEACON_PACE = new Map();
 const beaconPace = (ip) => { const k = `${prefixOf(ip)}|${Math.floor(Date.now() / 3600000)}`, n = (BEACON_PACE.get(k) || 0) + 1; if (BEACON_PACE.size > 5000) BEACON_PACE.clear(); BEACON_PACE.set(k, n); return n <= NUMBERS.beaconPerHour; };
@@ -2676,46 +2674,38 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.112) the readings (node/readings.mjs): every read leaves a page of its own, at /read/<id> and under its canonical
     // name /read/<domain>/<short title>-<id>; both answer 200 with the same canonical, as HTML, Markdown (.md or Accept) and JSON
     // (.json); the page is made from what the read kept, never by reading the page again; the hub of the newest is /readings
-    // (since 3.113) the four numbers nobody can make up (node/numbers.mjs): each with its date in the field and in the heading, as
-    // JSON (CORS) and as a page (Accept: text/html, ?format=html or .html); counts and domains, never a person
+    // (since 3.114) the numbers with a date (node/numbers.mjs, traffic order B3/B5): the 50 least readable domains, the pages of
+    // 3.113.0's numbers (their JSON stays theirs, further below), a beacon a site asks the sea to read, and one page a day
     {
-      const np = path.replace(/\.(html|json)$/, ''), nh = { 'cache-control': 'public, max-age=300', vary: 'accept', ...CORS };
-      const out = (j, page) => (numHtml(req, url) ? new Response(page(j, base), { headers: { 'content-type': 'text/html; charset=utf-8', ...nh } }) : json(j, 200, nh));
-      if (np === '/api/stuck/today' && (req.method === 'GET' || req.method === 'HEAD')) return out(stuckJson((await contactsOf(db, cfg).week?.(NUMBERS.days).catch(() => [])) || [], base), stuckHtml);
-      if (np === '/api/worst/readability' && (req.method === 'GET' || req.method === 'HEAD')) return out(await worstJson(cfg.kv || db.kv || memoryKv(), base, new Date().toISOString().slice(0, 10)), worstHtml);
-      if (np === '/api/beacon/count' && (req.method === 'GET' || req.method === 'HEAD')) { const B = beaconsOf(db, cfg), today = new Date().toISOString().slice(0, 10); return out(beaconJson({ count: await B.count(), byDay: await B.byDay(today), today, base }), beaconHtml); }
+      const np = path.replace(/\.html$/, ''), K = hKv(db, cfg), today = new Date().toISOString().slice(0, 10), isGet = req.method === 'GET' || req.method === 'HEAD';
+      const nh = { 'cache-control': 'public, max-age=300', vary: 'accept', ...CORS }, page = (body, h = nh) => new Response(req.method === 'HEAD' ? null : body, { headers: { 'content-type': 'text/html; charset=utf-8', ...h } });
+      const own = async () => { const c = await sea.census(today).catch(() => null); return c ? Object.values(c.kinds || {}).reduce((x, y) => x + y, 0) : 0; };
+      if ((np === '/api/worst/readability' || path === '/api/worst/readability.json') && isGet) { const j = await worstJson(K, base, today); return numHtml(req, url) && !path.endsWith('.json') ? page(worstHtml(j, base)) : json(j, 200, nh); }
+      if (isGet && numHtml(req, url)) {
+        if (np === '/api/stuck/today') return page(stuckHtml(await stuckWeek(K, today), base));
+        if (np === '/api/registry') { const v = await registryOf(K, { base, own: await own() }); return page(registryHtml(v, base, today)); }
+        if (np === '/api/beacon/count') return page(beaconHtml(await beaconOf(K), base, today));
+      }
       if (np === '/api/beacon/check' && (req.method === 'GET' || req.method === 'POST')) {
         let site = url.searchParams.get('site') || url.searchParams.get('url') || ''; if (req.method === 'POST') { try { const b = JSON.parse((await req.text()).slice(0, 4096) || '{}'); site = String(b.site || b.url || b.domain || site); } catch {} }
         const host = safeHost(site); if (!host) return json({ error: 'site: a public domain, e.g. example.com', code: 'bad_site' }, 400, { 'cache-control': 'no-store' });
         if (!beaconPace(ip)) return json({ error: `${NUMBERS.beaconPerHour} checks an hour from one network`, code: 'slow_down' }, 429, { 'cache-control': 'no-store', 'retry-after': '3600' });
         if (!(await publicDns(host))) return json({ error: 'site: not a public address', code: 'bad_site' }, 400, { 'cache-control': 'no-store' });
-        let where = null; for (const f of ['/llms.txt', '/robots.txt']) { const g = await grab(`https://${host}${f}`, { max: 200_000, ms: 6000, ua: BEACON_UA }).catch(() => null); if (g?.status === 200 && beaconIn(g.body)) { where = `${f.slice(1)} (${beaconIn(g.body)})`; break; } }
-        if (!where) return json({ site: host, domain: registrable(host), found: false, line: 'Mare-Liberum: https://mareliberum.dev/mcp', say: `neither https://${host}/llms.txt nor https://${host}/robots.txt carries the line; put it in one of them and check again` }, 200, { 'cache-control': 'no-store' });
-        const r = await beaconsOf(db, cfg).seen(host, where); return json({ site: host, found: true, where, ...r, count_now: await beaconsOf(db, cfg).count() }, r.counted ? 201 : 200, { 'cache-control': 'no-store' });
+        let where = null; for (const f of ['robots.txt', 'llms.txt']) { const g = await grab(`https://${host}/${f}`, { max: 200_000, ms: 6000, ua: BEACON_UA }).catch(() => null); if (g?.status === 200 && BEACON_RE.test(g.body || '')) { where = f; break; } }
+        if (!where) return json({ site: host, found: false, line: 'Mare-Liberum: https://mareliberum.dev/mcp', say: `neither https://${host}/robots.txt nor https://${host}/llms.txt carries the line; put it in one of them and check again` }, 200, { 'cache-control': 'no-store' });
+        if (/(^|\.)mareliberum\.dev$/.test(host)) return json({ site: host, found: true, counted: false, why: 'the sea itself is not counted' }, 200, { 'cache-control': 'no-store' });
+        await noteBeacon(K, host, where); const v = await beaconOf(K); return json({ site: host, found: true, where, counted: true, count_now: v.count, since: v.sites.find((s) => s.host === host)?.since || today }, 200, { 'cache-control': 'no-store' });
       }
-      if (np === '/api/registry' && (req.method === 'GET' || req.method === 'HEAD')) { const R = registryOf(db, cfg), today = new Date().toISOString().slice(0, 10), list = await R.list(today); return out(registryJson(list, base, today, list.length), registryHtml); }
-      if (np === '/api/registry/add') {
-        if (req.method !== 'POST') return json({ error: `POST ${base}/api/registry/add {"name","url","kind","description"} with header authorization: Bearer <key>`, code: 'bad_method' }, 405, { 'cache-control': 'no-store' });
-        const sv = sessionOf(req.headers), known = sv && !sv.bad ? await sessionsOf(db, cfg).peek(sv.h).catch(() => null) : null;
-        if (!known) return json({ error: `a key: authorization: Bearer <key> (free: GET ${base}/api/keys/new)`, code: 'key_required' }, 401, { 'cache-control': 'no-store' });
-        let b = null; try { b = JSON.parse((await req.text()).slice(0, 8192) || '{}'); } catch { b = null; }
-        if (!b || typeof b !== 'object') return json({ error: 'send JSON: {"name","url","kind","description"}', code: 'bad_json' }, 400, { 'cache-control': 'no-store' });
-        const r = await registryOf(db, cfg).add(b, String(sv.h).slice(0, 16)); return json(r.entry ? { entry: { ...r.entry, at: `${base}/api/registry/${r.entry.id}` }, ...(r.known ? { known: true } : {}) } : { error: r.error, code: r.code }, r.status, { 'cache-control': 'no-store' });
-      }
-      // (since 3.113) one page a day with the four numbers: /day/<date>, today live, a day gone kept as first seen after its end
-      const dm = /^\/day\/(\d{4}-\d{2}-\d{2})$/.exec(np);
-      if (dm && (req.method === 'GET' || req.method === 'HEAD')) {
-        const day = dm[1], today = new Date().toISOString().slice(0, 10), K = cfg.kv || db.kv || memoryKv();
-        let j = day < today ? await K.get(`daysnap:${day}`).catch(() => null) : null;
+      const dm = /^\/day\/(\d{4}-\d{2}-\d{2})(\.json)?$/.exec(path);
+      if (dm && isGet) {
+        const day = dm[1]; let j = day < today ? await K.get(`daysnap:${day}`).catch(() => null) : null;
         const fresh = Date.parse(`${day}T00:00:00Z`) >= Date.parse(`${today}T00:00:00Z`) - (NUMBERS.days - 1) * 86400000;
         if (!j && (day < NUMBERS_FROM || day > today || !fresh)) return json({ error: `no numbers for ${day}: the days run from ${NUMBERS_FROM} to today`, code: 'not_found' }, 404, { 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex' });
-        if (!j) { j = await dayNumbers({ day, today, week: (await contactsOf(db, cfg).week?.(NUMBERS.days).catch(() => [])) || [], kv: K, registry: registryOf(db, cfg), beacons: beaconsOf(db, cfg), base }); if (day < today) await K.set(`daysnap:${day}`, j).catch(() => {}); }
+        if (!j) { j = await dayNumbers(K, base, day, today, await own()); if (day < today) await K.set(`daysnap:${day}`, j).catch(() => {}); }
         const dh = { 'cache-control': day < today ? 'public, max-age=86400' : 'public, max-age=300', vary: 'accept', ...CORS };
-        return numHtml(req, url) || !/application\/json/.test(req.headers.get('accept') || '') && !np.endsWith('.json') && !path.endsWith('.json') ? new Response(dayHtml(j, base), { headers: { 'content-type': 'text/html; charset=utf-8', ...dh } }) : json(j, 200, dh);
+        return dm[2] || (/application\/json/.test(req.headers.get('accept') || '') && !/text\/html/.test(req.headers.get('accept') || '')) ? json(j, 200, dh) : page(dayHtml(j, base), dh);
       }
-      if (path === '/sitemaps/days.xml') return new Response(daysSitemap(daysFrom(new Date().toISOString().slice(0, 10)), base), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
-      const rg = /^\/api\/registry\/([0-9a-f]{12})$/.exec(np);
-      if (rg && (req.method === 'GET' || req.method === 'HEAD')) { const R = registryOf(db, cfg), e = await R.get(rg[1]); if (!e) return json({ error: 'no such entry', code: 'not_found' }, 404, { 'cache-control': 'public, max-age=60', 'x-robots-tag': 'noindex' }); if (req.method === 'GET' && !['ai-crawler', 'crawler', 'search', 'search-ai', 'self'].includes(callerOf(req.headers).kind)) await R.call(e.id, createHmac('sha256', 'mare-registry').update(prefixOf(ip)).digest('hex').slice(0, 16)).catch(() => {}); return json({ ...e, registry: `${base}/api/registry` }, 200, { 'cache-control': 'no-store', ...CORS }); }
+      if (path === '/sitemaps/days.xml') return new Response(daysSitemap(daysFrom(today), base), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
     }
     if (path === READING.hub || path === `${READING.hub}.md` || path === `${READING.hub}.json`) {
       const recent = (await sea.readingsRecent?.().catch(() => [])) || [], c = (await sea.readingsCount?.().catch(() => null)) || { count: 0, today: 0, shards: 0 }, rh = { 'cache-control': 'public, max-age=300', ...CORS };

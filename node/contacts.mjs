@@ -192,8 +192,5 @@ export function createContacts({ kv, now = () => Date.now(), secret }) {
   // (since 3.84) the numbers of today alone (one read): for the line "who pays" of /pulse
   async function today() { const d = dayOf(now()), a = { ...empty(), ...((await kv.get(A(d))) || {}) }; return { day: d, payers: a.payers, paid: a.paid, keys: a.sessions, p402: a.p402 }; }
 
-  // (since 3.113) the 402s of each of the last n UTC days, newest first: for /api/stuck/today (node/numbers.mjs)
-  async function week(n = 7) { const out = []; let d = dayOf(now()); for (let i = 0; i < n; i++, d = addDays(d, -1)) { const a = { ...empty(), ...((await kv.get(A(d))) || {}) }; out.push({ day: d, contacts402: a.contacts402 || 0, p402: a.p402 || 0, types: { ...empty().types, ...(a.types || {}) } }); } return out; }
-
-  return { note, dashboard, rows, today, week, peek: async (cid) => kv.get(C(cid)) };
+  return { note, dashboard, rows, today, peek: async (cid) => kv.get(C(cid)) };
 }
