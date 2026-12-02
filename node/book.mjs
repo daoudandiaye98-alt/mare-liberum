@@ -23,6 +23,11 @@
 //            rests dry; such a visit changes neither the dry pages nor the watch, and while the node has more than AGAIN.freeMB
 //            of free memory these visits may go on past BOOK.perDay up to AGAIN.perDay a day, so the weekend balance
 //            (node/bfcm.mjs) has the same pages on both days
+//   after    (since 3.111, "Die Dezember-Nachmessung") the measuring again goes on after Cyber Monday, for the December watch
+//            (node/december.mjs): from AFTER.from to AFTER.to (UTC) the same pages (book:again, and the pages agents added to the
+//            weekend balance) are visited again first, once a day, in the same way and at the same pace, so the question "buy
+//            now or wait for Christmas?" is answered by pages measured that day and not by pages that stopped on Cyber Monday;
+//            the weekend balance keeps saying nothing of it (its days of measuring again ended with Cyber Monday)
 // Everything here is pure, except the one read of the start list: node/lens.mjs reads and writes the state.
 import { readFileSync } from 'node:fs';
 import { canonOf, BOOK_SAID } from './seen.mjs';
@@ -33,6 +38,9 @@ export const BOOK = Object.freeze({ perDay: 40, watch: 20, hostGapS: 3600, scan:
 // the measuring again of the Black Friday pages (the days of BFCM in node/bfcm.mjs, written out here because that module is
 // loaded after this one): its days, its pace a day and the free memory it needs to go past BOOK.perDay
 export const AGAIN = Object.freeze({ bf: '2026-11-27', from: '2026-11-28', to: '2026-11-30', perDay: 100, freeMB: 800 });
+// (since 3.111) the days after Cyber Monday on which the same pages are measured again for the December watch: the days of
+// that watch (node/decembercall.mjs DECEMBER_DAYS, written out here so this module imports nothing more)
+export const AFTER = Object.freeze({ from: '2026-12-01', to: '2027-01-15' });
 
 const list = (x) => (Array.isArray(x) ? x : []);
 export const bookHost = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch { return null; } };
@@ -93,7 +101,11 @@ export const isDry = (dry, url, day) => { const x = mapOf(dry)[url]; return !!x 
 // whether `day` (UTC) is a day of measuring again, and how many visits the book may make that day with `freeMB` of free memory:
 // past BOOK.perDay only on such a day and only with more than AGAIN.freeMB (an unknown amount is too little)
 export const againOn = (day) => /^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) && day >= AGAIN.from && day <= AGAIN.to;
-export const perDayOn = (day, freeMB) => (againOn(day) && Number.isFinite(freeMB) && freeMB > AGAIN.freeMB ? AGAIN.perDay : BOOK.perDay);
+// (since 3.111) whether `day` (UTC) is a day after Cyber Monday on which the same pages are measured again for the December
+// watch, and whether it is a day of measuring again of either kind; the pace of such a day is the pace of the weekend
+export const afterOn = (day) => /^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) && day >= AFTER.from && day <= AFTER.to;
+export const measureOn = (day) => againOn(day) || afterOn(day);
+export const perDayOn = (day, freeMB) => (measureOn(day) && Number.isFinite(freeMB) && freeMB > AGAIN.freeMB ? AGAIN.perDay : BOOK.perDay);
 // the pages to measure again: of the pages given, each once, those a store's product page whose series has a price on Black Friday
 export const againOf = (urls, seriesOf = () => []) => [...new Set(list(urls).map(bookUrl).filter(Boolean))].filter((u) => list(seriesOf(u)).some((x) => x && x.d === AGAIN.bf && Number.isFinite(x.p) && x.p > 0));
 
@@ -135,8 +147,9 @@ export function seriesAfter(series, { day, price, currency, record } = {}) {
 // the book's numbers of a day, as /seen and /seen.json say them
 // (since 3.76 with seed: how many of the watched pages come from the start list, and dry: how many pages rest; both only when
 // there are any, so a book without a start list says what it said before; since 3.88 with again: the Black Friday pages measured
-// again today, only on a day of measuring again)
-export const bookSays = ({ day, tried = 0, records = 0, watch = 0, seed = 0, dry = 0, again = null } = {}) => ({
+// again today, only on a day of measuring again; since 3.111 with after: the same pages measured again today for the December
+// watch, only on such a day)
+export const bookSays = ({ day, tried = 0, records = 0, watch = 0, seed = 0, dry = 0, again = null, after = null } = {}) => ({
   what: 'the sea\'s own daily sample of product pages: each visit is a deal check made by the sea, marked by: "sea" in its record, never counted as an agent\'s use',
-  day, visits: tried, records, watch: watch + seed, per_day: BOOK.perDay, watch_max: BOOK.watch, ...(seed ? { seed } : {}), ...(dry ? { dry } : {}), ...(again ? { again } : {}),
+  day, visits: tried, records, watch: watch + seed, per_day: BOOK.perDay, watch_max: BOOK.watch, ...(seed ? { seed } : {}), ...(dry ? { dry } : {}), ...(again ? { again } : {}), ...(after ? { after } : {}),
 });
