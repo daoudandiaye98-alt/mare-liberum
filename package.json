@@ -21,6 +21,7 @@
     "proof:traffic": "node tools/traffic-proof.mjs",
     "proof:numbers": "node tools/numbers-proof.mjs",
     "proof:indexhub": "node tools/indexhub-proof.mjs",
+    "proof:dealpage": "node tools/dealpage-proof.mjs",
     "proof:harbour": "node tools/harbour-proof.mjs",
     "proof:yard": "node tools/yard-proof.mjs",
     "proof:instinct": "node tools/instinct-proof.mjs",

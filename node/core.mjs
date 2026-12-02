@@ -88,6 +88,8 @@ import { CHECKOUT, CHECKOUT_DOOR, SESSION_RE, NODE, TILL as LADDER, FOR_AGENTS, 
 import { READPAY, readTerms, readRequired, readExact, readTarget, readTargets, readBazaar, tokensOfRead, createFunnel, readLimitRequired } from './readpay.mjs';
 import { CHECKPAY, checkTerms, checkRequired, checkExact, checkTarget, checkBazaar } from './checkpay.mjs';
 import { DEAL, dealTerms, dealRequired, dealExact, dealTarget, dealQuery, dealBazaar, dealHow } from './deal.mjs';
+import { dealWantsPage, dealPageHtml, similarNeed, similarKey, similarOf } from './dealpage.mjs';
+import { COMMISSION_WORDS } from './commission.mjs';
 import { SEEN, recordPage, recordsPage, recordsJson, recordsSitemap, recordsDay, quotePage, quoteJson } from './seen.mjs';
 import { createTraffic, trafficReport } from './traffic.mjs';
 import { INDEXHUB, hubPage, hubsPage, hubsOnOpen, entryIndexHtml, openShard, hubCount } from './indexhub.mjs';
@@ -3972,6 +3974,14 @@ async function handleOne(req, db, cfg = {}) {
       // the open record stay as they came (node/commission.mjs dealWithCommission)
       // (since 3.83) the free answer leads to the paid door: upgrade, the one curl with a key
       if (r && typeof r === 'object' && !Array.isArray(r)) r = { ...r, upgrade: upgradeOf('deal', `${base}${DEAL.path}${url.search}`) };
+      // (since 3.119) a person whose browser opens the check gets the same answer as a page, with similar items of the buy page when
+      // nothing matched (node/dealpage.mjs); an agent, format=json, HEAD and POST get JSON as before
+      if (path === DEAL.free && req.method === 'GET' && dealWantsPage(req.headers, url.searchParams)) {
+        const shown = ctx.readOnly ? r : dealWithCommission(r), need = similarNeed(shown), kvs = cfg.kv || db.kv;
+        const kept = need && kvs ? await Promise.resolve(kvs.get(similarKey(need))).catch(() => null) : null;
+        const similar = need ? { need, page: `${base}/buy/${slugOf(need)}`, offers: similarOf(kept?.products, { base, currency: shown?.product?.currency, exclude: shown?.page?.host }) } : null;
+        return new Response(dealPageHtml(shown, base, similar, { mark: COMMISSION_WORDS }), { headers: { 'content-type': 'text/html; charset=utf-8', ...dlHdr } });
+      }
       return json(ctx.readOnly ? r : dealWithCommission(r), 200, dlHdr);
     }
     if (path === CHECKPAY.path) {
