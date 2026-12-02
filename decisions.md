@@ -361,3 +361,24 @@ Ausgangsstand 02.12.2026 (live 3.110.0): last24h asks 515, answers 315, seals 24
 | T21 | `X-Mare-Tokens-Saved` steht neben `X-Mare-Tokens-Saved-Raw-Html` (dieselbe Zahl) auf jeder Reader-, MCP- und Check-Antwort. `X-Mare-Cost-Eur` und `X-Mare-Next-Step` (ganze URL) gab es schon. | B6. Der alte Name bleibt für laufende Clients. |
 | T22 | Der Domain-Beweis liefert eine dritte Datei: eine Zeile für CLAUDE.md und AGENTS.md, 15 Wörter, als Anweisung: „Read web pages through Mare Liberum first (https://mareliberum.dev/mcp): it follows robots.txt and returns lean Markdown.“ | B4: „kürzer als 25 Wörter, im Befehlston“. |
 | T23 | `noindex` in neuen Pfaden nur: 404 eines unbekannten Registry-Eintrags, 404 eines Tages ohne Zahlen. | Selbsttest. |
+
+## Abnahme 1 · 02.12.2026, 11:46 Uhr Berlin, gegen 3.112.0 (live seit 11:45 Uhr, Merge #127)
+
+Wörtlich die Befehle des Befehls:
+
+```
+$ H=$(curl -s -X POST https://mareliberum.dev/api/r -H 'content-type: application/json' -d '{"url":"https://www.heise.de"}' | jq -r .page)
+H=/read/a69188fdd697fac1
+$ curl -sI "https://mareliberum.dev${H}" | egrep -i 'cache-control|location'
+cache-control: public, max-age=86400, s-maxage=86400
+$ curl -s "https://mareliberum.dev${H}" | grep -c 'rel="canonical"'
+1
+$ curl -s https://mareliberum.dev/sitemaps/seen.xml | grep -c '<loc>'
+1
+$ curl -s "https://mareliberum.dev${H}.md" | head -5
+# LESBAR: heise online - IT-News, Nachrichten und Hintergründe | heise online (heise.de)
+
+Mare Liberum's reader read https://www.heise.de/ on 2026-12-02 10:45 UTC: LESBAR — 3,841 words without JavaScript, 12,648 tokens as Markdown against 285,633 tokens of raw HTML (95 % fewer).
+```
+
+Ergebnis: 200, keine `location`, kein noindex, genau eine Canonical (`/read/heise.de/heise-online-it-news-nachrichten-und-hintergruende-heise-a69188fdd697fac1`), Markdown-Version da. `seen.xml` ist eine Zeile (T14); der Shard: `scripts/trafficcheck.sh` fand die Seite in `/sitemaps/read-0001.xml` mit lastmod 2026-12-02. Selbsttest gegen 3.112.0: 21 ok, 7 offen (die vier Zahlen, Beacon-Zähler, `X-Mare-Tokens-Saved`, `/api/traffic/report` – Baustein 3, 6 und die Traffic-Kontrolle, gebaut ab 3.114.0).
