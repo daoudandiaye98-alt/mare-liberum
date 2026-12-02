@@ -222,7 +222,8 @@ export function buyRequired(t, { base, s, error = null, cors = {}, order = null 
     unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', delivery: s.delivery,
     pay: ['x402 v2: send this same request again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header of this answer holds the terms, base64 JSON)', 'x402 v1: send it again with the header X-PAYMENT (the terms are in "accepts" of this body)', 'an x402 client does both by itself'],
     exact: 'a payment of exactly this amount to exactly this wallet; any other is not taken, and a payment buys once',
-    or: { invoice: `{"sku":"${s.id}","method":"invoice","business":true} with your key: 201 now, ${SHOP.dueDays} days to pay`, card: `{"sku":"${s.id}","method":"card"}: the checkout link for a person` },
+    ...(s.needs ? { needs: s.needs, with_payment: 'send "target" in the same request as the payment; nothing is taken without it' } : {}),
+    or: { ...(s.methods.includes('invoice_seven_days') ? { invoice: `{"sku":"${s.id}","method":"invoice","business":true} with your key: 201 now, ${SHOP.dueDays} days to pay` } : {}), ...(s.methods.includes('card_browser') ? { card: `{"sku":"${s.id}","method":"card"}: the checkout link for a person` } : {}) },
     pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, prices: `${b}${SHOP.prices}`, help: `${b}${SHOP.help}`, terms: `${b}/terms#s5b`,
     note: 'No account. Nothing is delivered before a verified payment. The USDC goes from your wallet straight to the address above.' };
   const short = { scheme: 'exact', network: 'base', to: t.payTo, payTo: t.payTo, amount_usd: usd6(t.micro), decimals: 6, asset: 'USDC', maxTimeoutSeconds: t.window, sku: s.id };
