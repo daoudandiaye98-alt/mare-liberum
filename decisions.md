@@ -372,3 +372,39 @@ Ausgangsstand 02.12.2026 (live 3.110.0): last24h asks 515, answers 315, seals 24
 | T13 | Grenzen: höchstens 50.000 neue Lesungen am Tag; keine neue Lesung bei weniger als 300 MB freiem Speicher. Eine Lesung belegt rund 0,5 KB im Speicher-KV; 300.000 ≈ 150 MB. Vor 300.000 Lesungen zieht das Archiv in eine eigene Datei. | Der CX23 hat 4 GB; der Knoten braucht 1,2 GB. |
 | T14 | Hinweis zur Abnahme: `grep -c '<loc>'` auf `seen.xml` zählt Zeilen; die Sitemap ist eine Zeile, das Ergebnis ist 1. Der Shard wird deshalb zusätzlich mit `scripts/trafficcheck.sh` geprüft. | Abnahme wörtlich übernommen, Lücke benannt. |
 
+
+## 02.12.2026 · Tag 1 · 3.114.0 · Baustein 3 „Zahlen mit Datum“, Teile von 4, 5 und 6
+
+3.113.0 (Sitzung, #126) hat `/api/stuck/today`, `/api/registry`, `/api/beacon/count`, die Fehlschläge (`/api/numbers/failures`), die Konfigurationszeile und die Kanal-Codes (`?via=`) schon gebaut. 3.114.0 baut darauf auf und doppelt nichts.
+
+| # | Entscheidung | Grund (Regel des Befehls) |
+|---|---|---|
+| T15 | `/api/stuck/today`, `/api/registry`, `/api/beacon/count` behalten das JSON von 3.113.0; neu ist je eine Seite (`Accept: text/html`, `?format=html`, `.html`) mit dem Datum groß und in der Überschrift, die Woche bei `stuck` als Tabelle. | B3: „HTML-Version, die screenshot-fähig ist, mit dem Datum groß darin“. Zwei Zähler für dieselbe Zahl wären zwei Wahrheiten. |
+| T16 | `GET /api/worst/readability`: die Fehlschläge des Readers (dieselben wie `/api/numbers/failures`) über 7 Tage je registrierbarer Domain (Subdomains zusammen), die 50 häufigsten, mit Datum in Feld und Überschrift. Branche nur, wo der Domainname sie sagt, sonst `null`. | B3. Fakten bleiben Fakten: eine geratene Branche wäre eine erfundene Zahl. |
+| T17 | `POST /api/beacon/check {"site"}` (oder `GET ?site=`): das Meer liest `robots.txt` und `llms.txt` der Seite; steht die Zeile dort, zählt die Seite im Zähler von 3.113.0 (`noteBeacon`). mareliberum.dev zählt nie; 30 Prüfungen je Netz und Stunde. | B4: eine Seite, die die Zeile trägt, soll nicht warten müssen, bis zufällig ein Check vorbeikommt. |
+| T18 | `/day/<datum>` ab 02.12.2026: heute live, ein vergangener Tag wird beim ersten Abruf nach seinem Ende festgehalten (`daysnap:<datum>`) und ändert sich nie mehr; ein Tag älter als 7 Tage ohne festgehaltene Seite: 404. HTML, `.json` und `Accept: application/json`. Gelistet in `/sitemaps/days.xml` (im Sitemap-Index), **nicht in seen.xml**. | B5. Zwei Gegenproben (`proof:bfcmtuesday`, `proof:december`) prüfen die seen.xml-Zeile wörtlich; eine eigene Karte erreicht dasselbe. |
+| T19 | `X-Mare-Tokens-Saved` steht neben `X-Mare-Tokens-Saved-Raw-Html` (dieselbe Zahl) auf jeder Reader-, MCP- und Check-Antwort. | B6. Der alte Name bleibt für laufende Clients. |
+| T20 | Die Zeile für CLAUDE.md/AGENTS.md ist die von 3.113.0 (`CONFIG_LINE`, `config_line` im Domain-Beweis); keine zweite Formulierung. | B4. Eine Zeile, nicht zwei. |
+| T21 | `Disallow: /api/registry/` für Suchmaschinen und Crawler: die Einträge und `/api/registry/go/<id>` sind Bewegungen; `/api/registry` selbst bleibt offen. | Wie `/go`, `/via`: Crawler lesen Seiten, nicht Schritte; sonst zählten Crawler als Aufrufe. |
+| T22 | `noindex` in neuen Pfaden nur: 404 eines Tages ohne Zahlen. | Selbsttest. |
+
+## Abnahme 1 · 02.12.2026, 11:46 Uhr Berlin, gegen 3.112.0 (live seit 11:45 Uhr, Merge #127)
+
+Wörtlich die Befehle des Befehls:
+
+```
+$ H=$(curl -s -X POST https://mareliberum.dev/api/r -H 'content-type: application/json' -d '{"url":"https://www.heise.de"}' | jq -r .page)
+H=/read/a69188fdd697fac1
+$ curl -sI "https://mareliberum.dev${H}" | egrep -i 'cache-control|location'
+cache-control: public, max-age=86400, s-maxage=86400
+$ curl -s "https://mareliberum.dev${H}" | grep -c 'rel="canonical"'
+1
+$ curl -s https://mareliberum.dev/sitemaps/seen.xml | grep -c '<loc>'
+1
+$ curl -s "https://mareliberum.dev${H}.md" | head -5
+# LESBAR: heise online - IT-News, Nachrichten und Hintergründe | heise online (heise.de)
+
+Mare Liberum's reader read https://www.heise.de/ on 2026-12-02 10:45 UTC: LESBAR — 3,841 words without JavaScript, 12,648 tokens as Markdown against 285,633 tokens of raw HTML (95 % fewer).
+```
+
+Ergebnis: 200, keine `location`, kein noindex, genau eine Canonical (`/read/heise.de/heise-online-it-news-nachrichten-und-hintergruende-heise-a69188fdd697fac1`), Markdown-Version da. `seen.xml` ist eine Zeile (T14); der Shard: `scripts/trafficcheck.sh` fand die Seite in `/sitemaps/read-0001.xml` mit lastmod 2026-12-02. Selbsttest gegen 3.112.0: 21 ok, 7 offen (die vier Zahlen, Beacon-Zähler, `X-Mare-Tokens-Saved`, `/api/traffic/report` – Baustein 3, 6 und die Traffic-Kontrolle, gebaut ab 3.114.0).
