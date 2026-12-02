@@ -56,6 +56,7 @@
     "proof:bfcmadd": "node tools/bfcmadd-proof.mjs",
     "proof:bfcmtuesday": "node tools/bfcmtuesday-proof.mjs",
     "proof:december": "node tools/december-proof.mjs",
+    "proof:gifts": "node tools/gifts-proof.mjs",
     "proof:week": "node tools/week-proof.mjs",
     "proof:amazon": "node tools/amazon-proof.mjs",
     "proof:trust": "node tools/trust-proof.mjs",

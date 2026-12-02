@@ -171,6 +171,19 @@ export function createLens(h) {
     async seenRecord(id) { if (!/^[0-9a-f]{16}$/.test(String(id || ''))) return null; const r = await kv.get(`seen:rec:${id}`).catch(() => null); return r?.id === id ? r : null; },
     async seenRecent() { const r = (await kv.get('seen:recent').catch(() => null)) || []; return Array.isArray(r) ? r : []; },
     async seenListed() { return (await lens.seenRecent()).filter((x) => x?.ix && /^[0-9a-f]{16}$/.test(x.id)).map((x) => `${SEEN.path}/${x.id}`); },
+    // (since 3.115) the rows of the gift shelves (node/gifts.mjs): the newest records of the last 72 hours at or under 100 in USD,
+    // EUR or GBP, each with its product page and whether that page said in stock, read from the record itself (the line of /seen
+    // keeps neither); at most SEEN.recent records are read, a line whose record is gone is left out
+    async giftRows() {
+      const since = new Date(Date.parse(now()) - 72 * 3600 * 1000).toISOString(), out = [];
+      const xs = (await lens.seenRecent()).filter((x) => x && since <= String(x.at || '') && Number.isFinite(x.price) && x.price > 0 && x.price <= 100 && ['USD', 'EUR', 'GBP'].includes(String(x.currency || '').toUpperCase())).slice(0, SEEN.recent);
+      for (const x of xs) {
+        const rec = await lens.seenRecord(x.id).catch(() => null);
+        if (!rec?.product?.url) continue;
+        out.push({ id: x.id, at: x.at, name: x.name ?? rec.product.name ?? null, store: x.store || rec.store || null, url: rec.product.url, price: x.price, currency: x.currency, in_stock: rec.product.in_stock ?? null, ...(x.by ? { by: x.by } : {}) });
+      }
+      return out;
+    },
     // (since 3.73) every record open to search engines that is still kept, newest first: the list of its own and the newest of
     // /seen (records made before the list existed), each once, none older than SEEN.keepDays
     async seenIndexed() {

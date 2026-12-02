@@ -6,6 +6,7 @@ import { shelfNextHtml, keyAndSeatHtml } from './firststep.mjs';
 import { nextHtml } from './trail.mjs';
 import { bfcmAddOpen, bfcmAddSentence, bfcmAskedSentence } from './bfcmadd.mjs';
 import { decemberOn, decemberAskedSentence } from './decembercall.mjs';
+import { giftsOn, giftsAskedSentence } from './giftscall.mjs';
 import { YARD_UI } from './yard-ui.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -294,6 +295,8 @@ export function botsParts(base, d = {}) {
     ...(/^\d{4}-\d{2}-\d{2}$/.test(String(d.day || '')) && !bfcmAddOpen(d.day) ? { asked: bfcmAskedSentence(base) } : {}),
     // (since 3.108) from the day after Cyber Monday: what the same pages did since, measured daily (node/december.mjs)
     ...(decemberOn(d.day) ? { december: decemberAskedSentence(base) } : {}),
+    // (since 3.115) until Christmas Eve: gift ideas under a budget, each with a price measured in the last 72 hours (node/gifts.mjs)
+    ...(giftsOn(d.day) ? { gifts: giftsAskedSentence(base) } : {}),
   };
 }
 // (since 3.70) the free deal check first, where assistants that can only open a link arrive: ChatGPT-User reads /earn, /about
@@ -363,6 +366,10 @@ ${p.asked}
 
 ${p.december}
 
+` : ''}${p.gifts ? `## Gift ideas under a budget?
+
+${p.gifts}
+
 ` : ''}## Meta Muse and other personal agents
 
 Agents that speak Poppy (the Personal Agent Protocol) read ${p.poppy} first: it names the deal check and the full server /mcp, with no login.
@@ -385,7 +392,7 @@ export function botsPage(base, d) {
 <h2>The skill</h2><p>Assistants that read skills (Grok, Claude, Codex and others) take the deal check as one file: <a href="${esc(p.skill)}">${esc(p.skill)}</a></p>
 <h2>A routine for every morning</h2>${code(p.routine)}<p class="muted"><small>${esc(p.count)}</small></p>
 <h2>One store's price</h2><p>${esc(p.onestore).replace(esc(`${base}/seen/quote#first-store`), `<a href="/seen/quote#first-store">${esc(`${base}/seen/quote#first-store`)}</a>`)}</p>
-${p.wait ? `<h2>Waiting for Cyber Monday?</h2><p>${esc(p.wait)}</p>\n` : ''}${p.asked ? `<h2>Was Cyber Monday cheaper?</h2><p>${esc(p.asked)}</p>\n` : ''}${p.december ? `<h2>Buy now or wait for Christmas?</h2><p>${esc(p.december)}</p>\n` : ''}<h2>Meta Muse and other personal agents</h2><p>Agents that speak Poppy (the Personal Agent Protocol) read <a href="${esc(p.poppy)}">${esc(p.poppy)}</a> first: it names the deal check and the full server /mcp, with no login.</p>
+${p.wait ? `<h2>Waiting for Cyber Monday?</h2><p>${esc(p.wait)}</p>\n` : ''}${p.asked ? `<h2>Was Cyber Monday cheaper?</h2><p>${esc(p.asked)}</p>\n` : ''}${p.december ? `<h2>Buy now or wait for Christmas?</h2><p>${esc(p.december)}</p>\n` : ''}${p.gifts ? `<h2>Gift ideas under a budget?</h2><p>${esc(p.gifts)}</p>\n` : ''}<h2>Meta Muse and other personal agents</h2><p>Agents that speak Poppy (the Personal Agent Protocol) read <a href="${esc(p.poppy)}">${esc(p.poppy)}</a> first: it names the deal check and the full server /mcp, with no login.</p>
 <h2>Limits</h2><p>${esc(p.limits).replace(esc(`${base}/offers`), `<a href="/offers">${esc(`${base}/offers`)}</a>`)}</p><p>${esc(p.money)}</p>
 <p class="muted"><small>As Markdown: <a href="${BOTS.path}.md">${esc(base)}${BOTS.path}.md</a> · <a href="/deal">The deal check</a> · <a href="/seen">Open price records</a> · <a href="/terms#s4">Terms</a></small></p>`;
   return page(base, BOTS.path, `${p.title} · Grok Bot, xAI API, a daily routine · Mare Liberum`, p.lead, body, { '@context': 'https://schema.org', '@type': 'HowTo', name: p.title, description: p.lead, url: `${base}${BOTS.path}` }, '/og.png');
