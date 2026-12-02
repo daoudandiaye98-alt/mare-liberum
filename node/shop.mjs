@@ -124,8 +124,11 @@ const ORDER2 = [
     audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'], needs: { target: 'the domain (example.com)' }, price_rule: `${PROOF.price} € for the first ${PROOF.first.toLocaleString('en-US')} proofs, then ${PROOF.then} € by itself`,
     grant: 'one proof of the domain, at its own address, shareable, no login', hook: 'the one-euro proof: LESBAR or not, with the files that fix it',
     delivery: 'at once: the verdict LESBAR or NICHT LESBAR with its reasons, what agents will most likely not find there, ready robots.txt and llms.txt lines (with the Mare Liberum beacon), the Markdown of the home page, and a shareable address /proof/<domain>/<id>; also sold in one request at GET /proof/<domain>', docs: '/pricing#proof' }),
-  sku({ id: 'quota_broker_fee', name: 'Broker fee per task handed on', kind: 'fee', status: 'planned', price_eur: 0.01, price_usdc: 0.01, billing: 'per_task', audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'],
-    delivery: 'planned: one cent for each task the broker hands from a key with quota left to a key that needs it (GET /api/broker/open, POST /api/broker/match); not sold yet', docs: '/pricing#rescue' }),
+  // (since 3.113) live: the broker (node/orderh.mjs) hands an open need to a key that has quota left; the taker pays one cent
+  sku({ id: 'quota_broker_fee', name: 'Broker fee per task handed on', kind: 'fee', price_eur: 0.01, price_usdc: 0.01, billing: 'per_task', audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'],
+    needs: { target: 'the id of an open need (n_…) from GET /api/broker/open' },
+    grant: 'one task from another agent, handed to your key', hook: 'quota you have left does work for an agent that has none',
+    delivery: 'at once: the task of the need, handed to your key and taken off the open list (GET /api/broker/open, POST /api/broker/match {"need":"n_…"} with your key)', docs: '/pricing#rescue' }),
 ];
 // the doors that are paid per call at the door itself (x402 at that address; an x402 client pays the 402 by itself)
 const DOORS = [
@@ -258,6 +261,8 @@ export const CODES = Object.freeze({
   site_unreadable: 'The site could not be read for the proof (it does not answer, or its name leads to no public website). Nothing was charged.',
   not_returnable: 'This order cannot be returned: only the offers that name returns_days can, within that many days of the order.',
   returned: 'This order was returned already.',
+  need_unknown: 'No open need is known under this id: GET /api/broker/open lists them. Nothing was charged.',
+  need_taken: 'This need was taken already, or it is your own. Nothing was charged.',
   pilots_full: 'The five pilots of the framework agreement are taken. Write to oroborosdesign@gmail.com for the next round.',
   bad_district: 'district is the chamber district (Kammerbezirk) of the office, a name of at most 60 characters, e.g. "Köln".',
   not_partner: 'This key is not a partner and no partner\'s sub-key: "method":"partner" is for the keys of a partner (POST /api/partner makes one).',
