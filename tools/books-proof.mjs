@@ -836,6 +836,7 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   // (and the rest of the order, 3.113, proven by tools/shop-proof.mjs: its line of llms.txt; cut first)
   .replace(/\n\nAgents among agents \(since 3\.113\): [^\n]*/g, '')
   .replace(/\n\nThe next call \(since 3\.117\): [^\n]*/g, '')
+  .replace(/\n\nThe stream \(since 3\.124\): [^\n]*/g, '')
   .replace(/\n<p id="small"><b>Small packs and combined orders\.<\/b>[\s\S]*?<\/p>/g, '')
   .replace(/\n\n\*\*Small packs and combined orders\.\*\*[^\n]*/g, '')
   .replace(/\n\n\*\*Buying without a browser\.\*\*[^\n]*/g, '')
@@ -991,7 +992,7 @@ await proof('every other public answer as on origin/main (the pages, the data, /
   // (/operator itself is the operator's page since night/operator, proven by tools/operator-proof.mjs: new here, no door there)
   { const a = await MINE.call('/operator', { accept: 'text/html' }), b = await THEIRS.call('/operator', { accept: 'text/html' }); assert.equal(b.status, 404, '/operator on origin/main'); assert.equal(a.status, 200, '/operator here'); assert.equal(a.headers.get('cache-control'), 'no-store'); assert.match(a.headers.get('x-robots-tag') || '', /noindex/); }
   sameText(await MINE.rpc('/mcp', 'tools/list'), await THEIRS.rpc('/mcp', 'tools/list'), '/mcp tools/list');
-  const NEW = { '/de/datenschutz': [/\n<p>\(7\) Das Kassenbuch aus der Blockchain: [^<]*<\/p>/, /<tr><td>Kassenbuch aus der Blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Leser-Guthaben mit Karte oder Link [\s\S]*?<\/p>/, /\n<p>\(5\) Leser-Guthaben für Betreiber [\s\S]*?<\/p>/], '/privacy': [/\n<p>\(7\) The cash book from the blockchain: [^<]*<\/p>/, /<tr><td>Cash book from the blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Reader credit by card or Link [\s\S]*?<\/p>/, /\n<p>\(5\) Reader credit for operators [\s\S]*?<\/p>/] };
+  const NEW = { '/de/datenschutz': [/\n<p>\(7\) Das Kassenbuch aus der Blockchain: [^<]*<\/p>/, /<tr><td>Kassenbuch aus der Blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Leser-Guthaben mit Karte oder Link [\s\S]*?<\/p>/, /\n<p>\(5\) Leser-Guthaben für Betreiber [\s\S]*?<\/p>/, /\n<p>\(\d+\) Offene Bedarfe \(seit 3\.124\): [^<]*<\/p>/], '/privacy': [/\n<p>\(7\) The cash book from the blockchain: [^<]*<\/p>/, /<tr><td>Cash book from the blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Reader credit by card or Link [\s\S]*?<\/p>/, /\n<p>\(5\) Reader credit for operators [\s\S]*?<\/p>/, /\n<p>\(\d+\) Open needs \(since 3\.124\): [^<]*<\/p>/] };
   for (const [p, cut] of Object.entries(NEW)) {
     const a = await MINE.call(p, { accept: 'text/html' }), b = await THEIRS.call(p, { accept: 'text/html' });
     let t = a.text; for (const re of cut) { assert.ok(re.test(t), `${p}: ${re}`); t = t.replace(re, ''); }

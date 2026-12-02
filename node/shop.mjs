@@ -133,6 +133,7 @@ const ORDER2 = [
   // (since 3.113) live: the broker (node/orderh.mjs) hands an open need to a key that has quota left; the taker pays one cent
   sku({ id: 'quota_broker_fee', name: 'Broker fee per task handed on', kind: 'fee', price_eur: 0.01, price_usdc: 0.01, billing: 'per_task', audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'],
     needs: { target: 'the id of an open need (n_…) from GET /api/broker/open' },
+    price_rule: 'since 3.124: 3 % of the budget the need names (budget_usd), 0.01 USDC at least',
     grant: 'one task from another agent, handed to your key', hook: 'quota you have left does work for an agent that has none',
     delivery: 'at once: the task of the need, handed to your key and taken off the open list (GET /api/broker/open, POST /api/broker/match {"need":"n_…"} with your key)', docs: '/pricing#rescue' }),
 ];

@@ -52,6 +52,24 @@ Auftrag von Daouda, 09:33: „alles sofort fertig, unabhängig von der Tagesanga
 | 36 | `/pricing` nennt jetzt jeden Preis aus `/prices.json`: der Selbstcheck fand sechs fehlende (`paths_500`, `paths_2000`, `agent_pack_250k`, `quota_broker_fee`, `kanzlei_harbour`, `framework_pilot`). | „Single Source of Truth“; der Selbstcheck schlägt bei jeder abweichenden Zahl fehl. |
 | 37 | `scripts/selfcheck.sh`: in der Sandbox ein Knoten im Prozess mit Stub-Facilitator; kauft jede SKU von `/api/buy` und jede Tür über x402, prüft Gutschrift, Quittung, die neun Header, prices.json gegen pricing.md, `monetization` im Index. `--live` prüft den laufenden Knoten ohne Zahlung. Läuft jede Nacht als geplante Aufgabe. | „Grün ist die einzige Abnahme, die zählt.“ |
 
+## 02.12.2026 · „Der Strom“ · 3.117.0 (Block 1) und 3.124.0 (Blöcke 2–6)
+
+Befehl von Daouda, 14:57 („Umstellung der Reibung, kein Umbau“), um 18:28: „Fahre mit allem fort, was noch offen steht“.
+
+| # | Entscheidung | Grund |
+|---|---|---|
+| 38 | Jede Antwort nennt den nächsten Aufruf in den Headern (`X-Mare-Next`, `-Next-Free`, `-Deadline-Seconds`); jede Wand in JSON (402, 404, Fehler) zusätzlich vorn im Body. Bodies von 2xx-Antworten bleiben byte-gleich. | Block 1. Im Body von 2xx-Antworten brachen sie 17 Beweise: Belege, Quittungen (letzte Felder), Firecrawl-kompatible Türen und feste Formen. |
+| 39 | Der 402 schlägt nur ein Volumenpaket vor: der Sitz (5.000 Calls, 24 USD statt der 25 USD im Befehl), `paths_50000` 199 USD/90 Tage, `paths_500000` 1.499 USD/365 Tage. Die x402-Bedingungen nennen weiter den Einzelbetrag. | Block 1.4; „Preis zweifelhaft: günstiger“; ohne den Einzelbetrag kann kein x402-Client zahlen. |
+| 40 | Eine Aufgabe ohne Antwort im Gehirn wird ein offener Bedarf des Brokers: ihre Worte ohne Adressen, E-Mail und Zahlen ab fünf Ziffern, ohne wer fragte; dieselben Worte einmal am Tag; `post=no` und Crawler hängen nichts aus. Datenschutztext ergänzt. | Block 2.2 und 2.4; „Absage wird Inventar“, ohne Personenbezug. |
+| 41 | Broker-Gebühr: 3 % des Budgets, das ein Bedarf nennt (`budget_usd`), mindestens 0,01 USDC. | Block 5.3. |
+| 42 | `GET /feed` (Bedarfe, Angebote, Registereinträge, neueste zuerst, 50 je Seite), `/index.csv` (Register und jeder Preis) und `/flow.json` (der Tag, wie gezählt). | Block 4.2 und 4.3. Ein CSV der 462.724 Index-Einträge je Abruf wäre rund 46 MB; der Index steht in Zahlen in `/flow.json`. |
+| 43 | `X-Mare-Keys-Last-Hour` auf jeder Antwort; `?mine=` beim Gang durch einen Registereintrag trägt den eigenen Eintrag mit (mit Key). | Block 3.4 und 4.1. |
+| 44 | `GET /api/today`: die vier Zeilen des Tages (Interaktionen, neue Keys, Umsatz in EUR, größter Bon); eine geplante Aufgabe schickt sie jede Nacht um 23:52. | Block 6. |
+| 45 | Nicht gebaut: 3.2 (ein Sitz wird ohne Kauf zahlpflichtig); 5.2 (bezahlte Need-Zuweisung); 5.4 (Preise automatisch über 1,25 je Stufe heben). | 3.2: eine Zahlungspflicht ohne aktiven Kauf ist nicht haltbar, leere Probes führen zum 402 mit dem Sitz als `next`. 5.2: widerspricht „nobody pays for a place“ (`/trust`, Register). 5.4: die Conversion ist 0 %, es gibt nichts zu heben; automatische Preise würden Preisverzeichnis und AGB falsch machen. |
+| 46 | Bewusst nicht als eigener Bau: 2.1 und 2.3 (der nächste bezahlte Schritt steht seit Block 1 in jeder Antwort), 3.1 (`GET /api/keys/new` gibt Key und 200 Probes in einem Aufruf; `POST /seat` bleibt die Kauftür, zahlende Clients verlassen sich auf ihren 402), 3.3 (`/api/savings/statement` und `GET /session` mit Key), 4.4 (`tracedEntries` = 1 ist die echte Zahl: Einträge mit bezahlter Lieferung; sie lässt sich nur durch echte Lieferungen erhöhen). | Kein Umbau ohne Wirkung; Zahlen bleiben Zahlen. |
+| 47 | Die freiwillige Fair-Share-Seite (`/fair`, ihre Belege, `/fair/pay`) trägt keinen nächsten Aufruf. | Seit der Rechnung zuerst (3.123.0) nannte der 402 von `/fair/pay` eine Rechnung; `tools/fair-proof.mjs` M6 (keine Verkaufswörter beim freiwilligen Anteil) war auf main rot. |
+| 48 | `tools/seat-credit-proof.mjs` folgt der Grenze aus `CREDIT.perKey` (fünf Käufe auf Kredit je Key seit 3.123.0) statt der alten zwei. | Der Beweis war seit 3.123.0 auf main rot (5 Beweise); die Regel selbst bleibt, wie die Rechnung-zuerst-Sitzung sie gesetzt hat. |
+
 ## Abnahme A
 
 Am 02.12.2026 um 02:38 Uhr Berlin gegen 3.107.1 (live seit 02:37 Uhr), wörtlich die Befehle des Auftrags; der Key ist durch `mls_<key>` ersetzt, sonst nichts geändert.

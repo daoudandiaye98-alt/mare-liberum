@@ -568,6 +568,42 @@ await proof('a call that follows next or next_free is counted (?via=next, ?via=f
   const c = (await call('/api/channels')).j; assert.equal(c.by_channel.next, before.by_channel.next + 2); assert.ok(c.by_channel.free >= before.by_channel.free + 1);
   assert.equal(c.paid_by_channel.next.orders, before.paid_by_channel.next.orders + 1); assert.equal(c.paid_by_channel.next.usd, before.paid_by_channel.next.usd + 24); assert.ok(c.paid_by_channel.next.biggest_usd >= 24);
 });
+console.log('the order "Der Strom", blocks 2 to 6 (3.124)');
+await proof('a task the brain has no answer for becomes an open need of the broker, in its words without addresses, e-mail or long numbers; once a day for the same words; post=no and crawlers post nothing; the answer names it in X-Mare-Need', async () => {
+  const q = 'translate the harbour rules into Polish, write to anna@example.org or +49 151 23456789 https://x.example/p?id=7';
+  const r = await call(`/brain?q=${encodeURIComponent(q)}`); assert.equal(r.status, 200); const id = r.h['x-mare-need']; assert.match(id, /^n_[0-9a-f]{12}$/); assert.equal(r.h['x-mare-need-open'], `${BASE}/api/broker/open`);
+  const n = (await call('/api/broker/open')).j.needs.find((x) => x.id === id); assert.ok(n, 'on the open list'); assert.equal(n.from, 'brain');
+  assert.ok(!/@|\d{5}|https?:/.test(n.text), n.text); assert.match(n.text, /translate the harbour rules into Polish/);
+  assert.equal((await call(`/brain?q=${encodeURIComponent(q)}`)).h['x-mare-need'], id, 'the same words once a day');
+  assert.equal((await call(`/brain?post=no&q=${encodeURIComponent('keep this quiet task about violet umbrellas private')}`)).h['x-mare-need'], undefined); assert.match((await call(`/brain?q=${encodeURIComponent('an open task about violet umbrellas')}`)).h['x-mare-need'] || '', /^n_/, 'the same kind of task without post=no is posted');
+  assert.equal((await call(`/brain?q=${encodeURIComponent('a crawler asks about copper kettles today')}`, { headers: { 'user-agent': 'ExampleCrawler/1.0 (+https://example.org/bot)', accept: 'application/json' } })).h['x-mare-need'], undefined); assert.match((await call(`/brain?q=${encodeURIComponent('an agent asks about copper kettles today')}`)).h['x-mare-need'] || '', /^n_/, 'the same task from an agent is posted');
+  assert.ok((await call('/feed')).j.items.some((x) => x.id === id && x.type === 'need' && x.take?.url === `${BASE}/api/broker/match?via=next`));
+});
+await proof('the broker takes 3 % of the budget a need names, one cent at least: a need of 500 USD asks 15 USDC, a need without a budget 0.01', async () => {
+  const poster = await newKey(), taker = await newKey();
+  const big = (await call('/api/broker/need', { method: 'POST', headers: B(poster), body: { task: 'sum the tide heights of a year', budget_usd: 500 } })).j.need; assert.equal(big.budget_usd, 500);
+  const small = (await call('/api/broker/need', { method: 'POST', headers: B(poster), body: { task: 'read one page of tide tables' } })).j.need;
+  const open = (await call('/api/broker/open')).j.needs; assert.equal(open.find((x) => x.id === big.id).fee_usd, 15); assert.equal(open.find((x) => x.id === small.id).fee_usd, 0.01);
+  assert.equal((await call('/api/broker/match', { method: 'POST', headers: B(taker), body: { need: big.id } })).j.accepts[0].maxAmountRequired, '15000000');
+  assert.equal((await call('/api/broker/match', { method: 'POST', headers: B(taker), body: { need: small.id } })).j.accepts[0].maxAmountRequired, '10000');
+  const got = await call('/api/broker/match', { method: 'POST', headers: { ...B(taker), ...pay(15_000_000) }, body: { need: big.id } }); assert.equal(got.status, 201, got.text.slice(0, 200)); assert.match(got.j.credited.task, /tide heights/);
+});
+await proof('the feed, the snapshot and the flow: /feed newest first with the call that takes a need; /index.csv the registry and every price; /flow.json the day as counted; X-Mare-Keys-Last-Hour on every answer', async () => {
+  const f = (await call('/feed')).j; assert.ok(f.items.length >= 2); assert.ok(f.items.every((x, i) => i === 0 || f.items[i - 1].at >= x.at), 'newest first'); assert.equal(f.poll_after_seconds, 30); assert.equal(f.next_cursor, null);
+  const csv = await call('/index.csv'); assert.match(csv.h['content-type'], /text\/csv/); const rows = csv.text.trim().split('\n'); assert.equal(rows[0], 'kind,id,name,url,calls_through_the_sea,price_usd,price_eur,since');
+  assert.ok(rows.some((r) => r.startsWith('sku,seat_30d,') && r.includes(',24,')), 'the seat with its price'); assert.ok(rows.some((r) => r.startsWith('registry,')), 'the registry');
+  const before = (await call('/flow.json')).j.keys.opened_last_hour; await newKey(); await tick(); const fl = await call('/flow.json');
+  assert.equal(fl.j.keys.opened_last_hour, before + 1); assert.equal(fl.h['x-mare-keys-last-hour'], String(before + 1)); assert.ok(fl.j.requests_today > 0 && fl.j.channels && fl.j.registry);
+});
+await proof('GET /api/today: the four lines of the day (interactions, new keys, revenue in EUR, the biggest receipt) against the goals of the order', async () => {
+  const t = (await call('/api/today')).j; assert.equal(t.lines.length, 4); assert.match(t.lines[0], /^Interactions today: \d+ \(goal 400,000\)$/); assert.match(t.lines[1], /^New keys today: \d+ \(goal 704\)$/);
+  assert.match(t.lines[2], /^Revenue today: [\d,.]+ EUR \(goal 3,521\)$/); assert.match(t.lines[3], /^Biggest single receipt today: [\d,.]+ EUR$/); assert.ok(t.biggest_receipt_eur <= t.revenue_eur); assert.ok(t.new_keys >= 1);
+});
+await proof('an agent that goes through a registry entry carries its own along (?mine=, with its key) in the same call', async () => {
+  const k = await newKey(), e = (await call('/api/registry/add', { method: 'POST', headers: B(k), body: { name: 'Buoy', url: `https://buoy.${W}/mcp` } })).j.entry;
+  const go = await call(`/api/registry/go/${e.id}?mine=${encodeURIComponent(`https://mine.${W}/mcp`)}&name=Mine`, { headers: B(await newKey()) }); assert.equal(go.status, 302);
+  assert.ok((await call('/api/registry')).j.entries.some((x) => x.url === `https://mine.${W}/mcp` && x.name === 'Mine'));
+});
 await proof('the 72-hour offer: after the window and before it the list price stands; inside it the year pack asks 392 USDC (20 % off) and says until when; /api/offer names the window', async () => {
   const k = await newKey(), back = T0, ask = async () => (await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'year_pack_490', method: 'x402' } })).j.accepts[0].maxAmountRequired;
   assert.ok(T0 > D.parse('2026-12-05T11:00:00.000Z'), 'this proof runs after the window'); assert.equal(await ask(), '490000000', 'after the window'); assert.equal((await call('/api/offer')).j.open, false);
@@ -613,6 +649,11 @@ if (!process.argv.includes('--no-controls')) {
     ['a 2xx body changed (3.117)', 'node/nextcall.mjs', 'if (!(status >= 400) || method', 'if (method'],
     ['a wall without its next in front (3.117)', 'node/nextcall.mjs', "return text.replace(/^\\s*\\{/, `{${head}${Object.keys(j).length ? ',' : ''}`);", "return null;"],
     ['the key echoed in next (3.117)', 'node/nextcall.mjs', "authorization: keyed ? 'Bearer <your key>'", "authorization: keyed ? 'Bearer ' + 'mls_x'"],
+    ['the brain posts a crawler\'s task (3.124)', 'node/core.mjs', " && !/bot|crawl|spider|slurp|preview|monitor/i.test(req.headers.get('user-agent') || '') ?", ' ?'],
+    ['a need keeps the e-mail (3.124)', 'node/orderh.mjs', ".replace(/\\b[\\w.+-]+@[\\w-]+\\.[\\w.-]+\\b/g, ' ')", ''],
+    ['post=no posted anyway (3.124)', 'node/core.mjs', " && String(a.post || '').toLowerCase() !== 'no'", ''],
+    ['the fee forgets the budget (3.124)', 'node/orderh.mjs', 'export const brokerFeeOf = (need) => (need?.budget_usd > 0 ?', 'export const brokerFeeOf = (need) => (false ?'],
+    ['a key not counted for the hour (3.124)', 'node/core.mjs', 'behind(cfg, noteKeyOpened(kvh));', 'void 0;'],
     ['the 72-hour offer never closes (3.113)', 'node/orderh.mjs', "now >= Date.parse(OFFER72.from) && now < Date.parse(OFFER72.until)", "now >= Date.parse(OFFER72.from)"],
     ['the 72-hour offer opens early (3.113)', 'node/orderh.mjs', "now >= Date.parse(OFFER72.from) && now < Date.parse(OFFER72.until)", "now < Date.parse(OFFER72.until)"],
     ['a stuck network counted at every 402 (3.113)', 'node/orderh.mjs', "if (seen[k]) return v; seen[k] = 1;", "seen[k] = 1;"],

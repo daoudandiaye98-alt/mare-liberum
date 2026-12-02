@@ -121,7 +121,7 @@ const refDir = (() => {
 const VERSIONS = new Set();
 // (since 3.112) the reading a read leaves (node/readings.mjs) is named in the cite line and in the JSON answer: not the reader's text
 // (and the glove of 3.113, proven by tools/shop-proof.mjs: the three lines under a failed read of a site; cut first)
-const steady = (s) => { let t = String(s).replace(NEXT_FRONT, '').replace(/x-mare-next,x-mare-next-free,x-mare-deadline-seconds,?/g, '').replace(/\nWhy: [^\n]*\nWe would: [^\n]*\nNext: [^\n]*\n/g, '\n').replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
+const steady = (s) => { let t = String(s).replace(NEXT_FRONT, '').replace(/x-mare-next,x-mare-next-free,x-mare-deadline-seconds,(?:x-mare-keys-last-hour,?)?/g, '').replace(/\nWhy: [^\n]*\nWe would: [^\n]*\nNext: [^\n]*\n/g, '\n').replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
 // (since 26.11.2026, tools/reader-code-proof.mjs) code keeps its lines: inside a code block only the whitespace may differ
 // from the reference. A region is loosened only where it is a code block in both answers (a fence, a closing fence of its
 // sign, no other fence-like line between them) and both blocks open and close with the same lines; everything else,

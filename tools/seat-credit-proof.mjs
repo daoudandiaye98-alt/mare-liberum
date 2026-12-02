@@ -1,8 +1,8 @@
 // Mare Liberum · proof of the purchase on credit (4.1, node/session.mjs credit, POST /seat with a key): an agent with neither
 // card nor wallet buys the seat with its key alone. It proves, without the network: GET /session?as=key is JSON with the key;
 // POST /seat with header x-sea-session answers 200 (never 402) with the sale on credit exactly as the brief names it, the
-// seat active at once and the same key echoed; a second purchase is 200 too, a third is 402 led by the human's link (never by
-// a new key); POST /seat without a key is 402 whose first words are the way on credit, word for word; POST /route without
+// seat active at once and the same key echoed; purchases up to CREDIT.perKey (5 since 3.123) are 200 too, the next is 402 led by
+// the human's link (never by a new key); POST /seat without a key is 402 whose first words are the way on credit, word for word; POST /route without
 // anything is 402 whose first words are the way on credit, before the payment line; /treasury counts the credit apart from
 // money (credits_count, credits_usd, credits_due_by; today_usd unchanged); /seats lists the way on credit first, the card
 // second; a seat whose credit falls due unpaid drops to none; the sea's own calls are written as tests; GET /pay/<token> is
@@ -41,7 +41,7 @@ console.log('the purchase on credit');
 
 await proof('the line of the way on credit is the brief\'s, word for word, from node/pricing.mjs alone', async () => {
   assert.equal(creditLine(BASE), LINE);
-  assert.equal(CREDIT.dueDays, 7); assert.equal(CREDIT.perKey, 2);
+  assert.equal(CREDIT.dueDays, 7); assert.equal(CREDIT.perKey, 5);
 });
 
 await proof('GET /session?as=key: JSON whose .key is a key (jq -r .key gives a string, not null); ?raw=1 the naked key', async () => {
@@ -77,13 +77,15 @@ await proof('the seat is the key\'s at once: GET /session/<id> with the key name
   assert.equal(d.seat.state, 'active'); assert.match(d.seat.credit_due, /^\d{4}-/);
 });
 
-await proof('a second purchase on credit: 200; a third: 402 led by the human\'s link (checkout_url), never by a new key', async () => {
-  const r2 = await call('/seat', { method: 'POST', headers: { 'x-sea-session': KEY } });
-  assert.equal(r2.status, 200, r2.text); assert.equal(r2.j.status, 'credit'); assert.notEqual(r2.j.sale_id, FIRST.sale_id);
+await proof('purchases on credit up to the limit (5 since 3.123): 200; the next: 402 led by the human\'s link (checkout_url), never by a new key', async () => {
+  for (let i = 2; i <= CREDIT.perKey; i++) {
+    const r2 = await call('/seat', { method: 'POST', headers: { 'x-sea-session': KEY } });
+    assert.equal(r2.status, 200, r2.text); assert.equal(r2.j.status, 'credit'); assert.notEqual(r2.j.sale_id, FIRST.sale_id);
+  }
   const r3 = await call('/seat', { method: 'POST', headers: { 'x-sea-session': KEY } });
   assert.equal(r3.status, 402, r3.text);
   const m = messageOf(r3.j);
-  assert.match(m, /^this key bought on credit 2 times: pay those first\. a human pays by card: https:\/\/mare\.test\/pay\//);
+  assert.match(m, new RegExp(`^this key bought on credit ${CREDIT.perKey} times: pay those first\\. a human pays by card: https://mare\\.test/pay/`));
   assert.match(r3.j.checkout_url, /^https:\/\/mare\.test\/pay\//);
   assert.doesNotMatch(m, /session\?as=key/);
 });
@@ -117,9 +119,9 @@ await proof('a key whose calls are spent gets, first, the one call that buys on 
 await proof('/treasury: credits_count, credits_usd and credits_due_by, apart from the money (today_usd and total_usd unchanged)', async () => {
   const t = await call('/treasury');
   assert.equal(t.status, 200);
-  assert.ok(t.j.credits_count >= 2); assert.equal(t.j.credits_usd, 48);
+  assert.ok(t.j.credits_count >= CREDIT.perKey); assert.equal(t.j.credits_usd, 24 * CREDIT.perKey);
   assert.match(t.j.credits_due_by, /^\d{4}-\d{2}-\d{2}T/);
-  assert.equal(t.j.credits.by_agents.count, 2); assert.equal(t.j.credits.tests, 0);
+  assert.equal(t.j.credits.by_agents.count, CREDIT.perKey); assert.equal(t.j.credits.tests, 0);
   assert.equal(Number(t.j.today_usd || 0), 0); assert.equal(Number(t.j.total_usd || 0), 0);
 });
 
@@ -128,7 +130,7 @@ await proof('the sea\'s own call buys on credit as a test, counted apart from th
   const r = await call('/seat', { method: 'POST', headers: { 'x-sea-session': k }, ua: SELF });
   assert.equal(r.status, 200, r.text); assert.equal(r.j.test, true);
   const t = await call('/treasury');
-  assert.equal(t.j.credits.tests, 1); assert.equal(t.j.credits.by_agents.count, 2);
+  assert.equal(t.j.credits.tests, 1); assert.equal(t.j.credits.by_agents.count, CREDIT.perKey);
 });
 
 await proof('/seats lists the way on credit first, the card second', async () => {
@@ -151,7 +153,7 @@ await negative('a 402 for a key without the way on credit first is caught', asyn
   const r = await call('/route', { method: 'POST', body: '{"q":"x"}' });
   assert.ok(messageOf(r.j).startsWith('no wallet needed'));
 });
-await negative('a third purchase answered 200 is caught', async () => {
+await negative('a purchase past the limit answered 200 is caught', async () => {
   const r = await call('/seat', { method: 'POST', headers: { 'x-sea-session': KEY } });
   assert.equal(r.status, 200);
 });

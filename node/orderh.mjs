@@ -140,14 +140,15 @@ export const BROKER = Object.freeze({ fee_usdc: 0.01, keepDays: 7, max: 300 });
 export async function brokerPut(kv, kind, keyId, a) {
   const text = clip(a.task || a.text || a.note, 500), id = `${kind === 'offer' ? 'o' : 'n'}_${randomBytes(6).toString('hex')}`;
   if (kind === 'need' && !text) return { error: 'send task: what should be done (500 characters at most)', code: 'bad_task' };
-  const rec = { id, kind, by: keyId, text, kinds: Array.isArray(a.kinds) ? a.kinds.slice(0, 8).map((x) => clip(x, 30)) : [], capacity: kind === 'offer' ? Math.max(1, Math.min(10_000, Math.round(Number(a.capacity) || 1))) : null, at: new Date().toISOString(), status: 'open' };
+  const budget = kind === 'need' && Number(a.budget_usd) > 0 ? Math.min(1_000_000, Math.round(Number(a.budget_usd) * 100) / 100) : null;
+  const rec = { id, kind, by: keyId, text, kinds: Array.isArray(a.kinds) ? a.kinds.slice(0, 8).map((x) => clip(x, 30)) : [], capacity: kind === 'offer' ? Math.max(1, Math.min(10_000, Math.round(Number(a.capacity) || 1))) : null, at: new Date().toISOString(), status: 'open', ...(budget ? { budget_usd: budget } : {}), ...(a.from === 'brain' ? { from: 'brain' } : {}) };
   await bump(kv, 'broker:all', BROKER.keepDays * DAY, (v) => { const l = (v.list || []).filter((x) => Date.now() - Date.parse(x.at) < BROKER.keepDays * DAY * 1000).slice(-BROKER.max + 1); return { list: [...l, rec] }; });
   return { [kind]: { ...rec, by: undefined }, open: '/api/broker/open' };
 }
 export async function brokerOpen(kv, keyId = null) {
-  const l = ((await kv.get('broker:all')) || {}).list || [], pub = (x) => ({ id: x.id, kind: x.kind, text: x.text, kinds: x.kinds, capacity: x.capacity, at: x.at, status: x.status, ...(keyId && (x.by === keyId || x.taker === keyId) ? { mine: true, ...(x.taker ? { taker: x.taker, task: x.text } : {}) } : {}) });
+  const l = ((await kv.get('broker:all')) || {}).list || [], pub = (x) => ({ id: x.id, kind: x.kind, text: x.text, kinds: x.kinds, capacity: x.capacity, at: x.at, status: x.status, ...(x.budget_usd ? { budget_usd: x.budget_usd } : {}), ...(x.kind === 'need' ? { fee_usd: brokerFeeOf(x) } : {}), ...(x.from ? { from: x.from } : {}), ...(keyId && (x.by === keyId || x.taker === keyId) ? { mine: true, ...(x.taker ? { taker: x.taker, task: x.text } : {}) } : {}) });
   return { needs: l.filter((x) => x.kind === 'need' && x.status === 'open').map(pub), offers: l.filter((x) => x.kind === 'offer' && x.status === 'open').map(pub), mine: keyId ? l.filter((x) => x.by === keyId || x.taker === keyId).map(pub) : undefined,
-    fee: `${BROKER.fee_usdc} USDC per matched task, paid by the key that takes it (x402)`, how: ['POST /api/broker/offer {"capacity":<tasks>,"kinds":[...]} with your key: quota you have left', 'POST /api/broker/need {"task":"..."} with your key: work you cannot do now', 'POST /api/broker/match {"need":"n_..."} with your key and an x402 payment of 0.01 USDC: take a need'] };
+    fee: `3 % of the budget a need names, ${BROKER.fee_usdc} USDC at least, paid by the key that takes it (x402)`, how: ['POST /api/broker/offer {"capacity":<tasks>,"kinds":[...]} with your key: quota you have left', 'POST /api/broker/need {"task":"...","budget_usd":<optional>} with your key: work you cannot do now', 'POST /api/broker/match {"need":"n_..."} with your key and an x402 payment of its fee_usd: take a need'] };
 }
 export const brokerFind = async (kv, id) => (((await kv.get('broker:all')) || {}).list || []).find((x) => x.id === id) || null;
 export const brokerTake = (kv, id, keyId) => bump(kv, 'broker:all', BROKER.keepDays * DAY, (v) => ({ list: (v.list || []).map((x) => (x.id === id && x.status === 'open' ? { ...x, status: 'matched', taker: keyId, matched_at: new Date().toISOString() } : x)) })).then((v) => (v.list || []).find((x) => x.id === id));
@@ -178,3 +179,34 @@ export const gloveHeaders = (g) => ({ 'x-mare-glove-why': clip(g.why, 200), 'x-m
 export const gloveLines = (g) => `Why: ${g.why}\nWe would: ${g.would}\nNext: ${g.next}\n`;
 export const GLOVE_EXPOSE = 'x-mare-glove-why,x-mare-glove-would,x-mare-glove-next,x-mare-glove-ask';
 export const monthPagesOf = async (kv, keyId, month = monthOf()) => ((await kv.get(`st:${keyId}:${month}`)) || {}).pages || 0;
+
+// ------------------------------------------------------------------ the order "Der Strom", blocks 2 to 6 (since 3.124)
+// B2: a task the brain has no answer for becomes an open need of the broker, in the words of the task without what could name
+// someone (no addresses, no e-mail, no numbers of five digits or more); once a day for the same words; ?post=no keeps it private
+export function needWords(q) {
+  const t = String(q ?? '').replace(/https?:\/\/\S+/gi, ' ').replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, ' ').replace(/\+?\d[\d\s().-]{4,}\d/g, ' ').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  return (t.match(/\p{L}{2,}/gu) || []).length >= 2 && t.length >= 8 ? t : null;
+}
+export async function needFromBrain(kv, q) {
+  const words = needWords(q); if (!words) return null;
+  const k = `needq:${dayOf()}:${h12(words.toLowerCase())}`, was = await kv.get(k); if (was) return { id: was, again: true };
+  const v = await brokerPut(kv, 'need', 'brain', { task: words, from: 'brain' }); if (!v?.need?.id) return null;
+  await kv.set(k, v.need.id, 2 * DAY); return { id: v.need.id, again: false };
+}
+// B3: keys opened in the last hour (the newest 2,000 openings, one list)
+export async function noteKeyOpened(kv, t = Date.now()) { await bump(kv, 'keys:recent', 2 * DAY, (v) => ({ at: [t, ...(v.at || []).filter((x) => t - x < 3_600_000)].slice(0, 2000) })); }
+export const keysLastHour = async (kv, t = Date.now()) => (((await kv.get('keys:recent')) || {}).at || []).filter((x) => t - x < 3_600_000).length;
+// B4: the feed, newest first: open needs, offers of quota left and the entries of the open registry, 50 a page
+export async function feedOf(kv, { base, cursor = null, limit = 50 }) {
+  const b = String(base || '').replace(/\/+$/, ''), bl = ((await kv.get('broker:all')) || {}).list || [], reg = Object.values(((await kv.get('reg:all')) || {}).entries || {});
+  const items = [
+    ...bl.filter((x) => x.status === 'open').map((x) => ({ type: x.kind, id: x.id, at: x.at, text: x.text, ...(x.budget_usd ? { budget_usd: x.budget_usd } : {}), ...(x.from ? { from: x.from } : {}), take: x.kind === 'need' ? { method: 'POST', url: `${b}/api/broker/match?via=next`, body: { need: x.id }, price_usd: brokerFeeOf(x), expect_status: 201 } : undefined })),
+    ...reg.map((x) => ({ type: 'entry', id: x.id, at: x.added, text: `${x.name}: ${x.description || x.url}`, url: x.url, calls: x.calls || 0, go: `${b}/api/registry/go/${x.id}` })),
+  ].sort((a, c) => (a.at < c.at ? 1 : a.at > c.at ? -1 : a.id < c.id ? 1 : -1));
+  const from = cursor ? items.findIndex((x) => `${x.at}|${x.id}` === cursor) + 1 : 0, page = items.slice(Math.max(0, from), Math.max(0, from) + limit), last = page[page.length - 1];
+  return { items: page, next_cursor: page.length === limit && last ? `${last.at}|${last.id}` : null, next: last && page.length === limit ? `${b}/feed?cursor=${encodeURIComponent(`${last.at}|${last.id}`)}` : null, poll_after_seconds: 30, total: items.length,
+    rule: 'newest first: open needs of the broker (with the call that takes them), offers of quota left, entries of the open registry; poll again after poll_after_seconds, from the top' };
+}
+// B5: the broker's fee is 3 % of the budget a need names, one cent at least
+export const BROKER_SHARE = 0.03;
+export const brokerFeeOf = (need) => (need?.budget_usd > 0 ? Math.max(0.01, Math.round(need.budget_usd * BROKER_SHARE * 100) / 100) : BROKER.fee_usdc);
