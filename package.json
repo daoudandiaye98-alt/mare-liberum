@@ -55,6 +55,7 @@
     "proof:december": "node tools/december-proof.mjs",
     "proof:week": "node tools/week-proof.mjs",
     "proof:amazon": "node tools/amazon-proof.mjs",
+    "proof:trust": "node tools/trust-proof.mjs",
     "proof:book": "node tools/book-proof.mjs",
     "proof:toll": "node tools/toll-proof.mjs",
     "proof:reader": "node tools/reader-compat-proof.mjs",

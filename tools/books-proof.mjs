@@ -816,6 +816,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   // (and the shop of 3.103, proven by tools/shop-proof.mjs: the paragraph of /pricing in HTML and Markdown, the paragraph of
   // llms.txt, § 5b of terms and AGB with its line in their contents, the orders in the privacy notice and their row; cut first)
   .replace(/\n<p id="buy"><b>Buying without a browser\.<\/b>[\s\S]*?<\/p>/g, '')
+  // (and the self-report of 3.110, proven by tools/trust-proof.mjs: its paragraph of llms.txt; cut first)
+  .replace(/\n\nWho runs it \(since 3\.110\): [^\n]*/g, '')
   // (and the shop of 3.106: the paragraph "More ways to buy" of /pricing in HTML and Markdown and its line of llms.txt; cut first)
   .replace(/\n<p id="more"><b>More ways to buy\.<\/b>[\s\S]*?<\/p>/g, '')
   .replace(/\n\n\*\*More ways to buy\.\*\*[^\n]*/g, '')
