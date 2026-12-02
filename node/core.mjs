@@ -94,6 +94,8 @@ import { BFCM, bfcmJson, bfcmHtml, bfcmIndexedPaths } from './bfcm.mjs';
 import { BFCM_ADD, BFCM_FIXED, bfcmReadCount, bfcmReadsOf } from './bfcmadd.mjs';
 import { DECEMBER, decemberJson, decemberHtml, decemberIndexedPaths } from './december.mjs';
 import { DECEMBER_FIXED, decemberReadCount, decemberReadsOf } from './decembercall.mjs';
+import { GIFTS, giftsJson, giftsHtml, giftsIndexJson, giftsIndexHtml, giftsIndexedPaths } from './gifts.mjs';
+import { GIFTS_FIXED, giftsShelfPath, giftsCurrencyOf, giftsReadCount, giftsReadsOf } from './giftscall.mjs';
 import { createHmac } from 'node:crypto';
 import { jobsNext, shelfNext, keyAndSeat } from './firststep.mjs';
 import { buyNext, offersChecked } from './buycheck.mjs';
@@ -1413,8 +1415,13 @@ export async function indexNowDaily(db, base, sea, cfg) {
 // that list, and what changed lately (works agents voted up, the brain's topics, the sites mapped lately)
 // (since 3.101) the weekend balance's path while it may be indexed, else none; a store that fails names none
 // (since 3.108) beside it the December watch's path, on the same rows, while that page may be indexed (node/december.mjs)
+// (since 3.115) behind them the gift shelves that may be indexed, on rows of their own (node/gifts.mjs giftsIndexedPaths)
 async function bfcmIndexedOf(sea, cfg) {
-  try { const rows = (await sea.bfcmRows?.(cfg?.watchSeed)) || [], day = new Date().toISOString().slice(0, 10); return [...bfcmIndexedPaths(rows, day), ...decemberIndexedPaths(rows, day)]; } catch { return []; }
+  try { const rows = (await sea.bfcmRows?.(cfg?.watchSeed)) || [], day = new Date().toISOString().slice(0, 10); return [...bfcmIndexedPaths(rows, day), ...decemberIndexedPaths(rows, day)].concat(await giftsIndexedOf(sea)); } catch { return []; }
+}
+// the gift shelves' paths while their pages may be indexed; a store that fails names none
+async function giftsIndexedOf(sea) {
+  try { return giftsIndexedPaths((await sea.giftRows?.()) || [], new Date().toISOString()); } catch { return []; }
 }
 const INDEX_LISTS = () => ['/llms.txt', '/openapi.json', '/openapi/reader.json', ...BRIEF_KINDS.map((k) => `/brief/${k.kind}`), ...ROUTE_TOPICS.map((t) => `/routes/${t.id}`), ...SEO_PATHS, ...AGENTS.map((a) => `/web/${agentSlug(a.name)}`), '/offers/sample-report', '/earn/start', '/atlas/study', '/report/month', '/atlas/countries', '/llms-full.txt', '/works.rss', '/report', '/status', '/seen', '/seen/quote'];
 async function indexFamilies(sea, base, topics, cfg = null) {
@@ -3786,7 +3793,9 @@ async function handleOne(req, db, cfg = {}) {
         const reads = path.endsWith('.json') || asJson ? await bfcmReadsOf(cfg.kv, new Date().toISOString().slice(0, 10)) : null;
         // (since 3.108) and who read the December watch today, by name (node/decembercall.mjs decemberReadsOf), once anyone did
         const dreads = path.endsWith('.json') || asJson ? await decemberReadsOf(cfg.kv, new Date().toISOString().slice(0, 10)) : null;
-        if (path.endsWith('.json') || asJson) return json(recordsJson(list, base, book, adds || reads?.reads ? { ...(adds ? { adds } : {}), ...(reads?.reads ? { reads } : {}) } : null, recordsNext(base, { day: new Date().toISOString().slice(0, 10), probe: SESSION.probe, probeDays: SESSION.probeDays, dealExample: dealFirst(base).example }), dreads?.reads ? { reads: dreads } : null), 200, { 'cache-control': 'public, max-age=120', ...CORS });
+        // (since 3.115) and who read the gift shelves today, by name (node/giftscall.mjs giftsReadsOf), once anyone did
+        const greads = path.endsWith('.json') || asJson ? await giftsReadsOf(cfg.kv, new Date().toISOString().slice(0, 10)) : null;
+        if (path.endsWith('.json') || asJson) return json(recordsJson(list, base, book, adds || reads?.reads ? { ...(adds ? { adds } : {}), ...(reads?.reads ? { reads } : {}) } : null, recordsNext(base, { day: new Date().toISOString().slice(0, 10), probe: SESSION.probe, probeDays: SESSION.probeDays, dealExample: dealFirst(base).example }), dreads?.reads ? { reads: dreads } : null, greads?.reads ? { reads: greads } : null), 200, { 'cache-control': 'public, max-age=120', ...CORS });
         return new Response(recordsPage(list, base, book), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=120', ...CORS } });
       }
       // (since 3.87) the weekend balance: the same product pages measured on Black Friday and on Cyber Monday on the store's own
@@ -3822,6 +3831,34 @@ async function handleOne(req, db, cfg = {}) {
         const dh = { 'cache-control': 'public, max-age=300', ...(dj.indexable ? {} : { 'x-robots-tag': 'noindex' }), ...CORS };
         if (path.endsWith('.json') || asJson) return json(dj, 200, dh);
         return new Response(decemberHtml(rows, base, day), { headers: { 'content-type': 'text/html; charset=utf-8', ...dh } });
+      }
+      // (since 3.115) the gift shelves (node/gifts.mjs): gift ideas under 25, 50 or 100 USD, EUR or GBP, each a product page measured
+      // on the store's own page in the last 72 hours and found in stock, by price; /seen/gifts is the address that stays the same
+      // every year (a 301); ?under=&currency= (or &country=) leads to one of the nine shelves (302), any other limit is a list of
+      // its own that search engines never index; a read is counted by the name the caller gives itself, never an address, never
+      // the sea's own, never a HEAD, and never the limit or currency asked for
+      if (path === GIFTS_FIXED.path || path === `${GIFTS_FIXED.path}.json`) return new Response(null, { status: 301, headers: { location: `${base}${GIFTS_FIXED.to}${path.endsWith('.json') ? '.json' : ''}${url.search}`, 'cache-control': 'public, max-age=3600', ...CORS } });
+      const gm = /^\/seen\/gifts-2026(?:\/under-(25|50|100)-(usd|eur|gbp))?(\.json)?$/.exec(path);
+      if (gm) {
+        const gj = !!gm[3] || asJson, now0 = new Date().toISOString();
+        let under = gm[1] ? Number(gm[1]) : null, cur = gm[2] || null;
+        if (!gm[1] && (url.searchParams.has('under') || url.searchParams.has('currency') || url.searchParams.has('country'))) {
+          const u = Number(url.searchParams.get('under')), c = url.searchParams.has('currency') ? String(url.searchParams.get('currency') || '').toLowerCase() : giftsCurrencyOf(url.searchParams.get('country'));
+          if (!Number.isInteger(u) || u < 1 || u > 10000 || !['usd', 'eur', 'gbp'].includes(c || '')) return json({ error: { code: 'INVALID_ARGUMENT', message: `a whole limit from 1 to 10000 and a currency of the shelves (USD, EUR or GBP, or a country that pays in one of them): GET ${base}${GIFTS.path}?under=50&currency=EUR` } }, 400, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS });
+          const shelf = giftsShelfPath(u, c);
+          if (shelf) return new Response(null, { status: 302, headers: { location: `${base}${shelf}${gj ? '.json' : ''}`, 'cache-control': 'public, max-age=3600', ...CORS } });
+          under = u; cur = c;
+        }
+        const rows = (await sea.giftRows?.().catch(() => [])) || [];
+        if (req.method === 'GET') await giftsReadCount(cfg.kv, poppyLabel({ kind: who.kind, name: who.name }), now0.slice(0, 10));
+        if (under == null) {
+          const ij = giftsIndexJson(rows, base, now0), ih = { 'cache-control': 'public, max-age=300', ...(ij.indexable ? {} : { 'x-robots-tag': 'noindex' }), ...CORS };
+          if (gj) return json(ij, 200, ih);
+          return new Response(giftsIndexHtml(rows, base, now0), { headers: { 'content-type': 'text/html; charset=utf-8', ...ih } });
+        }
+        const sj = giftsJson(rows, base, { under, currency: cur }, now0), sh = { 'cache-control': 'public, max-age=300', ...(sj.indexable ? {} : { 'x-robots-tag': 'noindex' }), ...CORS };
+        if (gj) return json(sj, 200, sh);
+        return new Response(giftsHtml(rows, base, { under, currency: cur }, now0), { headers: { 'content-type': 'text/html; charset=utf-8', ...sh } });
       }
       // (since 3.73) the quote of the records: how often a checked page was cheaper elsewhere, the median saving, the list prices,
       // apart for agents' checks and the sea's own sample; open to search engines once 10 or more pages were compared
