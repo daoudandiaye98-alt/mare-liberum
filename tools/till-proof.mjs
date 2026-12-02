@@ -332,11 +332,12 @@ await proof('a sale and a sample stand apart in the treasury: today_paid counts 
   const t = await ledger.treasury(); assert.equal(t.today_free, 2); assert.equal(t.today_paid, 1); assert.equal(t.today_usd_unconfirmed, 0.02); assert.equal(t.today_usd, 0); assert.deepEqual(t.last_5.map((x) => x.q), ['three']);
   const tr = await call('/treasury', { ledger }); assert.equal(tr.j.today_free, 2); assert.equal(tr.j.today_paid, 1); assert.match(tr.j.read, /today_free the free samples/);
 });
-await proof('samples are paced (60 an hour per address, then 429 with Retry-After and the free brain) and rest with the till', async () => {
+await proof('samples are paced (60 an hour per address, then 402 with the price of the full list, Retry-After and the free brain; since 3.122) and rest with the till', async () => {
   const ledger = createLedger({}), ip = { 'x-forwarded-for': '198.51.100.77' };
   const at = async () => (await handle(new Request(`${BASE}/route?q=pace&free=true`, { method: 'POST', headers: { accept: 'application/json', 'user-agent': 'proof-agent/1.0', ...ip } }), db, { base: BASE, pay: PAY, ledger, waitUntil: () => {} }));
   let last; for (let i = 0; i < 61; i++) last = await at();
-  assert.equal(last.status, 429); assert.ok(Number(last.headers.get('retry-after')) > 0); assert.match((await last.json()).brain, /\/brain\?q=pace/);
+  assert.equal(last.status, 402); assert.ok(Number(last.headers.get('retry-after')) > 0); assert.ok(last.headers.get('payment-required'), 'the x402 terms in the header');
+  const lj = await last.json(); assert.match(lj.brain, /\/brain\?q=pace/); assert.equal(lj.error.code, 'RESOURCE_EXHAUSTED'); assert.ok(lj.accepts?.length && lj.amount_usd, 'the price of the full list');
   const { immune } = await import('../node/immune.mjs');
   immune.set({ mode: 'normal', rest: ['till'] }); try { assert.equal((await call('/route?q=x&free=true', { method: 'POST' })).status, 503); } finally { immune.set({ mode: 'normal', rest: [] }); }
 });

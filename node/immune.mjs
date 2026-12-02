@@ -23,7 +23,9 @@ const MODES = ['normal', 'calm', 'shelter'];
 const PACE = { perMinute: 900, burst: 300 }, SHELTER_PACE = { perMinute: 180, burst: 90 };
 const SITE_PACE = { perMinute: 240, burst: 120 };
 // the doors that cost the node real work weigh more in an address's pace than a page that lies ready
-const COST = [[/^\/(search|review|join)(\/|$)/, 10], [/^\/(mcp|a2a|earn)(\/|$)/, 5], [/^\/(r|read)(\/|$)/, 5]];
+// (since 3.122) the reader weighs 5 (/r/<url>, /read?url=), the reading pages it left (/read/<id>, node/readings.mjs) lie ready and weigh 1
+// like an entry page: a crawler walks the archive at the pace of a page, not of a read (the traffic order, block 6)
+const COST = [[/^\/(search|review|join)(\/|$)/, 10], [/^\/(mcp|a2a|earn)(\/|$)/, 5], [/^\/r(\/|$)|^\/read$/, 5]];
 const costOf = (path) => (COST.find(([re]) => re.test(path)) || [0, 1])[1];
 // searching the whole sea is the heaviest thing a caller can ask for; all callers together get this much of it
 const SEARCH_PACE = { perMinute: 150, burst: 50 };
