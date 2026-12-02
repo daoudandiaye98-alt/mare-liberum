@@ -19,10 +19,13 @@
 //            /deal?url=<that page>, free); the balance is open to search engines through INDEX_LISTS and /sitemaps/seen.xml only
 //            while it is indexable (bfcmIndexedPaths); /seen/bfcm is the address that stays the same every year (node/bfcmadd.mjs
 //            BFCM_FIXED, a 301 to this year's balance)
+//   since    (since 3.108, "Die Dezember-Wache") after Cyber Monday one sentence under the verdict, and since_cyber_monday in the
+//            JSON, name the December watch (node/december.mjs): what the same pages did since, measured daily
 // Everything here is pure: node/lens.mjs gathers the rows (bfcmRows), node/core.mjs serves the page and its JSON.
 import { SEEN, pageKit } from './seen.mjs';
 import { AMAZON } from './commission.mjs';
 import { BFCM_ADD, BFCM_FIXED, bfcmAddOpen, bfcmAddCall, bfcmAddSentence, bfcmAddedLine } from './bfcmadd.mjs';
+import { DECEMBER_FIXED, decemberOn } from './decembercall.mjs';
 
 export const BFCM = Object.freeze({ path: `${SEEN.path}/bfcm-2026`, bf: '2026-11-27', sat: '2026-11-28', sun: '2026-11-29', cm: '2026-11-30', until: '2027-01-15', min: 10 });
 
@@ -113,6 +116,7 @@ export function bfcmJson(rows, base, day, again = null, added = null) {
     headline: bfcmHeadline(b), lead: bfcmLead(b), ...(aline ? { again: { ...again, line: aline } } : {}), ...b, lines: b.lines.map(rl), ...(b.weekend_only ? { weekend_only: { ...b.weekend_only, lines: b.weekend_only.lines.map(rl) } } : {}),
     how: HOW, indexable: bfcmIndexable(b), license: 'https://creativecommons.org/licenses/by/4.0/', page: `${b0}${BFCM.path}`, every_year: `${b0}${BFCM_FIXED.path}`, records: `${b0}${SEEN.path}`, check_one: `${b0}/deal?url=<product page>`,
     ...(bfcmAddOpen(day) ? { add: { call: bfcmAddCall(b0), until: BFCM_ADD.until, per_day: BFCM_ADD.perNet, line: bfcmAddSentence(b0) } } : {}),
+    ...(decemberOn(day) ? { since_cyber_monday: `${b0}${DECEMBER_FIXED.path}` } : {}),
   };
 }
 
@@ -128,7 +132,7 @@ export function bfcmHtml(rows, base, day, again = null, added = null) {
   return `${head(`${H} | Mare Liberum`, lead, `${b0}${BFCM.path}`, `${robots}<link rel="alternate" type="application/json" href="${esc(`${b0}${BFCM.path}.json`)}">${ld(data)}`)}
 <body><main><h1>${esc(H)}</h1>
 <p class="lead">${esc(lead)}</p>
-${added?.ok ? `<p id="added"><b>${esc(bfcmAddedLine(added))}</b></p>\n` : ''}${aline ? `<p id="again">${esc(aline)}</p>\n` : ''}${b.lines.length ? `<table><thead><tr><th>Product</th><th>Black Friday</th>${sat ? '<th>Sat</th>' : ''}${sun ? '<th>Sun</th>' : ''}<th>Cyber Monday</th><th>Change</th>${after ? `<th>Lowest since</th>` : ''}</tr></thead><tbody>${b.lines.map(row).join('')}</tbody></table>` : ''}
+${added?.ok ? `<p id="added"><b>${esc(bfcmAddedLine(added))}</b></p>\n` : ''}${aline ? `<p id="again">${esc(aline)}</p>\n` : ''}${decemberOn(day) ? `<p id="since">What happened since? Measured daily: <a href="${DECEMBER_FIXED.path}">${esc(b0)}${DECEMBER_FIXED.path}</a></p>\n` : ''}${b.lines.length ? `<table><thead><tr><th>Product</th><th>Black Friday</th>${sat ? '<th>Sat</th>' : ''}${sun ? '<th>Sun</th>' : ''}<th>Cyber Monday</th><th>Change</th>${after ? `<th>Lowest since</th>` : ''}</tr></thead><tbody>${b.lines.map(row).join('')}</tbody></table>` : ''}
 ${wk.length ? `\n<h2 id="weekend">Measured over the weekend (no Black Friday price)</h2><p>${esc(`${pages(wk.length)} that agents added after Black Friday, measured on the store's own page each day until Cyber Monday; never counted as cheaper, dearer or unchanged.`)}</p><table><thead><tr><th>Product</th><th>Sat</th><th>Sun</th><th>Cyber Monday</th></tr></thead><tbody>${wk.map(wrow).join('')}</tbody></table>` : ''}
 <p><small>${esc(HOW)}</small></p>
 ${bfcmAddOpen(day) ? `<h2 id="add">Waiting for Cyber Monday? Add the page</h2><p>${esc(bfcmAddSentence(b0))}</p>\n` : ''}<h2>Check a price before your person buys</h2><p>The same check, for any product page, free and without an account:</p>

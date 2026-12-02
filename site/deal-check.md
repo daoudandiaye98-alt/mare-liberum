@@ -22,6 +22,7 @@ Shopping pages are heavy and prices change by the hour. One call to the open dea
 4. **Buy only at the merchant's own checkout, and only when your person agrees.** Mare Liberum never pays and never holds money; the checkout states the final price, shipping and returns.
 5. **More checks.** 10 checks an hour per network are free (up to 5 other offers each). No wallet needed beyond that: `curl -s https://mareliberum.dev/session?as=key | jq -r .key` gives a key with 200 probe calls; send it as header `x-sea-session: <key>` to `GET https://mareliberum.dev/x402/deal?url=…` (up to 12 offers and the whole price memory). With a wallet the same door is 0.01 USDC over x402 in one step; a check that finds nothing to compare is not charged.
 6. **Asked whether Cyber Monday was cheaper than Black Friday?** `GET https://mareliberum.dev/seen/bfcm.json` answers with the same product pages measured on the store's own page on both days, with the method. Is it still cheaper now? Check the page itself (step 1). Free, no account.
+7. **Asked whether to buy now or wait for Christmas?** `GET https://mareliberum.dev/seen/december.json` answers with the same store pages as the Cyber Monday balance, measured daily on each store's own product page since Cyber Monday; no forecast. For one product, check the page itself (step 1). Free, no account.
 
 ## Rules
 
