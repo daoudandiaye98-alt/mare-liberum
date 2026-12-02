@@ -2683,7 +2683,8 @@ async function handleOne(req, db, cfg = {}) {
       if (!e) return new Response('<!doctype html><title>Not in the sea</title><p>This entry is not in the sea. <a href="/">Mare Liberum</a></p>', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
       ctx.listing = providerHost(e);
       // (since 3.120) the domain as agents read it, the owner's offers, the entry's place in the open index (node/indexhub.mjs)
-      const dom = providerHost(e), [t, known, card, last, near] = await Promise.all([sea.tracesOf(e.identifier).catch(() => null), sea.atlasKnown?.(e).catch(() => null), storeCardFor(sea, e, base), dom ? sea.lastCheck?.(dom).catch(() => null) : null, db('mare_page_near', { id: e.identifier, around: 3 }).catch(() => null)]);
+      const dom = providerHost(e), more = Promise.all([dom ? sea.lastCheck?.(dom).catch(() => null) : null, db('mare_page_near', { id: e.identifier, around: 3 }).catch(() => null)]);
+      const [t, known, card] = await Promise.all([sea.tracesOf(e.identifier).catch(() => null), sea.atlasKnown?.(e).catch(() => null), storeCardFor(sea, e, base)]), [last, near] = await more;
       return new Response(entryPage(e, base, t?.standing, (h) => known === h, card, entryIndexHtml({ domain: dom, last, near, base })), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
     }
     if ((path === '/buy' || path.startsWith('/buy/')) && req.method === 'GET') {
