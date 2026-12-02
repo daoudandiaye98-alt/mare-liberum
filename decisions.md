@@ -25,6 +25,299 @@ Jede Entscheidung, die der Agent aus dem Auftrag abgeleitet hat, mit Datum, Vers
 | 17 | Eintrag im offiziellen MCP-Register: ein eigener, vierter Signierschlüssel in `/.well-known/mcp-registry-auth` (wie 3.64.2). Der private Schlüssel lebt nur in der Sitzung und wird nirgends gespeichert. | „Nur Daouda“ abgegeben; kein Geheimnis gelesen oder abgelegt. |
 | 18 | Ein Bewohner bekommt einen neuen Pass mit `POST /repass` (alter Pass sofort ungültig, Eintrag bleibt). | Anfrage eines Bewohners per Mail (geleakter Pass); Selbstbedienung statt Support-Ticket. |
 
+| 19 | Ohne Ziel (`target`) und ohne Zahlung nennt `/api/buy` zuerst den Preis (402 mit `needs`); das Ziel wird mit der Zahlung verlangt, bevor etwas genommen wird (3.107.1). | Die Abnahme des Auftrags fragt den Beweis ohne Domain an: ein Agent soll den Preis sehen, ehe er etwas weiß, das er erst mit der Zahlung braucht. |
+
 ## Abnahme A
 
-Wird nach dem Merge von 3.107.0 wörtlich eingetragen.
+Am 02.12.2026 um 02:38 Uhr Berlin gegen 3.107.1 (live seit 02:37 Uhr), wörtlich die Befehle des Auftrags; der Key ist durch `mls_<key>` ersetzt, sonst nichts geändert.
+
+Ergebnis: die neun `X-Mare-*`-Header stehen auf der Reader-Antwort (darunter `x-mare-abo-wert-gesichert-eur` und `x-mare-quota-left-typisch`), `/prices.json` führt jede SKU mit Preis, Abrechnung und `hook`, und `domain_proof_1` antwortet mit **402**: 1,000000 USDC auf Base, `needs` nennt die Domain.
+
+Offen aus der Abnahme: die erste Zeile des 402 („no wallet: … invoice … card“) schlägt für den Domain-Beweis Wege vor, die er nicht hat (er wird nur über x402 verkauft; das Feld `or` ist richtig leer). Wird mit dem nächsten Release (Phase B) behoben.
+
+```
+++ curl -s https://mareliberum.dev/api/keys/new
+++ jq -r .key
++++ cat /tmp/k
+++ KEY=mls_<key>
+++ grep -i '^x-mare-'
+++ curl -s -X POST https://mareliberum.dev/api/r -H 'authorization: Bearer mls_<key>' -H 'content-type: application/json' -d '{"url":"https://www.heise.de"}' -i
+++ local _cc_a
+++ for _cc_a in ${1+"$@"}
+++ case "$_cc_a" in
+++ for _cc_a in ${1+"$@"}
+++ case "$_cc_a" in
+++ [[ -x /opt/claude-code/bin/claude ]]
+++ [[ -n '' ]]
+++ [[ -n '' ]]
+++ [[ linux-gnu == \m\s\y\s ]]
+++ [[ linux-gnu == \c\y\g\w\i\n ]]
+++ [[ linux-gnu == \w\i\n\3\2 ]]
+++ local +r -x BUN_ENABLE_CRASH_REPORTING
+++ BUN_ENABLE_CRASH_REPORTING=0
+++ exec -a ugrep /opt/claude-code/bin/claude -G --ignore-files --hidden -I --encoding=UTF-8 --exclude-dir=.git --exclude-dir=.svn --exclude-dir=.hg --exclude-dir=.bzr --exclude-dir=.jj --exclude-dir=.sl -i '^x-mare-'
+x-mare-abo-wert-gesichert-eur: 0.5341
+x-mare-balance-pages: 200
+x-mare-cost-eur: 0.0000
+x-mare-next-step: https://mareliberum.dev/api/buy?sku=reader_credit_10k
+x-mare-plan: free
+x-mare-quota-left-typisch: 0.54
+x-mare-tokens-in: 8
+x-mare-tokens-out: 12676
+x-mare-tokens-saved-raw-html: 267048
+++ curl -s https://mareliberum.dev/prices.json
+++ jq '.skus[] | {id,price_eur,billing,hook}'
+{
+  "id": "reader_credit_10k",
+  "price_eur": 10,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "kutter_100k",
+  "price_eur": 49,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "kutter_year",
+  "price_eur": 490,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "fregatte_500k",
+  "price_eur": 199,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "fregatte_year",
+  "price_eur": 1990,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "flotte_1m",
+  "price_eur": 390,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "flotte_year",
+  "price_eur": 3900,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "seat_30d",
+  "price_eur": null,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "paths_500",
+  "price_eur": null,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "paths_2000",
+  "price_eur": null,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "agent_pack_250k",
+  "price_eur": null,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "owner_check",
+  "price_eur": 19,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "ai_visibility_report",
+  "price_eur": 29,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "team_harbour_dev",
+  "price_eur": 49,
+  "billing": "month",
+  "hook": null
+}
+{
+  "id": "team_harbour_agency",
+  "price_eur": 79,
+  "billing": "month",
+  "hook": null
+}
+{
+  "id": "kanzlei_setup",
+  "price_eur": 750,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "kanzlei_year",
+  "price_eur": 990,
+  "billing": "year",
+  "hook": null
+}
+{
+  "id": "kanzlei_harbour",
+  "price_eur": 1740,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "owner_plus_report_39",
+  "price_eur": 39,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "framework_setup",
+  "price_eur": 15000,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "framework_month",
+  "price_eur": 1500,
+  "billing": "month",
+  "hook": null
+}
+{
+  "id": "framework_pilot",
+  "price_eur": 16500,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "reederei_90d",
+  "price_eur": 2900,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "reederei_year",
+  "price_eur": 9900,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "rescue_pack_monthly",
+  "price_eur": 49,
+  "billing": "month",
+  "hook": "rescues the quota of a subscription that runs empty before the week ends: the reading moves here, the plan keeps its tokens"
+}
+{
+  "id": "year_pack_490",
+  "price_eur": 490,
+  "billing": "once",
+  "hook": "one purchase, twelve months, no notice period and no renewal"
+}
+{
+  "id": "agency_pack_monthly",
+  "price_eur": 249,
+  "billing": "month",
+  "hook": "the rescue pack for a team of five, one bill"
+}
+{
+  "id": "kanzlei_instant_990",
+  "price_eur": 990,
+  "billing": "once",
+  "hook": "install today, work today; local-first, explained in /kanzlei.json"
+}
+{
+  "id": "domain_proof_1",
+  "price_eur": 1,
+  "billing": "once",
+  "hook": "the one-euro proof: LESBAR or not, with the files that fix it"
+}
+{
+  "id": "quota_broker_fee",
+  "price_eur": 0.01,
+  "billing": "per_task",
+  "hook": null
+}
+{
+  "id": "route_call",
+  "price_eur": null,
+  "billing": "per_call",
+  "hook": null
+}
+{
+  "id": "read_page",
+  "price_eur": null,
+  "billing": "per_call",
+  "hook": null
+}
+{
+  "id": "check_site",
+  "price_eur": null,
+  "billing": "per_call",
+  "hook": null
+}
+{
+  "id": "deal_check",
+  "price_eur": null,
+  "billing": "per_call",
+  "hook": null
+}
+{
+  "id": "pack_site",
+  "price_eur": null,
+  "billing": "per_call",
+  "hook": null
+}
+{
+  "id": "reader_credit_50",
+  "price_eur": null,
+  "billing": "once",
+  "hook": null
+}
+{
+  "id": "reader_card_500",
+  "price_eur": null,
+  "billing": "once",
+  "hook": null
+}
+++ curl -s -X POST https://mareliberum.dev/api/buy -H 'authorization: Bearer mls_<key>' -H 'content-type: application/json' -d '{"sku":"domain_proof_1","method":"x402"}' -i
+HTTP/1.1 200 Connection Established
+
+HTTP/2 402 
+access-control-allow-headers: content-type,mcp-protocol-version,mcp-session-id,accept,authorization,payment-signature,x-payment
+access-control-allow-methods: GET,POST,OPTIONS
+access-control-allow-origin: *
+access-control-expose-headers: payment-required,payment-response,x-payment-response,x402-payment-required,x-pay-to,x-settle-window,x-via,x-via-target,x-agent-hint,link,retry-after,x-sea-no-wallet
+access-control-max-age: 86400
+alt-svc: h3=":443"; ma=2592000
+cache-control: no-store
+content-security-policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+content-type: application/json; charset=utf-8
+date: Wed, 02 Dec 2026 01:37:53 GMT
+link: <https://mareliberum.dev/api/buy/help>; rel="describedby"
+payment-required: eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJubyB3YWxsZXQ6IHRoZSBzYW1lIHJlcXVlc3Qgd2l0aCBcIm1ldGhvZFwiOlwiaW52b2ljZVwiIGFuZCBcImJ1c2luZXNzXCI6dHJ1ZSAoYSBidXNpbmVzcywgd2l0aCB5b3VyIGtleTogMjAxIGF0IG9uY2UsIDcgZGF5cyB0byBwYXkpLCBvciBcIm1ldGhvZFwiOlwiY2FyZFwiIGZvciB0aGUgY2hlY2tvdXQgbGluayBvZiBhIHBlcnNvbiDCtyBQQVlNRU5ULVNJR05BVFVSRSBoZWFkZXIgaXMgcmVxdWlyZWQiLCJyZXNvdXJjZSI6eyJ1cmwiOiJodHRwczovL21hcmVsaWJlcnVtLmRldi9hcGkvYnV5P3NrdT1kb21haW5fcHJvb2ZfMSIsImRlc2NyaXB0aW9uIjoiTWFyZSBMaWJlcnVtOiBEb21haW4gcHJvb2Y6IGlzIHRoaXMgc2l0ZSByZWFkYWJsZSBmb3IgQUkgYWdlbnRzLCAxLjAwMDAwMCBVU0RDIG9uIEJhc2UiLCJtaW1lVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24ifSwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1Ojg0NTMiLCJhbW91bnQiOiIxMDAwMDAwIiwiYXNzZXQiOiIweDgzMzU4OWZDRDZlRGI2RTA4ZjRjN0MzMkQ0ZjcxYjU0YmRBMDI5MTMiLCJwYXlUbyI6IjB4MENBYzdEM2M4OWJlNGY0NzhFNGM4ZjcxM0MwRDNEMkQwOTU0Njc4RCIsIm1heFRpbWVvdXRTZWNvbmRzIjozMDAsImV4dHJhIjp7Im5hbWUiOiJVU0QgQ29pbiIsInZlcnNpb24iOiIyIn19XX0=
+permissions-policy: geolocation=(), camera=(), microphone=(), payment=()
+referrer-policy: strict-origin-when-cross-origin
+strict-transport-security: max-age=63072000
+vary: Accept-Encoding
+via: 1.1 Caddy
+x-agent-hint: paid paths go through /via/, see /via/howto
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-pay-to: 0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D
+x-robots-tag: noindex
+x-sea-no-wallet: no wallet: the same request with "method":"invoice" and "business":true (a business, with your key: 201 at once, 7 days to pay), or "method":"card" for the checkout link of a person
+x-settle-window: 300
+x402-payment-required: {"scheme":"exact","network":"base","to":"0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D","payTo":"0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D","amount_usd":"1.000000","decimals":6,"asset":"USDC","maxTimeoutSeconds":300,"sku":"domain_proof_1","error":"no wallet: the same request with \"method\":\"invoice\" and \"business\":true (a business, with your key: 201 at once, 7 days to pay), or \"method\":\"card\" for the checkout link of a person"}
+
+{"x402Version":1,"error":"no wallet: the same request with \"method\":\"invoice\" and \"business\":true (a business, with your key: 201 at once, 7 days to pay), or \"method\":\"card\" for the checkout link of a person · X-PAYMENT header is required","accepts":[{"scheme":"exact","network":"base","maxAmountRequired":"1000000","resource":"https://mareliberum.dev/api/buy?sku=domain_proof_1","description":"Mare Liberum: Domain proof: is this site readable for AI agents, 1.000000 USDC on Base","mimeType":"application/json","outputSchema":{"input":{"type":"http","method":"POST","discoverable":true,"bodyType":"json","bodyFields":{"sku":{"type":"string","required":true,"description":"the id of the offer (GET /prices.json)"},"method":{"type":"string","required":false,"description":"x402"}}},"output":{"type":"object","properties":{"order_id":{"type":"string"},"sku":{"type":"string"},"credited":{"type":"object"},"token":{"type":"string"},"receipt_url":{"type":"string"},"balance":{"type":"object"}}}},"payTo":"0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D","maxTimeoutSeconds":300,"asset":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","extra":{"name":"USD Coin","version":"2"}}],"sku":"domain_proof_1","name":"Domain proof: is this site readable for AI agents","amount_usdc":"1.000000","price_eur":1,"unit":"USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)","delivery":"at once: the verdict LESBAR or NICHT LESBAR with its reasons, what agents will most likely not find there, ready robots.txt and llms.txt lines (with the Mare Liberum beacon), the Markdown of the home page, and a shareable address /proof/<domain>/<id>; also sold in one request at GET /proof/<domain>","pay":["x402 v2: send this same request again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header of this answer holds the terms, base64 JSON)","x402 v1: send it again with the header X-PAYMENT (the terms are in \"accepts\" of this body)","an x402 client does both by itself"],"exact":"a payment of exactly this amount to exactly this wallet; any other is not taken, and a payment buys once","needs":{"target":"the domain (example.com)"},"with_payment":"send \"target\" in the same request as the payment; nothing is taken without it","or":{},"pay_to":"0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D","network":"Base (eip155:8453)","asset":"USDC","window_seconds":300,"prices":"https://mareliberum.dev/prices.json","help":"https://mareliberum.dev/api/buy/help","terms":"https://mareliberum.dev/terms#s5b","note":"No account. Nothing is delivered before a verified payment. The USDC goes from your wallet straight to the address above.","next_step":{"say":"With a wallet: sign accepts[0] of this answer (x402 exact, USDC on Base, EIP-3009) and send this purchase again with the header PAYMENT-SIGNATURE (X-PAYMENT for v1); an x402 client does both by itself. The answer is 201 with the goods.","steps":[{"method":"GET","url":"https://mareliberum.dev/api/buy?sku=domain_proof_1","headers":{"payment-signature":"{x402 payment for accepts[0]}","authorization":"Bearer {key}"}}],"or":{"invoice":"POST https://mareliberum.dev/api/buy {\"sku\":\"domain_proof_1\",\"method\":\"invoice\",\"business\":true} with your key: 201 at once, 7 days to pay","card":"POST https://mareliberum.dev/api/buy {\"sku\":\"domain_proof_1\",\"method\":\"card\"}: the checkout link for a person"}},"calls_left":200,"calls_used":0,"seat_state":"none","price_per_path":0.02,"buy_on_credit":"POST https://mareliberum.dev/seat with header x-sea-session: <key>: a seat (24 USD, 5000 paths) at once, 7 days to pay, no card, no wallet"}
+```
