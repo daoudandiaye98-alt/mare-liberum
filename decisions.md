@@ -409,7 +409,7 @@ Mare Liberum's reader read https://www.heise.de/ on 2026-12-02 10:45 UTC: LESBAR
 
 Ergebnis: 200, keine `location`, kein noindex, genau eine Canonical (`/read/heise.de/heise-online-it-news-nachrichten-und-hintergruende-heise-a69188fdd697fac1`), Markdown-Version da. `seen.xml` ist eine Zeile (T14); der Shard: `scripts/trafficcheck.sh` fand die Seite in `/sitemaps/read-0001.xml` mit lastmod 2026-12-02. Selbsttest gegen 3.112.0: 21 ok, 7 offen (die vier Zahlen, Beacon-Zähler, `X-Mare-Tokens-Saved`, `/api/traffic/report` – Baustein 3, 6 und die Traffic-Kontrolle, gebaut ab 3.114.0).
 
-## 02.12.2026 · Tag 1 · 3.116.0 · Traffic-Kontrolle
+## 02.12.2026 · Tag 1 · 3.118.0 · Traffic-Kontrolle
 
 | # | Entscheidung | Grund (Regel des Befehls) |
 |---|---|---|

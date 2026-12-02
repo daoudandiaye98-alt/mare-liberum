@@ -161,7 +161,7 @@ export function createLedger({ url, key, secret, fetch: get = (...a) => fetch(..
     return flushing;
   }
   const soon = (ms = 20) => { if (!on) return; if (!flushing && !timer) schedule(ms); };
-  // (since 3.116) who wants to hear of a sale and of what became of it (node/traffic.mjs: purchases per channel); a listener never stops a sale
+  // (since 3.118) who wants to hear of a sale and of what became of it (node/traffic.mjs: purchases per channel); a listener never stops a sale
   const listeners = [];
   const tell = (what, row) => { for (const f of listeners) { try { f(what, row); } catch {} } };
 

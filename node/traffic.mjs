@@ -1,4 +1,4 @@
-// Mare Liberum · the traffic report (since 3.116.0, traffic order "traffic-Kontrolle"): where a visit came from and what followed it,
+// Mare Liberum · the traffic report (since 3.118.0, traffic order "traffic-Kontrolle"): where a visit came from and what followed it,
 // counted per UTC day on the channel codes of 3.113.0 (?via=<code>, node/orderh.mjs), so that every gain has a source.
 //   visits     a request with ?via=<code> counts for its channel (3.113.0's count: requests) and, once a day per caller (network and
 //              program, hashed and rotated daily as everywhere in the sea), as a visitor of that channel; the caller keeps that first
@@ -63,6 +63,6 @@ export async function trafficReport({ kv, day, census = null, base }) {
     visits: { total, own_requests: own, own_visitors: ownVisitors, own_share: total ? Math.round((ownVisitors / total) * 1000) / 1000 : null }, channels: [...rows, direct],
     purchases: { total: purchases, revenue_usd: revenue }, new_public_pages: pages, multiplier, target: { multiplier_above: 1, own_share: { day3: 0.4, day7: 0.55, day14: 0.65, day22: 0.7, day30: 0.75 } }, losing: lost,
     rule: 'visits: every client the census counted that day; a channel counts requests that carried ?via=<code> and, once a day per caller (network and program, hashed), its visitors; purchases: sales of the till that are settled or pending, for the channel the caller came by that day (direct when none); new public pages: the readings made that day and the day\'s own page',
-    limits: 'a caller is known for one day (the sea forgets addresses daily); a purchase on a later day counts as direct; channel codes live from 3.113.0 on, purchases from 3.116.0 on',
+    limits: 'a caller is known for one day (the sea forgets addresses daily); a purchase on a later day counts as direct; channel codes live from 3.113.0 on, purchases from 3.118.0 on',
     links: { channels: `${b}/api/channels`, day: `${b}/day/${day}`, readings: `${b}/readings` } };
 }

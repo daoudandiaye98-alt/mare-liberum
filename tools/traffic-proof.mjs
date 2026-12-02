@@ -1,4 +1,4 @@
-// Proof of the traffic report (3.116.0, traffic order "traffic-Kontrolle", node/traffic.mjs) on the channel codes of 3.113.0:
+// Proof of the traffic report (3.118.0, traffic order "traffic-Kontrolle", node/traffic.mjs) on the channel codes of 3.113.0:
 //   visits     ?via=<code> counts requests (3.113.0) and, once a day per caller, visitors of that channel
 //   purchases  a sale of the till that is settled or pending counts once, for the channel its caller came by that day (direct when
 //              none); a test, a free sample, an unverified payment never; a pending sale settled later is still one

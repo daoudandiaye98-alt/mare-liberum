@@ -26,6 +26,7 @@
 //   MARE_BOOKS_REF=<ref>      the tree the public answers are compared with (default origin/main of the night, 2d6ca74; in a release
 //                            that carries other changes too, the tree of that release without this branch)
 //   MARE_BOOKS_REF_DIR=<dir>  that tree already extracted (the controls hand it on; no git in their copies)
+import { NEXT_FRONT } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -833,6 +834,7 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\n\nWhen the subscription runs empty \(since 3\.107\): [^\n]*/g, '')
   // (and the rest of the order, 3.113, proven by tools/shop-proof.mjs: its line of llms.txt; cut first)
   .replace(/\n\nAgents among agents \(since 3\.113\): [^\n]*/g, '')
+  .replace(/\n\nThe next call \(since 3\.117\): [^\n]*/g, '')
   .replace(/\n<p id="small"><b>Small packs and combined orders\.<\/b>[\s\S]*?<\/p>/g, '')
   .replace(/\n\n\*\*Small packs and combined orders\.\*\*[^\n]*/g, '')
   .replace(/\n\n\*\*Buying without a browser\.\*\*[^\n]*/g, '')
@@ -971,7 +973,7 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\n<h2 id="sitz">[\s\S]*?(?=\n<h2 id="zoll">)/g, '');
 // (and the version each tree names: a release bumps it, the answers stay the same)
 const vers = (t, v) => (v ? t.replaceAll(v, '<version>') : t);
-const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = vers(since0(a.text), MINE.version), y = vers(since0(b.text), THEIRS.version); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
+const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = vers(since0(a.text.replace(NEXT_FRONT, '')), MINE.version), y = vers(since0(b.text), THEIRS.version); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
 // (3.103) the cost headers (x-mare-*) are new on the reader and the MCP doors, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => [...h.entries()].filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]).sort();
 await proof('/mcp/app byte for byte as on origin/main: initialize, tools/list and a tools/call', async () => {
