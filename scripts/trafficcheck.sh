@@ -10,6 +10,9 @@
 #   6 every reader call carries X-Mare-Tokens-Saved, X-Mare-Cost-Eur and X-Mare-Next-Step (a whole address)
 #   7 the origin code (hc=) is kept: /api/traffic/report answers
 #   8 no new path says noindex without a reason in decisions.md
+#   9 the open index page by page (since 3.121): /index, /index/1 with 100 entries, an entry page with its domain, the owner offers
+#     and its place in the index; /open links /index
+#  10 the limits (since 3.122): a reading page is no heavier than a page (no 429 on 20 in a row)
 # Without --strict a missing part is reported and the script goes on; with --strict the exit code is 1 when anything fails.
 set -u
 BASE="${BASE:-https://mareliberum.dev}"; STRICT=0; [ "${1:-}" = "--strict" ] && STRICT=1
@@ -74,6 +77,23 @@ echo "8 · no new noindex without a reason"
 if [ -f "$ROOT/decisions.md" ]; then
   grep -q 'noindex' "$ROOT/decisions.md" && ok "decisions.md names its noindex cases" || no "decisions.md names no noindex case"
 else no "no decisions.md beside the script"; fi
+
+echo "9 · the open index page by page"
+IX1=$(curl -s -A "$UA" -w '\n%{http_code}' "$BASE/index/1"); ST=$(printf '%s' "$IX1" | tail -1); B=$(printf '%s' "$IX1" | sed '$d')
+N=$(printf '%s' "$B" | grep -o '<li><a href="/e/' | wc -l | tr -d ' ')
+[ "$ST" = "200" ] && [ "$N" = "100" ] && ok "/index/1: 100 entries" || no "/index/1 answers $ST with $N entries"
+curl -s -A "$UA" "$BASE/index" | grep -q 'href="/index/2"' && ok "/index names the pages" || no "/index names no pages"
+curl -s -A "$UA" "$BASE/open" | grep -q 'href="/index"' && ok "/open links /index" || no "/open does not link /index"
+E=$(printf '%s' "$B" | grep -o '<li><a href="/e/[^"]*"' | head -1 | sed 's/.*href="//; s/"$//')
+if [ -n "$E" ]; then EP=$(curl -s -A "$UA" "$BASE$E")
+  printf '%s' "$EP" | grep -q 'In the open index' && ok "$E names its place in the index" || no "$E names no place in the index"
+  printf '%s' "$EP" | grep -q 'How AI agents read' && ok "$E says how agents read its domain" || echo "  note $E has no https endpoint domain"
+fi
+[ "$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" "$BASE/index/999999")" = "404" ] && ok "a page past the end is 404" || no "a page past the end is not 404"
+
+echo "10 · the limits"
+if [ -n "${H:-}" ]; then L429=0; for i in $(seq 1 20); do [ "$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" "$BASE$H")" = "429" ] && L429=$((L429 + 1)); done
+  [ "$L429" = "0" ] && ok "20 reading pages in a row, no 429" || no "$L429 of 20 reading pages answered 429"; fi
 
 echo; echo "trafficcheck: $OK ok, $FAIL failed ($BASE, $TODAY)"
 [ "$STRICT" = "1" ] && [ "$FAIL" -gt 0 ] && exit 1
