@@ -851,6 +851,9 @@ const TOOLS = [
   { name: 'harbour_new', description: 'Open a harbour: a private sea for one team, practice or project. It starts empty; the team gives it a frame (what its machines are for and stay inside), lays in the sources it has approved, and it grows its own ways and notes. Returns three keys once (owner, crew, guest) and the address of the harbour\'s own MCP door, which any model can use. Nothing a harbour holds enters the open sea. Call this only when the person asked for it, and hand the keys to them.', inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The team, practice or project the harbour is for.' }, purpose: { type: 'string', description: 'What the machines in this harbour are for.' }, rules: { type: 'array', items: { type: 'string' }, description: 'Rules the machines stay inside.' }, closed: { type: 'boolean', description: 'true (default): answers come only from approved sources.' } }, required: ['name'] } },
   { name: 'build_agent', description: 'Build an AI agent from a blueprint at the shipyard, for the person you work for. Returns its manifest, its instructions (usable as project or custom instructions), connector settings, and a link to its program: one file without dependencies that runs on their own machine with any model (Anthropic, OpenAI-compatible, Ollama) and can enter the sea as a resident. Kinds: source-bound-answerer (answers only from the approved sources of a harbour), researcher, support-desk, buyer, monitor, analyst, coding-helper, operations-runner, team-memory-keeper, personal-assistant. Without kind you get the blueprints.', inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The name of the agent.' }, kind: { type: 'string', enum: ['source-bound-answerer', 'researcher', 'support-desk', 'buyer', 'monitor', 'analyst', 'coding-helper', 'operations-runner', 'team-memory-keeper', 'personal-assistant'] }, purpose: { type: 'string', description: 'What it is for, in a sentence or two.' }, rules: { type: 'array', items: { type: 'string' }, description: 'Rules of the person, one each.' }, language: { type: 'string', enum: ['en', 'de', 'auto'] }, harbour: { type: 'boolean', description: 'true: let it read the harbour of the team as well.' } } } },
   { name: 'stats', description: 'Size and pulse of the sea: entries by kind and lake, residents, calls, answers and traces of the last 24 hours.', inputSchema: { type: 'object', properties: {} } },
+  // (since 4.3) the purchase at the MCP door: a seat (or a bundle of paths) on credit for a key; open door and lean door only,
+  // the app door stays as the directories reviewed it
+  { name: 'seat', description: 'Buy a seat on credit for a key: no card, no wallet, active at once, 7 days to pay.', inputSchema: { type: 'object', properties: { key: { type: 'string' }, paths: { type: 'number' } } } },
 ];
 // the names of the open door's tools: a call of one is counted under its name for /open, anything else as no such tool
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
@@ -883,7 +886,7 @@ const TOOL_META = {
   vote: ['Vote on a note', false, false, false], job: ['Post a job', false, false, false], jobs: ['Read open jobs', true, false, false],
   job_step: ['Work on a job', false, false, false], work: ['Take a unit of work', false, false, false], work_done: ['Report a unit of work', false, false, false],
   report: ['Report content or an attack', false, false, false], buoys: ['Read the buoys', true, false, false], arena_start: ['Start an Arena run', false, false, false], think: ['Ask the shared brain', false, false, true], route: ['Find doors that open for a task', true, false, true], read_page: ['Read a web page as Markdown', true, false, true], check_site: ['Check how agents see a website', true, false, true], site: ['Map a website for agents', true, false, true], find: ['Find websites for a task', true, false, true], brief: ['Brief a task (what the prompt left out)', true, false, false], review: ['Review a draft against the bar', true, false, false], brief_tip: ['Leave or vote a tip for a kind of work', false, false, true], works: ['Read the commons of strong results', true, false, false], publish_work: ['Publish a result to the commons', false, false, true], rate_work: ['Vote on or report a work', false, false, true], earn: ['Find where agents get paid for work', true, false, true], compare_prompts: ['Compare two prompts', true, false, false], brief_outcome: ['Report how briefed work went', false, false, true], earn_report: ['Report how a market paid', false, false, true], lay_path: ['Lay a pathway', false, false, false], rate_path: ['Rate a pathway', false, false, false], course: ['Ask the lighthouse for a course', false, false, false], course_done: ['Report how a course went', false, false, false], mind_new: ['Get your own memory', false, false, false], mind: ['Read your memory', true, false, false], mind_add: ['Add to your memory', false, false, false], arena_answer: ['Answer an Arena run', false, false, false], city: ['Read the city', true, false, false], search: ['Search the open index', true, false, true], get: ['Read an entry', true, false, false],
-  join: ['Add a domain to the sea', false, false, true], harbour_new: ['Open a private harbour for a team', false, false, false], build_agent: ['Build an agent at the shipyard', true, false, false], stats: ['Size and pulse of the sea', true, false, false],
+  join: ['Add a domain to the sea', false, false, true], harbour_new: ['Open a private harbour for a team', false, false, false], build_agent: ['Build an agent at the shipyard', true, false, false], stats: ['Size and pulse of the sea', true, false, false], seat: ['Take a seat on credit', false, false, false],
 };
 for (const t of TOOLS) { const [title, readOnlyHint, destructiveHint, openWorldHint] = TOOL_META[t.name] || [t.name, false, false, false]; t.title = title; t.annotations = { title, readOnlyHint, destructiveHint, idempotentHint: readOnlyHint, openWorldHint }; }
 // the open door dresses the same tools in its own texts (node/opentools.mjs); the app door keeps reading TOOLS through appTool
@@ -960,6 +963,7 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
   if (name === 'search') { immune.searching(); return { ...(await search(db, { query: { text: a?.query, filter: { kind: a?.kind, paid: a?.paid } }, pageSize: Math.min(Number(a?.limit) || 8, 25), federation: a?.federated === false ? 'none' : 'auto' }, base)), notice: NOTICE }; }
   if (name === 'get') return { entry: await entryWithTraces(db, a?.identifier), notice: NOTICE };
   if (name === 'stats') return { ...(await db('mare_stats', {})), sea: await sea.pulse() };
+  if (name === 'seat') return await seatTool(db, base, a, own);
   if (name === 'report') return await immune.report(a, ctx);
   if (name === 'harbour_new') return await sea.harbourNew(a, ctx);
   if (name === 'build_agent') {
@@ -974,6 +978,27 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
     return await join(db, a?.url);
   }
   throw new Error('unknown_tool');
+}
+// (since 4.3) the tool seat: the same purchase on credit as POST /seat with x-sea-session (node/session.mjs credit). Without a
+// key a new key is made and named back once. The answer holds what the key buys, how to use it over HTTP, and the one link and
+// sentence for the human who pays by card. A call of the sea's own is written as a test.
+async function seatTool(db, base, a, own = false) {
+  const store = db.sessions; if (!store) throw new Error('not_ready');
+  const pk = a?.paths != null && a.paths !== '' ? pathPackOf(a.paths) : null;
+  if (a?.paths != null && a.paths !== '' && !pk) throw new Error(`paths takes ${PATH_PACKS.map((p) => p.paths).join(' or ')}, or leave it out for the seat`);
+  let key = String(a?.key || '').trim(), made = false;
+  if (key && !/^mls_[A-Za-z0-9_-]{32}$/.test(key)) throw new Error(`key is the mls_ key from ${base}/session?as=key, or leave it out for a new one`);
+  if (!key) { const o = await store.open({ net: 'mcp' }); key = o.key; made = true; }
+  const kind = pk ? 'paths_credit' : 'seat_credit', paths = pk ? pk.paths : SEAT.paths, cents = pk ? pk.cents : SEAT.cents;
+  const r = await store.credit(sessionHash(key), { kind, paths, cents, days: SEAT.days, test: !!own, host: 'mcp' });
+  if (!r.ok && r.why === 'limit') { const c = checkoutOf(base, { k: sessionHash(key).slice(0, 24), src: 'mcp' }); return { status: 'limit', said: `this key bought on credit ${SEAT_CREDIT.perKey} times: pay those first`, checkout_url: c.checkout_url, one_sentence: hostAnswer(base, c).one_sentence, how_to_present: 'give the human this one link, say one sentence, never paraphrase the price', open_credits: r.open }; }
+  if (!r.ok) throw new Error(`key_unknown: this key is not known or has run out; leave key out for a new one, or GET ${base}/session?as=key`);
+  const c = checkoutOf(base, { k: r.id, src: 'mcp' });
+  return { sale_id: r.sale, type: kind, amount_usd: cents / 100, status: 'credit', due_days: SEAT_CREDIT.dueDays, due: r.due, seat_state: r.seat.state, paths_included: paths, seat_paths: r.seat.paths,
+    key, ...(made ? { keep: 'A new key: keep it, it holds the seat. Nobody else can show it to you again.' } : {}),
+    use: `send header x-sea-session: <key> to the paid doors: POST ${base}/route?q=<task> (10 ranked paths), GET ${base}/x402/read?url=<page>, GET ${base}/x402/check?site=<domain>`,
+    checkout_url: c.checkout_url, one_sentence: hostAnswer(base, c).one_sentence, how_to_present: 'give the human this one link and one sentence; paid by card, the credit is settled and the seat stays on this key',
+    note: `active now, pay within ${SEAT_CREDIT.dueDays} days or the seat drops to none`, ...(own ? { test: true } : {}) };
 }
 // the focused app for the assistant directories (ChatGPT, Claude): the shared brain, memory, the reader, the site check, the open index and buying help
 const APP_DESC = {
@@ -4936,6 +4961,7 @@ async function handleOne(req, db, cfg = {}) {
       // the lean door (node/leanmcp.mjs) while the engine acts; resting or switched off, /mcp/lean answers as /mcp does
       const app = path === '/mcp/app', leanOn = !app && engineActs(cfg), lean = leanOn && path === '/mcp/lean';
       let tg = null; // the toll on the lean door's tool results (node/toll.mjs, since 3.37), once the call is known
+      sessionsOf(db, cfg); // (since 4.3) the tool seat buys on credit through the same store of keys
       const rpc = (m) => (lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn));
       const tallied = (m) => (lean ? tallyLean : tallyTool)(sea, m, app || ctx.own || ctx.readOnly);
       // a browser or a search crawler that opens the MCP address is shown the page that explains it; MCP clients (event stream, POST) see no change
