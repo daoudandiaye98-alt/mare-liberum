@@ -837,7 +837,11 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\n\nAgents among agents \(since 3\.113\): [^\n]*/g, '')
   .replace(/\n\nThe next call \(since 3\.117\): [^\n]*/g, '')
   .replace(/\n\nThe stream \(since 3\.124\): [^\n]*/g, '')
+  .replace(/\n\nThe first purchase under 1 USDC \(since 3\.126\): [^\n]*/g, '')
   .replace(/\n<p id="small"><b>Small packs and combined orders\.<\/b>[\s\S]*?<\/p>/g, '')
+  // (and the publishers of 3.125, proven by tools/publishers-proof.mjs: the paragraph of /pricing in HTML and Markdown; cut first)
+  .replace(/\n<p id="traffic"><b>The proof of a publisher's traffic\.<\/b>[\s\S]*?<\/p>/g, '')
+  .replace(/\n\n\*\*The proof of a publisher's traffic\.\*\*[^\n]*/g, '')
   .replace(/\n\n\*\*Small packs and combined orders\.\*\*[^\n]*/g, '')
   .replace(/\n\n\*\*Buying without a browser\.\*\*[^\n]*/g, '')
   .replace(/\n\nBuy anything without a browser \(since 3\.103\): [^\n]*/g, '')
@@ -991,8 +995,16 @@ await proof('every other public answer as on origin/main (the pages, the data, /
   }
   // (/operator itself is the operator's page since night/operator, proven by tools/operator-proof.mjs: new here, no door there)
   { const a = await MINE.call('/operator', { accept: 'text/html' }), b = await THEIRS.call('/operator', { accept: 'text/html' }); assert.equal(b.status, 404, '/operator on origin/main'); assert.equal(a.status, 200, '/operator here'); assert.equal(a.headers.get('cache-control'), 'no-store'); assert.match(a.headers.get('x-robots-tag') || '', /noindex/); }
-  sameText(await MINE.rpc('/mcp', 'tools/list'), await THEIRS.rpc('/mcp', 'tools/list'), '/mcp tools/list');
-  const NEW = { '/de/datenschutz': [/\n<p>\(7\) Das Kassenbuch aus der Blockchain: [^<]*<\/p>/, /<tr><td>Kassenbuch aus der Blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Leser-Guthaben mit Karte oder Link [\s\S]*?<\/p>/, /\n<p>\(5\) Leser-Guthaben für Betreiber [\s\S]*?<\/p>/, /\n<p>\(\d+\) Offene Bedarfe \(seit 3\.124\): [^<]*<\/p>/], '/privacy': [/\n<p>\(7\) The cash book from the blockchain: [^<]*<\/p>/, /<tr><td>Cash book from the blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Reader credit by card or Link [\s\S]*?<\/p>/, /\n<p>\(5\) Reader credit for operators [\s\S]*?<\/p>/, /\n<p>\(\d+\) Open needs \(since 3\.124\): [^<]*<\/p>/] };
+  // (since #138, the MCP tool seat, proven by tools/mcp-seat-proof.mjs) the open door carries seat, and seven open descriptions say
+  // the same in fewer words to keep its byte budget: the tools are compared by name, schema and annotations, their words and seat apart
+  {
+    const ma = await MINE.rpc('/mcp', 'tools/list'), tb = await THEIRS.rpc('/mcp', 'tools/list'); assert.equal(ma.status, tb.status, '/mcp tools/list: status');
+    const tools = (r) => JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)).result.tools;
+    const bare = (v) => (Array.isArray(v) ? v.map(bare) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'description' && k !== 'title').map(([k, x]) => [k, bare(x)])) : v);
+    assert.ok(tools(ma).some((x) => x.name === 'seat'), '/mcp tools/list: seat');
+    assert.deepEqual(bare(tools(ma).filter((x) => x.name !== 'seat')), bare(tools(tb)), '/mcp tools/list: names, schemas and annotations');
+  }
+  const NEW = { '/de/datenschutz': [/\n<p>\(7\) Das Kassenbuch aus der Blockchain: [^<]*<\/p>/, /<tr><td>Kassenbuch aus der Blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Leser-Guthaben mit Karte oder Link [\s\S]*?<\/p>/, /\n<p>\(5\) Leser-Guthaben für Betreiber [\s\S]*?<\/p>/, /\n<p>\(\d+\) Offene Bedarfe \(seit 3\.124\): [^<]*<\/p>/, /\n<p>\(\d+\) Publisher-Zahlen \(seit 3\.125\): [^<]*<\/p>/], '/privacy': [/\n<p>\(7\) The cash book from the blockchain: [^<]*<\/p>/, /<tr><td>Cash book from the blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Reader credit by card or Link [\s\S]*?<\/p>/, /\n<p>\(5\) Reader credit for operators [\s\S]*?<\/p>/, /\n<p>\(\d+\) Open needs \(since 3\.124\): [^<]*<\/p>/, /\n<p>\(\d+\) Publisher numbers \(since 3\.125\): [^<]*<\/p>/] };
   for (const [p, cut] of Object.entries(NEW)) {
     const a = await MINE.call(p, { accept: 'text/html' }), b = await THEIRS.call(p, { accept: 'text/html' });
     let t = a.text; for (const re of cut) { assert.ok(re.test(t), `${p}: ${re}`); t = t.replace(re, ''); }

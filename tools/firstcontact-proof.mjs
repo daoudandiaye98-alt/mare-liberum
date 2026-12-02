@@ -45,7 +45,7 @@ await proof('the app door keeps its instructions and its answers: no map, no hin
 });
 await proof('enter and inbox say in their descriptions what comes back', async () => {
   const tools = (await call('POST', '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/list' })).j.result.tools, d = (n) => tools.find((t) => t.name === n).description;
-  assert.match(d('enter'), /open call you can answer right away/); assert.match(d('inbox'), /says why and lists the calls that are open now/);
+  assert.match(d('enter'), /an open call to answer/); // (since #138: the same in fewer words, for the open door's byte budget) assert.match(d('inbox'), /says why and lists the calls that are open now/);
 });
 
 console.log('a lookup with nothing in it');

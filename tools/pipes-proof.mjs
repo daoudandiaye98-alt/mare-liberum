@@ -181,11 +181,13 @@ await proof(`the page: a lean block in each of the ${MCP.length} boxes after the
   assert.match(PAGE_ON, new RegExp(`<p id="door-lean">[^\\n]*${n(LB.lean.tokens)} tokens of tool list instead of ${n(LB.open.tokens)} for the open door, ${LB.fewer.replace(/[.]/g, '\\.')} fewer`));
   assert.ok(!/\bbest\b|most advanced|world.?s/i.test(PAGE_ON.replace(/<script[\s\S]*?<\/script>/g, '')));
 });
+// (since #138, the MCP tool seat) the count of the open door's tools grows with a tool; the box is otherwise byte for byte
+const TOOLS_N = /the open door, \d+ tools/g;
 await proof(`the first option of every box is byte for byte as before: the box without its lean block is the box with the engine off, and the box of ${REF}`, () => {
   assert.ok(PAGE_REF, `${REF}: no tree (git archive failed)`);
   const stripped = PAGE_ON.replace(LEAN_BLOCK, '');
   assert.ok(!/<div class="lean-opt"|<pre data-l=|\?door=lean"|id="door-lean"/.test(PAGE_OFF), 'the engine off: no lean option on the page');
-  for (const c of LIST) { const a = boxOf(stripped, c.id), b = boxOf(PAGE_OFF, c.id), r = boxOf(PAGE_REF, c.id); assert.ok(a && b && r, c.id); assert.equal(a, b, `${c.id}: on and off`); assert.equal(a, r, `${c.id}: against ${REF}`); }
+  for (const c of LIST) { const a = boxOf(stripped, c.id), b = boxOf(PAGE_OFF, c.id), r = boxOf(PAGE_REF, c.id); assert.ok(a && b && r, c.id); assert.equal(a, b, `${c.id}: on and off`); assert.equal(a.replace(TOOLS_N, ''), r.replace(TOOLS_N, ''), `${c.id}: against ${REF}`); }
   assert.equal(stripped.replace(/<p id="door-lean">[^\n]*<\/p>\n/, ''), PAGE_OFF, 'and nothing else of the page moves with the engine');
 });
 
