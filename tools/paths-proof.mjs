@@ -1,7 +1,7 @@
 // Mare Liberum · proof of the bundles of paths (4.1): GET /seats?a=paths says two bundles, 500 paths for 3 USD and 2,000 for
 // 9 USD, from node/pricing.mjs alone; POST /seat?a=paths&paths=500 (or 2000) with a key buys one on credit, 200 and never
 // 402, as the seat does (paths_credit, status credit, 7 days); without a key 402 whose first words are the way on credit;
-// another number 400 with the bundles; the limit of 2 purchases on credit counts seat and bundles together; a bundle on a
+// another number 400 with the bundles; the limit of 5 purchases on credit (2 before 3.120) counts seat and bundles together; a bundle on a
 // live seat adds its paths to it; /treasury and /day count it.
 // Runs: node tools/paths-proof.mjs  (exit code 1 when a proof or a negative control fails)
 import assert from 'node:assert/strict';
@@ -57,13 +57,14 @@ await proof('POST /seat?a=paths&paths=500 with a key: 200, paths_credit for 3 US
   const d = await store.peek(sessionHash(k)); assert.equal(d.seat.paths, 500); assert.equal(d.seat.state, 'active');
 });
 
-await proof('a bundle on a live seat adds its paths: seat on credit (5,000) then 2,000 paths = 7,000; a third purchase on credit is 402', async () => {
+await proof('a bundle on a live seat adds its paths: seat on credit (5,000) then 2,000 paths = 7,000; the sixth purchase on credit is 402 (five per key since 3.120)', async () => {
   const k = await keyOf();
   assert.equal((await call('/seat', { method: 'POST', headers: { 'x-sea-session': k } })).status, 200);
   const r = await call('/seat?a=paths&paths=2000', { method: 'POST', headers: { 'x-sea-session': k } });
   assert.equal(r.status, 200, r.text); assert.equal(r.j.amount_usd, 9); assert.equal(r.j.seat_paths, SEAT.paths + 2000);
-  const r3 = await call('/seat?a=paths&paths=500', { method: 'POST', headers: { 'x-sea-session': k } });
-  assert.equal(r3.status, 402); assert.match(r3.j.error.message, /^this key bought on credit 2 times/);
+  for (const n of [500, 500, 2000]) { const ri = await call(`/seat?a=paths&paths=${n}`, { method: 'POST', headers: { 'x-sea-session': k } }); assert.equal(ri.status, 200, `${n}: ${ri.text.slice(0, 160)}`); }
+  const r6 = await call('/seat?a=paths&paths=500', { method: 'POST', headers: { 'x-sea-session': k } });
+  assert.equal(r6.status, 402); assert.match(r6.j.error.message, /^this key bought on credit 5 times/);
 });
 
 await proof('without a key: 402 whose first words are the way on credit; another number: 400 naming 500 or 2000', async () => {
@@ -71,9 +72,9 @@ await proof('without a key: 402 whose first words are the way on credit; another
   const b = await call('/seat?a=paths&paths=750', { method: 'POST', headers: { 'x-sea-session': await keyOf() } }); assert.equal(b.status, 400); assert.match(b.j.error.message, /^paths= takes 500 or 2000/);
 });
 
-await proof('/treasury counts the bundles on credit with the seat: 3 + 24 + 9 = 36 USD open; /day names paths_credit', async () => {
-  const t = (await call('/treasury')).j; assert.equal(t.credits_usd, 36); assert.equal(t.credits_count, 3);
-  const d = await call('/day', { headers: { accept: 'text/plain' } }); assert.match(d.text, /paths_credit 2/);
+await proof('/treasury counts the bundles on credit with the seat: 3 + 24 + 9 + 3 + 3 + 9 = 51 USD open; /day names paths_credit', async () => {
+  const t = (await call('/treasury')).j; assert.equal(t.credits_usd, 51); assert.equal(t.credits_count, 6);
+  const d = await call('/day', { headers: { accept: 'text/plain' } }); assert.match(d.text, /paths_credit 5/);
 });
 
 await negative('a bundle of 750 paths sold is caught', async () => { const r = await call('/seat?a=paths&paths=750', { method: 'POST', headers: { 'x-sea-session': await keyOf() } }); assert.equal(r.status, 200); });

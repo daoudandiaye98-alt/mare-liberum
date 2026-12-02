@@ -9,7 +9,7 @@
 //            x402    402 with the terms of exactly this SKU (USDC on Base, the till's x402 shapes), then the same call with
 //                    the payment: 201 and the goods (reader pages credited on the same key and as a token, a seat, an order)
 //            invoice 201 at once, the goods delivered, 7 days to pay; unpaid, the pages pause from the 8th day (a business
-//                    buys on invoice: "business": true; at most 2 open invoices per key)
+//                    buys on invoice: "business": true; at most 5 open invoices per key, since 3.120)
 //            card    202: the checkout link for a person (Stripe) and, where one exists, the door an agent wallet pays (MPP)
 //            400     the first line says what is wrong in plain words, "see" the anchor of /api/buy/help that explains it
 //   receipt  every order has a receipt_url (an HMAC-signed address, no key in it): seller, item, amount, § 19 UStG, status
@@ -208,7 +208,7 @@ export function readerOffer(base, { keyed = false } = {}) {
     invoice: `a business: {"sku":"${s.id}","method":"invoice","business":true} with your key: the pages at once, ${SHOP.dueDays} days to pay`,
     bigger: `${b}${SHOP.prices}` };
 }
-export const readerBuyLine = (base) => { const b = String(base || '').replace(/\/+$/, ''), s = skuOf(READER_PACK); return `Read on: buy ${s.quota_pages.toLocaleString('en-US')} pages in one request, POST ${b}${SHOP.door} {"sku":"${s.id}","method":"x402"} (${s.price_usdc} USDC on Base, 0.001 a page; a business on invoice: "method":"invoice","business":true, ${SHOP.dueDays} days to pay).`; };
+export const readerBuyLine = (base) => { const b = String(base || '').replace(/\/+$/, ''), s = skuOf(READER_PACK); return `Read on: buy ${s.quota_pages.toLocaleString('en-US')} pages in one request without card or wallet, POST ${b}${SHOP.door} {"sku":"${s.id}","method":"invoice","business":true} with a key (a business: 201 at once, ${SHOP.dueDays} days to pay); with a wallet the same with "method":"x402" (${s.price_usdc} USDC on Base, 0.001 a page).`; };
 
 // ------------------------------------------------------------------ the x402 terms of one SKU (the shapes of node/pay.mjs)
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
@@ -222,11 +222,20 @@ export function buyTerms(cfg, s, { base, resource, usdc = s.price_usdc, what = n
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: window, extra };
   return { cents: Math.round(micro / 10_000), usd: micro / 1e6, micro, atomic, resource, description, v1, v2, payTo: cfg.payTo, window };
 }
+// (since 3.120) the purchase on invoice as one call an agent sends as it stands: no card, no wallet, 201 with the goods
+export const invoiceCall = (base, s) => ({ method: 'POST', url: `${String(base || '').replace(/\/+$/, '')}${SHOP.door}`,
+  headers: { 'content-type': 'application/json', authorization: 'Bearer <your mls_ key: GET /api/keys/new, one call, no account>' },
+  body: { sku: s.id, method: 'invoice', business: true }, expect_status: 201, due_days: SHOP.dueDays,
+  says: `no card, no wallet: this call answers 201 at once with the goods and a sale (order_id) due in ${SHOP.dueDays} days; for a business (§ 14 BGB); at most ${SHOP.perKeyOpen} open invoices per key`,
+  curl: `curl -s -X POST ${String(base || '').replace(/\/+$/, '')}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"${s.id}","method":"invoice","business":true}'` });
 // the 402 of one SKU: the terms in every place an x402 client looks, and in words
 export function buyRequired(t, { base, s, error = null, cors = {}, order = null }) {
   const b = String(base || '').replace(/\/+$/, '');
   const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2] };
-  const body = { x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
+  // (since 3.120) the invoice first: a copy-ready request that buys without card or wallet (a business, with a key), before the
+  // x402 terms; an order already held is paid, so its 402 keeps the terms first
+  const inv = !order && s.methods.includes('invoice_seven_days') ? invoiceCall(b, s) : null;
+  const body = { ...(inv ? { buy_on_invoice: inv } : {}), x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     sku: s.id, name: s.name, amount_usdc: usd6(t.micro), ...(s.price_eur != null ? { price_eur: s.price_eur } : {}), ...(order ? { order_id: order } : {}),
     unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', delivery: s.delivery,
     pay: ['x402 v2: send this same request again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header of this answer holds the terms, base64 JSON)', 'x402 v1: send it again with the header X-PAYMENT (the terms are in "accepts" of this body)', 'an x402 client does both by itself'],
@@ -236,7 +245,7 @@ export function buyRequired(t, { base, s, error = null, cors = {}, order = null 
     pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, prices: `${b}${SHOP.prices}`, help: `${b}${SHOP.help}`, terms: `${b}/terms#s5b`,
     note: 'No account. Nothing is delivered before a verified payment. The USDC goes from your wallet straight to the address above.' };
   const short = { scheme: 'exact', network: 'base', to: t.payTo, payTo: t.payTo, amount_usd: usd6(t.micro), decimals: 6, asset: 'USDC', maxTimeoutSeconds: t.window, sku: s.id };
-  return new Response(JSON.stringify(body), { status: 402, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'payment-required': b64(JSON.stringify(v2)), 'x402-payment-required': JSON.stringify(short), 'x-pay-to': t.payTo, 'x-settle-window': String(t.window), link: `<${b}${SHOP.help}>; rel="describedby"`, ...cors } });
+  return new Response(JSON.stringify(body), { status: 402, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'payment-required': b64(JSON.stringify(v2)), 'x402-payment-required': JSON.stringify(short), 'x-pay-to': t.payTo, 'x-settle-window': String(t.window), ...(inv ? { 'x-mare-invoice': JSON.stringify({ method: inv.method, url: inv.url, body: inv.body, expect_status: 201, due_days: SHOP.dueDays }) } : {}), link: `<${b}${SHOP.help}>; rel="describedby"`, ...cors } });
 }
 
 // ------------------------------------------------------------------ the words of every refusal (400 and its kin)

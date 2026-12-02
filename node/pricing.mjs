@@ -81,8 +81,9 @@ export const SEAT = Object.freeze({
 export const seatTerms = (s = SEAT) => ({ price_usd: s.cents / 100, period_days: s.days, paths_included: s.paths, price_per_path_over: s.overCents / 100 });
 export const seatLine = (s = SEAT) => `${s.cents / 100} USD for ${s.days} days, ${s.paths.toLocaleString('en-US')} agent paths included, then ${(s.overCents / 100).toFixed(2)} USD per path`;
 // (since 4.1) on credit: a key buys without card or wallet; delivered at once, paid within 7 days or it drops to none;
-// at most 2 purchases on credit per key (node/session.mjs credit)
-export const CREDIT = Object.freeze({ dueDays: 7, perKey: 2 });
+// at most 5 purchases on credit per key (node/session.mjs credit), and at most 5 open invoices per key at /api/buy (since 3.120;
+// 2 before: it stopped exactly the buyers who came back)
+export const CREDIT = Object.freeze({ dueDays: 7, perKey: 5 });
 // (since 4.1) bundles of agent paths for a key, on credit like the seat (the one place of their prices): 500 for 3 USD,
 // 2,000 for 9 USD; a bundle on a live seat adds its paths to it, without a seat it opens one for the seat's term
 export const PATH_PACKS = Object.freeze([Object.freeze({ paths: 500, cents: 300 }), Object.freeze({ paths: 2000, cents: 900 })]);

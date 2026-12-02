@@ -13,7 +13,7 @@
 //   spend     past the network's free reads the key reads its bought pages first: x-sea-credit-left, plan credit:<sku>, a cost
 //             of 0.0010 € a page, the next step one pack up
 //   invoice   without "business": 400 business_required with its anchor; without a key 401; with both 201 at once with the
-//             due day; a third open invoice 409; past the due day the pages pause (unpaid), paying the invoice over x402 opens
+//             due day; a sixth open invoice 409 (five may be open since 3.120); past the due day the pages pause (unpaid), paying the invoice over x402 opens
 //             them again
 //   services  the owner check needs a target and a business; paid: 201 with the order; the seat over x402 gives the key its seat
 //   card      202 with the checkout link of the person, never a 402
@@ -140,7 +140,14 @@ await proof('POST /api/buy reader_credit_10k over x402: 402 with exactly 10 USDC
   const r = await call('/api/buy', { method: 'POST', headers: B(KEY), body: { sku: 'reader_credit_10k', method: 'x402' } });
   assert.equal(r.status, 402, r.text.slice(0, 200)); assert.equal(r.j.accepts[0].maxAmountRequired, '10000000'); assert.equal(r.j.accepts[0].payTo, PAY.payTo); assert.equal(r.j.sku, 'reader_credit_10k');
   const v2 = JSON.parse(Buffer.from(r.h['payment-required'], 'base64').toString('utf8')); assert.equal(v2.accepts[0].amount, '10000000'); assert.equal(v2.accepts[0].network, 'eip155:8453');
-  assert.match(r.h['x-sea-no-wallet'], /"method":"invoice"/); assert.equal(r.j.next_step.steps[0].url, `${BASE}/api/buy?sku=reader_credit_10k`); assert.ok(r.j.next_step.steps[0].headers['payment-signature']);
+  assert.match(r.h['x-sea-no-wallet'], /"method":"invoice"/);
+  // (3.120) the invoice first: a copy-ready request in front of the x402 terms, in the body, in X-Mare-Invoice and in next_step
+  const own = Object.keys(r.j).filter((k) => !['next', 'next_call', 'next_free', 'deadline_seconds', 'deadline_is'].includes(k));
+  assert.equal(own[0], 'buy_on_invoice', own.slice(0, 3).join()); assert.deepEqual(r.j.buy_on_invoice.body, { sku: 'reader_credit_10k', method: 'invoice', business: true }); assert.equal(r.j.buy_on_invoice.expect_status, 201);
+  assert.deepEqual(JSON.parse(r.h['x-mare-invoice']).body, { sku: 'reader_credit_10k', method: 'invoice', business: true });
+  assert.deepEqual(r.j.next_step.steps[0].body, { sku: 'reader_credit_10k', method: 'invoice', business: true }); assert.match(r.j.next_step.say, /^Without card or wallet/);
+  assert.equal(r.j.next_step.or.x402.steps[0].url, `${BASE}/api/buy?sku=reader_credit_10k`); assert.ok(r.j.next_step.or.x402.steps[0].headers['payment-signature']);
+  assert.equal(r.j.next.body.method, 'invoice', 'X-Mare-Next in front of the wall names the invoice'); assert.equal(r.j.next.or_x402.body.method, 'x402');
   const g = await call('/api/buy?sku=reader_credit_10k'); assert.equal(g.status, 402, 'a GET is the same purchase for clients that pay a GET');
 });
 await proof('the same purchase with the payment: 201 with order_id, credited 10,000 pages on the key, a token, receipt_url and balance; settled at the facilitator', async () => {
@@ -177,20 +184,21 @@ await proof('past the 100 free pages every reader door answers 402 that names re
   for (const [path, opts] of [[`/r/https://p.${W}/pier?l=a`, {}], [`/read?url=${encodeURIComponent(`https://p.${W}/pier?l=b`)}`, {}], ['/api/r', { method: 'POST', body: { url: `https://p.${W}/pier?l=c` } }], ['/v1/scrape', { method: 'POST', body: { url: `https://p.${W}/pier?l=d` } }]]) {
     const r = await call(path, { ip, ...opts }); assert.equal(r.status, 402, `${path}: ${r.text.slice(0, 120)}`);
     const words = typeof r.j.error === 'string' ? r.j.error : r.j.error.message;
-    assert.ok(words.startsWith(`buy 10,000 pages in one request: POST ${BASE}/api/buy {"sku":"reader_credit_10k","method":"x402"} (10 USDC on Base)`), `${path}: ${words.slice(0, 120)}`);
+    assert.ok(words.startsWith(`buy 10,000 pages in one request without card or wallet: POST ${BASE}/api/buy {"sku":"reader_credit_10k","method":"invoice","business":true} with a key`), `${path}: ${words.slice(0, 160)}`);
+    assert.ok(words.indexOf('"method":"invoice"') < words.indexOf('"method":"x402"'), `${path}: the invoice before the wallet`);
     assert.equal(r.j.buy.sku, 'reader_credit_10k'); assert.equal(r.j.buy.price_usdc, 10); assert.equal(r.h['x-mare-buy'], `${BASE}/api/buy?sku=reader_credit_10k`);
-    assert.ok(r.h.link.startsWith(`<${BASE}/api/buy?sku=reader_credit_10k>; rel="payment"`), r.h.link); assert.equal(r.j.next_step.buy.steps[0].body.sku, 'reader_credit_10k');
+    assert.ok(r.h.link.startsWith(`<${BASE}/api/buy?sku=reader_credit_10k>; rel="payment"`), r.h.link); const bs = r.j.next_step.buy.steps.find((x) => x.body); assert.equal(bs.body.sku, 'reader_credit_10k'); assert.equal(bs.body.method, 'invoice'); assert.equal(r.j.next_step.buy.x402.steps[0].body.method, 'x402');
     assert.equal(r.j.accepts[0].maxAmountRequired, '10000', `${path}: the one page stays payable in the same request`); assert.equal(r.h['x-mare-next-step'], `${BASE}/api/buy?sku=reader_credit_10k`);
   }
   const k = await newKey(), { createHash } = await import('node:crypto'), id = createHash('sha256').update(k).digest('hex').slice(0, 24), rec = await kv.get(`session:${id}`); rec.probe.left = 0; await kv.set(`session:${id}`, rec, 86_400 * 31);
-  const kr = await call(`/r/https://p.${W}/pier?l=k`, { ip, headers: B(k) }); assert.equal(kr.status, 402); assert.ok(kr.j.error.message.startsWith('this key buys 10,000 pages in one request:'), kr.j.error.message.slice(0, 80)); assert.ok(kr.j.next_step.buy.steps[0].headers.authorization);
+  const kr = await call(`/r/https://p.${W}/pier?l=k`, { ip, headers: B(k) }); assert.equal(kr.status, 402); assert.ok(kr.j.error.message.startsWith('this key buys 10,000 pages in one request without card or wallet: POST'), kr.j.error.message.slice(0, 80)); assert.ok(kr.j.next_step.buy.steps[0].headers.authorization);
   const m = await call('/mcp', { method: 'POST', ip, headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'read_page', arguments: { url: `https://p.${W}/pier?l=m` } } } });
-  assert.match(m.j.result.content[0].text, /^error: 100 free reads a day from one address are used\. Read on: buy 10,000 pages in one request, POST https:\/\/mare\.test\/api\/buy \{"sku":"reader_credit_10k","method":"x402"\}/);
+  assert.match(m.j.result.content[0].text, /^error: 100 free reads a day from one address are used\. Read on: buy 10,000 pages in one request without card or wallet, POST https:\/\/mare\.test\/api\/buy \{"sku":"reader_credit_10k","method":"invoice","business":true\}/);
 });
 
 console.log('invoice');
 let INV = null, IKEY = null;
-await proof('on invoice: no "business" 400 business_required with its anchor, no key 401, both: 201 at once with the goods and the due day; a third open invoice 409', async () => {
+await proof('on invoice: no "business" 400 business_required with its anchor, no key 401, both: 201 at once with the goods and the due day; a sixth open invoice 409 (five may be open, 3.120)', async () => {
   IKEY = await newKey();
   const nb = await call('/api/buy', { method: 'POST', headers: B(IKEY), body: { sku: 'kutter_100k', method: 'invoice' } });
   assert.equal(nb.status, 400); assert.equal(nb.j.code, 'business_required'); assert.equal(nb.j.see, `${BASE}/api/buy/help#business_required`); assert.match(nb.j.error, /^This is sold to businesses only/); assert.ok(nb.h['x-mare-error']);
@@ -199,7 +207,8 @@ await proof('on invoice: no "business" 400 business_required with its anchor, no
   assert.equal(r.status, 201, r.text.slice(0, 300)); assert.equal(r.j.status, 'invoiced'); assert.equal(r.j.credited.pages, 100_000); assert.match(r.j.token, /^mlc_/);
   assert.equal(Date.parse(r.j.invoice.due), T0 + 7 * 86_400_000); assert.equal(r.j.invoice.amount, '49.00 EUR'); INV = r.j;
   const r2 = await call('/api/buy', { method: 'POST', body: { sku: 'reader_credit_10k', method: 'invoice', business: true, key: IKEY } }); assert.equal(r2.status, 201, 'the key in the body works as well');
-  const r3 = await call('/api/buy', { method: 'POST', headers: B(IKEY), body: { sku: 'reader_credit_10k', method: 'invoice', business: true } }); assert.equal(r3.status, 409); assert.equal(r3.j.code, 'invoice_limit'); assert.equal(r3.j.open.length, 2);
+  for (let i = 3; i <= 5; i++) { const ri = await call('/api/buy', { method: 'POST', headers: B(IKEY), body: { sku: 'reader_credit_10k', method: 'invoice', business: true } }); assert.equal(ri.status, 201, `open invoice ${i} of 5: ${ri.text.slice(0, 200)}`); }
+  const r6 = await call('/api/buy', { method: 'POST', headers: B(IKEY), body: { sku: 'reader_credit_10k', method: 'invoice', business: true } }); assert.equal(r6.status, 409); assert.equal(r6.j.code, 'invoice_limit'); assert.equal(r6.j.open.length, 5);
 });
 await proof('past the due day unpaid the pages pause (unpaid); the invoice paid over x402 by its order opens them again for their full term', async () => {
   const ip = fresh(); T0 += 7 * 86_400_000 + 3_600_000;
@@ -552,8 +561,11 @@ await proof('a call that follows next or next_free is counted (?via=next, ?via=f
   const ask = await call(`/x402/check?site=p.${W}`); const n = ask.j.next; assert.equal(n.headers.authorization, 'Bearer <the key that next_free opens>');
   const free = await call(ask.j.next_free.url.slice(BASE.length)); assert.equal(free.status, 200); const k = free.j.key; assert.match(k, /^mls_/);
   const wall = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'no_such_thing' } }); assert.ok(wall.status >= 400); assert.equal(wall.j.next.headers.authorization, 'Bearer <your key>', 'the key is never echoed'); assert.ok(!wall.text.includes(k));
-  const paid = await call(n.url.slice(BASE.length), { method: n.method, headers: { ...B(k), ...pay(24_000_000) }, body: n.body }); assert.equal(paid.status, n.expect_status, paid.text.slice(0, 200)); await tick();
-  const c = (await call('/api/channels')).j; assert.equal(c.by_channel.next, before.by_channel.next + 1); assert.ok(c.by_channel.free >= before.by_channel.free + 1);
+  // (3.120) next is the purchase on invoice: sent as it stands it answers 201 at once, without card or wallet, due in 7 days
+  assert.deepEqual(n.body, { sku: 'seat_30d', method: 'invoice', business: true }); assert.equal(n.or_x402.body.method, 'x402');
+  const inv = await call(n.url.slice(BASE.length), { method: n.method, headers: B(k), body: n.body }); assert.equal(inv.status, n.expect_status, inv.text.slice(0, 200)); assert.equal(inv.j.status, 'invoiced'); assert.match(inv.j.order_id, /^ord_/); assert.ok(Date.parse(inv.j.invoice.due) > T0);
+  const x = n.or_x402, paid = await call(x.url.slice(BASE.length), { method: x.method, headers: { ...B(k), ...pay(24_000_000) }, body: x.body }); assert.equal(paid.status, x.expect_status, paid.text.slice(0, 200)); await tick();
+  const c = (await call('/api/channels')).j; assert.equal(c.by_channel.next, before.by_channel.next + 2); assert.ok(c.by_channel.free >= before.by_channel.free + 1);
   assert.equal(c.paid_by_channel.next.orders, before.paid_by_channel.next.orders + 1); assert.equal(c.paid_by_channel.next.usd, before.paid_by_channel.next.usd + 24); assert.ok(c.paid_by_channel.next.biggest_usd >= 24);
 });
 await proof('the 72-hour offer: after the window and before it the list price stands; inside it the year pack asks 392 USDC (20 % off) and says until when; /api/offer names the window', async () => {
