@@ -176,7 +176,7 @@ export function createLens(h) {
     // keeps neither); at most SEEN.recent records are read, a line whose record is gone is left out
     async giftRows() {
       const since = new Date(Date.parse(now()) - 72 * 3600 * 1000).toISOString(), out = [];
-      const xs = (await lens.seenRecent()).filter((x) => x && String(x.at || '') >= since && Number.isFinite(x.price) && x.price > 0 && x.price <= 100 && ['USD', 'EUR', 'GBP'].includes(String(x.currency || '').toUpperCase())).slice(0, SEEN.recent);
+      const xs = (await lens.seenRecent()).filter((x) => x && since <= String(x.at || '') && Number.isFinite(x.price) && x.price > 0 && x.price <= 100 && ['USD', 'EUR', 'GBP'].includes(String(x.currency || '').toUpperCase())).slice(0, SEEN.recent);
       for (const x of xs) {
         const rec = await lens.seenRecord(x.id).catch(() => null);
         if (!rec?.product?.url) continue;
