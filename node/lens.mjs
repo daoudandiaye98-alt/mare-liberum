@@ -11,7 +11,7 @@ import { PACKPAY } from './packpay.mjs';
 import { productOf } from './lean.mjs';
 import { DEAL, MARKET, dealTarget, dealQuery, dealKey, remembered, dealOf, wordsOf, shopifyPage, homeOf, inCurrency, marketOf } from './deal.mjs';
 import { SEEN, recordKey, recordOf, recordRef, canonical, lineOf } from './seen.mjs';
-import { BOOK, AGAIN, bookUrl, bookHost, freshOf, nextVisit, watchAfter, seriesAfter, bookSays, dryAfter, isDry, againOn, againOf, perDayOn } from './book.mjs';
+import { BOOK, AGAIN, AFTER, bookUrl, bookHost, freshOf, nextVisit, watchAfter, seriesAfter, bookSays, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn } from './book.mjs';
 import { BFCM } from './bfcm.mjs';
 import { BFCM_ADD, bfcmAddOpen, bfcmAddCall } from './bfcmadd.mjs';
 import { amazonPage } from './amazonpage.mjs';
@@ -184,7 +184,8 @@ export function createLens(h) {
     // config/watch-seed.json as the node read them) goes first, and the pages that rest dry are kept in book:dry; since 3.88, on
     // a day of measuring again (node/book.mjs AGAIN), the pages with a Black Friday price go before all (book:again, the list
     // made once from the pages visited on Black Friday, the start list, the watch and the resting pages), and `freeMB` (the
-    // node's free memory, os.freemem unless given) decides whether the day may go past BOOK.perDay
+    // node's free memory, os.freemem unless given) decides whether the day may go past BOOK.perDay; since 3.111 the same list
+    // is measured again first on the days of the December watch too (node/book.mjs AFTER), so its pages do not stop at Cyber Monday
     async bookStep(base = '', seed = [], { freeMB = freemem() / 1048576 } = {}) {
       const day = now().slice(0, 10), tried = Number(await kv.get(`book:tried:${day}`).catch(() => 0)) || 0, max = perDayOn(day, freeMB);
       if (!(tried < max)) return { calm: true, day, tried };
@@ -193,7 +194,7 @@ export function createLens(h) {
       const seeds = arr(seed), watch = arr(watch0).filter((u) => !seeds.includes(u)), resting = (u) => isDry(dry, u, day);
       // (since 3.91) the pages agents added to the weekend balance (book:bfcm_add) are measured again after the Black Friday pages,
       // the same way: once a day, past BOOK.perDay, changing neither the dry pages nor the watch
-      const bf = againOn(day) ? await lens.againList(seeds, watch0, dry) : [], adds = againOn(day) ? arr(await kv.get('book:bfcm_add').catch(() => null)) : [];
+      const bf = measureOn(day) ? await lens.againList(seeds, watch0, dry) : [], adds = measureOn(day) ? arr(await kv.get('book:bfcm_add').catch(() => null)) : [];
       const again = [...bf, ...adds.filter((u) => !bf.includes(u))];
       if (!(tried < BOOK.perDay) && !again.some((u) => !arr(done).includes(u))) return { calm: true, day, tried };
       const slugs = arr(recent), cur = (Number(cur0) || 0) % Math.max(slugs.length, 1), take = slugs.length ? Array.from({ length: Math.min(BOOK.scan, slugs.length) }, (_, i) => slugs[(cur + i) % slugs.length]) : [];
@@ -228,7 +229,7 @@ export function createLens(h) {
       const day = now().slice(0, 10), [tried, records, watch, dry] = await Promise.all([`book:tried:${day}`, `book:records:${day}`, 'book:watch', 'book:dry'].map((k) => kv.get(k).catch(() => null)));
       const seeds = (Array.isArray(seed) ? seed : []), w = (Array.isArray(watch) ? watch : []).filter((u) => !seeds.includes(u));
       const resting = Object.keys(dry && typeof dry === 'object' ? dry : {}).filter((u) => isDry(dry, u, day)).length;
-      return bookSays({ day, tried: Number(tried) || 0, records: Number(records) || 0, watch: w.length, seed: seeds.filter((u) => !isDry(dry, u, day)).length, dry: resting, again: await lens.bfcmAgain().catch(() => null) });
+      return bookSays({ day, tried: Number(tried) || 0, records: Number(records) || 0, watch: w.length, seed: seeds.filter((u) => !isDry(dry, u, day)).length, dry: resting, again: await lens.bfcmAgain().catch(() => null), after: await lens.afterToday().catch(() => null) });
     },
     // (since 3.88) the pages to measure again, made once on the first day of measuring again and kept to the end of the balance
     // (book:again): every page visited on Black Friday, of the start list, of the watch or resting whose series has a Black
@@ -252,6 +253,15 @@ export function createLens(h) {
       if (!Array.isArray(list) || !list.length) return null;
       const d = new Set(Array.isArray(done) ? done : []);
       return { day, pages: list.length, measured_today: Math.min(Number(n) || 0, list.length), pending: list.filter((u) => !d.has(u)).length, until: AGAIN.to };
+    },
+    // (since 3.111) the measuring again for the December watch today: of the pages with a Black Friday price, how many gave a
+    // record again today and how many wait; null on a day that is no such day or when there is no such page
+    async afterToday() {
+      const day = now().slice(0, 10); if (!afterOn(day)) return null;
+      const [list, done, n] = await Promise.all(['book:again', `book:done:${day}`, `book:again:n:${day}`].map((k) => kv.get(k).catch(() => null)));
+      if (!Array.isArray(list) || !list.length) return null;
+      const d = new Set(Array.isArray(done) ? done : []);
+      return { day, pages: list.length, measured_today: Math.min(Number(n) || 0, list.length), pending: list.filter((u) => !d.has(u)).length, until: AFTER.to };
     },
     // (since 3.87) the pages of the weekend balance (node/bfcm.mjs): every page the book knows (start list, watch, resting and,
     // since 3.88, the pages it measures again), each

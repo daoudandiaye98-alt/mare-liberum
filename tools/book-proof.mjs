@@ -23,6 +23,10 @@
 //            start list, the watch or resting) is visited again first, also when it rests dry; such a visit changes neither the
 //            dry pages nor the watch; past 40 a day only such pages, up to 100, and only with more than 800 MB free; from
 //            1 Dec 2026 as before; /seen.json and the weekend balance say how many were measured again today
+//   after    (3.111, "Die Dezember-Nachmessung") from 1 Dec 2026 to 15 Jan 2027, the days of the December watch, the same pages
+//            are measured again first, once a day, also when they rest dry, at the same pace and with the same memory rule;
+//            such a visit changes neither the dry pages nor the watch; /seen.json says so as book.after, the weekend balance
+//            says nothing of it; from 16 Jan 2027 the resting page rests again and 40 is the cap again
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/book-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
@@ -45,7 +49,7 @@ class Clock extends D { constructor(...a) { if (a.length) super(...a); else supe
 globalThis.Date = Clock;
 const proof = async (name, fn) => { T0 += 60_000; try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
-const { BOOK, AGAIN, bookUrl, nextVisit, watchAfter, seriesAfter, freshOf, seedOf, loadWatchSeed, dryAfter, isDry, againOn, againOf, perDayOn, WATCH_SEED_FILE } = await imp('book.mjs');
+const { BOOK, AGAIN, AFTER, bookUrl, nextVisit, watchAfter, seriesAfter, freshOf, seedOf, loadWatchSeed, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn, WATCH_SEED_FILE } = await imp('book.mjs');
 const { SEEN } = await imp('seen.mjs');
 
 // ------------------------------------------------------------------ the world: shops, the catalog, DNS
@@ -255,7 +259,15 @@ await proof('the days of measuring again are 28 to 30 Nov 2026, the days of the 
   assert.deepEqual([AGAIN.bf, AGAIN.from, AGAIN.to], [BFCM.bf, BFCM.sat, BFCM.cm]);
   assert.deepEqual(['2026-11-27', '2026-11-28', '2026-11-30', '2026-12-01'].map(againOn), [false, true, true, false]);
   assert.equal(perDayOn('2026-11-29', 2000), 100); assert.equal(perDayOn('2026-11-29', 800), 40); assert.equal(perDayOn('2026-11-29', NaN), 40, 'unknown memory is too little');
-  assert.equal(perDayOn('2026-12-01', 4000), 40); assert.equal(perDayOn('2026-11-27', 4000), 40);
+  assert.equal(perDayOn('2026-11-27', 4000), 40); assert.equal(perDayOn('2027-01-16', 4000), 40, 'after the December watch 40 is the cap again');
+});
+await proof('the days of measuring again after Cyber Monday are the days of the December watch, 1 Dec 2026 to 15 Jan 2027, at the pace of the weekend', async () => {
+  const { DECEMBER_DAYS } = await imp('decembercall.mjs');
+  assert.deepEqual([AFTER.from, AFTER.to], [DECEMBER_DAYS.from, DECEMBER_DAYS.until], 'the same days as the December watch');
+  assert.deepEqual(['2026-11-30', '2026-12-01', '2026-12-24', '2027-01-15', '2027-01-16', 'x'].map(afterOn), [false, true, true, true, false, false]);
+  assert.deepEqual(['2026-11-27', '2026-11-29', '2026-12-10', '2027-01-16'].map(measureOn), [false, true, true, false]);
+  assert.equal(againOn('2026-12-01'), false, 'the weekend balance\'s own days end with Cyber Monday');
+  assert.equal(perDayOn('2026-12-10', 2000), 100); assert.equal(perDayOn('2026-12-10', 800), 40); assert.equal(perDayOn('2026-12-10', NaN), 40, 'unknown memory is too little');
 });
 await proof('a page to measure again goes first, also when it rests dry; past 40 visits only such a page, up to the pace of the day; it leaves the watch as it is', async () => {
   const A = 'https://a.deal-proof.dev/products/x', S = 'https://s.deal-proof.dev/products/y', W = 'https://w.deal-proof.dev/products/z';
@@ -289,19 +301,35 @@ await proof('POST /tide on 29 Nov measures the Black Friday page again first tho
   assert.equal(b.lines.find((x) => x.url === RUN)?.sunday, 79, 'the page stands in the balance with its Sunday');
   const h = (await call('/seen/bfcm-2026', { accept: 'text/html' })).text; assert.ok(/<p class="lead">[^\n]*<\/p>\n<p id="again">1 of the 1 product page/.test(h), 'the second sentence');
 });
-await proof('on Cyber Monday past 40 visits only a page to measure again, only with more than 800 MB free; from 1 Dec as before', async () => {
+await proof('on Cyber Monday past 40 visits only a page to measure again, only with more than 800 MB free', async () => {
   T0 = D.parse('2026-11-30T06:00:00.000Z'); await kv.set('book:tried:2026-11-30', 40, 3 * 86400); read.length = 0;
   assert.equal((await sea.bookStep(BASE, [], { freeMB: 500 })).calm, true, 'little memory: 40 stays the cap');
   const r = await sea.bookStep(BASE, [], { freeMB: 2000 }); assert.equal(r.kind, 'again'); assert.equal(r.url, RUN);
   assert.equal((await sea.bookStep(BASE, [], { freeMB: 2000 })).calm, true, 'nothing else past 40');
-  T0 = D.parse('2026-12-01T06:00:00.000Z'); await kv.set('book:tried:2026-12-01', 40, 3 * 86400);
-  assert.equal((await sea.bookStep(BASE, [], { freeMB: 4000 })).calm, true, '1 Dec: 40 is the cap again');
-  await kv.set('book:tried:2026-12-01', 0, 3 * 86400); await seed(['jacket']);
-  const n = await sea.bookStep(BASE, [], { freeMB: 4000 }); assert.notEqual(n?.url, RUN, '1 Dec: the resting page rests again');
-  assert.equal((await call('/seen.json')).j.book.again, undefined, '/seen.json without again');
+});
+await proof('on 1 Dec the Black Friday page is measured again first though it rests, past 40 only with more than 800 MB free; it changes neither the dry pages nor the watch; /seen.json says after, the balance says nothing', async () => {
+  T0 = D.parse('2026-12-01T06:00:00.000Z'); await kv.set('book:tried:2026-12-01', 40, 3 * 86400); read.length = 0;
+  const dry0 = await kv.get('book:dry'), watch0 = await kv.get('book:watch');
+  assert.ok(isDry(dry0, RUN, '2026-12-01'), 'the page still rests dry'); shopPrice = '74.00';
+  assert.equal((await sea.bookStep(BASE, [], { freeMB: 500 })).calm, true, 'little memory: 40 stays the cap');
+  const r = await sea.bookStep(BASE, [], { freeMB: 4000 }); assert.equal(r.kind, 'again'); assert.equal(r.url, RUN, '1 Dec: the resting Black Friday page is measured again');
+  assert.equal((await sea.bookStep(BASE, [], { freeMB: 4000 })).calm, true, 'once a day, and nothing else past 40');
+  assert.deepEqual(await kv.get('book:dry'), dry0, 'the dry pages as they were'); assert.deepEqual(await kv.get('book:watch'), watch0, 'the watch as it was');
+  const s1 = await sea.bookSeries(RUN); assert.deepEqual(s1.map((x) => x.d), ['2026-11-27', '2026-11-29', '2026-11-30', '2026-12-01'], 'the series goes on past Cyber Monday'); assert.equal(s1.at(-1).p, 74);
+  const sj = (await call('/seen.json')).j.book;
+  assert.equal(sj.again, undefined, '/seen.json without the weekend\'s again');
+  assert.deepEqual(sj.after, { day: '2026-12-01', pages: 1, measured_today: 1, pending: 0, until: '2027-01-15' });
+  assert.equal((await call('/seen/bfcm-2026.json')).j.again ?? null, null, 'the weekend balance says nothing of it');
+});
+await proof('from 16 Jan 2027 the resting page rests again, 40 is the cap again and /seen.json says no after', async () => {
+  T0 = D.parse('2027-01-16T06:00:00.000Z'); await kv.set('book:tried:2027-01-16', 40, 3 * 86400);
+  assert.equal((await sea.bookStep(BASE, [], { freeMB: 4000 })).calm, true, '16 Jan: 40 is the cap again');
+  await kv.set('book:tried:2027-01-16', 0, 3 * 86400); await seed(['jacket']);
+  const n = await sea.bookStep(BASE, [], { freeMB: 4000 }); assert.notEqual(n?.kind, 'again', '16 Jan: nothing is measured again'); assert.notEqual(n?.url, RUN, 'the resting page rests again');
+  const sj = (await call('/seen.json')).j.book; assert.equal(sj.again, undefined); assert.equal(sj.after, undefined, '/seen.json without after');
 });
 await proof('llms.txt names the record book; proof:book in package.json', async () => {
-  const l = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8'); for (const x of ['The record book:', '"by": "sea"', 'field "book" of https://mareliberum.dev/seen.json', 'The start list of the record book:', 'config/watch-seed.json', 'Fields "seed" (pages of the start list watched) and "dry"']) assert.ok(l.includes(x), x);
+  const l = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8'); for (const x of ['The record book:', '"by": "sea"', 'field "book" of https://mareliberum.dev/seen.json', 'The start list of the record book:', 'config/watch-seed.json', 'Fields "seed" (pages of the start list watched) and "dry"', 'Since 3.111 the record book measures these pages again every day until 15 Jan 2027', '`book.after`']) assert.ok(l.includes(x), x);
   assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts['proof:book'], 'node tools/book-proof.mjs');
 });
 
@@ -336,6 +364,11 @@ if (!process.argv.includes('--no-controls')) {
     ['a visit to measure again joins the watch', 'node/book.mjs', "if (visit?.kind === 'seed' || visit?.kind === 'again') return w;", "if (visit?.kind === 'seed') return w;"],
     ['measuring again after Cyber Monday', 'node/book.mjs', '&& day >= AGAIN.from && day <= AGAIN.to;', '&& day >= AGAIN.from;'],
     ['past 40 a day without enough memory', 'node/book.mjs', '&& Number.isFinite(freeMB) && freeMB > AGAIN.freeMB ?', ' ?'],
+    ['no measuring again after Cyber Monday', 'node/lens.mjs', 'const bf = measureOn(day) ? await lens.againList(', 'const bf = againOn(day) ? await lens.againList('],
+    ['measuring again after the December watch', 'node/book.mjs', '&& day >= AFTER.from && day <= AFTER.to;', '&& day >= AFTER.from;'],
+    ['the December measuring at the pace of an ordinary day', 'node/book.mjs', 'export const perDayOn = (day, freeMB) => (measureOn(day) &&', 'export const perDayOn = (day, freeMB) => (againOn(day) &&'],
+    ['/seen.json without after', 'node/lens.mjs', 'after: await lens.afterToday().catch(() => null) });', 'after: null });'],
+    ['the weekend balance claims the December measuring', 'node/lens.mjs', 'const day = now().slice(0, 10); if (!againOn(day)) return null;', 'const day = now().slice(0, 10); if (!measureOn(day)) return null;'],
     ['the node not reading the start list', 'serve.mjs', 'const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil,', 'const out = await handle(request, db, { kv, seed, site, waitUntil,'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
