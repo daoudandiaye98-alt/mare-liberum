@@ -408,3 +408,12 @@ Mare Liberum's reader read https://www.heise.de/ on 2026-12-02 10:45 UTC: LESBAR
 ```
 
 Ergebnis: 200, keine `location`, kein noindex, genau eine Canonical (`/read/heise.de/heise-online-it-news-nachrichten-und-hintergruende-heise-a69188fdd697fac1`), Markdown-Version da. `seen.xml` ist eine Zeile (T14); der Shard: `scripts/trafficcheck.sh` fand die Seite in `/sitemaps/read-0001.xml` mit lastmod 2026-12-02. Selbsttest gegen 3.112.0: 21 ok, 7 offen (die vier Zahlen, Beacon-Zähler, `X-Mare-Tokens-Saved`, `/api/traffic/report` – Baustein 3, 6 und die Traffic-Kontrolle, gebaut ab 3.114.0).
+
+## 02.12.2026 · Tag 1 · 3.116.0 · Traffic-Kontrolle
+
+| # | Entscheidung | Grund (Regel des Befehls) |
+|---|---|---|
+| T23 | Herkunftscode ist `?via=<code>` von 3.113.0, kein zweiter Parameter `hc=`. Die Kanäle des Befehls bilden darauf ab: read-seite = `read`, index-eintrag = `idx`, beacon = `beacon`, zahldatei = `num`, registrierung = `reg`, einladung = `inv`; `glove`, `cfg`, `sig` sind eigene Kanäle dazu; der Rest ist „direkt/sonstiges“. Neu in `CHANNELS`: `read`, `idx`, `num`. | Ein Code-System, nicht zwei; `?via=` wird schon gezählt und von der Adresse genommen, bevor eine Tür es sieht. |
+| T24 | „Am Besuch gespeichert“: der erste Kanal eines Aufrufers (Netz und Programm, gehasht, täglich neu) gilt für ihn den ganzen UTC-Tag (`chc:<caller>`), Besucher je Kanal einmal am Tag. „Am Schlüssel“ wird nicht gespeichert: die Verkäufe der Kasse tragen den Aufrufer-Hash, keinen Schlüssel; ein Kauf an einem späteren Tag zählt als direkt. | Das Meer vergisst Adressen täglich (Datenschutz-Grundsatz); die Grenze steht im Bericht unter `limits`. |
+| T25 | Käufe je Kanal: jeder Verkauf der Kasse, der bezahlt oder unterwegs ist (`settled`, `pending`), einmal, auch wenn er später erst bestätigt wird; nie Test, Probe, unbestätigt, nicht abgerechnet. Die Kasse meldet jeden Verkauf an Zuhörer (`ledger.listen`). | „pro Kanal Besuche, Käufe und Umsatz“. |
+| T26 | `GET /api/traffic/report?day=` (JSON; Seite bei `Accept: text/html`): Besuche (Zensus), eigene Anfragen und Besucher je Kanal, Käufe und Umsatz je Kanal, neue öffentliche Seiten (Lesungen des Tages + Tagesseite), Multiplikator = Seiten / Besuche, die verlierende Zahl als `losing`. `/api/registry` und `/api/beacon/count` tragen jetzt `date` und `heading`. Leseseiten verlinken mit `?via=read`, Zahlen-Seiten den freien Schlüssel mit `?via=num`. | Traffic-Kontrolle; B3 „Datum im Feld und in der Überschrift“. Die tägliche Zeile in decisions.md schreibt kein Server in ein Repo; sie kommt aus dem Bericht. |
