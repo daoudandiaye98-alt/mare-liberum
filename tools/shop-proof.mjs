@@ -120,8 +120,10 @@ await proof('GET /api/keys/new: a key as JSON (jq -r .key) with 200 probe calls;
 let KEY = null;
 await proof('POST /api/r {"url"} with the key: the page as Markdown with the seven X-Mare-* headers; free, saving, and the whole address of the next purchase', async () => {
   KEY = await newKey(); const ip = fresh();
-  const r = await call('/api/r', { method: 'POST', ip, headers: B(KEY), body: { url: `https://p.${W}/pier` } });
+  // (since 3.112) a POST with a JSON body is answered in JSON with the reading's page; Markdown when it is asked for
+  const r = await call('/api/r', { method: 'POST', ip, headers: { ...B(KEY), accept: 'text/markdown' }, body: { url: `https://p.${W}/pier` } });
   assert.equal(r.status, 200, r.text.slice(0, 200)); assert.match(r.h['content-type'], /markdown/); assert.match(r.text, /ferries leave the east pier/);
+  const rj = await call('/api/r', { method: 'POST', ip, headers: B(KEY), body: { url: `https://p.${W}/pier/two` } }); assert.match(rj.h['content-type'], /json/); assert.match(rj.j.page, /^\/read\/[0-9a-f]{16}$/); for (const h of MARE) assert.ok(rj.h[h], h);
   for (const h of MARE) assert.ok(r.h[h], h);
   assert.equal(r.h['x-mare-cost-eur'], '0.0000'); assert.equal(r.h['x-mare-plan'], 'free'); assert.equal(r.h['x-mare-next-step'], `${BASE}/api/buy?sku=reader_credit_10k`);
   assert.ok(Number(r.h['x-mare-tokens-saved-raw-html']) > 1000, 'the raw HTML weighs far more than the answer'); assert.ok(Number(r.h['x-mare-tokens-out']) > 10);

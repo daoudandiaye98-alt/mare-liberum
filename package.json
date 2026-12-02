@@ -17,6 +17,7 @@
     "proof:server": "node tools/server-proof.mjs",
     "start": "node serve.mjs",
     "proof:immune": "node tools/immune-proof.mjs",
+    "proof:readings": "node tools/readings-proof.mjs",
     "proof:harbour": "node tools/harbour-proof.mjs",
     "proof:yard": "node tools/yard-proof.mjs",
     "proof:instinct": "node tools/instinct-proof.mjs",
