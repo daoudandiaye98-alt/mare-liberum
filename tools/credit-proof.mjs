@@ -23,6 +23,7 @@
 //   --no-controls              only the proofs (the controls run this file that way in each broken copy)
 //   MARE_CREDIT_REF=<ref>       the tree the answers without credit must equal (default 2d6ca74: origin/main, 3.37.1)
 //   MARE_CREDIT_REF_DIR=<dir>   that tree already extracted (the controls hand it on; no git in their copies)
+import { NEXT_FRONT } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -121,7 +122,7 @@ const refDir = (() => {
 const VERSIONS = new Set();
 // (since 3.112) the reading a read leaves (node/readings.mjs) is named in the cite line and in the JSON answer: not the reader's text
 // (and the glove of 3.113, proven by tools/shop-proof.mjs: the three lines under a failed read of a site; cut first)
-const steady = (s) => { let t = String(s).replace(/\nWhy: [^\n]*\nWe would: [^\n]*\nNext: [^\n]*\n/g, '\n').replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
+const steady = (s) => { let t = String(s).replace(NEXT_FRONT, '').replace(/x-mare-next,x-mare-next-free,x-mare-deadline-seconds,?/g, '').replace(/\nWhy: [^\n]*\nWe would: [^\n]*\nNext: [^\n]*\n/g, '\n').replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
 // (3.103) the cost headers (x-mare-*) are new on the reader's answers, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]));
 const same = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); assert.equal(steady(a.text), steady(b.text), `${what}: body`); assert.deepEqual(Object.fromEntries(Object.entries(noMare(a.h)).map(([k, v]) => [k, steady(v)])), Object.fromEntries(Object.entries(noMare(b.h)).map(([k, v]) => [k, steady(v)])), `${what}: headers`); };

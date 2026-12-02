@@ -133,6 +133,18 @@ for (const s of (prices?.skus || []).filter((x) => x.kind === 'door' && (x.metho
     const got = await call(path, { method: d[0], headers: pay(amountOf(ask)), ...(d[0] === 'POST' ? { body: {} } : {}) }); answers(got, 'the purchase'); assert.ok(got.status >= 200 && got.status < 300, `paid: ${got.status} ${got.text.slice(0, 200)}`);
   });
 }
+await check('every answer names the next call in its headers, a wall (404, 402) in front of its body too; a 402 suggests a volume tier', async () => {
+  const ok = (c, free) => c && /^(GET|POST)$/.test(c.method) && /^https:\/\/\S+$/.test(c.url) && typeof c.price_usd === 'number' && (free ? c.price_usd === 0 : c.price_usd > 0) && Number.isInteger(c.expect_status);
+  const site = LIVE ? 'example.com' : `p.${W}`;
+  for (const [path, st] of [['/prices.json', 200], ['/no-such-page.json', 404], [`/x402/check?site=${site}`, 402]]) {
+    const r = await call(path); assert.equal(r.status, st, `${path}: ${r.status}`);
+    if (st >= 400) assert.ok(ok(r.j?.next || r.j?.next_call) && ok(r.j?.next_free, true) && Number.isInteger(r.j?.deadline_seconds), `${path}: ${JSON.stringify(r.j?.next)}`);
+    assert.ok(ok(JSON.parse(r.h['x-mare-next'] || 'null')) && ok(JSON.parse(r.h['x-mare-next-free'] || 'null'), true), `${path}: the next call in the headers`);
+    assert.ok(r.h['x-mare-next'] && r.h['x-mare-next-free'] && r.h['x-mare-deadline-seconds'], `${path}: the headers`);
+    if (st === 402) assert.ok(['seat_30d', 'paths_50000', 'paths_500000'].includes(r.j.next.body?.sku), `${path}: the 402 suggests ${JSON.stringify(r.j.next.body)}`);
+  }
+  const rd = await call(`/r/https://${site}/`); assert.ok(rd.h['x-mare-next'], 'a page read names the next call in a header');
+});
 await check('every row of the open index that agents cannot read carries monetization with its buy_post', async () => {
   let rows = 0, unread = 0; const bad = [];
   for (const q of ['shoes', 'train tickets', 'invoice api', 'hotel', 'news']) {
