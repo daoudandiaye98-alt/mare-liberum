@@ -88,7 +88,9 @@
     "proof:market": "node tools/market-proof.mjs",
     "proof:session": "node tools/session-proof.mjs",
     "proof:contacts": "node tools/contacts-proof.mjs",
-    "proof:shop": "node tools/shop-proof.mjs"
+    "proof:shop": "node tools/shop-proof.mjs",
+    "proof:qr": "node tools/qr-proof.mjs",
+    "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

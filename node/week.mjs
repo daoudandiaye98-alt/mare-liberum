@@ -17,8 +17,9 @@ const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
 export const releaseRow = (r) => (Array.isArray(r) ? { version: r[0] || null, at: r[1] ?? null, pr: r[2] ?? null } : { version: r?.version || null, at: r?.at ?? null, pr: r?.pr ?? null });
 
 // the document from what the node counted: every input may be missing, and a missing count says so (null), never 0
-export function weekDoc({ base, now = Date.now(), version, releases = [], keyDays = [], work = null, mcp = null, orders = [], treasury = null, toll = null }) {
-  const days = weekDays(now), from = days[0], to = days[days.length - 1], inWeek = (t) => { const d = String(t || '').slice(0, 10); return d >= from && d <= to; };
+export function weekDoc({ base, now = Date.now(), version, releases = [], keyDays = [], work = null, mcp = null, orders = [], treasury = null, toll = null, n = WEEK.days }) {
+  // (since 3.113) n = 1: the same document for one UTC day (/day.json), its pace the goal's pace for one day
+  const days = weekDays(now, n), from = days[0], to = days[days.length - 1], inWeek = (t) => { const d = String(t || '').slice(0, 10); return d >= from && d <= to; };
   // (since 3.109) RELEASES of node/open.mjs is a list of objects {version, at, pr, what}; a row as [version, at, pr] is still read
   const shipped = releases.map(releaseRow).filter((r) => r.version && (r.at == null || inWeek(new Date(r.at).toISOString()))).map((r) => ({ version: r.version, at: r.at || 'live now', pr: r.pr || null }));
   const sum = (k) => (keyDays.length ? keyDays.reduce((a, d) => a + (Number(d?.[k]) || 0), 0) : null);
@@ -42,11 +43,11 @@ export function weekDoc({ base, now = Date.now(), version, releases = [], keyDay
   // the target: 500,000 € by 31 Dec. The pace it asks for from today is what is still missing over the days left, times seven
   const goalEnd = Date.parse(WEEK.goalBy), left = Math.max(1, Math.ceil((goalEnd - now) / DAY_MS));
   const allIn = r2((Number(treasury?.total_usd) || 0) + (Number(toll?.settled_usd) || 0) + paidEur);
-  const weekIn = r2(paidUsdc + paidEur), needWeek = r2(((WEEK.goalEur - allIn) / left) * 7);
-  const lost = { what: 'money of the week against the weekly pace the goal asks for (500,000 € by 31 Dec 2026)', target_eur: needWeek, actual: weekIn, short_by: r2(Math.max(0, needWeek - weekIn)), days_left: left,
+  const weekIn = r2(paidUsdc + paidEur), needWeek = r2(((WEEK.goalEur - allIn) / left) * n);
+  const lost = { what: n === 1 ? 'money of the day against the daily pace the goal asks for (500,000 € by 31 Dec 2026)' : 'money of the week against the weekly pace the goal asks for (500,000 € by 31 Dec 2026)', target_eur: needWeek, actual: weekIn, short_by: r2(Math.max(0, needWeek - weekIn)), days_left: left,
     unit: 'USDC counted one to one as euros here: a named approximation, not a rate', lost: weekIn < needWeek };
   return {
-    what: 'the weekly proof of Mare Liberum: what the node counted in the last seven UTC days', from, to, at: new Date(now).toISOString(), version,
+    what: n === 1 ? 'the daily proof of Mare Liberum: what the node counted today (UTC)' : 'the weekly proof of Mare Liberum: what the node counted in the last seven UTC days', from, to, at: new Date(now).toISOString(), version,
     code: { releases: shipped.length, list: shipped },
     keys, calls,
     paid: { orders: real.length, orders_paid: paid.length, paid_usdc: paidUsdc, paid_eur: paidEur, open_eur: r2(real.filter((o) => ['invoiced', 'billed'].includes(o.status)).reduce((a, o) => a + (Number(o.eur ?? o.usdc) || 0), 0)), by_sku: bySku,

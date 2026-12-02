@@ -3,6 +3,7 @@
 // requests, nothing stored but the result. Nothing guessed: every finding names where it was read.
 import { aside } from './aside.mjs';
 
+const BEACON = /Mare-Liberum:\s*https:\/\/mareliberum\.dev\/mcp/i;
 export const CHECK_UA = 'MareLiberum-Check/1.0 (+https://mareliberum.dev/privacy; reads robots.txt, llms.txt, the home page and the agent card once)';
 
 // the agents that matter for being found and read; role says what a yes or no means for the site
@@ -158,7 +159,9 @@ export async function checkSite(host) {
   if (page?.noindex) parts.push({ key: 'noindex', max: 0, got: 0, ok: false, title: 'The page asks not to be indexed (noindex)', fix: 'remove noindex if you want to appear in AI answers', from: 'robots meta / X-Robots-Tag' });
   const score = parts.reduce((s, p) => s + p.got, 0) - (page?.noindex ? 15 : 0);
   const training = agents.filter((a) => a.role === 'training');
-  return { host, reachable: reach.status > 0, at: new Date().toISOString(), score: Math.max(0, score), grade: score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 50 ? 'C' : score >= 30 ? 'D' : 'E', reach, page, llms: llmsOk, agentCard, sitemap, robots: robotsOk,
+  // (since 3.113) the beacon line of Mare Liberum (Mare-Liberum: https://mareliberum.dev/mcp) where the site carries it: named only then
+  const beacon = robots.status === 200 && BEACON.test(robots.body || '') ? 'robots.txt' : llms.status === 200 && BEACON.test(llms.body || '') ? 'llms.txt' : null;
+  return { host, reachable: reach.status > 0, at: new Date().toISOString(), score: Math.max(0, score), grade: score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 50 ? 'C' : score >= 30 ? 'D' : 'E', reach, page, llms: llmsOk, agentCard, sitemap, robots: robotsOk, ...(beacon ? { beacon } : {}),
     agents: agents.map(({ name, op, role, allowed, named }) => ({ name, op, role, allowed, named })), parts,
     robotsStatus: robots.status, training: { allowed: training.filter((a) => a.allowed).length, of: training.length, note: 'letting AI models train on the site is your choice — it is shown, not scored' },
     note: 'read from what the site publishes: robots.txt, llms.txt, the home page and the agent card. robots.txt states wishes; most large AI operators say they follow it.' };

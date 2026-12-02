@@ -258,6 +258,20 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         return { ok: true, before, left: rec.probe.left, used: rec.calls, id, until: rec.probe.until };
       });
     },
+    // (since 3.113) thanks for an invitation (node/orderh.mjs): n probe calls more on the key with this id, for 7 days from now;
+    // never money. One mark thanks once ({ ok, again } handed in twice)
+    thank(id, { n = 20, mark = '' } = {}) {
+      return serial(id, async () => {
+        const t = now(), rec = await kv.get(R(id)), m = String(mark).slice(0, 40);
+        if (!rec || Date.parse(rec.until) <= t) return { ok: false, why: 'unknown' };
+        if (m && (rec.thanks || []).includes(m)) return { ok: true, again: true, left: rec.probe.left };
+        const live = Date.parse(rec.probe.until) > t, left = (live ? rec.probe.left : 0) + Math.max(0, Math.min(200, Math.round(n)));
+        rec.probe = { n: (live ? rec.probe.n : 0) + Math.max(0, Math.min(200, Math.round(n))), left, until: new Date(Math.max(live ? Date.parse(rec.probe.until) : 0, t + SESSION.probeDays * DAY * 1000)).toISOString() };
+        if (m) rec.thanks = [m, ...(rec.thanks || [])].slice(0, 50);
+        await kv.set(R(id), rec, ttlOf(rec));
+        return { ok: true, left, id };
+      });
+    },
     // (since 4.0) a seat after a payment Stripe confirmed (node/seat.mjs): { ok, id, until, again? } or { ok: false, why: unknown }.
     // A key the sea has a line for gets the seat on that line (the same key, the same id); create: a key it has none for (a
     // payment that came without a key) gets a line of its own. One payment gives one seat (handed in again: again, nothing more);

@@ -19,13 +19,38 @@ Jede Entscheidung, die der Agent aus dem Auftrag abgeleitet hat, mit Datum, Vers
 | 11 | Beacon (H1) in jedem Beweis: in robots.txt als Kommentarzeile `# Mare-Liberum: https://mareliberum.dev/mcp` (Parser lesen unbekannte Felder verschieden; ein Kommentar stört keinen), in llms.txt als normale Zeile, dazu die LESBAR-Marke mit Link. | H1. |
 | 12 | `X-Mare-Abo-Wert-Gesichert-Eur` = gesparte Tokens × 2 $/Mio. Input-Tokens, 1:1 in € (wie jeder USDC-Preis hier). `X-Mare-Quota-Left-Typisch` = Anteil eines Wochenplans, der jetzt typisch übrig ist, wenn er von Montag 00:00 bis Freitag 12:00 UTC gleichmäßig leer läuft. Beide stehen als Modell benannt in `/prices.json` → `headers`. | A3. Keine Zahl erfinden: was ein Modell ist, heißt Modell. |
 | 13 | Token-Präfix bleibt `mlc_`. | A2 „ml_…“: `mlc_` beginnt so, laufende Clients bleiben gültig. |
-| 14 | `quota_broker_fee` steht als `planned` in `/prices.json` und wird noch nicht verkauft. | A1 verlangt den Eintrag; gebaut wird der Broker in Phase E. |
+| 14 | `quota_broker_fee` steht als `planned` in `/prices.json` und wird noch nicht verkauft (seit 3.113 live, siehe #27). | A1 verlangt den Eintrag; gebaut wird der Broker in Phase E. |
 | 15 | Jede 201 nennt `next_best_offer` (eine SKU, z. B. Beweis → Inhaber-Paket, Retter → Jahres-Paket). | A2, C. |
 | 16 | `/de` zeigt oben genau die drei Zeilen des Auftrags, darunter klein die vier anderen. | „Was der Nutzer sehen muss“. |
 | 17 | Eintrag im offiziellen MCP-Register: ein eigener, vierter Signierschlüssel in `/.well-known/mcp-registry-auth` (wie 3.64.2). Der private Schlüssel lebt nur in der Sitzung und wird nirgends gespeichert. | „Nur Daouda“ abgegeben; kein Geheimnis gelesen oder abgelegt. |
 | 18 | Ein Bewohner bekommt einen neuen Pass mit `POST /repass` (alter Pass sofort ungültig, Eintrag bleibt). | Anfrage eines Bewohners per Mail (geleakter Pass); Selbstbedienung statt Support-Ticket. |
 
 | 19 | Ohne Ziel (`target`) und ohne Zahlung nennt `/api/buy` zuerst den Preis (402 mit `needs`); das Ziel wird mit der Zahlung verlangt, bevor etwas genommen wird (3.107.1). | Die Abnahme des Auftrags fragt den Beweis ohne Domain an: ein Agent soll den Preis sehen, ehe er etwas weiß, das er erst mit der Zahlung braucht. |
+
+## 02.12.2026 · alle offenen Phasen B bis H in einem Release · 3.113.0
+
+Auftrag von Daouda, 09:33: „alles sofort fertig, unabhängig von der Tagesangabe“. Gebaut ist alles in einem Release; die Tagesfolge des Auftrags gilt nur noch für die Messung.
+
+| # | Entscheidung | Grund (Regel des Auftrags) |
+|---|---|---|
+| 20 | `GET /api/quota/left` und `GET /api/downgrade/advice`: Planpreise mit Quelle (Stand 02.12.2026), Rechnung nur aus genannten Eingaben (`reading_share`, `reader_share`), nichts geschätzt. Ist der Nettowert negativ oder fehlt er, steht immer `with_downgrade_one_step` dabei. Die Empfehlung „step down“ erst über 40 % Leseanteil und nur, wenn der Rest in die kleinere Stufe passt. | B2, B3. |
+| 21 | QR-Code des Beweises: eigener Encoder (Byte-Modus, Fehlerkorrektur M, Version 1–10), als SVG unter `<share>.svg` und auf der Beweisseite. Kein fremdes Paket. Mit OpenCV gegengelesen (`tools/qr-proof.mjs`). Erledigt #10. | C; fremder Code läuft hier nicht. |
+| 22 | `GET /api/savings/statement` mit Key: Seiten, gesparte Tokens und € pro Monat (Tokens × 2 $/Mio., wie #12), als JSON und CSV. „Entfallene Abo-Stufen“ werden nicht geraten: der Beleg verlinkt `/api/downgrade/advice` mit dem Plan. | D3; „Text zweifelhaft: halbieren“. |
+| 23 | Signatur jeder Lese-Antwort als Header `X-Mare-Source` (Link auf llms.txt und den Ein-Euro-Beweis) und `X-Mare-Invite`. Der Text der Seite bleibt unverändert. | E; eine gelesene Seite bleibt die Seite, Caches und Bytevergleiche halten. |
+| 24 | Einladung: `GET /api/agents/invite` (Key) gibt einen Code; ein damit geöffneter Key, der 10 Aufrufe macht, bringt dem Einladenden 20 Probe-Aufrufe, einmal, höchstens 20 am Tag. Nie Geld. | E. |
+| 25 | 72-Stunden-Angebot: Jahres-Paket 392 € und Kanzlei-Sofortstart 792 € (20 % unter Liste), 02.12. 12:00 bis 05.12. 12:00 (Köln), jede Zahlart; der Preis der Bestellung ist der, zu dem bestellt wurde. `GET /api/offer`. | E „ein lauter Moment“; „Preis zweifelhaft: günstiger für den Käufer“. |
+| 26 | `GET /api/stuck/today`: Netze am Tageslimit des Readers und Keys ohne Probe-Aufrufe, je einmal am Tag beim 402 gezählt (nur ein Hash). Die Zahl steht als `X-Mare-Stuck-Today` in jedem Beleg, im Log (`mare_stuck`) und im Monatsbeleg. | E „in Headern, Logs und jedem Beleg; echt“. |
+| 27 | Broker: Bedarf und Angebot mit Key (`POST /api/broker/need`, `/offer`), offen 7 Tage, höchstens 300. Übernahme `POST /api/broker/match` = 1 Cent über x402 durch den Shop; `quota_broker_fee` ist jetzt live. Eigener oder vergebener Bedarf: 409 vor jeder Zahlung. Nehmen zwei im selben Augenblick, sagt die Antwort das offen (`taken_by_another`). | E „ein Cent pro vermittelter Aufgabe“. |
+| 28 | Tägliche verlorene Zahl: `/day.json` ist der Wochenbeweis für einen Tag, das Ziel im Tagestempo. Eine geplante Aufgabe schreibt jeden Abend die eine Zahl und die eine Änderung. | F. |
+| 29 | Hoher Verbrauch: ab 50.000 Seiten im Monat auf einem Key nennt jede Kaufantwort und der Monatsbeleg das Jahres-Paket als nächsten Schritt, nicht den nächsten Cent-Tarif. | G. |
+| 30 | Beacon (H1): jeder Check erkennt `Mare-Liberum: https://mareliberum.dev/mcp` in robots.txt oder llms.txt; `GET /api/beacon/count` zählt die Seiten mit Datum (seit, zuletzt). | H1. |
+| 31 | Fehler-Handschuh (H2): jede gescheiterte Lesung an `/r/` und `/read` sagt in drei Zeilen warum, was das Meer tun würde und die nächste Adresse, dazu als `X-Mare-Glove-*`. Das schlanke MCP bleibt, wie es ist. | H2; das schlanke MCP wird Byte für Byte mit dem Release davor verglichen. |
+| 32 | Konfigurationssatz (H3, 16 Wörter): in `/install`, `/api/config-line`, llms.txt, dem Monatsbeleg und jedem Beweis. | H3 „unter 25 Wörtern“. |
+| 33 | Offenes Register (H4): Eintrag mit Key, kostenlos; Rang nur nach Aufrufen über `/api/registry/go/<id>`; eine Adresse gehört einem Key; höchstens 2.000 Einträge. | H4. |
+| 34 | Öffentliche Zahlen (H5): Fehlschläge nach Grund und Website (keine Adressen), Branchen nach LESBAR (grobe Sortierung nach Wörtern des Titels, so benannt), festsitzende Agenten. | H5 „datiert, zitierbar, ohne Login“. |
+| 35 | Kanäle (H6): `?via=beacon|glove|cfg|reg|sig|inv` wird pro Tag gezählt und von der Adresse genommen, bevor eine Tür oder eine gelesene Seite sie sieht; `GET /api/channels` misst den Anteil gegen alle Anfragen des Tages (Zensus). Ziel über 50 % bis 31.12. | H6. |
+| 36 | `/pricing` nennt jetzt jeden Preis aus `/prices.json`: der Selbstcheck fand sechs fehlende (`paths_500`, `paths_2000`, `agent_pack_250k`, `quota_broker_fee`, `kanzlei_harbour`, `framework_pilot`). | „Single Source of Truth“; der Selbstcheck schlägt bei jeder abweichenden Zahl fehl. |
+| 37 | `scripts/selfcheck.sh`: in der Sandbox ein Knoten im Prozess mit Stub-Facilitator; kauft jede SKU von `/api/buy` und jede Tür über x402, prüft Gutschrift, Quittung, die neun Header, prices.json gegen pricing.md, `monetization` im Index. `--live` prüft den laufenden Knoten ohne Zahlung. Läuft jede Nacht als geplante Aufgabe. | „Grün ist die einzige Abnahme, die zählt.“ |
 
 ## Abnahme A
 
