@@ -8,7 +8,8 @@
 //             payment, 201 with order_id, credited and receipt_url; the receipt answers; an answer that leads to a click (a
 //             redirect, an HTML page) instead of JSON fails
 //   doors     every door paid at its own address: 402 with exactly its price, then paid, 2xx
-//   index     every row of the open index that agents cannot read carries "monetization" with its buy_post
+//   index     every row of the open index that agents cannot read (no text without JavaScript, or a grade of D to F, as the
+//             Atlas names it) carries "monetization" with its buy_post
 // --live <base>   the same checks that need no payment against a live node (prices, the 402 of every SKU and door, receipts,
 //                 the index); it never pays and opens one key
 // --strict        exit 1 when anything fails (else the failures are listed and the exit is 0)
@@ -136,7 +137,8 @@ await check('every row of the open index that agents cannot read carries monetiz
   let rows = 0, unread = 0; const bad = [];
   for (const q of ['shoes', 'train tickets', 'invoice api', 'hotel', 'news']) {
     const r = await call(`/find.json?q=${encodeURIComponent(q)}`); if (r.status !== 200) continue;
-    for (const x of r.j?.sites || []) { rows++; const blind = x.readable === false || (x.blocks || []).length > 0; if (blind) { unread++; if (!x.monetization?.buy_post) bad.push(x.site); } }
+    for (const x of r.j?.sites || []) { rows++; // not readable for agents as the Atlas names it (node/atlas-sea.mjs unread): no text without JavaScript, or a grade of D to F
+      const blind = x.readable === false || /^[DEF]/.test(String(x.grade || '')); if (blind) { unread++; if (!x.monetization?.buy_post) bad.push(x.site); } }
   }
   assert.deepEqual(bad, [], `rows without monetization: ${bad.slice(0, 10).join(', ')}`); return `${rows} rows, ${unread} not readable`;
 });
