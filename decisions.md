@@ -52,6 +52,18 @@ Auftrag von Daouda, 09:33: „alles sofort fertig, unabhängig von der Tagesanga
 | 36 | `/pricing` nennt jetzt jeden Preis aus `/prices.json`: der Selbstcheck fand sechs fehlende (`paths_500`, `paths_2000`, `agent_pack_250k`, `quota_broker_fee`, `kanzlei_harbour`, `framework_pilot`). | „Single Source of Truth“; der Selbstcheck schlägt bei jeder abweichenden Zahl fehl. |
 | 37 | `scripts/selfcheck.sh`: in der Sandbox ein Knoten im Prozess mit Stub-Facilitator; kauft jede SKU von `/api/buy` und jede Tür über x402, prüft Gutschrift, Quittung, die neun Header, prices.json gegen pricing.md, `monetization` im Index. `--live` prüft den laufenden Knoten ohne Zahlung. Läuft jede Nacht als geplante Aufgabe. | „Grün ist die einzige Abnahme, die zählt.“ |
 
+## 02.12.2026 · „Der erste Abschluss kostet unter 1 USDC“ · 3.126.0 (Block 1)
+
+Befehl von Daouda, 21:27 („Verbaut ist nicht der Markt, verbaut ist die Reihenfolge der Preise“).
+
+| # | Entscheidung | Grund |
+|---|---|---|
+| 53 | `micro_pack_1000`: 1.000 Aufrufe der bezahlten Türen für 1 USD, x402, 30 Tage, ohne Geschäftsdaten und ohne Rechnung; nur für einen Key, der mindestens 150 seiner kostenlosen Aufrufe verbraucht hat (sonst 409 `micro_not_yet`, nichts belastet). | Block 1.1. Pro Aufruf ist es günstiger als der Sitz (0,001 statt 0,0048 USD); so verlangt es der Befehl. |
+| 54 | Ein 402 nennt als `next` das Mikro-Paket, wenn der Key es kaufen darf; der Sitz steht an zweiter Stelle, 199 und 1.499 USD danach (`larger`). Wer es nicht kaufen darf (ohne Key oder unter 150 verbrauchten Aufrufen), bekommt als `next` genau diesen Aufruf zu seinem eigenen Preis (bei den meisten Türen 0,01–0,05 USDC), das Mikro-Paket als `then`. Am Shop selbst (`/api/buy`) nennt der 402 den gefragten Kauf. | Block 1.2. Ein `next`, das der Aufrufer nicht kaufen kann, wäre eine Sackgasse; der Einzelaufruf ist der billigste echte Abschluss für ihn. |
+| 55 | `next_free` heißt jetzt `next_cheapest` (`X-Mare-Next-Cheapest`, `?via=cheap`) und nennt nie einen Aufruf für 0 USD: diesen Aufruf bezahlt, den bezahlten Check der Seite (0,01), die Route der Wörter (0,02) oder 50 Leseseiten (0,05) – der billigste gewinnt. | Block 1.3. Ein Feld „free“, das Geld kostet, würde Agenten in die Irre führen; der Name sagt jetzt, was drinsteht. |
+| 56 | Nach dem Mikro-Paket steigt `next` die Leiter: `reader_credit_10k` (10 USD), `seat_30d` (24 USD), `paths_50000` (199 USD), danach `paths_500000`; jede Stufe x402 zuerst (der Key hat mit Wallet gezahlt), Rechnung als `or_invoice`. | Block 1.4. Der Schritt 1 → 10 USD ist genau Faktor 10, nicht darunter; die Preise bleiben, wie sie sind. |
+| 57 | Drei Beweise, die seit #138 (MCP-Werkzeug `seat`) und #139 auf main rot standen, folgen den neuen Texten: books (MCP-Werkzeuge nach Name, Schema und Annotation, ohne Wörter; die Publisher-Absätze abgeschnitten), firstcontact (kürzere Beschreibung von `enter`), pipes (Werkzeugzahl im Kasten). Rot bleiben `reach-pages` (die Zahlen der Lean-Seite brauchen einen neuen Lauf von `tools/engine-bench.mjs` mit heruntergeladenen Tokenizern, die hier nicht laufen) und `toll` (vergleicht `/mcp` byte-genau mit 4054f80; das neue Werkzeug ändert Liste, Wörter und Rangfolge von find_tools – das braucht einen neuen Referenzstand, keinen Flicken in der Maske). | Rot auf main ist kein Grund, rot zu mergen; was ohne fremden Code geht, ist repariert. |
+
 ## 02.12.2026 · „Der Strom“ · 3.117.0 (Block 1) und 3.124.0 (Blöcke 2–6)
 
 Befehl von Daouda, 14:57 („Umstellung der Reibung, kein Umbau“), um 18:28: „Fahre mit allem fort, was noch offen steht“.
