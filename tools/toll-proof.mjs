@@ -151,7 +151,8 @@ const TOLL_HDR = ['x-sea-toll', 'x-sea-toll-state', 'x-sea-toll-usd', 'x-sea-tol
 const noToll = (r, what) => { for (const k of TOLL_HDR) assert.equal(r.headers.get(k), null, `${what}: no ${k}`); };
 const micro = (usd) => Math.round(Number(usd) * 1e6);
 const twoFifths = (t) => Math.floor((t * 2) / 5); // 0.2 × USD 2 per million tokens, in millionths of a dollar: 0.4 a token
-const mask = (s, v) => String(s ?? '').replaceAll(v, '<V>').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>');
+// (since 3.112) the reading a read leaves (node/readings.mjs) is named in the cite line and in the JSON answer: not the reader's text
+const mask = (s, v) => String(s ?? '').replaceAll(v, '<V>').replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>');
 // the x402 manifest names every door that is sold since 3.55 (proven by tools/fair-proof.mjs and tools/till-proof.mjs): where an
 // answer is compared with the release before the toll, its route, its fair share and the rest stand as there, the doors sold
 // beside the route and its words set apart

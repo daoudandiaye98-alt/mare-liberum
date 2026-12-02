@@ -1533,7 +1533,7 @@ export function lineJson(v) {
   return at(JSON.parse(JSON.stringify(v ?? null)), 0);
 }
 // (since 3.112) the reading a read left (node/readings.mjs) gets its whole address, so the cite line of the answer can name it
-const withReading = (r, base) => { if (r && r.reading?.canon && !r.reading.url) r.reading = { ...r.reading, url: `${String(base || '').replace(/\/+$/, '')}${r.reading.canon}` }; return r; };
+const withReading = (r, base, ctx = null) => { const ref = ctx?.reading || r?.reading; if (r && ref && typeof r === 'object') r.reading = ref.canon ? { ...ref, url: ref.url || `${String(base || '').replace(/\/+$/, '')}${ref.canon}` } : ref; return r; };
 const readingOut = (r, base) => (r?.reading ? readingFields(r.reading, base) : {});
 const ajson = (v, status = 200, extra = {}) => new Response(`${lineJson(v)}\n`, { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS, ...extra } });
 // (since 3.84) the start of llms.txt and llms-full.txt, before every other paragraph: three lines, how to begin free with one
@@ -3876,7 +3876,7 @@ async function handleOne(req, db, cfg = {}) {
       const readRes = `${base}${path}${url.search}`, rp = req.method === 'HEAD' ? null : readPayOf(readRes);
       if (rp) {
         const sold = await sellRead({ target, pay: rp.pay, t: rp.t }); if (sold.res) return sold.res;
-        const r = withReading(sold.page, base), hdr = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', ...CORS, ...sold.headers };
+        const r = withReading(sold.page, base, ctx), hdr = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', ...CORS, ...sold.headers };
         if (r.host) passed('read', r.final || r.url || target, { q: a.q, status: 200 });
         if (wantJson) return ajson({ ...rewriteForAgents({ ...r, reading: undefined }, { base, q: a.q || undefined, keys: READ_KEYS, ...cmMark }), ...readingOut(r, base), paid: sold.paid }, 200, hdr);
         return new Response(readAnswer(r), { headers: { 'content-type': 'text/markdown; charset=utf-8', 'x-sea-paid': `${sold.paid.status} ${sold.paid.amount_usd} USD`, ...hdr, 'access-control-expose-headers': [hdr['access-control-expose-headers'], 'x-sea-paid'].filter(Boolean).join(',') } });
@@ -3910,7 +3910,9 @@ async function handleOne(req, db, cfg = {}) {
       // format=full: the long answer around the reader's whole Markdown of before (toMarkdown), not around the lean one
       const ro = await readOr({ url: target, q: a.q, tag: a.tag, ...(a.format === 'full' && !wantJson ? { full: true } : {}) }, ctx);
       if (ro.res) return fin(ro.res);
-      const r = withReading(ro.r, base);
+      // (since 3.112) the cite line names the reading in a plain read; an answer of the engine's levers (budget=, since=, If-None-Match)
+      // stays as it was, its savings counted against the same text
+      const r = eng && (eng.budget || eng.since || /\be1-[0-9a-f]{20}\b/.test(req.headers.get('if-none-match') || '')) ? ro.r : withReading(ro.r, base, ctx);
       if (r.note && !r.url && !r.error) return fin(new Response(`${r.note}\n${r.how}\n`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex', ...CORS } }));
       const st = r.blocked ? 403 : r.error ? (r.status >= 400 ? 502 : 422) : 200, hdr = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', ...CORS };
       // the read counts as a step to that site; the addresses the reader hands out lead through the sea (/via/)

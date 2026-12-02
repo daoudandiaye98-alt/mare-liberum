@@ -311,7 +311,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the page address kept with its campaign and session', 'node/seen.mjs', "${/^\\d{1,20}$/.test(v || '') ? `?variant=${v}` : ''}`.slice(0, 600);", "${x.search}`.slice(0, 600);"],
     ['a record that says noindex put on the list of seen.xml', 'node/lens.mjs', 'if (rec.indexable) { const ix =', 'if (true) { const ix ='],
     ['a record that says noindex taken from the newest of /seen into seen.xml', 'node/lens.mjs', '...(await lens.seenRecent()).filter((x) => x?.ix)]', '...(await lens.seenRecent())]'],
-    ['seen.xml left out of the sitemap index', 'node/core.mjs', "maps = ['hubs', 'seen', 'site',", "maps = ['hubs', 'site',"],
+    ['seen.xml left out of the sitemap index', 'node/core.mjs', "maps = ['hubs', 'seen', ...readMaps, 'site',", "maps = ['hubs', ...readMaps, 'site',"],
     ['the heading of a record only the product name again', 'node/seen.mjs', '<body><main><h1>${esc(recordHeadline(rec))}</h1>', '<body><main><h1>${esc(name)}</h1>'],
     ['the first sentence of a record left out', 'node/seen.mjs', '<p class="lead">${esc(lead)}</p>\n<p class="box">', '<p class="box">'],
     ['the links back to the sea before the heading', 'node/seen.mjs', '<body><main><h1>${esc(recordHeadline(rec))}</h1>', '<body><main>${NAV()}<h1>${esc(recordHeadline(rec))}</h1>'],
