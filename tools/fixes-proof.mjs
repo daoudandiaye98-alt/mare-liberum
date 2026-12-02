@@ -233,7 +233,8 @@ await proof('M5 a crawler that calls a tool at the MCP door gets the answer an a
     assert.deepEqual(c.route.structuredContent, g.route.structuredContent, 'route: the answer an agent gets');
     const same = (r) => JSON.stringify(r.structuredContent).replaceAll(r.structuredContent.ask.id, 'ID').replace(/"(at|t|until)":"[^"]*"/g, '"$1":""');
     assert.equal(same(c.ask), same(g.ask), 'ask: the answer an agent gets');
-    assert.deepEqual({ ...c.read_page.structuredContent, cached: undefined }, { ...g.read_page.structuredContent, cached: undefined }, 'read_page: the answer an agent gets (the second one from the reader\'s cache)');
+    // (since 3.112) an agent's counted read also leaves its reading (node/readings.mjs); a crawler's call leaves none, as it counts nowhere
+    assert.deepEqual({ ...c.read_page.structuredContent, cached: undefined, reading: undefined }, { ...g.read_page.structuredContent, cached: undefined, reading: undefined }, 'read_page: the answer an agent gets (the second one from the reader\'s cache)');
     assert.equal((await call(`/ask/${c.ask.structuredContent.ask.id}`, { accept: 'application/json' })).status, 200, 'the crawler\'s call is kept, so it can be answered');
     const t1 = await tally();
     assert.ok(t1.asks === t0.asks + 1 && t1.doorAsks > t0.doorAsks && t1.calls === t0.calls + 1 && t1.reads === t0.reads + 1 && t1.readsOfDay === t0.readsOfDay + 1 && t1.sessions === t0.sessions + 1, `an agent's calls count: ${JSON.stringify({ t0, t1 })}`);
