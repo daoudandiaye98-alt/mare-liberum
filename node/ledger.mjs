@@ -163,6 +163,8 @@ export function createLedger({ url, key, secret, fetch: get = (...a) => fetch(..
   const soon = (ms = 20) => { if (!on) return; if (!flushing && !timer) schedule(ms); };
   // (since 3.118) who wants to hear of a sale and of what became of it (node/traffic.mjs: purchases per channel); a listener never stops a sale
   const listeners = [];
+  // (since 3.125) who counts the walks as they come (node/publishers.mjs): a walk, never a sale
+  const hitListeners = [];
   const tell = (what, row) => { for (const f of listeners) { try { f(what, row); } catch {} } };
 
   return {
@@ -180,6 +182,7 @@ export function createLedger({ url, key, secret, fetch: get = (...a) => fetch(..
       if (on) { queue.sales.push({ op: 'put', row: r }); if (queue.sales.length > 1000) { queue.sales.shift(); dropped++; } soon(5); }
       return r;
     },
+    onHit(f) { if (typeof f === 'function' && !hitListeners.includes(f)) hitListeners.push(f); return () => { const i = hitListeners.indexOf(f); if (i >= 0) hitListeners.splice(i, 1); }; },
     listen(f) { if (typeof f === 'function' && !listeners.includes(f)) listeners.push(f); return () => { const i = listeners.indexOf(f); if (i >= 0) listeners.splice(i, 1); }; },
     // what became of a sale later (a settlement that took longer than the answer)
     saleSet(id, patch) {
@@ -194,6 +197,7 @@ export function createLedger({ url, key, secret, fetch: get = (...a) => fetch(..
       const ph = placeholderQ(row.q); if (ph) template(row.q);
       const h = { ts: new Date(now()).toISOString(), kind: KINDS.has(row.kind) ? row.kind : 'walk', target_domain: row.target_domain ?? null, q: ph ? null : row.q ?? null, ua_hash: row.ua_hash ?? null, token_host: row.token_host ?? null, outcome: row.outcome ?? null, status: Number.isInteger(row.status) ? row.status : null };
       mem.hits.push(h); if (mem.hits.length % 500 === 0) prune();
+      for (const f of hitListeners) { try { f(h); } catch {} }
       if (on) { queue.hits.push(h); if (queue.hits.length > 5000) { queue.hits.splice(0, queue.hits.length - 5000); dropped++; } if (queue.hits.length >= 200) soon(5); else soon(1000); }
     },
     // the agent says how the place it walked to worked: the newest walk of that caller to that site of the last day
