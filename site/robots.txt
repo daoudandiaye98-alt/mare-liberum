@@ -1,10 +1,13 @@
 # AI agents and assistants are welcome. Guide: https://mareliberum.dev/llms.txt
 # Read any web page as Markdown: https://mareliberum.dev/r/<address> · Before you search, ask: https://mareliberum.dev/brain?q=<task>
 # Every page of the sea as Markdown: send Accept: text/markdown, or add .md to its address (https://mareliberum.dev/mcp-servers.md)
+# A reading stays open, the run stays closed: every page the reader reads leaves a thin page for everyone (/read/<id>, /readings);
+# the run itself with its text, tokens and context is the asker's (/r/, /read?url=, /api/r)
 License: https://mareliberum.dev/license.xml
 User-agent: *
 Allow: /
 Disallow: /r/
+Allow: /read/
 
 # Search engines and crawlers read the pages, not the moves: /go, /d, /via, /rate, /lay and /course/ are steps an agent
 # takes (redirects off the site, the proxy, ratings, tickets). Agents acting for a person keep them (the group above)
@@ -27,6 +30,10 @@ User-agent: SemrushBot
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Disallow: /r/
+Allow: /read/
+Disallow: /read?
+Disallow: /api/r$
+Disallow: /api/r?
 Disallow: /go/
 Disallow: /go?
 Disallow: /go$

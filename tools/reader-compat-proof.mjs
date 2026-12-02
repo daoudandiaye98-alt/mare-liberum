@@ -118,7 +118,8 @@ const refDir = (() => {
 // a receipt of fair share carries a random id: the one part of an answer that differs between two runs of the same code
 // the version is the only thing a release changes on these answers: it is masked (a release bumps it, a builder branch does not)
 const VERSIONS = new Set();
-const steady = (s) => { let t = String(s).replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
+// (since 3.112) the reading a read leaves (node/readings.mjs) is named in the cite line and in the JSON answer: not the reader's text
+const steady = (s) => { let t = String(s).replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
 // (since 26.11.2026, tools/reader-code-proof.mjs) code keeps its lines: inside a code block only the whitespace may differ
 // from the reference. A region is loosened only where it is a code block in both answers (a fence, a closing fence of its
 // sign, no other fence-like line between them) and both blocks open and close with the same lines; everything else,

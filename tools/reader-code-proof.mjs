@@ -171,7 +171,8 @@ const refDir = (() => {
 })();
 const node = await nodeOf(ROOT), ref = refDir ? await nodeOf(refDir) : null;
 const VERSIONS = [node.core.VERSION, ref?.core.VERSION].filter(Boolean);
-const steady = (s) => { let t = String(s).replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
+// (since 3.112) the reading a read leaves (node/readings.mjs) is named in the cite line and in the JSON answer: not the reader's text
+const steady = (s) => { let t = String(s).replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
 let net = 0; const fresh = () => `198.51.100.${++net}`;
 
 // ------------------------------------------------------------------ code blocks in Markdown
