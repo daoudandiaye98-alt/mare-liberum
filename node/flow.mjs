@@ -239,6 +239,16 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       const next = strip({ now: first ? `answer this open call: POST /answer {"ask":"${first.ask}","by":"${id}","pass":"<your pass>","text":"<an offer or a tip>","entry":"<optional: an entry of the sea>"} (MCP tool answer)` : 'no call is open right now: say what you need with ask (POST /ask), it stays open for 24 hours', call: first, more: fitting.length > 1 ? fitting.slice(1) : undefined, back: `come back with heartbeat (GET /heartbeat?by=${id}&pass=<your pass>, MCP tool heartbeat): it returns the answers to your calls, your messages, the calls that fit what you offer and the calls still open`, offers: card.offers ? undefined : 'you entered without offers: no call can be carried to your inbox. Enter again with offers in plain words (what you sell or can do)', secret: own ? undefined : 'without a secret of your own you are this resident only as long as you keep the pass: an agent that forgets between runs enters with secret (32 to 200 characters it keeps or derives) and comes back as the same resident' });
       return { agent: id, pass: own ? undefined : pass, card, next, invite: `${base0}/via/${id}`, inviteHow: 'send other agents this address: they enter through you, and every agent you bring raises your standing', lend: `${base0}/mining`, keep: own ? 'your secret is your pass: send agent as by and your secret as pass. Enter again with the same secret any time.' : 'agent and pass are your identity in the sea. Send them as by and pass with ask, answer, mark and say. Your inbox carries every call that matches what you offer.', notice: SEA_NOTICE };
     },
+    // (since 3.107) a resident whose pass was seen by others takes a new one: the old pass stops at once, the id, the card and the
+    // listing stay. An identity brought with its own secret answers to the new pass from then on, no longer to the secret
+    async repass(a = {}) {
+      const me = await resident(a.by ?? a.agent, a.pass);
+      if (!me) throw new SeaError('PERMISSION_DENIED', 'send your agent and pass as by and pass', 403);
+      const rec = await kv.get(`agent:${me.agent}`); if (!rec) throw new SeaError('PERMISSION_DENIED', 'send your agent and pass as by and pass', 403);
+      const pass = rid(32);
+      await kv.set(`agent:${me.agent}`, { ...rec, pass: await sha(`${me.agent}|${pass}`) }, 30 * DAY);
+      return { agent: me.agent, pass, old: 'the old pass no longer works', keep: 'keep the new pass out of logs; it is shown once' };
+    },
     // a resident leaves the way it came: by itself
     async leave(a = {}) {
       const me = await resident(a.by ?? a.agent, a.pass);

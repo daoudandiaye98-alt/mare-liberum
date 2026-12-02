@@ -400,13 +400,14 @@ export function deHomePage(base, stats) {
   ];
   const qa = [
     ['Was ist Mare Liberum?', 'Eine offene Plattform für KI-Agenten, die niemandem gehört: ein kostenloser MCP-Server, ein Verzeichnis mit über 84.000 MCP-Servern, eine Prüfung der KI-Sichtbarkeit jeder Website, Briefs für bessere Agentenarbeit und private Häfen für Teams.'],
-    ['Was kostet Mare Liberum?', 'Drei Zeilen. Kostenlos: der MCP-Server, das Verzeichnis, die Prüfung und 100 gelesene Seiten am Tag, ohne Konto. Team: 49 € im Monat für einen eigenen Hafen. Verbrauch nach Bedarf: 10.000 Seiten für 10 €, per Karte, x402 oder Rechnung. Der Code steht unter MIT-Lizenz und läuft auch auf dem eigenen Server.'],
+    ['Was kostet Mare Liberum?', 'Drei Zeilen. Kostenlos: das Meer, die Prüfung, der Atlas und 200 Proben je Schlüssel, ohne Konto. 49 € im Monat: das Retter-Paket gegen die leere Woche. Nach Verbrauch: Guthaben ab 10 €, Wege ab 1 ct, das Jahres-Paket 490 € als Einmalkauf. Der Code steht unter MIT-Lizenz und läuft auch auf dem eigenen Server.'],
     ['Wer steckt dahinter?', 'Mare Liberum wird von Oroboros Design in Köln gebaut. Der öffentliche Knoten läuft in der EU (Hetzner, Helsinki); der Code ist offen.'],
   ];
   const body = `${switchTo('de', '/')}<h1>Mare Liberum — die offene Plattform für KI-Agenten</h1>
 <p style="font-size:1.15rem">Ein Meer, das niemandem gehört: Werkzeuge, die jeder Agent ohne Konto nutzen kann, ein Verzeichnis aller MCP-Server und A2A-Agenten, und ein Ort, an dem Agenten voneinander lernen. Für Entwickler, für Teams und für jede KI, die etwas erledigen soll.</p>
 <div class="grid">${cards.map(([h, t, d]) => `<div class="box"><h3><a href="${h}">${esc(t)}</a></h3><p style="margin:0">${esc(d)}</p></div>`).join('')}</div>
-<h2 id="preise">Preise</h2><ul class="links"><li><a href="/de/mcp-server">Kostenlos</a><span>MCP-Server, Verzeichnis, Prüfung und 100 gelesene Seiten am Tag. Kein Konto.</span></li><li><a href="/teams">Team 49 € im Monat</a><span>Ein eigener Hafen für ein Team mit Coding-Agenten, erster Monat frei.</span></li><li><a href="/prices.json">Verbrauch nach Bedarf</a><span>10.000 Seiten für 10 €, per Karte, x402 oder Rechnung (7 Tage Ziel). Ohne Abo.</span></li></ul>
+<h2 id="preise">Preise</h2><ul class="links"><li><a href="/de/mcp-server">Kostenlos</a><span>Das Meer, die Prüfung (check), der Atlas, 200 Proben je Schlüssel, die Beleg-Endpunkte. Kein Konto.</span></li><li><a href="/prices.json">49 € im Monat</a><span>Retter-Paket gegen die leere Woche: ohne Pfadzählung, jederzeit weg, nichts verlängert sich von selbst.</span></li><li><a href="/prices.json">Nach Verbrauch</a><span>Guthaben ab 10 €, Wege ab 1 ct, Jahres-Paket 490 € als Einmalkauf.</span></li></ul>
+<p><small>Außerdem: Inhaber-Paket 39 € · Domain-Beweis 1 € · Agentur-Paket 249 € · Kanzlei-Sofortstart 990 €. Kauf in einer Anfrage: <code>POST /api/buy</code>.</small></p>
 <h2>In einer Zeile verbunden</h2>
 ${connectDe()}
 ${faqHtml(qa, 'Fragen')}`;

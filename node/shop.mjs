@@ -75,7 +75,7 @@ const SERVICE = [
   sku({ id: 'kanzlei_harbour', name: 'Kanzlei harbour: setup and the first year', kind: 'service', price_eur: 1740, price_usdc: 1740, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/law', combo_of: ['kanzlei_setup', 'kanzlei_year'],
     delivery: 'the two together, as the order page /c/law sells them: 750 € setup and 990 € for the first year', docs: '/pricing.md#kanzlei-harbour' }),
   // (since 3.106) the owner check and the report in one pass over the same domain, instead of the two side by side (Phase 2.2)
-  sku({ id: 'owner_plus_report', name: 'Owner check and AI-visibility report', kind: 'service', price_eur: 39, price_usdc: 39, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], needs: { target: 'the domain (example.com)' },
+  sku({ id: 'owner_plus_report_39', name: 'Owner check and AI-visibility report (the owner pack)', kind: 'service', price_eur: 39, price_usdc: 39, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], needs: { target: 'the domain (example.com)' },
     combo_of: ['owner_check', 'ai_visibility_report'], replaces: ['owner_check', 'ai_visibility_report'],
     delivery: 'one pass over the same domain, both results on the order (receipt_url): the owner check (the line "Owner checked" with the date, 12 months, the outcome can be negative) and the AI-visibility report (up to 10 pages, every AI agent in robots.txt, three competitors, the fixes with ready files, a re-check after 14 days)', docs: '/pricing#more' }),
   // (since 3.106) the framework agreement: a pilot for companies whose agents use the sea at scale, five pilots (Phase 4.1)
@@ -96,6 +96,37 @@ const SEATS = [
   sku({ id: 'agent_pack_250k', name: 'Agent pack 99: 250,000 pages', kind: 'reader', price_usdc: agent99.cents / 100, billing: 'once', validity_days: agent99.days, quota_pages: agent99.pages, audience: { usdc: 'everyone' }, methods: METHODS, card: `/c/${agent99.id}`, mpp: `${MPP_DOOR}?pack=99`,
     delivery: '250,000 pages of the reader above the free 100 a day, valid 30 days: credited on the same key at once, and the 201 returns a token (mlc_)', docs: '/pricing.md#reader-credit' }),
 ];
+// (since 3.107) the order of 2 Dec 2026: what an agent buys when its subscription runs empty before the week ends, in one request.
+// rescue: reader pages and the paid doors on the key for a month (or a year); agency: five sub-keys with the same; the Kanzlei
+// instant start: the self-install kit and a year of care, no setup, 30 days to return; the domain proof: is a site readable for
+// agents, as data, for 1 euro; the broker fee is listed and not sold yet
+export const RESCUE = Object.freeze({ pages: 100_000, paths: 1_000_000, days: 30, yearPages: 1_200_000, yearPaths: 12_000_000, yearDays: 365, subKeys: 5 });
+export const PROOF = Object.freeze({ first: 50_000, price: 1, then: 3, keepDays: 400 });
+export const RETURN_DAYS = 30;
+const ORDER2 = [
+  sku({ id: 'rescue_pack_monthly', name: 'Rescue pack against the empty week', kind: 'rescue', price_eur: 49, price_usdc: 49, billing: 'month', validity_days: RESCUE.days, quota_pages: RESCUE.pages, quota_paths: RESCUE.paths,
+    audience: { eur: 'business', usdc: 'everyone' }, methods: ['x402_usdc_base', 'invoice_seven_days'], grant: `the paid doors of the sea (route, read, check, pack, deal) without a path count (fair use ${RESCUE.paths.toLocaleString('en-US')} paths) and ${RESCUE.pages.toLocaleString('en-US')} reader pages, on the key, for ${RESCUE.days} days; the receipts free`,
+    hook: 'rescues the quota of a subscription that runs empty before the week ends: the reading moves here, the plan keeps its tokens',
+    delivery: `on the key at once: ${RESCUE.pages.toLocaleString('en-US')} reader pages (and a token, mlc_) and a seat of ${RESCUE.paths.toLocaleString('en-US')} paths at the paid doors, ${RESCUE.days} days. One order is one month; nothing renews by itself`, docs: '/pricing#rescue' }),
+  sku({ id: 'year_pack_490', name: 'Year pack: the rescue pack for twelve months', kind: 'rescue', price_eur: 490, price_usdc: 490, billing: 'once', validity_days: RESCUE.yearDays, quota_pages: RESCUE.yearPages, quota_paths: RESCUE.yearPaths,
+    audience: { eur: 'business', usdc: 'everyone' }, methods: ['x402_usdc_base', 'invoice_seven_days'], grant: `the rescue pack for ${RESCUE.yearDays} days: ${RESCUE.yearPages.toLocaleString('en-US')} reader pages and the paid doors (fair use ${RESCUE.yearPaths.toLocaleString('en-US')} paths)`,
+    hook: 'one purchase, twelve months, no notice period and no renewal',
+    delivery: `on the key at once: ${RESCUE.yearPages.toLocaleString('en-US')} reader pages (and a token, mlc_) and a seat of ${RESCUE.yearPaths.toLocaleString('en-US')} paths, ${RESCUE.yearDays} days. Bought once; it does not renew`, docs: '/pricing#rescue' }),
+  sku({ id: 'agency_pack_monthly', name: 'Agency pack: five keys with the rescue pack', kind: 'agency', price_eur: 249, price_usdc: 249, billing: 'month', validity_days: RESCUE.days, quota_pages: RESCUE.pages * RESCUE.subKeys, quota_paths: RESCUE.paths * RESCUE.subKeys,
+    audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], grant: `${RESCUE.subKeys} sub-keys, each with the rescue pack for ${RESCUE.days} days`,
+    hook: 'the rescue pack for a team of five, one bill',
+    delivery: `${RESCUE.subKeys} new keys (mls_, shown once), each with ${RESCUE.pages.toLocaleString('en-US')} reader pages and the paid doors for ${RESCUE.days} days; one order is one month`, docs: '/pricing#rescue' }),
+  sku({ id: 'kanzlei_instant_990', name: 'Kanzlei instant start: self-install and a year of care', kind: 'service', price_eur: 990, price_usdc: 990, billing: 'once', validity_days: 365, returns_days: RETURN_DAYS,
+    audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], grant: 'no setup fee, no date: the kit to install today on your own machine, a year of checked updates and help by e-mail within a working day',
+    hook: 'install today, work today; local-first, explained in /kanzlei.json',
+    delivery: `at once: the self-install kit (the node at /download, the harbour lines at /install, what stays in the house at /kanzlei.json) and a year of care for one office; ${RETURN_DAYS} days to return it ({"order_id","return":true})`, docs: '/kanzlei.json' }),
+  sku({ id: 'domain_proof_1', name: 'Domain proof: is this site readable for AI agents', kind: 'proof', price_eur: PROOF.price, price_usdc: PROOF.price, billing: 'once', validity_days: PROOF.keepDays,
+    audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'], needs: { target: 'the domain (example.com)' }, price_rule: `${PROOF.price} € for the first ${PROOF.first.toLocaleString('en-US')} proofs, then ${PROOF.then} € by itself`,
+    grant: 'one proof of the domain, at its own address, shareable, no login', hook: 'the one-euro proof: LESBAR or not, with the files that fix it',
+    delivery: 'at once: the verdict LESBAR or NICHT LESBAR with its reasons, what agents will most likely not find there, ready robots.txt and llms.txt lines (with the Mare Liberum beacon), the Markdown of the home page, and a shareable address /proof/<domain>/<id>; also sold in one request at GET /proof/<domain>', docs: '/pricing#proof' }),
+  sku({ id: 'quota_broker_fee', name: 'Broker fee per task handed on', kind: 'fee', status: 'planned', price_eur: 0.01, price_usdc: 0.01, billing: 'per_task', audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'],
+    delivery: 'planned: one cent for each task the broker hands from a key with quota left to a key that needs it (GET /api/broker/open, POST /api/broker/match); not sold yet', docs: '/pricing#rescue' }),
+];
 // the doors that are paid per call at the door itself (x402 at that address; an x402 client pays the 402 by itself)
 const DOORS = [
   sku({ id: 'route_call', name: 'Paid route: the 10 best paths for a task', kind: 'door', price_usdc: null, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: 'POST /route?q=<task>', example: "POST /route?q=find+a+usdc+price+api (then the same call with PAYMENT-SIGNATURE)", delivery: 'the 10 best agent paths for exactly the task, ranked with reasons; the first 3 free with &free=true', docs: '/pay/howto' }),
@@ -106,11 +137,13 @@ const DOORS = [
   sku({ id: 'reader_credit_50', name: 'Reader credit 50 pages', kind: 'door', price_usdc: READ_CREDIT.micro / 1e6, billing: 'once', validity_days: READ_CREDIT.days, quota_pages: READ_CREDIT.pages, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: 'POST /reader/credit', example: 'POST /reader/credit (then the same call with PAYMENT-SIGNATURE)', delivery: 'a token (mlc_) for 50 pages, 30 days', docs: '/reader#credit' }),
   sku({ id: 'reader_card_500', name: 'Reader credit 500 pages by card or Link (MPP)', kind: 'door', price_usdc: null, price_usd: 0.5, billing: 'once', validity_days: 30, quota_pages: 500, audience: { usdc: 'everyone' }, methods: ['card_browser'], door: `POST ${MPP_DOOR}`, example: `mpp pay https://mareliberum.dev${MPP_DOOR}`, delivery: 'a token (mlc_) for 500 pages, 30 days; ?pack=10, 49 or 99 for the bigger packs', docs: MPP_DOOR }),
 ];
-export const CATALOG = Object.freeze([...READER.map(readerSku), ...SEATS, ...SERVICE, ...DOORS]);
-export const skuOf = (id) => CATALOG.find((s) => s.id === String(id || '').trim().toLowerCase()) || null;
+export const CATALOG = Object.freeze([...READER.map(readerSku), ...SEATS, ...SERVICE, ...ORDER2, ...DOORS]);
+// a name a SKU had before (since 3.107: owner_plus_report is owner_plus_report_39) still finds it
+const ALIAS = Object.freeze({ owner_plus_report: 'owner_plus_report_39' });
+export const skuOf = (id) => { const k = String(id || '').trim().toLowerCase(); return CATALOG.find((s) => s.id === (ALIAS[k] || k)) || null; };
 // what /api/buy sells itself (the doors sell at their own address)
-export const SOLD = Object.freeze(CATALOG.filter((s) => s.kind !== 'door').map((s) => s.id));
-export const sellsHere = (s) => !!s && s.kind !== 'door';
+export const SOLD = Object.freeze(CATALOG.filter((s) => s.kind !== 'door' && s.status !== 'planned').map((s) => s.id));
+export const sellsHere = (s) => !!s && s.kind !== 'door' && s.status !== 'planned';
 
 // the route price is set by the operator (node/pricing.mjs priceOf); it is filled in where the list is served
 export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
@@ -123,9 +156,11 @@ export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
       id: s.id, name: s.name, kind: s.kind, price_eur: s.price_eur, price_usdc: usdc, ...(s.price_usd != null ? { price_usd: s.price_usd } : {}), billing: s.billing, validity_days: s.validity_days,
       quota_pages: s.quota_pages, ...(s.quota_paths != null ? { quota_paths: s.quota_paths } : {}),
       audience: s.price_eur != null ? s.audience.eur : s.audience.usdc, audience_by_currency: s.audience, methods: s.methods,
-      buy_post: here ? `${b}${SHOP.door}` : `${b}${String(s.door).replace(/^(GET|POST) /, '').replace(/\?.*$/, '')}`,
-      ...(here ? { buy_get_x402: `${b}${SHOP.door}?sku=${s.id}` } : { door: s.door }),
-      example_request: here ? `POST ${SHOP.door} ${JSON.stringify(ex)}` : s.example,
+      buy_post: here ? `${b}${SHOP.door}` : s.status === 'planned' ? null : `${b}${String(s.door).replace(/^(GET|POST) /, '').replace(/\?.*$/, '')}`,
+      ...(here ? { buy_get_x402: `${b}${SHOP.door}?sku=${s.id}` } : s.door ? { door: s.door } : {}),
+      example_request: here ? `POST ${SHOP.door} ${JSON.stringify(s.needs?.target ? { ...ex, business: s.audience.usdc === 'business' || undefined, target: 'example.com' } : ex)}` : (s.example || null),
+      ...(s.status ? { status: s.status } : {}), ...(s.grant ? { grant: s.grant } : {}), ...(s.hook ? { hook: s.hook } : {}), ...(s.price_rule ? { price_rule: s.price_rule } : {}), ...(s.returns_days ? { returns_days: s.returns_days } : {}),
+      ...(here && NEXT_BEST[s.id] ? { next_best_offer: NEXT_BEST[s.id] } : {}),
       ...(s.needs ? { needs: s.needs } : {}),
       delivery: s.delivery,
       ...(s.card ? { card_url: `${abs(s.card)}${s.card.includes('?') ? '&' : '?'}from=api` } : {}), ...(s.card_usd ? { card_url_usd: `${abs(s.card_usd)}?from=api` } : {}), ...(s.mpp ? { mpp_door: abs(s.mpp), mpp_pay: `mpp pay ${abs(s.mpp)}` } : {}),
@@ -143,7 +178,7 @@ export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
       usdc: 'An offer in euro costs the same number in USDC. Paid in USDC, the reader packs and the seat are open to everyone; the services of a person are for businesses only.',
       ranking: 'No payment changes any order: not in search results, not in answers to agents, not in the verified market.' },
     skus: CATALOG.map(row),
-    volume: volumeTable(), partner: partnerTerms(b),
+    volume: volumeTable(), partner: partnerTerms(b), headers: ABO_MODEL, returns: `${RETURN_DAYS} days on the offers that name returns_days: POST ${b}${SHOP.door} {"order_id":"<order>","return":true} with the same key`,
     metered: { toll: { what: 'the lossless levers of the engine past 10,000 saved tokens per network and UTC day', price: '20 % of the tokens saved, at USD 2 per million, settled over x402 from USD 0.05', docs: `${b}/engine#toll` }, overage: { what: 'paths past a seat\'s paths', price_usd: SEAT.overCents / 100, collected: false } },
     talk: { what: 'institutions: a node of their own, volume, terms and support', price: 'by agreement', link: `${b}/c/talk?from=prices` },
     seller: { name: 'Daouda Ndiaye, Oroboros Design', address: 'Eulenbergstraße 22, 51065 Köln, Germany', mail: 'oroborosdesign@gmail.com', imprint: `${b}/impressum` },
@@ -219,6 +254,9 @@ export const CODES = Object.freeze({
   till_rests: 'The till rests for the moment; nothing is sold and nothing is charged.',
   too_fast: 'This address buys at a calmer pace (120 paid moves an hour). Nothing was charged.',
   card_not_here: 'This sku has no checkout link for a person yet; buy it over x402 or on invoice.',
+  site_unreadable: 'The site could not be read for the proof (it does not answer, or its name leads to no public website). Nothing was charged.',
+  not_returnable: 'This order cannot be returned: only the offers that name returns_days can, within that many days of the order.',
+  returned: 'This order was returned already.',
   pilots_full: 'The five pilots of the framework agreement are taken. Write to oroborosdesign@gmail.com for the next round.',
   bad_district: 'district is the chamber district (Kammerbezirk) of the office, a name of at most 60 characters, e.g. "Köln".',
   not_partner: 'This key is not a partner and no partner\'s sub-key: "method":"partner" is for the keys of a partner (POST /api/partner makes one).',
@@ -312,6 +350,9 @@ export function createShop({ kv, now = () => Date.now(), secret = randomBytes(32
     // (since 3.106) the Kanzlei harbour in the fourth quarter: the offices that took the free setup, per chamber district
     district(slug) { return serial(`shop:kz:${slug}`, async () => { const n = (Number(await kv.get(`shop:kz:${slug}`)) || 0) + 1; await kv.set(`shop:kz:${slug}`, n, KEEP); const all = (await kv.get('shop:kz:all')) || {}; all[slug] = n; await kv.set('shop:kz:all', all, KEEP); return n; }); },
     async districts() { return (await kv.get('shop:kz:all')) || {}; },
+    // (since 3.107) the domain proofs sold: the price rises from 1 to 3 euro after the first 50,000
+    async proofsSold() { return Number(await kv.get('shop:proofs')) || 0; },
+    proofSold() { return serial('shop:proofs', async () => { const n = (Number(await kv.get('shop:proofs')) || 0) + 1; await kv.set('shop:proofs', n, KEEP); return n; }); },
     async districtCount(slug) { return Number(await kv.get(`shop:kz:${slug}`)) || 0; },
   };
   return shop;
@@ -328,7 +369,7 @@ export function shopStats(list, day = new Date().toISOString().slice(0, 10)) {
 }
 
 // ------------------------------------------------------------------ bundles, promotions, the volume table, partners (since 3.106)
-const BUNDLED_IN = Object.freeze({ owner_check: 'owner_plus_report', ai_visibility_report: 'owner_plus_report' });
+const BUNDLED_IN = Object.freeze({ owner_check: 'owner_plus_report_39', ai_visibility_report: 'owner_plus_report_39' });
 // the Kanzlei harbour in the fourth quarter (Phase 4.2): the setup costs nothing for the first ten offices per chamber district
 // (Kammerbezirk) until the end of the year; one harbour per district stands as the reference, the next office takes it as its pattern
 export const KANZLEI_PROMO = Object.freeze({ until: '2026-12-31T23:59:59+01:00', perDistrict: 10, waives: 'kanzlei_setup', field: 'district' });
@@ -353,7 +394,7 @@ export function partnerTerms(base) {
 // the paid report where the pain shows (Phase 2.3): a site the agents cannot read carries the offer to its owner in its own row
 export function monetizationOf(base, domain, why) {
   const b = String(base || '').replace(/\/+$/, ''), s = skuOf('ai_visibility_report');
-  return { sku: s.id, price_eur: s.price_eur, price_usdc: s.price_usdc, why, for: 'the owner of this site', buy_post: `${b}${SHOP.door}`, body: { sku: s.id, method: 'x402', business: true, target: domain }, or: `${b}${SHOP.door} {"sku":"owner_plus_report",...} 39 € with the owner check`, rule: 'No payment changes any order.' };
+  return { sku: s.id, price_eur: s.price_eur, price_usdc: s.price_usdc, why, for: 'the owner of this site', buy_post: `${b}${SHOP.door}`, body: { sku: s.id, method: 'x402', business: true, target: domain }, or: `${b}${SHOP.door} {"sku":"owner_plus_report_39",...} 39 € with the owner check`, rule: 'No payment changes any order.' };
 }
 // the owner check offered to the verified stores (Phase 2.4), a fixed number of stores more each day, no mail: the line stands in
 // the store's own row of the verified market. A store is in once the share of the day reaches its place (a hash of its host)
@@ -363,7 +404,7 @@ export function ownerInviteOf(base, host, total, now = Date.now()) {
   const share = Math.min(1, (days * OWNER_INVITE.perDay) / Math.max(1, Number(total) || 1)), place = parseInt(createHash('sha256').update(`owner-invite|${String(host).toLowerCase()}`).digest('hex').slice(0, 8), 16) / 0x1_0000_0000;
   if (place >= share) return null;
   const b = String(base || '').replace(/\/+$/, ''), s = skuOf('owner_check');
-  return { line: `Is this your store? An owner check (${s.price_eur} €) confirms you control ${host} and checks this line against your live shop: "Owner checked" with the date, 12 months. It changes no order.`, sku: s.id, price_eur: s.price_eur, buy_post: `${b}${SHOP.door}`, body: { sku: s.id, method: 'x402', business: true, target: host }, card: `${b}/c/owner?from=market`, with_report: `owner_plus_report, 39 €` };
+  return { line: `Is this your store? An owner check (${s.price_eur} €) confirms you control ${host} and checks this line against your live shop: "Owner checked" with the date, 12 months. It changes no order.`, sku: s.id, price_eur: s.price_eur, buy_post: `${b}${SHOP.door}`, body: { sku: s.id, method: 'x402', business: true, target: host }, card: `${b}/c/owner?from=market`, with_report: `owner_plus_report_39, 39 €` };
 }
 
 // ------------------------------------------------------------------ the receipt (a Kleinbetragsrechnung up to 250 €)
@@ -389,7 +430,27 @@ export function receiptDoc(o, base) {
 // X-Mare-Tokens-In (what the caller sent), -Out (this answer), -Saved-Raw-Html (the raw HTML of the pages read against this
 // answer), -Cost-Eur (what this answer cost the caller), -Balance-Pages, -Plan and -Next-Step (the whole address that opens the
 // next purchase). Euro and USDC count the same number, as the prices do.
-export const MARE_EXPOSE = 'x-mare-tokens-in,x-mare-tokens-out,x-mare-tokens-saved-raw-html,x-mare-cost-eur,x-mare-balance-pages,x-mare-plan,x-mare-next-step';
+export const MARE_EXPOSE = 'x-mare-tokens-in,x-mare-tokens-out,x-mare-tokens-saved-raw-html,x-mare-abo-wert-gesichert-eur,x-mare-cost-eur,x-mare-balance-pages,x-mare-plan,x-mare-quota-left-typisch,x-mare-next-step';
+// (since 3.107) what the tokens a call spared are worth to a subscription, and how much of a weekly plan is typically left now.
+// Both are models, named as such on /prices.json: the tokens at the workhorse list price of input tokens (USD 2 per million,
+// node/open.mjs savings price), counted one to one in euro like every USDC price here; the weekly plan as the order describes it,
+// used up evenly from Monday 00:00 UTC to Friday 12:00 UTC (empty "Thursday evening or Friday morning"), full again on Monday
+export const ABO = Object.freeze({ eurPerMTok: 2, weekStartDay: 1, emptyAfterH: 4.5 * 24 });
+export const aboValueEur = (saved) => (Math.max(0, Number(saved) || 0) * ABO.eurPerMTok) / 1e6;
+export function quotaLeftTypical(now = Date.now()) {
+  const d = new Date(now), sinceMon = ((d.getUTCDay() + 6) % 7) * 24 + d.getUTCHours() + d.getUTCMinutes() / 60;
+  return Math.max(0, Math.round((1 - sinceMon / ABO.emptyAfterH) * 100) / 100);
+}
+export const ABO_MODEL = Object.freeze({ 'x-mare-abo-wert-gesichert-eur': `the tokens this call spared (x-mare-tokens-saved-raw-html) at USD ${ABO.eurPerMTok} per million input tokens, counted one to one in euro: a model of what they are worth to a subscription, not a bill`,
+  'x-mare-quota-left-typisch': 'the share of a weekly plan typically left at this moment, if it is used up evenly from Monday 00:00 UTC to Friday 12:00 UTC: a model, not your plan' });
+// what to buy next after a purchase: one SKU, the one that serves the same buyer with the same need further
+export const NEXT_BEST = Object.freeze({ domain_proof_1: 'owner_plus_report_39', owner_check: 'owner_plus_report_39', ai_visibility_report: 'owner_plus_report_39', owner_plus_report_39: 'rescue_pack_monthly',
+  reader_credit_10k: 'rescue_pack_monthly', kutter_100k: 'year_pack_490', rescue_pack_monthly: 'year_pack_490', agency_pack_monthly: 'year_pack_490', year_pack_490: 'agency_pack_monthly',
+  seat_30d: 'rescue_pack_monthly', paths_500: 'rescue_pack_monthly', paths_2000: 'rescue_pack_monthly', kanzlei_setup: 'kanzlei_instant_990', kanzlei_harbour: 'kanzlei_instant_990', team_harbour_dev: 'rescue_pack_monthly' });
+export function nextBestOf(base, id) {
+  const n = skuOf(NEXT_BEST[id] || LADDER[0]); if (!n) return null; const b = String(base || '').replace(/\/+$/, '');
+  return { sku: n.id, name: n.name, price_eur: n.price_eur, price_usdc: n.price_usdc, buy: `POST ${b}${SHOP.door} {"sku":"${n.id}","method":"x402"}` };
+}
 export function nextSkuOf(plan) {
   const m = /^credit:([a-z0-9_]+)$/.exec(String(plan || ''));
   if (!m) return LADDER[0];
@@ -402,9 +463,11 @@ export function costHeaders({ base, tokensIn = 0, tokensOut = 0, saved = 0, cost
     'x-mare-tokens-in': String(Math.max(0, Math.round(tokensIn) || 0)),
     'x-mare-tokens-out': String(Math.max(0, Math.round(tokensOut) || 0)),
     'x-mare-tokens-saved-raw-html': String(Math.max(0, Math.round(saved) || 0)),
+    'x-mare-abo-wert-gesichert-eur': aboValueEur(saved).toFixed(4),
     'x-mare-cost-eur': (Math.max(0, Number(costEur) || 0)).toFixed(4),
     'x-mare-balance-pages': balance == null ? 'unknown' : String(Math.max(0, Math.round(balance))),
     'x-mare-plan': String(plan || 'free').slice(0, 60),
+    'x-mare-quota-left-typisch': quotaLeftTypical().toFixed(2),
     'x-mare-next-step': nextStepUrl(base, plan),
   };
 }
