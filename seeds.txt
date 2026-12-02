@@ -13,3 +13,4 @@ store.agentexchange.work
 bazaar.agentexchange.work
 openagentboard.net
 api.clawfetch.ai
+humanshot.dev
