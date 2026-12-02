@@ -161,6 +161,9 @@ export function createLedger({ url, key, secret, fetch: get = (...a) => fetch(..
     return flushing;
   }
   const soon = (ms = 20) => { if (!on) return; if (!flushing && !timer) schedule(ms); };
+  // (since 3.118) who wants to hear of a sale and of what became of it (node/traffic.mjs: purchases per channel); a listener never stops a sale
+  const listeners = [];
+  const tell = (what, row) => { for (const f of listeners) { try { f(what, row); } catch {} } };
 
   return {
     on,
@@ -173,12 +176,15 @@ export function createLedger({ url, key, secret, fetch: get = (...a) => fetch(..
       // a receipt handed in before is the same sale: handing it in again delivers again and counts nothing new
       if (r.tx) { const seen = mem.sales.find((x) => x.tx && x.tx.toLowerCase() === r.tx.toLowerCase()); if (seen) return { ...seen, again: true }; }
       mem.sales.unshift(r); if (mem.sales.length > keepSales) mem.sales.length = keepSales;
+      tell('sale', r);
       if (on) { queue.sales.push({ op: 'put', row: r }); if (queue.sales.length > 1000) { queue.sales.shift(); dropped++; } soon(5); }
       return r;
     },
+    listen(f) { if (typeof f === 'function' && !listeners.includes(f)) listeners.push(f); return () => { const i = listeners.indexOf(f); if (i >= 0) listeners.splice(i, 1); }; },
     // what became of a sale later (a settlement that took longer than the answer)
     saleSet(id, patch) {
       const x = mem.sales.find((s) => s.id === id); if (x) Object.assign(x, patch);
+      tell('set', { ...(x || {}), id, ...patch });
       if (on) { queue.sales.push({ op: 'set', id, patch }); soon(5); }
     },
     // one walk through a /via/ address; never awaited by the one who walks

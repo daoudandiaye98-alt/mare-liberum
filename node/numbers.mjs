@@ -47,7 +47,7 @@ export function numberPage({ base, path, day, title, big, lead, rows = [], head 
 <meta name="description" content="${esc(`${longDay(day)}: ${big} ${lead}`.slice(0, 300))}"><link rel="canonical" href="${esc(`${b}${path}`)}"><meta property="og:image" content="${esc(b)}/og.png"></head>
 <body><main><p class="date"><time datetime="${esc(day)}">${esc(longDay(day))}</time></p><h1>${esc(longDay(day))}: ${esc(title)}</h1>
 <p class="lead"><b class="big">${esc(big)}</b> ${esc(lead)}</p>${table}${note ? `<p><small>${note}</small></p>` : ''}
-<p><small>As data: <a href="${esc(path)}?format=json">${esc(`${b}${path}`)}</a> (JSON, CORS) · <a href="/day/${esc(day)}">the four numbers of ${esc(longDay(day))}</a> · <a href="/">Mare Liberum</a></small></p></main></body></html>`;
+<p><small>As data: <a href="${esc(path)}?format=json">${esc(`${b}${path}`)}</a> (JSON, CORS) · <a href="/day/${esc(day)}">the four numbers of ${esc(longDay(day))}</a> · <a href="/api/keys/new?via=num">a free key</a> · <a href="/">Mare Liberum</a></small></p></main></body></html>`;
 }
 
 // ------------------------------------------------------------------ the 50 least readable domains (7 days of the reader's failed reads)
@@ -60,12 +60,12 @@ export async function worstJson(kv, base, today = dayOf()) {
   }
   const list = Object.entries(sum).sort((a, c) => c[1] - a[1] || a[0].localeCompare(c[0])).slice(0, NUMBERS.worst)
     .map(([domain, n], i) => ({ rank: i + 1, domain, failed_reads: n, industry: industryOf(domain), check: `${b}/check/${domain}` }));
-  return { date: today, heading: `${longDay(today)}: the ${list.length} domains AI agents could read least often`, from: addDays(today, -(NUMBERS.days - 1)), to: today, days_counted: days, failed_reads: all,
+  return { date: today, heading: `${longDay(today)}: the ${list.length} ${list.length === 1 ? 'domain' : 'domains'} AI agents could read least often`, from: addDays(today, -(NUMBERS.days - 1)), to: today, days_counted: days, failed_reads: all,
     domains: list, by_reason: Object.entries(reasons).sort((a, c) => c[1] - a[1]).slice(0, 12).map(([what, reads]) => ({ what, reads })),
     how: 'every read of the reader that ended in an error of the site or a robots.txt refusal (the failed reads of /api/numbers/failures), summed over the last 7 UTC days per registrable domain (subdomains merged); the page addresses are not kept',
     industry_from: 'the domain name alone (its ending and words such as news, shop, bank); null where the name does not say it' };
 }
-export const worstHtml = (j, base) => numberPage({ base, path: '/api/worst/readability', day: j.date, title: `the ${j.domains.length} domains AI agents could read least often`, big: num(j.failed_reads),
+export const worstHtml = (j, base) => numberPage({ base, path: '/api/worst/readability', day: j.date, title: `the ${j.domains.length} ${j.domains.length === 1 ? 'domain' : 'domains'} AI agents could read least often`, big: num(j.failed_reads),
   lead: `reads through Mare Liberum failed in the last 7 days (${j.from} to ${j.to}); these ${j.domains.length} domains failed most often.`,
   head: ['#', 'Domain', 'Failed reads', 'Industry'], rows: j.domains.map((x) => [String(x.rank), `<a href="/check/${esc(x.domain)}">${esc(x.domain)}</a>`, x.failed_reads, esc(x.industry || '–')]),
   note: `${j.by_reason.length ? `Why: ${j.by_reason.map((r) => `${esc(r.what)} (${num(r.reads)})`).join('; ')}. ` : ''}How it is counted: ${esc(j.how)}. Industry: ${esc(j.industry_from)}.` });

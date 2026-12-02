@@ -65,11 +65,11 @@ const newKey = async () => (await call('/api/keys/new')).j.key;
 await proof('/api/worst/readability: the failed reads of 7 days per registrable domain, the industry only from the name; the date in field and heading; a page', async () => {
   for (let i = 0; i < 3; i++) await call(`/r/https://closed.${W}/a${i}`);
   await call(`/r/https://www.${W}/broken/x`); await call(`/r/https://www.${W}/fine`);
-  const j = (await call('/api/worst/readability')).j; assert.equal(j.date, TODAY); assert.match(j.heading, /^2 Dec 2026: the \d+ domains/);
+  const j = (await call('/api/worst/readability')).j; assert.equal(j.date, TODAY); assert.match(j.heading, /^2 Dec 2026: the \d+ domains?/);
   const d = j.domains.find((x) => x.domain === W); assert.ok(d, JSON.stringify(j).slice(0, 400)); assert.equal(d.failed_reads, 4, 'subdomains merged'); assert.equal(d.industry, null); assert.ok(j.by_reason.length >= 1);
   assert.equal(N.industryOf('news.example.org'), 'news and media'); assert.equal(N.industryOf('www.bundesregierung.bund.de'), 'government'); assert.equal(N.industryOf('quietharbour.dev'), null);
   assert.equal(N.registrable('a.b.example.co.uk'), 'example.co.uk'); assert.equal(N.registrable('www.heise.de'), 'heise.de'); assert.equal(N.registrable('x.y.z.example.com'), 'example.com');
-  const p = await call('/api/worst/readability', { headers: HTML }); assert.match(p.text, /<h1>2 Dec 2026: the \d+ domains AI agents could read least often<\/h1>/);
+  const p = await call('/api/worst/readability', { headers: HTML }); assert.match(p.text, /<h1>2 Dec 2026: the \d+ domains? AI agents could read least often<\/h1>/);
   assert.equal((await call('/api/worst/readability.json', { headers: HTML })).j.date, TODAY);
 });
 await proof('the numbers of 3.113.0 as pages with the date in the heading; their JSON stays as it was', async () => {
