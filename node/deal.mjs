@@ -17,6 +17,7 @@
 import { USDC_BASE } from './pricing.mjs';
 import { usd6, b64, exactFor } from './readpay.mjs';
 import { packTarget } from './pack.mjs';
+import { AMAZON_PAGE } from './amazonpage.mjs';
 
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
   offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.6, caution: 30 });
@@ -132,7 +133,10 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const found = price != null || same.length > 0;
   // the verdict: each line one comparison, in the order a buyer would ask
   const lines = [], said = (s) => lines.push(s);
-  if (!product && page && !page.read) said(`The page could not be read (${page.error || 'no answer'}), so only other stores were compared.`);
+  // (since 3.109) an Amazon link was not read on purpose (node/amazonpage.mjs): the line says why, never that the page broke
+  const amazon = !product && page?.reason === AMAZON_PAGE.reason;
+  if (amazon) said(`${AMAZON_PAGE.says}.${page.short ? ` ${AMAZON_PAGE.short}.` : ''}`);
+  else if (!product && page && !page.read) said(`The page could not be read (${page.error || 'no answer'}), so only other stores were compared.`);
   else if (page && !product) said('The page holds no product data (no schema.org Product, no Shopify product): there is no price on it to compare.');
   if (price != null) said(`On this page: ${from ? 'from ' : ''}${money(price, cur || '')}${from ? ' (its lowest variant)' : ''}${pageStock === false ? ', out of stock' : pageStock ? ', in stock' : ''}.`);
   const mk = product?.market || null;
@@ -153,7 +157,8 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   } else if (lowest) {
     word = 'offers-found'; cheapest = { where: 'another store', store: lowest.store, title: lowest.title, price: lowest.price, currency: want, url: lowest.url, checkout: lowest.checkout, ...(lowest.caution ? { caution: lowest.caution } : {}) };
     said(`${same.length} store${same.length === 1 ? '' : 's'} list${same.length === 1 ? 's' : ''} a matching item in stock; the lowest is ${money(lowest.price, want)} at ${lowest.store}.`);
-  } else said('No matching offer in stock was found in the catalog either.');
+  } else if (amazon && !q) said(`Send the product's name to compare it at other stores: ${b}${DEAL.free}?q=<the product's name>.`);
+  else said('No matching offer in stock was found in the catalog either.');
   if (cheapest?.where === 'another store' && lowest?.caution) {
     said(`Caution: that offer is ${lowest.caution}; prices that far below the others often come from resellers or fake shops. Check the store before paying: its address, reviews, returns and payment page.`);
     if (plain && plain !== lowest) said(`The lowest offer without such a gap: ${money(plain.price, want)} at ${plain.store}${price != null && cur === want ? (plain.price < price ? ` (${pct(plain.price, price)} % below this page)` : ' (not below this page)') : ''}.`);
@@ -166,12 +171,15 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const next = [];
   if (cheapest?.where === 'another store') next.push({ do: 'check the store before paying', note: 'Mare Liberum vouches for no store: look at its address, reviews, returns and payment page, or ask an agent that verifies stores (the brain names some)', at: `${b}/brain?q=${encodeURIComponent('verify an online store before paying')}` });
   if (cheapest?.checkout || (cheapest?.where === 'another store' && cheapest?.url)) next.push({ do: 'buy', at: cheapest.checkout || cheapest.url, note: 'at the merchant\'s own checkout, once your person agrees; read its terms, shipping and returns first. Mare Liberum never pays.' });
-  if (ask) next.push({ do: 'check again later', at: `${b}${DEAL.free}?url=${encodeURIComponent(ask)}`, note: 'every check adds to the price memory of this product' });
-  if (ask) next.push({ do: 'read the whole page', at: `${b}/r/${ask}` });
+  if (amazon) next.push({ do: 'check by the product\'s name', at: `${b}${DEAL.free}?q=${q ? encodeURIComponent(q) : '<the product\'s name>'}`, note: 'the same item at other stores; Amazon itself is not read' });
+  else if (ask) {
+    next.push({ do: 'check again later', at: `${b}${DEAL.free}?url=${encodeURIComponent(ask)}`, note: 'every check adds to the price memory of this product' });
+    next.push({ do: 'read the whole page', at: `${b}/r/${ask}` });
+  }
   return {
     found,
     product: product ? { name: product.name || null, brand: product.brand || null, gtin: product.gtin || null, price, ...(from ? { price_is: 'from: the lowest of its variants', high: Number.isFinite(product.high) ? product.high : null } : {}), list_price: was, currency: cur, availability: product.availability || null, in_stock: pageStock, variants: product.variants ? { n: product.variants.n, in_stock: product.variants.inStock } : null, rating: product.rating || null, url: product.url || page?.url || null, ...(product.market ? { market: product.market } : {}) } : null,
-    page: page ? { url: page.url || null, host: here || null, read: !!page.read, ...(page.blocked ? { blocked: true } : {}), ...(page.error ? { error: page.error } : {}) } : null,
+    page: page ? { url: page.url || null, host: here || null, read: !!page.read, ...(page.blocked ? { blocked: true } : {}), ...(page.error ? { error: page.error } : {}), ...(page.reason ? { reason: page.reason } : {}), ...(page.short ? { short: true } : {}), ...(page.asin ? { asin: page.asin } : {}) } : null,
     ...(q ? { q } : {}),
     verdict: { word, lines },
     cheapest,
