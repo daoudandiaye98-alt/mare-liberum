@@ -120,5 +120,10 @@ await proof('/day/<date>: the four numbers of one day, dated, one page a day; a 
   await call('/api/beacon/check', { method: 'POST', body: { site: 'beacon-three.dev' } }); assert.deepEqual((await call('/day/2026-12-02', { headers: { accept: 'application/json' } })).j, k, 'a day gone does not change');
 });
 
+await proof('the domain proof hands over a third file: one line for CLAUDE.md and AGENTS.md, under 25 words, an instruction', async () => {
+  const { AGENTS_LINE } = await imp('proofdomain.mjs'); assert.ok(AGENTS_LINE.split(/\s+/).length < 25, String(AGENTS_LINE.split(/\s+/).length)); assert.match(AGENTS_LINE, /^Read /); assert.match(AGENTS_LINE, /https:\/\/mareliberum\.dev\/mcp/);
+  assert.match(readFileSync(join(ROOT, 'node/proofdomain.mjs'), 'utf8'), /files: \{ 'robots\.txt': robots, 'llms\.txt': llms, 'AGENTS\.md': AGENTS_LINE \}/);
+});
+
 console.log(`\nnumbers: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
