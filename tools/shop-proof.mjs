@@ -385,6 +385,9 @@ await proof('returns: the Kanzlei instant start on invoice is returned within 30
   const twice = await call('/api/buy', { method: 'POST', headers: B(k), body: { order_id: o.j.order_id, return: true } }); assert.equal(twice.status, 409); assert.equal(twice.j.code, 'returned');
   const oc = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_check', method: 'invoice', business: true, target: 'example.com' } }); assert.equal(oc.status, 201);
   const no = await call('/api/buy', { method: 'POST', headers: B(k), body: { order_id: oc.j.order_id, return: true } }); assert.equal(no.status, 409); assert.equal(no.j.code, 'not_returnable');
+  const late = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'kanzlei_instant_990', method: 'invoice', business: true } }); assert.equal(late.status, 201, late.text.slice(0, 200));
+  const rec = await kv.get(`shop:o:${late.j.order_id}`); rec.at = new Date(T0 - 31 * 86_400_000).toISOString(); await kv.set(`shop:o:${late.j.order_id}`, rec, 86_400);
+  const past = await call('/api/buy', { method: 'POST', headers: B(k), body: { order_id: late.j.order_id, return: true } }); assert.equal(past.status, 409, 'past the 30 days'); assert.equal(past.j.code, 'not_returnable');
   const kz = await call('/kanzlei.json'); assert.equal(kz.status, 200); assert.equal(kz.j.price.setup_eur, 0); assert.equal(kz.j.price.returns_days, 30);
 });
 await proof('a resident takes a new pass: the old one stops at once, the id stays', async () => {
