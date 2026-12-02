@@ -2248,7 +2248,7 @@ export async function handle(req, db, cfg = {}) {
   // page read through the reader ever sees it; ?ref=<invitation> on a new key is kept for the thanks and taken off the same way
   const via = url.searchParams.get('via'), ref = url.searchParams.get('ref'), kvh = hKv(db, cfg);
   if ((via != null && Object.hasOwn(CHANNELS, via)) || (ref != null && /^\/(?:api\/keys\/new|session)\/?$/.test(url.pathname))) {
-    if (via != null && Object.hasOwn(CHANNELS, via)) { behind(cfg, noteChannel(kvh, via)); behind(cfg, trafficOf(db, cfg).visit(via, callerHash((req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), req.headers.get('user-agent')))); url.searchParams.delete('via'); }
+    if (via != null && Object.hasOwn(CHANNELS, via)) { behind(cfg, trafficOf(db, cfg).visit(via, callerHash((req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), req.headers.get('user-agent')))); behind(cfg, noteChannel(kvh, via)); url.searchParams.delete('via'); }
     if (ref != null && /^\/(?:api\/keys\/new|session)\/?$/.test(url.pathname)) url.searchParams.delete('ref');
     const bodyOf = req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer().catch(() => undefined);
     req = new Request(url, { method: req.method, headers: req.headers, ...(bodyOf !== undefined ? { body: bodyOf } : {}) }); url = new URL(req.url);
