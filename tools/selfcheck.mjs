@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,7 +28,7 @@ let passed = 0, failed = 0; const fails = [];
 const check = async (name, fn) => { try { const note = await fn(); passed++; console.log(`  ok   ${name}${note ? ` (${note})` : ''}`); } catch (e) { failed++; fails.push(name); console.log(`  FAIL ${name}\n       ${String(e?.message || e).split('\n').slice(0, 4).join('\n       ')}`); } };
 const MARE = ['x-mare-tokens-in', 'x-mare-tokens-out', 'x-mare-tokens-saved-raw-html', 'x-mare-abo-wert-gesichert-eur', 'x-mare-cost-eur', 'x-mare-balance-pages', 'x-mare-plan', 'x-mare-quota-left-typisch', 'x-mare-next-step'];
 const W = 'selfcheck.dev', FAC = 'https://facilitator.selfcheck.dev', PAYER = '0x2222222222222222222222222222222222222222';
-let call, BASE, payTo = null;
+let call, BASE, payTo = null, KV = null;
 
 if (LIVE) {
   BASE = LIVE;
@@ -60,7 +60,8 @@ if (LIVE) {
   writeFileSync(file, ''); writeFileSync(join(dir, 'build.json'), JSON.stringify({ builtAt: '2026-11-20T10:00:00.000Z', entries: 0, lakes: {} }));
   BASE = 'https://mare.test';
   const db = createMem({ file, base: BASE }), PAY = { ...payConfig({}), facilitator: FAC, settleWaitMs: 300, verifyMs: 800, settleMs: 4000 }; payTo = PAY.payTo;
-  const cfg = { base: BASE, kv: memoryKv(), ledger: createLedger({}), pay: PAY, waitUntil: () => {}, creditSweepMs: 0 };
+  KV = memoryKv();
+  const cfg = { base: BASE, kv: KV, ledger: createLedger({}), pay: PAY, waitUntil: () => {}, creditSweepMs: 0 };
   let net = 0; const fresh = () => `198.51.${100 + Math.floor(net / 250)}.${(net++ % 250) + 1}`;
   call = async (path, { method = 'GET', headers = {}, body, ip = fresh() } = {}) => {
     const res = await core.handle(new Request(BASE + path, { method, headers: { 'user-agent': 'curl/8.5.0', 'x-forwarded-for': ip, ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers }, ...(body !== undefined ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}) }), db, cfg);
@@ -112,6 +113,12 @@ let NEED = null;
 for (const s of sold()) {
   await check(`buy ${s.id} over x402: 402 with exactly ${s.price_usdc} USDC${LIVE ? '' : ', then 201 with order_id, credited, receipt_url'}`, async () => {
     const k = LIVE ? KEY : await newKey(), host = `buy-${s.id.replace(/_/g, '-')}.${LIVE ? 'example.com' : W}`;
+    // (since 3.125) the micro pack is for a key that has used 150 of its free calls: live, a fresh key is told so (409, nothing
+    // charged); in the sandbox the key's free calls are spent first, as 150 calls would spend them
+    if (s.id === 'micro_pack_1000') {
+      if (LIVE) { const no = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: s.id, method: 'x402' } }); assert.equal(no.status, 409, `a fresh key: ${no.status} ${no.text.slice(0, 160)}`); assert.equal(no.j?.code, 'micro_not_yet'); return 'a fresh key is told to use 150 free calls first'; }
+      const id = createHash('sha256').update(k).digest('hex').slice(0, 24), rec = await KV.get(`session:${id}`); rec.probe.left = 0; rec.probes = { ...(rec.probes || {}), taken: rec.probe.n }; await KV.set(`session:${id}`, rec, 86_400 * 31);
+    }
     if (s.kind === 'fee' && !LIVE) { const n = await call('/api/broker/need', { method: 'POST', headers: B(await newKey()), body: { task: 'the self-check hands a task on' } }); NEED = n.j?.need?.id; }
     const body = { sku: s.id, method: 'x402', business: true, ...(s.needs?.target ? { target: s.kind === 'fee' ? NEED || 'n_000000000000' : LIVE ? 'example.com' : host } : {}) };
     const ask = await call('/api/buy', { method: 'POST', headers: B(k), body }); answers(ask, 'the ask');
@@ -133,15 +140,15 @@ for (const s of (prices?.skus || []).filter((x) => x.kind === 'door' && (x.metho
     const got = await call(path, { method: d[0], headers: pay(amountOf(ask)), ...(d[0] === 'POST' ? { body: {} } : {}) }); answers(got, 'the purchase'); assert.ok(got.status >= 200 && got.status < 300, `paid: ${got.status} ${got.text.slice(0, 200)}`);
   });
 }
-await check('every answer names the next call in its headers, a wall (404, 402) in front of its body too; a 402 suggests a volume tier', async () => {
-  const ok = (c, free) => c && /^(GET|POST)$/.test(c.method) && /^https:\/\/\S+$/.test(c.url) && typeof c.price_usd === 'number' && (free ? c.price_usd === 0 : c.price_usd > 0) && Number.isInteger(c.expect_status);
+await check('every answer names the next call and the cheapest real step in its headers, a wall (404, 402) in front of its body too; a 402 names a purchase under 1 USDC', async () => {
+  const ok = (c) => c && /^(GET|POST)$/.test(c.method) && /^https:\/\/\S+$/.test(c.url) && typeof c.price_usd === 'number' && c.price_usd > 0 && Number.isInteger(c.expect_status);
   const site = LIVE ? 'example.com' : `p.${W}`;
   for (const [path, st] of [['/prices.json', 200], ['/no-such-page.json', 404], [`/x402/check?site=${site}`, 402]]) {
     const r = await call(path); assert.equal(r.status, st, `${path}: ${r.status}`);
-    if (st >= 400) assert.ok(ok(r.j?.next || r.j?.next_call) && ok(r.j?.next_free, true) && Number.isInteger(r.j?.deadline_seconds), `${path}: ${JSON.stringify(r.j?.next)}`);
-    assert.ok(ok(JSON.parse(r.h['x-mare-next'] || 'null')) && ok(JSON.parse(r.h['x-mare-next-free'] || 'null'), true), `${path}: the next call in the headers`);
-    assert.ok(r.h['x-mare-next'] && r.h['x-mare-next-free'] && r.h['x-mare-deadline-seconds'], `${path}: the headers`);
-    if (st === 402) assert.ok(['seat_30d', 'paths_50000', 'paths_500000'].includes(r.j.next.body?.sku), `${path}: the 402 suggests ${JSON.stringify(r.j.next.body)}`);
+    if (st >= 400) assert.ok(ok(r.j?.next || r.j?.next_call) && ok(r.j?.next_cheapest) && Number.isInteger(r.j?.deadline_seconds), `${path}: ${JSON.stringify(r.j?.next)}`);
+    assert.ok(ok(JSON.parse(r.h['x-mare-next'] || 'null')) && ok(JSON.parse(r.h['x-mare-next-cheapest'] || 'null')), `${path}: the next call in the headers`);
+    assert.ok(r.h['x-mare-next'] && r.h['x-mare-next-cheapest'] && r.h['x-mare-deadline-seconds'], `${path}: the headers`);
+    if (st === 402) assert.ok(r.j.next.price_usd <= 1 && r.j.next_cheapest.price_usd <= 1, `${path}: the 402 names ${r.j.next.price_usd} USD`);
   }
   const rd = await call(`/r/https://${site}/`); assert.ok(rd.h['x-mare-next'], 'a page read names the next call in a header');
 });

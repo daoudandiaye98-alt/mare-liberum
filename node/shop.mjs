@@ -26,10 +26,11 @@ import { READPAY } from './readpay.mjs';
 import { CHECKPAY } from './checkpay.mjs';
 import { PACKPAY } from './packpay.mjs';
 import { DEAL } from './deal.mjs';
+import { MICRO } from './nextcall.mjs';
 
 export const SHOP = Object.freeze({ door: '/api/buy', help: '/api/buy/help', prices: '/prices.json', dueDays: ON_CREDIT.dueDays, perKeyOpen: ON_CREDIT.perKey, window: 300, smallInvoiceEur: 250 });
 // when the list of prices last changed (a release that changes a price changes this line)
-export const PRICES_UPDATED = '2026-12-01T19:30:00+01:00';
+export const PRICES_UPDATED = '2026-12-02T22:00:00+01:00';
 export const METHODS = Object.freeze(['card_browser', 'x402_usdc_base', 'invoice_seven_days']);
 const ASKED = Object.freeze({ x402: 'x402_usdc_base', card: 'card_browser', invoice: 'invoice_seven_days' });
 const DAY = 86_400_000;
@@ -99,6 +100,11 @@ const SEATS = [
   // sea suggests the seat (5,000 calls) and these two, never the single call (node/nextcall.mjs)
   ...VOLUME_PACKS.map((p) => sku({ id: `paths_${p.paths}`, name: `${p.paths.toLocaleString('en-US')} agent paths for a key`, kind: 'paths', price_usdc: p.usd, billing: 'once', validity_days: p.days, quota_paths: p.paths, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'invoice_seven_days'],
     delivery: `${p.paths.toLocaleString('en-US')} paths on the key's seat at once (a seat is opened for them when there is none), ${p.days} days`, docs: '/pricing.md#small' })),
+  // (since 3.125) the floor of the funnel (the order "Der erste Abschluss kostet unter 1 USDC"): 1,000 calls for 1 USD over x402, 30 days,
+  // one request, no business data and no invoice; for a key that has used 150 of its free calls (node/nextcall.mjs MICRO)
+  sku({ id: MICRO.sku, name: `Micro pack: ${MICRO.calls.toLocaleString('en-US')} calls for a key`, kind: 'paths', price_usdc: MICRO.usd, billing: 'once', validity_days: MICRO.days, quota_paths: MICRO.calls, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'],
+    requires: `a key that has used at least ${MICRO.minUsed} of its free calls (GET /session with the key: probes.taken)`, price_rule: `since 3.125: ${MICRO.usd} USD for ${MICRO.calls.toLocaleString('en-US')} calls, ${MICRO.days} days, over x402 only`,
+    delivery: `${MICRO.calls.toLocaleString('en-US')} calls at the paid doors of the sea on the key's seat at once (a seat is opened for them when there is none), ${MICRO.days} days`, docs: '/pricing.md#small' }),
   sku({ id: 'agent_pack_250k', name: 'Agent pack 99: 250,000 pages', kind: 'reader', price_usdc: agent99.cents / 100, billing: 'once', validity_days: agent99.days, quota_pages: agent99.pages, audience: { usdc: 'everyone' }, methods: METHODS, card: `/c/${agent99.id}`, mpp: `${MPP_DOOR}?pack=99`,
     delivery: '250,000 pages of the reader above the free 100 a day, valid 30 days: credited on the same key at once, and the 201 returns a token (mlc_)', docs: '/pricing.md#reader-credit' }),
 ];
@@ -169,7 +175,7 @@ export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
       buy_post: here ? `${b}${SHOP.door}` : s.status === 'planned' ? null : `${b}${String(s.door).replace(/^(GET|POST) /, '').replace(/\?.*$/, '')}`,
       ...(here ? { buy_get_x402: `${b}${SHOP.door}?sku=${s.id}` } : s.door ? { door: s.door } : {}),
       example_request: here ? `POST ${SHOP.door} ${JSON.stringify(s.needs?.target ? { ...ex, business: s.audience.usdc === 'business' || undefined, target: 'example.com' } : ex)}` : (s.example || null),
-      ...(s.status ? { status: s.status } : {}), ...(s.grant ? { grant: s.grant } : {}), ...(s.hook ? { hook: s.hook } : {}), ...(s.price_rule ? { price_rule: s.price_rule } : {}), ...(s.returns_days ? { returns_days: s.returns_days } : {}),
+      ...(s.status ? { status: s.status } : {}), ...(s.requires ? { requires: s.requires } : {}), ...(s.grant ? { grant: s.grant } : {}), ...(s.hook ? { hook: s.hook } : {}), ...(s.price_rule ? { price_rule: s.price_rule } : {}), ...(s.returns_days ? { returns_days: s.returns_days } : {}),
       ...(here && NEXT_BEST[s.id] ? { next_best_offer: NEXT_BEST[s.id] } : {}),
       ...(s.needs ? { needs: s.needs } : {}),
       delivery: s.delivery,
@@ -279,6 +285,7 @@ export const CODES = Object.freeze({
   returned: 'This order was returned already.',
   need_unknown: 'No open need is known under this id: GET /api/broker/open lists them. Nothing was charged.',
   need_taken: 'This need was taken already, or it is your own. Nothing was charged.',
+  micro_not_yet: 'The micro pack is for a key that has used 150 of its free calls: use them first ("used" says how many this key has used), or buy a larger pack (GET /prices.json). Nothing was charged.',
   pilots_full: 'The five pilots of the framework agreement are taken. Write to oroborosdesign@gmail.com for the next round.',
   bad_district: 'district is the chamber district (Kammerbezirk) of the office, a name of at most 60 characters, e.g. "Köln".',
   not_partner: 'This key is not a partner and no partner\'s sub-key: "method":"partner" is for the keys of a partner (POST /api/partner makes one).',

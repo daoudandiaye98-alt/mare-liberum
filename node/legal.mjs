@@ -127,6 +127,7 @@ const AGB = () => [
     'Große Pfad-Pakete (seit 3.117): 50.000 Pfade für 199 USDC, 90 Tage gültig, und 500.000 Pfade für 1.499 USDC, 365 Tage gültig, auf dem Schlüssel des Käufers; einmalig bezahlt, sie verlängern sich nicht. Jede Antwort des Meeres nennt den nächsten Aufruf mit seinem Preis; er wird erst bezahlt, wenn er mit einer Zahlung gesendet wird.',
     `Kanzlei-Sofortstart (seit 3.107): 990 € ohne Einrichtung; die Kanzlei installiert selbst. Binnen 30 Tagen nach der Bestellung kann sie zurückgegeben werden (${c('{"order_id","return":true}')} mit demselben Schlüssel): eine offene Rechnung entfällt sofort, ein gezahlter Betrag geht binnen 14 Tagen dorthin zurück, woher er kam.`,
     'Jede Bestellung hat einen Beleg (receipt_url) mit Verkäufer, Leistung, Betrag, Status und dem Hinweis nach § 19 UStG. Eine Rechnung über mehr als 250 € mit Namen und Anschrift des Käufers stellen wir aus, sobald beides mit der Bestellnummer übermittelt ist. Keine Zahlung ändert eine Reihenfolge.',
+    'Mikro-Paket (seit 3.125): 1.000 Aufrufe der bezahlten Türen für 1 USDC, 30 Tage gültig, nur per x402 und ohne Rechnung, für einen Schlüssel, der mindestens 150 seiner kostenlosen Aufrufe verbraucht hat (micro_pack_1000); einmalig bezahlt, es verlängert sich nicht.',
   ]],
   ['s6', '§ 6 Fair Share (freiwillig)', [
     `Antworten, deren Ersparnis das Hauptbuch zählt, tragen eine Quittung mit der gemessenen Ersparnis und einem Vorschlag für einen fairen Anteil: 20 % des gemessenen unteren Werts und 10 % des modellierten Werts, bewertet mit 2 USD je Million Tokens (${a('/fair', '/fair')}).`,
@@ -266,6 +267,7 @@ const TERMS = () => [
     'Large path packs (since 3.117): 50,000 paths for 199 USDC, valid 90 days, and 500,000 paths for 1,499 USDC, valid 365 days, on the buyer\'s key; paid once, they do not renew. Every answer of the sea names the next call with its price; it is paid only when it is sent with a payment.',
     `Kanzlei instant start (since 3.107): € 990 without setup; the firm installs it itself. Within 30 days of the order it can be returned (${c('{"order_id","return":true}')} with the same key): an open invoice lapses at once, an amount paid goes back where it came from within 14 days.`,
     'Every order has a receipt (receipt_url) naming seller, service, amount, status and the note under § 19 UStG. An invoice above € 250 with the buyer\'s name and address is issued once both are sent with the order number. No payment changes any order of ranking.',
+    'Micro pack (since 3.125): 1,000 calls at the paid doors for 1 USDC, valid 30 days, over x402 only and without an invoice, for a key that has used at least 150 of its free calls (micro_pack_1000); paid once, it does not renew.',
   ]],
   ['s6', '§ 6 Fair share (voluntary)', [
     `Answers whose saving the ledger counts carry a receipt with the measured saving and a suggested fair share: 20 % of the measured lower value plus 10 % of the modelled value, valued at USD 2 per million tokens (${a('/fair', '/fair')}).`,

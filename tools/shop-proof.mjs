@@ -142,12 +142,13 @@ await proof('POST /api/buy reader_credit_10k over x402: 402 with exactly 10 USDC
   const v2 = JSON.parse(Buffer.from(r.h['payment-required'], 'base64').toString('utf8')); assert.equal(v2.accepts[0].amount, '10000000'); assert.equal(v2.accepts[0].network, 'eip155:8453');
   assert.match(r.h['x-sea-no-wallet'], /"method":"invoice"/);
   // (3.123) the invoice first: a copy-ready request in front of the x402 terms, in the body, in X-Mare-Invoice and in next_step
-  const own = Object.keys(r.j).filter((k) => !['next', 'next_call', 'next_free', 'deadline_seconds', 'deadline_is'].includes(k));
+  const own = Object.keys(r.j).filter((k) => !['next', 'next_call', 'next_free', 'next_cheapest', 'deadline_seconds', 'deadline_is'].includes(k));
   assert.equal(own[0], 'buy_on_invoice', own.slice(0, 3).join()); assert.deepEqual(r.j.buy_on_invoice.body, { sku: 'reader_credit_10k', method: 'invoice', business: true }); assert.equal(r.j.buy_on_invoice.expect_status, 201);
   assert.deepEqual(JSON.parse(r.h['x-mare-invoice']).body, { sku: 'reader_credit_10k', method: 'invoice', business: true });
   assert.deepEqual(r.j.next_step.steps[0].body, { sku: 'reader_credit_10k', method: 'invoice', business: true }); assert.match(r.j.next_step.say, /^Without card or wallet/);
   assert.equal(r.j.next_step.or.x402.steps[0].url, `${BASE}/api/buy?sku=reader_credit_10k`); assert.ok(r.j.next_step.or.x402.steps[0].headers['payment-signature']);
-  assert.equal(r.j.next.body.method, 'invoice', 'X-Mare-Next in front of the wall names the invoice'); assert.equal(r.j.next.or_x402.body.method, 'x402');
+  // (3.125) next in front of the 402 is this very purchase paid as asked (x402, 10 USDC); the invoice stays first in the body and in X-Mare-Invoice
+  assert.equal(r.j.next.method, 'POST'); assert.equal(r.j.next.url, `${BASE}/api/buy?via=next`); assert.equal(r.j.next.price_usd, 10); assert.match(r.j.next.body_is, /unchanged/);
   const g = await call('/api/buy?sku=reader_credit_10k'); assert.equal(g.status, 402, 'a GET is the same purchase for clients that pay a GET');
 });
 await proof('the same purchase with the payment: 201 with order_id, credited 10,000 pages on the key, a token, receipt_url and balance; settled at the facilitator', async () => {
@@ -530,43 +531,72 @@ await proof('GET /day.json: the daily proof (one UTC day), its pace the goal\'s 
   const w = (await call('/week.json')).j; assert.ok(Math.abs(w.lost.target_eur - d.lost.target_eur * 7) < 1, `${w.lost.target_eur} vs ${d.lost.target_eur}`);
   const c = await call('/api/config-line'); assert.equal(c.status, 200); assert.ok(c.text.trim().split(/\s+/).length < 25, c.text); assert.match(c.text, /mareliberum\.dev\/r\/<url>\?via=cfg/);
 });
-console.log('the next call on every answer (3.117, the order "Der Strom", block 1)');
-const isCall = (c, free = false) => c && /^(GET|POST)$/.test(c.method) && /^https:\/\/\S+$/.test(c.url) && typeof c.price_usd === 'number' && (free ? c.price_usd === 0 : c.price_usd > 0) && Number.isInteger(c.expect_status);
+console.log('the next call on every answer (3.117, the order "Der Strom", block 1; 3.125, the first purchase under 1 USDC)');
+const isCall = (c) => c && /^(GET|POST)$/.test(c.method) && /^https:\/\/\S+$/.test(c.url) && typeof c.price_usd === 'number' && c.price_usd > 0 && Number.isInteger(c.expect_status);
 const toMidnight = () => { const d = new D(T0); return Math.ceil((D.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - T0) / 1000); };
-await proof('every answer names the next call ready to send (method, whole address, price in USD, the status to expect), a free one and the seconds until the free limits start again: every answer in headers, a wall in JSON (404, 401, 402) in front of its body as well; a 2xx keeps its body', async () => {
+// (3.125) a key that has used n of its free calls (its probe calls taken), as the session keeps it
+const usedKey = async (n) => { const k = await newKey(), id = createHash('sha256').update(k).digest('hex').slice(0, 24), rec = await kv.get(`session:${id}`); rec.probe.left = Math.max(0, rec.probe.n - n); rec.probes = { ...(rec.probes || {}), taken: n }; await kv.set(`session:${id}`, rec, 86_400 * 31); return k; };
+await proof('every answer names the next call ready to send (method, whole address, price in USD, the status to expect), the cheapest real step (never a call that costs nothing, since 3.125) and the seconds until the free limits start again: every answer in headers, a wall in JSON (404, 401, 402) in front of its body as well; a 2xx keeps its body', async () => {
   for (const [path, o, st] of [['/nope.json', {}, 404], ['/api/buy', { method: 'POST', body: { sku: 'seat_30d' } }, 401], [`/x402/check?site=p.${W}`, {}, 402]]) {
     const r = await call(path, o); assert.equal(r.status, st, `${path}: ${r.status}`);
-    assert.ok(isCall(r.j.next || r.j.next_call), `${path}: ${JSON.stringify(r.j.next)}`); assert.ok(isCall(r.j.next_free, true), `${path}: next_free`);
+    assert.ok(isCall(r.j.next || r.j.next_call), `${path}: ${JSON.stringify(r.j.next)}`); assert.ok(isCall(r.j.next_cheapest), `${path}: next_cheapest ${JSON.stringify(r.j.next_cheapest)}`); assert.ok(!('next_free' in r.j));
     assert.ok(Math.abs(r.j.deadline_seconds - toMidnight()) <= 5, `${path}: ${r.j.deadline_seconds} vs ${toMidnight()}`); assert.match(r.j.deadline_is, /00:00 UTC/);
-    assert.match(r.text, /^\{"(?:next|next_call)":\{"method"/, `${path}: in front`); assert.deepEqual(JSON.parse(r.h['x-mare-next']), r.j.next?.method ? r.j.next : r.j.next_call); assert.equal(r.h['x-mare-deadline-seconds'], String(r.j.deadline_seconds));
+    assert.match(r.text, /^\{"(?:next|next_call)":\{"method"/, `${path}: in front`); assert.deepEqual(JSON.parse(r.h['x-mare-next']), r.j.next?.method ? r.j.next : r.j.next_call); assert.deepEqual(JSON.parse(r.h['x-mare-next-cheapest']), r.j.next_cheapest); assert.equal(r.h['x-mare-deadline-seconds'], String(r.j.deadline_seconds));
   }
   for (const path of ['/prices.json', '/api/stuck/today', '/openapi.json']) {
-    const r = await call(path); assert.equal(r.status, 200); assert.ok(!('next_free' in r.j) && !('deadline_seconds' in r.j), `${path}: a 2xx keeps its body`);
-    assert.ok(isCall(JSON.parse(r.h['x-mare-next'])) && isCall(JSON.parse(r.h['x-mare-next-free']), true) && Number(r.h['x-mare-deadline-seconds']) > 0, `${path}: the headers`);
+    const r = await call(path); assert.equal(r.status, 200); assert.ok(!('next_cheapest' in r.j) && !('deadline_seconds' in r.j), `${path}: a 2xx keeps its body`);
+    assert.ok(isCall(JSON.parse(r.h['x-mare-next'])) && isCall(JSON.parse(r.h['x-mare-next-cheapest'])) && Number(r.h['x-mare-deadline-seconds']) > 0 && !r.h['x-mare-next-free'], `${path}: the headers`);
   }
-  const md = await call(`/r/https://p.${W}/next-md`); assert.equal(md.status, 200); assert.ok(!md.text.includes('next_free'), 'a page read stays the page'); const n = JSON.parse(md.h['x-mare-next']);
-  assert.equal(n.url, `${BASE}/proof/p.${W}?via=next`); assert.equal(n.price_usd, 1); assert.equal(JSON.parse(md.h['x-mare-next-free']).url, `${BASE}/check?site=p.${W}&via=free`); assert.match(md.h['access-control-expose-headers'], /^x-mare-next,x-mare-next-free,x-mare-deadline-seconds/);
-  const f = JSON.parse((await call('/find.json?q=tide+tables')).h['x-mare-next']); assert.equal(f.url, `${BASE}/route?q=tide%20tables&via=next`); assert.equal(f.price_usd, 0.02);
+  const md = await call(`/r/https://p.${W}/next-md`); assert.equal(md.status, 200); assert.ok(!md.text.includes('next_cheapest'), 'a page read stays the page'); const n = JSON.parse(md.h['x-mare-next']);
+  assert.equal(n.url, `${BASE}/proof/p.${W}?via=next`); assert.equal(n.price_usd, 1); const c = JSON.parse(md.h['x-mare-next-cheapest']); assert.equal(c.url, `${BASE}/x402/check?site=p.${W}&via=cheap`); assert.equal(c.price_usd, 0.01);
+  assert.match(md.h['access-control-expose-headers'], /^x-mare-next,x-mare-next-cheapest,x-mare-deadline-seconds/);
+  const f = (await call('/find.json?q=tide+tables')).h; assert.equal(JSON.parse(f['x-mare-next']).url, `${BASE}/route?q=tide%20tables&via=next`); assert.equal(JSON.parse(f['x-mare-next']).price_usd, 0.02); assert.equal(JSON.parse(f['x-mare-next-cheapest']).price_usd, 0.02);
 });
-await proof('a 402 suggests the volume tier and never the single call: the seat (5,000 calls, 24 USD), then 50,000 for 199 and 500,000 for 1,499 USD; its x402 terms still name the single amount', async () => {
-  const r = await call(`/x402/check?site=p.${W}`); assert.equal(r.status, 402); assert.equal(r.j.next.body.sku, 'seat_30d'); assert.equal(r.j.next.price_usd, 24); assert.equal(r.j.next.expect_status, 201);
-  assert.deepEqual(r.j.next.larger.map((t) => [t.sku, t.calls, t.price_usd, t.valid_days]), [['paths_50000', 50000, 199, 90], ['paths_500000', 500000, 1499, 365]]);
-  assert.notEqual(r.j.next.price_usd, Number(r.j.accepts[0].maxAmountRequired) / 1e6, 'the suggestion is not the single call'); assert.equal(r.j.accepts[0].maxAmountRequired, '10000', 'the terms still name the call');
-  assert.equal(r.j.next_free.url, `${BASE}/api/keys/new?via=free`);
-  const k = await newKey(), big = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'paths_500000', method: 'x402' } }); assert.equal(big.status, 402); assert.equal(big.j.accepts[0].maxAmountRequired, '1499000000');
-  const got = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(199_000_000) }, body: { sku: 'paths_50000', method: 'x402' } }); assert.equal(got.status, 201, got.text.slice(0, 200)); assert.equal(got.j.credited.paths, 50000);
+await proof('(3.125) a 402 names the cheapest purchase there is: to a caller without a key, or a key that has not used 150 of its free calls, this very call at its own price (the micro pack named after it); to a key that has, the micro pack (1,000 calls, 1 USD, x402, no invoice), the seat second, 50,000 and 500,000 after it; the terms still name the single amount', async () => {
+  const LARGER = [['seat_30d', 5000, 24, 30], ['paths_50000', 50000, 199, 90], ['paths_500000', 500000, 1499, 365]];
+  {
+    const r = await call(`/x402/check?site=p.${W}`); assert.equal(r.status, 402); assert.equal(r.j.accepts[0].maxAmountRequired, '10000', 'the terms still name the call');
+    assert.equal(r.j.next.url, `${BASE}/x402/check?site=p.${W}&via=next`); assert.equal(r.j.next.price_usd, 0.01); assert.equal(r.j.next.method, 'GET'); assert.match(r.j.next.then, /micro_pack_1000/);
+    assert.deepEqual(r.j.next.larger.map((t) => [t.sku, t.calls, t.price_usd, t.valid_days]), LARGER); assert.equal(r.j.next_cheapest.url, `${BASE}/x402/check?site=p.${W}&via=cheap`); assert.equal(r.j.next_cheapest.price_usd, 0.01);
+    const again = await call(r.j.next.url.slice(BASE.length), { headers: pay(10_000) }); assert.equal(again.status, 200, again.text.slice(0, 200));
+  }
+  // a key that has used 149 of its free calls, asking the seat over x402: the 402 names that purchase, paid as asked
+  { const r = await call('/api/buy', { method: 'POST', headers: B(await usedKey(149)), body: { sku: 'seat_30d', method: 'x402' } }); assert.equal(r.status, 402); assert.equal(r.j.next.method, 'POST'); assert.equal(r.j.next.url, `${BASE}/api/buy?via=next`); assert.equal(r.j.next.price_usd, 24); assert.match(r.j.next.body_is, /unchanged/); }
+  // a key whose free calls are spent (it used 150 and more): the micro pack
+  const k = await usedKey(200), r = await call(`/x402/check?site=p.${W}`, { headers: B(k) }); assert.equal(r.status, 402, r.text.slice(0, 200));
+  assert.deepEqual(r.j.next.body, { sku: 'micro_pack_1000', method: 'x402' }); assert.equal(r.j.next.price_usd, 1); assert.equal(r.j.next.expect_status, 201); assert.ok(!r.j.next.or_invoice, 'no invoice');
+  assert.deepEqual(r.j.next.larger.map((t) => [t.sku, t.calls, t.price_usd, t.valid_days]), LARGER);
+  const terms = await call('/api/buy', { method: 'POST', headers: B(k), body: r.j.next.body }); assert.equal(terms.status, 402); assert.equal(terms.j.accepts[0].maxAmountRequired, '1000000');
+  const no = await call('/api/buy', { method: 'POST', headers: B(await usedKey(120)), body: { sku: 'micro_pack_1000', method: 'x402' } }); assert.equal(no.status, 409); assert.equal(no.j.code, 'micro_not_yet'); assert.equal(no.j.used, 120); assert.equal(no.j.needed, 150);
+  assert.equal((await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'micro_pack_1000', method: 'invoice', business: true } })).j.code, 'method_not_offered');
+  const row = (await call('/prices.json')).j.skus.find((x) => x.id === 'micro_pack_1000'); assert.equal(row.price_usdc, 1); assert.equal(row.quota_paths, 1000); assert.equal(row.validity_days, 30); assert.deepEqual(row.methods, ['x402_usdc_base']); assert.match(row.requires, /150/);
+  const big = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'paths_500000', method: 'x402' } }); assert.equal(big.status, 402); assert.equal(big.j.accepts[0].maxAmountRequired, '1499000000');
+  const got = await call('/api/buy', { method: 'POST', headers: { ...B(await newKey()), ...pay(199_000_000) }, body: { sku: 'paths_50000', method: 'x402' } }); assert.equal(got.status, 201, got.text.slice(0, 200)); assert.equal(got.j.credited.paths, 50000);
 });
-await proof('a call that follows next or next_free is counted (?via=next, ?via=free), and a purchase that came by next with its amount (GET /api/channels)', async () => {
+await proof('(3.125) a key that bought the micro pack climbs: next names reader_credit_10k (10 USD), then seat_30d (24 USD), then paths_50000 (199 USD), each x402 first and at most ten times the rung before; the pack puts 1,000 calls on the key', async () => {
+  const k = await usedKey(180), wall = () => call('/nope.json', { headers: B(k) });
+  assert.equal((await wall()).j.next.body.sku, 'micro_pack_1000');
+  const m = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(1_000_000) }, body: { sku: 'micro_pack_1000', method: 'x402' } }); assert.equal(m.status, 201, m.text.slice(0, 200)); assert.equal(m.j.credited.paths, 1000); assert.equal(m.j.paid.amount_usdc, '1.000000');
+  let last = 1;
+  for (const [sku, usd, paid] of [['reader_credit_10k', 10, 10_000_000], ['seat_30d', 24, 24_000_000], ['paths_50000', 199, 199_000_000]]) {
+    const n = (await wall()).j.next; assert.deepEqual(n.body, { sku, method: 'x402' }, JSON.stringify(n).slice(0, 200)); assert.equal(n.price_usd, usd); assert.ok(n.or_invoice && n.or_invoice.body.method === 'invoice'); assert.ok(usd <= last * 10, `${sku}: ${usd} after ${last}`); last = usd;
+    const b = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(paid) }, body: { sku, method: 'x402' } }); assert.equal(b.status, 201, `${sku}: ${b.text.slice(0, 200)}`);
+  }
+  assert.equal((await wall()).j.next.body.sku, 'paths_500000', 'past the ladder: the largest tier');
+  const other = await usedKey(180); assert.equal((await call('/nope.json', { headers: B(other) })).j.next.body.sku, 'micro_pack_1000', 'another key starts at the floor');
+});
+await proof('a call that follows next or next_cheapest is counted (?via=next, ?via=cheap), and a purchase that came by next with its amount (GET /api/channels); an order on invoice is owed, not paid', async () => {
   const before = (await call('/api/channels')).j;
-  const ask = await call(`/x402/check?site=p.${W}`); const n = ask.j.next; assert.equal(n.headers.authorization, 'Bearer <the key that next_free opens>');
-  const free = await call(ask.j.next_free.url.slice(BASE.length)); assert.equal(free.status, 200); const k = free.j.key; assert.match(k, /^mls_/);
-  const wall = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'no_such_thing' } }); assert.ok(wall.status >= 400); assert.equal(wall.j.next.headers.authorization, 'Bearer <your key>', 'the key is never echoed'); assert.ok(!wall.text.includes(k));
-  // (3.123) next is the purchase on invoice: sent as it stands it answers 201 at once, without card or wallet, due in 7 days
-  assert.deepEqual(n.body, { sku: 'seat_30d', method: 'invoice', business: true }); assert.equal(n.or_x402.body.method, 'x402');
-  const inv = await call(n.url.slice(BASE.length), { method: n.method, headers: B(k), body: n.body }); assert.equal(inv.status, n.expect_status, inv.text.slice(0, 200)); assert.equal(inv.j.status, 'invoiced'); assert.match(inv.j.order_id, /^ord_/); assert.ok(Date.parse(inv.j.invoice.due) > T0);
-  const x = n.or_x402, paid = await call(x.url.slice(BASE.length), { method: x.method, headers: { ...B(k), ...pay(24_000_000) }, body: x.body }); assert.equal(paid.status, x.expect_status, paid.text.slice(0, 200)); await tick();
-  const c = (await call('/api/channels')).j; assert.equal(c.by_channel.next, before.by_channel.next + 2); assert.ok(c.by_channel.free >= before.by_channel.free + 1);
-  assert.equal(c.paid_by_channel.next.orders, before.paid_by_channel.next.orders + 1); assert.equal(c.paid_by_channel.next.usd, before.paid_by_channel.next.usd + 24); assert.ok(c.paid_by_channel.next.biggest_usd >= 24);
+  const ask = await call(`/x402/check?site=p.${W}`); const nc = ask.j.next_cheapest;
+  const cheap = await call(nc.url.slice(BASE.length), { headers: pay(10_000) }); assert.equal(cheap.status, 200, cheap.text.slice(0, 200));
+  const fresh1 = await newKey(), wall = await call('/api/buy', { method: 'POST', headers: B(fresh1), body: { sku: 'no_such_thing' } }); assert.ok(wall.status >= 400); assert.equal(wall.j.next.headers.authorization, 'Bearer <your key>', 'the key is never echoed'); assert.ok(!wall.text.includes(fresh1));
+  // (3.123) for a key the micro pack is not for yet, a wall's next is the seat on invoice: 201 at once, 7 days to pay, owed and not paid
+  const n = wall.j.next; assert.deepEqual(n.body, { sku: 'seat_30d', method: 'invoice', business: true }); assert.equal(n.or_x402.body.method, 'x402');
+  const inv = await call(n.url.slice(BASE.length), { method: n.method, headers: B(fresh1), body: n.body }); assert.equal(inv.status, n.expect_status, inv.text.slice(0, 200)); assert.equal(inv.j.status, 'invoiced');
+  const k = await usedKey(160), m = (await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'nothing' } })).j.next; assert.equal(m.body.sku, 'micro_pack_1000'); assert.ok(!JSON.stringify(m).includes(k));
+  const paid = await call(m.url.slice(BASE.length), { method: m.method, headers: { ...B(k), ...pay(1_000_000) }, body: m.body }); assert.equal(paid.status, m.expect_status, paid.text.slice(0, 200)); await tick();
+  const c = (await call('/api/channels')).j; assert.equal(c.by_channel.next, before.by_channel.next + 2); assert.equal(c.by_channel.cheap, (before.by_channel.cheap || 0) + 1);
+  assert.equal(c.paid_by_channel.next.orders, before.paid_by_channel.next.orders + 1); assert.equal(c.paid_by_channel.next.usd, before.paid_by_channel.next.usd + 1); assert.ok(c.paid_by_channel.next.biggest_usd >= 1);
 });
 console.log('the order "Der Strom", blocks 2 to 6 (3.124)');
 await proof('a task the brain has no answer for becomes an open need of the broker, in its words without addresses, e-mail or long numbers; once a day for the same words; post=no and crawlers post nothing; the answer names it in X-Mare-Need', async () => {
@@ -643,7 +673,12 @@ if (!process.argv.includes('--no-controls')) {
     ['the broker charges for one\'s own need (3.113)', 'node/core.mjs', "if (nd.status !== 'open' || nd.by === sv.id) return no('need_taken', { status: 409 });", "if (nd.status !== 'open') return no('need_taken', { status: 409 });"],
     ['an invitation thanked at the first call (3.113)', 'node/orderh.mjs', 'return v.n >= INVITE.activeAfter ? inviteActivated(', 'return v.n >= 1 ? inviteActivated('],
     ['an invitation never thanked (3.113)', 'node/core.mjs', 'then((t) => (t ? sessionsOf(db, cfg).thank(', 'then((t) => (false ? sessionsOf(db, cfg).thank('],
-    ['a 402 suggests the single call (3.117)', 'node/nextcall.mjs', 'if (st === 402 || !(st < 400)) {', 'if (!(st < 400) && st !== 402) {'],
+    ['a 402 to a caller without a key names the seat, not this call (3.125)', 'node/nextcall.mjs', '} else if (st === 402 && single) {', '} else if (false) {'],
+    ['the seat before the micro pack for a key that may buy it (3.125)', 'node/nextcall.mjs', 'if (micro) return { ...buyX402(b, micro)', 'if (false) return { ...buyX402(b, micro)'],
+    ['the micro pack sold to a key that has not used 150 calls (3.125)', 'node/core.mjs', 'if (s.id === MICRO.sku && probesUsedOf(kd) < MICRO.minUsed) return no(', 'if (false) return no('],
+    ['next_cheapest names a call that costs nothing (3.125)', 'node/nextcall.mjs', 'return all.sort((x, y) => x.price_usd - y.price_usd)[0] || null;', "return { method: 'GET', url: via(`${b}/api/keys/new`, 'cheap'), price_usd: 0, expect_status: 200 };"],
+    ['the ladder forgotten after the micro pack (3.125)', 'node/core.mjs', 'if (keyed) await noteClimb(', 'if (false) await noteClimb('],
+    ['a call by next_cheapest not counted (3.125)', 'node/orderh.mjs', "cheap: 'the cheapest paid step an answer names (since 3.125)',", ''],
     ['a wall without next (3.117)', 'node/nextcall.mjs', "if (f.next) { if (!('next' in j)) add.next = f.next;", "if (false) { if (!('next' in j)) add.next = f.next;"],
     ['a purchase by next not counted (3.117)', 'node/orderh.mjs', '(CHANNELS[code] ? bump(kv, `ch:paid:', '(false ? bump(kv, `ch:paid:'],
     ['a 2xx body changed (3.117)', 'node/nextcall.mjs', 'if (!(status >= 400) || method', 'if (method'],

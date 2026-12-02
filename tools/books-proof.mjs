@@ -837,6 +837,7 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\n\nAgents among agents \(since 3\.113\): [^\n]*/g, '')
   .replace(/\n\nThe next call \(since 3\.117\): [^\n]*/g, '')
   .replace(/\n\nThe stream \(since 3\.124\): [^\n]*/g, '')
+  .replace(/\n\nThe first purchase under 1 USDC \(since 3\.125\): [^\n]*/g, '')
   .replace(/\n<p id="small"><b>Small packs and combined orders\.<\/b>[\s\S]*?<\/p>/g, '')
   .replace(/\n\n\*\*Small packs and combined orders\.\*\*[^\n]*/g, '')
   .replace(/\n\n\*\*Buying without a browser\.\*\*[^\n]*/g, '')
