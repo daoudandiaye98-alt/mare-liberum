@@ -258,7 +258,8 @@ ${NAV()}</main></body></html>`;
 }
 // (since 3.91) `bfcm`: the pages agents added to the weekend balance ({ adds }), only when there are any or adding is open;
 // (since 3.92) `next`: the next steps from the records (node/recordnext.mjs recordsNext), before the records
-export const recordsJson = (list, base, book = null, bfcm = null, next = null) => { const b = String(base || '').replace(/\/+$/, ''); return { what: 'the newest open price records: what the deal check saw on product pages, each unchanged at its own address', ...(next ? { next } : {}), records: (Array.isArray(list) ? list : []).slice(0, SEEN.list).map((x) => ({ ...x, url: `${b}${SEEN.path}/${x.id}`, json: `${b}${SEEN.path}/${x.id}.json` })), make_one: `${b}/deal?url=<product page>`, ...(book ? { book } : {}), ...(bfcm ? { bfcm } : {}) }; };
+// (since 3.108) `december`: who read the December watch today ({ reads }), only once anyone did (node/decembercall.mjs)
+export const recordsJson = (list, base, book = null, bfcm = null, next = null, december = null) => { const b = String(base || '').replace(/\/+$/, ''); return { what: 'the newest open price records: what the deal check saw on product pages, each unchanged at its own address', ...(next ? { next } : {}), records: (Array.isArray(list) ? list : []).slice(0, SEEN.list).map((x) => ({ ...x, url: `${b}${SEEN.path}/${x.id}`, json: `${b}${SEEN.path}/${x.id}.json` })), make_one: `${b}/deal?url=<product page>`, ...(book ? { book } : {}), ...(bfcm ? { bfcm } : {}), ...(december ? { december } : {}) }; };
 
 // the records open to search engines as a sitemap of their own (/sitemaps/seen.xml, since 3.66): only those that compare 3 or
 // more prices (the others say noindex, so a map that named them would contradict their pages), each dated by the day it was
