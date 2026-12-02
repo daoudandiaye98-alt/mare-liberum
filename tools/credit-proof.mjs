@@ -120,7 +120,8 @@ const refDir = (() => {
 // the version is the only thing a release changes on these answers (since 3.41.0: a release after the credit bumps it); it is masked
 const VERSIONS = new Set();
 // (since 3.112) the reading a read leaves (node/readings.mjs) is named in the cite line and in the JSON answer: not the reader's text
-const steady = (s) => { let t = String(s).replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
+// (and the glove of 3.113, proven by tools/shop-proof.mjs: the three lines under a failed read of a site; cut first)
+const steady = (s) => { let t = String(s).replace(/\nWhy: [^\n]*\nWe would: [^\n]*\nNext: [^\n]*\n/g, '\n').replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
 // (3.103) the cost headers (x-mare-*) are new on the reader's answers, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]));
 const same = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); assert.equal(steady(a.text), steady(b.text), `${what}: body`); assert.deepEqual(Object.fromEntries(Object.entries(noMare(a.h)).map(([k, v]) => [k, steady(v)])), Object.fromEntries(Object.entries(noMare(b.h)).map(([k, v]) => [k, steady(v)])), `${what}: headers`); };

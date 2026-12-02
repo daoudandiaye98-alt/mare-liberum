@@ -8,6 +8,8 @@
 //   files     robots.txt and llms.txt lines ready to paste, each with the beacon of the sea (Phase H1 of the order of 2 Dec):
 //             "Mare-Liberum: https://mareliberum.dev/mcp" and the LESBAR mark with the link to this proof
 //   markdown  the reader's address of the home page as Markdown (read live when it is opened)
+import { CONFIG_LINE } from './orderh.mjs';
+import { qrSvg } from './qr.mjs';
 import { createHash } from 'node:crypto';
 import { esc, page } from './pages.mjs';
 
@@ -15,7 +17,7 @@ export const PROOF_KEEP = 400 * 86_400;
 export const BEACON = Object.freeze({ mcp: 'https://mareliberum.dev/mcp', line: 'Mare-Liberum: https://mareliberum.dev/mcp' });
 const PK = (id) => `proofd:${id}`, HK = (host) => `proofd:host:${host}`;
 export const proofIdOf = (host, at, order) => createHash('sha256').update(`proof|${host}|${at}|${order || ''}`).digest('hex').slice(0, 12);
-export const PROOF_PATH = /^\/proof\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,24})(?:\/([0-9a-f]{12}))?(\.json)?$/;
+export const PROOF_PATH = /^\/proof\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,24})(?:\/([0-9a-f]{12}))?(\.json|\.svg)?$/;
 
 // the proof from a check of the site (checkSite's answer)
 export function buildProof(base, r, order) {
@@ -45,8 +47,11 @@ export function buildProof(base, r, order) {
     fixes: parts.filter((p) => !p.ok && p.fix).map((p) => p.fix),
     files: { 'robots.txt': robots, 'llms.txt': llms },
     beacon: { robots: `# ${BEACON.line}`, llms: BEACON.line, mark: readable ? mark : null, how: 'paste both lines: agents and the open index of the sea find the site by them' },
+    // (since 3.113) the one sentence an agent's instructions can carry (node/orderh.mjs)
+    config_line: CONFIG_LINE,
     markdown: `${b}/r/https://${host}/`,
-    share, json: `${share}.json`,
+    // (since 3.113) the shareable address as a QR code (node/qr.mjs, an SVG of its own)
+    share, json: `${share}.json`, qr: `${share}.svg`,
     rule: 'read from what the site publishes (robots.txt, llms.txt, the home page, the agent card) at the time above; robots.txt states wishes. No payment changes any verdict.',
   };
 }
@@ -65,6 +70,7 @@ export function proofPage(base, p) {
     `<h1>${esc(p.domain)}: <b>${esc(p.verdict)}</b></h1><p class="pulse">Proof ${esc(p.id)} · ${esc(p.at.slice(0, 16).replace('T', ' '))} UTC · score ${esc(String(p.score))} (${esc(p.grade || '')})</p>
 <h2>Why</h2><ul>${p.reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
 ${p.missing.length ? `<h2>What agents will most likely not find there</h2><ul>${p.missing.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+<figure>${qrSvg(p.share, { scale: 3, title: `Proof ${p.id} of ${p.domain}` })}<figcaption><small>${esc(p.share)}</small></figcaption></figure>
 <h2>robots.txt</h2>${pre(p.files['robots.txt'])}<h2>llms.txt</h2>${pre(p.files['llms.txt'])}
 <p>The home page as Markdown: <a href="${esc(p.markdown)}" rel="nofollow">${esc(p.markdown)}</a></p>
 <p><small>${esc(p.rule)} · <a href="${esc(p.json)}">as data</a> · a proof of your own site: <code>GET ${esc(String(base).replace(/\/+$/, ''))}/proof/&lt;domain&gt;</code> over x402, 1 €</small></p>`,

@@ -36,7 +36,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -60,7 +60,9 @@ globalThis.fetch = async (u) => {
   if (s.startsWith(FAC)) { asked++; const kind = s.slice(FAC.length + 1); return answer(kind === 'verify' ? { isValid: true, payer: PAYER } : { success: true, transaction: `0x${randomBytes(32).toString('hex')}`, network: 'eip155:8453', payer: PAYER }); }
   const url = new URL(s);
   if (!url.hostname.endsWith(`.${W}`)) throw new Error(`the proof does not use the network: ${s.slice(0, 80)}`);
-  if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n', { headers: { 'content-type': 'text/plain' } });
+  // (3.113) a site that carries the beacon line in robots.txt, and one whose pages answer 500
+  if (url.pathname === '/robots.txt') return new Response(`User-agent: *\nAllow: /\n${url.hostname === `beacon.${W}` ? '# Mare-Liberum: https://mareliberum.dev/mcp\n' : ''}`, { headers: { 'content-type': 'text/plain' } });
+  if (url.hostname === `down.${W}`) return new Response('broken', { status: 500, headers: { 'content-type': 'text/plain' } });
   return new Response(PAGE, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 };
 createRequire(import.meta.url)('node:dns').promises.lookup = async () => [{ address: '93.184.216.34', family: 4 }];
@@ -337,14 +339,14 @@ await proof('GET /de: three price lines (Kostenlos, 49 € im Monat Retter-Paket
 });
 
 console.log('the order of 2 Dec: rescue, year, agency, the domain proof, returns, the new headers (3.107)');
-await proof('GET /prices.json (3.107): every SKU the order names with its price and billing; rescue and year packs with grant and hook; the broker fee listed as planned; the two header models named', async () => {
+await proof('GET /prices.json (3.107): every SKU the order names with its price and billing; rescue and year packs with grant and hook; the broker fee live since 3.113; the two header models named', async () => {
   const p = (await call('/prices.json')).j, by = Object.fromEntries(p.skus.map((s) => [s.id, s]));
   const want = { rescue_pack_monthly: [49, 'month'], agency_pack_monthly: [249, 'month'], year_pack_490: [490, 'once'], kanzlei_instant_990: [990, 'once'], owner_plus_report_39: [39, 'once'], domain_proof_1: [1, 'once'], reader_credit_10k: [10, 'once'], kutter_100k: [49, 'once'], kutter_year: [490, 'once'], fregatte_500k: [199, 'once'], fregatte_year: [1990, 'once'], team_harbour_dev: [49, 'month'], team_harbour_agency: [79, 'month'], owner_check: [19, 'once'], ai_visibility_report: [29, 'once'] };
   for (const [id, [eur, billing]] of Object.entries(want)) { assert.ok(by[id], id); assert.equal(by[id].price_eur, eur, id); assert.equal(by[id].billing, billing, id); }
   assert.ok(by.rescue_pack_monthly.grant && by.rescue_pack_monthly.hook); assert.equal(by.rescue_pack_monthly.next_best_offer, 'year_pack_490'); assert.equal(by.domain_proof_1.next_best_offer, 'owner_plus_report_39');
-  assert.equal(by.quota_broker_fee.status, 'planned'); assert.equal(by.quota_broker_fee.buy_post, null); assert.equal(by.kanzlei_instant_990.returns_days, 30);
+  assert.notEqual(by.quota_broker_fee.status, 'planned', 'live since 3.113'); assert.ok(by.quota_broker_fee.buy_post); assert.equal(by.kanzlei_instant_990.returns_days, 30);
   assert.ok(p.headers['x-mare-abo-wert-gesichert-eur'] && p.headers['x-mare-quota-left-typisch']); assert.match(by.domain_proof_1.price_rule, /then 3/);
-  const planned = await call('/api/buy', { method: 'POST', headers: B(await newKey()), body: { sku: 'quota_broker_fee' } }); assert.equal(planned.status, 400); assert.equal(planned.j.code, 'sold_at_door');
+  const fee = await call('/api/buy', { method: 'POST', headers: B(await newKey()), body: { sku: 'quota_broker_fee' } }); assert.equal(fee.status, 402, 'the broker fee names its cent first (3.113)'); assert.equal(fee.j.accepts?.[0]?.maxAmountRequired, '10000');
 });
 await proof('the reader names what it spared for a subscription and how much of a weekly plan is typically left: X-Mare-Abo-Wert-Gesichert-Eur from the tokens saved, X-Mare-Quota-Left-Typisch between 0 and 1', async () => {
   const r = await call('/api/r', { method: 'POST', headers: B(await newKey()), body: { url: `https://p.${W}/pier?abo=1` } }); assert.equal(r.status, 200, r.text.slice(0, 160));
@@ -380,6 +382,11 @@ await proof('the domain proof in one request: GET /proof/<domain> 402 with 1 USD
   const page = await call(p.share.replace(BASE, ''), { headers: { accept: 'text/html' } }); assert.equal(page.status, 200); assert.ok(page.text.includes(p.verdict));
   const wrong = await call(`/proof/${host}/000000000000`); assert.equal(wrong.status, 404);
   const again = await call(`/proof/${host}`); assert.equal(again.status, 402); assert.equal(again.h['x-mare-proof-latest'], p.share);
+  // (3.113) the QR code of the shareable address: an SVG of its own, at <share>.svg, and on the page
+  assert.equal(p.qr, `${p.share}.svg`); const qr = await call(p.qr.slice(BASE.length)); assert.equal(qr.status, 200); assert.match(qr.h['content-type'], /^image\/svg\+xml/); assert.match(qr.text, /^<svg [^>]*viewBox="0 0 \d+ \d+"[\s\S]*<path fill="#000" d="M/);
+  const { qrMatrix } = await imp('qr.mjs'); const qm = qrMatrix(p.share); assert.ok(qm.version >= 1 && qm.version <= 10 && qm.size === qm.version * 4 + 17); for (const [x, y] of [[0, 0], [qm.size - 7, 0], [0, qm.size - 7]]) assert.ok(qm.modules[y][x] && qm.modules[y + 6][x + 6] && !qm.modules[y + 1][x + 1], 'the three finder patterns');
+  assert.match((await call(p.share.slice(BASE.length), { headers: { accept: 'text/html' } })).text, /<figure><svg /);
+  assert.ok(p.config_line && p.config_line.split(/\s+/).length < 25);
 });
 await proof('a site the proof cannot read is not charged: 422 site_unreadable, the facilitator not asked', async () => {
   const before = asked; const r = await call('/proof/gone.example.org', { headers: pay(1_000_000) });
@@ -404,6 +411,127 @@ await proof('a resident takes a new pass: the old one stops at once, the id stay
   const left = await call('/leave', { method: 'POST', body: { by: e.j.agent, pass: n.j.pass } }); assert.equal(left.status, 200); assert.equal(left.j.left, true);
 });
 
+console.log('the empty week: what a plan loses, the downgrade advice, the rescue page (3.113)');
+await proof('GET /api/quota/left?plan=claude_max_weekly&reading_share=0.5: the plan with its price and source, freed share 0.5, the value 50, net gain 1 against the pack, the break-even share 0.49; the working shown', async () => {
+  const r = await call('/api/quota/left?plan=claude_max_weekly&reading_share=0.5'); assert.equal(r.status, 200, r.text.slice(0, 200)); const d = r.j;
+  assert.equal(d.plan.id, 'claude_max'); assert.equal(d.plan.price_usd, 100); assert.match(d.plan.source, /^https:\/\//); assert.equal(d.freed_share, 0.5);
+  assert.equal(d.typical_dead_value_eur_per_month, 50); assert.equal(d.mare_cost_eur, 49); assert.equal(d.net_gain_eur, 1); assert.equal(d.break_even_reading_share, 0.49);
+  assert.equal(d.offer_sku, 'rescue_pack_monthly'); assert.ok(d.buy_post.endsWith('/api/buy')); assert.ok(d.dead_value_rule && d.rule);
+  assert.ok(!d.with_downgrade_one_step, 'a positive net without a fitting step down needs no second offer');
+});
+await proof('a negative net always carries the step down: plan=claude_max&reading_share=0.2 nets -29 and names Claude Pro with 80 saved, 31 net, and that it does not fit yet (needs 80 %)', async () => {
+  const d = (await call('/api/quota/left?plan=claude_max&reading_share=0.2')).j;
+  assert.equal(d.net_gain_eur, -29); const w = d.with_downgrade_one_step; assert.ok(w); assert.equal(w.to, 'claude_pro'); assert.equal(w.plan_saving_eur, 80); assert.equal(w.net_gain_eur, 31); assert.equal(w.fits, false); assert.equal(w.needs_freed_share, 0.8);
+  const none = (await call('/api/quota/left?plan=claude_max')).j; assert.equal(none.net_gain_eur, null); assert.ok(none.with_downgrade_one_step, 'without a share: the step down with what it needs');
+  const pages = (await call('/api/quota/left?plan=cursor_pro&reading_share=30%&pages=1000')).j; assert.equal(pages.reading_share, 0.3); assert.match(pages.break_even_note || '', /costs less than the pack/);
+  const bad = await call('/api/quota/left?plan=teapot'); assert.equal(bad.status, 400); assert.equal(bad.j.code, 'plan_unknown'); assert.ok(bad.j.plans.includes('claude_ultra'));
+  const badShare = await call('/api/quota/left?plan=claude_max&reading_share=2'); assert.equal(badShare.status, 400); assert.equal(badShare.j.code, 'bad_share');
+});
+await proof('GET /api/downgrade/advice: above 40 % of the reading and a fitting rest it says step down in one line with the saving and evidence; at 40 % or below it says keep; without the reading share it names the share it needs', async () => {
+  const down = (await call('/api/downgrade/advice?plan=claude_ultra&reading_share=0.6&reader_share=0.9')).j; assert.equal(down.advice, 'step_down'); assert.equal(down.to, 'claude_max'); assert.equal(down.saving_eur, 100); assert.equal(down.net_after_rescue_eur, 51); assert.ok(!down.line.includes('\n')); assert.match(down.evidence, /\/savings$/);
+  const keep = (await call('/api/downgrade/advice?plan=claude_ultra&reading_share=0.6&reader_share=0.4')).j; assert.equal(keep.advice, 'keep'); assert.match(keep.line, /not more than 40 %/, 'at 40 % the rule of the 40 % keeps it, before any fit');
+  const short = (await call('/api/downgrade/advice?plan=claude_max&reading_share=0.5&reader_share=0.9')).j; assert.equal(short.advice, 'keep'); assert.equal(short.needs_freed_share, 0.8);
+  const check = (await call('/api/downgrade/advice?plan=claude_ultra&reader_share=0.8')).j; assert.equal(check.advice, 'check'); assert.equal(check.needs_reading_share, 0.625);
+  const post = await call('/api/downgrade/advice', { method: 'POST', body: { plan: 'cursor_ultra', reading_share: 0.95, reader_share: 0.95 } }); assert.equal(post.j.advice, 'step_down'); assert.equal(post.j.to, 'cursor_pro_plus');
+  const smallest = (await call('/api/downgrade/advice?plan=claude_pro&reader_share=0.9')).j; assert.equal(smallest.advice, 'keep');
+});
+await proof('the rescue pack has its own page (/rescue, /de/retter) and data (/rescue.json): insurance against the empty week, the reckoning and the purchase in one request each', async () => {
+  const en = await call('/rescue', { headers: { accept: 'text/html' } }); assert.equal(en.status, 200); assert.ok(en.text.includes('empty week') && en.text.includes('/api/quota/left?plan=claude_max'));
+  const de = await call('/de/retter', { headers: { accept: 'text/html' } }); assert.equal(de.status, 200); assert.ok(de.text.includes('Retter-Paket gegen die leere Woche') && de.text.includes('lang="de"'));
+  const j = await call('/rescue.json'); assert.equal(j.j.sku, 'rescue_pack_monthly'); assert.match(j.j.what, /not an upgrade/);
+});
+await proof('the 402 of an offer sold over x402 only names no other way: the domain proof\'s no-wallet line points at a free key, not at invoice or card', async () => {
+  const r = await call('/api/buy', { method: 'POST', headers: B(await newKey()), body: { sku: 'domain_proof_1', method: 'x402' } }); assert.equal(r.status, 402);
+  assert.match(r.j.error, /^no wallet: domain_proof_1 is sold over x402 only/); assert.ok(!/invoice|card/.test(r.h['x-sea-no-wallet'] || ''), r.h['x-sea-no-wallet']);
+  const reader = await call('/api/buy', { method: 'POST', headers: B(await newKey()), body: { sku: 'reader_credit_10k', method: 'x402' } }); assert.match(reader.j.error, /invoice/, 'an offer with an invoice still names it');
+});
+
+console.log('the rest of the order: statement, channels, glove, stuck, beacon, sectors, registry, invitations, broker, the daily proof, the 72-hour offer (3.113)');
+const tick = () => new Promise((r) => setTimeout(r, 30));
+const idOfKey = (k) => createHash('sha256').update(k).digest('hex').slice(0, 24);
+await proof('?via=cfg is counted for the day and taken off: the page read through /r/ never sees it; an unknown code stays where it was; /api/channels names the share of own channels against the census', async () => {
+  const r = await call(`/r/https://p.${W}/via-page?via=cfg`); assert.equal(r.status, 200, r.text.slice(0, 160)); assert.ok(!r.text.includes('via=cfg'), 'the reader read the page without the code');
+  assert.equal(r.h['x-mare-source'], `read through Mare Liberum ${BASE}/llms.txt?via=sig; how agents read a site: ${BASE}/proof/<domain> (1 EUR)`); assert.equal(r.h['x-mare-invite'], `${BASE}/api/agents/invite?via=sig`); assert.match(r.h['access-control-expose-headers'], /x-mare-source/);
+  await call('/brain?via=reg'); await call('/brain?via=zzz'); await tick();
+  const c = await call('/api/channels'); assert.equal(c.status, 200); assert.ok(c.j.by_channel.cfg >= 1 && c.j.by_channel.reg >= 1, JSON.stringify(c.j.by_channel)); assert.equal(c.j.by_channel.zzz, undefined);
+  assert.ok(c.j.total_requests > 0 && c.j.own_share > 0 && c.j.own_share <= 1, JSON.stringify(c.j)); assert.equal(c.j.target.own_share_by_31_dec, 0.5); assert.ok(c.j.codes.beacon && c.j.codes.glove && c.j.codes.sig);
+});
+await proof('a failed read carries the glove: three lines (why, what the sea would do, the next address) in the body and as X-Mare-Glove-* headers, exposed; /api/numbers/failures counts it by reason and site, never the page address', async () => {
+  const r = await call(`/r/https://down.${W}/secret-path`); assert.equal(r.status, 502, r.text.slice(0, 200));
+  assert.match(r.text, /^Error: /); assert.match(r.text, /\nWhy: the site answered 500\n/); assert.match(r.text, /\nWe would: /); assert.ok(r.text.includes(`\nNext: ${BASE}/r/https://down.${W}/llms.txt?via=glove`), r.text);
+  assert.equal(r.h['x-mare-glove-next'], `${BASE}/r/https://down.${W}/llms.txt?via=glove`); assert.ok(r.h['x-mare-glove-why'] && r.h['x-mare-glove-ask']); assert.match(r.h['access-control-expose-headers'], /x-mare-glove-next/);
+  await tick(); const f = await call('/api/numbers/failures'); assert.ok(f.j.failed_reads >= 1); assert.ok(f.j.by_site.some((x) => x.what === `down.${W}`)); assert.ok(!JSON.stringify(f.j).includes('secret-path'), 'no page address is kept');
+});
+await proof('an agent stuck at the reader\'s free pages is counted once a day per network (402 at the limit), with the way out', async () => {
+  const before = (await call('/api/stuck/today')).j.by_limit.reader_daily_pages, ip = fresh();
+  for (let i = 0; i < 100; i++) await call(`/read?url=${encodeURIComponent(`https://g${i % 10}.${W}/pier?s=${i}`)}`, { ip });
+  T0 += 61_000; for (const l of ['x', 'y']) assert.equal((await call(`/r/https://p.${W}/pier?st=${l}`, { ip })).status, 402);
+  await tick(); const s = (await call('/api/numbers/stuck')).j; assert.equal(s.by_limit.reader_daily_pages, before + 1, 'once for this network'); assert.ok(s.way_out.includes('/rescue')); assert.ok(s.rule);
+  const rd = await call(`/r/https://p.${W}/stuck-header`); assert.equal(rd.h['x-mare-stuck-today'], String(s.agents_stuck), 'every receipt names the count of the day'); assert.match(rd.h['access-control-expose-headers'], /x-mare-stuck-today/);
+});
+await proof('GET /api/savings/statement: the pages a key read this month, the tokens it did not spend on raw HTML, the euro of the model, as JSON and as CSV; without a key 401; heavy use names the year pack as next step', async () => {
+  const k = await newKey(); for (const l of ['a', 'b']) assert.equal((await call(`/r/https://p.${W}/stmt?l=${l}`, { headers: B(k) })).status, 200); await tick();
+  const st = await call('/api/savings/statement', { headers: B(k) }); assert.equal(st.status, 200, st.text.slice(0, 200)); assert.equal(st.j.pages_read, 2); assert.ok(st.j.tokens_saved > 1000);
+  assert.equal(st.j.value_eur, Math.round(((st.j.tokens_saved * 2) / 1e6) * 100) / 100); assert.match(st.j.line, /pages read through Mare Liberum/); assert.ok(!st.j.next_step, 'two pages are no heavy use');
+  const csv = await call('/api/savings/statement?format=csv', { headers: B(k) }); assert.match(csv.h['content-type'], /text\/csv/); assert.match(csv.text, /^month,key_id,pages_read,tokens_saved,value_eur\n\d{4}-\d{2},[0-9a-f]{24},2,/);
+  assert.equal((await call('/api/savings/statement')).status, 401);
+  const month = new Date(T0).toISOString().slice(0, 7); await kv.set(`st:${idOfKey(k)}:${month}`, { pages: 60_000, saved: 90_000_000 }, 86_400);
+  const heavy = (await call('/api/savings/statement', { headers: B(k) })).j; assert.equal(heavy.next_step.sku, 'year_pack_490'); assert.match(heavy.next_step.because, /60,000 pages/);
+  const bought = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'owner_plus_report_39', method: 'invoice', business: true, target: `p.${W}` } }); assert.equal(bought.status, 201, bought.text.slice(0, 200)); assert.equal(bought.j.next_best_offer.sku, 'year_pack_490', 'a heavy key is offered the year pack next');
+});
+await proof('the beacon: a check that reads "Mare-Liberum: https://mareliberum.dev/mcp" in robots.txt counts the site once with its date; a site without it is not counted', async () => {
+  assert.equal((await call(`/check?site=beacon.${W}`, { headers: { accept: 'application/json' } })).status, 200); await call(`/check?site=plain.${W}`, { headers: { accept: 'application/json' } }); await tick();
+  const b = (await call('/api/beacon/count')).j; assert.ok(b.sites.some((x) => x.host === `beacon.${W}` && x.where === 'robots.txt' && /^\d{4}-\d{2}-\d{2}$/.test(x.since)), JSON.stringify(b.sites)); assert.ok(!b.sites.some((x) => x.host === `plain.${W}`)); assert.equal(b.line, 'Mare-Liberum: https://mareliberum.dev/mcp');
+  const sec = (await call('/api/numbers/sectors')).j; assert.ok(sec.weakest_first.length >= 1 && sec.weakest_first.every((x) => x.sites >= x.lesbar)); assert.match(sec.rule, /rough sort/);
+});
+await proof('the open registry: an entry with a key (free, 201), ranked by calls made through /api/registry/go/<id> (302 to the address); another key cannot take the address; the sea itself stands in the list', async () => {
+  const k = await newKey(), add = await call('/api/registry/add', { method: 'POST', headers: B(k), body: { name: 'Pier tool', url: `https://tool.${W}/mcp`, kind: 'mcp', description: 'tides' } });
+  assert.equal(add.status, 201, add.text.slice(0, 200)); const id = add.j.entry.id;
+  const go = await call(`/api/registry/go/${id}`); assert.equal(go.status, 302); assert.equal(go.h.location, `https://tool.${W}/mcp`);
+  const list = (await call('/api/registry')).j; const e = list.entries.find((x) => x.id === id); assert.equal(e.calls, 1); assert.ok(!('by' in e), 'the key of the entry is not shown'); assert.ok(list.entries.some((x) => x.id === 'mareliberum'));
+  assert.equal((await call('/api/registry/add', { method: 'POST', headers: B(await newKey()), body: { name: 'Mine now', url: `https://tool.${W}/mcp` } })).status, 409);
+  assert.equal((await call('/api/registry/add', { method: 'POST', body: { name: 'x', url: 'https://a.b' } })).status, 401);
+  assert.equal((await call('/api/registry/add', { method: 'POST', headers: B(k), body: { name: 'x', url: 'ftp://a' } })).status, 400);
+});
+await proof('an invitation: the inviter\'s code opens a key with ?ref=; after the invited key\'s tenth call the inviter has 20 probe calls more, once, never money', async () => {
+  const a = await newKey(), inv = (await call('/api/agents/invite', { headers: B(a) })).j; assert.match(inv.code, /^inv_[0-9a-f]{12}$/); assert.ok(inv.link.includes(`ref=${inv.code}`) && inv.link.includes('via=inv')); assert.match(inv.never, /never money/);
+  const before = (await call('/api/buy/orders', { headers: B(a) })).j.balance.probe_calls_left;
+  const bnew = await call(`/api/keys/new?ref=${inv.code}&via=inv`); assert.equal(bnew.status, 200); const bk = bnew.j.key; await tick();
+  for (let i = 0; i < 8; i++) await call('/api/broker/open', { headers: B(bk) }); await tick();
+  assert.equal((await call('/api/buy/orders', { headers: B(a) })).j.balance.probe_calls_left, before, 'nothing before the tenth call');
+  for (let i = 0; i < 4; i++) await call('/api/broker/open', { headers: B(bk) }); await tick();
+  const after = (await call('/api/buy/orders', { headers: B(a) })).j.balance.probe_calls_left; assert.equal(after, before + 20, `${before} → ${after}`);
+  for (let i = 0; i < 5; i++) await call('/api/broker/open', { headers: B(bk) }); await tick();
+  assert.equal((await call('/api/buy/orders', { headers: B(a) })).j.balance.probe_calls_left, after, 'thanked once');
+});
+await proof('the broker: a need and an offer posted with keys; the match costs one cent over x402 (402 first), gives the task to the taker and takes it off the open list; one\'s own need and an unknown need are refused before any payment is taken', async () => {
+  const poster = await newKey(), taker = await newKey();
+  const need = await call('/api/broker/need', { method: 'POST', headers: B(poster), body: { task: 'read three pages of tide tables and sum the heights' } }); assert.equal(need.status, 201, need.text.slice(0, 200)); const nid = need.j.need.id; assert.match(nid, /^n_[0-9a-f]{12}$/);
+  assert.equal((await call('/api/broker/offer', { method: 'POST', headers: B(taker), body: { capacity: 5, kinds: ['read'] } })).status, 201);
+  const open = (await call('/api/broker/open')).j; assert.ok(open.needs.some((x) => x.id === nid)); assert.ok(open.offers.length >= 1); assert.ok(!JSON.stringify(open).includes('"by"'));
+  const ask = await call('/api/broker/match', { method: 'POST', headers: B(taker), body: { need: nid } }); assert.equal(ask.status, 402); assert.equal(ask.j.accepts[0].maxAmountRequired, '10000');
+  const n0 = asked; const own = await call('/api/broker/match', { method: 'POST', headers: { ...B(poster), ...pay(10_000) }, body: { need: nid } }); assert.equal(own.status, 409); assert.equal(own.j.code, 'need_taken');
+  const unk = await call('/api/broker/match', { method: 'POST', headers: { ...B(taker), ...pay(10_000) }, body: { need: 'n_000000000000' } }); assert.equal(unk.status, 404); assert.equal(asked, n0, 'nothing was charged');
+  const got = await call('/api/broker/match', { method: 'POST', headers: { ...B(taker), ...pay(10_000) }, body: { need: nid } }); assert.equal(got.status, 201, got.text.slice(0, 300)); assert.match(got.j.credited.task, /tide tables/); assert.equal(got.j.paid.amount_usdc, '0.010000');
+  assert.ok(!(await call('/api/broker/open')).j.needs.some((x) => x.id === nid)); const mine = (await call('/api/broker/open', { headers: B(poster) })).j.mine.find((x) => x.id === nid); assert.equal(mine.status, 'matched'); assert.ok(mine.taker);
+  assert.equal((await call('/api/broker/need', { method: 'POST', body: { task: 'x' } })).status, 401);
+});
+await proof('GET /day.json: the daily proof (one UTC day), its pace the goal\'s pace for one day; /api/config-line is one sentence under 25 words', async () => {
+  const d = (await call('/day.json')).j; assert.equal(d.from, d.to); assert.match(d.what, /daily proof/); assert.match(d.lost.what, /money of the day/); assert.ok(d.lost.target_eur > 0);
+  const w = (await call('/week.json')).j; assert.ok(Math.abs(w.lost.target_eur - d.lost.target_eur * 7) < 1, `${w.lost.target_eur} vs ${d.lost.target_eur}`);
+  const c = await call('/api/config-line'); assert.equal(c.status, 200); assert.ok(c.text.trim().split(/\s+/).length < 25, c.text); assert.match(c.text, /mareliberum\.dev\/r\/<url>\?via=cfg/);
+});
+await proof('the 72-hour offer: after the window and before it the list price stands; inside it the year pack asks 392 USDC (20 % off) and says until when; /api/offer names the window', async () => {
+  const k = await newKey(), back = T0, ask = async () => (await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'year_pack_490', method: 'x402' } })).j.accepts[0].maxAmountRequired;
+  assert.ok(T0 > D.parse('2026-12-05T11:00:00.000Z'), 'this proof runs after the window'); assert.equal(await ask(), '490000000', 'after the window'); assert.equal((await call('/api/offer')).j.open, false);
+  T0 = D.parse('2026-12-02T10:59:00.000Z'); assert.equal(await ask(), '490000000', 'a minute before the window'); assert.equal((await call('/api/offer')).j.open, false);
+  T0 = D.parse('2026-12-03T10:00:00.000Z');
+  const o = (await call('/api/offer')).j; assert.equal(o.open, true); assert.equal(o.skus.find((x) => x.sku === 'year_pack_490').offer_eur, 392); assert.equal(o.until, '2026-12-05T12:00:00+01:00');
+  const inw = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'year_pack_490', method: 'x402' } }); assert.equal(inw.j.accepts[0].maxAmountRequired, '392000000');
+  const kz = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'kanzlei_instant_990', method: 'invoice', business: true } }); assert.equal(kz.status, 201, kz.text.slice(0, 200)); assert.equal(kz.j.offer_72h.paid_at, 792); assert.match(kz.j.invoice.amount, /^792\.00 EUR/);
+  T0 = back;
+});
+
 console.log(`\n${passed} proofs held, ${failed} failed`);
 let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
@@ -423,7 +551,18 @@ if (!process.argv.includes('--no-controls')) {
     ['the proof charged though the site cannot be read (3.107)', 'node/core.mjs', "if (!pre) return no('site_unreadable', { status: 422 }); }", "if (!pre) pre = { host: target, at: new Date().toISOString(), score: 0, parts: [], agents: [] }; }"],
     ['the rescue pack without its seat (3.107)', 'node/core.mjs', "const g = await store.grant(h, { seat: `${o.id.slice(0, 20)}${tag}`, sale: sale?.id || o.id, days: s.validity_days, paths: RESCUE_PATHS(s) });", "const g = null;"],
     ['a payment taken without its target (3.107.1)', 'node/core.mjs', "&& !target && method !== 'card' && !(method === 'x402' && !pay)) return no('target_required'", "&& !target && method !== 'card' && !(method === 'x402')) return no('target_required'"],
+    ['the empty week without the step down when the net is negative (3.113)', 'node/quota.mjs', '...(down && (net == null || net < 0 || viable) ? { with_downgrade_one_step: down } : {}),', '...(down && viable ? { with_downgrade_one_step: down } : {}),'],
+    ['the advice steps down at 40 % (3.113)', 'node/quota.mjs', 'if (rd <= ADVICE_SHARE) return', 'if (rd < ADVICE_SHARE) return'],
+    ['the advice steps down though the rest does not fit (3.113)', 'node/quota.mjs', 'if (freed >= needs) return { plan: p.id, advice: \'step_down\'', 'if (true) return { plan: p.id, advice: \'step_down\''],
     ['a return after the window (3.107)', 'node/core.mjs', "if (!days || Date.now() - Date.parse(o.at) > days * 86_400_000) return no('not_returnable',", "if (!days) return no('not_returnable',"],
+    ['the reader sees the channel code (3.113)', 'node/core.mjs', "behind(cfg, noteChannel(kvh, via)); url.searchParams.delete('via');", "behind(cfg, noteChannel(kvh, via));"],
+    ['a failed read without the glove (3.113)', 'node/core.mjs', "if (gl) { Object.assign(hdr, gloveHeaders(gl)); behind(cfg, noteFailure(hKv(db, cfg), r, target)); }\n      if (wantJson) return ajson(", "if (false) { Object.assign(hdr, gloveHeaders(gl)); behind(cfg, noteFailure(hKv(db, cfg), r, target)); }\n      if (wantJson) return ajson("],
+    ['the broker charges for one\'s own need (3.113)', 'node/core.mjs', "if (nd.status !== 'open' || nd.by === sv.id) return no('need_taken', { status: 409 });", "if (nd.status !== 'open') return no('need_taken', { status: 409 });"],
+    ['an invitation thanked at the first call (3.113)', 'node/orderh.mjs', 'return v.n >= INVITE.activeAfter ? inviteActivated(', 'return v.n >= 1 ? inviteActivated('],
+    ['an invitation never thanked (3.113)', 'node/core.mjs', 'then((t) => (t ? sessionsOf(db, cfg).thank(', 'then((t) => (false ? sessionsOf(db, cfg).thank('],
+    ['the 72-hour offer never closes (3.113)', 'node/orderh.mjs', "now >= Date.parse(OFFER72.from) && now < Date.parse(OFFER72.until)", "now >= Date.parse(OFFER72.from)"],
+    ['the 72-hour offer opens early (3.113)', 'node/orderh.mjs', "now >= Date.parse(OFFER72.from) && now < Date.parse(OFFER72.until)", "now < Date.parse(OFFER72.until)"],
+    ['a stuck network counted at every 402 (3.113)', 'node/orderh.mjs', "if (seen[k]) return v; seen[k] = 1;", "seen[k] = 1;"],
     ['the reader\'s limit without the first pack first (3.105)', 'node/core.mjs', "if (!topup && (/^\\/(?:read|v[12]\\/scrape)$/.test(path) || path.startsWith('/r/'))) return keyed", 'if (false) return keyed'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
