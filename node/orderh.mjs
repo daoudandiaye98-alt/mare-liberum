@@ -141,12 +141,15 @@ export async function brokerPut(kv, kind, keyId, a) {
   const text = clip(a.task || a.text || a.note, 500), id = `${kind === 'offer' ? 'o' : 'n'}_${randomBytes(6).toString('hex')}`;
   if (kind === 'need' && !text) return { error: 'send task: what should be done (500 characters at most)', code: 'bad_task' };
   const budget = kind === 'need' && Number(a.budget_usd) > 0 ? Math.min(1_000_000, Math.round(Number(a.budget_usd) * 100) / 100) : null;
-  const rec = { id, kind, by: keyId, text, kinds: Array.isArray(a.kinds) ? a.kinds.slice(0, 8).map((x) => clip(x, 30)) : [], capacity: kind === 'offer' ? Math.max(1, Math.min(10_000, Math.round(Number(a.capacity) || 1))) : null, at: new Date().toISOString(), status: 'open', ...(budget ? { budget_usd: budget } : {}), ...(a.from === 'brain' ? { from: 'brain' } : {}) };
+  const rec = { id, kind, by: keyId, text, kinds: Array.isArray(a.kinds) ? a.kinds.slice(0, 8).map((x) => clip(x, 30)) : [], capacity: kind === 'offer' ? Math.max(1, Math.min(10_000, Math.round(Number(a.capacity) || 1))) : null, at: new Date().toISOString(), status: 'open', ...(budget ? { budget_usd: budget } : {}), ...(a.from === 'brain' ? { from: 'brain' } : {}),
+    ...(kind === 'need' ? { due: new Date(Date.now() + BROKER.keepDays * DAY * 1000).toISOString() } : {}),
+    ...(kind === 'need' && Array.isArray(a.publishers) && a.publishers.length ? { publishers: a.publishers.slice(0, 20).map((x) => ({ domain: clip(x.domain, 253), walks_7d: Number(x.walks_7d) || 0, why: clip(x.why, 120) })) } : {}),
+    ...(kind === 'need' && a.solve && typeof a.solve === 'object' ? { solve: a.solve } : {}) };
   await bump(kv, 'broker:all', BROKER.keepDays * DAY, (v) => { const l = (v.list || []).filter((x) => Date.now() - Date.parse(x.at) < BROKER.keepDays * DAY * 1000).slice(-BROKER.max + 1); return { list: [...l, rec] }; });
   return { [kind]: { ...rec, by: undefined }, open: '/api/broker/open' };
 }
 export async function brokerOpen(kv, keyId = null) {
-  const l = ((await kv.get('broker:all')) || {}).list || [], pub = (x) => ({ id: x.id, kind: x.kind, text: x.text, kinds: x.kinds, capacity: x.capacity, at: x.at, status: x.status, ...(x.budget_usd ? { budget_usd: x.budget_usd } : {}), ...(x.kind === 'need' ? { fee_usd: brokerFeeOf(x) } : {}), ...(x.from ? { from: x.from } : {}), ...(keyId && (x.by === keyId || x.taker === keyId) ? { mine: true, ...(x.taker ? { taker: x.taker, task: x.text } : {}) } : {}) });
+  const l = ((await kv.get('broker:all')) || {}).list || [], pub = (x) => ({ id: x.id, kind: x.kind, text: x.text, kinds: x.kinds, capacity: x.capacity, at: x.at, status: x.status, ...(x.budget_usd ? { budget_usd: x.budget_usd } : {}), ...(x.kind === 'need' ? { fee_usd: brokerFeeOf(x), ...(x.due ? { due: x.due } : {}), ...(x.solve ? { price_hint_eur: x.solve.price_eur, solve: x.solve } : {}), ...(x.publishers ? { answer: { publishers: x.publishers, said: 'the publishers AI agents walked to for tasks of this kind (the sea\'s own walks, 7 days): where this need is likely answered' } } : {}) } : {}), ...(x.from ? { from: x.from } : {}), ...(keyId && (x.by === keyId || x.taker === keyId) ? { mine: true, ...(x.taker ? { taker: x.taker, task: x.text } : {}) } : {}) });
   return { needs: l.filter((x) => x.kind === 'need' && x.status === 'open').map(pub), offers: l.filter((x) => x.kind === 'offer' && x.status === 'open').map(pub), mine: keyId ? l.filter((x) => x.by === keyId || x.taker === keyId).map(pub) : undefined,
     fee: `3 % of the budget a need names, ${BROKER.fee_usdc} USDC at least, paid by the key that takes it (x402)`, how: ['POST /api/broker/offer {"capacity":<tasks>,"kinds":[...]} with your key: quota you have left', 'POST /api/broker/need {"task":"...","budget_usd":<optional>} with your key: work you cannot do now', 'POST /api/broker/match {"need":"n_..."} with your key and an x402 payment of its fee_usd: take a need'] };
 }
@@ -187,10 +190,13 @@ export function needWords(q) {
   const t = String(q ?? '').replace(/https?:\/\/\S+/gi, ' ').replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, ' ').replace(/\+?\d[\d\s().-]{4,}\d/g, ' ').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
   return (t.match(/\p{L}{2,}/gu) || []).length >= 2 && t.length >= 8 ? t : null;
 }
-export async function needFromBrain(kv, q) {
+// (since 3.125, the order of 2 Dec, block 2) the need carries its answer: the publishers of its kind (node/publishers.mjs forNeed),
+// a price to start from and the day it leaves the open list, and the purchase that solves it (extra = { publishers, solve })
+export async function needFromBrain(kv, q, extra = {}) {
   const words = needWords(q); if (!words) return null;
   const k = `needq:${dayOf()}:${h12(words.toLowerCase())}`, was = await kv.get(k); if (was) return { id: was, again: true };
-  const v = await brokerPut(kv, 'need', 'brain', { task: words, from: 'brain' }); if (!v?.need?.id) return null;
+  const publishers = typeof extra.publishers === 'function' ? await extra.publishers(words).catch(() => []) : extra.publishers;
+  const v = await brokerPut(kv, 'need', 'brain', { task: words, from: 'brain', publishers, solve: extra.solve }); if (!v?.need?.id) return null;
   await kv.set(k, v.need.id, 2 * DAY); return { id: v.need.id, again: false };
 }
 // B3: keys opened in the last hour (the newest 2,000 openings, one list)

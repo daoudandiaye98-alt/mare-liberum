@@ -20,6 +20,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { Buffer } from 'node:buffer';
 import { TILL, AGENT_TILL, NODE } from './checkout.mjs';
 import { SEAT, PATH_PACKS, CREDIT as ON_CREDIT, USDC_BASE } from './pricing.mjs';
+import { PUB, PROOF_IS } from './publishers.mjs';
 import { CREDIT as READ_CREDIT } from './credit.mjs';
 import { MPP_DOOR } from './mpp.mjs';
 import { READPAY } from './readpay.mjs';
@@ -147,7 +148,12 @@ const DOORS = [
   sku({ id: 'reader_credit_50', name: 'Reader credit 50 pages', kind: 'door', price_usdc: READ_CREDIT.micro / 1e6, billing: 'once', validity_days: READ_CREDIT.days, quota_pages: READ_CREDIT.pages, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: 'POST /reader/credit', example: 'POST /reader/credit (then the same call with PAYMENT-SIGNATURE)', delivery: 'a token (mlc_) for 50 pages, 30 days', docs: '/reader#credit' }),
   sku({ id: 'reader_card_500', name: 'Reader credit 500 pages by card or Link (MPP)', kind: 'door', price_usdc: null, price_usd: 0.5, billing: 'once', validity_days: 30, quota_pages: 500, audience: { usdc: 'everyone' }, methods: ['card_browser'], door: `POST ${MPP_DOOR}`, example: `mpp pay https://mareliberum.dev${MPP_DOOR}`, delivery: 'a token (mlc_) for 500 pages, 30 days; ?pack=10, 49 or 99 for the bigger packs', docs: MPP_DOOR }),
 ];
-export const CATALOG = Object.freeze([...READER.map(readerSku), ...SEATS, ...SERVICE, ...ORDER2, ...DOORS]);
+// (since 3.125, the order of 2 Dec, block 3) the proof of a publisher's traffic (node/publishers.mjs): three sizes, to businesses,
+// on invoice or over x402; the target names the domain (the office: up to 25, comma separated)
+const TRAFFIC_PROOF = PUB.tiers.map((t) => sku({ id: t.sku, name: t.name, kind: 'traffic', price_eur: t.eur, price_usdc: t.eur, billing: 'once', validity_days: t.days, quota_domains: t.domains,
+  audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], needs: { target: t.domains > 1 ? `the domains, comma separated (up to ${t.domains})` : 'the domain (example.com)' },
+  delivery: `${PROOF_IS}; for ${t.days} days from the purchase, at a signed address per domain (proof_urls in the answer)`, docs: '/api/publisher/offers' }));
+export const CATALOG = Object.freeze([...READER.map(readerSku), ...SEATS, ...SERVICE, ...ORDER2, ...TRAFFIC_PROOF, ...DOORS]);
 // a name a SKU had before (since 3.107: owner_plus_report is owner_plus_report_39) still finds it
 const ALIAS = Object.freeze({ owner_plus_report: 'owner_plus_report_39' });
 export const skuOf = (id) => { const k = String(id || '').trim().toLowerCase(); return CATALOG.find((s) => s.id === (ALIAS[k] || k)) || null; };
