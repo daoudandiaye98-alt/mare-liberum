@@ -4178,7 +4178,8 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.107) the domain proof: /proof/<domain>/<id> is free to read and share; /proof/<domain> sells a new one over x402
     // in one request (the shop's door underneath: the same terms, the same order, the same receipt)
     { const pm = PROOF_PATH.exec(path);
-      if (pm && (req.method === 'GET' || req.method === 'HEAD' || req.method === 'POST')) {
+      // (a file of the proof of function, /proof/<name>.json, is no domain: no top-level domain is called json)
+      if (pm && !(!pm[2] && pm[1].endsWith('.json')) && (req.method === 'GET' || req.method === 'HEAD' || req.method === 'POST')) {
         const kv0 = cfg.kv || db.kv;
         if (pm[2]) { const p = await proofGet(kv0, pm[2]); if (!p || p.domain !== pm[1]) return json({ error: 'no proof is known at this address', buy: `GET ${base}/proof/${pm[1]} over x402 (1 USDC)` }, 404, CORS);
           const acc = req.headers.get('accept') || ''; return pm[3] || (/application\/json/.test(acc) && !/text\/html/.test(acc)) ? json(p, 200, { 'cache-control': 'public, max-age=3600', ...CORS }) : html(domainProofPage(base, p), 3600); }
