@@ -88,11 +88,17 @@ const SERVICE = [
   ...NODE.terms.map((t) => sku({ id: t.id === 'reederei' ? 'reederei_90d' : 'reederei_year', name: `Reederei: your own reader node, ${t.days === 365 ? '12 months' : '90 days'}`, kind: 'service', price_eur: eur(t.cents), price_usdc: eur(t.cents), billing: 'once', validity_days: t.days, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: `/c/${t.id}`,
     delivery: 'the reader on a server of your own in the EU: its own address, no shared daily limit, the warden and PDF reading; set up within 48 hours of payment, its address on the order (receipt_url)', docs: '/reader/node' })),
 ];
+// (since 3.117) the two volume tiers above the seat (node/nextcall.mjs TIERS): calls at the paid doors, 0.004 and 0.003 USD a call
+export const VOLUME_PACKS = Object.freeze([Object.freeze({ paths: 50_000, usd: 199, days: 90 }), Object.freeze({ paths: 500_000, usd: 1499, days: 365 })]);
 const SEATS = [
   sku({ id: 'seat_30d', name: `A seat for an agent: ${SEAT.days} days, ${SEAT.paths.toLocaleString('en-US')} paths`, kind: 'seat', price_usdc: SEAT.cents / 100, billing: 'once', validity_days: SEAT.days, quota_paths: SEAT.paths, audience: { usdc: 'everyone' }, methods: METHODS, card: '/c/seat',
     delivery: `the key holds a seat at once: ${SEAT.paths.toLocaleString('en-US')} agent paths at the paid doors for ${SEAT.days} days, beyond them ${(SEAT.overCents / 100).toFixed(2)} USD a path, counted and shown, not collected`, docs: '/pricing.md#seat' }),
   ...PATH_PACKS.map((p) => sku({ id: `paths_${p.paths}`, name: `${p.paths.toLocaleString('en-US')} agent paths for a key`, kind: 'paths', price_usdc: p.cents / 100, billing: 'once', validity_days: SEAT.days, quota_paths: p.paths, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'invoice_seven_days'],
     delivery: `${p.paths.toLocaleString('en-US')} paths on the key's seat at once (a seat is opened for them when there is none), ${SEAT.days} days`, docs: '/pricing.md#seat' })),
+  // (since 3.117) the volume tiers of the order "Der Strom": 50,000 and 500,000 paths on a key, for longer than a month; a 402 of the
+  // sea suggests the seat (5,000 calls) and these two, never the single call (node/nextcall.mjs)
+  ...VOLUME_PACKS.map((p) => sku({ id: `paths_${p.paths}`, name: `${p.paths.toLocaleString('en-US')} agent paths for a key`, kind: 'paths', price_usdc: p.usd, billing: 'once', validity_days: p.days, quota_paths: p.paths, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'invoice_seven_days'],
+    delivery: `${p.paths.toLocaleString('en-US')} paths on the key's seat at once (a seat is opened for them when there is none), ${p.days} days`, docs: '/pricing.md#small' })),
   sku({ id: 'agent_pack_250k', name: 'Agent pack 99: 250,000 pages', kind: 'reader', price_usdc: agent99.cents / 100, billing: 'once', validity_days: agent99.days, quota_pages: agent99.pages, audience: { usdc: 'everyone' }, methods: METHODS, card: `/c/${agent99.id}`, mpp: `${MPP_DOOR}?pack=99`,
     delivery: '250,000 pages of the reader above the free 100 a day, valid 30 days: credited on the same key at once, and the 201 returns a token (mlc_)', docs: '/pricing.md#reader-credit' }),
 ];

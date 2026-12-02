@@ -521,6 +521,41 @@ await proof('GET /day.json: the daily proof (one UTC day), its pace the goal\'s 
   const w = (await call('/week.json')).j; assert.ok(Math.abs(w.lost.target_eur - d.lost.target_eur * 7) < 1, `${w.lost.target_eur} vs ${d.lost.target_eur}`);
   const c = await call('/api/config-line'); assert.equal(c.status, 200); assert.ok(c.text.trim().split(/\s+/).length < 25, c.text); assert.match(c.text, /mareliberum\.dev\/r\/<url>\?via=cfg/);
 });
+console.log('the next call on every answer (3.117, the order "Der Strom", block 1)');
+const isCall = (c, free = false) => c && /^(GET|POST)$/.test(c.method) && /^https:\/\/\S+$/.test(c.url) && typeof c.price_usd === 'number' && (free ? c.price_usd === 0 : c.price_usd > 0) && Number.isInteger(c.expect_status);
+const toMidnight = () => { const d = new D(T0); return Math.ceil((D.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - T0) / 1000); };
+await proof('every answer names the next call ready to send (method, whole address, price in USD, the status to expect), a free one and the seconds until the free limits start again: every answer in headers, a wall in JSON (404, 401, 402) in front of its body as well; a 2xx keeps its body', async () => {
+  for (const [path, o, st] of [['/nope.json', {}, 404], ['/api/buy', { method: 'POST', body: { sku: 'seat_30d' } }, 401], [`/x402/check?site=p.${W}`, {}, 402]]) {
+    const r = await call(path, o); assert.equal(r.status, st, `${path}: ${r.status}`);
+    assert.ok(isCall(r.j.next || r.j.next_call), `${path}: ${JSON.stringify(r.j.next)}`); assert.ok(isCall(r.j.next_free, true), `${path}: next_free`);
+    assert.ok(Math.abs(r.j.deadline_seconds - toMidnight()) <= 5, `${path}: ${r.j.deadline_seconds} vs ${toMidnight()}`); assert.match(r.j.deadline_is, /00:00 UTC/);
+    assert.match(r.text, /^\{"(?:next|next_call)":\{"method"/, `${path}: in front`); assert.deepEqual(JSON.parse(r.h['x-mare-next']), r.j.next?.method ? r.j.next : r.j.next_call); assert.equal(r.h['x-mare-deadline-seconds'], String(r.j.deadline_seconds));
+  }
+  for (const path of ['/prices.json', '/api/stuck/today', '/openapi.json']) {
+    const r = await call(path); assert.equal(r.status, 200); assert.ok(!('next_free' in r.j) && !('deadline_seconds' in r.j), `${path}: a 2xx keeps its body`);
+    assert.ok(isCall(JSON.parse(r.h['x-mare-next'])) && isCall(JSON.parse(r.h['x-mare-next-free']), true) && Number(r.h['x-mare-deadline-seconds']) > 0, `${path}: the headers`);
+  }
+  const md = await call(`/r/https://p.${W}/next-md`); assert.equal(md.status, 200); assert.ok(!md.text.includes('next_free'), 'a page read stays the page'); const n = JSON.parse(md.h['x-mare-next']);
+  assert.equal(n.url, `${BASE}/proof/p.${W}?via=next`); assert.equal(n.price_usd, 1); assert.equal(JSON.parse(md.h['x-mare-next-free']).url, `${BASE}/check?site=p.${W}&via=free`); assert.match(md.h['access-control-expose-headers'], /^x-mare-next,x-mare-next-free,x-mare-deadline-seconds/);
+  const f = JSON.parse((await call('/find.json?q=tide+tables')).h['x-mare-next']); assert.equal(f.url, `${BASE}/route?q=tide%20tables&via=next`); assert.equal(f.price_usd, 0.02);
+});
+await proof('a 402 suggests the volume tier and never the single call: the seat (5,000 calls, 24 USD), then 50,000 for 199 and 500,000 for 1,499 USD; its x402 terms still name the single amount', async () => {
+  const r = await call(`/x402/check?site=p.${W}`); assert.equal(r.status, 402); assert.equal(r.j.next.body.sku, 'seat_30d'); assert.equal(r.j.next.price_usd, 24); assert.equal(r.j.next.expect_status, 201);
+  assert.deepEqual(r.j.next.larger.map((t) => [t.sku, t.calls, t.price_usd, t.valid_days]), [['paths_50000', 50000, 199, 90], ['paths_500000', 500000, 1499, 365]]);
+  assert.notEqual(r.j.next.price_usd, Number(r.j.accepts[0].maxAmountRequired) / 1e6, 'the suggestion is not the single call'); assert.equal(r.j.accepts[0].maxAmountRequired, '10000', 'the terms still name the call');
+  assert.equal(r.j.next_free.url, `${BASE}/api/keys/new?via=free`);
+  const k = await newKey(), big = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'paths_500000', method: 'x402' } }); assert.equal(big.status, 402); assert.equal(big.j.accepts[0].maxAmountRequired, '1499000000');
+  const got = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(199_000_000) }, body: { sku: 'paths_50000', method: 'x402' } }); assert.equal(got.status, 201, got.text.slice(0, 200)); assert.equal(got.j.credited.paths, 50000);
+});
+await proof('a call that follows next or next_free is counted (?via=next, ?via=free), and a purchase that came by next with its amount (GET /api/channels)', async () => {
+  const before = (await call('/api/channels')).j;
+  const ask = await call(`/x402/check?site=p.${W}`); const n = ask.j.next; assert.equal(n.headers.authorization, 'Bearer <the key that next_free opens>');
+  const free = await call(ask.j.next_free.url.slice(BASE.length)); assert.equal(free.status, 200); const k = free.j.key; assert.match(k, /^mls_/);
+  const wall = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'no_such_thing' } }); assert.ok(wall.status >= 400); assert.equal(wall.j.next.headers.authorization, 'Bearer <your key>', 'the key is never echoed'); assert.ok(!wall.text.includes(k));
+  const paid = await call(n.url.slice(BASE.length), { method: n.method, headers: { ...B(k), ...pay(24_000_000) }, body: n.body }); assert.equal(paid.status, n.expect_status, paid.text.slice(0, 200)); await tick();
+  const c = (await call('/api/channels')).j; assert.equal(c.by_channel.next, before.by_channel.next + 1); assert.ok(c.by_channel.free >= before.by_channel.free + 1);
+  assert.equal(c.paid_by_channel.next.orders, before.paid_by_channel.next.orders + 1); assert.equal(c.paid_by_channel.next.usd, before.paid_by_channel.next.usd + 24); assert.ok(c.paid_by_channel.next.biggest_usd >= 24);
+});
 await proof('the 72-hour offer: after the window and before it the list price stands; inside it the year pack asks 392 USDC (20 % off) and says until when; /api/offer names the window', async () => {
   const k = await newKey(), back = T0, ask = async () => (await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'year_pack_490', method: 'x402' } })).j.accepts[0].maxAmountRequired;
   assert.ok(T0 > D.parse('2026-12-05T11:00:00.000Z'), 'this proof runs after the window'); assert.equal(await ask(), '490000000', 'after the window'); assert.equal((await call('/api/offer')).j.open, false);
@@ -560,6 +595,12 @@ if (!process.argv.includes('--no-controls')) {
     ['the broker charges for one\'s own need (3.113)', 'node/core.mjs', "if (nd.status !== 'open' || nd.by === sv.id) return no('need_taken', { status: 409 });", "if (nd.status !== 'open') return no('need_taken', { status: 409 });"],
     ['an invitation thanked at the first call (3.113)', 'node/orderh.mjs', 'return v.n >= INVITE.activeAfter ? inviteActivated(', 'return v.n >= 1 ? inviteActivated('],
     ['an invitation never thanked (3.113)', 'node/core.mjs', 'then((t) => (t ? sessionsOf(db, cfg).thank(', 'then((t) => (false ? sessionsOf(db, cfg).thank('],
+    ['a 402 suggests the single call (3.117)', 'node/nextcall.mjs', 'if (st === 402 || !(st < 400)) {', 'if (!(st < 400) && st !== 402) {'],
+    ['a wall without next (3.117)', 'node/nextcall.mjs', "if (f.next) { if (!('next' in j)) add.next = f.next;", "if (false) { if (!('next' in j)) add.next = f.next;"],
+    ['a purchase by next not counted (3.117)', 'node/orderh.mjs', '(CHANNELS[code] ? bump(kv, `ch:paid:', '(false ? bump(kv, `ch:paid:'],
+    ['a 2xx body changed (3.117)', 'node/nextcall.mjs', 'if (!(status >= 400) || method', 'if (method'],
+    ['a wall without its next in front (3.117)', 'node/nextcall.mjs', "return text.replace(/^\\s*\\{/, `{${head}${Object.keys(j).length ? ',' : ''}`);", "return null;"],
+    ['the key echoed in next (3.117)', 'node/nextcall.mjs', "authorization: keyed ? 'Bearer <your key>'", "authorization: keyed ? 'Bearer ' + 'mls_x'"],
     ['the 72-hour offer never closes (3.113)', 'node/orderh.mjs', "now >= Date.parse(OFFER72.from) && now < Date.parse(OFFER72.until)", "now >= Date.parse(OFFER72.from)"],
     ['the 72-hour offer opens early (3.113)', 'node/orderh.mjs', "now >= Date.parse(OFFER72.from) && now < Date.parse(OFFER72.until)", "now < Date.parse(OFFER72.until)"],
     ['a stuck network counted at every 402 (3.113)', 'node/orderh.mjs', "if (seen[k]) return v; seen[k] = 1;", "seen[k] = 1;"],
