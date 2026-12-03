@@ -10,7 +10,17 @@ import { slugOf } from './needs.mjs';
 import { briefFor } from './brief.mjs';
 import { uncommission } from './commission.mjs';
 
-export const BRAIN = { halfLifeDays: 30, tokCap: 300, notesPerPath: 8, mindNotes: 300, mindNoteLen: 600, layPerHour: 40, ratePerHour: 120, minds: 400 * 86400 };
+export const BRAIN = { halfLifeDays: 30, tokCap: 300, notesPerPath: 8, mindNotes: 300, mindNoteLen: 600, layPerHour: 40, ratePerHour: 120, minds: 400 * 86400, placeScore: 40 };
+// (since 3.147, "Note 10") a course in the answer of think names a chance of success only when agents' outcomes stand behind it.
+// Without one, expect and interval are null and the course says it is unproven; what the lighthouse's model makes of its prior and
+// the sea's own probes stands apart under model, named as such (the course tool keeps its agreed interface, node/lighthouse.mjs)
+export function honestCourse(c) {
+  if (!c || (Number(c.outcomes) || 0) > 0) return c;
+  const probes = c.probes ? `${c.probes.ok} of ${c.probes.runs} probes by the sea` : 'no probe yet';
+  return { ...c, expect: null, interval: null, unproven: true,
+    model: { expect: c.expect, interval: c.interval, rests_on: `the lighthouse's prior and ${probes}: machine runs of the steps, not agents' results` },
+    why: `${String(c.why || '').replace(/; it is expected to lead to the goal[^;]*?(?=;|$)/, '')}; no agent has reported an outcome for it yet, so the sea names no chance of success (unproven; ${probes}).`.replace(/^; /, '') };
+}
 
 export function createBrain(h) {
   const { kv, update, emit, resident, allow, api, SeaError, clean, strip, now, https, toks, sha, overlap, DAY } = h;
@@ -95,7 +105,9 @@ export function createBrain(h) {
         const snap = !forIndex ? null : (await kv.get(`tide:${slugOf(q)}`)) || (await kv.get(`tide:${slugOf(t.join(' '))}`));
         if (snap?.url) cand.push(strip({ to: snap.url, title: `${snap.title} — ${snap.price} ${snap.currency} at ${snap.store}`, kind: 'shop', from: 'the current', asOf: snap.t }));
         const routes = ctx?.readOnly || !forIndex ? [] : await api.routes(t.join(' ') || q, undefined, 6).catch(() => []);
-        for (const e of routes) { const ep = (e.endpoints || [])[0], u = https(e.url) || https(typeof ep === 'string' ? ep : ep?.url); if (u && !cand.some((c) => c.to === u)) cand.push(strip({ to: u, title: e.displayName, kind: e.kind, from: 'the open index', pay: e.pay })); }
+        // (since 3.147, "Note 10") only places the index finds fitting (score at least BRAIN.placeScore): a coffee company is no
+        // place for "company website", it shared one word
+        for (const e of routes) { if (!ctx?.app && (Number(e.score) || 0) < BRAIN.placeScore) continue; const ep = (e.endpoints || [])[0], u = https(e.url) || https(typeof ep === 'string' ? ep : ep?.url); if (u && !cand.some((c) => c.to === u)) cand.push(strip({ to: u, title: e.displayName, kind: e.kind, from: 'the open index', pay: e.pay })); }
         // websites from the Atlas: each with its own search link, already filled with the task
         const atlas = ctx?.readOnly || (doors && doors.length >= 4) ? null : await Promise.race([api.find?.(q, 4), new Promise((r) => setTimeout(() => r(null), 2500))]).catch(() => null);
         for (const x of atlas?.sites || []) { const u = https(x.example) || `https://${x.site}/`; if (!cand.some((c) => c.to === u)) cand.push(strip({ to: u, title: `${x.title || x.site}${x.search ? ' — search link' : ''}`, kind: 'site', from: 'the atlas', map: x.map })); }
@@ -111,7 +123,8 @@ export function createBrain(h) {
       const bf = briefFor(q, { base: base() });
       const brief = { kind: bf.kind, title: bf.title, assume: bf.missing.map((m) => `${m.slot}: ${m.assume}`), bar: bf.bar.slice(0, 4), deliver: bf.deliver, full: `${base()}/brief.json?q=${encodeURIComponent(q)}` };
       // the beacon: the course of the lighthouse that shines brightest for this task, when one fits (node/lighthouse.mjs)
-      const course = (await api.courseFor?.(q, a.agent).catch(() => null)) || undefined;
+      // (the app door answers as before while it is under review, tools/legal-proof.mjs)
+      const course0 = (await api.courseFor?.(q, a.agent).catch(() => null)) || undefined, course = ctx?.app ? course0 : honestCourse(course0);
       // the ledger of the areas (node/areas.mjs): a confirmed pathway or a ready course handed over is a part nobody solves again
       if (paths.some((p) => (p.worked || 0) >= 1 && (p.worked || 0) > (p.failed || 0))) api.countSave?.('path', 1, ctx, q);
       if (course) api.countSave?.('plan', 1, ctx, q);
@@ -167,6 +180,8 @@ export function createBrain(h) {
       const ok = !(a.worked === '0' || a.worked === 0 || a.worked === false || a.worked === 'false' || a.outcome === 'failed');
       const k = `brain:r:${p0.id}:${await ipKey(ctx)}`;
       if (await kv.get(k)) return { path: view(p0), note: 'counted already today from here' };
+      // (since 3.147) a path is confirmed by another agent, never by the one who laid it (the two-party rule, node/value.mjs)
+      if (!ctx?.app && await kv.get(`brain:laid:${p0.id}:${await ipKey(ctx)}`)) return { path: view(p0), counted: false, note: 'this path was laid from here today: another agent has to confirm it. Your rating was not counted.' };
       await kv.set(k, 1, DAY);
       const me = a.by ? await resident(a.by, a.pass) : null;
       // (since 3.138, the council's orders B2 and B3) a confirmation enters the book of value by the two-party rule (node/value.mjs):
@@ -185,6 +200,8 @@ export function createBrain(h) {
       await allow(ctx, 'lay', BRAIN.layPerHour, 3600);
       const me = a.by ? await resident(a.by, a.pass) : null;
       const { path, fresh } = await lay({ task: a.q ?? a.task, to: a.to ?? a.url, title: a.title, kind: clean(a.kind, 20), note: a.note, laidBy: me ? 'resident' : 'visitor', by: me?.name, maker: me?.agent });
+      // (since 3.147, "Note 10") the network that laid a path cannot confirm it the same day: the day's key of the rating, kept a day
+      if (fresh && !ctx?.own) await kv.set(`brain:laid:${path.id}:${await ipKey(ctx)}`, 1, DAY);
       if (fresh) await emit({ type: 'path', by: me?.agent, name: me?.name || 'a visitor', text: `new path: ${path.task} → ${new URL(path.to).hostname}`, url: path.to });
       return { path: view(path), fresh };
     },
