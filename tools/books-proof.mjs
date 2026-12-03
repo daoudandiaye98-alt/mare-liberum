@@ -815,6 +815,8 @@ const firstDiff = (x, y) => { let i = 0; while (i < x.length && x[i] === y[i]) i
 // (the moment each tree's modules were first loaded, runningSince of /open.json, is the only thing told apart: this tree's came first)
 const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"')
   // (and the counted sales of 3.148, proven by tools/tillday-proof.mjs: their line in llms.txt; cut first)
+  // (and the store caution of 3.151, proven by tools/storerisk-proof.mjs: its line in llms.txt; cut first)
+  .replace(/\nA caution about the store \(since 3\.151\)[^\n]*/g, '')
   .replace(/\nSales counted the same everywhere \(since 3\.148\)[^\n]*/g, '')
   // (and the shop of 3.103, proven by tools/shop-proof.mjs: the paragraph of /pricing in HTML and Markdown, the paragraph of
   // llms.txt, § 5b of terms and AGB with its line in their contents, the orders in the privacy notice and their row; cut first)

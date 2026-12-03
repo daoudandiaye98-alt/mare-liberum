@@ -28,6 +28,8 @@
 //            (dealLd: the Offer of the button byte for byte, an AggregateOffer around it), the button carries a name, the head
 //            links the JSON, and a sentence under the button tells whoever shops for someone to check out on the store's page
 //            and to ask their person first. Everyone gets the same page (who opened it is counted in node/dealshape.mjs)
+//   risk     (since 3.151) a page under a store caution (store_risk, node/storerisk.mjs) is never the button's step nor an Offer
+//            of the head; a line under the verdict says why, and the button may still lead to another store checked
 // This module imports only what node/core.mjs already imports and nothing that leads to node/flow.mjs or node/commission.mjs:
 // node/core.mjs passes the commission words, the cached offers of the buy page and the base address.
 import { pageKit } from './seen.mjs';
@@ -35,6 +37,7 @@ import { needOfName } from './recordnext.mjs';
 import { slugOf } from './needs.mjs';
 import { checkPrice, productPage } from './decidecheck.mjs';
 import { asPage, shareLink } from './dealshare.mjs';
+import { STORE_RISK } from './storerisk.mjs';
 
 const { esc, money, head } = pageKit;
 const trim = (b) => String(b || '').replace(/\/+$/, '');
@@ -96,7 +99,8 @@ export function buyPick(r) {
 // The button takes the cheapest of them (buyPick); the page's JSON-LD names how many there are and their lowest and highest price
 export function buyOffers(r) {
   const x = r && typeof r === 'object' ? r : {}, p = x.product || null, list = Array.isArray(x.elsewhere) ? x.elsewhere : [];
-  const own = p && Number.isFinite(p.price) && p.price > 0 && p.in_stock !== false && p.url ? { store: x.page?.host || linkHost(p.url), price: p.price, currency: String(p.currency || '').toUpperCase(), url: p.url, rank: 0, own: true } : null;
+  // (since 3.151) a page under a store caution (node/storerisk.mjs) is never one of them: no button, no Offer leads there
+  const own = !x.store_risk && p && Number.isFinite(p.price) && p.price > 0 && p.in_stock !== false && p.url ? { store: x.page?.host || linkHost(p.url), price: p.price, currency: String(p.currency || '').toUpperCase(), url: p.url, rank: 0, own: true } : null;
   const cur = own?.currency || String(list.find((o) => o?.currency)?.currency || '').toUpperCase();
   if (!cur) return [];
   const others = list.map((o, i) => ({ o, rank: i + 1 }))
@@ -192,6 +196,8 @@ export function dealPageHtml(r, base, similar = null, { mark = '', asked = null 
   const ranks = new Map((Array.isArray(x.elsewhere) ? x.elsewhere : []).map((o, i) => [o, i + 1])), offerLi = (o, m) => offerItem(o, m, ranks.get(o));
   const buy = x.found ? buyHtml(buyPick(x), again, mark) : '';
   const list = Array.isArray(x.elsewhere) && x.elsewhere.length ? `<h2>The same item at other stores</h2><ol id="elsewhere">${x.elsewhere.map((o) => offerLi(o, mark)).join('')}</ol>\n` : '';
+  // (since 3.151) the store caution says under the verdict why no button leads to the page checked
+  const risky = x.store_risk ? `<p class="warn">${esc(STORE_RISK.noButton)}</p>\n` : '';
   const caution = x.cheapest?.caution ? `<p class="warn">Caution: the cheapest offer is ${esc(x.cheapest.caution)}. Check the store before paying.</p>\n` : '';
   const record = x.record?.url ? `<p>The open record of this check, kept unchanged at its own address: <a href="${esc(x.record.url)}">${esc(x.record.url)}</a></p>\n` : '';
   const form = `<form method="get" action="${esc(b)}/deal"><p><label>Product page: <input name="url" type="url" size="40" placeholder="https://shop.example.com/products/…"></label> <button>Check the price</button></p></form>\n`;
@@ -200,6 +206,6 @@ export function dealPageHtml(r, base, similar = null, { mark = '', asked = null 
   return `${head(`${T} | free price check · Mare Liberum`, lines.join(' ').slice(0, 300), `${b}/deal`, `${robots}${shareHead(x, b, undefined, asked)}${alt}${ldScript(dealLd(x))}`)}
 <body><main><h1>${esc(T)}</h1>
 <p class="lead">${esc(lines.join(' ') || 'Nothing to compare was found.')}</p>
-${buy}${caution}${list}${similarHtml(similar ? { ...similar, after: ranks.size } : similar)}${record}${again ? `<p><a href="${esc(again)}" rel="nofollow">Check again</a> · prices move, a new check reads the page again.</p>\n` : ''}${x.found ? '' : form}<p><small>The same answer as JSON: <a href="${esc(asJson)}" rel="nofollow">${esc(asJson)}</a>. ${esc(x.notice || '')}</small></p>
+${risky}${buy}${caution}${list}${similarHtml(similar ? { ...similar, after: ranks.size } : similar)}${record}${again ? `<p><a href="${esc(again)}" rel="nofollow">Check again</a> · prices move, a new check reads the page again.</p>\n` : ''}${x.found ? '' : form}<p><small>The same answer as JSON: <a href="${esc(asJson)}" rel="nofollow">${esc(asJson)}</a>. ${esc(x.notice || '')}</small></p>
 <nav><p><small><a href="/">Mare Liberum</a> · <a href="/seen">price records</a> · <a href="/buy">buy by need</a></small></p></nav></main>${buy || list || similar?.offers?.length ? OUT_LINE : ''}</body></html>`;
 }
