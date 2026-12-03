@@ -146,7 +146,7 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['the dive plan back before the heading of the buy pages', 'node/skin.mjs', 'const PLAN_LATE = /^\\/(?:seen|buy)(?:\\/|$)/;', 'const PLAN_LATE = /^\\/seen(?:\\/|$)/;'],
+    ['the dive plan back before the heading of the buy pages', 'node/skin.mjs', 'const PLAN_LATE = /^\\/(?:seen|buy|deal)(?:\\/|$)/;', 'const PLAN_LATE = /^\\/(?:seen|deal)(?:\\/|$)/;'],
     ['a buy page without the free deal check', 'node/needs.mjs', '<h1>${esc(T)}</h1><p>${esc(desc)}</p>\n${dealLine(base)}\n', '<h1>${esc(T)}</h1><p>${esc(desc)}</p>\n'],
     ['the buy index without the free deal check', 'node/needs.mjs', '<h1>Buy by need</h1><p>${esc(desc)}</p>\n${dealLine(base)}\n', '<h1>Buy by need</h1><p>${esc(desc)}</p>\n'],
     ['the paid door in the paragraph', 'node/needs.mjs', 'too-cheap warnings, an open price record).</p>`;', 'too-cheap warnings, an open price record). More: /x402/deal.</p>`;'],

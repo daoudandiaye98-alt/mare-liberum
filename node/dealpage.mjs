@@ -13,6 +13,13 @@
 //   agents   an agent (no navigation), format=json, the paid door /x402/deal, a 402, POST and HEAD get JSON as before; the
 //            answer is the same object in both forms, only its dress differs
 //   honest   the page is noindex and no-store like the JSON; nothing here pays, nothing points at /mcp/app or at a paid door
+//   buy      (since 3.128) right under the verdict one button to the cheapest store checked, in the page's currency and never
+//            an offer under a caution: the page checked itself when it is the cheapest, else the other store's link exactly as
+//            the JSON gives it (with its commission words, where a link pays); then "keep this check", the link to check the
+//            same page again later. When nothing matched, the button is the page's own link
+//   out      every store link of the page carries data-out (the store's host) and data-rank (its place: 0 the page checked,
+//            1 the first other store …); a click sends one beacon to POST /out with these and nothing else (node/dealout.mjs);
+//            the link itself stays the store's own, no redirect, no parameter added
 // This module imports only what node/core.mjs already imports and nothing that leads to node/flow.mjs or node/commission.mjs:
 // node/core.mjs passes the commission words, the cached offers of the buy page and the base address.
 import { pageKit } from './seen.mjs';
@@ -56,13 +63,54 @@ export function similarOf(products, { base = '', currency = null, exclude = null
     .map((p) => ({ title: String(p.title || ''), store: String(p.store || hostOf(p)), price: Number(p.price), currency: cur, url: productPage(p.url), check_price: checkPrice(base, p.url) }));
 }
 
+// the host a store link names (lower case, without www.), for the beacon of a click; '' when it names none
+const linkHost = (u) => { try { const h = new URL(String(u)).hostname.toLowerCase().replace(/^www\./, ''); return /^[a-z0-9.-]{3,120}$/.test(h) ? h : ''; } catch { return ''; } };
+// the marks a store link carries so that a click on it can be counted: the store's host and the link's place in the page's list
+const outMark = (u, rank, top = false) => { const h = linkHost(u); return h ? ` data-out="${esc(h)}" data-rank="${Number(rank) || 0}"${top ? ' data-top="1"' : ''}` : ''; };
 // the offers of one line: the store, its title, the price, the links and, where a link pays, the words beside it
-const offerLi = (o, mark) => `<li><b>${esc(o.store || 'another store')}</b> · ${esc(money(o.price, o.currency))}${Number.isFinite(o.below_page_pct) ? ` <small>(${o.below_page_pct > 0 ? `${o.below_page_pct} % below this page` : o.below_page_pct < 0 ? `${-o.below_page_pct} % above this page` : 'the page\'s price'})</small>` : ''}<br><small>${esc(o.title || '')}</small>${o.caution ? `<br><span class="warn">Caution: ${esc(o.caution)}</span>` : ''}<br>${o.url ? `<a href="${esc(o.url)}" rel="nofollow noopener">store page</a>` : ''}${o.checkout ? `${o.url ? ' · ' : ''}<a href="${esc(o.checkout)}" rel="nofollow noopener">checkout</a>` : ''}${o.commission === true ? ` <small class="cm">${esc(o.commission_disclosure || mark)}</small>` : ''}</li>`;
+const offerItem = (o, mark, rank) => `<li><b>${esc(o.store || 'another store')}</b> · ${esc(money(o.price, o.currency))}${Number.isFinite(o.below_page_pct) ? ` <small>(${o.below_page_pct > 0 ? `${o.below_page_pct} % below this page` : o.below_page_pct < 0 ? `${-o.below_page_pct} % above this page` : 'the page\'s price'})</small>` : ''}<br><small>${esc(o.title || '')}</small>${o.caution ? `<br><span class="warn">Caution: ${esc(o.caution)}</span>` : ''}<br>${o.url ? `<a href="${esc(o.url)}" rel="nofollow noopener"${outMark(o.url, rank)}>store page</a>` : ''}${o.checkout ? `${o.url ? ' · ' : ''}<a href="${esc(o.checkout)}" rel="nofollow noopener"${outMark(o.checkout, rank)}>checkout</a>` : ''}${o.commission === true ? ` <small class="cm">${esc(o.commission_disclosure || mark)}</small>` : ''}</li>`;
+
+// The one store the button on top opens: the cheapest offer checked in the page's currency that carries no caution and has a
+// store's product page. The page checked takes part with its own price when it is in stock; an offer elsewhere only with its
+// store page (never a checkout link), exactly as the answer gives it. At the same price the page checked comes first.
+// r is the answer as the JSON gives it (after the commission marks); { store, host, price, currency, url, rank, own, commission,
+// commission_disclosure } or null
+export function buyPick(r) {
+  const x = r && typeof r === 'object' ? r : {}, p = x.product || null, list = Array.isArray(x.elsewhere) ? x.elsewhere : [];
+  const own = p && Number.isFinite(p.price) && p.price > 0 && p.in_stock !== false && p.url ? { store: x.page?.host || linkHost(p.url), price: p.price, currency: String(p.currency || '').toUpperCase(), url: p.url, rank: 0, own: true } : null;
+  const cur = own?.currency || String(list.find((o) => o?.currency)?.currency || '').toUpperCase();
+  if (!cur) return null;
+  const others = list.map((o, i) => ({ o, rank: i + 1 }))
+    .filter(({ o }) => o && !o.caution && o.in_stock !== false && typeof o.url === 'string' && linkHost(o.url) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
+    .filter(({ o }) => String(o.currency || '').toUpperCase() === cur)
+    .map(({ o, rank }) => ({ store: String(o.store || linkHost(o.url)), price: Number(o.price), currency: cur, url: o.url, rank, own: false, ...(o.commission === true ? { commission: true, commission_disclosure: o.commission_disclosure || null } : {}) }));
+  const all = [...(own ? [own] : []), ...others];
+  if (!all.length) return null;
+  return all.reduce((best, c) => (c.price < best.price ? c : best));
+}
+
+export const BUY_WORDS = Object.freeze({
+  under: 'Check out on the store\'s own page; nobody paid for this place.',
+  own: 'This is the page you checked: no other store found has it for less.',
+  keep: 'Keep this check: open it again later and it reads the store\'s own page again.',
+});
+
+// the button on top and the check to keep, or nothing
+export function buyHtml(pick, again, mark = '') {
+  if (!pick?.url) return '';
+  const words = `${pick.own ? `${BUY_WORDS.own} ` : ''}${BUY_WORDS.under}`;
+  return `<p class="buy-step"><a class="buy" href="${esc(pick.url)}" rel="nofollow noopener"${outMark(pick.url, pick.rank, true)}>Open at ${esc(pick.store || 'the store')} – ${esc(money(pick.price, pick.currency))}</a>${pick.commission === true ? ` <small class="cm">${esc(pick.commission_disclosure || mark)}</small>` : ''}<br><small>${esc(words)}</small></p>
+${again ? `<p><small>${esc(BUY_WORDS.keep)} <a href="${esc(again)}" rel="nofollow">${esc(again)}</a></small></p>\n` : ''}`;
+}
+
+// the line at the end of the page that tells the sea a store was opened from it: one beacon per click on a link marked data-out,
+// with the door, the store's host, the link's place and whether it was the button on top. A browser a program drives stays silent
+export const OUT_LINE = `<script>(()=>{const s=(e)=>{if(navigator.webdriver||!navigator.sendBeacon)return;const a=e.target&&e.target.closest&&e.target.closest('a[data-out]');if(!a)return;try{navigator.sendBeacon('/out',JSON.stringify({door:'deal',host:a.dataset.out,rank:Number(a.dataset.rank)||0,top:a.dataset.top==='1'}))}catch(x){}};addEventListener('click',s,{capture:true,passive:true});addEventListener('auxclick',s,{capture:true,passive:true})})()</script>`;
 
 // the section of similar items, or nothing
 export function similarHtml(s) {
   if (!s?.offers?.length) return '';
-  const li = s.offers.map((o) => `<li><b>${esc(o.store)}</b> · ${esc(money(o.price, o.currency))}<br><small>${esc(o.title)}</small><br><a href="${esc(o.url)}" rel="nofollow noopener">store page</a>${o.check_price ? ` · <a href="${esc(o.check_price)}" rel="nofollow">check this price free</a>` : ''}</li>`).join('');
+  const li = s.offers.map((o, i) => `<li><b>${esc(o.store)}</b> · ${esc(money(o.price, o.currency))}<br><small>${esc(o.title)}</small><br><a href="${esc(o.url)}" rel="nofollow noopener"${outMark(o.url, (Number(s.after) || 0) + i + 1)}>store page</a>${o.check_price ? ` · <a href="${esc(o.check_price)}" rel="nofollow">check this price free</a>` : ''}</li>`).join('');
   return `<section id="similar"><h2>${esc(DEAL_PAGE.label)}</h2><p>${esc(DEAL_PAGE.says)}</p><ol>${li}</ol><p><small><a href="${esc(s.page)}">All of today's offers for ${esc(s.need)}</a></small></p></section>\n`;
 }
 
@@ -74,6 +122,9 @@ export function dealPageHtml(r, base, similar = null, { mark = '' } = {}) {
   const store = x.page?.host || null, name = p?.name || x.q || 'This product';
   const T = p && Number.isFinite(p.price) ? `${name}${store ? ` at ${store}` : ''}: ${money(p.price, p.currency)}` : x.found ? name : 'The price check found no price';
   const robots = '<meta name="robots" content="noindex,nofollow">';
+  // the place of each offer in the page's list, for the beacon of a click: 0 is the page checked, 1 the first other store
+  const ranks = new Map((Array.isArray(x.elsewhere) ? x.elsewhere : []).map((o, i) => [o, i + 1])), offerLi = (o, m) => offerItem(o, m, ranks.get(o));
+  const buy = x.found ? buyHtml(buyPick(x), again, mark) : '';
   const list = Array.isArray(x.elsewhere) && x.elsewhere.length ? `<h2>The same item at other stores</h2><ol id="elsewhere">${x.elsewhere.map((o) => offerLi(o, mark)).join('')}</ol>\n` : '';
   const caution = x.cheapest?.caution ? `<p class="warn">Caution: the cheapest offer is ${esc(x.cheapest.caution)}. Check the store before paying.</p>\n` : '';
   const record = x.record?.url ? `<p>The open record of this check, kept unchanged at its own address: <a href="${esc(x.record.url)}">${esc(x.record.url)}</a></p>\n` : '';
@@ -81,6 +132,6 @@ export function dealPageHtml(r, base, similar = null, { mark = '' } = {}) {
   return `${head(`${T} | free price check · Mare Liberum`, lines.join(' ').slice(0, 300), `${b}/deal`, robots)}
 <body><main><h1>${esc(T)}</h1>
 <p class="lead">${esc(lines.join(' ') || 'Nothing to compare was found.')}</p>
-${caution}${list}${similarHtml(similar)}${record}${again ? `<p><a href="${esc(again)}" rel="nofollow">Check again</a> · prices move, a new check reads the page again.</p>\n` : ''}${x.found ? '' : form}<p><small>The same answer as JSON: <a href="${esc(asJson)}" rel="nofollow">${esc(asJson)}</a>. ${esc(x.notice || '')}</small></p>
-<nav><p><small><a href="/">Mare Liberum</a> · <a href="/seen">price records</a> · <a href="/buy">buy by need</a></small></p></nav></main></body></html>`;
+${buy}${caution}${list}${similarHtml(similar ? { ...similar, after: ranks.size } : similar)}${record}${again ? `<p><a href="${esc(again)}" rel="nofollow">Check again</a> · prices move, a new check reads the page again.</p>\n` : ''}${x.found ? '' : form}<p><small>The same answer as JSON: <a href="${esc(asJson)}" rel="nofollow">${esc(asJson)}</a>. ${esc(x.notice || '')}</small></p>
+<nav><p><small><a href="/">Mare Liberum</a> · <a href="/seen">price records</a> · <a href="/buy">buy by need</a></small></p></nav></main>${buy || list || similar?.offers?.length ? OUT_LINE : ''}</body></html>`;
 }
