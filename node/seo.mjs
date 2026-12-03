@@ -444,6 +444,8 @@ export const OFFER = {
   flottejahr: 'https://buy.stripe.com/4gM9AMbe07F224Tg1Tes00z',      // Flotte, one year, 3,900 € once, 12,000,000 pages, 365 days (plink_1Ug6am4IVkazyZLzFdrqEbPB)
   reederei: 'https://buy.stripe.com/3cI28k3Ly3oM4d1g1Tes00A',        // Reederei, an own reader node in the EU, 2,900 € once for 90 days (plink_1Ug6an4IVkazyZLz7cCZ9jLt)
   reedereijahr: 'https://buy.stripe.com/7sY14g4PC5wUdNB02Ves00B',    // Reederei, one year, 9,900 € once for 12 months (plink_1Ug6ao4IVkazyZLzl3H93euT)
+  // (since 3.151, the council's order B10) the fix kit, 149 € once for one website, delivered at /fix/paid (node/fixkit.mjs)
+  fix: 'https://buy.stripe.com/7sYaEQeqc4sQ38X16Zes00L',              // Agent-readiness fix kit (plink_1UigYU4IVkazyZLzWvt87p41)
   mail: 'oroborosdesign@gmail.com',
 };
 const cta = (href, label, sub) => `<p style="margin:1.4rem 0"><a href="${esc(href)}" style="display:inline-block;padding:.85rem 1.3rem;border-radius:10px;background:#0b5cad;color:#fff;font-weight:600;text-decoration:none">${esc(label)}</a>${sub ? `<br><small class="muted">${esc(sub)}</small>` : ''}</p>`;
