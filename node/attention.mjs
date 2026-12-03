@@ -98,7 +98,7 @@ export const CTA = {
   reedereijahr: { name: 'Reederei: your own reader node in the EU, one year', price: '9,900 €, once, for 12 months', to: () => OFFER.reedereijahr },
   route: { name: 'Paid route', price: 'per call in USDC (x402)', to: () => '/pay/howto' },
   talk: { name: 'Institutions: talk to us', price: 'by agreement', to: () => '/about#contact' },
-  // (since 3.133) the path packs by card for everyone (node/shop.mjs CARD_PACKS); the reference is the seat's signed link, so the
+  // (since 3.134) the path packs by card for everyone (node/shop.mjs CARD_PACKS); the reference is the seat's signed link, so the
   // payment names the key it was made for (client_reference_id)
   ...Object.fromEntries(CARD_PACKS.map((p) => { const s = skuOf(p.sku); return [p.cta, { name: s.name, price: `${s.price_usdc} USD, once, for ${s.quota_paths.toLocaleString('en-US')} calls (${s.validity_days} days)`,
     to: (ref) => (/^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) ? `${OFFER[p.cta]}?client_reference_id=${ref}` : OFFER[p.cta]), everyone: true }]; })),

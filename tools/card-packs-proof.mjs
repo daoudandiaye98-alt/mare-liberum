@@ -1,4 +1,4 @@
-// Mare Liberum · proof of the card packs (3.133, the order of 3 Dec: every purchase goes through today): the micro pack and the
+// Mare Liberum · proof of the card packs (3.134, the order of 3 Dec: every purchase goes through today): the micro pack and the
 // four path packs are sold by card too. POST /api/buy {"sku","method":"card"} answers 202 with checkout_url (the order door
 // /c/<cta>, which leads to the pack's own Stripe payment link; with a key, the link carries the signed reference naming it);
 // the 402 of such a pack names that call first (buy_by_card); /seat/confirm credits exactly the pack a session paid for, on the

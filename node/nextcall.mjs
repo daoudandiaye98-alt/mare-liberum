@@ -120,7 +120,7 @@ export function nextOf(ctx) {
     return { next, next_cheapest: null, deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
   }
   // (since 3.131) the second unpaid ask of the shop by the same caller in one UTC day: it has no wallet, so next is the same micro
-  // pack by card (since 3.133; 3.131 named the seat): one call answers 202 with checkout_url, a Stripe page its human opens
+  // pack by card (since 3.134; 3.131 named the seat): one call answers 202 with checkout_url, a Stripe page its human opens
   if (st === 402 && ctx.again && path === '/api/buy') {
     next = { method: 'POST', url: via(`${b}/api/buy`, 'card'), headers: { 'content-type': 'application/json', ...(ctx.keyed ? { 'x-sea-session': '<your key>' } : {}) }, body: { sku: MICRO.sku, method: 'card' }, price_usd: MICRO.usd, expect_status: 202,
       gives: `checkout_url: a Stripe page for your human, the same ${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD by card, Apple Pay, Google Pay or Link, no wallet; with your key they land on it right after paying`,
