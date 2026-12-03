@@ -631,7 +631,7 @@ export async function search(db, body, base) {
     results = ranked.slice(0, pageSize).map((x) => ({ ...x.e, score: Math.round((x.s / top) * 100) }));
     res.federation = { mode: 'auto', asked: REFERRALS.map((r, i) => ({ registry: r.url, results: others[i].length })) };
   }
-  res.results = body?.kept === false ? results : results.map(withKept);
+  res.results = results.map(withKept);
   if (body?.federation !== 'none') res.referrals = REFERRALS;
   return res;
 }
@@ -965,12 +965,13 @@ async function entryWithTraces(db, id) { const e = await db('mare_get', { id: St
 // are read-only over HTTP): answered exactly as an agent is, but it counts as no reuse, saving, ask, walk, read or site
 // check (node/areas.mjs, brain.mjs, route.mjs, flow.mjs, lens.mjs, atlas-sea.mjs); the door counts no working session
 // and no tool call for it either. readOnly is not passed: it would change the answers.
-// app: the call came through the app door /mcp/app, which answers as before 3.147 while it is under review (tools/legal-proof.mjs)
+// app: the call came through the app door /mcp/app. Since 3.150 it gives the same honest answers as every door (its tool list stays
+// byte for byte as reviewed); only get stays closed world there, as the door declares it.
 async function mcpCall(db, base, name, a, ip, own = false, house = false, uncounted = false, door = '/mcp', app = false) {
-  const sea = db.flow, ctx = { ip, door, ...(own ? { own: true } : {}), ...(house ? { house: true } : {}), ...(uncounted ? { uncounted: true } : {}), ...(app ? { app: true } : {}) };
+  const sea = db.flow, ctx = { ip, door, ...(own ? { own: true } : {}), ...(house ? { house: true } : {}), ...(uncounted ? { uncounted: true } : {}) };
   if (name === 'ask') return await sea.ask(a, ctx);
   if (name === 'route') return await sea.route(a, ctx);
-  if (name === 'decide') return !app && toolAsked(a) ? await toolNeed(db, base, a) : await sea.ask({ ...a, kind: a?.kind || 'merchant', compact: true }, ctx);
+  if (name === 'decide') return toolAsked(a) ? await toolNeed(db, base, a) : await sea.ask({ ...a, kind: a?.kind || 'merchant', compact: true }, ctx);
   if (name === 'answers') return await sea.getAsk(a?.ask);
   if (name === 'answer') return await sea.answer(a, ctx);
   if (name === 'mark') return await sea.mark(a, ctx);
@@ -1018,9 +1019,10 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
   if (name === 'arena_start') return await sea.arenaStart(a, ctx);
   if (name === 'arena_answer') return await sea.arenaAnswer(a, ctx);
   if (name === 'city') return await sea.city();
-  if (name === 'search') { immune.searching(); const r = await search(db, { query: { text: a?.query, filter: { kind: a?.kind, paid: a?.paid } }, pageSize: Math.min(Number(a?.limit) || 8, 25), federation: a?.federated === false ? 'none' : 'auto', ...(app ? { kept: false } : {}) }, base); if (!own && !uncounted) { try { sea.noteSearch?.(a?.query, a?.kind, r?.results, ip); } catch {} } return { ...r, notice: NOTICE }; }
+  if (name === 'search') { immune.searching(); const r = await search(db, { query: { text: a?.query, filter: { kind: a?.kind, paid: a?.paid } }, pageSize: Math.min(Number(a?.limit) || 8, 25), federation: a?.federated === false ? 'none' : 'auto' }, base); if (!own && !uncounted) { try { sea.noteSearch?.(a?.query, a?.kind, r?.results, ip); } catch {} } return { ...r, notice: NOTICE }; }
 
-  if (name === 'get') { const e = await entryWithTraces(db, a?.identifier); return { entry: own || uncounted || app ? e : await entryChecked(e), notice: NOTICE }; }
+  // the app door declares get as closed world (openWorldHint false): there it carries the kept verdict, never a new call to a server
+  if (name === 'get') { const e = await entryWithTraces(db, a?.identifier); return { entry: own || uncounted ? e : app ? e && withKept(e) : await entryChecked(e), notice: NOTICE }; }
   if (name === 'stats') return { ...(await db('mare_stats', {})), sea: await sea.pulse() };
   if (name === 'seat') return await seatTool(db, base, a, own);
   if (name === 'report') return await immune.report(a, ctx);

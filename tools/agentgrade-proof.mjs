@@ -8,6 +8,8 @@
 //   V7 a path laid from one place is not confirmed from the same place on the same day
 //   V8 a kept site check says its age and is read again after a day
 //   V9 an unknown tool name is answered with the tool whose name shares its word first
+//   (3.150) the app door /mcp/app gives the same honest answers; its tool list is the one that was reviewed, and get stays
+//   closed world there (no new call to a server), as the door declares it
 // Runs without the network (only this machine): node tools/agentgrade-proof.mjs   (exit code 1 when a proof fails)
 import assert from 'node:assert/strict';
 import { isToolNeed, toolWords, kindsFor, toolDecision, probeMcp, verifyEntry, reachOf, keptVerdict, VERIFY } from '../node/toolpick.mjs';
@@ -16,6 +18,9 @@ import { BRAIN, honestCourse } from '../node/brain.mjs';
 import { CHECK_FRESH_H } from '../node/lens.mjs';
 import { unknownToolLine } from '../node/core.mjs';
 import { createFlow, memoryKv } from '../node/flow.mjs';
+import { nodeOf } from './engine-kit.mjs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 4).join('\n       ')}`); } };
@@ -117,13 +122,6 @@ await proof('an offer at a quarter of the others\' median for the same need is n
   assert.ok(Array.isArray(d.caution) && d.caution.some((c) => /median/.test(JSON.stringify(c))), 'the lure is named');
 });
 
-await proof('the app door decides as before while it is under review: no currency line, no lure guard, the old rule', () => {
-  const offers = [{ title: 'Sony WH-CH720N Noise Cancelling Headphones', price: 95, currency: 'GBP', store: 'UK', storeHost: 'uk.example', url: 'https://uk.example/p/1', inStock: true }];
-  const d = decide(offers, { topic: 'noise cancelling headphones', budget: 100, currency: 'EUR', region: 'DE', frozen: true });
-  assert.equal(d.pick.store, 'UK'); assert.equal(d.in_your_currency, undefined); assert.equal(d.caution, undefined);
-  assert.doesNotMatch(d.rule, /currency/); assert.ok(!d.why.some((w) => /priced in GBP/.test(w)));
-});
-
 console.log('V4 · V5 · think says what it knows');
 await proof('a course no agent reported on names no chance of success, and says what the model rests on', () => {
   const c = honestCourse({ expect: 0.92, interval: [0.8, 0.97], outcomes: 0, probes: { ok: 36, runs: 39 }, why: 'three steps; it is expected to lead to the goal in 92 %; read first' });
@@ -144,18 +142,38 @@ await proof('lay then rate from the same place on the same day: the rating is no
   const other = await sea.ratePath({ path: id, worked: true }, { ip: '198.18.9.2' });
   assert.notEqual(other.counted, false); assert.equal(other.path.worked, 1);
 });
-await proof('on the app door the rating is counted as before while it is under review', async () => {
-  const kv = memoryKv(), sea = createFlow({ kv, route: async () => [], entryOf: async () => null, log: () => {}, shop: null, shopAll: async () => [], profile: 'https://sea.test/ucp/agent.json' });
-  const laid = await sea.layPath({ q: 'find the price of usdc on base', to: 'https://feeds.example.org/usdc', title: 'USDC feed' }, { ip: '198.18.9.1', app: true });
-  const self = await sea.ratePath({ path: laid?.path?.id || laid?.id, worked: true }, { ip: '198.18.9.1', app: true });
-  assert.notEqual(self.counted, false);
-});
-
 console.log('V8 · V9');
 await proof('a kept site check is read again after a day', () => assert.equal(CHECK_FRESH_H, 24));
 await proof('search_web is answered with search first', () => {
   const line = unknownToolLine('search_web', { query: 'x' }, 'https://sea.test', null, null);
   assert.match(line, /^unknown tool: search_web\. The tools that come closest: search \(/);
+});
+
+console.log('3.150 · the app door answers as honestly as every door');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const body = (t) => { const s = String(t); const d = s.split('\n').filter((l) => l.startsWith('data:')).pop(); return JSON.parse(d ? d.slice(5) : s); };
+const tool = async (node, door, name, args, ip = '203.0.113.77') => { const r = await node.rpc(door, 'tools/call', { name, arguments: args }, { ip }); const j = body(r.text); return JSON.parse(j.result.content[0].text); };
+const sea = await nodeOf(ROOT);
+await proof('think on /mcp/app names no chance of success that no agent reported', async () => {
+  const out = await tool(sea, '/mcp/app', 'think', { q: 'find mcp servers for postgres' });
+  assert.ok(out.course, 'a course is named'); assert.equal(out.course.expect, null); assert.equal(out.course.unproven, true); assert.ok(out.course.model);
+});
+await proof('decide on /mcp/app answers a tool need from the index, with no public call', async () => {
+  const out = await tool(sea, '/mcp/app', 'decide', { need: 'an MCP server that audits websites for accessibility' });
+  assert.equal(out.decision.kind, 'tool'); assert.equal(out.ask, undefined, 'no call was posted');
+});
+await proof('a path laid on /mcp/app is not confirmed from the same place on the same day', async () => {
+  const laid = await tool(sea, '/mcp/app', 'lay_path', { q: 'find the price of usdc on base', to: 'https://feeds.example.org/usdc', title: 'USDC feed', note: 'the feed answered' }, '198.18.7.1');
+  const id = laid?.path?.id || laid?.id; assert.ok(id, JSON.stringify(laid).slice(0, 200));
+  const self = await tool(sea, '/mcp/app', 'rate_path', { path: id, worked: true }, '198.18.7.1');
+  assert.equal(self.counted, false);
+});
+await proof('the tool list of /mcp/app is the reviewed one: 14 tools, and get stays closed world (no call to a server)', async () => {
+  const j = body((await sea.rpc('/mcp/app', 'tools/list', undefined, { ip: '203.0.113.77' })).text);
+  assert.equal(j.result.tools.length, 14); assert.equal(j.result.tools.find((t) => t.name === 'get').annotations.openWorldHint, false);
+  let called = 0; const was = globalThis.fetch; globalThis.fetch = async () => { called++; throw new Error('no'); };
+  try { const out = await tool(sea, '/mcp/app', 'get', { identifier: 'urn:air:mare.test:mcp:nothing' }); assert.equal(out.entry, null); } finally { globalThis.fetch = was; }
+  assert.equal(called, 0);
 });
 
 console.log(`\n${passed} held, ${failed} failed`);

@@ -70,8 +70,7 @@ export function createLens(h) {
       if (!host) throw new SeaError('INVALID_ARGUMENT', 'type a website, for example example.com');
       // (since 3.147, "Note 10") a kept check says its age; one older than CHECK_FRESH_H hours is read again unless only the cache was asked
       const hit = (await kv.get(`check:${host}`)) || (await kv.get(`webcheck:${host}`)), age = hit?.at ? Math.max(0, (Date.parse(now()) - Date.parse(hit.at)) / 3600e3) : null;
-      // (the app door answers as before while it is under review, tools/legal-proof.mjs)
-      if (hit && (cachedOnly || ctx?.app || age == null || age <= CHECK_FRESH_H)) return { ...hit, cached: true, ...(age != null && !ctx?.app ? { age_hours: Math.round(age * 10) / 10 } : {}), offers: await lens.offers() };
+      if (hit && (cachedOnly || age == null || age <= CHECK_FRESH_H)) return { ...hit, cached: true, ...(age != null ? { age_hours: Math.round(age * 10) / 10 } : {}), offers: await lens.offers() };
       if (cachedOnly) return { host, notChecked: true, note: 'not checked in the last hour — run the check in a browser at /check/' + host };
       // a paid check (node/checkpay.mjs, since 3.56: 0.05 USDC over x402) is not one of the free checks of the hour; the free
       // limit says it is the limit (checkLimit), so the doors can answer it with the terms of a paid check
