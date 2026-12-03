@@ -76,6 +76,10 @@ await proof('the seat by card is unchanged: its own link, 24 USD, 5,000 paths', 
   const id = 'cs_live_seatCARDpaid0001'; SESSIONS.set(id, paid(SEAT.linkId, SEAT.cents, null));
   const r = await call(`/seat/confirm?session=${id}`); assert.equal(r.status, 200, r.text.slice(0, 200)); assert.equal(r.j.paths_included, SEAT.paths); assert.equal(r.j.sku, undefined);
 });
+await proof('(3.135) the six lines count the card sales as money: three paid (0.99 + 9 + 24 = 33.99 USD), one key with the micro pack', async () => {
+  const t = (await call('/api/today')).j.six; assert.equal(t.paid_count, 3, t.lines.join(' | ')); assert.equal(t.paid_usd, 33.99, t.lines.join(' | ')); assert.equal(t.keys_with_micro_pack, 1);
+  assert.match(t.lines[1], /^2 Paid today: 3 · paid_usd 33\.990000/);
+});
 await proof('negative control: a pack paid through the link of another pack does not count as this one', async () => {
   const s = skuOf('paths_500'); SESSIONS.set('cs_live_crossLINKxxxx01', paid(CARD_PACKS[1].linkId, Math.round(skuOf('paths_2000').price_usdc * 100), null));
   const r = await call('/seat/confirm?session=cs_live_crossLINKxxxx01'); assert.equal(r.status, 409); assert.equal(s.price_usdc, 3);
