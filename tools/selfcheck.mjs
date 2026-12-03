@@ -156,7 +156,7 @@ await check('the stream answers: /feed, /flow.json, /index.csv and the four line
   const f = await call('/feed'); assert.equal(f.status, 200); assert.ok(Array.isArray(f.j?.items), 'feed items');
   const fl = await call('/flow.json'); assert.equal(fl.status, 200); assert.ok(fl.j?.keys && 'opened_last_hour' in fl.j.keys, 'flow keys');
   const csv = await call('/index.csv'); assert.equal(csv.status, 200); assert.match(csv.text, /^kind,id,name,url,/);
-  const t = await call('/api/today'); assert.equal(t.status, 200); assert.equal(t.j?.lines?.length, 4); assert.equal(t.j?.six?.lines?.length, 6, 'the six lines (3.127)'); return t.j.lines.join(' · ');
+  const t = await call('/api/today'); assert.equal(t.status, 200); assert.equal(t.j?.lines?.length, 4); assert.equal(t.j?.six?.lines?.length, 6, 'the six lines (3.127)'); assert.equal(t.j?.tide?.lines?.length, 6, 'the six lines of the tide (3.141)'); return t.j.lines.join(' · ');
 });
 // (since 3.137, the order "THE TIDE", block 1) tide.txt holds with the full score, its schema answers, and the probe counts
 await check('tide.txt: /tide.txt holds (Tide, Max-Price-Per-Call, Cancel and every field, score 100), /tide.schema.json answers, /api/tide counts the sites and the probes', async () => {

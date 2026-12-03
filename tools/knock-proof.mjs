@@ -109,6 +109,15 @@ await proof('POST /pool with a business key: a licence and up to 25 agent keys i
   const after = (await call('/pool')).j; assert.deepEqual([after.licences - before.licences, after.agent_keys - before.agent_keys], [1, 27]);
 });
 
+console.log('the six lines of the tide');
+await proof('(3.141) GET /api/today carries the six lines of the tide: tide.txt known, licences and the keys they lent, paid apart from credit, conversion, interactions, the biggest receipt; /funnel.json names the till beside the doors', async () => {
+  const t = (await call('/api/today')).j.tide; assert.equal(t.lines.length, 6); assert.match(t.lines[0], /^1 tide\.txt files in the web the probe knows: \d+/);
+  assert.ok(t.licences >= 1 && t.agent_keys_lent >= 27, JSON.stringify(t).slice(0, 200)); assert.equal(t.able_to_pay, t.agent_keys_lent + ((await call('/api/today')).j.five.keys_with_payment));
+  assert.match(t.lines[1], /^2 Licences: \d+ · agent keys lent: \d+ · able to pay: \d+/); assert.match(t.lines[2], /credit apart: \d+ orders/); assert.match(t.lines[4], /goal 400,000/);
+  assert.ok(t.credit_count >= 1, 'the licence bill counts as credit, not as paid'); assert.equal(typeof t.paid_usd, 'number');
+  const f = (await call('/funnel.json')).j; assert.ok(f.till && 'paid' in f.till && 'paid_usd' in f.till, JSON.stringify(f.till));
+});
+
 console.log(`\n${passed} proofs held, ${failed} failed`);
 
 // ------------------------------------------------------------------ negative controls: each rule broken in a copy, the proof must fail there
@@ -123,6 +132,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the pool above 25 agents', 'node/core.mjs', 'Math.min(POOL.maxAgents, Math.floor(Number(a.agents) || POOL.maxAgents))', 'Math.floor(Number(a.agents) || POOL.maxAgents)'],
     ['the pool without business', 'node/core.mjs', "if (!(a.business === true || a.business === 'true')) return no('business_required');\n  const n = Math.max(1,", "const n = Math.max(1,"],
     ['the agent keys without their terms', 'node/core.mjs', "await kv.set(`tide:terms:${o.id}`, t, TIDE.termsDays * 86_400);", ''],
+    ['credit counted as paid in the six lines of the tide', 'node/core.mjs', "['invoiced', 'billed', 'credit'].includes(o.status) && String(o.at || '').slice(0, 10) === day)", "false)"],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-knock-ctl-'));
