@@ -18,6 +18,7 @@ import { USDC_BASE } from './pricing.mjs';
 import { usd6, b64, exactFor } from './readpay.mjs';
 import { packTarget } from './pack.mjs';
 import { AMAZON_PAGE } from './amazonpage.mjs';
+import { storeRisk } from './storerisk.mjs';
 
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
   offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.6, caution: 30 });
@@ -129,6 +130,9 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const plain = same.find((o) => !o.caution) || null;
   const shown = same.slice(0, paid ? DEAL.offers.paid : DEAL.offers.free).map(({ host, ...o }) => ({ ...o, below_page_pct: price != null && o.currency === cur ? pct(o.price, price) : undefined }));
   const memory = seenOf(seen, { currency: want, full: paid });
+  // (since 3.151) a caution about the store when the page names one maker's item under another brand, or prices it far below
+  // the others (node/storerisk.mjs): a line of the verdict right under the page's price, and the field store_risk
+  const risk = storeRisk({ product: product ? { name: product.name, brand: product.brand, price, currency: cur } : null, host: here, median: median != null && cur === want ? median : null });
   const was = Number.isFinite(product?.was) && price != null && product.was > price ? product.was : null;
   const found = price != null || same.length > 0;
   // the verdict: each line one comparison, in the order a buyer would ask
@@ -139,6 +143,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   else if (!product && page && !page.read) said(`The page could not be read (${page.error || 'no answer'}), so only other stores were compared.`);
   else if (page && !product) said('The page holds no product data (no schema.org Product, no Shopify product): there is no price on it to compare.');
   if (price != null) said(`On this page: ${from ? 'from ' : ''}${money(price, cur || '')}${from ? ' (its lowest variant)' : ''}${pageStock === false ? ', out of stock' : pageStock ? ', in stock' : ''}.`);
+  if (risk) said(risk.line);
   const mk = product?.market || null;
   if (mk && price != null) said(mk.held
     ? `Currency: the reader in Germany was first shown ${money(mk.first.price, mk.first.currency)}; ${mk.home === mk.asked ? `the store's own currency is ${mk.asked} (its ${MARKET.meta})` : `${mk.asked} was asked for`}, so the page was read again in ${mk.asked}.`
@@ -182,6 +187,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     page: page ? { url: page.url || null, host: here || null, read: !!page.read, ...(page.blocked ? { blocked: true } : {}), ...(page.error ? { error: page.error } : {}), ...(page.reason ? { reason: page.reason } : {}), ...(page.short ? { short: true } : {}), ...(page.asin ? { asin: page.asin } : {}) } : null,
     ...(q ? { q } : {}),
     verdict: { word, lines },
+    ...(risk ? { store_risk: risk } : {}),
     cheapest,
     elsewhere: shown,
     elsewhere_found: same.length,

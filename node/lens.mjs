@@ -15,6 +15,7 @@ import { BOOK, AGAIN, AFTER, bookUrl, bookHost, freshOf, nextVisit, watchAfter, 
 import { BFCM } from './bfcm.mjs';
 import { BFCM_ADD, bfcmAddOpen, bfcmAddCall } from './bfcmadd.mjs';
 import { amazonPage } from './amazonpage.mjs';
+import { storeRiskOfRecord } from './storerisk.mjs';
 import { createReadings } from './readings.mjs';
 import { checkLine } from './indexhub.mjs';
 import { lesbarOf } from './orderh.mjs';
@@ -154,6 +155,8 @@ export function createLens(h) {
       // (since 3.69) a check made by the routine of /for/bots is counted once more, apart: one number a day, nothing else
       if (!ctx?.uncounted && ctx?.via === 'bot-template') { const day = now().slice(0, 10); await kv.set(`deal:via:bot-template:${day}`, (Number(await kv.get(`deal:via:bot-template:${day}`)) || 0) + 1, 3 * DAY); }
       const ans = dealOf({ product, page, q, offers, seen: before, paid, base: a.base || '' });
+      // (since 3.151) a check whose page got a store caution (node/storerisk.mjs) is counted once more, apart: one number a day
+      if (ans.store_risk && !ctx?.uncounted) { const day = now().slice(0, 10); await kv.set(`deal:risk:${day}`, (Number(await kv.get(`deal:risk:${day}`)) || 0) + 1, 3 * DAY); }
       // the open price record (node/seen.mjs): only for a page read with its price, never for words someone typed, never for a
       // crawler's call; the same look on the same day is the same record, a record never changes
       if (url && !ctx?.uncounted) { try { const ref = await lens.keepRecord(ans, a.base || '', book ? { by: 'sea' } : {}); if (ref) { ans.record = ref; const at = ans.next.findIndex((x) => x.do === 'check the store before paying'); ans.next.splice(at + 1, 0, { do: 'show your person the open record', at: ref.url, note: 'what this check saw, unchanged at its own address: the source of the price you name' }); } } catch {} }
@@ -190,6 +193,8 @@ export function createLens(h) {
       for (const x of xs) {
         const rec = await lens.seenRecord(x.id).catch(() => null);
         if (!rec?.product?.url) continue;
+        // (since 3.151) a record whose store got a caution is no gift (node/storerisk.mjs), also one kept before 3.151
+        if (storeRiskOfRecord(rec)) continue;
         out.push({ id: x.id, at: x.at, name: x.name ?? rec.product.name ?? null, store: x.store || rec.store || null, url: rec.product.url, price: x.price, currency: x.currency, in_stock: rec.product.in_stock ?? null, ...(x.by ? { by: x.by } : {}) });
       }
       return out;
@@ -430,7 +435,7 @@ export function createLens(h) {
       if (home || r?.rawHtml || r?.markdown || r?.blocked) await kv.set(k, home || { currency: null }, (home ? MARKET.keepDays : 1) * DAY).catch(() => {});
       return home;
     },
-    async dealToday() { const day = now().slice(0, 10); return { day, checks: Number(await kv.get(`deal:count:${day}`)) || 0, via_bot_template: Number(await kv.get(`deal:via:bot-template:${day}`)) || 0 }; },
+    async dealToday() { const day = now().slice(0, 10); return { day, checks: Number(await kv.get(`deal:count:${day}`)) || 0, via_bot_template: Number(await kv.get(`deal:via:bot-template:${day}`)) || 0, store_risk_flagged: Number(await kv.get(`deal:risk:${day}`)) || 0 }; },
     // the reader: any public page as Markdown — free for every agent up to a fair daily amount, then Angel reads on
     async read(a = {}, ctx) {
       if (ctx?.readOnly) return { note: 'crawlers read the sea itself; the reader reads other pages for agents', how: 'GET /r/<page address>' };
