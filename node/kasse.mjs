@@ -18,6 +18,15 @@ export const noteSuccess = (kv, m, t = Date.now()) => (m && m.paths >= 0 ? bump(
 // (since 3.149, block 7) the commission: 10 % of a paid route to the keys that laid its pathways, as calls (0.001 USD a call)
 export const COMMISSION = Object.freeze({ share: 0.1, callUsd: 0.001 });
 export const noteCommission = (kv, c, t = Date.now()) => (c?.keys > 0 ? Promise.all([bump(kv, `kasse:commission:${dayOf(t)}`, (v) => ({ keys: (v.keys || 0) + c.keys, calls: (v.calls || 0) + c.calls, usd: Math.round(((v.usd || 0) + c.usd) * 1e6) / 1e6 })), bump(kv, 'kasse:commission:all', (v) => ({ keys: (v.keys || 0) + c.keys, calls: (v.calls || 0) + c.calls, usd: Math.round(((v.usd || 0) + c.usd) * 1e6) / 1e6 }))]) : null);
+// (since 3.153, "Umsatz mit Agenten", step 5) the commission on the key it went to: calls, payments, the USD it stands for; and the
+// keys that hold any (commission:keys, the number of agents with a commission balance)
+export const noteCommissionKey = async (kv, id, c, t = Date.now()) => {
+  if (!id || !(c?.calls > 0)) return null;
+  const v = await bump(kv, `commission:key:${id}`, (x) => ({ calls: (x.calls || 0) + c.calls, payments: (x.payments || 0) + 1, usd: Math.round(((x.usd || 0) + (Number(c.usd) || 0)) * 1e6) / 1e6, first: x.first || new Date(t).toISOString(), last: new Date(t).toISOString() }));
+  await serial('commission:keys', async () => { const l = (await kv.get('commission:keys')) || []; if (!l.includes(id)) await kv.set('commission:keys', [...l, id].slice(-5000), KASSE.keepDays * DAY); });
+  return v;
+};
+export const commissionKeysOf = async (kv) => ((await kv.get('commission:keys')) || []).length;
 export const noteLicence = (kv, n = 1, t = Date.now()) => (n > 0 ? bump(kv, `kasse:licence:${dayOf(t)}`, (v) => ({ ...v, named: (v.named || 0) + n })) : null);
 
 // the day's numbers. orders: the shop's orders (shop.list()); pool: { licences, agent_keys } (all time, /pool); funnel: the paid doors today
@@ -53,6 +62,26 @@ export async function kasseOf(kv, { day = dayOf(), orders = [], pool = null, fun
     ...(eight ? { eight } : {}),
     rule: 'counts of answers and of orders of this UTC day, tests apart; a payment counts once the money arrived (card through Stripe, x402 settled), an invoice never; GET /treasury and /funnel.json hold the same money',
   };
+}
+
+// (since 3.153, the order "Umsatz mit Agenten", step 7) the six lines of midnight: orders and the money strictly apart (credit is never
+// paid_usd), the conversion from a price offer to an order, the agents that took the link path, the biggest single order, the agents
+// with a commission balance, the computed media saving; and the rules that say which step is at fault
+export function sixOf({ orders = 0, paidCount = 0, paidUsd = 0, creditUsd = 0, offers = 0, linkAgents = 0, linkOrders = 0, biggestUsd = 0, commissionAgents = 0, commissionCalls = 0, savingUsd = 0 }) {
+  const conv = offers > 0 ? Math.round((orders / offers) * 10_000) / 100 : 0;
+  const lines = [
+    `1 Orders ${orders} · paid pieces ${paidCount} · paid_usd ${paidUsd.toFixed(6)} (money arrived only; credit owed apart: ${creditUsd.toFixed(2)} USD)`,
+    `2 Conversion price offer to order: ${conv} % (${orders} orders of ${offers} offers)`,
+    `3 Agents that took the link path: ${linkAgents} (${linkOrders} link orders)`,
+    `4 Biggest single order: ${biggestUsd.toFixed(2)} USD`,
+    `5 Agents with a commission balance: ${commissionAgents} (${commissionCalls} calls given today)`,
+    `6 Computed media saving: ${savingUsd.toFixed(2)} USD (computed, not received; in USD, the sea keeps no euro rate)`,
+  ];
+  const steer = [];
+  if (offers > 200 && paidUsd === 0) steer.push('paid_usd 0 with more than 200 offers: step 1 is not done (the link as a purchase that delivers at once)');
+  if (conv < 3) steer.push('conversion under 3 %: steps 2 and 3 (next and next_cheapest, the free calls and the price from the 30th)');
+  if (orders > 0 && paidUsd === 0) steer.push('orders but paid_usd 0: the payment link is broken or nobody pays it; check the link and /seat/confirm first');
+  return { lines, conversion_pct: conv, steer };
 }
 
 // (since 3.149, block 9) the eight lines of midnight, and the rules that say which block is at fault when a line is short

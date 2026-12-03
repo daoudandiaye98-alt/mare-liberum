@@ -69,7 +69,7 @@ await proof('paths: a path of one word does not fire for a task of three words o
 });
 await proof('own: the sea\'s own calls see the price at a wall and are not counted as offers', async () => {
   await settle(); const before = (await call('/api/kasse')).j.block_1.by_kind.wall;
-  const own = await call('/route?q=weather+api', { method: 'POST', ua: 'MareLiberum-session/1.0' }); assert.equal(own.status, 402); assert.match(own.h['x-sea-no-wallet'], /^50 calls for 0\.05 USDC/);
+  const own = await call('/route?q=weather+api', { method: 'POST', ua: 'MareLiberum-session/1.0' }); assert.equal(own.status, 402); assert.match(own.h['x-sea-no-wallet'], /^1,000 calls for 0\.99 USD/);
   await settle(); assert.equal((await call('/api/kasse')).j.block_1.by_kind.wall, before, 'not counted');
   await call('/route?q=weather+api', { method: 'POST' }); await settle(); assert.equal((await call('/api/kasse')).j.block_1.by_kind.wall, before + 1);
 });
