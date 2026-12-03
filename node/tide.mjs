@@ -132,3 +132,25 @@ export function agreeTerms(ask, site) {
   const budget = Math.min(n(ask?.budget_usd) ?? site.budgetUsd, site.budgetUsd), cap = Math.min(n(ask?.max_price_per_call_usd) ?? site.maxCallUsd, site.maxCallUsd);
   return { budget_usd: Math.round(budget * 100) / 100, period_days: 30, max_price_per_call_usd: Math.round(cap * 1e6) / 1e6 };
 }
+
+// (since 3.138, the order "THE TIDE", block 2, door 1) GET /tide?q=<problem>: the index as an answer to an intent. Every result
+// is a call ready to send: method, address, price in USD, how it is paid, and what the x402 bazaar measured (calls and payers of
+// 30 days). Latency and failure rate are not measured yet: they are named as unmeasured, never guessed.
+export function intentCalls(results, { maxPrice = null, budget = null, limit = 10 } = {}) {
+  const out = [];
+  for (const e of results || []) {
+    const m = e?.metadata || {}, ep = (m.endpoints || []).find((x) => /^https:\/\//.test(String(x?.url || ''))) || (/^https:\/\//.test(String(e?.url || '')) ? { url: e.url } : null);
+    if (!ep) continue;
+    const pay = m.pay && typeof m.pay === 'object' ? m.pay : null;
+    const price = pay ? (Number.isFinite(Number(pay.priceUsd)) ? Number(pay.priceUsd) : Number(pay.amount) / 1e6) : 0;
+    if (!Number.isFinite(price) || (maxPrice != null && price > maxPrice)) continue;
+    out.push({
+      id: e.identifier, name: e.displayName || null, method: String(ep.method || (pay ? 'POST' : 'GET')).toUpperCase(), url: ep.url, price_usd: Math.round(price * 1e6) / 1e6,
+      pays_with: pay ? `${pay.protocol || 'x402'} ${pay.scheme || 'exact'} on ${pay.network || 'eip155:8453'}: the first answer is 402 with the terms, an x402 client pays them and sends the call again` : 'nothing: no price is listed',
+      ...(pay ? { terms: { protocol: pay.protocol || 'x402', network: pay.network || null, asset: pay.asset || null, pay_to: pay.payTo || null, amount: pay.amount != null ? String(pay.amount) : null } } : {}),
+      calls_30d: pay?.calls30d ?? null, payers_30d: pay?.payers30d ?? null,
+      ...(budget > 0 && price > 0 ? { calls_in_budget: Math.floor(budget / price) } : {}),
+    });
+  }
+  return out.sort((a, b) => (b.payers_30d || 0) - (a.payers_30d || 0) || (b.calls_30d || 0) - (a.calls_30d || 0)).slice(0, limit);
+}

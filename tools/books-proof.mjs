@@ -839,6 +839,7 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\n\nThe stream \(since 3\.124\): [^\n]*/g, '')
   .replace(/\n\nThe first purchase under 1 USDC \(since 3\.126\): [^\n]*/g, '')
   .replace(/\n\ntide\.txt \(since 3\.137\): [^\n]*/g, '')
+  .replace(/\n\nThe tide as intent and the pool \(since 3\.139\): [^\n]*/g, '')
   .replace(/\n<p id="small"><b>Small packs and combined orders\.<\/b>[\s\S]*?<\/p>/g, '')
   // (and the publishers of 3.125, proven by tools/publishers-proof.mjs: the paragraph of /pricing in HTML and Markdown; cut first)
   .replace(/\n<p id="traffic"><b>The proof of a publisher's traffic\.<\/b>[\s\S]*?<\/p>/g, '')

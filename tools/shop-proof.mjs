@@ -595,7 +595,7 @@ await proof('(4.4) a call that follows next or next_cheapest is counted (?via=ne
   const before = (await call('/api/channels')).j;
   const ask = await call(`/x402/check?site=p.${W}`); const nc = ask.j.next_cheapest;
   const cheap = await call(nc.url.slice(BASE.length), { headers: pay(10_000) }); assert.equal(cheap.status, 200, cheap.text.slice(0, 200));
-  const fresh1 = await newKey(), wall = await call('/api/buy', { method: 'POST', headers: B(fresh1), body: { sku: 'no_such_thing' } }); assert.ok(wall.status >= 400); assert.ok(!wall.text.includes(fresh1));
+  const fresh1 = await newKey(), wall = await call('/api/buy', { method: 'POST', headers: B(fresh1), body: { sku: 'no_such_thing' } }); assert.ok(wall.status >= 400); assert.ok(!wall.text.includes(fresh1)); assert.equal(wall.j.next.headers?.authorization, 'Bearer <your key>', 'the key stands as a placeholder (3.138)');
   const n = wall.j.next; assert.deepEqual(n.body, { sku: 'micro_pack_1000', method: 'x402' }); assert.equal(n.price_usd, 0.99);
   const paid = await call(n.url.slice(BASE.length), { method: n.method, headers: { ...B(fresh1), ...pay(990_000) }, body: n.body }); assert.equal(paid.status, n.expect_status, paid.text.slice(0, 200)); await tick();
   // past the micro pack the next rung: x402 first, the invoice second for a business; an order on invoice is credit, not money
@@ -690,7 +690,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a purchase by next not counted (3.117)', 'node/orderh.mjs', '(CHANNELS[code] ? bump(kv, `ch:paid:', '(false ? bump(kv, `ch:paid:'],
     ['a 2xx body changed (3.117)', 'node/nextcall.mjs', 'if (!(status >= 400) || method', 'if (method'],
     ['a wall without its next in front (3.117)', 'node/nextcall.mjs', "return text.replace(/^\\s*\\{/, `{${head}${Object.keys(j).length ? ',' : ''}`);", "return null;"],
-    ['the key echoed in next (3.117)', 'node/nextcall.mjs', "authorization: keyed ? 'Bearer <your key>'", "authorization: keyed ? 'Bearer ' + 'mls_x'"],
+    ['the key echoed in next (3.117; the purchase call since 3.138)', 'node/nextcall.mjs', "const headers = keyed ? { 'content-type': 'application/json', authorization: 'Bearer <your key>' }", "const headers = keyed ? { 'content-type': 'application/json', authorization: 'Bearer ' + 'mls_x' }"],
     ['the brain posts a crawler\'s task (3.124)', 'node/core.mjs', " && !/bot|crawl|spider|slurp|preview|monitor/i.test(req.headers.get('user-agent') || '') ?", ' ?'],
     ['a need keeps the e-mail (3.124)', 'node/orderh.mjs', ".replace(/\\b[\\w.+-]+@[\\w-]+\\.[\\w.-]+\\b/g, ' ')", ''],
     ['post=no posted anyway (3.124)', 'node/core.mjs', " && String(a.post || '').toLowerCase() !== 'no'", ''],
