@@ -70,6 +70,7 @@
     "proof:amazon": "node tools/amazon-proof.mjs",
     "proof:trust": "node tools/trust-proof.mjs",
     "proof:book": "node tools/book-proof.mjs",
+    "proof:europe": "node tools/europe-proof.mjs",
     "proof:toll": "node tools/toll-proof.mjs",
     "proof:reader": "node tools/reader-compat-proof.mjs",
     "proof:books": "node tools/books-proof.mjs",

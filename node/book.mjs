@@ -28,6 +28,16 @@
 //            weekend balance) are visited again first, once a day, in the same way and at the same pace, so the question "buy
 //            now or wait for Christmas?" is answered by pages measured that day and not by pages that stopped on Cyber Monday;
 //            the weekend balance keeps saying nothing of it (its days of measuring again ended with Cyber Monday)
+//   europe   (since 3.138, "Das europäische Regal") from EUROPE.from to EUROPE.to (UTC) the book also visits product pages of
+//            stores that sell in EUR or GBP, so the gift shelves in those currencies (node/gifts.mjs) have measured lines: one
+//            need of EUROPE.needs per tide step is looked up in the Shopify Global Catalog for Germany and for Britain (a buy
+//            page's catalog of the last EUROPE.freshH hours is used first), its offers in the currency of that country become
+//            candidates (the store's product page only, never a checkout, never Amazon, at most EUROPE.perStore pages of a
+//            store, the stores with a European address first); each is visited once a day, after the pages to measure again
+//            and before all others, at most EUROPE.perDay a day and only while the node has more than EUROPE.freeMB of free
+//            memory; such a visit is none of the BOOK.perDay visits and changes neither the dry pages nor the watch; its
+//            record comes only from the visit (never from the catalog's price, never converted), and a page whose store then
+//            states another currency leaves the list and is counted as a mismatch
 // Everything here is pure, except the one read of the start list: node/lens.mjs reads and writes the state.
 import { readFileSync } from 'node:fs';
 import { canonOf, BOOK_SAID } from './seen.mjs';
@@ -41,6 +51,12 @@ export const AGAIN = Object.freeze({ bf: '2026-11-27', from: '2026-11-28', to: '
 // (since 3.111) the days after Cyber Monday on which the same pages are measured again for the December watch: the days of
 // that watch (node/decembercall.mjs DECEMBER_DAYS, written out here so this module imports nothing more)
 export const AFTER = Object.freeze({ from: '2026-12-01', to: '2027-01-15' });
+// (since 3.138) the European shelf: its days (the gift shelves are filled until Christmas Eve, node/giftscall.mjs), the needs it
+// looks up (gift-like goods of /buy, written out so this module imports nothing more), the countries with their currency, the
+// number of pages it keeps, visits a day, pages a store, the free memory it needs and the age of a buy page's catalog it uses
+export const EUROPE = Object.freeze({ from: '2026-12-03', to: '2026-12-24', max: 120, keepDays: 30, perDay: 40, perStore: 2, freeMB: 800, freshH: 24,
+  needs: Object.freeze(['candle', 'chocolate', 'tea', 'scarf', 'socks', 'beanie', 'gloves', 'notebook', 'puzzle', 'board game', 'earrings', 'mug']),
+  regions: Object.freeze({ DE: 'EUR', GB: 'GBP' }), near: /\.(eu|de|at|nl|be|fr|it|es|ie|uk)$/, sub: /^(eu|de|uk)\./ });
 
 const list = (x) => (Array.isArray(x) ? x : []);
 export const bookHost = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch { return null; } };
@@ -109,13 +125,15 @@ export const perDayOn = (day, freeMB) => (measureOn(day) && Number.isFinite(free
 // the pages to measure again: of the pages given, each once, those a store's product page whose series has a price on Black Friday
 export const againOf = (urls, seriesOf = () => []) => [...new Set(list(urls).map(bookUrl).filter(Boolean))].filter((u) => list(seriesOf(u)).some((x) => x && x.d === AGAIN.bf && Number.isFinite(x.p) && x.p > 0));
 
-// what the book visits next → { url, kind: 'again' | 'seed' | 'watch' | 'new' } or null: (since 3.88) first a page to measure
+// what the book visits next → { url, kind: 'again' | 'europe' | 'seed' | 'watch' | 'new' } or null: (since 3.88) first a page to measure
 // again (`again`, given only on a day of measuring again; it may rest dry), then a page of the start list, then a watched page,
 // then a new page, each not visited today; a page visited today, a store visited within the gap (busy), a page that rests dry
 // and a day with BOOK.perDay visits made all wait; past BOOK.perDay only a page to measure again, up to `max` visits
-export function nextVisit({ tried = 0, seed = [], watch = [], done = [], fresh = [], again = [], busy = () => false, dry = () => false, max = BOOK.perDay } = {}) {
+export function nextVisit({ tried = 0, seed = [], watch = [], done = [], fresh = [], again = [], europe = [], busy = () => false, dry = () => false, max = BOOK.perDay } = {}) {
   const d = new Set(list(done)), free = (url) => !d.has(url) && !busy(bookHost(url));
   if (tried < Math.max(max, BOOK.perDay)) for (const url of list(again)) if (free(url)) return { url, kind: 'again' };
+  // (since 3.138) the pages of the European shelf: given only while the day has room for them (node/lens.mjs), outside BOOK.perDay
+  for (const url of list(europe)) if (free(url)) return { url, kind: 'europe' };
   if (!(tried < BOOK.perDay)) return null;
   const s = list(seed), w = list(watch), ok = (url) => free(url) && !dry(url);
   for (const url of s) if (ok(url)) return { url, kind: 'seed' };
@@ -148,8 +166,51 @@ export function seriesAfter(series, { day, price, currency, record } = {}) {
 // (since 3.76 with seed: how many of the watched pages come from the start list, and dry: how many pages rest; both only when
 // there are any, so a book without a start list says what it said before; since 3.88 with again: the Black Friday pages measured
 // again today, only on a day of measuring again; since 3.111 with after: the same pages measured again today for the December
-// watch, only on such a day)
-export const bookSays = ({ day, tried = 0, records = 0, watch = 0, seed = 0, dry = 0, again = null, after = null } = {}) => ({
+// watch, only on such a day; since 3.138 with europe: the European shelf's visits, records and mismatches today, only on its days)
+export const bookSays = ({ day, tried = 0, records = 0, watch = 0, seed = 0, dry = 0, again = null, after = null, europe = null } = {}) => ({
   what: 'the sea\'s own daily sample of product pages: each visit is a deal check made by the sea, marked by: "sea" in its record, never counted as an agent\'s use',
-  day, visits: tried, records, watch: watch + seed, per_day: BOOK.perDay, watch_max: BOOK.watch, ...(seed ? { seed } : {}), ...(dry ? { dry } : {}), ...(again ? { again } : {}), ...(after ? { after } : {}),
+  day, visits: tried, records, watch: watch + seed, per_day: BOOK.perDay, watch_max: BOOK.watch, ...(seed ? { seed } : {}), ...(dry ? { dry } : {}), ...(again ? { again } : {}), ...(after ? { after } : {}), ...(europe ? { europe } : {}),
 });
+
+// (since 3.138) the European shelf. Whether `day` (UTC) is one of its days, and whether the day still has room for its visits:
+// fewer than EUROPE.perDay made and more than EUROPE.freeMB of free memory (an unknown amount is too little)
+export const europeOn = (day) => /^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) && day >= EUROPE.from && day <= EUROPE.to;
+export const europeOpen = (day, n, freeMB) => europeOn(day) && (Number(n) || 0) < EUROPE.perDay && Number.isFinite(freeMB) && freeMB > EUROPE.freeMB;
+// the slug of a need as /buy names it (node/needs.mjs slugOf, written out for the plain words of EUROPE.needs), so a buy page's
+// catalog (buy:<slug>:<country>) can be read
+export const europeSlug = (need) => String(need || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+// the need to look up next: the first of EUROPE.needs from the cursor on that was not looked up today, or null
+export function europeNeed(cursor, asked = []) {
+  const n = EUROPE.needs.length, a = new Set(list(asked));
+  for (let i = 0; i < n; i++) { const k = ((Number(cursor) || 0) + i) % n; if (!a.has(EUROPE.needs[k])) return { need: EUROPE.needs[k], next: (k + 1) % n }; }
+  return null;
+}
+// a catalog's offers for `region` → candidates { u, cur }: offers in that country's currency, in stock, with the store's own
+// product page (bookUrl: never a checkout link, never Amazon), each page once, at most EUROPE.perStore of a store, the stores with
+// a European address first (their order kept otherwise); the catalog's price is never kept
+export function europeOf(products, region) {
+  const cur = EUROPE.regions[region]; if (!cur) return [];
+  const near = (u) => { const h = bookHost(u) || ''; return EUROPE.near.test(h) || EUROPE.sub.test(h); };
+  const xs = [], per = {};
+  for (const p of list(products)) {
+    if (!p || String(p.currency || '').toUpperCase() !== cur || p.inStock === false) continue;
+    const u = bookUrl(p.url), h = u && bookHost(u);
+    if (!u || xs.some((x) => x.u === u) || (per[h] || 0) >= EUROPE.perStore) continue;
+    per[h] = (per[h] || 0) + 1; xs.push({ u, cur });
+  }
+  return [...xs.filter((x) => near(x.u)), ...xs.filter((x) => !near(x.u))];
+}
+// the kept list after new candidates on `day`: the old entries younger than EUROPE.keepDays first, then the new ones, each page
+// once, at most EUROPE.perStore pages of a store, at most EUROPE.max in all
+export function europeAfter(kept, adds, day) {
+  const out = [], per = {};
+  for (const x of [...list(kept).filter((x) => x && daysBetween(x.d, day) <= EUROPE.keepDays), ...list(adds).map((x) => ({ ...x, d: day }))]) {
+    const u = bookUrl(x?.u), h = u && bookHost(u);
+    if (!u || !Object.values(EUROPE.regions).includes(x.cur) || out.some((y) => y.u === u) || (per[h] || 0) >= EUROPE.perStore) continue;
+    per[h] = (per[h] || 0) + 1; out.push({ u, cur: x.cur, d: x.d });
+    if (out.length >= EUROPE.max) break;
+  }
+  return out;
+}
+// the pages of the kept list still to visit today: those not visited today
+export const europeLeft = (kept, done = []) => { const d = new Set(list(done)); return list(kept).map((x) => x?.u).filter((u) => u && !d.has(u)); };

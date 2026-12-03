@@ -81,13 +81,13 @@ function spark(h) {
 // (since 3.85) the free deal check right after the heading of every buy page: ChatGPT search reads /buy, and an assistant
 // that can only open a link meets, in the first lines, what it can do before its person buys. The call is the one of
 // /earn and /about (node/pages.mjs), never a paid door
-// (since 3.132) the marks a store or checkout link of a buy page carries so that a click on it can be counted (node/dealout.mjs,
+// (since 3.133) the marks a store or checkout link of a buy page carries so that a click on it can be counted (node/dealout.mjs,
 // door buy): the store's host, the link's place in the list (1 the first offer), the button on top, a checkout link. They stand
 // before the address, so that the address, its rel and the words of a link that pays read as before
 const outHost = (u) => { try { const h = new URL(String(u)).hostname.toLowerCase().replace(/^www\./, ''); return /^[a-z0-9.-]{3,120}$/.test(h) ? h : ''; } catch { return ''; } };
 const outMark = (u, rank, { top = false, checkout = false } = {}) => { const h = outHost(u); return h ? ` data-out="${esc(h)}" data-rank="${Number(rank) || 0}"${top ? ' data-top="1"' : ''}${checkout ? ' data-kind="checkout"' : ''}` : ''; };
 const dealLine = (base) => `<p id="deal-first">Before you buy one of these, check its price for free: <code>${esc(dealFirst(base).call)}</code> (the same item at other stores, too-cheap warnings, an open price record).</p>`;
-// (since 3.132) step: the one button node/core.mjs chose (node/buystep.mjs), linked the way the offer is linked in the list;
+// (since 3.133) step: the one button node/core.mjs chose (node/buystep.mjs), linked the way the offer is linked in the list;
 // beacon: the line that counts a click on a marked link
 export function buyPage({ need, slug, products, stores, country, base, at, decision, history = [], next = null, cm = null, cmMark = '', cmRule = '', step = null, beacon = '' }) {
   // (an offer that already pays through its catalog, promoted with a rate of its own, keeps its link as it is)

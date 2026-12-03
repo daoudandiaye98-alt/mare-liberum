@@ -1,4 +1,4 @@
-// Mare Liberum · proof of the step to the store where the people are (3.132, Bauliste 51). A buy page (/buy/<need>) names one
+// Mare Liberum · proof of the step to the store where the people are (3.133, Bauliste 51). A buy page (/buy/<need>) names one
 // button right after its first line to the cheapest offer of the item asked for, by the rule of the price check page's button,
 // and every store and checkout link of the page is counted by a beacon (POST /out, door buy). It proves, with a catalog and DNS
 // of its own (no network):
@@ -11,7 +11,7 @@
 //   json     the JSON of a buy page carries nothing of the page: no button, no marks, no beacon
 //   beacon   a click's beacon from a buy page in a person's browser counts once per network, page kind, store and day, apart as
 //            from.buy and checkout in GET /deal today.people.to_store and in the line of /funnel.json; a door that is not the
-//            page it came from counts nowhere; a day kept before 3.132 counts as clicks from the price check page
+//            page it came from counts nowhere; a day kept before 3.133 counts as clicks from the price check page
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/buystep-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
@@ -172,7 +172,7 @@ await proof('a door that is not the page it came from, another site, a driven br
   ]) assert.equal(r.status, 204, what);
   assert.equal((await toStore()).clicks, before, 'nothing counted');
 });
-await proof('a day kept before 3.132 counts as clicks from the price check page; the day keeps counts and hosts only', async () => {
+await proof('a day kept before 3.133 counts as clicks from the price check page; the day keeps counts and hosts only', async () => {
   const k2 = memoryKv(), c = createDealOut(k2, { now: () => '2026-12-03T12:00:00.000Z' });
   await k2.set('out:day:2026-12-03', { clicks: 3, top: 2, other: 1, hosts: { 'old.buystep-proof.dev': 3 } }, 3600);
   const s = await c.stats(); assert.deepEqual(s.today.from, { deal: 3, buy: 0 }); assert.equal(s.today.checkout, 0);
