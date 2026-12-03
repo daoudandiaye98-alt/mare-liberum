@@ -61,6 +61,8 @@ export function recordOf(ans, { id, at, base = '', by } = {}) {
     store,
     ...(by === 'sea' ? { by: 'sea', sample: BOOK_SAID } : {}),
     verdict: { word: ans.verdict?.word || null, lines: (ans.verdict?.lines || []).map((l) => String(l).slice(0, 400)).slice(0, 8) },
+    // (since 3.149) the caution about the store, as the check gave it (node/storerisk.mjs)
+    ...(ans.store_risk ? { store_risk: ans.store_risk } : {}),
     elsewhere: offers, elsewhere_found: n, compared: comparedOf(n), median: ans.median || null,
     seen_before: ans.seen?.checks ? { checks: ans.seen.checks, since: ans.seen.since, low: ans.seen.low, high: ans.seen.high } : { checks: 0 },
     indexable: n >= SEEN.index,
