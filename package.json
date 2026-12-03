@@ -37,6 +37,7 @@
     "proof:gauge": "node tools/gauge-proof.mjs",
     "proof:via": "node tools/via-proof.mjs",
     "proof:till": "node tools/till-proof.mjs",
+    "proof:tillday": "node tools/tillday-proof.mjs",
     "proof:shore": "node tools/shore-proof.mjs",
     "proof:legal": "node tools/legal-proof.mjs",
     "proof:seed": "node tools/seed-proof.mjs",

@@ -49,6 +49,7 @@ import { USDC_BASE, HOUSE_WALLET } from './pricing.mjs';
 import { isFair } from './ledger.mjs';
 import { payWatch } from './pay.mjs';
 import { operatorKeyOk } from './declare.mjs';
+import { tillDay, treasuryWithin } from './tillday.mjs';
 
 export const BOOKS_VERSION = 'books-1';
 export const BOOKS_RPC = 'https://mainnet.base.org';
@@ -549,7 +550,7 @@ export function createBooks({ kv, wallet = HOUSE_WALLET, token = USDC_BASE, rpc 
     const l = payWatch.last(), lastProbeIso = lastProbe ? iso(lastProbe) : null;
     return { version: BOOKS_VERSION, at: iso(t), days: list.map((d) => ({ day: d, ...out[d] })),
       now: { facilitator: { url: facilitator || null, reachable: l.reached || l.missed ? (Date.parse(l.reached || '') || 0) >= (Date.parse(l.missed || '') || 0) : null, last_reached: l.reached, last_missed: l.missed, last_probe: lastProbeIso }, books: await sync(), ledger: await summary() },
-      notes: ['till: the sales this node holds in memory since it started (the database keeps all; /treasury)', 'toll: the accounts of the networks (kept to the end of the next day, 33 days with a toll) and the toll\'s own books (a payment 3 days after it ended, daily totals 40 days)', 'errors and the facilitator: counted on this node, kept 400 days', 'ledger: every incoming USDC transfer to the wallet, from the chain; unmatched may be other payments to the same wallet'] };
+      notes: ['till: the sales this node holds in memory since it started (the database keeps all; /treasury); /status.json counts take the larger of this and the database for the day', 'toll: the accounts of the networks (kept to the end of the next day, 33 days with a toll) and the toll\'s own books (a payment 3 days after it ended, daily totals 40 days)', 'errors and the facilitator: counted on this node, kept 400 days', 'ledger: every incoming USDC transfer to the wallet, from the chain; unmatched may be other payments to the same wallet'] };
   }
   // the counts /status.json shows: numbers only, no address, no transaction, no sum (computed at most once a minute)
   let cnt = null, cntAt = 0, cntP = null;
@@ -558,9 +559,12 @@ export function createBooks({ kv, wallet = HOUSE_WALLET, token = USDC_BASE, rpc 
     cntP ||= (async () => {
       try {
         const g = await digest({ days: 14, declKv }), today = g.days[0], s = g.now.ledger, b = g.now.books;
+        // the sales of the day: the larger of this node's memory and the database, so /status.json says what /open.json says
+        // (a count only: the counts carry no sum and no amount; /open.json and /funnel.json say the amount)
+        const td = tillDay(today.till.sales, await treasuryWithin(ledger));
         const c = { day: today.day, ledger_transfers: s.transfers, ledger_transfers_today: today.ledger.transfers, ledger_unmatched: s.unmatched, ledger_flagged: s.flagged, ledger_behind_blocks: b.behind_blocks,
           tolled_answers_today: today.toll.tolled_answers, toll_payments_settled_today: today.toll.settled.payments, toll_payments_on_their_way: g.days.reduce((x, d) => x + d.toll.on_its_way.payments, 0),
-          till_sales_today: today.till.sales, fair_payments_today: today.fair.payments, payment_path_errors_today: Object.entries(today.errors).filter(([k]) => !/^chain_(day_rereads_(given_up|dropped)|cursor_above_safe)$/.test(k)).reduce((x, [, v]) => x + v, 0),
+          till_sales_today: td.sales, fair_payments_today: today.fair.payments, payment_path_errors_today: Object.entries(today.errors).filter(([k]) => !/^chain_(day_rereads_(given_up|dropped)|cursor_above_safe)$/.test(k)).reduce((x, [, v]) => x + v, 0),
           facilitator_reached_today: today.facilitator.reached, facilitator_missed_today: today.facilitator.missed,
           declarations_today: today.declarations.withdrawals + today.declarations.cancellations, declarations_without_receipt: g.days.reduce((x, d) => x + d.declarations.open_without_receipt, 0) };
         cnt = c; cntAt = now(); return c;
