@@ -101,6 +101,9 @@ await proof(`/mcp/app answers byte for byte as on ${REF}: initialize, ping, tool
   const ours = await nodeOf(ROOT), theirs = await nodeOf(refDir);
   // the version string is masked: the release that merges these texts sets its own number, and only that may differ
   const V = (t) => String(t).replace(/("version":")\d+\.\d+\.\d+(")/g, '$1V$2');
+  // (3.150) the app door's think names no chance of success that no agent reported, as every door does since 3.147 (proven by
+  // tools/agentgrade-proof.mjs): the course's chance, interval, model and words are set apart on both sides (text and structuredContent), the rest stays byte for byte
+  const C = (t) => String(t).replace(/^(data: )?(\{.*\})$/gm, (line, pre = '', j) => { try { const o = JSON.parse(j), c = o?.result?.content?.[0], apart = (x) => { if (x?.course && typeof x.course === 'object') for (const k of ['expect', 'interval', 'unproven', 'model', 'why']) delete x.course[k]; }; if (c?.type !== 'text') return line; const x = JSON.parse(c.text); apart(x); apart(o.result.structuredContent); c.text = JSON.stringify(x); return pre + JSON.stringify(o); } catch { return line; } });
   const H = (h) => Object.fromEntries(Object.entries(headersOf(h)).map(([k, v]) => [k, V(v)]));
   const INIT = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'legal-proof', version: '1' } };
   const o = { ip: '203.0.113.77' };
@@ -113,7 +116,8 @@ await proof(`/mcp/app answers byte for byte as on ${REF}: initialize, ping, tool
   ];
   for (const [m, p] of calls) {
     const a = await ours.rpc('/mcp/app', m, p, o), b = await theirs.rpc('/mcp/app', m, p, o);
-    assert.equal(a.status, b.status, `${m} status`); assert.equal(V(a.text), V(b.text), `${m} ${p?.name || ''}`); assert.deepEqual(H(a.headers), H(b.headers), `${m} headers`);
+    const T = p?.name === 'think' ? (t) => C(V(t)) : V;
+    assert.equal(a.status, b.status, `${m} status`); assert.equal(T(a.text), T(b.text), `${m} ${p?.name || ''}`); assert.deepEqual(H(a.headers), H(b.headers), `${m} headers`);
   }
   const batch = [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: INIT }, { jsonrpc: '2.0', id: 2, method: 'tools/list' }, { jsonrpc: '2.0', method: 'notifications/initialized' }];
   for (const [req, label] of [[{ method: 'POST', accept: 'application/json, text/event-stream', body: batch, ip: o.ip }, 'batch'], [{ method: 'POST', accept: 'application/json', body: { jsonrpc: '2.0', method: 'notifications/initialized' }, ip: o.ip }, 'notification'],
