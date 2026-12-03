@@ -1,4 +1,4 @@
-// Mare Liberum · the step to the store where the people are (since 3.132, Bauliste 51 "Der Kaufschritt dort, wo die Leute sind").
+// Mare Liberum · the step to the store where the people are (since 3.133, Bauliste 51 "Der Kaufschritt dort, wo die Leute sind").
 // On 3 Dec 2026 the biggest stream of people in the sea started on the buy pages (/buy/<need>): 220 went on from there to some
 // other page, 53 to the price check, and none to a store that anyone could count, because the store and checkout links of a buy
 // page went straight to the store with nothing to tell the sea. The price check page had its button and its beacon since 3.128;

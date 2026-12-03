@@ -11,7 +11,7 @@ import { PACKPAY } from './packpay.mjs';
 import { productOf } from './lean.mjs';
 import { DEAL, MARKET, dealTarget, dealQuery, dealKey, remembered, dealOf, wordsOf, shopifyPage, homeOf, inCurrency, marketOf } from './deal.mjs';
 import { SEEN, recordKey, recordOf, recordRef, canonical, lineOf } from './seen.mjs';
-import { BOOK, AGAIN, AFTER, bookUrl, bookHost, freshOf, nextVisit, watchAfter, seriesAfter, bookSays, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn } from './book.mjs';
+import { BOOK, AGAIN, AFTER, bookUrl, bookHost, freshOf, nextVisit, watchAfter, seriesAfter, bookSays, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn, EUROPE, europeOn, europeOpen, europeSlug, europeNeed, europeOf, europeAfter, europeLeft } from './book.mjs';
 import { BFCM } from './bfcm.mjs';
 import { BFCM_ADD, bfcmAddOpen, bfcmAddCall } from './bfcmadd.mjs';
 import { amazonPage } from './amazonpage.mjs';
@@ -216,7 +216,9 @@ export function createLens(h) {
     // is measured again first on the days of the December watch too (node/book.mjs AFTER), so its pages do not stop at Cyber Monday
     async bookStep(base = '', seed = [], { freeMB = freemem() / 1048576 } = {}) {
       const day = now().slice(0, 10), tried = Number(await kv.get(`book:tried:${day}`).catch(() => 0)) || 0, max = perDayOn(day, freeMB);
-      if (!(tried < max)) return { calm: true, day, tried };
+      // (since 3.138) the European shelf has its own room a day, outside BOOK.perDay (node/book.mjs EUROPE)
+      const euN = europeOn(day) ? Number(await kv.get(`book:europe:n:${day}`).catch(() => 0)) || 0 : 0, euOpen = europeOpen(day, euN, freeMB);
+      if (!(tried < max) && !euOpen) return { calm: true, day, tried };
       const arr = (x) => (Array.isArray(x) ? x : []);
       const [watch0, done, recent, cur0, dry] = await Promise.all(['book:watch', `book:done:${day}`, 'tide:recent', 'book:cursor', 'book:dry'].map((k) => kv.get(k).catch(() => null)));
       const seeds = arr(seed), watch = arr(watch0).filter((u) => !seeds.includes(u)), resting = (u) => isDry(dry, u, day);
@@ -224,14 +226,16 @@ export function createLens(h) {
       // the same way: once a day, past BOOK.perDay, changing neither the dry pages nor the watch
       const bf = measureOn(day) ? await lens.againList(seeds, watch0, dry) : [], adds = measureOn(day) ? arr(await kv.get('book:bfcm_add').catch(() => null)) : [];
       const again = [...bf, ...adds.filter((u) => !bf.includes(u))];
-      if (!(tried < BOOK.perDay) && !again.some((u) => !arr(done).includes(u))) return { calm: true, day, tried };
+      const europe = euOpen ? await lens.europeList(day, arr(done)).catch(() => []) : [];
+      if (!(tried < BOOK.perDay) && !again.some((u) => !arr(done).includes(u)) && !europe.length) return { calm: true, day, tried };
       const slugs = arr(recent), cur = (Number(cur0) || 0) % Math.max(slugs.length, 1), take = slugs.length ? Array.from({ length: Math.min(BOOK.scan, slugs.length) }, (_, i) => slugs[(cur + i) % slugs.length]) : [];
       const fresh = freshOf(await Promise.all(take.map((s) => kv.get(`tide:${s}`).catch(() => null))));
       if (slugs.length) await kv.set('book:cursor', (cur + take.length) % slugs.length, BOOK.keepDays * DAY);
-      const hosts = [...new Set([...again, ...seeds, ...watch, ...fresh].map(bookHost).filter(Boolean))];
+      const hosts = [...new Set([...again, ...europe, ...seeds, ...watch, ...fresh].map(bookHost).filter(Boolean))];
       const busy = new Set((await Promise.all(hosts.map(async (x) => ((await kv.get(`book:host:${x}`).catch(() => null)) ? x : null)))).filter(Boolean));
-      const visit = nextVisit({ tried, seed: seeds, watch, done: arr(done), fresh, again, busy: (x) => busy.has(x), dry: resting, max });
+      const visit = nextVisit({ tried, seed: seeds, watch, done: arr(done), fresh, again, europe, busy: (x) => busy.has(x), dry: resting, max });
       if (!visit) return { calm: true, day, tried };
+      if (visit.kind === 'europe') return lens.europeVisit(visit, day, base, { n: euN, done: arr(done) });
       // the visit is counted before the page is read, so a page that hangs or fails still uses its place of the day
       await kv.set(`book:tried:${day}`, tried + 1, 3 * DAY);
       await kv.set(`book:done:${day}`, [...arr(done), visit.url].slice(-Math.max(BOOK.perDay, AGAIN.perDay) * 2), 3 * DAY);
@@ -251,13 +255,65 @@ export function createLens(h) {
       }
       return { day, url: visit.url, kind: visit.kind, record: rec?.id || null, compared };
     },
+    // (since 3.138, "Das europäische Regal") the pages of the European shelf still to visit today, after one step of its catalog:
+    // one need of EUROPE.needs not looked up today, in the catalog of each of its countries (a buy page's catalog of the last
+    // EUROPE.freshH hours first, else the Shopify Global Catalog once), its candidates kept in book:europe (node/book.mjs)
+    async europeList(day, done = []) {
+      await lens.europeCatalog(day).catch(() => 0);
+      return europeLeft(await kv.get('book:europe').catch(() => null), done);
+    },
+    async europeCatalog(day) {
+      const arr = (x) => (Array.isArray(x) ? x : []);
+      const [asked, cursor] = await Promise.all([`book:europe:asked:${day}`, 'book:europe:cursor'].map((k) => kv.get(k).catch(() => null)));
+      const pick = europeNeed(cursor, asked); if (!pick) return 0;
+      await kv.set('book:europe:cursor', pick.next, EUROPE.keepDays * DAY);
+      await kv.set(`book:europe:asked:${day}`, [...arr(asked), pick.need], 3 * DAY);
+      const adds = [];
+      for (const region of Object.keys(EUROPE.regions)) {
+        const c = await kv.get(`buy:${europeSlug(pick.need)}:${region}`).catch(() => null), at = Date.parse(String(c?.at || '').replace(' UTC', 'Z').replace(' ', 'T'));
+        const kept = arr(c?.products).length > 0 && Number.isFinite(at) && Date.parse(now()) - at < EUROPE.freshH * 3_600_000;
+        const products = kept ? c.products : shopAll ? await shopAll(pick.need, { region, limit: 24 }).catch(() => []) : [];
+        adds.push(...europeOf(products, region));
+      }
+      await kv.set('book:europe', europeAfter(await kv.get('book:europe').catch(() => null), adds, day), EUROPE.keepDays * DAY);
+      return adds.length;
+    },
+    // one visit of the European shelf: counted apart (book:europe:n, never one of the BOOK.perDay visits), once a day per page and
+    // once an hour per store like every visit, read by the deal check as the book reads (its record says by: "sea", it is no
+    // agent's check) under its own network name; it changes neither the dry pages nor the watch. A page whose store states
+    // another currency than the one the catalog offered leaves the list and is counted as a mismatch
+    async europeVisit(visit, day, base = '', { n = 0, done = [] } = {}) {
+      const bump = async (k) => kv.set(k, (Number(await kv.get(k).catch(() => 0)) || 0) + 1, 3 * DAY);
+      await kv.set(`book:europe:n:${day}`, n + 1, 3 * DAY);
+      await kv.set(`book:done:${day}`, [...done, visit.url].slice(-Math.max(BOOK.perDay, AGAIN.perDay) * 2), 3 * DAY);
+      await kv.set(`book:host:${bookHost(visit.url)}`, 1, BOOK.hostGapS);
+      let ans = null; try { ans = await lens.deal({ url: visit.url, base }, { ip: 'sea-europe', who: 'the sea', whoKind: 'sea', book: true }); } catch {}
+      const kept = await kv.get('book:europe').catch(() => null), list = Array.isArray(kept) ? kept : [], entry = list.find((x) => x?.u === visit.url);
+      const got = String(ans?.product?.currency || '').toUpperCase(), mismatch = !!entry && !!got && got !== entry.cur;
+      if (mismatch) { await kv.set('book:europe', list.filter((x) => x?.u !== visit.url), EUROPE.keepDays * DAY); await bump(`book:europe:mismatch:${day}`); }
+      const rec = ans?.record || null;
+      if (rec) {
+        await bump(`book:europe:records:${day}`);
+        const sk = `book:series:${(await sha(visit.url)).slice(0, 32)}`;
+        await kv.set(sk, seriesAfter(await kv.get(sk).catch(() => null), { day, price: ans.product?.price, currency: ans.product?.currency, record: rec.id }), BOOK.keepDays * DAY);
+      }
+      return { day, url: visit.url, kind: 'europe', record: rec?.id || null, mismatch };
+    },
+    // the European shelf today, as /seen.json says it (book.europe): visits, records and mismatches of the day, the pages kept and
+    // those still to visit today; null outside its days
+    async europeToday() {
+      const day = now().slice(0, 10); if (!europeOn(day)) return null;
+      const [n, records, mismatch, kept, done, asked] = await Promise.all([`book:europe:n:${day}`, `book:europe:records:${day}`, `book:europe:mismatch:${day}`, 'book:europe', `book:done:${day}`, `book:europe:asked:${day}`].map((k) => kv.get(k).catch(() => null)));
+      const pages = Array.isArray(kept) ? kept.length : 0;
+      return { day, visits: Number(n) || 0, records: Number(records) || 0, mismatch: Number(mismatch) || 0, pages, pending: europeLeft(kept, done).length, needs_looked_up: Array.isArray(asked) ? asked.length : 0, per_day: EUROPE.perDay, until: EUROPE.to };
+    },
     // the book's numbers of today (UTC) and one page's series of prices (oldest first), as /seen says them; since 3.76 with the
     // pages of the start list that do not rest and the pages that rest dry
     async bookToday(seed = []) {
       const day = now().slice(0, 10), [tried, records, watch, dry] = await Promise.all([`book:tried:${day}`, `book:records:${day}`, 'book:watch', 'book:dry'].map((k) => kv.get(k).catch(() => null)));
       const seeds = (Array.isArray(seed) ? seed : []), w = (Array.isArray(watch) ? watch : []).filter((u) => !seeds.includes(u));
       const resting = Object.keys(dry && typeof dry === 'object' ? dry : {}).filter((u) => isDry(dry, u, day)).length;
-      return bookSays({ day, tried: Number(tried) || 0, records: Number(records) || 0, watch: w.length, seed: seeds.filter((u) => !isDry(dry, u, day)).length, dry: resting, again: await lens.bfcmAgain().catch(() => null), after: await lens.afterToday().catch(() => null) });
+      return bookSays({ day, tried: Number(tried) || 0, records: Number(records) || 0, watch: w.length, seed: seeds.filter((u) => !isDry(dry, u, day)).length, dry: resting, europe: await lens.europeToday().catch(() => null), again: await lens.bfcmAgain().catch(() => null), after: await lens.afterToday().catch(() => null) });
     },
     // (since 3.88) the pages to measure again, made once on the first day of measuring again and kept to the end of the balance
     // (book:again): every page visited on Black Friday, of the start list, of the watch or resting whose series has a Black

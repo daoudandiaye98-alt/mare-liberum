@@ -13,7 +13,7 @@
 //   kept     counts of a day (out:day:<YYYY-MM-DD>, nine days): clicks, clicks on the button on top, other clicks, and clicks
 //            by store host (at most DEAL_OUT.hosts hosts a day)
 //   shown    GET /deal, today.people.to_store, and /funnel.json, field to_store (today, the last seven days, one line)
-//   buy      (since 3.132) the buy pages (/buy/<need>) send the same beacon with the door buy from their own address, and say
+//   buy      (since 3.133) the buy pages (/buy/<need>) send the same beacon with the door buy from their own address, and say
 //            whether the link was a checkout link (node/buystep.mjs); counted by the same rule, apart by door (from.deal,
 //            from.buy) and by kind (checkout); a beacon's door must be the page it came from
 // This module imports only the network key of the guard; nothing leads to the flow or to the commission.
@@ -23,7 +23,7 @@ import { netKey } from './guard.mjs';
 export const DEAL_OUT = Object.freeze({
   path: '/out',
   doors: Object.freeze(['deal', 'buy']),
-  // (since 3.132) the address of a buy page, the only page the door buy may come from
+  // (since 3.133) the address of a buy page, the only page the door buy may come from
   buyPage: /^\/buy\/[a-z0-9-]{2,80}\/?$/,
   // the place of a link in the page's list: 0 is the page checked itself, 1 the first other store …
   maxRank: 50,
@@ -37,7 +37,7 @@ export const DEAL_OUT = Object.freeze({
   limit: 50000,
 });
 
-export const DEAL_OUT_RULE = 'A click on a store link of the price check page for people (GET /deal?url=… opened in a browser) or of a buy page (/buy/<need>, since 3.132) is counted by the store\'s host, the page it came from, whether it was the button on top or a checkout link, and the UTC day: once per network, page kind, store and day, sent by the page itself as a beacon to POST /out. The link is the store\'s own and unchanged, no redirect; the address, the product page and anything about the person are never kept.';
+export const DEAL_OUT_RULE = 'A click on a store link of the price check page for people (GET /deal?url=… opened in a browser) or of a buy page (/buy/<need>, since 3.133) is counted by the store\'s host, the page it came from, whether it was the button on top or a checkout link, and the UTC day: once per network, page kind, store and day, sent by the page itself as a beacon to POST /out. The link is the store\'s own and unchanged, no redirect; the address, the product page and anything about the person are never kept.';
 
 const HOST = /^(?=.{3,120}$)[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)+$/;
 
@@ -50,7 +50,7 @@ export function outFromPage(m) {
   return !!m.self && m.origin === m.self && !!ref && ref.origin === m.self && /^\/deal\/?$/.test(ref.pathname);
 }
 
-// (since 3.132) the same beacon from a buy page: the same rule, with a buy page of the sea as its Referer instead of /deal
+// (since 3.133) the same beacon from a buy page: the same rule, with a buy page of the sea as its Referer instead of /deal
 export function outFromBuy(m) {
   let ref = null; try { ref = m?.referer ? new URL(String(m.referer)) : null; } catch { ref = null; }
   if (!ref || !DEAL_OUT.buyPage.test(ref.pathname)) return false;
@@ -76,7 +76,7 @@ const mergeDay = (a, b) => {
   for (const src of [a, b]) {
     if (!src || typeof src !== 'object') continue;
     o.clicks += Number(src.clicks) || 0; o.top += Number(src.top) || 0; o.other += Number(src.other) || 0;
-    // a day kept before 3.132 knew only the price check page: its clicks count as clicks from there
+    // a day kept before 3.133 knew only the price check page: its clicks count as clicks from there
     o.deal += src.deal == null && src.buy == null ? Number(src.clicks) || 0 : Number(src.deal) || 0; o.buy += Number(src.buy) || 0; o.checkout += Number(src.checkout) || 0;
     for (const [h, n] of Object.entries(src.hosts || {})) if (HOST.test(h) && Number(n) > 0 && (h in o.hosts || Object.keys(o.hosts).length < DEAL_OUT.hosts)) o.hosts[h] = (o.hosts[h] || 0) + Number(n);
   }
