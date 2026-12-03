@@ -22,7 +22,7 @@ import { lesbarOf } from './orderh.mjs';
 const FEED = new Set(['read', 'whale', 'brevet', 'seal', 'buoy', 'path', 'knock', 'enter', 'answer', 'ask', 'tide', 'job', 'job_done', 'note', 'mark', 'reflex', 'learn', 'course', 'outcome']);
 export const TAG = /^[a-z0-9]{4,12}$/;
 
-// (since 3.142) the age after which a kept site check is read again
+// (since 3.145) the age after which a kept site check is read again
 export const CHECK_FRESH_H = 24;
 export function createLens(h) {
   const { kv, update, api, living, SeaError, allow, clean, strip, now, https, sha, emit, DAY, shopAll } = h;
@@ -67,7 +67,7 @@ export function createLens(h) {
     async check(q, ctx, { cachedOnly = false } = {}) {
       const host = safeHost(clean(q, 300) || '');
       if (!host) throw new SeaError('INVALID_ARGUMENT', 'type a website, for example example.com');
-      // (since 3.142, "Note 10") a kept check says its age; one older than CHECK_FRESH_H hours is read again unless only the cache was asked
+      // (since 3.145, "Note 10") a kept check says its age; one older than CHECK_FRESH_H hours is read again unless only the cache was asked
       const hit = (await kv.get(`check:${host}`)) || (await kv.get(`webcheck:${host}`)), age = hit?.at ? Math.max(0, (Date.parse(now()) - Date.parse(hit.at)) / 3600e3) : null;
       // (the app door answers as before while it is under review, tools/legal-proof.mjs)
       if (hit && (cachedOnly || ctx?.app || age == null || age <= CHECK_FRESH_H)) return { ...hit, cached: true, ...(age != null && !ctx?.app ? { age_hours: Math.round(age * 10) / 10 } : {}), offers: await lens.offers() };

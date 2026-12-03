@@ -348,7 +348,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       const understood = strip({ budget: ask.budget, currency: ask.currency, region: ask.region, size: c.size, colour: c.colour, for: c.for, topic });
       const traces = products.length ? await traceMap() : {};
       const standing = (p) => { const t = traces[p.entry || (p.storeHost ? `urn:air:${p.storeHost}:ucp:store` : '')]; return t ? { worked: t.w || 0, partly: t.p || 0, failed: t.f || 0 } : null; };
-      // (since 3.142) the app door answers as before while it is under review: the decision is made frozen there (node/decide.mjs)
+      // (since 3.145) the app door answers as before while it is under review: the decision is made frozen there (node/decide.mjs)
       const frozen = ctx?.app ? { frozen: true } : {};
       let decision0 = products.length ? decide(products, { ...understood, ...frozen }, standing) : undefined;
       // (since 3.95) a pick of another kind of item than the one asked for (a sound book for "e-reader") gives way when offers of

@@ -11,7 +11,7 @@ import { briefFor } from './brief.mjs';
 import { uncommission } from './commission.mjs';
 
 export const BRAIN = { halfLifeDays: 30, tokCap: 300, notesPerPath: 8, mindNotes: 300, mindNoteLen: 600, layPerHour: 40, ratePerHour: 120, minds: 400 * 86400, placeScore: 40 };
-// (since 3.142, "Note 10") a course in the answer of think names a chance of success only when agents' outcomes stand behind it.
+// (since 3.145, "Note 10") a course in the answer of think names a chance of success only when agents' outcomes stand behind it.
 // Without one, expect and interval are null and the course says it is unproven; what the lighthouse's model makes of its prior and
 // the sea's own probes stands apart under model, named as such (the course tool keeps its agreed interface, node/lighthouse.mjs)
 export function honestCourse(c) {
@@ -105,7 +105,7 @@ export function createBrain(h) {
         const snap = !forIndex ? null : (await kv.get(`tide:${slugOf(q)}`)) || (await kv.get(`tide:${slugOf(t.join(' '))}`));
         if (snap?.url) cand.push(strip({ to: snap.url, title: `${snap.title} — ${snap.price} ${snap.currency} at ${snap.store}`, kind: 'shop', from: 'the current', asOf: snap.t }));
         const routes = ctx?.readOnly || !forIndex ? [] : await api.routes(t.join(' ') || q, undefined, 6).catch(() => []);
-        // (since 3.142, "Note 10") only places the index finds fitting (score at least BRAIN.placeScore): a coffee company is no
+        // (since 3.145, "Note 10") only places the index finds fitting (score at least BRAIN.placeScore): a coffee company is no
         // place for "company website", it shared one word
         for (const e of routes) { if (!ctx?.app && (Number(e.score) || 0) < BRAIN.placeScore) continue; const ep = (e.endpoints || [])[0], u = https(e.url) || https(typeof ep === 'string' ? ep : ep?.url); if (u && !cand.some((c) => c.to === u)) cand.push(strip({ to: u, title: e.displayName, kind: e.kind, from: 'the open index', pay: e.pay })); }
         // websites from the Atlas: each with its own search link, already filled with the task
@@ -180,7 +180,7 @@ export function createBrain(h) {
       const ok = !(a.worked === '0' || a.worked === 0 || a.worked === false || a.worked === 'false' || a.outcome === 'failed');
       const k = `brain:r:${p0.id}:${await ipKey(ctx)}`;
       if (await kv.get(k)) return { path: view(p0), note: 'counted already today from here' };
-      // (since 3.142) a path is confirmed by another agent, never by the one who laid it (the two-party rule, node/value.mjs)
+      // (since 3.145) a path is confirmed by another agent, never by the one who laid it (the two-party rule, node/value.mjs)
       if (!ctx?.app && await kv.get(`brain:laid:${p0.id}:${await ipKey(ctx)}`)) return { path: view(p0), counted: false, note: 'this path was laid from here today: another agent has to confirm it. Your rating was not counted.' };
       await kv.set(k, 1, DAY);
       const me = a.by ? await resident(a.by, a.pass) : null;
@@ -200,7 +200,7 @@ export function createBrain(h) {
       await allow(ctx, 'lay', BRAIN.layPerHour, 3600);
       const me = a.by ? await resident(a.by, a.pass) : null;
       const { path, fresh } = await lay({ task: a.q ?? a.task, to: a.to ?? a.url, title: a.title, kind: clean(a.kind, 20), note: a.note, laidBy: me ? 'resident' : 'visitor', by: me?.name, maker: me?.agent });
-      // (since 3.142, "Note 10") the network that laid a path cannot confirm it the same day: the day's key of the rating, kept a day
+      // (since 3.145, "Note 10") the network that laid a path cannot confirm it the same day: the day's key of the rating, kept a day
       if (fresh && !ctx?.own) await kv.set(`brain:laid:${path.id}:${await ipKey(ctx)}`, 1, DAY);
       if (fresh) await emit({ type: 'path', by: me?.agent, name: me?.name || 'a visitor', text: `new path: ${path.task} → ${new URL(path.to).hostname}`, url: path.to });
       return { path: view(path), fresh };

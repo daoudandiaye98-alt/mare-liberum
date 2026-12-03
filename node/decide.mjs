@@ -7,7 +7,7 @@
 const CUR = { '€': 'EUR', eur: 'EUR', euro: 'EUR', euros: 'EUR', '$': 'USD', usd: 'USD', dollar: 'USD', dollars: 'USD', '£': 'GBP', gbp: 'GBP', pound: 'GBP', pounds: 'GBP', chf: 'CHF', '¥': 'JPY', jpy: 'JPY', yen: 'JPY', cad: 'CAD', aud: 'AUD', sek: 'SEK', dkk: 'DKK', pln: 'PLN' };
 const PLACE = { germany: 'DE', deutschland: 'DE', austria: 'AT', österreich: 'AT', switzerland: 'CH', schweiz: 'CH', france: 'FR', spain: 'ES', italy: 'IT', netherlands: 'NL', belgium: 'BE', poland: 'PL', sweden: 'SE', denmark: 'DK', norway: 'NO', ireland: 'IE', portugal: 'PT', uk: 'GB', 'united kingdom': 'GB', england: 'GB', britain: 'GB', usa: 'US', 'united states': 'US', america: 'US', canada: 'CA', mexico: 'MX', australia: 'AU', 'new zealand': 'NZ', japan: 'JP', singapore: 'SG', india: 'IN' };
 const CUR_OF = { DE: 'EUR', AT: 'EUR', FR: 'EUR', ES: 'EUR', IT: 'EUR', NL: 'EUR', BE: 'EUR', IE: 'EUR', PT: 'EUR', CH: 'CHF', GB: 'GBP', US: 'USD', CA: 'CAD', AU: 'AUD', JP: 'JPY', SE: 'SEK', DK: 'DKK', PL: 'PLN', NO: 'NOK', NZ: 'NZD', MX: 'MXN', SG: 'SGD', IN: 'INR' };
-// (since 3.142, "Note 10") approximate rates to compare a budget across currencies and to spot a lure price: what one unit is in
+// (since 3.145, "Note 10") approximate rates to compare a budget across currencies and to spot a lure price: what one unit is in
 // USD, a fixed table named as approximate in every answer that uses it; never a price the sea quotes as its own
 export const FX_USD = Object.freeze({ USD: 1, EUR: 1.08, GBP: 1.26, CHF: 1.12, CAD: 0.72, AUD: 0.65, NZD: 0.59, JPY: 0.0066, SEK: 0.094, DKK: 0.145, NOK: 0.092, PLN: 0.25, MXN: 0.055, SGD: 0.74 });
 export const convert = (amount, from, to) => { const a = FX_USD[String(from || '').toUpperCase()], b = FX_USD[String(to || '').toUpperCase()], v = Number(amount); return a && b && Number.isFinite(v) ? v * a / b : null; };
@@ -46,7 +46,7 @@ export function decide(products, c = {}, standingOf = () => null) {
     const m = [];
     if (p.inStock === false) m.push('out of stock');
     if (c.budget != null && c.currency && p.currency === c.currency && p.price > c.budget) m.push(`over budget ${c.budget} ${c.currency}`);
-    // (since 3.142) an offer in another currency is held to the budget at the approximate rate (3 % leeway for the rate)
+    // (since 3.145) an offer in another currency is held to the budget at the approximate rate (3 % leeway for the rate)
     else if (!c.frozen && c.budget != null && c.currency && p.currency !== c.currency) { const v = convert(p.price, p.currency, c.currency); if (v != null && v > c.budget * 1.03) m.push(`over budget ${c.budget} ${c.currency} (about ${Math.round(v)} ${c.currency} at an approximate rate)`); }
     if (c.size && Array.isArray(p.sizes) && p.sizes.length && !p.sizes.some((s) => String(s).toUpperCase().replace(',', '.').includes(c.size))) m.push(`size ${c.size} not listed`);
     if (c.colour && !String(p.title).toLowerCase().includes(c.colour) && /black|white|blue|red|green|grey|gray|navy|pink|beige|brown/i.test(p.title)) m.push(`colour ${c.colour} not in title`);
@@ -64,7 +64,7 @@ export function decide(products, c = {}, standingOf = () => null) {
   const partly = want.length && named.length < 2 ? fitAll.filter(some) : [];
   if (want.length && fitAll.length && named.length < 2 && !partly.length) return { pick: null, rule: RULE, considered: list.length, unmatched: true, returned: fitAll.slice(0, 3).map((x) => slim(x.p)), note: `no offer names a word of the need ("${String(c.topic).slice(0, 80)}"): the stores returned other things for it, listed under returned and never picked. Say the need in other words (the name of the thing, in English) or call it into the sea and wait for answers` };
   const fit0 = named.length >= 2 ? named : partly.length ? partly : fitAll;
-  // (since 3.142) the lure guard: among offers that name the need, one far below the others is never the pick; it stays as a caution
+  // (since 3.145) the lure guard: among offers that name the need, one far below the others is never the pick; it stays as a caution
   const usd = (x) => convert(x.p.price, x.p.currency, 'USD'), priced = fit0.map(usd).filter((v) => v != null).sort((a, b) => a - b);
   const median = priced.length >= LURE.min ? priced[Math.floor((priced.length - 1) / 2)] : null;
   const lured = median && !c.frozen ? fit0.filter((x) => { const v = usd(x); return v != null && v < LURE.share * median; }) : [];
@@ -79,7 +79,7 @@ export function decide(products, c = {}, standingOf = () => null) {
     const prices = byCur[x.p.currency], lo = Math.min(...prices), hi = Math.max(...prices);
     const rel = 1 - x.i / Math.max(1, list.length), rate = x.p.rating ? Math.min(x.p.rating, 5) / 5 : 0.8, cheap = hi > lo ? 1 - (x.p.price - lo) / (hi - lo) : 1;
     const st = standingOf(x.p) || null, trace = st ? Math.max(-0.3, Math.min(0.15, 0.05 * (st.worked || 0) - 0.15 * (st.failed || 0))) : 0;
-    // (since 3.142) a store that prices in the currency of the place asked for is likelier to ship there: a small lift, stated
+    // (since 3.145) a store that prices in the currency of the place asked for is likelier to ship there: a small lift, stated
     const local = !c.frozen && c.region && CUR_OF[c.region] && x.p.currency === CUR_OF[c.region] ? 0.08 : 0;
     return { ...x, st, score: round(0.45 * rel + 0.3 * rate + 0.25 * cheap + trace + local), parts: { relevance: round(rel), rating: round(rate), price: round(cheap), traces: round(trace), ...(local ? { local } : {}) } };
   }).sort((a, b) => b.score - a.score);
@@ -100,7 +100,7 @@ export function decide(products, c = {}, standingOf = () => null) {
     sameItemElsewhere: elsewhere.length ? elsewhere : undefined, alternatives: scored.slice(1, 4).map((x) => slim(x.p)), considered: list.length, fitting: pool.length,
     confidence: round(Math.max(0.1, Math.min(1, 0.4 + 0.1 * Math.min(pool.length, 4) + (best.p.rating ? 0.1 : 0) + (best.st?.worked ? 0.1 : 0) - (away ? 0.15 : 0) - (!c.frozen && want.length > 1 && !names(best) ? 0.15 : 0)))), rule: c.frozen ? RULE0 : RULE };
 }
-// c.frozen: the app door /mcp/app answers as before 3.142 while it is under review (its answers stay byte for byte, tools/legal-proof.mjs)
+// c.frozen: the app door /mcp/app answers as before 3.145 while it is under review (its answers stay byte for byte, tools/legal-proof.mjs)
 const RULE0 = 'score = 0.45 relevance (stores\' own order) + 0.30 rating + 0.25 price (cheapest fitting = 1) + traces (+0.05 per worked, -0.15 per failed, capped); offers that miss a stated limit do not compete';
 const RULE = 'score = 0.45 relevance (stores\' own order) + 0.30 rating + 0.25 price (cheapest fitting = 1) + traces (+0.05 per worked, -0.15 per failed, capped) + 0.08 when the store prices in the currency of the place asked for; offers that miss a stated limit do not compete (a budget in another currency at an approximate rate); an offer below 35 % of the median of three or more offers that name the need is a caution, never the pick; confidence falls when the pick is priced outside the place asked for or names only part of the need';
 export const slim = (p) => Object.fromEntries(Object.entries({ title: p.title, price: p.price, currency: p.currency, inStock: p.inStock, rating: p.rating, store: p.store, storeHost: p.storeHost, url: p.url, checkout: p.checkout, sizes: p.sizes, promoted: p.promoted, commission: p.commission, market: p.market, entry: p.entry || (p.storeHost ? `urn:air:${p.storeHost}:ucp:store` : undefined) }).filter(([, v]) => v !== undefined && v !== null && v !== ''));
