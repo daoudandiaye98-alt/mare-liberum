@@ -8,10 +8,12 @@
 //   price_usd   what one call costs: 0 for a free door, the place's own x402 price read first-hand, else null (unknown)
 //   tasks_7d    distinct tasks that led agents to its domain in 7 days (counted since 3.146)
 //   competence  the task's field (authority, infrastructure, science, commerce: by its words) against the place's: a specialist
-//               of the field stands before a general or social source
+//               of the field stands before an outsider, an outsider before a general or social source
 // value = score × (0.5 + p) × competence ÷ (1 + 10 × price_usd). Pure functions: no store, no network.
 
-export const SUCCESS = Object.freeze({ prior: 0.5, costWeight: 10, specialist: 1.25, generalist: 0.8, msKeep: 15 });
+// (since 3.146.1) a place of no or another field counts 0.7 in a task of a field (an outsider: popularity alone does not lift it
+// above a specialist; agents' reports do, through p), a general or social source 0.5
+export const SUCCESS = Object.freeze({ prior: 0.5, costWeight: 10, specialist: 1.25, outsider: 0.7, generalist: 0.5, msKeep: 15 });
 
 // the four fields of the order, by the words of a task and the names and addresses of a place (a heuristic, named as one)
 export const FIELDS = Object.freeze({
@@ -46,13 +48,14 @@ export function placeField(c) {
   for (const [id, f] of Object.entries(FIELDS)) { const n = f.place.filter((p) => t.includes(p)).length; if (n > hits) { best = id; hits = n; } }
   return best;
 }
-// specialist: the place's field is the task's; generalist: a general source for a task of a field; else none (no factor)
+// specialist: the place's field is the task's; generalist: a general or social source for a task of a field; outsider: any other
+// place for a task of a field; a task of no field: no factor
 export function competenceOf(task, c) {
   if (!task) return { task_field: null, place_field: placeField(c), standing: 'no field', factor: 1 };
   const pf = placeField(c);
   if (pf === task.id) return { task_field: task.id, place_field: pf, standing: 'specialist', factor: SUCCESS.specialist };
   if (pf === 'general') return { task_field: task.id, place_field: pf, standing: 'generalist', factor: SUCCESS.generalist };
-  return { task_field: task.id, place_field: pf, standing: 'other', factor: 1 };
+  return { task_field: task.id, place_field: pf, standing: 'outsider', factor: SUCCESS.outsider };
 }
 
 // what is measured about one path. c: { signals: { walks, worked, failed }, tests: { runs, opened, ms }, priceUsd, free, host7: { walks_7d, tasks_7d } }
@@ -71,4 +74,4 @@ export function successOf(c) {
 }
 // the order: what fits (score) × the chance it works × the competence ÷ what it costs; unmeasured counts as the prior
 export const valueOf = (score, s, comp) => r3((Number(score) || 0) * (0.5 + (s.p ?? SUCCESS.prior)) * (comp?.factor || 1) / (1 + SUCCESS.costWeight * (s.price_usd || 0)));
-export const RULE = `value = score × (0.5 + p) × competence ÷ (1 + ${SUCCESS.costWeight} × price per call in USD); p = (k + 1) / (n + 2) over what agents reported (worked of worked and failed), else over the sea's own openings of a door, else unmeasured (0.5 in the order only, p null in the answer); competence ${SUCCESS.specialist} for a specialist of the task's field (authority, infrastructure, science, commerce, by its words), ${SUCCESS.generalist} for a general or social source, else 1`;
+export const RULE = `value = score × (0.5 + p) × competence ÷ (1 + ${SUCCESS.costWeight} × price per call in USD); p = (k + 1) / (n + 2) over what agents reported (worked of worked and failed), else over the sea's own openings of a door, else unmeasured (0.5 in the order only, p null in the answer); competence (in a task of a field: authority, infrastructure, science, commerce, by its words) ${SUCCESS.specialist} for a specialist of the field, ${SUCCESS.outsider} for a place of no or another field, ${SUCCESS.generalist} for a general or social source; 1 in a task of no field`;
