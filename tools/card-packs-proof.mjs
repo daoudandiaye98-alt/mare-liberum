@@ -87,9 +87,9 @@ await proof('(3.135) the six lines count the card sales as money: three paid (0.
 let LINK = null;
 await proof('(3.135) "method":"link": one call, 201 with the order (awaiting_payment) and the Stripe payment link itself; with a key the link names it', async () => {
   const a = await call('/api/buy', { method: 'POST', body: { sku: 'micro_pack_1000', method: 'link' } }); assert.equal(a.status, 201, a.text.slice(0, 200));
-  assert.match(a.j.order_id, /^ord_/); assert.equal(a.j.status, 'awaiting_payment'); assert.ok(a.j.url.startsWith(`${OFFER.micro}?client_reference_id=`), a.j.url); assert.equal(a.j.price.usd, 0.99); assert.match(a.j.booked, /new key/);
+  assert.match(a.j.order_id, /^ord_/); assert.equal(a.j.status, 'awaiting_payment'); assert.ok(a.j.url.startsWith(`${OFFER.micro}?client_reference_id=`), a.j.url); assert.equal(a.j.price.usd, 0.99); assert.match(a.j.booked, /this key/); assert.match(a.j.key, /^mls_/, '(3.153) a key in the same answer');
   const k = await newKey('192.0.2.77'); const b = await call('/api/buy', { method: 'POST', body: { sku: 'paths_500', method: 'link' }, key: k }); assert.equal(b.status, 201, b.text.slice(0, 200));
-  assert.ok(b.j.url.startsWith(`${OFFER.paths500}?client_reference_id=`)); assert.match(b.j.booked, /key you sent/);
+  assert.ok(b.j.url.startsWith(`${OFFER.paths500}?client_reference_id=`)); assert.match(b.j.booked, /this key/);
   LINK = { key: k, kid: (await keyState(k)).id, order: b.j.order_id, ref: b.j.url.split('client_reference_id=')[1] };
   const s = await call('/api/buy', { method: 'POST', body: { sku: 'seat_30d', method: 'link' } }); assert.equal(s.status, 201); assert.ok(s.j.url.startsWith(`${OFFER.seat}?client_reference_id=`));
 });

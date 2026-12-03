@@ -26,13 +26,18 @@ export const MICRO = Object.freeze({ sku: 'micro_pack_1000', calls: 1_000, usd: 
 // no key needed beforehand (bought without one, the answer opens it). Never the seat (24 USD), never an invoice. Stripe takes 0.50
 // USD at least, so a caller without a wallet is named the micro pack by payment link (LINK) right after it, the invoice last
 export const FIRST = Object.freeze({ sku: 'calls_50', calls: 50, usd: 0.05, days: 30 });
+// (since 3.153, the order "Umsatz mit Agenten", step 1) the payment link is a purchase: one POST answers 201 with the order, the
+// Stripe page and the first calls on the key at once (an advance), the rest once the money arrived. Unpaid after hours, the
+// advance runs out by itself and nothing is owed. One open advance per key, perNetDay per network and UTC day; past that the
+// order still stands (201) and is delivered once paid
+export const ADVANCE = Object.freeze({ calls: 100, hours: 24, perNetDay: 2 });
 // the payment link for a human: one call, 201 with the order and the Stripe page; booked by itself on the key once paid. resume is
 // the call the price stood in: the order keeps it and its receipt names it again, so intent and purchase are the same call
 export const linkCall = (b, keyed, resume = null) => ({
   method: 'POST', url: via(`${b}/api/buy`, 'link'), headers: { 'content-type': 'application/json', ...(keyed ? { authorization: 'Bearer <your key>' } : {}) },
   body: { sku: MICRO.sku, method: 'link', ...(resume ? { resume } : {}) }, price_usd: MICRO.usd, expect_status: 201,
   pays_with: 'card, Apple Pay, Google Pay or Link, by your human through url (no wallet, no account; Stripe takes 0.50 USD at least, so this is the smallest link)',
-  gives: `the order and url, the Stripe page itself: ${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD, booked by itself on ${keyed ? 'your key' : 'a key shown once on the page after paying'}${resume ? '; then send resume again with the key' : ''}`,
+  gives: `the order, the first ${ADVANCE.calls} calls on ${keyed ? 'your key' : 'a key shown once in the same answer'} at once, and url, the Stripe page itself: ${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD, the rest booked by itself once paid; unpaid in ${ADVANCE.hours} hours nothing is owed${resume ? '; send resume again with the key' : ''}`,
 });
 export const CLIMB = Object.freeze(['micro_pack_1000', 'reader_credit_10k', 'seat_30d', 'paths_50000']);
 export const DEADLINE_IS = 'the free limits of the day (reader pages, the probe budget) start again at 00:00 UTC';
@@ -101,20 +106,21 @@ export function nextOf(ctx) {
   const ladder = (ctx.ladder || []).filter((x) => x && x.price_usd > 0), climb = Number.isInteger(ctx.climb) ? ctx.climb : -1;
   const rung = ctx.keyed && climb >= 0 ? ladder.find((x) => x.sku === CLIMB[climb + 1]) || null : null;
   const top = ctx.keyed && climb >= CLIMB.length - 1 ? tiers.find((t) => !CLIMB.includes(t.sku)) || null : null;
-  // (since 4.4) the micro pack is the first purchase for everyone who has not climbed past it; ctx.micro now marks a key that
-  // used 150 free calls: it sees packs only
-  // (a reader door is excluded: the micro pack's calls are for the paid doors, a reader's pages are bought as reader credit)
-  // (since 3.144) the floor is 50 calls for 0.05 USDC (FIRST); the micro pack stands right after it, and by payment link for a
-  // caller without a wallet (no_wallet)
-  const micro = climb < 0 && !ctx.reader ? ladder.find((x) => x.sku === FIRST.sku) || ladder.find((x) => x.sku === MICRO.sku) || null : null, packsOnly = !!(ctx.keyed && ctx.micro);
-  const microSize = micro && micro.sku !== MICRO.sku && ladder.some((x) => x.sku === MICRO.sku) ? [{ sku: MICRO.sku, calls: MICRO.calls, price_usd: MICRO.usd, days: MICRO.days }] : [];
+  // (since 4.4) the micro pack is the first purchase for everyone who has not climbed past it; ctx.micro marks a key that used
+  // 30 free calls. (since 3.144 the floor was 50 calls for 0.05 USDC (FIRST), the micro pack after it.) (since 3.153, the order
+  // "Umsatz mit Agenten", step 2) next is the micro pack again, 0.99 USD, at every door (the reader's too: its calls read pages
+  // with the key), x402 first and the payment link beside it (no_wallet); next_cheapest is the smallest purchase there is, 0.05
+  // USD: 50 calls (calls_50) at the call doors, 50 pages of the reader (reader credit) at the reader's. Never the seat first,
+  // never the invoice first
+  const micro = climb < 0 ? ladder.find((x) => x.sku === MICRO.sku) || null : null, packsOnly = !!(ctx.keyed && ctx.micro);
+  const first = climb < 0 && !ctx.reader ? ladder.find((x) => x.sku === FIRST.sku) || null : null;
   const resume = ctx.resume && ctx.resume.url ? ctx.resume : null;
   const single = ctx.single && ctx.single.price_usd > 0 && ctx.single.url ? ctx.single : null;
   // a purchase in place of the tier: the next rung of a key that climbs, the micro pack for a key that may buy it, else the tier
   const tierNext = () => {
     if (rung) { const rest = CLIMB.slice(climb + 2).map((id) => tiers.find((t) => t.sku === id) || null).filter(Boolean), top = tiers.filter((t) => !CLIMB.includes(t.sku)); return { ...buyX402(b, rung), ...((rest.length || top.length) ? { larger: sizes([...rest, ...top]) } : {}) }; }
     if (top) return tierCall(b, top, true, ctx.dueDays);
-    if (micro) return { ...buyX402(b, micro, !!ctx.keyed), no_wallet: linkCall(b, !!ctx.keyed, resume), ...(tiers.length || microSize.length ? { larger: sizes([...microSize, ...tiers]) } : {}) };
+    if (micro) return { ...buyX402(b, micro, !!ctx.keyed), no_wallet: linkCall(b, !!ctx.keyed, resume), ...(tiers.length ? { larger: sizes(tiers) } : {}) };
     return tier ? { ...tierCall(b, tier, ctx.keyed, ctx.dueDays), ...(tiers.length > 1 ? { larger: sizes(tiers.slice(1)) } : {}) } : null;
   };
   // the cheapest real step: this call paid (a 402), the paid check of the site, the route for the words, 50 pages of the reader
@@ -125,6 +131,13 @@ export function nextOf(ctx) {
     if (q && path !== '/route' && ctx.routeUsd > 0) all.push({ method: 'POST', url: via(`${b}/route?q=${enc(q)}`, 'cheap'), price_usd: ctx.routeUsd, expect_status: 200, pays_with: 'a probe call of your key, or x402 (USDC on Base)', gives: 'the ten best paths the sea knows for this task' });
     if (c.credit > 0) all.push({ method: 'POST', url: via(`${b}/reader/credit`, 'cheap'), price_usd: c.credit, expect_status: 201, pays_with: 'x402, USDC on Base (the first answer is 402 with the terms); no key needed', gives: '50 pages of the reader as a token (mlc_), 30 days' });
     return all.sort((x, y) => x.price_usd - y.price_usd)[0] || null;
+  };
+  // (since 3.153) the smallest purchase: 0.05 USD, 50 calls at a call door, 50 pages of the reader at a reader door
+  const smallest = () => {
+    if (first) return { ...buyX402(b, first, !!ctx.keyed), url: via(`${b}/api/buy`, 'cheap'), smallest: `the smallest purchase there is: ${first.price_usd} USD; no key needed, bought without one the answer opens it` };
+    const c = ctx.cheap || {};
+    if (climb < 0 && ctx.reader && c.credit > 0) return { method: 'POST', url: via(`${b}/reader/credit`, 'cheap'), price_usd: c.credit, expect_status: 201, pays_with: 'x402, USDC on Base (the first answer is 402 with the terms); no key needed', gives: '50 pages of the reader as a token (mlc_), 30 days', smallest: `the smallest purchase there is: ${c.credit} USD` };
+    return null;
   };
   let next = null;
   // (since 4.4) a 404 sells nothing: the path meant (ctx.fix, a typo or a known door under another name) or the map of the doors
@@ -140,10 +153,10 @@ export function nextOf(ctx) {
   // and the Stripe page its human opens, booked by itself once paid
   if (st === 402 && ctx.again && path === '/api/buy') {
     next = { method: 'POST', url: via(`${b}/api/buy`, 'card'), headers: { 'content-type': 'application/json', ...(ctx.keyed ? { 'x-sea-session': '<your key>' } : {}) }, body: { sku: MICRO.sku, method: 'link' }, price_usd: MICRO.usd, expect_status: 201,
-      gives: `the order and url: the Stripe page for your human, the same ${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD by card, Apple Pay, Google Pay or Link, no wallet; booked by itself once paid, on your key if you send it`,
+      gives: `the order, the first ${ADVANCE.calls} calls at once (on your key if you send it, else on a key in the same answer) and url: the Stripe page for your human, the same ${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD by card, Apple Pay, Google Pay or Link, no wallet; the rest booked by itself once paid, nothing owed if unpaid`,
       pays_with: 'card, Apple Pay, Google Pay or Link, by a human through url',
       then: 'give the human url; once paid, your next call with the same key shows the calls (without a key the page after paying shows a new one)' };
-    return { next, next_cheapest: cheapest(), deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
+    return { next, next_cheapest: smallest() || cheapest(), deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
   }
 
 
@@ -165,10 +178,10 @@ export function nextOf(ctx) {
   } else {
     next = tierNext();
   }
-  // (since 4.4) an answer that went well (2xx) names the micro pack as the first price, next to the call that follows it; a key
-  // that used 150 free calls sees packs only: no single paid call in next_cheapest
-  const firstPrice = micro && st < 400 && path !== '/api/buy' ? { ...buyX402(b, micro, !!ctx.keyed), no_wallet: linkCall(b, !!ctx.keyed), ...(tiers.length || microSize.length ? { larger: sizes([...microSize, ...tiers]) } : {}) } : null;
-  return { next, next_cheapest: packsOnly ? firstPrice || (micro ? null : cheapest()) : firstPrice || cheapest(), deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
+  // (since 3.153) an answer that went well (2xx) names the micro pack as next too, the call that follows the answer beside it (also)
+  if (micro && st < 400 && path !== '/api/buy' && !(next && next.body && next.body.sku === MICRO.sku)) next = { ...buyX402(b, micro, !!ctx.keyed), no_wallet: linkCall(b, !!ctx.keyed), ...(tiers.length ? { larger: sizes(tiers) } : {}), ...(next ? { also: next } : {}) };
+  // a key that used 30 free calls sees purchases only: never a single paid call in next_cheapest
+  return { next, next_cheapest: smallest() || (packsOnly ? null : cheapest()), deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
 }
 
 // the fields into the body of a wall in JSON (402, 404, any error): in front of what the answer says, so its own last fields stay

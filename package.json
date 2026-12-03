@@ -112,6 +112,7 @@
     "proof:erfolg": "node tools/erfolg-proof.mjs",
     "proof:offene": "node tools/offene-proof.mjs",
     "proof:fixkit": "node tools/fixkit-proof.mjs",
+    "proof:umsatz": "node tools/umsatz-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {
