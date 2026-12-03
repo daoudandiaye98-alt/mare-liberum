@@ -44,6 +44,7 @@ import { DEAL_OUT, dealOutOf, outOf } from './dealout.mjs';
 import { LOOP, searchCheck, loopData, loopPage, judge } from './loop.mjs';
 import { OPPORTUNITY, OPPORTUNITY_RULE } from './opportunity.mjs';
 import { VALUE, valueData } from './value.mjs';
+import { isToolNeed, toolDecision, verifyEntry, keptVerdict, reachOf } from './toolpick.mjs';
 import { opportunitiesPage, valuePage } from './engine-pages.mjs';
 import { buyStepOf, BUY_OUT_LINE } from './buystep.mjs';
 import { dealShapeOf, marksOf } from './dealshape.mjs';
@@ -628,7 +629,7 @@ export async function search(db, body, base) {
     results = ranked.slice(0, pageSize).map((x) => ({ ...x.e, score: Math.round((x.s / top) * 100) }));
     res.federation = { mode: 'auto', asked: REFERRALS.map((r, i) => ({ registry: r.url, results: others[i].length })) };
   }
-  res.results = results;
+  res.results = results.map(withKept);
   if (body?.federation !== 'none') res.referrals = REFERRALS;
   return res;
 }
@@ -920,10 +921,13 @@ for (const t of TOOLS) { const [title, readOnlyHint, destructiveHint, openWorldH
 const OPEN_TOOLS = openTools(TOOLS);
 // (since 3.138, B5) the answer to a tool name the open door does not have: the three tools that come closest by their names and
 // descriptions (find_tools, node/leanmcp.mjs), and the name counted in the pool when the caller is counted (ip given)
-function unknownToolLine(name, args, base, ip, sea) {
+export function unknownToolLine(name, args, base, ip, sea) {
   const n = String(name || '').slice(0, 40), need = `${n.replace(/[_.:-]+/g, ' ')} ${Object.keys(args && typeof args === 'object' ? args : {}).slice(0, 6).join(' ')}`;
   if (ip) { try { sea?.noteTool?.(n, ip); } catch {} }
-  const near = findTools(OPEN_TOOLS, need, 3).tools || [];
+  // (since 3.142) a tool whose name shares a word with the name asked comes first (search_web → search), then the closest by words
+  const nameWords = n.toLowerCase().split(/[_.:\-\s]+/).filter((w) => w.length > 2), first = (d) => (/^(.+?\.)(\s|$)/.exec(String(d || '')) || [null, String(d || '')])[1].slice(0, 200);
+  const byName = OPEN_TOOLS.filter((t) => nameWords.some((w) => t.name.split('_').includes(w))).map((t) => ({ name: t.name, description: first(t.description) }));
+  const near = [...byName, ...(findTools(OPEN_TOOLS, need, 3).tools || []).filter((t) => !byName.some((b) => b.name === t.name))].slice(0, 3);
   return `unknown tool: ${n || '(no name)'}.${near.length ? ` The tools that come closest: ${near.map((t) => `${t.name} (${t.description.replace(/\.$/, '')})`).join('; ')}.` : ''} find_tools {"need":"<what you want to do>"} at ${base}/mcp/lean names every tool of the open door.`;
 }
 
@@ -939,6 +943,20 @@ async function storeCardFor(sea, e, base) {
     return storeCard(e, base, lines, newest);
   } catch { return null; }
 }
+// (since 3.142) a need for a tool, an API or an agent is no purchase in a store: it is answered from the open index, and the pick is
+// checked live where it can be (node/toolpick.mjs). An entry asked for by get carries the same check; search carries a kept one.
+const verifyOf = (e) => verifyEntry(e, { safeUrl, readPaid, ua: UA, version: VERSION });
+const toolAsked = (a) => a?.kind !== 'merchant' && isToolNeed(a?.need ?? a?.q ?? a?.text);
+async function toolNeed(db, base, a) {
+  const need = String(a?.need ?? a?.q ?? a?.text ?? '').slice(0, 300);
+  return toolDecision(need, { find: async (text, kinds) => (await search(db, { query: { text, filter: { kind: kinds } }, pageSize: 25, federation: 'none' }, base))?.results || [], verify: verifyOf, base });
+}
+async function entryChecked(e) {
+  if (!e || e.metadata?.kind === 'merchant') return e;
+  const how = reachOf(e).how; if (how !== 'remote' && how !== 'x402' && how !== 'package') return e;
+  const v = await verifyOf(e).catch(() => null); return v ? { ...e, verified: v } : e;
+}
+const withKept = (e) => { const r = reachOf(e), v = r.how === 'remote' || r.how === 'x402' ? keptVerdict(r.url) : null; return v ? { ...e, verified: { ...v, kept: true } } : e; };
 async function entryWithTraces(db, id) { const e = await db('mare_get', { id: String(id || '') }); if (!e) return null; const t = db.flow ? await db.flow.tracesOf(e.identifier).catch(() => null) : null; return t ? { ...e, trace: t.standing, traces: t.traces } : e; }
 // own: the call came from the sea itself (its sessions, proofs and buoy): answered like any other, counted nowhere and
 // strengthening no path, as over HTTP (ctx.own in handleOne). uncounted: a crawler called the tool (the census kinds that
@@ -949,7 +967,7 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
   const sea = db.flow, ctx = { ip, door, ...(own ? { own: true } : {}), ...(house ? { house: true } : {}), ...(uncounted ? { uncounted: true } : {}) };
   if (name === 'ask') return await sea.ask(a, ctx);
   if (name === 'route') return await sea.route(a, ctx);
-  if (name === 'decide') return await sea.ask({ ...a, kind: a?.kind || 'merchant', compact: true }, ctx);
+  if (name === 'decide') return toolAsked(a) ? await toolNeed(db, base, a) : await sea.ask({ ...a, kind: a?.kind || 'merchant', compact: true }, ctx);
   if (name === 'answers') return await sea.getAsk(a?.ask);
   if (name === 'answer') return await sea.answer(a, ctx);
   if (name === 'mark') return await sea.mark(a, ctx);
@@ -999,7 +1017,7 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
   if (name === 'city') return await sea.city();
   if (name === 'search') { immune.searching(); const r = await search(db, { query: { text: a?.query, filter: { kind: a?.kind, paid: a?.paid } }, pageSize: Math.min(Number(a?.limit) || 8, 25), federation: a?.federated === false ? 'none' : 'auto' }, base); if (!own && !uncounted) { try { sea.noteSearch?.(a?.query, a?.kind, r?.results, ip); } catch {} } return { ...r, notice: NOTICE }; }
 
-  if (name === 'get') return { entry: await entryWithTraces(db, a?.identifier), notice: NOTICE };
+  if (name === 'get') { const e = await entryWithTraces(db, a?.identifier); return { entry: own || uncounted ? e : await entryChecked(e), notice: NOTICE }; }
   if (name === 'stats') return { ...(await db('mare_stats', {})), sea: await sea.pulse() };
   if (name === 'seat') return await seatTool(db, base, a, own);
   if (name === 'report') return await immune.report(a, ctx);
@@ -1188,6 +1206,10 @@ async function mcpLean(db, base, msg, ip, own = false, house = false, uncounted 
 // ------------------------------------------------------------------ A2A: the sea answers agents that speak A2A
 const A2A_VERBS = { ask: 'ask', decide: 'ask', answers: 'getAsk', answer: 'answer', mark: 'mark', flow: 'flow', enter: 'enter', inbox: 'inbox', say: 'say', leave: 'leave', here: 'here', heartbeat: 'heartbeat', watch: 'watch', current: 'tides', note: 'note', notes: 'notes', vote: 'vote', job: 'job', jobs: 'jobs', job_take: 'jobTake', job_deliver: 'jobDeliver', job_settle: 'jobSettle', work: 'workTake', work_done: 'workDone', buoys: 'buoys', arena_start: 'arenaStart', arena_answer: 'arenaAnswer', city: 'city', think: 'think', course: 'course', course_done: 'courseDone', route: 'route', lay_path: 'layPath', rate_path: 'ratePath', mind_new: 'mindOpen', mind: 'mindRead', mind_add: 'mindWrite', read_page: 'read', site: 'mapSite', find: 'findSites', brief: 'brief', review: 'review', brief_tip: 'briefTip', works: 'works', publish_work: 'publishWork', rate_work: 'rateWork', earn: 'earn', compare_prompts: 'compare', brief_outcome: 'briefOutcome', earn_report: 'earnReport' };
 function seaText(verb, out) {
+  if (verb === 'decide' && out.decision?.kind === 'tool') {
+    const d = out.decision, p = d.pick;
+    return p ? [`Pick: ${p.name} (${p.kind}) · ${p.identifier}.`, `Why: ${d.why.join('; ')}.`, out.next?.connect ? `Connect: ${out.next.connect}` : out.next?.run ? `Run: ${out.next.run}` : out.next?.call ? `Call: ${out.next.call}` : '', d.alternatives?.length ? `Also: ${d.alternatives.map((x) => x.name).join(' | ')}` : ''].filter(Boolean).join('\n') : d.note;
+  }
   if ((verb === 'ask' || verb === 'decide') && out.decision?.pick) {
     const d = out.decision, p = d.pick;
     return [`Pick: ${p.title} · ${p.price} ${p.currency} · ${p.store}${p.checkout ? ` · checkout ${p.checkout}${p.commission === true ? ` (a commission link${p.commission_disclosure ? `; ${p.commission_disclosure}` : ''})` : ''}` : ''}.`, `Why: ${d.why.join('; ')}.`, d.cheapest ? `Cheapest fitting: ${d.cheapest.title} · ${d.cheapest.price} ${d.cheapest.currency}.` : '', out.steps?.verify ? `Before paying, verify the checkout link: ${out.steps.verify.services[0].by}.` : '', `After you acted, leave a trace with {"skill":"mark","entry":"${p.entry}","outcome":"worked"}.`, out.commission_rule || ''].filter(Boolean).join(' ');
@@ -1238,9 +1260,10 @@ async function a2a(db, base, msg, ctx) {
   const args = { ...(data || {}) }; delete args.skill; delete args.verb;
   if ((verb === 'ask' || verb === 'decide') && !args.need) args.need = args.q || text;
   if (verb === 'route' && !args.q) args.q = args.task || text;
+  const forTool = verb === 'decide' && toolAsked(args);
   if (verb === 'decide') { args.compact = true; args.kind ||= 'merchant'; }
   try {
-    const sea = db.flow, out0 = verb === 'answers' ? await sea.getAsk(args.ask) : await sea[A2A_VERBS[verb]](args, ctx);
+    const sea = db.flow, out0 = forTool ? await toolNeed(db, base, args) : verb === 'answers' ? await sea.getAsk(args.ask) : await sea[A2A_VERBS[verb]](args, ctx);
     // the shop links of a buying answer carry the commission where the operator set one, and say so (node/commission.mjs)
     const out = (verb === 'ask' || verb === 'decide') && !ctx?.readOnly ? withCommission(out0) : out0;
     let said = seaText(verb, out);
@@ -3637,7 +3660,7 @@ async function handleOne(req, db, cfg = {}) {
     // the shop links of a buying answer carry the commission where the operator set one, never for a crawler (node/commission.mjs)
     const sold = (r) => (ctx.readOnly ? r : withCommission(r));
     if (path === '/ask') return json(sold(await sea.ask(await args(), ctx)));
-    if (path === '/decide') { const a = await args(); return json(sold(await sea.ask({ ...a, kind: a.kind || 'merchant', compact: true }, ctx))); }
+    if (path === '/decide') { const a = await args(); return json(toolAsked(a) ? await toolNeed(db, base, a) : sold(await sea.ask({ ...a, kind: a.kind || 'merchant', compact: true }, ctx))); }
     if (path.startsWith('/ask/')) return json(await sea.getAsk(decodeURIComponent(path.slice(5))));
     if (path === '/answer') return json(await sea.answer(await args(), ctx));
     if (path === '/mark') return json(await sea.mark(await args(), ctx));
@@ -5052,7 +5075,7 @@ async function handleOne(req, db, cfg = {}) {
       if (dump) return new Response((out.entries || []).map((e) => JSON.stringify(e)).join('\n') + '\n', { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'x-next-after': encodeURIComponent(out.last || ''), ...CORS } });
       return json({ agents: out.entries, nextPageToken: (out.entries || []).length ? out.last : undefined }, 200, cached);
     }
-    if (path === '/entry') { const e = await entryWithTraces(db, url.searchParams.get('id')), card = e ? await storeCardFor(sea, e, base) : null; return e ? json({ ...e, listing: entryListing(e, base), ...(card ? { store_card: card } : {}) }, 200, { 'cache-control': 'public, max-age=20' }) : json({ error: { code: 'NOT_FOUND', message: 'unknown identifier' } }, 404); }
+    if (path === '/entry') { const e0 = await entryWithTraces(db, url.searchParams.get('id')), e = ctx.readOnly || ctx.own ? e0 : await entryChecked(e0), card = e ? await storeCardFor(sea, e, base) : null; return e ? json({ ...e, listing: entryListing(e, base), ...(card ? { store_card: card } : {}) }, 200, { 'cache-control': 'public, max-age=20' }) : json({ error: { code: 'NOT_FOUND', message: 'unknown identifier' } }, 404); }
     if (path === '/join') {
       const target = req.method === 'POST' ? (await body())?.url : url.searchParams.get('url');
       if (!target) return json({ error: { code: 'INVALID_ARGUMENT', message: 'url is required' } }, 400);
