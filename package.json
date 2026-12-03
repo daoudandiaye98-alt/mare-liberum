@@ -101,6 +101,8 @@
     "proof:contacts": "node tools/contacts-proof.mjs",
     "proof:shop": "node tools/shop-proof.mjs",
     "proof:qr": "node tools/qr-proof.mjs",
+    "proof:rank": "node tools/rank-proof.mjs",
+    "proof:loop": "node tools/loop-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {

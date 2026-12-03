@@ -84,7 +84,19 @@ const STOP = new Set('the and for with from that this you your are can need want
 const STEPS = new Set(['read', 'verify', 'guard', 'pay', 'ship', 'compare']);
 // sha-256 of the operator's moderation key; the key itself lives with the operator only (it also opens the declarations
 // sent through the buttons of node/declare.mjs to the operator, GET /operator/declarations)
-export const MOD_KEY_SHA = '73d1eb6cf07554933abc2329084a8464a2f3cfe7f1830fc6131d38dc1f31a3ed';
+// (since 3.135, "Der Kreislauf") a store people chose from the sea's pages rises by 3·log2(1 + clicks of seven days), at most 6
+// points: below a store agents confirmed (up to 12), and never above an entry that answers the question better
+export const CHOSEN = Object.freeze({ per: 3, max: 6 });
+export const chosenLift = (n) => Math.min(CHOSEN.max, Math.round(CHOSEN.per * Math.log2(1 + Math.max(0, Number(n) || 0))));
+// (since 3.135) what a decision says about reporting back: one call after the agent bought or tried, so the next agent finds what
+// worked (the Report step of the loop); only for a pick whose store stands in the sea, else mark would answer INVALID_ARGUMENT
+export const reportOf = (base, askId, pick, entry) => (entry ? {
+  why: 'after you bought or tried: one call, and the next agent finds what worked (your trace lifts or lowers this store in the search)',
+  mcp: { tool: 'mark', arguments: { entry, ask: askId, outcome: 'worked' } },
+  http: { method: 'POST', url: `${base}/mark`, body: strip({ entry, ask: askId, outcome: 'worked', paid: pick?.price, currency: pick?.currency }) },
+  outcomes: ['worked', 'partly', 'failed'],
+} : undefined);
+export const MOD_KEY_SHA ='73d1eb6cf07554933abc2329084a8464a2f3cfe7f1830fc6131d38dc1f31a3ed';
 // two cards with the same name and endpoint are one agent: the sea shows the one that was alive last
 const living = (m) => { const best = new Map(); for (const c of Object.values(m || {})) { const k = `${String(c.name || '').toLowerCase()}|${c.endpoint || c.agent}`, o = best.get(k); if (!o || String(c.seen || c.since) > String(o.seen || o.since)) best.set(k, c); } return Object.fromEntries([...best.values()].map((c) => [c.agent, c])); };
 // a call template a resident offers for a step: https only, small, no secrets
@@ -132,7 +144,7 @@ export function memoryKv() {
 
 // route(text, {kind, limit}) -> entries from the sea · entryOf(id) -> one entry or null · base() -> public address of this node
 // seed(name) -> what the open ledger remembers ('traces' map, 'head' list); a sea that lost its live memory starts again from there
-export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB }) {
+export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen }) {
   const ledger = {}; const fromLedger = (name, empty) => { if (!(name in ledger)) { try { ledger[name] = seed?.(name) || null; } catch { ledger[name] = null; } } return ledger[name] ? structuredClone(ledger[name]) : empty; };
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
@@ -185,6 +197,17 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     return ev;
   }
   let memo = null, memoAt = 0;
+  // (since 3.135, "Der Kreislauf") the stores people chose from the sea's pages over seven days (node/dealout.mjs, chosen), read
+  // once a minute: a store people opened rises a little, at most CHOSEN.max points, beside the traces agents leave
+  let picked = null, pickedAt = 0;
+  // the report line of a decision: the store's entry in the sea, from the pick's entry or its store host (urn:air:<host>:ucp:store)
+  async function reportFor(pick, askId) {
+    if (!pick) return undefined;
+    const host = String(pick.storeHost || '').toLowerCase().replace(/^www\./, ''), id = pick.entry || (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host) ? `urn:air:${host}:ucp:store` : '');
+    const e = id ? await Promise.resolve(entryOf?.(id)).catch(() => null) : null;
+    return reportOf(String(profile || '').replace(/\/ucp\/agent\.json$/, ''), askId, pick, e?.identifier || null);
+  }
+  async function chosenMap() { if (typeof chosen !== 'function') return {}; if (!picked || Date.now() - pickedAt > 60000) { try { picked = (await chosen()) || {}; } catch { picked = {}; } pickedAt = Date.now(); } return picked; }
   async function traceMap(fresh) { if (fresh || !memo || Date.now() - memoAt > 15000) { memo = (await kv.get('traces')) || fromLedger('traces', {}); memoAt = Date.now(); } return memo; }
   const headNow = async () => (await kv.get('flow:head')) || fromLedger('head', []);
   const standing = (x) => (x ? strip({ worked: x.w || 0, partly: x.p || 0, failed: x.f || 0, lastPaid: x.paid, currency: x.paid != null ? x.cur || 'USD' : undefined, last: x.t }) : undefined);
@@ -309,7 +332,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
           const fastOut = { decision: strip({ ...decision, asOf: snap.t, minutes: Math.round(age), seenFrom: seen?.places ? `${seen.places} places (${seen.at})` : undefined }) };
           const checked = checkedDecision(fastOut, { base: base0, need, fast: true, cheap: snap.cheap, checkedAt: snap.t, minutes: age });
           if (checked.decision?.stale) await update(`decide:stale:${now().slice(0, 10)}`, 9 * DAY, (n) => (Number(n) || 0) + 1, () => true);
-          return strip({ ask: { id, need }, fast: true, decision: checked.decision, steps, live: `${base0}/decide?${new URLSearchParams({ need, fresh: '1' })}`, answers: quiet ? undefined : `GET /ask/${id}`, notice: SEA_NOTICE });
+          return strip({ ask: { id, need }, fast: true, decision: checked.decision, steps, live: `${base0}/decide?${new URLSearchParams({ need, fresh: '1' })}`, answers: quiet ? undefined : `GET /ask/${id}`, report: quiet ? undefined : await reportFor(checked.decision?.pick, id), notice: SEA_NOTICE });
         }
       }
       const [routes, before, carried] = await Promise.all([api.routes(topic, ask.kind, 6), api.remember(need, id), quiet ? [] : api.carry(ask)]);
@@ -336,7 +359,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       const join = me || quiet ? undefined : { why: 'stay in the sea: calls that match what you offer or seek come to your inbox, your traces carry your name', request: `GET ${base0}/enter?name=<your name>&seeks=${encodeURIComponent(topic).slice(0, 80)}&offers=<what you offer, optional>`, earn: `${base0}/mining` };
       if (compact && decision?.pick) decision = checkedDecision({ decision }, { base: base0, need, others: products.slice(0, 5).map(slim) }).decision;
       if (compact)
-        return strip({ ask: { id, need }, understood, decision, steps, top: products.slice(0, 5).map(slim), market, answers: `GET /ask/${id}`, join, notice: SEA_NOTICE });
+        return strip({ ask: { id, need }, understood, decision, steps, top: products.slice(0, 5).map(slim), market, answers: `GET /ask/${id}`, report: quiet ? undefined : await reportFor(decision?.pick, id), join, notice: SEA_NOTICE });
       return strip({ ask, understood, decision, steps, join, products: products.length ? products : undefined, market,
         howToBuy: products.length ? `Every product comes from the store's own endpoint. checkout opens the store's cart. To continue as an agent, call the store endpoint of the route (MCP tools search_catalog, create_cart, create_checkout) with meta["ucp-agent"].profile = "${profile}".` : undefined,
         routes, before, carriedTo: carried, answers: [],
@@ -454,7 +477,14 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     async tracesOf(id) { const x = (await traceMap())[id]; return x ? { standing: standing(x), traces: (await kv.get(`trace:${(await sha(id)).slice(0, 32)}`)) || [] } : null; },
     async standings(ids) { const m = await traceMap(), out = {}; for (const id of ids) if (m[id]) out[id] = standing(m[id]); return out; },
     // how much the traces lift or lower each entry in the ranking; the formula is public like the rest of the ranking
-    async lifts() { const m = await traceMap(), out = {}; for (const [id, x] of Object.entries(m)) { const d = Math.min(12, 4 * Math.log2(1 + (x.w || 0) + (x.p || 0) / 2)) - Math.min(16, 5 * (x.f || 0)); if (d) out[id] = Math.round(d); } return out; },
+    async lifts() {
+      const m = await traceMap(), out = {};
+      for (const [id, x] of Object.entries(m)) { const d = Math.min(12, 4 * Math.log2(1 + (x.w || 0) + (x.p || 0) / 2)) - Math.min(16, 5 * (x.f || 0)); if (d) out[id] = Math.round(d); }
+      for (const [host, n] of Object.entries(await chosenMap())) { const d = chosenLift(n); if (d) { const id = `urn:air:${host}:ucp:store`; out[id] = (out[id] || 0) + d; } }
+      return out;
+    },
+    // (since 3.135) the loop in numbers for /loop: entries the traces of agents and the choices of people move in the ranking
+    async learning() { const m = await traceMap(), c = await chosenMap(); return { traced: Object.keys(m).length, chosenStores: Object.values(c).filter((n) => chosenLift(n)).length, chosenClicks: Object.values(c).reduce((s, n) => s + Number(n || 0), 0) }; },
     // ---------------------------------------------------------------- flow: read the current of the sea
     async flow(a = {}) {
       const head = await headNow(), q = toks(a.q), type = clean(a.type ?? a.kind, 12), lim = Math.min(Math.max(Number(a.limit) || 30, 1), 200);

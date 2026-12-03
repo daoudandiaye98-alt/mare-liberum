@@ -131,6 +131,18 @@ export function createDealOut(kv, { now = () => new Date().toISOString(), key = 
     },
     // what GET /deal adds to today.people
     async today() { const s = await this.stats(); return { ...s.today, line: s.line }; },
+    // (since 3.135, "Der Kreislauf") the stores people chose over the last seven days, host → clicks (www. dropped): the search
+    // lifts them a little (node/flow.mjs, lifts). Counts only, by the same rule; nothing about a person
+    async chosen() {
+      await chain;
+      const today = now().slice(0, 10), out = {};
+      for (let i = 0; i < DEAL_OUT.days; i++) {
+        const d = new Date(Date.parse(today) - i * 86400e3).toISOString().slice(0, 10);
+        const b = mergeDay(await Promise.resolve(kv?.get(dayKey(d))).catch(() => null), pend[d]);
+        for (const [h, n] of Object.entries(b.hosts || {})) { const k = h.replace(/^www\./, ''); out[k] = (out[k] || 0) + Number(n || 0); }
+      }
+      return out;
+    },
   };
 }
 const INST = new WeakMap();
