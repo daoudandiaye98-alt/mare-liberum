@@ -142,7 +142,7 @@ if (!process.argv.includes('--no-controls')) {
       if (!txt.includes(from)) { missed++; console.log(`  FAIL control "${name}": the line to break is gone from ${f}; the control needs updating`); continue; }
       writeFileSync(fp, txt.replace(from, to));
       const r = spawnSync(process.execPath, [join(d2, 'tools/kasse-proof.mjs'), '--no-controls'], { encoding: 'utf8', timeout: 240_000 });
-      const out = `${r.stdout}${r.stderr}`, broke = (out.match(/\n  FAIL /g) || []).length;
+      const out = `\n${r.stdout}${r.stderr}`, broke = (out.match(/\n  FAIL /g) || []).length;
       if (r.status !== 0 && broke > 0) { caught++; console.log(`  ok   caught: ${name} (${broke} proof${broke === 1 ? '' : 's'} failed)`); }
       else { missed++; console.log(`  FAIL control "${name}" was not caught (exit ${r.status})`); }
     } finally { try { rmSync(d2, { recursive: true, force: true }); } catch {} }

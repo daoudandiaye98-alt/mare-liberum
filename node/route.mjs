@@ -465,18 +465,29 @@ export function createRoute(h) {
             if (txt && !/^\s*</.test(txt) && !robotsAllows(robotsGroups(txt), 'mareliberum-atlas', u.pathname + u.search).allowed) return { id: d.id, ok: false, status: 'robots' };
           } catch {}
         }
+        // (since 3.146) the time of the opening, whole: the median of the last openings is the door's latency in a route answer
+        const t1 = Date.now(); let ms = null;
         try {
           const r = await fetch(f.to, { signal: AbortSignal.timeout(d.slow ? ROUTE.slowMs : ROUTE.checkMs), redirect: 'follow', headers: { 'user-agent': UA, accept: 'application/json, application/xml;q=0.9, text/html;q=0.8, */*;q=0.5' } });
-          status = r.status; const body = (await r.text()).slice(0, 200000);
+          status = r.status; const body = (await r.text()).slice(0, 200000); ms = Date.now() - t1;
           ok = status === 200 && body.length > 80 && (d.kind === 'page' ? /<html/i.test(body) && !/captcha|verify you are human|not a bot/i.test(body.slice(0, 4000)) : !/^\s*<!doctype html|^\s*<html/i.test(body));
         } catch { status = 0; }
         // a shared pace (429) says the door is there; it neither opens nor shuts it
-        return { id: d.id, ok: status === 429 ? null : ok, status };
+        return { id: d.id, ok: status === 429 ? null : ok, status, ms };
       }));
       const seen = res.filter((r) => r && r.ok !== null);
-      if (seen.length) await update('door:live', 400 * DAY, (cur2) => { const m = { ...(cur2 || {}) }; for (const r of seen) { const old = m[r.id] || {}; m[r.id] = r.ok ? { ok: true, s: r.status, at: now() } : { ok: false, s: r.status, at: now(), n: (old.ok === false ? old.n || 1 : 0) + 1 }; } return m; }, () => true);
+      if (seen.length) await update('door:live', 400 * DAY, (cur2) => { const m = { ...(cur2 || {}) }; for (const r of seen) { const old = m[r.id] || {}; const runs = { t: (old.t ?? (old.at ? 1 : 0)) + 1, o: (old.o ?? (old.ok ? 1 : 0)) + (r.ok ? 1 : 0), ...(r.ok && Number.isFinite(r.ms) ? { ms: [...(old.ms || []), r.ms].slice(-15) } : old.ms ? { ms: old.ms } : {}) }; m[r.id] = r.ok ? { ok: true, s: r.status, at: now(), ...runs } : { ok: false, s: r.status, at: now(), n: (old.ok === false ? old.n || 1 : 0) + 1, ...runs }; } return m; }, () => true);
       return res.filter(Boolean);
     },
+    // (since 3.146) the sea's own openings of these doors: runs, opened, the last times in ms (a record from before 3.146 counts
+    // its last opening as one run), and what agents reported about them
+    async doorTests(ids = []) {
+      const [live, stats] = await Promise.all([liveAll(), statsAll().catch(() => ({}))]), out = {};
+      for (const id of ids) { const l = live[id], st = stats[id]; if (!l && !st) continue; out[id] = { ...(l ? { runs: l.t ?? 1, opened: l.o ?? (l.ok ? 1 : 0), ms: l.ms || [] } : {}), ...(st ? { walks: st.w || 0, worked: st.ok || 0, failed: st.no || 0 } : {}) }; }
+      return out;
+    },
+    // (since 3.146) how many doors carry a measurement: opened by the sea at least once, walked or rated by agents
+    async doorCounts() { const [live, stats] = await Promise.all([liveAll(), statsAll().catch(() => ({}))]); const st = Object.values(stats); return { tested: Object.keys(live).length, walked: st.filter((x) => (x.w || 0) > 0).length, rated: st.filter((x) => (x.ok || 0) + (x.no || 0) > 0).length }; },
     // the shelves and their doors, for people and for the crawlers that teach the next models
     async routeTopics() {
       const live = await liveAll(), Tb = T();
