@@ -184,7 +184,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the link the person came from kept as the kind of page', 'node/arrivals.mjs', "const door = arrivalDoor(at.path), d = now().slice(0, 10);", "const door = String(at.referer || arrivalDoor(at.path)), d = now().slice(0, 10);"],
     ['an eighth day in the last seven', 'node/arrivals.mjs', '{ length: ARRIVAL.days }', '{ length: ARRIVAL.days + 1 }'],
     ['the route forgetting to count', 'node/core.mjs', "arrivalsOf(cfg.kv || db.kv)?.count(", "void ("],
-    ['a page that changes for an arrival', 'node/core.mjs', "{ path, utm: url.searchParams.get('utm_source'), referer: hh('referer') });\n  }", "{ path, utm: url.searchParams.get('utm_source'), referer: hh('referer') });\n    if (url.searchParams.get('utm_source')) return new Response('welcome from your assistant', { status: 200, headers: { 'content-type': 'text/html' } });\n  }"],
+    ['a page that changes for an arrival', 'node/core.mjs', "{ path, utm, referer: hh('referer') });\n  }", "{ path, utm, referer: hh('referer') });\n    if (url.searchParams.get('utm_source')) return new Response('welcome from your assistant', { status: 200, headers: { 'content-type': 'text/html' } });\n  }"],
     ['the arrivals left out of /funnel.json', 'node/core.mjs', 'arrivals: await arrivalsOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, ', ''],
     ['the arrivals left out of /open.json', 'node/core.mjs', ', arrivals: () => arrivalsOf(cfg.kv || db.kv)?.stats()', ''],
     ['the line left out of llms.txt', 'site/llms.txt', 'Arrivals from an answer: a person', 'A person'],
