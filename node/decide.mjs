@@ -47,7 +47,7 @@ export function decide(products, c = {}, standingOf = () => null) {
     if (p.inStock === false) m.push('out of stock');
     if (c.budget != null && c.currency && p.currency === c.currency && p.price > c.budget) m.push(`over budget ${c.budget} ${c.currency}`);
     // (since 3.147) an offer in another currency is held to the budget at the approximate rate (3 % leeway for the rate)
-    else if (!c.frozen && c.budget != null && c.currency && p.currency !== c.currency) { const v = convert(p.price, p.currency, c.currency); if (v != null && v > c.budget * 1.03) m.push(`over budget ${c.budget} ${c.currency} (about ${Math.round(v)} ${c.currency} at an approximate rate)`); }
+    else if (c.budget != null && c.currency && p.currency !== c.currency) { const v = convert(p.price, p.currency, c.currency); if (v != null && v > c.budget * 1.03) m.push(`over budget ${c.budget} ${c.currency} (about ${Math.round(v)} ${c.currency} at an approximate rate)`); }
     if (c.size && Array.isArray(p.sizes) && p.sizes.length && !p.sizes.some((s) => String(s).toUpperCase().replace(',', '.').includes(c.size))) m.push(`size ${c.size} not listed`);
     if (c.colour && !String(p.title).toLowerCase().includes(c.colour) && /black|white|blue|red|green|grey|gray|navy|pink|beige|brown/i.test(p.title)) m.push(`colour ${c.colour} not in title`);
     if (c.for === 'women' && /\bmen'?s\b/i.test(p.title) && !/women/i.test(p.title)) m.push('made for men');
@@ -67,7 +67,7 @@ export function decide(products, c = {}, standingOf = () => null) {
   // (since 3.147) the lure guard: among offers that name the need, one far below the others is never the pick; it stays as a caution
   const usd = (x) => convert(x.p.price, x.p.currency, 'USD'), priced = fit0.map(usd).filter((v) => v != null).sort((a, b) => a - b);
   const median = priced.length >= LURE.min ? priced[Math.floor((priced.length - 1) / 2)] : null;
-  const lured = median && !c.frozen ? fit0.filter((x) => { const v = usd(x); return v != null && v < LURE.share * median; }) : [];
+  const lured = median ? fit0.filter((x) => { const v = usd(x); return v != null && v < LURE.share * median; }) : [];
   const fit = fit0.filter((x) => !lured.includes(x)), pool = fit.length ? fit : [];
   const caution = lured.length ? lured.slice(0, 3).map((x) => ({ ...slim(x.p), why: `priced at ${Math.round((usd(x) / median) * 100)} % of the median of ${priced.length} offers that name the need: a lure price or another item; check the store before paying` })) : undefined;
   if (!pool.length) return { pick: null, rule: RULE, considered: list.length, excluded: list.slice(0, 6).map((x) => ({ title: x.p.title, why: misses(x.p) })), note: 'no offer meets every stated limit; relax a limit or call again with another region' };
@@ -80,7 +80,7 @@ export function decide(products, c = {}, standingOf = () => null) {
     const rel = 1 - x.i / Math.max(1, list.length), rate = x.p.rating ? Math.min(x.p.rating, 5) / 5 : 0.8, cheap = hi > lo ? 1 - (x.p.price - lo) / (hi - lo) : 1;
     const st = standingOf(x.p) || null, trace = st ? Math.max(-0.3, Math.min(0.15, 0.05 * (st.worked || 0) - 0.15 * (st.failed || 0))) : 0;
     // (since 3.147) a store that prices in the currency of the place asked for is likelier to ship there: a small lift, stated
-    const local = !c.frozen && c.region && CUR_OF[c.region] && x.p.currency === CUR_OF[c.region] ? 0.08 : 0;
+    const local = c.region && CUR_OF[c.region] && x.p.currency === CUR_OF[c.region] ? 0.08 : 0;
     return { ...x, st, score: round(0.45 * rel + 0.3 * rate + 0.25 * cheap + trace + local), parts: { relevance: round(rel), rating: round(rate), price: round(cheap), traces: round(trace), ...(local ? { local } : {}) } };
   }).sort((a, b) => b.score - a.score);
   const best = scored[0], group = groups.find((g) => g.items.some((x) => x === best || x.p === best.p));
@@ -93,15 +93,13 @@ export function decide(products, c = {}, standingOf = () => null) {
     best.st && (best.st.worked || best.st.failed) ? `store traces: ${best.st.worked || 0} worked, ${best.st.failed || 0} failed` : null,
     best.p.promoted ? 'promoted placement: the store pays a commission on this item; it did not change the score' : null,
     Number.isFinite(best.i) ? `ranked ${best.i + 1} by the stores' own search` : null,
-    !c.frozen && c.region && CUR_OF[c.region] && best.p.currency !== CUR_OF[c.region] ? `priced in ${best.p.currency} by a store that does not price in ${CUR_OF[c.region]}: shipping to ${c.region} is not confirmed — check it at the store before paying` : null,
+    c.region && CUR_OF[c.region] && best.p.currency !== CUR_OF[c.region] ? `priced in ${best.p.currency} by a store that does not price in ${CUR_OF[c.region]}: shipping to ${c.region} is not confirmed — check it at the store before paying` : null,
     want.length > 1 && !names(best) ? `names only ${want.filter((w) => best.w.map(stem).some((y) => y === w || y.startsWith(w))).length} of the ${want.length} words of the need: check that it is the thing meant` : null].filter(Boolean);
-  const approx = !c.frozen && c.currency && best.p.currency !== c.currency ? convert(best.p.price, best.p.currency, c.currency) : null, away = !c.frozen && c.region && CUR_OF[c.region] && best.p.currency !== CUR_OF[c.region];
+  const approx = c.currency && best.p.currency !== c.currency ? convert(best.p.price, best.p.currency, c.currency) : null, away = c.region && CUR_OF[c.region] && best.p.currency !== CUR_OF[c.region];
   return { pick: slim(best.p), ...(approx != null ? { in_your_currency: { about: Math.round(approx * 100) / 100, currency: c.currency, rate: 'approximate, a fixed table (node/decide.mjs FX_USD), not the store\'s price' } } : {}), score: best.score, parts: best.parts, why, caution, cheapest: cheapest && cheapest.p !== best.p ? slim(cheapest.p) : undefined, bestRated: rated && rated.p !== best.p ? slim(rated.p) : undefined,
     sameItemElsewhere: elsewhere.length ? elsewhere : undefined, alternatives: scored.slice(1, 4).map((x) => slim(x.p)), considered: list.length, fitting: pool.length,
-    confidence: round(Math.max(0.1, Math.min(1, 0.4 + 0.1 * Math.min(pool.length, 4) + (best.p.rating ? 0.1 : 0) + (best.st?.worked ? 0.1 : 0) - (away ? 0.15 : 0) - (!c.frozen && want.length > 1 && !names(best) ? 0.15 : 0)))), rule: c.frozen ? RULE0 : RULE };
+    confidence: round(Math.max(0.1, Math.min(1, 0.4 + 0.1 * Math.min(pool.length, 4) + (best.p.rating ? 0.1 : 0) + (best.st?.worked ? 0.1 : 0) - (away ? 0.15 : 0) - (want.length > 1 && !names(best) ? 0.15 : 0)))), rule: RULE };
 }
-// c.frozen: the app door /mcp/app answers as before 3.147 while it is under review (its answers stay byte for byte, tools/legal-proof.mjs)
-const RULE0 = 'score = 0.45 relevance (stores\' own order) + 0.30 rating + 0.25 price (cheapest fitting = 1) + traces (+0.05 per worked, -0.15 per failed, capped); offers that miss a stated limit do not compete';
 const RULE = 'score = 0.45 relevance (stores\' own order) + 0.30 rating + 0.25 price (cheapest fitting = 1) + traces (+0.05 per worked, -0.15 per failed, capped) + 0.08 when the store prices in the currency of the place asked for; offers that miss a stated limit do not compete (a budget in another currency at an approximate rate); an offer below 35 % of the median of three or more offers that name the need is a caution, never the pick; confidence falls when the pick is priced outside the place asked for or names only part of the need';
 export const slim = (p) => Object.fromEntries(Object.entries({ title: p.title, price: p.price, currency: p.currency, inStock: p.inStock, rating: p.rating, store: p.store, storeHost: p.storeHost, url: p.url, checkout: p.checkout, sizes: p.sizes, promoted: p.promoted, commission: p.commission, market: p.market, entry: p.entry || (p.storeHost ? `urn:air:${p.storeHost}:ucp:store` : undefined) }).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
