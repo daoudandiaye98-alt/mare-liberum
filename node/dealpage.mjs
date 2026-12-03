@@ -24,6 +24,10 @@
 //            and the page carries an Open Graph head built from the fields of the answer only: the product, the store, the
 //            price and how many stores were compared, the first lines of the verdict and the minute of the check
 //            (node/dealshare.mjs holds the link to pass on and the names of the assistants)
+//   ld       (since 3.130) an agent in a browser reads the page, not the JSON: the head names the button's step as schema.org data
+//            (dealLd: the Offer of the button byte for byte, an AggregateOffer around it), the button carries a name, the head
+//            links the JSON, and a sentence under the button tells whoever shops for someone to check out on the store's page
+//            and to ask their person first. Everyone gets the same page (who opened it is counted in node/dealshape.mjs)
 // This module imports only what node/core.mjs already imports and nothing that leads to node/flow.mjs or node/commission.mjs:
 // node/core.mjs passes the commission words, the cached offers of the buy page and the base address.
 import { pageKit } from './seen.mjs';
@@ -83,30 +87,41 @@ const offerItem = (o, mark, rank) => `<li><b>${esc(o.store || 'another store')}<
 // r is the answer as the JSON gives it (after the commission marks); { store, host, price, currency, url, rank, own, commission,
 // commission_disclosure } or null
 export function buyPick(r) {
+  const all = buyOffers(r);
+  if (!all.length) return null;
+  return all.reduce((best, c) => (c.price < best.price ? c : best));
+}
+
+// (since 3.130) every offer the button may open, in the order of the answer: the page checked first, then the other stores.
+// The button takes the cheapest of them (buyPick); the page's JSON-LD names how many there are and their lowest and highest price
+export function buyOffers(r) {
   const x = r && typeof r === 'object' ? r : {}, p = x.product || null, list = Array.isArray(x.elsewhere) ? x.elsewhere : [];
   const own = p && Number.isFinite(p.price) && p.price > 0 && p.in_stock !== false && p.url ? { store: x.page?.host || linkHost(p.url), price: p.price, currency: String(p.currency || '').toUpperCase(), url: p.url, rank: 0, own: true } : null;
   const cur = own?.currency || String(list.find((o) => o?.currency)?.currency || '').toUpperCase();
-  if (!cur) return null;
+  if (!cur) return [];
   const others = list.map((o, i) => ({ o, rank: i + 1 }))
     .filter(({ o }) => o && !o.caution && o.in_stock !== false && typeof o.url === 'string' && linkHost(o.url) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
     .filter(({ o }) => String(o.currency || '').toUpperCase() === cur)
     .map(({ o, rank }) => ({ store: String(o.store || linkHost(o.url)), price: Number(o.price), currency: cur, url: o.url, rank, own: false, ...(o.commission === true ? { commission: true, commission_disclosure: o.commission_disclosure || null } : {}) }));
-  const all = [...(own ? [own] : []), ...others];
-  if (!all.length) return null;
-  return all.reduce((best, c) => (c.price < best.price ? c : best));
+  return [...(own ? [own] : []), ...others];
 }
 
 export const BUY_WORDS = Object.freeze({
   under: 'Check out on the store\'s own page; nobody paid for this place.',
   own: 'This is the page you checked: no other store found has it for less.',
   keep: 'Keep this check: open it again later and it reads the store\'s own page again.',
+  // (since 3.130) for whoever shops for someone else, a person or an agent in a browser: the same words for both
+  agent: 'Shopping for someone? This button opens the cheapest checked offer on the store\'s own page. Check out there, and ask your person before you pay.',
 });
+
+// (since 3.130) the name the button carries for a reader that reads names rather than looks: the store, the price, what it is
+export const buyLabel = (pick) => `Open at ${pick?.store || 'the store'}: ${money(pick?.price, pick?.currency)}, the cheapest checked offer`;
 
 // the button on top and the check to keep, or nothing
 export function buyHtml(pick, again, mark = '') {
   if (!pick?.url) return '';
   const words = `${pick.own ? `${BUY_WORDS.own} ` : ''}${BUY_WORDS.under}`;
-  return `<p class="buy-step"><a class="buy" href="${esc(pick.url)}" rel="nofollow noopener"${outMark(pick.url, pick.rank, true)}>Open at ${esc(pick.store || 'the store')} – ${esc(money(pick.price, pick.currency))}</a>${pick.commission === true ? ` <small class="cm">${esc(pick.commission_disclosure || mark)}</small>` : ''}<br><small>${esc(words)}</small></p>
+  return `<p class="buy-step"><a class="buy" href="${esc(pick.url)}" rel="nofollow noopener"${outMark(pick.url, pick.rank, true)} aria-label="${esc(buyLabel(pick))}">Open at ${esc(pick.store || 'the store')} – ${esc(money(pick.price, pick.currency))}</a>${pick.commission === true ? ` <small class="cm">${esc(pick.commission_disclosure || mark)}</small>` : ''}<br><small>${esc(words)}</small><br><small>${esc(BUY_WORDS.agent)}</small></p>
 ${again ? `<p><small>${esc(BUY_WORDS.keep)} <a href="${esc(again)}" rel="nofollow">${esc(again)}</a></small></p>\n` : ''}`;
 }
 
@@ -145,6 +160,26 @@ export function shareHead(x, base, at = new Date().toISOString(), asked = null) 
   return `<meta property="og:type" content="website"><meta property="og:site_name" content="Mare Liberum"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(u)}"><meta name="twitter:card" content="summary">`;
 }
 
+// (since 3.130) the button for a second reader: an agent in a browser (ChatGPT Atlas, Comet, a cloud browser) looks like Chrome and
+// reads the page, not the JSON. The head names the same step the button takes, as schema.org data: a Product with the Offer of the
+// button (its price, currency, store and link byte for byte), and an AggregateOffer around it when more offers in that currency
+// were checked. Nothing the answer does not hold: no offer under a caution, no checkout link, no other currency, an availability
+// only where the answer states the item in stock; valid for one day from the check. Nothing when the page shows no button
+export const DEAL_LD = Object.freeze({ validDays: 1, inStock: 'https://schema.org/InStock' });
+export function dealLd(x, at = new Date().toISOString()) {
+  const offers = x?.found ? buyOffers(x) : [], pick = offers.length ? buyPick(x) : null;
+  if (!pick?.url) return null;
+  const src = pick.own ? x.product : (Array.isArray(x.elsewhere) ? x.elsewhere[pick.rank - 1] : null);
+  const until = new Date(Date.parse(String(at).slice(0, 10)) + DEAL_LD.validDays * 86400e3).toISOString().slice(0, 10);
+  const offer = { '@type': 'Offer', price: pick.price, priceCurrency: pick.currency, url: pick.url, seller: { '@type': 'Organization', name: pick.store || linkHost(pick.url) }, ...(src?.in_stock === true ? { availability: DEAL_LD.inStock } : {}), priceValidUntil: until };
+  const prices = offers.map((o) => o.price);
+  const ld = { '@context': 'https://schema.org', '@type': 'Product', name: String(x.product?.name || x.q || 'This product'),
+    offers: offers.length > 1 ? { '@type': 'AggregateOffer', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), priceCurrency: pick.currency, offerCount: offers.length, offers: [offer] } : offer };
+  return ld;
+}
+// the script of the head that carries it; '<' is written as \u003c so that no text of a store can close the script
+export const ldScript = (ld) => (ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : '');
+
 // the answer of the free check as a page; r is the answer exactly as the JSON gives it (after the commission marks)
 export function dealPageHtml(r, base, similar = null, { mark = '', asked = null } = {}) {
   const b = trim(base), x = r && typeof r === 'object' ? r : {}, p = x.product || null, lines = Array.isArray(x.verdict?.lines) ? x.verdict.lines : [];
@@ -160,7 +195,9 @@ export function dealPageHtml(r, base, similar = null, { mark = '', asked = null 
   const caution = x.cheapest?.caution ? `<p class="warn">Caution: the cheapest offer is ${esc(x.cheapest.caution)}. Check the store before paying.</p>\n` : '';
   const record = x.record?.url ? `<p>The open record of this check, kept unchanged at its own address: <a href="${esc(x.record.url)}">${esc(x.record.url)}</a></p>\n` : '';
   const form = `<form method="get" action="${esc(b)}/deal"><p><label>Product page: <input name="url" type="url" size="40" placeholder="https://shop.example.com/products/…"></label> <button>Check the price</button></p></form>\n`;
-  return `${head(`${T} | free price check · Mare Liberum`, lines.join(' ').slice(0, 300), `${b}/deal`, `${robots}${shareHead(x, b, undefined, asked)}`)}
+  // (since 3.130) the same answer as JSON named in the head too, and the button's step as schema.org data (dealLd)
+  const alt = `<link rel="alternate" type="application/json" href="${esc(asJson)}">`;
+  return `${head(`${T} | free price check · Mare Liberum`, lines.join(' ').slice(0, 300), `${b}/deal`, `${robots}${shareHead(x, b, undefined, asked)}${alt}${ldScript(dealLd(x))}`)}
 <body><main><h1>${esc(T)}</h1>
 <p class="lead">${esc(lines.join(' ') || 'Nothing to compare was found.')}</p>
 ${buy}${caution}${list}${similarHtml(similar ? { ...similar, after: ranks.size } : similar)}${record}${again ? `<p><a href="${esc(again)}" rel="nofollow">Check again</a> · prices move, a new check reads the page again.</p>\n` : ''}${x.found ? '' : form}<p><small>The same answer as JSON: <a href="${esc(asJson)}" rel="nofollow">${esc(asJson)}</a>. ${esc(x.notice || '')}</small></p>

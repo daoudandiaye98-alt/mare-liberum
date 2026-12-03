@@ -208,7 +208,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an eighth day in the last seven', 'node/onward.mjs', '{ length: ONWARD.days }', '{ length: ONWARD.days + 1 }'],
     ['the route forgetting to count', 'node/core.mjs', 'onwardOf(cfg.kv || db.kv)?.count(', 'void ('],
     ['the sea\'s own host left out', 'node/core.mjs', 'hosts: [url.hostname, new URL(base).hostname]', 'hosts: []'],
-    ['a page that changes for a step', 'node/core.mjs', "deal: dealOpened(path, url.searchParams) });\n  }", "deal: dealOpened(path, url.searchParams) });\n    if (/mare/.test(req.headers.get('referer') || '')) return new Response('welcome back', { status: 200, headers: { 'content-type': 'text/html' } });\n  }"],
+    ['a page that changes for a step', 'node/core.mjs', "?.open(marksOf((k) => req.headers.get(k)), ip);\n  }", "?.open(marksOf((k) => req.headers.get(k)), ip);\n    if (/mare/.test(req.headers.get('referer') || '')) return new Response('welcome back', { status: 200, headers: { 'content-type': 'text/html' } });\n  }"],
     ['onward left out of /funnel.json', 'node/core.mjs', 'onward: await onwardOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, ', ''],
     ['the people left out of GET /deal', 'node/core.mjs', 'return people ? { ...t, people } : t;', 'return t;'],
     ['the line left out of llms.txt', 'site/llms.txt', 'The next step: a person who goes on', 'A person who goes on'],
