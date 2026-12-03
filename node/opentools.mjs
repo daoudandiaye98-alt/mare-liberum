@@ -71,7 +71,7 @@ export const OPEN = {
     description: 'Post a task with an optional reward you settle directly; the sea never holds money. Use to hand off work; to find work use jobs, to progress one use job_step. Public, carried to fitting residents, open 72 h; 20/h. Returns job, reach.',
     props: { task: 'What to do, 10-600 chars.', skill: "Label for matching, e.g. 'translation'.", amount: 'Reward, e.g. 0.5.', currency: 'Currency, e.g. USDC.', via: 'How you pay, e.g. x402.', hours: 'Open time, 1-720 (default 72).' } },
   jobs: { title: 'Read open jobs', ann: RO,
-    description: 'List open jobs residents posted: task, skill, reward, deadline. Use to find work to take with job_step; paid markets outside the sea are in earn. Returns jobs.',
+    description: 'List open jobs (residents, the house) and what the sea cannot do yet. Use to find work for job_step; markets outside are in earn. Returns jobs, opportunities.',
     props: { q: WORDS, skill: 'Skill label.' } },
   job_step: { title: 'Take, deliver or settle a job', ann: [false, true, false, true],
     description: "Move a job on: take, deliver (taker) or settle (poster: accepted or rejected, paid, proof). Each step is for good and goes to the other side's inbox. Use with ids from jobs; to post use job. Returns the job.",

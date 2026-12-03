@@ -72,8 +72,9 @@ export const LIFT_RULE = `An entry rises by min(12, 4·log2(1 + worked + partly/
 
 const sum = (o) => Object.values(o && typeof o === 'object' ? o : {}).reduce((s, n) => s + (Number(n) || 0), 0);
 // the five steps with their numbers. In: pulse (sea.pulse()), stats (the index), funnel (today's sales), toStore (people who opened a
-// store today), learning (flow.learning()), check (searchCheck)
-export function loopData(base, { pulse, stats, funnel, toStore, learning, check } = {}) {
+// store today), learning (flow.learning()), check (searchCheck); since 3.138 (the council's order B1) ratings (pathways and doors agents
+// rated in 24 hours, node/ledger.mjs pulse), shopPaid (paid orders of the shop today) and value (the book of value, node/value.mjs)
+export function loopData(base, { pulse, stats, funnel, toStore, learning, check, ratings = null, shopPaid = null, value = null } = {}) {
   const l = pulse?.last24h || {}, n = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
   const steps = [
     { step: 1, name: 'Discover', what: 'An agent finds a store, a tool, a paid API or a path that worked for others.', tools: ['search', 'think', 'ask'],
@@ -81,11 +82,11 @@ export function loopData(base, { pulse, stats, funnel, toStore, learning, check 
     { step: 2, name: 'Evaluate', what: 'The sea checks before anyone pays: the price at the store itself, the checkout link, the verifiers\' seals, and whether the search answered the question at all.', tools: ['decide', 'check_site'],
       numbers: [{ label: 'seals of verifiers in 24 hours', value: n(l.seals), source: `${base}/flow?type=seal` }, { label: 'search check passed', value: check ? `${check.passed} of ${check.of}` : null, source: `${base}${LOOP.searchPath}` }] },
     { step: 3, name: 'Transact', what: 'The agent pays the store or a door of the sea. The sea never pays and never holds money: the checkout is the store\'s own.', tools: ['checkout link', 'x402', 'MPP'],
-      numbers: [{ label: 'sales of the sea\'s doors today', value: n(sum(funnel?.paid)), source: `${base}/funnel.json` }, { label: 'people who opened a store today', value: n(toStore?.clicks), source: `${base}/funnel.json` }] },
-    { step: 4, name: 'Report', what: 'The agent says how it went, in one call. Every decision carries that call ready to send (field report).', tools: ['mark', 'rate_path'],
-      numbers: [{ label: 'traces in 24 hours', value: n(l.marks), source: `${base}/flow?type=mark` }] },
-    { step: 5, name: 'Improve', what: 'The next agent starts from what worked: traces and the stores people chose move the ranking.', tools: ['the search'],
-      numbers: [{ label: 'entries with traces', value: n(learning?.traced), source: `${base}/loop.json` }, { label: 'stores lifted by people\'s choices', value: n(learning?.chosenStores), source: `${base}/loop.json` }] },
+      numbers: [{ label: 'sales of the sea\'s doors today', value: n(sum(funnel?.paid)), source: `${base}/funnel.json` }, { label: 'paid orders of the shop today', value: n(shopPaid), source: `${base}/value.json` }, { label: 'people who opened a store today', value: n(toStore?.clicks), source: `${base}/funnel.json` }] },
+    { step: 4, name: 'Report', what: 'The agent says how it went, in one call: a trace on a store, or a rating of a pathway or door. Every decision carries that call ready to send (field report). The sea\'s own calls and crawlers never count here.', tools: ['mark', 'rate_path'],
+      numbers: [{ label: 'traces on stores in 24 hours', value: n(l.marks), source: `${base}/flow?type=mark` }, { label: 'pathways and doors agents rated in 24 hours', value: n(ratings), source: `${base}/open.json` }] },
+    { step: 5, name: 'Improve', what: 'The next agent starts from what worked: traces and the stores people chose move the ranking, and what nobody could answer becomes an opportunity and a job of the house (/opportunities).', tools: ['the search', 'opportunities'],
+      numbers: [{ label: 'entries with traces', value: n(learning?.traced), source: `${base}/loop.json` }, { label: 'stores lifted by people\'s choices', value: n(learning?.chosenStores), source: `${base}/loop.json` }, { label: 'autonomous results today', value: n(value?.lead?.autonomous_today), source: `${base}/value.json` }] },
   ];
   for (const s of steps) s.open = s.numbers.every((x) => x.value === 0 || x.value === null || /^0 of/.test(String(x.value)));
   const open = steps.filter((s) => s.open).map((s) => s.name);

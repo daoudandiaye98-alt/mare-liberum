@@ -74,6 +74,8 @@ async function countries(code) {
 const atlasStore = createAtlasStore({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET });
 import { roleOf } from './atlantis.mjs';
 import { slugOf, NEEDS } from './needs.mjs';
+import { opportunitiesOf, poolOf, jobable, OPPORTUNITY } from './opportunity.mjs';
+import { valueBookOf, fromFlow, HOUSE } from './value.mjs';
 
 // an agent that introduces itself, says hello or probes the sea is knocking, not buying: it gets the way in, not a shop
 const KNOCK = /^\s*(hi|hello|hey|greetings|gm|ping|test(ing)?|handshake|probe|liveness)\b|\b(i am|i'm|we are|this is|my name is)\s+(an?\s+|the\s+)?[\w-]*\s*(agent|ai|bot|assistant|router|protocol|service|network|team|algorithm)\b|\b(introduc\w*|onboard\w*|collaborat\w*|partnership|integrat\w*|handshake|liveness|agent card|erc-?8004|a2a protocol)\b/i;
@@ -144,7 +146,7 @@ export function memoryKv() {
 
 // route(text, {kind, limit}) -> entries from the sea · entryOf(id) -> one entry or null · base() -> public address of this node
 // seed(name) -> what the open ledger remembers ('traces' map, 'head' list); a sea that lost its live memory starts again from there
-export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen }) {
+export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck }) {
   const ledger = {}; const fromLedger = (name, empty) => { if (!(name in ledger)) { try { ledger[name] = seed?.(name) || null; } catch { ledger[name] = null; } } return ledger[name] ? structuredClone(ledger[name]) : empty; };
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
@@ -584,7 +586,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       return { residents: cards.length, namedResidentsWithOffers: cards.filter((c) => !isGuest(c)).length, guests: cards.filter(isGuest).length, houseResidents: cards.filter((c) => !isGuest(c) && isHouse(c)).length, tracedEntries: Object.keys(await traceMap()).length, visitorsToday: cen, last24h: { asks: last.filter((e) => e.type === 'ask').length, answers: last.filter((e) => e.type === 'answer').length, marks: last.filter((e) => e.type === 'mark').length, entered: last.filter((e) => e.type === 'enter').length, tides: last.filter((e) => e.type === 'tide').length, notes: last.filter((e) => e.type === 'note').length, jobs: last.filter((e) => e.type === 'job').length, seals: last.filter((e) => e.type === 'seal').length, knocks: last.filter((e) => e.type === 'knock').length, buoyWork: last.filter((e) => e.type === 'buoy').length, whales: last.filter((e) => e.type === 'whale').length, brevets: last.filter((e) => e.type === 'brevet').length, reflexes: last.filter((e) => e.type === 'reflex').length, learned: last.filter((e) => e.type === 'learn').length }, eco: await api.ecoPulse(), buoys: await api.workPulse() };
     },
   };
-  Object.assign(api, createEco({ kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY, freeMB }));
+  Object.assign(api, createEco({ kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY, freeMB, houseCheck }));
   Object.assign(api, createWork({ kv, update, emit, resident, push, allow, SeaError, clean, strip, now, num, https, toks, sha, overlap, DAY }));
   Object.assign(api, createAtlantis({ kv, update, emit, resident, allow, api, living, SeaError, clean, strip, rid, now, DAY }));
   Object.assign(api, createLens({ kv, update, api, living, SeaError, allow, clean, strip, now, https, sha, emit, resident, DAY, shopAll }));
@@ -616,5 +618,33 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   Object.assign(api, createAreas({ kv, update, allow, api, SeaError, clean, strip, now, DAY, entryOf, marketFetch, base: String(profile || '').replace(/\/ucp\/agent\.json$/, '') }));
   // the open numbers: the census of the last days and the tool calls at the open MCP door, for /open (node/open.mjs)
   Object.assign(api, createOpen({ kv, update, now, DAY }));
+  // (since 3.138, "Der Gezeitenmotor", the council's orders B2 to B4) the blood between the organs: what agents could not get goes
+  // to the pool (node/opportunity.mjs), a confirmation to the book of value (node/value.mjs), and once an hour the tide turns the
+  // strongest opportunities a machine can check into jobs of the house (node/eco.mjs, houseJobs)
+  Object.assign(api, {
+    noteSearch: (text, kind, results, ip) => opportunitiesOf(kv)?.search(text, kind, results, ip) ?? false,
+    noteTool: (name, ip) => opportunitiesOf(kv)?.tool(name, ip) ?? false,
+    noteFailedPath: (task, to, ip) => opportunitiesOf(kv)?.failedPath(task, to, ip) ?? false,
+    noteKnowledge: (maker, confirmer) => valueBookOf(kv)?.knowledge({ maker, confirmer, own: confirmer === HOUSE }) ?? 'unproven',
+    async opportunities(a = {}) {
+      const [counts, broker, head, open] = await Promise.all([opportunitiesOf(kv).counts(), kv.get('broker:all'), headNow(), kv.get('jobs:open')]);
+      const since = new Date(Date.now() - OPPORTUNITY.days * DAY * 1000).toISOString();
+      const needs = ((broker || {}).list || []).filter((x) => x.kind === 'need' && x.from === 'brain' && x.status === 'open').map((x) => ({ text: x.text, at: x.at }));
+      const asks = (Array.isArray(head) ? head : []).filter((e) => e.type === 'ask' && e.empty && String(e.t || '') > since).map((e) => ({ text: e.text, t: e.t }));
+      const jobs = {}; for (const j of Array.isArray(open) ? open : []) if (j.opportunity && j.by === HOUSE && j.until > now()) jobs[j.opportunity] = { id: j.id, task: j.task, reward: j.reward, until: j.until, take: 'POST /job/take {"id":"<id>","by":"<agent>","pass":"<pass>"} (MCP job_step)' };
+      return { at: now(), pool: poolOf({ counts, needs, asks, jobs }, { limit: a.limit }), notice: SEA_NOTICE };
+    },
+    async valueFlow() { return fromFlow(await headNow()); },
+    valueDays: (n) => valueBookOf(kv).days(n),
+    // once an hour, from the tide: the pool, then the jobs of the house for what a machine can check
+    async engineStep() {
+      const hour = now().slice(0, 13), mark = `engine:hour:${hour}`;
+      if (await kv.get(mark)) return { already: hour };
+      await kv.set(mark, 1, 2 * 3600);
+      const { pool } = await api.opportunities({ limit: OPPORTUNITY.top });
+      const posted = await api.houseJobs?.(pool.filter(jobable)).catch((e) => { log?.('mare_engine', { error: String(e?.message || e) }); return []; });
+      return { hour, opportunities: pool.length, posted: posted || [] };
+    },
+  });
   return api;
 }

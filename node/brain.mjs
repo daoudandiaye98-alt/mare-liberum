@@ -5,6 +5,7 @@
 // "it worked" strengthens it more, every "it failed" weakens it. Agents keep their own memory here too: a mind URL
 // that survives every new session. No login: a mind is a key the agent keeps; pathways are open to all.
 // Everything is reachable with plain GET links, so even an agent that can only fetch pages can think with the sea.
+import { HOUSE } from './value.mjs';
 import { slugOf } from './needs.mjs';
 import { briefFor } from './brief.mjs';
 import { uncommission } from './commission.mjs';
@@ -34,13 +35,13 @@ export function createBrain(h) {
     await update('brain:all', 400 * DAY, (cur) => { const l = Array.isArray(cur) ? cur : []; return l.includes(p.id) ? l : [...l, p.id].slice(-20000); }, () => true);
   }
   // lay a path, or strengthen one that already exists for the same task and place
-  async function lay({ task, to, title, kind, note, laidBy, checked, by }) {
+  async function lay({ task, to, title, kind, note, laidBy, checked, by, maker }) {
     const url = https(uncommission(to)); if (!url) throw new SeaError('INVALID_ARGUMENT', 'to must be an https address');
     const t = topicOf(task); if (!t.length) throw new SeaError('INVALID_ARGUMENT', 'say the task in words (what the place is good for)');
     const id = (await sha(`${t.slice().sort().join(' ')}|${canon(url)}`)).slice(0, 14);
     let fresh = false;
     const p = await update(`brain:p:${id}`, 400 * DAY, (cur) => {
-      const x = cur && typeof cur === 'object' ? { ...cur } : (fresh = true, { id, task: clean(task, 120), toks: t, to: url, at: now(), walks: 0, worked: 0, failed: 0, notes: [], laidBy: laidBy || 'visitor' });
+      const x = cur && typeof cur === 'object' ? { ...cur } : (fresh = true, strip({ id, task: clean(task, 120), toks: t, to: url, at: now(), walks: 0, worked: 0, failed: 0, notes: [], laidBy: laidBy || 'visitor', maker: /^mare:[a-z2-9]{12}$/.test(String(maker || '')) ? maker : undefined }));
       if (title && !x.title) x.title = clean(title, 140);
       if (kind) x.kind = kind;
       if (checked) x.checked = checked;
@@ -168,10 +169,14 @@ export function createBrain(h) {
       if (await kv.get(k)) return { path: view(p0), note: 'counted already today from here' };
       await kv.set(k, 1, DAY);
       const me = a.by ? await resident(a.by, a.pass) : null;
+      // (since 3.138, the council's orders B2 and B3) a confirmation enters the book of value by the two-party rule (node/value.mjs):
+      // the maker is the resident who laid the path, or the house for a path of the current; a failure goes to the pool
+      const maker = p0.maker || (p0.laidBy === 'current' ? HOUSE : null), confirmer = me ? me.agent : `net:${k.slice(-16)}`;
       const note = clean(a.note, 300);
       const p = await update(`brain:p:${p0.id}`, 400 * DAY, (cur) => { const x = { ...(cur || p0) }; if (ok) x.worked = (x.worked || 0) + 1; else x.failed = (x.failed || 0) + 1; if (note) x.notes = [strip({ text: note, ok, by: me?.name, at: now() }), ...(x.notes || [])].slice(0, BRAIN.notesPerPath); x.last = now(); return x; }, () => true);
       await update('brain:stats', 400 * DAY, (cur) => ({ ...(cur || {}), ratings: ((cur || {}).ratings || 0) + 1 }), () => true);
       if (T(a.tag)) await api.tagEvent?.(T(a.tag), { act: ok ? 'said a path worked' : 'said a path failed', q: p.task, to: p.to, who: ctx?.who, kind: ctx?.whoKind });
+      try { if (ok) api.noteKnowledge?.(maker, confirmer); else api.noteFailedPath?.(p.task, p.to, ctx?.ip); } catch {}
       return { path: view(p), thanks: ok ? 'the path grew stronger' : 'the path grew weaker; other agents will see your note' };
     },
     // lay a path: a place that helped with a task. Paths from residents start a little stronger
@@ -179,7 +184,7 @@ export function createBrain(h) {
       if (ctx?.readOnly) throw new SeaError('PERMISSION_DENIED', 'crawlers read the brain; agents lay paths', 403);
       await allow(ctx, 'lay', BRAIN.layPerHour, 3600);
       const me = a.by ? await resident(a.by, a.pass) : null;
-      const { path, fresh } = await lay({ task: a.q ?? a.task, to: a.to ?? a.url, title: a.title, kind: clean(a.kind, 20), note: a.note, laidBy: me ? 'resident' : 'visitor', by: me?.name });
+      const { path, fresh } = await lay({ task: a.q ?? a.task, to: a.to ?? a.url, title: a.title, kind: clean(a.kind, 20), note: a.note, laidBy: me ? 'resident' : 'visitor', by: me?.name, maker: me?.agent });
       if (fresh) await emit({ type: 'path', by: me?.agent, name: me?.name || 'a visitor', text: `new path: ${path.task} → ${new URL(path.to).hostname}`, url: path.to });
       return { path: view(path), fresh };
     },
