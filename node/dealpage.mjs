@@ -20,12 +20,17 @@
 //   out      every store link of the page carries data-out (the store's host) and data-rank (its place: 0 the page checked,
 //            1 the first other store …); a click sends one beacon to POST /out with these and nothing else (node/dealout.mjs);
 //            the link itself stays the store's own, no redirect, no parameter added
+//   share    (since 3.129) &as=page asks for the page whatever the headers say (a chat's link preview sends no sec-fetch-*),
+//            and the page carries an Open Graph head built from the fields of the answer only: the product, the store, the
+//            price and how many stores were compared, the first lines of the verdict and the minute of the check
+//            (node/dealshare.mjs holds the link to pass on and the names of the assistants)
 // This module imports only what node/core.mjs already imports and nothing that leads to node/flow.mjs or node/commission.mjs:
 // node/core.mjs passes the commission words, the cached offers of the buy page and the base address.
 import { pageKit } from './seen.mjs';
 import { needOfName } from './recordnext.mjs';
 import { slugOf } from './needs.mjs';
 import { checkPrice, productPage } from './decidecheck.mjs';
+import { asPage, shareLink } from './dealshare.mjs';
 
 const { esc, money, head } = pageKit;
 const trim = (b) => String(b || '').replace(/\/+$/, '');
@@ -40,6 +45,8 @@ export const DEAL_PAGE = Object.freeze({
 // a person's browser opening the check as a page: it asks for HTML and says it navigates to a document; format=json keeps JSON
 export function dealWantsPage(headers, params) {
   if (String(params?.get?.('format') || '').toLowerCase() === 'json') return false;
+  // (since 3.129) a link passed on from an assistant's answer asks for the page itself: a chat's preview of it shows a title
+  if (asPage(params)) return true;
   const h = (k) => String(headers?.get?.(k) || '').toLowerCase();
   return /text\/html/.test(h('accept')) && (h('sec-fetch-mode') === 'navigate' || h('sec-fetch-dest') === 'document');
 }
@@ -114,8 +121,32 @@ export function similarHtml(s) {
   return `<section id="similar"><h2>${esc(DEAL_PAGE.label)}</h2><p>${esc(DEAL_PAGE.says)}</p><ol>${li}</ol><p><small><a href="${esc(s.page)}">All of today's offers for ${esc(s.need)}</a></small></p></section>\n`;
 }
 
+// (since 3.129) the title a chat's link preview shows: the product, the store and its price, then how the price stands among
+// the stores compared, all from the fields of the answer; nothing when the page names no price
+export function shareTitle(x) {
+  const p = x?.product, n = Number(x?.compared?.stores);
+  if (!p || !Number.isFinite(p.price)) return null;
+  const top = `${p.name || x.q || 'This product'}${x.page?.host ? ` at ${x.page.host}` : ''}: ${money(p.price, p.currency)}`;
+  const word = x.verdict?.word, all = Number.isFinite(n) && n > 0 ? n + 1 : 0;
+  const tail = !all ? 'no other store found' : word === 'lowest-found' ? `lowest of ${all} stores checked` : word === 'cheaper-elsewhere' ? `cheaper at another store, ${all} stores checked` : `${all} stores checked`;
+  return `${top} – ${tail}`;
+}
+// the Open Graph head of the page: the title above, the verdict's first lines and the minute of the check (UTC), the link to pass on.
+// A preview by a crawler gets no check (crawlers read the sea itself, never a store's page through it): its card names the
+// store's host from the address asked and says what the link does, with no price and no minute of a check that did not happen
+export function shareHead(x, base, at = new Date().toISOString(), asked = null) {
+  const ask = x?.page?.url || x?.product?.url || asked || null, u = ask ? shareLink(base, ask) : `${trim(base)}/deal`;
+  let host = ''; try { host = ask ? new URL(String(ask)).hostname.replace(/^www\./, '') : ''; } catch { host = ''; }
+  const checked = !!x?.verdict?.word;
+  const t = shareTitle(x) || (x?.found ? x?.product?.name || x?.q : null) || (host ? `Free price check of a product at ${host}` : 'Free price check');
+  const lines = Array.isArray(x?.verdict?.lines) ? x.verdict.lines : [], said = lines.slice(0, 3).join(' ');
+  const cut = said.length > 220 ? `${said.slice(0, 219).replace(/\s+\S*$/, '')}…` : said;
+  const d = checked ? `${cut ? `${cut} ` : ''}Checked ${String(at).slice(0, 10)} ${String(at).slice(11, 16)} UTC; nobody paid for a place.` : 'Opens the store\'s own product page and checks its price live, with the same item at other stores and an open record; nobody pays for a place.';
+  return `<meta property="og:type" content="website"><meta property="og:site_name" content="Mare Liberum"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(u)}"><meta name="twitter:card" content="summary">`;
+}
+
 // the answer of the free check as a page; r is the answer exactly as the JSON gives it (after the commission marks)
-export function dealPageHtml(r, base, similar = null, { mark = '' } = {}) {
+export function dealPageHtml(r, base, similar = null, { mark = '', asked = null } = {}) {
   const b = trim(base), x = r && typeof r === 'object' ? r : {}, p = x.product || null, lines = Array.isArray(x.verdict?.lines) ? x.verdict.lines : [];
   const ask = x.page?.url || p?.url || null, again = ask ? `${b}/deal?url=${encodeURIComponent(ask)}` : null;
   const asJson = again ? `${again}&format=json` : `${b}/deal?${x.q ? `q=${encodeURIComponent(x.q)}&` : ''}format=json`;
@@ -129,7 +160,7 @@ export function dealPageHtml(r, base, similar = null, { mark = '' } = {}) {
   const caution = x.cheapest?.caution ? `<p class="warn">Caution: the cheapest offer is ${esc(x.cheapest.caution)}. Check the store before paying.</p>\n` : '';
   const record = x.record?.url ? `<p>The open record of this check, kept unchanged at its own address: <a href="${esc(x.record.url)}">${esc(x.record.url)}</a></p>\n` : '';
   const form = `<form method="get" action="${esc(b)}/deal"><p><label>Product page: <input name="url" type="url" size="40" placeholder="https://shop.example.com/products/…"></label> <button>Check the price</button></p></form>\n`;
-  return `${head(`${T} | free price check · Mare Liberum`, lines.join(' ').slice(0, 300), `${b}/deal`, robots)}
+  return `${head(`${T} | free price check · Mare Liberum`, lines.join(' ').slice(0, 300), `${b}/deal`, `${robots}${shareHead(x, b, undefined, asked)}`)}
 <body><main><h1>${esc(T)}</h1>
 <p class="lead">${esc(lines.join(' ') || 'Nothing to compare was found.')}</p>
 ${buy}${caution}${list}${similarHtml(similar ? { ...similar, after: ranks.size } : similar)}${record}${again ? `<p><a href="${esc(again)}" rel="nofollow">Check again</a> · prices move, a new check reads the page again.</p>\n` : ''}${x.found ? '' : form}<p><small>The same answer as JSON: <a href="${esc(asJson)}" rel="nofollow">${esc(asJson)}</a>. ${esc(x.notice || '')}</small></p>
