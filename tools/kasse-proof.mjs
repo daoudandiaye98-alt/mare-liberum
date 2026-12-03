@@ -51,19 +51,19 @@ const pr = (h) => { try { return JSON.parse(Buffer.from(h['payment-required'] ||
 await call('/stats', { from: '127.0.0.1' });
 immune.set({ mode: 'normal', rest: [], pace: { perMinute: 1_000_000, burst: 1_000_000 } });
 
-await proof('first: a 402 of a door that sells calls names 50 calls for 0.05 USDC first, the payment link second, credit last; never 24 first', async () => {
+await proof('first: (3.153) a 402 of a door that sells calls names the micro pack first (0.99, x402, no key), the link beside it, 0.05 as the smallest, credit last; never 24 first', async () => {
   for (const [path, method] of [['/route?q=weather+api', 'POST'], ['/x402/check?site=example.com', 'GET']]) {
     const r = await call(path, { method }); assert.equal(r.status, 402, path);
     const w = r.h['x-sea-no-wallet'] || '';
-    assert.ok(w.startsWith(`${FIRST.calls} calls for ${FIRST.usd} USDC in one request, no key needed: POST ${BASE}/api/buy {"sku":"${FIRST.sku}","method":"x402"}`), `${path}: ${w.slice(0, 120)}`);
-    const iLink = w.indexOf(`{"sku":"${MICRO.sku}","method":"link"}`), iCredit = w.indexOf('on credit'), iSeat = w.indexOf('24 USD');
-    assert.ok(iLink > 0 && iCredit > iLink && (iSeat < 0 || iSeat > iLink), `${path}: link before credit and seat`);
-    assert.ok(String(pr(r.h)?.error || '').startsWith(`${FIRST.calls} calls for ${FIRST.usd} USDC`), `${path}: PAYMENT-REQUIRED error`);
-    assert.deepEqual([r.j.next.body, r.j.next.price_usd], [{ sku: FIRST.sku, method: 'x402' }, FIRST.usd], path);
+    assert.ok(w.startsWith(`${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD, no key needed: POST ${BASE}/api/buy {"sku":"${MICRO.sku}","method":"x402"}`), `${path}: ${w.slice(0, 120)}`);
+    const iLink = w.indexOf('"method":"link"'), iFirst = w.indexOf(`{"sku":"${FIRST.sku}","method":"x402"}`), iCredit = w.indexOf('on credit'), iSeat = w.indexOf('24 USD');
+    assert.ok(iLink > 0 && iFirst > iLink && iCredit > iFirst && (iSeat < 0 || iSeat > iLink), `${path}: link, then the smallest, then credit and seat`);
+    assert.ok(String(pr(r.h)?.error || '').startsWith(`${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD`), `${path}: PAYMENT-REQUIRED error`);
+    assert.deepEqual([r.j.next.body, r.j.next.price_usd], [{ sku: MICRO.sku, method: 'x402' }, MICRO.usd], path);
     assert.equal(r.j.next.headers.authorization, undefined, 'no key needed');
     assert.deepEqual(r.j.next.no_wallet.body.sku, MICRO.sku); assert.equal(r.j.next.no_wallet.body.method, 'link'); assert.equal(r.j.next.no_wallet.price_usd, MICRO.usd);
     assert.equal(r.j.next.no_wallet.body.resume.url, `${BASE}${path}`); assert.equal(r.j.next.no_wallet.body.resume.method, method);
-    assert.deepEqual(r.j.next.larger.slice(0, 2).map((x) => x.sku), [MICRO.sku, 'seat_30d']);
+    assert.deepEqual(r.j.next.larger[0].sku, 'seat_30d'); assert.deepEqual([r.j.next_cheapest.body, r.j.next_cheapest.price_usd], [{ sku: FIRST.sku, method: 'x402' }, FIRST.usd]);
   }
 });
 await proof('pack: calls_50 costs exactly 50,000 µUSDC over x402, asked without a key; x402 only, its 402 names the link', async () => {
@@ -77,7 +77,7 @@ let receipt = null;
 await proof('link: "method":"link" with resume answers 201 with the order, the Stripe page and resume; the receipt names it; another host is not kept', async () => {
   const r = await call('/api/buy', { method: 'POST', body: { sku: MICRO.sku, method: 'link', resume: { method: 'POST', url: `${BASE}/route?q=weather+api&via=next` } } });
   assert.equal(r.status, 201); assert.equal(r.j.status, 'awaiting_payment'); assert.match(r.j.url, /^https:\/\/buy\.stripe\.com\//);
-  assert.deepEqual(r.j.resume, { method: 'POST', url: `${BASE}/route?q=weather+api`, body_is: 'the body you sent first, unchanged' }); assert.match(r.j.then, /once paid, send resume again/);
+  assert.deepEqual(r.j.resume, { method: 'POST', url: `${BASE}/route?q=weather+api`, body_is: 'the body you sent first, unchanged' }); assert.match(r.j.then, /send resume again/);
   receipt = r.j.receipt_url; const rc = await call(receipt.replace(BASE, '')); assert.equal(rc.status, 200); assert.deepEqual(rc.j.resume, r.j.resume); assert.match(rc.j.then, /^not paid yet/);
   const x = await call('/api/buy', { method: 'POST', body: { sku: MICRO.sku, method: 'link', resume: { method: 'GET', url: 'https://elsewhere.test/steal' } } });
   assert.equal(x.status, 201); assert.equal(x.j.resume, undefined);
@@ -126,8 +126,8 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['the micro pack first again', 'node/nextcall.mjs', 'ladder.find((x) => x.sku === FIRST.sku) || ladder.find((x) => x.sku === MICRO.sku)', 'ladder.find((x) => x.sku === MICRO.sku)'],
-    ['no link for a caller without a wallet', 'node/core.mjs', 'No wallet: POST ${base}${SHOP.door} {"sku":"${MICRO.sku}","method":"link"}${keyed', 'No: POST ${base}${SHOP.door} {"sku":"${MICRO.sku}","method":"x402"}${keyed'],
+    ['0.05 first again', 'node/nextcall.mjs', 'const micro = climb < 0 ? ladder.find((x) => x.sku === MICRO.sku) || null : null', 'const micro = climb < 0 ? ladder.find((x) => x.sku === FIRST.sku) || null : null'],
+    ['no link for a caller without a wallet', 'node/core.mjs', 'No wallet: the same body with "method":"link"${keyed', 'No: the same body with "method":"x402"${keyed'],
     ['the price from the first call', 'node/core.mjs', 'export const PRICE_FROM = Math.max(0, SESSION.probe - KASSE.priceAfterUsed);', 'export const PRICE_FROM = SESSION.probe;'],
     ['200 probes again', 'node/session.mjs', "probe: 40,", "probe: 200,"],
     ['resume to any host', 'node/core.mjs', 'if (x.origin !== new URL(base).origin) return null;', ''],
