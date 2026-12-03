@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { kindOf, THIN_LAKES } from './core.mjs';
 
 const KINDS = ['mcp', 'a2a', 'x402', 'skill', 'registry', 'catalog', 'api', 'other', 'merchant', 'agent'];
+const MERCHANT = KINDS.indexOf('merchant');
 const low = (s) => String(s || '').toLowerCase();
 export function hayOf(r) {
   return [low(r.display_name), low([...(r.capabilities || []), ...(r.tags || [])].join(' ')),
@@ -21,10 +22,42 @@ export function pub(r, full) {
     metadata: { kind: r.kind, publisher: r.publisher, endpoints: r.endpoints, pay: r.pay, attestedBy: r.attested_by, lake: r.source, lakeRef: r.source_ref } });
 }
 const alnum = (c) => (c >= 48 && c <= 57) || (c >= 97 && c <= 122) || c > 127;
-function wordIdx(hay, tok) { let i = hay.indexOf(tok); while (i > 0 && alnum(hay.charCodeAt(i - 1))) i = hay.indexOf(tok, i + 1); return i; }
-function weigh(hay, toks) {
-  let w = 0, hit = 0, b1 = -2, b2 = -2;
-  for (const t of toks) { const i = wordIdx(hay, t); if (i < 0) continue; hit++; if (b1 === -2) { b1 = hay.indexOf('\u0001'); b2 = hay.indexOf('\u0001', b1 + 1); } w += i < b1 ? 5 : i < b2 ? 3 : 1; }
+// (since 3.135) how well a word of the question meets a word of the entry: the whole word 1, the word with an ending (kettles,
+// postgresql, gpt4) 0.85, the head of a longer compound 0.3 — "kettle" no longer finds kettlebells first
+export const FIT = Object.freeze({ whole: 1, ending: 0.85, compound: 0.3 });
+const ENDINGS = new Set(['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ies', 'ly', 'js', 'ql']);
+function fit(hay, i, len) {
+  let j = i + len; while (j < hay.length && alnum(hay.charCodeAt(j))) j++;
+  if (j === i + len) return FIT.whole;
+  const rest = hay.slice(i + len, j);
+  return ENDINGS.has(rest) || /^\d+$/.test(rest) ? FIT.ending : FIT.compound;
+}
+// (since 3.135) how well a word meets any text: the best fit among the places where a word starts with it, 0 for none (the search
+// check of /loop reads the answers with the same rule the search ranks by)
+export function fitIn(text, tok) {
+  const s = String(text || '').toLowerCase(), t = String(tok || '').toLowerCase(); let best = 0;
+  if (!t) return 0;
+  for (let i = s.indexOf(t); i >= 0 && best < 1; i = s.indexOf(t, i + 1)) { if (i > 0 && alnum(s.charCodeAt(i - 1))) continue; best = Math.max(best, fit(s, i, t.length)); }
+  return best;
+}
+// (since 3.135) a store says what it sells in the first line of its description ("Sells electric kettles."): for a merchant that line
+// weighs as a name does, and its name only as much as tags (Kettle Care Botanicals sells deodorant, not kettles)
+const SELLS = 'sells ';
+export function weigh(hay, toks, merchant = false) {
+  const b1 = hay.indexOf('\u0001'), b2 = b1 < 0 ? -1 : hay.indexOf('\u0001', b1 + 1), e1 = b1 < 0 ? hay.length : b1, e2 = b2 < 0 ? hay.length : b2;
+  let s1 = -1, s2 = -1;
+  if (merchant && b2 >= 0 && hay.startsWith(SELLS, b2 + 1)) { s1 = b2 + 1 + SELLS.length; s2 = hay.indexOf('.', s1); if (s2 < 0) s2 = hay.length; }
+  const sells = s1 >= 0, wName = sells ? 3 : 5, wTags = sells ? 2 : 3;
+  let w = 0, hit = 0;
+  for (const t of toks) {
+    let best = 0;
+    for (let i = hay.indexOf(t); i >= 0 && best < 5; i = hay.indexOf(t, i + 1)) {
+      if (i > 0 && alnum(hay.charCodeAt(i - 1))) continue; // a word starts here, not the middle of one
+      const field = i < e1 ? wName : i < e2 ? wTags : sells && i >= s1 && i < s2 ? 5 : 1, v = field * fit(hay, i, t.length);
+      if (v > best) best = v;
+    }
+    if (best) { hit++; w += best; }
+  }
   return w * (hit / toks.length); // entries that answer the whole question rise above entries that share one word
 }
 
@@ -103,13 +136,13 @@ export function createMem({ file, base, blobToken } = {}) {
       for (let i = 0; i < n; i++) {
         if (ks.size && !ks.has(kind[i])) continue;
         if (wantPaid >= 0 && paid[i] !== wantPaid) continue;
-        const w = weigh(hays[i], toks); if (w) hits.push([score(w, qual[i], dom[i], ep[i], lift ? ids[i] : ''), i]);
+        const w = weigh(hays[i], toks, kind[i] === MERCHANT); if (w) hits.push([score(w, qual[i], dom[i], ep[i], lift ? ids[i] : ''), i]);
       }
       for (const [id, x] of extra) {
         if (find(id) >= 0) continue;
         const k = KINDS.indexOf(x.r.kind);
         if ((ks.size && !ks.has(k)) || (wantPaid >= 0 && (x.r.pay ? 1 : 0) !== wantPaid)) continue;
-        const w = weigh(x.hay, toks); if (w) hits.push([score(w, Number(x.r.quality || 0), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, id), -1, x.r]);
+        const w = weigh(x.hay, toks, x.r.kind === 'merchant'); if (w) hits.push([score(w, Number(x.r.quality || 0), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, id), -1, x.r]);
       }
       hits.sort((a, b) => b[0] - a[0] || ((a[2]?.id || ids[a[1]]) < (b[2]?.id || ids[b[1]]) ? -1 : 1));
       // one line per name and lake: twins of the same service collapse into their best entry
