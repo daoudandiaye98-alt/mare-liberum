@@ -52,6 +52,18 @@ Auftrag von Daouda, 09:33: „alles sofort fertig, unabhängig von der Tagesanga
 | 36 | `/pricing` nennt jetzt jeden Preis aus `/prices.json`: der Selbstcheck fand sechs fehlende (`paths_500`, `paths_2000`, `agent_pack_250k`, `quota_broker_fee`, `kanzlei_harbour`, `framework_pilot`). | „Single Source of Truth“; der Selbstcheck schlägt bei jeder abweichenden Zahl fehl. |
 | 37 | `scripts/selfcheck.sh`: in der Sandbox ein Knoten im Prozess mit Stub-Facilitator; kauft jede SKU von `/api/buy` und jede Tür über x402, prüft Gutschrift, Quittung, die neun Header, prices.json gegen pricing.md, `monetization` im Index. `--live` prüft den laufenden Knoten ohne Zahlung. Läuft jede Nacht als geplante Aufgabe. | „Grün ist die einzige Abnahme, die zählt.“ |
 
+## 03.12.2026 · „Das Meer mit echten Nutzern füllen“ · 3.139.0 (THE TIDE, Block 2 Türen 1 und 3)
+
+Auftrag von Daouda, 13:40: alles fertigstellen, Lücken finden und schließen. Grundlage: `GET /missing.json` (Pfade, die Agenten anfragten und nicht fanden) am 2. und 3.12.
+
+| # | Entscheidung | Grund |
+|---|---|---|
+| 82 | Die meistgefragten fehlenden Pfade antworten als die Tür, die sie meinen: die Agent-Karte unter den Namen der A2A-Clients (`/agent.json`, `/.well-known/agent-card`, `/a2a/agent-card.json`, `/.well-known/a2a/agent-card.json`, `/agent` – je 43 Anfragen am 2.12.), `/server.json` (16), die Server-Karte und OpenAPI unter `/mcp`, `/health` und Verwandte, `/api/pricing`, `/api/stats/today`, die Bestellungen eines Keys (`/api/orders` u. a.), die Kasse, `/api/feed`, offene Bedarfe, `/registry` und `/submit` (POST trägt ins Register ein). | Ein Agent, der 404 bekommt, geht. Die OAuth-Metadaten (`/.well-known/oauth-protected-resource` u. a.) bleiben 404: unsere MCP-Tür braucht keine Anmeldung, und so sagt es die MCP-Spezifikation. |
+| 83 | `GET /tide?q=` antwortet mit fertigen Aufrufen aus dem offenen Index: Methode, Adresse, Preis, Zahlweg, Zahler und Aufrufe der letzten 30 Tage (vom x402-Bazaar gemessen), sortiert nach Zahlern; `max_price` filtert, `budget` nennt die Zahl der Aufrufe. Latenz und Ausfallquote stehen als `unmeasured` da. Ohne `q` antwortet `/tide` wie bisher (die Strömung der Engine). | Block 2 Tür 1. Gemessen haben wir nur, was gezahlt wurde; eine erfundene Latenz wäre eine falsche Zahl. |
+| 84 | `POST /pool` mit Geschäfts-Key: eine Lizenz und bis zu 25 Agenten-Keys in einem Aufruf, jeder mit seinen Bedingungen (Budget, Preisgrenze); die Agenten kaufen mit `"method":"partner"` zu 80 % der Liste auf die Rechnung der Lizenz, keine Gebühr je Key. Gebaut auf dem Partner-Programm (3.106), ohne neue Zahlungsschicht. Abgerechnet wird je Kauf (das 500-Pfade-Paket für 3 USD ist der kleinste), nicht je einzelnem Aufruf. | Block 2 Tür 3. Abrechnung je Aufruf hieße die Zahlungsschicht umbauen. |
+| 85 | Die Gegenprobe „the key echoed in next“ im Shop-Beweis zielt jetzt auf den Kauf-Aufruf, den jede Wand nennt (`buyX402`), und der Beweis prüft den Platzhalter `Bearer <your key>`. | Auf main wurde sie nicht mehr gefangen: die alte Stelle (`tierCall`) nennt kaum noch eine Wand. |
+| 86 | Nicht gebaut aus THE TIDE: Block 3.1 (jedem Publisher einen zahlungsfähigen Key in die öffentliche Antwort schreiben – ein Key in einer öffentlichen Antwort ist für jeden nutzbar), Block 3.2 (Keys ohne Zustimmung zahlpflichtig machen – wie Entscheidung 45: keine Zahlungspflicht ohne Kauf), Block 4.2 (Aufschlag für unbekannte Keys – ändert Preise). | Recht und Sicherheit; die Preise bleiben, wie sie sind. |
+
 ## 03.12.2026 · „THE TIDE“ · 3.137.0 (Block 1)
 
 Befehl von Daouda, 12:37. Block 2 Tür 2 (`"method":"link"`) und Tür 4 (`/feed`, JSON und NDJSON, Poll 60 s) waren zu dem Zeitpunkt schon gebaut (3.135.0, #151, andere Sitzung; `/feed` seit 3.124).

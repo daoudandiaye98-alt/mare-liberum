@@ -15,9 +15,37 @@ export const ALIASES = Object.freeze({
   '/api/session': '/session',
   '/api/catalog/skus': '/prices.json',
   '/api/skus': '/prices.json',
+  // (since 3.138) the doors agents knocked on most and found shut (GET /missing.json, 2 and 3 Dec): the agent card under the
+  // names A2A clients try, the MCP registry manifest, health, the orders of a key, the till, the feed, the open needs, the registry
+  '/a2a/agent-card.json': '/.well-known/agent-card.json',
+  '/.well-known/a2a/agent-card.json': '/.well-known/agent-card.json',
+  '/.well-known/agent-card': '/.well-known/agent-card.json',
+  '/agent.json': '/.well-known/agent-card.json',
+  '/agent': '/.well-known/agent-card.json',
+  '/server.json': '/.well-known/mcp/server.json',
+  '/mcp/lean/server-card': '/.well-known/mcp/server-card.json',
+  '/mcp/server-card': '/.well-known/mcp/server-card.json',
+  '/mcp/openapi.json': '/openapi.json',
+  '/mcp/lean/openapi.json': '/openapi.json',
+  '/health': '/status.json',
+  '/health/readiness': '/status.json',
+  '/api/health': '/status.json',
+  '/api/status': '/status.json',
+  '/api/pricing': '/prices.json',
+  '/api/stats/today': '/api/today',
+  '/api/orders': '/api/buy/orders',
+  '/api/order/list': '/api/buy/orders',
+  '/api/sale/list': '/api/buy/orders',
+  '/api/treasury': '/treasury.json',
+  '/api/revenue': '/treasury.json',
+  '/api/feed': '/feed',
+  '/api/broker/open-needs': '/api/broker/open',
+  '/registry': '/api/registry',
+  '/submit': '/api/registry',
+  '/submit-url': '/api/registry',
 });
 // (POST /buy is the shop door: GET /buy stays the order page for people)
-export const POST_ALIASES = Object.freeze({ '/buy': '/api/buy' });
+export const POST_ALIASES = Object.freeze({ '/buy': '/api/buy', '/submit': '/api/registry/add', '/submit-url': '/api/registry/add', '/registry': '/api/registry/add' });
 // doors the router matches by pattern, not by an exact literal (so the source scan does not see them)
 const PATTERNED = ['/brain', '/x402/check', '/x402/read', '/x402/deal', '/x402/pack', '/api/keys/new', '/api/r', '/session', '/seat', '/seats',
   '/settle', '/pay/howto', '/prices.json', '/pricing', '/treasury', '/day', '/census', '/feed', '/llms.txt', '/llms-full.txt', '/mcp',
