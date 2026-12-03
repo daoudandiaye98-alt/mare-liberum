@@ -13,13 +13,18 @@
 //   kept     counts of a day (out:day:<YYYY-MM-DD>, nine days): clicks, clicks on the button on top, other clicks, and clicks
 //            by store host (at most DEAL_OUT.hosts hosts a day)
 //   shown    GET /deal, today.people.to_store, and /funnel.json, field to_store (today, the last seven days, one line)
+//   buy      (since 3.132) the buy pages (/buy/<need>) send the same beacon with the door buy from their own address, and say
+//            whether the link was a checkout link (node/buystep.mjs); counted by the same rule, apart by door (from.deal,
+//            from.buy) and by kind (checkout); a beacon's door must be the page it came from
 // This module imports only the network key of the guard; nothing leads to the flow or to the commission.
 import { createHmac, randomBytes } from 'node:crypto';
 import { netKey } from './guard.mjs';
 
 export const DEAL_OUT = Object.freeze({
   path: '/out',
-  doors: Object.freeze(['deal']),
+  doors: Object.freeze(['deal', 'buy']),
+  // (since 3.132) the address of a buy page, the only page the door buy may come from
+  buyPage: /^\/buy\/[a-z0-9-]{2,80}\/?$/,
   // the place of a link in the page's list: 0 is the page checked itself, 1 the first other store …
   maxRank: 50,
   // at most this many store hosts are kept a day, and a line names the busiest few
@@ -32,7 +37,7 @@ export const DEAL_OUT = Object.freeze({
   limit: 50000,
 });
 
-export const DEAL_OUT_RULE = 'A click on a store link of the price check page for people (GET /deal?url=… opened in a browser) is counted by the store\'s host, whether it was the button on top, and the UTC day: once per network, store and day, sent by the page itself as a beacon to POST /out. The link is the store\'s own and unchanged, no redirect; the address, the product page and anything about the person are never kept.';
+export const DEAL_OUT_RULE = 'A click on a store link of the price check page for people (GET /deal?url=… opened in a browser) or of a buy page (/buy/<need>, since 3.132) is counted by the store\'s host, the page it came from, whether it was the button on top or a checkout link, and the UTC day: once per network, page kind, store and day, sent by the page itself as a beacon to POST /out. The link is the store\'s own and unchanged, no redirect; the address, the product page and anything about the person are never kept.';
 
 const HOST = /^(?=.{3,120}$)[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)+$/;
 
@@ -45,6 +50,15 @@ export function outFromPage(m) {
   return !!m.self && m.origin === m.self && !!ref && ref.origin === m.self && /^\/deal\/?$/.test(ref.pathname);
 }
 
+// (since 3.132) the same beacon from a buy page: the same rule, with a buy page of the sea as its Referer instead of /deal
+export function outFromBuy(m) {
+  let ref = null; try { ref = m?.referer ? new URL(String(m.referer)) : null; } catch { ref = null; }
+  if (!ref || !DEAL_OUT.buyPage.test(ref.pathname)) return false;
+  return outFromPage({ ...m, referer: `${ref.origin}/deal` });
+}
+// the rule of a beacon's door: a door must be the page it came from
+const fromItsPage = (m, door) => (door === 'buy' ? outFromBuy(m) : outFromPage(m));
+
 // What a beacon says, read strictly: { door, host, rank, top } or null. A host is a store's host name (lower case, without www.).
 export function outOf(text) {
   const s = String(text ?? '');
@@ -53,15 +67,17 @@ export function outOf(text) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const door = String(o.door || ''), host = String(o.host || '').toLowerCase().replace(/^www\./, ''), rank = Number(o.rank);
   if (!DEAL_OUT.doors.includes(door) || !HOST.test(host) || !Number.isInteger(rank) || rank < 0 || rank > DEAL_OUT.maxRank) return null;
-  return { door, host, rank, top: o.top === true };
+  return { door, host, rank, top: o.top === true, checkout: o.kind === 'checkout' };
 }
 
-const blank = () => ({ clicks: 0, top: 0, other: 0, hosts: {} });
+const blank = () => ({ clicks: 0, top: 0, other: 0, deal: 0, buy: 0, checkout: 0, hosts: {} });
 const mergeDay = (a, b) => {
   const o = blank();
   for (const src of [a, b]) {
     if (!src || typeof src !== 'object') continue;
     o.clicks += Number(src.clicks) || 0; o.top += Number(src.top) || 0; o.other += Number(src.other) || 0;
+    // a day kept before 3.132 knew only the price check page: its clicks count as clicks from there
+    o.deal += src.deal == null && src.buy == null ? Number(src.clicks) || 0 : Number(src.deal) || 0; o.buy += Number(src.buy) || 0; o.checkout += Number(src.checkout) || 0;
     for (const [h, n] of Object.entries(src.hosts || {})) if (HOST.test(h) && Number(n) > 0 && (h in o.hosts || Object.keys(o.hosts).length < DEAL_OUT.hosts)) o.hosts[h] = (o.hosts[h] || 0) + Number(n);
   }
   return o;
@@ -71,7 +87,7 @@ const busiest = (hosts, n) => Object.entries(hosts || {}).sort((a, b) => b[1] - 
 // The one line a person and the Lotse read.
 export function outLine(day) {
   const d = mergeDay(day), top = busiest(d.hosts, DEAL_OUT.lineMax);
-  return `People who opened a store from the price check page today: ${d.clicks} (the button on top ${d.top}, other store links ${d.other})${top.length ? `; by store: ${top.map((x) => `${x.host} ${x.clicks}`).join(', ')}` : ''}.`;
+  return `People who opened a store from the price check page or a buy page today: ${d.clicks} (the button on top ${d.top}, other store links ${d.other}; from price checks ${d.deal}, from buy pages ${d.buy}, checkout links ${d.checkout})${top.length ? `; by store: ${top.map((x) => `${x.host} ${x.clicks}`).join(', ')}` : ''}.`;
 }
 
 // The counter of one node. kv: the node's store; now: the clock (ISO); key: the HMAC key for the networks of a day.
@@ -87,7 +103,7 @@ export function createDealOut(kv, { now = () => new Date().toISOString(), key = 
   return {
     // m: what outFromPage reads and the address (ip); o: what outOf read from the beacon
     count(m, o) {
-      if (!kv || !o || !outFromPage(m)) return false;
+      if (!kv || !o || !fromItsPage(m, o.door)) return false;
       const d = now().slice(0, 10);
       if (d !== day0) { day0 = d; held = new Set(); }
       const h = createHmac('sha256', key).update(`${d}|${netKey(m.ip)}|${o.door}|${o.host}`).digest('base64url').slice(0, 22);
@@ -95,6 +111,8 @@ export function createDealOut(kv, { now = () => new Date().toISOString(), key = 
       held.add(h);
       const b = (pend[d] ||= blank());
       b.clicks += 1; if (o.top) b.top += 1; else b.other += 1;
+      if (o.door === 'buy') b.buy += 1; else b.deal += 1;
+      if (o.checkout) b.checkout += 1;
       b.hosts[o.host] = (b.hosts[o.host] || 0) + 1;
       flush();
       return true;
@@ -106,7 +124,7 @@ export function createDealOut(kv, { now = () => new Date().toISOString(), key = 
       const got = await Promise.all(days.map((d) => Promise.resolve(kv?.get(dayKey(d))).catch(() => null)));
       const per = days.map((d, i) => mergeDay(got[i], pend[d]));
       return {
-        today: { clicks: per[0].clicks, first_offer: per[0].top, other: per[0].other, stores: busiest(per[0].hosts, 10) },
+        today: { clicks: per[0].clicks, first_offer: per[0].top, other: per[0].other, from: { deal: per[0].deal, buy: per[0].buy }, checkout: per[0].checkout, stores: busiest(per[0].hosts, 10) },
         last_7_days: { clicks: per.reduce((s, x) => s + x.clicks, 0), days: days.map((d, i) => ({ day: d, clicks: per[i].clicks })) },
         line: outLine(per[0]), rule: DEAL_OUT_RULE,
       };
