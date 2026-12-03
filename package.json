@@ -28,6 +28,7 @@
     "proof:dealbuy": "node tools/dealbuy-proof.mjs",
     "proof:dealshare": "node tools/dealshare-proof.mjs",
     "proof:dealshape": "node tools/dealshape-proof.mjs",
+    "proof:buystep": "node tools/buystep-proof.mjs",
     "proof:harbour": "node tools/harbour-proof.mjs",
     "proof:yard": "node tools/yard-proof.mjs",
     "proof:instinct": "node tools/instinct-proof.mjs",
