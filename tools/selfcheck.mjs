@@ -158,6 +158,14 @@ await check('the stream answers: /feed, /flow.json, /index.csv and the four line
   const csv = await call('/index.csv'); assert.equal(csv.status, 200); assert.match(csv.text, /^kind,id,name,url,/);
   const t = await call('/api/today'); assert.equal(t.status, 200); assert.equal(t.j?.lines?.length, 4); assert.equal(t.j?.six?.lines?.length, 6, 'the six lines (3.127)'); return t.j.lines.join(' · ');
 });
+// (since 3.137, the order "THE TIDE", block 1) tide.txt holds with the full score, its schema answers, and the probe counts
+await check('tide.txt: /tide.txt holds (Tide, Max-Price-Per-Call, Cancel and every field, score 100), /tide.schema.json answers, /api/tide counts the sites and the probes', async () => {
+  const { parseTide, scoreTide } = await import(pathToFileURL(join(ROOT, 'node', 'tide.mjs')).href);
+  const f = await call('/tide.txt', { accept: 'text/plain' }); assert.equal(f.status, 200); const s = scoreTide(parseTide(f.text)); assert.deepEqual([s.valid, s.score], [true, 100], JSON.stringify(s));
+  const sc = await call('/tide.schema.json'); assert.equal(sc.status, 200); assert.equal(sc.j?.version, 1);
+  const host = new URL(BASE).hostname; if (!/\.test$/.test(host)) { const p = await call(`/api/tide/probe?domain=${host}`); assert.equal(p.status, 200); assert.equal(p.j?.valid, true, JSON.stringify(p.j).slice(0, 200)); }
+  const t = await call('/api/tide'); assert.equal(t.status, 200); return `${t.j.known} sites with tide.txt, ${t.j.probes_today} probes today, ${t.j.probes_total} in all`;
+});
 await check('every row of the open index that agents cannot read carries monetization with its buy_post', async () => {
   let rows = 0, unread = 0; const bad = [];
   for (const q of ['shoes', 'train tickets', 'invoice api', 'hotel', 'news']) {
