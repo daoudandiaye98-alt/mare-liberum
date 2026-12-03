@@ -52,6 +52,18 @@ Auftrag von Daouda, 09:33: „alles sofort fertig, unabhängig von der Tagesanga
 | 36 | `/pricing` nennt jetzt jeden Preis aus `/prices.json`: der Selbstcheck fand sechs fehlende (`paths_500`, `paths_2000`, `agent_pack_250k`, `quota_broker_fee`, `kanzlei_harbour`, `framework_pilot`). | „Single Source of Truth“; der Selbstcheck schlägt bei jeder abweichenden Zahl fehl. |
 | 37 | `scripts/selfcheck.sh`: in der Sandbox ein Knoten im Prozess mit Stub-Facilitator; kauft jede SKU von `/api/buy` und jede Tür über x402, prüft Gutschrift, Quittung, die neun Header, prices.json gegen pricing.md, `monetization` im Index. `--live` prüft den laufenden Knoten ohne Zahlung. Läuft jede Nacht als geplante Aufgabe. | „Grün ist die einzige Abnahme, die zählt.“ |
 
+## 03.12.2026 · „THE TIDE“ · 3.136.0 (Block 1)
+
+Befehl von Daouda, 12:37. Block 2 Tür 2 (`"method":"link"`) und Tür 4 (`/feed`, JSON und NDJSON, Poll 60 s) waren zu dem Zeitpunkt schon gebaut (3.135.0, #151, andere Sitzung; `/feed` seit 3.124).
+
+| # | Entscheidung | Grund |
+|---|---|---|
+| 77 | `tide.txt` als Gegenstück zu robots.txt: Zeilen `Name: Wert`, Pflicht sind `Tide: 1`, `Max-Price-Per-Call` und `Cancel` (ein Aufruf, der die Bedingungen beendet); dazu `Budget`, `Allow`/`Disallow`, `Poll`, `Callback` (`poll <url>` oder `post`), optional `Agree`, `Pay`, `Contact`. Gewichte zusammen 100; gilt, wenn die drei Pflichtfelder ohne Fehler da sind. | Block 1.1. Was ein Agent nicht in einem Aufruf verlassen kann, ist keine Bedingung. |
+| 78 | Unsere eigene Datei nennt nur, was die Türen halten: Budget 500 USD in 30 Tagen (so hoch darf eine Vereinbarung höchstens sein, `/api/tide/agree` hält es ein), höchstens 1 USD je Aufruf (der Beweis einer Seite), Poll 60 s (`/feed`), Zahlwege x402, link, card, invoice. | Eine Zahl in tide.txt, die keine Tür hält, wäre eine falsche Angabe an Maschinen. |
+| 79 | `GET /api/tide/probe?domain=` liest `/tide.txt`, dann `/.well-known/tide.txt`, nur von öffentlichen Namen (kein Adress-Literal, kein interner Name, kein Name mit privater Adresse), höchstens 16 KB, 5 s, 120 neue Seiten je Minute; zehn Minuten aus dem Speicher. Gezählt: Proben je Tag und gesamt, Seiten mit gültiger Datei (`GET /api/tide`). | Block 1.2 und 1.4. |
+| 80 | Rang: Eine Seite mit gültiger tide.txt steigt in `/find` nach ihrer Punktzahl nach oben; alle anderen behalten ihren Platz. „Ohne Datei kein Ranking“ ist nicht gebaut: heute hat außer uns keine Seite die Datei, `/find` wäre leer. Die Regel steht offen in llms.txt und in der Datei selbst. | Block 1.3. Ein leerer Index bringt niemanden ins Meer; eine verdeckte Rangregel wäre Cloaking. |
+| 81 | `POST /api/tide/agree` mit Key: Budget und Preisgrenze in einem Aufruf, nie über den Bedingungen der Seite; danach nennt `next` diesem Key keinen Aufruf über seiner Grenze. `POST /api/tide/cancel` beendet das in einem Aufruf. Kein Preis ändert sich. | Block 1.1 „maschinell ausgehandelt“, ohne die Zahlungsschicht anzufassen. |
+
 ## 02.12.2026 · „Der erste Abschluss kostet unter 1 USDC“ · 3.126.0 (Block 1)
 
 Befehl von Daouda, 21:27 („Verbaut ist nicht der Markt, verbaut ist die Reihenfolge der Preise“).
