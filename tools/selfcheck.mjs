@@ -113,11 +113,9 @@ let NEED = null;
 for (const s of sold()) {
   await check(`buy ${s.id} over x402: 402 with exactly ${s.price_usdc} USDC${LIVE ? '' : ', then 201 with order_id, credited, receipt_url'}`, async () => {
     const k = LIVE ? KEY : await newKey(), host = `buy-${s.id.replace(/_/g, '-')}.${LIVE ? 'example.com' : W}`;
-    // (since 3.126) the micro pack is for a key that has used 150 of its free calls: live, a fresh key is told so (409, nothing
-    // charged); in the sandbox the key's free calls are spent first, as 150 calls would spend them
+    // (since 3.127, decisions.md 61) the micro pack is for everyone: a fresh key, and a caller without a key, is asked exactly its price
     if (s.id === 'micro_pack_1000') {
-      if (LIVE) { const no = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: s.id, method: 'x402' } }); assert.equal(no.status, 409, `a fresh key: ${no.status} ${no.text.slice(0, 160)}`); assert.equal(no.j?.code, 'micro_not_yet'); return 'a fresh key is told to use 150 free calls first'; }
-      const id = createHash('sha256').update(k).digest('hex').slice(0, 24), rec = await KV.get(`session:${id}`); rec.probe.left = 0; rec.probes = { ...(rec.probes || {}), taken: rec.probe.n }; await KV.set(`session:${id}`, rec, 86_400 * 31);
+      const nokey = await call('/api/buy', { method: 'POST', body: { sku: s.id, method: 'x402' } }); assert.equal(nokey.status, 402, `without a key: ${nokey.status} ${nokey.text.slice(0, 160)}`); assert.equal(amountOf(nokey), expected(s), `without a key: ${amountOf(nokey)} µUSDC`);
     }
     if (s.kind === 'fee' && !LIVE) { const n = await call('/api/broker/need', { method: 'POST', headers: B(await newKey()), body: { task: 'the self-check hands a task on' } }); NEED = n.j?.need?.id; }
     const body = { sku: s.id, method: 'x402', business: true, ...(s.needs?.target ? { target: s.kind === 'fee' ? NEED || 'n_000000000000' : LIVE ? 'example.com' : host } : {}) };
@@ -140,10 +138,12 @@ for (const s of (prices?.skus || []).filter((x) => x.kind === 'door' && (x.metho
     const got = await call(path, { method: d[0], headers: pay(amountOf(ask)), ...(d[0] === 'POST' ? { body: {} } : {}) }); answers(got, 'the purchase'); assert.ok(got.status >= 200 && got.status < 300, `paid: ${got.status} ${got.text.slice(0, 200)}`);
   });
 }
-await check('every answer names the next call and the cheapest real step in its headers, a wall (404, 402) in front of its body too; a 402 names a purchase under 1 USDC', async () => {
+await check('every answer names the next call and the cheapest real step in its headers, a 402 in front of its body too, and names a purchase under 1 USDC; a 404 sells nothing: its next is the path meant or the map, without a price (decisions.md 58)', async () => {
   const ok = (c) => c && /^(GET|POST)$/.test(c.method) && /^https:\/\/\S+$/.test(c.url) && typeof c.price_usd === 'number' && c.price_usd > 0 && Number.isInteger(c.expect_status);
   const site = LIVE ? 'example.com' : `p.${W}`;
-  for (const [path, st] of [['/prices.json', 200], ['/no-such-page.json', 404], [`/x402/check?site=${site}`, 402]]) {
+  { const r = await call('/no-such-page.json'); assert.equal(r.status, 404); const n = r.j?.next; assert.ok(n && /^https:\/\/\S+$/.test(n.url) && n.price_usd == null, `/no-such-page.json: ${JSON.stringify(n)}`);
+    assert.ok(r.j?.next_cheapest == null && !r.h['x-mare-next-cheapest'], '/no-such-page.json: a 404 sells nothing'); }
+  for (const [path, st] of [['/prices.json', 200], [`/x402/check?site=${site}`, 402]]) {
     const r = await call(path); assert.equal(r.status, st, `${path}: ${r.status}`);
     if (st >= 400) assert.ok(ok(r.j?.next || r.j?.next_call) && ok(r.j?.next_cheapest) && Number.isInteger(r.j?.deadline_seconds), `${path}: ${JSON.stringify(r.j?.next)}`);
     assert.ok(ok(JSON.parse(r.h['x-mare-next'] || 'null')) && ok(JSON.parse(r.h['x-mare-next-cheapest'] || 'null')), `${path}: the next call in the headers`);
@@ -156,7 +156,7 @@ await check('the stream answers: /feed, /flow.json, /index.csv and the four line
   const f = await call('/feed'); assert.equal(f.status, 200); assert.ok(Array.isArray(f.j?.items), 'feed items');
   const fl = await call('/flow.json'); assert.equal(fl.status, 200); assert.ok(fl.j?.keys && 'opened_last_hour' in fl.j.keys, 'flow keys');
   const csv = await call('/index.csv'); assert.equal(csv.status, 200); assert.match(csv.text, /^kind,id,name,url,/);
-  const t = await call('/api/today'); assert.equal(t.status, 200); assert.equal(t.j?.lines?.length, 4); return t.j.lines.join(' · ');
+  const t = await call('/api/today'); assert.equal(t.status, 200); assert.equal(t.j?.lines?.length, 4); assert.equal(t.j?.six?.lines?.length, 6, 'the six lines (3.127)'); return t.j.lines.join(' · ');
 });
 await check('every row of the open index that agents cannot read carries monetization with its buy_post', async () => {
   let rows = 0, unread = 0; const bad = [];

@@ -624,7 +624,7 @@ await proof('the broker takes 3 % of the budget a need names, one cent at least:
   const got = await call('/api/broker/match', { method: 'POST', headers: { ...B(taker), ...pay(15_000_000) }, body: { need: big.id } }); assert.equal(got.status, 201, got.text.slice(0, 200)); assert.match(got.j.credited.task, /tide heights/);
 });
 await proof('the feed, the snapshot and the flow: /feed newest first with the call that takes a need; /index.csv the registry and every price; /flow.json the day as counted; X-Mare-Keys-Last-Hour on every answer', async () => {
-  const f = (await call('/feed')).j; assert.ok(f.items.length >= 2); assert.ok(f.items.every((x, i) => i === 0 || f.items[i - 1].at >= x.at), 'newest first'); assert.equal(f.poll_after_seconds, 30); assert.equal(f.next_cursor, null);
+  const f = (await call('/feed')).j; assert.ok(f.items.length >= 2); assert.ok(f.items.every((x, i) => i === 0 || f.items[i - 1].at >= x.at), 'newest first'); assert.equal(f.poll_after_seconds, 60, "poll 60 s (decisions.md 67)"); assert.equal(f.next_cursor, null);
   const csv = await call('/index.csv'); assert.match(csv.h['content-type'], /text\/csv/); const rows = csv.text.trim().split('\n'); assert.equal(rows[0], 'kind,id,name,url,calls_through_the_sea,price_usd,price_eur,since');
   assert.ok(rows.some((r) => r.startsWith('sku,seat_30d,') && r.includes(',24,')), 'the seat with its price'); assert.ok(rows.some((r) => r.startsWith('registry,')), 'the registry');
   const before = (await call('/flow.json')).j.keys.opened_last_hour; await newKey(); await tick(); const fl = await call('/flow.json');
