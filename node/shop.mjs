@@ -90,21 +90,34 @@ const SERVICE = [
   ...NODE.terms.map((t) => sku({ id: t.id === 'reederei' ? 'reederei_90d' : 'reederei_year', name: `Reederei: your own reader node, ${t.days === 365 ? '12 months' : '90 days'}`, kind: 'service', price_eur: eur(t.cents), price_usdc: eur(t.cents), billing: 'once', validity_days: t.days, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: `/c/${t.id}`,
     delivery: 'the reader on a server of your own in the EU: its own address, no shared daily limit, the warden and PDF reading; set up within 48 hours of payment, its address on the order (receipt_url)', docs: '/reader/node' })),
 ];
+// (since 3.134, the order of 3 Dec: every purchase goes through today) the path packs by card, for everyone, in USD: one Stripe
+// payment link each (node/seo.mjs OFFER, behind the order door /c/<cta>, node/attention.mjs CTA); the link sends the browser back
+// to /seat/confirm, which credits exactly that pack on the key the link named (its client_reference_id), or on a key made for
+// the payment. The terms (price, paths, days) stand on the SKU below and nowhere else
+export const CARD_PACKS = Object.freeze([
+  ['micro_pack_1000', 'micro', 'plink_1UiWns4IVkazyZLzJwFFkFrS'],
+  ['paths_500', 'paths500', 'plink_1UiWoD4IVkazyZLzWWc1XzlH'],
+  ['paths_2000', 'paths2000', 'plink_1UiWoE4IVkazyZLzl91czW99'],
+  ['paths_50000', 'paths50k', 'plink_1UiWoF4IVkazyZLzjsebQ4sL'],
+  ['paths_500000', 'paths500k', 'plink_1UiWoG4IVkazyZLzTOGfBXDr'],
+].map(([sku, cta, linkId]) => Object.freeze({ sku, cta, linkId })));
+const CARD_OF = Object.fromEntries(CARD_PACKS.map((p) => [p.sku, p]));
+const byCard = (id) => (CARD_OF[id] ? { card: `/c/${CARD_OF[id].cta}` } : {});
 // (since 3.117) the two volume tiers above the seat (node/nextcall.mjs TIERS): calls at the paid doors, 0.004 and 0.003 USD a call
 export const VOLUME_PACKS = Object.freeze([Object.freeze({ paths: 50_000, usd: 199, days: 90 }), Object.freeze({ paths: 500_000, usd: 1499, days: 365 })]);
 const SEATS = [
   sku({ id: 'seat_30d', name: `A seat for an agent: ${SEAT.days} days, ${SEAT.paths.toLocaleString('en-US')} paths`, kind: 'seat', price_usdc: SEAT.cents / 100, billing: 'once', validity_days: SEAT.days, quota_paths: SEAT.paths, audience: { usdc: 'everyone' }, methods: METHODS, card: '/c/seat',
     delivery: `the key holds a seat at once: ${SEAT.paths.toLocaleString('en-US')} agent paths at the paid doors for ${SEAT.days} days, beyond them ${(SEAT.overCents / 100).toFixed(2)} USD a path, counted and shown, not collected`, docs: '/pricing.md#seat' }),
-  ...PATH_PACKS.map((p) => sku({ id: `paths_${p.paths}`, name: `${p.paths.toLocaleString('en-US')} agent paths for a key`, kind: 'paths', price_usdc: p.cents / 100, billing: 'once', validity_days: SEAT.days, quota_paths: p.paths, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'invoice_seven_days'],
+  ...PATH_PACKS.map((p) => sku({ id: `paths_${p.paths}`, name: `${p.paths.toLocaleString('en-US')} agent paths for a key`, kind: 'paths', price_usdc: p.cents / 100, billing: 'once', validity_days: SEAT.days, quota_paths: p.paths, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser', 'invoice_seven_days'], ...byCard(`paths_${p.paths}`),
     delivery: `${p.paths.toLocaleString('en-US')} paths on the key's seat at once (a seat is opened for them when there is none), ${SEAT.days} days`, docs: '/pricing.md#seat' })),
   // (since 3.117) the volume tiers of the order "Der Strom": 50,000 and 500,000 paths on a key, for longer than a month; a 402 of the
   // sea suggests the seat (5,000 calls) and these two, never the single call (node/nextcall.mjs)
-  ...VOLUME_PACKS.map((p) => sku({ id: `paths_${p.paths}`, name: `${p.paths.toLocaleString('en-US')} agent paths for a key`, kind: 'paths', price_usdc: p.usd, billing: 'once', validity_days: p.days, quota_paths: p.paths, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'invoice_seven_days'],
+  ...VOLUME_PACKS.map((p) => sku({ id: `paths_${p.paths}`, name: `${p.paths.toLocaleString('en-US')} agent paths for a key`, kind: 'paths', price_usdc: p.usd, billing: 'once', validity_days: p.days, quota_paths: p.paths, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser', 'invoice_seven_days'], ...byCard(`paths_${p.paths}`),
     delivery: `${p.paths.toLocaleString('en-US')} paths on the key's seat at once (a seat is opened for them when there is none), ${p.days} days`, docs: '/pricing.md#small' })),
   // (since 3.126) the floor of the funnel (the order "Der erste Abschluss kostet unter 1 USDC"): 1,000 calls for 1 USD over x402, 30 days,
   // one request, no business data and no invoice; (since 4.4) 0.99 USDC, for everyone: bought without a key, it opens one (node/nextcall.mjs MICRO)
-  sku({ id: MICRO.sku, name: `Micro pack: ${MICRO.calls.toLocaleString('en-US')} calls for a key`, kind: 'paths', price_usdc: MICRO.usd, billing: 'once', validity_days: MICRO.days, quota_paths: MICRO.calls, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'],
-    requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: `since 4.4: ${MICRO.usd} USDC for ${MICRO.calls.toLocaleString('en-US')} calls, ${MICRO.days} days, over x402 only; {"q":"<task>"} in the same request answers the task at once`,
+  sku({ id: MICRO.sku, name: `Micro pack: ${MICRO.calls.toLocaleString('en-US')} calls for a key`, kind: 'paths', price_usdc: MICRO.usd, billing: 'once', validity_days: MICRO.days, quota_paths: MICRO.calls, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], ...byCard(MICRO.sku),
+    requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: `since 4.4: ${MICRO.usd} USDC for ${MICRO.calls.toLocaleString('en-US')} calls, ${MICRO.days} days, over x402 in one request, or by card through checkout_url for a person (since 3.134); {"q":"<task>"} in the same request answers the task at once`,
     delivery: `${MICRO.calls.toLocaleString('en-US')} calls at the paid doors of the sea on the key's seat at once (a seat is opened for them when there is none), ${MICRO.days} days`, docs: '/pricing.md#small' }),
   sku({ id: 'agent_pack_250k', name: 'Agent pack 99: 250,000 pages', kind: 'reader', price_usdc: agent99.cents / 100, billing: 'once', validity_days: agent99.days, quota_pages: agent99.pages, audience: { usdc: 'everyone' }, methods: METHODS, card: `/c/${agent99.id}`, mpp: `${MPP_DOOR}?pack=99`,
     delivery: '250,000 pages of the reader above the free 100 a day, valid 30 days: credited on the same key at once, and the 201 returns a token (mlc_)', docs: '/pricing.md#reader-credit' }),
@@ -166,6 +179,21 @@ export const skuOf = (id) => { const k = String(id || '').trim().toLowerCase(); 
 // what /api/buy sells itself (the doors sell at their own address)
 export const SOLD = Object.freeze(CATALOG.filter((s) => s.kind !== 'door' && s.status !== 'planned').map((s) => s.id));
 export const sellsHere = (s) => !!s && s.kind !== 'door' && s.status !== 'planned';
+// (since 3.134) the card pack a payment link sells, with its terms read from the SKU (the price stands in one place); null for any
+// other link
+export function cardPackOf(linkId) {
+  const p = CARD_PACKS.find((x) => x.linkId === linkId), s = p ? skuOf(p.sku) : null;
+  return s ? { ...p, cents: Math.round(s.price_usdc * 100), currency: 'usd', paths: s.quota_paths, days: s.validity_days, name: s.name } : null;
+}
+// null when this Checkout Session paid for exactly this pack, else why not (in words for the buyer)
+export function cardPackPaid(s, p = s && typeof s === 'object' ? cardPackOf(s.payment_link) : null) {
+  if (!s || typeof s !== 'object') return 'the payment could not be read';
+  if (!p || s.payment_link !== p.linkId) return 'this payment was not made through the link of a pack';
+  if (s.mode !== 'payment') return 'this is not a one-time payment';
+  if (s.status !== 'complete' || s.payment_status !== 'paid') return 'this payment is not complete yet; if you have just paid, open the same link again in a minute';
+  if (s.amount_total !== p.cents || String(s.currency || '').toLowerCase() !== p.currency) return `this payment is not for exactly USD ${(p.cents / 100).toFixed(2)}`;
+  return null;
+}
 
 // the route price is set by the operator (node/pricing.mjs priceOf); it is filled in where the list is served
 export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
@@ -248,7 +276,10 @@ export function buyRequired(t, { base, s, error = null, cors = {}, order = null 
   // (since 3.123) the invoice first: a copy-ready request that buys without card or wallet (a business, with a key), before the
   // x402 terms; an order already held is paid, so its 402 keeps the terms first
   const inv = !order && s.methods.includes('invoice_seven_days') ? invoiceCall(b, s) : null;
-  const body = { ...(inv ? { buy_on_invoice: inv } : {}), x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
+  // (since 3.134) by card: one call that answers 202 with checkout_url, a Stripe page a person opens (no wallet, no business)
+  const byCardCall = !order && s.methods.includes('card_browser') ? { method: 'POST', url: `${b}${SHOP.door}`, headers: { 'content-type': 'application/json' }, body: { sku: s.id, method: 'card' }, expect_status: 202,
+    gives: 'checkout_url: a Stripe page for a person (card, Apple Pay, Google Pay or Link); send your key (x-sea-session) and the purchase lands on it right after paying' } : null;
+  const body = { ...(byCardCall ? { buy_by_card: byCardCall } : {}), ...(inv ? { buy_on_invoice: inv } : {}), x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     sku: s.id, name: s.name, amount_usdc: usd6(t.micro), ...(s.price_eur != null ? { price_eur: s.price_eur } : {}), ...(order ? { order_id: order } : {}),
     unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', delivery: s.delivery,
     pay: ['x402 v2: send this same request again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header of this answer holds the terms, base64 JSON)', 'x402 v1: send it again with the header X-PAYMENT (the terms are in "accepts" of this body)', 'an x402 client does both by itself'],

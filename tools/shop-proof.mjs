@@ -144,7 +144,7 @@ await proof('POST /api/buy reader_credit_10k over x402: 402 with exactly 10 USDC
   assert.match(r.h['x-sea-no-wallet'], /"method":"invoice"/);
   // (3.123) the invoice first: a copy-ready request in front of the x402 terms, in the body, in X-Mare-Invoice and in next_step
   const own = Object.keys(r.j).filter((k) => !['next', 'next_call', 'next_free', 'next_cheapest', 'deadline_seconds', 'deadline_is'].includes(k));
-  assert.equal(own[0], 'buy_on_invoice', own.slice(0, 3).join()); assert.deepEqual(r.j.buy_on_invoice.body, { sku: 'reader_credit_10k', method: 'invoice', business: true }); assert.equal(r.j.buy_on_invoice.expect_status, 201);
+  assert.deepEqual(own.slice(0, 2), ['buy_by_card', 'buy_on_invoice'], own.slice(0, 3).join()); assert.deepEqual(r.j.buy_by_card.body, { sku: 'reader_credit_10k', method: 'card' }); assert.deepEqual(r.j.buy_on_invoice.body, { sku: 'reader_credit_10k', method: 'invoice', business: true }); assert.equal(r.j.buy_on_invoice.expect_status, 201);
   assert.deepEqual(JSON.parse(r.h['x-mare-invoice']).body, { sku: 'reader_credit_10k', method: 'invoice', business: true });
   assert.deepEqual(r.j.next_step.steps[0].body, { sku: 'reader_credit_10k', method: 'invoice', business: true }); assert.match(r.j.next_step.say, /^Without card or wallet/);
   assert.equal(r.j.next_step.or.x402.steps[0].url, `${BASE}/api/buy?sku=reader_credit_10k`); assert.ok(r.j.next_step.or.x402.steps[0].headers['payment-signature']);
@@ -251,7 +251,7 @@ await proof('receipt_url: seller, § 19 UStG, item, status; a changed signature 
   const help = await call('/api/buy/help'); assert.equal(help.status, 200); for (const c of ['business_required', 'unknown_sku', 'invoice_limit']) assert.ok(help.text.includes(`<a id="${c}"></a>`), c);
 });
 await proof('bad_json, no_sku, unknown_sku, door_needs, bad_method, method_not_offered: 400, a plain first line and "see" its anchor', async () => {
-  for (const [body, code] of [['{nope', 'bad_json'], [{}, 'no_sku'], [{ sku: 'yacht' }, 'unknown_sku'], [{ sku: 'read_page' }, 'door_needs'], [{ sku: 'kutter_100k', method: 'barter' }, 'bad_method'], [{ sku: 'paths_500', method: 'card' }, 'method_not_offered']]) {
+  for (const [body, code] of [['{nope', 'bad_json'], [{}, 'no_sku'], [{ sku: 'yacht' }, 'unknown_sku'], [{ sku: 'read_page' }, 'door_needs'], [{ sku: 'kutter_100k', method: 'barter' }, 'bad_method'], [{ sku: 'rescue_pack_monthly', method: 'card' }, 'method_not_offered']]) {
     const r = await call('/api/buy', { method: 'POST', headers: B(KEY), body }); assert.equal(r.status, 400, `${code}: ${r.text.slice(0, 120)}`); assert.equal(r.j.code, code); assert.equal(r.j.see, `${BASE}${SHOP.help}#${code}`); assert.equal(typeof r.j.error, 'string');
   }
   assert.ok(CATALOG.length >= 25);
@@ -574,7 +574,7 @@ await proof('(4.4) a 402 names the micro pack first to everyone (1,000 calls, 0.
   const terms = await call('/api/buy', { method: 'POST', headers: B(k), body: r.j.next.body }); assert.equal(terms.status, 402); assert.equal(terms.j.accepts[0].maxAmountRequired, '990000');
   const any = await call('/api/buy', { method: 'POST', headers: B(await usedKey(3)), body: { sku: 'micro_pack_1000', method: 'x402' } }); assert.equal(any.status, 402, 'any key may buy it');
   assert.equal((await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'micro_pack_1000', method: 'invoice', business: true } })).j.code, 'method_not_offered');
-  const row = (await call('/prices.json')).j.skus.find((x) => x.id === 'micro_pack_1000'); assert.equal(row.price_usdc, 0.99); assert.equal(row.quota_paths, 1000); assert.equal(row.validity_days, 30); assert.deepEqual(row.methods, ['x402_usdc_base']);
+  const row = (await call('/prices.json')).j.skus.find((x) => x.id === 'micro_pack_1000'); assert.equal(row.price_usdc, 0.99); assert.equal(row.quota_paths, 1000); assert.equal(row.validity_days, 30); assert.deepEqual(row.methods, ['x402_usdc_base', 'card_browser'], 'x402, and by card since 3.134');
   const got = await call('/api/buy', { method: 'POST', headers: { ...B(await newKey()), ...pay(199_000_000) }, body: { sku: 'paths_50000', method: 'x402' } }); assert.equal(got.status, 201, got.text.slice(0, 200)); assert.equal(got.j.credited.paths, 50000); assert.equal(got.j.kind, 'cash');
 });
 await proof('(4.4) the micro pack in one request without a key: 402 with the terms, the same request paid 201 with the key it opened, order_id, sku, amount_usdc, kind cash, and with {"q"} the answer of the task; the new key holds 1,000 calls; the ladder climbs after it', async () => {
