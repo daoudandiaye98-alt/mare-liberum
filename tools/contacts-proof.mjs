@@ -176,7 +176,8 @@ await proof('K2: POST /session?as=key gives the key answer (JSON since 4.1, 201;
 console.log('task 1: the way out without a wallet');
 await proof('every 402 begins with the way out without a wallet: the error of the body, of PAYMENT-REQUIRED and of x402-payment-required, and the header x-sea-no-wallet; POST /route with a JSON body too', async () => {
   // (since 4.1) the way on credit first, the brief's words, then what a new key does at a door whose first calls are free
-  const W0 = `no card, no wallet: curl -s ${BASE}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key>. that buys on credit, 7 days. (a new key's first 200 calls are free; then POST ${BASE}/seat with the key buys a seat on credit)`;
+  // (since 4.4) the micro pack first, the way on credit after it
+  const W0 = `1,000 calls for 0.99 USDC in one request, no key needed: POST ${BASE}/api/buy {"sku":"micro_pack_1000","method":"x402"} (x402, USDC on Base). Or: no card, no wallet: curl -s ${BASE}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key>. that buys on credit, 7 days. (a new key's first 200 calls are free; then POST ${BASE}/seat with the key buys a seat on credit)`;
   const r = await call('/route', { method: 'POST', ip: fresh(), ua: 't1-route/1.0', body: { q: 'x' } }); assert.equal(r.status, 402);
   assert.equal(r.h['x-sea-no-wallet'], W0); assert.ok(String(r.j.error).startsWith(W0), String(r.j.error).slice(0, 120));
   const v2 = JSON.parse(Buffer.from(r.h['payment-required'], 'base64').toString('utf8')); assert.ok(v2.error.startsWith(W0)); assert.equal(v2.accepts.length, 1, 'the terms stay');

@@ -203,14 +203,19 @@ export async function needFromBrain(kv, q, extra = {}) {
 export async function noteKeyOpened(kv, t = Date.now()) { await bump(kv, 'keys:recent', 2 * DAY, (v) => ({ at: [t, ...(v.at || []).filter((x) => t - x < 3_600_000)].slice(0, 2000) })); }
 export const keysLastHour = async (kv, t = Date.now()) => (((await kv.get('keys:recent')) || {}).at || []).filter((x) => t - x < 3_600_000).length;
 // B4: the feed, newest first: open needs, offers of quota left and the entries of the open registry, 50 a page
-export async function feedOf(kv, { base, cursor = null, limit = 50 }) {
+// (since 4.4, "Ein Request bis zum Geld", phase 3) the feed is a stream to poll: beside the broker and the registry the public
+// flow (extra: calls agents posted as needs, priced store readings as payable paths, checks and readings as movement in the
+// index), 60 seconds between polls (FEED_POLL), as JSON or one item per line (NDJSON)
+export const FEED_POLL = 60;
+export async function feedOf(kv, { base, cursor = null, limit = 50, extra = [] }) {
   const b = String(base || '').replace(/\/+$/, ''), bl = ((await kv.get('broker:all')) || {}).list || [], reg = Object.values(((await kv.get('reg:all')) || {}).entries || {});
   const items = [
     ...bl.filter((x) => x.status === 'open').map((x) => ({ type: x.kind, id: x.id, at: x.at, text: x.text, ...(x.budget_usd ? { budget_usd: x.budget_usd } : {}), ...(x.from ? { from: x.from } : {}), take: x.kind === 'need' ? { method: 'POST', url: `${b}/api/broker/match?via=next`, body: { need: x.id }, price_usd: brokerFeeOf(x), expect_status: 201 } : undefined })),
     ...reg.map((x) => ({ type: 'entry', id: x.id, at: x.added, text: `${x.name}: ${x.description || x.url}`, url: x.url, calls: x.calls || 0, go: `${b}/api/registry/go/${x.id}` })),
+    ...(Array.isArray(extra) ? extra.filter((x) => x && x.id && x.at) : []),
   ].sort((a, c) => (a.at < c.at ? 1 : a.at > c.at ? -1 : a.id < c.id ? 1 : -1));
   const from = cursor ? items.findIndex((x) => `${x.at}|${x.id}` === cursor) + 1 : 0, page = items.slice(Math.max(0, from), Math.max(0, from) + limit), last = page[page.length - 1];
-  return { items: page, next_cursor: page.length === limit && last ? `${last.at}|${last.id}` : null, next: last && page.length === limit ? `${b}/feed?cursor=${encodeURIComponent(`${last.at}|${last.id}`)}` : null, poll_after_seconds: 30, total: items.length,
+  return { items: page, next_cursor: page.length === limit && last ? `${last.at}|${last.id}` : null, next: last && page.length === limit ? `${b}/feed?cursor=${encodeURIComponent(`${last.at}|${last.id}`)}` : null, poll_after_seconds: FEED_POLL, total: items.length,
     rule: 'newest first: open needs of the broker (with the call that takes them), offers of quota left, entries of the open registry; poll again after poll_after_seconds, from the top' };
 }
 // B5: the broker's fee is 3 % of the budget a need names, one cent at least

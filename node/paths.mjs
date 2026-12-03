@@ -1,0 +1,66 @@
+// Mare Liberum · the paths the sea really has (since 4.4, "Ein Request bis zum Geld", phase 0). The router is node/core.mjs;
+// its exact paths are read from its own source once, so this list can never fall behind it. A 404 answers with the path meant
+// (fixOf): a known door under another name (ALIASES), the path without /api/ in front, or the nearest known path one or two
+// letters away; never with a price. Leaf module: it reads core.mjs as text and imports nothing of the sea.
+import { readFileSync } from 'node:fs';
+
+// paths that answered 404 although the docs, other APIs or agents use them: they are served as the door they mean
+export const ALIASES = Object.freeze({
+  '/api/prices': '/prices.json',
+  '/api/stats': '/stats',
+  '/api/route': '/route',
+  '/api/search': '/search',
+  '/api/catalog': '/prices.json',
+});
+// (POST /buy is the shop door: GET /buy stays the order page for people)
+export const POST_ALIASES = Object.freeze({ '/buy': '/api/buy' });
+// doors the router matches by pattern, not by an exact literal (so the source scan does not see them)
+const PATTERNED = ['/brain', '/x402/check', '/x402/read', '/x402/deal', '/x402/pack', '/api/keys/new', '/api/r', '/session', '/seat', '/seats',
+  '/settle', '/pay/howto', '/prices.json', '/pricing', '/treasury', '/day', '/census', '/feed', '/llms.txt', '/llms-full.txt', '/mcp',
+  '/reader/credit', '/read', '/check', '/deal', '/pack', '/route', '/search', '/stats', '/api/buy', '/api/today', '/flow.json', '/index.csv'];
+
+let KNOWN = null;
+export function knownPaths() {
+  if (KNOWN) return KNOWN;
+  const set = new Set([...Object.keys(ALIASES), ...PATTERNED]);
+  try {
+    const src = readFileSync(new URL('./core.mjs', import.meta.url), 'utf8');
+    for (const m of src.matchAll(/(?:path|p|p0) === '(\/[A-Za-z0-9_./-]*)'/g)) set.add(m[1]);
+  } catch { /* without the source: the aliases alone */ }
+  KNOWN = [...set].filter((p) => p.length > 1 && !/[.](?:php|env|git)/.test(p));
+  return KNOWN;
+}
+
+// Levenshtein distance, stopped once it passes max
+function near(a, b, max = 2) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  // optimal string alignment: a swap of two neighbouring letters counts as one
+  let pp = null, prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (pp && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], pp[j - 2] + 1);
+      low = Math.min(low, cur[j]);
+    }
+    if (low > max) return max + 1;
+    pp = prev; prev = cur;
+  }
+  return prev[b.length];
+}
+
+// the path meant by an unknown one: { path, why } or null
+export function fixOf(path) {
+  const p = String(path || '').replace(/\/+$/, '') || '/';
+  if (p.length < 3 || p.length > 80) return null;
+  const maxD = p.length >= 8 ? 2 : 1;
+  const known = knownPaths(), has = new Set(known);
+  if (ALIASES[p]) return { path: ALIASES[p], why: `${p} is served as ${ALIASES[p]}` };
+  if (has.has(p)) return { path: p, why: 'this door exists: its method or its parameters were not what it takes (see /llms.txt)' };
+  if (p.startsWith('/api/') && has.has(p.slice(4))) return { path: p.slice(4), why: 'the door has no /api/ in front' };
+  if (has.has(`/api${p}`)) return { path: `/api${p}`, why: 'the door has /api/ in front' };
+  const low = p.toLowerCase(); if (low !== p && has.has(low)) return { path: low, why: 'paths are lower case' };
+  let best = null, bestD = 3;
+  for (const k of known) { const d = near(low, k.toLowerCase(), maxD); if (d < bestD || (d === bestD && best && k.length < best.length)) { best = k; bestD = d; } }
+  return best && bestD <= maxD ? { path: best, why: `a typo: ${bestD} letter${bestD === 1 ? '' : 's'} away` } : null;
+}
