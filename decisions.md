@@ -473,6 +473,23 @@ Ergebnis: 200, keine `location`, kein noindex, genau eine Canonical (`/read/heis
 | T36 | Der Selbsttest `scripts/trafficcheck.sh` prüft ab 3.122.0 auch Baustein 2 (`/index`, `/index/1` mit 100 Einträgen, `/open` → `/index`, eine Eintragsseite mit Platz im Index und der Domain, 404 hinter dem Ende) und Baustein 6 (20 Leseseiten hintereinander ohne 429). | Was live sein soll, prüft der Selbsttest gegen die echte Seite. |
 | T37 | Die tägliche Zeile der Traffic-Kontrolle schreibt eine geplante Aufgabe jede Nacht um 01:17 Uhr (Berlin) aus `/api/traffic/report?day=<gestern>` in das Projekt-Dokument `claude/mare-liberum-traffic.md`; jedes Release übernimmt die neuen Zeilen in die Tabelle unten. Ein nächtlicher Merge ohne Aufsicht auf main wird nicht gemacht. | Jeden Tag eine Zeile, ohne dass etwas unbeaufsichtigt live geht. |
 
+## 03.12.2026 · Auftrag „Ein Request bis zum Geld“ · 3.127.0
+
+| # | Entscheidung | Grund (Regel des Auftrags) |
+|---|---|---|
+| 58 | Ein 404 verkauft nichts mehr. `next` nennt den gemeinten Pfad (`node/paths.mjs`: Tippfehler bis 2 Buchstaben, Vertauschung zählt 1; bekannte Türen unter anderem Namen) oder die Karte `/llms.txt`; kein `next_cheapest`, kein Preis. | Phase 0: 404 mit Preisangebot muss auf null; Schlussregel. |
+| 59 | `/api/prices` = `/prices.json`, `/api/stats` = `/stats`, `/api/route` = `/route`, `/api/search` = `/search`, `/api/catalog` = `/prices.json`; `POST /buy` = `/api/buy` (GET /buy bleibt die Bestellseite für Menschen). | Phase 0: Pfade reparieren statt dokumentieren; GET /buy ist eine geprüfte Seite. |
+| 60 | Die bekannten Pfade liest `node/paths.mjs` aus dem Quelltext von `node/core.mjs` (jede `path === '…'`-Zeile) plus die Türen, die der Router über Muster erkennt; so fällt die Liste nie hinter den Router zurück. | Phase 0: gegen den echten Router vergleichen. |
+| 61 | Mikro-Paket 0,99 USDC statt 1 USD, für jeden (die 150-Aufrufe-Schwelle fällt). Ohne Key gekauft eröffnet die bezahlte Anfrage den Key und nennt ihn einmal; mit `"q"` liefert die 201 die Antwort der Route gleich mit. | Phase 1.1 und 1.2: ein Request, keine Person, keine Geschäftsdaten. |
+| 62 | Jede Wand (401, 402, Fehler außer 404) nennt das Mikro-Paket als `next`, den Sitz zuerst in `larger`; jede 2xx nennt es als `next_cheapest`. Ausnahme: die Lesetüren (`/r/`, `/read`, `/v1|v2/scrape`, `/api/r`, `/reader/credit`) behalten das Lesepaket, denn die Aufrufe des Mikro-Pakets gelten für die bezahlten Türen, nicht für Leseseiten. | Phase 1.3; ein Angebot, das an dieser Tür nichts nützt, wäre falsch. |
+| 63 | Der Widerspruch „404 nennt das Mikro-Paket“ (Phase 1.3) gegen „404 ohne Preisangebot“ (Phase 0 und Schlussregel) ist für Phase 0 entschieden: dreimal genannt, und eine Regel mit Rückfall-Klausel. | Schlussregel. |
+| 64 | Ein Key mit 150 verbrauchten Freiaufrufen sieht nur Pakete: kein bezahlter Einzelaufruf in `next_cheapest`. Bezahlungen eines Einzelaufrufs werden nicht abgelehnt (kein Umbau der Zahlungsschicht). | Phase 1.5; Verbot: Umbau der Zahlungsschicht. |
+| 65 | x402 steht in jedem Paketaufruf zuerst; die Rechnung steht als `or_invoice` dahinter und nur mit `business: true`. Der Kreditweg im Text einer 402 bleibt, steht aber hinter dem Mikro-Paket. | Phase 2: Rechnung nie als erster Vorschlag an einen Agenten. |
+| 66 | Jede 201 des Shops sagt `kind`: `cash` mit `amount_usdc` und `tx_hash`, oder `credit` mit `tx_hash: null` (Rechnung). | Phase 2: ohne Hash ein Kredit, kein Umsatz. |
+| 67 | `/feed` füllt sich aus dem öffentlichen Fluss: Aufrufe der Agenten als Needs (mit dem Aufruf, der sie beantwortet), Preislesungen als zahlbare Pfade, Prüfungen und Lesungen als Bewegung; Proben der See bleiben draußen. `/feed.ndjson` (oder `Accept: application/x-ndjson`), 60 Sekunden Pollintervall in `poll_after_seconds`, `X-Mare-Poll-Seconds` und `Retry-After`. | Phase 3. |
+| 68 | `/api/today` trägt die sechs Zeilen (`six`): Anfragen an bezahlte Türen, bezahlte Stück und paid_usd (nur Geld), Conversion, neue Keys und Keys mit Mikro-Paket, öffentliche Needs aus unbeantworteten Fragen, größter Bon. | Phase 7. |
+| 69 | Nicht in diesem Release: Phase 4 (zitierfähige Antwortseite pro Domain mit Verkehr pro Entry), Phase 5 (Budget-, Historie- und Frischeklammer), Phase 6 (49-USD-Tagespass mit Vorrang). Vorrang gibt es in der See nicht als Mechanismus; ein Tagespass mit „Vorrang“ wäre ein Versprechen ohne Lieferung. | Erst bauen, was heute ausgeliefert werden kann. |
+
 ## Tageszeilen der Traffic-Kontrolle
 
 | Tag | Besuche | eigene Kanäle (Besucher) | Käufe | Umsatz USD | neue öffentliche Seiten | Multiplikator | Seiten je 1.000 Besuche | verlierende Zahl |

@@ -96,14 +96,16 @@ await proof('POST /seat without a key: 402 whose first words are the way on cred
   assert.match(r.j.then, /a human pays by card: give them https:\/\/mare\.test\/pay\//);
 });
 
-await proof('POST /route {"q":"x"} without anything: 402 whose first words are the way on credit, before the payment line', async () => {
+await proof('POST /route {"q":"x"} without anything: 402 whose first words are the micro pack (since 4.4), then the way on credit, before the payment line', async () => {
   const r = await call('/route', { method: 'POST', body: '{"q":"x"}' });
   assert.equal(r.status, 402, r.text);
   const m = messageOf(r.j);
-  assert.ok(m.startsWith(LINE), m.slice(0, 200));
-  assert.ok(r.h.get('x-sea-no-wallet').startsWith(LINE));
+  // (since 4.4) the micro pack stands first, the way on credit right after it
+  const MICRO0 = `1,000 calls for 0.99 USDC in one request, no key needed: POST ${BASE}/api/buy {"sku":"micro_pack_1000","method":"x402"} (x402, USDC on Base). Or: `;
+  assert.ok(m.startsWith(MICRO0 + LINE), m.slice(0, 300));
+  assert.ok(r.h.get('x-sea-no-wallet').startsWith(MICRO0 + LINE));
   const pr = JSON.parse(Buffer.from(r.h.get('payment-required'), 'base64').toString('utf8'));
-  assert.ok(String(pr.error).startsWith(LINE));
+  assert.ok(String(pr.error).startsWith(MICRO0 + LINE));
 });
 
 await proof('a key whose calls are spent gets, first, the one call that buys on credit', async () => {
@@ -113,7 +115,7 @@ await proof('a key whose calls are spent gets, first, the one call that buys on 
   let last = null;
   for (let i = 0; i < 25; i++) { last = await call('/route', { method: 'POST', body: '{"q":"x"}', headers: { 'x-sea-session': k } }); if (last.status === 402) break; }
   assert.equal(last.status, 402, last.text);
-  assert.match(messageOf(last.j), /^this key buys on credit, no card, no wallet: POST https:\/\/mare\.test\/seat with header x-sea-session: <key>/);
+  assert.match(messageOf(last.j), /^1,000 calls for 0\.99 USDC in one request[^]*Or: this key buys on credit, no card, no wallet: POST https:\/\/mare\.test\/seat with header x-sea-session: <key>/);
 });
 
 await proof('/treasury: credits_count, credits_usd and credits_due_by, apart from the money (today_usd and total_usd unchanged)', async () => {
