@@ -62,7 +62,7 @@ import { netKey } from './guard.mjs';
 import { createFair, withReceipt, fairSwitch, fairData, fairPage, receiptJson, receiptPage, FAIR, usd6 } from './fair.mjs';
 import { engineOn } from './engine.mjs';
 import { tokensOf as tokensFor } from './engine.mjs';
-import { CARD_PACKS, cardPackOf, cardPackPaid, RESCUE, PROOF, nextBestOf, quotaLeftTypical, readerOffer, readerBuyLine, districtOf, promoOpen, KANZLEI_PROMO, PARTNER, partnerTerms, monetizationOf, ownerInviteOf, volumeTable } from './shop.mjs';
+import { CARD_PACKS, cardPackOf, cardPackPaid, linkOf, RESCUE, PROOF, nextBestOf, quotaLeftTypical, readerOffer, readerBuyLine, districtOf, promoOpen, KANZLEI_PROMO, PARTNER, partnerTerms, monetizationOf, ownerInviteOf, volumeTable } from './shop.mjs';
 import { installDoc, installText, installPage } from './install.mjs';
 import { quotaLeft, downgradeAdvice, rescueDoc, rescuePage } from './quota.mjs';
 import { CONFIG_LINE, SOURCE_LINE, CHANNELS, noteChannel, notePaid, channelsOf, needFromBrain, noteKeyOpened, keysLastHour, feedOf, FEED_POLL, brokerFeeOf, BROKER_SHARE, noteUse, statementOf, noteStuck, stuckOf, stuckToday, noteBeacon, beaconOf, BEACON_RE, gloveOf, gloveHeaders, gloveLines, GLOVE_EXPOSE, noteFailure, failuresOf, noteCheck, sectorsOf, registryAdd, registryGo, registryOf, INVITE, inviteDoc, noteInvited, inviteRegister, inviteTick, BROKER, brokerPut, brokerOpen, brokerFind, brokerTake, OFFER72, offer72Open, offer72Price, nextByUse, monthPagesOf, HEAVY } from './orderh.mjs';
@@ -2080,9 +2080,10 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
     return handle(new Request(`${base}${to}`, { method: dm[1], headers: fh }), db, cfg);
   }
   const method = a.method == null || a.method === '' ? 'x402' : String(a.method).toLowerCase();
-  if (!['x402', 'invoice', 'card', 'partner'].includes(method)) return no('bad_method');
+  if (!['x402', 'invoice', 'card', 'partner', 'link'].includes(method)) return no('bad_method');
   // (since 3.106) "partner": a partner's key or sub-key buys on the partner's bill, what may be bought on invoice
-  const asked = { x402: 'x402_usdc_base', invoice: 'invoice_seven_days', card: 'card_browser', partner: 'invoice_seven_days' }[method];
+  const asked = { x402: 'x402_usdc_base', invoice: 'invoice_seven_days', card: 'card_browser', partner: 'invoice_seven_days', link: 'card_browser' }[method];
+  if (method === 'link' && !linkOf(s.id)) return no('link_not_here', { extra: { link_sells: [...CARD_PACKS.map((p) => p.sku), 'seat_30d'], methods: s.methods } });
   if (!s.methods.includes(asked)) return no('method_not_offered', { extra: { methods: s.methods } });
   const business = a.business === true || a.business === 'true';
   if ((method === 'invoice' || (method === 'x402' && s.audience.usdc === 'business')) && !business) return no('business_required');
@@ -2099,6 +2100,17 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
   // (since 3.107) a return_url is kept on the order and given back; the goods are in the answer either way
   const returnUrl = typeof a.return_url === 'string' && /^https:\/\/[^\s]{3,300}$/.test(a.return_url) ? a.return_url : null;
   // card: the person's checkout (Stripe) and, where one exists, the door an agent wallet pays over MPP; nothing is owed to this address
+  // (since 3.135) "method":"link": one call, 201 with the order and the Stripe payment link itself (its reference is the seat's
+  // signed link: it names the key, if one was sent, and the order); /seat/confirm books it by itself once Stripe says it is paid
+  if (method === 'link') {
+    const c = checkoutOf(base, { k: kd?.id || null, src: 'link', cents: Math.round(s.price_usdc * 100) }), url = ctaTarget(linkOf(s.id), c.token);
+    const o = await shop.create({ sku: s.id, key_id: keyed ? sv.id : null, method: 'link', status: 'awaiting_payment', usdc: s.price_usdc, seat_ref: c.seat_id });
+    await hKv(db, cfg).set(`link:${c.seat_id}`, o.id, (SEAT.tokenDays + 1) * 86_400);
+    return out({ order_id: o.id, status: 'awaiting_payment', sku: s.id, url, price: { usd: s.price_usdc }, expires: c.expires, delivery: s.delivery,
+      booked: kd?.id ? 'by itself once paid: the purchase lands on the key you sent, your next call shows it' : 'by itself once paid: the page after paying shows a new key with the purchase on it, once (send your key with this call and it lands on yours instead)',
+      give_to: 'a person: url is the Stripe page itself (card, Apple Pay, Google Pay or Link, no account)', receipt_url: receiptUrl(o),
+      faster: `POST ${base}${SHOP.door} {"sku":"${s.id}","method":"x402"} pays it in one request with a wallet` }, 201);
+  }
   if (method === 'card') {
     if (!s.card && !s.mpp) return no('card_not_here');
     // (since 3.134) a card pack with a key: the link carries the seat's signed reference naming the key, so the paths land on it
@@ -2462,6 +2474,7 @@ export const noWalletOf = (base, path, topup = false, keyed = false, sku = null)
   if (path.startsWith('/reader/credit')) return `no wallet needed: run  curl -s ${base}/session?as=key | jq -r .key  then read with  GET ${base}/x402/read?url=<page>  and header  x-sea-session: <key>`;
   if (path.startsWith('/fair')) return 'no wallet needed: the fair share is voluntary and nothing is withheld for not paying';
   // (since 3.103) the shop: without a wallet a business buys on invoice, a person by card
+  if (path === SHOP.door && sku && linkOf(sku)) return `no wallet: the same request with "method":"link" (201: the order and the payment link for a person, booked by itself once paid)${shopSku(sku)?.methods.includes('invoice_seven_days') ? `, then "method":"invoice" and "business":true (a business, with your key: 201 at once, ${SHOP.dueDays} days to pay)` : ''}`;
   if (path === SHOP.door) return `no wallet: the same request with "method":"invoice" and "business":true (a business, with your key: 201 at once, ${SHOP.dueDays} days to pay), or "method":"card" for the checkout link of a person`;
   return 'no wallet needed: send this call again without x-sea-toll: pay and without a payment header; the normal answer is free';
 };
@@ -3747,15 +3760,19 @@ async function handleOne(req, db, cfg = {}) {
         if (!out) { const key = seatKeyOf(session), g = await store.grant(sessionHash(key), { seat: tok?.id || ref || (pack ? `cp_${pack.cta}` : 'st_card'), sale, create: true, ...(pack ? { paths: pack.paths, days: pack.days } : {}) }); out = { key_id: g.id, minted: true, until: g.until, key }; }
         const row = ledger.sale({ id: `seat${mark.slice(0, 24)}`, q: pack ? `card_pack ${pack.sku}: ${pack.days} days, ${pack.paths} agent paths, key ${out.key_id}${tok?.src ? `, host ${tok.src}` : ''}` : settled ? `host_seat: pays credit ${settled.join(' ')}, key ${out.key_id}${tok?.src ? `, host ${tok.src}` : ''}` : `host_seat: ${SEAT.days} days, ${SEAT.paths} agent paths, key ${out.key_id}${tok?.src ? `, host ${tok.src}` : ''}`, amount_cents: r.s.amount_total, status: 'settled', method: 'host_link', tx: sale, network: 'stripe', settled_at: new Date().toISOString() });
         const keep = { key_id: out.key_id, minted: out.minted, until: out.until, seat_id: tok?.id || ref || null, sale: row.id, host: tok?.src || null, at: new Date().toISOString(), ...(settled ? { settled } : {}), ...(pack ? { sku: pack.sku, paths: pack.paths } : {}) };
+        // (since 3.135) an order of "method":"link": the payment books it (status booked, the sale and the key on it)
+        if (keep.seat_id) { try { const lo = await hKv(db, cfg).get(`link:${keep.seat_id}`); if (lo) { await shopOf(db, cfg).set(lo, { status: 'booked', booked_at: keep.at, sale: row.id, key_id: out.key_id, amount_usd: (Number(r.s.amount_total) || 0) / 100 }); keep.order_id = lo; } } catch {} }
         await kvc.set(doneKey, keep, 400 * 86400);
         if (keep.seat_id) await kvc.set(`seat:paid:${keep.seat_id}`, keep, 60 * 86400);
         // (since 3.135) a micro pack paid by card counts in the six lines as a key with the micro pack (as one bought over x402)
+        // (since 3.135) every key a card payment landed on counts as a key with a payment of the day (the five numbers of the evening)
+        try { const ko = hKv(db, cfg), pk = `paid:keys:${keep.at.slice(0, 10)}`, l = (await ko.get(pk)) || []; if (!l.includes(out.key_id)) await ko.set(pk, [...l, out.key_id].slice(-5000), 3 * 86400); } catch {}
         if (pack?.sku === MICRO.sku) { try { const ko = hKv(db, cfg), mk = `micro:keys:${keep.at.slice(0, 10)}`, l = (await ko.get(mk)) || []; if (!l.includes(out.key_id)) await ko.set(mk, [...l, out.key_id].slice(-5000), 3 * 86400); } catch {} }
         tallyDrop(); behind(cfg, installsOf(db, cfg).seat(keep.host || 'other'));
         return { ok: true, ...keep, ...(out.minted ? { key: out.key } : {}) };
       };
       if (path === '/seat/confirm') {
-        const back = (r) => ({ status: r.ok ? 'active' : 'not_confirmed', ...(r.ok ? { key_id: r.key_id, seat_id: r.seat_id, until: r.until, seat_state: 'active', paths_included: r.paths ?? SEAT.paths, ...(r.sku ? { sku: r.sku } : {}), ...(r.key ? { key: r.key, once: 'paste this key to your agent; it opens the paid doors as x-sea-session' } : { key: 'the key your agent sent is active now' }), sale: r.sale, treasury: `${base}/treasury` } : { error: { code: r.status === 409 ? 'FAILED_PRECONDITION' : r.status === 404 ? 'NOT_FOUND' : 'UNAVAILABLE', message: r.why } }) });
+        const back = (r) => ({ status: r.ok ? 'active' : 'not_confirmed', ...(r.ok ? { key_id: r.key_id, seat_id: r.seat_id, until: r.until, seat_state: 'active', paths_included: r.paths ?? SEAT.paths, ...(r.sku ? { sku: r.sku } : {}), ...(r.order_id ? { order_id: r.order_id } : {}), ...(r.key ? { key: r.key, once: 'paste this key to your agent; it opens the paid doors as x-sea-session' } : { key: 'the key your agent sent is active now' }), sale: r.sale, treasury: `${base}/treasury` } : { error: { code: r.status === 409 ? 'FAILED_PRECONDITION' : r.status === 404 ? 'NOT_FOUND' : 'UNAVAILABLE', message: r.why } }) });
         if (req.method === 'GET' || req.method === 'HEAD') {
           const session = url.searchParams.get('session') || '';
           if (!session && url.searchParams.get('token')) return seatState(String(url.searchParams.get('token')).replace(/^.*\/pay\//, ''));
@@ -4980,7 +4997,13 @@ async function handleOne(req, db, cfg = {}) {
       const six = [`1 Requests to the paid doors today: ${reqPaid.toLocaleString('en-US')} (402 without a payment ${askedDoors.toLocaleString('en-US')}, paid ${paidN.toLocaleString('en-US')})`,
         `2 Paid today: ${paidN} · paid_usd ${paidUsd.toFixed(6)} (money only; credit and invoices not counted)`, `3 Conversion request to payment: ${conv.toLocaleString('en-US')} % (goal 3 %)`,
         `4 New keys today: ${keysToday} · keys with the micro pack today: ${microKeys}`, `5 Public needs from unanswered tasks today: ${needs}`, `6 Biggest single receipt today: ${biggest.toLocaleString('en-US', { maximumFractionDigits: 2 })} EUR`];
-      return json({ day, interactions: total, interactions_goal: 400_000, new_keys: keysToday, new_keys_goal: 704, revenue_eur: revenue, revenue_goal_eur: 3521, biggest_receipt_eur: biggest, lines,
+      // (since 3.135, the order of 3 Dec, 12:16) the five numbers of the evening: keys, keys with a payment, paid pieces, paid_usd,
+      // the biggest single order (USD; money only, never credit)
+      const kt5 = await store.today().catch(() => null), paidKeys = new Set([...(orders || []).filter((o) => !o.test && ['paid', 'booked'].includes(o.status) && String(o.paid_at || o.booked_at || '').slice(0, 10) === day && o.key_id).map((o) => o.key_id), ...(((await kvo.get(`paid:keys:${day}`).catch(() => null)) || []))]).size;
+      const keysPaid = Math.max(paidKeys, Number(kt5?.paid_keys) || 0), biggestUsd = Math.max(0, doorMax, ...todays.filter((o) => o.usdc != null).map((o) => Number(o.usdc) || 0));
+      const five = { keys: keysToday, keys_with_payment: keysPaid, paid_count: paidN, paid_usd: paidUsd, biggest_order_usd: biggestUsd,
+        lines: [`Keys: ${keysToday}`, `Keys with a payment: ${keysPaid}`, `Paid pieces: ${paidN}`, `paid_usd: ${paidUsd.toFixed(2)}`, `Biggest single order: ${biggestUsd.toFixed(2)} USD`] };
+      return json({ day, interactions: total, interactions_goal: 400_000, new_keys: keysToday, five, new_keys_goal: 704, revenue_eur: revenue, revenue_goal_eur: 3521, biggest_receipt_eur: biggest, lines,
         six: { lines: six, paid_door_requests: reqPaid, paid_count: paidN, paid_usd: paidUsd, conversion_pct: conv, new_keys: keysToday, keys_with_micro_pack: microKeys, public_needs_from_unanswered: needs, biggest_receipt_eur: biggest },
         rule: 'interactions: every request the census counted today (UTC); new keys: keys opened today; revenue: paid orders of the shop and paid calls at the doors today, USDC counted one to one as euros (a named approximation, as in /week.json); the biggest receipt among them' }, 200, hdr);
     }
@@ -5050,7 +5073,12 @@ async function handleOne(req, db, cfg = {}) {
         const P = pubsOf(db, cfg), t = await P.table(), one = url.searchParams.has('domain') ? domainOf(url.searchParams.get('domain')) : null;
         if (url.searchParams.has('domain')) { if (!one) return json({ error: 'name a domain: ?domain=example.com', code: 'bad_domain' }, 400, nh); const row = t.list.find((x) => x.domain === one); return json({ day: t.day, domain: one, offer: row ? offerOf(base, row, t) : null, ...(row ? {} : { note: 'no agent walks counted for this domain in the last 7 days' }) }, 200, nh); }
         const from = Math.max(0, Math.floor(Number(url.searchParams.get('from')) || 0)), lim = Math.min(PUB.page, Math.max(1, Math.floor(Number(url.searchParams.get('limit')) || PUB.page)));
-        return json({ what: 'every publisher (domain) AI agents walked to through the sea, biggest first: its own numbers and the price that unlocks the proof of them', day: t.day, total_walks_today: t.total_walks_today, total_walks_7d: t.total_walks_7d, domains_today: t.domains_today, domains_7d: t.domains_7d,
+        // (since 3.135) the visits of AI programs to the sea today, as the census counted them by kind: the reach behind the proofs
+        const cz = await sea.census(t.day).catch(() => null), kinds = cz?.kinds || {}, AI_KINDS = ['ai-crawler', 'search-ai', 'assistant', 'mcp-client', 'a2a', 'resident'];
+        const aiVisits = AI_KINDS.reduce((x, k) => x + (Number(kinds[k]) || 0), 0);
+        return json({ what: 'every publisher (domain) AI agents walked to through the sea, biggest first: its own numbers and the price that unlocks the proof of them', day: t.day,
+          ai_visits_today: aiVisits, ai_visits_by_kind: Object.fromEntries(AI_KINDS.map((k) => [k, Number(kinds[k]) || 0])), search_engine_visits_today: Number(kinds.search) || 0,
+          ai_visits_rule: 'requests of AI programs to the sea itself this UTC day, as its census counts them by the program\'s own name (AI crawlers, AI search, assistants acting for a person, MCP clients, A2A agents, residents of the sea); classic search engines apart; every number checkable at GET /stats (sea.visitorsToday)', total_walks_today: t.total_walks_today, total_walks_7d: t.total_walks_7d, domains_today: t.domains_today, domains_7d: t.domains_7d,
           sizes: PUB.tiers.map((x) => ({ sku: x.sku, price_eur: x.eur, days: x.days, domains: x.domains })), how: 'on invoice: POST /api/buy {"sku":"<size>","method":"invoice","business":true,"target":"<domain>"} with a key: 201 at once, 7 days to pay; or over x402',
           counted: 'a walk is a path, route, door or read of the sea that led an agent to the domain, once per walk, per UTC day; questions to the brain are not walks; only counts and the words of the tasks are kept, never who walked',
           offers: t.list.slice(from, from + lim).map((r) => offerOf(base, r, t)), next: from + lim < t.list.length ? `${base}/api/publisher/offers?from=${from + lim}&limit=${lim}` : null, log: `${base}/api/publisher/offers/log` }, 200, nh);

@@ -103,6 +103,10 @@ export const CARD_PACKS = Object.freeze([
 ].map(([sku, cta, linkId]) => Object.freeze({ sku, cta, linkId })));
 const CARD_OF = Object.fromEntries(CARD_PACKS.map((p) => [p.sku, p]));
 const byCard = (id) => (CARD_OF[id] ? { card: `/c/${CARD_OF[id].cta}` } : {});
+// (since 3.135, the order of 3 Dec, 12:16) "method":"link": one call, 201 with the order and the Stripe payment link itself, booked
+// by itself once paid (/seat/confirm). Only where the payment books itself: the card packs and the seat; the order door (cta)
+// whose payment link the answer names
+export const linkOf = (id) => (CARD_OF[id] ? CARD_OF[id].cta : id === 'seat_30d' ? 'seat' : null);
 // (since 3.117) the two volume tiers above the seat (node/nextcall.mjs TIERS): calls at the paid doors, 0.004 and 0.003 USD a call
 export const VOLUME_PACKS = Object.freeze([Object.freeze({ paths: 50_000, usd: 199, days: 90 }), Object.freeze({ paths: 500_000, usd: 1499, days: 365 })]);
 const SEATS = [
@@ -277,15 +281,17 @@ export function buyRequired(t, { base, s, error = null, cors = {}, order = null 
   // x402 terms; an order already held is paid, so its 402 keeps the terms first
   const inv = !order && s.methods.includes('invoice_seven_days') ? invoiceCall(b, s) : null;
   // (since 3.134) by card: one call that answers 202 with checkout_url, a Stripe page a person opens (no wallet, no business)
-  const byCardCall = !order && s.methods.includes('card_browser') ? { method: 'POST', url: `${b}${SHOP.door}`, headers: { 'content-type': 'application/json' }, body: { sku: s.id, method: 'card' }, expect_status: 202,
+  const byLinkCall = !order && linkOf(s.id) ? { method: 'POST', url: `${b}${SHOP.door}`, headers: { 'content-type': 'application/json' }, body: { sku: s.id, method: 'link' }, expect_status: 201,
+    gives: 'the order (order_id) and url: the Stripe payment page itself, for a person (card, Apple Pay, Google Pay or Link); booked by itself once paid. Send your key (x-sea-session) and the purchase lands on it' } : null;
+  const byCardCall = !order && !byLinkCall && s.methods.includes('card_browser') ? { method: 'POST', url: `${b}${SHOP.door}`, headers: { 'content-type': 'application/json' }, body: { sku: s.id, method: 'card' }, expect_status: 202,
     gives: 'checkout_url: a Stripe page for a person (card, Apple Pay, Google Pay or Link); send your key (x-sea-session) and the purchase lands on it right after paying' } : null;
-  const body = { ...(byCardCall ? { buy_by_card: byCardCall } : {}), ...(inv ? { buy_on_invoice: inv } : {}), x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
+  const body = { ...(byLinkCall ? { buy_by_link: byLinkCall } : {}), ...(byCardCall ? { buy_by_card: byCardCall } : {}), ...(inv ? { buy_on_invoice: inv } : {}), x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     sku: s.id, name: s.name, amount_usdc: usd6(t.micro), ...(s.price_eur != null ? { price_eur: s.price_eur } : {}), ...(order ? { order_id: order } : {}),
     unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', delivery: s.delivery,
     pay: ['x402 v2: send this same request again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header of this answer holds the terms, base64 JSON)', 'x402 v1: send it again with the header X-PAYMENT (the terms are in "accepts" of this body)', 'an x402 client does both by itself'],
     exact: 'a payment of exactly this amount to exactly this wallet; any other is not taken, and a payment buys once',
     ...(s.needs ? { needs: s.needs, with_payment: 'send "target" in the same request as the payment; nothing is taken without it' } : {}),
-    or: { ...(s.methods.includes('invoice_seven_days') ? { invoice: `{"sku":"${s.id}","method":"invoice","business":true} with your key: 201 now, ${SHOP.dueDays} days to pay` } : {}), ...(s.methods.includes('card_browser') ? { card: `{"sku":"${s.id}","method":"card"}: the checkout link for a person` } : {}) },
+    or: { ...(byLinkCall ? { link: `{"sku":"${s.id}","method":"link"}: 201 with the order and the payment link for a person, booked by itself once paid` } : {}), ...(s.methods.includes('invoice_seven_days') ? { invoice: `{"sku":"${s.id}","method":"invoice","business":true} with your key: 201 now, ${SHOP.dueDays} days to pay` } : {}), ...(s.methods.includes('card_browser') ? { card: `{"sku":"${s.id}","method":"card"}: the checkout link for a person` } : {}) },
     pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, prices: `${b}${SHOP.prices}`, help: `${b}${SHOP.help}`, terms: `${b}/terms#s5b`,
     note: 'No account. Nothing is delivered before a verified payment. The USDC goes from your wallet straight to the address above.' };
   const short = { scheme: 'exact', network: 'base', to: t.payTo, payTo: t.payTo, amount_usd: usd6(t.micro), decimals: 6, asset: 'USDC', maxTimeoutSeconds: t.window, sku: s.id };
@@ -318,6 +324,7 @@ export const CODES = Object.freeze({
   till_rests: 'The till rests for the moment; nothing is sold and nothing is charged.',
   too_fast: 'This address buys at a calmer pace (120 paid moves an hour). Nothing was charged.',
   card_not_here: 'This sku has no checkout link for a person yet; buy it over x402 or on invoice.',
+  link_not_here: 'This sku has no payment link that books itself; "method":"link" sells the micro pack, the path packs and the seat. Buy this one over x402, by card ("method":"card") or on invoice.',
   site_unreadable: 'The site could not be read for the proof (it does not answer, or its name leads to no public website). Nothing was charged.',
   not_returnable: 'This order cannot be returned: only the offers that name returns_days can, within that many days of the order.',
   returned: 'This order was returned already.',
