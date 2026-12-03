@@ -106,6 +106,7 @@
     "proof:loop": "node tools/loop-proof.mjs",
     "proof:tideengine": "node tools/tideengine-proof.mjs",
     "proof:kasse": "node tools/kasse-proof.mjs",
+    "proof:erfolg": "node tools/erfolg-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {

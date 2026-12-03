@@ -14,7 +14,7 @@
 // Leaf module: the kv store and the base address are handed in.
 
 export const PUB = Object.freeze({
-  top: 50, needTop: 20, words: 24, keepDays: 35, page: 100, logMax: 500, flushMs: 60_000, flushAt: 200,
+  top: 50, needTop: 20, words: 24, tasks: 64, keepDays: 35, page: 100, logMax: 500, flushMs: 60_000, flushAt: 200,
   tiers: Object.freeze([
     Object.freeze({ sku: 'traffic_proof_90d', eur: 490, days: 90, domains: 1, name: 'Traffic proof: a quarter (90 days, one domain)' }),
     Object.freeze({ sku: 'traffic_proof_year', eur: 2400, days: 365, domains: 1, name: 'Traffic proof: a year (one domain)' }),
@@ -28,27 +28,31 @@ export const wordsOf = (q) => [...new Set(String(q || '').toLowerCase().replace(
 // a domain as it is counted: lower case, without www., a name with a dot and nothing else
 export const domainOf = (s) => { const d = String(s || '').trim().toLowerCase().replace(/^www\./, ''); return /^(?=.{3,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) ? d : null; };
 const r2 = (n) => Math.round(n * 100) / 100;
+// a task as one short key: its words sorted, hashed (FNV-1a, 32 bits); the words themselves stay where they were
+const taskKey = (ws) => { let h = 0x811c9dc5; for (const ch of [...ws].sort().join(' ')) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
 
 export function createPublishers({ kv, now = () => Date.now(), waitUntil = null }) {
   let pend = new Map(), last = now(), n = 0, writing = Promise.resolve();
   const K = (day) => `pub:${day}`;
-  const merge = (into, d, x) => { const c = into[d] || { n: 0, w: [] }; c.n += x.n; for (const w of x.w) if (c.w.length < PUB.words && !c.w.includes(w)) c.w.push(w); into[d] = c; };
+  // (since 3.146) k: the distinct tasks of the day (a short hash of their words, at most PUB.tasks), so a route answer can say how many
+  // different tasks led agents to a domain
+  const merge = (into, d, x) => { const c = into[d] || { n: 0, w: [] }; c.n += x.n; for (const w of x.w) if (c.w.length < PUB.words && !c.w.includes(w)) c.w.push(w); if (x.k?.length) { c.k ||= []; for (const k of x.k) if (c.k.length < PUB.tasks && !c.k.includes(k)) c.k.push(k); } into[d] = c; };
   const flush = () => {
     const cur = pend; pend = new Map(); n = 0; last = now();
     if (!cur.size) return writing;
-    const byDay = new Map(); for (const [k, x] of cur) { const [day, d] = k.split('|'); if (!byDay.has(day)) byDay.set(day, {}); merge(byDay.get(day), d, { n: x.n, w: [...x.w] }); }
+    const byDay = new Map(); for (const [k, x] of cur) { const [day, d] = k.split('|'); if (!byDay.has(day)) byDay.set(day, {}); merge(byDay.get(day), d, { n: x.n, w: [...x.w], k: [...(x.k || [])] }); }
     writing = writing.then(async () => { for (const [day, add] of byDay) { const v = (await kv.get(K(day))) || {}; for (const [d, x] of Object.entries(add)) merge(v, d, x); await kv.set(K(day), v, PUB.keepDays * DAY); } }).catch(() => {});
     try { waitUntil?.(writing); } catch {}
     return writing;
   };
   // the counts of one day: what was written and what waits, merged
-  const dayCounts = async (day) => { const v = structuredClone((await kv.get(K(day))) || {}); for (const [k, x] of pend) { const [d0, d] = k.split('|'); if (d0 === day) merge(v, d, { n: x.n, w: [...x.w] }); } return v; };
+  const dayCounts = async (day) => { const v = structuredClone((await kv.get(K(day))) || {}); for (const [k, x] of pend) { const [d0, d] = k.split('|'); if (d0 === day) merge(v, d, { n: x.n, w: [...x.w], k: [...(x.k || [])] }); } return v; };
   const pub = {
     // one walk of the ledger (node/ledger.mjs hit); questions to the brain are not walks to a publisher
     note(h) {
       if (!h || h.kind === 'ask') return; const d = domainOf(h.target_domain); if (!d) return;
-      const t = Date.parse(h.ts) || now(), k = `${dayOf(t)}|${d}`, x = pend.get(k) || { n: 0, w: new Set() };
-      x.n++; for (const w of wordsOf(h.q)) if (x.w.size < PUB.words) x.w.add(w); pend.set(k, x); n++;
+      const t = Date.parse(h.ts) || now(), k = `${dayOf(t)}|${d}`, x = pend.get(k) || { n: 0, w: new Set(), k: new Set() };
+      const tw = wordsOf(h.q); x.n++; for (const w of tw) if (x.w.size < PUB.words) x.w.add(w); if (tw.length && x.k.size < PUB.tasks) x.k.add(taskKey(tw)); pend.set(k, x); n++;
       if (n >= PUB.flushAt || now() - last >= PUB.flushMs) flush();
     },
     flush,
@@ -58,7 +62,7 @@ export function createPublishers({ kv, now = () => Date.now(), waitUntil = null 
       const all = await Promise.all(days.map(dayCounts)), today = all[0], week = {};
       for (const v of all) for (const [d, x] of Object.entries(v)) merge(week, d, x);
       const total = Object.values(today).reduce((a, x) => a + x.n, 0), total7 = Object.values(week).reduce((a, x) => a + x.n, 0);
-      const list = Object.entries(week).map(([domain, x]) => ({ domain, walks_today: today[domain]?.n || 0, walks_7d: x.n, words: x.w }))
+      const list = Object.entries(week).map(([domain, x]) => ({ domain, walks_today: today[domain]?.n || 0, walks_7d: x.n, words: x.w, tasks_7d: x.k?.length || 0 }))
         .sort((a, b) => b.walks_today - a.walks_today || b.walks_7d - a.walks_7d || (a.domain < b.domain ? -1 : 1));
       let rank = 0; for (const x of list) { x.rank_today = x.walks_today ? ++rank : null; x.share_pct_today = total ? r2((x.walks_today / total) * 100) : 0; x.share_pct_7d = total7 ? r2((x.walks_7d / total7) * 100) : 0; }
       return { day, total_walks_today: total, total_walks_7d: total7, domains_today: rank, domains_7d: list.length, list };
