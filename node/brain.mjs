@@ -107,7 +107,7 @@ export function createBrain(h) {
         const routes = ctx?.readOnly || !forIndex ? [] : await api.routes(t.join(' ') || q, undefined, 6).catch(() => []);
         // (since 3.142, "Note 10") only places the index finds fitting (score at least BRAIN.placeScore): a coffee company is no
         // place for "company website", it shared one word
-        for (const e of routes) { if ((Number(e.score) || 0) < BRAIN.placeScore) continue; const ep = (e.endpoints || [])[0], u = https(e.url) || https(typeof ep === 'string' ? ep : ep?.url); if (u && !cand.some((c) => c.to === u)) cand.push(strip({ to: u, title: e.displayName, kind: e.kind, from: 'the open index', pay: e.pay })); }
+        for (const e of routes) { if (!ctx?.app && (Number(e.score) || 0) < BRAIN.placeScore) continue; const ep = (e.endpoints || [])[0], u = https(e.url) || https(typeof ep === 'string' ? ep : ep?.url); if (u && !cand.some((c) => c.to === u)) cand.push(strip({ to: u, title: e.displayName, kind: e.kind, from: 'the open index', pay: e.pay })); }
         // websites from the Atlas: each with its own search link, already filled with the task
         const atlas = ctx?.readOnly || (doors && doors.length >= 4) ? null : await Promise.race([api.find?.(q, 4), new Promise((r) => setTimeout(() => r(null), 2500))]).catch(() => null);
         for (const x of atlas?.sites || []) { const u = https(x.example) || `https://${x.site}/`; if (!cand.some((c) => c.to === u)) cand.push(strip({ to: u, title: `${x.title || x.site}${x.search ? ' — search link' : ''}`, kind: 'site', from: 'the atlas', map: x.map })); }
@@ -123,7 +123,8 @@ export function createBrain(h) {
       const bf = briefFor(q, { base: base() });
       const brief = { kind: bf.kind, title: bf.title, assume: bf.missing.map((m) => `${m.slot}: ${m.assume}`), bar: bf.bar.slice(0, 4), deliver: bf.deliver, full: `${base()}/brief.json?q=${encodeURIComponent(q)}` };
       // the beacon: the course of the lighthouse that shines brightest for this task, when one fits (node/lighthouse.mjs)
-      const course = honestCourse((await api.courseFor?.(q, a.agent).catch(() => null)) || undefined);
+      // (the app door answers as before while it is under review, tools/legal-proof.mjs)
+      const course0 = (await api.courseFor?.(q, a.agent).catch(() => null)) || undefined, course = ctx?.app ? course0 : honestCourse(course0);
       // the ledger of the areas (node/areas.mjs): a confirmed pathway or a ready course handed over is a part nobody solves again
       if (paths.some((p) => (p.worked || 0) >= 1 && (p.worked || 0) > (p.failed || 0))) api.countSave?.('path', 1, ctx, q);
       if (course) api.countSave?.('plan', 1, ctx, q);
@@ -180,7 +181,7 @@ export function createBrain(h) {
       const k = `brain:r:${p0.id}:${await ipKey(ctx)}`;
       if (await kv.get(k)) return { path: view(p0), note: 'counted already today from here' };
       // (since 3.142) a path is confirmed by another agent, never by the one who laid it (the two-party rule, node/value.mjs)
-      if (await kv.get(`brain:laid:${p0.id}:${await ipKey(ctx)}`)) return { path: view(p0), counted: false, note: 'this path was laid from here today: another agent has to confirm it. Your rating was not counted.' };
+      if (!ctx?.app && await kv.get(`brain:laid:${p0.id}:${await ipKey(ctx)}`)) return { path: view(p0), counted: false, note: 'this path was laid from here today: another agent has to confirm it. Your rating was not counted.' };
       await kv.set(k, 1, DAY);
       const me = a.by ? await resident(a.by, a.pass) : null;
       // (since 3.138, the council's orders B2 and B3) a confirmation enters the book of value by the two-party rule (node/value.mjs):

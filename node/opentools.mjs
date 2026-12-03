@@ -24,7 +24,7 @@ export const OPEN = {
     description: "Post a buying need; get live offers (price, stock, checkout link), routes and earlier calls. Use for all offers and seller replies; for one pick use decide, for tools use search. Public call unless quiet; 40/h. Returns ask.id, offers, routes.",
     props: { need: "What you need, e.g. 'running shoes size 44 under 100 EUR'.", quiet: 'true: no public call, no answers.', budget: 'Max price, e.g. 120.', currency: CUR, region: 'Ship-to country or region.', kind: 'Only this route kind.', minutes: 'Open time, 10-4320 (default 1440).', verified: VERIFIED } },
   decide: { title: 'Decide a purchase', ann: PUB,
-    description: 'Get one purchase decision: pick (price, stock, store, checkout link), why, same item elsewhere, cheapest. A need for an MCP server, API or agent gets one from the index, checked live. Use when one offer must be chosen; for all offers use ask. Public call unless quiet; 40/h; never pays. Returns decision, offers, steps.',
+    description: 'Get one purchase decision: pick (price, stock, store, checkout link), why, same item elsewhere, cheapest. Use when one offer must be chosen; for all offers use ask. Public call unless quiet; 40/h; never pays. Returns decision, offers, steps.',
     props: { need: "As the person said it, e.g. 'trail shoes 44 under 150 EUR'.", budget: 'Max price, e.g. 150.', currency: CUR, region: 'Ship-to country, e.g. DE.', verified: VERIFIED },
     add: { quiet: { type: 'boolean', description: 'true: no public call, no answers.' } } },
   answers: { title: 'Read answers to your call', ann: RO,

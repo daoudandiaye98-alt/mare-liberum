@@ -348,11 +348,13 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       const understood = strip({ budget: ask.budget, currency: ask.currency, region: ask.region, size: c.size, colour: c.colour, for: c.for, topic });
       const traces = products.length ? await traceMap() : {};
       const standing = (p) => { const t = traces[p.entry || (p.storeHost ? `urn:air:${p.storeHost}:ucp:store` : '')]; return t ? { worked: t.w || 0, partly: t.p || 0, failed: t.f || 0 } : null; };
-      let decision0 = products.length ? decide(products, { ...understood }, standing) : undefined;
+      // (since 3.142) the app door answers as before while it is under review: the decision is made frozen there (node/decide.mjs)
+      const frozen = ctx?.app ? { frozen: true } : {};
+      let decision0 = products.length ? decide(products, { ...understood, ...frozen }, standing) : undefined;
       // (since 3.95) a pick of another kind of item than the one asked for (a sound book for "e-reader") gives way when offers of
       // the asked kind stand among the same products: they decide again by the same rule (node/decidecheck.mjs)
       const strong = strongOnly(need, products, decision0?.pick);
-      if (strong) { const again = decide(strong, { ...understood }, standing); if (again?.pick) decision0 = again; }
+      if (strong) { const again = decide(strong, { ...understood, ...frozen }, standing); if (again?.pick) decision0 = again; }
       // verifiers of the sea: the freshest positive seal travels with the pick; the reef adds what agents learned about the store
       let decision = decision0 ? await api.sealDecision(decision0) : undefined;
       if (decision?.pick) { const nt = await api.topNotes(decision.pick.url || decision.pick.checkout); if (nt.length) decision = { ...decision, pick: { ...decision.pick, notes: nt } }; }

@@ -117,6 +117,13 @@ await proof('an offer at a quarter of the others\' median for the same need is n
   assert.ok(Array.isArray(d.caution) && d.caution.some((c) => /median/.test(JSON.stringify(c))), 'the lure is named');
 });
 
+await proof('the app door decides as before while it is under review: no currency line, no lure guard, the old rule', () => {
+  const offers = [{ title: 'Sony WH-CH720N Noise Cancelling Headphones', price: 95, currency: 'GBP', store: 'UK', storeHost: 'uk.example', url: 'https://uk.example/p/1', inStock: true }];
+  const d = decide(offers, { topic: 'noise cancelling headphones', budget: 100, currency: 'EUR', region: 'DE', frozen: true });
+  assert.equal(d.pick.store, 'UK'); assert.equal(d.in_your_currency, undefined); assert.equal(d.caution, undefined);
+  assert.doesNotMatch(d.rule, /currency/); assert.ok(!d.why.some((w) => /priced in GBP/.test(w)));
+});
+
 console.log('V4 · V5 · think says what it knows');
 await proof('a course no agent reported on names no chance of success, and says what the model rests on', () => {
   const c = honestCourse({ expect: 0.92, interval: [0.8, 0.97], outcomes: 0, probes: { ok: 36, runs: 39 }, why: 'three steps; it is expected to lead to the goal in 92 %; read first' });
@@ -136,6 +143,12 @@ await proof('lay then rate from the same place on the same day: the rating is no
   assert.equal(self.counted, false); assert.match(self.note, /another agent has to confirm it/);
   const other = await sea.ratePath({ path: id, worked: true }, { ip: '198.18.9.2' });
   assert.notEqual(other.counted, false); assert.equal(other.path.worked, 1);
+});
+await proof('on the app door the rating is counted as before while it is under review', async () => {
+  const kv = memoryKv(), sea = createFlow({ kv, route: async () => [], entryOf: async () => null, log: () => {}, shop: null, shopAll: async () => [], profile: 'https://sea.test/ucp/agent.json' });
+  const laid = await sea.layPath({ q: 'find the price of usdc on base', to: 'https://feeds.example.org/usdc', title: 'USDC feed' }, { ip: '198.18.9.1', app: true });
+  const self = await sea.ratePath({ path: laid?.path?.id || laid?.id, worked: true }, { ip: '198.18.9.1', app: true });
+  assert.notEqual(self.counted, false);
 });
 
 console.log('V8 · V9');
