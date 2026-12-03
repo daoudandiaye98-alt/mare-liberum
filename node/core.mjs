@@ -47,6 +47,7 @@ import { VALUE, valueData } from './value.mjs';
 import { opportunitiesPage, valuePage } from './engine-pages.mjs';
 import { buyStepOf, BUY_OUT_LINE } from './buystep.mjs';
 import { dealShapeOf, marksOf } from './dealshape.mjs';
+import { buyStatusOf } from './tillday.mjs';
 import { areasPage, areasJson, marketPage, thinkingPage } from './areas.mjs';
 import { openOf, openPage, savingsPage, visitsCsv, savingsCsv, clientFamily, OPEN, RELEASES } from './open.mjs';
 import { weekDoc, weekDays } from './week.mjs';
@@ -3542,7 +3543,7 @@ async function handleOne(req, db, cfg = {}) {
     }
     // (since 3.141) beside the doors' own count, the till's settled sales of the day (doors over x402, packs and the seat by card): a
     // card sale is in the till and not at a door, so "paid" here and the six lines of /api/today could seem to disagree
-    if (path === '/funnel.json' && (req.method === 'GET' || req.method === 'HEAD')) return json({ ...(await funnelOf(db, cfg).today()), till: await ledger.treasury().then((t) => ({ paid: Number(t?.today_paid) || 0, paid_usd: Number(t?.today_usd) || 0, rule: 'sales the till settled today, by card or over x402; "paid" above counts the paid doors only' })).catch(() => null), arrivals: await arrivalsOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, onward: await onwardOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, to_store: await dealOutOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, deal_shape: await dealShapeOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, doors: { route: `POST ${base}/route?q=<task>`, credit: `POST ${base}/reader/credit`, read: `GET ${base}${READPAY.path}?url=<the page>`, check: `GET ${base}${CHECKPAY.path}?site=<domain>`, pack: `GET ${base}${PACKPAY.path}?url=<site>&q=<question>`, deal: `GET ${base}${DEAL.path}?url=<product page>` }, treasury: `${base}/treasury` }, 200, { 'cache-control': 'no-store', ...CORS });
+    if (path === '/funnel.json' && (req.method === 'GET' || req.method === 'HEAD')) return json({ ...(await funnelOf(db, cfg).today()), till: await ledger.treasury().then((t) => ({ paid: Number(t?.today_paid) || 0, paid_usd: Number(t?.today_usd) || 0, rule: 'sales the till settled today, by card or over x402; "paid" above counts the paid doors only' })).catch(() => null), arrivals: await arrivalsOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, onward: await onwardOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, to_store: await dealOutOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, deal_shape: await dealShapeOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, api_buy: await buyStatusOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, doors: { route: `POST ${base}/route?q=<task>`, credit: `POST ${base}/reader/credit`, read: `GET ${base}${READPAY.path}?url=<the page>`, check: `GET ${base}${CHECKPAY.path}?site=<domain>`, pack: `GET ${base}${PACKPAY.path}?url=<site>&q=<question>`, deal: `GET ${base}${DEAL.path}?url=<product page>` }, treasury: `${base}/treasury` }, 200, { 'cache-control': 'no-store', ...CORS });
     // (since 3.82) the topups of session keys: what each one changed (the key's calls, the till's sums), newest first, with the
     // statuses as they stand now; one command shows that money came in through a key
     // (since 4.1) GET /day: the day of the till in four lines of plain text: sales today by kind, credit open, keys with a
@@ -3990,7 +3991,13 @@ async function handleOne(req, db, cfg = {}) {
     // ---------------------------------------------------------------- the shop (node/shop.mjs, since 3.103): /prices.json and /api/buy
     if (path === SHOP.prices && (req.method === 'GET' || req.method === 'HEAD')) return json(pricesDoc(base, { routeUsd: Number(pricingOf(payCfg, base).amount_usd) }), 200, { 'cache-control': 'public, max-age=300', ...CORS });
     if (path === SHOP.help && (req.method === 'GET' || req.method === 'HEAD')) return new Response(req.method === 'HEAD' ? null : shopHelp(base), { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
-    if (path === SHOP.door || path.startsWith(`${SHOP.door}/`)) return shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea });
+    if (path === SHOP.door || path.startsWith(`${SHOP.door}/`)) {
+      const res = await shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea });
+      // the purchases at the door of the shop, counted by the status of their answers only (node/tillday.mjs); a GET that
+      // describes the door, its receipts, orders and stats are not purchases and are not counted
+      if (path === SHOP.door && req.method === 'POST') buyStatusOf(cfg.kv || db.kv)?.count(res?.status);
+      return res;
+    }
     // (since 3.106) partners (resellers) and the Kanzlei harbour's districts
     if (path === '/api/partner' || path.startsWith('/api/partner/')) return partnerDoor({ req, url, path, base, db, cfg, hdr: paidHdr });
     // (since 3.138, the order "THE TIDE", block 2, door 3) a licence for a fleet of agents in one call

@@ -5,6 +5,8 @@
 //   calm     a database that throws, hangs or is missing leaves the memory's number, in time
 //   door     each answer of POST /api/buy counts by its status only, per UTC day; another day starts at zero
 //   kept     the day kept holds counts only: no key, order, address or amount
+//   node     through the node's own handler: /status.json counts say the database's sale, a hanging database leaves the
+//            memory in time, POST /api/buy is counted in /funnel.json api_buy, a GET that describes the door is not
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/tillday-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
@@ -84,6 +86,62 @@ await proof('kept: counts only, for three days', async () => {
     for (const x of Object.values(v)) assert.equal(typeof x, 'number');
   }
 });
+
+// ------------------------------------------------------------------ the node: the same rules through core.handle
+console.log('the node (node/core.mjs, node/books.mjs)');
+{
+  const BASE = 'https://mare.test';
+  const core = await imp('core.mjs'), { createMem } = await imp('mem.mjs'), { immune } = await imp('immune.mjs');
+  const { createLedger } = await imp('ledger.mjs'), { payConfig } = await imp('pay.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'mare-tillday-')), file = join(dir, 'sea.tsv');
+  process.once('exit', () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
+  writeFileSync(file, ''); writeFileSync(join(dir, 'build.json'), JSON.stringify({ builtAt: '2026-11-20T10:00:00.000Z', entries: 0, lakes: {} }));
+  // a node whose memory holds no sale while its database holds one (the first sale of 3 Dec 2026: a micro pack by card)
+  let hang = false;
+  const ledger = createLedger({}), real = ledger.treasury.bind(ledger);
+  ledger.treasury = async () => (hang ? new Promise(() => {}) : { ...(await real().catch(() => ({}))), today_paid: 1, today_usd: 0.99 });
+  const mk = () => ({ db: createMem({ file, base: BASE }), cfg: { base: BASE, kv: memoryKv(), ledger, pay: payConfig({}), site: {}, openMemoMs: 0, waitUntil: () => {}, creditSweepMs: 0 } });
+  const call = async (n, path, { method = 'GET', ip = '198.51.100.7', body } = {}) => {
+    const res = await core.handle(new Request(BASE + path, { method, headers: { 'x-forwarded-for': ip, 'content-type': 'application/json', 'user-agent': 'tillday-proof/1.0' }, ...(body != null ? { body } : {}) }), n.db, n.cfg);
+    const text = await res.text(); let j = null; try { j = JSON.parse(text); } catch {}
+    return { status: res.status, j };
+  };
+  const a = mk();
+  await call(a, '/stats', { ip: '127.0.0.1' });
+  immune.set({ mode: 'normal', rest: [], pace: { perMinute: 1_000_000, burst: 1_000_000 } });
+  await proof('node: /status.json counts say the sale the database holds, as a count only', async () => {
+    const c = (await call(a, '/status.json', { ip: '127.0.0.1' })).j?.counts;
+    assert.ok(c, 'counts'); assert.equal(c.till_sales_today, 1);
+    // the counts stay numbers only: no sum, no amount, no word
+    for (const [k, v] of Object.entries(c)) if (k !== 'day') { assert.ok(v === null || Number.isInteger(v), `${k}: ${v}`); assert.ok(!/usd|amount|sum/i.test(k), k); }
+  });
+  await proof('node: a database that hangs leaves the memory, and /status.json answers in time', async () => {
+    const b = mk(); hang = true;
+    try {
+      const t = Date.now(), late = new Promise((_, no) => setTimeout(() => no(new Error('still waiting after 3 s')), 3000).unref());
+      const r = await Promise.race([call(b, '/status.json', { ip: '127.0.0.1' }), late]);
+      assert.equal(r.status, 200); assert.ok(Date.now() - t < 1500, `took ${Date.now() - t} ms`);
+      // the counts come in time (the database's wait is shorter than the counts' own race), from memory
+      const c = r.j?.counts; assert.ok(c, 'counts, not null'); assert.equal(c.till_sales_today, 0);
+    } finally { hang = false; }
+  });
+  await proof('node: POST /api/buy is counted by its status in /funnel.json api_buy; a GET that describes the door is not', async () => {
+    const asked = await call(a, '/api/buy', { method: 'POST', body: JSON.stringify({ sku: 'calls_50', method: 'x402' }) });
+    assert.equal(asked.status, 402);
+    const refused = await call(a, '/api/buy', { method: 'POST', body: JSON.stringify({ sku: 'no-such-sku' }) });
+    assert.ok(refused.status >= 400 && refused.status < 500 && refused.status !== 402 && refused.status !== 409 && refused.status !== 429, `status ${refused.status}`);
+    assert.equal((await call(a, '/api/buy')).status, 200);
+    assert.equal((await call(a, '/api/buy/stats')).status, 200);
+    const f = (await call(a, '/funnel.json', { ip: '127.0.0.1' })).j?.api_buy;
+    assert.ok(f, 'api_buy in /funnel.json');
+    assert.deepEqual([f.today.asked, f.today.refused, f.today.paid, f.today.opened], [1, 1, 0, 0]);
+    assert.match(f.line, /^2 answers of \/api\/buy today/); assert.ok(f.rule.includes('No key, address, order or amount'));
+  });
+  await proof('node: llms.txt says where the counts stand', () => {
+    const t = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8');
+    assert.ok(t.includes('counts.till_sales_today is the larger of'), 'status.json'); assert.ok(t.includes('field api_buy'), 'funnel.json');
+  });
+}
 console.log(`\n${passed} proofs held, ${failed} failed`);
 
 // ------------------------------------------------------------------ negative controls: each rule broken in a copy, the proof must fail there
@@ -99,6 +157,11 @@ if (!process.argv.includes('--no-controls')) {
     ['one count for every day', 'node/tillday.mjs', 'const dayKey = (d) => `buy:status:${d}`;', 'const dayKey = (d) => `buy:status:all`;'],
     ['a failed write lost', 'node/tillday.mjs', '} catch { pend[d] = merge(pend[d], b); }', '} catch {}'],
     ['kept for ever', 'node/tillday.mjs', '  keepSeconds: 3 * 86400,', '  keepSeconds: 0,'],
+    ['/status.json from memory again', 'node/books.mjs', 'till_sales_today: td.sales, ', 'till_sales_today: today.till.sales, '],
+    ['/status.json waits for the database without a limit', 'node/books.mjs', 'tillDay(today.till.sales, await treasuryWithin(ledger))', 'tillDay(today.till.sales, await ledger.treasury())'],
+    ['the door not counted', 'node/core.mjs', "if (path === SHOP.door && req.method === 'POST') buyStatusOf(", "if (false) buyStatusOf("],
+    ['the description of the door counted as a sale', 'node/core.mjs', "if (path === SHOP.door && req.method === 'POST') buyStatusOf(", "if (path === SHOP.door) buyStatusOf("],
+    ['api_buy missing from /funnel.json', 'node/core.mjs', 'api_buy: await buyStatusOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, ', ''],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-tillday-ctl-'));

@@ -11,7 +11,7 @@ export const TILL_DAY = Object.freeze({
   keepSeconds: 3 * 86400,
   kinds: Object.freeze(['paid', 'opened', 'asked', 'again', 'refused', 'failed']),
 });
-export const TILL_DAY_RULE = 'Sales today: the larger of the node\'s memory and the database for the UTC day (since 3.144, the same number as /open.json money.till). The door POST /api/buy is counted by the status of its answers only: paid (200), opened (201: an order, an invoice or a payment link), asked (402: asked to pay), again (409, 429), refused (other 4xx), failed (5xx). No key, address, order or amount is kept.';
+export const TILL_DAY_RULE = 'Sales today: the larger of the node\'s memory and the database for the UTC day (since 3.146, the same number as /open.json money.till). The door POST /api/buy is counted by the status of its answers only: paid (200), opened (201: an order, an invoice or a payment link), asked (402: asked to pay), again (409, 429), refused (other 4xx), failed (5xx). No key, address, order or amount is kept.';
 
 const whole = (n) => { const x = Math.floor(Number(n)); return Number.isFinite(x) && x > 0 ? x : 0; };
 
