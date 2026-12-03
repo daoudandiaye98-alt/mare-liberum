@@ -1,4 +1,4 @@
-// Mare Liberum · proof of "Note 10" (3.145): what two agents found when they used the sea at /mcp/app on 3 Dec 2026, held.
+// Mare Liberum · proof of "Note 10" (3.147): what two agents found when they used the sea at /mcp/app on 3 Dec 2026, held.
 //   V1 a need for an MCP server, an API or an agent is answered from the open index, not from a store, with no public call
 //   V2 a budget in one currency is held against a price in another; a store that does not price in the buyer's money is named
 //   V3 a price far below the others for the same need is named as a lure

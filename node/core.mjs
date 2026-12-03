@@ -924,7 +924,7 @@ const OPEN_TOOLS = openTools(TOOLS);
 export function unknownToolLine(name, args, base, ip, sea) {
   const n = String(name || '').slice(0, 40), need = `${n.replace(/[_.:-]+/g, ' ')} ${Object.keys(args && typeof args === 'object' ? args : {}).slice(0, 6).join(' ')}`;
   if (ip) { try { sea?.noteTool?.(n, ip); } catch {} }
-  // (since 3.145) a tool whose name shares a word with the name asked comes first (search_web → search), then the closest by words
+  // (since 3.147) a tool whose name shares a word with the name asked comes first (search_web → search), then the closest by words
   const nameWords = n.toLowerCase().split(/[_.:\-\s]+/).filter((w) => w.length > 2), first = (d) => (/^(.+?\.)(\s|$)/.exec(String(d || '')) || [null, String(d || '')])[1].slice(0, 200);
   const byName = OPEN_TOOLS.filter((t) => nameWords.some((w) => t.name.split('_').includes(w))).map((t) => ({ name: t.name, description: first(t.description) }));
   const near = [...byName, ...(findTools(OPEN_TOOLS, need, 3).tools || []).filter((t) => !byName.some((b) => b.name === t.name))].slice(0, 3);
@@ -943,7 +943,7 @@ async function storeCardFor(sea, e, base) {
     return storeCard(e, base, lines, newest);
   } catch { return null; }
 }
-// (since 3.145) a need for a tool, an API or an agent is no purchase in a store: it is answered from the open index, and the pick is
+// (since 3.147) a need for a tool, an API or an agent is no purchase in a store: it is answered from the open index, and the pick is
 // checked live where it can be (node/toolpick.mjs). An entry asked for by get carries the same check; search carries a kept one.
 const verifyOf = (e) => verifyEntry(e, { safeUrl, readPaid, ua: UA, version: VERSION });
 const toolAsked = (a) => a?.kind !== 'merchant' && isToolNeed(a?.need ?? a?.q ?? a?.text);
@@ -963,7 +963,7 @@ async function entryWithTraces(db, id) { const e = await db('mare_get', { id: St
 // are read-only over HTTP): answered exactly as an agent is, but it counts as no reuse, saving, ask, walk, read or site
 // check (node/areas.mjs, brain.mjs, route.mjs, flow.mjs, lens.mjs, atlas-sea.mjs); the door counts no working session
 // and no tool call for it either. readOnly is not passed: it would change the answers.
-// app: the call came through the app door /mcp/app, which answers as before 3.145 while it is under review (tools/legal-proof.mjs)
+// app: the call came through the app door /mcp/app, which answers as before 3.147 while it is under review (tools/legal-proof.mjs)
 async function mcpCall(db, base, name, a, ip, own = false, house = false, uncounted = false, door = '/mcp', app = false) {
   const sea = db.flow, ctx = { ip, door, ...(own ? { own: true } : {}), ...(house ? { house: true } : {}), ...(uncounted ? { uncounted: true } : {}), ...(app ? { app: true } : {}) };
   if (name === 'ask') return await sea.ask(a, ctx);

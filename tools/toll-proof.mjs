@@ -156,7 +156,7 @@ const twoFifths = (t) => Math.floor((t * 2) / 5); // 0.2 × USD 2 per million to
 // (and the next call of 3.117 in front of a wall, proven by tools/shop-proof.mjs: set apart first)
 // (since #138 the open door carries the tool seat and shorter tool words, proven by tools/mcp-seat-proof.mjs: the number of tools,
 // the size of the tool list and the words of think are set apart on both sides)
-// (since 3.145 the course in the answer of think names no chance of success that no agent reported, proven by
+// (since 3.147 the course in the answer of think names no chance of success that no agent reported, proven by
 // tools/agentgrade-proof.mjs: its chance, interval, model and words set apart on both sides)
 const courseApart = (x) => { if (!x?.course || typeof x.course !== 'object') return false; for (const k of ['expect', 'interval', 'unproven', 'model', 'why']) delete x.course[k]; return true; };
 const leanApart = (s) => { try { const j = JSON.parse(s); const c = j?.result?.content?.[0]; if (Array.isArray(j?.result?.tools)) j.result.tools = j.result.tools.filter((t) => t?.name !== 'seat').map((t) => ({ ...t, description: '<d>', inputSchema: '<schema>' })); if (c?.type === 'text') { try { const x = JSON.parse(c.text); if (x && Array.isArray(x.tools)) { x.tools = '<tools>'; if ('of' in x) x.of = '<n>'; c.text = JSON.stringify(x); } if (courseApart(x)) c.text = JSON.stringify(x); } catch {} } courseApart(j?.result?.structuredContent); return JSON.stringify(j); } catch { return s; } };

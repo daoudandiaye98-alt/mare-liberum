@@ -1,4 +1,4 @@
-// Mare Liberum · the decision for a tool (since 3.145, "Note 10"). On 3 Dec 2026 two agents tested the sea at /mcp/app and asked
+// Mare Liberum · the decision for a tool (since 3.147, "Note 10"). On 3 Dec 2026 two agents tested the sea at /mcp/app and asked
 // decide for an MCP server that audits websites for accessibility and performance: one got a LinkedIn workflow for 15.99 GBP,
 // the other a Windows Server licence for 19 USD, called a strong match because "server" stood in its title. A need for a tool,
 // an API or an agent is no purchase in a store: it is answered from the open index, judged by the words that say what the tool
