@@ -40,11 +40,15 @@ await proof('every card pack: POST /api/buy method card answers 202 with checkou
     const d = await call(`/c/${p.cta}?from=api`, { accept: 'text/html' }); assert.equal(d.status, 302, p.cta); assert.equal(d.h.location, OFFER[p.cta]); assert.match(d.h.location, /^https:\/\/buy\.stripe\.com\//);
   }
 });
-await proof('the x402 prices stay: micro 990000, 500 paths 3000000, 2,000 paths 9000000; the 402 names the card call first (buy_by_card)', async () => {
+await proof('the x402 prices stay: micro 990000, 500 paths 3000000, 2,000 paths 9000000; the 402 names the payment link first (buy_by_link, since 3.135), before the invoice; its PAYMENT-REQUIRED header names the link first too', async () => {
   for (const [sku, atomic] of [['micro_pack_1000', '990000'], ['paths_500', '3000000'], ['paths_2000', '9000000']]) {
     const key = sku === 'micro_pack_1000' ? null : await newKey(`203.0.113.${sku.length}`);
     const r = await call('/api/buy', { method: 'POST', body: { sku, method: 'x402' }, key }); assert.equal(r.status, 402, `${sku}: ${r.text.slice(0, 160)}`);
-    assert.equal(r.j.accepts[0].maxAmountRequired, atomic); const ks = Object.keys(r.j); assert.ok(ks.indexOf('buy_by_card') >= 0 && ks.indexOf('buy_by_card') < ks.indexOf('x402Version'), ks.join(',')); assert.deepEqual(r.j.buy_by_card.body, { sku, method: 'card' }); assert.equal(r.j.buy_by_card.expect_status, 202);
+    assert.equal(r.j.accepts[0].maxAmountRequired, atomic); const ks = Object.keys(r.j); assert.ok(ks.indexOf('buy_by_link') >= 0 && ks.indexOf('buy_by_link') < ks.indexOf('x402Version'), ks.join(',')); assert.deepEqual(r.j.buy_by_link.body, { sku, method: 'link' }); assert.equal(r.j.buy_by_link.expect_status, 201);
+    if (ks.includes('buy_on_invoice')) assert.ok(ks.indexOf('buy_by_link') < ks.indexOf('buy_on_invoice'), 'the link before the invoice');
+    const v2 = JSON.parse(Buffer.from(r.h['payment-required'], 'base64').toString('utf8')); assert.match(v2.error, /^no wallet: the same request with "method":"link"/, v2.error);
+    if (sku !== 'micro_pack_1000') assert.ok(v2.error.indexOf('"method":"link"') < v2.error.indexOf('"method":"invoice"'), 'the invoice after the link');
+    assert.equal(v2.accepts[0].amount, atomic);
   }
 });
 let KEY = null, KID = null, REF = null;
@@ -75,6 +79,32 @@ await proof('a session for another amount, or not paid, gives nothing (409)', as
 await proof('the seat by card is unchanged: its own link, 24 USD, 5,000 paths', async () => {
   const id = 'cs_live_seatCARDpaid0001'; SESSIONS.set(id, paid(SEAT.linkId, SEAT.cents, null));
   const r = await call(`/seat/confirm?session=${id}`); assert.equal(r.status, 200, r.text.slice(0, 200)); assert.equal(r.j.paths_included, SEAT.paths); assert.equal(r.j.sku, undefined);
+});
+await proof('(3.135) the six lines count the card sales as money: three paid (0.99 + 9 + 24 = 33.99 USD), one key with the micro pack', async () => {
+  const t = (await call('/api/today')).j.six; assert.equal(t.paid_count, 3, t.lines.join(' | ')); assert.equal(t.paid_usd, 33.99, t.lines.join(' | ')); assert.equal(t.keys_with_micro_pack, 1);
+  assert.match(t.lines[1], /^2 Paid today: 3 · paid_usd 33\.990000/);
+});
+let LINK = null;
+await proof('(3.135) "method":"link": one call, 201 with the order (awaiting_payment) and the Stripe payment link itself; with a key the link names it', async () => {
+  const a = await call('/api/buy', { method: 'POST', body: { sku: 'micro_pack_1000', method: 'link' } }); assert.equal(a.status, 201, a.text.slice(0, 200));
+  assert.match(a.j.order_id, /^ord_/); assert.equal(a.j.status, 'awaiting_payment'); assert.ok(a.j.url.startsWith(`${OFFER.micro}?client_reference_id=`), a.j.url); assert.equal(a.j.price.usd, 0.99); assert.match(a.j.booked, /new key/);
+  const k = await newKey('192.0.2.77'); const b = await call('/api/buy', { method: 'POST', body: { sku: 'paths_500', method: 'link' }, key: k }); assert.equal(b.status, 201, b.text.slice(0, 200));
+  assert.ok(b.j.url.startsWith(`${OFFER.paths500}?client_reference_id=`)); assert.match(b.j.booked, /key you sent/);
+  LINK = { key: k, kid: (await keyState(k)).id, order: b.j.order_id, ref: b.j.url.split('client_reference_id=')[1] };
+  const s = await call('/api/buy', { method: 'POST', body: { sku: 'seat_30d', method: 'link' } }); assert.equal(s.status, 201); assert.ok(s.j.url.startsWith(`${OFFER.seat}?client_reference_id=`));
+});
+await proof('(3.135) paid through the link: the order is booked by itself (status booked, the sale and the key on it), the paths on the key', async () => {
+  const id = 'cs_live_linkPATHS500x01'; SESSIONS.set(id, paid(CARD_PACKS[1].linkId, 300, LINK.ref));
+  const r = await call(`/seat/confirm?session=${id}`); assert.equal(r.status, 200, r.text.slice(0, 200)); assert.equal(r.j.order_id, LINK.order); assert.equal(r.j.key_id, LINK.kid);
+  assert.equal((await keyState(LINK.key)).seat.paths, 500);
+  const mine = await call('/api/buy/orders', { key: LINK.key }); const o = (mine.j.orders || []).find((x) => x.order_id === LINK.order); assert.ok(o, mine.text.slice(0, 200)); assert.equal(o.status, 'booked');
+});
+await proof('(3.135) "method":"link" only where the payment books itself: reader_credit_10k is refused (400 link_not_here) and its 402 keeps the card call', async () => {
+  const r = await call('/api/buy', { method: 'POST', body: { sku: 'reader_credit_10k', method: 'link' } }); assert.equal(r.status, 400); assert.equal(r.j.code, 'link_not_here');
+  const w = await call('/api/buy', { method: 'POST', body: { sku: 'reader_credit_10k', method: 'x402' } }); assert.equal(w.status, 402); assert.ok(w.j.buy_by_card && !w.j.buy_by_link);
+});
+await proof('(3.135) the five numbers of the evening in /api/today: keys, keys with a payment, paid pieces, paid_usd, the biggest single order', async () => {
+  const f = (await call('/api/today')).j.five; assert.ok(f.keys >= 3, JSON.stringify(f)); assert.equal(f.keys_with_payment, 4, JSON.stringify(f)); assert.equal(f.paid_count, 4); assert.equal(f.paid_usd, 36.99); assert.equal(f.biggest_order_usd, 24); assert.equal(f.lines.length, 5);
 });
 await proof('negative control: a pack paid through the link of another pack does not count as this one', async () => {
   const s = skuOf('paths_500'); SESSIONS.set('cs_live_crossLINKxxxx01', paid(CARD_PACKS[1].linkId, Math.round(skuOf('paths_2000').price_usdc * 100), null));
