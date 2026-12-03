@@ -91,11 +91,19 @@ const buyCall = (b, t, domain) => ({ sku: t.sku, price_eur: t.eur, days: t.days,
 // what the proof is, in one sentence that stays true
 export const PROOF_IS = 'the proof: the walks of AI agents the sea sent to your domain (a path, a route, a door or a read that led there), counted per UTC day from the sea\'s own logs, signed by its receipt, day by day for the term; no other source has these numbers';
 
-// one publisher's offer: its own numbers first, then the three sizes on invoice
+// (since 3.144, the order "Kasse ohne Wallet", block 3) the licence a publisher takes for its own agents: 25 agent keys in one call
+// (POST /pool, since 3.139), each with its terms; free to take, nothing owed until an agent buys (80 % of the list on the licence's
+// bill, per purchase). Named, never given: no key stands in a public answer, no key owes anything without a purchase
+export const LICENCE = Object.freeze({ agents: 25, budgetUsd: 20, maxCallUsd: 0.05 });
+export const licenceOf = (b, domain) => ({ what: `${LICENCE.agents} agent keys for the agents of ${domain} in one call, each with a budget and a price ceiling; free to take, nothing owed until an agent buys (80 % of the list, billed per purchase)`,
+  steps: [{ method: 'GET', url: `${b}/api/keys/new`, keep: 'key', gives: 'your own key, free' },
+    { method: 'POST', url: `${b}/pool`, headers: { 'content-type': 'application/json', authorization: 'Bearer <your key>' }, body: { agents: LICENCE.agents, budget_usd: LICENCE.budgetUsd, max_price_per_call_usd: LICENCE.maxCallUsd, business: true, name: domain }, price_usd: 0, expect_status: 201 }],
+  cancel: `nothing to cancel until an agent buys; each agent key ends its terms with one call: POST ${b}/api/tide/cancel with that key`, usage: `GET ${b}/api/partner/usage with your key` });
+// one publisher's offer: its own numbers first, then the three sizes on invoice; (since 3.144) the licence for its own agents
 export function offerOf(base, row, t) {
   const b = String(base || '').replace(/\/+$/, '');
   return { domain: row.domain, numbers: { walks_today: row.walks_today, walks_7d: row.walks_7d, rank_today: row.rank_today, of_domains_today: t.domains_today, share_pct_today: row.share_pct_today, share_pct_7d: row.share_pct_7d, day: t.day },
-    what: PROOF_IS, proof: `${b}/api/publisher/proof/${row.domain}`, buy: PUB.tiers.map((x) => buyCall(b, x, row.domain)) };
+    what: PROOF_IS, proof: `${b}/api/publisher/proof/${row.domain}`, buy: PUB.tiers.map((x) => buyCall(b, x, row.domain)), licence: licenceOf(b, row.domain) };
 }
 // the 402 of the proof: the domain's own number is the reason, then the three sizes; no pitch
 export function proofWall(base, domain, row, t) {
@@ -103,5 +111,5 @@ export function proofWall(base, domain, row, t) {
   const number = row ? `${domain}: ${row.walks_today.toLocaleString('en-US')} agent walks today (rank ${row.rank_today ?? '-'} of ${t.domains_today}, ${row.share_pct_today} % of all walks), ${row.walks_7d.toLocaleString('en-US')} in 7 days` : `${domain}: no agent walks counted in the last 7 days`;
   return { error: `${number}. The proof day by day: ${PUB.tiers[0].eur} EUR a quarter on invoice: POST ${b}/api/buy {"sku":"${PUB.tiers[0].sku}","method":"invoice","business":true,"target":"${domain}"}`,
     domain, numbers: row ? offerOf(b, row, t).numbers : { walks_today: 0, walks_7d: 0, rank_today: null, of_domains_today: t.domains_today, day: t.day },
-    buy_on_invoice: first, sizes: PUB.tiers.map((x) => buyCall(b, x, domain)), what: PROOF_IS, all: `${b}/api/publisher/offers` };
+    buy_on_invoice: first, sizes: PUB.tiers.map((x) => buyCall(b, x, domain)), what: PROOF_IS, licence: licenceOf(b, domain), all: `${b}/api/publisher/offers` };
 }

@@ -42,7 +42,9 @@ import { SEAT, CREDIT } from './pricing.mjs';
 
 // (since 3.103) a new key carries 200 probe calls (20 before): enough to reach the first payment, not only to look. A topup fills
 // up 20 for the price of one route, as before; the sea's probe calls of a day grow with the keys (20,000)
-export const SESSION = Object.freeze({ prefix: 'mls_', probe: 200, topup: 20, probeDays: 7, days: 30, perMinute: 30, perNetDay: 10, probeDay: 20_000, last: 10 });
+// (since 3.144, the order "Kasse ohne Wallet", block 2) 40 free calls a key (200 from 3.103): from the 30th used every answer names the
+// 0.05 offer (node/core.mjs priceHeaderOf), so every agent that uses its key sees a price the same day
+export const SESSION = Object.freeze({ prefix: 'mls_', probe: 40, topup: 20, probeDays: 7, days: 30, perMinute: 30, perNetDay: 10, probeDay: 20_000, last: 10 });
 export const SESSION_RE = /^mls_[A-Za-z0-9_-]{32}$/;
 export const SESSION_DOORS = Object.freeze(['deal', 'check', 'read', 'route', 'pack']);
 export const SESSION_EXPOSE = 'x-sea-session-left,x-sea-session';

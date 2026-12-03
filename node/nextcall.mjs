@@ -21,7 +21,19 @@ export const NEXT_HEADERS = 'x-mare-next,x-mare-next-cheapest,x-mare-deadline-se
 // and the ladder a key climbs once it bought it, each rung at most ten times the one before
 // (since 4.4, "Ein Request bis zum Geld") 0.99 USDC, for everyone, in one request: a caller without a key gets one in the same
 // answer. minUsed now marks the key that sees packs only (its single paid call is no longer offered)
-export const MICRO = Object.freeze({ sku: 'micro_pack_1000', calls: 1_000, usd: 0.99, days: 30, minUsed: 150 });
+export const MICRO = Object.freeze({ sku: 'micro_pack_1000', calls: 1_000, usd: 0.99, days: 30, minUsed: 30 });
+// (since 3.144, the order "Kasse ohne Wallet", block 1) the first price an agent sees at a wall: 50 calls for 0.05 USDC over x402,
+// no key needed beforehand (bought without one, the answer opens it). Never the seat (24 USD), never an invoice. Stripe takes 0.50
+// USD at least, so a caller without a wallet is named the micro pack by payment link (LINK) right after it, the invoice last
+export const FIRST = Object.freeze({ sku: 'calls_50', calls: 50, usd: 0.05, days: 30 });
+// the payment link for a human: one call, 201 with the order and the Stripe page; booked by itself on the key once paid. resume is
+// the call the price stood in: the order keeps it and its receipt names it again, so intent and purchase are the same call
+export const linkCall = (b, keyed, resume = null) => ({
+  method: 'POST', url: via(`${b}/api/buy`, 'link'), headers: { 'content-type': 'application/json', ...(keyed ? { authorization: 'Bearer <your key>' } : {}) },
+  body: { sku: MICRO.sku, method: 'link', ...(resume ? { resume } : {}) }, price_usd: MICRO.usd, expect_status: 201,
+  pays_with: 'card, Apple Pay, Google Pay or Link, by your human through url (no wallet, no account; Stripe takes 0.50 USD at least, so this is the smallest link)',
+  gives: `the order and url, the Stripe page itself: ${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD, booked by itself on ${keyed ? 'your key' : 'a key shown once on the page after paying'}${resume ? '; then send resume again with the key' : ''}`,
+});
 export const CLIMB = Object.freeze(['micro_pack_1000', 'reader_credit_10k', 'seat_30d', 'paths_50000']);
 export const DEADLINE_IS = 'the free limits of the day (reader pages, the probe budget) start again at 00:00 UTC';
 // documents whose shape a standard fixes, streams and protocol answers keep their bodies; they get the headers only
@@ -92,13 +104,17 @@ export function nextOf(ctx) {
   // (since 4.4) the micro pack is the first purchase for everyone who has not climbed past it; ctx.micro now marks a key that
   // used 150 free calls: it sees packs only
   // (a reader door is excluded: the micro pack's calls are for the paid doors, a reader's pages are bought as reader credit)
-  const micro = climb < 0 && !ctx.reader ? ladder.find((x) => x.sku === MICRO.sku) || null : null, packsOnly = !!(ctx.keyed && ctx.micro);
+  // (since 3.144) the floor is 50 calls for 0.05 USDC (FIRST); the micro pack stands right after it, and by payment link for a
+  // caller without a wallet (no_wallet)
+  const micro = climb < 0 && !ctx.reader ? ladder.find((x) => x.sku === FIRST.sku) || ladder.find((x) => x.sku === MICRO.sku) || null : null, packsOnly = !!(ctx.keyed && ctx.micro);
+  const microSize = micro && micro.sku !== MICRO.sku && ladder.some((x) => x.sku === MICRO.sku) ? [{ sku: MICRO.sku, calls: MICRO.calls, price_usd: MICRO.usd, days: MICRO.days }] : [];
+  const resume = ctx.resume && ctx.resume.url ? ctx.resume : null;
   const single = ctx.single && ctx.single.price_usd > 0 && ctx.single.url ? ctx.single : null;
   // a purchase in place of the tier: the next rung of a key that climbs, the micro pack for a key that may buy it, else the tier
   const tierNext = () => {
     if (rung) { const rest = CLIMB.slice(climb + 2).map((id) => tiers.find((t) => t.sku === id) || null).filter(Boolean), top = tiers.filter((t) => !CLIMB.includes(t.sku)); return { ...buyX402(b, rung), ...((rest.length || top.length) ? { larger: sizes([...rest, ...top]) } : {}) }; }
     if (top) return tierCall(b, top, true, ctx.dueDays);
-    if (micro) return { ...buyX402(b, micro, !!ctx.keyed), ...(tiers.length ? { larger: sizes(tiers) } : {}) };
+    if (micro) return { ...buyX402(b, micro, !!ctx.keyed), no_wallet: linkCall(b, !!ctx.keyed, resume), ...(tiers.length || microSize.length ? { larger: sizes([...microSize, ...tiers]) } : {}) };
     return tier ? { ...tierCall(b, tier, ctx.keyed, ctx.dueDays), ...(tiers.length > 1 ? { larger: sizes(tiers.slice(1)) } : {}) } : null;
   };
   // the cheapest real step: this call paid (a 402), the paid check of the site, the route for the words, 50 pages of the reader
@@ -151,7 +167,7 @@ export function nextOf(ctx) {
   }
   // (since 4.4) an answer that went well (2xx) names the micro pack as the first price, next to the call that follows it; a key
   // that used 150 free calls sees packs only: no single paid call in next_cheapest
-  const firstPrice = micro && st < 400 && path !== '/api/buy' ? { ...buyX402(b, micro, !!ctx.keyed), ...(tiers.length ? { larger: sizes(tiers) } : {}) } : null;
+  const firstPrice = micro && st < 400 && path !== '/api/buy' ? { ...buyX402(b, micro, !!ctx.keyed), no_wallet: linkCall(b, !!ctx.keyed), ...(tiers.length || microSize.length ? { larger: sizes([...microSize, ...tiers]) } : {}) } : null;
   return { next, next_cheapest: packsOnly ? firstPrice || (micro ? null : cheapest()) : firstPrice || cheapest(), deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
 }
 

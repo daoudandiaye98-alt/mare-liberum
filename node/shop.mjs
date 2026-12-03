@@ -27,7 +27,7 @@ import { READPAY } from './readpay.mjs';
 import { CHECKPAY } from './checkpay.mjs';
 import { PACKPAY } from './packpay.mjs';
 import { DEAL } from './deal.mjs';
-import { MICRO } from './nextcall.mjs';
+import { MICRO, FIRST } from './nextcall.mjs';
 
 export const SHOP = Object.freeze({ door: '/api/buy', help: '/api/buy/help', prices: '/prices.json', dueDays: ON_CREDIT.dueDays, perKeyOpen: ON_CREDIT.perKey, window: 300, smallInvoiceEur: 250 });
 // when the list of prices last changed (a release that changes a price changes this line)
@@ -123,6 +123,11 @@ const SEATS = [
   sku({ id: MICRO.sku, name: `Micro pack: ${MICRO.calls.toLocaleString('en-US')} calls for a key`, kind: 'paths', price_usdc: MICRO.usd, billing: 'once', validity_days: MICRO.days, quota_paths: MICRO.calls, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], ...byCard(MICRO.sku),
     requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: `since 4.4: ${MICRO.usd} USDC for ${MICRO.calls.toLocaleString('en-US')} calls, ${MICRO.days} days, over x402 in one request, or by card through checkout_url for a person (since 3.134); {"q":"<task>"} in the same request answers the task at once`,
     delivery: `${MICRO.calls.toLocaleString('en-US')} calls at the paid doors of the sea on the key's seat at once (a seat is opened for them when there is none), ${MICRO.days} days`, docs: '/pricing.md#small' }),
+  // (since 3.144, the order "Kasse ohne Wallet") the first price at every wall: 50 calls for 0.05 USDC over x402, one request, no key
+  // needed beforehand; no card (Stripe takes 0.50 USD at least: the micro pack is the smallest purchase by payment link)
+  sku({ id: FIRST.sku, name: `First calls: ${FIRST.calls} calls for a key`, kind: 'paths', price_usdc: FIRST.usd, billing: 'once', validity_days: FIRST.days, quota_paths: FIRST.calls, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'],
+    requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: `since 3.144: ${FIRST.usd} USDC for ${FIRST.calls} calls, ${FIRST.days} days, over x402 in one request; without a wallet the micro pack by payment link ("method":"link", ${MICRO.usd} USD); {"q":"<task>"} in the same request answers the task at once`,
+    delivery: `${FIRST.calls} calls at the paid doors of the sea on the key's seat at once (a seat is opened for them when there is none), ${FIRST.days} days`, docs: '/pricing.md#small' }),
   sku({ id: 'agent_pack_250k', name: 'Agent pack 99: 250,000 pages', kind: 'reader', price_usdc: agent99.cents / 100, billing: 'once', validity_days: agent99.days, quota_pages: agent99.pages, audience: { usdc: 'everyone' }, methods: METHODS, card: `/c/${agent99.id}`, mpp: `${MPP_DOOR}?pack=99`,
     delivery: '250,000 pages of the reader above the free 100 a day, valid 30 days: credited on the same key at once, and the 201 returns a token (mlc_)', docs: '/pricing.md#reader-credit' }),
 ];
@@ -253,7 +258,8 @@ export function readerOffer(base, { keyed = false } = {}) {
     invoice: `a business: {"sku":"${s.id}","method":"invoice","business":true} with your key: the pages at once, ${SHOP.dueDays} days to pay`,
     bigger: `${b}${SHOP.prices}` };
 }
-export const readerBuyLine = (base) => { const b = String(base || '').replace(/\/+$/, ''), s = skuOf(READER_PACK); return `Read on: buy ${s.quota_pages.toLocaleString('en-US')} pages in one request without card or wallet, POST ${b}${SHOP.door} {"sku":"${s.id}","method":"invoice","business":true} with a key (a business: 201 at once, ${SHOP.dueDays} days to pay); with a wallet the same with "method":"x402" (${s.price_usdc} USDC on Base, 0.001 a page).`; };
+// (since 3.144, "Kasse ohne Wallet") 50 pages for 0.05 USDC first, the checkout link for a human second, the invoice last
+export const readerBuyLine = (base) => { const b = String(base || '').replace(/\/+$/, ''), s = skuOf(READER_PACK); return `Read on: 50 pages for 0.05 USDC in one request, POST ${b}/reader/credit (x402, USDC on Base, no key). No wallet: POST ${b}${SHOP.door} {"sku":"${s.id}","method":"card"} answers with the checkout link for your human (${s.quota_pages.toLocaleString('en-US')} pages). A business on invoice: the same with "method":"invoice","business":true and a key (201 at once, ${SHOP.dueDays} days to pay); with a wallet "method":"x402" (${s.price_usdc} USDC on Base, 0.001 a page).`; };
 
 // ------------------------------------------------------------------ the x402 terms of one SKU (the shapes of node/pay.mjs)
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
@@ -495,6 +501,8 @@ export function receiptDoc(o, base) {
     ...amount, tax: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.',
     status: o.status, method: o.method, ...(o.due ? { due: o.due } : {}), ...(o.paid_at ? { paid_at: o.paid_at } : {}), ...(o.sale ? { sale: o.sale } : {}), ...(o.tx ? { tx: o.tx } : {}),
     ...(o.result ? { result: o.result } : {}), ...(o.test ? { test: true } : {}),
+    // (since 3.144) a link order keeps the call its price stood in: once booked, that call again with the key is the purchase's answer
+    ...(o.resume ? { resume: o.resume, then: o.status === 'booked' || o.status === 'paid' ? 'paid: send resume again with the key the purchase landed on' : 'not paid yet: this receipt says booked once the human paid; then send resume again with the key' } : {}),
     ...(o.status === 'invoiced' || o.status === 'billed' ? { pay: { x402: `POST ${b}${SHOP.door} {"order_id":"${o.id}","method":"x402"} with the same key, then the payment`, note: `due ${String(o.due).slice(0, 10)}; unpaid, the pages pause from the day after` } } : {}),
     terms: `${b}/terms#s5b`,
   };

@@ -91,5 +91,6 @@ export const pathPackOf = (n) => PATH_PACKS.find((p) => p.paths === Number(n)) |
 // the first words of every 402 that has no key yet: the way on credit, before the payment line
 export const creditLine = (base = SEA_BASE) => `no card, no wallet: curl -s ${String(base).replace(/\/+$/, '')}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key>. that buys on credit, ${CREDIT.dueDays} days.`;
 // (since 4.1) the line every key answer carries: what the key can buy without a card
-export const BUY_LINE = 'this key can buy: POST /seat with header x-sea-session, no card needed';
+// (since 3.144, "Kasse ohne Wallet") the first purchase a key is named: 50 calls for 0.05 USDC, the payment link for a human after it
+export const BUY_LINE = 'this key buys 50 more calls for 0.05 USDC: POST /api/buy {"sku":"calls_50","method":"x402"}; no wallet: {"sku":"micro_pack_1000","method":"link"} answers with a payment link for your human (0.99 USD)';
 export const seatSentence = (s = SEAT) => `Give Mare Liberum ${s.cents / 100} USD for a month, ${s.paths} agent paths included`;
