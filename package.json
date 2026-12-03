@@ -109,6 +109,7 @@
     "proof:tideengine": "node tools/tideengine-proof.mjs",
     "proof:kasse": "node tools/kasse-proof.mjs",
     "proof:erfolg": "node tools/erfolg-proof.mjs",
+    "proof:offene": "node tools/offene-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {

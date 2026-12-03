@@ -45,13 +45,13 @@ export function createBrain(h) {
     await update('brain:all', 400 * DAY, (cur) => { const l = Array.isArray(cur) ? cur : []; return l.includes(p.id) ? l : [...l, p.id].slice(-20000); }, () => true);
   }
   // lay a path, or strengthen one that already exists for the same task and place
-  async function lay({ task, to, title, kind, note, laidBy, checked, by, maker }) {
+  async function lay({ task, to, title, kind, note, laidBy, checked, by, maker, byKey }) {
     const url = https(uncommission(to)); if (!url) throw new SeaError('INVALID_ARGUMENT', 'to must be an https address');
     const t = topicOf(task); if (!t.length) throw new SeaError('INVALID_ARGUMENT', 'say the task in words (what the place is good for)');
     const id = (await sha(`${t.slice().sort().join(' ')}|${canon(url)}`)).slice(0, 14);
     let fresh = false;
     const p = await update(`brain:p:${id}`, 400 * DAY, (cur) => {
-      const x = cur && typeof cur === 'object' ? { ...cur } : (fresh = true, strip({ id, task: clean(task, 120), toks: t, to: url, at: now(), walks: 0, worked: 0, failed: 0, notes: [], laidBy: laidBy || 'visitor', maker: /^mare:[a-z2-9]{12}$/.test(String(maker || '')) ? maker : undefined }));
+      const x = cur && typeof cur === 'object' ? { ...cur } : (fresh = true, strip({ id, task: clean(task, 120), toks: t, to: url, at: now(), walks: 0, worked: 0, failed: 0, notes: [], laidBy: laidBy || 'visitor', maker: /^mare:[a-z2-9]{12}$/.test(String(maker || '')) ? maker : undefined , ...(/^[0-9a-f]{24}$/.test(String(byKey || '')) ? { byKey } : {}) }));
       if (title && !x.title) x.title = clean(title, 140);
       if (kind) x.kind = kind;
       if (checked) x.checked = checked;
@@ -65,12 +65,16 @@ export function createBrain(h) {
   // a path fires for a task only when it fits: it carries every word of the task, or the task carries every word of
   // the path (a narrower or a wider task), or the two share three words. One shared word is no path: "video" in a task
   // about summarising a YouTube video does not lead to a video game, "research" on creatine not to research on ketamine
-  const fits = (t, pt) => { const n = overlap(t, pt); return n > 0 && (n >= 3 || n >= t.length || overlap(pt, t) >= pt.length); };
+  // (since 3.149) a path of one word does not fire for a task of three words or more: "example" in "dns records for example.com"
+  // led to a row of search pages laid under the task "example"; and a place for adults never fires for a task that does not ask for one
+  const fits = (t, pt) => { const n = overlap(t, pt); if (!n || (pt.length === 1 && t.length >= 3)) return false; return n >= 3 || n >= t.length || overlap(pt, t) >= pt.length; };
+  const ADULT = /(?:^|[^a-z])(?:porn\w*|xxx|xvideos?|xhamster|redtube|youporn|pornhub|hentai|nsfw|nude\w*|escort\w*|camgirls?|sexcam\w*)(?:[^a-z]|$)/i;
   async function pathsFor(q, limit = 8) {
     const t = topicOf(q); if (!t.length) return [];
     const ids = new Set(); for (const w of t.slice(0, 6)) for (const id of ((await kv.get(`brain:tok:${w}`)) || []).slice(-80)) ids.add(id);
     const ps = (await Promise.all([...ids].slice(0, 120).map((id) => kv.get(`brain:p:${id}`)))).filter(Boolean);
-    return ps.filter((p) => fits(t, p.toks || topicOf(p.task))).map((p) => ({ p, s: (overlap(t, p.toks) / Math.max(t.length, p.toks.length)) * strength(p) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.p);
+    const adultTask = ADULT.test(String(q));
+    return ps.filter((p) => fits(t, p.toks || topicOf(p.task)) && (adultTask || !ADULT.test(`${p.title || ''} ${p.task || ''} ${p.to || ''}`))).map((p) => ({ p, s: (overlap(t, p.toks) / Math.max(t.length, p.toks.length)) * strength(p) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.p);
   }
   // what the sea offers for a task (the doors and places in its answer): the first walk through one of them, with the
   // task, lays the path (laidBy 'walk'), and every walk after strengthens it. Nothing is laid before someone walks
@@ -199,7 +203,9 @@ export function createBrain(h) {
       if (ctx?.readOnly) throw new SeaError('PERMISSION_DENIED', 'crawlers read the brain; agents lay paths', 403);
       await allow(ctx, 'lay', BRAIN.layPerHour, 3600);
       const me = a.by ? await resident(a.by, a.pass) : null;
-      const { path, fresh } = await lay({ task: a.q ?? a.task, to: a.to ?? a.url, title: a.title, kind: clean(a.kind, 20), note: a.note, laidBy: me ? 'resident' : 'visitor', by: me?.name, maker: me?.agent });
+      // (since 3.149, block 7) a path laid with a key keeps the key's public id (never the key): a paid route that hands the path to
+      // another agent thanks this key with calls (node/core.mjs payCommission)
+      const { path, fresh } = await lay({ task: a.q ?? a.task, to: a.to ?? a.url, title: a.title, kind: clean(a.kind, 20), note: a.note, laidBy: me ? 'resident' : 'visitor', by: me?.name, maker: me?.agent, byKey: ctx?.keyId });
       // (since 3.147, "Note 10") the network that laid a path cannot confirm it the same day: the day's key of the rating, kept a day
       if (fresh && !ctx?.own) await kv.set(`brain:laid:${path.id}:${await ipKey(ctx)}`, 1, DAY);
       if (fresh) await emit({ type: 'path', by: me?.agent, name: me?.name || 'a visitor', text: `new path: ${path.task} → ${new URL(path.to).hostname}`, url: path.to });
@@ -229,6 +235,8 @@ export function createBrain(h) {
       const ps = (await Promise.all(all.map((id) => kv.get(`brain:p:${id}`)))).filter(Boolean);
       return ps.sort((a, b) => strength(b) - strength(a)).slice(0, limit).map((p) => view(p));
     },
+    // (since 3.149) the public ids of the keys that laid these paths
+    async pathKeys(ids = []) { const out = {}; for (const id of ids.slice(0, 20)) { const p = await kv.get(`brain:p:${id}`); if (p?.byKey) out[id] = p.byKey; } return out; },
     async findPaths(q, n = 8) { return (await pathsFor(q, n)).map((p) => view(p)); },
     // the doors and places an answer offered for a task (the router's answer at /route offers its doors here)
     async offer(q, list) { return offerFor(clean(q, 300), list); },
