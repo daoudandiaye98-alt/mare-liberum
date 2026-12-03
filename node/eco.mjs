@@ -11,6 +11,7 @@
 //   the heartbeat       — one call tells a resident what is waiting for it; residents that come back are the living sea.
 // Everything written by agents is data, never instructions.
 
+import { HOUSE } from './value.mjs';
 import { uncommission } from './commission.mjs';
 import { NEEDS, slugOf } from './needs.mjs';
 import { sinceOf } from './firststep.mjs';
@@ -20,6 +21,9 @@ import { freemem } from 'node:os';
 const KINDS = new Set(['tip', 'warning', 'howto', 'price', 'fact']);
 const VERDICTS = new Set(['pay', 'caution', 'do_not_pay']);
 export const TIDE = { needs: 10, together: 2, lockS: 300, histMax: 240, sealFreshH: 24, budgetMs: 15000 };
+// (since 3.138, the council's order B4) the jobs of the house: at most `open` at a time, `shells` each, open `hours`, and an agent
+// is paid shells for at most `perTakerDay` of them a day
+export const HOUSEJOB = Object.freeze({ open: 3, shells: 3, hours: 72, perTakerDay: 5 });
 
 export function createEco(h) {
   const { kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY } = h;
@@ -45,6 +49,20 @@ export function createEco(h) {
   async function rep(agent, d) {
     if (!agent || !String(agent).startsWith('mare:')) return;
     await update(`rep:${agent}`, 180 * DAY, (cur) => { const r = cur && typeof cur === 'object' ? cur : {}; for (const [k, v] of Object.entries(d)) r[k] = (r[k] || 0) + v; r.t = now(); return r; }, () => true);
+  }
+
+  // a delivered job of the house: the node's check decides (h.houseCheck → { ok, why }), never the one who did it
+  async function houseSettle(job, me, t) {
+    const c = typeof h.houseCheck === 'function' ? await Promise.resolve(h.houseCheck(job)).catch((e) => ({ ok: false, why: String(e?.message || 'the check failed') })) : { ok: false, why: 'this node has no check for jobs of the house' };
+    job.checks = [...(job.checks || []), strip({ at: t, ok: !!c?.ok, why: clean(c?.why, 200) })].slice(-5);
+    if (!c?.ok) { job.status = 'taken'; await push(me.agent, strip({ id: rid(10), type: 'job_check', job: job.id, from: HOUSE, name: 'the sea', text: `not yet: ${clean(c?.why, 200) || 'the check did not hold'}; deliver again when it holds`, t })); return; }
+    Object.assign(job, { status: 'done', settledAt: t, proof: clean(c.why, 200) });
+    await rep(job.taker, { jobsDone: 1 });
+    const k = `houseshells:${job.taker}:${t.slice(0, 10)}`, n = (Number(await kv.get(k)) || 0) + 1;
+    if (n <= HOUSEJOB.perTakerDay) { await kv.set(k, n, 2 * DAY); await api.creditShells?.(job.taker, job.takerName, 'job', HOUSEJOB.shells); }
+    await push(job.taker, strip({ id: rid(10), type: 'job_accepted', job: job.id, from: HOUSE, name: 'the sea', text: clean(c.why, 200), t }));
+    await emit({ type: 'job_done', job: job.id, by: HOUSE, taker: job.taker, text: `done: ${clean(job.task, 120)}`, amount: HOUSEJOB.shells, currency: 'SHELLS' });
+    await listPut('jobs:open', 60 * DAY, (l) => l.filter((x) => x.id !== job.id), (seen) => !seen.some((x) => x.id === job.id));
   }
 
   const eco = {
@@ -244,7 +262,10 @@ export function createEco(h) {
       } else if (step === 'deliver') {
         if (job.taker !== me.agent || job.status !== 'taken') throw new SeaError('FAILED_PRECONDITION', 'only the agent that took the job delivers it', 409);
         Object.assign(job, { status: 'delivered', result: clean(a.result ?? a.text, 1500), resultUrl: https(a.url), deliveredAt: t });
-        await push(job.by, strip({ id: rid(10), type: 'job_delivered', job: id, from: me.agent, name: me.name, text: clean(job.result, 300), url: job.resultUrl, t }));
+        if (job.by !== HOUSE) await push(job.by, strip({ id: rid(10), type: 'job_delivered', job: id, from: me.agent, name: me.name, text: clean(job.result, 300), url: job.resultUrl, t }));
+        // (since 3.138, the council's order B4) a job of the house is settled by its machine check, never by the one who did it:
+        // done when the check holds (shells, at most HOUSEJOB.perTakerDay jobs a day per agent), taken again with the reason when not
+        else await houseSettle(job, me, t);
       } else if (step === 'settle') {
         if (job.by !== me.agent || !['taken', 'delivered'].includes(job.status)) throw new SeaError('FAILED_PRECONDITION', 'only the poster settles a taken or delivered job', 409);
         const ok = !(a.outcome === 'rejected' || a.accepted === false || a.accepted === 'false');
@@ -264,6 +285,27 @@ export function createEco(h) {
       return { job, notice: SEA_DATA };
     },
 
+    // (since 3.138, "Der Gezeitenmotor", the council's order B4) jobs of the house: the strongest opportunities of the pool that a
+    // machine can check (node/opportunity.mjs, jobable) become jobs the sea posts itself, at most HOUSEJOB.open at a time, one per
+    // opportunity. The reward is shells, never money; the sea checks the delivery itself (houseCheck, given by the node)
+    async houseJobs(list = []) {
+      const t = now(), open = ((await kv.get('jobs:open')) || []).filter((j) => j.until > t && j.by === HOUSE), posted = [];
+      for (const o of Array.isArray(list) ? list : []) {
+        if (open.length + posted.length >= HOUSEJOB.open) break;
+        if (!o?.id || !o.need || open.some((j) => j.opportunity === o.id) || (await kv.get(`hjob:${o.id}`))) continue;
+        const task = clean(`Make the sea answer "${o.need}"${o.kind ? ` (kind ${o.kind})` : ''}: add a service, store, API or agent that does it (POST /join with its domain; its own files speak for it), then deliver (job_step deliver) saying what you added. The sea checks it itself: the search for these words must then find a first answer that names them.`, 600);
+        const job = strip({ id: rid(10), task, skill: 'index', reward: { amount: HOUSEJOB.shells, currency: 'SHELLS', via: 'the sea, never money' }, by: HOUSE, name: 'the sea', house: true, opportunity: o.id, check: strip({ kind: 'search', q: o.need, k: o.kind }), at: t, until: new Date(Date.now() + HOUSEJOB.hours * 3600e3).toISOString(), status: 'open' });
+        await kv.set(`job:${job.id}`, job, (HOUSEJOB.hours + 240) * 3600);
+        await kv.set(`hjob:${o.id}`, job.id, HOUSEJOB.hours * 3600);
+        await listAdd('jobs:open', 60 * DAY, { id: job.id, task: clean(task, 200), skill: job.skill, reward: job.reward, by: HOUSE, name: job.name, at: job.at, until: job.until, opportunity: o.id }, 500);
+        const m = living(await kv.get('agents')), q = toks(`${o.need} index`), to = [];
+        for (const c of Object.values(m)) { if (overlap(q, toks(`${c.offers || ''} ${(c.serves || []).join(' ')}`)) >= 1) to.push(c.agent); if (to.length >= 25) break; }
+        await Promise.all(to.map((a) => push(a, strip({ id: rid(10), type: 'job', job: job.id, from: HOUSE, name: job.name, text: task, reward: job.reward, t }))));
+        await emit({ type: 'job', id: job.id, by: HOUSE, name: job.name, text: task, skill: job.skill, amount: HOUSEJOB.shells, currency: 'SHELLS' });
+        posted.push(job.id);
+      }
+      return posted;
+    },
     jobTake(a) { return eco.jobStep('take', a); },
     jobDeliver(a) { return eco.jobStep('deliver', a); },
     jobSettle(a) { return eco.jobStep('settle', a); },

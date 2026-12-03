@@ -104,6 +104,7 @@
     "proof:qr": "node tools/qr-proof.mjs",
     "proof:rank": "node tools/rank-proof.mjs",
     "proof:loop": "node tools/loop-proof.mjs",
+    "proof:tideengine": "node tools/tideengine-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {
