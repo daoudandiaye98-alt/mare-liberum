@@ -1,7 +1,7 @@
 // Mare Liberum · proof of the card link in next (3.131): the first unpaid ask of the shop names the x402 terms (the micro pack);
-// the second unpaid ask of the same caller the same day names the card link for a human (POST /seat?as=host&via=card), which
-// answers 201 with checkout_url and one sentence; following it is counted (GET /api/channels, by_channel.card); another caller's
-// first ask is untouched; prices are unchanged. Runs: node tools/card-next-proof.mjs
+// the second unpaid ask of the same caller the same day names the same micro pack by card (since 3.132: POST /api/buy?via=card
+// {"sku":"micro_pack_1000","method":"card"}), which answers 202 with checkout_url; following it is counted (GET /api/channels,
+// by_channel.card); another caller's first ask is untouched; prices are unchanged. Runs: node tools/card-next-proof.mjs
 import assert from 'node:assert/strict';
 import { handle } from '../node/core.mjs';
 import { createMem } from '../node/mem.mjs';
@@ -29,13 +29,13 @@ await proof('first unpaid ask: next is this purchase paid over x402 (0.99 USDC)'
   const n = JSON.parse(r.h['x-mare-next']); assert.equal(n.url, `${BASE}/api/buy?via=next`); assert.equal(n.price_usd, 0.99); assert.match(n.pays_with, /^x402/);
 });
 let NEXT = null;
-await proof('second unpaid ask of the same caller: next is the card link for a human (POST /seat?as=host&via=card, 24 USD); the terms unchanged', async () => {
+await proof('second unpaid ask of the same caller: next is the same micro pack by card (POST /api/buy?via=card, 0.99 USD, 202); the terms unchanged', async () => {
   const r = await ask(); assert.equal(r.status, 402); assert.equal(r.j.accepts[0].maxAmountRequired, '990000', 'the price stays');
-  NEXT = JSON.parse(r.h['x-mare-next']); assert.equal(NEXT.url, `${BASE}/seat?as=host&via=card`); assert.equal(NEXT.method, 'POST'); assert.equal(NEXT.price_usd, 24); assert.equal(NEXT.expect_status, 201); assert.match(NEXT.gives, /card link for your human/);
+  NEXT = JSON.parse(r.h['x-mare-next']); assert.equal(NEXT.url, `${BASE}/api/buy?via=card`); assert.equal(NEXT.method, 'POST'); assert.deepEqual(NEXT.body, { sku: 'micro_pack_1000', method: 'card' }); assert.equal(NEXT.price_usd, 0.99); assert.equal(NEXT.expect_status, 202); assert.match(NEXT.gives, /checkout_url/);
 });
-await proof('following it: 201 with checkout_url and one sentence; counted as channel card', async () => {
+await proof('following it: 202 with checkout_url to the order door of the micro pack; counted as channel card', async () => {
   const before = (await call('/api/channels')).j.by_channel.card || 0;
-  const r = await call(NEXT.url.slice(BASE.length), { method: 'POST' }); assert.equal(r.status, 201, r.text.slice(0, 200)); assert.match(r.j.checkout_url, /\/pay\//); assert.ok(r.j.one_sentence);
+  const r = await call(NEXT.url.slice(BASE.length), { method: 'POST', body: NEXT.body }); assert.equal(r.status, 202, r.text.slice(0, 200)); assert.equal(r.j.checkout_url, `${BASE}/c/micro?from=api`);
   await tick(); assert.equal((await call('/api/channels')).j.by_channel.card, before + 1);
 });
 await proof('another caller\'s first ask is untouched: the micro pack', async () => {

@@ -119,14 +119,16 @@ export function nextOf(ctx) {
       : { method: 'GET', url: `${b}/llms.txt`, expect_status: 200, gives: 'the map of every door of the sea, with method and address' };
     return { next, next_cheapest: null, deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
   }
-  // (since 3.131) the second unpaid ask of the shop by the same caller: the card link for a human (the seat by card, 24 USD, a
-  // human pays it, the paths land on the key), not the x402 terms again; the price is the seat's, unchanged
+  // (since 3.131) the second unpaid ask of the shop by the same caller in one UTC day: it has no wallet, so next is the same micro
+  // pack by card (since 3.132; 3.131 named the seat): one call answers 202 with checkout_url, a Stripe page its human opens
   if (st === 402 && ctx.again && path === '/api/buy') {
-    next = { method: 'POST', url: via(`${b}/seat?as=host`, 'card'), ...(ctx.keyed ? { headers: { 'x-sea-session': '<your key>' } } : {}), price_usd: ctx.seatUsd ?? null, expect_status: 201,
-      gives: 'a card link for your human (checkout_url), one sentence to say and how to present it: the seat, 5,000 paths for 30 days, paid by card, no wallet', pays_with: 'card, Apple Pay or Link, by a human through the link the answer names',
-      then: 'give the human checkout_url and one_sentence; once paid, the seat stands on the key named in the link' };
+    next = { method: 'POST', url: via(`${b}/api/buy`, 'card'), headers: { 'content-type': 'application/json', ...(ctx.keyed ? { 'x-sea-session': '<your key>' } : {}) }, body: { sku: MICRO.sku, method: 'card' }, price_usd: MICRO.usd, expect_status: 202,
+      gives: `checkout_url: a Stripe page for your human, the same ${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD by card, Apple Pay, Google Pay or Link, no wallet; with your key they land on it right after paying`,
+      pays_with: 'card, Apple Pay, Google Pay or Link, by a human through checkout_url',
+      then: 'give the human checkout_url; once paid, your next call with the same key shows the calls (without a key the page after paying shows a new one)' };
     return { next, next_cheapest: cheapest(), deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
   }
+
   if (st === 402 && (rung || top || (micro && path !== '/api/buy'))) {
     // (since 3.126) a 402 to a key that climbs: its next rung; to a key that may buy it: the micro pack, the seat second
     next = tierNext();

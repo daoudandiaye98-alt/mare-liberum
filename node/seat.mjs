@@ -131,7 +131,7 @@ export function thanksPage(base, r) {
   return [
     head('Mare Liberum · paid, thank you'),
     '<h1>Paid. Thank you.</h1>',
-    `<p>The seat runs until ${esc(String(r.until).slice(0, 10))}: ${SEAT.paths.toLocaleString('en-US')} agent paths, then ${(SEAT.overCents / 100).toFixed(2)} USD per path.</p>`,
+    r.paths ? `<p>The pack is on the key until ${esc(String(r.until).slice(0, 10))}: ${Number(r.paths).toLocaleString('en-US')} agent calls at the paid doors.</p>` : `<p>The seat runs until ${esc(String(r.until).slice(0, 10))}: ${SEAT.paths.toLocaleString('en-US')} agent paths, then ${(SEAT.overCents / 100).toFixed(2)} USD per path.</p>`,
     r.key ? '<p>Your key. Paste it to your agent:</p>' : `<p>The key your agent sent (id ${esc(r.key_id)}) is active now. Nothing to copy: your agent sees seat_state "active" on its next call.</p>`,
     r.key ? `<code>${esc(r.key)}</code>` : '',
     r.key ? '<p><small>Keep it like a password: whoever holds the key uses the seat. This page shows it again on reload.</small></p>' : '',
