@@ -187,7 +187,7 @@ await proof('GET /deal today.store_risk_flagged counts the checks with a caution
 
 console.log('words');
 await proof('llms.txt says it', async () => {
-  assert.ok(LLMS.includes('store_risk'), 'llms.txt names store_risk'); assert.match(LLMS, /A caution about the store \(since 3\.149\)/);
+  assert.ok(LLMS.includes('store_risk'), 'llms.txt names store_risk'); assert.match(LLMS, /A caution about the store \(since 3\.151\)/);
 });
 console.log(`\n${passed} proofs held, ${failed} failed`);
 
