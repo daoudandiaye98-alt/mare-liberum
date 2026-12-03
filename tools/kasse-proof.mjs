@@ -42,7 +42,7 @@ const db = createMem({ file, base: BASE }), kv = memoryKv(), ledger = createLedg
 const cfg = { base: BASE, kv, ledger, pay: { ...payConfig({}), facilitator: 'https://facilitator.kasse-proof.dev' }, site: SITE, waitUntil: (p) => { waits.push(p); }, creditSweepMs: 0 };
 let n = 0; const ip = () => `198.51.100.${(n++ % 250) + 1}`;
 const call = async (path, { method = 'GET', headers = {}, body, from } = {}) => {
-  const res = await core.handle(new Request(BASE + path, { method, headers: { accept: 'application/json', 'user-agent': 'kasse-proof-agent/1.0', 'x-forwarded-for': from || ip(), ...(body ? { 'content-type': 'application/json' } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) }), db, cfg);
+  const res = await core.handle(new Request(BASE + path, { method, headers: { accept: 'application/json', 'user-agent': 'till-without-wallet-agent/1.0', 'x-forwarded-for': from || ip(), ...(body ? { 'content-type': 'application/json' } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) }), db, cfg);
   const text = await res.text(); let j = null; try { j = JSON.parse(text); } catch {}
   return { status: res.status, h: Object.fromEntries(res.headers), j, text };
 };

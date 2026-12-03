@@ -160,6 +160,10 @@ const ORDER2 = [
     grant: 'one proof of the domain, at its own address, shareable, no login', hook: 'the one-euro proof: LESBAR or not, with the files that fix it',
     delivery: 'at once: the verdict LESBAR or NICHT LESBAR with its reasons, what agents will most likely not find there, ready robots.txt and llms.txt lines (with the Mare Liberum beacon), the Markdown of the home page, and a shareable address /proof/<domain>/<id>; also sold in one request at GET /proof/<domain>', docs: '/pricing#proof' }),
   // (since 3.113) live: the broker (node/orderh.mjs) hands an open need to a key that has quota left; the taker pays one cent
+  // (since 3.149, block 5) the share of a computed saving: 3 % of what a media recommendation saves per accepted asset (node/media.mjs),
+  // between 0.01 and 0.50 USD, over x402, for the recommendation it names (target m_<id>); reading the recommendation stays free
+  sku({ id: 'media_share', name: 'Share of a computed rendering saving', kind: 'share', price_usdc: 0.01, billing: 'per_recommendation', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], needs: { target: 'the recommendation it pays for (m_<id>, from GET /media/recommend)' },
+    price_rule: '3 % of the saving per accepted asset that GET /media/recommend computed for the field (at least 0.01, at most 0.50 USD); the price stands in the 402', delivery: 'the recommendation named, marked as paid on its record; nothing else is delivered', docs: '/media' }),
   sku({ id: 'quota_broker_fee', name: 'Broker fee per task handed on', kind: 'fee', price_eur: 0.01, price_usdc: 0.01, billing: 'per_task', audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'],
     needs: { target: 'the id of an open need (n_…) from GET /api/broker/open' },
     price_rule: 'since 3.124: 3 % of the budget the need names (budget_usd), 0.01 USDC at least',
