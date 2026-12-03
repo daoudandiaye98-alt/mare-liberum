@@ -170,7 +170,8 @@ export function withNext(path, method, contentType, text, f, status = 400) {
   return text.replace(/^\s*\{/, `{${head}${Object.keys(j).length ? ',' : ''}`);
 }
 // what a comparison with an answer from before 3.117 sets apart: the fields in front of a wall's body (next_free before 3.126)
-export const NEXT_FRONT = /"(?:next|next_call|next_free|next_cheapest)":\{"method":"(?:GET|POST)","url":"[^"]*[?&]via=(?:next|free|cheap)[\s\S]*?"deadline_is":"[^"]*",?/g;
+// (since 3.137) a 404 names the path meant without ?via (since 3.127): the front is set apart by its fields, not by the via
+export const NEXT_FRONT = /"(?:next|next_call|next_free|next_cheapest)":\{"method":"(?:GET|POST)","url":"[^"]*"[\s\S]*?"deadline_is":"[^"]*",?/g;
 // and the names of the next call in access-control-expose-headers (x-mare-next-free before 3.126)
 export const NEXT_EXPOSE = /x-mare-next,x-mare-next-(?:free|cheapest),x-mare-deadline-seconds,(?:x-mare-keys-last-hour,?)?/g;
 
