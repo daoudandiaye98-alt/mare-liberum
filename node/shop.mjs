@@ -90,7 +90,7 @@ const SERVICE = [
   ...NODE.terms.map((t) => sku({ id: t.id === 'reederei' ? 'reederei_90d' : 'reederei_year', name: `Reederei: your own reader node, ${t.days === 365 ? '12 months' : '90 days'}`, kind: 'service', price_eur: eur(t.cents), price_usdc: eur(t.cents), billing: 'once', validity_days: t.days, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: `/c/${t.id}`,
     delivery: 'the reader on a server of your own in the EU: its own address, no shared daily limit, the warden and PDF reading; set up within 48 hours of payment, its address on the order (receipt_url)', docs: '/reader/node' })),
 ];
-// (since 3.132, the order of 3 Dec: every purchase goes through today) the path packs by card, for everyone, in USD: one Stripe
+// (since 3.133, the order of 3 Dec: every purchase goes through today) the path packs by card, for everyone, in USD: one Stripe
 // payment link each (node/seo.mjs OFFER, behind the order door /c/<cta>, node/attention.mjs CTA); the link sends the browser back
 // to /seat/confirm, which credits exactly that pack on the key the link named (its client_reference_id), or on a key made for
 // the payment. The terms (price, paths, days) stand on the SKU below and nowhere else
@@ -117,7 +117,7 @@ const SEATS = [
   // (since 3.126) the floor of the funnel (the order "Der erste Abschluss kostet unter 1 USDC"): 1,000 calls for 1 USD over x402, 30 days,
   // one request, no business data and no invoice; (since 4.4) 0.99 USDC, for everyone: bought without a key, it opens one (node/nextcall.mjs MICRO)
   sku({ id: MICRO.sku, name: `Micro pack: ${MICRO.calls.toLocaleString('en-US')} calls for a key`, kind: 'paths', price_usdc: MICRO.usd, billing: 'once', validity_days: MICRO.days, quota_paths: MICRO.calls, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], ...byCard(MICRO.sku),
-    requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: `since 4.4: ${MICRO.usd} USDC for ${MICRO.calls.toLocaleString('en-US')} calls, ${MICRO.days} days, over x402 in one request, or by card through checkout_url for a person (since 3.132); {"q":"<task>"} in the same request answers the task at once`,
+    requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: `since 4.4: ${MICRO.usd} USDC for ${MICRO.calls.toLocaleString('en-US')} calls, ${MICRO.days} days, over x402 in one request, or by card through checkout_url for a person (since 3.133); {"q":"<task>"} in the same request answers the task at once`,
     delivery: `${MICRO.calls.toLocaleString('en-US')} calls at the paid doors of the sea on the key's seat at once (a seat is opened for them when there is none), ${MICRO.days} days`, docs: '/pricing.md#small' }),
   sku({ id: 'agent_pack_250k', name: 'Agent pack 99: 250,000 pages', kind: 'reader', price_usdc: agent99.cents / 100, billing: 'once', validity_days: agent99.days, quota_pages: agent99.pages, audience: { usdc: 'everyone' }, methods: METHODS, card: `/c/${agent99.id}`, mpp: `${MPP_DOOR}?pack=99`,
     delivery: '250,000 pages of the reader above the free 100 a day, valid 30 days: credited on the same key at once, and the 201 returns a token (mlc_)', docs: '/pricing.md#reader-credit' }),
@@ -179,7 +179,7 @@ export const skuOf = (id) => { const k = String(id || '').trim().toLowerCase(); 
 // what /api/buy sells itself (the doors sell at their own address)
 export const SOLD = Object.freeze(CATALOG.filter((s) => s.kind !== 'door' && s.status !== 'planned').map((s) => s.id));
 export const sellsHere = (s) => !!s && s.kind !== 'door' && s.status !== 'planned';
-// (since 3.132) the card pack a payment link sells, with its terms read from the SKU (the price stands in one place); null for any
+// (since 3.133) the card pack a payment link sells, with its terms read from the SKU (the price stands in one place); null for any
 // other link
 export function cardPackOf(linkId) {
   const p = CARD_PACKS.find((x) => x.linkId === linkId), s = p ? skuOf(p.sku) : null;
@@ -276,7 +276,7 @@ export function buyRequired(t, { base, s, error = null, cors = {}, order = null 
   // (since 3.123) the invoice first: a copy-ready request that buys without card or wallet (a business, with a key), before the
   // x402 terms; an order already held is paid, so its 402 keeps the terms first
   const inv = !order && s.methods.includes('invoice_seven_days') ? invoiceCall(b, s) : null;
-  // (since 3.132) by card: one call that answers 202 with checkout_url, a Stripe page a person opens (no wallet, no business)
+  // (since 3.133) by card: one call that answers 202 with checkout_url, a Stripe page a person opens (no wallet, no business)
   const byCardCall = !order && s.methods.includes('card_browser') ? { method: 'POST', url: `${b}${SHOP.door}`, headers: { 'content-type': 'application/json' }, body: { sku: s.id, method: 'card' }, expect_status: 202,
     gives: 'checkout_url: a Stripe page for a person (card, Apple Pay, Google Pay or Link); send your key (x-sea-session) and the purchase lands on it right after paying' } : null;
   const body = { ...(byCardCall ? { buy_by_card: byCardCall } : {}), ...(inv ? { buy_on_invoice: inv } : {}), x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
@@ -298,6 +298,7 @@ export const CODES = Object.freeze({
   no_sku: 'Name what you buy: "sku" is one of the ids of GET /prices.json.',
   unknown_sku: 'This sku is not sold here. The ids stand in GET /prices.json.',
   sold_at_door: 'This one is paid per call at its own door (its x402 answer there), not through /api/buy: the door stands in "door" of GET /prices.json.',
+  door_needs: 'This sku is sold per call at its own door, and the buy door passes the call on: send what the door needs in the same body (q for a task, url for a page, site for a domain).',
   bad_method: 'method is x402, invoice or card (x402 when left out).',
   method_not_offered: 'This sku is not sold with this method: its "methods" in GET /prices.json say which.',
   business_required: 'This is sold to businesses only (Unternehmer, § 14 BGB): send "business": true when you buy for a business. Every invoice is a purchase by a business. The reader packs paid in USDC are open to everyone.',

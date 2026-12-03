@@ -429,7 +429,7 @@ export const OFFER = {
   agent49: 'https://buy.stripe.com/9B6eV63Ly3oM6l916Zes00D',         // Agent pack 49, 49 USD once, 100,000 pages, 30 days, for everyone (plink_1Ug9FI4IVkazyZLzO4TDxrN7)
   agent99: 'https://buy.stripe.com/8x2fZafug0cAdNBbLDes00E',         // Agent pack 99, 99 USD once, 250,000 pages, 30 days, for everyone (plink_1Ug9FJ4IVkazyZLzo8xRWbNc)
   seat: 'https://buy.stripe.com/3cIcMYeqce3qeRF3f7es00F',            // (4.0) a seat for an agent, 24 USD once, 30 days, 5,000 agent paths, for everyone (plink_1UgSRw4IVkazyZLzKznJ8lhO; node/seat.mjs)
-  // (since 3.132) the path packs by card, for everyone, in USD: each payment link sends the browser back to /seat/confirm, which
+  // (since 3.133) the path packs by card, for everyone, in USD: each payment link sends the browser back to /seat/confirm, which
   // credits exactly that pack on the key the link named (node/shop.mjs CARD_PACKS)
   micro: 'https://buy.stripe.com/cNi6oA5TG4sQgZNbLDes00G',           // Micro pack, 0.99 USD once, 1,000 calls, 30 days (plink_1UiWns4IVkazyZLzJwFFkFrS)
   paths500: 'https://buy.stripe.com/00w00c1Dq4sQ6l99Dves00H',        // 500 agent paths, 3 USD once, 30 days (plink_1UiWoD4IVkazyZLzWWc1XzlH)

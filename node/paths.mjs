@@ -11,6 +11,10 @@ export const ALIASES = Object.freeze({
   '/api/route': '/route',
   '/api/search': '/search',
   '/api/catalog': '/prices.json',
+  // (since 3.132) named by agents and answered 404 until now: the session door and the list of skus
+  '/api/session': '/session',
+  '/api/catalog/skus': '/prices.json',
+  '/api/skus': '/prices.json',
 });
 // (POST /buy is the shop door: GET /buy stays the order page for people)
 export const POST_ALIASES = Object.freeze({ '/buy': '/api/buy' });

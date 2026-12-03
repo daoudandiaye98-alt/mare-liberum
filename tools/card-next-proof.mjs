@@ -1,5 +1,5 @@
 // Mare Liberum · proof of the card link in next (3.131): the first unpaid ask of the shop names the x402 terms (the micro pack);
-// the second unpaid ask of the same caller the same day names the same micro pack by card (since 3.132: POST /api/buy?via=card
+// the second unpaid ask of the same caller the same day names the same micro pack by card (since 3.133: POST /api/buy?via=card
 // {"sku":"micro_pack_1000","method":"card"}), which answers 202 with checkout_url; following it is counted (GET /api/channels,
 // by_channel.card); another caller's first ask is untouched; prices are unchanged. Runs: node tools/card-next-proof.mjs
 import assert from 'node:assert/strict';

@@ -18,7 +18,8 @@
 //   services  the owner check needs a target and a business; paid: 201 with the order; the seat over x402 gives the key its seat
 //   card      202 with the checkout link of the person, never a 402
 //   receipt   the signed receipt_url answers with seller, § 19 UStG and the status; a changed signature is unknown (404)
-//   errors    bad_json, no_sku, unknown_sku, sold_at_door, bad_method: 400 with a plain first line and "see" its anchor
+//   errors    bad_json, no_sku, unknown_sku, door_needs, bad_method: 400 with a plain first line and "see" its anchor (since 3.132 a
+//             door's sku is passed on to its door: sold_at_door only for a door without a path)
 //   mcp       an MCP tools/call carries the X-Mare-* headers; the app door /mcp/app none
 //   limit     (3.105) past the free pages every reader door answers 402 naming reader_credit_10k first; the MCP read tool too
 //   3.106     owner_plus_report (39 €, replaces the two), the framework pilots (five places), the Kanzlei harbour in Q4 (990 € with
@@ -249,8 +250,8 @@ await proof('receipt_url: seller, § 19 UStG, item, status; a changed signature 
   const st = await call('/api/buy/stats'); assert.equal(st.status, 200); assert.ok(st.j.orders >= 5); assert.ok(st.j.by_method.x402 >= 3 && st.j.by_method.invoice >= 2); assert.ok(!JSON.stringify(st.j).includes('example.com'), 'no target in the open numbers');
   const help = await call('/api/buy/help'); assert.equal(help.status, 200); for (const c of ['business_required', 'unknown_sku', 'invoice_limit']) assert.ok(help.text.includes(`<a id="${c}"></a>`), c);
 });
-await proof('bad_json, no_sku, unknown_sku, sold_at_door, bad_method, method_not_offered: 400, a plain first line and "see" its anchor', async () => {
-  for (const [body, code] of [['{nope', 'bad_json'], [{}, 'no_sku'], [{ sku: 'yacht' }, 'unknown_sku'], [{ sku: 'route_call' }, 'sold_at_door'], [{ sku: 'kutter_100k', method: 'barter' }, 'bad_method'], [{ sku: 'rescue_pack_monthly', method: 'card' }, 'method_not_offered']]) {
+await proof('bad_json, no_sku, unknown_sku, door_needs, bad_method, method_not_offered: 400, a plain first line and "see" its anchor', async () => {
+  for (const [body, code] of [['{nope', 'bad_json'], [{}, 'no_sku'], [{ sku: 'yacht' }, 'unknown_sku'], [{ sku: 'read_page' }, 'door_needs'], [{ sku: 'kutter_100k', method: 'barter' }, 'bad_method'], [{ sku: 'rescue_pack_monthly', method: 'card' }, 'method_not_offered']]) {
     const r = await call('/api/buy', { method: 'POST', headers: B(KEY), body }); assert.equal(r.status, 400, `${code}: ${r.text.slice(0, 120)}`); assert.equal(r.j.code, code); assert.equal(r.j.see, `${BASE}${SHOP.help}#${code}`); assert.equal(typeof r.j.error, 'string');
   }
   assert.ok(CATALOG.length >= 25);
@@ -573,7 +574,7 @@ await proof('(4.4) a 402 names the micro pack first to everyone (1,000 calls, 0.
   const terms = await call('/api/buy', { method: 'POST', headers: B(k), body: r.j.next.body }); assert.equal(terms.status, 402); assert.equal(terms.j.accepts[0].maxAmountRequired, '990000');
   const any = await call('/api/buy', { method: 'POST', headers: B(await usedKey(3)), body: { sku: 'micro_pack_1000', method: 'x402' } }); assert.equal(any.status, 402, 'any key may buy it');
   assert.equal((await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'micro_pack_1000', method: 'invoice', business: true } })).j.code, 'method_not_offered');
-  const row = (await call('/prices.json')).j.skus.find((x) => x.id === 'micro_pack_1000'); assert.equal(row.price_usdc, 0.99); assert.equal(row.quota_paths, 1000); assert.equal(row.validity_days, 30); assert.deepEqual(row.methods, ['x402_usdc_base', 'card_browser'], 'x402, and by card since 3.132');
+  const row = (await call('/prices.json')).j.skus.find((x) => x.id === 'micro_pack_1000'); assert.equal(row.price_usdc, 0.99); assert.equal(row.quota_paths, 1000); assert.equal(row.validity_days, 30); assert.deepEqual(row.methods, ['x402_usdc_base', 'card_browser'], 'x402, and by card since 3.133');
   const got = await call('/api/buy', { method: 'POST', headers: { ...B(await newKey()), ...pay(199_000_000) }, body: { sku: 'paths_50000', method: 'x402' } }); assert.equal(got.status, 201, got.text.slice(0, 200)); assert.equal(got.j.credited.paths, 50000); assert.equal(got.j.kind, 'cash');
 });
 await proof('(4.4) the micro pack in one request without a key: 402 with the terms, the same request paid 201 with the key it opened, order_id, sku, amount_usdc, kind cash, and with {"q"} the answer of the task; the new key holds 1,000 calls; the ladder climbs after it', async () => {
