@@ -9,7 +9,7 @@
 //              the due day unpaid: no proof
 //   need       a task the brain has no answer for becomes a need that carries the publishers of its kind (up to 20), its due
 //              day, a price to start from in EUR and the purchase that solves it; the answer's X-Mare-Next is that purchase
-//   price      a key's answers carry X-Mare-Price only in the last third of its probe calls, never before
+//   price      a key's answers carry X-Mare-Price only from the 30th of its 40 probe calls, never before (since 3.144: 50 calls for 0.05 USDC, the link second)
 //   hour       GET /api/hour: keys opened, seats bought, what is owed by currency and past due; tests apart
 // Runs without the network: node tools/publishers-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 import assert from 'node:assert/strict';
@@ -95,12 +95,12 @@ async function run(root, quiet = false) {
       assert.deepEqual(n.answer.publishers.slice(0, 2).map((x) => x.domain), ['shop-a.example', 'shop-b.example'], 'the publishers of its kind first');
       assert.ok(n.answer.publishers.length <= 20 && n.answer.publishers.length === 4, 'filled up with the biggest of the week');
     });
-    await proof('price: X-Mare-Price only in the last third of a key\'s probe calls, never before', async () => {
+    await proof('price: X-Mare-Price only from the 30th of a key\'s 40 probe calls, never before; 0.05 first, never the seat or an invoice (3.144)', async () => {
       const k = await newKey(), { createHash } = await import('node:crypto'), id = createHash('sha256').update(k).digest('hex').slice(0, 24);
-      const before = await call('/session', { headers: { 'x-sea-session': k } }); assert.ok(!before.h['x-mare-price'], 'not with 200 calls left');
-      const rec = await kv.get(`session:${id}`); rec.probe.left = 67; await kv.set(`session:${id}`, rec, 86_400 * 31);
-      const at = await call('/session', { headers: { 'x-sea-session': k } }); assert.match(at.h['x-mare-price'] || '', /^seat_30d 24 USD: 5,000 calls, 30 days; on invoice: POST https:\/\/mare\.test\/api\/buy \{"sku":"seat_30d","method":"invoice","business":true\}/);
-      rec.probe.left = 68; await kv.set(`session:${id}`, rec, 86_400 * 31); assert.ok(!(await call('/session', { headers: { 'x-sea-session': k } })).h['x-mare-price'], 'not one call earlier');
+      const before = await call('/session', { headers: { 'x-sea-session': k } }); assert.ok(!before.h['x-mare-price'], 'not with 40 calls left');
+      const rec = await kv.get(`session:${id}`); rec.probe.left = 10; await kv.set(`session:${id}`, rec, 86_400 * 31);
+      const at = await call('/session', { headers: { 'x-sea-session': k } }); assert.match(at.h['x-mare-price'] || '', /^calls_50 0\.05 USD: 50 calls, 30 days: POST https:\/\/mare\.test\/api\/buy \{"sku":"calls_50","method":"x402"\} with your key; no wallet: \{"sku":"micro_pack_1000","method":"link"\}/); assert.ok(!/seat_30d|invoice/.test(at.h['x-mare-price']));
+      rec.probe.left = 11; await kv.set(`session:${id}`, rec, 86_400 * 31); assert.ok(!(await call('/session', { headers: { 'x-sea-session': k } })).h['x-mare-price'], 'not one call earlier');
     });
     await proof('hour: keys opened, seats bought, what is owed by currency and past due; the sea\'s own tests apart', async () => {
       const k = await newKey(); const s = await call('/seat', { method: 'POST', headers: { 'x-sea-session': k } }); assert.equal(s.status, 200, s.text.slice(0, 160));
@@ -120,7 +120,7 @@ const r = await run(ROOT); passed += r.ok; failed += r.bad;
 // negative controls: each rule broken in a copy, and the proof must fail there
 const CONTROLS = [
   ['a question to the brain counted as a walk', 'node/publishers.mjs', "if (!h || h.kind === 'ask') return;", 'if (!h) return;'],
-  ['the price header before the last third', 'node/core.mjs', 's.left <= PRICE_FROM', 's.left <= 200'],
+  ['the price header before the 30th call', 'node/core.mjs', 's.left <= PRICE_FROM', 's.left <= 40'],
   ['the wall without the domain\'s own number first', 'node/publishers.mjs', 'return { error: `${number}. The proof day by day:', 'return { error: `The proof day by day:'],
   ['a receipt of another domain shows the proof', 'node/core.mjs', "String(o.target || '').split(',').includes(d)", 'true'],
   ['the need without its publishers', 'node/core.mjs', 'publishers: (w) => pubsOf(db, cfg).forNeed(w), ', ''],

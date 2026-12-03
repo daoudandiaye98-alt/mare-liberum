@@ -105,6 +105,7 @@
     "proof:rank": "node tools/rank-proof.mjs",
     "proof:loop": "node tools/loop-proof.mjs",
     "proof:tideengine": "node tools/tideengine-proof.mjs",
+    "proof:kasse": "node tools/kasse-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {

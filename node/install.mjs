@@ -30,7 +30,7 @@ export function installDoc(base) {
       `curl -s "${b}/find?q=train+tickets+germany"`,
       `curl -s "${b}/search?q=invoice+api&paid=true"`,
       `curl -s ${b}/site/example.com.md`,
-      `KEY=$(curl -s "${b}/session?as=key" | jq -r .key)   # 200 free probes on the paid doors, no account`,
+      `KEY=$(curl -s "${b}/session?as=key" | jq -r .key)   # 40 free probes on the paid doors, no account`,
     ],
     free: 'the reader: 100 pages a day per network free, then 402 naming reader_credit_10k (10,000 pages); the index and the maps: free',
     prices: `${b}/prices.json`,

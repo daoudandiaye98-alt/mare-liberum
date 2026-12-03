@@ -27,7 +27,9 @@ export const CONFIG_LINE = 'Read web pages through https://mareliberum.dev/r/<ur
 export const SOURCE_LINE = (base) => { const b = String(base || '').replace(/\/+$/, ''); return `read through Mare Liberum ${b}/llms.txt?via=sig; how agents read a site: ${b}/proof/<domain> (1 EUR)`; };
 export const CHANNELS = Object.freeze({ beacon: 'the beacon line in a site\'s robots.txt or llms.txt', glove: 'the next address of a failed read', cfg: 'the configuration line in CLAUDE.md, AGENTS.md or a system prompt', reg: 'the open registry', sig: 'the source line under a read', inv: 'an invitation from another agent', next: 'the next call an answer names (since 3.117)', free: 'the free call an answer named (3.117 to 3.124)', cheap: 'the cheapest paid step an answer names (since 3.126)', card: 'the card link for a human, named at the second unpaid ask of the shop (since 3.131)',
   // (since 3.118, the traffic order) three more: a link on a reading page, on an entry of the open index, on a page of the numbers
-  read: 'a link on a reading page (/read/…)', idx: 'a link on an entry page of the open index', num: 'a link on a page of the numbers (/api/…, /day/…)' });
+  read: 'a link on a reading page (/read/…)', idx: 'a link on an entry page of the open index', num: 'a link on a page of the numbers (/api/…, /day/…)',
+  // (since 3.144, "Kasse ohne Wallet") the payment link for a human that a wall names right after the 0.05 offer
+  link: 'the payment link for a human, named right after the first price at every wall (since 3.144)' });
 
 // ------------------------------------------------------------------ H: channel codes
 export const noteChannel = (kv, code, t = Date.now()) => (CHANNELS[code] ? bump(kv, `ch:${dayOf(t)}`, 60 * DAY, (v) => ({ ...v, [code]: (v[code] || 0) + 1 })) : null);
@@ -61,7 +63,7 @@ export const stuckToday = async (kv, t = Date.now()) => Number(await kv.get(`stu
 export async function stuckOf(kv, day = dayOf()) {
   const v = (await kv.get(`stuck:${day}`)) || {};
   return { day, agents_stuck: v.all || 0, by_limit: { reader_daily_pages: v.reader || 0, key_probes: v.probes || 0 }, rule: 'distinct networks (reader) and keys (probes) that reached a free limit today and were answered 402; each counted once a day, nothing else about them kept',
-    way_out: 'GET /rescue: the rescue pack, or GET /api/keys/new: a key with 200 free probes' };
+    way_out: 'GET /rescue: the rescue pack, or GET /api/keys/new: a key with 40 free probes' };
 }
 
 // ------------------------------------------------------------------ H1: the beacon
