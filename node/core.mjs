@@ -40,6 +40,7 @@ import { POPPY, poppyFile, poppyCount, poppyToday, poppyLabel } from './poppy.mj
 import { arrivalsOf } from './arrivals.mjs';
 import { onwardOf, dealOpened } from './onward.mjs';
 import { DEAL_OUT, dealOutOf, outOf } from './dealout.mjs';
+import { dealShapeOf, marksOf } from './dealshape.mjs';
 import { areasPage, areasJson, marketPage, thinkingPage } from './areas.mjs';
 import { openOf, openPage, savingsPage, visitsCsv, savingsCsv, clientFamily, OPEN, RELEASES } from './open.mjs';
 import { weekDoc, weekDays } from './week.mjs';
@@ -1570,6 +1571,9 @@ async function dealTodayOf(sea, kv) {
   if (toStore) people.to_store = toStore;
   // (since 3.129) and the assistants whose answers people came from to a price check, by name (node/dealshare.mjs, arrivals)
   if (people) people.from_assistant = fromAssistant((await arrivalsOf(kv)?.stats().catch(() => null))?.today);
+  // (since 3.130) and the marks of the openings and clicks: how many look like an agent in a browser (node/dealshape.mjs)
+  const shape = people ? await dealShapeOf(kv)?.today().catch(() => null) : null;
+  if (shape) people.shape = shape;
   return people ? { ...t, people } : t;
 }
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,mcp-protocol-version,mcp-session-id,accept,authorization,payment-signature,x-payment', 'access-control-expose-headers': 'payment-required,payment-response,x-payment-response,x402-payment-required,x-pay-to,x-settle-window,x-via,x-via-target,x-agent-hint,link,retry-after', 'access-control-max-age': '86400' };
@@ -2787,7 +2791,10 @@ async function handleOne(req, db, cfg = {}) {
   // (node/onward.mjs); the answer is the same
   if (who.kind === 'browser' && req.method === 'GET' && counted) {
     const hh = (k) => req.headers.get(k) || '';
-    onwardOf(cfg.kv || db.kv)?.count({ own: ctx.own, readOnly: ctx.readOnly, kind: who.kind, driven: DRIVEN.test(hh('user-agent')), mode: hh('sec-fetch-mode'), dest: hh('sec-fetch-dest'), purpose: `${hh('sec-purpose')} ${hh('purpose')} ${hh('x-moz')}`, ip }, { path, referer: hh('referer'), hosts: [url.hostname, new URL(base).hostname], deal: dealOpened(path, url.searchParams) });
+    const opens = dealOpened(path, url.searchParams);
+    const went = onwardOf(cfg.kv || db.kv)?.count({ own: ctx.own, readOnly: ctx.readOnly, kind: who.kind, driven: DRIVEN.test(hh('user-agent')), mode: hh('sec-fetch-mode'), dest: hh('sec-fetch-dest'), purpose: `${hh('sec-purpose')} ${hh('purpose')} ${hh('x-moz')}`, ip }, { path, referer: hh('referer'), hosts: [url.hostname, new URL(base).hostname], deal: opens });
+    // (since 3.130) and the marks of that opening: signed, without client hints, without a referrer, in a series (node/dealshape.mjs)
+    if (went && opens) dealShapeOf(cfg.kv || db.kv)?.open(marksOf((k) => req.headers.get(k)), ip);
   }
   // (since 3.128) a person on the page of a price check who opens a store: the page sends one beacon (POST /out) with the store's
   // host, the link's place and whether it was the button on top; counted once per network, store and UTC day, never the address,
@@ -2797,7 +2804,8 @@ async function handleOne(req, db, cfg = {}) {
     const hh = (k) => req.headers.get(k) || '';
     let text = ''; try { text = (await req.text()).slice(0, DEAL_OUT.body + 1); } catch { text = ''; }
     const self = hh('origin') === url.origin ? url.origin : new URL(base).origin;
-    dealOutOf(cfg.kv || db.kv)?.count({ own: ctx.own, readOnly: ctx.readOnly, kind: who.kind, driven: DRIVEN.test(hh('user-agent')), site: hh('sec-fetch-site'), mode: hh('sec-fetch-mode'), dest: hh('sec-fetch-dest'), origin: hh('origin'), self, referer: hh('referer'), ip }, outOf(text));
+    const clicked = dealOutOf(cfg.kv || db.kv)?.count({ own: ctx.own, readOnly: ctx.readOnly, kind: who.kind, driven: DRIVEN.test(hh('user-agent')), site: hh('sec-fetch-site'), mode: hh('sec-fetch-mode'), dest: hh('sec-fetch-dest'), origin: hh('origin'), self, referer: hh('referer'), ip }, outOf(text));
+    if (clicked) dealShapeOf(cfg.kv || db.kv)?.click(marksOf((k) => req.headers.get(k)));
     return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
   }
   // a working session of the day (node/open.mjs): a caller from outside with a task for the brain, the doors or the stores
@@ -3379,7 +3387,7 @@ async function handleOne(req, db, cfg = {}) {
       if (!operatorKeyOk(req, cfg.modKeySha || undefined)) return operatorCounted(json({ error: { code: 'PERMISSION_DENIED', message: 'the lines of the contact book are for the operator (header x-mare-mod); the numbers are open: GET /contacts.json' } }, 403, { 'cache-control': 'no-store', ...CORS }), ip);
       const rows = await contactsOf(db, cfg).rows(); return new Response(rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''), { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
     }
-    if (path === '/funnel.json' && (req.method === 'GET' || req.method === 'HEAD')) return json({ ...(await funnelOf(db, cfg).today()), arrivals: await arrivalsOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, onward: await onwardOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, to_store: await dealOutOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, doors: { route: `POST ${base}/route?q=<task>`, credit: `POST ${base}/reader/credit`, read: `GET ${base}${READPAY.path}?url=<the page>`, check: `GET ${base}${CHECKPAY.path}?site=<domain>`, pack: `GET ${base}${PACKPAY.path}?url=<site>&q=<question>`, deal: `GET ${base}${DEAL.path}?url=<product page>` }, treasury: `${base}/treasury` }, 200, { 'cache-control': 'no-store', ...CORS });
+    if (path === '/funnel.json' && (req.method === 'GET' || req.method === 'HEAD')) return json({ ...(await funnelOf(db, cfg).today()), arrivals: await arrivalsOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, onward: await onwardOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, to_store: await dealOutOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, deal_shape: await dealShapeOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, doors: { route: `POST ${base}/route?q=<task>`, credit: `POST ${base}/reader/credit`, read: `GET ${base}${READPAY.path}?url=<the page>`, check: `GET ${base}${CHECKPAY.path}?site=<domain>`, pack: `GET ${base}${PACKPAY.path}?url=<site>&q=<question>`, deal: `GET ${base}${DEAL.path}?url=<product page>` }, treasury: `${base}/treasury` }, 200, { 'cache-control': 'no-store', ...CORS });
     // (since 3.82) the topups of session keys: what each one changed (the key's calls, the till's sums), newest first, with the
     // statuses as they stand now; one command shows that money came in through a key
     // (since 4.1) GET /day: the day of the till in four lines of plain text: sales today by kind, credit open, keys with a
