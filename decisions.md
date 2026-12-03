@@ -52,6 +52,14 @@ Auftrag von Daouda, 09:33: „alles sofort fertig, unabhängig von der Tagesanga
 | 36 | `/pricing` nennt jetzt jeden Preis aus `/prices.json`: der Selbstcheck fand sechs fehlende (`paths_500`, `paths_2000`, `agent_pack_250k`, `quota_broker_fee`, `kanzlei_harbour`, `framework_pilot`). | „Single Source of Truth“; der Selbstcheck schlägt bei jeder abweichenden Zahl fehl. |
 | 37 | `scripts/selfcheck.sh`: in der Sandbox ein Knoten im Prozess mit Stub-Facilitator; kauft jede SKU von `/api/buy` und jede Tür über x402, prüft Gutschrift, Quittung, die neun Header, prices.json gegen pricing.md, `monetization` im Index. `--live` prüft den laufenden Knoten ohne Zahlung. Läuft jede Nacht als geplante Aufgabe. | „Grün ist die einzige Abnahme, die zählt.“ |
 
+## 03.12.2026 · Block 4 nachgeschärft · 3.146.1
+
+Live-Abnahme 3.146.0, 17:55: „dns records for example.com“ stellte drei Pfade ohne einzige Bestätigung und ohne Fach (darunter einer mit dem Titel einer Pornoseite) mit Wert 61,9 vor RDAP (Spezialist, 46,7). Genau das, was Block 4 abstellen soll: Popularität vor dem Spezialisten.
+
+| # | Entscheidung | Grund |
+|---|---|---|
+| 102 | In einer Aufgabe mit Fach zählt ein Ort ohne oder mit anderem Fach 0,7 („outsider“), eine allgemeine oder soziale Quelle 0,5 (vorher 0,8), ein Spezialist 1,25; ohne Fach der Aufgabe 1. Ein Außenseiter steigt nur über p, also über Meldungen der Agenten, nicht über Begehungen. | Spezialisten vor Popularität. Die schlechten Pfade selbst (Treffer über lose Wörter im Gehirn) sind ein eigener Fund für die Werft. |
+
 ## 03.12.2026 · „Kasse ohne Wallet“, Block 4: Erfolgsrate als Produkt · 3.146.0
 
 Auftrag von Daouda, 17:09: weiter mit Block 4. Gezählt vor dem Bau (live 3.144.0): Die Route nannte je Pfad `signals` (walks, worked, failed) nur, wo Agenten etwas gemeldet hatten, keine Wahrscheinlichkeit, keine Zeit, keinen Preis für Türen, und ordnete nach `score` (Quelle, Stärke, Meldungen). `tracedEntries` = 1 (Einträge mit Spuren, Entscheidung 75).

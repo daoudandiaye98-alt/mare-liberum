@@ -62,6 +62,8 @@ await proof('field: a task\'s field by its words; specialist 1.25, general or so
   assert.equal(S.competenceOf(f, { title: 'Reddit search', to: 'https://www.reddit.com/search?q=dns' }).standing, 'generalist');
   assert.equal(S.valueOf(40, { p: 0.75, price_usd: 0 }, { factor: 1.25 }), 62.5); assert.equal(S.valueOf(40, { p: null, price_usd: 0.1 }, { factor: 1 }), 20);
   assert.ok(S.valueOf(30, { p: 0.5, price_usd: 0 }, { factor: 1.25 }) > S.valueOf(30, { p: 0.5, price_usd: 0 }, { factor: 0.8 }), 'a specialist before a generalist at the same fit');
+  assert.deepEqual(['outsider', 0.7], ((c) => [c.standing, c.factor])(S.competenceOf(f, { title: 'Recherche', to: 'https://example.org/search' })), '(3.146.1) another place in a task of a field');
+  assert.equal(S.competenceOf(f, { title: 'Reddit search', to: 'https://www.reddit.com/search?q=dns' }).factor, 0.5); assert.equal(S.competenceOf(null, { title: 'Recherche' }).factor, 1);
 });
 await proof('route: every path carries success, value and competence; a door an agent said worked rises with p from the agents', async () => {
   const a = await sample('weather api'); assert.ok(a.paths.length >= 2);
@@ -77,6 +79,7 @@ await proof('route: a specialist of the task\'s field stands before a source of 
   const a = await sample('dns records for example.com'), sp = a.paths.filter((p) => p.competence.standing === 'specialist');
   assert.ok(sp.length >= 1, JSON.stringify(a.paths.map((p) => [p.title, p.competence]))); assert.equal(a.paths[0].competence.standing, 'specialist');
   for (const p of sp.filter((x) => x.success.basis === 'none' && x.success.price_usd === 0)) assert.ok(Math.abs(p.value - p.score * 1.25) < 0.1, `${p.title}: value ${p.value} is 1.25 × score ${p.score}`);
+  for (const p of a.paths.filter((x) => x.competence.standing === 'outsider' && x.success.basis === 'none' && x.success.price_usd === 0)) assert.ok(Math.abs(p.value - p.score * 0.7) < 0.1, `${p.title}: an outsider counts 0.7`);
   assert.ok(a.paths.every((p) => p.competence.task_field === 'infrastructure'));
 });
 await proof('tests: the sea\'s own opening of a door is counted (runs, opened) and timed; doorTests names the times', async () => {
@@ -106,6 +109,7 @@ if (!process.argv.includes('--no-controls')) {
     ['p without the prior: k / n', 'node/success.mjs', "const p = basis === 'none' ? null : r3((k + 1) / (m + 2));", "const p = basis === 'none' ? null : r3(k / m);"],
     ['the tests before the agents', 'node/success.mjs', "const basis = n > 0 ? 'agents' : runs > 0 ? 'tests' : 'none';", "const basis = runs > 0 ? 'tests' : n > 0 ? 'agents' : 'none';"],
     ['ordered by score again', 'node/paid.mjs', 'cand.sort((a, b) => b.value - a.value || b.score - a.score || a.order - b.order);', 'cand.sort((a, b) => b.score - a.score || a.order - b.order);'],
+    ['an outsider counts as much as a specialist', 'node/success.mjs', "standing: 'outsider', factor: SUCCESS.outsider };", "standing: 'outsider', factor: 1 };"],
     ['no factor for a specialist', 'node/success.mjs', "standing: 'specialist', factor: SUCCESS.specialist };", "standing: 'specialist', factor: 1 };"],
     ['an opening not timed', 'node/route.mjs', 'status = r.status; const body = (await r.text()).slice(0, 200000); ms = Date.now() - t1;', 'status = r.status; const body = (await r.text()).slice(0, 200000);'],
     ['every walk a new task', 'node/publishers.mjs', 'h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };', 'h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36) + Math.random(); };'],
