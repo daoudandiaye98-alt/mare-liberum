@@ -72,19 +72,25 @@ export const HOUSE = 'mare:sea';
 
 // the book as one answer. In: days (createValueBook.days), flow (fromFlow), money ({ doors, shop, x402 }: paid today), check
 // (the search check of /loop: passed, of), residents (the count of residents)
-export function valueData(base, { days = [], flow = { work: {}, network: {} }, money = {}, check = null, residents = null } = {}) {
+// (since 3.151, the council's orders B9 and B11) orders: the book of the fix kit (node/core.mjs fixBook, newest first, without
+// the website); worker: the state of the node's worker (node/worker.mjs)
+export function valueData(base, { days = [], flow = { work: {}, network: {} }, money = {}, check = null, residents = null, orders = [], worker = null } = {}) {
+  const today0 = new Date().toISOString().slice(0, 10), fixes = Array.isArray(orders) ? orders : [], fixToday = fixes.filter((o) => String(o?.at || '').slice(0, 10) === today0);
   const t = days[0] || { knowledge: { foreign: 0, own: 0 }, unproven: 0, refused: 0 }, week = days.reduce((s, d) => s + (d.knowledge?.foreign || 0), 0);
   const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const kinds = {
     knowledge: { today: n(t.knowledge?.foreign), week, own_today: n(t.knowledge?.own), what: 'pathways an agent confirmed that another party laid', source: `${base}/value.json` },
     work: { today: n(flow.work?.today), week: n(flow.work?.week), of_the_house: n(flow.work?.house), what: 'jobs done and settled by a party that did not do them', source: `${base}/flow?type=job_done` },
-    money: { today: n(money.doors) + n(money.shop), doors_today: n(money.doors), shop_today: n(money.shop), x402_today: n(money.x402), what: 'paid sales today: the doors of the sea and the shop (the payer is the second party)', source: `${base}/funnel.json` },
+    money: { today: n(money.doors) + n(money.shop) + fixToday.length, doors_today: n(money.doors), shop_today: n(money.shop), x402_today: n(money.x402), fix_today: fixToday.length, what: 'paid sales today: the doors of the sea and the shop (the payer is the second party)', source: `${base}/funnel.json` },
     network: { today: n(flow.network?.today), week: n(flow.network?.week), what: 'residents who entered through another resident', source: `${base}/flow?type=enter` },
     intelligence: { today: check ? n(check.passed) : null, of: check ? n(check.of) : null, what: 'questions of the search check that held (the sea checks itself: own)', source: `${base}/loop/search.json` },
   };
   const autonomous = kinds.knowledge.today + kinds.work.today + n(money.x402);
   const k = residents ? Math.round((n(flow.network?.week) / Math.max(1, n(residents))) * 1000) / 1000 : null;
-  return { at: new Date().toISOString(), lead: { autonomous_today: autonomous, what: 'results another agent confirmed today with no person in between: pathways, jobs, payments over x402' },
+  const sum = (k) => Math.round(fixes.reduce((t, o) => t + n(o?.[k]), 0) * 1e4) / 1e4;
+  const book = { fix: { today: fixToday.length, total: fixes.length, revenue_eur: sum('revenue_eur'), cost_usd: sum('cost_usd'), checked_after: fixes.filter((o) => o?.after != null).length,
+    what: 'fix kits paid by a customer and checked by a machine (the check of the sea), one line each: what it earned, what the worker cost, who made it, who checked it; never the website', last: fixes.slice(0, 10), page: `${base}/fix` } };
+  return { at: new Date().toISOString(), lead: { autonomous_today: autonomous, paid_checked_today: fixToday.length, what: 'results another agent confirmed today with no person in between: pathways, jobs, payments over x402; paid_checked: results a customer paid for and a machine checked (the council\'s lead number since 3 Dec)' },
     k: { value: k, week_brought: n(flow.network?.week), residents: residents ?? null, goal: 'above 1', what: 'residents brought through another resident in seven days, per resident' },
-    kinds, unproven_today: n(t.unproven), refused_today: n(t.refused), last_days: days.map((d) => ({ day: d.day, knowledge: d.knowledge?.foreign || 0, unproven: d.unproven || 0, refused: d.refused || 0 })), rule: VALUE_RULE };
+    kinds, orders: book, ...(worker ? { worker } : {}), unproven_today: n(t.unproven), refused_today: n(t.refused), last_days: days.map((d) => ({ day: d.day, knowledge: d.knowledge?.foreign || 0, unproven: d.unproven || 0, refused: d.refused || 0 })), rule: VALUE_RULE };
 }

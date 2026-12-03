@@ -96,6 +96,9 @@ export const CTA = {
   flottejahr: { name: 'Reader pack Flotte for operators, one year', price: '3,900 €, once, for 12,000,000 pages (365 days)', to: () => OFFER.flottejahr },
   reederei: { name: 'Reederei: your own reader node in the EU', price: '2,900 €, once, for 90 days', to: () => OFFER.reederei },
   reedereijahr: { name: 'Reederei: your own reader node in the EU, one year', price: '9,900 €, once, for 12 months', to: () => OFFER.reedereijahr },
+  // (since 3.151) the fix kit: the website of a preview rides along as the payment's reference (dots as _), so the page after
+  // payment can name it again
+  fix: { name: 'Agent-readiness fix kit', price: '149 €, once, for one website', to: (ref) => (/^[a-z0-9.-]{4,200}$/.test(String(ref || '')) ? `${OFFER.fix}?client_reference_id=${String(ref).replace(/\./g, '_')}` : OFFER.fix) },
   route: { name: 'Paid route', price: 'per call in USDC (x402)', to: () => '/pay/howto' },
   talk: { name: 'Institutions: talk to us', price: 'by agreement', to: () => '/about#contact' },
   // (since 3.134) the path packs by card for everyone (node/shop.mjs CARD_PACKS); the reference is the seat's signed link, so the

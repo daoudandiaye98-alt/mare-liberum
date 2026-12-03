@@ -111,6 +111,7 @@
     "proof:kasse": "node tools/kasse-proof.mjs",
     "proof:erfolg": "node tools/erfolg-proof.mjs",
     "proof:offene": "node tools/offene-proof.mjs",
+    "proof:fixkit": "node tools/fixkit-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {
