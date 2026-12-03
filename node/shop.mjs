@@ -267,6 +267,7 @@ export const CODES = Object.freeze({
   no_sku: 'Name what you buy: "sku" is one of the ids of GET /prices.json.',
   unknown_sku: 'This sku is not sold here. The ids stand in GET /prices.json.',
   sold_at_door: 'This one is paid per call at its own door (its x402 answer there), not through /api/buy: the door stands in "door" of GET /prices.json.',
+  door_needs: 'This sku is sold per call at its own door, and the buy door passes the call on: send what the door needs in the same body (q for a task, url for a page, site for a domain).',
   bad_method: 'method is x402, invoice or card (x402 when left out).',
   method_not_offered: 'This sku is not sold with this method: its "methods" in GET /prices.json say which.',
   business_required: 'This is sold to businesses only (Unternehmer, § 14 BGB): send "business": true when you buy for a business. Every invoice is a purchase by a business. The reader packs paid in USDC are open to everyone.',
