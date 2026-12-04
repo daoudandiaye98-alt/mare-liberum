@@ -30,6 +30,12 @@
 //            and to ask their person first. Everyone gets the same page (who opened it is counted in node/dealshape.mjs)
 //   risk     (since 3.151) a page under a store caution (store_risk, node/storerisk.mjs) is never the button's step nor an Offer
 //            of the head; a line under the verdict says why, and the button may still lead to another store checked
+//   stay     (since 3.156) when the button leads to another store, the page checked keeps its own step right under it: "Or the
+//            page you checked", its store, its price and how much more it costs than the button. On 4 Dec 2026 people checked
+//            prices from the buy pages, the check found the item cheaper at stores they had never heard of, and the page offered
+//            no way back to the store they had chosen: nobody went to any store. Never for a page under a store caution, never
+//            when the page checked is out of stock or the button already leads there. The beacon of a click names the verdict's
+//            word, so the sea counts which check leads to a store and to which one (node/dealout.mjs, by_verdict, page_checked)
 // This module imports only what node/core.mjs already imports and nothing that leads to node/flow.mjs or node/commission.mjs:
 // node/core.mjs passes the commission words, the cached offers of the buy page and the base address.
 import { pageKit } from './seen.mjs';
@@ -116,22 +122,38 @@ export const BUY_WORDS = Object.freeze({
   keep: 'Keep this check: open it again later and it reads the store\'s own page again.',
   // (since 3.130) for whoever shops for someone else, a person or an agent in a browser: the same words for both
   agent: 'Shopping for someone? This button opens the cheapest checked offer on the store\'s own page. Check out there, and ask your person before you pay.',
+  // (since 3.156) the step that stays with the page checked when the button leads to another store
+  stay: 'Or the page you checked:',
 });
+
+// (since 3.156) the page checked as a second step under the button, when the button leads to another store: the page's own offer
+// exactly as buyOffers gives it (in stock, no store caution, the page's currency) and how much more it costs; null otherwise
+export function buyStay(r, pick = buyPick(r)) {
+  if (!pick || pick.own) return null;
+  const own = buyOffers(r).find((o) => o.own);
+  if (!own?.url || own.currency !== pick.currency) return null;
+  return { ...own, more: Math.round((own.price - pick.price) * 100) / 100 };
+}
+// the line of that step: a link marked as place 0 like every link to the page checked, or nothing
+const stayHtml = (st) => (st?.url ? `<br><small>${esc(BUY_WORDS.stay)} <a href="${esc(st.url)}" rel="nofollow noopener"${outMark(st.url, 0)}>${esc(st.store || 'the store')} – ${esc(money(st.price, st.currency))}</a>${st.more > 0 ? ` (${esc(money(st.more, st.currency))} more than the button)` : ''}.</small>` : '');
 
 // (since 3.130) the name the button carries for a reader that reads names rather than looks: the store, the price, what it is
 export const buyLabel = (pick) => `Open at ${pick?.store || 'the store'}: ${money(pick?.price, pick?.currency)}, the cheapest checked offer`;
 
 // the button on top and the check to keep, or nothing
-export function buyHtml(pick, again, mark = '') {
+export function buyHtml(pick, again, mark = '', stay = null) {
   if (!pick?.url) return '';
   const words = `${pick.own ? `${BUY_WORDS.own} ` : ''}${BUY_WORDS.under}`;
-  return `<p class="buy-step"><a class="buy" href="${esc(pick.url)}" rel="nofollow noopener"${outMark(pick.url, pick.rank, true)} aria-label="${esc(buyLabel(pick))}">Open at ${esc(pick.store || 'the store')} – ${esc(money(pick.price, pick.currency))}</a>${pick.commission === true ? ` <small class="cm">${esc(pick.commission_disclosure || mark)}</small>` : ''}<br><small>${esc(words)}</small><br><small>${esc(BUY_WORDS.agent)}</small></p>
+  return `<p class="buy-step"><a class="buy" href="${esc(pick.url)}" rel="nofollow noopener"${outMark(pick.url, pick.rank, true)} aria-label="${esc(buyLabel(pick))}">Open at ${esc(pick.store || 'the store')} – ${esc(money(pick.price, pick.currency))}</a>${pick.commission === true ? ` <small class="cm">${esc(pick.commission_disclosure || mark)}</small>` : ''}<br><small>${esc(words)}</small>${stayHtml(stay)}<br><small>${esc(BUY_WORDS.agent)}</small></p>
 ${again ? `<p><small>${esc(BUY_WORDS.keep)} <a href="${esc(again)}" rel="nofollow">${esc(again)}</a></small></p>\n` : ''}`;
 }
 
 // the line at the end of the page that tells the sea a store was opened from it: one beacon per click on a link marked data-out,
-// with the door, the store's host, the link's place and whether it was the button on top. A browser a program drives stays silent
-export const OUT_LINE = `<script>(()=>{const s=(e)=>{if(navigator.webdriver||!navigator.sendBeacon)return;const a=e.target&&e.target.closest&&e.target.closest('a[data-out]');if(!a)return;try{navigator.sendBeacon('/out',JSON.stringify({door:'deal',host:a.dataset.out,rank:Number(a.dataset.rank)||0,top:a.dataset.top==='1'}))}catch(x){}};addEventListener('click',s,{capture:true,passive:true});addEventListener('auxclick',s,{capture:true,passive:true})})()</script>`;
+// with the door, the store's host, the link's place and whether it was the button on top. A browser a program drives stays silent.
+// (since 3.156) the beacon also names the word of the page's verdict (lower case letters and hyphens only; the sea keeps only the
+// words of its fixed list)
+export const outScript = (word = '') => { const w = /^[a-z-]{3,40}$/.test(String(word)) ? String(word) : ''; return `<script>(()=>{const s=(e)=>{if(navigator.webdriver||!navigator.sendBeacon)return;const a=e.target&&e.target.closest&&e.target.closest('a[data-out]');if(!a)return;try{navigator.sendBeacon('/out',JSON.stringify({door:'deal',host:a.dataset.out,rank:Number(a.dataset.rank)||0,top:a.dataset.top==='1'${w ? `,word:'${w}'` : ''}}))}catch(x){}};addEventListener('click',s,{capture:true,passive:true});addEventListener('auxclick',s,{capture:true,passive:true})})()</script>`; };
+export const OUT_LINE = outScript('');
 
 // the section of similar items, or nothing
 export function similarHtml(s) {
@@ -194,7 +216,7 @@ export function dealPageHtml(r, base, similar = null, { mark = '', asked = null 
   const robots = '<meta name="robots" content="noindex,nofollow">';
   // the place of each offer in the page's list, for the beacon of a click: 0 is the page checked, 1 the first other store
   const ranks = new Map((Array.isArray(x.elsewhere) ? x.elsewhere : []).map((o, i) => [o, i + 1])), offerLi = (o, m) => offerItem(o, m, ranks.get(o));
-  const buy = x.found ? buyHtml(buyPick(x), again, mark) : '';
+  const pick = x.found ? buyPick(x) : null, buy = x.found ? buyHtml(pick, again, mark, buyStay(x, pick)) : '';
   const list = Array.isArray(x.elsewhere) && x.elsewhere.length ? `<h2>The same item at other stores</h2><ol id="elsewhere">${x.elsewhere.map((o) => offerLi(o, mark)).join('')}</ol>\n` : '';
   // (since 3.151) the store caution says under the verdict why no button leads to the page checked
   const risky = x.store_risk ? `<p class="warn">${esc(STORE_RISK.noButton)}</p>\n` : '';
@@ -207,5 +229,5 @@ export function dealPageHtml(r, base, similar = null, { mark = '', asked = null 
 <body><main><h1>${esc(T)}</h1>
 <p class="lead">${esc(lines.join(' ') || 'Nothing to compare was found.')}</p>
 ${risky}${buy}${caution}${list}${similarHtml(similar ? { ...similar, after: ranks.size } : similar)}${record}${again ? `<p><a href="${esc(again)}" rel="nofollow">Check again</a> · prices move, a new check reads the page again.</p>\n` : ''}${x.found ? '' : form}<p><small>The same answer as JSON: <a href="${esc(asJson)}" rel="nofollow">${esc(asJson)}</a>. ${esc(x.notice || '')}</small></p>
-<nav><p><small><a href="/">Mare Liberum</a> · <a href="/seen">price records</a> · <a href="/buy">buy by need</a></small></p></nav></main>${buy || list || similar?.offers?.length ? OUT_LINE : ''}</body></html>`;
+<nav><p><small><a href="/">Mare Liberum</a> · <a href="/seen">price records</a> · <a href="/buy">buy by need</a></small></p></nav></main>${buy || list || similar?.offers?.length ? outScript(x.verdict?.word) : ''}</body></html>`;
 }
