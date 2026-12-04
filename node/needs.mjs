@@ -3,6 +3,7 @@
 // stock and buy link, live from the stores, and the way into the sea for the agent itself.
 import { dealFirst } from './pages.mjs';
 import { buyNextHtml, offerCheckHtml } from './buycheck.mjs';
+import { buyLineLd } from './buyline.mjs';
 const GROUPS = {
   'Shoes & clothing': `running shoes;women's running shoes;men's running shoes;trail running shoes;sneakers;white sneakers;hiking boots;waterproof hiking boots;chelsea boots;sandals;slippers;dress shoes;loafers;
 winter jacket;down jacket;rain jacket;fleece jacket;denim jacket;hoodie;sweatshirt;t-shirt;organic cotton t-shirt;linen shirt;flannel shirt;jeans;chinos;cargo pants;dress;summer dress;
@@ -89,7 +90,9 @@ const outMark = (u, rank, { top = false, checkout = false } = {}) => { const h =
 const dealLine = (base) => `<p id="deal-first">Before you buy one of these, check its price for free: <code>${esc(dealFirst(base).call)}</code> (the same item at other stores, too-cheap warnings, an open price record).</p>`;
 // (since 3.133) step: the one button node/core.mjs chose (node/buystep.mjs), linked the way the offer is linked in the list;
 // beacon: the line that counts a click on a marked link
-export function buyPage({ need, slug, products, stores, country, base, at, decision, history = [], next = null, cm = null, cmMark = '', cmRule = '', step = null, beacon = '' }) {
+// (since 3.155) line: the dated first sentence node/core.mjs made (node/buyline.mjs): it opens the first paragraph, the meta and
+// og descriptions, the title and the ItemList, and a WebPage in the JSON-LD carries the time the catalog was read
+export function buyPage({ need, slug, products, stores, country, base, at, decision, history = [], next = null, cm = null, cmMark = '', cmRule = '', step = null, beacon = '', line = null }) {
   // (an offer that already pays through its catalog, promoted with a rate of its own, keeps its link as it is)
   // (cm gives { href, note }: a /via/ address, or for a rule handed out only directly, Amazon's, the visible tagged link, with the
   // sentence that network asks for beside it)
@@ -97,20 +100,21 @@ export function buyPage({ need, slug, products, stores, country, base, at, decis
   let marked = 0; const seen = (l) => { if (l.mark) marked++; return l; };
   const canon = `${base}/buy/${slug}`, n = products.length, shops = new Set(products.map((p) => p.storeHost)).size;
   const T = title(need), cheapest = products.length ? products.reduce((a, b) => (b.price < a.price && b.currency === a.currency ? b : a)) : null;
-  const desc = n ? `${T}: ${n} live offers from ${shops} independent stores${cheapest ? `, from ${fmt(cheapest)}` : ''}. Prices, stock and buy links read live from the stores. For people and their shopping agents.`
-    : `${T} in Mare Liberum, the open sea for shopping agents. Call your need and get stores, products and routes that worked.`;
+  const desc = (line?.line ? `${line.line} ` : '') + (n ? `${T}: ${n} live offers from ${shops} independent stores${cheapest ? `, from ${fmt(cheapest)}` : ''}. Prices, stock and buy links read live from the stores. For people and their shopping agents.`
+    : `${T} in Mare Liberum, the open sea for shopping agents. Call your need and get stores, products and routes that worked.`);
   const askUrl = `${base}/ask?${new URLSearchParams({ need, kind: 'merchant', ...(country ? { region: country } : {}) })}`;
   const items = products.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Product', name: p.title, ...(p.url ? { url: p.url } : {}),
     offers: { '@type': 'Offer', price: p.price, priceCurrency: p.currency, availability: p.inStock === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock', ...(p.url ? { url: p.url } : {}),
       seller: { '@type': 'Organization', name: p.store, ...(p.storeUrl ? { url: p.storeUrl } : {}) } } } }));
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Mare Liberum', item: `${base}/` },
     { '@type': 'ListItem', position: 2, name: 'Buy', item: `${base}/buy` }, { '@type': 'ListItem', position: 3, name: T, item: canon }] };
-  const list = { '@context': 'https://schema.org', '@type': 'ItemList', name: `${T}: live offers`, numberOfItems: n, itemListElement: items };
+  const list = { '@context': 'https://schema.org', '@type': 'ItemList', name: `${T}: live offers`, ...(line?.line ? { description: line.line } : {}), numberOfItems: n, itemListElement: items };
+  const page = buyLineLd(line, canon);
   const robots = n < 3 || country || !needOf(slug) ? '<meta name="robots" content="noindex,follow">' : '';
   const rel = related(need);
   const placeOf = (u) => { const i = u ? products.findIndex((p) => p.url === u) : -1; return i + 1; };
   const button = step?.p?.url ? (() => { const l = seen(go(step.p.url, step.p)); return `<p class="buy-step"><a class="buy"${outMark(step.p.url, step.rank, { top: true })} href="${esc(l.href)}" rel="${l.rel}" aria-label="${esc(step.label)}">Open at ${esc(step.store)} – ${esc(fmt(step))}</a>${l.mark}<br><small>${esc(step.under)}</small>${step.check ? `<br><small>${esc(step.checkWords)} <a href="${esc(step.check)}" rel="nofollow">${esc(step.check)}</a></small>` : ''}<br><small>${esc(step.agent)}</small></p>\n`; })() : '';
-  return `${head(`${T}: ${n ? `${n} live offers` : 'buy online'} | Mare Liberum`, desc, canon, `${robots}<link rel="alternate" type="application/json" href="${esc(`${canon}.json`)}">${ld(list)}${ld(crumbs)}`)}
+  return `${head(line?.title || `${T}: ${n ? `${n} live offers` : 'buy online'} | Mare Liberum`, desc, canon, `${robots}${line?.line ? `<meta property="og:description" content="${esc(line.line)}">` : ''}<link rel="alternate" type="application/json" href="${esc(`${canon}.json`)}">${ld(list)}${ld(crumbs)}${page ? ld(page) : ''}`)}
 <body><main><p><a href="/">Mare Liberum</a> · <a href="/buy">Buy</a>${groupOf(need) ? ` · ${esc(groupOf(need))}` : ''}</p>
 <h1>${esc(T)}</h1><p>${esc(desc)}</p>
 ${dealLine(base)}

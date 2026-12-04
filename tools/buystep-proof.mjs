@@ -147,7 +147,7 @@ console.log('json');
 await proof('the JSON of a buy page carries nothing of the page: no button, no marks, no beacon', async () => {
   const j = await call(`${PAGE}.json`, { headers: agent() }); assert.equal(j.status, 200); assert.match(j.h['content-type'], /^application\/json/);
   for (const w of ['data-out', 'buy-step', 'data-kind', "door:'buy'", 'Shopping for someone?']) assert.ok(!j.text.includes(w), w);
-  assert.deepEqual(Object.keys(j.j).sort(), ['ask', 'at', 'country', 'decision', 'need', 'next', 'notice', 'products', 'profile', 'stores'].filter((k) => k in j.j).sort());
+  assert.deepEqual(Object.keys(j.j).sort(), ['ask', 'at', 'checked_at', 'country', 'decision', 'for_your_person', 'need', 'next', 'notice', 'products', 'profile', 'stores'].filter((k) => k in j.j).sort());
   assert.ok(!('step' in j.j) && !('button' in j.j));
 });
 
