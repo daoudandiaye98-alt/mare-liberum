@@ -814,6 +814,8 @@ await proof('/status.json gains counts: numbers only (and the day), no address, 
 const firstDiff = (x, y) => { let i = 0; while (i < x.length && x[i] === y[i]) i++; return `at ${i}: ${JSON.stringify(x.slice(Math.max(0, i - 120), i + 120))} <> ${JSON.stringify(y.slice(Math.max(0, i - 120), i + 120))}`; };
 // (the moment each tree's modules were first loaded, runningSince of /open.json, is the only thing told apart: this tree's came first)
 const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"')
+  // (and the recipe for template builders of 3.154, proven by tools/recipes-proof.mjs: its line in llms.txt; cut first)
+  .replace(/\nA recipe for template builders \(since 3\.154\)[^\n]*/g, '')
   // (and the counted sales of 3.148, proven by tools/tillday-proof.mjs: their line in llms.txt; cut first)
   // (and the store caution of 3.151, proven by tools/storerisk-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nA caution about the store \(since 3\.151\)[^\n]*/g, '')

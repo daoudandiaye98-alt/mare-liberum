@@ -19,6 +19,7 @@ import { storeRiskOfRecord } from './storerisk.mjs';
 import { createReadings } from './readings.mjs';
 import { checkLine } from './indexhub.mjs';
 import { lesbarOf } from './orderh.mjs';
+import { viaTemplateCount, viaTemplatesOf } from './recipes.mjs';
 
 const FEED = new Set(['read', 'whale', 'brevet', 'seal', 'buoy', 'path', 'knock', 'enter', 'answer', 'ask', 'tide', 'job', 'job_done', 'note', 'mark', 'reflex', 'learn', 'course', 'outcome']);
 export const TAG = /^[a-z0-9]{4,12}$/;
@@ -153,6 +154,8 @@ export function createLens(h) {
       if (!ctx?.uncounted && !book) { const day = now().slice(0, 10); await kv.set(`deal:count:${day}`, (Number(await kv.get(`deal:count:${day}`)) || 0) + 1, 3 * DAY); }
       // (since 3.69) a check made by the routine of /for/bots is counted once more, apart: one number a day, nothing else
       if (!ctx?.uncounted && ctx?.via === 'bot-template') { const day = now().slice(0, 10); await kv.set(`deal:via:bot-template:${day}`, (Number(await kv.get(`deal:via:bot-template:${day}`)) || 0) + 1, 3 * DAY); }
+      // (since 3.154) a check that names its template (?via=<name>, node/recipes.mjs) is counted under that name, one number a day
+      if (!ctx?.uncounted && ctx?.template) await viaTemplateCount(kv, ctx.template, now().slice(0, 10));
       const ans = dealOf({ product, page, q, offers, seen: before, paid, base: a.base || '' });
       // (since 3.151) a check whose page got a store caution (node/storerisk.mjs) is counted once more, apart: one number a day
       if (ans.store_risk && !ctx?.uncounted) { const day = now().slice(0, 10); await kv.set(`deal:risk:${day}`, (Number(await kv.get(`deal:risk:${day}`)) || 0) + 1, 3 * DAY); }
@@ -434,7 +437,7 @@ export function createLens(h) {
       if (home || r?.rawHtml || r?.markdown || r?.blocked) await kv.set(k, home || { currency: null }, (home ? MARKET.keepDays : 1) * DAY).catch(() => {});
       return home;
     },
-    async dealToday() { const day = now().slice(0, 10); return { day, checks: Number(await kv.get(`deal:count:${day}`)) || 0, via_bot_template: Number(await kv.get(`deal:via:bot-template:${day}`)) || 0, store_risk_flagged: Number(await kv.get(`deal:risk:${day}`)) || 0 }; },
+    async dealToday() { const day = now().slice(0, 10); return { day, checks: Number(await kv.get(`deal:count:${day}`)) || 0, via_bot_template: Number(await kv.get(`deal:via:bot-template:${day}`)) || 0, via_templates: await viaTemplatesOf(kv, day), store_risk_flagged: Number(await kv.get(`deal:risk:${day}`)) || 0 }; },
     // the reader: any public page as Markdown — free for every agent up to a fair daily amount, then Angel reads on
     async read(a = {}, ctx) {
       if (ctx?.readOnly) return { note: 'crawlers read the sea itself; the reader reads other pages for agents', how: 'GET /r/<page address>' };
