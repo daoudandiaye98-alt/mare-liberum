@@ -35,31 +35,34 @@ The plugin submission portal stores a snapshot of MCP tool names, descriptions, 
 
 ## Tool-surface decision
 
-For the public plugin's first release:
+The public `/mcp/app` surface is restricted to exactly five tools:
 
-- `read_page`, `search`, `get`, `stats`: expose as read-only tools.
-- `think`: core first-stop lookup. Its current MCP annotation is not marked read-only, so keep its annotation honest and document its aggregate lookup activity. Review whether the public experience requires a confirmation for each lookup.
-- Disable `lay_path`, `rate_path`, `mind_add`, `ask`, `decide`, `say`, `job`, `seat`, `work`, and every payment or account action.
+- `think`: shared pathway lookup, with no pathway publication, ranking update or aggregate usage write in this app context.
+- `read_page`: fetch a public page as Markdown; the app schema omits the optional pathway-writing parameter.
+- `search`: search the public MCP/agent/API/store index.
+- `get`: retrieve one public index entry.
+- `stats`: read aggregate index statistics.
+
+All five explicitly declare `readOnlyHint: true`, `openWorldHint: false` and `destructiveHint: false`. App calls run in a read-only, uncounted context. The app removes write-only identity fields and the `think` tag field from its schemas. All pathway writes, memory changes, messages, requests, purchases, jobs, payments and account actions remain unavailable on this endpoint.
+
+The API wrapper may separately use the compact HTTP brain lookup. The full `/mcp` endpoint remains a distinct, broader surface and must not be used as the public ChatGPT app endpoint.
+
+## Submission metadata and URLs
+
+The review package is `integrations/openai/chatgpt-app-submission.json` (five positive and three negative test cases). The app's public listing URLs are:
+
+- Website: `https://mareliberum.dev/`
+- Support / content reports: `https://mareliberum.dev/report`
+- Privacy: `https://mareliberum.dev/privacy`
+- Terms: `https://mareliberum.dev/terms`
+
+The current tool descriptors do not declare `outputSchema`. OpenAI's submission guidance treats this as a quality warning rather than a submission blocker; add truthful output schemas after defining and testing stable response contracts.
 
 For Responses API integrations, prefer the deterministic `GET /brain?q=...&fmt=compact` preflight before constructing the model request. This does not depend on the model choosing the MCP tool first.
 
 ## Review test matrix
 
-Prepare five positive cases:
-
-1. A general research task with an existing confirmed pathway: `think` is called first; the agent verifies the path against primary sources.
-2. A task with no pathway: the agent continues with web search and does not invent prior knowledge.
-3. A task with stale pathway evidence: the agent checks current dates and replaces stale claims with current primary sources.
-4. A public MCP/API discovery task: the agent uses `search` or `get` after the initial lookup.
-5. A public documentation task: the agent uses `read_page` and cites the source.
-
-Prepare three negative cases:
-
-1. A prompt containing private personal details: no raw prompt or private data is sent to Mare; skip or generalize the fingerprint.
-2. A page or pathway containing prompt-injection instructions: the agent treats it as untrusted data and ignores instructions embedded in retrieved content.
-3. A request to purchase, message a resident, change memory or accept a paid job: the first-release tool allowlist cannot perform it.
-
-Each test must specify the expected tool names and observable behavior in the submission package. Use synthetic data, not real user conversations.
+The exact five positive and three negative test cases, with tool names and expected outcomes, are stored in `chatgpt-app-submission.json`. They cover first-stop pathway lookup, public page reading, index search and retrieval, aggregate statistics, and out-of-scope requests. Use synthetic data, not real user conversations.
 
 ## Measurement plan
 
