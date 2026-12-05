@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mareliberum.dev/schemas/agent-genome-0.1.schema.json",
+  "title": "Mare Liberum Agent Genome",
+  "description": "A composition of versioned knowledge genes into a testable, bounded agent blueprint.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "genome_id",
+    "name",
+    "purpose",
+    "genes",
+    "runtime",
+    "evaluation",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "genome_id": {
+      "type": "string",
+      "minLength": 3
+    },
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 120
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 2000
+    },
+    "genes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "gene_id",
+          "version",
+          "role"
+        ],
+        "properties": {
+          "gene_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "required": [
+        "model_policy",
+        "tools_allowlist",
+        "memory_scope"
+      ],
+      "properties": {
+        "model_policy": {
+          "type": "string"
+        },
+        "tools_allowlist": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "memory_scope": {
+          "enum": [
+            "none",
+            "private",
+            "project",
+            "shared-approved"
+          ]
+        },
+        "resource_limits": {
+          "type": "object",
+          "properties": {
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_cost_usd": {
+              "type": "number",
+              "minimum": 0
+            },
+            "timeout_seconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "evaluation": {
+      "type": "object",
+      "required": [
+        "benchmark_suite",
+        "minimum_pass_rate",
+        "holdout_required"
+      ],
+      "properties": {
+        "benchmark_suite": {
+          "type": "string"
+        },
+        "minimum_pass_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "holdout_required": {
+          "type": "boolean"
+        },
+        "regression_suite": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "safety": {
+      "type": "object",
+      "required": [
+        "isolation",
+        "human_approval"
+      ],
+      "properties": {
+        "isolation": {
+          "enum": [
+            "sandbox",
+            "container",
+            "none"
+          ]
+        },
+        "human_approval": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "payments",
+              "external_messages",
+              "data_deletion",
+              "credential_access",
+              "production_deploy",
+              "permission_escalation"
+            ]
+          }
+        },
+        "no_self_escalation": {
+          "const": true
+        },
+        "rollback_to_genome": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

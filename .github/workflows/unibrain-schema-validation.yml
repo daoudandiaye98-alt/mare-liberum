@@ -1,0 +1,31 @@
+name: Unibrain schema validation
+
+on:
+  pull_request:
+    paths:
+      - "schemas/**"
+      - "tests/validate-unibrain-schemas.mjs"
+      - ".github/workflows/unibrain-schema-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "schemas/**"
+      - "tests/validate-unibrain-schemas.mjs"
+      - ".github/workflows/unibrain-schema-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-unibrain-schemas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install schema validators
+        run: npm install --no-save --ignore-scripts ajv@8 ajv-formats@3
+      - name: Validate schemas and negative cases
+        run: node tests/validate-unibrain-schemas.mjs
