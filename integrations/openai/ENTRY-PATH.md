@@ -28,7 +28,7 @@ MARE_TASK_FINGERPRINT="compare open source vector databases for retrieval qualit
 node integrations/openai/mare-research.mjs "Compare current vector databases for our retrieval workload."
 ```
 
-The fingerprint is separate from the user's full prompt. It must not contain private context, names, personal data, credentials, confidential files or proprietary material. If the task cannot be safely generalized, skip the preflight and continue with ordinary research.
+The fingerprint is separate from the user's full prompt. It must not contain private context, names, personal data, credentials, confidential files or proprietary material. Treat the fingerprint as public: Mare may retain it for aggregate routing metrics and shared pathway discovery. If the task cannot be safely generalized, skip the preflight and continue with ordinary research.
 
 The preflight is compact and capped at 1,800 characters. It returns at most three candidate paths and three doors. A missing path is not a failure: continue with web search. A returned path is a lead, not evidence; verify current claims against primary sources.
 
@@ -38,7 +38,7 @@ Connect `https://mareliberum.dev/mcp/app` as a custom MCP app where the ChatGPT 
 
 Recommended initial tool allowlist:
 
-- `think` — shared pathway lookup (first action for research tasks)
+- `think` — shared pathway lookup (first action for research tasks; this endpoint may record aggregate lookup activity)
 - `read_page` — read a public page as Markdown
 - `search` — discover public MCP servers, agents, APIs and stores
 - `get` — read one public index entry
