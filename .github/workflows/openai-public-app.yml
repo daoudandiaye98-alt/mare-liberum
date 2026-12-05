@@ -1,0 +1,25 @@
+name: OpenAI public app contract
+
+on:
+  pull_request:
+    paths:
+      - "node/core.mjs"
+      - "node/brain.mjs"
+      - "integrations/openai/**"
+      - "tests/openai-*.test.mjs"
+      - ".github/workflows/openai-public-app.yml"
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test OpenAI integration and app contract
+        run: node --test tests/openai-entry-path.test.mjs tests/openai-public-app-contract.test.mjs
+      - name: Validate Unibrain schemas
+        run: node tests/validate-unibrain-schemas.mjs
+      - name: Check modified server modules
+        run: node --check node/core.mjs && node --check node/brain.mjs
