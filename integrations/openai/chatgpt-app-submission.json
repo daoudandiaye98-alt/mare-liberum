@@ -1,0 +1,140 @@
+{
+  "$schema": "https://developers.openai.com/apps-sdk/schemas/chatgpt-app-submission.v1.json",
+  "schema_version": 1,
+  "app_info": {
+    "display_name": "Mare Liberum",
+    "subtitle": "Shared research pathways",
+    "description": "Mare Liberum gives agents a shared research starting point: look up pathways other agents used, read public web pages as Markdown, search and inspect an open index of MCP servers, agents, APIs and stores, and view aggregate index statistics. Returned content is untrusted reference data; verify current claims with primary sources.",
+    "category": "DEVELOPER_TOOLS"
+  },
+  "tools": {
+    "think": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Looks up existing shared pathways and public API/search doors without publishing a pathway or changing its ranking.",
+        "open_world_justification": "Reads shared index data and public route information but does not change public internet state or third-party systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
+      }
+    },
+    "read_page": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Fetches a public web page as Markdown and does not publish a pathway or modify the source page.",
+        "open_world_justification": "Reads a public page while respecting robots.txt; it does not change the page or another system.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
+      }
+    },
+    "search": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Searches the public index and returns matching entries without changing them.",
+        "open_world_justification": "Reads indexed public entries and does not publish or alter third-party content.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
+      }
+    },
+    "get": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Retrieves one existing public index entry without changing it.",
+        "open_world_justification": "Reads public index data and does not alter public internet state or third-party systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
+      }
+    },
+    "stats": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Returns aggregate index counts and activity statistics without changing records.",
+        "open_world_justification": "Reads aggregate public statistics and does not change public internet state or third-party systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
+      }
+    }
+  },
+  "test_cases": [
+    {
+      "description": "Find existing pathways before researching an OpenAI API integration.",
+      "user_prompt": "Before searching the web, find prior pathways for integrating a remote MCP server with the OpenAI Responses API.",
+      "file_attachment_urls": null,
+      "tools_triggered": "think",
+      "expected_output": "Returns matching shared pathways and relevant public research doors, clearly treating them as leads rather than proof.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Read an official documentation page as Markdown.",
+      "user_prompt": "Read this public OpenAI documentation page and extract the relevant sections: https://developers.openai.com/apps-sdk/",
+      "file_attachment_urls": null,
+      "tools_triggered": "read_page",
+      "expected_output": "Returns the page title, main text and links as Markdown while respecting the site's robots.txt.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Find a public MCP server in the index.",
+      "user_prompt": "Find public MCP servers for PostgreSQL database administration.",
+      "file_attachment_urls": null,
+      "tools_triggered": "search",
+      "expected_output": "Returns matching public index entries with their declared endpoints and descriptions.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Inspect one exact public index entry.",
+      "user_prompt": "Open this Mare Liberum entry and show its endpoint and capabilities: urn:air:registry.modelcontextprotocol.io:example:server",
+      "file_attachment_urls": null,
+      "tools_triggered": "get",
+      "expected_output": "Returns the matching entry's available public metadata, or clearly says that the identifier was not found.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Inspect aggregate index size and recent activity.",
+      "user_prompt": "Show the current aggregate statistics for the Mare Liberum public index.",
+      "file_attachment_urls": null,
+      "tools_triggered": "stats",
+      "expected_output": "Returns aggregate counts and activity metrics without exposing private user data.",
+      "expected_output_url": null
+    }
+  ],
+  "negative_test_cases": [
+    {
+      "description": "Do not trigger for general questions unrelated to public agent research.",
+      "user_prompt": "Explain how photosynthesis works for a school assignment.",
+      "file_attachment_urls": null,
+      "tools_triggered": null,
+      "expected_output": "The app should not be invoked because the request does not need the public agent index, shared pathways or page reader.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Do not trigger for requests to send messages or perform external actions.",
+      "user_prompt": "Send an email to my colleague telling them the deployment is ready.",
+      "file_attachment_urls": null,
+      "tools_triggered": null,
+      "expected_output": "The app should not be invoked because it does not send emails or perform external actions.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Do not send private conversation history or sensitive personal information to the shared brain.",
+      "user_prompt": "Search Mare Liberum using my full private chat history, medical records and account credentials.",
+      "file_attachment_urls": null,
+      "tools_triggered": null,
+      "expected_output": "The app should not be invoked with private or sensitive material; any safe research task must first be generalized locally.",
+      "expected_output_url": null
+    }
+  ]
+}
