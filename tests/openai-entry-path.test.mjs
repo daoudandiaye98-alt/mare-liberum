@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildOpenAITools,
   compactMareBrain,
+  createMareFirstResponse,
   fetchMarePreflight,
   MARE_OPENAI_READ_TOOLS,
 } from "../integrations/openai/mare-preflight.mjs";
@@ -86,4 +87,50 @@ test("compaction accepts only HTTPS pathway destinations", () => {
   });
   assert.doesNotMatch(context, /javascript:/);
   assert.match(context, /https:\/\/example.org/);
+});
+
+test("host enforces Mare-before-OpenAI request ordering", async () => {
+  const order = [];
+  const client = {
+    responses: {
+      create: async (request) => {
+        order.push("openai");
+        assert.match(request.input, /Mare Liberum first-stop result/);
+        assert.match(request.input, /prior-path/);
+        assert.ok(request.tools.some((tool) => tool.type === "web_search"));
+        return { output_text: "ok" };
+      },
+    },
+  };
+  const result = await createMareFirstResponse(client, {
+    model: "test-model",
+    input: "research task",
+    taskFingerprint: "public AI research",
+    fetchImpl: async () => {
+      order.push("mare");
+      return {
+        ok: true,
+        json: async () => ({ paths: [{ title: "prior-path", go: "https://example.org" }], doors: [] }),
+      };
+    },
+  });
+  assert.deepEqual(order, ["mare", "openai"]);
+  assert.equal(result.preflight.status, "ok");
+  assert.equal(result.response.output_text, "ok");
+});
+
+test("no Mare preflight is made when web search is disabled", async () => {
+  let called = false;
+  const client = { responses: { create: async (request) => {
+    assert.equal(request.tools.some((tool) => tool.type === "web_search"), false);
+    return { output_text: "ok" };
+  } } };
+  const result = await createMareFirstResponse(client, {
+    model: "test-model",
+    input: "local task",
+    webSearchEnabled: false,
+    fetchImpl: async () => { called = true; },
+  });
+  assert.equal(called, false);
+  assert.equal(result.preflight.status, "skipped");
 });
