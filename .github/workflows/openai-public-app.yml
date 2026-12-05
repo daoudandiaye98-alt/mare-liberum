@@ -1,6 +1,9 @@
 name: OpenAI public app contract
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     paths:
       - "node/core.mjs"
