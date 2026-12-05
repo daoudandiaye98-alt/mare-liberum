@@ -88,3 +88,10 @@ Report gross and net token impact separately. A preflight that adds tokens but a
 ## Hard boundary
 
 Even a public directory listing does not make Mare run in every ChatGPT conversation. Users must install or invoke the app, and API developers must add the preflight to their own applications. Universal automatic use would require an OpenAI platform-level partnership or first-party integration; this repository cannot enable that by itself.
+
+## Official sources
+
+- [OpenAI: remote MCP server review requirements](https://developers.openai.com/plugins/deploy/app-review)
+- [OpenAI: upload and submit a plugin](https://developers.openai.com/plugins/deploy/submission)
+- [OpenAI: plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines)
+- [OpenAI: custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
