@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const core = readFileSync(new URL('../node/core.mjs', import.meta.url), 'utf8');
 const brain = readFileSync(new URL('../node/brain.mjs', import.meta.url), 'utf8');
+const submission = JSON.parse(readFileSync(new URL('../integrations/openai/chatgpt-app-submission.json', import.meta.url), 'utf8'));
 
 test('ChatGPT app exposes only the five research tools', () => {
   const match = core.match(/const APP_TOOLS = new Set\(\[([^\]]+)\]\);/);
@@ -40,4 +41,16 @@ test('read-only brain lookups do not write pathway or plan savings', () => {
 test('app instructions require Mare lookup before web search and protect private context', () => {
   assert.match(core, /Before web search for a research task, call think first/);
   assert.match(core, /Never send private conversation history, personal data, credentials or confidential files/);
+});
+
+test('OpenAI submission package contains five positive and three negative cases', () => {
+  assert.deepEqual(Object.keys(submission.tools).sort(), ['get', 'read_page', 'search', 'stats', 'think']);
+  assert.equal(submission.test_cases.length, 5);
+  assert.equal(submission.negative_test_cases.length, 3);
+  for (const testCase of submission.test_cases) {
+    assert.ok(Object.hasOwn(submission.tools, testCase.tools_triggered));
+  }
+  for (const testCase of submission.negative_test_cases) {
+    assert.equal(testCase.tools_triggered, null);
+  }
 });
