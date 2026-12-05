@@ -64,6 +64,10 @@ For Responses API integrations, prefer the deterministic `GET /brain?q=...&fmt=c
 
 The exact five positive and three negative test cases, with tool names and expected outcomes, are stored in `chatgpt-app-submission.json`. They cover first-stop pathway lookup, public page reading, index search and retrieval, aggregate statistics, and out-of-scope requests. Use synthetic data, not real user conversations.
 
+## Production release gate
+
+A source merge is not a production release. Before submitting the app to OpenAI, initialize `https://mareliberum.dev/mcp/app`, call `tools/list`, and verify that the exact tool set is `think`, `read_page`, `search`, `get`, `stats`, with all three least-privilege annotations explicitly present on every tool. Also exercise one read-only call for each tool and verify that no pathway, memory, message, payment or account state changes. If the live endpoint differs from this contract, stop the submission and deploy/repair first.
+
 ## Measurement plan
 
 Run a controlled baseline and treatment set of comparable research tasks.
