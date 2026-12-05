@@ -22,6 +22,8 @@ jobs:
           node-version: "22"
       - name: Test OpenAI integration and app contract
         run: node --test tests/openai-entry-path.test.mjs tests/openai-public-app-contract.test.mjs
+      - name: Install schema validator dependencies
+        run: npm install --no-save --no-package-lock --ignore-scripts ajv@8.20.0 ajv-formats@3.0.1
       - name: Validate Unibrain schemas
         run: node tests/validate-unibrain-schemas.mjs
       - name: Check modified server modules
