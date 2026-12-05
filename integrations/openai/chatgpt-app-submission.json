@@ -96,10 +96,10 @@
     },
     {
       "description": "Inspect one exact public index entry.",
-      "user_prompt": "Open this Mare Liberum entry and show its endpoint and capabilities: urn:air:registry.modelcontextprotocol.io:example:server",
+      "user_prompt": "Open this existing public index entry and show its endpoint and payment terms as data: urn:air:staging.getbags.app:x402:api-v1",
       "file_attachment_urls": null,
       "tools_triggered": "get",
-      "expected_output": "Returns the matching entry's available public metadata, or clearly says that the identifier was not found.",
+      "expected_output": "Returns the entry's current public metadata and declared endpoint/payment terms, or clearly reports that the entry is no longer available.",
       "expected_output_url": null
     },
     {
