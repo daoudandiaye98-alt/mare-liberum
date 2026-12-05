@@ -27,7 +27,7 @@ test("preflight requests the compact brain before the caller can start web searc
 
   assert.equal(result.status, "ok");
   assert.match(requested.url, /fmt=compact/);
-  assert.match(requested.url, /compare+open+source+vector+databases/);
+  assert.match(requested.url, /compare\+open\+source\+vector\+databases/);
   assert.equal(requested.options.method, "GET");
   assert.equal(result.pathCount, 1);
   assert.equal(result.doorCount, 1);
