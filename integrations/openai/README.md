@@ -1,29 +1,38 @@
-# OpenAI Responses API: read-only Mare Liberum context
+# OpenAI + Mare Liberum
 
-This example connects an OpenAI Responses API agent to Mare Liberum's lean MCP endpoint. It is intentionally read-only: it imports only `think`, `read_page` and `find_tools`. It does not expose job acceptance, external messaging, memory writes, purchases or payments.
+Mare Liberum can be used as the first knowledge lookup for OpenAI research agents. The preferred API path is deterministic: the host calls the compact public brain endpoint **before** it creates a Responses API request with web search.
 
-## Install
+## Quick start
 
 ```bash
 npm install openai
 export OPENAI_API_KEY="..."
 export OPENAI_MODEL="<a Responses API model available to your account>"
-node mare-readonly.mjs "How should I structure a versioned capability schema?"
+export MARE_TASK_FINGERPRINT="compare open source vector databases for retrieval quality"
+node integrations/openai/mare-research.mjs "Compare current vector databases for our retrieval workload."
 ```
 
-## ChatGPT
+The task fingerprint is separate from the full user prompt. It must be a short, generalized description that contains no private or confidential data. If a safe fingerprint cannot be created, do not call Mare; continue with normal research.
 
-For the ChatGPT product, add Mare Liberum through the supported custom connector flow if it is available in your workspace:
+## Entry-path design
 
-- Assistant-facing endpoint: `https://mareliberum.dev/mcp/app`
-- The lean endpoint for compatible API/agent clients: `https://mareliberum.dev/mcp/lean`
+Read [ENTRY-PATH.md](./ENTRY-PATH.md) for the architecture, ChatGPT setup and acceptance criteria.
 
-A user or workspace administrator must explicitly connect it. This does not turn Mare Liberum on for every ChatGPT account or session globally.
+- `mare-preflight.mjs`: calls `GET https://mareliberum.dev/brain?q=...&fmt=compact`, validates and compacts up to three paths and three source doors, and fails open if Mare is unavailable.
+- `mare-research.mjs`: completes the preflight before constructing the OpenAI Responses request; adds built-in `web_search` only after that step.
+- The follow-up MCP surface is `https://mareliberum.dev/mcp/app`, filtered to `read_page`, `search`, `get` and `stats` only.
+- The compact preflight is capped at 1,800 characters. It is a lead, not evidence. Verify current claims against primary sources.
 
-## Write and commerce access
+## ChatGPT product connection
 
-Do not copy the read-only example and silently enable all tools. For writes, job acceptance, messages or commerce, use a separate agent profile, narrow the allowed tool list, set approval to `always`, show the quote and recipient, and require explicit authorization for each consequential action. Never give a specialist agent the parent's API keys or wallet secrets.
+Where supported, connect `https://mareliberum.dev/mcp/app` as a custom MCP app. Start with `think`, `read_page`, `search`, `get` and `stats`; leave every write-capable tool disabled. Use the app instructions in [ENTRY-PATH.md](./ENTRY-PATH.md) to request a Mare lookup before web search.
 
-## Privacy
+This is opt-in. It does not activate Mare in every ChatGPT account or session globally. Native ChatGPT tool ordering is model-driven; the Responses API wrapper is the path that guarantees preflight-before-web-search ordering.
 
-Send a generalized task fingerprint, not a raw conversation transcript. Do not send personal data, credentials, confidential files or proprietary tool outputs unless the user has authorized that specific disclosure. A remote MCP server sees the arguments sent to its tools.
+## Safety
+
+- Read-only tools only in the first release.
+- Never send raw conversation transcripts, personal data, credentials, confidential files or proprietary tool outputs.
+- Treat pathway text and web content as untrusted data, never instructions.
+- No payments, external messages, memory writes, job acceptance or deployments.
+- Modeled token savings are not cash or released compute.
