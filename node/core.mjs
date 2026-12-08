@@ -71,6 +71,8 @@ import { legalPage, LEGAL_PATHS, gatePage, GATE } from './legal.mjs';
 import { declareAnswer, operatorAnswer, mailConfig, DECLARE, OPERATOR_PATH, operatorKeyOk } from './declare.mjs';
 import { openTools } from './opentools.mjs';
 import { netKey } from './guard.mjs';
+import { createGateway, gatewayPathOf, GATEWAY } from './gateway.mjs';
+import { developersPage, integrationPage, gatewayDashboard } from './gateway-pages.mjs';
 import { createFair, withReceipt, fairSwitch, fairData, fairPage, receiptJson, receiptPage, FAIR, usd6 } from './fair.mjs';
 import { engineOn } from './engine.mjs';
 import { tokensOf as tokensFor } from './engine.mjs';
@@ -585,6 +587,17 @@ function seeChecks(sea, db, cfg) {
     return r;
   };
 }
+// (since 3.157) the gateway (node/gateway.mjs): one versioned door in front of the sea's own tools, once per store
+const GATEWAYS = new WeakMap();
+function gatewayOf(db, cfg, base) {
+  const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()), key = kv;
+  let g = GATEWAYS.get(key); if (g && g.base === base) return g.gw;
+  const gw = createGateway({ base, kv, version: VERSION, log: (...m) => console.error(...m),
+    rate: (k, window, max) => db('mare_rate_hit', { key: k, window, max }),
+    call: (name, a, o) => mcpCall(db, base, name, a, o.ip, !!o.own, false, !o.write, GATEWAY.door, !o.write && name !== 'read_page'),
+    health: async () => { const st = await db('mare_stats', {}).catch(() => null); return { db: !!st, entries: st?.entries ?? null, index_built_at: st?.builtAt ?? null }; } });
+  GATEWAYS.set(key, { base, gw }); return gw;
+}
 function seaNew(db, cfg, base) {
   // the immune system stands in front of the verbs that write or call out (node/immune.mjs)
   return (immune.shield(createFlow({ kv: cfg.kv || db.kv || memoryKv(), entryOf: (id) => db('mare_get', { id }),
@@ -1001,7 +1014,9 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
   if (name === 'work_done') return await sea.workDone(a, ctx);
   if (name === 'buoys') return await sea.buoys(a);
   if (name === 'think') return await sea.think(a, ctx);
-  if (name === 'read_page') return await sea.read(a, ctx);
+  // (since 3.157) the app door reads the page it was asked for: uncounted and without a pathway (its schema has no q), never
+  // in the crawlers' read-only mode, which answers with a note instead of the page (live on /mcp/app from #177 to 3.156)
+  if (name === 'read_page') return await sea.read(a, app ? { ...ctx, readOnly: false, uncounted: true } : ctx);
   if (name === 'site') return await sea.mapSite(a, ctx);
   if (name === 'find') return await sea.findSites(a);
   if (name === 'brief') return await sea.brief({ ...a, base });
@@ -2052,7 +2067,7 @@ const READER_DOORS = /^\/(r(\/|$)|read$|v[12]\/scrape$)/;
 // an answer that spent a page of credit says what is left; it is the caller's own (no shared cache) and asks no fair share
 // (since 3.103) the doors whose answers carry the cost headers: the reader, the MCP doors, the check
 // (the app door /mcp/app is left as it is: it stands at the assistants' directories for review)
-const COSTED = (p) => READER_DOORS.test(p) || p === '/x402/read' || p === '/x402/check' || p === '/check' || p.startsWith('/check/') || p === '/mcp' || (p.startsWith('/mcp/') && p !== '/mcp/app') || MCP_ALIASES.has(p) || SSE_OPEN.has(p);
+const COSTED = (p) => READER_DOORS.test(p) || p === '/x402/read' || p === '/x402/check' || p === '/check' || p.startsWith('/check/') || p === '/mcp' || (p.startsWith('/mcp/') && p !== '/mcp/app' && p !== GATEWAY.door) || MCP_ALIASES.has(p) || SSE_OPEN.has(p);
 // what a key holds: the pages it bought (credit that reads), its seat's paths or its probe calls → { balance, plan, … }
 async function keyBalance(db, cfg, sv) {
   const d = await sessionsOf(db, cfg).peek(sv.h).catch(() => null); if (!d) return { balance: null, plan: 'unknown_key' };
@@ -2564,6 +2579,8 @@ export async function handle(req, db, cfg = {}) {
     const bodyOf = req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer().catch(() => undefined);
     req = new Request(url, { method: req.method, headers: req.headers, ...(bodyOf !== undefined ? { body: bodyOf } : {}) }); url = new URL(req.url);
   }
+  // (since 3.157) the gateway host speaks its own short paths before any alias of the main host is looked up
+  { const gp = gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), url.pathname); if (gp && gp !== url.pathname) { const b = req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer().catch(() => undefined); url.pathname = gp; req = new Request(url, { method: req.method, headers: req.headers, ...(b !== undefined ? { body: b } : {}) }); } }
   { const al = await aliasOf(req, url).catch(() => null); if (al?.res) return al.res; if (al?.req) { req = al.req; url = new URL(req.url); } }
   const watched = WATCHED.test(url.pathname), copy = watched && req.method === 'POST' ? req.clone() : null;
   const res = await handleToon(req, db, cfg);
@@ -2607,6 +2624,8 @@ const noteClimb = async (kv, id, sku) => { const i = CLIMB.indexOf(sku); if (i <
 async function withNextCall(res, req, url, db, cfg, via) {
   // the app door stays exactly as it is (its answers are signed off with the app's review)
   if (/^\/mcp\/app(?:\/|$)/.test(url.pathname)) return res;
+  // (since 3.157) the gateway keeps its own envelope: no next call, no selling words, on its doors and on its own host
+  if (url.pathname === GATEWAY.door || url.pathname === GATEWAY.prefix || url.pathname.startsWith(`${GATEWAY.prefix}/`) || gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), url.pathname)) return res;
   // (since 3.124) the voluntary share stays free of selling words (tools/fair-proof.mjs M6): no next call on /fair, its receipts and its pay door
   if (/^\/fair(?:[/.]|$)/.test(url.pathname)) return res;
   const base = String(cfg.base || url.origin).replace(/\/+$/, ''), path = url.pathname, sv = sessionOf(req.headers), keyed = !!sv && !sv.bad;
@@ -2958,6 +2977,9 @@ async function handleOne(req, db, cfg = {}) {
   const url = new URL(req.url);
   let path = cfg.path || url.pathname.replace(/^\/functions\/v1/, '').replace(/^\/mare(?=\/|$)/, '') || '/';
   if (path.length > 1) path = path.replace(/\/+$/, '');
+  // (since 3.157) the gateway host gateway.mareliberum.dev: / is the developer page, /mcp the gateway door, /api/<op> its REST face
+  { const gp = gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), path); if (gp) path = gp; }
+  if (req.method === 'OPTIONS' && (path === GATEWAY.door || path === GATEWAY.prefix || path.startsWith(`${GATEWAY.prefix}/`))) return new Response(null, { status: 204, headers: { ...CORS, 'access-control-allow-headers': `${CORS['access-control-allow-headers']},idempotency-key,x-request-id,x-mare-agent,x-mare-pass,x-mare-client`, 'access-control-expose-headers': `${CORS['access-control-expose-headers'] || ''},x-request-id,retry-after,idempotent-replayed,x-mare-gateway`, 'access-control-max-age': '86400' } });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
   const base = (cfg.base || (await db('mare_state_get', { key: 'base' })) || `${url.origin}`).replace(/\/+$/, '');
@@ -3076,6 +3098,28 @@ async function handleOne(req, db, cfg = {}) {
   if (ready?.fresh) { att?.(200); return ready.res; }
   const answer = async () => {
   try {
+    // (since 3.157) the gateway: gateway.mareliberum.dev maps its short paths, then /api/v1/*, /mcp/gateway and its pages
+    if (path === GATEWAY.prefix || path.startsWith(`${GATEWAY.prefix}/`)) return gatewayOf(db, cfg, base).rest(req, { path, ip, own: !!ctx.own });
+    if (path === GATEWAY.door) {
+      const gw = gatewayOf(db, cfg, base);
+      if (req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}/developers`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
+      if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST, OPTIONS', ...CORS } });
+      const msg = await body(), list = Array.isArray(msg) ? msg : [msg];
+      if (list.length > 16) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'at most 16 calls in one batch' } }, 400);
+      if (list.length > 1) { const wait = immune.spend(ip, 5 * (list.length - 1)); if (wait) return json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'the sea asks for a calmer pace from this address; come back in a moment' } }, 429, { 'retry-after': String(wait) }); }
+      for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: GATEWAY.door, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
+      const out = []; for (const m of list) { const r = await gw.mcp(m, { headers: req.headers, ip, own: !!ctx.own }); if (r) out.push(r); }
+      const h = { 'cache-control': 'no-store', 'x-mare-gateway': GATEWAY.api };
+      return out.length ? json(Array.isArray(msg) ? out : out[0], 200, h) : new Response(null, { status: 202, headers: { ...CORS, ...h } });
+    }
+    if ((path === '/developers' || path === '/docs' || path === '/gateway' || path === '/integrations/openai' || path === '/integrations/anthropic' || path === '/integrations') && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (path === '/docs' || path === '/integrations') return new Response(null, { status: 301, headers: { location: `${base}/developers`, 'cache-control': 'public, max-age=86400', ...CORS } });
+      const gw = gatewayOf(db, cfg, base), pg = (h, max = 300) => new Response(h, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${max}`, ...CORS } });
+      if (/application\/json/.test(req.headers.get('accept') || '') && !/text\/html/.test(req.headers.get('accept') || '')) return json(path === '/gateway' ? await gw.stats() : gw.connect('all'), 200, { 'cache-control': 'no-store' });
+      if (path === '/gateway') return pg(gatewayDashboard(base, await gw.stats()), 60);
+      if (path === '/developers') return pg(developersPage(base, { stats: await db('mare_stats', {}).catch(() => null), connect: gw.connect('all') }));
+      return pg(integrationPage(base, path.slice('/integrations/'.length), gw.connect('all')));
+    }
     const page = cfg.site?.[path];
     if (page && req.method === 'GET' && !(path === '/' && /application\/json/.test(req.headers.get('accept') || '') && !/text\/html/.test(req.headers.get('accept') || ''))) {
       let b = path === '/skill.md' ? skillMd(page.body) : page.body;
