@@ -241,7 +241,7 @@ const short = (await call('/brain?q=trail%20running%20shoes&fmt=compact')).j;
 const RECEIPT_KEYS = ['id', 'saved_tokens', 'fair_share_usd', 'voluntary', 'note', 'url'];
 const keysOf = (o) => { const k = Object.keys(o); if (k[k.length - 1] === 'receipt') { assert.deepEqual(Object.keys(o.receipt), RECEIPT_KEYS, 'the receipt, last'); k.pop(); } return k; };
 await proof('fmt=compact: the confirmed pathways (at most three, strongest first), one line of reason each, the one next step, and where the full answer is', () => {
-  assert.deepEqual(keysOf(short), ['task', 'paths', 'next', 'full']);
+  assert.deepEqual(keysOf(short), ['task', 'paths', 'next', 'roi', 'full']);  // roi since 3.162.0 (node/compact.mjs roiOf)
   assert.equal(short.task, 'trail running shoes'); assert.equal(short.paths.length, COMPACT.paths);
   assert.deepEqual(short.paths.map((p) => p.go), [p1, p2, p3].map((p) => `${BASE}/go/${p.id}`), 'the confirmed ones, strongest first; unconfirmed and mostly failed ones are left out');
   for (const p of short.paths) assert.deepEqual(Object.keys(p), ['go', 'site', 'title', 'why']);
@@ -276,7 +276,7 @@ await proof('the full answer stays as it was: without fmt, or with any other val
     assert.deepEqual(Object.keys(j.paths[0]), PATH_KEYS, `${q}: a path`);
     assert.match(j.paths[0].to, /^https:\/\/mare\.test\/via\//, 'its addresses still lead through the sea');
   }
-  const topic = (await call('/brain/trail-running-shoes?fmt=compact')).j; assert.deepEqual(keysOf(topic), ['task', 'paths', 'next', 'full'], 'the topic pages answer short too');
+  const topic = (await call('/brain/trail-running-shoes?fmt=compact')).j; assert.deepEqual(keysOf(topic), ['task', 'paths', 'next', 'roi', 'full'], 'the topic pages answer short too');
   const html = await call('/brain?q=trail%20running%20shoes&fmt=compact', { accept: 'text/html' }); assert.match(html.headers.get('content-type'), /text\/html/, 'a person gets the page, as before');
 });
 await proof('the free sample of the paid route answers short with fmt=compact, and as before without it', async () => {
