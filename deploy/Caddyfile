@@ -34,7 +34,14 @@ http://127.0.0.1:8788 {
 	# every answer tells agents where the paid paths go; the node says it itself, Caddy adds it to the files it serves
 	header ?X-Agent-Hint "paid paths go through /via/, see /via/howto"
 	# a request carries at most a megabyte (the node says the same)
-	request_body {
+	# every body up to 1 MB, but a signed code bundle on the working host (since 3.161, node/ship.mjs)
+	@small {
+		not {
+			host hz.mareliberum.dev
+			path /_ship
+		}
+	}
+	request_body @small {
 		max_size 1MB
 	}
 	# files that travel beside the node (fonts, icons, the keys of the search engines) are served as they are
@@ -84,6 +91,9 @@ hz.mareliberum.dev {
 		root * /srv/mare/boot
 		header Cache-Control "no-store"
 		file_server
+	}
+	request_body /_ship {
+		max_size 64MB
 	}
 	import sea
 }
