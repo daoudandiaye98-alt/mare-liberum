@@ -1,4 +1,4 @@
-// Mare Liberum · proof of the gateway (3.157): the thirteen acceptance points of the build order, without the network.
+// Mare Liberum · proof of the gateway (3.158): the thirteen acceptance points of the build order, without the network.
 // Two layers. A: the gateway itself (node/gateway.mjs) with a sea of its own (a stubbed call, store and pace), so every rule
 // is seen in isolation and the provider adapters are tested apart from any node. B: the node (node/core.mjs handle) with the
 // gateway wired in: the MCP door, the REST face, the gateway host, the pages, no selling words on its answers, and the app
@@ -255,9 +255,9 @@ await proof('the gateway host serves the developer page, its MCP door and its RE
 await proof('the pages stand and are dressed; /docs leads to /developers', async () => {
   for (const p of ['/developers', '/integrations/openai', '/integrations/anthropic', '/gateway']) { const r = await node(p, { headers: { accept: 'text/html' } }); assert.equal(r.status, 200, p); assert.match(r.text, /depth\.css|data-zone/, `${p} dressed`); }
   const d = await node('/docs'); assert.equal(d.status, 301); assert.match(d.h.location, /\/developers$/);
-  const llms = await node('/llms.txt'); assert.match(llms.text, /One door for every AI session \(since 3\.157\)/);
+  const llms = await node('/llms.txt'); assert.match(llms.text, /One door for every AI session \(since 3\.158\)/);
 });
-await proof('the app door reads the page it is asked for (it answered with the crawlers\' note before 3.157)', async () => {
+await proof('the app door reads the page it is asked for (it answered with the crawlers\' note before 3.158)', async () => {
   const r = await node('/mcp/app', { method: 'POST', body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'read_page', arguments: { url: 'https://page.gateway-proof.dev/vector' } } } });
   const out = r.j.result.structuredContent; assert.ok(!/crawlers read the sea itself/.test(JSON.stringify(out)), JSON.stringify(out).slice(0, 200));
   assert.match(String(out.markdown || ''), /Qdrant and Milvus/); assert.ok(!out.paths || !out.paths.length || true);

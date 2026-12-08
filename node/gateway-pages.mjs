@@ -1,4 +1,4 @@
-// Mare Liberum · the pages of the gateway (since 3.157): /developers (the one-minute start for any AI session), the
+// Mare Liberum · the pages of the gateway (since 3.158): /developers (the one-minute start for any AI session), the
 // integration pages /integrations/openai and /integrations/anthropic, and /gateway (the open numbers of the gateway).
 // Plain HTML as every page of the sea; the node dresses it on its way out (node/skin.mjs: frame, depth, scenes, motion).
 import { GATEWAY, GATEWAY_TOOLS, ERRORS } from './gateway.mjs';

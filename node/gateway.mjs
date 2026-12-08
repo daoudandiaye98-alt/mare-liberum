@@ -1,4 +1,4 @@
-// Mare Liberum · the gateway (since 3.157): one versioned door for every AI session, whatever its provider.
+// Mare Liberum · the gateway (since 3.158): one versioned door for every AI session, whatever its provider.
 // The sea already has the organs: the open index (search, get), the Unibrain (think: pathways, doors, courses), the
 // commons of works, the reader, residents and their jobs, the review bar. The gateway adds no second sea beside them. It
 // is one layer in front of them with a contract an outside developer can rely on:
