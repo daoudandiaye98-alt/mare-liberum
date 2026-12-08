@@ -327,8 +327,12 @@ export function createOpen(h) {
   // the working sessions of the day: who they are stays in memory (salted keys, gone at the end of the day); the counts
   // wait for the tide
   // (since 3.161) the keys of the day sit in a tally without a ceiling (node/worktally.mjs); the names stay a small Map
-  let wday = '', wtally = createTally({ netSteps: WORK.perNet }), wnames = new Map(), wpend = {};
-  const roll = () => { const d = now().slice(0, 10); if (d !== wday) { wday = d; wtally = createTally({ netSteps: WORK.perNet }); wnames = new Map(); } return d; };
+  let wday = '', wtally = createTally({ netSteps: WORK.perNet }), wnames = new Map(), wpend = {}, wkept = 0;
+  const roll = () => { const d = now().slice(0, 10); if (d !== wday) { wday = d; wtally = createTally({ netSteps: WORK.perNet }); wnames = new Map(); wkept = 0; } return d; };
+  // (since 3.162) every release restarts the node: the tally of the day is kept with the counts (at the tide, tally:<day>, on the
+  // node's own disk, never in the database) and read back when the node starts, so a caller of the morning is not counted again.
+  // What was counted after the last tide is lost from the counts and from the tally alike: it can be counted once more, never twice
+  const resumed = (async () => { try { const d = roll(), k = await kv.get(`tally:${d}`); if (k && wday === d && wtally.size === 0) { wtally = createTally({ netSteps: WORK.perNet }, k); wkept = wtally.size; } } catch {} })();
   return {
     // the name a client gave when it connected (the family it belongs to, or 'own' for the sea's own proofs); the sea's own
     // marker is always kept, a family name only while the day holds fewer than WORK.names of them
@@ -347,7 +351,9 @@ export function createOpen(h) {
       return true;
     },
     // what the tally of the day holds in memory (bytes, layers): no address, no key
-    workTally() { roll(); return { bytes: wtally.bytes, layers: wtally.layers }; },
+    workTally() { roll(); return { bytes: wtally.bytes, layers: wtally.layers, kept: wkept }; },
+    // (since 3.162) for the proofs: wait until the kept tally of the day is read back
+    workResumed() { return resumed; },
     // the working sessions of the last days, oldest first; days before the count began say so
     async workDays(count = OPEN.days) {
       const days = dayList(count), [since, ...got] = await Promise.all([kv.get('work:since'), ...days.map((d) => kv.get(`work:${d}`))]);
@@ -363,9 +369,11 @@ export function createOpen(h) {
       b[k] = (b[k] || 0) + 1;
     },
     async flushOpen() {
-      const p = pend, w = wpend; pend = {}; wpend = {};
+      await resumed; const p = pend, w = wpend; pend = {}; wpend = {};
+      const keep = wtally.size !== wkept ? { d: wday, copy: wtally.copy(), n: wtally.size } : null;
       for (const [d, b] of Object.entries(p)) await update(`mcp:${d}`, 45 * DAY, (cur) => add(cur, b), () => true);
       for (const [d, b] of Object.entries(w)) await update(`work:${d}`, 400 * DAY, (cur) => add(cur, b), () => true);
+      if (keep) { await kv.set(`tally:${keep.d}`, keep.copy, 2 * DAY); wkept = keep.n; }
       if (!(await kv.get('mcp:since'))) await kv.set('mcp:since', now().slice(0, 10), 4000 * DAY);
       if (!(await kv.get('work:since'))) await kv.set('work:since', now().slice(0, 10), 4000 * DAY);
       return Object.keys(p).length + Object.keys(w).length;

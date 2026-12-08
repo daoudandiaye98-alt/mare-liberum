@@ -14,7 +14,7 @@ import { createMem, hayOf, metaOf } from '../node/mem.mjs';
 import { createLedger } from '../node/ledger.mjs';
 import { payConfig } from '../node/pay.mjs';
 import { immune } from '../node/immune.mjs';
-import { WORK, WORK_LADDER, WORK_TEXT, FAMILIES, clientFamily } from '../node/open.mjs';
+import { WORK, WORK_LADDER, WORK_TEXT, FAMILIES, clientFamily, createOpen } from '../node/open.mjs';
 import { createTally } from '../node/worktally.mjs';
 import { createHosted, parseHosted, prefixesOfFeed, hostedIn, prefixOf } from '../node/hosted.mjs';
 import { brainCompact, roiOf } from '../node/compact.mjs';
@@ -138,11 +138,14 @@ await proof('a page read through the reader with a task (q=) opens a session und
   const d1 = await today(); assert.equal(d1.sessions - d0.sessions, 1); assert.equal((d1.doors.reader || 0) - (d0.doors.reader || 0), 1, JSON.stringify(d1.doors));
 });
 await proof('/sessions and /sessions.json: the count alone as data, its groups, the ladder, the rules, tasks apart, no address', async () => {
+  await call('/brain?q=' + encodeURIComponent('find mcp servers for postgres'), { ip: '198.18.9.4' });
+  const o = JSON.parse((await call('/open.json', { ip: '198.18.9.3' })).text);
   for (const p of ['/sessions', '/sessions.json']) {
     const r = await call(p, { ip: '198.18.9.3' }); assert.equal(r.status, 200, p); assert.match(r.headers.get('content-type'), /json/); const j = JSON.parse(r.text);
     assert.ok(j.today > 100_000, `${j.today}`); assert.ok(j.hosted_today >= 70); assert.deepEqual(j.ladder.map((x) => x.sessions), WORK_LADDER);
     assert.ok('muse' in j.by_family && 'claude-ai' in j.by_family); assert.ok(j.by_door_today.gateway >= 2 && j.by_door_today.reader >= 1, JSON.stringify(j.by_door_today));
     assert.match(j.rules.ceiling, /No ceiling/); assert.match(j.tasks.what, /never added to sessions/);
+    assert.ok(j.tasks.brain_questions >= 1, `brain questions ${j.tasks.brain_questions}`); assert.equal(j.today, o.work.today, 'sessions today are the sessions of /open.json, tasks never added');
     for (const x of ['160.79.104', '203.0.113', 'ms1.']) assert.ok(!r.text.includes(x), x);
   }
 });
@@ -155,6 +158,24 @@ await proof('the short answer of the brain says what it is worth: free, how the 
 });
 
 console.log('the numbers on /open.json, the list of hosted networks, the start block');
+await proof('a restart of the node (every release) does not count a caller of the morning again: the tally is kept with the counts at the tide and read back', async () => {
+  const k2 = memoryKv(), upd = async (k, ttl, fn) => { await k2.set(k, fn(await k2.get(k)), ttl); }, at = () => '2026-12-08T09:00:00.000Z';
+  const a = createOpen({ kv: k2, update: upd, now: at, DAY: 86400 });
+  let n = 0; for (let i = 0; i < 30; i++) n += a.workSession(`morning-${i}`, 'other', 'mcp', `rnet-${i}`) ? 1 : 0;
+  assert.equal(n, 30); await a.flushOpen();
+  const kept = await k2.get('tally:2026-12-08'); assert.ok(kept && kept.v === 1, 'the tally of the day is kept'); assert.ok(!JSON.stringify(kept).includes('morning-'), 'the kept tally holds bits, no key');
+  const b = createOpen({ kv: k2, update: upd, now: at, DAY: 86400 }); await b.workResumed();
+  let again = 0; for (let i = 0; i < 30; i++) again += b.workSession(`morning-${i}`, 'other', 'mcp', `rnet-${i}`) ? 1 : 0;
+  assert.equal(again, 0, 'the same 30 callers after the restart count 0');
+  let fresh = 0; for (let i = 0; i < 5; i++) fresh += b.workSession(`noon-${i}`, 'other', 'mcp', `rnet2-${i}`) ? 1 : 0;
+  assert.equal(fresh, 5, 'new callers still count'); await b.flushOpen();
+  assert.equal((await k2.get('work:2026-12-08')).sessions, 35, 'the day holds 35, not 65');
+  const c = createOpen({ kv: k2, update: upd, now: () => '2026-12-09T00:05:00.000Z', DAY: 86400 }); await c.workResumed();
+  assert.equal(c.workSession('morning-0', 'other', 'mcp', 'rnet-0'), true, 'a new day starts empty');
+  const t = createTally({ netSteps: 3 }); for (let i = 0; i < 1000; i++) t.add(key(i)); const r = createTally({ netSteps: 2 }, JSON.parse(JSON.stringify(t.copy())));
+  assert.equal(r.size, 0, 'a copy that does not fit is left out');
+});
+
 await proof('/open.json work: no ceiling, the ladder from 100 to 5,000,000 (reached or not), hosted today, the best day', async () => {
   const j = JSON.parse((await call('/open.json', { ip: '198.18.9.1' })).text).work;
   assert.deepEqual(j.ladder.map((x) => x.sessions), WORK_LADDER); assert.deepEqual(WORK_LADDER, [100, 1_000, 10_000, 100_000, 1_000_000, 5_000_000]);
@@ -206,6 +227,8 @@ if (!process.argv.includes('--no-controls')) {
     ['a reader call without a task counted', 'node/core.mjs', "let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || (path.startsWith('/rate/') ? path : '');", "let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || (path.startsWith('/rate/') || path.startsWith('/r/') ? path : '');"],
     ['a rate named below 3 reports', 'node/compact.mjs', 'reports: n >= ROI.minReports ?', 'reports: n >= 1 ?'],
     ['tasks added to sessions', 'node/sessions.mjs', 'today: w.today, yesterday', 'today: w.today + (open.brain?.questions || 0), yesterday'],
+    ['the tally not kept at the tide', 'node/open.mjs', 'if (keep) { await kv.set(`tally:${keep.d}`, keep.copy, 2 * DAY); wkept = keep.n; }', ''],
+    ['the kept tally not read back', 'node/open.mjs', 'if (k && wday === d && wtally.size === 0) {', 'if (false) {'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-work-ctl-'));

@@ -22,13 +22,18 @@ function fnv(s, seed) {
 const pair = (key) => { const s = String(key); return [fnv(s, 0x811c9dc5), fnv(s, 0x01000193) | 1]; };
 
 // one layer of the filter: m bits, k probes, room for cap keys at false-positive rate p
-function layer(cap, p) {
+function layer(cap, p, kept = null) {
   const m = Math.max(64, Math.ceil((-cap * Math.log(p)) / (Math.LN2 * Math.LN2)));
   const k = Math.max(1, Math.round((m / cap) * Math.LN2));
   const bits = new Uint32Array(Math.ceil(m / 32));
   let n = 0;
+  // (since 3.162) a layer read back from its copy: the same bits and the same count, or nothing if the copy does not fit
+  if (kept && kept.cap === cap && Number.isInteger(kept.n) && kept.n >= 0 && typeof kept.b === 'string') {
+    const raw = Buffer.from(kept.b, 'base64'); if (raw.length === bits.byteLength) { new Uint8Array(bits.buffer).set(raw); n = kept.n; }
+  }
   return {
     cap, m, k, get n() { return n; }, bytes: bits.byteLength,
+    copy() { return { cap, n, b: Buffer.from(bits.buffer).toString('base64') }; },
     has(h1, h2) { for (let i = 0; i < k; i++) { const b = (h1 + Math.imul(i, h2)) >>> 0, j = b % m; if (!(bits[j >>> 5] & (1 << (j & 31)))) return false; } return true; },
     add(h1, h2) { for (let i = 0; i < k; i++) { const b = (h1 + Math.imul(i, h2)) >>> 0, j = b % m; bits[j >>> 5] |= 1 << (j & 31); } n++; },
   };
@@ -38,9 +43,12 @@ export const TALLY = Object.freeze({ firstCap: 250_000, grow: 4, firstP: 0.005, 
 
 // a scalable Bloom filter: has(key), add(key); layers grow by c.grow, each tighter than the last, so all of them together
 // answer "seen" for a new key at most about twice the first layer's rate
-function scalable(c, firstCap) {
+function scalable(c, firstCap, kept = null) {
   const layers = [];
+  // (since 3.162) layers read back in order; the first that does not fit ends the reading
+  for (const l of Array.isArray(kept) ? kept : []) { const cap = layers.length ? layers[layers.length - 1].cap * c.grow : firstCap; const x = layer(cap, c.firstP * c.tighten ** layers.length, l); if (x.n !== l?.n) break; layers.push(x); }
   return {
+    copy() { return layers.map((l) => l.copy()); },
     has(key) { const [h1, h2] = pair(key); return layers.some((l) => l.has(h1, h2)); },
     add(key) { const [h1, h2] = pair(key); let last = layers[layers.length - 1]; if (!last || last.n >= last.cap) { last = layer(last ? last.cap * c.grow : firstCap, c.firstP * c.tighten ** layers.length); layers.push(last); } last.add(h1, h2); },
     get bytes() { return layers.reduce((t, l) => t + l.bytes, 0); },
@@ -50,11 +58,17 @@ function scalable(c, firstCap) {
 
 // a tally for one day: seen(key), add(key), netCount(net, hosted), netAdd(net, hosted); size is the number of keys added.
 // netSteps: up to which count a network is counted (the limit of a network, WORK.perNet); a network read at netSteps is full
-export function createTally(o = {}) {
+// (since 3.162) kept: what copy() of a tally of the same day returned, so that a restart of the node (every release restarts
+// it) does not count a caller of the morning a second time; a copy that does not fit is left out and the tally starts empty
+export function createTally(o = {}, kept = null) {
   const c = { ...TALLY, ...o };
-  const keys = scalable(c, c.firstCap), steps = [], hosted = new Map();
-  let added = 0;
+  const fits = kept && kept.v === 1 && kept.netSteps === c.netSteps && kept.firstCap === c.firstCap;
+  const keys = scalable(c, c.firstCap, fits ? kept.keys : null), steps = fits && Array.isArray(kept.steps) ? kept.steps.slice(0, c.netSteps).map((s) => scalable(c, c.netCap, s)) : [];
+  const hosted = new Map(fits && Array.isArray(kept.hosted) ? kept.hosted.filter(([k, v]) => typeof k === 'string' && Number.isInteger(v) && v > 0).slice(0, c.hostedNets) : []);
+  let added = fits && Number.isInteger(kept.added) && kept.added >= 0 ? kept.added : 0;
   return {
+    // a copy to keep (no address and no key: the bits of salted keys, the counts of salted networks), and read back with createTally
+    copy() { return { v: 1, netSteps: c.netSteps, firstCap: c.firstCap, added, keys: keys.copy(), steps: steps.map((s) => s.copy()), hosted: [...hosted] }; },
     // true when the key may have been added today (a false positive is possible, a false negative is not)
     seen(key) { return keys.has(key); },
     add(key) { keys.add(key); added++; },
