@@ -5848,12 +5848,12 @@ async function handleOne(req, db, cfg = {}) {
         const wait = immune.spend(ip, 5 * (msg.length - 1)); if (wait) return json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'the sea asks for a calmer pace from this address; come back in a moment' } }, 429, { 'retry-after': String(wait) });
         { const asked = await gate(msg); if (asked) return asked; }
         const out = []; for (const m of msg) { tallied(m); const r = await rpc(m); if (r) out.push(r); }
-        return withSid(out.length ? sealed(json(out)) : fin(new Response(null, { status: 202, headers: CORS })), app ? null : wk?.sid);
+        return withSid(out.length ? sealed(json(out)) : fin(new Response(null, { status: 202, headers: CORS })), wk?.sid);
       }
       { const asked = await gate([msg]); if (asked) return asked; }
       tallied(msg);
       const out = await rpc(msg);
-      return withSid(out ? sealed(json(out)) : fin(new Response(null, { status: 202, headers: CORS })), app ? null : wk?.sid);
+      return withSid(out ? sealed(json(out)) : fin(new Response(null, { status: 202, headers: CORS })), wk?.sid);
     }
     if (path.startsWith('/ingest/') && req.method === 'POST') {
       const key = await db('mare_state_get', { key: 'ingest_key' });
