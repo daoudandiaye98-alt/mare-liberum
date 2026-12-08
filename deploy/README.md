@@ -26,6 +26,18 @@ The living sea (the day's census, tides, notes, jobs) is kept in `/var/lib/mare/
 
 A small server that should not build can fetch a finished build instead: the workflow `sea` (started by hand) publishes the node as one file with its SHA-256; `MARE_SOURCE=release` in `/etc/mare/setup` makes `update.sh` fetch and check that file.
 
+## Code without GitHub (since 3.160)
+
+GitHub is one way in, not the only one. The server keeps its own copy of the code in `/srv/mare/git/sea.git`: the whole history of `main` as GitHub has it, and what reached the server without GitHub.
+
+1. A session makes a key of its own: `node tools/ship.mjs key 6` (Ed25519; the private half stays in `~/.mare-ship`, mode 600, and dies with the session). It prints the public half and one line of SQL.
+2. The owner of the database makes the key valid by running that line (`insert into mare_ship.keys …`; at most seven days). No API role can read or write `mare_ship.keys`; the node and the server read the valid keys through `public.mare_ship_keys()` (`deploy/mare-ship.sql`).
+3. `node tools/ship.mjs send` bundles HEAD as `refs/ship/main` (only what the running commit lacks), signs `mare-ship/v1\n<commit>\n<sha256>\n<time>` and posts it to `https://hz.mareliberum.dev/_ship` (up to 64 MB there, 1 MB on every other address).
+4. The node keeps the bundle only when the signature holds for a valid key and the bytes match the signed sum (`node/ship.mjs`); it never runs anything.
+5. Within two minutes `update.sh` (root) moves it out of the node's folder, checks everything again against the database itself (form, time within a day, sum, key, signature with OpenSSL, one ref), takes it into its copy as `refs/heads/ship` and builds it like any commit (`[keep-sea]` works). `/_boot/status.json` says `codeFrom: "ship"` and `shipped`.
+
+GitHub's `main` and the shipped commit: the newer one is built. When GitHub catches up with the same commit, nothing is built twice; when GitHub cannot be asked at all, the copy still can. `tools/ship.mjs status` shows the door and the server.
+
 ## The long memory
 
 Pathways, private minds, the record of the doors and residents live in the sea's database, so no restart and no new server can lose them. A server never gets a secret from outside:

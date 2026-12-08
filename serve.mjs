@@ -8,6 +8,7 @@
 //   MARE_PROXY=1       a web server on this machine stands in front; the caller's address is taken from what it says
 //   MARE_DB_URL, MARE_DB_KEY, MARE_DB_SECRET   the long memory (pathways, minds, the record of the doors, residents)
 //   MARE_HARBOUR_ROOM  room of every harbour on this node, as a multiple of the public node (1 to 100; see node/harbour.mjs)
+//   MARE_SHIP_DIR      where signed code bundles wait for the updater (default: <MARE_STATE>/ship; see node/ship.mjs)
 // A sea of your own for a team: open http://localhost:<port>/harbour. The package to take home: /download on any node.
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
@@ -26,6 +27,7 @@ import { installEgressGuard } from './node/guard.mjs';
 import { immune } from './node/immune.mjs';
 import { createLedger } from './node/ledger.mjs';
 import { loadWatchSeed } from './node/book.mjs';
+import { takeShip, shipKeys } from './node/ship.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -98,12 +100,18 @@ function fileFor(pathname) {
 }
 
 const MAX_BODY = 1024 * 1024;
+// (since 3.160) code that reaches the server without GitHub: POST /_ship takes a signed bundle, checked against the keys
+// the database names (node/ship.mjs); the updater checks it again and builds it. The node never runs it.
+const shipDir = process.env.MARE_SHIP_DIR || (process.env.MARE_STATE ? join(process.env.MARE_STATE, 'ship') : '');
+const shipUrl = process.env.MARE_SHIP_KEYS_URL || (process.env.MARE_DB_URL ? `${process.env.MARE_DB_URL.replace(/\/+$/, '')}/rest/v1/rpc/mare_ship_keys` : '');
+const shipKeysNow = shipKeys({ url: shipUrl, key: process.env.MARE_DB_KEY });
 const local = (a) => a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 let open = 0, stopping = false;
 
 const server = createServer(async (req, res) => {
   open++; res.on('close', () => { open--; });
   try {
+    if (req.url.split('?')[0] === '/_ship') return await takeShip(req, res, { dir: shipDir, keys: shipKeysNow, log });
     const get = req.method === 'GET' || req.method === 'HEAD';
     if (get) {
       const file = fileFor(req.url.split('?')[0]);

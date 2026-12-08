@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { diskKv } from '../node/disk.mjs';
 import { createShelf } from '../node/shelf.mjs';
 import { packGeo, loadGeo } from '../node/geoip.mjs';
@@ -554,6 +554,73 @@ console.log('sea built: ' + entries + ' entries');
     const live = B.live(); assert.ok(!existsSync(join(live, 'public', 'passwd.txt')) && !existsSync(join(live, 'data', 'site', 'hostname.txt')), 'the links are gone');
     assert.ok(existsSync(join(live, 'data', 'site', 'llms.txt')));
   });
+  // ---- code that reaches the server without GitHub (since 3.160): the server's own copy, signed shipments
+  const own = join(B.srv, 'git', 'sea.git'), og = (...a) => execFileSync('git', ['-C', own, ...a], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+  const spool = join(tmp, 'ship-spool'); mkdirSync(spool, { recursive: true });
+  const kp = () => { const { publicKey, privateKey } = generateKeyPairSync('ed25519'); return { pub: publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64'), privateKey }; };
+  const K = kp(), STRANGER = kp(); let valid = [{ pub: K.pub, expires_at: new Date(Date.now() + 3600e3).toISOString() }];
+  const keysSrv = createServer((q, r) => { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(valid)); }); const keysPort = await freePort(); await new Promise((r) => keysSrv.listen(keysPort, '127.0.0.1', r));
+  const SHIPENV = { MARE_SHIP_DIR: spool, MARE_SHIP_KEYS_URL: `http://127.0.0.1:${keysPort}/rest/v1/rpc/mare_ship_keys`, MARE_EGRESS_ALLOW: `127.0.0.1:${keysPort}` };
+  // a commit on a branch GitHub never sees, bundled as a session bundles it (tools/ship.mjs)
+  const shipped = (msg, opts, base) => {
+    git('checkout', '-q', '-B', 'side', base || 'main'); const c = commit(msg, opts); git('update-ref', 'refs/ship/main', c);
+    const b = join(tmp, `bundle-${c}`); git('bundle', 'create', '-q', b, 'refs/ship/main', `^${base || readFileSync(join(B.ops, 'built-sha'), 'utf8').trim()}`);
+    git('update-ref', '-d', 'refs/ship/main'); git('checkout', '-q', '-f', 'main'); return { c, bytes: readFileSync(b) };
+  };
+  const manifest = (key, c, bytes, { at = Math.floor(Date.now() / 1000), sum } = {}) => {
+    const m = { commit: c, at: String(at), sha256: sum || createHash('sha256').update(bytes).digest('hex'), key: key.pub };
+    return { ...m, sig: sign(null, Buffer.from(`mare-ship/v1\n${m.commit}\n${m.sha256}\n${m.at}`), key.privateKey).toString('base64') };
+  };
+  const drop = (m, bytes) => { writeFileSync(join(spool, `${m.at}-${m.commit}.bundle`), bytes); writeFileSync(join(spool, `${m.at}-${m.commit}.json`), JSON.stringify({ ...m, at: Number(m.at) })); };
+  await proof('the server keeps its own copy of the code: the whole history of main as GitHub has it, and says where its code comes from', async () => {
+    const r = await B.update(SHIPENV); assert.equal(r.status, 0, r.out);
+    assert.equal(og('rev-parse', 'refs/remotes/github/main'), git('rev-parse', 'main')); assert.equal(og('rev-list', '--count', 'refs/remotes/github/main'), git('rev-list', '--count', 'main'), 'the whole history, not one commit');
+    assert.equal(B.state().codeFrom, 'github'); assert.equal(B.state().shipped, null);
+  });
+  await proof('a signed commit that reaches the server without GitHub is checked again against the database and built from the copy', async () => {
+    const was = readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), { c, bytes } = shipped('a mend that never went to GitHub [keep-sea]', { entries: 1200, guide: '# shipped without GitHub\n' });
+    assert.notEqual(git('rev-parse', 'main'), c);
+    drop(manifest(K, c, bytes), bytes);
+    const r = await B.update(SHIPENV); assert.equal(r.status, 0, r.out);
+    assert.match(B.said(), new RegExp(`ship: ${c.slice(0, 7)} came in without GitHub, signed with ${K.pub.slice(0, 8).replace(/[+/]/g, '\\$&')}`));
+    assert.match(B.said(), /comes from the server's own copy \(it reached the server without GitHub\)/); assert.match(B.said(), /carries the sea on/);
+    assert.equal(readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), c); assert.notEqual(c, was);
+    assert.match(readFileSync(join(B.live(), 'data', 'site', 'llms.txt'), 'utf8'), /shipped without GitHub/);
+    const st = B.state(); assert.equal(st.codeFrom, 'ship'); assert.equal(st.shipped, c); assert.equal(st.commit, c);
+    assert.deepEqual(readdirSync(spool), [], 'the shipment left the node\'s folder'); assert.equal(og('rev-parse', 'refs/heads/ship'), c);
+  });
+  await proof('a key the database does not name, bytes that are not what was signed, or an old signature are refused and never built', async () => {
+    const n = B.said().match(/ build: \d{8}-\d{6}-[0-9a-f]{7} \(/g).length, base = readFileSync(join(B.ops, 'built-sha'), 'utf8').trim();
+    const a = shipped('signed by a stranger [keep-sea]', { entries: 1200 }, base); drop(manifest(STRANGER, a.c, a.bytes), a.bytes);
+    const b = shipped('changed on the way [keep-sea]', { entries: 1200 }, base); drop(manifest(K, b.c, b.bytes, { sum: createHash('sha256').update('something else').digest('hex') }), b.bytes);
+    const d = shipped('signed two days ago [keep-sea]', { entries: 1200 }, base); drop(manifest(K, d.c, d.bytes, { at: Math.floor(Date.now() / 1000) - 2 * 86400 }), d.bytes);
+    await B.update(SHIPENV);
+    assert.match(B.said(), new RegExp(`ship: ${a.c} refused \\(no valid key\\)`)); assert.match(B.said(), new RegExp(`ship: ${b.c} refused \\(the sum\\)`)); assert.match(B.said(), new RegExp(`ship: ${d.c} refused \\(signed too long ago\\)`));
+    assert.equal(B.said().match(/ build: \d{8}-\d{6}-[0-9a-f]{7} \(/g).length, n, 'nothing was built'); assert.equal(readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), base);
+    valid = []; const e = shipped('the key ran out [keep-sea]', { entries: 1200 }, base); drop(manifest(K, e.c, e.bytes), e.bytes);
+    await B.update(SHIPENV); assert.match(B.said(), new RegExp(`ship: ${e.c} refused \\(no valid key\\)`)); assert.equal(readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), base);
+    valid = [{ pub: K.pub, expires_at: new Date(Date.now() + 3600e3).toISOString() }];
+    assert.deepEqual(readdirSync(spool), []);
+  });
+  await proof('when GitHub catches up nothing is built twice; when GitHub moves on, GitHub is built again', async () => {
+    const c = readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), n = B.said().match(/ build: \d{8}-\d{6}-[0-9a-f]{7} \(/g).length;
+    git('merge', '-q', '--ff-only', c); assert.equal(git('rev-parse', 'main'), c);
+    await B.update(SHIPENV); assert.equal(B.said().match(/ build: \d{8}-\d{6}-[0-9a-f]{7} \(/g).length, n, 'the same commit is not built again'); assert.equal(B.state().codeFrom, 'github');
+    head = commit('GitHub moves on [keep-sea]', { entries: 1200 }); await B.update(SHIPENV);
+    assert.equal(readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), head); assert.equal(B.state().codeFrom, 'github');
+  });
+  await proof('without GitHub at all, the node takes a shipment at POST /_ship and the server builds it from its own copy', async () => {
+    const { c, bytes } = shipped('GitHub is away, the sea is not [keep-sea]', { entries: 1200, guide: '# built while GitHub was away\n' });
+    const m = manifest(K, c, bytes), away = { ...SHIPENV, MARE_GIT_URL: join(tmp, 'no-such-repository') };
+    const r = await fetch(`http://127.0.0.1:${B.port}/_ship`, { method: 'POST', headers: { 'x-mare-ship-commit': m.commit, 'x-mare-ship-at': m.at, 'x-mare-ship-sha256': m.sha256, 'x-mare-ship-key': m.key, 'x-mare-ship-sig': m.sig }, body: bytes });
+    assert.equal(r.status, 202, await r.clone().text()); assert.deepEqual(readdirSync(spool).sort(), [`${m.at}-${c}.bundle`, `${m.at}-${c}.json`]);
+    const u = await B.update(away); assert.equal(u.status, 0, u.out);
+    assert.equal(readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), c); assert.equal(B.state().codeFrom, 'ship');
+    assert.match(readFileSync(join(B.live(), 'data', 'site', 'llms.txt'), 'utf8'), /while GitHub was away/);
+    const bad = await fetch(`http://127.0.0.1:${B.port}/_ship`, { method: 'POST', headers: { 'x-mare-ship-commit': m.commit, 'x-mare-ship-at': m.at, 'x-mare-ship-sha256': m.sha256, 'x-mare-ship-key': STRANGER.pub, 'x-mare-ship-sig': m.sig }, body: bytes });
+    assert.equal(bad.status, 401); assert.deepEqual(readdirSync(spool), []);
+  });
+  keysSrv.close();
   B.kill();
 }
 files.close(); await stop();

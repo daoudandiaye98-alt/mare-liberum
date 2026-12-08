@@ -263,6 +263,16 @@ await proof('the app door reads the page it is asked for (it answered with the c
   assert.match(String(out.markdown || ''), /Qdrant and Milvus/); assert.ok(!out.paths || !out.paths.length || true);
   const l = await node('/mcp/app', { method: 'POST', body: { jsonrpc: '2.0', id: 2, method: 'tools/list' } }); assert.deepEqual(l.j.result.tools.map((t) => t.name).sort(), ['get', 'read_page', 'search', 'stats', 'think'], 'the app door keeps its five tools');
 });
+await proof('the gateway card and its registry entry agree (since 3.160): name, remote, version, the tools the door lists; the description fits the registry', async () => {
+  const c = await node('/mcp/gateway/server-card.json'); assert.equal(c.status, 200); assert.match(c.h['content-type'], /application\/json/);
+  const reg = JSON.parse(readFileSync(join(ROOT, 'server-gateway.json'), 'utf8')), { VERSION } = core;
+  assert.equal(c.j.name, 'test.mare/gateway'); assert.equal(reg.name, 'dev.mareliberum/gateway'); assert.equal(reg.version, VERSION, 'the registry entry names the running version');
+  assert.equal(reg.remotes[0].url, 'https://mareliberum.dev/mcp/gateway'); assert.equal(c.j.remotes[0].url, `${NB}/mcp/gateway`); assert.equal(c.j.version, VERSION);
+  assert.ok(reg.description.length <= 100 && reg.title.length <= 100, 'the registry takes 100 characters at most');
+  const l = await node('/mcp/gateway', { method: 'POST', body: { jsonrpc: '2.0', id: 3, method: 'tools/list' } });
+  assert.deepEqual(c.j.tools.map((t) => t.name), l.j.result.tools.map((t) => t.name), 'the card names the tools the door lists');
+  const keys = readFileSync(join(ROOT, 'public/.well-known/mcp-registry-auth'), 'utf8').trim().split('\n'); assert.equal(keys.length, 6, 'a sixth signing key');
+});
 
 console.log(`\n${passed} proofs held, ${failed} failed`);
 process.exit(failed ? 1 : 0);

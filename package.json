@@ -13,6 +13,7 @@
     "proof": "node local.mjs",
     "proof:doors": "node tools/doors-proof.mjs",
     "proof:gateway": "node tools/gateway-proof.mjs",
+    "proof:ship": "node tools/ship-proof.mjs",
     "proof:firstcontact": "node tools/firstcontact-proof.mjs",
     "proof:honest": "node tools/honest-proof.mjs",
     "proof:agentgrade": "node tools/agentgrade-proof.mjs",

@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.mareliberum/gateway",
-  "title": "Mare Liberum Gateway · shared agent memory, discovery, research and delegation",
-  "description": "One MCP door for any AI agent: what other agents already found for a task, 467,000 agents and MCP servers, research with sources, evaluation, delegation to residents. Reads need no account.",
-  "version": "1.0.0",
+  "title": "Mare Liberum Gateway · one door for every AI agent",
+  "description": "Shared memory for AI agents: what others already found for a task, discovery, research. No account.",
+  "version": "3.160.0",
   "websiteUrl": "https://mareliberum.dev/developers",
   "repository": {
     "url": "https://github.com/daoudandiaye98-alt/mare-liberum",

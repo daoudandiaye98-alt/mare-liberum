@@ -11,6 +11,7 @@ GIT="${MARE_GIT_URL:-https://github.com/$REPO}"
 FROM="${MARE_RELEASE_URL:-https://github.com/$REPO/releases/download/sea-latest}"
 RAW="${MARE_RAW_URL:-https://raw.githubusercontent.com/$REPO/main/deploy}"
 ROOT="${MARE_ROOT:-/srv/mare}"; REL="$ROOT/releases"; CUR="$ROOT/current"; BOOT="$ROOT/boot"
+OWN="${MARE_GIT_HOME:-$ROOT/git/sea.git}"; SHIP="${MARE_SHIP_DIR:-/var/lib/mare/ship}"
 OPS="${MARE_OPS:-/var/lib/mare-ops}"; ENVF="${MARE_ENV:-/etc/mare/env}"; SETUP="${MARE_SETUP:-/etc/mare/setup}"
 PORT="${MARE_PORT:-8787}"; SYS="${MARE_SYSTEMCTL:-systemctl}"; BUILDER="${MARE_BUILDER-marebuild}"
 EVERY="${MARE_REFRESH_HOURS:-24}"; AGAIN="${MARE_RETRY_MINUTES:-120}"; WAIT="${MARE_HEALTH_TRIES:-90}"
@@ -21,14 +22,84 @@ say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$BOOT/status.txt"; }
 now() { date +%s; }
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
+# ---- the server's own copy of the code (since 3.160): GitHub is one way in, not the only one
+# The copy holds the whole history of main as GitHub has it (refs/remotes/github/main) and what reached the server
+# without GitHub (refs/heads/ship): a git bundle a session signed with a key the database names as valid. The node only
+# keeps such a bundle (node/ship.mjs); everything is checked here again, against the database itself, before git reads
+# a byte of it. The newer of the two is built; when GitHub cannot be asked, the copy still can.
+FROM_GIT=""
+ship_keys() {   # one line per key that may sign now: "<key> <expires>", as the database says (never as the node says)
+  local url="${MARE_SHIP_KEYS_URL:-}" k="" u=""
+  if [ -z "$url" ] && [ -f "$ENVF" ]; then u=$(grep -s '^MARE_DB_URL=' "$ENVF" | cut -d= -f2-); k=$(grep -s '^MARE_DB_KEY=' "$ENVF" | cut -d= -f2-); [ -n "$u" ] && [ -n "$k" ] && url="${u%/}/rest/v1/rpc/mare_ship_keys"; fi
+  [ -n "$url" ] || return 1
+  local h=(-H 'content-type: application/json'); [ -n "$k" ] && h+=(-H "apikey: $k"); [[ "$k" == eyJ* ]] && h+=(-H "authorization: Bearer $k")
+  curl -fsS -m 20 "${h[@]}" -d '{}' "$url" 2>/dev/null | jq -r '.[]? | select((.pub // "") | test("^[A-Za-z0-9+/]{43}=$")) | "\(.pub) \(.expires_at)"' 2>/dev/null
+}
+ed_ok() {       # ed_ok <key, base64> <signature, base64> <file>: the Ed25519 signature holds (OpenSSL 3)
+  local d="$tmp/ed"; rm -rf "$d"; mkdir -p "$d"
+  { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; base64 -d <<< "$1" 2>/dev/null; } > "$d/key.der"
+  base64 -d <<< "$2" > "$d/sig" 2>/dev/null
+  [ "$(stat -c %s "$d/key.der")" = 44 ] && [ "$(stat -c %s "$d/sig")" = 64 ] || return 1
+  openssl pkeyutl -verify -pubin -keyform DER -inkey "$d/key.der" -rawin -in "$3" -sigfile "$d/sig" >/dev/null 2>&1
+}
+ship_one() {    # ship_one <path without ending>: a shipment checked and taken into the copy, or why not
+  local f="$1" commit at sum key sig t heads
+  why="not a plain file"; [ -f "$f.json" ] && [ ! -L "$f.json" ] && [ -f "$f.bundle" ] && [ ! -L "$f.bundle" ] || return 1
+  why="too large"; [ "$(stat -c %s "$f.bundle")" -le $((64 * 1048576)) ] && [ "$(stat -c %s "$f.json")" -le 4096 ] || return 1
+  why="the manifest"; commit=$(jq -er '.commit' "$f.json" 2>/dev/null) && at=$(jq -er '.at' "$f.json" 2>/dev/null) && sum=$(jq -er '.sha256' "$f.json" 2>/dev/null) && key=$(jq -er '.key' "$f.json" 2>/dev/null) && sig=$(jq -er '.sig' "$f.json" 2>/dev/null) || return 1
+  [[ "$commit" =~ ^[0-9a-f]{40}$ && "$at" =~ ^[0-9]{10}$ && "$sum" =~ ^[0-9a-f]{64}$ && "$key" =~ ^[A-Za-z0-9+/]{43}=$ && "$sig" =~ ^[A-Za-z0-9+/]{86}==$ ]] || return 1
+  why="signed too long ago"; t=$(now); [ $((t - at)) -le 86400 ] && [ $((at - t)) -le 300 ] || return 1
+  why="the sum"; [ "$(sha256sum "$f.bundle" | cut -d' ' -f1)" = "$sum" ] || return 1
+  why="no valid key"; [ -n "${shipkeys+x}" ] || shipkeys=$(ship_keys || true)
+  awk -v k="$key" '$1 == k { f = 1 } END { exit !f }' <<< "$shipkeys" || return 1
+  why="the signature"; printf 'mare-ship/v1\n%s\n%s\n%s' "$commit" "$sum" "$at" > "$tmp/ship.msg"; ed_ok "$key" "$sig" "$tmp/ship.msg" || return 1
+  why="the bundle"; heads=$(git bundle list-heads "$f.bundle" 2>/dev/null); [ "$heads" = "$commit refs/ship/main" ] || return 1
+  why="history the copy lacks"; git -C "$OWN" bundle verify -q "$f.bundle" >/dev/null 2>&1 && git -C "$OWN" fetch -q "$f.bundle" "+refs/ship/main:refs/heads/ship" >/dev/null 2>&1 || return 1
+  echo "$commit $at" > "$OPS/ship-head"; say "ship: ${commit:0:7} came in without GitHub, signed with ${key:0:8}"
+  return 0
+}
+own_copy() {
+  [ -d "$OWN" ] || { mkdir -p "$(dirname "$OWN")" && git init -q --bare "$OWN"; } >/dev/null 2>&1 || return 1
+  # GitHub, as long as it answers (only what changed is fetched)
+  timeout 300 git -C "$OWN" fetch -q --no-tags "$GIT" "+refs/heads/main:refs/remotes/github/main" >/dev/null 2>&1 || true
+  # what the node took in: out of its folder first (a link is moved, never followed), then checked; oldest first
+  local m b n=0; mkdir -p "$OPS/ship"
+  for m in "$SHIP"/*.json; do
+    [ -e "$m" ] || continue; b=$(basename "$m" .json); n=$((n + 1)); [ $n -le 5 ] || break
+    [[ "$b" =~ ^[0-9]{10}-[0-9a-f]{40}$ ]] || { rm -f "$m"; continue; }
+    mv -f "$SHIP/$b.json" "$OPS/ship/$b.json" 2>/dev/null; mv -f "$SHIP/$b.bundle" "$OPS/ship/$b.bundle" 2>/dev/null
+    ship_one "$OPS/ship/$b" || say "ship: ${b#*-} refused (${why})"
+    rm -f "$OPS/ship/$b.json" "$OPS/ship/$b.bundle"
+  done
+  return 0
+}
+own_head() {    # the commit to build: GitHub's main, or what came in without it when that is newer
+  local g s st gt
+  g=$(git -C "$OWN" rev-parse -q --verify 'refs/remotes/github/main^{commit}' 2>/dev/null); s=$(git -C "$OWN" rev-parse -q --verify 'refs/heads/ship^{commit}' 2>/dev/null)
+  HEAD_SHA="$g"; FROM_GIT=github
+  if [ -n "$s" ] && [ "$s" != "$g" ]; then
+    if [ -z "$g" ] || git -C "$OWN" merge-base --is-ancestor "$g" "$s" 2>/dev/null; then HEAD_SHA="$s"; FROM_GIT=ship
+    elif ! git -C "$OWN" merge-base --is-ancestor "$s" "$g" 2>/dev/null; then
+      # the two went apart: the one that happened later is built
+      st=$(cut -d' ' -f2 "$OPS/ship-head" 2>/dev/null); gt=$(git -C "$OWN" log -1 --format=%ct "$g" 2>/dev/null)
+      [[ "$st" =~ ^[0-9]+$ && "$gt" =~ ^[0-9]+$ ]] && [ "$st" -gt "$gt" ] && { HEAD_SHA="$s"; FROM_GIT=ship; }
+    fi
+  fi
+  [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { HEAD_SHA=""; FROM_GIT=""; }
+}
+
 # where main stands, asked once per run
-HEAD_SHA=""; if [ "$SOURCE" != release ] || [ -z "${MARE_RAW_URL:-}" ]; then HEAD_SHA=$(git ls-remote "$GIT" refs/heads/main 2>/dev/null | cut -f1); [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || HEAD_SHA=""; fi
+HEAD_SHA=""
+if [ "$SOURCE" != release ] && own_copy; then own_head; fi
+if [ -z "$HEAD_SHA" ] && { [ "$SOURCE" != release ] || [ -z "${MARE_RAW_URL:-}" ]; }; then HEAD_SHA=$(git ls-remote "$GIT" refs/heads/main 2>/dev/null | cut -f1); [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || HEAD_SHA=""; fi
 
 # ---- the rescue line: a file in the repository that is run once whenever its content has changed
 # (it is read as the newest commit has it: the address of the branch may hand out a copy that is five minutes old,
 #  and then a build of the new commit starts before the mending that came with it)
 RESCUE="$RAW"; [ -z "${MARE_RAW_URL:-}" ] && [ -n "$HEAD_SHA" ] && RESCUE="https://raw.githubusercontent.com/$REPO/$HEAD_SHA/deploy"
-if curl -fsSL -m 30 -o "$tmp/rescue.sh" "$RESCUE/rescue.sh" 2>/dev/null; then
+# (a commit that came in without GitHub is read from the server's own copy; so is any commit when GitHub does not answer)
+if { [ "$FROM_GIT" != ship ] && curl -fsSL -m 30 -o "$tmp/rescue.sh" "$RESCUE/rescue.sh" 2>/dev/null; } \
+   || { [ -n "$FROM_GIT" ] && git -C "$OWN" show "$HEAD_SHA:deploy/rescue.sh" > "$tmp/rescue.sh" 2>/dev/null && [ -s "$tmp/rescue.sh" ]; }; then
   sum=$(sha256sum "$tmp/rescue.sh" | cut -d' ' -f1)
   if [ "$(cat "$OPS/rescue.sha" 2>/dev/null)" != "$sum" ]; then
     echo "$sum" > "$OPS/rescue.sha"
@@ -62,8 +133,8 @@ status() {
         --arg free "$(awk '/MemAvailable/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null)" --arg swap "$(awk '/SwapTotal/ {t=$2} /SwapFree/ {f=$2} END {printf "%d", (t-f)/1024}' /proc/meminfo 2>/dev/null)" \
         --arg disk "$(df -m "$ROOT" 2>/dev/null | awk 'NR==2 {print $4}')" --arg src "$SOURCE" --arg sha "$(cat "$OPS/built-sha" 2>/dev/null)" --arg peak "$(cat "$OPS/build-peak-mb" 2>/dev/null)" \
         --argjson mem "$((mem / 1048576))" --arg mem_long "$(grep -q '^MARE_DB_KEY=' "$ENVF" 2>/dev/null && echo on || echo off)" \
-        --arg building "${building:-}" --arg bmem "${building_mb:-}" \
-        '{at:$at, release:$rel, commit:$sha, heldBack:$bad, source:$src, node:$act, nodeMemoryMB:$mem, freeMemoryMB:($free|tonumber? // null), swapUsedMB:($swap|tonumber? // null), lastBuildPeakMB:($peak|tonumber? // null), building:(if $building == "" then null else $building end), buildMemoryMB:($bmem|tonumber? // null), load:$load, uptimeSeconds:($up|tonumber? // null), freeDiskMB:($disk|tonumber? // null), longMemory:$mem_long}' > "$BOOT/status.json.tmp" 2>/dev/null \
+        --arg building "${building:-}" --arg bmem "${building_mb:-}" --arg from "${FROM_GIT:-}" --arg shipped "$(cut -d' ' -f1 "$OPS/ship-head" 2>/dev/null)" \
+        '{at:$at, release:$rel, commit:$sha, heldBack:$bad, source:$src, node:$act, nodeMemoryMB:$mem, freeMemoryMB:($free|tonumber? // null), swapUsedMB:($swap|tonumber? // null), lastBuildPeakMB:($peak|tonumber? // null), building:(if $building == "" then null else $building end), buildMemoryMB:($bmem|tonumber? // null), load:$load, uptimeSeconds:($up|tonumber? // null), freeDiskMB:($disk|tonumber? // null), longMemory:$mem_long, codeFrom:(if $from == "" then null else $from end), shipped:(if $shipped == "" then null else $shipped end)}' > "$BOOT/status.json.tmp" 2>/dev/null \
     && mv "$BOOT/status.json.tmp" "$BOOT/status.json"
   tail -n 400 "$BOOT/status.txt" > "$BOOT/status.txt.tmp" 2>/dev/null && cat "$BOOT/status.txt.tmp" > "$BOOT/status.txt"; rm -f "$BOOT/status.txt.tmp"
 }
@@ -118,7 +189,10 @@ fetch_build() {
     if [ -d "$old/.git" ] || ! whole "$old"; then rm -rf "$old"; fi
   done
   rm -rf "$dir"
-  if ! git clone -q --depth 1 --branch main "$GIT" "$dir" > "$log" 2>&1; then say "build: the code could not be fetched"; rm -rf "$dir"; return 1; fi
+  # (the code comes from the server's own copy, at the commit chosen above; without the copy, from GitHub as before)
+  local src="$GIT"; if [ -n "$FROM_GIT" ] && git -C "$OWN" update-ref refs/heads/main "$head" 2>/dev/null; then src="file://$OWN"; fi
+  if ! git clone -q --depth 1 --branch main "$src" "$dir" > "$log" 2>&1; then say "build: the code could not be fetched"; rm -rf "$dir"; return 1; fi
+  [ "$FROM_GIT" = ship ] && say "build: $id comes from the server's own copy (it reached the server without GitHub)"
   sha=$(git -C "$dir" rev-parse HEAD 2>/dev/null)
   # what the commit says is read now, while the tree is still as it was fetched: once the build owns the tree, git
   # (rightly) no longer answers root there
