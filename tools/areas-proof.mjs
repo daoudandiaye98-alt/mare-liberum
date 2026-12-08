@@ -197,7 +197,7 @@ await proof('/savings shows the counts, the rule for one reuse, the scenarios an
 console.log('the doors stay as they were');
 await proof('the main MCP door offers verified on ask and decide; the app door shows neither the field nor the new answer parts', async () => {
   const main = (await mcp('/mcp', 'tools/list', {})).result.tools, app = (await mcp('/mcp/app', 'tools/list', {})).result.tools;
-  for (const n of ['ask', 'decide']) { assert.ok(main.find((t) => t.name === n).inputSchema.properties.verified); assert.equal(app.find((t) => t.name === n).inputSchema.properties.verified, undefined); }
+  for (const n of ['ask', 'decide']) { assert.ok(main.find((t) => t.name === n).inputSchema.properties.verified); assert.equal(app.find((t) => t.name === n)?.inputSchema.properties.verified, undefined); } // since 3.155.1 the app door (#177) has neither tool
   const t = JSON.parse((await mcp('/mcp/app', 'tools/call', { name: 'think', arguments: { q: 'write a market research report on e-bikes' } })).result.content[0].text); assert.equal(t.area, undefined);
   const m = JSON.parse((await mcp('/mcp', 'tools/call', { name: 'think', arguments: { q: 'write a market research report on e-bikes' } })).result.content[0].text); assert.match(m.area.plan, /\/brain\/thinking\?q=/);
 });

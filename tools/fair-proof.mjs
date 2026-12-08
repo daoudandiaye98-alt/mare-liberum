@@ -443,7 +443,8 @@ const BREAK = [
   // the ledger guards crawlers twice (once a day, and the count itself): both are taken out
   ['crawlers counted for plans (readOnly let through)', 'node/areas.mjs', 'const firstToday = (ctx, kind, subject, group) => !ctx?.own && !ctx?.readOnly && !ctx?.uncounted &&', 'const firstToday = (ctx, kind, subject, group) => !ctx?.own && !ctx?.uncounted &&',
     'if (ctx?.own || ctx?.readOnly || ctx?.uncounted || ctx?.head || !(n > 0)) return;', 'if (ctx?.own || ctx?.uncounted || ctx?.head || !(n > 0)) return;'],
-  ['a receipt on the app door', 'node/fair.mjs', "res.status !== 200 || APP_DOOR.test(path)) return res;", 'res.status !== 200) return res;'],
+  // since 3.155.1 the app door is read-only and uncounted as well (#177), so the receipt shows only with both guards gone
+  ['a receipt on the app door', { 'node/fair.mjs': ["res.status !== 200 || APP_DOOR.test(path)) return res;", 'res.status !== 200) return res;'], 'node/core.mjs': ['...(app ? { readOnly: true, uncounted: true } : {}), ', ''] }],
   ['the 402 asks for one millionth more than is due', 'node/fair.mjs', 'const t = fairTerms(payCfg, { base, ids: due.map((r) => r.id), micro })', 'const t = fairTerms(payCfg, { base, ids: due.map((r) => r.id), micro: micro + 1 })'],
   ['a paid receipt billed again', 'node/fair.mjs', 'const due = found.filter((r) => r.shareMicro.mid > 0 && !paid.has(r.id));', 'const due = found.filter((r) => r.shareMicro.mid > 0);'],
   ['a node switched off still issuing receipts', 'node/core.mjs', "const fairOn = (cfg) => fairSwitch(cfg) && !immune.atRest?.('fair');", "const fairOn = (cfg) => !immune.atRest?.('fair');"],
