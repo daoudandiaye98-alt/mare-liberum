@@ -9,6 +9,7 @@ import { page, esc } from './pages.mjs';
 import { ORG } from './seo.mjs';
 import { KIND_ORDER } from './gauge.mjs';
 import { SAVE, TOKEN_PRICE, TOKEN_RATIO, MEASURED, perReuse, scenario, savingsOf } from './areas.mjs';
+import { createTally } from './worktally.mjs';
 
 export const OPEN = { days: 14, csvDays: 40, memoMs: 60_000, toolKeys: 80 };
 export const LICENSE = 'https://creativecommons.org/publicdomain/zero/1.0/';
@@ -287,14 +288,21 @@ export const STARTED = new Date().toISOString();
 // Never counted: the sea's own calls, crawlers, people in a browser, registries, the house agent, and checkers that only
 // connect and list the tools. The family of the client comes from the name it gives when it connects, else from its
 // program's name.
-export const WORK = { max: 100_000, perNet: 3 };
+// (since 3.161) no ceiling: the tally of node/worktally.mjs holds any number of sessions in fixed memory and can only
+// undercount (until 3.160 a Map stopped at 100,000). perNet: the sessions one network opens a day; hostedPerNet: the same for
+// a network a hosted assistant publishes as its own (config/hosted-ranges.json), counted by the session ids this node issued;
+// names: how many client names of the day are kept to tell the family (beyond it the family comes from the program's name)
+export const WORK = { perNet: 3, hostedPerNet: 10_000, names: 200_000 };
+// the steps the number to steer by is read against on /open.json (work.ladder): reached or not, never a forecast
+export const WORK_LADDER = [100, 1_000, 10_000, 100_000, 1_000_000, 5_000_000];
 export const FAMILIES = [
   ['claude-ai', 'Claude (claude.ai and the Claude apps)'], ['claude-code', 'Claude Code'], ['chatgpt', 'ChatGPT and OpenAI clients'],
-  ['cursor', 'Cursor'], ['vscode', 'VS Code and Copilot'], ['other', 'Other clients and programs'],
+  ['muse', 'Meta Muse'], ['cursor', 'Cursor'], ['vscode', 'VS Code and Copilot'], ['other', 'Other clients and programs'],
 ];
 export function clientFamily(name, ua) {
   const s = `${name || ''} ${ua || ''}`;
   if (/claude[-_ ]?code/i.test(s)) return 'claude-code';
+  if (/\bmuse\b|meta[-_ ]?(ai|muse)\b/i.test(s)) return 'muse';
   if (/cursor/i.test(s)) return 'cursor';
   if (/vscode|visual studio code|copilot/i.test(s)) return 'vscode';
   if (/openai|chatgpt/i.test(s)) return 'chatgpt';
@@ -304,9 +312,10 @@ export function clientFamily(name, ua) {
 export const WORK_TEXT = {
   what: 'A working session is a caller on one UTC day with at least one real action: a tool called at an MCP door (/mcp or /mcp/app), a message with a task to the A2A door, or a task brought to ask, decide, the brain or the doors over HTTP.',
   never: 'Never counted: the sea\'s own calls, crawlers, people in a browser, registries and monitors that only connect and list the tools, and Angel, the house agent.',
-  how: 'A caller is told apart by its network (an IPv4 address or an IPv6 /64) and the family of its client, salted with a secret the node never writes down and kept in memory for the day only; at most 3 working sessions count for one network a day. A session id a client sends is not trusted (this node issues none at its MCP doors). Only the counts are written.',
-  hosted: 'Hosted clients (claude.ai, ChatGPT and other apps) reach the sea from a few shared addresses under one program name, so many of their people fall into few sessions: for them the count is a floor.',
-  caveat: 'Runs the operator schedules from an assistant (Claude at the app door every morning) may be counted until they carry the sea\'s own marker; nothing is guessed to take them out. A restart of the node during a day can count a caller twice that day.',
+  how: 'A caller is told apart by its network (an IPv4 address or an IPv6 /64) and the family of its client, salted with a secret the node never writes down and kept in memory for the day only; at most 3 working sessions count for one network a day. Since 3.161 the open MCP door (/mcp, /mcp/lean) and the gateway (/mcp/gateway) issue a session id at initialize (Mcp-Session-Id, signed by this node for one day); a client that sends it back is one session, whatever its network. An id this node did not sign is not trusted. Only the counts are written.',
+  hosted: 'Hosted clients (claude.ai, ChatGPT and other apps) reach the sea from a few shared addresses under one program name. From the networks a provider publishes as its own outgoing addresses (config/hosted-ranges.json, with source and date), every session id this node issued counts as its own session, up to 10,000 a network a day; from any other network the limit stays 3. A hosted client that sends no session id back still falls into few sessions: for it the count is a floor.',
+  caveat: 'Runs the operator schedules from an assistant (Claude at the app door every morning) may be counted until they carry the sea\'s own marker; nothing is guessed to take them out. A restart of the node during a day can count a caller twice that day, and its session ids from before the restart are no longer known.',
+  ceiling: 'No ceiling since 3.161: the tally keeps any number of sessions in fixed memory (about 9 MB for 5 million). It can only undercount: a new caller is missed at a rate of at most about 1 %, none is counted twice, and a network reaches its limit early, never late.',
 };
 
 // ------------------------------------------------------------------ what the node counts for this page
@@ -316,28 +325,34 @@ export function createOpen(h) {
   const dayList = (count) => { const day = now().slice(0, 10); return Array.from({ length: count }, (_, i) => new Date(Date.parse(day) - i * DAY * 1000).toISOString().slice(0, 10)).reverse(); };
   // the working sessions of the day: who they are stays in memory (salted keys, gone at the end of the day); the counts
   // wait for the tide
-  let wday = '', wkeys = new Map(), wnames = new Map(), wnets = new Map(), wpend = {};
-  const roll = () => { const d = now().slice(0, 10); if (d !== wday) { wday = d; wkeys = new Map(); wnames = new Map(); wnets = new Map(); } return d; };
+  // (since 3.161) the keys of the day sit in a tally without a ceiling (node/worktally.mjs); the names stay a small Map
+  let wday = '', wtally = createTally({ netSteps: WORK.perNet }), wnames = new Map(), wpend = {};
+  const roll = () => { const d = now().slice(0, 10); if (d !== wday) { wday = d; wtally = createTally({ netSteps: WORK.perNet }); wnames = new Map(); } return d; };
   return {
-    // the name a client gave when it connected (the family it belongs to, or 'own' for the sea's own proofs)
-    workName(key, family) { roll(); if (key && family && (wnames.has(key) || wnames.size < WORK.max)) wnames.set(key, family); },
-    // one real action of a caller: the first one of the day opens its working session; door: mcp, app, a2a or http
-    // net: the caller's network (salted); one network opens at most WORK.perNet sessions a day, whatever it calls itself
-    workSession(key, family, door, net) {
-      const d = roll(); if (!key || !net || wkeys.has(key) || wkeys.size >= WORK.max) return false;
+    // the name a client gave when it connected (the family it belongs to, or 'own' for the sea's own proofs); the sea's own
+    // marker is always kept, a family name only while the day holds fewer than WORK.names of them
+    workName(key, family) { roll(); if (key && family && (family === 'own' || wnames.has(key) || wnames.size < WORK.names)) wnames.set(key, family); },
+    // one real action of a caller: the first one of the day opens its working session; door: mcp, app, lean, gateway, a2a or http
+    // net: the caller's network (salted); one network opens at most WORK.perNet sessions a day, whatever it calls itself, or
+    // WORK.hostedPerNet when hosted is true: a session id this node issued, sent back from a provider's published network
+    workSession(key, family, door, net, hosted = false) {
+      const d = roll(); if (!key || !net || wtally.seen(key)) return false;
       const named = wnames.get(key); if (named === 'own') return false;
-      const k = wnets.get(net) || 0; if (k >= WORK.perNet) return false; wnets.set(net, k + 1);
+      if (wtally.netCount(net, hosted) >= (hosted ? WORK.hostedPerNet : WORK.perNet)) return false;
+      wtally.add(key); wtally.netAdd(net, hosted);
       const fam = FAMILIES.some(([f]) => f === named) ? named : FAMILIES.some(([f]) => f === family) ? family : 'other';
-      wkeys.set(key, fam);
       const b = wpend[d] || (wpend[d] = {}); b.sessions = (b.sessions || 0) + 1; b[`f:${fam}`] = (b[`f:${fam}`] || 0) + 1; b[`d:${door}`] = (b[`d:${door}`] || 0) + 1;
+      if (hosted) b.hosted = (b.hosted || 0) + 1;
       return true;
     },
+    // what the tally of the day holds in memory (bytes, layers): no address, no key
+    workTally() { roll(); return { bytes: wtally.bytes, layers: wtally.layers }; },
     // the working sessions of the last days, oldest first; days before the count began say so
     async workDays(count = OPEN.days) {
       const days = dayList(count), [since, ...got] = await Promise.all([kv.get('work:since'), ...days.map((d) => kv.get(`work:${d}`))]);
       const first = since || Object.keys(wpend).sort()[0] || null;
       return { since: first, days: days.map((d, i) => { const v = add(got[i], wpend[d]), pick = (p) => Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith(p)).map(([k, x]) => [k.slice(p.length), x]));
-        return { day: d, recorded: !!first && d >= first, sessions: v.sessions || 0, families: pick('f:'), doors: pick('d:') }; }) };
+        return { day: d, recorded: !!first && d >= first, sessions: v.sessions || 0, hosted: v.hosted || 0, families: pick('f:'), doors: pick('d:') }; }) };
     },
     // one call of a tool at the open MCP door (/mcp), counted in memory and written by the tide. The caller leaves out
     // the sea's own calls and crawlers; a name that is no tool of the door is counted as such, never under its own name
@@ -396,8 +411,11 @@ export async function openOf({ sea, ledger, version, base, tools = [], toll = nu
     what: 'every live number of Mare Liberum, the open sea for agents, in public', at, version, node: { version, runningSince: STARTED },
     rule: 'Aggregated counts only: no address and nothing about a person. The sea\'s own calls are counted nowhere and crawlers never as agents. Measured and modelled numbers stay apart; zero stays zero, and a day without a record says so (recorded: false) instead of 0.',
     // the number to steer by
-    work: work ? { today: work.days.find((d) => d.day === today)?.sessions ?? 0, yesterday: (() => { const y = work.days[work.days.length - 2]; return y?.recorded ? y.sessions : null; })(), since: work.since, days: work.days,
-      families: Object.fromEntries(FAMILIES.map(([f, name]) => [f, { name, today: work.days.find((d) => d.day === today)?.families?.[f] || 0, days: work.days.reduce((t, d) => t + (d.families?.[f] || 0), 0) }])), ...WORK_TEXT } : null,
+    work: work ? (() => { const t = work.days.find((d) => d.day === today)?.sessions ?? 0, best = work.days.reduce((m, d) => (d.sessions > m.sessions ? d : m), { day: null, sessions: 0 });
+      return { today: t, yesterday: (() => { const y = work.days[work.days.length - 2]; return y?.recorded ? y.sessions : null; })(), since: work.since, days: work.days,
+        hostedToday: work.days.find((d) => d.day === today)?.hosted ?? 0, best: best.day ? { day: best.day, sessions: best.sessions, window: `the last ${work.days.length} days` } : null,
+        ladder: WORK_LADDER.map((n) => ({ sessions: n, reachedToday: t >= n })),
+        families: Object.fromEntries(FAMILIES.map(([f, name]) => [f, { name, today: work.days.find((d) => d.day === today)?.families?.[f] || 0, days: work.days.reduce((s, d) => s + (d.families?.[f] || 0), 0) }])), ...WORK_TEXT }; })() : null,
     visits: { days, kinds: VISIT_KINDS, firstRecord, note: 'visits per UTC day by the client name each caller sends (node/core.mjs classify); a browser counts as a person once a page was shown in it; the sea\'s own calls are never counted. Today counts so far.', csv: `${base}/open/visits.csv`, census: `${base}/census?day=YYYY-MM-DD` },
     agents: {
       today: { questions: k.ask || 0, walks: k.walk || 0, reads: k.read || 0, doors: k.door || 0, goLinks: k.go || 0, siteMaps: k.site || 0, callers: p.agents_today || 0, sitesReached: p.unique_domains_today || 0, source: p.source || (pulse ? 'database' : null) },
@@ -569,7 +587,7 @@ export function openPage(base, v, more = '') {
 <p class="lead">The number to steer by: callers from outside that did real work in the sea on a day. Visits are the weather; working sessions are the trade. ${w?.since ? `Counted since ${esc(dLong(w.since))}; a day before that shows a short tick, not a zero.` : 'The count begins with this release.'}</p>
 ${w ? visitsChart(workRows, [{ id: 'sessions', name: 'Working sessions' }], { cls: 'big', caption: `Foreign working sessions per UTC day, ${dShort(workRows[0]?.day)} to today; the last bar is today so far. Hover a bar for its count.` }) : '<p class="muted">The count did not answer this time.</p>'}
 <div class="grid"><div class="box"><h3>By client</h3>${famRows}<p><small>Today by door: ${['mcp', 'app', 'a2a', 'http'].map((d) => `${n(workDoors[d] || 0)} ${{ mcp: 'at /mcp', app: 'at /mcp/app', a2a: 'over A2A', http: 'over HTTP' }[d]}`).join(' · ')}.</small></p></div>
-<div class="box"><h3>What counts as one</h3><p>${esc(WORK_TEXT.what)}</p><p>${esc(WORK_TEXT.never)}</p><p><small>${esc(WORK_TEXT.how)} ${esc(WORK_TEXT.hosted)} ${esc(WORK_TEXT.caveat)}</small></p></div></div>
+<div class="box"><h3>What counts as one</h3><p>${esc(WORK_TEXT.what)}</p><p>${esc(WORK_TEXT.never)}</p><p><small>${esc(WORK_TEXT.how)} ${esc(WORK_TEXT.hosted)} ${esc(WORK_TEXT.ceiling)} ${esc(WORK_TEXT.caveat)}</small></p></div></div>
 <h2>Who came, day by day</h2>
 <p class="lead">${y ? `Yesterday, ${esc(dShort(y.day))}, <b>${n(sumKinds(y))}</b> visits from these six kinds of caller; ` : ''}the census tells them apart by the name each caller sends. ${v.visits.firstRecord ? `It holds records since ${esc(dLong(v.visits.firstRecord))}; a day before that shows a short tick, not a zero.` : ''}</p>
 ${visitsChart(days)}
