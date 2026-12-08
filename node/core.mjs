@@ -71,7 +71,7 @@ import { legalPage, LEGAL_PATHS, gatePage, GATE } from './legal.mjs';
 import { declareAnswer, operatorAnswer, mailConfig, DECLARE, OPERATOR_PATH, operatorKeyOk } from './declare.mjs';
 import { openTools } from './opentools.mjs';
 import { netKey } from './guard.mjs';
-import { createGateway, gatewayPathOf, GATEWAY } from './gateway.mjs';
+import { createGateway, gatewayPathOf, gatewayServerCard, GATEWAY } from './gateway.mjs';
 import { developersPage, integrationPage, gatewayDashboard } from './gateway-pages.mjs';
 import { createFair, withReceipt, fairSwitch, fairData, fairPage, receiptJson, receiptPage, FAIR, usd6 } from './fair.mjs';
 import { engineOn } from './engine.mjs';
@@ -3107,6 +3107,8 @@ async function handleOne(req, db, cfg = {}) {
   try {
     // (since 3.158) the gateway: gateway.mareliberum.dev maps its short paths, then /api/v1/*, /mcp/gateway and its pages
     if (path === GATEWAY.prefix || path.startsWith(`${GATEWAY.prefix}/`)) return gatewayOf(db, cfg, base).rest(req, { path, ip, own: !!ctx.own });
+    // (since 3.160) the gateway's own card (its entry in the official registry is server-gateway.json, dev.mareliberum/gateway)
+    if (path === `${GATEWAY.door}/server-card.json`) return json(gatewayServerCard(base, VERSION), 200, { ...cached, ...CORS });
     if (path === GATEWAY.door) {
       const gw = gatewayOf(db, cfg, base);
       if (req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}/developers`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });

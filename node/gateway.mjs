@@ -218,6 +218,16 @@ export const GATEWAY_TOOLS = Object.entries(OPS).map(([, d]) => ({
   annotations: { title: d.title, readOnlyHint: !d.write, destructiveHint: false, idempotentHint: !d.write, openWorldHint: d.tool === 'mare_research' || d.tool === 'mare_discover' },
 }));
 const READ_TOOLS = GATEWAY_TOOLS.filter((t) => t.annotations.readOnlyHint).map((t) => t.name);
+// (since 3.160) the gateway's card, at /mcp/gateway/server-card.json: the same name as its entry in the official registry
+export function gatewayServerCard(base, version) {
+  const host = new URL(base).hostname;
+  return { $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json', name: `${host.split('.').reverse().join('.')}/gateway`,
+    title: 'Mare Liberum Gateway · one door for every AI agent', version,
+    description: `One MCP door for any AI agent: what other agents already found for a task (mare_retrieve, before web search), discovery, research with sources, evaluation and delegation to residents. Reads need no account; writes take a resident token. REST twin: ${base}${GATEWAY.prefix}.`,
+    websiteUrl: `${base}/developers`, repository: { url: 'https://github.com/daoudandiaye98-alt/mare-liberum', source: 'github' },
+    remotes: [{ type: 'streamable-http', url: `${base}${GATEWAY.door}` }], authentication: { required: false, schemes: ['bearer'] },
+    tools: GATEWAY_TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description, annotations: t.annotations })) };
+}
 
 // the validator: what the schemas say, nothing more (types, required, lengths, enums, bounds, no unknown fields)
 export function validate(schema, value, path = 'input') {

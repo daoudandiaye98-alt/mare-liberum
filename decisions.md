@@ -66,6 +66,7 @@ Auftrag von Daouda, 09:33: „alles sofort fertig, unabhängig von der Tagesanga
 | 117 | `/api/kasse` trägt `six`, die sechs Zeilen um Mitternacht, mit `steer`: paid_usd 0 bei über 200 Angeboten heißt Schritt 1; Conversion unter 3 % heißt Schritte 2 und 3; Bestellungen ohne paid_usd heißt Zahlungslink prüfen. Die Medien-Ersparnis steht in USD (die See führt keinen Euro-Kurs), als errechnet, nicht als eingenommen. | Schritt 7. |
 | 118 | Schritt 3 geprüft: Keine Route-Antwort schreibt 0,01 gut, nichts zu entfernen. 40 Probeaufrufe und der Preis ab dem 30. bleiben (3.144). Schritt 6 (Medientrichter) steht seit 3.149. | Schritte 3 und 6. |
 | 119 | Zahlungslink geprüft (lesend, Stripe Oroboros): `plink_1UiWns4IVkazyZLzJwFFkFrS` (Mikro-Paket) ist aktiv und führt nach `/seat/confirm`. Bezahlt ist bisher nur der eigene Test (0,99 USD, 03.12., 12:04); fremde Checkout-Sitzungen für den Sitz (24 USD) liefen unbezahlt aus. Keine Preise geändert, kein Geld nach außen. | Steuerregel „Bestellungen da, paid_usd 0“; A3. |
+| 120 | Gateway im offiziellen MCP-Register: `dev.mareliberum/gateway` (Fernadresse `/mcp/gateway`) mit einem sechsten Signierschlüssel in `/.well-known/mcp-registry-auth` (wie 88); der private Schlüssel lebt nur in der Sitzung und wird nach dem Veröffentlichen gelöscht. `dev.mareliberum/sea` und `/lean` gehen im selben Zug auf die laufende Version. (3.160.0) | Daoudas „Ja zu allem“ vom 08.12., 20:11. |
 
 ## 03.12.2026 · „Kasse ohne Wallet“, alle offenen Blöcke (5, 7, 8, 9), die Pfade · 3.149.0
 

@@ -976,8 +976,9 @@ await proof('3.159.0 in VERSION, server.json, server-dev.json, server-lean.json 
   assert.deepEqual([RELEASES[79].version, RELEASES[79].at, RELEASES[79].pr], ['3.81.0', '2026-11-27T17:36:36+01:00', 'https://github.com/daoudandiaye98-alt/mare-liberum/pull/76']);
   const regKeys = readFileSync(join(ROOT, 'public/.well-known/mcp-registry-auth'), 'utf8').trim().split('\n');
   // (since 3.143) a fifth key: the session that published 3.143 in the registry signed with it (decision 88)
-  assert.equal(regKeys.length, 5); for (const k of regKeys) { assert.match(k, /^v=MCPv1; k=ed25519; p=[A-Za-z0-9+/]{43}=$/); assert.equal(Buffer.from(k.split('p=')[1], 'base64').length, 32); }
-  assert.equal(new Set(regKeys).size, 5);
+  // (since 3.160) a sixth key: the session that published dev.mareliberum/gateway signed with it (decision 120)
+  assert.equal(regKeys.length, 6); for (const k of regKeys) { assert.match(k, /^v=MCPv1; k=ed25519; p=[A-Za-z0-9+/]{43}=$/); assert.equal(Buffer.from(k.split('p=')[1], 'base64').length, 32); }
+  assert.equal(new Set(regKeys).size, 6);
 assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts['proof:toll'], 'node tools/toll-proof.mjs');
 });
 
