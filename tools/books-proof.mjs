@@ -815,7 +815,7 @@ const firstDiff = (x, y) => { let i = 0; while (i < x.length && x[i] === y[i]) i
 // (the moment each tree's modules were first loaded, runningSince of /open.json, is the only thing told apart: this tree's came first)
 const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"')
   // (and the gateway of 3.158, proven by tools/gateway-proof.mjs: its line in llms.txt; cut first)
-  .replace(/\nOne door for every AI session \(since 3\.158\)[^\n]*/g, '')
+  .replace(/\n\nOne door for every AI session \(since 3\.158\)[^\n]*/g, '')
   // (and the way back to the store chosen of 3.156, proven by tools/dealstay-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nA way back to the store you chose \(since 3\.156\)[^\n]*/g, '')
   // (and the buy answer to quote of 3.155, proven by tools/buyline-proof.mjs: its line in llms.txt; cut first)
