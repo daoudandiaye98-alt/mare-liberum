@@ -9,7 +9,7 @@
 # the names this server may hold a certificate for (asked by the server itself, from this machine only)
 http://127.0.0.1:8788 {
 	bind 127.0.0.1
-	@ours query domain=mareliberum.dev domain=www.mareliberum.dev domain=hz.mareliberum.dev
+	@ours query domain=mareliberum.dev domain=www.mareliberum.dev domain=hz.mareliberum.dev domain=gateway.mareliberum.dev
 	handle @ours {
 		respond 200
 	}
@@ -84,6 +84,15 @@ hz.mareliberum.dev {
 		root * /srv/mare/boot
 		header Cache-Control "no-store"
 		file_server
+	}
+	import sea
+}
+
+# (since 3.158) the gateway's own name: the node maps / to the developer page, /mcp to the gateway door and /api/<op> to
+# /api/v1/<op> (node/gateway.mjs); the certificate is fetched the first time the name is asked for, once its DNS points here
+gateway.mareliberum.dev {
+	tls {
+		on_demand
 	}
 	import sea
 }

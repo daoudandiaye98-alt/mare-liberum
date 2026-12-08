@@ -166,7 +166,10 @@ await proof('every /r/ answer without Jina\'s headers equals origin/main (Markdo
 await proof('/mcp/app equals origin/main (GET, initialize, tools/list, tools/call read_page)', async () => {
   const ip = fresh(), rpc = (method, params) => ({ method: 'POST', accept: 'application/json, text/event-stream', ip, body: { jsonrpc: '2.0', id: 1, method, ...(params ? { params } : {}) } });
   same(await node.call('/mcp/app', { ip, accept: 'application/json' }), await ref.call('/mcp/app', { ip, accept: 'application/json' }), 'GET /mcp/app');
-  for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'reader-proof', version: '1' } }], ['tools/list', null], ['tools/call', { name: 'read_page', arguments: { url: `${P}/handbook` } }]]) same(await node.call('/mcp/app', rpc(m, p)), await ref.call('/mcp/app', rpc(m, p)), `/mcp/app ${m}`);
+  for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'reader-proof', version: '1' } }], ['tools/list', null]]) same(await node.call('/mcp/app', rpc(m, p)), await ref.call('/mcp/app', rpc(m, p)), `/mcp/app ${m}`);
+  // (since 3.158) read_page at the app door reads the page again instead of the crawler note; status and headers as before
+  const call = rpc('tools/call', { name: 'read_page', arguments: { url: `${P}/handbook` } }), a = await node.call('/mcp/app', call), b = await ref.call('/mcp/app', call);
+  assert.equal(a.status, b.status, '/mcp/app read_page status'); assert.ok(!/crawlers read the sea itself/.test(a.text), 'the app door reads the page'); assert.match(a.text, /Harbour handbook/, 'the page itself');
 });
 
 console.log('Jina-style: the headers of Jina Reader on /r/');
