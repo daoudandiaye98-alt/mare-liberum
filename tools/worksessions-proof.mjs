@@ -17,6 +17,7 @@ import { immune } from '../node/immune.mjs';
 import { WORK, WORK_LADDER, WORK_TEXT, FAMILIES, clientFamily } from '../node/open.mjs';
 import { createTally } from '../node/worktally.mjs';
 import { createHosted, parseHosted, prefixesOfFeed, hostedIn, prefixOf } from '../node/hosted.mjs';
+import { brainCompact, roiOf } from '../node/compact.mjs';
 
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 5).join('\n       ')}`); } };
@@ -125,8 +126,32 @@ await proof('a tool called at the gateway and a task at its REST face open sessi
 });
 await proof('only counts are written: work:<day> holds numbers, no key, no address, no session id', async () => {
   await sea().flushOpen(); const day = new Date().toISOString().slice(0, 10), kept = await kv.get(`work:${day}`);
-  for (const [k, v] of Object.entries(kept)) { assert.equal(typeof v, 'number', k); assert.match(k, /^(sessions|hosted|f:[a-z-]+|d:(mcp|app|lean|gateway|a2a|http))$/, k); }
+  for (const [k, v] of Object.entries(kept)) { assert.equal(typeof v, 'number', k); assert.match(k, /^(sessions|hosted|f:[a-z-]+|d:(mcp|app|lean|gateway|reader|a2a|http))$/, k); }
   const all = JSON.stringify(kept); for (const x of ['160.79.104', '203.0.113', 'ms1.', 'net-']) assert.ok(!all.includes(x), x);
+});
+
+console.log('3.162: the reader with a task, /sessions, and what a short answer is worth');
+await proof('a page read through the reader with a task (q=) opens a session under the door reader; without a task it is no session', async () => {
+  const d0 = await today();
+  await call('/r/https://example.com/?q=read+the+example+page', { ip: '203.0.113.90', ua: 'reader-agent/1.0' });
+  await call('/r/https://example.com/', { ip: '203.0.113.91', ua: 'reader-agent/1.0' });
+  const d1 = await today(); assert.equal(d1.sessions - d0.sessions, 1); assert.equal((d1.doors.reader || 0) - (d0.doors.reader || 0), 1, JSON.stringify(d1.doors));
+});
+await proof('/sessions and /sessions.json: the count alone as data, its groups, the ladder, the rules, tasks apart, no address', async () => {
+  for (const p of ['/sessions', '/sessions.json']) {
+    const r = await call(p, { ip: '198.18.9.3' }); assert.equal(r.status, 200, p); assert.match(r.headers.get('content-type'), /json/); const j = JSON.parse(r.text);
+    assert.ok(j.today > 100_000, `${j.today}`); assert.ok(j.hosted_today >= 70); assert.deepEqual(j.ladder.map((x) => x.sessions), WORK_LADDER);
+    assert.ok('muse' in j.by_family && 'claude-ai' in j.by_family); assert.ok(j.by_door_today.gateway >= 2 && j.by_door_today.reader >= 1, JSON.stringify(j.by_door_today));
+    assert.match(j.rules.ceiling, /No ceiling/); assert.match(j.tasks.what, /never added to sessions/);
+    for (const x of ['160.79.104', '203.0.113', 'ms1.']) assert.ok(!r.text.includes(x), x);
+  }
+});
+await proof('the short answer of the brain says what it is worth: free, how the first pathway\'s reports went (unproven below 3), the modelled range a confirmed place spares', () => {
+  const b = brainCompact({ task: 'compare prices running shoes', paths: [{ id: '5ba4310391f8b3', to: 'https://shop.example.com/a', title: 'A shoe', worked: 61, failed: 4, walks: 79 }] }, { base: 'https://mare.test' });
+  assert.deepEqual(b.roi.cost_usd, 0); assert.equal(b.roi.reports, '61 of 65 reports worked (94 %)'); assert.deepEqual([b.roi.spares_tokens.low, b.roi.spares_tokens.mid, b.roi.spares_tokens.high], [5000, 15000, 40000]); assert.equal(b.roi.spares_tokens.modelled, true);
+  assert.equal(roiOf({ worked: 1, failed: 0 }, 'https://mare.test').reports, 'unproven: 1 report so far, fewer than 3'); assert.equal(roiOf({}, 'https://mare.test').reports, 'unproven: 0 reports so far, fewer than 3');
+  assert.ok(Object.keys(b).indexOf('roi') > Object.keys(b).indexOf('next'), 'after the next step');
+  assert.ok(JSON.stringify(b).length < 1400, 'still short');
 });
 
 console.log('the numbers on /open.json, the list of hosted networks, the start block');
@@ -178,6 +203,9 @@ if (!process.argv.includes('--no-controls')) {
     ['the gateway not counted', 'node/core.mjs', "if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'gateway', wk.net, wk.hosted, wk.also);", ''],
     ['the session id written into the books', 'node/open.mjs', "if (hosted) b.hosted = (b.hosted || 0) + 1;", "if (hosted) { b.hosted = (b.hosted || 0) + 1; b[`k:${key}`] = 1; }"],
     ['the start block gone from llms.txt', 'site/llms.txt', '1. Ask the sea first: GET https://mareliberum.dev/brain?q=', '1. Search the web first: GET https://mareliberum.dev/brain?q='],
+    ['a reader call without a task counted', 'node/core.mjs', "let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || (path.startsWith('/rate/') ? path : '');", "let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || (path.startsWith('/rate/') || path.startsWith('/r/') ? path : '');"],
+    ['a rate named below 3 reports', 'node/compact.mjs', 'reports: n >= ROI.minReports ?', 'reports: n >= 1 ?'],
+    ['tasks added to sessions', 'node/sessions.mjs', 'today: w.today, yesterday', 'today: w.today + (open.brain?.questions || 0), yesterday'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-work-ctl-'));

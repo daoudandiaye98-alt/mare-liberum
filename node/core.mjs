@@ -73,6 +73,7 @@ import { openTools } from './opentools.mjs';
 import { netKey } from './guard.mjs';
 import { createGateway, gatewayPathOf, gatewayServerCard, GATEWAY } from './gateway.mjs';
 import { createHosted } from './hosted.mjs';
+import { sessionsOf as workSessionsOf } from './sessions.mjs';
 import { developersPage, integrationPage, gatewayDashboard } from './gateway-pages.mjs';
 import { createFair, withReceipt, fairSwitch, fairData, fairPage, receiptJson, receiptPage, FAIR, usd6 } from './fair.mjs';
 import { engineOn } from './engine.mjs';
@@ -943,7 +944,7 @@ const withSid = (res, sid) => { if (!sid || !res?.headers) return res; try { res
 // callers that never open a working session: a person in a browser, a registry, the house agent (and, by ctx, the sea's
 // own calls and crawlers); the doors where a task makes one over HTTP
 const NOT_WORK = new Set(['browser', 'registry', 'resident']);
-const WORK_PATH = /^\/(ask|decide|brain|think|route|route\.json|doors|lay|brain\/(thinking|market)(\.json)?)$|^\/rate\/|^\/api\/v1\/(discover|context|research|dispatch|evaluate|submit)$/;
+const WORK_PATH = /^\/(ask|decide|brain|think|route|route\.json|doors|lay|brain\/(thinking|market)(\.json)?)$|^\/rate\/|^\/api\/v1\/(discover|context|research|dispatch|evaluate|submit)$|^\/r\/./;
 // an A2A message that carries a task: text or data in its parts
 const a2aTask = (m) => (m?.method === 'message/send' || m?.method === 'SendMessage') && Array.isArray(m.params?.message?.parts) && m.params.message.parts.some((x) => (typeof x?.text === 'string' && x.text.trim()) || (x?.data && typeof x.data === 'object'));
 // the working sessions an MCP message makes: a client that connects names itself; the first tool it calls opens its session
@@ -3121,7 +3122,8 @@ async function handleOne(req, db, cfg = {}) {
     const sp = url.searchParams, gw = path.startsWith('/api/v1/'); let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || (path.startsWith('/rate/') ? path : '');
     // (since 3.161) a call of the gateway's REST face with a task in its body counts too, under the door gateway
     if (!task && req.method === 'POST') { try { const b = await req.clone().json(); task = b?.q || b?.task || b?.need || b?.query || (gw && (b?.urls || b?.url || b?.result || b?.output || b?.kind) ? 'body' : ''); } catch {} }
-    if (String(task || '').trim()) sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), gw ? 'gateway' : 'http', workNet(ip));
+    // (since 3.162) the reader counts only with a task (q=), as the start block asks: a page read without one is no session
+    if (String(task || '').trim()) sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), gw ? 'gateway' : path.startsWith('/r/') ? 'reader' : 'http', workNet(ip));
   }
   // a read of a listing (/site/<domain>, an entry) by an AI crawler, a search engine or an assistant counts once its answer is known (node/attention.mjs)
   const att = req.method === 'GET' ? attentionOf(db, cfg).hook(path, who, ip) : null;
@@ -5113,12 +5115,15 @@ async function handleOne(req, db, cfg = {}) {
     }
     // every number of the sea in public (node/open.mjs): the page, its data, the days as CSV, and the badge of what was spared
     const fresh = cfg.openMemoMs ?? OPEN.memoMs;
-    if (/^\/(open(\.json|\/visits\.csv)?|savings(\.csv|\/badge\.svg))$/.test(path) && req.method === 'GET') {
+    if (/^\/(open(\.json|\/visits\.csv)?|savings(\.csv|\/badge\.svg)|sessions(\.json)?)$/.test(path) && req.method === 'GET') {
       const hdr = { 'cache-control': 'public, max-age=60, s-maxage=60', ...CORS }, file = (name) => ({ 'content-type': 'text/csv; charset=utf-8; header=present', 'content-disposition': `inline; filename="${name}"`, 'x-robots-tag': 'noindex', ...hdr });
       if (path === '/savings/badge.svg') { const s = await memoOf(sea, 'savings', () => sea.savings(), fresh), m = fmtN(s?.engine?.measuredBy?.markdown ?? s?.hero?.measured ?? 0); return new Response(badgeSvg(SAVINGS_BADGE.label, m, `${SAVINGS_BADGE.title}: ${m}`), { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=300, s-maxage=300', ...CORS } }); }
       if (path === '/savings.csv') return new Response(savingsCsv((await memoOf(sea, 'savings:400', () => sea.savings({ days: 400 }), fresh)).daily), { headers: file('mare-liberum-savings.csv') });
       if (path === '/open/visits.csv') return new Response(visitsCsv(await memoOf(sea, 'census:40', () => sea.censusDays(OPEN.csvDays), fresh)), { headers: file('mare-liberum-visits.csv') });
       const v = await memoOf(sea, 'open', () => openOf({ sea, ledger: ledgerOf(cfg), version: VERSION, base, tools: [...TOOL_NAMES], toll: () => tollOf(db, cfg).totals(), tollOn: tollShown(cfg), poppy: () => poppyToday(cfg.kv, new Date().toISOString().slice(0, 10)), arrivals: () => arrivalsOf(cfg.kv || db.kv)?.stats() }), fresh);
+      // (since 3.162) /sessions: the number to steer by alone, as data, with its groups (families, doors, hosted), the ladder and
+      // the rules it is counted by; the tasks the brain was asked are named apart (a session can bring many tasks)
+      if (path === '/sessions' || path === '/sessions.json') return ajson(workSessionsOf(v, base), 200, { ...hdr, 'x-robots-tag': 'noindex' });
       // (since 3.120) the open page links every page of the open index (node/indexhub.mjs): / → /open → /index/<n> → an entry
       return path === '/open.json' ? ajson(v, 200, { ...hdr, 'x-robots-tag': 'noindex' }) : html(openPage(base, v, hubsOnOpen((await db('mare_pages_count', {}).catch(() => ({ count: 0 }))).count)), 60);
     }
