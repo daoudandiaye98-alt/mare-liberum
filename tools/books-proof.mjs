@@ -1112,7 +1112,7 @@ const BREAK = [
   ['the facilitator asked every pass', 'node/books.mjs', "if (!probe || !facilitator || now() - lastProbe < probeMs) return;", "if (!probe || !facilitator) return;"],
   ['the privacy notice without its legal basis', 'node/legal.mjs', ' Rechtsgrundlage: Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 147 AO. Jeder Eintrag', ' Jeder Eintrag'],
   ['the privacy notice without the source of the addresses', 'node/legal.mjs', ' The wallet addresses and transactions come from the blockchain, where they are public anyway; we collect nothing from you for it.', ''],
-  ['an answer of /mcp/app changed (a tool more on the app door)', 'node/core.mjs', "const APP_TOOLS = new Set(['think', 'rate_path',", "const APP_TOOLS = new Set(['think', 'find', 'rate_path',"],
+  ['an answer of /mcp/app changed (a tool more on the app door)', 'node/core.mjs', "const APP_TOOLS = new Set(['think', 'read_page',", "const APP_TOOLS = new Set(['think', 'find', 'read_page',"],
 ];
 let caught = 0;
 if (CONTROLS) {

@@ -293,7 +293,10 @@ await proof('MCP: the full endpoint has the route tool, the directory endpoint k
   const list = await call('POST', '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/list' });
   assert.ok(list.j.result.tools.some((t) => t.name === 'route'));
   const app = await call('POST', '/mcp/app', { jsonrpc: '2.0', id: 2, method: 'tools/list' });
-  assert.deepEqual(app.j.result.tools.map((t) => t.name).sort(), ['answers', 'ask', 'check_site', 'decide', 'get', 'lay_path', 'mind', 'mind_add', 'mind_new', 'rate_path', 'read_page', 'search', 'stats', 'think']);
+  // since 3.155.1: the app door lists the five read-only tools of the least-privilege ChatGPT app (#177, 5 Dec), and every one
+  // of them says it is read-only; a tool more or a tool that writes is a change of the reviewed list and fails here.
+  assert.deepEqual(app.j.result.tools.map((t) => t.name).sort(), ['get', 'read_page', 'search', 'stats', 'think']);
+  for (const t of app.j.result.tools) assert.equal(t.annotations?.readOnlyHint, true, `${t.name} on the app door is read-only`);
   const c = await call('POST', '/mcp', { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'route', arguments: { q: 'eur to usd exchange rate' } } });
   assert.equal(c.j.result.structuredContent.doors[0].id, 'frankfurter');
   const th = await call('POST', '/mcp/app', { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'think', arguments: { task: 'weather in Tokyo tomorrow' } } });
