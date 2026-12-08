@@ -7,6 +7,7 @@
 // The full answers stay as they were (the house agent and other programs parse them): nothing here changes them.
 import { cleanUrl } from './lean.mjs';
 import { decodeVia } from './via.mjs';
+import { SAVE } from './areas.mjs';
 
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
 const cut = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
@@ -38,6 +39,16 @@ const reasonOf = (p) => {
   if (!confirmed(p)) parts.unshift('not confirmed yet');
   return parts.join('; ');
 };
+// (since 3.162) what the short answer is worth to the agent that asked, in one object: asking cost nothing; how the first
+// pathway's reports went (fewer than 3 reports: unproven, the rule of Note 10, no rate is named); what a confirmed place
+// spares against searching the web, the modelled range of node/areas.mjs (SAVE.per.path) with its source page. A range,
+// never a promise: the measured savings stand on /savings
+export const ROI = Object.freeze({ minReports: 3 });
+export function roiOf(p, b) {
+  const w = Number(p?.worked) || 0, f = Number(p?.failed) || 0, n = w + f, [low, mid, high] = SAVE.per.path.tokens;
+  return { cost_usd: 0, reports: n >= ROI.minReports ? `${w} of ${n} reports worked (${Math.round((w / n) * 100)} %)` : `unproven: ${n} report${n === 1 ? '' : 's'} so far, fewer than ${ROI.minReports}`,
+    spares_tokens: { low, mid, high, modelled: true, what: 'a confirmed place for the task instead of searching the web', basis: `${b}/savings` } };
+}
 // r: the brain's own answer (node/brain.mjs, think), before its addresses are made /via/ addresses
 export function brainCompact(r, { base }) {
   const b = String(base || '').replace(/\/+$/, ''), q = r?.task || '';
@@ -48,7 +59,7 @@ export function brainCompact(r, { base }) {
   const paths = pick.map((p) => ({ go: `${b}/go/${p.id}`, site: hostOf(p.to) || undefined, title: cut(p.title || p.task, COMPACT.title) || undefined, why: reasonOf(p) }));
   if (paths.length) {
     const first = pick[0];
-    return { task: q, paths, next: `Open ${b}/go/${first.id} (the walk is counted and makes the path stronger). After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, full };
+    return { task: q, paths, next: `Open ${b}/go/${first.id} (the walk is counted and makes the path stronger). After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, roi: roiOf(first, b), full };
   }
   // no pathway yet: the doors that answer this kind of task (public APIs and search links, filled with its words). An API
   // is called as it is (its address leads through the sea, like in the full answer); a search link has its go link

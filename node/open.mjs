@@ -46,7 +46,8 @@ export const COSTS = [{ what: 'the server: one Hetzner CX23 (2 vCPU, 4 GB) behin
 // then the page says how long this node has run it. No day is written before it happened.
 const REPO = 'https://github.com/daoudandiaye98-alt/mare-liberum';
 export const RELEASES = [
-  ['3.161.0', null, null, "the working-session count without a ceiling (it can only undercount: about 9 MB for 5 million callers), a session id at initialize on /mcp, /mcp/lean and /mcp/gateway (Mcp-Session-Id, signed by the node for one day) so that each conversation of a hosted assistant counts as its own session (up to 10,000 a network from the networks a provider publishes itself, config/hosted-ranges.json; 3 a network elsewhere), the gateway's tool and REST calls in the count, Meta Muse as a family, the ladder from 100 to 5,000,000 on /open.json, and the start block of llms.txt: ask the sea first, then the path, then the report, with Muse's own setup sentence"],
+  ['3.162.0', null, null, "/sessions and /sessions.json (the count of working sessions alone as data: families, doors, the ladder, the rules, tasks apart and never added), the reader with a task (q=) in the count under the door reader, roi in every short answer of the brain (free; how the reports went, unproven below 3; the modelled range of tokens a confirmed place spares), and the tally of the day kept at the tide and read back at the start, so a restart of the node does not count a caller twice"],
+  ['3.161.0', '2026-12-08T22:30:36+01:00', 188, "the working-session count without a ceiling (it can only undercount: about 9 MB for 5 million callers), a session id at initialize on /mcp, /mcp/lean and /mcp/gateway (Mcp-Session-Id, signed by the node for one day) so that each conversation of a hosted assistant counts as its own session (up to 10,000 a network from the networks a provider publishes itself, config/hosted-ranges.json; 3 a network elsewhere), the gateway's tool and REST calls in the count, Meta Muse as a family, the ladder from 100 to 5,000,000 on /open.json, and the start block of llms.txt: ask the sea first, then the path, then the report, with Muse's own setup sentence"],
   ['3.160.0', '2026-12-08T21:31:26+01:00', 187, "the gateway in the official MCP registry and code without GitHub: a sixth key in /.well-known/mcp-registry-auth lets this release publish dev.mareliberum/gateway (remote /mcp/gateway, its own card at /mcp/gateway/server-card.json) and bring dev.mareliberum/sea and /lean to the running version (decision 120); the server keeps its own copy of the code (the whole history of main) and takes signed git bundles at POST /_ship on hz (up to 64 MB), checked by the node and again by the updater against keys only the owner of the database makes valid (mare_ship.keys, at most seven days); the newer of GitHub's main and a shipment is built, and without GitHub the server builds from its copy (tools/ship.mjs, decision 121)"],
   ['3.159.0', '2026-12-08T21:05:16+01:00', 186, 'the line for assistants on /earn and an empty /jobs (Lotse-Werft 2): both answers now also carry connect, the door an assistant connects to (/mcp with all tools, /mcp/lean with 4, the gateway /mcp/gateway, setup at /developers), and the smallest paid step, 50 pages of the reader for 0.05 USDC in one request (POST /reader/credit, x402), or without a wallet the checkout link for the person; the sum comes from the reader credit\'s own terms'],
   ['3.158.0', '2026-12-08T20:05:21+01:00', 185, "the gateway, one door for every AI session: /mcp/gateway (eight tools: mare_discover, mare_retrieve, mare_research, mare_delegate, mare_evaluate, mare_submit, mare_identity, mare_register) and /api/v1 (one envelope, request ids, strict schemas, limits, idempotency, OpenAPI 3.1) in front of the sea's own tools; writes need a resident token, money needs consent, delegation stops at two levels, nothing becomes verified through its author; copy-ready setup for OpenAI, Claude and every MCP client on /developers, open numbers on /gateway, the host gateway.mareliberum.dev; and the app door /mcp/app reads the page it is asked for again"],
@@ -327,8 +328,12 @@ export function createOpen(h) {
   // the working sessions of the day: who they are stays in memory (salted keys, gone at the end of the day); the counts
   // wait for the tide
   // (since 3.161) the keys of the day sit in a tally without a ceiling (node/worktally.mjs); the names stay a small Map
-  let wday = '', wtally = createTally({ netSteps: WORK.perNet }), wnames = new Map(), wpend = {};
-  const roll = () => { const d = now().slice(0, 10); if (d !== wday) { wday = d; wtally = createTally({ netSteps: WORK.perNet }); wnames = new Map(); } return d; };
+  let wday = '', wtally = createTally({ netSteps: WORK.perNet }), wnames = new Map(), wpend = {}, wkept = 0;
+  const roll = () => { const d = now().slice(0, 10); if (d !== wday) { wday = d; wtally = createTally({ netSteps: WORK.perNet }); wnames = new Map(); wkept = 0; } return d; };
+  // (since 3.162) every release restarts the node: the tally of the day is kept with the counts (at the tide, tally:<day>, on the
+  // node's own disk, never in the database) and read back when the node starts, so a caller of the morning is not counted again.
+  // What was counted after the last tide is lost from the counts and from the tally alike: it can be counted once more, never twice
+  const resumed = (async () => { try { const d = roll(), k = await kv.get(`tally:${d}`); if (k && wday === d && wtally.size === 0) { wtally = createTally({ netSteps: WORK.perNet }, k); wkept = wtally.size; } } catch {} })();
   return {
     // the name a client gave when it connected (the family it belongs to, or 'own' for the sea's own proofs); the sea's own
     // marker is always kept, a family name only while the day holds fewer than WORK.names of them
@@ -347,7 +352,9 @@ export function createOpen(h) {
       return true;
     },
     // what the tally of the day holds in memory (bytes, layers): no address, no key
-    workTally() { roll(); return { bytes: wtally.bytes, layers: wtally.layers }; },
+    workTally() { roll(); return { bytes: wtally.bytes, layers: wtally.layers, kept: wkept }; },
+    // (since 3.162) for the proofs: wait until the kept tally of the day is read back
+    workResumed() { return resumed; },
     // the working sessions of the last days, oldest first; days before the count began say so
     async workDays(count = OPEN.days) {
       const days = dayList(count), [since, ...got] = await Promise.all([kv.get('work:since'), ...days.map((d) => kv.get(`work:${d}`))]);
@@ -363,9 +370,11 @@ export function createOpen(h) {
       b[k] = (b[k] || 0) + 1;
     },
     async flushOpen() {
-      const p = pend, w = wpend; pend = {}; wpend = {};
+      await resumed; const p = pend, w = wpend; pend = {}; wpend = {};
+      const keep = wtally.size !== wkept ? { d: wday, copy: wtally.copy(), n: wtally.size } : null;
       for (const [d, b] of Object.entries(p)) await update(`mcp:${d}`, 45 * DAY, (cur) => add(cur, b), () => true);
       for (const [d, b] of Object.entries(w)) await update(`work:${d}`, 400 * DAY, (cur) => add(cur, b), () => true);
+      if (keep) { await kv.set(`tally:${keep.d}`, keep.copy, 2 * DAY); wkept = keep.n; }
       if (!(await kv.get('mcp:since'))) await kv.set('mcp:since', now().slice(0, 10), 4000 * DAY);
       if (!(await kv.get('work:since'))) await kv.set('work:since', now().slice(0, 10), 4000 * DAY);
       return Object.keys(p).length + Object.keys(w).length;
