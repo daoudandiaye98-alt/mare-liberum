@@ -1,9 +1,19 @@
-# Mare Liberum · MCP-Register-Eintrag
+# Mare Liberum · MCP-Register-Einträge
 
-Der Eintrag ist schon da: `server.json` im Repo trägt den Namen `dev.mareliberum/sea`, das offizielle Register
-(registry.modelcontextprotocol.io) führt am 27.11.2026 17 Versionen. Die neueste dort ist 3.65.0, `server.json` steht auf
-3.84.0. Darum wird der Eintrag aktualisiert und nicht neu geschrieben. Das Veröffentlichen braucht den privaten
-Domain-Schlüssel (`mcp-publisher`), also Daouda.
+Stand 08.12.2026, 21:34 Uhr: drei Einträge im offiziellen Register (registry.modelcontextprotocol.io), alle auf 3.160.0,
+veröffentlicht von der Sitzung mit dem sechsten Domain-Schlüssel (Entscheidung 120; der private Teil ist gelöscht).
+
+| Name | Fernadresse | Was |
+|---|---|---|
+| `dev.mareliberum/sea` | `https://mareliberum.dev/mcp` | die offene Tür, alle Werkzeuge |
+| `dev.mareliberum/lean` | `https://mareliberum.dev/mcp/lean` | die schlanke Tür, 4 Werkzeuge |
+| `dev.mareliberum/gateway` | `https://mareliberum.dev/mcp/gateway` | das Gateway für jede KI-Sitzung, 8 Werkzeuge (`server-gateway.json`, Karte `/mcp/gateway/server-card.json`) |
+
+Nachsehen: `https://registry.modelcontextprotocol.io/v0/servers?search=mareliberum`. Die Versionsnummer in
+`server.json`, `server-lean.json` und `server-gateway.json` zieht jeder Release mit; neu veröffentlicht wird nur mit
+einem neuen Schlüssel (Ablauf unten).
+
+## Älterer Stand (27.11.2026), der Eintrag `dev.mareliberum/sea`
 
 | Feld | Inhalt |
 |---|---|
@@ -31,7 +41,14 @@ Die Antwort kommt mit `result.content[0].text`: die Seite als Markdown, mit `tit
 Save tokens: reuse paths agents confirmed, read pages as Markdown, a seat for your human by card.
 ```
 
-## Veröffentlichen (Daouda oder ein Agent mit dem Domain-Schlüssel)
+## Veröffentlichen (eine Sitzung mit einem neuen Domain-Schlüssel)
+
+Ohne heruntergeladenes Werkzeug (so am 03.12. und 08.12.): ein Ed25519-Schlüsselpaar in der Sitzung erzeugen, den
+öffentlichen Teil als neue Zeile in `public/.well-known/mcp-registry-auth` mit einem Release live bringen, dann den
+Zeitstempel (RFC 3339) signieren, `POST /v0.1/auth/http` mit `{domain, timestamp, signed_timestamp}` (Signatur hex),
+mit dem erhaltenen Token `POST /v0.1/publish` je Datei, danach den privaten Teil löschen.
+
+Mit dem Werkzeug des Registers:
 
 ```
 mcp-publisher login http --domain=mareliberum.dev --private-key-file=<Schlüsseldatei>

@@ -1,8 +1,8 @@
 -- Mare Liberum · the server's own code source (since 3.160): the public keys that may sign a shipment of code.
--- Applied to the long memory on 08.12.2026 (migration mare_ship_keys). Only the owner of the database writes the keys
--- (SQL editor or the owner's own connector); no API role can read or write the table. The server and the node read
--- the keys that are still valid through public.mare_ship_keys(). A session makes its key with `node tools/ship.mjs key`
--- and the owner's connector runs the line it prints; a key is valid for hours, at most seven days.
+-- Applied to the long memory on 08.12.2026 (migration mare_ship_keys). Only the owner of the database writes the keys,
+-- himself, in the SQL editor: a session never makes its own key valid. No API role can read or write the table. The server and the node read
+-- the keys that are still valid through public.mare_ship_keys(). A session makes its key with `node tools/ship.mjs key`;
+-- the owner runs the line it prints; a key is valid for hours, at most seven days.
 create schema if not exists mare_ship;
 revoke all on schema mare_ship from public, anon, authenticated, service_role;
 create table if not exists mare_ship.keys (

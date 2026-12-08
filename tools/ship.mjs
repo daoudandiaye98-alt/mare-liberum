@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Mare Liberum · send code to the server without GitHub (since 3.160; the door is node/ship.mjs, the updater deploy/update.sh)
 //   node tools/ship.mjs key [hours]   a key of this session (Ed25519, private half in ~/.mare-ship, mode 600, never printed);
-//                                     prints the public half and the line the owner of the database runs to make it valid
+//                                     prints the public half and the line the owner of the database runs himself to make it
+//                                     valid (in the Supabase SQL editor; a session never makes its own key valid)
 //                                     (at most 168 hours; 6 when no hours are given)
 //   node tools/ship.mjs send          bundles HEAD as refs/ship/main (only what the server lacks), signs it and sends it
 //   node tools/ship.mjs status        what the door and the server say now
