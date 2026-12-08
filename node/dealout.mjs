@@ -16,6 +16,9 @@
 //   buy      (since 3.133) the buy pages (/buy/<need>) send the same beacon with the door buy from their own address, and say
 //            whether the link was a checkout link (node/buystep.mjs); counted by the same rule, apart by door (from.deal,
 //            from.buy) and by kind (checkout); a beacon's door must be the page it came from
+//   verdict  (since 3.156) the price check page also sends the word of its verdict (cheaper-elsewhere, lowest-found …), one of
+//            a fixed list, and a click on the page checked itself (place 0) is counted apart: today.by_verdict and
+//            today.page_checked say whether people go to a store after a check, and to which one, by what the check found
 // This module imports only the network key of the guard; nothing leads to the flow or to the commission.
 import { createHmac, randomBytes } from 'node:crypto';
 import { netKey } from './guard.mjs';
@@ -35,9 +38,11 @@ export const DEAL_OUT = Object.freeze({
   days: 7,
   // at most this many network clicks a day are held in memory; past that no more clicks are counted that day
   limit: 50000,
+  // (since 3.156) the words of a check's verdict a beacon of the price check page may name (node/deal.mjs); any other word is dropped
+  words: Object.freeze(['cheaper-elsewhere', 'lowest-found', 'offers-found', 'no-comparison', 'nothing-to-compare']),
 });
 
-export const DEAL_OUT_RULE = 'A click on a store link of the price check page for people (GET /deal?url=… opened in a browser) or of a buy page (/buy/<need>, since 3.133) is counted by the store\'s host, the page it came from, whether it was the button on top or a checkout link, and the UTC day: once per network, page kind, store and day, sent by the page itself as a beacon to POST /out. The link is the store\'s own and unchanged, no redirect; the address, the product page and anything about the person are never kept.';
+export const DEAL_OUT_RULE = 'A click on a store link of the price check page for people (GET /deal?url=… opened in a browser) or of a buy page (/buy/<need>, since 3.133) is counted by the store\'s host, the page it came from, whether it was the button on top or a checkout link, the word of the check\'s verdict (since 3.156), and the UTC day: once per network, page kind, store and day, sent by the page itself as a beacon to POST /out. The link is the store\'s own and unchanged, no redirect; the address, the product page and anything about the person are never kept.';
 
 const HOST = /^(?=.{3,120}$)[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)+$/;
 
@@ -67,10 +72,12 @@ export function outOf(text) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const door = String(o.door || ''), host = String(o.host || '').toLowerCase().replace(/^www\./, ''), rank = Number(o.rank);
   if (!DEAL_OUT.doors.includes(door) || !HOST.test(host) || !Number.isInteger(rank) || rank < 0 || rank > DEAL_OUT.maxRank) return null;
-  return { door, host, rank, top: o.top === true, checkout: o.kind === 'checkout' };
+  // (since 3.156) the verdict's word only from the fixed list and only from the price check page; anything else is no word
+  const word = door === 'deal' && DEAL_OUT.words.includes(o.word) ? o.word : null;
+  return { door, host, rank, top: o.top === true, checkout: o.kind === 'checkout', word };
 }
 
-const blank = () => ({ clicks: 0, top: 0, other: 0, deal: 0, buy: 0, checkout: 0, hosts: {} });
+const blank = () => ({ clicks: 0, top: 0, other: 0, deal: 0, buy: 0, checkout: 0, page: 0, words: {}, hosts: {} });
 const mergeDay = (a, b) => {
   const o = blank();
   for (const src of [a, b]) {
@@ -78,6 +85,8 @@ const mergeDay = (a, b) => {
     o.clicks += Number(src.clicks) || 0; o.top += Number(src.top) || 0; o.other += Number(src.other) || 0;
     // a day kept before 3.133 knew only the price check page: its clicks count as clicks from there
     o.deal += src.deal == null && src.buy == null ? Number(src.clicks) || 0 : Number(src.deal) || 0; o.buy += Number(src.buy) || 0; o.checkout += Number(src.checkout) || 0;
+    o.page += Number(src.page) || 0;
+    for (const [w, n] of Object.entries(src.words || {})) if (DEAL_OUT.words.includes(w) && Number(n) > 0) o.words[w] = (o.words[w] || 0) + Number(n);
     for (const [h, n] of Object.entries(src.hosts || {})) if (HOST.test(h) && Number(n) > 0 && (h in o.hosts || Object.keys(o.hosts).length < DEAL_OUT.hosts)) o.hosts[h] = (o.hosts[h] || 0) + Number(n);
   }
   return o;
@@ -113,6 +122,9 @@ export function createDealOut(kv, { now = () => new Date().toISOString(), key = 
       b.clicks += 1; if (o.top) b.top += 1; else b.other += 1;
       if (o.door === 'buy') b.buy += 1; else b.deal += 1;
       if (o.checkout) b.checkout += 1;
+      // (since 3.156) the verdict the click followed, and a click on the page checked itself (place 0 of the price check page)
+      if (o.word) b.words[o.word] = (b.words[o.word] || 0) + 1;
+      if (o.door === 'deal' && o.rank === 0) b.page += 1;
       b.hosts[o.host] = (b.hosts[o.host] || 0) + 1;
       flush();
       return true;
@@ -124,7 +136,7 @@ export function createDealOut(kv, { now = () => new Date().toISOString(), key = 
       const got = await Promise.all(days.map((d) => Promise.resolve(kv?.get(dayKey(d))).catch(() => null)));
       const per = days.map((d, i) => mergeDay(got[i], pend[d]));
       return {
-        today: { clicks: per[0].clicks, first_offer: per[0].top, other: per[0].other, from: { deal: per[0].deal, buy: per[0].buy }, checkout: per[0].checkout, stores: busiest(per[0].hosts, 10) },
+        today: { clicks: per[0].clicks, first_offer: per[0].top, other: per[0].other, from: { deal: per[0].deal, buy: per[0].buy }, checkout: per[0].checkout, page_checked: per[0].page, by_verdict: { ...per[0].words }, stores: busiest(per[0].hosts, 10) },
         last_7_days: { clicks: per.reduce((s, x) => s + x.clicks, 0), days: days.map((d, i) => ({ day: d, clicks: per[i].clicks })) },
         line: outLine(per[0]), rule: DEAL_OUT_RULE,
       };
