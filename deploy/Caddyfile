@@ -34,7 +34,7 @@ http://127.0.0.1:8788 {
 	# every answer tells agents where the paid paths go; the node says it itself, Caddy adds it to the files it serves
 	header ?X-Agent-Hint "paid paths go through /via/, see /via/howto"
 	# a request carries at most a megabyte (the node says the same)
-	# every body up to 1 MB, but a signed code bundle on the working host (since 3.161, node/ship.mjs)
+	# every body up to 1 MB, but a signed code bundle on the working host (since 3.160, node/ship.mjs)
 	@small {
 		not {
 			host hz.mareliberum.dev

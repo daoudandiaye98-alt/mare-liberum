@@ -1,4 +1,4 @@
-// Mare Liberum · code that reaches the server without GitHub (since 3.161)
+// Mare Liberum · code that reaches the server without GitHub (since 3.160)
 // A session bundles its commit (git bundle, one ref: refs/ship/main), signs four lines with a key of its own and sends
 // the bundle to POST /_ship. The node keeps it only when the signature holds for a key the database names as valid
 // (public.mare_ship_keys(); only the owner of the database writes those keys) and the bytes match the sum that was

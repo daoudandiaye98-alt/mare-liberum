@@ -1,4 +1,4 @@
--- Mare Liberum · the server's own code source (since 3.161): the public keys that may sign a shipment of code.
+-- Mare Liberum · the server's own code source (since 3.160): the public keys that may sign a shipment of code.
 -- Applied to the long memory on 08.12.2026 (migration mare_ship_keys). Only the owner of the database writes the keys
 -- (SQL editor or the owner's own connector); no API role can read or write the table. The server and the node read
 -- the keys that are still valid through public.mare_ship_keys(). A session makes its key with `node tools/ship.mjs key`

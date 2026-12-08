@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · send code to the server without GitHub (since 3.161; the door is node/ship.mjs, the updater deploy/update.sh)
+// Mare Liberum · send code to the server without GitHub (since 3.160; the door is node/ship.mjs, the updater deploy/update.sh)
 //   node tools/ship.mjs key [hours]   a key of this session (Ed25519, private half in ~/.mare-ship, mode 600, never printed);
 //                                     prints the public half and the line the owner of the database runs to make it valid
 //                                     (at most 168 hours; 6 when no hours are given)

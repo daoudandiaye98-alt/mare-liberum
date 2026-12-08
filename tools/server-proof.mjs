@@ -554,7 +554,7 @@ console.log('sea built: ' + entries + ' entries');
     const live = B.live(); assert.ok(!existsSync(join(live, 'public', 'passwd.txt')) && !existsSync(join(live, 'data', 'site', 'hostname.txt')), 'the links are gone');
     assert.ok(existsSync(join(live, 'data', 'site', 'llms.txt')));
   });
-  // ---- code that reaches the server without GitHub (since 3.161): the server's own copy, signed shipments
+  // ---- code that reaches the server without GitHub (since 3.160): the server's own copy, signed shipments
   const own = join(B.srv, 'git', 'sea.git'), og = (...a) => execFileSync('git', ['-C', own, ...a], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
   const spool = join(tmp, 'ship-spool'); mkdirSync(spool, { recursive: true });
   const kp = () => { const { publicKey, privateKey } = generateKeyPairSync('ed25519'); return { pub: publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64'), privateKey }; };

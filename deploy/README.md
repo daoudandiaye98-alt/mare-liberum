@@ -26,7 +26,7 @@ The living sea (the day's census, tides, notes, jobs) is kept in `/var/lib/mare/
 
 A small server that should not build can fetch a finished build instead: the workflow `sea` (started by hand) publishes the node as one file with its SHA-256; `MARE_SOURCE=release` in `/etc/mare/setup` makes `update.sh` fetch and check that file.
 
-## Code without GitHub (since 3.161)
+## Code without GitHub (since 3.160)
 
 GitHub is one way in, not the only one. The server keeps its own copy of the code in `/srv/mare/git/sea.git`: the whole history of `main` as GitHub has it, and what reached the server without GitHub.
 

@@ -100,7 +100,7 @@ function fileFor(pathname) {
 }
 
 const MAX_BODY = 1024 * 1024;
-// (since 3.161) code that reaches the server without GitHub: POST /_ship takes a signed bundle, checked against the keys
+// (since 3.160) code that reaches the server without GitHub: POST /_ship takes a signed bundle, checked against the keys
 // the database names (node/ship.mjs); the updater checks it again and builds it. The node never runs it.
 const shipDir = process.env.MARE_SHIP_DIR || (process.env.MARE_STATE ? join(process.env.MARE_STATE, 'ship') : '');
 const shipUrl = process.env.MARE_SHIP_KEYS_URL || (process.env.MARE_DB_URL ? `${process.env.MARE_DB_URL.replace(/\/+$/, '')}/rest/v1/rpc/mare_ship_keys` : '');

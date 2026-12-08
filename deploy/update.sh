@@ -22,7 +22,7 @@ say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$BOOT/status.txt"; }
 now() { date +%s; }
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
-# ---- the server's own copy of the code (since 3.161): GitHub is one way in, not the only one
+# ---- the server's own copy of the code (since 3.160): GitHub is one way in, not the only one
 # The copy holds the whole history of main as GitHub has it (refs/remotes/github/main) and what reached the server
 # without GitHub (refs/heads/ship): a git bundle a session signed with a key the database names as valid. The node only
 # keeps such a bundle (node/ship.mjs); everything is checked here again, against the database itself, before git reads

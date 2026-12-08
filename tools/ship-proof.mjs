@@ -1,4 +1,4 @@
-// Proof: code reaches the server without GitHub (since 3.161) — the door POST /_ship (node/ship.mjs) and the session's
+// Proof: code reaches the server without GitHub (since 3.160) — the door POST /_ship (node/ship.mjs) and the session's
 // tool (tools/ship.mjs). The updater's half (deploy/update.sh: checked again against the database, taken into the
 // server's own copy, built) is proven in tools/server-proof.mjs.
 //   node tools/ship-proof.mjs
