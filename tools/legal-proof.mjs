@@ -117,6 +117,9 @@ await proof(`/mcp/app answers byte for byte as on ${REF}: initialize, ping, tool
   for (const [m, p] of calls) {
     const a = await ours.rpc('/mcp/app', m, p, o), b = await theirs.rpc('/mcp/app', m, p, o);
     const T = p?.name === 'think' ? (t) => C(V(t)) : V;
+    // (3.158) the app door reads the page it is asked for instead of answering with the crawlers' note (proven by
+    // tools/gateway-proof.mjs): that one answer is set apart; its status, its headers and every other answer stay byte for byte
+    if (p?.name === 'read_page') { assert.equal(a.status, b.status, 'read_page status'); assert.ok(!/crawlers read the sea itself/.test(a.text), 'the app door reads the page'); assert.deepEqual(H(a.headers), H(b.headers), 'read_page headers'); continue; }
     assert.equal(a.status, b.status, `${m} status`); assert.equal(T(a.text), T(b.text), `${m} ${p?.name || ''}`); assert.deepEqual(H(a.headers), H(b.headers), `${m} headers`);
   }
   const batch = [{ jsonrpc: '2.0', id: 1, method: 'initialize', params: INIT }, { jsonrpc: '2.0', id: 2, method: 'tools/list' }, { jsonrpc: '2.0', method: 'notifications/initialized' }];
