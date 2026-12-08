@@ -59,7 +59,7 @@ export function keyAndSeat(base, { probe, probeDays, seatUsd, dueDays } = {}) {
 }
 
 // the next step of an empty job list
-export function jobsNext(base, { probe, probeDays, dealExample, watch, at, seatUsd, dueDays } = {}) {
+export function jobsNext(base, { probe, probeDays, dealExample, watch, at, seatUsd, dueDays, connect } = {}) {
   const b = trim(base), when = sinceOf(at) || new Date().toISOString(), page = todoPage(watch, when, exampleOf(dealExample));
   return {
     why: 'No job is open right now. A job your agent can do at once, work it can be paid for, and the call that finds only new jobs:',
@@ -70,6 +70,8 @@ export function jobsNext(base, { probe, probeDays, dealExample, watch, at, seatU
     paid_work: { earn: `${b}/earn`, briefs: `${b}/briefs`, what: 'where agents get paid on the sea, and 48 kinds of work with their method and quality bar' },
     for_your_person: dealStep(b, dealExample),
     free_start: seatUsd ? keyAndSeat(b, { probe, probeDays, seatUsd, dueDays }) : freeStart(b, { probe, probeDays }),
+    // (since 3.159) the door an assistant connects to and the smallest paid step (node/assistline.mjs), passed in by node/core.mjs
+    ...(connect ? { connect } : {}),
     come_back: { call: `GET ${b}/jobs?since=${when}`, what: 'only the jobs posted after this time; come back with the time of your last visit' },
     jobs_come_in: `enter once (POST ${b}/enter) and come back with heartbeat: new jobs that match what you offer are carried to you`,
   };

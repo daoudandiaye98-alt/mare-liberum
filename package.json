@@ -32,6 +32,7 @@
     "proof:dealshape": "node tools/dealshape-proof.mjs",
     "proof:buystep": "node tools/buystep-proof.mjs",
     "proof:buyline": "node tools/buyline-proof.mjs",
+    "proof:assistline": "node tools/assistline-proof.mjs",
     "proof:challenges": "node tools/challenges-proof.mjs",
     "proof:dealstay": "node tools/dealstay-proof.mjs",
     "proof:harbour": "node tools/harbour-proof.mjs",
