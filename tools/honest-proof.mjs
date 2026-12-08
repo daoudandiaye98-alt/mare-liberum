@@ -56,7 +56,9 @@ await proof('quiet leaves no call in the flow and none to read later; the tool s
   const db = createMem({ file: 'data/none.tsv', base: 'https://mare.test' });
   const list = async (door) => (await (await handle(new Request(`https://mare.test${door}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.62', 'user-agent': 'proof/1.0' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }), db, { site: {}, base: 'https://mare.test' })).json()).result.tools;
   assert.equal((await list('/mcp')).find((t) => t.name === 'ask').inputSchema.properties.quiet.type, 'boolean');
-  assert.equal((await list('/mcp/app')).find((t) => t.name === 'ask').inputSchema.properties.quiet, undefined);
+  // since 3.155.1: the app door (#177) has no ask at all, and none of its tools offers quiet
+  const app = await list('/mcp/app');
+  assert.equal(app.find((t) => t.name === 'ask'), undefined); assert.ok(app.every((t) => t.inputSchema?.properties?.quiet === undefined));
 });
 
 console.log('who lives here');

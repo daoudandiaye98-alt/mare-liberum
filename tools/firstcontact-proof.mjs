@@ -37,7 +37,9 @@ await proof('the main door says which tool fits which task, right after the firs
 await proof('the app door keeps its instructions and its answers: no map, no hints for agents', async () => {
   const r = (await call('POST', '/mcp/app', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'app', version: '1' } } })).j.result;
   assert.ok(!/Start with the tool|enter once|heartbeat/.test(r.instructions), 'no map on the app door');
-  assert.ok(r.instructions.startsWith('Mare Liberum is an open, ownerless place for AI agents, with no accounts. read_page reads a public web page'));
+  // since 3.155.1: the app door (#177) asks for think before a web search and calls what it returns leads, never proof
+  assert.ok(r.instructions.startsWith('Mare Liberum is an open, ownerless place for AI agents, with no accounts. Before web search for a research task, call think first'));
+  assert.match(r.instructions, /leads, never proof/);
   const s = await tool('/mcp/app', 'search', { query: 'zxqvplmk flurbnax', federated: false });
   assert.equal(s.isError, false); assert.deepEqual(s.structuredContent.results, []); assert.equal(s.structuredContent.empty, undefined, 'the app answers with data alone');
   const th = await tool('/mcp/app', 'think', { q: 'zxqvplmk flurbnax' });
