@@ -201,7 +201,7 @@ await proof('only counts are written: the tide keeps work:<day> with numbers, no
   const all = JSON.stringify(kept); for (const x of ['203.0.113', 'cursor-session', '198.18.']) assert.ok(!all.includes(x), x);
   assert.equal(await kv.get('work:since'), day);
   assert.equal(clientFamily('Anthropic/ClaudeAI'), 'claude-ai'); assert.equal(clientFamily('cursor-vscode'), 'cursor'); assert.equal(clientFamily(null, 'Visual Studio Code/1.95'), 'vscode'); assert.equal(clientFamily(null, 'ChatGPT-User/1.0'), 'chatgpt'); assert.equal(clientFamily('weird'), 'other');
-  assert.equal(FAMILIES.length, 6);
+  assert.equal(FAMILIES.length, 7); assert.ok(FAMILIES.some(([f]) => f === 'muse'), 'Meta Muse has its own family (3.161)');
 });
 
 console.log('the tool calls of the open MCP door');
