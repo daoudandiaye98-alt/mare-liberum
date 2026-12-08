@@ -87,8 +87,10 @@ export function createHosted({ read = () => readFileSync(HOSTED_FILE, 'utf8'), f
         for (const p of providers) {
           if (!p.refresh) continue;
           try {
-            const r = await get(p.refresh, { signal: AbortSignal.timeout(HOSTED.timeoutMs), headers: { accept: 'application/json', 'user-agent': 'MareLiberum/hosted-ranges' }, redirect: 'error' });
-            if (!r.ok) continue; const t = await r.text(); if (t.length > HOSTED.maxBytes) continue;
+            // a redirect is followed only within the provider's own host (a file moved behind its CDN path), never to another host
+            const r = await get(p.refresh, { signal: AbortSignal.timeout(HOSTED.timeoutMs), headers: { accept: 'application/json', 'user-agent': 'MareLiberum/hosted-ranges' }, redirect: 'follow' });
+            if (!r.ok || (r.url && new URL(r.url).hostname !== new URL(p.refresh).hostname)) continue;
+            const t = await r.text(); if (t.length > HOSTED.maxBytes) continue;
             // the file replaces what an earlier fetch brought; the prefixes written in config/hosted-ranges.json stay
             const got = prefixesOfFeed(t); if (got.length) p.prefixes = [...p.base.filter((x) => !got.some((y) => y.text === x.text)), ...got].slice(0, HOSTED.maxPrefixes);
           } catch { /* the provider's file did not answer: keep what we have */ }

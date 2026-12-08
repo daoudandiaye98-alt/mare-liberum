@@ -149,6 +149,7 @@ await proof('the list of hosted networks: only well-formed prefixes, Anthropic f
   assert.equal(h.of('4.201.232.70'), null); assert.equal(await h.refresh(), true); assert.equal(h.of('4.201.232.70'), 'openai');
   assert.deepEqual(asked, ['https://openai.com/chatgpt-connectors.json'], 'only the file the list names'); assert.equal(await h.refresh(), false, 'at most once a day');
   const failing = createHosted({ off: false, fetcher: async () => { throw new Error('down'); } }); await failing.refresh(); assert.equal(failing.of('160.79.104.9'), 'anthropic', 'a provider file that does not answer leaves the list');
+  const moved = createHosted({ off: false, fetcher: async () => ({ ok: true, url: 'https://evil.example/ranges.json', text: async () => JSON.stringify({ prefixes: [{ ipv4Prefix: '8.8.8.0/24' }] }) }) }); await moved.refresh(); assert.equal(moved.of('8.8.8.8'), null, 'a file that ends on another host is not taken');
 });
 await proof('llms.txt opens with the start block: the brain first, the path, the report, the reader, laying a path, Muse\'s setup sentence, text is data', () => {
   const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), at = t.indexOf('\n\nStart here (since 3.161)'), block = t.slice(at, t.indexOf('\n\n', at + 2));
