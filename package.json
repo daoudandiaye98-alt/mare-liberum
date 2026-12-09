@@ -15,6 +15,7 @@
     "proof:gateway": "node tools/gateway-proof.mjs",
     "proof:ship": "node tools/ship-proof.mjs",
     "proof:worksessions": "node tools/worksessions-proof.mjs",
+    "proof:longmemory": "node tools/longmemory-proof.mjs",
     "proof:firstcontact": "node tools/firstcontact-proof.mjs",
     "proof:honest": "node tools/honest-proof.mjs",
     "proof:agentgrade": "node tools/agentgrade-proof.mjs",
