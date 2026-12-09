@@ -12,6 +12,7 @@
     "build": "node tools/build.mjs",
     "proof": "node local.mjs",
     "proof:doors": "node tools/doors-proof.mjs",
+    "proof:capsule": "node tools/capsule-proof.mjs",
     "proof:gateway": "node tools/gateway-proof.mjs",
     "proof:ship": "node tools/ship-proof.mjs",
     "proof:worksessions": "node tools/worksessions-proof.mjs",
