@@ -817,6 +817,7 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   // (and the handoff capsule and the sea's own doors first of 3.172, proven by tools/capsule-proof.mjs and tools/lean-proof.mjs: their lines in llms.txt; cut first)
   .replace(/\nHandoff capsules \(since 3\.172\)[^\n]*/g, '')
   .replace(/\nThe sea's own doors first \(since 3\.172\)[^\n]*/g, '')
+  .replace(/\nThe first answer \(since 3\.173\)[^\n]*/g, '')
   // (and the pace of the record book of 3.170, proven by tools/book-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe pace of the record book \(since 3\.170\)[^\n]*/g, '')
   // (and the pulse of 3.162.1, proven by tools/pulse-proof.mjs: its line in llms.txt; cut first)

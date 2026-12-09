@@ -5,7 +5,7 @@
 // task, in the language of the task. Every door was opened by a program before it was listed, is opened again by the
 // sea's own server in turn, and carries what agents reported after using it. A door that works rises for every agent
 // after; a door that fails sinks. This is the pathway idea at the level where it carries over: kind of task → place.
-import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER } from './doors.mjs';
+import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER, SEA_EXACT } from './doors.mjs';
 import { BANGS } from './bangs-data.mjs';
 import { langInfo } from './lexicon.mjs';
 import { robotsGroups, robotsAllows } from './check.mjs';
@@ -35,10 +35,11 @@ function table() {
   for (const x of curated) if (x.host && !x.wait && !x.topics.includes('general')) put(labelOf(x.host), x);
   for (const x of tail) put(labelOf(x.host), x);
   const reader = { ...SEA_READER, host: '', order: DOORS.length, whenSet: null };
-  const byId = new Map([...curated, ...tail, reader].map((x) => [x.id, x]));
+  const exact = new Map(SEA_EXACT.map((d, i) => [d.id, { ...d, host: d.url.startsWith('{base}') ? '' : hostOf(d.url), order: DOORS.length + 1 + i, whenSet: null }]));
+  const byId = new Map([...curated, ...tail, reader, ...exact.values()].map((x) => [x.id, x]));
   const curatedHosts = new Set(curated.filter((x) => x.host).map((x) => familyOf(x.host)));
   const places = new Map(); for (const [tag, words] of PLACES) for (const w of words.split(' ')) places.set(w, tag);
-  return (TABLE = { topics, lexicon, curated, tail, byShelf, byLabel, byId, curatedHosts, places, reader });
+  return (TABLE = { topics, lexicon, curated, tail, byShelf, byLabel, byId, curatedHosts, places, reader, exact });
 }
 export const routeSize = () => { const t = table(); return { doors: t.curated.length + t.tail.length, apis: t.curated.filter((d) => d.kind !== 'page').length, searchLinks: t.tail.length + t.curated.filter((d) => d.kind === 'page').length, topics: t.topics.size }; };
 // the best known sites of the web by their name (label → domain), from the open rank list: [most linked first]
@@ -248,6 +249,7 @@ function fillOf(d, t, terms, base) {
   else if (d.by === 'domain') v = t.domains[0] || null;
   else if (d.by === 'url') v = t.urls[0] || t.domains[0] || null;
   else if (d.by === 'cve') v = t.cve ? t.cve.toUpperCase() : null;
+  else if (d.by === 'raw') v = d.fixed || null;
   else if (d.by === 'cur') v = t.cur || null;
   else if (d.by === 'cc') v = t.cc || (t.lang !== 'en' ? LANG_COUNTRY[t.lang] : null) || null;
   else if (d.by === 'amenity') {
@@ -266,7 +268,7 @@ function fillOf(d, t, terms, base) {
   if (v == null || v === '') return { template: url.replace(/&[a-z]+=\{q2\}/, '') };
   // a path takes the value as one segment, a question field takes it as words
   const field = /[?&][^=&]*=[^&]*\{q\}/.test(url);
-  const enc = d.by === 'url' || d.by === 'amenity' ? encodeURIComponent(v) : field ? encodeURIComponent(v).replace(/%20/g, '+') : encodeURIComponent(v);
+  const enc = d.by === 'raw' ? v : d.by === 'url' || d.by === 'amenity' ? encodeURIComponent(v) : field ? encodeURIComponent(v).replace(/%20/g, '+') : encodeURIComponent(v);
   const done = t.cur2 && d.by === 'cur' ? url.replace(/\{q2\}/g, t.cur2) : url.replace(/&[a-z]+=\{q2\}/, '');
   return { to: done.replace(/\{q\}/g, enc), template: url.replace(/&[a-z]+=\{q2\}/, ''), note };
 }
@@ -274,6 +276,35 @@ const NEEDS = { one: 'a name or a short term', place: 'a place', domain: 'a doma
 const WALL = { c: 'Claude-User', g: 'ChatGPT-User', p: 'Perplexity-User' };
 
 // ---- the plan: pure, no memory. stats: id → { w, ok, no, last }, live: id → { ok, n }, brands: label → { domain, rank }
+// (since 3.173) what a task names exactly, so that one address answers it (node/doors.mjs SEA_EXACT): a package and its latest
+// version (npm, or PyPI when the task says Python), a GitHub repository (owner/repo), a shop to check, a handoff to the next agent.
+// Every value is checked against its own pattern before it goes into an address; a word of the language is never a package.
+const PKG_VERSION = /\b(?:latest|current|newest|last|recent)\s+(?:stable\s+)?(?:release|version)\s+(?:of\s+)?(?:the\s+)?(@?[a-z0-9][a-z0-9._\/-]{0,213})/i;
+const PKG_VERSION2 = /(@?[a-z0-9][a-z0-9._\/-]{0,213})\s+(?:latest|current|newest)\s+(?:stable\s+)?(?:release|version)\b/i;
+const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/, PYPI_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/;
+const NOT_PKG = new Set(['python', 'node', 'nodejs', 'java', 'javascript', 'typescript', 'ios', 'android', 'windows', 'macos', 'linux', 'ubuntu', 'chrome', 'firefox', 'safari', 'the', 'a', 'an', 'my', 'this', 'that', 'it', 'npm', 'pip', 'pypi', 'package', 'library', 'version', 'release', 'app', 'software']);
+const PYTHONISH = /\b(?:python|pip|pypi|py)\b/i;
+const GH_REPO = /(?<![\w.\/-])([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})\b/;
+const GH_WORDS = /\b(?:github|repo|repository|stars|forks|issues|release|releases)\b/i;
+const SHOP_TRUST = /\b(?:legit|legitimate|scam|scams|scammy|trustworthy|trusted|trust|fraud|fraudulent|fake|reliable|safe to (?:buy|order)|seriös|seriöse|betrug|fakeshop|vertrauenswürdig|abzocke)\b/i;
+const SHOP_WORDS = /\b(?:shop|shops|store|stores|seller|webshop|online shop|website|site|laden|händler|onlineshop)\b/i;
+const HANDOFF = /\b(?:hand ?off|hand over|handover|context window|new chat|next (?:agent|run|session|chat)|another agent|sub-?agent|continue (?:in|from) (?:a|the|another|this)|pass (?:the |my )?work|übergabe|übergeben|kontextfenster)\b/i;
+// a framework said with its .js ending is published under its short name (next.js is next); chart.js keeps its name
+const JS_NAMES = { 'next.js': 'next', 'nextjs': 'next', 'vue.js': 'vue', 'vuejs': 'vue', 'react.js': 'react', 'reactjs': 'react', 'express.js': 'express', 'expressjs': 'express', 'nuxt.js': 'nuxt', 'three.js': 'three', 'd3.js': 'd3', 'node.js': '', 'nodejs': '' };
+export function exactOf(t) {
+  const out = [], low = String(t?.low || t?.text || '').toLowerCase(), text = String(t?.text || '');
+  const m = PKG_VERSION.exec(text) || PKG_VERSION2.exec(text), said = m ? m[1].replace(/[.,;:!?]+$/, '') : '', name = Object.hasOwn(JS_NAMES, said.toLowerCase()) ? JS_NAMES[said.toLowerCase()] : said;
+  if (name && !NOT_PKG.has(name.toLowerCase())) {
+    if (PYTHONISH.test(low) && PYPI_NAME.test(name)) out.push({ id: 'exact-pypi', value: name, score: 16 });
+    else if (NPM_NAME.test(name.toLowerCase())) out.push({ id: 'exact-npm', value: name.toLowerCase(), score: 16 });
+  }
+  const gu = (t?.urls || []).map((u) => /^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})/.exec(u)).find(Boolean);
+  const g = gu || (GH_WORDS.test(low) ? GH_REPO.exec(text.replace(/https?:\/\/\S+/g, ' ')) : null);
+  if (g && !/\.(?:com|org|net|io|dev|de)$/i.test(g[1])) out.push({ id: 'exact-github', value: `${g[1]}/${g[2].replace(/\.git$/, '')}`, score: 16 });
+  if (SHOP_TRUST.test(low) && SHOP_WORDS.test(low)) out.push({ id: 'sea-course', score: 15.5 });
+  if (HANDOFF.test(low)) out.push({ id: 'sea-capsule', score: 15.5 });
+  return out;
+}
 // (since 3.171) the words of a task that asks to read a page (several languages): the sea's reader leads for an address
 export const READS = /\b(?:read|reading|convert|scrape|scraping|crawl|summari[sz]e|summary|extract|parse|markdown|text of|content of|lies|lesen|zusammenfass\w*|extrahier\w*|umwandeln|konvertier\w*|lire|résume\w*|leer|resumir|extraer)\b/i;
 export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.doors, stats = {}, live = {}, brands = null, topic } = {}) {
@@ -352,6 +383,8 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   // opens the sea's reader first: the page itself, lean, is the answer; what is known about its site comes after
   if (t.urls.length) for (const d of T.curated.filter((x) => x.by === 'url')) add(cand, d, 6, 'web');
   if (t.urls.length && READS.test(t.low)) add(cand, T.reader, 15, 'web');
+  // (since 3.173) the exact doors: one name in the task that one address answers (exactOf); they open before everything else
+  for (const x of exactOf(t)) { const d = T.exact.get(x.id); if (d) add(cand, x.value ? { ...d, fixed: x.value } : d, x.score, 'exact'); }
   if (t.cve) for (const d of T.curated.filter((x) => x.by === 'cve')) add(cand, d, 13, 'security');
   // no shelf, no site, no address: the doors that answer almost any question in words
   let plain = false;
