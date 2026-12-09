@@ -28,6 +28,7 @@ import { immune } from './node/immune.mjs';
 import { createLedger } from './node/ledger.mjs';
 import { loadWatchSeed } from './node/book.mjs';
 import { takeShip, shipKeys } from './node/ship.mjs';
+import { createPulse } from './node/pulse.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -75,6 +76,9 @@ try { await immune.use({ store, kv, log, base }); } catch (e) { log('mare_immune
 try { const n = await immune.forgetMindAddresses(kv); if (n) log('mare_immune', `mind addresses blotted out of ${n} kept lists`); } catch (e) { log('mare_immune', e?.message); }
 // answers marked s-maxage are kept ready, as a CDN would
 const shelf = createShelf();
+// (since 3.162.1) the node's own pulse: heap and stalls of the loop, kept once a minute beside the state on disk, so the next
+// node can say what this one saw before a hang ended it (node/pulse.mjs; /status.json counts)
+const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log });
 // the record of the till (sales of the paid move) and of the walks through /via/ addresses, in the long memory when
 // there is one (node/ledger.mjs); written behind the answers, never in their way
 const ledger = createLedger({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET, log, waitUntil });
@@ -127,7 +131,7 @@ const server = createServer(async (req, res) => {
     // HEAD is answered like GET, without the body
     const request = new Request(base + req.url, { method: req.method === 'HEAD' ? 'GET' : req.method, headers, body: chunks.length ? Buffer.concat(chunks) : undefined });
     // (a HEAD sends no body: it is counted in no ledger of savings and carries no receipt; head tells the node)
-    const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}), ...(req.method === 'HEAD' ? { head: true } : {}) });
+    const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}), ...(req.method === 'HEAD' ? { head: true } : {}) });
     if (!out.headers.has('link')) out.headers.set('link', AGENT_LINK);
     out.headers.set('x-agent-hint', AGENT_HINT);
     if (stopping) out.headers.set('connection', 'close');
