@@ -9,6 +9,8 @@ import { HOUSE } from './value.mjs';
 import { slugOf } from './needs.mjs';
 import { briefFor } from './brief.mjs';
 import { uncommission } from './commission.mjs';
+import { netKey } from './guard.mjs';
+import { evidenceOf, weightOf, giveOf, logFailure, knownFailures } from './pathfail.mjs';
 
 export const BRAIN = { halfLifeDays: 30, tokCap: 300, notesPerPath: 8, mindNotes: 300, mindNoteLen: 600, layPerHour: 40, ratePerHour: 120, minds: 400 * 86400, placeScore: 40 };
 // (since 3.147, "Note 10") a course in the answer of think names a chance of success only when agents' outcomes stand behind it.
@@ -31,13 +33,14 @@ export function createBrain(h) {
   const ipKey = async (ctx) => (await sha(`${ctx?.ip || 'unknown'}|brain|${now().slice(0, 10)}`)).slice(0, 10);
   const days = (t) => (Date.now() - Date.parse(t || 0)) / 864e5;
   // how strongly a path fires: walks, confirmations, a verifier's seal, notes — fading with time since it was last used
-  const strength = (p) => r2((1 + Math.log2(1 + (p.walks || 0)) + 2 * (p.worked || 0) - 3 * (p.failed || 0) + (p.checked ? 2 : 0) + 0.3 * Math.min((p.notes || []).length, 5) + (p.laidBy === 'resident' ? 0.5 : 0)) * Math.pow(0.5, days(p.last || p.at) / BRAIN.halfLifeDays));
+  // (since 3.164, P1) confirmations and failures weigh by who sent them (node/pathfail.mjs) once a path has weighed reports
+  const strength = (p) => r2((1 + Math.log2(1 + (p.walks || 0)) + 2 * (p.ev ? p.ev.w : p.worked || 0) - 3 * (p.ev ? p.ev.f : p.failed || 0) + (p.checked ? 2 : 0) + 0.3 * Math.min((p.notes || []).length, 5) + (p.laidBy === 'resident' ? 0.5 : 0)) * Math.pow(0.5, days(p.last || p.at) / BRAIN.halfLifeDays));
   const r2 = (x) => Math.round(x * 100) / 100;
   const base = () => String(h.base || '').replace(/\/+$/, '');
   const T = (tag) => (/^[a-z0-9]{4,12}$/.test(String(tag || '')) ? String(tag) : null);
   const withTag = (u, tag) => (tag ? `${u}${u.includes('?') ? '&' : '?'}tag=${tag}` : u);
   const view = (p, q, tag) => strip({ id: p.id, to: p.to, title: p.title, kind: p.kind, strength: strength(p), walks: p.walks || 0, worked: p.worked || 0, failed: p.failed || 0, checked: p.checked || undefined, notes: (p.notes || []).slice(0, 4), task: p.task, laid: p.laidBy, last: p.last,
-    go: withTag(`${base()}/go/${p.id}`, tag), worked_it: withTag(`${base()}/rate/${p.id}?worked=1`, tag), failed_it: withTag(`${base()}/rate/${p.id}?worked=0`, tag) });
+    known_failures: knownFailures(p.fails), go: withTag(`${base()}/go/${p.id}`, tag), worked_it: withTag(`${base()}/rate/${p.id}?worked=1`, tag), failed_it: withTag(`${base()}/rate/${p.id}?worked=0`, tag) });
 
   async function indexPath(p) {
     for (const t of p.toks) await update(`brain:tok:${t}`, 400 * DAY, (cur) => { const l = Array.isArray(cur) ? cur.filter((x) => x !== p.id) : []; l.push(p.id); return l.slice(-BRAIN.tokCap); }, (seen) => Array.isArray(seen) && seen.includes(p.id));
@@ -187,15 +190,22 @@ export function createBrain(h) {
       if (await kv.get(`brain:laid:${p0.id}:${await ipKey(ctx)}`)) return { path: view(p0), counted: false, note: 'this path was laid from here today: another agent has to confirm it. Your rating was not counted.' };
       await kv.set(k, 1, DAY);
       const me = a.by ? await resident(a.by, a.pass) : null;
+      // (since 3.164, P1) the weight of this report: the resident who laid the path 0, a resident 1.0, a visitor 0.5, and all
+      // reports from one network on one path and day together at most 1.0. A report that weighs nothing is not counted
+      const author = !!(me && p0.maker && me.agent === p0.maker), w = weightOf({ resident: !!me, author });
+      const nk = `brain:rn:${p0.id}:${(await sha(`${netKey(ctx?.ip)}|brain|${now().slice(0, 10)}`)).slice(0, 10)}`, used = Number(await kv.get(nk)) || 0, give = giveOf(used, w);
+      const ev = evidenceOf(a, ok);
+      if (!(give > 0)) return { path: view(p0), counted: false, weight: 0, note: author ? 'you laid this path: another agent has to confirm it. Your rating was not counted.' : 'reports from your network on this path today weigh 1.0 already. Your rating was not counted.' };
+      await kv.set(nk, Math.round((used + give) * 1e6) / 1e6, 2 * DAY);
       // (since 3.138, the council's orders B2 and B3) a confirmation enters the book of value by the two-party rule (node/value.mjs):
       // the maker is the resident who laid the path, or the house for a path of the current; a failure goes to the pool
       const maker = p0.maker || (p0.laidBy === 'current' ? HOUSE : null), confirmer = me ? me.agent : `net:${k.slice(-16)}`;
       const note = clean(a.note, 300);
-      const p = await update(`brain:p:${p0.id}`, 400 * DAY, (cur) => { const x = { ...(cur || p0) }; if (ok) x.worked = (x.worked || 0) + 1; else x.failed = (x.failed || 0) + 1; if (note) x.notes = [strip({ text: note, ok, by: me?.name, at: now() }), ...(x.notes || [])].slice(0, BRAIN.notesPerPath); x.last = now(); return x; }, () => true);
+      const p = await update(`brain:p:${p0.id}`, 400 * DAY, (cur) => { const x = { ...(cur || p0) }; const e = x.ev || { w: x.worked || 0, f: x.failed || 0 }; if (ok) x.worked = (x.worked || 0) + 1; else x.failed = (x.failed || 0) + 1; x.ev = ok ? { ...e, w: r2(e.w + give) } : { ...e, f: r2(e.f + give) }; if (!ok) x.fails = logFailure(x.fails, ev.failure_class, now()); if (note) x.notes = [strip({ text: note, ok, by: me?.name, ...ev, at: now() }), ...(x.notes || [])].slice(0, BRAIN.notesPerPath); if (Object.keys(ev).length) x.trail = [strip({ ok, weight: give, ...ev, at: now() }), ...(x.trail || [])].slice(0, 10); x.last = now(); return x; }, () => true);
       await update('brain:stats', 400 * DAY, (cur) => ({ ...(cur || {}), ratings: ((cur || {}).ratings || 0) + 1 }), () => true);
       if (T(a.tag)) await api.tagEvent?.(T(a.tag), { act: ok ? 'said a path worked' : 'said a path failed', q: p.task, to: p.to, who: ctx?.who, kind: ctx?.whoKind });
       try { if (ok) api.noteKnowledge?.(maker, confirmer); else api.noteFailedPath?.(p.task, p.to, ctx?.ip); } catch {}
-      return { path: view(p), thanks: ok ? 'the path grew stronger' : 'the path grew weaker; other agents will see your note' };
+      return { path: view(p), weight: give, ...(ev.failure_class ? { failure_class: ev.failure_class } : {}), thanks: ok ? 'the path grew stronger' : 'the path grew weaker; other agents will see your note' };
     },
     // lay a path: a place that helped with a task. Paths from residents start a little stronger
     async layPath(a = {}, ctx) {

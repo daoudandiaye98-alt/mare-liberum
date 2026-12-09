@@ -37,6 +37,7 @@
     "proof:assistline": "node tools/assistline-proof.mjs",
     "proof:challenges": "node tools/challenges-proof.mjs",
     "proof:pulse": "node tools/pulse-proof.mjs",
+    "proof:pathfail": "node tools/pathfail-proof.mjs",
     "proof:dealstay": "node tools/dealstay-proof.mjs",
     "proof:harbour": "node tools/harbour-proof.mjs",
     "proof:yard": "node tools/yard-proof.mjs",
