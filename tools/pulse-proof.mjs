@@ -11,6 +11,11 @@
 //   outside  (since 3.162.2) the memory outside the heap: rss, external, array buffers and the highest rss of the day in whole
 //            megabytes; the state on disk: its names, the size of its last copy and how long that copy took (node/disk.mjs
 //            measures each copy); what cannot be read reads as nothing; the next node reads the rss the last one saw
+//   holders  (since 3.162.3) who holds the buffers: the sea's text, the table of countries and the shelf as their caller sizes
+//            them, the rest beyond them (never below nothing), the buffers right after the start and those the last node
+//            held; a file kept as gzip is sized from its last four bytes, exactly, without reading it
+//   end      (since 3.162.3) a node asked to stop says so in its file, every later write keeps the word; the next node reads 1
+//            after such a node, 0 after one that was killed without a word, nothing after a file older than the word
 //   node     /status.json counts gain the pulse of a node that has one, as whole numbers and no address; a node without one
 //            answers exactly as before; serve.mjs gives the node that serves its pulse, kept beside the state on disk, and
 //            what that state holds
@@ -19,6 +24,7 @@
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync, symlinkSync, existsSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -30,7 +36,7 @@ for (const k of ['error', 'warn', 'info']) console[k] = () => {};
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
-const { createPulse, parsePulse, PULSE } = await imp('pulse.mjs');
+const { createPulse, parsePulse, PULSE, textBytes } = await imp('pulse.mjs');
 
 const MB = 1048576;
 const dir = mkdtempSync(join(tmpdir(), 'mare-pulse-'));
@@ -84,8 +90,8 @@ await proof('once a minute one small file: whole numbers and a day, nothing else
   assert.ok(!existsSync(file), 'not before a minute');
   h.set(1950); c.go(1000); p.beat(); assert.ok(existsSync(file), 'after a minute');
   const j = JSON.parse(readFileSync(file, 'utf8'));
-  assert.deepEqual(Object.keys(j), ['v', 'at', 'day', 'heap_used_mb', 'heap_limit_mb', 'stalls', 'longest_ms', 'starts', 'rss_mb']);
-  assert.deepEqual({ ...j, at: '<at>' }, { v: 1, at: '<at>', day: '2026-12-09', heap_used_mb: 1950, heap_limit_mb: 2048, stalls: 0, longest_ms: 0, starts: 1, rss_mb: 2310 });
+  assert.deepEqual(Object.keys(j), ['v', 'at', 'day', 'heap_used_mb', 'heap_limit_mb', 'stalls', 'longest_ms', 'starts', 'rss_mb', 'buffers_mb', 'ended']);
+  assert.deepEqual({ ...j, at: '<at>' }, { v: 1, at: '<at>', day: '2026-12-09', heap_used_mb: 1950, heap_limit_mb: 2048, stalls: 0, longest_ms: 0, starts: 1, rss_mb: 2310, buffers_mb: 12, ended: 0 });
   assert.ok(readFileSync(file).length < 200, 'small');
 });
 await proof('a stall is written down at once, without waiting for the minute', async () => {
@@ -118,7 +124,7 @@ await proof('without a file nothing is kept and nothing is read; a file that can
 console.log('shape');
 await proof('a file that is not the pulse\'s own reads as nothing', async () => {
   const good = { v: 1, at: '2026-12-09T04:00:00.000Z', day: '2026-12-09', heap_used_mb: 1900, heap_limit_mb: 2048, stalls: 2, longest_ms: 9000, starts: 3 };
-  assert.deepEqual(parsePulse(JSON.stringify(good)), { at: good.at, day: good.day, heap_used_mb: 1900, heap_limit_mb: 2048, stalls: 2, longest_ms: 9000, starts: 3, rss_mb: null }, 'a file of 3.162.1 (no rss) still reads');
+  assert.deepEqual(parsePulse(JSON.stringify(good)), { at: good.at, day: good.day, heap_used_mb: 1900, heap_limit_mb: 2048, stalls: 2, longest_ms: 9000, starts: 3, rss_mb: null, buffers_mb: null, ended: null }, 'a file of 3.162.1 (no rss) still reads');
   assert.equal(parsePulse(JSON.stringify({ ...good, rss_mb: 2480 })).rss_mb, 2480); assert.equal(parsePulse(JSON.stringify({ ...good, rss_mb: '2.4 GB' })).rss_mb, null);
   for (const bad of ['', 'not json', '[]', 'null', JSON.stringify({ ...good, v: 2 }), JSON.stringify({ ...good, day: 'today' }), JSON.stringify({ ...good, at: 'soon' })]) assert.equal(parsePulse(bad), null, bad);
   const words = parsePulse(JSON.stringify({ ...good, heap_used_mb: '1900 MB', stalls: -1, longest_ms: 1.5, starts: 'many' }));
@@ -165,6 +171,60 @@ await proof('node/disk.mjs: each copy of the state says how long it took and how
   await d.close();
 });
 
+console.log('holders');
+await proof('the known holders of buffers in whole megabytes, and the rest beyond them', async () => {
+  const c = clock('2026-12-09T09:00:00Z'), u = usageOf(1973, 578, 560), w = { sea: 487 * MB, geo: 31 * MB, shelf: 12 * MB };
+  const p = createPulse({ now: c.now, heap: heapOf(803).heap, usage: u.usage, owners: () => w, timers: false }), k = p.counts();
+  assert.deepEqual([k.buffers_sea_mb, k.buffers_geo_mb, k.buffers_shelf_mb, k.buffers_rest_mb], [487, 31, 12, 30]);
+  w.shelf = 40 * MB; assert.equal(p.counts().buffers_rest_mb, 2, 'the shelf is read at each reading');
+  w.sea = 900 * MB; assert.equal(p.counts().buffers_rest_mb, 0, 'the rest is never below nothing');
+  w.geo = undefined; w.sea = 487 * MB; w.shelf = 12 * MB; const g = p.counts(); assert.equal(g.buffers_geo_mb, null, 'a holder that is not there reads as nothing'); assert.equal(g.buffers_rest_mb, 61);
+  wholeOrNull(k); wholeOrNull(g);
+});
+await proof('a pulse without holders, or with holders that cannot be read, says nothing about them', async () => {
+  const c = clock('2026-12-09T09:00:00Z'), u = usageOf(1973, 578, 560);
+  const a = createPulse({ now: c.now, heap: heapOf(803).heap, usage: u.usage, timers: false }).counts();
+  assert.deepEqual([a.buffers_sea_mb, a.buffers_geo_mb, a.buffers_shelf_mb, a.buffers_rest_mb], [null, null, null, null]);
+  const b = createPulse({ now: c.now, heap: heapOf(803).heap, usage: u.usage, owners: () => { throw new Error('no holders'); }, timers: false }).counts();
+  assert.deepEqual([b.buffers_sea_mb, b.buffers_geo_mb, b.buffers_shelf_mb], [null, null, null]); assert.equal(b.buffers_rest_mb, 560, 'unknown holders hold nothing known');
+});
+await proof('the buffers right after the start are kept; the next node reads the buffers the last one held', async () => {
+  const file = join(dir, 'b.json'), c = clock('2026-12-09T09:00:00Z'), u = usageOf(1816, 550, 531);
+  const a = createPulse({ file, now: c.now, heap: heapOf(666).heap, usage: u.usage, timers: false });
+  const u2 = { rss: 1973 * MB, external: 578 * MB, arrayBuffers: 560 * MB }; u.usage = () => ({ ...u2 }); // the same pulse cannot see it; a new one can
+  assert.equal(a.counts().node_array_buffers_start_mb, 531); assert.equal(a.counts().node_array_buffers_mb, 531);
+  const a2 = createPulse({ file, now: c.now, heap: heapOf(666).heap, usage: () => ({ ...u2 }), timers: false }); c.go(1000 + 60_000); a2.beat();
+  assert.equal(a2.counts().node_array_buffers_start_mb, 560);
+  const kept = JSON.parse(readFileSync(file, 'utf8')); assert.equal(kept.buffers_mb, 560); assert.deepEqual(Object.keys(kept).sort(), ['at', 'buffers_mb', 'day', 'ended', 'heap_limit_mb', 'heap_used_mb', 'longest_ms', 'rss_mb', 'stalls', 'starts', 'v']);
+  c.go(30_000); const b = createPulse({ file, now: c.now, heap: heapOf(640).heap, usage: usageOf(1700, 540, 524).usage, timers: false }).counts();
+  assert.equal(b.node_array_buffers_before_start_mb, 560); assert.equal(b.node_array_buffers_start_mb, 524);
+});
+await proof('textBytes: the size of a file, or of a gzip file once read, from its last four bytes; nothing when there is none', async () => {
+  const plain = join(dir, 'plain.tsv'), body = Buffer.alloc(300_000, 97); writeFileSync(plain, body); assert.equal(textBytes(plain), 300_000);
+  const gz = join(dir, 'table.bin.gz'); writeFileSync(gz, gzipSync(Buffer.alloc(1_234_567, 7))); assert.equal(textBytes(gz), 1_234_567, 'a file named .gz');
+  const only = join(dir, 'sea2.tsv'); writeFileSync(`${only}.gz`, gzipSync(Buffer.from('a\tb\tc\n'.repeat(50_000)))); assert.equal(textBytes(only), 'a\tb\tc\n'.length * 50_000, 'only <file>.gz is there');
+  assert.equal(textBytes(join(dir, 'nothing.tsv')), null); assert.equal(textBytes(''), null); assert.equal(textBytes(null), null);
+  const short = join(dir, 'short.gz'); writeFileSync(short, Buffer.from('xx')); assert.equal(textBytes(short), null, 'too short to be gzip');
+});
+console.log('end');
+await proof('a node asked to stop says so; the next node reads 1, and every later write keeps the word', async () => {
+  const file = join(dir, 'e.json'), c = clock('2026-12-09T09:00:00Z');
+  const a = createPulse({ file, now: c.now, heap: heapOf(700).heap, timers: false }); c.go(1000 + 60_000); a.beat();
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).ended, 0, 'a running node has not ended');
+  assert.equal(a.end(), true); assert.equal(JSON.parse(readFileSync(file, 'utf8')).ended, 1);
+  c.go(1000 + 60_000); a.beat(); assert.equal(JSON.parse(readFileSync(file, 'utf8')).ended, 1, 'a write after the word keeps it');
+  c.go(5000); const b = createPulse({ file, now: c.now, heap: heapOf(650).heap, timers: false }).counts(); assert.equal(b.node_end_said_before_start, 1);
+});
+await proof('after a node killed without a word the next reads 0; after a file older than the word, nothing; with no file, nothing', async () => {
+  const file = join(dir, 'k.json'), c = clock('2026-12-09T09:00:00Z');
+  const a = createPulse({ file, now: c.now, heap: heapOf(700).heap, timers: false }); c.go(1000 + 60_000); a.beat();
+  c.go(5000); assert.equal(createPulse({ file, now: c.now, heap: heapOf(650).heap, timers: false }).counts().node_end_said_before_start, 0);
+  const old = join(dir, 'old.json'); writeFileSync(old, JSON.stringify({ v: 1, at: '2026-12-09T08:10:00.000Z', day: '2026-12-09', heap_used_mb: 767, heap_limit_mb: 2096, stalls: 0, longest_ms: 1920, starts: 2, rss_mb: null }));
+  const o = createPulse({ file: old, now: c.now, heap: heapOf(650).heap, timers: false }).counts(); assert.equal(o.node_end_said_before_start, null); assert.equal(o.node_array_buffers_before_start_mb, null); assert.equal(o.node_heap_before_start_mb, 767);
+  assert.equal(createPulse({ now: c.now, heap: heapOf(650).heap, timers: false }).counts().node_end_said_before_start, null);
+  assert.equal(parsePulse(JSON.stringify({ v: 1, at: '2026-12-09T08:10:00.000Z', day: '2026-12-09', ended: 'yes' })).ended, null, 'a word for the number reads as nothing');
+});
+
 console.log('leaf');
 await proof('the leaf imports nothing of the sea and names no caller, path or address', async () => {
   const src = readFileSync(join(ROOT, 'node/pulse.mjs'), 'utf8'), imports = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
@@ -205,8 +265,12 @@ await proof('a pulse that throws leaves the counts of the books as they are', as
 });
 await proof('serve.mjs gives the node that serves its pulse, kept beside the state on disk', async () => {
   const sv = readFileSync(join(ROOT, 'serve.mjs'), 'utf8');
-  assert.ok(sv.includes("import { createPulse } from './node/pulse.mjs';"));
-  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms }; } : null });"));
+  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms }; } : null, owners: () => ({ ...holds, shelf: shelf.state().bytes }) });"));
+  assert.ok(sv.includes("import { createPulse, textBytes } from './node/pulse.mjs';"));
+  assert.ok(sv.includes("const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };"), 'the sea and the country table are sized from their files');
+  assert.ok(sv.indexOf('const shelf = createShelf();') < sv.indexOf('const pulse = createPulse(') && sv.indexOf('const geoOf = ') < sv.indexOf('const holds = '), 'the holders exist before the pulse asks them');
+  const stopAt = sv.indexOf('async function stop(sig) {'), endAt = sv.indexOf('try { pulse.end(); } catch {}', stopAt), saveAt = sv.indexOf('try { await disk?.save(); } catch {}', stopAt);
+  assert.ok(stopAt > 0 && endAt > stopAt && endAt < saveAt, 'a node asked to stop says so before anything that can wait');
   assert.ok(sv.indexOf('const disk = ') > 0 && sv.indexOf('const disk = ') < sv.indexOf('const pulse = createPulse('), 'the state on disk exists before the pulse reads it');
   assert.ok(/const out = await handle\(request, db, \{[^}]*\bledger, pulse, /.test(sv), 'handle gets the pulse');
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')); assert.equal(pkg.scripts['proof:pulse'], 'node tools/pulse-proof.mjs');
@@ -223,7 +287,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the longest lateness not kept', 'node/pulse.mjs', 'if (late > longest) longest = late;', ''],
     ['the day never turns', 'node/pulse.mjs', 'if (d !== day) { day = d;', 'if (false) { day = d;'],
     ['a stall waits for the minute', 'node/pulse.mjs', 'if (stalled || t - kept >= c.keepMs) keep(t);', 'if (t - kept >= c.keepMs) keep(t);'],
-    ['the file holds a path', 'node/pulse.mjs', 'stalls, longest_ms: longest, starts, rss_mb: outside().rss });', 'stalls, longest_ms: longest, starts, rss_mb: outside().rss, path: \'/robots.txt\' });'],
+    ['the file holds a path', 'node/pulse.mjs', 'starts, rss_mb: x.rss, buffers_mb: x.buffers, ended });', 'starts, rss_mb: x.rss, buffers_mb: x.buffers, ended, path: \'/robots.txt\' });'],
     ['the last node\'s file not read', 'node/pulse.mjs', "if (file) { try { before = parsePulse(readFileSync(file, 'utf8')); } catch {} }", ''],
     ['every start is the first', 'node/pulse.mjs', 'let starts = before && before.day === day ? before.starts + 1 : 1;', 'let starts = 1;'],
     ['the timer holds the node open', 'node/pulse.mjs', 'timer.unref?.();', ''],
@@ -236,6 +300,15 @@ if (!process.argv.includes('--no-controls')) {
     ['the state\'s names left out', 'node/pulse.mjs', 'return { names: whole(x.names), bytes: mb(x.bytes), ms: whole(x.ms) };', 'return { names: null, bytes: mb(x.bytes), ms: whole(x.ms) };'],
     ['a copy of the state not timed', 'node/disk.mjs', 'ms: Date.now() - began, bytes: sizeOf(file) };', 'bytes: sizeOf(file) };'],
     ['serve.mjs gives no state', 'serve.mjs', 'log, state: disk ? () =>', 'log, stateOff: disk ? () =>'],
+    ['the rest counts the holders as nothing', 'node/pulse.mjs', 'Math.max(0, x.buffers - known)', 'x.buffers'],
+    ['the buffers at the start not kept', 'node/pulse.mjs', 'const buffersAtStart = outside().buffers;', 'const buffersAtStart = null;'],
+    ['the buffers of the last node not read', 'node/pulse.mjs', 'node_array_buffers_before_start_mb: before ? before.buffers_mb : null,', 'node_array_buffers_before_start_mb: null,'],
+    ['gzip sized from its first bytes', 'node/pulse.mjs', 'readSync(fd, b, 0, 4, size - 4)', 'readSync(fd, b, 0, 4, 0)'],
+    ['the end never said', 'node/pulse.mjs', 'function end(t = now()) { ended = 1; return keep(t); }', 'function end(t = now()) { return keep(t); }'],
+    ['a later write forgets the end', 'node/pulse.mjs', 'buffers_mb: x.buffers, ended });', 'buffers_mb: x.buffers, ended: 0 });'],
+    ['an old file reads as killed', 'node/pulse.mjs', "ended: j.ended === 1 ? 1 : j.ended === 0 ? 0 : null };", "ended: j.ended === 1 ? 1 : 0 };"],
+    ['serve.mjs: the stop says nothing', 'serve.mjs', 'try { pulse.end(); } catch {}', ''],
+    ['serve.mjs: the shelf not asked', 'serve.mjs', 'owners: () => ({ ...holds, shelf: shelf.state().bytes })', 'owners: () => ({ ...holds })'],
     ['serve.mjs keeps no file', 'serve.mjs', "file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null", 'file: null'],
   ];
   for (const [name, f, from, to] of CONTROLS) {

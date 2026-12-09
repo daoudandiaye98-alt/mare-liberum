@@ -28,7 +28,7 @@ import { immune } from './node/immune.mjs';
 import { createLedger } from './node/ledger.mjs';
 import { loadWatchSeed } from './node/book.mjs';
 import { takeShip, shipKeys } from './node/ship.mjs';
-import { createPulse } from './node/pulse.mjs';
+import { createPulse, textBytes } from './node/pulse.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -79,7 +79,11 @@ const shelf = createShelf();
 // (since 3.162.1) the node's own pulse: heap and stalls of the loop, kept once a minute beside the state on disk, so the next
 // node can say what this one saw before a hang ended it (node/pulse.mjs; /status.json counts)
 // (since 3.162.2) and what the state on disk holds: its names, the size of its last copy and how long that copy took
-const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms }; } : null });
+// (since 3.162.3) and who holds the buffers outside the heap: the sea's own text, read whole into one buffer, with its eight
+// columns of 17 bytes a line (node/mem.mjs); the table of countries, kept whole, with a column of up to 8 bytes a row
+// (node/geoip.mjs); the shelf of ready answers. The first two are sized once from their files, the shelf at each reading.
+const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };
+const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms }; } : null, owners: () => ({ ...holds, shelf: shelf.state().bytes }) });
 // the record of the till (sales of the paid move) and of the walks through /via/ addresses, in the long memory when
 // there is one (node/ledger.mjs); written behind the answers, never in their way
 const ledger = createLedger({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET, log, waitUntil });
@@ -156,6 +160,8 @@ server.listen(port, host, () => console.log(`Mare Liberum on ${base} · MCP ${ba
 // callers, the ones here are answered, what waits is written, the copy on disk is made once more
 async function stop(sig) {
   if (stopping) return; stopping = true;
+  // (since 3.162.3) the pulse says first that this node was asked to stop and still ran: the next one reads it (node/pulse.mjs)
+  try { pulse.end(); } catch {}
   const t = setTimeout(() => process.exit(0), 20000); t.unref?.();
   try { await disk?.save(); } catch {}
   console.log(`Mare Liberum: ${sig}, closing`);

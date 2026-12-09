@@ -14,10 +14,20 @@
 //      2.3 GB: most of what grows lies outside it. So the pulse also reads the memory the system gives the process (rss), the
 //      part of it held by buffers outside the heap (external, array buffers), the highest rss of the day, and, when the node
 //      keeps its state on disk, how many names that state holds, how large its copy is and how long the last copy took.
+//   5. Who holds the buffers (since 3.162.3).  An hour after the start the buffers outside the heap held 560 MB and grew. Most
+//      of them are known by size without asking anyone: the sea's own text with its columns (node/mem.mjs reads the whole
+//      file into one buffer), the table of countries (node/geoip.mjs) and the shelf of ready answers (node/shelf.mjs). The
+//      pulse reads what its caller says they hold, and the rest: whatever the buffers hold beyond them. A rest that grows
+//      through the day is a leak somewhere else; a rest that stays is the ground the node stands on. The buffers right
+//      after the start are kept too, and the next node reads the buffers the last one held.
+//   6. How the last node ended (since 3.162.3).  A node that is asked to stop and still runs says so in its file before it
+//      ends (end()). A node that was killed from outside, by the system for its memory or after a hang, cannot: the next
+//      node reads its file without that word. So a start with no line of the watch and no build, after a node that said
+//      nothing, was the system's doing.
 // Everything here is a whole number about the node itself: no caller, no address, no path, no key. This leaf imports nothing
 // of the sea.
 import { getHeapStatistics } from 'node:v8';
-import { readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 
 export const PULSE = Object.freeze({ everyMs: 1000, stallMs: 5000, keepMs: 60_000 });
 
@@ -31,22 +41,44 @@ export function parsePulse(text) {
   if (!j || typeof j !== 'object' || j.v !== 1 || typeof j.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(j.day)) return null;
   const at = typeof j.at === 'string' && Number.isFinite(Date.parse(j.at)) ? j.at : null;
   if (!at) return null;
-  return { at, day: j.day, heap_used_mb: whole(j.heap_used_mb), heap_limit_mb: whole(j.heap_limit_mb), stalls: whole(j.stalls) ?? 0, longest_ms: whole(j.longest_ms) ?? 0, starts: whole(j.starts) ?? 0, rss_mb: whole(j.rss_mb) };
+  // (since 3.162.3) ended: 1 the last node said it was ending, 0 it did not, null its file is older than the word
+  return { at, day: j.day, heap_used_mb: whole(j.heap_used_mb), heap_limit_mb: whole(j.heap_limit_mb), stalls: whole(j.stalls) ?? 0, longest_ms: whole(j.longest_ms) ?? 0, starts: whole(j.starts) ?? 0, rss_mb: whole(j.rss_mb), buffers_mb: whole(j.buffers_mb), ended: j.ended === 1 ? 1 : j.ended === 0 ? 0 : null };
+}
+
+// (since 3.162.3) how many bytes a file holds once it is read into memory whole: the size of the file itself, or, for a file
+// kept as gzip (its own name ends in .gz, or only <file>.gz is there), the size gzip wrote into its last four bytes (exact
+// below 4 GB). null when there is neither. It reads four bytes, never the file.
+export function textBytes(file) {
+  if (!file || typeof file !== 'string') return null;
+  const gz = file.endsWith('.gz') ? file : null;
+  if (!gz) { try { return statSync(file).size; } catch {} }
+  const g = gz || `${file}.gz`;
+  let fd = null;
+  try {
+    const size = statSync(g).size; if (size < 18) return null;
+    fd = openSync(g, 'r'); const b = Buffer.alloc(4); if (readSync(fd, b, 0, 4, size - 4) !== 4) return null;
+    return b.readUInt32LE(0);
+  } catch { return null; } finally { if (fd !== null) { try { closeSync(fd); } catch {} } }
 }
 
 // the pulse of one node. file: where it is kept between two nodes (null keeps nothing); now and heap can be given by a proof;
 // timers: false leaves the beating to the caller (beat()), as the proofs do
 // (since 3.162.2) usage: the memory the system gives the process (process.memoryUsage); state: what the state on disk holds,
 // { names, bytes, ms } (node/disk.mjs state(): its names and its last copy), or null where the node keeps no state on disk
-export function createPulse({ file = null, now = Date.now, heap = getHeapStatistics, usage = () => process.memoryUsage(), state = null, timers = true, log = () => {}, ...o } = {}) {
+// (since 3.162.3) owners: what the known holders of buffers hold, in bytes, { sea, geo, shelf } (a holder that is not there
+// reads as nothing); null where the caller knows none
+export function createPulse({ file = null, now = Date.now, heap = getHeapStatistics, usage = () => process.memoryUsage(), state = null, owners = null, timers = true, log = () => {}, ...o } = {}) {
   const c = { ...PULSE, ...o };
   const read = () => { try { const h = heap(); return { used: mb(h.used_heap_size), limit: mb(h.heap_size_limit) }; } catch { return { used: null, limit: null }; } };
   const outside = () => { try { const u = usage(); return { rss: mb(u.rss), external: mb(u.external), buffers: mb(u.arrayBuffers) }; } catch { return { rss: null, external: null, buffers: null }; } };
   const stateOf = () => { if (!state) return { names: null, bytes: null, ms: null }; try { const x = state() || {}; return { names: whole(x.names), bytes: mb(x.bytes), ms: whole(x.ms) }; } catch { return { names: null, bytes: null, ms: null }; } };
-  let before = null;
+  const ownersOf = () => { if (!owners) return { sea: null, geo: null, shelf: null }; try { const x = owners() || {}; return { sea: mb(x.sea), geo: mb(x.geo), shelf: mb(x.shelf) }; } catch { return { sea: null, geo: null, shelf: null }; } };
+  let before = null, ended = 0;
   if (file) { try { before = parsePulse(readFileSync(file, 'utf8')); } catch {} }
   const t0 = now();
   let day = dayOf(t0), stalls = 0, longest = 0, peak = read().used ?? 0, rssPeak = outside().rss ?? 0;
+  // (since 3.162.3) the buffers right after the start: what the node stands on before the first caller
+  const buffersAtStart = outside().buffers;
   // a start on the same day as the last node's file is one more start of that day; the first file of a day starts at one
   let starts = before && before.day === day ? before.starts + 1 : 1;
   let expected = t0 + c.everyMs, kept = t0, timer = null;
@@ -56,7 +88,8 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
   function keep(t = now()) {
     if (!file) return false;
     const h = read();
-    const line = JSON.stringify({ v: 1, at: new Date(t).toISOString(), day, heap_used_mb: h.used, heap_limit_mb: h.limit, stalls, longest_ms: longest, starts, rss_mb: outside().rss });
+    const x = outside();
+    const line = JSON.stringify({ v: 1, at: new Date(t).toISOString(), day, heap_used_mb: h.used, heap_limit_mb: h.limit, stalls, longest_ms: longest, starts, rss_mb: x.rss, buffers_mb: x.buffers, ended });
     try { writeFileSync(`${file}.tmp`, line); renameSync(`${file}.tmp`, file); kept = t; return true; } catch (e) { log('mare_pulse', e?.message); return false; }
   }
   // one beat: how late it came, what the heap holds now; a stall is written down at once, the rest once a minute
@@ -72,12 +105,16 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
   }
   if (timers) { timer = setInterval(() => beat(), c.everyMs); timer.unref?.(); }
 
+  // (since 3.162.3) the node is asked to stop and still runs: it says so in its file, and every later write says it as well
+  function end(t = now()) { ended = 1; return keep(t); }
+
   return {
-    beat, keep,
+    beat, keep, end,
     stop() { if (timer) clearInterval(timer); timer = null; },
     // for /status.json counts: whole numbers (or null), nothing else
     counts() {
-      roll(now()); const h = read(), x = outside(), s = stateOf();
+      roll(now()); const h = read(), x = outside(), s = stateOf(), w = ownersOf();
+      const known = [w.sea, w.geo, w.shelf].reduce((t, v) => t + (v ?? 0), 0);
       return {
         node_heap_used_mb: h.used, node_heap_limit_mb: h.limit, node_heap_peak_mb_today: whole(peak),
         loop_stalls_today: stalls, loop_longest_ms_today: longest, node_starts_today: starts,
@@ -87,6 +124,11 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
         node_rss_mb: x.rss, node_rss_peak_mb_today: whole(rssPeak), node_external_mb: x.external, node_array_buffers_mb: x.buffers,
         node_rss_before_start_mb: before ? before.rss_mb : null,
         state_names: s.names, state_file_mb: s.bytes, state_save_ms: s.ms,
+        // (since 3.162.3) who holds the buffers, the rest beyond them, the buffers at the start and before it, how the last node ended
+        buffers_sea_mb: w.sea, buffers_geo_mb: w.geo, buffers_shelf_mb: w.shelf,
+        buffers_rest_mb: x.buffers === null || !owners ? null : Math.max(0, x.buffers - known),
+        node_array_buffers_start_mb: buffersAtStart, node_array_buffers_before_start_mb: before ? before.buffers_mb : null,
+        node_end_said_before_start: before ? before.ended : null,
       };
     },
     get timer() { return timer; },
