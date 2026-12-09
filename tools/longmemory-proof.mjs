@@ -10,6 +10,10 @@
 //   keep      keep() never copies an unsure value over the database
 //   freshen   the list of all paths takes the database's full list back within the hour (a repair needs no restart), and
 //             every write of it joins the database's list, so a repair is never undone by the cache's shorter list
+//   words     (3.174.1) a word's list of paths (how think finds a path) takes a repaired list back within the hour and is
+//             joined on every write too, keeping the brain's cap of 300 (on 09.12. 595 of 3,186 paths stood on no word's list)
+//   keep      (3.174.1) keep() joins a list with the database's list first: an open POST /durable/keep never copies a cache's
+//             shorter list over a repair
 //   heal      a path in use (walked or rated) stands on the list of all paths and on the list of its first word again
 //   tasks     /sessions.json does not say the brain's count of questions runs "since it began"
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
@@ -82,23 +86,23 @@ await proof('new: a name the database does not hold is written as it came', asyn
   assert.deepEqual(s.rows.get('brain:p:new'), { id: 'new', to: 'https://a.example' });
 });
 await proof('away: while the database is away the join waits and writes nothing; when it is back the join happens', async () => {
-  const s = fakeStore(); s.rows.set('brain:tok:boots', ids(50));
+  const s = fakeStore(); s.rows.set('brain:url:boots', ids(50));
   const c = forgetful(), kv = durableKv(c, s, { restMs: 60 });
   s.fail = true;
-  assert.equal(await kv.get('brain:tok:boots'), null);                    // the read failed
-  await kv.set('brain:tok:boots', ['late'], 400 * 86400); await settle(kv); // what a reader built on that nothing
-  assert.equal(s.rows.get('brain:tok:boots').length, 50);                 // nothing covered while away
+  assert.equal(await kv.get('brain:url:boots'), null);                    // the read failed
+  await kv.set('brain:url:boots', ['late'], 400 * 86400); await settle(kv); // what a reader built on that nothing
+  assert.equal(s.rows.get('brain:url:boots').length, 50);                 // nothing covered while away
   s.fail = false; await sleep(80); await kv.set('rl:x', 1, 10); await kv.get('brain:p:poke'); await settle(kv);
-  assert.equal(s.rows.get('brain:tok:boots').length, 51); assert.equal(s.rows.get('brain:tok:boots').at(-1), 'late');
+  assert.equal(s.rows.get('brain:url:boots').length, 51); assert.equal(s.rows.get('brain:url:boots').at(-1), 'late');
 });
 await proof('answered: after an answered read a write goes through as before, also a shorter list (the caps still work)', async () => {
-  const s = fakeStore(); s.rows.set('brain:tok:x', ids(300));
+  const s = fakeStore(); s.rows.set('brain:url:x', ids(50));
   const c = forgetful(), kv = durableKv(c, s);
-  const l = await kv.get('brain:tok:x'); assert.equal(l.length, 300);
-  await kv.set('brain:tok:x', [...l.slice(1), 'new'], 100); await settle(kv);
-  assert.equal(s.rows.get('brain:tok:x').length, 300); assert.equal(s.rows.get('brain:tok:x')[0], 'p1');
-  await kv.set('brain:tok:x', ['only'], 100); await settle(kv);
-  assert.deepEqual(s.rows.get('brain:tok:x'), ['only']);
+  const l = await kv.get('brain:url:x'); assert.equal(l.length, 50);
+  await kv.set('brain:url:x', [...l.slice(1), 'new'], 100); await settle(kv);
+  assert.equal(s.rows.get('brain:url:x').length, 50); assert.equal(s.rows.get('brain:url:x')[0], 'p1');
+  await kv.set('brain:url:x', ['only'], 100); await settle(kv);
+  assert.deepEqual(s.rows.get('brain:url:x'), ['only']);
 });
 await proof('keep: keep() never copies an unsure value over the database', async () => {
   const s = fakeStore(); s.rows.set('brain:all', ids(10));
@@ -130,6 +134,40 @@ await proof('repair stays: a path laid after a repair, from a cache that has not
   await addToAll(kv, 'laid-after'); await settle(kv);
   const db = s.rows.get('brain:all');
   assert.equal(db.length, 3170, `the database holds ${db.length}`); assert.equal(db.at(-1), 'laid-after');
+});
+
+await proof('words: a word\'s list of paths takes a repaired list back within the hour, and a write never undoes the repair', async () => {
+  const s = fakeStore(); s.rows.set('brain:tok:boots', ['a', 'b']);
+  const c = forgetful(), kv = durableKv(c, s, { freshMs: 0 });
+  assert.deepEqual(await kv.get('brain:tok:boots'), ['a', 'b']);           // answered read: cache and database agree
+  s.rows.set('brain:tok:boots', ['lost1', 'lost2', 'a', 'b']);              // the repair puts the lost paths back in the database
+  await kv.get('brain:tok:boots'); await sleep(20); await settle(kv);
+  assert.deepEqual(c.m.get('brain:tok:boots'), ['lost1', 'lost2', 'a', 'b'], 'the cache took the repair over');
+  const s2 = fakeStore(); s2.rows.set('brain:tok:hike', ['a']);
+  const c2 = forgetful(), kv2 = durableKv(c2, s2, { freshMs: 3_600_000 });
+  const l = await kv2.get('brain:tok:hike');                                // the node holds the short list
+  s2.rows.set('brain:tok:hike', ['lost1', 'a']);                            // the repair, not yet seen by the cache
+  await kv2.set('brain:tok:hike', [...l, 'laid-after'], 400 * 86400); await settle(kv2);
+  assert.deepEqual(s2.rows.get('brain:tok:hike'), ['lost1', 'a', 'laid-after']);
+});
+await proof('caps: a joined word\'s list keeps the newest 300 paths, the list of all paths 20,000', async () => {
+  const s = fakeStore(); s.rows.set('brain:tok:x', ids(300, 'old'));
+  const c = forgetful(), kv = durableKv(c, s, { freshMs: 3_600_000 });
+  const l = await kv.get('brain:tok:x'); s.rows.set('brain:tok:x', [...ids(5, 'lost'), ...ids(300, 'old')].slice(-300));
+  await kv.set('brain:tok:x', [...l.slice(1), 'new'], 400 * 86400); await settle(kv);
+  const db = s.rows.get('brain:tok:x');
+  assert.equal(db.length, 300, `a word's list holds ${db.length}`); assert.equal(db.at(-1), 'new'); assert.equal(db[0], 'old1');
+});
+await proof('keep: keep() joins a list with the database\'s list first and never shortens a repair', async () => {
+  const s = fakeStore(); s.rows.set('brain:all', ids(60)); s.rows.set('brain:tok:boots', ['a']);
+  const c = forgetful(), kv = durableKv(c, s, { freshMs: 3_600_000 });
+  await kv.get('brain:all'); await kv.get('brain:tok:boots');               // answered reads: the node holds the short lists
+  s.rows.set('brain:all', ids(3186)); s.rows.set('brain:tok:boots', ['lost1', 'a']);   // the repair in the database
+  await c.set('brain:all', [...ids(60), 'laid-after']);
+  const r = await kv.keep(['brain:all', 'brain:tok:boots', 'brain:p:none']);
+  assert.equal(r.kept, 2);
+  assert.equal(s.rows.get('brain:all').length, 3187, `the database holds ${s.rows.get('brain:all').length}`); assert.equal(s.rows.get('brain:all').at(-1), 'laid-after');
+  assert.deepEqual(s.rows.get('brain:tok:boots'), ['lost1', 'a']);
 });
 
 // ---- the brain: a path in use stands on its lists again
@@ -167,6 +205,9 @@ if (!process.argv.includes('--no-controls')) {
     ['the list of all paths never freshened', 'node/durable.mjs', 'hold(freshen(k).catch(() => 0)); }', '}'],
     ['the list of all paths written over a repair', 'node/durable.mjs', 'write(k, v, ttl, unsure.has(k) || FRESH.test(k));', 'write(k, v, ttl, unsure.has(k));'],
     ['keep() copies unsure values', 'node/durable.mjs', '.filter((k) => KEPT.test(k) && !unsure.has(k))', '.filter((k) => KEPT.test(k))'],
+    ['the words\' lists not kept fresh', 'node/durable.mjs', 'const FRESH = /^brain:(all$|tok:)/;', 'const FRESH = /^brain:all$/;'],
+    ['a joined word\'s list not capped', 'node/durable.mjs', "export const capOf = (k) => (k === 'brain:all' ? 20000 : 300);", 'export const capOf = () => 20000;'],
+    ['keep() copies a short list over a repair', 'node/durable.mjs', 'for (const x of lists) x.v = keptJoin(db[x.k], x.v).slice(-capOf(x.k)); }', '}'],
     ['no healing on a walk', 'node/brain.mjs', '        try { await heal(p); } catch { /* the walk stands without it */ }', ''],
     ['no healing of the first word', 'node/brain.mjs', 'if (t && !(Array.isArray(l) && l.includes(p.id))) { await indexPath(p); n++; }', ''],
     ['the count said to run since it began', 'node/sessions.mjs', "since its count last began (the count can begin again after a loss of the long memory; a session", "since it began (a session"],
