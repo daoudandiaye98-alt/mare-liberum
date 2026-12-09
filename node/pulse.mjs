@@ -24,16 +24,36 @@
 //      ends (end()). A node that was killed from outside, by the system for its memory or after a hang, cannot: the next
 //      node reads its file without that word. So a start with no line of the watch and no build, after a node that said
 //      nothing, was the system's doing.
+//   7. Which names the state holds (since 3.163.1).  In one hour of a wave of calls the state took 16,265 new names and the
+//      shelf grew with it. The shelf has its size (96 MB, the answers nobody asked for longest make room first), so the pulse
+//      says how many answers it holds. The state has none: each copy of it (node/disk.mjs) counts its names by family, the
+//      part of a name before its first colon, and the pulse shows the largest families by that name, how many families there
+//      are and how large the largest is. A family that grows through the day without end is what the next release lets go.
+//      A family is shown only by a plain short word of the code (letters and digits) and never by one that reads like money
+//      or an address; whatever is not shown is still counted in state_families and state_names_largest.
 // Everything here is a whole number about the node itself: no caller, no address, no path, no key. This leaf imports nothing
 // of the sea.
 import { getHeapStatistics } from 'node:v8';
 import { readFileSync, writeFileSync, renameSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 
-export const PULSE = Object.freeze({ everyMs: 1000, stallMs: 5000, keepMs: 60_000 });
+export const PULSE = Object.freeze({ everyMs: 1000, stallMs: 5000, keepMs: 60_000, families: 6 });
 
 const mb = (bytes) => (Number.isFinite(bytes) && bytes >= 0 ? Math.round(bytes / 1048576) : null);
 const whole = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
 const dayOf = (t) => new Date(t).toISOString().slice(0, 10);
+// (since 3.163.1) a family of names is shown by its word only when that word is a plain short word of the code
+const SHOWN = /^[a-z][a-z0-9]{0,23}$/, UNSAID = /usd|wallet|payer|from|tx|address|sum|amount/i;
+const shownFamily = (f) => SHOWN.test(f) && !UNSAID.test(f) && f !== 'largest';
+
+// (since 3.163.1) the families of names a copy of the state counted ({ family: names }): the largest `top` by a shown word,
+// how many families there are, how many names the largest holds; nothing when no copy counted them yet
+export function familiesOf(fam, top = PULSE.families) {
+  if (!fam || typeof fam !== 'object') return { shown: {}, families: null, largest: null };
+  const all = Object.entries(fam).filter(([, n]) => Number.isInteger(n) && n > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  const shown = {};
+  for (const [f, n] of all) { if (Object.keys(shown).length >= top) break; if (shownFamily(f)) shown[`state_names_${f}`] = n; }
+  return { shown, families: all.length, largest: all.length ? all[0][1] : 0 };
+}
 
 // what the last node wrote: only whole numbers and a day are taken; anything else reads as nothing
 export function parsePulse(text) {
@@ -67,12 +87,16 @@ export function textBytes(file) {
 // { names, bytes, ms } (node/disk.mjs state(): its names and its last copy), or null where the node keeps no state on disk
 // (since 3.162.3) owners: what the known holders of buffers hold, in bytes, { sea, geo, shelf } (a holder that is not there
 // reads as nothing); null where the caller knows none
+// (since 3.163.1) state may also say families ({ family: names }, node/disk.mjs state().families); owners may also say entries,
+// how many answers the shelf holds
 export function createPulse({ file = null, now = Date.now, heap = getHeapStatistics, usage = () => process.memoryUsage(), state = null, owners = null, timers = true, log = () => {}, ...o } = {}) {
   const c = { ...PULSE, ...o };
   const read = () => { try { const h = heap(); return { used: mb(h.used_heap_size), limit: mb(h.heap_size_limit) }; } catch { return { used: null, limit: null }; } };
   const outside = () => { try { const u = usage(); return { rss: mb(u.rss), external: mb(u.external), buffers: mb(u.arrayBuffers) }; } catch { return { rss: null, external: null, buffers: null }; } };
   const stateOf = () => { if (!state) return { names: null, bytes: null, ms: null }; try { const x = state() || {}; return { names: whole(x.names), bytes: mb(x.bytes), ms: whole(x.ms) }; } catch { return { names: null, bytes: null, ms: null }; } };
   const ownersOf = () => { if (!owners) return { sea: null, geo: null, shelf: null }; try { const x = owners() || {}; return { sea: mb(x.sea), geo: mb(x.geo), shelf: mb(x.shelf) }; } catch { return { sea: null, geo: null, shelf: null }; } };
+  const familiesNow = () => { if (!state) return familiesOf(null); try { return familiesOf((state() || {}).families, c.families); } catch { return familiesOf(null); } };
+  const entriesNow = () => { if (!owners) return null; try { return whole((owners() || {}).entries); } catch { return null; } };
   let before = null, ended = 0;
   if (file) { try { before = parsePulse(readFileSync(file, 'utf8')); } catch {} }
   const t0 = now();
@@ -114,7 +138,7 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
     // for /status.json counts: whole numbers (or null), nothing else
     counts() {
       roll(now()); const h = read(), x = outside(), s = stateOf(), w = ownersOf();
-      const known = [w.sea, w.geo, w.shelf].reduce((t, v) => t + (v ?? 0), 0);
+      const known = [w.sea, w.geo, w.shelf].reduce((t, v) => t + (v ?? 0), 0), fam = familiesNow();
       return {
         node_heap_used_mb: h.used, node_heap_limit_mb: h.limit, node_heap_peak_mb_today: whole(peak),
         loop_stalls_today: stalls, loop_longest_ms_today: longest, node_starts_today: starts,
@@ -129,6 +153,8 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
         buffers_rest_mb: x.buffers === null || !owners ? null : Math.max(0, x.buffers - known),
         node_array_buffers_start_mb: buffersAtStart, node_array_buffers_before_start_mb: before ? before.buffers_mb : null,
         node_end_said_before_start: before ? before.ended : null,
+        // (since 3.163.1) how many answers the shelf holds; the families of names the state holds, the largest by their word
+        shelf_entries: entriesNow(), state_families: fam.families, state_names_largest: fam.largest, ...fam.shown,
       };
     },
     get timer() { return timer; },
