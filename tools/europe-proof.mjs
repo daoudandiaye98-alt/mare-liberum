@@ -262,6 +262,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a mismatch kept', 'node/lens.mjs', 'mismatch = !!entry && !!got && got !== entry.cur;', 'mismatch = false;'],
     ['the buy page\'s catalog not used', 'node/lens.mjs', 'const products = kept ? c.products : shopAll', 'const products = false ? c.products : shopAll'],
     ['every need every step', 'node/lens.mjs', "await kv.set(`book:europe:asked:${day}`, [...arr(asked), pick.need], 3 * DAY);", ''],
+    ['the shelf paced by the book\'s visits', 'node/lens.mjs', 'euDue = paced(euN, at, EUROPE.perDay)', 'euDue = paced(tried, at, EUROPE.perDay)'],
     ['/seen.json without europe', 'node/lens.mjs', 'dry: resting, europe: await lens.europeToday().catch(() => null), again:', 'dry: resting, again:'],
   ];
   for (const [name, f, from, to] of CONTROLS) {

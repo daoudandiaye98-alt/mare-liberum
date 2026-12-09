@@ -27,6 +27,10 @@
 //            are measured again first, once a day, also when they rest dry, at the same pace and with the same memory rule;
 //            such a visit changes neither the dry pages nor the watch; /seen.json says so as book.after, the weekend balance
 //            says nothing of it; from 16 Jan 2027 the resting page rests again and 40 is the cap again
+//   spread   (3.170, "Der Takt") the visits of a day are spread over its first 20 hours (UTC): a step makes a visit only while the
+//            visits made today are fewer than the share due by now plus 2; a whole day of tide steps makes the 40 visits by 20:00
+//            and never all of them before noon; a visit to measure again is never held back; /seen.json says next_at (when the
+//            next visit is due) and, once the day's visits are made, rests_until (the start of the next day)
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/book-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
@@ -49,7 +53,7 @@ class Clock extends D { constructor(...a) { if (a.length) super(...a); else supe
 globalThis.Date = Clock;
 const proof = async (name, fn) => { T0 += 60_000; try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
-const { BOOK, AGAIN, AFTER, bookUrl, nextVisit, watchAfter, seriesAfter, freshOf, seedOf, loadWatchSeed, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn, WATCH_SEED_FILE } = await imp('book.mjs');
+const { BOOK, AGAIN, AFTER, bookUrl, nextVisit, watchAfter, seriesAfter, freshOf, seedOf, loadWatchSeed, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn, WATCH_SEED_FILE, PACE, paced, dueAt, restsUntil } = await imp('book.mjs');
 const { SEEN } = await imp('seen.mjs');
 
 // ------------------------------------------------------------------ the world: shops, the catalog, DNS
@@ -156,7 +160,8 @@ await proof('POST /tide makes one visit after the current moved: its record says
   const page = (await call(`${SEEN.path}/${made.id}`, { accept: 'text/html' })).text; assert.ok(page.includes('Made by the sea&#39;s own daily sample of product pages'), 'the page says so');
   assert.ok(page.indexOf('<h1>') < page.indexOf('daily sample'), 'after the heading');
   const seenPage = (await call(SEEN.path, { accept: 'text/html' })).text; assert.ok(seenPage.includes(`${made.id}`) && seenPage.includes("· the sea's daily sample</small>"), 'the list says so'); assert.ok(seenPage.includes('The sea adds its own every day: up to 40 product pages, 20 of them'), '/seen names the book');
-  assert.deepEqual({ ...list.book, what: undefined }, { what: undefined, day: day(), visits: 1, records: 1, watch: 1, per_day: 40, watch_max: 20 });
+  assert.deepEqual({ ...list.book, what: undefined, next_at: undefined }, { what: undefined, next_at: undefined, day: day(), visits: 1, records: 1, watch: 1, per_day: 40, watch_max: 20 });
+  assert.equal(list.book.next_at, `${new Date().toISOString().slice(0, 19)}Z`, '(3.170) one visit made in the morning: the next is due now');
 });
 await proof('a visit is no deal check of the day, no read of the day and no look in the memory of what agents saw', async () => {
   const d = (await call('/deal')).j; assert.equal(d.today?.checks, 0, 'no deal check of the day');
@@ -328,8 +333,40 @@ await proof('from 16 Jan 2027 the resting page rests again, 40 is the cap again 
   const n = await sea.bookStep(BASE, [], { freeMB: 4000 }); assert.notEqual(n?.kind, 'again', '16 Jan: nothing is measured again'); assert.notEqual(n?.url, RUN, 'the resting page rests again');
   const sj = (await call('/seen.json')).j.book; assert.equal(sj.again, undefined); assert.equal(sj.after, undefined, '/seen.json without after');
 });
+console.log('spread');
+await proof('the pace: the share of the day due by now plus 2, from the first 20 hours on nothing held back; the next visit due to the second', async () => {
+  assert.deepEqual({ ...PACE }, { hours: 20, head: 2 });
+  const at = (h, m = 0, s = 0) => `2027-02-10T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.000Z`;
+  assert.equal(paced(0, at(0), 40), true); assert.equal(paced(1, at(0), 40), true); assert.equal(paced(2, at(0), 40), false, 'two ahead of the share, no more');
+  assert.equal(paced(21, at(10), 40), true); assert.equal(paced(22, at(10), 40), false, 'at 10:00 half the day\'s visits are due, plus 2');
+  assert.equal(paced(39, at(20), 40), true); assert.equal(paced(39, at(23, 50), 40), true, 'after 20:00 nothing is held back');
+  assert.equal(dueAt(40, at(3), 40), null, 'the day\'s visits made: nothing due');
+  assert.equal(dueAt(1, at(0, 30), 40), '2027-02-10T00:30:00Z', 'due now');
+  assert.equal(dueAt(5, at(0, 30), 40), '2027-02-10T01:30:01Z', 'five made at 00:30: the sixth is due at 01:30:01');
+  assert.equal(paced(5, at(1, 30, 1), 40), true); assert.equal(paced(5, at(1, 29, 59), 40), false);
+  assert.equal(restsUntil('2027-02-10'), '2027-02-11T00:00:00Z'); assert.equal(restsUntil('2026-12-31'), '2027-01-01T00:00:00Z');
+});
+await proof('a whole day of tide steps (every 10 minutes): the 40 visits end between 18:00 and 20:00, never all before noon, no gap over 40 minutes; without the pace all by 06:40', async () => {
+  const run = (pace) => { const at = []; let made = 0; for (let m = 0; m < 1440; m += 10) { const t = new Date(Date.parse('2027-02-10T00:00:00.000Z') + m * 60_000).toISOString(); if (made < 40 && (!pace || paced(made, t, 40))) { made++; at.push(m); } } return at; };
+  const a = run(true), b = run(false);
+  assert.equal(a.length, 40); assert.equal(b.length, 40); assert.equal(b[39], 390, 'one a step from midnight: the last at 06:30');
+  assert.ok(a[39] >= 18 * 60 && a[39] <= 20 * 60, `the last visit at ${a[39]} minutes`);
+  assert.ok(a.filter((m) => m < 12 * 60).length <= 26, 'by noon at most the share plus 2');
+  const gaps = a.slice(1).map((m, i) => m - a[i]); assert.ok(Math.max(...gaps) <= 40, `longest gap ${Math.max(...gaps)} minutes`);
+});
+await proof('POST /tide at 02:00 with 6 visits made: no page read, the step is paced; /seen.json says next_at; at 03:30 the visit is made; 40 made: rests_until', async () => {
+  T0 = D.parse('2027-02-10T02:00:00.000Z'); await kv.set('book:tried:2027-02-10', 6, 3 * 86400); await seed(['jacket', 'run']); read.length = 0;
+  const r = await sea.bookStep(BASE, [], { freeMB: 4000 }); assert.equal(r.calm, true); assert.equal(r.paced, true, 'held back by the pace'); assert.deepEqual(pages(), [], 'no page read');
+  let b = (await call('/seen.json')).j.book; assert.equal(b.visits, 6); assert.equal(b.next_at, dueAt(6, new Date().toISOString(), BOOK.perDay)); assert.ok(b.next_at > new Date().toISOString().slice(0, 19), 'due later'); assert.equal(b.rests_until, undefined);
+  T0 = D.parse('2027-02-10T03:30:00.000Z'); read.length = 0;
+  const r2 = await sea.bookStep(BASE, [], { freeMB: 4000 }); assert.ok(r2.url && !r2.calm, 'the visit is made'); assert.equal(pages().length, 1);
+  b = (await call('/seen.json')).j.book; assert.equal(b.visits, 7); assert.equal(b.next_at, `${new Date().toISOString().slice(0, 19)}Z`, 'the next one is due now');
+  await kv.set('book:tried:2027-02-10', 40, 3 * 86400);
+  b = (await call('/seen.json')).j.book; assert.equal(b.next_at, undefined); assert.equal(b.rests_until, '2027-02-11T00:00:00Z', 'the day\'s visits made: the book rests until the next day');
+});
 await proof('llms.txt names the record book; proof:book in package.json', async () => {
   const l = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8'); for (const x of ['The record book:', '"by": "sea"', 'field "book" of https://mareliberum.dev/seen.json', 'The start list of the record book:', 'config/watch-seed.json', 'Fields "seed" (pages of the start list watched) and "dry"', 'Since 3.111 the record book measures these pages again every day until 15 Jan 2027', '`book.after`']) assert.ok(l.includes(x), x);
+  for (const x of ['The pace of the record book (since 3.170):', 'book.next_at', 'book.rests_until']) assert.ok(l.includes(x), x);
   assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts['proof:book'], 'node tools/book-proof.mjs');
 });
 
@@ -369,6 +406,11 @@ if (!process.argv.includes('--no-controls')) {
     ['the December measuring at the pace of an ordinary day', 'node/book.mjs', 'export const perDayOn = (day, freeMB) => (measureOn(day) &&', 'export const perDayOn = (day, freeMB) => (againOn(day) &&'],
     ['/seen.json without after', 'node/lens.mjs', 'after: await lens.afterToday().catch(() => null) });', 'after: null });'],
     ['the weekend balance claims the December measuring', 'node/lens.mjs', 'const day = now().slice(0, 10); if (!againOn(day)) return null;', 'const day = now().slice(0, 10); if (!measureOn(day)) return null;'],
+    ['the visits of a day not spread', 'node/lens.mjs', 'bookDue = paced(tried, at, BOOK.perDay)', 'bookDue = true'],
+    ['a visit to measure again held back by the pace', 'node/lens.mjs', "!bookDue && visit.kind !== 'again' && visit.kind", '!bookDue && visit.kind'],
+    ['no head start: the first visit after midnight waits', 'node/book.mjs', '))) + PACE.head;', ')));'],
+    ['/seen.json without next_at', 'node/lens.mjs', '...(next ? { next_at: next } : {}), ...(!next', '...(!next'],
+    ['/seen.json without rests_until', 'node/lens.mjs', '...(!next && !euLeft ? { rests_until: restsUntil(day) } : {})', ''],
     ['the node not reading the start list', 'serve.mjs', 'const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil,', 'const out = await handle(request, db, { kv, seed, site, waitUntil,'],
   ];
   for (const [name, f, from, to] of CONTROLS) {

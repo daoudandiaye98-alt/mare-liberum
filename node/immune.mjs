@@ -46,7 +46,7 @@ const HARBOUR_WRITES = ['harbourNew', 'harbourFrame', 'harbourAdd', 'harbourAppr
 // the power plant and the market of pearls (since 3.167): joining, the door, offers and jobs rest in calm mode like every
 // write, and what they carry is read (a key sent along to a buoy is refused). A buoy's own jobs and results are not read
 // here: they hold vectors, and the plant has its own switch (Seerecht S18)
-const PEARL_WRITES = ['kwJoin', 'kwEmbed', 'offerPut', 'marktJob', 'marktTake', 'marktDeliver', 'marktCheck', 'marktWithdraw', 'pearlSend'];
+const PEARL_WRITES = ['kwJoin', 'kwEmbed', 'offerPut', 'marktJob', 'marktTake', 'marktDeliver', 'marktCheck', 'marktWithdraw', 'pearlSend', 'payoutAddress', 'payoutRequest'];
 const WRITES = ['enter', 'leave', 'ask', 'answer', 'withdraw', 'mark', 'say', 'note', 'vote', 'job', 'jobTake', 'jobDeliver', 'jobSettle', 'seal', 'watch', 'unwatch', 'offer', 'workTake', 'workDone', 'arenaStart', 'arenaAnswer', 'publishWork', 'rateWork', 'briefTip', 'briefOutcome', 'earnReport', 'roadmapVote', 'doorRate', 'layPath', 'ratePath', 'rate', 'course', 'courseDone', 'courseLay', 'mindNew', 'mindOpen', 'mindAdd', 'mindForget', 'mindWrite', ...HARBOUR_WRITES, ...GAUGE_WRITES, ...PEARL_WRITES];
 const READER = ['read', 'check', 'mapSite'];
 const CARRIES = ['think', 'inbox', 'notes', 'here', 'getAsk', 'flow', 'findPaths', 'topPaths'];
