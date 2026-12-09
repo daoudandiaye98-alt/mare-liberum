@@ -5,7 +5,7 @@
 // task, in the language of the task. Every door was opened by a program before it was listed, is opened again by the
 // sea's own server in turn, and carries what agents reported after using it. A door that works rises for every agent
 // after; a door that fails sinks. This is the pathway idea at the level where it carries over: kind of task → place.
-import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS } from './doors.mjs';
+import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER } from './doors.mjs';
 import { BANGS } from './bangs-data.mjs';
 import { langInfo } from './lexicon.mjs';
 import { robotsGroups, robotsAllows } from './check.mjs';
@@ -34,10 +34,11 @@ function table() {
   const put = (label, x) => { if (label.length < 4) return; if (!byLabel.has(label)) byLabel.set(label, []); byLabel.get(label).push(x); };
   for (const x of curated) if (x.host && !x.wait && !x.topics.includes('general')) put(labelOf(x.host), x);
   for (const x of tail) put(labelOf(x.host), x);
-  const byId = new Map([...curated, ...tail].map((x) => [x.id, x]));
+  const reader = { ...SEA_READER, host: '', order: DOORS.length, whenSet: null };
+  const byId = new Map([...curated, ...tail, reader].map((x) => [x.id, x]));
   const curatedHosts = new Set(curated.filter((x) => x.host).map((x) => familyOf(x.host)));
   const places = new Map(); for (const [tag, words] of PLACES) for (const w of words.split(' ')) places.set(w, tag);
-  return (TABLE = { topics, lexicon, curated, tail, byShelf, byLabel, byId, curatedHosts, places });
+  return (TABLE = { topics, lexicon, curated, tail, byShelf, byLabel, byId, curatedHosts, places, reader });
 }
 export const routeSize = () => { const t = table(); return { doors: t.curated.length + t.tail.length, apis: t.curated.filter((d) => d.kind !== 'page').length, searchLinks: t.tail.length + t.curated.filter((d) => d.kind === 'page').length, topics: t.topics.size }; };
 // the best known sites of the web by their name (label → domain), from the open rank list: [most linked first]
@@ -349,7 +350,8 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   if (t.domains.length) for (const d of T.curated.filter((x) => x.by === 'domain' && x.topics.includes('web'))) add(cand, d, lead === 'web' ? 11 - d.order / 1000 : 6.5, 'web');
   // (since 3.171) a task that names a full address and asks to read it (read, convert, scrape, summarise, extract, Markdown …)
   // opens the sea's reader first: the page itself, lean, is the answer; what is known about its site comes after
-  if (t.urls.length) for (const d of T.curated.filter((x) => x.by === 'url')) add(cand, d, d.id === 'sea-reader' && READS.test(t.low) ? 15 : 6, 'web');
+  if (t.urls.length) for (const d of T.curated.filter((x) => x.by === 'url')) add(cand, d, 6, 'web');
+  if (t.urls.length && READS.test(t.low)) add(cand, T.reader, 15, 'web');
   if (t.cve) for (const d of T.curated.filter((x) => x.by === 'cve')) add(cand, d, 13, 'security');
   // no shelf, no site, no address: the doors that answer almost any question in words
   let plain = false;

@@ -243,7 +243,7 @@ if (!process.argv.includes('--no-controls')) {
     ['no limit per network', 'node/capsule.mjs', '`capn:${day}:${netKey(ctx.ip, day)}`, CAPSULE.perNetDay,', '`capn:${day}:${netKey(ctx.ip, day)}`, 1e9,'],
     ['days without an upper bound', 'node/capsule.mjs', 'Math.min(CAPSULE.maxDays, Math.floor(d0))', 'Math.floor(d0)'],
     ['an unconfirmed walk before the sea\'s own door', 'node/compact.mjs', 'if (paths.length && (sure.length || !own)) {', 'if (paths.length) {'],
-    ['the reader not first for a reading task', 'node/route.mjs', "d.id === 'sea-reader' && READS.test(t.low) ? 15 : 6", '6'],
+    ['the reader not first for a reading task', 'node/route.mjs', "if (t.urls.length && READS.test(t.low)) add(cand, T.reader, 15, 'web');", ''],
     ['the node does not ask the leaf', 'node/core.mjs', '  if (isCapsulePath(url.pathname)) {\n', '  if (false) {\n'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
