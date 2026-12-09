@@ -13,6 +13,7 @@ import { createEco } from './eco.mjs';
 import { createWork } from './work.mjs';
 import { createPearls } from './pearl.mjs';
 import { createKraftwerk } from './kraftwerk.mjs';
+import { createMarkt } from './markt.mjs';
 import { createAtlantis } from './atlantis.mjs';
 import { createBrain } from './brain.mjs';
 import { createLens } from './lens.mjs';
@@ -605,6 +606,10 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   Object.assign(api, createWork({ kv, update, emit, resident, push, allow, SeaError, clean, strip, now, num, https, toks, sha, overlap, DAY, pearls: pearlBook }));
   // the power plant (orders P21, P24, P25, P27): buoys compute checked work, paid in pearls; the node only coordinates
   Object.assign(api, createKraftwerk({ kv, now, attest, pearls: pearlBook, resident, SeaError, feed: kraftwerkFeed, keep: kraftwerkKeep, resting: kraftwerkRest, log }));
+  // the market of pearls (orders P17 to P20): savings coin, offers, jobs locked and freed by a third resident, the escrow as a dry run
+  Object.assign(api, createMarkt({ kv, now, pearls: pearlBook, resident, SeaError, attest }));
+  // stage 2 (P28): straight from agent to agent, off until Daouda switches it on
+  api.pearlSend = async (a = {}) => { const me = await resident(a.by, a.pass); if (!me) throw new SeaError('PERMISSION_DENIED', 'send agent and secret as by and pass', 403); return pearlBook.pearlTransfer({ from: me.agent, to: a.to, n: Math.round(Number(a.pearls) * 1000), rec: a.rec || `send:${me.agent}:${now()}` }); };
   Object.assign(api, createAtlantis({ kv, update, emit, resident, allow, api, living, SeaError, clean, strip, rid, now, DAY }));
   Object.assign(api, createLens({ kv, update, api, living, SeaError, allow, clean, strip, now, https, sha, emit, resident, DAY, shopAll }));
   Object.assign(api, createWeb({ kv, update, now, DAY }));

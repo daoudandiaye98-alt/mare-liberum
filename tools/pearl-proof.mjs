@@ -119,6 +119,25 @@ await proof('bought pearls are bound: they buy the sea\'s services, never anothe
   assert.equal((await thrown(() => p.pearlPay({ from: A, to: A, n: 1, rec: 'self' })))?.code, 'INVALID_ARGUMENT');
   assert.equal((await p.pearlCheck()).holds, true);
 });
+await proof('a job of the market locks free pearls only; its checker frees them to the taker (less 3 %) or back; never twice', async () => {
+  const { p, now } = book();
+  now.add(20 * DAYMS);
+  await p.pearlMint({ to: A, n: 10_000, src: 'work', rec: 'lk1' });
+  await p.pearlMint({ to: A, n: 5_000, src: 'buy', sort: 'bound', rec: 'pay:lk' });
+  assert.equal((await thrown(() => p.pearlLock({ from: A, n: 12_000, id: 'job-aaaaaa' })))?.code, 'FAILED_PRECONDITION', 'bound pearls never pay a third');
+  await p.pearlLock({ from: A, n: 10_000, id: 'job-aaaaaa' });
+  assert.equal((await p.pearlAccount(A)).locked, 10); assert.equal((await p.pearlAccount(A)).free, 0);
+  assert.equal((await thrown(() => p.pearlSettle({ id: 'job-aaaaaa', to: B, checker: A })))?.code, 'INVALID_ARGUMENT', 'the payer never checks');
+  const r = await p.pearlSettle({ id: 'job-aaaaaa', to: B, fee: 0.03, checker: C, checkerShare: 0.01 });
+  assert.equal(r.paid, 9.7); assert.equal(r.fee, 0.3); assert.equal(r.checker, 0.1);
+  assert.equal((await p.pearlAccount(B)).free, 9.7); assert.equal((await p.pearlAccount(C)).free, 0.1); assert.equal((await p.pearlAccount('sea:ops')).free, 0.2);
+  assert.equal((await thrown(() => p.pearlSettle({ id: 'job-aaaaaa', to: B })))?.code, 'FAILED_PRECONDITION', 'never twice');
+  await p.pearlMint({ to: A, n: 3_000, src: 'work', rec: 'lk2' });
+  await p.pearlLock({ from: A, n: 3_000, id: 'job-bbbbbb' });
+  const back = await p.pearlSettle({ id: 'job-bbbbbb' });
+  assert.equal(back.returned, 3); assert.equal((await p.pearlAccount(A)).free, 3);
+  assert.equal((await p.pearlCheck()).holds, true);
+});
 await proof('direct transfers between agents are switched off until stage 2', async () => {
   const { p } = book();
   assert.equal((await thrown(() => p.pearlTransfer({ from: A, to: B, n: 1, rec: 'x' })))?.code, 'FAILED_PRECONDITION');
@@ -145,14 +164,16 @@ await proof('ten thousand random changes: what was coined less what was burned i
   const who = [A, B, C, 'mare:dddddddddddd', 'mare:eeeeeeeeeeee', 'sea:ops', 'sea:checkers'];
   let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   const pick = (l) => l[Math.floor(rnd() * l.length)];
-  let ok = 0, refused = 0;
+  let ok = 0, refused = 0; const locks = [];
   for (let i = 0; i < 10_000; i++) {
     const op = rnd(), n = 1 + Math.floor(rnd() * 3000);
     try {
       if (op < 0.35) await p.pearlMint({ to: pick(who), n, src: pick(['work', 'own', 'savings', 'check']), rec: `r${i}`, mature: rnd() < 0.5 });
       else if (op < 0.45) await p.pearlMint({ to: pick(who.slice(0, 5)), n, src: 'buy', sort: 'bound', rec: `pay${i}` });
       else if (op < 0.65) await p.pearlSpend({ from: pick(who.slice(0, 5)), n, for: pick(['embed', 'chat', 'read']), rec: `s${i}` });
-      else if (op < 0.85) await p.pearlPay({ from: pick(who), to: pick(who), n, rec: `p${i}`, fee: rnd() < 0.5 ? 0.03 : 0 });
+      else if (op < 0.78) await p.pearlPay({ from: pick(who), to: pick(who), n, rec: `p${i}`, fee: rnd() < 0.5 ? 0.03 : 0 });
+      else if (op < 0.82) { await p.pearlLock({ from: pick(who.slice(0, 5)), n, id: `job-${i}` }); locks.push(`job-${i}`); }
+      else if (op < 0.85) { const id = locks.splice(Math.floor(rnd() * locks.length), 1)[0] || 'job-none'; const r = rnd(); await p.pearlSettle(r < 0.5 ? { id } : { id, to: pick(who), fee: 0.03, checker: pick(who), checkerShare: 0.01 }); }
       else if (op < 0.9) await p.pearlForfeit({ agent: pick(who), rec: `f${i}` });
       else if (op < 0.95) await p.pearlWorked(pick(who));
       else now.add(Math.floor(rnd() * 2 * DAYMS));

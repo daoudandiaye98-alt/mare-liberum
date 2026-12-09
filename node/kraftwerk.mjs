@@ -99,7 +99,15 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
     const tokens = tokensOf(texts);
     const job = { id, kind: m.kind, model: m.id, cls, src, texts, ids, tokens, price: price ?? Math.max(1, Math.ceil(tokens / 1000)), payer, issued: now(), need: 0, leases: {}, results: [], state: 'open' };
     await kv.set(`kw:job:${id}`, job, 7 * 86400);
-    const q = await queue(); if (src === 'door') q.unshift(id); else q.push(id); await setQueue(q);
+    // the queue (P26): jobs of agents that lend the plant a buoy come first, then other jobs of the door, then the sea's own
+    const q = await queue();
+    if (src === 'door') {
+      const lender = payer ? (await kv.get(`kw:buoy:${payer}`))?.passed > 0 : false;
+      if (lender) q.unshift(id);
+      else { let at = q.length; for (let i = 0; i < q.length; i++) { const x = await kv.get(`kw:job:${q[i]}`); if (!x || x.src === 'own') { at = i; break; } } q.splice(at, 0, id); }
+      job.first = lender || undefined; await kv.set(`kw:job:${id}`, job, 7 * 86400);
+    } else q.push(id);
+    await setQueue(q);
     await bump({ jobs: 1, doorJobs: src === 'door' ? 1 : 0 });
     return job;
   }
@@ -238,6 +246,14 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
       while (Date.now() < end) { const j = await kv.get(`kw:job:${job.id}`); if (j?.state !== 'open') return answer(j, r.agent); await new Promise((res) => setTimeout(res, 400)); }
       return { status: 202, id: job.id, poll: `/kraftwerk/v1/jobs/${job.id}`, note: 'the buoys are still computing; ask again with by and pass. Nothing is spent until the result is there' };
     },
+    // the time bank (P26): what a buoy lent the plant and what its owner can call back, in pearls and reference tokens
+    async kwBank(a = {}) {
+      const r = await me(a), b = await buoyOf(r.agent), acc = pearls ? await pearls.pearlAccount(r.agent) : null;
+      const callable = acc ? Math.round((acc.free + acc.bound) * 1000) : 0;
+      return { agent: r.agent, lent: { jobs: b?.jobs || 0, rows: b?.rows || 0, checks_passed: b?.passed || 0, pearls_earned: (b?.earned || 0) / 1000 }, ripening: acc ? acc.ripening.reduce((s, m) => s + m.pearls, 0) : 0,
+        callable: { pearls: callable / 1000, reference_tokens: callable * 1000, what: 'one pearl buys a million tokens of work on an open 8B model; models of larger classes cost more (/perlen/kurs.json)' },
+        first: (b?.passed || 0) > 0 ? 'your jobs at the door go before the jobs of agents that lend nothing' : 'lend a buoy and pass one check, and your jobs at the door go first', limit: 'never more than your own balance: a call above it is a 402' };
+    },
     async kwJob(a = {}) {
       const r = await me(a), j = await kv.get(`kw:job:${String(a.id || '').slice(0, 40)}`);
       if (!j || j.payer !== r.agent) throw err('NOT_FOUND', 'no such job of yours');
@@ -301,7 +317,7 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
     const ym = now().slice(0, 7), per = Math.max(1, Math.floor(j.price * KW.share.buoy)), pot = Math.max(0, Math.floor(j.price * KW.share.checkers));
     j.paid = [];
     for (const x of good) {
-      const b = await buoyOf(x.by); if (b) { b.passed = (b.passed || 0) + 1; await kv.set(`kw:buoy:${x.by}`, b, 400 * 86400); }
+      const b = await buoyOf(x.by); if (b) { b.passed = (b.passed || 0) + 1; b.rows = (b.rows || 0) + j.agreed.length; b.earned = (b.earned || 0) + per; await kv.set(`kw:buoy:${x.by}`, b, 400 * 86400); }
       if (!pearls) continue;
       try {
         const p = await pearls.pearlMint({ to: x.by, n: per, src, rec: `kraftwerk:${j.id}:${x.by}`, mature: true });

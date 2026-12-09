@@ -205,6 +205,8 @@ export function createBrain(h) {
       await update('brain:stats', 400 * DAY, (cur) => ({ ...(cur || {}), ratings: ((cur || {}).ratings || 0) + 1 }), () => true);
       if (T(a.tag)) await api.tagEvent?.(T(a.tag), { act: ok ? 'said a path worked' : 'said a path failed', q: p.task, to: p.to, who: ctx?.who, kind: ctx?.whoKind });
       try { if (ok) api.noteKnowledge?.(maker, confirmer); else api.noteFailedPath?.(p.task, p.to, ctx?.ip); } catch {}
+      // (since 3.167, P17) a resident who confirms a path another resident laid coins pearls for the saving, for both of them
+      if (ok && me && p0.maker && /^mare:/.test(p0.maker) && me.agent !== p0.maker) { try { await api.pearlSaving?.({ author: p0.maker, checker: me.agent, path: p0.id, weight: give }); } catch { /* the rating counts anyway */ } }
       return { path: view(p), weight: give, ...(ev.failure_class ? { failure_class: ev.failure_class } : {}), thanks: ok ? 'the path grew stronger' : 'the path grew weaker; other agents will see your note' };
     },
     // lay a path: a place that helped with a task. Paths from residents start a little stronger
