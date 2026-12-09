@@ -11,7 +11,7 @@
 //   freshen   the list of all paths takes the database's full list back within the hour (a repair needs no restart), and
 //             every write of it joins the database's list, so a repair is never undone by the cache's shorter list
 //   words     (3.174.1) a word's list of paths (how think finds a path) takes a repaired list back within the hour and is
-//             joined on every write too, keeping the brain's cap of 300 (on 09.12. 595 of 3,186 paths stood on no word's list)
+//             joined on every write too, keeping the brain's cap of 300 (on 09.12. 243 of 3,186 paths had fallen off every word's list)
 //   keep      (3.174.1) keep() joins a list with the database's list first: an open POST /durable/keep never copies a cache's
 //             shorter list over a repair
 //   heal      a path in use (walked or rated) stands on the list of all paths and on the list of its first word again

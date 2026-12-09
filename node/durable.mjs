@@ -26,8 +26,8 @@ export const UNSURE = { max: 50_000 };
 // (since 3.167.2) the list of all paths is joined with the database's list at most once an hour when it is read, so a list
 // the database holds in full (after a repair, or written by another instance) comes back without a restart
 // it is also joined on every write, so a write of the cache's shorter list never undoes a repair the cache has not seen yet
-// (since 3.174.1) the lists of the words too (brain:tok:<word>, how think finds a path): on 09.12. 595 of 3,186 paths stood on no
-// word's list after the night's restarts, so no agent could find them; a repair of those lists comes back the same way. Each list
+// (since 3.174.1) the lists of the words too (brain:tok:<word>, how think finds a path): on 09.12. 243 of 3,186 paths had fallen off
+// every word's list through the overwrites after restarts, so no agent could find them; a repair of those lists comes back the same way. Each list
 // keeps the brain's own cap after a join (node/brain.mjs: 20,000 paths on the list of all, BRAIN.tokCap 300 on a word's list)
 const FRESH = /^brain:(all$|tok:)/;
 export const capOf = (k) => (k === 'brain:all' ? 20000 : 300);
