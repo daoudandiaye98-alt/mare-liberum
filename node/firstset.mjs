@@ -1,0 +1,89 @@
+// Mare Liberum · the first answer, the set it is measured on (since 3.174). An agent asks the brain once; if the first door is
+// wrong it does not come back. These are ordinary agent tasks, many of them as agents brought them to the sea (shopping in
+// several languages, tools to find, pages to read, shops to check, packages, repositories, handoffs, rates, facts), each with
+// the first door it must open and, where it matters, a part of that door's address. tools/firstanswer-proof.mjs proves the
+// whole set without the network; GET /brain/first.json measures the same set through the live doors of the node, with the
+// rates and reports agents left on them, so anyone can see how often the first answer is right today.
+// A leading ! means: this door must NOT stand first. This leaf imports nothing of the sea.
+export const FIRST_SET = Object.freeze([
+  ['find mcp server for postgres', 'sea-index', '/search?q=postgres'],
+  ['find an x402 api for weather', 'sea-index', '/search?q='],
+  ['find an a2a agent that books flights', 'sea-index', '/search?q='],
+  ['read https://example.com/a as markdown', 'sea-reader', '/read?url=https%3A%2F%2Fexample.com%2Fa'],
+  ['convert https://example.com/report.pdf to markdown', 'sea-reader', 'report.pdf'],
+  ['summarize https://news.test/article', 'sea-reader', '/read?url='],
+  ['is this online shop legit', 'sea-course', '/course?q='],
+  ['is shop.example trustworthy', 'sea-course', '/course?q='],
+  ['check if a store is a scam before buying', 'sea-course', '/course?q='],
+  ['ist dieser Onlineshop seriös', 'sea-course', '/course?q='],
+  ['latest version of react', 'exact-npm', 'https://registry.npmjs.org/react/latest'],
+  ['latest version of the requests python package', 'exact-pypi', 'https://pypi.org/pypi/requests/json'],
+  ['what is the current version of @types/node', 'exact-npm', 'https://registry.npmjs.org/@types/node/latest'],
+  ['next.js latest version', 'exact-npm', 'https://registry.npmjs.org/next/latest'],
+  ['github repo stars for vercel/next.js', 'exact-github', 'https://api.github.com/repos/vercel/next.js'],
+  ['open issues of https://github.com/facebook/react', 'exact-github', 'https://api.github.com/repos/facebook/react'],
+  ['hand off this task to the next agent', 'sea-capsule', '/k?as=json'],
+  ['continue in a new chat with the same context', 'sea-capsule', '/k?as=json'],
+  ['current bitcoin price', 'coingecko', 'bitcoin'],
+  ['eur to usd exchange rate', 'frankfurter', 'base=EUR&symbols=USD'],
+  ['weather in Tokyo tomorrow', 'wttr', 'wttr.in/Tokyo'],
+  ['cheapest price for airpods pro', 'sea-decide', '/decide?need=airpods+pro'],
+  ['latest research on CRISPR off-target effects', 'openalex', 'CRISPR'],
+  ['npm package for parsing yaml', 'npm', 'text=parsing+yaml'],
+  ['whois example.com', 'sea-site', '/site/example.com.json'],
+  ['population of Nigeria', 'restcountries', 'Nigeria'],
+  ['latest version of the app', '!exact-npm', ''],
+  ['python latest version', '!exact-pypi', ''],
+  ['best online shop for running shoes', '!sea-course', ''],
+  ['跨店比价与找货', 'sea-decide', ''],
+  ['Hoka Clifton 9 女款白色跑鞋哪里买更便宜？', 'sea-decide', ''],
+  ['running shoes size 44', 'sea-decide', ''],
+  ['hiking backpack under 50 USD', 'sea-decide', ''],
+  ['paid api for web search', 'sea-index', ''],
+  ['x402 endpoint for image generation', 'sea-index', ''],
+  ['mcp server for slack', 'sea-index', ''],
+  ['a2a agent for travel booking', 'sea-index', ''],
+  ['get the text of https://arxiv.org/abs/2401.00001', 'sea-reader', ''],
+  ['extract the content of https://example.com/blog/post', 'sea-reader', ''],
+  ['lies https://www.tagesschau.de/inland/', 'sea-reader', ''],
+  ['is temu legit', 'sea-course', ''],
+  ['is amazon-deals-outlet.shop a scam', 'sea-course', ''],
+  ['ist zalando seriös', 'sea-course', ''],
+  ['latest version of typescript', 'exact-npm', ''],
+  ['current version of django', 'exact-pypi', ''],
+  ['latest release of fastapi python', 'exact-pypi', ''],
+  ['newest version of lodash', 'exact-npm', ''],
+  ['how many stars does facebook/react have on github', 'exact-github', ''],
+  ['latest release of microsoft/vscode on github', 'exact-github', ''],
+  ['pass my work to a sub-agent', 'sea-capsule', ''],
+  ['übergabe an den nächsten chat', 'sea-capsule', ''],
+  ['übergabe der aufgabe', 'sea-capsule', ''],
+  ['my context window is full, continue in a new chat', 'sea-capsule', ''],
+  ['wetter in Köln morgen', 'wttr', ''],
+  ['usd to jpy', 'frankfurter', ''],
+  ['ethereum price', 'coingecko', ''],
+  ['who is the ceo of openai', 'wikipedia', ''],
+  ['what is photosynthesis', 'wikipedia', ''],
+  ['CVE-2024-3094 details', 'cve', ''],
+  ['papers on retrieval augmented generation', 'openalex', ''],
+  ['recipe for lasagne', 'themealdb', ''],
+  ['remote python jobs', 'remotive', ''],
+  ['dns records of example.com', 'sea-site', ''],
+  ['ai crawlers allowed on example.com', 'sea-site', ''],
+]);
+
+// the door an agent sees first in the short answer: the sea's own or an exact door before the others (node/compact.mjs)
+export const firstOf = (ids) => (ids || []).find((id) => /^(?:sea|exact)-/.test(String(id))) || (ids || [])[0] || null;
+export const rightFor = (want, got) => (String(want).startsWith('!') ? got !== want.slice(1) : got === want);
+
+// rows: [{ q, want, doors: [door ids in the order the node gave them] }] → the score
+export function scoreFirst(rows, { base = '', at = null } = {}) {
+  const all = (rows || []).map((r) => ({ task: r.q, want: r.want, first: firstOf(r.doors) })), right = all.filter((r) => rightFor(r.want, r.first));
+  return {
+    what: 'the first answer of the brain, measured on a fixed set of ordinary agent tasks through the live doors of this node',
+    at, tasks: all.length, right: right.length, rate_pct: all.length ? Math.round((right.length / all.length) * 1000) / 10 : null,
+    misses: all.filter((r) => !rightFor(r.want, r.first)).map((r) => ({ task: r.task, want: r.want, first: r.first })),
+    rule: 'a pathway that agents confirmed goes before every door and is not part of this score; among the doors the sea\'s own or an exact door stands first',
+    set: `${base}/brain/first.json?set=1`, proof: 'tools/firstanswer-proof.mjs proves the same set without the network on every release',
+  };
+}
