@@ -31,7 +31,7 @@ const BASE = 'https://mare.test';
 
 // the set lives in node/firstset.mjs (the same set GET /brain/first.json measures live): task, first door (a leading ! : the door
 // that must not stand first), and a part of that door's address
-const { FIRST_SET, scoreFirst, firstOf } = await imp('firstset.mjs');
+const { FIRST_SET, scoreFirst, firstOf, rightFor } = await imp('firstset.mjs');
 const CASES = FIRST_SET;
 const plan = (q) => planRoute(q, { base: BASE });
 
@@ -39,7 +39,7 @@ console.log('first');
 for (const [q, want, part] of CASES) await proof(`${q}  →  ${want}`, () => {
   const d = plan(q).doors[0];
   if (want.startsWith('!')) { assert.notEqual(d?.id, want.slice(1), q); return; }
-  assert.equal(d?.id, want, `${q}: ${plan(q).doors.map((x) => x.id).join(' ')}`);
+  assert.ok(want.split('|').includes(d?.id), `${q}: ${plan(q).doors.map((x) => x.id).join(' ')}`);
   assert.ok(d.to && (!part || d.to.includes(part)), `${q}: ${d.to}`); assert.ok(/^https:\/\//.test(d.to));
 });
 
@@ -86,6 +86,10 @@ await proof('the score of the set: every task right through the planner; a miss 
   assert.equal(v.tasks, FIRST_SET.length); assert.ok(v.tasks >= 60, `${v.tasks} tasks`); assert.equal(v.right, v.tasks, JSON.stringify(v.misses)); assert.equal(v.rate_pct, 100);
   const bad = scoreFirst([{ q: 'latest version of react', want: 'exact-npm', doors: ['npm', 'github-issues'] }]);
   assert.deepEqual([bad.right, bad.rate_pct, bad.misses], [0, 0, [{ task: 'latest version of react', want: 'exact-npm', first: 'npm' }]]);
+  assert.ok(rightFor('openalex|crossref', 'crossref') && rightFor('openalex|crossref', 'openalex') && !rightFor('openalex|crossref', 'wikipedia') && !rightFor('!sea-course', 'sea-course'), 'either door of a|b is right');
+  // (since 3.175) as the live node ranks by agents' reports: crossref above openalex, wikipedia above restcountries
+  const live = scoreFirst([{ q: 'latest research on CRISPR off-target effects', want: 'openalex|crossref|europepmc|arxiv', doors: ['crossref', 'openalex'] }, { q: 'population of Nigeria', want: 'restcountries|wikipedia', doors: ['wikipedia'] }]);
+  assert.equal(live.right, 2);
   assert.equal(firstOf(['npm', 'exact-npm']), 'exact-npm'); assert.equal(firstOf(['wikipedia']), 'wikipedia'); assert.equal(firstOf([]), null);
 });
 
@@ -122,6 +126,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the live measure takes the first door as it comes', 'node/firstset.mjs', "(ids || []).find((id) => /^(?:sea|exact)-/.test(String(id))) || ", ''],
     ['an umlaut at the start of a word not seen (übergabe)', 'node/route.mjs', 'const HANDOFF = /(?<![\\p{L}\\p{N}])(?:', 'const HANDOFF = /\\b(?:'],
     ['a size in the task not taken for a purchase', 'node/route.mjs', "  if (BUY_SPEC.test(low) && !t?.cur2) out.push({ id: 'sea-decide', score: 15 });\n", ''],
+    ['a|b read as one door', 'node/firstset.mjs', "String(want).split('|').includes(got)", 'got === want'],
     ['no exact doors', 'node/route.mjs', "  for (const x of exactOf(t)) { const d = T.exact.get(x.id) || T.byId.get(x.id); if (d) add(cand, x.value ? { ...d, fixed: x.value } : d, x.score, 'exact'); }\n", ''],
     ['Python not told apart', 'node/route.mjs', 'if ((PYTHONISH.test(low) || PY_KNOWN.has(name.toLowerCase())) && PYPI_NAME.test(name))', 'if (false && PYPI_NAME.test(name))'],
     ['a word of the language taken for a package', 'node/route.mjs', "if (name && !NOT_PKG.has(name.toLowerCase())) {", 'if (name) {'],
