@@ -25,7 +25,8 @@ const GONE = '__gone';
 export const UNSURE = { max: 50_000 };
 // (since 3.167.2) the list of all paths is joined with the database's list at most once an hour when it is read, so a list
 // the database holds in full (after a repair, or written by another instance) comes back without a restart
-const FRESH = /^brain:all$/;
+// it is also joined on every write, so a write of the cache's shorter list never undoes a repair the cache has not seen yet
+const FRESH = /^brain:all$/, FRESH_CAP = 20000;
 export function keptJoin(db, v) {
   if (db == null) return v;
   if (Array.isArray(db) && Array.isArray(v)) { const has = new Set(db.map((x) => JSON.stringify(x))); return [...db, ...v.filter((x) => !has.has(JSON.stringify(x)))]; }
@@ -98,7 +99,7 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
         const joins = items.filter((x) => x.join && x.v != null);
         if (joins.length) {
           const db = {}; for (let i = 0; i < joins.length; i += 250) Object.assign(db, await store.get(joins.slice(i, i + 250).map((x) => x.k)));
-          for (const x of joins) { const was = x.v; x.v = keptJoin(db[x.k], x.v); if (x.v !== was) await quiet(kv.set(x.k, x.v, x.ttl || 86400 * 30)); }
+          for (const x of joins) { const was = x.v; x.v = keptJoin(db[x.k], x.v); if (FRESH.test(x.k) && Array.isArray(x.v)) x.v = x.v.slice(-FRESH_CAP); if (x.v !== was) await quiet(kv.set(x.k, x.v, x.ttl || 86400 * 30)); }
         }
         const n = items.length ? await store.put(items.map(({ k, v, ttl }) => ({ k, v, ttl }))) : 0;
         for (const x of joins) unsure.delete(x.k);
@@ -121,7 +122,7 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
   const freshen = async (k) => {
     let db; try { db = await ask(k); } catch { return 0; }
     if (!Array.isArray(db)) return 0;
-    const c = await kv.get(k), cur = Array.isArray(c) ? c : [], j = keptJoin(db, cur);
+    const c = await kv.get(k), cur = Array.isArray(c) ? c : [], j = keptJoin(db, cur).slice(-FRESH_CAP);
     if (j.length <= cur.length) return 0;
     await quiet(kv.set(k, j, 86400 * 30)); write(k, j, null); return j.length - cur.length;
   };
@@ -147,7 +148,7 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
       if (!KEPT.test(k)) return kv.set(k, v, ttl);
       // taking a kept key away: the cache remembers that it is gone until the database has let go of it too
       if (v == null) { await kv.set(k, { [GONE]: 1 }, Math.max(Number(ttl) || 0, missTtl)); write(k, null, null); return; }
-      await kv.set(k, v, ttl); stored.add(k); write(k, v, ttl, unsure.has(k));
+      await kv.set(k, v, ttl); stored.add(k); write(k, v, ttl, unsure.has(k) || FRESH.test(k));
     },
     // at once on the disk (node/disk.mjs setNow, since 3.37), for names the database does not keep
     ...(typeof kv.setNow === 'function' ? { setNow: (k, v, ttl) => (KEPT.test(k) ? false : kv.setNow(k, v, ttl)) } : {}),

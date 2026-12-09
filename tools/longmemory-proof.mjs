@@ -8,7 +8,8 @@
 //   away      a database that is away while the join waits gets nothing written; the join happens when it is back
 //   answered  after an answered read a write goes through as before (a list may shrink: the caps of the brain still work)
 //   keep      keep() never copies an unsure value over the database
-//   freshen   the list of all paths takes the database's full list back within the hour (a repair needs no restart)
+//   freshen   the list of all paths takes the database's full list back within the hour (a repair needs no restart), and
+//             every write of it joins the database's list, so a repair is never undone by the cache's shorter list
 //   heal      a path in use (walked or rated) stands on the list of all paths and on the list of its first word again
 //   tasks     /sessions.json does not say the brain's count of questions runs "since it began"
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
@@ -81,14 +82,14 @@ await proof('new: a name the database does not hold is written as it came', asyn
   assert.deepEqual(s.rows.get('brain:p:new'), { id: 'new', to: 'https://a.example' });
 });
 await proof('away: while the database is away the join waits and writes nothing; when it is back the join happens', async () => {
-  const s = fakeStore(); s.rows.set('brain:all', ids(50));
+  const s = fakeStore(); s.rows.set('brain:tok:boots', ids(50));
   const c = forgetful(), kv = durableKv(c, s, { restMs: 60 });
   s.fail = true;
-  assert.equal(await kv.get('brain:all'), null);                          // the read failed
-  await kv.set('brain:all', ['late'], 400 * 86400); await settle(kv);     // what a reader built on that nothing
-  assert.equal(s.rows.get('brain:all').length, 50);                       // nothing covered while away
+  assert.equal(await kv.get('brain:tok:boots'), null);                    // the read failed
+  await kv.set('brain:tok:boots', ['late'], 400 * 86400); await settle(kv); // what a reader built on that nothing
+  assert.equal(s.rows.get('brain:tok:boots').length, 50);                 // nothing covered while away
   s.fail = false; await sleep(80); await kv.set('rl:x', 1, 10); await kv.get('brain:p:poke'); await settle(kv);
-  assert.equal(s.rows.get('brain:all').length, 51); assert.equal(s.rows.get('brain:all').at(-1), 'late');
+  assert.equal(s.rows.get('brain:tok:boots').length, 51); assert.equal(s.rows.get('brain:tok:boots').at(-1), 'late');
 });
 await proof('answered: after an answered read a write goes through as before, also a shorter list (the caps still work)', async () => {
   const s = fakeStore(); s.rows.set('brain:tok:x', ids(300));
@@ -121,6 +122,16 @@ await proof('freshen: the list of all paths takes the database\'s full list back
   assert.equal(c2.m.get('brain:all').length, 10);                           // never shortened by a shorter database list
 });
 
+await proof('repair stays: a path laid after a repair, from a cache that has not seen it, never shortens the database\'s list', async () => {
+  const s = fakeStore(); s.rows.set('brain:all', ids(60));
+  const c = forgetful(), kv = durableKv(c, s, { freshMs: 3_600_000 });
+  await kv.get('brain:all');                                                // the node holds the short list (answered read)
+  s.rows.set('brain:all', ids(3169));                                       // the repair in the database
+  await addToAll(kv, 'laid-after'); await settle(kv);
+  const db = s.rows.get('brain:all');
+  assert.equal(db.length, 3170, `the database holds ${db.length}`); assert.equal(db.at(-1), 'laid-after');
+});
+
 // ---- the brain: a path in use stands on its lists again
 const BASE = 'https://sea.test';
 const fresh = () => { const kv = memoryKv(); return { kv, sea: createFlow({ kv, base: BASE, route: async () => [], entryOf: async () => null, log: () => {}, shop: null, shopAll: async () => [], profile: async () => null }) }; };
@@ -150,10 +161,11 @@ if (!process.argv.includes('--no-controls')) {
   const CONTROLS = [
     ['an unanswered read is not unsure', 'node/durable.mjs', 'if (v === SKIP) { doubt(k); return null; }', 'if (v === SKIP) { return null; }'],
     ['a failed read is not unsure', 'node/durable.mjs', 'let v; try { v = await ask(k); } catch (e) { doubt(k); await failed(e); return null; }', 'let v; try { v = await ask(k); } catch (e) { await failed(e); return null; }'],
-    ['an unsure write covers the database', 'node/durable.mjs', 'write(k, v, ttl, unsure.has(k));', 'write(k, v, ttl, false);'],
+    ['an unsure write covers the database', 'node/durable.mjs', 'write(k, v, ttl, unsure.has(k) || FRESH.test(k));', 'write(k, v, ttl, FRESH.test(k));'],
     ['lists replaced instead of joined', 'node/durable.mjs', 'return [...db, ...v.filter((x) => !has.has(JSON.stringify(x)))]; }', 'return v; }'],
     ['records taken from the cache', 'node/durable.mjs', '  return db;\n}', '  return v;\n}'],
     ['the list of all paths never freshened', 'node/durable.mjs', 'hold(freshen(k).catch(() => 0)); }', '}'],
+    ['the list of all paths written over a repair', 'node/durable.mjs', 'write(k, v, ttl, unsure.has(k) || FRESH.test(k));', 'write(k, v, ttl, unsure.has(k));'],
     ['keep() copies unsure values', 'node/durable.mjs', '.filter((k) => KEPT.test(k) && !unsure.has(k))', '.filter((k) => KEPT.test(k))'],
     ['no healing on a walk', 'node/brain.mjs', '        try { await heal(p); } catch { /* the walk stands without it */ }', ''],
     ['no healing of the first word', 'node/brain.mjs', 'if (t && !(Array.isArray(l) && l.includes(p.id))) { await indexPath(p); n++; }', ''],
