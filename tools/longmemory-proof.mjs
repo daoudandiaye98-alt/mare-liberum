@@ -8,6 +8,7 @@
 //   away      a database that is away while the join waits gets nothing written; the join happens when it is back
 //   answered  after an answered read a write goes through as before (a list may shrink: the caps of the brain still work)
 //   keep      keep() never copies an unsure value over the database
+//   freshen   the list of all paths takes the database's full list back within the hour (a repair needs no restart)
 //   heal      a path in use (walked or rated) stands on the list of all paths and on the list of its first word again
 //   tasks     /sessions.json does not say the brain's count of questions runs "since it began"
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
@@ -106,6 +107,20 @@ await proof('keep: keep() never copies an unsure value over the database', async
   assert.equal(r.kept, 0); assert.equal(s.rows.get('brain:all').length, 10);
 });
 
+await proof('freshen: the list of all paths takes the database\'s full list back within the hour, without a restart', async () => {
+  const s = fakeStore(); s.rows.set('brain:all', ids(5));
+  const c = forgetful(), kv = durableKv(c, s, { freshMs: 0 });
+  assert.equal((await kv.get('brain:all')).length, 5);                   // read once: cache and database agree
+  s.rows.set('brain:all', ids(3169));                                       // a repair wrote the full list into the database
+  await c.set('brain:all', [...ids(5), 'fresh1']);                          // the node laid one more meanwhile
+  await kv.get('brain:all'); await sleep(20); await settle(kv);
+  const cache = c.m.get('brain:all'), db = s.rows.get('brain:all');
+  assert.equal(cache.length, 3170, `cache ${cache.length}`); assert.equal(cache.at(-1), 'fresh1'); assert.deepEqual(db, cache);
+  const s2 = fakeStore(); s2.rows.set('brain:all', ids(3)); const c2 = forgetful(), kv2 = durableKv(c2, s2, { freshMs: 0 });
+  await kv2.get('brain:all'); await c2.set('brain:all', ids(10)); await kv2.get('brain:all'); await sleep(20); await settle(kv2);
+  assert.equal(c2.m.get('brain:all').length, 10);                           // never shortened by a shorter database list
+});
+
 // ---- the brain: a path in use stands on its lists again
 const BASE = 'https://sea.test';
 const fresh = () => { const kv = memoryKv(); return { kv, sea: createFlow({ kv, base: BASE, route: async () => [], entryOf: async () => null, log: () => {}, shop: null, shopAll: async () => [], profile: async () => null }) }; };
@@ -138,6 +153,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an unsure write covers the database', 'node/durable.mjs', 'write(k, v, ttl, unsure.has(k));', 'write(k, v, ttl, false);'],
     ['lists replaced instead of joined', 'node/durable.mjs', 'return [...db, ...v.filter((x) => !has.has(JSON.stringify(x)))]; }', 'return v; }'],
     ['records taken from the cache', 'node/durable.mjs', '  return db;\n}', '  return v;\n}'],
+    ['the list of all paths never freshened', 'node/durable.mjs', 'hold(freshen(k).catch(() => 0)); }', '}'],
     ['keep() copies unsure values', 'node/durable.mjs', '.filter((k) => KEPT.test(k) && !unsure.has(k))', '.filter((k) => KEPT.test(k))'],
     ['no healing on a walk', 'node/brain.mjs', '        try { await heal(p); } catch { /* the walk stands without it */ }', ''],
     ['no healing of the first word', 'node/brain.mjs', 'if (t && !(Array.isArray(l) && l.includes(p.id))) { await indexPath(p); n++; }', ''],

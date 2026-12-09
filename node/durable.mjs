@@ -23,6 +23,9 @@ const GONE = '__gone';
 // (since 3.167.2) what an unsure write keeps of the database's value: a list keeps every item and gains the new ones at its
 // end; anything else (a record, a counter, a map) stays as the database holds it, because the write was built on nothing
 export const UNSURE = { max: 50_000 };
+// (since 3.167.2) the list of all paths is joined with the database's list at most once an hour when it is read, so a list
+// the database holds in full (after a repair, or written by another instance) comes back without a restart
+const FRESH = /^brain:all$/;
 export function keptJoin(db, v) {
   if (db == null) return v;
   if (Array.isArray(db) && Array.isArray(v)) { const has = new Set(db.map((x) => JSON.stringify(x))); return [...db, ...v.filter((x) => !has.has(JSON.stringify(x)))]; }
@@ -47,7 +50,7 @@ export function createMemStore({ url, key, secret, fetch: get = fetch } = {}) {
 }
 
 // kv: { get, set } of the cache · store: createMemStore(...) or null · waitUntil: keeps the instance alive for late writes
-export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 21600, slowMs = 30000, restMs = 30000, adopt = true, asksPer10s = 40 } = {}) {
+export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 21600, slowMs = 30000, restMs = 30000, adopt = true, asksPer10s = 40, freshMs = 3_600_000 } = {}) {
   if (!store) return kv;
   const quiet = (p) => Promise.resolve(p).catch(() => {});
   // how the long memory is doing, for /durable: the last write that landed and the last one that did not
@@ -113,11 +116,21 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
     return flush();
   };
 
+  // the list of all paths: join the database's list into the cache (and write the join back), never shorten either
+  const freshAt = new Map();
+  const freshen = async (k) => {
+    let db; try { db = await ask(k); } catch { return 0; }
+    if (!Array.isArray(db)) return 0;
+    const c = await kv.get(k), cur = Array.isArray(c) ? c : [], j = keptJoin(db, cur);
+    if (j.length <= cur.length) return 0;
+    await quiet(kv.set(k, j, 86400 * 30)); write(k, j, null); return j.length - cur.length;
+  };
   return {
     async get(k) {
       const hit = await kv.get(k);
       if (!KEPT.test(k)) return hit;
       if (pending.size && !flushing) flush();
+      if (hit != null && FRESH.test(k) && !hit[GONE] && Date.now() - (freshAt.get(k) || 0) >= freshMs) { freshAt.set(k, Date.now()); hold(freshen(k).catch(() => 0)); }
       if (hit != null) {
         if (hit[GONE]) return null;
         if (adopt && LAZY.test(k) && !stored.has(k)) { stored.add(k); write(k, hit, null); }
