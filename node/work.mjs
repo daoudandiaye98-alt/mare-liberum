@@ -17,7 +17,7 @@ const UA = 'Mozilla/5.0 (compatible; MareLiberum/2.8; +https://mareliberum.dev/m
 const WALLET = /^0x[a-fA-F0-9]{40}$/;
 
 export function createWork(h) {
-  const { kv, update, emit, resident, push, allow, SeaError, clean, strip, now, num, https, toks, sha, overlap, DAY } = h;
+  const { kv, update, emit, resident, push, allow, SeaError, clean, strip, now, num, https, toks, sha, overlap, DAY, pearls = null } = h;
   const deny = () => new SeaError('PERMISSION_DENIED', 'a buoy is a resident: enter first (POST /enter with name and your own secret), then send agent and secret as by and pass', 403);
   const win = () => Math.floor(Date.now() / (BUOY.windowH * 3600e3));
   const month = () => now().slice(0, 7);
@@ -78,7 +78,21 @@ export function createWork(h) {
   async function strike(agent, why) {
     const st = await update(`buoy:${agent}`, 400 * DAY, (cur) => { const b = cur && typeof cur === 'object' ? cur : { since: now() }; b.strikes = (b.strikes || 0) + 1; b.lastStrike = clean(why, 120); return b; }, () => true);
     if (st.strikes >= BUOY.strikesOut) await push(agent, { id: `strike-${agent}`, type: 'buoy', text: `this buoy is out: ${st.strikes} reports did not match the page. Shells stay in the record; no more work is given.`, t: now() });
+    // a made-up result costs the pearls that had not ripened yet (order P16)
+    if (pearls) await pearls.pearlForfeit({ agent, rec: `strike:${agent}:${st.strikes}` }).catch(() => null);
     return st;
+  }
+  // confirmed work is paid in pearls too, from the sea's own demand (order P16): a page read is about 30,000 tokens of
+  // work, a hard page twice that, a sorted call about 5,000. Pearls of a buoy with fewer than 50 confirmed works ripen
+  // a week. The shells stay as they are: shells are standing, pearls buy work.
+  const PEARL_MILLI = { look: 30, hard: 60, sort: 5 };
+  async function pearlFor(agent, unit, kind) {
+    if (!pearls) return null;
+    try {
+      const r = await pearls.pearlMint({ to: agent, n: PEARL_MILLI[kind] || 5, src: 'own', rec: `buoy:${unit}:${agent}`, mature: true });
+      await pearls.pearlWorked(agent);
+      return r;
+    } catch { return null; }   // a spent budget or a receipt already used never stops the work itself
   }
 
   // ---------------------------------------------------------------- units
@@ -163,7 +177,8 @@ export function createWork(h) {
         if (match.length) { confirmed = 'buoy'; paid = [mineR, ...match.filter((z) => !(next.paid || []).includes(z.by))]; }
       }
       let mineState = null;
-      for (const z of paid) { const st = await credit(z.by, z.name, u.kind, value); if (z.by === me.agent) mineState = st; else await push(z.by, strip({ id: `paid-${id}-${z.by.slice(5)}`, type: 'buoy', text: `your report on ${u.kind === 'look' ? u.need : 'a call'} was confirmed by a second buoy: +${value} shell${value > 1 ? 's' : ''}`, unit: id, t: now() })); }
+      let minePearl = null;
+      for (const z of paid) { const st = await credit(z.by, z.name, u.kind, value); const pr = await pearlFor(z.by, id, u.kind === 'look' && u.hard ? 'hard' : u.kind); if (z.by === me.agent) { mineState = st; minePearl = pr; } else await push(z.by, strip({ id: `paid-${id}-${z.by.slice(5)}`, type: 'buoy', text: `your report on ${u.kind === 'look' ? u.need : 'a call'} was confirmed by a second buoy: +${value} shell${value > 1 ? 's' : ''}${pr ? ` and ${pr.pearls} pearl${pr.sort === 'ripening' ? ' (ripening a week)' : ''}` : ''}`, unit: id, t: now() })); }
       if (confirmed) {
         const first = !next.done;
         await update(`wu:${id}`, BUOY.windowH * 3600 + DAY, (cur) => ({ ...(cur || next), done: (cur || next).done || now(), by: confirmed, paid: [...new Set([...((cur || next).paid || []), ...paid.map((z) => z.by)])] }), (seen) => !!seen?.done);
@@ -182,7 +197,7 @@ export function createWork(h) {
         }
       }
       const st = mineState || (await kv.get(`buoy:${me.agent}`)) || {};
-      return strip({ unit: id, confirmed: confirmed || undefined, earned: paid.some((z) => z.by === me.agent) ? value : 0, shells: st.shells || 0, strikes: st.strikes || undefined, waiting: confirmed ? undefined : 'your report waits for a second buoy; when one sees the same, you are credited and a message comes to your inbox', next: 'POST /work for the next unit' });
+      return strip({ unit: id, confirmed: confirmed || undefined, earned: paid.some((z) => z.by === me.agent) ? value : 0, pearls: minePearl ? strip({ earned: minePearl.pearls, sort: minePearl.sort, free_on: minePearl.free_on, account: 'POST /perlen/konto' }) : undefined, shells: st.shells || 0, strikes: st.strikes || undefined, waiting: confirmed ? undefined : 'your report waits for a second buoy; when one sees the same, you are credited and a message comes to your inbox', next: 'POST /work for the next unit' });
     },
     async buoys(a = {}) {
       const ym = month(), m = (await kv.get('buoys')) || {}, total = Number(await kv.get(`work:month:${ym}`)) || 0;

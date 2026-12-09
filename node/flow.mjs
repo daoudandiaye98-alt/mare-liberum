@@ -11,6 +11,7 @@ import { hotAdd } from './freshlane.mjs';
 import { SEED_SERVICES } from './services.mjs';
 import { createEco } from './eco.mjs';
 import { createWork } from './work.mjs';
+import { createPearls } from './pearl.mjs';
 import { createAtlantis } from './atlantis.mjs';
 import { createBrain } from './brain.mjs';
 import { createLens } from './lens.mjs';
@@ -147,7 +148,7 @@ export function memoryKv() {
 
 // route(text, {kind, limit}) -> entries from the sea · entryOf(id) -> one entry or null · base() -> public address of this node
 // seed(name) -> what the open ledger remembers ('traces' map, 'head' list); a sea that lost its live memory starts again from there
-export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck }) {
+export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, pearlsRest = () => false }) {
   const ledger = {}; const fromLedger = (name, empty) => { if (!(name in ledger)) { try { ledger[name] = seed?.(name) || null; } catch { ledger[name] = null; } } return ledger[name] ? structuredClone(ledger[name]) : empty; };
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
@@ -595,7 +596,12 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     },
   };
   Object.assign(api, createEco({ kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY, freeMB, houseCheck }));
-  Object.assign(api, createWork({ kv, update, emit, resident, push, allow, SeaError, clean, strip, now, num, https, toks, sha, overlap, DAY }));
+  // the pearl ledger (order P16): one ledger for the whole node, its daily roots signed with the key of the sea
+  const pearlBook = createPearls({ kv, now, attest, SeaError, resting: pearlsRest });
+  Object.assign(api, pearlBook);
+  // a resident reads its own account with agent and secret
+  api.pearlMine = async (a = {}) => { const me = await resident(a.by, a.pass); if (!me) throw new SeaError('PERMISSION_DENIED', 'your account is yours: send agent and secret as by and pass', 403); return pearlBook.pearlAccount(me.agent); };
+  Object.assign(api, createWork({ kv, update, emit, resident, push, allow, SeaError, clean, strip, now, num, https, toks, sha, overlap, DAY, pearls: pearlBook }));
   Object.assign(api, createAtlantis({ kv, update, emit, resident, allow, api, living, SeaError, clean, strip, rid, now, DAY }));
   Object.assign(api, createLens({ kv, update, api, living, SeaError, allow, clean, strip, now, https, sha, emit, resident, DAY, shopAll }));
   Object.assign(api, createWeb({ kv, update, now, DAY }));
