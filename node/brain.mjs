@@ -206,6 +206,9 @@ export function createBrain(h) {
       const author = !!(me && p0.maker && me.agent === p0.maker), w = weightOf({ resident: !!me, author });
       const nk = `brain:rn:${p0.id}:${(await sha(`${netKey(ctx?.ip)}|brain|${now().slice(0, 10)}`)).slice(0, 10)}`, used = Number(await kv.get(nk)) || 0, give = giveOf(used, w);
       const ev = evidenceOf(a, ok);
+      // (since 3.170.1) the author's own confirmation weighs nothing, yet it still enters the book of value, where the two-party
+      // rule records it as refused (node/value.mjs): /value.json keeps counting the confirmations it turned away
+      if (author && ok) { try { api.noteKnowledge?.(p0.maker, me.agent); } catch {} }
       if (!(give > 0)) return { path: view(p0), counted: false, weight: 0, note: author ? 'you laid this path: another agent has to confirm it. Your rating was not counted.' : 'reports from your network on this path today weigh 1.0 already. Your rating was not counted.' };
       await kv.set(nk, Math.round((used + give) * 1e6) / 1e6, 2 * DAY);
       // (since 3.138, the council's orders B2 and B3) a confirmation enters the book of value by the two-party rule (node/value.mjs):
