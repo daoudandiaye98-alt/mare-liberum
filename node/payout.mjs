@@ -14,6 +14,10 @@
 //                         the payout waits, and the open record says so
 //   switch                MARE_PAYOUT=off, or "payout" among the doors at rest of immune:policy, stops new payouts and
 //                         the sending; nothing queued is lost
+//   refill (since 3.170)  the payouts are paid from what the sea earns, never from Daouda's own money (decided 9 Dec 2026,
+//                         18:06): the sea's USDC earnings (x402) arrive in this wallet. It keeps 25 USDC for payouts and
+//                         forwards what lies above 50 USDC to the house wallet, at most once an hour and only while no
+//                         payout waits, so little money ever rests on the server (MARE_PAYOUT_KEEP_USDC, _FORWARD_USDC)
 import { generateKeyPairSync, createPrivateKey, createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,6 +30,9 @@ export const PAYOUT = {
   atomicPerMilli: Math.round(PEARL.usdPerPearl * 1e6 / 1000),   // 0.05 USD a pearl → 50 atomic units of USDC a thousandth
   minMilli: 20_000, agentDayMilli: 400_000, seaDayMilli: 2_000_000, waitDays: 7,
   gas: 90_000n, tickS: 60, perTick: 5, keepDays: 800,
+  keepAtomic: BigInt(Math.round((Number(process.env.MARE_PAYOUT_KEEP_USDC) || 25) * 1e6)),
+  forwardAboveAtomic: BigInt(Math.round((Number(process.env.MARE_PAYOUT_FORWARD_USDC) || 50) * 1e6)),
+  forwardEveryS: 3600,
 };
 const FILE = 'payout-secp256k1.pem';
 // one lock and one timer per wallet in the whole process: two seas on one node (the gateway's and the main one) never
@@ -48,7 +55,7 @@ export function loadWallet({ dir = process.env.MARE_STATE, memory = false, log =
   return { address: addressOf(priv), mode, sign: (tx) => signTx1559(tx, priv) };
 }
 
-export function createPayout({ kv, now = () => new Date().toISOString(), pearls, resident, SeaError, wallet = null, rpc = null, resting = () => false, auto = false, log = () => {} }) {
+export function createPayout({ kv, now = () => new Date().toISOString(), pearls, resident, SeaError, wallet = null, rpc = null, resting = () => false, auto = false, house = null, log = () => {} }) {
   const err = (code, msg, status) => new SeaError(code, msg, status);
   const call = rpc || rpcClient(PAYOUT.rpcs);
   const still = () => process.env.MARE_PAYOUT === 'off' || !!resting();
@@ -121,7 +128,7 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
               await call('eth_sendRawTransaction', [x.raw]).catch(() => null);   // the same transfer again, never a second one
               continue;
             }
-            if (bal === null) { bal = BigInt(await call('eth_call', [{ to: PAYOUT.usdc, data: balanceOfData(wallet.address) }, 'latest'])); eth = BigInt(await call('eth_getBalance', [wallet.address, 'latest'])); nonce = Number(BigInt(await call('eth_getTransactionCount', [wallet.address, 'pending']))); }
+            if (bal === null) { bal = BigInt(await call('eth_call', [{ to: PAYOUT.usdc, data: balanceOfData(wallet.address) }, 'latest'])); eth = BigInt(await call('eth_getBalance', [wallet.address, 'latest'])); nonce = Number(BigInt(await call('eth_getTransactionCount', [wallet.address, 'pending']))); const fw = await kv.get('payout:forwarding'); if (fw?.atomic) bal -= BigInt(fw.atomic); }
             const block = await call('eth_getBlockByNumber', ['latest', false]), base = BigInt(block?.baseFeePerGas || '0x0');
             const tip = BigInt(await call('eth_maxPriorityFeePerGas', []).catch(() => '0xf4240')), maxFee = base * 2n + tip;
             if (bal < BigInt(x.atomic)) { if (x.state !== 'waiting for USDC') { x.state = 'waiting for USDC'; await put(`payout:req:${id}`, x, keep); } break; }
@@ -134,7 +141,8 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
           } catch (e) { log('mare_payout', `${id}: ${String(e?.message || e).slice(0, 160)}`); break; }
         }
         if (done.length) await put('payout:queue', ((await kv.get('payout:queue')) || []).filter((id) => !done.includes(id)), 0);
-        return { looked: Math.min(q.length, PAYOUT.perTick), settled: done.length };
+        const forwarded = await forward().catch((e) => { log('mare_payout', `forward: ${String(e?.message || e).slice(0, 160)}`); return null; });
+        return { looked: Math.min(q.length, PAYOUT.perTick), settled: done.length, forwarded: forwarded || undefined };
       });
     },
     // the open record (/perlen/auszahlung.json)
@@ -146,10 +154,38 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
         wallet: wallet?.address || null, chain: 'Base (8453)', asset: `USDC ${PAYOUT.usdc}`, rate: `${PEARL.usdPerPearl} USD a pearl`,
         rules: [`only free (earned, ripened) pearls; bought pearls are never paid back`, `at least ${PAYOUT.minMilli / 1000} pearls a payout`, `at most ${PAYOUT.agentDayMilli / 1000} pearls an agent a day, ${PAYOUT.seaDayMilli / 1000} the whole sea a day`, `an account pays out its first pearls ${PAYOUT.waitDays} days after it opened`, 'the pearls are burned once the transfer is in a block, and given back if it failed'],
         queue: q.length, next: waiting || undefined, paid: { payouts: s.paid, pearls: s.milli / 1000, usdc: s.atomic / 1e6, failed: s.failed }, today: { pearls: (Number(await kv.get(`payout:day:sea:${d}`)) || 0) / 1000 },
+        refill: house ? { from: 'what the sea earns: its USDC earnings (x402) arrive in this wallet, and payouts are paid from them', keeps_usdc: Number(PAYOUT.keepAtomic) / 1e6, forwards_above_usdc: Number(PAYOUT.forwardAboveAtomic) / 1e6, forwards_to: checksum(house), forwarded_usdc: (s.forwarded || 0) / 1e6 } : undefined,
         how: ['POST /perlen/auszahlung/adresse {"by","pass","address":"0x..."}', 'POST /perlen/auszahlung {"by","pass","pearls":20}', 'POST /perlen/auszahlung/meine {"by","pass"}'], at: now(),
       };
     },
   };
+  // what lies above the ceiling goes on to the house wallet: one transfer at a time, followed until it is in a block
+  async function forward() {
+    if (!house || !/^0x[0-9a-fA-F]{40}$/.test(house) || house.toLowerCase() === wallet.address.toLowerCase()) return null;
+    const pend = await kv.get('payout:forwarding');
+    if (pend) {
+      const rc = await call('eth_getTransactionReceipt', [pend.tx]);
+      if (!rc) { await call('eth_sendRawTransaction', [pend.raw]).catch(() => null); return { waiting: pend.tx }; }
+      const s = (await kv.get('payout:stats')) || { paid: 0, milli: 0, atomic: 0, failed: 0 };
+      if (rc.status === '0x1') { s.forwarded = (s.forwarded || 0) + pend.atomic; s.forwards = (s.forwards || 0) + 1; }
+      await put('payout:stats', s, 0); await put('payout:forwarding', null, 1); await put('payout:forwarded:last', { ...pend, raw: undefined, done: now(), ok: rc.status === '0x1' }, keep);
+      return { done: pend.tx };
+    }
+    if (((await kv.get('payout:queue')) || []).length) return null;   // payouts first
+    const last = await kv.get('payout:forwarded:last');
+    if (last?.at && Date.parse(now()) - Date.parse(last.at) < PAYOUT.forwardEveryS * 1000) return null;
+    const bal = BigInt(await call('eth_call', [{ to: PAYOUT.usdc, data: balanceOfData(wallet.address) }, 'latest']));
+    if (bal <= PAYOUT.forwardAboveAtomic) return null;
+    const amount = bal - PAYOUT.keepAtomic, eth = BigInt(await call('eth_getBalance', [wallet.address, 'latest']));
+    const block = await call('eth_getBlockByNumber', ['latest', false]), base = BigInt(block?.baseFeePerGas || '0x0'), tip = BigInt(await call('eth_maxPriorityFeePerGas', []).catch(() => '0xf4240')), maxFee = base * 2n + tip;
+    if (eth < maxFee * PAYOUT.gas) return { waiting: 'gas' };
+    const nonce = Number(BigInt(await call('eth_getTransactionCount', [wallet.address, 'pending'])));
+    const signed = wallet.sign({ chainId: PAYOUT.chainId, nonce, maxPriorityFeePerGas: tip, maxFeePerGas: maxFee, gas: PAYOUT.gas, to: PAYOUT.usdc, data: transferData(house, amount) });
+    const rec = { tx: signed.hash, raw: signed.raw, atomic: Number(amount), to: checksum(house), at: now() };
+    await put('payout:forwarding', rec, keep);   // kept before it is sent, like a payout
+    await call('eth_sendRawTransaction', [signed.raw]).catch(() => null);
+    return { sent: signed.hash, usdc: Number(amount) / 1e6 };
+  }
   async function bump(x) { const s = (await kv.get('payout:stats')) || { paid: 0, milli: 0, atomic: 0, failed: 0 }; if (x.state === 'paid') { s.paid++; s.milli += x.n; s.atomic += x.atomic; } else s.failed++; await put('payout:stats', s, 0); }
   if (auto && wallet?.address && !TIMERS.has(wallet.address)) { TIMERS.add(wallet.address); const t = setInterval(() => api.payoutTick().catch(() => {}), PAYOUT.tickS * 1000); t.unref?.(); }
   return api;

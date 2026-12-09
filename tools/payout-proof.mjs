@@ -5,6 +5,7 @@ import { mkdtempSync, statSync, writeFileSync, chmodSync, readFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateKeyPairSync } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { keccak256, addressOf, signTx1559, transferData, checksum, recoverAddress, rlp, signHash } from '../node/evm.mjs';
 import { createPayout, loadWallet, PAYOUT } from '../node/payout.mjs';
 import { createPearls } from '../node/pearl.mjs';
@@ -55,7 +56,7 @@ function world(o = {}) {
   const now = o.now || clock(), kv = memoryKv(), pearls = createPearls({ kv, now, SeaError });
   const people = new Map([[A, 'pa'], [B, 'pb']]);
   const wallet = o.wallet === undefined ? loadWallet({ memory: true }) : o.wallet, chain = base(o.chain);
-  const p = createPayout({ kv, now, pearls, resident: async (by, pass) => (people.get(by) === pass ? { agent: by } : null), SeaError, wallet, rpc: chain.rpc, resting: o.resting });
+  const p = createPayout({ kv, now, pearls, resident: async (by, pass) => (people.get(by) === pass ? { agent: by } : null), SeaError, wallet, rpc: chain.rpc, resting: o.resting, house: o.house });
   return { now, kv, pearls, p, wallet, chain };
 }
 
@@ -190,6 +191,47 @@ await proof('a node without a wallet pays nothing out and says so', async () => 
   const w = world({ wallet: { address: null, mode: 'no-state' } });
   assert.equal((await thrown(() => w.p.payoutRequest({ by: A, pass: 'pa', pearls: 20 })))?.code, 'UNAVAILABLE');
   assert.match((await w.p.payoutOpen()).state, /^off/);
+});
+
+console.log('refilled from what the sea earns');
+const HOUSE = '0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D';
+await proof('above 50 USDC the wallet keeps 25 and forwards the rest to the house wallet: one transfer, followed to its block, at most once an hour', async () => {
+  const w = world({ house: HOUSE, chain: { usdc: 80_000_000n, eth: 10n ** 15n } });
+  const t1 = await w.p.payoutTick(); assert.equal(t1.forwarded?.usdc, 55);
+  const [tx] = [...w.chain.sent.values()]; assert.equal(tx.to.toLowerCase(), PAYOUT.usdc.toLowerCase()); assert.equal(tx.signer, w.wallet.address);
+  assert.equal(tx.data, transferData(HOUSE, 55_000_000n), 'USDC to the house wallet');
+  await w.p.payoutTick(); assert.equal(w.chain.sent.size, 1, 'waits for its block, never a second transfer');
+  w.chain.mine(); await w.p.payoutTick(); assert.equal(w.chain.usdc, 25_000_000n);
+  const o = await w.p.payoutOpen(); assert.equal(o.refill.forwarded_usdc, 55); assert.equal(o.refill.keeps_usdc, 25); assert.equal(o.refill.forwards_to, HOUSE);
+  w.chain.usdc += 100_000_000n; await w.p.payoutTick(); assert.equal(w.chain.sent.size, 1, 'not again within the hour');
+  w.now.add(61 * 60 * 1000); await w.p.payoutTick(); assert.equal(w.chain.sent.size, 2);
+  assert.equal([...w.chain.sent.values()][1].data, transferData(HOUSE, 100_000_000n)); assert.equal([...w.chain.sent.values()][1].nonce, 1);
+});
+await proof('payouts first: while one waits, nothing is forwarded, and a forwarding on its way is not counted as money to pay with', async () => {
+  const w = await ready({ house: HOUSE, chain: { usdc: 60_000_000n, eth: 10n ** 16n } });
+  await w.p.payoutRequest({ by: A, pass: 'pa', pearls: 20 });
+  await w.p.payoutTick(); assert.equal(w.chain.sent.size, 1, 'only the payout');
+  assert.equal([...w.chain.sent.values()][0].data, transferData('0x2c7536e3605d9c16a7a3d7b1898e529396a65c23', 1_000_000n));
+  w.chain.mine(); await w.p.payoutTick();
+  assert.equal((await w.p.payoutMine({ by: A, pass: 'pa' })).payouts[0].state, 'paid');
+  await w.p.payoutTick(); assert.equal(w.chain.sent.size, 2, 'then the surplus goes on');
+  assert.equal([...w.chain.sent.values()][1].data, transferData(HOUSE, 34_000_000n));
+  // a payout asked for while the forwarding is on its way sees only what stays
+  w.now.add(2 * DAYMS); await w.pearls.pearlMint({ to: A, n: 30_000, src: 'work', rec: 's9' }).catch(() => null);
+  const fw = await w.kv.get('payout:forwarding'); assert.ok(fw?.tx, 'the forwarding waits for its block');
+});
+await proof('no house wallet named, or the house wallet is this wallet: nothing is forwarded', async () => {
+  const w = world({ chain: { usdc: 500_000_000n, eth: 10n ** 15n } }); await w.p.payoutTick(); assert.equal(w.chain.sent.size, 0);
+  const w2 = world({ chain: { usdc: 500_000_000n, eth: 10n ** 15n } }); const p2 = createPayout({ kv: w2.kv, now: w2.now, pearls: w2.pearls, resident: async () => null, SeaError, wallet: w2.wallet, rpc: w2.chain.rpc, house: w2.wallet.address });
+  await p2.payoutTick(); assert.equal(w2.chain.sent.size, 0);
+});
+await proof('on a node with its own payout wallet the sea\'s USDC earnings are paid to it; MARE_PAYOUT_REFILL=off keeps the house wallet', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mare-refill-')), w = loadWallet({ dir });
+  const run = (extra) => spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./node/core.mjs'); const { payConfig } = await import('./node/pay.mjs'); console.log('PAYTO=' + payConfig().payTo); process.exit(0);"], { env: { PATH: process.env.PATH, MARE_STATE: dir, ...extra }, encoding: 'utf8', timeout: 60_000 });
+  const on = run({}); assert.match(on.stdout, new RegExp(`PAYTO=${w.address}`), on.stderr.slice(-400));
+  const off = run({ MARE_PAYOUT_REFILL: 'off' }); assert.match(off.stdout, new RegExp(`PAYTO=${HOUSE}`), off.stderr.slice(-400));
+  const none = spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./node/core.mjs'); const { payConfig } = await import('./node/pay.mjs'); console.log('PAYTO=' + payConfig().payTo); process.exit(0);"], { env: { PATH: process.env.PATH }, encoding: 'utf8', timeout: 60_000 });
+  assert.match(none.stdout, new RegExp(`PAYTO=${HOUSE}`), 'no state, no change');
 });
 
 console.log('the doors');
