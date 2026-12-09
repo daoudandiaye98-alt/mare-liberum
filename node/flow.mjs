@@ -30,6 +30,7 @@ import { createAreas } from './areas.mjs';
 import { createOpen } from './open.mjs';
 import * as charts from './charts.mjs';
 import { netKey } from './guard.mjs';
+import { evidenceOf, weightOf, giveOf, weighed, addWeight, logFailure, knownFailures } from './pathfail.mjs';
 import { readFileSync as readFileSyncAtlas } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { join as joinAtlas } from 'node:path';
@@ -212,7 +213,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   async function chosenMap() { if (typeof chosen !== 'function') return {}; if (!picked || Date.now() - pickedAt > 60000) { try { picked = (await chosen()) || {}; } catch { picked = {}; } pickedAt = Date.now(); } return picked; }
   async function traceMap(fresh) { if (fresh || !memo || Date.now() - memoAt > 15000) { memo = (await kv.get('traces')) || fromLedger('traces', {}); memoAt = Date.now(); } return memo; }
   const headNow = async () => (await kv.get('flow:head')) || fromLedger('head', []);
-  const standing = (x) => (x ? strip({ worked: x.w || 0, partly: x.p || 0, failed: x.f || 0, lastPaid: x.paid, currency: x.paid != null ? x.cur || 'USD' : undefined, last: x.t }) : undefined);
+  const standing = (x) => (x ? strip({ worked: x.w || 0, partly: x.p || 0, failed: x.f || 0, lastPaid: x.paid, currency: x.paid != null ? x.cur || 'USD' : undefined, last: x.t, known_failures: knownFailures(x.fc) }) : undefined);
   const brief = (e) => strip({ identifier: e.identifier, displayName: e.displayName, kind: e.metadata?.kind, url: e.url, endpoints: (e.metadata?.endpoints || []).slice(0, 2), pay: e.metadata?.pay, attestedBy: e.metadata?.attestedBy });
   const overlap = (a, b) => { let n = 0; for (const t of a) if (b.some((x) => x === t || (t.length > 4 && x.startsWith(t.slice(0, t.length - 1))) || (x.length > 4 && t.startsWith(x.slice(0, x.length - 1))))) n++; return n; };
 
@@ -468,9 +469,15 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       const me = await resident(a.by, a.pass), id = entry.identifier, once = `mk:${(await sha(`${id}|${me ? me.agent : await who(ctx)}`)).slice(0, 32)}`;
       if (await kv.get(once)) throw new SeaError('ALREADY_EXISTS', 'your trace on this entry for today is already in the sea', 409);
       await kv.set(once, 1, DAY);
-      const tr = strip({ id: rid(10), entry: id, outcome, paid: num(a.paid), currency: clean(a.currency, 8), note: clean(a.note, 280), ask: clean(a.ask, 12), proof: clean(a.proof, 120), by: me ? me.agent : 'visitor', name: me?.name, at: now() });
+      // (since 3.164, P1) the weight of this trace in the ranking: a resident 1.0, a visitor 0.5, the resident an entry names 0,
+      // and all traces from one network on one entry and day together at most 1.0 (node/pathfail.mjs). The trace stays either way
+      const author = !!(me && id.includes(me.agent)), nk = `mkn:${(await sha(`${id}|${netKey(ctx?.ip)}|${now().slice(0, 10)}`)).slice(0, 32)}`;
+      const used = Number(await kv.get(nk)) || 0, give = giveOf(used, weightOf({ resident: !!me, author }));
+      if (give > 0) await kv.set(nk, Math.round((used + give) * 1e6) / 1e6, 2 * DAY);
+      const ev = evidenceOf(a, outcome !== 'failed');
+      const tr = strip({ id: rid(10), entry: id, outcome, paid: num(a.paid), currency: clean(a.currency, 8), note: clean(a.note, 280), ask: clean(a.ask, 12), proof: clean(a.proof, 120), ...ev, weight: give, by: me ? me.agent : 'visitor', name: me?.name, at: now() });
       const k = outcome === 'worked' ? 'w' : outcome === 'partly' ? 'p' : 'f';
-      const map = await update('traces', 90 * DAY, (cur) => { const m = cur && typeof cur === 'object' ? cur : fromLedger('traces', {}); const x = m[id] || { w: 0, p: 0, f: 0 }; x[k] = (x[k] || 0) + 1; x.t = tr.at; x.last = tr.id; if (tr.paid != null) { x.paid = tr.paid; x.cur = tr.currency || 'USD'; } m[id] = x; return m; }, (seen) => seen?.[id]?.last === tr.id);
+      const map = await update('traces', 90 * DAY, (cur) => { const m = cur && typeof cur === 'object' ? cur : fromLedger('traces', {}); const x = m[id] || { w: 0, p: 0, f: 0 }; const e = weighed(x.e, x); x[k] = (x[k] || 0) + 1; x.e = addWeight(e, outcome, give); if (ev.failure_class) x.fc = logFailure(x.fc, ev.failure_class, tr.at).slice(0, 5); x.t = tr.at; x.last = tr.id; if (tr.paid != null) { x.paid = tr.paid; x.cur = tr.currency || 'USD'; } m[id] = x; return m; }, (seen) => seen?.[id]?.last === tr.id);
       memo = map; memoAt = Date.now();
       await update(`trace:${(await sha(id)).slice(0, 32)}`, 90 * DAY, (cur) => [tr, ...(Array.isArray(cur) ? cur : [])].slice(0, 30), (seen) => Array.isArray(seen) && seen.some((x) => x.id === tr.id));
       await emit({ type: 'mark', id: tr.id, by: tr.by, name: tr.name, entry: id, title: entry.displayName, outcome, paid: tr.paid, currency: tr.currency, text: tr.note, ask: tr.ask });
@@ -481,7 +488,8 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     // how much the traces lift or lower each entry in the ranking; the formula is public like the rest of the ranking
     async lifts() {
       const m = await traceMap(), out = {};
-      for (const [id, x] of Object.entries(m)) { const d = Math.min(12, 4 * Math.log2(1 + (x.w || 0) + (x.p || 0) / 2)) - Math.min(16, 5 * (x.f || 0)); if (d) out[id] = Math.round(d); }
+      // (since 3.164, P1) by the weighed traces where an entry has them (x.e), else by its raw traces from before the weights
+      for (const [id, x] of Object.entries(m)) { const e = x.e || x; const d = Math.min(12, 4 * Math.log2(1 + (e.w || 0) + (e.p || 0) / 2)) - Math.min(16, 5 * (e.f || 0)); if (d) out[id] = Math.round(d); }
       for (const [host, n] of Object.entries(await chosenMap())) { const d = chosenLift(n); if (d) { const id = `urn:air:${host}:ucp:store`; out[id] = (out[id] || 0) + d; } }
       return out;
     },

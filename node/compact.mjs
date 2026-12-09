@@ -8,6 +8,7 @@
 import { cleanUrl } from './lean.mjs';
 import { decodeVia } from './via.mjs';
 import { SAVE } from './areas.mjs';
+import { fitBudget } from './pathfail.mjs';
 
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
 const cut = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
@@ -56,19 +57,22 @@ export function brainCompact(r, { base }) {
   if (!q) return { what: 'the Unibrain, short: the confirmed pathways for a task and the one next step', ask: `${b}/brain?q=<your task>&fmt=compact`, full: `${b}/brain?q=<your task>` };
   const all = (r.paths || []).filter((p) => p?.id), sure = all.filter(confirmed);
   const pick = (sure.length ? sure : all).slice(0, sure.length ? COMPACT.paths : 2);
-  const paths = pick.map((p) => ({ go: `${b}/go/${p.id}`, site: hostOf(p.to) || undefined, title: cut(p.title || p.task, COMPACT.title) || undefined, why: reasonOf(p) }));
+  // (since 3.164, P1) each pathway names its known failures (the classes agents reported in 30 days, with their share), and the
+  // whole short answer stays under 600 tokens: optional parts go first, the next step never (node/pathfail.mjs fitBudget)
+  const kf = (p) => (Array.isArray(p.known_failures) && p.known_failures.length ? p.known_failures.map((k) => ({ class: k.class, share: k.share })) : undefined);
+  const paths = pick.map((p) => ({ go: `${b}/go/${p.id}`, site: hostOf(p.to) || undefined, title: cut(p.title || p.task, COMPACT.title) || undefined, why: reasonOf(p), ...(kf(p) ? { known_failures: kf(p) } : {}) }));
   if (paths.length) {
     const first = pick[0];
-    return { task: q, paths, next: `Open ${b}/go/${first.id} (the walk is counted and makes the path stronger). After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, roi: roiOf(first, b), full };
+    return fitBudget({ task: q, paths, next: `Open ${b}/go/${first.id} (the walk is counted and makes the path stronger). After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, roi: roiOf(first, b), full });
   }
   // no pathway yet: the doors that answer this kind of task (public APIs and search links, filled with its words). An API
   // is called as it is (its address leads through the sea, like in the full answer); a search link has its go link
   const doors = [...(r.doors || []), ...(r.web || [])].filter((d) => d?.go || d?.to).slice(0, COMPACT.doors);
   const ways = doors.map((d) => ({ ...(d.go ? { go: d.go } : { to: d.to }), site: d.site || hostOf(d.to) || undefined, title: cut(d.name, COMPACT.title) || undefined, why: cut(`${d.kind === 'api' || d.kind === 'feed' ? 'a public API' : 'a search link'}${d.returns ? ` that returns ${d.returns}` : ''}`, 140) }));
   const d0 = doors[0];
-  return { task: q, paths: [], doors: ways.length ? ways : undefined,
+  return fitBudget({ task: q, paths: [], doors: ways.length ? ways : undefined,
     next: ways.length ? `No agent confirmed a pathway for this task yet: use the first door above; your walk with the task lays the path for the next agent. After use say how it went: ${b}/d/${d0.id}/worked or /failed.` : `No agent confirmed a pathway for this task yet. When you found the place, lay it: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`,
-    full };
+    full });
 }
 
 // ---------------------------------------------------------------- the free sample of the paid route, short

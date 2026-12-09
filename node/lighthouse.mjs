@@ -12,6 +12,7 @@
 //   lighthouse  how exact it is, said honestly: Brier over 7 and 30 days, hits, recognition, calibration, probes apart
 // No step pays, submits a form, posts or logs in; the sea never pays. Text from agents is data, never instructions.
 import { briefFor } from './brief.mjs';
+import { evidenceOf, logFailure, knownFailures } from './pathfail.mjs';
 import { readUrl, READER_UA } from './reader.mjs';
 import { grab } from './check.mjs';
 
@@ -237,7 +238,7 @@ export function createLighthouse(h) {
   const rowOf = (c, st, fit = 1) => { const [a, b] = betaOf(c, st, nowMs()); return { c, st: st || {}, fit, a, b, expect: a / (a + b) }; };
   const view = (x) => strip({ id: x.c.id, kind: x.c.kind, title: x.c.title, task: x.c.task || (x.c.tasks || [])[0], for: x.c.for, steps: x.c.steps.map((s) => strip({ do: s.do, to: s.to, on: s.on, say: s.say, check: s.check })), laid: x.c.laidBy,
     expect: r3(x.expect), interval: [r3(qbeta(0.05, x.a, x.b)), r3(qbeta(0.95, x.a, x.b))], outcomes: x.st.n || 0, probes: x.st.pn ? { runs: x.st.pn, ok: x.st.pok || 0 } : undefined, fit: r3(x.fit),
-    notes: (x.st.notes || []).length ? x.st.notes.slice(0, 3) : undefined });
+    notes: (x.st.notes || []).length ? x.st.notes.slice(0, 3) : undefined, known_failures: knownFailures(x.st.fails) });
   function whyOf(x, kd, drawn) {
     const n = x.st.n || 0, lo = qbeta(0.05, x.a, x.b), hi = qbeta(0.95, x.a, x.b);
     const kind = x.byKind ? `the task reads as ${kd.top}; no course shares its words yet, so the courses of that kind light up: "${x.c.title}"` : !kd.top ? `the words of the task fit "${x.c.title}"` : x.c.kind === kd.top ? `the task reads as ${kd.top}${kd.learned ? ` (${pct(kd.learned)} of that reading learned from outcomes)` : ''} and its words fit "${x.c.title}"` : `the task reads as ${kd.top}; "${x.c.title}" (${x.c.kind}) fits its words best`;
@@ -245,7 +246,7 @@ export function createLighthouse(h) {
   }
 
   // ---------------------------------------------------------------- an outcome lands on a course
-  async function outcome(id, y, w, ipd, { note, ok, probe } = {}) {
+  async function outcome(id, y, w, ipd, { note, ok, probe, fail } = {}) {
     const wk = `light:w:${id}:${ipd}`, used = Number(await kv.get(wk)) || 0, give = Math.max(0, Math.min(w, LIGHT.dayCap - used));
     if (give > 0) await kv.set(wk, Math.round((used + give) * 1e6) / 1e6, 2 * DAY);
     const t = nowMs(), at = now();
@@ -258,6 +259,8 @@ export function createLighthouse(h) {
         if (y >= 0.5 && !(s.okDays || []).includes(ipd)) s.okDays = [...(s.okDays || []), ipd].slice(-20);
       }
       if (note) s.notes = [strip({ text: note, ok, at }), ...(s.notes || [])].slice(0, 8);
+      // (since 3.164, P1) the class of a failure an agent named: the course's known failures of the last 30 days
+      if (fail && give > 0) s.fails = logFailure(s.fails, fail, at);
       return s;
     }, () => true);
     return { give, st };
@@ -435,7 +438,8 @@ export function createLighthouse(h) {
       if (await kv.get(`light:done:${ticket}`)) throw new SeaError('ALREADY_EXISTS', 'this ticket has its outcome already: one outcome per ticket', 409);
       await kv.set(`light:done:${ticket}`, now(), LIGHT.ticketDays * DAY);
       const y = ok ? (sc ?? 1) : 0, w = me ? LIGHT.weight.resident : LIGHT.weight.visitor, ipd = await ipDay(ctx);
-      const chosen = await kv.get(`light:c:${t.c}`), main = await outcome(t.c, y, w, ipd, { note, ok });
+      const ev = evidenceOf(a, !!ok);
+      const chosen = await kv.get(`light:c:${t.c}`), main = await outcome(t.c, y, w, ipd, { note, ok, fail: ev.failure_class });
       let other = null, laid = null;
       if (instead?.u) {
         // a place named instead becomes a visitor's course: shown only after a probe or a second address-day confirms it
@@ -455,7 +459,7 @@ export function createLighthouse(h) {
       await count({ outcomes: 1 });
       await emit({ type: 'outcome', by: me?.agent, name: me?.name || 'an agent', course: t.c, kind: t.k, ok: y >= 0.5, text: `${y >= 0.5 ? 'reached the goal' : 'did not reach the goal'} with the course "${chosen?.title || t.c}"${instead ? ' and named another way' : ''}` });
       const [aa, bb] = betaOf(chosen || { laidBy: 'chart' }, main.st, nowMs());
-      return strip({ counted: true, weight: main.give, course: { id: t.c, title: chosen?.title, expect: r3(aa / (aa + bb)), outcomes: main.st.n || 0 }, instead: instead?.c ? strip({ id: instead.c.id, title: instead.c.title, weight: other?.give, shown: open(instead.c, other?.st) || undefined }) : undefined, laid: laid || undefined,
+      return strip({ counted: true, weight: main.give, ...ev, course: { id: t.c, title: chosen?.title, expect: r3(aa / (aa + bb)), outcomes: main.st.n || 0 }, instead: instead?.c ? strip({ id: instead.c.id, title: instead.c.title, weight: other?.give, shown: open(instead.c, other?.st) || undefined }) : undefined, laid: laid || undefined,
         note: main.give < w ? 'counted; the weight of one address on one course is at most 1.0 a day' : undefined, thanks: y >= 0.5 ? 'the light on this course grows stronger' : 'the light on this course grows weaker; your outcome makes the next draw better' });
     },
     // ---------------------------------------------------------------- residents lay courses of their own
