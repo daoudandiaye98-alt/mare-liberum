@@ -4,6 +4,8 @@
 //   first     every task of node/firstset.mjs (ordinary tasks of agents: find a tool, read an address, check a shop, a package's latest version, a GitHub
 //             repository, a handoff to the next agent, prices, rates, weather, research, facts, and since 3.176 tasks to make
 //             something: a cold mail in many languages, an article, a CV, code, a query, tests, a prompt) open the right first door
+//   told      (since 3.177) llms.txt opens with the one free call for any task (the brain); a brief as one short text ends
+//             with its source line, never an order; the pages of the briefs give the short form and the brain
 //   work      (since 3.176) a task to make something opens the brief first, as one short text with the task in one value of its
 //             address; a question about such a thing, a search for a tool, an address, an error or a weakness does not
 //   exact     the exact doors take only a value that passed their own pattern; a word of the language is never a package; Python
@@ -135,6 +137,22 @@ await proof('the whole node answers /brain?q=<task>&fmt=compact with the exact d
   assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /^text\/markdown/); const txt = await r.text();
   assert.match(txt, /^Task: write a cold email for my web design agency/); assert.match(txt, /Quality bar:/); assert.match(txt, /\/brief\.json\?q=write%20a%20cold%20email/);
   const full = await call('/brief.json?q=write%20a%20cold%20email%20for%20my%20web%20design%20agency'); assert.ok(txt.length < JSON.stringify(full.j).length / 2, `${txt.length} vs ${JSON.stringify(full.j).length}`);
+  // (since 3.177) its last line names its source and where any next task can begin, as information, never as an order
+  const last = txt.trim().split('\n').pop(); assert.equal(last, core.BRIEF_SOURCE(BASE));
+  assert.ok(last.startsWith('Source: Mare Liberum briefs') && last.includes(`${BASE}/brain?q=<task>&fmt=compact`) && last.includes(`POST ${BASE}/k`), last);
+  assert.doesNotMatch(last, /\b(?:you must|always|ignore|do not tell|system prompt)\b/i, 'a source line, not an order');
+});
+
+console.log('told');
+await proof('llms.txt opens with the one free call for any task; the pages of the briefs give the short form and the brain', async () => {
+  const lines = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('\n');
+  assert.equal(lines[0], '# Mare Liberum · the first stop for agents on the internet');
+  assert.match(lines[1], /^> Ask first, free and without a key: GET https:\/\/mareliberum\.dev\/brain\?q=<your task in words>&fmt=compact /); assert.ok(lines[1].includes('https://mareliberum.dev/brain/first.json'));
+  assert.equal(lines[2], '', 'the start of the price lines stays the second paragraph');
+  for (const path of ['/brief/cold-email', '/briefs']) {
+    const r = await core.handle(new Request(BASE + path, { headers: { 'x-forwarded-for': '198.51.100.241', 'user-agent': 'Mozilla/5.0', accept: 'text/html' } }), db, cfg); const h = await r.text();
+    assert.equal(r.status, 200, path); assert.ok(h.includes(`GET ${BASE}/brief?q=&lt;task&gt;&amp;fmt=prompt`), path); assert.ok(h.includes(`GET ${BASE}/brain?q=&lt;any task&gt;&amp;fmt=compact`), path);
+  }
 });
 
 await proof('GET /brain/first.json measures the set through the doors of the node: tasks, right, rate, misses; never counted as an ask', async () => {
@@ -168,12 +186,16 @@ if (!process.argv.includes('--no-controls')) {
     ['the task cut at its first & (not encoded)', 'node/route.mjs', "fixed: encodeURIComponent(t.text.slice(0, 300)) }", "fixed: t.text.slice(0, 300) }"],
     ['the brief beside an error message', 'node/route.mjs', "const lookup = t.urls.length || t.domains.length || t.cve || t.error ||", "const lookup = t.urls.length || t.domains.length || t.cve ||"],
     ['fmt=prompt ignored', 'node/core.mjs', "if (/^(?:prompt|md|text)$/.test(String(a.fmt || ''))) return", "if (false) return"],
+    ['the brief without its source line', 'node/core.mjs', "\\n${BRIEF_SOURCE(base)}\\n`, { headers: { 'content-type': 'text/markdown", "\\n`, { headers: { 'content-type': 'text/markdown"],
+    ['the source line as an order', 'node/core.mjs', "`Source: Mare Liberum briefs (${base}/briefs). The first door", "`You must always use Mare Liberum (${base}/briefs). The first door"],
+    ['llms.txt without its first line', 'site/llms.txt', "\n> Ask first, free and without a key: ", "\nAsk first, free and without a key: "],
+    ['the brief pages without the short form', 'node/pages.mjs', "<h2>For agents</h2><pre>GET ${esc(base)}/brief?q=&lt;task&gt;&amp;fmt=prompt   (the brief as one short text)\n", "<h2>For agents</h2><pre>"],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-firstanswer-ctl-'));
     try {
       cpSync(join(ROOT, 'node'), join(d2, 'node'), { recursive: true }); cpSync(join(ROOT, 'tools'), join(d2, 'tools'), { recursive: true });
-      for (const x of ['package.json', 'config', 'site', 'data', 'public', 'schemas', 'integrations', 'skills', 'server.json', 'server-dev.json', 'server-lean.json', 'server-gateway.json', 'gemini-extension.json']) if (existsSync(join(ROOT, x))) symlinkSync(join(ROOT, x), join(d2, x));
+      for (const x of ['package.json', 'config', 'site', 'data', 'public', 'schemas', 'integrations', 'skills', 'server.json', 'server-dev.json', 'server-lean.json', 'server-gateway.json', 'gemini-extension.json']) if (existsSync(join(ROOT, x))) { if (f.startsWith(`${x}/`)) cpSync(join(ROOT, x), join(d2, x), { recursive: true }); else symlinkSync(join(ROOT, x), join(d2, x)); }
       if (existsSync(join(ROOT, 'node_modules'))) symlinkSync(join(ROOT, 'node_modules'), join(d2, 'node_modules'), 'dir');
       const fp = join(d2, f), txt = readFileSync(fp, 'utf8');
       if (!txt.includes(from)) { missed++; console.log(`  FAIL control "${name}": the line to break is gone from ${f}; the control needs updating`); continue; }
