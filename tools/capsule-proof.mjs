@@ -201,7 +201,9 @@ await proof('a task that asks to read, convert or summarise an address opens the
   for (const q of ['read https://example.com/a as markdown', 'convert https://example.com/report.pdf to markdown', 'summarize https://news.test/article', 'scrape https://shop.test/p/1', 'diese Seite lesen https://example.com/x']) {
     const d = planRoute(q, { base: BASE }).doors[0]; assert.equal(d?.id, 'sea-reader', q); assert.ok(d.to.startsWith(`${BASE}/read?url=https%3A%2F%2F`), d.to);
   }
-  for (const q of ['whois example.com', 'is https://shop.test/ a scam']) assert.equal(planRoute(q, { base: BASE }).doors[0]?.id, 'sea-site', q);
+  assert.equal(planRoute('whois example.com', { base: BASE }).doors[0]?.id, 'sea-site');
+  // (since 3.173 a shop to check opens the course shop-safety first, proven by tools/firstanswer-proof.mjs; never the reader)
+  assert.notEqual(planRoute('is https://shop.test/ a scam', { base: BASE }).doors[0]?.id, 'sea-reader');
 });
 
 console.log('node');
