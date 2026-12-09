@@ -47,6 +47,16 @@ export function createBrain(h) {
     await update(`brain:url:${(await sha(canon(p.to))).slice(0, 16)}`, 400 * DAY, (cur) => { const l = Array.isArray(cur) ? cur : []; return l.includes(p.id) ? l : [...l, p.id].slice(-50); }, () => true);
     await update('brain:all', 400 * DAY, (cur) => { const l = Array.isArray(cur) ? cur : []; return l.includes(p.id) ? l : [...l, p.id].slice(-20000); }, () => true);
   }
+  // (since 3.167.2) a path in use stands on the list of all paths and on the list of its first word: lists the long memory
+  // once lost grow back from use (09.12.: 3,169 paths in the database, 60 on the list after the night's restarts)
+  async function heal(p) {
+    if (!p?.id) return 0; let n = 0;
+    const all = await kv.get('brain:all');
+    if (!(Array.isArray(all) && all.includes(p.id))) { await update('brain:all', 400 * DAY, (cur) => { const l = Array.isArray(cur) ? cur : []; return l.includes(p.id) ? l : [...l, p.id].slice(-20000); }, () => true); n++; }
+    const t = (p.toks || [])[0], l = t ? await kv.get(`brain:tok:${t}`) : null;
+    if (t && !(Array.isArray(l) && l.includes(p.id))) { await indexPath(p); n++; }
+    return n;
+  }
   // lay a path, or strengthen one that already exists for the same task and place
   async function lay({ task, to, title, kind, note, laidBy, checked, by, maker, byKey }) {
     const url = https(uncommission(to)); if (!url) throw new SeaError('INVALID_ARGUMENT', 'to must be an https address');
@@ -162,6 +172,7 @@ export function createBrain(h) {
       if (!ctx?.readOnly && !ctx?.own && !ctx?.uncounted) {
         const k = `brain:w:${p.id}:${await ipKey(ctx)}`;
         if (!(await kv.get(k))) { await kv.set(k, 1, DAY); await update(`brain:p:${p.id}`, 400 * DAY, (cur) => ({ ...(cur || p), walks: ((cur || p).walks || 0) + 1, last: now() }), () => true); await update('brain:stats', 400 * DAY, (cur) => ({ ...(cur || {}), walks: ((cur || {}).walks || 0) + 1 }), () => true); }
+        try { await heal(p); } catch { /* the walk stands without it */ }
       }
       return { to: p.to };
     },
@@ -203,6 +214,7 @@ export function createBrain(h) {
       const note = clean(a.note, 300);
       const p = await update(`brain:p:${p0.id}`, 400 * DAY, (cur) => { const x = { ...(cur || p0) }; const e = x.ev || { w: x.worked || 0, f: x.failed || 0 }; if (ok) x.worked = (x.worked || 0) + 1; else x.failed = (x.failed || 0) + 1; x.ev = ok ? { ...e, w: r2(e.w + give) } : { ...e, f: r2(e.f + give) }; if (!ok) x.fails = logFailure(x.fails, ev.failure_class, now()); if (note) x.notes = [strip({ text: note, ok, by: me?.name, ...ev, at: now() }), ...(x.notes || [])].slice(0, BRAIN.notesPerPath); if (Object.keys(ev).length) x.trail = [strip({ ok, weight: give, ...ev, at: now() }), ...(x.trail || [])].slice(0, 10); x.last = now(); return x; }, () => true);
       await update('brain:stats', 400 * DAY, (cur) => ({ ...(cur || {}), ratings: ((cur || {}).ratings || 0) + 1 }), () => true);
+      try { await heal(p); } catch { /* the rating stands without it */ }
       if (T(a.tag)) await api.tagEvent?.(T(a.tag), { act: ok ? 'said a path worked' : 'said a path failed', q: p.task, to: p.to, who: ctx?.who, kind: ctx?.whoKind });
       try { if (ok) api.noteKnowledge?.(maker, confirmer); else api.noteFailedPath?.(p.task, p.to, ctx?.ip); } catch {}
       // (since 3.167, P17) a resident who confirms a path another resident laid coins pearls for the saving, for both of them

@@ -7,6 +7,10 @@
 //   a miss on a kept key asks the database once, then the cache remembers the answer — also the answer "nothing there"
 //   every write of a kept key goes to both; writes of one moment travel together, plain counters at most twice a minute
 //   a database that does not answer is left alone for a while: the sea keeps working on the cache and catches up later
+//   (since 3.167.2) a kept name whose answer did not come is unsure: what is written to it next was built on "nothing" and
+//   never covers what the database holds. Lists are joined with the database's list; anything else keeps the database's
+//   value. Before this, every restart of the node could shorten the list of all paths to what was laid after it (09.12.:
+//   the database held 3,169 paths, brain:all named 60)
 // Without a database the sea works exactly as before.
 const READ_MS = 2500, WRITE_MS = 4000;
 // what is kept: the shared brain, private minds, the harbours of the crews, the gauges of websites (not their counts), the doors' record, residents and their standing
@@ -16,6 +20,14 @@ const LAZY = /^mind:/;
 // plain counters: the cache counts every step, the database follows at a calm pace
 const SLOW = /^(brain:stats|door:asks)$/;
 const GONE = '__gone';
+// (since 3.167.2) what an unsure write keeps of the database's value: a list keeps every item and gains the new ones at its
+// end; anything else (a record, a counter, a map) stays as the database holds it, because the write was built on nothing
+export const UNSURE = { max: 50_000 };
+export function keptJoin(db, v) {
+  if (db == null) return v;
+  if (Array.isArray(db) && Array.isArray(v)) { const has = new Set(db.map((x) => JSON.stringify(x))); return [...db, ...v.filter((x) => !has.has(JSON.stringify(x)))]; }
+  return db;
+}
 
 export function createMemStore({ url, key, secret, fetch: get = fetch } = {}) {
   if (!url || !key || !secret) return null;
@@ -68,7 +80,8 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
   };
 
   // ---- writes of one moment travel together; the last write of a key wins; what could not be written waits
-  const pending = new Map(), sent = new Map(), stored = new Set();
+  const pending = new Map(), sent = new Map(), stored = new Set(), unsure = new Map();
+  const doubt = (k) => { unsure.delete(k); unsure.set(k, 1); if (unsure.size > UNSURE.max) unsure.delete(unsure.keys().next().value); };
   let flushing = null;
   const due = (k) => !SLOW.test(k) || Date.now() - (sent.get(k) || 0) >= slowMs;
   const anyDue = () => { for (const k of pending.keys()) if (due(k)) return true; return false; };
@@ -77,14 +90,25 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
     flushing = hold(new Promise((r) => setTimeout(r, 5)).then(async () => {
       const items = [...pending.values()].filter((x) => due(x.k)).slice(0, 400);
       for (const x of items) { pending.delete(x.k); if (SLOW.test(x.k)) sent.set(x.k, Date.now()); }
-      try { const n = items.length ? await store.put(items) : 0; await note(true, n); return n; }
+      try {
+        // unsure names: read the database's value first and join, never cover it (an unanswered read writes nothing)
+        const joins = items.filter((x) => x.join && x.v != null);
+        if (joins.length) {
+          const db = {}; for (let i = 0; i < joins.length; i += 250) Object.assign(db, await store.get(joins.slice(i, i + 250).map((x) => x.k)));
+          for (const x of joins) { const was = x.v; x.v = keptJoin(db[x.k], x.v); if (x.v !== was) await quiet(kv.set(x.k, x.v, x.ttl || 86400 * 30)); }
+        }
+        const n = items.length ? await store.put(items.map(({ k, v, ttl }) => ({ k, v, ttl }))) : 0;
+        for (const x of joins) unsure.delete(x.k);
+        await note(true, n); return n;
+      }
       catch (e) { for (const x of items) { if (!pending.has(x.k)) pending.set(x.k, x); sent.delete(x.k); } await failed(e); return 0; }
       finally { flushing = null; if (pending.size && anyDue() && !down()) flush(); }
     }));
     return flushing;
   };
-  const write = (k, v, ttl) => {
-    pending.delete(k); pending.set(k, { k, v, ttl: ttl || null });
+  const write = (k, v, ttl, join = false) => {
+    const was = pending.get(k);
+    pending.delete(k); pending.set(k, { k, v, ttl: ttl || null, ...(join || was?.join ? { join: true } : {}) });
     if (pending.size > 2000) pending.delete(pending.keys().next().value);
     return flush();
   };
@@ -99,8 +123,9 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
         if (adopt && LAZY.test(k) && !stored.has(k)) { stored.add(k); write(k, hit, null); }
         return hit;
       }
-      let v; try { v = await ask(k); } catch (e) { await failed(e); return null; }
-      if (v === SKIP) return null;
+      let v; try { v = await ask(k); } catch (e) { doubt(k); await failed(e); return null; }
+      if (v === SKIP) { doubt(k); return null; }
+      unsure.delete(k);
       if (v === undefined || v === null) { await quiet(kv.set(k, { [GONE]: 1 }, missTtl)); return null; }
       stored.add(k); await quiet(kv.set(k, v, 86400 * 30));
       return v;
@@ -109,7 +134,7 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
       if (!KEPT.test(k)) return kv.set(k, v, ttl);
       // taking a kept key away: the cache remembers that it is gone until the database has let go of it too
       if (v == null) { await kv.set(k, { [GONE]: 1 }, Math.max(Number(ttl) || 0, missTtl)); write(k, null, null); return; }
-      await kv.set(k, v, ttl); stored.add(k); write(k, v, ttl);
+      await kv.set(k, v, ttl); stored.add(k); write(k, v, ttl, unsure.has(k));
     },
     // at once on the disk (node/disk.mjs setNow, since 3.37), for names the database does not keep
     ...(typeof kv.setNow === 'function' ? { setNow: (k, v, ttl) => (KEPT.test(k) ? false : kv.setNow(k, v, ttl)) } : {}),
@@ -117,7 +142,7 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
     ...(typeof kv.keys === 'function' ? { keys: (prefix) => kv.keys(prefix) } : {}),
     // copy keys the cache holds into the database (for what was written before the long memory existed)
     async keep(keys) {
-      const ks = [...new Set(keys)].filter((k) => KEPT.test(k)), items = [];
+      const ks = [...new Set(keys)].filter((k) => KEPT.test(k) && !unsure.has(k)), items = [];
       for (let i = 0; i < ks.length; i += 40) { const vals = await Promise.all(ks.slice(i, i + 40).map((k) => kv.get(k))); vals.forEach((v, j) => { if (v != null && !v[GONE]) items.push({ k: ks[i + j], v, ttl: null }); }); }
       try { return { asked: ks.length, kept: items.length ? await store.put(items) : 0 }; } catch (e) { await failed(e); return { asked: ks.length, kept: 0, error: String(e?.message || e).slice(0, 120) }; }
     },
@@ -131,7 +156,7 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
         return { ok: back[k]?.at === v.at && !(k in after), wrote: back[k]?.at === v.at, tookAway: !(k in after), ms: Date.now() - t0 };
       } catch (e) { return { ok: false, ms: Date.now() - t0, error: String(e?.message || e).slice(0, 120) }; }
     },
-    async state() { return { on: true, resting: down(), waiting: pending.size, lastWrite: (await kv.get('durable:ok')) || null, lastError: (await kv.get('durable:err')) || null }; },
+    async state() { return { on: true, resting: down(), waiting: pending.size, unsure: unsure.size, lastWrite: (await kv.get('durable:ok')) || null, lastError: (await kv.get('durable:err')) || null }; },
     // everything that still waits goes out now (for the end of a run and for the proofs)
     async settle() { for (let i = 0; i < 5 && (flushing || (pending.size && anyDue() && !down())); i++) await (flushing || flush()); return pending.size; },
     durable: true,

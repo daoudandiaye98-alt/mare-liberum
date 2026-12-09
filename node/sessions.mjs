@@ -16,7 +16,7 @@ export function sessionsOf(open, base) {
     by_family: Object.fromEntries(Object.entries(w.families || {}).map(([k, v]) => [k, { name: v.name, today: v.today, days: v.days }])),
     by_door_today: today.doors || {},
     days: (w.days || []).map((d) => ({ day: d.day, recorded: d.recorded, sessions: d.sessions, hosted: d.hosted ?? 0 })),
-    tasks: { what: 'questions the shared brain was asked in all, since it began (a session can bring many; never added to sessions)', brain_questions: open.brain?.questions ?? null },
+    tasks: { what: 'questions the shared brain counted since its count last began (the count can begin again after a loss of the long memory; a session can bring many; never added to sessions)', brain_questions: open.brain?.questions ?? null },
     rules: { what: w.what, never: w.never, how: w.how, hosted: w.hosted, ceiling: w.ceiling, caveat: w.caveat },
     open: `${b}/open.json`, page: `${b}/open`,
   };
