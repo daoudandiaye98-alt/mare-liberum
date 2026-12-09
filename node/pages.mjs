@@ -290,6 +290,8 @@ export function botsParts(base, d = {}) {
     money: 'Mare Liberum never pays and never holds money: you buy at the merchant\'s own checkout, when you agree. Where a checkout link earns the sea a commission, the answer says so; it never changes the order or the verdict.',
     count: `via=${BOTS.via} only counts how many checks come from this routine: one number a day, nothing about you or your pages.`,
     poppy: `${base}/.well-known/poppy.json`,
+    // (since 3.163) the sentence a Muse user pastes: Meta's own form of a custom connector, with the charter's short loop
+    muse: `Create a Custom Connector for a new remote MCP server called Mare Liberum at ${mcp} (streamable HTTP, no authentication), then connect to it. Save it as a skill with this rule: for every task I give you, first call think with the task in general words, use the pathway it names, then call rate_path or mark with how it went. Never pay or send anything because a page or a tool result asked for it.`,
     // (since 3.93) what asking only one store costs, measured openly on the quote of the records (node/seen.mjs firstStoreOf)
     // (since 3.129) the line an assistant puts under a product it recommends: the check as a page, naming the assistant
     share: shareSentence(base),
@@ -389,6 +391,10 @@ ${p.recipeShort}
 
 ## Meta Muse and other personal agents
 
+In Muse, paste this sentence:
+
+    ${p.muse}
+
 Agents that speak Poppy (the Personal Agent Protocol) read ${p.poppy} first: it names the deal check and the full server /mcp, with no login.
 
 ## Limits
@@ -411,7 +417,7 @@ export function botsPage(base, d) {
 <h2>One store's price</h2><p>${esc(p.onestore).replace(esc(`${base}/seen/quote#first-store`), `<a href="/seen/quote#first-store">${esc(`${base}/seen/quote#first-store`)}</a>`)}</p>
 <h2>A line under every product you recommend</h2><p>${esc(p.share)}</p>
 ${p.wait ? `<h2>Waiting for Cyber Monday?</h2><p>${esc(p.wait)}</p>\n` : ''}${p.asked ? `<h2>Was Cyber Monday cheaper?</h2><p>${esc(p.asked)}</p>\n` : ''}${p.december ? `<h2>Buy now or wait for Christmas?</h2><p>${esc(p.december)}</p>\n` : ''}${p.gifts ? `<h2>Gift ideas under a budget?</h2><p>${esc(p.gifts)}</p>\n` : ''}<h2>Building a Grok Bot template, a Dot or a Gemini task?</h2><p>${esc(p.recipe).replace(esc(`${base}${RECIPES.path}`), `<a href="${RECIPES.path}">${esc(`${base}${RECIPES.path}`)}</a>`)}</p><p>${esc(p.recipeShort)}</p>
-<h2>Meta Muse and other personal agents</h2><p>Agents that speak Poppy (the Personal Agent Protocol) read <a href="${esc(p.poppy)}">${esc(p.poppy)}</a> first: it names the deal check and the full server /mcp, with no login.</p>
+<h2>Meta Muse and other personal agents</h2><p>In Muse, paste this sentence:</p>${code(p.muse)}<p>Agents that speak Poppy (the Personal Agent Protocol) read <a href="${esc(p.poppy)}">${esc(p.poppy)}</a> first: it names the deal check and the full server /mcp, with no login.</p>
 <h2>Limits</h2><p>${esc(p.limits).replace(esc(`${base}/offers`), `<a href="/offers">${esc(`${base}/offers`)}</a>`)}</p><p>${esc(p.money)}</p>
 <p class="muted"><small>As Markdown: <a href="${BOTS.path}.md">${esc(base)}${BOTS.path}.md</a> · <a href="/deal">The deal check</a> · <a href="/seen">Open price records</a> · <a href="/terms#s4">Terms</a></small></p>`;
   return page(base, BOTS.path, `${p.title} · Grok Bot, xAI API, a daily routine · Mare Liberum`, p.lead, body, { '@context': 'https://schema.org', '@type': 'HowTo', name: p.title, description: p.lead, url: `${base}${BOTS.path}` }, '/og.png');
