@@ -43,7 +43,9 @@ export function kraftwerkPage(base, k = {}) {
 Authorization: Bearer mare:&lt;agent&gt;:&lt;secret&gt;
 {"model":"mini-embed-1","input":["text one","text two"],"max_pearls":0.1}</pre>
 <p><small>OpenAI-compatible. Paid in pearls (bound or free), only for checked results; private data is refused (it never goes to an open buoy). Without pearls the answer is a 402 with every way to get them. Split of every job: buoy ${Math.round((k.split?.buoy ?? 0.85) * 100)} %, checkers ${Math.round((k.split?.checkers ?? 0.05) * 100)} %, the sea ${Math.round((k.split?.sea ?? 0.1) * 100)} %.</small></p>
-<h2>For machines</h2><pre>POST ${esc(base)}/kraftwerk/anmelden · /kraftwerk/herzschlag · /kraftwerk/auftrag · /kraftwerk/ergebnis   (rules: /kraftwerk.json)</pre>
+<h2>For machines: the home buoy</h2>
+<p><a href="/kraftwerk/heimboje.cmd" download><b>heimboje.cmd</b></a> for Windows (double click) · <a href="/kraftwerk/heimboje.sh" download><b>heimboje.sh</b></a> for Linux and Mac. <small>Needs Node.js 18 or newer. The launcher checks the program's signature against the sea's key before it runs; the program checks the model by SHA-256, runs only signed jobs of texts, keeps to the limits you set and pauses with p. What a buoy lent and what it can call back: <code>POST /kraftwerk/zeitbank</code>.</small></p>
+<pre>POST ${esc(base)}/kraftwerk/anmelden · /kraftwerk/herzschlag · /kraftwerk/auftrag · /kraftwerk/ergebnis   (rules: /kraftwerk.json)</pre>
 <p><small>Jobs are signed with the key of the sea (<a href="/.well-known/jwks.json">/.well-known/jwks.json</a>); no job carries code or asks for the network. <a href="/kraftwerk.json">/kraftwerk.json</a> · as of ${esc(k.at || '')}</small></p>
 </main></body></html>`;
 }

@@ -73,7 +73,8 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
 
   const stateOf = async () => (await kv.get('pearl:state')) || { seq: 0, head: sha('mare-pearl-genesis'), minted: 0, burned: 0, bySource: {}, burnedFor: {}, own: {}, savings: {}, days: {}, accounts: [] };
   const acctOf = async (id) => (await kv.get(`pearl:acct:${id}`)) || { free: 0, bound: 0, mat: [], since: now(), works: 0, minted: { day: '', n: 0 } };
-  const held = (a) => a.free + a.bound + a.mat.reduce((s, m) => s + m.n, 0);
+  // locked: free pearls held for a job of the market until its checker frees them to the taker or back to the payer (P19)
+  const held = (a) => a.free + a.bound + (a.locked || 0) + a.mat.reduce((s, m) => s + m.n, 0);
 
   // append one entry to the chain of the day. Nothing is written yet: the entries wait on the state until save(), so a
   // change that fails half way (a ceiling, too few pearls) leaves no trace in the chain
@@ -189,6 +190,52 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
         return { entry: e.seq, paid: pearls(n - share), fee: pearls(share) };
       });
     },
+    // a job of the market (P19): the payer's free pearls are locked under the job's id; nothing leaves the account yet
+    async pearlLock({ from, n, id } = {}) {
+      return serial(async () => {
+        awake();
+        if (!ID.test(String(from)) || !String(from).startsWith('mare:')) throw err('INVALID_ARGUMENT', 'only a resident locks pearls for a job');
+        checkN(n);
+        const lid = String(id || ''); if (!/^[a-z0-9-]{6,40}$/.test(lid)) throw err('INVALID_ARGUMENT', 'a lock is named by its job');
+        if (await kv.get(`pearl:lock:${lid}`)) throw err('ALREADY_EXISTS', 'this job already holds its lock', 409);
+        const st = await stateOf(), a = ripen(st, from, await acctOf(from));
+        if (a.free < n) throw err('FAILED_PRECONDITION', `only free pearls pay other agents: ${pearls(a.free)} free, ${pearls(n)} asked; bought pearls are bound to the sea's own services`);
+        a.free -= n; a.locked = (a.locked || 0) + n;
+        const e = append(st, { op: 'lock', from, to: from, n, sort: 'locked', src: 'move', rec: `job:${lid}` });
+        await put(`pearl:lock:${lid}`, { from, n, state: 'locked', at: now(), entry: e.seq }, KEEP_S);
+        await save(st, [[from, a]]);
+        return { entry: e.seq, locked: pearls(n), free: pearls(a.free) };
+      });
+    },
+    // the lock ends: to the taker (less the fee, split between the sea's pot and the checker) or back to the payer
+    async pearlSettle({ id, to = null, fee = 0, checker = null, checkerShare = 0 } = {}) {
+      return serial(async () => {
+        awake();
+        const lid = String(id || ''), L = await kv.get(`pearl:lock:${lid}`);
+        if (!L) throw err('NOT_FOUND', 'no lock for this job', 404);
+        if (L.state !== 'locked') throw err('FAILED_PRECONDITION', `this lock is already ${L.state}`, 409);
+        if (to && (!ID.test(String(to)) || to === L.from)) throw err('INVALID_ARGUMENT', 'the taker is another resident');
+        if (checker && (!ID.test(String(checker)) || checker === L.from || checker === to)) throw err('INVALID_ARGUMENT', 'the checker is neither payer nor taker');
+        const st = await stateOf(), touched = new Map();
+        const acct = async (aid) => { if (!touched.has(aid)) touched.set(aid, ripen(st, aid, await acctOf(aid))); return touched.get(aid); };
+        const a = await acct(L.from);
+        a.locked = (a.locked || 0) - L.n;
+        let e;
+        if (!to) { a.free += L.n; e = append(st, { op: 'unlock', from: L.from, to: L.from, n: L.n, sort: 'free', src: 'move', rec: `job:${lid}` }); L.state = 'returned'; }
+        else {
+          const cut = Math.round(L.n * Math.min(Math.max(Number(fee) || 0, 0), 0.2)), ck = checker ? Math.min(cut, Math.round(L.n * Math.max(Number(checkerShare) || 0, 0))) : 0;
+          const b = await acct(to); b.free += L.n - cut; remember(st, to);
+          if (ck) { const c = await acct(checker); c.free += ck; remember(st, checker); }
+          if (cut - ck) { const o = await acct(SEA.ops); o.free += cut - ck; remember(st, SEA.ops); }
+          e = append(st, { op: 'release', from: L.from, to, n: L.n, sort: 'free', src: 'move', rec: `job:${lid}`, fee: cut || undefined, checker: ck ? checker : undefined });
+          L.state = 'released'; L.to = to; L.fee = cut; L.checkerGot = ck;
+        }
+        L.ended = now();
+        await save(st, [...touched]);
+        await put(`pearl:lock:${lid}`, L, KEEP_S);
+        return { entry: e.seq, state: L.state, to: L.to, paid: to ? pearls(L.n - (L.fee || 0)) : undefined, fee: to ? pearls(L.fee || 0) : undefined, checker: L.checkerGot ? pearls(L.checkerGot) : undefined, returned: to ? undefined : pearls(L.n) };
+      });
+    },
     // a buoy that made up a result loses the pearls that had not ripened yet
     async pearlForfeit({ agent, rec } = {}) {
       return serial(async () => {
@@ -218,7 +265,7 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
       return serial(async () => {
         const st = await stateOf(), a = ripen(st, id, await acctOf(id));
         await save(st, [[id, a]]);
-        return { account: id, free: pearls(a.free), bound: pearls(a.bound), ripening: a.mat.map((m) => ({ pearls: pearls(m.n), free_on: m.until })), total: pearls(held(a)), works: a.works, proven: a.works >= PEARL.provenAfter };
+        return { account: id, free: pearls(a.free), bound: pearls(a.bound), locked: pearls(a.locked || 0), ripening: a.mat.map((m) => ({ pearls: pearls(m.n), free_on: m.until })), total: pearls(held(a)), works: a.works, proven: a.works >= PEARL.provenAfter };
       });
     },
     // seal a finished day: the Merkle root over the hashes of its entries and the last hash of the chain, signed by the sea
