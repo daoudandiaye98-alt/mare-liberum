@@ -182,6 +182,8 @@ export const DOORS = [
   // ---- the web itself
   { id: 'sea-site', topics: ['web'], kind: 'api', by: 'domain', name: 'Mare Liberum Atlas', url: `${SEA}/site/{q}.json`, returns: 'how an agent uses the website: search link, sections, feeds, APIs, and which AI agents robots.txt lets in', test: 'github.com' },
   { id: 'sea-check', topics: ['web'], kind: 'api', by: 'domain', name: 'Mare Liberum check', url: `${SEA}/check?site={q}&format=json`, returns: 'how AI agents see the website: a score of 100 with the fixes', test: 'example.com' },
+  // (since 3.171) the sea's own reader: a page or a PDF named in the task comes back as lean Markdown (node/reader.mjs)
+  { id: 'sea-reader', topics: ['tools'], kind: 'api', by: 'url', name: 'Mare Liberum reader', url: `${SEA}/read?url={q}`, returns: 'a public page or PDF as lean Markdown, hidden text removed; 100 pages a day free; the x-sea-delta address reads only what changed', test: 'https://example.com/' },
   { id: 'rdap', topics: ['web'], kind: 'api', by: 'domain', name: 'RDAP', url: 'https://rdap.org/domain/{q}', returns: 'registration data of a domain: registrar, dates, name servers', test: 'example.com' },
   { id: 'dns', topics: ['web', 'ops'], kind: 'api', by: 'domain', name: 'Google Public DNS', url: 'https://dns.google/resolve?name={q}&type=A', returns: 'DNS records as JSON (type=A, AAAA, MX, TXT, NS, CNAME)', test: 'example.com' },
   { id: 'wayback', topics: ['web'], kind: 'api', by: 'url', name: 'Wayback Machine', url: 'https://archive.org/wayback/available?url={q}', returns: 'the closest archived copy of a page', test: 'example.com' },

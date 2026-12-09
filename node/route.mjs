@@ -273,6 +273,8 @@ const NEEDS = { one: 'a name or a short term', place: 'a place', domain: 'a doma
 const WALL = { c: 'Claude-User', g: 'ChatGPT-User', p: 'Perplexity-User' };
 
 // ---- the plan: pure, no memory. stats: id → { w, ok, no, last }, live: id → { ok, n }, brands: label → { domain, rank }
+// (since 3.171) the words of a task that asks to read a page (several languages): the sea's reader leads for an address
+export const READS = /\b(?:read|reading|convert|scrape|scraping|crawl|summari[sz]e|summary|extract|parse|markdown|text of|content of|lies|lesen|zusammenfass\w*|extrahier\w*|umwandeln|konvertier\w*|lire|résume\w*|leer|resumir|extraer)\b/i;
 export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.doors, stats = {}, live = {}, brands = null, topic } = {}) {
   const T = table(), t = readTask(q);
   let tops = topicsOf(t);
@@ -345,7 +347,9 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   }
   // the sea's own doors for an address in the task
   if (t.domains.length) for (const d of T.curated.filter((x) => x.by === 'domain' && x.topics.includes('web'))) add(cand, d, lead === 'web' ? 11 - d.order / 1000 : 6.5, 'web');
-  if (t.urls.length) for (const d of T.curated.filter((x) => x.by === 'url')) add(cand, d, 6, 'web');
+  // (since 3.171) a task that names a full address and asks to read it (read, convert, scrape, summarise, extract, Markdown …)
+  // opens the sea's reader first: the page itself, lean, is the answer; what is known about its site comes after
+  if (t.urls.length) for (const d of T.curated.filter((x) => x.by === 'url')) add(cand, d, d.id === 'sea-reader' && READS.test(t.low) ? 15 : 6, 'web');
   if (t.cve) for (const d of T.curated.filter((x) => x.by === 'cve')) add(cand, d, 13, 'security');
   // no shelf, no site, no address: the doors that answer almost any question in words
   let plain = false;
