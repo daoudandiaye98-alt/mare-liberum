@@ -81,7 +81,8 @@ export function knownFailures(list, nowMs = Date.now()) {
 // A rough upper bound of the tokens of an answer: its JSON bytes over three (real tokenizers give more bytes per token).
 export function tokensOf(x) { return Math.ceil(Buffer.byteLength(JSON.stringify(x ?? null), 'utf8') / PATHFAIL.bytesPerToken); }
 
-// Fits an answer under the budget by dropping its optional parts in order, last the extra paths: never cuts the next step.
+// Fits an answer under the budget by dropping its optional parts in order (the extra paths, their titles, the long echo of
+// the task, the link to the full answer): never cuts the next step.
 export function fitBudget(r, budget = PATHFAIL.budget) {
   let out = { ...r };
   if (tokensOf(out) <= budget) return out;
@@ -91,5 +92,8 @@ export function fitBudget(r, budget = PATHFAIL.budget) {
     while (tokensOf(out) > budget && Array.isArray(out[key]) && out[key].length > 1) out = { ...out, [key]: out[key].slice(0, -1) };
   }
   if (tokensOf(out) > budget && Array.isArray(out.paths)) out = { ...out, paths: out.paths.map((p) => without(p, 'title')) };
+  // a long task in a script of many bytes: the echo of the task is cut, and the link to the full answer goes last
+  if (tokensOf(out) > budget && typeof out.task === 'string' && out.task.length > 80) out = { ...out, task: `${out.task.slice(0, 79)}…` };
+  if (tokensOf(out) > budget && out.full) out = without(out, 'full');
   return out;
 }

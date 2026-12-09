@@ -138,12 +138,14 @@ await proof('course: course_done takes failure_class, kind, cost and receipt; th
   if (seen) assert.deepEqual(seen.known_failures, [{ class: 'unreachable', reports: 1, share: 1 }]);
 });
 
-await proof('budget (K1): the short answer stays under 600 tokens with three long titles and failures; the next step stays', () => {
+await proof('budget (K1): the short answer stays under 600 tokens with three long titles, failures and a task of 300 characters in a script of many bytes; the next step stays', () => {
   const long = 'x'.repeat(400);
-  const r = { task: 'a task', paths: [0, 1, 2].map((i) => ({ id: `p${i}`, to: `https://s${i}.test/${long}`, title: long, task: long, worked: 3, failed: 1, walks: 9, known_failures: [{ class: 'blocked', reports: 3, share: 0.6 }, { class: 'timeout', reports: 2, share: 0.4 }] })) };
+  const r = { task: '防水の登山靴'.repeat(50), paths: [0, 1, 2].map((i) => ({ id: `p${i}`, to: `https://s${i}.test/${long}`, title: long, task: long, worked: 3, failed: 1, walks: 9, known_failures: [{ class: 'blocked', reports: 3, share: 0.6 }, { class: 'timeout', reports: 2, share: 0.4 }] })) };
   const short = brainCompact(r, { base: BASE });
   assert.ok(tokensOf(short) <= PATHFAIL.budget, `${tokensOf(short)} tokens`);
   assert.ok(short.next.startsWith(`Open ${BASE}/go/p0`));
+  const plain = brainCompact({ ...r, task: 'a task' }, { base: BASE });
+  assert.deepEqual(Object.keys(plain), ['task', 'paths', 'next', 'roi', 'full'], 'a short task keeps every part');
 });
 
 let caught = 0, missed = 0;
