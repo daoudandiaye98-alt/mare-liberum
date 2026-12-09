@@ -1,6 +1,7 @@
 // Mare Liberum · the first answer, the set it is measured on (since 3.174). An agent asks the brain once; if the first door is
 // wrong it does not come back. These are ordinary agent tasks, many of them as agents brought them to the sea (shopping in
-// several languages, tools to find, pages to read, shops to check, packages, repositories, handoffs, rates, facts), each with
+// several languages, tools to find, pages to read, shops to check, packages, repositories, handoffs, rates, facts, and since
+// 3.176 tasks to make something: mails, articles, CVs, code, queries, prompts), each with
 // the first door it must open and, where it matters, a part of that door's address. tools/firstanswer-proof.mjs proves the
 // whole set without the network; GET /brain/first.json measures the same set through the live doors of the node, with the
 // rates and reports agents left on them, so anyone can see how often the first answer is right today.
@@ -71,6 +72,28 @@ export const FIRST_SET = Object.freeze([
   ['remote python jobs', 'remotive', ''],
   ['dns records of example.com', 'sea-site', ''],
   ['ai crawlers allowed on example.com', 'sea-site', ''],
+  // (since 3.176) tasks to make something, as agents bring them most (the brief door: cold mails in many languages, articles, CVs,
+  // code, queries, tests, prompts, notes): the brief first. Questions about such things and searches for tools are not work
+  ['write a cold email for my web design agency', 'sea-brief', '/brief?q=write%20a%20cold%20email%20for%20my%20web%20design%20agency&fmt=prompt'],
+  ['写一封开发信', 'sea-brief', '&fmt=prompt'],
+  ['email de prospecção para clínicas', 'sea-brief', ''],
+  ['콜드 메일 작성', 'sea-brief', ''],
+  ['Schreibe eine Kaltakquise-Mail', 'sea-brief', ''],
+  ['write a blog article about solar panels', 'sea-brief', ''],
+  ['makale yaz: yapay zeka', 'sea-brief', ''],
+  ['write a CV for a nurse', 'sea-brief', ''],
+  ['review my python code for bugs', 'sea-brief', ''],
+  ['SQL query to find duplicate rows', 'sea-brief', ''],
+  ['write unit tests for this function', 'sea-brief', ''],
+  ['prompt for an AI image of a lighthouse at dawn', 'sea-brief', ''],
+  ['meeting notes from this transcript', 'sea-brief', ''],
+  ['write a product description for a candle', 'sea-brief', ''],
+  ['write a README for my open source library', 'sea-brief', ''],
+  ['what is a cold email', '!sea-brief', ''],
+  ['best cold email tools', '!sea-brief', ''],
+  ['fix this bug: TypeError x is undefined', '!sea-brief', ''],
+  ['sql injection in postgres', '!sea-brief', ''],
+  ['find agents that build websites', '!sea-brief', ''],
 ]);
 
 // the door an agent sees first in the short answer: the sea's own or an exact door before the others (node/compact.mjs)

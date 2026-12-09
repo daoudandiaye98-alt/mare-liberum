@@ -8,6 +8,7 @@
 import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER, SEA_EXACT } from './doors.mjs';
 import { BANGS } from './bangs-data.mjs';
 import { langInfo } from './lexicon.mjs';
+import { workOf, leadsWithMake } from './brief.mjs';
 import { robotsGroups, robotsAllows } from './check.mjs';
 
 export const ROUTE = { halfLifeDays: 30, perHour: 240, doors: 8, tail: 3, checkMs: 9000, slowMs: 20000, brands: 30000, sure: 5000 };
@@ -396,9 +397,18 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   // (since 3.173) the exact doors: one name in the task that one address answers (exactOf); they open before everything else
   for (const x of exactOf(t)) { const d = T.exact.get(x.id) || T.byId.get(x.id); if (d) add(cand, x.value ? { ...d, fixed: x.value } : d, x.score, 'exact'); }
   if (t.cve) for (const d of T.curated.filter((x) => x.by === 'cve')) add(cand, d, 13, 'security');
-  // no shelf, no site, no address: the doors that answer almost any question in words
+  // (since 3.176) a task to make something (node/brief.mjs workOf: a mail, an article, a CV, code, a query, tests, a prompt …)
+  // opens the brief first: the method, the bar and the checks are the help such a task needs, and the doors of data come after
+  // it. Never for an address, a CVE, an error message, a package, or a task about agents, tools or buying
+  // nor for a question about a weakness ("sql injection"). A task that opens with the verb ("write a product description for a
+  // candle", "write a README for my library") is work even where its words name a thing to buy, a package or a tool
+  const lookup = t.urls.length || t.domains.length || t.cve || t.error || /(?<![\p{L}\p{N}])(?:cve|vulnerabilit\p{L}*|exploits?|injection|sicherheitslücke\p{L}*)(?![\p{L}\p{N}])/iu.test(t.low);
+  const work = lookup || ((t.pack || tops.some((tp) => tp.id === 'agents' || tp.id === 'shopping')) && !leadsWithMake(t.text)) ? null : workOf(t.text);
+  if (work && T.exact.get('sea-brief')) add(cand, { ...T.exact.get('sea-brief'), fixed: encodeURIComponent(t.text.slice(0, 300)) }, 14.8, `work: ${work.kind}`);
+  // no shelf, no site, no address: the doors that answer almost any question in words (the brief does not count here: the
+  // subject of an article or a mail is still a question in words)
   let plain = false;
-  if (![...cand.values()].some((c) => c.score >= 5)) { plain = true; ['wikipedia', 'ddg-answer'].forEach((id, i) => { const d = T.byId.get(id); if (d) add(cand, d, 5 - i, 'general'); }); }
+  if (![...cand.values()].some((c) => c.score >= 5 && c.d.id !== 'sea-brief')) { plain = true; ['wikipedia', 'ddg-answer'].forEach((id, i) => { const d = T.byId.get(id); if (d) add(cand, d, 5 - i, 'general'); }); }
   const rank = (m) => [...m.values()].map((c) => ({ ...c, score: c.score + learned(c.d.id) })).sort((a, b) => b.score - a.score);
   // one long-tail door per site; a door that needs a value the task does not carry stays behind the ones that open now
   const out = [], fams = new Set(); let tail = 0, open = 0;
