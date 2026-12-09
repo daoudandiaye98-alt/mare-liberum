@@ -291,3 +291,15 @@ export const CUISINES = { pizza: 'pizza', pizzeria: 'pizza', sushi: 'sushi', bur
 // (since 3.172) the sea's own reader, a door apart from the table above (the table's counts and /routes.json stay as they were):
 // node/route.mjs opens it first when a task names a full address and asks to read, convert, scrape or summarise it
 export const SEA_READER = Object.freeze({ id: 'sea-reader', topics: ['tools'], kind: 'api', by: 'url', name: 'Mare Liberum reader', url: '{base}/read?url={q}', returns: 'a public page or PDF as lean Markdown, hidden text removed; 100 pages a day free; the x-sea-delta address reads only what changed', test: 'https://example.com/' });
+
+// (since 3.173) the exact doors: when a task names one thing a single address answers exactly (a package's latest version, a
+// repository on GitHub, a shop to check, a handoff to the next agent), node/route.mjs opens that address first, filled with
+// the name taken from the task. Like the reader they stand apart from the table above, so its counts and /routes.json stay.
+// by: 'raw' takes the value node/route.mjs checked against its own pattern, as it stands (a path like owner/repo keeps its slash)
+export const SEA_EXACT = Object.freeze([
+  Object.freeze({ id: 'exact-npm', topics: ['code'], kind: 'api', by: 'raw', name: 'npm registry (one package, latest version)', url: 'https://registry.npmjs.org/{q}/latest', returns: 'the latest published version of one JavaScript package with its dependencies and repository', test: 'react' }),
+  Object.freeze({ id: 'exact-pypi', topics: ['code'], kind: 'api', by: 'raw', name: 'PyPI (one package)', url: 'https://pypi.org/pypi/{q}/json', returns: 'one Python package: its latest version, every release and its links', test: 'requests' }),
+  Object.freeze({ id: 'exact-github', topics: ['code'], kind: 'api', by: 'raw', name: 'GitHub repository', url: 'https://api.github.com/repos/{q}', returns: 'one repository: stars, forks, open issues, language, licence and the last push', test: 'vercel/next.js' }),
+  Object.freeze({ id: 'sea-course', topics: ['shopping'], kind: 'api', by: 'q', name: 'Mare Liberum course', url: '{base}/course?q={q}', returns: 'a checked course of steps for the task (for a shop: ok, caution or danger with the reasons), with a ticket to say how it went', test: 'check a shop before buying' }),
+  Object.freeze({ id: 'sea-capsule', topics: ['agents'], kind: 'feed', by: 'q', name: 'Mare Liberum handoff capsule', url: '{base}/k?as=json', returns: 'how to hand work to another agent, a sub-agent, the next run or a new context window: POST the handoff, pass on one link' }),
+]);

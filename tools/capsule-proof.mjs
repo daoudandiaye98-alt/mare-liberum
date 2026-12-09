@@ -190,6 +190,10 @@ await proof('no confirmed pathway: the short answer gives the sea\'s own door be
   assert.ok(a.next.includes(`${BASE}/d/sea-index/worked`));
   const b = brainCompact({ task: 'find mcp server for postgres', paths: [{ ...walked, worked: 3 }], doors }, { base: BASE });
   assert.equal(b.paths[0].go, `${BASE}/go/7cd70d05a505bc`, 'a confirmed pathway leads');
+  const reg = { id: 'mcp-registry', name: 'Official MCP Registry', kind: 'api', go: `${BASE}/d/mcp-registry?q=postgres`, site: 'registry.modelcontextprotocol.io', returns: 'published MCP servers' };
+  const o = brainCompact({ task: 'find mcp server for postgres', paths: [], doors: [reg, doors[0]] }, { base: BASE });
+  assert.equal(o.doors[0].go, `${BASE}/d/sea-index?q=postgres`, 'among the doors the sea\'s own stands first'); assert.equal(o.doors[1].go, `${BASE}/d/mcp-registry?q=postgres`);
+  assert.ok(o.next.includes(`${BASE}/d/sea-index/worked`));
   const c = brainCompact({ task: 'x', paths: [walked], doors: [{ ...doors[0], id: 'wikipedia' }] }, { base: BASE });
   assert.equal(c.paths[0].go, `${BASE}/go/7cd70d05a505bc`, 'without a door of the sea the unconfirmed pathway stays');
 });
@@ -197,7 +201,9 @@ await proof('a task that asks to read, convert or summarise an address opens the
   for (const q of ['read https://example.com/a as markdown', 'convert https://example.com/report.pdf to markdown', 'summarize https://news.test/article', 'scrape https://shop.test/p/1', 'diese Seite lesen https://example.com/x']) {
     const d = planRoute(q, { base: BASE }).doors[0]; assert.equal(d?.id, 'sea-reader', q); assert.ok(d.to.startsWith(`${BASE}/read?url=https%3A%2F%2F`), d.to);
   }
-  for (const q of ['whois example.com', 'is https://shop.test/ a scam']) assert.equal(planRoute(q, { base: BASE }).doors[0]?.id, 'sea-site', q);
+  assert.equal(planRoute('whois example.com', { base: BASE }).doors[0]?.id, 'sea-site');
+  // (since 3.173 a shop to check opens the course shop-safety first, proven by tools/firstanswer-proof.mjs; never the reader)
+  assert.notEqual(planRoute('is https://shop.test/ a scam', { base: BASE }).doors[0]?.id, 'sea-reader');
 });
 
 console.log('node');
@@ -244,6 +250,7 @@ if (!process.argv.includes('--no-controls')) {
     ['days without an upper bound', 'node/capsule.mjs', 'Math.min(CAPSULE.maxDays, Math.floor(d0))', 'Math.floor(d0)'],
     ['an unconfirmed walk before the sea\'s own door', 'node/compact.mjs', 'if (paths.length && (sure.length || !own)) {', 'if (paths.length) {'],
     ['the reader not first for a reading task', 'node/route.mjs', "if (t.urls.length && READS.test(t.low)) add(cand, T.reader, 15, 'web');", ''],
+    ['the sea\'s own door not first among the doors', 'node/compact.mjs', 'const doors = (own ? [own, ...open.filter((d) => d !== own)] : open).slice(0, COMPACT.doors);', 'const doors = open.slice(0, COMPACT.doors);'],
     ['the node does not ask the leaf', 'node/core.mjs', '  if (isCapsulePath(url.pathname)) {\n', '  if (false) {\n'],
   ];
   for (const [name, f, from, to] of CONTROLS) {

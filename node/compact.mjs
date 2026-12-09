@@ -63,14 +63,16 @@ export function brainCompact(r, { base }) {
   const paths = pick.map((p) => ({ go: `${b}/go/${p.id}`, site: hostOf(p.to) || undefined, title: cut(p.title || p.task, COMPACT.title) || undefined, why: reasonOf(p), ...(kf(p) ? { known_failures: kf(p) } : {}) }));
   // (since 3.171) the sea's own door for this kind of task (its index, its reader, its decision, its atlas) goes before a pathway
   // no agent confirmed: an unconfirmed walk to a general search page is a weaker first step than the sea's own answer
-  const own = (r.doors || []).find((d) => /^sea-/.test(String(d?.id || '')) && (d.go || d.to));
+  const own = (r.doors || []).find((d) => /^(?:sea|exact)-/.test(String(d?.id || '')) && (d.go || d.to));
   if (paths.length && (sure.length || !own)) {
     const first = pick[0];
     return fitBudget({ task: q, paths, next: `Open ${b}/go/${first.id} (the walk is counted and makes the path stronger). After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, roi: roiOf(first, b), full });
   }
   // no pathway yet: the doors that answer this kind of task (public APIs and search links, filled with its words). An API
   // is called as it is (its address leads through the sea, like in the full answer); a search link has its go link
-  const doors = [...(r.doors || []), ...(r.web || [])].filter((d) => d?.go || d?.to).slice(0, COMPACT.doors);
+  // (since 3.172.1) among the doors too, the sea's own door for this kind of task stands first
+  const open = [...(r.doors || []), ...(r.web || [])].filter((d) => d?.go || d?.to);
+  const doors = (own ? [own, ...open.filter((d) => d !== own)] : open).slice(0, COMPACT.doors);
   const ways = doors.map((d) => ({ ...(d.go ? { go: d.go } : { to: d.to }), site: d.site || hostOf(d.to) || undefined, title: cut(d.name, COMPACT.title) || undefined, why: cut(`${d.kind === 'api' || d.kind === 'feed' ? 'a public API' : 'a search link'}${d.returns ? ` that returns ${d.returns}` : ''}`, 140) }));
   const d0 = doors[0];
   return fitBudget({ task: q, paths: [], doors: ways.length ? ways : undefined,
