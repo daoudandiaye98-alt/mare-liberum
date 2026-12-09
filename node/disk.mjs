@@ -4,6 +4,8 @@
 //   one line per name: [name, the time it ends (0 = never), value]
 //   names that end within two minutes are not written (locks, rate marks); names that have ended are let go
 //   names another memory keeps (skip) are left to it: after a restart they are read from there, fresh
+//   (since 3.163.1) each pass also counts the names it finds by family (the part of a name before its first colon), all the
+//   names that have not ended, also those it leaves to another memory or does not write: what the node holds, not the copy
 // A name that must not wait for the next copy (since 3.37: the state of a payment of the toll, node/toll.mjs) is written at
 // once with setNow: one line added to <file>.now and flushed to the disk before setNow returns. That file is read after the
 // copy (its newest line of a name wins) and emptied of what the next copy holds.
@@ -14,7 +16,7 @@ import { once } from 'node:events';
 
 export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => false, log = () => {}, now = Date.now } = {}) {
   const m = new Map();
-  let dirty = false, writing = null, loaded = 0, lastSave = null, atOnce = 0;
+  let dirty = false, writing = null, loaded = 0, lastSave = null, atOnce = 0, families = null;
   const jfile = `${file}.now`;
   try { mkdirSync(dirname(file), { recursive: true }); } catch {}
 
@@ -57,9 +59,11 @@ export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => 
       const t = now(), tmp = `${file}.tmp`, out = createWriteStream(tmp);
       let failed = null; out.on('error', (e) => { failed = e; });
       let n = 0, i = 0;
+      const fam = new Map();
       for (const [k, x] of m) {
         if (failed) break;
         if (x.e && x.e <= t) { m.delete(k); continue; }
+        { const c = k.indexOf(':'), f = c < 0 ? k : k.slice(0, c); fam.set(f, (fam.get(f) || 0) + 1); }
         if ((x.e && x.e - t < minTtlMs) || skip(k)) continue;
         let line; try { line = JSON.stringify([k, x.e, x.v]); } catch { continue; }
         if (!out.write(`${line}\n`)) await Promise.race([once(out, 'drain'), once(out, 'error').catch(() => {})]);
@@ -71,6 +75,7 @@ export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => 
       renameSync(tmp, file);
       fold(j0);
       lastSave = { at: new Date(t).toISOString(), names: n, ms: Date.now() - began, bytes: sizeOf(file) };
+      families = Object.fromEntries(fam);
       return n;
     })().catch((e) => { dirty = true; log('mare_disk_write', e?.message); return 0; }).finally(() => { writing = null; });
     return writing;
@@ -92,6 +97,6 @@ export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => 
     ready, save,
     // the last pass, for the moment the node is asked to stop
     async close() { clearInterval(timer); if (writing) await writing; return save(); },
-    state: () => ({ names: m.size, loaded, lastSave, waiting: dirty, atOnce }),
+    state: () => ({ names: m.size, loaded, lastSave, waiting: dirty, atOnce, families }),
   };
 }

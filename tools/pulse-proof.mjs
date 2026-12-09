@@ -16,6 +16,10 @@
 //            held; a file kept as gzip is sized from its last four bytes, exactly, without reading it
 //   end      (since 3.162.3) a node asked to stop says so in its file, every later write keeps the word; the next node reads 1
 //            after such a node, 0 after one that was killed without a word, nothing after a file older than the word
+//   families (since 3.163.1) each copy of the state counts the names it holds by family (the part before the first colon),
+//            also those it leaves to another memory or does not write, never those that have ended; the pulse shows the six
+//            largest by a plain word of the code (never one that reads like money or an address), how many families there are,
+//            how large the largest is, and how many answers the shelf holds; nothing before the first copy
 //   node     /status.json counts gain the pulse of a node that has one, as whole numbers and no address; a node without one
 //            answers exactly as before; serve.mjs gives the node that serves its pulse, kept beside the state on disk, and
 //            what that state holds
@@ -36,7 +40,7 @@ for (const k of ['error', 'warn', 'info']) console[k] = () => {};
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
-const { createPulse, parsePulse, PULSE, textBytes } = await imp('pulse.mjs');
+const { createPulse, parsePulse, PULSE, textBytes, familiesOf } = await imp('pulse.mjs');
 
 const MB = 1048576;
 const dir = mkdtempSync(join(tmpdir(), 'mare-pulse-'));
@@ -225,6 +229,49 @@ await proof('after a node killed without a word the next reads 0; after a file o
   assert.equal(parsePulse(JSON.stringify({ v: 1, at: '2026-12-09T08:10:00.000Z', day: '2026-12-09', ended: 'yes' })).ended, null, 'a word for the number reads as nothing');
 });
 
+console.log('families');
+await proof('node/disk.mjs: each copy counts the names it holds by family: also skipped and short-lived ones, never ended ones', async () => {
+  const { diskKv } = await imp('disk.mjs'), c = clock('2026-12-09T12:00:00Z'), f = join(dir, 'fam', 'sea.ndjson');
+  const d = diskKv(f, { everyMs: 3_600_000, now: c.now, skip: (k) => k.startsWith('brain:p:') }); await d.ready;
+  for (let i = 0; i < 300; i++) await d.set(`buy402:2026-12-09:${i}`, 1, 2 * 86_400);
+  for (let i = 0; i < 120; i++) await d.set(`brain:p:${i}`, { i });
+  for (let i = 0; i < 40; i++) await d.set(`lock:${i}`, 1, 30);
+  for (let i = 0; i < 25; i++) await d.set(`gone:${i}`, 1, 5);
+  await d.set('agents', ['a']);
+  assert.equal(d.state().families, null, 'before the first copy nothing is counted');
+  c.go(10_000); await d.save();
+  assert.deepEqual(d.state().families, { buy402: 300, brain: 120, lock: 40, agents: 1 });
+  assert.equal(d.state().lastSave.names, 301, 'the copy itself still leaves out what another memory keeps and what ends soon');
+  await d.set('contact:x', 1); await d.save(); assert.equal(d.state().families.contact, 1, 'each copy counts anew');
+  await d.close();
+});
+await proof('the pulse shows the six largest families by their word, how many there are and the largest; nothing before a copy', async () => {
+  const c = clock('2026-12-09T12:00:00Z'); let fam = null;
+  const p = createPulse({ now: c.now, heap: heapOf(700).heap, usage: usageOf(2000).usage, state: () => ({ names: 260_000, families: fam }), timers: false });
+  let k = p.counts(); assert.equal(k.state_families, null); assert.equal(k.state_names_largest, null); assert.ok(!Object.keys(k).some((x) => /^state_names_(?!largest$)/.test(x)), 'no family before the first copy');
+  fam = { buy402: 61_000, atlasd: 90_210, contact: 12, brain: 40_000, install: 9_000, census: 700, seen: 650, tide: 30, beat: 7 };
+  k = p.counts();
+  assert.deepEqual(Object.keys(k).filter((x) => /^state_names_(?!largest$)/.test(x)), ['state_names_atlasd', 'state_names_buy402', 'state_names_brain', 'state_names_install', 'state_names_census', 'state_names_seen'], 'the six largest, largest first');
+  assert.equal(k.state_names_atlasd, 90_210); assert.equal(k.state_names_seen, 650); assert.equal(k.state_families, 9); assert.equal(k.state_names_largest, 90_210);
+  assert.ok(!('state_names_contact' in k) && !('state_names_beat' in k), 'the smaller ones only in the number of families');
+  wholeOrNull(k); assert.equal(PULSE.families, 6);
+});
+await proof('a family is shown only by a plain word that reads like no money and no address; the rest still counts', async () => {
+  const r = familiesOf({ 'wallet': 9_000, 'tx': 8_000, 'Big': 7_000, 'a-b': 6_500, 'https': 6_000, ['x'.repeat(30)]: 5_500, 'largest': 5_200, '0day': 5_100, '': 5_050, ok: 5, sumup: 4 });
+  assert.deepEqual(r.shown, { state_names_https: 6000, state_names_ok: 5 }, JSON.stringify(r.shown));
+  assert.equal(r.families, 11); assert.equal(r.largest, 9_000, 'the largest is counted even when its word is not shown');
+  assert.deepEqual(familiesOf({ a: 'many', b: -3, c: 1.5, d: 2 }), { shown: { state_names_d: 2 }, families: 1, largest: 2 }, 'words and broken numbers count as nothing');
+  assert.deepEqual(familiesOf({}), { shown: {}, families: 0, largest: 0 }); assert.deepEqual(familiesOf(null), { shown: {}, families: null, largest: null });
+  const q = createPulse({ heap: heapOf(700).heap, state: () => { throw new Error('no state'); }, timers: false }).counts(); assert.equal(q.state_families, null);
+});
+await proof('how many answers the shelf holds, read at each reading; nothing without holders or with a word for it', async () => {
+  const w = { sea: 506 * MB, shelf: 54 * MB, entries: 4_210 }, p = createPulse({ heap: heapOf(700).heap, usage: usageOf(2000, 590, 575).usage, owners: () => w, timers: false });
+  assert.equal(p.counts().shelf_entries, 4_210); w.entries = 4_399; assert.equal(p.counts().shelf_entries, 4_399);
+  w.entries = 'lots'; assert.equal(p.counts().shelf_entries, null);
+  assert.equal(createPulse({ heap: heapOf(700).heap, timers: false }).counts().shelf_entries, null);
+  const { createShelf } = await imp('shelf.mjs'), sh = createShelf(); assert.equal(sh.state().answers, 0, 'the shelf says how many answers it holds');
+});
+
 console.log('leaf');
 await proof('the leaf imports nothing of the sea and names no caller, path or address', async () => {
   const src = readFileSync(join(ROOT, 'node/pulse.mjs'), 'utf8'), imports = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
@@ -265,7 +312,7 @@ await proof('a pulse that throws leaves the counts of the books as they are', as
 });
 await proof('serve.mjs gives the node that serves its pulse, kept beside the state on disk', async () => {
   const sv = readFileSync(join(ROOT, 'serve.mjs'), 'utf8');
-  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms }; } : null, owners: () => ({ ...holds, shelf: shelf.state().bytes }) });"));
+  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers }; } });"));
   assert.ok(sv.includes("import { createPulse, textBytes } from './node/pulse.mjs';"));
   assert.ok(sv.includes("const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };"), 'the sea and the country table are sized from their files');
   assert.ok(sv.indexOf('const shelf = createShelf();') < sv.indexOf('const pulse = createPulse(') && sv.indexOf('const geoOf = ') < sv.indexOf('const holds = '), 'the holders exist before the pulse asks them');
@@ -276,6 +323,7 @@ await proof('serve.mjs gives the node that serves its pulse, kept beside the sta
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')); assert.equal(pkg.scripts['proof:pulse'], 'node tools/pulse-proof.mjs');
   const llms = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('\n').find((l) => l.startsWith("The node's own pulse (since 3.162.1): "));
   assert.ok(llms, 'llms.txt names the pulse'); for (const k of Object.keys(createPulse({ timers: false }).counts())) assert.ok(llms.includes(k), `llms.txt names ${k}`);
+  assert.ok(llms.includes('state_names_<family>'), 'llms.txt names the families of the state');
 });
 
 // ------------------------------------------------------------------ negative controls: each rule broken in a copy, the proof must fail there
@@ -308,7 +356,19 @@ if (!process.argv.includes('--no-controls')) {
     ['a later write forgets the end', 'node/pulse.mjs', 'buffers_mb: x.buffers, ended });', 'buffers_mb: x.buffers, ended: 0 });'],
     ['an old file reads as killed', 'node/pulse.mjs', "ended: j.ended === 1 ? 1 : j.ended === 0 ? 0 : null };", "ended: j.ended === 1 ? 1 : 0 };"],
     ['serve.mjs: the stop says nothing', 'serve.mjs', 'try { pulse.end(); } catch {}', ''],
-    ['serve.mjs: the shelf not asked', 'serve.mjs', 'owners: () => ({ ...holds, shelf: shelf.state().bytes })', 'owners: () => ({ ...holds })'],
+    ['serve.mjs: the shelf not asked', 'serve.mjs', 'return { ...holds, shelf: s.bytes, entries: s.answers };', 'return { ...holds, entries: s.answers };'],
+    ['serve.mjs: the families not passed on', 'serve.mjs', 'ms: s.lastSave?.ms, families: s.families };', 'ms: s.lastSave?.ms };'],
+    ['serve.mjs: the shelf\'s answers not passed on', 'serve.mjs', 'return { ...holds, shelf: s.bytes, entries: s.answers };', 'return { ...holds, shelf: s.bytes };'],
+    ['a copy counts no families', 'node/disk.mjs', 'fam.set(f, (fam.get(f) || 0) + 1);', ''],
+    ['a copy counts only what it writes', 'node/disk.mjs', "{ const c = k.indexOf(':'), f = c < 0 ? k : k.slice(0, c); fam.set(f, (fam.get(f) || 0) + 1); }\n", ''],
+    ['a copy keeps no families', 'node/disk.mjs', 'families = Object.fromEntries(fam);', ''],
+    ['a family is the whole name', 'node/disk.mjs', 'f = c < 0 ? k : k.slice(0, c);', 'f = k;'],
+    ['only the largest family shown', 'node/pulse.mjs', 'keepMs: 60_000, families: 6 });', 'keepMs: 60_000, families: 1 });'],
+    ['a word like money shown', 'node/pulse.mjs', 'SHOWN.test(f) && !UNSAID.test(f)', 'SHOWN.test(f)'],
+    ['any word shown', 'node/pulse.mjs', "const shownFamily = (f) => SHOWN.test(f) && !UNSAID.test(f) && f !== 'largest';", 'const shownFamily = () => true;'],
+    ['the number of families not said', 'node/pulse.mjs', 'state_families: fam.families,', 'state_families: null,'],
+    ['the largest counts only shown words', 'node/pulse.mjs', "largest: all.length ? all[0][1] : 0 };", "largest: Math.max(0, ...Object.values(shown)) };"],
+    ['the shelf\'s answers not read', 'node/pulse.mjs', 'return whole((owners() || {}).entries);', 'return null;'],
     ['serve.mjs keeps no file', 'serve.mjs', "file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null", 'file: null'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
