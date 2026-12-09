@@ -14,3 +14,5 @@ bazaar.agentexchange.work
 openagentboard.net
 api.clawfetch.ai
 humanshot.dev
+base-usdc-receipt-5164a0.worker.beacon.host
+mcp-config-audit-linjie.hklilinjie.chatgpt.site
