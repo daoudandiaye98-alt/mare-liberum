@@ -8,8 +8,12 @@
 //            reads it: the heap and the longest stall the last node saw before it ended, one more start of the same day
 //   shape    a file that is not the pulse's own (not JSON, another version, words for numbers) reads as nothing
 //   leaf     it imports nothing of the sea; its timer does not hold the node open
+//   outside  (since 3.162.2) the memory outside the heap: rss, external, array buffers and the highest rss of the day in whole
+//            megabytes; the state on disk: its names, the size of its last copy and how long that copy took (node/disk.mjs
+//            measures each copy); what cannot be read reads as nothing; the next node reads the rss the last one saw
 //   node     /status.json counts gain the pulse of a node that has one, as whole numbers and no address; a node without one
-//            answers exactly as before; serve.mjs gives the node that serves its pulse, kept beside the state on disk
+//            answers exactly as before; serve.mjs gives the node that serves its pulse, kept beside the state on disk, and
+//            what that state holds
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/pulse-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
@@ -33,6 +37,8 @@ const dir = mkdtempSync(join(tmpdir(), 'mare-pulse-'));
 process.once('exit', () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
 // a clock of the proof's own and a heap it sets
 const clock = (iso) => { let t = Date.parse(iso); return { now: () => t, go: (ms) => { t += ms; return t; }, at: (s) => { t = Date.parse(s); return t; } }; };
+// memory outside the heap that the proof sets (rss, external, array buffers in megabytes)
+const usageOf = (rss, external = 40, buffers = 12) => { const u = { rss: rss * MB, external: external * MB, arrayBuffers: buffers * MB }; return { set: (r) => { u.rss = r * MB; }, usage: () => ({ ...u, heapUsed: 1, heapTotal: 1 }) }; };
 const heapOf = (used, limit = 2048) => { const h = { used: used * MB, limit: limit * MB }; return { set: (u) => { h.used = u * MB; }, heap: () => ({ used_heap_size: h.used, heap_size_limit: h.limit }) }; };
 const wholeOrNull = (c) => { for (const [k, v] of Object.entries(c)) assert.ok(v === null || Number.isInteger(v), `${k}: ${v}`); };
 
@@ -73,13 +79,13 @@ await proof('without a heap given, the real one of this process is read (a limit
 
 console.log('keep');
 await proof('once a minute one small file: whole numbers and a day, nothing else', async () => {
-  const file = join(dir, 'a.json'), c = clock('2026-12-09T05:00:00Z'), h = heapOf(1500), p = createPulse({ file, now: c.now, heap: h.heap, timers: false });
+  const file = join(dir, 'a.json'), c = clock('2026-12-09T05:00:00Z'), h = heapOf(1500), p = createPulse({ file, now: c.now, heap: h.heap, usage: usageOf(2310).usage, timers: false });
   for (let i = 0; i < 59; i++) { c.go(1000); p.beat(); }
   assert.ok(!existsSync(file), 'not before a minute');
   h.set(1950); c.go(1000); p.beat(); assert.ok(existsSync(file), 'after a minute');
   const j = JSON.parse(readFileSync(file, 'utf8'));
-  assert.deepEqual(Object.keys(j), ['v', 'at', 'day', 'heap_used_mb', 'heap_limit_mb', 'stalls', 'longest_ms', 'starts']);
-  assert.deepEqual({ ...j, at: '<at>' }, { v: 1, at: '<at>', day: '2026-12-09', heap_used_mb: 1950, heap_limit_mb: 2048, stalls: 0, longest_ms: 0, starts: 1 });
+  assert.deepEqual(Object.keys(j), ['v', 'at', 'day', 'heap_used_mb', 'heap_limit_mb', 'stalls', 'longest_ms', 'starts', 'rss_mb']);
+  assert.deepEqual({ ...j, at: '<at>' }, { v: 1, at: '<at>', day: '2026-12-09', heap_used_mb: 1950, heap_limit_mb: 2048, stalls: 0, longest_ms: 0, starts: 1, rss_mb: 2310 });
   assert.ok(readFileSync(file).length < 200, 'small');
 });
 await proof('a stall is written down at once, without waiting for the minute', async () => {
@@ -112,12 +118,51 @@ await proof('without a file nothing is kept and nothing is read; a file that can
 console.log('shape');
 await proof('a file that is not the pulse\'s own reads as nothing', async () => {
   const good = { v: 1, at: '2026-12-09T04:00:00.000Z', day: '2026-12-09', heap_used_mb: 1900, heap_limit_mb: 2048, stalls: 2, longest_ms: 9000, starts: 3 };
-  assert.deepEqual(parsePulse(JSON.stringify(good)), { at: good.at, day: good.day, heap_used_mb: 1900, heap_limit_mb: 2048, stalls: 2, longest_ms: 9000, starts: 3 });
+  assert.deepEqual(parsePulse(JSON.stringify(good)), { at: good.at, day: good.day, heap_used_mb: 1900, heap_limit_mb: 2048, stalls: 2, longest_ms: 9000, starts: 3, rss_mb: null }, 'a file of 3.162.1 (no rss) still reads');
+  assert.equal(parsePulse(JSON.stringify({ ...good, rss_mb: 2480 })).rss_mb, 2480); assert.equal(parsePulse(JSON.stringify({ ...good, rss_mb: '2.4 GB' })).rss_mb, null);
   for (const bad of ['', 'not json', '[]', 'null', JSON.stringify({ ...good, v: 2 }), JSON.stringify({ ...good, day: 'today' }), JSON.stringify({ ...good, at: 'soon' })]) assert.equal(parsePulse(bad), null, bad);
   const words = parsePulse(JSON.stringify({ ...good, heap_used_mb: '1900 MB', stalls: -1, longest_ms: 1.5, starts: 'many' }));
   assert.deepEqual([words.heap_used_mb, words.stalls, words.longest_ms, words.starts], [null, 0, 0, 0]);
   const file = join(dir, 'e.json'); writeFileSync(file, '{"v":1,"day":"2026-12-09"'); const p = createPulse({ file, now: () => Date.parse('2026-12-09T05:00:00Z'), heap: heapOf(1500).heap, timers: false });
   assert.equal(p.counts().node_heap_before_start_mb, null); assert.equal(p.counts().node_starts_today, 1);
+});
+
+console.log('outside');
+await proof('outside the heap: rss, external and array buffers in whole megabytes, and the highest rss of the day', async () => {
+  const c = clock('2026-12-09T05:00:00Z'), u = usageOf(1824.4, 61.6, 30.2), p = createPulse({ now: c.now, heap: heapOf(700).heap, usage: u.usage, timers: false });
+  u.set(2507.2); c.go(1000); p.beat(); u.set(2141); c.go(1000); p.beat();
+  const n = p.counts(); assert.equal(n.node_rss_mb, 2141); assert.equal(n.node_rss_peak_mb_today, 2507); assert.equal(n.node_external_mb, 62); assert.equal(n.node_array_buffers_mb, 30); wholeOrNull(n);
+  assert.equal(n.node_heap_used_mb, 700, 'the heap stays apart from the rss');
+  u.set(1900); while (c.now() < Date.parse('2026-12-09T23:59:59Z')) c.go(3_600_000);
+  c.go(2000); p.beat(); assert.equal(p.counts().node_rss_peak_mb_today, 1900, 'the highest rss of a new day begins again');
+});
+await proof('memory that cannot be read reads as nothing and breaks nothing; without usage given the real rss of this process is read', async () => {
+  const c = clock('2026-12-09T05:00:00Z'), p = createPulse({ now: c.now, heap: heapOf(700).heap, usage: () => { throw new Error('no usage'); }, timers: false });
+  c.go(1000); assert.equal(p.beat(), 0); const n = p.counts(); assert.equal(n.node_rss_mb, null); assert.equal(n.node_external_mb, null); assert.equal(n.node_array_buffers_mb, null); wholeOrNull(n);
+  const r = createPulse({ timers: false }).counts(); assert.ok(r.node_rss_mb > 0 && r.node_rss_mb >= r.node_heap_used_mb, JSON.stringify(r));
+});
+await proof('the state on disk: its names, the size of its last copy in megabytes and how long that copy took; none without one', async () => {
+  const c = clock('2026-12-09T05:00:00Z'); let st = { names: 812_345, bytes: 734.6 * MB, ms: 41_250 };
+  const p = createPulse({ now: c.now, heap: heapOf(700).heap, usage: usageOf(2300).usage, state: () => st, timers: false });
+  let n = p.counts(); assert.deepEqual([n.state_names, n.state_file_mb, n.state_save_ms], [812_345, 735, 41_250]);
+  st = { names: 900_000 }; n = p.counts(); assert.deepEqual([n.state_names, n.state_file_mb, n.state_save_ms], [900_000, null, null], 'before the first copy: names only');
+  st = { names: 'many', bytes: -1, ms: 1.5 }; n = p.counts(); assert.deepEqual([n.state_names, n.state_file_mb, n.state_save_ms], [null, null, null], 'words and broken numbers read as nothing');
+  const q = createPulse({ now: c.now, heap: heapOf(700).heap, state: () => { throw new Error('no state'); }, timers: false }).counts(); assert.deepEqual([q.state_names, q.state_file_mb, q.state_save_ms], [null, null, null]);
+  const r = createPulse({ now: c.now, heap: heapOf(700).heap, timers: false }).counts(); assert.deepEqual([r.state_names, r.state_file_mb, r.state_save_ms], [null, null, null], 'no state on disk');
+});
+await proof('the next node reads the rss the last one saw before it ended', async () => {
+  const file = join(dir, 'f.json'), c = clock('2026-12-09T05:00:00Z'), u = usageOf(2507);
+  const a = createPulse({ file, now: c.now, heap: heapOf(700).heap, usage: u.usage, timers: false }); c.go(1000 + 30_000); a.beat();
+  u.set(1824); c.go(90_000); const b = createPulse({ file, now: c.now, heap: heapOf(650).heap, usage: u.usage, timers: false }).counts();
+  assert.equal(b.node_rss_before_start_mb, 2507); assert.equal(b.node_rss_mb, 1824); assert.equal(b.node_heap_before_start_mb, 700);
+});
+await proof('node/disk.mjs: each copy of the state says how long it took and how large it is', async () => {
+  const { diskKv } = await imp('disk.mjs'), f = join(dir, 'state', 'sea.ndjson'), d = diskKv(f, { everyMs: 3_600_000 }); await d.ready;
+  for (let i = 0; i < 600; i++) await d.set(`k:${i}`, { i, s: 'x'.repeat(100) }, 3600);
+  assert.equal(d.state().lastSave, null, 'no copy yet'); assert.equal(d.state().names, 600);
+  await d.save(); const s = d.state().lastSave;
+  assert.equal(s.names, 600); assert.ok(Number.isInteger(s.ms) && s.ms >= 0, `ms ${s.ms}`); assert.equal(s.bytes, readFileSync(f).length, 'the size of the copy on disk');
+  await d.close();
 });
 
 console.log('leaf');
@@ -161,7 +206,8 @@ await proof('a pulse that throws leaves the counts of the books as they are', as
 await proof('serve.mjs gives the node that serves its pulse, kept beside the state on disk', async () => {
   const sv = readFileSync(join(ROOT, 'serve.mjs'), 'utf8');
   assert.ok(sv.includes("import { createPulse } from './node/pulse.mjs';"));
-  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log });"));
+  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms }; } : null });"));
+  assert.ok(sv.indexOf('const disk = ') > 0 && sv.indexOf('const disk = ') < sv.indexOf('const pulse = createPulse('), 'the state on disk exists before the pulse reads it');
   assert.ok(/const out = await handle\(request, db, \{[^}]*\bledger, pulse, /.test(sv), 'handle gets the pulse');
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')); assert.equal(pkg.scripts['proof:pulse'], 'node tools/pulse-proof.mjs');
   const llms = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('\n').find((l) => l.startsWith("The node's own pulse (since 3.162.1): "));
@@ -177,13 +223,19 @@ if (!process.argv.includes('--no-controls')) {
     ['the longest lateness not kept', 'node/pulse.mjs', 'if (late > longest) longest = late;', ''],
     ['the day never turns', 'node/pulse.mjs', 'if (d !== day) { day = d;', 'if (false) { day = d;'],
     ['a stall waits for the minute', 'node/pulse.mjs', 'if (stalled || t - kept >= c.keepMs) keep(t);', 'if (t - kept >= c.keepMs) keep(t);'],
-    ['the file holds a path', 'node/pulse.mjs', 'stalls, longest_ms: longest, starts });', 'stalls, longest_ms: longest, starts, path: \'/robots.txt\' });'],
+    ['the file holds a path', 'node/pulse.mjs', 'stalls, longest_ms: longest, starts, rss_mb: outside().rss });', 'stalls, longest_ms: longest, starts, rss_mb: outside().rss, path: \'/robots.txt\' });'],
     ['the last node\'s file not read', 'node/pulse.mjs', "if (file) { try { before = parsePulse(readFileSync(file, 'utf8')); } catch {} }", ''],
     ['every start is the first', 'node/pulse.mjs', 'let starts = before && before.day === day ? before.starts + 1 : 1;', 'let starts = 1;'],
     ['the timer holds the node open', 'node/pulse.mjs', 'timer.unref?.();', ''],
     ['heap in bytes', 'node/pulse.mjs', 'Math.round(bytes / 1048576)', 'Math.round(bytes)'],
     ['the status without the pulse', 'node/core.mjs', 'return p ? { ...st, counts: { ...(st.counts || {}), ...p } } : st;', 'return st;'],
     ['the pulse beside the counts', 'node/core.mjs', 'return p ? { ...st, counts: { ...(st.counts || {}), ...p } } : st;', 'return p ? { ...st, pulse: p } : st;'],
+    ['the rss not read', 'node/pulse.mjs', 'node_rss_mb: x.rss,', 'node_rss_mb: null,'],
+    ['the highest rss of the day not kept', 'node/pulse.mjs', 'if (r !== null && r > rssPeak) rssPeak = r;', ''],
+    ['the rss of the last node not read', 'node/pulse.mjs', 'node_rss_before_start_mb: before ? before.rss_mb : null,', 'node_rss_before_start_mb: null,'],
+    ['the state\'s names left out', 'node/pulse.mjs', 'return { names: whole(x.names), bytes: mb(x.bytes), ms: whole(x.ms) };', 'return { names: null, bytes: mb(x.bytes), ms: whole(x.ms) };'],
+    ['a copy of the state not timed', 'node/disk.mjs', 'ms: Date.now() - began, bytes: sizeOf(file) };', 'bytes: sizeOf(file) };'],
+    ['serve.mjs gives no state', 'serve.mjs', 'log, state: disk ? () =>', 'log, stateOff: disk ? () =>'],
     ['serve.mjs keeps no file', 'serve.mjs', "file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null", 'file: null'],
   ];
   for (const [name, f, from, to] of CONTROLS) {

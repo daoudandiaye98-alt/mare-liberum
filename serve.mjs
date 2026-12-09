@@ -78,7 +78,8 @@ try { const n = await immune.forgetMindAddresses(kv); if (n) log('mare_immune', 
 const shelf = createShelf();
 // (since 3.162.1) the node's own pulse: heap and stalls of the loop, kept once a minute beside the state on disk, so the next
 // node can say what this one saw before a hang ended it (node/pulse.mjs; /status.json counts)
-const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log });
+// (since 3.162.2) and what the state on disk holds: its names, the size of its last copy and how long that copy took
+const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms }; } : null });
 // the record of the till (sales of the paid move) and of the walks through /via/ addresses, in the long memory when
 // there is one (node/ledger.mjs); written behind the answers, never in their way
 const ledger = createLedger({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET, log, waitUntil });

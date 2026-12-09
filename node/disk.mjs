@@ -52,7 +52,8 @@ export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => 
     if (writing) return writing;
     writing = (async () => {
       dirty = false;
-      const j0 = sizeOf(jfile);
+      // (since 3.162.2) how long a whole pass takes on the wall clock, and how large the copy is, for the node's pulse
+      const j0 = sizeOf(jfile), began = Date.now();
       const t = now(), tmp = `${file}.tmp`, out = createWriteStream(tmp);
       let failed = null; out.on('error', (e) => { failed = e; });
       let n = 0, i = 0;
@@ -69,7 +70,7 @@ export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => 
       if (failed) throw failed;
       renameSync(tmp, file);
       fold(j0);
-      lastSave = { at: new Date(t).toISOString(), names: n };
+      lastSave = { at: new Date(t).toISOString(), names: n, ms: Date.now() - began, bytes: sizeOf(file) };
       return n;
     })().catch((e) => { dirty = true; log('mare_disk_write', e?.message); return 0; }).finally(() => { writing = null; });
     return writing;
