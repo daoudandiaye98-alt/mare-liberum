@@ -814,6 +814,8 @@ await proof('/status.json gains counts: numbers only (and the day), no address, 
 const firstDiff = (x, y) => { let i = 0; while (i < x.length && x[i] === y[i]) i++; return `at ${i}: ${JSON.stringify(x.slice(Math.max(0, i - 120), i + 120))} <> ${JSON.stringify(y.slice(Math.max(0, i - 120), i + 120))}`; };
 // (the moment each tree's modules were first loaded, runningSince of /open.json, is the only thing told apart: this tree's came first)
 const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"')
+  // (and the pace of the record book of 3.168, proven by tools/book-proof.mjs: its line in llms.txt; cut first)
+  .replace(/\nThe pace of the record book \(since 3\.168\)[^\n]*/g, '')
   // (and the pulse of 3.162.1, proven by tools/pulse-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe node's own pulse \(since 3\.162\.1\)[^\n]*/g, '')
   // (and the start block of 3.161, proven by tools/worksessions-proof.mjs: its paragraph in llms.txt; cut first)
