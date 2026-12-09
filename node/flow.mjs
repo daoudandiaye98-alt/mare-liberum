@@ -14,6 +14,7 @@ import { createWork } from './work.mjs';
 import { createPearls } from './pearl.mjs';
 import { createKraftwerk } from './kraftwerk.mjs';
 import { createMarkt } from './markt.mjs';
+import { createPayout } from './payout.mjs';
 import { createAtlantis } from './atlantis.mjs';
 import { createBrain } from './brain.mjs';
 import { createLens } from './lens.mjs';
@@ -150,7 +151,7 @@ export function memoryKv() {
 
 // route(text, {kind, limit}) -> entries from the sea · entryOf(id) -> one entry or null · base() -> public address of this node
 // seed(name) -> what the open ledger remembers ('traces' map, 'head' list); a sea that lost its live memory starts again from there
-export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false }) {
+export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false }) {
   const ledger = {}; const fromLedger = (name, empty) => { if (!(name in ledger)) { try { ledger[name] = seed?.(name) || null; } catch { ledger[name] = null; } } return ledger[name] ? structuredClone(ledger[name]) : empty; };
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
@@ -608,6 +609,8 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   Object.assign(api, createKraftwerk({ kv, now, attest, pearls: pearlBook, resident, SeaError, feed: kraftwerkFeed, keep: kraftwerkKeep, resting: kraftwerkRest, log }));
   // the market of pearls (orders P17 to P20): savings coin, offers, jobs locked and freed by a third resident, the escrow as a dry run
   Object.assign(api, createMarkt({ kv, now, pearls: pearlBook, resident, SeaError, attest }));
+  // payouts (decided 9 Dec 2026): earned pearls become USDC on Base from the sea's own wallet
+  Object.assign(api, createPayout({ kv, now, pearls: pearlBook, resident, SeaError, wallet: payoutWallet, resting: payoutRest, auto: payoutAuto, log }));
   // stage 2 (P28): straight from agent to agent, off until Daouda switches it on
   api.pearlSend = async (a = {}) => { const me = await resident(a.by, a.pass); if (!me) throw new SeaError('PERMISSION_DENIED', 'send agent and secret as by and pass', 403); return pearlBook.pearlTransfer({ from: me.agent, to: a.to, n: Math.round(Number(a.pearls) * 1000), rec: a.rec || `send:${me.agent}:${now()}` }); };
   Object.assign(api, createAtlantis({ kv, update, emit, resident, allow, api, living, SeaError, clean, strip, rid, now, DAY }));

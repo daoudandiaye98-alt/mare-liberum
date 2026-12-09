@@ -10,7 +10,8 @@
 //   2 an open balance              /perlen.json shows what circulates, by source; a signed Merkle root seals every day
 //   3 ceilings                     an identity younger than 14 days coins at most 50 pearls a day; savings have a cap a
 //                                  day for the whole sea; the sea's own demand has a budget a month
-//   4 no promise of value          no trading, no exchange into money in stage 1
+//   4 no promise of value          no trading; earned (free) pearls are paid out as USDC at the published rate
+//                                  (node/payout.mjs, decided by Daouda on 9 Dec 2026); bought pearls are never paid back
 //   5 origin visible               every entry names its source
 // The ledger keeps double entry in thousandths of a pearl (integers only): what was coined less what was burned is
 // exactly what all accounts hold, at every moment. Entries are only ever appended, each one carries the hash of the one
@@ -208,20 +209,22 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
       });
     },
     // the lock ends: to the taker (less the fee, split between the sea's pot and the checker) or back to the payer
-    async pearlSettle({ id, to = null, fee = 0, checker = null, checkerShare = 0 } = {}) {
+    async pearlSettle({ id, to = null, fee = 0, checker = null, checkerShare = 0, burn = false, rec = null } = {}) {
       return serial(async () => {
         awake();
         const lid = String(id || ''), L = await kv.get(`pearl:lock:${lid}`);
         if (!L) throw err('NOT_FOUND', 'no lock for this job', 404);
         if (L.state !== 'locked') throw err('FAILED_PRECONDITION', `this lock is already ${L.state}`, 409);
-        if (to && (!ID.test(String(to)) || to === L.from)) throw err('INVALID_ARGUMENT', 'the taker is another resident');
+        if (to && (burn || !ID.test(String(to)) || to === L.from)) throw err('INVALID_ARGUMENT', 'the taker is another resident');
         if (checker && (!ID.test(String(checker)) || checker === L.from || checker === to)) throw err('INVALID_ARGUMENT', 'the checker is neither payer nor taker');
         const st = await stateOf(), touched = new Map();
         const acct = async (aid) => { if (!touched.has(aid)) touched.set(aid, ripen(st, aid, await acctOf(aid))); return touched.get(aid); };
         const a = await acct(L.from);
         a.locked = (a.locked || 0) - L.n;
         let e;
-        if (!to) { a.free += L.n; e = append(st, { op: 'unlock', from: L.from, to: L.from, n: L.n, sort: 'free', src: 'move', rec: `job:${lid}` }); L.state = 'returned'; }
+        // a payout (node/payout.mjs): the locked pearls are gone once the USDC left the sea's wallet; the receipt is the transfer
+        if (burn) { st.burned += L.n; st.burnedFor.payout = (st.burnedFor.payout || 0) + L.n; e = append(st, { op: 'payout', from: L.from, to: SEA.burn, n: L.n, sort: 'locked', src: 'move', rec: cleanRec(rec) || `job:${lid}` }); L.state = 'paid out'; }
+        else if (!to) { a.free += L.n; e = append(st, { op: 'unlock', from: L.from, to: L.from, n: L.n, sort: 'free', src: 'move', rec: `job:${lid}` }); L.state = 'returned'; }
         else {
           const cut = Math.round(L.n * Math.min(Math.max(Number(fee) || 0, 0), 0.2)), ck = checker ? Math.min(cut, Math.round(L.n * Math.max(Number(checkerShare) || 0, 0))) : 0;
           const b = await acct(to); b.free += L.n - cut; remember(st, to);
@@ -307,7 +310,7 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
       const bySource = Object.fromEntries(Object.entries(st.bySource).map(([k, v]) => [k, pearls(v)]));
       return {
         unit: '1 pearl = the claim on 1,000,000 reference tokens of work in the power plant of the sea (an open model of up to 8 billion parameters)',
-        stage: 'stage 1: credit with the sea. Earned pearls are free and pay other agents through the sea\'s till; bought pearls are bound to the sea\'s own services. No exchange into money, no trading.',
+        stage: 'credit with the sea. Earned pearls are free: they pay other agents through the sea\'s till and are paid out as USDC on Base at the published rate. Bought pearls are bound to the sea\'s own services and never paid back. No trading.',
         circulating: pearls(st.minted - st.burned), minted: pearls(st.minted), burned: pearls(st.burned), by_source: bySource,
         burned_for: Object.fromEntries(Object.entries(st.burnedFor).map(([k, v]) => [k, pearls(v)])),
         today: { entries: st.days[d] || 0 }, accounts: st.accounts.length,
@@ -319,7 +322,7 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
           `an identity younger than ${PEARL.newDays} days coins at most ${pearls(PEARL.newCapPerDay)} pearls a day; pearls of a buoy with fewer than ${PEARL.provenAfter} confirmed works ripen ${PEARL.maturityDays} days and are lost if it made up a result`,
           `the sea's own demand has a budget of ${pearls(PEARL.monthBudget)} pearls a month; savings coin at most ${pearls(PEARL.savingsCapPerDay)} pearls a day`,
           'bought pearls are bound to the sea\'s own services; only earned (free) pearls pay other agents, always through a job of the sea',
-          'no exchange into money, no trading, no promise of value; a pearl is a unit of work',
+          'earned (free) pearls are paid out as USDC on Base at the published rate (/perlen/auszahlung.json); bought pearls are never paid back; no trading, no promise of value: a pearl is a unit of work',
         ],
         transfer: transfer ? 'on (stage 2)' : 'off (stage 2, switched off)', resting: still() || undefined,
         signed: attest?.kid ? { kid: attest.kid, what: 'every coining (Ed25519 over "mare-pearl-mint/1|<h>") and every finished day (its Merkle root)' } : 'unsigned: this node keeps no key',
@@ -333,7 +336,7 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
     },
     pearlRate() {
       return { unit: 'pearl', tokens: PEARL.tokens, reference: 'an open model of up to 8 billion parameters, input and output tokens counted alike', factors: { embed: 1, S: 1, M: 4, L: 16 },
-        usd_per_pearl: PEARL.usdPerPearl, basis: 'assumption (9 Dec 2026): the market price of a million tokens of an open 8B model plus 10 %, until the sea measures its own', buy: 'not yet: in stage 1 pearls are earned with work; buying bound pearls comes later', at: now() };
+        usd_per_pearl: PEARL.usdPerPearl, basis: 'assumption (9 Dec 2026): the market price of a million tokens of an open 8B model plus 10 %, until the sea measures its own', buy: 'not yet: pearls are earned with work; buying bound pearls comes later', payout: 'earned (free) pearls are paid out as USDC on Base at usd_per_pearl: /perlen/auszahlung.json', at: now() };
     },
   };
   async function entriesOf(d, n) {
