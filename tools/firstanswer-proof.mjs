@@ -1,7 +1,7 @@
 // Mare Liberum · proof of the first answer (3.173, node/route.mjs exactOf, SEA_EXACT in node/doors.mjs, node/compact.mjs).
 // An agent asks the brain once. If that first answer is wrong, it does not come back, whatever else the sea does well. So a fixed
 // set of ordinary agent tasks must each open the right first door. It proves, without the network:
-//   first     29 ordinary tasks of agents (find a tool, read an address, check a shop, a package's latest version, a GitHub
+//   first     every task of node/firstset.mjs (63 ordinary tasks of agents (find a tool, read an address, check a shop, a package's latest version, a GitHub
 //             repository, a handoff to the next agent, prices, rates, weather, research, facts) open the right first door
 //   exact     the exact doors take only a value that passed their own pattern; a word of the language is never a package; Python
 //             goes to PyPI, everything else named as a package to npm; next.js is published as next; owner/repo keeps its slash
@@ -29,38 +29,10 @@ const { DOORS, SEA_EXACT } = await imp('doors.mjs');
 const { brainCompact } = await imp('compact.mjs');
 const BASE = 'https://mare.test';
 
-// task, the first door it must open (a leading ! : the door it must not open first), and a part of that door's address
-const CASES = [
-  ['find mcp server for postgres', 'sea-index', '/search?q=postgres'],
-  ['find an x402 api for weather', 'sea-index', '/search?q='],
-  ['find an a2a agent that books flights', 'sea-index', '/search?q='],
-  ['read https://example.com/a as markdown', 'sea-reader', '/read?url=https%3A%2F%2Fexample.com%2Fa'],
-  ['convert https://example.com/report.pdf to markdown', 'sea-reader', 'report.pdf'],
-  ['summarize https://news.test/article', 'sea-reader', '/read?url='],
-  ['is this online shop legit', 'sea-course', '/course?q='],
-  ['is shop.example trustworthy', 'sea-course', '/course?q='],
-  ['check if a store is a scam before buying', 'sea-course', '/course?q='],
-  ['ist dieser Onlineshop seriös', 'sea-course', '/course?q='],
-  ['latest version of react', 'exact-npm', 'https://registry.npmjs.org/react/latest'],
-  ['latest version of the requests python package', 'exact-pypi', 'https://pypi.org/pypi/requests/json'],
-  ['what is the current version of @types/node', 'exact-npm', 'https://registry.npmjs.org/@types/node/latest'],
-  ['next.js latest version', 'exact-npm', 'https://registry.npmjs.org/next/latest'],
-  ['github repo stars for vercel/next.js', 'exact-github', 'https://api.github.com/repos/vercel/next.js'],
-  ['open issues of https://github.com/facebook/react', 'exact-github', 'https://api.github.com/repos/facebook/react'],
-  ['hand off this task to the next agent', 'sea-capsule', '/k?as=json'],
-  ['continue in a new chat with the same context', 'sea-capsule', '/k?as=json'],
-  ['current bitcoin price', 'coingecko', 'bitcoin'],
-  ['eur to usd exchange rate', 'frankfurter', 'base=EUR&symbols=USD'],
-  ['weather in Tokyo tomorrow', 'wttr', 'wttr.in/Tokyo'],
-  ['cheapest price for airpods pro', 'sea-decide', '/decide?need=airpods+pro'],
-  ['latest research on CRISPR off-target effects', 'openalex', 'CRISPR'],
-  ['npm package for parsing yaml', 'npm', 'text=parsing+yaml'],
-  ['whois example.com', 'sea-site', '/site/example.com.json'],
-  ['population of Nigeria', 'restcountries', 'Nigeria'],
-  ['latest version of the app', '!exact-npm', ''],
-  ['python latest version', '!exact-pypi', ''],
-  ['best online shop for running shoes', '!sea-course', ''],
-];
+// the set lives in node/firstset.mjs (the same set GET /brain/first.json measures live): task, first door (a leading ! : the door
+// that must not stand first), and a part of that door's address
+const { FIRST_SET, scoreFirst, firstOf } = await imp('firstset.mjs');
+const CASES = FIRST_SET;
 const plan = (q) => planRoute(q, { base: BASE });
 
 console.log('first');
@@ -68,7 +40,7 @@ for (const [q, want, part] of CASES) await proof(`${q}  →  ${want}`, () => {
   const d = plan(q).doors[0];
   if (want.startsWith('!')) { assert.notEqual(d?.id, want.slice(1), q); return; }
   assert.equal(d?.id, want, `${q}: ${plan(q).doors.map((x) => x.id).join(' ')}`);
-  assert.ok(d.to && d.to.includes(part.replace('{base}', BASE)), `${q}: ${d.to}`); assert.ok(/^https:\/\//.test(d.to));
+  assert.ok(d.to && (!part || d.to.includes(part)), `${q}: ${d.to}`); assert.ok(/^https:\/\//.test(d.to));
 });
 
 console.log('exact');
@@ -106,6 +78,17 @@ await proof('the exact doors stand apart from the counted table: no exact door i
   assert.ok(!JSON.stringify(size).includes('exact-'));
 });
 
+
+console.log('score');
+await proof('the score of the set: every task right through the planner; a miss is named with what it wanted and what came first', () => {
+  const rows = FIRST_SET.map(([q, want]) => ({ q, want, doors: plan(q).doors.map((d) => d.id) }));
+  const v = scoreFirst(rows, { base: BASE, at: 'T' });
+  assert.equal(v.tasks, FIRST_SET.length); assert.ok(v.tasks >= 60, `${v.tasks} tasks`); assert.equal(v.right, v.tasks, JSON.stringify(v.misses)); assert.equal(v.rate_pct, 100);
+  const bad = scoreFirst([{ q: 'latest version of react', want: 'exact-npm', doors: ['npm', 'github-issues'] }]);
+  assert.deepEqual([bad.right, bad.rate_pct, bad.misses], [0, 0, [{ task: 'latest version of react', want: 'exact-npm', first: 'npm' }]]);
+  assert.equal(firstOf(['npm', 'exact-npm']), 'exact-npm'); assert.equal(firstOf(['wikipedia']), 'wikipedia'); assert.equal(firstOf([]), null);
+});
+
 console.log('node');
 const { createMem } = await imp('mem.mjs'), { memoryKv } = await imp('flow.mjs'), { createLedger } = await imp('ledger.mjs'), { payConfig } = await imp('pay.mjs');
 const core = await imp('core.mjs');
@@ -123,16 +106,27 @@ await proof('the whole node answers /brain?q=<task>&fmt=compact with the exact d
   assert.equal(b.j.doors?.[0]?.title, 'Mare Liberum course', JSON.stringify(b.j).slice(0, 300)); assert.ok(b.j.next.includes(`${BASE}/d/sea-course/worked`), b.j.next);
 });
 
+await proof('GET /brain/first.json measures the set through the doors of the node: tasks, right, rate, misses; never counted as an ask', async () => {
+  const asks0 = ((await kv.get('brain:stats')) || {}).asks || 0;
+  const r = await call('/brain/first.json'); assert.equal(r.status, 200);
+  assert.equal(r.j.tasks, FIRST_SET.length); assert.equal(r.j.right, r.j.tasks, JSON.stringify(r.j.misses)); assert.equal(r.j.rate_pct, 100);
+  const s1 = await call('/brain/first.json?set=1'); assert.equal(s1.status, 200); assert.equal(s1.j.set.length, FIRST_SET.length); assert.deepEqual(s1.j.set[0], { task: FIRST_SET[0][0], first: FIRST_SET[0][1] });
+  assert.equal(((await kv.get('brain:stats')) || {}).asks || 0, asks0, 'no ask counted');
+});
+
 // ------------------------------------------------------------------ negative controls: each rule broken in a copy, the proof must fail there
 let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['no exact doors', 'node/route.mjs', "  for (const x of exactOf(t)) { const d = T.exact.get(x.id); if (d) add(cand, x.value ? { ...d, fixed: x.value } : d, x.score, 'exact'); }\n", ''],
-    ['Python not told apart', 'node/route.mjs', 'if (PYTHONISH.test(low) && PYPI_NAME.test(name))', 'if (false && PYPI_NAME.test(name))'],
+    ['the live measure takes the first door as it comes', 'node/firstset.mjs', "(ids || []).find((id) => /^(?:sea|exact)-/.test(String(id))) || ", ''],
+    ['an umlaut at the start of a word not seen (übergabe)', 'node/route.mjs', 'const HANDOFF = /(?<![\\p{L}\\p{N}])(?:', 'const HANDOFF = /\\b(?:'],
+    ['a size in the task not taken for a purchase', 'node/route.mjs', "  if (BUY_SPEC.test(low) && !t?.cur2) out.push({ id: 'sea-decide', score: 15 });\n", ''],
+    ['no exact doors', 'node/route.mjs', "  for (const x of exactOf(t)) { const d = T.exact.get(x.id) || T.byId.get(x.id); if (d) add(cand, x.value ? { ...d, fixed: x.value } : d, x.score, 'exact'); }\n", ''],
+    ['Python not told apart', 'node/route.mjs', 'if ((PYTHONISH.test(low) || PY_KNOWN.has(name.toLowerCase())) && PYPI_NAME.test(name))', 'if (false && PYPI_NAME.test(name))'],
     ['a word of the language taken for a package', 'node/route.mjs', "if (name && !NOT_PKG.has(name.toLowerCase())) {", 'if (name) {'],
     ['the value of an exact door encoded (owner/repo loses its slash)', 'node/route.mjs', "const enc = d.by === 'raw' ? v :", "const enc = d.by === 'raw' ? encodeURIComponent(v) :"],
-    ['every shop task taken for a trust question', 'node/route.mjs', 'if (SHOP_TRUST.test(low) && SHOP_WORDS.test(low))', 'if (SHOP_WORDS.test(low))'],
+    ['every shop task taken for a trust question', 'node/route.mjs', 'if (SHOP_TRUST.test(low) && (SHOP_WORDS.test(low) ||', 'if ((SHOP_WORDS.test(low) ||'],
     ['next.js taken as it is said', 'node/route.mjs', 'name = Object.hasOwn(JS_NAMES, said.toLowerCase()) ? JS_NAMES[said.toLowerCase()] : said;', 'name = said;'],
     ['the exact door not first in the short answer', 'node/compact.mjs', "/^(?:sea|exact)-/.test(String(d?.id || ''))", "/^sea-/.test(String(d?.id || ''))"],
     ['a domain taken for an owner', 'node/route.mjs', 'const GH_REPO = /(?<![\\w.\\/-])(', 'const GH_REPO = /('],
