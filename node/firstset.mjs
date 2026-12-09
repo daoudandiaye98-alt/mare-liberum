@@ -4,7 +4,8 @@
 // the first door it must open and, where it matters, a part of that door's address. tools/firstanswer-proof.mjs proves the
 // whole set without the network; GET /brain/first.json measures the same set through the live doors of the node, with the
 // rates and reports agents left on them, so anyone can see how often the first answer is right today.
-// A leading ! means: this door must NOT stand first. This leaf imports nothing of the sea.
+// A leading ! means: this door must NOT stand first; a|b means either door is right (since 3.175: where agents' reports move
+// one good door above another, as for research or facts, both count). This leaf imports nothing of the sea.
 export const FIRST_SET = Object.freeze([
   ['find mcp server for postgres', 'sea-index', '/search?q=postgres'],
   ['find an x402 api for weather', 'sea-index', '/search?q='],
@@ -28,10 +29,10 @@ export const FIRST_SET = Object.freeze([
   ['eur to usd exchange rate', 'frankfurter', 'base=EUR&symbols=USD'],
   ['weather in Tokyo tomorrow', 'wttr', 'wttr.in/Tokyo'],
   ['cheapest price for airpods pro', 'sea-decide', '/decide?need=airpods+pro'],
-  ['latest research on CRISPR off-target effects', 'openalex', 'CRISPR'],
+  ['latest research on CRISPR off-target effects', 'openalex|crossref|europepmc|arxiv', 'CRISPR'],
   ['npm package for parsing yaml', 'npm', 'text=parsing+yaml'],
   ['whois example.com', 'sea-site', '/site/example.com.json'],
-  ['population of Nigeria', 'restcountries', 'Nigeria'],
+  ['population of Nigeria', 'restcountries|wikipedia', 'Nigeria'],
   ['latest version of the app', '!exact-npm', ''],
   ['python latest version', '!exact-pypi', ''],
   ['best online shop for running shoes', '!sea-course', ''],
@@ -65,7 +66,7 @@ export const FIRST_SET = Object.freeze([
   ['who is the ceo of openai', 'wikipedia', ''],
   ['what is photosynthesis', 'wikipedia', ''],
   ['CVE-2024-3094 details', 'cve', ''],
-  ['papers on retrieval augmented generation', 'openalex', ''],
+  ['papers on retrieval augmented generation', 'openalex|crossref|arxiv', ''],
   ['recipe for lasagne', 'themealdb', ''],
   ['remote python jobs', 'remotive', ''],
   ['dns records of example.com', 'sea-site', ''],
@@ -74,7 +75,7 @@ export const FIRST_SET = Object.freeze([
 
 // the door an agent sees first in the short answer: the sea's own or an exact door before the others (node/compact.mjs)
 export const firstOf = (ids) => (ids || []).find((id) => /^(?:sea|exact)-/.test(String(id))) || (ids || [])[0] || null;
-export const rightFor = (want, got) => (String(want).startsWith('!') ? got !== want.slice(1) : got === want);
+export const rightFor = (want, got) => (String(want).startsWith('!') ? got !== want.slice(1) : String(want).split('|').includes(got));
 
 // rows: [{ q, want, doors: [door ids in the order the node gave them] }] → the score
 export function scoreFirst(rows, { base = '', at = null } = {}) {
