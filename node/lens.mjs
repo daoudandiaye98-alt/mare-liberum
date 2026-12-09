@@ -11,7 +11,7 @@ import { PACKPAY } from './packpay.mjs';
 import { productOf } from './lean.mjs';
 import { DEAL, MARKET, dealTarget, dealQuery, dealKey, remembered, dealOf, wordsOf, shopifyPage, homeOf, inCurrency, marketOf } from './deal.mjs';
 import { SEEN, recordKey, recordOf, recordRef, canonical, lineOf } from './seen.mjs';
-import { BOOK, AGAIN, AFTER, bookUrl, bookHost, freshOf, nextVisit, watchAfter, seriesAfter, bookSays, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn, EUROPE, europeOn, europeOpen, europeSlug, europeNeed, europeOf, europeAfter, europeLeft } from './book.mjs';
+import { BOOK, AGAIN, AFTER, bookUrl, bookHost, freshOf, nextVisit, watchAfter, seriesAfter, bookSays, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn, EUROPE, europeOn, europeOpen, europeSlug, europeNeed, europeOf, europeAfter, europeLeft, paced, dueAt, restsUntil } from './book.mjs';
 import { BFCM } from './bfcm.mjs';
 import { BFCM_ADD, bfcmAddOpen, bfcmAddCall } from './bfcmadd.mjs';
 import { amazonPage } from './amazonpage.mjs';
@@ -238,8 +238,12 @@ export function createLens(h) {
       // the same way: once a day, past BOOK.perDay, changing neither the dry pages nor the watch
       const bf = measureOn(day) ? await lens.againList(seeds, watch0, dry) : [], adds = measureOn(day) ? arr(await kv.get('book:bfcm_add').catch(() => null)) : [];
       const again = [...bf, ...adds.filter((u) => !bf.includes(u))];
-      const europe = euOpen ? await lens.europeList(day, arr(done)).catch(() => []) : [];
+      // (since 3.170) the pace of the day (node/book.mjs PACE): the book's visits and the shelf's are each spread over the day; a
+      // visit to measure again is never held back, and the shelf's catalog is not asked while its visits wait for their share
+      const at = now(), bookDue = paced(tried, at, BOOK.perDay), euDue = paced(euN, at, EUROPE.perDay);
+      const europe = euOpen && euDue ? await lens.europeList(day, arr(done)).catch(() => []) : [];
       if (!(tried < BOOK.perDay) && !again.some((u) => !arr(done).includes(u)) && !europe.length) return { calm: true, day, tried };
+      if (!bookDue && !again.some((u) => !arr(done).includes(u)) && !europe.length) return { calm: true, day, tried, paced: true };
       const slugs = arr(recent), cur = (Number(cur0) || 0) % Math.max(slugs.length, 1), take = slugs.length ? Array.from({ length: Math.min(BOOK.scan, slugs.length) }, (_, i) => slugs[(cur + i) % slugs.length]) : [];
       const fresh = freshOf(await Promise.all(take.map((s) => kv.get(`tide:${s}`).catch(() => null))));
       if (slugs.length) await kv.set('book:cursor', (cur + take.length) % slugs.length, BOOK.keepDays * DAY);
@@ -247,6 +251,7 @@ export function createLens(h) {
       const busy = new Set((await Promise.all(hosts.map(async (x) => ((await kv.get(`book:host:${x}`).catch(() => null)) ? x : null)))).filter(Boolean));
       const visit = nextVisit({ tried, seed: seeds, watch, done: arr(done), fresh, again, europe, busy: (x) => busy.has(x), dry: resting, max });
       if (!visit) return { calm: true, day, tried };
+      if (!bookDue && visit.kind !== 'again' && visit.kind !== 'europe') return { calm: true, day, tried, paced: true };
       if (visit.kind === 'europe') return lens.europeVisit(visit, day, base, { n: euN, done: arr(done) });
       // the visit is counted before the page is read, so a page that hangs or fails still uses its place of the day
       await kv.set(`book:tried:${day}`, tried + 1, 3 * DAY);
@@ -317,7 +322,8 @@ export function createLens(h) {
       const day = now().slice(0, 10); if (!europeOn(day)) return null;
       const [n, records, mismatch, kept, done, asked] = await Promise.all([`book:europe:n:${day}`, `book:europe:records:${day}`, `book:europe:mismatch:${day}`, 'book:europe', `book:done:${day}`, `book:europe:asked:${day}`].map((k) => kv.get(k).catch(() => null)));
       const pages = Array.isArray(kept) ? kept.length : 0;
-      return { day, visits: Number(n) || 0, records: Number(records) || 0, mismatch: Number(mismatch) || 0, pages, pending: europeLeft(kept, done).length, needs_looked_up: Array.isArray(asked) ? asked.length : 0, per_day: EUROPE.perDay, until: EUROPE.to };
+      const visits = Number(n) || 0, next = dueAt(visits, now(), EUROPE.perDay);
+      return { day, visits, records: Number(records) || 0, mismatch: Number(mismatch) || 0, pages, pending: europeLeft(kept, done).length, needs_looked_up: Array.isArray(asked) ? asked.length : 0, per_day: EUROPE.perDay, until: EUROPE.to, ...(next ? { next_at: next } : {}) };
     },
     // the book's numbers of today (UTC) and one page's series of prices (oldest first), as /seen says them; since 3.76 with the
     // pages of the start list that do not rest and the pages that rest dry
@@ -325,7 +331,11 @@ export function createLens(h) {
       const day = now().slice(0, 10), [tried, records, watch, dry] = await Promise.all([`book:tried:${day}`, `book:records:${day}`, 'book:watch', 'book:dry'].map((k) => kv.get(k).catch(() => null)));
       const seeds = (Array.isArray(seed) ? seed : []), w = (Array.isArray(watch) ? watch : []).filter((u) => !seeds.includes(u));
       const resting = Object.keys(dry && typeof dry === 'object' ? dry : {}).filter((u) => isDry(dry, u, day)).length;
-      return bookSays({ day, tried: Number(tried) || 0, records: Number(records) || 0, watch: w.length, seed: seeds.filter((u) => !isDry(dry, u, day)).length, dry: resting, europe: await lens.europeToday().catch(() => null), again: await lens.bfcmAgain().catch(() => null), after: await lens.afterToday().catch(() => null) });
+      const says = bookSays({ day, tried: Number(tried) || 0, records: Number(records) || 0, watch: w.length, seed: seeds.filter((u) => !isDry(dry, u, day)).length, dry: resting, europe: await lens.europeToday().catch(() => null), again: await lens.bfcmAgain().catch(() => null), after: await lens.afterToday().catch(() => null) });
+      // (since 3.170) when the book's next visit is due under the pace of the day (next_at), or, once the book's visits and the
+      // shelf's are all made, from when the visits start again (rests_until): so a quiet hour is told from a stopped book
+      const next = dueAt(says.visits, now(), BOOK.perDay), euLeft = says.europe ? says.europe.visits < EUROPE.perDay : false;
+      return { ...says, ...(next ? { next_at: next } : {}), ...(!next && !euLeft ? { rests_until: restsUntil(day) } : {}) };
     },
     // (since 3.88) the pages to measure again, made once on the first day of measuring again and kept to the end of the balance
     // (book:again): every page visited on Black Friday, of the start list, of the watch or resting whose series has a Black

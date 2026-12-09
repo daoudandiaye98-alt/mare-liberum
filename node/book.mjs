@@ -172,6 +172,30 @@ export const bookSays = ({ day, tried = 0, records = 0, watch = 0, seed = 0, dry
   day, visits: tried, records, watch: watch + seed, per_day: BOOK.perDay, watch_max: BOOK.watch, ...(seed ? { seed } : {}), ...(dry ? { dry } : {}), ...(again ? { again } : {}), ...(after ? { after } : {}), ...(europe ? { europe } : {}),
 });
 
+// (since 3.170, "Der Takt") the pace of a day. The book made its visits one per tide step from midnight (UTC) on, so the
+// BOOK.perDay visits and the EUROPE.perDay visits were all made by the early afternoon and /seen showed no new record made by
+// the sea for the rest of the day. Now each of the two (the book's visits against BOOK.perDay, the European shelf's against
+// EUROPE.perDay) is spread evenly over the first PACE.hours hours of the day: a step makes a visit only while the visits made
+// today are fewer than the share of the day's visits due by now, plus PACE.head; from PACE.hours on the pace holds nothing
+// back. A visit to measure again (`again`) is never held back: it goes first, as before. The caps of the day are unchanged.
+export const PACE = Object.freeze({ hours: 20, head: 2 });
+const dayStartOf = (at) => Date.parse(`${String(at || '').slice(0, 10)}T00:00:00.000Z`);
+// whether a visit is due at `at` (ISO time) with `made` visits made today and `plan` visits the day has
+export function paced(made, at, plan) {
+  const t = Date.parse(at), d0 = dayStartOf(at); if (!Number.isFinite(t) || !Number.isFinite(d0)) return true;
+  // from PACE.hours on the share is the whole plan or more, so the caps of the day alone hold the visits back
+  return (Number(made) || 0) < Math.ceil(plan * ((t - d0) / (PACE.hours * 3_600_000))) + PACE.head;
+}
+// the time (ISO, to the second) from which the next visit is due, or null when the day's `plan` visits are made; the visit itself
+// is then made at the next tide step whose store was not visited within the hour
+export function dueAt(made, at, plan) {
+  const m = Number(made) || 0, t = Date.parse(at), d0 = dayStartOf(at); if (!(m < plan) || !Number.isFinite(t) || !Number.isFinite(d0)) return null;
+  const k = m - PACE.head, from = k < 0 ? t : Math.max(t, d0 + Math.floor((k / plan) * PACE.hours * 3_600_000) + 1000);
+  return `${new Date(paced(m, at, plan) ? t : from).toISOString().slice(0, 19)}Z`;
+}
+// the start of the next day (UTC), from which the visits of a day whose visits are all made start again
+export const restsUntil = (day) => { const d0 = dayStartOf(day); return Number.isFinite(d0) ? `${new Date(d0 + 86_400_000).toISOString().slice(0, 19)}Z` : null; };
+
 // (since 3.138) the European shelf. Whether `day` (UTC) is one of its days, and whether the day still has room for its visits:
 // fewer than EUROPE.perDay made and more than EUROPE.freeMB of free memory (an unknown amount is too little)
 export const europeOn = (day) => /^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) && day >= EUROPE.from && day <= EUROPE.to;
