@@ -26,7 +26,11 @@ export const UNSURE = { max: 50_000 };
 // (since 3.167.2) the list of all paths is joined with the database's list at most once an hour when it is read, so a list
 // the database holds in full (after a repair, or written by another instance) comes back without a restart
 // it is also joined on every write, so a write of the cache's shorter list never undoes a repair the cache has not seen yet
-const FRESH = /^brain:all$/, FRESH_CAP = 20000;
+// (since 3.174.1) the lists of the words too (brain:tok:<word>, how think finds a path): on 09.12. 243 of 3,186 paths had fallen off
+// every word's list through the overwrites after restarts, so no agent could find them; a repair of those lists comes back the same way. Each list
+// keeps the brain's own cap after a join (node/brain.mjs: 20,000 paths on the list of all, BRAIN.tokCap 300 on a word's list)
+const FRESH = /^brain:(all$|tok:)/;
+export const capOf = (k) => (k === 'brain:all' ? 20000 : 300);
 export function keptJoin(db, v) {
   if (db == null) return v;
   if (Array.isArray(db) && Array.isArray(v)) { const has = new Set(db.map((x) => JSON.stringify(x))); return [...db, ...v.filter((x) => !has.has(JSON.stringify(x)))]; }
@@ -99,7 +103,7 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
         const joins = items.filter((x) => x.join && x.v != null);
         if (joins.length) {
           const db = {}; for (let i = 0; i < joins.length; i += 250) Object.assign(db, await store.get(joins.slice(i, i + 250).map((x) => x.k)));
-          for (const x of joins) { const was = x.v; x.v = keptJoin(db[x.k], x.v); if (FRESH.test(x.k) && Array.isArray(x.v)) x.v = x.v.slice(-FRESH_CAP); if (x.v !== was) await quiet(kv.set(x.k, x.v, x.ttl || 86400 * 30)); }
+          for (const x of joins) { const was = x.v; x.v = keptJoin(db[x.k], x.v); if (FRESH.test(x.k) && Array.isArray(x.v)) x.v = x.v.slice(-capOf(x.k)); if (x.v !== was) await quiet(kv.set(x.k, x.v, x.ttl || 86400 * 30)); }
         }
         const n = items.length ? await store.put(items.map(({ k, v, ttl }) => ({ k, v, ttl }))) : 0;
         for (const x of joins) unsure.delete(x.k);
@@ -117,12 +121,12 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
     return flush();
   };
 
-  // the list of all paths: join the database's list into the cache (and write the join back), never shorten either
+  // the list of all paths and the words' lists: join the database's list into the cache (and write the join back), never shorten either
   const freshAt = new Map();
   const freshen = async (k) => {
     let db; try { db = await ask(k); } catch { return 0; }
     if (!Array.isArray(db)) return 0;
-    const c = await kv.get(k), cur = Array.isArray(c) ? c : [], j = keptJoin(db, cur).slice(-FRESH_CAP);
+    const c = await kv.get(k), cur = Array.isArray(c) ? c : [], j = keptJoin(db, cur).slice(-capOf(k));
     if (j.length <= cur.length) return 0;
     await quiet(kv.set(k, j, 86400 * 30)); write(k, j, null); return j.length - cur.length;
   };
@@ -158,7 +162,13 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
     async keep(keys) {
       const ks = [...new Set(keys)].filter((k) => KEPT.test(k) && !unsure.has(k)), items = [];
       for (let i = 0; i < ks.length; i += 40) { const vals = await Promise.all(ks.slice(i, i + 40).map((k) => kv.get(k))); vals.forEach((v, j) => { if (v != null && !v[GONE]) items.push({ k: ks[i + j], v, ttl: null }); }); }
-      try { return { asked: ks.length, kept: items.length ? await store.put(items) : 0 }; } catch (e) { await failed(e); return { asked: ks.length, kept: 0, error: String(e?.message || e).slice(0, 120) }; }
+      try {
+        // (since 3.174.1) a list is joined with the database's list before it is kept: keep() (an open POST /durable/keep) never
+        // copies a cache's shorter list over the list of all paths or a word's list the database holds in full
+        const lists = items.filter((x) => FRESH.test(x.k) && Array.isArray(x.v));
+        if (lists.length) { const db = {}; for (let i = 0; i < lists.length; i += 250) Object.assign(db, await store.get(lists.slice(i, i + 250).map((x) => x.k))); for (const x of lists) x.v = keptJoin(db[x.k], x.v).slice(-capOf(x.k)); }
+        return { asked: ks.length, kept: items.length ? await store.put(items) : 0 };
+      } catch (e) { await failed(e); return { asked: ks.length, kept: 0, error: String(e?.message || e).slice(0, 120) }; }
     },
     // one write, one read and one taking-away straight through the database, to see the whole way works
     async check() {
