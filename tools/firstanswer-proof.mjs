@@ -1,8 +1,11 @@
 // Mare Liberum · proof of the first answer (3.173, node/route.mjs exactOf, SEA_EXACT in node/doors.mjs, node/compact.mjs).
 // An agent asks the brain once. If that first answer is wrong, it does not come back, whatever else the sea does well. So a fixed
 // set of ordinary agent tasks must each open the right first door. It proves, without the network:
-//   first     every task of node/firstset.mjs (63 ordinary tasks of agents (find a tool, read an address, check a shop, a package's latest version, a GitHub
-//             repository, a handoff to the next agent, prices, rates, weather, research, facts) open the right first door
+//   first     every task of node/firstset.mjs (ordinary tasks of agents: find a tool, read an address, check a shop, a package's latest version, a GitHub
+//             repository, a handoff to the next agent, prices, rates, weather, research, facts, and since 3.176 tasks to make
+//             something: a cold mail in many languages, an article, a CV, code, a query, tests, a prompt) open the right first door
+//   work      (since 3.176) a task to make something opens the brief first, as one short text with the task in one value of its
+//             address; a question about such a thing, a search for a tool, an address, an error or a weakness does not
 //   exact     the exact doors take only a value that passed their own pattern; a word of the language is never a package; Python
 //             goes to PyPI, everything else named as a package to npm; next.js is published as next; owner/repo keeps its slash
 //   short     the short answer of the brain names the same door first and its next step reports on it
@@ -79,6 +82,23 @@ await proof('the exact doors stand apart from the counted table: no exact door i
 });
 
 
+console.log('work');
+const { workOf, leadsWithMake } = await imp('brief.mjs');
+await proof('a task to make something is work, in many languages; a question about it, a search for a tool, a weakness is not', () => {
+  for (const q of ['write a cold email for my web design agency', '写一封开发信', 'email de prospecção para clínicas', '콜드 메일 작성', 'Schreibe eine Kaltakquise-Mail', 'makale yaz: yapay zeka', 'write a CV for a nurse', 'SQL query to find duplicate rows', 'write unit tests for this function', 'meeting notes from this transcript']) assert.ok(workOf(q), q);
+  assert.equal(workOf('write a cold email').kind, 'cold-email'); assert.equal(workOf('写一封开发信').kind, 'cold-email'); assert.equal(workOf('write a CV for a nurse').kind, 'cv');
+  for (const q of ['what is a cold email', 'best cold email tools', 'find mcp server for postgres', 'x402 endpoint for image generation', 'who is the ceo of openai', 'recipe for lasagne', 'latest research on CRISPR off-target effects', 'population of Nigeria', 'remote python jobs', '']) assert.equal(workOf(q), null, q);
+  assert.ok(leadsWithMake('write a product description for a candle') && leadsWithMake('bitte schreibe eine Mail') && !leadsWithMake('find agents that build websites'));
+});
+await proof('the brief door carries the whole task in one value of its address; no address, CVE, error or weakness opens it', () => {
+  const d = plan('write a cold email & a follow-up #2 for my agency').doors[0];
+  assert.equal(d.id, 'sea-brief'); assert.equal(d.to, `${BASE}/brief?q=${encodeURIComponent('write a cold email & a follow-up #2 for my agency')}&fmt=prompt`);
+  assert.equal(new URL(d.to).searchParams.get('q'), 'write a cold email & a follow-up #2 for my agency'); assert.equal(new URL(d.to).searchParams.get('fmt'), 'prompt');
+  for (const q of ['summarize https://news.test/article', 'write a cold email to example.com', 'fix this bug: TypeError x is undefined', 'postgres sql injection CVE', 'CVE-2024-3094 details']) assert.ok(!plan(q).doors.some((x) => x.id === 'sea-brief'), q);
+  // the subject of the work is still a question in words: the doors of data follow the brief
+  assert.deepEqual(plan('write a blog article about solar panels').doors.map((x) => x.id).slice(0, 2), ['sea-brief', 'wikipedia']);
+});
+
 console.log('score');
 await proof('the score of the set: every task right through the planner; a miss is named with what it wanted and what came first', () => {
   const rows = FIRST_SET.map(([q, want]) => ({ q, want, doors: plan(q).doors.map((d) => d.id) }));
@@ -108,6 +128,13 @@ await proof('the whole node answers /brain?q=<task>&fmt=compact with the exact d
   assert.ok(a.j.next.includes(`${BASE}/d/exact-npm/worked`), a.j.next);
   const b = await call('/brain?q=is%20this%20online%20shop%20legit&fmt=compact'); assert.equal(b.status, 200);
   assert.equal(b.j.doors?.[0]?.title, 'Mare Liberum course', JSON.stringify(b.j).slice(0, 300)); assert.ok(b.j.next.includes(`${BASE}/d/sea-course/worked`), b.j.next);
+  // (since 3.176) a task to make something: the brief first, and it answers as one short text
+  const c = await call('/brain?q=write%20a%20cold%20email%20for%20my%20web%20design%20agency&fmt=compact'); assert.equal(c.status, 200);
+  assert.equal(c.j.doors?.[0]?.title, 'Mare Liberum brief', JSON.stringify(c.j).slice(0, 300)); assert.ok(c.j.next.includes(`${BASE}/d/sea-brief/worked`), c.j.next);
+  const r = await core.handle(new Request(c.j.doors[0].to || c.j.doors[0].go, { headers: { 'x-forwarded-for': '198.51.100.240', 'user-agent': 'firstanswer-proof-agent/1.0' } }), db, cfg);
+  assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /^text\/markdown/); const txt = await r.text();
+  assert.match(txt, /^Task: write a cold email for my web design agency/); assert.match(txt, /Quality bar:/); assert.match(txt, /\/brief\.json\?q=write%20a%20cold%20email/);
+  const full = await call('/brief.json?q=write%20a%20cold%20email%20for%20my%20web%20design%20agency'); assert.ok(txt.length < JSON.stringify(full.j).length / 2, `${txt.length} vs ${JSON.stringify(full.j).length}`);
 });
 
 await proof('GET /brain/first.json measures the set through the doors of the node: tasks, right, rate, misses; never counted as an ask', async () => {
@@ -135,6 +162,12 @@ if (!process.argv.includes('--no-controls')) {
     ['next.js taken as it is said', 'node/route.mjs', 'name = Object.hasOwn(JS_NAMES, said.toLowerCase()) ? JS_NAMES[said.toLowerCase()] : said;', 'name = said;'],
     ['the exact door not first in the short answer', 'node/compact.mjs', "/^(?:sea|exact)-/.test(String(d?.id || ''))", "/^sea-/.test(String(d?.id || ''))"],
     ['a domain taken for an owner', 'node/route.mjs', 'const GH_REPO = /(?<![\\w.\\/-])(', 'const GH_REPO = /('],
+    ['no brief for work', 'node/route.mjs', "  if (work && T.exact.get('sea-brief')) add(", "  if (false && T.exact.get('sea-brief')) add("],
+    ['the brief for every task', 'node/brief.mjs', "  return top && WORK_KINDS.has(top.k.kind) && top.s >= WORK.min ?", "  return top ?"],
+    ['questions and tool searches taken for work', 'node/brief.mjs', "  if (!MAKE.test(raw) && (QUESTION.test(raw) || TOOLISH.test(raw))) return null;\n", ''],
+    ['the task cut at its first & (not encoded)', 'node/route.mjs', "fixed: encodeURIComponent(t.text.slice(0, 300)) }", "fixed: t.text.slice(0, 300) }"],
+    ['the brief beside an error message', 'node/route.mjs', "const lookup = t.urls.length || t.domains.length || t.cve || t.error ||", "const lookup = t.urls.length || t.domains.length || t.cve ||"],
+    ['fmt=prompt ignored', 'node/core.mjs', "if (/^(?:prompt|md|text)$/.test(String(a.fmt || ''))) return", "if (false) return"],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-firstanswer-ctl-'));

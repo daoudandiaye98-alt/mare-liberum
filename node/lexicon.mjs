@@ -119,10 +119,10 @@ agenda|orden del día,agenda|ordre du jour|pauta,agenda|ordine del giorno|agenda
 export const LEXICON = L;
 const CJK = /[぀-ヿ一-鿿가-힯฀-๿]/;
 // kinds named in a request in any of these languages, with a weight
-export function kindsByLexicon(text) {
+export function kindsByLexicon(text, { min = 2 } = {}) {
   const t = String(text || '').toLowerCase(), out = {};
   for (const [kind, cells] of L) for (const w of new Set(cells.flatMap((c) => c.words))) {
-    if (w.length < 2) continue;
+    if (w.length < min) continue;
     const hit = CJK.test(w) ? t.includes(w) : new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u').test(t);
     if (hit) out[kind] = (out[kind] || 0) + 1.5 + Math.min(w.length, 20) / 10;
   }
