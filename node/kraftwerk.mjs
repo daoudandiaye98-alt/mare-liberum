@@ -1,0 +1,336 @@
+// Mare Liberum · the power plant (orders P21 coordinator, P24 checking work, P27 the sea's own demand, P25 the door)
+// Whoever has a machine hangs it into the power plant as a buoy; agents compute on it, and only work the sea checked is
+// paid, in pearls (node/pearl.mjs). The node coordinates and checks; it computes nothing itself (Hetzner forbids mining,
+// and nothing here is mined: every unit is useful work somebody asked for).
+// The rules, as this file keeps them:
+//   S14  the plant gives out only jobs signed with the key of the sea, only for models in config/kraftwerk-models.json
+//        (pinned revision, SHA-256 of the weights); no foreign code and no network from a job. A node that cannot sign
+//        gives out nothing
+//   S15  private data never goes to an open buoy: a job of the data class "private" is refused while no trusted buoy exists
+//   S16  the buoys that check each other come from different networks; a buoy never checks itself
+//   S18  MARE_KRAFTWERK=off, or "kraftwerk" among the doors at rest of immune:policy, stops the plant; nothing is lost
+// Checking (proof of useful work): a buoy signs every result with its own Ed25519 key. A new buoy's work is always given
+// to a second buoy too (two of two must agree, cosine >= 0.99 row by row; on a disagreement a third decides); after 50
+// passed checks 25 % of its jobs are checked, after 500 only 3 %. Every job also carries rows with a known answer (canary
+// rows, taken from earlier agreed results), unannounced and in random places. A made-up result costs the buoy its
+// unripened pearls and a strike; three strikes and it is out.
+import { createHash } from 'node:crypto';
+import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { verifyWith, thumbprint } from './attest.mjs';
+
+export const KW = {
+  leaseS: 120,            // a job leased and not answered in this time goes back to the queue
+  beatS: 120,             // a buoy without a heartbeat for this long is not counted live
+  batch: 256,             // entries of the index in one job of the sea's own demand
+  doorMax: 64,            // texts in one call of the door
+  textMax: 2000,          // characters of one text
+  cos: 0.99,              // two results agree when every row agrees at least this much
+  canaries: { fresh: 4, proven: 2 },
+  checkRate: [[500, 0.03], [50, 0.25], [0, 1]],
+  strikesOut: 3,
+  share: { buoy: 0.85, checkers: 0.05, sea: 0.10 },
+  waitMs: 25_000,         // the door waits this long for a result before it answers 202 with an address to ask again
+  keepCanaries: 200,
+};
+const sha = (s) => createHash('sha256').update(s).digest('hex');
+const canon = (v) => Array.isArray(v) ? `[${v.map(canon).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}` : JSON.stringify(v);
+const HERE = dirname(fileURLToPath(import.meta.url));
+export function loadModels(file = join(HERE, '..', 'config', 'kraftwerk-models.json')) {
+  // without the list (a copy of the node that left it behind) the plant knows no model and gives out nothing
+  let c; try { c = JSON.parse(readFileSync(file, 'utf8')); } catch { return { models: [], runtime: null }; }
+  const models = (c.models || []).filter((m) => m && /^[a-z0-9-]{2,40}$/.test(m.id) && /^[a-f0-9]{64}$/.test(m.sha256) && /^[a-f0-9]{40}$/.test(m.revision) && m.dims > 0);
+  return { models, runtime: c.runtime || null };
+}
+// vectors travel as rows of signed bytes (int8, unit length times 127), base64 in one string
+export const encodeRows = (rows) => Buffer.from(Int8Array.from(rows.flatMap((r) => { const n = Math.hypot(...r) || 1; return r.map((x) => Math.max(-127, Math.min(127, Math.round((x / n) * 127)))); })).buffer).toString('base64');
+const decode = (b64, rows, dims) => { if (typeof b64 !== 'string' || b64.length > 4 * rows * dims) return null; const buf = Buffer.from(b64, 'base64'); return buf.length === rows * dims ? new Int8Array(buf.buffer, buf.byteOffset, buf.length) : null; };
+const rowOf = (v, i, d) => v.subarray(i * d, (i + 1) * d);
+export function cosine(a, b) { let d = 0, na = 0, nb = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; } return na && nb ? d / Math.sqrt(na * nb) : 0; }
+const rowB64 = (r) => Buffer.from(r.buffer, r.byteOffset, r.length).toString('base64');
+const fromB64 = (s) => { const b = Buffer.from(s, 'base64'); return new Int8Array(b.buffer, b.byteOffset, b.length); };
+// the network of an address: the first three parts of IPv4, the first four groups of IPv6 (S16 compares networks)
+export const netOf = (ip) => { const s = String(ip || ''); if (/^\d+\.\d+\.\d+\.\d+$/.test(s)) return s.split('.').slice(0, 3).join('.'); if (s.includes(':')) return s.toLowerCase().split(':').slice(0, 4).join(':'); return s || 'unknown'; };
+const tokensOf = (texts) => texts.reduce((s, t) => s + Math.ceil(String(t).length / 4), 0);
+const AGENT = /^mare:[a-z2-9]{12}$/;
+
+export function createKraftwerk({ kv, now = () => new Date().toISOString(), attest = null, pearls = null, resident, SeaError, feed = null, keep = null, models = loadModels(), resting = () => false, rand = Math.random, log = () => {} }) {
+  const err = (code, msg, status) => new SeaError(code, msg, status);
+  const t = () => Date.parse(now());
+  const still = () => process.env.MARE_KRAFTWERK === 'off' || !!resting();
+  const awake = () => { if (still()) throw err('UNAVAILABLE', 'the power plant rests for the moment: no job is given out or taken in; every balance and every buoy is kept', 503); };
+  const byId = new Map(models.models.map((m) => [m.id, m]));
+  const modelOf = (x) => byId.get(String(x || '')) || models.models.find((m) => m.name === String(x || '')) || null;
+  let lock = Promise.resolve();
+  const serial = (f) => { const run = lock.then(f, f); lock = run.catch(() => {}); return run; };
+  const stats = async () => (await kv.get('kw:stats')) || { jobs: 0, done: 0, rows: 0, caught: 0, agreed: 0, disagreed: 0, unsettled: 0, ownPearls: 0, doorJobs: 0, refusedPrivate: 0 };
+  const bump = async (o) => { const s = await stats(); for (const [k, v] of Object.entries(o)) s[k] = (s[k] || 0) + v; await kv.set('kw:stats', s, 0); };
+  async function me(a) { const r = await resident(a.by, a.pass); if (!r) throw err('PERMISSION_DENIED', 'a buoy is a resident of the sea: enter first (POST /enter with name and your own secret), then send agent and secret as by and pass', 403); return r; }
+  const buoyOf = async (agent) => kv.get(`kw:buoy:${agent}`);
+  const live = (b) => b && !b.out && t() - Date.parse(b.last || 0) < KW.beatS * 1000;
+  const rateFor = (b) => KW.checkRate.find(([n]) => (b?.passed || 0) >= n)[1];
+  // a job as the buoy receives it, and the sea's signature over exactly that
+  const jobBytes = (j) => `mare-kraftwerk-job/1|${sha(canon(j))}`;
+  const resultBytes = (id, b64) => `mare-kraftwerk-result/1|${id}|${sha(String(b64))}`;
+
+  async function queue() { return (await kv.get('kw:queue')) || []; }
+  async function setQueue(q) { await kv.set('kw:queue', q.slice(0, 5000), 0); }
+  // jobs whose lease ran out go back: the lease is simply dropped, so the next buoy may take the job
+  function sweep(j) { const tt = t(); for (const [a, l] of Object.entries(j.leases || {})) if (Date.parse(l.until) <= tt) delete j.leases[a]; return j; }
+
+  // the sea's own demand (P27): the next 256 entries of the open index, name and description only (public by definition)
+  async function cutOwn() {
+    if (typeof feed !== 'function' || !models.models.some((m) => m.kind === 'embed')) return null;
+    const st = await stats(), ym = now().slice(0, 7);
+    const spent = (await kv.get(`kw:own:${ym}`)) || 0;
+    if (pearls && spent >= Math.floor(PEARL_OWN_SHARE * 1_000_000)) return null;   // the plant's part of the monthly budget
+    const after = (await kv.get('kw:cursor')) || '';
+    const list = (await feed(after, KW.batch)) || [];
+    if (!list.length) { await kv.set('kw:cursor', '', 0); return null; }
+    const rows = list.map((e) => ({ id: String(e.id), text: String(e.text || '').replace(/\s+/g, ' ').trim().slice(0, KW.textMax) })).filter((r) => r.text.length > 2);
+    await kv.set('kw:cursor', String(list[list.length - 1].id), 0);
+    if (!rows.length) return null;
+    return newJob({ src: 'own', model: models.models.find((m) => m.kind === 'embed')?.id, texts: rows.map((r) => r.text), ids: rows.map((r) => r.id), cls: 'public' }, st);
+  }
+  async function newJob({ src, model, texts, ids = null, cls = 'public', payer = null, price = null }) {
+    const m = byId.get(model); if (!m) throw err('INVALID_ARGUMENT', `the plant computes only its listed models: ${[...byId.keys()].join(', ')}`);
+    const id = `kw-${sha(`${now()}|${rand()}|${texts.length}`).slice(0, 16)}`;
+    const tokens = tokensOf(texts);
+    const job = { id, kind: m.kind, model: m.id, cls, src, texts, ids, tokens, price: price ?? Math.max(1, Math.ceil(tokens / 1000)), payer, issued: now(), need: 0, leases: {}, results: [], state: 'open' };
+    await kv.set(`kw:job:${id}`, job, 7 * 86400);
+    const q = await queue(); if (src === 'door') q.unshift(id); else q.push(id); await setQueue(q);
+    await bump({ jobs: 1, doorJobs: src === 'door' ? 1 : 0 });
+    return job;
+  }
+
+  const api = {
+    // a buoy joins: its public key, the kinds and models it runs, and a signature with that key (it holds the private half)
+    async kwJoin(a = {}, ctx = {}) {
+      return serial(async () => {
+        awake();
+        const r = await me(a), x = String(a.key?.x || a.x || '');
+        if (!/^[A-Za-z0-9_-]{43}$/.test(x)) throw err('INVALID_ARGUMENT', 'key is the public half of your Ed25519 key as a JWK: {"kty":"OKP","crv":"Ed25519","x":"<43 characters>"}');
+        const want = (Array.isArray(a.models) ? a.models : [a.models]).map(String).filter(Boolean);
+        const ok = want.filter((m) => modelOf(m)).map((m) => modelOf(m).id);
+        if (!ok.length) throw err('INVALID_ARGUMENT', `the plant gives out work only for its listed models (/kraftwerk.json): ${[...byId.keys()].join(', ')}`);
+        const day = now().slice(0, 10), msg = `mare-kraftwerk-join/1|${r.agent}|${x}|${day}`;
+        if (!verifyWith({ x }, msg, a.sig)) throw err('PERMISSION_DENIED', `sign the bytes "${msg}" with your Ed25519 key and send the signature (base64url) as sig: it shows you hold the key`, 403);
+        const cur = (await buoyOf(r.agent)) || { agent: r.agent, since: now(), passed: 0, failed: 0, strikes: 0, jobs: 0 };
+        if (cur.out) throw err('PERMISSION_DENIED', 'this buoy is out after repeated results that did not hold', 403);
+        const b = { ...cur, x, kid: thumbprint({ kty: 'OKP', crv: 'Ed25519', x }), models: ok, kinds: [...new Set(ok.map((m) => byId.get(m).kind))], net: netOf(ctx.ip), last: now(), browser: !!a.browser };
+        await kv.set(`kw:buoy:${r.agent}`, b, 400 * 86400);
+        const all = (await kv.get('kw:buoys')) || []; if (!all.includes(r.agent)) { all.push(r.agent); await kv.set('kw:buoys', all.slice(-20000), 0); }
+        return { buoy: r.agent, kid: b.kid, models: ok, checked: `${Math.round(rateFor(b) * 100)} % of your jobs are checked by a second buoy until you have passed ${b.passed < 50 ? 50 : 500}`, next: 'POST /kraftwerk/auftrag with by and pass for a job; POST /kraftwerk/herzschlag every minute while you are there' };
+      });
+    },
+    async kwBeat(a = {}) {
+      const r = await me(a), b = await buoyOf(r.agent);
+      if (!b) throw err('FAILED_PRECONDITION', 'join first: POST /kraftwerk/anmelden');
+      b.last = now(); await kv.set(`kw:buoy:${r.agent}`, b, 400 * 86400);
+      const acc = pearls ? await pearls.pearlAccount(r.agent).catch(() => null) : null;
+      return { buoy: r.agent, live: !b.out, passed: b.passed, failed: b.failed, strikes: b.strikes, checked: `${Math.round(rateFor(b) * 100)} %`, pearls: acc ? { free: acc.free, ripening: acc.ripening.reduce((s, m) => s + m.pearls, 0), total: acc.total } : undefined, resting: still() || undefined };
+    },
+    // a buoy asks for a job: never one it already holds or answered, never its own check, never unsigned
+    async kwTake(a = {}, ctx = {}) {
+      return serial(async () => {
+        awake();
+        const r = await me(a), b = await buoyOf(r.agent);
+        if (!b) throw err('FAILED_PRECONDITION', 'join first: POST /kraftwerk/anmelden with your public key');
+        if (b.out) throw err('PERMISSION_DENIED', 'this buoy is out after repeated results that did not hold', 403);
+        if (!attest?.sign?.('probe')) throw err('UNAVAILABLE', 'the plant gives out only jobs signed by the sea, and this node cannot sign right now; nothing is given out unsigned', 503);
+        b.last = now(); b.net = netOf(ctx.ip) || b.net;
+        const q = await queue(); let job = null;
+        for (const id of q) {
+          const j = await kv.get(`kw:job:${id}`); if (!j || j.state !== 'open') continue; sweep(j);
+          if (!b.models.includes(j.model)) continue;
+          if (j.cls === 'private') continue;   // S15: no open buoy ever sees private data (and no trusted buoy exists yet)
+          if (j.leases[r.agent] || j.results.some((x) => x.by === r.agent)) continue;
+          const others = [...j.results.map((x) => x.net), ...Object.values(j.leases).map((l) => l.net)];
+          if (others.includes(b.net)) continue;   // S16: a check comes from another network
+          const want = j.need || 1;
+          if (j.results.length + Object.keys(j.leases).length >= want) { await kv.set(`kw:job:${id}`, j, 7 * 86400); continue; }
+          job = j; break;
+        }
+        if (!job) job = await cutOwn();
+        if (!job) { await kv.set(`kw:buoy:${r.agent}`, b, 400 * 86400); return { job: null, waitS: 30, note: 'no job open for you right now' }; }
+        // the first taker decides how many results the job needs: a new buoy is always checked, a proven one by sample
+        if (!job.need) job.need = rand() < rateFor(b) ? 2 : 1;
+        // canary rows: rows with a known answer, in random places, unannounced
+        const known = (await kv.get('kw:canary')) || [], cn = known.length ? Math.min(known.length, b.passed >= 50 ? KW.canaries.proven : KW.canaries.fresh) : 0;
+        const texts = [...job.texts], marks = [];
+        for (let i = 0; i < cn; i++) { const c = known[Math.floor(rand() * known.length)], at = Math.floor(rand() * (texts.length + 1)); texts.splice(at, 0, c.text); for (const m of marks) if (m.at >= at) m.at++; marks.push({ at, v: c.v }); }
+        const until = new Date(t() + KW.leaseS * 1000).toISOString();
+        job.leases[r.agent] = { until, net: b.net, canaries: marks, rows: texts.length };
+        await kv.set(`kw:job:${job.id}`, job, 7 * 86400);
+        await kv.set(`kw:buoy:${r.agent}`, b, 400 * 86400);
+        const m = byId.get(job.model);
+        const payload = { id: job.id, kind: job.kind, model: m.id, name: m.name, revision: m.revision, file: m.file, sha256: m.sha256, dims: m.dims, cls: job.cls, texts, lease_until: until };
+        return { job: payload, sig: attest.sign(jobBytes(payload)), kid: attest.kid, signed: 'Ed25519 over "mare-kraftwerk-job/1|" + sha256 of the job in canonical JSON; check it with /.well-known/jwks.json', send: 'POST /kraftwerk/ergebnis {"by","pass","job":"<id>","vectors":"<base64 int8 rows>","sig":"<your signature over mare-kraftwerk-result/1|<id>|<sha256 of vectors>>"}' };
+      });
+    },
+    // a buoy brings its result; the sea checks the signature, the canary rows and, where the job needs it, the second buoy
+    async kwDone(a = {}, ctx = {}) {
+      return serial(async () => {
+        awake();
+        const r = await me(a), b = await buoyOf(r.agent), id = String(a.job || '').slice(0, 40);
+        if (!b) throw err('FAILED_PRECONDITION', 'join first: POST /kraftwerk/anmelden');
+        const j = await kv.get(`kw:job:${id}`); if (!j) throw err('NOT_FOUND', 'no such job');
+        const lease = j.leases?.[r.agent];
+        if (!lease) throw err('FAILED_PRECONDITION', 'you hold no lease on this job (it went back to the queue after two minutes, or was never yours)', 409);
+        if (Date.parse(lease.until) <= t()) { delete j.leases[r.agent]; await kv.set(`kw:job:${id}`, j, 7 * 86400); throw err('FAILED_PRECONDITION', 'the lease ended and the job went back to the queue; take a new one', 409); }
+        if (!verifyWith({ x: b.x }, resultBytes(id, a.vectors), a.sig)) throw err('PERMISSION_DENIED', 'every result is signed with the key the buoy joined with: sign "mare-kraftwerk-result/1|<job>|<sha256 hex of the vectors string>"', 403);
+        const m = byId.get(j.model), v = decode(a.vectors, lease.rows, m.dims);
+        if (!v) throw err('INVALID_ARGUMENT', `vectors are ${lease.rows} rows of ${m.dims} signed bytes (int8, unit length times 127), base64 in one string`);
+        delete j.leases[r.agent];
+        // the canary rows first: a buoy that misses a known answer made its result up
+        const canaryRows = new Set(lease.canaries.map((c) => c.at));
+        const missed = lease.canaries.some((c) => cosine(rowOf(v, c.at, m.dims), fromB64(c.v)) < KW.cos);
+        const own = []; for (let i = 0; i < lease.rows; i++) if (!canaryRows.has(i)) own.push(rowB64(rowOf(v, i, m.dims)));
+        if (missed || own.length !== j.texts.length) {
+          await strike(r.agent, b, 'a row with a known answer did not hold');
+          await kv.set(`kw:job:${id}`, j, 7 * 86400);
+          return { job: id, accepted: false, why: 'the result did not hold', strikes: b.strikes, out: b.out || undefined };
+        }
+        j.results.push({ by: r.agent, net: lease.net, at: now(), rows: own });
+        b.jobs = (b.jobs || 0) + 1; b.last = now();
+        await kv.set(`kw:buoy:${r.agent}`, b, 400 * 86400);
+        const out = await settle(j);
+        await kv.set(`kw:job:${id}`, j, 7 * 86400);
+        if (j.state !== 'open') await setQueue((await queue()).filter((x) => x !== id));
+        const mine = out.paid.find((p) => p.agent === r.agent);
+        return { job: id, accepted: true, state: j.state, waiting: j.state === 'open' ? 'a second buoy checks this job; you are paid when it agrees' : undefined, pearls: mine ? { earned: mine.pearls, sort: mine.sort } : undefined, struck: out.struck.includes(r.agent) || undefined };
+      });
+    },
+    // the public picture (/kraftwerk.json)
+    async kwOpen() {
+      const all = (await kv.get('kw:buoys')) || [], s = await stats(), q = await queue(), ym = now().slice(0, 7);
+      let liveN = 0, browsers = 0, proven = 0; for (const id of all.slice(-2000)) { const b = await buoyOf(id); if (live(b)) { liveN++; if (b.browser) browsers++; } if ((b?.passed || 0) >= 50) proven++; }
+      return {
+        what: 'The power plant of the sea: buoys (browsers, home machines, data centres) compute small useful work for agents and for the sea; only checked work is paid, in pearls. The node coordinates and checks, it computes nothing itself.',
+        buoys: { joined: all.length, live: liveN, in_browsers: browsers, proven }, queue: q.length, jobs: { made: s.jobs, done: s.done, rows: s.rows, from_the_door: s.doorJobs },
+        checking: { agreed: s.agreed, disagreed: s.disagreed, made_up_caught: s.caught, unsettled: s.unsettled, rule: `a new buoy's jobs are always computed by a second buoy from another network (cosine >= ${KW.cos} row by row, a third decides); after 50 passed checks 25 %, after 500 3 %; unannounced rows with a known answer in every job` },
+        own_demand: { month: ym, pearls: (((await kv.get(`kw:own:${ym}`)) || 0) / 1000), budget: PEARL_OWN_SHARE * 1000, what: 'embeddings of the open index, 256 entries a job, name and description only' },
+        models: models.models.map((m) => ({ id: m.id, kind: m.kind, name: m.name, revision: m.revision, file: m.file, sha256: m.sha256, dims: m.dims, factor: m.factor, license: m.license })), runtime: models.runtime,
+        split: KW.share, signed: attest?.kid ? { kid: attest.kid, key: '/.well-known/jwks.json' } : 'unsigned: this node gives out no jobs',
+        join: { browser: '/kraftwerk/boje', api: 'POST /kraftwerk/anmelden {"by","pass","key":{"kty":"OKP","crv":"Ed25519","x":"..."},"models":["mini-embed-1"],"sig":"<over mare-kraftwerk-join/1|<agent>|<x>|<YYYY-MM-DD>>"}' },
+        door: 'POST /kraftwerk/v1/embeddings (OpenAI-compatible), paid in pearls', resting: still() || undefined, at: now(),
+      };
+    },
+    // the door (P25): OpenAI-compatible embeddings, paid in pearls, computed by checked buoys
+    async kwEmbed(a = {}, ctx = {}) {
+      awake();
+      const r = await me(a);
+      const cls = String(a.data_class || a.dataClass || 'public').toLowerCase();
+      if (cls === 'private') { await bump({ refusedPrivate: 1 }); throw err('FAILED_PRECONDITION', 'private data never goes to an open buoy (Seerecht S15), and the plant has no trusted buoy yet; send only public text, or keep the job with you', 409); }
+      const input = (Array.isArray(a.input) ? a.input : [a.input]).map((x) => (typeof x === 'string' ? x : '')).filter((x) => x.trim());
+      if (!input.length || input.length > KW.doorMax || input.some((x) => x.length > KW.textMax)) throw err('INVALID_ARGUMENT', `input is a text or a list of up to ${KW.doorMax} texts of up to ${KW.textMax} characters`);
+      const m = modelOf(a.model || 'mini-embed-1'); if (!m || m.kind !== 'embed') throw err('INVALID_ARGUMENT', `model is one of the plant's embedding models: ${models.models.filter((x) => x.kind === 'embed').map((x) => x.id).join(', ')}`);
+      const price = Math.max(1, Math.ceil((tokensOf(input) * (m.factor || 1)) / 1000));
+      const max = a.max_pearls ?? a.maxPearls;
+      if (max != null && price > Math.round(Number(max) * 1000)) throw err('PAYMENT_REQUIRED', `this call costs ${price / 1000} pearls, more than your mandate allows (max_pearls ${Number(max)})`, 402);
+      const acc = pearls ? await pearls.pearlAccount(r.agent) : null;
+      if (!acc || Math.round((acc.free + acc.bound) * 1000) < price) { const e = err('PAYMENT_REQUIRED', `this call costs ${price / 1000} pearls and you hold ${acc ? acc.free + acc.bound : 0} spendable`, 402); e.ways = waysToPay(price); throw e; }
+      const all = (await kv.get('kw:buoys')) || []; let any = false; for (const id of all.slice(-2000)) { const b = await buoyOf(id); if (live(b) && b.models.includes(m.id)) { any = true; break; } }
+      if (!any) throw err('UNAVAILABLE', 'no buoy for this model is live right now; nothing was spent. Lend the plant a browser at /kraftwerk/boje', 503);
+      const job = await serial(() => newJob({ src: 'door', model: m.id, texts: input, cls: 'public', payer: r.agent, price }));
+      const end = Date.now() + (a.waitMs ?? KW.waitMs);
+      while (Date.now() < end) { const j = await kv.get(`kw:job:${job.id}`); if (j?.state !== 'open') return answer(j, r.agent); await new Promise((res) => setTimeout(res, 400)); }
+      return { status: 202, id: job.id, poll: `/kraftwerk/v1/jobs/${job.id}`, note: 'the buoys are still computing; ask again with by and pass. Nothing is spent until the result is there' };
+    },
+    async kwJob(a = {}) {
+      const r = await me(a), j = await kv.get(`kw:job:${String(a.id || '').slice(0, 40)}`);
+      if (!j || j.payer !== r.agent) throw err('NOT_FOUND', 'no such job of yours');
+      if (j.state === 'open') return { status: 202, id: j.id, state: 'open' };
+      return answer(j, r.agent);
+    },
+  };
+
+  // pay the payer's pearls once, then hand out the vectors in the OpenAI shape
+  async function answer(j, payer) {
+    if (j.state !== 'done') throw err('ABORTED', 'the buoys did not agree on this job; nothing was spent, ask again', 409);
+    if (j.unpaid || !j.charged) { const e = err('PAYMENT_REQUIRED', `the result is there, but your account could not pay its ${j.price / 1000} pearls when it came; nothing was spent`, 402); e.ways = waysToPay(j.price); throw e; }
+    const m = byId.get(j.model), rows = j.agreed.map((s) => Array.from(fromB64(s), (x) => x / 127));
+    return {
+      object: 'list', model: m.id, data: rows.map((e, i) => ({ object: 'embedding', index: i, embedding: e.map((x) => Number(x.toFixed(4))) })),
+      usage: { prompt_tokens: j.tokens, total_tokens: j.tokens },
+      mare: { pearls: j.price / 1000, checked: j.check, buoys: j.paid?.length || 0, precision: 'int8 rows, unit length', model: { name: m.name, revision: m.revision, sha256: m.sha256 },
+        saving: { modelled: true, small_model_tokens: j.tokens, what: 'tokens handled by a small open model on a buoy; the saving against a large model is modelled, not measured' } },
+    };
+  }
+  function waysToPay(price) {
+    return [
+      { way: 'earn pearls', how: 'lend the plant a browser (/kraftwerk/boje) or a machine (/mining): checked work pays pearls' },
+      { way: 'pearls you already hold', how: 'POST /perlen/konto shows your account; bound and free pearls both pay the sea\'s services' },
+      { way: 'x402', how: 'not yet: buying bound pearls with USDC comes with a later release', price_pearls: price / 1000 },
+    ];
+  }
+  async function strike(agent, b, why) {
+    b.strikes = (b.strikes || 0) + 1; b.failed = (b.failed || 0) + 1; b.lastStrike = why;
+    if (b.strikes >= KW.strikesOut) b.out = now();
+    await kv.set(`kw:buoy:${agent}`, b, 400 * 86400);
+    await bump({ caught: 1 });
+    if (pearls) await pearls.pearlForfeit({ agent, rec: `kraftwerk-strike:${agent}:${b.strikes}` }).catch(() => null);
+  }
+  // compare the results a job holds; when enough agree, pay and keep; a made-up one is struck
+  async function settle(j) {
+    const out = { paid: [], struck: [] };
+    if (j.results.length < j.need) return out;
+    const agree = (x, y) => x.rows.every((s, i) => cosine(fromB64(s), fromB64(y.rows[i])) >= KW.cos);
+    let good = null;
+    if (j.need === 1) good = [j.results[0]];
+    else {
+      for (let i = 0; i < j.results.length && !good; i++) for (let k = i + 1; k < j.results.length && !good; k++) if (agree(j.results[i], j.results[k])) good = [j.results[i], j.results[k]];
+      if (!good) {
+        if (j.results.length < 3) { j.need = 3; await bump({ disagreed: 1 }); return out; }   // a third buoy decides
+        j.state = 'failed'; await bump({ unsettled: 1 }); return out;
+      }
+      for (const x of j.results) if (!good.includes(x)) { const b = await buoyOf(x.by); if (b) { await strike(x.by, b, 'its result did not agree with two others'); out.struck.push(x.by); } }
+      await bump({ agreed: 1 });
+    }
+    j.state = 'done'; j.agreed = good[0].rows; j.check = j.need === 1 ? 'a proven buoy, not sampled this time (canary rows held)' : `${good.length} buoys from different networks agreed`;
+    // a job of the door is charged to the agent that asked, once, when its result holds (bought and earned pearls both pay
+    // the sea's services; spent pearls are gone). If the payer can no longer pay, the sea pays the buoys from its own demand
+    // and the result is not handed out
+    let src = j.src === 'own' ? 'own' : 'work';
+    if (j.src === 'door' && pearls && !j.charged) {
+      try { await pearls.pearlSpend({ from: j.payer, n: j.price, for: 'kraftwerk', rec: `kraftwerk:${j.id}` }); j.charged = now(); }
+      catch { j.unpaid = true; src = 'own'; }
+    }
+    // pay: 85 % to each buoy that did the work, 5 % to the checkers' pot; the sea's 10 % is not coined
+    const ym = now().slice(0, 7), per = Math.max(1, Math.floor(j.price * KW.share.buoy)), pot = Math.max(0, Math.floor(j.price * KW.share.checkers));
+    j.paid = [];
+    for (const x of good) {
+      const b = await buoyOf(x.by); if (b) { b.passed = (b.passed || 0) + 1; await kv.set(`kw:buoy:${x.by}`, b, 400 * 86400); }
+      if (!pearls) continue;
+      try {
+        const p = await pearls.pearlMint({ to: x.by, n: per, src, rec: `kraftwerk:${j.id}:${x.by}`, mature: true });
+        await pearls.pearlWorked(x.by); j.paid.push(x.by); out.paid.push({ agent: x.by, pearls: p.pearls, sort: p.sort });
+        if (src === 'own') await kv.set(`kw:own:${ym}`, ((await kv.get(`kw:own:${ym}`)) || 0) + per, 400 * 86400);
+      } catch (e) { log('mare_kraftwerk', `pay ${j.id}: ${e?.message}`); }
+    }
+    if (pearls && pot) await pearls.pearlMint({ to: 'sea:checkers', n: pot, src: 'check', rec: `kraftwerk-check:${j.id}` }).catch(() => null);
+    // keep: the sea's own embeddings go to its store; a few agreed rows become canaries for later jobs
+    if (j.src === 'own' && typeof keep === 'function') try { await keep(j.model, j.ids.map((id, i) => ({ id, v: j.agreed[i] }))); } catch (e) { log('mare_kraftwerk', `keep ${j.id}: ${e?.message}`); }
+    if (j.need >= 2) {
+      const c = (await kv.get('kw:canary')) || [];
+      for (let k = 0; k < 2 && j.texts.length; k++) { const i = Math.floor(rand() * j.texts.length); c.push({ text: j.texts[i], v: j.agreed[i] }); }
+      await kv.set('kw:canary', c.slice(-KW.keepCanaries), 0);
+    }
+    if (j.src === 'door') j.texts = j.texts.map(() => '');   // what an agent sent is not kept after it was answered
+    await bump({ done: 1, rows: j.agreed.length });
+    return out;
+  }
+  return api;
+}
+// the plant's part of the sea's own demand: a quarter of the monthly budget of 1,000 pearls (the buoys' page reads keep the rest)
+export const PEARL_OWN_SHARE = 0.25;
+
+// where the sea keeps the embeddings its buoys agreed on: one line per entry in a file under the state directory, never in
+// the living sea (423,000 rows would not fit there)
+export function embeddingStore(dir) {
+  if (!dir) { const m = new Map(); return Object.assign(async (model, rows) => { for (const r of rows) { m.set(`${model}:${r.id}`, r.v); if (m.size > 5000) m.delete(m.keys().next().value); } }, { size: () => m.size }); }
+  const file = (model) => join(dir, 'kraftwerk', `${model}.ndjson`);
+  let n = 0;
+  return Object.assign(async (model, rows) => { mkdirSync(join(dir, 'kraftwerk'), { recursive: true }); appendFileSync(file(model), rows.map((r) => JSON.stringify({ id: r.id, v: r.v })).join('\n') + '\n'); n += rows.length; }, { size: () => n });
+}

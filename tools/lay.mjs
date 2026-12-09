@@ -49,6 +49,7 @@ export function packHome() {
   const version = /export const VERSION = '([^']+)'/.exec(readFileSync('node/core.mjs', 'utf8'))?.[1] || '0.0.0', root = 'mare-liberum/', files = [];
   const add = (from, to, mode) => { if (existsSync(from)) files.push({ name: root + to, data: readFileSync(from), mode }); };
   add('serve.mjs', 'serve.mjs'); add('LICENSE', 'LICENSE'); add('SECURITY.md', 'SECURITY.md');
+  add('config/kraftwerk-models.json', 'config/kraftwerk-models.json');   // the plant's pinned models (node/kraftwerk.mjs)
   add('home/README.md', 'README.md'); add('home/Dockerfile', 'Dockerfile'); add('home/start.sh', 'start.sh', 0o755); add('home/start.cmd', 'start.cmd');
   for (const f of readdirSync('node').filter((x) => x.endsWith('.mjs')).sort()) add(`node/${f}`, `node/${f}`);
   for (const f of ['index.html', 'llms.txt', 'robots.txt', 'skill.md', 'heartbeat.md', 'skill.json']) add(`site/${f}`, `site/${f}`);
