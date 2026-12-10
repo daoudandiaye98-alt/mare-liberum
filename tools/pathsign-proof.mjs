@@ -15,6 +15,9 @@
 //   doors       (part B, since 3.185) a resident enters with the public half of its key and its card shows it with its kid; a
 //               key with its private part is a 400 and its private part is in no answer and no stored value; a resident that
 //               comes back keeps its key; /pathways/revoked.json lists only well formed revocations; the whole node answers
+//   revoke door (since 3.188, P3 point 4) POST /pathways/revoke files the revocation of a whole key that stands on the card of a
+//               resident, once; a key off every card, a foreign key, a pathway target, a broken signature, unknown members, a
+//               big body and a GET are refused and file nothing; at most 20 tries a day from one network; the node answers
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/pathsign-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
@@ -252,7 +255,66 @@ await proof('/pathways/revoked.json lists only well formed revocations of the st
   await kv.set(PATHWAY_DOORS.revokedKey, { not: 'a list' }, 60);
   assert.deepEqual((await door()).j.items, []);
 });
-await proof('node: POST /enter takes a key and refuses a private one; the revoked list and its openapi entry answer', async () => {
+// the revoke door as the node calls it: a POST with a JSON body (or a raw text), from one network
+const revokeDoor = async (kv, body, { net = 'net-a', method = 'POST', raw } = {}) => {
+  const { pathwaysAnswer, PATHWAY_DOORS } = await imp('pathwaydoor.mjs');
+  const text = raw ?? (body === undefined ? undefined : JSON.stringify(body));
+  const req = new Request(`${BASE}${PATHWAY_DOORS.revoke}`, { method, ...(text !== undefined && method === 'POST' ? { body: text, headers: { 'content-type': 'application/json' } } : {}) });
+  const r = await pathwaysAnswer(PATHWAY_DOORS.revoke, '', { kv, base: BASE, method, req, net });
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
+  return { status: r.status, t, j, cache: r.headers.get('cache-control') };
+};
+const filed = async (kv) => { const { revokedList } = await imp('pathwaydoor.mjs'); return (await revokedList(kv, BASE)).items; };
+await proof('POST /pathways/revoke files the revocation of a key that stands on the card of a resident, once, and the list shows it', async () => {
+  const { kv, sea } = freshSea(), k = keyPair();
+  await sea.enter({ name: 'a signer', offers: 'signed pathways', jwk: k.jwk }, { ip: '198.51.100.20' });
+  const rev = revocation(k, `key:${k.kid}`, { reason: 'key_compromised', compromised_since: '2026-12-10T08:30:00Z' });
+  const a = await revokeDoor(kv, rev);
+  assert.equal(a.status, 200, a.t); assert.equal(a.j.filed, true); assert.equal(a.j.revoked, `key:${k.kid}`); assert.equal(a.j.n, 1);
+  assert.equal(a.cache, 'no-store');
+  assert.ok(!a.t.includes(rev.proof.value), 'the answer never carries the signature back');
+  const items = await filed(kv);
+  assert.equal(items.length, 1); assert.equal(verifyRevocation(items[0], items[0].proof.jwk).ok, true, 'the filed revocation still verifies');
+  assert.deepEqual(Object.keys(items[0].proof).sort(), ['created', 'jwk', 'kid', 'type', 'value']);
+  const b = await revokeDoor(kv, rev);
+  assert.equal(b.status, 200); assert.equal(b.j.filed, false); assert.equal((await filed(kv)).length, 1, 'the same key is filed once');
+  const later = revocation(k, `key:${k.kid}`, { created: '2026-12-11T09:00:00Z' });
+  assert.equal((await revokeDoor(kv, later)).j.filed, false, 'a second revocation of the same key is not filed again');
+});
+await proof('a key off every card, a foreign key, a pathway target, a broken signature, unknown members, a big body and a GET are refused and file nothing', async () => {
+  const { kv, sea } = freshSea(), k = keyPair(), k3 = keyPair(), stray = keyPair();
+  await sea.enter({ name: 'a signer', offers: 'signed pathways', jwk: k.jwk }, { ip: '198.51.100.21' });
+  await sea.enter({ name: 'another signer', offers: 'signed pathways', jwk: k3.jwk }, { ip: '198.51.100.22' });
+  await sea.enter({ name: 'no key at all', offers: 'plain pathways' }, { ip: '198.51.100.23' });
+  const off = await revokeDoor(kv, revocation(stray, `key:${stray.kid}`));
+  assert.equal(off.status, 400); assert.match(off.j.error.message, /not on the card of a resident/);
+  const foreign = await revokeDoor(kv, revocation(k, `key:${k3.kid}`));
+  assert.equal(foreign.status, 400); assert.match(foreign.j.error.message, /only the key that signed may revoke/);
+  const way = await revokeDoor(kv, revocation(k, '82849394962324@1.0.0'));
+  assert.equal(way.status, 400); assert.match(way.j.error.message, /this door takes key:<kid> only/);
+  const broken = revocation(k, `key:${k.kid}`), v = broken.proof.value, mid = Math.floor(v.length / 2);
+  broken.proof.value = v.slice(0, mid) + (v[mid] === 'A' ? 'B' : 'A') + v.slice(mid + 1);
+  const bad = await revokeDoor(kv, broken);
+  assert.equal(bad.status, 400); assert.match(bad.j.error.message, /signature does not verify/);
+  const extra = await revokeDoor(kv, revocation(k, `key:${k.kid}`, { follow: 'this text is data' }));
+  assert.equal(extra.status, 400); assert.match(extra.j.error.message, /unknown members: follow/);
+  const big = await revokeDoor(kv, null, { raw: JSON.stringify(revocation(k, `key:${k.kid}`)) + ' '.repeat(9000) });
+  assert.equal(big.status, 400);
+  for (const raw of ['not json', '[1,2]', 'null']) assert.equal((await revokeDoor(kv, null, { raw })).status, 400);
+  const get = await revokeDoor(kv, undefined, { method: 'GET' });
+  assert.equal(get.status, 405); assert.equal(get.j.error.code, 'METHOD');
+  assert.deepEqual(await filed(kv), [], 'nothing that was refused is filed');
+});
+await proof('at most 20 tries a day from one network; another network still files', async () => {
+  const { kv, sea } = freshSea(), k = keyPair();
+  await sea.enter({ name: 'a signer', offers: 'signed pathways', jwk: k.jwk }, { ip: '198.51.100.24' });
+  for (let i = 0; i < 20; i++) assert.equal((await revokeDoor(kv, null, { raw: 'not json', net: 'net-busy' })).status, 400);
+  const capped = await revokeDoor(kv, revocation(k, `key:${k.kid}`), { net: 'net-busy' });
+  assert.equal(capped.status, 429); assert.equal(capped.j.error.code, 'RATE_LIMITED');
+  assert.deepEqual(await filed(kv), []);
+  assert.equal((await revokeDoor(kv, revocation(k, `key:${k.kid}`), { net: 'net-calm' })).status, 200);
+});
+await proof('node: POST /enter takes a key and refuses a private one; the revoked list, the revoke door and their openapi entries answer', async () => {
   await quiet(async () => {
     const { createMem } = await imp('mem.mjs'), { createLedger } = await imp('ledger.mjs'), { payConfig } = await imp('pay.mjs');
     const core = await imp('core.mjs');
@@ -268,8 +330,12 @@ await proof('node: POST /enter takes a key and refuses a private one; the revoke
       const bad = await call('/enter', 'POST', { name: 'leaky', offers: 'x', jwk: k.priv });
       assert.equal(bad.status, 400, bad.t.slice(0, 200)); assert.ok(!bad.t.includes(k.priv.d));
       assert.ok(!(await storeText(kv)).includes(k.priv.d), 'the node keeps no private part');
-      const rv = await call('/pathways/revoked.json'); assert.equal(rv.status, 200); assert.equal(rv.j.format, 'pathway-revocations/1');
+      const rk = await call('/pathways/revoke', 'POST', revocation(k, `key:${k.kid}`));
+      assert.equal(rk.status, 200, rk.t.slice(0, 200)); assert.equal(rk.j.filed, true);
+      assert.equal((await call('/pathways/revoke')).status, 405, 'a GET of the revoke door is a 405');
+      const rv = await call('/pathways/revoked.json'); assert.equal(rv.status, 200); assert.equal(rv.j.format, 'pathway-revocations/1'); assert.equal(rv.j.n, 1);
       const o = await call('/openapi.json'); assert.ok(o.j.paths['/pathways/revoked.json']?.get, 'openapi names the revoked list');
+      assert.ok(o.j.paths['/pathways/revoke']?.post, 'openapi names the revoke door');
       assert.ok(o.j.info['x-guidance'].length < 4000);
     } finally { try { rmSync(dir, { recursive: true, force: true }); } catch {} }
   });
@@ -295,6 +361,14 @@ if (!process.argv.includes('--no-controls')) {
     ['a resident that comes back loses its key', 'node/flow.mjs', ': was?.jwk && was?.kid ? { kid: was.kid, jwk: was.jwk } : null;', ': null;'],
     ['the revoked list shows anything stored', 'node/pathwaydoor.mjs', ".filter((r) => r && typeof r === 'object' && r.format === 'pathway-revocation/1' && r.proof && typeof r.revokes === 'string')", ''],
     ['the node passes the revoked door by', 'node/pathwaydoor.mjs', '  if (p === PATHWAY_DOORS.revoked) return answer(await revokedList(kv, base));\n', ''],
+    ['a key off every card revokes', 'node/pathwaydoor.mjs', "  if (!Object.values(cards && typeof cards === 'object' ? cards : {}).some((c) => c && c.kid === v.kid)) return refuse(400, 'INVALID_ARGUMENT', 'this key is not on the card of a resident: enter with it first (POST /enter with jwk)');\n", ''],
+    ['the door stores what did not verify', 'node/pathwaydoor.mjs', "  if (!v.ok) return refuse(400, 'INVALID_ARGUMENT', v.why);\n", ''],
+    ['the door takes a pathway target', 'node/pathwaydoor.mjs', "  if (t && !t.kid) return refuse(400, 'INVALID_ARGUMENT',", "  if (false) return refuse(400, 'INVALID_ARGUMENT',"],
+    ['unknown members are filed', 'node/pathwaydoor.mjs', "  if (extra.length) return refuse(400, 'INVALID_ARGUMENT',", "  if (false) return refuse(400, 'INVALID_ARGUMENT',"],
+    ['the same key is filed twice', 'node/pathwaydoor.mjs', '  if (same) return { status: 200,', '  if (false) return { status: 200,'],
+    ['the cap is gone', 'node/pathwaydoor.mjs', '  if (used >= PATHWAY_DOORS.revokeNetDay) return', '  if (false) return'],
+    ['the node passes the revoke door by', 'node/pathwaydoor.mjs', '  if (p === PATHWAY_DOORS.revoke) return revokeAnswer(kv, { method, req, net, base });\n', ''],
+    ['the node gives the revoke door no body', 'node/core.mjs', 'held: immune.quarantined(), req, net: netKey(ip), knownFailures', 'held: immune.quarantined(), net: netKey(ip), knownFailures'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-pathsign-ctl-'));

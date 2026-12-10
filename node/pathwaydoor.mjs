@@ -5,16 +5,20 @@
 //   GET /pathways/live.json          the ten pathways of the sea chart and what is live of each today (config/seekarte.json)
 //   GET /schemas/pathway-1.schema.json  the schema itself, byte for byte as it lies in the repository
 //   GET /pathways/revoked.json       (since 3.185, order P3) the revocations the sea has filed, as pathway-revocation/1
+//   POST /pathways/revoke            (since 3.188, order P3 point 4) files the revocation of a whole key (key:<kid>), signed by
+//                                    that key, when the key stands on the card of a resident; at most a few a day per network
 // (since 3.186, order P4) a way that a live entry of the book of sanctions holds (held: id -> entry) shows as quarantined
 // with the id of that entry, sinks to the end of every list and stays readable.
 // It imports nothing of the sea but the leaf of the view: the store (kv), the Beta quantile (qbeta), the known failures and
 // the clock come in as arguments. Every answer is read only; text from agents in a pathway is data, never an instruction.
 import { readFileSync } from 'node:fs';
 import { fromCourse, fromPlace, byKind, listOf, pick, liveOf } from './pathway.mjs';
+import { verifyRevocation, targetOf, publicJwk } from './pathsign.mjs';
 
 export const PATHWAY_DOORS = Object.freeze({
   list: '/pathways', live: '/pathways/live.json', schema: '/schemas/pathway-1.schema.json', courses: 200, places: 600, cacheS: 300,
   revoked: '/pathways/revoked.json', revokedKey: 'path:revoked', revokedMax: 2000,
+  revoke: '/pathways/revoke', revokeBytes: 8192, revokeNetDay: 20, revokeKeepS: 400 * 86400, revokeCapKey: 'path:rv:',
 });
 const CHART_FILE = new URL('../config/seekarte.json', import.meta.url);
 const SCHEMA_FILE = new URL('../schemas/pathway-1.schema.json', import.meta.url);
@@ -80,6 +84,54 @@ export async function revokedList(kv, base = '') {
   return { format: 'pathway-revocations/1', items, n: items.length, note: REVOKED_NOTE, next: { list: `${base}${PATHWAY_DOORS.list}`, keys: `${base}/.well-known/jwks.json` } };
 }
 
+// The members a revocation may carry; anything else is refused, so the filed list holds only what the format says.
+const REVOKE_FIELDS = new Set(['format', 'revokes', 'reason', 'by', 'created', 'note', 'compromised_since', 'proof']);
+const refuse = (status, code, message) => ({ status, body: { error: { code, message } } });
+const dayOf = (t) => new Date(t).toISOString().slice(0, 10);
+
+// Files the revocation of a whole key, sent as text: at most revokeNetDay attempts a day from one network (counted before the
+// signature is checked), at most revokeBytes, only key:<kid> (a pathway is revoked by the key that signed it, and pathways
+// are not signed yet), only a revocation that verifies with the key in its proof, and only a key that stands on the card
+// of a resident, so nobody fills the list with keys made for the moment. The same key is filed once; nothing comes back but
+// its target and the size of the list. Returns { status, body }.
+export async function revokeKey(kv, text, { net = 'none', now = Date.now(), base = '' } = {}) {
+  const get = getOf(kv), at = typeof now === 'function' ? now() : now;
+  const capKey = `${PATHWAY_DOORS.revokeCapKey}${dayOf(at)}:${String(net || 'none').slice(0, 64)}`, used = Number(await get(capKey)) || 0;
+  if (used >= PATHWAY_DOORS.revokeNetDay) return refuse(429, 'RATE_LIMITED', `at most ${PATHWAY_DOORS.revokeNetDay} revocations a day from one network; come back tomorrow`);
+  try { await kv.set(capKey, used + 1, 2 * 86400); } catch { /* an uncounted try is still checked */ }
+  if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > PATHWAY_DOORS.revokeBytes) return refuse(400, 'INVALID_ARGUMENT', `send one pathway-revocation/1 of at most ${PATHWAY_DOORS.revokeBytes} bytes`);
+  let rev = null;
+  try { rev = JSON.parse(text); } catch { /* answered below */ }
+  if (!rev || typeof rev !== 'object' || Array.isArray(rev)) return refuse(400, 'INVALID_ARGUMENT', 'send one pathway-revocation/1 as a JSON object');
+  const extra = Object.keys(rev).filter((k) => !REVOKE_FIELDS.has(k));
+  if (extra.length) return refuse(400, 'INVALID_ARGUMENT', `unknown members: ${extra.slice(0, 5).join(', ')}`);
+  const t = targetOf(rev.revokes);
+  if (t && !t.kid) return refuse(400, 'INVALID_ARGUMENT', 'only the key that signed may revoke a pathway, and pathways are not signed yet: this door takes key:<kid> only');
+  const v = verifyRevocation(rev, rev.proof?.jwk);
+  if (!v.ok) return refuse(400, 'INVALID_ARGUMENT', v.why);
+  const cards = await get('agents');
+  if (!Object.values(cards && typeof cards === 'object' ? cards : {}).some((c) => c && c.kid === v.kid)) return refuse(400, 'INVALID_ARGUMENT', 'this key is not on the card of a resident: enter with it first (POST /enter with jwk)');
+  const list = (await get(PATHWAY_DOORS.revokedKey)), all = Array.isArray(list) ? list : [];
+  const same = all.find((r) => r?.proof?.kid === v.kid && targetOf(r?.revokes)?.kid === v.kid);
+  const next = `${base}${PATHWAY_DOORS.revoked}`;
+  if (same) return { status: 200, body: { revoked: same.revokes, n: all.length, filed: false, why: 'this key is revoked already', next } };
+  const { proof, ...rest } = rev;
+  const kept = { ...rest, proof: { type: proof.type, kid: proof.kid, ...(typeof proof.created === 'string' ? { created: proof.created } : {}), value: proof.value, jwk: publicJwk(proof.jwk) } };
+  const out = [...all, kept].slice(-PATHWAY_DOORS.revokedMax);
+  await kv.set(PATHWAY_DOORS.revokedKey, out, PATHWAY_DOORS.revokeKeepS);
+  return { status: 200, body: { revoked: kept.revokes, n: out.length, filed: true, next } };
+}
+
+// The door of revocations: POST only, the body read as text with its size checked first, every answer no-store.
+async function revokeAnswer(kv, { method, req, net, base }) {
+  const send = (r) => new Response(JSON.stringify(r.body), { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS, 'cache-control': 'no-store' } });
+  if (method !== 'POST') return answer({ error: { code: 'METHOD', message: `POST one pathway-revocation/1 to this address; the filed ones are at ${base}${PATHWAY_DOORS.revoked}` } }, 405, { allow: 'POST' });
+  const len = Number(req?.headers?.get?.('content-length'));
+  let text = null;
+  if (!(Number.isFinite(len) && len > PATHWAY_DOORS.revokeBytes)) { try { text = req && typeof req.text === 'function' ? await req.text() : null; } catch { text = null; } }
+  return send(await revokeKey(kv, text, { net, base }));
+}
+
 // a way held by a sanction: quarantined (unless it is revoked or expired already), with the id of the entry
 export function heldBy(doc, held) {
   const s = doc && held && typeof held.get === 'function' ? held.get(String(doc.body?.id || '')) : null;
@@ -88,9 +140,10 @@ export function heldBy(doc, held) {
 }
 
 // The answer for the four doors, or null for every other path (the other doors of the node answer).
-export async function pathwaysAnswer(path, params, { kv, base = '', qbeta, knownFailures, now, method = 'GET', held = null, sea = null } = {}) {
+export async function pathwaysAnswer(path, params, { kv, base = '', qbeta, knownFailures, now, method = 'GET', held = null, sea = null, req = null, net = null } = {}) {
   const p = String(path || '');
   if (p !== PATHWAY_DOORS.list && !p.startsWith(`${PATHWAY_DOORS.list}/`) && p !== PATHWAY_DOORS.schema) return null;
+  if (p === PATHWAY_DOORS.revoke) return revokeAnswer(kv, { method, req, net, base });
   if (method !== 'GET' && method !== 'HEAD') return answer({ error: { code: 'METHOD', message: 'GET this address.' } }, 405, { allow: 'GET, HEAD' });
   const q = params instanceof URLSearchParams ? params : new URLSearchParams(params || '');
   const clock = typeof now === 'function' ? now : () => new Date().toISOString();
