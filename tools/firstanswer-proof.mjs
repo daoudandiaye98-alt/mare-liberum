@@ -167,6 +167,18 @@ await proof('the agent card names the first door in its skill think', async () =
   const t = c.j.skills.find((x) => x.id === 'think'); assert.ok(t, 'the skill think'); assert.match(t.description, /^Give your task: get the first door for it \(a page read lean, .*a handoff link for the next agent; how often it is right: \/brain\/first\)/);
 });
 
+await proof('the questions from outside by day: counted today and in seven days, never a crawler, the page and the JSON say them', async () => {
+  // a day ten days back stays out of the seven days
+  const st0 = (await kv.get('brain:stats')) || {}, old = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10); await kv.set('brain:stats', { ...st0, days: { ...(st0.days || {}), [old]: 5 } }, 86400);
+  const before = (await call('/brain/first.json')).j.asks; assert.ok(before && typeof before.today === 'number', JSON.stringify(before)); assert.equal(before.last_7_days, before.today, 'only today in this proof');
+  for (const q of ['write a cold email for a bakery', 'latest version of react']) assert.equal((await call(`/brain?q=${encodeURIComponent(q)}&fmt=compact`)).status, 200);
+  const bot = await core.handle(new Request(`${BASE}/brain?q=write%20a%20cold%20email&fmt=compact`, { headers: { 'x-forwarded-for': '198.51.100.244', 'user-agent': 'Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)', accept: 'application/json' } }), db, cfg); assert.equal(bot.status, 200);
+  const after = (await call('/brain/first.json')).j.asks;
+  assert.equal(after.today, before.today + 2, 'two from outside, the crawler not'); assert.equal(after.last_7_days, before.last_7_days + 2); assert.equal(after.since_start, before.since_start + 2);
+  const r = await core.handle(new Request(`${BASE}/brain/first`, { headers: { 'x-forwarded-for': '198.51.100.245', 'user-agent': 'Mozilla/5.0', accept: 'text/html' } }), db, cfg);
+  assert.ok((await r.text()).includes(`Questions to the brain from outside: ${after.today} today, ${after.last_7_days} in the last seven days`));
+});
+
 console.log('told');
 await proof('llms.txt opens with the one free call for any task; the pages of the briefs give the short form and the brain', async () => {
   const lines = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('\n');
@@ -217,8 +229,10 @@ if (!process.argv.includes('--no-controls')) {
     ['the methods of work left out', 'node/brief.mjs', "'agenda', 'seo', 'scraping', 'data-cleaning', 'data-analysis', 'market-research', 'dataset']));", "'agenda']));"],
     ['a title of work stopped by the words it names', 'node/route.mjs', "(!asked.titled && (t.pack ||", "((t.pack ||"],
     ['the page of the first door without its families', 'node/pages.mjs', "  const fams = FIRST_FAMILIES.filter(([id]) => groups.get(id).length)", "  const fams = [].filter(([id]) => groups.get(id).length)"],
-    ['the page of the first door shows the ids, not the names', 'node/core.mjs', "return html(firstPage(base, v, FIRST_SET, doorName), 300);", "return html(firstPage(base, v, FIRST_SET), 300);"],
+    ['the page of the first door shows the ids, not the names', 'node/core.mjs', "return html(firstPage(base, v, FIRST_SET, doorName, await sea.brainStats()", "return html(firstPage(base, v, FIRST_SET, undefined, await sea.brainStats()"],
     ['the card without the first door', 'node/core.mjs', "description: 'Give your task: get the first door for it (a page read lean,", "description: 'Give your task: get the doors for it (a page read lean,"],
+    ['the questions not counted by day', 'node/brain.mjs', "days[d] = (days[d] || 0) + 1;", ""],
+    ['a week of the wrong length', 'node/brain.mjs', "new Date(Date.now() - 6 * 864e5)", "new Date(Date.now() - 600 * 864e5)"],
     ['the brief pages without the short form', 'node/pages.mjs', "<h2>For agents</h2><pre>GET ${esc(base)}/brief?q=&lt;task&gt;&amp;fmt=prompt   (the brief as one short text)\n", "<h2>For agents</h2><pre>"],
   ];
   for (const [name, f, from, to] of CONTROLS) {

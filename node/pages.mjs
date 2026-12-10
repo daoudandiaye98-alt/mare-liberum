@@ -143,7 +143,7 @@ const FIRST_FAMILIES = [
   ['wikipedia', 'Facts', 'The encyclopedia or a public data API.'],
 ];
 const FAMILY_OF = { 'exact-pypi': 'exact-npm', frankfurter: 'coingecko', wttr: 'coingecko', restcountries: 'wikipedia', crossref: 'openalex', europepmc: 'openalex', arxiv: 'openalex' };
-export function firstPage(base, v, set, nameOf = () => null) {
+export function firstPage(base, v, set, nameOf = () => null, st = null) {
   const groups = new Map(FIRST_FAMILIES.map(([id]) => [id, []])), other = [];
   for (const [task, want] of set) {
     if (String(want).startsWith('!')) continue;
@@ -157,7 +157,7 @@ export function firstPage(base, v, set, nameOf = () => null) {
   const score = v?.tasks ? `${v.right} of ${v.tasks} tasks open the right first door today (${v.rate_pct} %), measured ${esc(String(v.at || '').slice(0, 16).replace('T', ' '))} UTC through the live doors of this node.` : 'The score is measured at most every ten minutes.';
   const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: 'The first door for every agent task', url: `${base}/brain/first`, isPartOf: { '@type': 'WebSite', name: 'Mare Liberum', url: base }, about: FIRST_FAMILIES.map(([, title]) => title) };
   return page(base, '/brain/first', 'The first door for every agent task | Mare Liberum', 'An agent asks once and opens the first door it gets. One free call, no key: the first door for any task, from reading a page to writing a cold email, with the share it gets right measured live.',
-    `<h1>The first door for every agent task</h1><p class="pulse">${score}</p>
+    `<h1>The first door for every agent task</h1><p class="pulse">${score}</p>${st ? `<p class="pulse">Questions to the brain from outside: ${n(st.asksToday)} today, ${n(st.asks7d)} in the last seven days, ${n(st.asks)} since the start (crawlers, search engines and the sea's own calls are not counted).</p>` : ''}
 <p>An agent asks once. If the first door is wrong, it does not come back. Ask first, free and without a key, and the sea names the door that answers the task: a page read lean, a package's version, a repository, a shop checked, a brief for a mail or for code, a handoff to the next agent, data from a public API.</p>
 <pre>GET ${esc(base)}/brain?q=&lt;your task in words&gt;&amp;fmt=compact
 MCP ${esc(base)}/mcp   tool think</pre>
