@@ -21,7 +21,7 @@ import { egress, netKey } from './guard.mjs';
 import { asideStats } from './aside.mjs';
 // (since 3.186, order P4) the book of sanctions: entries of the policy (field sanctions) rest writes, ban keys, hosts and
 // networks, and take quarantined ways out of the answers of think; the book itself is a leaf (node/sanctions.mjs)
-import { entriesOf, restingOf, quarantinedOf, bannedOf, appealsOf, SANCTION } from './sanctions.mjs';
+import { entriesOf, restingOf, quarantinedOf, bannedOf, appealsOf, statusOf, SANCTION } from './sanctions.mjs';
 import { thumbprint } from './pathsign.mjs';
 
 const POLICY_KEY = 'immune:policy', REPORTS_KEY = 'immune:reports';
@@ -368,6 +368,18 @@ export function createImmune({ now = () => Date.now() } = {}) {
     return { reported: true, note: 'thank you. A person reads every report; unlawful content is taken out, attackers are asked to stay away. Works are also hidden after three reports of their own (rate_work).' };
   }
 
+  // (since 3.190, order P4) the book of sanctions in numbers: the entries in force by level and how many ended within the
+  // days the book still shows them. Who and why stand only in the book itself, never here.
+  function bookCount() {
+    const t = now(), keep = t - SANCTION.days.ended * 86400_000, byLevel = Object.fromEntries(SANCTION.levels.map((l) => [l, 0]));
+    let inForce = 0, ended = 0;
+    for (const e of policy.sanctions) {
+      const st = statusOf(e, t, appeals.get(e.id) ?? null);
+      if (st.status === 'active') { inForce++; byLevel[e.level]++; } else if ((Date.parse(st.ended) || 0) >= keep) ended++;
+    }
+    return { inForce, byLevel, ended, book: `${base}${SANCTION.book}` };
+  }
+
   async function status() {
     let open = null; if (kv) { try { const cur = await kv.get(REPORTS_KEY); open = Array.isArray(cur) ? cur.length : 0; } catch {} }
     const pace = policy.pace || (policy.mode === 'shelter' ? SHELTER_PACE : PACE);
@@ -375,6 +387,7 @@ export function createImmune({ now = () => Date.now() } = {}) {
       mode: policy.mode, note: policy.note || undefined, doorsAtRest: policy.rest,
       harboursHeld: policy.harbours.size ? { atRest: [...policy.harbours.values()].filter((x) => x.do === 'rest').length, closed: [...policy.harbours.values()].filter((x) => x.do === 'close').length } : undefined,
       askedToStayAway: { byTheOperator: policy.banned, restingNow: [...resting.values()].filter((r) => r.until > now()).length },
+      sanctions: bookCount(),
       pace: { requestsPerMinutePerAddress: pace.perMinute, burst: pace.burst, readsPerMinutePerSite: SITE_PACE.perMinute },
       since, counted: { ...count }, reportsKept: open, pagesReadBeside: { ...asideStats },
       wayOut: egress(), policy: { from: store ? 'database' : 'defaults', read: loaded, error: failed || undefined, everySeconds: store ? 30 : undefined },

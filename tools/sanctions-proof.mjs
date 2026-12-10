@@ -14,6 +14,8 @@
 //               (since 3.189) the lists of paths leave it out too, and the lighthouse never draws, shows or lights it
 //   doors       the node answers GET /sanctions.json and names it in /openapi.json; a held way shows as quarantined with the
 //               id of its entry in /pathways/<id>.json and sinks to the end of the list
+//   count       (since 3.190) /immune.json (field sanctions) and /security count the entries in force by level and those
+//               ended within 90 days, and name no subject, no reason and no entry
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/sanctions-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
@@ -257,6 +259,25 @@ await proof('a host banned in the book is not carried in a link', async () => {
   await assert.rejects(api.note({ text: 'see https://shop.evil.example/login for the price' }, { ip: '198.51.100.8' }), (e) => e.status === 403 && /san_host000001/.test(e.message));
   assert.ok(await api.note({ text: 'see https://good.example/ for the price' }, { ip: '198.51.100.8' }));
 });
+await proof('the immune system counts the book by level for /immune.json and /security: in force, ended within 90 days, and never who or why', async () => {
+  const k = keyPair();
+  const { im, tick } = mkImmune({ sanctions: [entry(), entry({ id: 'san_rest000001', subject: { agent: AGENT }, level: 'rest', decided_by: 'operator', until: at(10), rule: 'S5.3', why: 'confirmed its own ways from many networks' }),
+    entry({ id: 'san_key0000001', subject: { kid: k.kid }, level: 'ban', decided_by: 'operator', until: null }),
+    entry({ id: 'san_warn000001', subject: { pathway: 'ffffffffffffff' }, level: 'warning' }),
+    entry({ id: 'san_warn000002', subject: { pathway: 'eeeeeeeeeeeeee' }, level: 'warning', from: at(-35) }),
+    entry({ id: 'san_warn000003', subject: { pathway: 'dddddddddddddd' }, level: 'warning', from: at(-200) })] });
+  const st = await im.status();
+  assert.deepEqual(st.sanctions, { inForce: 4, byLevel: { warning: 1, quarantine: 1, rest: 1, ban: 1 }, ended: 1, book: '/sanctions.json' });
+  assert.doesNotMatch(JSON.stringify(st), new RegExp(`${WAY}|abcdefghjkmn|${k.kid}|wallet phrase|san_`), 'the status names no subject, no reason and no entry');
+  const { securityPage } = await imp('pages.mjs');
+  const page = securityPage('https://sea.test', st);
+  assert.match(page, /<tr><td>Book of sanctions<\/td><td>4 in force \(1 warning · 1 quarantine · 1 rest · 1 ban\) · 1 ended in the last 90 days · <a href="\/sanctions\.json">/);
+  tick(15);
+  assert.deepEqual((await im.status()).sanctions, { inForce: 2, byLevel: { warning: 1, quarantine: 0, rest: 0, ban: 1 }, ended: 3, book: '/sanctions.json' }, 'after 15 days the quarantine and the rest have ended');
+  const { im: empty } = mkImmune({});
+  assert.deepEqual((await empty.status()).sanctions, { inForce: 0, byLevel: { warning: 0, quarantine: 0, rest: 0, ban: 0 }, ended: 0, book: '/sanctions.json' }, 'an empty book says so');
+  assert.match(securityPage('https://sea.test', await empty.status()), /<tr><td>Book of sanctions<\/td><td>0 in force/);
+});
 await proof('think leaves out a way in quarantine and its course; the rest of the answer stays', async () => {
   const { im, tick } = mkImmune({ sanctions: [entry()] });
   const api = im.shield(fakeApi());
@@ -336,6 +357,8 @@ await proof('node: GET /sanctions.json answers the book of the policy, /openapi.
       assert.deepEqual(validSanction(b.j.items[0]), []);
       const o = await call('/openapi.json'); assert.ok(o.j.paths['/sanctions.json']?.get, 'openapi names the book');
       assert.ok(o.j.info['x-guidance'].length < 4000);
+      const im2 = await call('/immune.json'); assert.equal(im2.status, 200); assert.equal(im2.j.sanctions.inForce, 1); assert.equal(im2.j.sanctions.byLevel.quarantine, 1); assert.match(im2.j.sanctions.book, /\/sanctions\.json$/);
+      const sec = await call('/security'); assert.equal(sec.status, 200); assert.match(sec.t, /Book of sanctions<\/td><td>1 in force \(0 warning · 1 quarantine · 0 rest · 0 ban\)/);
     } finally { immune.set(null); try { rmSync(dir, { recursive: true, force: true }); } catch {} }
   });
 });
@@ -370,6 +393,10 @@ if (!process.argv.includes('--no-controls')) {
     ['the lighthouse ignores the book', 'node/lighthouse.mjs', "return held && held.size ? list.filter((x) => !held.has(String(x?.c?.id || '').slice(0, 14))) : list; };", 'return list; };'],
     ['the view ignores the book', 'node/pathwaydoor.mjs', 'const doc = m ? heldBy(await pathwayOne(kv, m[1], h), held) : null;', 'const doc = m ? await pathwayOne(kv, m[1], h) : null;'],
     ['the list ignores the book', 'node/pathwaydoor.mjs', 'const docs = (await pathwaysAll(kv, h)).map((d) => heldBy(d, held));', 'const docs = await pathwaysAll(kv, h);'],
+    ['the immune system does not count the book', 'node/immune.mjs', '      sanctions: bookCount(),\n', ''],
+    ['the count keeps ended entries forever', 'node/immune.mjs', 'else if ((Date.parse(st.ended) || 0) >= keep) ended++;', 'else ended++;'],
+    ['the count takes ended entries for entries in force', 'node/immune.mjs', "if (st.status === 'active') { inForce++; byLevel[e.level]++; }", '{ inForce++; byLevel[e.level]++; } if (false) {}'],
+    ['the security page leaves the book out', 'node/pages.mjs', '${s.sanctions ? `<tr><td>Book of sanctions</td>', '${false ? `<tr><td>Book of sanctions</td>'],
     ['the node passes the book by', 'node/core.mjs', '    { const sb = await sanctionsAnswer(path, { list: immune.sanctions, kv: cfg.kv || db.kv, attest: attestOf(), base, method: req.method }); if (sb) return sb; }\n', ''],
   ];
   for (const [name, f, from, to] of CONTROLS) {
