@@ -722,6 +722,7 @@ export function securityPage(base, s = {}) {
 <tr><td>Mode</td><td><b>${esc(modeLine)}</b>${s.note ? ` — ${esc(s.note)}` : ''}</td></tr>
 <tr><td>Doors at rest</td><td>${s.doorsAtRest?.length ? esc(s.doorsAtRest.join(', ')) : 'none'}</td></tr>
 <tr><td>Asked to stay away</td><td>${n(s.askedToStayAway?.byTheOperator)} by the operator · ${n(s.askedToStayAway?.restingNow)} resting after probes or floods</td></tr>
+${s.sanctions ? `<tr><td>Book of sanctions</td><td>${n(s.sanctions.inForce)} in force (${Object.entries(s.sanctions.byLevel || {}).map(([l, k]) => `${n(k)} ${esc(l)}`).join(' · ')}) · ${n(s.sanctions.ended)} ended in the last 90 days · <a href="/sanctions.json">the open book</a>, each entry with rule, evidence, dates and the way to object</td></tr>` : ''}
 <tr><td>Since ${esc(String(s.since || '').slice(0, 16).replace('T', ' '))} UTC</td><td>${n(c.probes)} probes for secrets · ${n(c.flooded)} requests over the pace · ${n(c.secrets)} leaked keys stopped · ${n(c.commands)} commands to readers refused · ${n(c.cleaned)} texts cleaned of hidden characters</td></tr>
 <tr><td>Way out</td><td>${s.wayOut?.on ? 'guarded' : 'not guarded on this node'} · ${n(s.wayOut?.refused)} calls to inner addresses refused</td></tr>
 <tr><td>Reports kept</td><td>${n(s.reportsKept)}</td></tr>
