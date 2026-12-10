@@ -101,6 +101,7 @@ export const FIRST_SET = Object.freeze([
   ['Clean or prepare data', 'sea-brief', ''],
   ['Make a decision or compare options', 'sea-brief', ''],
   ['Publish a dataset', 'sea-brief', ''],
+  ['Product description or listing', 'sea-brief', ''],
   ['clean this csv and remove duplicate rows', 'sea-brief', ''],
   ['market research for yoga studios in Cologne', 'sea-brief', ''],
   ['improve the SEO of my bakery website', 'sea-brief', ''],
