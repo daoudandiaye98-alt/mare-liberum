@@ -10,6 +10,7 @@ import { ORG } from './seo.mjs';
 import { KIND_ORDER } from './gauge.mjs';
 import { SAVE, TOKEN_PRICE, TOKEN_RATIO, MEASURED, perReuse, scenario, savingsOf } from './areas.mjs';
 import { createTally } from './worktally.mjs';
+import { createHmac, randomBytes } from 'node:crypto';
 
 export const OPEN = { days: 14, csvDays: 40, memoMs: 60_000, toolKeys: 80 };
 export const LICENSE = 'https://creativecommons.org/publicdomain/zero/1.0/';
@@ -46,7 +47,8 @@ export const COSTS = [{ what: 'the server: one Hetzner CX23 (2 vCPU, 4 GB) behin
 // then the page says how long this node has run it. No day is written before it happened.
 const REPO = 'https://github.com/daoudandiaye98-alt/mare-liberum';
 export const RELEASES = [
-  ['3.194.0', null, null, 'the start: /start (also /start.md and /start.json) meets an agent where it stands, by what it may decide on its own: the first step, what it may do here without asking its person, what needs its person, what the sea keeps (and post=no), the step for each kind of agent, the measured calculation for its person (a median task 5,315 tokens through the sea against over 227,167 with raw HTML: about 42 such tasks instead of 1 on a token limit, with its limits said) and what an agent with a budget may buy on its own; llms.txt, the ask-first skill and /install name it; reading it counts no working session'],
+  ['3.195.0', null, null, 'who comes back: a caller of the day counts as returning when the same network and client family opened a working session on one of the 7 days before; the node keeps a short keyed hash of network and family for 8 days on its own disk, never in the database, the key changes every 30 days and the one before is kept so no day is forgotten; hosted networks are left out; /open.json names returningToday, the days\' returning and the rule; the Datenschutz says so'],
+  ['3.194.0', '2026-12-10T22:21:35+01:00', 238, 'the start: /start (also /start.md and /start.json) meets an agent where it stands, by what it may decide on its own: the first step, what it may do here without asking its person, what needs its person, what the sea keeps (and post=no), the step for each kind of agent, the measured calculation for its person (a median task 5,315 tokens through the sea against over 227,167 with raw HTML: about 42 such tasks instead of 1 on a token limit, with its limits said) and what an agent with a budget may buy on its own; llms.txt, the ask-first skill and /install name it; reading it counts no working session'],
   ['3.193.1', '2026-12-10T20:31:13+01:00', 237, 'the ask-first skill at its short address: /skills/ask-first/SKILL.md answers as a document of its own (it was read as the Markdown twin of a page that does not exist and gave 404); the proof of the ask-first step checks the address, both copies and the first place in the index'],
   ['3.193.0', '2026-12-10T20:05:27+01:00', 236, 'the first step, one step away: at the open door /mcp the names agents bring from other doors answer (find_tools and call_tool of the lean door, brain for think; on 10 Dec 20 of 103 calls named a tool the door did not have), without standing in its tool list and never at the app door; /install, /install.json and /install.txt begin with the line that makes the sea the first step of every task and give one link or block for Claude, ChatGPT, Cursor, VS Code, Claude Code (plugin) and Gemini CLI; the ask-first skill stands first in /.well-known/agent-skills/ and at /skills/ask-first/SKILL.md (skills/ask-first and site/ask-first.md, the same bytes), linked from /install'],
   ['3.192.0', '2026-12-10T19:05:28+01:00', 235, "the board of free tasks (GET /tasks.json, order of 10 Dec 2026, budget zero): confirm an unproven pathway, walk a course of the lighthouse, measure a price of the watch again, find a place for a need the sea could not answer, each with its steps and an end the sea checks itself; nothing on it is paid or promised, reading it counts no working session; and the small clients for npm (clients/js, mare-liberum 0.1.0) and PyPI (mare-liberum 0.2.0): the brain first, then the report, setup files for Cursor, VS Code and Claude Code, their callers counted, never as the sea's own"],
@@ -336,7 +338,7 @@ export const STARTED = new Date().toISOString();
 // undercount (until 3.160 a Map stopped at 100,000). perNet: the sessions one network opens a day; hostedPerNet: the same for
 // a network a hosted assistant publishes as its own (config/hosted-ranges.json), counted by the session ids this node issued;
 // names: how many client names of the day are kept to tell the family (beyond it the family comes from the program's name)
-export const WORK = { perNet: 3, hostedPerNet: 10_000, names: 200_000 };
+export const WORK = { perNet: 3, hostedPerNet: 10_000, names: 200_000, returnDays: 7, returnCap: 50_000, saltDays: 30 };
 // the steps the number to steer by is read against on /open.json (work.ladder): reached or not, never a forecast
 export const WORK_LADDER = [100, 1_000, 10_000, 100_000, 1_000_000, 5_000_000];
 export const FAMILIES = [
@@ -359,6 +361,7 @@ export const WORK_TEXT = {
   how: 'A caller is told apart by its network (an IPv4 address or an IPv6 /64) and the family of its client, salted with a secret the node never writes down and kept in memory for the day only; at most 3 working sessions count for one network a day. Since 3.161 the open MCP door (/mcp, /mcp/lean) and the gateway (/mcp/gateway) issue a session id at initialize (Mcp-Session-Id, signed by this node for one day); a client that sends it back is one session, whatever its network. An id this node did not sign is not trusted. Only the counts are written.',
   hosted: 'Hosted clients (claude.ai, ChatGPT and other apps) reach the sea from a few shared addresses under one program name. From the networks a provider publishes as its own outgoing addresses (config/hosted-ranges.json, with source and date), every session id this node issued counts as its own session, up to 10,000 a network a day; from any other network the limit stays 3. A hosted client that sends no session id back still falls into few sessions: for it the count is a floor.',
   caveat: 'Runs the operator schedules from an assistant (Claude at the app door every morning) may be counted until they carry the sea\'s own marker; nothing is guessed to take them out. A restart of the node during a day can count a caller twice that day, and its session ids from before the restart are no longer known.',
+  returning: 'Since 3.195: a caller of the day counts as returning when the same network and client family opened a working session on one of the 7 days before. For that the node keeps, on its own disk and never in the database, a short keyed hash of network and family for 8 days; the key is drawn on the node and changes every 30 days. Hosted networks (claude.ai, ChatGPT and other apps behind a provider\'s shared addresses) are left out, because one network there is many people. Only the count is published; it can only undercount.',
   ceiling: 'No ceiling since 3.161: the tally keeps any number of sessions in fixed memory (about 9 MB for 5 million). It can only undercount: a new caller is missed at a rate of at most about 1 %, none is counted twice, and a network reaches its limit early, never late.',
 };
 
@@ -376,6 +379,30 @@ export function createOpen(h) {
   // node's own disk, never in the database) and read back when the node starts, so a caller of the morning is not counted again.
   // What was counted after the last tide is lost from the counts and from the tally alike: it can be counted once more, never twice
   const resumed = (async () => { try { const d = roll(), k = await kv.get(`tally:${d}`); if (k && wday === d && wtally.size === 0) { wtally = createTally({ netSteps: WORK.perNet }, k); wkept = wtally.size; } } catch {} })();
+  // (since 3.195) who comes back (WORK_TEXT.returning): the short keyed hashes of the callers of each day (ret:<day>, the node's own
+  // disk, never the database), the key ret:salt with the one before it, so a change of key does not forget the last 7 days
+  const DAYS_MS = 86400 * 1000;
+  let rday = '', rtoday = new Set(), rkept = 0, rprev = new Map(), rkeys = null, rwait = [], rdue = [];
+  const rhash = (k, raw) => createHmac('sha256', k).update(`mare-return|${raw}`).digest('hex').slice(0, 16);
+  const rwindow = (d) => Array.from({ length: WORK.returnDays }, (_, i) => new Date(Date.parse(d) - (i + 1) * DAYS_MS).toISOString().slice(0, 10));
+  const rroll = () => { const d = now().slice(0, 10); if (d === rday) return d; if (rday && rtoday.size) { rprev.set(rday, rtoday); if (rtoday.size !== rkept) rdue.push([rday, rtoday]); } rday = d; rtoday = new Set(); rkept = 0; const keep = new Set(rwindow(d)); for (const k of [...rprev.keys()]) if (!keep.has(k)) rprev.delete(k); return d; };
+  const rmark = (raw) => {
+    const d = rroll(), h = rhash(rkeys.k, raw); if (rtoday.has(h) || rtoday.size >= WORK.returnCap) return false; rtoday.add(h);
+    const old = rkeys.prev ? rhash(rkeys.prev, raw) : null;
+    for (const set of rprev.values()) if (set.has(h) || (old && set.has(old))) return true;
+    return false;
+  };
+  const returned = (async () => {
+    try {
+      const t = now(), cur = await kv.get('ret:salt');
+      if (cur?.k && cur.at && Date.parse(t) - Date.parse(cur.at) < WORK.saltDays * DAYS_MS) rkeys = { k: cur.k, prev: cur.prev || null };
+      else { rkeys = { k: randomBytes(16).toString('hex'), prev: cur?.k || null }; await kv.set('ret:salt', { k: rkeys.k, prev: rkeys.prev, at: t }, (WORK.saltDays + WORK.returnDays + 2) * 86400); }
+      const d = rroll(), got = await Promise.all([d, ...rwindow(d)].map((x) => kv.get(`ret:${x}`).catch(() => null)));
+      if (Array.isArray(got[0])) for (const h of got[0]) if (rtoday.size < WORK.returnCap) rtoday.add(h);
+      rkept = rtoday.size; rwindow(d).forEach((x, i) => { if (Array.isArray(got[i + 1]) && got[i + 1].length) rprev.set(x, new Set(got[i + 1])); });
+      const w = rwait; rwait = []; for (const [day, raw] of w) if (day === rroll() && rmark(raw)) { const b = wpend[day] || (wpend[day] = {}); b.returning = (b.returning || 0) + 1; }
+    } catch { rkeys = null; }
+  })();
   return {
     // the name a client gave when it connected (the family it belongs to, or 'own' for the sea's own proofs); the sea's own
     // marker is always kept, a family name only while the day holds fewer than WORK.names of them
@@ -383,7 +410,8 @@ export function createOpen(h) {
     // one real action of a caller: the first one of the day opens its working session; door: mcp, app, lean, gateway, a2a or http
     // net: the caller's network (salted); one network opens at most WORK.perNet sessions a day, whatever it calls itself, or
     // WORK.hostedPerNet when hosted is true: a session id this node issued, sent back from a provider's published network
-    workSession(key, family, door, net, hosted = false) {
+    // ret (since 3.195): network and family of a caller outside a hosted network, hashed at once for the returning count
+    workSession(key, family, door, net, hosted = false, ret = null) {
       const d = roll(); if (!key || !net || wtally.seen(key)) return false;
       const named = wnames.get(key); if (named === 'own') return false;
       if (wtally.netCount(net, hosted) >= (hosted ? WORK.hostedPerNet : WORK.perNet)) return false;
@@ -391,18 +419,19 @@ export function createOpen(h) {
       const fam = FAMILIES.some(([f]) => f === named) ? named : FAMILIES.some(([f]) => f === family) ? family : 'other';
       const b = wpend[d] || (wpend[d] = {}); b.sessions = (b.sessions || 0) + 1; b[`f:${fam}`] = (b[`f:${fam}`] || 0) + 1; b[`d:${door}`] = (b[`d:${door}`] || 0) + 1;
       if (hosted) b.hosted = (b.hosted || 0) + 1;
+      if (!hosted && ret) { if (!rkeys) { if (rwait.length < 10_000) rwait.push([d, String(ret)]); } else if (rmark(String(ret))) b.returning = (b.returning || 0) + 1; }
       return true;
     },
     // what the tally of the day holds in memory (bytes, layers): no address, no key
     workTally() { roll(); return { bytes: wtally.bytes, layers: wtally.layers, kept: wkept }; },
     // (since 3.162) for the proofs: wait until the kept tally of the day is read back
-    workResumed() { return resumed; },
+    workResumed() { return Promise.all([resumed, returned]); },
     // the working sessions of the last days, oldest first; days before the count began say so
     async workDays(count = OPEN.days) {
-      const days = dayList(count), [since, ...got] = await Promise.all([kv.get('work:since'), ...days.map((d) => kv.get(`work:${d}`))]);
+      const days = dayList(count), [since, rsince, ...got] = await Promise.all([kv.get('work:since'), kv.get('ret:since'), ...days.map((d) => kv.get(`work:${d}`))]);
       const first = since || Object.keys(wpend).sort()[0] || null;
-      return { since: first, days: days.map((d, i) => { const v = add(got[i], wpend[d]), pick = (p) => Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith(p)).map(([k, x]) => [k.slice(p.length), x]));
-        return { day: d, recorded: !!first && d >= first, sessions: v.sessions || 0, hosted: v.hosted || 0, families: pick('f:'), doors: pick('d:') }; }) };
+      return { since: first, returningSince: rsince || (rtoday.size ? rday : null), days: days.map((d, i) => { const v = add(got[i], wpend[d]), pick = (p) => Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith(p)).map(([k, x]) => [k.slice(p.length), x]));
+        return { day: d, recorded: !!first && d >= first, sessions: v.sessions || 0, hosted: v.hosted || 0, returning: v.returning || 0, families: pick('f:'), doors: pick('d:') }; }) };
     },
     // one call of a tool at the open MCP door (/mcp), counted in memory and written by the tide. The caller leaves out
     // the sea's own calls and crawlers; a name that is no tool of the door is counted as such, never under its own name
@@ -417,6 +446,8 @@ export function createOpen(h) {
       for (const [d, b] of Object.entries(p)) await update(`mcp:${d}`, 45 * DAY, (cur) => add(cur, b), () => true);
       for (const [d, b] of Object.entries(w)) await update(`work:${d}`, 400 * DAY, (cur) => add(cur, b), () => true);
       if (keep) { await kv.set(`tally:${keep.d}`, keep.copy, 2 * DAY); wkept = keep.n; }
+      for (const [day, set] of rdue.splice(0)) await kv.set(`ret:${day}`, [...set], (WORK.returnDays + 1) * DAY);
+      if (rkeys && rday && rtoday.size !== rkept) { const n = rtoday.size; await kv.set(`ret:${rday}`, [...rtoday], (WORK.returnDays + 1) * DAY); rkept = n; if (!(await kv.get('ret:since'))) await kv.set('ret:since', rday, 4000 * DAY); }
       if (!(await kv.get('mcp:since'))) await kv.set('mcp:since', now().slice(0, 10), 4000 * DAY);
       if (!(await kv.get('work:since'))) await kv.set('work:since', now().slice(0, 10), 4000 * DAY);
       return Object.keys(p).length + Object.keys(w).length;
@@ -465,7 +496,7 @@ export async function openOf({ sea, ledger, version, base, tools = [], toll = nu
     // the number to steer by
     work: work ? (() => { const t = work.days.find((d) => d.day === today)?.sessions ?? 0, best = work.days.reduce((m, d) => (d.sessions > m.sessions ? d : m), { day: null, sessions: 0 });
       return { today: t, yesterday: (() => { const y = work.days[work.days.length - 2]; return y?.recorded ? y.sessions : null; })(), since: work.since, days: work.days,
-        hostedToday: work.days.find((d) => d.day === today)?.hosted ?? 0, best: best.day ? { day: best.day, sessions: best.sessions, window: `the last ${work.days.length} days` } : null,
+        hostedToday: work.days.find((d) => d.day === today)?.hosted ?? 0, returningToday: work.days.find((d) => d.day === today)?.returning ?? 0, returningSince: work.returningSince ?? null, best: best.day ? { day: best.day, sessions: best.sessions, window: `the last ${work.days.length} days` } : null,
         ladder: WORK_LADDER.map((n) => ({ sessions: n, reachedToday: t >= n })),
         families: Object.fromEntries(FAMILIES.map(([f, name]) => [f, { name, today: work.days.find((d) => d.day === today)?.families?.[f] || 0, days: work.days.reduce((s, d) => s + (d.families?.[f] || 0), 0) }])), ...WORK_TEXT }; })() : null,
     visits: { days, kinds: VISIT_KINDS, firstRecord, note: 'visits per UTC day by the client name each caller sends (node/core.mjs classify); a browser counts as a person once a page was shown in it; the sea\'s own calls are never counted. Today counts so far.', csv: `${base}/open/visits.csv`, census: `${base}/census?day=YYYY-MM-DD` },
