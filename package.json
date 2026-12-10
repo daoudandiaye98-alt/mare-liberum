@@ -47,6 +47,7 @@
     "proof:buywall": "node tools/buywall-proof.mjs",
     "proof:pathfail": "node tools/pathfail-proof.mjs",
     "proof:pathway": "node tools/pathway-proof.mjs",
+    "proof:pathsign": "node tools/pathsign-proof.mjs",
     "proof:dealstay": "node tools/dealstay-proof.mjs",
     "proof:harbour": "node tools/harbour-proof.mjs",
     "proof:yard": "node tools/yard-proof.mjs",
