@@ -1,0 +1,15 @@
+{
+  "name": "mare-liberum",
+  "version": "0.1.0",
+  "description": "Ask Mare Liberum first: the sea's first answer for a task, the pathway to take, and the outcome back. Free, no key, no dependencies.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": { ".": "./index.mjs", "./cli": "./cli.mjs" },
+  "bin": { "mare-liberum": "cli.mjs" },
+  "files": ["index.mjs", "cli.mjs", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "keywords": ["mcp", "agents", "ai-agents", "pathways", "mare-liberum", "cursor", "claude-code", "vscode"],
+  "license": "MIT",
+  "homepage": "https://mareliberum.dev",
+  "repository": { "type": "git", "url": "git+https://github.com/daoudandiaye98-alt/mare-liberum.git", "directory": "clients/js" }
+}
