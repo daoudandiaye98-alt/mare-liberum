@@ -100,7 +100,7 @@ await proof('booking a flight, a hotel or a train opens a tool for it, never the
   assert.notEqual(plan('a good book about the roman empire').doors[0].id, 'sea-index');
 });
 await proof('an LEI opens GLEIF; the law of the EU by its name opens EUR-Lex (since 3.186.2 behind its official text); a transcript or the wording of a text is a lookup, not work', () => {
-  assert.equal(plan('LEI of Deutsche Bank').doors[0].id, 'gleif'); assert.equal(plan('text of the GDPR article 17').doors[1].id, 'eurlex'); assert.equal(plan('EU directive on pay transparency').doors[0].id, 'eurlex');
+  assert.equal(plan('LEI of Deutsche Bank').doors[0].id, 'gleif'); assert.equal(plan('text of the GDPR article 17').doors[1].id, 'eurlex'); assert.equal(plan('EU directive on pay transparency').doors[0].id, 'eurlex'); assert.equal(plan('EU directive on pay transparency').doors[1].id, 'wikipedia', 'behind EUR-Lex and its bot wall: Wikipedia, never the US rules');
   for (const q of ['youtube video transcript', 'text of the GDPR article 17', 'wortlaut von § 433 BGB']) assert.equal(workOf(q), null, q);
   assert.ok(workOf('meeting notes from this transcript'), 'notes made from a transcript are work');
 });
@@ -143,6 +143,13 @@ await proof('a package named after its registry is that one package: "the npm pa
   assert.equal(plan('latest version of the npm package zod').doors[0].to, 'https://registry.npmjs.org/zod/latest');
   assert.equal(plan('latest version of the python package httpx').doors[0].to, 'https://pypi.org/pypi/httpx/json');
   assert.notEqual(plan('latest version of the npm package').doors[0].id, 'exact-npm', 'no name, no exact door');
+});
+
+await proof('V1: a door the task names exactly stays first even when the live record shut it (a bot wall); a 202 shuts no door', () => {
+  const live = { eurlex: { ok: false, n: 2, s: 202 }, gleif: { ok: false, n: 3 } };
+  assert.equal(planRoute('EU directive on pay transparency', { live }).doors[0].id, 'eurlex');
+  assert.equal(planRoute('LEI of Deutsche Bank', { live }).doors[0].id, 'gleif');
+  assert.notEqual(planRoute('rules of the US government on drones', { live: { federalregister: { ok: false, n: 2 } } }).doors[0]?.id, 'federalregister', 'a door that is not exact still steps aside');
 });
 
 console.log('work');
@@ -314,6 +321,8 @@ if (!process.argv.includes('--no-controls')) {
     ['Dora read as an act', 'node/eulaw.mjs', "short: /(?<![\\p{L}])DORA(?![\\p{L}])/u }", "short: /(?<![\\p{L}])DORA(?![\\p{L}])/iu }"],
     ['a package named after its registry not seen', 'node/route.mjs', "(?:(?:npm|pypi|python|pip|node|js|javascript)\\s+)?(?:(?:package|library|module|lib)\\s+)?", ""],
     ['a lookup given the brief of work', 'node/brain.mjs', "brief: misread ? undefined : brief, area,", "brief, area,"],
+    ['EU law falls to the US rules', 'node/route.mjs', "out.push({ id: 'eurlex', score: 15 }, { id: 'wikipedia', score: 14.9 });", "out.push({ id: 'eurlex', score: 15 });"],
+    ['an exact door hidden by a bot wall', 'node/route.mjs', "if (!d.made && why !== 'exact' && !shown(d)) return;", "if (!d.made && !shown(d)) return;"],
     ['no country by its name', 'node/route.mjs', "const named = cc ? null : COUNTRY_NAMES.find(([re]) => re.test(low))", "const named = null"],
     ['the year of the task forgotten', 'node/route.mjs', "String(t.year || new Date().getUTCFullYear())", "String(new Date().getUTCFullYear())"],
     ['no door for holidays', 'node/route.mjs', "if (HOLIDAYS.test(low) && t?.cc) out.push({ id: 'holidays', score: 15 });", ""],
