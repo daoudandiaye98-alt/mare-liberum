@@ -116,6 +116,7 @@
     "proof:earnhere": "node tools/earnhere-proof.mjs",
     "proof:storecard": "node tools/storecard-proof.mjs",
     "proof:firststep": "node tools/firststep-proof.mjs",
+    "proof:askfirst": "node tools/askfirst-proof.mjs",
     "proof:trail": "node tools/trail-proof.mjs",
     "proof:recordnext": "node tools/recordnext-proof.mjs",
     "proof:firststore": "node tools/firststore-proof.mjs",
