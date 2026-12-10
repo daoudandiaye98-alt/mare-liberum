@@ -331,10 +331,12 @@ export function exactOf(t) {
   if (/\bLEI\b/.test(text) || /\blegal entity identifier\b/i.test(text)) out.push({ id: 'gleif', score: 15 });
   if (BOOKING.test(low)) out.push({ id: 'sea-index', score: 15 });
   // the law of the European Union named by its name (GDPR, DSGVO, an EU regulation or directive): EUR-Lex
+  // (since 3.187, order V1 of the council) EUR-Lex shows agents a bot wall (202 without a body); where the live record has shut
+  // it, the EU law of a task falls to Wikipedia, never to the rules of the US government
   // (since 3.186.2) an EU act asked for by name opens its official text, the article it names cut out (node/eulaw.mjs); EUR-Lex
   // stays the next door, for an act the sea does not know by name
   const act = actOf(text); if (act && (act.article || /(?<![\p{L}])(?:text|wording|full text|official text|wortlaut|volltext|gesetzestext|read|lesen)(?![\p{L}])/iu.test(low))) out.push({ id: 'sea-law', value: `${act.celex}${act.article ? `?article=${act.article}` : ''}`, score: 15.3 });
-  if (/(?<![\p{L}])(?:gdpr|dsgvo|rgpd|eu regulation|eu directive|eu-verordnung|eu-richtlinie|ai act|digital services act|dsa|dma)(?![\p{L}])/iu.test(low)) out.push({ id: 'eurlex', score: 15 });
+  if (/(?<![\p{L}])(?:gdpr|dsgvo|rgpd|eu regulation|eu directive|eu-verordnung|eu-richtlinie|ai act|digital services act|dsa|dma)(?![\p{L}])/iu.test(low)) out.push({ id: 'eurlex', score: 15 }, { id: 'wikipedia', score: 14.9 });
   return out;
 }
 // (since 3.171) the words of a task that asks to read a page (several languages): the sea's reader leads for an address
@@ -376,7 +378,8 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   const tld = (host) => host.split('.').pop();
   const home = new Set(LANG_TLDS[t.lang] || []);
   const cand = new Map(), spare = new Map();
-  const add = (into, d, score, why) => { if (!d.made && !shown(d)) return; if (d.lang && d.lang !== t.lang) return; const cur = into.get(d.id); if (!cur || score > cur.score) into.set(d.id, { d, score, why }); };
+  // (since 3.187, V1 of the council) a door the task names exactly stays, whatever the live record says; its state is shown
+  const add = (into, d, score, why) => { if (!d.made && why !== 'exact' && !shown(d)) return; if (d.lang && d.lang !== t.lang) return; const cur = into.get(d.id); if (!cur || score > cur.score) into.set(d.id, { d, score, why }); };
   tops.forEach((tp, ti) => {
     const w = ti === 0 ? 1 : 0.75; let i = 0;
     // hand-kept doors of the shelf: the ones made for it first, then the ones that also serve it;
@@ -554,8 +557,9 @@ export function createRoute(h) {
           status = r.status; const body = (await r.text()).slice(0, 200000); ms = Date.now() - t1;
           ok = status === 200 && body.length > 80 && (d.kind === 'page' ? /<html/i.test(body) && !/captcha|verify you are human|not a bot/i.test(body.slice(0, 4000)) : !/^\s*<!doctype html|^\s*<html/i.test(body));
         } catch { status = 0; }
-        // a shared pace (429) says the door is there; it neither opens nor shuts it
-        return { id: d.id, ok: status === 429 ? null : ok, status, ms };
+        // a shared pace (429) says the door is there; it neither opens nor shuts it; nor does a bot wall that answers 202 without
+        // a page (EUR-Lex, since 3.187, V1 of the council): the sea's probe is not an agent's visit
+        return { id: d.id, ok: status === 429 || status === 202 ? null : ok, status, ms };
       }));
       const seen = res.filter((r) => r && r.ok !== null);
       if (seen.length) await update('door:live', 400 * DAY, (cur2) => { const m = { ...(cur2 || {}) }; for (const r of seen) { const old = m[r.id] || {}; const runs = { t: (old.t ?? (old.at ? 1 : 0)) + 1, o: (old.o ?? (old.ok ? 1 : 0)) + (r.ok ? 1 : 0), ...(r.ok && Number.isFinite(r.ms) ? { ms: [...(old.ms || []), r.ms].slice(-15) } : old.ms ? { ms: old.ms } : {}) }; m[r.id] = r.ok ? { ok: true, s: r.status, at: now(), ...runs } : { ok: false, s: r.status, at: now(), n: (old.ok === false ? old.n || 1 : 0) + 1, ...runs }; } return m; }, () => true);

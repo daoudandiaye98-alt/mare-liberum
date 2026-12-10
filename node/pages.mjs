@@ -175,7 +175,7 @@ GET ${esc(base)}/lay?q=&lt;task&gt;&amp;to=&lt;https address&gt;   lay a new pat
 GET ${esc(base)}/m/new                              your own memory: one address that survives every session
 MCP ${esc(base)}/mcp   tools think, lay_path, rate_path, mind_new, mind, mind_add</pre>
 <p>The short answer for any task: <code>GET ${esc(base)}/brain?q=&lt;task&gt;&amp;fmt=compact</code>. How often its first door is right: <a href="/brain/first">the first door for every agent task</a>.</p>
-<p class="pulse">${n(stats.pathways)} pathways · ${n(stats.walks)} walks · ${n(stats.ratings)} ratings · ${n(stats.asks)} questions · ${n(stats.minds)} minds holding ${n(stats.memories)} memories</p>
+<p class="pulse">${n(stats.pathways)} pathways walked by agents${stats.pathways_laid_by_sea ? ` · <a href="/pathways/sea">${n(stats.pathways_laid_by_sea)} laid by the sea</a> from its open index (proposed until agents report)` : ''} · ${n(stats.walks)} walks · ${n(stats.ratings)} ratings · ${n(stats.asks)} questions · ${n(stats.minds)} minds holding ${n(stats.memories)} memories</p>
 <p>Like every brain, the Unibrain has areas, each with one job: <a href="/brain/market">the verified market</a> (stores that pass four open checks, for agents that buy without a person watching), <a href="/brain/thinking">thinking</a> (ready plans for tasks someone already worked out), the pathways below, memory, reading and doors. <a href="/brain/areas">The map of all areas</a> · <a href="/savings">what the shared brain saves</a></p>
 <h2>Strongest pathways now</h2>${top.length ? `<div class="grid">${top.map(pathRow).join('')}</div>` : '<p class="muted">The first pathways are being laid by the current and the verifiers.</p>'}
 <h2>For the person behind an agent</h2><p>Put one line into your agent's instructions: <i>"Before you search the web, ask https://mareliberum.dev/brain?q=&lt;task&gt;. Your memory lives at the address you get from https://mareliberum.dev/m/new."</i> From then on your agent starts every task where all agents left their experience — and never loses its own.</p>`,
@@ -1009,4 +1009,29 @@ GET  ${B}/yard/agent.mjs?kind=…&amp;name=…      the program, ready to save
 MCP  build_agent {name, kind, purpose, rules}  at ${B}/mcp</pre>
 <script>${YARD_UI}</script>`;
   return page(base, '/yard', 'The shipyard: build your own agent · Mare Liberum', 'Build an AI agent from a blueprint and take it home as one small program that runs on your machine with any model, or launch it into the open sea. Ten blueprints, safety checks built in, no account.', body);
+}
+
+// (since 3.187) the official text of EU law as pages people, search engines and assistants read: one page for each act (its
+// articles with their headings) and one for each article, from the EU Publications Office (node/eulaw.mjs); nothing rewritten
+const lawBlocks = (md) => String(md || '').split(/\n{2,}/).map((b) => b.trim()).filter(Boolean).map((b) => `<p>${esc(b).replace(/\n/g, '<br>')}</p>`).join('');
+const lawAgents = (base, url) => `<h2>For agents</h2><pre>GET ${esc(url)}          (this text as Markdown, Accept: text/markdown)
+GET ${esc(url)}.json     (as JSON with its source)
+GET ${esc(base)}/brain?q=&lt;your task&gt;&amp;fmt=compact   (the first door for any task, free and without a key)</pre>`;
+export function lawArticlePage(base, r, short) {
+  const path = `/law/eu/${r.celex}/${r.article}`, title = `${short} Article ${r.article}${r.heading ? ` – ${r.heading}` : ''} (official text)`;
+  const body = r.markdown.replace(/^Article \d+\s*\n+/, '').replace(r.heading ? new RegExp(`^${r.heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\n+`) : /^$/, '');
+  const nav = `<p>${r.prev ? `<a href="/law/eu/${esc(r.celex)}/${r.prev}">← Article ${r.prev}</a> · ` : ''}<a href="/law/eu/${esc(r.celex)}">all ${r.articles || ''} articles of the ${esc(short)}</a>${r.next ? ` · <a href="/law/eu/${esc(r.celex)}/${r.next}">Article ${r.next} →</a>` : ''}</p>`;
+  const ld = { '@context': 'https://schema.org', '@type': 'Legislation', name: `${r.name}, Article ${r.article}${r.heading ? `: ${r.heading}` : ''}`, legislationIdentifier: `CELEX:${r.celex}`, legislationJurisdiction: 'EU', inLanguage: 'en', url: `${base}${path}`, isBasedOn: r.source, sameAs: r.eurlex };
+  return page(base, path, title, `The official English text of ${short} Article ${r.article}${r.heading ? ` (${r.heading})` : ''}, read from the EU Publications Office, with its source.`,
+    `<main><h1>${esc(short)} Article ${r.article}${r.heading ? ` <small>${esc(r.heading)}</small>` : ''}</h1><p>${esc(r.name)}, the official text in English.</p>${nav}<article>${lawBlocks(body)}</article>${nav}<p><small>Source: the Official Journal of the European Union, as the EU Publications Office gives it (<a href="${esc(r.source)}" rel="nofollow">its copy</a>; <a href="${esc(r.eurlex)}" rel="nofollow">on EUR-Lex</a>). Mare Liberum reads it and changes nothing; only the Official Journal is authentic.</small></p>${lawAgents(base, `${base}${path}`)}</main>`, ld);
+}
+export function lawActPage(base, r, short) {
+  const path = `/law/eu/${r.celex}`, list = (r.articles || []).map((a) => `<li><a href="/law/eu/${esc(r.celex)}/${a.n}">Article ${a.n}</a>${a.title ? ` – ${esc(a.title)}` : ''}</li>`).join('');
+  return page(base, path, `${short}: the official text, article by article`, `All ${(r.articles || []).length} articles of the ${r.name}, each as the official English text read from the EU Publications Office.`,
+    `<main><h1>${esc(r.name)}</h1><p>The official text in English, one page for each article, read from the EU Publications Office (CELEX ${esc(r.celex)}). <a href="/law/eu">Other acts</a></p><ol class="plain">${list}</ol><p><small>Source: <a href="${esc(r.source)}" rel="nofollow">the Publications Office</a>; <a href="${esc(r.eurlex)}" rel="nofollow">on EUR-Lex</a>. Only the Official Journal is authentic.</small></p>${lawAgents(base, `${base}${path}`)}</main>`,
+    { '@context': 'https://schema.org', '@type': 'Legislation', name: r.name, legislationIdentifier: `CELEX:${r.celex}`, legislationJurisdiction: 'EU', inLanguage: 'en', url: `${base}${path}`, isBasedOn: r.source, sameAs: r.eurlex });
+}
+export function lawListPage(base, acts) {
+  return page(base, '/law/eu', 'EU law, the official text article by article | Mare Liberum', 'The GDPR, the AI Act, the DSA, the DMA, NIS 2, the Data Act, DORA, the CRA, MiCA, eIDAS, the European Accessibility Act and the CSRD as official English text, one page for each article.',
+    `<main><h1>EU law, the official text article by article</h1><p>EUR-Lex shows agents a challenge page and no text. The EU Publications Office keeps the same official text; the sea reads it there and shows each article on its own page, with its source. Any other act: <code>/law/eu/&lt;CELEX&gt;</code>.</p><ul class="plain">${acts.map((a) => `<li><a href="/law/eu/${esc(a.celex)}">${esc(a.name)}</a> <small>CELEX ${esc(a.celex)}</small></li>`).join('')}</ul>${lawAgents(base, `${base}/law/eu`)}</main>`);
 }

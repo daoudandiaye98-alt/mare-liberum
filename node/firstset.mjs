@@ -123,6 +123,8 @@ export const FIRST_SET = Object.freeze([
   // challenge); a package named after its registry ("the npm package zod") is still that one package
   ['text of the GDPR article 17', 'sea-law', '/law/eu/32016R0679?article=17'],
   ['DSGVO Artikel 6 Wortlaut', 'sea-law', '?article=6'],
+  // (since 3.187, V1 of the council) EU law the sea does not know by name: EUR-Lex, or Wikipedia where EUR-Lex shows its bot wall
+  ['EU directive on pay transparency', 'eurlex|wikipedia', ''],
   ['latest version of the npm package zod', 'exact-npm', 'https://registry.npmjs.org/zod/latest'],
   ['youtube video transcript', '!sea-brief', ''],
 ]);
