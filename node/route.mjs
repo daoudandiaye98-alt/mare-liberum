@@ -113,6 +113,8 @@ const LANG_HINT = Object.entries({
   tr: 'haber haberler bugün yarın dün hava fiyat satın nerede neden tarif uçuş seyahat çeviri doktor eczane kira kanun vergi',
 }).map(([l, w]) => [l, new Set(w.split(' '))]);
 const hintLang = (words) => { let best = null, n = 0, tie = false; for (const [l, set] of LANG_HINT) { let c = 0; for (const w of words) if (set.has(w)) c++; if (c > n) { best = l; n = c; tie = false; } else if (c && c === n) tie = true; } return n && !tie ? best : null; };
+// (since 3.182) the countries agents name most, in English and German, with their two-letter codes
+const COUNTRY_NAMES = [['germany|deutschland', 'DE'], ['austria|österreich', 'AT'], ['switzerland|schweiz', 'CH'], ['france|frankreich', 'FR'], ['spain|spanien', 'ES'], ['italy|italien', 'IT'], ['netherlands|niederlande|holland', 'NL'], ['belgium|belgien', 'BE'], ['poland|polen', 'PL'], ['portugal', 'PT'], ['sweden|schweden', 'SE'], ['norway|norwegen', 'NO'], ['denmark|dänemark', 'DK'], ['finland|finnland', 'FI'], ['ireland|irland', 'IE'], ['united kingdom|great britain|england|großbritannien', 'GB'], ['united states|usa|vereinigte staaten', 'US'], ['canada|kanada', 'CA'], ['mexico|mexiko', 'MX'], ['brazil|brasilien', 'BR'], ['argentina|argentinien', 'AR'], ['australia|australien', 'AU'], ['new zealand|neuseeland', 'NZ'], ['japan', 'JP'], ['south korea|südkorea', 'KR'], ['china', 'CN'], ['india|indien', 'IN'], ['turkey|türkei', 'TR'], ['greece|griechenland', 'GR'], ['czech republic|czechia|tschechien', 'CZ'], ['hungary|ungarn', 'HU'], ['romania|rumänien', 'RO'], ['south africa|südafrika', 'ZA'], ['egypt|ägypten', 'EG'], ['nigeria', 'NG'], ['senegal', 'SN'], ['morocco|marokko', 'MA'], ['ukraine', 'UA']].map(([w, c]) => [new RegExp(`(?<![\\p{L}])(?:${w})(?![\\p{L}])`, 'u'), c]);
 export function readTask(q) {
   const text = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 400), low = text.toLowerCase();
   const raw = tokens(text), words = raw.map(norm).filter(Boolean), set = new Set(words);
@@ -127,7 +129,10 @@ export function readTask(q) {
   const cc = (text.match(/\b[A-Z]{2}\b/g) || []).find((c) => Object.values(LANG_COUNTRY).includes(c) || ['GB', 'AT', 'CH', 'CA', 'AU', 'MX', 'AR', 'PT', 'BE', 'IE', 'NZ', 'ZA'].includes(c));
   // an amount of money as a limit ("under 100 EUR", "bis 50 €", "for $30") says someone wants to buy
   const budget = !cur2 && /(?:under|below|less than|up to|max\.?|maximum|unter|bis|höchstens|weniger als|moins de|jusqu'à|menos de|hasta|sotto|fino a|até|onder|tot)\s*[€$£]?\s*\d[\d.,]*\s*(?:€|\$|£|eur\b|euro\b|euros\b|usd\b|dollars?\b|gbp\b|chf\b)?|\d[\d.,]*\s*(?:€|\$|£)|[€$£]\s*\d/i.test(text) && /€|\$|£|\b(?:eur|euro|euros|usd|dollars?|gbp|chf)\b/i.test(text);
-  return { text, low, raw, words, set, lang, urls, domains, cve, cur, cur2, cc, budget, error: ERRORISH.test(text), pack: PACKISH.test(text) };
+  // (since 3.182) a country named in words gives its code where no code was written ("holidays in Germany"), and a year
+  // named in the task its year ("2027")
+  const named = cc ? null : COUNTRY_NAMES.find(([re]) => re.test(low)), year = (text.match(/\b(20[2-9]\d)\b/) || [])[1];
+  return { text, low, raw, words, set, lang, urls, domains, cve, cur, cur2, cc: cc || named?.[1], ...(year ? { year } : {}), budget, error: ERRORISH.test(text), pack: PACKISH.test(text) };
 }
 // a shelf word also counts with an ending ("hotels", "forschungsbericht"); short words only with a short one, so "photo" is not "photosynthesis"
 const grown = (x, w) => x.length > w.length && x.startsWith(w) && (w.length >= 7 || x.length - w.length <= 3);
@@ -243,7 +248,7 @@ function doorById(id) {
 function fillOf(d, t, terms, base) {
   const wiki = WIKI_LANGS.has(t.lang) ? t.lang : 'en', voyage = VOYAGE_LANGS.has(t.lang) ? t.lang : 'en';
   const gl = LANG_COUNTRY[t.lang] || 'US';
-  const url = d.url.replace(/\{base\}/g, base).replace(/\{wiki\}/g, /wikivoyage/.test(d.url) ? voyage : wiki).replace(/\{hl2\}/g, t.lang || 'en').replace(/\{hl\}/g, t.lang || 'en').replace(/\{gl\}/g, gl).replace(/\{year\}/g, String(new Date().getUTCFullYear()));
+  const url = d.url.replace(/\{base\}/g, base).replace(/\{wiki\}/g, /wikivoyage/.test(d.url) ? voyage : wiki).replace(/\{hl2\}/g, t.lang || 'en').replace(/\{hl\}/g, t.lang || 'en').replace(/\{gl\}/g, gl).replace(/\{year\}/g, String(t.year || new Date().getUTCFullYear()));
   if (d.kind === 'feed' && !/\{q\}/.test(url)) return { to: url };
   let v = null, note;
   if (d.by === 'q') v = terms.terms;
@@ -300,6 +305,8 @@ const HANDOFF = /(?<![\p{L}\p{N}])(?:hand ?off|hand over|handover|context window
 const BUY_SPEC = /(?<![\p{L}\p{N}])(?:size|größe|taille|talla|eu|us|uk)\s?\d{1,2}(?:[.,]5)?(?![\p{N}])/iu;
 // a framework said with its .js ending is published under its short name (next.js is next); chart.js keeps its name
 const JS_NAMES = { 'next.js': 'next', 'nextjs': 'next', 'vue.js': 'vue', 'vuejs': 'vue', 'react.js': 'react', 'reactjs': 'react', 'express.js': 'express', 'expressjs': 'express', 'nuxt.js': 'nuxt', 'three.js': 'three', 'd3.js': 'd3', 'node.js': '', 'nodejs': '' };
+const HOLIDAYS = /(?<![\p{L}])(?:public holidays?|holidays?|bank holidays?|feiertage?|gesetzliche feiertage|jours fériés|días festivos)(?![\p{L}])/iu;
+const BOOKING = /\b(?:book|reserve|buche|buchen|reservier\w*)\s+(?:me\s+)?(?:a|an|the|my|our|einen|eine|ein)?\s*(?:cheap\s+|direct\s+)?(?:flights?|hotels?|rooms?|tickets?|trains?|train tickets?|car|rental car|flug|flüge|zimmer|bahnticket|zugticket)\b/i;
 export function exactOf(t) {
   const out = [], low = String(t?.low || t?.text || '').toLowerCase(), text = String(t?.text || '');
   const m = PKG_VERSION.exec(text) || PKG_VERSION2.exec(text), said = m ? m[1].replace(/[.,;:!?]+$/, '') : '', name = Object.hasOwn(JS_NAMES, said.toLowerCase()) ? JS_NAMES[said.toLowerCase()] : said;
@@ -316,6 +323,14 @@ export function exactOf(t) {
   if (t?.cur && t?.cur2 && shortTask) out.push({ id: 'frankfurter', score: 15 });
   if (BUY_SPEC.test(low) && !t?.cur2) out.push({ id: 'sea-decide', score: 15 });
   if (HANDOFF.test(low)) out.push({ id: 'sea-capsule', score: 15.5 });
+  // (since 3.182) public holidays of a named country (Nager.Date, for the year the task names); an LEI (GLEIF); to book a
+  // flight, a hotel or a train is a task for a booking tool or agent (the open index), never for the shelf of books; a table
+  // stays with the places of the map (the restaurant first)
+  if (HOLIDAYS.test(low) && t?.cc) out.push({ id: 'holidays', score: 15 });
+  if (/\bLEI\b/.test(text) || /\blegal entity identifier\b/i.test(text)) out.push({ id: 'gleif', score: 15 });
+  if (BOOKING.test(low)) out.push({ id: 'sea-index', score: 15 });
+  // the law of the European Union named by its name (GDPR, DSGVO, an EU regulation or directive): EUR-Lex
+  if (/(?<![\p{L}])(?:gdpr|dsgvo|rgpd|eu regulation|eu directive|eu-verordnung|eu-richtlinie|ai act|digital services act|dsa|dma)(?![\p{L}])/iu.test(low)) out.push({ id: 'eurlex', score: 15 });
   return out;
 }
 // (since 3.171) the words of a task that asks to read a page (several languages): the sea's reader leads for an address
