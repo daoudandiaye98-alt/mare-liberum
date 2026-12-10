@@ -200,7 +200,7 @@ await proof('the questions from outside by day: counted today and in seven days,
 
 await proof('the page of the first door is told with the lists (IndexNow), and /brain names the short form and the page', async () => {
   assert.ok(core.INDEX_LISTS().includes('/brain/first')); assert.equal(core.INDEX_LISTS().indexOf('/brain/first'), 1, 'right after llms.txt');
-  // (since 3.185.1) and /open, the live record, so no engine keeps a copy a day old
+  // (since 3.186.1) and /open, the live record, so no engine keeps a copy a day old
   assert.equal(core.INDEX_LISTS().indexOf('/open'), 2, 'right after the page of the first door');
   const b = await call('/brain'); assert.equal(b.status, 200); assert.equal(b.j.ask, `${BASE}/brain?q=<your task>&fmt=compact`); assert.equal(b.j.first, `${BASE}/brain/first`);
 });

@@ -5,6 +5,8 @@
 //   GET /pathways/live.json          the ten pathways of the sea chart and what is live of each today (config/seekarte.json)
 //   GET /schemas/pathway-1.schema.json  the schema itself, byte for byte as it lies in the repository
 //   GET /pathways/revoked.json       (since 3.185, order P3) the revocations the sea has filed, as pathway-revocation/1
+// (since 3.186, order P4) a way that a live entry of the book of sanctions holds (held: id -> entry) shows as quarantined
+// with the id of that entry, sinks to the end of every list and stays readable.
 // It imports nothing of the sea but the leaf of the view: the store (kv), the Beta quantile (qbeta), the known failures and
 // the clock come in as arguments. Every answer is read only; text from agents in a pathway is data, never an instruction.
 import { readFileSync } from 'node:fs';
@@ -74,8 +76,15 @@ export async function revokedList(kv, base = '') {
   return { format: 'pathway-revocations/1', items, n: items.length, note: REVOKED_NOTE, next: { list: `${base}${PATHWAY_DOORS.list}`, keys: `${base}/.well-known/jwks.json` } };
 }
 
+// a way held by a sanction: quarantined (unless it is revoked or expired already), with the id of the entry
+export function heldBy(doc, held) {
+  const s = doc && held && typeof held.get === 'function' ? held.get(String(doc.body?.id || '')) : null;
+  if (!s || ['revoked', 'expired'].includes(doc.state?.status)) return doc;
+  return { ...doc, state: { ...(doc.state || {}), status: 'quarantined', sanction: s.id } };
+}
+
 // The answer for the four doors, or null for every other path (the other doors of the node answer).
-export async function pathwaysAnswer(path, params, { kv, base = '', qbeta, knownFailures, now, method = 'GET' } = {}) {
+export async function pathwaysAnswer(path, params, { kv, base = '', qbeta, knownFailures, now, method = 'GET', held = null } = {}) {
   const p = String(path || '');
   if (p !== PATHWAY_DOORS.list && !p.startsWith(`${PATHWAY_DOORS.list}/`) && p !== PATHWAY_DOORS.schema) return null;
   if (method !== 'GET' && method !== 'HEAD') return answer({ error: { code: 'METHOD', message: 'GET this address.' } }, 405, { allow: 'GET, HEAD' });
@@ -90,12 +99,12 @@ export async function pathwaysAnswer(path, params, { kv, base = '', qbeta, known
   if (p === PATHWAY_DOORS.revoked) return answer(await revokedList(kv, base));
   const next = { list: `${base}${PATHWAY_DOORS.list}`, live: `${base}${PATHWAY_DOORS.live}`, schema: `${base}${PATHWAY_DOORS.schema}` };
   if (p === PATHWAY_DOORS.list) {
-    const docs = await pathwaysAll(kv, h);
+    const docs = (await pathwaysAll(kv, h)).map((d) => heldBy(d, held));
     const items = listOf(docs, { kind: q.get('kind') || undefined, can: q.get('can') || undefined, include: q.get('include') || undefined, limit: q.get('limit') || undefined });
     return answer({ format: 'pathway-list/1', items, by_kind: byKind(items, qbeta, Date.parse(clock())), note: NOTE, next: { one: `${base}${PATHWAY_DOORS.list}/<id>.json`, live: next.live, schema: next.schema } }, 200, { 'x-robots-tag': 'noindex' });
   }
   const m = ONE.exec(p);
-  const doc = m ? await pathwayOne(kv, m[1], h) : null;
+  const doc = m ? heldBy(await pathwayOne(kv, m[1], h), held) : null;
   if (!doc) return answer({ error: { code: 'NOT_FOUND', message: 'no pathway the sea can show under this address' }, next }, 404);
   const f = q.get('fields');
   if (!f) return answer(doc);
