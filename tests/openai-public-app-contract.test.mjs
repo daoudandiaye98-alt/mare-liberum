@@ -30,7 +30,8 @@ test('app calls use a read-only, uncounted context and hide write-only inputs', 
   assert.match(core, /if \(app\) \{ delete args\.by; delete args\.pass;/);
   assert.match(core, /if \(t\.name === 'think'\) delete props\.tag/);
   assert.match(core, /if \(t\.name === 'read_page'\) delete props\.q/);
-  assert.match(core, /\(app \? \{ readOnly: true, uncounted: true \} : \{\}\)/);
+  // since 3.187 the app context also carries app: true (node/core.mjs mcpCall), still read-only and uncounted
+  assert.match(core, /\(app \? \{ readOnly: true, uncounted: true(, app: true)? \} : \{\}\)/);
 });
 
 test('read-only brain lookups do not write pathway or plan savings', () => {
