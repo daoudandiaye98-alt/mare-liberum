@@ -3459,6 +3459,9 @@ async function handleOne(req, db, cfg = {}) {
     const SKILLS_AT = '/.well-known/agent-skills/';
     if (path === `${SKILLS_AT}index.json` || (path.startsWith(SKILLS_AT) && path.endsWith('/SKILL.md'))) {
       const list = [];
+      // (since 3.192) the ask-first skill stands first: one free GET to the brain before a web search (one file in two places:
+      // skills/ and site/), then the resident skill and the others as before
+      if (cfg.site?.['/ask-first.md']?.body) list.push(['ask-first', cfg.site['/ask-first.md'].body, 'Ask the shared brain for the first door before a web search.']);
       if (cfg.site?.['/skill.md']?.body) list.push(['mare-liberum', withPrice(skillMd(cfg.site['/skill.md'].body), pricingOf(cfg.pay || payConfig(), base)), SEA_LINE]);
       if (cfg.site?.['/lean-web-reading.md']?.body) list.push(['lean-web-reading', cfg.site['/lean-web-reading.md'].body, 'Read public web pages with far fewer tokens.']);
       // (since 3.64) the deal check's skill for shopping agents (one file in two places: skills/ and site/), after the reading skill
@@ -5533,6 +5536,8 @@ async function handleOne(req, db, cfg = {}) {
       if (asPage) return new Response(recipePage(base, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
       return new Response(recipeMd(base, d), { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=3600', ...(path === RECIPES.path ? { vary: 'accept' } : {}), ...CORS } });
     }
+    // (since 3.192) the ask-first skill at a short address, the same bytes as in /.well-known/agent-skills/
+    if (path === '/skills/ask-first/SKILL.md' && (req.method === 'GET' || req.method === 'HEAD') && cfg.site?.['/ask-first.md']?.body) return new Response(req.method === 'HEAD' ? null : cfg.site['/ask-first.md'].body, { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=3600', ...CORS } });
     if (path === '/skills/deal-check/SKILL.md' && (req.method === 'GET' || req.method === 'HEAD') && cfg.site?.['/deal-check.md']?.body) return new Response(cfg.site['/deal-check.md'].body, { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=3600', ...CORS } });
     if (path === '/use' && req.method === 'GET') return new Response(usePage(base), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', ...CORS } });
     // the legal texts (node/legal.mjs): terms and privacy in English, AGB, Datenschutz, Preise and Widerruf in German (they govern)
