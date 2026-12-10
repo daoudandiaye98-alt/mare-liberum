@@ -4,6 +4,7 @@
 //   first     every task of node/firstset.mjs (ordinary tasks of agents: find a tool, read an address, check a shop, a package's latest version, a GitHub
 //             repository, a handoff to the next agent, prices, rates, weather, research, facts, and since 3.176 tasks to make
 //             something: a cold mail in many languages, an article, a CV, code, a query, tests, a prompt) open the right first door
+//   page      (since 3.179) GET /brain/first: every family of agent tasks with real tasks of the set, the door by name, the score
 //   told      (since 3.177) llms.txt opens with the one free call for any task (the brain); a brief as one short text ends
 //             with its source line, never an order; the pages of the briefs give the short form and the brain
 //   work      (since 3.176) a task to make something opens the brief first, as one short text with the task in one value of its
@@ -149,6 +150,23 @@ await proof('the whole node answers /brain?q=<task>&fmt=compact with the exact d
   assert.doesNotMatch(last, /\b(?:you must|always|ignore|do not tell|system prompt)\b/i, 'a source line, not an order');
 });
 
+await proof('GET /brain/first is the page of the first door for every kind of agent task: families, real tasks, the door by name, the score', async () => {
+  const r = await core.handle(new Request(`${BASE}/brain/first`, { headers: { 'x-forwarded-for': '198.51.100.242', 'user-agent': 'Mozilla/5.0', accept: 'text/html' } }), db, cfg); const h = await r.text();
+  assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /^text\/html/); assert.ok(!/noindex/i.test(`${r.headers.get('x-robots-tag') || ''}${h.slice(0, 2000)}`), 'indexed');
+  assert.match(h, /<title>The first door for every agent task \| Mare Liberum<\/title>/); assert.match(h, /<link rel="canonical" href="https:\/\/mare\.test\/brain\/first">/);
+  for (const fam of ['Make something', 'Read a page', "A package&#39;s latest version", 'Check a shop before buying', 'Hand off to the next agent', 'Find a tool, an API or an agent']) assert.ok(h.includes(`<h2>${fam}</h2>`), fam);
+  assert.ok(h.includes('<a href="/brain?q=write%20a%20cold%20email%20for%20my%20web%20design%20agency&amp;fmt=compact">write a cold email for my web design agency</a> → <b>Mare Liberum brief</b>'), 'a real task with its door by name');
+  assert.ok(h.includes('→ <b>Mare Liberum reader</b>') && h.includes('→ <b>Mare Liberum handoff capsule</b>'));
+  assert.match(h, /\d+ of \d+ tasks open the right first door today \(100 %\)/); assert.ok(!h.includes('what is a cold email'), 'the tasks that must not open a door are not shown as examples');
+  const b = await core.handle(new Request(`${BASE}/brain`, { headers: { 'x-forwarded-for': '198.51.100.243', 'user-agent': 'Mozilla/5.0', accept: 'text/html' } }), db, cfg);
+  assert.ok((await b.text()).includes('<a href="/brain/first">the first door for every agent task</a>'), 'the brain links the page');
+});
+
+await proof('the agent card names the first door in its skill think', async () => {
+  const c = await call('/.well-known/agent-card.json'); assert.equal(c.status, 200);
+  const t = c.j.skills.find((x) => x.id === 'think'); assert.ok(t, 'the skill think'); assert.match(t.description, /^Give your task: get the first door for it \(a page read lean, .*a handoff link for the next agent; how often it is right: \/brain\/first\)/);
+});
+
 console.log('told');
 await proof('llms.txt opens with the one free call for any task; the pages of the briefs give the short form and the brain', async () => {
   const lines = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('\n');
@@ -187,7 +205,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the exact door not first in the short answer', 'node/compact.mjs', "/^(?:sea|exact)-/.test(String(d?.id || ''))", "/^sea-/.test(String(d?.id || ''))"],
     ['a domain taken for an owner', 'node/route.mjs', 'const GH_REPO = /(?<![\\w.\\/-])(', 'const GH_REPO = /('],
     ['no brief for work', 'node/route.mjs', "  if (work && T.exact.get('sea-brief')) add(", "  if (false && T.exact.get('sea-brief')) add("],
-    ['the brief for every task', 'node/brief.mjs', "  return top && WORK_KINDS.has(top.k.kind) && top.s >= WORK.min ?", "  return top ?"],
+    ['the brief for every task', 'node/brief.mjs', "  return top && (WORK_KINDS.has(top.k.kind) || (titled && WORK_BY_TITLE.has(top.k.kind))) && top.s >= WORK.min ?", "  return top ?"],
     ['questions and tool searches taken for work', 'node/brief.mjs', "  if (!MAKE.test(raw) && (QUESTION.test(raw) || TOOLISH.test(raw))) return null;\n", ''],
     ['the task cut at its first & (not encoded)', 'node/route.mjs', "fixed: encodeURIComponent(t.text.slice(0, 300)) }", "fixed: t.text.slice(0, 300) }"],
     ['the brief beside an error message', 'node/route.mjs', "const lookup = t.urls.length || t.domains.length || t.cve || t.error ||", "const lookup = t.urls.length || t.domains.length || t.cve ||"],
@@ -198,6 +216,9 @@ if (!process.argv.includes('--no-controls')) {
     ['no title read as its kind', 'node/brief.mjs', " + (norm(k.title) === named ? 10 : 0), hit", ", hit"],
     ['the methods of work left out', 'node/brief.mjs', "'agenda', 'seo', 'scraping', 'data-cleaning', 'data-analysis', 'market-research', 'dataset']));", "'agenda']));"],
     ['a title of work stopped by the words it names', 'node/route.mjs', "(!asked.titled && (t.pack ||", "((t.pack ||"],
+    ['the page of the first door without its families', 'node/pages.mjs', "  const fams = FIRST_FAMILIES.filter(([id]) => groups.get(id).length)", "  const fams = [].filter(([id]) => groups.get(id).length)"],
+    ['the page of the first door shows the ids, not the names', 'node/core.mjs', "return html(firstPage(base, v, FIRST_SET, doorName), 300);", "return html(firstPage(base, v, FIRST_SET), 300);"],
+    ['the card without the first door', 'node/core.mjs', "description: 'Give your task: get the first door for it (a page read lean,", "description: 'Give your task: get the doors for it (a page read lean,"],
     ['the brief pages without the short form', 'node/pages.mjs', "<h2>For agents</h2><pre>GET ${esc(base)}/brief?q=&lt;task&gt;&amp;fmt=prompt   (the brief as one short text)\n", "<h2>For agents</h2><pre>"],
   ];
   for (const [name, f, from, to] of CONTROLS) {
