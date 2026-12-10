@@ -7,6 +7,8 @@
 //   page      (since 3.179) GET /brain/first: every family of agent tasks with real tasks of the set, the door by name, the score
 //   told      (since 3.177) llms.txt opens with the one free call for any task (the brain); a brief as one short text ends
 //             with its source line, never an order; the pages of the briefs give the short form and the brain
+//   families  (since 3.182) holidays of a country named in words, an LEI, booking a flight or a table, the law of the EU by its
+//             name; a transcript is a lookup
 //   work      (since 3.176) a task to make something opens the brief first, as one short text with the task in one value of its
 //             address; a question about such a thing, a search for a tool, an address, an error or a weakness does not
 //   exact     the exact doors take only a value that passed their own pattern; a word of the language is never a package; Python
@@ -85,8 +87,24 @@ await proof('the exact doors stand apart from the counted table: no exact door i
 });
 
 
-console.log('work');
 const { workOf, leadsWithMake } = await imp('brief.mjs');
+console.log('families');
+await proof('a country named in words gives its code, a year in the task its year; a word inside another word is no country', () => {
+  assert.equal(readTask('holidays in Germany 2027').cc, 'DE'); assert.equal(readTask('holidays in Germany 2027').year, '2027'); assert.equal(readTask('Feiertage in Österreich').cc, 'AT');
+  assert.equal(readTask('japanese food').cc, undefined, 'japanese is not Japan'); assert.equal(readTask('holidays in DE').cc, 'DE', 'a written code stays first');
+  assert.equal(plan('public holidays in France').doors[0].to, 'https://date.nager.at/api/v3/PublicHolidays/' + new Date().getUTCFullYear() + '/FR');
+});
+await proof('booking a flight, a hotel or a table opens a tool for it, never the shelf of books; a book to read still opens the books', () => {
+  for (const q of ['book a flight from Berlin to Rome', 'book me a hotel in Lisbon', 'buche ein Hotel in Lissabon', 'reserve a table for two in Paris']) assert.equal(plan(q).doors[0].id, 'sea-index', q);
+  assert.notEqual(plan('a good book about the roman empire').doors[0].id, 'sea-index');
+});
+await proof('an LEI opens GLEIF; the law of the EU by its name opens EUR-Lex; a transcript or the wording of a text is a lookup, not work', () => {
+  assert.equal(plan('LEI of Deutsche Bank').doors[0].id, 'gleif'); assert.equal(plan('text of the GDPR article 17').doors[0].id, 'eurlex');
+  for (const q of ['youtube video transcript', 'text of the GDPR article 17', 'wortlaut von § 433 BGB']) assert.equal(workOf(q), null, q);
+  assert.ok(workOf('meeting notes from this transcript'), 'notes made from a transcript are work');
+});
+
+console.log('work');
 await proof('a task to make something is work, in many languages; a question about it, a search for a tool, a weakness is not', async () => {
   for (const q of ['write a cold email for my web design agency', '写一封开发信', 'email de prospecção para clínicas', '콜드 메일 작성', 'Schreibe eine Kaltakquise-Mail', 'makale yaz: yapay zeka', 'write a CV for a nurse', 'SQL query to find duplicate rows', 'write unit tests for this function', 'meeting notes from this transcript']) assert.ok(workOf(q), q);
   assert.equal(workOf('write a cold email').kind, 'cold-email'); assert.equal(workOf('写一封开发信').kind, 'cold-email'); assert.equal(workOf('write a CV for a nurse').kind, 'cv');
@@ -239,6 +257,12 @@ if (!process.argv.includes('--no-controls')) {
     ['the questions not counted by day', 'node/brain.mjs', "days[d] = (days[d] || 0) + 1;", ""],
     ['a week of the wrong length', 'node/brain.mjs', "new Date(Date.now() - 6 * 864e5)", "new Date(Date.now() - 600 * 864e5)"],
     ['the page of the first door not told', 'node/core.mjs', "INDEX_LISTS = () => ['/llms.txt', '/brain/first', ", "INDEX_LISTS = () => ['/llms.txt', "],
+    ['no country by its name', 'node/route.mjs', "const named = cc ? null : COUNTRY_NAMES.find(([re]) => re.test(low))", "const named = null"],
+    ['the year of the task forgotten', 'node/route.mjs', "String(t.year || new Date().getUTCFullYear())", "String(new Date().getUTCFullYear())"],
+    ['no door for holidays', 'node/route.mjs', "if (HOLIDAYS.test(low) && t?.cc) out.push({ id: 'holidays', score: 15 });", ""],
+    ['booking read as books', 'node/route.mjs', "if (BOOKING.test(low)) out.push({ id: 'sea-index', score: 15 });", ""],
+    ['an LEI not seen', 'node/route.mjs', "if (/\\bLEI\\b/.test(text) || /\\blegal entity identifier\\b/i.test(text)) out.push({ id: 'gleif', score: 15 });", ""],
+    ['a transcript taken for work', 'node/brief.mjs', "  if (!leadsWithMake(raw) && FOUND_TEXT.test(raw)) return null;\n", ""],
     ['the brief pages without the short form', 'node/pages.mjs', "<h2>For agents</h2><pre>GET ${esc(base)}/brief?q=&lt;task&gt;&amp;fmt=prompt   (the brief as one short text)\n", "<h2>For agents</h2><pre>"],
   ];
   for (const [name, f, from, to] of CONTROLS) {

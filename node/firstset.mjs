@@ -111,6 +111,16 @@ export const FIRST_SET = Object.freeze([
   ['what is seo', '!sea-brief', ''],
   ['compare pgvector vs qdrant', '!sea-brief', ''],
   ['fact check: the eiffel tower is 330 m tall', '!sea-brief', ''],
+  // (since 3.182) more families agents bring: public holidays of a country named in words and its year, a company's LEI, booking
+  // a flight (a tool or agent for it, never the shelf of books), the law of the EU by its name; a transcript is no work
+  ['holidays in Germany 2027', 'holidays', 'https://date.nager.at/api/v3/PublicHolidays/2027/DE'],
+  ['public holidays in France', 'holidays', '/FR'],
+  ['LEI of Deutsche Bank', 'gleif', ''],
+  ['company information about Siemens AG', 'gleif', ''],
+  ['book a flight from Berlin to Rome', 'sea-index', ''],
+  ['buche ein Hotel in Lissabon', 'sea-index', ''],
+  ['text of the GDPR article 17', 'eurlex', ''],
+  ['youtube video transcript', '!sea-brief', ''],
 ]);
 
 // the door an agent sees first in the short answer: the sea's own or an exact door before the others (node/compact.mjs)
