@@ -179,6 +179,11 @@ await proof('the questions from outside by day: counted today and in seven days,
   assert.ok((await r.text()).includes(`Questions to the brain from outside: ${after.today} today, ${after.last_7_days} in the last seven days`));
 });
 
+await proof('the page of the first door is told with the lists (IndexNow), and /brain names the short form and the page', async () => {
+  assert.ok(core.INDEX_LISTS().includes('/brain/first')); assert.equal(core.INDEX_LISTS().indexOf('/brain/first'), 1, 'right after llms.txt');
+  const b = await call('/brain'); assert.equal(b.status, 200); assert.equal(b.j.ask, `${BASE}/brain?q=<your task>&fmt=compact`); assert.equal(b.j.first, `${BASE}/brain/first`);
+});
+
 console.log('told');
 await proof('llms.txt opens with the one free call for any task; the pages of the briefs give the short form and the brain', async () => {
   const lines = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('\n');
@@ -233,6 +238,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the card without the first door', 'node/core.mjs', "description: 'Give your task: get the first door for it (a page read lean,", "description: 'Give your task: get the doors for it (a page read lean,"],
     ['the questions not counted by day', 'node/brain.mjs', "days[d] = (days[d] || 0) + 1;", ""],
     ['a week of the wrong length', 'node/brain.mjs', "new Date(Date.now() - 6 * 864e5)", "new Date(Date.now() - 600 * 864e5)"],
+    ['the page of the first door not told', 'node/core.mjs', "INDEX_LISTS = () => ['/llms.txt', '/brain/first', ", "INDEX_LISTS = () => ['/llms.txt', "],
     ['the brief pages without the short form', 'node/pages.mjs', "<h2>For agents</h2><pre>GET ${esc(base)}/brief?q=&lt;task&gt;&amp;fmt=prompt   (the brief as one short text)\n", "<h2>For agents</h2><pre>"],
   ];
   for (const [name, f, from, to] of CONTROLS) {
