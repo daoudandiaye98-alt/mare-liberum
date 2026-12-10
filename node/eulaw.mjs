@@ -22,6 +22,8 @@ export const EU_ACTS = Object.freeze([
   { celex: '32022L2464', name: 'Corporate Sustainability Reporting Directive (CSRD)', says: /(?<![\p{L}])(?:csrd|corporate sustainability reporting directive)(?![\p{L}])/iu },
 ]);
 export const CELEX = /^3\d{4}[RLDF]\d{4}$/;
+// the short name of a known act for a title ("GDPR"), else its CELEX number
+export const shortOf = (celex) => { const a = EU_ACTS.find((x) => x.celex === celex); return a ? (/\(([^)]+)\)\s*$/.exec(a.name)?.[1] || a.name) : celex; };
 const ARTICLE = /(?<![\p{L}])(?:art(?:icle|ikel)?\.?|§)\s*(\d{1,3})(?![\p{N}])/iu;
 
 // the act and the article a task names ("text of the GDPR article 17", "DSGVO Art. 17"); null when it names none of the acts
@@ -43,6 +45,19 @@ export function articleOf(xhtml, n) {
   return s.slice(start, next < 0 ? s.length : start + 10 + next);
 }
 
+// (since 3.187) the articles of an act in their order, each with its heading: what the page of the act lists
+export function articlesOf(xhtml) {
+  const s = String(xhtml || ''), out = [], re = /<div[^>]*\bid="art_(\d+)"/g; let m;
+  const marks = []; while ((m = re.exec(s))) marks.push([Number(m[1]), m.index]);
+  for (let i = 0; i < marks.length; i++) {
+    const part = s.slice(marks[i][1], i + 1 < marks.length ? marks[i + 1][1] : marks[i][1] + 4000);
+    const t = /class="oj-sti-art"[^>]*>([\s\S]*?)<\/p>/.exec(part);
+    const title = t ? t[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) : '';
+    if (!out.some((x) => x.n === marks[i][0])) out.push({ n: marks[i][0], title });
+  }
+  return out;
+}
+
 const memo = new Map(), MEMO_MS = 24 * 3600_000, MEMO_MAX = 24;
 export const cellarUrl = (celex) => `https://publications.europa.eu/resource/celex/${celex}`;
 export const eurlexUrl = (celex) => `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${celex}`;
@@ -54,7 +69,7 @@ export async function lawText(celex, { article = null, get = grab, now = Date.no
   if (!m || now - m.at > MEMO_MS) {
     const r = await get(cellarUrl(celex), { max: 4_000_000, ms: 15000, ua: EU_LAW_UA, lang: 'en' });
     if (!r?.status || r.status >= 400 || !/xhtml|html/i.test(r.type || '')) return { status: 502, error: `the EU Publications Office did not give the text of ${celex} (it answered ${r?.status || 'nothing'})` };
-    m = { at: now, body: r.body, url: r.url || cellarUrl(celex), title: (/<title>([^<]*)<\/title>/i.exec(r.body)?.[1] || '').trim() };
+    m = { at: now, body: r.body, url: r.url || cellarUrl(celex), title: (/<title>([^<]*)<\/title>/i.exec(r.body)?.[1] || '').trim(), articles: articlesOf(r.body) };
     if (memo.size >= MEMO_MAX) memo.delete(memo.keys().next().value);
     memo.set(celex, m);
   }
@@ -62,8 +77,24 @@ export async function lawText(celex, { article = null, get = grab, now = Date.no
   if (article != null) {
     const part = articleOf(m.body, article);
     if (!part) return { status: 404, error: `${head} has no Article ${article} in its official text` };
-    return { status: 200, celex, article, name: head, markdown: tidy(toMarkdown(part, m.url)), source: m.url, eurlex: eurlexUrl(celex) };
+    const i = m.articles.findIndex((x) => x.n === article), near = { prev: i > 0 ? m.articles[i - 1].n : undefined, next: i >= 0 && i + 1 < m.articles.length ? m.articles[i + 1].n : undefined };
+    return { status: 200, celex, article, name: head, heading: i >= 0 ? m.articles[i].title || undefined : undefined, markdown: tidy(toMarkdown(part, m.url)), ...near, articles: m.articles.length, source: m.url, eurlex: eurlexUrl(celex) };
   }
   const md = tidy(toMarkdown(m.body, m.url));
-  return { status: 200, celex, name: head, markdown: md.slice(0, 60_000), truncated: md.length > 60_000 || undefined, source: m.url, eurlex: eurlexUrl(celex) };
+  return { status: 200, celex, name: head, markdown: md.slice(0, 60_000), truncated: md.length > 60_000 || undefined, articles: m.articles, source: m.url, eurlex: eurlexUrl(celex) };
+}
+
+// (since 3.187) the map of the pages of EU law for search engines: the list, each act and each of its articles. The acts are read
+// three at a time; an act the archive does not give today is left out of the map until it does. Made at most once a day.
+let lawMapMemo = null;
+export async function lawMap(base, { get = grab, now = Date.now() } = {}) {
+  if (lawMapMemo && now - lawMapMemo.at < MEMO_MS && lawMapMemo.base === base) return lawMapMemo.xml;
+  const urls = [`${base}/law/eu`], acts = [...EU_ACTS];
+  for (let i = 0; i < acts.length; i += 3) {
+    const got = await Promise.all(acts.slice(i, i + 3).map((x) => lawText(x.celex, { get, now }).catch(() => null)));
+    got.forEach((r, k) => { if (r?.status !== 200) return; const c = acts[i + k].celex; urls.push(`${base}/law/eu/${c}`); for (const a of r.articles || []) urls.push(`${base}/law/eu/${c}/${a.n}`); });
+  }
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${u}</loc></url>`).join('')}</urlset>`;
+  if (urls.length > 1) lawMapMemo = { at: now, base, xml };
+  return xml;
 }

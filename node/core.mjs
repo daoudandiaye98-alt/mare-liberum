@@ -22,7 +22,7 @@ import { loadModels } from './kraftwerk.mjs';
 import { TOP } from './web.mjs';
 import { AGENTS, safeHost, publicDns, grab, checkSite } from './check.mjs';
 import { TIDE, tideTxt, tideSchema, probeTide, rankWithTide, agreeTerms, parseTide, scoreTide, intentCalls } from './tide.mjs';
-import { harbourPage, downloadPage, yardPage, atlantisPage, arenaPage, visitorsPage, lessons, lessonsMd, learnPage, whyPage, manifestoPage, brainPage, brainHomePage, firstPage, checkPage, webPage, webAgentPage, agentSlug, usePage, botsPage, botsMd, recipePage, BOTS, dealFirst, sitePage, findPage, sitesPage, atlasAboutPage, briefPage, briefsPage, reviewPage, worksPage, workPage, earnPage, authorPage, earnStartPage, toolsPage, transparencyPage, reportPage, securityPage, statusPage, roadmapPage, studyPage, monthPage, countriesPage, countryPage, routePage, routesPage, routeTopicPage, lighthousePage } from './pages.mjs';
+import { lawArticlePage, lawActPage, lawListPage, harbourPage, downloadPage, yardPage, atlantisPage, arenaPage, visitorsPage, lessons, lessonsMd, learnPage, whyPage, manifestoPage, brainPage, brainHomePage, firstPage, checkPage, webPage, webAgentPage, agentSlug, usePage, botsPage, botsMd, recipePage, BOTS, dealFirst, sitePage, findPage, sitesPage, atlasAboutPage, briefPage, briefsPage, reviewPage, worksPage, workPage, earnPage, authorPage, earnStartPage, toolsPage, transparencyPage, reportPage, securityPage, statusPage, roadmapPage, studyPage, monthPage, countriesPage, countryPage, routePage, routesPage, routeTopicPage, lighthousePage } from './pages.mjs';
 import { TOPICS as ROUTE_TOPICS } from './doors.mjs';
 import { leadOf, familyOf, doorName } from './route.mjs';
 import { BRIEF_KINDS, briefKind, briefFor, PRESETS } from './brief.mjs';
@@ -122,7 +122,8 @@ import { qbeta } from './lighthouse.mjs';
 import { knownFailures } from './pathfail.mjs';
 import { isCapsulePath, capsuleAnswer } from './capsule.mjs';
 import { FIRST_SET, scoreFirst } from './firstset.mjs';
-import { EU_ACTS, lawText } from './eulaw.mjs';
+import { EU_ACTS, lawText, shortOf, lawMap } from './eulaw.mjs';
+import { seaPaths, seaPlace } from './seapath.mjs';
 import { createCredit, creditOf as creditAsked, creditHint, limitSaid, creditTerms, creditRequired, creditExact, CREDIT, CREDIT_EXPOSE, tokenHash } from './credit.mjs';
 import { CHECKOUT, CHECKOUT_DOOR, SESSION_RE, NODE, TILL as LADDER, FOR_AGENTS, forAgents as agentOffer, forAgentsPage as agentOfferPage, tillOffer, checkoutKey, checkoutToken, checkoutSession, checkoutPaid, checkoutAnswer, checkoutPage, nodePage } from './checkout.mjs';
 import { READPAY, readTerms, readRequired, readExact, readTarget, readTargets, readBazaar, tokensOfRead, createFunnel, readLimitRequired } from './readpay.mjs';
@@ -1617,7 +1618,7 @@ async function giftsIndexedOf(sea) {
 }
 // (since 3.181) the page of the first door (/brain/first) is told with the lists: it names where an agent starts for each kind of task
 // (since 3.186.1) and /open, the live record of the node (version, work, money): search engines kept a copy a day old
-export const INDEX_LISTS = () => ['/llms.txt', '/brain/first', '/open', '/openapi.json', '/openapi/reader.json', ...BRIEF_KINDS.map((k) => `/brief/${k.kind}`), ...ROUTE_TOPICS.map((t) => `/routes/${t.id}`), ...SEO_PATHS, ...AGENTS.map((a) => `/web/${agentSlug(a.name)}`), '/offers/sample-report', '/earn/start', '/atlas/study', '/report/month', '/atlas/countries', '/llms-full.txt', '/works.rss', '/report', '/status', '/seen', '/seen/quote'];
+export const INDEX_LISTS = () => ['/llms.txt', '/brain/first', '/open', '/law/eu', '/openapi.json', '/openapi/reader.json', ...BRIEF_KINDS.map((k) => `/brief/${k.kind}`), ...ROUTE_TOPICS.map((t) => `/routes/${t.id}`), ...SEO_PATHS, ...AGENTS.map((a) => `/web/${agentSlug(a.name)}`), '/offers/sample-report', '/earn/start', '/atlas/study', '/report/month', '/atlas/countries', '/llms-full.txt', '/works.rss', '/report', '/status', '/seen', '/seen/quote'];
 async function indexFamilies(sea, base, topics, cfg = null) {
   if (!topics) { topics = []; try { topics = (await sea.topics?.()) || []; } catch {} }
   let mapped = []; try { mapped = (await sea.atlasListOk('live')).slice(0, 1500).map((x) => `/site/${x}`); } catch {}
@@ -1777,6 +1778,21 @@ export const startTop = (base, p = pricingOf(payConfig(), base)) => [
 export const viaTop = (base, p = pricingOf(payConfig(), base)) => `${p.line}. Try it free first: POST ${base}/route?q=<task>&free=true gives the first 3 of the 10 paths. How to pay, step by step: ${p.how_to_pay}\n\nEvery outside address in our JSON answers is a /via/ address: walking it is measured and makes your pathway stronger. The paid move is POST ${base}/route?q=<task>: the 10 best agent paths for exactly your task, each one a /via/ address, ranked with reasons and the next step, for ${p.amount_usd} USDC (${p.human}) on Base. Settlement needs no account: pay with x402, or send the USDC yourself and hand the transaction in at POST ${base}/settle.`;
 // (since 3.177) the source line of a brief given as one short text: what it is and where any next task can begin, free and
 // without a key (the brain's first door), and how to hand the work on (the capsule). Information about the sea, never an order
+// (since 3.187) the pathways the sea laid from its open index (node/seapath.mjs): their number, one by its id, a page of 100;
+// made once per node and index, the ids of all of them only when one is asked for by its id
+const SEA_LAID = new WeakMap();
+export function seaLaidOf(db, base) {
+  let s = SEA_LAID.get(db); if (s) return s;
+  let built = null; const at = async () => (built ||= (await db('mare_stats', {}).catch(() => null))?.builtAt || new Date().toISOString());
+  const paths = seaPaths({ pages: async (offset, limit) => (await db('mare_pages', { offset, limit })).ids, count: async () => (await db('mare_pages_count', {})).count, builtAt: () => built });
+  const placeOf = async (entryId) => { const e = entryId ? await db('mare_get', { id: entryId }).catch(() => null) : null; return e ? seaPlace(e, { base, at: await at() }) : null; };
+  s = {
+    count: () => paths.count(),
+    place: async (id) => placeOf(await paths.entryOf(id)),
+    page: async (n) => { const r = await db('mare_pages_at', { offset: (n - 1) * 100, limit: 100 }); const places = (await Promise.all((r.entries || []).map((x) => placeOf(x.id)))).filter(Boolean); return { total: r.total, places }; },
+  };
+  SEA_LAID.set(db, s); return s;
+}
 export const BRIEF_SOURCE = (base) => `Source: Mare Liberum briefs (${base}/briefs). The first door for any task, free and without a key: ${base}/brain?q=<task>&fmt=compact. To hand this work to another agent or a new chat: POST ${base}/k.`;
 // said on every answer, beside the Link header: where the paid paths go
 export const AGENT_HINT = 'paid paths go through /via/, see /via/howto';
@@ -3364,7 +3380,7 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.112) after the price records, the shards of the readings (node/readings.mjs), each dated by its newest day
       const rc = (await sea.readingsCount?.().catch(() => null)) || { shards: 0 }, readMaps = Array.from({ length: rc.shards || 0 }, (_, i) => `read-${String(i + 1).padStart(4, '0')}`), readDay = {};
       for (const m of readMaps) { const rows = (await sea.readingShard?.(Number(m.slice(5))).catch(() => null)) || []; let d = ''; for (const x of rows) if (String(x[3]) > d) d = String(x[3]); if (d) readDay[m] = d; }
-      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', 'seen', ...readMaps, 'days', 'site', 'briefs-i18n', 'buy', 'brain', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i))];
+      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', 'seen', ...readMaps, 'days', 'site', 'briefs-i18n', 'buy', 'brain', 'law', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i))];
       // the hubs' map is dated by the newest day a hub changed (node/tidings.mjs), the price records' map by the day of the newest
       // record open to search engines (node/seen.mjs), the entry maps by the build
       const seenDay = recordsDay(await (sea.seenIndexed || sea.seenRecent)?.().catch(() => []));
@@ -3380,6 +3396,8 @@ async function handleOne(req, db, cfg = {}) {
     const ssm = /^\/sitemaps\/sites-(live|\d{1,3})\.xml$/.exec(path);
     if (ssm) { const ds = await sea.atlasListDated(ssm[1]).catch(() => []); return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${ds.slice(0, 45000).map(([d, day]) => `<url><loc>${esc(`${base}/site/${d}`)}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}<changefreq>weekly</changefreq></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } }); }
     if (path === '/sitemaps/works.xml') { let ws = []; try { ws = (await sea.works({ limit: 60, base })).works || []; } catch { /* a node without a works store: an empty map */ } return new Response(worksSitemap(base, ws), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } }); }
+    // (since 3.187) the pages of EU law: the list, each act and each article (node/eulaw.mjs lawMap)
+    if (path === '/sitemaps/law.xml') return new Response(await lawMap(base).catch(() => `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${base}/law/eu</loc></url></urlset>`), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     if (path === '/sitemaps/brain.xml') { let ts = []; try { ts = (await sea.topics?.()) || []; } catch {} return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${(Array.isArray(ts) ? ts : []).map((t) => `<url><loc>${esc(`${base}/brain/${t}`)}</loc><changefreq>daily</changefreq></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } }); }
     if (sm) return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${await sitemap(db, base, sm[1], cfg.kv)}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
     if (path === '/census') return json(await sea.census(url.searchParams.get('day')), 200, { 'cache-control': 'public, max-age=20' });
@@ -5071,13 +5089,18 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.186.2) the official text of an EU act, or one article of it (node/eulaw.mjs): EUR-Lex shows readers like agents
     // a challenge and no text, the EU Publications Office keeps the same text; nothing is rewritten, the source is said
     if (path === '/law/eu' || path.startsWith('/law/eu/')) {
-      const a = await args(), raw = decodeURIComponent(path.slice(8)), wantsJson = /\.json$/i.test(raw), celex = raw.replace(/\.(?:json|md)$/i, '').toUpperCase();
-      const asJson = wantsJson || (/application\/json/.test(accept) && !/text\/html/.test(accept)), n = Number(a.article ?? a.art);
-      if (!celex) return json({ what: 'the official text of an EU act, or one article of it, as Markdown with its source', use: `${base}/law/eu/<CELEX>?article=<n>`, example: `${base}/law/eu/32016R0679?article=17`, acts: EU_ACTS.map((x) => ({ name: x.name, celex: x.celex, url: `${base}/law/eu/${x.celex}` })) }, 200, { 'cache-control': 'public, max-age=86400', ...CORS });
-      const r = await lawText(celex, { article: Number.isInteger(n) && n > 0 && n < 1000 ? n : null });
-      const hdr = { 'cache-control': r.status === 200 ? 'public, max-age=86400' : 'no-store', 'x-robots-tag': 'noindex', ...CORS };
+      // (since 3.187) one page for each act and each article (/law/eu/<CELEX>/<n>), read by people, search engines and assistants;
+      // the same text as Markdown (.md, or for an agent that asks for no HTML) and as JSON (.json); ?article=<n> stays
+      const a = await args(), lm = /^\/law\/eu(?:\/([^/]*?))?(?:\/(\d{1,3}))?(\.json|\.md)?$/i.exec(decodeURIComponent(path));
+      const celex = String(lm?.[1] || '').toUpperCase(), n = Number(lm?.[2] ?? a.article ?? a.art), ext = String(lm?.[3] || '').toLowerCase();
+      const asJson = ext === '.json' || (!ext && /application\/json/.test(accept) && !/text\/html/.test(accept)), asHtml = !ext && !asJson && /text\/html/.test(accept);
+      if (!lm) return json({ error: { code: 'NOT_FOUND', message: `the law of the EU lives at ${base}/law/eu/<CELEX>/<article>` } }, 404, CORS);
+      if (!celex) return asHtml ? html(lawListPage(base, EU_ACTS), 3600) : json({ what: 'the official text of an EU act, or one article of it, as Markdown with its source', use: `${base}/law/eu/<CELEX>/<n>`, example: `${base}/law/eu/32016R0679/17`, acts: EU_ACTS.map((x) => ({ name: x.name, celex: x.celex, url: `${base}/law/eu/${x.celex}` })) }, 200, { 'cache-control': 'public, max-age=86400', ...CORS });
+      const art = Number.isInteger(n) && n > 0 && n < 1000 ? n : null, r = await lawText(celex, { article: art });
+      const canon = `${base}/law/eu/${celex}${art ? `/${art}` : ''}`, hdr = { 'cache-control': r.status === 200 ? 'public, max-age=86400' : 'no-store', ...(asHtml && r.status === 200 ? {} : { 'x-robots-tag': 'noindex' }), link: `<${canon}>; rel="canonical"`, vary: 'accept', ...CORS };
       if (asJson) return json(r, r.status, hdr);
       if (r.error) return new Response(`${r.error}\nThe acts known by name: ${base}/law/eu\n`, { status: r.status, headers: { 'content-type': 'text/plain; charset=utf-8', ...hdr } });
+      if (asHtml) return new Response(req.method === 'HEAD' ? null : (art ? lawArticlePage(base, r, shortOf(celex)) : lawActPage(base, r, shortOf(celex))), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } });
       return new Response(`# ${r.name}${r.article ? `, Article ${r.article}` : ''}\n\n${r.markdown}\n\nSource: the official text (Official Journal of the European Union) from the EU Publications Office, ${r.source}; on EUR-Lex: ${r.eurlex}\n${BRIEF_SOURCE(base).replace(/^Source: Mare Liberum briefs \([^)]*\)\. /, 'Read through Mare Liberum. ')}\n`, { headers: { 'content-type': 'text/markdown; charset=utf-8', ...hdr } });
     }
     // the Briefs: what a request left out, the method, the bar and the checks
@@ -5245,13 +5268,14 @@ async function handleOne(req, db, cfg = {}) {
     // the Unibrain: the first stop for agents on the internet — pathways, walks, ratings, minds
     const wantsHtml = () => /text\/html/.test(req.headers.get('accept') || '') && url.searchParams.get('format') !== 'json';
     // (since 3.183) the view pathway/1 (order P2): the ways of the sea as open documents, their list, the sea chart and the schema
-    { const pw = await pathwaysAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, qbeta, held: immune.quarantined(), knownFailures, method: req.method }); if (pw) return pw; }
+    { const pw = await pathwaysAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, qbeta, held: immune.quarantined(), knownFailures, method: req.method, sea: seaLaidOf(db, base) }); if (pw) return pw; }
     // (since 3.186) the book of sanctions (order P4): every sanction with rule, evidence, dates and the way to object, signed by the sea
     { const sb = await sanctionsAnswer(path, { list: immune.sanctions, kv: cfg.kv || db.kv, attest: attestOf(), base, method: req.method }); if (sb) return sb; }
     if (path === '/brain' || path === '/think') {
       const a = await args();
       const vary = (res) => { res.headers.set('vary', 'accept'); return res; };
-      if (!a.q && !a.task) { const [st, top] = await Promise.all([sea.brainStats(), sea.topPaths(24)]); return vary(wantsHtml() ? html(brainHomePage(base, st, top), 60) : ajson(forAgents({ what: 'the first stop for agents on the internet', ask: `${base}/brain?q=<your task>&fmt=compact`, first: `${base}/brain/first`, ...st, top }), 200, { 'cache-control': 'public, max-age=60' })); }
+      // (since 3.187) beside the pathways agents walked, the number the sea laid from its open index, said apart
+      if (!a.q && !a.task) { const [st0, top, bySea] = await Promise.all([sea.brainStats(), sea.topPaths(24), seaLaidOf(db, base).count().catch(() => 0)]); const st = { ...st0, pathways_laid_by_sea: bySea, pathways_all: (st0.pathways || 0) + bySea, pathways_note: `pathways: walked or laid by agents; pathways_laid_by_sea: one for every address of the open index with a page of its own (proposed until agents report), ${base}/pathways/sea` }; return vary(wantsHtml() ? html(brainHomePage(base, st, top), 60) : ajson(forAgents({ what: 'the first stop for agents on the internet', ask: `${base}/brain?q=<your task>&fmt=compact`, first: `${base}/brain/first`, ...st, top }), 200, { 'cache-control': 'public, max-age=60' })); }
       const r = await sea.think(a, ctx); if (!wantsHtml()) asked(r.task || a.q || a.task);
       // (since 3.124, the order "Der Strom", block 2) a task the brain has no answer for becomes an open need of the broker, in its
       // words without what could name someone (node/orderh.mjs needWords); ?post=no keeps it private. The answer names it in headers

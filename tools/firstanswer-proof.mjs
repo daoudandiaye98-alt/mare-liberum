@@ -245,6 +245,12 @@ await proof('the page of the first door is told with the lists (IndexNow), and /
   const b = await call('/brain'); assert.equal(b.status, 200); assert.equal(b.j.ask, `${BASE}/brain?q=<your task>&fmt=compact`); assert.equal(b.j.first, `${BASE}/brain/first`);
 });
 
+await proof('the full answer to a task to look something up carries no brief and no course to make something; a task to make something keeps its brief', async () => {
+  const look = (await call('/brain?q=text%20of%20the%20GDPR%20article%2017')).j, make = (await call('/brain?q=write%20a%20cold%20email%20to%20a%20bakery')).j;
+  assert.equal(look.brief, undefined, JSON.stringify(look.brief)); assert.ok(!look.course || !['blog-post', 'legal-text', 'report'].includes(look.course.kind));
+  assert.equal(make.brief?.kind, 'cold-email');
+});
+
 console.log('told');
 await proof('llms.txt opens with the one free call for any task; the pages of the briefs give the short form and the brain', async () => {
   const lines = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('\n');
@@ -307,6 +313,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the points left as table cells', 'node/eulaw.mjs', "markdown: tidy(toMarkdown(part, m.url)),", "markdown: toMarkdown(part, m.url).trim(),"],
     ['Dora read as an act', 'node/eulaw.mjs', "short: /(?<![\\p{L}])DORA(?![\\p{L}])/u }", "short: /(?<![\\p{L}])DORA(?![\\p{L}])/iu }"],
     ['a package named after its registry not seen', 'node/route.mjs', "(?:(?:npm|pypi|python|pip|node|js|javascript)\\s+)?(?:(?:package|library|module|lib)\\s+)?", ""],
+    ['a lookup given the brief of work', 'node/brain.mjs', "brief: misread ? undefined : brief, area,", "brief, area,"],
     ['no country by its name', 'node/route.mjs', "const named = cc ? null : COUNTRY_NAMES.find(([re]) => re.test(low))", "const named = null"],
     ['the year of the task forgotten', 'node/route.mjs', "String(t.year || new Date().getUTCFullYear())", "String(new Date().getUTCFullYear())"],
     ['no door for holidays', 'node/route.mjs', "if (HOLIDAYS.test(low) && t?.cc) out.push({ id: 'holidays', score: 15 });", ""],

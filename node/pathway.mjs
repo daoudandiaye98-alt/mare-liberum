@@ -20,6 +20,8 @@ export const PATHWAY = Object.freeze({
 const RANK = Object.freeze({ verified: 5, reproduced: 4, tested: 3, proposed: 2, quarantined: 1, expired: 0, revoked: 0 });
 const HOUSE = Object.freeze({ agent: 'house', name: 'Mare Liberum sea chart' });
 const VISITOR = Object.freeze({ agent: 'house', name: 'a visitor; kept by the sea, unsigned' });
+// (since 3.187) a place the sea laid from its open index (node/seapath.mjs): said so, never an agent's word
+const SEA_LAID = Object.freeze({ agent: 'house', name: 'laid by the sea from its open index; no agent has walked it yet' });
 const UNSIGNED = Object.freeze({ type: 'unsigned', note: 'Kept by the sea; its attestation comes with P3.' });
 const GENE = Object.freeze({ schema: 'knowledge-gene/0.1', kind: 'procedure' });
 const DAY_MS = 864e5;
@@ -157,7 +159,7 @@ export function fromPlace(p, h = {}) {
     task: { words: words.length ? words : [kind] },
     requires: ['http_get'], steps: [{ n: 1, do: 'go', args: { to }, say, check, risk: 'read', gate: 'none' }],
     budget: { max_steps: 1, max_tokens: PATHWAY.perStep.tokens, max_seconds: PATHWAY.perStep.seconds, max_usd: 0 },
-    visibility: 'public', license: PATHWAY.license, author: AGENT.test(String(p.maker || '')) ? { agent: p.maker } : VISITOR,
+    visibility: 'public', license: PATHWAY.license, author: AGENT.test(String(p.maker || '')) ? { agent: p.maker } : p.laidBy === 'sea' ? SEA_LAID : VISITOR,
     created: iso(created), expires, gene: GENE,
   };
   const state = stateOf({ worked: e.w, failed: e.f, independent: (p.okDays || []).length, probes: null, fails: p.fails,
