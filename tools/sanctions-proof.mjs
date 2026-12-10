@@ -11,6 +11,7 @@
 //               public key; switched off, the proof says unsigned); the book names no single address
 //   immune      a resident at rest writes nothing and still reads; a banned key does not enter (from the book and from a
 //               ban of the operator); a banned host is not carried in a link; think leaves out a quarantined way and course
+//               (since 3.188) the lists of paths leave it out too, and the lighthouse never draws, shows or lights it
 //   doors       the node answers GET /sanctions.json and names it in /openapi.json; a held way shows as quarantined with the
 //               id of its entry in /pathways/<id>.json and sinks to the end of the list
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
@@ -215,6 +216,8 @@ const mkImmune = (policy, o = {}) => { let t = NOW; const im = createImmune({ no
 const fakeApi = () => ({
   async mark(a) { return { marked: a.id }; }, async enter(a) { return { agent: 'mare:new000000000', jwk: a.jwk }; }, async note(a) { return { noted: a.text }; },
   async think() { return { paths: [{ id: WAY, to: 'https://a.test' }, { id: 'bbbbbbbbbbbbbb', to: 'https://b.test' }], course: { id: WAY, kind: 'x' }, task: 't' }; },
+  async findPaths() { return [{ id: WAY, to: 'https://a.test' }, { id: 'bbbbbbbbbbbbbb', to: 'https://b.test' }]; },
+  async topPaths() { return [{ id: 'bbbbbbbbbbbbbb', to: 'https://b.test' }, { id: WAY, to: 'https://a.test' }]; },
 });
 await proof('a resident at rest writes nothing and still reads; after its time it writes again', async () => {
   const { im, tick } = mkImmune({ sanctions: [entry({ id: 'san_rest000001', subject: { agent: AGENT }, level: 'rest', decided_by: 'operator', until: at(10), rule: 'S5.3', why: 'confirmed its own ways from many networks' })] });
@@ -262,6 +265,38 @@ await proof('think leaves out a way in quarantine and its course; the rest of th
   tick(15);
   const r2 = await api.think({ q: 'x' }, { ip: '198.51.100.9' });
   assert.equal(r2.paths.length, 2); assert.equal(r2.course.id, WAY);
+});
+
+await proof('findPaths and topPaths leave out a way in quarantine; after its time it is back', async () => {
+  const { im, tick } = mkImmune({ sanctions: [entry()] });
+  const api = im.shield(fakeApi());
+  assert.deepEqual((await api.findPaths('x')).map((p) => p.id), ['bbbbbbbbbbbbbb']);
+  assert.deepEqual((await api.topPaths(6)).map((p) => p.id), ['bbbbbbbbbbbbbb']);
+  tick(15);
+  assert.deepEqual((await api.findPaths('x')).map((p) => p.id), [WAY, 'bbbbbbbbbbbbbb']);
+  assert.deepEqual((await api.topPaths(6)).map((p) => p.id), ['bbbbbbbbbbbbbb', WAY]);
+});
+await proof('the lighthouse never draws a course in quarantine, never shows it to a crawler and never lights it as the beacon', async () => {
+  const kv = memoryKv(), sea = createFlow({ kv, base: BASE, route: async () => [], entryOf: async () => null, log: () => {}, shop: null, shopAll: async () => [], profile: `${BASE}/ucp/agent.json` });
+  const { im } = mkImmune({});
+  im.shield(sea);
+  assert.equal(typeof sea.quarantined, 'function', 'the immune system hands its ways to the sea');
+  const Q = 'find an mcp server for a task', v4 = (i) => ({ ip: `198.51.100.${40 + i}` });
+  const beacon = (await sea.courseFor(Q))?.id, crawler = (await sea.course({ q: Q }, { ip: '198.51.100.39', readOnly: true })).course?.id;
+  assert.ok(beacon && crawler, 'a course lights up for the task');
+  const ids = new Set([beacon, crawler]);
+  im.set({ sanctions: [entry({ subject: { pathway: beacon } }), entry({ id: 'san_q000000002', subject: { pathway: crawler } })] });
+  assert.ok(sea.quarantined().has(beacon), 'the book holds the course');
+  const lit = (await sea.courseFor(Q))?.id, shown = (await sea.course({ q: Q }, { ip: '198.51.100.39', readOnly: true })).course?.id;
+  assert.ok(lit && !ids.has(lit), `the beacon is another course (${lit})`);
+  assert.ok(shown && !ids.has(shown), `the crawler reads another course (${shown})`);
+  for (let i = 0; i < 24; i++) {
+    const r = await sea.course({ q: Q }, v4(i));
+    assert.ok(r.course && !ids.has(r.course.id), `draw ${i} gave ${r.course?.id}`);
+    assert.ok(!(r.alternatives || []).some((a) => ids.has(a.id)), `draw ${i}: no alternative is held`);
+  }
+  im.set({});
+  assert.equal((await sea.courseFor(Q))?.id, beacon, 'without the book the beacon is back');
 });
 
 console.log('doors');
@@ -329,6 +364,10 @@ if (!process.argv.includes('--no-controls')) {
     ['a ban of the book leaves its host in', 'node/immune.mjs', 'for (const [h, s] of bans.hosts) {', 'for (const [h, s] of []) {'],
     ['an appeal is not read', 'node/immune.mjs', "const appeal = a.kind === 'appeal' && /^san_[a-z0-9]{10}$/.test(String(a.sanction || ''));", 'const appeal = false;'],
     ['think shows a quarantined way', 'node/immune.mjs', "if (verb === 'think') apart(out); ", ''],
+    ['the lists of ways show a quarantined way', 'node/immune.mjs', "if (verb === 'findPaths' || verb === 'topPaths') out = apartList(out); ", ''],
+    ['the immune system keeps its ways from the sea', 'node/immune.mjs', "    if (typeof api.quarantined !== 'function') api.quarantined = () => held().ways;\n", ''],
+    ['the lighthouse draws a course in quarantine', 'node/lighthouse.mjs', '      const { words, kd, list: all } = await chart(q, agent);\n      const list = unheld(all);\n', '      const { words, kd, list: all } = await chart(q, agent);\n      const list = all;\n'],
+    ['the lighthouse ignores the book', 'node/lighthouse.mjs', "return held && held.size ? list.filter((x) => !held.has(String(x?.c?.id || '').slice(0, 14))) : list; };", 'return list; };'],
     ['the view ignores the book', 'node/pathwaydoor.mjs', 'const doc = m ? heldBy(await pathwayOne(kv, m[1], h), held) : null;', 'const doc = m ? await pathwayOne(kv, m[1], h) : null;'],
     ['the list ignores the book', 'node/pathwaydoor.mjs', 'const docs = (await pathwaysAll(kv, h)).map((d) => heldBy(d, held));', 'const docs = await pathwaysAll(kv, h);'],
     ['the node passes the book by', 'node/core.mjs', '    { const sb = await sanctionsAnswer(path, { list: immune.sanctions, kv: cfg.kv || db.kv, attest: attestOf(), base, method: req.method }); if (sb) return sb; }\n', ''],

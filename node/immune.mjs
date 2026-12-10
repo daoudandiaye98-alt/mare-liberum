@@ -292,6 +292,11 @@ export function createImmune({ now = () => Date.now() } = {}) {
     if (out.course && ways.has(String(out.course.id || '').slice(0, 14))) delete out.course;
     return out;
   }
+  // (since 3.188) the lists of ways (findPaths, topPaths) leave a way in quarantine out the same way
+  function apartList(out) {
+    const ways = held().ways;
+    return ways.size && Array.isArray(out) ? out.filter((p) => !ways.has(String(p?.id || '').slice(0, 14))) : out;
+  }
   function gateReader(verb, args) {
     if (inner(args)) return;
     const ctx = args.find((x) => x && typeof x === 'object' && 'ip' in x);
@@ -338,8 +343,10 @@ export function createImmune({ now = () => Date.now() } = {}) {
     // what these verbs hand out was written by other agents: the answer says so itself
     for (const verb of CARRIES) {
       const fn = api[verb]; if (typeof fn !== 'function') continue;
-      api[verb] = async function marked(...args) { const out = await fn.apply(api, args); if (verb === 'think') apart(out); if (out && typeof out === 'object' && !Array.isArray(out) && !('notice' in out)) out.notice = SEA_NOTICE; return out; };
+      api[verb] = async function marked(...args) { let out = await fn.apply(api, args); if (verb === 'think') apart(out); if (verb === 'findPaths' || verb === 'topPaths') out = apartList(out); if (out && typeof out === 'object' && !Array.isArray(out) && !('notice' in out)) out.notice = SEA_NOTICE; return out; };
     }
+    // (since 3.188) the lighthouse asks which ways the book holds, so a course in quarantine is never drawn
+    if (typeof api.quarantined !== 'function') api.quarantined = () => held().ways;
     return api;
   }
 
