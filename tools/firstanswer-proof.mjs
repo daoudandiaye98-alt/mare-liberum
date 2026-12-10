@@ -200,6 +200,8 @@ await proof('the questions from outside by day: counted today and in seven days,
 
 await proof('the page of the first door is told with the lists (IndexNow), and /brain names the short form and the page', async () => {
   assert.ok(core.INDEX_LISTS().includes('/brain/first')); assert.equal(core.INDEX_LISTS().indexOf('/brain/first'), 1, 'right after llms.txt');
+  // (since 3.185.1) and /open, the live record, so no engine keeps a copy a day old
+  assert.equal(core.INDEX_LISTS().indexOf('/open'), 2, 'right after the page of the first door');
   const b = await call('/brain'); assert.equal(b.status, 200); assert.equal(b.j.ask, `${BASE}/brain?q=<your task>&fmt=compact`); assert.equal(b.j.first, `${BASE}/brain/first`);
 });
 
@@ -258,6 +260,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the questions not counted by day', 'node/brain.mjs', "days[d] = (days[d] || 0) + 1;", ""],
     ['a week of the wrong length', 'node/brain.mjs', "new Date(Date.now() - 6 * 864e5)", "new Date(Date.now() - 600 * 864e5)"],
     ['the page of the first door not told', 'node/core.mjs', "INDEX_LISTS = () => ['/llms.txt', '/brain/first', ", "INDEX_LISTS = () => ['/llms.txt', "],
+    ['the live record not told', 'node/core.mjs', "INDEX_LISTS = () => ['/llms.txt', '/brain/first', '/open', ", "INDEX_LISTS = () => ['/llms.txt', '/brain/first', "],
     ['no country by its name', 'node/route.mjs', "const named = cc ? null : COUNTRY_NAMES.find(([re]) => re.test(low))", "const named = null"],
     ['the year of the task forgotten', 'node/route.mjs', "String(t.year || new Date().getUTCFullYear())", "String(new Date().getUTCFullYear())"],
     ['no door for holidays', 'node/route.mjs', "if (HOLIDAYS.test(low) && t?.cc) out.push({ id: 'holidays', score: 15 });", ""],
