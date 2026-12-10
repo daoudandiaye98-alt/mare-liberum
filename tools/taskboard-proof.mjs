@@ -57,7 +57,7 @@ ok((await call('/brain')) === null, 'other paths fall through');
 const r = await call('/tasks.json'); const j = await r.json();
 ok(r.status === 200 && j.format === 'tasks/1' && j.free === true, 'GET /tasks.json answers tasks/1, free');
 ok(j.money === MONEY && /^none/.test(j.money) && /budget is zero/.test(j.money), 'the board says plainly: nothing paid, nothing promised');
-ok(/No pearl is paid out in money/.test(j.gives.pearls), 'pearls are named as compute, no money');
+ok(/credit for compute/.test(j.gives.pearls) && /promises no money/.test(j.gives.pearls) && j.gives.pearls.includes('/perlen/auszahlung.json'), 'pearls are named as compute credit, the tasks promise no money, the payout page is the source');
 ok(/at least 80 %/.test(j.gives.free) && /10,000/.test(j.gives.free) && /40 probe/.test(j.gives.free), 'the free quotas are named as they stand');
 ok(j.counts.total === j.counts.confirm + j.counts.course + j.counts.price + j.counts.find, 'counts add up');
 ok(r.headers.get('x-robots-tag') === 'noindex' && /max-age=300/.test(r.headers.get('cache-control')), 'noindex, cached five minutes');
