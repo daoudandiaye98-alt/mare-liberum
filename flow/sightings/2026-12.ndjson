@@ -3645,3 +3645,484 @@
 {"id":"tsgabn2awf","t":"2026-12-09T05:37:44.093Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
 {"id":"bmrsba424a","t":"2026-12-09T05:37:44.748Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
 {"id":"944s4e68me","t":"2026-12-09T05:37:45.392Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"2rcghtpavm","t":"2026-12-09T06:00:35.104Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"GB","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"4gjwzmfncw","t":"2026-12-09T06:01:17.012Z","name":"ChatGPT","path":"/llms.txt","method":"GET","cc":"GB","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"bczety9rqv","t":"2026-12-09T06:07:50.856Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"evdjkvdi2d","t":"2026-12-09T06:07:51.582Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"3b23k24miu","t":"2026-12-09T06:07:52.251Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ar234waiwg","t":"2026-12-09T06:07:52.890Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"jpgruzragh","t":"2026-12-09T06:11:34.347Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"63tidnket6","t":"2026-12-09T06:11:35.010Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"d98bsjbnts","t":"2026-12-09T06:11:35.822Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"n6563vs95u","t":"2026-12-09T06:24:51.388Z","name":"ChatGPT","path":"/","method":"GET","cc":"PL","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"khftnb3ksa","t":"2026-12-09T06:33:51.277Z","name":"ChatGPT","path":"/atlas/country/tl","method":"GET","cc":"DE","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"mirufpt6rb","t":"2026-12-09T06:43:29.290Z","name":"ChatGPT","path":"/impressum","method":"GET","cc":"DE","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"vttt6wvm4p","t":"2026-12-09T06:43:29.376Z","name":"ChatGPT","path":"/atlas","method":"GET","cc":"DE","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"f6sfb7cx9p","t":"2026-12-09T06:44:00.993Z","name":"ChatGPT","path":"/sites","method":"GET","cc":"DE","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"cfh859gfz5","t":"2026-12-09T06:56:06.328Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"d5tmhvytv2","t":"2026-12-09T06:57:36.517Z","name":"ChatGPT","path":"/","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"68k6vq5k2i","t":"2026-12-09T07:08:13.199Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"xghaczhsnt","t":"2026-12-09T07:08:13.847Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"axibnp6ih9","t":"2026-12-09T07:08:14.588Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"jqw9m2au48","t":"2026-12-09T07:08:15.122Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"rxezquwtxm","t":"2026-12-09T07:11:27.818Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"t87qjf6gdd","t":"2026-12-09T07:11:28.542Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ccsyzphqif","t":"2026-12-09T07:11:29.171Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"gsampg6gez","t":"2026-12-09T07:14:48.819Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ni33gbpfkg","t":"2026-12-09T07:14:49.364Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"qntqskvppc","t":"2026-12-09T07:14:49.806Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"3fb9ya4f6s","t":"2026-12-09T07:14:50.363Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ty8wx24g2b","t":"2026-12-09T07:33:50.439Z","name":"ChatGPT","path":"/","method":"GET","cc":"NL","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"zvszwi64wn","t":"2026-12-09T07:38:37.305Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"f368xsy9ai","t":"2026-12-09T07:38:38.025Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8yvstih9ub","t":"2026-12-09T07:38:38.671Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zy868hyzv3","t":"2026-12-09T07:38:39.482Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"989texhwj9","t":"2026-12-09T07:41:34.909Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"gb9355azti","t":"2026-12-09T07:41:35.613Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"m3tkqqni7q","t":"2026-12-09T07:41:36.120Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yizgr5hvm5","t":"2026-12-09T07:42:46.439Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"che65zd9ky","t":"2026-12-09T07:42:47.073Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"jit7gzvsse","t":"2026-12-09T07:42:47.552Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"pcz6qbwr7t","t":"2026-12-09T07:43:52.142Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"ID","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"88n6ny8xq8","t":"2026-12-09T07:55:39.995Z","name":"ChatGPT","path":"/site/big.tizam.ru","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"yecxi7jz4d","t":"2026-12-09T07:57:03.103Z","name":"ChatGPT","path":"/index/231","method":"GET","cc":"ID","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"c25z2ttkk3","t":"2026-12-09T08:08:10.590Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"aditfe42c4","t":"2026-12-09T08:08:11.227Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"i3ztqng8pr","t":"2026-12-09T08:08:11.973Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"6k92kxsrt9","t":"2026-12-09T08:08:12.484Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"rw8gxiygk6","t":"2026-12-09T08:11:32.022Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kvvp6czshk","t":"2026-12-09T08:11:32.694Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yp3e5ihuq8","t":"2026-12-09T08:11:33.373Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"eftqhacuqq","t":"2026-12-09T08:34:51.058Z","name":"ChatGPT","path":"/site/regent.ac.za","method":"GET","cc":"IN","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"hb4humpbj5","t":"2026-12-09T08:41:37.235Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"niu63af3tk","t":"2026-12-09T08:41:37.905Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"gqc3jfv62p","t":"2026-12-09T08:41:38.634Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"sx7neijz6m","t":"2026-12-09T08:41:39.141Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kgc89ft5t3","t":"2026-12-09T09:07:51.777Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"mgk5dgqhbq","t":"2026-12-09T09:07:52.413Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"aiq4zh3gma","t":"2026-12-09T09:07:53.036Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"br3bcgz89h","t":"2026-12-09T09:07:53.760Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kh26kjwzjq","t":"2026-12-09T09:11:34.203Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"694afg4ry5","t":"2026-12-09T09:11:34.903Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"88h4pp4jt8","t":"2026-12-09T09:11:35.687Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"agbc7t6a5y","t":"2026-12-09T09:17:49.418Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8aem7nr7pb","t":"2026-12-09T09:17:49.888Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"mpk6fejter","t":"2026-12-09T09:17:50.458Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4ytj379h7e","t":"2026-12-09T09:17:51.201Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"qaqqi3unk5","t":"2026-12-09T09:18:10.487Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"PL","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"thabkkye33","t":"2026-12-09T09:41:35.544Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"hxxiqqsr6u","t":"2026-12-09T09:41:36.188Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"prbhhh657c","t":"2026-12-09T09:41:36.726Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zjbbpu5viv","t":"2026-12-09T09:41:37.431Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"9ut9p2b7i7","t":"2026-12-09T10:07:36.964Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wesznui94s","t":"2026-12-09T10:07:37.757Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"twp6fc5qqc","t":"2026-12-09T10:07:38.388Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4sa7ym7pu4","t":"2026-12-09T10:07:39.144Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"nvx5eqpcvq","t":"2026-12-09T10:11:37.313Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"395amcaeae","t":"2026-12-09T10:11:38.475Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zih5qqxnb6","t":"2026-12-09T10:11:39.369Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"6dt76ky2ks","t":"2026-12-09T10:22:34.124Z","name":"ChatGPT","path":"/","method":"GET","cc":"DK","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"68f9sxwmqr","t":"2026-12-09T10:41:25.007Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4b795bbhmi","t":"2026-12-09T10:41:25.651Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"r6v9kyqk2q","t":"2026-12-09T10:41:26.321Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"hsfgnpshut","t":"2026-12-09T10:41:27.083Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"f322b3k75r","t":"2026-12-09T10:42:36.637Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"cufmniwmxw","t":"2026-12-09T10:42:37.411Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"dss4n47qc8","t":"2026-12-09T10:42:38.077Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"bajibwqaay","t":"2026-12-09T11:08:10.804Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"9ynwem86iy","t":"2026-12-09T11:08:11.500Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8eqe45k8tc","t":"2026-12-09T11:08:12.148Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8etrm346uh","t":"2026-12-09T11:08:12.804Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"22rtr4ujs7","t":"2026-12-09T11:09:45.246Z","name":"ChatGPT","path":"/jobs","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"if7chtfg4s","t":"2026-12-09T11:11:27.283Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"vjg7iig6ma","t":"2026-12-09T11:11:27.865Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"5wjwnv2y2w","t":"2026-12-09T11:11:28.661Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"26kdiun4k5","t":"2026-12-09T11:19:09.435Z","name":"ChatGPT","path":"/site/laguna.rs","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"jvfkdyuq7x","t":"2026-12-09T11:41:31.115Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"5uyei73vpe","t":"2026-12-09T11:41:31.776Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yeddwp9c2f","t":"2026-12-09T11:41:32.306Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"xmmtfzk9cr","t":"2026-12-09T11:41:32.935Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wrsrn85jeq","t":"2026-12-09T11:43:40.527Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ctn2gnhjja","t":"2026-12-09T11:43:41.092Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yvb5u3pnut","t":"2026-12-09T11:43:41.735Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"a47at6pf6c","t":"2026-12-09T11:52:17.959Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"ID","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"amxrtwi5hf","t":"2026-12-09T12:07:42.323Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"um6rjgjsgg","t":"2026-12-09T12:07:43.164Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"882dwpk2pk","t":"2026-12-09T12:07:44.154Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"3379gr5qds","t":"2026-12-09T12:07:45.105Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"3n2vk68xnj","t":"2026-12-09T12:11:40.899Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"mkupk6xyb7","t":"2026-12-09T12:11:41.717Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"vss4qv9pbj","t":"2026-12-09T12:11:42.268Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kccvn98fqh","t":"2026-12-09T12:20:04.203Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"znnxb46aig","t":"2026-12-09T12:20:04.236Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"98fa48v5rw","t":"2026-12-09T12:20:07.880Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ik74bpfpyv","t":"2026-12-09T12:20:09.234Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"am3kv7scr9","t":"2026-12-09T12:20:09.263Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"fvgjncbewt","t":"2026-12-09T12:20:09.438Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"cii3spvxh6","t":"2026-12-09T12:20:10.651Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"e7bywdda8c","t":"2026-12-09T12:20:10.680Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"u3sn3ekkd3","t":"2026-12-09T12:20:11.310Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"eaiw5qsfbe","t":"2026-12-09T12:20:11.339Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"tyvxsuei7p","t":"2026-12-09T12:20:11.975Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ra5c4q4f8d","t":"2026-12-09T12:20:12.010Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"f6sz2tc6em","t":"2026-12-09T12:26:32.026Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"r2ap3xzp9z","t":"2026-12-09T12:26:32.745Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"7bz3mwmgwt","t":"2026-12-09T12:26:33.024Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"97ym64djaz","t":"2026-12-09T12:26:33.616Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"qfyvs6uuk3","t":"2026-12-09T12:26:34.406Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"vawwfpaesz","t":"2026-12-09T12:26:34.991Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"7j94rtvc8e","t":"2026-12-09T12:26:35.052Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"k4xu63ykrt","t":"2026-12-09T12:38:47.008Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"w54nhqhjva","t":"2026-12-09T12:38:47.588Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"qshn327i25","t":"2026-12-09T12:38:48.142Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"u8mcev52m3","t":"2026-12-09T12:38:48.668Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"rv9q3zc2bw","t":"2026-12-09T12:41:27.503Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ifs9tcu5pd","t":"2026-12-09T12:41:28.301Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"qvj99ukrna","t":"2026-12-09T12:41:29.133Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"p7d3rdxwy6","t":"2026-12-09T12:41:29.794Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"2d8vwzy9we","t":"2026-12-09T12:44:36.106Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"eghtxzkm8n","t":"2026-12-09T12:44:53.370Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"sbtxmpssgx","t":"2026-12-09T12:52:39.681Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8fkq52k6ft","t":"2026-12-09T13:04:06.705Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"sprdtepr3i","t":"2026-12-09T13:05:14.371Z","name":"ChatGPT","path":"/","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"888y6t4zxz","t":"2026-12-09T13:08:03.855Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"uww6j63ajb","t":"2026-12-09T13:08:04.521Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wt24xbufb3","t":"2026-12-09T13:08:05.304Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"rbw2tzgms5","t":"2026-12-09T13:08:05.903Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4ccbym84au","t":"2026-12-09T13:11:37.933Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"iahmkuxpjm","t":"2026-12-09T13:11:38.477Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"gvycji2kb3","t":"2026-12-09T13:11:39.144Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ubijepqpfp","t":"2026-12-09T13:12:46.830Z","name":"ChatGPT","path":"/atlas/country/gr","method":"GET","cc":"DK","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"qri53hpcf3","t":"2026-12-09T13:19:04.480Z","name":"ChatGPT","path":"/jobs","method":"GET","cc":"AE","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"d6tnuqvtye","t":"2026-12-09T13:41:30.319Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"tjt9f5wy6u","t":"2026-12-09T13:41:30.839Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ugmpj6wucv","t":"2026-12-09T13:41:31.616Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"mwucjjzg52","t":"2026-12-09T13:41:32.489Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ip5bcpqedt","t":"2026-12-09T13:42:30.106Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"hrt8h7qet6","t":"2026-12-09T13:42:30.967Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"u45qizc3ev","t":"2026-12-09T13:42:32.041Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"feyrik8gim","t":"2026-12-09T13:45:51.144Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"JP","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"rzhenf5c8p","t":"2026-12-09T13:53:39.045Z","name":"ChatGPT","path":"/","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"r7v2ajstat","t":"2026-12-09T14:05:44.178Z","name":"ChatGPT","path":"/index/2660","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"u8vz4jrdqi","t":"2026-12-09T14:07:59.090Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"hae7jzjaws","t":"2026-12-09T14:07:59.887Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"mecwpxy7wx","t":"2026-12-09T14:08:00.521Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"u4zkdvupb6","t":"2026-12-09T14:08:01.086Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"y8845cufzh","t":"2026-12-09T14:11:28.672Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ivx4fzkscb","t":"2026-12-09T14:11:29.356Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ftm3ra2jmn","t":"2026-12-09T14:11:30.031Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"bwmgc56rw6","t":"2026-12-09T14:17:18.720Z","name":"ChatGPT","path":"/index/1149","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"ys2739nzii","t":"2026-12-09T14:20:25.443Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"3bi59irkf3","t":"2026-12-09T14:20:26.029Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wn9vsutx55","t":"2026-12-09T14:20:26.465Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"uhhiskf3pu","t":"2026-12-09T14:20:26.924Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"evgckjz3t8","t":"2026-12-09T14:23:11.914Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ru63jkg9r7","t":"2026-12-09T14:23:23.553Z","name":"ChatGPT","path":"/site/link.springer.com","method":"GET","cc":"CH","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"wwfpv3f54d","t":"2026-12-09T14:23:25.305Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"n9sj4nqy7a","t":"2026-12-09T14:23:27.782Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"f9v724md88","t":"2026-12-09T14:41:37.668Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"h7a2pznbqe","t":"2026-12-09T14:41:38.248Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"t4zhttysx5","t":"2026-12-09T14:41:38.928Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ix7s6xe797","t":"2026-12-09T14:41:39.642Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"27geuphd8p","t":"2026-12-09T14:45:42.881Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"u68hunuced","t":"2026-12-09T14:47:29.090Z","name":"ChatGPT","path":"/index/1732","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"w7gf6geati","t":"2026-12-09T14:50:23.019Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"fn8nuxz34u","t":"2026-12-09T14:50:23.587Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"nrsyuxm5zd","t":"2026-12-09T14:50:24.132Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"2m6g2cqbga","t":"2026-12-09T14:50:24.703Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"agitjje9gq","t":"2026-12-09T15:08:02.128Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"stsdns3rsp","t":"2026-12-09T15:08:02.893Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kjftxbnyn6","t":"2026-12-09T15:08:03.659Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"hug6farr4t","t":"2026-12-09T15:08:04.332Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zabzqgmmmu","t":"2026-12-09T15:11:33.756Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kcuc55uee8","t":"2026-12-09T15:11:34.304Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ng6up7imhq","t":"2026-12-09T15:11:35.048Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"bbf6q3wy2r","t":"2026-12-09T15:21:36.089Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"u54sxyiuhi","t":"2026-12-09T15:21:36.800Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"xheswcwbmb","t":"2026-12-09T15:21:37.029Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"u2c6tug5cv","t":"2026-12-09T15:39:30.172Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"w3v2b72qy2","t":"2026-12-09T15:39:30.856Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wfp6zxkk5t","t":"2026-12-09T15:39:31.391Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"efzyinzt45","t":"2026-12-09T15:39:31.928Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"xvubmabxw2","t":"2026-12-09T15:41:23.755Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kj8gatzzj3","t":"2026-12-09T15:41:24.498Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"tv5kxjj2ww","t":"2026-12-09T15:41:25.324Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4rshh8yt7w","t":"2026-12-09T15:41:26.123Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"v87wuagznp","t":"2026-12-09T16:08:17.365Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"z92xpkfax2","t":"2026-12-09T16:08:18.148Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"9e6auchzzr","t":"2026-12-09T16:08:18.677Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"34fe9bg9fu","t":"2026-12-09T16:08:19.347Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"u32r6g3xqh","t":"2026-12-09T16:09:19.808Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ckh7bsb99u","t":"2026-12-09T16:09:46.000Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ba69p5hrwz","t":"2026-12-09T16:10:15.784Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zpz4g8u33k","t":"2026-12-09T16:11:01.556Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"njtdhrqwxi","t":"2026-12-09T16:11:02.133Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kutfcs6kga","t":"2026-12-09T16:11:02.611Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yt5sbvz9w6","t":"2026-12-09T16:11:11.871Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"txfrmpyuxv","t":"2026-12-09T16:11:36.918Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ymq4ifvsr8","t":"2026-12-09T16:11:37.565Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4j3csuqsr2","t":"2026-12-09T16:11:38.349Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"s7852t5bbi","t":"2026-12-09T16:18:48.214Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"5x5hm2i77n","t":"2026-12-09T16:25:50.325Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"p9ex6ry4fw","t":"2026-12-09T16:25:51.102Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"7btndbb6r6","t":"2026-12-09T16:26:10.826Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"f8g4tmrw9f","t":"2026-12-09T16:27:06.042Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"u7x3bqhvkw","t":"2026-12-09T16:27:06.626Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"a5735ucndb","t":"2026-12-09T16:27:07.187Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"dw227eyyej","t":"2026-12-09T16:27:23.157Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"2w7czjf8zz","t":"2026-12-09T16:37:26.268Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"xs3yd7xyxq","t":"2026-12-09T16:37:44.712Z","name":"ChatGPT","path":"/","method":"GET","cc":"CH","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"sm8ij48w9s","t":"2026-12-09T16:38:06.288Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"5j3x9h6i8m","t":"2026-12-09T16:38:06.863Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"47bqhi6drd","t":"2026-12-09T16:38:07.340Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"b4brh6k7ef","t":"2026-12-09T16:38:07.442Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"r7hnpdjta2","t":"2026-12-09T16:41:29.836Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"tu5jpv3eev","t":"2026-12-09T16:41:30.613Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"g3t4984bn2","t":"2026-12-09T16:41:31.158Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"a4t6rbrmuf","t":"2026-12-09T16:41:32.102Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kx28kcvzvs","t":"2026-12-09T16:42:38.044Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yybs7r23nh","t":"2026-12-09T16:42:38.701Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"9yjw9t59zv","t":"2026-12-09T16:42:39.254Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"iwwg48rnqk","t":"2026-12-09T16:45:05.866Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ssy8sxzw6b","t":"2026-12-09T16:56:26.175Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"cvr2xqk2xt","t":"2026-12-09T16:56:32.192Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"vq7mp5r74v","t":"2026-12-09T17:00:19.976Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"AE","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"tczwfx6a4u","t":"2026-12-09T17:05:19.176Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"59buuxjfx3","t":"2026-12-09T17:05:23.593Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"44t3v5h6yy","t":"2026-12-09T17:07:53.981Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"nephqpjyxy","t":"2026-12-09T17:07:54.760Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"amgwg53mg7","t":"2026-12-09T17:07:55.360Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kjjcu7wsc9","t":"2026-12-09T17:07:56.019Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"d3vteinuip","t":"2026-12-09T17:10:45.812Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"bdzynduytm","t":"2026-12-09T17:10:46.545Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"5jyfub4bhr","t":"2026-12-09T17:10:46.991Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"bwnq37cd2e","t":"2026-12-09T17:10:47.525Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"9aygi6gg7b","t":"2026-12-09T17:11:37.888Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"nrqt5p595p","t":"2026-12-09T17:11:38.570Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kqdim8egjr","t":"2026-12-09T17:11:39.294Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"k4xmdpfk4b","t":"2026-12-09T17:15:01.922Z","name":"ChatGPT","path":"/","method":"GET","cc":"AE","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"twiifmv2cf","t":"2026-12-09T17:18:09.140Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ejqaz74gru","t":"2026-12-09T17:18:11.683Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"etrhgi8vxz","t":"2026-12-09T17:18:12.161Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wmpimvtca2","t":"2026-12-09T17:18:12.618Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"x58xkcgbjb","t":"2026-12-09T17:18:13.259Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"trz66mq3dj","t":"2026-12-09T17:18:13.355Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ryehgzfbds","t":"2026-12-09T17:19:23.592Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"a5shrhzvm5","t":"2026-12-09T17:19:34.588Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zi5x3utduh","t":"2026-12-09T17:33:05.637Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"dnwih5ek7x","t":"2026-12-09T17:37:16.712Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ew9jiayjtp","t":"2026-12-09T17:41:36.905Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"q6jk5mmqz9","t":"2026-12-09T17:41:37.482Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"meey4jkphi","t":"2026-12-09T17:41:38.053Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"h8kff78ijc","t":"2026-12-09T17:41:38.749Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"238gfdfdzg","t":"2026-12-09T17:44:05.513Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"2bipejhkkk","t":"2026-12-09T17:54:36.080Z","name":"ChatGPT","path":"/site/car.info","method":"GET","cc":"DK","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"7ia88twdxs","t":"2026-12-09T18:05:09.691Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"jvf524wr4v","t":"2026-12-09T18:05:12.776Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kryzbc7rb7","t":"2026-12-09T18:10:37.255Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"y3wsrawg9f","t":"2026-12-09T18:11:32.387Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"tntda9c62s","t":"2026-12-09T18:11:33.075Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4sc2t326at","t":"2026-12-09T18:11:33.806Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ap2wrq73wk","t":"2026-12-09T18:11:34.475Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"gz6yuefv9r","t":"2026-12-09T18:12:11.658Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"qzskx5gjex","t":"2026-12-09T18:12:12.287Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"w2myuhmdfh","t":"2026-12-09T18:12:12.829Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"hx68vhcxtw","t":"2026-12-09T18:15:10.574Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"2yi9dgckxx","t":"2026-12-09T18:15:11.038Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"43yex3kb3i","t":"2026-12-09T18:15:11.624Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"cft5ipd9xm","t":"2026-12-09T18:15:12.163Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"fmayzbqwc9","t":"2026-12-09T18:41:36.263Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"6kg4wuikg2","t":"2026-12-09T18:41:37.046Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"9yqsswzwcp","t":"2026-12-09T18:41:37.798Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8m92a4ybuc","t":"2026-12-09T18:41:38.348Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4k3exd8xy6","t":"2026-12-09T18:41:48.895Z","name":"ChatGPT","path":"/history/weighted-blanket","method":"GET","cc":"BR","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"2hn2ve8xk5","t":"2026-12-09T18:56:21.850Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"nfy9cv7dm8","t":"2026-12-09T18:57:37.681Z","name":"ChatGPT","path":"/","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"d9knr2kjjm","t":"2026-12-09T19:11:25.808Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"d6zdp46fms","t":"2026-12-09T19:11:26.490Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"2sxqhguib8","t":"2026-12-09T19:11:27.042Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"nbqn7k6z9q","t":"2026-12-09T19:11:27.833Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"qucgptu9m4","t":"2026-12-09T19:12:09.437Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"42bky8m7ta","t":"2026-12-09T19:12:10.012Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4ksavuc7jb","t":"2026-12-09T19:12:10.596Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"jbfd9p5uzz","t":"2026-12-09T19:18:24.380Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"hsznx2v6ih","t":"2026-12-09T19:23:40.603Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"n9isdvrews","t":"2026-12-09T19:23:43.822Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"gg8u8haaa5","t":"2026-12-09T19:23:43.859Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wp8e4cryur","t":"2026-12-09T19:25:55.892Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"izpk3xr5h7","t":"2026-12-09T19:25:55.913Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"fhuhj84uzj","t":"2026-12-09T19:26:43.291Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"vj3e8q5jy9","t":"2026-12-09T19:37:10.682Z","name":"ChatGPT","path":"/site/audionic.co","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"ajx3ke44cd","t":"2026-12-09T19:41:37.743Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"5nfapqvpwv","t":"2026-12-09T19:41:38.332Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8g68q22i5q","t":"2026-12-09T19:41:39.093Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4xsg8s756g","t":"2026-12-09T19:41:40.487Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"vv9bj55naf","t":"2026-12-09T19:42:41.811Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"npkqqnepc6","t":"2026-12-09T19:42:42.440Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8acqk78j5a","t":"2026-12-09T19:42:43.301Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"j4xsxq2gyb","t":"2026-12-09T19:46:28.348Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"isdg9jfyxw","t":"2026-12-09T19:46:28.375Z","name":"ChatGPT","path":"/works","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"t59y6d7ccs","t":"2026-12-09T19:46:28.430Z","name":"ChatGPT","path":"/mining","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"bh5wkffdzk","t":"2026-12-09T19:49:19.209Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"mbp2ek25iy","t":"2026-12-09T19:52:41.481Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"guhkkd75v8","t":"2026-12-09T19:52:42.148Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wdg3227td9","t":"2026-12-09T19:52:42.861Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"9mxisuq7pk","t":"2026-12-09T19:55:19.977Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yr84vfzgr6","t":"2026-12-09T19:55:22.267Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"f6pbceudkr","t":"2026-12-09T20:11:35.581Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wdfgd2df3d","t":"2026-12-09T20:11:36.355Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"32i9x79k6r","t":"2026-12-09T20:11:36.892Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ebyvxzwvwn","t":"2026-12-09T20:11:37.452Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"pn4ag9vq9c","t":"2026-12-09T20:21:48.602Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"g9qpxg2ip8","t":"2026-12-09T20:22:23.135Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"g5xek58ty4","t":"2026-12-09T20:22:23.695Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4kvxgz3ezv","t":"2026-12-09T20:22:24.152Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"affwendc87","t":"2026-12-09T20:22:24.589Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8xrkezz6zd","t":"2026-12-09T20:24:58.180Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ytud4sij62","t":"2026-12-09T20:25:01.186Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yh43uyyvgp","t":"2026-12-09T20:38:41.190Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"hkqeafj5wy","t":"2026-12-09T20:41:33.345Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"buf9ydz74t","t":"2026-12-09T20:41:33.996Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"mevyvk2zrq","t":"2026-12-09T20:41:34.665Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"m3sfwvv72d","t":"2026-12-09T20:41:35.443Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yd4ruy4dqp","t":"2026-12-09T20:58:26.771Z","name":"ChatGPT","path":"/site/boursorama.com","method":"GET","cc":"IE","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"bfxhub83jc","t":"2026-12-09T21:11:25.496Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"cghg4z3b9b","t":"2026-12-09T21:11:26.159Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"xsjsbkqvc5","t":"2026-12-09T21:11:26.814Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"i8yi9ti2zs","t":"2026-12-09T21:11:27.610Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"se6cbjh8n8","t":"2026-12-09T21:12:03.141Z","name":"ChatGPT","path":"/site/univkara.tg","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"96qb5i943f","t":"2026-12-09T21:13:20.127Z","name":"ChatGPT","path":"/jobs","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"359zr3myb7","t":"2026-12-09T21:15:54.961Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"JP","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"jdfn3bp8ys","t":"2026-12-09T21:24:02.589Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4uuicm8zae","t":"2026-12-09T21:24:03.243Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"u5fry3y8js","t":"2026-12-09T21:24:08.001Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"y32pbu3pra","t":"2026-12-09T21:24:31.083Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"itmmje8iig","t":"2026-12-09T21:24:31.192Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"jny343c5xd","t":"2026-12-09T21:28:18.283Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"6bk67ui9wr","t":"2026-12-09T21:28:18.896Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"jp8283tenm","t":"2026-12-09T21:28:19.562Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"74izb4x4mv","t":"2026-12-09T21:28:20.106Z","name":"Claude","path":"/mcp","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wcpkr7vqey","t":"2026-12-09T21:41:45.016Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zz2s4z7iaf","t":"2026-12-09T21:41:45.726Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"i8neeuuzv6","t":"2026-12-09T21:41:46.364Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"qj9pakeqs4","t":"2026-12-09T21:41:46.904Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"sdn52rhyqc","t":"2026-12-09T21:57:16.459Z","name":"ChatGPT","path":"/","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"7uf63ycraw","t":"2026-12-09T22:07:17.078Z","name":"ChatGPT","path":"/site/oncity.com","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"kw268jfgt4","t":"2026-12-09T22:11:29.638Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"emmpydrmhd","t":"2026-12-09T22:11:30.413Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"c6bm8h6q6u","t":"2026-12-09T22:11:31.067Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"7dcxnvmru4","t":"2026-12-09T22:11:31.719Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"quvuz9cv2h","t":"2026-12-09T22:33:25.038Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8e5nivkejp","t":"2026-12-09T22:33:25.794Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zazdm6ymnm","t":"2026-12-09T22:33:26.388Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"9z226zxj5a","t":"2026-12-09T22:41:35.779Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wnmkw26a26","t":"2026-12-09T22:41:36.638Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"gtbk4sv4ku","t":"2026-12-09T22:41:37.225Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"5mayh496yr","t":"2026-12-09T22:41:37.870Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"6m5mmmraf6","t":"2026-12-09T22:47:06.871Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"rzw9rms3nq","t":"2026-12-09T22:47:07.334Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"p3pakxvxsv","t":"2026-12-09T22:47:08.115Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"z2xht2ezjn","t":"2026-12-09T22:47:08.753Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"fcxj8u9v9h","t":"2026-12-09T23:09:33.069Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wbdft95zxm","t":"2026-12-09T23:09:34.098Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"uaxxgxmvb8","t":"2026-12-09T23:09:34.290Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"9newecqbu9","t":"2026-12-09T23:11:38.091Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zwvsrs99dr","t":"2026-12-09T23:11:38.653Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"xv48x8defj","t":"2026-12-09T23:11:39.466Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"mnhigg9css","t":"2026-12-09T23:11:40.027Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"7m8er8wdbh","t":"2026-12-09T23:27:44.402Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"AU","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"bpru4ztqvq","t":"2026-12-09T23:41:27.758Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wy2s5qfmkt","t":"2026-12-09T23:41:28.631Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"5hmec2dsme","t":"2026-12-09T23:41:29.119Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"5xmmpqwuqv","t":"2026-12-09T23:41:29.824Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"vd9evw7the","t":"2026-12-09T23:42:06.034Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"buyqxyw5v9","t":"2026-12-09T23:42:06.611Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"s2amba894r","t":"2026-12-09T23:42:22.750Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"bv92muy5sx","t":"2026-12-09T23:42:23.416Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4w3gc5xkqy","t":"2026-12-09T23:44:05.006Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"fnxggyhdvj","t":"2026-12-09T23:44:05.031Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"35n44n6e85","t":"2026-12-09T23:58:05.043Z","name":"ChatGPT","path":"/index/1759","method":"GET","cc":"ID","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"jbrmi6rspn","t":"2026-12-10T00:11:37.898Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wm2dgvaatg","t":"2026-12-10T00:11:38.725Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8nr7erivc2","t":"2026-12-10T00:11:39.344Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"6b6i44zmdd","t":"2026-12-10T00:11:40.073Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"kj9q7ipegf","t":"2026-12-10T00:35:46.650Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"KR","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"742ftigdh3","t":"2026-12-10T00:41:27.707Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"9v259hfvgi","t":"2026-12-10T00:41:28.473Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ph7uv7khum","t":"2026-12-10T00:41:29.275Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"fitrz89vj3","t":"2026-12-10T00:41:30.041Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"rukrc2yr2d","t":"2026-12-10T00:49:47.734Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"d9i747rbpd","t":"2026-12-10T00:49:48.890Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"pp9uxbh983","t":"2026-12-10T00:49:48.986Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"u5fapu373r","t":"2026-12-10T01:05:58.337Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"qrw6su6xx9","t":"2026-12-10T01:06:00.278Z","name":"ChatGPT","path":"/jobs","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"tebtfkw9ie","t":"2026-12-10T01:09:21.455Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zpzje3itmn","t":"2026-12-10T01:09:22.620Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"rmj7h2pexg","t":"2026-12-10T01:09:22.673Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"pky9i88qji","t":"2026-12-10T01:11:36.945Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"sa5xp3nz9m","t":"2026-12-10T01:11:37.766Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"fg9e3abz8t","t":"2026-12-10T01:11:38.299Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ixfi5tsthz","t":"2026-12-10T01:11:38.958Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wsusaka5fa","t":"2026-12-10T01:16:14.598Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yj7qf9vhsb","t":"2026-12-10T01:41:36.909Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"emvpeqrwm3","t":"2026-12-10T01:41:37.464Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"553ve6u3y5","t":"2026-12-10T01:41:38.234Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"vrbte4r6p6","t":"2026-12-10T01:41:38.781Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ahxdp8vn6z","t":"2026-12-10T01:50:26.030Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"r6f3vuwynx","t":"2026-12-10T01:50:26.785Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"dyciiykiuh","t":"2026-12-10T01:50:27.442Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wuv7sybv59","t":"2026-12-10T02:04:18.032Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"pct38s4dps","t":"2026-12-10T02:11:25.216Z","name":"ChatGPT","path":"/site/somosrex.com","method":"GET","cc":"AU","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"vpaivimpm8","t":"2026-12-10T02:11:31.168Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zsngxtsppk","t":"2026-12-10T02:11:31.797Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"3xx8tb3qm2","t":"2026-12-10T02:11:32.430Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"e3ams75f7a","t":"2026-12-10T02:11:33.210Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"du3z797xq5","t":"2026-12-10T02:19:22.900Z","name":"ChatGPT","path":"/site/opendatalab.mn","method":"GET","cc":"JP","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"w69r5yvbbi","t":"2026-12-10T02:30:17.381Z","name":"ChatGPT","path":"/index/1777","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"8q79duxxss","t":"2026-12-10T02:34:19.151Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"ID","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"kfxbrvzcqd","t":"2026-12-10T02:41:40.395Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yxnsewivk4","t":"2026-12-10T02:41:41.034Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"fbvqerjdmc","t":"2026-12-10T02:41:41.602Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4nyz3ztfvf","t":"2026-12-10T02:41:42.354Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"g9x5ne99dj","t":"2026-12-10T02:46:08.572Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ygfka8g6dg","t":"2026-12-10T02:46:10.077Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"exzqdrppds","t":"2026-12-10T02:46:10.101Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"8hx7qbf83c","t":"2026-12-10T02:55:58.397Z","name":"ChatGPT","path":"/index/2483","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"zuxikxj5wi","t":"2026-12-10T03:11:41.315Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"gnur99gqxe","t":"2026-12-10T03:11:42.171Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zpy58qipet","t":"2026-12-10T03:11:42.941Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"4qg743his9","t":"2026-12-10T03:11:43.682Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"dkhrq5jtrt","t":"2026-12-10T03:14:07.712Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"KR","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"dy9b8y3ymi","t":"2026-12-10T03:26:38.598Z","name":"ChatGPT","path":"/","method":"GET","cc":"GB","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"yw9fb3r656","t":"2026-12-10T03:41:45.042Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"panij5jjq2","t":"2026-12-10T03:41:45.739Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"k4rnx9638v","t":"2026-12-10T03:41:46.492Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"uuuq5rk3zi","t":"2026-12-10T03:41:47.231Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"rpmmw6asqr","t":"2026-12-10T03:49:46.250Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"vfwhfxhjas","t":"2026-12-10T03:49:47.643Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"7c8rv2kxam","t":"2026-12-10T03:49:47.763Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"2tpcskb66y","t":"2026-12-10T04:11:40.081Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"t7mupvsmte","t":"2026-12-10T04:11:40.732Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ge8g3nap4p","t":"2026-12-10T04:11:41.410Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"g9uyrn6uzx","t":"2026-12-10T04:11:42.156Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"srbukrcw54","t":"2026-12-10T04:18:24.482Z","name":"ChatGPT","path":"/site/ketabnak.com","method":"GET","cc":"ID","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"8h3qvanbjk","t":"2026-12-10T04:41:41.194Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yaf8rfctv5","t":"2026-12-10T04:41:41.832Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"yhafy5w8fg","t":"2026-12-10T04:41:42.944Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"tdw2ns5vsf","t":"2026-12-10T04:41:43.739Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"ebyr8ui59s","t":"2026-12-10T04:43:29.976Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"gqm8a3648t","t":"2026-12-10T04:43:40.609Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"mapiufxmia","t":"2026-12-10T04:43:41.374Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wrreh6zuqb","t":"2026-12-10T04:43:41.942Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"fx64nfijc3","t":"2026-12-10T05:11:38.533Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"esmvju2sy8","t":"2026-12-10T05:11:39.066Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"capddmbag2","t":"2026-12-10T05:11:39.679Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"jix2wudvra","t":"2026-12-10T05:11:40.408Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"zhsqaqi5kj","t":"2026-12-10T05:12:05.817Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"irjwseckfe","t":"2026-12-10T05:12:06.584Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"2d2299z6n2","t":"2026-12-10T05:12:07.246Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"5mz9i93vqc","t":"2026-12-10T05:35:31.441Z","name":"ChatGPT","path":"/earn","method":"GET","cc":"US","ua":"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}
+{"id":"z3a33eanvt","t":"2026-12-10T05:37:34.764Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"wdb8ta4f3k","t":"2026-12-10T05:37:35.415Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"nypjhgxfdw","t":"2026-12-10T05:37:36.337Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
+{"id":"jpawzad8w8","t":"2026-12-10T05:37:37.111Z","name":"Claude","path":"/mcp/app","method":"POST","cc":"US","ua":"Claude-User"}
