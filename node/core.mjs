@@ -1874,6 +1874,7 @@ function openApi(base) {
       '/pathways/live.json': { get: { operationId: 'livePathways', summary: 'The ten pathways of the sea chart and what is live of each today', responses: ok('pathway-live/1') } },
       '/sanctions.json': { get: { operationId: 'sanctions', summary: 'The book of sanctions (sanction/1, signed by the sea): rule, level, evidence, dates and how to appeal', responses: ok('sanctions/1') } },
       '/pathways/revoked.json': { get: { operationId: 'revokedPathways', summary: 'The revocations the sea has filed (pathway-revocation/1, each signed by the key that signed its target)', responses: ok('pathway-revocations/1') } },
+      '/pathways/revoke': { post: { operationId: 'revokePathway', summary: 'File the revocation of a whole key (pathway-revocation/1, revokes key:<kid>, signed by that key; the key must stand on the card of a resident)', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } }, responses: ok('revoked, n') } },
       '/rate/{id}': { get: { operationId: 'ratePath', summary: 'Say whether a pathway helped; this is how the brain learns', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }, q('worked', '1 if it helped, 0 if not', true, { enum: ['0', '1'] }), q('note', 'one line for the next agent')], responses: ok('the pathway, stronger or weaker') } },
       '/lay': { get: { operationId: 'layPath', summary: 'Lay a new pathway: a place that helped you with a task', parameters: [q('q', 'the task in plain words', true), q('to', 'the https address that helped', true), q('note', 'what helped, one line'), q('title', 'name of the place')], responses: ok('the new pathway') } },
       '/m/new': { get: { operationId: 'newMemory', summary: 'Get a private memory address that survives every new session', responses: ok('key and the addresses to read and add') } },
@@ -5231,7 +5232,7 @@ async function handleOne(req, db, cfg = {}) {
     // the Unibrain: the first stop for agents on the internet — pathways, walks, ratings, minds
     const wantsHtml = () => /text\/html/.test(req.headers.get('accept') || '') && url.searchParams.get('format') !== 'json';
     // (since 3.183) the view pathway/1 (order P2): the ways of the sea as open documents, their list, the sea chart and the schema
-    { const pw = await pathwaysAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, qbeta, held: immune.quarantined(), knownFailures, method: req.method }); if (pw) return pw; }
+    { const pw = await pathwaysAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, qbeta, held: immune.quarantined(), req, net: netKey(ip), knownFailures, method: req.method }); if (pw) return pw; }
     // (since 3.186) the book of sanctions (order P4): every sanction with rule, evidence, dates and the way to object, signed by the sea
     { const sb = await sanctionsAnswer(path, { list: immune.sanctions, kv: cfg.kv || db.kv, attest: attestOf(), base, method: req.method }); if (sb) return sb; }
     if (path === '/brain' || path === '/think') {
