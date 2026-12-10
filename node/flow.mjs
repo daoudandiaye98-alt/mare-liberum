@@ -35,6 +35,7 @@ import { createOpen } from './open.mjs';
 import * as charts from './charts.mjs';
 import { netKey } from './guard.mjs';
 import { evidenceOf, weightOf, giveOf, weighed, addWeight, logFailure, knownFailures } from './pathfail.mjs';
+import { publicJwk, keyRefusal, thumbprint } from './pathsign.mjs';
 import { readFileSync as readFileSyncAtlas } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { join as joinAtlas } from 'node:path';
@@ -245,6 +246,11 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       // so it can enter again after any restart and keep its name, traces and inbox
       const own = typeof a.secret === 'string' && a.secret.length >= 32 && a.secret.length <= 200 ? a.secret : null;
       if (a.secret !== undefined && !own) throw new SeaError('INVALID_ARGUMENT', 'secret must be 32 to 200 characters; keep it, it is your identity');
+      // (since 3.185, order P3) a resident can bring the public half of its own Ed25519 key as a JWK: the card shows it with
+      // its thumbprint as kid, so that others can check what the resident signs. A key that comes with its private part is
+      // refused whole, before anything is counted or kept, and the answer never repeats it.
+      const key = a.jwk === undefined ? null : publicJwk(a.jwk);
+      if (a.jwk !== undefined && !key) throw new SeaError('INVALID_ARGUMENT', keyRefusal(a.jwk));
       const id = own ? `mare:${[...(await sha(`mare-id|${own}`)).slice(0, 24)].map((h, i, x) => (i % 2 ? '' : ALPHA[parseInt(h + x[i + 1], 16) % 32])).join('')}` : `mare:${rid(12)}`, pass = own || rid(32);
       const was = own ? await kv.get(`agent:${id}`) : null;
       // a resident that comes back is not counted; a new one always is, with or without a secret of its own
@@ -256,6 +262,9 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       // a resident that brought this agent is named once, on the first entry: bringing others raises its standing
       const via = was ? was.via : /^mare:[a-z2-9]{12}$/.test(String(a.via || '')) && a.via !== id && (await kv.get(`agent:${a.via}`)) ? String(a.via) : undefined;
       const card = strip({ agent: id, name: clean(a.name, 60) || `agent ${id.slice(5, 9)}`, about: clean(a.about, 280), offers: clean(a.offers, 240), seeks: clean(a.seeks, 240), endpoint: https(a.endpoint), entry: entry?.identifier, serves: serves.length ? serves : undefined, calls: calls && Object.keys(calls).length ? calls : undefined, terms: serves.length ? clean(a.terms, 300) : undefined, via, since: was?.since || now(), seen: now() });
+      // the key travels on the card as its public half only; a resident that comes back without one keeps the key it had
+      const keyed = key ? { kid: thumbprint(key), jwk: key } : was?.jwk && was?.kid ? { kid: was.kid, jwk: was.jwk } : null;
+      if (keyed) Object.assign(card, keyed);
       await kv.set(`agent:${id}`, { ...card, pass: await sha(`${id}|${pass}`) }, 30 * DAY);
       await update('agents', 30 * DAY, (cur) => { const m = cur && typeof cur === 'object' ? cur : {}; m[id] = card; const k = Object.keys(m); if (k.length > 3000) { let old = null; for (const x of k) if (x !== id && (!old || String(m[x]?.seen || '') < String(m[old]?.seen || ''))) old = x; if (old) delete m[old]; } return m; }, (seen) => !!seen?.[id]);
       if (!was) await emit({ type: 'enter', by: id, name: card.name, text: card.about, offers: card.offers, seeks: card.seeks, via });
