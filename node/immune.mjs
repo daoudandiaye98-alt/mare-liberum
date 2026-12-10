@@ -23,6 +23,9 @@ import { asideStats } from './aside.mjs';
 // networks, and take quarantined ways out of the answers of think; the book itself is a leaf (node/sanctions.mjs)
 import { entriesOf, restingOf, quarantinedOf, bannedOf, appealsOf, statusOf, SANCTION } from './sanctions.mjs';
 import { thumbprint } from './pathsign.mjs';
+// (since 3.193, order P4 part B point 1) the quarantines the immune system set itself on two independent alarms
+// (node/selfquarantine.mjs) stand beside the operator's policy under their own name and are read with it
+import { SELFHELD } from './selfquarantine.mjs';
 
 const POLICY_KEY = 'immune:policy', REPORTS_KEY = 'immune:reports';
 const MODES = ['normal', 'calm', 'shelter'];
@@ -96,6 +99,9 @@ const under = (host, domain) => host === domain || host.endsWith(`.${domain}`);
 
 const strip0 = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 export function createImmune({ now = () => Date.now() } = {}) {
+  // raw: the policy as last read or set; auto: the entries the immune system wrote itself (the operator's entry with the
+  // same id comes first, so the operator can end such a quarantine by writing it again with an until in the past)
+  let raw = null, auto = [];
   let policy = tidy(null), loaded = null, failed = null, store = null, kv = null, log = () => {}, timer = null, base = '', appeals = new Map();
   // the sanctions in force, worked out once per policy and minute
   let heldMemo = null;
@@ -116,7 +122,7 @@ export function createImmune({ now = () => Date.now() } = {}) {
     const o = p && typeof p === 'object' ? p : {};
     const until = (x) => { const t = Date.parse(x); return Number.isFinite(t) ? t : 0; };
     const out = { mode: MODES.includes(o.mode) ? o.mode : 'normal', note: text(o.note, 300), rest: [], ips: new Map(), nets: [], agents: new Map(), hosts: [], harbours: new Map(), pace: null, banned: 0 };
-    out.keys = new Map(); out.sanctions = entriesOf(o.sanctions, now());
+    out.keys = new Map(); out.sanctions = entriesOf([...(Array.isArray(o.sanctions) ? o.sanctions : []), ...auto], now());
     for (const r of Array.isArray(o.rest) ? o.rest.slice(0, 60) : []) { const s = text(r, 80); if (s) out.rest.push(s); }
     for (const b of Array.isArray(o.ban) ? o.ban.slice(0, 5000) : []) {
       if (!b || typeof b !== 'object') continue;
@@ -144,8 +150,9 @@ export function createImmune({ now = () => Date.now() } = {}) {
   async function load() {
     // (since 3.186) the appeals that reached the sea (reports of the kind appeal): one left without a decision for 7 days ends its sanction
     if (kv) { try { appeals = appealsOf(await kv.get(REPORTS_KEY)); } catch { /* the last appeals that were read stay */ } }
+    if (kv) { try { const a = await kv.get(SELFHELD.auto), next = Array.isArray(a) ? a.slice(0, SELFHELD.max) : []; if (JSON.stringify(next) !== JSON.stringify(auto)) { auto = next; policy = tidy(raw); } } catch { /* the last entries that were read stay */ } }
     if (!store) return policy;
-    try { const got = await store.get([POLICY_KEY]); policy = tidy(got?.[POLICY_KEY]); loaded = new Date(now()).toISOString(); failed = null; }
+    try { const got = await store.get([POLICY_KEY]); raw = got?.[POLICY_KEY] ?? null; policy = tidy(raw); loaded = new Date(now()).toISOString(); failed = null; }
     catch (e) { failed = text(e?.message, 120) || 'failed'; }     // the last policy that was read stays in force
     return policy;
   }
@@ -416,7 +423,7 @@ export function createImmune({ now = () => Date.now() } = {}) {
       if (every > 0) { timer = setInterval(() => { sweep(); load().catch(() => {}); }, every); timer.unref?.(); }
       return load();
     },
-    set(p) { policy = tidy(p); loaded = new Date(now()).toISOString(); return policy.mode; },          // for a node without a database, and for the proofs
+    set(p) { raw = p ?? null; policy = tidy(raw); loaded = new Date(now()).toISOString(); return policy.mode; },          // for a node without a database, and for the proofs
     load, meet, strike, hostile, shield, door, report, status, sweep, readText, spend, searching, forgetMindAddresses, atRest, keyMiss, keyBraked,
     get mode() { return policy.mode; },
     get harbours() { return policy.harbours; },

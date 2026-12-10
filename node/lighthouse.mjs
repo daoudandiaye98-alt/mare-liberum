@@ -16,6 +16,8 @@
 import { briefFor } from './brief.mjs';
 import { evidenceOf, logFailure, knownFailures } from './pathfail.mjs';
 import { ringOf } from './pathway.mjs';
+import { noteAlarm } from './selfquarantine.mjs';
+import { netKey } from './guard.mjs';
 import { readUrl, READER_UA } from './reader.mjs';
 import { grab } from './check.mjs';
 
@@ -449,6 +451,9 @@ export function createLighthouse(h) {
       const y = ok ? (sc ?? 1) : 0, w = me ? LIGHT.weight.resident : LIGHT.weight.visitor, ipd = await ipDay(ctx);
       const ev = evidenceOf(a, !!ok);
       const chosen = await kv.get(`light:c:${t.c}`), main = await outcome(t.c, y, w, ipd, { note, ok, fail: ev.failure_class, own: !!(me && chosen?.by && chosen.by === me.agent) });
+      // (since 3.193, P4 B1) a counted report that the course is unsafe or carries orders for its reader is an alarm; the one who
+      // laid the course raises none on it (node/selfquarantine.mjs)
+      if (ev.failure_class && main.give > 0 && !(me && chosen?.by && chosen.by === me.agent)) { try { await noteAlarm(kv, { way: t.c, cls: ev.failure_class, net: netKey(ctx?.ip), at: now() }); } catch { /* the outcome stands without it */ } }
       let other = null, laid = null;
       if (instead?.u) {
         // a place named instead becomes a visitor's course: shown only after a probe or a second address-day confirms it

@@ -12,6 +12,7 @@ import { uncommission } from './commission.mjs';
 import { netKey } from './guard.mjs';
 import { evidenceOf, weightOf, giveOf, logFailure, knownFailures } from './pathfail.mjs';
 import { ringOf, okDaysOf } from './pathway.mjs';
+import { noteAlarm } from './selfquarantine.mjs';
 import { seaPathId } from './seapath.mjs';
 
 export const BRAIN = { halfLifeDays: 30, tokCap: 300, notesPerPath: 8, mindNotes: 300, mindNoteLen: 600, layPerHour: 40, ratePerHour: 120, minds: 400 * 86400, placeScore: 40 };
@@ -228,6 +229,9 @@ export function createBrain(h) {
       const p = await update(`brain:p:${p0.id}`, 400 * DAY, (cur) => { const x = { ...(cur || p0) }; const e = x.ev || { w: x.worked || 0, f: x.failed || 0 }; if (ok) x.worked = (x.worked || 0) + 1; else x.failed = (x.failed || 0) + 1; x.ev = ok ? { ...e, w: r2(e.w + give) } : { ...e, f: r2(e.f + give) }; if (!ok) x.fails = logFailure(x.fails, ev.failure_class, now()); if (note) x.notes = [strip({ text: note, ok, by: me?.name, ...ev, at: now() }), ...(x.notes || [])].slice(0, BRAIN.notesPerPath); if (Object.keys(ev).length) x.trail = [strip({ ok, weight: give, ...ev, at: now() }), ...(x.trail || [])].slice(0, 10); x.last = now(); x.r = ringOf(x.r, ok); if (ok) x.okDays = okDaysOf(x.okDays, nk.slice(-10)); return x; }, () => true);
       await update('brain:stats', 400 * DAY, (cur) => ({ ...(cur || {}), ratings: ((cur || {}).ratings || 0) + 1 }), () => true);
       try { await heal(p); } catch { /* the rating stands without it */ }
+      // (since 3.193, P4 B1) a counted report that the way is unsafe or carries orders for its reader is an alarm: alarms from
+      // two independent sources and the immune system quarantines the way itself (node/selfquarantine.mjs)
+      if (!ok && ev.failure_class) { try { await noteAlarm(kv, { way: p0.id, cls: ev.failure_class, net: netKey(ctx?.ip), at: now() }); } catch { /* the rating stands without it */ } }
       if (T(a.tag)) await api.tagEvent?.(T(a.tag), { act: ok ? 'said a path worked' : 'said a path failed', q: p.task, to: p.to, who: ctx?.who, kind: ctx?.whoKind });
       try { if (ok) api.noteKnowledge?.(maker, confirmer); else api.noteFailedPath?.(p.task, p.to, ctx?.ip); } catch {}
       // (since 3.167, P17) a resident who confirms a path another resident laid coins pearls for the saving, for both of them
