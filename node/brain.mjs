@@ -126,7 +126,7 @@ export function createBrain(h) {
         const routes = ctx?.readOnly || !forIndex ? [] : await api.routes(t.join(' ') || q, undefined, 6).catch(() => []);
         // (since 3.147, "Note 10") only places the index finds fitting (score at least BRAIN.placeScore): a coffee company is no
         // place for "company website", it shared one word
-        for (const e of routes) { if ((Number(e.score) || 0) < BRAIN.placeScore) continue; const ep = (e.endpoints || [])[0], u = https(e.url) || https(typeof ep === 'string' ? ep : ep?.url); if (u && !cand.some((c) => c.to === u)) cand.push(strip({ to: u, title: e.displayName, kind: e.kind, from: 'the open index', pay: e.pay, pathway: e.identifier ? `${base()}/pathways/${seaPathId(e.identifier)}.json` : undefined })); }
+        for (const e of routes) { if ((Number(e.score) || 0) < BRAIN.placeScore) continue; const ep = (e.endpoints || [])[0], u = https(e.url) || https(typeof ep === 'string' ? ep : ep?.url); if (u && !cand.some((c) => c.to === u)) cand.push(strip({ to: u, title: e.displayName, kind: e.kind, from: 'the open index', pay: e.pay, pathway: e.identifier && !ctx?.app ? `${base()}/pathways/${seaPathId(e.identifier)}.json` : undefined })); }
         // websites from the Atlas: each with its own search link, already filled with the task
         const atlas = ctx?.readOnly || (doors && doors.length >= 4) ? null : await Promise.race([api.find?.(q, 4), new Promise((r) => setTimeout(() => r(null), 2500))]).catch(() => null);
         for (const x of atlas?.sites || []) { const u = https(x.example) || `https://${x.site}/`; if (!cand.some((c) => c.to === u)) cand.push(strip({ to: u, title: `${x.title || x.site}${x.search ? ' — search link' : ''}`, kind: 'site', from: 'the atlas', map: x.map })); }
@@ -147,7 +147,8 @@ export function createBrain(h) {
       // ("text of the GDPR article 17" got the brief and the course of a blog post) stays out of the answer; a task to make
       // something keeps both, and every other task keeps a brief or course that is not about making
       const made = !!workOf(q), course0 = honestCourse((await api.courseFor?.(q, a.agent).catch(() => null)) || undefined);
-      const course = !made && course0 && WORK_KINDS.has(course0.kind) ? undefined : course0, misread = !made && WORK_KINDS.has(bf.kind);
+      // (the app door /mcp/app answers as it always did: its words are kept byte for byte)
+      const course = !ctx?.app && !made && course0 && WORK_KINDS.has(course0.kind) ? undefined : course0, misread = !ctx?.app && !made && WORK_KINDS.has(bf.kind);
       // the ledger of the areas (node/areas.mjs): a confirmed pathway or a ready course handed over is a part nobody solves again
       if (!ctx?.readOnly && paths.some((p) => (p.worked || 0) >= 1 && (p.worked || 0) > (p.failed || 0))) api.countSave?.('path', 1, ctx, q);
       if (!ctx?.readOnly && course) api.countSave?.('plan', 1, ctx, q);

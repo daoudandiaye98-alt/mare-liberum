@@ -1055,7 +1055,7 @@ async function entryWithTraces(db, id) { const e = await db('mare_get', { id: St
 // app: the call came through the app door /mcp/app. Since 3.150 it gives the same honest answers as every door (its tool list stays
 // byte for byte as reviewed); only get stays closed world there, as the door declares it.
 async function mcpCall(db, base, name, a, ip, own = false, house = false, uncounted = false, door = '/mcp', app = false) {
-  const sea = db.flow, ctx = { ip, door, ...(app ? { readOnly: true, uncounted: true } : {}), ...(own ? { own: true } : {}), ...(house ? { house: true } : {}), ...(uncounted ? { uncounted: true } : {}) };
+  const sea = db.flow, ctx = { ip, door, ...(app ? { readOnly: true, uncounted: true, app: true } : {}), ...(own ? { own: true } : {}), ...(house ? { house: true } : {}), ...(uncounted ? { uncounted: true } : {}) };
   if (name === 'ask') return await sea.ask(a, ctx);
   if (name === 'route') return await sea.route(a, ctx);
   if (name === 'decide') return toolAsked(a) ? await toolNeed(db, base, a) : await sea.ask({ ...a, kind: a?.kind || 'merchant', compact: true }, ctx);
