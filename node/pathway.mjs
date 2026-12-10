@@ -64,6 +64,14 @@ function stepOf(s, i) {
 }
 
 const expiresOf = (kind, from) => iso(from + (kind === 'price-check' ? PATHWAY.priceDays : PATHWAY.days) * DAY_MS);
+// (since 3.184, P2 B1) what a way keeps of its counted outcomes: the ring of the last ten (1 worked, 0 failed, newest first),
+// and the address-days of other agents' successes (at most 20), from which its independent reports are counted
+export const ringOf = (r, ok) => [ok ? 1 : 0, ...(Array.isArray(r) ? r : [])].slice(0, PATHWAY.wave.last);
+export function okDaysOf(days, d) {
+  const a = Array.isArray(days) ? days : [];
+  return d && !a.includes(d) ? [...a, d].slice(-20) : a;
+}
+
 // the last results (1 worked, 0 failed), newest first: the ring when the way keeps one, else the counts when they are few
 function lastOf(ring, worked, failed) {
   if (Array.isArray(ring)) return ring.slice(0, PATHWAY.wave.last).map((x) => (x ? 1 : 0));

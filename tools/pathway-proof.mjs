@@ -13,6 +13,9 @@
 //   list       can=http_get leaves out a course with a paid route step; reproduced before tested before proposed
 //   fields     a few fields by dotted paths; an unknown one is named with the known ones
 //   live       the chart file gives the ten pathways and what is live of each today
+//   traces     (part B1) a place keeps a ring of its last ten outcomes and the network-days of other agents' successes: two
+//              networks make it reproduced, its author never counts, six failures after twelve successes put it in quarantine;
+//              a resident's success on its own course counts but is never independent
 //   doors      (part B, node/pathwaydoor.mjs) /pathways/<id>.json, /pathways, /pathways/live.json and the schema, alone and
 //              through the whole node: valid documents only, no harbour course, no paid way for who cannot pay, the schema byte for byte
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
@@ -175,6 +178,7 @@ await proof('outcomes: six failures among the last ten reports put a course in q
   assert.equal(d.state.evidence.agents.failed, 6);
   assert.equal(d.state.status, 'quarantined');
   assert.deepEqual(valid(d), []);
+  assert.deepEqual((await kv.get(`light:s:${target}`)).r, [0, 0, 0, 0, 0, 0, 0, 1, 1].slice(1), 'the ring of the last outcomes, newest first');
 });
 
 await proof('place: a laid place is a valid pathway/1 with one go step; a visitor success → tested; its author\'s own success leaves it proposed', async () => {
@@ -196,6 +200,50 @@ await proof('place: a laid place is a valid pathway/1 with one go step; a visito
   const plain = (await s2.layPath({ q: 'waterproof hiking boots', to: 'https://other-boots.test/p/ridge', title: 'Ridge boots' }, { ip: '198.51.100.9' })).path;
   const pd = fromPlace(await k2.get(`brain:p:${plain.id}`), H);
   assert.equal(pd.body.author.agent, 'house'); assert.match(pd.body.author.name, /visitor/);
+});
+
+// ---------------------------------------------------------------- the traces a way keeps (part B1): the ring and the independent days
+await proof('place: successes from two networks make a place reproduced; the author never counts; a wave of failures after many successes is quarantined', async () => {
+  const { sea: s3, kv: k3 } = fresh();
+  const maker = await s3.enter({ name: 'Ringkeeper', offers: 'lamps' }, { ip: '198.51.100.17' });
+  const p = (await s3.layPath({ q: 'brass desk lamp', to: 'https://lamps.test/p/brass', title: 'Brass desk lamp', by: maker.agent, pass: maker.pass }, { ip: '198.51.100.17' })).path;
+  const doc = async () => fromPlace(await k3.get(`brain:p:${p.id}`), H);
+  assert.equal((await s3.ratePath({ path: p.id, worked: 1, by: maker.agent, pass: maker.pass }, { ip: '198.51.100.71' })).counted, false);
+  assert.equal((await doc()).state.evidence.agents.independent, 0, 'the author is never independent');
+  await s3.ratePath({ path: p.id, worked: 1 }, v4(60));
+  assert.equal((await doc()).state.status, 'tested');
+  await s3.ratePath({ path: p.id, worked: 1 }, v4(60));
+  assert.equal((await doc()).state.evidence.agents.independent, 1, 'one network on one day is one independent report');
+  await s3.ratePath({ path: p.id, worked: 1 }, v4(61));
+  let d = await doc();
+  assert.equal(d.state.status, 'reproduced'); assert.equal(d.state.evidence.agents.independent, 2); assert.deepEqual(valid(d), []);
+  // twelve successes and then six failures: the counts (18) are too many to read a wave from, the ring of ten is not
+  for (let i = 62; i < 72; i++) await s3.ratePath({ path: p.id, worked: 1 }, v4(i));
+  for (let i = 72; i < 78; i++) await s3.ratePath({ path: p.id, worked: 0, failure_class: 'outdated' }, v4(i));
+  const raw = await k3.get(`brain:p:${p.id}`);
+  assert.equal(raw.worked + raw.failed, 18); assert.deepEqual(raw.r, [0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
+  assert.ok(raw.okDays.length <= 20 && raw.okDays.length === 12, `${raw.okDays.length} independent days`);
+  d = await doc();
+  assert.equal(d.state.status, 'quarantined'); assert.deepEqual(valid(d), []);
+});
+
+await proof('course: a resident reaching the goal on its own course counts, but never as independent; two other addresses make it reproduced', async () => {
+  const { sea: s4, kv: k4 } = fresh();
+  await s4.course({ q: 'warm up the charts' }, v4(1));
+  const me = await s4.enter({ name: 'Coursekeeper', offers: 'gifts' }, { ip: '198.51.100.27' });
+  const q = 'find a gift idea for my grandmother who knits';
+  const laid = await s4.courseLay({ kind: 'gift-idea', title: 'Find a gift idea from what the person likes', q, by: me.agent, pass: me.pass,
+    steps: [{ do: 'think', say: 'Ask the brain for gift ideas.', check: 'answers: places come back' }, { do: 'ask', say: 'Ask the sea for offers quietly.', check: 'answers: offers come back' }] }, { ip: '198.51.100.27' });
+  const id = laid.course.id;
+  await report(s4, q, id, 80, 1, { by: me.agent, pass: me.pass });
+  await report(s4, q, id, 81, 1, { by: me.agent, pass: me.pass });
+  let d = await docOf(k4, id);
+  assert.equal(d.state.evidence.agents.worked, 2); assert.equal(d.state.evidence.agents.independent, 0);
+  assert.notEqual(d.state.status, 'reproduced', 'its own successes never reproduce a course');
+  await report(s4, q, id, 82, 1); await report(s4, q, id, 83, 1);
+  d = await docOf(k4, id);
+  assert.equal(d.state.status, 'reproduced'); assert.equal(d.state.evidence.agents.independent, 2); assert.deepEqual(valid(d), []);
+  assert.deepEqual((await k4.get(`light:s:${id}`)).r, [1, 1, 1, 1]);
 });
 
 await proof('never shown: an address with a port or capitals, a harbour course, a retired course, a title with the override phrase', async () => {
@@ -371,6 +419,11 @@ if (!process.argv.includes('--no-controls')) {
     ['an unknown field answered', 'node/pathwaydoor.mjs', 'return r.unknown ? answer(', 'return false ? answer('],
     ['places left out of the list', 'node/pathwaydoor.mjs', '...places.map(async (id) => fromPlace(await get(`brain:p:${id}`), h)),', ''],
     ['the node passes the doors by', 'node/core.mjs', 'knownFailures, method: req.method }); if (pw) return pw; }', 'knownFailures, method: req.method }); void pw; }'],
+    ['a place keeps no ring', 'node/brain.mjs', 'x.r = ringOf(x.r, ok); ', ''],
+    ['a place keeps no independent days', 'node/brain.mjs', 'if (ok) x.okDays = okDaysOf(x.okDays, nk.slice(-10)); ', ''],
+    ['a course keeps no ring', 'node/lighthouse.mjs', 's.r = ringOf(s.r, y >= 0.5);', ''],
+    ['the author of a course counts as independent', 'node/lighthouse.mjs', 'if (y >= 0.5 && !own && ', 'if (y >= 0.5 && '],
+    ['the ring is read the wrong way round', 'node/pathway.mjs', 'export const ringOf = (r, ok) => [ok ? 1 : 0, ...(Array.isArray(r) ? r : [])].slice(0, PATHWAY.wave.last);', 'export const ringOf = (r, ok) => [...(Array.isArray(r) ? r : []), ok ? 1 : 0].slice(-PATHWAY.wave.last);'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-pathway-ctl-'));
