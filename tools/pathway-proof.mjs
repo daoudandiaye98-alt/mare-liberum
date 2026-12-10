@@ -418,7 +418,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the schema door rewrites the file', 'node/pathwaydoor.mjs', 'return t ? new Response(t, {', 'return t ? new Response(JSON.stringify(JSON.parse(t)), {'],
     ['an unknown field answered', 'node/pathwaydoor.mjs', 'return r.unknown ? answer(', 'return false ? answer('],
     ['places left out of the list', 'node/pathwaydoor.mjs', '...places.map(async (id) => fromPlace(await get(`brain:p:${id}`), h)),', ''],
-    ['the node passes the doors by', 'node/core.mjs', 'knownFailures, method: req.method }); if (pw) return pw; }', 'knownFailures, method: req.method }); void pw; }'],
+    ['the node passes the doors by', 'node/core.mjs', 'sea: seaLaidOf(db, base) }); if (pw) return pw; }', 'sea: seaLaidOf(db, base) }); void pw; }'],
     ['a place keeps no ring', 'node/brain.mjs', 'x.r = ringOf(x.r, ok); ', ''],
     ['a place keeps no independent days', 'node/brain.mjs', 'if (ok) x.okDays = okDaysOf(x.okDays, nk.slice(-10)); ', ''],
     ['a course keeps no ring', 'node/lighthouse.mjs', 's.r = ringOf(s.r, y >= 0.5);', ''],
