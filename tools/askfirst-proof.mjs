@@ -87,7 +87,7 @@ if (!process.argv.includes('--no-controls') && !process.env.ASKFIRST_ROOT) {
   let caught = 0;
   for (const [what, f, from, to] of CONTROLS) {
     const w = mkdtempSync(join(tmpdir(), 'mare-askfirst-ctl-'));
-    for (const d of ['node', 'tools', 'site', 'package.json', 'server.json']) { try { cpSync(join(ROOT, d), join(w, d), { recursive: true }); } catch {} }
+    for (const d of ['node', 'tools', 'site', 'skills', 'package.json', 'server.json']) { try { cpSync(join(ROOT, d), join(w, d), { recursive: true }); } catch {} }
     try { execFileSync('ln', ['-s', join(ROOT, 'node_modules'), join(w, 'node_modules')]); } catch {}
     const src = readFileSync(join(w, f), 'utf8'); if (!src.includes(from)) { log(`  FAIL control "${what}": the line to break is gone from ${f}`); failed++; continue; }
     writeFileSync(join(w, f), src.replace(from, to));
