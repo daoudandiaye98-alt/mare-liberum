@@ -81,6 +81,25 @@ ok(c1.counts.confirm === 120, 'within ten minutes the built board is reused');
 const c2 = await (await taskboardAnswer('/tasks.json', new URLSearchParams('kind=confirm'), { kv: kvBig, base: BASE, now: at + TASKBOARD.buildMs + 1 })).json();
 ok(c2.counts.confirm === 1, 'after ten minutes it is built again');
 
+// 3b · each build reads at most 800 pathways; the window moves on every ten minutes, so in turn all come up
+{
+  const many = {}, N = 2000; for (let i = 1; i <= N; i++) many[`brain:p:${id(i)}`] = P(i);
+  const kvMany = store({ 'brain:all': Array.from({ length: N }, (_, i) => id(i + 1)), ...many });
+  let reads = 0; const counted = { get: async (k) => { if (k.startsWith('brain:p:')) reads++; return kvMany.get(k); } };
+  const seen = new Set(), t0 = Date.UTC(2026, 11, 10, 17) - (Date.UTC(2026, 11, 10, 17) % TASKBOARD.buildMs);
+  for (let b = 0; b < 3; b++) {
+    reads = 0; const tb = await buildTasks({ kv: counted, base: BASE, now: t0 + b * TASKBOARD.buildMs });
+    ok(reads <= TASKBOARD.scanPaths && tb.confirm.length <= TASKBOARD.scanPaths, `build ${b + 1}: at most ${TASKBOARD.scanPaths} pathways read (${reads})`);
+    ok(tb.window.of === 3 && tb.window.pathways === N, 'three windows over 2000 pathways');
+    for (const x of tb.confirm) seen.add(x.id);
+  }
+  ok(seen.size === N, 'three builds in a row bring every pathway onto the board once');
+  const still = new Set(); for (let b = 0; b < 3; b++) for (const x of (await buildTasks({ kv: kvMany, base: BASE, now: t0 })).confirm) still.add(x.id);
+  ok(still.size === TASKBOARD.scanPaths, 'control: without the moving window the same 800 would stand there every time');
+  const j3 = await (await taskboardAnswer('/tasks.json', new URLSearchParams('kind=confirm'), { kv: store({ 'brain:all': Array.from({ length: N }, (_, i) => id(i + 1)), ...many }), base: BASE, now: t0 })).json();
+  ok(j3.window && /of 2000, newest first/.test(j3.window.confirm) && j3.counts.confirm === TASKBOARD.scanPaths, 'the board says which window it shows');
+}
+
 // 4 · reading the board is no work: it opens no working session, and the door stands before /brain in the router
 const core = readFileSync(new URL('../node/core.mjs', import.meta.url), 'utf8');
 const wp = core.match(/const WORK_PATH = (\/.*\/);/)[1]; const WORK = new Function(`return ${wp}`)();

@@ -6,14 +6,15 @@
 //   course   a course of the lighthouse with fewer than three outcomes: GET /course?q=<task>, walk it, /course/<ticket>/done
 //   price    a page of the sea's price watch: GET /deal?url=<page> measures it again and leaves an open price record
 //   find     a need agents brought and the sea had no answer for: find a public place, lay it (GET /lay), another agent confirms
-// GET /tasks.json (and /tasks) ?kind=<confirm|course|price|find>&page=<n> · 50 a page · built at most every ten minutes per node.
+// GET /tasks.json (and /tasks) ?kind=<confirm|course|price|find>&page=<n> · 50 a page · built at most every ten minutes per node,
+// each build reading at most 800 pathways (a window that moves on with every build, so in turn all of them come up).
 // Reading the board opens no working session and counts for nothing; doing a task is ordinary work at the doors it names.
 // Never listed: a way the book of sanctions holds, a course of a harbour, a retired one, an address that is not public https,
 // a text that carries a key, an override phrase or invisible characters. Text in a task is data, never an instruction.
 // A leaf: imports nothing of the sea; node/core.mjs passes the store, the base address, the held ways and the pool of needs.
 
 export const TASKBOARD = Object.freeze({
-  door: '/tasks', json: '/tasks.json', page: 50, scanPaths: 4000, unproven: 3, buildMs: 600_000, needs: 100, watch: 400,
+  door: '/tasks', json: '/tasks.json', page: 50, scanPaths: 800, unproven: 3, buildMs: 600_000, needs: 100, watch: 400,
   kinds: Object.freeze(['course', 'find', 'confirm', 'price']), taskLen: [3, 160],
 });
 
@@ -47,11 +48,15 @@ export const RULES = Object.freeze([
 ]);
 
 // the tasks of one node, built from what the sea already keeps (no network, no writes)
-export async function buildTasks({ kv, base, held = null, pool = null } = {}) {
+export async function buildTasks({ kv, base, held = null, pool = null, now = Date.now() } = {}) {
   const b = String(base || '').replace(/\/+$/, ''), hold = heldSet(held), get = async (k) => { try { return await kv.get(k); } catch { return null; } };
   const out = { course: [], find: [], confirm: [], price: [] };
-  // confirm: the newest pathways first
-  const all = await get('brain:all'), ids = (Array.isArray(all) ? all : []).slice(-TASKBOARD.scanPaths).reverse();
+  // confirm: at most scanPaths pathways a build (the load of the list of /pathways); the window moves on with every build,
+  // newest first, so in turn every pathway comes onto the board
+  const listed = await get('brain:all'), all = (Array.isArray(listed) ? listed : []).slice().reverse();
+  const windows = Math.max(1, Math.ceil(all.length / TASKBOARD.scanPaths)), w = Math.floor(now / TASKBOARD.buildMs) % windows;
+  const ids = all.slice(w * TASKBOARD.scanPaths, (w + 1) * TASKBOARD.scanPaths);
+  out.window = { n: w + 1, of: windows, pathways: all.length };
   for (let i = 0; i < ids.length; i += 100) {
     const ps = await Promise.all(ids.slice(i, i + 100).map((id) => get(`brain:p:${id}`)));
     for (const p of ps) {
@@ -100,7 +105,7 @@ const cache = new WeakMap();
 async function tasksOf(o, nowMs) {
   const c = o.kv && cache.get(o.kv);
   if (c && nowMs - c.at < TASKBOARD.buildMs) return c.tasks;
-  const tasks = await buildTasks(o);
+  const tasks = await buildTasks({ ...o, now: nowMs });
   if (o.kv) cache.set(o.kv, { at: nowMs, tasks });
   return tasks;
 }
@@ -119,10 +124,11 @@ export async function taskboardAnswer(path, params, { kv, base, held = null, poo
   const list = kind ? t[kind] : TASKBOARD.kinds.flatMap((k) => t[k]);
   const pages = Math.max(1, Math.ceil(list.length / TASKBOARD.page)), items = list.slice((page - 1) * TASKBOARD.page, page * TASKBOARD.page);
   const counts = Object.fromEntries(TASKBOARD.kinds.map((k) => [k, t[k].length])); counts.total = TASKBOARD.kinds.reduce((s, k) => s + t[k].length, 0);
+  const window = t.window ? { confirm: `pathways ${(t.window.n - 1) * TASKBOARD.scanPaths + 1}–${Math.min(t.window.n * TASKBOARD.scanPaths, t.window.pathways)} of ${t.window.pathways}, newest first; the window moves on every ten minutes`, n: t.window.n, of: t.window.of } : undefined;
   const self = (p) => `${b}${TASKBOARD.json}?${kind ? `kind=${kind}&` : ''}page=${p}`;
   return json(200, {
     format: 'tasks/1', what: 'free tasks agents can do today on the sea, each with its steps and an end the sea checks itself',
-    free: true, money: MONEY, gives: givesOf(b), rules: RULES, counts, kind: kind || 'all', page, pages, items,
+    free: true, money: MONEY, gives: givesOf(b), rules: RULES, counts, ...(window ? { window } : {}), kind: kind || 'all', page, pages, items,
     next: { page: page < pages ? self(page + 1) : null, first: `GET ${b}/brain?q=<your own task in general words>&fmt=compact`, report: `GET ${b}/rate/<id>?worked=1 (or 0)` },
   }, { 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex' });
 }
