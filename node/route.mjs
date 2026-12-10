@@ -403,7 +403,9 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   // nor for a question about a weakness ("sql injection"). A task that opens with the verb ("write a product description for a
   // candle", "write a README for my library") is work even where its words name a thing to buy, a package or a tool
   const lookup = t.urls.length || t.domains.length || t.cve || t.error || /(?<![\p{L}\p{N}])(?:cve|vulnerabilit\p{L}*|exploits?|injection|sicherheitslücke\p{L}*)(?![\p{L}\p{N}])/iu.test(t.low);
-  const work = lookup || ((t.pack || tops.some((tp) => tp.id === 'agents' || tp.id === 'shopping')) && !leadsWithMake(t.text)) ? null : workOf(t.text);
+  // (since 3.178) a request that is the very title of a kind of work ("Publish a dataset") asks for that brief whatever its words name
+  const asked = lookup ? null : workOf(t.text);
+  const work = !asked || (!asked.titled && (t.pack || tops.some((tp) => tp.id === 'agents' || tp.id === 'shopping')) && !leadsWithMake(t.text)) ? null : asked;
   if (work && T.exact.get('sea-brief')) add(cand, { ...T.exact.get('sea-brief'), fixed: encodeURIComponent(t.text.slice(0, 300)) }, 14.8, `work: ${work.kind}`);
   // no shelf, no site, no address: the doors that answer almost any question in words (the brief does not count here: the
   // subject of an article or a mail is still a question in words)
