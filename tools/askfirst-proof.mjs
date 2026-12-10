@@ -1,4 +1,4 @@
-// Proof of the ask-first step (3.193.0, node/core.mjs OPEN_ALIASES, node/install.mjs ASK_FIRST and clientsOf):
+// Proof of the ask-first step (3.193.0, 3.193.1 the short skill address, node/core.mjs OPEN_ALIASES, node/install.mjs ASK_FIRST and clientsOf):
 //   names    at the open door /mcp, find_tools finds tools, call_tool calls one, brain asks think; none of them stands in the tool
 //            list, the app door /mcp/app keeps its words (an unknown name stays unknown there), an unknown name in call_tool says so
 //   install  /install, /install.json and /install.txt carry the ask-first line and one link or block for Claude, ChatGPT, Cursor,
@@ -27,7 +27,7 @@ const dir = mkdtempSync(join(tmpdir(), 'mare-askfirst-')), file = join(dir, 'sea
 process.once('exit', () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
 writeFileSync(file, ''); writeFileSync(join(dir, 'build.json'), JSON.stringify({ builtAt: '2026-12-10T05:59:45.676Z', entries: 0, lakes: {} }));
 const db = createMem({ file, base: BASE }), kv = memoryKv();
-const cfg = { base: BASE, kv, ledger: createLedger({}), pay: payConfig({}), site: {}, waitUntil: () => {}, creditSweepMs: 0 };
+const cfg = { base: BASE, kv, ledger: createLedger({}), pay: payConfig({}), site: { '/ask-first.md': { body: readFileSync(join(ROOT, 'site/ask-first.md'), 'utf8'), type: 'text/markdown; charset=utf-8' } }, waitUntil: () => {}, creditSweepMs: 0 };
 immune.set({ mode: 'normal', rest: [], pace: { perMinute: 1_000_000, burst: 1_000_000 } });
 let net = 0;
 const call = async (path, { method = 'GET', body = null, accept = 'application/json' } = {}) => {
@@ -67,10 +67,20 @@ await proof('install: the ask-first line and one step for Claude, ChatGPT, Curso
   assert.ok(!/mls_[a-f0-9]{8}/.test(t + JSON.stringify(j)), 'no key in the lines');
 });
 
+await proof('skill: /skills/ask-first/SKILL.md answers with the bytes of site/ask-first.md, the same as in the index, and both copies agree', async () => {
+  const md = readFileSync(join(ROOT, 'site/ask-first.md'), 'utf8');
+  assert.equal(readFileSync(join(ROOT, 'skills/ask-first/SKILL.md'), 'utf8'), md, 'skills/ and site/ hold the same bytes');
+  const a = await call('/skills/ask-first/SKILL.md', { accept: 'text/markdown' }), b = await call('/.well-known/agent-skills/ask-first/SKILL.md', { accept: 'text/markdown' });
+  assert.equal(a.status, 200); assert.equal(a.text, md); assert.equal(b.text, md);
+  const i = (await call('/.well-known/agent-skills/index.json')).j;
+  assert.equal(i.skills[0].name, 'ask-first', 'the ask-first skill stands first');
+});
+
 // negative controls: each change must turn a proof red
 const CONTROLS = [
   ['brain not answered', 'node/core.mjs', "if (!app && name === 'brain') {", "if (false && name === 'brain') {"],
   ['the task lost on the way to think', 'node/core.mjs', "args = { q: String(args.q ?? args.task ?? args.query ?? args.question ?? '') }; }", "args = {}; }"],
+  ['the short skill address read as the twin of a page', 'node/agentmd.mjs', '|mare-liberum|ask-first)', '|mare-liberum)'],
   ['the Cursor link without the door', 'node/install.mjs', "cursorCfg = Buffer.from(JSON.stringify({ url })).toString('base64');", "cursorCfg = '';"],
 ];
 if (!process.argv.includes('--no-controls') && !process.env.ASKFIRST_ROOT) {
