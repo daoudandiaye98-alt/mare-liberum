@@ -132,7 +132,9 @@ export async function readUrl(raw, { robots, full = false, shape = null } = {}) 
   if (!(await publicDns(host))) return { error: 'this name does not lead to a public website' };
   const rb = robots ? await robots(host) : null;
   if (rb?.status === 200 && rb.body) { const g = robotsGroups(rb.body), allow = robotsAllows(g, READER_TOKEN, u.pathname + u.search); if (!allow.allowed) return { url: u.href, host, blocked: true, note: 'this site asks readers like this one not to read this page (robots.txt)' }; }
-  const r = await grab(u.href, { max: 2_500_000, ms: 9000, ua: READER_UA, pdf: true, maxPdf: PDF_MAX });
+  // the official text of an EU act (since 3.186.2): the Publications Office answers its CELEX address with the act's XHTML in
+  // English only when asked so; asked plainly, it answers with tens of megabytes of catalogue data
+  const r = await grab(u.href, { max: 2_500_000, ms: 9000, ua: READER_UA, pdf: true, maxPdf: PDF_MAX, lang: host === 'publications.europa.eu' ? 'en' : '' });
   if (!r.status) return { url: u.href, host, error: 'the page did not answer' };
   if (r.status >= 400) return { url: u.href, host, status: r.status, error: `the page answered ${r.status}` };
   const type = r.type.toLowerCase(), final = r.url || u.href;

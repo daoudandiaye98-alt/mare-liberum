@@ -99,10 +99,50 @@ await proof('booking a flight, a hotel or a train opens a tool for it, never the
   assert.notEqual(plan('book a table for two in Berlin tonight').doors[0].id, 'sea-index', 'a table: the restaurants of the map first');
   assert.notEqual(plan('a good book about the roman empire').doors[0].id, 'sea-index');
 });
-await proof('an LEI opens GLEIF; the law of the EU by its name opens EUR-Lex; a transcript or the wording of a text is a lookup, not work', () => {
-  assert.equal(plan('LEI of Deutsche Bank').doors[0].id, 'gleif'); assert.equal(plan('text of the GDPR article 17').doors[0].id, 'eurlex');
+await proof('an LEI opens GLEIF; the law of the EU by its name opens EUR-Lex (since 3.186.2 behind its official text); a transcript or the wording of a text is a lookup, not work', () => {
+  assert.equal(plan('LEI of Deutsche Bank').doors[0].id, 'gleif'); assert.equal(plan('text of the GDPR article 17').doors[1].id, 'eurlex'); assert.equal(plan('EU directive on pay transparency').doors[0].id, 'eurlex');
   for (const q of ['youtube video transcript', 'text of the GDPR article 17', 'wortlaut von § 433 BGB']) assert.equal(workOf(q), null, q);
   assert.ok(workOf('meeting notes from this transcript'), 'notes made from a transcript are work');
+});
+
+console.log('law');
+const { actOf, articleOf, tidy, lawText, CELEX } = await imp('eulaw.mjs');
+// a piece of the Official Journal as the EU Publications Office gives it: articles as subdivisions, lettered points as tables
+const OJ = '<html><head><title>L_2016119EN</title></head><body><div class="eli-subdivision" id="art_16"><p class="oj-ti-art">Article 16</p><p class="oj-normal">Rectification.</p></div>'
+  + '<div class="eli-subdivision" id="art_17"><p class="oj-ti-art">Article 17</p><div class="eli-title" id="art_17.tit_1"><p class="oj-sti-art">Right to erasure</p></div><div id="017.001"><p class="oj-normal">1. The data subject shall have the right to erasure where:</p>'
+  + '<table><tr><td><p>(a)</p></td><td><p>the data are no longer necessary;</p></td></tr></table><table><tr><td><p>(b)</p></td><td><p>consent is withdrawn.</p></td></tr></table></div></div>'
+  + '<div class="eli-subdivision" id="cpt_IV"><p>CHAPTER IV</p></div><div class="eli-subdivision" id="art_18"><p class="oj-ti-art">Article 18</p></div></body></html>';
+await proof('an EU act named in a task is known with the article it names; a name that only looks like one is none (Dora, a word inside a word)', () => {
+  assert.deepEqual(actOf('text of the GDPR article 17'), { celex: '32016R0679', name: 'General Data Protection Regulation (GDPR)', article: 17 });
+  assert.equal(actOf('DSGVO Art. 6 Wortlaut').article, 6); assert.equal(actOf('what does Article 5 of the EU AI Act prohibit').celex, '32024R1689');
+  assert.equal(actOf('DSA article 16').celex, '32022R2065'); assert.equal(actOf('DORA Art. 28').celex, '32022R2554');
+  assert.equal(actOf('ask Dora about lunch'), null); assert.equal(actOf('a dsa of the band'), null); assert.equal(actOf('best pizza in Rome'), null);
+  assert.ok(CELEX.test('32016R0679') && !CELEX.test('../etc') && !CELEX.test('32016R0679?x'));
+});
+await proof('one article is cut out of the official text up to the next article or chapter, its lettered points read as points', () => {
+  const a = tidy(articleOf(OJ, 17).replace(/<[^>]+>/g, '\n'));
+  assert.ok(articleOf(OJ, 17).includes('Right to erasure') && !articleOf(OJ, 17).includes('CHAPTER IV') && !articleOf(OJ, 17).includes('Article 18'));
+  assert.ok(!articleOf(OJ, 1)); assert.ok(a.includes('Article 17'));
+  assert.equal(tidy('x:\n\n|\n\n(a)\n\n|\n\nfirst;\n\n|\n\n(b)\n\n|\n\nsecond.\n\n|'), 'x:\n\n(a) first;\n\n(b) second.');
+});
+await proof('the text is asked for as XHTML in English, said with its source; a wrong number or a missing article is said, nothing is made up', async () => {
+  let asked = null; const get = async (u, o) => { asked = { u, o }; return { status: 200, type: 'application/xhtml+xml;charset=UTF-8', url: 'http://publications.europa.eu/resource/cellar/x/DOC_1', body: OJ }; };
+  const r = await lawText('32016R0679', { article: 17, get, now: 1 });
+  assert.equal(asked.u, 'https://publications.europa.eu/resource/celex/32016R0679'); assert.equal(asked.o.lang, 'en');
+  assert.equal(r.status, 200); assert.ok(r.markdown.startsWith('Article 17') && r.markdown.includes('(a) the data are no longer necessary;') && !r.markdown.includes('Article 18'), r.markdown);
+  assert.equal(r.source, 'http://publications.europa.eu/resource/cellar/x/DOC_1'); assert.equal(r.eurlex, 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679');
+  assert.equal((await lawText('32016R0679', { article: 99, get, now: 2 })).status, 404); assert.equal((await lawText('nonsense', { get })).status, 400);
+  assert.equal((await lawText('32019L0882', { get: async () => ({ status: 202, type: '', body: '' }), now: 3 })).status, 502);
+});
+await proof('the brain opens the article first, EUR-Lex next; an act named without its text or an article keeps the doors of before', () => {
+  const d = plan('text of the GDPR article 17').doors; assert.equal(d[0].id, 'sea-law'); assert.equal(d[0].to, `${BASE}/law/eu/32016R0679?article=17`);
+  assert.equal(plan('DSGVO Artikel 6 Wortlaut').doors[0].to, `${BASE}/law/eu/32016R0679?article=6`); assert.equal(plan('full text of the Digital Services Act').doors[0].to, `${BASE}/law/eu/32022R2065`);
+  assert.notEqual(plan('GDPR fines for small companies').doors[0].id, 'sea-law'); assert.ok(SEA_EXACT.some((x) => x.id === 'sea-law' && x.url === '{base}/law/eu/{q}'));
+});
+await proof('a package named after its registry is that one package: "the npm package zod", "the python package httpx"', () => {
+  assert.equal(plan('latest version of the npm package zod').doors[0].to, 'https://registry.npmjs.org/zod/latest');
+  assert.equal(plan('latest version of the python package httpx').doors[0].to, 'https://pypi.org/pypi/httpx/json');
+  assert.notEqual(plan('latest version of the npm package').doors[0].id, 'exact-npm', 'no name, no exact door');
 });
 
 console.log('work');
@@ -261,6 +301,12 @@ if (!process.argv.includes('--no-controls')) {
     ['a week of the wrong length', 'node/brain.mjs', "new Date(Date.now() - 6 * 864e5)", "new Date(Date.now() - 600 * 864e5)"],
     ['the page of the first door not told', 'node/core.mjs', "INDEX_LISTS = () => ['/llms.txt', '/brain/first', ", "INDEX_LISTS = () => ['/llms.txt', "],
     ['the live record not told', 'node/core.mjs', "INDEX_LISTS = () => ['/llms.txt', '/brain/first', '/open', ", "INDEX_LISTS = () => ['/llms.txt', '/brain/first', "],
+    ['an EU act not read from its text', 'node/route.mjs', "const act = actOf(text); if (act && (act.article ||", "const act = null; if (act && (act.article ||"],
+    ['the article not cut at its end', 'node/eulaw.mjs', "return s.slice(start, next < 0 ? s.length : start + 10 + next);", "return s.slice(start);"],
+    ['the archive asked plainly', 'node/eulaw.mjs', "ua: EU_LAW_UA, lang: 'en' });", "ua: EU_LAW_UA });"],
+    ['the points left as table cells', 'node/eulaw.mjs', "markdown: tidy(toMarkdown(part, m.url)),", "markdown: toMarkdown(part, m.url).trim(),"],
+    ['Dora read as an act', 'node/eulaw.mjs', "short: /(?<![\\p{L}])DORA(?![\\p{L}])/u }", "short: /(?<![\\p{L}])DORA(?![\\p{L}])/iu }"],
+    ['a package named after its registry not seen', 'node/route.mjs', "(?:(?:npm|pypi|python|pip|node|js|javascript)\\s+)?(?:(?:package|library|module|lib)\\s+)?", ""],
     ['no country by its name', 'node/route.mjs', "const named = cc ? null : COUNTRY_NAMES.find(([re]) => re.test(low))", "const named = null"],
     ['the year of the task forgotten', 'node/route.mjs', "String(t.year || new Date().getUTCFullYear())", "String(new Date().getUTCFullYear())"],
     ['no door for holidays', 'node/route.mjs', "if (HOLIDAYS.test(low) && t?.cc) out.push({ id: 'holidays', score: 15 });", ""],
