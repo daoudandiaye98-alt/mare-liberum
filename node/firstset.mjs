@@ -119,7 +119,11 @@ export const FIRST_SET = Object.freeze([
   ['company information about Siemens AG', 'gleif|wikipedia', ''],
   ['book a flight from Berlin to Rome', 'sea-index', ''],
   ['buche ein Hotel in Lissabon', 'sea-index', ''],
-  ['text of the GDPR article 17', 'eurlex', ''],
+  // (since 3.186.2) the article itself, from the official text the sea reads where agents are let in (EUR-Lex shows them a
+  // challenge); a package named after its registry ("the npm package zod") is still that one package
+  ['text of the GDPR article 17', 'sea-law', '/law/eu/32016R0679?article=17'],
+  ['DSGVO Artikel 6 Wortlaut', 'sea-law', '?article=6'],
+  ['latest version of the npm package zod', 'exact-npm', 'https://registry.npmjs.org/zod/latest'],
   ['youtube video transcript', '!sea-brief', ''],
 ]);
 

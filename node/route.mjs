@@ -9,6 +9,7 @@ import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY
 import { BANGS } from './bangs-data.mjs';
 import { langInfo } from './lexicon.mjs';
 import { workOf, leadsWithMake } from './brief.mjs';
+import { actOf } from './eulaw.mjs';
 import { robotsGroups, robotsAllows } from './check.mjs';
 
 export const ROUTE = { halfLifeDays: 30, perHour: 240, doors: 8, tail: 3, checkMs: 9000, slowMs: 20000, brands: 30000, sure: 5000 };
@@ -287,7 +288,7 @@ const WALL = { c: 'Claude-User', g: 'ChatGPT-User', p: 'Perplexity-User' };
 // (since 3.173) what a task names exactly, so that one address answers it (node/doors.mjs SEA_EXACT): a package and its latest
 // version (npm, or PyPI when the task says Python), a GitHub repository (owner/repo), a shop to check, a handoff to the next agent.
 // Every value is checked against its own pattern before it goes into an address; a word of the language is never a package.
-const PKG_VERSION = /\b(?:latest|current|newest|last|recent)\s+(?:stable\s+)?(?:release|version)\s+(?:of\s+)?(?:the\s+)?(@?[a-z0-9][a-z0-9._\/-]{0,213})/i;
+const PKG_VERSION = /\b(?:latest|current|newest|last|recent)\s+(?:stable\s+)?(?:release|version)\s+(?:of\s+)?(?:the\s+)?(?:(?:npm|pypi|python|pip|node|js|javascript)\s+)?(?:(?:package|library|module|lib)\s+)?(@?[a-z0-9][a-z0-9._\/-]{0,213})/i;
 const PKG_VERSION2 = /(@?[a-z0-9][a-z0-9._\/-]{0,213})\s+(?:latest|current|newest)\s+(?:stable\s+)?(?:release|version)\b/i;
 const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/, PYPI_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/;
 const NOT_PKG = new Set(['python', 'node', 'nodejs', 'java', 'javascript', 'ios', 'android', 'windows', 'macos', 'linux', 'ubuntu', 'chrome', 'firefox', 'safari', 'the', 'a', 'an', 'my', 'this', 'that', 'it', 'npm', 'pip', 'pypi', 'package', 'library', 'version', 'release', 'app', 'software']);
@@ -330,6 +331,9 @@ export function exactOf(t) {
   if (/\bLEI\b/.test(text) || /\blegal entity identifier\b/i.test(text)) out.push({ id: 'gleif', score: 15 });
   if (BOOKING.test(low)) out.push({ id: 'sea-index', score: 15 });
   // the law of the European Union named by its name (GDPR, DSGVO, an EU regulation or directive): EUR-Lex
+  // (since 3.186.2) an EU act asked for by name opens its official text, the article it names cut out (node/eulaw.mjs); EUR-Lex
+  // stays the next door, for an act the sea does not know by name
+  const act = actOf(text); if (act && (act.article || /(?<![\p{L}])(?:text|wording|full text|official text|wortlaut|volltext|gesetzestext|read|lesen)(?![\p{L}])/iu.test(low))) out.push({ id: 'sea-law', value: `${act.celex}${act.article ? `?article=${act.article}` : ''}`, score: 15.3 });
   if (/(?<![\p{L}])(?:gdpr|dsgvo|rgpd|eu regulation|eu directive|eu-verordnung|eu-richtlinie|ai act|digital services act|dsa|dma)(?![\p{L}])/iu.test(low)) out.push({ id: 'eurlex', score: 15 });
   return out;
 }
