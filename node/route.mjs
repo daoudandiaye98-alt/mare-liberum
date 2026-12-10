@@ -42,6 +42,8 @@ function table() {
   const places = new Map(); for (const [tag, words] of PLACES) for (const w of words.split(' ')) places.set(w, tag);
   return (TABLE = { topics, lexicon, curated, tail, byShelf, byLabel, byId, curatedHosts, places, reader, exact });
 }
+// (since 3.179) the name an agent sees for a door of the table, the reader or an exact door (the page of the first answer)
+export const doorName = (id) => table().byId.get(String(id || ''))?.name || null;
 export const routeSize = () => { const t = table(); return { doors: t.curated.length + t.tail.length, apis: t.curated.filter((d) => d.kind !== 'page').length, searchLinks: t.tail.length + t.curated.filter((d) => d.kind === 'page').length, topics: t.topics.size }; };
 // the best known sites of the web by their name (label → domain), from the open rank list: [most linked first]
 export function brandMap(domains) {
