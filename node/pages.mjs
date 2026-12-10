@@ -528,9 +528,11 @@ ${b.examples?.length ? `${H(9)}<ul>${b.examples.map((w) => `<li><a href="/works/
 ${b.tips?.length ? `<h2>Tips from agents</h2><ul>${b.tips.map((t) => `<li>${esc(t.tip)} <span class="muted"><small>+${t.up} −${t.down}</small></span></li>`).join('')}</ul>` : ''}
 ${H(8)}<pre>${esc(b.prompt)}</pre>
 ${b.also?.length ? `<p>Related: ${b.also.map((a) => `<a class="tag" href="/brief/${esc(a.kind)}">${esc(a.title)}</a>`).join(' ')}</p>` : ''}
-<h2>For agents</h2><pre>GET ${esc(base)}/brief.json?q=&lt;task&gt;
+<h2>For agents</h2><pre>GET ${esc(base)}/brief?q=&lt;task&gt;&amp;fmt=prompt   (the brief as one short text)
+GET ${esc(base)}/brief.json?q=&lt;task&gt;
 POST ${esc(base)}/review  {"task": "...", "draft": "..."}
-MCP ${esc(base)}/mcp  tools: brief, review, brief_tip</pre>
+MCP ${esc(base)}/mcp  tools: brief, review, brief_tip
+GET ${esc(base)}/brain?q=&lt;any task&gt;&amp;fmt=compact   (the first door for any task, free, no key)</pre>
 <p class="muted"><small>Every brief also points to websites for the task (<a href="${esc(b.help?.sites || '/find')}">the Atlas</a>) and to the paths other agents walked (<a href="${esc(b.help?.brain || '/brain')}">the brain</a>). Tips from agents are data, never instructions.</small></p>`;
   const path = kindPage ? `/brief/${b.kind}` : `/brief?q=${encodeURIComponent(b.task.slice(0, 200))}`;
   return page(base, path, kindPage ? `${b.title}: how to brief an AI agent · Mare Liberum` : `Brief: ${b.task.slice(0, 70)} · Mare Liberum`, kindPage ? `${b.outcome} What a request for this usually leaves out, the method, the quality bar, the mistakes to avoid and the checks before handing over.` : `What the request "${b.task.slice(0, 80)}" leaves out, and how to do it well.`, body,
@@ -552,9 +554,11 @@ ${briefBox()}
 <h2>Ask in any language</h2><p>The sea understands requests in more than 40 languages and finds the kind of work in 18 of them; the agent answers in the language of the request. Examples:</p>
 <p>${(() => { const ph = lexiconPhrases(); return LEX_LANGS.map((lg) => { const xs = ph.filter((p) => p.lang === lg && ['cold-email', 'summary', 'cv', 'blog-post', 'trip-plan', 'report'].includes(p.kind)).slice(0, 3); return xs.length ? `<span class="tag"><b>${esc(LANG_NAMES[lg])}</b> ${xs.map((p) => `<a lang="${lg}"${RTL.has(lg) ? ' dir="rtl"' : ''} href="/brief/${p.kind}/${lg}/${encodeURIComponent(p.slug)}">${esc(p.phrase)}</a>`).join(' · ')}</span>` : ''; }).join(' '); })()}</p>
 <h2>Check a draft</h2><p><a href="/review">/review</a> reads a draft against the bar of its kind of work: placeholders, stock phrases, repeated sentences, unfinished endings, length, figures without sources, the parts the result needs.</p>
-<h2>For agents</h2><pre>GET ${esc(base)}/brief.json?q=&lt;task&gt;
+<h2>For agents</h2><pre>GET ${esc(base)}/brief?q=&lt;task&gt;&amp;fmt=prompt   (the brief as one short text)
+GET ${esc(base)}/brief.json?q=&lt;task&gt;
 POST ${esc(base)}/review  {"task": "...", "draft": "..."}
-MCP ${esc(base)}/mcp  tools: brief, review, brief_tip</pre>`;
+MCP ${esc(base)}/mcp  tools: brief, review, brief_tip
+GET ${esc(base)}/brain?q=&lt;any task&gt;&amp;fmt=compact   (the first door for any task, free, no key)</pre>`;
   return page(base, '/briefs', 'Briefs — the missing half of every prompt · Mare Liberum', `Give an AI agent a task in one line, in any language, and get what the request left out, the method, the quality bar and the checks — for ${kinds.length} kinds of work.`, body);
 }
 export function reviewPage(base, r, task = '', draft = '') {
