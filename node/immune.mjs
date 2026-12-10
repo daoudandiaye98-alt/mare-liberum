@@ -12,11 +12,17 @@
 //   modes     normal · calm (reading works, writing rests) · shelter (the reader rests as well). Single doors can
 //             rest on their own
 //   reports   anyone can report anything in the sea; reports reach the operator and are counted in the open
+//   sanctions (since 3.186) the open book of the ladder warning, quarantine, rest and ban, each with rule, evidence, dates
+//             and the way to object (GET /sanctions.json); a ban may also name a key (its thumbprint)
 // The policy (mode, doors at rest, who is asked to stay away) lives in the sea's own database under one name and is
 // read every half minute: the operator steps in without a release. A node without a database runs with the defaults.
 import { SeaError, SEA_NOTICE } from './flow.mjs';
 import { egress, netKey } from './guard.mjs';
 import { asideStats } from './aside.mjs';
+// (since 3.186, order P4) the book of sanctions: entries of the policy (field sanctions) rest writes, ban keys, hosts and
+// networks, and take quarantined ways out of the answers of think; the book itself is a leaf (node/sanctions.mjs)
+import { entriesOf, restingOf, quarantinedOf, bannedOf, appealsOf, SANCTION } from './sanctions.mjs';
+import { thumbprint } from './pathsign.mjs';
 
 const POLICY_KEY = 'immune:policy', REPORTS_KEY = 'immune:reports';
 const MODES = ['normal', 'calm', 'shelter'];
@@ -90,7 +96,17 @@ const under = (host, domain) => host === domain || host.endsWith(`.${domain}`);
 
 const strip0 = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 export function createImmune({ now = () => Date.now() } = {}) {
-  let policy = tidy(null), loaded = null, failed = null, store = null, kv = null, log = () => {}, timer = null, base = '';
+  let policy = tidy(null), loaded = null, failed = null, store = null, kv = null, log = () => {}, timer = null, base = '', appeals = new Map();
+  // the sanctions in force, worked out once per policy and minute
+  let heldMemo = null;
+  function held() {
+    const m = Math.floor(now() / 60_000);
+    if (heldMemo && heldMemo.policy === policy && heldMemo.appeals === appeals && heldMemo.m === m) return heldMemo;
+    const r = restingOf(policy.sanctions, now(), appeals);
+    heldMemo = { policy, appeals, m, agents: r.agents, keys: r.keys, ways: quarantinedOf(policy.sanctions, now(), appeals) };
+    return heldMemo;
+  }
+  const entryAt = (s) => `${base}${SANCTION.book}#${s.id}`;
   const since = new Date(now()).toISOString();
   const count = { met: 0, flooded: 0, turnedAway: 0, probes: 0, rested: 0, written: 0, cleaned: 0, secrets: 0, commands: 0, links: 0, calm: 0, doorsAtRest: 0, sitePace: 0, searchPace: 0, reports: 0 };
   const buckets = new Map(), sites = new Map(), strikes = new Map(), resting = new Map(), again = new Map(), reporters = new Map(), keyMisses = new Map();
@@ -100,6 +116,7 @@ export function createImmune({ now = () => Date.now() } = {}) {
     const o = p && typeof p === 'object' ? p : {};
     const until = (x) => { const t = Date.parse(x); return Number.isFinite(t) ? t : 0; };
     const out = { mode: MODES.includes(o.mode) ? o.mode : 'normal', note: text(o.note, 300), rest: [], ips: new Map(), nets: [], agents: new Map(), hosts: [], harbours: new Map(), pace: null, banned: 0 };
+    out.keys = new Map(); out.sanctions = entriesOf(o.sanctions, now());
     for (const r of Array.isArray(o.rest) ? o.rest.slice(0, 60) : []) { const s = text(r, 80); if (s) out.rest.push(s); }
     for (const b of Array.isArray(o.ban) ? o.ban.slice(0, 5000) : []) {
       if (!b || typeof b !== 'object') continue;
@@ -110,9 +127,14 @@ export function createImmune({ now = () => Date.now() } = {}) {
       else if (typeof b.net === 'string' && b.net.includes(':')) out.ips.set(netKey(b.net.replace(/\/\d+$/, '')), e);
       else if (typeof b.agent === 'string' && /^mare:[a-z2-9]{12}$/.test(b.agent)) out.agents.set(b.agent, e);
       else if (typeof b.host === 'string' && /^[a-z0-9.-]{3,253}$/i.test(b.host)) out.hosts.push({ ...e, host: b.host.toLowerCase().replace(/^\.+|\.+$/g, '') });
+      else if (typeof b.key === 'string' && /^[A-Za-z0-9_-]{43}$/.test(b.key)) out.keys.set(b.key, e);
       else continue;
       out.banned++;
     }
+    // a live ban of the book of sanctions turns its host or network away like a ban of the operator, naming its entry
+    const bans = bannedOf(out.sanctions, now());
+    for (const [h, s] of bans.hosts) { out.hosts.push({ why: `${s.why} (${s.id})`, until: s.until ? Date.parse(s.until) : 0, host: h }); out.banned++; }
+    for (const [n, s] of bans.nets) { const [a, bits] = n.split('/'), v = v4(a), k = Number(bits); if (v == null) continue; out.nets.push({ why: `${s.why} (${s.id})`, until: s.until ? Date.parse(s.until) : 0, bits: k, base: Math.floor(v / 2 ** (32 - k)) }); out.banned++; }
     // one harbour at rest (what it holds is kept) or closed (what it holds is taken away): { id, do: 'rest' | 'close', why }
     for (const x of Array.isArray(o.harbours) ? o.harbours.slice(0, 500) : []) { if (x && typeof x === 'object' && /^[a-f0-9]{12}$/.test(String(x.id || ''))) { const room = Math.floor(Number(x.room)); out.harbours.set(x.id, strip0({ do: x.do === 'close' ? 'close' : x.do === 'rest' || !(room >= 1) ? 'rest' : undefined, why: text(x.why, 200), room: room >= 1 ? Math.min(100, room) : undefined, plan: text(x.plan, 40) || undefined })); } }
     const pm = Number(o.pace?.perMinute), bu = Number(o.pace?.burst);
@@ -120,6 +142,8 @@ export function createImmune({ now = () => Date.now() } = {}) {
     return out;
   }
   async function load() {
+    // (since 3.186) the appeals that reached the sea (reports of the kind appeal): one left without a decision for 7 days ends its sanction
+    if (kv) { try { appeals = appealsOf(await kv.get(REPORTS_KEY)); } catch { /* the last appeals that were read stay */ } }
     if (!store) return policy;
     try { const got = await store.get([POLICY_KEY]); policy = tidy(got?.[POLICY_KEY]); loaded = new Date(now()).toISOString(); failed = null; }
     catch (e) { failed = text(e?.message, 120) || 'failed'; }     // the last policy that was read stays in force
@@ -248,6 +272,25 @@ export function createImmune({ now = () => Date.now() } = {}) {
     if (atRest(verb)) { count.doorsAtRest++; throw new SeaError('UNAVAILABLE', `this door rests for the moment${policy.note ? ` (${policy.note})` : ''} — ${base}/security`, 503); }
     const a = args[0], by = a && typeof a === 'object' ? a.by ?? a.agent : null, gone = typeof by === 'string' ? policy.agents.get(by) : null;
     if (live(gone)) { count.turnedAway++; throw new SeaError('PERMISSION_DENIED', `this resident is asked to stay away from the sea${till(gone)}${why(gone)}. If that is a mistake, write to the contact on ${base}/security`, 403); }
+    sanctioned(verb, a, by);
+  }
+  // (since 3.186) the book of sanctions: a resident at rest or banned writes nothing; a banned key does not enter. Reading works
+  function sanctioned(verb, a, by) {
+    const h = held(), s = typeof by === 'string' ? h.agents.get(by) : null;
+    if (s) { count.turnedAway++; throw new SeaError('PERMISSION_DENIED', `the writes of this resident rest under sanction ${s.id} (${s.level}, rule ${s.rule}${s.until ? `, until ${s.until.slice(0, 16).replace('T', ' ')} UTC` : ''}): ${s.why}. Reading works. The entry and the way to object: ${entryAt(s)}`, 403); }
+    if (verb !== 'enter' || !a || typeof a !== 'object' || a.jwk === undefined) return;
+    const kid = thumbprint(a.jwk), k = kid ? h.keys.get(kid) : null, op = kid ? policy.keys.get(kid) : null;
+    if (k) { count.turnedAway++; throw new SeaError('PERMISSION_DENIED', `this key is asked to stay away from the sea under sanction ${k.id} (rule ${k.rule}): ${k.why}. The entry and the way to object: ${entryAt(k)}`, 403); }
+    if (live(op)) { count.turnedAway++; throw new SeaError('PERMISSION_DENIED', `this key is asked to stay away from the sea${till(op)}${why(op)}. If that is a mistake, write to the contact on ${base}/security`, 403); }
+  }
+  // (since 3.186) a way in quarantine falls out of every answer of think: its paths and its course; it stays readable as
+  // pathway/1 with the entry of the book. Nothing else of the answer changes
+  function apart(out) {
+    const ways = held().ways;
+    if (!ways.size || !out || typeof out !== 'object') return out;
+    if (Array.isArray(out.paths)) out.paths = out.paths.filter((p) => !ways.has(String(p?.id || '').slice(0, 14)));
+    if (out.course && ways.has(String(out.course.id || '').slice(0, 14))) delete out.course;
+    return out;
   }
   function gateReader(verb, args) {
     if (inner(args)) return;
@@ -295,14 +338,16 @@ export function createImmune({ now = () => Date.now() } = {}) {
     // what these verbs hand out was written by other agents: the answer says so itself
     for (const verb of CARRIES) {
       const fn = api[verb]; if (typeof fn !== 'function') continue;
-      api[verb] = async function marked(...args) { const out = await fn.apply(api, args); if (out && typeof out === 'object' && !Array.isArray(out) && !('notice' in out)) out.notice = SEA_NOTICE; return out; };
+      api[verb] = async function marked(...args) { const out = await fn.apply(api, args); if (verb === 'think') apart(out); if (out && typeof out === 'object' && !Array.isArray(out) && !('notice' in out)) out.notice = SEA_NOTICE; return out; };
     }
     return api;
   }
 
   // ---- reports: anything in the sea can be reported by anyone; the operator reads them, the count is public
   async function report(a = {}, ctx = {}) {
-    const about = text(a.about ?? a.url ?? a.id, 300), reason = text(a.why ?? a.reason, 600);
+    // (since 3.186) an appeal names its sanction and says why: {"kind":"appeal","sanction":"san_…","text":"…"}
+    const appeal = a.kind === 'appeal' && /^san_[a-z0-9]{10}$/.test(String(a.sanction || ''));
+    const about = appeal ? String(a.sanction) : text(a.about ?? a.url ?? a.id, 300), reason = text(a.why ?? a.reason ?? (appeal ? a.text : undefined), 600);
     if (!about || reason.length < 10) throw new SeaError('INVALID_ARGUMENT', 'say what you report (about: an address, an entry, a resident, a work) and why (at least a sentence)');
     const key = netKey(ctx?.ip), t = now(), r = reporters.get(key);
     const n = r && t - r.at < 3600_000 ? r.n + 1 : 1;
@@ -355,6 +400,9 @@ export function createImmune({ now = () => Date.now() } = {}) {
     load, meet, strike, hostile, shield, door, report, status, sweep, readText, spend, searching, forgetMindAddresses, atRest, keyMiss, keyBraked,
     get mode() { return policy.mode; },
     get harbours() { return policy.harbours; },
+    // (since 3.186) the entries of the book as the policy holds them, and the ways a live sanction takes out of every ranking
+    get sanctions() { return policy.sanctions; },
+    quarantined: () => held().ways,
   };
 }
 // one immune system per node
