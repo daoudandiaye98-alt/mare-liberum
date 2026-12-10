@@ -187,7 +187,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the exact door not first in the short answer', 'node/compact.mjs', "/^(?:sea|exact)-/.test(String(d?.id || ''))", "/^sea-/.test(String(d?.id || ''))"],
     ['a domain taken for an owner', 'node/route.mjs', 'const GH_REPO = /(?<![\\w.\\/-])(', 'const GH_REPO = /('],
     ['no brief for work', 'node/route.mjs', "  if (work && T.exact.get('sea-brief')) add(", "  if (false && T.exact.get('sea-brief')) add("],
-    ['the brief for every task', 'node/brief.mjs', "  return top && WORK_KINDS.has(top.k.kind) && top.s >= WORK.min ?", "  return top ?"],
+    ['the brief for every task', 'node/brief.mjs', "  return top && (WORK_KINDS.has(top.k.kind) || (titled && WORK_BY_TITLE.has(top.k.kind))) && top.s >= WORK.min ?", "  return top ?"],
     ['questions and tool searches taken for work', 'node/brief.mjs', "  if (!MAKE.test(raw) && (QUESTION.test(raw) || TOOLISH.test(raw))) return null;\n", ''],
     ['the task cut at its first & (not encoded)', 'node/route.mjs', "fixed: encodeURIComponent(t.text.slice(0, 300)) }", "fixed: t.text.slice(0, 300) }"],
     ['the brief beside an error message', 'node/route.mjs', "const lookup = t.urls.length || t.domains.length || t.cve || t.error ||", "const lookup = t.urls.length || t.domains.length || t.cve ||"],
