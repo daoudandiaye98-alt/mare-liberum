@@ -191,8 +191,11 @@ if (theirs) {
       }
       for (const path of ['/.well-known/mcp/server-card.json', '/.well-known/agent-card.json', '/connect.json']) { const a = await A.call(path, { cfg }), b = await B.call(path); assert.equal(strip(a.text), strip(b.text), path); }
       assert.equal(strip((await A.call('/connect', { accept: 'text/html', cfg })).text), strip((await B.call('/connect', { accept: 'text/html' })).text));
-      const c = JSON.parse((await A.rpc('/mcp/lean', 'tools/call', { name: 'call_tool', arguments: { name: 'search', arguments: { query: 'x' } } }, { cfg })).text).result;
-      assert.equal(c.isError, true, 'resting, the lean door is the open door: call_tool is no tool there');
+      // (since 3.193) the open door answers the lean door's names too (node/core.mjs OPEN_ALIASES), so resting, call_tool at the lean
+      // door answers byte for byte as at /mcp: the open door's answer, never the lean door's own
+      const ct = { name: 'call_tool', arguments: { name: 'search', arguments: { query: 'x' } } };
+      const c = await A.rpc('/mcp/lean', 'tools/call', ct, { cfg }), co = await A.rpc('/mcp', 'tools/call', ct, { cfg });
+      assert.equal(c.text, co.text, 'resting, the lean door is the open door: call_tool answers as at /mcp');
     };
     await check({ engine: 'off' });
     A.immune.set({ rest: ['engine'] }); try { await check({}); } finally { A.immune.set({}); }
