@@ -221,7 +221,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an id this node did not sign is trusted', 'node/core.mjs', "return m && m[1] === sidDay() && m[3] === sidMac(m[1], m[2]) ? m[0] : null;", "return m ? m[0] : null;"],
     ['a client\'s own id is trusted', 'node/core.mjs', "const sidOf = (headers) => { const m = SID.exec(", "const sidOf = (headers) => { if (headers.get('mcp-session-id')) return headers.get('mcp-session-id'); const m = SID.exec("],
     ['the app door issues ids', 'node/core.mjs', "const wk = working ? workOf(req, ip, (Array.isArray(msg) ? msg : [msg]).slice(0, 16), !app) : null;", "const wk = working ? workOf(req, ip, (Array.isArray(msg) ? msg : [msg]).slice(0, 16), true) : null;"],
-    ['the gateway not counted', 'node/core.mjs', "if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'gateway', wk.net, wk.hosted, wk.also);", ''],
+    ['the gateway not counted', 'node/core.mjs', "if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'gateway', wk.net, wk.hosted, wk.also, workRet(ip, req.headers));", ''],
     ['the session id written into the books', 'node/open.mjs', "if (hosted) b.hosted = (b.hosted || 0) + 1;", "if (hosted) { b.hosted = (b.hosted || 0) + 1; b[`k:${key}`] = 1; }"],
     ['the start block gone from llms.txt', 'site/llms.txt', '1. Ask the sea first: GET https://mareliberum.dev/brain?q=', '1. Search the web first: GET https://mareliberum.dev/brain?q='],
     ['a reader call without a task counted', 'node/core.mjs', "let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || (path.startsWith('/rate/') ? path : '');", "let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || (path.startsWith('/rate/') || path.startsWith('/r/') ? path : '');"],
