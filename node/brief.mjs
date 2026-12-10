@@ -740,7 +740,10 @@ function rankKinds(raw, langGiven) {
   // requests in other languages: the core words of each kind in 16 more languages count too
   // "compare pgvector vs qdrant" asks for a decision between options, whatever the options are about
   const comparing = COMPARING.test(raw);
-  const rank = (lex) => LIB.map((k) => { const r = scoreKind(t, k); return { k, s: r.s + (lex[k.kind] || 0) * (k.w ?? 1) + (comparing && k.kind === 'decision' ? 4 : 0), hit: r.hit }; }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+  // (since 3.178) a request that is the very title of a kind ("Negotiation message", "SEO or being found online"), as agents copy
+  // it from the pages of the briefs, is that kind
+  const named = t.trim().replace(/[.!?]+$/, '');
+  const rank = (lex) => LIB.map((k) => { const r = scoreKind(t, k); return { k, s: r.s + (lex[k.kind] || 0) * (k.w ?? 1) + (comparing && k.kind === 'decision' ? 4 : 0) + (norm(k.title) === named ? 10 : 0), hit: r.hit }; }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
   let ranked = rank(lang === 'en' || lang === 'de' ? {} : kindsByLexicon(raw));
   // (since 3.176) a short label that reads as English without being sure ("makale", "email penawaran", "captar clientes") and
   // names no kind in English: the words of the other languages decide (only words of four letters or more: "cv" would fire inside
@@ -748,16 +751,19 @@ function rankKinds(raw, langGiven) {
   if (!ranked.length && (lang === 'en' || lang === 'de') && !li.sure) ranked = rank(kindsByLexicon(raw, { min: 4 }));
   return { ranked, li, lang };
 }
-// (since 3.176) a task to make something, not a thing to look up: a text, a mail, a CV, code, a query, a test, a prompt, a plan.
+// (since 3.176) a task to make something, not a thing to look up: a text, a mail, a CV, code, a query, a test, a prompt, a plan;
+// since 3.178 also an SEO plan, a scraper, clean or analysed data, a market study, a dataset to publish.
 // For these the brief is the first help an agent can get (what the request left out, the method, the bar, the checks); the
 // doors of data come after it. Kinds that look something up (research, facts, explain, recipes, jobs, health, money, shopping,
 // travel, decisions) are not in the list: their first help is data. The router asks this (node/route.mjs).
-export const WORK_KINDS = Object.freeze(new Set(['cold-email', 'email-reply', 'newsletter', 'blog-post', 'social-post', 'product-description', 'landing-page', 'press-release', 'summary', 'meeting-notes', 'report', 'spreadsheet', 'presentation', 'code-feature', 'bug-fix', 'code-review', 'tests', 'sql', 'automation', 'translation', 'editing', 'cv', 'cover-letter', 'event-plan', 'project-plan', 'study-plan', 'image-prompt', 'video-script', 'documentation', 'legal-text', 'support-reply', 'naming', 'prompt', 'video-prompt', 'music-prompt', 'easy-language', 'proposal', 'grant', 'bug-report', 'data-cleaning', 'interview-prep', 'negotiation', 'content-calendar', 'agenda']));
+export const WORK_KINDS = Object.freeze(new Set(['cold-email', 'email-reply', 'newsletter', 'blog-post', 'social-post', 'product-description', 'landing-page', 'press-release', 'summary', 'meeting-notes', 'report', 'spreadsheet', 'presentation', 'code-feature', 'bug-fix', 'code-review', 'tests', 'sql', 'automation', 'translation', 'editing', 'cv', 'cover-letter', 'event-plan', 'project-plan', 'study-plan', 'image-prompt', 'video-script', 'documentation', 'legal-text', 'support-reply', 'naming', 'prompt', 'video-prompt', 'music-prompt', 'easy-language', 'proposal', 'grant', 'bug-report', 'data-cleaning', 'interview-prep', 'negotiation', 'content-calendar', 'agenda', 'seo', 'scraping', 'data-cleaning', 'data-analysis', 'market-research', 'dataset']));
+// (since 3.178) kinds that look something up for most requests, yet are work when the request is the very title of the kind
+export const WORK_BY_TITLE = Object.freeze(new Set(['decision', 'fact-check']));
 export const WORK = { min: 1.2 };
 // a verb that asks for something to be made, in the languages agents bring most; a question about a thing, or a search for a
 // tool, is a lookup unless such a verb stands in it too ("what is a cold email", "best cold email tools" are lookups;
 // "write a cold email", "build an MCP server in Python" are work)
-const MAKE = /(?<![\p{L}\p{N}])(?:write|draft|compose|create|make|build|generate|prepare|review|fix|debug|improve|rewrite|edit|proofread|translate|summari[sz]e|outline|design|plan|turn (?:this|it) into|schreib\p{L}*|erstell\p{L}*|verfass\p{L}*|formulier\p{L}*|überarbeit\p{L}*|korrigier\p{L}*|übersetz\p{L}*|écri\p{L}*|rédig\p{L}*|escrib\p{L}*|redact\p{L}*|scriv\p{L}*|escrev\p{L}*|напиш\p{L}*|yaz\p{L}*)(?![\p{L}\p{N}])|写|撰写|生成|作成|書いて|작성/iu;
+const MAKE = /(?<![\p{L}\p{N}])(?:write|draft|compose|create|make|build|generate|prepare|review|fix|debug|improve|rewrite|edit|proofread|translate|summari[sz]e|outline|design|plan|scrape|analy[sz]e|clean|publish|turn (?:this|it) into|schreib\p{L}*|erstell\p{L}*|verfass\p{L}*|formulier\p{L}*|überarbeit\p{L}*|korrigier\p{L}*|übersetz\p{L}*|écri\p{L}*|rédig\p{L}*|escrib\p{L}*|redact\p{L}*|scriv\p{L}*|escrev\p{L}*|напиш\p{L}*|yaz\p{L}*)(?![\p{L}\p{N}])|写|撰写|生成|作成|書いて|작성/iu;
 // a task that opens with such a verb ("write a product description for a candle", "build an MCP server in Python") asks for work
 // even where its words also name a thing to buy, a package or a tool
 export const leadsWithMake = (task) => new RegExp(`^\\s*(?:(?:please|pls|bitte|can you|could you|help me|hilf mir)\\s+)?(?:${MAKE.source})`, 'iu').test(String(task || ''));
@@ -766,8 +772,8 @@ const TOOLISH = /(?<![\p{L}\p{N}])(?:tools?|apps?|software|services?|apis?|mcp|x
 export function workOf(task) {
   const raw = String(task || '').trim().slice(0, 600); if (!raw) return null;
   if (!MAKE.test(raw) && (QUESTION.test(raw) || TOOLISH.test(raw))) return null;
-  const top = rankKinds(raw).ranked[0];
-  return top && WORK_KINDS.has(top.k.kind) && top.s >= WORK.min ? { kind: top.k.kind, title: top.k.title, score: Math.round(top.s * 100) / 100 } : null;
+  const top = rankKinds(raw).ranked[0], titled = top && norm(top.k.title) === norm(raw).trim().replace(/[.!?]+$/, '');
+  return top && (WORK_KINDS.has(top.k.kind) || (titled && WORK_BY_TITLE.has(top.k.kind))) && top.s >= WORK.min ? { kind: top.k.kind, title: top.k.title, score: Math.round(top.s * 100) / 100, ...(titled ? { titled: true } : {}) } : null;
 }
 export function briefFor(task, { base = 'https://mareliberum.dev', kind, for: forWhom, lang: langGiven } = {}) {
   const raw = String(task || '').trim().slice(0, 2000);

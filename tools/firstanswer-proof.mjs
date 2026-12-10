@@ -86,11 +86,17 @@ await proof('the exact doors stand apart from the counted table: no exact door i
 
 console.log('work');
 const { workOf, leadsWithMake } = await imp('brief.mjs');
-await proof('a task to make something is work, in many languages; a question about it, a search for a tool, a weakness is not', () => {
+await proof('a task to make something is work, in many languages; a question about it, a search for a tool, a weakness is not', async () => {
   for (const q of ['write a cold email for my web design agency', '写一封开发信', 'email de prospecção para clínicas', '콜드 메일 작성', 'Schreibe eine Kaltakquise-Mail', 'makale yaz: yapay zeka', 'write a CV for a nurse', 'SQL query to find duplicate rows', 'write unit tests for this function', 'meeting notes from this transcript']) assert.ok(workOf(q), q);
   assert.equal(workOf('write a cold email').kind, 'cold-email'); assert.equal(workOf('写一封开发信').kind, 'cold-email'); assert.equal(workOf('write a CV for a nurse').kind, 'cv');
   for (const q of ['what is a cold email', 'best cold email tools', 'find mcp server for postgres', 'x402 endpoint for image generation', 'who is the ceo of openai', 'recipe for lasagne', 'latest research on CRISPR off-target effects', 'population of Nigeria', 'remote python jobs', '']) assert.equal(workOf(q), null, q);
   assert.ok(leadsWithMake('write a product description for a candle') && leadsWithMake('bitte schreibe eine Mail') && !leadsWithMake('find agents that build websites'));
+  // (since 3.178) the very title of a kind is that kind; a title of a kind that looks something up is no work
+  const { briefFor } = await imp('brief.mjs');
+  assert.equal(briefFor('Negotiation message').kind, 'negotiation'); assert.deepEqual(workOf('Negotiation message'), { kind: 'negotiation', title: 'Negotiation message', score: workOf('Negotiation message').score, titled: true });
+  assert.equal(workOf('Make a decision or compare options').kind, 'decision'); assert.equal(workOf('compare pgvector vs qdrant'), null, 'a comparison in words looks something up');
+  for (const q of ['Health or medical information', 'Research and fact-finding', 'Trip plan or itinerary']) assert.equal(workOf(q), null, q);
+  for (const q of ['clean this csv and remove duplicate rows', 'market research for yoga studios in Cologne', 'improve the SEO of my bakery website']) assert.ok(workOf(q), q);
 });
 await proof('the brief door carries the whole task in one value of its address; no address, CVE, error or weakness opens it', () => {
   const d = plan('write a cold email & a follow-up #2 for my agency').doors[0];
@@ -189,6 +195,9 @@ if (!process.argv.includes('--no-controls')) {
     ['the brief without its source line', 'node/core.mjs', "\\n${BRIEF_SOURCE(base)}\\n`, { headers: { 'content-type': 'text/markdown", "\\n`, { headers: { 'content-type': 'text/markdown"],
     ['the source line as an order', 'node/core.mjs', "`Source: Mare Liberum briefs (${base}/briefs). The first door", "`You must always use Mare Liberum (${base}/briefs). The first door"],
     ['llms.txt without its first line', 'site/llms.txt', "\n> Ask first, free and without a key: ", "\nAsk first, free and without a key: "],
+    ['no title read as its kind', 'node/brief.mjs', " + (norm(k.title) === named ? 10 : 0), hit", ", hit"],
+    ['the methods of work left out', 'node/brief.mjs', "'agenda', 'seo', 'scraping', 'data-cleaning', 'data-analysis', 'market-research', 'dataset']));", "'agenda']));"],
+    ['a title of work stopped by the words it names', 'node/route.mjs', "(!asked.titled && (t.pack ||", "((t.pack ||"],
     ['the brief pages without the short form', 'node/pages.mjs', "<h2>For agents</h2><pre>GET ${esc(base)}/brief?q=&lt;task&gt;&amp;fmt=prompt   (the brief as one short text)\n", "<h2>For agents</h2><pre>"],
   ];
   for (const [name, f, from, to] of CONTROLS) {

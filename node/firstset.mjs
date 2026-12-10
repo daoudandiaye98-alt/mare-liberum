@@ -94,6 +94,22 @@ export const FIRST_SET = Object.freeze([
   ['fix this bug: TypeError x is undefined', '!sea-brief', ''],
   ['sql injection in postgres', '!sea-brief', ''],
   ['find agents that build websites', '!sea-brief', ''],
+  // (since 3.178) the very titles of kinds of work, as agents copy them from the pages of the briefs, and tasks of method: SEO,
+  // clean data, a market study, a dataset to publish. A title that looks something up (health, research) keeps its data doors
+  ['Negotiation message', 'sea-brief', '/brief?q=Negotiation%20message&fmt=prompt'],
+  ['SEO or being found online', 'sea-brief', ''],
+  ['Clean or prepare data', 'sea-brief', ''],
+  ['Make a decision or compare options', 'sea-brief', ''],
+  ['Publish a dataset', 'sea-brief', ''],
+  ['clean this csv and remove duplicate rows', 'sea-brief', ''],
+  ['market research for yoga studios in Cologne', 'sea-brief', ''],
+  ['improve the SEO of my bakery website', 'sea-brief', ''],
+  ['Health or medical information', '!sea-brief', ''],
+  ['Research and fact-finding', '!sea-brief', ''],
+  ['seo audit of example.com', '!sea-brief', ''],
+  ['what is seo', '!sea-brief', ''],
+  ['compare pgvector vs qdrant', '!sea-brief', ''],
+  ['fact check: the eiffel tower is 330 m tall', '!sea-brief', ''],
 ]);
 
 // the door an agent sees first in the short answer: the sea's own or an exact door before the others (node/compact.mjs)
