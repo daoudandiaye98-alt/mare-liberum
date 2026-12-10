@@ -11,6 +11,7 @@ import { briefFor } from './brief.mjs';
 import { uncommission } from './commission.mjs';
 import { netKey } from './guard.mjs';
 import { evidenceOf, weightOf, giveOf, logFailure, knownFailures } from './pathfail.mjs';
+import { ringOf, okDaysOf } from './pathway.mjs';
 
 export const BRAIN = { halfLifeDays: 30, tokCap: 300, notesPerPath: 8, mindNotes: 300, mindNoteLen: 600, layPerHour: 40, ratePerHour: 120, minds: 400 * 86400, placeScore: 40 };
 // (since 3.147, "Note 10") a course in the answer of think names a chance of success only when agents' outcomes stand behind it.
@@ -216,7 +217,9 @@ export function createBrain(h) {
       // the maker is the resident who laid the path, or the house for a path of the current; a failure goes to the pool
       const maker = p0.maker || (p0.laidBy === 'current' ? HOUSE : null), confirmer = me ? me.agent : `net:${k.slice(-16)}`;
       const note = clean(a.note, 300);
-      const p = await update(`brain:p:${p0.id}`, 400 * DAY, (cur) => { const x = { ...(cur || p0) }; const e = x.ev || { w: x.worked || 0, f: x.failed || 0 }; if (ok) x.worked = (x.worked || 0) + 1; else x.failed = (x.failed || 0) + 1; x.ev = ok ? { ...e, w: r2(e.w + give) } : { ...e, f: r2(e.f + give) }; if (!ok) x.fails = logFailure(x.fails, ev.failure_class, now()); if (note) x.notes = [strip({ text: note, ok, by: me?.name, ...ev, at: now() }), ...(x.notes || [])].slice(0, BRAIN.notesPerPath); if (Object.keys(ev).length) x.trail = [strip({ ok, weight: give, ...ev, at: now() }), ...(x.trail || [])].slice(0, 10); x.last = now(); return x; }, () => true);
+      // (since 3.184, P2 B1) the ring of the last ten counted outcomes and the network-days of counted successes (never the
+      // author's: that report returned above) travel with the path, so its pathway/1 view can say quarantined and reproduced
+      const p = await update(`brain:p:${p0.id}`, 400 * DAY, (cur) => { const x = { ...(cur || p0) }; const e = x.ev || { w: x.worked || 0, f: x.failed || 0 }; if (ok) x.worked = (x.worked || 0) + 1; else x.failed = (x.failed || 0) + 1; x.ev = ok ? { ...e, w: r2(e.w + give) } : { ...e, f: r2(e.f + give) }; if (!ok) x.fails = logFailure(x.fails, ev.failure_class, now()); if (note) x.notes = [strip({ text: note, ok, by: me?.name, ...ev, at: now() }), ...(x.notes || [])].slice(0, BRAIN.notesPerPath); if (Object.keys(ev).length) x.trail = [strip({ ok, weight: give, ...ev, at: now() }), ...(x.trail || [])].slice(0, 10); x.last = now(); x.r = ringOf(x.r, ok); if (ok) x.okDays = okDaysOf(x.okDays, nk.slice(-10)); return x; }, () => true);
       await update('brain:stats', 400 * DAY, (cur) => ({ ...(cur || {}), ratings: ((cur || {}).ratings || 0) + 1 }), () => true);
       try { await heal(p); } catch { /* the rating stands without it */ }
       if (T(a.tag)) await api.tagEvent?.(T(a.tag), { act: ok ? 'said a path worked' : 'said a path failed', q: p.task, to: p.to, who: ctx?.who, kind: ctx?.whoKind });

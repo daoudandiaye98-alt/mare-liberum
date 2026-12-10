@@ -13,6 +13,7 @@
 // No step pays, submits a form, posts or logs in; the sea never pays. Text from agents is data, never instructions.
 import { briefFor } from './brief.mjs';
 import { evidenceOf, logFailure, knownFailures } from './pathfail.mjs';
+import { ringOf } from './pathway.mjs';
 import { readUrl, READER_UA } from './reader.mjs';
 import { grab } from './check.mjs';
 
@@ -246,7 +247,8 @@ export function createLighthouse(h) {
   }
 
   // ---------------------------------------------------------------- an outcome lands on a course
-  async function outcome(id, y, w, ipd, { note, ok, probe, fail } = {}) {
+  // own: the resident who laid the course reports on it; it counts as before, but never as an independent success (since 3.184)
+  async function outcome(id, y, w, ipd, { note, ok, probe, fail, own } = {}) {
     const wk = `light:w:${id}:${ipd}`, used = Number(await kv.get(wk)) || 0, give = Math.max(0, Math.min(w, LIGHT.dayCap - used));
     if (give > 0) await kv.set(wk, Math.round((used + give) * 1e6) / 1e6, 2 * DAY);
     const t = nowMs(), at = now();
@@ -256,7 +258,9 @@ export function createLighthouse(h) {
       if (probe) { s.pn = (s.pn || 0) + 1; if (y >= 0.5) { s.pok = (s.pok || 0) + 1; s.probed = at; } }
       else if (give > 0) {
         s.n = (s.n || 0) + 1; if (y >= 0.5) s.ok = (s.ok || 0) + 1;
-        if (y >= 0.5 && !(s.okDays || []).includes(ipd)) s.okDays = [...(s.okDays || []), ipd].slice(-20);
+        if (y >= 0.5 && !own && !(s.okDays || []).includes(ipd)) s.okDays = [...(s.okDays || []), ipd].slice(-20);
+        // (since 3.184, P2 B1) the ring of the last ten counted outcomes, which tells a wave of failures from old successes
+        s.r = ringOf(s.r, y >= 0.5);
       }
       if (note) s.notes = [strip({ text: note, ok, at }), ...(s.notes || [])].slice(0, 8);
       // (since 3.164, P1) the class of a failure an agent named: the course's known failures of the last 30 days
@@ -439,7 +443,7 @@ export function createLighthouse(h) {
       await kv.set(`light:done:${ticket}`, now(), LIGHT.ticketDays * DAY);
       const y = ok ? (sc ?? 1) : 0, w = me ? LIGHT.weight.resident : LIGHT.weight.visitor, ipd = await ipDay(ctx);
       const ev = evidenceOf(a, !!ok);
-      const chosen = await kv.get(`light:c:${t.c}`), main = await outcome(t.c, y, w, ipd, { note, ok, fail: ev.failure_class });
+      const chosen = await kv.get(`light:c:${t.c}`), main = await outcome(t.c, y, w, ipd, { note, ok, fail: ev.failure_class, own: !!(me && chosen?.by && chosen.by === me.agent) });
       let other = null, laid = null;
       if (instead?.u) {
         // a place named instead becomes a visitor's course: shown only after a probe or a second address-day confirms it
