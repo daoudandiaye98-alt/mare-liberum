@@ -1610,7 +1610,8 @@ async function bfcmIndexedOf(sea, cfg) {
 async function giftsIndexedOf(sea) {
   try { return giftsIndexedPaths((await sea.giftRows?.()) || [], new Date().toISOString()); } catch { return []; }
 }
-const INDEX_LISTS = () => ['/llms.txt', '/openapi.json', '/openapi/reader.json', ...BRIEF_KINDS.map((k) => `/brief/${k.kind}`), ...ROUTE_TOPICS.map((t) => `/routes/${t.id}`), ...SEO_PATHS, ...AGENTS.map((a) => `/web/${agentSlug(a.name)}`), '/offers/sample-report', '/earn/start', '/atlas/study', '/report/month', '/atlas/countries', '/llms-full.txt', '/works.rss', '/report', '/status', '/seen', '/seen/quote'];
+// (since 3.181) the page of the first door (/brain/first) is told with the lists: it names where an agent starts for each kind of task
+export const INDEX_LISTS = () => ['/llms.txt', '/brain/first', '/openapi.json', '/openapi/reader.json', ...BRIEF_KINDS.map((k) => `/brief/${k.kind}`), ...ROUTE_TOPICS.map((t) => `/routes/${t.id}`), ...SEO_PATHS, ...AGENTS.map((a) => `/web/${agentSlug(a.name)}`), '/offers/sample-report', '/earn/start', '/atlas/study', '/report/month', '/atlas/countries', '/llms-full.txt', '/works.rss', '/report', '/status', '/seen', '/seen/quote'];
 async function indexFamilies(sea, base, topics, cfg = null) {
   if (!topics) { topics = []; try { topics = (await sea.topics?.()) || []; } catch {} }
   let mapped = []; try { mapped = (await sea.atlasListOk('live')).slice(0, 1500).map((x) => `/site/${x}`); } catch {}
@@ -5223,7 +5224,7 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/brain' || path === '/think') {
       const a = await args();
       const vary = (res) => { res.headers.set('vary', 'accept'); return res; };
-      if (!a.q && !a.task) { const [st, top] = await Promise.all([sea.brainStats(), sea.topPaths(24)]); return vary(wantsHtml() ? html(brainHomePage(base, st, top), 60) : ajson(forAgents({ what: 'the first stop for agents on the internet', ask: `${base}/brain?q=<your task>`, ...st, top }), 200, { 'cache-control': 'public, max-age=60' })); }
+      if (!a.q && !a.task) { const [st, top] = await Promise.all([sea.brainStats(), sea.topPaths(24)]); return vary(wantsHtml() ? html(brainHomePage(base, st, top), 60) : ajson(forAgents({ what: 'the first stop for agents on the internet', ask: `${base}/brain?q=<your task>&fmt=compact`, first: `${base}/brain/first`, ...st, top }), 200, { 'cache-control': 'public, max-age=60' })); }
       const r = await sea.think(a, ctx); if (!wantsHtml()) asked(r.task || a.q || a.task);
       // (since 3.124, the order "Der Strom", block 2) a task the brain has no answer for becomes an open need of the broker, in its
       // words without what could name someone (node/orderh.mjs needWords); ?post=no keeps it private. The answer names it in headers
