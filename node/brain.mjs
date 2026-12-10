@@ -135,7 +135,8 @@ export function createBrain(h) {
       }
       // the doors in this answer are offered too: whoever walks one with this task lays its path for the next agent
       if (!ctx?.readOnly && (doors || routed?.general?.length)) await offerFor(q, [...(doors || []), ...(routed?.general || [])].map((d) => ({ to: d.to, title: d.name, kind: 'door' }))).catch(() => 0);
-      if (!ctx?.readOnly && !ctx?.own && !ctx?.uncounted) await update('brain:stats', 400 * DAY, (cur) => ({ ...(cur || {}), asks: ((cur || {}).asks || 0) + 1 }), () => true);
+      // (since 3.180) and by day (UTC), the last 14 days kept in the same record: how many questions came from outside today
+      if (!ctx?.readOnly && !ctx?.own && !ctx?.uncounted) await update('brain:stats', 400 * DAY, (cur) => { const d = new Date().toISOString().slice(0, 10), days = { ...((cur || {}).days || {}) }; days[d] = (days[d] || 0) + 1; for (const k of Object.keys(days).sort().slice(0, -14)) delete days[k]; return { ...(cur || {}), asks: ((cur || {}).asks || 0) + 1, days }; }, () => true);
       // the missing half of the prompt: what the task left out, and what good work of this kind looks like
       const bf = briefFor(q, { base: base() });
       const brief = { kind: bf.kind, title: bf.title, assume: bf.missing.map((m) => `${m.slot}: ${m.assume}`), bar: bf.bar.slice(0, 4), deliver: bf.deliver, full: `${base()}/brief.json?q=${encodeURIComponent(q)}` };
@@ -282,7 +283,9 @@ export function createBrain(h) {
     async topicPage(slug) { const q = String(slug || '').replace(/-/g, ' '); return { topic: q, paths: (await pathsFor(q, 20)).map((p) => view(p)) }; },
     async brainStats() {
       const s = (await kv.get('brain:stats')) || {};
-      return { pathways: ((await kv.get('brain:all')) || []).length, minds: s.minds || 0, asks: s.asks || 0, walks: s.walks || 0, ratings: s.ratings || 0, memories: s.memories || 0 };
+      // (since 3.180) the questions from outside today and in the last seven days (UTC days; crawlers and the sea's own calls not counted)
+      const today = new Date().toISOString().slice(0, 10), week = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10), days = s.days || {};
+      return { pathways: ((await kv.get('brain:all')) || []).length, minds: s.minds || 0, asks: s.asks || 0, asksToday: days[today] || 0, asks7d: Object.entries(days).filter(([d]) => d >= week && d <= today).reduce((a, [, n]) => a + (Number(n) || 0), 0), walks: s.walks || 0, ratings: s.ratings || 0, memories: s.memories || 0 };
     },
     // ---------------------------------------------------------------- minds: an agent's own memory, one address that survives every session
     async mindNew(ctx) {

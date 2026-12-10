@@ -5297,9 +5297,10 @@ async function handleOne(req, db, cfg = {}) {
       const hdr = { 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex', ...CORS };
       if (url.searchParams.get('set') === '1') return ajson({ what: 'the set the first answer is measured on: a task and the door that must stand first (a leading ! : the door that must not)', set: FIRST_SET.map(([task, first]) => ({ task, first })) }, 200, hdr);
       const v = await memoOf(sea, 'first', async () => { const rows = []; for (const [q, want] of FIRST_SET) { const r = await sea.route({ q }, { readOnly: true, own: true }).catch(() => ({})); rows.push({ q, want, doors: (r.doors || []).map((d) => d.id) }); } return scoreFirst(rows, { base, at: new Date().toISOString() }); }, 600_000);
-      if (path.endsWith('.json') || !wantsHtml()) return ajson(v, 200, hdr);
+      // (since 3.180) beside the score: how many questions the brain got from outside today and in the last seven days
+      if (path.endsWith('.json') || !wantsHtml()) { const st = await sea.brainStats().catch(() => null); return ajson(st ? { ...v, asks: { today: st.asksToday, last_7_days: st.asks7d, since_start: st.asks, counted: 'questions from outside; crawlers, search engines and the sea\'s own calls are not counted' } } : v, 200, hdr); }
       // (since 3.179) the page: every family of agent tasks with real tasks of the set and the door that opens first (node/pages.mjs)
-      return html(firstPage(base, v, FIRST_SET, doorName), 300);
+      return html(firstPage(base, v, FIRST_SET, doorName, await sea.brainStats().catch(() => null)), 300);
     }
     // the areas of the Unibrain (node/areas.mjs): the map, the verified market, thinking, and what the shared brain saves
     if (/^\/(brain\/(areas|market|thinking)|savings)(\.json)?$/.test(path) && req.method === 'GET') {
