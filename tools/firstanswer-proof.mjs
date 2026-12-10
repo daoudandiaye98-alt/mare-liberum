@@ -229,7 +229,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the methods of work left out', 'node/brief.mjs', "'agenda', 'seo', 'scraping', 'data-cleaning', 'data-analysis', 'market-research', 'dataset']));", "'agenda']));"],
     ['a title of work stopped by the words it names', 'node/route.mjs', "(!asked.titled && (t.pack ||", "((t.pack ||"],
     ['the page of the first door without its families', 'node/pages.mjs', "  const fams = FIRST_FAMILIES.filter(([id]) => groups.get(id).length)", "  const fams = [].filter(([id]) => groups.get(id).length)"],
-    ['the page of the first door shows the ids, not the names', 'node/core.mjs', "return html(firstPage(base, v, FIRST_SET, doorName), 300);", "return html(firstPage(base, v, FIRST_SET), 300);"],
+    ['the page of the first door shows the ids, not the names', 'node/core.mjs', "return html(firstPage(base, v, FIRST_SET, doorName, await sea.brainStats()", "return html(firstPage(base, v, FIRST_SET, undefined, await sea.brainStats()"],
     ['the card without the first door', 'node/core.mjs', "description: 'Give your task: get the first door for it (a page read lean,", "description: 'Give your task: get the doors for it (a page read lean,"],
     ['the questions not counted by day', 'node/brain.mjs', "days[d] = (days[d] || 0) + 1;", ""],
     ['a week of the wrong length', 'node/brain.mjs', "new Date(Date.now() - 6 * 864e5)", "new Date(Date.now() - 600 * 864e5)"],
