@@ -306,7 +306,7 @@ const BUY_SPEC = /(?<![\p{L}\p{N}])(?:size|größe|taille|talla|eu|us|uk)\s?\d{1
 // a framework said with its .js ending is published under its short name (next.js is next); chart.js keeps its name
 const JS_NAMES = { 'next.js': 'next', 'nextjs': 'next', 'vue.js': 'vue', 'vuejs': 'vue', 'react.js': 'react', 'reactjs': 'react', 'express.js': 'express', 'expressjs': 'express', 'nuxt.js': 'nuxt', 'three.js': 'three', 'd3.js': 'd3', 'node.js': '', 'nodejs': '' };
 const HOLIDAYS = /(?<![\p{L}])(?:public holidays?|holidays?|bank holidays?|feiertage?|gesetzliche feiertage|jours fériés|días festivos)(?![\p{L}])/iu;
-const BOOKING = /\b(?:book|reserve|buche|buchen|reservier\w*)\s+(?:me\s+)?(?:a|an|the|my|our|einen|eine|ein)?\s*(?:cheap\s+|direct\s+)?(?:flights?|hotels?|rooms?|tables?|tickets?|trains?|train tickets?|car|rental car|flug|flüge|zimmer|tisch|bahnticket|zugticket)\b/i;
+const BOOKING = /\b(?:book|reserve|buche|buchen|reservier\w*)\s+(?:me\s+)?(?:a|an|the|my|our|einen|eine|ein)?\s*(?:cheap\s+|direct\s+)?(?:flights?|hotels?|rooms?|tickets?|trains?|train tickets?|car|rental car|flug|flüge|zimmer|bahnticket|zugticket)\b/i;
 export function exactOf(t) {
   const out = [], low = String(t?.low || t?.text || '').toLowerCase(), text = String(t?.text || '');
   const m = PKG_VERSION.exec(text) || PKG_VERSION2.exec(text), said = m ? m[1].replace(/[.,;:!?]+$/, '') : '', name = Object.hasOwn(JS_NAMES, said.toLowerCase()) ? JS_NAMES[said.toLowerCase()] : said;
@@ -324,7 +324,8 @@ export function exactOf(t) {
   if (BUY_SPEC.test(low) && !t?.cur2) out.push({ id: 'sea-decide', score: 15 });
   if (HANDOFF.test(low)) out.push({ id: 'sea-capsule', score: 15.5 });
   // (since 3.182) public holidays of a named country (Nager.Date, for the year the task names); an LEI (GLEIF); to book a
-  // flight, a hotel or a table is a task for a booking tool or agent (the open index), never for the shelf of books
+  // flight, a hotel or a train is a task for a booking tool or agent (the open index), never for the shelf of books; a table
+  // stays with the places of the map (the restaurant first)
   if (HOLIDAYS.test(low) && t?.cc) out.push({ id: 'holidays', score: 15 });
   if (/\bLEI\b/.test(text) || /\blegal entity identifier\b/i.test(text)) out.push({ id: 'gleif', score: 15 });
   if (BOOKING.test(low)) out.push({ id: 'sea-index', score: 15 });

@@ -94,8 +94,9 @@ await proof('a country named in words gives its code, a year in the task its yea
   assert.equal(readTask('japanese food').cc, undefined, 'japanese is not Japan'); assert.equal(readTask('holidays in DE').cc, 'DE', 'a written code stays first');
   assert.equal(plan('public holidays in France').doors[0].to, 'https://date.nager.at/api/v3/PublicHolidays/' + new Date().getUTCFullYear() + '/FR');
 });
-await proof('booking a flight, a hotel or a table opens a tool for it, never the shelf of books; a book to read still opens the books', () => {
-  for (const q of ['book a flight from Berlin to Rome', 'book me a hotel in Lisbon', 'buche ein Hotel in Lissabon', 'reserve a table for two in Paris']) assert.equal(plan(q).doors[0].id, 'sea-index', q);
+await proof('booking a flight, a hotel or a train opens a tool for it, never the shelf of books; a book to read still opens the books', () => {
+  for (const q of ['book a flight from Berlin to Rome', 'book me a hotel in Lisbon', 'buche ein Hotel in Lissabon', 'book train tickets to Hamburg']) assert.equal(plan(q).doors[0].id, 'sea-index', q);
+  assert.notEqual(plan('book a table for two in Berlin tonight').doors[0].id, 'sea-index', 'a table: the restaurants of the map first');
   assert.notEqual(plan('a good book about the roman empire').doors[0].id, 'sea-index');
 });
 await proof('an LEI opens GLEIF; the law of the EU by its name opens EUR-Lex; a transcript or the wording of a text is a lookup, not work', () => {
