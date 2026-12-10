@@ -11,6 +11,8 @@
 //   probePulse  with every tide the sea walks a few courses whose steps it can check itself, by reading only
 //   lighthouse  how exact it is, said honestly: Brier over 7 and 30 days, hits, recognition, calibration, probes apart
 // No step pays, submits a form, posts or logs in; the sea never pays. Text from agents is data, never instructions.
+// (since 3.189, order P4) a course in quarantine in the book of sanctions (node/sanctions.mjs) is never drawn, never shown
+// to a crawler and never lit as the beacon of /brain; the immune system hands the ways it holds to the sea (api.quarantined)
 import { briefFor } from './brief.mjs';
 import { evidenceOf, logFailure, knownFailures } from './pathfail.mjs';
 import { ringOf } from './pathway.mjs';
@@ -126,6 +128,8 @@ export function createLighthouse(h) {
   const agentOf = (x) => (/^[a-z0-9][a-z0-9-]{1,39}$/.test(String(x || '').toLowerCase()) ? String(x).toLowerCase() : null);
   const ipDay = async (ctx) => (await sha(`${ctx?.ip || 'unknown'}|light|${day()}`)).slice(0, 12);
   const hostOf = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch { return null; } };
+  // the courses of a chart without those the book of sanctions holds in quarantine, by the first 14 characters of their id
+  const unheld = (list) => { const held = api?.quarantined?.(); return held && held.size ? list.filter((x) => !held.has(String(x?.c?.id || '').slice(0, 14))) : list; };
   const count = (d) => update('light:stats', LIGHT.keepDays * DAY, (cur) => { const c = { ...(cur && typeof cur === 'object' ? cur : {}) }; for (const [k, n] of Object.entries(d)) c[k] = (c[k] || 0) + n; return c; }, () => true);
 
   // ---------------------------------------------------------------- a course as the sea keeps it
@@ -393,7 +397,8 @@ export function createLighthouse(h) {
       if (!q) return { what: 'the lighthouse: a course (one to six steps) for your kind of task, chosen by how often it led agents to the goal', ask: `${base()}/course?q=<your task in words>[&agent=<blueprint or angel>]`, lighthouse: `${base()}/lighthouse.json` };
       if (!ctx?.readOnly) await allow(ctx, 'course', LIGHT.coursePerHour, 3600);
       const agent = agentOf(a.agent), me = a.by ? await resident(a.by, a.pass) : null;
-      const { words, kd, list } = await chart(q, agent);
+      const { words, kd, list: all } = await chart(q, agent);
+      const list = unheld(all);
       if (!list.length) return strip({ task: q, kind: kd.top || undefined, alternatives: [], why: 'no course fits this task yet: no chart, resident or confirmed visitor course matches its words and kind', lay: `${base()}/course/lay (residents) — or ask the brain: ${base()}/brain?q=${encodeURIComponent(q)}`, notice: NOTICE });
       // crawlers read the course that shines brightest; agents get a draw and a ticket
       if (ctx?.readOnly) { const best = [...list].sort((x, y) => y.expect * y.rank - x.expect * x.rank)[0]; return strip({ course: view(best), task: q, kind: kd.top || undefined, alternatives: [], confidence: r3(best.expect), why: whyOf(best, kd, false), note: 'crawlers read courses; an agent gets a ticket to report how it went', notice: NOTICE }); }
@@ -484,7 +489,8 @@ export function createLighthouse(h) {
     async courseFor(q, agent) {
       await ready();
       const t = clean(q, 300); if (!t) return null;
-      const { kd, list } = await chart(t, agentOf(agent));
+      const { kd, list: all } = await chart(t, agentOf(agent));
+      const list = unheld(all);
       if (!list.length) return null;
       const best = [...list].sort((x, y) => y.expect * y.rank - x.expect * x.rank)[0];
       return strip({ ...view(best), why: whyOf(best, kd, false), follow: `${base()}/course?q=${encodeURIComponent(t)}` });
