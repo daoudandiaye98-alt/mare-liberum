@@ -3,7 +3,7 @@
 //   classes   a failure carries a class from the fixed list; any other word is "other"; without a class the note's first word
 //             counts when it is a class; a report that worked carries no class; kind, cost and receipt are kept, cleaned
 //   rate      rate_path (/rate/<id>) takes failure_class, kind, cost, receipt; a visitor weighs 0.5, a resident 1.0, the
-//             resident who laid the path 0 (not counted); 50 reports from one network (one IPv6 /64) weigh at most 1.0 together
+//             resident who laid the path 0 (not counted, refused in the book of value); 50 reports from one network (one IPv6 /64) weigh at most 1.0 together
 //             while 50 networks weigh 25; the class lands in known_failures of the path, in the full and the short answer
 //   mark      mark takes the same fields; lifts() move the ranking by weight: 50 traces of residents from one network lift an
 //             entry as much as one; a resident never lifts the entry that names it; a store's standing names its known failures
@@ -69,12 +69,14 @@ await proof('rate: a visitor weighs 0.5, a resident 1.0; the class, kind, cost a
   assert.deepEqual({ ...p.trail[0], at: undefined }, { ok: false, weight: 0.5, failure_class: 'blocked', kind: 'shopping', cost: 0.01, receipt: 'tx-0001', at: undefined });
 });
 
-await proof('rate (N1): the resident who laid a path confirms it with weight 0 and is not counted; another resident is', async () => {
+await proof('rate (N1): the resident who laid a path confirms it with weight 0 and is not counted, the book of value records it as refused; another resident is counted', async () => {
   const r = await sea.ratePath({ path: laid.id, worked: 1, by: host.agent, pass: host.pass }, v4(40));
   assert.equal(r.counted, false); assert.equal(r.weight, 0);
   assert.equal((await kv.get(`brain:p:${laid.id}`)).worked, 0, 'status unchanged');
+  assert.equal((await sea.valueDays(1))[0].refused, 1, 'the book of value records the refused self-confirmation (two-party rule)');
   const o = await sea.ratePath({ path: laid.id, worked: 1, by: other.agent, pass: other.pass }, v4(41));
   assert.equal(o.weight, 1); assert.equal((await kv.get(`brain:p:${laid.id}`)).worked, 1);
+  const day = (await sea.valueDays(1))[0]; assert.equal(day.knowledge.foreign, 1); assert.equal(day.refused, 1, 'one refused, one counted');
 });
 
 await proof('rate (N2): 50 reports from one network (50 addresses of one IPv6 /64) weigh at most 1.0 together; 50 networks weigh 25', async () => {
@@ -160,6 +162,7 @@ if (!process.argv.includes('--no-controls')) {
     ['known failures left out of the short answer', 'node/compact.mjs', "...(kf(p) ? { known_failures: kf(p) } : {})", ''],
     ['lifts by raw traces', 'node/flow.mjs', 'const e = x.e || x;', 'const e = x;'],
     ['a resident lifts its own entry', 'node/flow.mjs', 'const author = !!(me && id.includes(me.agent))', 'const author = false'],
+    ['the author\'s confirmation leaves the book of value', 'node/brain.mjs', 'if (author && ok) { try { api.noteKnowledge?.(p0.maker, me.agent); } catch {} }', ''],
     ['the course forgets the class', 'node/lighthouse.mjs', 'if (fail && give > 0) s.fails = logFailure(s.fails, fail, at);', ''],
     ['no budget for the short answer', 'node/compact.mjs', "    return fitBudget({ task: q, paths, next:", "    return ({ task: q, paths, next:"],
   ];
