@@ -20,6 +20,10 @@
 //            first cause stays; a running node and one that was not told write none; the next node reads it, 0 after a node
 //            that said it was ending but not why, nothing after one killed without a word; the promises that failed unheard
 //            are counted since the start; serve.mjs names the cause before the end and counts each failed promise
+//   pace     (since 3.196.3) node/disk.mjs times the reading at the start and counts the copies of one UTC day with the
+//            longest of them; the pulse shows them only for its own day (none today: 0 copies, no longest), nothing without a
+//            state on disk, and the minute of the UTC day at which the longest wait of the loop began (not when it ended); a
+//            new day begins without one
 //   families (since 3.163.1) each copy of the state counts the names it holds by family (the part before the first colon),
 //            also those it leaves to another memory or does not write, never those that have ended; the pulse shows the six
 //            largest by a plain word of the code (never one that reads like money or an address), how many families there are,
@@ -177,6 +181,52 @@ await proof('node/disk.mjs: each copy of the state says how long it took and how
   await d.save(); const s = d.state().lastSave;
   assert.equal(s.names, 600); assert.ok(Number.isInteger(s.ms) && s.ms >= 0, `ms ${s.ms}`); assert.equal(s.bytes, readFileSync(f).length, 'the size of the copy on disk');
   await d.close();
+});
+
+console.log('pace');
+await proof('node/disk.mjs: the reading at the start is timed; the copies of one UTC day are counted with the longest, a new day begins again', async () => {
+  const { diskKv } = await imp('disk.mjs'), f = join(dir, 'pace', 'sea.ndjson');
+  const c = clock('2026-12-11T23:50:00Z');
+  const a = diskKv(f, { everyMs: 3_600_000, now: c.now }); assert.equal(a.state().pace, null, 'no copy yet');
+  await a.ready; assert.ok(Number.isInteger(a.state().loadMs) && a.state().loadMs >= 0, `loadMs ${a.state().loadMs}`);
+  // a large first copy (names that end in 200 s) and a small second one after they ended: the second is faster
+  for (let i = 0; i < 40_000; i++) await a.set(`big:${i}`, { i, s: 'x'.repeat(1000) }, 200);
+  for (let i = 0; i < 300; i++) await a.set(`k:${i}`, { i, s: 'x'.repeat(200) }, 86_400);
+  await a.save(); const first = a.state().lastSave.ms; let pc = a.state().pace;
+  assert.deepEqual([pc.day, pc.saves, pc.slowest], ['2026-12-11', 1, first]);
+  c.go(300_000); await a.save(); pc = a.state().pace; assert.equal(a.state().lastSave.names, 300);
+  assert.ok(a.state().lastSave.ms < first, `the second copy is faster (${a.state().lastSave.ms} < ${first} ms)`);
+  assert.equal(pc.saves, 2, 'each copy of the day counts'); assert.equal(pc.slowest, first, 'the longest stays the longest');
+  c.go(300_000); await a.save(); pc = a.state().pace; assert.deepEqual([pc.day, pc.saves, pc.slowest], ['2026-12-12', 1, a.state().lastSave.ms], 'a new UTC day begins at its first copy');
+  await a.close();
+  const b = diskKv(f, { everyMs: 3_600_000, now: c.now }); assert.equal(await b.ready, 300); assert.ok(Number.isInteger(b.state().loadMs), 'the next node times its reading as well'); await b.close();
+});
+await proof('the pulse shows the copies of its own day and their longest, the reading at the start; none today reads 0 and nothing', async () => {
+  const c = clock('2026-12-11T09:00:00Z'); let st = { names: 170_000, loadMs: 8123, pace: { day: '2026-12-11', saves: 41, slowest: 10_346 } };
+  const p = createPulse({ now: c.now, heap: heapOf(700).heap, state: () => st, timers: false });
+  let k = p.counts(); assert.deepEqual([k.state_saves_today, k.state_save_ms_max_today, k.state_load_ms], [41, 10_346, 8123]); wholeOrNull(k);
+  st = { ...st, pace: { day: '2026-12-10', saves: 900, slowest: 99_000 } }; k = p.counts();
+  assert.deepEqual([k.state_saves_today, k.state_save_ms_max_today], [0, null], 'the copies of yesterday are not today');
+  st = { names: 1 }; k = p.counts(); assert.deepEqual([k.state_saves_today, k.state_save_ms_max_today, k.state_load_ms], [0, null, null], 'before the first copy');
+  st = { names: 1, loadMs: 'slow', pace: { day: '2026-12-11', saves: -3, slowest: 2.5 } }; k = p.counts(); assert.deepEqual([k.state_saves_today, k.state_save_ms_max_today, k.state_load_ms], [0, null, null], 'words and broken numbers read as nothing');
+  c.go(15 * 3_600_000); st = { names: 1, pace: { day: '2026-12-11', saves: 41, slowest: 10_346 } }; k = p.counts(); assert.deepEqual([k.state_saves_today, k.state_save_ms_max_today], [0, null], 'the day turned for the pulse');
+  const q = createPulse({ now: c.now, heap: heapOf(700).heap, timers: false }).counts(); assert.deepEqual([q.state_saves_today, q.state_save_ms_max_today, q.state_load_ms], [null, null, null], 'no state on disk');
+  const r = createPulse({ now: c.now, heap: heapOf(700).heap, state: () => { throw new Error('no state'); }, timers: false }).counts(); assert.deepEqual([r.state_saves_today, r.state_save_ms_max_today, r.state_load_ms], [0, null, null]);
+});
+await proof('the minute of the UTC day at which the longest wait of the loop began, not when it ended; a new day begins without one', async () => {
+  // beats on time, once a second, up to a moment
+  const run = (p, c, iso) => { while (c.now() + 1000 <= Date.parse(iso)) { c.go(1000); p.beat(); } };
+  const c = clock('2026-12-11T00:00:00Z'), p = createPulse({ now: c.now, heap: heapOf(700).heap, timers: false });
+  run(p, c, '2026-12-11T00:03:00Z'); assert.equal(p.counts().loop_longest_minute_today, null, 'no late beat yet');
+  c.go(1000 + 71_000); assert.equal(p.beat(), 71_000);
+  assert.equal(p.counts().loop_longest_minute_today, 3, 'the wait from 00:03:01 to 00:04:12 began in minute 3, not 4');
+  run(p, c, '2026-12-11T01:00:00Z'); c.go(1000 + 30_000); p.beat(); assert.equal(p.counts().loop_longest_minute_today, 3, 'a shorter one does not take its place');
+  run(p, c, '2026-12-11T03:00:00Z'); c.go(1000 + 120_000); p.beat(); assert.equal(p.counts().loop_longest_minute_today, 180, 'a longer wait later takes its place');
+  wholeOrNull(p.counts());
+  const d = clock('2026-12-11T23:50:00Z'), r = createPulse({ now: d.now, heap: heapOf(700).heap, timers: false });
+  run(r, d, '2026-12-11T23:58:00Z'); d.go(1000 + 9000); r.beat(); assert.equal(r.counts().loop_longest_minute_today, 1438);
+  run(r, d, '2026-12-12T00:00:30Z'); assert.equal(r.counts().loop_longest_minute_today, null, 'a new day begins without one');
+  run(r, d, '2026-12-12T00:01:10Z'); d.go(1000 + 6000); r.beat(); assert.equal(r.counts().loop_longest_minute_today, 1);
 });
 
 console.log('holders');
@@ -373,7 +423,7 @@ await proof('a pulse that throws leaves the counts of the books as they are', as
 });
 await proof('serve.mjs gives the node that serves its pulse, kept beside the state on disk', async () => {
   const sv = readFileSync(join(ROOT, 'serve.mjs'), 'utf8');
-  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });"));
+  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });"));
   assert.ok(sv.includes("import { createPulse, textBytes } from './node/pulse.mjs';"));
   assert.ok(sv.includes("const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };"), 'the sea and the country table are sized from their files');
   assert.ok(sv.indexOf('const shelf = createShelf();') < sv.indexOf('const pulse = createPulse(') && sv.indexOf('const geoOf = ') < sv.indexOf('const holds = '), 'the holders exist before the pulse asks them');
@@ -447,6 +497,17 @@ if (!process.argv.includes('--no-controls')) {
     ['a failed promise not counted', 'node/pulse.mjs', 'unhandled() { rejections++; return rejections; },', 'unhandled() { return rejections; },'],
     ['serve.mjs: the stop names no cause', 'serve.mjs', '  try { pulse.cause(sig); } catch {}\n', ''],
     ['serve.mjs: a failed promise not counted', 'serve.mjs', 'try { pulse.unhandled(); } catch {} ', ''],
+    ['a copy of the day not counted', 'node/disk.mjs', "pace = pace && pace.day === d ? { day: d, saves: pace.saves + 1,", "pace = pace && pace.day === d ? { day: d, saves: pace.saves,"],
+    ['the longest copy not kept', 'node/disk.mjs', 'slowest: Math.max(pace.slowest, lastSave.ms) }', 'slowest: lastSave.ms }'],
+    ['the copies never begin a new day', 'node/disk.mjs', "pace = pace && pace.day === d ?", "pace = pace ?"],
+    ['the reading not timed', 'node/disk.mjs', '    loadMs = Date.now() - began;\n', ''],
+    ['the copies of another day shown', 'node/pulse.mjs', 'state_saves_today: state ? (pc.day === day ? pc.saves ?? 0 : 0) : null,', 'state_saves_today: state ? pc.saves ?? 0 : null,'],
+    ['the longest copy of another day shown', 'node/pulse.mjs', 'state_save_ms_max_today: pc.day === day ? pc.slowest : null,', 'state_save_ms_max_today: pc.slowest,'],
+    ['the reading at the start not shown', 'node/pulse.mjs', 'state_load_ms: pc.loadMs,', 'state_load_ms: null,'],
+    ['the minute of the longest not kept', 'node/pulse.mjs', '    if (late > longest) longestAt = t - late;\n', ''],
+    ['the minute is when the wait ended', 'node/pulse.mjs', 'longestAt = t - late;', 'longestAt = t;'],
+    ['the minute of yesterday stays', 'node/pulse.mjs', 'starts = 0; longestAt = null; }', 'starts = 0; }'],
+    ['serve.mjs: the pace not passed on', 'serve.mjs', 'return { loadMs: s.loadMs, pace: s.pace, names: s.names,', 'return { loadMs: s.loadMs, names: s.names,'],
     ['serve.mjs keeps no file', 'serve.mjs', "file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null", 'file: null'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
