@@ -297,6 +297,8 @@ export function createEco(h) {
         if (ok) Object.assign(job, strip({ receipt: receipt || undefined, earned: got.earned, earned_why: got.why || undefined }));
         if (got.earned > 0) await kv.set(receiptKey(receipt), id, JOBRECEIPT.keepDays * DAY);
         await rep(job.taker, ok ? { jobsDone: 1, earned: got.earned } : { jobsRejected: 1 });
+        // (since 3.199, order P6) a receipt that counted is also counted apart, for the signed standing certificate (node/standingcert.mjs)
+        if (ok && got.earned > 0) await rep(job.taker, { receipts: 1 });
         // a job settled by another agent is confirmed work: shells for the taker, at most five a day from one poster
         if (ok && job.taker && job.taker !== job.by) {
           const k = `jobshells:${job.by}:${t.slice(0, 10)}`, c = (Number(await kv.get(k)) || 0) + 1;
