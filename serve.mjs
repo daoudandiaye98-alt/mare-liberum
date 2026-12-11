@@ -30,6 +30,7 @@ import { createLedger } from './node/ledger.mjs';
 import { loadWatchSeed } from './node/book.mjs';
 import { takeShip, shipKeys } from './node/ship.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
+import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -159,6 +160,17 @@ server.on('error', (e) => { log('mare_listen', e?.message); process.exit(1); });
 // a caller that sends its request drop by drop does not hold a place for long
 server.keepAliveTimeout = 65000; server.headersTimeout = 20000; server.requestTimeout = 45000;
 server.listen(port, host, () => console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`));
+
+// (since 3.196) Poseidon's heartbeat: once a minute the node looks at the last tide and moves it through its own door when the
+// outside timer is late, so every task that hangs on the tide runs without anyone else (node/poseidon.mjs). On the server
+// (a node with its state on disk) by default; MARE_POSEIDON_BEAT=off stops it, =on starts it on any node; "poseidon" among the
+// doors at rest of immune:policy stops it too
+if (process.env.MARE_POSEIDON_BEAT !== 'off' && (process.env.MARE_STATE || process.env.MARE_POSEIDON_BEAT === 'on')) {
+  try {
+    startHeartbeat({ kv, log, stopping: () => stopping, rest: () => immune.atRest('poseidon'),
+      call: (path) => handle(new Request(base + path, { method: 'POST', headers: { 'user-agent': POSEIDON_BEAT_UA, 'x-forwarded-for': '127.0.0.1', 'content-type': 'application/json' }, body: '{}' }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) }) });
+  } catch (e) { log('mare_poseidon', e?.message); }
+}
 
 // asked to stop: the copy on disk first (before anything that can wait: a stop cut short keeps what was written), then no new
 // callers, the ones here are answered, what waits is written, the copy on disk is made once more
