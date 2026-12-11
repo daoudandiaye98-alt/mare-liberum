@@ -6,7 +6,7 @@
 // sea's own server in turn, and carries what agents reported after using it. A door that works rises for every agent
 // after; a door that fails sinks. This is the pathway idea at the level where it carries over: kind of task → place.
 import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER, SEA_EXACT } from './doors.mjs';
-import { timePlaceOf, ibanIn, eolOf, repoNameOf } from './everyday.mjs';
+import { timePlaceOf, ibanIn, eolOf, repoNameOf, vatIn, geocodeOf } from './everyday.mjs';
 import { BANGS } from './bangs-data.mjs';
 import { langInfo } from './lexicon.mjs';
 import { workOf, leadsWithMake } from './brief.mjs';
@@ -319,14 +319,21 @@ const BUY_SPEC = /(?<![\p{L}\p{N}])(?:size|größe|taille|talla|eu|us|uk)\s?\d{1
 const JS_NAMES = { 'next.js': 'next', 'nextjs': 'next', 'vue.js': 'vue', 'vuejs': 'vue', 'react.js': 'react', 'reactjs': 'react', 'express.js': 'express', 'expressjs': 'express', 'nuxt.js': 'nuxt', 'three.js': 'three', 'd3.js': 'd3', 'node.js': '', 'nodejs': '' };
 const HOLIDAYS = /(?<![\p{L}])(?:public holidays?|holidays?|bank holidays?|feiertage?|gesetzliche feiertage|jours fériés|días festivos)(?![\p{L}])/iu;
 const WEATHER_ASK = /(?<![\p{L}])(?:weather|wetter|wettervorhersage|météo|meteo)(?![\p{L}])/iu;
+const DEPS_OF = /\b(?:dependencies|deps|peer dependencies|dependency tree)\s+of\s+(?:the\s+)?(?:(?:npm|pypi|python)\s+)?(?:(?:package|library|module)\s+)?(@?[a-z0-9][a-z0-9._\/-]{0,213})/i;
 const RATE_ASK = /(?<![\p{L}])(?:exchange rate|exchange|rate|rates|kurs|wechselkurs|convert|conversion|umrechn\p{L}*|currency|währung|taux de change|tipo de cambio)(?![\p{L}])/iu;
 const BOOKING = /\b(?:book|reserve|buche|buchen|reservier\w*)\s+(?:me\s+)?(?:a|an|the|my|our|einen|eine|ein)?\s*(?:cheap\s+|direct\s+)?(?:flights?|hotels?|rooms?|tickets?|trains?|train tickets?|car|rental car|flug|flüge|zimmer|bahnticket|zugticket)\b/i;
 export function exactOf(t) {
   const out = [], low = String(t?.low || t?.text || '').toLowerCase(), text = String(t?.text || '');
   const m = PKG_VERSION.exec(text) || PKG_VERSION2.exec(text), said = m ? m[1].replace(/[.,;:!?]+$/, '') : '', name = Object.hasOwn(JS_NAMES, said.toLowerCase()) ? JS_NAMES[said.toLowerCase()] : said;
-  if (name && !NOT_PKG.has(name.toLowerCase())) {
-    if ((PYTHONISH.test(low) || PY_KNOWN.has(name.toLowerCase())) && PYPI_NAME.test(name)) out.push({ id: 'exact-pypi', value: name, score: 16 });
-    else if (NPM_NAME.test(name.toLowerCase())) out.push({ id: 'exact-npm', value: name.toLowerCase(), score: 16 });
+  // (since 3.197) a runtime, a system or a server asked for its latest version opens its release cycles, never the npm package
+  // of the same name ("latest version of kubernetes"); its support words make it so as well (below)
+  const eol = eolOf(low, said);
+  // the dependencies of a package are in its latest version on its registry
+  const dep = name ? null : DEPS_OF.exec(text), depName = dep ? dep[1].replace(/[.,;:!?]+$/, '') : '';
+  const pkg = name || depName;
+  if (pkg && !NOT_PKG.has(pkg.toLowerCase()) && !eol?.product) {
+    if ((PYTHONISH.test(low) || PY_KNOWN.has(pkg.toLowerCase())) && PYPI_NAME.test(pkg)) out.push({ id: 'exact-pypi', value: pkg, score: 16 });
+    else if (NPM_NAME.test(pkg.toLowerCase())) out.push({ id: 'exact-npm', value: pkg.toLowerCase(), score: 16 });
   }
   const gu = (t?.urls || []).map((u) => /^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})/.exec(u)).find(Boolean);
   const g = gu || (GH_WORDS.test(low) ? GH_REPO.exec(text.replace(/https?:\/\/\S+/g, ' ')) : null);
@@ -349,7 +356,9 @@ export function exactOf(t) {
   // (endoflife.date), a repository named without its owner (GitHub, by name, most stars first)
   const at = timePlaceOf(text); if (at) out.push({ id: 'sea-time', value: encodeURIComponent(at), score: 16 });
   const ib = ibanIn(text); if (ib) out.push({ id: 'sea-iban', value: ib, score: 16 });
-  const eol = eolOf(low, said); if (eol) out.push({ id: 'exact-eol', value: eol.slug, score: eol.score });
+  if (eol) out.push({ id: 'exact-eol', value: eol.slug, score: eol.score });
+  const vat = vatIn(text); if (vat) out.push({ id: 'exact-vies', value: vat, score: 16 });
+  const geo = geocodeOf(text); if (geo) out.push({ id: 'exact-geocode', value: encodeURIComponent(geo), score: 15.6 });
   const rn = g ? null : repoNameOf(text); if (rn) out.push({ id: 'exact-github-name', value: rn, score: 15.6 });
   // the law of the European Union named by its name (GDPR, DSGVO, an EU regulation or directive): EUR-Lex
   // (since 3.187, order V1 of the council) EUR-Lex shows agents a bot wall (202 without a body); where the live record has shut

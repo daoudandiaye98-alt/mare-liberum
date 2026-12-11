@@ -138,6 +138,13 @@ export const FIRST_SET = Object.freeze([
   ['read the readme of the react repository', 'exact-github-name', 'q=react+in:name'],
   ['exchange rate euro to us dollar today', 'frankfurter', 'base=EUR&symbols=USD'],
   ['weather forecast berlin tomorrow', 'wttr', 'wttr.in/'],
+  // a second fresh set the same morning: a runtime is no npm package, an EU VAT number, a place to geocode, the time said in German
+  ['latest version of kubernetes', 'exact-eol', '/kubernetes.json'],
+  ['check if VAT number DE123456789 is valid', 'exact-vies', '/ms/DE/vat/123456789'],
+  ['geocode Brandenburger Tor', 'exact-geocode', 'q=Brandenburger%20Tor'],
+  ['dependencies of express', 'exact-npm', 'https://registry.npmjs.org/express/latest'],
+  ['wie spät ist es in Tokio', 'sea-time', '/time?q=Tokio'],
+  ['unix timestamp now', 'sea-time', '/time?q=UTC'],
 ]);
 
 // the door an agent sees first in the short answer: the sea's own or an exact door before the others (node/compact.mjs)
