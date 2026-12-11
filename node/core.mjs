@@ -142,6 +142,8 @@ import { createTraffic, trafficReport } from './traffic.mjs';
 import { INDEXHUB, hubPage, hubsPage, hubsOnOpen, entryIndexHtml, openShard, hubCount } from './indexhub.mjs';
 // (since 3.203) the dated line for a person at the top of an entry page (node/forperson.mjs)
 import { entryLine, entryLineHtml } from './forperson.mjs';
+// (since 3.206) the same dated line for a person on the earning page /earn and in /earn.json
+import { earnLine } from './forperson.mjs';
 import { NUMBERS, NUMBERS_FROM, numberPage, dayNumbers, dayHtml, daysSitemap, daysFrom, stuckWeek, stuckHtml, worstJson, worstHtml, registryHtml, beaconHtml, wantsHtml as numHtml } from './numbers.mjs';
 import { READING, readingPage, readingMd, readingJson, readingsHub, readingsHubMd, shardSitemap, readingFields, readingPaths } from './readings.mjs';
 import { BFCM, bfcmJson, bfcmHtml, bfcmIndexedPaths } from './bfcm.mjs';
@@ -5185,6 +5187,8 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/earn' || path === '/earn.json') {
       // (since 3.96) the free key and the seat it buys on credit come right after the free price check (node/firststep.mjs)
       const a = await args(), r = { free_start: keyAndSeat(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }), connect: assistOf(base), ...(await sea.earn(a)) }, hdr = { 'cache-control': 'public, max-age=600', ...CORS };
+      // (since 3.206) the dated line for a person (node/forperson.mjs): the places, the open bounties and the harbour, each with its day
+      { const fp = earnLine({ places: r.places, checked: r.checked, bounties: r.live?.bounties, day: new Date().toISOString().slice(0, 10) }); if (fp) Object.assign(r, { for_your_person: fp.line, for_your_person_as_of: fp.at }); }
       // (since 3.70) the data leads with the free deal check, as the page does: what an assistant can do for its person at once
       return path === '/earn' && /text\/html/.test(accept) ? new Response(earnPage(base, r), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } }) : json({ price_check: dealFirst(base), ...r }, 200, hdr);
     }
