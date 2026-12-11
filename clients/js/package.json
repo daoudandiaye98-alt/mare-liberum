@@ -1,7 +1,7 @@
 {
   "name": "mare-liberum",
   "version": "0.1.0",
-  "description": "Ask Mare Liberum first: the sea's first answer for a task, the pathway to take, and the outcome back. Free, no key, no dependencies.",
+  "description": "More from your AI plan, less cost for everyone. Ask Mare Liberum first: the sea's first answer for a task, the pathway to take, and the outcome back. Free, no key, no dependencies.",
   "type": "module",
   "main": "./index.mjs",
   "exports": { ".": "./index.mjs", "./cli": "./cli.mjs" },

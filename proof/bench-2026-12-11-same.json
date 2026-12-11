@@ -1,0 +1,326 @@
+{
+ "what": "The same 33 tasks as the bench of 24 Nov 2026 (/proof/tasks.json), measured again on 11 Dec 2026 with what the sea gives now: the short brain answer (fmt=compact) and its first step read lean. For a pathway the page is read through the reader (/r/<page>, what /go/<id>?read=1 leads to since 3.200); for a door its answer as it comes. Beside it the raw page the pathway leads to, measured the same day (/go/<id>), without the search before it.",
+ "date": "2026-12-11",
+ "tokenizer": "o200k_base (js-tiktoken@1.0.21)",
+ "script": "tools/lean-bench.mjs",
+ "ua": "MareLiberum-session/1.0 (the sea counts these calls nowhere)",
+ "sea": "https://mareliberum.dev (3.199.0)",
+ "summary": {
+  "tasks": 33,
+  "seaMedian": 1076,
+  "seaP25": 763,
+  "seaP75": 1452,
+  "rawPageMedian": 170251,
+  "rawPageTasks": 25,
+  "rawTimes": 158,
+  "textTool": {
+   "low": 2399,
+   "high": 7928,
+   "from": "/proof/bench-2026-11-24.json (wholeTask.withoutText: pages measured, search modelled)"
+  }
+ },
+ "limits": [
+  "The text tool range is of 24 Nov 2026, with its search modelled; the sea side is of 11 Dec 2026.",
+  "The raw page is the page alone, without the search an agent would make first: the comparison against it is low, not high.",
+  "Two everyday doors answer heavy (wttr.in 11,409 tokens, Crossref 19,972): the median is not the mean."
+ ],
+ "rows": [
+  {
+   "id": "s01",
+   "task": "running shoes",
+   "brain": 397,
+   "first": "page through the reader",
+   "firstTokens": 540,
+   "sea": 937,
+   "rawPage": 202565
+  },
+  {
+   "id": "s02",
+   "task": "vintage clothing",
+   "brain": 326,
+   "first": "page through the reader",
+   "firstTokens": 479,
+   "sea": 805,
+   "rawPage": 170251
+  },
+  {
+   "id": "s03",
+   "task": "birthday gift",
+   "brain": 256,
+   "first": "page through the reader",
+   "firstTokens": 783,
+   "sea": 1039,
+   "rawPage": 142055
+  },
+  {
+   "id": "s04",
+   "task": "gaming headset",
+   "brain": 251,
+   "first": "page through the reader",
+   "firstTokens": 1777,
+   "sea": 2028,
+   "rawPage": 170609
+  },
+  {
+   "id": "s05",
+   "task": "gifts for her",
+   "brain": 344,
+   "first": "page through the reader",
+   "firstTokens": 732,
+   "sea": 1076,
+   "rawPage": 143580
+  },
+  {
+   "id": "s06",
+   "task": "bracelet",
+   "brain": 378,
+   "first": "page through the reader",
+   "firstTokens": 944,
+   "sea": 1322,
+   "rawPage": 221054
+  },
+  {
+   "id": "s07",
+   "task": "women's running shoes",
+   "brain": 413,
+   "first": "page through the reader",
+   "firstTokens": 660,
+   "sea": 1073,
+   "rawPage": 202582
+  },
+  {
+   "id": "s08",
+   "task": "guitar strings",
+   "brain": 408,
+   "first": "page through the reader",
+   "firstTokens": 313,
+   "sea": 721,
+   "rawPage": 68366
+  },
+  {
+   "id": "s09",
+   "task": "smart watch",
+   "brain": 407,
+   "first": "page through the reader",
+   "firstTokens": 1649,
+   "sea": 2056,
+   "rawPage": 191639
+  },
+  {
+   "id": "s10",
+   "task": "mouse",
+   "brain": 369,
+   "first": "page through the reader",
+   "firstTokens": 1083,
+   "sea": 1452,
+   "rawPage": 110174
+  },
+  {
+   "id": "s11",
+   "task": "spices",
+   "brain": 321,
+   "first": "page through the reader",
+   "firstTokens": 244,
+   "sea": 565,
+   "rawPage": 68249
+  },
+  {
+   "id": "s12",
+   "task": "face mask",
+   "brain": 257,
+   "first": "page through the reader",
+   "firstTokens": 768,
+   "sea": 1025,
+   "rawPage": 183491
+  },
+  {
+   "id": "s13",
+   "task": "throw blanket",
+   "brain": 246,
+   "first": "page through the reader",
+   "firstTokens": 1168,
+   "sea": 1414,
+   "rawPage": 187826
+  },
+  {
+   "id": "s14",
+   "task": "cutting board",
+   "brain": 366,
+   "first": "page through the reader",
+   "firstTokens": 1020,
+   "sea": 1386,
+   "rawPage": 199215
+  },
+  {
+   "id": "s15",
+   "task": "loose leaf tea",
+   "brain": 382,
+   "first": "page through the reader",
+   "firstTokens": 421,
+   "sea": 803,
+   "rawPage": 137415
+  },
+  {
+   "id": "s16",
+   "task": "lunch box",
+   "brain": 391,
+   "first": "page through the reader",
+   "firstTokens": 1093,
+   "sea": 1484,
+   "rawPage": 117151
+  },
+  {
+   "id": "s17",
+   "task": "perfume",
+   "brain": 395,
+   "first": "page through the reader",
+   "firstTokens": 208,
+   "sea": 603,
+   "rawPage": 55822
+  },
+  {
+   "id": "s18",
+   "task": "vegetable seeds",
+   "brain": 387,
+   "first": "page through the reader",
+   "firstTokens": 1015,
+   "sea": 1402,
+   "rawPage": 178948
+  },
+  {
+   "id": "s19",
+   "task": "hot sauce",
+   "brain": 313,
+   "first": "page through the reader",
+   "firstTokens": 450,
+   "sea": 763,
+   "rawPage": 208276
+  },
+  {
+   "id": "s20",
+   "task": "beard trimmer",
+   "brain": 249,
+   "first": "page through the reader",
+   "firstTokens": 407,
+   "sea": 656,
+   "rawPage": 156539
+  },
+  {
+   "id": "s21",
+   "task": "vase",
+   "brain": 365,
+   "first": "page through the reader",
+   "firstTokens": 809,
+   "sea": 1174,
+   "rawPage": 122080
+  },
+  {
+   "id": "s22",
+   "task": "motorcycle helmet",
+   "brain": 314,
+   "first": "page through the reader",
+   "firstTokens": 737,
+   "sea": 1051,
+   "rawPage": 175781
+  },
+  {
+   "id": "s23",
+   "task": "beeswax wraps",
+   "brain": 329,
+   "first": "page through the reader",
+   "firstTokens": 953,
+   "sea": 1282,
+   "rawPage": 122780
+  },
+  {
+   "id": "s24",
+   "task": "skincare",
+   "brain": 248,
+   "first": "page through the reader",
+   "firstTokens": 912,
+   "sea": 1160,
+   "rawPage": 180015
+  },
+  {
+   "id": "e01",
+   "task": "find python library for pdf parsing",
+   "brain": 249,
+   "first": "door",
+   "firstTokens": 12,
+   "sea": 261,
+   "rawPage": null
+  },
+  {
+   "id": "e02",
+   "task": "latest research on creatine",
+   "brain": 234,
+   "first": "door",
+   "firstTokens": 19972,
+   "sea": 20206,
+   "rawPage": null
+  },
+  {
+   "id": "e03",
+   "task": "convert 100 eur to usd",
+   "brain": 356,
+   "first": "door",
+   "firstTokens": 29,
+   "sea": 385,
+   "rawPage": null
+  },
+  {
+   "id": "e04",
+   "task": "weather in berlin tomorrow",
+   "brain": 387,
+   "first": "door",
+   "firstTokens": 11409,
+   "sea": 11796,
+   "rawPage": null
+  },
+  {
+   "id": "e05",
+   "task": "list an MCP server in directories",
+   "brain": 258,
+   "first": "door",
+   "firstTokens": 2882,
+   "sea": 3140,
+   "rawPage": null
+  },
+  {
+   "id": "e06",
+   "task": "find usdc price",
+   "brain": 298,
+   "first": "page through the reader",
+   "firstTokens": 3030,
+   "sea": 3328,
+   "rawPage": 4759
+  },
+  {
+   "id": "e07",
+   "task": "how to use fetch in javascript",
+   "brain": 241,
+   "first": "door",
+   "firstTokens": 3072,
+   "sea": 3313,
+   "rawPage": null
+  },
+  {
+   "id": "e08",
+   "task": "python asyncio gather",
+   "brain": 161,
+   "first": "door",
+   "firstTokens": 126,
+   "sea": 287,
+   "rawPage": null
+  },
+  {
+   "id": "e09",
+   "task": "react useeffect hook",
+   "brain": 160,
+   "first": "door",
+   "firstTokens": 178,
+   "sea": 338,
+   "rawPage": null
+  }
+ ]
+}

@@ -26,6 +26,7 @@ export function installDoc(base) {
     ask_first_skill: `${b}/skills/ask-first/SKILL.md`,
     start: `${b}/start`,
     clients: clientsOf(b),
+    pitch: 'More from your AI plan. Less cost for everyone.',
     what: 'copy one block, no account: the open sea for Claude Code and Codex, your own harbour, and a plain curl block for the reader and the index',
     account: 'none. A harbour answers POST /harbour/new with its key; the reader and the index answer without a key up to their free share',
     sea: {
@@ -68,7 +69,7 @@ export function installPage(base) {
   const d = installDoc(base), pre = (t) => `<pre><code>${esc(t)}</code></pre>`;
   return page(base, '/install', 'Install Mare Liberum — Claude, ChatGPT, Cursor, VS Code, Codex and Gemini, no account | Mare Liberum',
     'One line makes the sea the first step of every task; one link or block connects Claude, ChatGPT, Cursor, VS Code, Codex or Gemini. A harbour of your own and a curl block for the reader and the index. No account.',
-    `<h1>Install, no account</h1><p class="pulse">Copy one block. Nothing to sign up for.</p>
+    `<h1>Install, no account</h1><p class="pulse">More from your AI plan. Less cost for everyone. Copy one block. Nothing to sign up for. <a href="/start">The calculation</a></p>
 <p>An agent new here: <a href="/start">start here</a>. It says what an agent may do on its own, what needs its person, and the one step that fits.</p>
 <h2>The first step of every task</h2><p>Put this line into CLAUDE.md, AGENTS.md, a skill or the system prompt of your agent. The brain answers with the first door for the task, free and without a key; how often that door is the right one is measured live on <a href="/brain/first">/brain/first</a>.</p>${pre(d.ask_first)}<p>The same step as a skill file, for skill folders and installers: <a href="/skills/ask-first/SKILL.md">/skills/ask-first/SKILL.md</a></p>
 <h2>Connect in one step</h2><p><a href="${esc(d.clients.cursor)}">Add to Cursor</a> · <a href="${esc(d.clients.vscode)}">Add to VS Code</a></p><p>Claude (claude.ai)</p>${pre(d.clients.claude_ai)}<p>Claude Code, MCP server and skill as a plugin</p>${pre(d.clients.claude_code_plugin)}<p>ChatGPT</p>${pre(d.clients.chatgpt)}<p>Gemini CLI</p>${pre(d.clients.gemini_cli)}

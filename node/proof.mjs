@@ -119,7 +119,8 @@ export function loadLean({ dir = PROOF_DIR, fresh = false } = {}) {
   leanCache = { d };
   return d;
 }
-export const benchFile = (name) => /^bench-\d{4}-\d{2}-\d{2}(-lean)?\.json$|^tasks\.json$/.test(String(name)) ? (() => { try { return readFileSync(new URL(name, PROOF_DIR), 'utf8'); } catch { return null; } })() : null;
+// (since 3.201) -same: the bench's tasks measured again with what the sea gives now (tools/lean-bench.mjs); the page does not read it
+export const benchFile = (name) => /^bench-\d{4}-\d{2}-\d{2}(-lean|-same)?\.json$|^tasks\.json$/.test(String(name)) ? (() => { try { return readFileSync(new URL(name, PROOF_DIR), 'utf8'); } catch { return null; } })() : null;
 
 // ------------------------------------------------------------------ the calibration: characters per token, measured
 // Written from the newest run by tools/proof-bench.mjs --ratio (tools/bench-proof.mjs checks that it matches that run).

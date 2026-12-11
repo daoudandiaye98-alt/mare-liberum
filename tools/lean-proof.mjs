@@ -244,10 +244,11 @@ await proof('fmt=compact: the confirmed pathways (at most three, strongest first
   assert.deepEqual(keysOf(short), ['task', 'paths', 'next', 'roi', 'full']);  // roi since 3.162.0 (node/compact.mjs roiOf)
   assert.equal(short.task, 'trail running shoes'); assert.equal(short.paths.length, COMPACT.paths);
   assert.deepEqual(short.paths.map((p) => p.go), [p1, p2, p3].map((p) => `${BASE}/go/${p.id}`), 'the confirmed ones, strongest first; unconfirmed and mostly failed ones are left out');
-  for (const p of short.paths) assert.deepEqual(Object.keys(p), ['go', 'site', 'title', 'why']);
+  // (since 3.201) read first: the same walk, the page read lean through the reader
+  for (const p of short.paths) { assert.deepEqual(Object.keys(p), ['read', 'go', 'site', 'title', 'why']); assert.equal(p.read, `${p.go}?read=1`); }
   assert.equal(short.paths[0].site, 'harbour-sports.dev'); assert.ok(short.paths[0].title.length <= COMPACT.title && short.paths[0].title.endsWith('…'));
   assert.match(short.paths[0].why, /^worked for 4, failed for 0/);
-  assert.equal(short.next, `Open ${BASE}/go/${p1.id} (the walk is counted and makes the path stronger). After use say how it went: ${BASE}/rate/${p1.id}?worked=1 or ?worked=0.`);
+  assert.equal(short.next, `Read ${BASE}/go/${p1.id}?read=1 (the page as Markdown, a fraction of its raw tokens; the walk is counted and makes the path stronger; ${BASE}/go/${p1.id} opens the page itself). After use say how it went: ${BASE}/rate/${p1.id}?worked=1 or ?worked=0.`);
   assert.equal(short.full, `${BASE}/brain?q=trail%20running%20shoes`);
 });
 await proof('the short answer stays under its ceiling: with three pathways at most 1,600 characters (400 tokens at 4 characters a token); in the committed run of the branch every short answer counted 400 tokens or fewer', () => {
