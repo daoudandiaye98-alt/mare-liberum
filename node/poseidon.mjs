@@ -99,6 +99,15 @@ export function templateOf(best) {
   return note || undefined;
 }
 
+
+// a pathway that carries a template beats a slightly stronger product pathway without one: the next agent needs the
+// parameters and stop rule, not only a shop door (benchmark piano, 11 Dec 2026)
+export const bestPath = (ps) => {
+  const best = (ps || [])[0];
+  if (!best || templateOf(best)) return best;
+  return (ps || []).find((p) => templateOf(p) && (p.strength || 0) >= (best.strength || 0) * 0.5) || best;
+};
+
 export const saysStop = (text) => /\b(stop|unsubscribe|opt[- ]?out|do not (contact|message|write)|don't (contact|message|write)|no thanks|go away|remove me)\b/i.test(String(text || ''));
 
 // how a duty stands: ok when it ran within twice its rhythm, late after that, never when no run is known
@@ -293,7 +302,7 @@ export function createPoseidon(h) {
       if (resting('poseidon')) return { q, rest: 'Poseidon rests for the moment', more: `${base()}/brain?q=${encodeURIComponent(q)}` };
       if (!ctx.readOnly && !ctx.own && h.allow) await h.allow(ctx, 'poseidon', POSEIDON.askPerHour, 3600);
       const [paths, course, entries] = await Promise.all([api?.findPaths?.(q, 5).catch(() => []), api?.courseFor?.(q).catch(() => null), api?.routes?.(q, undefined, 3).catch(() => [])]);
-      const ps = paths || [], es = entries || [], best = ps[0], c0 = course?.course || course;
+      const ps = paths || [], es = entries || [], best = bestPath(ps), c0 = course?.course || course;
       // a course counts only when it shares the task's own words: a course lit up by its kind alone ("no course shares its words")
       // would send a weather question to a spreadsheet
       const c = c0 && !/no course shares its words/i.test(String(course?.why || c0.why || '')) && sharesWords(q, `${c0.title || ''} ${c0.task || ''}`) ? c0 : null;
