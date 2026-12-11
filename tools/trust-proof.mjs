@@ -107,7 +107,8 @@ await proof('/about as data and as a page, /learn.md, and llms.txt (the file and
   const m = await call('/learn.md', 'text/markdown'); assert.equal(m.status, 200);
   assert.equal(m.text.split('\n\n')[1], T.trustTop(BASE, SELLER), 'the first paragraph of /learn.md');
   const para = `Who runs it (since 3.110): ${T.trustTop('https://mareliberum.dev', SELLER)} · who measures, and how: https://mareliberum.dev/trust`;
-  assert.equal(LLMS.split('\n\n')[3], para, 'llms.txt, right after the start and the price line');
+  // (since 3.197) the one entry of "Start here" stands before the start and the price line, so the paragraph is the fifth
+  assert.equal(LLMS.split('\n\n')[4], para, 'llms.txt, right after the start and the price line');
   const s = await call('/llms.txt', 'text/plain'); assert.ok(s.text.includes(para), 'llms.txt as served');
   for (const t of [a.text, h.text, m.text, para]) assert.ok(!/deal\?url=[^\s"]*utm_/.test(t));
 });
