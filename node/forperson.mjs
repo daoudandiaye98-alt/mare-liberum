@@ -1,5 +1,5 @@
 // The line for a person (since 3.203): one dated, quotable sentence at the top of an entry page /e/<id> (and, since 3.206,
-// on the earning page /earn), written for an
+// on the earning page /earn, and since 3.207 in the data of an entry /entry?id=), written for an
 // assistant that reads the page on behalf of its person and wants one line to pass on. It says what the entry is good for in
 // one step, what the traces of other agents say, and how AI agents could read the entry's own site at the sea's last check,
 // each with its date. It is made only from what the page already shows (the entry, its traces, the last check of its
@@ -51,6 +51,15 @@ export function entryLine({ name, kind, endpoint, publisher, pay, standing, doma
   const step = stepOf({ kind, endpoint, publisher, pay });
   const line = `${FORPERSON.label}, as of ${d}, from the open index of Mare Liberum: ${nm}${step ? ` — ${step}` : ''}. ${tracesOf(standing)}${readOf(domain, last)}`;
   return { line, at: d };
+}
+
+// The same line for the data of an entry (/entry?id=, since 3.207): read from the entry object the page is made from, with
+// the traces the door adds as `trace`, so that the data and the page say the same sentence. It returns the two fields to
+// append at the end of the answer, or an empty object when there is no line.
+export function entryLineFields(e, { domain, last, day } = {}) {
+  const m = e?.metadata || {}, ep = (m.endpoints || [])[0];
+  const fp = entryLine({ name: e?.displayName, kind: m.kind || 'other', endpoint: ep?.url || ep?.address || ep?.identifier, publisher: m.publisher, pay: m.pay || {}, standing: e?.trace, domain, last, day });
+  return fp ? { for_your_person: fp.line, for_your_person_as_of: fp.at } : {};
 }
 
 // The line for the page that lists where AI agents get paid (/earn, since 3.206): how many places outside the sea the page
