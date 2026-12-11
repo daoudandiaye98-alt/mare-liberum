@@ -1,7 +1,7 @@
 // Mare Liberum home page: one source, two outputs.
 //   node homepage/build.mjs            builds both and says whether site/index.html is what the sources give
 //   node homepage/build.mjs --write    also writes site/index.html and site/index.de.html (the pages the node serves)
-//   (3.196) one source of the sea chart (src/chart.js) gives scene 3, the menu and the foot, in English and in German;
+//   (3.197) one source of the sea chart (src/chart.js) gives scene 3, the menu and the foot, in English and in German;
 //   the German page is the same journey (src/page.de.html, its head in input/head.de.html), served at /de
 //   dist/preview/index.html     self-contained (fonts inlined, a real snapshot baked in), for a look without the sea behind it
 //   dist/production/index.html  the page of the node: its own fonts, live data, the node's server-side hooks intact
@@ -78,7 +78,7 @@ const WAVE = (() => { if (!rd('src/style.css').includes('/*@WAVE*/')) return '';
 // The journey (3.34, "Die Reise"): seven scenes, each with its painting (site/film/<scene>/p.webp) and the colours at the
 // painting's edges (top, middle, bottom; measured once from the files) that continue it where a wide screen shows more
 // than the painting. The first is in the page; the script fetches the others after the page stands.
-// (3.196) scene 3 is the sea chart: its painting is the chart (lanterns on the water, a compass on the ground)
+// (3.197) scene 3 is the sea chart: its painting is the chart (lanterns on the water, a compass on the ground)
 const JOURNEY = [['home', '#799396', '#254249', '#091013'], ['sheet', '#0a1e26', '#090f15', '#0d1516'], ['strands', '#111a1d', '#0f1418', '#0b0d0d'], ['chart', '#709594', '#244248', '#161e1b'], ['sonar', '#0b1820', '#0a1821', '#0b1216'], ['pearls', '#081319', '#091119', '#0b1113'], ['harbour', '#9eaa9e', '#556356', '#0a1316']];
 const plates = (B) => (FILM ? JOURNEY.map(([scene, a1, a2, a3], k) => { const f = FILM.films?.[scene]; if (!f) throw new Error(`the journey needs the painting ${scene}`); const src = `${B}/film/${scene}/p.webp?v=${FILM.v}`;
   return `  <div class="plate p${k}" style="--fy:${f.fy}%;--a1:${a1};--a2:${a2};--a3:${a3}"><img ${k ? `data-src="${src}"` : `src="${src}" fetchpriority="high"`} alt="" width="716" height="1284" decoding="async"></div>`; }).join('\n') : '');

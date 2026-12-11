@@ -318,7 +318,7 @@ await proof('the home page is built from its sources: the build says site/index.
 await proof('the sources carry the areas of the Unibrain (3.32.0) and the two new doors, and the counter of tokens spared near the top', () => {
   const p = readFileSync(new URL('../homepage/src/page.html', import.meta.url), 'utf8');
   for (const x of ['href="{{B}}/savings">What it saves</a>', 'href="{{B}}/open">Every number, in public</a>', 'href="{{B}}/connect">Connect your agent</a>']) assert.ok(p.includes(x), x);
-  // (3.196) the places of the sea come from one sea chart (src/chart.js) into scene 3, the menu and the foot: the built page carries them
+  // (3.197) the places of the sea come from one sea chart (src/chart.js) into scene 3, the menu and the foot: the built page carries them
   const b0 = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8'), chart = b0.slice(b0.indexOf('id="chart"'), b0.indexOf('id="proof"'));
   for (const x of ['href="/brain/market">The verified market</a>', 'href="/brain/thinking">Thinking</a>', '>All six areas of the Unibrain</a>']) assert.ok(chart.includes(x), `scene 3: ${x}`);
   // 3.34 ("Die Reise"): the page is one journey, and every live number stands in its proof scene, the counter among them

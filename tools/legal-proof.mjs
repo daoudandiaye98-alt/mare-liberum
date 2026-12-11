@@ -325,7 +325,7 @@ await proof('the home page (site/index.html, a look of its own) carries both but
     assert.equal(r.status, 200, p); assert.equal(langIn(r.text), 'en', p);
     for (const [href, words] of LAW.en) { assert.ok(foot.includes(`<a href="${href}"><strong>${words}</strong></a>`), `${p}: the foot lacks “${words}”`); assert.equal(r.text.split(`href="${href}"`).length, 2, `${p}: ${href} once`); }
   }
-  // (3.196) the sources of the home page carry the two buttons themselves (homepage/src/page.html): the node adds no second
+  // (3.197) the sources of the home page carry the two buttons themselves (homepage/src/page.html): the node adds no second
   // pair to them, and a home page whose sources lack them still gets them from the node, once
   assert.ok(HOME['/'].body.includes('<a href="/withdraw-contract"><strong>Withdraw from contract</strong></a>'), 'the sources carry the buttons');
   const bare = { '/': { body: HOME['/'].body.replace(/<p class="foot-law">[\s\S]*?<\/p>/, ''), type: HOME['/'].type } };

@@ -177,7 +177,7 @@ if (process.env.MARE_POSEIDON_BEAT !== 'off' && (process.env.MARE_STATE || proce
 async function stop(sig) {
   if (stopping) return; stopping = true;
   // (since 3.162.3) the pulse says first that this node was asked to stop and still ran: the next one reads it (node/pulse.mjs)
-  // (since 3.196.2) and why: the signal, or the error nobody caught; the first cause stays
+  // (since 3.197) and why: the signal, or the error nobody caught; the first cause stays
   try { pulse.cause(sig); } catch {}
   try { pulse.end(); } catch {}
   const t = setTimeout(() => process.exit(0), 20000); t.unref?.();
