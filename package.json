@@ -124,6 +124,7 @@
     "proof:start": "node tools/start-proof.mjs",
     "proof:everyday": "node tools/everyday-proof.mjs",
     "proof:leancontext": "node tools/leancontext-proof.mjs",
+    "proof:consent": "node tools/consent-proof.mjs",
     "proof:returning": "node tools/returning-proof.mjs",
     "proof:trail": "node tools/trail-proof.mjs",
     "proof:recordnext": "node tools/recordnext-proof.mjs",

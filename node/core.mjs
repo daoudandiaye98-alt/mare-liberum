@@ -93,6 +93,7 @@ import { installDoc, installText, installPage } from './install.mjs';
 import { START, startDoc, startText, startPage } from './start.mjs';
 import { everydayAnswer } from './everyday.mjs';
 import { tokensAnswer } from './tokens.mjs';
+import { noteInit as consentInit, answer as consentReply, decide as consentDecide, refusal as consentRefusal, askStream as consentAsk, consentAnswer } from './consent.mjs';
 import { quotaLeft, downgradeAdvice, rescueDoc, rescuePage } from './quota.mjs';
 import { CONFIG_LINE, SOURCE_LINE, CHANNELS, noteChannel, notePaid, channelsOf, needFromBrain, noteKeyOpened, keysLastHour, feedOf, FEED_POLL, brokerFeeOf, BROKER_SHARE, noteUse, statementOf, noteStuck, stuckOf, stuckToday, noteBeacon, beaconOf, BEACON_RE, gloveOf, gloveHeaders, gloveLines, GLOVE_EXPOSE, noteFailure, failuresOf, noteCheck, sectorsOf, registryAdd, registryGo, registryOf, INVITE, inviteDoc, noteInvited, inviteRegister, inviteTick, BROKER, brokerPut, brokerOpen, brokerFind, brokerTake, OFFER72, offer72Open, offer72Price, nextByUse, monthPagesOf, HEAVY } from './orderh.mjs';
 import { createPublishers, offerOf, proofWall, PUB, domainOf } from './publishers.mjs';
@@ -6016,6 +6017,8 @@ async function handleOne(req, db, cfg = {}) {
     { const x = everydayAnswer(path, url.searchParams, { method: req.method }); if (x) return x; }
     // (since 3.205) where the tokens of AI go, and what the sea does about each (node/tokens.mjs); the tool lean.mjs is a site file
     { const x = tokensAnswer(path, base, { method: req.method, accept }); if (x) return x; }
+    // (since 3.208) Mare Consent: the three scopes, the question for each, where a chat shows it (node/consent.mjs)
+    { const x = consentAnswer(path, base, { method: req.method, accept }); if (x) return x; }
     // (since 3.194) the start: what an agent may do here without asking its person, what needs its person, what is kept, and the
     // one step that fits what it can do (node/start.mjs); HTML for people, Markdown when asked for or at /start.md, JSON at
     // /start.json. Reading it is no working session
@@ -6111,6 +6114,19 @@ async function handleOne(req, db, cfg = {}) {
         { const asked = await gate(msg); if (asked) return asked; }
         const out = []; for (const m of msg) { tallied(m); const r = await rpc(m); if (r) out.push(r); }
         return withSid(out.length ? sealed(json(out)) : fin(new Response(null, { status: 202, headers: CORS })), wk?.sid);
+      }
+      // (since 3.208) Mare Consent (node/consent.mjs): where the client can show its person a question (elicitation, declared at
+      // initialize), the person decides before the first tool and before the first sharing tool; a no stops every tool of the
+      // session. The app door stays as the directories reviewed it
+      if (!app && !ctx.readOnly && msg && typeof msg === 'object') {
+        const csid = sidOf(req.headers);
+        if (msg.method === 'initialize') consentInit(wk?.sid || csid, msg.params?.capabilities);
+        if (consentReply(csid, msg)) return new Response(null, { status: 202, headers: CORS });
+        if (msg.method === 'tools/call' && csid) {
+          const d = consentDecide(csid, lean && msg.params?.name === 'call_tool' ? msg.params?.arguments?.name : msg.params?.name);
+          if (d.act === 'refuse' || d.act === 'refuse-share') return withSid(json(consentRefusal(msg.id, 'en', d.act === 'refuse-share')), csid);
+          if (d.act === 'ask' && /text\/event-stream/.test(req.headers.get('accept') || '')) { tallied(msg); return withSid(new Response(consentAsk(csid, msg, d.scope, () => rpc(msg)), { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no', ...CORS } }), csid); }
+        }
       }
       { const asked = await gate([msg]); if (asked) return asked; }
       tallied(msg);

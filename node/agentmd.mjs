@@ -25,7 +25,7 @@ export const wantsMarkdown = (accept) => {
 // addresses ending in .md that are real documents of their own (the skill, the lessons, a brief, a site's map …; since 3.69
 // the guide for bot assistants and the deal-check skill at its short address; since 3.154 the recipe for template builders;
 // since 3.193.1 the ask-first skill at its short address)
-const OWN_MD = /^\/(skill|SKILL|learn)\.md$|^\/offers\/sample-report\.md$|^\/\.well-known\/|^\/brief\/[a-z0-9-]+\.md$|^\/site\/[^/]+\.md$|^\/for\/bots\.md$|^\/start\.md$|^\/tokens\.md$|^\/skills\/(?:deal-check|mare-liberum|ask-first|lean-context)\/SKILL\.md$|^\/read\/.+\.md$|^\/readings\.md$|^\/recipes\/gift-list\.md$/;
+const OWN_MD = /^\/(skill|SKILL|learn)\.md$|^\/offers\/sample-report\.md$|^\/\.well-known\/|^\/brief\/[a-z0-9-]+\.md$|^\/site\/[^/]+\.md$|^\/for\/bots\.md$|^\/start\.md$|^\/tokens\.md$|^\/consent\.md$|^\/skills\/(?:deal-check|mare-liberum|ask-first|lean-context)\/SKILL\.md$|^\/read\/.+\.md$|^\/readings\.md$|^\/recipes\/gift-list\.md$/;
 // the HTML page an address with .md stands for, or null (/index.md and /.md are the front page)
 export const mdTwin = (path) => {
   if (!/\.md$/.test(path) || OWN_MD.test(path)) return null;
