@@ -17,7 +17,9 @@ const HELP = `mare-liberum: ask the sea first, take the path, say how it went (f
   mare-liberum report <id> worked|failed [${FAILURE_CLASSES.join('|')}]
   mare-liberum course "<task>"            mare-liberum done <ticket> ok|failed
   mare-liberum tasks [confirm|course|price|find] [page]
-  mare-liberum setup <${HOSTS.join('|')}> [--write]`;
+  mare-liberum setup <${HOSTS.join('|')}> [--write]
+  mare-liberum run [--grep RE] [--tail N] -- <command>   mare-liberum read <url> [--max N]
+  mare-liberum ask "<task or error line>"               mare-liberum ledger`;
 
 export function writeSetup(host, dir, write) {
   const c = connect(host), out = [];
@@ -36,6 +38,8 @@ export function writeSetup(host, dir, write) {
 export async function main(argv = process.argv.slice(2), { sea = createSea({ base: process.env.MARE_BASE || undefined }), cwd = process.cwd(), print = (s) => process.stdout.write(`${s}\n`) } = {}) {
   const [cmd, ...rest] = argv, flags = new Set(rest.filter((x) => x.startsWith('--'))), args = rest.filter((x) => !x.startsWith('--'));
   const show = (x) => print(typeof x === 'string' ? x : JSON.stringify(x, null, 2));
+  // (since 3.205) the lean commands: run, read, ask, ledger (lean.mjs, one file without dependencies)
+  if (['run', 'read', 'ask', 'ledger'].includes(cmd)) { const { main: lean } = await import('./lean.mjs'); return lean(argv); }
   if (cmd === 'first') return show(await sea.first(args.join(' ')));
   if (cmd === 'report') { const [id, how, cls] = args; if (how !== 'worked' && how !== 'failed') throw new TypeError('report <id> worked|failed [class]'); return show(await sea.report(id, how === 'worked', how === 'failed' && cls ? { failureClass: cls } : {})); }
   if (cmd === 'course') return show(await sea.course(args.join(' ')));

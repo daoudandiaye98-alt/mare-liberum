@@ -80,7 +80,7 @@ await proof('skill: /skills/ask-first/SKILL.md answers with the bytes of site/as
 const CONTROLS = [
   ['brain not answered', 'node/core.mjs', "if (!app && name === 'brain') {", "if (false && name === 'brain') {"],
   ['the task lost on the way to think', 'node/core.mjs', "args = { q: String(args.q ?? args.task ?? args.query ?? args.question ?? '') }; }", "args = {}; }"],
-  ['the short skill address read as the twin of a page', 'node/agentmd.mjs', '|mare-liberum|ask-first)', '|mare-liberum)'],
+  ['the short skill address read as the twin of a page', 'node/agentmd.mjs', '|mare-liberum|ask-first|lean-context)', '|mare-liberum|lean-context)'],
   ['the Cursor link without the door', 'node/install.mjs', "cursorCfg = Buffer.from(JSON.stringify({ url })).toString('base64');", "cursorCfg = '';"],
 ];
 if (!process.argv.includes('--no-controls') && !process.env.ASKFIRST_ROOT) {
