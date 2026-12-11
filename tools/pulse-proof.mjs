@@ -16,11 +16,11 @@
 //            held; a file kept as gzip is sized from its last four bytes, exactly, without reading it
 //   end      (since 3.162.3) a node asked to stop says so in its file, every later write keeps the word; the next node reads 1
 //            after such a node, 0 after one that was killed without a word, nothing after a file older than the word
-//   why      (since 3.196.2) a node that ends says why as a number: 1 a SIGTERM, 2 a SIGINT, 3 an error nobody caught; the
+//   why      (since 3.197) a node that ends says why as a number: 1 a SIGTERM, 2 a SIGINT, 3 an error nobody caught; the
 //            first cause stays; a running node and one that was not told write none; the next node reads it, 0 after a node
 //            that said it was ending but not why, nothing after one killed without a word; the promises that failed unheard
 //            are counted since the start; serve.mjs names the cause before the end and counts each failed promise
-//   pace     (since 3.196.3) node/disk.mjs times the reading at the start and counts the copies of one UTC day with the
+//   pace     (since 3.197) node/disk.mjs times the reading at the start and counts the copies of one UTC day with the
 //            longest of them; the pulse shows them only for its own day (none today: 0 copies, no longest), nothing without a
 //            state on disk, and the minute of the UTC day at which the longest wait of the loop began (not when it ended); a
 //            new day begins without one
@@ -429,7 +429,7 @@ await proof('serve.mjs gives the node that serves its pulse, kept beside the sta
   assert.ok(sv.indexOf('const shelf = createShelf();') < sv.indexOf('const pulse = createPulse(') && sv.indexOf('const geoOf = ') < sv.indexOf('const holds = '), 'the holders exist before the pulse asks them');
   const stopAt = sv.indexOf('async function stop(sig) {'), endAt = sv.indexOf('try { pulse.end(); } catch {}', stopAt), saveAt = sv.indexOf('try { await disk?.save(); } catch {}', stopAt);
   assert.ok(stopAt > 0 && endAt > stopAt && endAt < saveAt, 'a node asked to stop says so before anything that can wait');
-  // (since 3.196.2) the stop names its cause before the end writes it; each promise that failed unheard is counted
+  // (since 3.197) the stop names its cause before the end writes it; each promise that failed unheard is counted
   const causeAt = sv.indexOf('try { pulse.cause(sig); } catch {}', stopAt); assert.ok(causeAt > stopAt && causeAt < endAt, 'the cause comes before the end');
   assert.ok(sv.includes("process.on('unhandledRejection', (e) => { try { pulse.unhandled(); } catch {} log('mare_unhandled', e?.message || String(e)); });"), 'a promise that failed unheard is counted');
   assert.ok(sv.includes("process.on('uncaughtException', (e) => { log('mare_uncaught', e?.stack || String(e)); stop('uncaughtException'); });") && sv.includes("process.on('SIGTERM', () => stop('SIGTERM')); process.on('SIGINT', () => stop('SIGINT'));"), 'the stops name the causes END_WHY knows');

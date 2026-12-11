@@ -2,7 +2,7 @@
 // stands, the field of particles (the tokens: they never disappear, every scene is made from the one before), the
 // counter, the name cut by the waterline and the dock's ring. The words fly in by CSS scroll timelines, or by an
 // IntersectionObserver where a browser has none. With motion not wanted, every scene stands still and complete.
-// (3.196, the Rat of 11 Dec) Four levers that are only show, each honest: a lantern light follows the pointer; the sparks
+// (3.197, the Rat of 11 Dec) Four levers that are only show, each honest: a lantern light follows the pointer; the sparks
 // on the water flash at yesterday's real pace of AI visits; held down, the lever of the problem lets the storm fall into
 // one line; in the sea chart a plumb line sinks through the five depths to the one being read.
 (() => {

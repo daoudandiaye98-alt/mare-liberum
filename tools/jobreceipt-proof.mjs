@@ -1,4 +1,4 @@
-// Mare Liberum · proof of what a settled job earns (since 3.198, order P5 part A of the agent economy; Seerecht S8, E11).
+// Mare Liberum · proof of what a settled job earns (since 3.197, order P5 part A of the agent economy; Seerecht S8, E11).
 // It proves, without the network:
 //   receipt  a Base transfer hash and a Stripe payment id are receipts; anything else is not, and a key is never one
 //   kept     a text that looks like a key or a secret is never kept as the proof of a public job

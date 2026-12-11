@@ -79,7 +79,7 @@ const ELSEWHERE = P(3, '1,000 m', 'snow');
 export const placeOf = (path) => { for (const [re, p] of CHART) if (re.test(path)) return p; return ELSEWHERE; };
 
 // the dive plan of the pages: the places of the sea, by depth
-// (3.196, the Rat of 11 Dec) in the order of the sea chart of the home page: five depths, five verbs (homepage/src/chart.js)
+// (3.197, the Rat of 11 Dec) in the order of the sea chart of the home page: five depths, five verbs (homepage/src/chart.js)
 const PLAN = [['/', 'Surface', 'The surface'], ['/connect', 'Enter', 'Connect your agent'], ['/use', 'Read', 'Use the sea in your agent'], ['/sites', 'Read', 'Atlas'], ['/check', 'Read', 'Check your site'], ['/routes', 'Read', 'Doors'],
   ['/mcp-servers', 'Find', 'The open index'], ['/current', 'Find', 'The current'], ['/brain', 'Remember', 'Unibrain'], ['/briefs', 'Remember', 'Briefs'], ['/works', 'Remember', 'Works'], ['/atlantis', 'Trade', 'Atlantis'], ['/earn', 'Trade', 'Earn'], ['/arena', 'Trade', 'The Arena'], ['/harbour', 'The shore', 'Harbours'], ['/yard', 'The shore', 'Shipyard']];
 // the way on: the last thing on a page is the next place of the dive, with the first line that place says. From the deepest

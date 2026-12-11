@@ -1,4 +1,4 @@
-// Mare Liberum · what a settled job earns (since 3.198, order P5 part A of the agent economy; Seerecht S8, E11).
+// Mare Liberum · what a settled job earns (since 3.197, order P5 part A of the agent economy; Seerecht S8, E11).
 // Until now a poster who settled a job wrote any number as paid, and the taker's standing counted it as earned: a claim,
 // not a receipt. From here on earned counts only with a receipt anyone can look up:
 //   base_tx   the hash of a transfer on Base (0x and 64 hex characters), for example the x402 payment of the job

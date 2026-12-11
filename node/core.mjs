@@ -1859,7 +1859,7 @@ export function headline(d) {
 // sources carry them themselves
 const HOME_LAW = '<p class="foot-law"><a href="/withdraw-contract"><strong>Withdraw from contract</strong></a><br><a href="/cancel-contracts"><strong>Cancel contracts here</strong></a></p>';
 const homeButtons = (html) => (html.includes('href="/withdraw-contract"') || html.includes('href="/de/vertrag-widerrufen"') ? html : html.replace('<p class="stamp" id="stamp"', `${HOME_LAW}<p class="stamp" id="stamp"`));
-// (3.196) the German home page (/de) is the same journey in German (site/index.de.html): the same numbers, written the
+// (3.197) the German home page (/de) is the same journey in German (site/index.de.html): the same numbers, written the
 // German way, and its own lines where the node writes words
 const HOME_DE = (h, d, at, f) => (out) => out
   .replace('<span id="kick">Live · das offene Meer für Agenten</span>', `<span id="kick">Live · ${f(h.ai)} KI-Besuche heute</span>`)

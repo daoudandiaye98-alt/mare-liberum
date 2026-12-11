@@ -31,13 +31,13 @@
 //      are and how large the largest is. A family that grows through the day without end is what the next release lets go.
 //      A family is shown only by a plain short word of the code (letters and digits) and never by one that reads like money
 //      or an address; whatever is not shown is still counted in state_families and state_names_largest.
-//   8. Why the last node ended (since 3.196.2).  On 11.12. a node started again at 07:59 with no build, no line of the watch and
+//   8. Why the last node ended (since 3.197).  On 11.12. a node started again at 07:59 with no build, no line of the watch and
 //      no start of the server, and it had said that it was ending: so it was asked to stop, or an error nobody caught ended
 //      it, and nothing told which. A node that ends now also says why, as a number (END_WHY): 1 a SIGTERM (the service was
 //      stopped or started again), 2 a SIGINT, 3 an error nobody caught. The next node reads it. The error itself stays in the
 //      node's own log: its words could hold a path or a caller, so the pulse keeps only its number. And it counts the promises
 //      that failed with nobody to hear them since the node started; those are logged and do not end the node.
-//   9. When and how often (since 3.196.3).  A copy of the state took 10 s once and 4 s the hour after; the count of one copy
+//   9. When and how often (since 3.197).  A copy of the state took 10 s once and 4 s the hour after; the count of one copy
 //      hid the slow one. The pulse now shows how many copies were written today and the longest of them, how long reading
 //      the state took when this node started, and the minute of the UTC day at which the longest wait of the loop began, so
 //      a long wait can be laid beside what the node did at that minute (a copy, the turn of the day, a build).
@@ -47,7 +47,7 @@ import { getHeapStatistics } from 'node:v8';
 import { readFileSync, writeFileSync, renameSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 
 export const PULSE = Object.freeze({ everyMs: 1000, stallMs: 5000, keepMs: 60_000, families: 6 });
-// (since 3.196.2) why a node ended, as the number its file keeps: the signal that asked it to stop, or the error nobody caught
+// (since 3.197) why a node ended, as the number its file keeps: the signal that asked it to stop, or the error nobody caught
 export const END_WHY = Object.freeze({ SIGTERM: 1, SIGINT: 2, uncaughtException: 3 });
 
 const mb = (bytes) => (Number.isFinite(bytes) && bytes >= 0 ? Math.round(bytes / 1048576) : null);
@@ -77,7 +77,7 @@ export function parsePulse(text) {
   return { at, day: j.day, heap_used_mb: whole(j.heap_used_mb), heap_limit_mb: whole(j.heap_limit_mb), stalls: whole(j.stalls) ?? 0, longest_ms: whole(j.longest_ms) ?? 0, starts: whole(j.starts) ?? 0, rss_mb: whole(j.rss_mb), buffers_mb: whole(j.buffers_mb), ended: j.ended === 1 ? 1 : j.ended === 0 ? 0 : null };
 }
 
-// (since 3.196.2) why the last node ended, from its file: 1, 2 or 3 as END_WHY says; 0 when it said it was ending but not why
+// (since 3.197) why the last node ended, from its file: 1, 2 or 3 as END_WHY says; 0 when it said it was ending but not why
 // (a file older than the word, or a number END_WHY does not know); null when it did not say it was ending, or there is no file
 export function whyOf(text) {
   const p = parsePulse(text);
@@ -111,9 +111,9 @@ export function textBytes(file) {
 // (since 3.163.1) state may also say families ({ family: names }, node/disk.mjs state().families); owners may also say entries,
 // how many answers the shelf holds
 // (since 3.197) owners may also say evicted, how many answers the shelf let go since this node started
-// (since 3.196.2) cause(sig) says why the node is ending before end() writes it: the first cause stays; unhandled() counts one
+// (since 3.197) cause(sig) says why the node is ending before end() writes it: the first cause stays; unhandled() counts one
 // promise that failed with nobody to hear it
-// (since 3.196.3) state may also say loadMs, how long reading the state took at the start, and pace, { day, saves, slowest }:
+// (since 3.197) state may also say loadMs, how long reading the state took at the start, and pace, { day, saves, slowest }:
 // how many copies were written on that UTC day and the longest of them in ms (node/disk.mjs state())
 export function createPulse({ file = null, now = Date.now, heap = getHeapStatistics, usage = () => process.memoryUsage(), state = null, owners = null, timers = true, log = () => {}, ...o } = {}) {
   const c = { ...PULSE, ...o };
@@ -124,7 +124,7 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
   const familiesNow = () => { if (!state) return familiesOf(null); try { return familiesOf((state() || {}).families, c.families); } catch { return familiesOf(null); } };
   const entriesNow = () => { if (!owners) return null; try { return whole((owners() || {}).entries); } catch { return null; } };
   const evictedNow = () => { if (!owners) return null; try { return whole((owners() || {}).evicted); } catch { return null; } };
-  // (since 3.196.3) the pace of the copies of the state, read only for the day it names, and the reading at the start
+  // (since 3.197) the pace of the copies of the state, read only for the day it names, and the reading at the start
   const paceOf = () => {
     const none = { day: null, saves: null, slowest: null, loadMs: null };
     if (!state) return none;
@@ -132,12 +132,12 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
   };
   let before = null, ended = 0;
   if (file) { try { before = parsePulse(readFileSync(file, 'utf8')); } catch {} }
-  // (since 3.196.2) why the last node ended, and why this one ends (0 until it is told), and the promises that failed unheard
+  // (since 3.197) why the last node ended, and why this one ends (0 until it is told), and the promises that failed unheard
   let beforeWhy = null, why = 0, rejections = 0;
   if (file) { try { beforeWhy = whyOf(readFileSync(file, 'utf8')); } catch {} }
   const t0 = now();
   let day = dayOf(t0), stalls = 0, longest = 0, peak = read().used ?? 0, rssPeak = outside().rss ?? 0;
-  // (since 3.196.3) when the longest wait of the day began (ms), none before the first late beat
+  // (since 3.197) when the longest wait of the day began (ms), none before the first late beat
   let longestAt = null;
   // (since 3.162.3) the buffers right after the start: what the node stands on before the first caller
   const buffersAtStart = outside().buffers;
@@ -152,7 +152,7 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
     const h = read();
     const x = outside();
     const line = JSON.stringify({ v: 1, at: new Date(t).toISOString(), day, heap_used_mb: h.used, heap_limit_mb: h.limit, stalls, longest_ms: longest, starts, rss_mb: x.rss, buffers_mb: x.buffers, ended });
-    // (since 3.196.2) only a node that says it is ending says why, and only when it was told
+    // (since 3.197) only a node that says it is ending says why, and only when it was told
     const text = ended && why ? JSON.stringify({ ...JSON.parse(line), why }) : line;
     try { writeFileSync(`${file}.tmp`, text); renameSync(`${file}.tmp`, file); kept = t; return true; } catch (e) { log('mare_pulse', e?.message); return false; }
   }
@@ -172,7 +172,7 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
 
   // (since 3.162.3) the node is asked to stop and still runs: it says so in its file, and every later write says it as well
   function end(t = now()) { ended = 1; return keep(t); }
-  // (since 3.196.2) why the node is ending, by the name of the signal or 'uncaughtException'; a name END_WHY does not know is no cause
+  // (since 3.197) why the node is ending, by the name of the signal or 'uncaughtException'; a name END_WHY does not know is no cause
   function cause(sig) { const n = END_WHY[sig]; if (n && !why) why = n; return why; }
 
   return {
@@ -201,9 +201,9 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
         shelf_entries: entriesNow(), state_families: fam.families, state_names_largest: fam.largest, ...fam.shown,
         // (since 3.197) how many answers the shelf let go since this node started: for their number, their size or their age
         shelf_evicted_since_start: evictedNow(),
-        // (since 3.196.2) why the last node ended (END_WHY; 0 said it was ending but not why), the promises that failed unheard
+        // (since 3.197) why the last node ended (END_WHY; 0 said it was ending but not why), the promises that failed unheard
         node_end_why_before_start: beforeWhy, unhandled_since_start: rejections,
-        // (since 3.196.3) the copies of the state written today and the longest of them (none today: 0 and nothing), how long
+        // (since 3.197) the copies of the state written today and the longest of them (none today: 0 and nothing), how long
         // the reading took at the start, and the minute of the UTC day (0 to 1439) at which the longest wait of the loop began
         ...((pc) => ({
           state_saves_today: state ? (pc.day === day ? pc.saves ?? 0 : 0) : null,

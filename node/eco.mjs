@@ -270,7 +270,7 @@ export function createEco(h) {
       } else if (step === 'settle') {
         if (job.by !== me.agent || !['taken', 'delivered'].includes(job.status)) throw new SeaError('FAILED_PRECONDITION', 'only the poster settles a taken or delivered job', 409);
         const ok = !(a.outcome === 'rejected' || a.accepted === false || a.accepted === 'false');
-        // (since 3.198, order P5 part A) earned counts only with a receipt anyone can look up, and one receipt counts once
+        // (since 3.197, order P5 part A) earned counts only with a receipt anyone can look up, and one receipt counts once
         const receipt = receiptOf(a.proof), used = receipt ? await kv.get(receiptKey(receipt)) : null;
         Object.assign(job, strip({ status: ok ? 'done' : 'rejected', settledAt: t, paid: num(a.paid), currency: clean(a.currency, 8)?.toUpperCase() || job.reward?.currency, proof: keptProof(clean(a.proof, 200)), note: clean(a.note, 300) }));
         const got = earnedOf({ ok, paid: job.paid, receipt, used });
