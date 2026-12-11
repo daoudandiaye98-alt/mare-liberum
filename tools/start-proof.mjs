@@ -58,7 +58,14 @@ await proof('page: /start as a page, as Markdown and as data, with the first ste
   assert.equal(k.raw_times, Math.floor(227167 / 5315)); assert.equal(k.raw_times, 42); assert.equal(k.raw_share_pct, 97.7);
   assert.match(d.calculation.raw_pages, /room for about 42 such tasks instead of 1/); assert.match(d.calculation.raw_pages, /search before it modelled/);
   assert.match(d.calculation.text_tools, /about the same as through the sea/); assert.match(d.calculation.not_promised, /not a promise/);
-  assert.match(d.say_to_your_person, /a median 5,315 tokens through it instead of over 227,167 with raw HTML pages/); assert.match(d.say_to_your_person, /mare\.test\/proof/);
+  // (since 3.201) the sentence for the person opens with the sentence for people and carries the measurement of 11 Dec 2026:
+  // the same tasks, both sides of the raw page measured that day, the text tool's range said apart, the plan formula right
+  assert.ok(d.say_to_your_person.startsWith('More from your AI plan. Less cost for everyone. '));
+  assert.match(d.say_to_your_person, /a median 1,076 tokens through it, against 170,251 for the raw page alone \(158 times\) and 2,399–7,928 with a tool that strips pages to text/); assert.match(d.say_to_your_person, /mare\.test\/start/);
+  const { LEAN, leverOf, planTimes, PITCH } = await imp('start.mjs'); const lv = leverOf();
+  assert.deepEqual([LEAN.tasks, LEAN.sea, LEAN.rawPage], [33, 1076, 170251]); assert.equal(lv.raw_times, Math.floor(170251 / 1076)); assert.deepEqual(lv.text_times, [2.2, 7.4]);
+  assert.equal(planTimes(0.9, 170251 / 1076), 9.5); assert.equal(planTimes(0.8, 2399 / 1076), 1.8); assert.match(d.calculation.your_plan, /1 \/ \(\(1 - f\) \+ f \/ k\)/); assert.match(d.calculation.power, /a model, not a meter, and an upper bound/);
+  assert.equal(d.pitch.en, PITCH.en); assert.equal(PITCH.de, 'Mehr aus deinem KI-Plan. Weniger Kosten für alle.'); assert.match(d.pitch.measured, /\/proof\/bench-2026-12-11-same\.json$/);
   assert.match(d.ask_your_person_first[0], /unless your person gave you a budget/); assert.match(d.with_a_budget.buy, /^POST https:\/\/mare\.test\/api\/buy/);
   for (const p of ['/proof', '/prices.json']) assert.equal((await call(p, { accept: 'text/html' })).status, 200, p);
   const skus = JSON.stringify((await call('/prices.json')).j?.skus || []); for (const id of ['paths_500', 'seat_30d', 'reader_credit_10k']) assert.ok(skus.includes(`"${id}"`), id);

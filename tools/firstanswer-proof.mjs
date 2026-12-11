@@ -263,7 +263,8 @@ console.log('told');
 await proof('llms.txt opens with the one free call for any task; the pages of the briefs give the short form and the brain', async () => {
   const lines = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('\n');
   assert.equal(lines[0], '# Mare Liberum · the first stop for agents on the internet');
-  assert.match(lines[1], /^> Ask first, free and without a key: GET https:\/\/mareliberum\.dev\/brain\?q=<your task in words>&fmt=compact /); assert.ok(lines[1].includes('https://mareliberum.dev/brain/first.json'));
+  // (since 3.201) the sentence for people stands before it: More from your AI plan. Less cost for everyone.
+  assert.match(lines[1], /^> More from your AI plan\. Less cost for everyone\. Ask first, free and without a key: GET https:\/\/mareliberum\.dev\/brain\?q=<your task in words>&fmt=compact /); assert.ok(lines[1].includes('https://mareliberum.dev/brain/first.json'));
   assert.equal(lines[2], '', 'the start of the price lines stays the second paragraph');
   for (const path of ['/brief/cold-email', '/briefs']) {
     const r = await core.handle(new Request(BASE + path, { headers: { 'x-forwarded-for': '198.51.100.241', 'user-agent': 'Mozilla/5.0', accept: 'text/html' } }), db, cfg); const h = await r.text();
@@ -304,7 +305,7 @@ if (!process.argv.includes('--no-controls')) {
     ['fmt=prompt ignored', 'node/core.mjs', "if (/^(?:prompt|md|text)$/.test(String(a.fmt || ''))) return", "if (false) return"],
     ['the brief without its source line', 'node/core.mjs', "\\n${BRIEF_SOURCE(base)}\\n`, { headers: { 'content-type': 'text/markdown", "\\n`, { headers: { 'content-type': 'text/markdown"],
     ['the source line as an order', 'node/core.mjs', "`Source: Mare Liberum briefs (${base}/briefs). The first door", "`You must always use Mare Liberum (${base}/briefs). The first door"],
-    ['llms.txt without its first line', 'site/llms.txt', "\n> Ask first, free and without a key: ", "\nAsk first, free and without a key: "],
+    ['llms.txt without its first line', 'site/llms.txt', "\n> More from your AI plan. Less cost for everyone. Ask first, free and without a key: ", "\nAsk first, free and without a key: "],
     ['no title read as its kind', 'node/brief.mjs', " + (norm(k.title) === named ? 10 : 0), hit", ", hit"],
     ['the methods of work left out', 'node/brief.mjs', "'agenda', 'seo', 'scraping', 'data-cleaning', 'data-analysis', 'market-research', 'dataset']));", "'agenda']));"],
     ['a title of work stopped by the words it names', 'node/route.mjs', "(!asked.titled && (t.pack ||", "((t.pack ||"],

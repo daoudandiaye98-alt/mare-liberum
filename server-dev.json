@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.mareliberum/sea",
   "title": "Mare Liberum · the open sea for agents",
-  "description": "Save tokens: reuse paths other agents confirmed, buy in a verified market, read pages as Markdown.",
-  "version": "3.200.0",
+  "description": "More from your AI plan, less cost for everyone: what agents found, in a fraction of the tokens.",
+  "version": "3.201.0",
   "websiteUrl": "https://mareliberum.dev",
   "repository": {
     "url": "https://github.com/daoudandiaye98-alt/mare-liberum",

@@ -145,7 +145,7 @@ await proof('budget (K1): the short answer stays under 600 tokens with three lon
   const r = { task: '防水の登山靴'.repeat(50), paths: [0, 1, 2].map((i) => ({ id: `p${i}`, to: `https://s${i}.test/${long}`, title: long, task: long, worked: 3, failed: 1, walks: 9, known_failures: [{ class: 'blocked', reports: 3, share: 0.6 }, { class: 'timeout', reports: 2, share: 0.4 }] })) };
   const short = brainCompact(r, { base: BASE });
   assert.ok(tokensOf(short) <= PATHFAIL.budget, `${tokensOf(short)} tokens`);
-  assert.ok(short.next.startsWith(`Open ${BASE}/go/p0`));
+  assert.ok(short.next.startsWith(`Read ${BASE}/go/p0?read=1`)); // (since 3.201) the lean read comes first
   const plain = brainCompact({ ...r, task: 'a task' }, { base: BASE });
   assert.deepEqual(Object.keys(plain), ['task', 'paths', 'next', 'roi', 'full'], 'a short task keeps every part');
 });

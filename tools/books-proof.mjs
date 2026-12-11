@@ -832,7 +832,7 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\nStanding certificate \(since 3\.199\)[^\n]*/g, '')
   // (and the official text of EU law of 3.186.2, proven by tools/firstanswer-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe official text of EU law, one article at a time \(since 3\.186\.2\)[^\n]*/g, '')
-  .replace(/\n> Ask first, free and without a key: [^\n]*\(since 3\.177\)\./g, '')
+  .replace(/\n> (?:More from your AI plan\. Less cost for everyone\. )?Ask first, free and without a key: [^\n]*\(since 3\.177\)\./g, '')
   // (and the pace of the record book of 3.170, proven by tools/book-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe pace of the record book \(since 3\.170\)[^\n]*/g, '')
   // (and the pulse of 3.162.1, proven by tools/pulse-proof.mjs: its line in llms.txt; cut first)
