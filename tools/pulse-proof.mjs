@@ -16,6 +16,10 @@
 //            held; a file kept as gzip is sized from its last four bytes, exactly, without reading it
 //   end      (since 3.162.3) a node asked to stop says so in its file, every later write keeps the word; the next node reads 1
 //            after such a node, 0 after one that was killed without a word, nothing after a file older than the word
+//   why      (since 3.196.2) a node that ends says why as a number: 1 a SIGTERM, 2 a SIGINT, 3 an error nobody caught; the
+//            first cause stays; a running node and one that was not told write none; the next node reads it, 0 after a node
+//            that said it was ending but not why, nothing after one killed without a word; the promises that failed unheard
+//            are counted since the start; serve.mjs names the cause before the end and counts each failed promise
 //   families (since 3.163.1) each copy of the state counts the names it holds by family (the part before the first colon),
 //            also those it leaves to another memory or does not write, never those that have ended; the pulse shows the six
 //            largest by a plain word of the code (never one that reads like money or an address), how many families there are,
@@ -40,7 +44,7 @@ for (const k of ['error', 'warn', 'info']) console[k] = () => {};
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
-const { createPulse, parsePulse, PULSE, textBytes, familiesOf } = await imp('pulse.mjs');
+const { createPulse, parsePulse, PULSE, textBytes, familiesOf, whyOf, END_WHY } = await imp('pulse.mjs');
 
 const MB = 1048576;
 const dir = mkdtempSync(join(tmpdir(), 'mare-pulse-'));
@@ -229,6 +233,51 @@ await proof('after a node killed without a word the next reads 0; after a file o
   assert.equal(parsePulse(JSON.stringify({ v: 1, at: '2026-12-09T08:10:00.000Z', day: '2026-12-09', ended: 'yes' })).ended, null, 'a word for the number reads as nothing');
 });
 
+console.log('why');
+await proof('a node that ends says why: the signal, or the error nobody caught; the next node reads it; the first cause stays', async () => {
+  for (const [sig, n] of [['SIGTERM', 1], ['SIGINT', 2], ['uncaughtException', 3]]) {
+    const file = join(dir, `w-${sig}.json`), c = clock('2026-12-11T06:58:00Z');
+    const a = createPulse({ file, now: c.now, heap: heapOf(900).heap, timers: false }); c.go(1000 + 60_000); a.beat();
+    assert.equal(a.cause(sig), n); assert.equal(a.end(), true);
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).why, n, `${sig} is kept as ${n}`);
+    c.go(5000); const b = createPulse({ file, now: c.now, heap: heapOf(650).heap, timers: false }).counts();
+    assert.equal(b.node_end_said_before_start, 1); assert.equal(b.node_end_why_before_start, n, `the next node reads ${n} after ${sig}`);
+  }
+  const file = join(dir, 'w-first.json'), c = clock('2026-12-11T06:58:00Z'), a = createPulse({ file, now: c.now, heap: heapOf(900).heap, timers: false });
+  a.cause('SIGTERM'); assert.equal(a.cause('uncaughtException'), 1, 'an error while stopping does not hide the signal'); a.end();
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).why, 1); assert.equal(a.cause('SIGHUP'), 1);
+  const u = createPulse({ file: join(dir, 'w-none.json'), now: c.now, heap: heapOf(900).heap, timers: false }); assert.equal(u.cause('SIGHUP'), 0, 'a name END_WHY does not know is no cause');
+  assert.deepEqual(END_WHY, { SIGTERM: 1, SIGINT: 2, uncaughtException: 3 });
+});
+await proof('a running node and one that was not told write no why; a cause waits for the end before it is written', async () => {
+  const file = join(dir, 'w-run.json'), c = clock('2026-12-11T07:00:00Z'), a = createPulse({ file, now: c.now, heap: heapOf(900).heap, timers: false });
+  a.cause('SIGTERM'); c.go(1000 + 60_000); a.beat();
+  const j = JSON.parse(readFileSync(file, 'utf8')); assert.equal(j.ended, 0); assert.ok(!('why' in j), 'a running node says no why');
+  assert.deepEqual(Object.keys(j), ['v', 'at', 'day', 'heap_used_mb', 'heap_limit_mb', 'stalls', 'longest_ms', 'starts', 'rss_mb', 'buffers_mb', 'ended']);
+  const f2 = join(dir, 'w-untold.json'), b = createPulse({ file: f2, now: c.now, heap: heapOf(900).heap, timers: false }); b.end();
+  const k = JSON.parse(readFileSync(f2, 'utf8')); assert.equal(k.ended, 1); assert.ok(!('why' in k), 'an end with no cause says no why');
+  c.go(5000); assert.equal(createPulse({ file: f2, now: c.now, heap: heapOf(650).heap, timers: false }).counts().node_end_why_before_start, 0, 'said it was ending, not why: 0');
+});
+await proof('a killed node, an old file, no file read no why; a why the code does not know reads 0', async () => {
+  const c = clock('2026-12-11T07:00:00Z'), file = join(dir, 'w-killed.json'), a = createPulse({ file, now: c.now, heap: heapOf(900).heap, timers: false });
+  a.cause('SIGTERM'); c.go(1000 + 60_000); a.beat();
+  c.go(5000); assert.equal(createPulse({ file, now: c.now, heap: heapOf(650).heap, timers: false }).counts().node_end_why_before_start, null, 'killed without a word: nothing');
+  assert.equal(createPulse({ now: c.now, heap: heapOf(650).heap, timers: false }).counts().node_end_why_before_start, null, 'no file: nothing');
+  const base = { v: 1, at: '2026-12-11T06:59:00.000Z', day: '2026-12-11', heap_used_mb: 893, heap_limit_mb: 2096, stalls: 0, longest_ms: 3492, starts: 1, rss_mb: 2106, buffers_mb: 540 };
+  assert.equal(whyOf(JSON.stringify(base)), null, 'a file older than the word');
+  assert.equal(whyOf(JSON.stringify({ ...base, ended: 0, why: 1 })), null, 'a why from a node that did not say it was ending');
+  assert.equal(whyOf(JSON.stringify({ ...base, ended: 1 })), 0);
+  assert.equal(whyOf(JSON.stringify({ ...base, ended: 1, why: 9 })), 0, 'a number END_WHY does not know');
+  assert.equal(whyOf(JSON.stringify({ ...base, ended: 1, why: 'SIGTERM' })), 0, 'a word for the number');
+  assert.equal(whyOf(JSON.stringify({ ...base, ended: 1, why: 3 })), 3);
+  assert.equal(whyOf('not json'), null); assert.equal(whyOf(JSON.stringify({ ...base, v: 2, ended: 1, why: 1 })), null);
+});
+await proof('the promises that failed unheard are counted since the start; a new node begins at nothing', async () => {
+  const file = join(dir, 'w-unh.json'), c = clock('2026-12-11T07:00:00Z'), a = createPulse({ file, now: c.now, heap: heapOf(900).heap, timers: false });
+  assert.equal(a.counts().unhandled_since_start, 0); a.unhandled(); a.unhandled(); assert.equal(a.unhandled(), 3); assert.equal(a.counts().unhandled_since_start, 3);
+  c.go(1000 + 60_000); a.beat(); c.go(5000); assert.equal(createPulse({ file, now: c.now, heap: heapOf(650).heap, timers: false }).counts().unhandled_since_start, 0);
+});
+
 console.log('families');
 await proof('node/disk.mjs: each copy counts the names it holds by family: also skipped and short-lived ones, never ended ones', async () => {
   const { diskKv } = await imp('disk.mjs'), c = clock('2026-12-09T12:00:00Z'), f = join(dir, 'fam', 'sea.ndjson');
@@ -330,6 +379,10 @@ await proof('serve.mjs gives the node that serves its pulse, kept beside the sta
   assert.ok(sv.indexOf('const shelf = createShelf();') < sv.indexOf('const pulse = createPulse(') && sv.indexOf('const geoOf = ') < sv.indexOf('const holds = '), 'the holders exist before the pulse asks them');
   const stopAt = sv.indexOf('async function stop(sig) {'), endAt = sv.indexOf('try { pulse.end(); } catch {}', stopAt), saveAt = sv.indexOf('try { await disk?.save(); } catch {}', stopAt);
   assert.ok(stopAt > 0 && endAt > stopAt && endAt < saveAt, 'a node asked to stop says so before anything that can wait');
+  // (since 3.196.2) the stop names its cause before the end writes it; each promise that failed unheard is counted
+  const causeAt = sv.indexOf('try { pulse.cause(sig); } catch {}', stopAt); assert.ok(causeAt > stopAt && causeAt < endAt, 'the cause comes before the end');
+  assert.ok(sv.includes("process.on('unhandledRejection', (e) => { try { pulse.unhandled(); } catch {} log('mare_unhandled', e?.message || String(e)); });"), 'a promise that failed unheard is counted');
+  assert.ok(sv.includes("process.on('uncaughtException', (e) => { log('mare_uncaught', e?.stack || String(e)); stop('uncaughtException'); });") && sv.includes("process.on('SIGTERM', () => stop('SIGTERM')); process.on('SIGINT', () => stop('SIGINT'));"), 'the stops name the causes END_WHY knows');
   assert.ok(sv.indexOf('const disk = ') > 0 && sv.indexOf('const disk = ') < sv.indexOf('const pulse = createPulse('), 'the state on disk exists before the pulse reads it');
   assert.ok(/const out = await handle\(request, db, \{[^}]*\bledger, pulse, /.test(sv), 'handle gets the pulse');
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')); assert.equal(pkg.scripts['proof:pulse'], 'node tools/pulse-proof.mjs');
@@ -384,6 +437,16 @@ if (!process.argv.includes('--no-controls')) {
     ['the shelf\'s answers not read', 'node/pulse.mjs', 'return whole((owners() || {}).entries);', 'return null;'],
     ['the answers the shelf let go not read', 'node/pulse.mjs', 'return whole((owners() || {}).evicted);', 'return null;'],
     ['the answers the shelf let go read as the answers it holds', 'node/pulse.mjs', 'return whole((owners() || {}).evicted);', 'return whole((owners() || {}).entries);'],
+    ['the cause never written', 'node/pulse.mjs', 'const text = ended && why ? JSON.stringify({ ...JSON.parse(line), why }) : line;', 'const text = line;'],
+    ['a running node writes its cause', 'node/pulse.mjs', 'const text = ended && why ?', 'const text = why ?'],
+    ['a later cause hides the first', 'node/pulse.mjs', 'if (n && !why) why = n;', 'if (n) why = n;'],
+    ['an error reads as a signal', 'node/pulse.mjs', 'uncaughtException: 3 });', 'uncaughtException: 1 });'],
+    ['the why of the last node not read', 'node/pulse.mjs', 'node_end_why_before_start: beforeWhy,', 'node_end_why_before_start: null,'],
+    ['a killed node reads as untold', 'node/pulse.mjs', 'if (!p || p.ended !== 1) return null;', 'if (!p) return null;'],
+    ['any number reads as a why', 'node/pulse.mjs', 'return Object.values(END_WHY).includes(j.why) ? j.why : 0;', 'return Number.isInteger(j.why) ? j.why : 0;'],
+    ['a failed promise not counted', 'node/pulse.mjs', 'unhandled() { rejections++; return rejections; },', 'unhandled() { return rejections; },'],
+    ['serve.mjs: the stop names no cause', 'serve.mjs', '  try { pulse.cause(sig); } catch {}\n', ''],
+    ['serve.mjs: a failed promise not counted', 'serve.mjs', 'try { pulse.unhandled(); } catch {} ', ''],
     ['serve.mjs keeps no file', 'serve.mjs', "file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null", 'file: null'],
   ];
   for (const [name, f, from, to] of CONTROLS) {

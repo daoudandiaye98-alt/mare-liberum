@@ -177,6 +177,8 @@ if (process.env.MARE_POSEIDON_BEAT !== 'off' && (process.env.MARE_STATE || proce
 async function stop(sig) {
   if (stopping) return; stopping = true;
   // (since 3.162.3) the pulse says first that this node was asked to stop and still ran: the next one reads it (node/pulse.mjs)
+  // (since 3.196.2) and why: the signal, or the error nobody caught; the first cause stays
+  try { pulse.cause(sig); } catch {}
   try { pulse.end(); } catch {}
   const t = setTimeout(() => process.exit(0), 20000); t.unref?.();
   try { await disk?.save(); } catch {}
@@ -191,5 +193,5 @@ async function stop(sig) {
   process.exit(0);
 }
 process.on('SIGTERM', () => stop('SIGTERM')); process.on('SIGINT', () => stop('SIGINT'));
-process.on('unhandledRejection', (e) => log('mare_unhandled', e?.message || String(e)));
+process.on('unhandledRejection', (e) => { try { pulse.unhandled(); } catch {} log('mare_unhandled', e?.message || String(e)); });
 process.on('uncaughtException', (e) => { log('mare_uncaught', e?.stack || String(e)); stop('uncaughtException'); });
