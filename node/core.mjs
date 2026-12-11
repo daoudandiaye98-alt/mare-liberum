@@ -3486,6 +3486,8 @@ async function handleOne(req, db, cfg = {}) {
     // also names the reading skill lean-web-reading (one file in two places: skills/ and site/), so that an installer that reads
     // this domain (npx skills add https://mareliberum.dev) finds it beside the resident skill
     const SKILLS_AT = '/.well-known/agent-skills/';
+    // a description in the front matter may be a quoted YAML string (needed when it carries ": "): give the text, not the quotes
+    const yamlLine = (v) => { const t = String(v).trim(); if (/^".*"$/.test(t)) { try { return JSON.parse(t); } catch {} } if (/^'.*'$/.test(t)) return t.slice(1, -1).replace(/''/g, "'"); return t; };
     if (path === `${SKILLS_AT}index.json` || (path.startsWith(SKILLS_AT) && path.endsWith('/SKILL.md'))) {
       const list = [];
       // (since 3.193) the ask-first skill stands first: one free GET to the brain before a web search (one file in two places:
@@ -3503,7 +3505,7 @@ async function handleOne(req, db, cfg = {}) {
         const skills = [];
         for (const [name, md, fallback] of list) {
           const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(md)))].map((x) => x.toString(16).padStart(2, '0')).join('');
-          skills.push({ name, type: 'skill-md', description: (md.match(/^description:\s*(.+)$/m)?.[1] || fallback).slice(0, 1024), url: `${base}${SKILLS_AT}${name}/SKILL.md`, digest: `sha256:${hex}` });
+          skills.push({ name, type: 'skill-md', description: yamlLine(md.match(/^description:\s*(.+)$/m)?.[1] || fallback).slice(0, 1024), url: `${base}${SKILLS_AT}${name}/SKILL.md`, digest: `sha256:${hex}` });
         }
         return json({ $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json', skills }, 200, cached);
       }
