@@ -830,6 +830,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\nJobs with a test and a checker \(since 3\.198\)[^\n]*/g, '')
   // (and the standing certificate of 3.199, proven by tools/standingcert-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nStanding certificate \(since 3\.199\)[^\n]*/g, '')
+  // (and the charter, key, failure classes and mandate of shipyard agents of 3.201, proven by tools/yard-proof.mjs: its line in llms.txt; cut first)
+  .replace(/\nShipyard agents keep the sea charter \(since 3\.201\)[^\n]*/g, '')
   // (and the official text of EU law of 3.186.2, proven by tools/firstanswer-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe official text of EU law, one article at a time \(since 3\.186\.2\)[^\n]*/g, '')
   .replace(/\n> Ask first, free and without a key: [^\n]*\(since 3\.177\)\./g, '')
