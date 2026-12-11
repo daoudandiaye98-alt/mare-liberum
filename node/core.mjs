@@ -91,6 +91,7 @@ import { tokensOf as tokensFor } from './engine.mjs';
 import { CARD_PACKS, cardPackOf, cardPackPaid, linkOf, RESCUE, PROOF, nextBestOf, quotaLeftTypical, readerOffer, readerBuyLine, districtOf, promoOpen, KANZLEI_PROMO, PARTNER, partnerTerms, monetizationOf, ownerInviteOf, volumeTable } from './shop.mjs';
 import { installDoc, installText, installPage } from './install.mjs';
 import { START, startDoc, startText, startPage } from './start.mjs';
+import { everydayAnswer } from './everyday.mjs';
 import { quotaLeft, downgradeAdvice, rescueDoc, rescuePage } from './quota.mjs';
 import { CONFIG_LINE, SOURCE_LINE, CHANNELS, noteChannel, notePaid, channelsOf, needFromBrain, noteKeyOpened, keysLastHour, feedOf, FEED_POLL, brokerFeeOf, BROKER_SHARE, noteUse, statementOf, noteStuck, stuckOf, stuckToday, noteBeacon, beaconOf, BEACON_RE, gloveOf, gloveHeaders, gloveLines, GLOVE_EXPOSE, noteFailure, failuresOf, noteCheck, sectorsOf, registryAdd, registryGo, registryOf, INVITE, inviteDoc, noteInvited, inviteRegister, inviteTick, BROKER, brokerPut, brokerOpen, brokerFind, brokerTake, OFFER72, offer72Open, offer72Price, nextByUse, monthPagesOf, HEAVY } from './orderh.mjs';
 import { createPublishers, offerOf, proofWall, PUB, domainOf } from './publishers.mjs';
@@ -5971,6 +5972,8 @@ async function handleOne(req, db, cfg = {}) {
     }, 200, { 'cache-control': 'public, max-age=3600', ...CORS });
     // (since 3.107) a resident's new pass: the old one stops at once, the id, the card and the listing stay
     if (path === '/repass' && req.method === 'POST') return json(await sea.repass(await args()), 200, { 'cache-control': 'no-store', ...CORS });
+    // (since 3.197) everyday answers the sea gives itself (node/everyday.mjs): the time of a place, an IBAN checked; no session
+    { const x = everydayAnswer(path, url.searchParams, { method: req.method }); if (x) return x; }
     // (since 3.194) the start: what an agent may do here without asking its person, what needs its person, what is kept, and the
     // one step that fits what it can do (node/start.mjs); HTML for people, Markdown when asked for or at /start.md, JSON at
     // /start.json. Reading it is no working session

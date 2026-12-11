@@ -6,6 +6,7 @@
 // sea's own server in turn, and carries what agents reported after using it. A door that works rises for every agent
 // after; a door that fails sinks. This is the pathway idea at the level where it carries over: kind of task → place.
 import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER, SEA_EXACT } from './doors.mjs';
+import { timePlaceOf, ibanIn, eolOf, repoNameOf } from './everyday.mjs';
 import { BANGS } from './bangs-data.mjs';
 import { langInfo } from './lexicon.mjs';
 import { workOf, leadsWithMake } from './brief.mjs';
@@ -116,6 +117,12 @@ const LANG_HINT = Object.entries({
 const hintLang = (words) => { let best = null, n = 0, tie = false; for (const [l, set] of LANG_HINT) { let c = 0; for (const w of words) if (set.has(w)) c++; if (c > n) { best = l; n = c; tie = false; } else if (c && c === n) tie = true; } return n && !tie ? best : null; };
 // (since 3.182) the countries agents name most, in English and German, with their two-letter codes
 const COUNTRY_NAMES = [['germany|deutschland', 'DE'], ['austria|österreich', 'AT'], ['switzerland|schweiz', 'CH'], ['france|frankreich', 'FR'], ['spain|spanien', 'ES'], ['italy|italien', 'IT'], ['netherlands|niederlande|holland', 'NL'], ['belgium|belgien', 'BE'], ['poland|polen', 'PL'], ['portugal', 'PT'], ['sweden|schweden', 'SE'], ['norway|norwegen', 'NO'], ['denmark|dänemark', 'DK'], ['finland|finnland', 'FI'], ['ireland|irland', 'IE'], ['united kingdom|great britain|england|großbritannien', 'GB'], ['united states|usa|vereinigte staaten', 'US'], ['canada|kanada', 'CA'], ['mexico|mexiko', 'MX'], ['brazil|brasilien', 'BR'], ['argentina|argentinien', 'AR'], ['australia|australien', 'AU'], ['new zealand|neuseeland', 'NZ'], ['japan', 'JP'], ['south korea|südkorea', 'KR'], ['china', 'CN'], ['india|indien', 'IN'], ['turkey|türkei', 'TR'], ['greece|griechenland', 'GR'], ['czech republic|czechia|tschechien', 'CZ'], ['hungary|ungarn', 'HU'], ['romania|rumänien', 'RO'], ['south africa|südafrika', 'ZA'], ['egypt|ägypten', 'EG'], ['nigeria', 'NG'], ['senegal', 'SN'], ['morocco|marokko', 'MA'], ['ukraine', 'UA']].map(([w, c]) => [new RegExp(`(?<![\\p{L}])(?:${w})(?![\\p{L}])`, 'u'), c]);
+// (since 3.197) currencies by their names, for a rate between two of them (node/route.mjs readTask)
+const CUR_NAMES = Object.freeze([
+  [/(?<![\p{L}])(?:us[ -]?dollars?|american dollars?|dollars?|us-dollar)(?![\p{L}])/iu, 'USD'], [/(?<![\p{L}])(?:euros?)(?![\p{L}])/iu, 'EUR'],
+  [/(?<![\p{L}])(?:british pounds?|pounds? sterling|pfund|pounds?)(?![\p{L}])/iu, 'GBP'], [/(?<![\p{L}])(?:japanese yen|yen)(?![\p{L}])/iu, 'JPY'],
+  [/(?<![\p{L}])(?:swiss francs?|franken|schweizer franken)(?![\p{L}])/iu, 'CHF'], [/(?<![\p{L}])(?:yuan|renminbi)(?![\p{L}])/iu, 'CNY'],
+]);
 export function readTask(q) {
   const text = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 400), low = text.toLowerCase();
   const raw = tokens(text), words = raw.map(norm).filter(Boolean), set = new Set(words);
@@ -126,6 +133,10 @@ export function readTask(q) {
   // currency codes: written in capitals anywhere, or the common ones in small letters when the task is about money
   const upC = (text.match(/\b[A-Z]{3}\b/g) || []).filter((c) => CUR.has(c)), lowC = (low.match(/\b(eur|usd|gbp|jpy|chf|cny|cad|aud)\b/g) || []).map((c) => c.toUpperCase());
   const curs = [...new Set([...upC, ...(upC.length || lowC.length >= 2 || /exchange|wechselkurs|umrechn|currency|währung|taux de change|tipo de cambio|cambio/.test(low) ? lowC : [])])];
+  // (since 3.197) two currencies said by their names ("euro to us dollar", "Euro in Dollar") count as codes too, in the order
+  // they stand; one name alone stays a word (a budget "under 500 euros" is read below)
+  const curNamed = CUR_NAMES.map(([re, c]) => { const m = re.exec(low); return m ? [m.index, c] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]).map(([, c]) => c);
+  if (curs.length < 2 && new Set([...curs, ...curNamed]).size >= 2) for (const c of curNamed) if (!curs.includes(c)) curs.push(c);
   const cur = curs[0], cur2 = curs[1];
   const cc = (text.match(/\b[A-Z]{2}\b/g) || []).find((c) => Object.values(LANG_COUNTRY).includes(c) || ['GB', 'AT', 'CH', 'CA', 'AU', 'MX', 'AR', 'PT', 'BE', 'IE', 'NZ', 'ZA'].includes(c));
   // an amount of money as a limit ("under 100 EUR", "bis 50 €", "for $30") says someone wants to buy
@@ -307,6 +318,8 @@ const BUY_SPEC = /(?<![\p{L}\p{N}])(?:size|größe|taille|talla|eu|us|uk)\s?\d{1
 // a framework said with its .js ending is published under its short name (next.js is next); chart.js keeps its name
 const JS_NAMES = { 'next.js': 'next', 'nextjs': 'next', 'vue.js': 'vue', 'vuejs': 'vue', 'react.js': 'react', 'reactjs': 'react', 'express.js': 'express', 'expressjs': 'express', 'nuxt.js': 'nuxt', 'three.js': 'three', 'd3.js': 'd3', 'node.js': '', 'nodejs': '' };
 const HOLIDAYS = /(?<![\p{L}])(?:public holidays?|holidays?|bank holidays?|feiertage?|gesetzliche feiertage|jours fériés|días festivos)(?![\p{L}])/iu;
+const WEATHER_ASK = /(?<![\p{L}])(?:weather|wetter|wettervorhersage|météo|meteo)(?![\p{L}])/iu;
+const RATE_ASK = /(?<![\p{L}])(?:exchange rate|exchange|rate|rates|kurs|wechselkurs|convert|conversion|umrechn\p{L}*|currency|währung|taux de change|tipo de cambio)(?![\p{L}])/iu;
 const BOOKING = /\b(?:book|reserve|buche|buchen|reservier\w*)\s+(?:me\s+)?(?:a|an|the|my|our|einen|eine|ein)?\s*(?:cheap\s+|direct\s+)?(?:flights?|hotels?|rooms?|tickets?|trains?|train tickets?|car|rental car|flug|flüge|zimmer|bahnticket|zugticket)\b/i;
 export function exactOf(t) {
   const out = [], low = String(t?.low || t?.text || '').toLowerCase(), text = String(t?.text || '');
@@ -321,7 +334,8 @@ export function exactOf(t) {
   const shortTask = (t?.words || low.split(/\s+/)).length <= 5;
   if (SHOP_TRUST.test(low) && (SHOP_WORDS.test(low) || (t?.domains || []).length || (shortTask && SHOP_SHORT.test(low)))) out.push({ id: 'sea-course', score: 15.5 });
   // two currencies and nothing else to do: the rate between them ("usd to jpy")
-  if (t?.cur && t?.cur2 && shortTask) out.push({ id: 'frankfurter', score: 15 });
+  // (since 3.197) or a longer task that says it wants the rate ("exchange rate euro to us dollar today")
+  if (t?.cur && t?.cur2 && (shortTask || RATE_ASK.test(low))) out.push({ id: 'frankfurter', score: 15 });
   if (BUY_SPEC.test(low) && !t?.cur2) out.push({ id: 'sea-decide', score: 15 });
   if (HANDOFF.test(low)) out.push({ id: 'sea-capsule', score: 15.5 });
   // (since 3.182) public holidays of a named country (Nager.Date, for the year the task names); an LEI (GLEIF); to book a
@@ -330,6 +344,13 @@ export function exactOf(t) {
   if (HOLIDAYS.test(low) && t?.cc) out.push({ id: 'holidays', score: 15 });
   if (/\bLEI\b/.test(text) || /\blegal entity identifier\b/i.test(text)) out.push({ id: 'gleif', score: 15 });
   if (BOOKING.test(low)) out.push({ id: 'sea-index', score: 15 });
+  // (since 3.197) everyday asks that an A/B run of 11.12. found without an exact door (node/everyday.mjs): the time of a place
+  // (the clock of the node), an IBAN to check (checked by the sea, no network), the support cycles of a runtime or a system
+  // (endoflife.date), a repository named without its owner (GitHub, by name, most stars first)
+  const at = timePlaceOf(text); if (at) out.push({ id: 'sea-time', value: encodeURIComponent(at), score: 16 });
+  const ib = ibanIn(text); if (ib) out.push({ id: 'sea-iban', value: ib, score: 16 });
+  const eol = eolOf(low, said); if (eol) out.push({ id: 'exact-eol', value: eol.slug, score: eol.score });
+  const rn = g ? null : repoNameOf(text); if (rn) out.push({ id: 'exact-github-name', value: rn, score: 15.6 });
   // the law of the European Union named by its name (GDPR, DSGVO, an EU regulation or directive): EUR-Lex
   // (since 3.187, order V1 of the council) EUR-Lex shows agents a bot wall (202 without a body); where the live record has shut
   // it, the EU law of a task falls to Wikipedia, never to the rules of the US government
@@ -426,7 +447,8 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   // it. Never for an address, a CVE, an error message, a package, or a task about agents, tools or buying
   // nor for a question about a weakness ("sql injection"). A task that opens with the verb ("write a product description for a
   // candle", "write a README for my library") is work even where its words name a thing to buy, a package or a tool
-  const lookup = t.urls.length || t.domains.length || t.cve || t.error || /(?<![\p{L}\p{N}])(?:cve|vulnerabilit\p{L}*|exploits?|injection|sicherheitslücke\p{L}*)(?![\p{L}\p{N}])/iu.test(t.low);
+  // (since 3.197) the weather is a lookup too: its forecast is no financial model to build
+  const lookup = t.urls.length || t.domains.length || t.cve || t.error || /(?<![\p{L}\p{N}])(?:cve|vulnerabilit\p{L}*|exploits?|injection|sicherheitslücke\p{L}*)(?![\p{L}\p{N}])/iu.test(t.low) || WEATHER_ASK.test(t.low);
   // (since 3.178) a request that is the very title of a kind of work ("Publish a dataset") asks for that brief whatever its words name
   const asked = lookup ? null : workOf(t.text);
   const work = !asked || (!asked.titled && (t.pack || tops.some((tp) => tp.id === 'agents' || tp.id === 'shopping')) && !leadsWithMake(t.text)) ? null : asked;

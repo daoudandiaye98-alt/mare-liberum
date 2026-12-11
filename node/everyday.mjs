@@ -1,0 +1,134 @@
+// Mare Liberum · everyday answers the sea gives itself (since 3.197): two asks agents bring every day where no free door
+// without a key answered well. A leaf: imports nothing from the sea, keeps nothing, needs no network.
+//   GET /time?q=<city or IANA zone>   the local time of a city now: zone, local time, UTC offset, from the clock of the node
+//   GET /iban?q=<IBAN>                 whether an IBAN is well formed: country, length, the check digits (ISO 13616, mod 97)
+// They answer the first doors of the brain for "current time in Tokyo" and "validate the IBAN DE89…" (node/route.mjs exactOf);
+// timePlaceOf, ibanIn, eolOf and repoNameOf read those asks, and the support cycles of a runtime and a repository named
+// without its owner, out of a task for the router.
+// An IBAN that passes is well formed, nothing more: the answer says that it does not show the account exists or whose it is.
+
+// cities that are not the name of their zone (the IANA list names one city per zone)
+const CITY_ZONE = Object.freeze({
+  'cologne': 'Europe/Berlin', 'köln': 'Europe/Berlin', 'koln': 'Europe/Berlin', 'munich': 'Europe/Berlin', 'münchen': 'Europe/Berlin', 'hamburg': 'Europe/Berlin', 'frankfurt': 'Europe/Berlin', 'düsseldorf': 'Europe/Berlin', 'stuttgart': 'Europe/Berlin', 'germany': 'Europe/Berlin', 'deutschland': 'Europe/Berlin',
+  'beijing': 'Asia/Shanghai', 'peking': 'Asia/Shanghai', 'shenzhen': 'Asia/Shanghai', 'guangzhou': 'Asia/Shanghai', 'china': 'Asia/Shanghai',
+  'delhi': 'Asia/Kolkata', 'new delhi': 'Asia/Kolkata', 'mumbai': 'Asia/Kolkata', 'bangalore': 'Asia/Kolkata', 'bengaluru': 'Asia/Kolkata', 'india': 'Asia/Kolkata',
+  'osaka': 'Asia/Tokyo', 'kyoto': 'Asia/Tokyo', 'japan': 'Asia/Tokyo',
+  'san francisco': 'America/Los_Angeles', 'seattle': 'America/Los_Angeles', 'san diego': 'America/Los_Angeles', 'las vegas': 'America/Los_Angeles',
+  'washington': 'America/New_York', 'washington dc': 'America/New_York', 'boston': 'America/New_York', 'miami': 'America/New_York', 'atlanta': 'America/New_York', 'philadelphia': 'America/New_York', 'nyc': 'America/New_York',
+  'dallas': 'America/Chicago', 'houston': 'America/Chicago', 'austin': 'America/Chicago',
+  'rio de janeiro': 'America/Sao_Paulo', 'são paulo': 'America/Sao_Paulo',
+  'milan': 'Europe/Rome', 'milano': 'Europe/Rome', 'barcelona': 'Europe/Madrid', 'geneva': 'Europe/Zurich', 'genf': 'Europe/Zurich', 'zürich': 'Europe/Zurich',
+  'wien': 'Europe/Vienna', 'rom': 'Europe/Rome', 'prag': 'Europe/Prague', 'warschau': 'Europe/Warsaw', 'moskau': 'Europe/Moscow', 'lissabon': 'Europe/Lisbon',
+  'st petersburg': 'Europe/Moscow', 'saint petersburg': 'Europe/Moscow', 'abu dhabi': 'Asia/Dubai', 'tel aviv': 'Asia/Jerusalem', 'hanoi': 'Asia/Bangkok', 'utc': 'UTC', 'gmt': 'UTC',
+});
+
+const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[?!.]+$/, '');
+let ZONES = null;
+const zones = () => (ZONES ||= new Map((typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []).flatMap((z) => {
+  const last = z.split('/').pop().replace(/_/g, ' ').toLowerCase(); return [[z.toLowerCase(), z], [last, z]];
+})));
+
+export function zoneOf(q) {
+  const s = norm(q).replace(/^(?:the\s+)?(?:current\s+|local\s+)?(?:time|uhrzeit)\s+(?:in|at|for)\s+/, '');
+  if (!s || s.length > 60) return null;
+  if (Object.hasOwn(CITY_ZONE, s)) return CITY_ZONE[s];
+  const z = zones(); if (z.has(s)) return z.get(s);
+  const words = s.replace(/,.*$/, '').trim(); if (Object.hasOwn(CITY_ZONE, words)) return CITY_ZONE[words];
+  return z.get(words) || null;
+}
+
+export function timeOf(q, now = new Date()) {
+  const zone = zoneOf(q);
+  if (!zone) return { status: 404, error: 'unknown place', q: String(q || '').slice(0, 80), hint: 'name a city (Tokyo, New York, Cologne) or an IANA zone such as Europe/Berlin' };
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', weekday: 'long', timeZoneName: 'longOffset' }).formatToParts(now).map((p) => [p.type, p.value]));
+  const offset = (parts.timeZoneName || 'GMT').replace(/^GMT$/, 'GMT+00:00').replace(/^GMT/, '');
+  return { status: 200, place: String(q || '').trim().slice(0, 80), zone, local: `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`, weekday: parts.weekday, utc_offset: offset, utc: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), source: 'the clock of the Mare Liberum node with the IANA time zone database of its runtime' };
+}
+
+// ISO 13616 lengths of the IBAN by country (the IBAN registry of SWIFT)
+export const IBAN_LENGTH = Object.freeze({ AD: 24, AE: 23, AL: 28, AT: 20, AZ: 28, BA: 20, BE: 16, BG: 22, BH: 22, BR: 29, BY: 28, CH: 21, CR: 22, CY: 28, CZ: 24, DE: 22, DK: 18, DO: 28, EE: 20, EG: 29, ES: 24, FI: 18, FO: 18, FR: 27, GB: 22, GE: 22, GI: 23, GL: 18, GR: 27, GT: 28, HR: 21, HU: 28, IE: 22, IL: 23, IQ: 23, IS: 26, IT: 27, JO: 30, KW: 30, KZ: 20, LB: 28, LC: 32, LI: 21, LT: 20, LU: 20, LV: 21, LY: 25, MC: 27, MD: 24, ME: 22, MK: 19, MR: 27, MT: 31, MU: 30, NL: 18, NO: 15, PK: 24, PL: 28, PS: 29, PT: 25, QA: 29, RO: 24, RS: 22, SA: 24, SC: 31, SE: 24, SI: 19, SK: 24, SM: 27, ST: 25, SV: 28, TL: 23, TN: 24, TR: 26, UA: 29, VA: 22, VG: 24, XK: 20 });
+export const IBAN_RE = /\b([A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{1,4}){3,8})\b/;
+
+export function ibanOf(q) {
+  const raw = String(q || '').slice(0, 80), s = raw.toUpperCase().replace(/[\s-]/g, '');
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(s)) return { status: 400, error: 'not an IBAN', hint: 'two letters, two check digits, then the account part, e.g. DE89 3704 0044 0532 0130 00' };
+  const country = s.slice(0, 2), want = IBAN_LENGTH[country] || null, lengthOk = want ? s.length === want : null;
+  let rem = 0; for (const ch of s.slice(4) + s.slice(0, 4)) { const v = /\d/.test(ch) ? ch : String(ch.charCodeAt(0) - 55); for (const d of v) rem = (rem * 10 + Number(d)) % 97; }
+  const checksumOk = rem === 1, valid = checksumOk && lengthOk !== false && want !== null;
+  const de = country === 'DE' && valid ? { bank_code: s.slice(4, 12), account: s.slice(12) } : {};
+  return { status: 200, iban: s.replace(/(.{4})/g, '$1 ').trim(), valid, country, length: s.length, length_expected: want, checksum_ok: checksumOk, ...de,
+    note: valid ? 'well formed: the check digits and the length are right. This does not show that the account exists, or whose it is.' : want === null ? 'the country code is not one that uses IBANs' : !lengthOk ? `the length is wrong for ${country}: ${s.length} instead of ${want}` : 'the check digits are wrong: a typing error is likely',
+    method: 'ISO 13616: move the first four characters to the end, letters to numbers (A=10 … Z=35), the number mod 97 must be 1' };
+}
+
+// the door: one answer for GET or HEAD of /time and /iban (and their .json), or null for any other path
+export function everydayAnswer(path, params, { method = 'GET', now = new Date() } = {}) {
+  const p = path.replace(/\.json$/, '');
+  if (p !== '/time' && p !== '/iban') return null;
+  if (method !== 'GET' && method !== 'HEAD') return new Response(JSON.stringify({ error: 'GET only' }), { status: 405, headers: { 'content-type': 'application/json; charset=utf-8', allow: 'GET, HEAD' } });
+  const q = params.get('q') || params.get(p === '/time' ? 'city' : 'iban') || '';
+  const body = p === '/time' ? timeOf(q, now) : ibanOf(q), status = body.status; delete body.status;
+  return new Response(method === 'HEAD' ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': p === '/time' ? 'no-store' : 'public, max-age=86400', 'access-control-allow-origin': '*' } });
+}
+
+// ---- reading the ask out of a task (node/route.mjs exactOf). Each reads only the start or a strict shape, never a guess.
+const TIME_ASK = [
+  /^(?:what(?:'s| is)\s+)?(?:the\s+)?(?:current\s+|local\s+|exact\s+)?time\s+(?:is it\s+)?(?:now\s+|right now\s+)?(?:in|at)\s+(.+)$/i,
+  /^what\s+time\s+is\s+it\s+(?:now\s+|right now\s+)?in\s+(.+)$/i,
+  /^(?:die\s+)?(?:aktuelle\s+)?uhrzeit\s+in\s+(.+)$/i, /^wie\s+spät\s+ist\s+es\s+(?:jetzt\s+)?in\s+(.+)$/i,
+  /^(?:the\s+)?(?:time\s?zone|zeitzone)\s+(?:of|in|for|von)\s+(.+)$/i,
+];
+export function timePlaceOf(text) {
+  const s = String(text || '').trim().replace(/[?!.]+$/, '');
+  for (const re of TIME_ASK) {
+    const m = re.exec(s); if (!m) continue;
+    const place = m[1].replace(/\s+(?:now|right now|today|currently|jetzt|gerade)$/i, '').trim();
+    if (place.split(/\s+/).length <= 4 && zoneOf(place)) return place;
+  }
+  return null;
+}
+// an IBAN in the task: the strict shape of a known country (its exact length), or any IBAN-like string where the task says IBAN
+export function ibanIn(text) {
+  const t = String(text || ''), said = /(?<![\p{L}])iban(?![\p{L}])/iu.test(t);
+  for (const m of t.toUpperCase().matchAll(/(?<![A-Z0-9])([A-Z]{2}\d{2}(?: ?[A-Z0-9]{1,4}){3,8})(?![A-Z0-9])/g)) {
+    const want = IBAN_LENGTH[m[1].slice(0, 2)], parts = m[1].split(' ');
+    // written in groups, the IBAN ends where its length is reached ("DE89 3704 … 00 valid"): the next word is not part of it
+    let s = ''; for (const p of parts) { s += p; if (want && s.length >= want) break; }
+    if (want && (s.length === want || (said && s.length >= 15 && s.length <= 34))) return s;
+  }
+  return null;
+}
+// runtimes, systems and frameworks by the names agents use, to their slug on endoflife.date (all checked on its product list,
+// 11.12.2026); java has several vendors there and stays out
+export const EOL_ALIASES = Object.freeze({
+  'node': 'nodejs', 'node.js': 'nodejs', 'nodejs': 'nodejs', 'python': 'python', 'ubuntu': 'ubuntu', 'debian': 'debian', 'php': 'php', 'ruby': 'ruby',
+  'go': 'go', 'golang': 'go', 'postgres': 'postgresql', 'postgresql': 'postgresql', 'mysql': 'mysql', 'mariadb': 'mariadb', 'sqlite': 'sqlite',
+  'django': 'django', 'angular': 'angular', 'kubernetes': 'kubernetes', 'k8s': 'kubernetes', 'nginx': 'nginx', 'redis': 'redis', 'mongodb': 'mongodb',
+  '.net': 'dotnet', 'dotnet': 'dotnet', 'laravel': 'laravel', 'rails': 'rails', 'electron': 'electron', 'react': 'react', 'vue': 'vue', 'vue.js': 'vue',
+  'windows': 'windows', 'macos': 'macos', 'android': 'android', 'ios': 'ios', 'iphone': 'iphone', 'next.js': 'nextjs', 'nextjs': 'nextjs',
+  'alpine': 'alpine-linux', 'deno': 'deno', 'bun': 'bun', 'kotlin': 'kotlin', 'rust': 'rust', 'perl': 'perl', 'centos': 'centos', 'fedora': 'fedora',
+  'rhel': 'rhel', 'symfony': 'symfony', 'wordpress': 'wordpress', 'drupal': 'drupal', 'tomcat': 'tomcat', 'jquery': 'jquery', 'bootstrap': 'bootstrap',
+  'firefox': 'firefox', 'chrome': 'chrome', 'docker': 'docker-engine', 'elasticsearch': 'elasticsearch', 'terraform': 'terraform', 'nuxt': 'nuxt', 'svelte': 'svelte',
+});
+const EOL_TWO = Object.freeze({ 'spring boot': 'spring-boot', 'ruby on rails': 'rails', 'red hat': 'rhel', 'red hat enterprise linux': 'rhel' });
+const EOL_WORDS = /(?<![\p{L}])(?:lts|end of life|end-of-life|eol|supported until|support until|supported versions?|release cycles?|support ends?|still supported)(?![\p{L}])/iu;
+// a runtime or a system said with the words of its support cycle (16), or asked for its latest version where the name is no
+// package (15.5: python, node, ubuntu, windows …, the names the router never reads as a package)
+export function eolOf(low, versionOf = '') {
+  const s = String(low || '').toLowerCase(), words = s.split(/[\s,;:!?()"']+/).map((w) => w.replace(/^\.(?!net)|\.$/g, '')).filter(Boolean);
+  const two = Object.keys(EOL_TWO).find((k) => s.includes(k));
+  const slug = two ? EOL_TWO[two] : (words.map((w) => EOL_ALIASES[w] || (/^\d/.test(w) ? null : EOL_ALIASES[w.replace(/[\d.]+$/, '')])).find(Boolean) || null);
+  if (!slug) return null;
+  if (EOL_WORDS.test(s)) return { slug, score: 16 };
+  const v = String(versionOf || '').toLowerCase();
+  if (v && ['python', 'node', 'nodejs', 'node.js', 'ubuntu', 'windows', 'macos', 'android', 'ios', 'chrome', 'firefox'].includes(v) && EOL_ALIASES[v] === slug) return { slug, score: 15.5 };
+  return null;
+}
+// a repository named without its owner ("the github repository of fastapi", "the readme of the react repository")
+const REPO_STOP = new Set(['the', 'a', 'an', 'my', 'this', 'that', 'our', 'your', 'his', 'her', 'their', 'its', 'github', 'git', 'new', 'private', 'public', 'code', 'source', 'open', 'same', 'whole', 'any', 'some', 'which', 'what', 'one', 'and', 'or', 'of', 'for', 'to', 'in']);
+export function repoNameOf(text) {
+  const s = String(text || '').replace(/https?:\/\/\S+/g, ' ');
+  const cands = [...s.matchAll(/(?<![\w.\/-])(?:github\s+)?(?:repo|repository)\s+(?:of|for)\s+(?:the\s+)?([A-Za-z0-9][A-Za-z0-9._-]{0,99})(?![\w\/-])/gi), ...s.matchAll(/(?<![\w.\/-])([A-Za-z0-9][A-Za-z0-9._-]{0,99})\s+(?:github\s+)?(?:repo|repository)(?![\p{L}])/giu)];
+  for (const m of cands) { const n = m[1].replace(/[.]+$/, ''); if (n && !REPO_STOP.has(n.toLowerCase()) && !/^\d+$/.test(n)) return n; }
+  return null;
+}

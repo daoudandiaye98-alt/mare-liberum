@@ -58,7 +58,8 @@ await proof('a value goes into an exact address only after its own pattern; odd 
     for (const d of plan(q).doors.filter((x) => x.id.startsWith('exact-'))) assert.match(d.to, SAFE, `${q}: ${d.to}`);
   }
   assert.deepEqual(exactOf(readTask('latest version of the app')), []);
-  assert.deepEqual(exactOf(readTask('what is the latest version of node.js')), [], 'node.js is a runtime, not a package');
+  // node.js is a runtime, not a package; since 3.197 its latest version opens its release cycles (endoflife.date) instead
+  assert.deepEqual(exactOf(readTask('what is the latest version of node.js')), [{ id: 'exact-eol', value: 'nodejs', score: 15.5 }], 'node.js is a runtime, not a package');
   assert.deepEqual(exactOf(readTask('pip latest version of numpy')).map((x) => [x.id, x.value]), [['exact-pypi', 'numpy']]);
   assert.deepEqual(exactOf(readTask('latest version of Express.js')).map((x) => [x.id, x.value]), [['exact-npm', 'express']]);
   assert.deepEqual(exactOf(readTask('see example.com/path on github')).filter((x) => x.id === 'exact-github'), [], 'a domain is no owner');
