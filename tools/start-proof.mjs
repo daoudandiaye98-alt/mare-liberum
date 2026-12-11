@@ -68,6 +68,7 @@ await proof('page: /start as a page, as Markdown and as data, with the first ste
   assert.equal(d.pitch.en, PITCH.en); assert.equal(PITCH.de, 'Mehr aus deinem KI-Plan. Weniger Kosten für alle.'); assert.match(d.pitch.measured, /\/proof\/bench-2026-12-11-same\.json$/);
   assert.match(d.ask_your_person_first[0], /unless your person gave you a budget/); assert.match(d.with_a_budget.buy, /^POST https:\/\/mare\.test\/api\/buy/);
   for (const p of ['/proof', '/prices.json']) assert.equal((await call(p, { accept: 'text/html' })).status, 200, p);
+  { const m = await call('/proof/bench-2026-12-11-same.json'); assert.equal(m.status, 200); assert.equal(m.j?.summary?.seaMedian, LEAN.sea); assert.equal(m.j?.summary?.rawPageMedian, LEAN.rawPage); } // (since 3.201.1) the measurement the numbers come from is served
   const skus = JSON.stringify((await call('/prices.json')).j?.skus || []); for (const id of ['paths_500', 'seat_30d', 'reader_credit_10k']) assert.ok(skus.includes(`"${id}"`), id);
   const hd = await call('/start.md', { method: 'HEAD' }); assert.equal(hd.status, 200); assert.equal(hd.text, '');
 });

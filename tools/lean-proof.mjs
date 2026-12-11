@@ -251,6 +251,16 @@ await proof('fmt=compact: the confirmed pathways (at most three, strongest first
   assert.equal(short.next, `Read ${BASE}/go/${p1.id}?read=1 (the page as Markdown, a fraction of its raw tokens; the walk is counted and makes the path stronger; ${BASE}/go/${p1.id} opens the page itself). After use say how it went: ${BASE}/rate/${p1.id}?worked=1 or ?worked=0.`);
   assert.equal(short.full, `${BASE}/brain?q=trail%20running%20shoes`);
 });
+// (since 3.201.1) the read link leads to the page read lean through the reader, also when the way onward is a /via/ address;
+// the plain go link still leads where it led; both count the walk
+await proof('read first: /go/<id>?read=1 leads to the page through the reader, /go/<id> to the page itself, both counted', async () => {
+  const before = (await call(`/brain?q=${enc('trail running shoes')}`)).j?.paths?.find((p) => p.id === p1.id)?.walks ?? 0;
+  const r = await call(`/go/${p1.id}?read=1`); assert.equal(r.status, 302); const loc = r.headers.get('location');
+  assert.ok(loc.startsWith(`${BASE}/r/https://harbour-sports.dev/products/trail-glider-3`), loc);
+  const g = await call(`/go/${p1.id}`); assert.equal(g.status, 302); assert.ok(!g.headers.get('location').includes('/r/'), g.headers.get('location'));
+  const after = (await call(`/brain?q=${enc('trail running shoes')}`)).j?.paths?.find((p) => p.id === p1.id)?.walks ?? 0;
+  assert.ok(after >= before + 2, `${before} -> ${after}`);
+});
 await proof('the short answer stays under its ceiling: with three pathways at most 1,600 characters (400 tokens at 4 characters a token); in the committed run of the branch every short answer counted 400 tokens or fewer', () => {
   const chars = JSON.stringify(short).length; assert.ok(chars <= 1600, `${chars} characters`);
   const L = loadLean({ fresh: true }), all = (L?.tasks || []).filter((t) => t.brainCompact?.tokens);
