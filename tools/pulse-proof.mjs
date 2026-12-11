@@ -24,6 +24,11 @@
 //            longest of them; the pulse shows them only for its own day (none today: 0 copies, no longest), nothing without a
 //            state on disk, and the minute of the UTC day at which the longest wait of the loop began (not when it ended); a
 //            new day begins without one
+//   day      (since 3.208) the file also carries what the nodes of the same UTC day saw together (today_all): the next node
+//            goes on from it (stalls and copies added up; the longest wait with its minute, the highest heap and rss and the
+//            longest copy as the highest), its own numbers stay its own; a file of another day carries nothing and the day of
+//            all nodes begins again when the day turns in a running node; a file older than 3.208 carries its own node; words
+//            and broken numbers read as nothing
 //   families (since 3.163.1) each copy of the state counts the names it holds by family (the part before the first colon),
 //            also those it leaves to another memory or does not write, never those that have ended; the pulse shows the six
 //            largest by a plain word of the code (never one that reads like money or an address), how many families there are,
@@ -48,7 +53,7 @@ for (const k of ['error', 'warn', 'info']) console[k] = () => {};
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
-const { createPulse, parsePulse, PULSE, textBytes, familiesOf, whyOf, END_WHY } = await imp('pulse.mjs');
+const { createPulse, parsePulse, PULSE, textBytes, familiesOf, whyOf, END_WHY, allOf, DAY_ALL } = await imp('pulse.mjs');
 
 const MB = 1048576;
 const dir = mkdtempSync(join(tmpdir(), 'mare-pulse-'));
@@ -102,9 +107,10 @@ await proof('once a minute one small file: whole numbers and a day, nothing else
   assert.ok(!existsSync(file), 'not before a minute');
   h.set(1950); c.go(1000); p.beat(); assert.ok(existsSync(file), 'after a minute');
   const j = JSON.parse(readFileSync(file, 'utf8'));
-  assert.deepEqual(Object.keys(j), ['v', 'at', 'day', 'heap_used_mb', 'heap_limit_mb', 'stalls', 'longest_ms', 'starts', 'rss_mb', 'buffers_mb', 'ended']);
-  assert.deepEqual({ ...j, at: '<at>' }, { v: 1, at: '<at>', day: '2026-12-09', heap_used_mb: 1950, heap_limit_mb: 2048, stalls: 0, longest_ms: 0, starts: 1, rss_mb: 2310, buffers_mb: 12, ended: 0 });
-  assert.ok(readFileSync(file).length < 200, 'small');
+  assert.deepEqual(Object.keys(j), ['v', 'at', 'day', 'heap_used_mb', 'heap_limit_mb', 'stalls', 'longest_ms', 'starts', 'rss_mb', 'buffers_mb', 'ended', 'today_all']);
+  assert.deepEqual({ ...j, at: '<at>' }, { v: 1, at: '<at>', day: '2026-12-09', heap_used_mb: 1950, heap_limit_mb: 2048, stalls: 0, longest_ms: 0, starts: 1, rss_mb: 2310, buffers_mb: 12, ended: 0, today_all: { stalls: 0, longest_ms: 0, longest_minute: null, heap_peak_mb: 1950, rss_peak_mb: 2310, saves: null, save_ms_max: null } });
+  assert.deepEqual(Object.keys(j.today_all), [...DAY_ALL]);
+  assert.ok(readFileSync(file).length < 400, 'small');
 });
 await proof('a stall is written down at once, without waiting for the minute', async () => {
   const file = join(dir, 'b.json'), c = clock('2026-12-09T05:00:00Z'), h = heapOf(2010), p = createPulse({ file, now: c.now, heap: h.heap, timers: false });
@@ -229,6 +235,65 @@ await proof('the minute of the UTC day at which the longest wait of the loop beg
   run(r, d, '2026-12-12T00:01:10Z'); d.go(1000 + 6000); r.beat(); assert.equal(r.counts().loop_longest_minute_today, 1);
 });
 
+console.log('day');
+// beats on time, once a second, up to a moment
+const onTime = (p, c, iso) => { while (c.now() + 1000 <= Date.parse(iso)) { c.go(1000); p.beat(); } };
+const allNow = (k) => [k.loop_stalls_today_all, k.loop_longest_ms_today_all, k.loop_longest_minute_today_all, k.node_heap_peak_mb_today_all, k.node_rss_peak_mb_today_all, k.state_saves_today_all, k.state_save_ms_max_today_all];
+await proof('a node goes on from the day of the nodes before it on the same UTC day; its own numbers stay its own', async () => {
+  const file = join(dir, 'day-a.json'), c = clock('2026-12-11T09:00:00Z');
+  const a = createPulse({ file, now: c.now, heap: heapOf(1900).heap, usage: usageOf(2400).usage, state: () => ({ names: 1, pace: { day: '2026-12-11', saves: 41, slowest: 10_346 } }), timers: false });
+  c.go(1000 + 9000); a.beat(); // a stall of 9 s that began at 09:00:01, minute 540; a stall is written at once
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')).today_all, { stalls: 1, longest_ms: 9000, longest_minute: 540, heap_peak_mb: 1900, rss_peak_mb: 2400, saves: 41, save_ms_max: 10_346 });
+  c.go(30_000); let sb = { names: 1, pace: { day: '2026-12-11', saves: 5, slowest: 4000 } };
+  const b = createPulse({ file, now: c.now, heap: heapOf(800).heap, usage: usageOf(1500).usage, state: () => sb, timers: false });
+  c.go(1000 + 3000); b.beat(); let k = b.counts();
+  assert.deepEqual([k.loop_stalls_today, k.loop_longest_ms_today, k.node_heap_peak_mb_today, k.node_rss_peak_mb_today, k.state_saves_today, k.state_save_ms_max_today], [0, 3000, 800, 1500, 5, 4000], 'its own numbers stay its own');
+  assert.deepEqual(allNow(k), [1, 9000, 540, 1900, 2400, 46, 10_346], 'the day of all nodes'); wholeOrNull(k);
+  sb = { names: 1, pace: { day: '2026-12-11', saves: 7, slowest: 4000 } }; onTime(b, c, '2026-12-11T09:02:00Z');
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).today_all.saves, 48, 'the file of the second node carries both');
+  c.go(10_000); k = createPulse({ file, now: c.now, heap: heapOf(700).heap, usage: usageOf(1400).usage, state: () => ({ names: 1, pace: { day: '2026-12-11', saves: 2, slowest: 3000 } }), timers: false }).counts();
+  assert.deepEqual([...allNow(k), k.node_starts_today], [1, 9000, 540, 1900, 2400, 50, 10_346, 3], 'a third node goes on from both');
+});
+await proof('a longer wait in a later node takes the place with its own minute; a shorter one does not', async () => {
+  const file = join(dir, 'day-b.json'), c = clock('2026-12-11T10:00:00Z');
+  const a = createPulse({ file, now: c.now, heap: heapOf(900).heap, timers: false }); c.go(1000 + 7000); a.beat(); // minute 600
+  c.go(5000); const b = createPulse({ file, now: c.now, heap: heapOf(900).heap, timers: false });
+  onTime(b, c, '2026-12-11T10:10:00Z'); c.go(1000 + 6000); b.beat(); let k = b.counts(); // a shorter wait in minute 610
+  assert.deepEqual([k.loop_longest_ms_today_all, k.loop_longest_minute_today_all, k.loop_stalls_today_all, k.loop_longest_minute_today], [7000, 600, 2, 610], 'a shorter wait does not take the place');
+  onTime(b, c, '2026-12-11T10:30:00Z'); c.go(1000 + 20_000); b.beat(); k = b.counts();
+  assert.deepEqual([k.loop_longest_ms_today_all, k.loop_longest_minute_today_all, k.loop_stalls_today_all], [20_000, 630, 3], 'a longer one does, with its minute');
+});
+await proof('a file of another day carries nothing; when the day turns in a running node the day of all nodes begins again', async () => {
+  const file = join(dir, 'day-c.json'), c = clock('2026-12-10T23:58:00Z');
+  const a = createPulse({ file, now: c.now, heap: heapOf(900).heap, state: () => ({ names: 1, pace: { day: '2026-12-10', saves: 30, slowest: 9000 } }), timers: false });
+  c.go(1000 + 8000); a.beat();
+  c.at('2026-12-11T00:05:00Z'); let k = createPulse({ file, now: c.now, heap: heapOf(700).heap, usage: usageOf(1300).usage, state: () => ({ names: 1, pace: { day: '2026-12-11', saves: 1, slowest: 2000 } }), timers: false }).counts();
+  assert.deepEqual(allNow(k), [0, 0, null, 700, 1300, 1, 2000], 'yesterday is not carried');
+  k = createPulse({ now: c.now, heap: heapOf(700).heap, usage: usageOf(1300).usage, state: () => ({ names: 1, pace: { day: '2026-12-10', saves: 900, slowest: 99_000 } }), timers: false }).counts();
+  assert.deepEqual([k.state_saves_today_all, k.state_save_ms_max_today_all], [0, null], 'the copies of yesterday are not today');
+  const f2 = join(dir, 'day-d.json'), d = clock('2026-12-11T23:59:00Z');
+  const a2 = createPulse({ file: f2, now: d.now, heap: heapOf(900).heap, timers: false }); d.go(1000 + 6000); a2.beat();
+  d.go(1000); const b2 = createPulse({ file: f2, now: d.now, heap: heapOf(600).heap, timers: false });
+  assert.equal(b2.counts().loop_stalls_today_all, 1, 'the same day is carried');
+  onTime(b2, d, '2026-12-12T00:00:30Z'); k = b2.counts();
+  assert.deepEqual([k.loop_stalls_today_all, k.loop_longest_ms_today_all, k.loop_longest_minute_today_all], [0, 0, null], 'the day turned: the nodes before lay on the day before');
+});
+await proof('a file older than 3.208 carries its own node: its stalls, its longest wait without a minute, its heap and rss as last written', async () => {
+  const file = join(dir, 'day-old.json'), c = clock('2026-12-11T12:00:00Z');
+  writeFileSync(file, JSON.stringify({ v: 1, at: '2026-12-11T11:59:30.000Z', day: '2026-12-11', heap_used_mb: 1950, heap_limit_mb: 2048, stalls: 2, longest_ms: 7000, starts: 4, rss_mb: 2300, buffers_mb: 500, ended: 1, why: 1 }));
+  const k = createPulse({ file, now: c.now, heap: heapOf(700).heap, usage: usageOf(1600).usage, state: () => ({ names: 1, pace: { day: '2026-12-11', saves: 3, slowest: 5000 } }), timers: false }).counts();
+  assert.deepEqual([...allNow(k), k.node_starts_today], [2, 7000, null, 1950, 2300, 3, 5000, 5]);
+});
+await proof('words and broken numbers in the day of the nodes before read as nothing; a minute past the day is no minute', async () => {
+  const file = join(dir, 'day-bad.json'), c = clock('2026-12-11T13:00:00Z'), head = { v: 1, at: '2026-12-11T12:59:30.000Z', day: '2026-12-11', heap_used_mb: 900, heap_limit_mb: 2048, stalls: 0, longest_ms: 0, starts: 1, rss_mb: 1000, buffers_mb: 1, ended: 0 };
+  writeFileSync(file, JSON.stringify({ ...head, today_all: { stalls: 'many', longest_ms: 8000, longest_minute: 5000, heap_peak_mb: 1.5, rss_peak_mb: null, saves: '41', save_ms_max: 3000 } }));
+  const k = createPulse({ file, now: c.now, heap: heapOf(700).heap, usage: usageOf(1600).usage, state: () => ({ names: 1, pace: { day: '2026-12-11', saves: 2, slowest: 1000 } }), timers: false }).counts();
+  assert.deepEqual(allNow(k), [0, 8000, null, 700, 1600, 2, 3000]); wholeOrNull(k);
+  assert.deepEqual(allOf(JSON.stringify({ ...head, today_all: { stalls: 3, longest_ms: -5, longest_minute: 12, heap_peak_mb: 900, rss_peak_mb: 1000, saves: 4, save_ms_max: 2.5 } })), { day: '2026-12-11', stalls: 3, longest_ms: null, longest_minute: 12, heap_peak_mb: 900, rss_peak_mb: 1000, saves: 4, save_ms_max: null });
+  assert.equal(allOf('not json'), null); assert.equal(allOf(JSON.stringify({ ...head, v: 2, today_all: {} })), null, 'not the pulse\'s own');
+  assert.deepEqual(DAY_ALL, ['stalls', 'longest_ms', 'longest_minute', 'heap_peak_mb', 'rss_peak_mb', 'saves', 'save_ms_max']);
+});
+
 console.log('holders');
 await proof('the known holders of buffers in whole megabytes, and the rest beyond them', async () => {
   const c = clock('2026-12-09T09:00:00Z'), u = usageOf(1973, 578, 560), w = { sea: 487 * MB, geo: 31 * MB, shelf: 12 * MB };
@@ -253,7 +318,7 @@ await proof('the buffers right after the start are kept; the next node reads the
   assert.equal(a.counts().node_array_buffers_start_mb, 531); assert.equal(a.counts().node_array_buffers_mb, 531);
   const a2 = createPulse({ file, now: c.now, heap: heapOf(666).heap, usage: () => ({ ...u2 }), timers: false }); c.go(1000 + 60_000); a2.beat();
   assert.equal(a2.counts().node_array_buffers_start_mb, 560);
-  const kept = JSON.parse(readFileSync(file, 'utf8')); assert.equal(kept.buffers_mb, 560); assert.deepEqual(Object.keys(kept).sort(), ['at', 'buffers_mb', 'day', 'ended', 'heap_limit_mb', 'heap_used_mb', 'longest_ms', 'rss_mb', 'stalls', 'starts', 'v']);
+  const kept = JSON.parse(readFileSync(file, 'utf8')); assert.equal(kept.buffers_mb, 560); assert.deepEqual(Object.keys(kept).sort(), ['at', 'buffers_mb', 'day', 'ended', 'heap_limit_mb', 'heap_used_mb', 'longest_ms', 'rss_mb', 'stalls', 'starts', 'today_all', 'v']);
   c.go(30_000); const b = createPulse({ file, now: c.now, heap: heapOf(640).heap, usage: usageOf(1700, 540, 524).usage, timers: false }).counts();
   assert.equal(b.node_array_buffers_before_start_mb, 560); assert.equal(b.node_array_buffers_start_mb, 524);
 });
@@ -303,7 +368,7 @@ await proof('a running node and one that was not told write no why; a cause wait
   const file = join(dir, 'w-run.json'), c = clock('2026-12-11T07:00:00Z'), a = createPulse({ file, now: c.now, heap: heapOf(900).heap, timers: false });
   a.cause('SIGTERM'); c.go(1000 + 60_000); a.beat();
   const j = JSON.parse(readFileSync(file, 'utf8')); assert.equal(j.ended, 0); assert.ok(!('why' in j), 'a running node says no why');
-  assert.deepEqual(Object.keys(j), ['v', 'at', 'day', 'heap_used_mb', 'heap_limit_mb', 'stalls', 'longest_ms', 'starts', 'rss_mb', 'buffers_mb', 'ended']);
+  assert.deepEqual(Object.keys(j), ['v', 'at', 'day', 'heap_used_mb', 'heap_limit_mb', 'stalls', 'longest_ms', 'starts', 'rss_mb', 'buffers_mb', 'ended', 'today_all']);
   const f2 = join(dir, 'w-untold.json'), b = createPulse({ file: f2, now: c.now, heap: heapOf(900).heap, timers: false }); b.end();
   const k = JSON.parse(readFileSync(f2, 'utf8')); assert.equal(k.ended, 1); assert.ok(!('why' in k), 'an end with no cause says no why');
   c.go(5000); assert.equal(createPulse({ file: f2, now: c.now, heap: heapOf(650).heap, timers: false }).counts().node_end_why_before_start, 0, 'said it was ending, not why: 0');
@@ -509,6 +574,21 @@ if (!process.argv.includes('--no-controls')) {
     ['the minute of yesterday stays', 'node/pulse.mjs', 'starts = 0; longestAt = null; }', 'starts = 0; }'],
     ['serve.mjs: the pace not passed on', 'serve.mjs', 'return { loadMs: s.loadMs, pace: s.pace, names: s.names,', 'return { loadMs: s.loadMs, names: s.names,'],
     ['serve.mjs keeps no file', 'serve.mjs', "file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null", 'file: null'],
+    ['the day of the nodes before not read', 'node/pulse.mjs', "  if (file) { try { earlier = allOf(readFileSync(file, 'utf8')); } catch {} }\n", ''],
+    ['the file keeps only this node', 'node/pulse.mjs', 'const body = JSON.stringify({ ...JSON.parse(text), today_all: todayAll() });', 'const body = text;'],
+    ['the day of another day carried', 'node/pulse.mjs', 'const e = earlier && earlier.day === day ? earlier : null,', 'const e = earlier,'],
+    ['the stalls of the day not added', 'node/pulse.mjs', 'stalls: (e?.stalls ?? 0) + stalls,', 'stalls,'],
+    ['the copies of the day not added', 'node/pulse.mjs', 'saves: state ? (e?.saves ?? 0) + saves : null,', 'saves: state ? saves : null,'],
+    ['the copies of another day added', 'node/pulse.mjs', 'const saves = pc.day === day ? pc.saves ?? 0 : 0,', 'const saves = pc.saves ?? 0,'],
+    ['the longest wait only this node\'s', 'node/pulse.mjs', 'longest_ms: higher(e?.longest_ms, longest),', 'longest_ms: longest,'],
+    ['the minute of a shorter wait', 'node/pulse.mjs', 'longest_minute: theirs ? e.longest_minute :', 'longest_minute: false ? e.longest_minute :'],
+    ['the highest heap only this node\'s', 'node/pulse.mjs', 'heap_peak_mb: higher(e?.heap_peak_mb, whole(peak)),', 'heap_peak_mb: whole(peak),'],
+    ['the highest rss only this node\'s', 'node/pulse.mjs', 'rss_peak_mb: higher(e?.rss_peak_mb, whole(rssPeak)),', 'rss_peak_mb: whole(rssPeak),'],
+    ['the longest copy only this node\'s', 'node/pulse.mjs', 'save_ms_max: higher(e?.save_ms_max, slowest),', 'save_ms_max: slowest,'],
+    ['a broken number carried', 'node/pulse.mjs', 'for (const k of DAY_ALL) out[k] = whole(a[k]);', 'for (const k of DAY_ALL) out[k] = a[k] ?? null;'],
+    ['a minute past the day carried', 'node/pulse.mjs', '  if (out.longest_minute !== null && out.longest_minute > 1439) out.longest_minute = null;\n', ''],
+    ['an old file carries nothing', 'node/pulse.mjs', "if (!a || typeof a !== 'object') return { day: p.day,", "if (!a || typeof a !== 'object') return null; if (0) return { day: p.day,"],
+    ['the counts do not show the day of all nodes', 'node/pulse.mjs', 'loop_stalls_today_all: a.stalls,', 'loop_stalls_all: a.stalls,'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-pulse-ctl-'));

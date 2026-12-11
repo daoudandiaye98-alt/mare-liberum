@@ -41,6 +41,14 @@
 //      hid the slow one. The pulse now shows how many copies were written today and the longest of them, how long reading
 //      the state took when this node started, and the minute of the UTC day at which the longest wait of the loop began, so
 //      a long wait can be laid beside what the node did at that minute (a copy, the turn of the day, a build).
+//  10. The whole day (since 3.208).  On 11.12. the node started 16 times before 20:00, once for each build, and each start
+//      began the numbers of the day again: the longest copy of the state and the longest wait of the loop were only those of
+//      the last node, so a slow copy an hour before was gone. The file the pulse keeps now also carries what the nodes of
+//      the same UTC day saw together (today_all): the stalls and the copies added up, the longest wait (and its minute), the
+//      highest heap and rss and the longest copy as the highest of them. The next node of that day reads it and goes on from
+//      there; a file of another day carries nothing. These are at least what happened: a node that is killed loses its last
+//      minute. The numbers of the node itself stay as they were (..._today, ..._since_start), the day of all nodes stands
+//      beside them as ..._today_all.
 // Everything here is a whole number about the node itself: no caller, no address, no path, no key. This leaf imports nothing
 // of the sea.
 import { getHeapStatistics } from 'node:v8';
@@ -84,6 +92,22 @@ export function whyOf(text) {
   if (!p || p.ended !== 1) return null;
   const j = JSON.parse(text);
   return Object.values(END_WHY).includes(j.why) ? j.why : 0;
+}
+
+// (since 3.208) what the nodes of one UTC day saw together, as the file of the last node carries it (today_all)
+export const DAY_ALL = Object.freeze(['stalls', 'longest_ms', 'longest_minute', 'heap_peak_mb', 'rss_peak_mb', 'saves', 'save_ms_max']);
+
+// (since 3.208) the day of the nodes before this one, from the last node's file: { day, ...DAY_ALL } with whole numbers or
+// nothing; a minute of the day lies between 0 and 1439. A file older than 3.208 holds only its own node: its stalls, its
+// longest wait (no minute), its heap and rss as it last wrote them, no copies. null when the file is not the pulse's own.
+export function allOf(text) {
+  const p = parsePulse(text); if (!p) return null;
+  const a = JSON.parse(text).today_all;
+  if (!a || typeof a !== 'object') return { day: p.day, stalls: p.stalls, longest_ms: p.longest_ms, longest_minute: null, heap_peak_mb: p.heap_used_mb, rss_peak_mb: p.rss_mb, saves: null, save_ms_max: null };
+  const out = { day: p.day };
+  for (const k of DAY_ALL) out[k] = whole(a[k]);
+  if (out.longest_minute !== null && out.longest_minute > 1439) out.longest_minute = null;
+  return out;
 }
 
 // (since 3.162.3) how many bytes a file holds once it is read into memory whole: the size of the file itself, or, for a file
@@ -135,6 +159,9 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
   // (since 3.197) why the last node ended, and why this one ends (0 until it is told), and the promises that failed unheard
   let beforeWhy = null, why = 0, rejections = 0;
   if (file) { try { beforeWhy = whyOf(readFileSync(file, 'utf8')); } catch {} }
+  // (since 3.208) what the nodes before this one saw on their UTC day; it counts only while this node is on the same day
+  let earlier = null;
+  if (file) { try { earlier = allOf(readFileSync(file, 'utf8')); } catch {} }
   const t0 = now();
   let day = dayOf(t0), stalls = 0, longest = 0, peak = read().used ?? 0, rssPeak = outside().rss ?? 0;
   // (since 3.197) when the longest wait of the day began (ms), none before the first late beat
@@ -144,6 +171,24 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
   // a start on the same day as the last node's file is one more start of that day; the first file of a day starts at one
   let starts = before && before.day === day ? before.starts + 1 : 1;
   let expected = t0 + c.everyMs, kept = t0, timer = null;
+  // (since 3.208) the minute of the UTC day of a moment; the higher of two numbers where either may be nothing
+  const minuteOf = (t) => Math.max(0, Math.floor((t - Date.parse(`${day}T00:00:00Z`)) / 60_000));
+  const higher = (a, b) => (a === null || a === undefined ? b ?? null : b === null || b === undefined ? a : Math.max(a, b));
+  // (since 3.208) the day of all nodes: what the nodes before saw on this UTC day joined with what this node saw
+  function todayAll() {
+    const e = earlier && earlier.day === day ? earlier : null, pc = paceOf();
+    const saves = pc.day === day ? pc.saves ?? 0 : 0, slowest = pc.day === day ? pc.slowest : null;
+    const theirs = e && (e.longest_ms ?? 0) >= longest && (e.longest_ms ?? 0) > 0;
+    return {
+      stalls: (e?.stalls ?? 0) + stalls,
+      longest_ms: higher(e?.longest_ms, longest),
+      longest_minute: theirs ? e.longest_minute : longestAt === null ? null : minuteOf(longestAt),
+      heap_peak_mb: higher(e?.heap_peak_mb, whole(peak)),
+      rss_peak_mb: higher(e?.rss_peak_mb, whole(rssPeak)),
+      saves: state ? (e?.saves ?? 0) + saves : null,
+      save_ms_max: higher(e?.save_ms_max, slowest),
+    };
+  }
 
   // the day turns at midnight UTC: the counts of the day begin again, the start of this node lies on the day before
   const roll = (t) => { const d = dayOf(t); if (d !== day) { day = d; stalls = 0; longest = 0; peak = read().used ?? 0; rssPeak = outside().rss ?? 0; starts = 0; longestAt = null; } };
@@ -154,7 +199,9 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
     const line = JSON.stringify({ v: 1, at: new Date(t).toISOString(), day, heap_used_mb: h.used, heap_limit_mb: h.limit, stalls, longest_ms: longest, starts, rss_mb: x.rss, buffers_mb: x.buffers, ended });
     // (since 3.197) only a node that says it is ending says why, and only when it was told
     const text = ended && why ? JSON.stringify({ ...JSON.parse(line), why }) : line;
-    try { writeFileSync(`${file}.tmp`, text); renameSync(`${file}.tmp`, file); kept = t; return true; } catch (e) { log('mare_pulse', e?.message); return false; }
+    // (since 3.208) beside the node's own numbers, what the nodes of this UTC day saw together, for the next node to go on from
+    const body = JSON.stringify({ ...JSON.parse(text), today_all: todayAll() });
+    try { writeFileSync(`${file}.tmp`, body); renameSync(`${file}.tmp`, file); kept = t; return true; } catch (e) { log('mare_pulse', e?.message); return false; }
   }
   // one beat: how late it came, what the heap holds now; a stall is written down at once, the rest once a minute
   function beat(t = now()) {
@@ -211,6 +258,12 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
           state_load_ms: pc.loadMs,
         }))(paceOf()),
         loop_longest_minute_today: longestAt === null ? null : Math.max(0, Math.floor((longestAt - Date.parse(`${day}T00:00:00Z`)) / 60_000)),
+        // (since 3.208) the same over every node of the UTC day, carried from one start to the next by the file it keeps
+        ...((a) => ({
+          loop_stalls_today_all: a.stalls, loop_longest_ms_today_all: a.longest_ms, loop_longest_minute_today_all: a.longest_minute,
+          node_heap_peak_mb_today_all: a.heap_peak_mb, node_rss_peak_mb_today_all: a.rss_peak_mb,
+          state_saves_today_all: a.saves, state_save_ms_max_today_all: a.save_ms_max,
+        }))(todayAll()),
       };
     },
     get timer() { return timer; },
