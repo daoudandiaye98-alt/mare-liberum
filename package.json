@@ -140,6 +140,7 @@
     "proof:offene": "node tools/offene-proof.mjs",
     "proof:fixkit": "node tools/fixkit-proof.mjs",
     "proof:umsatz": "node tools/umsatz-proof.mjs",
+    "proof:jobreceipt": "node tools/jobreceipt-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {
