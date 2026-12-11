@@ -252,6 +252,11 @@ export function createBrain(h) {
       if (!snap?.url || !snap.need) return null;
       return lay({ task: snap.need, to: snap.url, title: `${snap.title}${snap.store ? ` — ${snap.store}` : ''}`, kind: 'shop', laidBy: 'current', checked: snap.checked?.verdict === 'pay' ? strip({ by: snap.checked.by, at: snap.checked.at }) : undefined }).catch(() => null);
     },
+    // (since 3.196) Poseidon lays what an agent's own card says it does: laid 'poseidon', never walked until an agent walks it
+    async layFromPoseidon(p) {
+      if (!p?.to || !p.task) return null;
+      return lay({ task: p.task, to: p.to, title: p.title, kind: clean(p.kind, 20), note: p.note, by: 'Poseidon', laidBy: 'poseidon' }).catch(() => null);
+    },
     async sealPaths(url, s) {
       const ids = (await kv.get(`brain:url:${(await sha(canon(url))).slice(0, 16)}`)) || [];
       for (const id of ids) await update(`brain:p:${id}`, 400 * DAY, (cur) => (cur ? { ...cur, checked: strip({ by: s.name, at: s.at, verdict: s.verdict }), last: now() } : cur), () => true);

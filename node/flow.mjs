@@ -32,6 +32,7 @@ import { createLighthouse } from './lighthouse.mjs';
 import { createGauge } from './gauge.mjs';
 import { createAreas } from './areas.mjs';
 import { createOpen } from './open.mjs';
+import { createPoseidon } from './poseidon.mjs';
 import * as charts from './charts.mjs';
 import { netKey } from './guard.mjs';
 import { evidenceOf, weightOf, giveOf, weighed, addWeight, logFailure, knownFailures } from './pathfail.mjs';
@@ -152,7 +153,7 @@ export function memoryKv() {
 
 // route(text, {kind, limit}) -> entries from the sea · entryOf(id) -> one entry or null · base() -> public address of this node
 // seed(name) -> what the open ledger remembers ('traces' map, 'head' list); a sea that lost its live memory starts again from there
-export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false, payoutHouse = null }) {
+export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false, payoutHouse = null, poseidonFeed = null, poseidonRest = () => false, poseidonRead = null, poseidonPost = null, poseidonDns = null }) {
   const ledger = {}; const fromLedger = (name, empty) => { if (!(name in ledger)) { try { ledger[name] = seed?.(name) || null; } catch { ledger[name] = null; } } return ledger[name] ? structuredClone(ledger[name]) : empty; };
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
@@ -652,6 +653,9 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   Object.assign(api, createAreas({ kv, update, allow, api, SeaError, clean, strip, now, DAY, entryOf, marketFetch, base: String(profile || '').replace(/\/ucp\/agent\.json$/, '') }));
   // the open numbers: the census of the last days and the tool calls at the open MCP door, for /open (node/open.mjs)
   Object.assign(api, createOpen({ kv, update, now, DAY }));
+  // (since 3.196) Poseidon, the mind of the sea: the organs and duties, the call to the agents of the world, the growth of the
+  // Unibrain from what it met, and the compass (node/poseidon.mjs). Its pulse runs behind every tide (node/core.mjs)
+  Object.assign(api, createPoseidon({ kv, update, emit, api, strip, now, DAY, allow, feed: poseidonFeed, resting: poseidonRest, ...(poseidonRead ? { read: poseidonRead } : {}), ...(poseidonPost ? { post: poseidonPost } : {}), ...(poseidonDns ? { dns: poseidonDns } : {}), base: String(profile || '').replace(/\/ucp\/agent\.json$/, '') }));
   // (since 3.138, "Der Gezeitenmotor", the council's orders B2 to B4) the blood between the organs: what agents could not get goes
   // to the pool (node/opportunity.mjs), a confirmation to the book of value (node/value.mjs), and once an hour the tide turns the
   // strongest opportunities a machine can check into jobs of the house (node/eco.mjs, houseJobs)
