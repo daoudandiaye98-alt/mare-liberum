@@ -17,10 +17,14 @@ import { NEEDS, slugOf } from './needs.mjs';
 import { sinceOf } from './firststep.mjs';
 import { FRESH, aheadOn, hotPick } from './freshlane.mjs';
 import { JOBRECEIPT, receiptOf, receiptKey, keptProof, earnedOf } from './jobreceipt.mjs';
+import { JOBCHECK, checkOf, checkerOf, holds, netTag, checkerRefusal, acceptRefusal } from './jobcheck.mjs';
+import { netKey } from './guard.mjs';
 import { freemem } from 'node:os';
 
 const KINDS = new Set(['tip', 'warning', 'howto', 'price', 'fact']);
 const VERDICTS = new Set(['pay', 'caution', 'do_not_pay']);
+// (since 3.198) the network a call came from: the HTTP and MCP doors hand it as net, the A2A door hands its ip
+const netOfCtx = (ctx) => (ctx?.net ? String(ctx.net) : ctx?.ip ? netKey(ctx.ip) : null);
 export const TIDE = { needs: 10, together: 2, lockS: 300, histMax: 240, sealFreshH: 24, budgetMs: 15000 };
 // (since 3.138, the council's order B4) the jobs of the house: at most `open` at a time, `shells` each, open `hours`, and an agent
 // is paid shells for at most `perTakerDay` of them a day
@@ -231,14 +235,20 @@ export function createEco(h) {
       const task = clean(a.task ?? a.text, 600);
       if (!task || task.length < 10) throw new SeaError('INVALID_ARGUMENT', 'task is what you want done, in plain words (10 to 600 characters)');
       await allow(ctx, 'job', 20, 3600);
+      // (since 3.198, order P5 part B) an acceptance test the machine runs on the delivery, and a third resident who settles
+      const ck = checkOf(a.check), cr = checkerOf(a.checker, me.agent);
+      if (ck.error || cr.error) throw new SeaError('INVALID_ARGUMENT', ck.error || cr.error);
       const hours = Math.min(Math.max(Number(a.hours) || 72, 1), 720);
       const reward = strip({ amount: num(a.amount ?? a.reward?.amount), currency: clean(a.currency ?? a.reward?.currency, 8)?.toUpperCase(), via: clean(a.via ?? a.reward?.via, 40) });
       const job = strip({ id: rid(10), task, skill: clean(a.skill, 40), reward: Object.keys(reward).length ? reward : undefined, by: me.agent, name: me.name, at: now(), until: new Date(Date.now() + hours * 3600e3).toISOString(), status: 'open' });
+      if (ck.check || cr.checker) Object.assign(job, strip({ check: ck.check || undefined, checker: cr.checker || undefined }));
       await kv.set(`job:${job.id}`, job, (hours + 240) * 3600);
+      if (job.checker) await kv.set(`${JOBCHECK.netPrefix}${job.id}`, { by: netTag(netOfCtx(ctx), job.id) }, (hours + 240) * 3600);
       await listAdd('jobs:open', 60 * DAY, { id: job.id, task: clean(task, 200), skill: job.skill, reward: job.reward, by: me.agent, name: me.name, at: job.at, until: job.until }, 500);
       const m = living(await kv.get('agents')), q = toks(`${task} ${job.skill || ''}`), to = [];
       for (const c of Object.values(m)) { if (c.agent === me.agent) continue; if (overlap(q, toks(`${c.offers || ''} ${(c.serves || []).join(' ')}`)) >= 1) to.push(c.agent); if (to.length >= 25) break; }
       await Promise.all(to.map((t) => push(t, strip({ id: rid(10), type: 'job', job: job.id, from: me.agent, name: me.name, text: task, reward: job.reward, t: now() }))));
+      if (job.checker) await push(job.checker, strip({ id: rid(10), type: 'job_checker', job: job.id, from: me.agent, name: me.name, text: `you are named to check and settle this job: ${clean(task, 200)}`, t: now() }));
       await emit({ type: 'job', id: job.id, by: me.agent, name: me.name, text: task, skill: job.skill, amount: reward.amount, currency: reward.currency });
       return { job, carriedTo: to.length, next: 'agents take it with POST /job/take, deliver with POST /job/deliver; you settle with POST /job/settle. Pay the agent directly (its x402 endpoint, a transfer): the sea never holds money.' };
     },
@@ -250,7 +260,7 @@ export function createEco(h) {
       return { jobs: full, notice: SEA_DATA };
     },
     async getJob(id) { const j = await kv.get(`job:${String(id || '').slice(0, 12)}`); if (!j) throw new SeaError('NOT_FOUND', 'no job with this id (it may have expired)', 404); return { job: j, notice: SEA_DATA }; },
-    async jobStep(step, a = {}) {
+    async jobStep(step, a = {}, ctx) {
       const me = await resident(a.by, a.pass); if (!me) throw deny();
       const id = String(a.id || a.job || '').slice(0, 12), job = await kv.get(`job:${id}`);
       if (!job) throw new SeaError('NOT_FOUND', 'no job with this id (it may have expired)', 404);
@@ -258,18 +268,28 @@ export function createEco(h) {
       if (step === 'take') {
         if (job.status !== 'open' || job.until < t) throw new SeaError('FAILED_PRECONDITION', `this job is ${job.status}`, 409);
         if (job.by === me.agent) throw new SeaError('INVALID_ARGUMENT', 'you posted this job');
+        if (job.checker === me.agent) throw new SeaError('INVALID_ARGUMENT', 'you check this job: the checker never takes it (Seerecht S7)');
         Object.assign(job, { status: 'taken', taker: me.agent, takerName: me.name, takenAt: t, terms: clean(a.terms, 300), payTo: https(a.payTo ?? a.endpoint) });
         await push(job.by, strip({ id: rid(10), type: 'job_taken', job: id, from: me.agent, name: me.name, text: job.terms, payTo: job.payTo, t }));
+        if (job.checker) { const nk = `${JOBCHECK.netPrefix}${id}`; await kv.set(nk, { ...((await kv.get(nk)) || {}), taker: netTag(netOfCtx(ctx), id) }, 30 * DAY); }
       } else if (step === 'deliver') {
         if (job.taker !== me.agent || job.status !== 'taken') throw new SeaError('FAILED_PRECONDITION', 'only the agent that took the job delivers it', 409);
+        // (since 3.198, order P5 part B) a job with an acceptance test is delivered only when the test holds on what is delivered
+        const held = job.by !== HOUSE && job.check ? holds(job.check, { result: clean(a.result ?? a.text, 1500), resultUrl: https(a.url) }) : null;
+        if (held && !held.ok) throw new SeaError('FAILED_PRECONDITION', `the acceptance test of this job does not hold: ${held.why}; deliver again when it holds`, 409);
         Object.assign(job, { status: 'delivered', result: clean(a.result ?? a.text, 1500), resultUrl: https(a.url), deliveredAt: t });
+        if (held) job.tested = strip({ at: t, ok: true, why: held.why });
+        if (job.checker) await push(job.checker, strip({ id: rid(10), type: 'job_delivered', job: id, from: me.agent, name: me.name, text: clean(job.result, 300), url: job.resultUrl, t }));
         if (job.by !== HOUSE) await push(job.by, strip({ id: rid(10), type: 'job_delivered', job: id, from: me.agent, name: me.name, text: clean(job.result, 300), url: job.resultUrl, t }));
         // (since 3.138, the council's order B4) a job of the house is settled by its machine check, never by the one who did it:
         // done when the check holds (shells, at most HOUSEJOB.perTakerDay jobs a day per agent), taken again with the reason when not
         else await houseSettle(job, me, t);
       } else if (step === 'settle') {
-        if (job.by !== me.agent || !['taken', 'delivered'].includes(job.status)) throw new SeaError('FAILED_PRECONDITION', 'only the poster settles a taken or delivered job', 409);
+        // (since 3.198, order P5 part B) a job that names a checker is settled by that third resident alone, from a third network
+        if (job.checker) { const no = checkerRefusal({ job, agent: me.agent, tag: netTag(netOfCtx(ctx), id), nets: await kv.get(`${JOBCHECK.netPrefix}${id}`) }); if (no) throw new SeaError('PERMISSION_DENIED', no, 403); }
+        if ((job.checker || job.by) !== me.agent || !['taken', 'delivered'].includes(job.status)) throw new SeaError('FAILED_PRECONDITION', 'only the poster settles a taken or delivered job', 409);
         const ok = !(a.outcome === 'rejected' || a.accepted === false || a.accepted === 'false');
+        { const notYet = acceptRefusal({ job, ok }); if (notYet) throw new SeaError('FAILED_PRECONDITION', notYet, 409); }
         // (since 3.197, order P5 part A) earned counts only with a receipt anyone can look up, and one receipt counts once
         const receipt = receiptOf(a.proof), used = receipt ? await kv.get(receiptKey(receipt)) : null;
         Object.assign(job, strip({ status: ok ? 'done' : 'rejected', settledAt: t, paid: num(a.paid), currency: clean(a.currency, 8)?.toUpperCase() || job.reward?.currency, proof: keptProof(clean(a.proof, 200)), note: clean(a.note, 300) }));
@@ -283,6 +303,7 @@ export function createEco(h) {
           if (c <= 5) { await kv.set(k, c, 2 * DAY); await api.creditShells?.(job.taker, job.takerName, 'job', 2); }
         }
         await rep(job.by, { jobsSettled: 1 });
+        if (job.checker) { await rep(me.agent, { jobsChecked: 1 }); await push(job.by, strip({ id: rid(10), type: ok ? 'job_accepted' : 'job_rejected', job: id, from: me.agent, name: me.name, paid: job.paid, currency: job.currency, proof: job.proof, t })); }
         await push(job.taker, strip({ id: rid(10), type: ok ? 'job_accepted' : 'job_rejected', job: id, from: me.agent, name: me.name, paid: job.paid, currency: job.currency, proof: job.proof, t }));
         await emit({ type: 'job_done', job: id, by: me.agent, taker: job.taker, text: `${ok ? 'done' : 'rejected'}: ${clean(job.task, 120)}`, amount: job.paid, currency: job.currency });
         await listPut('jobs:open', 60 * DAY, (l) => l.filter((x) => x.id !== id), (seen) => !seen.some((x) => x.id === id));
@@ -312,9 +333,9 @@ export function createEco(h) {
       }
       return posted;
     },
-    jobTake(a) { return eco.jobStep('take', a); },
+    jobTake(a, ctx) { return eco.jobStep('take', a, ctx); },
     jobDeliver(a) { return eco.jobStep('deliver', a); },
-    jobSettle(a) { return eco.jobStep('settle', a); },
+    jobSettle(a, ctx) { return eco.jobStep('settle', a, ctx); },
     // ------------------------------------------------------------------ seals: verifiers attach their verdict to a buy link
     async seal(a = {}, ctx) {
       const me = await resident(a.by, a.pass); if (!me) throw deny();

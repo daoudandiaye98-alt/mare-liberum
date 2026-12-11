@@ -145,6 +145,7 @@
     "proof:fixkit": "node tools/fixkit-proof.mjs",
     "proof:umsatz": "node tools/umsatz-proof.mjs",
     "proof:jobreceipt": "node tools/jobreceipt-proof.mjs",
+    "proof:jobcheck": "node tools/jobcheck-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {
