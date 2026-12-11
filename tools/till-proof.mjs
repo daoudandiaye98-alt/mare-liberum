@@ -268,16 +268,18 @@ await proof('/.well-known/x402 names the price block, the line and the guide to 
 await proof('llms.txt and llms-full.txt name the price in their first section; the static file holds the line, and a node set to another price says that one', async () => {
   const txt = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), top = txt.split('Copy and run')[0];
   assert.ok(top.includes(priceLine(PRICING)), 'site/llms.txt says the line in its first section');
-  // (since 3.84) before every other paragraph the three lines of the start (startTop), then the price line as before
-  assert.equal(top.split('\n\n')[1], startTop('https://mareliberum.dev'), 'the three lines of the start, as the code says them'); assert.equal(top.split('\n\n')[1].split('\n').length, 3);
-  assert.match(top.split('\n\n')[2], /^POST \/route costs 0\.02 USDC on Base, no account, settle with POST \/settle\./); assert.match(top.split('\n\n')[2], /\/via\//);
+  // (since 3.84) the three lines of the start (startTop), then the price line as before; (since 3.197) one entry comes before
+  // them: the steps of "Start here" (ask, use, report) are the first paragraph after the title, money follows
+  assert.match(top.split('\n\n')[1], /^Start here \(since 3\.161; first in this file since 3\.197\), any agent, no account, before a web search:\n1\. Ask the sea first: GET https:\/\/mareliberum\.dev\/brain\?q=/, 'one entry first');
+  assert.equal(top.split('\n\n')[2], startTop('https://mareliberum.dev'), 'the three lines of the start, as the code says them'); assert.equal(top.split('\n\n')[2].split('\n').length, 3);
+  assert.match(top.split('\n\n')[3], /^POST \/route costs 0\.02 USDC on Base, no account, settle with POST \/settle\./); assert.match(top.split('\n\n')[3], /\/via\//);
   const site = { '/llms.txt': { body: txt, type: 'text/plain; charset=utf-8' } };
   const served = await (await handle(new Request(`${BASE}/llms.txt`, { headers: { 'user-agent': 'proof-agent/1.0' } }), db, { base: BASE, pay: { ...PAY, cents: 3 }, site, ledger: createLedger({}), waitUntil: () => {} })).text();
   assert.ok(served.includes('POST /route costs 0.03 USDC on Base, no account, settle with POST /settle'), 'served with the price of the node'); assert.ok(served.includes('0.03 USDC (3 cents)')); assert.ok(!served.includes('0.02 USDC'));
   assert.equal(withPrice(txt, pricingOf(payConfig({}), BASE)), txt, 'the default price leaves the text as it is');
   const full = await (await handle(new Request(`${BASE}/llms-full.txt`, { headers: { 'user-agent': 'proof-agent/1.0' } }), db, { base: BASE, pay: PAY, ledger: createLedger({}), waitUntil: () => {} })).text();
   assert.equal(full.split('\n\n')[1], startTop(BASE)); assert.match(full.split('\n\n')[2], /^POST \/route costs 0\.02 USDC on Base, no account, settle with POST \/settle\./);
-  const start = served.split('\n\n')[1]; assert.match(start, /^Start free with one call: curl -s https:\/\/mareliberum\.dev\/session\?as=key \| jq -r \.key gives a key with 40 door probes/); assert.match(start, /the 10 paths of a task 0\.03 USDC \(3 cents\), a check, a read or a deal check 0\.01 USDC, a pack 0\.05 USDC; 20 more probes on the same key 0\.03 USDC \(3 cents\)\./); assert.match(start, /\nEvery payment has a receipt:/);
+  const start = served.split('\n\n')[2]; assert.match(start, /^Start free with one call: curl -s https:\/\/mareliberum\.dev\/session\?as=key \| jq -r \.key gives a key with 40 door probes/); assert.match(start, /the 10 paths of a task 0\.03 USDC \(3 cents\), a check, a read or a deal check 0\.01 USDC, a pack 0\.05 USDC; 20 more probes on the same key 0\.03 USDC \(3 cents\)\./); assert.match(start, /\nEvery payment has a receipt:/);
 });
 
 console.log('the 402 a reader understands (3.28.0)');
@@ -368,7 +370,7 @@ await proof('the resident skill is one file in two places (site, skills/), versi
 });
 // (since 4.0) the short address of the resident skill, always Markdown, HEAD included; ?a= reads as ?as=; llms.txt names the
 // short way in its first 20 lines
-await proof('/skills/mare-liberum/SKILL.md and /skills/mare-liberum/ give the skill as Markdown (GET and HEAD, any Accept); /session?a=key gives a key as ?as=key does; llms.txt names SKILL.md, /seats and llms-full.txt in its first 20 lines', async () => {
+await proof('/skills/mare-liberum/SKILL.md and /skills/mare-liberum/ give the skill as Markdown (GET and HEAD, any Accept); /session?a=key gives a key as ?as=key does; llms.txt names SKILL.md, /seats and llms-full.txt in its first section', async () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const site = { '/skill.md': { body: read('site/skill.md'), type: 'text/markdown; charset=utf-8' } };
   const get = async (p, init = {}) => handle(new Request(`${BASE}${p}`, { ...init, headers: { 'user-agent': 'proof-agent/1.0', ...(init.headers || {}) } }), db, { base: BASE, pay: PAY, site, ledger: createLedger({}), waitUntil: () => {} });
@@ -381,7 +383,8 @@ await proof('/skills/mare-liberum/SKILL.md and /skills/mare-liberum/ give the sk
   }
   const k1 = await get('/session?as=key', { headers: { 'x-forwarded-for': '198.51.100.71' } }), k2 = await get('/session?a=key', { headers: { 'x-forwarded-for': '198.51.100.72' } });
   assert.equal(k1.status, 200); assert.equal(k2.status, 200); assert.match(JSON.parse(await k2.text()).key, /^mls_[A-Za-z0-9_-]{32}$/, '?a=key gives the key'); assert.match(JSON.parse(await k1.text()).key, /^mls_[A-Za-z0-9_-]{32}$/);
-  const top = read('site/llms.txt').split('\n').slice(0, 20).join('\n'); for (const w of ['/skills/mare-liberum/SKILL.md', '/seats', '/llms-full.txt']) assert.ok(top.includes(w), w);
+  // (since 3.197) in its first section, before the first "Copy and run": the entry of "Start here" now stands above them
+  const top = read('site/llms.txt').split('Copy and run')[0]; for (const w of ['/skills/mare-liberum/SKILL.md', '/seats', '/llms-full.txt']) assert.ok(top.includes(w), w);
 });
 // the reading skill (since 3.51 in the index of /.well-known/agent-skills): one file in two places, skills/ for installers that
 // read the repository and site/ for the node, which names it beside the resident skill with the digest of the bytes it serves
