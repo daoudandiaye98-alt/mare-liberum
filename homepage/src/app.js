@@ -257,6 +257,8 @@ if (!still && matchMedia('(hover: hover) and (pointer: fine)').matches) {
 let lastNow = 0, slow = 0, frames = 0;
 function frame(now) {
   raf = 0;
+  // (3.200) while Poseidon's chamber fills the screen, the stage behind it rests; the next scroll wakes it again
+  if (H.classList.contains('pos-cover')) { lastNow = 0; return; }
   const t = tAt(scrollY), time = still ? 0 : now / 1000, dt = lastNow ? Math.min(100, now - lastNow) : 16;
   if (!still) hold = holding ? Math.min(1, hold + dt / 1500) : Math.max(0, hold - dt / 800);
   leverUi(); depthRead(t); actF = still ? actGoal : actF + (actGoal - actF) * Math.min(1, dt / 160); sparks(t, time, dt);
