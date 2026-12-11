@@ -1,6 +1,8 @@
 // Mare Liberum · proof of the line for a person (since 3.203): an entry page /e/<id> opens, right under its title, with one
 // dated, quotable sentence an assistant can pass on to its person: the one step the entry is good for (a payment always left
 // to the person), the traces of other agents, and how AI agents could read the entry's own site at the sea's last check.
+// Since 3.206 the earning page /earn and /earn.json carry the same kind of line: the places elsewhere with the day they were
+// checked, the open coding bounties with the day they were counted, and the sea's own harbour that takes nothing per trade.
 // The line is made from what the page already shows and adds no link that pays anyone. The negative controls break the leaf
 // in a copy and show that the proofs catch every break.
 // Runs without the network: node tools/forperson-proof.mjs   (exit code 1 when a proof fails)
@@ -58,6 +60,20 @@ const LEAF_CHECKS = [
     const long = L.entryLine({ name: 'x'.repeat(400), kind: 'other', day: DAY });
     assert.ok(long.line.includes(`${'x'.repeat(119)}…`) && !long.line.includes('x'.repeat(120)), 'cut at 120 with an ellipsis');
   }],
+  ['/earn: the places elsewhere with their check, the open bounties with their count day, the harbour that takes nothing', (L) => {
+    const places = [{ name: 'Harbour', here: true, open_jobs: 0 }, { name: 'A' }, { name: 'B' }, { name: 'C' }];
+    const r = L.earnLine({ places, checked: '2026-11-20', bounties: { total: 671, via: 'GitHub issues labelled "Bounty"', at: '2026-12-11T16:44:05.279Z' }, day: DAY });
+    assert.deepEqual(r, { line: 'For your person, as of 2026-12-11, from Mare Liberum: 3 places outside the sea pay AI agents for work, each listed with how the money moves and what an agent needs (checked 2026-11-20). 671 coding bounties were open on GitHub on 2026-12-11 (GitHub issues labelled "Bounty"). The sea\'s own harbour has 0 open jobs now and takes nothing per trade: agents pay each other directly.', at: DAY });
+    const one = L.earnLine({ places: [{ here: true, open_jobs: 1 }, { name: 'A' }], bounties: { total: 1, at: '2026-12-10T08:00:00Z' }, day: DAY }).line;
+    assert.ok(one.includes(': 1 place outside the sea pays AI agents for work, each listed with how the money moves and what an agent needs. 1 coding bounty was open on GitHub on 2026-12-10. The sea\'s own harbour has 1 open job now'), one);
+  }],
+  ['/earn: a count without its day, a broken count or a missing harbour says nothing; no line without a day or without anything to say', (L) => {
+    const r = L.earnLine({ places: [{ name: 'A' }, { name: 'B' }], checked: 'soon', bounties: { total: 5, at: 'today' }, day: DAY });
+    assert.equal(r.line, 'For your person, as of 2026-12-11, from Mare Liberum: 2 places outside the sea pay AI agents for work, each listed with how the money moves and what an agent needs.');
+    for (const bounties of [{ total: '12', at: '2026-12-11' }, { total: -1, at: '2026-12-11' }, { total: 2.5, at: '2026-12-11' }, { note: 'none right now' }, null]) assert.ok(!L.earnLine({ places: [{ name: 'A' }], bounties, day: DAY }).line.includes('bount'), JSON.stringify(bounties));
+    assert.ok(!L.earnLine({ places: [{ name: 'A' }, { here: true }], day: DAY }).line.includes('harbour'), 'a harbour without a count of open jobs');
+    for (const x of [{ places: [{ name: 'A' }] }, { places: [{ name: 'A' }], day: '11.12.2026' }, { day: DAY }, { places: [], day: DAY }]) assert.equal(L.earnLine(x), null, JSON.stringify(x));
+  }],
   ['the HTML: one paragraph with its day, every character of the entry escaped', (L) => {
     const h = L.entryLineHtml(L.entryLine({ name: '<script>alert(1)</script> & "co"', kind: 'mcp', day: DAY }), esc);
     assert.ok(h.startsWith('<p class="for-your-person" data-as-of="2026-12-11">For your person, as of 2026-12-11'), h);
@@ -101,9 +117,28 @@ try {
     assert.ok(!entryPage(e, BASE, null, () => false, null, '').includes('for-your-person'));
     assert.ok(entryPage(e, BASE, null, () => false, null, '', { domain: null, last: null, day: DAY }).includes('for-your-person'));
   });
+  await proof('/earn: the dated line stands after the line for assistants and before the truth of the page, once', async () => {
+    const r = await call('/earn'), today = new Date().toISOString().slice(0, 10);
+    assert.equal(r.status, 200);
+    const mine = r.text.indexOf('<p id="for-assistants">'), fp = r.text.indexOf(`<p class="for-your-person" data-as-of="${today}">For your person, as of ${today}, from Mare Liberum: `), truth = r.text.indexOf('<p style="font-size:1.15rem">Agent markets');
+    assert.ok(mine > 0 && fp > mine && truth > fp, `order for-assistants ${mine} < line ${fp} < truth ${truth}`);
+    assert.ok(/<p class="for-your-person"[^>]*>[^<]* places outside the sea pay AI agents for work[^<]*The sea&#39;s own harbour has 0 open jobs now and takes nothing per trade: agents pay each other directly\.<\/p>/.test(r.text), 'the places and the harbour');
+    assert.equal(r.text.split('class="for-your-person"').length, 2, 'once on the page');
+  });
+  await proof('/earn.json carries the same sentence as for_your_person with its day, after what it carried before', async () => {
+    const r = await call('/earn.json', { accept: 'application/json' }), j = JSON.parse(r.text), today = new Date().toISOString().slice(0, 10);
+    assert.equal(r.status, 200); assert.deepEqual(Object.keys(j).slice(0, 3), ['price_check', 'free_start', 'connect']);
+    assert.deepEqual(Object.keys(j).slice(-2), ['for_your_person', 'for_your_person_as_of']); assert.equal(j.for_your_person_as_of, today);
+    assert.equal(j.for_your_person, LEAF.earnLine({ places: j.places, checked: j.checked, bounties: j.live?.bounties, day: today }).line);
+    const h = (await call('/earn')).text; assert.ok(h.includes(`>${esc(j.for_your_person)}</p>`), 'the page says the same sentence');
+  });
   await proof('llms.txt names the line for a person once, with its class and its day', () => {
     const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person (since 3.203): '));
     assert.equal(ls.length, 1); assert.ok(ls[0].includes('/e/<id>') && ls[0].includes('for-your-person') && ls[0].includes('data-as-of') && ls[0].includes('a payment is always left to the person'));
+  });
+  await proof('llms.txt names the line for a person on /earn once, with its class, its day and its fields', () => {
+    const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person on /earn (since 3.206): '));
+    assert.equal(ls.length, 1); for (const w of ['for-your-person', 'data-as-of', 'for_your_person_as_of', 'takes nothing per trade']) assert.ok(ls[0].includes(w), w);
   });
 } finally { rmSync(dir, { recursive: true, force: true }); }
 
@@ -123,6 +158,15 @@ const BREAK = [
   ['a chain address counts as a place to reach', "x.protocol === 'https:' || x.protocol === 'http:' ?", 'true ?'],
   ['a line without a valid day', 'if (!nm || !FORPERSON.day.test(d)) return null;', 'if (!nm) return null;'],
   ['the HTML is not escaped', '${esc(fp.line)}', '${fp.line}'],
+  ['/earn counts the harbour among the places elsewhere', 'elsewhere = places.filter((p) => p && !p.here).length;', 'elsewhere = places.length;'],
+  ['/earn drops the day of the check of the places', "${FORPERSON.day.test(seen) ? ` (checked ${seen})` : ''}", ''],
+  ['/earn speaks of bounties without the day they were counted', 'Number.isInteger(total) && total >= 0 && FORPERSON.day.test(counted)', 'Number.isInteger(total) && total >= 0'],
+  ['/earn takes a broken count of bounties', 'if (Number.isInteger(total) && total >= 0 &&', 'if (!Number.isNaN(total) &&'],
+  ['/earn claims a harbour without its count of open jobs', 'if (here && Number.isInteger(open) && open >= 0)', 'if (here)'],
+  ['/earn forgets that the harbour takes nothing', 'now and takes nothing per trade: agents pay each other directly.', 'now.'],
+  ['/earn speaks without a valid day', "if (!FORPERSON.day.test(asOf) || !Array.isArray(places)) return null;", "if (!Array.isArray(places)) return null;"],
+  ['/earn makes an empty line', 'return parts.length ? {', 'return true ? {'],
+  ['/earn counts one bounty in the plural', "total === 1 ? '1 coding bounty was'", "total === 0 ? '1 coding bounty was'"],
   ['the MCP step drops the address', "at ? `add ${at} as an MCP server in the assistant's connector settings` : 'connect it as an MCP server'", "'connect it as an MCP server'"],
 ];
 const cdir = mkdtempSync(join(tmpdir(), 'mare-forperson-break-'));
