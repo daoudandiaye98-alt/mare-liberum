@@ -22,8 +22,9 @@ export const ARRIVAL = Object.freeze({
   hosts: Object.freeze({ 'chatgpt.com': 'chatgpt', 'chat.openai.com': 'chatgpt', 'perplexity.ai': 'perplexity', 'www.perplexity.ai': 'perplexity', 'gemini.google.com': 'gemini', 'copilot.microsoft.com': 'copilot', 'copilot.com': 'copilot', 'grok.com': 'grok', 'claude.ai': 'claude', 'meta.ai': 'meta', 'www.meta.ai': 'meta' }),
   // the names in the order a line gives them, with the words a person reads
   names: Object.freeze([['chatgpt', 'ChatGPT'], ['perplexity', 'Perplexity'], ['gemini', 'Gemini'], ['copilot', 'Copilot'], ['grok', 'Grok'], ['claude', 'Claude'], ['meta', 'Meta AI']]),
-  // the kinds of page an arrival is counted on
-  doors: Object.freeze(['seen', 'series', 'quote', 'bfcm', 'history', 'buy', 'deal', 'decide', 'atlas', 'home', 'trust', 'other']),
+  // the kinds of page an arrival is counted on (since 3.204 also an entry of the open index, a site's page, the index pages and
+  // the earning page, which were counted as other before)
+  doors: Object.freeze(['seen', 'series', 'quote', 'bfcm', 'history', 'buy', 'deal', 'decide', 'atlas', 'home', 'trust', 'e', 'site', 'index', 'earn', 'other']),
   keepSeconds: 9 * 86400,
   days: 7,
   // at most this many networks a day are held in memory; past that nothing more is counted that day
@@ -56,6 +57,12 @@ export function arrivalDoor(path) {
   if (p === '/decide') return 'decide';
   if (/^\/atlas(\.json|\/|$)/.test(p)) return 'atlas';
   if (/^\/(about|security|privacy|impressum|learn\.md)$/.test(p)) return 'trust';
+  // (since 3.204) the pages assistants link most: an entry of the open index (/e/<id>, which carries the line for a person),
+  // a site's own page (/site/<domain>), the open index page by page (/index, /index/<n>) and the earning page (/earn)
+  if (/^\/e\/[^/]+$/.test(p)) return 'e';
+  if (/^\/site\/[^/]+$/.test(p)) return 'site';
+  if (/^\/index(\/\d+)?$/.test(p)) return 'index';
+  if (/^\/earn(\.json)?$/.test(p)) return 'earn';
   return 'other';
 }
 

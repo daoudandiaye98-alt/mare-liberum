@@ -74,9 +74,9 @@ await proof('a Referer names an assistant only by its exact host; its path is ne
 
 console.log('door');
 await proof('the kind of page comes from the path alone', async () => {
-  const want = { '/': 'home', '/seen': 'seen', '/seen.json': 'seen', '/seen/95ed18f796909edf': 'seen', '/seen/quote': 'quote', '/seen/quote.json': 'quote', '/seen/bfcm-2026': 'bfcm', '/seen/series/abc': 'series', '/history/running-shoes': 'history', '/history': 'history', '/buy/e-reader': 'buy', '/buy': 'buy', '/deal': 'deal', '/x402/deal': 'deal', '/decide': 'decide', '/decider': 'other', '/atlas/country/de': 'atlas', '/about': 'trust', '/security': 'trust', '/privacy': 'trust', '/impressum': 'trust', '/learn.md': 'trust', '/earn': 'other', '/routes/shopping': 'other', '/seenery': 'other', '/buyer': 'other' };
+  const want = { '/': 'home', '/seen': 'seen', '/seen.json': 'seen', '/seen/95ed18f796909edf': 'seen', '/seen/quote': 'quote', '/seen/quote.json': 'quote', '/seen/bfcm-2026': 'bfcm', '/seen/series/abc': 'series', '/history/running-shoes': 'history', '/history': 'history', '/buy/e-reader': 'buy', '/buy': 'buy', '/deal': 'deal', '/x402/deal': 'deal', '/decide': 'decide', '/decider': 'other', '/atlas/country/de': 'atlas', '/about': 'trust', '/security': 'trust', '/privacy': 'trust', '/impressum': 'trust', '/learn.md': 'trust', '/earn': 'earn', '/earn.json': 'earn', '/e/crosbynews.com:mcp:weather': 'e', '/site/example.com': 'site', '/index': 'index', '/index/12': 'index', '/routes/shopping': 'other', '/seenery': 'other', '/buyer': 'other', '/e': 'other', '/e/': 'other', '/eat': 'other', '/sites': 'other', '/site': 'other', '/index.csv': 'other', '/index/abc': 'other', '/indexnow.json': 'other', '/earnings': 'other', '/earn/x': 'other' };
   for (const [p, d] of Object.entries(want)) assert.equal(arrivalDoor(p), d, p);
-  assert.equal(arrivalDoor('/seen?utm_source=chatgpt.com'), 'seen'); assert.deepEqual([...ARRIVAL.doors].sort(), ['atlas', 'bfcm', 'buy', 'deal', 'decide', 'history', 'home', 'other', 'quote', 'seen', 'series', 'trust']);
+  assert.equal(arrivalDoor('/seen?utm_source=chatgpt.com'), 'seen'); assert.deepEqual([...ARRIVAL.doors].sort(), ['atlas', 'bfcm', 'buy', 'deal', 'decide', 'e', 'earn', 'history', 'home', 'index', 'other', 'quote', 'seen', 'series', 'site', 'trust']);
 });
 
 console.log('count');
@@ -94,6 +94,20 @@ await proof('a Referer from Perplexity on /about counts perplexity/trust; the sa
   let t = await today(); assert.equal(n(t, 'perplexity', 'trust'), 1);
   await call('/', { headers: nav({ referer: 'https://www.perplexity.ai/' }), ip: C }); t = await today(); assert.equal(n(t, 'perplexity', 'home'), 1);
   const f = await funnel(); assert.equal(f.arrivals.total_today, Object.values(f.arrivals.today).reduce((s, d) => s + Object.values(d).reduce((a, x) => a + x, 0), 0));
+});
+
+await proof('(since 3.204) a person from ChatGPT on /earn counts chatgpt/earn and from Perplexity on /index/1 counts perplexity/index, not other', async () => {
+  const t0 = await today(), D = '203.0.113.21';
+  await call('/earn?utm_source=chatgpt.com', { headers: nav(), ip: D });
+  await call('/index/1', { headers: nav({ referer: 'https://www.perplexity.ai/' }), ip: D });
+  const t = await today();
+  assert.equal(n(t, 'chatgpt', 'earn'), n(t0, 'chatgpt', 'earn') + 1, JSON.stringify(t)); assert.equal(n(t, 'perplexity', 'index'), n(t0, 'perplexity', 'index') + 1, JSON.stringify(t));
+  assert.equal(n(t, 'chatgpt', 'other'), n(t0, 'chatgpt', 'other'), 'not counted as other'); assert.equal(n(t, 'perplexity', 'other'), n(t0, 'perplexity', 'other'), 'not counted as other');
+  const f = await funnel(); assert.ok(f.arrivals.today.chatgpt.earn >= 1 && /ChatGPT/.test(f.arrivals.line), 'funnel shows the kind');
+});
+await proof('(since 3.204) llms.txt names the kinds of page of its own', async () => {
+  const l = await call('/llms.txt', { headers: { accept: 'text/plain', 'user-agent': UA.tool } });
+  assert.ok(/\nArrivals by kind of page \(since 3\.204\): [^\n]*\/e\/<id>[^\n]*\/site\/<domain>[^\n]*\/index[^\n]*\/earn/.test(l.text), 'llms.txt');
 });
 
 console.log('nobody');
@@ -188,6 +202,12 @@ if (!process.argv.includes('--no-controls')) {
     ['the arrivals left out of /funnel.json', 'node/core.mjs', 'arrivals: await arrivalsOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, ', ''],
     ['the arrivals left out of /open.json', 'node/core.mjs', ', arrivals: () => arrivalsOf(cfg.kv || db.kv)?.stats()', ''],
     ['the line left out of llms.txt', 'site/llms.txt', 'Arrivals from an answer: a person', 'A person'],
+    ['an entry of the open index counted as other', 'node/arrivals.mjs', "  if (/^\\/e\\/[^/]+$/.test(p)) return 'e';\n", ''],
+    ['a site\'s page counted as other', 'node/arrivals.mjs', "  if (/^\\/site\\/[^/]+$/.test(p)) return 'site';\n", ''],
+    ['the index matched as a prefix', 'node/arrivals.mjs', "if (/^\\/index(\\/\\d+)?$/.test(p)) return 'index';", "if (/^\\/index/.test(p)) return 'index';"],
+    ['the earning page counted as other', 'node/arrivals.mjs', "  if (/^\\/earn(\\.json)?$/.test(p)) return 'earn';\n", ''],
+    ['a new kind left out of the kinds kept', 'node/arrivals.mjs', "'trust', 'e', 'site', 'index', 'earn', 'other'", "'trust', 'e', 'site', 'index', 'other'"],
+    ['the kinds of page left out of llms.txt', 'site/llms.txt', 'Arrivals by kind of page (since 3.204): ', 'Arrivals by kind of page: '],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-arrivals-ctl-'));
