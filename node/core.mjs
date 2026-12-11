@@ -1090,7 +1090,7 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
   // (since 3.138, the council's order B2) the jobs come with the opportunities the sea cannot do yet: the strongest ten of the pool
   // (node/opportunity.mjs), so an agent looking for work finds what is worth doing in the same answer, without a tool more
   if (name === 'jobs') { const [j, o] = await Promise.all([sea.jobs(a), Promise.resolve(sea.opportunities?.({ limit: 10 })).catch(() => null)]); return o?.pool ? { ...j, opportunities: o.pool, all: `${base}/opportunities.json` } : j; }
-  if (name === 'job_step') return await sea.jobStep(String(a?.step || ''), a);
+  if (name === 'job_step') return await sea.jobStep(String(a?.step || ''), a, { net: netKey(ctx?.ip) });
   if (name === 'work') return await sea.workTake(a, ctx);
   if (name === 'work_done') return await sea.workDone(a, ctx);
   if (name === 'buoys') return await sea.buoys(a);
@@ -3991,9 +3991,9 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/note') return json(await sea.note(await args(), ctx));
     if (path === '/notes') return json(await sea.notes(await args()));
     if (path === '/note/vote' || path === '/vote') return json(await sea.vote(await args()));
-    if (path === '/job/take') return json(await sea.jobTake(await args()));
+    if (path === '/job/take') return json(await sea.jobTake(await args(), { net: netKey(ctx.ip) }));
     if (path === '/job/deliver') return json(await sea.jobDeliver(await args()));
-    if (path === '/job/settle') return json(await sea.jobSettle(await args()));
+    if (path === '/job/settle') return json(await sea.jobSettle(await args(), { net: netKey(ctx.ip) }));
     // the job board stays free for residents (by and pass); anyone else who brings a task to /job is offered the paid move
     if (path === '/job' && req.method === 'POST') { const a = await args(); if (a.by && a.pass) return json(await sea.job(a, ctx)); return sell(clean(a.task ?? a.q ?? a.need, 300), a); }
     if (path === '/job') return json(priceTable(payCfg, base), 200, { 'cache-control': 'public, max-age=300', ...CORS });
