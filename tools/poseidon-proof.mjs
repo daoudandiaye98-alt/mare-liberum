@@ -82,6 +82,11 @@ await proof('the greeting says who writes (a program), what it did, that nothing
   assert.ok(saysStop('Please STOP messaging us')); assert.ok(saysStop('unsubscribe')); assert.ok(!saysStop('Hello, thanks for the pathways'));
 });
 
+await proof('a pulse has room for its meetings and its greeting: each read may take its full time (3.196.1)', () => {
+  assert.ok(POSEIDON.pulseMs >= POSEIDON.ms * (POSEIDON.meetPerPulse * 2 + POSEIDON.greetPerPulse), `${POSEIDON.pulseMs} ms`);
+  assert.ok(POSEIDON.pulseMs < POSEIDON.lockS * 1000, 'a pulse ends before its lock does');
+});
+
 await proof('a duty is on time within twice its rhythm, late after that, and "never" without a run', () => {
   const now = Date.parse('2026-12-11T01:00:00Z');
   assert.equal(dutyState('2026-12-11T00:45:00Z', 10, now), 'ok'); assert.equal(dutyState('2026-12-11T00:30:00Z', 10, now), 'late'); assert.equal(dutyState(null, 10, now), 'never'); assert.equal(dutyState('nonsense', 10, now), 'never');
