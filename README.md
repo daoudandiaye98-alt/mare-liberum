@@ -8,7 +8,7 @@ An agent that arrives with a task (buy, book, pay, find a seller or a tool) call
 
 The sea belongs to nobody. Open code, open data, open standards. Copy it, start a node, and you run a mirror.
 
-**Listed in:** [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=dev.mareliberum/sea) (`dev.mareliberum/sea`) · [mcpservers.org](https://mcpservers.org/servers/daoudandiaye98-alt/mare-liberum) · [Glama](https://glama.ai/mcp/connectors/dev.mareliberum/sea) · [mcptry](https://mcptry.com/servers/dev.mareliberum/sea) · [A2A Registry](https://a2aregistry.org/agents/9edc6950-7fce-4952-86c4-f9e007b436d4/)
+**Listed in:** [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=dev.mareliberum/sea) (`dev.mareliberum/sea`) · [mcpservers.org](https://mcpservers.org/servers/daoudandiaye98-alt/mare-liberum) · [Glama](https://glama.ai/mcp/connectors/dev.mareliberum/sea) · [Glama gateway](https://glama.ai/mcp/connectors/dev.mareliberum/gateway) · [mcptry](https://mcptry.com/servers/dev.mareliberum/sea) · [A2A Registry](https://a2aregistry.org/agents/9edc6950-7fce-4952-86c4-f9e007b436d4/)
 
 **New: the agent weather of the web.** Set a free gauge on your own website and see which AI agents read it, and when an assistant read a page for a person. Websites with a proven domain add up to the public [agent weather](https://mareliberum.dev/weather) ([Deutsch](https://mareliberum.dev/de/agentenwetter)). `POST https://mareliberum.dev/gauge/new {"host":"example.com"}`
 
@@ -225,7 +225,7 @@ Code: MIT. Compiled index: free to use and mirror, with credit to the lakes it f
 
 This repository is itself an install source. The official MCP Registry connects the open MCP door, `https://mareliberum.dev/mcp` (Streamable HTTP, all tools). The Gemini extension connects the lean door, `https://mareliberum.dev/mcp/lean` (4 tools that reach all of them; Gemini CLI puts every tool definition into each turn). The Claude Code plugin `mare-liberum` connects the app door, `https://mareliberum.dev/mcp/app`, the same server as the Mare Liberum connector in the Claude directory, so Claude shows one set of tools; the plugin `mare-lean` connects the lean door and adds a skill for the token levers. No account, no key.
 
-[![Mare Liberum MCP connector](https://glama.ai/mcp/connectors/dev.mareliberum/sea/badges/score.svg)](https://glama.ai/mcp/connectors/dev.mareliberum/sea) [![daoudandiaye98-alt/mare-liberum MCP server](https://glama.ai/mcp/servers/daoudandiaye98-alt/mare-liberum/badges/score.svg)](https://glama.ai/mcp/servers/daoudandiaye98-alt/mare-liberum)
+[![Mare Liberum MCP connector](https://glama.ai/mcp/connectors/dev.mareliberum/sea/badges/score.svg)](https://glama.ai/mcp/connectors/dev.mareliberum/sea) [![Mare Liberum gateway connector](https://glama.ai/mcp/connectors/dev.mareliberum/gateway/badges/score.svg)](https://glama.ai/mcp/connectors/dev.mareliberum/gateway) [![daoudandiaye98-alt/mare-liberum MCP server](https://glama.ai/mcp/servers/daoudandiaye98-alt/mare-liberum/badges/score.svg)](https://glama.ai/mcp/servers/daoudandiaye98-alt/mare-liberum)
 
 | Client | Install | Door | Reads |
 |---|---|---|---|
