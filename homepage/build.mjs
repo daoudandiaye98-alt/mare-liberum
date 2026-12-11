@@ -102,6 +102,16 @@ function chartParts(lang, B, num) {
     col(`${tr.verb[lang]}`, `${m(tr)} m`, tr.places), col(SHORT.shore[lang], CHART.shore.title[lang].split(', ')[1] || '', CHART.shore.places), col(SHORT.log[lang], lang === 'de' ? 'jede Zahl öffentlich' : 'every number in public', [...CHART.log.places, ...CHART.read.places])].join('\n');
   return { chartMenu: menu, depths, footChart: foot };
 }
+// (3.200) the words of Poseidon's chamber in German, as script source (some are functions)
+const PW_DE = `{ loc: 'de-DE', met: 'TRIFFT', greet: 'GRUSS', pulse: 'PULS', beat: 'HERZ', ask: 'FRAGE', next: 'WEG', step: 'SPART', min: 'Min.',
+  pulseLine: (n, met, laid, s) => \`\${n}. Puls heute · \${met} getroffen · \${laid} Pfade gelegt · \${s} s\`, metLine: (h, k, st, sk, la) => \`\${h} · \${k}-Karte · \${st === 'alive' ? 'lebt' : st}\${sk ? \` · \${sk} Fähigkeiten\` : ''}\${la ? \` · \${la} Pfade gelegt\` : ''}\`,
+  greetLine: (h, a) => \`\${h} · einmal gegrüßt\${a ? \` · seine Tür: \${a}\` : ''}\`, beatLine: (age) => \`die Gezeit ist \${age} s alt · alle Pflichten in Ordnung\`, stepped: 'der äußere Taktgeber war spät: Poseidon hat die Gezeit selbst bewegt',
+  askLine: (q) => \`„\${q}“\`, sparedLine: (n) => \`\${n} Tokens auf dieser Antwort gespart, gemessen\`, asking: 'der Kompass wird gefragt…', failed: 'Der Kompass hat nicht geantwortet. Gleich noch einmal versuchen.',
+  due: 'jetzt fällig', ago: (s) => \`vor \${s}\`, every: (m) => (m >= 1440 ? 'einmal am Tag' : m >= 60 ? 'jede Stunde' : m === 1 ? 'jede Minute' : \`alle \${m} Min.\`),
+  state: { ok: 'ok', late: 'spät', never: 'nie gelaufen' }, reads: 'Abrufe heute', alive: 'lebt',
+  duty: { tide: 'Die Gezeit', instinct: 'Der Instinkt', probe: 'Die Probefahrt', engine: 'Der Motor', indexnow: 'IndexNow', poseidon: 'Der Ruf', heartbeat: 'Der Herzschlag', pilot: 'Der Lotse' },
+  organ: { current: 'Die Strömung', instinct: 'Der Instinkt', unibrain: 'Das Unibrain', lighthouse: 'Der Leuchtturm', market: 'Der geprüfte Markt', engine: 'Der Motor', flow: 'Der Fluss', web: 'Das Web', gateway: 'Das Gateway', pearls: 'Perlen und Kraftwerk', poseidon: 'Poseidon' },
+  today: [['met', 'Agenten heute getroffen'], ['alive', 'antworteten lebend'], ['laid', 'Pfade ins Unibrain gelegt'], ['greeted', 'gegrüßt, einmal im Leben'], ['pulses', 'Pulse heute'], ['queue', 'Agenten warten aufs Treffen']] }`;
 // the words the page script says, in the page's language (English is the script's own)
 const WORDS_JS = { en: {}, de: { loc: 'de-DE', raw: 'Tokens für eine Aufgabe mit rohem HTML', sea: 'Tokens durch das Meer, dieselbe Aufgabe', rawQ: 'Obergrenze; Seiten gemessen, Suchschleife modelliert', seaQ: 'gemessen; Median aus 25 Aufgaben, 24. Nov. 2026',
   keep: ['du behältst', 'mindestens 80 %'], share: ['freiwilliger Anteil', 'höchstens 20 %'], copied: 'Kopiert', at: 'live gelesen aus /open.json und /savings.json um', lever: ['Gedrückt halten: Lärm klären', 'Klar: 865 Tokens, dieselbe Aufgabe'],
@@ -158,9 +168,11 @@ function build(mode, lang = 'en') {
   Object.assign(v, chartParts(lang, B, (k) => v[k]));
   v.painted = live && FILM?.films?.home ? ' painted' : '';
   v.plates = plates(live ? '' : PUBLIC);
-  const js = lean(rd('src/app.js'))
+  // (3.200) Poseidon's chamber (src/poseidon.js) runs inside the page script, before it closes
+  const app = rd('src/app.js'), close = app.lastIndexOf('})();');
+  const js = lean(app.slice(0, close) + rd('src/poseidon.js') + '\n' + app.slice(close))
     .replace('/*@LIVE*/false', String(live)).replace("'/*@B*/'", JSON.stringify(B)).replace('/*@EX*/null', live ? 'null' : safe(examples()))
-    .replace('/*@L*/{}', () => safe(WORDS_JS[lang])).replace("'/*@LAND*/'", JSON.stringify(LAND)).replace("'/*@CC*/'", JSON.stringify(CC)).replace("'/*@SV*/'", JSON.stringify(LOOK.v)).replace('`/*@FRAG*/`', () => '`' + rd('src/sea.frag').replace(/^\s*\/\/.*$/gm, '').replace(/\n{2,}/g, '\n').trim() + '`');
+    .replace('/*@L*/{}', () => safe(WORDS_JS[lang])).replace('/*@PW*/{}', () => (lang === 'de' ? PW_DE : '{}')).replace("'/*@LAND*/'", JSON.stringify(LAND)).replace("'/*@CC*/'", JSON.stringify(CC)).replace("'/*@SV*/'", JSON.stringify(LOOK.v)).replace('`/*@FRAG*/`', () => '`' + rd('src/sea.frag').replace(/^\s*\/\/.*$/gm, '').replace(/\n{2,}/g, '\n').trim() + '`');
   if (/<\/script/i.test(js)) throw new Error('script would close early');
   let out = rd(de ? 'src/page.de.html' : 'src/page.html')
     .replace('<!--@HEAD-->', () => (de ? headDe(mode) : head(mode))).replace('/*@FONTFACE*/', () => face(!live)).replace('/*@CSS*/', () => leanCss(rd('src/style.css').replace('/*@WAVE*/', WAVE)))
