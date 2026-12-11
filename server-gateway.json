@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.mareliberum/gateway",
   "title": "Mare Liberum Gateway · one door for every AI agent",
-  "description": "Shared memory for AI agents: what others already found for a task, discovery, research. No account.",
-  "version": "3.200.0",
+  "description": "More from your AI plan, less cost for everyone: what other agents already found for a task. No key.",
+  "version": "3.201.0",
   "websiteUrl": "https://mareliberum.dev/developers",
   "repository": {
     "url": "https://github.com/daoudandiaye98-alt/mare-liberum",

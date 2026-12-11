@@ -99,8 +99,9 @@ main{position:relative;z-index:2}
 .mark .l1{font-stretch:150%}
 .mark .l2{font-stretch:97.2%}
 .voice{max-width:19ch;font:italic 500 clamp(24px,2.2vw + 15px,40px)/1.16 var(--voice);color:var(--ink);text-wrap:balance;text-shadow:0 0 16px rgba(219,233,243,.8)}
+.s0 .voice{max-width:22ch}.s0 .lede{max-width:40ch}
 .lede{max-width:30ch;margin-top:14px;font:600 clamp(17px,.6vw + 14px,21px)/1.4 var(--text);color:var(--ink);text-shadow:0 0 14px rgba(219,233,243,.85)}
-.hero-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;max-width:40rem;margin-top:22px}
+.hero-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px;max-width:40rem;margin-top:22px}
 .hero-n li{display:grid;align-content:start;gap:4px;padding-top:10px;border-top:1px solid rgba(238,246,251,.4)}
 .hero-n b.snd{font:900 clamp(22px,1.4vw + 16px,38px)/1 var(--display);font-stretch:80%;font-style:normal;color:var(--foam);text-shadow:0 2px 14px rgba(2,9,22,.6)}
 .hero-n span{font-size:13px;line-height:1.35;color:var(--mist);text-shadow:0 1px 10px rgba(2,9,22,.8)}
@@ -378,3 +379,5 @@ html:not(.js) .pos-stage,.pos.pos-still .pos-stage{position:relative;height:auto
 html:not(.js) .pos-l,.pos.pos-still .pos-l{position:relative;inset:auto;translate:none;width:auto;max-width:44rem;opacity:1;pointer-events:auto;max-height:none}
 html:not(.js) #pos-cv{display:none}
 html.js .pos.pos-still{height:auto}.pos.pos-still #pos-cv{position:relative;inset:auto;height:100svh;margin:-110px calc(-1 * var(--pad)) 0;width:calc(100% + 2 * var(--pad))}
+/* (3.201) the hero names the measured lever first: four short numbers, two by two on a narrow screen */
+@media (max-width:720px),(max-aspect-ratio:1/1){.hero-n{grid-template-columns:repeat(2,minmax(0,1fr))}}

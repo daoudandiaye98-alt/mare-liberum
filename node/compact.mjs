@@ -60,13 +60,15 @@ export function brainCompact(r, { base }) {
   // (since 3.164, P1) each pathway names its known failures (the classes agents reported in 30 days, with their share), and the
   // whole short answer stays under 600 tokens: optional parts go first, the next step never (node/pathfail.mjs fitBudget)
   const kf = (p) => (Array.isArray(p.known_failures) && p.known_failures.length ? p.known_failures.map((k) => ({ class: k.class, share: k.share })) : undefined);
-  const paths = pick.map((p) => ({ go: `${b}/go/${p.id}`, site: hostOf(p.to) || undefined, title: cut(p.title || p.task, COMPACT.title) || undefined, why: reasonOf(p), ...(kf(p) ? { known_failures: kf(p) } : {}) }));
+  // (since 3.201) read first: the same walk, the page read lean through the reader (Markdown) instead of raw HTML; go stays
+  // for a person or a browser
+  const paths = pick.map((p) => ({ read: `${b}/go/${p.id}?read=1`, go: `${b}/go/${p.id}`, site: hostOf(p.to) || undefined, title: cut(p.title || p.task, COMPACT.title) || undefined, why: reasonOf(p), ...(kf(p) ? { known_failures: kf(p) } : {}) }));
   // (since 3.171) the sea's own door for this kind of task (its index, its reader, its decision, its atlas) goes before a pathway
   // no agent confirmed: an unconfirmed walk to a general search page is a weaker first step than the sea's own answer
   const own = (r.doors || []).find((d) => /^(?:sea|exact)-/.test(String(d?.id || '')) && (d.go || d.to));
   if (paths.length && (sure.length || !own)) {
     const first = pick[0];
-    return fitBudget({ task: q, paths, next: `Open ${b}/go/${first.id} (the walk is counted and makes the path stronger). After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, roi: roiOf(first, b), full });
+    return fitBudget({ task: q, paths, next: `Read ${b}/go/${first.id}?read=1 (the page as Markdown, a fraction of its raw tokens; the walk is counted and makes the path stronger; ${b}/go/${first.id} opens the page itself). After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, roi: roiOf(first, b), full });
   }
   // no pathway yet: the doors that answer this kind of task (public APIs and search links, filled with its words). An API
   // is called as it is (its address leads through the sea, like in the full answer); a search link has its go link
