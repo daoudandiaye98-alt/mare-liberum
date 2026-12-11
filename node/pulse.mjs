@@ -25,7 +25,7 @@
 //      node reads its file without that word. So a start with no line of the watch and no build, after a node that said
 //      nothing, was the system's doing.
 //   7. Which names the state holds (since 3.163.1).  In one hour of a wave of calls the state took 16,265 new names and the
-//      shelf grew with it. The shelf has its size (96 MB, the answers nobody asked for longest make room first), so the pulse
+//      shelf grew with it. The shelf has its size (96 MB, since 3.197 2,000 answers and 32 MB; the answers nobody asked for longest make room first), so the pulse
 //      says how many answers it holds. The state has none: each copy of it (node/disk.mjs) counts its names by family, the
 //      part of a name before its first colon, and the pulse shows the largest families by that name, how many families there
 //      are and how large the largest is. A family that grows through the day without end is what the next release lets go.
@@ -89,6 +89,7 @@ export function textBytes(file) {
 // reads as nothing); null where the caller knows none
 // (since 3.163.1) state may also say families ({ family: names }, node/disk.mjs state().families); owners may also say entries,
 // how many answers the shelf holds
+// (since 3.197) owners may also say evicted, how many answers the shelf let go since this node started
 export function createPulse({ file = null, now = Date.now, heap = getHeapStatistics, usage = () => process.memoryUsage(), state = null, owners = null, timers = true, log = () => {}, ...o } = {}) {
   const c = { ...PULSE, ...o };
   const read = () => { try { const h = heap(); return { used: mb(h.used_heap_size), limit: mb(h.heap_size_limit) }; } catch { return { used: null, limit: null }; } };
@@ -97,6 +98,7 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
   const ownersOf = () => { if (!owners) return { sea: null, geo: null, shelf: null }; try { const x = owners() || {}; return { sea: mb(x.sea), geo: mb(x.geo), shelf: mb(x.shelf) }; } catch { return { sea: null, geo: null, shelf: null }; } };
   const familiesNow = () => { if (!state) return familiesOf(null); try { return familiesOf((state() || {}).families, c.families); } catch { return familiesOf(null); } };
   const entriesNow = () => { if (!owners) return null; try { return whole((owners() || {}).entries); } catch { return null; } };
+  const evictedNow = () => { if (!owners) return null; try { return whole((owners() || {}).evicted); } catch { return null; } };
   let before = null, ended = 0;
   if (file) { try { before = parsePulse(readFileSync(file, 'utf8')); } catch {} }
   const t0 = now();
@@ -155,6 +157,8 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
         node_end_said_before_start: before ? before.ended : null,
         // (since 3.163.1) how many answers the shelf holds; the families of names the state holds, the largest by their word
         shelf_entries: entriesNow(), state_families: fam.families, state_names_largest: fam.largest, ...fam.shown,
+        // (since 3.197) how many answers the shelf let go since this node started: for their number, their size or their age
+        shelf_evicted_since_start: evictedNow(),
       };
     },
     get timer() { return timer; },
