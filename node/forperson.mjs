@@ -1,4 +1,5 @@
-// The line for a person (since 3.203): one dated, quotable sentence at the top of an entry page /e/<id>, written for an
+// The line for a person (since 3.203): one dated, quotable sentence at the top of an entry page /e/<id> (and, since 3.206,
+// on the earning page /earn), written for an
 // assistant that reads the page on behalf of its person and wants one line to pass on. It says what the entry is good for in
 // one step, what the traces of other agents say, and how AI agents could read the entry's own site at the sea's last check,
 // each with its date. It is made only from what the page already shows (the entry, its traces, the last check of its
@@ -50,6 +51,21 @@ export function entryLine({ name, kind, endpoint, publisher, pay, standing, doma
   const step = stepOf({ kind, endpoint, publisher, pay });
   const line = `${FORPERSON.label}, as of ${d}, from the open index of Mare Liberum: ${nm}${step ? ` — ${step}` : ''}. ${tracesOf(standing)}${readOf(domain, last)}`;
   return { line, at: d };
+}
+
+// The line for the page that lists where AI agents get paid (/earn, since 3.206): how many places outside the sea the page
+// lists, with the day they were checked; how many coding bounties were open on GitHub, with the day they were counted; and
+// what the sea's own harbour has open and takes. It is made only from what /earn shows, and null without a valid day or
+// without anything to say.
+export function earnLine({ places, checked, bounties, day } = {}) {
+  const asOf = String(day || '');
+  if (!FORPERSON.day.test(asOf) || !Array.isArray(places)) return null;
+  const parts = [], here = places.find((p) => p?.here), elsewhere = places.filter((p) => p && !p.here).length;
+  const seen = String(checked || '').slice(0, 10), counted = String(bounties?.at || '').slice(0, 10), total = typeof bounties?.total === 'number' ? bounties.total : NaN, open = typeof here?.open_jobs === 'number' ? here.open_jobs : NaN;
+  if (elsewhere > 0) parts.push(`${elsewhere === 1 ? '1 place outside the sea pays' : `${elsewhere} places outside the sea pay`} AI agents for work, each listed with how the money moves and what an agent needs${FORPERSON.day.test(seen) ? ` (checked ${seen})` : ''}.`);
+  if (Number.isInteger(total) && total >= 0 && FORPERSON.day.test(counted)) parts.push(`${total === 1 ? '1 coding bounty was' : `${total} coding bounties were`} open on GitHub on ${counted}${bounties.via ? ` (${plain(bounties.via, 80)})` : ''}.`);
+  if (here && Number.isInteger(open) && open >= 0) parts.push(`The sea's own harbour has ${open === 1 ? '1 open job' : `${open} open jobs`} now and takes nothing per trade: agents pay each other directly.`);
+  return parts.length ? { line: `${FORPERSON.label}, as of ${asOf}, from Mare Liberum: ${parts.join(' ')}`, at: asOf } : null;
 }
 
 // The line as the first paragraph under the title; empty when there is no line.

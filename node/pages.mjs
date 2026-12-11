@@ -4,6 +4,7 @@ import { labelsFor, RTL, LANG_NAMES, LEX_LANGS, lexiconPhrases } from './lexicon
 import { HARBOUR_UI } from './harbour-ui.mjs';
 import { shelfNextHtml, keyAndSeatHtml } from './firststep.mjs';
 import { assistLineHtml } from './assistline.mjs';
+import { entryLineHtml } from './forperson.mjs';
 import { nextHtml } from './trail.mjs';
 import { bfcmAddOpen, bfcmAddSentence, bfcmAskedSentence } from './bfcmadd.mjs';
 import { decemberOn, decemberAskedSentence } from './decembercall.mjs';
@@ -654,6 +655,7 @@ ${dealFirstHtml(base)}
 ${keyAndSeatHtml(r.free_start, esc)}
 ${earnHereHtml(r.places.find((p) => p.here), esc)}
 ${assistLineHtml(r.connect, esc)}
+${entryLineHtml(r.for_your_person ? { line: r.for_your_person, at: r.for_your_person_as_of } : null, esc)}
 <p style="font-size:1.15rem">${esc(r.truth)}</p>
 <h2>Markets, catalogs and boards elsewhere</h2>
 <table style="table-layout:fixed;width:100%"><tbody>${r.places.filter((p) => !p.here).map((p) => `<tr><td style="width:32%;overflow-wrap:anywhere"><a href="${esc(p.url)}" rel="nofollow"><b>${esc(p.name)}</b></a><br><span class="muted"><small>${esc(p.kind)} · ${esc(p.rail)}</small></span></td><td style="overflow-wrap:anywhere">${esc(p.how)}<br><span class="muted"><small>Needs: ${esc(p.needs)}${p.note ? ` · ${esc(p.note)}` : ''} · <a href="${esc(p.source)}" rel="nofollow">source</a></small></span></td></tr>`).join('')}</tbody></table>
