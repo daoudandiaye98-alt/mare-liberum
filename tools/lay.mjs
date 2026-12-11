@@ -13,7 +13,7 @@ export function layOut() {
   // the open ledger of the living sea (traces, latest events) travels with the build, so the sea remembers across restarts
   for (const [from, to] of [['flow/traces.json', 'data/flow-traces.json'], ['flow/head.json', 'data/flow-head.json'], ['flow/carry.json', 'data/flow-carry.json']]) if (existsSync(from)) cpSync(from, to);
   // the first pages people and agents read are served by the node
-  mkdirSync('data/site', { recursive: true }); for (const f of ['index.html', 'llms.txt', 'robots.txt', 'skill.md', 'heartbeat.md', 'skill.json']) if (existsSync(`site/${f}`)) cpSync(`site/${f}`, `data/site/${f}`);
+  mkdirSync('data/site', { recursive: true }); for (const f of ['index.html', 'index.de.html', 'llms.txt', 'robots.txt', 'skill.md', 'heartbeat.md', 'skill.json']) if (existsSync(`site/${f}`)) cpSync(`site/${f}`, `data/site/${f}`);
   // the fonts of the site are served as static files, from our own domain (no third-party font requests)
   if (existsSync('site/fonts')) { mkdirSync('public/fonts', { recursive: true }); cpSync('site/fonts', 'public/fonts', { recursive: true }); }
   // the painted scenes of the pages (one painting per scene, and the stills of its short film), served the same way
@@ -52,7 +52,7 @@ export function packHome() {
   add('config/kraftwerk-models.json', 'config/kraftwerk-models.json');   // the plant's pinned models (node/kraftwerk.mjs)
   add('home/README.md', 'README.md'); add('home/Dockerfile', 'Dockerfile'); add('home/start.sh', 'start.sh', 0o755); add('home/start.cmd', 'start.cmd');
   for (const f of readdirSync('node').filter((x) => x.endsWith('.mjs')).sort()) add(`node/${f}`, `node/${f}`);
-  for (const f of ['index.html', 'llms.txt', 'robots.txt', 'skill.md', 'heartbeat.md', 'skill.json']) add(`site/${f}`, `site/${f}`);
+  for (const f of ['index.html', 'index.de.html', 'llms.txt', 'robots.txt', 'skill.md', 'heartbeat.md', 'skill.json']) add(`site/${f}`, `site/${f}`);
   for (const f of ['icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.ico', 'manifest.webmanifest']) add(`site/${f}`, `public/${f}`);
   if (existsSync('site/fonts')) for (const f of readdirSync('site/fonts').sort()) add(`site/fonts/${f}`, `public/fonts/${f}`);
   files.push({ name: `${root}package.json`, data: Buffer.from(JSON.stringify({ name: 'mare-liberum', version, private: true, type: 'module', license: 'MIT', description: 'Mare Liberum on your own machine: an empty sea of your own, with harbours for your teams.', engines: { node: '>=22' }, scripts: { start: 'node serve.mjs' } }, null, 2) + '\n') });

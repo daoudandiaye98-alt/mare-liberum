@@ -325,8 +325,18 @@ await proof('the home page (site/index.html, a look of its own) carries both but
     assert.equal(r.status, 200, p); assert.equal(langIn(r.text), 'en', p);
     for (const [href, words] of LAW.en) { assert.ok(foot.includes(`<a href="${href}"><strong>${words}</strong></a>`), `${p}: the foot lacks “${words}”`); assert.equal(r.text.split(`href="${href}"`).length, 2, `${p}: ${href} once`); }
   }
-  const already = { '/': { body: HOME['/'].body.replace('<p class="stamp" id="stamp"', '<a href="/withdraw-contract">Withdraw from contract</a> <a href="/cancel-contracts">Cancel contracts here</a><p class="stamp" id="stamp"'), type: HOME['/'].type } };
-  const r = await node.call('/', { accept: 'text/html', ...BROWSER, cfg: { site: already } }); assert.equal(r.text.split('href="/withdraw-contract"').length, 2, 'a home page whose sources carry the buttons gets no second pair');
+  // (3.196) the sources of the home page carry the two buttons themselves (homepage/src/page.html): the node adds no second
+  // pair to them, and a home page whose sources lack them still gets them from the node, once
+  assert.ok(HOME['/'].body.includes('<a href="/withdraw-contract"><strong>Withdraw from contract</strong></a>'), 'the sources carry the buttons');
+  const bare = { '/': { body: HOME['/'].body.replace(/<p class="foot-law">[\s\S]*?<\/p>/, ''), type: HOME['/'].type } };
+  assert.ok(!bare['/'].body.includes('href="/withdraw-contract"'), 'the control lacks the buttons');
+  const r0 = await node.call('/', { accept: 'text/html', ...BROWSER, cfg: { site: bare } }); assert.equal(r0.text.split('href="/withdraw-contract"').length, 2, 'a home page whose sources lack the buttons gets them, once');
+  const r = await node.call('/', { accept: 'text/html', ...BROWSER, cfg: { site: HOME } }); assert.equal(r.text.split('href="/withdraw-contract"').length, 2, 'a home page whose sources carry the buttons gets no second pair');
+  // the German home page (/de, 3.196) carries the German pair, once
+  const DEHOME = { '/de': { body: readFileSync(join(ROOT, 'site/index.de.html'), 'utf8'), type: 'text/html; charset=utf-8' } };
+  const rd = await node.call('/de', { accept: 'text/html', ...BROWSER, cfg: { site: DEHOME } }), fd = footOf(rd.text);
+  for (const [href, words] of LAW.de) { assert.ok(fd.includes(`<a href="${href}"><strong>${words}</strong></a>`), `/de: the foot lacks “${words}”`); assert.equal(rd.text.split(`href="${href}"`).length, 2, `/de: ${href} once`); }
+  assert.equal(rd.text.split('href="/withdraw-contract"').length, 1, '/de gets no English pair');
 });
 // what each form may ask (§ 356a Abs. 2 BGB, § 312k Abs. 2 BGB) and nothing more; confirm is the button
 const FIELDS = { withdrawal: ['confirm', 'contract', 'date', 'email', 'name'], termination: ['confirm', 'contract', 'effective', 'email', 'name', 'reason', 'type', 'when'] };

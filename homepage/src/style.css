@@ -1,6 +1,8 @@
-/* Mare Liberum · Die Reise. One stage that never leaves (the painting of the scene and one field of particles: the
-   tokens), one scroll value that drives it, and seven short cards that fly over it. Portrait: the painting fills the
-   screen. Landscape: the painting is a panel on the right and the words stand on the left. */
+/* Mare Liberum · Die Reise (3.196, the Rat of 11 Dec: "the shared memory of AI agents"). One stage that never leaves
+   (the painting of the scene and one field of particles: the tokens), one scroll value that drives it, and seven short
+   cards that fly over it. Each card says one thing; what is optional sits in a <details> beneath it. The sea chart (five
+   depths, five verbs) orders the whole sea: scene 3, the menu and the foot are drawn from one list (src/chart.js).
+   Portrait: the painting fills the screen. Landscape: the painting is a panel on the right and the words on the left. */
 :root{
   --ink:#0b1f33;--ink-2:#2d4a63;--air:#dbe9f3;--sun:#ffb547;--sun-2:#ffc977;
   --w3:#051c3a;--w5:#020916;--rock:#01050c;--foam:#eef6fb;--mist:#b4cbdc;--dim:#8aa6bc;
@@ -46,11 +48,22 @@ html.lit .hdr::before{opacity:0}
 .plan-l a{display:flex;gap:18px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;font:850 clamp(23px,5.4vw,40px)/1.05 var(--display);font-stretch:74%;text-transform:uppercase;letter-spacing:.012em}
 .plan-l span{flex:none;width:1.4em;font:italic 600 15px/1 var(--text);color:var(--sun)}
 .plan-l a:hover{color:var(--sun)}
-.plan-s{display:flex;flex-wrap:wrap;gap:0 24px}
-.plan-s a{display:inline-flex;align-items:center;min-height:44px;color:var(--mist)}
+.plan-in{max-width:1180px}
+.plan-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.plan-lede{max-width:40ch;font:italic 500 clamp(22px,1.6vw + 14px,30px)/1.2 var(--voice);color:var(--foam)}
+.plan-d{display:grid;gap:0;border-top:1px solid var(--line)}
+.pd{display:grid;gap:4px;padding:16px 0 14px;border-bottom:1px solid var(--line)}
+.pd-h{display:flex;align-items:baseline;gap:14px;font:850 clamp(23px,4.6vw,36px)/1.05 var(--display);font-stretch:74%;text-transform:uppercase;letter-spacing:.012em;color:var(--c,var(--foam))}
+.pd-h span{flex:none;min-width:5.2em;font:italic 600 14px/1 var(--text);letter-spacing:0;text-transform:none;color:var(--mist)}
+.pd-l{font-size:15px;color:var(--mist);max-width:60ch}
+.pd ul{display:flex;flex-wrap:wrap;gap:0 20px}
+.pd ul a{display:inline-flex;align-items:center;min-height:44px;color:var(--foam);text-decoration-color:var(--c,var(--line-2))}
+.pd-x .pd-h{font:650 16px/1.2 var(--text);text-transform:none;letter-spacing:0;color:var(--foam)}
+.plan-h{font:600 13px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--sun-2);margin:6px 0 4px}
+.c-0{--c:#eef6fb}.c-1{--c:#7fd3ff}.c-2{--c:#ffb547}.c-3{--c:#4fe3c1}.c-4{--c:#b49cff}
 .ghost{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--foam);font-weight:600;font-size:15.5px;text-decoration:none;white-space:nowrap}
 .ghost:hover{border-color:var(--foam)}
-.plan-x{align-self:flex-start}
+.plan-x{flex:none}
 
 /* the stage: fixed behind everything, never scrolls */
 .stage{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--w5);contain:strict}
@@ -59,6 +72,9 @@ html.lit .hdr::before{opacity:0}
 .plate img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% var(--fy,40%);transform-origin:50% 0;will-change:transform}
 .plate.p0 img{transform:scale(1.1)}
 #field{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* show: a warm lantern light follows the pointer over the painting (pointer screens, motion wanted) */
+.lamp{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .8s;background:radial-gradient(circle at var(--mx,72%) var(--my,38%),rgba(255,214,150,.16),rgba(255,190,90,.06) 15%,rgba(255,181,71,0) 32%)}
+html.lamp-on .lamp{opacity:1}
 .veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(2,9,22,.93) 0%,rgba(2,9,22,.8) 38%,rgba(2,9,22,.42) 56%,rgba(2,9,22,0) 70%);opacity:var(--veil,1)}
 .count{position:absolute;z-index:1;isolation:isolate;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 70px);display:grid;justify-items:center;gap:4px;text-align:center;opacity:0;pointer-events:none;text-shadow:0 2px 18px rgba(0,0,0,.65)}
 .count::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(96vw,600px);height:250%;translate:-50% -50%;background:radial-gradient(closest-side,rgba(2,9,22,.92),rgba(2,9,22,.8) 58%,rgba(2,9,22,0))}
@@ -83,6 +99,11 @@ main{position:relative;z-index:2}
 .mark .l1{font-stretch:150%}
 .mark .l2{font-stretch:97.2%}
 .voice{max-width:19ch;font:italic 500 clamp(24px,2.2vw + 15px,40px)/1.16 var(--voice);color:var(--ink);text-wrap:balance;text-shadow:0 0 16px rgba(219,233,243,.8)}
+.lede{max-width:30ch;margin-top:14px;font:600 clamp(17px,.6vw + 14px,21px)/1.4 var(--text);color:var(--ink);text-shadow:0 0 14px rgba(219,233,243,.85)}
+.hero-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;max-width:40rem;margin-top:22px}
+.hero-n li{display:grid;align-content:start;gap:4px;padding-top:10px;border-top:1px solid rgba(238,246,251,.4)}
+.hero-n b.snd{font:900 clamp(22px,1.4vw + 16px,38px)/1 var(--display);font-stretch:80%;font-style:normal;color:var(--foam);text-shadow:0 2px 14px rgba(2,9,22,.6)}
+.hero-n span{font-size:13px;line-height:1.35;color:var(--mist);text-shadow:0 1px 10px rgba(2,9,22,.8)}
 .cue{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);translate:-50% 0;display:grid;justify-items:center;gap:8px;font:600 13px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--foam)}
 .cue i{width:1px;height:42px;background:linear-gradient(var(--foam),transparent);animation:cue 2.2s ease-in-out infinite}
 @keyframes cue{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
@@ -108,12 +129,58 @@ main{position:relative;z-index:2}
 .ask input::placeholder{color:var(--dim)}
 .ask button{flex:none;min-height:48px;padding:0 20px;border-radius:999px;border:0;background:var(--foam);color:var(--ink);font-weight:700}
 .more{margin-top:14px;font-size:15px}
+/* show: the lever of the problem. Held down, the storm of raw HTML falls into one line and the counter to what the sea
+   sends; let go and the storm comes back. The ring fills with the hold (--h, 0 to 1) */
+.lever-w{display:grid;gap:8px;margin-top:22px;justify-items:start}
+.lever{--h:0;position:relative;display:inline-flex;align-items:center;gap:14px;min-height:58px;padding:7px 24px 7px 7px;border-radius:999px;border:1px solid var(--line-2);background:rgba(2,9,22,.62);color:var(--foam);font:700 16px/1.2 var(--text);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lever:hover{border-color:var(--sun-2)}
+.lever-r{flex:none;width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--sun) calc(var(--h)*360deg),rgba(238,246,251,.14) 0);-webkit-mask:radial-gradient(closest-side,transparent 64%,#000 66%);mask:radial-gradient(closest-side,transparent 64%,#000 66%)}
+.lever::after{content:"";position:absolute;left:21px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--sun);box-shadow:0 0 calc(6px + var(--h)*22px) rgba(255,181,71,.8);transform:scale(calc(.7 + var(--h)*.4))}
+.lever[aria-pressed="true"]{border-color:var(--sun)}
+.lever-w small{font-size:13.5px;line-height:1.4;color:var(--mist);max-width:36ch}
+/* what is optional: a closed drawer under each card, readable without the script and by every agent */
+.deep{margin-top:16px;border-top:1px solid var(--line)}
+.deep>summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;font:600 14.5px/1.2 var(--text);color:var(--mist)}
+.deep>summary::-webkit-details-marker{display:none}
+.deep>summary::before{content:"+";display:grid;place-items:center;flex:none;width:22px;height:22px;border:1px solid var(--line-2);border-radius:50%;font:600 15px/1 var(--text);color:var(--sun-2);transition:rotate .3s}
+.deep[open]>summary::before{rotate:45deg}
+.deep>summary:hover{color:var(--foam)}
+.deep>*:not(summary){font-size:15px;line-height:1.5;color:var(--mist)}
+.deep>p{margin:4px 0 10px}
+.deep a{color:var(--foam);font-weight:600}
+.deep .ask{margin-bottom:10px}
+/* the sea chart: five depths, each a drawer with its places; the depth that is read lights up (.on, from the script) */
+.depths{display:grid;margin-top:20px;counter-reset:d}
+.dp{position:relative;border-top:1px solid var(--line);transition:background .4s}
+.dp:last-child{border-bottom:1px solid var(--line)}
+.dp>details>summary{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"v v x" "l l x";gap:2px 12px;align-items:baseline;padding:12px 4px 12px 22px;cursor:pointer;list-style:none}
+.dp>details>summary::-webkit-details-marker{display:none}
+.dp>details>summary::before{content:"";position:absolute;left:2px;top:19px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 0 var(--c);transition:box-shadow .4s,transform .4s}
+.dp>details>summary::after{content:"+";grid-area:x;align-self:center;display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line-2);border-radius:50%;font:600 16px/1 var(--text);color:var(--c);transition:rotate .3s}
+.dp>details[open]>summary::after{rotate:45deg}
+.dv{grid-area:v;display:flex;align-items:baseline;gap:12px;font:850 clamp(24px,1.6vw + 16px,34px)/1 var(--display);font-stretch:80%;text-transform:uppercase;letter-spacing:.01em;color:var(--foam);transition:color .4s}
+.dv small{font:italic 600 14px/1 var(--text);letter-spacing:0;text-transform:none;color:var(--mist)}
+.dl{grid-area:l;font-size:15px;line-height:1.45;color:var(--mist)}
+.dl b{color:var(--foam)}
+.dp.on .dv{color:var(--c)}
+.dp.on>details>summary::before{box-shadow:0 0 14px 3px var(--c);transform:scale(1.25)}
+.dpl{display:grid;gap:0;padding:0 4px 14px 22px}
+.dpl li{display:grid;gap:0;padding:6px 0;border-top:1px dashed var(--line)}
+.dpl a{display:inline-flex;align-items:center;min-height:44px;width:fit-content;font-weight:650;color:var(--foam);text-decoration-color:var(--c)}
+.dpl span{font-size:14px;line-height:1.4;color:var(--mist)}
+.people{margin-top:16px;font-size:15.5px;color:var(--mist)}
+.people a{color:var(--foam);font-weight:600}
+.prices{display:grid;gap:8px;margin:4px 0 10px}
+.prices a{display:inline-block;margin-right:8px;color:var(--sun-2);font-weight:700}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
 .nums li{display:grid;align-content:start;gap:6px;padding-top:12px;border-top:1px solid var(--line-2)}
 .nums b.snd{font:900 clamp(26px,2vw + 18px,44px)/1 var(--display);font-stretch:80%;font-style:normal;color:var(--foam)}
 .nums span{font-size:13.5px;line-height:1.35;color:var(--mist)}
 .nums span b{color:var(--foam)}
 .spared{margin-top:22px}
+.spared .nums{margin-bottom:6px}
+.nums-s{grid-template-columns:1fr;margin:6px 0 4px}
+.figure>span{max-width:34rem}
 #find,.sc .card :target{scroll-margin-top:42svh}
 .spared{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .figure{display:grid;gap:6px}
@@ -169,7 +236,12 @@ footer li a:hover{color:var(--foam);text-decoration:underline}
   .quick{display:flex}
   .p0{background:linear-gradient(#799396 0%,#a1b3ab 17%,#c2bfa5 33%,#91a298 37.4%,#12454b 38.6%,#123d46 48%,#071725 63%,#0b0c0c)}
   .s0 .voice{color:var(--foam);text-shadow:0 1px 16px rgba(2,9,22,.55)}
+  .s0 .lede{color:var(--foam);text-shadow:0 1px 14px rgba(2,9,22,.6)}
+  .s0 .lede,.s0 .hero-n{max-width:min(40rem,54vw)}
+  .plate.p3 img{filter:brightness(.62) saturate(.92)}
+  .dock{left:auto;right:max(var(--gut),calc((100vw - 1320px)/2));translate:none;width:min(calc(100% - 20px),470px)}
 }
+@media (min-aspect-ratio:1/1) and (max-height:1000px){.cue{display:none}}
 @media (min-aspect-ratio:1/1) and (max-height:520px){.s0{padding-top:70px}.voice{font-size:20px;max-width:36ch}.cue{display:none}.h{font-size:17px}.h b{font-size:30px;margin-bottom:6px}.step{margin-bottom:8px}.fact{margin-top:10px;font-size:14px}.four li{padding:0 0 4px}.nums{margin-top:10px}.figure>b{font-size:36px}}
 /* without the script nothing follows the scroll: the painting of the surface stands at the top like a cover and goes
    with it, the words below stand on the dark sea, and on a wide screen the name is cut where the painted sea begins
@@ -179,7 +251,12 @@ html:not(.js) .stage{position:absolute;bottom:auto;height:100svh}
 html:not(.js) .veil{opacity:.35}
 @media (min-aspect-ratio:1/1){html:not(.js) .veil{opacity:0}html:not(.js) .mark{--wl:calc(38.04svh - max(96px,16svh) - 31.4px)}}
 @media (min-aspect-ratio:1/1) and (max-height:520px){html:not(.js) .mark{--wl:calc(38.04svh - 101.4px)}}
-@media (min-width:760px){.cols{grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:32px}footer ul{display:grid}}
+@media (min-width:760px){.cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}.cols>div:first-child{grid-column:1/-1}footer ul{display:grid}}
+@media (min-width:1180px){.cols{grid-template-columns:1.5fr repeat(6,minmax(0,1fr));gap:28px}.cols>div:first-child{grid-column:auto}}
+footer h3 span{display:block;font:italic 600 13px/1.3 var(--text);color:var(--dim)}
+.foot-law{margin-top:10px;font-size:14.5px}
+.foot-law a{display:inline-flex;align-items:center;min-height:44px;color:var(--foam)}
+@media (max-aspect-ratio:1/1){.s0 .lede{width:fit-content;max-width:min(30ch,100%);padding:6px 10px;margin-left:-10px;border-radius:12px;background:rgba(2,9,22,.5);color:var(--foam);text-shadow:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}.card{padding:4px 0}.sc:not(.s0) .card::before{content:"";position:absolute;z-index:-1;inset:-28px -16px;border-radius:22px;background:radial-gradient(ellipse at 40% 50%,rgba(2,9,22,.66),rgba(2,9,22,.4) 62%,rgba(2,9,22,0) 80%);pointer-events:none}.hero-n{gap:8px 10px}.hero-n span{font-size:12.5px}}
 @media (max-width:420px){.dock-live small{font-size:12px}.dock .cta{padding:0 16px;font-size:15px}.nums{gap:8px}}
 
 /* motion: the words fly in as the reader scrolls (scroll-driven where the browser has it, IntersectionObserver
@@ -203,5 +280,7 @@ html:not(.js) .veil{opacity:.35}
 @keyframes close{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 html .s0 .fly{animation:none;opacity:1;transform:none;transition:none}
 @media (prefers-reduced-motion:no-preference){html.js .s0 .fly{animation:rise 1s cubic-bezier(.2,.7,.2,1) both}html.js .s0 .mark{animation-delay:.12s}html.js .s0 .voice{animation-delay:.3s}}
-html.js .fly:focus-within{animation:none;opacity:1;transform:none}
+html.js .fly:focus-within,html.js .fly:has(details[open]),html.js details[open].fly{animation:none;opacity:1;transform:none}
+@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){html.js .s6 .fly{animation-name:flyin!important;animation-range:entry 0% cover 40%}}}
+@keyframes flyin{0%{opacity:0;transform:translate3d(0,64px,0)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.dot,.cue i{animation:none}html{scroll-behavior:auto}}
