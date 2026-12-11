@@ -24,7 +24,7 @@ export const POSEIDON_TOKEN = 'MareLiberum-Poseidon';
 export const POSEIDON_UA = `${POSEIDON_TOKEN}/1.0 (+https://mareliberum.dev/poseidon; reads public agent and server cards, follows robots.txt, never pays, never logs in)`;
 export const POSEIDON_BEAT_UA = `${POSEIDON_TOKEN}/1.0 (heartbeat of the node)`;
 export const POSEIDON = {
-  lockS: 240, pulseMs: 9000, ms: 6000, readMax: 150_000, robotsMax: 120_000,
+  lockS: 240, pulseMs: 45000, ms: 6000, readMax: 150_000, robotsMax: 120_000,
   meetPerPulse: 3, meetPerDay: 300, layPerAgent: 3, layPerDay: 150, greetPerPulse: 1, greetPerDay: 12,
   hostDays: 30, failDays: 7, greetDays: 365, feedBatch: 60, queueMax: 600, metKeep: 400, skillsKeep: 8,
   askPerHour: 240, beatS: 60, beatFirstS: 90, tideLateS: 660,
@@ -214,7 +214,8 @@ export function createPoseidon(h) {
   }
 
   const poseidon = {
-    // ---------------------------------------------------------------- the pulse: after every tide, a few seconds
+    // ---------------------------------------------------------------- the pulse: after every tide, behind its answer (waitUntil), at most
+    // 45 seconds: room for three meetings at 6 seconds each and one greeting (3.196.0 had 9 and met one agent a tide, greeting none)
     async poseidonPulse(at = now()) {
       if (resting('poseidon')) return { at, rest: 'poseidon rests (immune:policy)' };
       const lock = await kv.get('poseidon:lock');
