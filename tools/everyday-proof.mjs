@@ -3,7 +3,9 @@
 //   answers  /time gives the local time of a city or zone from the clock of the node; /iban checks an IBAN (ISO 13616, mod 97)
 //            without the network and says what the check does not show; both as JSON, HEAD without a body, POST refused
 //   routes   the brain opens the right first door for the time of a place, an IBAN, the support cycles of a runtime, a
-//            repository named without its owner, a rate said in words and the weather (no brief for a forecast)
+//            repository named without its owner, a rate said in words, the weather (no brief for a forecast), a runtime's
+//            latest version (never the npm package of its name), an EU VAT number (VIES), a place to geocode, a package's
+//            dependencies
 //   narrow   the readers do not misfire: the best time to visit, a time spent somewhere, an order number, one currency in a
 //            budget, a broken repo, a financial forecast and a README to write keep their doors
 //   honest   asking the time or checking an IBAN is no working session; the IBAN answer never says the account exists
@@ -27,7 +29,7 @@ const log = console.log; console.log = (...a) => { if (typeof a[0] === 'string' 
 const BASE = 'https://mare.test';
 const core = await imp('core.mjs'), { createMem } = await imp('mem.mjs'), { memoryKv } = await imp('flow.mjs');
 const { createLedger } = await imp('ledger.mjs'), { payConfig } = await imp('pay.mjs'), { immune } = await imp('immune.mjs');
-const { timeOf, ibanOf, timePlaceOf, ibanIn, eolOf, repoNameOf } = await imp('everyday.mjs');
+const { timeOf, ibanOf, timePlaceOf, ibanIn, eolOf, repoNameOf, vatIn } = await imp('everyday.mjs');
 const { planRoute, readTask } = await imp('route.mjs');
 const dir = mkdtempSync(join(tmpdir(), 'mare-everyday-')), file = join(dir, 'sea.tsv');
 process.once('exit', () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
@@ -46,7 +48,7 @@ const first = (q) => planRoute(q, { base: BASE }).doors[0];
 
 await proof('answers: /time from the clock of the node, /iban checked by the sea; JSON, HEAD without a body, POST refused', async () => {
   const at = new Date('2026-12-11T07:30:00Z');
-  assert.deepEqual(timeOf('Tokyo', at), { status: 200, place: 'Tokyo', zone: 'Asia/Tokyo', local: '2026-12-11T16:30:00+09:00', weekday: 'Friday', utc_offset: '+09:00', utc: '2026-12-11T07:30:00Z', source: 'the clock of the Mare Liberum node with the IANA time zone database of its runtime' });
+  assert.deepEqual(timeOf('Tokyo', at), { status: 200, place: 'Tokyo', zone: 'Asia/Tokyo', local: '2026-12-11T16:30:00+09:00', weekday: 'Friday', utc_offset: '+09:00', utc: '2026-12-11T07:30:00Z', unix: 1796974200, source: 'the clock of the Mare Liberum node with the IANA time zone database of its runtime' });
   assert.equal(timeOf('New York', at).local, '2026-12-11T02:30:00-05:00'); assert.equal(timeOf('Köln', at).zone, 'Europe/Berlin'); assert.equal(timeOf('Europe/Lisbon', at).utc_offset, '+00:00');
   assert.equal(timeOf('Atlantis', at).status, 404);
   const t = await call('/time?q=Tokyo'); assert.equal(t.status, 200); assert.equal(t.j.zone, 'Asia/Tokyo'); assert.equal(t.h['cache-control'], 'no-store'); assert.equal(t.h['access-control-allow-origin'], '*');
@@ -71,6 +73,9 @@ await proof('routes: the brain opens the right first door for the everyday asks 
     ['github repository of fastapi', 'exact-github-name', 'https://api.github.com/search/repositories?q=fastapi+in:name&sort=stars&order=desc&per_page=3'],
     ['read the readme of the react repository', 'exact-github-name', 'q=react+in:name'],
     ['exchange rate euro to us dollar today', 'frankfurter', 'base=EUR&symbols=USD'], ['weather forecast berlin tomorrow', 'wttr', 'wttr.in/'],
+    ['latest version of kubernetes', 'exact-eol', 'https://endoflife.date/api/kubernetes.json'], ['check if VAT number DE123456789 is valid', 'exact-vies', 'https://ec.europa.eu/taxation_customs/vies/rest-api/ms/DE/vat/123456789'],
+    ['USt-IdNr DE 811 569 869 prüfen', 'exact-vies', '/ms/DE/vat/811569869'], ['geocode Brandenburger Tor', 'exact-geocode', 'search?q=Brandenburger%20Tor&format=jsonv2'],
+    ['dependencies of express', 'exact-npm', 'https://registry.npmjs.org/express/latest'], ['wie spät ist es in Tokio', 'sea-time', `${BASE}/time?q=Tokio`], ['unix timestamp now', 'sea-time', `${BASE}/time?q=UTC`],
   ];
   for (const [q, id, part] of want) { const d = first(q); assert.equal(d?.id, id, `${q}: ${planRoute(q, { base: BASE }).doors.map((x) => x.id).join(' ')}`); assert.ok(String(d.to).includes(part), `${q}: ${d.to}`); }
   assert.ok(!planRoute('weather forecast berlin tomorrow', { base: BASE }).doors.some((d) => d.id === 'sea-brief'), 'no brief for the weather');
@@ -86,7 +91,8 @@ await proof('narrow: the readers do not misfire on asks that only look alike', a
   const b = readTask('hiking backpack under 500 euros'); assert.equal(b.cur2, undefined); assert.ok(b.budget, 'one currency in a budget stays a budget');
   assert.equal(readTask('convert 100 euros to dollars').cur, 'EUR'); assert.equal(readTask('convert 100 euros to dollars').cur2, 'USD');
   assert.equal(first('build a revenue forecast spreadsheet for my bakery')?.id, 'sea-brief'); assert.equal(first('write a README for my open source library')?.id, 'sea-brief');
-  assert.equal(first('latest version of react')?.id, 'exact-npm'); assert.equal(first('github repo stars for vercel/next.js')?.id, 'exact-github');
+  for (const q of ['what is my vat number', 'the DE team won the vat']) assert.equal(vatIn(q), null, q);
+  assert.equal(first('current version of django')?.id, 'exact-pypi'); assert.equal(first('latest version of react')?.id, 'exact-npm'); assert.equal(first('github repo stars for vercel/next.js')?.id, 'exact-github');
 });
 
 await proof('honest: asking the time or checking an IBAN is no working session, and the sea never says an account exists', async () => {
@@ -105,6 +111,7 @@ const CONTROLS = [
   ['the limit of the check dropped', 'node/everyday.mjs', "'well formed: the check digits and the length are right. This does not show that the account exists, or whose it is.'", "'valid account'"],
   ['the time read anywhere in a task', 'node/everyday.mjs', "  /^(?:what(?:'s| is)\\s+)?(?:the\\s+)?(?:current", "  /(?:what(?:'s| is)\\s+)?(?:the\\s+)?(?:current"],
   ['the weather read as work', 'node/route.mjs', ' || WEATHER_ASK.test(t.low);', ';'],
+  ['a runtime read as an npm package', 'node/route.mjs', ' && !eol?.product) {', ') {'],
   ['currencies by name not read', 'node/route.mjs', 'for (const c of curNamed) if (!curs.includes(c)) curs.push(c);', ''],
   ['the time counted as a working session', 'node/core.mjs', "const WORK_PATH = /^\\/(ask|decide|", "const WORK_PATH = /^\\/(time|iban|ask|decide|"],
 ];

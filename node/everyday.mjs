@@ -19,6 +19,7 @@ const CITY_ZONE = Object.freeze({
   'rio de janeiro': 'America/Sao_Paulo', 'são paulo': 'America/Sao_Paulo',
   'milan': 'Europe/Rome', 'milano': 'Europe/Rome', 'barcelona': 'Europe/Madrid', 'geneva': 'Europe/Zurich', 'genf': 'Europe/Zurich', 'zürich': 'Europe/Zurich',
   'wien': 'Europe/Vienna', 'rom': 'Europe/Rome', 'prag': 'Europe/Prague', 'warschau': 'Europe/Warsaw', 'moskau': 'Europe/Moscow', 'lissabon': 'Europe/Lisbon',
+  'tokio': 'Asia/Tokyo', 'neu-delhi': 'Asia/Kolkata', 'kairo': 'Africa/Cairo', 'mailand': 'Europe/Rome', 'brüssel': 'Europe/Brussels', 'kopenhagen': 'Europe/Copenhagen', 'athen': 'Europe/Athens', 'singapur': 'Asia/Singapore', 'kapstadt': 'Africa/Johannesburg', 'mexiko-stadt': 'America/Mexico_City', 'mexico city': 'America/Mexico_City',
   'st petersburg': 'Europe/Moscow', 'saint petersburg': 'Europe/Moscow', 'abu dhabi': 'Asia/Dubai', 'tel aviv': 'Asia/Jerusalem', 'hanoi': 'Asia/Bangkok', 'utc': 'UTC', 'gmt': 'UTC',
 });
 
@@ -42,7 +43,7 @@ export function timeOf(q, now = new Date()) {
   if (!zone) return { status: 404, error: 'unknown place', q: String(q || '').slice(0, 80), hint: 'name a city (Tokyo, New York, Cologne) or an IANA zone such as Europe/Berlin' };
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', weekday: 'long', timeZoneName: 'longOffset' }).formatToParts(now).map((p) => [p.type, p.value]));
   const offset = (parts.timeZoneName || 'GMT').replace(/^GMT$/, 'GMT+00:00').replace(/^GMT/, '');
-  return { status: 200, place: String(q || '').trim().slice(0, 80), zone, local: `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`, weekday: parts.weekday, utc_offset: offset, utc: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), source: 'the clock of the Mare Liberum node with the IANA time zone database of its runtime' };
+  return { status: 200, place: String(q || '').trim().slice(0, 80), zone, local: `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`, weekday: parts.weekday, utc_offset: offset, utc: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), unix: Math.floor(now.getTime() / 1000), source: 'the clock of the Mare Liberum node with the IANA time zone database of its runtime' };
 }
 
 // ISO 13616 lengths of the IBAN by country (the IBAN registry of SWIFT)
@@ -80,6 +81,7 @@ const TIME_ASK = [
 ];
 export function timePlaceOf(text) {
   const s = String(text || '').trim().replace(/[?!.]+$/, '');
+  if (/^(?:what(?:'s| is)\s+)?(?:the\s+)?(?:current\s+)?(?:unix\s+(?:timestamp|time)|epoch\s+time|utc\s+time|time\s+in\s+utc)(?:\s+(?:now|right now))?$/i.test(s)) return 'UTC';
   for (const re of TIME_ASK) {
     const m = re.exec(s); if (!m) continue;
     const place = m[1].replace(/\s+(?:now|right now|today|currently|jetzt|gerade)$/i, '').trim();
@@ -110,6 +112,9 @@ export const EOL_ALIASES = Object.freeze({
   'rhel': 'rhel', 'symfony': 'symfony', 'wordpress': 'wordpress', 'drupal': 'drupal', 'tomcat': 'tomcat', 'jquery': 'jquery', 'bootstrap': 'bootstrap',
   'firefox': 'firefox', 'chrome': 'chrome', 'docker': 'docker-engine', 'elasticsearch': 'elasticsearch', 'terraform': 'terraform', 'nuxt': 'nuxt', 'svelte': 'svelte',
 });
+// the slugs whose "latest version" means the runtime, system or server itself, never the package of the same name on npm
+// (kubernetes, go, bun …); a library such as react, vue or django stays with its registry
+export const EOL_PRODUCT = new Set(['nodejs', 'python', 'kubernetes', 'ubuntu', 'debian', 'postgresql', 'mysql', 'mariadb', 'sqlite', 'nginx', 'docker-engine', 'php', 'ruby', 'go', 'rust', 'perl', 'kotlin', 'windows', 'macos', 'android', 'ios', 'iphone', 'chrome', 'firefox', 'centos', 'fedora', 'rhel', 'alpine-linux', 'tomcat', 'terraform', 'wordpress', 'drupal', 'dotnet', 'deno', 'bun']);
 const EOL_TWO = Object.freeze({ 'spring boot': 'spring-boot', 'ruby on rails': 'rails', 'red hat': 'rhel', 'red hat enterprise linux': 'rhel' });
 const EOL_WORDS = /(?<![\p{L}])(?:lts|end of life|end-of-life|eol|supported until|support until|supported versions?|release cycles?|support ends?|still supported)(?![\p{L}])/iu;
 // a runtime or a system said with the words of its support cycle (16), or asked for its latest version where the name is no
@@ -121,7 +126,7 @@ export function eolOf(low, versionOf = '') {
   if (!slug) return null;
   if (EOL_WORDS.test(s)) return { slug, score: 16 };
   const v = String(versionOf || '').toLowerCase();
-  if (v && ['python', 'node', 'nodejs', 'node.js', 'ubuntu', 'windows', 'macos', 'android', 'ios', 'chrome', 'firefox'].includes(v) && EOL_ALIASES[v] === slug) return { slug, score: 15.5 };
+  if (v && EOL_ALIASES[v] === slug && EOL_PRODUCT.has(slug)) return { slug, score: 15.5, product: true };
   return null;
 }
 // a repository named without its owner ("the github repository of fastapi", "the readme of the react repository")
@@ -131,4 +136,21 @@ export function repoNameOf(text) {
   const cands = [...s.matchAll(/(?<![\w.\/-])(?:github\s+)?(?:repo|repository)\s+(?:of|for)\s+(?:the\s+)?([A-Za-z0-9][A-Za-z0-9._-]{0,99})(?![\w\/-])/gi), ...s.matchAll(/(?<![\w.\/-])([A-Za-z0-9][A-Za-z0-9._-]{0,99})\s+(?:github\s+)?(?:repo|repository)(?![\p{L}])/giu)];
   for (const m of cands) { const n = m[1].replace(/[.]+$/, ''); if (n && !REPO_STOP.has(n.toLowerCase()) && !/^\d+$/.test(n)) return n; }
   return null;
+}
+
+// an EU VAT number where the task says VAT (or its name in another language): the country and the number for VIES
+const VAT_WORDS = /(?<![\p{L}])(?:vat|vat-?id|ust-?id|ust-?idnr|umsatzsteuer-?id\p{L}*|uid|tva|iva|btw|mwst|nip)(?![\p{L}])/iu;
+const VAT_CC = 'AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK XI'.split(' ');
+export function vatIn(text) {
+  const t = String(text || ''); if (!VAT_WORDS.test(t)) return null;
+  for (const m of t.toUpperCase().matchAll(/(?<![A-Z0-9])(AT|BE|BG|CY|CZ|DE|DK|EE|EL|GR|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|XI)[ -]?([0-9A-Z+*]{2,12}(?:[ .]\d{1,4}){0,4})(?![A-Z0-9])/g)) {
+    const cc = m[1] === 'GR' ? 'EL' : m[1], num = m[2].replace(/[ .]/g, '');
+    if (VAT_CC.includes(cc) && /\d{2}/.test(num) && /^[0-9A-Z+*]{2,12}$/.test(num)) return `${cc}/vat/${num}`;
+  }
+  return null;
+}
+// a place to put on the map by its name ("geocode Brandenburger Tor", "coordinates of the Eiffel Tower")
+export function geocodeOf(text) {
+  const m = /^(?:please\s+)?(?:geocode|coordinates\s+of|gps\s+coordinates\s+of|lat(?:itude)?\s*(?:and|&|\/)\s*lon(?:gitude)?\s+of|koordinaten\s+(?:von|der|des)|geokodiere)\s+(?:the\s+)?(.{2,80}?)[?.!]*$/i.exec(String(text || '').trim());
+  return m ? m[1].trim() : null;
 }
