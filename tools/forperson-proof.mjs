@@ -74,6 +74,18 @@ const LEAF_CHECKS = [
     assert.ok(!L.earnLine({ places: [{ name: 'A' }, { here: true }], day: DAY }).line.includes('harbour'), 'a harbour without a count of open jobs');
     for (const x of [{ places: [{ name: 'A' }] }, { places: [{ name: 'A' }], day: '11.12.2026' }, { day: DAY }, { places: [], day: DAY }]) assert.equal(L.earnLine(x), null, JSON.stringify(x));
   }],
+  ['the data of an entry: the same sentence as the page, read from the entry with its traces, its check and its day', (L) => {
+    const e = { displayName: 'Proof MCP tool', metadata: { kind: 'mcp', publisher: 'mcp.example', endpoints: [{ url: 'https://mcp.example/mcp' }, { url: 'https://other.example/mcp' }] }, trace: { worked: 2, partly: 1, failed: 0 } };
+    const last = { at: '2026-12-01T10:00:00Z', lesbar: true, score: 88 };
+    assert.deepEqual(L.entryLineFields(e, { domain: 'mcp.example', last, day: DAY }), { for_your_person: 'For your person, as of 2026-12-11, from the open index of Mare Liberum: Proof MCP tool — add https://mcp.example/mcp as an MCP server in the assistant\'s connector settings. Agents left 3 traces here: 2 worked, 1 partly, 0 failed. At the sea\'s last check of mcp.example on 2026-12-01, AI agents could read it (88 of 100).', for_your_person_as_of: DAY });
+    const paid = L.entryLineFields({ displayName: 'Oracle', metadata: { kind: 'x402', endpoints: [{ url: 'https://oracle.example/x402' }], pay: { priceUsd: 0.01 } } }, { day: DAY });
+    assert.ok(paid.for_your_person.includes('Oracle — call https://oracle.example/x402, paid at $0.01 per call; ask your person before paying.'), paid.for_your_person);
+    const coin = L.entryLineFields({ displayName: 'Coin', metadata: { endpoints: [{ address: '0xabc' }] } }, { day: DAY });
+    assert.equal(coin.for_your_person, 'For your person, as of 2026-12-11, from the open index of Mare Liberum: Coin. No agent has left a trace here yet.');
+  }],
+  ['the data of an entry: no name or no valid day gives no fields at all', (L) => {
+    for (const [e, o] of [[{ displayName: 'X' }, {}], [{ displayName: 'X' }, { day: '11.12.2026' }], [{ metadata: { kind: 'mcp' } }, { day: DAY }], [null, { day: DAY }], [undefined, undefined]]) assert.deepEqual(L.entryLineFields(e, o), {}, JSON.stringify([e, o]));
+  }],
   ['the HTML: one paragraph with its day, every character of the entry escaped', (L) => {
     const h = L.entryLineHtml(L.entryLine({ name: '<script>alert(1)</script> & "co"', kind: 'mcp', day: DAY }), esc);
     assert.ok(h.startsWith('<p class="for-your-person" data-as-of="2026-12-11">For your person, as of 2026-12-11'), h);
@@ -132,6 +144,17 @@ try {
     assert.equal(j.for_your_person, LEAF.earnLine({ places: j.places, checked: j.checked, bounties: j.live?.bounties, day: today }).line);
     const h = (await call('/earn')).text; assert.ok(h.includes(`>${esc(j.for_your_person)}</p>`), 'the page says the same sentence');
   });
+  await proof('/entry?id= carries the same sentence as the page /e/<id> as for_your_person with its day, after its other keys', async () => {
+    const r = await call(`/entry?id=${encodeURIComponent('urn:air:mcp.example:mcp:tool')}`, { accept: 'application/json' }), j = JSON.parse(r.text), today = new Date().toISOString().slice(0, 10), keys = Object.keys(j);
+    assert.equal(r.status, 200); assert.equal(j.identifier, 'urn:air:mcp.example:mcp:tool');
+    assert.deepEqual(keys.slice(-2), ['for_your_person', 'for_your_person_as_of']); assert.equal(j.for_your_person_as_of, today);
+    assert.ok(keys.indexOf('listing') >= 0 && keys.indexOf('listing') < keys.indexOf('for_your_person'), 'after what it carried before');
+    assert.ok(j.for_your_person.startsWith(`For your person, as of ${today}, from the open index of Mare Liberum: Proof MCP tool — add https://mcp.example/mcp`), j.for_your_person);
+    const h = (await call('/e/mcp.example:mcp:tool')).text; assert.ok(h.includes(`<p class="for-your-person" data-as-of="${today}">${esc(j.for_your_person)}</p>`), 'the page says the same sentence');
+  });
+  await proof('an unknown entry in /entry stays a 404 without the line', async () => {
+    const r = await call(`/entry?id=${encodeURIComponent('urn:air:nothing.example:mcp:none')}`, { accept: 'application/json' }); assert.equal(r.status, 404); assert.ok(!r.text.includes('for_your_person'));
+  });
   await proof('llms.txt names the line for a person once, with its class and its day', () => {
     const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person (since 3.203): '));
     assert.equal(ls.length, 1); assert.ok(ls[0].includes('/e/<id>') && ls[0].includes('for-your-person') && ls[0].includes('data-as-of') && ls[0].includes('a payment is always left to the person'));
@@ -139,6 +162,10 @@ try {
   await proof('llms.txt names the line for a person on /earn once, with its class, its day and its fields', () => {
     const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person on /earn (since 3.206): '));
     assert.equal(ls.length, 1); for (const w of ['for-your-person', 'data-as-of', 'for_your_person_as_of', 'takes nothing per trade']) assert.ok(ls[0].includes(w), w);
+  });
+  await proof('llms.txt names the line for a person in the data of an entry once, with its fields', () => {
+    const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person in the data of an entry (since 3.207): '));
+    assert.equal(ls.length, 1); for (const w of ['/entry?id=', '/e/<id>', 'for_your_person', 'for_your_person_as_of', 'a payment is always left to the person']) assert.ok(ls[0].includes(w), w);
   });
 } finally { rmSync(dir, { recursive: true, force: true }); }
 
@@ -167,6 +194,11 @@ const BREAK = [
   ['/earn speaks without a valid day', "if (!FORPERSON.day.test(asOf) || !Array.isArray(places)) return null;", "if (!Array.isArray(places)) return null;"],
   ['/earn makes an empty line', 'return parts.length ? {', 'return true ? {'],
   ['/earn counts one bounty in the plural', "total === 1 ? '1 coding bounty was'", "total === 0 ? '1 coding bounty was'"],
+  ['the data of an entry forgets its traces', 'standing: e?.trace, domain, last, day });', 'standing: null, domain, last, day });'],
+  ['the data of an entry forgets the last check of its site', 'domain, last, day });\n  return fp ?', 'day });\n  return fp ?'],
+  ['the data of an entry forgets its price', "pay: m.pay || {}, standing", 'pay: {}, standing'],
+  ['the data of an entry reads the wrong endpoint', 'ep = (m.endpoints || [])[0];\n  const fp = entryLine(', 'ep = (m.endpoints || [])[1];\n  const fp = entryLine('],
+  ['the data of an entry gives empty fields without a line', 'return fp ? { for_your_person: fp.line, for_your_person_as_of: fp.at } : {};', 'return { for_your_person: fp?.line, for_your_person_as_of: fp?.at };'],
   ['the MCP step drops the address', "at ? `add ${at} as an MCP server in the assistant's connector settings` : 'connect it as an MCP server'", "'connect it as an MCP server'"],
 ];
 const cdir = mkdtempSync(join(tmpdir(), 'mare-forperson-break-'));

@@ -836,6 +836,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\nThe line for a person \(since 3\.203\)[^\n]*/g, '')
   // (and the line for a person on /earn of 3.206, proven by tools/forperson-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe line for a person on \/earn \(since 3\.206\)[^\n]*/g, '')
+  // (and the line for a person in the data of an entry of 3.207, proven by tools/forperson-proof.mjs: its line in llms.txt; cut first)
+  .replace(/\nThe line for a person in the data of an entry \(since 3\.207\)[^\n]*/g, '')
   // (and the kinds of page of the arrivals of 3.204, proven by tools/arrivals-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nArrivals by kind of page \(since 3\.204\)[^\n]*/g, '')
   // (and the official text of EU law of 3.186.2, proven by tools/firstanswer-proof.mjs: its line in llms.txt; cut first)
