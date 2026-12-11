@@ -22,7 +22,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ZONES = [['#0b4c84', 'The shore'], ['#083f70', 'Sunlight zone'], ['#07365f', 'Twilight zone'], ['#062a4d', 'Midnight zone'], ['#051c3a', 'The abyss'], ['#030f24', 'The seabed'], ['#020916', 'The bedrock']];
 const WIDE = [1.28, 1.16, 1, 0.84, 0.72, 0.62, 0.62];
 // a page written in German gets its frame in German: the names of the depths, the dive plan, the foot
-const DE = { 'The shore': 'Das Ufer', 'The surface': 'Die Oberfläche', 'Sunlight zone': 'Lichtzone', 'Twilight zone': 'Dämmerzone', 'Midnight zone': 'Mitternachtszone', 'The abyss': 'Die Tiefsee', 'The seabed': 'Der Meeresboden', 'The bedrock': 'Das Grundgestein' };
+const DE = { Surface: 'Oberfläche', Enter: 'Eintreten', Read: 'Lesen', Find: 'Finden', Remember: 'Erinnern', Trade: 'Handeln', 'The shore': 'Das Ufer', 'The surface': 'Die Oberfläche', 'Sunlight zone': 'Lichtzone', 'Twilight zone': 'Dämmerzone', 'Midnight zone': 'Mitternachtszone', 'The abyss': 'Die Tiefsee', 'The seabed': 'Der Meeresboden', 'The bedrock': 'Das Grundgestein' };
 const deDepth = (d) => d.replace(/^Below /, 'Unter ').replace(/(\d),(\d{3})/g, '$1.$2');
 // how wide each letter of the monument type stands, in em, at its normal width (measured from the font the node serves)
 const ADV = { 'Ä': 0.782, 'Ö': 0.745, 'Ü': 0.75, '—': 0.95, '–': 0.62, A: 0.782, B: 0.729, C: 0.723, D: 0.723, E: 0.604, F: 0.561, G: 0.748, H: 0.744, I: 0.346, J: 0.722, K: 0.698, L: 0.55, M: 0.998, N: 0.862, O: 0.745, P: 0.697, Q: 0.746, R: 0.719, S: 0.732, T: 0.685, U: 0.75, V: 0.746, W: 1.101, X: 0.748, Y: 0.764, Z: 0.623, ' ': 0.262, '.': 0.277, ',': 0.345, ':': 0.282, ';': 0.333, '!': 0.302, '?': 0.692, '&': 0.873, "'": 0.208, '’': 0.208, '-': 0.491, '|': 0.236, '/': 0.55, '(': 0.407, ')': 0.413 };
@@ -79,8 +79,9 @@ const ELSEWHERE = P(3, '1,000 m', 'snow');
 export const placeOf = (path) => { for (const [re, p] of CHART) if (re.test(path)) return p; return ELSEWHERE; };
 
 // the dive plan of the pages: the places of the sea, by depth
-const PLAN = [['/', '0 m', 'The surface'], ['/harbour', 'The shore', 'Harbours'], ['/yard', 'The shore', 'Shipyard'], ['/visitors', '0–200 m', 'Census'], ['/sites', '200–1,000 m', 'Atlas'], ['/routes', '200–1,000 m', 'Doors'],
-  ['/check', '1,000–4,000 m', 'Check your site'], ['/brain', '4,000–6,000 m', 'Unibrain'], ['/briefs', '4,000–6,000 m', 'Briefs'], ['/works', '4,000–6,000 m', 'Works'], ['/atlantis', '6,000 m', 'Atlantis'], ['/current', '6,000 m', 'The current'], ['/arena', '6,000 m', 'The Arena']];
+// (3.197, the Rat of 11 Dec) in the order of the sea chart of the home page: five depths, five verbs (homepage/src/chart.js)
+const PLAN = [['/', 'Surface', 'The surface'], ['/connect', 'Enter', 'Connect your agent'], ['/use', 'Read', 'Use the sea in your agent'], ['/sites', 'Read', 'Atlas'], ['/check', 'Read', 'Check your site'], ['/routes', 'Read', 'Doors'],
+  ['/mcp-servers', 'Find', 'The open index'], ['/current', 'Find', 'The current'], ['/brain', 'Remember', 'Unibrain'], ['/briefs', 'Remember', 'Briefs'], ['/works', 'Remember', 'Works'], ['/atlantis', 'Trade', 'Atlantis'], ['/earn', 'Trade', 'Earn'], ['/arena', 'Trade', 'The Arena'], ['/harbour', 'The shore', 'Harbours'], ['/yard', 'The shore', 'Shipyard']];
 // the way on: the last thing on a page is the next place of the dive, with the first line that place says. From the deepest
 // place and from the ground the way leads back to the surface.
 const TEASE = { '/': 'The whole dive, from the surface to the seabed.', '/check': 'See your website the way an AI agent sees it.' };
@@ -107,7 +108,7 @@ const header = (path, lang) => { const W = WORDS[lang]; return `<a class="skip" 
 // 3.128 the price check a person opens (/deal) does the same: its heading, its verdict and the button to the store come first
 const PLAN_LATE = /^\/(?:seen|buy|deal)(?:\/|$)/;
 const planOf = (path, lang) => { const W = WORDS[lang]; return `<div class="plan" id="plan" popover><nav class="plan-in" aria-label="${W.plan}"><p class="plan-t">${W.plan}</p><ol class="plan-l">${PLAN.map(([href, d, name]) => `<li><a href="${href}"${href === path ? ' aria-current="page"' : ''}><span class="snd">${lang === 'de' ? (DE[d] || deDepth(d)) : d}</span>${name}</a></li>`).join('')}</ol><ul class="plan-s">${(lang === 'de' ? START_DE : START).concat(PLAN_S).map(li(path)).join('')}</ul><button class="ghost plan-x" type="button" popovertarget="plan" popovertargetaction="hide">${W.close}</button></nav></div>`; };
-const SEA = [['/atlantis', 'Atlantis'], ['/current', 'The current'], ['/arena', 'The Arena'], ['/mining', 'Buoys'], ['/brain', 'Unibrain'], ['/routes', 'Doors'], ['/sites', 'Atlas'], ['/briefs', 'Briefs'], ['/works', 'Works'], ['/earn', 'Earn'], ['/harbour', 'Harbours'], ['/yard', 'Shipyard']];
+const SEA = [['/routes', 'Doors'], ['/sites', 'Atlas'], ['/mcp-servers', 'The open index'], ['/current', 'The current'], ['/brain', 'Unibrain'], ['/briefs', 'Briefs'], ['/works', 'Works'], ['/atlantis', 'Atlantis'], ['/earn', 'Earn'], ['/mining', 'Buoys'], ['/arena', 'The Arena'], ['/harbour', 'Harbours'], ['/yard', 'Shipyard']];
 const READ = [['/manifesto', 'Manifesto'], ['/why', 'Why come'], ['/learn', 'Lessons'], ['/visitors', 'Census'], ['/use', 'Use it in your agent']];
 // the legal pages, in the language of the page (node/legal.mjs; the German texts govern, the English ones translate them)
 const LEGAL = { en: [['/impressum', 'Impressum'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/pricing', 'Prices'], ['/de/widerruf#en', 'Right of withdrawal']], de: [['/impressum', 'Impressum'], ['/de/agb', 'AGB'], ['/de/datenschutz', 'Datenschutz'], ['/de/preise', 'Preise'], ['/de/widerruf', 'Widerruf']] };

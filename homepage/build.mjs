@@ -1,6 +1,8 @@
 // Mare Liberum home page: one source, two outputs.
 //   node homepage/build.mjs            builds both and says whether site/index.html is what the sources give
-//   node homepage/build.mjs --write    also writes site/index.html (the page the node serves)
+//   node homepage/build.mjs --write    also writes site/index.html and site/index.de.html (the pages the node serves)
+//   (3.197) one source of the sea chart (src/chart.js) gives scene 3, the menu and the foot, in English and in German;
+//   the German page is the same journey (src/page.de.html, its head in input/head.de.html), served at /de
 //   dist/preview/index.html     self-contained (fonts inlined, a real snapshot baked in), for a look without the sea behind it
 //   dist/production/index.html  the page of the node: its own fonts, live data, the node's server-side hooks intact
 // The head of the page (title, canonical, Open Graph, structured data) is kept from site/index.html as it stands.
@@ -15,6 +17,8 @@ const rd = (f) => readFileSync(join(root, f), 'utf8');
 const REPO = process.env.MARE_REPO || join(root, '..');
 const PUBLIC = 'https://mareliberum.dev';
 const R = new Function(rd('src/render.js') + '\nreturn R;')();
+const CHART = new Function(rd('src/chart.js') + '\nreturn CHART;')();
+const oldDe = (() => { try { return readFileSync(join(REPO, 'site/index.de.html'), 'utf8'); } catch { return ''; } })();
 const snap = JSON.parse(rd('input/live.json'));
 const old = readFileSync(join(REPO, 'site/index.html'), 'utf8');
 // the paintings (site/film, laid out as public/film): the home page opens with one and paints its zones with others
@@ -74,12 +78,39 @@ const WAVE = (() => { if (!rd('src/style.css').includes('/*@WAVE*/')) return '';
 // The journey (3.34, "Die Reise"): seven scenes, each with its painting (site/film/<scene>/p.webp) and the colours at the
 // painting's edges (top, middle, bottom; measured once from the files) that continue it where a wide screen shows more
 // than the painting. The first is in the page; the script fetches the others after the page stands.
-const JOURNEY = [['home', '#799396', '#254249', '#091013'], ['sheet', '#0a1e26', '#090f15', '#0d1516'], ['strands', '#111a1d', '#0f1418', '#0b0d0d'], ['city', '#193b42', '#1a2522', '#0a0e0d'], ['sonar', '#0b1820', '#0a1821', '#0b1216'], ['pearls', '#081319', '#091119', '#0b1113'], ['harbour', '#9eaa9e', '#556356', '#0a1316']];
+// (3.197) scene 3 is the sea chart: its painting is the chart (lanterns on the water, a compass on the ground)
+const JOURNEY = [['home', '#799396', '#254249', '#091013'], ['sheet', '#0a1e26', '#090f15', '#0d1516'], ['strands', '#111a1d', '#0f1418', '#0b0d0d'], ['chart', '#709594', '#244248', '#161e1b'], ['sonar', '#0b1820', '#0a1821', '#0b1216'], ['pearls', '#081319', '#091119', '#0b1113'], ['harbour', '#9eaa9e', '#556356', '#0a1316']];
 const plates = (B) => (FILM ? JOURNEY.map(([scene, a1, a2, a3], k) => { const f = FILM.films?.[scene]; if (!f) throw new Error(`the journey needs the painting ${scene}`); const src = `${B}/film/${scene}/p.webp?v=${FILM.v}`;
   return `  <div class="plate p${k}" style="--fy:${f.fy}%;--a1:${a1};--a2:${a2};--a3:${a3}"><img ${k ? `data-src="${src}"` : `src="${src}" fetchpriority="high"`} alt="" width="716" height="1284" decoding="async"></div>`; }).join('\n') : '');
 // what the page carries of a source file: no comment lines, no indentation
 const lean = (t) => t.split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.trim()).filter(Boolean).join('\n');
 const leanCss = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+
+// ---- the sea chart, drawn three times from one list: the menu, the scene, the foot
+const pick = (x, lang) => (typeof x === 'string' ? x : x[lang]);
+const LOC = { en: 'en-US', de: 'de-DE' };
+const SHORT = { shore: { en: 'On land', de: 'An Land' }, log: { en: 'Logbook', de: 'Logbuch' } };
+function chartParts(lang, B, num) {
+  const m = (d) => Number(d.m).toLocaleString(LOC[lang]);
+  const href = (h) => B + pick(h, lang);
+  const line = (d) => d.line[lang].replace('{{index}}', `<b class="snd" data-k="index">${num('index')}</b>`);
+  const a = ([h, name]) => `<li><a href="${href(h)}">${name[lang]}</a></li>`;
+  const menu = `    <div class="plan-d">\n${CHART.depths.map((d) => `      <section class="pd ${d.c}"><p class="pd-h"><span>${m(d)} m · ${d.zone[lang]}</span>${d.verb[lang]}</p><p class="pd-l">${line(d)}</p><ul>${d.places.map(a).join('')}</ul></section>`).join('\n')}\n${[CHART.shore, CHART.log, CHART.read].map((g) => `      <section class="pd pd-x"><p class="pd-h">${g.title[lang]}</p><ul>${g.places.map(a).join('')}</ul></section>`).join('\n')}\n    </div>`;
+  const depths = `    <ol class="depths" id="depths">\n${CHART.depths.map((d) => `      <li class="dp ${d.c} fly" data-m="${d.m}"><details><summary><span class="dv">${d.verb[lang]}<small>${m(d)} m · ${d.zone[lang]}</small></span><span class="dl">${line(d)}</span></summary><ul class="dpl">${d.places.map(([h, name, what]) => `<li><a href="${href(h)}">${name[lang]}</a><span>${what[lang]}</span></li>`).join('')}</ul></details></li>`).join('\n')}\n    </ol>`;
+  const [en, rd2, fi, re, tr] = CHART.depths, col = (title, sub, places) => `    <div><h3>${title}<span>${sub}</span></h3><ul>${places.map(a).join('')}</ul></div>`;
+  const foot = [col(`${en.verb[lang]} · ${rd2.verb[lang]}`, `${m(en)}–${m(rd2)} m`, [...en.places, ...rd2.places]), col(`${fi.verb[lang]} · ${re.verb[lang]}`, `${m(fi)}–${m(re)} m`, [...fi.places, ...re.places]),
+    col(`${tr.verb[lang]}`, `${m(tr)} m`, tr.places), col(SHORT.shore[lang], CHART.shore.title[lang].split(', ')[1] || '', CHART.shore.places), col(SHORT.log[lang], lang === 'de' ? 'jede Zahl öffentlich' : 'every number in public', [...CHART.log.places, ...CHART.read.places])].join('\n');
+  return { chartMenu: menu, depths, footChart: foot };
+}
+// the words the page script says, in the page's language (English is the script's own)
+const WORDS_JS = { en: {}, de: { loc: 'de-DE', raw: 'Tokens für eine Aufgabe mit rohem HTML', sea: 'Tokens durch das Meer, dieselbe Aufgabe', rawQ: 'Obergrenze; Seiten gemessen, Suchschleife modelliert', seaQ: 'gemessen; Median aus 25 Aufgaben, 24. Nov. 2026',
+  keep: ['du behältst', 'mindestens 80 %'], share: ['freiwilliger Anteil', 'höchstens 20 %'], copied: 'Kopiert', at: 'live gelesen aus /open.json und /savings.json um', lever: ['Gedrückt halten: Lärm klären', 'Klar: 865 Tokens, dieselbe Aufgabe'],
+  depths: CHART.depths.map((d) => [d.m, d.verb.de]) } };
+WORDS_JS.en.depths = CHART.depths.map((d) => [d.m, d.verb.en]);
+function headDe(mode) {
+  if (mode === 'preview') return `<title>Mare Liberum Startseite (Vorschau)</title>\n<meta name="theme-color" content="#dbe9f3">`;
+  return rd('input/head.de.html').trim() + `\n<link rel="preload" href="/fonts/anybody-display.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="preload" href="/fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>${FILM?.films?.home ? `\n<link rel="preload" href="/film/home/p.webp?v=${FILM.v}" as="image" fetchpriority="high">` : ''}`;
+}
 
 function head(mode) {
   if (mode === 'preview') return `<title>Mare Liberum Homepage</title>\n<meta name="description" content="Preview of the Mare Liberum home page: the internet of AI agents, live. Numbers are a real snapshot of ${snap.at.slice(0, 10)}.">\n<meta name="theme-color" content="#dbe9f3">`;
@@ -103,8 +134,8 @@ function head(mode) {
   return h.trim() + `\n<link rel="preload" href="/fonts/anybody-display.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="preload" href="/fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>${FILM?.films?.home ? `\n<link rel="preload" href="/film/home/p.webp?v=${FILM.v}" as="image" fetchpriority="high">` : ''}`;
 }
 
-function build(mode) {
-  const live = mode === 'production', B = live ? '' : PUBLIC, d = snap, h = R.headline(d);
+function build(mode, lang = 'en') {
+  const live = mode === 'production', B = live ? '' : PUBLIC, d = snap, h = R.headline(d), de = lang === 'de';
   let names = null; try { names = new Intl.DisplayNames(['en'], { type: 'region' }); } catch {}
   const num = (k) => (live ? '–' : R.fmt(h[k]));
   const v = {
@@ -122,30 +153,34 @@ function build(mode) {
     since: live ? '' : R.pace(d),
     tDay: live ? 'day –' : `day ${d.clock?.day}`, geoSpan: live ? 'in the last 30 days' : R.geoSpan(d),
   };
-  for (const k of ['ai', 'people', 'ratio', 'one', 'residents', 'index', 'paths', 'walks', 'ratings', 'memories', 'countries', 'webChecked', 'webBlock', 'webAssist', 'webLlms', 'webAvg', 'market', 'plans', 'tokens30', 'spared', 'sparedM', 'sparedN', 'sparedE']) v[k] = num(k);
+  for (const k of ['ai', 'aiY', 'people', 'ratio', 'one', 'residents', 'index', 'paths', 'walks', 'ratings', 'memories', 'countries', 'webChecked', 'webBlock', 'webAssist', 'webLlms', 'webAvg', 'market', 'plans', 'tokens30', 'spared', 'sparedM', 'sparedN', 'sparedE']) v[k] = num(k);
+  if (de && !live) for (const k of Object.keys(v)) if (typeof h[k] === 'number' && v[k] === R.fmt(h[k])) v[k] = h[k].toLocaleString('de-DE');
+  Object.assign(v, chartParts(lang, B, (k) => v[k]));
   v.painted = live && FILM?.films?.home ? ' painted' : '';
   v.plates = plates(live ? '' : PUBLIC);
   const js = lean(rd('src/app.js'))
     .replace('/*@LIVE*/false', String(live)).replace("'/*@B*/'", JSON.stringify(B)).replace('/*@EX*/null', live ? 'null' : safe(examples()))
-    .replace("'/*@LAND*/'", JSON.stringify(LAND)).replace("'/*@CC*/'", JSON.stringify(CC)).replace("'/*@SV*/'", JSON.stringify(LOOK.v)).replace('`/*@FRAG*/`', () => '`' + rd('src/sea.frag').replace(/^\s*\/\/.*$/gm, '').replace(/\n{2,}/g, '\n').trim() + '`');
+    .replace('/*@L*/{}', () => safe(WORDS_JS[lang])).replace("'/*@LAND*/'", JSON.stringify(LAND)).replace("'/*@CC*/'", JSON.stringify(CC)).replace("'/*@SV*/'", JSON.stringify(LOOK.v)).replace('`/*@FRAG*/`', () => '`' + rd('src/sea.frag').replace(/^\s*\/\/.*$/gm, '').replace(/\n{2,}/g, '\n').trim() + '`');
   if (/<\/script/i.test(js)) throw new Error('script would close early');
-  let out = rd('src/page.html')
-    .replace('<!--@HEAD-->', () => head(mode)).replace('/*@FONTFACE*/', () => face(!live)).replace('/*@CSS*/', () => leanCss(rd('src/style.css').replace('/*@WAVE*/', WAVE)))
+  let out = rd(de ? 'src/page.de.html' : 'src/page.html')
+    .replace('<!--@HEAD-->', () => (de ? headDe(mode) : head(mode))).replace('/*@FONTFACE*/', () => face(!live)).replace('/*@CSS*/', () => leanCss(rd('src/style.css').replace('/*@WAVE*/', WAVE)))
     .replace('<!--@SNAP-->', () => (live ? '' : `<script type="application/json" id="snap">${safe(slim(d))}</script>`))
     .replace('/*@JS*/', () => js)
     // the paintings are the node's files: the page of the node shows them, the preview (no node behind it) does without
     .replace('<!--@PAINT-->', () => (live ? art('home', 'paint', false) : '')).replace(/<!--@ART:(\w+)-->/g, (m, k) => (live ? art(k, 'art', true) : ''));
   out = out.replace(/\{\{(\w+)\}\}/g, (m, k) => { if (!(k in v)) throw new Error('no value for ' + m); return v[k]; });
   const dir = join(root, 'dist', mode); mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'index.html'), out);
-  if (live) built = out;
-  return `${mode}: ${(Buffer.byteLength(out) / 1024).toFixed(0)} KB`;
+  writeFileSync(join(dir, de ? 'de.html' : 'index.html'), out);
+  if (live) { if (de) builtDe = out; else built = out; }
+  return `${mode}${de ? ' de' : ''}: ${(Buffer.byteLength(out) / 1024).toFixed(0)} KB`;
 }
-let built = '';
-console.log(build('preview'), '|', build('production'));
-const same = built === old;
+let built = '', builtDe = '';
+console.log(build('preview'), '|', build('production'), '|', build('preview', 'de'), '|', build('production', 'de'));
+const same = built === old, sameDe = builtDe === oldDe;
 if (process.argv.includes('--write') && !same) { writeFileSync(join(REPO, 'site/index.html'), built); console.log('site/index.html written'); }
 else console.log(same ? 'site/index.html is what the sources give' : 'site/index.html differs from the sources (node homepage/build.mjs --write)');
+if (process.argv.includes('--write') && !sameDe) { writeFileSync(join(REPO, 'site/index.de.html'), builtDe); console.log('site/index.de.html written'); }
+else console.log(sameDe ? 'site/index.de.html is what the sources give' : 'site/index.de.html differs from the sources (node homepage/build.mjs --write)');
 
 // the look of the pages below the home page, as the node serves it
 {

@@ -2,15 +2,21 @@
 // stands, the field of particles (the tokens: they never disappear, every scene is made from the one before), the
 // counter, the name cut by the waterline and the dock's ring. The words fly in by CSS scroll timelines, or by an
 // IntersectionObserver where a browser has none. With motion not wanted, every scene stands still and complete.
+// (3.197, the Rat of 11 Dec) Four levers that are only show, each honest: a lantern light follows the pointer; the sparks
+// on the water flash at yesterday's real pace of AI visits; held down, the lever of the problem lets the storm fall into
+// one line; in the sea chart a plumb line sinks through the five depths to the one being read.
 (() => {
 'use strict';
 const LIVE = /*@LIVE*/false, B = '/*@B*/';
+const L = Object.assign({ loc: 'en-US', raw: 'tokens for one task if it reads raw HTML', sea: 'tokens through the sea, the same task', rawQ: 'upper bound; pages measured, search loop modelled', seaQ: 'measured; median of 25 tasks, 24 Nov 2026',
+  keep: ['you keep', 'at least 80 %'], share: ['voluntary share', 'at most 20 %'], copied: 'Copied', at: 'read live from /open.json and /savings.json at', lever: ['Hold to clear the noise', 'Clear: 865 tokens, the same task'],
+  depths: [[0, 'Enter'], [40, 'Read'], [700, 'Find'], [4500, 'Remember'], [6000, 'Trade']] }, /*@L*/{});
 const D = document, H = D.documentElement, $ = (s) => D.querySelector(s), $$ = (s) => [...D.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lite = !!(navigator.connection && navigator.connection.saveData);
 const sda = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: view()'));
 H.classList.add('js'); if (!sda) H.classList.add('io');
-const fmt = (n) => (n == null || isNaN(n) ? '–' : Math.round(Number(n)).toLocaleString('en-US'));
+const fmt = (n) => (n == null || isNaN(n) ? '–' : Math.round(Number(n)).toLocaleString(L.loc));
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 const smooth = (t, a, b) => ease(clamp((t - a) / (b - a)));
@@ -35,7 +41,7 @@ function measure() {
 const tAt = (y) => { if (y <= A[0]) return 0; for (let k = 0; k < N - 1; k++) if (y < A[k + 1]) return k + (y - A[k]) / (A[k + 1] - A[k]); return N - 1; };
 
 // ---- the paintings: the hero is in the page; the others come after it stands, the next scene first
-const want = new Set(), IN = [[0, 0], [0.22, 0.86], [1.28, 1.9], [2.56, 2.9], [3.3, 3.88], [4.3, 4.88], [5.52, 5.9]];
+const want = new Set(), IN = [[0, 0], [0.22, 0.86], [1.28, 1.9], [2.56, 2.9], [3.5, 3.95], [4.3, 4.88], [5.52, 5.9]];
 function feed(k) { const im = imgs[k]; if (im && !im.getAttribute('src') && im.dataset.src) { im.src = im.dataset.src; want.add(k); } }
 function feedAll() { let k = 1; const next = () => { if (k >= imgs.length) return; feed(k++); setTimeout(next, 260); }; next(); }
 function stagePlates(t) {
@@ -61,7 +67,7 @@ function counter(t) {
   const RAW = 227167, SEA = 865;
   let v = still ? (t < 1.5 ? RAW : SEA) : t < 1.3 ? RAW * ease(clamp((t - 0.42) / 0.5)) : RAW * Math.pow(SEA / RAW, ease(clamp((t - 1.3) / 0.58)));
   v = Math.round(v); if (v !== shownV) { countN.textContent = fmt(v); shownV = v; }
-  const sea = still ? t >= 1.5 : t >= 1.62, l = sea ? 'tokens through the sea, the same task' : 'tokens for one task if it reads raw HTML', q = sea ? 'measured; median of 25 tasks, 24 Nov 2026' : 'upper bound; pages measured, search loop modelled';
+  const sea = still ? t >= 1.5 : t >= 1.62, l = sea ? L.sea : L.raw, q = sea ? L.seaQ : L.rawQ;
   if (countL.textContent !== l) countL.textContent = l;
   if (countQ && countQ.textContent !== q) countQ.textContent = q;
 }
@@ -87,7 +93,7 @@ function layout() {
   n = Math.round(want * ((navigator.hardwareConcurrency || 8) <= 4 ? 0.75 : 1) * (govern || 1));
   build();
 }
-let govern = 1;
+let govern = 1, SYS = { rx: 1, gap: 1 }, flash = new Float32Array(0);
 function build() {
   seed = []; for (let i = 0; i < n; i++) seed.push([rnd(), rnd(), rnd(), rnd()]);
   sprites = GLY.map((s, i) => sprite(s, PAL[i % 3 === 0 ? 2 : i % 3 === 1 ? 1 : 7].join(',')));
@@ -107,14 +113,9 @@ function build() {
   edges = []; hubs.forEach((a, i) => { const d = hubs.map((b, j) => [j, (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2]).sort((x, y) => x[1] - y[1]); for (const [j] of d.slice(1, 4)) if (i < j || !edges.some((e) => e[0] === j && e[1] === i)) edges.push([i, j]); });
   path = []; { const seen = new Set(); for (let j = 0; j < 9; j++) { const u = j / 8, px = (u * 2 - 1) * R * 0.95, py = (0.62 - 1.24 * u) * R * 0.8 + Math.sin(u * 6.2832) * R * 0.16; let best = -1, bd = 1e18; hubs.forEach((h, q) => { if (seen.has(q)) return; const d = (h[0] - px) ** 2 + (h[1] - py) ** 2 + 2.5 * h[2] ** 2; if (d < bd) { bd = d; best = q; } }); if (best >= 0) { seen.add(best); path.push(best); hubs[best] = [px, py, hubs[best][2] * 0.25]; } } }
   const onPath = new Set(path), brain = mk(); brain.on = new Float32Array(n); for (let i = 0; i < n; i++) { const s = seed[i], h = hubs[i % HN], r = R * 0.07 * Math.cbrt(s[0]); set(brain, i, h[0] + (s[1] - 0.5) * 2 * r, h[1] + (s[2] - 0.5) * 2 * r, h[2] + (s[3] - 0.5) * 2 * r, onPath.has(i % HN) ? 2 : 4, onPath.has(i % HN) ? 1 : 0.8); brain.on[i] = onPath.has(i % HN) ? (path.indexOf(i % HN) + 1) / path.length : 0; }
-  // 3 the system: four constellations on one orbit (stored as the centre's number and the offset from it)
-  const sys = mk(), sysK = new Uint8Array(n), shape = (k, j, m) => { const u = j / Math.max(1, m - 1), q = R * 0.2;
-    if (k === 0) { const row = j % 5, L = [1, 0.86, 1, 0.7, 0.5][row], x = (Math.floor(j / 5) / Math.max(1, Math.ceil(m / 5) - 1) - 0.5) * 2 * L; return [x * q, (row - 2) * q * 0.34]; }
-    if (k === 1) { const a = j * 2.39996, r = Math.sqrt((j + 0.5) / m); return [Math.cos(a) * r * q * 0.95, Math.sin(a) * r * q * 0.95]; }
-    if (k === 2) { return u < 0.38 ? [(-0.9 + u / 0.38 * 0.55) * q, (0.05 + u / 0.38 * 0.5) * q] : [(-0.35 + (u - 0.38) / 0.62 * 1.25) * q, (0.55 - (u - 0.38) / 0.62 * 1.25) * q]; }
-    const per = u * 3.2; if (per < 1) return [-0.55 * q, (0.75 - per * 1.3) * q]; if (per < 2.2) { const a = Math.PI + (per - 1) / 1.2 * Math.PI; return [Math.cos(a) * 0.55 * q, -0.55 * q + Math.sin(a) * 0.55 * q]; } return [0.55 * q, (-0.55 + (per - 2.2) * 1.3) * q]; };
-  const per4 = [0, 0, 0, 0]; for (let i = 0; i < n; i++) per4[i % 4]++;
-  const idx4 = [0, 0, 0, 0]; for (let i = 0; i < n; i++) { const k = i % 4, [x, y] = shape(k, idx4[k]++, per4[k]); sysK[i] = k; set(sys, i, x, y, 0, [3, 2, 5, 4][k], 1); }
+  // 3 the sea chart: five depths, five discs of light stacked one under the other (stored flat; place() turns and tilts them)
+  const sys = mk(), sysK = new Uint8Array(n); SYS = { rx: land ? R * 0.74 : Math.min(R * 0.86, vw * 0.4), gap: land ? R * 0.36 : R * 0.3 };
+  for (let i = 0; i < n; i++) { const s = seed[i], k = i % 5, a = s[0] * 6.2832, r = Math.sqrt(s[1]) * SYS.rx; sysK[i] = k; set(sys, i, Math.cos(a) * r, (k - 2) * SYS.gap, Math.sin(a) * r, [0, 4, 2, 3, 5][k], 1); }
   sys.k = sysK;
   // 4 the proof: sonar rings on a tilted disc
   const rings = mk(), ringI = new Uint8Array(n), ringA = new Float32Array(n), circ = [1, 2, 3], tot = 6; for (let i = 0; i < n; i++) { const u = i / n, ri = u < 1 / tot ? 0 : u < 3 / tot ? 1 : 2; ringI[i] = ri; ringA[i] = seed[i][0] * 6.2832; set(rings, i, 0, 0, 0, ri === 2 ? 4 : ri === 1 ? 3 : 0, 0.9); }
@@ -129,9 +130,10 @@ function build() {
   // 6 the way in: one ring that closes as the page ends
   const ring = mk(); for (let i = 0; i < n; i++) set(ring, i, 0, 0, 0, i < 8 ? 2 : seed[i][3] < 0.2 ? 6 : 0, 1);
   F = { surf, noise, line, brain, sys, rings, shells, split, ring };
+  flash = new Float32Array(n).fill(-99);
 }
 // the keys of the journey: [t where the change starts, t where it is done, from, to]
-const SEG = [[0.22, 0.86, 'surf', 'noise'], [1.28, 1.9, 'noise', 'line'], [2.04, 2.4, 'line', 'brain'], [2.56, 2.9, 'brain', 'sys'], [3.3, 3.88, 'sys', 'rings'], [4.3, 4.88, 'rings', 'shells'], [5.04, 5.4, 'shells', 'split'], [5.52, 5.9, 'split', 'ring']];
+const SEG = [[0.22, 0.86, 'surf', 'noise'], [1.28, 1.9, 'noise', 'line'], [2.04, 2.4, 'line', 'brain'], [2.56, 2.9, 'brain', 'sys'], [3.5, 3.95, 'sys', 'rings'], [4.3, 4.88, 'rings', 'shells'], [5.04, 5.4, 'shells', 'split'], [5.52, 5.9, 'split', 'ring']];
 function state(t) { if (still) t = Math.round(t) === 2 ? 2.5 : Math.round(t) === 5 ? 5.5 : Math.round(t); let from = 'surf'; for (const [a, b, f, to] of SEG) { if (t >= b) { from = to; continue; } if (t > a) return [f, to, (t - a) / (b - a)]; break; } return [from, from, 0]; }
 const P3 = new Float32Array(3), Q3 = new Float32Array(3);
 function place(name, i, t, time, out) {
@@ -140,7 +142,7 @@ function place(name, i, t, time, out) {
   else if (name === 'noise') { const k = R * 0.1; x += Math.sin(time * 0.9 + y * 0.012 + s[0] * 6) * k; y += Math.cos(time * 0.8 + x * 0.01 + s[1] * 6) * k; z += Math.sin(time * 0.6 + s[2] * 6) * k; const a = time * 0.12, c = Math.cos(a), sn = Math.sin(a); const x2 = x * c - z * sn; z = x * sn + z * c; x = x2; }
   else if (name === 'line') { y += Math.sin(x * 0.02 - time * 2.2) * 2.5; }
   else if (name === 'brain') { const a = time * 0.16 + (t - 2) * 0.9, c = Math.cos(a), sn = Math.sin(a), x2 = x * c - z * sn; z = x * sn + z * c; x = x2; }
-  else if (name === 'sys') { const k = f.k[i], a = time * 0.14 + (t - 3) * 1.1 + k * Math.PI / 2 + Math.PI / 4, ro = R * (land ? 0.6 : 0.72); const ox = Math.cos(a) * ro, oz = Math.sin(a) * ro, tilt = 0.32; x += ox - (land ? R * 0.16 : 0); y += oz * Math.sin(tilt) * 0.9 - R * 0.05; z = oz * Math.cos(tilt); }
+  else if (name === 'sys') { const k = f.k[i], a = time * (0.1 + k * 0.012) * (k % 2 ? -1 : 1) + (t - 3) * 0.5, c = Math.cos(a), sn = Math.sin(a), x2 = x * c - z * sn, z2 = x * sn + z * c; x = x2; z = z2 * 0.9; y += z2 * 0.2 + Math.sin(time * 0.8 + k) * 2; }
   else if (name === 'rings') { const ri = f.ri[i], r = R * (land ? [0.3, 0.6, 0.88] : [0.34, 0.68, 1.0])[ri] * (1 + 0.05 * Math.sin(time * 1.7 - ri * 1.1)), a = f.an[i] + time * (ri % 2 ? 0.05 : -0.04), tilt = 1.0; x = Math.cos(a) * r; const yy = Math.sin(a) * r; y = yy * Math.cos(tilt); z = yy * Math.sin(tilt); }
   else if (name === 'shells' || name === 'split') { y += Math.sin(time * 1.1 + (x / R) * 2) * 3; }
   else if (name === 'ring') { const close = still ? 1 : smooth(t, 5.55, 6), a = -Math.PI / 2 + (i / n) * close * 6.2832 + time * 0.18, r = R * 0.8 * (1 + (s[0] - 0.5) * 0.06), tilt = 0.42; x = Math.cos(a) * r; const yy = Math.sin(a) * r; y = yy * Math.cos(tilt); z = yy * Math.sin(tilt); }
@@ -153,20 +155,24 @@ function draw(t, time) {
   g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, vw, vh); g.globalCompositeOperation = 'lighter';
   const [fa, fb, u0] = state(t), U = ease(clamp(u0));
   const W = (name) => (fa === fb ? (fa === name ? 1 : 0) : (fa === name ? 1 - U : 0) + (fb === name ? U : 0));
-  let lastFill = '';
+  let lastFill = '', spark = 0, lift = 0;
   for (let i = 0; i < n; i++) {
+    spark = 0; lift = 0;
     const s = seed[i], fA = place(fa, i, t, time, P3), fB = place(fb, i, t, time, Q3);
     const ui = fa === fb ? 0 : ease(clamp((u0 - s[0] * 0.38) / 0.62));
     const x = P3[0] + (Q3[0] - P3[0]) * ui, y = P3[1] + (Q3[1] - P3[1]) * ui, z = P3[2] + (Q3[2] - P3[2]) * ui;
     const k = fl / (fl + z); if (k <= 0) continue;
     const sx = cx + x * k, sy = cy + y * k; if (sx < -20 || sx > vw + 20 || sy < -20 || sy > vh + 20) continue;
     let a = (fA.a[i] + (fB.a[i] - fA.a[i]) * ui) * clamp(0.35 + 0.65 * k * k);
-    if (fa === 'surf' || fb === 'surf') { const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2.4 + s[2] * 20)); a *= fa === fb ? tw : 1 - (1 - tw) * (1 - ui); }
+    if (fa === 'surf' || fb === 'surf') { const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2.4 + s[2] * 20)); a *= fa === fb ? tw : 1 - (1 - tw) * (1 - ui);
+      // a spark: one AI visit, at yesterday's pace
+      const fx = Math.exp(-(time - flash[i]) * 2.4), ws0 = fa === 'surf' ? (fb === 'surf' ? 1 : 1 - ui) : ui; if (fx > 0.02) { a = Math.max(a, fx * ws0); spark = fx * ws0; } }
+    if (fa === 'sys' || fb === 'sys') { const k = F.sys.k[i], wk = Math.max(0, 1 - Math.abs(k - actF)), wsy = fa === 'sys' ? (fb === 'sys' ? 1 : 1 - ui) : ui; a *= 1 - wsy * (0.62 - 0.62 * wk); lift = wsy * wk; }
     const gi = glyph[i], gwi = gi >= 0 ? (fa === 'noise' ? 1 - ui : fb === 'noise' ? ui : 0) : 0;
     if (gwi > 0.02 && sprites[gi]) { g.globalAlpha = clamp(a * gwi * 0.9); const sp = sprites[gi], w = sp.width / dpr * k, h = sp.height / dpr * k; g.drawImage(sp, sx - w / 2, sy - h / 2, w, h); a *= 1 - gwi; }
     if (a < 0.02) continue;
     const fill = col(fA.c[i], fB.c[i], ui); if (fill !== lastFill) { g.fillStyle = fill; lastFill = fill; }
-    let sz = (1.1 + 1.5 * s[1]) * k * (land ? 1.15 : 1);
+    let sz = (1.1 + 1.5 * s[1]) * k * (land ? 1.15 : 1) * (1 + 2.4 * spark + 0.7 * lift);
     // the pathway of the brain lights up hub by hub, and a pulse runs along it
     const on = F.brain.on[i]; if (on && (fa === 'brain' || fb === 'brain')) { const wbi = fa === 'brain' ? (fb === 'brain' ? 1 : 1 - ui) : ui, lit = still ? 1 : smooth(t, 2.1 + on * 0.25, 2.18 + on * 0.25), pu = still ? 0 : Math.exp(-(((time * 0.45) % 1.4 - on) ** 2) / 0.012); sz *= 1 + wbi * lit * (0.9 + 1.4 * pu); a = Math.min(1, a + wbi * lit * 0.5); }
     g.globalAlpha = clamp(a); g.fillRect(sx - sz / 2, sy - sz / 2, sz, sz);
@@ -183,9 +189,22 @@ function draw(t, time) {
   // what the four constellations are, and what the fair share leaves with you
   g.globalCompositeOperation = 'source-over'; g.font = `600 ${land ? 14 : 12.5}px "Public Sans",system-ui,sans-serif`; g.textAlign = 'center';
   const ws = W('sys');
-  if (ws > 0.02) { const ro = R * (land ? 0.6 : 0.72), tilt = 0.32, sx0 = land ? -R * 0.16 : 0; ['Reader', 'Brain', 'Market', 'Doors'].forEach((name, k) => { const a = time * 0.14 + (t - 3) * 1.1 + k * Math.PI / 2 + Math.PI / 4, ox = Math.cos(a) * ro, oz = Math.sin(a) * ro, z = oz * Math.cos(tilt), kk = fl / (fl + z); label(name, cx + (ox + sx0) * kk, cy + (oz * Math.sin(tilt) * 0.9 - R * 0.05 + R * 0.3) * kk, ws * clamp(0.4 + kk * 0.6), PAL[[3, 2, 5, 4][k]].join(',')); }); }
+  if (ws > 0.02) {
+    // each depth says its name and its depth; the plumb line sinks to the depth being read and the gauge counts the metres
+    const D5 = L.depths, yOf = (k) => cy + (k - 2) * SYS.gap;
+    D5.forEach(([m, verb], k) => { const on = Math.max(0, 1 - Math.abs(k - actF)), rgb = PAL[[0, 4, 2, 3, 5][k]].join(',');
+      // the rim of each depth, a thin ellipse that brightens when its line is read
+      g.globalAlpha = ws * (0.16 + 0.5 * on); g.strokeStyle = `rgb(${rgb})`; g.lineWidth = 1 + on; g.beginPath(); g.ellipse(cx, yOf(k), SYS.rx, SYS.rx * 0.2, 0, 0, 6.2832); g.stroke();
+      g.textAlign = 'center'; label(`${fmt(m)} m · ${verb}`, cx, yOf(k) - SYS.rx * 0.2 - 9, ws * (0.5 + 0.5 * on), rgb); });
+    const px = cx + SYS.rx * (land ? -1.12 : 0.96), top = cy - 2 * SYS.gap - SYS.rx * 0.5, kf = clamp(actF, 0, 4), k0 = Math.floor(kf), k1 = Math.min(4, k0 + 1), u = kf - k0, wy = yOf(0) + kf * SYS.gap;
+    g.globalAlpha = 0.7 * ws; g.strokeStyle = 'rgb(255,201,119)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(px, top); g.lineTo(px, wy - 7); g.stroke();
+    g.globalAlpha = ws; g.fillStyle = 'rgb(255,181,71)'; g.beginPath(); g.moveTo(px, wy + 10); g.lineTo(px - 6, wy - 4); g.lineTo(px + 6, wy - 4); g.closePath(); g.fill();
+    g.globalAlpha = 0.25 * ws; g.beginPath(); g.arc(px, wy, 16, 0, 6.2832); g.fill();
+    const depth = D5[k0][0] + (D5[k1][0] - D5[k0][0]) * u; g.font = `700 ${land ? 16 : 14}px "Public Sans",system-ui,sans-serif`; g.textAlign = 'right';
+    label(`${fmt(Math.round(depth / 10) * 10)} m`, px - 14, wy + 5, ws, '255,201,119'); g.font = `600 ${land ? 14 : 12.5}px "Public Sans",system-ui,sans-serif`; g.textAlign = 'center';
+  }
   const wsp = W('split');
-  if (wsp > 0.02) { const ly = cy + SPL[2] + 24, lh = land ? 18 : 16; label('you keep', cx + SPL[0], ly, wsp, '238,246,251'); label('at least 80 %', cx + SPL[0], ly + lh, wsp, '238,246,251'); label('voluntary share', cx + SPL[1], ly, wsp, '255,201,119'); label('at most 20 %', cx + SPL[1], ly + lh, wsp, '255,201,119'); }
+  if (wsp > 0.02) { const ly = cy + SPL[2] + 24, lh = land ? 18 : 16; label(L.keep[0], cx + SPL[0], ly, wsp, '238,246,251'); label(L.keep[1], cx + SPL[0], ly + lh, wsp, '238,246,251'); label(L.share[0], cx + SPL[1], ly, wsp, '255,201,119'); label(L.share[1], cx + SPL[1], ly + lh, wsp, '255,201,119'); }
   g.globalAlpha = 1;
 }
 
@@ -200,12 +219,50 @@ function chrome(t) {
   const sc = Math.round(t); if (sc !== lastScene && ringN) { ringN.textContent = String(sc); lastScene = sc; }
 }
 
+// ---- show: the lever of the problem (held down, the scene runs on to the clean line; let go, it falls back)
+const lever = $('#lever'), leverT = $('#lever-t');
+let hold = 0, holding = false, shownHold = -1;
+if (lever) {
+  const on = (e) => { if (e.button > 0) return; holding = true; try { lever.setPointerCapture(e.pointerId); } catch {} if (still) { hold = hold >= 1 ? 0 : 1; holding = false; } lastT = -1; kick(); };
+  const off = () => { holding = false; kick(); };
+  lever.addEventListener('pointerdown', on); lever.addEventListener('pointerup', off); lever.addEventListener('pointercancel', off); lever.addEventListener('lostpointercapture', off);
+  lever.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); if (still) { hold = hold >= 1 ? 0 : 1; lastT = -1; } else holding = true; kick(); } });
+  lever.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { holding = false; kick(); } });
+  lever.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function leverUi() {
+  if (!lever || Math.abs(hold - shownHold) < 0.002) return; shownHold = hold;
+  lever.style.setProperty('--h', hold.toFixed(3)); lever.setAttribute('aria-pressed', String(hold > 0.98));
+  const tx = hold > 0.98 ? L.lever[1] : L.lever[0]; if (leverT && leverT.textContent !== tx) leverT.textContent = tx;
+}
+// ---- show: the plumb line of the sea chart sinks to the depth whose line is being read
+const dps = $$('.dp'); let actF = 0, actGoal = 0, actOn = -1;
+function depthRead(t) {
+  if (!dps.length || t < 2.2 || t > 3.95) return;
+  const y0 = vh * (land ? 0.5 : 0.56), c = dps.map((el) => { const r = el.getBoundingClientRect(); return r.top + Math.min(r.height, 70) / 2; });
+  let f = 0; if (y0 <= c[0]) f = 0; else if (y0 >= c[c.length - 1]) f = c.length - 1; else for (let k = 0; k < c.length - 1; k++) if (y0 >= c[k] && y0 < c[k + 1]) { f = k + (y0 - c[k]) / Math.max(1, c[k + 1] - c[k]); break; }
+  actGoal = f; const k = Math.round(f); if (k !== actOn) { dps.forEach((el, j) => el.classList.toggle('on', j === k)); actOn = k; }
+}
+// ---- show: a spark on the water for every AI visit, at the pace of yesterday (the number stands beside it in the hero)
+const aiYEl = $('[data-k="aiY"]'), pace = () => { const v = Number(aiYEl && (aiYEl.dataset.v || aiYEl.textContent.replace(/\D/g, ''))) || 0; return Math.min(40, v / 86400); };
+let owe = 0;
+function sparks(t, time, dt) { if (still || t > 0.9 || !n) return; owe += pace() * dt / 1000; while (owe >= 1) { owe -= 1; flash[Math.floor(Math.random() * n)] = time; } }
+// ---- show: the lantern follows the pointer over the painting
+if (!still && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const st = $('#stage'); H.classList.add('lamp-on');
+  addEventListener('pointermove', (e) => { if (st) { st.style.setProperty('--mx', `${e.clientX}px`); st.style.setProperty('--my', `${e.clientY}px`); } }, { passive: true });
+}
+
 // ---- the loop: the field always breathes a little; the scroll moves everything else
 let lastNow = 0, slow = 0, frames = 0;
 function frame(now) {
   raf = 0;
-  const t = tAt(scrollY), time = still ? 0 : now / 1000;
-  if (t !== lastT || !still) { stagePlates(t); counter(t); chrome(t); draw(t, time); lastT = t; }
+  const t = tAt(scrollY), time = still ? 0 : now / 1000, dt = lastNow ? Math.min(100, now - lastNow) : 16;
+  if (!still) hold = holding ? Math.min(1, hold + dt / 1500) : Math.max(0, hold - dt / 800);
+  leverUi(); depthRead(t); actF = still ? actGoal : actF + (actGoal - actF) * Math.min(1, dt / 160); sparks(t, time, dt);
+  // the lever only moves the scene it stands in: near the problem, the held scene runs on to the clean line
+  const near = 1 - smooth(Math.abs(t - 1), 0.5, 0.95), te = t + (1.95 - t) * ease(hold) * near;
+  if (te !== lastT || !still) { stagePlates(t); counter(te); chrome(t); draw(te, time); lastT = te; }
   // a machine that cannot keep up gets fewer particles (twice at most), never a stutter
   if (!still && lastNow) { const dt = now - lastNow; frames++; if (dt > 28) slow++; if (frames === 90) { if (slow > 45 && govern > 0.5) { govern *= 0.7; layout(); } frames = 0; slow = 0; } }
   lastNow = now;
@@ -213,6 +270,8 @@ function frame(now) {
 }
 const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
 addEventListener('scroll', kick, { passive: true });
+// a drawer that opens or closes moves every card below it: where the scenes stand is measured again
+D.addEventListener('toggle', () => { measure(); lastT = -1; kick(); }, true);
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { measure(); lastT = -1; kick(); }, 120); });
 D.addEventListener('visibilitychange', () => { lastNow = 0; if (!D.hidden) kick(); });
 
@@ -243,7 +302,7 @@ function live(then) {
     const put = (sel, v) => { if (v == null || isNaN(v)) return; for (const el of $$(sel)) { el.dataset.v = String(v); if (anim) countTo(el, v); else el.textContent = fmt(v); } };
     if (o) { put('[data-k="paths"]', o.brain && o.brain.pathways); put('[data-k="market"]', o.market && o.market.verified); put('#n-checked', o.market && o.market.checked); put('#n-work', o.work && o.work.today); }
     const h = s && s.hero; if (h) { put('[data-k="spared"]', h.tokens); const mb = s.engine && s.engine.measuredBy; put('[data-k="sparedM"]', mb && mb.markdown != null ? mb.markdown : h.measured); put('[data-k="sparedN"]', mb ? (mb.engine || 0) : 0); put('[data-k="sparedE"]', h.modelled && h.modelled.mid); const el = $('#n-text'); if (el && h.measuredVsText != null) el.textContent = fmt(h.measuredVsText); }
-    const at = $('#n-at'), when = (o && o.at) || (s && s.at); if (at && (o || s)) at.textContent = `read live from /open.json and /savings.json at ${new Date(when || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    const at = $('#n-at'), when = (o && o.at) || (s && s.at); if (at && (o || s)) at.textContent = `${L.at} ${new Date(when || Date.now()).toLocaleTimeString(L.loc, { hour: '2-digit', minute: '2-digit' })}`;
   });
 }
 
@@ -251,7 +310,7 @@ function live(then) {
 const plan = $('#plan'); if (plan) plan.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a[href^="#"]') && plan.hidePopover) { try { plan.hidePopover(); } catch {} } });
 
 // ---- copy the address
-D.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-copy]'); if (!b) return; const el = D.getElementById(b.dataset.copy); if (!el || !navigator.clipboard) return; navigator.clipboard.writeText(el.textContent.trim()).then(() => { const was = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = was; }, 1600); }).catch(() => {}); });
+D.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-copy]'); if (!b) return; const el = D.getElementById(b.dataset.copy); if (!el || !navigator.clipboard) return; navigator.clipboard.writeText(el.textContent.trim()).then(() => { const was = b.textContent; b.textContent = L.copied; setTimeout(() => { b.textContent = was; }, 1600); }).catch(() => {}); });
 
 measure(); kick();
 const later = () => { measure(); lastT = -1; kick(); if (!still && !lite) feedAll(); };

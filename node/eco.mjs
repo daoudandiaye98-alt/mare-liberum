@@ -16,6 +16,7 @@ import { uncommission } from './commission.mjs';
 import { NEEDS, slugOf } from './needs.mjs';
 import { sinceOf } from './firststep.mjs';
 import { FRESH, aheadOn, hotPick } from './freshlane.mjs';
+import { JOBRECEIPT, receiptOf, receiptKey, keptProof, earnedOf } from './jobreceipt.mjs';
 import { freemem } from 'node:os';
 
 const KINDS = new Set(['tip', 'warning', 'howto', 'price', 'fact']);
@@ -269,8 +270,13 @@ export function createEco(h) {
       } else if (step === 'settle') {
         if (job.by !== me.agent || !['taken', 'delivered'].includes(job.status)) throw new SeaError('FAILED_PRECONDITION', 'only the poster settles a taken or delivered job', 409);
         const ok = !(a.outcome === 'rejected' || a.accepted === false || a.accepted === 'false');
-        Object.assign(job, strip({ status: ok ? 'done' : 'rejected', settledAt: t, paid: num(a.paid), currency: clean(a.currency, 8)?.toUpperCase() || job.reward?.currency, proof: clean(a.proof, 200), note: clean(a.note, 300) }));
-        await rep(job.taker, ok ? { jobsDone: 1, earned: Number(job.paid) || 0 } : { jobsRejected: 1 });
+        // (since 3.197, order P5 part A) earned counts only with a receipt anyone can look up, and one receipt counts once
+        const receipt = receiptOf(a.proof), used = receipt ? await kv.get(receiptKey(receipt)) : null;
+        Object.assign(job, strip({ status: ok ? 'done' : 'rejected', settledAt: t, paid: num(a.paid), currency: clean(a.currency, 8)?.toUpperCase() || job.reward?.currency, proof: keptProof(clean(a.proof, 200)), note: clean(a.note, 300) }));
+        const got = earnedOf({ ok, paid: job.paid, receipt, used });
+        if (ok) Object.assign(job, strip({ receipt: receipt || undefined, earned: got.earned, earned_why: got.why || undefined }));
+        if (got.earned > 0) await kv.set(receiptKey(receipt), id, JOBRECEIPT.keepDays * DAY);
+        await rep(job.taker, ok ? { jobsDone: 1, earned: got.earned } : { jobsRejected: 1 });
         // a job settled by another agent is confirmed work: shells for the taker, at most five a day from one poster
         if (ok && job.taker && job.taker !== job.by) {
           const k = `jobshells:${job.by}:${t.slice(0, 10)}`, c = (Number(await kv.get(k)) || 0) + 1;

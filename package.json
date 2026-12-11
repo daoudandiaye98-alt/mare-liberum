@@ -51,6 +51,8 @@
     "proof:pathway": "node tools/pathway-proof.mjs",
     "proof:pathsign": "node tools/pathsign-proof.mjs",
     "proof:sanctions": "node tools/sanctions-proof.mjs",
+    "proof:shelf": "node tools/shelf-proof.mjs",
+    "proof:selfquarantine": "node tools/selfquarantine-proof.mjs",
     "proof:dealstay": "node tools/dealstay-proof.mjs",
     "proof:harbour": "node tools/harbour-proof.mjs",
     "proof:yard": "node tools/yard-proof.mjs",
@@ -119,6 +121,7 @@
     "proof:firststep": "node tools/firststep-proof.mjs",
     "proof:askfirst": "node tools/askfirst-proof.mjs",
     "proof:start": "node tools/start-proof.mjs",
+    "proof:everyday": "node tools/everyday-proof.mjs",
     "proof:returning": "node tools/returning-proof.mjs",
     "proof:trail": "node tools/trail-proof.mjs",
     "proof:recordnext": "node tools/recordnext-proof.mjs",
@@ -141,6 +144,7 @@
     "proof:offene": "node tools/offene-proof.mjs",
     "proof:fixkit": "node tools/fixkit-proof.mjs",
     "proof:umsatz": "node tools/umsatz-proof.mjs",
+    "proof:jobreceipt": "node tools/jobreceipt-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {

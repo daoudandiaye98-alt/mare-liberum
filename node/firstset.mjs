@@ -127,6 +127,24 @@ export const FIRST_SET = Object.freeze([
   ['EU directive on pay transparency', 'eurlex|wikipedia', ''],
   ['latest version of the npm package zod', 'exact-npm', 'https://registry.npmjs.org/zod/latest'],
   ['youtube video transcript', '!sea-brief', ''],
+  // (since 3.197) everyday asks an A/B run on 11.12. brought to a fresh brain: 5 of 12 first doors were right. The time of a
+  // place, an IBAN, the support cycles of a runtime, a repository without its owner, a rate said in words, the weather
+  ['current time in Tokyo', 'sea-time', '/time?q=Tokyo'],
+  ['what time is it in New York?', 'sea-time', '/time?q=New%20York'],
+  ['validate the iban DE89370400440532013000', 'sea-iban', '/iban?q=DE89370400440532013000'],
+  ['latest LTS version of node.js', 'exact-eol', 'https://endoflife.date/api/nodejs.json'],
+  ['is python 3.8 end of life', 'exact-eol', '/python.json'],
+  ['github repository of fastapi', 'exact-github-name', 'q=fastapi+in:name'],
+  ['read the readme of the react repository', 'exact-github-name', 'q=react+in:name'],
+  ['exchange rate euro to us dollar today', 'frankfurter', 'base=EUR&symbols=USD'],
+  ['weather forecast berlin tomorrow', 'wttr', 'wttr.in/'],
+  // a second fresh set the same morning: a runtime is no npm package, an EU VAT number, a place to geocode, the time said in German
+  ['latest version of kubernetes', 'exact-eol', '/kubernetes.json'],
+  ['check if VAT number DE123456789 is valid', 'exact-vies', '/ms/DE/vat/123456789'],
+  ['geocode Brandenburger Tor', 'exact-geocode', 'q=Brandenburger%20Tor'],
+  ['dependencies of express', 'exact-npm', 'https://registry.npmjs.org/express/latest'],
+  ['wie spät ist es in Tokio', 'sea-time', '/time?q=Tokio'],
+  ['unix timestamp now', 'sea-time', '/time?q=UTC'],
 ]);
 
 // the door an agent sees first in the short answer: the sea's own or an exact door before the others (node/compact.mjs)

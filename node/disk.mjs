@@ -6,6 +6,8 @@
 //   names another memory keeps (skip) are left to it: after a restart they are read from there, fresh
 //   (since 3.163.1) each pass also counts the names it finds by family (the part of a name before its first colon), all the
 //   names that have not ended, also those it leaves to another memory or does not write: what the node holds, not the copy
+//   (since 3.197) how long the reading took when the node started, and the pace of the copies: how many passes were written
+//   on the UTC day of the last one and the longest of them, so one slow pass in the night is seen after a faster one
 // A name that must not wait for the next copy (since 3.37: the state of a payment of the toll, node/toll.mjs) is written at
 // once with setNow: one line added to <file>.now and flushed to the disk before setNow returns. That file is read after the
 // copy (its newest line of a name wins) and emptied of what the next copy holds.
@@ -17,13 +19,15 @@ import { once } from 'node:events';
 export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => false, log = () => {}, now = Date.now } = {}) {
   const m = new Map();
   let dirty = false, writing = null, loaded = 0, lastSave = null, atOnce = 0, families = null;
+  // (since 3.197) the wall time of the reading at the start, and { day, saves, slowest } of the copies of one UTC day
+  let loadMs = null, pace = null;
   const jfile = `${file}.now`;
   try { mkdirSync(dirname(file), { recursive: true }); } catch {}
 
   // read the copy line by line; a line that cannot be read is left out, the rest stays. Then the names written at once since
   // that copy: the newest line of each wins (one that has ended takes the name away)
   const ready = (async () => {
-    const t = now();
+    const t = now(), began = Date.now();
     if (existsSync(file)) {
       try {
         for await (const line of createInterface({ input: createReadStream(file, 'utf8'), crlfDelay: Infinity })) {
@@ -40,6 +44,7 @@ export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => 
         }
       } catch (e) { log('mare_disk_read', e?.message); }
     }
+    loadMs = Date.now() - began;
     return loaded;
   })();
   const sizeOf = (f) => { try { return statSync(f).size; } catch { return 0; } };
@@ -76,6 +81,8 @@ export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => 
       fold(j0);
       lastSave = { at: new Date(t).toISOString(), names: n, ms: Date.now() - began, bytes: sizeOf(file) };
       families = Object.fromEntries(fam);
+      // (since 3.197) one more copy of this UTC day, and the longest of them; a new day begins its count at this copy
+      { const d = lastSave.at.slice(0, 10); pace = pace && pace.day === d ? { day: d, saves: pace.saves + 1, slowest: Math.max(pace.slowest, lastSave.ms) } : { day: d, saves: 1, slowest: lastSave.ms }; }
       return n;
     })().catch((e) => { dirty = true; log('mare_disk_write', e?.message); return 0; }).finally(() => { writing = null; });
     return writing;
@@ -97,6 +104,6 @@ export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => 
     ready, save,
     // the last pass, for the moment the node is asked to stop
     async close() { clearInterval(timer); if (writing) await writing; return save(); },
-    state: () => ({ names: m.size, loaded, lastSave, waiting: dirty, atOnce, families }),
+    state: () => ({ names: m.size, loaded, lastSave, waiting: dirty, atOnce, families, loadMs, pace }),
   };
 }

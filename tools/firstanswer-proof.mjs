@@ -58,7 +58,8 @@ await proof('a value goes into an exact address only after its own pattern; odd 
     for (const d of plan(q).doors.filter((x) => x.id.startsWith('exact-'))) assert.match(d.to, SAFE, `${q}: ${d.to}`);
   }
   assert.deepEqual(exactOf(readTask('latest version of the app')), []);
-  assert.deepEqual(exactOf(readTask('what is the latest version of node.js')), [], 'node.js is a runtime, not a package');
+  // node.js is a runtime, not a package; since 3.197 its latest version opens its release cycles (endoflife.date) instead
+  assert.deepEqual(exactOf(readTask('what is the latest version of node.js')), [{ id: 'exact-eol', value: 'nodejs', score: 15.5 }], 'node.js is a runtime, not a package');
   assert.deepEqual(exactOf(readTask('pip latest version of numpy')).map((x) => [x.id, x.value]), [['exact-pypi', 'numpy']]);
   assert.deepEqual(exactOf(readTask('latest version of Express.js')).map((x) => [x.id, x.value]), [['exact-npm', 'express']]);
   assert.deepEqual(exactOf(readTask('see example.com/path on github')).filter((x) => x.id === 'exact-github'), [], 'a domain is no owner');
@@ -288,8 +289,8 @@ if (!process.argv.includes('--no-controls')) {
     ['a size in the task not taken for a purchase', 'node/route.mjs', "  if (BUY_SPEC.test(low) && !t?.cur2) out.push({ id: 'sea-decide', score: 15 });\n", ''],
     ['a|b read as one door', 'node/firstset.mjs', "String(want).split('|').includes(got)", 'got === want'],
     ['no exact doors', 'node/route.mjs', "  for (const x of exactOf(t)) { const d = T.exact.get(x.id) || T.byId.get(x.id); if (d) add(cand, x.value ? { ...d, fixed: x.value } : d, x.score, 'exact'); }\n", ''],
-    ['Python not told apart', 'node/route.mjs', 'if ((PYTHONISH.test(low) || PY_KNOWN.has(name.toLowerCase())) && PYPI_NAME.test(name))', 'if (false && PYPI_NAME.test(name))'],
-    ['a word of the language taken for a package', 'node/route.mjs', "if (name && !NOT_PKG.has(name.toLowerCase())) {", 'if (name) {'],
+    ['Python not told apart', 'node/route.mjs', 'if ((PYTHONISH.test(low) || PY_KNOWN.has(pkg.toLowerCase())) && PYPI_NAME.test(pkg))', 'if (false && PYPI_NAME.test(pkg))'],
+    ['a word of the language taken for a package', 'node/route.mjs', "if (pkg && !NOT_PKG.has(pkg.toLowerCase()) && !eol?.product) {", 'if (pkg) {'],
     ['the value of an exact door encoded (owner/repo loses its slash)', 'node/route.mjs', "const enc = d.by === 'raw' ? v :", "const enc = d.by === 'raw' ? encodeURIComponent(v) :"],
     ['every shop task taken for a trust question', 'node/route.mjs', 'if (SHOP_TRUST.test(low) && (SHOP_WORDS.test(low) ||', 'if ((SHOP_WORDS.test(low) ||'],
     ['next.js taken as it is said', 'node/route.mjs', 'name = Object.hasOwn(JS_NAMES, said.toLowerCase()) ? JS_NAMES[said.toLowerCase()] : said;', 'name = said;'],
