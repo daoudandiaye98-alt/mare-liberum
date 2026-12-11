@@ -87,7 +87,7 @@ const shelf = createShelf();
 const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };
 // (since 3.163.1) and which names the state holds, counted by family at each copy (node/disk.mjs), and how many answers the
 // shelf holds
-const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers }; } });
+const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });
 // the record of the till (sales of the paid move) and of the walks through /via/ addresses, in the long memory when
 // there is one (node/ledger.mjs); written behind the answers, never in their way
 const ledger = createLedger({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET, log, waitUntil });

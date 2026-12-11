@@ -271,6 +271,18 @@ await proof('how many answers the shelf holds, read at each reading; nothing wit
   assert.equal(createPulse({ heap: heapOf(700).heap, timers: false }).counts().shelf_entries, null);
   const { createShelf } = await imp('shelf.mjs'), sh = createShelf(); assert.equal(sh.state().answers, 0, 'the shelf says how many answers it holds');
 });
+await proof('how many answers the shelf let go since this node started, read at each reading; nothing without holders or with a word for it', async () => {
+  const w = { sea: 506 * MB, shelf: 30 * MB, entries: 2_000, evicted: 8_767 }, p = createPulse({ heap: heapOf(700).heap, usage: usageOf(2000, 590, 575).usage, owners: () => w, timers: false });
+  assert.equal(p.counts().shelf_evicted_since_start, 8_767); w.evicted = 9_001; assert.equal(p.counts().shelf_evicted_since_start, 9_001); assert.equal(p.counts().shelf_entries, 2_000);
+  w.evicted = -1; assert.equal(p.counts().shelf_evicted_since_start, null); w.evicted = 'many'; assert.equal(p.counts().shelf_evicted_since_start, null);
+  assert.equal(createPulse({ heap: heapOf(700).heap, timers: false }).counts().shelf_evicted_since_start, null);
+  assert.equal(createPulse({ heap: heapOf(700).heap, owners: () => { throw new Error('no holders'); }, timers: false }).counts().shelf_evicted_since_start, null);
+  const { createShelf } = await imp('shelf.mjs'), t = Date.parse('2026-12-11T06:00:00Z'), sh = createShelf({ maxAnswers: 2, now: () => t });
+  const res = () => new Response('x', { status: 200, headers: { 'cache-control': 'public, s-maxage=60' } });
+  for (const q of ['a', 'b', 'c', 'd']) await sh.keep(new Request(`https://mare.test/${q}`), `/${q}`, 'x', res());
+  const q = createPulse({ heap: heapOf(700).heap, owners: () => { const s = sh.state(); return { shelf: s.bytes, entries: s.answers, evicted: s.evicted }; }, timers: false }).counts();
+  assert.equal(q.shelf_entries, 2); assert.equal(q.shelf_evicted_since_start, 2, 'a real shelf that let two answers go says two');
+});
 
 console.log('leaf');
 await proof('the leaf imports nothing of the sea and names no caller, path or address', async () => {
@@ -312,7 +324,7 @@ await proof('a pulse that throws leaves the counts of the books as they are', as
 });
 await proof('serve.mjs gives the node that serves its pulse, kept beside the state on disk', async () => {
   const sv = readFileSync(join(ROOT, 'serve.mjs'), 'utf8');
-  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers }; } });"));
+  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });"));
   assert.ok(sv.includes("import { createPulse, textBytes } from './node/pulse.mjs';"));
   assert.ok(sv.includes("const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };"), 'the sea and the country table are sized from their files');
   assert.ok(sv.indexOf('const shelf = createShelf();') < sv.indexOf('const pulse = createPulse(') && sv.indexOf('const geoOf = ') < sv.indexOf('const holds = '), 'the holders exist before the pulse asks them');
@@ -356,9 +368,10 @@ if (!process.argv.includes('--no-controls')) {
     ['a later write forgets the end', 'node/pulse.mjs', 'buffers_mb: x.buffers, ended });', 'buffers_mb: x.buffers, ended: 0 });'],
     ['an old file reads as killed', 'node/pulse.mjs', "ended: j.ended === 1 ? 1 : j.ended === 0 ? 0 : null };", "ended: j.ended === 1 ? 1 : 0 };"],
     ['serve.mjs: the stop says nothing', 'serve.mjs', 'try { pulse.end(); } catch {}', ''],
-    ['serve.mjs: the shelf not asked', 'serve.mjs', 'return { ...holds, shelf: s.bytes, entries: s.answers };', 'return { ...holds, entries: s.answers };'],
+    ['serve.mjs: the shelf not asked', 'serve.mjs', 'return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted };', 'return { ...holds, entries: s.answers, evicted: s.evicted };'],
     ['serve.mjs: the families not passed on', 'serve.mjs', 'ms: s.lastSave?.ms, families: s.families };', 'ms: s.lastSave?.ms };'],
-    ['serve.mjs: the shelf\'s answers not passed on', 'serve.mjs', 'return { ...holds, shelf: s.bytes, entries: s.answers };', 'return { ...holds, shelf: s.bytes };'],
+    ['serve.mjs: the shelf\'s answers not passed on', 'serve.mjs', 'return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted };', 'return { ...holds, shelf: s.bytes, evicted: s.evicted };'],
+    ['serve.mjs: the answers the shelf let go not passed on', 'serve.mjs', 'entries: s.answers, evicted: s.evicted };', 'entries: s.answers };'],
     ['a copy counts no families', 'node/disk.mjs', 'fam.set(f, (fam.get(f) || 0) + 1);', ''],
     ['a copy counts only what it writes', 'node/disk.mjs', "{ const c = k.indexOf(':'), f = c < 0 ? k : k.slice(0, c); fam.set(f, (fam.get(f) || 0) + 1); }\n", ''],
     ['a copy keeps no families', 'node/disk.mjs', 'families = Object.fromEntries(fam);', ''],
@@ -369,6 +382,8 @@ if (!process.argv.includes('--no-controls')) {
     ['the number of families not said', 'node/pulse.mjs', 'state_families: fam.families,', 'state_families: null,'],
     ['the largest counts only shown words', 'node/pulse.mjs', "largest: all.length ? all[0][1] : 0 };", "largest: Math.max(0, ...Object.values(shown)) };"],
     ['the shelf\'s answers not read', 'node/pulse.mjs', 'return whole((owners() || {}).entries);', 'return null;'],
+    ['the answers the shelf let go not read', 'node/pulse.mjs', 'return whole((owners() || {}).evicted);', 'return null;'],
+    ['the answers the shelf let go read as the answers it holds', 'node/pulse.mjs', 'return whole((owners() || {}).evicted);', 'return whole((owners() || {}).entries);'],
     ['serve.mjs keeps no file', 'serve.mjs', "file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null", 'file: null'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
