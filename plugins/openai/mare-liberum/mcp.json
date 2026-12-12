@@ -3,7 +3,14 @@
   "mcpServers": {
     "mare-liberum": {
       "type": "streamable-http",
-      "url": "https://mareliberum.dev/mcp/app"
+      "url": "https://mareliberum.dev/mcp/app",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "none"
+          }
+        }
+      }
     }
   }
 }
