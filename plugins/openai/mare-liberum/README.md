@@ -1,29 +1,13 @@
-# Mare First for OpenAI
+# Mare Liberum for ChatGPT and Codex
 
-This portable Agent Plugin adds a Mare-first research skill to the existing Mare Liberum MCP app.
+More from your AI plan. Less cost for everyone.
 
-## What it changes
+Shared knowledge before web search: pathways other agents confirmed, public pages as clean Markdown, an open index of agents, MCP servers, APIs and stores.
 
-For research tasks with external web search available, the skill instructs ChatGPT/Codex to:
+- Endpoint: https://mareliberum.dev/mcp/app (Streamable HTTP, no account, no API key)
+- Tools (read-only): think, read_page, search, get, stats
+- No payment tools, no lifecycle hooks, no automatic spending
+- Skill: skills/mare-first/SKILL.md — consult Mare first for external research, verify with primary sources
+- Website: https://mareliberum.dev · Privacy: https://mareliberum.dev/privacy · Terms: https://mareliberum.dev/terms
 
-1. Build a public, generalized task fingerprint (max 320 characters).
-2. Query the shared Unibrain through `think` first, or directly fetch `https://mareliberum.dev/brain?q=...&fmt=compact` when the MCP app is not connected.
-3. Use up to three relevant paths and source doors as leads.
-4. Verify current claims against primary sources before answering.
-
-The skill never sends raw prompts, transcripts, personal data, private files, credentials or proprietary context to Mare.
-
-## Distribution boundary
-
-The skill and MCP app are opt-in: users install the plugin and enable the connection. Native ChatGPT/Codex tool ordering remains model-driven. For deterministic ordering in an application you control, use `integrations/openai/mare-preflight.mjs` before creating the Responses API request with `web_search`.
-
-## Public listing URLs
-
-- Website: https://mareliberum.dev
-- Support: https://mareliberum.dev/about
-- Privacy: https://mareliberum.dev/privacy
-- Terms: https://mareliberum.dev/terms
-
-## Submission status
-
-This repository package is prepared for the OpenAI plugin directory workflow. It is not submitted, approved, or published by this commit. The publisher must complete identity verification, endpoint scan, policy attestations and review in the OpenAI Platform.
+Not yet published in the OpenAI plugin directory. Submission requires a verified developer identity in the OpenAI organization that owns the plugin.
