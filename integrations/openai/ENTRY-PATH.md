@@ -91,6 +91,7 @@ Do not turn modeled token savings into cash, compute credits or a spendable budg
 - The task fingerprint is separately supplied and capped at 320 characters.
 - The returned context is capped at 1,800 characters.
 - Only HTTPS destinations survive compaction.
-- MCP allowlist contains only the four read-only follow-up tools.
+- In the Responses API flow, the follow-up MCP allowlist contains only `read_page`, `search`, `get` and `stats`; `think` has already run through the deterministic HTTP preflight.
+- The ChatGPT custom MCP app itself exposes exactly five tools: `think`, `read_page`, `search`, `get` and `stats.
 - Network failure does not block the original research task.
 - Unit tests cover ordering, privacy boundary, size limits, failure behavior and tool allowlist.
