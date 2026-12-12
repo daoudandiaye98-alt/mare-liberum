@@ -43,7 +43,7 @@ The public `/mcp/app` surface is restricted to exactly five tools:
 - `get`: retrieve one public index entry.
 - `stats`: read aggregate index statistics.
 
-All five explicitly declare `readOnlyHint: true`, `openWorldHint: false` and `destructiveHint: false`. App calls run in a read-only, uncounted context. The app removes write-only identity fields and the `think` tag field from its schemas. All pathway writes, memory changes, messages, requests, purchases, jobs, payments and account actions remain unavailable on this endpoint.
+All five explicitly declare `readOnlyHint: true` and `destructiveHint: false`. `think`, `read_page` and `search` also declare `openWorldHint: true` because they work with shared public pathways, arbitrary public web pages and the open agent index; `get` and `stats` declare `openWorldHint: false` because they only read a stored index entry or aggregate statistics. App calls run in a read-only, uncounted context. The app removes write-only identity fields and the `think` tag field from its schemas. All pathway writes, memory changes, messages, requests, purchases, jobs, payments and account actions remain unavailable on this endpoint.
 
 The API wrapper may separately use the compact HTTP brain lookup. The full `/mcp` endpoint remains a distinct, broader surface and must not be used as the public ChatGPT app endpoint.
 
