@@ -1,0 +1,98 @@
+name: Publish official MCP Registry manifests
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "node/core.mjs"
+      - "server.json"
+      - "server-lean.json"
+      - ".github/workflows/mcp-registry-publish.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-registry-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check release and manifest consistency
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+
+          const source = fs.readFileSync('node/core.mjs', 'utf8');
+          const match = source.match(/export const VERSION = '([^']+)';/);
+          assert.ok(match, 'node/core.mjs must export VERSION');
+          const version = match[1];
+
+          const expected = [
+            ['server.json', 'dev.mareliberum/sea', 'https://mareliberum.dev/mcp'],
+            ['server-lean.json', 'dev.mareliberum/lean', 'https://mareliberum.dev/mcp/lean'],
+          ];
+          for (const [file, name, endpoint] of expected) {
+            const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+            assert.equal(manifest.version, version, `${file} must match core VERSION`);
+            assert.equal(manifest.name, name, `${file} must keep the verified domain namespace`);
+            assert.equal(manifest.remotes?.[0]?.type, 'streamable-http', `${file} must publish a remote MCP endpoint`);
+            assert.equal(manifest.remotes?.[0]?.url, endpoint, `${file} must publish the intended live endpoint`);
+            assert.equal(manifest.repository?.url, 'https://github.com/daoudandiaye98-alt/mare-liberum');
+            assert.ok(manifest.websiteUrl?.startsWith('https://mareliberum.dev/'));
+          }
+          console.log(`Registry manifests are consistent with Mare Liberum ${version}.`);
+          NODE
+
+      - name: Install pinned MCP Registry publisher
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="/tmp/mcp-publisher_linux_amd64.tar.gz"
+          curl --fail --location --silent --show-error \
+            https://github.com/modelcontextprotocol/registry/releases/download/v1.8.26/mcp-publisher_linux_amd64.tar.gz \
+            --output "$archive"
+          echo "0236fbded8db89b856ac1497158895350e29343e57d6106647ee30cd570af2e6  $archive" | sha256sum --check -
+          tar --extract --gzip --file "$archive" --directory /tmp mcp-publisher
+          sudo install --mode 0755 /tmp/mcp-publisher /usr/local/bin/mcp-publisher
+          mcp-publisher --help >/dev/null
+
+      - name: Validate both registry manifests
+        run: |
+          mcp-publisher validate server.json
+          mcp-publisher validate server-lean.json
+
+      - name: Verify the public domain proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            https://mareliberum.dev/.well-known/mcp-registry-auth \
+            --output /tmp/mcp-registry-auth
+          grep --extended-regexp --quiet '^v=MCPv1; k=(ed25519|ecdsap384); p=[A-Za-z0-9+/=]+$' /tmp/mcp-registry-auth
+
+      - name: Authenticate and publish both MCP servers
+        shell: bash
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${MCP_PRIVATE_KEY:-}" ]]; then
+            echo "::error::Missing Actions secret MCP_PRIVATE_KEY. Add the existing private key for the mareliberum.dev MCP Registry HTTP proof. Never commit or paste this key into a chat."
+            exit 1
+          fi
+          mcp-publisher login http --domain mareliberum.dev --private-key "$MCP_PRIVATE_KEY"
+          mcp-publisher publish server.json
+          mcp-publisher publish server-lean.json
