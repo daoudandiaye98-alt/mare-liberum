@@ -200,8 +200,8 @@ await proof('/connect.json: every client with its button, its door and its count
   assert.deepEqual(a.map((t) => t.name), ['think', 'read_page', 'search', 'get', 'stats'], 'the app door is exactly the five public research tools');
   assert.equal(j.doors.app.tools, 5); assert.equal(j.doors.app.tools, a.length); assert.equal(j.doors.app.toolListBytes, n(a)); assert.equal(j.doors.open.tools, o.length); assert.equal(j.doors.open.toolListBytes, n(o));
   assert.ok(j.doors.app.toolListBytes * 3 < j.doors.open.toolListBytes, 'the app door is the lighter one');
-  const appBox = /<div class="box" id="door-app">([\\s\\S]*?)<div class="box" id="door-open">/.exec(PAGE)?.[1] || '';
-  assert.match(appBox, /5 tools[\\s\\S]*think[\\s\\S]*read_page[\\s\\S]*search[\\s\\S]*get[\\s\\S]*stats/);
+  const appBox = /<div class="box" id="door-app">([\s\S]*?)<div class="box" id="door-open">/.exec(PAGE)?.[1] || '';
+  assert.match(appBox, /5 tools[\s\S]*think[\s\S]*read_page[\s\S]*search[\s\S]*get[\s\S]*stats/);
   assert.doesNotMatch(appBox, /14 tools|one fifth|lay_path|rate_path|check_site|mind_new|decide|answers/);
   const appApi = lds(PAGE).flatMap((x) => x['@graph'] || [x]).find((x) => x['@type'] === 'WebAPI' && x.url === APP);
   assert.match(appApi?.description || '', /5 read-only research tools/);
