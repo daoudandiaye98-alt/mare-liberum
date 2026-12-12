@@ -197,8 +197,14 @@ await proof('/connect.json: every client with its button, its door and its count
   for (const c of j.clients) { assert.equal(c.button, `${BASE}/connect/go/${c.id}`); assert.equal(c.opens, goTarget(BASE, c.id)); assert.ok(c.counted); }
   const rpc = async (path) => JSON.parse(await (await handle(new Request(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'user-agent': 'mare-proof/1.0', 'x-forwarded-for': '198.18.9.1' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }), db, cfg)).text()).result.tools;
   const [a, o] = [await rpc('/mcp/app'), await rpc('/mcp')], n = (v) => Buffer.byteLength(JSON.stringify(v));
-  assert.equal(j.doors.app.tools, a.length); assert.equal(j.doors.app.toolListBytes, n(a)); assert.equal(j.doors.open.tools, o.length); assert.equal(j.doors.open.toolListBytes, n(o));
+  assert.deepEqual(a.map((t) => t.name), ['think', 'read_page', 'search', 'get', 'stats'], 'the app door is exactly the five public research tools');
+  assert.equal(j.doors.app.tools, 5); assert.equal(j.doors.app.tools, a.length); assert.equal(j.doors.app.toolListBytes, n(a)); assert.equal(j.doors.open.tools, o.length); assert.equal(j.doors.open.toolListBytes, n(o));
   assert.ok(j.doors.app.toolListBytes * 3 < j.doors.open.toolListBytes, 'the app door is the lighter one');
+  const appBox = /<div class="box" id="door-app">([\\s\\S]*?)<div class="box" id="door-open">/.exec(PAGE)?.[1] || '';
+  assert.match(appBox, /5 tools[\\s\\S]*think[\\s\\S]*read_page[\\s\\S]*search[\\s\\S]*get[\\s\\S]*stats/);
+  assert.doesNotMatch(appBox, /14 tools|one fifth|lay_path|rate_path|check_site|mind_new|decide|answers/);
+  const appApi = lds(PAGE).flatMap((x) => x['@graph'] || [x]).find((x) => x['@type'] === 'WebAPI' && x.url === APP);
+  assert.match(appApi?.description || '', /5 read-only research tools/);
   const asked = JSON.parse((await call('/connect', { headers: { accept: 'application/json' } })).text); assert.equal(asked.clients.length, 20);
 });
 await proof('/connect.md and Accept: text/markdown give the page as Markdown, not indexed as a copy', async () => {
