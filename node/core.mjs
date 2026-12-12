@@ -1187,9 +1187,10 @@ const APP_DESC = {
 const APP_TOOLS = new Set(['think', 'read_page', 'search', 'get', 'stats']);
 // the focused app answers with data only: no suggested follow-up services, no lines meant for the agent's instructions
 const APP_ANN = {
-  think: { title: 'Look up shared research pathways', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-  read_page: { title: 'Read a public web page', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-  search: { title: 'Search the public agent index', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  // Public pathways, web pages and the public index cross the open-world boundary; a stored entry and aggregate stats do not.
+  think: { title: 'Look up shared research pathways', readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  read_page: { title: 'Read a public web page', readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  search: { title: 'Search the public agent index', readOnlyHint: true, destructiveHint: false, openWorldHint: true },
   get: { title: 'Read a public index entry', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   stats: { title: 'Read aggregate index statistics', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
 };
