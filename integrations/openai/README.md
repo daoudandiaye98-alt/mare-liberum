@@ -40,7 +40,7 @@ Read [ENTRY-PATH.md](./ENTRY-PATH.md) for the architecture, ChatGPT setup and ac
 
 - `mare-preflight.mjs`: calls `GET https://mareliberum.dev/brain?q=...&fmt=compact`, validates and compacts up to three paths and three source doors, and fails open if Mare is unavailable.
 - `mare-research.mjs`: completes the preflight before constructing the OpenAI Responses request; adds built-in `web_search` only after that step.
-- The follow-up MCP surface is `https://mareliberum.dev/mcp/app`, filtered to `read_page`, `search`, `get` and `stats` only.
+- After the deterministic HTTP preflight, a Responses API host may use `/mcp/app` for follow-up lookups with an allowlist of `read_page`, `search`, `get` and `stats`; `think` has already run outside the model request. The public ChatGPT MCP app itself exposes the five-tool read-only set (`think`, `read_page`, `search`, `get`, `stats`), as described below.
 - The compact preflight is capped at 1,800 characters. It is a lead, not evidence. Verify current claims against primary sources.
 
 ## ChatGPT product connection
