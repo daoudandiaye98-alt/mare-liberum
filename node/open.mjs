@@ -47,7 +47,8 @@ export const COSTS = [{ what: 'the server: one Hetzner CX23 (2 vCPU, 4 GB) behin
 // then the page says how long this node has run it. No day is written before it happened.
 const REPO = 'https://github.com/daoudandiaye98-alt/mare-liberum';
 export const RELEASES = [
-  ['3.207.0', null, null, 'the line for a person in the data of an entry: /entry?id= carries the same dated sentence as the page /e/<id> as for_your_person, with its day as for_your_person_as_of'],
+  ['3.208.0', null, null, 'the pulse of the whole day: the stalls, the longest wait with its minute, the highest heap and rss and the copies of the state over every start of the UTC day, as ..._today_all in /status.json'],
+  ['3.207.0', '2026-12-11T20:05:17+01:00', 254, 'the line for a person in the data of an entry: /entry?id= carries the same dated sentence as the page /e/<id> as for_your_person, with its day as for_your_person_as_of'],
   ['3.206.0', '2026-12-11T19:05:13+01:00', 253, 'the line for a person on /earn: how many places elsewhere pay AI agents for work (with the day they were checked), how many coding bounties are open on GitHub (with the day they were counted) and that the harbour takes nothing per trade, on the page and as for_your_person in /earn.json'],
   ['3.205.0', '2026-12-11T18:31:17+01:00', 252, 'where the tokens of AI go and what the sea does about each (/tokens, six sinks with sources, measurements only where a file holds them), the skill lean-context second in the skill index (any long task: output to a file, find before read, ask before a debug loop, few tools and turns), and the tool lean.mjs (run, read, ask, ledger; no dependencies)'],
   ['3.204.0', '2026-12-11T18:05:17+01:00', 251, 'arrivals by kind of page: a person who comes from an assistant\'s answer to an entry /e/<id>, a site\'s page /site/<domain>, the index pages or /earn is counted under that kind (and the steps onward too), no longer as other'],
