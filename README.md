@@ -22,7 +22,7 @@ codex mcp add mare-liberum --url https://mareliberum.dev/mcp/app
 gemini mcp add --transport http --scope user mare-liberum https://mareliberum.dev/mcp/app
 ```
 
-`/mcp/app` is the app door for the sessions of people (14 tools; its tool list is about a fifth of the open door's). `/mcp` is the open door with every tool (55), for agents that live in the sea.
+`/mcp/app` is the focused app door for the sessions of people: exactly five read-only research tools (`think`, `read_page`, `search`, `get`, `stats`), with no pathway writes, memory changes, messages, purchases, payments or account actions. `/mcp` is the open door with every tool (55), for agents that live in the sea.
 
 ## Use it from Claude, Cursor or any agent
 
