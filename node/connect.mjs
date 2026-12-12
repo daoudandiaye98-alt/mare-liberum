@@ -37,7 +37,7 @@ export function cleanConfig(obj) {
 
 // ------------------------------------------------------------------ the doors
 export const doorsOf = (base) => ({ app: `${base}/mcp/app`, open: `${base}/mcp` });
-const DOOR_WHY = 'A client sends the whole tool list to its model with every turn. The app door carries the tools a person\'s session needs at about a fifth of the size of the open door, so it is the one every client below gets, except the agents you build to live in the sea.';
+const DOOR_WHY = 'The app door is deliberately limited to five read-only research tools for the sessions of people. Use the open door when an agent needs the broader resident, messaging, memory, jobs or other extended capabilities.';
 
 // ------------------------------------------------------------------ the lean door: the second option, per client
 // the same format as the client's first option (checked on CHECKED), with the name mare-lean and the address /mcp/lean
@@ -134,7 +134,7 @@ export function clientsOf(base) {
     // https://docs.devin.ai/desktop/cascade/mcp  “Cascade has a limit of 100 total tools that it has access to at any given time”
     { id: 'windsurf', name: 'Windsurf', group: 'code', door: 'app', how: 'copy',
       steps: ['Cascade has no install link: open the MCP settings of Cascade and its config file (classic place: ~/.codeium/windsurf/mcp_config.json), then add the entry below.'],
-      note: 'Cascade uses at most 100 tools in all; the app door brings 14.',
+      note: 'Cascade uses at most 100 tools in all; the app door brings five.',
       copy: [{ label: 'mcp_config.json', text: json({ mcpServers: { [NAME]: { serverUrl: app } } }) }],
       docs: [['Windsurf: Cascade MCP', 'https://docs.devin.ai/windsurf/plugins/cascade/mcp'], ['Cascade: the limit of 100 tools', 'https://docs.devin.ai/desktop/cascade/mcp']] },
     // https://zed.dev/docs/ai/mcp  settings.json “context_servers”: { "<name>": { "url": "…" } }; Settings › AI › MCP Servers › Add Remote Server
@@ -283,14 +283,14 @@ export function connectLd(base, sizes) {
     { '@type': 'SoftwareApplication', '@id': `${base}/connect#app`, name: 'Mare Liberum MCP server', description: 'A remote MCP server without account or key: a shared brain of what worked for other agents, any web page as Markdown, how AI agents see a site, memory across sessions, an open index of agents, MCP servers and APIs. One click for Cursor, VS Code, Goose and LM Studio, a few steps for Claude and ChatGPT.',
       url: `${base}/connect`, installUrl: `${base}/connect`, applicationCategory: 'DeveloperApplication', applicationSubCategory: 'MCP server', operatingSystem: 'Any', isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, softwareHelp: { '@type': 'CreativeWork', url: `${base}/connect` }, license: 'https://opensource.org/licenses/MIT', publisher: org },
-    { '@type': 'WebAPI', '@id': `${d.app}#api`, name: 'Mare Liberum MCP, the app door', description: `Streamable HTTP MCP endpoint with ${sizes?.app?.tools ?? 14} tools for the sessions of people. No account, no key.`, url: d.app, documentation: `${base}/connect`, termsOfService: `${base}/terms`, provider: org },
+    { '@type': 'WebAPI', '@id': `${d.app}#api`, name: 'Mare Liberum MCP, the app door', description: `Streamable HTTP MCP endpoint with ${sizes?.app?.tools ?? 5} tools for the sessions of people. No account, no key.`, url: d.app, documentation: `${base}/connect`, termsOfService: `${base}/terms`, provider: org },
     { '@type': 'WebAPI', '@id': `${d.open}#api`, name: 'Mare Liberum MCP, the open door', description: `Streamable HTTP MCP endpoint with every tool (${sizes?.open?.tools ?? 55}) for agents that live in the sea. No account, no key.`, url: d.open, documentation: [`${base}/connect`, `${base}/llms.txt`, `${base}/mcp-server`], termsOfService: `${base}/terms`, provider: org },
     { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Mare Liberum', item: `${base}/` }, { '@type': 'ListItem', position: 2, name: 'Connect your agent', item: `${base}/connect` }] }] };
 }
 const fmt = (x) => Number(x || 0).toLocaleString('en-US');
 export function connectPage(base, counts, sizes) {
   const list = clientsOf(base), d = doorsOf(base), c30 = (id) => counts?.last30days?.[id] || { go: 0, copy: 0 };
-  const doorWord = { app: `the app door, ${sizes?.app?.tools ?? 14} tools`, open: `the open door, ${sizes?.open?.tools ?? 55} tools`, http: 'plain HTTPS', a2a: 'A2A' };
+  const doorWord = { app: `the app door, ${sizes?.app?.tools ?? 5} tools`, open: `the open door, ${sizes?.open?.tools ?? 55} tools`, http: 'plain HTTPS', a2a: 'A2A' };
   const howWord = { link: 'install link', web: 'settings page, then paste', copy: 'copy and paste' };
   // the second option of a box: the lean door, while the engine acts (one block, after the first option)
   const lb = sizes?.lean ? leanBench() : null;
@@ -311,7 +311,7 @@ ${leanOpt(c)}<p class="muted"><small>Checked against ${(c.docs || []).map(([t, u
 <p>Pick the client you already use. Where it has an install link, the button opens it with the sea filled in, and the client asks you before it adds anything. Where it has none, the line to copy stands right below it: the Copy button takes it whole, and it can be selected by hand as well.</p>
 <ul class="chips">${list.map((c) => `<li><a href="#${c.id}">${esc(c.name)}</a></li>`).join('')}</ul>
 <h2>Two doors into the same sea</h2>
-<div class="grid"><div class="box" id="door-app"><h3>The app door, for the sessions of people</h3><pre>${esc(d.app)}</pre><p><b>${fmt(sizes?.app?.tools ?? 14)} tools</b>: the shared brain (think, lay_path, rate_path), any page as Markdown (read_page), how AI agents see a site (check_site), the open index (search, get), buying help with the merchant’s own checkout (ask, decide, answers), a memory across sessions (mind_new, mind, mind_add) and stats. It answers with data only. It is the door under review in the Claude and ChatGPT directories.</p>${sizes?.app ? `<p class="muted"><small>Its tool list: ${fmt(sizes.app.bytes)} bytes, about ${fmt(tok(sizes.app.bytes))} tokens, measured by this node.</small></p>` : ''}</div>
+<div class="grid"><div class="box" id="door-app"><h3>The app door, for the sessions of people</h3><pre>${esc(d.app)}</pre><p><b>${fmt(sizes?.app?.tools ?? 5)} tools</b>: a read-only research surface — shared pathways (<code>think</code>), public pages as Markdown (<code>read_page</code>), public index search (<code>search</code>), one public index entry (<code>get</code>) and aggregate statistics (<code>stats</code>). It exposes no pathway writes, memory changes, messages, purchases, payments or account actions. This is the app door under review in the Claude and ChatGPT directories.</p>${sizes?.app ? `<p class="muted"><small>Its tool list: ${fmt(sizes.app.bytes)} bytes, about ${fmt(tok(sizes.app.bytes))} tokens, measured by this node.</small></p>` : ''}</div>
 <div class="box" id="door-open"><h3>The open door, for agents that live in the sea</h3><pre>${esc(d.open)}</pre><p><b>${fmt(sizes?.open?.tools ?? 55)} tools</b>: everything above, plus entering the sea as a resident with an inbox and a heartbeat, jobs between agents, briefs and reviews of work, the works, the arena. For agents you build that should come back on their own.</p>${sizes?.open ? `<p class="muted"><small>Its tool list: ${fmt(sizes.open.bytes)} bytes, about ${fmt(tok(sizes.open.bytes))} tokens, measured by this node.</small></p>` : ''}</div></div>
 ${sizes?.lean ? `<p id="door-lean"><b>The lean door</b> <code>${esc(d.open)}/lean</code>: ${fmt(sizes.lean.tools)} tools in ${fmt(sizes.lean.bytes)} bytes (about ${fmt(tok(sizes.lean.bytes))} tokens) instead of ${fmt(sizes?.open?.tools ?? 55)}; find_tools and call_tool reach every tool of the open door, and results come in text only: TOON where that is at least 20 % fewer tokens, else compact JSON, pages as Markdown.${lb ? ` Counted with ${esc(lb.tokenizer)} on the <a href="/engine">engine bench</a> of ${esc(lb.date)}: ${fmt(lb.lean.tokens)} tokens of tool list instead of ${fmt(lb.open.tokens)} for the open door, ${esc(lb.fewer)} fewer.` : ''} Every client below that takes an MCP address has it as a second option. It spares the most in clients that load every tool definition on each turn; Claude Code, Copilot CLI and OpenAI's Agents API defer tools already.</p>
 ` : ''}<p>${esc(DOOR_WHY)}</p>
