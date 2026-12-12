@@ -6,7 +6,7 @@
 // Runs without the network (only this machine): node tools/poseidon-proof.mjs   (exit code 1 when a proof fails)
 import assert from 'node:assert/strict';
 import { createFlow, memoryKv } from '../node/flow.mjs';
-import { POSEIDON, POSEIDON_TOKEN, skillsOf, rpcOf, cardOf, locked, greetingOf, saysStop, dutyState, fleetOf, commands, startHeartbeat, ORGANS, guardOf, strongSignal, templateOf, bestPath, entryFits } from '../node/poseidon.mjs';
+import { POSEIDON, POSEIDON_TOKEN, skillsOf, rpcOf, cardOf, locked, greetingOf, saysStop, dutyState, fleetOf, commands, startHeartbeat, ORGANS, guardOf, strongSignal, templateOf, bestPath, entryFits, courseFits } from '../node/poseidon.mjs';
 
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 5).join('\n       ')}`); } };
@@ -191,6 +191,15 @@ await proof('the compass guards intent, carries the template, and lets ISBN/DOI 
   assert.ok(strongSignal('book by isbn', { task: 'book by isbn', to: 'https://openlibrary.org/isbn/978' }));
   assert.ok(!strongSignal('book a hotel', { task: 'book by isbn', to: 'https://openlibrary.org/isbn/978' }));
   assert.equal(templateOf({ notes: [{ text: 'replace <isbn>, read title' }] }), 'replace <isbn>, read title');
+  // rating notes are never templates: reader_block/worked are skipped, the real template behind them wins
+  assert.equal(templateOf({ notes: [{ text: 'reader_block', ok: false, failure_class: 'reader_block' }, { text: 'worked', ok: true }, { text: 'ersetze <stadt>, lies Temperatur' }] }), 'ersetze <stadt>, lies Temperatur');
+  assert.equal(templateOf({ notes: [{ text: 'reader_block' }, { text: 'worked fine' }] }), undefined);
+  assert.equal(templateOf({ notes: [{ text: 'nice page' }] }), undefined);
+  // weather never follows a spreadsheet course; a course needs strong word agreement
+  assert.ok(!courseFits('Wetter Berlin', { title: 'Spreadsheet Berlin', task: 'spreadsheet table berlin' }));
+  assert.ok(courseFits('Wetter Berlin', { title: 'Wetter Vorhersage Stadt', task: 'wetter berlin' }));
+  assert.ok(!courseFits('python requests timeout error handling', { title: 'Timeout', task: 'timeout' }));
+  assert.ok(!entryFits('Wetter Berlin', { displayName: 'Wetter Deutschland', description: 'dwd', kind: 'x402' }));
   assert.equal(bestPath([{ strength: 2.9, notes: [] }, { strength: 1.8, notes: [{ text: 'compare total price, stop without human yes' }] }]).strength, 1.8);
   assert.ok(!entryFits('keller feucht ursache', { displayName: 'Thomas Keller Shop', description: 'books' }));
   assert.ok(entryFits('weather forecast city', { displayName: 'Weather Forecast API', description: 'city weather' }));
