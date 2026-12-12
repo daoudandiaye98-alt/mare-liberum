@@ -20,7 +20,7 @@ test('all public app tools declare explicit least-privilege annotations', () => 
   const block = core.slice(start, end);
   const openWorld = { think: true, read_page: true, search: true, get: false, stats: false };
   for (const name of ['think', 'read_page', 'search', 'get', 'stats']) {
-    const line = block.slice(block.indexOf(name + ':'));
+    const line = block.split('\n').find((entry) => entry.trimStart().startsWith(name + ':')) || '';
     assert.match(line, /readOnlyHint: true/);
     assert.match(line, /destructiveHint: false/);
     assert.match(line, openWorld[name] ? /openWorldHint: true/ : /openWorldHint: false/, `${name} must accurately declare its trust boundary`);
