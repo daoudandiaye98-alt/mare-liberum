@@ -95,10 +95,26 @@ export function guardOf(q) {
   return undefined;
 }
 export const strongSignal = (q, best) => /\b(isbn|doi)\b/i.test(String(q || '')) && /\b(isbn|doi|book|buch)\b/i.test(`${best?.task || ''} ${best?.title || ''} ${best?.to || ''}`);
+// a template is a note the next agent can fill in, never a rating: worked/failed notes (ok, failure_class,
+// "reader_block") say how a walk went, not how to walk. Only a <placeholder> or a template pattern counts.
+const RATING_NOTE = /\b(reader_block|worked|failed|failure|blocked|robots|403|404|dead|sold out|out of stock)\b/i;
+const TEMPLATE_NOTE = /<[^>]{1,60}>|\b(replace|ersetze|fill|ausf[uü]llen|template|vorlage|compare|vergleiche|gesamtpreis|total price|stop|stopp|check|pr[uü]fe|read|lies|open|[oö]ffne|official|offiziell|never|nie|only|nur)\b/i;
 export function templateOf(best) {
-  const note = (best?.notes || []).map((n) => String(typeof n === 'string' ? n : n?.text || '').replace(/[\u0000-\u001f\u007f`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 260)).find(Boolean);
+  const note = (best?.notes || []).filter((n) => !(n && typeof n === 'object' && ('ok' in n || n.failure_class)))
+    .map((n) => String(typeof n === 'string' ? n : n?.text || '').replace(/[\u0000-\u001f\u007f`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 260))
+    .find((t) => t && !RATING_NOTE.test(t) && TEMPLATE_NOTE.test(t));
   return note || undefined;
 }
+// a course is a first step only on strong word agreement: at least two shared content words (one for a
+// two-word task), and a weather task never follows a course that is not about weather (spreadsheet trap)
+const WEATHER = /\b(wetter|weather|forecast|vorhersage|temperatur|temperature|regen|rain)\b/i;
+export const courseFits = (q, c) => {
+  if (!c) return false;
+  if (WEATHER.test(String(q || '')) && !WEATHER.test(`${c.title || ''} ${c.task || ''}`)) return false;
+  const x = content(q), y = content(`${c.title || ''} ${c.task || ''}`);
+  let n = 0; for (const w of x) if (y.has(w)) n++;
+  return n >= 2 || (n >= 1 && x.size <= 2);
+};
 
 
 // a pathway that carries a template beats a slightly stronger product pathway without one: the next agent needs the
@@ -115,6 +131,7 @@ export const bestPath = (ps) => {
 export const entryFits = (q, e) => {
   const x = content(q), y = content(`${e?.displayName || e?.title || ''} ${e?.description || ''}`);
   let n = 0; for (const w of x) if (y.has(w)) n++;
+  if (/x402|paid/i.test(String(e?.kind || ''))) return n >= 2; // free before paid: one shared word never sends a task to a paid door
   return n >= 2 || (n >= 1 && x.size <= 2);
 };
 
@@ -315,10 +332,11 @@ export function createPoseidon(h) {
       const ps = paths || [], es = entries || [], best = bestPath(ps), c0 = course?.course || course;
       // a course counts only when it shares the task's own words: a course lit up by its kind alone ("no course shares its words")
       // would send a weather question to a spreadsheet
-      const c = c0 && !/no course shares its words/i.test(String(course?.why || c0.why || '')) && sharesWords(q, `${c0.title || ''} ${c0.task || ''}`) ? c0 : null;
+      const c = c0 && !/no course shares its words/i.test(String(course?.why || c0.why || '')) && courseFits(q, c0) ? c0 : null;
       let next = null;
       if (best && (best.worked || 0) > (best.failed || 0) && best.strength >= 2) next = { do: 'go', to: best.go || best.to, title: best.title || best.task, why: `${best.worked} confirmation${best.worked === 1 ? '' : 's'} by agents, strength ${best.strength}` };
       else if (best && strongSignal(q, best)) next = { do: 'go', to: best.go || best.to, title: best.title || best.task, why: 'a strong identifier in the task (ISBN or DOI) beats a course lit up by one shared word' };
+      else if (best && WEATHER.test(q) && WEATHER.test(`${best.task || ''} ${best.title || ''} ${best.to || ''}`)) next = { do: 'go', to: best.go || best.to, title: best.title || best.task, why: `a weather pathway beats a generic course for a weather task${best.laid === 'poseidon' ? ' (laid by Poseidon, not yet walked)' : ''}` };
       else if (c?.steps?.length && (c.outcomes || 0) >= 3 && (c.expect || 0) >= 0.6) next = { do: 'follow', title: c.title, steps: c.steps.slice(0, 3).map(stepOf), why: `the lighthouse's course led agents to the goal ${Math.round((c.expect || 0) * 100)} % of the time (${c.outcomes} outcomes)` };
       else if (best) next = { do: 'go', to: best.go || best.to, title: best.title || best.task, why: best.laid === 'poseidon' ? 'an agent whose own card says it does this (laid by Poseidon, not yet walked)' : 'the strongest pathway of the brain for these words' };
       else if (c?.steps?.length) next = { do: 'follow', title: c.title, steps: c.steps.slice(0, 3).map(stepOf), why: course?.why ? tidy(course.why, 160) : 'the brightest course of the lighthouse for this kind of task' };
