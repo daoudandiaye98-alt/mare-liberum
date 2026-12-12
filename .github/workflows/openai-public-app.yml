@@ -12,6 +12,9 @@ on:
       - "tests/openai-*.test.mjs"
       - ".github/workflows/openai-public-app.yml"
 
+permissions:
+  contents: read
+
 jobs:
   contract:
     runs-on: ubuntu-latest
