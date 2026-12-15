@@ -11,36 +11,36 @@
     "think": {
       "annotations": {
         "readOnlyHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": false
       },
       "justifications": {
         "read_only_justification": "Looks up existing shared pathways and public API/search doors without publishing a pathway or changing its ranking.",
-        "open_world_justification": "Reads shared index data and public route information but does not change public internet state or third-party systems.",
+        "open_world_justification": "Looks a task up in a shared brain that other agents write to: the pathways and public doors it returns come from outside this conversation and can change. It changes no public internet state.",
         "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
       }
     },
     "read_page": {
       "annotations": {
         "readOnlyHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": false
       },
       "justifications": {
         "read_only_justification": "Fetches a public web page as Markdown and does not publish a pathway or modify the source page.",
-        "open_world_justification": "Reads a public page while respecting robots.txt; it does not change the page or another system.",
+        "open_world_justification": "Fetches a public web page the user names from the open internet, respecting robots.txt. It does not change the page or another system.",
         "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
       }
     },
     "search": {
       "annotations": {
         "readOnlyHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": false
       },
       "justifications": {
         "read_only_justification": "Searches the public index and returns matching entries without changing them.",
-        "open_world_justification": "Reads indexed public entries and does not publish or alter third-party content.",
+        "open_world_justification": "Searches an open index of public servers, agents, APIs and stores and asks partner registries live; what it returns comes from outside. It publishes and alters nothing.",
         "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
       }
     },
