@@ -48,6 +48,7 @@ import { checkoutOf, readSeatToken, hostAnswer, seatOffer, payPage, thanksPage, 
 import { wantsMarkdown, mdTwin, asMarkdown, plainTextBytes } from './agentmd.mjs';
 import { POPPY, poppyFile, poppyCount, poppyToday, poppyLabel } from './poppy.mjs';
 import { arrivalsOf } from './arrivals.mjs';
+import { assistUseOf, useOf, useOfPath } from './assistuse.mjs';
 import { onwardOf, dealOpened } from './onward.mjs';
 import { DEAL_OUT, dealOutOf, outOf } from './dealout.mjs';
 import { LOOP, searchCheck, loopData, loopPage, judge } from './loop.mjs';
@@ -3126,6 +3127,8 @@ async function handleMd(req, db, cfg = {}) {
   try { const v = res.headers.get('vary') || ''; if (/\baccept\b/i.test(v) && !/\buser-agent\b/i.test(v)) res.headers.set('vary', `${v}, user-agent`); } catch {}
   return res;
 }
+// every door that speaks MCP (the app, lean and gateway doors, the aliases, the event stream and a private harbour's own)
+const MCP_DOOR = (p) => p === '/mcp' || p === '/mcp/app' || p === '/mcp/lean' || p === GATEWAY.door || MCP_ALIASES.has(p) || SSE_OPEN.has(p) || SSE_POST.has(p) || /^\/(harbour|h\/[^/]+)\/mcp$/.test(p);
 async function handleOne(req, db, cfg = {}) {
   const url = new URL(req.url);
   let path = cfg.path || url.pathname.replace(/^\/functions\/v1/, '').replace(/^\/mare(?=\/|$)/, '') || '/';
@@ -3207,6 +3210,10 @@ async function handleOne(req, db, cfg = {}) {
     late.push({ ...who, path: door, geo, ...(who.kind === 'assistant' ? { ua: req.headers.get('user-agent'), ref: req.headers.get('referer'), method: req.method } : {}) });
   }
   seen(...late);
+  // (since 3.211) connected or used (node/assistuse.mjs): an assistant that opens a page or a data door uses the sea. What a call
+  // to an MCP door was stands in its body, so those doors count where they read it (assistUsed(useOf(msg))); the answer is the same
+  const assistUsed = (what) => { if (who.kind === 'assistant' && !ctx.head) assistUseOf(cfg.kv || db.kv)?.count(who, what); };
+  if (!MCP_DOOR(path) && !immune.hostile(door)) assistUsed(useOfPath(path));
   // (since 3.94) a person who opens a page from an assistant's answer (utm_source or the Referer's host names the assistant):
   // counted by the assistant's name and the kind of page only, once per network and day (node/arrivals.mjs); the answer is the same
   if (who.kind === 'browser' && req.method === 'GET' && counted) {
@@ -3264,6 +3271,7 @@ async function handleOne(req, db, cfg = {}) {
       const msg = await body(), list = Array.isArray(msg) ? msg : [msg];
       if (list.length > 16) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'at most 16 calls in one batch' } }, 400);
       if (list.length > 1) { const wait = immune.spend(ip, 5 * (list.length - 1)); if (wait) return json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'the sea asks for a calmer pace from this address; come back in a moment' } }, 429, { 'retry-after': String(wait) }); }
+      assistUsed(useOf(msg));
       for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: GATEWAY.door, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
       // (since 3.161) a tool called at the gateway opens a working session like one at /mcp; the gateway issues session ids too
       const wk = working ? workOf(req, ip, list, true) : null;
@@ -3888,7 +3896,15 @@ async function handleOne(req, db, cfg = {}) {
     }
     // (since 3.141) beside the doors' own count, the till's settled sales of the day (doors over x402, packs and the seat by card): a
     // card sale is in the till and not at a door, so "paid" here and the six lines of /api/today could seem to disagree
-    if (path === '/funnel.json' && (req.method === 'GET' || req.method === 'HEAD')) return json({ ...(await funnelOf(db, cfg).today()), till: await ledger.treasury().then((t) => ({ paid: Number(t?.today_paid) || 0, paid_usd: Number(t?.today_usd) || 0, rule: 'sales the till settled today, by card or over x402; "paid" above counts the paid doors only' })).catch(() => null), arrivals: await arrivalsOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, onward: await onwardOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, to_store: await dealOutOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, deal_shape: await dealShapeOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, api_buy: await buyStatusOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, doors: { route: `POST ${base}/route?q=<task>`, credit: `POST ${base}/reader/credit`, read: `GET ${base}${READPAY.path}?url=<the page>`, check: `GET ${base}${CHECKPAY.path}?site=<domain>`, pack: `GET ${base}${PACKPAY.path}?url=<site>&q=<question>`, deal: `GET ${base}${DEAL.path}?url=<product page>` }, treasury: `${base}/treasury` }, 200, { 'cache-control': 'no-store', ...CORS });
+    // (since 3.211) ?day=YYYY-MM-DD gives a past day: what the sea keeps by day, the paid doors and the assistants' two numbers; the
+    // other fields stand for today only and are left out. A day to come or a word that is no day is a 400, never today's numbers
+    if (path === '/funnel.json' && (req.method === 'GET' || req.method === 'HEAD') && url.searchParams.has('day')) {
+      const asked = url.searchParams.get('day') || '', past = await funnelOf(db, cfg).of(asked).catch(() => undefined);
+      if (past === null) return json({ error: { code: 'INVALID_ARGUMENT', message: 'day is a UTC day as YYYY-MM-DD, today or before' }, today: `${base}/funnel.json` }, 400, { 'cache-control': 'no-store', ...CORS });
+      if (past === undefined) return json({ error: { code: 'UNAVAILABLE', message: 'the count of that day could not be read just now' }, today: `${base}/funnel.json` }, 503, { 'cache-control': 'no-store', 'retry-after': '60', ...CORS });
+      if (past.day !== new Date().toISOString().slice(0, 10)) return json({ ...past, assistants: await assistUseOf(cfg.kv || db.kv)?.day(past.day).catch(() => null) ?? null, today: `${base}/funnel.json` }, 200, { 'cache-control': 'no-store', ...CORS });
+    }
+    if (path === '/funnel.json' && (req.method === 'GET' || req.method === 'HEAD')) return json({ ...(await funnelOf(db, cfg).today()), till: await ledger.treasury().then((t) => ({ paid: Number(t?.today_paid) || 0, paid_usd: Number(t?.today_usd) || 0, rule: 'sales the till settled today, by card or over x402; "paid" above counts the paid doors only' })).catch(() => null), arrivals: await arrivalsOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, onward: await onwardOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, to_store: await dealOutOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, deal_shape: await dealShapeOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, api_buy: await buyStatusOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, assistants: await assistUseOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, doors: { route: `POST ${base}/route?q=<task>`, credit: `POST ${base}/reader/credit`, read: `GET ${base}${READPAY.path}?url=<the page>`, check: `GET ${base}${CHECKPAY.path}?site=<domain>`, pack: `GET ${base}${PACKPAY.path}?url=<site>&q=<question>`, deal: `GET ${base}${DEAL.path}?url=<product page>` }, treasury: `${base}/treasury` }, 200, { 'cache-control': 'no-store', ...CORS });
     // (since 3.82) the topups of session keys: what each one changed (the key's calls, the till's sums), newest first, with the
     // statuses as they stand now; one command shows that money came in through a key
     // (since 4.1) GET /day: the day of the till in four lines of plain text: sales today by kind, credit open, keys with a
@@ -5744,6 +5760,7 @@ async function handleOne(req, db, cfg = {}) {
       if (rest === 'mcp') {
         if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST, OPTIONS', ...CORS } });
         const msg = await body(), named = (Array.isArray(msg) ? msg : [msg]).find((x) => x?.method === 'initialize')?.params?.clientInfo?.name;
+        assistUsed(useOf(msg));
         const hctx = { ...ctx, key: bearer || inPath || url.searchParams.get('key') || '', client: named || ctx.client };
         for (const x of Array.isArray(msg) ? msg : [msg]) if (x?.method === 'initialize') seen(who.kind === 'self' || /mare-proof/i.test(x.params?.clientInfo?.name || '') ? { kind: 'self' } : { kind: 'mcp-client', name: 'harbour client' });
         if (Array.isArray(msg)) {
@@ -6085,6 +6102,7 @@ async function handleOne(req, db, cfg = {}) {
       const msg = await body(), list = Array.isArray(msg) ? msg : [msg];
       if (list.length > 16) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'at most 16 calls in one batch' } }, 400);
       for (const x of list) if (x?.method === 'initialize') seen(who.kind === 'self' ? { kind: 'self' } : { kind: 'mcp-client', name: clean(x?.params?.clientInfo?.name, 60) || who.name || 'MCP client' });
+      assistUsed(useOf(msg));
       if (working) workMcp(sea, list.slice(0, 16), workKey(ip, req.headers), req.headers.get('user-agent'), s.app ? 'app' : 'mcp', workNet(ip), false, null, workRet(ip, req.headers));
       if (list.length > 1) { const wait = immune.spend(ip, 5 * (list.length - 1)); if (wait) return json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'the sea asks for a calmer pace from this address; come back in a moment' } }, 429, { 'retry-after': String(wait) }); }
       // accepted at once; the answers travel on the stream
@@ -6104,6 +6122,7 @@ async function handleOne(req, db, cfg = {}) {
       if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST, OPTIONS', ...CORS } });
       const msg = await body();
       for (const x of Array.isArray(msg) ? msg : [msg]) if (x?.method === 'initialize') seen(who.kind === 'self' || /mare-proof|first-swimmer|kasse-proof/i.test(x.params?.clientInfo?.name || '') ? { kind: 'self' } : { kind: 'mcp-client', name: clean(x.params?.clientInfo?.name, 60) || who.name || 'MCP client' });
+      assistUsed(useOf(msg));
       // (since 3.161) /mcp and /mcp/lean issue a session id at initialize and count a client that sends it back as one session;
       // the app door stays as the directories reviewed it and issues none
       const wk = working ? workOf(req, ip, (Array.isArray(msg) ? msg : [msg]).slice(0, 16), !app) : null;

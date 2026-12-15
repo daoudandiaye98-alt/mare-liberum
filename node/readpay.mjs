@@ -142,5 +142,13 @@ export function createFunnel({ kv, now = () => Date.now() }) {
     asked: (door) => bump('asked', String(door)).catch(() => {}),
     paid: (door, micro) => bump('paid', String(door), Math.max(0, Number(micro) || 0)).catch(() => {}),
     async today() { const d = day(); const c = await load(d).catch(() => null); return { day: d, asked: { ...(c?.asked || {}) }, paid: { ...(c?.paid || {}) }, paid_usd: usd6(c?.micro || 0), what: 'per UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered' }; },
+    // (since 3.211) one day by its name, as kept (40 days): null when the word is no UTC day or the day is still to come; kept says
+    // whether the sea holds a count of that day, so a day it has forgotten is not read as a day without a question
+    async of(d) {
+      const t = /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? Date.parse(`${d}T00:00:00.000Z`) : NaN;
+      if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== d || d > day()) return null;
+      const c = await kv.get(`funnel:${d}`), there = !!c && typeof c === 'object';
+      return { day: d, kept: there, asked: { ...(c?.asked || {}) }, paid: { ...(c?.paid || {}) }, paid_usd: usd6(Number(c?.micro) || 0), what: 'one past UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered; kept for 40 days' };
+    },
   };
 }
