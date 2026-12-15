@@ -151,6 +151,7 @@ import { entryLine, entryLineHtml } from './forperson.mjs';
 import { earnLine } from './forperson.mjs';
 // (since 3.207) the same line in the data of an entry, /entry?id= (node/forperson.mjs)
 import { entryLineFields } from './forperson.mjs';
+import { jobsLineFields } from './forperson.mjs';
 import { NUMBERS, NUMBERS_FROM, numberPage, dayNumbers, dayHtml, daysSitemap, daysFrom, stuckWeek, stuckHtml, worstJson, worstHtml, registryHtml, beaconHtml, wantsHtml as numHtml } from './numbers.mjs';
 import { READING, readingPage, readingMd, readingJson, readingsHub, readingsHubMd, shardSitemap, readingFields, readingPaths } from './readings.mjs';
 import { BFCM, bfcmJson, bfcmHtml, bfcmIndexedPaths } from './bfcm.mjs';
@@ -4042,9 +4043,11 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.89) an empty job list names the next step: paid work, the free price check, the free key (node/firststep.mjs);
     // (since 3.96) also one job to do at once on a page of the price watch, the seat the key buys on credit and since=<time>
     if (path === '/jobs') {
-      const r = await sea.jobs(await args()); if (r.jobs?.length) return json(r);
+      // (since 3.213) both answers end with the dated line for a person (node/forperson.mjs): how many of the jobs name money
+      const told = (o) => json({ ...o, ...jobsLineFields(o.jobs, { base, day: new Date().toISOString().slice(0, 10) }) });
+      const r = await sea.jobs(await args()); if (r.jobs?.length) return told(r);
       const watch = await (cfg.kv || db.kv)?.get?.('book:watch')?.catch?.(() => null);
-      return json({ ...r, next: jobsNext(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, dealExample: dealFirst(base).example, watch, at: new Date().toISOString(), seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays, connect: assistOf(base) }) });
+      return told({ ...r, next: jobsNext(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, dealExample: dealFirst(base).example, watch, at: new Date().toISOString(), seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays, connect: assistOf(base) }) });
     }
     if (path === '/seal') return json(await sea.seal(await args(), ctx));
     if (path === '/seals') { const a = await args(); return json({ url: a.url, seals: await sea.sealsOf(a.url) }); }
