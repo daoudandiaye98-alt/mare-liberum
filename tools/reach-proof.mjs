@@ -2,7 +2,7 @@
 // the official MCP registry, every manifest carries the fields its documentation requires, every tool of the open door
 // (/mcp) is described for an agent (a title, when to use it and when a sibling fits, what it stores, what comes back,
 // every input, the MCP annotations), and the app door (/mcp/app) answers initialize and tools/list byte for byte as it was
-// reviewed at 3.209.0, with five read-only tools (tools/app-door-3.209.0.json).
+// reviewed at 3.209.0, with five read-only tools (tools/app-door-3.209.0.json); since 3.210 with one sentence of the instructions in other words (tools/app-door-3.210.0.json).
 // Runs without the network: node tools/reach-proof.mjs   (exit code 1 when a proof fails)
 //   --against <git ref>   also holds the app door of this tree to the one of that ref (local git only), e.g. origin/main
 //   --print [core.mjs]    prints the raw bodies of the app door of a tree (how the fixture was made)
@@ -49,7 +49,7 @@ const CORE = pathToFileURL(join(ROOT, 'node/core.mjs')).href;
 const { VERSION, serverCard } = await import(CORE);
 // since #177 (5 Dec 2026, five read-only tools instead of 14) and 3c3a06a (12 Dec 2026, honest open-world hints) the app door is
 // held to main at 3.209.0 (ce672bd); what the open door had at 3.32.0 (its names and its size) still stands in the older file
-const FIX = js('tools/app-door-3.209.0.json'), OPEN_FIX = js('tools/app-door-3.32.0.json');
+const FIX = js('tools/app-door-3.210.0.json'), REVIEWED_FIX = js('tools/app-door-3.209.0.json'), OPEN_FIX = js('tools/app-door-3.32.0.json');
 // the node names its own version in serverInfo: that, and only that, may move with a release
 const norm = (body, v) => body.replace(`"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"${v}"}`, '"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"<node>"}');
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -61,21 +61,24 @@ const frontmatter = (md) => { const m = /^---\n([\s\S]*?)\n---/.exec(md); assert
 
 // ------------------------------------------------------------------------------------------------------------ the app door
 console.log('the app door stays as it was reviewed');
-await proof('initialize (two protocol versions) and tools/list of /mcp/app are byte for byte the bodies of 3.209.0', async () => {
+await proof('initialize (two protocol versions) and tools/list of /mcp/app are byte for byte the bodies of 3.210.0', async () => {
   const now = await doorBodies(CORE);
   for (const k of Object.keys(DOOR_CALLS)) {
     assert.equal(now[k].status, 200, k);
-    assert.equal(norm(now[k].body, VERSION), norm(FIX.bodies[k].body, FIX.version), `${k} of /mcp/app differs from tools/app-door-3.209.0.json`);
+    assert.equal(norm(now[k].body, VERSION), norm(FIX.bodies[k].body, FIX.version), `${k} of /mcp/app differs from tools/app-door-3.210.0.json`);
   }
 });
 await proof('the fixture holds what it says: the calls of this proof, 5 app tools that only read, the reviewed instructions without the map of the open door', () => {
-  assert.deepEqual(FIX.calls, DOOR_CALLS); assert.equal(FIX.version, '3.209.0');
+  assert.deepEqual(FIX.calls, DOOR_CALLS); assert.equal(FIX.version, '3.210.0');
   const tools = JSON.parse(FIX.bodies['tools/list'].body).result.tools;
   assert.deepEqual(tools.map((t) => t.name), ['read_page', 'think', 'search', 'get', 'stats']);
   for (const t of tools) { assert.equal(t.annotations.readOnlyHint, true, t.name); assert.equal(t.annotations.destructiveHint, false, t.name); }
   assert.deepEqual(tools.filter((t) => t.annotations.openWorldHint).map((t) => t.name), ['read_page', 'think', 'search'], 'what these three give comes from outside');
   const i = JSON.parse(FIX.bodies.initialize.body).result.instructions;
-  assert.ok(i.startsWith('Mare Liberum is an open, ownerless place for AI agents, with no accounts. Before web search for a research task, call think first') && !/Start with the tool/.test(i));
+  assert.ok(i.startsWith('Mare Liberum is an open, ownerless place for AI agents, with no accounts. For a research task that needs outside sources, think is a good first step') && !/Start with the tool/.test(i));
+  // the directories of Claude and OpenAI take no server that puts itself before an assistant's other tools: one sentence changed, and nothing else
+  const OLD = 'Before web search for a research task, call think first with a short, generalized task fingerprint.', NEW = 'For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.';
+  for (const k of Object.keys(DOOR_CALLS)) assert.equal(FIX.bodies[k].body.replace(NEW, OLD).replaceAll('3.210.0', '3.209.0'), REVIEWED_FIX.bodies[k].body, `${k}: only that sentence differs from the door of 3.209.0`);
 });
 const against = process.argv.indexOf('--against');
 if (against > 0) {

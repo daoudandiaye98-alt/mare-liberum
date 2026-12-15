@@ -217,6 +217,8 @@ await proof('/connect.md and Accept: text/markdown give the page as Markdown, no
 await proof('the app door is byte for byte the door of main (tools/list, and initialize without the version)', async () => {
   const rpc = async (method, params) => JSON.parse(await (await handle(new Request(`${BASE}/mcp/app`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'user-agent': 'mare-proof/1.0', 'x-forwarded-for': '198.18.9.2' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }), db, { base: BASE })).text());
   const l = await rpc('tools/list'), i = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'mare-proof', version: '1' } }); delete i.result.serverInfo.version;
+  // (since 3.210 one sentence of the instructions has other words: put back, so the sum still holds the rest to the reviewed door)
+  i.result.instructions = i.result.instructions.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.');
   assert.equal(sha(l.result), 'fb687c797b58f6a63907c3144825065ab9bd668a44f627b869d58b868935a599'); assert.equal(sha(i.result), 'e1c8330ffaf22931eb8ed988947bb9e322b508dc40947ba3519e16b635bf4b65');
 });
 

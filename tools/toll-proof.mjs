@@ -191,7 +191,9 @@ const sidApart = (r, what) => {
 // before the toll, and held to the reviewed state of main)
 const noFrame = (t) => t.replace(/<div class="plan" id="plan" popover>[\s\S]*?<\/nav><\/div>/, '<plan>').replace(/<a class="next" [\s\S]*?<\/a>/, '<next>').replace(/<footer id="foot">[\s\S]*?<\/footer>/, '<foot>');
 // the app door against its reviewed state: nothing apart but the version
-const appAs = (a, va, b, vb, what) => { assert.equal(a.status, b.status, `${what}: status`); assert.deepEqual(shape(a, va).headers, shape(b, vb).headers, `${what}: headers`); assert.equal(a.text.replaceAll(va, '<V>'), b.text.replaceAll(vb, '<V>'), `${what}: body`); };
+// (since 3.210 one sentence of the app door's instructions has other words; it is put back, so the rest is compared byte for byte)
+const oldWords = (t) => t.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.');
+const appAs = (a, va, b, vb, what) => { assert.equal(a.status, b.status, `${what}: status`); assert.deepEqual(shape(a, va).headers, shape(b, vb).headers, `${what}: headers`); assert.equal(oldWords(a.text).replaceAll(va, '<V>'), oldWords(b.text).replaceAll(vb, '<V>'), `${what}: body`); };
 let ipN = 0;
 const net = () => { ipN++; return `203.0.${100 + Math.floor(ipN / 250)}.${(ipN % 250) + 1}`; };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64');

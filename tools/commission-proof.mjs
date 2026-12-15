@@ -216,6 +216,8 @@ const checks = {
     assert.equal(on.isError, true, 'the app door has no buying tool'); assert.match(on.content[0].text, /^unknown tool for this endpoint: decide /);
     const raw = async (method, params) => JSON.parse((await t.call('/mcp/app', { method: 'POST', headers: { accept: 'application/json, text/event-stream', 'user-agent': 'mare-proof/1.0' }, body: { jsonrpc: '2.0', id: 1, method, params } })).text);
     const l = await raw('tools/list'), i = await raw('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'mare-proof', version: '1' } }); delete i.result.serverInfo.version;
+    // (since 3.210 one sentence of the instructions has other words: put back, so the sum still holds the rest to the reviewed door)
+    i.result.instructions = i.result.instructions.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.');
     // (both sums are those of main at 3.209.0, ce672bd: five read-only tools since #177, right hints since 3c3a06a)
     assert.equal(sha(l.result), 'fb687c797b58f6a63907c3144825065ab9bd668a44f627b869d58b868935a599'); assert.equal(sha(i.result), 'e1c8330ffaf22931eb8ed988947bb9e322b508dc40947ba3519e16b635bf4b65');
   },
