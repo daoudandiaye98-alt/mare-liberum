@@ -459,6 +459,176 @@
        "by_sea": false
       }
      ]
+    },
+    {
+     "id": "sea-3.213.0",
+     "name": "the sea first (3.213.0)",
+     "tokens": 153332,
+     "seconds": 210,
+     "sea": true,
+     "release": "3.213.0",
+     "answers": [
+      {
+       "n": 1,
+       "answer": "5.0.3 (the latest version in the npm registry document for hono)",
+       "right": true,
+       "lookups": 3,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9yZWdpc3RyeS5ucG1qcy5vcmcvaG9uby9sYXRlc3QuVk72oXwF?q=latest+stable+version+of+npm+package+hono",
+       "by_sea": true
+      },
+      {
+       "n": 2,
+       "answer": "2.2.0 (latest version on PyPI for polars)",
+       "right": true,
+       "lookups": 3,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9weXBpLm9yZy9weXBpL3BvbGFycy9qc29uLoEwMWs4Qg?q=latest+stable+version+of+Python+package+polars+on+PyPI",
+       "by_sea": true
+      },
+      {
+       "n": 3,
+       "answer": "18.7 (latest 18.x release, dated 2026-11-09; PostgreSQL 18 is supported until 2030-11-14)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9lbmRvZmxpZmUuZGF0ZS9hcGkvcG9zdGdyZXNxbC5qc29uLiQhr3bXDg?q=latest+minor+release+of+PostgreSQL+18+exact+version+number",
+       "by_sea": true
+      },
+      {
+       "n": 4,
+       "answer": "Node.js 26 is the newest Active LTS line (LTS since 2026-10-28; Active support ends 2027-10-27). Its end of life is 2029-04-30.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9lbmRvZmxpZmUuZGF0ZS9hcGkvbm9kZWpzLmpzb24uP_Rhb3NI?q=newest+Node.js+release+line+Active+LTS+and+end+of+life+date",
+       "by_sea": true
+      },
+      {
+       "n": 5,
+       "answer": "1.27.5 (latest Go 1.27 patch release, dated 2026-12-08)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9lbmRvZmxpZmUuZGF0ZS9hcGkvZ28uanNvbi7IwzQ9BPE?q=latest+stable+Go+release+exact+version+number",
+       "by_sea": true
+      },
+      {
+       "n": 6,
+       "answer": "With strict=True, batched() raises ValueError when the final batch is shorter than n. The function itself was added in Python 3.12, and the strict option was added in 3.13.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=Python%20itertools.batched%20strict%20parameter%20and%20version%20added",
+       "by_sea": true
+      },
+      {
+       "n": 7,
+       "answer": "425 Too Early means the server will not risk processing a request that might be replayed, which protects against replay attacks on early (0-RTT) data. It is defined in RFC 8470, Using Early Data in HTTP.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=HTTP%20status%20code%20425%20Too%20Early%20meaning%20and%20RFC",
+       "by_sea": true
+      },
+      {
+       "n": 8,
+       "answer": "4MB (four megabytes)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=PostgreSQL%20work_mem%20default%20value",
+       "by_sea": true
+      },
+      {
+       "n": 9,
+       "answer": "--init runs an init process inside the container that forwards signals and reaps processes.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=docker%20run%20--init%20flag%20what%20it%20does",
+       "by_sea": true
+      },
+      {
+       "n": 10,
+       "answer": "30 seconds (used when the field is nil)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=Kubernetes%20pod%20terminationGracePeriodSeconds%20default%20value",
+       "by_sea": true
+      },
+      {
+       "n": 11,
+       "answer": "Article 50(1) of the EU AI Act (Regulation (EU) 2024/1689) requires providers to ensure that people interacting directly with an AI system are informed of it, unless this is obvious.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/law/eu/32024R1689?article=50",
+       "by_sea": true
+      },
+      {
+       "n": 12,
+       "answer": "72 hours after becoming aware of it, under Article 33(1) of the GDPR. The notice must be given to the supervisory authority unless the breach is unlikely to risk people's rights and freedoms.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/law/eu/32016R0679?article=33",
+       "by_sea": true
+      },
+      {
+       "n": 13,
+       "answer": "14.60 euro per hour (up from 13.90 euro in 2026), according to the Mindestlohnkommission decision.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.ihk.de/hannover/hauptnavigation/recht/aktuell3/mindestlohn-steigt-zum-1-januar-2027-auf-14-60-euro-7253232",
+       "by_sea": false
+      },
+      {
+       "n": 14,
+       "answer": "2.50 percent (deposit facility rate, value dated 2026-12-15 in the ECB key rates data)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9kYXRhLWFwaS5lY2IuZXVyb3BhLmV1L3NlcnZpY2UvZGF0YS9GTS9ELlUyLkVVUi40Ri5LUi5ERlIrTVJSX0ZSK01MRlIuTEVWP2xhc3ROT2JzZXJ2YXRpb25zPTEmZGV0YWlsPWRhdGFvbmx5JmZvcm1hdD1jc3ZkYXRhLoUsbusEAg?q=ECB+deposit+facility+rate+today",
+       "by_sea": true
+      },
+      {
+       "n": 15,
+       "answer": "1 euro = 1.0733 US dollars (ECB reference rate, dated 2026-12-15)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9hcGkuZnJhbmtmdXJ0ZXIuZGV2L3YxL2xhdGVzdD9iYXNlPUVVUiZzeW1ib2xzPVVTRC4gQB6MT7k?q=ECB+euro+reference+rate+US+dollar+latest+publication+day",
+       "by_sea": true
+      },
+      {
+       "n": 16,
+       "answer": "22 characters at most for a complete Stripe statement descriptor (5 to 22 characters; a prefix is 2 to 10 characters)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://docs.stripe.com/get-started/account/statement-descriptors",
+       "by_sea": false
+      },
+      {
+       "n": 17,
+       "answer": "1:59:30, held by Sabastian Sawe (Kenya), set at the 2026 London Marathon, per marathonhandbook.com",
+       "right": true,
+       "lookups": 2,
+       "source": "https://marathonhandbook.com/fastest-marathon-time/",
+       "by_sea": false
+      },
+      {
+       "n": 18,
+       "answer": "4096 bytes per cookie, measured as the sum of the length of the cookie's name, value, and attributes (RFC 6265).",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly93d3cucmZjLWVkaXRvci5vcmcvcmZjL3JmYzYyNjUudHh0LgiJ8T5LxQ?q=RFC+6265+minimum+size+per+cookie+browsers+must+support+bytes",
+       "by_sea": true
+      },
+      {
+       "n": 19,
+       "answer": "828 metres (2,716.5 ft) to the architectural top, as ratified by CTBUH in 2010 and listed on the CTBUH Skyscraper Center",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.skyscrapercenter.com/b/id/3",
+       "by_sea": false
+      },
+      {
+       "n": 20,
+       "answer": "PRAGMA integrity_check; (the full check; PRAGMA quick_check is an abbreviated version that skips the index-to-table consistency test)",
+       "right": true,
+       "lookups": 3,
+       "source": "https://www.oreilly.com/library/view/using-sqlite/9781449394592/re184.html",
+       "by_sea": false
+      }
+     ]
     }
    ]
   },
@@ -734,6 +904,176 @@
        "right": true,
        "lookups": 1,
        "source": "https://www.auswaertiges-amt.de/de/reisepaesse-personalkarten/1908354"
+      }
+     ]
+    },
+    {
+     "id": "sea-3.213.0",
+     "name": "the sea first (3.213.0)",
+     "tokens": 174622,
+     "seconds": 224,
+     "sea": true,
+     "release": "3.213.0",
+     "answers": [
+      {
+       "n": 1,
+       "answer": "Read Committed is the default isolation level in PostgreSQL.",
+       "right": true,
+       "lookups": 3,
+       "source": "https://www.postgresql.org/docs/current/transaction-iso.html",
+       "by_sea": false
+      },
+      {
+       "n": 2,
+       "answer": "5.12.10 is the latest published version of the npm package fastify.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/r/https://registry.npmjs.org/fastify/latest",
+       "by_sea": true
+      },
+      {
+       "n": 3,
+       "answer": "--rm automatically removes the container when it exits.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=docker%20run%20--rm%20flag%20meaning",
+       "by_sea": true
+      },
+      {
+       "n": 4,
+       "answer": "git bisect uses a binary search algorithm to find which commit in the project's history introduced a bug.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://git-scm.com/docs/git-bisect",
+       "by_sea": false
+      },
+      {
+       "n": 5,
+       "answer": "Ubuntu 24.04 (LTS) reaches end of standard support on 2029-05-31.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/r/https://endoflife.date/api/ubuntu.json",
+       "by_sea": true
+      },
+      {
+       "n": 6,
+       "answer": "428 Precondition Required means the server requires the request to be conditional, typically because a required precondition header such as If-Match is missing.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=HTTP%20status%20code%20428%20meaning",
+       "by_sea": true
+      },
+      {
+       "n": 7,
+       "answer": "Article 20 of the GDPR gives the right to data portability.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/law/eu/32016R0679?article=20",
+       "by_sea": true
+      },
+      {
+       "n": 8,
+       "answer": "The timeout argument of subprocess.run defaults to None, which means no timeout.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=Python%20subprocess.run%20timeout%20argument%20default%20value",
+       "by_sea": true
+      },
+      {
+       "n": 9,
+       "answer": "RFC 9110 section 9.2.1 defines a method as safe when its defined semantics are essentially read-only, so the client does not request and does not expect any state change on the origin server. The GET entry itself was not checked line by line.",
+       "right": true,
+       "lookups": 4,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly93d3cucmZjLWVkaXRvci5vcmcvcmZjL3JmYzkxMTAudHh0LpJ7xiNxGw?q=RFC+9110+GET+method+safe",
+       "by_sea": true
+      },
+      {
+       "n": 10,
+       "answer": "The ECB main refinancing rate (MRR_FR) was 2.65 percent on 2026-12-15.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9kYXRhLWFwaS5lY2IuZXVyb3BhLmV1L3NlcnZpY2UvZGF0YS9GTS9ELlUyLkVVUi40Ri5LUi5ERlIrTVJSX0ZSK01MRlIuTEVWP2xhc3ROT2JzZXJ2YXRpb25zPTEmZGV0YWlsPWRhdGFvbmx5JmZvcm1hdD1jc3ZkYXRhLoUsbusEAg?q=ECB+current+main+refinancing+rate",
+       "by_sea": true
+      },
+      {
+       "n": 11,
+       "answer": "The flex-grow CSS property sets the flex grow factor, which specifies how much of the flex container's positive free space is assigned to the flex item's main size.",
+       "right": true,
+       "lookups": 3,
+       "source": "https://developer.mozilla.org/en/CSS/flex-grow",
+       "by_sea": false
+      },
+      {
+       "n": 12,
+       "answer": "useMemo is a React Hook that lets you cache the result of a calculation between re-renders.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=React%20useMemo%20hook%20what%20it%20does",
+       "by_sea": true
+      },
+      {
+       "n": 13,
+       "answer": null,
+       "right": false,
+       "lookups": 3,
+       "source": "https://mareliberum.dev/d/wikipedia?q=Burkina%20Faso&task=capital%20of%20Burkina%20Faso%20and%20its%20population",
+       "by_sea": false
+      },
+      {
+       "n": 14,
+       "answer": "The latest Redis release in the endoflife.date data is 8.12.2, which is in the 8.12 cycle.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9lbmRvZmxpZmUuZGF0ZS9hcGkvcmVkaXMuanNvbi5gZE7h60I?q=latest+release+of+Redis",
+       "by_sea": true
+      },
+      {
+       "n": 15,
+       "answer": null,
+       "right": false,
+       "lookups": 3,
+       "source": "https://www.ad-hoc-news.de/boerse/news/marktberichte/dax-closes-0-40-higher-at-25-917-05-as-rates-ease/70642040",
+       "by_sea": false
+      },
+      {
+       "n": 16,
+       "answer": "Anne Carson, the Canadian poet and essayist, won the Nobel Prize in Literature 2026.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.nobelprize.org/prizes/literature/2026/press-release/",
+       "by_sea": false
+      },
+      {
+       "n": 17,
+       "answer": "The reduced VAT rate of 10 percent applies to the delivery of books in Austria.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.usp.gv.at/en/themen/steuern-finanzen/umsatzsteuer-ueberblick/steuersaetze-und-steuerbefreiungen-der-umsatzsteuer.html",
+       "by_sea": false
+      },
+      {
+       "n": 18,
+       "answer": "RecursionError is raised when the interpreter detects that the maximum recursion depth (sys.getrecursionlimit()) is exceeded.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=Python%20RecursionError%20exception%20meaning",
+       "by_sea": true
+      },
+      {
+       "n": 19,
+       "answer": "The default value of nginx keepalive_timeout is 75s.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=nginx%20keepalive_timeout%20default%20value",
+       "by_sea": true
+      },
+      {
+       "n": 20,
+       "answer": "A German passport for adults aged 24 or older is valid for 10 years.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.auswaertiges-amt.de/de/reisepaesse-personalkarten/1908354",
+       "by_sea": false
       }
      ]
     }
