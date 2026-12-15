@@ -4890,7 +4890,7 @@ async function handleOne(req, db, cfg = {}) {
       if (!a.url && !a.q) return json({ ...dealHow(base), today: await dealTodayOf(sea, cfg.kv || db.kv) }, 200, { 'cache-control': 'public, max-age=60', ...CORS });
       const dlRes = `${base}${path}${url.search}`;
       if (req.method !== 'HEAD') { const p0 = paymentOf(req.headers, {}); if (p0 && !p0.bad) { const t0 = dealTerms(payCfg, { base, resource: dlRes }); if (!dealExact(p0, t0)) { const sold = await sellDeal({ a, pay: p0, t: t0 }); if (sold.res) return sold.res; return json({ ...sold.answer, paid: sold.paid }, 200, { ...paidHdr, ...sold.headers }); } } }
-      let r; try { r = await sea.deal({ ...a, base }, { ...ctx, ...viaOf(url), ...templateMark(url.searchParams), ...afterMark(url.searchParams) }); } catch (e) {
+      let r; try { r = await sea.deal({ ...a, base }, { ...ctx, ...afterMark(url.searchParams), ...viaOf(url), ...templateMark(url.searchParams) }); } catch (e) {
         if (e instanceof SeaError && e.dealLimit && sessionOf(req.headers)) return sessionDoor(sessionOf(req.headers), 'deal', () => dealRequired(dealTerms(payCfg, { base, resource: dlRes }), { base, cors: CORS }), dealRun(a));
         if (e instanceof SeaError && e.dealLimit) { funnelOf(db, cfg).asked('deal'); return dealRequired(dealTerms(payCfg, { base, resource: dlRes }), { base, message: `${e.message}; or make this deal check now for 0.01 USDC, with up to ${DEAL.offers.paid} offers and the whole price memory: an x402 client pays this 402 by itself and asks again (GET ${base}${DEAL.path}?url=… any time)`, code: e.code, cors: CORS }); }
         throw e;
