@@ -54,6 +54,7 @@ const SECRETS = [
   ['an AWS access key', /\bAKIA[0-9A-Z]{16}\b/],
   ['a GitHub token', /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})/],
   ['a Slack token', /\bxox[abpr]-[A-Za-z0-9-]{10,}/],
+  ['a Moltbook key', /\b(?:moltbook|moltdev)_[A-Za-z0-9_-]{12,}/i],
   ['a Google API key', /\bAIza[0-9A-Za-z_-]{35}\b/],
   ['a signed token (JWT)', /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
   ['a password line', /\b(?:password|passwort|kennwort|passwd|pwd)\s*[:=]\s*\S{6,}/i],

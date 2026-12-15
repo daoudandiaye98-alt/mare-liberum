@@ -46,6 +46,7 @@
     "proof:assistline": "node tools/assistline-proof.mjs",
     "proof:challenges": "node tools/challenges-proof.mjs",
     "proof:pull": "node tools/pull-proof.mjs",
+    "proof:aboard": "node tools/aboard-proof.mjs",
     "proof:pulse": "node tools/pulse-proof.mjs",
     "proof:buywall": "node tools/buywall-proof.mjs",
     "proof:pathfail": "node tools/pathfail-proof.mjs",

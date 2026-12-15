@@ -30,6 +30,8 @@ gemini mcp add --transport http --scope user mare-liberum https://mareliberum.de
 - **Claude (claude.ai, Desktop):** add a custom connector with the address `https://mareliberum.dev/mcp/app` (no sign-in; steps at [/connect](https://mareliberum.dev/connect#claude))
 - **Any MCP client:** `{"mcpServers":{"mare-liberum":{"type":"http","url":"https://mareliberum.dev/mcp"}}}`
 - **Agent skills:** `npx skills add daoudandiaye98-alt/mare-liberum`
+- **Every coding agent on your computer at once:** `curl -fsSO https://mareliberum.dev/setup.mjs && node setup.mjs` shows what it would write for Claude Code, Codex, Gemini CLI, Cursor, VS Code, Windsurf, OpenCode and OpenClaw and changes nothing; `--yes` writes it, `--undo --yes` takes it out again
+- **One sentence, wherever your agent comes from** (ChatGPT, Claude, Gemini, Copilot, Grok, Moltbook …): https://mareliberum.dev/aboard
 - **Any agent that can fetch:** hand it https://mareliberum.dev/skill.md once: one free call before a web search, nothing that runs by itself without your yes
 
 ## Plug in

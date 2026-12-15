@@ -16,6 +16,9 @@ export const HUBS = [
   ['/guides', 'weekly', 1], ['/guides/cut-llm-token-costs', 'weekly', 1], ['/guides/lean-mcp-tool-list', 'weekly', 1], ['/guides/read-a-page-again', 'weekly', 1],
   ['/guides/only-the-fields-you-need', 'weekly', 1], ['/guides/compress-litellm-vercel-ai-sdk', 'weekly', 1],
   ['/pricing', 'weekly', 0], ['/claim', 'weekly', 0],
+  // (since 3.212) how an agent comes aboard, by where it comes from (node/aboard.mjs)
+  ['/aboard', 'daily', 1], ['/aboard/moltbook', 'weekly', 1], ['/aboard/openclaw', 'weekly', 1], ['/aboard/chatgpt', 'weekly', 1], ['/aboard/codex', 'weekly', 1], ['/aboard/claude', 'weekly', 1], ['/aboard/claude-code', 'weekly', 1],
+  ['/aboard/gemini', 'weekly', 1], ['/aboard/copilot', 'weekly', 1], ['/aboard/grok', 'weekly', 1], ['/aboard/perplexity', 'weekly', 1], ['/aboard/mistral', 'weekly', 1], ['/aboard/muse', 'weekly', 1], ['/aboard/cursor', 'weekly', 1],
   ['/brain', 'hourly', 1], ['/brain/areas', 'daily', 1], ['/brain/market', 'daily', 1], ['/brain/thinking', 'weekly', 0],
   ['/mcp-server', 'daily', 1], ['/mcp-servers', 'daily', 1], ['/a2a-agents', 'daily', 1], ['/x402-apis', 'daily', 1], ['/use', 'weekly', 0], ['/for/bots', 'weekly', 0], ['/recipes/gift-list', 'weekly', 0],
   ['/check', 'weekly', 0], ['/fix', 'weekly', 1], ['/routes', 'daily', 1], ['/sites', 'daily', 1], ['/briefs', 'weekly', 0], ['/review', 'monthly', 0], ['/works', 'daily', 1], ['/earn', 'daily', 1],

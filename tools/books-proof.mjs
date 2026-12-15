@@ -859,6 +859,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\nArrivals by kind of page \(since 3\.204\)[^\n]*/g, '')
   // (and connected or used of 3.211, proven by tools/assistuse-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nConnected or used \(since 3\.211\)[^\n]*/g, '')
+  // (and aboard of 3.212, proven by tools/aboard-proof.mjs: its line in llms.txt; cut first)
+  .replace(/\n- Aboard \(since 3\.212\)[^\n]*/g, '')
   // (and the official text of EU law of 3.186.2, proven by tools/firstanswer-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe official text of EU law, one article at a time \(since 3\.186\.2\)[^\n]*/g, '')
   .replace(/\n> (?:More from your AI plan\. Less cost for everyone\. )?Ask first, free and without a key: [^\n]*\(since 3\.177\)\./g, '')
@@ -1057,7 +1059,9 @@ const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: st
 const noMare = (h) => [...h.entries()].filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]).sort();
 // the new paragraphs of 3.210 in the privacy notice; the ones after them count on, so the numbers of a section are set apart with them
 const PULLED = { de: /\n<p>\(\d+\) Abholen von Neuigkeiten \([\s\S]*?<\/p>/, en: /\n<p>\(\d+\) Fetching news \([\s\S]*?<\/p>/ };
-const privacyOld = (t) => (/<h1>(?:Datenschutzerklärung|Privacy)/.test(t) ? t.replace(PULLED.de, '').replace(PULLED.en, '').replace(/\n<p>\(\d+\) Returning callers \(since 3\.195\): [^<]*<\/p>/, '').replace(/\n<p>\(\d+\) /g, '\n<p>(n) ') : t);
+const privacyOld = (t) => (/<h1>(?:Datenschutzerklärung|Privacy)/.test(t) ? t.replace(PULLED.de, '').replace(PULLED.en, '').replace(BOARDED.de, '').replace(BOARDED.en, '').replace(/\n<p>\(\d+\) Returning callers \(since 3\.195\): [^<]*<\/p>/, '').replace(/\n<p>\(\d+\) /g, '\n<p>(n) ') : t);
+// (since 3.212) aboard: a paragraph of its own in both languages, proven by tools/aboard-proof.mjs
+const BOARDED = { de: /\n<p>\(\d+\) An Bord \([\s\S]*?<\/p>/, en: /\n<p>\(\d+\) Aboard \([\s\S]*?<\/p>/ };
 // against the reviewed state only the start of the node, the list of releases and the version are told apart
 // (and the pulls of the day of 3.210 in /open.json, a block of their own, proven by tools/pull-proof.mjs: cut first)
 // (and, since 3.210, one sentence of the app door's instructions in other words: put back, so the rest is compared byte for byte)
@@ -1088,10 +1092,10 @@ await proof('every other public answer as on origin/main (the pages, the data, /
   // (and the fix kit of 3.152.0, proven by tools/fixkit-proof.mjs, and the returning callers of 3.195, proven by tools/returning-proof.mjs:
   // the German notice gives the latter a paragraph (6) of their own, which moves the next one on by one; the English one has none yet)
   // (since 3.210) the pull, and in English the paragraph on returning callers the German page has had since 3.195
-  const NEW = { '/de/datenschutz': [/\n<p>\(7\) Das Kassenbuch aus der Blockchain: [^<]*<\/p>/, /<tr><td>Kassenbuch aus der Blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Leser-Guthaben mit Karte oder Link [\s\S]*?<\/p>/, /\n<p>\(5\) Leser-Guthaben für Betreiber [\s\S]*?<\/p>/, /\n<p>\(\d+\) Offene Bedarfe \(seit 3\.124\): [^<]*<\/p>/, /\n<p>\(\d+\) Publisher-Zahlen \(seit 3\.125\): [^<]*<\/p>/, /\n<p>\(\d+\) tide\.txt \(seit 3\.137\): [^<]*<\/p>/, /\n<p>\(6\) Fix-Paket \([\s\S]*?<\/p>/, /\n<p>\(6\) Wiederkehrende Aufrufer \(seit 3\.195\): [^<]*<\/p>/, PULLED.de], '/privacy': [/\n<p>\(7\) The cash book from the blockchain: [^<]*<\/p>/, /<tr><td>Cash book from the blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Reader credit by card or Link [\s\S]*?<\/p>/, /\n<p>\(5\) Reader credit for operators [\s\S]*?<\/p>/, /\n<p>\(\d+\) Open needs \(since 3\.124\): [^<]*<\/p>/, /\n<p>\(\d+\) Publisher numbers \(since 3\.125\): [^<]*<\/p>/, /\n<p>\(\d+\) tide\.txt \(since 3\.137\): [^<]*<\/p>/, /\n<p>\(6\) Fix kit \([\s\S]*?<\/p>/, /\n<p>\(\d+\) Returning callers \(since 3\.195\): [^<]*<\/p>/, PULLED.en] };
+  const NEW = { '/de/datenschutz': [/\n<p>\(7\) Das Kassenbuch aus der Blockchain: [^<]*<\/p>/, /<tr><td>Kassenbuch aus der Blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Leser-Guthaben mit Karte oder Link [\s\S]*?<\/p>/, /\n<p>\(5\) Leser-Guthaben für Betreiber [\s\S]*?<\/p>/, /\n<p>\(\d+\) Offene Bedarfe \(seit 3\.124\): [^<]*<\/p>/, /\n<p>\(\d+\) Publisher-Zahlen \(seit 3\.125\): [^<]*<\/p>/, /\n<p>\(\d+\) tide\.txt \(seit 3\.137\): [^<]*<\/p>/, /\n<p>\(6\) Fix-Paket \([\s\S]*?<\/p>/, /\n<p>\(6\) Wiederkehrende Aufrufer \(seit 3\.195\): [^<]*<\/p>/, PULLED.de, BOARDED.de], '/privacy': [/\n<p>\(7\) The cash book from the blockchain: [^<]*<\/p>/, /<tr><td>Cash book from the blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Reader credit by card or Link [\s\S]*?<\/p>/, /\n<p>\(5\) Reader credit for operators [\s\S]*?<\/p>/, /\n<p>\(\d+\) Open needs \(since 3\.124\): [^<]*<\/p>/, /\n<p>\(\d+\) Publisher numbers \(since 3\.125\): [^<]*<\/p>/, /\n<p>\(\d+\) tide\.txt \(since 3\.137\): [^<]*<\/p>/, /\n<p>\(6\) Fix kit \([\s\S]*?<\/p>/, /\n<p>\(\d+\) Returning callers \(since 3\.195\): [^<]*<\/p>/, PULLED.en, BOARDED.en] };
   for (const [p, cut] of Object.entries(NEW)) {
     const a = await MINE.call(p, { accept: 'text/html' }), b = await THEIRS.call(p, { accept: 'text/html' });
-    let t = a.text.replace('<p>(8) Die Hashwerte', '<p>(6) Die Hashwerte').replace('<p>(8) The hashes', '<p>(6) The hashes'); for (const re of cut) { assert.ok(re.test(t), `${p}: ${re}`); t = t.replace(re, ''); }
+    let t = a.text.replace('<p>(9) Die Hashwerte', '<p>(6) Die Hashwerte').replace('<p>(9) The hashes', '<p>(6) The hashes'); for (const re of cut) { assert.ok(re.test(t), `${p}: ${re}`); t = t.replace(re, ''); }
     assert.equal(noFrame(since0(vers(t, MINE.version))), noFrame(since0(vers(b.text, THEIRS.version))), `${p}: only the new sentences differ`);
     const am = await MINE.call(`${p}.md`, { accept: 'text/markdown' }), bm = await THEIRS.call(`${p}.md`, { accept: 'text/markdown' }); assert.notEqual(am.text, bm.text); assert.ok(am.text.length > bm.text.length);
   }
