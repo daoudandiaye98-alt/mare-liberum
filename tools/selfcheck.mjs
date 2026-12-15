@@ -109,7 +109,22 @@ await check('prices.json and pricing.md name every price with the same number; a
 });
 const expected = (s) => µ(offer?.open && (offer.skus || []).some((x) => x.sku === s.id) ? offer.skus.find((x) => x.sku === s.id).offer_eur : s.price_usdc);
 const sold = () => (prices?.skus || []).filter((s) => String(s.buy_post || '').endsWith('/api/buy') && (s.methods || []).includes('x402_usdc_base'));
-let NEED = null;
+let NEED = null, SHARE = null;
+// (since 3.149, decisions.md 106) the share of a media saving is sold for one recommendation, m_<id>, at the share of its saving,
+// never for a domain. In the sandbox the self-check reports attempts of two recipes and takes the recommendation they make; a live
+// node is only read: the first field that holds a recommendation, else none, and the door then names its list price without a target.
+const shareTarget = async () => {
+  const held = async (field) => { const r = await call(`/media/recommend?field=${field}`); return /^m_[0-9a-f]{12}$/.test(r.j?.recommendation || '') ? { target: r.j.recommendation, usd: r.j.share.fee_usd } : null; };
+  if (!LIVE) {
+    const k = await newKey();
+    for (const [model, accepted, renders, cost_usd] of [['recipe-a', true, 4, 0.04], ['recipe-b', true, 12, 0.06], ['recipe-b', false, 20, 0.1]]) {
+      const r = await call('/media/attempt', { method: 'POST', headers: B(k), body: { field: 'ad_variants', recipe: { model, steps: 30 }, accepted, renders, cost_usd } }); assert.equal(r.status, 201, `a media attempt: ${r.status} ${r.text.slice(0, 160)}`);
+    }
+    const r = await held('ad_variants'); assert.ok(r, 'two recipes of different cost make a recommendation'); return r;
+  }
+  for (const f of Object.keys((await call('/media')).j?.fields || {})) { const r = await held(f); if (r) return r; }
+  return null;
+};
 for (const s of sold()) {
   await check(`buy ${s.id} over x402: 402 with exactly ${s.price_usdc} USDC${LIVE ? '' : ', then 201 with order_id, credited, receipt_url'}`, async () => {
     const k = LIVE ? KEY : await newKey(), host = `buy-${s.id.replace(/_/g, '-')}.${LIVE ? 'example.com' : W}`;
@@ -118,11 +133,14 @@ for (const s of sold()) {
       const nokey = await call('/api/buy', { method: 'POST', body: { sku: s.id, method: 'x402' } }); assert.equal(nokey.status, 402, `without a key: ${nokey.status} ${nokey.text.slice(0, 160)}`); assert.equal(amountOf(nokey), expected(s), `without a key: ${amountOf(nokey)} µUSDC`);
     }
     if (s.kind === 'fee' && !LIVE) { const n = await call('/api/broker/need', { method: 'POST', headers: B(await newKey()), body: { task: 'the self-check hands a task on' } }); NEED = n.j?.need?.id; }
-    const body = { sku: s.id, method: 'x402', business: true, ...(s.needs?.target ? { target: s.kind === 'fee' ? NEED || 'n_000000000000' : LIVE ? 'example.com' : host } : {}) };
+    if (s.kind === 'share') SHARE = await shareTarget();
+    if (s.kind === 'share') { const no = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: s.id, method: 'x402', business: true, target: 'example.com' } }); assert.equal(no.status, 400, `a domain is no recommendation: ${no.status} ${no.text.slice(0, 160)}`); }
+    const target = s.kind === 'share' ? SHARE?.target : s.kind === 'fee' ? NEED || 'n_000000000000' : LIVE ? 'example.com' : host, price = s.kind === 'share' && SHARE ? µ(SHARE.usd) : expected(s);
+    const body = { sku: s.id, method: 'x402', business: true, ...(s.needs?.target && target ? { target } : {}) };
     const ask = await call('/api/buy', { method: 'POST', headers: B(k), body }); answers(ask, 'the ask');
-    assert.equal(ask.status, 402, `the ask: ${ask.status} ${ask.text.slice(0, 160)}`); assert.equal(amountOf(ask), expected(s), `the price asked: ${amountOf(ask)} µUSDC, not ${expected(s)}`);
+    assert.equal(ask.status, 402, `the ask: ${ask.status} ${ask.text.slice(0, 160)}`); assert.equal(amountOf(ask), price, `the price asked: ${amountOf(ask)} µUSDC, not ${price}`);
     if (LIVE) return;
-    const got = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(expected(s)) }, body }); answers(got, 'the purchase');
+    const got = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(price) }, body }); answers(got, 'the purchase');
     assert.equal(got.status, 201, `the purchase: ${got.status} ${got.text.slice(0, 200)}`); assert.ok(got.j.order_id && got.j.receipt_url && got.j.credited, 'order_id, credited and receipt_url');
     const rc = await call(got.j.receipt_url.slice(BASE.length)); assert.equal(rc.status, 200, `the receipt: ${rc.status}`); assert.ok(rc.text.includes(got.j.order_id), 'the receipt names the order');
   });
