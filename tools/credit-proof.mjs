@@ -23,6 +23,8 @@
 //   --no-controls              only the proofs (the controls run this file that way in each broken copy)
 //   MARE_CREDIT_REF=<ref>       the tree the answers without credit must equal (default 2d6ca74: origin/main, 3.37.1)
 //   MARE_CREDIT_REF_DIR=<dir>   that tree already extracted (the controls hand it on; no git in their copies)
+//   MARE_CREDIT_APP_REF=<ref>, MARE_CREDIT_APP_REF_DIR=<dir>   the same for the reviewed app door /mcp/app (default ce672bd:
+//                              main at 3.209.0; since #177 of 5 Dec 2026 it has five read-only tools on purpose)
 import { NEXT_FRONT, NEXT_EXPOSE } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
@@ -112,12 +114,14 @@ async function nodeOf(rootDir) {
 }
 // since 3.40.0 the tree without the credit is release/3.40 before the credit came in (4c64553: 3.39.0 with the guides and the books)
 const REF = process.env.MARE_CREDIT_REF || '4c6455348952eb567e0cb009ae8281d687ea28a9';
-const refDir = (() => {
-  const given = process.env.MARE_CREDIT_REF_DIR; if (given && existsSync(join(given, 'node/core.mjs'))) return given;
+const APP_REF = process.env.MARE_CREDIT_APP_REF || 'ce672bd54da14a3d9defe79f8c566c1bd570da6c';
+const treeOf = (given, ref) => {
+  if (given && existsSync(join(given, 'node/core.mjs'))) return given;
   const dir = mkdtempSync(join(tmpdir(), 'mare-credit-ref-'));
-  const r = spawnSync('sh', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', 'sh', ROOT, REF, dir], { encoding: 'utf8' });
+  const r = spawnSync('sh', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', 'sh', ROOT, ref, dir], { encoding: 'utf8' });
   return r.status === 0 && existsSync(join(dir, 'node/core.mjs')) ? dir : null;
-})();
+};
+const refDir = treeOf(process.env.MARE_CREDIT_REF_DIR, REF), appDir = treeOf(process.env.MARE_CREDIT_APP_REF_DIR, APP_REF);
 // the version is the only thing a release changes on these answers (since 3.41.0: a release after the credit bumps it); it is masked
 const VERSIONS = new Set();
 // (since 3.112) the reading a read leaves (node/readings.mjs) is named in the cite line and in the JSON answer: not the reader's text
@@ -129,6 +133,8 @@ const same = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status
 
 const node = await nodeOf(ROOT);
 const ref = refDir ? await nodeOf(refDir) : null;
+// a twin of this tree and the reviewed app door, both fresh and asked the same
+const twin = await nodeOf(ROOT), reviewed = appDir ? await nodeOf(appDir) : null;
 const WALLET = node.PAY.payTo, USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 let net = 0; const fresh = () => `203.0.113.${++net}`;
 let pageNo = 0; const nextPage = () => `${P}/t/${++pageNo}.txt`;
@@ -158,10 +164,11 @@ await proof('/r/ under the free limit equals origin/main, also with an Authoriza
   const tok = `mlc_${randomBytes(24).toString('base64url')}`, other = fresh();
   for (const o of [{ headers: { 'x-sea-credit': tok } }, { headers: { authorization: `Bearer ${tok}` } }]) same(await node.call(`/r/${P}/t/9001.txt`, { ip: other, ...o }), await ref.call(`/r/${P}/t/9001.txt`, { ip: other, ...o }), `token under the limit ${Object.keys(o.headers)[0]}`);
 });
-await proof('/mcp/app equals origin/main (GET, initialize, tools/list, tools/call read_page)', async () => {
+await proof(`/mcp/app equals the reviewed state of main (${APP_REF.slice(0, 7)}: GET, initialize, tools/list, tools/call read_page)`, async () => {
+  assert.ok(reviewed, 'git archive of the reviewed state failed: set MARE_CREDIT_APP_REF_DIR'); VERSIONS.add(reviewed.core.VERSION);
   const ip = fresh(), rpc = (method, params) => ({ method: 'POST', accept: 'application/json, text/event-stream', ip, body: { jsonrpc: '2.0', id: 1, method, ...(params ? { params } : {}) } });
-  same(await node.call('/mcp/app', { ip, accept: 'application/json' }), await ref.call('/mcp/app', { ip, accept: 'application/json' }), 'GET /mcp/app');
-  for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'credit-proof', version: '1' } }], ['tools/list', null], ['tools/call', { name: 'read_page', arguments: { url: `${P}/pier` } }]]) same(await node.call('/mcp/app', rpc(m, p)), await ref.call('/mcp/app', rpc(m, p)), `/mcp/app ${m}`);
+  same(await twin.call('/mcp/app', { ip, accept: 'application/json' }), await reviewed.call('/mcp/app', { ip, accept: 'application/json' }), 'GET /mcp/app');
+  for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'credit-proof', version: '1' } }], ['tools/list', null], ['tools/call', { name: 'read_page', arguments: { url: `${P}/pier` } }]]) same(await twin.call('/mcp/app', rpc(m, p)), await reviewed.call('/mcp/app', rpc(m, p)), `/mcp/app ${m}`);
 });
 await proof('a non-payer past the free limit: since 3.54 a 402 with the terms of the page, the same words plus one line (x402 and, since 3.49, the card door; since 3.55 the operators\' till), four headers more (x-sea-credit-buy, x-sea-credit-buy-card, x-sea-credit-buy-business, link)', async () => {
   const ip = fresh(); await useFree(node, ip); pageNo -= 100; await useFree(ref, ip);
@@ -483,7 +490,7 @@ if (CONTROLS) {
       const src = readFileSync(join(tmp, f), 'utf8');
       if (!src.includes(from)) { console.log(`  FAIL control "${what}": the line to break is gone from ${f}; the control needs updating`); continue; }
       writeFileSync(join(tmp, f), src.replace(from, to));
-      const run = spawnSync(process.execPath, ['tools/credit-proof.mjs', '--no-controls'], { cwd: tmp, encoding: 'utf8', timeout: 600_000, env: { ...process.env, MARE_CREDIT_REF_DIR: refDir || '', MARE_CREDIT_FIRST_FAIL: '1' } });
+      const run = spawnSync(process.execPath, ['tools/credit-proof.mjs', '--no-controls'], { cwd: tmp, encoding: 'utf8', timeout: 600_000, env: { ...process.env, MARE_CREDIT_REF_DIR: refDir || '', MARE_CREDIT_APP_REF_DIR: appDir || '', MARE_CREDIT_FIRST_FAIL: '1' } });
       const held = /(\d+) proofs held, (\d+) failed/.exec(run.stdout || '');
       if (run.status !== 0 && held && Number(held[2]) > 0) { caught++; console.log(`  ok   caught: ${what} (${(/FAIL ([^\n]+)/.exec(run.stdout) || [])[1]?.slice(0, 90) || ''})`); }
       else console.log(`  FAIL not caught: ${what} (exit ${run.status}${held ? `, ${held[0]}` : ''}${run.stderr ? `; ${String(run.stderr).split('\n')[0].slice(0, 160)}` : ''})`);
@@ -493,4 +500,5 @@ if (CONTROLS) {
 }
 console.log(`\n${passed} proofs held, ${failed} failed`);
 if (refDir && !process.env.MARE_CREDIT_REF_DIR) rmSync(refDir, { recursive: true, force: true });
+if (appDir && !process.env.MARE_CREDIT_APP_REF_DIR) rmSync(appDir, { recursive: true, force: true });
 process.exit(failed || (CONTROLS && caught !== BREAK.length) ? 1 : 0);

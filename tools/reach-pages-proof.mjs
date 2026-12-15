@@ -7,7 +7,7 @@
 // guide has its Markdown twin; the hub sitemap, site.xml, the IndexNow batch, llms.txt and /open name what they should;
 // /openapi/reader.json is OpenAPI 3.1, names only doors, parameters, headers and statuses the node has, and keeps the
 // scrape placeholder in step with the node (a door the node answers stands under paths, a door it does not answer must
-// not); the app door /mcp/app stays byte for byte the door the directories reviewed (tools/app-door-3.32.0.json).
+// not); the app door /mcp/app stays byte for byte the door reviewed at 3.209.0 (tools/app-door-3.209.0.json).
 // Runs without the network (pages the reader reads come from fixtures here): node tools/reach-pages-proof.mjs
 //   --no-controls   skips the negative controls, which break each rule in a copy of the tree and expect this proof to fail
 import assert from 'node:assert/strict';
@@ -323,8 +323,9 @@ await proof('the scrape placeholder is in step with the node: a door it does not
 });
 
 console.log('the app door');
-await proof('initialize (two protocol versions) and tools/list of /mcp/app are byte for byte the bodies of tools/app-door-3.32.0.json', async () => {
-  const FIX = JSON.parse(rd('tools/app-door-3.32.0.json'));
+// (since #177 of 5 Dec 2026 the app door has five read-only tools on purpose: the reviewed bodies are those of main at 3.209.0)
+await proof('initialize (two protocol versions) and tools/list of /mcp/app are byte for byte the bodies of tools/app-door-3.209.0.json', async () => {
+  const FIX = JSON.parse(rd('tools/app-door-3.209.0.json'));
   const norm = (body, v) => body.replace(`"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"${v}"}`, '"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"<node>"}');
   for (const [k, msg] of Object.entries(FIX.calls)) {
     const r = await call('/mcp/app', { method: 'POST', headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json', 'user-agent': 'reach-pages-proof/1.0' }, body: JSON.stringify(msg), c: { base: BASE, site: {} } });
@@ -355,7 +356,8 @@ const BREAK = [
   ['a guide left out of the hub sitemap and IndexNow', 'node/hubs.mjs', "['/guides/read-a-page-again', 'weekly', 1],", ''],
   ['no Markdown twin', 'node/agentmd.mjs', "const OWN_MD = /^\\/(skill|SKILL|learn)\\.md$|", "const OWN_MD = /^\\/guides\\/|^\\/(skill|SKILL|learn)\\.md$|"],
   ['a guide without the foot of the law', 'node/guides.mjs', 'return page(base, m.path, m.title, m.desc, body, article(base, m));', "return page(base, m.path, m.title, m.desc, body, article(base, m)).replace('<html lang=\"en\"', '<html data-look=\"own\" lang=\"en\"');"],
-  ['the scrape doors claimed before they are served', 'node/readerapi.mjs', "      '/read': {\n", "      '/v1/scrape': { post: { operationId: 'scrapeV1', responses: { 200: { description: 'scraped' } } } },\n      '/read': {\n"],
+  // (since 3.40 both scrape doors are served and documented: the control takes one door away instead of writing one in too early)
+  ['a scrape door claimed that is not served', 'node/core.mjs', 'const fc = /^\\/v([12])\\/scrape$/.exec(path);', 'const fc = /^\\/v([2])\\/scrape$/.exec(path);'],
   ['a status the code does not answer', 'node/readerapi.mjs', "            413: err(`The body is larger than ${mb} MB.`),", "            413: err(`The body is larger than ${mb} MB.`),\n            418: err('A teapot.'),"],
   ['the OpenAPI document out of the IndexNow lists', 'node/core.mjs', "'/openapi.json', '/openapi/reader.json', ", "'/openapi.json', "],
   ['llms.txt without the guides', 'site/llms.txt', '## Guides for developers\n', '## Guides\n'],
@@ -366,8 +368,9 @@ let caught = 0;
 const control = ([what, f, from, to]) => new Promise((done) => {
   const tmp = mkdtempSync(join(tmpdir(), 'mare-guides-ctl-')), end = (line, ok) => { rmSync(tmp, { recursive: true, force: true }); if (ok) caught++; done(line); };
   try {
-    for (const d of ['node', 'proof', 'config', 'integrations/gateways', 'site/llms.txt']) if (existsSync(join(ROOT, d))) { mkdirSync(dirname(join(tmp, d)), { recursive: true }); cpSync(join(ROOT, d), join(tmp, d), { recursive: true }); }
-    mkdirSync(join(tmp, 'tools'), { recursive: true }); for (const t of ['reach-pages-proof.mjs', 'app-door-3.32.0.json']) cpSync(join(ROOT, 'tools', t), join(tmp, 'tools', t)); cpSync(join(ROOT, 'package.json'), join(tmp, 'package.json'));
+    // (site/robots.txt too: without it the robots proof fails in every copy, and every control counted as caught, whatever it broke)
+    for (const d of ['node', 'proof', 'config', 'integrations/gateways', 'site/llms.txt', 'site/robots.txt']) if (existsSync(join(ROOT, d))) { mkdirSync(dirname(join(tmp, d)), { recursive: true }); cpSync(join(ROOT, d), join(tmp, d), { recursive: true }); }
+    mkdirSync(join(tmp, 'tools'), { recursive: true }); for (const t of ['reach-pages-proof.mjs', 'app-door-3.209.0.json']) cpSync(join(ROOT, 'tools', t), join(tmp, 'tools', t)); cpSync(join(ROOT, 'package.json'), join(tmp, 'package.json'));
     const src = readFileSync(join(tmp, f), 'utf8'); if (!src.includes(from)) return end(`  FAIL control "${what}": the line to break is gone from ${f}; the control needs updating`, false);
     writeFileSync(join(tmp, f), src.replace(from, to));
   } catch (e) { return end(`  FAIL control "${what}": ${e?.message}`, false); }

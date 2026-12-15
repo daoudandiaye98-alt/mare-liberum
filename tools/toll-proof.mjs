@@ -25,9 +25,10 @@
 //   --no-controls          only the proofs (the controls run this file that way in each broken copy)
 //   MARE_TOLL_REF=<ref>     the release the toll must leave byte for byte when off or resting (default 4054f80: 3.36.0 with the legal texts)
 //   MARE_TOLL_REF_DIR=<dir> that release as a tree already extracted (the controls hand it on; no git in their copies)
+//   MARE_TOLL_APP_REF=<ref>, MARE_TOLL_APP_REF_DIR=<dir>   the same for the reviewed app door /mcp/app (default ce672bd: main at 3.209.0)
 import { NEXT_FRONT, NEXT_EXPOSE } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -135,14 +136,23 @@ const calm = (n, rest = []) => n.immune.set({ mode: 'normal', rest, pace: { perM
 // since 3.37.1 the tree without the toll is 3.36.0 with the legal texts (legal/texts at 4054f80): the footer of every page and
 // the toll's own § 5 in the terms came with them, so that tree, not origin/main, is what the toll must leave byte for byte
 const REF = process.env.MARE_TOLL_REF || '4054f80ad4ca422cd48ad389e5b63fffdc22f099';
-const refDir = (() => {
-  const given = process.env.MARE_TOLL_REF_DIR; if (given && existsSync(join(given, 'node/core.mjs'))) return given;
+// the app door has five read-only tools on purpose since #177 (5 Dec 2026) and right hints since 3c3a06a: it is held to main at 3.209.0
+const APP_REF = process.env.MARE_TOLL_APP_REF || 'ce672bd54da14a3d9defe79f8c566c1bd570da6c', APP_AT = APP_REF.slice(0, 7);
+// (the run of the engine bench is a measurement of its day, held by tools/engine-proof.mjs: an extracted tree counts with the run of this
+// tree and the ratios tools/engine-bench.mjs --ratio writes from it, or every saving of a JSON answer would differ by the new ratio)
+const BENCH_BLOCK = /\/\/ <bench:engine>[\s\S]*?\/\/ <\/bench:engine>/, engineOf = (d) => readFileSync(join(d, 'node/engine.mjs'), 'utf8');
+const treeOf = (given, ref) => {
+  if (given && existsSync(join(given, 'node/core.mjs'))) return given;
   const dir = mkdtempSync(join(tmpdir(), 'mare-toll-ref-'));
-  const r = spawnSync('sh', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', 'sh', ROOT, REF, dir], { encoding: 'utf8' });
-  return r.status === 0 && existsSync(join(dir, 'node/core.mjs')) ? dir : null;
-})();
-const ON = await nodeOf(ROOT), OFF = await nodeOf(ROOT, { cfg: { toll: 'off' } }), THEIRS = refDir ? await nodeOf(refDir) : null;
-calm(ON); if (THEIRS) calm(THEIRS);
+  const r = spawnSync('sh', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', 'sh', ROOT, ref, dir], { encoding: 'utf8' });
+  if (r.status !== 0 || !existsSync(join(dir, 'node/core.mjs'))) return null;
+  for (const f of readdirSync(join(ROOT, 'proof')).filter((x) => /^engine-\d{4}-\d{2}-\d{2}\.json$/.test(x))) cpSync(join(ROOT, 'proof', f), join(dir, 'proof', f));
+  writeFileSync(join(dir, 'node/engine.mjs'), engineOf(dir).replace(BENCH_BLOCK, () => BENCH_BLOCK.exec(engineOf(ROOT))[0]));
+  return dir;
+};
+const refDir = treeOf(process.env.MARE_TOLL_REF_DIR, REF), appDir = treeOf(process.env.MARE_TOLL_APP_REF_DIR, APP_REF);
+const ON = await nodeOf(ROOT), OFF = await nodeOf(ROOT, { cfg: { toll: 'off' } }), THEIRS = refDir ? await nodeOf(refDir) : null, REVIEWED = appDir ? await nodeOf(appDir) : null;
+calm(ON); if (THEIRS) calm(THEIRS); if (REVIEWED) calm(REVIEWED);
 const TOLL = await imp(ROOT, 'toll.mjs'), { TOKEN_PRICE } = await imp(ROOT, 'areas.mjs'), { memoryKv } = await imp(ROOT, 'flow.mjs'), { USDC_BASE } = await imp(ROOT, 'pricing.mjs');
 const { RELEASES } = await imp(ROOT, 'open.mjs'), { diskKv } = await imp(ROOT, 'disk.mjs'), { squeeze } = await imp(ROOT, 'squeeze.mjs'), { createFair } = await imp(ROOT, 'fair.mjs'), { encodeVia } = await imp(ROOT, 'via.mjs');
 console.log(`nodes: this tree ${ON.version} (toll on, toll off), ${REF} ${THEIRS?.version || 'NOT FOUND (no git tree): the comparisons with it fail'}`);
@@ -170,6 +180,18 @@ const manifestAnswer = (r) => Object.assign(Object.create(Object.getPrototypeOf(
 // (3.103) the cost headers (x-mare-*) are new on the reader and the MCP doors, proven in tools/shop-proof.mjs: set apart here
 const shape = (r, v) => ({ status: r.status, headers: Object.fromEntries([...r.headers.entries()].filter(([k]) => !/^x-mare-/.test(k)).map(([k, x]) => [k, mask(k === 'access-control-expose-headers' ? String(x).split(',').filter((y) => !/^x-mare-/.test(y.trim())).join(',') : x, v)]).sort(([a], [b]) => (a < b ? -1 : 1))), body: mask(r.text, v) });
 const sameAs = (a, va, b, vb, what) => { const x = shape(a, va), y = shape(b, vb); assert.equal(x.status, y.status, `${what}: status`); assert.deepEqual(x.headers, y.headers, `${what}: headers`); assert.equal(x.body, y.body, `${what}: body`); };
+// (since 3.161 the open doors hand out a session id at initialize, proven by tools/worksessions-proof.mjs: where /mcp/lean initialize is
+// compared with the release before the toll, the id has its form, and it and its name among the headers a page may read are set apart)
+const LEAN_INIT = '/mcp/lean initialize ';
+const sidApart = (r, what) => {
+  assert.match(r.headers.get('mcp-session-id') || '', /^ms1\.\d{8}\.[0-9a-f]{16}\.[0-9a-f]{16}$/, `${what}: a session id`); const h = new Headers(r.headers), list = h.get('access-control-expose-headers').split(',');
+  assert.equal(list.filter((x) => x === 'mcp-session-id').length, 1, `${what}: named once`); h.delete('mcp-session-id'); h.set('access-control-expose-headers', list.filter((x) => x !== 'mcp-session-id').join(',')); return { status: r.status, headers: h, text: r.text };
+};
+// (since 3.197.0, the sea chart, every page wears another frame: the dive plan, the way on and the foot are set apart beside the release
+// before the toll, and held to the reviewed state of main)
+const noFrame = (t) => t.replace(/<div class="plan" id="plan" popover>[\s\S]*?<\/nav><\/div>/, '<plan>').replace(/<a class="next" [\s\S]*?<\/a>/, '<next>').replace(/<footer id="foot">[\s\S]*?<\/footer>/, '<foot>');
+// the app door against its reviewed state: nothing apart but the version
+const appAs = (a, va, b, vb, what) => { assert.equal(a.status, b.status, `${what}: status`); assert.deepEqual(shape(a, va).headers, shape(b, vb).headers, `${what}: headers`); assert.equal(a.text.replaceAll(va, '<V>'), b.text.replaceAll(vb, '<V>'), `${what}: body`); };
 let ipN = 0;
 const net = () => { ipN++; return `203.0.${100 + Math.floor(ipN / 250)}.${(ipN % 250) + 1}`; };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64');
@@ -750,12 +772,12 @@ await proof('once a network has used its free quota for the day, a HEAD of /r/ c
   }
   const g = await ON.call(`/r/${url}`, { ip, accept: MD }); assert.equal(g.h.etag, tag, 'a GET carries it: the page itself is read');
 });
-await proof(`/mcp/app answers byte for byte as ${REF} (but for the version in serverInfo) and as with the toll off, also for a network that owes and asks to pay`, async () => {
-  assert.ok(THEIRS, `a tree of ${REF}`); const ip = net(); await pause(ON, ip);
+await proof(`/mcp/app answers byte for byte as ${APP_AT} (but for the version in serverInfo) and as with the toll off, also for a network that owes and asks to pay`, async () => {
+  assert.ok(REVIEWED, `a tree of ${APP_REF}`); const ip = net(); await pause(ON, ip);
   const INIT = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'toll-proof', version: '1' } };
   for (const [m, p] of [['initialize', INIT], ['tools/list', null], ['tools/call', { name: 'think', arguments: { q: 'find mcp servers for postgres' } }]]) {
-    const a = await ON.rpc('/mcp/app', m, p, { ip, headers: { 'x-sea-toll': 'pay' } }), b = await THEIRS.rpc('/mcp/app', m, p, { ip: net() }), c = await OFF.rpc('/mcp/app', m, p, { ip: net() });
-    noToll(a, m); sameAs(a, ON.version, b, THEIRS.version, `${m} against ${REF}`); sameAs(a, ON.version, c, OFF.version, `${m} toll off`);
+    const a = await ON.rpc('/mcp/app', m, p, { ip, headers: { 'x-sea-toll': 'pay' } }), b = await REVIEWED.rpc('/mcp/app', m, p, { ip: net() }), c = await OFF.rpc('/mcp/app', m, p, { ip: net() });
+    noToll(a, m); appAs(a, ON.version, b, REVIEWED.version, `${m} against ${APP_AT}`); sameAs(a, ON.version, c, OFF.version, `${m} toll off`);
   }
 });
 await proof('/via/ takes no toll (I3, F2): a network that owes pays an x402 provider through /via/ with TOON (fmt=toon, Accept: text/toon) exactly as with the toll off; a payment header that is its toll (the till\'s wallet, the exact open sum) is never forwarded to the provider (F2b), and nothing is taken', async () => {
@@ -802,8 +824,8 @@ await proof(`the toll switched off, resting, or without a server secret: every d
   // (without a secret: a fresh node of each tree, the same calls)
   const U = await nodeOf(ROOT), M = await nodeOf(refDir); calm(U); calm(M); const theirs2 = await DOOR_RUN(M, net());
   const keep = process.env.MARE_VIA_SECRET; delete process.env.MARE_VIA_SECRET; let unkeyed; try { unkeyed = await DOOR_RUN(U, net()); } finally { process.env.MARE_VIA_SECRET = keep; }
-  assert.equal(theirs.length, off.length);
-  for (let i = 0; i < theirs.length; i++) { const [name] = theirs[i]; for (const [what, run, v, ref] of [['off', off, OFF.version, theirs], ['resting', resting, ON.version, theirs], ['no secret', unkeyed, U.version, theirs2]]) { noToll(run[i][1], `${what}: ${name}`); sameAs(run[i][1], v, ref[i][1], THEIRS.version, `${what}: ${name}`); } }
+  assert.equal(theirs.length, off.length); assert.ok(REVIEWED, `a tree of ${APP_REF}`); const APP_LIST = '/mcp/app tools/list', app = await REVIEWED.rpc('/mcp/app', 'tools/list', null, { ip: net() }); for (const n of [APP_LIST, LEAN_INIT]) assert.equal(theirs.filter(([x]) => x === n).length, 1, n);
+  for (let i = 0; i < theirs.length; i++) { const [name] = theirs[i]; for (const [what, run, v, ref] of [['off', off, OFF.version, theirs], ['resting', resting, ON.version, theirs], ['no secret', unkeyed, U.version, theirs2]]) { noToll(run[i][1], `${what}: ${name}`); if (name === APP_LIST) appAs(run[i][1], v, app, REVIEWED.version, `${what}: ${name} against ${APP_AT}`); else sameAs(name === LEAN_INIT ? sidApart(run[i][1], `${what}: ${name}`) : run[i][1], v, ref[i][1], THEIRS.version, `${what}: ${name}`); } }
   assert.ok(Number(off[1][1].h['x-sea-engine-saved']) > TOLL.TOLL.free, 'the lever still acts above the quota');
   const on = await DOOR_RUN(ON, net()); assert.equal(on[0][1].h['x-sea-toll-state'], 'open', 'and on, the same run is tolled'); assert.equal(on[2][1].h['x-sea-toll-state'], 'paused');
 });
@@ -881,7 +903,7 @@ await proof('/engine (a section "The toll" with the example $0.003630), /engine.
   for (const [path, accept] of [['/engine', 'text/html'], ['/engine.json', 'application/json'], ['/engine.md', 'text/markdown'], ['/fair', 'text/html'], ['/fair.json', 'application/json'], ['/pricing', 'text/html'], ['/pricing.json', 'application/json'], ['/treasury', 'application/json'], ['/open.json', 'application/json']]) {
     const r = await F.call(path, { ip: '192.0.2.200', accept }), o = await M.call(path, { ip: '192.0.2.200', accept }); assert.equal(r.status, 200, path); assert.ok(/toll/i.test(r.text) && !/toll/i.test(o.text), `${path}: its toll section`);
   }
-  for (const [path, accept] of [['/', 'text/html'], ['/hello', 'application/json'], ['/stats', 'application/json'], ['/routes.json', 'application/json'], ['/savings.json', 'application/json'], ['/connect', 'text/html'], ['/mcp-server', 'text/html'], ['/robots.txt', 'text/plain'], ['/.well-known/x402', 'application/json'], ['/job', 'application/json'], ['/pay/howto', 'text/plain'], ['/proof.json', 'application/json']]) {
+  for (const [path, accept] of [['/', 'text/html'], ['/hello', 'application/json'], ['/stats', 'application/json'], ['/routes.json', 'application/json'], ['/savings.json', 'application/json'], ['/mcp-server', 'text/html'], ['/robots.txt', 'text/plain'], ['/.well-known/x402', 'application/json'], ['/job', 'application/json'], ['/pay/howto', 'text/plain'], ['/proof.json', 'application/json']]) {
     const a = await F.call(path, { ip: '192.0.2.200', accept }), b = await M.call(path, { ip: '192.0.2.200', accept });
     // (the x402 manifest names every door that is sold since 3.55, proven by tools/fair-proof.mjs and tools/till-proof.mjs:
     // here its route, its fair share and the rest of it as the reference, the doors sold beside the route and its words set apart)
@@ -889,7 +911,15 @@ await proof('/engine (a section "The toll" with the example $0.003630), /engine.
     // and #88 the seat on credit and the card link for a host before it, proven by tools/seat-proof.mjs and tools/seat-credit-proof.mjs: set apart)
     // (since 3.106 /savings.json ends with payout_share, live money against the value saved, proven by tools/shop-proof.mjs: set apart)
     const norm = path === '/.well-known/x402' ? manifestOf : path === '/pay/howto' ? (t) => t.replace(/\n\nNo card, no wallet:[\s\S]*?\n0\) No wallet needed:[^\n]*\n(?:(?:KEY=|curl | {3})[^\n]*\n)+\n/, '\n') : path === '/savings.json' ? (t) => { try { const j = JSON.parse(t); delete j.payout_share; return JSON.stringify(j); } catch { return t; } } : (t) => t;
-    assert.equal(a.status, b.status, path); assert.equal(tmask(norm(a.text), F.version), tmask(norm(b.text), M.version), `${path}: as ${REF}`);
+    assert.equal(a.status, b.status, path); assert.equal(noFrame(tmask(norm(a.text), F.version)), noFrame(tmask(norm(b.text), M.version)), `${path}: as ${REF}`);
+  }
+  // /connect says in its own words since #177 that the app door has five read-only tools: it and /mcp-server, the two pages here with a
+  // frame, are byte for byte the reviewed state of main, and /connect names no toll (since 3.209.1 its structured data says read-only too)
+  const G = await nodeOf(ROOT, { cfg: { toll: 'off' } }), R = await nodeOf(appDir); calm(G); calm(R);
+  const said = (t) => t.replace('with 5 read-only research tools for the sessions of people', 'with 5 tools for the sessions of people');
+  for (const path of ['/connect', '/mcp-server']) {
+    const a = await G.call(path, { ip: '192.0.2.200', accept: 'text/html' }), b = await R.call(path, { ip: '192.0.2.200', accept: 'text/html' }); assert.equal(a.status, 200, path); assert.equal(b.status, 200, path);
+    assert.equal(said(a.text).replaceAll(G.version, '<V>'), b.text.replaceAll(R.version, '<V>'), `${path}: as ${APP_AT}`); if (path === '/connect') assert.doesNotMatch(a.text, /\btoll/i, path);
   }
 });
 await proof('3.210.0 in VERSION, server.json, server-dev.json, server-lean.json and gemini-extension.json; RELEASES: 3.210.0 without day and pull request, 3.209.0 on 2026-12-12T22:06:51+01:00 with #270, 3.208.0 on 2026-12-12T17:57:11+01:00 with #255, 3.207.0 on 2026-12-11T20:05:17+01:00 with #254, 3.206.0 on 2026-12-11T19:05:13+01:00 with #253, 3.205.0 on 2026-12-11T18:31:17+01:00 with #252, 3.204.0 on 2026-12-11T18:05:17+01:00 with #251, 3.203.0 on 2026-12-11T17:04:31+01:00 with #249, 3.202.0 on 2026-12-11T15:30:43+01:00 with #248, 3.201.1 on 2026-12-11T15:05:29+01:00 with #247, 3.201.0 on 2026-12-11T14:06:40+01:00 with #246, 3.200.0 on 2026-12-11T13:31:01+01:00 with #245, 3.199.0 on 2026-12-11T13:05:31+01:00 with #244, 3.198.0 on 2026-12-11T12:08:55+01:00 with #243, 3.197.0 on 2026-12-11T11:24:18+01:00 with #241, 3.196.1 on 2026-12-11T11:17:29+01:00 with #242, 3.196.0 on 2026-12-11T11:03:55+01:00 with #240, 3.195.0 on 2026-12-10T23:05:24+01:00 with #239, 3.194.0 on 2026-12-10T22:21:35+01:00 with #238, 3.193.1 on 2026-12-10T20:31:13+01:00 with #237, 3.193.0 on 2026-12-10T20:05:27+01:00 with #236, 3.192.0 on 2026-12-10T19:05:28+01:00 with #235, 3.190.0 on 2026-12-10T17:05:14+01:00 with #233, 3.189.0 on 2026-12-10T16:05:22+01:00 with #232, 3.188.0 on 2026-12-10T15:05:17+01:00 with #231, 3.187.0 on 2026-12-10T14:05:18+01:00 with #230, 3.186.2 on 2026-12-10T13:25:45+01:00 with #229, 3.186.1 on 2026-12-10T12:30:32+01:00 with #228, 3.186.0 on 2026-12-10T12:05:13+01:00 with #227, 3.185.0 on 2026-12-10T11:05:19+01:00 with #226, 3.184.0 on 2026-12-10T09:12:44+01:00 with #225, 3.183.0 on 2026-12-10T08:05:19+01:00 with #224, 3.182.2 on 2026-12-10T07:05:28+01:00 with #223, 3.182.1 on 2026-12-10T05:30:20+01:00 with #222, 3.182.0 on 2026-12-10T05:05:22+01:00 with #221, 3.181.0 on 2026-12-10T04:06:14+01:00 with #220, 3.180.0 on 2026-12-10T03:30:52+01:00 with #219, 3.179.0 on 2026-12-10T03:05:10+01:00 with #218, 3.178.0 on 2026-12-10T02:05:18+01:00 with #217, 3.177.0 on 2026-12-10T01:12:36+01:00 with #216, 3.176.0 on 2026-12-10T00:05:22+01:00 with #215, 3.175.1 on 2026-12-09T23:30:32+01:00 with #213, 3.175.0 on 2026-12-09T23:05:13+01:00 with #214, 3.174.0 on 2026-12-09T22:24:48+01:00 with #212, 3.173.0 on 2026-12-09T21:24:41+01:00 with #211, 3.172.0 on 2026-12-09T20:26:12+01:00 with #209, 3.171.1 on 2026-12-09T19:05:55+01:00 with #204, 3.171.0 on 2026-12-09T18:22:38+01:00 with #207, 3.170.0 on 2026-12-09T18:08:12+01:00 with #206, 3.169.0 on 2026-12-09T17:36:55+01:00 with #205, 3.167.1 on 2026-12-09T17:05:08+01:00 with #202, 3.167.0 on 2026-12-09T16:12:43+01:00 with #201, 3.166.0 on 2026-12-09T15:48:27+01:00 with #199, 3.165.0 on 2026-12-09T15:27:02+01:00 with #198, 3.164.0 on 2026-12-09T15:05:25+01:00 with #196, 3.163.1 on 2026-12-09T14:05:15+01:00 with #195, 3.163.0 on 2026-12-09T13:05:33+01:00 with #194, 3.162.3 on 2026-12-09T11:05:20+01:00 with #193, 3.162.2 on 2026-12-09T09:08:43+01:00 with #192, 3.162.1 on 2026-12-09T07:05:14+01:00 with #191, 3.162.0 on 2026-12-08T23:19:11+01:00 with #190, 3.161.0 on 2026-12-08T22:30:36+01:00 with #188, 3.160.0 on 2026-12-08T21:31:26+01:00 with #187, 3.159.0 on 2026-12-08T21:05:16+01:00 with #186, 3.158.0 on 2026-12-08T20:05:21+01:00 with #185, 3.157.0 on 2026-12-08T19:05:18+01:00 with #183, 3.156.0 on 2026-12-08T18:05:24+01:00 with #182, 3.155.1 on 2026-12-08T16:08:23+01:00 with #181, 3.155.0 on 2026-12-04T07:52:02+01:00 with #171, 3.154.0 on 2026-12-04T07:04:05+01:00 with #170, 3.153.1 on 2026-12-04T01:14:46+01:00 with #169, 3.153.0 on 2026-12-03T23:05:09+01:00 with #168, 3.152.0 on 2026-12-03T22:19:27+01:00 with #167, 3.151.0 on 2026-12-03T21:46:18+01:00 with #166, 3.150.0 on 2026-12-03T21:07:40+01:00 with #164, 3.149.0 on 2026-12-03T20:32:26+01:00 with #165, 3.148.0 on 2026-12-03T19:48:51+01:00 with #162, 3.147.0 on 2026-12-03T19:05:12+01:00 with #157, 3.146.1 on 2026-12-03T18:29:37+01:00 with #161, 3.146.0 on 2026-12-03T17:51:05+01:00 with #160, 3.144.0 on 2026-12-03T17:00:05+01:00 with #159, 3.143.0 on 2026-12-03T16:09:50+01:00 with #158, 3.141.0 on 2026-12-03T15:25:16+01:00 with #156, 3.140.0 on 2026-12-03T15:05:06+01:00 with #154, 3.139.0 on 2026-12-03T14:36:55+01:00 with #155, 3.138.0 on 2026-12-03T14:05:15+01:00 with #150, 3.137.0 on 2026-12-03T13:33:35+01:00 with #153, 3.136.0 on 2026-12-03T13:05:51+01:00 with #152, 3.135.0 on 2026-12-03T12:37:27+01:00 with #151, 3.134.0 on 2026-12-03T11:45:17+01:00 with #149, 3.133.0 on 2026-12-03T11:37:06+01:00 with #147, 3.132.0 on 2026-12-03T11:26:00+01:00 with #148, 3.131.0 on 2026-12-03T10:55:27+01:00 with #146, 3.130.0 on 2026-12-03T10:54:50+01:00 with #145, 3.129.0 on 2026-12-03T07:51:45+01:00 with #144, 3.128.0 on 2026-12-03T06:47:38+01:00 with #143, 3.127.0 on 2026-12-03T02:13:17+01:00 with #142, 3.126.0 on 2026-12-02T23:04:21+01:00 with #140, 3.125.0 on 2026-12-02T22:07:57+01:00 with #139, 3.124.0 on 2026-12-02T21:19:45+01:00 with #134, 3.123.0 on 2026-12-02T20:33:22+01:00 with #137, 3.122.0 on 2026-12-02T19:54:55+01:00 with #136, 3.121.0 on 2026-12-02T19:29:12+01:00 with #135, 3.119.0 on 2026-12-02T18:57:36+01:00 with #133, 3.118.0 on 2026-12-02T18:12:44+01:00 with #131, 3.117.0 on 2026-12-02T16:05:22+01:00 with #132, 3.115.0 on 2026-12-02T14:57:49+01:00 with #130, 3.114.0 on 2026-12-02T13:15:10+01:00 with #128, 3.113.0 on 2026-12-02T12:15:11+01:00 with #126, 3.112.0 on 2026-12-02T11:44:09+01:00 with #127, 3.111.0 on 2026-12-02T09:58:06+01:00 with #124, 3.110.0 on 2026-12-02T08:44:45+01:00 with #123, 3.109.0 on 2026-12-02T07:42:22+01:00 with #122, 3.108.0 on 2026-12-02T06:39:32+01:00 with #121, 3.107.1 on 2026-12-02T02:36:10+01:00 with #119, 3.107.0 on 2026-12-02T01:58:25+01:00 with #118, 3.106.0 on 2026-12-01T23:12:37+01:00 with #117, 3.105.0 on 2026-12-01T21:51:52+01:00 with #116, 3.104.0 on 2026-12-01T21:02:40+01:00 with #115, 3.103.0 on 2026-12-01T20:28:34+01:00 with #114, 3.101.0 on 2026-12-01T19:40:36+01:00 with #112, 3.100.0 on 2026-12-01T18:38:29+01:00 with #111, 3.99.1 on 2026-11-29T12:32:30+01:00 with #110, 3.99.0 on 2026-11-29T11:41:18+01:00 with #109, 3.98.0 on 2026-11-29T10:31:50+01:00 with #108, 3.97.0 on 2026-11-29T09:32:04+01:00 with #107, 3.96.1 on 2026-11-29T08:34:08+01:00 with #106, 3.96.0 on 2026-11-29T07:34:27+01:00 with #105, 3.95.0 on 2026-11-29T06:36:35+01:00 with #104, 3.94.0 on 2026-11-28T20:41:41+01:00 with #103, 3.93.0 on 2026-11-28T19:45:02+01:00 with #102, 3.92.0 on 2026-11-28T18:48:22+01:00 with #101, 3.91.0 on 2026-11-28T17:44:48+01:00 with #100, 3.90.0 on 2026-11-28T16:47:16+01:00 with #99, 3.89.0 on 2026-11-28T15:37:55+01:00 with #98, 3.88.0 on 2026-11-28T14:45:52+01:00 with #97, 3.87.0 on 2026-11-28T13:41:40+01:00 with #96, 3.86.0 on 2026-11-28T12:40:12+01:00 with #95, 3.85.0 on 2026-11-28T10:07:51+01:00 with #93, 3.84.0 on 2026-11-27T18:41:50+01:00 with #80, 3.83.0 on 2026-11-27T18:19:41+01:00 with #79, 3.82.0 on 2026-11-27T17:57:41+01:00 with #78, 3.81.0 on 2026-11-27T17:36:36+01:00 with #76', async () => {
@@ -1124,7 +1154,7 @@ if (CONTROLS) {
       const src = readFileSync(join(tmp, f), 'utf8');
       if (!src.includes(from)) { console.log(`  FAIL control "${what}": the line to break is gone from ${f}; the control needs updating`); continue; }
       writeFileSync(join(tmp, f), src.replace(from, to));
-      const run = spawnSync(process.execPath, ['tools/toll-proof.mjs', '--no-controls', ...(f === 'serve.mjs' ? ['--serve'] : [])], { cwd: tmp, encoding: 'utf8', timeout: 900_000, env: { ...process.env, MARE_TOLL_REF_DIR: refDir || '', MARE_TOLL_FIRST_FAIL: '1' } });
+      const run = spawnSync(process.execPath, ['tools/toll-proof.mjs', '--no-controls', ...(f === 'serve.mjs' ? ['--serve'] : [])], { cwd: tmp, encoding: 'utf8', timeout: 900_000, env: { ...process.env, MARE_TOLL_REF_DIR: refDir || '', MARE_TOLL_APP_REF_DIR: appDir || '', MARE_TOLL_FIRST_FAIL: '1' } });
       const held = /(\d+) proofs held, (\d+) failed/.exec(run.stdout || '');
       if (run.status !== 0 && held && Number(held[2]) > 0) { caught++; console.log(`  ok   caught: ${what} (${held[2]} ${held[2] === '1' ? 'proof' : 'proofs'} failed)`); }
       else console.log(`  FAIL not caught: ${what} (exit ${run.status}${held ? `, ${held[0]}` : ''}${run.stderr ? `; ${String(run.stderr).split('\n')[0].slice(0, 160)}` : ''})`);
@@ -1133,4 +1163,5 @@ if (CONTROLS) {
   console.log(`${caught} of ${BREAK.length} controls caught`);
 }
 if (refDir && !process.env.MARE_TOLL_REF_DIR) rmSync(refDir, { recursive: true, force: true });
+if (appDir && !process.env.MARE_TOLL_APP_REF_DIR) rmSync(appDir, { recursive: true, force: true });
 process.exit(failed || (CONTROLS && caught !== BREAK.length) ? 1 : 0);

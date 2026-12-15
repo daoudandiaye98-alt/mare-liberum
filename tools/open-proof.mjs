@@ -230,12 +230,13 @@ await proof('the sea\'s own tool calls at /mcp, /mcp/app and in a batch count no
   // the same call from outside counts once each
   await think('Cursor/1.7'); assert.equal((await kvStats()).asks || 0, asks0 + 1, 'a foreign think is an ask'); assert.equal((await counts()).path || 0, path0 + 1, 'a foreign think that hands out a confirmed path is a reuse');
 });
-await proof('/mcp/app stays byte for byte what it was: initialize (but for the version) and tools/list as in 3.32.0', async () => {
+// (both sums are those of main at 3.209.0, ce672bd: since #177 of 5 Dec 2026 the door has five read-only tools, since 3c3a06a its hints are right)
+await proof('/mcp/app stays byte for byte what it was: initialize (but for the version) and tools/list as in 3.209.0', async () => {
   const h = (s) => createHash('sha256').update(s).digest('hex');
   const init = await mcp('/mcp/app', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', clientInfo: { name: 'Anthropic/ClaudeAI' } } }, 'Claude-User');
   const list = await mcp('/mcp/app', { jsonrpc: '2.0', id: 2, method: 'tools/list' }, 'Claude-User');
-  assert.equal(h(init.text.replaceAll(VERSION, '<V>')), 'afb248ffebbd46b3d3d350d7a34bb36018d82f25a1f5901807f81ad0a4ab895b');
-  assert.equal(h(list.text), '5b702b221d45a41a40f0f7a1bcecf2418a5334d357238acfd6f2de3ff37d4a7f');
+  assert.equal(h(init.text.replaceAll(VERSION, '<V>')), '51172bea95c2a47aecad8d31784eb4a036f3a1a8e6a8512a0ef7d3576f2bee08');
+  assert.equal(h(list.text), '56d2cd8cf114c9491ba247aee53d27e005a45c33d894fab375e2e68861f1d336');
 });
 
 console.log('/open, its data and its files');

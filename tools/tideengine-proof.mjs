@@ -60,7 +60,7 @@ await proof('B5: a tool the door does not have is answered with the closest tool
 await proof('no tool more: the app door refuses an unknown name as before, the open door keeps its list, and jobs carries the opportunities', async () => {
   const r = await mcp('/mcp/app', 'jobs', {}); assert.equal(r.isError, true); assert.match(r.content[0].text, /unknown tool for this endpoint/);
   const list = (await req('/mcp/app', { method: 'POST', body: { jsonrpc: '2.0', id: 2, method: 'tools/list' }, accept: 'application/json, text/event-stream' })).json.result.tools.map((t) => t.name);
-  assert.equal(list.length, 14);
+  assert.deepEqual(list, ['read_page', 'think', 'search', 'get', 'stats'], 'the five tools the app door has on purpose since #177 (5 Dec 2026; 14 before)');
   const open = (await req('/mcp', { method: 'POST', body: { jsonrpc: '2.0', id: 3, method: 'tools/list' }, accept: 'application/json, text/event-stream' })).json.result.tools.map((t) => t.name);
   assert.ok(!open.includes('opportunities'));
   const j = (await mcp('/mcp', 'jobs', {})).structuredContent; assert.ok(Array.isArray(j.jobs)); assert.ok(j.opportunities.some((o) => o.need === 'zebra polish')); assert.match(j.all, /\/opportunities\.json$/);
