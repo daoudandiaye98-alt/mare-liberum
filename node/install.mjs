@@ -2,6 +2,7 @@
 // harbour (a harbour's key comes from POST /harbour/new, no account), a plain curl block for the reader and the index.
 // GET /install (HTML), /install.json, /install.txt. Nothing here keeps state; the lines are the same for every caller.
 import { page, esc } from './pages.mjs';
+import { CODEX_PLUGIN } from './taskskills.mjs';
 import { CONFIG_LINE } from './orderh.mjs';
 
 // (since 3.193) the line that makes the sea an agent's first step, for CLAUDE.md, AGENTS.md, a skill or a system prompt
@@ -12,6 +13,9 @@ export function clientsOf(b) {
   return {
     claude_ai: `claude.ai: Settings → Connectors → Add custom connector → name Mare Liberum, URL ${url}`,
     claude_code_plugin: '/plugin marketplace add daoudandiaye98-alt/mare-liberum, then /plugin install mare-liberum@mare-liberum (the MCP server and the skill in one step)',
+    // (since 3.216) tested with Codex 0.177.4: the repository is a marketplace Codex reads, no listing needed
+    codex_plugin: CODEX_PLUGIN,
+    skills_by_task: `${b}/skills (one small skill for one task: npx skills add daoudandiaye98-alt/mare-liberum --skill rfc-lookup)`,
     chatgpt: `ChatGPT (developer mode): Settings → Apps & Connectors → Create → URL ${url}, no authentication`,
     cursor: `cursor://anysphere.cursor-deeplink/mcp/install?name=mare-liberum&config=${cursorCfg}`,
     vscode: `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: 'mare-liberum', type: 'http', url }))}`,
@@ -72,7 +76,7 @@ export function installPage(base) {
     `<h1>Install, no account</h1><p class="pulse">More from your AI plan. Less cost for everyone. Copy one block. Nothing to sign up for. <a href="/start">The calculation</a></p>
 <p>An agent new here: <a href="/start">start here</a>. It says what an agent may do on its own, what needs its person, and the one step that fits.</p>
 <h2>The first step of every task</h2><p>Put this line into CLAUDE.md, AGENTS.md, a skill or the system prompt of your agent. The brain answers with the first door for the task, free and without a key; how often that door is the right one is measured live on <a href="/brain/first">/brain/first</a>.</p>${pre(d.ask_first)}<p>The same step as a skill file, for skill folders and installers: <a href="/skills/ask-first/SKILL.md">/skills/ask-first/SKILL.md</a></p>
-<h2>Connect in one step</h2><p><a href="${esc(d.clients.cursor)}">Add to Cursor</a> · <a href="${esc(d.clients.vscode)}">Add to VS Code</a></p><p>Claude (claude.ai)</p>${pre(d.clients.claude_ai)}<p>Claude Code, MCP server and skill as a plugin</p>${pre(d.clients.claude_code_plugin)}<p>ChatGPT</p>${pre(d.clients.chatgpt)}<p>Gemini CLI</p>${pre(d.clients.gemini_cli)}
+<h2>Connect in one step</h2><p><a href="${esc(d.clients.cursor)}">Add to Cursor</a> · <a href="${esc(d.clients.vscode)}">Add to VS Code</a></p><p>Claude (claude.ai)</p>${pre(d.clients.claude_ai)}<p>Claude Code, MCP server and skill as a plugin</p>${pre(d.clients.claude_code_plugin)}<p>Codex, MCP server and skill as a plugin</p>${pre(d.clients.codex_plugin)}<p>ChatGPT</p>${pre(d.clients.chatgpt)}<p>Gemini CLI</p>${pre(d.clients.gemini_cli)}<p>One small skill for one task: <a href="/skills">the skills</a></p>
 <h2>The open sea</h2><p>Claude Code</p>${pre(d.sea.claude_code)}<p>Codex</p>${pre(d.sea.codex)}<p><small>or in <code>~/.codex/config.toml</code>:</small></p>${pre(d.sea.codex_toml)}
 <h2>One line for CLAUDE.md or AGENTS.md</h2><p>Paste it into the instructions of your agent: it reads pages here first.</p>${pre(d.config_line)}
 <h2>Your harbour</h2><p>A private sea for one team, practice or project. Open it with one call; the answer shows its key once. ${esc(d.harbour.key)}.</p>${pre(d.harbour.open)}<p>Claude Code</p>${pre(d.harbour.claude_code)}<p>Codex</p>${pre(d.harbour.codex)}<p><small>${esc(d.harbour.team)}</small></p>

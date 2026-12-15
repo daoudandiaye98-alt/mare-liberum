@@ -12,6 +12,7 @@ import { langInfo } from './lexicon.mjs';
 import { workOf, leadsWithMake } from './brief.mjs';
 import { actOf } from './eulaw.mjs';
 import { docsOf } from './manual.mjs';
+import { askWords } from './rfcdoor.mjs';
 import { robotsGroups, robotsAllows } from './check.mjs';
 
 export const ROUTE = { halfLifeDays: 30, perHour: 240, doors: 8, tail: 3, checkMs: 9000, slowMs: 20000, brands: 30000, sure: 5000 };
@@ -362,7 +363,8 @@ export function exactOf(t) {
   const ib = ibanIn(text); if (ib) out.push({ id: 'sea-iban', value: ib, score: 16 });
   if (eol) out.push({ id: 'exact-eol', value: eol.slug, score: eol.score });
   // (since 3.213) one RFC, the key rates of the ECB, and a question to the documentation of a product (node/manual.mjs): its entry
-  const rfc = RFC_NO.exec(text); if (rfc && Number(rfc[1]) > 0) out.push({ id: 'exact-rfc', value: String(Number(rfc[1])), score: 15.6 });
+  // (since 3.216) the section of the RFC the task names or asks about, through the sea's door /rfc (node/rfcdoor.mjs)
+  const rfc = RFC_NO.exec(text); if (rfc && Number(rfc[1]) > 0) { const n = Number(rfc[1]), sec = /(?:section|abschnitt|§)\s*(\d{1,3}(?:\.\d{1,3}){0,6})(?![\d.]*\d)/iu.exec(text)?.[1], words = askWords(text, n); out.push({ id: 'exact-rfc', value: `${n}${sec ? `/${sec}` : words.length ? `?q=${encodeURIComponent(text.replace(RFC_NO, ' ').replace(/\s+/g, ' ').trim().slice(0, 300))}` : ''}`, score: 15.6 }); }
   if (ECB_RATE.test(low)) out.push({ id: 'exact-ecb-rates', value: 'DFR+MRR_FR+MLFR', score: 15.8 });
   const doc = !eol && (!t?.error || /(?<![\p{L}])(?:means?|meaning|bedeutet)(?![\p{L}])/iu.test(low)) && !(t?.urls || []).length && !(t?.domains || []).length && !out.some((x) => /^exact-(?:npm|pypi|github|rfc)$/.test(x.id)) && !leadsWithMake(text) ? docsOf(text) : null; if (doc) out.push({ id: 'sea-manual', value: encodeURIComponent(text.slice(0, 300)), score: 15.2 });
   const vat = vatIn(text); if (vat) out.push({ id: 'exact-vies', value: vat, score: 16 });
