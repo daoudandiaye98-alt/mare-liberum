@@ -859,6 +859,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\nArrivals by kind of page \(since 3\.204\)[^\n]*/g, '')
   // (and connected or used of 3.211, proven by tools/assistuse-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nConnected or used \(since 3\.211\)[^\n]*/g, '')
+  // (and the runs with agents of 3.214, proven by tools/withagents-proof.mjs: their line in llms.txt; cut first)
+  .replace(/\n- With agents \(since 3\.214\)[^\n]*/g, '')
   // (and the manual of 3.213, proven by tools/manual-proof.mjs: its line in llms.txt; cut first)
   .replace(/\n- Manual \(since 3\.213\)[^\n]*/g, '')
   // (and aboard of 3.212, proven by tools/aboard-proof.mjs: its line in llms.txt; cut first)
