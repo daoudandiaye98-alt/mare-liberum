@@ -162,7 +162,7 @@ One step instead of a list: GET https://mareliberum.dev/poseidon/ask?q=<your tas
 ## Plug in
 
 The levers one step away in the client or gateway you run in, every line checked against its documentation: https://mareliberum.dev/engine#plug
-- The lean door https://mareliberum.dev/mcp/lean (4 tools that reach all 55; its tool list measured 631 tokens instead of 9,695, o200k_base) as the second option of every MCP client: https://mareliberum.dev/connect
+- The lean door https://mareliberum.dev/mcp/lean (4 tools that reach all 56; its tool list measured 625 tokens instead of 9,785, o200k_base) as the second option of every MCP client: https://mareliberum.dev/connect
 - Claude Code: claude mcp add --transport http mare-lean https://mareliberum.dev/mcp/lean, or the plugin with a skill for since=, fields= and budget=: /plugin marketplace add daoudandiaye98-alt/mare-liberum, then /plugin install mare-lean@mare-liberum
 - A LiteLLM proxy: mcp_servers: mare_lean: url https://mareliberum.dev/mcp/lean, transport "http", auth_type "none"; tool results through /compress with the callback integrations/gateways/litellm_mare_compress.py of https://github.com/daoudandiaye98-alt/mare-liberum
 - The Vercel AI SDK: createMCPClient({ transport: { type: 'http', url: 'https://mareliberum.dev/mcp/lean' } }); tool results through /compress with the middleware integrations/gateways/vercel-ai-mare-compress.ts
@@ -172,7 +172,7 @@ The /compress gateways send only tool results longer than 2,000 characters, take
 
 One task a page, each with what to type, what it was measured to spare and where it spares nothing; every number from /engine, /proof or the code, and .md after an address gives the page as Markdown: https://mareliberum.dev/guides
 - [Cut the token costs of an AI agent](https://mareliberum.dev/guides/cut-llm-token-costs): the six levers in one table, each with its measured number, where it spares nothing and a line to copy
-- [Lean MCP door: a smaller tool list](https://mareliberum.dev/guides/lean-mcp-tool-list): tools/list of 4 tools instead of 55; it helps in clients that load every tool definition, hardly in Claude Code, which defers them already
+- [Lean MCP door: a smaller tool list](https://mareliberum.dev/guides/lean-mcp-tool-list): tools/list of 4 tools instead of 56; it helps in clients that load every tool definition, hardly in Claude Code, which defers them already
 - [Read a web page again for 51 tokens](https://mareliberum.dev/guides/read-a-page-again): since=<etag> or If-None-Match on /r/<address>: unchanged in one line, only the lines that changed, or a 304
 - [Only the fields you need](https://mareliberum.dev/guides/only-the-fields-you-need): fields=<a,b.c> on any JSON door; lossy, and said so in a header
 - [/compress in a LiteLLM proxy or the Vercel AI SDK](https://mareliberum.dev/guides/compress-litellm-vercel-ai-sdk): long tool results made smaller before they reach the model, the original kept on any error
