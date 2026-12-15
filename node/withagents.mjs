@@ -47,7 +47,7 @@ export function runsPage(base, d = loadRuns()[0]) {
 ${d.sets.map((s) => `<h2>${esc(s.name)}</h2><p>${esc(s.written)}</p><ul>${sayings(s).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${table(s)}`).join('\n')}
 <h2>What this does not show</h2><ul>${d.limits.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
 <p><small>✓ right, ✗ wrong, – no answer; <i>sea</i>: the answer came from an address the sea gave. <a href="${WITH.path}.json">The rows as data</a> (CC BY 4.0) · <a href="/proof">what a page costs to read</a> · <a href="/brain/first">the first answer, measured live</a></small></p>`,
-    { '@context': 'https://schema.org', '@type': 'Dataset', name: 'The same tasks, with Mare Liberum and without it', datePublished: d.day, license: 'https://creativecommons.org/licenses/by/4.0/', url: `${String(base).replace(/\/+$/, '')}${WITH.path}` });
+    { '@context': 'https://schema.org', '@type': 'Dataset', name: 'The same tasks, with Mare Liberum and without it', description: 'Forty ordinary research questions, answered by an agent that asks Mare Liberum first and by one that only searches the web: each answer with its verdict, its lookups and its source, and the tokens and seconds of each run.', creator: { '@type': 'Organization', name: 'Mare Liberum', url: String(base).replace(/\/+$/, '') }, datePublished: d.day, license: 'https://creativecommons.org/licenses/by/4.0/', url: `${String(base).replace(/\/+$/, '')}${WITH.path}` });
 }
 export function runsAnswer(path, { base = '', method = 'GET', accept = '', wantsMd = false } = {}) {
   if (path !== WITH.path && path !== `${WITH.path}.json` && path !== `${WITH.path}.md`) return null;
