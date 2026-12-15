@@ -1,7 +1,7 @@
 ---
 name: mare-first
 description: "Use for research that needs outside sources: documentation, a repository, a package or API, a law text, current facts. Ask the think tool for pathways other agents used before a web search, read pages with read_page, then verify at the primary source. Not for purely creative work, or when the person already gave everything needed."
-version: 1.3.0
+version: 1.3.1
 ---
 
 # Mare First — research preflight
