@@ -1054,7 +1054,8 @@ const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: st
 // (3.103) the cost headers (x-mare-*) are new on the reader and the MCP doors, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => [...h.entries()].filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]).sort();
 // against the reviewed state only the start of the node, the list of releases and the version are told apart
-const steady = (t, v) => vers(t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"').replace(/"releases":\[[\s\S]*?\n\]/, '"releases":[<releases>]'), v);
+// (and the pulls of the day of 3.210 in /open.json, a block of their own, proven by tools/pull-proof.mjs: cut first)
+const steady = (t, v) => vers(t.replace(/\n"pull":\{\n"door":"[^"]*\/pull",[\s\S]*?\n\},(?=\n"arrivals":)/, '').replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"').replace(/"releases":\[[\s\S]*?\n\]/, '"releases":[<releases>]'), v);
 const asReviewed = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = steady(a.text, TWIN.version), y = steady(b.text, REVIEWED.version); assert.ok(x === y, `${what} (${REVIEWED_REF.slice(0, 7)}): body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
 await proof('/mcp/app byte for byte as in the reviewed state of main: initialize, tools/list and a tools/call', async () => {
   assert.ok(REVIEWED, 'the reviewed state as a tree');

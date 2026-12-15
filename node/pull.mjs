@@ -82,6 +82,15 @@ const lineOf = (feed, x) => (feed === 'ways' ? `- ${x.task} -> ${x.place} (worke
   : feed === 'prices' ? `- ${x.product || 'a product'} at ${x.store || 'a store'}${x.price != null ? `: ${x.price} ${x.currency || ''}`.trimEnd() : ''}${x.verdict ? `, ${x.verdict}` : ''}: ${x.record}`
     : `- ${x.version}: ${x.what}`);
 
+// How often a network pulled today and how many marks it made: in memory for the day, never written, so no address and no hash
+// of one is ever kept. A restart begins again at zero, which only ever gives a caller more.
+const NETS = new WeakMap();
+function netOf(kv, day, net) {
+  let m = NETS.get(kv); if (!m || m.day !== day) NETS.set(kv, (m = { day, nets: new Map() }));
+  let n = m.nets.get(net); if (!n) { if (m.nets.size >= 50_000) m.nets.clear(); m.nets.set(net, (n = { pulls: 0, marks: 0 })); }
+  return n;
+}
+
 // What was pulled today, as counts only. Only an agent that names itself with as= can be known again, by a hash of that id;
 // the sea's own calls and an operator that says own=1 are counted apart and are never an agent.
 async function count(kv, { now, news, own, as }) {
@@ -110,7 +119,7 @@ export function pullHelp(base) {
     feeds: Object.fromEntries(Object.entries(FEEDS).map(([k, v]) => [k, v])),
     call: { you_keep_the_cursor: `GET ${base}${PULL.path}?feed=ways&q=<words>&since=<cursor of the last answer>`, the_node_keeps_it: `GET ${base}${PULL.path}?feed=ways&q=<words>&as=<a random id of 16 to 80 letters, digits, - or _ that you keep>`, plain_text: 'add &fmt=line: one line per item, or exactly NO_REPLY' },
     openclaw: `openclaw automations create "*/30 * * * *" --name "Mare Liberum news" --command 'curl -fsS "${base}${PULL.path}?feed=ways&q=<words>&as=<your random id>&fmt=line"'`,
-    pace: { every_seconds: PULL.everyS, at_least: PULL.leastS, per_network_and_day: PULL.perNetDay }, price: 'free', kept: 'a hash of your id with the feed and the words, and the time of your last pull, for 30 days', notice: NOTICE };
+    pace: { every_seconds: PULL.everyS, at_least: PULL.leastS, per_network_and_day: PULL.perNetDay }, price: 'free', kept: 'a hash of your id with the feed and the words, and the time of your last pull, for 30 days; your network is counted in memory for the day and never written', notice: NOTICE };
 }
 
 // The answer for GET /pull, or null for every other path. `own` marks the sea's own calls; `net` is the network of the caller.
@@ -126,10 +135,10 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
   if (as && !PULL.as.test(as)) return refuse('INVALID_ARGUMENT', 'as is a random id you make yourself: 16 to 80 letters, digits, - or _', 400);
   // a crawler reads the help; it leaves no mark and is no agent
   const write = !readOnly && method === 'GET', day = dayOf(t);
+  const seen = netOf(kv, day, net);
   if (write && !own) {
-    const k = `pull:net:${day}:${hash(net).slice(0, 16)}`, n = Number(await kv.get(k)) || 0;
-    if (n >= PULL.perNetDay) return refuse('RATE_LIMITED', `${PULL.perNetDay} pulls a day per network; come back after 00:00 UTC`, 429, { 'retry-after': String(Math.ceil((Date.parse(`${day}T24:00:00Z`) - t) / 1000) || 3600) });
-    await kv.set(k, n + 1, 2 * 86400);
+    if (seen.pulls >= PULL.perNetDay) return refuse('RATE_LIMITED', `${PULL.perNetDay} pulls a day per network; come back after 00:00 UTC`, 429, { 'retry-after': String(Math.ceil((Date.parse(`${day}T00:00:00Z`) + 86400e3 - t) / 1000)) });
+    seen.pulls++;
   }
   const words = wordsOf(q.get('q')), limit = Math.max(1, Math.min(Math.floor(Number(q.get('limit'))) || PULL.items, PULL.itemsMax));
   const mark = as ? `pull:at:${hash(`${as}|${feed}|${words.slice().sort().join(' ')}`)}` : null;
@@ -140,8 +149,8 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
   const cursor = got.left && got.items.length ? got.items[got.items.length - 1].at : iso(t);
   let keptHere = false;
   if (write && mark) {
-    const had = await kv.get(mark), cap = `pull:new:${day}:${hash(net).slice(0, 16)}`, made = had ? 0 : Number(await kv.get(cap)) || 0;
-    if (had || made < PULL.marksPerNetDay) { await kv.set(mark, { at: cursor }, PULL.keepS); keptHere = true; if (!had) await kv.set(cap, made + 1, 2 * 86400); }
+    const had = await kv.get(mark);
+    if (had || seen.marks < PULL.marksPerNetDay) { await kv.set(mark, { at: cursor }, PULL.keepS); keptHere = true; if (!had) seen.marks++; }
   }
   if (write) await count(kv, { now: t, news: got.items.length > 0, own: own || q.get('own') === '1', as });
   if (line) {

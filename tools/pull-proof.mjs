@@ -68,7 +68,7 @@ const CHECKS = {
   },
   'the mark holds a hash and a time, never the id, the words or the network': async (L) => {
     const kv = await sea(L, [[way(1), -60]]); await ask(L, kv, { feed: 'ways', as: AS, q: 'private words' }); const all = JSON.stringify([...kv.m].filter(([k]) => k.startsWith('pull:') && k !== 'pull:ok'));
-    for (const no of [AS, 'private', '203.0.113.7']) assert.ok(!all.includes(no), no); assert.ok([...kv.m.keys()].some((k) => k.startsWith('pull:at:')));
+    for (const no of [AS, 'private', '203.0.113.7']) assert.ok(!all.includes(no), no); assert.ok(![...kv.m.keys()].some((k) => /^pull:(net|new)/.test(k)), 'nothing about the network is written'); assert.ok([...kv.m.keys()].some((k) => k.startsWith('pull:at:')));
   },
   'a crawler, a HEAD and the help leave no mark and no count': async (L) => {
     const kv = await sea(L, [[way(1), -60]]), keys = () => [...kv.m.keys()].sort().join(); const before = keys();
@@ -93,7 +93,7 @@ const CHECKS = {
 };
 // each rule broken on purpose: the line of the leaf, what stands there instead, and the check that has to notice
 const BREAK = [
-  ["if (had || made < PULL.marksPerNetDay) { await kv.set(mark, { at: cursor }, PULL.keepS);", "if (had || made < PULL.marksPerNetDay) { ", 0],
+  ["if (had || seen.marks < PULL.marksPerNetDay) { await kv.set(mark, { at: cursor }, PULL.keepS);", "if (had || seen.marks < PULL.marksPerNetDay) { ", 0],
   ['hash(`${as}|${feed}|${words.slice().sort().join(\' \')}`)', 'hash(`${feed}`)', 1],
   ["const cursor = got.left && got.items.length ? got.items[got.items.length - 1].at : iso(t);", 'const cursor = iso(t);', 2],
   ['const from = asked ?? kept ??', 'const from = kept ??', 3],
@@ -106,7 +106,7 @@ const BREAK = [
   ['hash(`who|${as}`).slice(0, 12)', 'as', 10],
   ["const write = !readOnly && method === 'GET'", 'const write = true', 11],
   ["own: own || q.get('own') === '1'", 'own: false', 12],
-  ['if (n >= PULL.perNetDay)', 'if (false)', 13],
+  ['if (seen.pulls >= PULL.perNetDay)', 'if (false)', 13],
   ['if (!Object.hasOwn(FEEDS, feed))', 'if (false)', 14],
   ['if (line) {\n    const body = got.items.length ?', 'if (line) {\n    const body = true ?', 0],
 ];
