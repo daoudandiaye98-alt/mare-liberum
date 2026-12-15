@@ -18,6 +18,7 @@
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/deal-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
+import { TASK_NAMES } from '../node/taskskills.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -286,7 +287,7 @@ await proof('the skill deal-check is one file in two places (skills/, site/); /.
   const md2 = (f) => ({ body: readFileSync(join(ROOT, 'site', f), 'utf8'), type: 'text/markdown; charset=utf-8' });
   const site2 = { ...SITE, '/skill.md': md2('skill.md'), '/lean-web-reading.md': md2('lean-web-reading.md'), '/deal-check.md': md2('deal-check.md') };
   const get = (p) => core.handle(new Request(BASE + p, { headers: { 'user-agent': 'deal-proof-agent/1.0', 'x-forwarded-for': '127.0.0.1' } }), db, { ...cfg, site: site2 });
-  const idx = await (await get('/.well-known/agent-skills/index.json')).json(); assert.deepEqual(idx.skills.map((x) => x.name), ['mare-liberum', 'lean-web-reading', 'deal-check']);
+  const idx = await (await get('/.well-known/agent-skills/index.json')).json(); assert.deepEqual(idx.skills.map((x) => x.name), ['mare-liberum', 'lean-web-reading', 'deal-check', ...TASK_NAMES]);
   assert.equal(await (await get('/.well-known/agent-skills/deal-check/SKILL.md')).text(), md);
   assert.equal(idx.skills[2].digest, `sha256:${createHash('sha256').update(md).digest('hex')}`); assert.match(idx.skills[2].description, /^Check a product deal before you buy/);
 });

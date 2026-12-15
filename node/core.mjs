@@ -5182,7 +5182,7 @@ async function handleOne(req, db, cfg = {}) {
       return asJson ? ajson(forAgents(r, q), 200, hdr) : new Response(findPage(base, r), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } });
     }
     // (since 3.216) one section of one RFC (node/rfcdoor.mjs)
-    { const rf = await rfcAnswer(path, url.searchParams, { base, method: req.method, accept, rfcs: rfcsOfNode(db) }); if (rf) return rf; }
+    if (path.startsWith('/rfc')) { const rf = await rfcAnswer(path, url.searchParams, { base, method: req.method, accept, rfcs: rfcsOfNode(db) }); if (rf) return rf; }
     // (since 3.213) one question, one entry of the official documentation (node/manual.mjs)
     if (path === DOCS.path || path === `${DOCS.path}.json`) { const dr = await docsAnswer(path, url.searchParams, { base, method: req.method, accept, docs: docsOfNode(db) }); if (dr) return dr; }
     // (since 3.186.2) the official text of an EU act, or one article of it (node/eulaw.mjs): EUR-Lex shows readers like agents
@@ -5378,7 +5378,7 @@ async function handleOne(req, db, cfg = {}) {
       // came through one is counted for it, and the answer stays the same
       const sk = skillsAnswer(path, { base, method: req.method, accept: req.headers.get('accept') || '', wantsMd: wantsMarkdown(req.headers.get('accept') || '') }); if (sk) return sk;
       if (reach && req.method === 'GET' && (path === '/brain' || path === '/think') && (url.searchParams.get('q') || url.searchParams.get('task')) && cardId(url.searchParams.get('card'))) cardsOf(db, cfg).count(url.searchParams.get('card'), 'asked');
-      const cd = await cardAnswer(path, { base, method: req.method, accept: req.headers.get('accept') || '', wantsMd: wantsMarkdown(req.headers.get('accept') || ''), cards: cardsOf(db, cfg), countable: reach && !/bot|crawl|spider|slurp|preview|monitor|facebookexternalhit|embed/i.test(req.headers.get('user-agent') || '') }); if (cd) return cd; }
+      const cd = !path.startsWith(CARD.path) ? null : await cardAnswer(path, { base, method: req.method, accept: req.headers.get('accept') || '', wantsMd: wantsMarkdown(req.headers.get('accept') || ''), cards: cardsOf(db, cfg), countable: reach && !/bot|crawl|spider|slurp|preview|monitor|facebookexternalhit|embed/i.test(req.headers.get('user-agent') || '') }); if (cd) return cd; }
     { const pl = await pullAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, method: req.method, net: netKey(ip), own: !!(ctx.own || ctx.house), readOnly: !!ctx.readOnly, releases: RELEASES, held: immune.quarantined(), adult: ADULT }); if (pl) return pl; }
     { const pw = await pathwaysAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, qbeta, held: immune.quarantined(), req, net: netKey(ip), knownFailures, method: req.method, sea: seaLaidOf(db, base) }); if (pw) return pw; }
     // (since 3.190) the board of free tasks (Daouda, 10 Dec 2026: budget zero, nothing paid): confirm, course, price, find

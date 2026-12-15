@@ -6,6 +6,7 @@
 // test as money, the ledger that writes behind the answers and lets a refused line go, the pulse, and the ranking of
 // the paid route.
 // Runs without the network (only this machine): node tools/till-proof.mjs   (exit code 1 when a proof fails)
+import { TASK_NAMES } from '../node/taskskills.mjs';
 import assert from 'node:assert/strict';
 import { handle, lineJson, startTop } from '../node/core.mjs';
 import { createMem } from '../node/mem.mjs';
@@ -409,7 +410,7 @@ await proof('the reading skill lean-web-reading is one file in two places (skill
   for (const bad of [/heartbeat/i, /and follow it/i, /YOUR_SECRET/, /\bpayTo\b/, /\/via\//, /x402/i, /wallet/i]) assert.ok(!bad.test(lean), `the reading skill must not carry ${bad}`);
   const site = { '/skill.md': { body: read('site/skill.md'), type: 'text/markdown; charset=utf-8' }, '/lean-web-reading.md': { body: lean, type: 'text/markdown; charset=utf-8' } };
   const get = async (p) => handle(new Request(`${BASE}${p}`, { headers: { 'user-agent': 'proof-agent/1.0' } }), db, { base: BASE, pay: PAY, site, ledger: createLedger({}), waitUntil: () => {} });
-  const idx = await (await get('/.well-known/agent-skills/index.json')).json(); assert.deepEqual(idx.skills.map((s) => s.name), ['mare-liberum', 'lean-web-reading']);
+  const idx = await (await get('/.well-known/agent-skills/index.json')).json(); assert.deepEqual(idx.skills.map((s) => s.name), ['mare-liberum', 'lean-web-reading', ...TASK_NAMES]);
   for (const s of idx.skills) {
     const r = await get(new URL(s.url).pathname); assert.equal(r.status, 200, s.name); assert.match(r.headers.get('content-type'), /^text\/markdown/);
     const body = await r.text(); assert.equal(s.digest, `sha256:${createHash('sha256').update(body).digest('hex')}`, `${s.name}: the digest of the bytes served`); assert.equal(s.type, 'skill-md');
@@ -417,7 +418,7 @@ await proof('the reading skill lean-web-reading is one file in two places (skill
   assert.equal(await (await get('/.well-known/agent-skills/lean-web-reading/SKILL.md')).text(), lean); assert.ok(idx.skills[1].description.startsWith('Read public web pages with far fewer tokens.'));
   assert.equal((await get('/.well-known/agent-skills/nothing/SKILL.md')).status, 404, 'a skill it does not have');
   const one = await (await handle(new Request(`${BASE}/.well-known/agent-skills/index.json`, { headers: { 'user-agent': 'proof-agent/1.0' } }), db, { base: BASE, pay: PAY, site: { '/skill.md': site['/skill.md'] }, ledger: createLedger({}), waitUntil: () => {} })).json();
-  assert.deepEqual(one.skills.map((s) => s.name), ['mare-liberum'], 'a node without the reading skill names the resident skill alone, as before');
+  assert.deepEqual(one.skills.map((s) => s.name), ['mare-liberum', ...TASK_NAMES], 'a node without the reading skill names the resident skill alone, as before');
 });
 // the plugin's skill (5.1.0; after the security agent of cursor.directory on 26.11.2026): a guide to the MCP tools only. It must never
 // bring back the remote-control pattern: no fetched file to follow, no heartbeat, no secret to make or register, no wallet, no
