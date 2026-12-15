@@ -857,6 +857,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\nThe deal check without a dead end \(since 3\.210\)[^\n]*/g, '')
   // (and the kinds of page of the arrivals of 3.204, proven by tools/arrivals-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nArrivals by kind of page \(since 3\.204\)[^\n]*/g, '')
+  // (and connected or used of 3.211, proven by tools/assistuse-proof.mjs: its line in llms.txt; cut first)
+  .replace(/\nConnected or used \(since 3\.211\)[^\n]*/g, '')
   // (and the official text of EU law of 3.186.2, proven by tools/firstanswer-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe official text of EU law, one article at a time \(since 3\.186\.2\)[^\n]*/g, '')
   .replace(/\n> (?:More from your AI plan\. Less cost for everyone\. )?Ask first, free and without a key: [^\n]*\(since 3\.177\)\./g, '')
