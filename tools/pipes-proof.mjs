@@ -4,11 +4,13 @@
 // that takes an MCP address (the first option byte for byte that of the release before), "Plug it in" on /engine (every
 // line in the form its documentation gives; the /compress snippets run against a node), the lean door in
 // /.well-known/ard.json with a card of its own, the tests of both gateways (stand-ins, then a real node), the version,
-// and /mcp/app answering initialize and tools/list as the release before does, with two nodes running (serve.mjs).
+// and /mcp/app answering initialize and tools/list as the reviewed door of main does, with two nodes running (serve.mjs).
 // Runs without the network (this machine and local git only): node tools/pipes-proof.mjs   (exit code 1 when a proof fails)
-//   MARE_PIPES_REF=<git ref>   the release to hold /mcp/app, the first options of /connect and ard.json to (default 49c19d5,
+//   MARE_PIPES_REF=<git ref>   the release to hold the first options of /connect and ard.json to (default 49c19d5,
 //                              3.35.0, the release before the pipelines: since #27 merged, origin/main is 3.36.0 itself, and
 //                              "the box of the release before" would be the box with its lean block)
+//   MARE_PIPES_APP_REF=<git ref>   the reviewed app door /mcp/app is held to (default ce672bd, main at 3.209.0: since #177 of
+//                              5 Dec 2026 the door has five read-only tools on purpose, and since 3c3a06a its hints are right)
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,7 +26,7 @@ import { plugIn, PLUG_CHECKED, loadEngineBench } from '../node/engine-ui.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const rd = (p) => readFileSync(join(ROOT, p), 'utf8'), js = (p) => JSON.parse(rd(p));
-const BASE = 'https://mareliberum.dev', LEAN = `${BASE}/mcp/lean`, APP = `${BASE}/mcp/app`, REF = process.env.MARE_PIPES_REF || '49c19d5';
+const BASE = 'https://mareliberum.dev', LEAN = `${BASE}/mcp/lean`, APP = `${BASE}/mcp/app`, REF = process.env.MARE_PIPES_REF || '49c19d5', APP_REF = process.env.MARE_PIPES_APP_REF || 'ce672bd54da14a3d9defe79f8c566c1bd570da6c', APP_AT = APP_REF.slice(0, 7);
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 5).join('\n       ')}`); } };
 // this process speaks only to nodes on this machine
@@ -34,7 +36,7 @@ const NO_PROXY = { NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localho
 const tmp = mkdtempSync(join(tmpdir(), 'mare-pipes-')), BENCH = loadEngineBench(), LB = leanBench(BENCH);
 const n = (x) => Number(x).toLocaleString('en-US');
 
-// ------------------------------------------------------------------ two nodes running: this tree and the release before
+// ------------------------------------------------------------------ two nodes running: this tree and the reviewed app door
 const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const procs = [];
@@ -45,7 +47,7 @@ async function serve(dir) {
   for (let i = 0; i < 150; i++) { try { if ((await fetch(`${url}/stats`, { headers: { 'user-agent': 'MareLiberum-session/1.0' } })).ok) return url; } catch {} await sleep(100); }
   throw new Error(`the node in ${dir} did not answer: ${log.slice(-400)}`);
 }
-const fullRef = (() => { const dir = join(tmp, 'ref'); mkdirSync(dir); const r = spawnSync('sh', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', 'sh', ROOT, REF, dir], { encoding: 'utf8' }); return r.status === 0 && existsSync(join(dir, 'serve.mjs')) ? dir : null; })();
+const fullRef = (() => { const dir = join(tmp, 'ref'); mkdirSync(dir); const r = spawnSync('sh', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', 'sh', ROOT, APP_REF, dir], { encoding: 'utf8' }); return r.status === 0 && existsSync(join(dir, 'serve.mjs')) ? dir : null; })();
 const OURS = await serve(ROOT), THEIRS = fullRef ? await serve(fullRef) : null;
 const THEIR_VERSION = fullRef ? /export const VERSION = '([^']+)'/.exec(readFileSync(join(fullRef, 'node/core.mjs'), 'utf8'))?.[1] : null;
 const post = async (base, path, msg) => { const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'user-agent': 'pipes-proof/1.0' }, body: JSON.stringify(msg) }); return { status: r.status, type: r.headers.get('content-type'), body: await r.text() }; };
@@ -54,7 +56,7 @@ const post = async (base, path, msg) => { const r = await fetch(base + path, { m
 const SITE = { '/llms.txt': { body: rd('site/llms.txt'), type: 'text/plain; charset=utf-8' } };
 const on = await nodeOf(ROOT, { base: BASE, site: SITE }), off = await nodeOf(ROOT, { base: BASE, site: SITE, cfg: OFF });
 const refDir = refTree(ROOT, REF), ref = refDir ? await nodeOf(refDir, { base: BASE, site: SITE }) : null;
-console.log(`nodes: this tree ${VERSION} (${OURS}), ${REF} ${THEIR_VERSION || 'NOT FOUND'} (${THEIRS || 'not running'})`);
+console.log(`nodes: this tree ${VERSION} (${OURS}), ${APP_AT} ${THEIR_VERSION || 'NOT FOUND'} (${THEIRS || 'not running'}); in this process ${REF} ${ref ? ref.version || '' : 'NOT FOUND'}`);
 
 // ================================================================== the marketplace
 console.log('the Claude Code marketplace and its two plugins (code.claude.com/docs/en/plugins/marketplace-reference, /manifest-reference; cursor.com/docs/reference/plugins)');
@@ -183,11 +185,13 @@ await proof(`the page: a lean block in each of the ${MCP.length} boxes after the
 });
 // (since #138, the MCP tool seat) the count of the open door's tools grows with a tool; the box is otherwise byte for byte
 const TOOLS_N = /the open door, \d+ tools/g;
+// (since #177 of 5 Dec 2026) the app door has 5 tools where it had 14: the two places of a box that say so, word for word, and nothing else
+const appFive = (box) => box.replace('the app door, 14 tools', 'the app door, 5 tools').replace('the app door brings 14.', 'the app door brings five.');
 await proof(`the first option of every box is byte for byte as before: the box without its lean block is the box with the engine off, and the box of ${REF}`, () => {
   assert.ok(PAGE_REF, `${REF}: no tree (git archive failed)`);
   const stripped = PAGE_ON.replace(LEAN_BLOCK, '');
   assert.ok(!/<div class="lean-opt"|<pre data-l=|\?door=lean"|id="door-lean"/.test(PAGE_OFF), 'the engine off: no lean option on the page');
-  for (const c of LIST) { const a = boxOf(stripped, c.id), b = boxOf(PAGE_OFF, c.id), r = boxOf(PAGE_REF, c.id); assert.ok(a && b && r, c.id); assert.equal(a, b, `${c.id}: on and off`); assert.equal(a.replace(TOOLS_N, ''), r.replace(TOOLS_N, ''), `${c.id}: against ${REF}`); }
+  for (const c of LIST) { const a = boxOf(stripped, c.id), b = boxOf(PAGE_OFF, c.id), r = boxOf(PAGE_REF, c.id); assert.ok(a && b && r, c.id); assert.equal(a, b, `${c.id}: on and off`); assert.equal(a.replace(TOOLS_N, ''), appFive(r).replace(TOOLS_N, ''), `${c.id}: against ${REF}`); }
   assert.equal(stripped.replace(/<p id="door-lean">[^\n]*<\/p>\n/, ''), PAGE_OFF, 'and nothing else of the page moves with the engine');
 });
 
@@ -297,20 +301,21 @@ await proof('the sea reads its own lean entry as it reads any domain\'s (normArd
   assert.ok(row); assert.equal(row.kind, 'mcp'); assert.equal(row.id, e.identifier); assert.equal(row.url, `${LEAN}/server-card.json`); assert.deepEqual(row.capabilities, e.capabilities);
 });
 
-// ================================================================== /mcp/app: as the release before
-console.log(`/mcp/app answers as ${REF} does (two nodes running)`);
+// ================================================================== /mcp/app: as it was reviewed
+console.log(`/mcp/app answers as ${APP_AT} does (two nodes running)`);
 const CALLS = {
   initialize: { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'pipes-proof', version: '1' } } },
   initialize_latest: { jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'pipes-proof', version: '1' } } },
   'tools/list': { jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} },
 };
-await proof(`/mcp/app: tools/list byte for byte as ${REF} answers it, initialize byte for byte but for the version the node names in serverInfo (${THEIR_VERSION} there, ${VERSION} here)`, async () => {
-  assert.ok(THEIRS, `${REF}: no node running`);
+await proof(`/mcp/app: tools/list byte for byte as ${APP_AT} answers it, initialize byte for byte but for the version the node names in serverInfo (${THEIR_VERSION} there, ${VERSION} here)`, async () => {
+  assert.ok(THEIRS, `${APP_AT}: no node running`);
   for (const [k, msg] of Object.entries(CALLS)) {
     const a = await post(OURS, '/mcp/app', msg), b = await post(THEIRS, '/mcp/app', msg);
     assert.equal(a.status, 200, k); assert.equal(a.status, b.status, k); assert.equal(a.type, b.type, k);
     if (k === 'tools/list') { assert.equal(a.body, b.body, k); continue; }
-    const v = (body, ver) => body.replace(`"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"${ver}"}`, '"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"<node>"}');
+    // (since 3.210 one sentence of the app door's instructions has other words: put back, so the rest is compared byte for byte)
+    const v = (body, ver) => body.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(`"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"${ver}"}`, '"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"<node>"}');
     assert.ok(a.body.includes(`"version":"${VERSION}"`), `${k}: this node names ${VERSION}`); assert.equal(v(a.body, VERSION), v(b.body, THEIR_VERSION), k);
   }
   const lean = JSON.parse((await post(OURS, '/mcp/lean', CALLS['tools/list'])).body).result.tools; assert.deepEqual(lean.map((t) => t.name), ['read_page', 'think', 'find_tools', 'call_tool'], 'and the lean door is the lean door');

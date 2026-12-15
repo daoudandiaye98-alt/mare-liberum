@@ -100,7 +100,8 @@ await proof(`/mcp/app answers byte for byte as on ${REF}: initialize, ping, tool
   assert.ok(refDir, `the tree of ${REF} could not be unpacked (git archive); set MARE_REF_DIR or MARE_LEGAL_REF`);
   const ours = await nodeOf(ROOT), theirs = await nodeOf(refDir);
   // the version string is masked: the release that merges these texts sets its own number, and only that may differ
-  const V = (t) => String(t).replace(/("version":")\d+\.\d+\.\d+(")/g, '$1V$2');
+  // (since 3.210 one sentence of the app door's instructions has other words: put back, so the rest is compared byte for byte)
+  const V = (t) => String(t).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(/("version":")\d+\.\d+\.\d+(")/g, '$1V$2');
   // (3.150) the app door's think names no chance of success that no agent reported, as every door does since 3.147 (proven by
   // tools/agentgrade-proof.mjs): the course's chance, interval, model and words are set apart on both sides (text and structuredContent), the rest stays byte for byte
   const C = (t) => String(t).replace(/^(data: )?(\{.*\})$/gm, (line, pre = '', j) => { try { const o = JSON.parse(j), c = o?.result?.content?.[0], apart = (x) => { if (x?.course && typeof x.course === 'object') for (const k of ['expect', 'interval', 'unproven', 'model', 'why']) delete x.course[k]; }; if (c?.type !== 'text') return line; const x = JSON.parse(c.text); apart(x); apart(o.result.structuredContent); c.text = JSON.stringify(x); return pre + JSON.stringify(o); } catch { return line; } });

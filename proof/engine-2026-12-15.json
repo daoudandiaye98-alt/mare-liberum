@@ -1,0 +1,186 @@
+{
+ "what": "the engine bench: real JSON answers of a local node as indented JSON, as sent, minified and as TOON, counted with real tokenizers; the MCP list in full and lean",
+ "date": "2026-12-15",
+ "engine": "engine-1",
+ "node": "a local node of Mare Liberum 3.209.1 (in process, 0 index entries from the first rows of the lakes)",
+ "toon": {
+  "implementation": "node/toon.mjs (the sea's own encoder)",
+  "spec": "v4.4 (https://github.com/toon-format/spec/blob/v4.4.0/SPEC.md)",
+  "reference": {
+   "implementation": "@toon-format/toon@4.4.0 (the reference implementation, npm)",
+   "sameOutput": 19,
+   "of": 19
+  }
+ },
+ "tokenizers": [
+  {
+   "id": "o200k_base",
+   "package": "js-tiktoken@1.0.21"
+  },
+  {
+   "id": "cl100k_base",
+   "package": "js-tiktoken@1.0.21"
+  },
+  {
+   "id": "claude-legacy",
+   "package": "@anthropic-ai/tokenizer@0.0.4"
+  }
+ ],
+ "method": "Each answer is read from the local node as an agent would (Accept: application/json; the MCP list by POST /mcp). Forms: json = JSON.stringify(v, null, 2); sent = the body the door sent; min = JSON.stringify(v); toon = the TOON encoder named above. Bytes are UTF-8. A form's ratio is all its bytes over all its tokens. roundTrip: the TOON decoded again equals the JSON.",
+ "toonRule": {
+  "minSaving": 0.2,
+  "against": "compact JSON (min), per answer, in tokens of each tokenizer; otherwise what the door sends"
+ },
+ "summary": {
+  "totals": {
+   "o200k_base": {
+    "json": 107570,
+    "sent": 86659,
+    "min": 85757,
+    "toon": 88429,
+    "best": 84479,
+    "toonSmallerIn": [
+     "search",
+     "search-mcp",
+     "brain",
+     "market",
+     "thinking",
+     "savings",
+     "routes",
+     "briefs",
+     "agents"
+    ],
+    "rule": 85807,
+    "ruleIn": [
+     "thinking",
+     "routes",
+     "agents"
+    ]
+   },
+   "cl100k_base": {
+    "json": 107695,
+    "sent": 86447,
+    "min": 85579,
+    "toon": 88655,
+    "best": 84460,
+    "toonSmallerIn": [
+     "search",
+     "search-mcp",
+     "brain",
+     "market",
+     "thinking",
+     "savings",
+     "routes",
+     "briefs",
+     "agents"
+    ],
+    "rule": 85717,
+    "ruleIn": [
+     "thinking",
+     "routes",
+     "agents"
+    ]
+   },
+   "claude-legacy": {
+    "json": 108727,
+    "sent": 90498,
+    "min": 88813,
+    "toon": 88876,
+    "best": 87433,
+    "toonSmallerIn": [
+     "search",
+     "search-mcp",
+     "brain",
+     "brain-home",
+     "market",
+     "thinking",
+     "stats",
+     "savings",
+     "routes",
+     "briefs",
+     "fair",
+     "agents"
+    ],
+    "rule": 90124,
+    "ruleIn": [
+     "routes",
+     "agents"
+    ]
+   }
+  },
+  "ratios": {
+   "o200k_base": {
+    "json": 3.62,
+    "sent": 3.61,
+    "min": 3.64,
+    "toon": 3.51
+   },
+   "cl100k_base": {
+    "json": 3.62,
+    "sent": 3.62,
+    "min": 3.65,
+    "toon": 3.5
+   },
+   "claude-legacy": {
+    "json": 3.59,
+    "sent": 3.46,
+    "min": 3.51,
+    "toon": 3.49
+   }
+  },
+  "medianSavingVsSent": {
+   "o200k_base": 0,
+   "cl100k_base": 0,
+   "claude-legacy": 7.01
+  }
+ },
+ "mcp": {
+  "full": {
+   "tools": 56,
+   "bytes": 40541,
+   "tokens": {
+    "o200k_base": 9785,
+    "cl100k_base": 9734,
+    "claude-legacy": 9898
+   }
+  },
+  "lean": {
+   "tools": 4,
+   "bytes": 2552,
+   "tokens": {
+    "o200k_base": 625,
+    "cl100k_base": 621,
+    "claude-legacy": 637
+   },
+   "names": [
+    "read_page",
+    "think",
+    "find_tools",
+    "call_tool"
+   ]
+  },
+  "how": "tools/list of the open door /mcp as one JSON result, against the list of the lean door /mcp/lean as node/leanmcp.mjs builds it from the same open list; the lean door of the release is measured again after the merge"
+ },
+ "says": "On 19 real answers of a local node (o200k_base), TOON took 88,429 tokens where the JSON the doors already send took 86,659: 2.0 % more. TOON was smaller for 9 of the 19 answers (search, search-mcp, brain, market, thinking, savings, routes, briefs, agents), and at least 20 % smaller than compact JSON, the rule of the lever, for 3 (thinking, routes, agents), the ones that hold tables; with that rule the answers take 85,807 tokens instead of 86,659 (1.0 % fewer). Against indented JSON (107,570) TOON is 17.8 % fewer, but the sea does not send indented JSON. The open MCP door's tools/list (56 tools) took 9,785 tokens, a lean list of 4 took 625.",
+ "fixtures": [
+  {"id":"search","door":"/search?q=weather+api","bytes":{"json":694,"sent":556,"min":556,"toon":454},"tokens":{"o200k_base":{"json":200,"sent":146,"min":146,"toon":132},"cl100k_base":{"json":202,"sent":147,"min":147,"toon":133},"claude-legacy":{"json":211,"sent":157,"min":157,"toon":146}},"roundTrip":true,"sameAsReference":true},
+  {"id":"search-mcp","door":"/search?q=github+mcp+server","bytes":{"json":694,"sent":556,"min":556,"toon":454},"tokens":{"o200k_base":{"json":200,"sent":146,"min":146,"toon":132},"cl100k_base":{"json":202,"sent":147,"min":147,"toon":133},"claude-legacy":{"json":211,"sent":157,"min":157,"toon":146}},"roundTrip":true,"sameAsReference":true},
+  {"id":"brain","door":"/brain?q=compare+prices+for+headphones","bytes":{"json":8404,"sent":7309,"min":7237,"toon":6766},"tokens":{"o200k_base":{"json":2618,"sent":2243,"min":2183,"toon":2126},"cl100k_base":{"json":2660,"sent":2280,"min":2214,"toon":2166},"claude-legacy":{"json":2768,"sent":2470,"min":2345,"toon":2282}},"roundTrip":true,"sameAsReference":true},
+  {"id":"brain-home","door":"/brain?format=json","bytes":{"json":574,"sent":529,"min":513,"toon":494},"tokens":{"o200k_base":{"json":202,"sent":169,"min":157,"toon":169},"cl100k_base":{"json":202,"sent":169,"min":157,"toon":169},"claude-legacy":{"json":200,"sent":196,"min":164,"toon":169}},"roundTrip":true,"sameAsReference":true},
+  {"id":"find","door":"/find.json?q=weather","bytes":{"json":6661,"sent":5366,"min":5344,"toon":5569},"tokens":{"o200k_base":{"json":1832,"sent":1421,"min":1400,"toon":1572},"cl100k_base":{"json":1873,"sent":1446,"min":1423,"toon":1616},"claude-legacy":{"json":1964,"sent":1571,"min":1539,"toon":1651}},"roundTrip":true,"sameAsReference":true},
+  {"id":"market","door":"/brain/market.json","bytes":{"json":2283,"sent":2068,"min":2033,"toon":1974},"tokens":{"o200k_base":{"json":606,"sent":519,"min":494,"toon":508},"cl100k_base":{"json":609,"sent":521,"min":494,"toon":511},"claude-legacy":{"json":612,"sent":566,"min":507,"toon":515}},"roundTrip":true,"sameAsReference":true},
+  {"id":"areas","door":"/brain/areas.json","bytes":{"json":3816,"sent":3022,"min":3001,"toon":3216},"tokens":{"o200k_base":{"json":1103,"sent":817,"min":804,"toon":951},"cl100k_base":{"json":1104,"sent":818,"min":804,"toon":951},"claude-legacy":{"json":1086,"sent":871,"min":836,"toon":899}},"roundTrip":true,"sameAsReference":true},
+  {"id":"thinking","door":"/brain/thinking.json","bytes":{"json":10677,"sent":8644,"min":8575,"toon":6776},"tokens":{"o200k_base":{"json":2666,"sent":1986,"min":1920,"toon":1472},"cl100k_base":{"json":2610,"sent":1866,"min":1859,"toon":1473},"claude-legacy":{"json":2653,"sent":2043,"min":1906,"toon":1540}},"roundTrip":true,"sameAsReference":true},
+  {"id":"stats","door":"/stats","bytes":{"json":1169,"sent":829,"min":829,"toon":870},"tokens":{"o200k_base":{"json":435,"sent":285,"min":285,"toon":332},"cl100k_base":{"json":439,"sent":287,"min":287,"toon":338},"claude-legacy":{"json":415,"sent":299,"min":299,"toon":292}},"roundTrip":true,"sameAsReference":true},
+  {"id":"savings","door":"/savings.json","bytes":{"json":29625,"sent":18496,"min":18309,"toon":14507},"tokens":{"o200k_base":{"json":9311,"sent":6097,"min":5950,"toon":5405},"cl100k_base":{"json":9319,"sent":6097,"min":5939,"toon":5410},"claude-legacy":{"json":8390,"sent":6147,"min":5815,"toon":4870}},"roundTrip":true,"sameAsReference":true},
+  {"id":"open","door":"/open.json","bytes":{"json":170632,"sent":153462,"min":153032,"toon":155162},"tokens":{"o200k_base":{"json":48780,"sent":43231,"min":42839,"toon":45214},"cl100k_base":{"json":48855,"sent":43184,"min":42815,"toon":45286},"claude-legacy":{"json":49784,"sent":44863,"min":44276,"toon":45614}},"roundTrip":true,"sameAsReference":true},
+  {"id":"offers","door":"/offers.json","bytes":{"json":4385,"sent":3837,"min":3837,"toon":3957},"tokens":{"o200k_base":{"json":1072,"sent":912,"min":912,"toon":974},"cl100k_base":{"json":1082,"sent":916,"min":916,"toon":982},"claude-legacy":{"json":1104,"sent":950,"min":950,"toon":992}},"roundTrip":true,"sameAsReference":true},
+  {"id":"routes","door":"/routes.json","bytes":{"json":6305,"sent":4523,"min":4523,"toon":3015},"tokens":{"o200k_base":{"json":1892,"sent":1205,"min":1205,"toon":868},"cl100k_base":{"json":1897,"sent":1209,"min":1209,"toon":873},"claude-legacy":{"json":1910,"sent":1332,"min":1332,"toon":959}},"roundTrip":true,"sameAsReference":true},
+  {"id":"briefs","door":"/briefs.json","bytes":{"json":14001,"sent":11431,"min":11431,"toon":9157},"tokens":{"o200k_base":{"json":3657,"sent":2681,"min":2681,"toon":2201},"cl100k_base":{"json":3595,"sent":2614,"min":2614,"toon":2196},"claude-legacy":{"json":3754,"sent":2897,"min":2897,"toon":2408}},"roundTrip":true,"sameAsReference":true},
+  {"id":"fair","door":"/fair.json","bytes":{"json":11594,"sent":10555,"min":10438,"toon":10415},"tokens":{"o200k_base":{"json":3207,"sent":2812,"min":2720,"toon":2864},"cl100k_base":{"json":3222,"sent":2823,"min":2721,"toon":2882},"claude-legacy":{"json":3177,"sent":2949,"min":2745,"toon":2822}},"roundTrip":true,"sameAsReference":true},
+  {"id":"pricing","door":"/pricing.json","bytes":{"json":18072,"sent":15715,"min":15657,"toon":16183},"tokens":{"o200k_base":{"json":5160,"sent":4376,"min":4331,"toon":4694},"cl100k_base":{"json":5184,"sent":4383,"min":4327,"toon":4737},"claude-legacy":{"json":5283,"sent":4587,"min":4500,"toon":4751}},"roundTrip":true,"sameAsReference":true},
+  {"id":"connect","door":"/connect.json","bytes":{"json":34651,"sent":25694,"min":25651,"toon":26204},"tokens":{"o200k_base":{"json":10140,"sent":7810,"min":7781,"toon":8309},"cl100k_base":{"json":10180,"sent":7788,"min":7754,"toon":8321},"claude-legacy":{"json":10717,"sent":8528,"min":8473,"toon":8816}},"roundTrip":true,"sameAsReference":true},
+  {"id":"agents","door":"/agents?limit=25","bytes":{"json":18,"sent":13,"min":13,"toon":10},"tokens":{"o200k_base":{"json":7,"sent":4,"min":4,"toon":3},"cl100k_base":{"json":7,"sent":4,"min":4,"toon":3},"claude-legacy":{"json":8,"sent":4,"min":4,"toon":3}},"roundTrip":true,"sameAsReference":true},
+  {"id":"mcp-tools","door":"POST /mcp tools/list","bytes":{"json":65648,"sent":40575,"min":40575,"toon":45248},"tokens":{"o200k_base":{"json":14482,"sent":9799,"min":9799,"toon":10503},"cl100k_base":{"json":14453,"sent":9748,"min":9748,"toon":10475},"claude-legacy":{"json":14480,"sent":9911,"min":9911,"toon":10001}},"roundTrip":true,"sameAsReference":true}
+ ]
+}

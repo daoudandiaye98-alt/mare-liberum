@@ -197,7 +197,8 @@ await proof('/connect.json: every client with its button, its door and its count
   for (const c of j.clients) { assert.equal(c.button, `${BASE}/connect/go/${c.id}`); assert.equal(c.opens, goTarget(BASE, c.id)); assert.ok(c.counted); }
   const rpc = async (path) => JSON.parse(await (await handle(new Request(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'user-agent': 'mare-proof/1.0', 'x-forwarded-for': '198.18.9.1' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }), db, cfg)).text()).result.tools;
   const [a, o] = [await rpc('/mcp/app'), await rpc('/mcp')], n = (v) => Buffer.byteLength(JSON.stringify(v));
-  assert.deepEqual(a.map((t) => t.name), ['think', 'read_page', 'search', 'get', 'stats'], 'the app door is exactly the five public research tools');
+  // (in the order the door lists them, which is the order of the open door, not that of the set APP_TOOLS)
+  assert.deepEqual(a.map((t) => t.name), ['read_page', 'think', 'search', 'get', 'stats'], 'the app door is exactly the five public research tools');
   assert.equal(j.doors.app.tools, 5); assert.equal(j.doors.app.tools, a.length); assert.equal(j.doors.app.toolListBytes, n(a)); assert.equal(j.doors.open.tools, o.length); assert.equal(j.doors.open.toolListBytes, n(o));
   assert.ok(j.doors.app.toolListBytes * 3 < j.doors.open.toolListBytes, 'the app door is the lighter one');
   const appBox = /<div class="box" id="door-app">([\s\S]*?)<div class="box" id="door-open">/.exec(PAGE)?.[1] || '';
@@ -212,10 +213,13 @@ await proof('/connect.md and Accept: text/markdown give the page as Markdown, no
   assert.match(r.text, /^# Connect your agent/); assert.ok(r.text.includes('claude mcp add --transport http mare-liberum'));
   const m = await call('/connect', { headers: { accept: 'text/markdown' } }); assert.match(m.headers.get('content-type'), /text\/markdown/);
 });
+// (both sums are those of main at 3.209.0, ce672bd: since #177 of 5 Dec 2026 the door has five read-only tools, since 3c3a06a its hints are right)
 await proof('the app door is byte for byte the door of main (tools/list, and initialize without the version)', async () => {
   const rpc = async (method, params) => JSON.parse(await (await handle(new Request(`${BASE}/mcp/app`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'user-agent': 'mare-proof/1.0', 'x-forwarded-for': '198.18.9.2' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }), db, { base: BASE })).text());
   const l = await rpc('tools/list'), i = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'mare-proof', version: '1' } }); delete i.result.serverInfo.version;
-  assert.equal(sha(l.result), 'daa60266448605a5af0d0d11d2c5685952f2b0c36fd36c0a76678836cc8229b0'); assert.equal(sha(i.result), '16217dddbea543a5c9b20d61bcb44b7d748a282d1b27a4077c748e922b823666');
+  // (since 3.210 one sentence of the instructions has other words: put back, so the sum still holds the rest to the reviewed door)
+  i.result.instructions = i.result.instructions.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.');
+  assert.equal(sha(l.result), 'fb687c797b58f6a63907c3144825065ab9bd668a44f627b869d58b868935a599'); assert.equal(sha(i.result), 'e1c8330ffaf22931eb8ed988947bb9e322b508dc40947ba3519e16b635bf4b65');
 });
 
 console.log('the hubs for the search engines');

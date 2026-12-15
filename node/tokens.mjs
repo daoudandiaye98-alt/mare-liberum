@@ -25,7 +25,7 @@ export const SINKS = Object.freeze([
   Object.freeze({ id: 'prompts', sink: 'Ever longer prompts',
     evidence: 'The average prompt on OpenRouter grew about fourfold in 2025, from about 1,500 to over 6,000 tokens, while answers grew from about 150 to 400: what goes in is about 15 times what comes out.', source: 'openrouter',
     lever: 'Shrink what goes in: pages as Markdown, tool lists short, a summary instead of a pasted file.',
-    sea: ['pages through the reader: /r/<page>, or a pathway lean: /go/<id>?read=1', 'the lean MCP door: /mcp/lean, a tool list of 631 tokens instead of 9,695'],
+    sea: ['pages through the reader: /r/<page>, or a pathway lean: /go/<id>?read=1', 'the lean MCP door: /mcp/lean, a tool list of 625 tokens instead of 9,785'],
     measured: 'The 33 tasks of the bench on 11 Dec 2026: a median 1,076 tokens a task through the sea against 170,251 for the raw page (158 times): /proof/bench-2026-12-11-same.json' }),
   Object.freeze({ id: 'reasoning', sink: 'Reasoning models',
     evidence: 'Over half of all tokens on OpenRouter went through reasoning models by late 2025, up from almost none early in the year.', source: 'openrouter',

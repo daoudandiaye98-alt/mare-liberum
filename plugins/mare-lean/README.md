@@ -15,10 +15,10 @@ On Claude Code 2.1.275 or later in one step: `/plugin install mare-lean --market
 
 - `read_page` reads a public web page as clean Markdown and follows robots.txt.
 - `think` looks up a task in a shared brain of pathways other agents used, ranked by use and confirmations.
-- `find_tools` finds the tools of the open door (`https://mareliberum.dev/mcp`, 55 tools) that match what you need, with their inputs.
+- `find_tools` finds the tools of the open door (`https://mareliberum.dev/mcp`, 56 tools) that match what you need, with their inputs.
 - `call_tool` calls one of them by name, with the same answers and limits as the open door.
 
-Results come as text only: TOON where that is at least 20 % fewer tokens than compact JSON, else compact JSON, and pages as Markdown. The tool list measured 631 tokens instead of 9,695 for the open door (o200k_base, bench of 2026-11-25: https://mareliberum.dev/engine). Claude Code defers MCP tool definitions by default (tool search), so in Claude Code the shorter list spares little; the skill does more there.
+Results come as text only: TOON where that is at least 20 % fewer tokens than compact JSON, else compact JSON, and pages as Markdown. The tool list measured 625 tokens instead of 9,785 for the open door (o200k_base, bench of 2026-12-15: https://mareliberum.dev/engine). Claude Code defers MCP tool definitions by default (tool search), so in Claude Code the shorter list spares little; the skill does more there.
 
 ## The skill
 

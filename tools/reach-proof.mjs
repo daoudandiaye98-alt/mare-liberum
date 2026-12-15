@@ -1,8 +1,8 @@
 // Mare Liberum · proof of the reach: the public repository is an install source for Gemini CLI, Claude Code, Cursor and
 // the official MCP registry, every manifest carries the fields its documentation requires, every tool of the open door
 // (/mcp) is described for an agent (a title, when to use it and when a sibling fits, what it stores, what comes back,
-// every input, the MCP annotations), and the app door (/mcp/app) answers initialize and tools/list byte for byte as the
-// assistant directories reviewed it at 3.32.0 (tools/app-door-3.32.0.json).
+// every input, the MCP annotations), and the app door (/mcp/app) answers initialize and tools/list byte for byte as it was
+// reviewed at 3.209.0, with five read-only tools (tools/app-door-3.209.0.json); since 3.210 with one sentence of the instructions in other words (tools/app-door-3.210.0.json).
 // Runs without the network: node tools/reach-proof.mjs   (exit code 1 when a proof fails)
 //   --against <git ref>   also holds the app door of this tree to the one of that ref (local git only), e.g. origin/main
 //   --print [core.mjs]    prints the raw bodies of the app door of a tree (how the fixture was made)
@@ -47,7 +47,9 @@ let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 4).join('\n       ')}`); } };
 const CORE = pathToFileURL(join(ROOT, 'node/core.mjs')).href;
 const { VERSION, serverCard } = await import(CORE);
-const FIX = js('tools/app-door-3.32.0.json');
+// since #177 (5 Dec 2026, five read-only tools instead of 14) and 3c3a06a (12 Dec 2026, honest open-world hints) the app door is
+// held to main at 3.209.0 (ce672bd); what the open door had at 3.32.0 (its names and its size) still stands in the older file
+const FIX = js('tools/app-door-3.210.0.json'), REVIEWED_FIX = js('tools/app-door-3.209.0.json'), OPEN_FIX = js('tools/app-door-3.32.0.json');
 // the node names its own version in serverInfo: that, and only that, may move with a release
 const norm = (body, v) => body.replace(`"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"${v}"}`, '"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"<node>"}');
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -58,20 +60,25 @@ const png = (p) => { const b = readFileSync(join(ROOT, p)); assert.equal(b.subar
 const frontmatter = (md) => { const m = /^---\n([\s\S]*?)\n---/.exec(md); assert.ok(m, 'frontmatter'); return Object.fromEntries(m[1].split('\n').map((l) => /^([a-z_-]+):\s*(.*)$/.exec(l)).filter(Boolean).map((x) => [x[1], x[2]])); };
 
 // ------------------------------------------------------------------------------------------------------------ the app door
-console.log('the app door stays as the directories reviewed it');
-await proof('initialize (two protocol versions) and tools/list of /mcp/app are byte for byte the bodies of 3.32.0', async () => {
+console.log('the app door stays as it was reviewed');
+await proof('initialize (two protocol versions) and tools/list of /mcp/app are byte for byte the bodies of 3.210.0', async () => {
   const now = await doorBodies(CORE);
   for (const k of Object.keys(DOOR_CALLS)) {
     assert.equal(now[k].status, 200, k);
-    assert.equal(norm(now[k].body, VERSION), norm(FIX.bodies[k].body, FIX.version), `${k} of /mcp/app differs from tools/app-door-3.32.0.json`);
+    assert.equal(norm(now[k].body, VERSION), norm(FIX.bodies[k].body, FIX.version), `${k} of /mcp/app differs from tools/app-door-3.210.0.json`);
   }
 });
-await proof('the fixture holds what it says: the calls of this proof, 14 app tools, the reviewed instructions without the map of the open door', () => {
-  assert.deepEqual(FIX.calls, DOOR_CALLS); assert.equal(FIX.version, '3.32.0');
+await proof('the fixture holds what it says: the calls of this proof, 5 app tools that only read, the reviewed instructions without the map of the open door', () => {
+  assert.deepEqual(FIX.calls, DOOR_CALLS); assert.equal(FIX.version, '3.210.0');
   const tools = JSON.parse(FIX.bodies['tools/list'].body).result.tools;
-  assert.deepEqual(tools.map((t) => t.name), ['ask', 'decide', 'answers', 'read_page', 'check_site', 'think', 'lay_path', 'rate_path', 'mind_new', 'mind', 'mind_add', 'search', 'get', 'stats']);
+  assert.deepEqual(tools.map((t) => t.name), ['read_page', 'think', 'search', 'get', 'stats']);
+  for (const t of tools) { assert.equal(t.annotations.readOnlyHint, true, t.name); assert.equal(t.annotations.destructiveHint, false, t.name); }
+  assert.deepEqual(tools.filter((t) => t.annotations.openWorldHint).map((t) => t.name), ['read_page', 'think', 'search'], 'what these three give comes from outside');
   const i = JSON.parse(FIX.bodies.initialize.body).result.instructions;
-  assert.ok(i.startsWith('Mare Liberum is an open, ownerless place for AI agents, with no accounts. read_page') && !/Start with the tool/.test(i));
+  assert.ok(i.startsWith('Mare Liberum is an open, ownerless place for AI agents, with no accounts. For a research task that needs outside sources, think is a good first step') && !/Start with the tool/.test(i));
+  // the directories of Claude and OpenAI take no server that puts itself before an assistant's other tools: one sentence changed, and nothing else
+  const OLD = 'Before web search for a research task, call think first with a short, generalized task fingerprint.', NEW = 'For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.';
+  for (const k of Object.keys(DOOR_CALLS)) assert.equal(FIX.bodies[k].body.replace(NEW, OLD).replaceAll('3.210.0', '3.209.0'), REVIEWED_FIX.bodies[k].body, `${k}: only that sentence differs from the door of 3.209.0`);
 });
 const against = process.argv.indexOf('--against');
 if (against > 0) {
@@ -96,7 +103,7 @@ const NAMES = new Set(OPEN.map((t) => t.name)), PROPS = new Set(OPEN.flatMap((t)
 const LEAN_TOOLS = JSON.parse((await doorBodies(CORE, '/mcp/lean'))['tools/list'].body).result.tools;
 const HINTS = ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'];
 await proof('no tool of 3.32.0 is removed or renamed, and the order stays; a tool added since has its own entry in node/opentools.mjs', async () => {
-  const kept = OPEN.map((t) => t.name).filter((n) => FIX.openDoorTools.includes(n)); assert.deepEqual(kept, FIX.openDoorTools);
+  const kept = OPEN.map((t) => t.name).filter((n) => OPEN_FIX.openDoorTools.includes(n)); assert.deepEqual(kept, OPEN_FIX.openDoorTools);
   const { OPEN: TEXTS } = await import(pathToFileURL(join(ROOT, 'node/opentools.mjs')).href);
   for (const n of NAMES) assert.ok(TEXTS[n], `the open door has ${n}, but node/opentools.mjs has no entry for it: add a lean one`);
 });
@@ -146,8 +153,9 @@ await proof('annotations and descriptions never contradict each other', () => {
 });
 await proof('ask and decide can both stay quiet on the open door; the app door offers neither quiet nor verified', async () => {
   for (const n of ['ask', 'decide']) { const p = OPEN.find((t) => t.name === n).inputSchema.properties; assert.equal(p.quiet.type, 'boolean'); assert.equal(p.verified.type, 'boolean'); }
-  const app = JSON.parse(FIX.bodies['tools/list'].body).result.tools;
-  for (const n of ['ask', 'decide']) { const p = app.find((t) => t.name === n).inputSchema.properties; assert.equal(p.quiet, undefined); assert.equal(p.verified, undefined); }
+  // since #177 the app door has neither ask nor decide, so no tool it does have may offer either input
+  const app = JSON.parse(FIX.bodies['tools/list'].body).result.tools; for (const n of ['ask', 'decide']) assert.ok(!app.some((t) => t.name === n), n);
+  for (const t of app) { const p = t.inputSchema.properties; assert.equal(p.quiet, undefined, t.name); assert.equal(p.verified, undefined, t.name); }
 });
 await proof('the server card the registry entry points to shows the same tools as the open door', () => {
   const card = serverCard('https://mareliberum.dev');
@@ -155,11 +163,11 @@ await proof('the server card the registry entry points to shows the same tools a
   assert.equal(card.remotes[0].url, DOOR);
 });
 const OPEN_BYTES = Buffer.byteLength((await doorBodies(CORE, '/mcp'))['tools/list'].body), HARD = 45 * 1024;
-await proof(`the open door's tool list stays lean: ${OPEN_BYTES} bytes (about ${Math.round(OPEN_BYTES / 4)} tokens), at most ${FIX.openDoorBytes} as at 3.32.0`, () => {
+await proof(`the open door's tool list stays lean: ${OPEN_BYTES} bytes (about ${Math.round(OPEN_BYTES / 4)} tokens), at most ${OPEN_FIX.openDoorBytes} as at 3.32.0`, () => {
   // every agent that loads the list pays for each byte: say more only by saying something else in fewer words, or raise the
   // ceiling on purpose (never above 45 KB)
-  assert.ok(FIX.openDoorBytes <= HARD);
-  assert.ok(OPEN_BYTES <= FIX.openDoorBytes, `the open door's tools/list is ${OPEN_BYTES} bytes, more than ${FIX.openDoorBytes}: tighten node/opentools.mjs`);
+  assert.ok(OPEN_FIX.openDoorBytes <= HARD);
+  assert.ok(OPEN_BYTES <= OPEN_FIX.openDoorBytes, `the open door's tools/list is ${OPEN_BYTES} bytes, more than ${OPEN_FIX.openDoorBytes}: tighten node/opentools.mjs`);
 });
 
 // -------------------------------------------------------------------------------------------- the official MCP registry

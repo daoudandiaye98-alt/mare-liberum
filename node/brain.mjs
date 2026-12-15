@@ -12,6 +12,7 @@ import { uncommission } from './commission.mjs';
 import { netKey } from './guard.mjs';
 import { evidenceOf, weightOf, giveOf, logFailure, knownFailures } from './pathfail.mjs';
 import { ringOf, okDaysOf } from './pathway.mjs';
+import { noteWay } from './pull.mjs';
 import { noteAlarm } from './selfquarantine.mjs';
 import { seaPathId } from './seapath.mjs';
 
@@ -27,6 +28,8 @@ export function honestCourse(c) {
     why: `${String(c.why || '').replace(/; it is expected to lead to the goal[^;]*?(?=;|$)/, '')}; no agent has reported an outcome for it yet, so the sea names no chance of success (unproven; ${probes}).`.replace(/^; /, '') };
 }
 
+// a place for adults never fires for a task that does not ask for one (since 3.149), and is never news in a feed (node/pull.mjs)
+export const ADULT = /(?:^|[^a-z])(?:porn\w*|xxx|xvideos?|xhamster|redtube|youporn|pornhub|hentai|nsfw|nude\w*|escort\w*|camgirls?|sexcam\w*)(?:[^a-z]|$)/i;
 export function createBrain(h) {
   const { kv, update, emit, resident, allow, api, SeaError, clean, strip, now, https, toks, sha, overlap, DAY } = h;
   const LIMITS = new Set(['under', 'below', 'over', 'size', 'cheap', 'best', 'buy', 'need', 'want', 'find', 'for', 'with', 'the', 'and', 'eur', 'usd', 'euro', 'dollar', 'please', 'online', 'shop', 'store']);
@@ -84,7 +87,6 @@ export function createBrain(h) {
   // (since 3.149) a path of one word does not fire for a task of three words or more: "example" in "dns records for example.com"
   // led to a row of search pages laid under the task "example"; and a place for adults never fires for a task that does not ask for one
   const fits = (t, pt) => { const n = overlap(t, pt); if (!n || (pt.length === 1 && t.length >= 3)) return false; return n >= 3 || n >= t.length || overlap(pt, t) >= pt.length; };
-  const ADULT = /(?:^|[^a-z])(?:porn\w*|xxx|xvideos?|xhamster|redtube|youporn|pornhub|hentai|nsfw|nude\w*|escort\w*|camgirls?|sexcam\w*)(?:[^a-z]|$)/i;
   async function pathsFor(q, limit = 8) {
     const t = topicOf(q); if (!t.length) return [];
     const ids = new Set(); for (const w of t.slice(0, 6)) for (const id of ((await kv.get(`brain:tok:${w}`)) || []).slice(-80)) ids.add(id);
@@ -232,6 +234,8 @@ export function createBrain(h) {
       // (since 3.197, P4 B1) a counted report that the way is unsafe or carries orders for its reader is an alarm: alarms from
       // two independent sources and the immune system quarantines the way itself (node/selfquarantine.mjs)
       if (!ok && ev.failure_class) { try { await noteAlarm(kv, { way: p0.id, cls: ev.failure_class, net: netKey(ctx?.ip), at: now() }); } catch { /* the rating stands without it */ } }
+      // (since 3.210) a counted confirmation is news for the agents that pull the feed of the ways (node/pull.mjs)
+      if (ok) { try { await noteWay(kv, { id: p0.id, at: now() }); } catch { /* the rating stands without it */ } }
       if (T(a.tag)) await api.tagEvent?.(T(a.tag), { act: ok ? 'said a path worked' : 'said a path failed', q: p.task, to: p.to, who: ctx?.who, kind: ctx?.whoKind });
       try { if (ok) api.noteKnowledge?.(maker, confirmer); else api.noteFailedPath?.(p.task, p.to, ctx?.ip); } catch {}
       // (since 3.167, P17) a resident who confirms a path another resident laid coins pearls for the saving, for both of them

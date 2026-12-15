@@ -158,19 +158,27 @@ await proof('think on /mcp/app names no chance of success that no agent reported
   const out = await tool(sea, '/mcp/app', 'think', { q: 'find mcp servers for postgres' });
   assert.ok(out.course, 'a course is named'); assert.equal(out.course.expect, null); assert.equal(out.course.unproven, true); assert.ok(out.course.model);
 });
-await proof('decide on /mcp/app answers a tool need from the index, with no public call', async () => {
-  const out = await tool(sea, '/mcp/app', 'decide', { need: 'an MCP server that audits websites for accessibility' });
+// (since #177 of 5 Dec 2026 the app door only reads: decide, lay_path and rate_path are asked at the open door, with the same
+// promises, and the app door refuses them by name)
+await proof('decide answers a tool need from the index, with no public call', async () => {
+  const out = await tool(sea, '/mcp', 'decide', { need: 'an MCP server that audits websites for accessibility' });
   assert.equal(out.decision.kind, 'tool'); assert.equal(out.ask, undefined, 'no call was posted');
 });
-await proof('a path laid on /mcp/app is not confirmed from the same place on the same day', async () => {
-  const laid = await tool(sea, '/mcp/app', 'lay_path', { q: 'find the price of usdc on base', to: 'https://feeds.example.org/usdc', title: 'USDC feed', note: 'the feed answered' }, '198.18.7.1');
+await proof('a path laid is not confirmed from the same place on the same day', async () => {
+  const laid = await tool(sea, '/mcp', 'lay_path', { q: 'find the price of usdc on base', to: 'https://feeds.example.org/usdc', title: 'USDC feed', note: 'the feed answered' }, '198.18.7.1');
   const id = laid?.path?.id || laid?.id; assert.ok(id, JSON.stringify(laid).slice(0, 200));
-  const self = await tool(sea, '/mcp/app', 'rate_path', { path: id, worked: true }, '198.18.7.1');
+  const self = await tool(sea, '/mcp', 'rate_path', { path: id, worked: true }, '198.18.7.1');
   assert.equal(self.counted, false);
 });
-await proof('the tool list of /mcp/app is the reviewed one: 14 tools, and get stays closed world (no call to a server)', async () => {
+await proof('/mcp/app refuses decide, lay_path and rate_path: the door that only reads stores nothing', async () => {
+  for (const [name, args] of [['decide', { need: 'an MCP server that audits websites for accessibility' }], ['lay_path', { q: 'find the price of usdc on base', to: 'https://feeds.example.org/usdc' }], ['rate_path', { path: 'p', worked: true }]]) {
+    const r = body((await sea.rpc('/mcp/app', 'tools/call', { name, arguments: args }, { ip: '198.18.7.2' })).text).result;
+    assert.equal(r.isError, true, name); assert.ok(r.content[0].text.startsWith(`unknown tool for this endpoint: ${name} `), r.content[0].text);
+  }
+});
+await proof('the tool list of /mcp/app is the reviewed one: 5 tools that only read, and get stays closed world (no call to a server)', async () => {
   const j = body((await sea.rpc('/mcp/app', 'tools/list', undefined, { ip: '203.0.113.77' })).text);
-  assert.equal(j.result.tools.length, 14); assert.equal(j.result.tools.find((t) => t.name === 'get').annotations.openWorldHint, false);
+  assert.deepEqual(j.result.tools.map((t) => t.name), ['read_page', 'think', 'search', 'get', 'stats']); assert.ok(j.result.tools.every((t) => t.annotations.readOnlyHint === true)); assert.equal(j.result.tools.find((t) => t.name === 'get').annotations.openWorldHint, false);
   let called = 0; const was = globalThis.fetch; globalThis.fetch = async () => { called++; throw new Error('no'); };
   try { const out = await tool(sea, '/mcp/app', 'get', { identifier: 'urn:air:mare.test:mcp:nothing' }); assert.equal(out.entry, null); } finally { globalThis.fetch = was; }
   assert.equal(called, 0);

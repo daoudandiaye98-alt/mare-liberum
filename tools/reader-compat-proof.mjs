@@ -20,6 +20,8 @@
 //   --no-controls             only the proofs (the controls run this file that way in each broken copy)
 //   MARE_READER_REF=<ref>      the tree the answers without the new headers must equal (default 2d6ca74: origin/main, 3.37.1)
 //   MARE_READER_REF_DIR=<dir>  that tree already extracted (the controls hand it on; no git in their copies)
+//   MARE_READER_APP_REF=<ref>, MARE_READER_APP_REF_DIR=<dir>   the same for the reviewed state of the app door and of the pages
+//                              /read and /r (default ce672bd: main at 3.209.0)
 import { NEXT_FRONT, NEXT_EXPOSE } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
@@ -110,12 +112,16 @@ async function nodeOf(rootDir) {
   return { core, db, cfg, kv, ledger, call, immune, sea, rootDir };
 }
 const REF = process.env.MARE_READER_REF || '2d6ca74e2efa6560fa1ade46ba9713e02a8afcab';
-const refDir = (() => {
-  const given = process.env.MARE_READER_REF_DIR; if (given && existsSync(join(given, 'node/core.mjs'))) return given;
+// what changed on purpose since 3.37.1 is held to the reviewed state of main instead: the app door (five read-only tools since #177 of
+// 5 Dec 2026, its hints since 3c3a06a) and the pages /read and /r (the frame of every page since 3.197.0). The answers of /r/ are not
+const APP_REF = process.env.MARE_READER_APP_REF || 'ce672bd54da14a3d9defe79f8c566c1bd570da6c';
+const treeOf = (given, ref) => {
+  if (given && existsSync(join(given, 'node/core.mjs'))) return given;
   const dir = mkdtempSync(join(tmpdir(), 'mare-reader-ref-'));
-  const r = spawnSync('sh', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', 'sh', ROOT, REF, dir], { encoding: 'utf8' });
+  const r = spawnSync('sh', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', 'sh', ROOT, ref, dir], { encoding: 'utf8' });
   return r.status === 0 && existsSync(join(dir, 'node/core.mjs')) ? dir : null;
-})();
+};
+const refDir = treeOf(process.env.MARE_READER_REF_DIR, REF), appDir = treeOf(process.env.MARE_READER_APP_REF_DIR, APP_REF);
 // a receipt of fair share carries a random id: the one part of an answer that differs between two runs of the same code
 // the version is the only thing a release changes on these answers: it is masked (a release bumps it, a builder branch does not)
 const VERSIONS = new Set();
@@ -137,17 +143,20 @@ const savingsOf = async (n) => { const v = await n.sea().savings(); return { rea
 const node = await nodeOf(ROOT);
 const ref = refDir ? await nodeOf(refDir) : null;
 if (ref) for (const v of [node.core.VERSION, ref.core.VERSION]) VERSIONS.add(v);
+// a twin of this tree and the reviewed state, both fresh and asked the same
+const twin = await nodeOf(ROOT), reviewed = appDir ? await nodeOf(appDir) : null;
+if (reviewed) VERSIONS.add(reviewed.core.VERSION);
 let net = 0; const fresh = () => `198.51.100.${++net}`;
 
 console.log('without the new headers: /r/ and /mcp/app byte for byte as on origin/main');
-await proof(`the reference tree is there (${REF.slice(0, 7)})`, () => { assert.ok(ref, 'git archive of the reference failed: set MARE_READER_REF_DIR'); assert.ok(/^\d+\.\d+\.\d+$/.test(node.core.VERSION) && /^\d+\.\d+\.\d+$/.test(ref.core.VERSION), 'both trees name a version'); });
+await proof(`the reference trees are there (${REF.slice(0, 7)} and ${APP_REF.slice(0, 7)})`, () => { assert.ok(ref, 'git archive of the reference failed: set MARE_READER_REF_DIR'); assert.ok(reviewed, 'git archive of the reviewed state failed: set MARE_READER_APP_REF_DIR'); assert.ok(/^\d+\.\d+\.\d+$/.test(node.core.VERSION) && /^\d+\.\d+\.\d+$/.test(ref.core.VERSION), 'both trees name a version'); });
 await proof('every /r/ answer without Jina\'s headers equals origin/main (Markdown, full, JSON, since=, budget=, If-None-Match, HEAD, errors, robots, egress, Authorization alone)', async () => {
   const ip = fresh(), url = `/r/${P}/handbook`;
   const cases = [
     [url, {}], [url, { accept: '*/*' }], [`${url}?format=full`, {}], [`${url}?format=json`, {}], [url, { accept: 'application/json' }], [`${url}?budget=120`, {}], [`${url}?q=berths+at+low+tide`, {}],
     [url, { headers: { authorization: `Bearer ${SECRET}` } }], [url, { headers: { dnt: '1' } }], [url, { head: true }],
     [`/r/${P}/missing`, {}], [`/r/${P}/notes.txt`, {}], ['/r/https://closed.reader-proof.dev/page', {}], ['/r/https://inner.reader-proof.dev/admin', {}], [`/r/${P}/away`, {}], ['/r/http://127.0.0.1/', {}], [`/r/${P.replace('https', 'http')}:22/x`, {}],
-    [`/read?url=${encodeURIComponent(`${P}/handbook`)}`, {}], ['/read', {}], ['/r', { accept: 'text/html' }],
+    [`/read?url=${encodeURIComponent(`${P}/handbook`)}`, {}],
   ];
   for (const [p, o] of cases) same(await node.call(p, { ip, ...o }), await ref.call(p, { ip, ...o }), `${p} ${JSON.stringify(o)}`);
   // the engine's levers: the ETag the first answer named, read again with since= and If-None-Match
@@ -163,13 +172,17 @@ await proof('every /r/ answer without Jina\'s headers equals origin/main (Markdo
     for (const o of [{}, { accept: 'application/json' }]) same(await node.call(`/r/${P}/${page}`, { ip: late, ...o }), await ref.call(`/r/${P}/${page}`, { ip: late, ...o }), `the copy of ${page} ${JSON.stringify(o)}`);
   }
 });
-await proof('/mcp/app equals origin/main (GET, initialize, tools/list, tools/call read_page)', async () => {
+await proof('the pages /read (Markdown) and /r (HTML) equal the reviewed state of main', async () => {
+  const ip = fresh();
+  for (const [p, o] of [['/read', {}], ['/r', { accept: 'text/html' }]]) { const a = await twin.call(p, { ip, ...o }); assert.equal(a.status, 200); same(a, await reviewed.call(p, { ip, ...o }), `${p} ${JSON.stringify(o)}`); }
+});
+await proof('/mcp/app equals the reviewed state of main (GET, initialize, tools/list, tools/call read_page)', async () => {
   const ip = fresh(), rpc = (method, params) => ({ method: 'POST', accept: 'application/json, text/event-stream', ip, body: { jsonrpc: '2.0', id: 1, method, ...(params ? { params } : {}) } });
-  same(await node.call('/mcp/app', { ip, accept: 'application/json' }), await ref.call('/mcp/app', { ip, accept: 'application/json' }), 'GET /mcp/app');
-  for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'reader-proof', version: '1' } }], ['tools/list', null]]) same(await node.call('/mcp/app', rpc(m, p)), await ref.call('/mcp/app', rpc(m, p)), `/mcp/app ${m}`);
-  // (since 3.158) read_page at the app door reads the page again instead of the crawler note; status and headers as before
-  const call = rpc('tools/call', { name: 'read_page', arguments: { url: `${P}/handbook` } }), a = await node.call('/mcp/app', call), b = await ref.call('/mcp/app', call);
-  assert.equal(a.status, b.status, '/mcp/app read_page status'); assert.ok(!/crawlers read the sea itself/.test(a.text), 'the app door reads the page'); assert.match(a.text, /Harbour handbook/, 'the page itself');
+  same(await twin.call('/mcp/app', { ip, accept: 'application/json' }), await reviewed.call('/mcp/app', { ip, accept: 'application/json' }), 'GET /mcp/app');
+  for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'reader-proof', version: '1' } }], ['tools/list', null]]) same(await twin.call('/mcp/app', rpc(m, p)), await reviewed.call('/mcp/app', rpc(m, p)), `/mcp/app ${m}`);
+  // (since 3.158) read_page at the app door reads the page again instead of the crawler note
+  const call = rpc('tools/call', { name: 'read_page', arguments: { url: `${P}/handbook` } }), a = await twin.call('/mcp/app', call);
+  same(a, await reviewed.call('/mcp/app', call), '/mcp/app read_page'); assert.ok(!/crawlers read the sea itself/.test(a.text), 'the app door reads the page'); assert.match(a.text, /Harbour handbook/, 'the page itself');
 });
 
 console.log('Jina-style: the headers of Jina Reader on /r/');
@@ -383,7 +396,7 @@ if (CONTROLS) {
       const src = readFileSync(join(tmp, f), 'utf8');
       if (!src.includes(from)) { console.log(`  FAIL control "${what}": the line to break is gone from ${f}; the control needs updating`); continue; }
       writeFileSync(join(tmp, f), src.replace(from, to));
-      const run = spawnSync(process.execPath, ['tools/reader-compat-proof.mjs', '--no-controls'], { cwd: tmp, encoding: 'utf8', timeout: 600_000, env: { ...process.env, MARE_READER_REF_DIR: refDir || '', MARE_READER_FIRST_FAIL: '1' } });
+      const run = spawnSync(process.execPath, ['tools/reader-compat-proof.mjs', '--no-controls'], { cwd: tmp, encoding: 'utf8', timeout: 600_000, env: { ...process.env, MARE_READER_REF_DIR: refDir || '', MARE_READER_APP_REF_DIR: appDir || '', MARE_READER_FIRST_FAIL: '1' } });
       const held = /(\d+) proofs held, (\d+) failed/.exec(run.stdout || '');
       if (run.status !== 0 && held && Number(held[2]) > 0) { caught++; console.log(`  ok   caught: ${what} (${(/FAIL ([^\n]+)/.exec(run.stdout) || [])[1]?.slice(0, 90) || ''})`); }
       else console.log(`  FAIL not caught: ${what} (exit ${run.status}${held ? `, ${held[0]}` : ''}${run.stderr ? `; ${String(run.stderr).split('\n')[0].slice(0, 160)}` : ''})`);
@@ -393,4 +406,5 @@ if (CONTROLS) {
 }
 console.log(`\n${passed} proofs held, ${failed} failed`);
 if (refDir && !process.env.MARE_READER_REF_DIR) rmSync(refDir, { recursive: true, force: true });
+if (appDir && !process.env.MARE_READER_APP_REF_DIR) rmSync(appDir, { recursive: true, force: true });
 process.exit(failed || (CONTROLS && caught !== BREAK.length) ? 1 : 0);

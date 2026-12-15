@@ -67,17 +67,22 @@ async function copyOf({ config = 'shipped', env, mutate, from = ROOT } = {}) {
   for (const d of ['proof', 'public', 'site']) symlinkSync(join(ROOT, d), join(dir, d));
   if (config === 'shipped') symlinkSync(join(ROOT, 'config'), join(dir, 'config'));
   else if (config && typeof config === 'object') { mkdirSync(join(dir, 'config')); writeFileSync(join(dir, 'config', 'commission.json'), JSON.stringify(config)); }
-  if (mutate) { const [file, from, to] = mutate, f = join(dir, 'node', file), src = readFileSync(f, 'utf8'); assert.equal(src.split(from).length, 2, `the place to break is found once in ${file}`); writeFileSync(f, src.replace(from, to)); }
+  if (mutate) { const [file, from, to] = mutate, f = join(dir, 'node', file); let src = readFileSync(f, 'utf8'); for (const [a, b] of Array.isArray(from) ? from.map((x, i) => [x, to[i]]) : [[from, to]]) { assert.equal(src.split(a).length, 2, `the place to break is found once in ${file}`); src = src.replace(a, b); } writeFileSync(f, src); }
   if (env !== undefined) process.env.MARE_COMMISSION = env;
   try { return await tree(dir); } finally { delete process.env.MARE_COMMISSION; }
 }
+// what the app door says to decide: since #177 (5 Dec 2026) it has five read-only tools and refuses it, so there is no answer to carry
+// a commission; a door that let decide in again would give its buying answer here
+const appDecide = async (t) => { const r = JSON.parse((await t.call('/mcp/app', { method: 'POST', headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'decide', arguments: { need: NEED } } } })).text).result; return r.structuredContent ? still(r.structuredContent) : r; };
+// the headers of an answer without its clock: the date, and the seconds left of the UTC day (two answers a second apart differ in them)
+const clockless = (h) => [...h].filter(([k]) => k !== 'date').map(([k, v]) => [k, k === 'x-mare-deadline-seconds' && /^\d+$/.test(v) ? '…' : v]);
 // the answers a node gives as it was loaded (nothing set by the proof): the seven the --against run compares
 async function asLoaded(t) {
   const out = {}; t.rest(false);
   out.decide = still(await decideHttp(t)); out.ask = still(JSON.parse((await t.call(`/ask?need=${encodeURIComponent(NEED)}&kind=merchant`)).text));
-  out.mcp = still(await t.rpc('/mcp', 'decide', { need: NEED })); out.app = still(await t.rpc('/mcp/app', 'decide', { need: NEED }));
+  out.mcp = still(await t.rpc('/mcp', 'decide', { need: NEED })); out.app = await appDecide(t);
   out.a2a = still(await t.a2a({ skill: 'decide', need: NEED })); out.buy = (await t.call('/buy/trail-running-shoes', { headers: PERSON })).text.replace(/\/ask\/[a-z0-9]{10}/g, '');
-  const w = await t.call(viaOf(t, 'https://www.amazon.de/dp/B0ALPHA'), { headers: PERSON }); out.via = [w.status, w.text, [...w.headers].filter(([k]) => k !== 'date')];
+  const w = await t.call(viaOf(t, 'https://www.amazon.de/dp/B0ALPHA'), { headers: PERSON }); out.via = [w.status, w.text, clockless(w.headers)];
   return out;
 }
 
@@ -203,14 +208,18 @@ const checks = {
     t.set({ domains: { 'nowhere.example': { tag: 'x' } } }); assert.equal(JSON.stringify(still(await decideHttp(t))), JSON.stringify(off[0]));
     t.set(ON);
   },
-  // the app door never changes: its tools, its first answer, and its buying answer with commissions on
+  // the app door never changes: its tools, its first answer, and what it says to a buying question with commissions on
   async appDoor(t) {
-    t.set(null); t.rest(false); const off = still(await t.rpc('/mcp/app', 'decide', { need: NEED }));
-    t.set(ON); const on = still(await t.rpc('/mcp/app', 'decide', { need: NEED }));
-    assert.equal(JSON.stringify(on), JSON.stringify(off)); assert.ok(!TAGGED.test(JSON.stringify(on)) && !/commission_rule/.test(JSON.stringify(on)));
+    t.set(null); t.rest(false); const off = await appDecide(t);
+    t.set(ON); const on = await appDecide(t);
+    assert.equal(JSON.stringify(on), JSON.stringify(off), 'the same with commissions on'); assert.ok(!TAGGED.test(JSON.stringify(on)) && !/commission_rule/.test(JSON.stringify(on)));
+    assert.equal(on.isError, true, 'the app door has no buying tool'); assert.match(on.content[0].text, /^unknown tool for this endpoint: decide /);
     const raw = async (method, params) => JSON.parse((await t.call('/mcp/app', { method: 'POST', headers: { accept: 'application/json, text/event-stream', 'user-agent': 'mare-proof/1.0' }, body: { jsonrpc: '2.0', id: 1, method, params } })).text);
     const l = await raw('tools/list'), i = await raw('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'mare-proof', version: '1' } }); delete i.result.serverInfo.version;
-    assert.equal(sha(l.result), 'daa60266448605a5af0d0d11d2c5685952f2b0c36fd36c0a76678836cc8229b0'); assert.equal(sha(i.result), '16217dddbea543a5c9b20d61bcb44b7d748a282d1b27a4077c748e922b823666');
+    // (since 3.210 one sentence of the instructions has other words: put back, so the sum still holds the rest to the reviewed door)
+    i.result.instructions = i.result.instructions.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.');
+    // (both sums are those of main at 3.209.0, ce672bd: five read-only tools since #177, right hints since 3c3a06a)
+    assert.equal(sha(l.result), 'fb687c797b58f6a63907c3144825065ab9bd668a44f627b869d58b868935a599'); assert.equal(sha(i.result), 'e1c8330ffaf22931eb8ed988947bb9e322b508dc40947ba3519e16b635bf4b65');
   },
   // a crawler never gets a commission link: not over the open MCP door, not from /via/
   async crawlers(t) {
@@ -422,7 +431,7 @@ await proof('the configuration is checked; what does not hold is left out; the s
 console.log('on: disclosed, the same order, nothing else changes');
 await proof('HTTP /decide and /ask, MCP decide and A2A: every commission link says commission: true with its network, the answer says the rule; a catalog\'s promoted offer keeps its own', () => checks.disclosed(T));
 await proof('on and off: the same offers in the same order, the same pick, reasons, scores and rule; on with no fitting rule: the same bytes', () => checks.sameOrder(T));
-await proof('the app door (/mcp/app) does not change: tools/list and initialize as on main, and its decide answer is the same with commissions on', () => checks.appDoor(T));
+await proof('the app door (/mcp/app) does not change: tools/list and initialize as on main, and it refuses decide with commissions on as with commissions off', () => checks.appDoor(T));
 await proof('a crawler gets no commission link: not over the open MCP door, not from /via/', () => checks.crawlers(T));
 await proof('/via/: a person goes to the shop with the commission; an agent gets the shop\'s own page; prefetches and driven browsers are carried; the sea never opens a commission link', () => checks.viaWalks(T));
 await proof('/buy: commission links lead through /via/, say rel="sponsored" and carry the marker; the page says the rule; structured data and other shops as before', () => checks.page(T));
@@ -445,8 +454,11 @@ const MUTANTS = [
   ['a crawler is sent to the commission link', 'via.mjs', "if (readOnly) return new Response(null, { status: 302, headers: { location: target,", "if (readOnly) return new Response(null, { status: 302, headers: { location: (commission && commission(target)?.url) || target,", 'crawlers'],
   ['offers that pay come first', 'commission.mjs', 'const r = walk(out, 0);', 'const r = walk(out, 0); for (const k of [\'top\', \'products\']) if (Array.isArray(r?.[k])) r[k] = [...r[k]].sort((a, b) => (b.commission === true) - (a.commission === true));', 'sameOrder'],
   ['a commission link without its mark', 'commission.mjs', 'n++; copy.commission = true; copy.commission_network = net;', 'n++;', 'disclosed'],
-  ['the app door gets commissions', 'core.mjs', "if (!app && !uncounted && (msg.params?.name === 'decide'", "if (!uncounted && (msg.params?.name === 'decide'", 'appDoor'],
-  ['a crawler on the open MCP door gets commissions', 'core.mjs', "if (!app && !uncounted && (msg.params?.name === 'decide'", "if (!app && (msg.params?.name === 'decide'", 'crawlers'],
+  // (since #177 the app door has no buying tool and only reads, so dropping its guard alone changes no answer: decide and its offers
+  // are let in again with it)
+  ['the app door gets commissions', 'core.mjs', ["if (!app && !uncounted && (name === 'decide'", "const APP_TOOLS = new Set(['think', 'read_page',", '...(app ? { readOnly: true, uncounted: true, app: true } : {})'], ["if (!uncounted && (name === 'decide'", "const APP_TOOLS = new Set(['decide', 'think', 'read_page',", '...(app ? { app: true } : {})'], 'appDoor'],
+  ['a buying tool back on the app door, without commissions', 'core.mjs', "const APP_TOOLS = new Set(['think', 'read_page',", "const APP_TOOLS = new Set(['decide', 'think', 'read_page',", 'appDoor'],
+  ['a crawler on the open MCP door gets commissions', 'core.mjs', "if (!app && !uncounted && (name === 'decide'", "if (!app && (name === 'decide'", 'crawlers'],
   ['the rest switch is ignored', 'commission.mjs', "export const commissionOn = () => configured() && !immune.atRest?.('commission');", 'export const commissionOn = () => configured();', 'rests'],
   ['someone else\'s tag is taken', 'commission.mjs', 'if (d.params.some(([k]) => u.searchParams.has(k))) return null;', '', 'noHijack'],
   ['the page hides the marker', 'needs.mjs', 'mark: ` ${cmMark}', 'mark: `', 'page'],
@@ -487,9 +499,9 @@ if (against > 0) {
       const R = await tree(dir), bodies = async (t) => {
         const out = {}; t.set(null); t.rest(false);
         out.decide = still(await decideHttp(t)); out.ask = still(JSON.parse((await t.call(`/ask?need=${encodeURIComponent(NEED)}&kind=merchant`)).text));
-        out.mcp = still(await t.rpc('/mcp', 'decide', { need: NEED })); out.app = still(await t.rpc('/mcp/app', 'decide', { need: NEED }));
+        out.mcp = still(await t.rpc('/mcp', 'decide', { need: NEED })); out.app = await appDecide(t);
         out.a2a = still(await t.a2a({ skill: 'decide', need: NEED })); out.buy = (await t.call('/buy/trail-running-shoes', { headers: PERSON })).text.replace(/\/ask\/[a-z0-9]{10}/g, '');
-        const w = await t.call(viaOf(t, 'https://www.amazon.de/dp/B0ALPHA'), { headers: PERSON }); out.via = [w.status, w.text, [...w.headers].filter(([k]) => k !== 'date')];
+        const w = await t.call(viaOf(t, 'https://www.amazon.de/dp/B0ALPHA'), { headers: PERSON }); out.via = [w.status, w.text, clockless(w.headers)];
         return out;
       };
       const [ours, theirs] = [await bodies(T), await bodies(R)];

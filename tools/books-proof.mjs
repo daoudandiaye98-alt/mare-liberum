@@ -26,9 +26,11 @@
 //   MARE_BOOKS_REF=<ref>      the tree the public answers are compared with (default origin/main of the night, 2d6ca74; in a release
 //                            that carries other changes too, the tree of that release without this branch)
 //   MARE_BOOKS_REF_DIR=<dir>  that tree already extracted (the controls hand it on; no git in their copies)
+//   MARE_BOOKS_REVIEWED_REF=<ref>, MARE_BOOKS_REVIEWED_REF_DIR=<dir>   the same for the reviewed state of main, to which the app door
+//                            and the pages changed on purpose since are held (default ce672bd: 3.209.0)
 import { NEXT_FRONT } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -695,12 +697,23 @@ async function nodeOf(rootDir, extra = {}) {
 // the merge of night/books): the public answers of this release are compared with it
 // since the reader credit came into 3.40.0 too, the tree without the books is 5ffbdeb with the credit merged (branch ref/3.40-no-books)
 const REF = process.env.MARE_BOOKS_REF || '387fd38364403917fe5003946b1370ffad1702a7';
-const refDir = (() => {
-  const given = process.env.MARE_BOOKS_REF_DIR; if (given && existsSync(join(given, 'node/core.mjs'))) return given;
+// what changed on purpose since is held to the reviewed state of main as well: the app door (five read-only tools since #177 of 5 Dec 2026,
+// its hints since 3c3a06a), the frame of every page (the sea chart, 3.197.0), the fix kit in the price and legal texts (3.152.0), the
+// returning callers in /open.json and the privacy notice (3.195) and the session ids in /open.json (3.161)
+const REVIEWED_REF = process.env.MARE_BOOKS_REVIEWED_REF || 'ce672bd54da14a3d9defe79f8c566c1bd570da6c';
+// (the run of the engine bench is a measurement of its day, held by tools/engine-proof.mjs: an extracted tree shows the run of this tree,
+// with the ratios tools/engine-bench.mjs --ratio writes from it)
+const BENCH_BLOCK = /\/\/ <bench:engine>[\s\S]*?\/\/ <\/bench:engine>/, engineOf = (d) => readFileSync(join(d, 'node/engine.mjs'), 'utf8');
+const treeOf = (given, ref) => {
+  if (given && existsSync(join(given, 'node/core.mjs'))) return given;
   const d = mkdtempSync(join(tmpdir(), 'mare-books-ref-'));
-  const r = spawnSync('sh', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', 'sh', ROOT, REF, d], { encoding: 'utf8' });
-  return r.status === 0 && existsSync(join(d, 'node/core.mjs')) ? d : null;
-})();
+  const r = spawnSync('sh', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', 'sh', ROOT, ref, d], { encoding: 'utf8' });
+  if (r.status !== 0 || !existsSync(join(d, 'node/core.mjs'))) return null;
+  for (const f of readdirSync(join(ROOT, 'proof')).filter((x) => /^engine-\d{4}-\d{2}-\d{2}\.json$/.test(x))) cpSync(join(ROOT, 'proof', f), join(d, 'proof', f));
+  writeFileSync(join(d, 'node/engine.mjs'), engineOf(d).replace(BENCH_BLOCK, () => BENCH_BLOCK.exec(engineOf(ROOT))[0]));
+  return d;
+};
+const refDir = treeOf(process.env.MARE_BOOKS_REF_DIR, REF), reviewedDir = treeOf(process.env.MARE_BOOKS_REVIEWED_REF_DIR, REVIEWED_REF);
 setNow('2026-11-23T02:00:00.000Z');
 const ON = await nodeOf(ROOT);
 let THEIRS = null;
@@ -801,6 +814,8 @@ await proof('the facilitator is asked whether it is there only when no payment a
 const MINE = await nodeOf(ROOT); for (const k of ON.kv.keys('books:')) await MINE.kv.set(k, await ON.kv.get(k), 86400);
 THEIRS = refDir ? await nodeOf(refDir) : null;
 console.log(`nodes: this tree ${MINE.version}, ${REF.slice(0, 7)} ${THEIRS?.version || 'NOT FOUND (no git tree): the comparisons with it fail'}`);
+// the same once more for the reviewed state of main: a second twin with the books of ON, and that tree without any
+const TWIN = await nodeOf(ROOT), REVIEWED = reviewedDir ? await nodeOf(reviewedDir) : null; for (const k of ON.kv.keys('books:')) await TWIN.kv.set(k, await ON.kv.get(k), 86400);
 await proof('/status.json gains counts: numbers only (and the day), no address, no transaction, no sum; the rest of it as on origin/main', async () => {
   later(61); const ours = await ON.call('/status.json'); assert.equal(ours.status, 200);
   const c = ours.j.counts; assert.ok(c && typeof c === 'object');
@@ -838,6 +853,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\nThe line for a person on \/earn \(since 3\.206\)[^\n]*/g, '')
   // (and the line for a person in the data of an entry of 3.207, proven by tools/forperson-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe line for a person in the data of an entry \(since 3\.207\)[^\n]*/g, '')
+  // (and the deal check without a dead end of 3.210, proven by tools/dealnext-proof.mjs: its line in llms.txt; cut first)
+  .replace(/\nThe deal check without a dead end \(since 3\.210\)[^\n]*/g, '')
   // (and the kinds of page of the arrivals of 3.204, proven by tools/arrivals-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nArrivals by kind of page \(since 3\.204\)[^\n]*/g, '')
   // (and the official text of EU law of 3.186.2, proven by tools/firstanswer-proof.mjs: its line in llms.txt; cut first)
@@ -1028,21 +1045,32 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\n<p id="seat">[\s\S]*?<\/p>/g, '')
   .replace(/\n<p>\(\d+\) (?:The seat for an agent|Der Sitz für einen Agenten|Paths for a key|Pfade für einen Schlüssel)[\s\S]*?<\/p>/g, '')
   .replace(/\n<h2 id="sitz">[\s\S]*?(?=\n<h2 id="zoll">)/g, '');
-// (and the version each tree names: a release bumps it, the answers stay the same)
-const vers = (t, v) => (v ? t.replaceAll(v, '<version>') : t);
-const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = vers(since0(a.text.replace(NEXT_FRONT, '')), MINE.version), y = vers(since0(b.text), THEIRS.version); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
+// (since 3.197.0, the sea chart) the frame of every page is another one: the dive plan, the way on and the foot are set apart beside the
+// tree without the books, and held to the reviewed state with the rest of the page
+const noFrame = (t) => t.replace(/<div class="plan" id="plan" popover>[\s\S]*?<\/nav><\/div>/, '<plan>').replace(/<a class="next" [\s\S]*?<\/a>/, '<next>').replace(/<footer id="foot">[\s\S]*?<\/footer>/, '<foot>');
+// (and the version each tree names: a release bumps it, the answers stay the same; the node the bench ran on may be this very version)
+const vers = (t, v) => { const s = t.replace(/(on a local node of Mare Liberum )\d+\.\d+\.\d+/g, '$1<bench>'); return v ? s.replaceAll(v, '<version>') : s; };
+const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = noFrame(vers(since0(a.text.replace(NEXT_FRONT, '')), MINE.version)), y = noFrame(vers(since0(b.text), THEIRS.version)); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
 // (3.103) the cost headers (x-mare-*) are new on the reader and the MCP doors, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => [...h.entries()].filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]).sort();
-await proof('/mcp/app byte for byte as on origin/main: initialize, tools/list and a tools/call', async () => {
-  assert.ok(THEIRS, 'origin/main as a tree');
+// the new paragraphs of 3.210 in the privacy notice; the ones after them count on, so the numbers of a section are set apart with them
+const PULLED = { de: /\n<p>\(\d+\) Abholen von Neuigkeiten \([\s\S]*?<\/p>/, en: /\n<p>\(\d+\) Fetching news \([\s\S]*?<\/p>/ };
+const privacyOld = (t) => (/<h1>(?:Datenschutzerklärung|Privacy)/.test(t) ? t.replace(PULLED.de, '').replace(PULLED.en, '').replace(/\n<p>\(\d+\) Returning callers \(since 3\.195\): [^<]*<\/p>/, '').replace(/\n<p>\(\d+\) /g, '\n<p>(n) ') : t);
+// against the reviewed state only the start of the node, the list of releases and the version are told apart
+// (and the pulls of the day of 3.210 in /open.json, a block of their own, proven by tools/pull-proof.mjs: cut first)
+// (and, since 3.210, one sentence of the app door's instructions in other words: put back, so the rest is compared byte for byte)
+const steady = (t, v) => vers(privacyOld(t).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(/\n"pull":\{\n"door":"[^"]*\/pull",[\s\S]*?\n\},(?=\n"arrivals":)/, '').replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"').replace(/"releases":\[[\s\S]*?\n\]/, '"releases":[<releases>]'), v);
+const asReviewed = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = steady(a.text, TWIN.version), y = steady(b.text, REVIEWED.version); assert.ok(x === y, `${what} (${REVIEWED_REF.slice(0, 7)}): body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
+await proof('/mcp/app byte for byte as in the reviewed state of main: initialize, tools/list and a tools/call', async () => {
+  assert.ok(REVIEWED, 'the reviewed state as a tree');
   for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'books-proof', version: '1' } }], ['tools/list', null], ['tools/call', { name: 'think', arguments: { task: 'find a harbour pilot in Hamburg' } }]]) {
-    sameText(await MINE.rpc('/mcp/app', m, p), await THEIRS.rpc('/mcp/app', m, p), `/mcp/app ${m}`);
+    asReviewed(await TWIN.rpc('/mcp/app', m, p), await REVIEWED.rpc('/mcp/app', m, p), `/mcp/app ${m}`);
   }
 });
 await proof('every other public answer as on origin/main (the pages, the data, /mcp tools/list, the operator\'s declarations door); the privacy notice apart only by its new sentences', async () => {
   assert.ok(THEIRS, 'origin/main as a tree');
-  for (const p of ['/', '/llms.txt', '/status', '/transparency', '/treasury', '/pricing', '/terms', '/de/agb', '/de/preise', '/de/widerruf', '/engine', '/fair', '/open.json', '/job', '/operator/declarations', '/operator/ledger']) {
-    sameText(await MINE.call(p, { accept: p.endsWith('.json') ? 'application/json' : 'text/html' }), await THEIRS.call(p, { accept: p.endsWith('.json') ? 'application/json' : 'text/html' }), p);
+  for (const p of ['/', '/llms.txt', '/status', '/transparency', '/treasury', '/de/widerruf', '/engine', '/fair', '/job', '/operator/declarations', '/operator/ledger']) {
+    sameText(await MINE.call(p, { accept: 'text/html' }), await THEIRS.call(p, { accept: 'text/html' }), p);
   }
   // (/operator itself is the operator's page since night/operator, proven by tools/operator-proof.mjs: new here, no door there)
   { const a = await MINE.call('/operator', { accept: 'text/html' }), b = await THEIRS.call('/operator', { accept: 'text/html' }); assert.equal(b.status, 404, '/operator on origin/main'); assert.equal(a.status, 200, '/operator here'); assert.equal(a.headers.get('cache-control'), 'no-store'); assert.match(a.headers.get('x-robots-tag') || '', /noindex/); }
@@ -1055,12 +1083,21 @@ await proof('every other public answer as on origin/main (the pages, the data, /
     assert.ok(tools(ma).some((x) => x.name === 'seat'), '/mcp tools/list: seat');
     assert.deepEqual(bare(tools(ma).filter((x) => x.name !== 'seat')), bare(tools(tb)), '/mcp tools/list: names, schemas and annotations');
   }
-  const NEW = { '/de/datenschutz': [/\n<p>\(7\) Das Kassenbuch aus der Blockchain: [^<]*<\/p>/, /<tr><td>Kassenbuch aus der Blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Leser-Guthaben mit Karte oder Link [\s\S]*?<\/p>/, /\n<p>\(5\) Leser-Guthaben für Betreiber [\s\S]*?<\/p>/, /\n<p>\(\d+\) Offene Bedarfe \(seit 3\.124\): [^<]*<\/p>/, /\n<p>\(\d+\) Publisher-Zahlen \(seit 3\.125\): [^<]*<\/p>/, /\n<p>\(\d+\) tide\.txt \(seit 3\.137\): [^<]*<\/p>/], '/privacy': [/\n<p>\(7\) The cash book from the blockchain: [^<]*<\/p>/, /<tr><td>Cash book from the blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Reader credit by card or Link [\s\S]*?<\/p>/, /\n<p>\(5\) Reader credit for operators [\s\S]*?<\/p>/, /\n<p>\(\d+\) Open needs \(since 3\.124\): [^<]*<\/p>/, /\n<p>\(\d+\) Publisher numbers \(since 3\.125\): [^<]*<\/p>/, /\n<p>\(\d+\) tide\.txt \(since 3\.137\): [^<]*<\/p>/] };
+  // (and the fix kit of 3.152.0, proven by tools/fixkit-proof.mjs, and the returning callers of 3.195, proven by tools/returning-proof.mjs:
+  // the German notice gives the latter a paragraph (6) of their own, which moves the next one on by one; the English one has none yet)
+  // (since 3.210) the pull, and in English the paragraph on returning callers the German page has had since 3.195
+  const NEW = { '/de/datenschutz': [/\n<p>\(7\) Das Kassenbuch aus der Blockchain: [^<]*<\/p>/, /<tr><td>Kassenbuch aus der Blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Leser-Guthaben mit Karte oder Link [\s\S]*?<\/p>/, /\n<p>\(5\) Leser-Guthaben für Betreiber [\s\S]*?<\/p>/, /\n<p>\(\d+\) Offene Bedarfe \(seit 3\.124\): [^<]*<\/p>/, /\n<p>\(\d+\) Publisher-Zahlen \(seit 3\.125\): [^<]*<\/p>/, /\n<p>\(\d+\) tide\.txt \(seit 3\.137\): [^<]*<\/p>/, /\n<p>\(6\) Fix-Paket \([\s\S]*?<\/p>/, /\n<p>\(6\) Wiederkehrende Aufrufer \(seit 3\.195\): [^<]*<\/p>/, PULLED.de], '/privacy': [/\n<p>\(7\) The cash book from the blockchain: [^<]*<\/p>/, /<tr><td>Cash book from the blockchain[^\n]*<\/tr>\n/, /\n<p>\(4\) Reader credit by card or Link [\s\S]*?<\/p>/, /\n<p>\(5\) Reader credit for operators [\s\S]*?<\/p>/, /\n<p>\(\d+\) Open needs \(since 3\.124\): [^<]*<\/p>/, /\n<p>\(\d+\) Publisher numbers \(since 3\.125\): [^<]*<\/p>/, /\n<p>\(\d+\) tide\.txt \(since 3\.137\): [^<]*<\/p>/, /\n<p>\(6\) Fix kit \([\s\S]*?<\/p>/, /\n<p>\(\d+\) Returning callers \(since 3\.195\): [^<]*<\/p>/, PULLED.en] };
   for (const [p, cut] of Object.entries(NEW)) {
     const a = await MINE.call(p, { accept: 'text/html' }), b = await THEIRS.call(p, { accept: 'text/html' });
-    let t = a.text; for (const re of cut) { assert.ok(re.test(t), `${p}: ${re}`); t = t.replace(re, ''); }
-    assert.equal(since0(vers(t, MINE.version)), since0(vers(b.text, THEIRS.version)), `${p}: only the new sentences differ`);
+    let t = a.text.replace('<p>(8) Die Hashwerte', '<p>(6) Die Hashwerte').replace('<p>(8) The hashes', '<p>(6) The hashes'); for (const re of cut) { assert.ok(re.test(t), `${p}: ${re}`); t = t.replace(re, ''); }
+    assert.equal(noFrame(since0(vers(t, MINE.version))), noFrame(since0(vers(b.text, THEIRS.version))), `${p}: only the new sentences differ`);
     const am = await MINE.call(`${p}.md`, { accept: 'text/markdown' }), bm = await THEIRS.call(`${p}.md`, { accept: 'text/markdown' }); assert.notEqual(am.text, bm.text); assert.ok(am.text.length > bm.text.length);
+  }
+});
+await proof('the pages changed on purpose since the tree without the books (their frame, or their own words) are byte for byte those of the reviewed state of main, with the books in this node and none in that one', async () => {
+  assert.ok(REVIEWED, 'the reviewed state as a tree');
+  for (const p of ['/status', '/transparency', '/pricing', '/terms', '/de/agb', '/de/preise', '/de/widerruf', '/engine', '/fair', '/open.json', '/de/datenschutz', '/privacy']) {
+    const o = { accept: p.endsWith('.json') ? 'application/json' : 'text/html' }, a = await TWIN.call(p, o); assert.equal(a.status, 200, p); asReviewed(a, await REVIEWED.call(p, o), p);
   }
 });
 await proof('the privacy notice says it, in German and in English: what is kept, the purpose, Art. 6 Abs. 1 lit. c DSGVO with § 147 AO, the period of BOOKS_RETAIN and that the addresses come from the public chain', async () => {
@@ -1167,7 +1204,7 @@ if (CONTROLS) {
       const src = readFileSync(join(t, f), 'utf8');
       if (!src.includes(from)) { console.log(`  FAIL control "${what}": the line to break is gone from ${f}; the control needs updating`); continue; }
       writeFileSync(join(t, f), src.replace(from, to));
-      const run = spawnSync(process.execPath, ['tools/books-proof.mjs', '--no-controls'], { cwd: t, encoding: 'utf8', timeout: 600_000, env: { ...process.env, MARE_BOOKS_REF_DIR: refDir || '', MARE_BOOKS_FIRST_FAIL: '1' } });
+      const run = spawnSync(process.execPath, ['tools/books-proof.mjs', '--no-controls'], { cwd: t, encoding: 'utf8', timeout: 600_000, env: { ...process.env, MARE_BOOKS_REF_DIR: refDir || '', MARE_BOOKS_REVIEWED_REF_DIR: reviewedDir || '', MARE_BOOKS_FIRST_FAIL: '1' } });
       const held = /(\d+) proofs held, (\d+) failed/.exec(run.stdout || '');
       if (run.status !== 0 && held && Number(held[2]) > 0) { caught++; console.log(`  ok   caught: ${what} (${held[2]} ${held[2] === '1' ? 'proof' : 'proofs'} failed)`); }
       else console.log(`  FAIL not caught: ${what} (exit ${run.status}${held ? `, ${held[0]}` : ''}${run.stderr ? `; ${String(run.stderr).split('\n')[0].slice(0, 160)}` : ''})`);
@@ -1176,4 +1213,5 @@ if (CONTROLS) {
   console.log(`${caught} of ${BREAK.length} controls caught`);
 }
 if (refDir && !process.env.MARE_BOOKS_REF_DIR) rmSync(refDir, { recursive: true, force: true });
+if (reviewedDir && !process.env.MARE_BOOKS_REVIEWED_REF_DIR) rmSync(reviewedDir, { recursive: true, force: true });
 process.exit(failed || (CONTROLS && caught !== BREAK.length) ? 1 : 0);
