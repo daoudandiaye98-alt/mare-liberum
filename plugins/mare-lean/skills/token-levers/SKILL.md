@@ -29,7 +29,7 @@ What you leave out is gone, so name every field you need. A field that is not th
 
 ## The lean door
 
-`https://mareliberum.dev/mcp/lean` lists 4 tools: read_page, think, find_tools and call_tool. find_tools finds any of the 55 tools of the open door by what you need, call_tool calls it with the same answers. Its tool list measured 631 tokens instead of 9,695 for the open door (o200k_base, 2026-11-25). It spares the most in clients that load every tool definition on each turn; Claude Code defers tool definitions already, so there the gain is small.
+`https://mareliberum.dev/mcp/lean` lists 4 tools: read_page, think, find_tools and call_tool. find_tools finds any of the 56 tools of the open door by what you need, call_tool calls it with the same answers. Its tool list measured 625 tokens instead of 9,785 for the open door (o200k_base, 2026-12-15). It spares the most in clients that load every tool definition on each turn; Claude Code defers tool definitions already, so there the gain is small.
 
 ## /compress is for programs, not for you
 

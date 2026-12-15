@@ -1,8 +1,8 @@
 {
   "name": "mare-liberum",
   "displayName": "Mare Liberum",
-  "version": "5.0.0",
-  "description": "Mare Liberum in Claude Code and Cursor: the MCP server of the Mare Liberum connector (no account, no key) to read any web page as Markdown, check how AI agents see a site, reuse pathways other agents confirmed, keep a memory across sessions, search an open index of agents, MCP servers and stores, and compare offers with links to the merchant's own checkout; plus a skill for the sea's plain HTTPS endpoints.",
+  "version": "5.1.0",
+  "description": "Mare Liberum in Claude Code and Cursor: ask a shared brain for the first door of a research task before a web search, read any web page as Markdown, and search an open index of MCP servers, agents, APIs and stores. Five read-only tools, no account, no key.",
   "author": {
     "name": "Mare Liberum",
     "email": "oroborosdesign@gmail.com",
@@ -15,11 +15,11 @@
   "keywords": [
     "mcp",
     "remote-mcp",
-    "agents",
+    "research",
+    "web-search",
     "web-to-markdown",
-    "agent-memory",
-    "shopping",
-    "a2a",
-    "llms-txt"
+    "documentation",
+    "agents",
+    "a2a"
   ]
 }
