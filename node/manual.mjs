@@ -102,7 +102,9 @@ export function createDocs({ get = grab, now = () => Date.now() } = {}) {
   const load = async (url, max) => {
     const d = new Date(now()).toISOString().slice(0, 10); if (d !== day) { day = d; used = 0; }
     if (flight >= DOCS.flight || used >= DOCS.perDay) return { busy: true };
-    flight++; used++; try { const r = await get(url, { max, ms: 12000, ua: DOCS.ua }); return r?.status === 200 && r.body ? r : { status: r?.status || 0 }; } finally { flight--; }
+    flight++; used++; try {
+      // (since 3.214) the files answer in half a second or hang: a call that hangs is let go after four seconds and made once more
+      let r = await get(url, { max, ms: 4000, ua: DOCS.ua }); if (!r?.status) r = await get(url, { max, ms: 7000, ua: DOCS.ua }); return r?.status === 200 && r.body ? r : { status: r?.status || 0 }; } finally { flight--; }
   };
   // the newest version of every documentation (the list names it first), once a day; two callers at once read it once
   const once = (k, f) => { if (!waiting.has(k)) waiting.set(k, f().finally(() => waiting.delete(k))); return waiting.get(k); };
