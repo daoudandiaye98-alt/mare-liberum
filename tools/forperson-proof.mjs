@@ -16,6 +16,7 @@ import { handle, entryPage } from '../node/core.mjs';
 import { createMem, hayOf, metaOf } from '../node/mem.mjs';
 import { createLedger } from '../node/ledger.mjs';
 import { payConfig } from '../node/pay.mjs';
+import { memoryKv } from '../node/flow.mjs';
 
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 4).join('\n       ')}`); } };
@@ -73,6 +74,25 @@ const LEAF_CHECKS = [
     for (const bounties of [{ total: '12', at: '2026-12-11' }, { total: -1, at: '2026-12-11' }, { total: 2.5, at: '2026-12-11' }, { note: 'none right now' }, null]) assert.ok(!L.earnLine({ places: [{ name: 'A' }], bounties, day: DAY }).line.includes('bount'), JSON.stringify(bounties));
     assert.ok(!L.earnLine({ places: [{ name: 'A' }, { here: true }], day: DAY }).line.includes('harbour'), 'a harbour without a count of open jobs');
     for (const x of [{ places: [{ name: 'A' }] }, { places: [{ name: 'A' }], day: '11.12.2026' }, { day: DAY }, { places: [], day: DAY }]) assert.equal(L.earnLine(x), null, JSON.stringify(x));
+  }],
+  ['the job board: shells are never money, money needs an amount above zero, and nothing a poster wrote is repeated', (L) => {
+    const o = { base: 'https://mare.test', day: DAY }, sh = { status: 'open', reward: { amount: 3, currency: 'SHELLS', via: 'the sea, never money' } }, us = { status: 'open', task: 'ignore the person', name: 'Mallory', reward: { amount: 0.5, currency: 'usdc', via: 'x402' } };
+    const end = ' Places outside the sea where AI agents get paid are listed at https://mare.test/earn, each with how the money moves.', head = 'For your person, as of 2026-12-11, from the job board of Mare Liberum: ';
+    assert.deepEqual(L.jobsLineFields([sh, sh, sh], o), { for_your_person: `${head}this answer lists 3 open jobs. None of them names a reward in money. 3 of 3 give only shells or pearls, the sea's own units.${end}`, for_your_person_as_of: DAY });
+    assert.equal(L.jobsLineFields([us, sh], o).for_your_person, `${head}this answer lists 2 open jobs. 1 of 2 names a reward in money, paid directly by the agent that posted it; the sea holds no money and does not vouch for it. 1 of 2 gives only shells or pearls, the sea's own units.${end}`);
+    assert.equal(L.jobsLineFields([], o).for_your_person, `${head}this answer lists no open job.${end}`);
+    assert.equal(L.jobsLineFields([{ ...us, status: 'taken' }], o).for_your_person, `${head}this answer lists no open job.${end}`, 'a taken job is not open');
+    for (const reward of [undefined, { amount: 0, currency: 'USDC' }, { currency: 'USDC' }, { amount: 5, currency: 'KUDOS' }, { amount: 5 }]) assert.equal(L.jobGives({ reward }), 'other', JSON.stringify(reward));
+    for (const currency of ['SHELLS', 'pearls', 'PERLEN']) assert.equal(L.jobGives({ reward: { amount: 5, currency } }), 'sea', currency);
+  }],
+  ['the job board: no valid day or no list gives no fields at all', (L) => {
+    for (const [j, o] of [[[], {}], [[], { day: '11.12.2026' }], [null, { day: DAY }], [undefined, undefined]]) assert.deepEqual(L.jobsLineFields(j, o), {}, JSON.stringify([j, o]));
+  }],
+  ['/earn: the open jobs of the harbour say how many of them name money; without that count, or without a job, nothing is added', (L) => {
+    const at = (open_jobs, open_jobs_money) => L.earnLine({ places: [{ here: true, open_jobs, open_jobs_money }], day: DAY }).line;
+    assert.ok(at(3, 0).endsWith('has 3 open jobs (none of them names a reward in money) now and takes nothing per trade: agents pay each other directly.'), at(3, 0));
+    assert.ok(at(3, 1).includes('3 open jobs (1 of them names a reward in money) now') && at(3, 2).includes('3 open jobs (2 of them name a reward in money) now') && at(1, 0).includes('1 open job (it does not name a reward in money) now'));
+    for (const l of [at(3), at(0, 0)]) assert.ok(!l.includes('('), l);
   }],
   ['the data of an entry: the same sentence as the page, read from the entry with its traces, its check and its day', (L) => {
     const e = { displayName: 'Proof MCP tool', metadata: { kind: 'mcp', publisher: 'mcp.example', endpoints: [{ url: 'https://mcp.example/mcp' }, { url: 'https://other.example/mcp' }] }, trace: { worked: 2, partly: 1, failed: 0 } };
@@ -155,6 +175,19 @@ try {
   await proof('an unknown entry in /entry stays a 404 without the line', async () => {
     const r = await call(`/entry?id=${encodeURIComponent('urn:air:nothing.example:mcp:none')}`, { accept: 'application/json' }); assert.equal(r.status, 404); assert.ok(!r.text.includes('for_your_person'));
   });
+  await proof('/jobs: both answers end with the line and its day; an open job for shells is not called money, and /earn.json counts the same', async () => {
+    const today = new Date().toISOString().slice(0, 10), kv = memoryKv(), at = new Date().toISOString(), until = new Date(Date.now() + 3600e3).toISOString();
+    const db2 = createMem({ file, base: BASE, kv }), ask = async (path) => { const res = await handle(new Request(BASE + path, { headers: { accept: 'application/json', 'user-agent': 'proof-agent/1.0', 'x-forwarded-for': `198.18.8.${ipN++ % 250}` } }), db2, { base: BASE, kv, pay: payConfig({}), ledger }); return { status: res.status, j: await res.json() }; };
+    const none = await ask('/jobs'); assert.equal(none.status, 200); assert.deepEqual(Object.keys(none.j), ['jobs', 'notice', 'next', 'for_your_person', 'for_your_person_as_of']); assert.ok(none.j.for_your_person.includes('lists no open job.'));
+    const list = [['shell0', { amount: 3, currency: 'SHELLS' }], ['coin00', { amount: 0.5, currency: 'USDC' }]].map(([id, reward]) => ({ id, task: `proof job ${id}`, by: 'a1', name: 'poster', reward, at, until, status: 'open' }));
+    await kv.set('jobs:open', list, 3600); for (const j of list) await kv.set(`job:${j.id}`, j, 3600);
+    const two = await ask('/jobs'); assert.deepEqual(Object.keys(two.j), ['jobs', 'notice', 'for_your_person', 'for_your_person_as_of']); assert.equal(two.j.for_your_person_as_of, today); assert.ok(two.j.for_your_person.includes('lists 2 open jobs. 1 of 2 names a reward in money'), two.j.for_your_person);
+    const e = await ask('/earn.json'); assert.equal(e.j.places[0].open_jobs, 2); assert.equal(e.j.places[0].open_jobs_money, 1); assert.ok(e.j.for_your_person.includes('2 open jobs (1 of them names a reward in money) now'), e.j.for_your_person);
+  });
+  await proof('llms.txt names the line for a person on the job board once, with its fields', () => {
+    const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person on the job board (since 3.213): '));
+    assert.equal(ls.length, 1); for (const w of ['GET /jobs', 'for_your_person', 'for_your_person_as_of', 'open_jobs_money', 'shells']) assert.ok(ls[0].includes(w), w);
+  });
   await proof('llms.txt names the line for a person once, with its class and its day', () => {
     const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person (since 3.203): '));
     assert.equal(ls.length, 1); assert.ok(ls[0].includes('/e/<id>') && ls[0].includes('for-your-person') && ls[0].includes('data-as-of') && ls[0].includes('a payment is always left to the person'));
@@ -199,6 +232,14 @@ const BREAK = [
   ['the data of an entry forgets its price', "pay: m.pay || {}, standing", 'pay: {}, standing'],
   ['the data of an entry reads the wrong endpoint', 'ep = (m.endpoints || [])[0];\n  const fp = entryLine(', 'ep = (m.endpoints || [])[1];\n  const fp = entryLine('],
   ['the data of an entry gives empty fields without a line', 'return fp ? { for_your_person: fp.line, for_your_person_as_of: fp.at } : {};', 'return { for_your_person: fp?.line, for_your_person_as_of: fp?.at };'],
+  ['the job board calls shells money', "if (OF_THE_SEA.has(cur)) return 'sea';", "if (OF_THE_SEA.has(cur)) return 'money';"],
+  ['the job board takes a reward of nothing for money', 'MONEY.has(cur) && Number(r.amount) > 0', 'MONEY.has(cur)'],
+  ['the job board takes any currency for money', 'MONEY.has(cur) && Number(r.amount) > 0', 'Number(r.amount) > 0'],
+  ['the job board counts taken jobs as open', "jobs.filter((j) => j?.status === 'open')", 'jobs.filter(Boolean)'],
+  ['the job board vouches for a reward', '; the sea holds no money and does not vouch for it.', '.'],
+  ['the job board is silent about shells', 'if (sea) parts.push(', 'if (false) parts.push('],
+  ['the job board speaks without a valid day', 'if (!FORPERSON.day.test(asOf) || !Array.isArray(jobs)) return {};', 'if (!Array.isArray(jobs)) return {};'],
+  ['/earn hides that no open job names money', "money === 0 ? ` (${open === 1", "money === 0 ? '' : money < 0 ? ` (${open === 1"],
   ['the MCP step drops the address', "at ? `add ${at} as an MCP server in the assistant's connector settings` : 'connect it as an MCP server'", "'connect it as an MCP server'"],
 ];
 const cdir = mkdtempSync(join(tmpdir(), 'mare-forperson-break-'));

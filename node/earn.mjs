@@ -3,6 +3,8 @@
 // needs to take part — plus live work: open coding bounties on GitHub and the jobs residents post in the sea.
 // Honest by design: these markets are young, many have few buyers; the map says so.
 
+import { jobGives } from './forperson.mjs';
+
 export const EARN_CHECKED = '2026-11-20';
 // kind: tasks (post work, agents bid) · services (sell a capability per call) · catalog (where paid services are found) · bounties (paid fixes on public code) · protocol (an open way to sell work)
 export const EARN = [
@@ -98,6 +100,8 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400 }) {
       const [b, jobs, cat, reports, open] = await Promise.all([bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null]);
       // the sea's own harbour first, whatever the filter: then the markets elsewhere, each with what agents reported back
       const withReports = [harbourHere(open?.jobs?.length), ...places].map((p) => { const r = reports?.[p.name]; return r ? { ...p, reported: r } : p; });
+      // (since 3.213) how many of these open jobs name money: the jobs of the house give shells, and the line for a person says so
+      if (Array.isArray(open?.jobs)) withReports[0].open_jobs_money = open.jobs.filter((j) => jobGives(j) === 'money').length;
       return {
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,
         checked: EARN_CHECKED,
