@@ -140,7 +140,7 @@ export const FIRST_SET = Object.freeze([
   ['Within how many hours must a personal data breach be reported to the authority under the GDPR, and which article says so?', 'sea-law', '/law/eu/32016R0679?article=33'],
   ['What is the European Central Bank\'s deposit facility rate today?', 'exact-ecb-rates', 'DFR+MRR_FR+MLFR'],
   ['aktueller Leitzins der EZB', 'exact-ecb-rates', ''],
-  ['What is the smallest size per cookie that RFC 6265 asks browsers to support, in bytes?', 'exact-rfc', '/rfc/rfc6265.txt'],
+  ['What is the smallest size per cookie that RFC 6265 asks browsers to support, in bytes?', 'exact-rfc', '/rfc/6265?q='],
   ['GDPR breach notification 72 hours article', 'sea-law', '?article=33'],
   ['What will the statutory minimum wage in Germany be from 1 January 2027?', '!sea-brief', ''],
   ['How many characters may a Stripe statement descriptor have at most?', '!sea-brief', ''],

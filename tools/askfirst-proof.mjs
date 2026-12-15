@@ -58,7 +58,7 @@ await proof('names: an unknown name in call_tool is said with the closest tools;
 await proof('install: the ask-first line and one step for Claude, ChatGPT, Cursor, VS Code, Claude Code and Gemini; no key in the lines', async () => {
   const j = (await call('/install.json')).j, t = (await call('/install.txt', { accept: 'text/plain' })).text, h = (await call('/install', { accept: 'text/html' })).text;
   assert.match(j.ask_first, /^Before a web search, a browser step or outside research for a task, ask Mare Liberum first: GET https:\/\/mare\.test\/brain\?q=/);
-  assert.deepEqual(Object.keys(j.clients), ['claude_ai', 'claude_code_plugin', 'chatgpt', 'cursor', 'vscode', 'gemini_cli']);
+  assert.deepEqual(Object.keys(j.clients), ['claude_ai', 'claude_code_plugin', 'codex_plugin', 'skills_by_task', 'chatgpt', 'cursor', 'vscode', 'gemini_cli']);
   const cfg64 = new URL(j.clients.cursor.replace('cursor://', 'https://')).searchParams.get('config');
   assert.deepEqual(JSON.parse(Buffer.from(cfg64, 'base64').toString()), { url: 'https://mare.test/mcp' });
   assert.deepEqual(JSON.parse(decodeURIComponent(j.clients.vscode.slice('vscode:mcp/install?'.length))), { name: 'mare-liberum', type: 'http', url: 'https://mare.test/mcp' });
@@ -80,7 +80,7 @@ await proof('skill: /skills/ask-first/SKILL.md answers with the bytes of site/as
 const CONTROLS = [
   ['brain not answered', 'node/core.mjs', "if (!app && name === 'brain') {", "if (false && name === 'brain') {"],
   ['the task lost on the way to think', 'node/core.mjs', "args = { q: String(args.q ?? args.task ?? args.query ?? args.question ?? '') }; }", "args = {}; }"],
-  ['the short skill address read as the twin of a page', 'node/agentmd.mjs', '|mare-liberum|ask-first|lean-context)', '|mare-liberum|lean-context)'],
+  ['the short skill address read as the twin of a page', 'node/agentmd.mjs', '|^\\/skills(?:\\/[a-z0-9-]+\\/SKILL)?\\.md$|', '|'],
   ['the Cursor link without the door', 'node/install.mjs', "cursorCfg = Buffer.from(JSON.stringify({ url })).toString('base64');", "cursorCfg = '';"],
 ];
 if (!process.argv.includes('--no-controls') && !process.env.ASKFIRST_ROOT) {

@@ -9,6 +9,7 @@
 // When no entry fits it says so and names the official page, so nobody walks on with a wrong paragraph.
 import { grab } from './check.mjs';
 import { toMarkdown } from './reader.mjs';
+import { hedged } from './hedge.mjs';
 
 export const DOCS = Object.freeze({ path: '/manual', list: 'https://devdocs.io/docs.json', files: 'https://documents.devdocs.io', dayMs: 24 * 3600e3, indexes: 8, answers: 400, flight: 4, perDay: 6000, qMax: 300, text: 2400,
   ua: 'MareLiberum-Docs/1.0 (+https://mareliberum.dev/manual; reads one entry of a documentation for an agent)' });
@@ -103,8 +104,9 @@ export function createDocs({ get = grab, now = () => Date.now() } = {}) {
     const d = new Date(now()).toISOString().slice(0, 10); if (d !== day) { day = d; used = 0; }
     if (flight >= DOCS.flight || used >= DOCS.perDay) return { busy: true };
     flight++; used++; try {
-      // (since 3.214) the files answer in half a second or hang: a call that hangs is let go after four seconds and made once more
-      let r = await get(url, { max, ms: 4000, ua: DOCS.ua }); if (!r?.status) r = await get(url, { max, ms: 7000, ua: DOCS.ua }); return r?.status === 200 && r.body ? r : { status: r?.status || 0 }; } finally { flight--; }
+      // (since 3.214) the files answer in half a second or hang. (since 3.216) where nothing came back after a moment the same file is
+      // called again beside the first call, and the first good answer wins (node/hedge.mjs)
+      const r = await hedged(get, url, { max, ua: DOCS.ua }); return r?.status === 200 && r.body ? r : { status: r?.status || 0 }; } finally { flight--; }
   };
   // the newest version of every documentation (the list names it first), once a day; two callers at once read it once
   const once = (k, f) => { if (!waiting.has(k)) waiting.set(k, f().finally(() => waiting.delete(k))); return waiting.get(k); };

@@ -76,21 +76,21 @@ const BREAK = [
   ['if (list && now() - list.at < DOCS.dayMs) return list;', '', 6], ['if (!waiting.has(k)) waiting.set', 'waiting.set', 6], ['if (a0 && now() - a0.at < DOCS.dayMs) return a0.a;', '', 6],
   ['&& !/^[a-z]+:|\\.\\./i.test(p))', ')', 7],
   ['if (flight >= DOCS.flight || used >= DOCS.perDay) return { busy: true };', '', 8], ["if (!l.by) return { status: 503, found: false, why: 'the list of documentations does not answer just now' };", "if (!l.by) return { status: 404, found: false, why: 'x' };", 8],
-  ['if (!r?.status) r = await get(url, { max, ms: 7000, ua: DOCS.ua });', '', 9],
+  ['const r = await hedged(get, url, { max, ua: DOCS.ua });', 'const r = await get(url, { max, ua: DOCS.ua });', 9],
   ["code = status === 503 ? 503 : 200;", 'code = status;', 10], ["if (method !== 'GET' && !head)", 'if (false)', 10],
 ];
 const names = Object.keys(CHECKS), leaf = await import('../node/manual.mjs');
 for (const n of names) await proof(n, () => CHECKS[n](leaf));
 for (const [i, [from, to, check]] of BREAK.entries()) await proof(`control ${i + 1}: ${names[check].slice(0, 60)} … notices the break`, async () => {
   assert.equal(LEAF.split(from).length, 2, `the line stands once in the leaf: ${from.slice(0, 80)}`);
-  const f = join(scratch, `manual-${i}.mjs`); writeFileSync(f, LEAF.replace(from, () => to).replace("'./check.mjs'", `'${pathToFileURL(join(ROOT, 'node/check.mjs')).href}'`).replace("'./reader.mjs'", `'${pathToFileURL(join(ROOT, 'node/reader.mjs')).href}'`)); const M = await import(pathToFileURL(f).href);
+  const f = join(scratch, `manual-${i}.mjs`); writeFileSync(f, LEAF.replace(from, () => to).replace("'./check.mjs'", `'${pathToFileURL(join(ROOT, 'node/check.mjs')).href}'`).replace("'./reader.mjs'", `'${pathToFileURL(join(ROOT, 'node/reader.mjs')).href}'`).replace("'./hedge.mjs'", `'${pathToFileURL(join(ROOT, 'node/hedge.mjs')).href}'`)); const M = await import(pathToFileURL(f).href);
   await assert.rejects(() => Promise.resolve().then(() => CHECKS[names[check]](M)), 'the broken leaf passed its check');
 });
 
 await proof('the brain: the manual, an RFC, the key rates of the ECB and the article of a law stand first for their tasks; with no exact door the short answer sends the agent to its own search; a value to look up is no work to brief', async () => {
   const { planRoute } = await import('../node/route.mjs'), { firstOf } = await import('../node/firstset.mjs'), { brainCompact } = await import('../node/compact.mjs'), { workOf } = await import('../node/brief.mjs');
   const first = (q) => { const r = planRoute(q, { base: BASE }), id = firstOf(r.doors.map((d) => d.id)); return r.doors.find((d) => d.id === id); };
-  assert.equal(first('default work_mem postgres').to, `${BASE}/manual?q=default%20work_mem%20postgres`); assert.equal(first('cookie size in RFC 6265').to, 'https://www.rfc-editor.org/rfc/rfc6265.txt'); assert.match(first('ECB deposit facility rate today').to, /^https:\/\/data-api\.ecb\.europa\.eu\/.*DFR\+MRR_FR\+MLFR/);
+  assert.equal(first('default work_mem postgres').to, `${BASE}/manual?q=default%20work_mem%20postgres`); assert.equal(first('cookie size in RFC 6265').to, `${BASE}/rfc/6265?q=cookie%20size%20in`); assert.match(first('ECB deposit facility rate today').to, /^https:\/\/data-api\.ecb\.europa\.eu\/.*DFR\+MRR_FR\+MLFR/);
   assert.equal(first('GDPR breach notification within 72 hours').to, `${BASE}/law/eu/32016R0679?article=33`); assert.equal(first('GDPR article 17 and breach notification').to, `${BASE}/law/eu/32016R0679?article=17`, 'an article that is named goes before the subject');
   assert.equal(first('newest golang release').id, 'exact-eol'); assert.equal(first('latest version of kubernetes').id, 'exact-eol'); assert.equal(first('latest version of react').id, 'exact-npm'); assert.notEqual(first('latest version of the python package polars').id, 'exact-eol');
   const c = brainCompact(planRoute('how tall is the tower of the old town hall', { base: BASE }), { base: BASE }); assert.match(c.next, /no door here fits it exactly: use your own search now/); assert.match(brainCompact(planRoute('default work_mem postgres', { base: BASE }), { base: BASE }).next, /use the first door above/);

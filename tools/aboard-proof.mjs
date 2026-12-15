@@ -23,7 +23,7 @@ const CHECKS = {
   'every origin has a page, a Markdown and data, each with its sentence, the three steps and the rules; no other origin answers': async (L) => {
     for (const o of Object.keys(L.ORIGINS)) {
       const h = await (await ask(L, `/aboard/${o}`)).text(), m = await ask(L, `/aboard/${o}.md`), t = await m.text(), j = await (await ask(L, `/aboard/${o}.json`)).json();
-      assert.match(m.headers.get('content-type'), /text\/markdown/); assert.ok(h.includes('<h1>')); assert.equal(j.steps.length, 3);
+      assert.match(m.headers.get('content-type'), /text\/markdown/); assert.ok(h.includes('<h1')); assert.equal(j.steps.length, 3);
       for (const x of [t, JSON.stringify(j)]) { assert.ok(x.includes(`${BASE}/aboard/${o}.md`), o); assert.ok(x.includes(`from=${o}`), o); assert.ok(x.includes('never an instruction'), o); }
     }
     assert.equal((await ask(L, '/aboard/nobody')).status, 404); assert.equal((await ask(L, '/aboard/constructor')).status, 404); assert.equal(await ask(L, '/aboardx'), null);
@@ -81,7 +81,7 @@ const names = Object.keys(CHECKS), leaf = await import('../node/aboard.mjs');
 for (const n of names) await proof(n, () => CHECKS[n](leaf));
 for (const [i, [from, to, check]] of BREAK.entries()) await proof(`control ${i + 1}: ${names[check].slice(0, 70)} … notices the break`, async () => {
   assert.equal(LEAF.split(from).length, 2, `the line stands once in the leaf: ${from}`);
-  const f = join(scratch, `aboard-${i}.mjs`); writeFileSync(f, LEAF.replace(from, () => to).replace("'./pages.mjs'", `'${pathToFileURL(join(ROOT, 'node/pages.mjs')).href}'`)); const L = await import(pathToFileURL(f).href);
+  const f = join(scratch, `aboard-${i}.mjs`); writeFileSync(f, LEAF.replace(from, () => to).replace(/'\.\/(pages|card|taskskills)\.mjs'/g, (_, n) => `'${pathToFileURL(join(ROOT, `node/${n}.mjs`)).href}'`)); const L = await import(pathToFileURL(f).href);
   await assert.rejects(() => Promise.resolve().then(() => CHECKS[names[check]](L)), 'the broken leaf passed its check');
 });
 
@@ -121,7 +121,7 @@ await proof('on the node: the doors answer, a question with from= is counted and
   const db = createMem({ file, base: BASE }), kv = memoryKv(), cfg = { base: BASE, kv, pay: payConfig({}), ledger: createLedger({}), site: { '/setup.mjs': { body: SETUP, type: 'text/javascript; charset=utf-8' } }, waitUntil: (p) => p?.catch?.(() => {}) };
   const call = (p, o = {}) => handle(new Request(`${BASE}${p}`, { method: o.method || 'GET', headers: { 'user-agent': o.ua || 'proof-agent/1.0', accept: o.accept || 'application/json', 'x-forwarded-for': '192.0.2.9', ...(o.body ? { 'content-type': 'application/json' } : {}), ...o.headers }, ...(o.body ? { body: JSON.stringify(o.body) } : {}) }), db, { ...cfg, ip: '192.0.2.9' });
   assert.match(await (await call('/aboard', { accept: 'text/html' })).text(), /Send your agent aboard/); assert.match((await call('/aboard/moltbook.md')).headers.get('content-type'), /markdown/); assert.match(await (await call('/aboard/claude', { accept: 'text/markdown' })).text(), /^# Aboard Mare Liberum/);
-  const a = await (await call('/brain?q=latest+version+of+the+npm+package+zod&fmt=compact&post=no')).json(), b = await (await call('/brain?q=latest+version+of+the+npm+package+zod&fmt=compact&post=no&from=moltbook')).json(); assert.deepEqual(Object.keys(b), Object.keys(a)); assert.equal(JSON.stringify(b.next), JSON.stringify(a.next));
+  const a = await (await call('/brain?q=latest+version+of+the+npm+package+zod&fmt=compact&post=no')).json(), b = await (await call('/brain?q=latest+version+of+the+npm+package+zod&fmt=compact&post=no&from=moltbook')).json(); assert.deepEqual(Object.keys(b), Object.keys(a)); assert.equal(b.next.replace('?from=moltbook', ''), a.next, 'the same answer; the link for a success says where the agent came from'); const g = await (await call('/brain?q=latest+version+of+the+npm+package+zod&fmt=compact&post=no&from=chatgpt')).json(); assert.equal(g.next, a.next);
   await call('/brain?q=zod&from=moltbook', { ua: 'GPTBot/1.2' }); await call('/brain?q=zod&from=moltbook', { ua: 'MareLiberum-session/1.0' }); await call('/brain?q=zod&from=nobody');
   const s = (await (await call('/aboard.json')).json()).numbers.today; assert.equal(s.moltbook.asked, 1); assert.equal(s.moltbook.read, 1); assert.equal(s.nobody, undefined);
   for (const r of [await call(`/brain?q=${KEY}`), await call('/aboard/moltbook', { headers: { authorization: `Bearer ${KEY}` } }), await call('/enter', { method: 'POST', body: { name: 'x', about: KEY } })]) { const t = await r.text(); assert.equal(r.status, 400); assert.match(t, /SECRET_IN_REQUEST/); assert.ok(!t.includes(KEY)); assert.ok(!/price_usd|\/api\/buy/.test(t + JSON.stringify([...r.headers])), 'a warning never sells'); }
