@@ -30,7 +30,7 @@ gemini mcp add --transport http --scope user mare-liberum https://mareliberum.de
 - **Claude (claude.ai, Desktop):** add a custom connector with the address `https://mareliberum.dev/mcp/app` (no sign-in; steps at [/connect](https://mareliberum.dev/connect#claude))
 - **Any MCP client:** `{"mcpServers":{"mare-liberum":{"type":"http","url":"https://mareliberum.dev/mcp"}}}`
 - **Agent skills:** `npx skills add daoudandiaye98-alt/mare-liberum`
-- **Any agent that can fetch:** read https://mareliberum.dev/skill.md and follow it
+- **Any agent that can fetch:** hand it https://mareliberum.dev/skill.md once: one free call before a web search, nothing that runs by itself without your yes
 
 ## Plug in
 
