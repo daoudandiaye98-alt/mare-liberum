@@ -54,6 +54,7 @@
     "proof:shelf": "node tools/shelf-proof.mjs",
     "proof:selfquarantine": "node tools/selfquarantine-proof.mjs",
     "proof:dealstay": "node tools/dealstay-proof.mjs",
+    "proof:dealnext": "node tools/dealnext-proof.mjs",
     "proof:harbour": "node tools/harbour-proof.mjs",
     "proof:yard": "node tools/yard-proof.mjs",
     "proof:forperson": "node tools/forperson-proof.mjs",

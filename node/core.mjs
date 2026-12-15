@@ -136,6 +136,7 @@ import { CHECKPAY, checkTerms, checkRequired, checkExact, checkTarget, checkBaza
 import { DEAL, dealTerms, dealRequired, dealExact, dealTarget, dealQuery, dealBazaar, dealHow } from './deal.mjs';
 import { dealWantsPage, dealPageHtml, similarNeed, similarKey, similarOf } from './dealpage.mjs';
 import { dealFrom, shareOf, fromAssistant } from './dealshare.mjs';
+import { withDealNext, afterMark } from './dealnext.mjs';
 import { COMMISSION_WORDS } from './commission.mjs';
 import { SEEN, recordPage, recordsPage, recordsJson, recordsSitemap, recordsDay, quotePage, quoteJson } from './seen.mjs';
 import { createTraffic, trafficReport } from './traffic.mjs';
@@ -4889,7 +4890,7 @@ async function handleOne(req, db, cfg = {}) {
       if (!a.url && !a.q) return json({ ...dealHow(base), today: await dealTodayOf(sea, cfg.kv || db.kv) }, 200, { 'cache-control': 'public, max-age=60', ...CORS });
       const dlRes = `${base}${path}${url.search}`;
       if (req.method !== 'HEAD') { const p0 = paymentOf(req.headers, {}); if (p0 && !p0.bad) { const t0 = dealTerms(payCfg, { base, resource: dlRes }); if (!dealExact(p0, t0)) { const sold = await sellDeal({ a, pay: p0, t: t0 }); if (sold.res) return sold.res; return json({ ...sold.answer, paid: sold.paid }, 200, { ...paidHdr, ...sold.headers }); } } }
-      let r; try { r = await sea.deal({ ...a, base }, { ...ctx, ...viaOf(url), ...templateMark(url.searchParams) }); } catch (e) {
+      let r; try { r = await sea.deal({ ...a, base }, { ...ctx, ...viaOf(url), ...templateMark(url.searchParams), ...afterMark(url.searchParams) }); } catch (e) {
         if (e instanceof SeaError && e.dealLimit && sessionOf(req.headers)) return sessionDoor(sessionOf(req.headers), 'deal', () => dealRequired(dealTerms(payCfg, { base, resource: dlRes }), { base, cors: CORS }), dealRun(a));
         if (e instanceof SeaError && e.dealLimit) { funnelOf(db, cfg).asked('deal'); return dealRequired(dealTerms(payCfg, { base, resource: dlRes }), { base, message: `${e.message}; or make this deal check now for 0.01 USDC, with up to ${DEAL.offers.paid} offers and the whole price memory: an x402 client pays this 402 by itself and asks again (GET ${base}${DEAL.path}?url=… any time)`, code: e.code, cors: CORS }); }
         throw e;
@@ -4900,6 +4901,8 @@ async function handleOne(req, db, cfg = {}) {
       if (r && typeof r === 'object' && !Array.isArray(r)) r = { ...r, upgrade: upgradeOf('deal', `${base}${DEAL.path}${url.search}`) };
       // (since 3.129) and the link to pass on: the free check of the product page as a page, built from that page alone
       const share = shareOf(r, base); if (share) r = { ...r, share };
+      // (since 3.210) and a line to pass on to the person at the end, and first steps when nothing matched (node/dealnext.mjs)
+      const kindOf = similarNeed(r); r = withDealNext(r, base, { day: new Date().toISOString().slice(0, 10), need: kindOf, slug: kindOf ? slugOf(kindOf) : null });
       // (since 3.119) a person whose browser opens the check gets the same answer as a page, with similar items of the buy page when
       // nothing matched (node/dealpage.mjs); an agent, format=json, HEAD and POST get JSON as before
       if (path === DEAL.free && req.method === 'GET' && dealWantsPage(req.headers, url.searchParams)) {
