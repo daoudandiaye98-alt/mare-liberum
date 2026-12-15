@@ -849,6 +849,9 @@ export function serverCard(base, lean = false) {
 // the skill file names the version of the node that serves it, not the one it was written under
 // the skill keeps its own version (it is a document of its own, versioned apart from the node): /skill.md, /via/howto and
 // /.well-known/agent-skills/… all say the same. A skill file without a version gets the node's.
+// a description that stands in double quotes in the front matter (YAML, since 3.209 for the two skills with a colon in it) is told
+// in the skill index as the words it says, without the quotes and their escapes
+const unquoted = (v) => { const t = String(v || '').trim(); if (!/^".*"$/.test(t)) return t; try { return JSON.parse(t); } catch { return t.slice(1, -1); } };
 const skillMd = (body) => (/^---\n[\s\S]*?\nversion:\s*\S/.test(String(body)) ? String(body) : String(body).replace(/^---\n/, `---\nversion: ${VERSION}\n`));
 // A2A agent card: the sea is an agent other agents can speak to
 // the deal check as the first skill of the card: over HTTP, so any assistant that can open a link can use it; over A2A the
@@ -3506,7 +3509,7 @@ async function handleOne(req, db, cfg = {}) {
         const skills = [];
         for (const [name, md, fallback] of list) {
           const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(md)))].map((x) => x.toString(16).padStart(2, '0')).join('');
-          skills.push({ name, type: 'skill-md', description: (md.match(/^description:\s*(.+)$/m)?.[1] || fallback).slice(0, 1024), url: `${base}${SKILLS_AT}${name}/SKILL.md`, digest: `sha256:${hex}` });
+          skills.push({ name, type: 'skill-md', description: (unquoted(md.match(/^description:\s*(.+)$/m)?.[1]) || fallback).slice(0, 1024), url: `${base}${SKILLS_AT}${name}/SKILL.md`, digest: `sha256:${hex}` });
         }
         return json({ $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json', skills }, 200, cached);
       }
