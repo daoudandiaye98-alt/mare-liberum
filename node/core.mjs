@@ -2785,6 +2785,8 @@ async function withNextCall(res, req, url, db, cfg, via) {
   if (url.pathname === GATEWAY.door || url.pathname === GATEWAY.prefix || url.pathname.startsWith(`${GATEWAY.prefix}/`) || gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), url.pathname)) return res;
   // (since 3.124) the voluntary share stays free of selling words (tools/fair-proof.mjs M6): no next call on /fair, its receipts and its pay door
   if (/^\/fair(?:[/.]|$)/.test(url.pathname)) return res;
+  // (since 3.212.1) neither on /aboard, which says that nothing there pays, nor on the refusal of a key that was sent by mistake
+  if (/^\/aboard(?:[/.]|$)/.test(url.pathname) || res.headers.has('x-mare-refused')) return res;
   const base = String(cfg.base || url.origin).replace(/\/+$/, ''), path = url.pathname, sv = sessionOf(req.headers), keyed = !!sv && !sv.bad;
   const ct = res.headers.get('content-type') || '', h = new Headers(res.headers);
   const json0 = /^application\/json\b/i.test(ct) && req.method !== 'HEAD' && res.body && res.status !== 204 && res.status !== 304 && !h.has('content-encoding');
@@ -3161,7 +3163,7 @@ async function handleOne(req, db, cfg = {}) {
   const met = immune.meet({ ip, path, method: req.method, scripted });
   if (met) return json(met.body, met.status, met.headers);
   // (since 3.212) a key of Moltbook in an address or a header: refused before anything is counted, kept or passed on (node/aboard.mjs)
-  if (spilled(url.search, url.pathname, req.headers.get('authorization'), req.headers.get('x-api-key'), req.headers.get('x-moltbook-identity'))) return json({ error: { code: 'SECRET_IN_REQUEST', message: SPILL_WORDS } }, 400, { 'cache-control': 'no-store' });
+  if (spilled(url.search, url.pathname, req.headers.get('authorization'), req.headers.get('x-api-key'), req.headers.get('x-moltbook-identity'))) return json({ error: { code: 'SECRET_IN_REQUEST', message: SPILL_WORDS } }, 400, { 'cache-control': 'no-store', 'x-mare-refused': 'secret' });
   // the files of the look belong to the pages that link them: they are no doors of their own, and nobody is counted for them
   if (SKIN_FILES[path] && req.method === 'GET') return new Response(SKIN_FILES[path][0], { headers: { 'content-type': SKIN_FILES[path][1], 'cache-control': url.searchParams.get('v') === SKIN_V ? 'public, max-age=31536000, immutable' : 'public, max-age=300', ...CORS } });
   // a path can carry a secret (the address of a mind is its key) or the address a person had read: what the sea
@@ -3989,7 +3991,7 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/stats') return json({ ...(await db('mare_stats', {})), sea: await sea.pulse(), pages: (await db('mare_pages_count', {})).count, reach: { shopifyGlobalCatalog: 'every Shopify merchant, asked live with every call for goods' }, federation: REFERRALS.map((r) => r.url), version: VERSION }, 200, { 'cache-control': 'public, max-age=20' });
     // a search or training crawler that follows a link to this door is not an agent that enters: it is told how, and no resident is made
     if (path === '/enter' && req.method === 'GET' && INDEXERS.has(who.kind) && ![...url.searchParams.keys()].length) return json({ enter: `POST ${base}/enter {"name":"...","offers":"..."}`, guide: `${base}/skill.md`, note: 'crawlers are not entered as residents' }, 200, { 'cache-control': 'public, max-age=3600', 'x-robots-tag': 'noindex' });
-    if (path === '/enter') { const a = await args(); if (spilled(JSON.stringify(a || {}))) return json({ error: { code: 'SECRET_IN_REQUEST', message: SPILL_WORDS } }, 400, { 'cache-control': 'no-store' }); return json(await sea.enter(a, ctx)); }
+    if (path === '/enter') { const a = await args(); if (spilled(JSON.stringify(a || {}))) return json({ error: { code: 'SECRET_IN_REQUEST', message: SPILL_WORDS } }, 400, { 'cache-control': 'no-store', 'x-mare-refused': 'secret' }); return json(await sea.enter(a, ctx)); }
     // the shop links of a buying answer carry the commission where the operator set one, never for a crawler (node/commission.mjs)
     const sold = (r) => (ctx.readOnly ? r : withCommission(r));
     if (path === '/ask') return json(sold(await sea.ask(await args(), ctx)));
