@@ -197,7 +197,7 @@ if (!process.argv.includes('--no-controls')) {
     ['any value of after counted', 'node/dealnext.mjs', "String(params?.get?.('after') || '') === DEAL_NEXT.after", "params?.get?.('after')"],
     ['any kind of caller kept by its name', 'node/dealnext.mjs', 'if (num(had?.by_caller?.[k])) by[k] = num(had.by_caller[k]);', 'Object.assign(by, had?.by_caller);'],
     ['the free door without line and steps', 'node/core.mjs', 'r = withDealNext(r, base, {', 'withDealNext(r, base, {'],
-    ['the free door forgetting the mark', 'node/core.mjs', ', ...afterMark(url.searchParams) }', ' }'],
+    ['the free door forgetting the mark', 'node/core.mjs', ' ...afterMark(url.searchParams),', ''],
     ['the checks not split', 'node/lens.mjs', '      if (!ctx?.uncounted && !book) await dealSplitCount(', '      if (false) await dealSplitCount('],
     ['the split left out of GET /deal', 'node/lens.mjs', ', ...(await dealSplitToday(kv, day)) };', ' };'],
   ];
