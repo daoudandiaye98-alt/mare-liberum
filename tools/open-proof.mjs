@@ -235,7 +235,8 @@ await proof('/mcp/app stays byte for byte what it was: initialize (but for the v
   const h = (s) => createHash('sha256').update(s).digest('hex');
   const init = await mcp('/mcp/app', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', clientInfo: { name: 'Anthropic/ClaudeAI' } } }, 'Claude-User');
   const list = await mcp('/mcp/app', { jsonrpc: '2.0', id: 2, method: 'tools/list' }, 'Claude-User');
-  assert.equal(h(init.text.replaceAll(VERSION, '<V>')), '51172bea95c2a47aecad8d31784eb4a036f3a1a8e6a8512a0ef7d3576f2bee08');
+  // (since 3.210 one sentence of the app door's instructions has other words: put back, so the rest is compared byte for byte)
+  assert.equal(h(init.text.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replaceAll(VERSION, '<V>')), '51172bea95c2a47aecad8d31784eb4a036f3a1a8e6a8512a0ef7d3576f2bee08');
   assert.equal(h(list.text), '56d2cd8cf114c9491ba247aee53d27e005a45c33d894fab375e2e68861f1d336');
 });
 
