@@ -119,13 +119,18 @@ const EOL_TWO = Object.freeze({ 'spring boot': 'spring-boot', 'ruby on rails': '
 const EOL_WORDS = /(?<![\p{L}])(?:lts|end of life|end-of-life|eol|supported until|support until|supported versions?|release cycles?|support ends?|still supported)(?![\p{L}])/iu;
 // a runtime or a system said with the words of its support cycle (16), or asked for its latest version where the name is no
 // package (15.5: python, node, ubuntu, windows …, the names the router never reads as a package)
+// (since 3.213) the name a task asks the newest version of, in the orders people say it ("latest stable go version", "postgresql 18
+// latest minor release", "latest minor release of PostgreSQL 18"); only for the runtimes, systems and servers above
+const NEWEST = '(?:latest|newest|current|most recent|neueste\\p{L}*|aktuelle\\p{L}*)', KIND = '(?:(?:stable|minor|patch|major|point)\\s+)*(?:versions?|releases?|version|release)', WHAT = '([a-z.][a-z0-9.]*)(?!\\s+(?:packages?|librar|modules?|sdk|client|framework))(?:\\s+\\d[\\d.]*)?';
+const ASKS = [`${NEWEST}\\s+(?:stable\\s+)?${WHAT}\\s+${KIND}`, `${WHAT}\\s+${NEWEST}\\s+${KIND}`, `${NEWEST}\\s+${KIND}\\s+(?:of|von)\\s+(?:the\\s+)?${WHAT}`].map((s) => new RegExp(`(?<![\\p{L}\\p{N}])${s}(?![\\p{L}\\p{N}])`, 'iu'));
+export function newestOf(low) { for (const re of ASKS) { const w = re.exec(String(low || ''))?.[1]?.toLowerCase(); if (w && Object.hasOwn(EOL_ALIASES, w) && EOL_PRODUCT.has(EOL_ALIASES[w])) return w; } return ''; }
 export function eolOf(low, versionOf = '') {
   const s = String(low || '').toLowerCase(), words = s.split(/[\s,;:!?()"']+/).map((w) => w.replace(/^\.(?!net)|\.$/g, '')).filter(Boolean);
   const two = Object.keys(EOL_TWO).find((k) => s.includes(k));
   const slug = two ? EOL_TWO[two] : (words.map((w) => EOL_ALIASES[w] || (/^\d/.test(w) ? null : EOL_ALIASES[w.replace(/[\d.]+$/, '')])).find(Boolean) || null);
   if (!slug) return null;
   if (EOL_WORDS.test(s)) return { slug, score: 16 };
-  const v = String(versionOf || '').toLowerCase();
+  const v = newestOf(s) || String(versionOf || '').toLowerCase();
   if (v && EOL_ALIASES[v] === slug && EOL_PRODUCT.has(slug)) return { slug, score: 15.5, product: true };
   return null;
 }

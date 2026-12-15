@@ -11,6 +11,7 @@ import { BANGS } from './bangs-data.mjs';
 import { langInfo } from './lexicon.mjs';
 import { workOf, leadsWithMake } from './brief.mjs';
 import { actOf } from './eulaw.mjs';
+import { docsOf } from './manual.mjs';
 import { robotsGroups, robotsAllows } from './check.mjs';
 
 export const ROUTE = { halfLifeDays: 30, perHour: 240, doors: 8, tail: 3, checkMs: 9000, slowMs: 20000, brands: 30000, sure: 5000 };
@@ -322,8 +323,11 @@ const WEATHER_ASK = /(?<![\p{L}])(?:weather|wetter|wettervorhersage|météo|mete
 const DEPS_OF = /\b(?:dependencies|deps|peer dependencies|dependency tree)\s+of\s+(?:the\s+)?(?:(?:npm|pypi|python)\s+)?(?:(?:package|library|module)\s+)?(@?[a-z0-9][a-z0-9._\/-]{0,213})/i;
 const RATE_ASK = /(?<![\p{L}])(?:exchange rate|exchange|rate|rates|kurs|wechselkurs|convert|conversion|umrechn\p{L}*|currency|währung|taux de change|tipo de cambio)(?![\p{L}])/iu;
 const BOOKING = /\b(?:book|reserve|buche|buchen|reservier\w*)\s+(?:me\s+)?(?:a|an|the|my|our|einen|eine|ein)?\s*(?:cheap\s+|direct\s+)?(?:flights?|hotels?|rooms?|tickets?|trains?|train tickets?|car|rental car|flug|flüge|zimmer|bahnticket|zugticket)\b/i;
+// (since 3.213) the key rates of the European Central Bank, and one RFC by its number
+const ECB_RATE = /(?<![\p{L}])(?:ecb|ezb|european central bank|europäische\p{L}* zentralbank)(?![\p{L}])[^.]*(?:deposit|facility|refinanc|key (?:interest )?rate|interest rate|policy rate|leitzins|einlagen|zinssatz|zinsen)|(?:deposit facility rate|leitzins|einlagensatz|einlagefazilität)[^.]*(?<![\p{L}])(?:ecb|ezb|european central bank)(?![\p{L}])|(?:ecb|ezb)-?(?:leitzins|einlagensatz)/iu;
+const RFC_NO = /(?<![\p{L}\p{N}])rfc[\s-]?(\d{1,5})(?![\p{N}])/iu;
 export function exactOf(t) {
-  const out = [], low = String(t?.low || t?.text || '').toLowerCase(), text = String(t?.text || '');
+  const unquoted = (s) => String(s || '').replace(/["“”„«»`]/g, ' '), out = [], low = unquoted(t?.low || t?.text).toLowerCase(), text = unquoted(t?.text);
   const m = PKG_VERSION.exec(text) || PKG_VERSION2.exec(text), said = m ? m[1].replace(/[.,;:!?]+$/, '') : '', name = Object.hasOwn(JS_NAMES, said.toLowerCase()) ? JS_NAMES[said.toLowerCase()] : said;
   // (since 3.197) a runtime, a system or a server asked for its latest version opens its release cycles, never the npm package
   // of the same name ("latest version of kubernetes"); its support words make it so as well (below)
@@ -357,6 +361,10 @@ export function exactOf(t) {
   const at = timePlaceOf(text); if (at) out.push({ id: 'sea-time', value: encodeURIComponent(at), score: 16 });
   const ib = ibanIn(text); if (ib) out.push({ id: 'sea-iban', value: ib, score: 16 });
   if (eol) out.push({ id: 'exact-eol', value: eol.slug, score: eol.score });
+  // (since 3.213) one RFC, the key rates of the ECB, and a question to the documentation of a product (node/manual.mjs): its entry
+  const rfc = RFC_NO.exec(text); if (rfc && Number(rfc[1]) > 0) out.push({ id: 'exact-rfc', value: String(Number(rfc[1])), score: 15.6 });
+  if (ECB_RATE.test(low)) out.push({ id: 'exact-ecb-rates', value: 'DFR+MRR_FR+MLFR', score: 15.8 });
+  const doc = !eol && !t?.error && !(t?.urls || []).length && !(t?.domains || []).length && !out.some((x) => /^exact-(?:npm|pypi|github|rfc)$/.test(x.id)) && !leadsWithMake(text) ? docsOf(text) : null; if (doc) out.push({ id: 'sea-manual', value: encodeURIComponent(text.slice(0, 300)), score: 15.2 });
   const vat = vatIn(text); if (vat) out.push({ id: 'exact-vies', value: vat, score: 16 });
   const geo = geocodeOf(text); if (geo) out.push({ id: 'exact-geocode', value: encodeURIComponent(geo), score: 15.6 });
   const rn = g ? null : repoNameOf(text); if (rn) out.push({ id: 'exact-github-name', value: rn, score: 15.6 });

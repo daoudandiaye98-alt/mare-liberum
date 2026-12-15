@@ -122,6 +122,30 @@ export const FIRST_SET = Object.freeze([
   // (since 3.186.2) the article itself, from the official text the sea reads where agents are let in (EUR-Lex shows them a
   // challenge); a package named after its registry ("the npm package zod") is still that one package
   ['text of the GDPR article 17', 'sea-law', '/law/eu/32016R0679?article=17'],
+  // (since 3.213) twenty ordinary tasks of 15 December 2026, as a person would write them: an exact door stood first for 4 of them
+  // before and for 15 after; for the rest the encyclopedia is left, and the short answer says so
+  ['What is the latest stable version of the npm package "hono"?', 'exact-npm', 'https://registry.npmjs.org/hono/latest'],
+  ['What is the latest stable version of the Python package "polars" on PyPI?', 'exact-pypi', 'https://pypi.org/pypi/polars/json'],
+  ['What is the latest minor release of PostgreSQL 18 (exact version number)?', 'exact-eol', '/api/postgresql.json'],
+  ['Which Node.js release line is the newest Active LTS today, and when does it reach end of life?', 'exact-eol', '/api/nodejs.json'],
+  ['What is the latest stable Go release (exact version number)?', 'exact-eol', '/api/go.json'],
+  ['latest stable go version', 'exact-eol', '/api/go.json'],
+  ['In Python\'s itertools.batched, what does the parameter "strict" do, and since which Python version does it exist?', 'sea-manual', '/manual?q='],
+  ['What does the HTTP status code 425 mean, and which RFC defines it?', 'sea-manual', '/manual?q='],
+  ['What is the default value of PostgreSQL\'s setting work_mem?', 'sea-manual', '/manual?q='],
+  ['default work_mem postgres', 'sea-manual', '/manual?q='],
+  ['What does the flag --init of "docker run" do?', 'sea-manual', '/manual?q='],
+  ['What is the default value of terminationGracePeriodSeconds for a Kubernetes pod?', 'sea-manual', '/manual?q='],
+  ['Which article of the EU AI Act says that people must be told they are interacting with an AI system?', 'sea-law', '/law/eu/32024R1689?article=50'],
+  ['Within how many hours must a personal data breach be reported to the authority under the GDPR, and which article says so?', 'sea-law', '/law/eu/32016R0679?article=33'],
+  ['What is the European Central Bank\'s deposit facility rate today?', 'exact-ecb-rates', 'DFR+MRR_FR+MLFR'],
+  ['aktueller Leitzins der EZB', 'exact-ecb-rates', ''],
+  ['What is the smallest size per cookie that RFC 6265 asks browsers to support, in bytes?', 'exact-rfc', '/rfc/rfc6265.txt'],
+  ['GDPR breach notification 72 hours article', 'sea-law', '?article=33'],
+  ['What will the statutory minimum wage in Germany be from 1 January 2027?', '!sea-brief', ''],
+  ['How many characters may a Stripe statement descriptor have at most?', '!sea-brief', ''],
+  ['how do I reverse a list in python', '!sea-manual', ''],
+  ['mcp server for postgres with docs', '!sea-manual', ''],
   ['DSGVO Artikel 6 Wortlaut', 'sea-law', '?article=6'],
   // (since 3.187, V1 of the council) EU law the sea does not know by name: EUR-Lex, or Wikipedia where EUR-Lex shows its bot wall
   ['EU directive on pay transparency', 'eurlex|wikipedia', ''],

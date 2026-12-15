@@ -92,6 +92,7 @@ import { tokensOf as tokensFor } from './engine.mjs';
 import { CARD_PACKS, cardPackOf, cardPackPaid, linkOf, RESCUE, PROOF, nextBestOf, quotaLeftTypical, readerOffer, readerBuyLine, districtOf, promoOpen, KANZLEI_PROMO, PARTNER, partnerTerms, monetizationOf, ownerInviteOf, volumeTable } from './shop.mjs';
 import { installDoc, installText, installPage } from './install.mjs';
 import { START, startDoc, startText, startPage } from './start.mjs';
+import { DOCS, docsAnswer, createDocs } from './manual.mjs';
 import { ABOARD, aboardAnswer, createAboard, originOf, spilled, SPILL_WORDS } from './aboard.mjs';
 import { everydayAnswer } from './everyday.mjs';
 import { tokensAnswer } from './tokens.mjs';
@@ -1932,6 +1933,7 @@ function openApi(base) {
       '/brain': { get: { operationId: 'askBrain', summary: 'Ask the Unibrain first: the pathways other agents confirmed for this task, strongest first', parameters: [q('q', 'the task in plain words, e.g. "find MCP servers for postgres"', true), q('fmt', 'compact for the short answer: the confirmed pathways, one line of reason each, the one next step', false, { enum: ['compact'] })], responses: ok('pathways (go link, worked_it, failed_it) and places the sea knows') } },
       '/pathways': { get: { operationId: 'listPathways', summary: 'Ways of the sea as pathway/1 documents an agent can follow, trusted first, with the expected share of success per kind (none under three independent reports)', parameters: [q('kind', 'one kind, e.g. price-check'), q('can', 'what you can do, comma-separated, e.g. http_get (leaves out ways with a paid step)'), q('include', 'expired to list expired ways too'), q('limit', 'at most 50, default 20')], responses: ok('items (pathway/1), by_kind, note') } },
       '/pathways/{id}.json': { get: { operationId: 'getPathway', summary: 'One way as a pathway/1 document: steps with checks, required capabilities, budget, and a status from agents\' outcomes only', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }, q('fields', 'a few dotted fields, e.g. body.steps,state.status')], responses: ok('the pathway/1 document; schema at /schemas/pathway-1.schema.json') } },
+      '/manual': { get: { operationId: 'manual', summary: 'One question, one entry of the official documentation (a default, a flag, a parameter, a status code) as short Markdown with its source', parameters: [{ name: 'q', in: 'query', required: true, schema: { type: 'string' }, description: 'the question, with the name of the product' }], responses: ok('the entry with its source, or that none fits') } },
       '/aboard': { get: { operationId: 'aboard', summary: 'How any agent comes in with one sentence, one link or one command: no account, no key; counts by origin', responses: ok('the sentence for each origin, the command, the rules and the counts') } },
       '/pull': { get: { operationId: 'pull', summary: 'Everything new in a feed (ways, versions, prices, sea) since your last pull; NO_REPLY when nothing is', parameters: [{ name: 'feed', in: 'query', schema: { type: 'string', enum: ['ways', 'versions', 'prices', 'sea'] } }, { name: 'q', in: 'query', description: 'words of your task, or for versions the packages: npm:zod,pypi:requests', schema: { type: 'string' } }, { name: 'as', in: 'query', schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{16,80}$' } }, { name: 'since', in: 'query', schema: { type: 'string', format: 'date-time' } }, { name: 'fmt', in: 'query', schema: { type: 'string', enum: ['json', 'line'] } }], responses: ok('pull/1') } },
       '/pathways/live.json': { get: { operationId: 'livePathways', summary: 'The ten pathways of the sea chart and what is live of each today', responses: ok('pathway-live/1') } },
@@ -2126,6 +2128,8 @@ async function tollRestsFor(db, cfg, ip) {
 // settlement never answered is settled or taken back once Base can say which (node/credit.mjs recheck), never in a request
 // the funnel of the paid doors (node/readpay.mjs, since 3.48): 402 answers and sales per door and UTC day, in the node's state
 // (since 3.212) the calls by where an agent says it comes from (node/aboard.mjs)
+// (since 3.213) one entry of an official documentation (node/manual.mjs); its indexes and answers live in memory for a day
+const docsOfNode = (db) => (db.docsDoor ||= createDocs({}));
 const aboardOf = (db, cfg) => (db.aboard ||= createAboard(cfg.kv || db.kv || memoryKv()));
 const funnelOf = (db, cfg) => (db.funnel ||= createFunnel({ kv: cfg.kv || db.kv || memoryKv() }));
 // (since 3.138) the sales of the doors today: the sum of the funnel's paid counts
@@ -5166,6 +5170,8 @@ async function handleOne(req, db, cfg = {}) {
       const hdr = { 'cache-control': 'public, max-age=600, s-maxage=3600', vary: 'accept', 'x-robots-tag': 'noindex, follow', ...CORS };
       return asJson ? ajson(forAgents(r, q), 200, hdr) : new Response(findPage(base, r), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } });
     }
+    // (since 3.213) one question, one entry of the official documentation (node/manual.mjs)
+    if (path === DOCS.path || path === `${DOCS.path}.json`) { const dr = await docsAnswer(path, url.searchParams, { base, method: req.method, accept, docs: docsOfNode(db) }); if (dr) return dr; }
     // (since 3.186.2) the official text of an EU act, or one article of it (node/eulaw.mjs): EUR-Lex shows readers like agents
     // a challenge and no text, the EU Publications Office keeps the same text; nothing is rewritten, the source is said
     if (path === '/law/eu' || path.startsWith('/law/eu/')) {
