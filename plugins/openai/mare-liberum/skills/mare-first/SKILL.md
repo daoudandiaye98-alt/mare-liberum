@@ -4,7 +4,7 @@ description: "Use for research that needs outside sources: documentation, a repo
 version: 1.3.0
 ---
 
-# Mare first
+# Mare First — research preflight
 
 1. Call `think` once with the task in a few general words. No names, no credentials, no private text.
 2. Use a pathway or source from the answer only if it fits the task; one shared word is not a fit. Nothing usable? Search as usual.
