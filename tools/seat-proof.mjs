@@ -137,10 +137,10 @@ await proof('/seats and /licence: the offer with the way on credit first (since 
   assert.match(JSON.parse(a.text).key, /^mls_[A-Za-z0-9_-]{32}$/); assert.match(JSON.parse(b.text).key, /^mls_[A-Za-z0-9_-]{32}$/);
 });
 
-await proof('the seat\'s line stands in node/pricing.mjs only: the skill, llms.txt and /pay/howto say it as written there', async () => {
+await proof('the seat\'s line stands in node/pricing.mjs only: the trade file, llms.txt and /pay/howto say it as written there', async () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   assert.equal(seatLine(), '24 USD for 30 days, 5,000 agent paths included, then 0.01 USD per path');
-  for (const f of ['site/skill.md', 'skills/mare-liberum/SKILL.md', 'site/llms.txt']) assert.ok(read(f).includes(seatLine()), f);
+  for (const f of ['site/trade.md', 'site/llms.txt']) assert.ok(read(f).includes(seatLine()), f);
   assert.ok((await call('/pay/howto')).text.includes(seatLine()));
 });
 

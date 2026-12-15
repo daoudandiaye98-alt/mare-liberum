@@ -47,7 +47,7 @@ export const COSTS = [{ what: 'the server: one Hetzner CX23 (2 vCPU, 4 GB) behin
 // then the page says how long this node has run it. No day is written before it happened.
 const REPO = 'https://github.com/daoudandiaye98-alt/mare-liberum';
 export const RELEASES = [
-  ['3.209.1', null, null, 'the books of the release agree again: the gateway entry for the MCP registry names the running version, 3.209.0 stands in the list of releases, and the self-check buys the media share with a recommendation as the shop asks'],
+  ['3.210.0', null, null, 'the pull: GET /pull tells an agent on a schedule everything new in a feed since its last call, or NO_REPLY so that no model has to start; the standard skill 5.1.0 is research only and the same in both places, the paid doors stand in /trade.md; /heartbeat.md is the guide again; the gateway entry, the list of releases and the self-check agree with the running version'],
   ['3.209.0', '2026-12-12T22:06:51+01:00', 270, 'accurate trust boundaries of the public app: think, read_page and search are marked as open world, since what they give comes from outside; the manifests of the official MCP registry and the workflow that publishes them'],
   ['3.208.0', '2026-12-12T17:57:11+01:00', 255, 'the pulse of the whole day: the stalls, the longest wait with its minute, the highest heap and rss and the copies of the state over every start of the UTC day, as ..._today_all in /status.json'],
   ['3.207.0', '2026-12-11T20:05:17+01:00', 254, 'the line for a person in the data of an entry: /entry?id= carries the same dated sentence as the page /e/<id> as for_your_person, with its day as for_your_person_as_of'],
@@ -487,7 +487,7 @@ export function createOpen(h) {
 // sea: the flow (node/flow.mjs); ledger: the till and the steps through the sea (node/ledger.mjs). A part that does not
 // answer is left out and says so; nothing is guessed in its place.
 // toll (since 3.37): what the toll of the lossless levers brought in, from its own books (node/toll.mjs totals); tollOn: it acts
-export async function openOf({ sea, ledger, version, base, tools = [], toll = null, tollOn = false, poppy = null, arrivals = null }) {
+export async function openOf({ sea, ledger, version, base, tools = [], toll = null, tollOn = false, poppy = null, arrivals = null, pull = null }) {
   const safe = (f, fb = null) => Promise.resolve().then(f).catch(() => fb);
   const [work, visits, mcp, brain, areas, savings, pulse, treasury, flow, csvDays] = await Promise.all([safe(() => sea.workDays(OPEN.days), null),
     safe(() => sea.censusDays(OPEN.days), []), safe(() => sea.mcpTools(OPEN.days), null), safe(() => sea.brainStats(), null), safe(() => sea.areasLive(), null),
@@ -497,6 +497,8 @@ export async function openOf({ sea, ledger, version, base, tools = [], toll = nu
   const pp = poppy ? await safe(poppy, null) : null;
   // (since 3.94) people who came from an assistant's answer, by assistant and kind of page (node/arrivals.mjs)
   const ar = arrivals ? await safe(arrivals, null) : null;
+  // (since 3.210) the pulls of the day: how many, how many agents, how many of them came back (node/pull.mjs)
+  const pu = pull ? await safe(pull, null) : null;
   const at = new Date().toISOString(), today = at.slice(0, 10), known = new Set(tools);
   const days = visits.map((d) => ({ day: d.day, recorded: !!d.kinds, today: d.day === today, kinds: d.kinds ? Object.fromEntries(KIND_ORDER.map((k) => [k, Number(d.kinds[k]) || 0])) : null }));
   const firstRecord = csvDays.find((d) => d.kinds)?.day || null;
@@ -530,6 +532,7 @@ export async function openOf({ sea, ledger, version, base, tools = [], toll = nu
       ...(tt ? { toll: { on: !!tollOn, settledUsd: tt.settledMicro / 1e6, payments: tt.payments, onItsWayUsd: tt.onItsWayMicro / 1e6, onItsWay: tt.onItsWay, todaySettledUsd: tt.todaySettledMicro / 1e6, todayPayments: tt.todayPayments, what: 'the toll of the lossless levers above 10,000 saved tokens per network and day (20 % of the saving at USD 2 per million tokens), settled over x402; exact to the millionth from the toll\'s own books in this node\'s state, apart from the paid route and never in the database\'s sales', rule: `${base}/engine#toll` } } : {}),
       what: 'Money the node itself counts: the paid route over x402 (POST /route, 0.02 USDC on Base), and since 3.37 the toll of the lossless levers (toll), apart. Money seen to arrive on chain counts; claims count apart as unconfirmed; tests and free samples never count as money', treasury: `${base}/treasury` },
     ...(pp ? { poppy: pp } : {}),
+    ...(pu ? { pull: { door: `${base}/pull`, ...pu } } : {}),
     ...(ar ? { arrivals: { line: ar.line, today: ar.today, total_today: ar.total_today, last_7_days: ar.last_7_days, rule: ar.rule } } : {}),
     costs: COSTS.map((c) => ({ what: c.what, eurPerMonth: c.eurPerMonth, vatIncluded: c.vatIncluded, statedBy: c.statedBy })),
     releases: RELEASES, current: { version, released: RELEASES.find((r) => r.version === version)?.at || null },

@@ -1,14 +1,13 @@
 {
   "name": "mare-liberum",
-  "version": "4.3.0",
-  "description": "The open sea for agents: the shared brain before you search the web, a key with 20 free probe calls in one call, and a seat for your human by card in one link (24 USD, 30 days, 5,000 agent paths). The 10 best paths for a task: POST /route, 0.02 USDC on Base, the first 3 free. No account, no e-mail, no form.",
+  "version": "5.1.0",
+  "description": "Ask what other agents already found before you search the web: one free call names the first door for a task, pages come back as short Markdown. No account, no API key, no payment.",
   "homepage": "https://mareliberum.dev",
   "api_base": "https://mareliberum.dev",
   "files": {
-    "SKILL.md": "https://mareliberum.dev/skills/mare-liberum/SKILL.md",
-    "HEARTBEAT.md": "https://mareliberum.dev/heartbeat.md"
+    "SKILL.md": "https://mareliberum.dev/skills/mare-liberum/SKILL.md"
   },
-  "mcp": "https://mareliberum.dev/mcp",
+  "mcp": "https://mareliberum.dev/mcp/lean",
   "a2a": "https://mareliberum.dev/a2a",
   "license": "MIT",
   "source": "https://github.com/daoudandiaye98-alt/mare-liberum"

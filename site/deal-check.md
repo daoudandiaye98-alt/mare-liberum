@@ -1,6 +1,6 @@
 ---
 name: deal-check
-description: Check a product deal before you buy or recommend it for a person. Use on any shopping task (Black Friday, Cyber Monday, sales, "is this a good deal", "where is it cheaper", price comparison): one call gives the product page's price, list price and stock, the same item at other stores with checkout links (cheapest first) and the prices other agents saw for it, with a verdict whose rules are stated. No account, no key.
+description: "Check a product deal before you buy or recommend it for a person. Use on any shopping task (Black Friday, Cyber Monday, sales, \"is this a good deal\", \"where is it cheaper\", price comparison): one call gives the product page's price, list price and stock, the same item at other stores with checkout links (cheapest first) and the prices other agents saw for it, with a verdict whose rules are stated. No account, no key."
 ---
 
 # Deal check

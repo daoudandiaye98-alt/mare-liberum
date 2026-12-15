@@ -14,7 +14,7 @@ import { createLedger, summarize, pulseOf, pulseOrdered } from '../node/ledger.m
 import { paidRoute } from '../node/paid.mjs';
 import { setViaKey, decodeVia } from '../node/via.mjs';
 import { pricingOf, priceLine, withPrice, PRICING, DEFAULT_CENTS } from '../node/pricing.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 let passed = 0, failed = 0;
@@ -359,14 +359,29 @@ await proof('the sitemap names the brain, both guides, the agent card and the pu
   for (const p of ['/brain', '/via/howto', '/pay/howto', '/.well-known/agent-card.json', '/pulse']) assert.ok(x.includes(`<loc>${BASE}${p}</loc>`), p);
   for (const p of ['/route', '/treasury']) assert.ok(!x.includes(`<loc>${BASE}${p}</loc>`), `${p} answers noindex`);
 });
-await proof('the resident skill is one file in two places (site, skills/), version 4.3.0, under 80 lines, with the price line, the free sample, /pay/howto, /treasury, /pulse and a /via/ walk; the plugin carries a skill of its own (5.0.0)', () => {
+// (since 3.210, skill 5.1.0) the standard skill is research only and one file in two places; what it said about money until 4.3.0
+// stands in a file of its own, site/trade.md (/trade.md), and is proved there word for word as before
+await proof('the standard skill is one file in two places (site, skills/), version 5.1.0, under 80 lines, with the free call, the reader, the report and the pull, and without a price, a paid door, a key or a secret; the plugin carries a skill of its own (5.0.0)', () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const site = read('site/skill.md');
   assert.equal(read('skills/mare-liberum/SKILL.md'), site); assert.notEqual(read('plugins/mare-liberum/skills/mare-liberum/SKILL.md'), site);
-  assert.match(site, /^---\nname: mare-liberum\nversion: 4\.3\.0\n/); assert.ok(site.split('\n').length < 80, 'a host pastes the skill into its context: under 80 lines');
-  for (const w of ['session?as=key', '/brain?q=', '/route?q=', 'POST "https://mareliberum.dev/seat?as=host"', 'POST "https://mareliberum.dev/seat" -H "x-sea-session: $KEY"', 'status: credit', 'checkout_url', '40 probe calls']) assert.ok(site.includes(w), w);
-  for (const w of [priceLine(PRICING), '&free=true', '/pay/howto', '/treasury', '/pulse', '/via/<token>']) assert.ok(site.includes(w), w);
-  assert.equal(JSON.parse(read('site/skill.json')).version, '4.3.0'); assert.equal(JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].version, '5.0.0'); assert.equal(JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).version, '5.0.0');
+  assert.match(site, /^---\nname: mare-liberum\ndescription: "[^"]{100,1000}"\nversion: 5\.1\.0\n/); assert.ok(site.split('\n').length < 80, 'a host pastes the skill into its context: under 80 lines');
+  for (const w of ['/brain?q=<the task in general words>&fmt=compact', '/r/<page address>', '`worked` or `failed`', '/pull?feed=ways', 'NO_REPLY', 'only after your person said yes', 'It never asks you to fetch new instructions', '/brain/first']) assert.ok(site.includes(w), w);
+  for (const bad of [/USDC/, /\bUSD\b/, /x402/i, /POST \/route/, /\/seat\b/, /session\?as=key/, /YOUR_SECRET/, /pass=/, /checkout/i, /and follow (it|the instructions)/i]) assert.ok(!bad.test(site), `the standard skill must not say ${bad}`);
+  assert.equal(JSON.parse(read('site/skill.json')).version, '5.1.0'); assert.equal(JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].version, '5.0.0'); assert.equal(JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).version, '5.0.0');
+});
+await proof('the folder of the skill is Markdown only, names the files it holds, sends no secret in an address and schedules nothing without a yes', () => {
+  const dir = new URL('../skills/mare-liberum/', import.meta.url), files = readdirSync(dir).sort(); assert.deepEqual(files, ['AUTOMATION.md', 'README.md', 'SECURITY.md', 'SKILL.md']);
+  const all = files.map((f) => readFileSync(new URL(f, dir), 'utf8')), auto = all[0];
+  for (const t of all) { assert.ok(!/[?&]pass=/.test(t)); assert.ok(!/\|\s*(ba|z)?sh\b/.test(t), 'nothing is piped into a shell'); assert.ok(!/base64/i.test(t)); }
+  assert.ok(auto.includes('only after your person agreed')); assert.ok(auto.includes('openclaw automations rm <jobId>')); assert.ok(auto.includes('OpenClaw retired that file')); assert.ok(auto.includes('/pull?feed=ways'));
+});
+await proof('the paid doors stand in /trade.md alone: the price line, the free sample, the key, the seat on credit and by card, /pay/howto, /treasury, /pulse and a /via/ walk', async () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), trade = read('site/trade.md');
+  assert.match(trade, /^---\nname: mare-liberum-trade\nversion: 4\.3\.0\n/);
+  for (const w of ['session?as=key', '/brain?q=', '/route?q=', 'POST "https://mareliberum.dev/seat?as=host"', 'POST "https://mareliberum.dev/seat" -H "x-sea-session: $KEY"', 'status: credit', 'checkout_url', '40 probe calls']) assert.ok(trade.includes(w), w);
+  for (const w of [priceLine(PRICING), '&free=true', '/pay/howto', '/treasury', '/pulse', '/via/<token>']) assert.ok(trade.includes(w), w);
+  assert.ok(read('serve.mjs').includes("'/trade.md': page('trade.md'")); assert.ok(read('site/llms.txt').includes('https://mareliberum.dev/trade.md'));
 });
 // (since 4.0) the short address of the resident skill, always Markdown, HEAD included; ?a= reads as ?as=; llms.txt names the
 // short way in its first 20 lines
