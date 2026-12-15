@@ -55,13 +55,14 @@ const bound = (hay, t) => { let i = -1; const h = hay.toLowerCase(), n = t.toLow
 // the entries of an index that fit the question, best first: a name written as in the question counts most, then its words,
 // rarer words more; a short entry goes before a long one
 export function rankEntries(entries, ask) {
-  const words = [...new Set([...ask.words.flatMap(bits), ...ask.tokens.flatMap(bits)])].filter((w) => !STOP.has(w)), df = new Map();
+  // (a flag belongs to a command: its letters name no entry, "--rm" is not "docker rm")
+  const flag = (t) => /^-/.test(t), names = ask.tokens.filter((t) => !flag(t)), words = [...new Set([...ask.words.filter((w) => !flag(w)).flatMap(bits), ...names.flatMap(bits)])].filter((w) => !STOP.has(w)), df = new Map();
   const rows = entries.map(([name, path]) => ({ name, path, set: new Set(bits(`${name} ${path.split('#')[0].split('/').pop()}`)) }));
   for (const w of words) df.set(w, rows.reduce((n, r) => n + (r.set.has(w) ? 1 : 0), 0));
   const idf = (w) => Math.log2(1 + rows.length / (1 + (df.get(w) || 0))) / Math.log2(1 + rows.length);
   for (const r of rows) {
     let s = 0;
-    for (const t of ask.tokens) { const bare = t.replace(/^-+/, ''); if (bound(r.name, bare) >= 0) s += bits(r.name).join('') === bits(bare).join('') ? 14 : 9; else { const last = bare.split('.').pop(); if (last !== bare && bound(r.name, last) >= 0) s += 5; } }
+    for (const bare of names) { if (bound(r.name, bare) >= 0) s += bits(r.name).join('') === bits(bare).join('') ? 14 : 9; else { const last = bare.split('.').pop(); if (last !== bare && bound(r.name, last) >= 0) s += 5; } }
     for (const w of words) if (r.set.has(w)) s += 2.4 * idf(w) + 0.6;
     r.score = s ? s - Math.min(2, bits(r.name).length * 0.12) : 0;
   }
@@ -134,15 +135,18 @@ export function createDocs({ get = grab, now = () => Date.now() } = {}) {
     for (const r of ranked.slice(0, 6)) {
       const [file, anchor] = r.path.split('#'); let html = pages.get(file);
       if (html === undefined) { if (pages.size >= 3) continue; const p = await load(`${DOCS.files}/${d.slug}/${file.split('/').map(encodeURIComponent).join('/')}.html`, 1_500_000); html = p.body || ''; pages.set(file, html); if (p.busy) return { status: 503, found: false, ...base, why: 'many questions at once; ask again in a few seconds' }; }
-      if (!html) continue;
+      if (!html) { if (best || r !== ranked[0]) continue; return { status: 503, found: false, ...base, why: `the page of its entry ${r.name} does not answer just now`, also: [r.name] }; }
       const names = ask.tokens.filter((t) => !/^\d{3}$/.test(t)), holds = (md) => names.filter((t) => bound(md, t) >= 0 || bound(md, t.split('.').pop()) >= 0).length;
       let part = partOf(html, anchor, ix.entries.filter(([, p]) => p.startsWith(`${file}#`)).map(([, p]) => p.split('#')[1])), md = toMarkdown(part, attributionOf(html) || d.home || DOCS.files);
+      // the name stands elsewhere on the page: only when the entry is the one the other words name (the flag of "docker run", a field
+      // of a pod), never because the two share a syllable
+      const named = ask.words.some((w) => !names.some((x) => x.toLowerCase().includes(w)) && bits(r.name).map(stem).includes(stem(w)));
+      if (names.length && !named && bound(r.name, names[0].replace(/^-+/, '')) < 0 && bound(r.name, names[0].split('.').pop()) < 0) continue;
       if (names.length && !holds(md) && part !== html) { const whole = toMarkdown(html, attributionOf(html) || DOCS.files); if (holds(whole)) md = whole; }
       const have = names.length ? holds(md) : 0, x = { r, md, anchor, src: attributionOf(html), have };
       if (!best || have > best.have) best = x; if (have === names.length) break;
     }
-    if (!best) return { status: 503, found: false, ...base, why: 'the page of the entry does not answer just now' };
-    const names = ask.tokens.filter((t) => !/^\d{3}$/.test(t)); if (names.length && !best.have) return miss(`${names.join(', ')} stands in no entry that fits`);
+    const names = ask.tokens.filter((t) => !/^\d{3}$/.test(t)); if (!best || (names.length && !best.have)) return miss(`${names.join(', ')} stands in no entry that fits`);
     if (ask.doc !== 'http' && !names.length && !sureOf(best.r.name, ask)) return miss('no entry of this documentation fits the question well');
     const inName = (w) => bound(best.r.name, w) >= 0 || bits(w).every((b) => bits(best.r.name).includes(b));
     const s = shortText(best.md, [...names, ...ask.words.filter((w) => !names.some((x) => x.toLowerCase() === w))].filter((w) => !inName(w))), src = best.src ? `${best.src.split('#')[0]}${best.anchor ? `#${best.anchor}` : ''}` : d.home;

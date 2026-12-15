@@ -114,9 +114,9 @@ export const EOL_ALIASES = Object.freeze({
 });
 // the slugs whose "latest version" means the runtime, system or server itself, never the package of the same name on npm
 // (kubernetes, go, bun …); a library such as react, vue or django stays with its registry
-export const EOL_PRODUCT = new Set(['nodejs', 'python', 'kubernetes', 'ubuntu', 'debian', 'postgresql', 'mysql', 'mariadb', 'sqlite', 'nginx', 'docker-engine', 'php', 'ruby', 'go', 'rust', 'perl', 'kotlin', 'windows', 'macos', 'android', 'ios', 'iphone', 'chrome', 'firefox', 'centos', 'fedora', 'rhel', 'alpine-linux', 'tomcat', 'terraform', 'wordpress', 'drupal', 'dotnet', 'deno', 'bun']);
+export const EOL_PRODUCT = new Set(['nodejs', 'python', 'kubernetes', 'ubuntu', 'debian', 'postgresql', 'mysql', 'mariadb', 'sqlite', 'nginx', 'docker-engine', 'php', 'ruby', 'go', 'rust', 'perl', 'kotlin', 'windows', 'macos', 'android', 'ios', 'iphone', 'chrome', 'firefox', 'centos', 'fedora', 'rhel', 'alpine-linux', 'tomcat', 'terraform', 'wordpress', 'drupal', 'dotnet', 'deno', 'bun', 'redis', 'mongodb', 'elasticsearch']);
 const EOL_TWO = Object.freeze({ 'spring boot': 'spring-boot', 'ruby on rails': 'rails', 'red hat': 'rhel', 'red hat enterprise linux': 'rhel' });
-const EOL_WORDS = /(?<![\p{L}])(?:lts|end of life|end-of-life|eol|supported until|support until|supported versions?|release cycles?|support ends?|still supported)(?![\p{L}])/iu;
+const EOL_WORDS = /(?<![\p{L}])(?:lts|end of life|end-of-life|eol|supported until|support until|supported versions?|release cycles?|support ends?|still supported|end of (?:its |the )?(?:standard |security |long.term )?support|(?:standard |security |long.term )support (?:end|until|last)\p{L}*)(?![\p{L}])/iu;
 // a runtime or a system said with the words of its support cycle (16), or asked for its latest version where the name is no
 // package (15.5: python, node, ubuntu, windows …, the names the router never reads as a package)
 // (since 3.213) the name a task asks the newest version of, in the orders people say it ("latest stable go version", "postgresql 18

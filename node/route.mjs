@@ -324,7 +324,7 @@ const DEPS_OF = /\b(?:dependencies|deps|peer dependencies|dependency tree)\s+of\
 const RATE_ASK = /(?<![\p{L}])(?:exchange rate|exchange|rate|rates|kurs|wechselkurs|convert|conversion|umrechn\p{L}*|currency|währung|taux de change|tipo de cambio)(?![\p{L}])/iu;
 const BOOKING = /\b(?:book|reserve|buche|buchen|reservier\w*)\s+(?:me\s+)?(?:a|an|the|my|our|einen|eine|ein)?\s*(?:cheap\s+|direct\s+)?(?:flights?|hotels?|rooms?|tickets?|trains?|train tickets?|car|rental car|flug|flüge|zimmer|bahnticket|zugticket)\b/i;
 // (since 3.213) the key rates of the European Central Bank, and one RFC by its number
-const ECB_RATE = /(?<![\p{L}])(?:ecb|ezb|european central bank|europäische\p{L}* zentralbank)(?![\p{L}])[^.]*(?:deposit|facility|refinanc|key (?:interest )?rate|interest rate|policy rate|leitzins|einlagen|zinssatz|zinsen)|(?:deposit facility rate|leitzins|einlagensatz|einlagefazilität)[^.]*(?<![\p{L}])(?:ecb|ezb|european central bank)(?![\p{L}])|(?:ecb|ezb)-?(?:leitzins|einlagensatz)/iu;
+const ECB_RATE = /(?<![\p{L}])(?:ecb|ezb|european central bank|europäische\p{L}* zentralbank)(?![\p{L}])[^.]*(?:deposit|facility|refinanc|key (?:interest )?rate|interest rate|policy rate|leitzins|einlagen|zinssatz|zinsen)|(?:deposit facility|main refinancing|marginal lending|key (?:interest )?rates?|interest rates?|leitzins|einlagensatz|einlagefazilität)[^.]*(?<![\p{L}])(?:ecb|ezb|european central bank)(?![\p{L}])|(?:ecb|ezb)-?(?:leitzins|einlagensatz)/iu;
 const RFC_NO = /(?<![\p{L}\p{N}])rfc[\s-]?(\d{1,5})(?![\p{N}])/iu;
 export function exactOf(t) {
   const unquoted = (s) => String(s || '').replace(/["“”„«»`]/g, ' '), out = [], low = unquoted(t?.low || t?.text).toLowerCase(), text = unquoted(t?.text);
@@ -364,7 +364,7 @@ export function exactOf(t) {
   // (since 3.213) one RFC, the key rates of the ECB, and a question to the documentation of a product (node/manual.mjs): its entry
   const rfc = RFC_NO.exec(text); if (rfc && Number(rfc[1]) > 0) out.push({ id: 'exact-rfc', value: String(Number(rfc[1])), score: 15.6 });
   if (ECB_RATE.test(low)) out.push({ id: 'exact-ecb-rates', value: 'DFR+MRR_FR+MLFR', score: 15.8 });
-  const doc = !eol && !t?.error && !(t?.urls || []).length && !(t?.domains || []).length && !out.some((x) => /^exact-(?:npm|pypi|github|rfc)$/.test(x.id)) && !leadsWithMake(text) ? docsOf(text) : null; if (doc) out.push({ id: 'sea-manual', value: encodeURIComponent(text.slice(0, 300)), score: 15.2 });
+  const doc = !eol && (!t?.error || /(?<![\p{L}])(?:means?|meaning|bedeutet)(?![\p{L}])/iu.test(low)) && !(t?.urls || []).length && !(t?.domains || []).length && !out.some((x) => /^exact-(?:npm|pypi|github|rfc)$/.test(x.id)) && !leadsWithMake(text) ? docsOf(text) : null; if (doc) out.push({ id: 'sea-manual', value: encodeURIComponent(text.slice(0, 300)), score: 15.2 });
   const vat = vatIn(text); if (vat) out.push({ id: 'exact-vies', value: vat, score: 16 });
   const geo = geocodeOf(text); if (geo) out.push({ id: 'exact-geocode', value: encodeURIComponent(geo), score: 15.6 });
   const rn = g ? null : repoNameOf(text); if (rn) out.push({ id: 'exact-github-name', value: rn, score: 15.6 });
