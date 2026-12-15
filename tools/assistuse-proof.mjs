@@ -92,7 +92,7 @@ await proof('only the kind assistant is counted; a name the sea has no word for 
   assert.deepEqual((await a.stats()).today, { other: { uses: 1, connects: 1 } });
 });
 await proof('a burst of requests loses none, the last seven days hold no eighth, a day stays as long as the funnel\'s', async () => {
-  let at = '2026-11-23T10:00:00.000Z', ttl = null; const base = memoryKv(), k2 = { get: async (k) => { await new Promise((r) => setTimeout(r, 15)); return base.get(k); }, set: async (k, v, t) => { ttl = t; return base.set(k, v, t); } };
+  let at = '2026-11-23T10:00:00.000Z', ttl = null; const base = memoryKv(), k2 = { get: async (k) => { const v = await base.get(k); await new Promise((r) => setTimeout(r, 15)); return v; }, set: async (k, v, t) => { ttl = t; return base.set(k, v, t); } };
   const a = createAssistUse(k2, { now: () => at }), who = { kind: 'assistant', name: 'ChatGPT' };
   a.count(who, 'uses'); await a.settle(); at = '2026-11-24T10:00:00.000Z'; for (let i = 0; i < 25; i++) { a.count(who, i % 5 ? 'uses' : 'connects'); if (i === 12) await new Promise((r) => setTimeout(r, 3)); /* the second half comes while the first is being written */ } await a.settle();
   at = '2026-11-30T10:00:00.000Z'; a.count(who, 'uses'); const s = await a.stats();
