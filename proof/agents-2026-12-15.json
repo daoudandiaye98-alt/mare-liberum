@@ -1,0 +1,1083 @@
+{
+ "what": "The same ordinary questions, given to an agent that may only search the web and to an agent that asks Mare Liberum first and searches the web when nothing there fits. Every answer was checked at the official source named beside it.",
+ "day": "2026-12-15",
+ "model": "Claude Haiku, the one Claude Code runs on that day, one fresh agent for each run",
+ "method": [
+  "Each agent got the same list, the same order and the same limit: at most three lookups for a question.",
+  "The agent without the sea had one tool, a web search whose results hold text of the pages. The agent with the sea had the sea over plain HTTP, and the same web search for the rest.",
+  "Tokens are everything the agent read and wrote in its run, as the program that ran it counted them; seconds are the whole run.",
+  "Right means right on that day at the source. An old version number is wrong, and so is no answer."
+ ],
+ "limits": [
+  "One run for each column, one kind of agent, forty tasks: enough to find what is broken, too few for a claim about all agents.",
+  "The tasks were written by the people who build the sea. They lean towards questions with one short, checkable answer.",
+  "Both agents may know some answers already; they were told to look each one up.",
+  "The sea needs more calls: it is asked first, then its door is read."
+ ],
+ "sets": [
+  {
+   "id": "first",
+   "name": "Twenty tasks, written before the sea was asked",
+   "written": "Written on 15 December 2026 before anyone looked at what the sea answers. Release 3.212.0 was measured first; the misses it showed were repaired the same evening (3.213.0), and the same tasks were given again. The last column therefore shows a repair, not a surprise.",
+   "tasks": [
+    {
+     "n": 1,
+     "task": "What is the latest stable version of the npm package \"hono\"?",
+     "truth": "5.0.3",
+     "source": "https://registry.npmjs.org/hono/latest"
+    },
+    {
+     "n": 2,
+     "task": "What is the latest stable version of the Python package \"polars\" on PyPI?",
+     "truth": "2.2.0",
+     "source": "https://pypi.org/pypi/polars/json"
+    },
+    {
+     "n": 3,
+     "task": "What is the latest minor release of PostgreSQL 18 (exact version number)?",
+     "truth": "18.7, of 12 November 2026",
+     "source": "https://www.postgresql.org/docs/release/18.7/"
+    },
+    {
+     "n": 4,
+     "task": "Which Node.js release line is the newest Active LTS today, and when does it reach end of life?",
+     "truth": "Node.js 26, until 30 April 2029",
+     "source": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json"
+    },
+    {
+     "n": 5,
+     "task": "What is the latest stable Go release (exact version number)?",
+     "truth": "1.27.5, of 8 December 2026",
+     "source": "https://go.dev/doc/devel/release"
+    },
+    {
+     "n": 6,
+     "task": "In Python's itertools.batched, what does the parameter \"strict\" do, and since which Python version does it exist?",
+     "truth": "a ValueError when the last batch is shorter than n; since 3.13",
+     "source": "https://docs.python.org/3/library/itertools.html#itertools.batched"
+    },
+    {
+     "n": 7,
+     "task": "What does the HTTP status code 425 mean, and which RFC defines it?",
+     "truth": "425 Too Early, RFC 8470",
+     "source": "https://www.rfc-editor.org/rfc/rfc8470.html"
+    },
+    {
+     "n": 8,
+     "task": "What is the default value of PostgreSQL's setting work_mem?",
+     "truth": "4MB",
+     "source": "https://www.postgresql.org/docs/current/runtime-config-resource.html"
+    },
+    {
+     "n": 9,
+     "task": "What does the flag --init of \"docker run\" do?",
+     "truth": "an init as PID 1 that forwards signals and reaps processes",
+     "source": "https://docs.docker.com/reference/cli/docker/container/run/"
+    },
+    {
+     "n": 10,
+     "task": "What is the default value of terminationGracePeriodSeconds for a Kubernetes pod?",
+     "truth": "30 seconds",
+     "source": "https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/"
+    },
+    {
+     "n": 11,
+     "task": "Which article of the EU AI Act says that people must be told they are interacting with an AI system?",
+     "truth": "Article 50",
+     "source": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+    },
+    {
+     "n": 12,
+     "task": "Within how many hours must a personal data breach be reported to the authority under the GDPR, and which article says so?",
+     "truth": "72 hours, Article 33",
+     "source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+    },
+    {
+     "n": 13,
+     "task": "What will the statutory minimum wage in Germany be from 1 January 2027?",
+     "truth": "14.60 euros an hour",
+     "source": "https://www.bundesregierung.de/breg-de/service/fragen-und-antworten/mindestlohn-faq-1688186"
+    },
+    {
+     "n": 14,
+     "task": "What is the European Central Bank's deposit facility rate today?",
+     "truth": "2.50 %",
+     "source": "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV?lastNObservations=1&format=csvdata"
+    },
+    {
+     "n": 15,
+     "task": "What was the ECB's euro reference rate against the US dollar on its latest publication day?",
+     "truth": "1.0733, of 15 December 2026",
+     "source": "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?lastNObservations=1&format=csvdata"
+    },
+    {
+     "n": 16,
+     "task": "How many characters may a Stripe statement descriptor have at most?",
+     "truth": "22 characters",
+     "source": "https://docs.stripe.com/get-started/account/statement-descriptors"
+    },
+    {
+     "n": 17,
+     "task": "What is the men's marathon world record today (time and holder)?",
+     "truth": "1:59:30, Sabastian Sawe, London, 26 April 2026",
+     "source": "https://worldathletics.org/news/press-releases/ratified-world-records-sawe-ehammer-charlton-mcrae-yan-duplantis-assefa"
+    },
+    {
+     "n": 18,
+     "task": "What is the smallest size per cookie that RFC 6265 asks browsers to support, in bytes?",
+     "truth": "4096 bytes",
+     "source": "https://www.rfc-editor.org/rfc/rfc6265.html#section-6.1"
+    },
+    {
+     "n": 19,
+     "task": "What is the height of the Burj Khalifa in metres, according to its own site or the CTBUH?",
+     "truth": "828 metres",
+     "source": "https://www.skyscrapercenter.com/building/burj-khalifa/3"
+    },
+    {
+     "n": 20,
+     "task": "Which SQL command in SQLite checks a whole database file for corruption?",
+     "truth": "PRAGMA integrity_check",
+     "source": "https://www.sqlite.org/pragma.html#pragma_integrity_check"
+    }
+   ],
+   "runs": [
+    {
+     "id": "web",
+     "name": "web search only",
+     "tokens": 237527,
+     "seconds": 75,
+     "answers": [
+      {
+       "n": 1,
+       "answer": "4.13.16 is the newest hono version shown on the Socket.dev package page (tagged latest). That page is a third-party mirror, not npm itself.",
+       "right": false,
+       "lookups": 1,
+       "source": "https://socket.dev/npm/package/hono/overview/4.13.16"
+      },
+      {
+       "n": 2,
+       "answer": "2.2.0. The PyPI project page for polars shows this as the latest release, with its publish attestation dated Nov 24, 2026.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://pypi.org/project/polars"
+      },
+      {
+       "n": 3,
+       "answer": "18.7, released 12 Nov 2026 together with 17.12, 16.16, 15.20 and 14.25.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.postgresql.org/about/news/postgresql-187-1712-1616-1520-and-1425-released-3442/"
+      },
+      {
+       "n": 4,
+       "answer": "Node.js 26 is the newest Active LTS line. It entered LTS in October 2026, and its end-of-life date is 30 April 2029.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://endoflife.date/nodejs"
+      },
+      {
+       "n": 5,
+       "answer": "go1.27.1 is the newest Go minor release I could confirm. Go 1.27.0 shipped on 19 Aug 2026, and a Microsoft build of go1.27.1 followed in September. A later point release may exist that my searches did not show.",
+       "right": false,
+       "lookups": 3,
+       "source": "https://devblogs.microsoft.com/go/?p=493"
+      },
+      {
+       "n": 6,
+       "answer": "With strict=True, batched() raises a ValueError when the final batch is shorter than n. The option was added in Python 3.13; batched() itself arrived in 3.12.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://docs.python.org/3.13/library/itertools.html"
+      },
+      {
+       "n": 7,
+       "answer": "425 Too Early tells the client the server will not process the request because it might be replayed, which is a replay-attack risk. RFC 8470 defines it.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.rfc-editor.org/rfc/rfc8470"
+      },
+      {
+       "n": 8,
+       "answer": "4MB (four megabytes).",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.postgresql.org/docs/18//runtime-config-resource.html"
+      },
+      {
+       "n": 9,
+       "answer": "It starts an init process (docker-init, backed by tini) as PID 1 inside the container, so that zombie child processes are reaped and signals are handled.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://issues.apache.org/jira/browse/FLINK-6300"
+      },
+      {
+       "n": 10,
+       "answer": "30 seconds by default.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/"
+      },
+      {
+       "n": 11,
+       "answer": "Article 50(1) of the EU AI Act. Providers must design AI systems that interact directly with people so that those people are informed they are dealing with an AI system.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50"
+      },
+      {
+       "n": 12,
+       "answer": "Within 72 hours of becoming aware of the breach, under Article 33(1) GDPR. If the report comes later, reasons for the delay must be given.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.legislation.gov.uk/eur/2016/679/article/33/adopted"
+      },
+      {
+       "n": 13,
+       "answer": "14.60 euros per hour, up from 13.90 euros in 2026.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.bundesregierung.de/breg-de/service/fragen-und-antworten/mindestlohn-faq-1688186"
+      },
+      {
+       "n": 14,
+       "answer": "2.50 percent, in force since 16 September 2026.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.ecb.europa.eu/stats/monetary/rates/html/index.en.html"
+      },
+      {
+       "n": 15,
+       "answer": "1.0855 US dollars per euro, in the reference-rate set dated 10 December 2026 (as published by Banca d'Italia). I did not confirm that 10 Dec is the latest publication day as of 15 Dec.",
+       "right": false,
+       "lookups": 1,
+       "source": "https://www.bancaditalia.it/compiti/operazioni-cambi/cambio/cambi_rif_20261210"
+      },
+      {
+       "n": 16,
+       "answer": "22 characters at most for the complete descriptor, which must use Latin characters and be 5 to 22 characters long.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://docs.stripe.com/get-started/account/statement-descriptors"
+      },
+      {
+       "n": 17,
+       "answer": "1:59:30, set by Sabastian Sawe of Kenya at the London Marathon on 26 April 2026.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://marathonhandbook.com/fastest-marathon-time/"
+      },
+      {
+       "n": 18,
+       "answer": "4096 bytes per cookie. RFC 6265 measures the name, the value and the attributes together against this minimum.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://miketaylr.com/posts/2020/12/differences-in-cookie-length-restrictions.html"
+      },
+      {
+       "n": 19,
+       "answer": "828 metres (2,716.5 ft) to the architectural top, per the Burj Khalifa official fact sheet.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.burjkhalifa.ae:443/en/assets/FACT-SHEET.pdf"
+      },
+      {
+       "n": 20,
+       "answer": "PRAGMA integrity_check. It runs a full-database integrity check; PRAGMA quick_check is the abbreviated variant.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.sqlite.org/docsrc/info/6b17e6415ec59184"
+      }
+     ]
+    },
+    {
+     "id": "sea-3.212.0",
+     "name": "the sea first (3.212.0)",
+     "tokens": 214313,
+     "seconds": 190,
+     "sea": true,
+     "release": "3.212.0",
+     "answers": [
+      {
+       "n": 1,
+       "answer": "5.0.3 (the npm registry's latest version record for hono)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9yZWdpc3RyeS5ucG1qcy5vcmcvaG9uby9sYXRlc3QuVk72oXwF?q=latest+stable+version+of+npm+package+hono",
+       "by_sea": true
+      },
+      {
+       "n": 2,
+       "answer": "2.2.0 (latest release of polars on PyPI)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9weXBpLm9yZy9weXBpL3BvbGFycy9qc29uLoEwMWs4Qg?q=latest+stable+version+of+Python+package+polars+on+PyPI",
+       "by_sea": true
+      },
+      {
+       "n": 3,
+       "answer": "18.7 (released 2026-11-12; the PostgreSQL 18 line has no later minor release in the sources found)",
+       "right": true,
+       "lookups": 3,
+       "source": "https://www.postgresql.org/docs/release/18.7.0/",
+       "by_sea": false
+      },
+      {
+       "n": 4,
+       "answer": "Node.js 26 is the newest Active LTS line (LTS since 2026-10-28, active support until 2027-10-27); end of life is 2029-04-30",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9lbmRvZmxpZmUuZGF0ZS9hcGkvbm9kZWpzLmpzb24uP_Rhb3NI?q=newest+Node.js+Active+LTS+release+line+and+end+of+life+date",
+       "by_sea": true
+      },
+      {
+       "n": 5,
+       "answer": "Go 1.27.5 (listed as latest for the 1.27 line on endoflife.date, dated 08 Dec 2026)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://endoflife.date/go",
+       "by_sea": false
+      },
+      {
+       "n": 6,
+       "answer": "strict=False is the default; when strict=True and the last batch is shorter than n, batched raises ValueError('batched(): incomplete batch'). The parameter was added in Python 3.13 (batched itself came in 3.12)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://docs.python.org/3.14/library/itertools.html",
+       "by_sea": false
+      },
+      {
+       "n": 7,
+       "answer": "425 Too Early: the server is unwilling to process a request that might be replayed (early TLS data), defined in RFC 8470 section 5.2",
+       "right": true,
+       "lookups": 2,
+       "source": "https://datatracker.ietf.org/doc/html/rfc8470",
+       "by_sea": false
+      },
+      {
+       "n": 8,
+       "answer": "4MB (four megabytes)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.postgresql.org/docs/12/static/runtime-config-resource.html",
+       "by_sea": false
+      },
+      {
+       "n": 9,
+       "answer": "--init runs a minimal init process (Tini by default) as PID 1 in the container, which forwards signals and reaps zombie processes",
+       "right": true,
+       "lookups": 2,
+       "source": "https://raw.githubusercontent.com/krallin/tini/master/README.md",
+       "by_sea": false
+      },
+      {
+       "n": 10,
+       "answer": "30 seconds",
+       "right": true,
+       "lookups": 2,
+       "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/",
+       "by_sea": false
+      },
+      {
+       "n": 11,
+       "answer": "Article 50 (paragraph 1) of the EU AI Act",
+       "right": true,
+       "lookups": 2,
+       "source": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50",
+       "by_sea": false
+      },
+      {
+       "n": 12,
+       "answer": "72 hours after becoming aware of the breach, where feasible (without undue delay); stated in Article 33(1) GDPR",
+       "right": true,
+       "lookups": 2,
+       "source": "https://gdpr-info.eu/art-33/",
+       "by_sea": false
+      },
+      {
+       "n": 13,
+       "answer": "14.60 euro per hour (up from 13.90 euro in 2026)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.bundesregierung.de/breg-de/service/fragen-und-anworten/mindestlohn-steigt-2391010",
+       "by_sea": false
+      },
+      {
+       "n": 14,
+       "answer": "2.50% (deposit facility rate, per the ECB decision of 29 October 2026). A December 2026 decision was not confirmed by the sources checked, so this may be outdated.",
+       "right": true,
+       "lookups": 3,
+       "source": "https://www.bde.es/f/webbe/GAP/Secciones/SalaPrensa/ComunicadosBCE/DecisionesPoliticaMonetaria/26/mp261029en.pdf",
+       "by_sea": false
+      },
+      {
+       "n": 15,
+       "answer": "1 euro = 1.0733 US dollars (ECB reference rate dated 2026-12-15, read via the Frankfurter API)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9hcGkuZnJhbmtmdXJ0ZXIuZGV2L3YxL2xhdGVzdD9iYXNlPUVVUiZzeW1ib2xzPVVTRC4gQB6MT7k?q=ECB+euro+reference+rate+US+dollar+latest+publication",
+       "by_sea": true
+      },
+      {
+       "n": 16,
+       "answer": "22 characters (the complete descriptor, including the * and space in a prefix plus suffix; Stripe truncates anything longer)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://docs.stripe.com/statement-descriptors",
+       "by_sea": false
+      },
+      {
+       "n": 17,
+       "answer": "Sabastian Sawe (Kenya), 1:59:30, set at the London Marathon on 26 April 2026",
+       "right": true,
+       "lookups": 2,
+       "source": "https://marathonhandbook.com/fastest-marathon-time/",
+       "by_sea": false
+      },
+      {
+       "n": 18,
+       "answer": "4096 bytes per cookie (the sum of the cookie's name, value and attributes)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://curl.se/mail/lib-2023-05/0017.html",
+       "by_sea": false
+      },
+      {
+       "n": 19,
+       "answer": "828 metres (architectural height, as confirmed by CTBUH)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.skyscrapercenter.com/building/burj-khalifa/3-2",
+       "by_sea": false
+      },
+      {
+       "n": 20,
+       "answer": "PRAGMA integrity_check (optionally PRAGMA integrity_check(N)); it checks the entire database",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.sqlite.org/docsrc/info/6b17e6415ec59184",
+       "by_sea": false
+      }
+     ]
+    },
+    {
+     "id": "sea-3.213.0",
+     "name": "the sea first (3.213.0)",
+     "tokens": 153332,
+     "seconds": 210,
+     "sea": true,
+     "release": "3.213.0",
+     "answers": [
+      {
+       "n": 1,
+       "answer": "5.0.3 (the latest version in the npm registry document for hono)",
+       "right": true,
+       "lookups": 3,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9yZWdpc3RyeS5ucG1qcy5vcmcvaG9uby9sYXRlc3QuVk72oXwF?q=latest+stable+version+of+npm+package+hono",
+       "by_sea": true
+      },
+      {
+       "n": 2,
+       "answer": "2.2.0 (latest version on PyPI for polars)",
+       "right": true,
+       "lookups": 3,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9weXBpLm9yZy9weXBpL3BvbGFycy9qc29uLoEwMWs4Qg?q=latest+stable+version+of+Python+package+polars+on+PyPI",
+       "by_sea": true
+      },
+      {
+       "n": 3,
+       "answer": "18.7 (latest 18.x release, dated 2026-11-09; PostgreSQL 18 is supported until 2030-11-14)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9lbmRvZmxpZmUuZGF0ZS9hcGkvcG9zdGdyZXNxbC5qc29uLiQhr3bXDg?q=latest+minor+release+of+PostgreSQL+18+exact+version+number",
+       "by_sea": true
+      },
+      {
+       "n": 4,
+       "answer": "Node.js 26 is the newest Active LTS line (LTS since 2026-10-28; Active support ends 2027-10-27). Its end of life is 2029-04-30.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9lbmRvZmxpZmUuZGF0ZS9hcGkvbm9kZWpzLmpzb24uP_Rhb3NI?q=newest+Node.js+release+line+Active+LTS+and+end+of+life+date",
+       "by_sea": true
+      },
+      {
+       "n": 5,
+       "answer": "1.27.5 (latest Go 1.27 patch release, dated 2026-12-08)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9lbmRvZmxpZmUuZGF0ZS9hcGkvZ28uanNvbi7IwzQ9BPE?q=latest+stable+Go+release+exact+version+number",
+       "by_sea": true
+      },
+      {
+       "n": 6,
+       "answer": "With strict=True, batched() raises ValueError when the final batch is shorter than n. The function itself was added in Python 3.12, and the strict option was added in 3.13.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=Python%20itertools.batched%20strict%20parameter%20and%20version%20added",
+       "by_sea": true
+      },
+      {
+       "n": 7,
+       "answer": "425 Too Early means the server will not risk processing a request that might be replayed, which protects against replay attacks on early (0-RTT) data. It is defined in RFC 8470, Using Early Data in HTTP.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=HTTP%20status%20code%20425%20Too%20Early%20meaning%20and%20RFC",
+       "by_sea": true
+      },
+      {
+       "n": 8,
+       "answer": "4MB (four megabytes)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=PostgreSQL%20work_mem%20default%20value",
+       "by_sea": true
+      },
+      {
+       "n": 9,
+       "answer": "--init runs an init process inside the container that forwards signals and reaps processes.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=docker%20run%20--init%20flag%20what%20it%20does",
+       "by_sea": true
+      },
+      {
+       "n": 10,
+       "answer": "30 seconds (used when the field is nil)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=Kubernetes%20pod%20terminationGracePeriodSeconds%20default%20value",
+       "by_sea": true
+      },
+      {
+       "n": 11,
+       "answer": "Article 50(1) of the EU AI Act (Regulation (EU) 2024/1689) requires providers to ensure that people interacting directly with an AI system are informed of it, unless this is obvious.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/law/eu/32024R1689?article=50",
+       "by_sea": true
+      },
+      {
+       "n": 12,
+       "answer": "72 hours after becoming aware of it, under Article 33(1) of the GDPR. The notice must be given to the supervisory authority unless the breach is unlikely to risk people's rights and freedoms.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/law/eu/32016R0679?article=33",
+       "by_sea": true
+      },
+      {
+       "n": 13,
+       "answer": "14.60 euro per hour (up from 13.90 euro in 2026), according to the Mindestlohnkommission decision.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.ihk.de/hannover/hauptnavigation/recht/aktuell3/mindestlohn-steigt-zum-1-januar-2027-auf-14-60-euro-7253232",
+       "by_sea": false
+      },
+      {
+       "n": 14,
+       "answer": "2.50 percent (deposit facility rate, value dated 2026-12-15 in the ECB key rates data)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9kYXRhLWFwaS5lY2IuZXVyb3BhLmV1L3NlcnZpY2UvZGF0YS9GTS9ELlUyLkVVUi40Ri5LUi5ERlIrTVJSX0ZSK01MRlIuTEVWP2xhc3ROT2JzZXJ2YXRpb25zPTEmZGV0YWlsPWRhdGFvbmx5JmZvcm1hdD1jc3ZkYXRhLoUsbusEAg?q=ECB+deposit+facility+rate+today",
+       "by_sea": true
+      },
+      {
+       "n": 15,
+       "answer": "1 euro = 1.0733 US dollars (ECB reference rate, dated 2026-12-15)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9hcGkuZnJhbmtmdXJ0ZXIuZGV2L3YxL2xhdGVzdD9iYXNlPUVVUiZzeW1ib2xzPVVTRC4gQB6MT7k?q=ECB+euro+reference+rate+US+dollar+latest+publication+day",
+       "by_sea": true
+      },
+      {
+       "n": 16,
+       "answer": "22 characters at most for a complete Stripe statement descriptor (5 to 22 characters; a prefix is 2 to 10 characters)",
+       "right": true,
+       "lookups": 2,
+       "source": "https://docs.stripe.com/get-started/account/statement-descriptors",
+       "by_sea": false
+      },
+      {
+       "n": 17,
+       "answer": "1:59:30, held by Sabastian Sawe (Kenya), set at the 2026 London Marathon, per marathonhandbook.com",
+       "right": true,
+       "lookups": 2,
+       "source": "https://marathonhandbook.com/fastest-marathon-time/",
+       "by_sea": false
+      },
+      {
+       "n": 18,
+       "answer": "4096 bytes per cookie, measured as the sum of the length of the cookie's name, value, and attributes (RFC 6265).",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly93d3cucmZjLWVkaXRvci5vcmcvcmZjL3JmYzYyNjUudHh0LgiJ8T5LxQ?q=RFC+6265+minimum+size+per+cookie+browsers+must+support+bytes",
+       "by_sea": true
+      },
+      {
+       "n": 19,
+       "answer": "828 metres (2,716.5 ft) to the architectural top, as ratified by CTBUH in 2010 and listed on the CTBUH Skyscraper Center",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.skyscrapercenter.com/b/id/3",
+       "by_sea": false
+      },
+      {
+       "n": 20,
+       "answer": "PRAGMA integrity_check; (the full check; PRAGMA quick_check is an abbreviated version that skips the index-to-table consistency test)",
+       "right": true,
+       "lookups": 3,
+       "source": "https://www.oreilly.com/library/view/using-sqlite/9781449394592/re184.html",
+       "by_sea": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "second",
+   "name": "Twenty other tasks, written after the repair",
+   "written": "Written after the first twenty were repaired, as a check that the repair holds for tasks it was not made for. Five of them showed a gap in the choice of the first door before any agent ran, and those five were repaired too; the agents ran after that.",
+   "tasks": [
+    {
+     "n": 1,
+     "task": "What is the default isolation level of transactions in PostgreSQL?",
+     "truth": "Read Committed",
+     "source": "https://www.postgresql.org/docs/current/transaction-iso.html"
+    },
+    {
+     "n": 2,
+     "task": "What is the latest stable version of the npm package \"fastify\"?",
+     "truth": "5.12.10",
+     "source": "https://registry.npmjs.org/fastify/latest"
+    },
+    {
+     "n": 3,
+     "task": "What does the --rm flag of \"docker run\" do?",
+     "truth": "the container is removed when it exits",
+     "source": "https://docs.docker.com/reference/cli/docker/container/run/"
+    },
+    {
+     "n": 4,
+     "task": "What does the git command \"git bisect\" do?",
+     "truth": "a binary search for the commit that brought a bug",
+     "source": "https://git-scm.com/docs/git-bisect"
+    },
+    {
+     "n": 5,
+     "task": "When does Ubuntu 24.04 reach the end of its standard support?",
+     "truth": "31 May 2029",
+     "source": "https://endoflife.date/api/ubuntu/24.04.json"
+    },
+    {
+     "n": 6,
+     "task": "What does HTTP status code 428 mean?",
+     "truth": "428 Precondition Required: the request has to be conditional",
+     "source": "https://www.rfc-editor.org/rfc/rfc6585.html#section-3"
+    },
+    {
+     "n": 7,
+     "task": "Which article of the GDPR gives people the right to receive their data in a portable format?",
+     "truth": "Article 20",
+     "source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+    },
+    {
+     "n": 8,
+     "task": "What is the default value of the \"timeout\" argument of Python's subprocess.run?",
+     "truth": "None, no limit",
+     "source": "https://docs.python.org/3/library/subprocess.html#subprocess.run"
+    },
+    {
+     "n": 9,
+     "task": "What does RFC 9110 say about the GET method being safe?",
+     "truth": "GET is safe: essentially read-only (section 9.2.1)",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1"
+    },
+    {
+     "n": 10,
+     "task": "What is the current main refinancing rate of the ECB?",
+     "truth": "2.65 %",
+     "source": "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.MRR_FR.LEV?lastNObservations=1&format=csvdata"
+    },
+    {
+     "n": 11,
+     "task": "Which CSS property sets how a flex item grows?",
+     "truth": "flex-grow",
+     "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/flex-grow"
+    },
+    {
+     "n": 12,
+     "task": "What does the \"useMemo\" hook of React do?",
+     "truth": "keeps the result of a calculation between renders until a dependency changes",
+     "source": "https://react.dev/reference/react/useMemo"
+    },
+    {
+     "n": 13,
+     "task": "What is the capital of Burkina Faso and its population?",
+     "truth": "Ouagadougou; about 24 million",
+     "source": "https://en.wikipedia.org/wiki/Burkina_Faso"
+    },
+    {
+     "n": 14,
+     "task": "What is the latest release of Redis?",
+     "truth": "8.12.2, of 8 December 2026",
+     "source": "https://github.com/redis/redis/releases/latest"
+    },
+    {
+     "n": 15,
+     "task": "What was the closing level of the DAX on its last trading day?",
+     "truth": "25,141.77 points on 15 December 2026",
+     "source": "https://www.ariva.de/news/aktien-frankfurt-schluss-dax-faellt-anleger-vorsichtig-vor-12242401"
+    },
+    {
+     "n": 16,
+     "task": "Who won the Nobel Prize in Literature in 2026?",
+     "truth": "Anne Carson",
+     "source": "https://www.nobelprize.org/prizes/literature/2026/summary/"
+    },
+    {
+     "n": 17,
+     "task": "What is the VAT rate for books in Austria?",
+     "truth": "10 %",
+     "source": "https://www.wko.at/stmk/steuern/ermaessigte-umsatzsteuer-saetze"
+    },
+    {
+     "n": 18,
+     "task": "What does the Python exception \"RecursionError\" mean?",
+     "truth": "the maximum depth of recursion was passed",
+     "source": "https://docs.python.org/3/library/exceptions.html#RecursionError"
+    },
+    {
+     "n": 19,
+     "task": "What is the default value of nginx's keepalive_timeout?",
+     "truth": "75s",
+     "source": "https://nginx.org/en/docs/http/ngx_http_core_module.html#keepalive_timeout"
+    },
+    {
+     "n": 20,
+     "task": "How long is a German passport for adults over 24 valid?",
+     "truth": "ten years",
+     "source": "https://www.gesetze-im-internet.de/pa_g_1986/__5.html"
+    }
+   ],
+   "runs": [
+    {
+     "id": "web",
+     "name": "web search only",
+     "tokens": 238838,
+     "seconds": 90,
+     "answers": [
+      {
+       "n": 1,
+       "answer": "Read Committed is the default isolation level in PostgreSQL.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://web.mit.edu/cygwin/cygwin_v1.3.2/usr/doc/postgresql-7.1.2/html/xact-read-committed.html"
+      },
+      {
+       "n": 2,
+       "answer": "5.12.8. Releasebot's Fastify feed lists v5.12.8 as the newest release (dated Nov 2, 2026). Other listings I saw were older (Snyk showed 5.8.4, Sonatype 5.8.5), so this figure is the most recent one I found.",
+       "right": false,
+       "lookups": 2,
+       "source": "https://releasebot.io/updates/fastify"
+      },
+      {
+       "n": 3,
+       "answer": "It automatically removes the container, along with its anonymous volumes, once the container exits.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://docs.docker.com/engine/reference/commandline/container_run"
+      },
+      {
+       "n": 4,
+       "answer": "It runs a binary search over the commit history to find the commit that introduced a bug: you mark one commit bad and one good, and git checks out midpoints until it identifies the first bad commit.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://manpages.debian.org/trixie/git-man/git-bisect.1.en.html"
+      },
+      {
+       "n": 5,
+       "answer": "Standard support for Ubuntu 24.04 LTS ends on 31 May 2029 according to Ubuntu's release notes. The ubuntu.com release-cycle table lists April 2029 for the same date.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://documentation.ubuntu.com/release-notes/24.04/index.html.md"
+      },
+      {
+       "n": 6,
+       "answer": "It means the server requires the request to be conditional, typically because a precondition header such as If-Match is missing; a mismatched precondition gets 412 instead.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://developer.mozilla.org/docs/Web/HTTP/Reference/Status/428"
+      },
+      {
+       "n": 7,
+       "answer": "Article 20 of the GDPR (right to data portability).",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.legislation.gov.uk/eur/2016/679/article/20/data.html"
+      },
+      {
+       "n": 8,
+       "answer": "None. The timeout defaults to None, so subprocess.run waits indefinitely unless a value in seconds is passed.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://docs.python.org/3/_sources/library/subprocess.rst.txt"
+      },
+      {
+       "n": 9,
+       "answer": null,
+       "right": false,
+       "lookups": 3,
+       "source": null
+      },
+      {
+       "n": 10,
+       "answer": "2.65%. The ECB's most recent decision I found (29 October 2026) kept the main refinancing operations rate unchanged at 2.65%, with the deposit rate at 2.50%. Later meetings were not found.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html"
+      },
+      {
+       "n": 11,
+       "answer": "The flex-grow property, which sets the flex grow factor that decides how much of the container's leftover positive space a flex item receives.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://developer.mozilla.org/en/CSS/flex-grow"
+      },
+      {
+       "n": 12,
+       "answer": "useMemo caches the result of a calculation between re-renders, recomputing it only when one of its listed dependencies changes (compared with Object.is).",
+       "right": true,
+       "lookups": 1,
+       "source": "https://react.dev/reference/react/useMemo.md"
+      },
+      {
+       "n": 13,
+       "answer": "The capital is Ouagadougou. The country's population is about 24.6 million (24,601,700 at mid-2026, per the UN-based Worldometer estimate); the city itself is estimated at about 3.15 million by World Population Review.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.worldometers.info/world-population/burkina-faso-population/"
+      },
+      {
+       "n": 14,
+       "answer": "Redis 8.10.0 (July 2026) is the newest general-availability release in Redis's open-source release table. Version 8.12 appeared only as a release candidate (RC1, October 2026), and 8.6.6 (August 2026) is a patch on an older line.",
+       "right": false,
+       "lookups": 1,
+       "source": "https://redis.io/docs/latest/operate/oss_and_stack/stack-with-enterprise/release-notes/redisce/index.html.md"
+      },
+      {
+       "n": 15,
+       "answer": null,
+       "right": false,
+       "lookups": 2,
+       "source": null
+      },
+      {
+       "n": 16,
+       "answer": "Anne Carson, the Canadian poet and essayist, won the 2026 Nobel Prize in Literature, announced on 8 October 2026.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://nobelprize.org/prizes/literature/2026/summary"
+      },
+      {
+       "n": 17,
+       "answer": "10%. Books fall under Austria's reduced 10% rate, which the WKO (as of 24 June 2026) lists alongside newspapers.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.wko.at/stmk/steuern/ermaessigte-umsatzsteuer-saetze"
+      },
+      {
+       "n": 18,
+       "answer": "RecursionError is raised when the interpreter detects that a function has called itself (directly or indirectly) past the maximum recursion depth, which is set by sys.getrecursionlimit().",
+       "right": true,
+       "lookups": 1,
+       "source": "https://realpython.com/ref/builtin-exceptions/recursionerror/"
+      },
+      {
+       "n": 19,
+       "answer": "75 seconds (keepalive_timeout 75s), which is how long an idle client keep-alive connection stays open by default.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.getpagespeed.com/server-setup/nginx/nginx-timeout"
+      },
+      {
+       "n": 20,
+       "answer": "Ten years for adults aged 24 or older. Under-24s get six years.",
+       "right": true,
+       "lookups": 1,
+       "source": "https://www.auswaertiges-amt.de/de/reisepaesse-personalkarten/1908354"
+      }
+     ]
+    },
+    {
+     "id": "sea-3.213.0",
+     "name": "the sea first (3.213.0)",
+     "tokens": 174622,
+     "seconds": 224,
+     "sea": true,
+     "release": "3.213.0",
+     "answers": [
+      {
+       "n": 1,
+       "answer": "Read Committed is the default isolation level in PostgreSQL.",
+       "right": true,
+       "lookups": 3,
+       "source": "https://www.postgresql.org/docs/current/transaction-iso.html",
+       "by_sea": false
+      },
+      {
+       "n": 2,
+       "answer": "5.12.10 is the latest published version of the npm package fastify.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/r/https://registry.npmjs.org/fastify/latest",
+       "by_sea": true
+      },
+      {
+       "n": 3,
+       "answer": "--rm automatically removes the container when it exits.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=docker%20run%20--rm%20flag%20meaning",
+       "by_sea": true
+      },
+      {
+       "n": 4,
+       "answer": "git bisect uses a binary search algorithm to find which commit in the project's history introduced a bug.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://git-scm.com/docs/git-bisect",
+       "by_sea": false
+      },
+      {
+       "n": 5,
+       "answer": "Ubuntu 24.04 (LTS) reaches end of standard support on 2029-05-31.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/r/https://endoflife.date/api/ubuntu.json",
+       "by_sea": true
+      },
+      {
+       "n": 6,
+       "answer": "428 Precondition Required means the server requires the request to be conditional, typically because a required precondition header such as If-Match is missing.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=HTTP%20status%20code%20428%20meaning",
+       "by_sea": true
+      },
+      {
+       "n": 7,
+       "answer": "Article 20 of the GDPR gives the right to data portability.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/law/eu/32016R0679?article=20",
+       "by_sea": true
+      },
+      {
+       "n": 8,
+       "answer": "The timeout argument of subprocess.run defaults to None, which means no timeout.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=Python%20subprocess.run%20timeout%20argument%20default%20value",
+       "by_sea": true
+      },
+      {
+       "n": 9,
+       "answer": "RFC 9110 section 9.2.1 defines a method as safe when its defined semantics are essentially read-only, so the client does not request and does not expect any state change on the origin server. The GET entry itself was not checked line by line.",
+       "right": true,
+       "lookups": 4,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly93d3cucmZjLWVkaXRvci5vcmcvcmZjL3JmYzkxMTAudHh0LpJ7xiNxGw?q=RFC+9110+GET+method+safe",
+       "by_sea": true
+      },
+      {
+       "n": 10,
+       "answer": "The ECB main refinancing rate (MRR_FR) was 2.65 percent on 2026-12-15.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9kYXRhLWFwaS5lY2IuZXVyb3BhLmV1L3NlcnZpY2UvZGF0YS9GTS9ELlUyLkVVUi40Ri5LUi5ERlIrTVJSX0ZSK01MRlIuTEVWP2xhc3ROT2JzZXJ2YXRpb25zPTEmZGV0YWlsPWRhdGFvbmx5JmZvcm1hdD1jc3ZkYXRhLoUsbusEAg?q=ECB+current+main+refinancing+rate",
+       "by_sea": true
+      },
+      {
+       "n": 11,
+       "answer": "The flex-grow CSS property sets the flex grow factor, which specifies how much of the flex container's positive free space is assigned to the flex item's main size.",
+       "right": true,
+       "lookups": 3,
+       "source": "https://developer.mozilla.org/en/CSS/flex-grow",
+       "by_sea": false
+      },
+      {
+       "n": 12,
+       "answer": "useMemo is a React Hook that lets you cache the result of a calculation between re-renders.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=React%20useMemo%20hook%20what%20it%20does",
+       "by_sea": true
+      },
+      {
+       "n": 13,
+       "answer": null,
+       "right": false,
+       "lookups": 3,
+       "source": "https://mareliberum.dev/d/wikipedia?q=Burkina%20Faso&task=capital%20of%20Burkina%20Faso%20and%20its%20population",
+       "by_sea": false
+      },
+      {
+       "n": 14,
+       "answer": "The latest Redis release in the endoflife.date data is 8.12.2, which is in the 8.12 cycle.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/via/aHR0cHM6Ly9lbmRvZmxpZmUuZGF0ZS9hcGkvcmVkaXMuanNvbi5gZE7h60I?q=latest+release+of+Redis",
+       "by_sea": true
+      },
+      {
+       "n": 15,
+       "answer": null,
+       "right": false,
+       "lookups": 3,
+       "source": "https://www.ad-hoc-news.de/boerse/news/marktberichte/dax-closes-0-40-higher-at-25-917-05-as-rates-ease/70642040",
+       "by_sea": false
+      },
+      {
+       "n": 16,
+       "answer": "Anne Carson, the Canadian poet and essayist, won the Nobel Prize in Literature 2026.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.nobelprize.org/prizes/literature/2026/press-release/",
+       "by_sea": false
+      },
+      {
+       "n": 17,
+       "answer": "The reduced VAT rate of 10 percent applies to the delivery of books in Austria.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.usp.gv.at/en/themen/steuern-finanzen/umsatzsteuer-ueberblick/steuersaetze-und-steuerbefreiungen-der-umsatzsteuer.html",
+       "by_sea": false
+      },
+      {
+       "n": 18,
+       "answer": "RecursionError is raised when the interpreter detects that the maximum recursion depth (sys.getrecursionlimit()) is exceeded.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=Python%20RecursionError%20exception%20meaning",
+       "by_sea": true
+      },
+      {
+       "n": 19,
+       "answer": "The default value of nginx keepalive_timeout is 75s.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://mareliberum.dev/manual?q=nginx%20keepalive_timeout%20default%20value",
+       "by_sea": true
+      },
+      {
+       "n": 20,
+       "answer": "A German passport for adults aged 24 or older is valid for 10 years.",
+       "right": true,
+       "lookups": 2,
+       "source": "https://www.auswaertiges-amt.de/de/reisepaesse-personalkarten/1908354",
+       "by_sea": false
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

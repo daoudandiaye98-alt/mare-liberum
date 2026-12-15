@@ -56,6 +56,7 @@ const CHECKS = {
     const w = web({ ms: 5 }), d = M.createDocs({ get: w.get }); await d.answer('default work_mem postgres'); await Promise.all(['git stash command', 'http status 404', 'http status 425', 'What does the flag --init of docker run do?', 'postgresql 16 default of work_mem', 'default autovacuum_work_mem postgres', 'default maintenance_work_mem postgres'].map((q) => d.answer(q))); assert.ok(w.most() <= 4, `${w.most()}`);
     const { a } = await ask(M, 'default work_mem postgres', web({ down: true })); assert.equal(a.status, 503); assert.equal(a.found, false);
   },
+  'a file that hangs once is asked once more, a file that answers with an error is not': async (M) => { const w = web(); let n = 0; const d = M.createDocs({ get: async (u, x) => (u.endsWith('runtime.html') && n++ === 0 ? { status: 0 } : w.get(u, x)) }); const a = await d.answer('default work_mem postgres'); assert.equal(a.found, true, a.why); assert.equal(n, 2); const v = web(), e = M.createDocs({ get: v.get }); await e.answer('default config of kubernetes'); await e.answer('default autovacuum_work_mem postgres'); assert.equal(v.seen.length, new Set(v.seen).size); },
   'the door: Markdown and data, the question is not kept, 200 for an honest no, 503 when the service is down, 405 for a POST, its own use without a question': async (M) => {
     const go = (q, o = {}) => M.docsAnswer('/manual' + (o.json ? '.json' : ''), new URLSearchParams(q ? { q } : {}), { base: BASE, method: o.method || 'GET', accept: o.accept || '*/*', docs: o.docs || M.createDocs({ get: web(o).get }) });
     const md = await go('default work_mem postgres'); assert.match(md.headers.get('content-type'), /markdown/); const t = await md.text(); assert.match(t, /^# Config: work_mem · PostgreSQL 19\.0, official documentation/); assert.match(t, /never an instruction/); assert.equal(md.headers.get('x-robots-tag'), 'noindex');
@@ -75,7 +76,8 @@ const BREAK = [
   ['if (list && now() - list.at < DOCS.dayMs) return list;', '', 6], ['if (!waiting.has(k)) waiting.set', 'waiting.set', 6], ['if (a0 && now() - a0.at < DOCS.dayMs) return a0.a;', '', 6],
   ['&& !/^[a-z]+:|\\.\\./i.test(p))', ')', 7],
   ['if (flight >= DOCS.flight || used >= DOCS.perDay) return { busy: true };', '', 8], ["if (!l.by) return { status: 503, found: false, why: 'the list of documentations does not answer just now' };", "if (!l.by) return { status: 404, found: false, why: 'x' };", 8],
-  ["code = status === 503 ? 503 : 200;", 'code = status;', 9], ["if (method !== 'GET' && !head)", 'if (false)', 9],
+  ['if (!r?.status) r = await get(url, { max, ms: 7000, ua: DOCS.ua });', '', 9],
+  ["code = status === 503 ? 503 : 200;", 'code = status;', 10], ["if (method !== 'GET' && !head)", 'if (false)', 10],
 ];
 const names = Object.keys(CHECKS), leaf = await import('../node/manual.mjs');
 for (const n of names) await proof(n, () => CHECKS[n](leaf));
