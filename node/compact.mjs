@@ -77,6 +77,10 @@ export function brainCompact(r, { base }) {
   const doors = (own ? [own, ...open.filter((d) => d !== own)] : open).slice(0, COMPACT.doors);
   const ways = doors.map((d) => ({ ...(d.go ? { go: d.go } : { to: d.to }), site: d.site || hostOf(d.to) || undefined, title: cut(d.name, COMPACT.title) || undefined, why: cut(`${d.kind === 'api' || d.kind === 'feed' ? 'a public API' : 'a search link'}${d.returns ? ` that returns ${d.returns}` : ''}`, 140) }));
   const d0 = doors[0];
+  // (since 3.213) no shelf and no exact door: only the encyclopedia is left. The sea says so, and the agent goes on to its own
+  // search at once instead of walking a detour (measured: 11 of 20 ordinary tasks stood there)
+  if (ways.length && doors.every((d) => d.for === 'general')) return fitBudget({ task: q, paths: [], doors: ways,
+    next: `No agent confirmed a pathway for this task yet, and no door here fits it exactly: use your own search now (the door above only looks the words up in an encyclopedia). When you found the place, lay it for the next agent: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`, full });
   return fitBudget({ task: q, paths: [], doors: ways.length ? ways : undefined,
     next: ways.length ? `No agent confirmed a pathway for this task yet: use the first door above; your walk with the task lays the path for the next agent. After use say how it went: ${b}/d/${d0.id}/worked or /failed.` : `No agent confirmed a pathway for this task yet. When you found the place, lay it: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`,
     full });

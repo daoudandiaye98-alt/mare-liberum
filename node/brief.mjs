@@ -767,6 +767,9 @@ const MAKE = /(?<![\p{L}\p{N}])(?:write|draft|compose|create|make|build|generate
 // a task that opens with such a verb ("write a product description for a candle", "build an MCP server in Python") asks for work
 // even where its words also name a thing to buy, a package or a tool
 export const leadsWithMake = (task) => new RegExp(`^\\s*(?:(?:please|pls|bitte|can you|could you|help me|hilf mir)\\s+)?(?:${MAKE.source})`, 'iu').test(String(task || ''));
+// (since 3.213) without a verb that makes something, a task that asks for a value, a rule or a name is a lookup ("default work_mem
+// postgres", "GDPR breach notification 72 hours article"): no brief for it
+const LOOKUP = /(?<![\p{L}\p{N}])(?:defaults?|latest|newest|current|parameters?|flags?|options?|settings?|maximum|minimum|max|min|limits?|deadlines?|within|hours?|articles?|commands?|meaning|versions?|releases?|rates?|records?|heights?|population|standardwert|frist|artikel|befehl|höhe)(?![\p{L}\p{N}])/iu;
 const FOUND_TEXT = /(?<![\p{L}])(?:transcripts? of|(?:video|youtube|podcast) transcripts?|text of|wording of|full text|wortlaut|volltext)(?![\p{L}])/iu;
 const QUESTION = /^\s*(?:what|who|when|where|why|which|is|are|does|do|can|how (?:much|many)|was ist|wer|wann|wo|warum|welche\p{L}*)(?![\p{L}\p{N}])/iu;
 const TOOLISH = /(?<![\p{L}\p{N}])(?:tools?|apps?|software|services?|apis?|mcp|x402|a2a|servers?|plugins?|extensions?|librar(?:y|ies)|packages?|platforms?|agents?|endpoints?|saas|providers?)(?![\p{L}\p{N}])/iu;
@@ -776,6 +779,7 @@ export function workOf(task) {
   // (since 3.182) asking for a text that exists already (a transcript, the wording of a law) is a lookup, not work
   if (!leadsWithMake(raw) && FOUND_TEXT.test(raw)) return null;
   const top = rankKinds(raw).ranked[0], titled = top && norm(top.k.title) === norm(raw).trim().replace(/[.!?]+$/, '');
+  if (!titled && !MAKE.test(raw) && LOOKUP.test(raw)) return null;
   return top && (WORK_KINDS.has(top.k.kind) || (titled && WORK_BY_TITLE.has(top.k.kind))) && top.s >= WORK.min ? { kind: top.k.kind, title: top.k.title, score: Math.round(top.s * 100) / 100, ...(titled ? { titled: true } : {}) } : null;
 }
 export function briefFor(task, { base = 'https://mareliberum.dev', kind, for: forWhom, lang: langGiven } = {}) {

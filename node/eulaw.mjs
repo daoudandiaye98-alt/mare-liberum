@@ -26,12 +26,18 @@ export const CELEX = /^3\d{4}[RLDF]\d{4}$/;
 export const shortOf = (celex) => { const a = EU_ACTS.find((x) => x.celex === celex); return a ? (/\(([^)]+)\)\s*$/.exec(a.name)?.[1] || a.name) : celex; };
 const ARTICLE = /(?<![\p{L}])(?:art(?:icle|ikel)?\.?|§)\s*(\d{1,3})(?![\p{N}])/iu;
 
+// (since 3.213) what people ask about without knowing the article: the subject, in their words, to the article that says it
+const SUBJECTS = Object.freeze({
+  '32016R0679': [[33, /(?:breach|datenpanne|datenschutzverletzung)[^.]*(?:notif|report|hours|72|authority|deadline|meld|frist|stunden)|(?:notif|report|72|deadline|meld|frist)[^.]*(?:breach|datenpanne|datenschutzverletzung)/iu], [17, /right to (?:erasure|be forgotten)|recht auf (?:löschung|vergessenwerden)/iu], [15, /right of access|auskunftsrecht/iu], [20, /portab(?:le|ility)|datenübertragbarkeit/iu], [35, /impact assessment|folgenabschätzung|(?<!\p{L})dpia(?!\p{L})/iu], [30, /records? of processing|verarbeitungsverzeichnis/iu], [28, /processor (?:agreement|contract)|auftragsverarbeit/iu], [6, /(?:lawful|legal) basis|rechtsgrundlage/iu]],
+  '32024R1689': [[50, /(?:told|informed?|inform|disclos\p{L}*|transparen\p{L}*|kennzeichn\p{L}*)[^.]*(?:interact\p{L}*|chatbots?|people|persons?|deep ?fakes?|ai system|article|artikel|obligations?|duty|pflicht\p{L}*)|(?:interact\p{L}*|chatbots?|deep ?fakes?)[^.]*(?:told|inform\p{L}*|disclos\p{L}*|transparen\p{L}*|kennzeichn\p{L}*)/iu], [5, /prohibited (?:ai )?practices|verbotene praktiken/iu], [4, /ai literacy|ki-kompetenz/iu], [6, /classification[^.]*high.risk|which[^.]*high.risk/iu], [53, /(?:general.purpose|gpai)[^.]*(?:obligations?|providers?)/iu], [99, /penalt(?:y|ies)|bußgeld\p{L}*/iu]],
+});
 // the act and the article a task names ("text of the GDPR article 17", "DSGVO Art. 17"); null when it names none of the acts
 export function actOf(text) {
   const t = String(text || ''), a = EU_ACTS.find((x) => x.says.test(t) || x.short?.test(t));
   if (!a) return null;
   const m = ARTICLE.exec(t);
-  return { celex: a.celex, name: a.name, ...(m ? { article: Number(m[1]) } : {}) };
+  const by = m ? null : (SUBJECTS[a.celex] || []).find(([, re]) => re.test(t));
+  return { celex: a.celex, name: a.name, ...(m ? { article: Number(m[1]) } : by ? { article: by[0], by: 'subject' } : {}) };
 }
 
 // the Official Journal sets its lettered points as two-column tables; read as Markdown they are cells, written back as points
