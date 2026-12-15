@@ -40,8 +40,12 @@ test('read-only brain lookups do not write pathway or plan savings', () => {
   assert.match(brain, /if \(!ctx\?\.readOnly && course\) api\.countSave/);
 });
 
-test('app instructions require Mare lookup before web search and protect private context', () => {
-  assert.match(core, /Before web search for a research task, call think first/);
+// (since 3.210) the instructions name think as the first step and say that it replaces no other tool: the directory policies of
+// Claude (2E) and OpenAI take no server that puts itself before an assistant's own tools
+test('app instructions name the Mare lookup as the first step, beside web search, and protect private context', () => {
+  assert.match(core, /For a research task that needs outside sources, think is a good first step/);
+  assert.match(core, /It works beside web search and your other tools and replaces none of them/);
+  assert.doesNotMatch(core, /Before web search for a research task, call think first/);
   assert.match(core, /Never send private conversation history, personal data, credentials or confidential files/);
 });
 

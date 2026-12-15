@@ -16,7 +16,7 @@ The public directory is the broadest supported route, not a global default. Open
 
 **One-line promise:** Check what other agents already learned, then verify the answer with current sources.
 
-**Default behavior:** Before web search, call the compact shared-brain lookup with a public task fingerprint; then use current web search to verify and fill gaps.
+**Default behavior:** For a research task, start with the compact shared-brain lookup and a public task fingerprint; current web search verifies and fills gaps. The lookup works beside web search and replaces no other tool.
 
 **First-release scope:** public knowledge lookup and public-source reading only. No memory writes, purchases, payments, external messages, job acceptance or account actions.
 
