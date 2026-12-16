@@ -20,6 +20,7 @@ import { packTarget } from './pack.mjs';
 import { AMAZON_PAGE } from './amazonpage.mjs';
 import { storeRisk } from './storerisk.mjs';
 import { plainName, makerOf, namesMaker } from './plainname.mjs';
+import { saysUsed, abroadFor, buyerOf, importLine } from './storesays.mjs';
 
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
   offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.61, caution: 30, lone: 60, alike: 3 });
@@ -93,12 +94,15 @@ const USED = /\b(?:refurbished|refurb|renewed|reconditioned|pre-?owned|second[- 
 const PARTS = '(?:(?:pre|ersatz)?filters?|batter(?:y|ies)|akkus?|ear ?(?:pads?|cushions?|tips?)|mop ?(?:pads?|cloths?)|brush ?(?:heads?|roll(?:er)?s?)|(?:roller|roll|main|side) brush(?:es)?|nozzles?|hoses?)';
 const PART = new RegExp(`(?:^|\\s)${PARTS}$`, 'i'), PART_IN = new RegExp(`\\b${PARTS}\\b`, 'i'), CELL = /\b(?:A{2,4}|[CL]R\d+|9V|18650|21700|[LN][PB]-\w+)\b/;
 const endOf = (t) => String(t || '').replace(/[®™]/g, '').replace(/^\s*[【[(][^】\])]*[】\])]\s*/, '').split(/\s+[-–—|]\s+|[,;:([|【]|\s+(?:with|w\/|and|&|\+|incl\w*|for|mit|und|für)\s+/i)[0].trim();
-export function asideOf(name, title) {
-  if (USED.test(String(title || '')) && !USED.test(String(name || ''))) return 'used';
+// (since 3.230) the store's name and address say it too (node/storesays.mjs); when the name asked for, or the page's own store
+// (from), is one of used goods, used ones are what is compared
+export function asideOf(name, title, { store = '', host = '', from = '' } = {}) {
+  const used = USED.test(String(title || '')) || saysUsed({ title, store, host }), meant = USED.test(String(name || '')) || saysUsed({ title: name, host: from });
+  if (used && !meant) return 'used';
   return /\d|\b[IVX]{2,}\b/.test(String(name || '')) && PART.test(endOf(title)) && !PART_IN.test(String(name || '')) && !CELL.test(String(name || '')) ? 'part' : null;
 }
 // how far a title is the product of this name, with what asideOf sets aside kept under the line
-export function likeness(name, title) { const s = near(name, title); return asideOf(name, title) ? Math.min(s, 0.4) : s; }
+export function likeness(name, title, of = {}) { const s = near(name, title); return asideOf(name, title, of) ? Math.min(s, 0.4) : s; }
 
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return null; } };
 // the key under which the sea remembers a product's prices: its GTIN, else its page (host, path and the variant it names),
@@ -173,10 +177,11 @@ const inStockWord = (a) => (a == null ? null : /out|sold|unavailable|discontinue
 
 export const DEAL_RULES = Object.freeze([
   'The page\'s price, list price and stock are what its own structured data states (schema.org Product, Shopify\'s product data); nothing is guessed, and a list price is the seller\'s own claim, not a market price.',
-  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, a refurbished or used one, a title that ends as a part such as a filter or a battery, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out. A name made only of words for a kind of product (Jump Rope, Soy Candle) tells no product from another: for a page with such a name an offer counts only when its title or store also names the page's maker.`,
+  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, a refurbished or used one (by its title, or by the name or address of its store), a title that ends as a part such as a filter or a battery, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out. A name made only of words for a kind of product (Jump Rope, Soy Candle) tells no product from another: for a page with such a name an offer counts only when its title or store also names the page's maker.`,
   `Seen: the prices the page showed when agents checked it through the sea, newest first, at most ${DEAL.seen.max}, kept ${DEAL.seen.keepDays} days.`,
   `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops. Such an offer carries no checkout link and is never cheapest nor the step to buy; the lowest of them stands apart as cheapest_with_caution. With only two prices in all there is no median: an offer ${DEAL.lone} % or more below the other one carries the caution too, and a page with no other offer than that is not compared, nor is a page that far below the only other offer. From ${DEAL.caution} % on, short of that, the offer stays and the answer says that no third price tells which of the two is usual. The same title at the same price in ${DEAL.alike} stores or more is also counted once, so that a chain of shops with one offer cannot become the median itself.`,
   'The catalog is asked for offers in one country: the one the caller names (?country=GB), else the country of the currency; for euros the country of the page\'s domain or of the store, else Germany. compared_for names it.',
+  'A store whose address ends in a country outside the buyer\'s customs area (a .sg or .co.uk address for a buyer in the EU) is said to be one: import tax and duty may come on top of its price, and whether the catalog\'s price holds them is not known. The order of the offers does not change, and an address such as .com says nothing.',
   'A page whose variants have different prices and names none is compared by its lowest variant price ("from").',
   'The verdict compares only these numbers. It is not advice. Mare Liberum never pays and never holds money; every link leads to the merchant itself.',
 ]);
@@ -184,13 +189,14 @@ export const DEAL_RULES = Object.freeze([
 const ASIDE = Object.freeze([['used', 'Found only refurbished or used, so not compared with a new one'], ['part', 'Found only what its title names as a part or a supply (a filter, a battery), so not compared with the product; ask with that word to compare it']]);
 // the whole check from what was found: the product on its page (node/lean.mjs productOf, or null), the page read, the words
 // asked for, the catalog's offers (node/core.mjs shopGlobal) and the memory → the answer; found: something to compare was there
-export function dealOf({ product = null, page = null, q = null, offers = [], seen = [], paid = false, base = '', asked = null, country = null } = {}) {
+export function dealOf({ product = null, page = null, q = null, offers = [], seen = [], paid = false, base = '', asked = null, country = null, buyer = country } = {}) {
   const b = String(base || '').replace(/\/+$/, '');
   const from = !(Number.isFinite(product?.price) && product.price > 0) && Number.isFinite(product?.low) && product.low > 0;
   const price = Number.isFinite(product?.price) && product.price > 0 ? product.price : from ? product.low : null, cur = product?.currency || null;
   const name = product?.name || q || '', here = page?.host || hostOf(page?.url) || hostOf(product?.url);
   const pageStock = inStockWord(product?.availability);
-  const listed = (Array.isArray(offers) ? offers : []).map((o) => ({ store: o?.store || o?.storeHost || null, host: o?.storeHost || hostOf(o?.storeUrl) || hostOf(o?.url), title: o?.title || '', price: Number(o?.price), currency: o?.currency || null, in_stock: o?.inStock !== false, url: o?.url || undefined, checkout: o?.checkout || undefined, promoted: o?.promoted ? true : undefined, match: likeness(name, o?.title) }));
+  const listed = (Array.isArray(offers) ? offers : []).map((o) => ({ store: o?.store || o?.storeHost || null, host: o?.storeHost || hostOf(o?.storeUrl) || hostOf(o?.url), title: o?.title || '', price: Number(o?.price), currency: o?.currency || null, in_stock: o?.inStock !== false, url: o?.url || undefined, checkout: o?.checkout || undefined, promoted: o?.promoted ? true : undefined }))
+    .map((o) => ({ ...o, match: likeness(name, o.title, { store: o.store, host: o.host, from: here }) }));
   // (since 3.229) a page whose name is only a kind of product is compared with its own maker's offers alone (node/plainname.mjs)
   const plainly = plainName(name, wordsOf, PLAIN), maker = plainly && product ? makerOf(product.brand, wordsOf) : '';
   const rows = listed
@@ -225,7 +231,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   // only other store (16 Dec 2026) went out with that store's checkout and not a word. The offer stays; the gap is said
   const gap = all.length === 2 && !pair && all[0] <= all[1] * (1 - DEAL.caution / 100) && same.some((o) => o.price === all[0]) ? pct(all[0], all[1]) : null;
   const plain = same.find((o) => !o.caution) || null;
-  const shown = same.slice(0, paid ? DEAL.offers.paid : DEAL.offers.free).map(({ host, ...o }) => ({ ...o, ...(o.caution || abroad ? { checkout: undefined } : {}), below_page_pct: price != null && o.currency === cur ? pct(o.price, price) : undefined }));
+  const shown = same.slice(0, paid ? DEAL.offers.paid : DEAL.offers.free).map(({ host, ...o }) => ({ ...o, ...(abroadFor(host, buyer) ? { address_in: abroadFor(host, buyer) } : {}), ...(o.caution || abroad ? { checkout: undefined } : {}), below_page_pct: price != null && o.currency === cur ? pct(o.price, price) : undefined }));
   const memory = seenOf(seen, { currency: want, full: paid });
   // (since 3.151) a caution about the store when the page names one maker's item under another brand, or prices it far below
   // the others (node/storerisk.mjs): a line of the verdict right under the page's price, and the field store_risk
@@ -285,9 +291,15 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     if (asked && asked !== want) said(`Asked in ${asked}: no matching offer in stock was found in ${asked}; these prices are in ${want}, and whether the store${same.length === 1 ? '' : 's'} deliver${same.length === 1 ? 's' : ''} to ${there} was not checked.`);
   } else if (amazon && !q) said(`Send the product's name to compare it at other stores: ${b}${DEAL.free}?q=<the product's name>.`);
   else said('No matching offer in stock was found in the catalog either.');
+  // (since 3.230) the offer told as the cheapest comes from a store whose address points outside the buyer's customs area: said
+  // with the lowest price at an address that says no such thing, the page's own among them when it is in stock
+  const far = cheapest?.where === 'another store' ? plain : null, inside = far && same.find((o) => !o.caution && !abroadFor(o.host, buyer));
+  const own = price != null && pageStock !== false && cur === want && !abroadFor(here, buyer) && (!inside || price <= inside.price);
+  const toll = far ? importLine({ store: far.store, host: far.host, buyer, without: own ? { price: money(price, want), here: true } : inside ? { price: money(inside.price, want), store: inside.store } : null }) : null;
+  if (toll) said(toll);
   // (since 3.221) nothing the same was found, but a refurbished one or a part of it was: said with its price, never as the item
   if (!same.length) for (const [why, says] of ASIDE) {
-    const o = listed.filter((x) => Number.isFinite(x.price) && x.price > 0 && x.currency && x.in_stock && (!want || x.currency === want) && !TRADE.test(String(x.store || '')) && (!here || x.host !== here) && asideOf(name, x.title) === why && near(name, x.title) >= DEAL.match).sort((x, y) => x.price - y.price)[0];
+    const o = listed.filter((x) => Number.isFinite(x.price) && x.price > 0 && x.currency && x.in_stock && (!want || x.currency === want) && !TRADE.test(String(x.store || '')) && (!here || x.host !== here) && asideOf(name, x.title, { store: x.store, host: x.host, from: here }) === why && near(name, x.title) >= DEAL.match).sort((x, y) => x.price - y.price)[0];
     if (o) said(`${says}: ${money(o.price, o.currency)} at ${o.store}.`);
   }
   if (doubt) {
@@ -302,7 +314,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const next = [];
   if (cheapest?.where === 'another store') next.push({ do: 'check the store before paying', note: 'Mare Liberum vouches for no store: look at its address, reviews, returns and payment page, or ask an agent that verifies stores (the brain names some)', at: `${b}/brain?q=${encodeURIComponent('verify an online store before paying')}` });
   if (abroad && cheapest) next.push({ do: 'look whether the store delivers', at: cheapest.url, note: `its price is in ${want}, not in ${asked}; read its shipping page for ${there} before your person decides` });
-  else if (cheapest?.checkout || (cheapest?.where === 'another store' && cheapest?.url)) next.push({ do: 'buy', at: cheapest.checkout || cheapest.url, note: 'at the merchant\'s own checkout, once your person agrees; read its terms, shipping and returns first. Mare Liberum never pays.' });
+  else if (cheapest?.checkout || (cheapest?.where === 'another store' && cheapest?.url)) next.push({ do: 'buy', at: cheapest.checkout || cheapest.url, note: `${toll ? 'tell your person first that import tax and duty may come on top; ' : ''}at the merchant\'s own checkout, once your person agrees; read its terms, shipping and returns first. Mare Liberum never pays.` });
   if (amazon) next.push({ do: 'check by the product\'s name', at: `${b}${DEAL.free}?q=${q ? encodeURIComponent(q) : '<the product\'s name>'}`, note: 'the same item at other stores; Amazon itself is not read' });
   else if (ask) {
     next.push({ do: 'check again later', at: `${b}${DEAL.free}?url=${encodeURIComponent(ask)}`, note: 'every check adds to the price memory of this product' });
@@ -327,6 +339,8 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     // (since 3.229) the name is only a kind of product, and how far the lower of only two prices stands below the other
     ...(plainly && (product ? !same.length : same.length > 1) ? { too_general: { name, maker: maker ? product.brand : null } } : {}),
     ...(gap ? { only_two_prices: { below_pct: gap } } : {}),
+    // (since 3.230) the cheapest store's address points to another customs area than the buyer's
+    ...(toll ? { import_costs: { address_in: abroadFor(far.host, buyer), buyer: buyerOf(buyer), line: toll } } : {}),
     median: median != null ? { price: Math.round(median * 100) / 100, currency: want, of: all.length } : null,
     seen: memory,
     rules: DEAL_RULES,

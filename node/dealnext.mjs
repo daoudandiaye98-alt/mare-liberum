@@ -13,7 +13,7 @@
 // This leaf imports nothing; the need of a name and its slug come from the caller.
 
 export const DEAL_NEXT = Object.freeze({
-  label: 'For your person', day: /^\d{4}-\d{2}-\d{2}$/, maxName: 120, maxStore: 80, maxRisk: 240,
+  label: 'For your person', day: /^\d{4}-\d{2}-\d{2}$/, maxName: 120, maxStore: 80, maxRisk: 240, maxImport: 420,
   none: Object.freeze(['no-comparison', 'nothing-to-compare']),
   after: 'no-comparison', key: 'deal:split:', keepDays: 3,
   // the kinds of callers the sea tells apart (node/core.mjs classify); anything else counts as other
@@ -71,8 +71,10 @@ export function dealLineFields(r, { day } = {}) {
   const price = positive(p?.price) ? p.price : null, store = plain(r?.page?.host, DEAL_NEXT.maxStore);
   const here = price != null ? `${name} costs ${p.price_is ? 'from ' : ''}${money(price, p.currency)}${store ? ` at ${store}` : ''}${p.in_stock === false ? ', out of stock there' : ''}.` : `${name}.`;
   const found = foundOf(r, price, p?.currency), risk = r.store_risk?.line ? ` ${plain(r.store_risk.line, DEAL_NEXT.maxRisk)}` : '';
+  // (since 3.230) a store whose address points outside the buyer's customs area: the price told is not the whole cost
+  const toll = found && r.import_costs?.line ? ` ${plain(r.import_costs.line, DEAL_NEXT.maxImport)}` : '';
   if (price == null && !found) return {};
-  return { for_your_person: `${DEAL_NEXT.label}, as of ${d}, from the free price check of Mare Liberum: ${here}${found ? ` ${found}` : ''}${risk} Prices change; the store's own checkout states the final price.`, for_your_person_as_of: d };
+  return { for_your_person: `${DEAL_NEXT.label}, as of ${d}, from the free price check of Mare Liberum: ${here}${found ? ` ${found}` : ''}${toll}${risk} Prices change; the store's own checkout states the final price.`, for_your_person_as_of: d };
 }
 
 // The name without what stands after a dash, a bar, a comma, a colon or a bracket (a color, a size, a slogan), or null when

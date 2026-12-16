@@ -60,11 +60,13 @@ const offer = (title, cents, cur, host, { name = null } = {}) => ({ title, price
 const POSCA = [offer('Uni POSCA Paint Marker PC-3M', 389, 'USD', 'blick.market-proof.dev', { name: 'Blick' }), offer('POSCA Paint Marker PC-3M', 450, 'USD', 'jerrys.market-proof.dev', { name: 'Jerrys' }), offer('Uni POSCA Paint Marker PC-3M', 360, 'EUR', 'boesner.market-proof.dev', { name: 'Boesner' })];
 // what the catalog answers once it is asked for Britain; without that country it answers as for everyone else
 const POSCA_GB = [offer('POSCA PC-3M Marker', 320, 'GBP', 'pens.gb-proof.dev'), offer('POSCA PC-3M Marker', 345, 'GBP', 'art.gb-proof.dev')];
+// a store whose address ends in another country than the buyer's
+const ANC = [offer('Crusher ANC 2', 20595, 'EUR', 'stereo.com.sg', { name: 'Stereo' }), offer('Crusher ANC 2', 22900, 'EUR', 'music1st.eu', { name: 'Music First' })];
 const catalogAsked = [];
 const answer = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (u, o = {}) => {
   const s = String(u?.url ?? u);
-  if (s === CATALOG) { const args = JSON.parse(o.body)?.params?.arguments || {}; catalogAsked.push(JSON.stringify(args)); const q = String(args?.catalog?.query || ''); return answer({ jsonrpc: '2.0', id: 1, result: { structuredContent: { products: /posca/i.test(q) ? (args?.catalog?.context?.address_country === 'GB' ? POSCA_GB : POSCA) : [] } } }); }
+  if (s === CATALOG) { const args = JSON.parse(o.body)?.params?.arguments || {}; catalogAsked.push(JSON.stringify(args)); const q = String(args?.catalog?.query || ''); return answer({ jsonrpc: '2.0', id: 1, result: { structuredContent: { products: /posca/i.test(q) ? (args?.catalog?.context?.address_country === 'GB' ? POSCA_GB : POSCA) : /crusher/i.test(q) ? ANC : [] } } }); }
   const url = new URL(s);
   if (!url.hostname.endsWith('.market-proof.dev')) throw new Error(`the proof does not use the network: ${s.slice(0, 80)}`);
   if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n', { status: 200, headers: { 'content-type': 'text/plain' } });
@@ -138,6 +140,11 @@ await proof('a name asked in pounds is answered in pounds; a country the caller 
   assert.deepEqual(askedFor(n), { address_country: 'GB', currency: 'GBP' }); assert.ok(r.j.elsewhere.length && r.j.elsewhere.every((o) => o.currency === 'GBP')); assert.doesNotMatch(r.j.verdict.lines.join(' '), /Asked in GBP/);
   n = catalogAsked.length; r = await call('/deal?q=POSCA%20PC-3M&currency=GBP&country=IE'); assert.equal(askedFor(n).address_country, 'IE'); assert.ok(!('compared_for' in r.j));
   n = catalogAsked.length; r = await call('/deal?q=POSCA%20PC-3M&currency=USD'); assert.deepEqual(askedFor(n), { currency: 'USD' }); assert.ok(!('compared_for' in r.j));
+});
+await proof('the buyer for import tax and duty is the country the caller names, else the one of the currency (since 3.230)', async () => {
+  const of = async (more) => (await call(`/deal?q=Crusher%20ANC%202&currency=EUR${more}`)).j;
+  const j = await of(''); assert.deepEqual([j.cheapest.store, j.import_costs.address_in, j.import_costs.buyer], ['Stereo', 'SG', 'DE']); assert.ok(j.for_your_person.includes('for buyers in Germany, import tax and duty may come on top of its price. The lowest price without such an address: 229 EUR at Music First.'), j.for_your_person);
+  assert.equal((await of('&country=fr')).import_costs.buyer, 'FR'); assert.ok(!('import_costs' in await of('&country=SG')));
 });
 await proof('a page in euros takes the euro country its store names, not one outside the euro', async () => {
   let n = catalogAsked.length; const j = await deal(page('eire.market-proof.dev')); assert.deepEqual(askedFor(n), { address_country: 'IE', currency: 'EUR' }); assert.match(j.verdict.lines.join(' '), /for buyers in Ireland/);
@@ -233,6 +240,7 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
+    ['the country the caller names forgotten for import costs', 'node/lens.mjs', 'buyer: region || country });', 'buyer: country });'],
     ['the page kept in the currency the reader was shown', 'node/lens.mjs', 'if (asked && asked !== product.currency) {', 'if (false) {'],
     ['the store\'s own currency never asked', 'node/lens.mjs', 'asked = want || home?.currency || null;', 'asked = want || null;'],
     ['the caller\'s currency after the store\'s own', 'node/lens.mjs', 'asked = want || home?.currency || null;', 'asked = home?.currency || want || null;'],

@@ -189,6 +189,47 @@ await proof('asked in one currency, found only in another: no country is named a
   // a page with its own price compares in its own currency, whatever was asked for
   assert.equal(dealOf({ product: { name: 'Trail Runner 3', price: 300, currency: 'AUD', url: 'https://here.example/p' }, page: { url: 'https://here.example/p', host: 'here.example', read: true }, offers: [o('Sydney', 249, 'AUD')], asked: 'EUR' }).other_currency, undefined);
 });
+await proof('a store that says it sells used goods is no comparison for a new one, whatever its titles say (since 3.230)', () => {
+  const o = (store, host, price, title = 'Sonos Roam 2') => ({ store, storeHost: host, title, price, currency: 'EUR', url: `https://${host}/products/x`, checkout: `https://${host}/cart/1:1` });
+  const seconde = o('Cobra - Seconde Vie', 'seconde-vie.cobra.fr', 159), logako = o('Logako', 'logako.de', 192.53), z = o('Zed', 'zed.shop', 199);
+  const r = dealOf({ q: 'Sonos Roam 2', offers: [seconde, logako, z], asked: 'EUR', country: 'DE' });
+  assert.deepEqual([r.verdict.word, r.cheapest.store, r.elsewhere_found], ['offers-found', 'Logako', 2]); assert.ok(!JSON.stringify(r).includes('seconde-vie'), 'its checkout goes nowhere');
+  for (const x of [{ store: 'Cobra - Seconde Vie' }, { host: 'seconde-vie.cobra.fr' }, { store: 'Refurbed' }, { host: 'secondhand-shop.de' }, { store: 'Tweedehands Audio' }, { store: 'Ricondizionati Srl', host: 'ricondizionato.it' }, { store: 'Audio Occasion', host: 'audio.fr' }, { host: 'occasion.ch' }])
+    assert.equal(asideOf('Sonos Roam 2', 'Sonos Roam 2', x), 'used', JSON.stringify(x));
+  for (const t of ['Sonos Roam 2 reconditionné', 'Sonos Roam 2 d\'occasion', 'Sonos Roam 2 (B-Ware)', 'Gebrauchter Sonos Roam 2']) assert.equal(asideOf('Sonos Roam 2', t), 'used', t);
+  assert.equal(asideOf('Sonos Roam 2', 'Sonos Roam 2 - Occasion', { host: 'audio.be' }), 'used');
+  // an occasion is an event in English, and stores of new goods stay what they are
+  for (const x of [{ store: 'Occasion Gifts', host: 'occasiongifts.com' }, { store: 'Occasion Gifts', host: 'occasion-gifts.com' }, { store: 'Renewed Living', host: 'renewedliving.com' }, { store: 'Second Nature', host: 'secondnature.co.uk' }, {}]) assert.equal(asideOf('Sonos Roam 2', 'Sonos Roam 2', x), null, JSON.stringify(x));
+  assert.equal(asideOf('Silk Dress', 'Silk Dress for any occasion', { store: 'Mode', host: 'mode.ch' }), null);
+  // who asks for a used one, or checks a page of such a store, compares used ones
+  assert.equal(asideOf('Sonos Roam 2 seconde vie', 'Sonos Roam 2 seconde vie', { store: 'Cobra - Seconde Vie' }), null);
+  assert.equal(asideOf('Sonos Roam 2', 'Sonos Roam 2 refurbished', { store: 'Refurbed', host: 'refurbed.de', from: 'seconde-vie.cobra.fr' }), null);
+  const page = dealOf({ product: { name: 'Sonos Roam 2', brand: 'Sonos', price: 170, currency: 'EUR', url: 'https://refurbed.de/products/x' }, page: { url: 'https://refurbed.de/products/x', host: 'refurbed.de', read: true }, offers: [seconde], country: 'DE' }); assert.equal(page.cheapest.store, 'Cobra - Seconde Vie');
+  // found alone, it is told as what it is
+  const only = dealOf({ q: 'Sonos Roam 2', offers: [seconde], asked: 'EUR', country: 'DE' }); assert.equal(only.verdict.word, 'nothing-to-compare'); assert.equal(only.cheapest, null);
+  assert.ok(only.verdict.lines.includes('Found only refurbished or used, so not compared with a new one: 159 EUR at Cobra - Seconde Vie.'), only.verdict.lines.join(' '));
+});
+await proof('a cheapest store whose address points outside the buyer\'s customs area is told with import tax and duty, and with the lowest price beside it (since 3.230)', () => {
+  const o = (store, host, price, currency = 'EUR') => ({ store, storeHost: host, title: 'Crusher ANC 2', price, currency, url: `https://${host}/products/x`, checkout: `https://${host}/cart/1:1` });
+  const sg = o('Stereo', 'www.stereo.com.sg', 205.95), uk = o('Stone Audio', 'www.stoneaudio.co.uk', 209), eu = o('Music First', 'music1st.eu', 229), ask = { q: 'Crusher ANC 2', asked: 'EUR', country: 'DE' };
+  const says = 'The address of Stereo points to Singapore, outside the customs area of the EU: for buyers in Germany, import tax and duty may come on top of its price. The lowest price without such an address: 229 EUR at Music First.';
+  const r = dealOf({ ...ask, offers: [sg, uk, eu] }); assert.ok(r.verdict.lines.includes(says), r.verdict.lines.join('\n')); assert.deepEqual(r.import_costs, { address_in: 'SG', buyer: 'DE', line: says });
+  // the order and the checkout stay; the list names the country, and the step to buy carries the word
+  assert.deepEqual(r.elsewhere.map((x) => [x.store, x.address_in]), [['Stereo', 'SG'], ['Stone Audio', 'GB'], ['Music First', undefined]]); assert.equal(r.cheapest.store, 'Stereo');
+  const buy = r.next.find((s) => s.do === 'buy'); assert.ok(buy.at.includes('/cart/') && buy.note.startsWith('tell your person first that import tax and duty may come on top; '), JSON.stringify(buy));
+  const quiet = (x, why) => { assert.ok(!('import_costs' in x) && !/import tax and duty/.test(JSON.stringify([x.verdict, x.next])), why); };
+  quiet(dealOf({ ...ask, offers: [eu, { ...sg, price: 300 }] }), 'the cheapest is inside'); quiet(dealOf({ ...ask, offers: [o('Dot', 'dot.com', 200)] }), 'an ending that names no country'); quiet(dealOf({ ...ask, offers: [o('Letters', 'letters.io', 200)] }), 'an ending used for its letters');
+  quiet(dealOf({ ...ask, country: null, offers: [sg, uk, eu] }), 'no buyer known'); quiet(dealOf({ q: 'Crusher ANC 2', buyer: 'US', offers: [o('Shop US', 'shop.us', 150, 'USD'), o('Dot', 'dot.com', 160, 'USD')] }), 'a store of the buyer\'s own country');
+  quiet(dealOf({ q: 'Crusher ANC 2', buyer: 'FR', offers: [o('Laden', 'laden.de', 150)] }), 'one customs area'); quiet(dealOf({ q: 'Crusher ANC 2', buyer: 'uk', offers: [uk] }), 'UK is GB');
+  // the country the caller names counts as well, in both directions, and only dear stores outside leave no price beside it
+  const gb = dealOf({ q: 'Crusher ANC 2', buyer: 'GB', offers: [o('Laden', 'laden.de', 150, 'GBP')] }); assert.equal(gb.import_costs.line, 'The address of Laden points to Germany, outside the United Kingdom: for buyers in the United Kingdom, import tax and duty may come on top of its price.');
+  assert.equal(dealOf({ q: 'Crusher ANC 2', buyer: 'CH', offers: [eu] }).import_costs.line, 'The address of Music First points to the EU, outside Switzerland: for buyers in Switzerland, import tax and duty may come on top of its price.');
+  // from a page: its own price stands beside the offer when it is the lowest one inside and in stock
+  const from = (availability) => dealOf({ product: { name: 'Crusher ANC 2', brand: 'Skullcandy', price: 219, currency: 'EUR', availability, url: 'https://laden.de/products/x' }, page: { url: 'https://laden.de/products/x', host: 'laden.de', read: true }, offers: [sg, eu], country: 'DE' });
+  assert.ok(from('InStock').import_costs.line.endsWith(' The lowest price without such an address: 219 EUR on this page.')); assert.ok(from('OutOfStock').import_costs.line.endsWith(': 229 EUR at Music First.'));
+  // an offer under a caution is never the price beside it
+  const odd = dealOf({ ...ask, offers: [o('Odd', 'odd.de', 20), sg, uk, eu] }); assert.equal(odd.cheapest.store, 'Stereo'); assert.ok(odd.import_costs.line.endsWith(': 229 EUR at Music First.'), odd.import_costs.line);
+});
 await proof('the memory key: the GTIN, else the page with its variant, else the words asked for', () => {
   assert.equal(dealKey({ product: { gtin: '0123456789012', url: 'https://a.dev/p' } }), 'g:0123456789012');
   assert.equal(dealKey({ product: { url: 'https://www.A.dev/products/X/?variant=42&utm=1' } }), 'u:a.dev/products/x?variant=42');
@@ -466,7 +507,18 @@ if (!process.argv.includes('--no-controls')) {
     ['a part taken for the item', 'node/deal.mjs', "&& !CELL.test(String(name || '')) ? 'part' : null;", "&& !CELL.test(String(name || '')) ? null : null;"],
     ['a part named anywhere in the title', 'node/deal.mjs', 'PART.test(endOf(title))', 'PART_IN.test(title)'],
     ['a battery taken for a part of itself', 'node/deal.mjs', " && !CELL.test(String(name || ''))", ''],
-    ['a refurbished one taken for a new one', 'node/deal.mjs', "if (USED.test(String(title || '')) && !USED.test(String(name || ''))) return 'used';", ''],
+    ['a refurbished one taken for a new one', 'node/deal.mjs', "if (used && !meant) return 'used';", ''],
+    ['the store of used goods not read', 'node/deal.mjs', 'saysUsed({ title, store, host })', 'saysUsed({ title })'],
+    ['a page of used goods compared with nothing', 'node/deal.mjs', 'saysUsed({ title: name, host: from })', 'saysUsed({ title: name })'],
+    ['an event taken for used goods', 'node/storesays.mjs', "return OCCASION_AT.test(String(host || '')) && (", 'return (' ],
+    ['any occasion in a title', 'node/storesays.mjs', "OCCASION_SET_APART.test(String(title || ''))", "OCCASION.test(String(title || ''))"],
+    ['import costs not told', 'node/deal.mjs', 'if (toll) said(toll);', ''],
+    ['import costs not at the step to buy', 'node/deal.mjs', "${toll ? 'tell your person first", "${false ? 'tell your person first"],
+    ['import costs inside one customs area', 'node/storesays.mjs', "(c === 'EU' || EU.has(c) ? 'EU' : c === 'LI' ? 'CH' : c)", '(c)'],
+    ['an ending without a country read as one', 'node/storesays.mjs', "return c === 'EU' || ENDS.has(c) ? c : null;", 'return c || null;'],
+    ['a page out of stock as the price beside it', 'node/deal.mjs', 'price != null && pageStock !== false && cur === want', 'price != null && cur === want'],
+    ['an offer under a caution as the price beside it', 'node/deal.mjs', 'far && same.find((o) => !o.caution && !abroadFor(', 'far && same.find((o) => !abroadFor('],
+    ['another store outside as the price beside it', 'node/deal.mjs', 'same.find((o) => !o.caution && !abroadFor(o.host, buyer))', 'same.find((o) => !o.caution && o !== far)'],
     ['the refurbished one found is not told', 'node/deal.mjs', 'if (!same.length) for (const [why, says] of ASIDE) {', 'if (false) for (const [why, says] of ASIDE) {'],
     ['a chain of shops is its own median', 'node/deal.mjs', 'const again = chains.flatMap((g) => g.slice(1))', 'const again = []'],
     ['two stores taken for a chain', 'node/deal.mjs', 'alike: 3 }', 'alike: 2 }'],
