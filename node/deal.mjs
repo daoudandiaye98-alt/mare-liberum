@@ -44,12 +44,18 @@ const oneForm = (w) => ROMAN[w] || (w === 'volume' ? 'vol' : w.length > 4 && /[^
 const numbered = (t) => [...new Set(wordsOf(t).map(oneForm))];
 // the volume a name states ("Vol. I", "Volume 2"), as a number, or null
 const volumeOf = (t) => { const m = /\bvol(?:ume)?\b\.?\s*(\d+|[ivx]+)\b/i.exec(String(t || '')), v = m?.[1].toLowerCase(); return v ? ROMAN[v] || ONE[v] || String(Number(v) || v) : null; };
+// (since 3.219) a bare number of one or two digits right after a word is the generation of that word: the Cloud III is the Cloud
+// 3 and not the Cloud Stinger 3. Every such pair of the name as [word, number]; a number before a unit (12 inch) is a size
+const UNIT = new Set('inch inches in oz ounce ounces fl ml cl l liter litre g kg lb lbs mm cm m ft feet x pc pcs piece pieces count ct cup cups qt quart quarts w watt v volt gb tb k day days hour hours year years month months'.split(' '));
+const inOrder = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(' ').filter(Boolean).map(oneForm);
+const generations = (t) => { const w = inOrder(t); return w.flatMap((x, i) => (/^\d{1,2}$/.test(x) && i > 0 && /^\p{L}{2,}$/u.test(w[i - 1]) && !STOP.has(w[i - 1]) && !UNIT.has(w[i + 1]) ? [[w[i - 1], x]] : [])); };
 // (since 3.218) a store that names itself a wholesale or B2B store sells to shops: its price is no price for a person
 const TRADE = /\b(?:wholesale|b2b)\b/i;
 // how far a title is the product of this name (0 to 1): the share of the name's words the title carries, a little less for
 // every word the title adds; every word of the name with a digit in it (a model number, a size) must be there, and a title
 // that adds an accessory word the name lacks is something for the product, not the product; another volume, another model word
-// or, for a name of at most four words, any word missing from the title makes it another item (since 3.218)
+// or, for a name of at most four words, any word missing from the title makes it another item (since 3.218), and so does a number that follows
+// another word than in the name (since 3.219)
 export function likeness(name, title) {
   const a = numbered(name), b = new Set(numbered(title)); if (!a.length || !b.size) return 0;
   let n = 0; for (const w of a) if (b.has(w)) n++;
@@ -59,6 +65,7 @@ export function likeness(name, title) {
   if ([...MODEL].some((w) => a.includes(w) !== b.has(w)) || [...OTHER].some((w) => b.has(w) && !a.some((x) => OTHER.has(x)))) s = Math.min(s, 0.4);
   const va = volumeOf(name), vb = volumeOf(title); if (va && vb && va !== vb) s = Math.min(s, 0.4);
   if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);
+  const gen = generations(name); if (gen.length) { const w = inOrder(title); if (gen.some(([x, d]) => !w.some((y, i) => y === d && w[i - 1] === x))) s = Math.min(s, 0.4); }
   return Math.round(s * 1000) / 1000;
 }
 
@@ -118,7 +125,7 @@ const inStockWord = (a) => (a == null ? null : /out|sold|unavailable|discontinue
 
 export const DEAL_RULES = Object.freeze([
   'The page\'s price, list price and stock are what its own structured data states (schema.org Product, Shopify\'s product data); nothing is guessed, and a list price is the seller\'s own claim, not a market price.',
-  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, another model word such as Pro or Mini, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
+  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
   `Seen: the prices the page showed when agents checked it through the sea, newest first, at most ${DEAL.seen.max}, kept ${DEAL.seen.keepDays} days.`,
   `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops.`,
   'A page whose variants have different prices and names none is compared by its lowest variant price ("from").',

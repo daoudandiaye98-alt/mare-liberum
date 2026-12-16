@@ -9,6 +9,11 @@
 //   pick     among the offers handed in (node/buystep.mjs buyStepOffers: they name the item, lie on a store's own product page
 //            and in the currency most such offers have), the cheapest one in stock, never one under a caution of the catalog
 //            and never one the caller's risky() names (node/storerisk.mjs, handed in by node/core.mjs)
+//   cheaper  (since 3.219) where an offer is left out only because its price stands far below the others, a second sentence
+//            says it with price and store, so the lowest price named is never taken for the lowest there is; a store whose
+//            name does not fit the brand it sells is left out and never named
+//   none     (since 3.219) when no title names the item at all, the line says among how many offers (listed, 0 when a
+//            title names it and is only sold out)
 //   title    "<Need>: lowest checked price <price> at <store> (<day>) | Mare Liberum" when there is a pick
 //   at       the time of reading as an ISO time (dateModified of the page's WebPage), never a time the offers end: the sea
 //            measures when a price was seen, not how long it holds
@@ -54,7 +59,7 @@ export function medianOf(offers) {
 
 // The line of a buy page, or null when the time of reading is missing: { line, title (or null), at (ISO), pick (or null), n }.
 // offers: [{ title, store, price, currency, in_stock, caution?, url }]; risky(offer, median) → true for a store under a caution
-export function buyLineOf({ need, offers = [], at, risky = null } = {}) {
+export function buyLineOf({ need, offers = [], at, risky = null, listed = 0 } = {}) {
   const when = atIso(at);
   if (!when || !T(need)) return null;
   const said = `${when.slice(0, 10)} ${when.slice(11, 16)} UTC`;
@@ -66,14 +71,18 @@ export function buyLineOf({ need, offers = [], at, risky = null } = {}) {
   const same = list.filter((o) => String(o.currency).toUpperCase() === cur);
   const mid = medianOf(same);
   const kept = same.filter((o) => !(typeof risky === 'function' && risky(o, mid)));
+  if (!kept.length && listed > 0 && !(Array.isArray(offers) && offers.length)) return { line: `Checked ${said}: none of the ${listed} offers found names ${T(need)} in its title; read a title before you take its price.`, title: null, at: when, pick: null, n: 0 };
   if (!kept.length) return { line: `Checked ${said}: no offer in stock names ${T(need)}.`, title: null, at: when, pick: null, n: 0 };
   const pick = kept.reduce((best, o) => (Number(o.price) < Number(best.price) ? o : best));
   const price = money(pick.price, cur), store = T(pick.store);
+  // far below the others and nothing else against it: risky() without a median holds only the cautions on the store itself
+  const low = same.filter((o) => Number(o.price) < Number(pick.price) && !kept.includes(o) && !risky(o, null)).reduce((best, o) => (best && Number(best.price) <= Number(o.price) ? best : o), null);
   return {
-    line: `Checked ${said}: the lowest price in stock for ${T(need)} is ${price} for ${shortTitle(pick.title)} at ${store}, among ${kept.length} ${kept.length === 1 ? 'offer' : 'offers'} in ${cur} that name the item.`,
+    line: `Checked ${said}: the lowest price in stock for ${T(need)} is ${price} for ${shortTitle(pick.title)} at ${store}, among ${kept.length} ${kept.length === 1 ? 'offer' : 'offers'} in ${cur} that name the item.${low ? ` A lower price, ${money(low.price, cur)} for ${shortTitle(low.title)} at ${T(low.store)}, stands far below the others; it may be a simpler item, so look at the offer and its store before paying.` : ''}`,
     title: `${cap(need)}: lowest checked price ${price} at ${store} (${when.slice(0, 10)}) | Mare Liberum`,
     at: when,
     pick: { title: T(pick.title), store, price: Number(pick.price), currency: cur, ...(pick.url ? { url: pick.url } : {}) },
+    ...(low ? { cheaper: { title: T(low.title), store: T(low.store), price: Number(low.price), currency: cur, ...(low.url ? { url: low.url } : {}) } } : {}),
     n: kept.length,
   };
 }

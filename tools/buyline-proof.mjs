@@ -45,13 +45,14 @@ const SKILLET = [
   offer('Cast Iron Skillet Deep', 3800, 'USD', 'delta.buyline-proof.dev', 'Delta Pans'),
 ];
 // a need whose only fitting offer is sold out
+const LAMP = [offer('Moon Light', 4000, 'USD', 'moon.buyline-proof.dev', 'Moon House'), offer('Star Light', 5000, 'USD', 'star.buyline-proof.dev', 'Star House')];
 const DUTCH = [offer('Dutch Oven Enamel', 9900, 'USD', 'oven.buyline-proof.dev', 'Oven House', { available: false }), offer('Kitchen Timer', 900, 'USD', 'timer.buyline-proof.dev', 'Timer Shop')];
 const answer = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (u, o = {}) => {
   const s = String(u?.url ?? u);
   if (s === CATALOG) {
     const q = String(JSON.parse(o.body)?.params?.arguments?.catalog?.query || '');
-    return answer({ jsonrpc: '2.0', id: 1, result: { structuredContent: { products: /cast iron skillet/i.test(q) ? SKILLET : /dutch oven/i.test(q) ? DUTCH : [] } } });
+    return answer({ jsonrpc: '2.0', id: 1, result: { structuredContent: { products: /cast iron skillet/i.test(q) ? SKILLET : /dutch oven/i.test(q) ? DUTCH : /lava lamp/i.test(q) ? LAMP : [] } } });
   }
   const url = new URL(s);
   if (!url.hostname.endsWith('.buyline-proof.dev')) throw new Error(`the proof does not use the network: ${s.slice(0, 80)}`);
@@ -83,7 +84,7 @@ await call('/stats', { headers: {} });
 immune.set({ mode: 'normal', rest: [], pace: { perMinute: 1_000_000, burst: 1_000_000 } });
 const unesc = (s) => String(s).replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const lds = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
-const WANT = 'Checked 2026-12-04 06:05 UTC: the lowest price in stock for cast iron skillet is $30 for Cast Iron Skillet Classic at Beta Pans, among 3 offers in USD that name the item.';
+const WANT = 'Checked 2026-12-04 06:05 UTC: the lowest price in stock for cast iron skillet is $30 for Cast Iron Skillet Classic at Beta Pans, among 3 offers in USD that name the item. A lower price, $9 for Cast Iron Skillet Steal at Steal Pans, stands far below the others; it may be a simpler item, so look at the offer and its store before paying.';
 
 console.log('line');
 const page = await call('/buy/cast-iron-skillet', { headers: nav() }), json = await call('/buy/cast-iron-skillet.json', { headers: agent() });
@@ -110,6 +111,18 @@ await proof('a need with no fitting offer in stock says so, with its time, and k
   assert.ok(unesc(/<h1>[^<]*<\/h1><p>([^<]*)<\/p>/.exec(p.text)[1]).startsWith('Checked 2026-12-04 06:05 UTC: no offer in stock names dutch oven. '));
 });
 
+await proof('no title names the item (since 3.219): the sentence says among how many offers, and no offer is named', async () => {
+  const j = await call('/buy/lava-lamp.json', { headers: agent() });
+  assert.match(j.j.for_your_person, /: none of the 2 offers found names lava lamp in its title; read a title before you take its price\.$/); assert.equal(j.j.next.check_price, null);
+});
+await proof('one lowest price on the page (since 3.219): the sentence, the free check and the button name the same offer', async () => {
+  const BETA = 'https://beta.buyline-proof.dev/products/cast-iron-skillet-classic', o = json.j.next.check_price.offer;
+  assert.deepEqual([o.store, o.price, o.page], ['Beta Pans', 30, BETA]);
+  assert.match(/<p id="buy-check">([\s\S]*?)<\/p>/.exec(page.text)[1], /stands under no caution: Cast Iron Skillet Classic at Beta Pans, 30 USD/);
+  assert.match(/<p class="buy-step">([\s\S]*?)<\/p>/.exec(page.text)[1], /href="https:\/\/beta\.buyline-proof\.dev\/products\/cast-iron-skillet-classic"[^>]*>Open at Beta Pans/);
+  const t = SITE['/llms.txt'].body.split('\n').filter((l) => l.startsWith('One lowest price on a buy page (since 3.219): ')); assert.equal(t.length, 1);
+});
+
 console.log('json');
 await proof('the JSON opens with for_your_person, the same sentence, and checked_at', async () => {
   assert.equal(json.status, 200); const keys = Object.keys(json.j);
@@ -126,6 +139,11 @@ await proof('at the module: never out of stock, never another currency, never a 
   const risky = (o) => o.store === 'e.dev'; const r = buyLineOf({ need, offers, at, risky }); assert.equal(r.pick.store, 'd.dev', 'past the risky store'); assert.equal(r.n, 2);
   assert.equal(buyLineOf({ need, offers: [row('Skillet A', 5, 'a.dev', { in_stock: false })], at }).pick, null);
   assert.equal(buyLineOf({ need, offers: [], at }).line, 'Checked 2026-12-04 06:05 UTC: no offer in stock names cast iron skillet.');
+  // (since 3.219) the lower price left out is said, but never a store whose own name is the reason (risky without a median)
+  assert.ok(!r.cheaper && !r.line.includes('e.dev'), r.line);
+  const far = buyLineOf({ need, offers, at, risky: (o, mid) => mid != null && o.store === 'e.dev' }); assert.deepEqual([far.pick.store, far.cheaper.store, far.cheaper.price], ['d.dev', 'e.dev', 15]); assert.ok(far.line.includes(' A lower price, $15 for Skillet E at e.dev, stands far below the others;'), far.line);
+  assert.ok(!all.cheaper && !all.line.includes('A lower price'));
+  assert.equal(buyLineOf({ need, offers: [], at, listed: 10 }).line, 'Checked 2026-12-04 06:05 UTC: none of the 10 offers found names cast iron skillet in its title; read a title before you take its price.');
 });
 await proof('no time of reading, no sentence; the time is read as UTC and never invented', async () => {
   assert.equal(buyLineOf({ need: 'x', offers: [row('X', 1, 'x.dev')], at: 'now' }), null);
@@ -161,6 +179,12 @@ if (!process.argv.includes('--no-controls')) {
     ['the pick in any currency', 'node/buyline.mjs', 'const same = list.filter((o) => String(o.currency).toUpperCase() === cur);', 'const same = list;'],
     ['a store under the caution as the pick', 'node/buyline.mjs', 'const kept = same.filter((o) => !(typeof risky === \'function\' && risky(o, mid)));', 'const kept = same;'],
     ['the store caution not handed in', 'node/core.mjs', 'at, risky: (o, median) => Boolean(storeRisk(', 'at, unused: (o, median) => Boolean(storeRisk('],
+    ['the lower price left out not said', 'node/buyline.mjs', '${low ? ` A lower price,', '${false ? ` A lower price,'],
+    ['a store under a caution of its own named', 'node/buyline.mjs', ' && !risky(o, null))', ')'],
+    ['the button to another offer', 'node/core.mjs', 'buyStepOf(need, products, base, line ? line.pick : undefined)', 'buyStepOf(need, products, base)'],
+    ['the free check of another offer', 'node/core.mjs', ', pick: line ? line.pick : undefined }', ' }'],
+    ['an item only sold out said to be named by no title', 'node/core.mjs', 'listed: unnamedOf(need, products) }', 'listed: products.length }'],
+    ['no word when no title names the item', 'node/buyline.mjs', 'listed > 0 && ', 'false && '],
     ['the dearest offer as the pick', 'node/buyline.mjs', '(Number(o.price) < Number(best.price) ? o : best)', '(Number(o.price) > Number(best.price) ? o : best)'],
     ['a sentence without a time of reading', 'node/buyline.mjs', "if (!when || !T(need)) return null;", "if (!T(need)) return null;"],
     ['a time a price holds in the JSON-LD', 'node/buyline.mjs', "dateModified: line.at, description: line.line };", "dateModified: line.at, priceValidUntil: line.at, description: line.line };"],
