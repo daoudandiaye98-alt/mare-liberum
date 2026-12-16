@@ -145,7 +145,7 @@ export function createLens(h) {
       const bw = wordsOf(product?.brand || ''), nw = wordsOf(product?.name || '');
       const search = product?.name ? [bw.length && !bw.every((w) => nw.includes(w)) ? product.brand : null, product.name].filter(Boolean).join(' ') : q;
       const cur = product?.currency || (/^[A-Za-z]{3}$/.test(String(a.currency || '').trim()) ? String(a.currency).trim().toUpperCase() : undefined);
-      // (since 3.224) a caller that names no country gets the one of the currency, so the offers come in that currency
+      // (since 3.225) a caller that names no country gets the one of the currency, so the offers come in that currency
       const region = clean(a.country ?? a.region, 40), country = region ? null : countryFor(cur, { host: product?.url ? hostOf(product.url) : page?.host, home: homeCountry });
       const offers = search && shopAll ? await shopAll(search.slice(0, 160), { currency: cur, region: region || country || undefined, limit: paid ? 30 : 15 }).catch(() => []) : [];
       // the memory: what agents saw before this check is compared; this check's price is kept for the next one

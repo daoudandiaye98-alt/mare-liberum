@@ -140,7 +140,7 @@ export function marketOf({ first, asked, home = null, country = null, held }) {
   return { asked, ...(home ? { home } : {}), ...(country ? { country } : {}), first: { price: first.price, currency: first.currency }, held: !!held,
     source: held ? `the page read again with ?currency=${asked}` : 'the page as the reader in Germany was shown it' };
 }
-// (since 3.224) the country the catalog is asked for when the caller names none. Without one the catalog answers in US dollars,
+// (since 3.225) the country the catalog is asked for when the caller names none. Without one the catalog answers in US dollars,
 // whatever currency it is asked in, and an offer in another currency is never compared: of 34 checks that found nothing to
 // compare in pounds, euros or dollars of other countries, 17 had an offer of another store once the country was named. A
 // currency of one country names that country; the euro takes the euro country of the page's domain, else the one the store names
@@ -283,7 +283,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     elsewhere_found: same.length,
     // (since 3.93) how many other stores with the same item were compared, and how an offer counted as the same item (its title)
     compared: { stores: same.length, match: 'title' },
-    // (since 3.224) the country and currency the catalog was asked for, where the country was taken from the currency
+    // (since 3.225) the country and currency the catalog was asked for, where the country was taken from the currency
     ...(country && want ? { compared_for: { country, currency: want } } : {}),
     median: median != null ? { price: Math.round(median * 100) / 100, currency: want, of: all.length } : null,
     seen: memory,
