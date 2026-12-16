@@ -17,7 +17,7 @@ import { checkPrice, productPage, matchOf } from './decidecheck.mjs';
 import { BFCM_ADD, bfcmAddOpen } from './bfcmadd.mjs';
 
 export const BUY_CHECK = Object.freeze({
-  rule: 'Every offer with a store\'s own product page carries its free price check (GET /deal?url=<that page>). The first check is the cheapest offer in stock whose title names the item asked for, in the currency most such offers have; offers stay ordered as they were. It is the offer the dated first sentence names (never under a caution); offers to rent are left out.',
+  rule: 'Every offer with a store\'s own product page carries its free price check (GET /deal?url=<that page>). The first check is the cheapest offer in stock whose title names the item asked for, in the currency most such offers have; offers stay ordered as they were. It is the offer the dated first sentence names (never under a caution); offers to rent and wholesale stores are left out.',
   quote: '/seen/quote',
 });
 
@@ -31,7 +31,10 @@ export const offersChecked = (products, base) => (Array.isArray(products) ? prod
 
 // (since 3.219) an offer to rent, read from the store's name or the title, unless the need asks for one
 const RENT = /\brentals?\b|\bfor rent\b/i;
-export const toBuy = (need, p) => RENT.test(String(need || '')) || !RENT.test(`${p?.store || ''} ${p?.title || ''}`);
+// (since 3.227) nor a store that names itself a wholesale or B2B store (the rule of the deal check, node/deal.mjs): it sells to
+// shops, so its price is no price for a person, unless the need asks for wholesale
+const TRADE = /\b(?:wholesale|b2b)\b/i;
+export const toBuy = (need, p) => (RENT.test(String(need || '')) || !RENT.test(`${p?.store || ''} ${p?.title || ''}`)) && (TRADE.test(String(need || '')) || !TRADE.test(String(p?.store || '')));
 
 // the offer the first line names: in stock, a product page, the item asked for, the cheapest in the most common currency
 export function cheapestFitting(need, products) {

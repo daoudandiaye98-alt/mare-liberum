@@ -119,7 +119,7 @@ await proof('a Shopify product page, a store\'s own currency and ?currency= are 
 });
 
 await proof('the country of a currency: one for pounds and dollars of one country, for euros the domain, then the store, then Germany; none for US dollars', async () => {
-  for (const [c, k] of [['GBP', 'GB'], ['gbp', 'GB'], ['CAD', 'CA'], ['AUD', 'AU'], ['SGD', 'SG'], ['JPY', 'JP']]) assert.equal(countryFor(c, { host: 'shop.example.com', home: 'US' }), k, c);
+  for (const [c, k] of [['GBP', 'GB'], ['gbp', 'GB'], ['CAD', 'CA'], ['AUD', 'AU'], ['SGD', 'SG'], ['JPY', 'JP'], ['INR', 'IN']]) assert.equal(countryFor(c, { host: 'shop.example.com', home: 'US' }), k, c);
   assert.equal(countryFor('EUR', { host: 'millies.ie', home: 'FR' }), 'IE'); assert.equal(countryFor('EUR', { host: 'shop.example.com', home: 'FR' }), 'FR');
   for (const x of [{ host: 'shop.example.com', home: 'US' }, { host: 'shop.example.co.uk' }, {}, undefined]) assert.equal(countryFor('EUR', x), 'DE', JSON.stringify(x));
   assert.deepEqual(['DE', 'GB', 'NL', 'IE'].map(countryName), ['Germany', 'the United Kingdom', 'the Netherlands', 'Ireland']);
@@ -249,7 +249,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a country outside the euro taken for euros', 'node/deal.mjs', 'EURO.includes(home) ? home', 'home ? home'],
     ['the domain of the page not read', 'node/deal.mjs', 'EURO.includes(tld) ? tld :', ''],
     ['a country for US dollars', 'node/deal.mjs', "Object.freeze({ GBP: 'GB',", "Object.freeze({ USD: 'US', GBP: 'GB',"],
-    ['the verdict silent about the country', 'node/deal.mjs', 'const buyers = country && want ?', 'const buyers = false ?'],
+    ['the verdict silent about the country', 'node/deal.mjs', 'const buyers = country && want && !abroad ?', 'const buyers = false ?'],
     ['a catalog price told as the store\'s own', 'node/deal.mjs', " Their prices are the catalog\\'s for the country asked: a store\\'s own page may show another currency or price, so open it before your person pays", ''],
     ['the answer silent about the country', 'node/deal.mjs', '...(country && want ?', '...(false ?'],
     ['the record\'s address with ?currency=', 'node/lens.mjs', 'product = held ? { ...p2, url: product.url, market }', 'product = held ? { ...p2, url: again, market }'],

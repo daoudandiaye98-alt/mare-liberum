@@ -99,6 +99,9 @@ await proof('the last main word of the need must stand in the title as a word, a
   // (since 3.219) headphones are looked for by their own word; "in-ear headphones" said whole still means earbuds
   for (const n of ['headphones', 'noise cancelling headphones']) { assert.equal(matchOf(n, 'E7 Active Noise Cancelling Headphones').strength, 'strong', n); assert.equal(matchOf(n, 'JBL Vibe Earbuds').strength, 'weak', n); }
   assert.equal(matchOf('in-ear headphones', 'JBL Vibe Earbuds').strength, 'strong'); assert.equal(matchOf('ebook reader', 'Kobo Ereader').strength, 'strong'); assert.equal(matchOf('card reader', 'Kindle Ereader').strength, 'weak');
+  // (since 3.227) names read off live buy pages; a name of two words is meant as a whole and only as the thing asked for
+  for (const [n, t] of [['perfume', 'Her Eau De Parfum'], ['perfume', 'Yara For Women EDP 100ML'], ['fragrance', 'Aventus EDP - Travel Spray XL'], ['cologne', 'Versace Pour Homme for Men EDT'], ['vinyl record', 'Daft Punk - Discovery (Vinyl LP)'], ['vinyl record', 'Rumours LP Record'], ['coffee maker', '14 Cup Programmable Coffeemaker'], ['ceiling light', 'Velora Ceiling Lamp'], ['plant pot', 'Distressed Planter'], ['plant pot', 'BWH Eco Pot'], ['tarot cards', 'Rider Waite Tarot Deck']]) assert.equal(matchOf(n, t).strength, 'strong', `${n}: ${t}`);
+  for (const [n, t] of [['vinyl record cleaner', 'Daft Punk - Discovery (Vinyl LP)'], ['floor light', 'Velora Ceiling Lamp'], ['cooking pot', 'Distressed Planter'], ['business cards', 'Rider Waite Tarot Deck'], ['perfume', 'Love in Rome'], ['cologne', 'Valentino Donna Intense for Women EDP']]) assert.equal(matchOf(n, t).strength, 'weak', `${n}: ${t}`);
   assert.equal(matchOf('air fryer', 'Air Fryer Liners, 100 pack').strength, 'strong', 'no guess beyond the stated words');
   assert.equal(matchOf('vacuum', 'Vacuumed storage bags').strength, 'weak', 'a word, not a part of one');
   assert.ok(DECIDE_CHECK.rule.includes('never guessed'));
@@ -321,6 +324,9 @@ if (!process.argv.includes('--no-controls')) {
   const CONTROLS = [
     ['the words of another kind of item not read', 'node/decidecheck.mjs', "const strength = found.length && !other.length ? 'strong' : 'weak';", "const strength = found.length ? 'strong' : 'weak';"],
     ['headphones looked for by the names of earbuds', 'node/decidecheck.mjs', '(/\\s/.test(x) ? pattern(x).test(n) : kernOf(x) === kern)', 'kernOf(x) === kern'],
+    ['no name for a vinyl record but the word itself', 'node/decidecheck.mjs', "'vinyl record': ['vinyl', 'lp']", "'vinyl record': ['gramophone record']"],
+    ['a name of two words read for another thing that carries it', 'node/decidecheck.mjs', 'is = (x) => kernOf(x) === kern && says(x);', 'is = says;'],
+    ['the main word no longer counted under a name of two words', 'node/decidecheck.mjs', '(/\\s/.test(s[0]) && is(s[0]) ? [kern] : [])', '[]'],
     ['the need matched as a part of a word', 'node/decidecheck.mjs', "return parts.length ? new RegExp(` ${parts.join(' ?')}(s|es)? `) : null;", "return parts.length ? new RegExp(parts.join(' ?')) : null;"],
     ['the link kept with what it carries for a campaign', 'node/decidecheck.mjs', "return `https://${host}${x.pathname}${/^\\d{1,20}$/.test(v || '') ? `?variant=${v}` : ''}`;", 'return `https://${host}${x.pathname}${x.search}`;'],
     ['a cart or checkout link taken as a product page', 'node/decidecheck.mjs', "if (!/^\\/(?:[a-z]{2}(?:-[a-z]{2})?\\/)?(?:collections\\/[^/]+\\/)?products\\/[^/]+\\/?$/i.test(x.pathname)) return null;", ''],

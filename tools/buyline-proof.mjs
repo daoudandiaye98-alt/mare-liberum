@@ -147,19 +147,37 @@ console.log('pick');
 const row = (title, price, store, extra = {}) => ({ title, price, currency: 'USD', in_stock: true, store, url: `https://${store}/products/x`, ...extra });
 await proof('at the module: never out of stock, never another currency, never a catalog caution, never a risky store, the cheapest left', async () => {
   const at = '2026-12-04 06:05 UTC', need = 'cast iron skillet';
-  const offers = [row('Skillet A', 5, 'a.dev', { in_stock: false }), row('Skillet B', 6, 'b.dev', { caution: 'too cheap' }), row('Skillet C', 7, 'c.dev', { currency: 'EUR' }), row('Skillet D', 20, 'd.dev'), row('Skillet E', 15, 'e.dev'), row('Skillet F', 25, 'f.dev')];
+  const offers = [row('Skillet A', 5, 'a.dev', { in_stock: false }), row('Skillet B', 6, 'b.dev', { caution: 'too cheap' }), row('Skillet C', 7, 'c.dev', { currency: 'EUR' }), row('Skillet D', 20, 'd.dev'), row('Skillet E', 12, 'e.dev'), row('Skillet F', 25, 'f.dev')];
   const all = buyLineOf({ need, offers, at }); assert.equal(all.pick.store, 'e.dev'); assert.equal(all.n, 3);
   const risky = (o) => o.store === 'e.dev'; const r = buyLineOf({ need, offers, at, risky }); assert.equal(r.pick.store, 'd.dev', 'past the risky store'); assert.equal(r.n, 2);
   assert.equal(buyLineOf({ need, offers: [row('Skillet A', 5, 'a.dev', { in_stock: false })], at }).pick, null);
   assert.equal(buyLineOf({ need, offers: [], at }).line, 'Checked 2026-12-04 06:05 UTC: no offer in stock names cast iron skillet.');
   // (since 3.219) the lower price left out is said, but never a store whose own name is the reason (risky without a median)
   assert.ok(!r.cheaper && !r.line.includes('e.dev'), r.line);
-  const far = buyLineOf({ need, offers, at, risky: (o, mid) => mid != null && o.store === 'e.dev' }); assert.deepEqual([far.pick.store, far.cheaper.store, far.cheaper.price], ['d.dev', 'e.dev', 15]); assert.ok(far.line.includes(' A lower price, $15 for Skillet E at e.dev, stands far below the others;'), far.line);
+  const far = buyLineOf({ need, offers, at, risky: (o, mid) => mid != null && o.store === 'e.dev' }); assert.deepEqual([far.pick.store, far.cheaper.store, far.cheaper.price], ['d.dev', 'e.dev', 12]); assert.ok(far.line.includes(' A lower price, $12 for Skillet E at e.dev, stands far below the others;'), far.line);
   assert.ok(!all.cheaper && !all.line.includes('A lower price'));
   // (since 3.223) with a lower price left out neither the sentence nor the title calls the pick plainly the lowest
   assert.ok(far.line.includes('the lowest price in stock without a caution for cast iron skillet is $20'), far.line); assert.equal(far.title, 'Cast Iron Skillet: $20 at d.dev, the lowest without a caution (2026-12-04) | Mare Liberum');
-  assert.ok(all.line.includes('the lowest price in stock for cast iron skillet is $15'), all.line); assert.equal(all.title, 'Cast Iron Skillet: lowest checked price $15 at e.dev (2026-12-04) | Mare Liberum');
+  assert.ok(all.line.includes('the lowest price in stock for cast iron skillet is $12'), all.line); assert.equal(all.title, 'Cast Iron Skillet: lowest checked price $12 at e.dev (2026-12-04) | Mare Liberum');
   assert.equal(buyLineOf({ need, offers: [], at, listed: 10 }).line, 'Checked 2026-12-04 06:05 UTC: none of the 10 offers found names cast iron skillet in its title; read a title before you take its price.');
+});
+await proof('far below is a store that stands alone there (since 3.227): never a price with company, never a chain vouching for itself', async () => {
+  const at = '2026-12-16 15:13 UTC', need = 'coffee maker', of = (...rows) => buyLineOf({ need, offers: rows.map(([price, store]) => row(`Coffee Maker ${price}`, price, store)), at });
+  // the coffee makers of 16 Dec 2026: the median stood at 359 and left out three of eight
+  const day = of([15.99, 'rebel.dev'], [59.95, 'moma.dev'], [369, 'mocca.dev'], [495, 'caraway.dev'], [400, 'aarke.dev'], [359, 'brew.dev'], [399.95, 'fellow.dev'], [9.99, 'rebel.dev']);
+  assert.deepEqual([day.pick.store, day.pick.price, day.n, day.cheaper.price, day.cheaper.store], ['moma.dev', 59.95, 6, 9.99, 'rebel.dev']);
+  const two = of([8.44, 'dallas.dev'], [9.79, 'joe.dev'], [40, 'a.dev'], [60, 'b.dev'], [70, 'c.dev']); assert.deepEqual([two.pick.price, two.n, two.cheaper], [8.44, 5, undefined]); assert.ok(!two.line.includes('caution'), two.line);
+  const chain = of([39.6, 'nine.dev'], [39.6, 'fasa.dev'], [39.6, 'kake.dev'], [149, 'a.dev'], [189, 'b.dev']); assert.deepEqual([chain.pick.price, chain.n, chain.cheaper.price], [149, 2, 39.6]);
+  const near = of([28.99, 'edifier.dev'], [30, 'clip.dev'], [80, 'a.dev'], [99, 'b.dev'], [120, 'c.dev']); assert.deepEqual([near.pick.price, near.cheaper], [28.99, undefined]);
+  assert.equal(of([40, 'a.dev'], [100, 'b.dev'], [110, 'c.dev']).pick.price, 100, 'exactly 60 per cent is far'); assert.equal(of([40.01, 'a.dev'], [100, 'b.dev'], [110, 'c.dev']).pick.price, 40.01);
+  assert.equal(of([21.99, 'a.dev'], [79.99, 'b.dev'], [85, 'b.dev']).pick.price, 21.99, 'one other store is no measure');
+  assert.equal(of([10, 'a.dev'], [90, 'a.dev']).pick.price, 10, 'one store alone has nobody to be measured by');
+});
+await proof('the page keeps the caution on a copied maker\'s item, and reads no median for any other (since 3.227)', async () => {
+  const was = SKILLET[3], T = T0; SKILLET[3] = offer('Dyson Cast Iron Skillet', 1800, 'USD', 'steal.buyline-proof.dev', 'Steal Pans'); for (const i of [4, 6]) SKILLET[i] = offer(`Cast Iron Skillet No ${i}`, 7000 + i, 'USD', 'alpha.buyline-proof.dev', 'Alpha Pans');
+  try { T0 = T + 3_600_000; const j = await call('/buy/cast-iron-skillet.json', { headers: agent() }); assert.match(j.j.for_your_person, /is \$30 for Cast Iron Skillet Classic at Beta Pans, among 3 offers in USD that name the item\. A lower price, \$18 for Dyson Cast Iron Skillet at Steal Pans/);
+    SKILLET[3] = offer('Cast Iron Skillet Steal', 1800, 'USD', 'steal.buyline-proof.dev', 'Steal Pans'); T0 += 3_600_000; const k = await call('/buy/cast-iron-skillet.json', { headers: agent() }); assert.match(k.j.for_your_person, /: the lowest price in stock for cast iron skillet is \$18 for Cast Iron Skillet Steal at Steal Pans, among 4 offers in USD that name the item\.$/); }
+  finally { T0 = T; SKILLET[3] = was; SKILLET[4] = offer('Cast Iron Skillet 12 Inch', 4500, 'USD', 'alpha.buyline-proof.dev', 'Alpha Pans'); SKILLET[6] = offer('Cast Iron Skillet Deep', 3800, 'USD', 'delta.buyline-proof.dev', 'Delta Pans'); }
 });
 await proof('no time of reading, no sentence; the time is read as UTC and never invented', async () => {
   assert.equal(buyLineOf({ need: 'x', offers: [row('X', 1, 'x.dev')], at: 'now' }), null);
@@ -193,7 +211,13 @@ if (!process.argv.includes('--no-controls')) {
     ['an offer out of stock as the pick', 'node/buyline.mjs', "(o) => o && o.in_stock !== false && !o.caution\n", "(o) => o && !o.caution\n"],
     ['an offer under a catalog caution as the pick', 'node/buyline.mjs', "(o) => o && o.in_stock !== false && !o.caution\n", "(o) => o && o.in_stock !== false\n"],
     ['the pick in any currency', 'node/buyline.mjs', 'const same = list.filter((o) => String(o.currency).toUpperCase() === cur);', 'const same = list;'],
-    ['a store under the caution as the pick', 'node/buyline.mjs', 'const kept = same.filter((o) => !(typeof risky === \'function\' && risky(o, mid)));', 'const kept = same;'],
+    ['a store under the caution as the pick', 'node/buyline.mjs', 'const sound = same.filter((o) => !(typeof risky === \'function\' && risky(o, mid))),', 'const sound = same,'],
+    ['no store set apart for standing alone', 'node/buyline.mjs', 'return Number(low.price) <= limit ? limit : 0;', 'return 0;'],
+    ['a store measured by its own offers', 'node/buyline.mjs', 'T(o.store) !== T(low.store) && ', ''],
+    ['one other store taken as the others', 'node/buyline.mjs', '.size < 2) return 0;', '.size < 1) return 0;'],
+    ['a chain with one price vouching for itself', 'node/buyline.mjs', ' && Number(o.price) !== Number(low.price));', ');'],
+    ['the median of different items read again', 'node/core.mjs', 'median: makerOf(o.title) ? median : null', 'median'],
+    ['a copied maker not measured by the median', 'node/core.mjs', 'median: makerOf(o.title) ? median : null', 'median: null'],
     ['the store caution not handed in', 'node/core.mjs', 'at, risky: (o, median) => Boolean(storeRisk(', 'at, unused: (o, median) => Boolean(storeRisk('],
     ['the lower price left out not said', 'node/buyline.mjs', '${low ? ` A lower price,', '${false ? ` A lower price,'],
     ['the pick called plainly the lowest beside a lower price', 'node/buyline.mjs', "${low ? 'without a caution ' : ''}", ''],
@@ -201,7 +225,7 @@ if (!process.argv.includes('--no-controls')) {
     ['"from" in the currency of the first offer', 'node/needs.mjs', 'String(line?.pick?.currency || products[0]?.currency', 'String(products[0]?.currency'],
     ['every form of the page reads the catalog anew', 'node/core.mjs', 'let products = young ? held.products : [];', 'let products = [];'],
     ['a reading kept for good', 'node/core.mjs', '< 300_000;\n      let products', '< 300_000_000;\n      let products'],
-    ['a store under a caution of its own named', 'node/buyline.mjs', ' && !risky(o, null))', ')'],
+    ['a store under a caution of its own named', 'node/buyline.mjs', " && !(typeof risky === 'function' && risky(o, null)))", ')'],
     ['the button to another offer', 'node/core.mjs', 'buyStepOf(need, products, base, line ? line.pick : undefined)', 'buyStepOf(need, products, base)'],
     ['the free check of another offer', 'node/core.mjs', ', pick: line ? line.pick : undefined }', ' }'],
     ['an item only sold out said to be named by no title', 'node/core.mjs', 'listed: unnamedOf(need, products) }', 'listed: products.length }'],

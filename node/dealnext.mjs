@@ -34,6 +34,8 @@ function foundOf(r, price, cur) {
   // (since 3.225) the country the other offers are for, where the check chose it from the currency and the caller named none
   const to = r?.compared_for?.name ? ` for buyers in ${plain(r.compared_for.name, 60)}` : '';
   const n = Number(r?.compared?.stores) || 0, word = r?.verdict?.word, doubt = r?.cheapest_with_caution || null, best = doubt || r?.cheapest || {};
+  // (since 3.227) the only other offer stood so far below the page that the check did not take it for the same item
+  if (word === 'no-comparison' && doubt && positive(best.price)) return `The only other offer under a like name${to}, ${money(best.price, best.currency)} at ${plain(best.store, DEAL_NEXT.maxStore)}, is so far below this price that it may be another item or a fake shop, so this price could not be compared.`;
   if (word === 'no-comparison') return `No other store with the same item was found${to}, so this price could not be compared.`;
   if (word === 'lowest-found') return `That is the lowest price found; ${stores(n)} with the same item ${n === 1 ? 'was' : 'were'} compared${to}.`;
   if (!positive(best.price) || best.where !== 'another store') return '';
@@ -43,8 +45,11 @@ function foundOf(r, price, cur) {
   const sound = doubt && r.cheapest?.where === 'another store' ? r.cheapest : (Array.isArray(r.elsewhere) ? r.elsewhere : []).filter((o) => o && !o.caution && positive(o.price) && o.currency === best.currency).sort((a, b) => a.price - b.price)[0] || null;
   // (since 3.223) a chain of shops with one far too low price is told as more than one offer
   const many = (Array.isArray(r.elsewhere) ? r.elsewhere : []).filter((o) => o?.caution).length > 1, low = `${money(best.price, best.currency)} at ${plain(best.store, DEAL_NEXT.maxStore)}`;
-  const pick = doubt ? sound : best, warn = doubt ? ` ${many ? `Some offers, the lowest ${low}, are` : `One offer, ${low}, is`} far below the others; such prices often come from resellers or fake shops.` : '';
+  const pick = doubt ? sound : best, warn = doubt ? ` ${many ? `Some offers, the lowest ${low}, are` : `One offer, ${low}, is`} far below the other${n > 2 || price != null ? 's' : ''}; such prices often come from resellers or fake shops.` : '';
   if (!pick) return warn.trim();
+  // (since 3.227) asked in one currency, found only in another: said before the price, and no country is named as served
+  const far = r?.other_currency;
+  if (far) return `No offer in ${plain(far.asked, 8)} was found; in ${plain(far.found, 8)}, ${n === 1 ? 'one store lists it' : `the lowest of ${n} stores is`} at ${money(pick.price, pick.currency)}: ${plain(pick.store, DEAL_NEXT.maxStore)}. Whether it delivers to ${r?.compared_for?.name ? plain(r.compared_for.name, 60) : 'you'} was not checked.${warn}`;
   const at = `${money(pick.price, pick.currency)} at ${plain(pick.store, DEAL_NEXT.maxStore)}`;
   if (price != null && pick.currency === cur && pick.price >= price) return `No other store without a caution was cheaper (${stores(n)} compared${to}).${warn}`;
   if (price == null && n === 1) return `One offer was found${to}, ${at}; there was no other price to compare it with, so look at the store before paying.`;

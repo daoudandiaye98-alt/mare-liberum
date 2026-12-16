@@ -21,7 +21,7 @@ import { AMAZON_PAGE } from './amazonpage.mjs';
 import { storeRisk } from './storerisk.mjs';
 
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
-  offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.61, caution: 30, alike: 3 });
+  offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.61, caution: 30, lone: 60, alike: 3 });
 
 const WHAT = 'Mare Liberum, the deal check for shopping agents: one product page read (robots.txt respected) with the price, list price and stock its own structured data states, the same item at other stores live from the Shopify Global Catalog (each with its checkout link, cheapest first), and the prices other agents saw for it through the sea, with a verdict whose rules are stated; 0.01 USDC per check, no account, no key';
 
@@ -145,7 +145,7 @@ export function marketOf({ first, asked, home = null, country = null, held }) {
 // compare in pounds, euros or dollars of other countries, 17 had an offer of another store once the country was named. A
 // currency of one country names that country; the euro takes the euro country of the page's domain, else the one the store names
 // as its own, else Germany. US dollars, and a currency not listed here, are asked as before.
-const COUNTRY_OF = Object.freeze({ GBP: 'GB', CAD: 'CA', AUD: 'AU', NZD: 'NZ', SGD: 'SG', JPY: 'JP', CHF: 'CH', SEK: 'SE', DKK: 'DK', NOK: 'NO', PLN: 'PL' });
+const COUNTRY_OF = Object.freeze({ GBP: 'GB', CAD: 'CA', AUD: 'AU', NZD: 'NZ', SGD: 'SG', JPY: 'JP', CHF: 'CH', SEK: 'SE', DKK: 'DK', NOK: 'NO', PLN: 'PL', INR: 'IN' });
 const EURO = Object.freeze('AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' '));
 export function countryFor(currency, { host = '', home = null } = {}) {
   const cur = String(currency || '').toUpperCase(), tld = String(host || '').split('.').pop().toUpperCase();
@@ -174,7 +174,7 @@ export const DEAL_RULES = Object.freeze([
   'The page\'s price, list price and stock are what its own structured data states (schema.org Product, Shopify\'s product data); nothing is guessed, and a list price is the seller\'s own claim, not a market price.',
   `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, a refurbished or used one, a title that ends as a part such as a filter or a battery, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
   `Seen: the prices the page showed when agents checked it through the sea, newest first, at most ${DEAL.seen.max}, kept ${DEAL.seen.keepDays} days.`,
-  `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops. Such an offer carries no checkout link and is never cheapest nor the step to buy; the lowest of them stands apart as cheapest_with_caution. The same title at the same price in ${DEAL.alike} stores or more is also counted once, so that a chain of shops with one offer cannot become the median itself.`,
+  `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops. Such an offer carries no checkout link and is never cheapest nor the step to buy; the lowest of them stands apart as cheapest_with_caution. With only two prices in all there is no median: an offer ${DEAL.lone} % or more below the other one carries the caution too, and a page with no other offer than that is not compared. The same title at the same price in ${DEAL.alike} stores or more is also counted once, so that a chain of shops with one offer cannot become the median itself.`,
   'The catalog is asked for offers in one country: the one the caller names (?country=GB), else the country of the currency; for euros the country of the page\'s domain or of the store, else Germany. compared_for names it.',
   'A page whose variants have different prices and names none is compared by its lowest variant price ("from").',
   'The verdict compares only these numbers. It is not advice. Mare Liberum never pays and never holds money; every link leads to the merchant itself.',
@@ -192,11 +192,14 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const listed = (Array.isArray(offers) ? offers : []).map((o) => ({ store: o?.store || o?.storeHost || null, host: o?.storeHost || hostOf(o?.storeUrl) || hostOf(o?.url), title: o?.title || '', price: Number(o?.price), currency: o?.currency || null, in_stock: o?.inStock !== false, url: o?.url || undefined, checkout: o?.checkout || undefined, promoted: o?.promoted ? true : undefined, match: likeness(name, o?.title) }));
   const rows = listed
     .filter((o) => Number.isFinite(o.price) && o.price > 0 && o.currency && o.in_stock && o.match >= DEAL.match && !TRADE.test(String(o.store || '')) && (!here || o.host !== here));
-  // the currency compared in: the page's own, else the one most offers name
+  // the currency compared in: the page's own, else (since 3.227) the one asked for when an offer names it, else the one most offers name
   const count = {}; for (const o of rows) count[o.currency] = (count[o.currency] || 0) + 1;
-  const want = cur || Object.entries(count).sort((x, y) => y[1] - x[1])[0]?.[0] || null;
+  const want = cur || (asked && count[asked] ? asked : null) || Object.entries(count).sort((x, y) => y[1] - x[1])[0]?.[0] || null;
   const byStore = new Map(); for (const o of rows.filter((x) => x.currency === want).sort((x, y) => x.price - y.price)) if (!byStore.has(o.host || o.store)) byStore.set(o.host || o.store, o);
   const same = [...byStore.values()], lowest = same[0] || null;
+  // (since 3.227) asked by name in one currency and found only in another: 349 AUD at a store in Australia was told as an offer "for
+  // buyers in Germany", with its checkout as the step to buy. Such a store may not deliver there, so no checkout goes out with it
+  const abroad = !cur && asked && want && asked !== want ? { asked, found: want } : null, there = country ? countryName(country) : 'your person\'s country';
   const all = [...same.map((o) => o.price), ...(price != null && cur === want ? [price] : [])].sort((x, y) => x - y);
   const median = middle(all);
   for (const o of same) if (median && o.price <= median * (1 - DEAL.caution / 100)) o.caution = `${pct(o.price, median)} % below the median of the offers found (${money(median, want)})`;
@@ -205,15 +208,20 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const chains = Object.values(Object.groupBy(same, (o) => `${o.price} ${wordsOf(o.title).sort().join(' ')}`)).filter((g) => g.length >= DEAL.alike);
   const again = chains.flatMap((g) => g.slice(1)), once = again.length ? middle([...same.filter((o) => !again.includes(o)).map((o) => o.price), ...(price != null && cur === want ? [price] : [])].sort((x, y) => x - y)) : null;
   for (const o of same) if (!o.caution && once && o.price <= once * (1 - DEAL.caution / 100)) o.caution = `${pct(o.price, once)} % below the median of the offers found (${money(once, want)}, with the same title at the same price in ${DEAL.alike} stores or more counted once)`;
+  // (since 3.227) two prices have no median, so no gap between them was ever too wide: on 16 Dec 2026 a walnut bed for 2109 USD was
+  // told as 91.9 % cheaper at a store whose bed, of another maker, cost 169.99 USD, with that store's checkout as the step to buy.
+  // With nothing but the two, an offer so far below the other price stands under a caution, and against a page that is no comparison
+  const pair = all.length === 2 && all[0] <= all[1] * (1 - DEAL.lone / 100) ? same.find((o) => o.price === all[0]) : null;
+  if (pair) pair.caution = `${pct(all[0], all[1])} % below ${price != null ? 'this page' : 'the only other offer found'} (${money(all[1], want)}), with no third price to tell which of the two is usual`;
   const plain = same.find((o) => !o.caution) || null;
-  const shown = same.slice(0, paid ? DEAL.offers.paid : DEAL.offers.free).map(({ host, ...o }) => ({ ...o, ...(o.caution ? { checkout: undefined } : {}), below_page_pct: price != null && o.currency === cur ? pct(o.price, price) : undefined }));
+  const shown = same.slice(0, paid ? DEAL.offers.paid : DEAL.offers.free).map(({ host, ...o }) => ({ ...o, ...(o.caution || abroad ? { checkout: undefined } : {}), below_page_pct: price != null && o.currency === cur ? pct(o.price, price) : undefined }));
   const memory = seenOf(seen, { currency: want, full: paid });
   // (since 3.151) a caution about the store when the page names one maker's item under another brand, or prices it far below
   // the others (node/storerisk.mjs): a line of the verdict right under the page's price, and the field store_risk
   const risk = storeRisk({ product: product ? { name: product.name, brand: product.brand, price, currency: cur } : null, host: here, median: median != null && cur === want ? median : null });
   const was = Number.isFinite(product?.was) && price != null && product.was > price ? product.was : null;
   const found = price != null || same.length > 0;
-  const buyers = country && want ? ` for buyers in ${countryName(country)}` : '';
+  const buyers = country && want && !abroad ? ` for buyers in ${countryName(country)}` : '';
   // the verdict: each line one comparison, in the order a buyer would ask
   const lines = [], said = (s) => lines.push(s);
   // (since 3.109) an Amazon link was not read on purpose (node/amazonpage.mjs): the line says why, never that the page broke
@@ -231,10 +239,13 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   let word = 'nothing-to-compare', cheapest = null;
   // (since 3.223) cheapest, and with it the step to buy, is the lowest offer without a caution; one under a caution stands apart
   // and carries no checkout. Until then a check could warn of a store and hand the same store's checkout to the agent as its next step
-  const offerOf = (o) => ({ where: 'another store', store: o.store, title: o.title, price: o.price, currency: want, url: o.url, checkout: o.checkout, ...(price != null ? { below_page_pct: pct(o.price, price) } : {}) });
+  const offerOf = (o) => ({ where: 'another store', store: o.store, title: o.title, price: o.price, currency: want, url: o.url, checkout: abroad ? undefined : o.checkout, ...(price != null ? { below_page_pct: pct(o.price, price) } : {}) });
   const thisPage = () => ({ where: 'this page', price, currency: cur, url: product?.url || page?.url });
   const doubt = lowest?.caution && (price == null || lowest.price < price) ? { ...offerOf(lowest), checkout: undefined, caution: lowest.caution } : null;
-  if (price != null && lowest && lowest.price < price) {
+  if (price != null && pair) {
+    word = 'no-comparison'; cheapest = thisPage();
+    said(`One other store lists an item under a like name${buyers}, but so far below this page that it may be another item: not compared.`);
+  } else if (price != null && lowest && lowest.price < price) {
     word = 'cheaper-elsewhere'; cheapest = plain && plain.price < price ? offerOf(plain) : thisPage();
     // (since 3.225) a reader who quotes only this line never quotes the price warned of: it names the lowest offer without a
     // caution, and the next line the doubtful one
@@ -252,7 +263,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     // (since 3.223) one offer has no median, so no caution can stand at it: the missing comparison is said instead
     if (same.length === 1) said('One offer only: there is no other price to compare it with, so check the store before paying.');
     // (since 3.218) asked by name in one currency and found only in another: said, so that no one reads one for the other
-    if (asked && asked !== want) said(`Asked in ${asked}: no matching offer in stock was found in ${asked}; these prices are in ${want}.`);
+    if (asked && asked !== want) said(`Asked in ${asked}: no matching offer in stock was found in ${asked}; these prices are in ${want}, and whether the store${same.length === 1 ? '' : 's'} deliver${same.length === 1 ? 's' : ''} to ${there} was not checked.`);
   } else if (amazon && !q) said(`Send the product's name to compare it at other stores: ${b}${DEAL.free}?q=<the product's name>.`);
   else said('No matching offer in stock was found in the catalog either.');
   // (since 3.221) nothing the same was found, but a refurbished one or a part of it was: said with its price, never as the item
@@ -261,7 +272,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     if (o) said(`${says}: ${money(o.price, o.currency)} at ${o.store}.`);
   }
   if (doubt) {
-    said(`Caution: ${money(lowest.price, want)} at ${lowest.store} is ${lowest.caution}; prices that far below the others often come from resellers or fake shops. Check the store before paying: its address, reviews, returns and payment page.`);
+    said(`Caution: ${money(lowest.price, want)} at ${lowest.store} is ${lowest.caution}; ${pair ? 'it may be another item, or come from a reseller or a fake shop' : 'prices that far below the others often come from resellers or fake shops'}. Check the store before paying: its address, reviews, returns and payment page.`);
     if (plain && cheapest?.where === 'this page') said(`The lowest offer without such a gap: ${money(plain.price, want)} at ${plain.store} (not below this page).`);
   }
   if (memory.checks && price != null) {
@@ -271,7 +282,8 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const ask = page?.asked || product?.url || null;
   const next = [];
   if (cheapest?.where === 'another store') next.push({ do: 'check the store before paying', note: 'Mare Liberum vouches for no store: look at its address, reviews, returns and payment page, or ask an agent that verifies stores (the brain names some)', at: `${b}/brain?q=${encodeURIComponent('verify an online store before paying')}` });
-  if (cheapest?.checkout || (cheapest?.where === 'another store' && cheapest?.url)) next.push({ do: 'buy', at: cheapest.checkout || cheapest.url, note: 'at the merchant\'s own checkout, once your person agrees; read its terms, shipping and returns first. Mare Liberum never pays.' });
+  if (abroad && cheapest) next.push({ do: 'look whether the store delivers', at: cheapest.url, note: `its price is in ${want}, not in ${asked}; read its shipping page for ${there} before your person decides` });
+  else if (cheapest?.checkout || (cheapest?.where === 'another store' && cheapest?.url)) next.push({ do: 'buy', at: cheapest.checkout || cheapest.url, note: 'at the merchant\'s own checkout, once your person agrees; read its terms, shipping and returns first. Mare Liberum never pays.' });
   if (amazon) next.push({ do: 'check by the product\'s name', at: `${b}${DEAL.free}?q=${q ? encodeURIComponent(q) : '<the product\'s name>'}`, note: 'the same item at other stores; Amazon itself is not read' });
   else if (ask) {
     next.push({ do: 'check again later', at: `${b}${DEAL.free}?url=${encodeURIComponent(ask)}`, note: 'every check adds to the price memory of this product' });
@@ -291,7 +303,8 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     // (since 3.93) how many other stores with the same item were compared, and how an offer counted as the same item (its title)
     compared: { stores: same.length, match: 'title' },
     // (since 3.225) the country and currency the catalog was asked for, where the country was taken from the currency
-    ...(country && want ? { compared_for: { country, name: countryName(country), currency: want } } : {}),
+    ...(country && want ? { compared_for: { country, name: countryName(country), currency: abroad ? asked : want } } : {}),
+    ...(abroad ? { other_currency: abroad } : {}),
     median: median != null ? { price: Math.round(median * 100) / 100, currency: want, of: all.length } : null,
     seen: memory,
     rules: DEAL_RULES,

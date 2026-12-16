@@ -217,7 +217,7 @@ export function dealPageHtml(r, base, similar = null, { mark = '', asked = null 
   // the place of each offer in the page's list, for the beacon of a click: 0 is the page checked, 1 the first other store
   const ranks = new Map((Array.isArray(x.elsewhere) ? x.elsewhere : []).map((o, i) => [o, i + 1])), offerLi = (o, m) => offerItem(o, m, ranks.get(o));
   const pick = x.found ? buyPick(x) : null, buy = x.found ? buyHtml(pick, again, mark, buyStay(x, pick)) : '';
-  const list = Array.isArray(x.elsewhere) && x.elsewhere.length ? `<h2>The same item at other stores</h2><ol id="elsewhere">${x.elsewhere.map((o) => offerLi(o, mark)).join('')}</ol>\n` : '';
+  const list = Array.isArray(x.elsewhere) && x.elsewhere.length ? `<h2>${x.verdict?.word === 'no-comparison' ? 'Under a like name at another store' : 'The same item at other stores'}</h2><ol id="elsewhere">${x.elsewhere.map((o) => offerLi(o, mark)).join('')}</ol>\n` : '';
   // (since 3.151) the store caution says under the verdict why no button leads to the page checked
   const risky = x.store_risk ? `<p class="warn">${esc(STORE_RISK.noButton)}</p>\n` : '';
   const caution = x.cheapest_with_caution ? `<p class="warn">Caution: the cheapest offer is ${esc(x.cheapest_with_caution.caution)}. Check the store before paying.</p>\n` : '';
