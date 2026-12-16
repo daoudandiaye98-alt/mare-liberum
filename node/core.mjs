@@ -5734,7 +5734,7 @@ async function handleOne(req, db, cfg = {}) {
     }
     // (since 3.199, order P6) the standing certificate: only confirmed numbers, signed by the sea (node/standingcert.mjs)
     { const sc = await standingCertAnswer(path, { lookup: (id) => sea.standing(id), list: immune.sanctions, kv: cfg.kv || db.kv, attest: attestOf(), base, method: req.method }); if (sc) return sc; }
-    // (since 3.226) an id the sea does not hold: the 404 names a call that answers, not the same door again (node/notfound.mjs)
+    // (since 3.227) an id the sea does not hold: the 404 names a call that answers, not the same door again (node/notfound.mjs)
     const lost = (door, value) => { const n = notFoundOf(door, value, base); return json(n.body, 404, n.headers); };
     if (path === '/standing') { const a = await args(), who = a.agent || a.by; let r; try { r = await sea.standing(who); } catch (e) { if (e?.code !== 'NOT_FOUND') throw e; return lost(path, who); } return json(r); }
     // (since 3.90) a price history leads on (node/trail.mjs): next before the readings, and a page for a reader that asks for HTML

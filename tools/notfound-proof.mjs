@@ -1,4 +1,4 @@
-// Mare Liberum · proof of a refusal that leads on (since 3.226; node/notfound.mjs): a 404 of /entry or /standing names a next
+// Mare Liberum · proof of a refusal that leads on (since 3.227; node/notfound.mjs): a 404 of /entry or /standing names a next
 // call that is not the same door again and that answers 200, with an id and without one, and it says which of the two it was.
 // The id of the caller never stands bare in a header or in a sentence. The negative controls break the leaf in a copy, and the
 // two doors in a copy of the node, and show that the checks catch every break.
@@ -66,7 +66,7 @@ const doors = async (root, tag) => {
 };
 console.log('the doors');
 await proof('each 404 of /entry and /standing, with and without an id, names a next call that answers 200; a known entry answers as before', () => doors(ROOT, 'live'));
-await proof('llms.txt says it once', () => assert.equal(readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('since 3.226 its next names a call that answers').length, 2));
+await proof('llms.txt says it once', () => assert.equal(readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('since 3.227 its next names a call that answers').length, 2));
 
 console.log('negative controls');
 const BREAK = [

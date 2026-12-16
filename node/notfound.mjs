@@ -1,4 +1,4 @@
-// Mare Liberum · a refusal that leads on (since 3.226): who asks /entry or /standing for an id the sea does not hold got a 404
+// Mare Liberum · a refusal that leads on (since 3.227): who asks /entry or /standing for an id the sea does not hold got a 404
 // whose next call was the same door without the id, promised with 200, and that call answered 404 again. The answer now names a
 // call that does answer: a search with the words of the id, or the list of the residents. It also says whether the id was
 // missing or is unknown. The value of the caller stands only inside the address, encoded, never in a sentence or bare in a
