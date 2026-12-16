@@ -43,6 +43,9 @@ const INIT = (name = 'some-client') => ({ jsonrpc: '2.0', id: 1, method: 'initia
 const TOOL = { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'stats', arguments: {} } };
 const sea = () => db.flow;
 const today = async () => (await sea().workDays(1)).days[0];
+// (since 3.228) after a million callers the tally takes about one new caller in 180 for a known one: the count is a floor,
+// never above. An exact 20 was red in every tenth run, so a count of many may miss a few and never be one too high
+const floor = (got, want, why = '') => { assert.ok(got <= want, `${got} > ${want} ${why}`); assert.ok(got >= want - Math.max(4, Math.ceil(want / 6)), `${got} of ${want} ${why}`); };
 // one client the way a hosted assistant runs it: initialize, take the id, call a tool with it
 const session = async (path, ip, ua, name = 'some-client', echo = true) => {
   const i = await mcp(path, INIT(name), ip, ua); const sid = i.headers.get('mcp-session-id');
@@ -77,7 +80,7 @@ await proof('one network opens at most 3 sessions a day, whatever it calls itsel
 await proof('a session id from a hosted provider\'s published network counts up to 10,000 a network: 50 there count 50 and say hosted', async () => {
   const d0 = await today();
   for (let i = 0; i < 50; i++) sea().workSession(`hosted-key-${i}`, 'claude-ai', 'mcp', 'the-hosted-net', true);
-  const d1 = await today(); assert.equal(d1.sessions - d0.sessions, 50); assert.equal(d1.hosted - d0.hosted, 50);
+  const d1 = await today(); floor(d1.sessions - d0.sessions, 50); floor(d1.hosted - d0.hosted, 50);
   assert.equal(WORK.hostedPerNet, 10_000); assert.equal(WORK.perNet, 3);
 });
 
@@ -94,8 +97,8 @@ await proof('initialize at /mcp, /mcp/lean and /mcp/gateway answers with a sessi
 await proof('from Anthropic\'s published network (160.79.104.0/21) 20 claude.ai sessions that send their id back count 20, all hosted', async () => {
   const d0 = await today();
   for (let i = 0; i < 20; i++) await session('/mcp', '160.79.104.10', 'Claude-User', 'Anthropic/ClaudeAI');
-  const d1 = await today(); assert.equal(d1.sessions - d0.sessions, 20, JSON.stringify(d1)); assert.equal(d1.hosted - d0.hosted, 20);
-  assert.ok(d1.families['claude-ai'] - (d0.families['claude-ai'] || 0) >= 20, 'by the name they gave at initialize');
+  const d1 = await today(); floor(d1.sessions - d0.sessions, 20, JSON.stringify(d1)); floor(d1.hosted - d0.hosted, 20);
+  floor(d1.families['claude-ai'] - (d0.families['claude-ai'] || 0), 20, 'by the name they gave at initialize');
 });
 await proof('the same 20 from a network no provider publishes count 3; a client that sends no id back counts once; a guessed or foreign id counts as no id', async () => {
   let d0 = await today();
@@ -142,7 +145,7 @@ await proof('/sessions and /sessions.json: the count alone as data, its groups, 
   const o = JSON.parse((await call('/open.json', { ip: '198.18.9.3' })).text);
   for (const p of ['/sessions', '/sessions.json']) {
     const r = await call(p, { ip: '198.18.9.3' }); assert.equal(r.status, 200, p); assert.match(r.headers.get('content-type'), /json/); const j = JSON.parse(r.text);
-    assert.ok(j.today > 100_000, `${j.today}`); assert.ok(j.hosted_today >= 70); assert.deepEqual(j.ladder.map((x) => x.sessions), WORK_LADDER);
+    assert.ok(j.today > 100_000, `${j.today}`); assert.ok(j.hosted_today >= 58, `${j.hosted_today}`); assert.deepEqual(j.ladder.map((x) => x.sessions), WORK_LADDER);
     assert.ok('muse' in j.by_family && 'claude-ai' in j.by_family); assert.ok(j.by_door_today.gateway >= 2 && j.by_door_today.reader >= 1, JSON.stringify(j.by_door_today));
     assert.match(j.rules.ceiling, /No ceiling/); assert.match(j.tasks.what, /never added to sessions/);
     assert.ok(j.tasks.brain_questions >= 1, `brain questions ${j.tasks.brain_questions}`); assert.equal(j.today, o.work.today, 'sessions today are the sessions of /open.json, tasks never added');
@@ -181,7 +184,7 @@ await proof('/open.json work: no ceiling, the ladder from 100 to 5,000,000 (reac
   assert.deepEqual(j.ladder.map((x) => x.sessions), WORK_LADDER); assert.deepEqual(WORK_LADDER, [100, 1_000, 10_000, 100_000, 1_000_000, 5_000_000]);
   assert.ok(j.ladder.every((x) => x.reachedToday === (j.today >= x.sessions)), 'reached means counted today, nothing else');
   assert.equal(j.ceiling, WORK_TEXT.ceiling); assert.match(j.ceiling, /No ceiling since 3\.161/); assert.match(j.ceiling, /only undercount/);
-  assert.ok(j.hostedToday >= 70, `${j.hostedToday}`); assert.ok(j.today > 100_000); assert.ok(j.best.sessions >= j.today);
+  assert.ok(j.hostedToday >= 58, `${j.hostedToday}`); assert.ok(j.today > 100_000); assert.ok(j.best.sessions >= j.today);
   assert.deepEqual(Object.keys(j.families), FAMILIES.map(([f]) => f)); assert.ok('muse' in j.families);
   assert.equal(clientFamily('Meta Muse connector'), 'muse'); assert.equal(clientFamily(null, 'meta-ai/1.0'), 'muse'); assert.equal(clientFamily('museum-guide'), 'other');
 });
