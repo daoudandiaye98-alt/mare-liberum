@@ -177,7 +177,7 @@ await proof('a wholesale or B2B store is no comparison; a name asked in one curr
   const t = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('\n').filter((l) => l.startsWith('What the deal check takes for the same item (since 3.218): '));
   assert.equal(t.length, 1); for (const w of ['Roman numeral', 'Pro, Max, Mini, Plus, Ultra, Lite, SE', 'at most four words', 'wholesale or B2B', 'another']) assert.ok(t[0].includes(w), w);
 });
-await proof('asked in one currency, found only in another: no country is named as served, no checkout goes out, delivery is said as not checked; an offer in the asked currency wins (since 3.228)', () => {
+await proof('asked in one currency, found only in another: no country is named as served, no checkout goes out, delivery is said as not checked; an offer in the asked currency wins (since 3.227)', () => {
   const o = (store, price, currency) => ({ store, storeHost: `${store.toLowerCase()}.example`, title: 'Trail Runner 3', price, currency, inStock: true, url: `https://${store.toLowerCase()}.example/p`, checkout: `https://${store.toLowerCase()}.example/cart/c/1` });
   const r = dealOf({ q: 'Trail Runner 3', offers: [o('Sydney', 349, 'AUD')], asked: 'EUR', country: 'DE' });
   assert.deepEqual(r.other_currency, { asked: 'EUR', found: 'AUD' }); assert.equal(r.compared_for.currency, 'EUR'); assert.deepEqual([r.cheapest.store, r.cheapest.currency, r.cheapest.checkout, r.elsewhere[0].checkout], ['Sydney', 'AUD', undefined, undefined]);
@@ -270,6 +270,25 @@ await proof('one offer and no page price: the missing comparison is said; with a
   const o = (store, price) => ({ title: 'Example Trail Runner 3', price, currency: 'USD', inStock: true, url: `https://${store.toLowerCase()}.deal-proof.dev/p`, store, storeHost: `${store.toLowerCase()}.deal-proof.dev` }), said = (r) => r.verdict.lines.some((l) => l.startsWith('One offer only: there is no other price to compare it with'));
   assert.ok(said(dealOf({ q: 'Trail Runner 3', offers: [o('Sole', 59)] }))); assert.ok(!said(dealOf({ q: 'Trail Runner 3', offers: [o('Sole', 59), o('Next', 62)] })));
   assert.ok(!said(dealOf({ product: runner, page: { url: runner.url, host: 'shop.deal-proof.dev', read: true }, offers: [o('Sole', 59)] })), 'the page is the other price');
+});
+
+await proof('two prices and nothing else: an offer far below the only other price is told with a caution, never as the same item for less (since 3.227)', () => {
+  const o = (title, store, price) => { const h = `${store.toLowerCase()}.deal-proof.dev`; return { title, price, currency: 'USD', inStock: true, url: `https://${h}/p`, checkout: `https://${h}/cart`, store, storeHost: h }; };
+  const steps = (r) => r.next.map((x) => x.do), bed = { name: 'Walnut Platform Bed Frame with Headboard, Olympic Queen to King', brand: 'UPP Home', price: 2109, currency: 'USD', url: 'https://bed.deal-proof.dev/products/walnut' }, page = { url: bed.url, host: 'bed.deal-proof.dev', read: true };
+  // the two titles and prices of the open record 7d61129c3240bcb7, 16 Dec 2026
+  const odd = o('KOMFOTT Full/Twin/King/Queen Size Bed Frame Wooden Platform Bed with Curved Headboard', 'Komfott', 169.99);
+  const r = dealOf({ product: bed, page, offers: [odd] }); assert.equal(r.elsewhere_found, 1, 'the title alone still takes it for the item');
+  assert.deepEqual([r.verdict.word, r.cheapest.where, r.cheapest.price], ['no-comparison', 'this page', 2109]); assert.ok(!steps(r).includes('buy')); assert.ok(!JSON.stringify(r).includes('komfott.deal-proof.dev/cart'));
+  assert.equal(r.cheapest_with_caution.caution, '91.9 % below this page (2109 USD), with no third price to tell which of the two is usual'); assert.equal(r.elsewhere[0].caution, r.cheapest_with_caution.caution);
+  assert.ok(r.verdict.lines.includes('One other store lists an item under a like name, but so far below this page that it may be another item: not compared.')); assert.ok(!r.verdict.lines.join(' ').includes('for less') && !r.verdict.lines.join(' ').includes('the others'));
+  // a common saving against one store stays what it was, up to the line itself
+  const near = dealOf({ product: bed, page, offers: [{ ...odd, price: 1803.2 }] }); assert.deepEqual([near.verdict.word, near.cheapest.store, near.cheapest_with_caution], ['cheaper-elsewhere', 'Komfott', undefined]); assert.ok(steps(near).includes('buy'));
+  assert.equal(dealOf({ product: bed, page, offers: [{ ...odd, price: 2109 * 0.41 }] }).verdict.word, 'cheaper-elsewhere'); assert.equal(dealOf({ product: bed, page, offers: [{ ...odd, price: 2109 * 0.39 }] }).verdict.word, 'no-comparison');
+  // a page far below the only other offer is the lowest found, and its own price carries no caution of an offer
+  const low = dealOf({ product: { ...bed, price: 99 }, page, offers: [odd, ].map((x) => ({ ...x, price: 900 })) }); assert.deepEqual([low.verdict.word, low.cheapest_with_caution], ['lowest-found', undefined]);
+  // by name: two offers, one far below the other
+  const q = dealOf({ q: 'Trail Runner 3', offers: [o('Trail Runner 3', 'Odd', 20), o('Trail Runner 3', 'Good', 89)] });
+  assert.deepEqual([q.verdict.word, q.cheapest.store, q.cheapest_with_caution.store], ['offers-found', 'Good', 'Odd']); assert.match(q.cheapest_with_caution.caution, /^77\.5 % below the only other offer found \(89 USD\)/); assert.deepEqual(q.next.filter((x) => x.do === 'buy').map((x) => x.at), ['https://good.deal-proof.dev/cart']);
 });
 
 console.log('doors');
@@ -425,6 +444,9 @@ if (!process.argv.includes('--no-controls')) {
     ['the doubtful offer not set apart', 'node/deal.mjs', '...(doubt ? { cheapest_with_caution: doubt } : {}),', ''],
     ['the first comparing line quoting the price warned of, from a page', 'node/deal.mjs', "told = doubt ? cheapest.where === 'another store' && plain : lowest;", 'told = lowest;'],
     ['the first line quoting the price warned of, by name', 'node/deal.mjs', 'money((doubt && plain || lowest).price, want)', 'money(lowest.price, want)'],
+    ['a gap between two prices told as a saving', 'node/deal.mjs', 'const pair = all.length === 2 &&', 'const pair = false &&'],
+    ['the only other offer, far below, compared all the same', 'node/deal.mjs', 'if (price != null && pair) {', 'if (false) {'],
+    ['any gap between two prices under a caution', 'node/deal.mjs', 'alike: 3 });', 'alike: 3, ...{ lone: 10 } });'],
     ['one offer without its word', 'node/deal.mjs', "if (same.length === 1) said('One offer only", "if (false) said('One offer only"],
     ['a check with nothing to compare charged (the claim not given back)', 'node/core.mjs', "      if (!r || r.error || !r.found) {\n        await book.release(claim);", "      if (false) {\n        await book.release(claim);"],
     ['a paid check counted against the free checks', 'node/lens.mjs', "if (!paid) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); }", "if (true) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); }"],

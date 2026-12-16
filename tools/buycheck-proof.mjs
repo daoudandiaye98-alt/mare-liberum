@@ -104,7 +104,7 @@ await proof('a cheaper item of another kind, one out of stock, one in a rarer cu
   // (since 3.219) an offer to rent is no offer to buy, unless the need asks for one; a page that names its offer gets that one
   const rent = { ...DUVET[0], price: 3, store: 'Red Finch Rental' };
   assert.equal(cheapestFitting('duvet', [rent, DUVET[0]]).store, DUVET[0].store); assert.equal(cheapestFitting('duvet rental', [{ ...rent, title: 'Duvet Rental' }]).price, 3);
-  // (since 3.228) a store that calls itself wholesale sells to shops; the word in a title says nothing about the store
+  // (since 3.227) a store that calls itself wholesale sells to shops; the word in a title says nothing about the store
   const trade = { ...DUVET[0], price: 3, store: 'Aromas Wholesale' };
   assert.equal(cheapestFitting('duvet', [trade, DUVET[0]]).store, DUVET[0].store); assert.equal(cheapestFitting('wholesale duvet', [trade, DUVET[0]]).price, 3); assert.equal(cheapestFitting('duvet', [{ ...trade, store: 'Red Finch', title: `${DUVET[0].title} at wholesale price` }, DUVET[0]]).price, 3);
   const named = buyNext(BASE, { need: 'duvet', products: DUVET, pick: { url: DUVET[0].url } }); assert.equal(named.check_price.offer.title, DUVET[0].title, 'the offer handed in');

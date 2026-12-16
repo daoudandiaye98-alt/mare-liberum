@@ -30,7 +30,7 @@ export const DECIDE_CHECK = Object.freeze({
   elsewhere: 3,
   // words of another kind of item: a pick that carries one the need does not name is weak
   other: Object.freeze(['book', 'books', 'sound book', 'kids', 'kid', 'jr', 'junior', 'case', 'cover', 'charger', 'cable', 'strap', 'replacement', 'sticker', 'stickers', 'poster', 'toy', 'toys']),
-  // the few names that mean the same kind of item; nothing else is read as a synonym. (since 3.228) The names after earbuds were
+  // the few names that mean the same kind of item; nothing else is read as a synonym. (since 3.227) The names after earbuds were
   // read off live buy pages on 16 Dec 2026, where most titles say the item another way: "Vinyl LP" for a vinyl record (1 of 10
   // offers counted), "EDP" for a perfume (3 of 10) or a fragrance (none of 10). A key of two words is meant only as a whole
   same: Object.freeze({ 'e-reader': ['ereader', 'e-book reader', 'ebook reader'], earbuds: ['earbud', 'earphones', 'in-ear headphones'],
@@ -61,7 +61,7 @@ const pattern = (name) => {
 };
 // (since 3.219) a synonym of several words is read only where the need says all of them: "headphones" alone is no "in-ear
 // headphones", so it is looked for by its own word and not by the names of earbuds
-// (since 3.228) and only where its last word is the thing asked for (a "vinyl record cleaner" is no record); under a name of two
+// (since 3.227) and only where its last word is the thing asked for (a "vinyl record cleaner" is no record); under a name of two
 // words the main word alone still counts ("Eco Pot" for a plant pot), as it did before the name had synonyms
 const namesOf = (kern, need) => {
   const n = flat(need), says = (x) => (/\s/.test(x) ? pattern(x).test(n) : kernOf(x) === kern), is = (x) => kernOf(x) === kern && says(x);

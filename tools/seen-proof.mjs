@@ -42,7 +42,7 @@ globalThis.Date = Clock;
 const proof = async (name, fn) => { T0 += 60_000; try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
 const { DEAL } = await imp('deal.mjs');
-const { SEEN, canonical, canonOf, savingOf, recordLead } = await imp('seen.mjs');
+const { SEEN, canonical, canonOf, savingOf, recordLead, recordHeadline, firstStoreOf } = await imp('seen.mjs');
 
 // ------------------------------------------------------------------ the world: shops, the catalog, DNS, a facilitator
 const FAC = 'https://facilitator.deal-proof.dev', CATALOG = 'https://catalog.shopify.com/api/ucp/mcp';
@@ -254,6 +254,12 @@ await proof('the first sentence of a record names the lowest offer without a cau
   const only = recordLead(rec([o('Odd', 20, 77.5, 'far'), o('Big', 92, -3.4)])); assert.ok(only.includes(': the lowest is 20 USD at Odd, 77.5 % below this page (caution: far below the median of the others; without such a gap 92 USD at Big).'), only);
   assert.ok(recordLead(rec([o('Good', 84, 5.6)])).endsWith(': the lowest is 84 USD at Good, 5.6 % below this page.'));
 });
+await proof('a page whose only other offer stood too far below it says so, and is counted as not compared (since 3.227)', async () => {
+  const x = { store: 'Odd', price: 8, currency: 'USD', below_page_pct: 91, caution: 'far' }, r = { product: { name: 'Cap', price: 89, currency: 'USD' }, store: 'a.dev', seen_at: '2026-12-16T12:00:00.000Z', elsewhere_found: 1, verdict: { word: 'no-comparison' }, elsewhere: [x] };
+  assert.ok(recordLead(r).endsWith(': the only other offer under a like name, 8 USD at Odd, stands so far below this page that it may be another item, so nothing was compared.'), recordLead(r));
+  assert.equal(recordHeadline(r), 'Cap at a.dev: 89 USD, no comparable offer found'); assert.equal(recordHeadline({ ...r, elsewhere: [], elsewhere_found: 0 }), 'Cap at a.dev: 89 USD, no other offer found');
+  assert.equal(savingOf(r), null); assert.equal(firstStoreOf(r), null);
+});
 let seaRec = null;
 await proof('/seen/quote.json counts the newest records: pages compared, cheaper elsewhere, median saving, list prices, apart for agents and the sea', async () => {
   shopPrice = '86.00'; const sea = await db.flow.deal({ url: 'https://shop.deal-proof.dev/products/trail-runner-3', base: BASE }, { ip: 'sea-book', who: 'the sea', whoKind: 'sea', book: true }); shopPrice = '89.00';
@@ -320,6 +326,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a record that says noindex put on the list of seen.xml', 'node/lens.mjs', 'if (rec.indexable) { const ix =', 'if (true) { const ix ='],
     ['a record that says noindex taken from the newest of /seen into seen.xml', 'node/lens.mjs', '...(await lens.seenRecent()).filter((x) => x?.ix)]', '...(await lens.seenRecent())]'],
     ['seen.xml left out of the sitemap index', 'node/core.mjs', "maps = ['hubs', 'seen', ...readMaps, 'days', 'site',", "maps = ['hubs', ...readMaps, 'days', 'site',"],
+    ['the only other offer, too far below, not named', 'node/seen.mjs', '  if (odd) return', '  if (false) return'],
     ['the heading of a record only the product name again', 'node/seen.mjs', '<body><main><h1>${esc(recordHeadline(rec))}</h1>', '<body><main><h1>${esc(name)}</h1>'],
     ['the first sentence of a record left out', 'node/seen.mjs', '<p class="lead">${esc(lead)}</p>\n<p class="box">', '<p class="box">'],
     ['the links back to the sea before the heading', 'node/seen.mjs', '<body><main><h1>${esc(recordHeadline(rec))}</h1>', '<body><main>${NAV()}<h1>${esc(recordHeadline(rec))}</h1>'],

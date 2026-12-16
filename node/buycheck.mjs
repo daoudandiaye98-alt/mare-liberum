@@ -31,7 +31,7 @@ export const offersChecked = (products, base) => (Array.isArray(products) ? prod
 
 // (since 3.219) an offer to rent, read from the store's name or the title, unless the need asks for one
 const RENT = /\brentals?\b|\bfor rent\b/i;
-// (since 3.228) nor a store that names itself a wholesale or B2B store (the rule of the deal check, node/deal.mjs): it sells to
+// (since 3.227) nor a store that names itself a wholesale or B2B store (the rule of the deal check, node/deal.mjs): it sells to
 // shops, so its price is no price for a person, unless the need asks for wholesale
 const TRADE = /\b(?:wholesale|b2b)\b/i;
 export const toBuy = (need, p) => (RENT.test(String(need || '')) || !RENT.test(`${p?.store || ''} ${p?.title || ''}`)) && (TRADE.test(String(need || '')) || !TRADE.test(String(p?.store || '')));

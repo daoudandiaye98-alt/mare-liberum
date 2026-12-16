@@ -161,7 +161,7 @@ await proof('at the module: never out of stock, never another currency, never a 
   assert.ok(all.line.includes('the lowest price in stock for cast iron skillet is $12'), all.line); assert.equal(all.title, 'Cast Iron Skillet: lowest checked price $12 at e.dev (2026-12-04) | Mare Liberum');
   assert.equal(buyLineOf({ need, offers: [], at, listed: 10 }).line, 'Checked 2026-12-04 06:05 UTC: none of the 10 offers found names cast iron skillet in its title; read a title before you take its price.');
 });
-await proof('far below is a store that stands alone there (since 3.228): never a price with company, never a chain vouching for itself', async () => {
+await proof('far below is a store that stands alone there (since 3.227): never a price with company, never a chain vouching for itself', async () => {
   const at = '2026-12-16 15:13 UTC', need = 'coffee maker', of = (...rows) => buyLineOf({ need, offers: rows.map(([price, store]) => row(`Coffee Maker ${price}`, price, store)), at });
   // the coffee makers of 16 Dec 2026: the median stood at 359 and left out three of eight
   const day = of([15.99, 'rebel.dev'], [59.95, 'moma.dev'], [369, 'mocca.dev'], [495, 'caraway.dev'], [400, 'aarke.dev'], [359, 'brew.dev'], [399.95, 'fellow.dev'], [9.99, 'rebel.dev']);
@@ -173,7 +173,7 @@ await proof('far below is a store that stands alone there (since 3.228): never a
   assert.equal(of([21.99, 'a.dev'], [79.99, 'b.dev'], [85, 'b.dev']).pick.price, 21.99, 'one other store is no measure');
   assert.equal(of([10, 'a.dev'], [90, 'a.dev']).pick.price, 10, 'one store alone has nobody to be measured by');
 });
-await proof('the page keeps the caution on a copied maker\'s item, and reads no median for any other (since 3.228)', async () => {
+await proof('the page keeps the caution on a copied maker\'s item, and reads no median for any other (since 3.227)', async () => {
   const was = SKILLET[3], T = T0; SKILLET[3] = offer('Dyson Cast Iron Skillet', 1800, 'USD', 'steal.buyline-proof.dev', 'Steal Pans'); for (const i of [4, 6]) SKILLET[i] = offer(`Cast Iron Skillet No ${i}`, 7000 + i, 'USD', 'alpha.buyline-proof.dev', 'Alpha Pans');
   try { T0 = T + 3_600_000; const j = await call('/buy/cast-iron-skillet.json', { headers: agent() }); assert.match(j.j.for_your_person, /is \$30 for Cast Iron Skillet Classic at Beta Pans, among 3 offers in USD that name the item\. A lower price, \$18 for Dyson Cast Iron Skillet at Steal Pans/);
     SKILLET[3] = offer('Cast Iron Skillet Steal', 1800, 'USD', 'steal.buyline-proof.dev', 'Steal Pans'); T0 += 3_600_000; const k = await call('/buy/cast-iron-skillet.json', { headers: agent() }); assert.match(k.j.for_your_person, /: the lowest price in stock for cast iron skillet is \$18 for Cast Iron Skillet Steal at Steal Pans, among 4 offers in USD that name the item\.$/); }

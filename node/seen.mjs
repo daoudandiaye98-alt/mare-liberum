@@ -188,7 +188,9 @@ const when = (iso) => `${String(iso).slice(0, 10)} ${String(iso).slice(11, 16)} 
 // heading on, and skip its meta description and its JSON-LD, so the verdict stands in the title, in the heading and in the
 // first sentence right after it, as plain HTML; the links back to the sea stand after the record, not before its heading
 const SAYS = Object.freeze({ 'cheaper-elsewhere': 'cheaper elsewhere', 'lowest-found': 'the lowest price found', 'no-comparison': 'no other offer found' });
-export const recordSays = (rec) => SAYS[rec?.verdict?.word] || null;
+// (since 3.227) a page whose only other offer stood too far below it to be the same item: there was an offer, but none to compare
+const apart = (rec) => (rec?.verdict?.word === 'no-comparison' && Array.isArray(rec.elsewhere) && rec.elsewhere[0]?.caution ? rec.elsewhere[0] : null);
+export const recordSays = (rec) => (apart(rec) ? 'no comparable offer found' : SAYS[rec?.verdict?.word] || null);
 // the heading: the product, the store, the price seen and the verdict, e.g. "Hoka Clifton 9 at randysshoes.com: 115.99 USD, cheaper elsewhere"
 export function recordHeadline(rec) {
   const p = rec.product, says = recordSays(rec);
@@ -208,6 +210,8 @@ export function recordLead(rec) {
     return `${n} prices checked on ${at}: the lowest is ${at2(low)}${gap}.${list}`;
   }
   if (word === 'lowest-found') return `${n} prices checked on ${at}: this page has the lowest.${list}`;
+  const odd = apart(rec);
+  if (odd) return `Checked on ${at}: the only other offer under a like name, ${money(odd.price, odd.currency)} at ${odd.store || 'another store'}, stands so far below this page that it may be another item, so nothing was compared.${list}`;
   if (word === 'no-comparison') return `Checked on ${at}: no matching offer in stock at another Shopify store.${list}`;
   return `Seen on ${at}.${list}`;
 }
@@ -233,7 +237,7 @@ ${next ? `${next}
 ` : ''}${rec.by === 'sea' ? `<p><small>${esc(rec.sample || BOOK_SAID)}</small></p>
 ` : ''}<h2>What the deal check found</h2><ul class="v">${rec.verdict.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
 ${rec.elsewhere_found > 0 && rec.elsewhere_found < SEEN.few ? `<p id="few-stores"><small>${esc(FEW_STORES)}</small></p>
-` : ''}${rows ? `<h2>The same item at other stores</h2><table><thead><tr><th>Store</th><th>Price</th><th></th></tr></thead><tbody>${rows}</tbody></table><p><small>${rec.elsewhere_found} matching offer${rec.elsewhere_found === 1 ? '' : 's'} in stock found${rec.median ? ` · median of all prices ${esc(money(rec.median.price, rec.median.currency))} (of ${rec.median.of})` : ''}</small></p>` : '<p class="mut">No matching offer at another Shopify store was found at that minute.</p>'}
+` : ''}${rows ? `<h2>${apart(rec) ? 'Under a like name at another store' : 'The same item at other stores'}</h2><table><thead><tr><th>Store</th><th>Price</th><th></th></tr></thead><tbody>${rows}</tbody></table><p><small>${rec.elsewhere_found} matching offer${rec.elsewhere_found === 1 ? '' : 's'} in stock found${rec.median ? ` · median of all prices ${esc(money(rec.median.price, rec.median.currency))} (of ${rec.median.of})` : ''}</small></p>` : '<p class="mut">No matching offer at another Shopify store was found at that minute.</p>'}
 ${rec.seen_before.checks ? `<p><small>Before this check agents saw this product ${rec.seen_before.checks} time${rec.seen_before.checks === 1 ? '' : 's'} through the sea since ${esc(String(rec.seen_before.since).slice(0, 10))}: lowest ${esc(money(rec.seen_before.low?.price, rec.seen_before.low?.currency))}, highest ${esc(money(rec.seen_before.high?.price, rec.seen_before.high?.currency))}.</small></p>` : ''}
 <h2>Check it again</h2><p>Prices move, above all on sale days. A new check reads the page again and leaves a new record if anything changed:</p>
 <pre>GET ${esc(rec.check_again)}</pre>

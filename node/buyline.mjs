@@ -14,7 +14,7 @@
 //            name does not fit the brand it sells is left out and never named
 //   words    (since 3.223) with such a lower price on the page neither the sentence nor the title calls the pick plainly the
 //            lowest: it is the lowest without a caution, also for a reader who quotes only the title
-//   alone    (since 3.228) the offers of a need are different items, so their median says nothing about one of them (with a third
+//   alone    (since 3.227) the offers of a need are different items, so their median says nothing about one of them (with a third
 //            of the coffee makers under 60 USD the page named one at 359 as the lowest). Far below the others is now a store that
 //            stands alone there: its price BUY_LINE.alone per cent or more under the cheapest offer of the other stores, at least
 //            two of them. Several stores with the very same price count as one, so a chain of copies does not vouch for itself.
