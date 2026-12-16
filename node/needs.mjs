@@ -99,7 +99,9 @@ export function buyPage({ need, slug, products, stores, country, base, at, decis
   const go = (u, p, rel = 'nofollow noopener') => { const v = cm && u && !p?.promoted && typeof p?.commission !== 'number' ? cm(u) : null; return v ? { href: v.href, rel: 'sponsored nofollow noopener', mark: ` ${cmMark}${v.note ? ` <small class="cm-note">${esc(v.note)}</small>` : ''}` } : { href: u, rel, mark: '' }; };
   let marked = 0; const seen = (l) => { if (l.mark) marked++; return l; };
   const canon = `${base}/buy/${slug}`, n = products.length, shops = new Set(products.map((p) => p.storeHost)).size;
-  const T = title(need), cheapest = products.length ? products.reduce((a, b) => (b.price < a.price && b.currency === a.currency ? b : a)) : null;
+  // (since 3.222) "from" is the lowest price in the currency of the dated sentence, else of the first offer: one offer in Canadian
+  // dollars on top had the page say "from CA$1,249" over offers from $54.99
+  const T = title(need), cur = String(line?.pick?.currency || products[0]?.currency || '').toUpperCase(), cheapest = products.filter((p) => String(p.currency || '').toUpperCase() === cur).reduce((a, b) => (a && a.price <= b.price ? a : b), null);
   const desc = (line?.line ? `${line.line} ` : '') + (n ? `${T}: ${n} live offers from ${shops} independent stores${cheapest ? `, from ${fmt(cheapest)}` : ''}. Prices, stock and buy links read live from the stores. For people and their shopping agents.`
     : `${T} in Mare Liberum, the open sea for shopping agents. Call your need and get stores, products and routes that worked.`);
   const askUrl = `${base}/ask?${new URLSearchParams({ need, kind: 'merchant', ...(country ? { region: country } : {}) })}`;
