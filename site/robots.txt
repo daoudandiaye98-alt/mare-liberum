@@ -33,6 +33,9 @@ Disallow: /r/
 Allow: /read/
 Disallow: /read?
 Disallow: /dock/
+Allow: /dock/explore$
+Allow: /dock/start
+Allow: /dock/watch$
 Disallow: /api/r$
 Disallow: /api/r?
 Disallow: /api/registry/

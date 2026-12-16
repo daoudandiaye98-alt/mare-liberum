@@ -8,11 +8,11 @@
 import { createPublicKey, verify, createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, createWriteStream, renameSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { branchOk } from './gitkit.mjs';
 
 export const SHIP = Object.freeze({ path: '/_ship', maxBytes: 64 * 1024 * 1024, maxAgeSeconds: 86400, skewSeconds: 300, pending: 5, keysMs: 60000, ref: 'refs/ship/main', v: 'mare-ship/v1' });
 const SPKI = Buffer.from('302a300506032b6570032100', 'hex');
-// (since 3.222) the form of a branch at the dock (node/dock.mjs): a plain name, never main, never something git reads as a commit
-export const branchOk = (b) => typeof b === 'string' && b.length <= 100 && /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._-]*){0,4}$/.test(b) && !/\.\.|\.lock(?:\/|$)|\.$/.test(b) && !/^(?:main$|HEAD$|lost\/)/.test(b) && !/^[0-9a-f]{7,40}$/.test(b);
+export { branchOk };
 export const RX_KEY = /^[A-Za-z0-9+/]{43}=$/;
 const RX = { commit: /^[0-9a-f]{40}$/, at: /^[0-9]{10}$/, sha256: /^[0-9a-f]{64}$/, key: /^[A-Za-z0-9+/]{43}=$/, sig: /^[A-Za-z0-9+/]{86}==$/ };
 

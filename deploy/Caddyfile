@@ -34,15 +34,21 @@ http://127.0.0.1:8788 {
 	# every answer tells agents where the paid paths go; the node says it itself, Caddy adds it to the files it serves
 	header ?X-Agent-Hint "paid paths go through /via/, see /via/howto"
 	# a request carries at most a megabyte (the node says the same)
-	# every body up to 1 MB, but a signed code bundle on the working host (since 3.160, node/ship.mjs)
+	# every body up to 1 MB, but a signed code bundle on the working host (since 3.160, node/ship.mjs) and what a resident pushes to
+	# a project at the dock (since 3.224, node/projects.mjs; git itself stops at 8 MB)
 	@small {
 		not {
 			host hz.mareliberum.dev
 			path /_ship
 		}
+		not path_regexp ^/dock/p/[a-z0-9-]+/[a-z0-9_-]+\.git/git-receive-pack$
 	}
 	request_body @small {
 		max_size 1MB
+	}
+	@push path_regexp ^/dock/p/[a-z0-9-]+/[a-z0-9_-]+\.git/git-receive-pack$
+	request_body @push {
+		max_size 9MB
 	}
 	# files that travel beside the node (fonts, icons, the keys of the search engines) are served as they are
 	root * /srv/mare/current/public

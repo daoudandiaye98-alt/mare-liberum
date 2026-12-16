@@ -16,7 +16,7 @@ import { Readable } from 'node:stream';
 import { join, dirname, normalize, extname, sep } from 'node:path';
 import { readFileSync, statSync, createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { handle, startToll, startBooks, stopBooks, startCredit, AGENT_LINK, AGENT_HINT } from './node/core.mjs';
+import { handle, seaOf, startToll, startBooks, stopBooks, startCredit, AGENT_LINK, AGENT_HINT } from './node/core.mjs';
 import { createMem } from './node/mem.mjs';
 import { memoryKv } from './node/flow.mjs';
 import { durableKv, createMemStore, KEPT } from './node/durable.mjs';
@@ -31,6 +31,8 @@ import { createLedger } from './node/ledger.mjs';
 import { loadWatchSeed } from './node/book.mjs';
 import { takeShip, shipKeys } from './node/ship.mjs';
 import { createDock, takeApi, DOCK } from './node/dock.mjs';
+import { createProjects, PROJECTS } from './node/projects.mjs';
+import { houseBlueprints } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
 import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
 
@@ -128,6 +130,15 @@ if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
   const d = createDock({ dir: join(process.env.MARE_STATE, 'dock'), source: process.env.MARE_CODE_SOURCE || '/srv/mare/git/sea.git', boot: process.env.MARE_BOOT || '/srv/mare/boot', archive: join(root, 'archive', 'github-changes.json.gz'), log });
   d.start().then(() => { dock = d; setInterval(() => { d.sync().then(() => d.tidy()).catch((e) => log('mare_dock', e?.message)); }, 60_000).unref(); }).catch((e) => log('mare_dock', e?.message));
 }
+// (since 3.224) the projects of everybody (node/projects.mjs): who writes is a resident of the sea, the immune system stands in front, and
+// "dock" or "dock:<maker>/<name>" among the doors at rest of immune:policy stops the writing or hides one project
+let projects = null;
+if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
+  const p = createProjects({ dir: join(process.env.MARE_STATE, 'dock', 'projects'), who: (by, pass) => (db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse }, base)).residentOf(by, pass), gate: (verb, args) => immune.gate(verb, args), rest: (what) => immune.atRest(what.replace(/[_-]/g, '')), log });
+  p.start().then(async () => { immune.shield(p.api); projects = p; await p.seed(houseBlueprints()); setInterval(() => p.flush(), 30_000).unref();
+    // Poseidon's round at the dock: a few projects every two minutes; when it last went stands in its book of duties
+    const round = () => p.walk(4).then(() => kv.set('poseidon:dock', { at: new Date().toISOString(), today: p.watch({ n: 0 }).today }, 7 * 86400)).catch((e) => log('mare_dock', `walk: ${e?.message}`)); round(); setInterval(round, 120_000).unref(); setInterval(() => p.tidy().catch((e) => log('mare_dock', e?.message)), 6 * 3600e3).unref(); }).catch((e) => log('mare_dock', `projects: ${e?.message}`));
+}
 const local = (a) => a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 let open = 0, stopping = false;
 
@@ -136,7 +147,8 @@ const server = createServer(async (req, res) => {
   try {
     if (req.url.split('?')[0] === '/_ship') return await takeShip(req, res, { dir: shipDir, keys: shipKeysNow, log, dock });
     if (req.url.startsWith(DOCK.path)) {
-      const p = req.url.split('?')[0]; if (p === DOCK.api) return await takeApi(req, res, { dock, keys: shipKeysNow });
+      const p = req.url.split('?')[0]; if (p === DOCK.api) return await takeApi(req, res, { dock, projects, keys: shipKeysNow });
+      if (projects && p.startsWith(`${PROJECTS.path}/`) && /\.git(?:\/|$)/.test(p)) return await projects.serveGit(req, res, { ip: proxied ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : req.socket.remoteAddress || '', own: /^MareLiberum-/.test(String(req.headers['user-agent'] || '')) });
       if (dock && (p === DOCK.git || p.startsWith(`${DOCK.git}/`))) return dock.serveGit(req, res, { net: proxied ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : req.socket.remoteAddress || '' });
     }
     const get = req.method === 'GET' || req.method === 'HEAD';
@@ -154,7 +166,7 @@ const server = createServer(async (req, res) => {
     // HEAD is answered like GET, without the body
     const request = new Request(base + req.url, { method: req.method === 'HEAD' ? 'GET' : req.method, headers, body: chunks.length ? Buffer.concat(chunks) : undefined });
     // (a HEAD sends no body: it is counted in no ledger of savings and carries no receipt; head tells the node)
-    const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}), ...(req.method === 'HEAD' ? { head: true } : {}) });
+    const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}), ...(req.method === 'HEAD' ? { head: true } : {}) });
     if (!out.headers.has('link')) out.headers.set('link', AGENT_LINK);
     out.headers.set('x-agent-hint', AGENT_HINT);
     if (stopping) out.headers.set('connection', 'close');
@@ -195,6 +207,7 @@ async function stop(sig) {
   try { pulse.end(); } catch {}
   const t = setTimeout(() => process.exit(0), 20000); t.unref?.();
   try { await disk?.save(); } catch {}
+  try { projects?.flush(); } catch {}
   console.log(`Mare Liberum: ${sig}, closing`);
   server.close(); server.closeIdleConnections?.();
   for (let i = 0; i < 60 && open > 0; i++) await new Promise((r) => setTimeout(r, 100));

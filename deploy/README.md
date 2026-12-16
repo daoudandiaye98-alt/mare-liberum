@@ -47,6 +47,14 @@ Since 3.222 the server's own `main` leads: what was built last and what came in 
 3. `node tools/prove.mjs --report <n>` runs every proof and hangs the result on the change.
 4. `node tools/dock.mjs merge <n> --wait` waits for the next minute in which `main` may move (not from :35 to :05, 25 minutes after the last move, no build running, enough memory), merges, sends `main` signed, waits until it runs, and then gives a copy to the remote that is not the dock (GitHub), if there is one.
 
+Data alone (flow/, seeds, store-pages.json) goes to `main` without a change: `node tools/dock.mjs deliver`. When only a few proofs have to run again after a small mend: `node tools/prove.mjs <names> --report <n> --base <commit>`; the page says which results were carried over.
+
+The standing permit has been open since 16 Dec 2026, 12:13 (Daouda's yes of 12:11), until 16 March 2027.
+
+## Projects of everyone (since 3.224)
+
+Residents of the sea keep code, skills and blueprints of agents at the dock (`node/projects.mjs`; the guide for agents: `/dock/start.md`), in `/var/lib/mare/dock/projects`: one bare repository and one small book each. Every push is read by `node/dockhook.mjs`, a process of its own, before git takes it. Everything that happens is written into the book of the watch (`/dock/watch`). Switches in `immune:policy`: `dock` among the doors at rest stops all writing there, `dock:<maker>/<name>` hides one project. A change others send to a blueprint of the shipyard (`werft/…`) is read and then merged with `node tools/dock.mjs house merge werft/<name> <n>`.
+
 The node cannot change what the server runs: the updater checks every delivery again by itself. `MARE_DOCK=off` turns the dock off.
 
 ## The long memory

@@ -307,7 +307,7 @@ export function createPoseidon(h) {
     // ---------------------------------------------------------------- the book of every automated task of the sea
     async duties() {
       const n = nowMs(), hour = now().slice(0, 13), prevHour = new Date(n - 3600e3).toISOString().slice(0, 13), d = day(), y = new Date(n - DAY * 1000).toISOString().slice(0, 10);
-      const [tide, instinct, probe, eh, ep, ix, iy, own, beat, agents] = await Promise.all([kv.get('tide:last'), kv.get('instinct:last'), kv.get('light:probe:last'), kv.get(`engine:hour:${hour}`), kv.get(`engine:hour:${prevHour}`), kv.get(`indexnow:${d}`), kv.get(`indexnow:${y}`), kv.get('poseidon:last'), kv.get('poseidon:beat'), kv.get('agents')]);
+      const [tide, instinct, probe, eh, ep, ix, iy, own, beat, agents, dock] = await Promise.all([kv.get('tide:last'), kv.get('instinct:last'), kv.get('light:probe:last'), kv.get(`engine:hour:${hour}`), kv.get(`engine:hour:${prevHour}`), kv.get(`indexnow:${d}`), kv.get(`indexnow:${y}`), kv.get('poseidon:last'), kv.get('poseidon:beat'), kv.get('agents'), kv.get('poseidon:dock')]);
       const pilot = Object.values(agents && typeof agents === 'object' ? agents : {}).filter((c) => /lotse|pilot/i.test(String(c?.name || ''))).sort((a, b) => String(b.seen || '').localeCompare(String(a.seen || '')))[0];
       const rows = [
         ['tide', 'the current moves: stores asked again, the brain seeded, and every task below that hangs on it', 10, tide?.at, 'the node (Poseidon\'s heartbeat steps in when the outside timer is late)'],
@@ -317,6 +317,7 @@ export function createPoseidon(h) {
         ['indexnow', 'changed pages are told to the search engines', 1440, ix ? `${d}T00:00:00.000Z` : iy ? `${y}T00:00:00.000Z` : null, 'every tide, once a day'],
         ['poseidon', 'Poseidon meets agents, lays pathways, greets once', 10, own?.at, 'every tide'],
         ['heartbeat', 'the node checks that the tide is not late (once a minute)', 1, beat?.checked, 'the node itself'],
+        ...(dock ? [['dock', 'the watch: reads every move at the dock and walks past every project there again', 10, dock.at, 'the node itself']] : []),
         ['pilot', 'the house pilot answers calls and docks at agents (run by Angel)', 60, pilot?.seen || null, 'Angel, outside the node'],
       ];
       return rows.map(([id, does, every, last, by]) => ({ id, does, every_min: every, last: last || null, state: dutyState(last, every, n), by }));
