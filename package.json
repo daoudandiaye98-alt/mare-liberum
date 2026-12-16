@@ -69,6 +69,7 @@
     "proof:harbour": "node tools/harbour-proof.mjs",
     "proof:yard": "node tools/yard-proof.mjs",
     "proof:forperson": "node tools/forperson-proof.mjs",
+    "proof:notfound": "node tools/notfound-proof.mjs",
     "proof:instinct": "node tools/instinct-proof.mjs",
     "proof:poseidon": "node tools/poseidon-proof.mjs",
     "proof:lighthouse": "node tools/lighthouse-proof.mjs",

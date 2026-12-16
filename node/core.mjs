@@ -159,6 +159,7 @@ import { earnLine } from './forperson.mjs';
 // (since 3.207) the same line in the data of an entry, /entry?id= (node/forperson.mjs)
 import { entryLineFields } from './forperson.mjs';
 import { jobsLineFields } from './forperson.mjs';
+import { notFoundOf } from './notfound.mjs';
 import { NUMBERS, NUMBERS_FROM, numberPage, dayNumbers, dayHtml, daysSitemap, daysFrom, stuckWeek, stuckHtml, worstJson, worstHtml, registryHtml, beaconHtml, wantsHtml as numHtml } from './numbers.mjs';
 import { READING, readingPage, readingMd, readingJson, readingsHub, readingsHubMd, shardSitemap, readingFields, readingPaths } from './readings.mjs';
 import { BFCM, bfcmJson, bfcmHtml, bfcmIndexedPaths } from './bfcm.mjs';
@@ -5733,7 +5734,9 @@ async function handleOne(req, db, cfg = {}) {
     }
     // (since 3.199, order P6) the standing certificate: only confirmed numbers, signed by the sea (node/standingcert.mjs)
     { const sc = await standingCertAnswer(path, { lookup: (id) => sea.standing(id), list: immune.sanctions, kv: cfg.kv || db.kv, attest: attestOf(), base, method: req.method }); if (sc) return sc; }
-    if (path === '/standing') { const a = await args(); return json(await sea.standing(a.agent || a.by)); }
+    // (since 3.226) an id the sea does not hold: the 404 names a call that answers, not the same door again (node/notfound.mjs)
+    const lost = (door, value) => { const n = notFoundOf(door, value, base); return json(n.body, 404, n.headers); };
+    if (path === '/standing') { const a = await args(), who = a.agent || a.by; let r; try { r = await sea.standing(who); } catch (e) { if (e?.code !== 'NOT_FOUND') throw e; return lost(path, who); } return json(r); }
     // (since 3.90) a price history leads on (node/trail.mjs): next before the readings, and a page for a reader that asks for HTML
     if (path === HISTORY.path || path === `${HISTORY.path}.json`) {
       const nx = historiesNext(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, dealExample: dealFirst(base).example });
@@ -5787,7 +5790,7 @@ async function handleOne(req, db, cfg = {}) {
       if (dump) return new Response((out.entries || []).map((e) => JSON.stringify(e)).join('\n') + '\n', { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'x-next-after': encodeURIComponent(out.last || ''), ...CORS } });
       return json({ agents: out.entries, nextPageToken: (out.entries || []).length ? out.last : undefined }, 200, cached);
     }
-    if (path === '/entry') { const e0 = await entryWithTraces(db, url.searchParams.get('id')), e = ctx.readOnly || ctx.own ? e0 : await entryChecked(e0), card = e ? await storeCardFor(sea, e, base) : null, dom = e ? providerHost(e) : null, last = dom ? await Promise.resolve(sea.lastCheck?.(dom)).catch(() => null) : null; return e ? json({ ...e, listing: entryListing(e, base), ...(card ? { store_card: card } : {}), ...entryLineFields(e, { domain: dom, last, day: new Date().toISOString().slice(0, 10) }) }, 200, { 'cache-control': 'public, max-age=20' }) : json({ error: { code: 'NOT_FOUND', message: 'unknown identifier' } }, 404); }
+    if (path === '/entry') { const e0 = await entryWithTraces(db, url.searchParams.get('id')), e = ctx.readOnly || ctx.own ? e0 : await entryChecked(e0), card = e ? await storeCardFor(sea, e, base) : null, dom = e ? providerHost(e) : null, last = dom ? await Promise.resolve(sea.lastCheck?.(dom)).catch(() => null) : null; return e ? json({ ...e, listing: entryListing(e, base), ...(card ? { store_card: card } : {}), ...entryLineFields(e, { domain: dom, last, day: new Date().toISOString().slice(0, 10) }) }, 200, { 'cache-control': 'public, max-age=20' }) : lost('/entry', url.searchParams.get('id')); }
     if (path === '/join') {
       const target = req.method === 'POST' ? (await body())?.url : url.searchParams.get('url');
       if (!target) return json({ error: { code: 'INVALID_ARGUMENT', message: 'url is required' } }, 400);
