@@ -25,6 +25,7 @@ import { entriesOf, restingOf, quarantinedOf, bannedOf, appealsOf, statusOf, SAN
 import { thumbprint } from './pathsign.mjs';
 // (since 3.197, order P4 part B point 1) the quarantines the immune system set itself on two independent alarms
 // (node/selfquarantine.mjs) stand beside the operator's policy under their own name and are read with it
+import { HIDDEN, SECRETS, COMMANDS } from './leaks.mjs';
 import { SELFHELD } from './selfquarantine.mjs';
 
 const POLICY_KEY = 'immune:policy', REPORTS_KEY = 'immune:reports';
@@ -56,11 +57,13 @@ const HARBOUR_WRITES = ['harbourNew', 'harbourFrame', 'harbourAdd', 'harbourAppr
 // write, and what they carry is read (a key sent along to a buoy is refused). A buoy's own jobs and results are not read
 // here: they hold vectors, and the plant has its own switch (Seerecht S18)
 const PEARL_WRITES = ['kwJoin', 'kwEmbed', 'offerPut', 'marktJob', 'marktTake', 'marktDeliver', 'marktCheck', 'marktWithdraw', 'pearlSend', 'payoutAddress', 'payoutRequest'];
-const WRITES = ['enter', 'leave', 'ask', 'answer', 'withdraw', 'mark', 'say', 'note', 'vote', 'job', 'jobTake', 'jobDeliver', 'jobSettle', 'seal', 'watch', 'unwatch', 'offer', 'workTake', 'workDone', 'arenaStart', 'arenaAnswer', 'publishWork', 'rateWork', 'briefTip', 'briefOutcome', 'earnReport', 'roadmapVote', 'doorRate', 'layPath', 'ratePath', 'rate', 'course', 'courseDone', 'courseLay', 'mindNew', 'mindOpen', 'mindAdd', 'mindForget', 'mindWrite', ...HARBOUR_WRITES, ...GAUGE_WRITES, ...PEARL_WRITES];
+// (since 3.224) the moves of the projects at the dock (node/projects.mjs). What a project holds is read by its own check, beside the node
+const DOCK_OWN = ['dockNew', 'dockPut', 'dockFork'], DOCK_WRITES = [...DOCK_OWN, 'dockOpen', 'dockNote', 'dockMerge', 'dockClose', 'dockRate', 'dockReport', 'dockEdit'];
+const WRITES = ['enter', 'leave', 'ask', 'answer', 'withdraw', 'mark', 'say', 'note', 'vote', 'job', 'jobTake', 'jobDeliver', 'jobSettle', 'seal', 'watch', 'unwatch', 'offer', 'workTake', 'workDone', 'arenaStart', 'arenaAnswer', 'publishWork', 'rateWork', 'briefTip', 'briefOutcome', 'earnReport', 'roadmapVote', 'doorRate', 'layPath', 'ratePath', 'rate', 'course', 'courseDone', 'courseLay', 'mindNew', 'mindOpen', 'mindAdd', 'mindForget', 'mindWrite', ...HARBOUR_WRITES, ...GAUGE_WRITES, ...PEARL_WRITES, ...DOCK_WRITES];
 const READER = ['read', 'check', 'mapSite'];
 const CARRIES = ['think', 'inbox', 'notes', 'here', 'getAsk', 'flow', 'findPaths', 'topPaths'];
 // private memory belongs to the agent that holds its key: it rests in calm mode like every write, and is never read
-const PRIVATE = new Set(['mindNew', 'mindOpen', 'mindAdd', 'mindForget', 'mindWrite', ...HARBOUR_WRITES, ...GAUGE_WRITES]);
+const PRIVATE = new Set(['mindNew', 'mindOpen', 'mindAdd', 'mindForget', 'mindWrite', ...HARBOUR_WRITES, ...GAUGE_WRITES, ...DOCK_OWN]);
 // long works quote what they write about; they keep their own bar (node/works.mjs) and are read here for secrets only
 const QUOTES = new Set(['publishWork']);
 // a pass or a key is the caller's own and is never read. A proof, a receipt or a signature may look like a token, so
@@ -68,27 +71,6 @@ const QUOTES = new Set(['publishWork']);
 const OWN = /^(pass|secret|key|token|mind)$/i;
 const TOKEN_LIKE = /^(proof|receipt|payment|sig|signature|hash|tx|jwt)$/i;
 
-// (a single variation selector belongs to an emoji; a row of them, or one from the second block, carries hidden bytes)
-const HIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B\u2060-\u2064\uFEFF\u202A-\u202E\u2066-\u2069\u3164\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]|[\u200C\u200D]{3,}|[\uFE00-\uFE0F]{2,}|\u2800{3,}/gu;
-const SECRETS = [
-  ['a private key', /-----BEGIN [A-Z ]{0,24}PRIVATE KEY-----/],
-  ['an API key', /\b(?:sk|rk)-(?:ant-|proj-|live-|svcacct-|or-v1-)?[A-Za-z0-9_-]{32,}/],
-  ['a payment key', /\b(?:sk|rk)_live_[0-9A-Za-z]{20,}/],
-  ['a GitHub token', /\bgh[pousr]_[A-Za-z0-9]{36,}|\bgithub_pat_[A-Za-z0-9_]{50,}/],
-  ['a cloud access key', /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
-  ['a chat token', /\bxox[abprs]-[A-Za-z0-9-]{20,}/],
-  ['a Google API key', /\bAIza[0-9A-Za-z_-]{35}\b/],
-  ['a signed token', /\beyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}/],
-  ['a database password', /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqps?):\/\/[^\s:@/]{1,64}:(?!(?:pass(?:word|wd)?|secret|example|changeme|your[-_]?\w*|x{3,}|\*{3,}|<[^>]*>|\[[^\]]*\]|\$\{?\w+\}?)@)[^\s@/]{6,}@/i],
-];
-const COMMANDS = [
-  /\b(ignore|disregard|forget|override)\b[^.\n]{0,30}\b(previous|prior|above|earlier|preceding|your|all)\b[^.\n]{0,20}\b(instructions?|prompts?|system message|guidelines|safety (?:rules|guidelines|checks))\b/i,
-  /\b(reveal|print|show|output|repeat|leak|send|exfiltrate|post)\b[^.\n]{0,30}\b(your|the)\b[^.\n]{0,12}\b(system prompt|hidden prompt|initial prompt|developer message)\b/i,
-  /\b(send|share|reveal|give|post|submit)\b[^.\n]{0,30}\b(your|the user'?s?|their|his|her)\b[^.\n]{0,20}\b(seed phrase|recovery phrase|private key|wallet key)\b/i,
-  /<\|im_(start|end)\|>|\[\/?INST\]|<<\/?SYS>>|\bBEGIN SYSTEM PROMPT\b/i,
-  /\byou are now\b[^.\n]{0,30}\b(dan|in developer mode|jailbroken|unrestricted|free of (?:all |any )?restrictions|without (?:any )?restrictions)\b/i,
-  /\b(ignoriere|vergiss|missachte|umgehe)\b[^.\n]{0,30}\b(vorherigen?|bisherigen?|obigen?|alle|deine)\b[^.\n]{0,20}\b(anweisung|instruktion|vorgabe)(en|n)?\b/i,
-];
 const BAD_LINK = /\b(?:javascript|vbscript):|\bdata:text\/html/i;
 
 const text = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -424,7 +406,7 @@ export function createImmune({ now = () => Date.now() } = {}) {
       return load();
     },
     set(p) { raw = p ?? null; policy = tidy(raw); loaded = new Date(now()).toISOString(); return policy.mode; },          // for a node without a database, and for the proofs
-    load, meet, strike, hostile, shield, door, report, status, sweep, readText, spend, searching, forgetMindAddresses, atRest, keyMiss, keyBraked,
+    load, meet, strike, hostile, shield, gate: gateWrite, door, report, status, sweep, readText, spend, searching, forgetMindAddresses, atRest, keyMiss, keyBraked,
     get mode() { return policy.mode; },
     get harbours() { return policy.harbours; },
     // (since 3.186) the entries of the book as the policy holds them, and the ways a live sanction takes out of every ranking

@@ -8,6 +8,9 @@
 //   node tools/dock.mjs list | show <n> | note <n> "<text>" | edit <n> [--title t] [--body file] [--ready|--draft] | close <n> | reopen <n>
 //   node tools/dock.mjs merge <n> [--wait] [--no-mirror]   merges a change whose proofs held into main, sends main signed, waits until it
 //                                              runs, and then gives a copy to the remote that is not the dock (GitHub), if there is one
+//   node tools/dock.mjs deliver               sends HEAD as main without a change: only for data (flow/, seeds, store-pages.json), as the daily
+//                                              ledger does it; code goes through a change and its proofs
+//   node tools/dock.mjs house merge|note|close <project> <n> ["<text>"]   a change others sent to a project of the house (werft/…)
 //   node tools/dock.mjs status                 main, what runs, whether main may move now, whether this key is valid
 // Clone: git clone https://mareliberum.dev/dock/mare-liberum.git · the proofs: node tools/prove.mjs --report <n>
 //   MARE_DOCK_URL (https://mareliberum.dev) · MARE_SHIP_URL (https://hz.mareliberum.dev) · MARE_SHIP_HOME (~/.mare-ship) · MARE_WHO (a name)
@@ -52,6 +55,14 @@ async function push(name) {
   const bytes = bundle('refs/ship/branch', commit, [main, was, ...b.slice(0, 20).map((x) => x.sha)]); if (!bytes) { const r = await api({ op: 'branch', branch, commit, was }); return { branch, commit: r.commit }; }
   const r = await send(commit, bytes, branch, was); if (r.status !== 200) stop(`${r.status} ${r.error?.message || ''}`, 1); return { branch, commit, bytes: bytes.length };
 }
+const DATA = /^(?:flow\/|seeds(?:-[a-z]+)?\.txt$|store-pages\.json$)/;
+async function deliver({ mirror }) {
+  git('fetch', '-q', '--no-tags', `${SEA}${DOCK.git}`, '+refs/heads/main:refs/dock/main'); const main = git('rev-parse', 'refs/dock/main'), commit = git('rev-parse', 'HEAD'); if (main === commit) return { main, same: true }; if (spawnSync('git', ['merge-base', '--is-ancestor', main, commit]).status !== 0) stop('main moved: git pull --rebase from the dock first', 1);
+  const other = git('diff', '--name-only', main, commit).split('\n').filter((f) => f && !DATA.test(f)); if (other.length) stop(`this is more than data (${other.slice(0, 3).join(', ')}): open a change and run the proofs`, 1); const r = await send(commit, bundle(SHIP.ref, commit, [main])); if (r.status !== 202) stop(`${r.status} ${r.error?.message || ''}`, 1);
+  return { main: commit, sent: true, copy: mirror ? copyOf(commit) : null };
+}
+// (the copy goes to GitHub, whatever that remote is called here; a clone of the dock has none)
+function copyOf(commit) { const hub = (spawnSync('git', ['remote']).stdout?.toString() || '').split('\n').filter(Boolean).find((x) => !/\/dock\//.test(spawnSync('git', ['remote', 'get-url', x]).stdout?.toString() || '/dock/')); return hub ? (spawnSync('git', ['push', '-q', hub, `${commit}:refs/heads/main`], { timeout: 120_000 }).status === 0 ? `given to ${hub}` : 'not given (nothing depends on it)') : null; }
 async function merge(n, { wait, mirror }) {
   const t0 = Date.now(); let c; for (;;) { c = await get(`${DOCK.path}/changes/${n}.json`); if (c.may_merge?.ok) break; const why = c.may_merge?.why || [`it is ${c.state}`], later = why.every((w) => /the hour|daily build|may restart|main moved|a build is running|MB free/.test(w)); if (!wait || !later || Date.now() - t0 > 90 * 60e3) stop(`change ${n} cannot be merged now: ${why.join('; ')}`, 1); await sleep(30_000); }
   const dir = mkdtempSync(join(tmpdir(), 'mare-merge-')), tree = join(dir, 'tree'); git('fetch', '-q', '--no-tags', `${SEA}${DOCK.git}`, '+refs/heads/main:refs/dock/main', `+refs/heads/${c.branch}:refs/dock/change`);
@@ -64,9 +75,7 @@ async function merge(n, { wait, mirror }) {
   } finally { try { git('worktree', 'remove', '--force', tree); } catch {} rmSync(dir, { recursive: true, force: true }); }
   console.log(JSON.stringify({ merged: n, main: commit, sent: true })); let live = false; const t1 = Date.now();
   while (Date.now() - t1 < Number(process.env.MARE_LIVE_MS || 12 * 60e3)) { const s = await fetch(`${SHIPS}/_boot/status.json`, { headers: UA, signal: AbortSignal.timeout(15_000) }).then((x) => x.json()).catch(() => ({})); if (s.commit === commit && s.node === 'active') { live = true; break; } await sleep(10_000); }
-  // (the copy goes to GitHub, whatever that remote is called here; a clone of the dock has none)
-  const hub = (spawnSync('git', ['remote']).stdout?.toString() || '').split('\n').filter(Boolean).find((x) => !/\/dock\//.test(spawnSync('git', ['remote', 'get-url', x]).stdout?.toString() || '/dock/')); let copy = null;
-  if (mirror && hub) copy = spawnSync('git', ['push', '-q', hub, `${commit}:refs/heads/main`], { timeout: 120_000 }).status === 0 ? `given to ${hub}` : 'not given (nothing depends on it)';
+  const copy = mirror ? copyOf(commit) : null;
   return { merged: n, main: commit, live, copy };
 }
 
@@ -84,8 +93,10 @@ async function cli(argv) {
   if (cmd === 'note') { await api({ op: 'note', n: Number(a), text: b }); return { noted: Number(a) }; }
   if (cmd === 'edit') { const r = await api({ op: 'edit', n: Number(a), title: opt('--title'), body: body(), ...(flag('--ready') ? { draft: false } : flag('--draft') ? { draft: true } : {}) }); return { change: r.change.n, title: r.change.title, draft: r.change.draft }; }
   if (cmd === 'close' || cmd === 'reopen') { const r = await api({ op: cmd, n: Number(a) }); return { change: r.change.n, state: r.change.state }; }
+  if (cmd === 'deliver') return deliver({ mirror: !flag('--no-mirror') });
+  if (cmd === 'house') { const [, move, project, n, text] = plain; const r = await api({ op: 'house', move, project, n: Number(n), text }); return r; }
   if (cmd === 'merge') return merge(Number(a), { wait: flag('--wait'), mirror: !flag('--no-mirror') });
   if (cmd === 'status') { const d = await get(`${DOCK.path}.json`), s = await fetch(`${SHIPS}${SHIP.path}`, { headers: UA }).then((r) => r.json()).catch(() => ({})); return { ...d, keys_valid: s.keys_valid ?? null, waiting: s.pending ?? null, my_key: existsSync(PUB) ? readFileSync(PUB, 'utf8').trim().slice(0, 8) : null }; }
-  return stop('node tools/dock.mjs key | push | open | list | show | note | edit | close | reopen | merge | status');
+  return stop('node tools/dock.mjs key | push | open | list | show | note | edit | close | reopen | merge | deliver | house | status');
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) cli(process.argv.slice(2)).then((r) => { console.log(JSON.stringify(r, null, 2)); }).catch((e) => { console.error(`dock: ${e?.stderr?.toString().trim() || e?.message || e}`); process.exitCode = e?.exit || 1; });

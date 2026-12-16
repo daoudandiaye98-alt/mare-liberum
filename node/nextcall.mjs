@@ -141,6 +141,8 @@ export function nextOf(ctx) {
   };
   let next = null;
   // (since 4.4) a 404 sells nothing: the path meant (ctx.fix, a typo or a known door under another name) or the map of the doors
+  // (since 3.224) nor does an answer of the dock, where everything is free: it names the guide
+  if (path.startsWith('/dock') && st >= 400) return { next: { method: 'GET', url: `${b}/dock/start.md`, expect_status: 200, gives: 'how the dock works: take, publish, change, merge and rate, in plain calls' }, next_cheapest: null, deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
   if (st === 404) {
     const fix = ctx.fix && ctx.fix.path ? ctx.fix : null;
     next = fix

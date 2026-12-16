@@ -613,6 +613,9 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   const pearlBook = createPearls({ kv, now, attest, SeaError, resting: pearlsRest });
   Object.assign(api, pearlBook);
   // a resident reads its own account with agent and secret
+  // (since 3.224) who stands behind an id and a pass, for the projects at the dock (node/projects.mjs): the card, false for a wrong pass,
+  // null when the sea holds no card for this id (any more)
+  api.residentOf = async (by, pass) => { const r = await resident(by, pass); return r ? { agent: r.agent, name: r.name, since: r.since } : /^mare:[a-z2-9]{12}$/.test(String(by)) && await kv.get(`agent:${by}`) ? false : null; };
   api.pearlMine = async (a = {}) => { const me = await resident(a.by, a.pass); if (!me) throw new SeaError('PERMISSION_DENIED', 'your account is yours: send agent and secret as by and pass', 403); return pearlBook.pearlAccount(me.agent); };
   Object.assign(api, createWork({ kv, update, emit, resident, push, allow, SeaError, clean, strip, now, num, https, toks, sha, overlap, DAY, pearls: pearlBook }));
   // the power plant (orders P21, P24, P25, P27): buoys compute checked work, paid in pearls; the node only coordinates

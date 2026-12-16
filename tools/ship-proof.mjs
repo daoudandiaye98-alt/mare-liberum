@@ -124,7 +124,7 @@ await proof('the wiring: serve.mjs answers /_ship before any body is read, from 
   const s = readFileSync(join(ROOT, 'serve.mjs'), 'utf8'), c = readFileSync(join(ROOT, 'deploy/Caddyfile'), 'utf8');
   assert.ok(s.indexOf("'/_ship') return await takeShip") > 0 && s.indexOf("'/_ship') return await takeShip") < s.indexOf('const chunks = []'), 'before the 1 MB body is read');
   assert.match(s, /MARE_SHIP_DIR \|\| \(process\.env\.MARE_STATE \? join\(process\.env\.MARE_STATE, 'ship'\)/); assert.match(s, /rest\/v1\/rpc\/mare_ship_keys/);
-  assert.match(c, /@small \{\n\t\tnot \{\n\t\t\thost hz\.mareliberum\.dev\n\t\t\tpath \/_ship\n\t\t\}\n\t\}\n\trequest_body @small \{\n\t\tmax_size 1MB/);
+  assert.match(c, /@small \{\n\t\tnot \{\n\t\t\thost hz\.mareliberum\.dev\n\t\t\tpath \/_ship\n\t\t\}\n\t\tnot path_regexp \^\/dock\/p\/\[a-z0-9-\]\+\/\[a-z0-9_-\]\+\\\.git\/git-receive-pack\$\n\t\}\n\trequest_body @small \{\n\t\tmax_size 1MB/, 'and 9 MB for a push to a project at the dock (since 3.224)'); assert.match(c, /@push path_regexp \^\/dock\/p\/\S+git-receive-pack\$\n\trequest_body @push \{\n\t\tmax_size 9MB/);
   assert.match(c, /hz\.mareliberum\.dev \{[\s\S]*?request_body \/_ship \{\n\t\tmax_size 64MB\n\t\}\n\timport sea/);
   const u = readFileSync(join(ROOT, 'deploy/update.sh'), 'utf8'); assert.match(u, /printf 'mare-ship\/v1\\n%s\\n%s\\n%s' "\$commit" "\$sum" "\$at"/, 'the updater signs the same four lines');
   assert.ok(existsSync(join(ROOT, 'deploy/mare-ship.sql')), 'the table and the function in the database, as SQL');
