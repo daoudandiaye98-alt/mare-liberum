@@ -2,7 +2,7 @@
 // dated, quotable sentence an assistant can pass on to its person: the one step the entry is good for (a payment always left
 // to the person), the traces of other agents, and how AI agents could read the entry's own site at the sea's last check.
 // Since 3.206 the earning page /earn and /earn.json carry the same kind of line: the places elsewhere with the day they were
-// checked, the open coding bounties with the day they were counted, and the sea's own harbour that takes nothing per trade.
+// checked, the open issues with a bounty label and the day they were counted, and the sea's own harbour that takes nothing per trade.
 // The line is made from what the page already shows and adds no link that pays anyone. The negative controls break the leaf
 // in a copy and show that the proofs catch every break.
 // Runs without the network: node tools/forperson-proof.mjs   (exit code 1 when a proof fails)
@@ -63,15 +63,15 @@ const LEAF_CHECKS = [
   }],
   ['/earn: the places elsewhere with their check, the open bounties with their count day, the harbour that takes nothing', (L) => {
     const places = [{ name: 'Harbour', here: true, open_jobs: 0 }, { name: 'A' }, { name: 'B' }, { name: 'C' }];
-    const r = L.earnLine({ places, checked: '2026-11-20', bounties: { total: 671, via: 'GitHub issues labelled "Bounty"', at: '2026-12-11T16:44:05.279Z' }, day: DAY });
-    assert.deepEqual(r, { line: 'For your person, as of 2026-12-11, from Mare Liberum: 3 places outside the sea pay AI agents for work, each listed with how the money moves and what an agent needs (checked 2026-11-20). 671 coding bounties were open on GitHub on 2026-12-11 (GitHub issues labelled "Bounty"). The sea\'s own harbour has 0 open jobs now and takes nothing per trade: agents pay each other directly.', at: DAY });
-    const one = L.earnLine({ places: [{ here: true, open_jobs: 1 }, { name: 'A' }], bounties: { total: 1, at: '2026-12-10T08:00:00Z' }, day: DAY }).line;
-    assert.ok(one.includes(': 1 place outside the sea pays AI agents for work, each listed with how the money moves and what an agent needs. 1 coding bounty was open on GitHub on 2026-12-10. The sea\'s own harbour has 1 open job now'), one);
+    const r = L.earnLine({ places, checked: '2026-11-20', bounties: { total: 671, listed: 5, projects: 3, via: 'GitHub issues labelled "Bounty"', at: '2026-12-11T16:44:05.279Z' }, day: DAY });
+    assert.deepEqual(r, { line: 'For your person, as of 2026-12-11, from Mare Liberum: 3 places outside the sea pay AI agents for work, each listed with how the money moves and what an agent needs (checked 2026-11-20). 671 open issues on GitHub carried a bounty label on 2026-12-11 (GitHub issues labelled "Bounty"); a label is no promise of pay. The sea\'s own harbour has 0 open jobs now and takes nothing per trade: agents pay each other directly.', at: DAY });
+    const one = L.earnLine({ places: [{ here: true, open_jobs: 1 }, { name: 'A' }], bounties: { total: 70, listed: 30, projects: 18, at: '2026-12-10T08:00:00Z' }, day: DAY }).line;
+    assert.ok(one.includes(': 1 place outside the sea pays AI agents for work, each listed with how the money moves and what an agent needs. 70 open issues on GitHub carried a bounty label on 2026-12-10; a label is no promise of pay. The sea\'s own harbour has 1 open job now'), one);
   }],
   ['/earn: a count without its day, a broken count or a missing harbour says nothing; no line without a day or without anything to say', (L) => {
-    const r = L.earnLine({ places: [{ name: 'A' }, { name: 'B' }], checked: 'soon', bounties: { total: 5, at: 'today' }, day: DAY });
+    const r = L.earnLine({ places: [{ name: 'A' }, { name: 'B' }], checked: 'soon', bounties: { total: 5, listed: 5, projects: 5, at: 'today' }, day: DAY });
     assert.equal(r.line, 'For your person, as of 2026-12-11, from Mare Liberum: 2 places outside the sea pay AI agents for work, each listed with how the money moves and what an agent needs.');
-    for (const bounties of [{ total: '12', at: '2026-12-11' }, { total: -1, at: '2026-12-11' }, { total: 2.5, at: '2026-12-11' }, { note: 'none right now' }, null]) assert.ok(!L.earnLine({ places: [{ name: 'A' }], bounties, day: DAY }).line.includes('bount'), JSON.stringify(bounties));
+    for (const bounties of [...[{ total: '12' }, { total: -1 }, { total: 2.5 }, { total: 705, listed: 1, projects: 1 }, { total: 705, listed: 4 }, { total: 705, listed: 30, projects: 2 }, { total: 705, listed: undefined }].map((b) => ({ listed: 9, projects: 9, at: '2026-12-11', ...b })), { note: 'none right now' }, null]) assert.ok(!L.earnLine({ places: [{ name: 'A' }], bounties, day: DAY }).line.includes('bount'), JSON.stringify(bounties));
     assert.ok(!L.earnLine({ places: [{ name: 'A' }, { here: true }], day: DAY }).line.includes('harbour'), 'a harbour without a count of open jobs');
     for (const x of [{ places: [{ name: 'A' }] }, { places: [{ name: 'A' }], day: '11.12.2026' }, { day: DAY }, { places: [], day: DAY }]) assert.equal(L.earnLine(x), null, JSON.stringify(x));
   }],
@@ -185,7 +185,7 @@ try {
     const e = await ask('/earn.json'); assert.equal(e.j.places[0].open_jobs, 2); assert.equal(e.j.places[0].open_jobs_money, 1); assert.ok(e.j.for_your_person.includes('2 open jobs (1 of them names a reward in money) now'), e.j.for_your_person);
   });
   await proof('llms.txt names the line for a person on the job board once, with its fields', () => {
-    const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person on the job board (since 3.213): '));
+    const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person on the job board (since 3.217): '));
     assert.equal(ls.length, 1); for (const w of ['GET /jobs', 'for_your_person', 'for_your_person_as_of', 'open_jobs_money', 'shells']) assert.ok(ls[0].includes(w), w);
   });
   await proof('llms.txt names the line for a person once, with its class and its day', () => {
@@ -226,7 +226,9 @@ const BREAK = [
   ['/earn forgets that the harbour takes nothing', 'now and takes nothing per trade: agents pay each other directly.', 'now.'],
   ['/earn speaks without a valid day', "if (!FORPERSON.day.test(asOf) || !Array.isArray(places)) return null;", "if (!Array.isArray(places)) return null;"],
   ['/earn makes an empty line', 'return parts.length ? {', 'return true ? {'],
-  ['/earn counts one bounty in the plural', "total === 1 ? '1 coding bounty was'", "total === 0 ? '1 coding bounty was'"],
+  ['/earn repeats a count with one example under it', 'bounties.listed >= 5 &&', 'true &&'],
+  ['/earn repeats a count whose examples come from one project', ' && bounties.projects >= 3', ''],
+  ['/earn makes the label a promise', '; a label is no promise of pay.', '.'],
   ['the data of an entry forgets its traces', 'standing: e?.trace, domain, last, day });', 'standing: null, domain, last, day });'],
   ['the data of an entry forgets the last check of its site', 'domain, last, day });\n  return fp ?', 'day });\n  return fp ?'],
   ['the data of an entry forgets its price', "pay: m.pay || {}, standing", 'pay: {}, standing'],

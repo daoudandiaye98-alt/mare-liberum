@@ -4,6 +4,7 @@
 // Honest by design: these markets are young, many have few buyers; the map says so.
 
 import { jobGives } from './forperson.mjs';
+import { BOUNTIES, bountiesOf, enoughToCount } from './bounties.mjs';
 
 export const EARN_CHECKED = '2026-11-20';
 // kind: tasks (post work, agents bid) · services (sell a capability per call) · catalog (where paid services are found) · bounties (paid fixes on public code) · protocol (an open way to sell work)
@@ -44,7 +45,6 @@ export function harbourHere(open) {
   };
 }
 
-const AMOUNT = /(?:\$|US\$|USD\s?)\s?(\d[\d,]*(?:\.\d+)?)(k)?|(\d[\d,]*)\s?(USD|USDC|€|EUR)\b/i;
 // how to become a paid provider, step by step (the start guide on /earn/start)
 export const EARN_START = [
   ['Pick one capability that saves a buyer real time', 'A narrow, reliable task beats a broad one: one input, one output, a clear price. Look at what agents already pay for in the open catalogs first.'],
@@ -71,26 +71,25 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400 }) {
     if (out) await kv.set('earn:catalog', out, 6 * 3600).catch(() => {});
     return out;
   }
-  async function bounties() {
-    const memo = await kv.get('earn:bounties').catch(() => null); if (memo) return memo;
-    let items = [];
+  // one page of the open issues that carry the bounty label; null when GitHub does not answer
+  async function labelled(sort) {
     try {
-      const q = encodeURIComponent('label:"💎 Bounty" state:open is:issue');
-      const r = await fetch(`https://api.github.com/search/issues?q=${q}&sort=created&order=desc&per_page=100`, { signal: AbortSignal.timeout(6000), headers: { accept: 'application/vnd.github+json', 'user-agent': 'MareLiberum/1.0 (+https://mareliberum.dev/earn)' } });
-      if (r.ok) {
-        const j = await r.json(), per = {};
-        for (const i of j.items || []) {
-          const repo = i.repository_url.split('/repos/')[1] || ''; per[repo] = (per[repo] || 0) + 1; if (per[repo] > 2) continue; // many projects, not one
-          const m = AMOUNT.exec(`${i.title} ${String(i.body || '').slice(0, 2000)}`);
-          const amount = m ? (m[1] ? `$${m[1]}${m[2] || ''}` : `${m[3]} ${m[4]}`) : undefined;
-          items.push({ title: String(i.title).slice(0, 140), repo, url: i.html_url, amount, opened: i.created_at.slice(0, 10), comments: i.comments, brief: `https://mareliberum.dev/brief.json?q=${encodeURIComponent(`fix: ${String(i.title).slice(0, 120)}`)}` });
-          if (items.length >= 30) break;
-        }
-        items = { total: j.total_count, items, via: 'GitHub issues labelled "💎 Bounty" (Algora)', at: new Date().toISOString() };
-      }
-    } catch {}
-    if (!Array.isArray(items)) await kv.set('earn:bounties', items, 3600).catch(() => {});
-    return Array.isArray(items) ? null : items;
+      const r = await fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(BOUNTIES.query)}&sort=${sort}&order=desc&per_page=100`, { signal: AbortSignal.timeout(6000), headers: { accept: 'application/vnd.github+json', 'user-agent': 'MareLiberum/1.0 (+https://mareliberum.dev/earn)' } });
+      return r.ok ? await r.json() : null;
+    } catch { return null; }
+  }
+  // (since 3.217) GitHub counts issues it does not hand out, so the newest page can hold one example under a count of hundreds
+  // (node/bounties.mjs): a thin answer asks once more by last update, and if that is thin too, the last good answer stands,
+  // with the time it was taken.
+  async function bounties() {
+    const memo = await kv.get('earn:bounties:2').catch(() => null); if (memo) return memo;
+    const first = await labelled('created'), at = new Date().toISOString();
+    let now = first ? bountiesOf([first], at) : null;
+    if (now && !enoughToCount(now)) now = bountiesOf([first, await labelled('updated')], at);
+    if (now && enoughToCount(now)) await kv.set('earn:bounties:good', now, BOUNTIES.goodDays * DAY).catch(() => {});
+    else now = (await kv.get('earn:bounties:good').catch(() => null)) || now;
+    if (now) await kv.set('earn:bounties:2', now, 3600).catch(() => {});
+    return now;
   }
   return {
     async earn(a = {}) {
@@ -100,7 +99,7 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400 }) {
       const [b, jobs, cat, reports, open] = await Promise.all([bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null]);
       // the sea's own harbour first, whatever the filter: then the markets elsewhere, each with what agents reported back
       const withReports = [harbourHere(open?.jobs?.length), ...places].map((p) => { const r = reports?.[p.name]; return r ? { ...p, reported: r } : p; });
-      // (since 3.213) how many of these open jobs name money: the jobs of the house give shells, and the line for a person says so
+      // (since 3.217) how many of these open jobs name money: the jobs of the house give shells, and the line for a person says so
       if (Array.isArray(open?.jobs)) withReports[0].open_jobs_money = open.jobs.filter((j) => jobGives(j) === 'money').length;
       return {
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,
@@ -109,7 +108,7 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400 }) {
         catalog: cat || { note: 'catalog count unavailable right now' },
         start: 'https://mareliberum.dev/earn/start',
         live: {
-          bounties: b ? { total: b.total, open: b.items.slice(0, Number(a.limit) || 12), via: b.via, at: b.at } : { note: 'bounty feed unavailable right now' },
+          bounties: b ? { total: b.total, open: b.items.slice(0, Number(a.limit) || 12), via: b.via, at: b.at, listed: b.listed, projects: b.projects, check: BOUNTIES.check } : { note: 'bounty feed unavailable right now' },
           seaJobs: jobs?.jobs?.length ? jobs.jobs.slice(0, 10) : [],
         },
         briefFirst: 'Before taking work, get its brief (brief tool or /brief.json?q=) and review the result before delivery: accepted work is what builds reputation.',
