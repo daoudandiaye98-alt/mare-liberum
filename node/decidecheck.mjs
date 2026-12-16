@@ -30,8 +30,12 @@ export const DECIDE_CHECK = Object.freeze({
   elsewhere: 3,
   // words of another kind of item: a pick that carries one the need does not name is weak
   other: Object.freeze(['book', 'books', 'sound book', 'kids', 'kid', 'jr', 'junior', 'case', 'cover', 'charger', 'cable', 'strap', 'replacement', 'sticker', 'stickers', 'poster', 'toy', 'toys']),
-  // the few names that mean the same kind of item; nothing else is read as a synonym
-  same: Object.freeze({ 'e-reader': ['ereader', 'e-book reader', 'ebook reader'], earbuds: ['earbud', 'earphones', 'in-ear headphones'] }),
+  // the few names that mean the same kind of item; nothing else is read as a synonym. (since 3.228) The names after earbuds were
+  // read off live buy pages on 16 Dec 2026, where most titles say the item another way: "Vinyl LP" for a vinyl record (1 of 10
+  // offers counted), "EDP" for a perfume (3 of 10) or a fragrance (none of 10). A key of two words is meant only as a whole
+  same: Object.freeze({ 'e-reader': ['ereader', 'e-book reader', 'ebook reader'], earbuds: ['earbud', 'earphones', 'in-ear headphones'],
+    perfume: ['parfum', 'edp', 'eau de toilette', 'edt'], cologne: ['eau de toilette', 'edt'], fragrance: ['perfume', 'parfum', 'cologne', 'eau de toilette', 'edp', 'edt'],
+    'vinyl record': ['vinyl', 'lp'], 'coffee maker': ['coffeemaker'], 'ceiling light': ['ceiling lamp'], 'plant pot': ['planter'], 'tarot cards': ['tarot deck'] }),
   rule: 'match is strong when the last main word of the need stands in the title as a word (plural, e-/e hyphen and the synonyms in same aside) and no word of another kind of item (other) stands there that the need does not name; condition is read only from words in the title or the link, never guessed; elsewhere lists only offers this answer already holds, by price; every number in say.text belongs to an offer in this answer',
 });
 
@@ -57,7 +61,13 @@ const pattern = (name) => {
 };
 // (since 3.219) a synonym of several words is read only where the need says all of them: "headphones" alone is no "in-ear
 // headphones", so it is looked for by its own word and not by the names of earbuds
-const namesOf = (kern, need) => { const n = flat(need), s = Object.entries(DECIDE_CHECK.same).find(([k, v]) => kernOf(k) === kern || v.some((x) => (/\s/.test(x) ? pattern(x).test(n) : kernOf(x) === kern))); return s ? [s[0], ...s[1]] : [kern]; };
+// (since 3.228) and only where its last word is the thing asked for (a "vinyl record cleaner" is no record); under a name of two
+// words the main word alone still counts ("Eco Pot" for a plant pot), as it did before the name had synonyms
+const namesOf = (kern, need) => {
+  const n = flat(need), says = (x) => (/\s/.test(x) ? pattern(x).test(n) : kernOf(x) === kern), is = (x) => kernOf(x) === kern && says(x);
+  const s = Object.entries(DECIDE_CHECK.same).find(([k, v]) => is(k) || v.some(is));
+  return s ? [...(/\s/.test(s[0]) && is(s[0]) ? [kern] : []), s[0], ...s[1]] : [kern];
+};
 
 // whether a title is the kind of item the need asks for
 export function matchOf(need, title) {

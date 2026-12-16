@@ -119,7 +119,7 @@ await proof('a Shopify product page, a store\'s own currency and ?currency= are 
 });
 
 await proof('the country of a currency: one for pounds and dollars of one country, for euros the domain, then the store, then Germany; none for US dollars', async () => {
-  for (const [c, k] of [['GBP', 'GB'], ['gbp', 'GB'], ['CAD', 'CA'], ['AUD', 'AU'], ['SGD', 'SG'], ['JPY', 'JP']]) assert.equal(countryFor(c, { host: 'shop.example.com', home: 'US' }), k, c);
+  for (const [c, k] of [['GBP', 'GB'], ['gbp', 'GB'], ['CAD', 'CA'], ['AUD', 'AU'], ['SGD', 'SG'], ['JPY', 'JP'], ['INR', 'IN']]) assert.equal(countryFor(c, { host: 'shop.example.com', home: 'US' }), k, c);
   assert.equal(countryFor('EUR', { host: 'millies.ie', home: 'FR' }), 'IE'); assert.equal(countryFor('EUR', { host: 'shop.example.com', home: 'FR' }), 'FR');
   for (const x of [{ host: 'shop.example.com', home: 'US' }, { host: 'shop.example.co.uk' }, {}, undefined]) assert.equal(countryFor('EUR', x), 'DE', JSON.stringify(x));
   assert.deepEqual(['DE', 'GB', 'NL', 'IE'].map(countryName), ['Germany', 'the United Kingdom', 'the Netherlands', 'Ireland']);

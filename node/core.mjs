@@ -62,7 +62,7 @@ import { opportunitiesPage, valuePage } from './engine-pages.mjs';
 import { taskboardAnswer, TASKBOARD } from './taskboard.mjs';
 import { buyStepOf, buyStepOffers, unnamedOf, BUY_OUT_LINE } from './buystep.mjs';
 import { buyLineOf, atIso } from './buyline.mjs';
-import { storeRisk } from './storerisk.mjs';
+import { storeRisk, makerOf } from './storerisk.mjs';
 import { dealShapeOf, marksOf } from './dealshape.mjs';
 import { buyStatusOf } from './tillday.mjs';
 import { areasPage, areasJson, marketPage, thinkingPage } from './areas.mjs';
@@ -3393,7 +3393,7 @@ async function handleOne(req, db, cfg = {}) {
       const history = country ? [] : await sea.history(slug).catch(() => []);
       // (since 3.155) the dated first sentence of the page and of its JSON: the cheapest offer in stock that names the item, never
       // one under a store caution, and when the catalog was read (node/buyline.mjs)
-      const line = buyLineOf({ need, offers: buyStepOffers(need, products), at, risky: (o, median) => Boolean(storeRisk({ product: { name: o.title, price: o.price, currency: o.currency }, host: (() => { try { return new URL(String(o.url)).hostname; } catch { return null; } })(), median })), listed: unnamedOf(need, products) });
+      const line = buyLineOf({ need, offers: buyStepOffers(need, products), at, risky: (o, median) => Boolean(storeRisk({ product: { name: o.title, price: o.price, currency: o.currency }, host: (() => { try { return new URL(String(o.url)).hostname; } catch { return null; } })(), median: makerOf(o.title) ? median : null })), listed: unnamedOf(need, products) });
       // (since 3.98) every offer with a store's own product page carries its free check, and the page opens with the check of its
       // cheapest fitting offer (node/buycheck.mjs); the order of the offers stays as it is
       // (since 3.219) the first check, the button and the dated sentence name the same offer

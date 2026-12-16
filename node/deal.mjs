@@ -145,7 +145,7 @@ export function marketOf({ first, asked, home = null, country = null, held }) {
 // compare in pounds, euros or dollars of other countries, 17 had an offer of another store once the country was named. A
 // currency of one country names that country; the euro takes the euro country of the page's domain, else the one the store names
 // as its own, else Germany. US dollars, and a currency not listed here, are asked as before.
-const COUNTRY_OF = Object.freeze({ GBP: 'GB', CAD: 'CA', AUD: 'AU', NZD: 'NZ', SGD: 'SG', JPY: 'JP', CHF: 'CH', SEK: 'SE', DKK: 'DK', NOK: 'NO', PLN: 'PL' });
+const COUNTRY_OF = Object.freeze({ GBP: 'GB', CAD: 'CA', AUD: 'AU', NZD: 'NZ', SGD: 'SG', JPY: 'JP', CHF: 'CH', SEK: 'SE', DKK: 'DK', NOK: 'NO', PLN: 'PL', INR: 'IN' });
 const EURO = Object.freeze('AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' '));
 export function countryFor(currency, { host = '', home = null } = {}) {
   const cur = String(currency || '').toUpperCase(), tld = String(host || '').split('.').pop().toUpperCase();
