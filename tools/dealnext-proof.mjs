@@ -161,6 +161,10 @@ await proof('asked in one currency, found only in another: the sentence says tha
   const l = says({ ...r, compared_for: { country: 'DE', name: 'Germany', currency: 'EUR' } }); assert.ok(l.includes('No offer in EUR was found; in AUD, one store lists it at 349 AUD: Sydney. Whether it delivers to Germany was not checked.'), l); assert.ok(!l.includes('buyers'), l);
   const m = says({ ...r, compared: { stores: 3 } }); assert.ok(m.includes('in AUD, the lowest of 3 stores is at 349 AUD: Sydney. Whether it delivers to you was not checked.'), m);
 });
+await proof('import tax and duty for a store outside the buyer\'s customs area are in the sentence for the person, after the price (since 3.230)', async () => {
+  const line = 'The address of Stereo points to Singapore, outside the customs area of the EU: for buyers in Germany, import tax and duty may come on top of its price.', r = { found: true, q: 'Cap', verdict: { word: 'offers-found' }, compared: { stores: 3 }, cheapest: { where: 'another store', store: 'Stereo', price: 205.95, currency: 'EUR' }, elsewhere: [] };
+  const l = dealLineFields({ ...r, import_costs: { address_in: 'SG', buyer: 'DE', line } }, { day: DAY }).for_your_person; assert.ok(l.includes(`is 205.95 EUR at Stereo (3 other stores compared). ${line} Prices change;`), l); assert.ok(!dealLineFields(r, { day: DAY }).for_your_person.includes('import tax'));
+});
 await proof('by name only: the lowest offer; a caution about the store is in the line; out of stock and "from" are said', async () => {
   const j = await check('/deal?q=classic+baseball+cap&currency=USD'); assert.equal(j.verdict.word, 'offers-found');
   assert.equal(j.for_your_person, `${OPEN}classic baseball cap. The lowest price found for the same item is 30 USD at First Shop (2 other stores compared).${END}`);
@@ -237,7 +241,8 @@ if (!process.argv.includes('--no-controls')) {
     ['the country not said', 'node/dealnext.mjs', "const to = r?.compared_for?.name ?", 'const to = false ?'],
     ['a chain told as one offer', 'node/dealnext.mjs', "filter((o) => o?.caution).length > 1", "filter((o) => o?.caution).length > 9"],
     ['one offer told as the lowest price', 'node/dealnext.mjs', '  if (price == null && n === 1) return', '  if (false) return'],
-    ['the caution about the store left out', 'node/dealnext.mjs', '${found ? ` ${found}` : \'\'}${risk}', '${found ? ` ${found}` : \'\'}'],
+    ['the caution about the store left out', 'node/dealnext.mjs', '${toll}${risk} Prices', '${toll} Prices'],
+    ['import costs kept from the person', 'node/dealnext.mjs', '${toll}${risk} Prices', '${risk} Prices'],
     ['out of stock not said', 'node/dealnext.mjs', "p.in_stock === false ? ', out of stock there' : ''", "''"],
     ['a line without a price or an offer', 'node/dealnext.mjs', "  if (price == null && !found) return {};\n", ''],
     ['control characters passed on', 'node/dealnext.mjs', "replace(/[\\u0000-\\u001f\\u007f]+/g, ' ').", ''],

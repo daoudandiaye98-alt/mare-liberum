@@ -162,7 +162,7 @@ export function createLens(h) {
       if (!ctx?.uncounted && ctx?.via === 'bot-template') { const day = now().slice(0, 10); await kv.set(`deal:via:bot-template:${day}`, (Number(await kv.get(`deal:via:bot-template:${day}`)) || 0) + 1, 3 * DAY); }
       // (since 3.154) a check that names its template (?via=<name>, node/recipes.mjs) is counted under that name, one number a day
       if (!ctx?.uncounted && ctx?.template) await viaTemplateCount(kv, ctx.template, now().slice(0, 10));
-      const ans = dealOf({ product, page, q, offers, seen: before, paid, base: a.base || '', asked: product?.currency ? null : cur, country });
+      const ans = dealOf({ product, page, q, offers, seen: before, paid, base: a.base || '', asked: product?.currency ? null : cur, country, buyer: region || country });
       // (since 3.151) a check whose page got a store caution (node/storerisk.mjs) is counted once more, apart: one number a day
       if (ans.store_risk && !ctx?.uncounted) { const day = now().slice(0, 10); await kv.set(`deal:risk:${day}`, (Number(await kv.get(`deal:risk:${day}`)) || 0) + 1, 3 * DAY); }
       // the open price record (node/seen.mjs): only for a page read with its price, never for words someone typed, never for a
