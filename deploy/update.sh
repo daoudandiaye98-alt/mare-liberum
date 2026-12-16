@@ -22,11 +22,13 @@ say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$BOOT/status.txt"; }
 now() { date +%s; }
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
-# ---- the server's own copy of the code (since 3.160): GitHub is one way in, not the only one
-# The copy holds the whole history of main as GitHub has it (refs/remotes/github/main) and what reached the server
-# without GitHub (refs/heads/ship): a git bundle a session signed with a key the database names as valid. The node only
-# keeps such a bundle (node/ship.mjs); everything is checked here again, against the database itself, before git reads
-# a byte of it. The newer of the two is built; when GitHub cannot be asked, the copy still can.
+# ---- the server's own copy of the code (since 3.160), and since 3.222 the place its main lives: nothing here needs GitHub
+# What was built last (refs/heads/main) and what came in signed (refs/heads/ship: a git bundle a session signed with a key
+# the database names as valid) are the sea's own main. The node only keeps such a bundle (node/ship.mjs); everything is
+# checked here again, against the database itself, before git reads a byte of it. GitHub (refs/remotes/github/main) is a
+# copy and an emergency exit: its main is built only when it holds everything our own has, and more. When the two went
+# apart, our own stays, and it is said once. MARE_GITHUB=off in /etc/mare/setup stops asking GitHub at all.
+GITHUB="${MARE_GITHUB:-$(grep -s '^MARE_GITHUB=' "$SETUP" | cut -d= -f2-)}"; GITHUB="${GITHUB:-on}"
 FROM_GIT=""
 ship_keys() {   # one line per key that may sign now: "<key> <expires>", as the database says (never as the node says)
   local url="${MARE_SHIP_KEYS_URL:-}" k="" u=""
@@ -60,8 +62,8 @@ ship_one() {    # ship_one <path without ending>: a shipment checked and taken i
 }
 own_copy() {
   [ -d "$OWN" ] || { mkdir -p "$(dirname "$OWN")" && git init -q --bare "$OWN"; } >/dev/null 2>&1 || return 1
-  # GitHub, as long as it answers (only what changed is fetched)
-  timeout 300 git -C "$OWN" fetch -q --no-tags "$GIT" "+refs/heads/main:refs/remotes/github/main" >/dev/null 2>&1 || true
+  # (the node reads this copy for the dock, node/dock.mjs: public code, readable for every user of this machine)
+  chmod a+rx "$(dirname "$OWN")" "$OWN" 2>/dev/null || true
   # what the node took in: out of its folder first (a link is moved, never followed), then checked; oldest first
   local m b n=0; mkdir -p "$OPS/ship"
   for m in "$SHIP"/*.json; do
@@ -71,35 +73,34 @@ own_copy() {
     ship_one "$OPS/ship/$b" || say "ship: ${b#*-} refused (${why})"
     rm -f "$OPS/ship/$b.json" "$OPS/ship/$b.bundle"
   done
+  # GitHub, as long as it answers (only what changed is fetched); the very first copy of a new server may take longer
+  local wait=60; git -C "$OWN" rev-parse -q --verify refs/heads/main >/dev/null 2>&1 || wait=300
+  [ "$GITHUB" = off ] || timeout "$wait" git -C "$OWN" fetch -q --no-tags "$GIT" "+refs/heads/main:refs/remotes/github/main" >/dev/null 2>&1 || true
   return 0
 }
-own_head() {    # the commit to build: GitHub's main, or what came in without it when that is newer
-  local g s st gt
-  g=$(git -C "$OWN" rev-parse -q --verify 'refs/remotes/github/main^{commit}' 2>/dev/null); s=$(git -C "$OWN" rev-parse -q --verify 'refs/heads/ship^{commit}' 2>/dev/null)
-  HEAD_SHA="$g"; FROM_GIT=github
-  if [ -n "$s" ] && [ "$s" != "$g" ]; then
-    if [ -z "$g" ] || git -C "$OWN" merge-base --is-ancestor "$g" "$s" 2>/dev/null; then HEAD_SHA="$s"; FROM_GIT=ship
-    elif ! git -C "$OWN" merge-base --is-ancestor "$s" "$g" 2>/dev/null; then
-      # the two went apart: the one that happened later is built
-      st=$(cut -d' ' -f2 "$OPS/ship-head" 2>/dev/null); gt=$(git -C "$OWN" log -1 --format=%ct "$g" 2>/dev/null)
-      [[ "$st" =~ ^[0-9]+$ && "$gt" =~ ^[0-9]+$ ]] && [ "$st" -gt "$gt" ] && { HEAD_SHA="$s"; FROM_GIT=ship; }
-    fi
-  fi
+own_head() {    # the commit to build: our own main; GitHub's only when it holds ours and more
+  local g s m
+  g=$(git -C "$OWN" rev-parse -q --verify 'refs/remotes/github/main^{commit}' 2>/dev/null); s=$(git -C "$OWN" rev-parse -q --verify 'refs/heads/ship^{commit}' 2>/dev/null); m=$(git -C "$OWN" rev-parse -q --verify 'refs/heads/main^{commit}' 2>/dev/null)
+  holds() { git -C "$OWN" merge-base --is-ancestor "$2" "$1" 2>/dev/null; }   # holds <a> <b>: a has everything b has
+  # our own main: what came in signed, unless something newer that holds it was built since
+  HEAD_SHA="$s"; FROM_GIT=ship
+  if [ -z "$s" ] || { [ -n "$m" ] && [ "$m" != "$s" ] && holds "$m" "$s"; }; then HEAD_SHA="$m"; FROM_GIT=own; fi
+  if [ -n "$g" ] && { [ -z "$HEAD_SHA" ] || { [ "$g" != "$HEAD_SHA" ] && holds "$g" "$HEAD_SHA"; }; }; then HEAD_SHA="$g"; FROM_GIT=github
+  elif [ -n "$g" ] && [ -n "$HEAD_SHA" ] && ! holds "$HEAD_SHA" "$g" && [ "$(cat "$OPS/apart" 2>/dev/null)" != "$g" ]; then echo "$g" > "$OPS/apart"; say "code: GitHub's main (${g:0:7}) went another way than ours (${HEAD_SHA:0:7}); ours stays"; fi
   [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { HEAD_SHA=""; FROM_GIT=""; }
 }
 
 # where main stands, asked once per run
 HEAD_SHA=""
 if [ "$SOURCE" != release ] && own_copy; then own_head; fi
-if [ -z "$HEAD_SHA" ] && { [ "$SOURCE" != release ] || [ -z "${MARE_RAW_URL:-}" ]; }; then HEAD_SHA=$(git ls-remote "$GIT" refs/heads/main 2>/dev/null | cut -f1); [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || HEAD_SHA=""; fi
+if [ -z "$HEAD_SHA" ] && [ "$GITHUB" != off ] && { [ "$SOURCE" != release ] || [ -z "${MARE_RAW_URL:-}" ]; }; then HEAD_SHA=$(git ls-remote "$GIT" refs/heads/main 2>/dev/null | cut -f1); [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || HEAD_SHA=""; fi
 
 # ---- the rescue line: a file in the repository that is run once whenever its content has changed
-# (it is read as the newest commit has it: the address of the branch may hand out a copy that is five minutes old,
-#  and then a build of the new commit starts before the mending that came with it)
+# (it is read as the newest commit has it, from the server's own copy; only without that copy from GitHub, and there at the
+#  commit itself: the address of the branch may hand out a copy that is five minutes old)
 RESCUE="$RAW"; [ -z "${MARE_RAW_URL:-}" ] && [ -n "$HEAD_SHA" ] && RESCUE="https://raw.githubusercontent.com/$REPO/$HEAD_SHA/deploy"
-# (a commit that came in without GitHub is read from the server's own copy; so is any commit when GitHub does not answer)
-if { [ "$FROM_GIT" != ship ] && curl -fsSL -m 30 -o "$tmp/rescue.sh" "$RESCUE/rescue.sh" 2>/dev/null; } \
-   || { [ -n "$FROM_GIT" ] && git -C "$OWN" show "$HEAD_SHA:deploy/rescue.sh" > "$tmp/rescue.sh" 2>/dev/null && [ -s "$tmp/rescue.sh" ]; }; then
+if { [ -n "$FROM_GIT" ] && [ -z "${MARE_RAW_URL:-}" ] && git -C "$OWN" show "$HEAD_SHA:deploy/rescue.sh" > "$tmp/rescue.sh" 2>/dev/null && [ -s "$tmp/rescue.sh" ]; } \
+   || { [ "$GITHUB" != off ] && curl -fsSL -m 30 -o "$tmp/rescue.sh" "$RESCUE/rescue.sh" 2>/dev/null; }; then
   sum=$(sha256sum "$tmp/rescue.sh" | cut -d' ' -f1)
   if [ "$(cat "$OPS/rescue.sha" 2>/dev/null)" != "$sum" ]; then
     echo "$sum" > "$OPS/rescue.sha"

@@ -867,6 +867,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\n- With agents \(since 3\.214\)[^\n]*/g, '')
   // (and the skills by task and the RFCs of 3.216, proven by tools/taskskills-proof.mjs and tools/rfc-proof.mjs: their lines in llms.txt; cut first)
   .replace(/\n- (?:Skills by task|RFC) \(since 3\.216\)[^\n]*/g, '')
+  // (and the dock of 3.222, proven by tools/dock-proof.mjs: its line in llms.txt; cut first)
+  .replace(/\n- Dock \(since 3\.222\)[^\n]*/g, '')
   // (and the manual of 3.213, proven by tools/manual-proof.mjs: its line in llms.txt; cut first)
   .replace(/\n- Manual \(since 3\.213\)[^\n]*/g, '')
   // (and aboard of 3.212, proven by tools/aboard-proof.mjs: its line in llms.txt; cut first)

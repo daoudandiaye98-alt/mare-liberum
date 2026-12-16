@@ -8,6 +8,7 @@
 //   MARE_PROXY=1       a web server on this machine stands in front; the caller's address is taken from what it says
 //   MARE_DB_URL, MARE_DB_KEY, MARE_DB_SECRET   the long memory (pathways, minds, the record of the doors, residents)
 //   MARE_HARBOUR_ROOM  room of every harbour on this node, as a multiple of the public node (1 to 100; see node/harbour.mjs)
+//   MARE_DOCK=off, MARE_CODE_SOURCE, MARE_BOOT   the dock (node/dock.mjs): off, the server's own copy of the code, what the server says of itself
 //   MARE_SHIP_DIR      where signed code bundles wait for the updater (default: <MARE_STATE>/ship; see node/ship.mjs)
 // A sea of your own for a team: open http://localhost:<port>/harbour. The package to take home: /download on any node.
 import { createServer } from 'node:http';
@@ -29,6 +30,7 @@ import { immune } from './node/immune.mjs';
 import { createLedger } from './node/ledger.mjs';
 import { loadWatchSeed } from './node/book.mjs';
 import { takeShip, shipKeys } from './node/ship.mjs';
+import { createDock, takeApi, DOCK } from './node/dock.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
 import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
 
@@ -119,13 +121,24 @@ const MAX_BODY = 1024 * 1024;
 const shipDir = process.env.MARE_SHIP_DIR || (process.env.MARE_STATE ? join(process.env.MARE_STATE, 'ship') : '');
 const shipUrl = process.env.MARE_SHIP_KEYS_URL || (process.env.MARE_DB_URL ? `${process.env.MARE_DB_URL.replace(/\/+$/, '')}/rest/v1/rpc/mare_ship_keys` : '');
 const shipKeysNow = shipKeys({ url: shipUrl, key: process.env.MARE_DB_KEY });
+// (since 3.222) the dock: the sea's own place for its code, in a folder of the node (node/dock.mjs). Without git, or without a
+// folder for the state, the node runs on and only the dock is missing
+let dock = null;
+if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
+  const d = createDock({ dir: join(process.env.MARE_STATE, 'dock'), source: process.env.MARE_CODE_SOURCE || '/srv/mare/git/sea.git', boot: process.env.MARE_BOOT || '/srv/mare/boot', archive: join(root, 'archive', 'github-changes.json.gz'), log });
+  d.start().then(() => { dock = d; setInterval(() => { d.sync().then(() => d.tidy()).catch((e) => log('mare_dock', e?.message)); }, 60_000).unref(); }).catch((e) => log('mare_dock', e?.message));
+}
 const local = (a) => a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 let open = 0, stopping = false;
 
 const server = createServer(async (req, res) => {
   open++; res.on('close', () => { open--; });
   try {
-    if (req.url.split('?')[0] === '/_ship') return await takeShip(req, res, { dir: shipDir, keys: shipKeysNow, log });
+    if (req.url.split('?')[0] === '/_ship') return await takeShip(req, res, { dir: shipDir, keys: shipKeysNow, log, dock });
+    if (req.url.startsWith(DOCK.path)) {
+      const p = req.url.split('?')[0]; if (p === DOCK.api) return await takeApi(req, res, { dock, keys: shipKeysNow });
+      if (dock && (p === DOCK.git || p.startsWith(`${DOCK.git}/`))) return dock.serveGit(req, res, { net: proxied ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : req.socket.remoteAddress || '' });
+    }
     const get = req.method === 'GET' || req.method === 'HEAD';
     if (get) {
       const file = fileFor(req.url.split('?')[0]);
@@ -141,7 +154,7 @@ const server = createServer(async (req, res) => {
     // HEAD is answered like GET, without the body
     const request = new Request(base + req.url, { method: req.method === 'HEAD' ? 'GET' : req.method, headers, body: chunks.length ? Buffer.concat(chunks) : undefined });
     // (a HEAD sends no body: it is counted in no ledger of savings and carries no receipt; head tells the node)
-    const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}), ...(req.method === 'HEAD' ? { head: true } : {}) });
+    const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}), ...(req.method === 'HEAD' ? { head: true } : {}) });
     if (!out.headers.has('link')) out.headers.set('link', AGENT_LINK);
     out.headers.set('x-agent-hint', AGENT_HINT);
     if (stopping) out.headers.set('connection', 'close');
