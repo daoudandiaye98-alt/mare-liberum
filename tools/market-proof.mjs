@@ -36,7 +36,7 @@ class Clock extends D { constructor(...a) { if (a.length) super(...a); else supe
 globalThis.Date = Clock;
 const proof = async (name, fn) => { T0 += 60_000; try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
-const { MARKET, shopifyPage, homeOf, inCurrency, marketOf } = await imp('deal.mjs');
+const { MARKET, shopifyPage, homeOf, inCurrency, marketOf, countryFor, countryName } = await imp('deal.mjs');
 
 // ------------------------------------------------------------------ the world: shops, the catalog, DNS
 const CATALOG = 'https://catalog.shopify.com/api/ucp/mcp';
@@ -48,6 +48,7 @@ const SHOPS = {
   'us.market-proof.dev': { meta: { name: 'Art Supply', country: 'US', currency: 'USD' }, pages: { '/products/posca-pc-3m': (c) => (c === 'USD' ? productPage({ price: '4.09', cur: 'USD' }) : productPage()) } },
   'stuck.market-proof.dev': { meta: { name: 'Stuck Shop', country: 'US', currency: 'USD' }, pages: { '/products/posca-pc-3m': () => productPage() } },
   'home.market-proof.dev': { meta: { name: 'Home Shop', country: 'DE', currency: 'EUR' }, pages: { '/products/posca-pc-3m': () => productPage({ price: '3.80' }) } },
+  'eire.market-proof.dev': { meta: { name: 'Dublin Shop', country: 'IE', currency: 'EUR' }, pages: { '/products/posca-pc-3m': () => productPage({ price: '3.85' }) } },
   'none.market-proof.dev': { meta: null, pages: { '/products/posca-pc-3m': () => productPage({ price: '3.70' }) } },
   'odd.market-proof.dev': { meta: 'not json', pages: { '/products/posca-pc-3m': () => productPage({ price: '3.75' }) } },
   'gb.market-proof.dev': { meta: { name: 'Leeds Shop', country: 'GB', currency: 'GBP' }, pages: { '/products/posca-pc-3m': (c) => (c === 'GBP' ? productPage({ price: '3.50', cur: 'GBP' }) : productPage({ price: '4.15' })) } },
@@ -57,11 +58,13 @@ const SHOPS = {
 const fetched = []; // every request to a shop: host, path and the currency asked for
 const offer = (title, cents, cur, host, { name = null } = {}) => ({ title, price_range: { min: { amount: cents, currency: cur } }, variants: [{ price: { amount: cents, currency: cur }, availability: { available: true }, seller: { url: `https://${host}`, name: name || host }, url: `https://${host}/products/x`, checkout_url: `https://${host}/cart/c/1` }] });
 const POSCA = [offer('Uni POSCA Paint Marker PC-3M', 389, 'USD', 'blick.market-proof.dev', { name: 'Blick' }), offer('POSCA Paint Marker PC-3M', 450, 'USD', 'jerrys.market-proof.dev', { name: 'Jerrys' }), offer('Uni POSCA Paint Marker PC-3M', 360, 'EUR', 'boesner.market-proof.dev', { name: 'Boesner' })];
+// what the catalog answers once it is asked for Britain; without that country it answers as for everyone else
+const POSCA_GB = [offer('POSCA PC-3M Marker', 320, 'GBP', 'pens.gb-proof.dev'), offer('POSCA PC-3M Marker', 345, 'GBP', 'art.gb-proof.dev')];
 const catalogAsked = [];
 const answer = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (u, o = {}) => {
   const s = String(u?.url ?? u);
-  if (s === CATALOG) { const args = JSON.parse(o.body)?.params?.arguments || {}; catalogAsked.push(JSON.stringify(args)); const q = String(args?.catalog?.query || ''); return answer({ jsonrpc: '2.0', id: 1, result: { structuredContent: { products: /posca/i.test(q) ? POSCA : [] } } }); }
+  if (s === CATALOG) { const args = JSON.parse(o.body)?.params?.arguments || {}; catalogAsked.push(JSON.stringify(args)); const q = String(args?.catalog?.query || ''); return answer({ jsonrpc: '2.0', id: 1, result: { structuredContent: { products: /posca/i.test(q) ? (args?.catalog?.context?.address_country === 'GB' ? POSCA_GB : POSCA) : [] } } }); }
   const url = new URL(s);
   if (!url.hostname.endsWith('.market-proof.dev')) throw new Error(`the proof does not use the network: ${s.slice(0, 80)}`);
   if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n', { status: 200, headers: { 'content-type': 'text/plain' } });
@@ -113,6 +116,32 @@ await proof('a Shopify product page, a store\'s own currency and ?currency= are 
   const m = marketOf({ first: { price: 3.95, currency: 'EUR' }, asked: 'USD', home: 'USD', country: 'US', held: true });
   assert.deepEqual(m, { asked: 'USD', home: 'USD', country: 'US', first: { price: 3.95, currency: 'EUR' }, held: true, source: 'the page read again with ?currency=USD' });
   assert.equal(MARKET.keepDays, 7); assert.equal(MARKET.meta, '/meta.json');
+});
+
+await proof('the country of a currency: one for pounds and dollars of one country, for euros the domain, then the store, then Germany; none for US dollars', async () => {
+  for (const [c, k] of [['GBP', 'GB'], ['gbp', 'GB'], ['CAD', 'CA'], ['AUD', 'AU'], ['SGD', 'SG'], ['JPY', 'JP']]) assert.equal(countryFor(c, { host: 'shop.example.com', home: 'US' }), k, c);
+  assert.equal(countryFor('EUR', { host: 'millies.ie', home: 'FR' }), 'IE'); assert.equal(countryFor('EUR', { host: 'shop.example.com', home: 'FR' }), 'FR');
+  for (const x of [{ host: 'shop.example.com', home: 'US' }, { host: 'shop.example.co.uk' }, {}, undefined]) assert.equal(countryFor('EUR', x), 'DE', JSON.stringify(x));
+  assert.deepEqual(['DE', 'GB', 'NL', 'IE'].map(countryName), ['Germany', 'the United Kingdom', 'the Netherlands', 'Ireland']);
+  for (const c of ['USD', 'XXX', 'constructor', '', null, undefined]) assert.equal(countryFor(c, { host: 'shop.example.ie', home: 'GB' }), null, String(c));
+});
+
+console.log('country');
+const askedFor = (from) => catalogAsked.slice(from).map((x) => JSON.parse(x).catalog.context || {}).pop();
+await proof('a page in pounds is compared with offers in pounds: the catalog is asked for Britain, and the answer names the country it was asked for', async () => {
+  const n = catalogAsked.length, j = await deal(page('gb.market-proof.dev'));
+  assert.deepEqual(askedFor(n), { address_country: 'GB', currency: 'GBP' }); assert.deepEqual(j.compared_for, { country: 'GB', name: 'the United Kingdom', currency: 'GBP' });
+  assert.match(j.coverage, /a store's own page may show another currency or price/); assert.equal(j.product.price, 3.5); assert.equal(j.verdict.word, 'cheaper-elsewhere'); assert.match(j.verdict.lines.join(' '), /list the same item for less for buyers in the United Kingdom: the lowest is 3\.20 GBP/); assert.match(j.for_your_person, /compared for buyers in the United Kingdom\)/); assert.equal(j.cheapest.price, 3.2); assert.ok(j.elsewhere.length === 2 && j.elsewhere.every((o) => o.currency === 'GBP'));
+});
+await proof('a name asked in pounds is answered in pounds; a country the caller names is kept and not named as ours; US dollars are asked as before', async () => {
+  let n = catalogAsked.length, r = await call('/deal?q=POSCA%20PC-3M&currency=GBP'); assert.equal(r.status, 200, r.text.slice(0, 200));
+  assert.deepEqual(askedFor(n), { address_country: 'GB', currency: 'GBP' }); assert.ok(r.j.elsewhere.length && r.j.elsewhere.every((o) => o.currency === 'GBP')); assert.doesNotMatch(r.j.verdict.lines.join(' '), /Asked in GBP/);
+  n = catalogAsked.length; r = await call('/deal?q=POSCA%20PC-3M&currency=GBP&country=IE'); assert.equal(askedFor(n).address_country, 'IE'); assert.ok(!('compared_for' in r.j));
+  n = catalogAsked.length; r = await call('/deal?q=POSCA%20PC-3M&currency=USD'); assert.deepEqual(askedFor(n), { currency: 'USD' }); assert.ok(!('compared_for' in r.j));
+});
+await proof('a page in euros takes the euro country its store names, not one outside the euro', async () => {
+  let n = catalogAsked.length; const j = await deal(page('eire.market-proof.dev')); assert.deepEqual(askedFor(n), { address_country: 'IE', currency: 'EUR' }); assert.match(j.verdict.lines.join(' '), /for buyers in Ireland/);
+  n = catalogAsked.length; await deal(page('stuck.market-proof.dev')); assert.deepEqual(askedFor(n), { address_country: 'DE', currency: 'EUR' });
 });
 
 console.log('home');
@@ -214,6 +243,15 @@ if (!process.argv.includes('--no-controls')) {
     ['/meta.json asked at every check', 'node/lens.mjs', "if (had && typeof had === 'object') return", "if (false) return"],
     ['the extra reads counted as reads of the day', 'node/lens.mjs', 'const own = { ...ctx, dealRead: true, uncounted: true };', 'const own = { ...ctx, dealRead: true };'],
     ['any page asked again, not only product pages', 'node/deal.mjs', "return x.protocol === 'https:' && /\\/products\\/[^/]+\\/?$/.test(x.pathname) &&", "return x.protocol === 'https:' &&"],
+    ['the catalog asked without a country', 'node/lens.mjs', 'region: region || country || undefined,', 'region: region || undefined,'],
+    ['the caller\'s country after our own', 'node/lens.mjs', 'country = region ? null : countryFor(', 'country = countryFor('],
+    ['the store\'s own country forgotten', 'node/lens.mjs', 'homeCountry = home?.country || null;', 'homeCountry = null;'],
+    ['a country outside the euro taken for euros', 'node/deal.mjs', 'EURO.includes(home) ? home', 'home ? home'],
+    ['the domain of the page not read', 'node/deal.mjs', 'EURO.includes(tld) ? tld :', ''],
+    ['a country for US dollars', 'node/deal.mjs', "Object.freeze({ GBP: 'GB',", "Object.freeze({ USD: 'US', GBP: 'GB',"],
+    ['the verdict silent about the country', 'node/deal.mjs', 'const buyers = country && want ?', 'const buyers = false ?'],
+    ['a catalog price told as the store\'s own', 'node/deal.mjs', " Their prices are the catalog\\'s for the country asked: a store\\'s own page may show another currency or price, so open it before your person pays", ''],
+    ['the answer silent about the country', 'node/deal.mjs', '...(country && want ?', '...(false ?'],
     ['the record\'s address with ?currency=', 'node/lens.mjs', 'product = held ? { ...p2, url: product.url, market }', 'product = held ? { ...p2, url: again, market }'],
   ];
   for (const [name, f, from, to] of CONTROLS) {

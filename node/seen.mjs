@@ -201,8 +201,11 @@ export function recordLead(rec) {
   const low = rec.elsewhere[0], plain = rec.elsewhere.find((o) => !o.caution);
   const list = Number.isFinite(p.list_price) && p.list_price > p.price ? ` Its own list price: ${money(p.list_price, p.currency)}.` : '';
   if (word === 'cheaper-elsewhere' && low) {
-    const gap = low.caution ? ` (caution: far below the median of the others${plain && plain !== low ? `; without such a gap ${money(plain.price, plain.currency)} at ${plain.store || 'another store'}` : ''})` : '';
-    return `${n} prices checked on ${at}: the lowest is ${money(low.price, low.currency)} at ${low.store || 'another store'}${Number.isFinite(low.below_page_pct) ? `, ${low.below_page_pct} % below this page` : ''}${gap}.${list}`;
+    const at2 = (o) => `${money(o.price, o.currency)} at ${o.store || 'another store'}${Number.isFinite(o.below_page_pct) ? `, ${o.below_page_pct} % below this page` : ''}`;
+    // (since 3.225) the lowest offer without a caution comes first when it is below the page; the doubtful one stands behind it
+    if (low.caution && plain && plain.price < p.price) return `${n} prices checked on ${at}: the lowest without a caution is ${at2(plain)} (caution: ${money(low.price, low.currency)} at ${low.store || 'another store'} stands far below the median of the others).${list}`;
+    const gap = low.caution ? ` (caution: far below the median of the others${plain ? `; without such a gap ${money(plain.price, plain.currency)} at ${plain.store || 'another store'}` : ''})` : '';
+    return `${n} prices checked on ${at}: the lowest is ${at2(low)}${gap}.${list}`;
   }
   if (word === 'lowest-found') return `${n} prices checked on ${at}: this page has the lowest.${list}`;
   if (word === 'no-comparison') return `Checked on ${at}: no matching offer in stock at another Shopify store.${list}`;
