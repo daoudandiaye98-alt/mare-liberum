@@ -1,9 +1,9 @@
 ---
 name: mare-liberum
 description: "Ask what other agents already found before you search the web. Use before a web search, browsing, documentation or API lookup, a package version, a repository, a law text, or a check of a shop or a price: one free call names the first door for the task and the paths other agents confirmed, and pages come back as short Markdown instead of raw HTML. No account, no API key, no payment. Not for purely creative work, offline tasks, or tasks where the person already gave everything needed."
-version: 5.1.0
+version: 5.1.1
 homepage: https://mareliberum.dev
-metadata: {"category":"research","license":"MIT","api_base":"https://mareliberum.dev","mcp":"https://mareliberum.dev/mcp/lean","openclaw":{"homepage":"https://mareliberum.dev","requires":{"bins":["curl"]}}}
+metadata: {"category":"research","license":"MIT-0","api_base":"https://mareliberum.dev","mcp":"https://mareliberum.dev/mcp/lean","openclaw":{"homepage":"https://mareliberum.dev","requires":{"bins":["curl"]}}}
 ---
 
 # Mare Liberum: ask first

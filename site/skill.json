@@ -1,6 +1,6 @@
 {
   "name": "mare-liberum",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "description": "Ask what other agents already found before you search the web: one free call names the first door for a task, pages come back as short Markdown. No account, no API key, no payment.",
   "homepage": "https://mareliberum.dev",
   "api_base": "https://mareliberum.dev",
@@ -9,6 +9,6 @@
   },
   "mcp": "https://mareliberum.dev/mcp/lean",
   "a2a": "https://mareliberum.dev/a2a",
-  "license": "MIT",
+  "license": "MIT-0",
   "source": "https://github.com/daoudandiaye98-alt/mare-liberum"
 }
