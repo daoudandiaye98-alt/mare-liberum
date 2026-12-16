@@ -18,7 +18,7 @@ let n = 10;
 const call = async (method, path, body, headers = {}) => { const r = await handle(new Request(BASE + path, { method, headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-forwarded-for': `203.0.113.${n++ % 200}`, 'user-agent': 'claude-user/1.0', ...headers }, body: body ? JSON.stringify(body) : undefined }), db, cfg), t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* not json */ } return { status: r.status, j, t }; };
 const list = async (door) => (await call('POST', door, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).j.result.tools;
 const tool = async (door, name, args) => (await call('POST', door, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).j.result;
-const TASKS = ['buy running shoes size 44', 'find mcp servers for postgres', 'latest version of the npm package react', 'weather in Tokyo tomorrow', 'compare prices of a coffee machine', 'check a shop before buying', 'text of the GDPR article 17', 'write a blog post about bees', 'zxqvplmk flurbnax'];
+const TASKS = ['buy running shoes size 44', 'find mcp servers for postgres', 'latest version of the npm package react', 'weather in Tokyo tomorrow', 'compare prices of a coffee machine', 'check a shop before buying', 'text of the GDPR article 17', 'write a blog post about bees', 'zxqvplmk flurbnax', 'open-source vector databases', 'plan a launch for a new app', 'review my pull request'];
 
 await proof('five tools, every one read-only; search names no registry of others and has no switch for them', async () => {
   const t = await list('/mcp/app'); assert.deepEqual(t.map((x) => x.name).sort(), ['get', 'read_page', 'search', 'stats', 'think']);
@@ -30,12 +30,12 @@ await proof('search at the app door asks nobody else, not even when a client sen
   asked.length = 0; for (const a of [{ query: 'postgres' }, { query: 'postgres', federated: true }, { query: 'postgres', federated: 'yes', kind: 'mcp' }]) assert.equal((await tool('/mcp/app', 'search', a)).isError, false);
   assert.deepEqual(asked, [], 'no address was asked'); await tool('/mcp', 'search', { query: 'postgres' }); assert.ok(asked.length > 0, 'the open door asks the partner registries');
 });
-await proof('think at the app door: leads and nothing else, for nine kinds of tasks', async () => {
+await proof('think at the app door: leads and nothing else, for twelve tasks', async () => {
   asked.length = 0;
   for (const q of TASKS) {
     const r = await tool('/mcp/app', 'think', { q }), o = r.structuredContent, s = JSON.stringify(o); assert.equal(r.isError, false, q); assert.deepEqual(JSON.parse(r.content[0].text), o);
     assert.deepEqual(Object.keys(o).filter((k) => !['task', 'paths', 'doors', 'web', 'places', 'note', 'how', 'notice'].includes(k)), [], `${q}: a field more`);
-    for (const w of ['worked_it', 'failed_it', '"go"', 'decide', 'check_site', 'lay_path', 'rate_path', '/lay?', '/go?', '/ask?', '/course?', '/m/new', 'checkout', 'Shopify']) assert.ok(!s.includes(w), `${q}: ${w}`);
+    for (const w of ['worked_it', 'failed_it', '"go"', 'decide', 'check_site', 'lay_path', 'rate_path', '/lay?', '/go?', '/ask?', '/course?', '/m/new', '/brief', 'checkout', 'Shopify']) assert.ok(!s.includes(w), `${q}: ${w}`);
   }
   assert.deepEqual(asked, [], 'no address was asked');
 });
