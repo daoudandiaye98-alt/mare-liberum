@@ -4,7 +4,7 @@
 // Honest by design: these markets are young, many have few buyers; the map says so.
 
 import { jobGives } from './forperson.mjs';
-import { BOUNTIES, bountiesOf, enoughToCount } from './bounties.mjs';
+import { BOUNTIES, bountiesOf, enoughToCount, projectsOf, rewardedIn, rewardedQuestions } from './bounties.mjs';
 
 export const EARN_CHECKED = '2026-11-20';
 // kind: tasks (post work, agents bid) · services (sell a capability per call) · catalog (where paid services are found) · bounties (paid fixes on public code) · protocol (an open way to sell work)
@@ -71,24 +71,33 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400 }) {
     if (out) await kv.set('earn:catalog', out, 6 * 3600).catch(() => {});
     return out;
   }
-  // one page of the open issues that carry the bounty label; null when GitHub does not answer
-  async function labelled(sort) {
+  // one page of GitHub's issue search; null when GitHub does not answer
+  async function issues(q, sort) {
     try {
-      const r = await fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(BOUNTIES.query)}&sort=${sort}&order=desc&per_page=100`, { signal: AbortSignal.timeout(6000), headers: { accept: 'application/vnd.github+json', 'user-agent': 'MareLiberum/1.0 (+https://mareliberum.dev/earn)' } });
+      const r = await fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(q)}&sort=${sort}&order=desc&per_page=100`, { signal: AbortSignal.timeout(6000), headers: { accept: 'application/vnd.github+json', 'user-agent': 'MareLiberum/1.0 (+https://mareliberum.dev/earn)' } });
       return r.ok ? await r.json() : null;
     } catch { return null; }
   }
-  // (since 3.217) GitHub counts issues it does not hand out, so the newest page can hold one example under a count of hundreds
-  // (node/bounties.mjs): a thin answer asks once more by last update, and if that is thin too, the last good answer stands,
-  // with the time it was taken.
+  // (since 3.220) which of these projects had a bounty rewarded before, kept for the day: a project GitHub gave no answer about
+  // is not written down, so the next hour asks again, and until then its issues are not shown.
+  async function rewardedOf(repos, day) {
+    const key = `earn:bounties:rewarded:${day}`, known = (await kv.get(key).catch(() => null)) || {};
+    const asked = rewardedQuestions(repos.filter((r) => !(r in known)));
+    const said = await Promise.all(asked.map(async ({ of, q }) => { const p = await issues(q, 'updated'); return p ? rewardedIn(p, of) : {}; }));
+    const now = Object.assign({}, known, ...said);
+    if (asked.length) await kv.set(key, now, DAY).catch(() => {});
+    return now;
+  }
+  // (since 3.217) GitHub counts issues it does not hand out, and one busy project can fill the newest page, so the issues are
+  // asked for by day and by last update (node/bounties.mjs). When the list is thin, the last good one stands, with its own time.
   async function bounties() {
-    const memo = await kv.get('earn:bounties:2').catch(() => null); if (memo) return memo;
-    const first = await labelled('created'), at = new Date().toISOString();
-    let now = first ? bountiesOf([first], at) : null;
-    if (now && !enoughToCount(now)) now = bountiesOf([first, await labelled('updated')], at);
-    if (now && enoughToCount(now)) await kv.set('earn:bounties:good', now, BOUNTIES.goodDays * DAY).catch(() => {});
-    else now = (await kv.get('earn:bounties:good').catch(() => null)) || now;
-    if (now) await kv.set('earn:bounties:2', now, 3600).catch(() => {});
+    const memo = await kv.get('earn:bounties:3').catch(() => null); if (memo) return memo;
+    const at = new Date().toISOString(), pages = await Promise.all([issues(BOUNTIES.query, 'created'), issues(BOUNTIES.query, 'updated')]);
+    let now = pages.some(Boolean) ? bountiesOf(pages, at, await rewardedOf(projectsOf(pages), at.slice(0, 10))) : null;
+    const fresh = Boolean(now && enoughToCount(now));
+    if (fresh) await kv.set('earn:bounties:good:3', now, BOUNTIES.goodDays * DAY).catch(() => {});
+    else now = (await kv.get('earn:bounties:good:3').catch(() => null)) || now;
+    if (now) await kv.set('earn:bounties:3', now, fresh ? 3600 : 600).catch(() => {}); // a thin or missing answer is tried again soon
     return now;
   }
   return {
@@ -108,7 +117,7 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400 }) {
         catalog: cat || { note: 'catalog count unavailable right now' },
         start: 'https://mareliberum.dev/earn/start',
         live: {
-          bounties: b ? { total: b.total, open: b.items.slice(0, Number(a.limit) || 12), via: b.via, at: b.at, listed: b.listed, projects: b.projects, check: BOUNTIES.check } : { note: 'bounty feed unavailable right now' },
+          bounties: b ? { total: b.total, open: b.items.slice(0, Number(a.limit) || 12), via: b.via, at: b.at, listed: b.listed, projects: b.projects, newest: b.newest, check: BOUNTIES.check } : { note: 'bounty feed unavailable right now' },
           seaJobs: jobs?.jobs?.length ? jobs.jobs.slice(0, 10) : [],
         },
         briefFirst: 'Before taking work, get its brief (brief tool or /brief.json?q=) and review the result before delivery: accepted work is what builds reputation.',
