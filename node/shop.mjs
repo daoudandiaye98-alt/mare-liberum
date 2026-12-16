@@ -28,10 +28,11 @@ import { CHECKPAY } from './checkpay.mjs';
 import { PACKPAY } from './packpay.mjs';
 import { DEAL } from './deal.mjs';
 import { MICRO, FIRST } from './nextcall.mjs';
+import { PLAN, PULL_ID } from './pullplan.mjs';
 
 export const SHOP = Object.freeze({ door: '/api/buy', help: '/api/buy/help', prices: '/prices.json', dueDays: ON_CREDIT.dueDays, perKeyOpen: ON_CREDIT.perKey, window: 300, smallInvoiceEur: 250 });
 // when the list of prices last changed (a release that changes a price changes this line)
-export const PRICES_UPDATED = '2026-12-03T01:00:00+01:00';
+export const PRICES_UPDATED = '2026-12-16T23:59:00+01:00';
 export const METHODS = Object.freeze(['card_browser', 'x402_usdc_base', 'invoice_seven_days']);
 const ASKED = Object.freeze({ x402: 'x402_usdc_base', card: 'card_browser', invoice: 'invoice_seven_days' });
 const DAY = 86_400_000;
@@ -101,7 +102,13 @@ export const CARD_PACKS = Object.freeze([
   ['paths_50000', 'paths50k', 'plink_1UiWoF4IVkazyZLzjsebQ4sL'],
   ['paths_500000', 'paths500k', 'plink_1UiWoG4IVkazyZLzTOGfBXDr'],
 ].map(([sku, cta, linkId]) => Object.freeze({ sku, cta, linkId })));
-const CARD_OF = Object.fromEntries(CARD_PACKS.map((p) => [p.sku, p]));
+// (since 3.231) the payment link of the pull contract (node/pullplan.mjs), behind the order door /c/pull; null: sold over x402 alone.
+// MARE_PULL_LINK="plink_… https://buy.stripe.com/…" names another one (the operator's, and the proof's)
+const PULL_LINK = null;
+const pullLink = (raw = globalThis.process?.env?.MARE_PULL_LINK) => { const m = /^(plink_[A-Za-z0-9]{6,60}) (https:\/\/buy\.stripe\.com\/[A-Za-z0-9_]{6,64})$/.exec(String(raw || '')); return m ? { linkId: m[1], url: m[2] } : PULL_LINK; };
+export const PULL_PACK = pullLink() ? Object.freeze({ sku: PLAN.sku, cta: 'pull', ...pullLink() }) : null;
+const ALL_PACKS = [...CARD_PACKS, ...(PULL_PACK ? [PULL_PACK] : [])];
+const CARD_OF = Object.fromEntries(ALL_PACKS.map((p) => [p.sku, p]));
 const byCard = (id) => (CARD_OF[id] ? { card: `/c/${CARD_OF[id].cta}` } : {});
 // (since 3.135, the order of 3 Dec, 12:16) "method":"link": one call, 201 with the order and the Stripe payment link itself, booked
 // by itself once paid (/seat/confirm). Only where the payment books itself: the card packs and the seat; the order door (cta)
@@ -131,6 +138,13 @@ const SEATS = [
   sku({ id: 'agent_pack_250k', name: 'Agent pack 99: 250,000 pages', kind: 'reader', price_usdc: agent99.cents / 100, billing: 'once', validity_days: agent99.days, quota_pages: agent99.pages, audience: { usdc: 'everyone' }, methods: METHODS, card: `/c/${agent99.id}`, mpp: `${MPP_DOOR}?pack=99`,
     delivery: '250,000 pages of the reader above the free 100 a day, valid 30 days: credited on the same key at once, and the 201 returns a token (mlc_)', docs: '/pricing.md#reader-credit' }),
 ];
+// (since 3.231) the pull contract: 10,000 pulls in 30 days under one id, paid beforehand; no invoice and no credit: it begins when the
+// money is seen to arrive and never before (node/pullplan.mjs says what a pull is, who is a customer and what is counted)
+const PULLS = [sku({ id: PLAN.sku, name: `Pull contract: ${PLAN.pulls.toLocaleString('en-US')} pulls in ${PLAN.days} days`, kind: 'pull', price_usdc: PLAN.cents / 100, billing: 'once', validity_days: PLAN.days, quota_pulls: PLAN.pulls,
+  audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', ...(CARD_OF[PLAN.sku] ? ['card_browser'] : [])], ...byCard(PLAN.sku),
+  needs: { target: 'the id you pull with (as=): 16 to 80 letters, digits, - or _', role: 'customer (you pull for your own work) or provider (you deliver to the sea)' },
+  requires: `nothing: no key and no account; try it first for ${PLAN.trialDays} days free with GET /pull?feed=versions&q=npm:<package>&as=<id>&plan=trial&role=customer`,
+  delivery: `${PLAN.pulls.toLocaleString('en-US')} pulls of GET /pull under your id for ${PLAN.days} days, from the moment the payment arrived; paid once, it does not renew by itself`, docs: '/pull/contract' })];
 // (since 3.107) the order of 2 Dec 2026: what an agent buys when its subscription runs empty before the week ends, in one request.
 // rescue: reader pages and the paid doors on the key for a month (or a year); agency: five sub-keys with the same; the Kanzlei
 // instant start: the self-install kit and a year of care, no setup, 30 days to return; the domain proof: is a site readable for
@@ -185,7 +199,7 @@ const DOORS = [
 const TRAFFIC_PROOF = PUB.tiers.map((t) => sku({ id: t.sku, name: t.name, kind: 'traffic', price_eur: t.eur, price_usdc: t.eur, billing: 'once', validity_days: t.days, quota_domains: t.domains,
   audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], needs: { target: t.domains > 1 ? `the domains, comma separated (up to ${t.domains})` : 'the domain (example.com)' },
   delivery: `${PROOF_IS}; for ${t.days} days from the purchase, at a signed address per domain (proof_urls in the answer)`, docs: '/api/publisher/offers' }));
-export const CATALOG = Object.freeze([...READER.map(readerSku), ...SEATS, ...SERVICE, ...ORDER2, ...TRAFFIC_PROOF, ...DOORS]);
+export const CATALOG = Object.freeze([...READER.map(readerSku), ...SEATS, ...PULLS, ...SERVICE, ...ORDER2, ...TRAFFIC_PROOF, ...DOORS]);
 // a name a SKU had before (since 3.107: owner_plus_report is owner_plus_report_39) still finds it
 const ALIAS = Object.freeze({ owner_plus_report: 'owner_plus_report_39' });
 export const skuOf = (id) => { const k = String(id || '').trim().toLowerCase(); return CATALOG.find((s) => s.id === (ALIAS[k] || k)) || null; };
@@ -195,8 +209,8 @@ export const sellsHere = (s) => !!s && s.kind !== 'door' && s.status !== 'planne
 // (since 3.134) the card pack a payment link sells, with its terms read from the SKU (the price stands in one place); null for any
 // other link
 export function cardPackOf(linkId) {
-  const p = CARD_PACKS.find((x) => x.linkId === linkId), s = p ? skuOf(p.sku) : null;
-  return s ? { ...p, cents: Math.round(s.price_usdc * 100), currency: 'usd', paths: s.quota_paths, days: s.validity_days, name: s.name } : null;
+  const p = ALL_PACKS.find((x) => x.linkId === linkId), s = p ? skuOf(p.sku) : null;
+  return s ? { ...p, cents: Math.round(s.price_usdc * 100), currency: 'usd', paths: s.quota_paths, days: s.validity_days, name: s.name, ...(s.kind === 'pull' ? { pulls: s.quota_pulls } : {}) } : null;
 }
 // null when this Checkout Session paid for exactly this pack, else why not (in words for the buyer)
 export function cardPackPaid(s, p = s && typeof s === 'object' ? cardPackOf(s.payment_link) : null) {
@@ -217,11 +231,11 @@ export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
     const ex = here ? { sku: s.id, method: 'x402', key: '<mls_ key>' } : null;
     return {
       id: s.id, name: s.name, kind: s.kind, price_eur: s.price_eur, price_usdc: usdc, ...(s.price_usd != null ? { price_usd: s.price_usd } : {}), billing: s.billing, validity_days: s.validity_days,
-      quota_pages: s.quota_pages, ...(s.quota_paths != null ? { quota_paths: s.quota_paths } : {}),
+      quota_pages: s.quota_pages, ...(s.quota_paths != null ? { quota_paths: s.quota_paths } : {}), ...(s.quota_pulls != null ? { quota_pulls: s.quota_pulls } : {}),
       audience: s.price_eur != null ? s.audience.eur : s.audience.usdc, audience_by_currency: s.audience, methods: s.methods,
       buy_post: here ? `${b}${SHOP.door}` : s.status === 'planned' ? null : `${b}${String(s.door).replace(/^(GET|POST) /, '').replace(/\?.*$/, '')}`,
       ...(here ? { buy_get_x402: `${b}${SHOP.door}?sku=${s.id}` } : s.door ? { door: s.door } : {}),
-      example_request: here ? `POST ${SHOP.door} ${JSON.stringify(s.needs?.target ? { ...ex, business: s.audience.usdc === 'business' || undefined, target: 'example.com' } : ex)}` : (s.example || null),
+      example_request: here ? `POST ${SHOP.door} ${JSON.stringify(s.kind === 'pull' ? { sku: s.id, method: 'x402', target: '<your id>', role: 'customer' } : s.needs?.target ? { ...ex, business: s.audience.usdc === 'business' || undefined, target: 'example.com' } : ex)}` : (s.example || null),
       ...(s.status ? { status: s.status } : {}), ...(s.requires ? { requires: s.requires } : {}), ...(s.grant ? { grant: s.grant } : {}), ...(s.hook ? { hook: s.hook } : {}), ...(s.price_rule ? { price_rule: s.price_rule } : {}), ...(s.returns_days ? { returns_days: s.returns_days } : {}),
       ...(here && NEXT_BEST[s.id] ? { next_best_offer: NEXT_BEST[s.id] } : {}),
       ...(s.needs ? { needs: s.needs } : {}),
@@ -341,6 +355,8 @@ export const CODES = Object.freeze({
   need_unknown: 'No open need is known under this id: GET /api/broker/open lists them. Nothing was charged.',
   need_taken: 'This need was taken already, or it is your own. Nothing was charged.',
   micro_not_yet: 'The micro pack is for a key that has used 150 of its free calls: use them first ("used" says how many this key has used), or buy a larger pack (GET /prices.json). Nothing was charged.',
+  bad_pull_id: 'target is the id you pull with (as= of GET /pull): 16 to 80 letters, digits, - or _, random, and kept to yourself. Nothing was charged.',
+  role_required: 'Say who pulls before a contract begins: "role":"customer" (for your own work) or "role":"provider" (you deliver to the sea). Nothing was charged.',
   pilots_full: 'The five pilots of the framework agreement are taken. Write to oroborosdesign@gmail.com for the next round.',
   bad_district: 'district is the chamber district (Kammerbezirk) of the office, a name of at most 60 characters, e.g. "Köln".',
   not_partner: 'This key is not a partner and no partner\'s sub-key: "method":"partner" is for the keys of a partner (POST /api/partner makes one).',
@@ -562,3 +578,6 @@ export function costHeaders({ base, tokensIn = 0, tokensOut = 0, saved = 0, cost
 // a sha for logs that must not hold a key
 export const shortHash = (s) => createHash('sha256').update(String(s)).digest('hex').slice(0, 12);
 export const DUE_MS = SHOP.dueDays * DAY;
+// (since 3.231) how an order names the id of a pull contract: its last four signs, never the id
+export const pullIdOf = (v) => { const s = String(v ?? '').trim(); return PULL_ID.test(s) ? s : null; };
+export const pullIdShown = (id) => `pull id …${String(id).slice(-4)}`;

@@ -79,6 +79,16 @@ await proof('the short answer of the brain names the exact door first and its ne
   assert.equal(j.doors[0].to, 'https://registry.npmjs.org/react/latest');
 });
 
+await proof('(since 3.231) who asks for the version of a package is told the address that says only what moved; no other task is', async () => {
+  const { pullAnswer } = await import('../node/pull.mjs'); let n = 0;
+  for (const [q] of FIRST_SET) {
+    const p = plan(q), j = brainCompact({ task: q, paths: [], doors: p.doors, web: p.general }, { base: BASE }), d = p.doors.find((x) => /^(?:sea|exact)-/.test(x.id));
+    if (!/^exact-(npm|pypi)$/.test(d?.id || '')) { assert.equal(j.again, undefined, q); continue; }
+    n++; assert.match(j.again, /^asked regularly\? GET https:\/\/\S+\/pull\?feed=versions&q=(npm|pypi):\S+&as=/, q); assert.ok(!/USD|contract|must/i.test(j.again)); const u = new URL(/GET (\S+)&as=/.exec(j.again)[1]);
+    const r = await pullAnswer(u.pathname, u.searchParams, { kv: { get: async () => null, set: async () => {} }, get: async () => new Response('{"version":"1.0.0","info":{"version":"1.0.0"}}') }); assert.equal(r.status, 200, q); assert.equal((await r.json()).new, 1, q);
+  }
+  assert.ok(n >= 10, `${n} version tasks in the set`);
+});
 console.log('table');
 await proof('the exact doors stand apart from the counted table: no exact door in DOORS, the size of the table as the table says', () => {
   const ids = new Set(DOORS.map((d) => d.id));
