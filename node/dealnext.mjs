@@ -31,16 +31,19 @@ const stores = (n) => `${n} other store${n === 1 ? '' : 's'}`;
 
 // What the comparison found, in one sentence, by the word of the verdict.
 function foundOf(r, price, cur) {
-  const n = Number(r?.compared?.stores) || 0, best = r?.cheapest || {}, word = r?.verdict?.word;
+  const n = Number(r?.compared?.stores) || 0, word = r?.verdict?.word, doubt = r?.cheapest_with_caution || null, best = doubt || r?.cheapest || {};
   if (word === 'no-comparison') return 'No other store with the same item was found, so this price could not be compared.';
   if (word === 'lowest-found') return `That is the lowest price found; ${stores(n)} with the same item ${n === 1 ? 'was' : 'were'} compared.`;
   if (!positive(best.price) || best.where !== 'another store') return '';
   // an offer far below the others is not told as the lowest price: the cheapest one without a caution is, when it is cheaper
   const sound = (Array.isArray(r.elsewhere) ? r.elsewhere : []).filter((o) => o && !o.caution && positive(o.price) && o.currency === best.currency).sort((a, b) => a.price - b.price)[0] || null;
-  const pick = best.caution ? sound : best, warn = best.caution ? ` One offer, ${money(best.price, best.currency)} at ${plain(best.store, DEAL_NEXT.maxStore)}, is far below the others; such prices often come from resellers or fake shops.` : '';
+  // (since 3.223) a chain of shops with one far too low price is told as more than one offer
+  const many = (Array.isArray(r.elsewhere) ? r.elsewhere : []).filter((o) => o?.caution).length > 1, low = `${money(best.price, best.currency)} at ${plain(best.store, DEAL_NEXT.maxStore)}`;
+  const pick = doubt ? sound : best, warn = doubt ? ` ${many ? `Some offers, the lowest ${low}, are` : `One offer, ${low}, is`} far below the others; such prices often come from resellers or fake shops.` : '';
   if (!pick) return warn.trim();
   const at = `${money(pick.price, pick.currency)} at ${plain(pick.store, DEAL_NEXT.maxStore)}`;
   if (price != null && pick.currency === cur && pick.price >= price) return `No other store without a caution was cheaper (${stores(n)} compared).${warn}`;
+  if (price == null && n === 1) return `One offer was found, ${at}; there was no other price to compare it with, so look at the store before paying.`;
   return `The lowest price found for the same item is ${at} (${stores(n)} compared).${warn}`;
 }
 
