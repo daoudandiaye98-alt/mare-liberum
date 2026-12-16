@@ -121,6 +121,22 @@ await proof('an offer far below the others is said with its caution and never as
   const l = dealLineFields(r, { day: DAY }).for_your_person; assert.ok(l.includes('No other store without a caution was cheaper (2 other stores compared). One offer, 5 USD at X,'), l); assert.ok(!l.includes('lowest price found'), l);
   const chain = dealLineFields({ ...r, elsewhere: [...r.elsewhere, { store: 'Z', price: 5, currency: 'USD', caution: 'far below' }] }, { day: DAY }).for_your_person; assert.ok(chain.includes(' Some offers, the lowest 5 USD at X, are far below the others;') && !chain.includes('One offer'), chain);
 });
+await proof('a chain of doubtful shops that fills the short list does not hide the lowest offer without a caution (since 3.225)', async () => {
+  const bad = ['A', 'B', 'C', 'D', 'E'].map((store) => ({ store, price: 43.02, currency: 'USD', caution: 'far below' }));
+  const r = { found: true, q: 'Dyson V8', verdict: { word: 'offers-found' }, compared: { stores: 8 }, cheapest: { where: 'another store', store: 'Absolute', price: 160, currency: 'USD' }, cheapest_with_caution: { where: 'another store', ...bad[0] }, elsewhere: bad };
+  const l = dealLineFields(r, { day: DAY }).for_your_person; assert.ok(l.includes('The lowest price found for the same item is 160 USD at Absolute (8 other stores compared). Some offers, the lowest 43.02 USD at A, are far below'), l);
+});
+await proof('the country the check chose from the currency is said in every sentence that compares; without one nothing is said (since 3.225)', async () => {
+  const at = { compared_for: { country: 'DE', name: 'Germany', currency: 'EUR' } }, p = { found: true, product: { name: 'Cap', price: 40, currency: 'EUR' }, page: { host: 'a.dev' } }, other = (price) => ({ where: 'another store', store: 'X', price, currency: 'EUR' });
+  const cases = [
+    [{ ...p, verdict: { word: 'no-comparison' } }, 'No other store with the same item was found for buyers in Germany, so this price could not be compared.'],
+    [{ ...p, verdict: { word: 'lowest-found' }, compared: { stores: 2 } }, '2 other stores with the same item were compared for buyers in Germany.'],
+    [{ ...p, verdict: { word: 'cheaper-elsewhere' }, compared: { stores: 2 }, cheapest: other(30), elsewhere: [other(30)] }, 'is 30 EUR at X (2 other stores compared for buyers in Germany).'],
+    [{ ...p, verdict: { word: 'cheaper-elsewhere' }, compared: { stores: 2 }, cheapest: { where: 'this page', price: 40, currency: 'EUR' }, cheapest_with_caution: { ...other(5), caution: 'far below' }, elsewhere: [{ ...other(5), caution: 'far below' }, other(45)] }, 'No other store without a caution was cheaper (2 other stores compared for buyers in Germany).'],
+    [{ found: true, q: 'Cap', verdict: { word: 'offers-found' }, compared: { stores: 1 }, cheapest: other(30), elsewhere: [other(30)] }, 'One offer was found for buyers in Germany, 30 EUR at X;'],
+  ];
+  for (const [r, says] of cases) { const l = dealLineFields({ ...r, ...at }, { day: DAY }).for_your_person; assert.ok(l.includes(says), l); assert.ok(!dealLineFields(r, { day: DAY }).for_your_person.includes('buyers'), 'no country, no word'); }
+});
 await proof('by name only: the lowest offer; a caution about the store is in the line; out of stock and "from" are said', async () => {
   const j = await check('/deal?q=classic+baseball+cap&currency=USD'); assert.equal(j.verdict.word, 'offers-found');
   assert.equal(j.for_your_person, `${OPEN}classic baseball cap. The lowest price found for the same item is 30 USD at First Shop (2 other stores compared).${END}`);
@@ -190,6 +206,8 @@ if (!process.argv.includes('--no-controls')) {
   const CONTROLS = [
     ['an offer under a caution told as the lowest price', 'node/dealnext.mjs', 'const pick = doubt ? sound : best', 'const pick = best'],
     ['a dearer store told as the lowest price', 'node/dealnext.mjs', '  if (price != null && pick.currency === cur && pick.price >= price) return', '  if (false) return'],
+    ['the lowest offer hidden by a chain that fills the list', 'node/dealnext.mjs', "doubt && r.cheapest?.where === 'another store' ? r.cheapest : ", ''],
+    ['the country not said', 'node/dealnext.mjs', "const to = r?.compared_for?.name ?", 'const to = false ?'],
     ['a chain told as one offer', 'node/dealnext.mjs', "filter((o) => o?.caution).length > 1", "filter((o) => o?.caution).length > 9"],
     ['one offer told as the lowest price', 'node/dealnext.mjs', '  if (price == null && n === 1) return', '  if (false) return'],
     ['the caution about the store left out', 'node/dealnext.mjs', '${found ? ` ${found}` : \'\'}${risk}', '${found ? ` ${found}` : \'\'}'],

@@ -42,7 +42,7 @@ globalThis.Date = Clock;
 const proof = async (name, fn) => { T0 += 60_000; try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
 const { DEAL } = await imp('deal.mjs');
-const { SEEN, canonical, canonOf, savingOf } = await imp('seen.mjs');
+const { SEEN, canonical, canonOf, savingOf, recordLead } = await imp('seen.mjs');
 
 // ------------------------------------------------------------------ the world: shops, the catalog, DNS, a facilitator
 const FAC = 'https://facilitator.deal-proof.dev', CATALOG = 'https://catalog.shopify.com/api/ucp/mcp';
@@ -246,6 +246,14 @@ await proof('the saving of a record is the lowest other offer without a caution;
   assert.equal(savingOf({ verdict: { word: 'cheaper-elsewhere' }, elsewhere: [{ caution: 'far below the median', below_page_pct: 40 }] }), null);
   assert.equal(savingOf({ verdict: { word: 'lowest-found' }, elsewhere: [{ below_page_pct: -3 }] }), null);
 });
+await proof('the first sentence of a record names the lowest offer without a caution first, and the doubtful one behind it (since 3.225)', async () => {
+  const o = (store, price, below_page_pct, caution) => ({ store, price, currency: 'USD', below_page_pct, ...(caution ? { caution } : {}) }), rec = (elsewhere) => ({ product: { name: 'Cap', price: 89, currency: 'USD' }, seen_at: '2026-12-16T12:00:00.000Z', elsewhere_found: elsewhere.length, verdict: { word: 'cheaper-elsewhere' }, elsewhere });
+  const both = recordLead(rec([o('Odd', 20, 77.5, 'far'), o('Good', 84, 5.6), o('Big', 92, -3.4)]));
+  assert.ok(both.includes(': the lowest without a caution is 84 USD at Good, 5.6 % below this page (caution: 20 USD at Odd stands far below the median of the others).'), both);
+  // no other offer below the page is without a caution: the doubtful one is the lowest there is, and its caution stands with it
+  const only = recordLead(rec([o('Odd', 20, 77.5, 'far'), o('Big', 92, -3.4)])); assert.ok(only.includes(': the lowest is 20 USD at Odd, 77.5 % below this page (caution: far below the median of the others; without such a gap 92 USD at Big).'), only);
+  assert.ok(recordLead(rec([o('Good', 84, 5.6)])).endsWith(': the lowest is 84 USD at Good, 5.6 % below this page.'));
+});
 let seaRec = null;
 await proof('/seen/quote.json counts the newest records: pages compared, cheaper elsewhere, median saving, list prices, apart for agents and the sea', async () => {
   shopPrice = '86.00'; const sea = await db.flow.deal({ url: 'https://shop.deal-proof.dev/products/trail-runner-3', base: BASE }, { ip: 'sea-book', who: 'the sea', whoKind: 'sea', book: true }); shopPrice = '89.00';
@@ -317,6 +325,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the links back to the sea before the heading', 'node/seen.mjs', '<body><main><h1>${esc(recordHeadline(rec))}</h1>', '<body><main>${NAV()}<h1>${esc(recordHeadline(rec))}</h1>'],
     ['the dive plan back before the heading of a record', 'node/skin.mjs', 'const PLAN_LATE = /^\\/(?:seen|buy|deal)(?:\\/|$)/;', 'const PLAN_LATE = /^$/;'],
     ['/seen without its count in the heading', 'node/seen.mjs', "const H = xs.length ? `Open price records: ${cheaper} of", "const H = !xs.length ? `Open price records: ${cheaper} of"],
+    ['the first sentence quoting the price warned of', 'node/seen.mjs', 'if (low.caution && plain && plain.price < p.price) return', 'if (false) return'],
     ['the saving taken from an offer flagged as far below the others', 'node/seen.mjs', 'find((x) => !x?.caution && Number.isFinite(x?.below_page_pct))', 'find((x) => Number.isFinite(x?.below_page_pct))'],
     ['the share of all records, not of the pages compared', 'node/seen.mjs', 'cheaper_share_pct: pct(cheaper.length, compared.length)', 'cheaper_share_pct: pct(cheaper.length, xs.length)'],
     ['the sea\'s own records counted as agents\' checks', 'node/seen.mjs', "agent: tallyOf(xs.filter((x) => x.by !== 'sea'))", 'agent: tallyOf(xs)'],

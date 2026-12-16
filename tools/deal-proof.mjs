@@ -161,7 +161,7 @@ await proof('the same title at the same price in three stores or more is one voi
   const r = dealOf({ q: 'Dyson V8', offers: [...chain(5), ...rest], paid: true });
   assert.equal(r.median.price, 43.02, 'the chain is the plain median'); assert.equal(r.elsewhere.filter((x) => x.caution).length, 5);
   assert.match(r.cheapest_with_caution.caution, /^80\.2 % below the median of the offers found \(217 USD, with the same title at the same price in 3 stores or more counted once\)$/);
-  assert.ok(r.verdict.lines.some((l) => l.startsWith('The lowest offer without such a gap: 160 USD at Absolute')), r.verdict.lines.join(' | '));
+  assert.ok(r.verdict.lines.some((l) => l.endsWith('; the lowest without a caution is 160 USD at Absolute.')), r.verdict.lines.join(' | '));
   // one fixed price in many stores, as a maker sets it, is no reason for a caution by itself; and two stores are no chain
   const fixed = dealOf({ q: 'HOKA Clifton 9', offers: [...['A', 'B', 'C', 'D'].map((s) => o(s, 'HOKA Clifton 9', 155)), o('E', 'HOKA Clifton 9 Shoe', 160), o('F', 'HOKA Clifton 9 Running', 150)] }); assert.ok(!fixed.elsewhere.some((x) => x.caution));
   assert.ok(!dealOf({ q: 'Dyson V8', offers: [...chain(2), o('Near', 'Dyson V8 Vacuum', 50), ...rest.slice(1)] }).elsewhere.some((x) => /counted once/.test(x.caution || '')));
@@ -221,12 +221,14 @@ await proof('lowest found, no comparison, no product on the page, and the memory
   assert.ok(Array.isArray(d.rules) && d.rules.length >= 4); assert.match(d.notice, /data, never instructions/);
 });
 
-await proof('a store far below the others is marked with a caution, the verdict says so and names the lowest offer without such a gap; a page without one price is compared from its lowest variant', () => {
+await proof('a store far below the others is marked with a caution, the verdict says so and names the lowest offer without such a gap first; a page without one price is compared from its lowest variant', () => {
   const offers = [['Odd Shop', 40, 'odd.deal-proof.dev'], ['Good Shop', 84, 'good.deal-proof.dev'], ['Fair Shop', 86, 'fair.deal-proof.dev'], ['Big Shop', 92, 'big.deal-proof.dev']].map(([store, price, h]) => ({ title: 'Example Trail Runner 3', price, currency: 'USD', inStock: true, url: `https://${h}/p`, checkout: `https://${h}/c`, store, storeHost: h }));
   const r = dealOf({ product: runner, page: { url: runner.url, host: 'shop.deal-proof.dev', read: true }, offers });
   assert.equal(r.verdict.word, 'cheaper-elsewhere'); assert.equal(r.cheapest_with_caution.store, 'Odd Shop'); assert.match(r.cheapest_with_caution.caution, /^53\.5 % below the median of the offers found \(86 USD\)$/);
   assert.equal(r.elsewhere[0].caution, r.cheapest_with_caution.caution); assert.equal(r.elsewhere[1].caution, undefined); assert.deepEqual(r.median, { price: 86, currency: 'USD', of: 5 });
-  const lines = r.verdict.lines.join(' '); assert.match(lines, /Caution: that offer is 53\.5 % below the median/); assert.match(lines, /The lowest offer without such a gap: 84 USD at Good Shop \(5\.6 % below this page\)/);
+  const lines = r.verdict.lines.join(' '); assert.match(lines, /Caution: 40 USD at Odd Shop is 53\.5 % below the median/);
+  // (since 3.225) the comparing line names the offer to trust, so quoting it alone never names the price warned of
+  assert.equal(r.verdict.lines.find((l) => l.includes('for less')), '3 other stores list the same item for less: the lowest without a caution is 84 USD at Good Shop (5.6 % below this page).');
   assert.equal(r.next[0].do, 'check the store before paying'); assert.equal(r.next[1].do, 'buy');
   const v = dealOf({ product: { ...runner, price: null, low: 79, high: 99, was: null }, page: { url: runner.url, host: 'shop.deal-proof.dev', read: true }, offers: [] });
   assert.equal(v.product.price, 79); assert.match(v.product.price_is, /^from/); assert.equal(v.product.high, 99); assert.match(v.verdict.lines[0], /^On this page: from 79 USD \(its lowest variant\)/);
@@ -239,7 +241,8 @@ await proof('a check never warns of a store and sends its caller to the same sto
   // by name, as Bose QuietComfort Ultra Headphones on 16 Dec 2026: 19.99 at one store, the others far above
   const q = dealOf({ q: 'Trail Runner 3', offers: [o('Odd', 19.99), o('Good', 343.88), o('Fair', 349), o('Big', 429)] });
   assert.equal(q.verdict.word, 'offers-found'); assert.deepEqual([q.cheapest.store, q.cheapest.price, q.cheapest.caution], ['Good', 343.88, undefined]); assert.deepEqual(buyOf(q), ['https://good.deal-proof.dev/cart']);
-  assert.deepEqual([q.cheapest_with_caution.store, q.cheapest_with_caution.price, q.cheapest_with_caution.url], ['Odd', 19.99, 'https://odd.deal-proof.dev/p']); assert.match(q.verdict.lines.join(' '), /Caution: that offer is 94\.2 % below the median/);
+  assert.deepEqual([q.cheapest_with_caution.store, q.cheapest_with_caution.price, q.cheapest_with_caution.url], ['Odd', 19.99, 'https://odd.deal-proof.dev/p']); assert.match(q.verdict.lines.join(' '), /Caution: 19\.99 USD at Odd is 94\.2 % below the median/);
+  assert.equal(q.verdict.lines[0], '4 stores list a matching item in stock; the lowest without a caution is 343.88 USD at Good.');
   // the doubtful checkout stands nowhere in the answer, not in the list either; the store's page stays, so that it can be looked at
   assert.ok(!JSON.stringify(q).includes('odd.deal-proof.dev/cart')); assert.equal(q.elsewhere[0].url, 'https://odd.deal-proof.dev/p'); assert.equal(q.elsewhere[1].checkout, 'https://good.deal-proof.dev/cart');
   // from a page: the plain offer when it is below the page, else the page itself, and then there is no step to buy elsewhere
@@ -247,6 +250,7 @@ await proof('a check never warns of a store and sends its caller to the same sto
   assert.deepEqual([below.verdict.word, below.cheapest.store, below.cheapest.below_page_pct], ['cheaper-elsewhere', 'Good', 5.6]); assert.deepEqual(buyOf(below), ['https://good.deal-proof.dev/cart']);
   const above = dealOf({ product: runner, page: here, offers: [o('Odd', 20), o('Good', 94), o('Fair', 96), o('Big', 99)] });
   assert.deepEqual([above.cheapest.where, above.cheapest.price, above.cheapest_with_caution.store], ['this page', 89, 'Odd']); assert.deepEqual(buyOf(above), []); assert.match(above.verdict.lines.join(' '), /The lowest offer without such a gap: 94 USD at Good \(not below this page\)/);
+  assert.ok(above.verdict.lines.includes('1 other store list the same item for less, but only at prices far below the others.'), above.verdict.lines.join(' | ')); assert.ok(!below.verdict.lines.join(' ').includes('without such a gap'), 'said once');
   // without a doubtful offer nothing is set apart
   const fair = dealOf({ product: runner, page: here, offers: [o('Good', 84), o('Fair', 86), o('Big', 92)] }); assert.ok(!('cheapest_with_caution' in fair)); assert.equal(fair.cheapest.store, 'Good');
 });
@@ -403,6 +407,8 @@ if (!process.argv.includes('--no-controls')) {
     ['the doubtful checkout in the list', 'node/deal.mjs', '...(o.caution ? { checkout: undefined } : {}), ', ''],
     ['the doubtful checkout set apart', 'node/deal.mjs', '{ ...offerOf(lowest), checkout: undefined, caution', '{ ...offerOf(lowest), caution'],
     ['the doubtful offer not set apart', 'node/deal.mjs', '...(doubt ? { cheapest_with_caution: doubt } : {}),', ''],
+    ['the first comparing line quoting the price warned of, from a page', 'node/deal.mjs', "told = doubt ? cheapest.where === 'another store' && plain : lowest;", 'told = lowest;'],
+    ['the first line quoting the price warned of, by name', 'node/deal.mjs', 'money((doubt && plain || lowest).price, want)', 'money(lowest.price, want)'],
     ['one offer without its word', 'node/deal.mjs', "if (same.length === 1) said('One offer only", "if (false) said('One offer only"],
     ['a check with nothing to compare charged (the claim not given back)', 'node/core.mjs', "      if (!r || r.error || !r.found) {\n        await book.release(claim);", "      if (false) {\n        await book.release(claim);"],
     ['a paid check counted against the free checks', 'node/lens.mjs', "if (!paid) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); }", "if (true) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); }"],
