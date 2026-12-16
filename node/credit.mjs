@@ -177,6 +177,9 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
       if (minted && sale?.id && claim?.chain) { await loadOpen(); open.list.push({ sale: sale.id, at: rec.at, ...claim.chain }); await keepOpen(); }
       return { token, pages: rec.pages, left: rec.revoked ? 0 : rec.left, until: rec.until, ...(rec.due ? { due: rec.due } : {}), ...(own ? { minted } : {}) };
     },
+    // (since 3.231) a purchase of another kind (a pull contract, node/pullplan.mjs) waits for the same word of the chain: its sale stands
+    // in the same open list, and the till's books tell whoever listens what became of it
+    async hold(id, claim) { if (!id || !claim?.chain) return false; await loadOpen(); if (!open.list.some((e) => e.sale === id)) { open.list.push({ sale: id, at: new Date(now()).toISOString(), ...claim.chain }); await keepOpen(); } return true; },
     // the settlement answered: settled (the sale is closed, the credit stays)
     landed(id) { return closeOpen(id); },
     // one page, where the free limit refuses: { ok, left, until } or { ok: false, why }

@@ -30,6 +30,12 @@ export function readAnswer(r, { when = new Date().toISOString() } = {}) {
 }
 
 // ---------------------------------------------------------------- the brain, short
+// (since 3.231, K1a of the council) who asks for the version of a package will most likely ask again: the one address that says only
+// what moved. A pointer, no order and no price; it is the first thing to go when the answer would be too long
+export function againOf(door, base) {
+  const m = { 'exact-npm': /^https:\/\/registry\.npmjs\.org\/((?:@[\w.-]+\/)?[\w.-]+)\/latest$/, 'exact-pypi': /^https:\/\/pypi\.org\/pypi\/([\w.-]+)\/json$/ }[door?.id]?.exec(decodeURIComponent(String(target(door?.to || '') || '')));
+  return m ? `asked regularly? GET ${base}/pull?feed=versions&q=${door.id === 'exact-npm' ? 'npm' : 'pypi'}:${m[1]}&as=<a random id of 16 or more letters and digits you keep>&fmt=line says only what moved, else NO_REPLY; free` : undefined;
+}
 export const COMPACT = { paths: 3, doors: 2, title: 80 };
 const confirmed = (p) => ((p.worked || 0) >= 1 && (p.worked || 0) > (p.failed || 0)) || p.checked?.verdict === 'pay';
 const reasonOf = (p) => {
@@ -66,9 +72,10 @@ export function brainCompact(r, { base }) {
   // (since 3.171) the sea's own door for this kind of task (its index, its reader, its decision, its atlas) goes before a pathway
   // no agent confirmed: an unconfirmed walk to a general search page is a weaker first step than the sea's own answer
   const own = (r.doors || []).find((d) => /^(?:sea|exact)-/.test(String(d?.id || '')) && (d.go || d.to));
+  const again = own ? againOf(own, b) : undefined, fit = (o) => { const x = fitBudget(again ? { ...o, again } : o); if (again && (x.doors?.length !== o.doors?.length || x.paths?.length !== o.paths?.length || x.full !== o.full)) return fitBudget(o); return x; };
   if (paths.length && (sure.length || !own)) {
     const first = pick[0];
-    return fitBudget({ task: q, paths, next: `Read ${b}/go/${first.id}?read=1 (the page as Markdown, a fraction of its raw tokens; the walk is counted and makes the path stronger; ${b}/go/${first.id} opens the page itself). After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, roi: roiOf(first, b), full });
+    return fit({ task: q, paths, next: `Read ${b}/go/${first.id}?read=1 (the page as Markdown, a fraction of its raw tokens; the walk is counted and makes the path stronger; ${b}/go/${first.id} opens the page itself). After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, roi: roiOf(first, b), full });
   }
   // no pathway yet: the doors that answer this kind of task (public APIs and search links, filled with its words). An API
   // is called as it is (its address leads through the sea, like in the full answer); a search link has its go link
@@ -81,7 +88,7 @@ export function brainCompact(r, { base }) {
   // search at once instead of walking a detour (measured: 11 of 20 ordinary tasks stood there)
   if (ways.length && doors.every((d) => d.for === 'general')) return fitBudget({ task: q, paths: [], doors: ways,
     next: `No agent confirmed a pathway for this task yet, and no door here fits it exactly: use your own search now (the door above only looks the words up in an encyclopedia). When you found the place, lay it for the next agent: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`, full });
-  return fitBudget({ task: q, paths: [], doors: ways.length ? ways : undefined,
+  return fit({ task: q, paths: [], doors: ways.length ? ways : undefined,
     next: ways.length ? `No agent confirmed a pathway for this task yet: use the first door above; your walk with the task lays the path for the next agent. After use say how it went: ${b}/d/${d0.id}/worked or /failed.` : `No agent confirmed a pathway for this task yet. When you found the place, lay it: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`,
     full });
 }

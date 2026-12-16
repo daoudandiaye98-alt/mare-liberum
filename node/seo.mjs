@@ -436,6 +436,7 @@ export const OFFER = {
   paths2000: 'https://buy.stripe.com/cNi28k81OaRedNB8zres00I',       // 2,000 agent paths, 9 USD once, 30 days (plink_1UiWoE4IVkazyZLzl91czW99)
   paths50k: 'https://buy.stripe.com/6oU7sE95SgbyfVJ16Zes00J',        // 50,000 agent paths, 199 USD once, 90 days (plink_1UiWoF4IVkazyZLzjsebQ4sL)
   paths500k: 'https://buy.stripe.com/dRm3co3Ly2kI9xl9Dves00K',       // 500,000 agent paths, 1,499 USD once, 365 days (plink_1UiWoG4IVkazyZLzTOGfBXDr)
+  pull: 'https://buy.stripe.com/3cIaEQfug3oM5h58zres00M',            // (3.231) the pull contract, 99 USD once, 10,000 pulls, 30 days, for everyone (plink_1UnPkw4IVkazyZLzydTVVoIu; node/shop.mjs PULL_PACK)
   kutter: 'https://buy.stripe.com/bJeeV6fug3oMfVJaHzes00u',          // Kutter, 49 € once, 100,000 pages, 30 days (plink_1Ug6ai4IVkazyZLzsS3UkFKX)
   kutterjahr: 'https://buy.stripe.com/4gMeV66XK9NacJx2b3es00v',      // Kutter, one year, 490 € once, 1,200,000 pages, 365 days (plink_1Ug6aj4IVkazyZLz39fIvFiV)
   fregatte: 'https://buy.stripe.com/aFa5kwdm82kI9xl2b3es00w',        // Fregatte, 199 € once, 500,000 pages, 30 days (plink_1Ug6ak4IVkazyZLz8nNglOqX)
