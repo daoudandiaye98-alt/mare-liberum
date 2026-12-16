@@ -892,6 +892,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\nA buy answer to quote \(since 3\.155\)[^\n]*/g, '')
   // (and the one lowest price of a buy page, 3.219, proven by tools/buyline-proof.mjs: its line in llms.txt)
   .replace(/\nOne lowest price on a buy page \(since 3\.219\)[^\n]*/g, '')
+  // (and the words of a buy page, 3.223, proven by tools/buyline-proof.mjs: its line in llms.txt)
+  .replace(/\nThe words of a buy page \(since 3\.223\)[^\n]*/g, '')
   // (and the recipe for template builders of 3.154, proven by tools/recipes-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nA recipe for template builders \(since 3\.154\)[^\n]*/g, '')
   // (and the counted sales of 3.148, proven by tools/tillday-proof.mjs: their line in llms.txt; cut first)

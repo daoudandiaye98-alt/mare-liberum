@@ -159,7 +159,7 @@ export const DEAL_RULES = Object.freeze([
   'The page\'s price, list price and stock are what its own structured data states (schema.org Product, Shopify\'s product data); nothing is guessed, and a list price is the seller\'s own claim, not a market price.',
   `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, a refurbished or used one, a title that ends as a part such as a filter or a battery, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
   `Seen: the prices the page showed when agents checked it through the sea, newest first, at most ${DEAL.seen.max}, kept ${DEAL.seen.keepDays} days.`,
-  `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops. The same title at the same price in ${DEAL.alike} stores or more is also counted once, so that a chain of shops with one offer cannot become the median itself.`,
+  `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops. Such an offer carries no checkout link and is never cheapest nor the step to buy; the lowest of them stands apart as cheapest_with_caution. The same title at the same price in ${DEAL.alike} stores or more is also counted once, so that a chain of shops with one offer cannot become the median itself.`,
   'A page whose variants have different prices and names none is compared by its lowest variant price ("from").',
   'The verdict compares only these numbers. It is not advice. Mare Liberum never pays and never holds money; every link leads to the merchant itself.',
 ]);
@@ -190,7 +190,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const again = chains.flatMap((g) => g.slice(1)), once = again.length ? middle([...same.filter((o) => !again.includes(o)).map((o) => o.price), ...(price != null && cur === want ? [price] : [])].sort((x, y) => x - y)) : null;
   for (const o of same) if (!o.caution && once && o.price <= once * (1 - DEAL.caution / 100)) o.caution = `${pct(o.price, once)} % below the median of the offers found (${money(once, want)}, with the same title at the same price in ${DEAL.alike} stores or more counted once)`;
   const plain = same.find((o) => !o.caution) || null;
-  const shown = same.slice(0, paid ? DEAL.offers.paid : DEAL.offers.free).map(({ host, ...o }) => ({ ...o, below_page_pct: price != null && o.currency === cur ? pct(o.price, price) : undefined }));
+  const shown = same.slice(0, paid ? DEAL.offers.paid : DEAL.offers.free).map(({ host, ...o }) => ({ ...o, ...(o.caution ? { checkout: undefined } : {}), below_page_pct: price != null && o.currency === cur ? pct(o.price, price) : undefined }));
   const memory = seenOf(seen, { currency: want, full: paid });
   // (since 3.151) a caution about the store when the page names one maker's item under another brand, or prices it far below
   // the others (node/storerisk.mjs): a line of the verdict right under the page's price, and the field store_risk
@@ -212,18 +212,25 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     : `Currency: ${mk.home === mk.asked ? `the store's own currency is ${mk.asked} (its ${MARKET.meta})` : `${mk.asked} was asked for`}, but the page stayed in ${cur} when asked in it; this is the price the store shows a reader in Germany.`);
   if (was != null) said(`The page states a list price of ${money(was, cur || '')}: ${pct(price, was)} % off by its own words.`);
   let word = 'nothing-to-compare', cheapest = null;
+  // (since 3.223) cheapest, and with it the step to buy, is the lowest offer without a caution; one under a caution stands apart
+  // and carries no checkout. Until then a check could warn of a store and hand the same store's checkout to the agent as its next step
+  const offerOf = (o) => ({ where: 'another store', store: o.store, title: o.title, price: o.price, currency: want, url: o.url, checkout: o.checkout, ...(price != null ? { below_page_pct: pct(o.price, price) } : {}) });
+  const thisPage = () => ({ where: 'this page', price, currency: cur, url: product?.url || page?.url });
+  const doubt = lowest?.caution && (price == null || lowest.price < price) ? { ...offerOf(lowest), checkout: undefined, caution: lowest.caution } : null;
   if (price != null && lowest && lowest.price < price) {
-    word = 'cheaper-elsewhere'; cheapest = { where: 'another store', store: lowest.store, title: lowest.title, price: lowest.price, currency: want, url: lowest.url, checkout: lowest.checkout, below_page_pct: pct(lowest.price, price), ...(lowest.caution ? { caution: lowest.caution } : {}) };
+    word = 'cheaper-elsewhere'; cheapest = plain && plain.price < price ? offerOf(plain) : thisPage();
     said(`${same.filter((o) => o.price < price).length} other store${same.filter((o) => o.price < price).length === 1 ? '' : 's'} list the same item for less: the lowest is ${money(lowest.price, want)} at ${lowest.store} (${pct(lowest.price, price)} % below this page).`);
   } else if (price != null && same.length) {
-    word = 'lowest-found'; cheapest = { where: 'this page', price, currency: cur, url: product?.url || page?.url };
+    word = 'lowest-found'; cheapest = thisPage();
     said(`This page has the lowest price of ${same.length + 1} matching offers found in ${want}.`);
   } else if (price != null) {
-    word = 'no-comparison'; cheapest = { where: 'this page', price, currency: cur, url: product?.url || page?.url };
+    word = 'no-comparison'; cheapest = thisPage();
     said(`No matching offer in stock at another Shopify store was found${want ? ` in ${want}` : ''}.`);
   } else if (lowest) {
-    word = 'offers-found'; cheapest = { where: 'another store', store: lowest.store, title: lowest.title, price: lowest.price, currency: want, url: lowest.url, checkout: lowest.checkout, ...(lowest.caution ? { caution: lowest.caution } : {}) };
+    word = 'offers-found'; cheapest = plain ? offerOf(plain) : null;
     said(`${same.length} store${same.length === 1 ? '' : 's'} list${same.length === 1 ? 's' : ''} a matching item in stock; the lowest is ${money(lowest.price, want)} at ${lowest.store}.`);
+    // (since 3.223) one offer has no median, so no caution can stand at it: the missing comparison is said instead
+    if (same.length === 1) said('One offer only: there is no other price to compare it with, so check the store before paying.');
     // (since 3.218) asked by name in one currency and found only in another: said, so that no one reads one for the other
     if (asked && asked !== want) said(`Asked in ${asked}: no matching offer in stock was found in ${asked}; these prices are in ${want}.`);
   } else if (amazon && !q) said(`Send the product's name to compare it at other stores: ${b}${DEAL.free}?q=<the product's name>.`);
@@ -233,7 +240,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     const o = listed.filter((x) => Number.isFinite(x.price) && x.price > 0 && x.currency && x.in_stock && (!want || x.currency === want) && !TRADE.test(String(x.store || '')) && (!here || x.host !== here) && asideOf(name, x.title) === why && near(name, x.title) >= DEAL.match).sort((x, y) => x.price - y.price)[0];
     if (o) said(`${says}: ${money(o.price, o.currency)} at ${o.store}.`);
   }
-  if (cheapest?.where === 'another store' && lowest?.caution) {
+  if (doubt) {
     said(`Caution: that offer is ${lowest.caution}; prices that far below the others often come from resellers or fake shops. Check the store before paying: its address, reviews, returns and payment page.`);
     if (plain && plain !== lowest) said(`The lowest offer without such a gap: ${money(plain.price, want)} at ${plain.store}${price != null && cur === want ? (plain.price < price ? ` (${pct(plain.price, price)} % below this page)` : ' (not below this page)') : ''}.`);
   }
@@ -258,6 +265,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     verdict: { word, lines },
     ...(risk ? { store_risk: risk } : {}),
     cheapest,
+    ...(doubt ? { cheapest_with_caution: doubt } : {}),
     elsewhere: shown,
     elsewhere_found: same.length,
     // (since 3.93) how many other stores with the same item were compared, and how an offer counted as the same item (its title)

@@ -112,15 +112,20 @@ await proof('the line and its day are the last two fields, for each verdict, mad
   }
 });
 await proof('an offer far below the others is said with its caution and never as the lowest price', async () => {
-  const j = await check(FIELD); assert.ok(j.cheapest.caution, 'the world has a caution');
+  const j = await check(FIELD); assert.ok(j.cheapest_with_caution.caution, 'the world has a caution');
+  // (since 3.223) the sentence, cheapest and the step to buy name one store, and the store warned of has no checkout in the answer
+  assert.equal(j.cheapest.store, 'Alpha Caps'); assert.ok(j.next.find((s) => s.do === 'buy').at.startsWith('https://alpha.dealnext-proof.dev/')); assert.ok(!JSON.stringify(j).includes('cheap.dealnext-proof.dev/cart'));
   assert.ok(j.for_your_person.includes('The lowest price found for the same item is 45 USD at Alpha Caps (3 other stores compared). One offer, 10 USD at Cheap Caps, is far below the others; such prices often come from resellers or fake shops.'), j.for_your_person);
   // the only cheaper offer is the one under a caution
-  const r = { found: true, product: { name: 'Cap', price: 40, currency: 'USD' }, page: { host: 'a.dev' }, verdict: { word: 'cheaper-elsewhere' }, compared: { stores: 2 }, cheapest: { where: 'another store', store: 'X', price: 5, currency: 'USD', caution: 'far below' }, elsewhere: [{ store: 'X', price: 5, currency: 'USD', caution: 'far below' }, { store: 'Y', price: 45, currency: 'USD' }] };
+  const r = { found: true, product: { name: 'Cap', price: 40, currency: 'USD' }, page: { host: 'a.dev' }, verdict: { word: 'cheaper-elsewhere' }, compared: { stores: 2 }, cheapest: { where: 'this page', price: 40, currency: 'USD' }, cheapest_with_caution: { where: 'another store', store: 'X', price: 5, currency: 'USD', caution: 'far below' }, elsewhere: [{ store: 'X', price: 5, currency: 'USD', caution: 'far below' }, { store: 'Y', price: 45, currency: 'USD' }] };
   const l = dealLineFields(r, { day: DAY }).for_your_person; assert.ok(l.includes('No other store without a caution was cheaper (2 other stores compared). One offer, 5 USD at X,'), l); assert.ok(!l.includes('lowest price found'), l);
+  const chain = dealLineFields({ ...r, elsewhere: [...r.elsewhere, { store: 'Z', price: 5, currency: 'USD', caution: 'far below' }] }, { day: DAY }).for_your_person; assert.ok(chain.includes(' Some offers, the lowest 5 USD at X, are far below the others;') && !chain.includes('One offer'), chain);
 });
 await proof('by name only: the lowest offer; a caution about the store is in the line; out of stock and "from" are said', async () => {
   const j = await check('/deal?q=classic+baseball+cap&currency=USD'); assert.equal(j.verdict.word, 'offers-found');
   assert.equal(j.for_your_person, `${OPEN}classic baseball cap. The lowest price found for the same item is 30 USD at First Shop (2 other stores compared).${END}`);
+  const one = dealLineFields({ found: true, q: 'Cap', verdict: { word: 'offers-found' }, compared: { stores: 1 }, cheapest: { where: 'another store', store: 'Sole', price: 599, currency: 'MXN' }, elsewhere: [{ store: 'Sole', price: 599, currency: 'MXN' }] }, { day: DAY }).for_your_person;
+  assert.ok(one.includes('Cap. One offer was found, 599 MXN at Sole; there was no other price to compare it with, so look at the store before paying.') && !one.includes('lowest'), one);
   const r = { found: true, product: { name: 'Cap', price: 12.5, price_is: 'from: the lowest of its variants', currency: 'EUR', in_stock: false }, page: { host: 'a.dev' }, verdict: { word: 'no-comparison' }, store_risk: { line: 'Caution about this store: a name of another maker.' } };
   const l = dealLineFields(r, { day: DAY }).for_your_person; assert.ok(l.includes('Cap costs from 12.50 EUR at a.dev, out of stock there.') && l.includes(' Caution about this store: a name of another maker.'), l);
 });
@@ -183,8 +188,10 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['an offer under a caution told as the lowest price', 'node/dealnext.mjs', 'const pick = best.caution ? sound : best', 'const pick = best'],
+    ['an offer under a caution told as the lowest price', 'node/dealnext.mjs', 'const pick = doubt ? sound : best', 'const pick = best'],
     ['a dearer store told as the lowest price', 'node/dealnext.mjs', '  if (price != null && pick.currency === cur && pick.price >= price) return', '  if (false) return'],
+    ['a chain told as one offer', 'node/dealnext.mjs', "filter((o) => o?.caution).length > 1", "filter((o) => o?.caution).length > 9"],
+    ['one offer told as the lowest price', 'node/dealnext.mjs', '  if (price == null && n === 1) return', '  if (false) return'],
     ['the caution about the store left out', 'node/dealnext.mjs', '${found ? ` ${found}` : \'\'}${risk}', '${found ? ` ${found}` : \'\'}'],
     ['out of stock not said', 'node/dealnext.mjs', "p.in_stock === false ? ', out of stock there' : ''", "''"],
     ['a line without a price or an offer', 'node/dealnext.mjs', "  if (price == null && !found) return {};\n", ''],
