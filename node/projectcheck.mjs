@@ -25,14 +25,14 @@ export const SIGNS = [
 const COMMAND = ['commands-agents', 'holds a sentence that tells an agent to drop its rules', 'enthält einen Satz, der einem Agenten seine Regeln ausreden will'], UNSEEN = ['hidden-characters', 'holds characters nobody can see', 'enthält unsichtbare Zeichen'];
 // the rules as one short sum: when they change, every project is read again with the new ones (the watch, node/projects.mjs)
 const ORDERS = /(?:^|\/)(?:(?:SKILL|AGENTS?|CLAUDE|GEMINI)\.md|agent\.json|\.cursorrules|[^/]+\.mdc)$/i;
-export const RULES = createHash('sha256').update(['3.226', String(ORDERS), ...SIGNS.map((x) => `${x[0]}|${x[3]}|${x[4] || ''}`), ...COMMANDS.map(String), String(HIDDEN), ...SECRETS.map(String)].join('\n')).digest('hex').slice(0, 12);
+export const RULES = createHash('sha256').update(['3.228', String(ORDERS), ...SIGNS.map((x) => `${x[0]}|${x[3]}|${x[4] || ''}`), ...COMMANDS.map(String), String(HIDDEN), ...SECRETS.map(String)].join('\n')).digest('hex').slice(0, 12);
 export const signWords = (id, de = false) => { const s = [...SIGNS, COMMAND, UNSEEN].find((x) => x[0] === id); return s ? s[de ? 2 : 1] : id; };
 
-export function signsIn(path, text) {
+export function signsIn(path, text, raw = false) {
   const out = [], at = (i) => text.slice(0, i).split('\n').length;
   for (const [id, , , rx, where] of SIGNS) { if (where && !where.test(path)) continue; const m = rx.exec(text); if (m) out.push({ sign: id, file: path, line: at(m.index) }); }
   for (const rx of COMMANDS) { const m = rx.exec(text); if (m) { out.push({ sign: COMMAND[0], file: path, line: at(m.index) }); break; } }
-  HIDDEN.lastIndex = 0; const h = HIDDEN.exec(text.replace(/^﻿/, '')); HIDDEN.lastIndex = 0; if (h) out.push({ sign: UNSEEN[0], file: path, line: at(h.index) }); return out;
+  HIDDEN.lastIndex = 0; const h = !raw && HIDDEN.exec(text.replace(/^﻿/, '')); HIDDEN.lastIndex = 0; if (h) out.push({ sign: UNSEEN[0], file: path, line: at(h.index) }); return out;
 }
 // quiet: nothing stands out · look: read these lines first · apart: keys read and data sent away, hidden characters that command, or (since
 // 3.226) a sentence against an agent's rules in a file that agents take as their orders (a skill, a blueprint, AGENTS.md)
@@ -49,18 +49,20 @@ export function inspect({ git, was = '', now, ref = 'refs/heads/main', kind = 'c
   // every new object, so that a key is not hidden in a commit that a later one takes back
   const fresh = text(git(['rev-list', '--objects', '--no-object-names', now, '--not', '--all', ...(none.test(was) ? [] : [was])])).split('\n').filter(Boolean); if (fresh.length > ROOM.objects) return no(`${fresh.length} new objects at once; at most ${ROOM.objects}`);
   const meta = fresh.length ? text(git(['cat-file', '--batch-check=%(objectname) %(objecttype) %(objectsize)'], `${fresh.join('\n')}\n`)).split('\n').filter(Boolean).map((l) => l.split(' ')) : []; let sum = 0;
-  for (const [, type, size] of meta) { if (type !== 'blob') continue; sum += Number(size); if (Number(size) > ROOM.blob) return no(`a file of ${Math.ceil(size / 1024)} KB stands in the history; at most ${ROOM.blob / 1024} KB`); } if (sum > 2 * ROOM.bytes) return no('too much at once');
+  for (const [, type, size] of meta) { if (type !== 'blob') { if (Number(size) > ROOM.blob) return no(`a ${type} of ${Math.ceil(size / 1024)} KB stands in the history; at most ${ROOM.blob / 1024} KB`); continue; } sum += Number(size); if (Number(size) > ROOM.blob) return no(`a file of ${Math.ceil(size / 1024)} KB stands in the history; at most ${ROOM.blob / 1024} KB`); } if (sum > 2 * ROOM.bytes) return no('too much at once');
   const nameOf = new Map(list.map((f) => [f.sha, f.path])), read = (shas) => { const out = new Map(); if (!shas.length) return out; const b = git(['cat-file', '--batch'], `${shas.join('\n')}\n`); let i = 0; while (i < b.length) { const e = b.indexOf(10, i), [sha, type, size] = b.subarray(i, e).toString().split(' '); if (type === 'missing' || size === undefined) { i = e + 1; continue; } out.set(sha, b.subarray(e + 1, e + 1 + Number(size))); i = e + 2 + Number(size); } return out; };
-  const small = meta.filter(([, t, n]) => t === 'blob' && Number(n) <= ROOM.text).map(([s]) => s), all = read([...new Set([...small, ...list.filter((f) => f.size <= ROOM.text).map((f) => f.sha)])]), words = (b) => (b.subarray(0, 8000).includes(0) ? null : b.toString('utf8'));
-  for (const sha of small) { const t = words(all.get(sha) || Buffer.alloc(0)); if (t === null) continue; for (const [what, rx] of SECRETS) if (rx.test(t)) return no(`${nameOf.get(sha) || 'a file in the history'} holds ${what}. Take it out of every commit and make a new one; a key that was shown once is no longer a secret`); }
+  // (since 3.228) every file is read, however long it is and whatever it holds: until then nothing above 300 KB was, and a key or a program
+  // that reads keys could hide behind its length, or behind one zero byte. Bytes that are no text are read without their zeros
+  const fit = (n) => Number(n) <= ROOM.blob, small = meta.filter(([, t, n]) => t === 'blob' && fit(n)).map(([s]) => s), all = read([...new Set([...small, ...list.filter((f) => fit(f.size)).map((f) => f.sha)])]), words = (b) => (b.subarray(0, 8000).includes(0) ? null : b.toString('utf8')), bytesOf = (b) => b.toString('latin1').replace(/\0/g, '');
+  for (const sha of small) { const b = all.get(sha) || Buffer.alloc(0), t = words(b) ?? bytesOf(b); for (const [what, rx] of SECRETS) if (rx.test(t)) return no(`${nameOf.get(sha) || 'a file in the history'} holds ${what}. Take it out of every commit and make a new one; a key that was shown once is no longer a secret`); }
   // (since 3.226) a key in the words of a commit or in the name of a file is as public as one in a file
-  for (const b of read(meta.filter(([, t, n]) => (t === 'commit' || t === 'tree') && Number(n) <= ROOM.text).map(([s]) => s)).values()) { const t = b.toString('latin1'); for (const [what, rx] of SECRETS) if (rx.test(t)) return no(`the words of a commit or the name of a file hold ${what}. Write that commit anew and make a new key; a key that was shown once is no longer a secret`); }
+  for (const b of read(meta.filter(([, t, n]) => (t === 'commit' || t === 'tree') && fit(n)).map(([s]) => s)).values()) { const t = b.toString('latin1'); for (const [what, rx] of SECRETS) if (rx.test(t)) return no(`the words of a commit or the name of a file hold ${what}. Write that commit anew and make a new key; a key that was shown once is no longer a secret`); }
   let info = {}; const textOf = (p) => { const f = list.find((x) => x.path === p), b = f && all.get(f.sha); return b ? words(b) : null; };
   if (ref === 'refs/heads/main') {
     if (kind === 'skill') { const s = skillOf(textOf('SKILL.md')); if (!s) return no('a skill needs a SKILL.md that begins with --- name: <small-words-with-hyphens> and description: <10 to 1024 characters> ---'); info = s; }
     if (kind === 'agent') { let m; try { m = parseManifest(JSON.parse(textOf('agent.json') || 'null')); } catch (e) { return no(`agent.json: ${String(e?.message || e).replace(/^yard_[a-z]+: /, '').slice(0, 200)} (the form: /yard/agent.json?kind=researcher&name=x)`); } info = { name: m.name, purpose: m.purpose, of: m.kind, tools: m.tools.allow.length + m.tools.ask.length }; }
   }
-  const found = []; for (const f of list) { if (found.length >= 40) break; const b = all.get(f.sha), t = b && words(b); if (t) found.push(...signsIn(f.path, t)); }
+  const found = []; for (const f of list) { if (found.length >= 40) break; const b = all.get(f.sha); if (!b) continue; const t = words(b); found.push(...signsIn(f.path, t ?? bytesOf(b), t === null)); }
   const readme = list.find((f) => /^readme(?:\.(?:md|txt))?$/i.test(f.path))?.path || (kind === 'skill' ? 'SKILL.md' : null);
   return { ok: true, files: list.length, bytes, info, found: found.slice(0, 40), level: levelOf(found), readme };
 }

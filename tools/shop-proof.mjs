@@ -614,6 +614,8 @@ await proof('a task the brain has no answer for becomes an open need of the brok
   assert.equal((await call(`/brain?q=${encodeURIComponent(q)}`)).h['x-mare-need'], id, 'the same words once a day');
   assert.equal((await call(`/brain?post=no&q=${encodeURIComponent('keep this quiet task about violet umbrellas private')}`)).h['x-mare-need'], undefined); assert.match((await call(`/brain?q=${encodeURIComponent('an open task about violet umbrellas')}`)).h['x-mare-need'] || '', /^n_/, 'the same kind of task without post=no is posted');
   assert.equal((await call(`/brain?q=${encodeURIComponent('a crawler asks about copper kettles today')}`, { headers: { 'user-agent': 'ExampleCrawler/1.0 (+https://example.org/bot)', accept: 'application/json' } })).h['x-mare-need'], undefined); assert.match((await call(`/brain?q=${encodeURIComponent('an agent asks about copper kettles today')}`)).h['x-mare-need'] || '', /^n_/, 'the same task from an agent is posted');
+  // (since 3.228) the short form of our skills posts nothing unless it says post=yes; the sea's own calls never do
+  const quiet = async (words, more = '', headers) => (await call(`/brain?fmt=compact${more}&q=${encodeURIComponent(words)}`, headers ? { headers } : {})).h['x-mare-need']; assert.equal(await quiet('a short question about velvet anchors'), undefined); assert.match(await quiet('a short question about velvet anchors', '&post=yes') || '', /^n_/); assert.equal(await quiet('our own question about marble sails', '&post=yes', { 'user-agent': 'MareLiberum-session/1.0', accept: 'application/json' }), undefined);
   assert.ok((await call('/feed')).j.items.some((x) => x.id === id && x.type === 'need' && x.take?.url === `${BASE}/api/broker/match?via=next`));
 });
 await proof('the broker takes 3 % of the budget a need names, one cent at least: a need of 500 USD asks 15 USDC, a need without a budget 0.01', async () => {
@@ -694,6 +696,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the key echoed in next (3.117; the purchase call since 3.138)', 'node/nextcall.mjs', "const headers = keyed ? { 'content-type': 'application/json', authorization: 'Bearer <your key>' }", "const headers = keyed ? { 'content-type': 'application/json', authorization: 'Bearer ' + 'mls_x' }"],
     ['the brain posts a crawler\'s task (3.124)', 'node/core.mjs', " && !/bot|crawl|spider|slurp|preview|monitor/i.test(req.headers.get('user-agent') || '') ?", ' ?'],
     ['a need keeps the e-mail (3.124)', 'node/orderh.mjs', ".replace(/\\b[\\w.+-]+@[\\w-]+\\.[\\w.-]+\\b/g, ' ')", ''],
+    ['the short form posted without being asked to (3.228)', 'node/core.mjs', " && (a.fmt !== 'compact' || String(a.post || '').toLowerCase() === 'yes')", ''],
     ['post=no posted anyway (3.124)', 'node/core.mjs', " && String(a.post || '').toLowerCase() !== 'no'", ''],
     ['the fee forgets the budget (3.124)', 'node/orderh.mjs', 'export const brokerFeeOf = (need) => (need?.budget_usd > 0 ?', 'export const brokerFeeOf = (need) => (false ?'],
     ['a key not counted for the hour (3.124)', 'node/core.mjs', 'behind(cfg, noteKeyOpened(kvh));', 'void 0;'],
