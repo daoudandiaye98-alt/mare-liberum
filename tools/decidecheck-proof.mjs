@@ -324,7 +324,7 @@ if (!process.argv.includes('--no-controls')) {
   const CONTROLS = [
     ['the words of another kind of item not read', 'node/decidecheck.mjs', "const strength = found.length && !other.length ? 'strong' : 'weak';", "const strength = found.length ? 'strong' : 'weak';"],
     ['headphones looked for by the names of earbuds', 'node/decidecheck.mjs', '(/\\s/.test(x) ? pattern(x).test(n) : kernOf(x) === kern)', 'kernOf(x) === kern'],
-    ['no name for a perfume but the word itself', 'node/decidecheck.mjs', "perfume: ['parfum', 'edp', ", "perfumery: ['scent', 'attar', "],
+    ['no name for a vinyl record but the word itself', 'node/decidecheck.mjs', "'vinyl record': ['vinyl', 'lp']", "'vinyl record': ['gramophone record']"],
     ['a name of two words read for another thing that carries it', 'node/decidecheck.mjs', 'is = (x) => kernOf(x) === kern && says(x);', 'is = says;'],
     ['the main word no longer counted under a name of two words', 'node/decidecheck.mjs', '(/\\s/.test(s[0]) && is(s[0]) ? [kern] : [])', '[]'],
     ['the need matched as a part of a word', 'node/decidecheck.mjs', "return parts.length ? new RegExp(` ${parts.join(' ?')}(s|es)? `) : null;", "return parts.length ? new RegExp(parts.join(' ?')) : null;"],

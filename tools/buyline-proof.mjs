@@ -173,9 +173,10 @@ await proof('far below is a store that stands alone there (since 3.228): never a
   assert.equal(of([21.99, 'a.dev'], [79.99, 'b.dev'], [85, 'b.dev']).pick.price, 21.99, 'one other store is no measure');
   assert.equal(of([10, 'a.dev'], [90, 'a.dev']).pick.price, 10, 'one store alone has nobody to be measured by');
 });
-await proof('the page keeps the caution on a copied maker\'s item (since 3.228)', async () => {
+await proof('the page keeps the caution on a copied maker\'s item, and reads no median for any other (since 3.228)', async () => {
   const was = SKILLET[3], T = T0; SKILLET[3] = offer('Dyson Cast Iron Skillet', 1800, 'USD', 'steal.buyline-proof.dev', 'Steal Pans'); for (const i of [4, 6]) SKILLET[i] = offer(`Cast Iron Skillet No ${i}`, 7000 + i, 'USD', 'alpha.buyline-proof.dev', 'Alpha Pans');
-  try { T0 = T + 3_600_000; const j = await call('/buy/cast-iron-skillet.json', { headers: agent() }); assert.match(j.j.for_your_person, /is \$30 for Cast Iron Skillet Classic at Beta Pans, among 3 offers in USD that name the item\. A lower price, \$18 for Dyson Cast Iron Skillet at Steal Pans/); }
+  try { T0 = T + 3_600_000; const j = await call('/buy/cast-iron-skillet.json', { headers: agent() }); assert.match(j.j.for_your_person, /is \$30 for Cast Iron Skillet Classic at Beta Pans, among 3 offers in USD that name the item\. A lower price, \$18 for Dyson Cast Iron Skillet at Steal Pans/);
+    SKILLET[3] = offer('Cast Iron Skillet Steal', 1800, 'USD', 'steal.buyline-proof.dev', 'Steal Pans'); T0 += 3_600_000; const k = await call('/buy/cast-iron-skillet.json', { headers: agent() }); assert.match(k.j.for_your_person, /: the lowest price in stock for cast iron skillet is \$18 for Cast Iron Skillet Steal at Steal Pans, among 4 offers in USD that name the item\.$/); }
   finally { T0 = T; SKILLET[3] = was; SKILLET[4] = offer('Cast Iron Skillet 12 Inch', 4500, 'USD', 'alpha.buyline-proof.dev', 'Alpha Pans'); SKILLET[6] = offer('Cast Iron Skillet Deep', 3800, 'USD', 'delta.buyline-proof.dev', 'Delta Pans'); }
 });
 await proof('no time of reading, no sentence; the time is read as UTC and never invented', async () => {
