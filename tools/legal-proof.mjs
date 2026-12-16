@@ -16,6 +16,7 @@
 // Runs without the network: node tools/legal-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls          only the proofs (the controls run this file that way in each broken copy)
 //   MARE_LEGAL_REF=<ref>   compare /mcp/app with another ref than origin/main (MARE_REF_DIR: a tree already unpacked)
+import { appBefore } from './appbefore.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, mkdtempSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -101,23 +102,20 @@ await proof(`/mcp/app answers byte for byte as on ${REF}: initialize, ping, tool
   const ours = await nodeOf(ROOT), theirs = await nodeOf(refDir);
   // the version string is masked: the release that merges these texts sets its own number, and only that may differ
   // (since 3.210 one sentence of the app door's instructions has other words: put back, so the rest is compared byte for byte)
-  const V = (t) => String(t).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(/("version":")\d+\.\d+\.\d+(")/g, '$1V$2');
-  // (3.150) the app door's think names no chance of success that no agent reported, as every door does since 3.147 (proven by
-  // tools/agentgrade-proof.mjs): the course's chance, interval, model and words are set apart on both sides (text and structuredContent), the rest stays byte for byte
-  const C = (t) => String(t).replace(/^(data: )?(\{.*\})$/gm, (line, pre = '', j) => { try { const o = JSON.parse(j), c = o?.result?.content?.[0], apart = (x) => { if (x?.course && typeof x.course === 'object') for (const k of ['expect', 'interval', 'unproven', 'model', 'why']) delete x.course[k]; }; if (c?.type !== 'text') return line; const x = JSON.parse(c.text); apart(x); apart(o.result.structuredContent); c.text = JSON.stringify(x); return pre + JSON.stringify(o); } catch { return line; } });
+  const V = (t) => appBefore(t).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(/("version":")\d+\.\d+\.\d+(")/g, '$1V$2');
   const H = (h) => Object.fromEntries(Object.entries(headersOf(h)).map(([k, v]) => [k, V(v)]));
   const INIT = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'legal-proof', version: '1' } };
   const o = { ip: '203.0.113.77' };
   const calls = [
     ['initialize', INIT], ['initialize', { ...INIT, protocolVersion: '2024-11-05' }], ['initialize', { ...INIT, protocolVersion: '1999-01-01' }], ['ping'], ['tools/list'], ['resources/list'], ['no/such/method'],
-    ['tools/call', { name: 'think', arguments: { q: 'find mcp servers for postgres' } }], ['tools/call', { name: 'search', arguments: { query: 'postgres' } }],
+    // (since 3.226 think hands over leads only and search asks nobody else there: proven by tools/appdoor-proof.mjs, not compared here)
     ['tools/call', { name: 'get', arguments: { identifier: 'urn:air:mare.test:mcp:nothing' } }], ['tools/call', { name: 'stats', arguments: {} }],
     ['tools/call', { name: 'answers', arguments: { ask: 'nothing-here' } }], ['tools/call', { name: 'mind', arguments: { key: 'short' } }],
     ['tools/call', { name: 'read_page', arguments: { url: 'https://example.com/' } }], ['tools/call', { name: 'enter', arguments: { name: 'x' } }],
   ];
   for (const [m, p] of calls) {
     const a = await ours.rpc('/mcp/app', m, p, o), b = await theirs.rpc('/mcp/app', m, p, o);
-    const T = p?.name === 'think' ? (t) => C(V(t)) : V;
+    const T = V;
     // (3.158) the app door reads the page it is asked for instead of answering with the crawlers' note (proven by
     // tools/gateway-proof.mjs): that one answer is set apart; its status, its headers and every other answer stay byte for byte
     if (p?.name === 'read_page') { assert.equal(a.status, b.status, 'read_page status'); assert.ok(!/crawlers read the sea itself/.test(a.text), 'the app door reads the page'); assert.deepEqual(H(a.headers), H(b.headers), 'read_page headers'); continue; }

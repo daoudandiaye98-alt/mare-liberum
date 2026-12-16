@@ -11,6 +11,7 @@
 //                              "the box of the release before" would be the box with its lean block)
 //   MARE_PIPES_APP_REF=<git ref>   the reviewed app door /mcp/app is held to (default ce672bd, main at 3.209.0: since #177 of
 //                              5 Dec 2026 the door has five read-only tools on purpose, and since 3c3a06a its hints are right)
+import { appBefore } from './appbefore.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -313,7 +314,7 @@ await proof(`/mcp/app: tools/list byte for byte as ${APP_AT} answers it, initial
   for (const [k, msg] of Object.entries(CALLS)) {
     const a = await post(OURS, '/mcp/app', msg), b = await post(THEIRS, '/mcp/app', msg);
     assert.equal(a.status, 200, k); assert.equal(a.status, b.status, k); assert.equal(a.type, b.type, k);
-    if (k === 'tools/list') { assert.equal(a.body, b.body, k); continue; }
+    if (k === 'tools/list') { assert.equal(appBefore(a.body), b.body, k); continue; }
     // (since 3.210 one sentence of the app door's instructions has other words: put back, so the rest is compared byte for byte)
     const v = (body, ver) => body.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(`"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"${ver}"}`, '"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"<node>"}');
     assert.ok(a.body.includes(`"version":"${VERSION}"`), `${k}: this node names ${VERSION}`); assert.equal(v(a.body, VERSION), v(b.body, THEIR_VERSION), k);

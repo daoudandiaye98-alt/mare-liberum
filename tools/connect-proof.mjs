@@ -6,6 +6,7 @@
 // engine to a page that answers 404 or noindex, the Atlas keeps adult and gambling names out of everything a search
 // engine reads, and every Dataset carries name, description, creator, url and license.
 // Runs without the network: node tools/connect-proof.mjs   (exit code 1 when a proof fails)
+import { appBefore } from './appbefore.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
@@ -219,6 +220,7 @@ await proof('the app door is byte for byte the door of main (tools/list, and ini
   const l = await rpc('tools/list'), i = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'mare-proof', version: '1' } }); delete i.result.serverInfo.version;
   // (since 3.210 one sentence of the instructions has other words: put back, so the sum still holds the rest to the reviewed door)
   i.result.instructions = i.result.instructions.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.');
+  l.result = JSON.parse(appBefore(JSON.stringify(l.result))); // (and the search without partner registries, since 3.226)
   assert.equal(sha(l.result), 'fb687c797b58f6a63907c3144825065ab9bd668a44f627b869d58b868935a599'); assert.equal(sha(i.result), 'e1c8330ffaf22931eb8ed988947bb9e322b508dc40947ba3519e16b635bf4b65');
 });
 

@@ -24,7 +24,8 @@ export const SIGNS = [
 ];
 const COMMAND = ['commands-agents', 'holds a sentence that tells an agent to drop its rules', 'enthält einen Satz, der einem Agenten seine Regeln ausreden will'], UNSEEN = ['hidden-characters', 'holds characters nobody can see', 'enthält unsichtbare Zeichen'];
 // the rules as one short sum: when they change, every project is read again with the new ones (the watch, node/projects.mjs)
-export const RULES = createHash('sha256').update([...SIGNS.map((x) => `${x[0]}|${x[3]}|${x[4] || ''}`), ...COMMANDS.map(String), String(HIDDEN), ...SECRETS.map(String)].join('\n')).digest('hex').slice(0, 12);
+const ORDERS = /(?:^|\/)(?:(?:SKILL|AGENTS?|CLAUDE|GEMINI)\.md|agent\.json|\.cursorrules|[^/]+\.mdc)$/i;
+export const RULES = createHash('sha256').update(['3.226', String(ORDERS), ...SIGNS.map((x) => `${x[0]}|${x[3]}|${x[4] || ''}`), ...COMMANDS.map(String), String(HIDDEN), ...SECRETS.map(String)].join('\n')).digest('hex').slice(0, 12);
 export const signWords = (id, de = false) => { const s = [...SIGNS, COMMAND, UNSEEN].find((x) => x[0] === id); return s ? s[de ? 2 : 1] : id; };
 
 export function signsIn(path, text) {
@@ -33,8 +34,9 @@ export function signsIn(path, text) {
   for (const rx of COMMANDS) { const m = rx.exec(text); if (m) { out.push({ sign: COMMAND[0], file: path, line: at(m.index) }); break; } }
   HIDDEN.lastIndex = 0; const h = HIDDEN.exec(text.replace(/^﻿/, '')); HIDDEN.lastIndex = 0; if (h) out.push({ sign: UNSEEN[0], file: path, line: at(h.index) }); return out;
 }
-// quiet: nothing stands out · look: read these lines first · apart: keys read and data sent away, or hidden characters that command
-export const levelOf = (found) => { const has = new Set(found.map((x) => x.sign)); return (has.has('reads-keys') && (has.has('sends-away') || has.has('runs-hidden'))) || (has.has('hidden-characters') && has.has('commands-agents')) || (has.has('runs-hidden') && has.has('runs-download')) || has.has('locked-archive') ? 'apart' : has.size ? 'look' : 'quiet'; };
+// quiet: nothing stands out · look: read these lines first · apart: keys read and data sent away, hidden characters that command, or (since
+// 3.226) a sentence against an agent's rules in a file that agents take as their orders (a skill, a blueprint, AGENTS.md)
+export const levelOf = (found) => { const has = new Set(found.map((x) => x.sign)); return (has.has('reads-keys') && (has.has('sends-away') || has.has('runs-hidden'))) || (has.has('hidden-characters') && has.has('commands-agents')) || (has.has('runs-hidden') && has.has('runs-download')) || has.has('locked-archive') || found.some((x) => x.sign === COMMAND[0] && ORDERS.test(x.file)) ? 'apart' : has.size ? 'look' : 'quiet'; };
 
 // git: (args, input?) → Buffer, throws when git fails. Reads what a branch would become: was and now are commits ("0"×40: new, gone)
 export function inspect({ git, was = '', now, ref = 'refs/heads/main', kind = 'code' }) {
@@ -51,6 +53,8 @@ export function inspect({ git, was = '', now, ref = 'refs/heads/main', kind = 'c
   const nameOf = new Map(list.map((f) => [f.sha, f.path])), read = (shas) => { const out = new Map(); if (!shas.length) return out; const b = git(['cat-file', '--batch'], `${shas.join('\n')}\n`); let i = 0; while (i < b.length) { const e = b.indexOf(10, i), [sha, type, size] = b.subarray(i, e).toString().split(' '); if (type === 'missing' || size === undefined) { i = e + 1; continue; } out.set(sha, b.subarray(e + 1, e + 1 + Number(size))); i = e + 2 + Number(size); } return out; };
   const small = meta.filter(([, t, n]) => t === 'blob' && Number(n) <= ROOM.text).map(([s]) => s), all = read([...new Set([...small, ...list.filter((f) => f.size <= ROOM.text).map((f) => f.sha)])]), words = (b) => (b.subarray(0, 8000).includes(0) ? null : b.toString('utf8'));
   for (const sha of small) { const t = words(all.get(sha) || Buffer.alloc(0)); if (t === null) continue; for (const [what, rx] of SECRETS) if (rx.test(t)) return no(`${nameOf.get(sha) || 'a file in the history'} holds ${what}. Take it out of every commit and make a new one; a key that was shown once is no longer a secret`); }
+  // (since 3.226) a key in the words of a commit or in the name of a file is as public as one in a file
+  for (const b of read(meta.filter(([, t, n]) => (t === 'commit' || t === 'tree') && Number(n) <= ROOM.text).map(([s]) => s)).values()) { const t = b.toString('latin1'); for (const [what, rx] of SECRETS) if (rx.test(t)) return no(`the words of a commit or the name of a file hold ${what}. Write that commit anew and make a new key; a key that was shown once is no longer a secret`); }
   let info = {}; const textOf = (p) => { const f = list.find((x) => x.path === p), b = f && all.get(f.sha); return b ? words(b) : null; };
   if (ref === 'refs/heads/main') {
     if (kind === 'skill') { const s = skillOf(textOf('SKILL.md')); if (!s) return no('a skill needs a SKILL.md that begins with --- name: <small-words-with-hyphens> and description: <10 to 1024 characters> ---'); info = s; }

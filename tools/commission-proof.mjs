@@ -6,6 +6,7 @@
 // Negative controls: each rule is broken in a copy of the code, and the check that guards it must fail there.
 // Runs without the network: node tools/commission-proof.mjs [--against <git ref>]   (exit code 1 when a proof fails)
 //   --against <ref>   also holds this tree, commissions off, to the answers of that ref byte for byte (local git only)
+import { appBefore } from './appbefore.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -219,6 +220,7 @@ const checks = {
     // (since 3.210 one sentence of the instructions has other words: put back, so the sum still holds the rest to the reviewed door)
     i.result.instructions = i.result.instructions.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.');
     // (both sums are those of main at 3.209.0, ce672bd: five read-only tools since #177, right hints since 3c3a06a)
+    l.result = JSON.parse(appBefore(JSON.stringify(l.result))); // (and the search without partner registries, since 3.226)
     assert.equal(sha(l.result), 'fb687c797b58f6a63907c3144825065ab9bd668a44f627b869d58b868935a599'); assert.equal(sha(i.result), 'e1c8330ffaf22931eb8ed988947bb9e322b508dc40947ba3519e16b635bf4b65');
   },
   // a crawler never gets a commission link: not over the open MCP door, not from /via/

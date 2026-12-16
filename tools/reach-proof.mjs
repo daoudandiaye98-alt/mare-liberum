@@ -7,6 +7,7 @@
 //   --against <git ref>   also holds the app door of this tree to the one of that ref (local git only), e.g. origin/main
 //   --print [core.mjs]    prints the raw bodies of the app door of a tree (how the fixture was made)
 // The documents each check follows are named beside it; their addresses are in the report of the branch reach/1.
+import { appBefore } from './appbefore.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync, mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -65,7 +66,7 @@ await proof('initialize (two protocol versions) and tools/list of /mcp/app are b
   const now = await doorBodies(CORE);
   for (const k of Object.keys(DOOR_CALLS)) {
     assert.equal(now[k].status, 200, k);
-    assert.equal(norm(now[k].body, VERSION), norm(FIX.bodies[k].body, FIX.version), `${k} of /mcp/app differs from tools/app-door-3.210.0.json`);
+    assert.equal(norm(appBefore(now[k].body), VERSION), norm(FIX.bodies[k].body, FIX.version), `${k} of /mcp/app differs from tools/app-door-3.210.0.json`);
   }
 });
 await proof('the fixture holds what it says: the calls of this proof, 5 app tools that only read, the reviewed instructions without the map of the open door', () => {

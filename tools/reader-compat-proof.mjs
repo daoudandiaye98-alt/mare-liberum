@@ -22,6 +22,7 @@
 //   MARE_READER_REF_DIR=<dir>  that tree already extracted (the controls hand it on; no git in their copies)
 //   MARE_READER_APP_REF=<ref>, MARE_READER_APP_REF_DIR=<dir>   the same for the reviewed state of the app door and of the pages
 //                              /read and /r (default ce672bd: main at 3.209.0)
+import { appBefore } from './appbefore.mjs';
 import { NEXT_FRONT, NEXT_EXPOSE } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
@@ -128,7 +129,7 @@ const VERSIONS = new Set();
 // (since 3.112) the reading a read leaves (node/readings.mjs) is named in the cite line and in the JSON answer: not the reader's text
 // (and the glove of 3.113, proven by tools/shop-proof.mjs: the three lines under a failed read of a site; cut first)
 // (since 3.210 one sentence of the app door's instructions has other words: put back, so the rest is compared byte for byte)
-const steady = (s) => { let t = String(s).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(NEXT_FRONT, '').replace(NEXT_EXPOSE, '').replace(/\nWhy: [^\n]*\nWe would: [^\n]*\nNext: [^\n]*\n/g, '\n').replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
+const steady = (s) => { let t = appBefore(s).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(NEXT_FRONT, '').replace(NEXT_EXPOSE, '').replace(/\nWhy: [^\n]*\nWe would: [^\n]*\nNext: [^\n]*\n/g, '\n').replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
 // (since 26.11.2026, tools/reader-code-proof.mjs) code keeps its lines: inside a code block only the whitespace may differ
 // from the reference. A region is loosened only where it is a code block in both answers (a fence, a closing fence of its
 // sign, no other fence-like line between them) and both blocks open and close with the same lines; everything else,
@@ -392,7 +393,7 @@ if (CONTROLS) {
     const tmp = mkdtempSync(join(tmpdir(), 'mare-reader-ctl-'));
     try {
       for (const d of ['node', 'site', 'proof', 'config', 'public', 'engines']) if (existsSync(join(ROOT, d))) cpSync(join(ROOT, d), join(tmp, d), { recursive: true });
-      mkdirSync(join(tmp, 'tools'), { recursive: true }); cpSync(join(ROOT, 'tools/reader-compat-proof.mjs'), join(tmp, 'tools/reader-compat-proof.mjs'));
+      mkdirSync(join(tmp, 'tools'), { recursive: true }); for (const f of ['reader-compat-proof.mjs', 'appbefore.mjs']) cpSync(join(ROOT, 'tools', f), join(tmp, 'tools', f));
       for (const x of ['package.json', 'server.json', 'server-dev.json', 'server-lean.json', 'gemini-extension.json', 'serve.mjs']) if (existsSync(join(ROOT, x))) cpSync(join(ROOT, x), join(tmp, x));
       const src = readFileSync(join(tmp, f), 'utf8');
       if (!src.includes(from)) { console.log(`  FAIL control "${what}": the line to break is gone from ${f}; the control needs updating`); continue; }

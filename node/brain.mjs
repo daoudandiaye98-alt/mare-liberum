@@ -150,7 +150,7 @@ export function createBrain(h) {
       // ("text of the GDPR article 17" got the brief and the course of a blog post) stays out of the answer; a task to make
       // something keeps both, and every other task keeps a brief or course that is not about making
       const made = !!workOf(q), course0 = honestCourse((await api.courseFor?.(q, a.agent).catch(() => null)) || undefined);
-      // (the app door /mcp/app answers as it always did: its words are kept byte for byte)
+      // (the app door /mcp/app hands over neither: node/core.mjs, appThink)
       const course = !ctx?.app && !made && course0 && WORK_KINDS.has(course0.kind) ? undefined : course0, misread = !ctx?.app && !made && WORK_KINDS.has(bf.kind);
       // the ledger of the areas (node/areas.mjs): a confirmed pathway or a ready course handed over is a part nobody solves again
       if (!ctx?.readOnly && paths.some((p) => (p.worked || 0) >= 1 && (p.worked || 0) > (p.failed || 0))) api.countSave?.('path', 1, ctx, q);

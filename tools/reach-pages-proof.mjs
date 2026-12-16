@@ -10,6 +10,7 @@
 // not); the app door /mcp/app stays byte for byte the door reviewed at 3.209.0 (tools/app-door-3.210.0.json).
 // Runs without the network (pages the reader reads come from fixtures here): node tools/reach-pages-proof.mjs
 //   --no-controls   skips the negative controls, which break each rule in a copy of the tree and expect this proof to fail
+import { appBefore } from './appbefore.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync, cpSync, existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -329,7 +330,7 @@ await proof('initialize (two protocol versions) and tools/list of /mcp/app are b
   const norm = (body, v) => body.replace(`"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"${v}"}`, '"serverInfo":{"name":"mare-liberum","title":"Mare Liberum","version":"<node>"}');
   for (const [k, msg] of Object.entries(FIX.calls)) {
     const r = await call('/mcp/app', { method: 'POST', headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json', 'user-agent': 'reach-pages-proof/1.0' }, body: JSON.stringify(msg), c: { base: BASE, site: {} } });
-    assert.equal(r.status, 200, k); assert.equal(norm(r.text, VERSION), norm(FIX.bodies[k].body, FIX.version), `${k} of /mcp/app differs`);
+    assert.equal(r.status, 200, k); assert.equal(norm(appBefore(r.text), VERSION), norm(FIX.bodies[k].body, FIX.version), `${k} of /mcp/app differs`);
   }
 });
 await proof('the lean page\'s figures are still true: tools/list of /mcp and /mcp/lean on this tree has the tools and bytes the bench measured (else run node tools/engine-bench.mjs again)', async () => {
@@ -370,7 +371,7 @@ const control = ([what, f, from, to]) => new Promise((done) => {
   try {
     // (site/robots.txt too: without it the robots proof fails in every copy, and every control counted as caught, whatever it broke)
     for (const d of ['node', 'proof', 'config', 'integrations/gateways', 'site/llms.txt', 'site/robots.txt']) if (existsSync(join(ROOT, d))) { mkdirSync(dirname(join(tmp, d)), { recursive: true }); cpSync(join(ROOT, d), join(tmp, d), { recursive: true }); }
-    mkdirSync(join(tmp, 'tools'), { recursive: true }); for (const t of ['reach-pages-proof.mjs', 'app-door-3.210.0.json']) cpSync(join(ROOT, 'tools', t), join(tmp, 'tools', t)); cpSync(join(ROOT, 'package.json'), join(tmp, 'package.json'));
+    mkdirSync(join(tmp, 'tools'), { recursive: true }); for (const t of ['reach-pages-proof.mjs', 'appbefore.mjs', 'app-door-3.210.0.json']) cpSync(join(ROOT, 'tools', t), join(tmp, 'tools', t)); cpSync(join(ROOT, 'package.json'), join(tmp, 'package.json'));
     const src = readFileSync(join(tmp, f), 'utf8'); if (!src.includes(from)) return end(`  FAIL control "${what}": the line to break is gone from ${f}; the control needs updating`, false);
     writeFileSync(join(tmp, f), src.replace(from, to));
   } catch (e) { return end(`  FAIL control "${what}": ${e?.message}`, false); }
