@@ -138,6 +138,12 @@ await proof('a generation stands after its own word: the Cloud III is not the Cl
   for (const [n, t] of [['HyperX Cloud III', 'HyperX Cloud Stinger 3 – Gaming Headset'], ['Echo Dot 5 Smart Speaker with Alexa', 'Echo Pop Smart Speaker with Alexa, Dot Design 5']]) assert.ok(likeness(n, t) < DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
   for (const [n, t] of [['HyperX Cloud III', 'HyperX Cloud III Wireless Gaming Headset'], ['HOKA Clifton 9', "Women's Hoka Clifton 9 GTX (Clearance)"], ['Nike Air Max 90', "Nike Air Max '90 Essential"], ['Cast Iron Skillet 12 Inch', 'Lodge Cast Iron Skillet, 12 Inch'], ['Cast Iron Skillet 12 Inch', '12 Inch Cast Iron Skillet'], ['Bamboo Towels 2 Pieces', '2 Pieces Bamboo Towels']]) assert.ok(likeness(n, t) >= DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
 });
+await proof('a later version, a set, another build, another sort and a missing maker are other items; Buds2 is Buds 2 (since 3.221)', () => {
+  for (const [n, t] of [['EKSA E1000 RGB USB Gaming Headset', 'EKSA E1000 V2 RGB USB Gaming Headset'], ['Cherry Blossom Dog Harness', 'Cherry Blossom Dog Harness and Leash Set'], ['Artiss Electric Standing Desk Height Adjustable', 'Artiss L-Shaped Electric Standing Desk Height Adjustable'],
+    ['HyperX Cloud III', 'HyperX Cloud III S Wireless Gaming Headset'], ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'P.F. Candle Co. Incense Sticks'], ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'P.F. Candle Co. Charcoal Incense Sticks'], ['Shelly Wellsoft Plush Throw Blanket', 'Plush Throw Blanket']]) assert.ok(likeness(n, t) < DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
+  for (const [n, t] of [['Samsung Galaxy Buds2 Pro', 'Samsung Galaxy Buds 2 Pro'], ['Samsung Galaxy Buds 2 Pro', 'Samsung Galaxy Buds2 Pro Wireless'], ['EKSA E1000 V2 Gaming Headset', 'EKSA E1000 V2 Gaming Headset with Microphone'], ['Cherry Blossom Harness and Leash Set', 'Cherry Blossom Harness and Leash Set'],
+    ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'Amber + Moss Incense Sticks'], ['Example Trail Runner 3 Running Shoe - Black', 'Example Trail Runner 3 Running Shoe'], ['Nike Air Max 90', "Nike Air Max 90's Essential"], ['Nala Wide Tote Bag - Deep Brown', 'JW PEI Nala Wide Tote Bag - Deep Brown']]) assert.ok(likeness(n, t) >= DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
+});
 await proof('a wholesale or B2B store is no comparison; a name asked in one currency and found in another says so (since 3.218)', () => {
   const o = (store, price, currency) => ({ store, storeHost: `${store.toLowerCase().replace(/[^a-z]/g, '')}.example`, title: 'Trail Runner 3', price, currency, inStock: true, url: 'https://x.example/p' });
   const r = dealOf({ q: 'Trail Runner 3', offers: [o('Puzzles Wholesale Site', 11, 'USD'), o('Dr Woof B2B', 12, 'USD'), o('Wholesome Foods', 30, 'USD')], asked: 'GBP' });
@@ -328,6 +334,12 @@ if (!process.argv.includes('--no-controls')) {
     ['earbuds taken for a headset', 'node/deal.mjs', ' || [...OTHER].some((w) => b.has(w) && !a.some((x) => OTHER.has(x)))', ''],
     ['a generation after any word', 'node/deal.mjs', '=> y === d && w[i - 1] === x)', '=> y === d)'],
     ['a size taken for a generation', 'node/deal.mjs', ' && !UNIT.has(w[i + 1]) ?', ' ?'],
+    ['a later version or a set taken for the item', 'node/deal.mjs', 'bare(title).some((w) => ADDED.test(w) && !has.has(w)) || ', ''],
+    ['the letter after a generation is nothing', 'node/deal.mjs', ' || (lettered(title) && !lettered(name))', ''],
+    ['another sort taken for the item', 'node/deal.mjs', 'if (sortOf(name).some((w) => !b.has(w))) s = Math.min(s, 0.4);', ''],
+    ['a colour taken for a sort', 'node/deal.mjs', 'w.filter((x) => !PLAIN.has(x))', 'w'],
+    ['a digit on its word is another word', 'node/deal.mjs', ".replace(/(?<![\\p{L}\\p{N}-])(\\p{L}{3,})(\\d)(?![\\p{L}\\p{N}])/gu, '$1 $2')", ''],
+    ['a name without its maker still matches', 'node/deal.mjs', 'match: 0.61,', 'match: 0.6,'],
     ['a short name may miss a word', 'node/deal.mjs', 'if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);', ''],
     ['wholesale compared', 'node/deal.mjs', "!TRADE.test(String(o.store || '')) && ", ''],
     ['another currency without a word', 'node/deal.mjs', 'if (asked && asked !== want) said(', 'if (false) said('],

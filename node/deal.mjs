@@ -21,7 +21,7 @@ import { AMAZON_PAGE } from './amazonpage.mjs';
 import { storeRisk } from './storerisk.mjs';
 
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
-  offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.6, caution: 30 });
+  offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.61, caution: 30 });
 
 const WHAT = 'Mare Liberum, the deal check for shopping agents: one product page read (robots.txt respected) with the price, list price and stock its own structured data states, the same item at other stores live from the Shopify Global Catalog (each with its checkout link, cheapest first), and the prices other agents saw for it through the sea, with a verdict whose rules are stated; 0.01 USDC per check, no account, no key';
 
@@ -41,14 +41,26 @@ const MODEL = new Set('pro max mini plus ultra lite se'.split(' ')), OTHER = new
 const ROMAN = { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8', ix: '9' }, ONE = { i: '1', v: '5', x: '10' };
 // one form for a word in both texts: the number, "vol", and the singular of a longer word (Blossoms, Blossom)
 const oneForm = (w) => ROMAN[w] || (w === 'volume' ? 'vol' : w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
-const numbered = (t) => [...new Set(wordsOf(t).map(oneForm))];
+// (since 3.221) a digit written onto its word is the same as one after it: Buds2 is Buds 2; a model number such as E1000 stays one
+const apart = (t) => String(t || '').replace(/(?<![\p{L}\p{N}-])(\p{L}{3,})(\d)(?![\p{L}\p{N}])/gu, '$1 $2');
+const numbered = (t) => [...new Set(wordsOf(apart(t)).map(oneForm))];
 // the volume a name states ("Vol. I", "Volume 2"), as a number, or null
 const volumeOf = (t) => { const m = /\bvol(?:ume)?\b\.?\s*(\d+|[ivx]+)\b/i.exec(String(t || '')), v = m?.[1].toLowerCase(); return v ? ROMAN[v] || ONE[v] || String(Number(v) || v) : null; };
 // (since 3.219) a bare number of one or two digits right after a word is the generation of that word: the Cloud III is the Cloud
 // 3 and not the Cloud Stinger 3. Every such pair of the name as [word, number]; a number before a unit (12 inch) is a size
 const UNIT = new Set('inch inches in oz ounce ounces fl ml cl l liter litre g kg lb lbs mm cm m ft feet x pc pcs piece pieces count ct cup cups qt quart quarts w watt v volt gb tb k day days hour hours year years month months'.split(' '));
-const inOrder = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(' ').filter(Boolean).map(oneForm);
+const inOrder = (t) => apart(t).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(' ').filter(Boolean).map(oneForm);
 const generations = (t) => { const w = inOrder(t); return w.flatMap((x, i) => (/^\d{1,2}$/.test(x) && i > 0 && /^\p{L}{2,}$/u.test(w[i - 1]) && !STOP.has(w[i - 1]) && !UNIT.has(w[i + 1]) ? [[w[i - 1], x]] : [])); };
+// (since 3.221) words that only a title adds and that make it another item: a later version (V2), a set or bundle for a single
+// piece, and another build of a piece of furniture (L-Shaped, Corner)
+const ADDED = /^(?:v\d{1,2}|sets?|bundles?|shaped|corner)$/;
+const bare = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(' ').filter(Boolean);
+// the letter S right after a generation is another model: the Cloud III S is not the Cloud III (a capital after a space, so the 90's are none)
+const lettered = (t) => /(?:\d|\b[IVX]{2,})\s+S\b/.test(String(t || ''));
+// the sort a name ends with, after its last separator ("Incense Sticks | Amber & Moss"), as at most three words; colours and sizes
+// are left out, because stores often keep them out of their titles
+const PLAIN = new Set('black white grey gray red blue green pink brown beige navy silver gold purple yellow orange cream ivory small medium large xs sm md lg xl xxl one size unisex men mens women womens kids'.split(' '));
+const sortOf = (name) => { const p = String(name || '').split(/\s+[-–—|]\s+/); if (p.length < 2) return []; const w = numbered(p.at(-1)); return w.length <= 3 ? w.filter((x) => !PLAIN.has(x)) : []; };
 // (since 3.218) a store that names itself a wholesale or B2B store sells to shops: its price is no price for a person
 const TRADE = /\b(?:wholesale|b2b)\b/i;
 // how far a title is the product of this name (0 to 1): the share of the name's words the title carries, a little less for
@@ -66,6 +78,8 @@ export function likeness(name, title) {
   const va = volumeOf(name), vb = volumeOf(title); if (va && vb && va !== vb) s = Math.min(s, 0.4);
   if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);
   const gen = generations(name); if (gen.length) { const w = inOrder(title); if (gen.some(([x, d]) => !w.some((y, i) => y === d && w[i - 1] === x))) s = Math.min(s, 0.4); }
+  const has = new Set(bare(name)); if (bare(title).some((w) => ADDED.test(w) && !has.has(w)) || (lettered(title) && !lettered(name))) s = Math.min(s, 0.4);
+  if (sortOf(name).some((w) => !b.has(w))) s = Math.min(s, 0.4);
   return Math.round(s * 1000) / 1000;
 }
 
@@ -125,7 +139,7 @@ const inStockWord = (a) => (a == null ? null : /out|sold|unavailable|discontinue
 
 export const DEAL_RULES = Object.freeze([
   'The page\'s price, list price and stock are what its own structured data states (schema.org Product, Shopify\'s product data); nothing is guessed, and a list price is the seller\'s own claim, not a market price.',
-  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
+  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
   `Seen: the prices the page showed when agents checked it through the sea, newest first, at most ${DEAL.seen.max}, kept ${DEAL.seen.keepDays} days.`,
   `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops.`,
   'A page whose variants have different prices and names none is compared by its lowest variant price ("from").',
