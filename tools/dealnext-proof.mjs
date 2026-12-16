@@ -125,6 +125,17 @@ await proof('the only other offer, too far below the page, is said as no compari
   const x = { store: 'X', price: 5, currency: 'USD', caution: 'far below' }, r = { found: true, product: { name: 'Cap', price: 40, currency: 'USD' }, page: { host: 'a.dev' }, verdict: { word: 'no-comparison' }, compared: { stores: 1 }, cheapest: { where: 'this page', price: 40, currency: 'USD' }, cheapest_with_caution: { where: 'another store', ...x }, elsewhere: [x] };
   const l = dealLineFields(r, { day: DAY }).for_your_person; assert.ok(l.includes('The only other offer under a like name, 5 USD at X, is so far below this price that it may be another item or a fake shop, so this price could not be compared.'), l); assert.ok(!l.includes('No other store'), l);
 });
+await proof('a name that is only a kind of product, and a wide gap between only two prices, are said in the sentence for the person (since 3.229)', async () => {
+  const says = (x) => dealLineFields(x, { day: DAY }).for_your_person, page = { host: 'a.dev' }, X = (price) => ({ where: 'another store', store: 'X', price, currency: 'EUR' }), product = { name: 'Jump Rope', price: 40, currency: 'EUR' };
+  const g = { found: true, product, page, verdict: { word: 'no-comparison' }, compared: { stores: 0 }, cheapest: { where: 'this page', price: 40, currency: 'EUR' }, elsewhere: [] };
+  assert.ok(says({ ...g, too_general: { name: 'Jump Rope', maker: 'Cabau Lifestyle' } }).includes('Its name is only a kind of product, and no other store with an offer that also names Cabau Lifestyle was found, so this price could not be compared.'));
+  assert.ok(says({ ...g, too_general: { name: 'Jump Rope', maker: null } }).includes('that also names its maker was found')); assert.ok(says(g).includes('No other store with the same item was found'));
+  const q = { found: true, q: 'jump rope', verdict: { word: 'offers-found' }, compared: { stores: 3 }, cheapest: X(10), elsewhere: [X(10)] };
+  assert.ok(says({ ...q, too_general: { name: 'jump rope', maker: null } }).includes('That is a kind of product, so the offers are different products: the lowest of 3 is 10 EUR at X.')); assert.ok(says(q).includes('for the same item is 10 EUR at X (3 other stores compared).'));
+  const c = { found: true, product, page, verdict: { word: 'cheaper-elsewhere' }, compared: { stores: 1 }, cheapest: X(24), elsewhere: [X(24)] };
+  assert.ok(says({ ...c, only_two_prices: { below_pct: 40 } }).includes('is 24 EUR at X (1 other store compared). That is 40 % below this page, and no third price tells which of the two is usual: look at the store\'s address, reviews and returns before paying. Prices change')); assert.ok(!says(c).includes('third price'));
+  assert.ok(says({ ...q, compared: { stores: 2 }, only_two_prices: { below_pct: 40 } }).includes('That is 40 % below the only other offer,'));
+});
 await proof('a chain of doubtful shops that fills the short list does not hide the lowest offer without a caution (since 3.225)', async () => {
   const bad = ['A', 'B', 'C', 'D', 'E'].map((store) => ({ store, price: 43.02, currency: 'USD', caution: 'far below' }));
   const r = { found: true, q: 'Dyson V8', verdict: { word: 'offers-found' }, compared: { stores: 8 }, cheapest: { where: 'another store', store: 'Absolute', price: 160, currency: 'USD' }, cheapest_with_caution: { where: 'another store', ...bad[0] }, elsewhere: bad };
@@ -227,6 +238,9 @@ if (!process.argv.includes('--no-controls')) {
     ['control characters passed on', 'node/dealnext.mjs', "replace(/[\\u0000-\\u001f\\u007f]+/g, ' ').", ''],
     ['new steps where something matched', 'node/dealnext.mjs', '  if (!DEAL_NEXT.none.includes(r?.verdict?.word)) return [];\n', ''],
     ['a step without a name', 'node/dealnext.mjs', ' if (!name) return [];', ''],
+    ['a kind of product told as an item not found', 'node/dealnext.mjs', "if (word === 'no-comparison' && r?.too_general) return", 'if (false) return'],
+    ['different products told as the same item', 'node/dealnext.mjs', 'if (r?.too_general) return `That is', 'if (false) return `That is'],
+    ['a wide gap between two prices kept from the person', 'node/dealnext.mjs', 'compared${to}).${two}${warn}', 'compared${to}).${warn}'],
     ['the shorter name without its mark', 'node/dealnext.mjs', '&after=${DEAL_NEXT.after}`', '`'],
     ['a number cut at its comma', 'node/dealnext.mjs', '|[,;:](?=\\s)|', '|[,;:]|'],
     ['the new steps behind the old ones', 'node/dealnext.mjs', 'next: [...steps, ...(Array.isArray(r.next) ? r.next : [])]', 'next: [...(Array.isArray(r.next) ? r.next : []), ...steps]'],
