@@ -102,12 +102,10 @@ export const CARD_PACKS = Object.freeze([
   ['paths_50000', 'paths50k', 'plink_1UiWoF4IVkazyZLzjsebQ4sL'],
   ['paths_500000', 'paths500k', 'plink_1UiWoG4IVkazyZLzTOGfBXDr'],
 ].map(([sku, cta, linkId]) => Object.freeze({ sku, cta, linkId })));
-// (since 3.231) the payment link of the pull contract (node/pullplan.mjs), behind the order door /c/pull; null: sold over x402 alone.
-// MARE_PULL_LINK="plink_… https://buy.stripe.com/…" names another one (the operator's, and the proof's)
-const PULL_LINK = null;
-const pullLink = (raw = globalThis.process?.env?.MARE_PULL_LINK) => { const m = /^(plink_[A-Za-z0-9]{6,60}) (https:\/\/buy\.stripe\.com\/[A-Za-z0-9_]{6,64})$/.exec(String(raw || '')); return m ? { linkId: m[1], url: m[2] } : PULL_LINK; };
-export const PULL_PACK = pullLink() ? Object.freeze({ sku: PLAN.sku, cta: 'pull', ...pullLink() }) : null;
-const ALL_PACKS = [...CARD_PACKS, ...(PULL_PACK ? [PULL_PACK] : [])];
+// (since 3.231) the pull contract by card (node/pullplan.mjs): its payment link stands with the others in node/seo.mjs OFFER, behind the
+// order door /c/pull; 99 USD once, account Oroboros
+export const PULL_PACK = Object.freeze({ sku: PLAN.sku, cta: 'pull', linkId: 'plink_1UnPkw4IVkazyZLzydTVVoIu' });
+const ALL_PACKS = [...CARD_PACKS, PULL_PACK];
 const CARD_OF = Object.fromEntries(ALL_PACKS.map((p) => [p.sku, p]));
 const byCard = (id) => (CARD_OF[id] ? { card: `/c/${CARD_OF[id].cta}` } : {});
 // (since 3.135, the order of 3 Dec, 12:16) "method":"link": one call, 201 with the order and the Stripe payment link itself, booked
@@ -141,7 +139,7 @@ const SEATS = [
 // (since 3.231) the pull contract: 10,000 pulls in 30 days under one id, paid beforehand; no invoice and no credit: it begins when the
 // money is seen to arrive and never before (node/pullplan.mjs says what a pull is, who is a customer and what is counted)
 const PULLS = [sku({ id: PLAN.sku, name: `Pull contract: ${PLAN.pulls.toLocaleString('en-US')} pulls in ${PLAN.days} days`, kind: 'pull', price_usdc: PLAN.cents / 100, billing: 'once', validity_days: PLAN.days, quota_pulls: PLAN.pulls,
-  audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', ...(CARD_OF[PLAN.sku] ? ['card_browser'] : [])], ...byCard(PLAN.sku),
+  audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], ...byCard(PLAN.sku),
   needs: { target: 'the id you pull with (as=): 16 to 80 letters, digits, - or _', role: 'customer (you pull for your own work) or provider (you deliver to the sea)' },
   requires: `nothing: no key and no account; try it first for ${PLAN.trialDays} days free with GET /pull?feed=versions&q=npm:<package>&as=<id>&plan=trial&role=customer`,
   delivery: `${PLAN.pulls.toLocaleString('en-US')} pulls of GET /pull under your id for ${PLAN.days} days, from the moment the payment arrived; paid once, it does not renew by itself`, docs: '/pull/contract' })];

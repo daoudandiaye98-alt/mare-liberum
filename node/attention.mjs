@@ -106,7 +106,7 @@ export const CTA = {
   ...Object.fromEntries(CARD_PACKS.map((p) => { const s = skuOf(p.sku); return [p.cta, { name: s.name, price: `${s.price_usdc} USD, once, for ${s.quota_paths.toLocaleString('en-US')} calls (${s.validity_days} days)`,
     to: (ref) => (/^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) ? `${OFFER[p.cta]}?client_reference_id=${ref}` : OFFER[p.cta]), everyone: true }]; })),
   // (since 3.231) the pull contract by card; the reference names the order, and the order the id the contract begins on
-  ...(PULL_PACK ? { pull: { name: skuOf(PULL_PACK.sku).name, price: `${skuOf(PULL_PACK.sku).price_usdc} USD, once, for ${skuOf(PULL_PACK.sku).validity_days} days`, to: (ref) => (/^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) ? `${PULL_PACK.url}?client_reference_id=${ref}` : PULL_PACK.url), everyone: true } } : {}),
+  pull: { name: skuOf(PULL_PACK.sku).name, price: `${skuOf(PULL_PACK.sku).price_usdc} USD, once, for ${skuOf(PULL_PACK.sku).validity_days} days`, to: (ref) => (/^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) ? `${OFFER.pull}?client_reference_id=${ref}` : OFFER.pull), everyone: true },
 };
 export const FROM = ['site', 'entry', 'check', 'attention', 'claim', 'pricing', 'offers', 'sample', 'business', 'business-de', 'teams', 'agency', 'law', 'reader', 'limit', 'other'];
 const STRIPE = /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_]{6,64}(\?client_reference_id=[A-Za-z0-9_-]{1,220})?$/;

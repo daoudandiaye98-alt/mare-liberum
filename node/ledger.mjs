@@ -15,6 +15,13 @@ export const ARRIVED = new Set(['settled']);
 export const OPEN = new Set(['pending', 'unverified', 'unsettled']);
 // a sale of the paid move (whatever became of its money); a test and a free sample are no sales
 export const PAID = new Set([...ARRIVED, ...OPEN]);
+// (since 3.231) a payment the operator made himself to try the till is money that arrived and stays in the sums above, but it is nobody's
+// purchase: it stands here by the id of its sale, and every place that shows the sums says beside them what came from others
+export const OWN_PAID = Object.freeze([Object.freeze({ id: 'seat2f971aaaf60efcdda227a4aa', usd: 0.99, at: '2026-12-03', what: 'a micro pack the operator bought himself to try the card till' })]);
+export function othersOf(t, base) {
+  const own = t?.source === 'database' && base === 'https://mareliberum.dev' ? OWN_PAID : [], sum = Math.round(own.reduce((n, x) => n + x.usd, 0) * 100) / 100;
+  return { from_others: { count: Math.max(0, (Number(t?.total_count) || 0) - own.length), usd: Math.max(0, Math.round(((Number(t?.total_usd) || 0) - sum) * 100) / 100) }, own_payments: { count: own.length, usd: sum, ...(own.length ? { list: own } : {}) } };
+}
 // what passed through the sea, line by line in via_hits (since 3.28.0; lines from before are walks)
 export const KINDS = new Set(['walk', 'read', 'door', 'go', 'site', 'ask']);
 const usd = (cents) => Math.round(Number(cents) || 0) / 100;

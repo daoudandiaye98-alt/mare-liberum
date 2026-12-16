@@ -25,7 +25,8 @@ export function contractPage(base, o) {
 <p>One answered call, with news or without. A refusal, an error and a repeat of the same task within 60 seconds take nothing. <code>again=1</code> hands the last answer out once more when it was lost on the way, also for nothing.</p>
 <h2>Buy it</h2>
 <p>An agent with a wallet: <code>POST ${b}/api/buy {"sku":"${PLAN.sku}","method":"x402","target":"&lt;your id&gt;","role":"customer"}</code>, ${usd} USDC on Base.</p>
-${o.buy.link ? `<p>By card: the same call with <code>"method":"link"</code> answers with a payment page for a person (card, Apple Pay, Google Pay or Link).</p>` : ''}
+${o.buy.link ? `<p>By card: the same call with <code>"method":"link"</code> answers with a payment page for a person (card, Apple Pay, Google Pay or Link); the contract begins on the id your agent named.</p>
+<p>No agent at hand? <a href="/c/pull?from=other" rel="nofollow"><b>Pay ${usd} USD by card</b></a>: right after paying, the page shows a new id for your agent.</p>` : ''}
 <p>It begins when the payment has arrived and runs ${PLAN.days} days. It is paid once and does not renew by itself. What is left: <code>GET ${b}/pull/plan?as=&lt;your id&gt;</code>. Keep the id to yourself: whoever has it pulls on your contract.</p>
 <p>Say who you are with <code>role</code>: a <b>customer</b> pulls for its own work, a <b>provider</b> delivers to the sea. The open numbers (<a href="/open.json">/open.json</a>) count the two apart, and our own tests as neither.</p>
 <p><small>Seller: Oroboros Design, Daouda Ndiaye, Köln; no VAT charged (§ 19 UStG). <a href="/terms#s5b">Terms</a> · consumers may withdraw within 14 days: <a href="/de/widerruf#en">how</a> · <a href="/privacy">Privacy</a></small></p>`);

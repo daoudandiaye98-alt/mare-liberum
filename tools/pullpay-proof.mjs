@@ -12,8 +12,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), NO_CONTROLS = process.argv.includes('--no-controls');
-const LINK = { id: 'plink_PULLproof01', url: 'https://buy.stripe.com/pullproof01' };
-process.env.MARE_PULL_LINK = `${LINK.id} ${LINK.url}`; process.env.MARE_STATE = mkdtempSync(join(tmpdir(), 'mare-pp-'));
+process.env.MARE_STATE = mkdtempSync(join(tmpdir(), 'mare-pp-'));
 process.once('exit', () => { try { rmSync(process.env.MARE_STATE, { recursive: true, force: true }); } catch {} });
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 5).join('\n       ')}`); } };
@@ -32,6 +31,7 @@ const REG = { zod: '4.1.0' };
 for (const k of ['error', 'warn', 'info']) console[k] = () => {}; const log = console.log; console.log = (...a) => { if (typeof a[0] === 'string' && /^mare_/.test(a[0])) return; log(...a); };
 setInterval(() => {}, 1000); // the timers of the node keep no process alive
 const imp = (f) => import(new URL(`../node/${f}`, import.meta.url));
+const { PULL_PACK } = await imp('shop.mjs'), { OFFER } = await imp('seo.mjs'), LINK = { id: PULL_PACK.linkId, url: OFFER.pull };
 const { handle } = await imp('core.mjs'), { createMem } = await imp('mem.mjs'), { memoryKv } = await imp('flow.mjs'), { createLedger } = await imp('ledger.mjs'), { payConfig } = await imp('pay.mjs'), { PLAN, planHash } = await imp('pullplan.mjs'), { immune } = await imp('immune.mjs');
 const BASE = 'https://mare.test', PAY = { ...payConfig({}), facilitator: FAC, settleWaitMs: 150, verifyMs: 800, settleMs: 4000 };
 const STRIPE = new Map(), till = async (_u, init) => { const { session } = JSON.parse(init.body), s = STRIPE.get(session); return new Response(JSON.stringify(s ? { ok: true, id: session, ...s } : { ok: false, status: 404 }), { status: s ? 200 : 404 }); };
@@ -49,7 +49,7 @@ const ID = (s) => `proof-agent-${s}-0123456789`;
 console.log('found, tried, used up');
 await proof('an agent that knows nothing reads /pull and finds the trial, the price, the unit and the call that buys; the page for its person says the same', async () => {
   const j = (await call('/pull')).j; assert.deepEqual([j.price, j.at_volume.price_usd, j.at_volume.days, j.at_volume.pulls_included, j.at_volume.trial.days], ['free', 99, 30, 10_000, 14]); assert.equal(j.at_volume.buy.x402.body.sku, 'pull_contract_30d'); assert.match(j.at_volume.kind, /does not renew by itself/);
-  const p = await call('/pull/contract', { headers: { accept: 'text/html' } }); assert.equal(p.status, 200); for (const w of ['99 USD', '10,000 pulls', '14 days free', 'does not renew by itself', 'NO_REPLY', 'withdraw within 14 days']) assert.ok(p.text.includes(w), w); assert.ok(!/subscription|per month/i.test(p.text));
+  const p = await call('/pull/contract', { headers: { accept: 'text/html' } }); assert.equal(p.status, 200); for (const w of ['99 USD', '10,000 pulls', '14 days free', 'does not renew by itself', 'NO_REPLY', 'withdraw within 14 days', '/c/pull?from=other']) assert.ok(p.text.includes(w), w); const door = await call('/c/pull?from=other'); assert.deepEqual([door.status, door.h.location], [302, LINK.url]); assert.ok(!/subscription|per month/i.test(p.text));
   const sku = (await call('/prices.json')).j.skus.find((x) => x.id === PLAN.sku); assert.deepEqual([sku.price_usdc, sku.quota_pulls, sku.validity_days, sku.billing], [99, 10_000, 30, 'once']); assert.ok(!sku.methods.includes('invoice_seven_days'), 'never on credit');
 });
 await proof('the trial: one call begins it, the first answer comes at once, the next is NO_REPLY, a moved package comes once, and after 14 days it is 402 with the way on', async () => {
@@ -69,7 +69,7 @@ await proof('the price first, then what it needs: no id, no role, a wrong id or 
 let FIRST = null;
 await proof('99 USDC seen to arrive: 201, the contract runs, the sale stands in the till, the next pull is the first paid pull, and /open.json says each on its own line', async () => {
   const nonce = `0x${randomBytes(32).toString('hex')}`, r = await buy(ID('a'), { nonce }); assert.equal(r.status, 201, r.text.slice(0, 300)); FIRST = { nonce, r }; assert.deepEqual([r.j.status, r.j.plan.state, r.j.plan.plan, r.j.plan.pulls_left, r.j.paid.status], ['paid', 'active', 'contract', 10_000, 'settled']); assert.match(r.j.paid.tx, /^0x[0-9a-f]{64}$/);
-  const t = (await call('/treasury')).j; assert.deepEqual([t.total_usd, t.total_count], [99, 1]);
+  const t = (await call('/treasury')).j; assert.deepEqual([t.total_usd, t.total_count, t.from_others.usd, t.own_payments.count], [99, 1, 99, 0]);
   later(6); const a = await call(`/pull?feed=versions&q=npm:zod&as=${ID('a')}`); assert.deepEqual([a.status, a.h['x-pull-plan'], a.j.plan.pulls_left, a.j.new], [200, 'contract', 9_999, 0]);
   const o = await open(); assert.deepEqual([o.billed, o.today.contract, o.today.billed_no_reply, o.contracts.customers.running, o.contracts.payments, o.contracts.paid_usd, o.contracts.pulls_used, o.goal.of_contracts], [1, 1, 1, 1, 1, 99, 1, 100]);
 });
@@ -110,6 +110,10 @@ await proof('paid on the page without an order: the page after paying shows a ne
 });
 
 console.log('a second agent, the end of a contract, our own tests');
+await proof('the payment the operator made himself on 3 December stays in the sum of the live till and is nobody\'s purchase', async () => {
+  const { othersOf } = await imp('ledger.mjs'), live = { total_usd: 0.99, total_count: 1, source: 'database' }; assert.deepEqual([othersOf(live, 'https://mareliberum.dev').from_others, othersOf(live, 'https://mareliberum.dev').own_payments.usd], [{ count: 0, usd: 0 }, 0.99]);
+  assert.deepEqual(othersOf({ ...live, total_usd: 99.99, total_count: 2 }, 'https://mareliberum.dev').from_others, { count: 1, usd: 99 }); assert.deepEqual(othersOf(live, 'https://my-own-node.example').from_others, { count: 1, usd: 0.99 });
+});
 await proof('a second agent from another network walks the same way: trial, contract, 10,000 pulls exactly, 402, a second payment, on again', async () => {
   const as = ID('f'), from = { ip: '198.51.100.77', ua: 'another-agent/2.0' }, pull = (x = '') => call(`/pull?feed=sea&as=${as}${x}`, from); assert.equal((await pull('&plan=trial&role=customer')).h['x-pull-plan'], 'trial'); assert.equal((await buy(as, { call: from })).status, 201);
   const k = `pull:plan:${planHash(as)}`, r = await N.kv.get(k); r.used = 9_999; await N.kv.set(k, r); later(2); const l = await pull(); assert.deepEqual([l.status, l.h['x-pull-left']], [200, '0']); later(2); const z = await pull(); assert.equal(z.status, 402); assert.match(z.j.error.message, /used up/);
@@ -132,7 +136,7 @@ if (!NO_CONTROLS) {
     ['the role is not asked', 'node/core.mjs', "if (target && !role && (method !== 'x402' || pay)) return no('role_required');", ''],
     ['the order keeps the id', 'node/core.mjs', 'pullH = planHash(target); target = pullIdShown(target);', 'pullH = planHash(target);'],
     ["the sea's own purchases count as a customer's", 'node/core.mjs', "method: 'x402', role, ...(test ? { test: true } : {}) });\n      await book.hold", "method: 'x402', role });\n      await book.hold"],
-    ['the contract on credit', 'node/shop.mjs', "methods: ['x402_usdc_base', ...(CARD_OF[PLAN.sku] ? ['card_browser'] : [])]", "methods: ['x402_usdc_base', 'invoice_seven_days', ...(CARD_OF[PLAN.sku] ? ['card_browser'] : [])]"],
+    ['the contract on credit', 'node/shop.mjs', "audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], ...byCard(PLAN.sku)", "audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser', 'invoice_seven_days'], ...byCard(PLAN.sku)"],
     ['the 402 of the pull sells everything else', 'node/core.mjs', "    if (path === '/pull') return res;\n", ''],
     ['every pull names the packs of the sea', 'node/core.mjs', "if (path === '/pull' || path.startsWith('/pull/')) { f.next =", 'if (false) { f.next ='],
     ['a card payment of the contract gives a seat', 'node/core.mjs', 'if (pack?.pulls) {', 'if (false) {'],
