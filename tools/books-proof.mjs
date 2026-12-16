@@ -853,6 +853,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\nThe line for a person on \/earn \(since 3\.206\)[^\n]*/g, '')
   // (and the line for a person in the data of an entry of 3.207, proven by tools/forperson-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe line for a person in the data of an entry \(since 3\.207\)[^\n]*/g, '')
+  // (and the line for a person on the job board of 3.217, proven by tools/forperson-proof.mjs: its line in llms.txt; cut first)
+  .replace(/\nThe line for a person on the job board \(since 3\.217\)[^\n]*/g, '')
   // (and the deal check without a dead end of 3.210, proven by tools/dealnext-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nThe deal check without a dead end \(since 3\.210\)[^\n]*/g, '')
   // (and the kinds of page of the arrivals of 3.204, proven by tools/arrivals-proof.mjs: its line in llms.txt; cut first)

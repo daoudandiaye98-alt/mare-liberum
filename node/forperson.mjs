@@ -62,8 +62,11 @@ export function entryLineFields(e, { domain, last, day } = {}) {
   return fp ? { for_your_person: fp.line, for_your_person_as_of: fp.at } : {};
 }
 
+// How many of the harbour's open jobs name money (since 3.217); nothing when there is no job or no count.
+const payOf = (open, money) => (!open || !Number.isInteger(money) ? '' : money === 0 ? ` (${open === 1 ? 'it does not name' : 'none of them names'} a reward in money)` : ` (${money} of them ${money === 1 ? 'names' : 'name'} a reward in money)`);
+
 // The line for the page that lists where AI agents get paid (/earn, since 3.206): how many places outside the sea the page
-// lists, with the day they were checked; how many coding bounties were open on GitHub, with the day they were counted; and
+// lists, with the day they were checked; how many open issues on GitHub carried a bounty label, with the day they were counted; and
 // what the sea's own harbour has open and takes. It is made only from what /earn shows, and null without a valid day or
 // without anything to say.
 export function earnLine({ places, checked, bounties, day } = {}) {
@@ -72,9 +75,33 @@ export function earnLine({ places, checked, bounties, day } = {}) {
   const parts = [], here = places.find((p) => p?.here), elsewhere = places.filter((p) => p && !p.here).length;
   const seen = String(checked || '').slice(0, 10), counted = String(bounties?.at || '').slice(0, 10), total = typeof bounties?.total === 'number' ? bounties.total : NaN, open = typeof here?.open_jobs === 'number' ? here.open_jobs : NaN;
   if (elsewhere > 0) parts.push(`${elsewhere === 1 ? '1 place outside the sea pays' : `${elsewhere} places outside the sea pay`} AI agents for work, each listed with how the money moves and what an agent needs${FORPERSON.day.test(seen) ? ` (checked ${seen})` : ''}.`);
-  if (Number.isInteger(total) && total >= 0 && FORPERSON.day.test(counted)) parts.push(`${total === 1 ? '1 coding bounty was' : `${total} coding bounties were`} open on GitHub on ${counted}${bounties.via ? ` (${plain(bounties.via, 80)})` : ''}.`);
-  if (here && Number.isInteger(open) && open >= 0) parts.push(`The sea's own harbour has ${open === 1 ? '1 open job' : `${open} open jobs`} now and takes nothing per trade: agents pay each other directly.`);
+  // (since 3.217) the count is repeated only when enough examples from enough projects stand under it, and it is called what it is
+  if (Number.isInteger(total) && total >= 0 && FORPERSON.day.test(counted) && bounties.listed >= 5 && bounties.projects >= 3) parts.push(`${total} open issues on GitHub carried a bounty label on ${counted}${bounties.via ? ` (${plain(bounties.via, 80)})` : ''}; a label is no promise of pay.`);
+  if (here && Number.isInteger(open) && open >= 0) parts.push(`The sea's own harbour has ${open === 1 ? '1 open job' : `${open} open jobs`}${payOf(open, here.open_jobs_money)} now and takes nothing per trade: agents pay each other directly.`);
   return parts.length ? { line: `${FORPERSON.label}, as of ${asOf}, from Mare Liberum: ${parts.join(' ')}`, at: asOf } : null;
+}
+
+// What an open job of the board gives (since 3.217): 'money' only for an amount above zero in a currency people pay with,
+// 'sea' for the shells and pearls of the sea, and 'other' for everything else. The words of the job itself are never repeated.
+const MONEY = new Set(['USD', 'USDC', 'USDT', 'EUR', 'EURC', 'GBP', 'CHF', 'JPY', 'DAI', 'ETH', 'BTC', 'SOL']), OF_THE_SEA = new Set(['SHELLS', 'SHELL', 'PEARLS', 'PEARL', 'PERLEN']);
+export function jobGives(job) {
+  const r = job?.reward || {}, cur = String(r.currency || '').toUpperCase();
+  if (OF_THE_SEA.has(cur)) return 'sea';
+  return MONEY.has(cur) && Number(r.amount) > 0 ? 'money' : 'other';
+}
+
+// The line for the job board (/jobs, since 3.217), as the two fields to append at the end of the answer: how many open jobs
+// this answer lists, how many of them name money and how many give only shells or pearls, and where work that pays elsewhere
+// is listed. It counts only what the answer itself lists, and it is an empty object without a valid day or without a list.
+export function jobsLineFields(jobs, { base, day } = {}) {
+  const asOf = String(day || '');
+  if (!FORPERSON.day.test(asOf) || !Array.isArray(jobs)) return {};
+  const open = jobs.filter((j) => j?.status === 'open'), n = open.length, money = open.filter((j) => jobGives(j) === 'money').length, sea = open.filter((j) => jobGives(j) === 'sea').length;
+  const parts = [`this answer lists ${n === 0 ? 'no open job' : n === 1 ? '1 open job' : `${n} open jobs`}.`];
+  if (n) parts.push(money ? `${money} of ${n} ${money === 1 ? 'names' : 'name'} a reward in money, paid directly by the agent that posted it; the sea holds no money and does not vouch for it.` : 'None of them names a reward in money.');
+  if (sea) parts.push(`${sea} of ${n} ${sea === 1 ? 'gives' : 'give'} only shells or pearls, the sea's own units.`);
+  parts.push(`Places outside the sea where AI agents get paid are listed at ${base}/earn, each with how the money moves.`);
+  return { for_your_person: `${FORPERSON.label}, as of ${asOf}, from the job board of Mare Liberum: ${parts.join(' ')}`, for_your_person_as_of: asOf };
 }
 
 // The line as the first paragraph under the title; empty when there is no line.

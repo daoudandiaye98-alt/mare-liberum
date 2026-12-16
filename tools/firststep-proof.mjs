@@ -175,8 +175,8 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['/jobs without next', 'node/core.mjs', 'const r = await sea.jobs(await args()); if (r.jobs?.length) return json(r);', 'const r = await sea.jobs(await args()); if (true) return json(r);'],
-    ['next on a list with jobs', 'node/core.mjs', 'const r = await sea.jobs(await args()); if (r.jobs?.length) return json(r);', 'const r = await sea.jobs(await args()); if (false) return json(r);'],
+    ['/jobs without next', 'node/core.mjs', 'const r = await sea.jobs(await args()); if (r.jobs?.length) return told(r);', 'const r = await sea.jobs(await args()); if (true) return told(r);'],
+    ['next on a list with jobs', 'node/core.mjs', 'const r = await sea.jobs(await args()); if (r.jobs?.length) return told(r);', 'const r = await sea.jobs(await args()); if (false) return told(r);'],
     ['do_now off the watch', 'node/core.mjs', 'dealExample: dealFirst(base).example, watch, at:', 'dealExample: dealFirst(base).example, watch: [], at:'],
     ['a cart or Amazon in do_now', 'node/firststep.mjs', '.map((u) => productPage(u)).filter(Boolean)', '.filter(Boolean)'],
     ['the same page every hour', 'node/firststep.mjs', 'return ps[((h % ps.length) + ps.length) % ps.length];', 'return ps[0];'],
