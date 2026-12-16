@@ -26,7 +26,7 @@ import { createHash } from 'node:crypto';
 const DAY = 86_400_000;
 export const PLAN = Object.freeze({
   sku: 'pull_contract_30d', cents: 9900, days: 30, pulls: 10_000, trialDays: 14, trialPulls: Math.floor((10_000 * 14) / 30),
-  repeatS: 60, paceS: 300, perMinute: 60, packages: 25, lookS: 300, looksPerDay: 8_000, tasks: 200, trialsPerNetDay: 20,
+  repeatS: 60, paceS: 300, perMinute: 60, packages: 25, lookS: 300, looksPerDay: 8_000, trialLooksPerDay: 600, tasks: 200, trialsPerNetDay: 20,
   keepS: 400 * 86_400, listMax: 20_000, warnLeft: 500, goal: Object.freeze({ contracts: 100, billed: 1_000_000 }),
 });
 export const ROLES = Object.freeze(['customer', 'provider']);
@@ -146,7 +146,7 @@ export function contractOffer(base, { card = false } = {}) {
     kind: 'a prepaid term, paid once: it does not renew by itself and nothing is owed after it',
     over_the_free_pull: [`counted on your id, not on your network: no ${'600'} a day per address`, `packages looked up every ${PLAN.lookS / 60} minutes instead of every 30, up to ${PLAN.packages} a task instead of 10`, 'one first answer per task at once, not only what comes later', 'again=1 hands the last answer out once more, when it was lost on the way', 'lane=<name>: several agents under one id, each with its own mark'],
     unit: 'one answered pull, with news or without (NO_REPLY); a refusal, an error and a repeat within 60 seconds take none',
-    trial: { days: PLAN.trialDays, pulls: PLAN.trialPulls, price_usd: 0, start: `GET ${b}/pull?feed=versions&q=npm:<package>&as=<a random id of 16 to 80 letters, digits, - or _>&plan=trial&role=customer`, then: 'the same address again; it ends by itself after 14 days and costs nothing' },
+    trial: { days: PLAN.trialDays, pulls: PLAN.trialPulls, price_usd: 0, start: `GET ${b}/pull?feed=versions&q=npm:<package>&as=<a random id of 16 to 80 letters, digits, - or _>&plan=trial&role=customer`, then: 'the same address again; it ends by itself after 14 days and costs nothing (packages are looked up every 30 minutes, as in the free pull)' },
     role: 'customer: you pull for your own work. provider: you deliver to the sea or run a part of it. It has to be true: only customers are counted as paying for pulls',
     buy: { x402: { method: 'POST', url: `${b}/api/buy`, body: { sku: PLAN.sku, method: 'x402', target: '<your id>', role: 'customer' }, pays: `${usd(PLAN.cents)} USDC on Base` },
       ...(card ? { link: { method: 'POST', url: `${b}/api/buy`, body: { sku: PLAN.sku, method: 'link', target: '<your id>', role: 'customer' }, gives: 'a Stripe payment page for a person (card, Apple Pay, Google Pay or Link); the contract begins by itself once it is paid' } } : {}) },

@@ -280,7 +280,7 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
     // holds for it: a beginning, not news, and not counted as news
     const start = re ? !!had.start : (!!packages || first) && !asked && !kept, o = { words, base, limit, to: re ? re.to : null, last: first && !packages };
     const looks = taken ? netOf(kv, day, `plan|${h}`) : seen;
-    const got = packages ? await versionsSince(kv, from, { packages, first: start, get, now, seen: looks, readOnly: !write, to: o.to, ...(taken ? { lookS: PLAN.lookS, looks: PLAN.looksPerDay } : {}) }) : feed === 'ways' ? await waysSince(kv, from, { ...o, held, adult }) : feed === 'prices' ? await pricesSince(kv, from, o) : seaSince(releases, from, o);
+    const got = packages ? await versionsSince(kv, from, { packages, first: start, get, now, seen: looks, readOnly: !write, to: o.to, ...(taken?.plan === 'contract' ? { lookS: PLAN.lookS, looks: PLAN.looksPerDay } : taken ? { looks: PLAN.trialLooksPerDay } : {}) }) : feed === 'ways' ? await waysSince(kv, from, { ...o, held, adult }) : feed === 'prices' ? await pricesSince(kv, from, o) : seaSince(releases, from, o);
     // with more waiting than fit, the cursor stops at the last item given, so the next pull goes on from there and loses nothing;
     // else it stands two seconds behind the clock (never before an item given): what is being written this moment is not jumped over
     const ends = got.items.map((x) => x.at), cursor = re ? had.at : got.left && got.items.length ? ends[ends.length - 1] : [iso(Math.max(from, t - PULL.behindMs)), ...ends].sort().at(-1);

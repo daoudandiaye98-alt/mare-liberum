@@ -187,6 +187,7 @@ const CHECKS = {
   },
   'a contract looks a package up every five minutes, the free pull every thirty': async (L) => {
     const kv = store(), get = registry({ zod: '1.0.0' }), P = { planned: true, get }; await pay(L, kv, AS); for (const min of [0, 4, 6, 8, 12]) await ask(L, kv, { feed: 'versions', q: 'zod', as: AS }, { ...P, min }); assert.equal(get.n, 3);
+    const kv2 = store(), g2 = registry({ zod: '1.0.0' }); for (const min of [0, 6, 12, 29, 31]) await ask(L, kv2, { feed: 'versions', q: 'zod', as: AS, plan: 'trial', role: 'customer' }, { planned: true, get: g2, min }); assert.equal(g2.n, 2, 'a trial looks as often as the free pull');
   },
   'the plan holds hashes, counts and the sale: never the id, the words or the network': async (L) => {
     const kv = store(), P = { planned: true }; await pay(L, kv, AS); await ask(L, kv, { feed: 'ways', as: AS, q: 'private words', lane: 'lanename' }, P); const all = JSON.stringify([...kv.m]); for (const no of [AS, 'private', '203.0.113.7', 'lanename']) assert.ok(!all.includes(no), no);
@@ -235,7 +236,7 @@ const BREAK = [
   ["if (write && !own && !taken) {", 'if (write && !own) {', 30],
   ["(had || taken || seen.marks < PULL.marksPerNetDay)", '(had || seen.marks < 0)', 30],
   ["if (taken) await plans.give(h, task, taken); throw e;", 'throw e;', 31],
-  ["...(taken ? { lookS: PLAN.lookS, looks: PLAN.looksPerDay } : {})", '', 32],
+  ["...(taken?.plan === 'contract' ? { lookS: PLAN.lookS, looks: PLAN.looksPerDay } : taken ? { looks: PLAN.trialLooksPerDay } : {})", '', 32],
   ["task = hash(`task|${key}`).slice(0, 12)", 'task = key', 33],
 ];
 const names = Object.keys(CHECKS), both = async (a, b) => ({ ...(await import(a)), ...(await import(b)) }), leaf = await both(LEAF, PLANS);

@@ -1088,7 +1088,10 @@ const DOCKED = { de: /\n<p>\(\d+\) Projekte am Dock \([\s\S]*?<\/p>/, en: /\n<p>
 const KEPTNOT = { de: / Aufgaben und Suchen, die über die App-Tür \/mcp\/app kommen [^;]*; Abschnitt 6 \(5\) gilt für sie nicht\./, en: / Tasks and searches that come through the app door \/mcp\/app [^;]*; section 6 \(5\) does not apply to them\./ };
 // (since 3.228) the short form is not posted as an open need (tools/shop-proof.mjs)
 const SHORT = { de: /; Fragen in der Kurzform \(fmt=compact\), mit der unsere Skills fragen, hängen wir nur aus, wenn sie post=yes sagen \(seit 3\.228\)/, en: /; questions in the short form \(fmt=compact\), the one our skills ask with, are posted only when they say post=yes \(since 3\.228\)/ };
-const undocked = (t) => t.replace(SHORT.de, '').replace(SHORT.en, '').replace(KEPTNOT.de, '').replace(KEPTNOT.en, '').replace(DOCKED.de, '').replace(DOCKED.en, '').replace(/Stand: \d{2}\.\d{2}\.\d{4}/g, 'Stand: <day>').replace(/"stand":"\d{2}\.\d{2}\.\d{4}"/g, '"stand":"<day>"');
+// (since 3.231) the pull contract: its line on the price page (and in its Markdown), its paragraph in the AGB and the terms, its sentence
+// in both privacy notices
+const CONTRACT = [/<p id="pull"><b>The pull contract\.<\/b>[\s\S]*?<\/p>\n/g, /\*\*The pull contract\.\*\*[^\n]*\n+/g, /\n<p>\(\d+\) (?:Abholvertrag \(seit|Pull contract \(since) 3\.231\): [\s\S]*?<\/p>/g, / Bei Probezeit oder Abholvertrag \(seit 3\.231\) [^;]*; gelöscht wird das 400 Tage[^.]*\. Rechtsgrundlage ist Art\. 6 Abs\. 1 lit\. b DSGVO \([^)]*\)\./g, / With a trial or a pull contract \(since 3\.231\) [^;]*; this is deleted 400 days[^.]*\. The legal basis is Art\. 6\(1\)\(b\) GDPR \([^)]*\)\./g];
+const undocked = (t) => CONTRACT.reduce((x, r) => x.replace(r, ''), t).replace(SHORT.de, '').replace(SHORT.en, '').replace(KEPTNOT.de, '').replace(KEPTNOT.en, '').replace(DOCKED.de, '').replace(DOCKED.en, '').replace(/Stand: \d{2}\.\d{2}\.\d{4}/g, 'Stand: <day>').replace(/"stand":"\d{2}\.\d{2}\.\d{4}"/g, '"stand":"<day>"');
 // (since 3.216) the cards to pass on: a paragraph of their own in both languages, proven by tools/card-proof.mjs
 const CARDED = { de: /\n<p>\(\d+\) Karten zum Weitergeben \([\s\S]*?<\/p>/, en: /\n<p>\(\d+\) Cards to pass on \([\s\S]*?<\/p>/ };
 // against the reviewed state only the start of the node, the list of releases and the version are told apart
