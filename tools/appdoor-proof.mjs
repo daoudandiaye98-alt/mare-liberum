@@ -55,6 +55,7 @@ await proof('what is asked at the app door is kept nowhere', async () => {
 });
 await proof('the page the directories link to says the same: five tools, no account, nothing kept, nobody else asked', async () => {
   const t = (await call('GET', '/use', null, { accept: 'text/html', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/142' })).t; assert.ok(!/14 tools/.test(t)); for (const w of ['id="connector"', 'five tools only read', 'What you ask is not kept', 'nobody else is asked']) assert.ok(t.includes(w), w);
+  for (const [p, w, n] of [['/privacy', 'are answered by the node and not stored; section 6 (5) does not apply to them', 'Steps through the sea ('], ['/de/datenschutz', 'beantwortet der Knoten und speichert sie nicht; Abschnitt 6 (5) gilt für sie nicht', 'Wege durch das Meer (']]) { const x = (await call('GET', p, null, { accept: 'text/html', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/142' })).t; assert.ok(x.includes(w), `${p}: ${w}`); assert.ok(new RegExp(`<h2 id="d6">(?:(?!<h2)[\\s\\S])*<p>\\(5\\) ${n.replace('(', '\\(')}`).test(x), `${p}: section 6 (5) is the one on steps`); }
   for (const f of ['plugins/mare-lean/README.md', 'plugins/mare-liberum/README.md', 'README.md']) assert.ok(!/14 tools/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), f);
 });
 console.log(`\n${passed} proofs held, ${failed} failed`);
