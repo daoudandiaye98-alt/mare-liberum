@@ -174,8 +174,8 @@ const CHECKS = {
   },
   'the contract of a provider and everything of the sea itself is never a customer, a sale or a billed pull': async (L) => {
     const kv = store(), P = { planned: true }, B = `${AS}-prov`, C = `${AS}-test`; await pay(L, kv, B, { role: 'provider' }); await pay(L, kv, C, { sale: 'sale9', test: true });
-    await ask(L, kv, { feed: 'sea', as: B }, P); await ask(L, kv, { feed: 'sea', as: C }, P); await ask(L, kv, { feed: 'sea', as: `${AS}-mine`, plan: 'trial', role: 'customer' }, { ...P, own: true });
-    const s = await L.pullStats(kv, T0, { plans: plansAt(L, kv) }); assert.deepEqual([s.billed, s.today.provider, s.today.own, s.today.agents, s.contracts.customers.ever, s.contracts.providers.ever, s.contracts.payments, s.contracts.paid_usd, s.own_tests.contracts, s.own_tests.trials, s.trials.customers.ever], [0, 1, 2, 1, 0, 1, 1, 99, 1, 1, 0]);
+    await ask(L, kv, { feed: 'sea', as: B }, P); await ask(L, kv, { feed: 'sea', as: C }, P); await ask(L, kv, { feed: 'sea', as: `${AS}-mine`, plan: 'trial', role: 'customer' }, { ...P, own: true }); await ask(L, kv, { feed: 'sea', as: `${AS}-said`, plan: 'trial', role: 'customer', own: '1' }, P);
+    const s = await L.pullStats(kv, T0, { plans: plansAt(L, kv) }); assert.deepEqual([s.billed, s.today.provider, s.today.own, s.today.agents, s.contracts.customers.ever, s.contracts.providers.ever, s.contracts.payments, s.contracts.paid_usd, s.own_tests.contracts, s.own_tests.trials, s.trials.customers.ever], [0, 1, 3, 1, 0, 1, 1, 99, 1, 2, 0]);
   },
   'a contract counts on its id: the 600 of a shared network and its 50 marks do not stop it': async (L) => {
     const kv = store(), P = { planned: true }; await pay(L, kv, AS); for (let i = 0; i < 601; i++) await ask(L, kv, { feed: 'sea' }, P); assert.equal((await ask(L, kv, { feed: 'sea' }, P)).status, 429);
@@ -233,6 +233,7 @@ const BREAK = [
   ["r.used >= r.quota ? 'limit' :", "r.used > r.quota ? 'limit' :", 28, 'plan'],
   ["take(h, task, { again = false } = {}) {\n      return serialOn(kv, K(h), async () => {", "take(h, task, { again = false } = {}) {\n      return ((k, v, f) => f())(kv, K(h), async () => {", 28, 'plan'],
   ["taken.role === 'customer') { day.contract++;", "true) { day.contract++;", 29],
+  ["test: own || q.get('own') === '1' })", 'test: own })', 29],
   ["if (write && !own && !taken) {", 'if (write && !own) {', 30],
   ["(had || taken || seen.marks < PULL.marksPerNetDay)", '(had || seen.marks < 0)', 30],
   ["if (taken) await plans.give(h, task, taken); throw e;", 'throw e;', 31],

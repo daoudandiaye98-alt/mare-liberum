@@ -247,7 +247,7 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
     if (!rec?.plan && !rec?.trial) {
       const role = String(q.get('role') || '').toLowerCase(); if (!ROLES.includes(role)) return refuse('INVALID_ARGUMENT', 'say who pulls before a trial begins: role=customer (for your own work) or role=provider (you deliver to the sea)', 400);
       const n = netOf(kv, day, net); if (!own && n.trials >= PLAN.trialsPerNetDay) return refuse('RATE_LIMITED', `${PLAN.trialsPerNetDay} new trials a day per network; the free pull needs none`, 429, { 'retry-after': String(Math.ceil((Date.parse(`${day}T00:00:00Z`) + 86400e3 - t) / 1000)) });
-      n.trials++; rec = (await plans.trial(h, { role, test: own })).r;
+      n.trials++; rec = (await plans.trial(h, { role, test: own || q.get('own') === '1' })).r;
     }
   }
   const planned = !!rec?.plan; // a contract whose payment is still on its way covers nothing yet: until then the id pulls free as before
