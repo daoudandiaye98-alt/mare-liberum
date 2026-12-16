@@ -160,6 +160,7 @@ import { earnLine } from './forperson.mjs';
 import { entryLineFields } from './forperson.mjs';
 import { jobsLineFields } from './forperson.mjs';
 import { notFoundOf } from './notfound.mjs';
+import { askedDomain, wordsFor, searchDomain, domainLine } from './finddomain.mjs';
 import { NUMBERS, NUMBERS_FROM, numberPage, dayNumbers, dayHtml, daysSitemap, daysFrom, stuckWeek, stuckHtml, worstJson, worstHtml, registryHtml, beaconHtml, wantsHtml as numHtml } from './numbers.mjs';
 import { READING, readingPage, readingMd, readingJson, readingsHub, readingsHubMd, shardSitemap, readingFields, readingPaths } from './readings.mjs';
 import { BFCM, bfcmJson, bfcmHtml, bfcmIndexedPaths } from './bfcm.mjs';
@@ -698,7 +699,9 @@ export const houseCheckOf = (db, base) => async (job) => {
   if (score < OPPORTUNITY.weakScore) return { ok: false, why: `the best answer for "${c.q}" scores ${score}, below ${OPPORTUNITY.weakScore}` };
   return j.ok ? { ok: true, why: `the search for "${c.q}" now finds ${String(top.displayName || top.identifier).slice(0, 80)} first (${score}), and it names the words` } : { ok: false, why: j.why };
 };
-export async function search(db, body, base) {
+// (since 3.227) byDomain: a question that is a whole domain gets the entries of that domain first (node/finddomain.mjs). Only the
+// open doors ask for it; the app door and the searches the sea makes for itself read the words as before.
+export async function search(db, body, base, { byDomain = false } = {}) {
   const q = body?.query || {}, f = q.filter || {};
   const text = clean(q.text ?? body?.q ?? '', 300) || '';
   const pageSize = Math.min(Math.max(Number(body?.pageSize) || 10, 1), 100);
@@ -706,25 +709,30 @@ export async function search(db, body, base) {
   const arr = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String);
   const kinds = arr(f.kind ?? f['metadata.kind']), types = arr(f.type), fed = body?.federation === 'auto' && offset === 0 && !kinds.length && f.paid == null;
   const lift = db.flow ? await db.flow.lifts().catch(() => null) : null;
+  const paid = f.paid === true || f.paid === 'true' ? true : f.paid === false || f.paid === 'false' ? false : null, domain = byDomain ? askedDomain(text) : null;
+  const byWords = (limit, offset) => db('mare_search', { tsq: toTsq(byDomain ? wordsFor(text) : text), limit, offset, types, kinds, lift, paid });
+  const wanted = new Set([...kinds, ...types.map(kindOf)]), keep = (e) => (!wanted.size || wanted.has(e.metadata?.kind)) && (paid == null || !!e.metadata?.pay === paid);
   const [out, ...others] = await Promise.all([
-    db('mare_search', { tsq: toTsq(text), limit: pageSize, offset, types, kinds, lift, paid: f.paid === true || f.paid === 'true' ? true : f.paid === false || f.paid === 'false' ? false : null }),
+    domain ? searchDomain({ domain, pageSize, offset, keep, words: async (...a) => (await byWords(...a))?.results || [], list: async (after, limit) => (await db('mare_list', { after, limit }))?.entries || [] }) : byWords(pageSize, offset),
     ...(fed ? REFERRALS.map((reg) => askRegistry(reg, text, types, Math.min(pageSize, 10))) : []),
   ]);
   let results = (out?.results || []).map((r) => ({ ...r, source: base }));
-  const res = {}, more = results.length >= pageSize;
+  const res = domain && offset === 0 ? { domain: domainLine(domain, out.front.length, base) } : {}, more = domain ? out.next != null : results.length >= pageSize;
   if (db.flow && results.length) {
     // every result carries the traces of the agents that came before
     const st = await db.flow.standings(results.map((r) => r.identifier)).catch(() => ({}));
     results = results.map((r) => (st[r.identifier] ? { ...r, trace: st[r.identifier] } : r));
   }
-  if (more) res.nextPageToken = String(offset + pageSize);
+  if (more) res.nextPageToken = String(domain ? out.next : offset + pageSize);
   if (fed) {
     // reciprocal rank fusion: every registry votes with its own ranking, and a hit named by several registries rises
     const fused = new Map();
     const vote = (list, weight) => list.forEach((e, i) => { const k = e.identifier.toLowerCase(), x = fused.get(k) || { e, s: 0 }; x.s += weight / (10 + i); fused.set(k, x); });
     vote(results, 1.25); others.forEach((list) => vote(list, 1));
     const ranked = [...fused.values()].sort((a, b) => b.s - a.s), top = ranked[0]?.s || 1;
-    results = ranked.slice(0, pageSize).map((x) => ({ ...x.e, score: Math.round((x.s / top) * 100) }));
+    // other registries never push the entries of the asked domain from the front
+    const ahead = new Set(domain ? out.front : []), first = results.filter((e) => ahead.has(e.identifier));
+    results = [...first, ...ranked.filter((x) => !ahead.has(x.e.identifier)).map((x) => ({ ...x.e, score: Math.round((x.s / top) * 100) }))].slice(0, pageSize);
     res.federation = { mode: 'auto', asked: REFERRALS.map((r, i) => ({ registry: r.url, results: others[i].length })) };
   }
   res.results = results.map(withKept);
@@ -1149,7 +1157,7 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
   if (name === 'arena_start') return await sea.arenaStart(a, ctx);
   if (name === 'arena_answer') return await sea.arenaAnswer(a, ctx);
   if (name === 'city') return await sea.city();
-  if (name === 'search') { immune.searching(); const r = await search(db, { query: { text: a?.query, filter: { kind: a?.kind, paid: a?.paid } }, pageSize: Math.min(Number(a?.limit) || 8, 25), federation: a?.federated === false ? 'none' : 'auto' }, base); if (!own && !uncounted && !app) { try { sea.noteSearch?.(a?.query, a?.kind, r?.results, ip); } catch {} } return { ...r, notice: NOTICE }; }
+  if (name === 'search') { immune.searching(); const r = await search(db, { query: { text: a?.query, filter: { kind: a?.kind, paid: a?.paid } }, pageSize: Math.min(Number(a?.limit) || 8, 25), federation: a?.federated === false ? 'none' : 'auto' }, base, { byDomain: !app }); if (!own && !uncounted && !app) { try { sea.noteSearch?.(a?.query, a?.kind, r?.results, ip); } catch {} } return { ...r, notice: NOTICE }; }
 
   // the app door declares get as closed world (openWorldHint false): there it carries the kept verdict, never a new call to a server
   if (name === 'get') { const e = await entryWithTraces(db, a?.identifier); return { entry: own || uncounted ? e : app ? e && withKept(e) : await entryChecked(e), notice: NOTICE }; }
@@ -5778,7 +5786,7 @@ async function handleOne(req, db, cfg = {}) {
       const b = req.method === 'POST' ? await body() : { query: { text: url.searchParams.get('q') || '', filter: { kind: url.searchParams.get('kind') || undefined, paid: url.searchParams.get('paid') || undefined } }, pageSize: url.searchParams.get('pageSize'), pageToken: url.searchParams.get('pageToken'), federation: url.searchParams.get('federation') || undefined };
       if (!clean(b?.query?.text ?? b?.q)) return json({ error: { code: 'INVALID_ARGUMENT', message: 'query.text is required' } }, 400);
       immune.searching();
-      const sr = await search(db, b, base);
+      const sr = await search(db, b, base, { byDomain: true });
       // (since 3.138, the council's order B2) a weak answer to an agent's search goes to the pool of opportunities
       if (!ctx.own && !ctx.readOnly) { try { sea.noteSearch?.(b?.query?.text ?? b?.q, b?.query?.filter?.kind, sr?.results, ip); } catch {} }
       return json(sr);
