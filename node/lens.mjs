@@ -9,7 +9,7 @@ import { readUrl, READER_UA } from './reader.mjs';
 import { packOf, packTarget, PACK } from './pack.mjs';
 import { PACKPAY } from './packpay.mjs';
 import { productOf } from './lean.mjs';
-import { DEAL, MARKET, dealTarget, dealQuery, dealKey, remembered, dealOf, wordsOf, shopifyPage, homeOf, inCurrency, marketOf } from './deal.mjs';
+import { DEAL, MARKET, dealTarget, dealQuery, dealKey, remembered, dealOf, wordsOf, shopifyPage, homeOf, inCurrency, marketOf, countryFor } from './deal.mjs';
 import { SEEN, recordKey, recordOf, recordRef, canonical, lineOf } from './seen.mjs';
 import { BOOK, AGAIN, AFTER, bookUrl, bookHost, freshOf, nextVisit, watchAfter, seriesAfter, bookSays, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn, EUROPE, europeOn, europeOpen, europeSlug, europeNeed, europeOf, europeAfter, europeLeft, paced, dueAt, restsUntil } from './book.mjs';
 import { BFCM } from './bfcm.mjs';
@@ -112,7 +112,7 @@ export function createLens(h) {
       // no deal check of the day, it leaves no look in the memory of what agents saw, and its record says by: "sea"
       const book = !!ctx?.book;
       if (!paid) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); } catch (e) { if (e instanceof SeaError) e.dealLimit = true; throw e; } }
-      let page = null, product = null;
+      let page = null, product = null, homeCountry = null;
       // (since 3.109) an Amazon link is never read: no request goes to Amazon, and the page says why (node/amazonpage.mjs)
       const amazon = url ? amazonPage(url) : null;
       if (amazon) page = amazon;
@@ -130,6 +130,7 @@ export function createLens(h) {
           // the two reads it may take are the sea's own, beside the page the check reads: no read of the day, counted nowhere
           const own = { ...ctx, dealRead: true, uncounted: true };
           const home = await lens.homeCurrency(final, own).catch(() => null), asked = want || home?.currency || null;
+          homeCountry = home?.country || null;
           if (asked && asked !== product.currency) {
             const again = inCurrency(final, asked);
             const r2 = again ? await lens.read({ url: again, shape: { raw: true } }, own).catch(() => ({})) : {};
@@ -144,7 +145,9 @@ export function createLens(h) {
       const bw = wordsOf(product?.brand || ''), nw = wordsOf(product?.name || '');
       const search = product?.name ? [bw.length && !bw.every((w) => nw.includes(w)) ? product.brand : null, product.name].filter(Boolean).join(' ') : q;
       const cur = product?.currency || (/^[A-Za-z]{3}$/.test(String(a.currency || '').trim()) ? String(a.currency).trim().toUpperCase() : undefined);
-      const offers = search && shopAll ? await shopAll(search.slice(0, 160), { currency: cur, region: clean(a.country ?? a.region, 40), limit: paid ? 30 : 15 }).catch(() => []) : [];
+      // (since 3.224) a caller that names no country gets the one of the currency, so the offers come in that currency
+      const region = clean(a.country ?? a.region, 40), country = region ? null : countryFor(cur, { host: product?.url ? hostOf(product.url) : page?.host, home: homeCountry });
+      const offers = search && shopAll ? await shopAll(search.slice(0, 160), { currency: cur, region: region || country || undefined, limit: paid ? 30 : 15 }).catch(() => []) : [];
       // the memory: what agents saw before this check is compared; this check's price is kept for the next one
       const key = dealKey({ product, page, q }), price = Number.isFinite(product?.price) && product.price > 0 ? product.price : null;
       let before = [];
@@ -159,7 +162,7 @@ export function createLens(h) {
       if (!ctx?.uncounted && ctx?.via === 'bot-template') { const day = now().slice(0, 10); await kv.set(`deal:via:bot-template:${day}`, (Number(await kv.get(`deal:via:bot-template:${day}`)) || 0) + 1, 3 * DAY); }
       // (since 3.154) a check that names its template (?via=<name>, node/recipes.mjs) is counted under that name, one number a day
       if (!ctx?.uncounted && ctx?.template) await viaTemplateCount(kv, ctx.template, now().slice(0, 10));
-      const ans = dealOf({ product, page, q, offers, seen: before, paid, base: a.base || '', asked: product?.currency ? null : cur });
+      const ans = dealOf({ product, page, q, offers, seen: before, paid, base: a.base || '', asked: product?.currency ? null : cur, country });
       // (since 3.151) a check whose page got a store caution (node/storerisk.mjs) is counted once more, apart: one number a day
       if (ans.store_risk && !ctx?.uncounted) { const day = now().slice(0, 10); await kv.set(`deal:risk:${day}`, (Number(await kv.get(`deal:risk:${day}`)) || 0) + 1, 3 * DAY); }
       // the open price record (node/seen.mjs): only for a page read with its price, never for words someone typed, never for a

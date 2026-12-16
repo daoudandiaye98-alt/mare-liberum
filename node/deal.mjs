@@ -140,6 +140,18 @@ export function marketOf({ first, asked, home = null, country = null, held }) {
   return { asked, ...(home ? { home } : {}), ...(country ? { country } : {}), first: { price: first.price, currency: first.currency }, held: !!held,
     source: held ? `the page read again with ?currency=${asked}` : 'the page as the reader in Germany was shown it' };
 }
+// (since 3.224) the country the catalog is asked for when the caller names none. Without one the catalog answers in US dollars,
+// whatever currency it is asked in, and an offer in another currency is never compared: of 34 checks that found nothing to
+// compare in pounds, euros or dollars of other countries, 17 had an offer of another store once the country was named. A
+// currency of one country names that country; the euro takes the euro country of the page's domain, else the one the store names
+// as its own, else Germany. US dollars, and a currency not listed here, are asked as before.
+const COUNTRY_OF = Object.freeze({ GBP: 'GB', CAD: 'CA', AUD: 'AU', NZD: 'NZ', SGD: 'SG', JPY: 'JP', CHF: 'CH', SEK: 'SE', DKK: 'DK', NOK: 'NO', PLN: 'PL' });
+const EURO = Object.freeze('AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' '));
+export function countryFor(currency, { host = '', home = null } = {}) {
+  const cur = String(currency || '').toUpperCase(), tld = String(host || '').split('.').pop().toUpperCase();
+  if (cur !== 'EUR') return Object.hasOwn(COUNTRY_OF, cur) ? COUNTRY_OF[cur] : null;
+  return EURO.includes(tld) ? tld : EURO.includes(home) ? home : 'DE';
+}
 // what the memory says, in one currency: how often, since when, the first, lowest, highest and last price (all of them paid)
 export function seenOf(list, { currency = null, full = false } = {}) {
   const xs = (Array.isArray(list) ? list : []).filter((x) => x && typeof x.t === 'string' && Number.isFinite(x.p) && (!currency || x.c === currency));
@@ -160,6 +172,7 @@ export const DEAL_RULES = Object.freeze([
   `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, a refurbished or used one, a title that ends as a part such as a filter or a battery, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
   `Seen: the prices the page showed when agents checked it through the sea, newest first, at most ${DEAL.seen.max}, kept ${DEAL.seen.keepDays} days.`,
   `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops. Such an offer carries no checkout link and is never cheapest nor the step to buy; the lowest of them stands apart as cheapest_with_caution. The same title at the same price in ${DEAL.alike} stores or more is also counted once, so that a chain of shops with one offer cannot become the median itself.`,
+  'The catalog is asked for offers in one country: the one the caller names (?country=GB), else the country of the currency; for euros the country of the page\'s domain or of the store, else Germany. compared_for names it.',
   'A page whose variants have different prices and names none is compared by its lowest variant price ("from").',
   'The verdict compares only these numbers. It is not advice. Mare Liberum never pays and never holds money; every link leads to the merchant itself.',
 ]);
@@ -167,7 +180,7 @@ export const DEAL_RULES = Object.freeze([
 const ASIDE = Object.freeze([['used', 'Found only refurbished or used, so not compared with a new one'], ['part', 'Found only what its title names as a part or a supply (a filter, a battery), so not compared with the product; ask with that word to compare it']]);
 // the whole check from what was found: the product on its page (node/lean.mjs productOf, or null), the page read, the words
 // asked for, the catalog's offers (node/core.mjs shopGlobal) and the memory → the answer; found: something to compare was there
-export function dealOf({ product = null, page = null, q = null, offers = [], seen = [], paid = false, base = '', asked = null } = {}) {
+export function dealOf({ product = null, page = null, q = null, offers = [], seen = [], paid = false, base = '', asked = null, country = null } = {}) {
   const b = String(base || '').replace(/\/+$/, '');
   const from = !(Number.isFinite(product?.price) && product.price > 0) && Number.isFinite(product?.low) && product.low > 0;
   const price = Number.isFinite(product?.price) && product.price > 0 ? product.price : from ? product.low : null, cur = product?.currency || null;
@@ -270,6 +283,8 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     elsewhere_found: same.length,
     // (since 3.93) how many other stores with the same item were compared, and how an offer counted as the same item (its title)
     compared: { stores: same.length, match: 'title' },
+    // (since 3.224) the country and currency the catalog was asked for, where the country was taken from the currency
+    ...(country && want ? { compared_for: { country, currency: want } } : {}),
     median: median != null ? { price: Math.round(median * 100) / 100, currency: want, of: all.length } : null,
     seen: memory,
     rules: DEAL_RULES,
