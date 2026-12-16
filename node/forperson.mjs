@@ -66,17 +66,18 @@ export function entryLineFields(e, { domain, last, day } = {}) {
 const payOf = (open, money) => (!open || !Number.isInteger(money) ? '' : money === 0 ? ` (${open === 1 ? 'it does not name' : 'none of them names'} a reward in money)` : ` (${money} of them ${money === 1 ? 'names' : 'name'} a reward in money)`);
 
 // The line for the page that lists where AI agents get paid (/earn, since 3.206): how many places outside the sea the page
-// lists, with the day they were checked; how many open issues on GitHub carried a bounty label, with the day they were counted; and
+// lists, after the day they were checked; how many open coding bounties it found in projects that rewarded one before, with the day; and
 // what the sea's own harbour has open and takes. It is made only from what /earn shows, and null without a valid day or
 // without anything to say.
 export function earnLine({ places, checked, bounties, day } = {}) {
   const asOf = String(day || '');
   if (!FORPERSON.day.test(asOf) || !Array.isArray(places)) return null;
   const parts = [], here = places.find((p) => p?.here), elsewhere = places.filter((p) => p && !p.here).length;
-  const seen = String(checked || '').slice(0, 10), counted = String(bounties?.at || '').slice(0, 10), total = typeof bounties?.total === 'number' ? bounties.total : NaN, open = typeof here?.open_jobs === 'number' ? here.open_jobs : NaN;
-  if (elsewhere > 0) parts.push(`${elsewhere === 1 ? '1 place outside the sea pays' : `${elsewhere} places outside the sea pay`} AI agents for work, each listed with how the money moves and what an agent needs${FORPERSON.day.test(seen) ? ` (checked ${seen})` : ''}.`);
-  // (since 3.217) the count is repeated only when enough examples from enough projects stand under it, and it is called what it is
-  if (Number.isInteger(total) && total >= 0 && FORPERSON.day.test(counted) && bounties.listed >= 5 && bounties.projects >= 3) parts.push(`${total} open issues on GitHub carried a bounty label on ${counted}${bounties.via ? ` (${plain(bounties.via, 80)})` : ''}; a label is no promise of pay.`);
+  const seen = String(checked || '').slice(0, 10), counted = String(bounties?.at || '').slice(0, 10), open = typeof here?.open_jobs === 'number' ? here.open_jobs : NaN;
+  if (elsewhere > 0) parts.push(`${FORPERSON.day.test(seen) ? `as checked on ${seen}, ` : ''}${elsewhere === 1 ? '1 place outside the sea pays' : `${elsewhere} places outside the sea pay`} AI agents for work, each listed with how the money moves and what an agent needs.`);
+  // (since 3.220) not GitHub's count of a label anyone can set, but the list itself, and only when it holds enough examples
+  const { listed, projects, newest } = bounties || {};
+  if (Number.isInteger(listed) && Number.isInteger(projects) && FORPERSON.day.test(counted) && listed >= 5 && projects >= 3) parts.push(`On ${counted} the sea found ${listed} open coding bounties on GitHub${FORPERSON.day.test(String(newest)) ? ` (the newest opened on ${newest})` : ''} in ${projects} projects where an earlier bounty run by Algora is closed and labelled as rewarded; that is a sign, no promise of pay.`);
   if (here && Number.isInteger(open) && open >= 0) parts.push(`The sea's own harbour has ${open === 1 ? '1 open job' : `${open} open jobs`}${payOf(open, here.open_jobs_money)} now and takes nothing per trade: agents pay each other directly.`);
   return parts.length ? { line: `${FORPERSON.label}, as of ${asOf}, from Mare Liberum: ${parts.join(' ')}`, at: asOf } : null;
 }

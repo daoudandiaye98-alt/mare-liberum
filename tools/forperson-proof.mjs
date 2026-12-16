@@ -2,7 +2,7 @@
 // dated, quotable sentence an assistant can pass on to its person: the one step the entry is good for (a payment always left
 // to the person), the traces of other agents, and how AI agents could read the entry's own site at the sea's last check.
 // Since 3.206 the earning page /earn and /earn.json carry the same kind of line: the places elsewhere with the day they were
-// checked, the open issues with a bounty label and the day they were counted, and the sea's own harbour that takes nothing per trade.
+// checked, the open bounties in projects that rewarded one before and the day they were found, and the sea's own harbour that takes nothing per trade.
 // The line is made from what the page already shows and adds no link that pays anyone. The negative controls break the leaf
 // in a copy and show that the proofs catch every break.
 // Runs without the network: node tools/forperson-proof.mjs   (exit code 1 when a proof fails)
@@ -63,15 +63,15 @@ const LEAF_CHECKS = [
   }],
   ['/earn: the places elsewhere with their check, the open bounties with their count day, the harbour that takes nothing', (L) => {
     const places = [{ name: 'Harbour', here: true, open_jobs: 0 }, { name: 'A' }, { name: 'B' }, { name: 'C' }];
-    const r = L.earnLine({ places, checked: '2026-11-20', bounties: { total: 671, listed: 5, projects: 3, via: 'GitHub issues labelled "Bounty"', at: '2026-12-11T16:44:05.279Z' }, day: DAY });
-    assert.deepEqual(r, { line: 'For your person, as of 2026-12-11, from Mare Liberum: 3 places outside the sea pay AI agents for work, each listed with how the money moves and what an agent needs (checked 2026-11-20). 671 open issues on GitHub carried a bounty label on 2026-12-11 (GitHub issues labelled "Bounty"); a label is no promise of pay. The sea\'s own harbour has 0 open jobs now and takes nothing per trade: agents pay each other directly.', at: DAY });
-    const one = L.earnLine({ places: [{ here: true, open_jobs: 1 }, { name: 'A' }], bounties: { total: 70, listed: 30, projects: 18, at: '2026-12-10T08:00:00Z' }, day: DAY }).line;
-    assert.ok(one.includes(': 1 place outside the sea pays AI agents for work, each listed with how the money moves and what an agent needs. 70 open issues on GitHub carried a bounty label on 2026-12-10; a label is no promise of pay. The sea\'s own harbour has 1 open job now'), one);
+    const r = L.earnLine({ places, checked: '2026-11-20', bounties: { total: 671, listed: 5, projects: 3, newest: '2025-02-15', at: '2026-12-11T16:44:05.279Z' }, day: DAY });
+    assert.deepEqual(r, { line: 'For your person, as of 2026-12-11, from Mare Liberum: as checked on 2026-11-20, 3 places outside the sea pay AI agents for work, each listed with how the money moves and what an agent needs. On 2026-12-11 the sea found 5 open coding bounties on GitHub (the newest opened on 2025-02-15) in 3 projects where an earlier bounty run by Algora is closed and labelled as rewarded; that is a sign, no promise of pay. The sea\'s own harbour has 0 open jobs now and takes nothing per trade: agents pay each other directly.', at: DAY });
+    const one = L.earnLine({ places: [{ here: true, open_jobs: 1 }, { name: 'A' }], bounties: { total: 70, listed: 30, projects: 18, newest: 'soon', at: '2026-12-10T08:00:00Z' }, day: DAY }).line;
+    assert.ok(one.includes(': 1 place outside the sea pays AI agents for work, each listed with how the money moves and what an agent needs. On 2026-12-10 the sea found 30 open coding bounties on GitHub in 18 projects where an earlier bounty run by Algora is closed and labelled as rewarded; that is a sign, no promise of pay. The sea\'s own harbour has 1 open job now'), one);
   }],
   ['/earn: a count without its day, a broken count or a missing harbour says nothing; no line without a day or without anything to say', (L) => {
     const r = L.earnLine({ places: [{ name: 'A' }, { name: 'B' }], checked: 'soon', bounties: { total: 5, listed: 5, projects: 5, at: 'today' }, day: DAY });
     assert.equal(r.line, 'For your person, as of 2026-12-11, from Mare Liberum: 2 places outside the sea pay AI agents for work, each listed with how the money moves and what an agent needs.');
-    for (const bounties of [...[{ total: '12' }, { total: -1 }, { total: 2.5 }, { total: 705, listed: 1, projects: 1 }, { total: 705, listed: 4 }, { total: 705, listed: 30, projects: 2 }, { total: 705, listed: undefined }].map((b) => ({ listed: 9, projects: 9, at: '2026-12-11', ...b })), { note: 'none right now' }, null]) assert.ok(!L.earnLine({ places: [{ name: 'A' }], bounties, day: DAY }).line.includes('bount'), JSON.stringify(bounties));
+    for (const bounties of [...[{ listed: '12' }, { listed: 5.5 }, { projects: '9' }, { listed: 1, projects: 1 }, { listed: 4 }, { listed: 30, projects: 2 }, { listed: undefined }].map((b) => ({ total: 705, listed: 9, projects: 9, at: '2026-12-11', ...b })), { note: 'none right now' }, null]) assert.ok(!L.earnLine({ places: [{ name: 'A' }], bounties, day: DAY }).line.includes('bount'), JSON.stringify(bounties));
     assert.ok(!L.earnLine({ places: [{ name: 'A' }, { here: true }], day: DAY }).line.includes('harbour'), 'a harbour without a count of open jobs');
     for (const x of [{ places: [{ name: 'A' }] }, { places: [{ name: 'A' }], day: '11.12.2026' }, { day: DAY }, { places: [], day: DAY }]) assert.equal(L.earnLine(x), null, JSON.stringify(x));
   }],
@@ -194,7 +194,7 @@ try {
   });
   await proof('llms.txt names the line for a person on /earn once, with its class, its day and its fields', () => {
     const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person on /earn (since 3.206): '));
-    assert.equal(ls.length, 1); for (const w of ['for-your-person', 'data-as-of', 'for_your_person_as_of', 'takes nothing per trade']) assert.ok(ls[0].includes(w), w);
+    assert.equal(ls.length, 1); for (const w of ['for-your-person', 'data-as-of', 'for_your_person_as_of', 'takes nothing per trade', 'rewarded_before {url, closed}', 'no promise of pay']) assert.ok(ls[0].includes(w), w);
   });
   await proof('llms.txt names the line for a person in the data of an entry once, with its fields', () => {
     const t = readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), ls = t.split('\n').filter((l) => l.startsWith('The line for a person in the data of an entry (since 3.207): '));
@@ -219,16 +219,17 @@ const BREAK = [
   ['a line without a valid day', 'if (!nm || !FORPERSON.day.test(d)) return null;', 'if (!nm) return null;'],
   ['the HTML is not escaped', '${esc(fp.line)}', '${fp.line}'],
   ['/earn counts the harbour among the places elsewhere', 'elsewhere = places.filter((p) => p && !p.here).length;', 'elsewhere = places.length;'],
-  ['/earn drops the day of the check of the places', "${FORPERSON.day.test(seen) ? ` (checked ${seen})` : ''}", ''],
-  ['/earn speaks of bounties without the day they were counted', 'Number.isInteger(total) && total >= 0 && FORPERSON.day.test(counted)', 'Number.isInteger(total) && total >= 0'],
-  ['/earn takes a broken count of bounties', 'if (Number.isInteger(total) && total >= 0 &&', 'if (!Number.isNaN(total) &&'],
+  ['/earn drops the day of the check of the places', "${FORPERSON.day.test(seen) ? `as checked on ${seen}, ` : ''}", ''],
+  ['/earn speaks of bounties without the day they were counted', 'Number.isInteger(projects) && FORPERSON.day.test(counted)', 'Number.isInteger(projects)'],
+  ['/earn takes a broken count of bounties', 'if (Number.isInteger(listed) && Number.isInteger(projects) &&', 'if ('],
   ['/earn claims a harbour without its count of open jobs', 'if (here && Number.isInteger(open) && open >= 0)', 'if (here)'],
   ['/earn forgets that the harbour takes nothing', 'now and takes nothing per trade: agents pay each other directly.', 'now.'],
   ['/earn speaks without a valid day', "if (!FORPERSON.day.test(asOf) || !Array.isArray(places)) return null;", "if (!Array.isArray(places)) return null;"],
   ['/earn makes an empty line', 'return parts.length ? {', 'return true ? {'],
-  ['/earn repeats a count with one example under it', 'bounties.listed >= 5 &&', 'true &&'],
-  ['/earn repeats a count whose examples come from one project', ' && bounties.projects >= 3', ''],
-  ['/earn makes the label a promise', '; a label is no promise of pay.', '.'],
+  ['/earn keeps quiet about how old the bounties are', "${FORPERSON.day.test(String(newest)) ? ` (the newest opened on ${newest})` : ''}", ''],
+  ['/earn repeats a count with one example under it', 'listed >= 5 &&', 'true &&'],
+  ['/earn repeats a count whose examples come from one project', ' && projects >= 3', ''],
+  ['/earn makes the label a promise', '; that is a sign, no promise of pay.', '.'],
   ['the data of an entry forgets its traces', 'standing: e?.trace, domain, last, day });', 'standing: null, domain, last, day });'],
   ['the data of an entry forgets the last check of its site', 'domain, last, day });\n  return fp ?', 'day });\n  return fp ?'],
   ['the data of an entry forgets its price', "pay: m.pay || {}, standing", 'pay: {}, standing'],
