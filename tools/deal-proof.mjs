@@ -38,7 +38,7 @@ class Clock extends D { constructor(...a) { if (a.length) super(...a); else supe
 globalThis.Date = Clock;
 const proof = async (name, fn) => { T0 += 60_000; try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
-const { DEAL, likeness, dealKey, remembered, seenOf, dealOf } = await imp('deal.mjs');
+const { DEAL, likeness, asideOf, dealKey, remembered, seenOf, dealOf } = await imp('deal.mjs');
 
 // ------------------------------------------------------------------ the world: shops, the catalog, DNS, a facilitator
 const FAC = 'https://facilitator.deal-proof.dev', CATALOG = 'https://catalog.shopify.com/api/ucp/mcp';
@@ -137,6 +137,34 @@ await proof('another volume, another model word, earbuds for a headset and a mis
 await proof('a generation stands after its own word: the Cloud III is not the Cloud Stinger 3 (since 3.219)', () => {
   for (const [n, t] of [['HyperX Cloud III', 'HyperX Cloud Stinger 3 – Gaming Headset'], ['Echo Dot 5 Smart Speaker with Alexa', 'Echo Pop Smart Speaker with Alexa, Dot Design 5']]) assert.ok(likeness(n, t) < DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
   for (const [n, t] of [['HyperX Cloud III', 'HyperX Cloud III Wireless Gaming Headset'], ['HOKA Clifton 9', "Women's Hoka Clifton 9 GTX (Clearance)"], ['Nike Air Max 90', "Nike Air Max '90 Essential"], ['Cast Iron Skillet 12 Inch', 'Lodge Cast Iron Skillet, 12 Inch'], ['Cast Iron Skillet 12 Inch', '12 Inch Cast Iron Skillet'], ['Bamboo Towels 2 Pieces', '2 Pieces Bamboo Towels']]) assert.ok(likeness(n, t) >= DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
+});
+await proof('a later version, a set, another build, another sort and a missing maker are other items; Buds2 is Buds 2 (since 3.221)', () => {
+  for (const [n, t] of [['EKSA E1000 RGB USB Gaming Headset', 'EKSA E1000 V2 RGB USB Gaming Headset'], ['Cherry Blossom Dog Harness', 'Cherry Blossom Dog Harness and Leash Set'], ['Artiss Electric Standing Desk Height Adjustable', 'Artiss L-Shaped Electric Standing Desk Height Adjustable'],
+    ['HyperX Cloud III', 'HyperX Cloud III S Wireless Gaming Headset'], ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'P.F. Candle Co. Incense Sticks'], ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'P.F. Candle Co. Charcoal Incense Sticks'], ['Shelly Wellsoft Plush Throw Blanket', 'Plush Throw Blanket']]) assert.ok(likeness(n, t) < DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
+  for (const [n, t] of [['Samsung Galaxy Buds2 Pro', 'Samsung Galaxy Buds 2 Pro'], ['Samsung Galaxy Buds 2 Pro', 'Samsung Galaxy Buds2 Pro Wireless'], ['EKSA E1000 V2 Gaming Headset', 'EKSA E1000 V2 Gaming Headset with Microphone'], ['Cherry Blossom Harness and Leash Set', 'Cherry Blossom Harness and Leash Set'],
+    ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'Amber + Moss Incense Sticks'], ['Ferrero Rocher Moments 58g – Indian Chocolate Treats', 'Ferrero Rocher Moments Chocolates - 58g'], ['Example Trail Runner 3 Running Shoe - Black', 'Example Trail Runner 3 Running Shoe'], ['Nike Air Max 90', "Nike Air Max 90's Essential"], ['Nala Wide Tote Bag - Deep Brown', 'JW PEI Nala Wide Tote Bag - Deep Brown']]) assert.ok(likeness(n, t) >= DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
+});
+await proof('a part of it and a refurbished or used one are not the item; found alone, the verdict says so with the price (since 3.221)', () => {
+  for (const [n, t, why] of [['Levoit Core 300-P', 'Levoit Core® 300 Series Original Filter', 'part'], ['Dyson V8', 'Dyson V8 Filter', 'part'], ['Sony WH-1000XM5', 'Sony WH-1000XM5 Ear Pads', 'part'], ['Philips Sonicare 1100', 'Philips Sonicare 1100 Brush Head - 2 Pack', 'part'], ['Sony Alpha 7 IV', 'Sony Alpha 7 IV Battery', 'part'], ['Levoit Core 300', 'HEPA Filter for Levoit Core 300', 'part'],
+    ['Sony WH-1000XM5', 'Refurbished - Sony WH-1000XM5/S Wireless Headphones', 'used'], ['Roborock S8', '【Certified Refurbished 90% New】Roborock S8 Robot Vacuum with Sonic Mop', 'used'], ['iPhone 15', 'iPhone 15 (Used)', 'used']]) { assert.equal(asideOf(n, t), why, `${n} / ${t}`); assert.ok(likeness(n, t) < DEAL.match, `${n} / ${t}: ${likeness(n, t)}`); }
+  for (const [n, t] of [['Levoit Core 300-P', 'Levoit Core 300-P Air Purifier with HEPA Filter, White'], ['Philips Sonicare 1100', 'Philips Sonicare 1100 Toothbrush & Brush Head'], ['Brita Marella XL 2.4', 'Brita Water Filter Jug Marella XL 2.4'], ['Dyson V8 Filter', 'Dyson V8 Filter'], ['Energizer CR2032', 'Energizer CR2032 Battery'], ['Brita Elite', 'Brita Elite Filter'],
+    ['Sony WH-1000XM5 Refurbished', 'Sony WH-1000XM5 Refurbished'], ['Roborock S8', 'Roborock S8 Robot Vacuum, can be used with Alexa']]) { assert.equal(asideOf(n, t), null, `${n} / ${t}`); assert.ok(likeness(n, t) >= DEAL.match, `${n} / ${t}: ${likeness(n, t)}`); }
+  const o = (store, title, price, more = {}) => ({ store, storeHost: `${store.toLowerCase()}.example`, title, price, currency: 'USD', inStock: true, url: `https://${store.toLowerCase()}.example/p`, ...more });
+  const used = [o('Second', 'Refurbished - Roborock S8 Robot Vacuum', 219.99), o('Third', 'Refurbished - Roborock S8 Robot Vacuum', 180, { inStock: false })], line = 'Found only refurbished or used, so not compared with a new one: 219.99 USD at Second.';
+  const r = dealOf({ q: 'Roborock S8', offers: used }); assert.deepEqual([r.found, r.cheapest, r.elsewhere_found], [false, null, 0]); assert.ok(r.verdict.lines.includes(line), r.verdict.lines.join(' | '));
+  assert.ok(!dealOf({ q: 'Roborock S8', offers: [...used, o('New', 'Roborock S8 Robot Vacuum', 399)] }).verdict.lines.some((l) => l.startsWith('Found only')), 'a new one was found: nothing to say');
+  const p = dealOf({ q: 'Levoit Core 300-P', offers: [o('Parts', 'Levoit Core® 300 Series Original Filter', 29.99)] }); assert.equal(p.cheapest, null); assert.ok(p.verdict.lines.some((l) => /^Found only what its title names as a part .*: 29\.99 USD at Parts\.$/.test(l)), p.verdict.lines.join(' | '));
+});
+await proof('the same title at the same price in three stores or more is one voice in the median: such a chain keeps its caution (since 3.221)', () => {
+  const o = (store, title, price) => ({ store, storeHost: `${store.toLowerCase()}.example`, title, price, currency: 'USD', inStock: true, url: `https://${store.toLowerCase()}.example/p` });
+  const chain = (n) => Array.from({ length: n }, (_, i) => o(`Chain${i}`, 'Dyson V8 Cordless Vacuum Cleaner', 43.02)), rest = [o('Absolute', 'Dyson V8 Absolute Vacuum', 160), o('Stick', 'Dyson V8 Cordless Stick Vacuum', 274), o('Animal', 'Dyson V8 Animal Vacuum', 299)];
+  const r = dealOf({ q: 'Dyson V8', offers: [...chain(5), ...rest], paid: true });
+  assert.equal(r.median.price, 43.02, 'the chain is the plain median'); assert.equal(r.elsewhere.filter((x) => x.caution).length, 5);
+  assert.match(r.cheapest.caution, /^80\.2 % below the median of the offers found \(217 USD, with the same title at the same price in 3 stores or more counted once\)$/);
+  assert.ok(r.verdict.lines.some((l) => l.startsWith('The lowest offer without such a gap: 160 USD at Absolute')), r.verdict.lines.join(' | '));
+  // one fixed price in many stores, as a maker sets it, is no reason for a caution by itself; and two stores are no chain
+  const fixed = dealOf({ q: 'HOKA Clifton 9', offers: [...['A', 'B', 'C', 'D'].map((s) => o(s, 'HOKA Clifton 9', 155)), o('E', 'HOKA Clifton 9 Shoe', 160), o('F', 'HOKA Clifton 9 Running', 150)] }); assert.ok(!fixed.elsewhere.some((x) => x.caution));
+  assert.ok(!dealOf({ q: 'Dyson V8', offers: [...chain(2), o('Near', 'Dyson V8 Vacuum', 50), ...rest.slice(1)] }).elsewhere.some((x) => /counted once/.test(x.caution || '')));
 });
 await proof('a wholesale or B2B store is no comparison; a name asked in one currency and found in another says so (since 3.218)', () => {
   const o = (store, price, currency) => ({ store, storeHost: `${store.toLowerCase().replace(/[^a-z]/g, '')}.example`, title: 'Trail Runner 3', price, currency, inStock: true, url: 'https://x.example/p' });
@@ -328,6 +356,20 @@ if (!process.argv.includes('--no-controls')) {
     ['earbuds taken for a headset', 'node/deal.mjs', ' || [...OTHER].some((w) => b.has(w) && !a.some((x) => OTHER.has(x)))', ''],
     ['a generation after any word', 'node/deal.mjs', '=> y === d && w[i - 1] === x)', '=> y === d)'],
     ['a size taken for a generation', 'node/deal.mjs', ' && !UNIT.has(w[i + 1]) ?', ' ?'],
+    ['a later version or a set taken for the item', 'node/deal.mjs', 'bare(title).some((w) => ADDED.test(w) && !has.has(w)) || ', ''],
+    ['the letter after a generation is nothing', 'node/deal.mjs', ' || (lettered(title) && !lettered(name))', ''],
+    ['another sort taken for the item', 'node/deal.mjs', 'if (sort.length && !sort.some((w) => b.has(w))) s = Math.min(s, 0.4);', ''],
+    ['a line of praise taken for a sort', 'node/deal.mjs', 'if (sort.length && !sort.some((w) => b.has(w)))', 'if (sort.some((w) => !b.has(w)))'],
+    ['a part taken for the item', 'node/deal.mjs', "&& !CELL.test(String(name || '')) ? 'part' : null;", "&& !CELL.test(String(name || '')) ? null : null;"],
+    ['a part named anywhere in the title', 'node/deal.mjs', 'PART.test(endOf(title))', 'PART_IN.test(title)'],
+    ['a battery taken for a part of itself', 'node/deal.mjs', " && !CELL.test(String(name || ''))", ''],
+    ['a refurbished one taken for a new one', 'node/deal.mjs', "if (USED.test(String(title || '')) && !USED.test(String(name || ''))) return 'used';", ''],
+    ['the refurbished one found is not told', 'node/deal.mjs', 'if (!same.length) for (const [why, says] of ASIDE) {', 'if (false) for (const [why, says] of ASIDE) {'],
+    ['a chain of shops is its own median', 'node/deal.mjs', 'const again = chains.flatMap((g) => g.slice(1))', 'const again = []'],
+    ['two stores taken for a chain', 'node/deal.mjs', 'alike: 3 }', 'alike: 2 }'],
+    ['a colour taken for a sort', 'node/deal.mjs', 'w.filter((x) => !PLAIN.has(x))', 'w'],
+    ['a digit on its word is another word', 'node/deal.mjs', ".replace(/(?<![\\p{L}\\p{N}-])(\\p{L}{3,})(\\d)(?![\\p{L}\\p{N}])/gu, '$1 $2')", ''],
+    ['a name without its maker still matches', 'node/deal.mjs', 'match: 0.61,', 'match: 0.6,'],
     ['a short name may miss a word', 'node/deal.mjs', 'if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);', ''],
     ['wholesale compared', 'node/deal.mjs', "!TRADE.test(String(o.store || '')) && ", ''],
     ['another currency without a word', 'node/deal.mjs', 'if (asked && asked !== want) said(', 'if (false) said('],

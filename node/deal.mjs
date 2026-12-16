@@ -21,7 +21,7 @@ import { AMAZON_PAGE } from './amazonpage.mjs';
 import { storeRisk } from './storerisk.mjs';
 
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
-  offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.6, caution: 30 });
+  offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.61, caution: 30, alike: 3 });
 
 const WHAT = 'Mare Liberum, the deal check for shopping agents: one product page read (robots.txt respected) with the price, list price and stock its own structured data states, the same item at other stores live from the Shopify Global Catalog (each with its checkout link, cheapest first), and the prices other agents saw for it through the sea, with a verdict whose rules are stated; 0.01 USDC per check, no account, no key';
 
@@ -41,14 +41,27 @@ const MODEL = new Set('pro max mini plus ultra lite se'.split(' ')), OTHER = new
 const ROMAN = { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8', ix: '9' }, ONE = { i: '1', v: '5', x: '10' };
 // one form for a word in both texts: the number, "vol", and the singular of a longer word (Blossoms, Blossom)
 const oneForm = (w) => ROMAN[w] || (w === 'volume' ? 'vol' : w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
-const numbered = (t) => [...new Set(wordsOf(t).map(oneForm))];
+// (since 3.221) a digit written onto its word is the same as one after it: Buds2 is Buds 2; a model number such as E1000 stays one
+const apart = (t) => String(t || '').replace(/(?<![\p{L}\p{N}-])(\p{L}{3,})(\d)(?![\p{L}\p{N}])/gu, '$1 $2');
+const numbered = (t) => [...new Set(wordsOf(apart(t)).map(oneForm))];
 // the volume a name states ("Vol. I", "Volume 2"), as a number, or null
 const volumeOf = (t) => { const m = /\bvol(?:ume)?\b\.?\s*(\d+|[ivx]+)\b/i.exec(String(t || '')), v = m?.[1].toLowerCase(); return v ? ROMAN[v] || ONE[v] || String(Number(v) || v) : null; };
 // (since 3.219) a bare number of one or two digits right after a word is the generation of that word: the Cloud III is the Cloud
 // 3 and not the Cloud Stinger 3. Every such pair of the name as [word, number]; a number before a unit (12 inch) is a size
 const UNIT = new Set('inch inches in oz ounce ounces fl ml cl l liter litre g kg lb lbs mm cm m ft feet x pc pcs piece pieces count ct cup cups qt quart quarts w watt v volt gb tb k day days hour hours year years month months'.split(' '));
-const inOrder = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(' ').filter(Boolean).map(oneForm);
+const inOrder = (t) => apart(t).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(' ').filter(Boolean).map(oneForm);
 const generations = (t) => { const w = inOrder(t); return w.flatMap((x, i) => (/^\d{1,2}$/.test(x) && i > 0 && /^\p{L}{2,}$/u.test(w[i - 1]) && !STOP.has(w[i - 1]) && !UNIT.has(w[i + 1]) ? [[w[i - 1], x]] : [])); };
+// (since 3.221) words that only a title adds and that make it another item: a later version (V2), a set or bundle for a single
+// piece, and another build of a piece of furniture (L-Shaped, Corner)
+const ADDED = /^(?:v\d{1,2}|sets?|bundles?|shaped|corner)$/;
+const bare = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(' ').filter(Boolean);
+// the letter S right after a generation is another model: the Cloud III S is not the Cloud III (a capital after a space, so the 90's are none)
+const lettered = (t) => /(?:\d|\b[IVX]{2,})\s+S\b/.test(String(t || ''));
+// the sort a name ends with, after its last separator ("Incense Sticks | Amber & Moss"), as at most three words; colours and sizes
+// are left out, because stores often keep them out of their titles. Only a sort with no word in the title makes it another item:
+// what stands there is often a line of praise (Ferrero Rocher Moments 58g – Indian Chocolate Treats)
+const PLAIN = new Set('black white grey gray red blue green pink brown beige navy silver gold purple yellow orange cream ivory small medium large xs sm md lg xl xxl one size unisex men mens women womens kids'.split(' '));
+const sortOf = (name) => { const p = String(name || '').split(/\s+[-–—|]\s+/); if (p.length < 2) return []; const w = numbered(p.at(-1)); return w.length <= 3 ? w.filter((x) => !PLAIN.has(x)) : []; };
 // (since 3.218) a store that names itself a wholesale or B2B store sells to shops: its price is no price for a person
 const TRADE = /\b(?:wholesale|b2b)\b/i;
 // how far a title is the product of this name (0 to 1): the share of the name's words the title carries, a little less for
@@ -56,7 +69,7 @@ const TRADE = /\b(?:wholesale|b2b)\b/i;
 // that adds an accessory word the name lacks is something for the product, not the product; another volume, another model word
 // or, for a name of at most four words, any word missing from the title makes it another item (since 3.218), and so does a number that follows
 // another word than in the name (since 3.219)
-export function likeness(name, title) {
+function near(name, title) {
   const a = numbered(name), b = new Set(numbered(title)); if (!a.length || !b.size) return 0;
   let n = 0; for (const w of a) if (b.has(w)) n++;
   let s = (n / a.length) * (1 - 0.35 * (Math.max(0, b.size - n) / b.size));
@@ -66,8 +79,25 @@ export function likeness(name, title) {
   const va = volumeOf(name), vb = volumeOf(title); if (va && vb && va !== vb) s = Math.min(s, 0.4);
   if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);
   const gen = generations(name); if (gen.length) { const w = inOrder(title); if (gen.some(([x, d]) => !w.some((y, i) => y === d && w[i - 1] === x))) s = Math.min(s, 0.4); }
+  const has = new Set(bare(name)); if (bare(title).some((w) => ADDED.test(w) && !has.has(w)) || (lettered(title) && !lettered(name))) s = Math.min(s, 0.4);
+  const sort = sortOf(name); if (sort.length && !sort.some((w) => b.has(w))) s = Math.min(s, 0.4);
   return Math.round(s * 1000) / 1000;
 }
+// (since 3.221) why an offer whose title carries the name is still not the same thing to buy: 'used', a refurbished or used one
+// under a name that does not say so; 'part', a title that ends as a part or a supply of the product (Levoit Core 300 Series
+// Original Filter for the air purifier Core 300). The end of a title is what stands before its first separator, bracket or
+// "with", "and", "for", so an air purifier with a filter stays one; only for a name with a number in it (a model), and never
+// when the name says the part itself or is the code of a battery
+const USED = /\b(?:refurbished|refurb|renewed|reconditioned|pre-?owned|second[- ]?hand|open[- ]box|generalüberholt|gebraucht)\b|(?:^|[([|【–—-]\s*)used\b/i;
+const PARTS = '(?:(?:pre|ersatz)?filters?|batter(?:y|ies)|akkus?|ear ?(?:pads?|cushions?|tips?)|mop ?(?:pads?|cloths?)|brush ?(?:heads?|roll(?:er)?s?)|(?:roller|roll|main|side) brush(?:es)?|nozzles?|hoses?)';
+const PART = new RegExp(`(?:^|\\s)${PARTS}$`, 'i'), PART_IN = new RegExp(`\\b${PARTS}\\b`, 'i'), CELL = /\b(?:A{2,4}|[CL]R\d+|9V|18650|21700|[LN][PB]-\w+)\b/;
+const endOf = (t) => String(t || '').replace(/[®™]/g, '').replace(/^\s*[【[(][^】\])]*[】\])]\s*/, '').split(/\s+[-–—|]\s+|[,;:([|【]|\s+(?:with|w\/|and|&|\+|incl\w*|for|mit|und|für)\s+/i)[0].trim();
+export function asideOf(name, title) {
+  if (USED.test(String(title || '')) && !USED.test(String(name || ''))) return 'used';
+  return /\d|\b[IVX]{2,}\b/.test(String(name || '')) && PART.test(endOf(title)) && !PART_IN.test(String(name || '')) && !CELL.test(String(name || '')) ? 'part' : null;
+}
+// how far a title is the product of this name, with what asideOf sets aside kept under the line
+export function likeness(name, title) { const s = near(name, title); return asideOf(name, title) ? Math.min(s, 0.4) : s; }
 
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return null; } };
 // the key under which the sea remembers a product's prices: its GTIN, else its page (host, path and the variant it names),
@@ -119,19 +149,22 @@ export function seenOf(list, { currency = null, full = false } = {}) {
   const first = xs[xs.length - 1], low = pick((x, m) => x.p < m.p), high = pick((x, m) => x.p > m.p);
   return { checks: xs.length, since: first.t, first: one(first), low: one(low), high: one(high), last: one(xs[0]), ...(full ? { prices: xs.map(one) } : {}) };
 }
+// the median of sorted numbers, or null under three of them
+const middle = (xs) => (xs.length < 3 ? null : xs.length % 2 ? xs[(xs.length - 1) / 2] : (xs[xs.length / 2 - 1] + xs[xs.length / 2]) / 2);
 const pct = (a, b) => (b > 0 ? Math.round(((b - a) / b) * 1000) / 10 : null);
 const money = (x, c) => `${Number(x).toFixed(Number.isInteger(x) ? 0 : 2)} ${c}`;
 const inStockWord = (a) => (a == null ? null : /out|sold|unavailable|discontinued|ausverkauft/i.test(String(a)) ? false : /in ?stock|available|instock|limited|presale|preorder|backorder/i.test(String(a)) ? true : null);
 
 export const DEAL_RULES = Object.freeze([
   'The page\'s price, list price and stock are what its own structured data states (schema.org Product, Shopify\'s product data); nothing is guessed, and a list price is the seller\'s own claim, not a market price.',
-  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
+  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, a refurbished or used one, a title that ends as a part such as a filter or a battery, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
   `Seen: the prices the page showed when agents checked it through the sea, newest first, at most ${DEAL.seen.max}, kept ${DEAL.seen.keepDays} days.`,
-  `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops.`,
+  `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops. The same title at the same price in ${DEAL.alike} stores or more is also counted once, so that a chain of shops with one offer cannot become the median itself.`,
   'A page whose variants have different prices and names none is compared by its lowest variant price ("from").',
   'The verdict compares only these numbers. It is not advice. Mare Liberum never pays and never holds money; every link leads to the merchant itself.',
 ]);
 
+const ASIDE = Object.freeze([['used', 'Found only refurbished or used, so not compared with a new one'], ['part', 'Found only what its title names as a part or a supply (a filter, a battery), so not compared with the product; ask with that word to compare it']]);
 // the whole check from what was found: the product on its page (node/lean.mjs productOf, or null), the page read, the words
 // asked for, the catalog's offers (node/core.mjs shopGlobal) and the memory → the answer; found: something to compare was there
 export function dealOf({ product = null, page = null, q = null, offers = [], seen = [], paid = false, base = '', asked = null } = {}) {
@@ -140,7 +173,8 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const price = Number.isFinite(product?.price) && product.price > 0 ? product.price : from ? product.low : null, cur = product?.currency || null;
   const name = product?.name || q || '', here = page?.host || hostOf(page?.url) || hostOf(product?.url);
   const pageStock = inStockWord(product?.availability);
-  const rows = (Array.isArray(offers) ? offers : []).map((o) => ({ store: o?.store || o?.storeHost || null, host: o?.storeHost || hostOf(o?.storeUrl) || hostOf(o?.url), title: o?.title || '', price: Number(o?.price), currency: o?.currency || null, in_stock: o?.inStock !== false, url: o?.url || undefined, checkout: o?.checkout || undefined, promoted: o?.promoted ? true : undefined, match: likeness(name, o?.title) }))
+  const listed = (Array.isArray(offers) ? offers : []).map((o) => ({ store: o?.store || o?.storeHost || null, host: o?.storeHost || hostOf(o?.storeUrl) || hostOf(o?.url), title: o?.title || '', price: Number(o?.price), currency: o?.currency || null, in_stock: o?.inStock !== false, url: o?.url || undefined, checkout: o?.checkout || undefined, promoted: o?.promoted ? true : undefined, match: likeness(name, o?.title) }));
+  const rows = listed
     .filter((o) => Number.isFinite(o.price) && o.price > 0 && o.currency && o.in_stock && o.match >= DEAL.match && !TRADE.test(String(o.store || '')) && (!here || o.host !== here));
   // the currency compared in: the page's own, else the one most offers name
   const count = {}; for (const o of rows) count[o.currency] = (count[o.currency] || 0) + 1;
@@ -148,8 +182,13 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const byStore = new Map(); for (const o of rows.filter((x) => x.currency === want).sort((x, y) => x.price - y.price)) if (!byStore.has(o.host || o.store)) byStore.set(o.host || o.store, o);
   const same = [...byStore.values()], lowest = same[0] || null;
   const all = [...same.map((o) => o.price), ...(price != null && cur === want ? [price] : [])].sort((x, y) => x - y);
-  const median = all.length >= 3 ? (all.length % 2 ? all[(all.length - 1) / 2] : (all[all.length / 2 - 1] + all[all.length / 2]) / 2) : null;
+  const median = middle(all);
   for (const o of same) if (median && o.price <= median * (1 - DEAL.caution / 100)) o.caution = `${pct(o.price, median)} % below the median of the offers found (${money(median, want)})`;
+  // (since 3.221) the same title at the same price in three stores or more is one voice: seven offers of a vacuum cleaner, four
+  // of them from shops with one title and one price (16 Dec 2026), had those four as their own median, and the caution was gone
+  const chains = Object.values(Object.groupBy(same, (o) => `${o.price} ${wordsOf(o.title).sort().join(' ')}`)).filter((g) => g.length >= DEAL.alike);
+  const again = chains.flatMap((g) => g.slice(1)), once = again.length ? middle([...same.filter((o) => !again.includes(o)).map((o) => o.price), ...(price != null && cur === want ? [price] : [])].sort((x, y) => x - y)) : null;
+  for (const o of same) if (!o.caution && once && o.price <= once * (1 - DEAL.caution / 100)) o.caution = `${pct(o.price, once)} % below the median of the offers found (${money(once, want)}, with the same title at the same price in ${DEAL.alike} stores or more counted once)`;
   const plain = same.find((o) => !o.caution) || null;
   const shown = same.slice(0, paid ? DEAL.offers.paid : DEAL.offers.free).map(({ host, ...o }) => ({ ...o, below_page_pct: price != null && o.currency === cur ? pct(o.price, price) : undefined }));
   const memory = seenOf(seen, { currency: want, full: paid });
@@ -189,6 +228,11 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     if (asked && asked !== want) said(`Asked in ${asked}: no matching offer in stock was found in ${asked}; these prices are in ${want}.`);
   } else if (amazon && !q) said(`Send the product's name to compare it at other stores: ${b}${DEAL.free}?q=<the product's name>.`);
   else said('No matching offer in stock was found in the catalog either.');
+  // (since 3.221) nothing the same was found, but a refurbished one or a part of it was: said with its price, never as the item
+  if (!same.length) for (const [why, says] of ASIDE) {
+    const o = listed.filter((x) => Number.isFinite(x.price) && x.price > 0 && x.currency && x.in_stock && (!want || x.currency === want) && !TRADE.test(String(x.store || '')) && (!here || x.host !== here) && asideOf(name, x.title) === why && near(name, x.title) >= DEAL.match).sort((x, y) => x.price - y.price)[0];
+    if (o) said(`${says}: ${money(o.price, o.currency)} at ${o.store}.`);
+  }
   if (cheapest?.where === 'another store' && lowest?.caution) {
     said(`Caution: that offer is ${lowest.caution}; prices that far below the others often come from resellers or fake shops. Check the store before paying: its address, reviews, returns and payment page.`);
     if (plain && plain !== lowest) said(`The lowest offer without such a gap: ${money(plain.price, want)} at ${plain.store}${price != null && cur === want ? (plain.price < price ? ` (${pct(plain.price, price)} % below this page)` : ' (not below this page)') : ''}.`);
