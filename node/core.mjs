@@ -3342,7 +3342,7 @@ async function handleOne(req, db, cfg = {}) {
       if (!bm) return new Response('<!doctype html><title>Not found</title><p>No such need. <a href="/buy">Buy by need</a></p>', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
       const slug = bm[1], need = needOf(slug) || slug.replace(/-/g, ' '), cc = String(url.searchParams.get('country') || '').toUpperCase(), country = COUNTRIES.includes(cc) ? cc : '';
       const key = `buy:${slug}:${country || 'any'}`, profile = cfg.profile || `${base}/ucp/agent.json`;
-      // (since 3.222) the page and its .json name the same price: within five minutes both are made from the same reading of the
+      // (since 3.223) the page and its .json name the same price: within five minutes both are made from the same reading of the
       // catalog, which does not answer with the same offers every time (a tent from $129.99 here and from $77.99 there)
       const held = await cfg.kv?.get(key).catch(() => null), young = Boolean(held?.products?.length) && Date.now() - Date.parse(atIso(held.at) || 0) < 300_000;
       let products = young ? held.products : [];

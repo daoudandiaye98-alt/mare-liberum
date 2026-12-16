@@ -12,7 +12,7 @@
 //   cheaper  (since 3.219) where an offer is left out only because its price stands far below the others, a second sentence
 //            says it with price and store, so the lowest price named is never taken for the lowest there is; a store whose
 //            name does not fit the brand it sells is left out and never named
-//   words    (since 3.222) with such a lower price on the page neither the sentence nor the title calls the pick plainly the
+//   words    (since 3.223) with such a lower price on the page neither the sentence nor the title calls the pick plainly the
 //            lowest: it is the lowest without a caution, also for a reader who quotes only the title
 //   none     (since 3.219) when no title names the item at all, the line says among how many offers (listed, 0 when a
 //            title names it and is only sold out)

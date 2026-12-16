@@ -8,7 +8,7 @@
 //   time     the WebPage of the JSON-LD carries dateModified = the time of reading; nothing says how long a price holds (no
 //            priceValidUntil, no validThrough); no time of reading, no sentence
 //   json     /buy/<need>.json opens with for_your_person (the same sentence) and checked_at
-//   same     (since 3.222) the page and its .json are made from one reading of the catalog within five minutes, then from a new one
+//   same     (since 3.223) the page and its .json are made from one reading of the catalog within five minutes, then from a new one
 //   rest     the page with the sentence is the page without it plus the sentence, nothing else changed
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/buyline-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
@@ -124,11 +124,11 @@ await proof('one lowest price on the page (since 3.219): the sentence, the free 
   const t = SITE['/llms.txt'].body.split('\n').filter((l) => l.startsWith('One lowest price on a buy page (since 3.219): ')); assert.equal(t.length, 1);
 });
 
-await proof('"from" is a price in the currency of the sentence, never the first offer\'s own (since 3.222)', async () => {
+await proof('"from" is a price in the currency of the sentence, never the first offer\'s own (since 3.223)', async () => {
   const first = unesc(/<h1>[^<]*<\/h1><p>([^<]*)<\/p>/.exec(page.text)[1]); assert.match(first, /7 live offers from 7 independent stores, from \$5\./);
-  const t = SITE['/llms.txt'].body.split('\n').filter((l) => l.startsWith('The words of a buy page (since 3.222): ')); assert.equal(t.length, 1);
+  const t = SITE['/llms.txt'].body.split('\n').filter((l) => l.startsWith('The words of a buy page (since 3.223): ')); assert.equal(t.length, 1);
 });
-await proof('the page and its .json name the same price: one reading of the catalog within five minutes, then a new one (since 3.222)', async () => {
+await proof('the page and its .json name the same price: one reading of the catalog within five minutes, then a new one (since 3.223)', async () => {
   const sentence = async () => (await call('/buy/cast-iron-skillet.json', { headers: agent() })).j.for_your_person, was = T0, beta = SKILLET[5]; SKILLET[5] = offer('Cast Iron Skillet Classic', 2900, 'USD', 'beta.buyline-proof.dev', 'Beta Pans');
   try {
     T0 = was + 4 * 60_000; assert.equal(await sentence(), WANT, 'the same reading, with its own time');
@@ -156,7 +156,7 @@ await proof('at the module: never out of stock, never another currency, never a 
   assert.ok(!r.cheaper && !r.line.includes('e.dev'), r.line);
   const far = buyLineOf({ need, offers, at, risky: (o, mid) => mid != null && o.store === 'e.dev' }); assert.deepEqual([far.pick.store, far.cheaper.store, far.cheaper.price], ['d.dev', 'e.dev', 15]); assert.ok(far.line.includes(' A lower price, $15 for Skillet E at e.dev, stands far below the others;'), far.line);
   assert.ok(!all.cheaper && !all.line.includes('A lower price'));
-  // (since 3.222) with a lower price left out neither the sentence nor the title calls the pick plainly the lowest
+  // (since 3.223) with a lower price left out neither the sentence nor the title calls the pick plainly the lowest
   assert.ok(far.line.includes('the lowest price in stock without a caution for cast iron skillet is $20'), far.line); assert.equal(far.title, 'Cast Iron Skillet: $20 at d.dev, the lowest without a caution (2026-12-04) | Mare Liberum');
   assert.ok(all.line.includes('the lowest price in stock for cast iron skillet is $15'), all.line); assert.equal(all.title, 'Cast Iron Skillet: lowest checked price $15 at e.dev (2026-12-04) | Mare Liberum');
   assert.equal(buyLineOf({ need, offers: [], at, listed: 10 }).line, 'Checked 2026-12-04 06:05 UTC: none of the 10 offers found names cast iron skillet in its title; read a title before you take its price.');
