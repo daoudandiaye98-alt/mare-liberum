@@ -170,12 +170,24 @@ await proof('a wholesale or B2B store is no comparison; a name asked in one curr
   const o = (store, price, currency) => ({ store, storeHost: `${store.toLowerCase().replace(/[^a-z]/g, '')}.example`, title: 'Trail Runner 3', price, currency, inStock: true, url: 'https://x.example/p' });
   const r = dealOf({ q: 'Trail Runner 3', offers: [o('Puzzles Wholesale Site', 11, 'USD'), o('Dr Woof B2B', 12, 'USD'), o('Wholesome Foods', 30, 'USD')], asked: 'GBP' });
   assert.deepEqual([r.elsewhere_found, r.cheapest.store], [1, 'Wholesome Foods']);
-  assert.ok(r.verdict.lines.includes('Asked in GBP: no matching offer in stock was found in GBP; these prices are in USD.'), r.verdict.lines.join(' | '));
+  assert.ok(r.verdict.lines.includes('Asked in GBP: no matching offer in stock was found in GBP; these prices are in USD, and whether the store delivers to your person\'s country was not checked.'), r.verdict.lines.join(' | '));
   assert.ok(!dealOf({ q: 'Trail Runner 3', offers: [o('A', 30, 'USD')], asked: 'USD' }).verdict.lines.some((l) => l.startsWith('Asked in')));
   assert.ok(!dealOf({ q: 'Trail Runner 3', offers: [o('A', 30, 'USD')] }).verdict.lines.some((l) => l.startsWith('Asked in')));
   // the line in llms.txt says what the code does, once
   const t = readFileSync(join(ROOT, 'site/llms.txt'), 'utf8').split('\n').filter((l) => l.startsWith('What the deal check takes for the same item (since 3.218): '));
   assert.equal(t.length, 1); for (const w of ['Roman numeral', 'Pro, Max, Mini, Plus, Ultra, Lite, SE', 'at most four words', 'wholesale or B2B', 'another']) assert.ok(t[0].includes(w), w);
+});
+await proof('asked in one currency, found only in another: no country is named as served, no checkout goes out, delivery is said as not checked; an offer in the asked currency wins (since 3.228)', () => {
+  const o = (store, price, currency) => ({ store, storeHost: `${store.toLowerCase()}.example`, title: 'Trail Runner 3', price, currency, inStock: true, url: `https://${store.toLowerCase()}.example/p`, checkout: `https://${store.toLowerCase()}.example/cart/c/1` });
+  const r = dealOf({ q: 'Trail Runner 3', offers: [o('Sydney', 349, 'AUD')], asked: 'EUR', country: 'DE' });
+  assert.deepEqual(r.other_currency, { asked: 'EUR', found: 'AUD' }); assert.equal(r.compared_for.currency, 'EUR'); assert.deepEqual([r.cheapest.store, r.cheapest.currency, r.cheapest.checkout, r.elsewhere[0].checkout], ['Sydney', 'AUD', undefined, undefined]);
+  assert.ok(!r.verdict.lines.some((l) => l.includes('for buyers in')), r.verdict.lines.join(' | ')); assert.ok(r.verdict.lines.some((l) => /in AUD, and whether the store delivers to Germany was not checked\.$/.test(l)));
+  assert.ok(!r.next.some((x) => x.do === 'buy') && r.next.some((x) => x.do === 'look whether the store delivers' && x.at === 'https://sydney.example/p')); assert.ok(!JSON.stringify(r).includes('/cart/'));
+  // two offers in AUD and one in EUR: the one asked for is compared and keeps its checkout
+  const e = dealOf({ q: 'Trail Runner 3', offers: [o('Sydney', 349, 'AUD'), o('Perth', 359, 'AUD'), o('Bonn', 229, 'EUR')], asked: 'EUR', country: 'DE' });
+  assert.deepEqual([e.cheapest.store, e.cheapest.currency, e.cheapest.checkout, e.other_currency], ['Bonn', 'EUR', 'https://bonn.example/cart/c/1', undefined]); assert.ok(e.next.some((x) => x.do === 'buy')); assert.ok(e.verdict.lines[0].includes('for buyers in Germany'));
+  // a page with its own price compares in its own currency, whatever was asked for
+  assert.equal(dealOf({ product: { name: 'Trail Runner 3', price: 300, currency: 'AUD', url: 'https://here.example/p' }, page: { url: 'https://here.example/p', host: 'here.example', read: true }, offers: [o('Sydney', 249, 'AUD')], asked: 'EUR' }).other_currency, undefined);
 });
 await proof('the memory key: the GTIN, else the page with its variant, else the words asked for', () => {
   assert.equal(dealKey({ product: { gtin: '0123456789012', url: 'https://a.dev/p' } }), 'g:0123456789012');
@@ -399,12 +411,16 @@ if (!process.argv.includes('--no-controls')) {
     ['a name without its maker still matches', 'node/deal.mjs', 'match: 0.61,', 'match: 0.6,'],
     ['a short name may miss a word', 'node/deal.mjs', 'if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);', ''],
     ['wholesale compared', 'node/deal.mjs', "!TRADE.test(String(o.store || '')) && ", ''],
+    ['the currency most offers name beats the one asked for', 'node/deal.mjs', '(asked && count[asked] ? asked : null)', 'null'],
+    ['an offer in another currency keeps its checkout', 'node/deal.mjs', 'checkout: abroad ? undefined : o.checkout', 'checkout: o.checkout'],
+    ['an offer in another currency is told for the buyers of the country', 'node/deal.mjs', 'const buyers = country && want && !abroad ?', 'const buyers = country && want ?'],
+    ['an offer in another currency is the step to buy', 'node/deal.mjs', 'if (abroad && cheapest) next.push(', 'if (false) next.push('],
     ['another currency without a word', 'node/deal.mjs', 'if (asked && asked !== want) said(', 'if (false) said('],
     ['an offer out of stock compared', 'node/deal.mjs', "o.currency && o.in_stock && o.match >= DEAL.match", "o.currency && o.match >= DEAL.match"],
     ['the store warned of is the cheapest when asked by name', 'node/deal.mjs', 'cheapest = plain ? offerOf(plain) : null;', 'cheapest = offerOf(lowest);'],
     ['the store warned of is the cheapest from a page', 'node/deal.mjs', 'cheapest = plain && plain.price < price ? offerOf(plain) : thisPage();', 'cheapest = offerOf(lowest);'],
     ['a dearer store sold as the cheapest', 'node/deal.mjs', 'cheapest = plain && plain.price < price ?', 'cheapest = plain ?'],
-    ['the doubtful checkout in the list', 'node/deal.mjs', '...(o.caution ? { checkout: undefined } : {}), ', ''],
+    ['the doubtful checkout in the list', 'node/deal.mjs', '...(o.caution || abroad ? { checkout: undefined } : {}), ', ''],
     ['the doubtful checkout set apart', 'node/deal.mjs', '{ ...offerOf(lowest), checkout: undefined, caution', '{ ...offerOf(lowest), caution'],
     ['the doubtful offer not set apart', 'node/deal.mjs', '...(doubt ? { cheapest_with_caution: doubt } : {}),', ''],
     ['the first comparing line quoting the price warned of, from a page', 'node/deal.mjs', "told = doubt ? cheapest.where === 'another store' && plain : lowest;", 'told = lowest;'],

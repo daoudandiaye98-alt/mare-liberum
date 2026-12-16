@@ -249,7 +249,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a country outside the euro taken for euros', 'node/deal.mjs', 'EURO.includes(home) ? home', 'home ? home'],
     ['the domain of the page not read', 'node/deal.mjs', 'EURO.includes(tld) ? tld :', ''],
     ['a country for US dollars', 'node/deal.mjs', "Object.freeze({ GBP: 'GB',", "Object.freeze({ USD: 'US', GBP: 'GB',"],
-    ['the verdict silent about the country', 'node/deal.mjs', 'const buyers = country && want ?', 'const buyers = false ?'],
+    ['the verdict silent about the country', 'node/deal.mjs', 'const buyers = country && want && !abroad ?', 'const buyers = false ?'],
     ['a catalog price told as the store\'s own', 'node/deal.mjs', " Their prices are the catalog\\'s for the country asked: a store\\'s own page may show another currency or price, so open it before your person pays", ''],
     ['the answer silent about the country', 'node/deal.mjs', '...(country && want ?', '...(false ?'],
     ['the record\'s address with ?currency=', 'node/lens.mjs', 'product = held ? { ...p2, url: product.url, market }', 'product = held ? { ...p2, url: again, market }'],
