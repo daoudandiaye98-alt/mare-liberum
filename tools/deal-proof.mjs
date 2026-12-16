@@ -134,6 +134,10 @@ await proof('another volume, another model word, earbuds for a headset and a mis
     ['iPhone 15', 'Apple iPhone 15 Pro Max'], ['Apple iPhone 15 Pro Smartphone', 'Apple iPhone 15 Smartphone'], ['The Long Illustrated History Book of Ships Volume 1', 'The Long Illustrated History Book of Ships Volume II']]) assert.ok(likeness(n, t) < DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
   for (const [n, t] of [['HOKA CLIFTON 9', 'HOKA Clifton 9 Running Shoe Black'], ['HyperX Cloud III', 'HyperX Cloud III Wireless Gaming Headset'], ['HyperX Cloud III', 'HyperX Cloud 3 Gaming Headset'], ['BoxRope Vol. I', 'BoxRope Volume 1'], ['Cherry Blossom Dog Harness', 'Cherry Blossoms Dog Harness'], ['Sony WF-1000XM5 Noise Canceling Earbuds', 'Sony WF-1000XM5 Noise Canceling Wireless Headphones'], ['Blue Pure 311i Max', 'Blueair Blue Pure 311i Max Air Purifier']]) assert.ok(likeness(n, t) >= DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
 });
+await proof('a generation stands after its own word: the Cloud III is not the Cloud Stinger 3 (since 3.219)', () => {
+  for (const [n, t] of [['HyperX Cloud III', 'HyperX Cloud Stinger 3 – Gaming Headset'], ['Echo Dot 5 Smart Speaker with Alexa', 'Echo Pop Smart Speaker with Alexa, Dot Design 5']]) assert.ok(likeness(n, t) < DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
+  for (const [n, t] of [['HyperX Cloud III', 'HyperX Cloud III Wireless Gaming Headset'], ['HOKA Clifton 9', "Women's Hoka Clifton 9 GTX (Clearance)"], ['Nike Air Max 90', "Nike Air Max '90 Essential"], ['Cast Iron Skillet 12 Inch', 'Lodge Cast Iron Skillet, 12 Inch'], ['Cast Iron Skillet 12 Inch', '12 Inch Cast Iron Skillet'], ['Bamboo Towels 2 Pieces', '2 Pieces Bamboo Towels']]) assert.ok(likeness(n, t) >= DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
+});
 await proof('a wholesale or B2B store is no comparison; a name asked in one currency and found in another says so (since 3.218)', () => {
   const o = (store, price, currency) => ({ store, storeHost: `${store.toLowerCase().replace(/[^a-z]/g, '')}.example`, title: 'Trail Runner 3', price, currency, inStock: true, url: 'https://x.example/p' });
   const r = dealOf({ q: 'Trail Runner 3', offers: [o('Puzzles Wholesale Site', 11, 'USD'), o('Dr Woof B2B', 12, 'USD'), o('Wholesome Foods', 30, 'USD')], asked: 'GBP' });
@@ -322,6 +326,8 @@ if (!process.argv.includes('--no-controls')) {
     ['another volume taken for the item', 'node/deal.mjs', 'if (va && vb && va !== vb) s = Math.min(s, 0.4);', ''],
     ['the Pro taken for the plain one', 'node/deal.mjs', '[...MODEL].some((w) => a.includes(w) !== b.has(w)) || ', ''],
     ['earbuds taken for a headset', 'node/deal.mjs', ' || [...OTHER].some((w) => b.has(w) && !a.some((x) => OTHER.has(x)))', ''],
+    ['a generation after any word', 'node/deal.mjs', '=> y === d && w[i - 1] === x)', '=> y === d)'],
+    ['a size taken for a generation', 'node/deal.mjs', ' && !UNIT.has(w[i + 1]) ?', ' ?'],
     ['a short name may miss a word', 'node/deal.mjs', 'if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);', ''],
     ['wholesale compared', 'node/deal.mjs', "!TRADE.test(String(o.store || '')) && ", ''],
     ['another currency without a word', 'node/deal.mjs', 'if (asked && asked !== want) said(', 'if (false) said('],
