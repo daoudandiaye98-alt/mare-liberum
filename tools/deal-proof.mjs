@@ -284,11 +284,56 @@ await proof('two prices and nothing else: an offer far below the only other pric
   // a common saving against one store stays what it was, up to the line itself
   const near = dealOf({ product: bed, page, offers: [{ ...odd, price: 1803.2 }] }); assert.deepEqual([near.verdict.word, near.cheapest.store, near.cheapest_with_caution], ['cheaper-elsewhere', 'Komfott', undefined]); assert.ok(steps(near).includes('buy'));
   assert.equal(dealOf({ product: bed, page, offers: [{ ...odd, price: 2109 * 0.41 }] }).verdict.word, 'cheaper-elsewhere'); assert.equal(dealOf({ product: bed, page, offers: [{ ...odd, price: 2109 * 0.39 }] }).verdict.word, 'no-comparison');
-  // a page far below the only other offer is the lowest found, and its own price carries no caution of an offer
-  const low = dealOf({ product: { ...bed, price: 99 }, page, offers: [odd, ].map((x) => ({ ...x, price: 900 })) }); assert.deepEqual([low.verdict.word, low.cheapest_with_caution], ['lowest-found', undefined]);
+  // a page far below the only other offer is not compared either (since 3.229), and its own price carries no caution of an offer
+  const low = dealOf({ product: { ...bed, price: 99 }, page, offers: [odd, ].map((x) => ({ ...x, price: 900 })) }); assert.deepEqual([low.verdict.word, low.cheapest_with_caution], ['no-comparison', undefined]);
   // by name: two offers, one far below the other
   const q = dealOf({ q: 'Trail Runner 3', offers: [o('Trail Runner 3', 'Odd', 20), o('Trail Runner 3', 'Good', 89)] });
   assert.deepEqual([q.verdict.word, q.cheapest.store, q.cheapest_with_caution.store], ['offers-found', 'Good', 'Odd']); assert.match(q.cheapest_with_caution.caution, /^77\.5 % below the only other offer found \(89 USD\)/); assert.deepEqual(q.next.filter((x) => x.do === 'buy').map((x) => x.at), ['https://good.deal-proof.dev/cart']);
+});
+await proof('a name that is only a kind of product is compared with its own maker\'s offers alone, and words for a kind are told as one (since 3.229)', async () => {
+  const { plainName, makerOf, namesMaker } = await imp('plainname.mjs'), { wordsOf } = await imp('deal.mjs'), colours = new Set(['black']);
+  for (const n of ['Jump Rope', 'Soy Candles', 'PHONE CASE', 'Tea Gift Box', 'Yoga Mat Black', 'Women\u2019s Razor Kit']) assert.ok(plainName(n, wordsOf, colours), n);
+  for (const n of ['Navi Sofa', 'Urban Loop Keychain', 'Jimmy Baseball Cap', 'Trail Runner 3', 'Apple Watch', 'iPhone', 'LEGO Set', 'Black', '']) assert.ok(!plainName(n, wordsOf, colours), n);
+  assert.deepEqual([makerOf('Cabau Lifestyle', wordsOf), makerOf('SALT & STONE', wordsOf), makerOf(null, wordsOf), makerOf('Store', wordsOf)], ['cabau', 'salt stone', '', 'store']);
+  assert.ok(namesMaker('salt stone', { title: 'Salt & Stone Signature Candle' }, wordsOf) && namesMaker('homecourt', { title: 'Candle', store: 'Homecourt' }, wordsOf) && namesMaker('salt stone', { title: 'Candle', host: 'saltstone.example' }, wordsOf));
+  assert.ok(!namesMaker('brooklyn tea', { title: 'Tea Time Gift Box', store: 'Brooklyn Gifting' }, wordsOf) && !namesMaker('', { title: 'Candle' }, wordsOf));
+  const o = (title, store, price) => { const h = `${store.toLowerCase().replace(/\W/g, '')}.deal-proof.dev`; return { title, price, currency: 'EUR', inStock: true, url: `https://${h}/p`, checkout: `https://${h}/cart`, store, storeHost: h }; };
+  // the titles and prices of the open record 3b635033611229ba, 16 Dec 2026
+  const rope = { name: 'Jump Rope', brand: 'Cabau Lifestyle', price: 17.95, currency: 'EUR', url: 'https://rope.deal-proof.dev/products/rope' }, page = { url: rope.url, host: 'rope.deal-proof.dev', read: true };
+  const others = [o('Premium Jump Rope', 'Caged', 10), o('SpeedCore\u2122 Adjustable Speed Jump Rope', 'VendoWell', 23.95), o('Beaded Jump Rope \u2013 ML Edition', 'Elevate Rope', 29.95)];
+  const r = dealOf({ product: rope, page, offers: others }); assert.deepEqual([r.verdict.word, r.elsewhere_found, r.cheapest.where, r.too_general], ['no-comparison', 0, 'this page', { name: 'Jump Rope', maker: 'Cabau Lifestyle' }]);
+  assert.ok(r.verdict.lines.includes('The name "Jump Rope" is only a kind of product, too general to compare: an offer would also have to name its maker, Cabau Lifestyle, and none was found in EUR.'), r.verdict.lines.join('|')); assert.ok(!r.next.some((x) => x.do === 'buy'));
+  const own = dealOf({ product: rope, page, offers: [...others, o('Cabau Jump Rope', 'Gym Goods', 16)] }); assert.deepEqual([own.verdict.word, own.elsewhere_found, own.cheapest.store, own.too_general], ['cheaper-elsewhere', 1, 'Gym Goods', undefined]);
+  const none = dealOf({ product: { ...rope, brand: null }, page, offers: others }); assert.equal(none.verdict.word, 'no-comparison'); assert.ok(none.verdict.lines.some((l) => l.endsWith('an offer would also have to name its maker, and the page states none.')));
+  // one word beyond the kinds makes it the name of a product, with or without its maker in the title
+  const sofa = dealOf({ product: { ...rope, name: 'Navi Sofa', brand: 'Signature Design by Ashley', price: 500 }, page, offers: [o('Navi Sofa Faux Leather', 'A', 480), o('Navi Sofa', 'B', 490)] }); assert.deepEqual([sofa.elsewhere_found, sofa.too_general], [2, undefined]);
+  // by words alone the offers stay, told as what they are
+  const q = dealOf({ q: 'jump rope', offers: others }); assert.deepEqual([q.verdict.word, q.elsewhere_found, q.too_general], ['offers-found', 3, { name: 'jump rope', maker: null }]); assert.ok(q.verdict.lines.some((l) => l.startsWith('"jump rope" is a kind of product, not one product:')));
+  assert.equal(dealOf({ q: 'Trail Runner 3', offers: ['A', 'B'].map((s) => o('Trail Runner 3', s, 30)) }).too_general, undefined);
+});
+
+await proof('a page far below the only other offer is not told as the lowest price: the offer stays in the list, no caution, nothing compared (since 3.229)', () => {
+  const o = (title, store, price) => { const h = `${store.toLowerCase().replace(/\W/g, '')}.deal-proof.dev`; return { title, price, currency: 'GBP', inStock: true, url: `https://${h}/p`, checkout: `https://${h}/cart`, store, storeHost: h }; };
+  // the title and the prices of the open record 338f54fab6483000, 16 Dec 2026
+  const tea = { name: 'Baroness Grey Citrus Earl Grey Loose Leaf Tea', brand: null, price: 4.85, currency: 'GBP', url: 'https://tea.deal-proof.dev/products/tea' }, page = { url: tea.url, host: 'tea.deal-proof.dev', read: true }, of = (...offers) => dealOf({ product: tea, page, offers, country: 'GB' }), T = 'Earl Grey Loose Leaf Tea';
+  const r = of(o(T, 'Coffee Compass', 18.75)); assert.equal(r.elsewhere_found, 1, 'the title alone still takes it for the item');
+  assert.deepEqual([r.verdict.word, r.cheapest.where, r.cheapest.price, r.cheapest_with_caution, r.only_two_prices, r.elsewhere[0].caution], ['no-comparison', 'this page', 4.85, undefined, undefined, undefined]);
+  assert.ok(r.verdict.lines.includes('One other store lists an item under a like name for buyers in the United Kingdom (18.75 GBP at Coffee Compass), but so far above this page that it may be another item or another pack size: not compared.'), r.verdict.lines.join('|'));
+  assert.ok(!/lowest price of|Caution/.test(r.verdict.lines.join(' '))); assert.ok(!r.next.some((x) => x.do === 'buy'));
+  // a common gap stays a comparison, up to the line itself; a third price is enough to compare with
+  for (const [p, w] of [[4.85 / 0.64, 'lowest-found'], [4.85 / 0.41, 'lowest-found'], [4.85 / 0.39, 'no-comparison']]) assert.equal(of(o(T, 'One', p)).verdict.word, w, String(p));
+  assert.equal(of(o(T, 'One', 18.75), o(T, 'Two', 19)).verdict.word, 'lowest-found');
+});
+await proof('only two prices, the lower 30 to 60 % below the other: the offer stays, and the answer says that no third price tells which is usual (since 3.229)', () => {
+  const o = (store, price) => { const h = `${store.toLowerCase()}.deal-proof.dev`; return { title: 'Knit Scarf - Dark Cherry', price, currency: 'EUR', inStock: true, url: `https://${h}/p`, checkout: `https://${h}/cart`, store, storeHost: h }; };
+  const scarf = { name: 'Knit Scarf - Dark Cherry', brand: 'Adanola', price: 75, currency: 'EUR', url: 'https://scarf.deal-proof.dev/products/scarf' }, page = { url: scarf.url, host: 'scarf.deal-proof.dev', read: true }, of = (...offers) => dealOf({ product: scarf, page, offers });
+  // the prices of the open record d38e533499f12d4d, 16 Dec 2026
+  const r = of(o('Zapakasas', 43.95)), line = 'Only one other store was found, and it is 41.4 % below this page: no third price tells which of the two is usual. Look at its address, reviews and returns before paying.';
+  assert.deepEqual([r.verdict.word, r.cheapest.store, r.cheapest_with_caution, r.only_two_prices], ['cheaper-elsewhere', 'Zapakasas', undefined, { below_pct: 41.4 }]); assert.ok(r.verdict.lines.includes(line)); assert.deepEqual(r.next.filter((x) => x.do === 'buy').map((x) => x.at), ['https://zapakasas.deal-proof.dev/cart']);
+  const said = (x) => 'only_two_prices' in x || /no third price tells/.test(x.verdict.lines.join(' '));
+  assert.ok(said(of(o('Edge', 52.5)))); assert.ok(!said(of(o('Near', 52.51)))); assert.ok(!said(of(o('Near', 64.13)))); assert.ok(!said(of(o('Dear', 130)))); assert.ok(!said(of(o('One', 43.95), o('Two', 70))));
+  assert.ok(!('only_two_prices' in of(o('Far', 20))), 'that far below it stands under a caution');
+  const q = dealOf({ q: 'Knit Scarf - Dark Cherry', offers: [o('Low', 40), o('High', 70)] }); assert.deepEqual([q.cheapest.store, q.only_two_prices], ['Low', { below_pct: 42.9 }]); assert.ok(q.verdict.lines.some((l) => l.startsWith('Only two offers were found, and the lower is 42.9 % below the other:')));
 });
 
 console.log('doors');
@@ -446,7 +491,22 @@ if (!process.argv.includes('--no-controls')) {
     ['the first line quoting the price warned of, by name', 'node/deal.mjs', 'money((doubt && plain || lowest).price, want)', 'money(lowest.price, want)'],
     ['a gap between two prices told as a saving', 'node/deal.mjs', 'const pair = all.length === 2 &&', 'const pair = false &&'],
     ['the only other offer, far below, compared all the same', 'node/deal.mjs', 'if (price != null && pair) {', 'if (false) {'],
+    ['a page far below the only other offer told as the lowest price', 'node/deal.mjs', '  } else if (over) {', '  } else if (false) {'],
+    ['any dearer offer taken for another item', 'node/deal.mjs', 'same.length === 1 && price <= same[0].price * (1 - DEAL.lone / 100)', 'same.length === 1'],
+    ['the line drawn with a third price there', 'node/deal.mjs', 'const over = price != null && all.length === 2 && same.length === 1 &&', 'const over = price != null && same.length &&'],
     ['any gap between two prices under a caution', 'node/deal.mjs', 'alike: 3 });', 'alike: 3, ...{ lone: 10 } });'],
+    ['a kind of product taken for one product', 'node/deal.mjs', '.filter((o) => !plainly || !product || namesMaker(maker, o, wordsOf))', ''],
+    ['every name held to its maker', 'node/plainname.mjs', ' && w.every((x) => kinds.has(x));', ';'],
+    ['a colour makes a kind a product', 'node/plainname.mjs', '.filter((x) => !besides.has(x))', ''],
+    ['the Apple Watch only a kind', 'node/plainname.mjs', " && !NAMED.has(w.join(' '))", ''],
+    ['the ending of a company needed', 'node/plainname.mjs', 'while (w.length > 1 && COMPANY.has(w.at(-1))) w.pop();', ''],
+    ['half of the maker is the maker', 'node/plainname.mjs', ".includes(` ${maker} `)", ".includes(` ${maker.split(' ')[0]} `)"],
+    ['a page without a maker compared', 'node/plainname.mjs', 'if (!maker) return false;', 'if (!maker) return true;'],
+    ['the words for a kind not told', 'node/deal.mjs', 'if (plainly && !product && same.length > 1) said(', 'if (false) said('],
+    ['why nothing was compared not told', 'node/deal.mjs', 'if (plainly) said(`The name', 'if (false) said(`The name'],
+    ['the gap between two prices not told', 'node/deal.mjs', 'const gap = all.length === 2 &&', 'const gap = false &&'],
+    ['any gap between two prices told', 'node/deal.mjs', '&& !pair && all[0] <= all[1] * (1 - DEAL.caution / 100)', '&& !pair'],
+    ['the gap told of a page that is the lower one', 'node/deal.mjs', ' && same.some((o) => o.price === all[0]) ? pct(all[0], all[1]) : null;', ' ? pct(all[0], all[1]) : null;'],
     ['one offer without its word', 'node/deal.mjs', "if (same.length === 1) said('One offer only", "if (false) said('One offer only"],
     ['a check with nothing to compare charged (the claim not given back)', 'node/core.mjs', "      if (!r || r.error || !r.found) {\n        await book.release(claim);", "      if (false) {\n        await book.release(claim);"],
     ['a paid check counted against the free checks', 'node/lens.mjs', "if (!paid) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); }", "if (true) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); }"],

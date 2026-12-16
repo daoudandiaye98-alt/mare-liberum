@@ -36,6 +36,11 @@ function foundOf(r, price, cur) {
   const n = Number(r?.compared?.stores) || 0, word = r?.verdict?.word, doubt = r?.cheapest_with_caution || null, best = doubt || r?.cheapest || {};
   // (since 3.227) the only other offer stood so far below the page that the check did not take it for the same item
   if (word === 'no-comparison' && doubt && positive(best.price)) return `The only other offer under a like name${to}, ${money(best.price, best.currency)} at ${plain(best.store, DEAL_NEXT.maxStore)}, is so far below this price that it may be another item or a fake shop, so this price could not be compared.`;
+  // (since 3.229) the only other offer stood so far above the page that it may be another pack size: never told as the lowest price
+  const above = word === 'no-comparison' && !doubt && Array.isArray(r?.elsewhere) ? r.elsewhere[0] : null;
+  if (above && positive(above.price)) return `The only other offer under a like name${to}, ${money(above.price, above.currency)} at ${plain(above.store, DEAL_NEXT.maxStore)}, is so far above this price that it may be another item or another pack size, so this price could not be compared.`;
+  // (since 3.229) the page's name is only a kind of product (Jump Rope): the offers of other makers were not taken for the item
+  if (word === 'no-comparison' && r?.too_general) return `Its name is only a kind of product, and no other store with an offer that also names ${r.too_general.maker ? plain(r.too_general.maker, DEAL_NEXT.maxStore) : 'its maker'} was found${to}, so this price could not be compared.`;
   if (word === 'no-comparison') return `No other store with the same item was found${to}, so this price could not be compared.`;
   if (word === 'lowest-found') return `That is the lowest price found; ${stores(n)} with the same item ${n === 1 ? 'was' : 'were'} compared${to}.`;
   if (!positive(best.price) || best.where !== 'another store') return '';
@@ -53,7 +58,10 @@ function foundOf(r, price, cur) {
   const at = `${money(pick.price, pick.currency)} at ${plain(pick.store, DEAL_NEXT.maxStore)}`;
   if (price != null && pick.currency === cur && pick.price >= price) return `No other store without a caution was cheaper (${stores(n)} compared${to}).${warn}`;
   if (price == null && n === 1) return `One offer was found${to}, ${at}; there was no other price to compare it with, so look at the store before paying.`;
-  return `The lowest price found for the same item is ${at} (${stores(n)} compared${to}).${warn}`;
+  // (since 3.229) words for a kind of product find different products; and of only two prices far apart no third tells the usual one
+  if (r?.too_general) return `That is a kind of product, so the offers are different products: the lowest of ${n}${to} is ${at}.${warn}`;
+  const two = positive(r?.only_two_prices?.below_pct) ? ` That is ${r.only_two_prices.below_pct} % below ${price != null ? 'this page' : 'the only other offer'}, and no third price tells which of the two is usual: look at the store's address, reviews and returns before paying.` : '';
+  return `The lowest price found for the same item is ${at} (${stores(n)} compared${to}).${two}${warn}`;
 }
 
 // The two fields to append at the end of the answer, or an empty object without a price, a name or a valid day.

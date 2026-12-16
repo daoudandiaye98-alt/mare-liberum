@@ -259,8 +259,18 @@ await proof('a page whose only other offer stood too far below it says so, and i
   assert.ok(recordLead(r).endsWith(': the only other offer under a like name, 8 USD at Odd, stands so far below this page that it may be another item, so nothing was compared.'), recordLead(r));
   assert.equal(recordHeadline(r), 'Cap at a.dev: 89 USD, no comparable offer found'); assert.equal(recordHeadline({ ...r, elsewhere: [], elsewhere_found: 0 }), 'Cap at a.dev: 89 USD, no other offer found');
   assert.equal(savingOf(r), null); assert.equal(firstStoreOf(r), null);
+  // (since 3.229) the same the other way round: the only other offer far above the page
+  const up = { ...r, elsewhere: [{ store: 'Dear', price: 300, currency: 'USD', below_page_pct: -237.1 }] };
+  assert.ok(recordLead(up).endsWith(': the only other offer under a like name, 300 USD at Dear, stands so far above this page that it may be another item or another pack size, so nothing was compared.'), recordLead(up));
+  assert.equal(recordHeadline(up), 'Cap at a.dev: 89 USD, no comparable offer found'); assert.equal(savingOf(up), null);
 });
 let seaRec = null;
+await proof('a page whose name is only a kind of product says so in its record, its heading and its first sentence; any other record stays as it was (since 3.229)', async () => {
+  const { recordOf, recordHeadline, recordLead } = await imp('seen.mjs'), too = { name: 'Jump Rope', maker: 'Cabau' }, ans = { found: true, product: { name: 'Jump Rope', price: 17.95, currency: 'EUR', url: 'https://rope.example/p' }, page: { host: 'rope.example', read: true }, verdict: { word: 'no-comparison', lines: [] }, elsewhere: [], elsewhere_found: 0 }, at = '2026-12-16T15:13:00.000Z';
+  const r = recordOf({ ...ans, too_general: too }, { id: 'a'.repeat(16), at }), plain = recordOf(ans, { id: 'b'.repeat(16), at }); assert.deepEqual(r.too_general, too); assert.ok(!('too_general' in plain));
+  assert.ok(recordHeadline(r).endsWith(', no comparable offer found')); assert.match(recordLead(r), /: this name is only a kind of product, too general to compare with other stores\.$/);
+  assert.ok(recordHeadline(plain).endsWith(', no other offer found')); assert.match(recordLead(plain), /no matching offer in stock at another Shopify store\.$/);
+});
 await proof('/seen/quote.json counts the newest records: pages compared, cheaper elsewhere, median saving, list prices, apart for agents and the sea', async () => {
   shopPrice = '86.00'; const sea = await db.flow.deal({ url: 'https://shop.deal-proof.dev/products/trail-runner-3', base: BASE }, { ip: 'sea-book', who: 'the sea', whoKind: 'sea', book: true }); shopPrice = '89.00';
   assert.ok(sea?.record?.id, 'the sea\'s own check left a record'); seaRec = sea.record;
@@ -326,6 +336,8 @@ if (!process.argv.includes('--no-controls')) {
     ['a record that says noindex put on the list of seen.xml', 'node/lens.mjs', 'if (rec.indexable) { const ix =', 'if (true) { const ix ='],
     ['a record that says noindex taken from the newest of /seen into seen.xml', 'node/lens.mjs', '...(await lens.seenRecent()).filter((x) => x?.ix)]', '...(await lens.seenRecent())]'],
     ['seen.xml left out of the sitemap index', 'node/core.mjs', "maps = ['hubs', 'seen', ...readMaps, 'days', 'site',", "maps = ['hubs', ...readMaps, 'days', 'site',"],
+    ['a kind of product told as an offer not found', 'node/seen.mjs', "if (word === 'no-comparison' && rec.too_general) return", 'if (false) return'],
+    ['the record without the reason', 'node/seen.mjs', '...(ans.too_general ? { too_general: ans.too_general } : {}), ', ''],
     ['the only other offer, too far below, not named', 'node/seen.mjs', '  if (odd) return', '  if (false) return'],
     ['the heading of a record only the product name again', 'node/seen.mjs', '<body><main><h1>${esc(recordHeadline(rec))}</h1>', '<body><main><h1>${esc(name)}</h1>'],
     ['the first sentence of a record left out', 'node/seen.mjs', '<p class="lead">${esc(lead)}</p>\n<p class="box">', '<p class="box">'],

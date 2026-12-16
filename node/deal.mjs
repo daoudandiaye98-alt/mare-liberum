@@ -19,6 +19,7 @@ import { usd6, b64, exactFor } from './readpay.mjs';
 import { packTarget } from './pack.mjs';
 import { AMAZON_PAGE } from './amazonpage.mjs';
 import { storeRisk } from './storerisk.mjs';
+import { plainName, makerOf, namesMaker } from './plainname.mjs';
 
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
   offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.61, caution: 30, lone: 60, alike: 3 });
@@ -172,9 +173,9 @@ const inStockWord = (a) => (a == null ? null : /out|sold|unavailable|discontinue
 
 export const DEAL_RULES = Object.freeze([
   'The page\'s price, list price and stock are what its own structured data states (schema.org Product, Shopify\'s product data); nothing is guessed, and a list price is the seller\'s own claim, not a market price.',
-  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, a refurbished or used one, a title that ends as a part such as a filter or a battery, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
+  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, a refurbished or used one, a title that ends as a part such as a filter or a battery, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out. A name made only of words for a kind of product (Jump Rope, Soy Candle) tells no product from another: for a page with such a name an offer counts only when its title or store also names the page's maker.`,
   `Seen: the prices the page showed when agents checked it through the sea, newest first, at most ${DEAL.seen.max}, kept ${DEAL.seen.keepDays} days.`,
-  `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops. Such an offer carries no checkout link and is never cheapest nor the step to buy; the lowest of them stands apart as cheapest_with_caution. With only two prices in all there is no median: an offer ${DEAL.lone} % or more below the other one carries the caution too, and a page with no other offer than that is not compared. The same title at the same price in ${DEAL.alike} stores or more is also counted once, so that a chain of shops with one offer cannot become the median itself.`,
+  `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops. Such an offer carries no checkout link and is never cheapest nor the step to buy; the lowest of them stands apart as cheapest_with_caution. With only two prices in all there is no median: an offer ${DEAL.lone} % or more below the other one carries the caution too, and a page with no other offer than that is not compared, nor is a page that far below the only other offer. From ${DEAL.caution} % on, short of that, the offer stays and the answer says that no third price tells which of the two is usual. The same title at the same price in ${DEAL.alike} stores or more is also counted once, so that a chain of shops with one offer cannot become the median itself.`,
   'The catalog is asked for offers in one country: the one the caller names (?country=GB), else the country of the currency; for euros the country of the page\'s domain or of the store, else Germany. compared_for names it.',
   'A page whose variants have different prices and names none is compared by its lowest variant price ("from").',
   'The verdict compares only these numbers. It is not advice. Mare Liberum never pays and never holds money; every link leads to the merchant itself.',
@@ -190,7 +191,10 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const name = product?.name || q || '', here = page?.host || hostOf(page?.url) || hostOf(product?.url);
   const pageStock = inStockWord(product?.availability);
   const listed = (Array.isArray(offers) ? offers : []).map((o) => ({ store: o?.store || o?.storeHost || null, host: o?.storeHost || hostOf(o?.storeUrl) || hostOf(o?.url), title: o?.title || '', price: Number(o?.price), currency: o?.currency || null, in_stock: o?.inStock !== false, url: o?.url || undefined, checkout: o?.checkout || undefined, promoted: o?.promoted ? true : undefined, match: likeness(name, o?.title) }));
+  // (since 3.229) a page whose name is only a kind of product is compared with its own maker's offers alone (node/plainname.mjs)
+  const plainly = plainName(name, wordsOf, PLAIN), maker = plainly && product ? makerOf(product.brand, wordsOf) : '';
   const rows = listed
+    .filter((o) => !plainly || !product || namesMaker(maker, o, wordsOf))
     .filter((o) => Number.isFinite(o.price) && o.price > 0 && o.currency && o.in_stock && o.match >= DEAL.match && !TRADE.test(String(o.store || '')) && (!here || o.host !== here));
   // the currency compared in: the page's own, else (since 3.227) the one asked for when an offer names it, else the one most offers name
   const count = {}; for (const o of rows) count[o.currency] = (count[o.currency] || 0) + 1;
@@ -213,6 +217,13 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   // With nothing but the two, an offer so far below the other price stands under a caution, and against a page that is no comparison
   const pair = all.length === 2 && all[0] <= all[1] * (1 - DEAL.lone / 100) ? same.find((o) => o.price === all[0]) : null;
   if (pair) pair.caution = `${pct(all[0], all[1])} % below ${price != null ? 'this page' : 'the only other offer found'} (${money(all[1], want)}), with no third price to tell which of the two is usual`;
+  // (since 3.229) the same line the other way round: a tea for 4.85 GBP was told as "the lowest price of 2 matching offers" beside
+  // another tea for 18.75 GBP (16 Dec 2026). So far above the page the only other offer may be another item or another pack size:
+  // it stays in the list, no caution falls on the page, and nothing is compared
+  const over = price != null && all.length === 2 && same.length === 1 && price <= same[0].price * (1 - DEAL.lone / 100) ? same[0] : null;
+  // (since 3.229) short of that line the same pair still has no third price: a scarf for 75 EUR at its maker and 43.95 EUR at the
+  // only other store (16 Dec 2026) went out with that store's checkout and not a word. The offer stays; the gap is said
+  const gap = all.length === 2 && !pair && all[0] <= all[1] * (1 - DEAL.caution / 100) && same.some((o) => o.price === all[0]) ? pct(all[0], all[1]) : null;
   const plain = same.find((o) => !o.caution) || null;
   const shown = same.slice(0, paid ? DEAL.offers.paid : DEAL.offers.free).map(({ host, ...o }) => ({ ...o, ...(o.caution || abroad ? { checkout: undefined } : {}), below_page_pct: price != null && o.currency === cur ? pct(o.price, price) : undefined }));
   const memory = seenOf(seen, { currency: want, full: paid });
@@ -251,17 +262,25 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     // caution, and the next line the doubtful one
     const less = same.filter((o) => o.price < price).length, told = doubt ? cheapest.where === 'another store' && plain : lowest;
     said(`${less} other store${less === 1 ? '' : 's'} list the same item for less${buyers}${told ? `: the lowest${doubt ? ' without a caution' : ''} is ${money(told.price, want)} at ${told.store} (${pct(told.price, price)} % below this page)` : ', but only at prices far below the others'}.`);
+    if (gap) said(`Only one other store was found, and it is ${gap} % below this page: no third price tells which of the two is usual. Look at its address, reviews and returns before paying.`);
+  } else if (over) {
+    word = 'no-comparison'; cheapest = thisPage();
+    said(`One other store lists an item under a like name${buyers} (${money(over.price, want)} at ${over.store}), but so far above this page that it may be another item or another pack size: not compared.`);
   } else if (price != null && same.length) {
     word = 'lowest-found'; cheapest = thisPage();
     said(`This page has the lowest price of ${same.length + 1} matching offers found in ${want}${buyers}.`);
   } else if (price != null) {
     word = 'no-comparison'; cheapest = thisPage();
-    said(`No matching offer in stock at another Shopify store was found${want ? ` in ${want}` : ''}${buyers}.`);
+    if (plainly) said(`The name "${name}" is only a kind of product, too general to compare: an offer would also have to name ${maker ? `its maker, ${product.brand}` : 'its maker, and the page states none'}${maker ? `, and none was found${want ? ` in ${want}` : ''}${buyers}` : ''}.`);
+    else said(`No matching offer in stock at another Shopify store was found${want ? ` in ${want}` : ''}${buyers}.`);
   } else if (lowest) {
     word = 'offers-found'; cheapest = plain ? offerOf(plain) : null;
     said(`${same.length} store${same.length === 1 ? '' : 's'} list${same.length === 1 ? 's' : ''} a matching item in stock${buyers}; the lowest${doubt && plain ? ' without a caution' : ''} is ${money((doubt && plain || lowest).price, want)} at ${(doubt && plain || lowest).store}.`);
     // (since 3.223) one offer has no median, so no caution can stand at it: the missing comparison is said instead
     if (same.length === 1) said('One offer only: there is no other price to compare it with, so check the store before paying.');
+    if (gap) said(`Only two offers were found, and the lower is ${gap} % below the other: no third price tells which of the two is usual. Look at the store's address, reviews and returns before paying.`);
+    // (since 3.229) asked by words that are only a kind of product: the offers are told as what they are
+    if (plainly && !product && same.length > 1) said(`"${name}" is a kind of product, not one product: these are different products, so their prices do not compare one item. Add a maker or a model to compare one.`);
     // (since 3.218) asked by name in one currency and found only in another: said, so that no one reads one for the other
     if (asked && asked !== want) said(`Asked in ${asked}: no matching offer in stock was found in ${asked}; these prices are in ${want}, and whether the store${same.length === 1 ? '' : 's'} deliver${same.length === 1 ? 's' : ''} to ${there} was not checked.`);
   } else if (amazon && !q) said(`Send the product's name to compare it at other stores: ${b}${DEAL.free}?q=<the product's name>.`);
@@ -305,6 +324,9 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     // (since 3.225) the country and currency the catalog was asked for, where the country was taken from the currency
     ...(country && want ? { compared_for: { country, name: countryName(country), currency: abroad ? asked : want } } : {}),
     ...(abroad ? { other_currency: abroad } : {}),
+    // (since 3.229) the name is only a kind of product, and how far the lower of only two prices stands below the other
+    ...(plainly && (product ? !same.length : same.length > 1) ? { too_general: { name, maker: maker ? product.brand : null } } : {}),
+    ...(gap ? { only_two_prices: { below_pct: gap } } : {}),
     median: median != null ? { price: Math.round(median * 100) / 100, currency: want, of: all.length } : null,
     seen: memory,
     rules: DEAL_RULES,
