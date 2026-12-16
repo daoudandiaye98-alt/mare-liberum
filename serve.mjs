@@ -32,7 +32,7 @@ import { loadWatchSeed } from './node/book.mjs';
 import { takeShip, shipKeys } from './node/ship.mjs';
 import { createDock, takeApi, DOCK } from './node/dock.mjs';
 import { createProjects, PROJECTS } from './node/projects.mjs';
-import { houseBlueprints } from './node/blueprints.mjs';
+import { houseBlueprints, houseSkills } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
 import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
 
@@ -135,7 +135,7 @@ if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
 let projects = null;
 if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
   const p = createProjects({ dir: join(process.env.MARE_STATE, 'dock', 'projects'), who: (by, pass) => (db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse }, base)).residentOf(by, pass), gate: (verb, args) => immune.gate(verb, args), rest: (what) => immune.atRest(what.replace(/[_-]/g, '')), log });
-  p.start().then(async () => { immune.shield(p.api); projects = p; await p.seed(houseBlueprints()); setInterval(() => p.flush(), 30_000).unref();
+  p.start().then(async () => { immune.shield(p.api); projects = p; await p.seed([...houseBlueprints(), ...houseSkills(join(root, 'skills'))]); setInterval(() => p.flush(), 30_000).unref();
     // Poseidon's round at the dock: a few projects every two minutes; when it last went stands in its book of duties
     const round = () => p.walk(4).then(() => kv.set('poseidon:dock', { at: new Date().toISOString(), today: p.watch({ n: 0 }).today }, 7 * 86400)).catch((e) => log('mare_dock', `walk: ${e?.message}`)); round(); setInterval(round, 120_000).unref(); setInterval(() => p.tidy().catch((e) => log('mare_dock', e?.message)), 6 * 3600e3).unref(); }).catch((e) => log('mare_dock', `projects: ${e?.message}`));
 }

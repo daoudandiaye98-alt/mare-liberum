@@ -3,6 +3,7 @@
 // Markdown for assistants reading for a person (and the switch that rests it), the tool calls of the open MCP door, the
 // files to take home, the Dataset markup, and the home page with its counter, built from its sources.
 // Runs without the network: node tools/open-proof.mjs   (exit code 1 when a proof fails)
+import { appBefore } from './appbefore.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -237,7 +238,7 @@ await proof('/mcp/app stays byte for byte what it was: initialize (but for the v
   const list = await mcp('/mcp/app', { jsonrpc: '2.0', id: 2, method: 'tools/list' }, 'Claude-User');
   // (since 3.210 one sentence of the app door's instructions has other words: put back, so the rest is compared byte for byte)
   assert.equal(h(init.text.replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replaceAll(VERSION, '<V>')), '51172bea95c2a47aecad8d31784eb4a036f3a1a8e6a8512a0ef7d3576f2bee08');
-  assert.equal(h(list.text), '56d2cd8cf114c9491ba247aee53d27e005a45c33d894fab375e2e68861f1d336');
+  assert.equal(h(appBefore(list.text)), '56d2cd8cf114c9491ba247aee53d27e005a45c33d894fab375e2e68861f1d336');
 });
 
 console.log('/open, its data and its files');

@@ -28,6 +28,7 @@
 //   MARE_BOOKS_REF_DIR=<dir>  that tree already extracted (the controls hand it on; no git in their copies)
 //   MARE_BOOKS_REVIEWED_REF=<ref>, MARE_BOOKS_REVIEWED_REF_DIR=<dir>   the same for the reviewed state of main, to which the app door
 //                            and the pages changed on purpose since are held (default ce672bd: 3.209.0)
+import { appBefore } from './appbefore.mjs';
 import { NEXT_FRONT } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
@@ -1089,11 +1090,11 @@ const CARDED = { de: /\n<p>\(\d+\) Karten zum Weitergeben \([\s\S]*?<\/p>/, en: 
 // against the reviewed state only the start of the node, the list of releases and the version are told apart
 // (and the pulls of the day of 3.210 in /open.json, a block of their own, proven by tools/pull-proof.mjs: cut first)
 // (and, since 3.210, one sentence of the app door's instructions in other words: put back, so the rest is compared byte for byte)
-const steady = (t, v) => vers(privacyOld(undocked(t)).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(/\n"pull":\{\n"door":"[^"]*\/pull",[\s\S]*?\n\},(?=\n"arrivals":)/, '').replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"').replace(/"releases":\[[\s\S]*?\n\]/, '"releases":[<releases>]'), v);
+const steady = (t, v) => vers(appBefore(privacyOld(undocked(t))).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(/\n"pull":\{\n"door":"[^"]*\/pull",[\s\S]*?\n\},(?=\n"arrivals":)/, '').replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"').replace(/"releases":\[[\s\S]*?\n\]/, '"releases":[<releases>]'), v);
 const asReviewed = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = steady(a.text, TWIN.version), y = steady(b.text, REVIEWED.version); assert.ok(x === y, `${what} (${REVIEWED_REF.slice(0, 7)}): body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
 await proof('/mcp/app byte for byte as in the reviewed state of main: initialize, tools/list and a tools/call', async () => {
   assert.ok(REVIEWED, 'the reviewed state as a tree');
-  for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'books-proof', version: '1' } }], ['tools/list', null], ['tools/call', { name: 'think', arguments: { task: 'find a harbour pilot in Hamburg' } }]]) {
+  for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'books-proof', version: '1' } }], ['tools/list', null], ['tools/call', { name: 'get', arguments: { identifier: 'urn:air:mare.test:mcp:nothing' } }]]) {
     asReviewed(await TWIN.rpc('/mcp/app', m, p), await REVIEWED.rpc('/mcp/app', m, p), `/mcp/app ${m}`);
   }
 });
@@ -1229,7 +1230,7 @@ if (CONTROLS) {
     const t = mkdtempSync(join(tmpdir(), 'mare-books-ctl-'));
     try {
       for (const d of ['node', 'site', 'proof', 'config', 'public']) if (existsSync(join(ROOT, d))) cpSync(join(ROOT, d), join(t, d), { recursive: true });
-      mkdirSync(join(t, 'tools'), { recursive: true }); cpSync(join(ROOT, 'tools/books-proof.mjs'), join(t, 'tools/books-proof.mjs'));
+      mkdirSync(join(t, 'tools'), { recursive: true }); for (const f of ['books-proof.mjs', 'appbefore.mjs']) cpSync(join(ROOT, 'tools', f), join(t, 'tools', f));
       for (const x of ['package.json', 'server.json', 'server-dev.json', 'server-lean.json', 'gemini-extension.json', 'serve.mjs']) cpSync(join(ROOT, x), join(t, x));
       const src = readFileSync(join(t, f), 'utf8');
       if (!src.includes(from)) { console.log(`  FAIL control "${what}": the line to break is gone from ${f}; the control needs updating`); continue; }

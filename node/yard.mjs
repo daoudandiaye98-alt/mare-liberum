@@ -292,7 +292,7 @@ const serverUrl = (v) => {
   u.hash = '';
   return u.href;
 };
-const slugOf = (name) => name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+export const slugOf = (name) => name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
 const toolNames = (list, what, bad) => {
   if (list === undefined || list === null) return [];
   if (!Array.isArray(list)) bad(`${what} is a list of tool names`);

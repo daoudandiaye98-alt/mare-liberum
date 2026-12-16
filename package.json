@@ -49,6 +49,7 @@
     "proof:aboard": "node tools/aboard-proof.mjs",
     "proof:manual": "node tools/manual-proof.mjs",
     "proof:projects": "node tools/projects-proof.mjs",
+    "proof:appdoor": "node tools/appdoor-proof.mjs",
     "proof:dock": "node tools/dock-proof.mjs",
     "prove": "node tools/prove.mjs",
     "proof:rfc": "node tools/rfc-proof.mjs",

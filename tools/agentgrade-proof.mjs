@@ -156,7 +156,9 @@ const tool = async (node, door, name, args, ip = '203.0.113.77') => { const r = 
 const sea = await nodeOf(ROOT);
 await proof('think on /mcp/app names no chance of success that no agent reported', async () => {
   const out = await tool(sea, '/mcp/app', 'think', { q: 'find mcp servers for postgres' });
-  assert.ok(out.course, 'a course is named'); assert.equal(out.course.expect, null); assert.equal(out.course.unproven, true); assert.ok(out.course.model);
+  // (since 3.226 the app door names no course at all: steps through tools it does not have, tools/appdoor-proof.mjs)
+  assert.equal(out.course, undefined); assert.ok(!/"expect"|%/.test(JSON.stringify(out)), 'no chance is named'); const full = await tool(sea, '/mcp', 'think', { q: 'find mcp servers for postgres' });
+  assert.ok(full.course, 'the open door names a course'); assert.equal(full.course.expect, null); assert.equal(full.course.unproven, true); assert.ok(full.course.model);
 });
 // (since #177 of 5 Dec 2026 the app door only reads: decide, lay_path and rate_path are asked at the open door, with the same
 // promises, and the app door refuses them by name)

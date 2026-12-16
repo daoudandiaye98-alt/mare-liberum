@@ -6,6 +6,7 @@
 // Negative controls at the end: each rule is broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/leanmcp-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
+import { appBefore } from './appbefore.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -25,7 +26,7 @@ globalThis.fetch = async (u) => { throw new Error(`the proof does not use the ne
 freezeTime();
 const SITE = { '/llms.txt': { body: readFileSync(join(ROOT, 'site/llms.txt'), 'utf8'), type: 'text/plain; charset=utf-8' } };
 // the version string is masked, so MARE_REF=cb5ca52 (3.34.1) is a gate too: the release may differ from it by its number only
-const V = (t) => String(t).replace(/("version":")3\.3[4-6]\.\d+"/g, '$1V"');
+const V = (t) => appBefore(t).replace(/("version":")3\.3[4-6]\.\d+"/g, '$1V"');
 const BASE = 'https://mare.test', refDir = refTree(ROOT);
 const ours = await nodeOf(ROOT, { site: SITE, base: BASE }), theirs = refDir ? await nodeOf(refDir, { site: SITE, base: BASE, cfg: OFF }) : null;
 const counted = [];
@@ -165,7 +166,8 @@ await proof('the same door rules as /mcp: batches of up to 16 answered in order,
   assert.equal((await ours.rpc('/mcp/lean/', 'tools/list')).text, (await ours.rpc('/mcp/lean', 'tools/list')).text);
 });
 if (theirs) {
-  const strip = (t) => V(String(t).replace(RECEIPT_IDS, 'r<id>'));
+  // (since 3.226 the app door's list is shorter: its measured size on /connect is set apart, the rest stays byte for byte)
+  const strip = (t) => V(String(t).replace(RECEIPT_IDS, 'r<id>').replace(/("app":\s*\{[^{}]*?"toolListBytes":\s*)\d+(,\s*"toolListTokens":\s*)\d+/g, '$1<n>$2<n>').replace(/(<div class="box" id="door-app">[\s\S]*?)<\/div>/, (m) => m.replace(/\d[\d,.]*(?= (?:bytes|tokens))/g, '<n>')));
   await proof(`the discovery documents name the lean door in one line each (server card, agent card, /connect), and differ from ${AGAINST} by nothing else`, async () => {
     const sc = JSON.parse((await ours.call('/.well-known/mcp/server-card.json')).text), sc0 = (await theirs.call('/.well-known/mcp/server-card.json')).text;
     assert.deepEqual(sc.remotes[1], { type: 'streamable-http', url: `${BASE}/mcp/lean` }); sc.remotes.splice(1, 1); assert.equal(V(JSON.stringify(sc)), V(sc0));

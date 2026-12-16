@@ -25,6 +25,7 @@
 //   MARE_CREDIT_REF_DIR=<dir>   that tree already extracted (the controls hand it on; no git in their copies)
 //   MARE_CREDIT_APP_REF=<ref>, MARE_CREDIT_APP_REF_DIR=<dir>   the same for the reviewed app door /mcp/app (default ce672bd:
 //                              main at 3.209.0; since #177 of 5 Dec 2026 it has five read-only tools on purpose)
+import { appBefore } from './appbefore.mjs';
 import { NEXT_FRONT, NEXT_EXPOSE } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
@@ -127,7 +128,7 @@ const VERSIONS = new Set();
 // (since 3.112) the reading a read leaves (node/readings.mjs) is named in the cite line and in the JSON answer: not the reader's text
 // (and the glove of 3.113, proven by tools/shop-proof.mjs: the three lines under a failed read of a site; cut first)
 // (since 3.210 one sentence of the app door's instructions has other words: put back, so the rest is compared byte for byte)
-const steady = (s) => { let t = String(s).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(NEXT_FRONT, '').replace(NEXT_EXPOSE, '').replace(/\nWhy: [^\n]*\nWe would: [^\n]*\nNext: [^\n]*\n/g, '\n').replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
+const steady = (s) => { let t = appBefore(s).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(NEXT_FRONT, '').replace(NEXT_EXPOSE, '').replace(/\nWhy: [^\n]*\nWe would: [^\n]*\nNext: [^\n]*\n/g, '\n').replace(/ and its reading: https?:\/\/\S+?(?= \(read )/g, '').replace(/,\s*"page":\s*(?:null,\s*"page_private":\s*"[^"]*"|"[^"]*",\s*"page_url":\s*"[^"]*",\s*"cite":\s*"[^"]*")/g, '').replace(/\br\d{8}[a-z0-9]{8}\b/g, 'r<id>'); for (const v of VERSIONS) t = t.split(v).join('<version>'); return t; };
 // (3.103) the cost headers (x-mare-*) are new on the reader's answers, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]));
 const same = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); assert.equal(steady(a.text), steady(b.text), `${what}: body`); assert.deepEqual(Object.fromEntries(Object.entries(noMare(a.h)).map(([k, v]) => [k, steady(v)])), Object.fromEntries(Object.entries(noMare(b.h)).map(([k, v]) => [k, steady(v)])), `${what}: headers`); };
@@ -486,7 +487,7 @@ if (CONTROLS) {
     const tmp = mkdtempSync(join(tmpdir(), 'mare-credit-ctl-'));
     try {
       for (const d of ['node', 'site', 'proof', 'config', 'public', 'engines']) if (existsSync(join(ROOT, d))) cpSync(join(ROOT, d), join(tmp, d), { recursive: true });
-      mkdirSync(join(tmp, 'tools'), { recursive: true }); cpSync(join(ROOT, 'tools/credit-proof.mjs'), join(tmp, 'tools/credit-proof.mjs'));
+      mkdirSync(join(tmp, 'tools'), { recursive: true }); for (const f of ['credit-proof.mjs', 'appbefore.mjs']) cpSync(join(ROOT, 'tools', f), join(tmp, 'tools', f));
       for (const x of ['package.json', 'server.json', 'server-dev.json', 'server-lean.json', 'gemini-extension.json', 'serve.mjs']) if (existsSync(join(ROOT, x))) cpSync(join(ROOT, x), join(tmp, x));
       const src = readFileSync(join(tmp, f), 'utf8');
       if (!src.includes(from)) { console.log(`  FAIL control "${what}": the line to break is gone from ${f}; the control needs updating`); continue; }
