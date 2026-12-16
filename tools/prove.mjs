@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+// Mare Liberum · all proofs of the repository in one run (since 3.222): what a paid runner did before, on the machine you are on.
+//   node tools/prove.mjs                  every script proof:* of package.json but "proof" (it asks the live catalogues of strangers)
+//   node tools/prove.mjs toll shop doors  only these
+//   node tools/prove.mjs --report <n>     and hangs the result on change <n> at the dock (tools/dock.mjs)
+//   --lanes 3 · --logs <folder>           how many at once (the cores, 2 to 4) · where each proof writes what it said
+// The two long ones start first. A proof that measures time can fail on a busy machine: those few are asked once more, alone.
+// Exit code 0 only when every proof held. The commit is noted at the start and has to be the same, and clean, at the end.
+import { readFileSync, mkdtempSync, mkdirSync, openSync, closeSync } from 'node:fs';
+import { spawn, execFileSync } from 'node:child_process';
+import { cpus, tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), argv = process.argv.slice(2), take = (k) => { const i = argv.indexOf(k); return i < 0 ? undefined : argv.splice(i, 2)[1]; };
+const report = take('--report'), lanes = Math.min(8, Math.max(1, Number(take('--lanes')) || Math.min(4, Math.max(2, cpus().length)))), logs = take('--logs') || mkdtempSync(join(tmpdir(), 'mare-prove-')), root = process.env.MARE_PROVE_ROOT || ROOT; mkdirSync(logs, { recursive: true });
+const all = Object.keys(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts).filter((s) => s.startsWith('proof:')).map((s) => s.slice(6)), want = argv.length ? argv.map((s) => s.replace(/^proof:/, '')) : all, unknown = want.filter((s) => !all.includes(s)); if (unknown.length) { console.error(`no such proof: ${unknown.join(', ')}`); process.exit(2); }
+const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' }).trim(), commit = git('rev-parse', 'HEAD'), dirty = () => git('status', '--porcelain', '--untracked-files=no'); if (report && dirty()) { console.error('the tree has changes that are not committed: a result belongs to a commit'); process.exit(2); }
+const LONG = ['toll', 'shop'], TIMED = new Set(['immune', 'commission', 'lean', 'worksessions', 'server', 'selfquarantine']), MS = Number(process.env.MARE_PROVE_MS || 45 * 60e3);
+const run = (s, again = '') => new Promise((done) => { const t0 = Date.now(), fd = openSync(join(logs, `${s}${again}.log`), 'w'), c = spawn('npm', ['run', '-s', `proof:${s}`], { cwd: root, stdio: ['ignore', fd, fd], detached: true }), t = setTimeout(() => { try { process.kill(-c.pid, 'SIGKILL'); } catch {} }, MS); const end = (code) => { clearTimeout(t); closeSync(fd); done([s, code === 0, Math.round((Date.now() - t0) / 1000)]); }; c.on('close', end); c.on('error', () => end(1)); });
+const t0 = Date.now(), queue = [...LONG.filter((s) => want.includes(s)), ...want.filter((s) => !LONG.includes(s))], out = new Map();
+await Promise.all(Array.from({ length: lanes }, async () => { while (queue.length) { const r = await run(queue.shift()); out.set(r[0], r); console.log(`${r[1] ? 'ok  ' : 'RED '} ${r[0]} ${r[2]}s (${out.size}/${want.length})`); } }));
+for (const r of [...out.values()].filter((x) => !x[1] && TIMED.has(x[0]))) { const x = await run(r[0], '.again'); console.log(`${x[1] ? 'ok  ' : 'RED '} ${x[0]} alone ${x[2]}s`); out.set(x[0], x); }
+const list = want.map((s) => out.get(s)), red = list.filter((x) => !x[1]).map((x) => x[0]), same = git('rev-parse', 'HEAD') === commit && (!report || !dirty());
+console.log(JSON.stringify({ commit, held: list.length - red.length, of: list.length, red, secs: Math.round((Date.now() - t0) / 1000), logs }));
+if (!same) { console.error('the tree changed while the proofs ran: this result belongs to no commit'); process.exit(3); }
+if (report) { const { api } = await import('./dock.mjs'), r = await api({ op: 'proofs', n: Number(report), result: { commit, secs: Math.round((Date.now() - t0) / 1000), list } }); console.log(`noted at change ${r.change.n}`); }
+process.exit(red.length ? 1 : 0);

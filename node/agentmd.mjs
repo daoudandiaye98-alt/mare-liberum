@@ -26,8 +26,8 @@ export const wantsMarkdown = (accept) => {
 // the guide for bot assistants and the deal-check skill at its short address; since 3.154 the recipe for template builders;
 // since 3.193.1 the ask-first skill at its short address; since 3.210 the paid doors in one file and the guide for residents, whose
 // address had answered with the JSON of the door /heartbeat; since 3.212 the pages of /aboard, each with a Markdown of its own;
-// since 3.216 every skill, the list of the skills, the RFCs and the cards)
-const OWN_MD = /^\/(skill|SKILL|learn|heartbeat|trade)\.md$|^\/offers\/sample-report\.md$|^\/\.well-known\/|^\/brief\/[a-z0-9-]+\.md$|^\/site\/[^/]+\.md$|^\/for\/bots\.md$|^\/start\.md$|^\/aboard(?:\/[a-z-]+)?\.md$|^\/proof\/agents\.md$|^\/tokens\.md$|^\/skills(?:\/[a-z0-9-]+\/SKILL)?\.md$|^\/rfc\/|^\/card\/[a-z2-9]+\.md$|^\/read\/.+\.md$|^\/readings\.md$|^\/recipes\/gift-list\.md$/;
+// since 3.216 every skill, the list of the skills, the RFCs and the cards; since 3.222 the files of the code at /dock)
+const OWN_MD = /^\/(skill|SKILL|learn|heartbeat|trade)\.md$|^\/offers\/sample-report\.md$|^\/\.well-known\/|^\/brief\/[a-z0-9-]+\.md$|^\/site\/[^/]+\.md$|^\/for\/bots\.md$|^\/start\.md$|^\/aboard(?:\/[a-z-]+)?\.md$|^\/proof\/agents\.md$|^\/tokens\.md$|^\/skills(?:\/[a-z0-9-]+\/SKILL)?\.md$|^\/rfc\/|^\/dock\/(?:raw|tree)\/|^\/card\/[a-z2-9]+\.md$|^\/read\/.+\.md$|^\/readings\.md$|^\/recipes\/gift-list\.md$/;
 // the HTML page an address with .md stands for, or null (/index.md and /.md are the front page)
 export const mdTwin = (path) => {
   if (!/\.md$/.test(path) || OWN_MD.test(path)) return null;

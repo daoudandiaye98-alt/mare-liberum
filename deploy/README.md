@@ -36,7 +36,18 @@ GitHub is one way in, not the only one. The server keeps its own copy of the cod
 4. The node keeps the bundle only when the signature holds for a valid key and the bytes match the signed sum (`node/ship.mjs`); it never runs anything.
 5. Within two minutes `update.sh` (root) moves it out of the node's folder, checks everything again against the database itself (form, time within a day, sum, key, signature with OpenSSL, one ref), takes it into its copy as `refs/heads/ship` and builds it like any commit (`[keep-sea]` works). `/_boot/status.json` says `codeFrom: "ship"` and `shipped`.
 
-GitHub's `main` and the shipped commit: the newer one is built. When GitHub catches up with the same commit, nothing is built twice; when GitHub cannot be asked at all, the copy still can. `tools/ship.mjs status` shows the door and the server.
+Since 3.222 the server's own `main` leads: what was built last and what came in signed. GitHub's `main` is built only when it holds everything ours has, and more (a copy and an emergency exit); when the two went apart, ours stays and `/_boot/status.txt` says so once. `MARE_GITHUB=off` in `/etc/mare/setup` stops asking GitHub at all. `codeFrom` in the status says `ship`, `own` or `github`.
+
+## The dock: our own place for the code (since 3.222)
+
+`https://mareliberum.dev/dock` shows files, history, branches and changes, and `git clone https://mareliberum.dev/dock/mare-liberum.git` takes the code. It runs inside the node (`node/dock.mjs`), in `/var/lib/mare/dock`; no further service, no account. A session works like this:
+
+1. `node tools/dock.mjs key 12 Werft` makes a key and prints one line of SQL (`select * from mare_ship.knock(…)`). The line makes the key valid only while the owner's standing permit is open. The permit is Daouda's alone: he opens it with `select mare_ship.open_dock(days => 90, hours => 24);` (`deploy/mare-dock.sql`) and ends it, with every key, with `select mare_ship.close_dock();`. Without a permit he makes a single key valid himself, as above.
+2. `node tools/dock.mjs open "<title> [keep-sea]" --body text.md` sends the branch and opens a change (numbers from 300; the changes made at GitHub keep theirs).
+3. `node tools/prove.mjs --report <n>` runs every proof and hangs the result on the change.
+4. `node tools/dock.mjs merge <n> --wait` waits for the next minute in which `main` may move (not from :35 to :05, 25 minutes after the last move, no build running, enough memory), merges, sends `main` signed, waits until it runs, and then gives a copy to the remote that is not the dock (GitHub), if there is one.
+
+The node cannot change what the server runs: the updater checks every delivery again by itself. `MARE_DOCK=off` turns the dock off.
 
 ## The long memory
 

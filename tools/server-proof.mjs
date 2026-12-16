@@ -575,7 +575,7 @@ console.log('sea built: ' + entries + ' entries');
   await proof('the server keeps its own copy of the code: the whole history of main as GitHub has it, and says where its code comes from', async () => {
     const r = await B.update(SHIPENV); assert.equal(r.status, 0, r.out);
     assert.equal(og('rev-parse', 'refs/remotes/github/main'), git('rev-parse', 'main')); assert.equal(og('rev-list', '--count', 'refs/remotes/github/main'), git('rev-list', '--count', 'main'), 'the whole history, not one commit');
-    assert.equal(B.state().codeFrom, 'github'); assert.equal(B.state().shipped, null);
+    assert.equal(B.state().codeFrom, 'own', 'what was built is the sea\'s own main now'); assert.equal(B.state().shipped, null);
   });
   await proof('a signed commit that reaches the server without GitHub is checked again against the database and built from the copy', async () => {
     const was = readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), { c, bytes } = shipped('a mend that never went to GitHub [keep-sea]', { entries: 1200, guide: '# shipped without GitHub\n' });
@@ -605,7 +605,7 @@ console.log('sea built: ' + entries + ' entries');
   await proof('when GitHub catches up nothing is built twice; when GitHub moves on, GitHub is built again', async () => {
     const c = readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), n = B.said().match(/ build: \d{8}-\d{6}-[0-9a-f]{7} \(/g).length;
     git('merge', '-q', '--ff-only', c); assert.equal(git('rev-parse', 'main'), c);
-    await B.update(SHIPENV); assert.equal(B.said().match(/ build: \d{8}-\d{6}-[0-9a-f]{7} \(/g).length, n, 'the same commit is not built again'); assert.equal(B.state().codeFrom, 'github');
+    await B.update(SHIPENV); assert.equal(B.said().match(/ build: \d{8}-\d{6}-[0-9a-f]{7} \(/g).length, n, 'the same commit is not built again'); assert.equal(B.state().codeFrom, 'ship');
     head = commit('GitHub moves on [keep-sea]', { entries: 1200 }); await B.update(SHIPENV);
     assert.equal(readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), head); assert.equal(B.state().codeFrom, 'github');
   });
@@ -619,6 +619,16 @@ console.log('sea built: ' + entries + ' entries');
     assert.match(readFileSync(join(B.live(), 'data', 'site', 'llms.txt'), 'utf8'), /while GitHub was away/);
     const bad = await fetch(`http://127.0.0.1:${B.port}/_ship`, { method: 'POST', headers: { 'x-mare-ship-commit': m.commit, 'x-mare-ship-at': m.at, 'x-mare-ship-sha256': m.sha256, 'x-mare-ship-key': STRANGER.pub, 'x-mare-ship-sig': m.sig }, body: bytes });
     assert.equal(bad.status, 401); assert.deepEqual(readdirSync(spool), []);
+  });
+  await proof('our own main leads (since 3.222): a GitHub that went another way is said once and never built; switched off, it is not asked; the rescue line comes from our copy', async () => {
+    const ours = readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), builds = () => B.said().match(/ build: \d{8}-\d{6}-[0-9a-f]{7} \(/g).length, n = builds();
+    assert.notEqual(git('rev-parse', 'main'), ours); const theirs = commit('GitHub went another way, and later than ours [keep-sea]', { entries: 1200 }); await B.update(SHIPENV); await B.update(SHIPENV);
+    assert.equal(builds(), n, 'ours stays'); assert.equal(readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), ours); assert.equal(B.said().match(new RegExp(`GitHub's main \\(${theirs.slice(0, 7)}\\) went another way than ours`, 'g')).length, 1);
+    // a delivery that brings the two together again is built, and holds both
+    git('checkout', '-q', '-B', 'side', ours); git('merge', '-q', '-s', 'ours', '-m', 'both ways [keep-sea]', theirs); mkdirSync(join(repo, 'deploy'), { recursive: true }); writeFileSync(join(repo, 'deploy', 'rescue.sh'), `echo ours > "${join(tmp, 'rescued')}"\n`); git('add', '-A'); git('commit', '-q', '--amend', '--no-edit'); const c = git('rev-parse', 'HEAD'); git('update-ref', 'refs/ship/main', c); const f = join(tmp, 'both.bundle'); git('bundle', 'create', '-q', f, 'refs/ship/main', `^${ours}`); git('update-ref', '-d', 'refs/ship/main'); git('checkout', '-q', '-f', 'main');
+    const bytes = readFileSync(f); drop(manifest(K, c, bytes), bytes); const u = await B.update({ ...SHIPENV, MARE_RAW_URL: '' }); assert.equal(u.status, 0, u.out); assert.equal(readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), c, B.said().slice(-600)); assert.equal(readFileSync(join(tmp, 'rescued'), 'utf8').trim(), 'ours');
+    git('merge', '-q', '--ff-only', c); commit('GitHub is ahead, but nobody asks it [keep-sea]', { entries: 1200 }); await B.update({ ...SHIPENV, MARE_GITHUB: 'off' }); assert.equal(readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), c); assert.notEqual(og('rev-parse', 'refs/remotes/github/main'), git('rev-parse', 'main'));
+    await B.update(SHIPENV); assert.equal(readFileSync(join(B.ops, 'built-sha'), 'utf8').trim(), git('rev-parse', 'main'), 'the emergency exit: a GitHub that holds ours and more is built'); assert.equal(B.state().codeFrom, 'github');
   });
   keysSrv.close();
   B.kill();
