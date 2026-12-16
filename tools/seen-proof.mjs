@@ -259,6 +259,10 @@ await proof('a page whose only other offer stood too far below it says so, and i
   assert.ok(recordLead(r).endsWith(': the only other offer under a like name, 8 USD at Odd, stands so far below this page that it may be another item, so nothing was compared.'), recordLead(r));
   assert.equal(recordHeadline(r), 'Cap at a.dev: 89 USD, no comparable offer found'); assert.equal(recordHeadline({ ...r, elsewhere: [], elsewhere_found: 0 }), 'Cap at a.dev: 89 USD, no other offer found');
   assert.equal(savingOf(r), null); assert.equal(firstStoreOf(r), null);
+  // (since 3.229) the same the other way round: the only other offer far above the page
+  const up = { ...r, elsewhere: [{ store: 'Dear', price: 300, currency: 'USD', below_page_pct: -237.1 }] };
+  assert.ok(recordLead(up).endsWith(': the only other offer under a like name, 300 USD at Dear, stands so far above this page that it may be another item or another pack size, so nothing was compared.'), recordLead(up));
+  assert.equal(recordHeadline(up), 'Cap at a.dev: 89 USD, no comparable offer found'); assert.equal(savingOf(up), null);
 });
 let seaRec = null;
 await proof('a page whose name is only a kind of product says so in its record, its heading and its first sentence; any other record stays as it was (since 3.229)', async () => {

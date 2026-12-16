@@ -36,6 +36,9 @@ function foundOf(r, price, cur) {
   const n = Number(r?.compared?.stores) || 0, word = r?.verdict?.word, doubt = r?.cheapest_with_caution || null, best = doubt || r?.cheapest || {};
   // (since 3.227) the only other offer stood so far below the page that the check did not take it for the same item
   if (word === 'no-comparison' && doubt && positive(best.price)) return `The only other offer under a like name${to}, ${money(best.price, best.currency)} at ${plain(best.store, DEAL_NEXT.maxStore)}, is so far below this price that it may be another item or a fake shop, so this price could not be compared.`;
+  // (since 3.229) the only other offer stood so far above the page that it may be another pack size: never told as the lowest price
+  const above = word === 'no-comparison' && !doubt && Array.isArray(r?.elsewhere) ? r.elsewhere[0] : null;
+  if (above && positive(above.price)) return `The only other offer under a like name${to}, ${money(above.price, above.currency)} at ${plain(above.store, DEAL_NEXT.maxStore)}, is so far above this price that it may be another item or another pack size, so this price could not be compared.`;
   // (since 3.229) the page's name is only a kind of product (Jump Rope): the offers of other makers were not taken for the item
   if (word === 'no-comparison' && r?.too_general) return `Its name is only a kind of product, and no other store with an offer that also names ${r.too_general.maker ? plain(r.too_general.maker, DEAL_NEXT.maxStore) : 'its maker'} was found${to}, so this price could not be compared.`;
   if (word === 'no-comparison') return `No other store with the same item was found${to}, so this price could not be compared.`;

@@ -188,8 +188,9 @@ const when = (iso) => `${String(iso).slice(0, 10)} ${String(iso).slice(11, 16)} 
 // heading on, and skip its meta description and its JSON-LD, so the verdict stands in the title, in the heading and in the
 // first sentence right after it, as plain HTML; the links back to the sea stand after the record, not before its heading
 const SAYS = Object.freeze({ 'cheaper-elsewhere': 'cheaper elsewhere', 'lowest-found': 'the lowest price found', 'no-comparison': 'no other offer found' });
-// (since 3.227) a page whose only other offer stood too far below it to be the same item: there was an offer, but none to compare
-const apart = (rec) => (rec?.verdict?.word === 'no-comparison' && Array.isArray(rec.elsewhere) && rec.elsewhere[0]?.caution ? rec.elsewhere[0] : null);
+// (since 3.227) a page whose only other offer stood too far below it to be the same item, and (since 3.229) too far above it:
+// there was an offer, but none to compare
+const apart = (rec) => (rec?.verdict?.word === 'no-comparison' && Array.isArray(rec.elsewhere) && rec.elsewhere[0] ? rec.elsewhere[0] : null);
 export const recordSays = (rec) => (apart(rec) || rec?.too_general ? 'no comparable offer found' : SAYS[rec?.verdict?.word] || null);
 // the heading: the product, the store, the price seen and the verdict, e.g. "Hoka Clifton 9 at randysshoes.com: 115.99 USD, cheaper elsewhere"
 export function recordHeadline(rec) {
@@ -211,7 +212,7 @@ export function recordLead(rec) {
   }
   if (word === 'lowest-found') return `${n} prices checked on ${at}: this page has the lowest.${list}`;
   const odd = apart(rec);
-  if (odd) return `Checked on ${at}: the only other offer under a like name, ${money(odd.price, odd.currency)} at ${odd.store || 'another store'}, stands so far below this page that it may be another item, so nothing was compared.${list}`;
+  if (odd) return `Checked on ${at}: the only other offer under a like name, ${money(odd.price, odd.currency)} at ${odd.store || 'another store'}, stands so far ${odd.price > p.price ? 'above this page that it may be another item or another pack size' : 'below this page that it may be another item'}, so nothing was compared.${list}`;
   // (since 3.229) a name that is only a kind of product (node/plainname.mjs)
   if (word === 'no-comparison' && rec.too_general) return `Checked on ${at}: this name is only a kind of product, too general to compare with other stores.${list}`;
   if (word === 'no-comparison') return `Checked on ${at}: no matching offer in stock at another Shopify store.${list}`;

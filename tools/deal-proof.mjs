@@ -284,8 +284,8 @@ await proof('two prices and nothing else: an offer far below the only other pric
   // a common saving against one store stays what it was, up to the line itself
   const near = dealOf({ product: bed, page, offers: [{ ...odd, price: 1803.2 }] }); assert.deepEqual([near.verdict.word, near.cheapest.store, near.cheapest_with_caution], ['cheaper-elsewhere', 'Komfott', undefined]); assert.ok(steps(near).includes('buy'));
   assert.equal(dealOf({ product: bed, page, offers: [{ ...odd, price: 2109 * 0.41 }] }).verdict.word, 'cheaper-elsewhere'); assert.equal(dealOf({ product: bed, page, offers: [{ ...odd, price: 2109 * 0.39 }] }).verdict.word, 'no-comparison');
-  // a page far below the only other offer is the lowest found, and its own price carries no caution of an offer
-  const low = dealOf({ product: { ...bed, price: 99 }, page, offers: [odd, ].map((x) => ({ ...x, price: 900 })) }); assert.deepEqual([low.verdict.word, low.cheapest_with_caution], ['lowest-found', undefined]);
+  // a page far below the only other offer is not compared either (since 3.229), and its own price carries no caution of an offer
+  const low = dealOf({ product: { ...bed, price: 99 }, page, offers: [odd, ].map((x) => ({ ...x, price: 900 })) }); assert.deepEqual([low.verdict.word, low.cheapest_with_caution], ['no-comparison', undefined]);
   // by name: two offers, one far below the other
   const q = dealOf({ q: 'Trail Runner 3', offers: [o('Trail Runner 3', 'Odd', 20), o('Trail Runner 3', 'Good', 89)] });
   assert.deepEqual([q.verdict.word, q.cheapest.store, q.cheapest_with_caution.store], ['offers-found', 'Good', 'Odd']); assert.match(q.cheapest_with_caution.caution, /^77\.5 % below the only other offer found \(89 USD\)/); assert.deepEqual(q.next.filter((x) => x.do === 'buy').map((x) => x.at), ['https://good.deal-proof.dev/cart']);
@@ -312,6 +312,18 @@ await proof('a name that is only a kind of product is compared with its own make
   assert.equal(dealOf({ q: 'Trail Runner 3', offers: ['A', 'B'].map((s) => o('Trail Runner 3', s, 30)) }).too_general, undefined);
 });
 
+await proof('a page far below the only other offer is not told as the lowest price: the offer stays in the list, no caution, nothing compared (since 3.229)', () => {
+  const o = (title, store, price) => { const h = `${store.toLowerCase().replace(/\W/g, '')}.deal-proof.dev`; return { title, price, currency: 'GBP', inStock: true, url: `https://${h}/p`, checkout: `https://${h}/cart`, store, storeHost: h }; };
+  // the title and the prices of the open record 338f54fab6483000, 16 Dec 2026
+  const tea = { name: 'Baroness Grey Citrus Earl Grey Loose Leaf Tea', brand: null, price: 4.85, currency: 'GBP', url: 'https://tea.deal-proof.dev/products/tea' }, page = { url: tea.url, host: 'tea.deal-proof.dev', read: true }, of = (...offers) => dealOf({ product: tea, page, offers, country: 'GB' }), T = 'Earl Grey Loose Leaf Tea';
+  const r = of(o(T, 'Coffee Compass', 18.75)); assert.equal(r.elsewhere_found, 1, 'the title alone still takes it for the item');
+  assert.deepEqual([r.verdict.word, r.cheapest.where, r.cheapest.price, r.cheapest_with_caution, r.only_two_prices, r.elsewhere[0].caution], ['no-comparison', 'this page', 4.85, undefined, undefined, undefined]);
+  assert.ok(r.verdict.lines.includes('One other store lists an item under a like name for buyers in the United Kingdom (18.75 GBP at Coffee Compass), but so far above this page that it may be another item or another pack size: not compared.'), r.verdict.lines.join('|'));
+  assert.ok(!/lowest price of|Caution/.test(r.verdict.lines.join(' '))); assert.ok(!r.next.some((x) => x.do === 'buy'));
+  // a common gap stays a comparison, up to the line itself; a third price is enough to compare with
+  for (const [p, w] of [[4.85 / 0.64, 'lowest-found'], [4.85 / 0.41, 'lowest-found'], [4.85 / 0.39, 'no-comparison']]) assert.equal(of(o(T, 'One', p)).verdict.word, w, String(p));
+  assert.equal(of(o(T, 'One', 18.75), o(T, 'Two', 19)).verdict.word, 'lowest-found');
+});
 await proof('only two prices, the lower 30 to 60 % below the other: the offer stays, and the answer says that no third price tells which is usual (since 3.229)', () => {
   const o = (store, price) => { const h = `${store.toLowerCase()}.deal-proof.dev`; return { title: 'Knit Scarf - Dark Cherry', price, currency: 'EUR', inStock: true, url: `https://${h}/p`, checkout: `https://${h}/cart`, store, storeHost: h }; };
   const scarf = { name: 'Knit Scarf - Dark Cherry', brand: 'Adanola', price: 75, currency: 'EUR', url: 'https://scarf.deal-proof.dev/products/scarf' }, page = { url: scarf.url, host: 'scarf.deal-proof.dev', read: true }, of = (...offers) => dealOf({ product: scarf, page, offers });
@@ -479,6 +491,9 @@ if (!process.argv.includes('--no-controls')) {
     ['the first line quoting the price warned of, by name', 'node/deal.mjs', 'money((doubt && plain || lowest).price, want)', 'money(lowest.price, want)'],
     ['a gap between two prices told as a saving', 'node/deal.mjs', 'const pair = all.length === 2 &&', 'const pair = false &&'],
     ['the only other offer, far below, compared all the same', 'node/deal.mjs', 'if (price != null && pair) {', 'if (false) {'],
+    ['a page far below the only other offer told as the lowest price', 'node/deal.mjs', '  } else if (over) {', '  } else if (false) {'],
+    ['any dearer offer taken for another item', 'node/deal.mjs', 'same.length === 1 && price <= same[0].price * (1 - DEAL.lone / 100)', 'same.length === 1'],
+    ['the line drawn with a third price there', 'node/deal.mjs', 'const over = price != null && all.length === 2 && same.length === 1 &&', 'const over = price != null && same.length &&'],
     ['any gap between two prices under a caution', 'node/deal.mjs', 'alike: 3 });', 'alike: 3, ...{ lone: 10 } });'],
     ['a kind of product taken for one product', 'node/deal.mjs', '.filter((o) => !plainly || !product || namesMaker(maker, o, wordsOf))', ''],
     ['every name held to its maker', 'node/plainname.mjs', ' && w.every((x) => kinds.has(x));', ';'],
