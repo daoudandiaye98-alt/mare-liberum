@@ -12,9 +12,12 @@
 //   cheaper  (since 3.219) where an offer is left out only because its price stands far below the others, a second sentence
 //            says it with price and store, so the lowest price named is never taken for the lowest there is; a store whose
 //            name does not fit the brand it sells is left out and never named
+//   words    (since 3.222) with such a lower price on the page neither the sentence nor the title calls the pick plainly the
+//            lowest: it is the lowest without a caution, also for a reader who quotes only the title
 //   none     (since 3.219) when no title names the item at all, the line says among how many offers (listed, 0 when a
 //            title names it and is only sold out)
-//   title    "<Need>: lowest checked price <price> at <store> (<day>) | Mare Liberum" when there is a pick
+//   title    "<Need>: lowest checked price <price> at <store> (<day>) | Mare Liberum" when there is a pick;
+//            with a lower price left out "<Need>: <price> at <store>, the lowest without a caution (<day>) | Mare Liberum"
 //   at       the time of reading as an ISO time (dateModified of the page's WebPage), never a time the offers end: the sea
 //            measures when a price was seen, not how long it holds
 //   honest   the order of the offers stays as it is; the words name no commission and no promise; the same line for everyone
@@ -78,8 +81,8 @@ export function buyLineOf({ need, offers = [], at, risky = null, listed = 0 } = 
   // far below the others and nothing else against it: risky() without a median holds only the cautions on the store itself
   const low = same.filter((o) => Number(o.price) < Number(pick.price) && !kept.includes(o) && !risky(o, null)).reduce((best, o) => (best && Number(best.price) <= Number(o.price) ? best : o), null);
   return {
-    line: `Checked ${said}: the lowest price in stock for ${T(need)} is ${price} for ${shortTitle(pick.title)} at ${store}, among ${kept.length} ${kept.length === 1 ? 'offer' : 'offers'} in ${cur} that name the item.${low ? ` A lower price, ${money(low.price, cur)} for ${shortTitle(low.title)} at ${T(low.store)}, stands far below the others; it may be a simpler item, so look at the offer and its store before paying.` : ''}`,
-    title: `${cap(need)}: lowest checked price ${price} at ${store} (${when.slice(0, 10)}) | Mare Liberum`,
+    line: `Checked ${said}: the lowest price in stock ${low ? 'without a caution ' : ''}for ${T(need)} is ${price} for ${shortTitle(pick.title)} at ${store}, among ${kept.length} ${kept.length === 1 ? 'offer' : 'offers'} in ${cur} that name the item.${low ? ` A lower price, ${money(low.price, cur)} for ${shortTitle(low.title)} at ${T(low.store)}, stands far below the others; it may be a simpler item, so look at the offer and its store before paying.` : ''}`,
+    title: `${cap(need)}: ${low ? `${price} at ${store}, the lowest without a caution` : `lowest checked price ${price} at ${store}`} (${when.slice(0, 10)}) | Mare Liberum`,
     at: when,
     pick: { title: T(pick.title), store, price: Number(pick.price), currency: cur, ...(pick.url ? { url: pick.url } : {}) },
     ...(low ? { cheaper: { title: T(low.title), store: T(low.store), price: Number(low.price), currency: cur, ...(low.url ? { url: low.url } : {}) } } : {}),
