@@ -34,15 +34,31 @@ const STOP = new Set('the and for with from new set pack edition version a an of
 export const wordsOf = (t) => [...new Set(String(t || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(' ').filter((w) => (w.length > 1 || /\d/.test(w)) && !STOP.has(w)))];
 // words that make a title something for the product rather than the product itself
 const ACCESSORY = new Set('case cases cover covers sleeve skin protector protectors charger cable cables adapter adapters strap straps band bands stand holder mount bag pouch compatible replacement refill refills parts spare hulle schutzfolie ladegerat kabel tasche ersatz etui coque housse funda'.split(' '));
+// (since 3.218) words that name another model of the same line: the Pro is not the plain one, in either direction. Earbuds
+// under a name that does not say so are another product too, while a name that says so may be listed without the word.
+const MODEL = new Set('pro max mini plus ultra lite se'.split(' ')), OTHER = new Set('earbuds earbud earphones earphone'.split(' '));
+// (since 3.218) a Roman numeral of two letters or more is a number like any other: the Cloud III is the Cloud 3, not the II
+const ROMAN = { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8', ix: '9' }, ONE = { i: '1', v: '5', x: '10' };
+// one form for a word in both texts: the number, "vol", and the singular of a longer word (Blossoms, Blossom)
+const oneForm = (w) => ROMAN[w] || (w === 'volume' ? 'vol' : w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
+const numbered = (t) => [...new Set(wordsOf(t).map(oneForm))];
+// the volume a name states ("Vol. I", "Volume 2"), as a number, or null
+const volumeOf = (t) => { const m = /\bvol(?:ume)?\b\.?\s*(\d+|[ivx]+)\b/i.exec(String(t || '')), v = m?.[1].toLowerCase(); return v ? ROMAN[v] || ONE[v] || String(Number(v) || v) : null; };
+// (since 3.218) a store that names itself a wholesale or B2B store sells to shops: its price is no price for a person
+const TRADE = /\b(?:wholesale|b2b)\b/i;
 // how far a title is the product of this name (0 to 1): the share of the name's words the title carries, a little less for
 // every word the title adds; every word of the name with a digit in it (a model number, a size) must be there, and a title
-// that adds an accessory word the name lacks is something for the product, not the product
+// that adds an accessory word the name lacks is something for the product, not the product; another volume, another model word
+// or, for a name of at most four words, any word missing from the title makes it another item (since 3.218)
 export function likeness(name, title) {
-  const a = wordsOf(name), b = new Set(wordsOf(title)); if (!a.length || !b.size) return 0;
+  const a = numbered(name), b = new Set(numbered(title)); if (!a.length || !b.size) return 0;
   let n = 0; for (const w of a) if (b.has(w)) n++;
   let s = (n / a.length) * (1 - 0.35 * (Math.max(0, b.size - n) / b.size));
   if (a.some((w) => /\d/.test(w) && !b.has(w))) s = Math.min(s, 0.4);
-  if ([...b].some((w) => ACCESSORY.has(w) && !a.includes(w))) s = Math.min(s, 0.3);
+  const own = wordsOf(name); if (wordsOf(title).some((w) => ACCESSORY.has(w) && !own.includes(w))) s = Math.min(s, 0.3);
+  if ([...MODEL].some((w) => a.includes(w) !== b.has(w)) || [...OTHER].some((w) => b.has(w) && !a.some((x) => OTHER.has(x)))) s = Math.min(s, 0.4);
+  const va = volumeOf(name), vb = volumeOf(title); if (va && vb && va !== vb) s = Math.min(s, 0.4);
+  if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);
   return Math.round(s * 1000) / 1000;
 }
 
@@ -102,7 +118,7 @@ const inStockWord = (a) => (a == null ? null : /out|sold|unavailable|discontinue
 
 export const DEAL_RULES = Object.freeze([
   'The page\'s price, list price and stock are what its own structured data states (schema.org Product, Shopify\'s product data); nothing is guessed, and a list price is the seller\'s own claim, not a market price.',
-  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there; accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest.`,
+  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, another model word such as Pro or Mini, and accessories do not count), it is in stock and in the same currency; one offer per store, the cheapest. Stores that call themselves wholesale or B2B are left out.`,
   `Seen: the prices the page showed when agents checked it through the sea, newest first, at most ${DEAL.seen.max}, kept ${DEAL.seen.keepDays} days.`,
   `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops.`,
   'A page whose variants have different prices and names none is compared by its lowest variant price ("from").',
@@ -111,14 +127,14 @@ export const DEAL_RULES = Object.freeze([
 
 // the whole check from what was found: the product on its page (node/lean.mjs productOf, or null), the page read, the words
 // asked for, the catalog's offers (node/core.mjs shopGlobal) and the memory → the answer; found: something to compare was there
-export function dealOf({ product = null, page = null, q = null, offers = [], seen = [], paid = false, base = '' } = {}) {
+export function dealOf({ product = null, page = null, q = null, offers = [], seen = [], paid = false, base = '', asked = null } = {}) {
   const b = String(base || '').replace(/\/+$/, '');
   const from = !(Number.isFinite(product?.price) && product.price > 0) && Number.isFinite(product?.low) && product.low > 0;
   const price = Number.isFinite(product?.price) && product.price > 0 ? product.price : from ? product.low : null, cur = product?.currency || null;
   const name = product?.name || q || '', here = page?.host || hostOf(page?.url) || hostOf(product?.url);
   const pageStock = inStockWord(product?.availability);
   const rows = (Array.isArray(offers) ? offers : []).map((o) => ({ store: o?.store || o?.storeHost || null, host: o?.storeHost || hostOf(o?.storeUrl) || hostOf(o?.url), title: o?.title || '', price: Number(o?.price), currency: o?.currency || null, in_stock: o?.inStock !== false, url: o?.url || undefined, checkout: o?.checkout || undefined, promoted: o?.promoted ? true : undefined, match: likeness(name, o?.title) }))
-    .filter((o) => Number.isFinite(o.price) && o.price > 0 && o.currency && o.in_stock && o.match >= DEAL.match && (!here || o.host !== here));
+    .filter((o) => Number.isFinite(o.price) && o.price > 0 && o.currency && o.in_stock && o.match >= DEAL.match && !TRADE.test(String(o.store || '')) && (!here || o.host !== here));
   // the currency compared in: the page's own, else the one most offers name
   const count = {}; for (const o of rows) count[o.currency] = (count[o.currency] || 0) + 1;
   const want = cur || Object.entries(count).sort((x, y) => y[1] - x[1])[0]?.[0] || null;
@@ -162,6 +178,8 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   } else if (lowest) {
     word = 'offers-found'; cheapest = { where: 'another store', store: lowest.store, title: lowest.title, price: lowest.price, currency: want, url: lowest.url, checkout: lowest.checkout, ...(lowest.caution ? { caution: lowest.caution } : {}) };
     said(`${same.length} store${same.length === 1 ? '' : 's'} list${same.length === 1 ? 's' : ''} a matching item in stock; the lowest is ${money(lowest.price, want)} at ${lowest.store}.`);
+    // (since 3.218) asked by name in one currency and found only in another: said, so that no one reads one for the other
+    if (asked && asked !== want) said(`Asked in ${asked}: no matching offer in stock was found in ${asked}; these prices are in ${want}.`);
   } else if (amazon && !q) said(`Send the product's name to compare it at other stores: ${b}${DEAL.free}?q=<the product's name>.`);
   else said('No matching offer in stock was found in the catalog either.');
   if (cheapest?.where === 'another store' && lowest?.caution) {
