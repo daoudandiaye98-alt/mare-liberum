@@ -8,6 +8,7 @@
 //   time     the WebPage of the JSON-LD carries dateModified = the time of reading; nothing says how long a price holds (no
 //            priceValidUntil, no validThrough); no time of reading, no sentence
 //   json     /buy/<need>.json opens with for_your_person (the same sentence) and checked_at
+//   same     (since 3.223) the page and its .json are made from one reading of the catalog within five minutes, then from a new one
 //   rest     the page with the sentence is the page without it plus the sentence, nothing else changed
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/buyline-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
@@ -84,7 +85,7 @@ await call('/stats', { headers: {} });
 immune.set({ mode: 'normal', rest: [], pace: { perMinute: 1_000_000, burst: 1_000_000 } });
 const unesc = (s) => String(s).replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const lds = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
-const WANT = 'Checked 2026-12-04 06:05 UTC: the lowest price in stock for cast iron skillet is $30 for Cast Iron Skillet Classic at Beta Pans, among 3 offers in USD that name the item. A lower price, $9 for Cast Iron Skillet Steal at Steal Pans, stands far below the others; it may be a simpler item, so look at the offer and its store before paying.';
+const WANT = 'Checked 2026-12-04 06:05 UTC: the lowest price in stock without a caution for cast iron skillet is $30 for Cast Iron Skillet Classic at Beta Pans, among 3 offers in USD that name the item. A lower price, $9 for Cast Iron Skillet Steal at Steal Pans, stands far below the others; it may be a simpler item, so look at the offer and its store before paying.';
 
 console.log('line');
 const page = await call('/buy/cast-iron-skillet', { headers: nav() }), json = await call('/buy/cast-iron-skillet.json', { headers: agent() });
@@ -96,7 +97,7 @@ await proof('the first paragraph after the heading opens with the dated sentence
 await proof('the meta and og descriptions, the title and the ItemList say the same sentence', async () => {
   const meta = /<meta name="description" content="([^"]*)">/.exec(page.text)?.[1], og = /<meta property="og:description" content="([^"]*)">/.exec(page.text)?.[1];
   assert.ok(unesc(meta).startsWith(WANT), meta); assert.equal(unesc(og), WANT);
-  assert.equal(unesc(/<title>([^<]*)<\/title>/.exec(page.text)?.[1]), 'Cast Iron Skillet: lowest checked price $30 at Beta Pans (2026-12-04) | Mare Liberum');
+  assert.equal(unesc(/<title>([^<]*)<\/title>/.exec(page.text)?.[1]), 'Cast Iron Skillet: $30 at Beta Pans, the lowest without a caution (2026-12-04) | Mare Liberum');
   const list = lds(page.text).find((x) => x['@type'] === 'ItemList'); assert.equal(list.description, WANT);
 });
 await proof('the WebPage of the JSON-LD carries the time of reading; nothing says how long a price holds', async () => {
@@ -123,6 +124,18 @@ await proof('one lowest price on the page (since 3.219): the sentence, the free 
   const t = SITE['/llms.txt'].body.split('\n').filter((l) => l.startsWith('One lowest price on a buy page (since 3.219): ')); assert.equal(t.length, 1);
 });
 
+await proof('"from" is a price in the currency of the sentence, never the first offer\'s own (since 3.223)', async () => {
+  const first = unesc(/<h1>[^<]*<\/h1><p>([^<]*)<\/p>/.exec(page.text)[1]); assert.match(first, /7 live offers from 7 independent stores, from \$5\./);
+  const t = SITE['/llms.txt'].body.split('\n').filter((l) => l.startsWith('The words of a buy page (since 3.223): ')); assert.equal(t.length, 1);
+});
+await proof('the page and its .json name the same price: one reading of the catalog within five minutes, then a new one (since 3.223)', async () => {
+  const sentence = async () => (await call('/buy/cast-iron-skillet.json', { headers: agent() })).j.for_your_person, was = T0, beta = SKILLET[5]; SKILLET[5] = offer('Cast Iron Skillet Classic', 2900, 'USD', 'beta.buyline-proof.dev', 'Beta Pans');
+  try {
+    T0 = was + 4 * 60_000; assert.equal(await sentence(), WANT, 'the same reading, with its own time');
+    T0 = was + 5 * 60_000; assert.match(await sentence(), /^Checked 2026-12-04 06:10 UTC: .* is \$29 for Cast Iron Skillet Classic at Beta Pans/, 'a new reading');
+  } finally { T0 = was; SKILLET[5] = beta; }
+});
+
 console.log('json');
 await proof('the JSON opens with for_your_person, the same sentence, and checked_at', async () => {
   assert.equal(json.status, 200); const keys = Object.keys(json.j);
@@ -143,6 +156,9 @@ await proof('at the module: never out of stock, never another currency, never a 
   assert.ok(!r.cheaper && !r.line.includes('e.dev'), r.line);
   const far = buyLineOf({ need, offers, at, risky: (o, mid) => mid != null && o.store === 'e.dev' }); assert.deepEqual([far.pick.store, far.cheaper.store, far.cheaper.price], ['d.dev', 'e.dev', 15]); assert.ok(far.line.includes(' A lower price, $15 for Skillet E at e.dev, stands far below the others;'), far.line);
   assert.ok(!all.cheaper && !all.line.includes('A lower price'));
+  // (since 3.223) with a lower price left out neither the sentence nor the title calls the pick plainly the lowest
+  assert.ok(far.line.includes('the lowest price in stock without a caution for cast iron skillet is $20'), far.line); assert.equal(far.title, 'Cast Iron Skillet: $20 at d.dev, the lowest without a caution (2026-12-04) | Mare Liberum');
+  assert.ok(all.line.includes('the lowest price in stock for cast iron skillet is $15'), all.line); assert.equal(all.title, 'Cast Iron Skillet: lowest checked price $15 at e.dev (2026-12-04) | Mare Liberum');
   assert.equal(buyLineOf({ need, offers: [], at, listed: 10 }).line, 'Checked 2026-12-04 06:05 UTC: none of the 10 offers found names cast iron skillet in its title; read a title before you take its price.');
 });
 await proof('no time of reading, no sentence; the time is read as UTC and never invented', async () => {
@@ -157,7 +173,7 @@ await proof('a long product title is cut at a word', async () => {
 
 console.log('rest');
 await proof('the page with the sentence is the page without it plus the sentence, nothing else changed', async () => {
-  const products = SKILLET.map((o) => ({ title: o.title, price: o.variants[0].price.amount / 100, currency: o.variants[0].price.currency, inStock: o.variants[0].availability.available, store: o.variants[0].seller.name, storeHost: new URL(o.variants[0].seller.url).hostname, url: o.variants[0].url, checkout: o.variants[0].checkout_url }));
+  const products = SKILLET.slice(1).map((o) => ({ title: o.title, price: o.variants[0].price.amount / 100, currency: o.variants[0].price.currency, inStock: o.variants[0].availability.available, store: o.variants[0].seller.name, storeHost: new URL(o.variants[0].seller.url).hostname, url: o.variants[0].url, checkout: o.variants[0].checkout_url }));
   const args = { need: 'cast iron skillet', slug: 'cast-iron-skillet', products, stores: [], country: '', base: BASE, at: '2026-12-04 06:05 UTC' };
   const line = buyLineOf({ need: 'cast iron skillet', offers: products.map((p) => ({ ...p, in_stock: p.inStock })).filter((p) => /skillet/i.test(p.title) && p.currency === 'USD'), at: args.at });
   const without = buyPage(args), withIt = buyPage({ ...args, line });
@@ -180,6 +196,11 @@ if (!process.argv.includes('--no-controls')) {
     ['a store under the caution as the pick', 'node/buyline.mjs', 'const kept = same.filter((o) => !(typeof risky === \'function\' && risky(o, mid)));', 'const kept = same;'],
     ['the store caution not handed in', 'node/core.mjs', 'at, risky: (o, median) => Boolean(storeRisk(', 'at, unused: (o, median) => Boolean(storeRisk('],
     ['the lower price left out not said', 'node/buyline.mjs', '${low ? ` A lower price,', '${false ? ` A lower price,'],
+    ['the pick called plainly the lowest beside a lower price', 'node/buyline.mjs', "${low ? 'without a caution ' : ''}", ''],
+    ['the title calls the pick plainly the lowest', 'node/buyline.mjs', '${low ? `${price} at ${store}, the lowest without a caution` : `lowest checked price ${price} at ${store}`}', 'lowest checked price ${price} at ${store}'],
+    ['"from" in the currency of the first offer', 'node/needs.mjs', 'String(line?.pick?.currency || products[0]?.currency', 'String(products[0]?.currency'],
+    ['every form of the page reads the catalog anew', 'node/core.mjs', 'let products = young ? held.products : [];', 'let products = [];'],
+    ['a reading kept for good', 'node/core.mjs', '< 300_000;\n      let products', '< 300_000_000;\n      let products'],
     ['a store under a caution of its own named', 'node/buyline.mjs', ' && !risky(o, null))', ')'],
     ['the button to another offer', 'node/core.mjs', 'buyStepOf(need, products, base, line ? line.pick : undefined)', 'buyStepOf(need, products, base)'],
     ['the free check of another offer', 'node/core.mjs', ', pick: line ? line.pick : undefined }', ' }'],

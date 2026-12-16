@@ -220,7 +220,7 @@ export function dealPageHtml(r, base, similar = null, { mark = '', asked = null 
   const list = Array.isArray(x.elsewhere) && x.elsewhere.length ? `<h2>The same item at other stores</h2><ol id="elsewhere">${x.elsewhere.map((o) => offerLi(o, mark)).join('')}</ol>\n` : '';
   // (since 3.151) the store caution says under the verdict why no button leads to the page checked
   const risky = x.store_risk ? `<p class="warn">${esc(STORE_RISK.noButton)}</p>\n` : '';
-  const caution = x.cheapest?.caution ? `<p class="warn">Caution: the cheapest offer is ${esc(x.cheapest.caution)}. Check the store before paying.</p>\n` : '';
+  const caution = x.cheapest_with_caution ? `<p class="warn">Caution: the cheapest offer is ${esc(x.cheapest_with_caution.caution)}. Check the store before paying.</p>\n` : '';
   const record = x.record?.url ? `<p>The open record of this check, kept unchanged at its own address: <a href="${esc(x.record.url)}">${esc(x.record.url)}</a></p>\n` : '';
   const form = `<form method="get" action="${esc(b)}/deal"><p><label>Product page: <input name="url" type="url" size="40" placeholder="https://shop.example.com/products/…"></label> <button>Check the price</button></p></form>\n`;
   // (since 3.130) the same answer as JSON named in the head too, and the button's step as schema.org data (dealLd)
