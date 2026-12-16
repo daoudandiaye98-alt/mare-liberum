@@ -89,7 +89,7 @@ await proof('the offers keep their order, their titles and their own links', asy
 console.log('first');
 await proof('the first line names the cheapest duvet in stock, in dollars, with its ready check', async () => {
   const m = /<p id="buy-check">([\s\S]*?)<\/p>/.exec(page.text); assert.ok(m, 'the first line');
-  assert.ok(m[1].startsWith(`The cheapest offer here that names the item: Linen Duvet King at beta-linen, 159 USD. <a href="${html(LINEN.url)}" rel="nofollow">Check this price free</a>`), m[1]);
+  assert.ok(m[1].startsWith(`The cheapest offer here that names the item and stands under no caution: Linen Duvet King at beta-linen, 159 USD. <a href="${html(LINEN.url)}" rel="nofollow">Check this price free</a>`), m[1]);
   assert.deepEqual(json.j.next.check_price, { call: `GET ${deal(LINEN.url)}`, url: deal(LINEN.url), offer: { title: LINEN.title, store: 'beta-linen', price: 159, currency: 'USD', page: LINEN.url } });
 });
 await proof('the line stands right after the free deal check, which stays right after the heading', async () => {
@@ -101,6 +101,11 @@ await proof('a cheaper item of another kind, one out of stock, one in a rarer cu
   assert.equal(cheapestFitting('duvet', [DUVET[3]]), null, 'out of stock');
   assert.equal(cheapestFitting('duvet', [DUVET[0], DUVET[4]]).title, 'Down Duvet Queen', 'one dollar and one euro offer: the first currency wins the tie');
   assert.equal(cheapestFitting('duvet', [DUVET[4], DUVET[0], { ...DUVET[4], title: 'Silk Duvet Two', price: 85 }]).title, 'Silk Duvet', 'two euro offers win over one in dollars');
+  // (since 3.219) an offer to rent is no offer to buy, unless the need asks for one; a page that names its offer gets that one
+  const rent = { ...DUVET[0], price: 3, store: 'Red Finch Rental' };
+  assert.equal(cheapestFitting('duvet', [rent, DUVET[0]]).store, DUVET[0].store); assert.equal(cheapestFitting('duvet rental', [{ ...rent, title: 'Duvet Rental' }]).price, 3);
+  const named = buyNext(BASE, { need: 'duvet', products: DUVET, pick: { url: DUVET[0].url } }); assert.equal(named.check_price.offer.title, DUVET[0].title, 'the offer handed in');
+  assert.equal(buyNext(BASE, { need: 'duvet', products: DUVET, pick: null }).check_price, null, 'a page that names none');
 });
 await proof('with no fitting offer the page names no offer, and every check stays', async () => {
   const r = await call('/buy/clip-only'), j = await call('/buy/clip-only.json', 'application/json');
@@ -140,6 +145,7 @@ if (!process.argv.includes('--no-controls')) {
     ['offers without their check in the page', 'node/needs.mjs', '${offerCheckHtml(p, base, esc)}', ''],
     ['the JSON without the checks', 'node/core.mjs', 'products: offersChecked(products, base), stores:', 'products, stores:'],
     ['a cheap item of another kind as the first', 'node/buycheck.mjs', " && matchOf(need, p.title).strength === 'strong'", ''],
+    ['an offer to rent as the first', 'node/buycheck.mjs', ' && toBuy(need, p));', ');'],
     ['an out-of-stock offer as the first', 'node/buycheck.mjs', 'p && p.inStock !== false && ', 'p && '],
     ['the first without the most common currency', 'node/buycheck.mjs', 'fit.filter((p) => p.currency === cur).reduce(', 'fit.reduce('],
     ['an Amazon page checked', 'node/buycheck.mjs', "const c = checkPrice(base, p?.url); return c ?", "const c = p?.url ? `${trim(base)}/deal?url=${encodeURIComponent(p.url)}` : null; return c ?"],

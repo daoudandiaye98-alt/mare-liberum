@@ -96,6 +96,9 @@ await proof('the last main word of the need must stand in the title as a word, a
   assert.equal(matchOf('speaker case', 'Hard Travel Case for Bluetooth Speaker').strength, 'strong', 'unless the need names it');
   assert.equal(matchOf('running shoes', 'Clifton 9 Running Shoe').strength, 'strong');
   assert.equal(matchOf('earbuds', 'True Wireless Earphones').strength, 'strong');
+  // (since 3.219) headphones are looked for by their own word; "in-ear headphones" said whole still means earbuds
+  for (const n of ['headphones', 'noise cancelling headphones']) { assert.equal(matchOf(n, 'E7 Active Noise Cancelling Headphones').strength, 'strong', n); assert.equal(matchOf(n, 'JBL Vibe Earbuds').strength, 'weak', n); }
+  assert.equal(matchOf('in-ear headphones', 'JBL Vibe Earbuds').strength, 'strong'); assert.equal(matchOf('ebook reader', 'Kobo Ereader').strength, 'strong'); assert.equal(matchOf('card reader', 'Kindle Ereader').strength, 'weak');
   assert.equal(matchOf('air fryer', 'Air Fryer Liners, 100 pack').strength, 'strong', 'no guess beyond the stated words');
   assert.equal(matchOf('vacuum', 'Vacuumed storage bags').strength, 'weak', 'a word, not a part of one');
   assert.ok(DECIDE_CHECK.rule.includes('never guessed'));
@@ -317,6 +320,7 @@ if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
     ['the words of another kind of item not read', 'node/decidecheck.mjs', "const strength = found.length && !other.length ? 'strong' : 'weak';", "const strength = found.length ? 'strong' : 'weak';"],
+    ['headphones looked for by the names of earbuds', 'node/decidecheck.mjs', '(/\\s/.test(x) ? pattern(x).test(n) : kernOf(x) === kern)', 'kernOf(x) === kern'],
     ['the need matched as a part of a word', 'node/decidecheck.mjs', "return parts.length ? new RegExp(` ${parts.join(' ?')}(s|es)? `) : null;", "return parts.length ? new RegExp(parts.join(' ?')) : null;"],
     ['the link kept with what it carries for a campaign', 'node/decidecheck.mjs', "return `https://${host}${x.pathname}${/^\\d{1,20}$/.test(v || '') ? `?variant=${v}` : ''}`;", 'return `https://${host}${x.pathname}${x.search}`;'],
     ['a cart or checkout link taken as a product page', 'node/decidecheck.mjs', "if (!/^\\/(?:[a-z]{2}(?:-[a-z]{2})?\\/)?(?:collections\\/[^/]+\\/)?products\\/[^/]+\\/?$/i.test(x.pathname)) return null;", ''],

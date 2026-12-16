@@ -17,7 +17,7 @@
 // This module is a leaf for node/core.mjs only: node/needs.mjs is imported by node/dealpage.mjs, so node/core.mjs hands the step
 // and the beacon to the page as data.
 import { buyPick, buyLabel, BUY_WORDS } from './dealpage.mjs';
-import { cheapestFitting } from './buycheck.mjs';
+import { cheapestFitting, toBuy } from './buycheck.mjs';
 import { productPage, matchOf } from './decidecheck.mjs';
 import { shareLink } from './dealshare.mjs';
 
@@ -36,13 +36,19 @@ export function buyStepOffers(need, products) {
   return (Array.isArray(products) ? products : []).map((p, i) => ({ p, place: i + 1 }))
     .filter(({ p }) => p && productPage(p.url) && matchOf(need, p.title).strength === 'strong')
     .filter(({ p }) => String(p.currency || '').toUpperCase() === cur)
+    .filter(({ p }) => toBuy(need, p))
     .map(({ p, place }) => ({ store: String(p.store || p.storeHost || ''), price: Number(p.price), currency: cur, url: p.url, in_stock: p.inStock === false ? false : true, ...(p.caution ? { caution: p.caution } : {}), title: p.title, place, p }));
 }
 
+// (since 3.219) how many offers a page lists when no title among them names the item, sold out or not; 0 as soon as one does
+export const unnamedOf = (need, products) => { const all = Array.isArray(products) ? products : []; return all.some((p) => matchOf(need, p?.title).strength === 'strong') ? 0 : all.length; };
+
 // The one step of a buy page, or null: { p (the offer as the page lists it), store, price, currency, rank (its place in the list),
 // label (the button's name), under and agent (the words under it), check (its price check to pass on) }
-export function buyStepOf(need, products, base) {
-  const offers = buyStepOffers(need, products);
+// (since 3.219) named: the offer the page's dated sentence names (node/buyline.mjs; null: it names none), and the button opens
+// that one; left out, the cheapest without a caution of the catalog
+export function buyStepOf(need, products, base, named) {
+  const offers = buyStepOffers(need, products).filter((o) => named === undefined || o.url === named?.url);
   if (!offers.length) return null;
   const pick = buyPick({ elsewhere: offers });
   if (!pick) return null;

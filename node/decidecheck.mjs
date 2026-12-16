@@ -55,13 +55,15 @@ const pattern = (name) => {
   const parts = lower(name).split(/[\s-]+/).filter(Boolean).map(esc);
   return parts.length ? new RegExp(` ${parts.join(' ?')}(s|es)? `) : null;
 };
-const namesOf = (kern) => { const s = Object.entries(DECIDE_CHECK.same).find(([k, v]) => kernOf(k) === kern || v.some((x) => kernOf(x) === kern)); return s ? [s[0], ...s[1]] : [kern]; };
+// (since 3.219) a synonym of several words is read only where the need says all of them: "headphones" alone is no "in-ear
+// headphones", so it is looked for by its own word and not by the names of earbuds
+const namesOf = (kern, need) => { const n = flat(need), s = Object.entries(DECIDE_CHECK.same).find(([k, v]) => kernOf(k) === kern || v.some((x) => (/\s/.test(x) ? pattern(x).test(n) : kernOf(x) === kern))); return s ? [s[0], ...s[1]] : [kern]; };
 
 // whether a title is the kind of item the need asks for
 export function matchOf(need, title) {
   const kern = kernOf(need);
   if (!kern) return { need_words: [], in_title: [], strength: 'weak', why: 'the need names no item' };
-  const t = flat(title), n = flat(need), found = namesOf(kern).filter((x) => pattern(x)?.test(t));
+  const t = flat(title), n = flat(need), found = namesOf(kern, need).filter((x) => pattern(x)?.test(t));
   const other = DECIDE_CHECK.other.filter((w) => t.includes(` ${w} `) && !n.includes(` ${w} `));
   const strength = found.length && !other.length ? 'strong' : 'weak';
   const why = strength === 'strong' ? `"${kern}" stands in the title` : !found.length ? `"${kern}" does not stand in the title: check that it is the thing meant` : `the title also names ${other.map((w) => `"${w}"`).join(', ')}, which the need does not: check that it is the thing meant`;
