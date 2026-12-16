@@ -129,6 +129,19 @@ await proof('the same item matches; an accessory for it, another model and other
   assert.ok(likeness('Sony WH-1000XM5 Wireless Headphones', 'Sony WH-1000XM5 Noise Canceling Wireless Headphones, Black') >= DEAL.match);
   assert.equal(likeness('Trail Runner 3', 'Garden hose 30 m'), 0);
 });
+await proof('another volume, another model word, earbuds for a headset and a missing word of a short name are other items (since 3.218)', () => {
+  for (const [n, t] of [['BoxRope Vol. I', 'BoxRope Vol. 2'], ['Sardines Complete Embroidery Kit', 'Orange Juice Box Complete Embroidery Kit'], ['White Bamboo Compression Socks', 'Seal Bamboo Compression Socks'], ['White Bamboo Compression Socks', 'Grey Bamboo Ankle Compression Socks'], ['HyperX Cloud III', 'HyperX Cloud Earbuds III'], ['HyperX Cloud III', 'HyperX Cloud II Gaming Headset'],
+    ['iPhone 15', 'Apple iPhone 15 Pro Max'], ['Apple iPhone 15 Pro Smartphone', 'Apple iPhone 15 Smartphone'], ['The Long Illustrated History Book of Ships Volume 1', 'The Long Illustrated History Book of Ships Volume II']]) assert.ok(likeness(n, t) < DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
+  for (const [n, t] of [['HOKA CLIFTON 9', 'HOKA Clifton 9 Running Shoe Black'], ['HyperX Cloud III', 'HyperX Cloud III Wireless Gaming Headset'], ['HyperX Cloud III', 'HyperX Cloud 3 Gaming Headset'], ['BoxRope Vol. I', 'BoxRope Volume 1'], ['Cherry Blossom Dog Harness', 'Cherry Blossoms Dog Harness'], ['Sony WF-1000XM5 Noise Canceling Earbuds', 'Sony WF-1000XM5 Noise Canceling Wireless Headphones'], ['Blue Pure 311i Max', 'Blueair Blue Pure 311i Max Air Purifier']]) assert.ok(likeness(n, t) >= DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
+});
+await proof('a wholesale or B2B store is no comparison; a name asked in one currency and found in another says so (since 3.218)', () => {
+  const o = (store, price, currency) => ({ store, storeHost: `${store.toLowerCase().replace(/[^a-z]/g, '')}.example`, title: 'Trail Runner 3', price, currency, inStock: true, url: 'https://x.example/p' });
+  const r = dealOf({ q: 'Trail Runner 3', offers: [o('Puzzles Wholesale Site', 11, 'USD'), o('Dr Woof B2B', 12, 'USD'), o('Wholesome Foods', 30, 'USD')], asked: 'GBP' });
+  assert.deepEqual([r.elsewhere_found, r.cheapest.store], [1, 'Wholesome Foods']);
+  assert.ok(r.verdict.lines.includes('Asked in GBP: no matching offer in stock was found in GBP; these prices are in USD.'), r.verdict.lines.join(' | '));
+  assert.ok(!dealOf({ q: 'Trail Runner 3', offers: [o('A', 30, 'USD')], asked: 'USD' }).verdict.lines.some((l) => l.startsWith('Asked in')));
+  assert.ok(!dealOf({ q: 'Trail Runner 3', offers: [o('A', 30, 'USD')] }).verdict.lines.some((l) => l.startsWith('Asked in')));
+});
 await proof('the memory key: the GTIN, else the page with its variant, else the words asked for', () => {
   assert.equal(dealKey({ product: { gtin: '0123456789012', url: 'https://a.dev/p' } }), 'g:0123456789012');
   assert.equal(dealKey({ product: { url: 'https://www.A.dev/products/X/?variant=42&utm=1' } }), 'u:a.dev/products/x?variant=42');
@@ -299,8 +312,16 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['an accessory taken for the item', 'node/deal.mjs', "if ([...b].some((w) => ACCESSORY.has(w) && !a.includes(w))) s = Math.min(s, 0.3);", ''],
+    ['an accessory taken for the item', 'node/deal.mjs', "if (wordsOf(title).some((w) => ACCESSORY.has(w) && !own.includes(w))) s = Math.min(s, 0.3);", ''],
     ['another model taken for the item (a model number not needed)', 'node/deal.mjs', "if (a.some((w) => /\\d/.test(w) && !b.has(w))) s = Math.min(s, 0.4);", ''],
+    ['a Roman numeral is only a word', 'node/deal.mjs', '(w) => ROMAN[w] || (', '(w) => ('],
+    ['a plural is another word', 'node/deal.mjs', "w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w", 'w'],
+    ['another volume taken for the item', 'node/deal.mjs', 'if (va && vb && va !== vb) s = Math.min(s, 0.4);', ''],
+    ['the Pro taken for the plain one', 'node/deal.mjs', '[...MODEL].some((w) => a.includes(w) !== b.has(w)) || ', ''],
+    ['earbuds taken for a headset', 'node/deal.mjs', ' || [...OTHER].some((w) => b.has(w) && !a.some((x) => OTHER.has(x)))', ''],
+    ['a short name may miss a word', 'node/deal.mjs', 'if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);', ''],
+    ['wholesale compared', 'node/deal.mjs', "!TRADE.test(String(o.store || '')) && ", ''],
+    ['another currency without a word', 'node/deal.mjs', 'if (asked && asked !== want) said(', 'if (false) said('],
     ['an offer out of stock compared', 'node/deal.mjs', "o.currency && o.in_stock && o.match >= DEAL.match", "o.currency && o.match >= DEAL.match"],
     ['a check with nothing to compare charged (the claim not given back)', 'node/core.mjs', "      if (!r || r.error || !r.found) {\n        await book.release(claim);", "      if (false) {\n        await book.release(claim);"],
     ['a paid check counted against the free checks', 'node/lens.mjs', "if (!paid) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); }", "if (true) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); }"],
