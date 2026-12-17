@@ -92,8 +92,8 @@ await proof('the first line names the cheapest duvet in stock, in dollars, with 
   assert.ok(m[1].startsWith(`The cheapest offer here that names the item and stands under no caution: Linen Duvet King at beta-linen, 159 USD. <a href="${html(LINEN.url)}" rel="nofollow">Check this price free</a>`), m[1]);
   assert.deepEqual(json.j.next.check_price, { call: `GET ${deal(LINEN.url)}`, url: deal(LINEN.url), offer: { title: LINEN.title, store: 'beta-linen', price: 159, currency: 'USD', page: LINEN.url } });
 });
-await proof('the line stands right after the free deal check, which stays right after the heading', async () => {
-  assert.ok(/<h1>Duvet<\/h1><p>[^<]*<\/p>\n<p id="deal-first">[\s\S]*?<\/p>(?:<\/div>)*\n<p id="buy-check">/.test(page.text), 'heading, sentence, deal check, buy check (the skin may close its wrappers between)');
+await proof('the line stands right after the free deal check, which follows the heading, its sentence and the button to the store', async () => {
+  assert.ok(/<h1>Duvet<\/h1><p>[^<]*<\/p>\n<p class="buy-step">(?:(?!<\/p>)[\s\S])*<\/p>(?:<\/div>)*\n<p id="deal-first">[\s\S]*?<\/p>(?:<\/div>)*\n<p id="buy-check">/.test(page.text), 'heading, sentence, button, deal check, buy check (the skin may close its wrappers between)');
 });
 await proof('a cheaper item of another kind, one out of stock, one in a rarer currency is never the first', async () => {
   const f = cheapestFitting('duvet', DUVET); assert.equal(f.title, 'Linen Duvet King');
