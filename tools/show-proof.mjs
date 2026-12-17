@@ -65,7 +65,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a missing figure becomes zero', 'node/show.mjs', ': null);', ': 0);'],
     ['the script of the page can be left by a word of others', 'node/show.mjs', "JSON.stringify(boot).replace(/</g, '\\\\u003c')", 'JSON.stringify(boot)'],
     ['a foreign door is opened without a click', 'node/showstage.mjs', "b.onclick = function () { b.disabled", "(function () { b.disabled"],
-    ['a question without a door to check', 'node/show.mjs', "'/sanctions.json'],", "'/nowhere'],"],
+    ['a question without a door to check', 'node/show.mjs', "'/sanctions.json'],", "'/a-door-that-is-not-there'],"],
     ['the German page keeps an English sentence', 'node/show.mjs', "'Perlen sind Spielgeld in einem geschlossenen Topf.'", "'Pearls are play money in the closed pool.'"],
     ['motion for somebody who wants none', 'node/showstage.mjs', 'if (!calm) requestAnimationFrame(tick)', 'requestAnimationFrame(tick)'],
   ];
