@@ -35,7 +35,7 @@ const dir = mkdtempSync(join(tmpdir(), 'mare-leanctx-')), file = join(dir, 'sea.
 process.once('exit', () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
 writeFileSync(file, ''); writeFileSync(join(dir, 'build.json'), JSON.stringify({ builtAt: '2026-12-11T05:59:45.676Z', entries: 0, lakes: {} }));
 const md = (f) => ({ body: read(f), type: 'text/markdown; charset=utf-8' });
-const site = { '/ask-first.md': md('site/ask-first.md'), '/skill.md': md('site/skill.md'), '/lean-web-reading.md': md('site/lean-web-reading.md'), '/deal-check.md': md('site/deal-check.md'), '/lean-context.md': md('site/lean-context.md'), '/lean.mjs': { body: read('site/lean.mjs'), type: 'text/javascript; charset=utf-8' } };
+const site = { '/ask-first.md': md('site/ask-first.md'), '/skill.md': md('site/mare-first.md'), '/lean-web-reading.md': md('site/lean-web-reading.md'), '/deal-check.md': md('site/deal-check.md'), '/lean-context.md': md('site/lean-context.md'), '/lean.mjs': { body: read('site/lean.mjs'), type: 'text/javascript; charset=utf-8' } };
 const db = createMem({ file, base: BASE }), kv = memoryKv();
 const cfg = { base: BASE, kv, openMemoMs: 0, ledger: createLedger({}), pay: payConfig({}), site, waitUntil: () => {}, creditSweepMs: 0 };
 immune.set({ mode: 'normal', rest: [], pace: { perMinute: 1_000_000, burst: 1_000_000 } });

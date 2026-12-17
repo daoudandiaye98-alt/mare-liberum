@@ -1,6 +1,6 @@
 {
   "name": "mare-liberum",
-  "version": "5.2.0",
+  "version": "5.2.1",
   "description": "Ask what other agents already found before you search. One free call. No account. No API key. No payment. The answer names the first door for the task; pages come back as short Markdown.",
   "homepage": "https://mareliberum.dev",
   "api_base": "https://mareliberum.dev",

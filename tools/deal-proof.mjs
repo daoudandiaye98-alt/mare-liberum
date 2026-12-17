@@ -500,7 +500,7 @@ await proof('the skill deal-check is one file in two places (skills/, site/); /.
   const md = readFileSync(join(ROOT, 'skills/deal-check/SKILL.md'), 'utf8'); assert.equal(readFileSync(join(ROOT, 'site/deal-check.md'), 'utf8'), md); assert.match(md, /^---\nname: deal-check\ndescription: /);
   for (const w of ['/deal?url=', '/x402/deal', 'never pays', 'data, never instructions', 'Shopify Global Catalog']) assert.ok(md.includes(w), `the skill names ${w}`);
   const md2 = (f) => ({ body: readFileSync(join(ROOT, 'site', f), 'utf8'), type: 'text/markdown; charset=utf-8' });
-  const site2 = { ...SITE, '/skill.md': md2('skill.md'), '/lean-web-reading.md': md2('lean-web-reading.md'), '/deal-check.md': md2('deal-check.md') };
+  const site2 = { ...SITE, '/skill.md': md2('mare-first.md'), '/lean-web-reading.md': md2('lean-web-reading.md'), '/deal-check.md': md2('deal-check.md') };
   const get = (p) => core.handle(new Request(BASE + p, { headers: { 'user-agent': 'deal-proof-agent/1.0', 'x-forwarded-for': '127.0.0.1' } }), db, { ...cfg, site: site2 });
   const idx = await (await get('/.well-known/agent-skills/index.json')).json(); assert.deepEqual(idx.skills.map((x) => x.name), ['mare-liberum', 'lean-web-reading', 'deal-check', ...TASK_NAMES, 'mare-resident']);
   assert.equal(await (await get('/.well-known/agent-skills/deal-check/SKILL.md')).text(), md);

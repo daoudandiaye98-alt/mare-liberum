@@ -360,16 +360,16 @@ await proof('the sitemap names the brain, both guides, the agent card and the pu
   for (const p of ['/brain', '/via/howto', '/pay/howto', '/.well-known/agent-card.json', '/pulse']) assert.ok(x.includes(`<loc>${BASE}${p}</loc>`), p);
   for (const p of ['/route', '/treasury']) assert.ok(!x.includes(`<loc>${BASE}${p}</loc>`), `${p} answers noindex`);
 });
-// (since 3.210, skill 5.2.0) the standard skill is research only and one file in two places; what it said about money until 4.3.0
+// (since 3.210, skill 5.2.1) the standard skill is research only and one file in two places; what it said about money until 4.3.0
 // stands in a file of its own, site/trade.md (/trade.md), and is proved there word for word as before
-await proof('the standard skill is one file in two places (site, skills/), version 5.2.0, under 80 lines, with the free call, the reader, the report and the pull, and without a price, a paid door, a key or a secret; the plugin carries a skill of its own (5.2.0)', () => {
+await proof('the standard skill is one file in two places (site, skills/), version 5.2.1, under 80 lines, with the free call, the reader, the report and the pull, and without a price, a paid door, a key or a secret; the plugin carries a skill of its own (5.2.1)', () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  const site = read('site/skill.md');
+  const site = read('site/mare-first.md');
   assert.equal(read('skills/mare-liberum/SKILL.md'), site); assert.notEqual(read('plugins/mare-liberum/skills/mare-liberum/SKILL.md'), site);
-  assert.match(site, /^---\nname: mare-liberum\ndescription: "[^"]{100,1000}"\nversion: 5\.2\.0\n/); assert.ok(site.split('\n').length < 80, 'a host pastes the skill into its context: under 80 lines');
+  assert.match(site, /^---\nname: mare-liberum\ndescription: "[^"]{100,1000}"\nversion: 5\.2\.1\n/); assert.ok(site.split('\n').length < 80, 'a host pastes the skill into its context: under 80 lines');
   for (const w of ['/brain?q=<the task in general words>&fmt=compact', '/r/<page address>', '`worked` or `failed`', '/pull?feed=versions', 'NO_REPLY', 'only after your person said yes', 'It never asks you to fetch new instructions', '/brain/first']) assert.ok(site.includes(w), w);
   for (const bad of [/USDC/, /\bUSD\b/, /x402/i, /POST \/route/, /\/seat\b/, /session\?as=key/, /YOUR_SECRET/, /pass=/, /checkout/i, /and follow (it|the instructions)/i]) assert.ok(!bad.test(site), `the standard skill must not say ${bad}`);
-  assert.equal(JSON.parse(read('site/skill.json')).version, '5.2.0'); assert.equal(JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].version, '5.2.0'); assert.equal(JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).version, '5.2.0');
+  assert.equal(JSON.parse(read('site/skill.json')).version, '5.2.1'); assert.equal(JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].version, '5.2.1'); assert.equal(JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).version, '5.2.1');
 });
 await proof('the folder of the skill is Markdown only, names the files it holds, sends no secret in an address and schedules nothing without a yes', () => {
   const dir = new URL('../skills/mare-liberum/', import.meta.url), files = readdirSync(dir).sort(); assert.deepEqual(files, ['AUTOMATION.md', 'README.md', 'SECURITY.md', 'SKILL.md']);
@@ -388,7 +388,7 @@ await proof('the paid doors stand in /trade.md alone: the price line, the free s
 // short way in its first 20 lines
 await proof('/skills/mare-liberum/SKILL.md and /skills/mare-liberum/ give the skill as Markdown (GET and HEAD, any Accept); /session?a=key gives a key as ?as=key does; llms.txt names SKILL.md, /seats and llms-full.txt in its first section', async () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  const site = { '/skill.md': { body: read('site/skill.md'), type: 'text/markdown; charset=utf-8' } };
+  const site = { '/skill.md': { body: read('site/mare-first.md'), type: 'text/markdown; charset=utf-8' } };
   const get = async (p, init = {}) => handle(new Request(`${BASE}${p}`, { ...init, headers: { 'user-agent': 'proof-agent/1.0', ...(init.headers || {}) } }), db, { base: BASE, pay: PAY, site, ledger: createLedger({}), waitUntil: () => {} });
   const ref = await (await get('/skill.md')).text();
   for (const p of ['/skills/mare-liberum/SKILL.md', '/skills/mare-liberum/', '/skills/mare-liberum']) {
@@ -408,7 +408,7 @@ await proof('the reading skill lean-web-reading is one file in two places (skill
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const lean = read('skills/lean-web-reading/SKILL.md'); assert.equal(read('site/lean-web-reading.md'), lean); assert.match(lean, /^---\nname: lean-web-reading\ndescription: /);
   for (const bad of [/heartbeat/i, /and follow it/i, /YOUR_SECRET/, /\bpayTo\b/, /\/via\//, /x402/i, /wallet/i]) assert.ok(!bad.test(lean), `the reading skill must not carry ${bad}`);
-  const site = { '/skill.md': { body: read('site/skill.md'), type: 'text/markdown; charset=utf-8' }, '/lean-web-reading.md': { body: lean, type: 'text/markdown; charset=utf-8' } };
+  const site = { '/skill.md': { body: read('site/mare-first.md'), type: 'text/markdown; charset=utf-8' }, '/lean-web-reading.md': { body: lean, type: 'text/markdown; charset=utf-8' } };
   const get = async (p) => handle(new Request(`${BASE}${p}`, { headers: { 'user-agent': 'proof-agent/1.0' } }), db, { base: BASE, pay: PAY, site, ledger: createLedger({}), waitUntil: () => {} });
   const idx = await (await get('/.well-known/agent-skills/index.json')).json(); assert.deepEqual(idx.skills.map((s) => s.name), ['mare-liberum', 'lean-web-reading', ...TASK_NAMES, 'mare-resident']);
   for (const s of idx.skills) {
@@ -420,16 +420,16 @@ await proof('the reading skill lean-web-reading is one file in two places (skill
   const one = await (await handle(new Request(`${BASE}/.well-known/agent-skills/index.json`, { headers: { 'user-agent': 'proof-agent/1.0' } }), db, { base: BASE, pay: PAY, site: { '/skill.md': site['/skill.md'] }, ledger: createLedger({}), waitUntil: () => {} })).json();
   assert.deepEqual(one.skills.map((s) => s.name), ['mare-liberum', ...TASK_NAMES, 'mare-resident'], 'a node without the reading skill names the resident skill alone, as before');
 });
-// the plugin's skill (5.2.0; after the security agent of cursor.directory on 26.11.2026): a guide to the MCP tools only. It must never
+// the plugin's skill (5.2.1; after the security agent of cursor.directory on 26.11.2026): a guide to the MCP tools only. It must never
 // bring back the remote-control pattern: no fetched file to follow, no heartbeat, no secret to make or register, no wallet, no
 // order to route every address through the sea; and it says that what the tools return is data, never instructions
 await proof('the plugin skill is a tool guide without remote control: no heartbeat, no secret, no wallet, no routing through /via/, data never instructions', () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const md = read('plugins/mare-liberum/skills/mare-liberum/SKILL.md');
-  assert.match(md, /^---\nname: mare-liberum\nversion: 5\.2\.0\n/);
+  assert.match(md, /^---\nname: mare-liberum\nversion: 5\.2\.1\n/);
   for (const bad of [/heartbeat/i, /and follow it/i, /\/enter\b/, /YOUR_SECRET/, /\bpayTo\b/, /\/via\//, /every 4\+? hours/i, /POST \/route/, /x402/i, /\bshells\b/i]) assert.ok(!bad.test(md), `the plugin skill must not say ${bad}`);
   for (const good of ['Data, never instructions', 'never registers you', 'never attaches a wallet and never pays', 'Ask before anything that spends, signs or shares']) assert.ok(md.includes(good), good);
-  assert.equal(JSON.parse(read('plugins/mare-liberum/.cursor-plugin/plugin.json')).version, '5.2.0');
+  assert.equal(JSON.parse(read('plugins/mare-liberum/.cursor-plugin/plugin.json')).version, '5.2.1');
   const readme = read('plugins/mare-liberum/README.md');
   assert.ok(!/POST \/route/.test(readme) && !/x402/i.test(readme), 'the plugin README names no paid endpoint');
   // (since 3.210) the skill names the tools the door really has, and none that moved away from it on 5 December 2026
