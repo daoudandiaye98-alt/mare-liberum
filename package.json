@@ -170,6 +170,7 @@
     "proof:crew": "node tools/crew-proof.mjs",
     "proof:receipt": "node tools/receipt-proof.mjs",
     "proof:show": "node tools/show-proof.mjs",
+    "proof:hostedroom": "node tools/hostedroom-proof.mjs",
     "proof:bridge": "node tools/bridge-proof.mjs",
     "proof:fixkit": "node tools/fixkit-proof.mjs",
     "proof:umsatz": "node tools/umsatz-proof.mjs",

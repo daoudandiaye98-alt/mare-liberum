@@ -18,6 +18,7 @@ import { page, esc } from './pages.mjs';
 import { ORG } from './seo.mjs';
 import { netKey } from './guard.mjs';
 import { loadEngineBench } from './engine-ui.mjs';
+import { CLAUDE_LISTING } from './hosted.mjs';
 
 export const CHECKED = '2026-11-24';
 const NAME = 'mare-liberum', TITLE = 'Mare Liberum', DESC = 'The open sea for agents: a shared brain of what worked, any page as Markdown, how AI agents see a site, memory across sessions. No account, no key.';
@@ -87,9 +88,10 @@ export function clientsOf(base) {
   const json = (v) => JSON.stringify(v, null, 2);
   return [
     // https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp
-    { id: 'claude', name: 'Claude', group: 'people', door: 'app', how: 'web', button: 'Open Claude › Connectors', go: 'https://claude.ai/customize/connectors',
-      steps: ['Copy the address below.', 'Open Customize › Connectors, press “+ Add”, then “Add custom connector”.', `Name: ${TITLE}. URL: paste the address. Press “Continue”.`, 'Authentication: “No sign in”. Press “Add”.', 'In a chat: “+” › Connectors, switch Mare Liberum on.'],
-      note: 'On the Free plan one custom connector is possible. In a Team or Enterprise plan an owner adds it under Organization settings › Connectors (“Add”, “Custom”, “Web”); members then press “Connect”.',
+    // (since 3.239) the sea stands in Claude's own directory: one page, one button; the address by hand stays as the second way
+    { id: 'claude', name: 'Claude', group: 'people', door: 'app', how: 'web', way: 'Claude’s directory, then Connect', button: 'Add to Claude', go: CLAUDE_LISTING,
+      steps: ['Press the button: it opens Mare Liberum in Claude\'s own directory.', 'Press “Connect” there. No account and no key for the sea.', 'In a chat: “+” › Connectors, switch Mare Liberum on.'],
+      note: 'By hand instead: Customize › Connectors, “+ Add”, “Add custom connector”, then paste the address above and choose “No sign in”. In a Team or Enterprise plan an owner adds it first under Organization settings › Connectors; members then press “Connect”.',
       copy: [{ label: 'The address', text: app }], docs: [['Claude Help Center: custom connectors using remote MCP', 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp']] },
     // https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (custom connectors work in Claude Desktop too)
     { id: 'claude-desktop', name: 'Claude Desktop', group: 'people', door: 'app', how: 'copy',
@@ -296,7 +298,7 @@ export function connectPage(base, counts, sizes) {
   const lb = sizes?.lean ? leanBench() : null;
   const leanHead = `Lean door: ${fmt(sizes?.lean?.tools ?? 4)} tools${lb ? `, ${lb.fewer} fewer tool-list tokens than the open door` : ' that reach every tool of the open door'}`;
   const leanOpt = (c) => (sizes?.lean && c.lean ? `<div class="lean-opt" id="lean-${c.id}"><p><b>${esc(leanHead)}</b> · <small><a href="/connect#door-lean">what it is</a></small></p>${c.lean.go ? `<p><a class="buy" href="/connect/go/${c.id}?door=lean" rel="nofollow">${esc(c.lean.button)}</a></p>` : ''}${(c.lean.copy || []).map((x) => `<p><small>${esc(x.label)}</small></p><pre data-l="${c.id}">${esc(x.text)}</pre>`).join('')}${c.lean.note ? `<p class="muted"><small>${esc(c.lean.note)}</small></p>` : ''}${c.lean.go ? `<details><summary>What the lean button opens</summary><pre>${esc(c.lean.go)}</pre></details>` : ''}</div>\n` : '');
-  const box = (c) => `<div class="box" id="${c.id}"><h3>${esc(c.name)}</h3><p class="muted"><small>${esc(doorWord[c.door])} · ${esc(howWord[c.how])}</small></p>
+  const box = (c) => `<div class="box" id="${c.id}"><h3>${esc(c.name)}</h3><p class="muted"><small>${esc(doorWord[c.door])} · ${esc(c.way || howWord[c.how])}</small></p>
 ${c.go ? `<p><a class="buy" href="/connect/go/${c.id}" rel="nofollow">${esc(c.button)}</a></p>` : ''}${c.after ? `<p>${esc(c.after)}</p>` : ''}
 ${(c.steps || []).length > 1 ? `<ol>${c.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : (c.steps || []).map((s) => `<p>${esc(s)}</p>`).join('')}
 ${(c.copy || []).map((x) => `<p><small>${esc(x.label)}</small></p><pre data-c="${c.id}">${esc(x.text)}</pre>`).join('')}${c.note ? `<p class="muted"><small>${esc(c.note)}</small></p>` : ''}

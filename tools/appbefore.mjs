@@ -3,3 +3,10 @@
 // door byte for byte to an older tree read both sides through this; a text that is the old one already stays as it is.
 export const appBefore = (t) => String(t).replaceAll('first-hand prices and traces. Only the index of this node answers.', 'first-hand prices and traces. Partner registries are asked live as well.')
   .replace(/(?<!"federated":\{"type":"boolean","description":"true \(default\) = also ask the partner registries live"\},)"paid":\{"type":"boolean","description":"true = only resources with payment terms"\}/g, '"federated":{"type":"boolean","description":"true (default) = also ask the partner registries live"},"paid":{"type":"boolean","description":"true = only resources with payment terms"}');
+
+// (since 3.239) the sea stands in Claude's own directory: the box of Claude on /connect opens the listing. Proofs that hold the page to
+// an older tree read the box through this, word for word and nothing else of it (the box itself: tools/connect-proof.mjs)
+const BOX = /<div class="box" id="claude">[\s\S]*?<\/div>/;
+export const claudeBefore = (t) => String(t).replace(BOX, (b) => b.replace('Claude’s directory, then Connect', 'settings page, then paste').replace('rel="nofollow">Add to Claude</a>', 'rel="nofollow">Open Claude › Connectors</a>')
+  .replace('<li>Press the button: it opens Mare Liberum in Claude&#39;s own directory.</li><li>Press “Connect” there. No account and no key for the sea.</li>', '<li>Copy the address below.</li><li>Open Customize › Connectors, press “+ Add”, then “Add custom connector”.</li><li>Name: Mare Liberum. URL: paste the address. Press “Continue”.</li><li>Authentication: “No sign in”. Press “Add”.</li>')
+  .replace('By hand instead: Customize › Connectors, “+ Add”, “Add custom connector”, then paste the address above and choose “No sign in”. In a Team or Enterprise plan an owner adds it first under Organization settings › Connectors; members then press “Connect”.', 'On the Free plan one custom connector is possible. In a Team or Enterprise plan an owner adds it under Organization settings › Connectors (“Add”, “Custom”, “Web”); members then press “Connect”.'));

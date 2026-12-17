@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { page, esc } from './pages.mjs';
 import { INVITE_WORDS } from './card.mjs';
 import { CODEX_PLUGIN } from './taskskills.mjs';
+import { CLAUDE_LISTING } from './hosted.mjs';
 
 const enc = encodeURIComponent;
 export const ABOARD = Object.freeze({ path: '/aboard', key: 'aboard:days', days: 45, qMax: 300, whats: Object.freeze(['read', 'opened', 'asked']) });
@@ -27,7 +28,7 @@ export const ORIGINS = Object.freeze({
   openclaw: { name: 'OpenClaw', who: 'an OpenClaw agent', add: () => 'openclaw skills install @daoudandiaye98-alt/mare-liberum' },
   chatgpt: { name: 'ChatGPT', by: 'OpenAI', who: 'ChatGPT', link: (p) => `https://chatgpt.com/?prompt=${enc(p)}`, add: (b) => `chatgpt.com/plugins, the plus button, Add custom MCP server: ${b}/mcp/app, No authentication` },
   codex: { name: 'Codex', by: 'OpenAI', who: 'Codex', add: () => CODEX_PLUGIN, or: (b) => `codex mcp add mare-liberum --url ${b}/mcp/app` },
-  claude: { name: 'Claude', by: 'Anthropic', who: 'Claude', link: (p) => `https://claude.ai/new?q=${enc(p)}`, add: (b) => `Settings, Connectors, Add custom connector: ${b}/mcp/app` },
+  claude: { name: 'Claude', by: 'Anthropic', who: 'Claude', link: (p) => `https://claude.ai/new?q=${enc(p)}`, add: (b) => `${CLAUDE_LISTING}, press Connect (or Settings, Connectors, Add custom connector: ${b}/mcp/app)` },
   'claude-code': { name: 'Claude Code', by: 'Anthropic', who: 'Claude Code', add: (b) => `claude mcp add --transport http mare-liberum ${b}/mcp/app` },
   gemini: { name: 'Gemini', by: 'Google', who: 'Gemini or Gemini CLI', open: 'https://gemini.google.com/app', add: () => 'gemini extensions install https://github.com/daoudandiaye98-alt/mare-liberum' },
   copilot: { name: 'Copilot', by: 'Microsoft and GitHub', who: 'Copilot', open: 'https://copilot.microsoft.com/', add: (b) => `VS Code: code --add-mcp '{"name":"mare-liberum","type":"http","url":"${b}/mcp/app"}'` },

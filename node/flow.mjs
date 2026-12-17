@@ -6,6 +6,7 @@
 // Engines: process memory (mirrors, tests) and any shared cache or database. The durable record is the open ledger in the repository.
 
 import { parseNeed, decide, stepsFor, slim } from './decide.mjs';
+import { roomFor } from './hosted.mjs';
 import { checkedDecision, strongOnly } from './decidecheck.mjs';
 import { hotAdd } from './freshlane.mjs';
 import { SEED_SERVICES } from './services.mjs';
@@ -166,7 +167,8 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   // the marks of the pace live in a memory of their own with a ceiling — not in the sea and not on disk, where every
   // address that ever came would leave a name behind
   const marks = new Map();
-  async function allow(ctx, what, max, windowS) {
+  async function allow(ctx, what, most, windowS) {
+    const max = most * roomFor(what, ctx?.ip);   // (since 3.239) wider where a provider brings all of its people from one address
     const k = `${what}:${await who(ctx)}:${Math.floor(Date.now() / 1000 / windowS)}`, c = (marks.get(k) || 0) + 1;
     marks.delete(k); marks.set(k, c); if (marks.size > 200_000) marks.delete(marks.keys().next().value);
     // (since 3.103) what this request learned of its pace, for the cost headers of the answer (x-mare-balance-pages)
@@ -174,7 +176,8 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     if (c > max) throw new SeaError('RESOURCE_EXHAUSTED', `the sea asks for a calmer pace on ${what}; come back a little later`, 429);
   }
   // (since 3.103) the same count without counting: how much of a pace a caller used in the window → { used, max }
-  async function pace(ctx, what, max, windowS) {
+  async function pace(ctx, what, most, windowS) {
+    const max = most * roomFor(what, ctx?.ip);
     const k = `${what}:${await who(ctx)}:${Math.floor(Date.now() / 1000 / windowS)}`;
     return { used: Math.min(marks.get(k) || 0, max), max };
   }
