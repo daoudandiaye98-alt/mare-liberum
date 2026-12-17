@@ -39,6 +39,11 @@ await proof('the word the maker calls the item by must be in the title: another 
   assert.equal(why('Winter Cabin 1000 Piece Jigsaw Puzzle', 'Winter Cabin Jigsaw Puzzle 1000 Pieces', puzzle), null);
   assert.equal(why('Zeta 16 Inch Metal Platform Bed Frame', 'Garvee Heavy Duty Full Bed Frame 16 Inch Hight, Metal Platform Bed Frame', { brand: 'NapQueen', from: 'napqueensleep.com' }), 'own');
   assert.equal(why('AMADA U-Shaped Modular Sectional Sofa', 'Plume U-Shaped Modular Sectional Sofa', { brand: 'Amadahome', from: 'amadahome.com' }), 'own');
+  // (since 3.235) a shop called by the kind of its goods: "chocolate" stays a word for the kind, so "shortbread" is the item's own
+  const choc = ['Shortbread Milk Chocolate Lindt Lindor', { brand: 'Chocolate Emporium', from: 'instock.net' }];
+  assert.equal(why(choc[0], 'Lindt Lindor Milk Chocolate 200g', choc[1]), 'own'); assert.equal(why(choc[0], 'Lindt Lindor Shortbread Milk Chocolate Truffles', choc[1]), null);
+  const left = check(choc[0], choc[1].brand, choc[1].from, 7.95, [o('Lindt Lindor Shortbread Milk Chocolate Truffles', 'Merribell Confectionery', 1.95, 'EUR'), o('Lindt Lindor Milk Chocolate 200g', 'planetcandy.eu', 9.99, 'EUR')], { currency: 'EUR' });
+  assert.deepEqual([left.verdict.word, left.elsewhere_found], ['no-comparison', 1], said(left)); assert.ok(!said(left).includes('planetcandy') && !left.next.some((x) => x.do === 'buy'), said(left));
 });
 await proof('the item under fewer or other words stays: its maker named, a model code, praise, a mark in front, whom it is for, knit and knitted', () => {
   const stays = [
@@ -51,6 +56,7 @@ await proof('the item under fewer or other words stays: its maker named, a model
     ['UNI Kuru Toga Mechanical Pencil', 'Kuru Toga KS Mechanical Pencil - 0.5mm', { brand: 'Mitsubishi', from: 'uprisenote.com' }],
     ['Adjustable Swivel Laptop Stand', 'Uncaged Ergonomics Swivel Laptop Stand', { brand: 'UncagedErgonomics', from: 'uncagedergonomics.com' }],
     ['Incense Sticks | Amber & Moss', 'Amber & Moss Incense from P.F. Candle Co.', { brand: 'P.F. Candle Co.', from: 'revivaliowacity.com' }],
+    ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'Amber + Moss Incense Sticks', { brand: 'P.F. Candle Co.', from: 'revivaliowacity.com' }],
     ['Round Dual-Handle Cast Iron Pan', 'Lodge 10.25 Inch Cast Iron Dual Handle Pan', { brand: 'Lodge Cast Iron', from: 'kitchen.example' }],
     ['Wireless Noise Canceling Headphones WH-CH720N', 'WH-CH720N Noise Canceling Headphones', { brand: null, from: 'shop.example' }],
     ['Wool Knitted Triangle Scarf', '100% Wool Knit Triangle Scarf: Oatmeal', { brand: 'ACC-Scarf08', from: 'linticoshop.com' }],
@@ -160,12 +166,14 @@ if (!process.argv.includes('--no-controls') && !failed) {
     ['a maker written in one word not found', L, " || (m.length > 5 && letters(offer?.title).replace(/ /g, '').includes(m.replace(/ /g, '')))", ''],
     ['the kind of goods in a maker\'s name needed', L, 'while (head.length > 1 && kinds.has(single(head.at(-1)))) head.pop();', ''],
     ['the whole name of a maker not read', L, "if (whole.includes(' ') &&", 'if (false &&'],
+    ['a word for the kind lost with the maker\'s name', L, 'if (!all.some((x) => kinds.has(x)))', 'if (!w.some((x) => kinds.has(x)))'],
+    ['a word for the kind in the maker\'s name asked for', L, 'w = all.filter((x) => !mine.has(x));', 'w = all.filter((x) => !mine.has(x) || kinds.has(x));'],
     ['a model code does not help', L, 'if (coded(name)) return [];', ''],
     ['praise taken for the own word', L, ' && !PRAISE.has(x) && !COMPANY', ' && !COMPANY'],
     ['a mark in front taken for the own word', L, '[...makers, markOf(name), ', '[...makers, '],
     ['a known maker taken for the own word', L, "knownMaker(name)?.name || ''", "''"],
     ['knit is not knitted', L, "replace(/(?:ed|en|ing)$/, '')", "replace(/(?:zz)$/, '')"],
-    ['a name in another language held to its first word', L, 'if (!w.some((x) => kinds.has(x))) return [];', ''],
+    ['a name in another language held to its first word', L, 'if (!all.some((x) => kinds.has(x))) return [];', ''],
     ['the store not read when asked by words', L, '...(brand || from ? [] : wordsOf(store))', ''],
     ['a pack taken for one piece', L, "return 'pack';", ';'],
     ['the pieces of a building set counted as a pack', L, '|| Number(m[1]) <= 48', '|| true'],
