@@ -62,7 +62,7 @@ const call = async (path, accept = 'text/html') => {
   const text = res.body ? Buffer.from(await res.arrayBuffer()).toString('utf8') : ''; let j = null; try { j = JSON.parse(text); } catch {}
   return { status: res.status, text, j };
 };
-const deal = (u) => `${BASE}/deal?url=${encodeURIComponent(u)}`;
+const deal = (u) => `${BASE}/deal?url=${encodeURIComponent(u)}&from=buy`;
 const html = (u) => deal(u).replace(/&/g, '&amp;');
 const LINEN = DUVET[2];
 
@@ -152,7 +152,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a wholesale store as the first', 'node/buycheck.mjs', "!TRADE.test(String(p?.store || ''))", 'true'],
     ['an out-of-stock offer as the first', 'node/buycheck.mjs', 'p && p.inStock !== false && ', 'p && '],
     ['the first without the most common currency', 'node/buycheck.mjs', 'fit.filter((p) => p.currency === cur).reduce(', 'fit.reduce('],
-    ['an Amazon page checked', 'node/buycheck.mjs', "const c = checkPrice(base, p?.url); return c ?", "const c = p?.url ? `${trim(base)}/deal?url=${encodeURIComponent(p.url)}` : null; return c ?"],
+    ['an Amazon page checked', 'node/buycheck.mjs', "const c = checkHere(base, p?.url); return c ?", "const c = p?.url ? `${trim(base)}/deal?url=${encodeURIComponent(p.url)}` : null; return c ?"],
     ['the weekend balance after 30 Nov', 'node/buycheck.mjs', '...(page && bfcmAddOpen(day) ?', '...(page ?'],
     ['the history for any need', 'node/buycheck.mjs', '...(known && slug ?', '...(slug ?'],
     ['the line moved before the deal check', 'node/needs.mjs', '${dealLine(base)}\n${n ? buyNextHtml(next, esc) : \'\'}', '${n ? buyNextHtml(next, esc) : \'\'}${dealLine(base)}\n'],

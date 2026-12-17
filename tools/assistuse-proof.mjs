@@ -180,7 +180,7 @@ await proof('the store holds only the assistants\' names and two numbers', async
 console.log('shown');
 await proof('/funnel.json carries assistants right before doors and keeps every field it had', async () => {
   const { j, h } = await funnel(); assert.equal(h['cache-control'], 'no-store');
-  assert.deepEqual(Object.keys(j), ['day', 'asked', 'paid', 'paid_usd', 'what', 'till', 'arrivals', 'onward', 'to_store', 'deal_shape', 'api_buy', 'assistants', 'doors', 'treasury']);
+  assert.deepEqual(Object.keys(j), ['day', 'asked', 'asked_by', 'asked_at', 'asked_rule', 'paid', 'paid_usd', 'what', 'till', 'arrivals', 'onward', 'to_store', 'deal_shape', 'api_buy', 'assistants', 'doors', 'treasury']);
   assert.deepEqual(Object.keys(j.assistants), ['today', 'last_7_days', 'line', 'rule']); assert.match(j.assistants.line, /^Assistants used the sea \d+ times today \(.*Claude \d+/);
   assert.match(j.assistants.rule, /does not know whose assistant it is, so the scheduled runs of its own team are in both numbers/); assert.match(j.assistants.rule, /never an address, a tool name, a path or a question/);
 });
@@ -188,7 +188,7 @@ const TODAY = new Date().toISOString().slice(0, 10), back = (n) => new Date(Date
 await proof('?day= gives a past day as it was kept, the doors and the two numbers, and none of the fields that stand for today', async () => {
   const d = back(3); await kv.set(`funnel:${d}`, { asked: { check: 7, buy: 2 }, paid: { read: 1 }, micro: 10_000 }, 86400); await kv.set(`assistuse:day:${d}`, { chatgpt: { uses: 5, connects: 1 }, nonsense: { uses: 9 } }, 86400);
   const { j, status } = await funnel(`?day=${d}`); assert.equal(status, 200);
-  assert.deepEqual(Object.keys(j), ['day', 'kept', 'asked', 'paid', 'paid_usd', 'what', 'assistants', 'today']);
+  assert.deepEqual(Object.keys(j), ['day', 'kept', 'asked', 'asked_by', 'asked_at', 'paid', 'paid_usd', 'what', 'assistants', 'today']);
   assert.equal(j.day, d); assert.equal(j.kept, true); assert.deepEqual(j.asked, { check: 7, buy: 2 }); assert.deepEqual(j.paid, { read: 1 }); assert.equal(j.paid_usd, '0.010000'); assert.deepEqual(j.assistants, { chatgpt: { uses: 5, connects: 1 } });
   const none = (await funnel(`?day=${back(300)}`)).j; assert.equal(none.kept, false); assert.deepEqual(none.asked, {}); assert.deepEqual(none.assistants, {});
 });

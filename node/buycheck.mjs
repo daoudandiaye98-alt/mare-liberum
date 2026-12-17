@@ -22,10 +22,14 @@ export const BUY_CHECK = Object.freeze({
 });
 
 const trim = (b) => String(b || '').replace(/\/+$/, '');
+// (since 3.233) the checks a buy page links to say where they come from, so that a program following them past the free checks is
+// not counted as somebody who wants a price (node/readpay.mjs, asked_at.own_link); the check itself is the same
+const checkHere = (base, u) => { const c = checkPrice(base, u); return c ? `${c}&from=buy` : null; };
+export const fromBuy = (params) => params?.get?.('from') === 'buy';
 
 // the offers as the JSON of a buy page gives them: each with its free check where it has a product page
 export const offersChecked = (products, base) => (Array.isArray(products) ? products : []).map((p) => {
-  const c = checkPrice(base, p?.url);
+  const c = checkHere(base, p?.url);
   return c ? { ...p, check_price: c } : p;
 });
 
@@ -50,7 +54,7 @@ export function cheapestFitting(need, products) {
 export function buyNext(base, { need, slug, products, day, known = false, pick } = {}) {
   const b = trim(base), first = pick === undefined ? cheapestFitting(need, products) : (pick && (Array.isArray(products) ? products : []).find((p) => p?.url === pick.url)) || null, page = first ? productPage(first.url) : null;
   return {
-    check_price: first ? { call: `GET ${checkPrice(b, first.url)}`, url: checkPrice(b, first.url), offer: { title: first.title, store: first.store, price: first.price, currency: first.currency, page } } : null,
+    check_price: first ? { call: `GET ${checkHere(b, first.url)}`, url: checkHere(b, first.url), offer: { title: first.title, store: first.store, price: first.price, currency: first.currency, page } } : null,
     ...(page && bfcmAddOpen(day) ? { bfcm_add: `${b}${BFCM_ADD.path}?${BFCM_ADD.param}=${encodeURIComponent(page)}` } : {}),
     ...(known && slug ? { history: `${b}/history/${slug}` } : {}),
     seen_quote: `${b}${BUY_CHECK.quote}`,
@@ -68,4 +72,4 @@ export function buyNextHtml(n, esc) {
 }
 
 // the free check beside one offer in the list, or nothing
-export const offerCheckHtml = (p, base, esc) => { const c = checkPrice(base, p?.url); return c ? ` · <a class="check" href="${esc(c)}" rel="nofollow">check this price free</a>` : ''; };
+export const offerCheckHtml = (p, base, esc) => { const c = checkHere(base, p?.url); return c ? ` · <a class="check" href="${esc(c)}" rel="nofollow">check this price free</a>` : ''; };
