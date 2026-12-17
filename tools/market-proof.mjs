@@ -46,6 +46,8 @@ const productPage = ({ name = 'Uni POSCA Paint Marker PC-3M', brand = 'Mitsubish
 // each shop: its /meta.json (or none) and its pages; a page given a function of the currency asked for (null: none asked)
 const SHOPS = {
   'us.market-proof.dev': { meta: { name: 'Art Supply', country: 'US', currency: 'USD' }, pages: { '/products/posca-pc-3m': (c) => (c === 'USD' ? productPage({ price: '4.09', cur: 'USD' }) : productPage()) } },
+  'anc-us.market-proof.dev': { meta: { name: 'Sound Shop', country: 'US', currency: 'USD' }, pages: { '/products/posca-pc-3m': () => productPage({ name: 'Crusher ANC 2', brand: 'Skull', price: '85', cur: 'USD', gtin: '0810015580017' }) } },
+  'anc-any.market-proof.dev': { meta: null, pages: { '/products/posca-pc-3m': () => productPage({ name: 'Crusher ANC 2', brand: 'Skull', price: '85', cur: 'USD', gtin: '0810015580018' }) } },
   'stuck.market-proof.dev': { meta: { name: 'Stuck Shop', country: 'US', currency: 'USD' }, pages: { '/products/posca-pc-3m': () => productPage() } },
   'home.market-proof.dev': { meta: { name: 'Home Shop', country: 'DE', currency: 'EUR' }, pages: { '/products/posca-pc-3m': () => productPage({ price: '3.80' }) } },
   'eire.market-proof.dev': { meta: { name: 'Dublin Shop', country: 'IE', currency: 'EUR' }, pages: { '/products/posca-pc-3m': () => productPage({ price: '3.85' }) } },
@@ -61,7 +63,7 @@ const POSCA = [offer('Uni POSCA Paint Marker PC-3M', 389, 'USD', 'blick.market-p
 // what the catalog answers once it is asked for Britain; without that country it answers as for everyone else
 const POSCA_GB = [offer('POSCA PC-3M Marker', 320, 'GBP', 'pens.gb-proof.dev'), offer('POSCA PC-3M Marker', 345, 'GBP', 'art.gb-proof.dev')];
 // a store whose address ends in another country than the buyer's
-const ANC = [offer('Crusher ANC 2', 20595, 'EUR', 'stereo.com.sg', { name: 'Stereo' }), offer('Crusher ANC 2', 22900, 'EUR', 'music1st.eu', { name: 'Music First' })];
+const ANC = [offer('Crusher ANC 2', 6358, 'USD', 'wonder.ca', { name: 'Wonder' }), offer('Crusher ANC 2', 20595, 'EUR', 'stereo.com.sg', { name: 'Stereo' }), offer('Crusher ANC 2', 22900, 'EUR', 'music1st.eu', { name: 'Music First' })];
 const catalogAsked = [];
 const answer = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (u, o = {}) => {
@@ -122,7 +124,7 @@ await proof('a Shopify product page, a store\'s own currency and ?currency= are 
 
 await proof('the country of a currency: one for pounds and dollars of one country, for euros the domain, then the store, then Germany; none for US dollars', async () => {
   for (const [c, k] of [['GBP', 'GB'], ['gbp', 'GB'], ['CAD', 'CA'], ['AUD', 'AU'], ['SGD', 'SG'], ['JPY', 'JP'], ['INR', 'IN']]) assert.equal(countryFor(c, { host: 'shop.example.com', home: 'US' }), k, c);
-  assert.equal(countryFor('EUR', { host: 'millies.ie', home: 'FR' }), 'IE'); assert.equal(countryFor('EUR', { host: 'shop.example.com', home: 'FR' }), 'FR');
+  assert.equal(countryFor('EUR', { host: 'millies.ie', home: 'FR' }), 'IE'); assert.equal(countryFor('EUR', { host: 'shop.example.bg' }), 'BG'); assert.equal(countryFor('EUR', { host: 'shop.example.com', home: 'FR' }), 'FR');
   for (const x of [{ host: 'shop.example.com', home: 'US' }, { host: 'shop.example.co.uk' }, {}, undefined]) assert.equal(countryFor('EUR', x), 'DE', JSON.stringify(x));
   assert.deepEqual(['DE', 'GB', 'NL', 'IE'].map(countryName), ['Germany', 'the United Kingdom', 'the Netherlands', 'Ireland']);
   for (const c of ['USD', 'XXX', 'constructor', '', null, undefined]) assert.equal(countryFor(c, { host: 'shop.example.ie', home: 'GB' }), null, String(c));
@@ -145,6 +147,11 @@ await proof('the buyer for import tax and duty is the country the caller names, 
   const of = async (more) => (await call(`/deal?q=Crusher%20ANC%202&currency=EUR${more}`)).j;
   const j = await of(''); assert.deepEqual([j.cheapest.store, j.import_costs.address_in, j.import_costs.buyer], ['Stereo', 'SG', 'DE']); assert.ok(j.for_your_person.includes('for buyers in Germany, import tax and duty may come on top of its price. The lowest price without such an address: 229 EUR at Music First.'), j.for_your_person);
   assert.equal((await of('&country=fr')).import_costs.buyer, 'FR'); assert.ok(!('import_costs' in await of('&country=SG')));
+});
+await proof('a page in US dollars of a store in the United States has its buyers there; the catalog is still asked without a country (since 3.232)', async () => {
+  const n = catalogAsked.length, j = await deal(page('anc-us.market-proof.dev')); assert.deepEqual(askedFor(n), { currency: 'USD' }); assert.ok(!('compared_for' in j)); assert.equal(j.cheapest.store, 'Wonder');
+  assert.deepEqual([j.import_costs.address_in, j.import_costs.buyer], ['CA', 'US']); assert.ok(j.verdict.lines.some((l) => l.startsWith('The address of Wonder points to Canada, outside the United States: for buyers in the United States, import tax and duty may come on top') && l.endsWith('85 USD on this page.')), j.verdict.lines.join(' | '));
+  assert.ok(!('import_costs' in await deal(page('anc-any.market-proof.dev'))), 'a store that names no country leaves the buyer open');
 });
 await proof('a page in euros takes the euro country its store names, not one outside the euro', async () => {
   let n = catalogAsked.length; const j = await deal(page('eire.market-proof.dev')); assert.deepEqual(askedFor(n), { address_country: 'IE', currency: 'EUR' }); assert.match(j.verdict.lines.join(' '), /for buyers in Ireland/);
@@ -240,7 +247,9 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['the country the caller names forgotten for import costs', 'node/lens.mjs', 'buyer: region || country });', 'buyer: country });'],
+    ['the country the caller names forgotten for import costs', 'node/lens.mjs', 'buyer: region || country || (', 'buyer: country || ('],
+    ['a store in the United States without buyers there', 'node/lens.mjs', "(cur === 'USD' && homeCountry === 'US' ? 'US' : null)", 'null'],
+    ['every page in US dollars taken for one of the United States', 'node/lens.mjs', "cur === 'USD' && homeCountry === 'US'", "cur === 'USD'"],
     ['the page kept in the currency the reader was shown', 'node/lens.mjs', 'if (asked && asked !== product.currency) {', 'if (false) {'],
     ['the store\'s own currency never asked', 'node/lens.mjs', 'asked = want || home?.currency || null;', 'asked = want || null;'],
     ['the caller\'s currency after the store\'s own', 'node/lens.mjs', 'asked = want || home?.currency || null;', 'asked = home?.currency || want || null;'],

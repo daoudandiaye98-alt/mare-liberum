@@ -63,7 +63,7 @@ export function recordOf(ans, { id, at, base = '', by } = {}) {
     verdict: { word: ans.verdict?.word || null, lines: (ans.verdict?.lines || []).map((l) => String(l).slice(0, 400)).slice(0, 8) },
     // (since 3.151) the caution about the store, as the check gave it (node/storerisk.mjs)
     ...(ans.store_risk ? { store_risk: ans.store_risk } : {}),
-    elsewhere: offers, elsewhere_found: n, compared: comparedOf(n), ...(ans.too_general ? { too_general: ans.too_general } : {}), median: ans.median || null,
+    elsewhere: offers, elsewhere_found: n, compared: comparedOf(n), ...(ans.too_general ? { too_general: ans.too_general } : {}), ...(ans.maker_unnamed ? { maker_unnamed: ans.maker_unnamed } : {}), median: ans.median || null,
     seen_before: ans.seen?.checks ? { checks: ans.seen.checks, since: ans.seen.since, low: ans.seen.low, high: ans.seen.high } : { checks: 0 },
     indexable: n >= SEEN.index,
     how: `the deal check of Mare Liberum (${b}/deal): the product page read once (robots.txt respected), its price as its own structured data states it, the same item at other stores live from the Shopify Global Catalog, and the prices agents saw before`,
@@ -191,7 +191,9 @@ const SAYS = Object.freeze({ 'cheaper-elsewhere': 'cheaper elsewhere', 'lowest-f
 // (since 3.227) a page whose only other offer stood too far below it to be the same item, and (since 3.229) too far above it:
 // there was an offer, but none to compare
 const apart = (rec) => (rec?.verdict?.word === 'no-comparison' && Array.isArray(rec.elsewhere) && rec.elsewhere[0] ? rec.elsewhere[0] : null);
-export const recordSays = (rec) => (apart(rec) || rec?.too_general ? 'no comparable offer found' : SAYS[rec?.verdict?.word] || null);
+// (since 3.232) a page that was out of stock sells nothing, so it has no lowest price
+const gone = (rec) => rec?.verdict?.word === 'lowest-found' && rec?.product?.in_stock === false;
+export const recordSays = (rec) => (apart(rec) || rec?.too_general ? 'no comparable offer found' : gone(rec) ? 'out of stock' : SAYS[rec?.verdict?.word] || null);
 // the heading: the product, the store, the price seen and the verdict, e.g. "Hoka Clifton 9 at randysshoes.com: 115.99 USD, cheaper elsewhere"
 export function recordHeadline(rec) {
   const p = rec.product, says = recordSays(rec);
@@ -203,6 +205,7 @@ export function recordLead(rec) {
   const p = rec.product, at = when(rec.seen_at), n = (Number(rec.elsewhere_found) || 0) + 1, word = rec.verdict?.word;
   const low = rec.elsewhere[0], plain = rec.elsewhere.find((o) => !o.caution);
   const list = Number.isFinite(p.list_price) && p.list_price > p.price ? ` Its own list price: ${money(p.list_price, p.currency)}.` : '';
+  if (gone(rec)) return `${n} prices checked on ${at}: this page was out of stock${plain ? `; the lowest price in stock was ${money(plain.price, plain.currency)} at ${plain.store || 'another store'}` : ''}.${list}`;
   if (word === 'cheaper-elsewhere' && low) {
     const at2 = (o) => `${money(o.price, o.currency)} at ${o.store || 'another store'}${Number.isFinite(o.below_page_pct) ? `, ${o.below_page_pct} % below this page` : ''}`;
     // (since 3.225) the lowest offer without a caution comes first when it is below the page; the doubtful one stands behind it

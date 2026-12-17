@@ -110,9 +110,10 @@ export function storeRisk({ product = null, host = null, median = null } = {}) {
   return { level: 'caution', signals, line: `${STORE_RISK.line}: ${signals.map((s) => s.says).join('; ')}. ${STORE_RISK.after}`, rule: STORE_RISK.rule };
 }
 
-// the same caution read back from an open price record (node/seen.mjs recordOf), also from records made before 3.151
+// the same caution read back from an open price record (node/seen.mjs recordOf), also from records made before 3.151; a record whose
+// other offers may be other makers' goods (maker_unnamed, since 3.232) has no median to hold against the store
 export function storeRiskOfRecord(rec) {
   if (!rec || typeof rec !== 'object' || !rec.product) return null;
-  const m = rec.median && String(rec.median.currency || '').toUpperCase() === String(rec.product.currency || '').toUpperCase() ? rec.median.price : null;
+  const m = rec.median && !rec.maker_unnamed && String(rec.median.currency || '').toUpperCase() === String(rec.product.currency || '').toUpperCase() ? rec.median.price : null;
   return storeRisk({ product: rec.product, host: rec.store || null, median: m });
 }

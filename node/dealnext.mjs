@@ -42,7 +42,13 @@ function foundOf(r, price, cur) {
   // (since 3.229) the page's name is only a kind of product (Jump Rope): the offers of other makers were not taken for the item
   if (word === 'no-comparison' && r?.too_general) return `Its name is only a kind of product, and no other store with an offer that also names ${r.too_general.maker ? plain(r.too_general.maker, DEAL_NEXT.maxStore) : 'its maker'} was found${to}, so this price could not be compared.`;
   if (word === 'no-comparison') return `No other store with the same item was found${to}, so this price could not be compared.`;
-  if (word === 'lowest-found') return `That is the lowest price found; ${stores(n)} with the same item ${n === 1 ? 'was' : 'were'} compared${to}.`;
+  // (since 3.232) a page out of stock sells nothing, so the store that has the lowest price in stock is named; a price that is
+  // only the lowest variant's is not told as the lowest for the same version; and offers that never name the page's maker are
+  // told as what they may be
+  const unsure = r?.maker_unnamed ? ` None of them names ${plain(r.maker_unnamed, DEAL_NEXT.maxStore)}, the maker the page states, so they may be other makers' items.` : '';
+  if (word === 'lowest-found' && r?.cheapest?.where === 'another store' && positive(r.cheapest.price)) return `The lowest price in stock is ${money(r.cheapest.price, r.cheapest.currency)} at ${plain(r.cheapest.store, DEAL_NEXT.maxStore)} (${stores(n)} compared${to}).${unsure}`;
+  if (word === 'lowest-found' && r?.product?.price_is) return `That is the price of its lowest variant, below ${n === 1 ? 'the only other offer' : `all ${n} other offers`} under a like name${to}; whether it is the same version was not compared.${unsure}`;
+  if (word === 'lowest-found') return `That is the lowest price found; ${stores(n)} with ${r?.maker_unnamed ? 'an item under a like name' : 'the same item'} ${n === 1 ? 'was' : 'were'} compared${to}.${unsure}`;
   if (!positive(best.price) || best.where !== 'another store') return '';
   // an offer far below the others is not told as the lowest price: the cheapest one without a caution is, when it is cheaper
   // (since 3.225) that one is r.cheapest; the list is read only when the page itself is the cheapest, because the free list is
@@ -61,7 +67,7 @@ function foundOf(r, price, cur) {
   // (since 3.229) words for a kind of product find different products; and of only two prices far apart no third tells the usual one
   if (r?.too_general) return `That is a kind of product, so the offers are different products: the lowest of ${n}${to} is ${at}.${warn}`;
   const two = positive(r?.only_two_prices?.below_pct) ? ` That is ${r.only_two_prices.below_pct} % below ${price != null ? 'this page' : 'the only other offer'}, and no third price tells which of the two is usual: look at the store's address, reviews and returns before paying.` : '';
-  return `The lowest price found for the same item is ${at} (${stores(n)} compared${to}).${two}${warn}`;
+  return `The lowest price found ${r?.maker_unnamed ? 'under a like name' : 'for the same item'} is ${at} (${stores(n)} compared${to}).${two}${unsure}${warn}`;
 }
 
 // The two fields to append at the end of the answer, or an empty object without a price, a name or a valid day.

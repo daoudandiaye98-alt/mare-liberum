@@ -303,7 +303,7 @@ await proof('a check never warns of a store and sends its caller to the same sto
   assert.deepEqual([below.verdict.word, below.cheapest.store, below.cheapest.below_page_pct], ['cheaper-elsewhere', 'Good', 5.6]); assert.deepEqual(buyOf(below), ['https://good.deal-proof.dev/cart']);
   const above = dealOf({ product: runner, page: here, offers: [o('Odd', 20), o('Good', 94), o('Fair', 96), o('Big', 99)] });
   assert.deepEqual([above.cheapest.where, above.cheapest.price, above.cheapest_with_caution.store], ['this page', 89, 'Odd']); assert.deepEqual(buyOf(above), []); assert.match(above.verdict.lines.join(' '), /The lowest offer without such a gap: 94 USD at Good \(not below this page\)/);
-  assert.ok(above.verdict.lines.includes('1 other store list the same item for less, but only at prices far below the others.'), above.verdict.lines.join(' | ')); assert.ok(!below.verdict.lines.join(' ').includes('without such a gap'), 'said once');
+  assert.ok(above.verdict.lines.includes('1 other store lists the same item for less, but only at prices far below the others.'), above.verdict.lines.join(' | ')); assert.ok(!below.verdict.lines.join(' ').includes('without such a gap'), 'said once');
   // without a doubtful offer nothing is set apart
   const fair = dealOf({ product: runner, page: here, offers: [o('Good', 84), o('Fair', 86), o('Big', 92)] }); assert.ok(!('cheapest_with_caution' in fair)); assert.equal(fair.cheapest.store, 'Good');
 });
