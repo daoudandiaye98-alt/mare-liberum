@@ -140,7 +140,9 @@ await proof('a generation stands after its own word: the Cloud III is not the Cl
 });
 await proof('a later version, a set, another build, another sort and a missing maker are other items; Buds2 is Buds 2 (since 3.221)', () => {
   for (const [n, t] of [['EKSA E1000 RGB USB Gaming Headset', 'EKSA E1000 V2 RGB USB Gaming Headset'], ['Cherry Blossom Dog Harness', 'Cherry Blossom Dog Harness and Leash Set'], ['Artiss Electric Standing Desk Height Adjustable', 'Artiss L-Shaped Electric Standing Desk Height Adjustable'],
-    ['HyperX Cloud III', 'HyperX Cloud III S Wireless Gaming Headset'], ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'P.F. Candle Co. Incense Sticks'], ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'P.F. Candle Co. Charcoal Incense Sticks'], ['Shelly Wellsoft Plush Throw Blanket', 'Plush Throw Blanket']]) assert.ok(likeness(n, t) < DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
+    ['HyperX Cloud III', 'HyperX Cloud III S Wireless Gaming Headset'], ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'P.F. Candle Co. Incense Sticks'], ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'P.F. Candle Co. Charcoal Incense Sticks'], ['Shelly Wellsoft Plush Throw Blanket', 'Plush Throw Blanket'],
+    // the word the maker calls it by is there (node/sameitem.mjs), so only the sort and the share of the words tell these apart
+    ['Nordlys Reed Diffuser Glass Bottle | Amber & Moss', 'Nordlys Reed Diffuser Glass Bottle'], ['Nordlys Reed Diffuser Glass Bottle', 'Nordlys Reed Diffuser']]) assert.ok(likeness(n, t) < DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
   for (const [n, t] of [['Samsung Galaxy Buds2 Pro', 'Samsung Galaxy Buds 2 Pro'], ['Samsung Galaxy Buds 2 Pro', 'Samsung Galaxy Buds2 Pro Wireless'], ['EKSA E1000 V2 Gaming Headset', 'EKSA E1000 V2 Gaming Headset with Microphone'], ['Cherry Blossom Harness and Leash Set', 'Cherry Blossom Harness and Leash Set'],
     ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'Amber + Moss Incense Sticks'], ['Ferrero Rocher Moments 58g – Indian Chocolate Treats', 'Ferrero Rocher Moments Chocolates - 58g'], ['Example Trail Runner 3 Running Shoe - Black', 'Example Trail Runner 3 Running Shoe'], ['Nike Air Max 90', "Nike Air Max 90's Essential"], ['Nala Wide Tote Bag - Deep Brown', 'JW PEI Nala Wide Tote Bag - Deep Brown']]) assert.ok(likeness(n, t) >= DEAL.match, `${n} / ${t}: ${likeness(n, t)}`);
 });
@@ -303,7 +305,7 @@ await proof('a check never warns of a store and sends its caller to the same sto
   assert.deepEqual([below.verdict.word, below.cheapest.store, below.cheapest.below_page_pct], ['cheaper-elsewhere', 'Good', 5.6]); assert.deepEqual(buyOf(below), ['https://good.deal-proof.dev/cart']);
   const above = dealOf({ product: runner, page: here, offers: [o('Odd', 20), o('Good', 94), o('Fair', 96), o('Big', 99)] });
   assert.deepEqual([above.cheapest.where, above.cheapest.price, above.cheapest_with_caution.store], ['this page', 89, 'Odd']); assert.deepEqual(buyOf(above), []); assert.match(above.verdict.lines.join(' '), /The lowest offer without such a gap: 94 USD at Good \(not below this page\)/);
-  assert.ok(above.verdict.lines.includes('1 other store list the same item for less, but only at prices far below the others.'), above.verdict.lines.join(' | ')); assert.ok(!below.verdict.lines.join(' ').includes('without such a gap'), 'said once');
+  assert.ok(above.verdict.lines.includes('1 other store lists the same item for less, but only at prices far below the others.'), above.verdict.lines.join(' | ')); assert.ok(!below.verdict.lines.join(' ').includes('without such a gap'), 'said once');
   // without a doubtful offer nothing is set apart
   const fair = dealOf({ product: runner, page: here, offers: [o('Good', 84), o('Fair', 86), o('Big', 92)] }); assert.ok(!('cheapest_with_caution' in fair)); assert.equal(fair.cheapest.store, 'Good');
 });
@@ -493,7 +495,7 @@ if (!process.argv.includes('--no-controls')) {
   const CONTROLS = [
     ['an accessory taken for the item', 'node/deal.mjs', "if (wordsOf(title).some((w) => ACCESSORY.has(w) && !own.includes(w))) s = Math.min(s, 0.3);", ''],
     ['another model taken for the item (a model number not needed)', 'node/deal.mjs', "if (a.some((w) => /\\d/.test(w) && !b.has(w))) s = Math.min(s, 0.4);", ''],
-    ['a Roman numeral is only a word', 'node/deal.mjs', '(w) => ROMAN[w] || (', '(w) => ('],
+    ['a Roman numeral is only a word', 'node/deal.mjs', '(w) => ROMAN[w] || ', '(w) => '],
     ['a plural is another word', 'node/deal.mjs', "w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w", 'w'],
     ['another volume taken for the item', 'node/deal.mjs', 'if (va && vb && va !== vb) s = Math.min(s, 0.4);', ''],
     ['the Pro taken for the plain one', 'node/deal.mjs', '[...MODEL].some((w) => a.includes(w) !== b.has(w)) || ', ''],

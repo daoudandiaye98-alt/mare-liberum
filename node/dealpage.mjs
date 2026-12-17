@@ -169,7 +169,7 @@ export function shareTitle(x) {
   if (!p || !Number.isFinite(p.price)) return null;
   const top = `${p.name || x.q || 'This product'}${x.page?.host ? ` at ${x.page.host}` : ''}: ${money(p.price, p.currency)}`;
   const word = x.verdict?.word, all = Number.isFinite(n) && n > 0 ? n + 1 : 0;
-  const tail = !all ? 'no other store found' : word === 'lowest-found' ? `lowest of ${all} stores checked` : word === 'cheaper-elsewhere' ? `cheaper at another store, ${all} stores checked` : `${all} stores checked`;
+  const tail = !all ? 'no other store found' : word === 'lowest-found' && x.cheapest?.where === 'another store' ? `out of stock, ${all} stores checked` : word === 'lowest-found' ? `lowest of ${all} stores checked` : word === 'cheaper-elsewhere' ? `cheaper at another store, ${all} stores checked` : `${all} stores checked`;
   return `${top} – ${tail}`;
 }
 // the Open Graph head of the page: the title above, the verdict's first lines and the minute of the check (UTC), the link to pass on.
