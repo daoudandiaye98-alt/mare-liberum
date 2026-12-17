@@ -15,6 +15,10 @@
 //           one that adds silver or gold, which are often only the trim
 //   sort    a title that alone says fragrance-free, unscented, unsweetened or decaf
 //   child   a child's size (PS, GS, TD, toddler, grade school) that only one of the two texts states
+//   later   (since 3.232.1) a title that counts up a word of the name the name itself does not count: the Supernova Rise 3 is not
+//           the Supernova Rise. On 17 Dec 2026 three shops with the new shoe for 170 GBP would have been the median a shop with
+//           the old one for 49.90 GBP was warned of. Only a single digit from 2 on or a Roman numeral, right after a word that
+//           is not a word for a kind of product, and only when the name states no number but a size
 // The words come in the form the caller gives them (node/deal.mjs wordsOf), so both texts are read the same way.
 import { NEEDS } from './needlist.mjs';
 import { makerOf, namesMaker } from './plainname.mjs';
@@ -31,6 +35,7 @@ const single = (w) => (w === 'gray' ? 'grey' : w.length > 3 && /[^s]s$/.test(w) 
 // knitted and knit, wooden and wood are one word here
 const stem = (w) => (w.length > 5 ? w.replace(/(?:ed|en|ing)$/, '').replace(/([b-df-hj-np-tv-z])\1$/, '$1') : w);
 let kinds = null;
+const kindsIn = (wordsOf) => { kinds ||= new Set(NEEDS.flatMap((n) => wordsOf(n)).map(single)); return kinds; };
 
 // Whether a name holds a model code: four signs or more with a letter and a digit, or a number of four digits or more; a
 // number that counts pieces, or stands before its unit, is none.
@@ -42,7 +47,7 @@ const markOf = (name) => /^\s*([A-Z]{2,4})\s+(?=[A-Z]?[a-z])/.exec(String(name |
 // The words a title must carry to be the item of this name, in the form both texts are compared in; none when every word
 // left is a word for a kind of product, or when the name holds a model code.
 export function ownWords(name, wordsOf, makers = [], { alone = false } = {}) {
-  kinds ||= new Set(NEEDS.flatMap((n) => wordsOf(n)).map(single));
+  kindsIn(wordsOf);
   if (coded(name)) return [];
   const mine = new Set([...makers, markOf(name), knownMaker(name)?.name || ''].flatMap((m) => wordsOf(m)).map(single));
   const w = wordsOf(name).filter((x) => !PEOPLE.has(x) && !PRAISE.has(x) && !COMPANY.has(x) && !NUMBER.has(x) && !/^\d+$/.test(x)).map(single).filter((x) => !mine.has(x));
@@ -62,12 +67,27 @@ const SORT = /\b(?:(?:fragrance|perfume|scent)[- ]free|unscented|unsweetened|dec
 const CHILD = /(?:^|[\s([])(?:PS|GS|TD)(?=$|[\s)\],])/, CHILD_WORD = /\b(?:pre-?school|grade[- ]school|toddlers?|infants?)\b/i;
 const childs = (t) => CHILD.test(String(t || '')) || CHILD_WORD.test(String(t || ''));
 
+// The words of a text in their order, with a bar where the writer set one, and the digit at the end of a word as a word (Buds2).
+const ordered = (t) => String(t || '').replace(/[®™©℠]/g, ' ').replace(/(?<![\p{L}\p{N}-])(\p{L}{3,})([2-9])(?![\p{L}\p{N}])/gu, '$1 $2').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’]/g, '').replace(/\s[-–—]\s|[|,;:/()[\]]/g, ' | ').replace(/(\d)\s*[-–—+.x×]\s*(?=\d)/g, '$1~').replace(/[^\p{L}\p{N}|~]+/gu, ' ').split(' ').filter(Boolean);
+const ROMAN = { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8', ix: '9' };
+// A number before one of these counts or measures something, and one after the others is a size, a part or a count.
+const COUNTS = set('in inch inches ft feet mm cm m oz ounce ounces fl ml l g kg lb lbs w watt v x pc pcs piece pieces count ct cup cups qt quart quarts pack packs pk ply pair pairs day days week weeks month months year years hour hours hr way ways step steps tier tiers shelf shelves drawer drawers door doors light lights seat seats seater person people player players slice burner speed compartment compartments panel panels pocket pockets layer layers level levels color colors colour colours size sizes set sets bottles bags pads blade blades port ports st nd rd th');
+const BEFORE = set('size sizes us uk eu level grade age ages aged year years vol volume part set pack box case of for and with no number up to step type chapter book season from over under');
+const numberOf = (w) => ROMAN[w] || (/^[2-9]$/.test(w) ? w : null);
+// Whether a title names a later generation of what the name calls without one.
+export function laterThan(name, title, wordsOf) {
+  kindsIn(wordsOf);
+  const n = ordered(name); if (n.some((w, i) => ROMAN[w] || (/\d/.test(w) && !COUNTS.has(n[i + 1]) && !UNITS.test(w)))) return false;
+  const here = new Set(n.map(single)), w = ordered(title);
+  return w.some((x, i) => numberOf(x) && i > 0 && here.has(single(w[i - 1])) && !kinds.has(single(w[i - 1])) && !BEFORE.has(w[i - 1]) && !COUNTS.has(w[i + 1]));
+}
+
 // Whether an offer names the maker of the page: by the name stores shorten (node/plainname.mjs), by the whole of it as it is
 // written ("P.F. Candle Co."), or by the name of the page's own address. A maker called only by words for a kind of product
 // (All Jigsaw Puzzles) is named by its whole name alone.
 const letters = (t) => String(t || '').replace(/[®™©℠]/g, ' ').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export function namedMaker({ brand = '', from = '' } = {}, offer, wordsOf) {
-  kinds ||= new Set(NEEDS.flatMap((n) => wordsOf(n)).map(single));
+  kindsIn(wordsOf);
   const label = labelOf(from) || '', whole = letters(brand), short = makerOf(brand, wordsOf).split(' ');
   // Lodge Cast Iron is written Lodge, and Buddy Lee Jump Ropes is written Buddy Lee: the kind of goods at the end is left out
   const head = [...short]; while (head.length > 1 && kinds.has(single(head.at(-1)))) head.pop();
@@ -88,7 +108,7 @@ export function likelyOthers(name, { brand = '', from = '' } = {}, offers = [], 
   return !Object.values(more).some((n) => n > 1);
 }
 
-// Why an offer is another item than the one named: 'own', 'pack', 'colour', 'sort', 'child', or null. `of` holds the
+// Why an offer is another item than the one named: 'own', 'pack', 'colour', 'sort', 'child', 'later', or null. `of` holds the
 // brand and the host of the page, the offer's store and its host.
 export function anotherItem(name, title, { brand = '', from = '', store = '', host = '' } = {}, wordsOf) {
   const stated = new Set((String(name || '').match(/\d+/g) || []).map(Number));
@@ -97,6 +117,7 @@ export function anotherItem(name, title, { brand = '', from = '', store = '', ho
   const here = colours(name); if (here.size && [...colours(title)].some((c) => !here.has(c))) return 'colour';
   if (SORT.test(String(title || '')) && !SORT.test(String(name || ''))) return 'sort';
   if (childs(name) !== childs(title)) return 'child';
+  if (laterThan(name, title, wordsOf)) return 'later';
   // asked by words alone, no page says which of them are the maker's, so only the first word of its own is asked for
   const own = ownWords(name, wordsOf, [brand], { alone: !brand && !from }); if (!own.length) return null;
   const has = new Set([...wordsOf(title), ...(brand || from ? [] : wordsOf(store))].map((w) => stem(single(w))));
