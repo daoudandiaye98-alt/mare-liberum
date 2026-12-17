@@ -9,9 +9,9 @@
 import { esc } from './pages.mjs';
 import { COSTS } from './open.mjs';
 import { BUTTON_DE, BUTTON_EN } from './legal.mjs';
-import { RING_JS, SHOW_JS, SHOW_CSS } from './showstage.mjs';
+import { RING_JS, RING_GL, SHOW_JS, SHOW_CSS } from './showstage.mjs';
 
-export const SHOW = Object.freeze({ path: '/show', de: '/de/show', ua: 'MareLiberum-show/1.0', keepMs: 45_000, events: 14 });
+export const SHOW = Object.freeze({ path: '/show', de: '/de/show', ua: 'MareLiberum-show/1.0', keepMs: 45_000, oldMs: 600_000, events: 14 });
 const trim = (b) => String(b || 'https://mareliberum.dev').replace(/\/+$/, '');
 const num = (x) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? Number(x) : null);
 // the biggest player nearby, as its own page said it on that day
@@ -26,7 +26,7 @@ export async function showData(look, { base, version, now = () => Date.now() } =
   const cost = COSTS[0] || {}, costEur = num(cost.eurPerMonth), report = (off?.house?.paid || []).find((o) => o.id === 'report'), price = num(report?.priceEur), k = stats?.byKind || {}, e = crew?.economy || null;
   return {
     what: 'Mare Liberum on three pillars, live: a shared brain, an internet for agents, an economy of agents. Every figure is read from an open door of this place.', at: new Date(now()).toISOString(), version,
-    unibrain: { pathways: num(open?.brain?.pathways), questions: num(open?.brain?.questions), how_tos: num(crew?.numbers?.how_tos), confirmed_by_others: num(crew?.numbers?.confirmed_by_others), receipts: rec ? { opened_24h: rec.opened_so_far, held: rec.holding_now, tasks: rec.tasks, since: rec.since, failed: rec.rows.filter((r) => !r.held).slice(0, 5).map((r) => ({ task: r.task, site: r.site, why: r.why, at: r.opened })), last: rec.rows.slice().sort((x, y) => (x.opened < y.opened ? 1 : -1)).slice(0, 6).map((r) => ({ task: r.task, site: r.site, held: r.held, at: r.opened })), latest: rec.rows.filter((r) => r.held && r.receipt?.signature && /^(?:name|title|date|latest): /.test(r.sample)).sort((x, y) => (x.opened < y.opened ? 1 : -1))[0]?.receipt || null } : null, measured, from: [`${b}/open.json`, `${b}/receipts.json`, `${b}/proof/agents.json`] },
+    unibrain: { pathways: num(open?.brain?.pathways) || null, questions: num(open?.brain?.questions) || null, how_tos: num(crew?.numbers?.how_tos), confirmed_by_others: num(crew?.numbers?.confirmed_by_others), receipts: rec ? { opened_24h: rec.opened_so_far, held: rec.holding_now, tasks: rec.tasks, since: rec.since, failed: rec.rows.filter((r) => !r.held).slice(0, 5).map((r) => ({ task: r.task, site: r.site, why: r.why, at: r.opened })), last: rec.rows.slice().sort((x, y) => (x.opened < y.opened ? 1 : -1)).slice(0, 6).map((r) => ({ task: r.task, site: r.site, held: r.held, at: r.opened })), latest: rec.rows.filter((r) => r.held && r.receipt?.signature && /^(?:name|title|date|latest): /.test(r.sample)).sort((x, y) => (x.opened < y.opened ? 1 : -1))[0]?.receipt || null } : null, measured, from: [`${b}/open.json`, `${b}/receipts.json`, `${b}/proof/agents.json`] },
     internet: { entries: num(stats?.entries), agents: num(k.agent), tools: num(k.mcp), paid_doors: num(k.x402), stores: num(k.merchant), stores_verified: num(open?.market?.verified), own_word: num(stats?.domainAttested), registries: stats?.byLake ? Object.keys(stats.byLake).filter((x) => x !== 'join').length : null, sessions_today: num(open?.work?.today), sessions_yesterday: num(open?.work?.yesterday), residents: num(stats?.sea?.residents), from: [`${b}/stats`, `${b}/sessions`] },
     economy: e ? { since: crew.since, jobs_paid: num(crew.numbers?.jobs_settled ?? e.jobs?.paid), jobs_refused: num(e.jobs?.refused), jobs_open: num(e.jobs?.open), ledger_holds: e.ledger_holds === true, circulating: num(e.circulating), results_in_brain: num(crew.numbers?.in_brain), what: e.what,
       team: (crew.team || []).map((a) => ({ name: a.name, craft: a.craft, does: a.does, does_de: a.does_de, pearls: a.pearls, turns: a.turns })), record: (crew.record || []).slice(0, SHOW.events), from: [`${b}/crew.json`] } : null,
@@ -115,7 +115,7 @@ export function showPage(base, d, lang = 'en') {
 </main>
 <footer id="foot"><p><a href="${(de ? BUTTON_DE : BUTTON_EN).withdraw}"><strong>${de ? 'Vertrag widerrufen' : 'Withdraw from contract'}</strong></a><a href="${(de ? BUTTON_DE : BUTTON_EN).cancel}"><strong>${de ? 'Verträge hier kündigen' : 'Cancel contracts here'}</strong></a></p><a href="/show.json">show.json</a><a href="/show.md">show.md</a><a href="/open">${de ? 'Alle Zahlen' : 'All numbers'}</a><a href="/impressum">Impressum</a><a href="${de ? '/de/datenschutz' : '/privacy'}">${de ? 'Datenschutz' : 'Privacy'}</a></footer>
 <div class="reel" id="reel" hidden><i></i><button type="button" id="stop">${esc(w.stop)}</button></div>
-<script type="application/json" id="boot">${JSON.stringify(boot).replace(/</g, '\\u003c')}</script><script>${RING_JS}
+<script type="application/json" id="boot">${JSON.stringify(boot).replace(/</g, '\\u003c')}</script><script>${RING_JS}${RING_GL}
 ${SHOW_JS}</script></body></html>`;
 }
 
@@ -170,8 +170,10 @@ export async function showAnswer(path, params, { look, base = '', version = '', 
   if (method !== 'GET' && method !== 'HEAD') return new Response(`${JSON.stringify({ error: { code: 'METHOD_NOT_ALLOWED', message: 'GET this address.' } })}\n`, { status: 405, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
   // what just happened among the crew, for a page that is open: its record and nothing else
   if (m[2] === '/live.json') { let c = null; try { const r = await look?.('/crew.json'); c = r?.status === 200 ? await r.json() : null; } catch { /* no crew here */ } return new Response(head0(method) ? null : `${JSON.stringify({ record: (c?.record || []).slice(0, SHOW.events).map((x) => happened(x, !!m[1])) })}\n`, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=20', 'x-robots-tag': 'noindex', ...CORS } }); }
-  if (!kept || kept.look !== look || now() - kept.t > SHOW.keepMs) { const t = now(), p = showData(look || (async () => null), { base, version, now }); kept = { t, look, p }; p.catch(() => { kept = null; }); }
-  const d = await kept.p, lang = m[1] ? 'de' : 'en', head = method === 'HEAD', h = (type) => ({ headers: { 'content-type': type, 'cache-control': 'public, max-age=30', vary: 'accept', ...CORS } });
+  // (since 3.238.1) who comes while the figures are read again gets the ones from a moment ago at once, never older than ten minutes
+  const age = kept && kept.look === look ? now() - kept.t : Infinity; let d0 = age < SHOW.oldMs ? kept.d : null;
+  if (age > SHOW.keepMs) { const t = now(), was = kept, k = { t, look, d: d0, p: showData(look || (async () => null), { base, version, now }) }; kept = k; k.p.then((d) => { k.d = d; }, () => { if (kept === k) kept = was; }); }
+  const d = d0 || await kept.p, lang = m[1] ? 'de' : 'en', head = method === 'HEAD', h = (type) => ({ headers: { 'content-type': type, 'cache-control': 'public, max-age=30', vary: 'accept', ...CORS } });
   if (m[2] === '.json' || params?.get?.('format') === 'json') { const w = words(d, lang); return new Response(head ? null : `${JSON.stringify({ ...d, goal: { name: w.act3.ladder, steps: w.act3.steps.map(([ok, name, stands]) => ({ name, reached: !!ok, stands })) }, hard_questions: w.qa.map(([question, answer, l]) => ({ question, answer, check: `${trim(base)}${l}` })), page: `${trim(base)}${SHOW.path}` }, null, 1)}\n`, h('application/json; charset=utf-8')); }
   if (m[2] === '.md' || (wantsMd && !/text\/html/.test(accept))) return new Response(head ? null : showMd(base, d, lang), h('text/markdown; charset=utf-8'));
   return new Response(head ? null : showPage(base, d, lang), h('text/html; charset=utf-8'));
