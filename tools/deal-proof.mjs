@@ -493,7 +493,7 @@ if (!process.argv.includes('--no-controls')) {
   const CONTROLS = [
     ['an accessory taken for the item', 'node/deal.mjs', "if (wordsOf(title).some((w) => ACCESSORY.has(w) && !own.includes(w))) s = Math.min(s, 0.3);", ''],
     ['another model taken for the item (a model number not needed)', 'node/deal.mjs', "if (a.some((w) => /\\d/.test(w) && !b.has(w))) s = Math.min(s, 0.4);", ''],
-    ['a Roman numeral is only a word', 'node/deal.mjs', '(w) => ROMAN[w] || (', '(w) => ('],
+    ['a Roman numeral is only a word', 'node/deal.mjs', '(w) => ROMAN[w] || ', '(w) => '],
     ['a plural is another word', 'node/deal.mjs', "w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w", 'w'],
     ['another volume taken for the item', 'node/deal.mjs', 'if (va && vb && va !== vb) s = Math.min(s, 0.4);', ''],
     ['the Pro taken for the plain one', 'node/deal.mjs', '[...MODEL].some((w) => a.includes(w) !== b.has(w)) || ', ''],

@@ -250,7 +250,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a step without a name', 'node/dealnext.mjs', ' if (!name) return [];', ''],
     ['a kind of product told as an item not found', 'node/dealnext.mjs', "if (word === 'no-comparison' && r?.too_general) return", 'if (false) return'],
     ['different products told as the same item', 'node/dealnext.mjs', 'if (r?.too_general) return `That is', 'if (false) return `That is'],
-    ['a wide gap between two prices kept from the person', 'node/dealnext.mjs', 'compared${to}).${two}${warn}', 'compared${to}).${warn}'],
+    ['a wide gap between two prices kept from the person', 'node/dealnext.mjs', 'compared${to}).${two}${unsure}${warn}', 'compared${to}).${warn}'],
     ['the shorter name without its mark', 'node/dealnext.mjs', '&after=${DEAL_NEXT.after}`', '`'],
     ['a number cut at its comma', 'node/dealnext.mjs', '|[,;:](?=\\s)|', '|[,;:]|'],
     ['the new steps behind the old ones', 'node/dealnext.mjs', 'next: [...steps, ...(Array.isArray(r.next) ? r.next : [])]', 'next: [...(Array.isArray(r.next) ? r.next : []), ...steps]'],
