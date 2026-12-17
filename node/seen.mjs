@@ -64,7 +64,7 @@ export function recordOf(ans, { id, at, base = '', by } = {}) {
     // (since 3.151) the caution about the store, as the check gave it (node/storerisk.mjs)
     ...(ans.store_risk ? { store_risk: ans.store_risk } : {}),
     elsewhere: offers, elsewhere_found: n, compared: comparedOf(n), ...(ans.too_general ? { too_general: ans.too_general } : {}), ...(ans.maker_unnamed ? { maker_unnamed: ans.maker_unnamed } : {}), median: ans.median || null,
-    seen_before: ans.seen?.checks ? { checks: ans.seen.checks, since: ans.seen.since, low: ans.seen.low, high: ans.seen.high } : { checks: 0 },
+    seen_before: ans.seen?.checks ? { checks: ans.seen.checks, ...(ans.seen.older_dropped ? { older_dropped: true } : {}), since: ans.seen.since, low: ans.seen.low, high: ans.seen.high } : { checks: 0 },
     indexable: n >= SEEN.index,
     how: `the deal check of Mare Liberum (${b}/deal): the product page read once (robots.txt respected), its price as its own structured data states it, the same item at other stores live from the Shopify Global Catalog, and the prices agents saw before`,
     check_again: `${b}/deal?url=${encodeURIComponent(url)}`,
@@ -244,7 +244,7 @@ ${next ? `${next}
 ` : ''}<h2>What the deal check found</h2><ul class="v">${rec.verdict.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
 ${rec.elsewhere_found > 0 && rec.elsewhere_found < SEEN.few ? `<p id="few-stores"><small>${esc(FEW_STORES)}</small></p>
 ` : ''}${rows ? `<h2>${apart(rec) ? 'Under a like name at another store' : 'The same item at other stores'}</h2><table><thead><tr><th>Store</th><th>Price</th><th></th></tr></thead><tbody>${rows}</tbody></table><p><small>${rec.elsewhere_found} matching offer${rec.elsewhere_found === 1 ? '' : 's'} in stock found${rec.median ? ` · median of all prices ${esc(money(rec.median.price, rec.median.currency))} (of ${rec.median.of})` : ''}</small></p>` : '<p class="mut">No matching offer at another Shopify store was found at that minute.</p>'}
-${rec.seen_before.checks ? `<p><small>Before this check agents saw this product ${rec.seen_before.checks} time${rec.seen_before.checks === 1 ? '' : 's'} through the sea since ${esc(String(rec.seen_before.since).slice(0, 10))}: lowest ${esc(money(rec.seen_before.low?.price, rec.seen_before.low?.currency))}, highest ${esc(money(rec.seen_before.high?.price, rec.seen_before.high?.currency))}.</small></p>` : ''}
+${rec.seen_before.checks ? `<p><small>${rec.seen_before.older_dropped ? `The last ${rec.seen_before.checks} times agents saw this product through the sea, since ${esc(String(rec.seen_before.since).slice(0, 10))}` : `Before this check agents saw this product ${rec.seen_before.checks} time${rec.seen_before.checks === 1 ? '' : 's'} through the sea since ${esc(String(rec.seen_before.since).slice(0, 10))}`}: lowest ${esc(money(rec.seen_before.low?.price, rec.seen_before.low?.currency))}, highest ${esc(money(rec.seen_before.high?.price, rec.seen_before.high?.currency))}.</small></p>` : ''}
 <h2>Check it again</h2><p>Prices move, above all on sale days. A new check reads the page again and leaves a new record if anything changed:</p>
 <pre>GET ${esc(rec.check_again)}</pre>
 <p><small>Agents: the same check costs nothing ten times an hour; <code>GET ${esc(b)}/x402/deal?url=…</code> makes it for 0.01 USDC with up to 12 offers. This record as data: <a href="${SEEN.path}/${rec.id}.json">JSON</a> (SHA-256 of its canonical JSON inside).</small></p>
