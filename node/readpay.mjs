@@ -133,22 +133,34 @@ export function tokensOfRead(r) {
 // the funnel of the paid doors, per UTC day in the node's state (funnel:<day>, kept 40 days): how often a door answered 402
 // (asked: every 402 for a call without a payment, the probes of the x402 indexes included) and how often it was paid
 // (a sale delivered, settled or still settling), and what was paid in millionths of a dollar
+// (since 3.233) who asked and where, as numbers only: the kind of caller (node/core.mjs classify; a kind not listed counts as
+// other) and one of six places. On 16 Dec 2026 a paid door was asked 6,261 times in two hours and nobody could tell an index
+// that probes the door from an agent past its free checks. A purchase opened with GET is a place of its own (buy_link): every page
+// of an entry links two of them, and whoever walks those links asks for a price without wanting one. No name, no address and nothing that was asked for is kept.
+export const ASKED = Object.freeze({
+  kinds: Object.freeze(['assistant', 'tool', 'browser', 'unknown', 'anonymous', 'resident', 'mcp-client', 'a2a', 'registry', 'crawler', 'ai-crawler', 'search', 'search-ai', 'self', 'other']),
+  at: Object.freeze(['paid_door', 'free_limit', 'own_link', 'key_empty', 'proof_page', 'buy_link']),
+  rule: 'asked_by: the kind of caller behind each 402; asked_at: where it was asked. paid_door: the paid door itself without a payment, as an index or a liveness probe does; free_limit: a free door past its free calls of the hour or day; own_link: the same, through a price check link on a buy page of the sea, so more likely a program that follows links than a wish to buy; key_empty: a key without calls left; proof_page: the address /proof/<domain>, which sells a domain proof; buy_link: the purchase door /api/buy opened with GET, as a program does that follows the links on the pages of entries, and as a client does that pays a GET, so paid_door at buy is a purchase begun with POST. Both count since 3.233 and sum up to asked from that day on',
+});
 export function createFunnel({ kv, now = () => Date.now() }) {
+  const two = (v) => Object.fromEntries(['by', 'at'].map((k) => [k, Object.fromEntries(Object.entries(v?.[k] || {}).map(([d, x]) => [d, { ...x }]))]));
+  const said = (c) => ({ asked_by: two(c).by, asked_at: two(c).at });
   const day = () => new Date(now()).toISOString().slice(0, 10);
   let cur = null, curDay = null;
-  const load = async (d) => { if (curDay === d && cur) return cur; const v = await kv.get(`funnel:${d}`); cur = v && typeof v === 'object' ? { asked: { ...(v.asked || {}) }, paid: { ...(v.paid || {}) }, micro: Number(v.micro) || 0 } : { asked: {}, paid: {}, micro: 0 }; curDay = d; return cur; };
-  const bump = async (kind, door, micro = 0) => { const d = day(), c = await load(d); c[kind][door] = (c[kind][door] || 0) + 1; if (micro > 0) c.micro += micro; await kv.set(`funnel:${d}`, c, 40 * DAY); };
+  const load = async (d) => { if (curDay === d && cur) return cur; const v = await kv.get(`funnel:${d}`); cur = v && typeof v === 'object' ? { asked: { ...(v.asked || {}) }, paid: { ...(v.paid || {}) }, micro: Number(v.micro) || 0, ...two(v) } : { asked: {}, paid: {}, micro: 0, by: {}, at: {} }; curDay = d; return cur; };
+  const one = (o, door, k) => { (o[door] ||= {})[k] = (o[door][k] || 0) + 1; };
+  const bump = async (kind, door, micro = 0, of = null) => { const d = day(), c = await load(d); c[kind][door] = (c[kind][door] || 0) + 1; if (of) { one(c.by, door, ASKED.kinds.includes(of.kind) ? of.kind : 'other'); one(c.at, door, ASKED.at.includes(of.at) ? of.at : 'paid_door'); } if (micro > 0) c.micro += micro; await kv.set(`funnel:${d}`, c, 40 * DAY); };
   return {
-    asked: (door) => bump('asked', String(door)).catch(() => {}),
+    asked: (door, of = {}) => bump('asked', String(door), 0, of || {}).catch(() => {}),
     paid: (door, micro) => bump('paid', String(door), Math.max(0, Number(micro) || 0)).catch(() => {}),
-    async today() { const d = day(); const c = await load(d).catch(() => null); return { day: d, asked: { ...(c?.asked || {}) }, paid: { ...(c?.paid || {}) }, paid_usd: usd6(c?.micro || 0), what: 'per UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered' }; },
+    async today() { const d = day(); const c = await load(d).catch(() => null); return { day: d, asked: { ...(c?.asked || {}) }, ...said(c), asked_rule: ASKED.rule, paid: { ...(c?.paid || {}) }, paid_usd: usd6(c?.micro || 0), what: 'per UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered' }; },
     // (since 3.211) one day by its name, as kept (40 days): null when the word is no UTC day or the day is still to come; kept says
     // whether the sea holds a count of that day, so a day it has forgotten is not read as a day without a question
     async of(d) {
       const t = /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? Date.parse(`${d}T00:00:00.000Z`) : NaN;
       if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== d || d > day()) return null;
       const c = await kv.get(`funnel:${d}`), there = !!c && typeof c === 'object';
-      return { day: d, kept: there, asked: { ...(c?.asked || {}) }, paid: { ...(c?.paid || {}) }, paid_usd: usd6(Number(c?.micro) || 0), what: 'one past UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered; kept for 40 days' };
+      return { day: d, kept: there, asked: { ...(c?.asked || {}) }, ...said(c), paid: { ...(c?.paid || {}) }, paid_usd: usd6(Number(c?.micro) || 0), what: 'one past UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered; kept for 40 days' };
     },
   };
 }
