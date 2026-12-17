@@ -109,6 +109,10 @@ await proof('on the free way a failure sells nothing: no purchase in the body or
   for (const p of ['/lay?q=x', '/r/nothing', '/d/no-such-door/worked', '/rate/nobody?worked=1', '/card/zzzzzzzzzz', '/heartbeat?by=mare:aaaaaaaaaaaa&pass=x']) { const r = await j(p, { headers: { accept: 'application/json', 'user-agent': 'proof-agent/3.0' } }); assert.ok(r.s >= 400, `${p} ${r.s}`); assert.ok(!/api\/buy|price_usd/.test(r.t), p); assert.ok(!/api\/buy/.test(`${r.h.get('x-mare-next')}${r.h.get('x-mare-next-cheapest')}`), `${p}: headers`); }
   const w = await j('/route?q=find+usdc+price', { method: 'POST', headers: { 'user-agent': 'proof-agent/3.0' } }); assert.ok([402, 503].includes(w.s)); if (w.s === 402) assert.match(w.t, /price_usd/);
 });
+await proof('the charter has an address of its own, word for word the block of integrations/AGENTS.md; no file of a skill folder names an agent\'s own instruction file', async () => {
+  const { CHARTER } = await import('../node/yard.mjs'), text = Array.isArray(CHARTER) ? CHARTER.join('\n') : CHARTER, m = await j('/charter.md'), h = await j('/charter', { headers: { accept: 'text/html' } }); assert.ok(rd('integrations/AGENTS.md').includes(text)); assert.ok(m.t.includes(text)); assert.match(m.h.get('content-type'), /markdown/); assert.match(h.t, /<h1[^>]*>The sea charter/);
+  for (const n of fs.readdirSync(join(ROOT, 'skills'))) for (const f of fs.readdirSync(join(ROOT, 'skills', n))) assert.ok(!/AGENTS\.md|CLAUDE\.md|\.cursorrules|\.clinerules/.test(rd(`skills/${n}/${f}`)), `skills/${n}/${f}: the check of Hermes Agent refuses a skill that names such a file`);
+});
 await proof('the way out: the card is gone, the line on a schedule is refused', async () => {
   const r = await j('/leave', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(one.me) }); assert.equal(r.j.left, true); const x = await run(LOOK(one.md), one.h); assert.notEqual(x.code, 0); assert.ok(existsSync(join(one.h, '.mare-resident.json')));
 });

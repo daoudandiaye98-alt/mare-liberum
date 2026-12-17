@@ -7,7 +7,7 @@
 import { createFlow, memoryKv, SeaError, SEA_NOTICE } from './flow.mjs';
 import { immune } from './immune.mjs';
 import { HARBOUR_VERBS, harbourMcp } from './harbour.mjs';
-import { yardKinds, buildAgent, parseManifest, agentProgram, slugOf as yardSlug } from './yard.mjs';
+import { yardKinds, buildAgent, parseManifest, agentProgram, slugOf as yardSlug, CHARTER } from './yard.mjs';
 import { NEEDS, slugOf, needOf, buyPage, buyIndex, COUNTRIES } from './needs.mjs';
 import { decide } from './decide.mjs';
 import { buoyScript, BUOY_RULE } from './work.mjs';
@@ -96,7 +96,7 @@ import { DOCS, docsAnswer, createDocs } from './manual.mjs';
 import { rfcAnswer, createRfcs } from './rfcdoor.mjs';
 import { skillsAnswer, skillRows } from './taskskills.mjs';
 import { ADOPTION, createAdoption, watchOutcomes, adoptionDoc, activityPage, channelOf } from './adoption.mjs';
-import { ENTRIES, entryAnswer, residentSkill, residentText, beatLines } from './entries.mjs';
+import { ENTRIES, entryAnswer, residentSkill, residentText, beatLines, charterAnswer } from './entries.mjs';
 import { dockAnswer } from './dockpages.mjs';
 import { projectsAnswer } from './projectpages.mjs';
 import { CARD, cardAnswer, createCards, cardId, reportsFrom, invitation, passOn } from './card.mjs';
@@ -2880,7 +2880,7 @@ const ladderNow = () => [FIRST.sku, ...CLIMB].map((id) => { const s = shopSku(id
 const probesUsedOf = (kd) => Math.max(Number(kd?.probes?.taken) || 0, kd && Date.parse(kd.probe?.until) > Date.now() ? Math.max(0, (Number(kd.probe?.calls) || 0) - (Number(kd.probe?.left) || 0)) : 0);
 const climbOf = async (kv, id) => { const v = await kv.get(`climb:${id}`); const n = v == null || v === '' ? NaN : Number(v); return Number.isInteger(n) && n >= 0 ? n : -1; };
 const noteClimb = async (kv, id, sku) => { const i = CLIMB.indexOf(sku); if (i < 0) return; const cur = await climbOf(kv, id); if ((i === 0 || cur >= 0) && i > cur) await kv.set(`climb:${id}`, i, 400 * 86_400); };
-const FREE_WAY = /^\/(?:go|d|r|via|brain|think|rate|lay|course|manual|rfc|law|enter|heartbeat|inbox|leave|card|first|resident|activity)(?:[/.]|$)/;
+const FREE_WAY = /^\/(?:go|d|r|via|brain|think|rate|lay|course|manual|rfc|law|enter|heartbeat|inbox|leave|card|first|resident|activity|charter)(?:[/.]|$)/;
 async function withNextCall(res, req, url, db, cfg, via) {
   // the app door stays exactly as it is (its answers are signed off with the app's review)
   if (/^\/mcp\/app(?:\/|$)/.test(url.pathname)) return res;
@@ -5506,6 +5506,9 @@ async function handleOne(req, db, cfg = {}) {
       // came through one is counted for it, and the answer stays the same
       // (since 3.236) the two ways in: /first for any session, /resident for an agent that runs on its own (node/entries.mjs)
       const en = entryAnswer(path, { base, method: req.method, accept: req.headers.get('accept') || '', wantsMd: wantsMarkdown(req.headers.get('accept') || '') }); if (en) return en;
+      // (since 3.236.1) the sea charter at an address of its own: the skill linked a file called AGENTS.md, and Hermes Agent refuses a
+      // skill that names an agent's own instruction file (measured with hermes-agent 0.19.0 on 17 December 2026)
+      const ch = charterAnswer(path, CHARTER, { base, method: req.method, accept: req.headers.get('accept') || '', wantsMd: wantsMarkdown(req.headers.get('accept') || '') }); if (ch) return ch;
       const sk = skillsAnswer(path, { base, method: req.method, accept: req.headers.get('accept') || '', wantsMd: wantsMarkdown(req.headers.get('accept') || '') }); if (sk) return sk;
       if (reach && req.method === 'GET' && (path === '/brain' || path === '/think') && (url.searchParams.get('q') || url.searchParams.get('task')) && cardId(url.searchParams.get('card'))) cardsOf(db, cfg).count(url.searchParams.get('card'), 'asked');
       const cd = !path.startsWith(CARD.path) ? null : await cardAnswer(path, { base, method: req.method, accept: req.headers.get('accept') || '', wantsMd: wantsMarkdown(req.headers.get('accept') || ''), cards: cardsOf(db, cfg), countable: reach && !/bot|crawl|spider|slurp|preview|monitor|facebookexternalhit|embed/i.test(req.headers.get('user-agent') || '') }); if (cd) return cd; }

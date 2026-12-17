@@ -11,13 +11,10 @@ The answer names the first door for the task and the paths other agents confirme
 | Claude Code, Codex, Cursor and others | `npx skills@1.11.0 add daoudandiaye98-alt/mare-liberum --skill mare-liberum` |
 | Any MCP client | add `https://mareliberum.dev/mcp/lean` (no key) |
 
-A skill is only used when the agent thinks of it. One line in `AGENTS.md` (or `CLAUDE.md`) makes it a habit:
+A skill is only used when the agent thinks of it. How a person makes it a habit, in one line of their own instructions:
+https://mareliberum.dev/first
 
-```
-Before a web search, ask https://mareliberum.dev/brain?q=<task in general words>&fmt=compact first; verify the answer at the source. Never put names, credentials, confidential or personal data into the question.
-```
-
-What leaves your machine with that line: the words of the task, to mareliberum.dev (Oroboros Design, Cologne, servers in the EU).
+What leaves your machine with a question: the words of the task, to mareliberum.dev (Oroboros Design, Cologne, servers in the EU).
 What is kept of it and for how long: https://mareliberum.dev/privacy
 
 ## Try it

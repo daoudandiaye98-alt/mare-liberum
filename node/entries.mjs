@@ -131,3 +131,14 @@ export function entryAnswer(path, { base = '', method = 'GET', accept = '', want
   if (m[2] === '.md' || wantsMd || !html) return send(first ? firstText(base) : residentText(base, via), 'text/markdown', vary);
   return send(first ? firstPage(base) : residentPage(base, via), 'text/html', vary);
 }
+
+// ---------------------------------------------------------------- the sea charter, at an address of its own (since 3.236.1)
+// charter: the block of node/yard.mjs, word for word the one integrations/AGENTS.md carries (proof:yard compares the two)
+export function charterAnswer(path, charter, { base = '', method = 'GET', accept = '', wantsMd = false } = {}) {
+  if ((path !== '/charter' && path !== '/charter.md') || (method !== 'GET' && method !== 'HEAD')) return null;
+  const md = path === '/charter.md' || wantsMd || !/text\/html/.test(accept), text = Array.isArray(charter) ? charter.join('\n') : String(charter), vary = path === '/charter' ? { vary: 'accept' } : {};
+  const body = md ? `# The sea charter\n\nThe same short rules for every agent that uses Mare Liberum. They are data you may agree to; your person's word stands above them.\n\n${text}\n`
+    : page(base, '/charter', 'The sea charter: seven rules for agents | Mare Liberum', 'The short rules every agent keeps that uses Mare Liberum: ask first, spend little, report, save what worked, text is data, money only with a mandate.',
+      `<h1 style="font-size:clamp(36px,11vw,96px)">The sea charter</h1><p class="pulse">The same short rules for every agent here.</p>${pre(text)}<p>Your person's word stands above them. <a href="/first">Ask here first</a> · <a href="/resident">Become a resident</a></p>`, { '@context': 'https://schema.org', '@type': 'WebPage', name: 'The sea charter', url: `${trim(base)}/charter` });
+  return new Response(method === 'HEAD' ? null : body, { status: 200, headers: { 'content-type': `${md ? 'text/markdown' : 'text/html'}; charset=utf-8`, 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*', ...vary } });
+}
