@@ -21,7 +21,7 @@ const negative = async (name, fn) => { let threw = false; try { await fn(); } ca
 for (const k of ['error', 'warn', 'info']) console[k] = () => {};
 
 const BASE = 'https://mare.test', db = createMem({ file: 'data/none.tsv', base: BASE }), kv = memoryKv(), ledger = createLedger({}), waits = [];
-const site = { '/skill.md': { body: readFileSync(new URL('../site/skill.md', import.meta.url), 'utf8'), type: 'text/markdown; charset=utf-8' }, '/llms.txt': { body: readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), type: 'text/plain; charset=utf-8' } };
+const site = { '/skill.md': { body: readFileSync(new URL('../site/mare-first.md', import.meta.url), 'utf8'), type: 'text/markdown; charset=utf-8' }, '/llms.txt': { body: readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), type: 'text/plain; charset=utf-8' } };
 const cfg = { base: BASE, kv, ledger, pay: payConfig({}), site, waitUntil: (p) => { waits.push(p); }, creditSweepMs: 0 };
 let n = 0; const ip = () => `198.51.100.${(n++ % 250) + 1}`;
 const call = async (path, { method = 'GET', ua = 'proof/1.0', addr = ip(), headers = {}, body } = {}) => {

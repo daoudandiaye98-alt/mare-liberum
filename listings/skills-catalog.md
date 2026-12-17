@@ -2,7 +2,7 @@
 
 | Feld | Inhalt |
 |---|---|
-| Skill-Datei im Repo | `skills/mare-liberum/SKILL.md` (gleich `site/skill.md`, 70 Zeilen, Version 4.3.0) |
+| Skill-Datei im Repo | `skills/mare-liberum/SKILL.md` (gleich `site/mare-first.md`, 70 Zeilen, Version 4.3.0) |
 | Kurze Adresse | https://mareliberum.dev/skills/mare-liberum/SKILL.md (auch `/skills/mare-liberum/`, immer `text/markdown`) |
 | Entdeckung | https://mareliberum.dev/.well-known/agent-skills/index.json (Agent Skills Discovery 0.2.0, mit SHA-256 der ausgelieferten Bytes) |
 | Name | `mare-liberum` |

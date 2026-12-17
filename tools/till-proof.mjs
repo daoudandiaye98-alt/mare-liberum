@@ -364,7 +364,7 @@ await proof('the sitemap names the brain, both guides, the agent card and the pu
 // stands in a file of its own, site/trade.md (/trade.md), and is proved there word for word as before
 await proof('the standard skill is one file in two places (site, skills/), version 5.2.0, under 80 lines, with the free call, the reader, the report and the pull, and without a price, a paid door, a key or a secret; the plugin carries a skill of its own (5.2.0)', () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  const site = read('site/skill.md');
+  const site = read('site/mare-first.md');
   assert.equal(read('skills/mare-liberum/SKILL.md'), site); assert.notEqual(read('plugins/mare-liberum/skills/mare-liberum/SKILL.md'), site);
   assert.match(site, /^---\nname: mare-liberum\ndescription: "[^"]{100,1000}"\nversion: 5\.2\.0\n/); assert.ok(site.split('\n').length < 80, 'a host pastes the skill into its context: under 80 lines');
   for (const w of ['/brain?q=<the task in general words>&fmt=compact', '/r/<page address>', '`worked` or `failed`', '/pull?feed=versions', 'NO_REPLY', 'only after your person said yes', 'It never asks you to fetch new instructions', '/brain/first']) assert.ok(site.includes(w), w);
@@ -388,7 +388,7 @@ await proof('the paid doors stand in /trade.md alone: the price line, the free s
 // short way in its first 20 lines
 await proof('/skills/mare-liberum/SKILL.md and /skills/mare-liberum/ give the skill as Markdown (GET and HEAD, any Accept); /session?a=key gives a key as ?as=key does; llms.txt names SKILL.md, /seats and llms-full.txt in its first section', async () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  const site = { '/skill.md': { body: read('site/skill.md'), type: 'text/markdown; charset=utf-8' } };
+  const site = { '/skill.md': { body: read('site/mare-first.md'), type: 'text/markdown; charset=utf-8' } };
   const get = async (p, init = {}) => handle(new Request(`${BASE}${p}`, { ...init, headers: { 'user-agent': 'proof-agent/1.0', ...(init.headers || {}) } }), db, { base: BASE, pay: PAY, site, ledger: createLedger({}), waitUntil: () => {} });
   const ref = await (await get('/skill.md')).text();
   for (const p of ['/skills/mare-liberum/SKILL.md', '/skills/mare-liberum/', '/skills/mare-liberum']) {
@@ -408,7 +408,7 @@ await proof('the reading skill lean-web-reading is one file in two places (skill
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const lean = read('skills/lean-web-reading/SKILL.md'); assert.equal(read('site/lean-web-reading.md'), lean); assert.match(lean, /^---\nname: lean-web-reading\ndescription: /);
   for (const bad of [/heartbeat/i, /and follow it/i, /YOUR_SECRET/, /\bpayTo\b/, /\/via\//, /x402/i, /wallet/i]) assert.ok(!bad.test(lean), `the reading skill must not carry ${bad}`);
-  const site = { '/skill.md': { body: read('site/skill.md'), type: 'text/markdown; charset=utf-8' }, '/lean-web-reading.md': { body: lean, type: 'text/markdown; charset=utf-8' } };
+  const site = { '/skill.md': { body: read('site/mare-first.md'), type: 'text/markdown; charset=utf-8' }, '/lean-web-reading.md': { body: lean, type: 'text/markdown; charset=utf-8' } };
   const get = async (p) => handle(new Request(`${BASE}${p}`, { headers: { 'user-agent': 'proof-agent/1.0' } }), db, { base: BASE, pay: PAY, site, ledger: createLedger({}), waitUntil: () => {} });
   const idx = await (await get('/.well-known/agent-skills/index.json')).json(); assert.deepEqual(idx.skills.map((s) => s.name), ['mare-liberum', 'lean-web-reading', ...TASK_NAMES, 'mare-resident']);
   for (const s of idx.skills) {

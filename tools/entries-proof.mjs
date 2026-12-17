@@ -5,6 +5,7 @@
 // run for real against a node of its own. Runs without the network: node tools/entries-proof.mjs
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, statSync, existsSync } from 'node:fs';
+import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -66,6 +67,11 @@ for (const [i, [from, to, check]] of BREAK.entries()) await proof(`control ${i +
   await assert.rejects(() => Promise.resolve().then(() => CHECKS[names[check]](M)), 'the broken leaf passed its check');
 });
 await proof('the file of the repository is the bytes of the leaf (node tools/taskskills-build.mjs)', () => assert.equal(rd('skills/mare-resident/SKILL.md'), leaf.residentSkill()));
+await proof('an installer that reads the repository finds each skill once, in its own folder: no file outside skills/ and plugins/ bears the name skill.md, in any case', () => {
+  const { readdirSync } = fs, walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name === '.git' || e.name === 'node_modules' ? [] : e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name).slice(ROOT.length)])), found = walk(ROOT).filter((f) => /(?:^|\/)skill\.md$/i.test(f));
+  assert.ok(found.length >= 12); for (const f of found) { assert.match(f, /^(?:skills\/[a-z0-9-]+|plugins\/(?:[a-z0-9-]+\/)*[a-z0-9-]+)\/SKILL\.md$/, f); if (f.startsWith('skills/')) assert.equal(/^name: (.+)$/m.exec(rd(f))[1], f.split('/')[1], f); }
+  assert.ok(rd('serve.mjs').includes("'/skill.md': page('mare-first.md'"), 'the address stays');
+});
 await proof('the standard skill says the same sentence, names its channel and sends an agent of its own to /resident', () => { const s = rd('skills/mare-liberum/SKILL.md'); assert.ok(s.includes(CALL) && s.includes('&fmt=compact&from=skill"') && s.includes('https://mareliberum.dev/resident')); assert.ok(rd('README.md').includes('https://mareliberum.dev/first') && rd('site/llms.txt').includes('https://mareliberum.dev/resident.md')); });
 
 // ---- on a node of its own, over a real socket: the command of the page, the schedule, the invitation, the way out
@@ -74,7 +80,7 @@ const { handle } = await import('../node/core.mjs'), { createMem } = await impor
 const file = join(d, 'sea.tsv'); writeFileSync(file, ''); writeFileSync(join(d, 'build.json'), JSON.stringify({ builtAt: '2026-12-15T10:00:00.000Z', entries: 0, lakes: {} }));
 let cfg, db; const urls = [];
 const server = createServer(async (q, s) => { const parts = []; for await (const c of q) parts.push(c); urls.push(q.url); const r = await handle(new Request(`${cfg.base}${q.url}`, { method: q.method, headers: { ...q.headers, 'x-forwarded-for': '192.0.2.8' }, ...(q.method === 'POST' ? { body: Buffer.concat(parts) } : {}) }), db, { ...cfg, ip: '192.0.2.8' }); s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer())); });
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${server.address().port}`; db = createMem({ file, base }); cfg = { base, kv: memoryKv(), pay: payConfig({}), ledger: createLedger({}), openMemoMs: 0, site: { '/skill.md': { body: rd('site/skill.md'), type: 'text/markdown; charset=utf-8' } } };
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${server.address().port}`; db = createMem({ file, base }); cfg = { base, kv: memoryKv(), pay: payConfig({}), ledger: createLedger({}), openMemoMs: 0, site: { '/skill.md': { body: rd('site/mare-first.md'), type: 'text/markdown; charset=utf-8' } } };
 const home = (n) => { const h = join(scratch, n); rmSync(h, { recursive: true, force: true }); return h; }, run = (cmd, h) => new Promise((ok) => { const c = spawn('sh', ['-c', cmd], { env: { PATH: process.env.PATH, HOME: h } }); let out = '', err = ''; c.stdout.on('data', (x) => { out += x; }); c.stderr.on('data', (x) => { err += x; }); c.on('close', (code) => ok({ code, out, err })); });
 const { mkdirSync } = await import('node:fs'), j = async (p, o = {}) => { const r = await fetch(base + p, { ...o, redirect: 'manual' }); const t = await r.text(); let x = null; try { x = JSON.parse(t); } catch {} return { s: r.status, t, j: x, h: r.headers }; };
 const commandOf = (md) => /```\n(node --input-type=module[\s\S]*?\nJS)\n```/.exec(md)[1], LOOK = (md) => /```\n(curl -fsS [^\n]*heartbeat\?fmt=line")\n```/.exec(md)[1];
