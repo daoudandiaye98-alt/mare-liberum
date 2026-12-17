@@ -39,6 +39,10 @@ import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
 import { createHow } from './node/how.mjs';
 import { createCrew } from './node/crew.mjs';
 import { createBridge, BRIDGE } from './node/bridge.mjs';
+import { createReceipts } from './node/receipt.mjs';
+import { SHOW } from './node/show.mjs';
+import { FIRST_SET } from './node/firstset.mjs';
+import { loadAttest } from './node/attest.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -162,6 +166,10 @@ try {
     } });
     known.then(() => ours.crew.start());
   }
+  ours.look = (p) => inner(p, SHOW.ua);
+  // (since 3.238) receipts: every five minutes the sea opens one door of its fixed set of tasks itself and signs what it saw
+  // (node/receipt.mjs). MARE_RECEIPTS=off stops the round and the receipts; "receipts" among the doors at rest pauses the round
+  if (ownDir && process.env.MARE_RECEIPTS !== 'off') { ours.receipts = createReceipts({ dir: ownDir, tasks: FIRST_SET, attest: loadAttest({ log }), base, log, rest: () => immune.atRest('receipts'), route: (q) => seaNow().route({ q }, { readOnly: true, own: true }) }); ours.receipts.start(); }
   if (ownDir && process.env.MARE_BRIDGE !== 'off') { ours.bridge = createBridge({ dir: ownDir, look: (p) => inner(p, BRIDGE.ua), crew: ours.crew, how: ours.how, immune, sea: { dump: () => seaNow().dump() }, rest: () => immune.atRest('bridge'), log, base, live: base.startsWith('https://') }); ours.bridge.start(); }
 } catch (e) { log('mare_crew', e?.message); }
 const local = (a) => a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
@@ -233,7 +241,7 @@ async function stop(sig) {
   const t = setTimeout(() => process.exit(0), 20000); t.unref?.();
   try { await disk?.save(); } catch {}
   try { projects?.flush(); } catch {}
-  try { ours.crew?.stop(); ours.bridge?.stop(); await ours.how?.save(); } catch {}
+  try { ours.crew?.stop(); ours.bridge?.stop(); ours.receipts?.stop(); await ours.how?.save(); } catch {}
   console.log(`Mare Liberum: ${sig}, closing`);
   server.close(); server.closeIdleConnections?.();
   for (let i = 0; i < 60 && open > 0; i++) await new Promise((r) => setTimeout(r, 100));

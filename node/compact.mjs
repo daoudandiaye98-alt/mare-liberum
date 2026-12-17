@@ -57,7 +57,7 @@ export function roiOf(p, b) {
     spares_tokens: { low, mid, high, modelled: true, what: 'a confirmed place for the task instead of searching the web', basis: `${b}/savings` } };
 }
 // r: the brain's own answer (node/brain.mjs, think), before its addresses are made /via/ addresses
-export function brainCompact(r, { base }) {
+export function brainCompact(r, { base, opened = null }) {
   const b = String(base || '').replace(/\/+$/, ''), q = r?.task || '';
   const full = `${b}/brain?q=${encodeURIComponent(q)}`;
   if (!q) return { what: 'the Unibrain, short: the confirmed pathways for a task and the one next step', ask: `${b}/brain?q=<your task>&fmt=compact`, full: `${b}/brain?q=<your task>` };
@@ -93,7 +93,9 @@ export function brainCompact(r, { base }) {
   const doors = (own ? [own, ...open.filter((d) => d !== own)] : open).slice(0, COMPACT.doors);
   // (since 3.236) what agents reported about the door itself stands beside it: a door without a report says nothing
   const said = (d) => (d.used && (d.used.worked || d.used.failed) ? `worked for ${d.used.worked || 0}, failed for ${d.used.failed || 0}` : '');
-  const ways = doors.map((d) => ({ ...(d.go ? { go: d.go } : { to: d.to }), site: d.site || hostOf(d.to) || undefined, title: cut(d.name, COMPACT.title) || undefined, why: cut(`${d.kind === 'api' || d.kind === 'feed' ? 'a public API' : 'a search link'}${d.returns ? ` that returns ${d.returns}` : ''}`, 140), ...(said(d) ? { reports: said(d) } : {}) }));
+  // (since 3.238) and when the sea opened this very door itself the last time, and whether it held (node/receipt.mjs)
+  const looked = (d) => { const x = opened?.(d.id); return x ? `${x.at.slice(0, 16)}Z, ${x.held ? 'it held' : `it did not hold (${x.why || 'no answer'}): take the next door if it still does not`}` : ''; };
+  const ways = doors.map((d) => ({ ...(d.go ? { go: d.go } : { to: d.to }), site: d.site || hostOf(d.to) || undefined, title: cut(d.name, COMPACT.title) || undefined, why: cut(`${d.kind === 'api' || d.kind === 'feed' ? 'a public API' : 'a search link'}${d.returns ? ` that returns ${d.returns}` : ''}`, 140), ...(said(d) ? { reports: said(d) } : {}), ...(looked(d) ? { opened_by_the_sea: looked(d) } : {}) }));
   const d0 = doors[0];
   // (since 3.213) no shelf and no exact door: only the encyclopedia is left. The sea says so, and the agent goes on to its own
   // search at once instead of walking a detour (measured: 11 of 20 ordinary tasks stood there)

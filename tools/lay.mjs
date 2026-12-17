@@ -19,7 +19,7 @@ export function layOut() {
   // the painted scenes of the pages (one painting per scene, and the stills of its short film), served the same way
   if (existsSync('site/film')) { mkdirSync('public/film', { recursive: true }); cpSync('site/film', 'public/film', { recursive: true }); }
   // the faces of the sea when it is shared or saved: preview images, icons, the web manifest
-  for (const f of ['demo.mp4', 'og.png', 'og-check.png', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.ico', 'manifest.webmanifest']) if (existsSync(`site/${f}`)) cpSync(`site/${f}`, `public/${f}`);
+  for (const f of ['demo.mp4', 'og.png', 'og-check.png', 'og-show.png', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.ico', 'manifest.webmanifest']) if (existsSync(`site/${f}`)) cpSync(`site/${f}`, `public/${f}`);
   // The source travels with the node: anyone can read it and run a mirror.
   mkdirSync('public/source', { recursive: true });
   for (const f of ['node/core.mjs', 'node/mem.mjs', 'node/flow.mjs', 'tools/build.mjs', 'tools/archive.mjs', 'engines/postgres/schema.sql', 'seeds.txt', 'seeds-ard.txt', 'store-pages.json', 'README.md', 'LICENSE']) if (existsSync(f)) cpSync(f, `public/source/${f.split('/').pop()}`);

@@ -113,10 +113,10 @@ await proof('a rating from the sea itself is not counted; an agent\'s is', async
 });
 
 console.log('the example task of every 402 reaches a token price');
-await proof('find usdc price: the finance shelf, CoinGecko first, filled with the coin', async () => {
+await proof('find usdc price: the finance shelf, the price itself first (since 3.238, node/facts.mjs), filled with the coin', async () => {
   const r = (await call(`/route?q=${enc('find usdc price')}`)).j;
-  assert.equal(r.topics[0].id, 'finance'); assert.equal(r.doors[0].id, 'coingecko'); assert.equal(r.terms, 'usdc');
-  assert.equal(decodeVia(new URL(r.doors[0].to).pathname.slice(5)).url, 'https://api.coingecko.com/api/v3/search?query=usdc');
+  assert.equal(r.topics[0].id, 'finance'); assert.equal(r.doors[0].id, 'exact-coin'); assert.equal(r.terms, 'usdc');
+  assert.equal(decodeVia(new URL(r.doors[0].to).pathname.slice(5)).url, 'https://api.coingecko.com/api/v3/simple/price?ids=usd-coin&vs_currencies=eur,usd&include_last_updated_at=true');
   for (const q of ['usdt price', 'bitcoin price', 'crypto price of solana']) assert.equal((await call(`/route?q=${enc(q)}`)).j.topics[0].id, 'finance', q);
 });
 

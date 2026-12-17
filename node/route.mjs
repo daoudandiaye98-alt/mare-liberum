@@ -5,6 +5,7 @@
 // task, in the language of the task. Every door was opened by a program before it was listed, is opened again by the
 // sea's own server in turn, and carries what agents reported after using it. A door that works rises for every agent
 // after; a door that fails sinks. This is the pathway idea at the level where it carries over: kind of task → place.
+import { coinPrice, countryFigure } from './facts.mjs';
 import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER, SEA_EXACT } from './doors.mjs';
 import { timePlaceOf, ibanIn, eolOf, repoNameOf, vatIn, geocodeOf } from './everyday.mjs';
 import { BANGS } from './bangs-data.mjs';
@@ -266,6 +267,8 @@ function fillOf(d, t, terms, base) {
   if (d.kind === 'feed' && !/\{q\}/.test(url)) return { to: url };
   let v = null, note;
   if (d.by === 'q') v = terms.terms;
+  // (since 3.238) the register of companies is asked for the name alone: "LEI Deutsche Bank" found nothing there (a receipt said so)
+  else if (d.by === 'company') v = termsOf(t, new Set(), null).terms.replace(/(?<![\p{L}])(?:lei|legal|entity|identifier|company|companies|firm|firma|unternehmen|info|information|registered|address)(?![\p{L}])/giu, ' ').replace(/\s+/g, ' ').trim() || null;
   else if (d.by === 'one') v = terms.count >= 1 && terms.count <= (d.max || 1) ? terms.terms : null;
   else if (d.by === 'place') v = terms.place || null;
   else if (d.by === 'domain') v = t.domains[0] || null;
@@ -294,7 +297,7 @@ function fillOf(d, t, terms, base) {
   const done = t.cur2 && d.by === 'cur' ? url.replace(/\{q2\}/g, t.cur2) : url.replace(/&[a-z]+=\{q2\}/, '');
   return { to: done.replace(/\{q\}/g, enc), template: url.replace(/&[a-z]+=\{q2\}/, ''), note };
 }
-const NEEDS = { one: 'a name or a short term', place: 'a place', domain: 'a domain', url: 'the address of a page', cve: 'an id such as CVE-2021-44228', cur: 'a currency code such as EUR', cc: 'a two-letter country code', ql: 'a query in the language of the service', amenity: 'a kind of place and a town, for example "pharmacy in Lyon"' };
+const NEEDS = { company: 'the name of a company', one: 'a name or a short term', place: 'a place', domain: 'a domain', url: 'the address of a page', cve: 'an id such as CVE-2021-44228', cur: 'a currency code such as EUR', cc: 'a two-letter country code', ql: 'a query in the language of the service', amenity: 'a kind of place and a town, for example "pharmacy in Lyon"' };
 const WALL = { c: 'Claude-User', g: 'ChatGPT-User', p: 'Perplexity-User' };
 
 // ---- the plan: pure, no memory. stats: id → { w, ok, no, last }, live: id → { ok, n }, brands: label → { domain, rank }
@@ -365,6 +368,8 @@ export function exactOf(t) {
   // (since 3.213) one RFC, the key rates of the ECB, and a question to the documentation of a product (node/manual.mjs): its entry
   // (since 3.216) the section of the RFC the task names or asks about, through the sea's door /rfc (node/rfcdoor.mjs)
   const rfc = RFC_NO.exec(text); if (rfc && Number(rfc[1]) > 0) { const n = Number(rfc[1]), sec = /(?:section|abschnitt|§)\s*(\d{1,3}(?:\.\d{1,3}){0,6})(?![\d.]*\d)/iu.exec(text)?.[1], words = askWords(text, n); out.push({ id: 'exact-rfc', value: `${n}${sec ? `/${sec}` : words.length ? `?q=${encodeURIComponent(text.replace(RFC_NO, ' ').replace(/\s+/g, ' ').trim().slice(0, 300))}` : ''}`, score: 15.6 }); }
+  // (since 3.238) exactly one figure: the price of a coin, or one indicator of one country (node/facts.mjs)
+  const coin = coinPrice(text), figure = coin ? null : countryFigure(text); if (coin) out.push({ id: 'exact-coin', value: coin, score: 15.8 }); if (figure) out.push({ id: 'exact-country', value: figure, score: 15.8 });
   if (ECB_RATE.test(low)) out.push({ id: 'exact-ecb-rates', value: 'DFR+MRR_FR+MLFR', score: 15.8 });
   const doc = !eol && (!t?.error || /(?<![\p{L}])(?:means?|meaning|bedeutet)(?![\p{L}])/iu.test(low)) && !(t?.urls || []).length && !(t?.domains || []).length && !out.some((x) => /^exact-(?:npm|pypi|github|rfc)$/.test(x.id)) && !leadsWithMake(text) ? docsOf(text) : null; if (doc) out.push({ id: 'sea-manual', value: encodeURIComponent(text.slice(0, 300)), score: 15.2 });
   const vat = vatIn(text); if (vat) out.push({ id: 'exact-vies', value: vat, score: 16 });
