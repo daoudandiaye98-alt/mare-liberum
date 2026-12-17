@@ -158,7 +158,10 @@ export function createBrain(h) {
       if (!ctx?.readOnly && course) api.countSave?.('plan', 1, ctx, q);
       const buying = bf.kind === 'shopping' || bf.kind === 'travel-booking' || course?.kind === 'shopping' || course?.kind === 'shop-safety';
       const area = strip({ market: buying ? `${base()}/brain/market?q=${encodeURIComponent(q)}` : undefined, plan: bf.kind !== 'general' ? `${base()}/brain/thinking?q=${encodeURIComponent(q)}` : undefined, map: `${base()}/brain/areas` });
-      return strip({ course, task: q, tag: tag || undefined, brief: misread ? undefined : brief, area, paths: paths.map((p) => view(p, q, tag)),
+      // (since 3.237) a result to look at, when a how-to fits the task well: what came out and where the way stands (node/how.mjs).
+      // Not at the app door, whose answer is agreed
+      const shown = ctx?.app ? null : h.shown?.(q);
+      return strip({ course, task: q, tag: tag || undefined, brief: misread ? undefined : brief, area, shown: shown?.length ? shown : undefined, paths: paths.map((p) => view(p, q, tag)),
         topics: routed?.topics?.length ? routed.topics : undefined, terms: doors ? routed.terms : undefined, doors: doors || undefined, web: routed?.general?.length ? routed.general : undefined, note: routed?.note,
         places: cand.length ? cand : undefined,
         how: paths.length ? 'Follow a path with its go link: the walk strengthens it. After you used the place, open worked_it or failed_it — that is how the brain learns. Lay a new path for a place that helped you: /lay?q=<task>&to=<https address>&note=<what helped>.'

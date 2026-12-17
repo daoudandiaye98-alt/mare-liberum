@@ -16,6 +16,7 @@ import { projectsAnswer, startText } from '../node/projectpages.mjs';
 import { pathOk, skillOf, signsIn, levelOf, SIGNS, ROOM } from '../node/projectcheck.mjs';
 import { houseBlueprints, houseSkills } from '../node/blueprints.mjs';
 import { parseManifest, YARD_KINDS } from '../node/yard.mjs';
+import { TEAM } from '../node/crew.mjs';
 import { createImmune } from '../node/immune.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'); let passed = 0, failed = 0;
@@ -99,7 +100,7 @@ await proof('three reports from three networks take it out of the lists; one net
 
 console.log('the shipyard');
 await proof('its blueprints lie here as projects, the base first; each one builds; seeding twice writes nothing; nobody logs in as the house', async () => {
-  const l = houseBlueprints(); assert.equal(l.length, YARD_KINDS.length + 1); for (const b of l) parseManifest(JSON.parse(b.files[0].text)); await projects.seed(l); const j = (await get(`${P}/werft/poseidon.json`)).j; assert.equal(j.house, true); assert.equal(j.kind, 'agent'); await projects.seed(l); assert.equal((await get(`${P}/werft/poseidon.json`)).j.main, j.main); assert.equal((await post(`${P}/werft/poseidon/files`, { by: 'werft', pass: 'none', files: [T('x', 'x')] })).status, 401); assert.equal((await projects.manifest('werft/poseidon')).manifest.name, 'Poseidon base'); assert.equal(await projects.manifest('lena/tidy'), null); const order = (await get(`${PROJECTS.explore}.json?kind=agent`)).j.projects.map((p) => p.project); assert.ok(order.indexOf('werft/poseidon') < order.indexOf('werft/researcher')); assert.ok(order.indexOf('lena/a1') < order.indexOf('werft/poseidon'));
+  const l = houseBlueprints(); assert.equal(l.length, YARD_KINDS.length + 1 + TEAM.length); for (const b of l) parseManifest(JSON.parse(b.files[0].text)); await projects.seed(l); const j = (await get(`${P}/werft/poseidon.json`)).j; assert.equal(j.house, true); assert.equal(j.kind, 'agent'); await projects.seed(l); assert.equal((await get(`${P}/werft/poseidon.json`)).j.main, j.main); assert.equal((await post(`${P}/werft/poseidon/files`, { by: 'werft', pass: 'none', files: [T('x', 'x')] })).status, 401); assert.equal((await projects.manifest('werft/poseidon')).manifest.name, 'Poseidon base'); assert.equal(await projects.manifest('lena/tidy'), null); const order = (await get(`${PROJECTS.explore}.json?kind=agent`)).j.projects.map((p) => p.project); assert.ok(order.indexOf('werft/poseidon') < order.indexOf('werft/researcher')); assert.ok(order.indexOf('lena/a1') < order.indexOf('werft/poseidon'));
 });
 await proof('(since 3.226) the skills of the sea lie here as well: every folder of skills/ with its files, one sentence each, nothing that stands out enough to be set apart, and an installer finds SKILL.md', async () => {
   const dir = join(ROOT, 'skills'), l = houseSkills(dir), want = readdirSync(dir).filter((n) => existsSync(join(dir, n, 'SKILL.md'))); assert.deepEqual(l.map((x) => x.name), want); assert.deepEqual(houseSkills(join(dir, 'nothing-here')), []);

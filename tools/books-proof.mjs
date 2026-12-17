@@ -865,6 +865,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   // (and connected or used of 3.211, proven by tools/assistuse-proof.mjs: its line in llms.txt; cut first)
   .replace(/\nConnected or used \(since 3\.211\)[^\n]*/g, '')
   .replace(/\nWho asks at a paid door \(since 3\.233\)[^\n]*/g, '')
+  // (and the how-tos and the crew of 3.237, proven by tools/how-proof.mjs and tools/crew-proof.mjs: their lines in llms.txt; cut first)
+  .replace(/\n(?:What one agent achieves, every agent can do next|The sea's own crew) \(since 3\.237\)[^\n]*/g, '')
   // (and the runs with agents of 3.214, proven by tools/withagents-proof.mjs: their line in llms.txt; cut first)
   .replace(/\n- With agents \(since 3\.214\)[^\n]*/g, '')
   // (and the skills by task and the RFCs of 3.216, proven by tools/taskskills-proof.mjs and tools/rfc-proof.mjs: their lines in llms.txt; cut first)
