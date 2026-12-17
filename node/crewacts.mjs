@@ -78,11 +78,17 @@ export const TOPICS = Object.freeze({
 });
 export const topicOf = (text) => { let best = null, n = 0; for (const [k, rx] of Object.entries(TOPICS)) { const c = (String(text).match(new RegExp(rx.source, 'gi')) || []).length; if (c > n) { n = c; best = k; } } return best; };
 // a SKILL.md as a how-to: what an agent can do with it, the line that adds it, what it brings along
+// many skills begin with "Use this skill whenever the user wants to …": what is left after that says what it does
+export function plainDoes(t) {
+  const s = String(t || '').trim(), m = /^use (?:this|the|when)(?: skill)?\s*(any ?time|whenever|when|if|to|for)?\s+/i.exec(s); if (!m) return s;
+  const rest = s.slice(m[0].length), wants = /^(?:the |a )?users? (?:wants?|asks?|needs?)(?: you)? to /i.exec(rest), out = wants ? rest.slice(wants[0].length) : /^(?:to|for)$/i.test(m[1] || '') ? rest : `Works whenever ${rest}`;
+  return out.length < 12 ? s : out[0].toUpperCase() + out.slice(1);
+}
 export function skillHow(text, { repo, path, files = [], stars, licence }) {
   const s = skillOf(text); if (!s) return { why: 'no name and description a reader could use' };
   const signs = signsIn('SKILL.md', text), level = levelOf(signs); if (level === 'apart' || unfit(text)) return { why: 'stands out to the watch', apart: true };
   const dir = path.replace(/\/?SKILL\.md$/i, ''), own = files.filter((f) => f !== path && (dir ? f.startsWith(`${dir}/`) : false)), scripts = own.filter((f) => /\.(py|sh|js|mjs|ts|rb|ps1|bash)$/i.test(f)).length, raw = `https://raw.githubusercontent.com/${repo}/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`;
-  const does = firstOf(s.description, 260), when = tidy(/\b(?:use (?:this )?(?:skill )?(?:when|whenever|for|to)|triggers?(?: on)?|when (?:the )?user)\b.{10,260}/i.exec(s.description)?.[0] || '', 260);
+  const does = plainDoes(firstOf(s.description, 260)), when = tidy(/\b(?:use (?:this )?(?:skill )?(?:when|whenever|for|to)|triggers?(?: on)?|when (?:the )?user)\b.{10,260}/i.exec(s.description)?.[0] || '', 260);
   return { how: { kind: 'skill', task: tidy(`${human(s.name)} skill: ${does}`, 180), title: s.name, topic: topicOf(`${human(s.name)} ${s.description}`) || 'other', words: tidy(s.description, 300),
     result: { shows: `An agent that has this skill: ${does}`, url: `https://github.com/${repo}/blob/HEAD/${path}`, facts: { words: text.split(/\s+/).length, files: own.length, scripts, ...(Number.isFinite(stars) ? { stars } : {}), reads: 'Claude, Codex, Gemini CLI, Cursor, Copilot and others that take SKILL.md' } },
     way: [{ do: 'add it', with: `npx skills add ${repo} --skill ${s.name}`, gives: 'the folder of the skill among the skills of your agent' }, { do: 'or read it once without adding it', with: raw }, ...(when ? [{ do: 'it is meant for', with: when }] : [])],
