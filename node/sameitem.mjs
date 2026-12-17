@@ -97,15 +97,16 @@ export function namedMaker({ brand = '', from = '' } = {}, offer, wordsOf) {
 }
 // Whether the offers beside a page may well be other makers' goods: the page is its maker's own shop (its address carries the
 // brand it names, Pawsonify at pawsonify.com), no offer names that maker, the name holds no number, which would tell one
-// model, and no two offers share a word the name lacks, which would be the maker they all come from. A shop that sells a known
-// model under its own name as the brand, as shops that are none often do, does not pass.
+// model, and no word the name lacks stands in half of the offers or more, at least in two, which would be the maker they all come
+// from (until 3.234 two offers were enough however many there were: two candles of eight called luxury made one maker of them). A
+// shop that sells a known model under its own name as the brand, as shops that are none often do, does not pass.
 export function likelyOthers(name, { brand = '', from = '' } = {}, offers = [], wordsOf) {
   const tight = makerOf(brand, wordsOf).replace(/ /g, '');
   if (!offers.length || tight.length < 4 || /\d/.test(String(name || '')) || !String(from || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(tight)) return false;
   if (offers.some((o) => namedMaker({ brand, from }, o, wordsOf))) return false;
   const here = new Set(wordsOf(name).map(single)), more = {};
   for (const o of offers) for (const w of new Set(wordsOf(o.title).map(single))) if (w.length > 2 && !/\d/.test(w) && !here.has(w) && !kinds.has(w) && !COLOURS.has(w) && !PEOPLE.has(w)) more[w] = (more[w] || 0) + 1;
-  return !Object.values(more).some((n) => n > 1);
+  return !Object.values(more).some((n) => n > 1 && n >= offers.length / 2);
 }
 
 // Why an offer is another item than the one named: 'own', 'pack', 'colour', 'sort', 'child', 'later', or null. `of` holds the

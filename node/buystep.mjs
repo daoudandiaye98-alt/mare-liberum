@@ -3,10 +3,10 @@
 // other page, 53 to the price check, and none to a store that anyone could count, because the store and checkout links of a buy
 // page went straight to the store with nothing to tell the sea. The price check page had its button and its beacon since 3.128;
 // the buy page had neither.
-//   step     right after the line that names the cheapest offer of the item asked for (#buy-check), one button to that offer at
+//   step     right under the first sentence of the page (since 3.234; before that under #buy-check), one button to the cheapest offer at
 //            its store: among the offers whose title names the item, in stock, with a store's own product page (never Amazon,
 //            never a checkout link) and in the currency most such offers have, the cheapest one without a caution. The choice is
-//            the one of the price check page (buyPick in node/dealpage.mjs), not a copy; the same offer the line above names
+//            the one of the price check page (buyPick in node/dealpage.mjs), not a copy; the same offer the sentence above names
 //   check    under the button the price check of that offer as a link to pass on (&as=page), and the words of the price check
 //            page: check out on the store's own page, nobody paid for this place, ask your person before you pay
 //   out      every store and checkout link of the buy page carries data-out (the store's host), data-rank (its place in the list,
@@ -24,7 +24,7 @@ import { shareLink } from './dealshare.mjs';
 export const BUY_STEP = Object.freeze({
   door: 'buy',
   check: 'Check this price first:',
-  rule: 'A buy page names one button right after its first line: the cheapest offer whose title names the item asked for, in stock, on a store\'s own product page and in the currency most such offers have, never under a caution and never a checkout link (the rule of the price check page\'s button). Its store and checkout links are counted by a beacon to POST /out with the door buy.',
+  rule: 'A buy page names one button right under its first sentence: the cheapest offer whose title names the item asked for, in stock, on a store\'s own product page and in the currency most such offers have, never under a caution and never a checkout link (the rule of the price check page\'s button). Its store and checkout links are counted by a beacon to POST /out with the door buy.',
 });
 
 // the offers of a buy page as the price check page's answer names other stores: the store, the price, the product page, in stock

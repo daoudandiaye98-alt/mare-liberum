@@ -117,7 +117,7 @@ const CALL = `GET ${BASE}/deal?url=<product page>`;
 for (const p of ['/buy', '/buy/sneakers']) {
   await proof(`${p}: the free deal check right after the heading and its first sentence, within 400 characters of text, no paid door`, async () => {
     const r = await call(p, { accept: 'text/html' }); assert.equal(r.status, 200); assert.match(r.h['content-type'], /^text\/html/);
-    const m = /<h1>([\s\S]*?)<\/h1>\s*<p>([\s\S]*?)<\/p>\s*(<p id="deal-first">[\s\S]*?<\/p>)/.exec(r.text); assert.ok(m, 'heading, first sentence, then the paragraph');
+    const m = /<h1>([\s\S]*?)<\/h1>\s*<p>([\s\S]*?)<\/p>\s*(?:<p class="buy-step">(?:(?!<\/p>)[\s\S])*<\/p>\s*)?(<p id="deal-first">[\s\S]*?<\/p>)/.exec(r.text); assert.ok(m, 'heading, first sentence, at most the button to the store, then the paragraph');
     const para = unesc(m[3]); assert.ok(para.includes(CALL), 'the free call'); assert.ok(para.includes('/deal?url='));
     assert.ok(!/x402|USDC|\/offers|\/mcp\/app|\/session|\/seat/.test(para), 'never a paid door, never the app door');
     const after = textOf(r.text.slice(r.text.indexOf('<h1>'))), at = after.indexOf(CALL); assert.ok(at >= 0 && at < 400, `the call at character ${at} from the heading on`);
@@ -147,7 +147,7 @@ if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
     ['the dive plan back before the heading of the buy pages', 'node/skin.mjs', 'const PLAN_LATE = /^\\/(?:seen|buy|deal)(?:\\/|$)/;', 'const PLAN_LATE = /^\\/(?:seen|deal)(?:\\/|$)/;'],
-    ['a buy page without the free deal check', 'node/needs.mjs', '<h1>${esc(T)}</h1><p>${esc(desc)}</p>\n${dealLine(base)}\n', '<h1>${esc(T)}</h1><p>${esc(desc)}</p>\n'],
+    ['a buy page without the free deal check', 'node/needs.mjs', '\n${button}${dealLine(base)}\n', '\n${button}'],
     ['the buy index without the free deal check', 'node/needs.mjs', '<h1>Buy by need</h1><p>${esc(desc)}</p>\n${dealLine(base)}\n', '<h1>Buy by need</h1><p>${esc(desc)}</p>\n'],
     ['the paid door in the paragraph', 'node/needs.mjs', 'too-cheap warnings, an open price record).</p>`;', 'too-cheap warnings, an open price record). More: /x402/deal.</p>`;'],
     ['the whole path in the key (the handle written down)', 'node/flow.mjs', "${parts.length > 2 && parts.slice(2).some(Boolean) ? '/*' : ''}", "${parts.length > 2 ? '/' + parts.slice(2).join('/') : ''}"],

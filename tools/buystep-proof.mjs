@@ -1,5 +1,5 @@
 // Mare Liberum · proof of the step to the store where the people are (3.133, Bauliste 51). A buy page (/buy/<need>) names one
-// button right after its first line to the cheapest offer of the item asked for, by the rule of the price check page's button,
+// button right under its first sentence to the cheapest offer of the item asked for, by the rule of the price check page's button,
 // and every store and checkout link of the page is counted by a beacon (POST /out, door buy). It proves, with a catalog and DNS
 // of its own (no network):
 //   button   the button opens the cheapest offer whose title names the item, in stock, on a store's own product page and in the
@@ -100,7 +100,7 @@ await proof('the button opens the cheapest offer that names the item, in stock, 
   assert.ok(b[1].includes('data-out="beta.buystep-proof.dev"') && b[1].includes('data-rank="5"') && b[1].includes('data-top="1"'), b[1]);
   assert.ok(!/\/cart\//.test(b[2]), 'never a checkout link');
 });
-await proof('the same offer the line above names; under the button its check to pass on and the words of the price check page', async () => {
+await proof('the same offer the line below names; under the button its check to pass on and the words of the price check page', async () => {
   const line = /<p id="buy-check">([\s\S]*?)<\/p>/.exec(page.text)?.[1] || ''; assert.ok(line.includes('Cast Iron Skillet Classic at Beta Pans, 30 USD'), line);
   const step = /<p class="buy-step">([\s\S]*?)<\/p>/.exec(page.text)[1];
   assert.ok(unesc(step).includes(`Check this price first: <a href="${BASE}/deal?url=${encodeURIComponent(BETA)}&as=page" rel="nofollow">`), step);
@@ -117,9 +117,13 @@ await proof('at the module: a caution never, a checkout link never, Amazon never
 });
 
 console.log('place');
-await proof('the button stands after the line that names the offer and before the list; the dive plan after the page', async () => {
+await proof('the button stands right under the first sentence, which names its offer, before the checks and the list; the dive plan after the page', async () => {
   const t = page.text, line = t.indexOf('<p id="buy-check">'), at = t.indexOf('<p class="buy-step">'), list = t.indexOf('<ol class="offers">'), plan = t.indexOf('<div class="plan" id="plan"');
-  assert.ok(line > 0 && at > line && list > at, `line ${line}, button ${at}, list ${list}`);
+  const deal = t.indexOf('<p id="deal-first">'), top = /<h1>[^<]*<\/h1><p>([^<]*)<\/p>\n<p class="buy-step">/.exec(t);
+  assert.ok(top, 'nothing between the sentence and the button'); assert.ok(unesc(top[1]).includes('Cast Iron Skillet Classic at Beta Pans'), top[1]);
+  assert.ok(!top[1].includes('read live') && t.includes('read live from the stores. For people and their shopping agents."') && t.includes('Offers come live from the stores'), 'the long end stays in the description and at the foot');
+  assert.ok(at > 0 && deal > at && line > deal && list > line, `button ${at}, deal check ${deal}, line ${line}, list ${list}`);
+  assert.ok(!/>https?:/.test(/<p class="buy-step">([\s\S]*?)<\/p>/.exec(t)[1]), 'the check under the button reads as words, not as an address');
   assert.ok(plan < 0 || plan > t.indexOf('</main>'), 'the plan after the page');
 });
 
@@ -188,6 +192,9 @@ if (!process.argv.includes('--no-controls')) {
     ['an item of another kind in the button', 'node/buystep.mjs', " && matchOf(need, p.title).strength === 'strong')", ')'],
     ['the button in any currency', 'node/buystep.mjs', ".filter(({ p }) => String(p.currency || '').toUpperCase() === cur)\n", ''],
     ['the dearest offer in the button', 'node/dealpage.mjs', 'return all.reduce((best, c) => (c.price < best.price ? c : best));', 'return all.reduce((best, c) => (c.price > best.price ? c : best));'],
+    ['the button under the checks again', 'node/needs.mjs', "${button}${dealLine(base)}\n${n ? buyNextHtml(next, esc) : ''}", "${dealLine(base)}\n${n ? buyNextHtml(next, esc) : ''}${button}"],
+    ['the long sentence over the button', 'node/needs.mjs', 'esc(button ? desc.replace(LIVE, \'\') : desc)', 'esc(desc)'],
+    ['the bare address under the button', 'node/needs.mjs', 'the same item at other stores, as a page to pass on</a>', '${esc(step.check)}</a>'],
     ['the button left uncounted', 'node/needs.mjs', '<a class="buy"${outMark(step.p.url, step.rank, { top: true })} href=', '<a class="buy" href='],
     ['a checkout link counted as a store page', 'node/needs.mjs', 'outMark(p.checkout, i + 1, { checkout: true })', 'outMark(p.checkout, i + 1)'],
     ['the button not linked as the list links the offer', 'node/needs.mjs', 'const l = seen(go(step.p.url, step.p)); return `<p class="buy-step">', 'const l = { href: step.p.url, rel: \'nofollow noopener\', mark: \'\' }; return `<p class="buy-step">'],

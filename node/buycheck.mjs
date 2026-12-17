@@ -14,6 +14,7 @@
 //            paid door; the same page for everyone
 // This module imports only leaves (node/decidecheck.mjs, node/bfcmadd.mjs), so node/needs.mjs may use it without a circle.
 import { checkPrice, productPage, matchOf } from './decidecheck.mjs';
+import { saysTrade, tradeStore } from './storesays.mjs';
 import { BFCM_ADD, bfcmAddOpen } from './bfcmadd.mjs';
 
 export const BUY_CHECK = Object.freeze({
@@ -37,8 +38,8 @@ export const offersChecked = (products, base) => (Array.isArray(products) ? prod
 const RENT = /\brentals?\b|\bfor rent\b/i;
 // (since 3.227) nor a store that names itself a wholesale or B2B store (the rule of the deal check, node/deal.mjs): it sells to
 // shops, so its price is no price for a person, unless the need asks for wholesale
-const TRADE = /\b(?:wholesale|b2b)\b/i;
-export const toBuy = (need, p) => (RENT.test(String(need || '')) || !RENT.test(`${p?.store || ''} ${p?.title || ''}`)) && (TRADE.test(String(need || '')) || !TRADE.test(String(p?.store || '')));
+const hostAt = (url) => { try { return new URL(url).hostname; } catch { return ''; } };
+export const toBuy = (need, p) => (RENT.test(String(need || '')) || !RENT.test(`${p?.store || ''} ${p?.title || ''}`)) && (saysTrade(need) || !tradeStore({ store: p?.store, host: hostAt(p?.url) }));
 
 // the offer the first line names: in stock, a product page, the item asked for, the cheapest in the most common currency
 export function cheapestFitting(need, products) {

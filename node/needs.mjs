@@ -53,8 +53,14 @@ function spark(h) {
 const outHost = (u) => { try { const h = new URL(String(u)).hostname.toLowerCase().replace(/^www\./, ''); return /^[a-z0-9.-]{3,120}$/.test(h) ? h : ''; } catch { return ''; } };
 const outMark = (u, rank, { top = false, checkout = false } = {}) => { const h = outHost(u); return h ? ` data-out="${esc(h)}" data-rank="${Number(rank) || 0}"${top ? ' data-top="1"' : ''}${checkout ? ' data-kind="checkout"' : ''}` : ''; };
 const dealLine = (base) => `<p id="deal-first">Before you buy one of these, check its price for free: <code>${esc(dealFirst(base).call)}</code> (the same item at other stores, too-cheap warnings, an open price record).</p>`;
+// what the description of a buy page says last; a page with a button leaves it to its foot ("Offers come live from the stores"), so that
+// the button stands on the first screen of a phone (since 3.234)
+const LIVE = ' Prices, stock and buy links read live from the stores. For people and their shopping agents.';
 // (since 3.133) step: the one button node/core.mjs chose (node/buystep.mjs), linked the way the offer is linked in the list;
 // beacon: the line that counts a click on a marked link
+// (since 3.234) the button stands right under the first sentence, before the free deal check and the line about the cheapest
+// offer: on a phone it stood at 1,257 pixels, under two paragraphs, though the sentence above already names its offer. The link to
+// the price check under it reads as words; the bare address took five lines there
 // (since 3.155) line: the dated first sentence node/core.mjs made (node/buyline.mjs): it opens the first paragraph, the meta and
 // og descriptions, the title and the ItemList, and a WebPage in the JSON-LD carries the time the catalog was read
 export function buyPage({ need, slug, products, stores, country, base, at, decision, history = [], next = null, cm = null, cmMark = '', cmRule = '', step = null, beacon = '', line = null }) {
@@ -67,7 +73,7 @@ export function buyPage({ need, slug, products, stores, country, base, at, decis
   // (since 3.223) "from" is the lowest price in the currency of the dated sentence, else of the first offer: one offer in Canadian
   // dollars on top had the page say "from CA$1,249" over offers from $54.99
   const T = title(need), cur = String(line?.pick?.currency || products[0]?.currency || '').toUpperCase(), cheapest = products.filter((p) => String(p.currency || '').toUpperCase() === cur).reduce((a, b) => (a && a.price <= b.price ? a : b), null);
-  const desc = (line?.line ? `${line.line} ` : '') + (n ? `${T}: ${n} live offers from ${shops} independent stores${cheapest ? `, from ${fmt(cheapest)}` : ''}. Prices, stock and buy links read live from the stores. For people and their shopping agents.`
+  const desc = (line?.line ? `${line.line} ` : '') + (n ? `${T}: ${n} live offers from ${shops} independent stores${cheapest ? `, from ${fmt(cheapest)}` : ''}.${LIVE}`
     : `${T} in Mare Liberum, the open sea for shopping agents. Call your need and get stores, products and routes that worked.`);
   const askUrl = `${base}/ask?${new URLSearchParams({ need, kind: 'merchant', ...(country ? { region: country } : {}) })}`;
   const items = products.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Product', name: p.title, ...(p.url ? { url: p.url } : {}),
@@ -80,12 +86,12 @@ export function buyPage({ need, slug, products, stores, country, base, at, decis
   const robots = n < 3 || country || !needOf(slug) ? '<meta name="robots" content="noindex,follow">' : '';
   const rel = related(need);
   const placeOf = (u) => { const i = u ? products.findIndex((p) => p.url === u) : -1; return i + 1; };
-  const button = step?.p?.url ? (() => { const l = seen(go(step.p.url, step.p)); return `<p class="buy-step"><a class="buy"${outMark(step.p.url, step.rank, { top: true })} href="${esc(l.href)}" rel="${l.rel}" aria-label="${esc(step.label)}">Open at ${esc(step.store)} – ${esc(fmt(step))}</a>${l.mark}<br><small>${esc(step.under)}</small>${step.check ? `<br><small>${esc(step.checkWords)} <a href="${esc(step.check)}" rel="nofollow">${esc(step.check)}</a></small>` : ''}<br><small>${esc(step.agent)}</small></p>\n`; })() : '';
+  const button = step?.p?.url ? (() => { const l = seen(go(step.p.url, step.p)); return `<p class="buy-step"><a class="buy"${outMark(step.p.url, step.rank, { top: true })} href="${esc(l.href)}" rel="${l.rel}" aria-label="${esc(step.label)}">Open at ${esc(step.store)} – ${esc(fmt(step))}</a>${l.mark}<br><small>${esc(step.under)}</small>${step.check ? `<br><small>${esc(step.checkWords)} <a href="${esc(step.check)}" rel="nofollow">the same item at other stores, as a page to pass on</a></small>` : ''}<br><small>${esc(step.agent)}</small></p>\n`; })() : '';
   return `${head(line?.title || `${T}: ${n ? `${n} live offers` : 'buy online'} | Mare Liberum`, desc, canon, `${robots}${line?.line ? `<meta property="og:description" content="${esc(line.line)}">` : ''}<link rel="alternate" type="application/json" href="${esc(`${canon}.json`)}">${ld(list)}${ld(crumbs)}${page ? ld(page) : ''}`)}
 <body><main><p><a href="/">Mare Liberum</a> · <a href="/buy">Buy</a>${groupOf(need) ? ` · ${esc(groupOf(need))}` : ''}</p>
-<h1>${esc(T)}</h1><p>${esc(desc)}</p>
-${dealLine(base)}
-${n ? buyNextHtml(next, esc) : ''}${button}<p><small>Prices for: ${['', ...COUNTRIES].map((c) => c === (country || '') ? `<b>${c || 'any'}</b>` : `<a href="/buy/${slug}${c ? `?country=${c}` : ''}">${c || 'any'}</a>`).join(' · ')} · read ${esc(at)}</small></p>
+<h1>${esc(T)}</h1><p>${esc(button ? desc.replace(LIVE, '') : desc)}</p>
+${button}${dealLine(base)}
+${n ? buyNextHtml(next, esc) : ''}<p><small>Prices for: ${['', ...COUNTRIES].map((c) => c === (country || '') ? `<b>${c || 'any'}</b>` : `<a href="/buy/${slug}${c ? `?country=${c}` : ''}">${c || 'any'}</a>`).join(' · ')} · read ${esc(at)}</small></p>
 ${decision?.pick ? `<p class="pick"><b>The machine pick:</b> ${decision.pick.url ? (() => { const l = seen(go(decision.pick.url, decision.pick)); return `<a${outMark(decision.pick.url, placeOf(decision.pick.url))} href="${esc(l.href)}" rel="${l.rel}">${esc(decision.pick.title)}</a>${l.mark}`; })() : esc(decision.pick.title)} · ${esc(fmt(decision.pick))} · ${esc(decision.pick.store)}<br><small>${esc(decision.why.join(' · '))}. Same rule for every page: relevance, rating, price, traces of agents. Agents: <a href="/decide?need=${encodeURIComponent(need)}">/decide</a></small>${decision.pick.checked ? `<br><small>✓ Checked before paying by ${esc(decision.pick.checked.by)} (${esc(String(decision.pick.checked.at || '').slice(0, 16).replace('T', ' '))} UTC): ${esc(decision.pick.checked.verdict)}${decision.pick.checked.risk != null ? `, risk ${esc(decision.pick.checked.risk)}` : ''}</small>` : ''}</p>` : ''}
 ${history.length > 1 ? (() => { const v = history.filter((x) => x.currency === history[history.length - 1].currency); const lo = Math.min(...v.map((x) => x.price)), hi = Math.max(...v.map((x) => x.price)); return `<p class="pick"><b>On the current:</b> the sea asked the stores ${history.length} times since ${esc(String(history[0].t).slice(0, 10))}. Price of the pick between ${esc(lo)} and ${esc(hi)} ${esc(v[0]?.currency || '')}.<br>${spark(history)}<br><small><a href="/current">The current</a> · <a href="/history/${esc(slug)}">data</a></small></p>`; })() : ''}
 ${n ? `<ol class="offers">${products.map((p, i) => `<li><div class="t">${p.url ? (() => { const l = seen(go(p.url, p)); return `<a${outMark(p.url, i + 1)} href="${esc(l.href)}" rel="${l.rel}">${esc(p.title)}</a>${l.mark}`; })() : esc(p.title)}</div><div class="pr">${esc(fmt(p))}</div>

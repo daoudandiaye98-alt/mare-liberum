@@ -20,7 +20,7 @@ import { packTarget } from './pack.mjs';
 import { AMAZON_PAGE } from './amazonpage.mjs';
 import { storeRisk, labelOf, makerOf as knownMaker } from './storerisk.mjs';
 import { plainName, makerOf, namesMaker } from './plainname.mjs';
-import { saysUsed, abroadFor, buyerOf, importLine } from './storesays.mjs';
+import { saysUsed, tradeStore, abroadFor, buyerOf, importLine } from './storesays.mjs';
 import { anotherItem, likelyOthers } from './sameitem.mjs';
 
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
@@ -69,8 +69,6 @@ const lettered = (t) => /(?:\d|\b[IVX]{2,})\s+S\b/.test(String(t || ''));
 // what stands there is often a line of praise (Ferrero Rocher Moments 58g – Indian Chocolate Treats)
 const PLAIN = new Set('black white grey gray red blue green pink brown beige navy silver gold purple yellow orange cream ivory small medium large xs sm md lg xl xxl one size unisex men mens women womens kids'.split(' '));
 const sortOf = (name) => { const p = String(name || '').split(/\s+[-–—|]\s+/); if (p.length < 2) return []; const w = numbered(p.at(-1)); return w.length <= 3 ? w.filter((x) => !PLAIN.has(x)) : []; };
-// (since 3.218) a store that names itself a wholesale or B2B store sells to shops: its price is no price for a person
-const TRADE = /\b(?:wholesale|b2b)\b/i;
 // how far a title is the product of this name (0 to 1): the share of the name's words the title carries, a little less for
 // every word the title adds; every word of the name with a digit in it (a model number, a size) must be there, and a title
 // that adds an accessory word the name lacks is something for the product, not the product; another volume, another model word
@@ -183,7 +181,7 @@ const inStockWord = (a) => (a == null ? null : /out|sold|unavailable|discontinue
 
 export const DEAL_RULES = Object.freeze([
   'The page\'s price, list price and stock are what its own structured data states (schema.org Product, Shopify\'s product data); nothing is guessed, and a list price is the seller\'s own claim, not a market price.',
-  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, a refurbished or used one (by its title, or by the name or address of its store), a title that ends as a part such as a filter or a battery, and accessories do not count; nor does a title without the word the maker calls the item by (Sunset, Haven) unless it names the maker, one that counts several pieces for a single one, names another colour, is in a child's size only one of the two states, or counts up a word the name does not count (Supernova Rise 3 for Supernova Rise)), it is in stock and in the same currency; one offer per store, the cheapest, and one shop under several addresses counts once. Stores that call themselves wholesale or B2B are left out. A name made only of words for a kind of product (Jump Rope, Soy Candle) tells no product from another: for a page with such a name an offer counts only when its title or store also names the page's maker.`,
+  `Other offers come live from the Shopify Global Catalog (Shopify merchants; marketplaces outside it are not compared). An offer counts as the same item when its title carries the product's name (likeness of at least ${DEAL.match}; every word of the name with a digit, such as a model number, must be there, and so must every word of a name of at most four words; another volume, a number after another word (Cloud III, Cloud Stinger 3), another model word such as Pro or Mini, a later version such as V2, a set for a single piece, another sort after the name's last separator, a refurbished or used one (by its title, or by the name or address of its store), a title that ends as a part such as a filter or a battery, and accessories do not count; nor does a title without the word the maker calls the item by (Sunset, Haven) unless it names the maker, one that counts several pieces for a single one, names another colour, is in a child's size only one of the two states, or counts up a word the name does not count (Supernova Rise 3 for Supernova Rise)), it is in stock and in the same currency; one offer per store, the cheapest, and one shop under several addresses counts once. Stores that call themselves wholesale or B2B, in their name or their address, are left out. A name made only of words for a kind of product (Jump Rope, Soy Candle) tells no product from another: for a page with such a name an offer counts only when its title or store also names the page's maker.`,
   `Seen: the prices the page showed when agents checked it through the sea, newest first, at most ${DEAL.seen.max}, kept ${DEAL.seen.keepDays} days.`,
   `Mare Liberum vouches for no store. An offer ${DEAL.caution} % or more below the median of the offers found (the page's price among them) is marked with a caution: prices that far below the others often come from resellers or fake shops. Such an offer carries no checkout link and is never cheapest nor the step to buy; the lowest of them stands apart as cheapest_with_caution. With only two prices in all there is no median: an offer ${DEAL.lone} % or more below the other one carries the caution too, and a page with no other offer than that is not compared, nor is a page that far below the only other offer. From ${DEAL.caution} % on, short of that, the offer stays and the answer says that no third price tells which of the two is usual. The same title at the same price in ${DEAL.alike} stores or more is also counted once, so that a chain of shops with one offer cannot become the median itself.`,
   'The catalog is asked for offers in one country: the one the caller names (?country=GB), else the country of the currency; for euros the country of the page\'s domain or of the store, else Germany. compared_for names it.',
@@ -207,7 +205,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   const plainly = plainName(name, wordsOf, PLAIN), maker = plainly && product ? makerOf(product.brand, wordsOf) : '';
   const rows = listed
     .filter((o) => !plainly || !product || namesMaker(maker, o, wordsOf))
-    .filter((o) => Number.isFinite(o.price) && o.price > 0 && o.currency && o.in_stock && o.match >= DEAL.match && !TRADE.test(String(o.store || '')) && (!here || o.host !== here));
+    .filter((o) => Number.isFinite(o.price) && o.price > 0 && o.currency && o.in_stock && o.match >= DEAL.match && !tradeStore(o) && (!here || o.host !== here));
   // the currency compared in: the page's own, else (since 3.227) the one asked for when an offer names it, else the one most offers name
   const count = {}; for (const o of rows) count[o.currency] = (count[o.currency] || 0) + 1;
   const want = cur || (asked && count[asked] ? asked : null) || Object.entries(count).sort((x, y) => y[1] - x[1])[0]?.[0] || null;
@@ -319,7 +317,7 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
   if (toll) said(toll);
   // (since 3.221) nothing the same was found, but a refurbished one or a part of it was: said with its price, never as the item
   if (!same.length) for (const [why, says] of ASIDE) {
-    const o = listed.filter((x) => Number.isFinite(x.price) && x.price > 0 && x.currency && x.in_stock && (!want || x.currency === want) && !TRADE.test(String(x.store || '')) && (!here || x.host !== here) && asideOf(name, x.title, { store: x.store, host: x.host, from: here }) === why && near(name, x.title) >= DEAL.match).sort((x, y) => x.price - y.price)[0];
+    const o = listed.filter((x) => Number.isFinite(x.price) && x.price > 0 && x.currency && x.in_stock && (!want || x.currency === want) && !tradeStore(x) && (!here || x.host !== here) && asideOf(name, x.title, { store: x.store, host: x.host, from: here }) === why && near(name, x.title) >= DEAL.match).sort((x, y) => x.price - y.price)[0];
     if (o) said(`${says}: ${money(o.price, o.currency)} at ${o.store}.`);
   }
   if (doubt) {
