@@ -9,7 +9,7 @@
 import { esc } from './pages.mjs';
 import { COSTS } from './open.mjs';
 import { BUTTON_DE, BUTTON_EN } from './legal.mjs';
-import { RING_JS, SHOW_JS, SHOW_CSS } from './showstage.mjs';
+import { RING_JS, RING_GL, SHOW_JS, SHOW_CSS } from './showstage.mjs';
 
 export const SHOW = Object.freeze({ path: '/show', de: '/de/show', ua: 'MareLiberum-show/1.0', keepMs: 45_000, oldMs: 600_000, events: 14 });
 const trim = (b) => String(b || 'https://mareliberum.dev').replace(/\/+$/, '');
@@ -115,7 +115,7 @@ export function showPage(base, d, lang = 'en') {
 </main>
 <footer id="foot"><p><a href="${(de ? BUTTON_DE : BUTTON_EN).withdraw}"><strong>${de ? 'Vertrag widerrufen' : 'Withdraw from contract'}</strong></a><a href="${(de ? BUTTON_DE : BUTTON_EN).cancel}"><strong>${de ? 'Verträge hier kündigen' : 'Cancel contracts here'}</strong></a></p><a href="/show.json">show.json</a><a href="/show.md">show.md</a><a href="/open">${de ? 'Alle Zahlen' : 'All numbers'}</a><a href="/impressum">Impressum</a><a href="${de ? '/de/datenschutz' : '/privacy'}">${de ? 'Datenschutz' : 'Privacy'}</a></footer>
 <div class="reel" id="reel" hidden><i></i><button type="button" id="stop">${esc(w.stop)}</button></div>
-<script type="application/json" id="boot">${JSON.stringify(boot).replace(/</g, '\\u003c')}</script><script>${RING_JS}
+<script type="application/json" id="boot">${JSON.stringify(boot).replace(/</g, '\\u003c')}</script><script>${RING_JS}${RING_GL}
 ${SHOW_JS}</script></body></html>`;
 }
 
