@@ -5537,8 +5537,8 @@ async function handleOne(req, db, cfg = {}) {
     if ((path === ADOPTION.path || path === ADOPTION.data || path === '/activity.json' || path === '/live') && (req.method === 'GET' || req.method === 'HEAD')) {
       if (path === '/live') return new Response(null, { status: 308, headers: { location: `${base}${ADOPTION.path}`, 'cache-control': 'public, max-age=3600', ...CORS } });
       const d = await memoOf(sea, 'adoption', async () => {
-        const [v, book, ins, ab, val] = await Promise.all([openOf({ sea, ledger: ledgerOf(cfg), version: VERSION, base, tools: [...TOOL_NAMES] }), adoptionOf(db, cfg).read(), installsOf(db, cfg).report().catch(() => null), aboardOf(db, cfg).stats().catch(() => null), sea.ecoPulse?.().catch(() => null)]);
-        return { d: adoptionDoc({ base, version: VERSION, at: v.at, book, open: v, installs: ins, aboard: ab, residents: { on_a_schedule_24h: val?.activeResidents24h ?? null } }), saved: v.savings ? { since: v.savings.since, measured: v.savings.all.measured } : null };
+        const [v, book, ins, ab, val, cds] = await Promise.all([openOf({ sea, ledger: ledgerOf(cfg), version: VERSION, base, tools: [...TOOL_NAMES] }), adoptionOf(db, cfg).read(), installsOf(db, cfg).report().catch(() => null), aboardOf(db, cfg).stats().catch(() => null), sea.ecoPulse?.().catch(() => null), cardsOf(db, cfg).stats().catch(() => null)]);
+        return { d: adoptionDoc({ cards: cds, base, version: VERSION, at: v.at, book, open: v, installs: ins, aboard: ab, residents: { on_a_schedule_24h: val?.activeResidents24h ?? null } }), saved: v.savings ? { since: v.savings.since, measured: v.savings.all.measured } : null };
       }, cfg.openMemoMs ?? OPEN.memoMs);
       return path === ADOPTION.path && wantsHtml() ? html(activityPage(base, d.d, d.saved), 60) : ajson(d.d, 200, { 'cache-control': 'public, max-age=60, s-maxage=60', vary: 'accept', 'x-robots-tag': 'noindex', ...CORS });
     }
