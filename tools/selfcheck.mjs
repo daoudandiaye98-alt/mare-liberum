@@ -135,13 +135,13 @@ for (const s of sold()) {
     if (s.kind === 'fee' && !LIVE) { const n = await call('/api/broker/need', { method: 'POST', headers: B(await newKey()), body: { task: 'the self-check hands a task on' } }); NEED = n.j?.need?.id; }
     if (s.kind === 'share') SHARE = await shareTarget();
     if (s.kind === 'share') { const no = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: s.id, method: 'x402', business: true, target: 'example.com' } }); assert.equal(no.status, 400, `a domain is no recommendation: ${no.status} ${no.text.slice(0, 160)}`); }
-    const target = s.kind === 'share' ? SHARE?.target : s.kind === 'fee' ? NEED || 'n_000000000000' : LIVE ? 'example.com' : host, price = s.kind === 'share' && SHARE ? µ(SHARE.usd) : expected(s);
-    const body = { sku: s.id, method: 'x402', business: true, ...(s.needs?.target && target ? { target } : {}) };
+    const target = s.kind === 'share' ? SHARE?.target : s.kind === 'fee' ? NEED || 'n_000000000000' : s.kind === 'pull' ? 'selfcheck-pull-contract' : LIVE ? 'example.com' : host, price = s.kind === 'share' && SHARE ? µ(SHARE.usd) : expected(s);
+    const body = { sku: s.id, method: 'x402', business: true, ...(s.needs?.target && target ? { target } : {}), ...(s.kind === 'pull' ? { role: 'customer' } : {}) };
     const ask = await call('/api/buy', { method: 'POST', headers: B(k), body }); answers(ask, 'the ask');
     assert.equal(ask.status, 402, `the ask: ${ask.status} ${ask.text.slice(0, 160)}`); assert.equal(amountOf(ask), price, `the price asked: ${amountOf(ask)} µUSDC, not ${price}`);
     if (LIVE) return;
     const got = await call('/api/buy', { method: 'POST', headers: { ...B(k), ...pay(price) }, body }); answers(got, 'the purchase');
-    assert.equal(got.status, 201, `the purchase: ${got.status} ${got.text.slice(0, 200)}`); assert.ok(got.j.order_id && got.j.receipt_url && got.j.credited, 'order_id, credited and receipt_url');
+    assert.equal(got.status, 201, `the purchase: ${got.status} ${got.text.slice(0, 200)}`); assert.ok(got.j.order_id && got.j.receipt_url && (s.kind === 'pull' ? got.j.plan?.state === 'active' : got.j.credited), s.kind === 'pull' ? 'order_id, an active plan and receipt_url' : 'order_id, credited and receipt_url');
     const rc = await call(got.j.receipt_url.slice(BASE.length)); assert.equal(rc.status, 200, `the receipt: ${rc.status}`); assert.ok(rc.text.includes(got.j.order_id), 'the receipt names the order');
   });
 }

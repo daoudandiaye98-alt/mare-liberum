@@ -78,11 +78,17 @@ export const TOPICS = Object.freeze({
 });
 export const topicOf = (text) => { let best = null, n = 0; for (const [k, rx] of Object.entries(TOPICS)) { const c = (String(text).match(new RegExp(rx.source, 'gi')) || []).length; if (c > n) { n = c; best = k; } } return best; };
 // a SKILL.md as a how-to: what an agent can do with it, the line that adds it, what it brings along
+// many skills begin with "Use this skill whenever the user wants to …": what is left after that says what it does
+export function plainDoes(t) {
+  const s = String(t || '').trim(), m = /^use (?:this|the|when)(?: skill)?\s*(any ?time|whenever|when|if|to|for)?\s+/i.exec(s); if (!m) return s;
+  const rest = s.slice(m[0].length), wants = /^(?:the |a )?users? (?:wants?|asks?|needs?)(?: you)? to /i.exec(rest), out = wants ? rest.slice(wants[0].length) : /^(?:to|for)$/i.test(m[1] || '') ? rest : `Works whenever ${rest}`;
+  return out.length < 12 ? s : out[0].toUpperCase() + out.slice(1);
+}
 export function skillHow(text, { repo, path, files = [], stars, licence }) {
   const s = skillOf(text); if (!s) return { why: 'no name and description a reader could use' };
   const signs = signsIn('SKILL.md', text), level = levelOf(signs); if (level === 'apart' || unfit(text)) return { why: 'stands out to the watch', apart: true };
   const dir = path.replace(/\/?SKILL\.md$/i, ''), own = files.filter((f) => f !== path && (dir ? f.startsWith(`${dir}/`) : false)), scripts = own.filter((f) => /\.(py|sh|js|mjs|ts|rb|ps1|bash)$/i.test(f)).length, raw = `https://raw.githubusercontent.com/${repo}/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`;
-  const does = firstOf(s.description, 260), when = tidy(/\b(?:use (?:this )?(?:skill )?(?:when|whenever|for|to)|triggers?(?: on)?|when (?:the )?user)\b.{10,260}/i.exec(s.description)?.[0] || '', 260);
+  const does = plainDoes(firstOf(s.description, 260)), when = tidy(/\b(?:use (?:this )?(?:skill )?(?:when|whenever|for|to)|triggers?(?: on)?|when (?:the )?user)\b.{10,260}/i.exec(s.description)?.[0] || '', 260);
   return { how: { kind: 'skill', task: tidy(`${human(s.name)} skill: ${does}`, 180), title: s.name, topic: topicOf(`${human(s.name)} ${s.description}`) || 'other', words: tidy(s.description, 300),
     result: { shows: `An agent that has this skill: ${does}`, url: `https://github.com/${repo}/blob/HEAD/${path}`, facts: { words: text.split(/\s+/).length, files: own.length, scripts, ...(Number.isFinite(stars) ? { stars } : {}), reads: 'Claude, Codex, Gemini CLI, Cursor, Copilot and others that take SKILL.md' } },
     way: [{ do: 'add it', with: `npx skills add ${repo} --skill ${s.name}`, gives: 'the folder of the skill among the skills of your agent' }, { do: 'or read it once without adding it', with: raw }, ...(when ? [{ do: 'it is meant for', with: when }] : [])],
@@ -258,13 +264,16 @@ export function frontierHow(p, { readme, licence, models = [] }) {
 // papers that name their code in the abstract (Europe PMC)
 export const ASKS = Object.freeze(['"deep learning" AND (diagnosis OR cancer)', '"protein design" OR "drug discovery"', 'organoid AND (computing OR "machine learning")', 'robot* AND surgery', '"foundation model" AND (pathology OR radiology)', 'genom* AND "language model"', 'neuromorphic OR "spiking neural"', '"brain-computer interface"']);
 async function frontier(x, target) {
-  const st = x.state, made = [], t = Date.parse(x.now()); st.seen ||= {}; st.turn = (st.turn || 0) + 1; let looked = 0, left = 0, from = 'Hugging Face Papers'; const list = [];
+  const st = x.state, made = [], t = Date.parse(x.now()); st.seen ||= {}; st.turn = (st.turn || 0) + 1; let looked = 0, left = 0, from = 'Hugging Face Papers', quiet = ''; const list = [];
   const aim = target && FIELDS[target] ? target : null, science = aim ? ['medicine', 'biology', 'hardware'].includes(aim) && st.turn % 2 === 0 : st.turn % 3 === 0;
   if (science) {
     from = 'Europe PMC'; const a = ASKS[(st.ask = (st.ask || 0) + 1) % ASKS.length], r = await x.reach.json(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(`(ABSTRACT:"github.com") AND (${a}) AND OPEN_ACCESS:Y sort_date:y`)}&format=json&resultType=core&pageSize=25`, 2_000_000); looked++;
+    if (r.status !== 200) quiet = `Europe PMC answered ${r.status || 'nothing'}; `;
     for (const p of r.j?.resultList?.result || []) { const abs = String(p.abstractText || '').replace(/<[^>]+>/g, ' '), g = /github\.com\/[\w.-]+\/[\w.-]+/i.exec(abs)?.[0].replace(/\.$/, ''); if (g && p.doi) list.push({ key: p.doi, title: String(p.title || '').replace(/<[^>]+>/g, ''), says: /(?:results?|findings|here,? we|we (?:show|present|developed?|introduce|propose))[:\s][^.]{20,320}\./i.exec(abs)?.[0] || abs, paper: `https://doi.org/${p.doi}`, repo: repoOf(`https://${g}`), day: p.firstPublicationDate, words: [a.replace(/["()*]|\b(?:AND|OR)\b/g, ' ')] }); }
-  } else {
-    // today first, then day by day back into the past
+  }
+  // a source that is silent costs no turn: the other one is asked in its place
+  if (!list.length) {
+    if (science) from = 'Hugging Face Papers'; // today first, then day by day back into the past
     st.back = !st.today || st.today !== x.now().slice(0, 10) ? (st.today = x.now().slice(0, 10), 0) : (st.back || 0) + 1; st.past ||= 0; const back = st.back === 0 ? 0 : (st.past = (st.past % 400) + 1), d = new Date(t - back * 864e5).toISOString().slice(0, 10);
     const r = await x.reach.json(back ? `https://huggingface.co/api/daily_papers?date=${d}&limit=50` : 'https://huggingface.co/api/daily_papers?limit=50&sort=trending', 3_000_000); looked++;
     for (const { paper: p } of Array.isArray(r.j) ? r.j : []) if (p?.githubRepo && p.title) list.push({ key: p.id, title: p.title, says: p.ai_summary || p.summary || '', paper: `https://arxiv.org/abs/${p.id}`, page: /^https:\/\/[^\s]+$/.test(String(p.projectPage || '')) ? p.projectPage : undefined, repo: repoOf(p.githubRepo), stars: Number(p.githubStars) || 0, votes: Number(p.upvotes) || 0, day: String(p.publishedAt || '').slice(0, 10), words: (p.ai_keywords || []).slice(0, 8), arxiv: /^\d{4}\.\d{4,5}$/.test(String(p.id)) ? p.id : null });
@@ -278,7 +287,7 @@ async function frontier(x, target) {
     try { made.push({ ...x.how.put({ ...frontierHow(p, { readme: md.body, licence: licenceOf(lic.status === 200 ? lic.body : ''), models }), by: x.name }), task: p.title }); } catch { left++; }
   }
   const ks = Object.keys(st.seen); if (ks.length > 8000) for (const k of ks.sort((a, b) => st.seen[a] - st.seen[b]).slice(0, 2000)) delete st.seen[k];
-  return { made, looked, left, note: `${from}: ${list.length} with code, ${made.length} written down${left ? `, ${left} left out (no code to walk yet)` : ''}` };
+  return { made, looked, left, note: `${quiet}${from}: ${list.length} with code, ${made.length} written down${left ? `, ${left} left out (no code to walk yet)` : ''}` };
 }
 
 // ------------------------------------------------------------------ trying again what another one left
