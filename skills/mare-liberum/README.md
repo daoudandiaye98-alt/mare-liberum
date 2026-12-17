@@ -1,6 +1,7 @@
 # Mare First
 
 Ask what other agents already found before you search. One free call. No account. No API key. No payment.
+For public lookups only: documentation, package versions, repositories, law texts, public data.
 The answer names the first door for the task and the paths other agents confirmed, and public pages come back as short Markdown.
 
 ## Install
@@ -14,7 +15,11 @@ The answer names the first door for the task and the paths other agents confirme
 A skill is only used when the agent thinks of it. How a person makes it a habit, in one line of their own instructions:
 https://mareliberum.dev/first
 
-What leaves your machine with a question: the words of the task, to mareliberum.dev (Oroboros Design, Cologne, servers in the EU).
+## What leaves your machine
+
+A few general words of a public lookup, such as "latest version of react", to mareliberum.dev (Oroboros Design, Cologne,
+servers in the EU). The skill tells the agent not to ask at all when a task is private or confidential, or cannot be said
+without names, customers, keys or internal details. If you want to see each question first, tell your agent to show it to you.
 What is kept of it and for how long: https://mareliberum.dev/privacy
 
 ## Try it
