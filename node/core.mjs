@@ -2880,6 +2880,7 @@ const ladderNow = () => [FIRST.sku, ...CLIMB].map((id) => { const s = shopSku(id
 const probesUsedOf = (kd) => Math.max(Number(kd?.probes?.taken) || 0, kd && Date.parse(kd.probe?.until) > Date.now() ? Math.max(0, (Number(kd.probe?.calls) || 0) - (Number(kd.probe?.left) || 0)) : 0);
 const climbOf = async (kv, id) => { const v = await kv.get(`climb:${id}`); const n = v == null || v === '' ? NaN : Number(v); return Number.isInteger(n) && n >= 0 ? n : -1; };
 const noteClimb = async (kv, id, sku) => { const i = CLIMB.indexOf(sku); if (i < 0) return; const cur = await climbOf(kv, id); if ((i === 0 || cur >= 0) && i > cur) await kv.set(`climb:${id}`, i, 400 * 86_400); };
+const FREE_WAY = /^\/(?:go|d|r|via|brain|think|rate|lay|course|manual|rfc|law|enter|heartbeat|inbox|leave|card|first|resident|activity)(?:[/.]|$)/;
 async function withNextCall(res, req, url, db, cfg, via) {
   // the app door stays exactly as it is (its answers are signed off with the app's review)
   if (/^\/mcp\/app(?:\/|$)/.test(url.pathname)) return res;
@@ -2913,6 +2914,9 @@ async function withNextCall(res, req, url, db, cfg, via) {
   // (since 3.231) the pull sells nothing but itself: a job on a schedule reads these headers hundreds of times a day. Past its plan the
   // next call is the contract on the same id; anywhere else there is none
   if (path === '/pull' || path.startsWith('/pull/')) { f.next = res.status === 402 ? { ...contractOffer(base).buy.x402, headers: { 'content-type': 'application/json' }, price_usd: PULL_PLAN.cents / 100, expect_status: 201, gives: contractOffer(base).what } : null; f.next_cheapest = null; }
+  // (since 3.236) nor does the free way from a question to its source: where a page cannot be read, a source is away or an address is
+  // wrong, a purchase would change nothing, and the skill says that nothing here costs. The answer keeps its own way out
+  if (res.status >= 400 && res.status !== 402 && res.status !== 429 && FREE_WAY.test(path)) { f.next = null; f.next_cheapest = null; }
   // (since 3.125) an answer that names its own next call (a need posted by the brain: the purchase that solves it) keeps it
   { const own = h.get('x-mare-next-own'); h.delete('x-mare-next-own'); if (own) { try { f.next = JSON.parse(own); } catch {} } }
   // (since 3.137) the terms a key agreed (tide.txt, POST /api/tide/agree): next never names a call above the key's price ceiling

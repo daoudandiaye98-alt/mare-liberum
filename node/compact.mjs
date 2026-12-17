@@ -68,14 +68,23 @@ export function brainCompact(r, { base }) {
   const kf = (p) => (Array.isArray(p.known_failures) && p.known_failures.length ? p.known_failures.map((k) => ({ class: k.class, share: k.share })) : undefined);
   // (since 3.201) read first: the same walk, the page read lean through the reader (Markdown) instead of raw HTML; go stays
   // for a person or a browser
-  const paths = pick.map((p) => ({ read: `${b}/go/${p.id}?read=1`, go: `${b}/go/${p.id}`, site: hostOf(p.to) || undefined, title: cut(p.title || p.task, COMPACT.title) || undefined, why: reasonOf(p), ...(kf(p) ? { known_failures: kf(p) } : {}) }));
+  // (since 3.236) a path that leads to a public API (kind door) is opened as it is: the reader would ask the robots.txt of the site,
+  // and Wikipedia's keeps readers off its search API (measured on 17 December 2026: a 403 as the first answer)
+  const api = (p) => p?.kind === 'door' || /^https?:\/\/(?:api\.|[^/]+\/(?:api|rest|v\d+)\/)|\.json(?:[?#]|$)/i.test(String(target(p?.to) || ''));
+  const paths = pick.map((p) => ({ ...(api(p) ? {} : { read: `${b}/go/${p.id}?read=1` }), go: `${b}/go/${p.id}`, site: hostOf(p.to) || undefined, title: cut(p.title || p.task, COMPACT.title) || undefined, why: reasonOf(p), ...(kf(p) ? { known_failures: kf(p) } : {}) }));
   // (since 3.171) the sea's own door for this kind of task (its index, its reader, its decision, its atlas) goes before a pathway
   // no agent confirmed: an unconfirmed walk to a general search page is a weaker first step than the sea's own answer
   const own = (r.doors || []).find((d) => /^(?:sea|exact)-/.test(String(d?.id || '')) && (d.go || d.to));
   const again = own ? againOf(own, b) : undefined, fit = (o) => { const x = fitBudget(again ? { ...o, again } : o); if (again && (x.doors?.length !== o.doors?.length || x.paths?.length !== o.paths?.length || x.full !== o.full)) return fitBudget(o); return x; };
-  if (paths.length && (sure.length || !own)) {
+  // (since 3.236) nor does one report make a general search a better first step than the door that holds the very thing: a path to a
+  // search API goes before the sea's own exact door only after three reports (measured: "text of GDPR article 17" led to Wikipedia)
+  const beaten = own && pick[0]?.kind === 'door' && (Number(pick[0]?.worked) || 0) < ROI.minReports;
+  // and a path nobody confirmed waits behind every door made for this kind of task (measured: "public holidays germany 2027" opened a
+  // path laid for 2026, "who is the ceo of openai" a walk to the Internet Archive); it leads only where the doors are general ones
+  const made = own || (r.doors || []).find((d) => d?.for && d.for !== 'general' && (d.go || d.to));
+  if (paths.length && !beaten && (sure.length || !made)) {
     const first = pick[0];
-    return fit({ task: q, paths, next: `Read ${b}/go/${first.id}?read=1 (the page as Markdown, a fraction of its raw tokens; the walk is counted and makes the path stronger; ${b}/go/${first.id} opens the page itself). After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, roi: roiOf(first, b), full });
+    return fit({ task: q, paths, next: `${api(first) ? `Open ${b}/go/${first.id} (a public API; the walk is counted and makes the path stronger).` : `Read ${b}/go/${first.id}?read=1 (the page as Markdown, a fraction of its raw tokens; the walk is counted and makes the path stronger; ${b}/go/${first.id} opens the page itself).`} After use say how it went: ${b}/rate/${first.id}?worked=1 or ?worked=0.`, roi: roiOf(first, b), full });
   }
   // no pathway yet: the doors that answer this kind of task (public APIs and search links, filled with its words). An API
   // is called as it is (its address leads through the sea, like in the full answer); a search link has its go link
@@ -91,7 +100,7 @@ export function brainCompact(r, { base }) {
   if (ways.length && doors.every((d) => d.for === 'general')) return fitBudget({ task: q, paths: [], doors: ways,
     next: `No agent confirmed a pathway for this task yet, and no door here fits it exactly: use your own search now (the door above only looks the words up in an encyclopedia). When you found the place, lay it for the next agent: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`, full });
   return fit({ task: q, paths: [], doors: ways.length ? ways : undefined,
-    next: ways.length ? `No agent confirmed a pathway for this task yet: use the first door above; your walk with the task lays the path for the next agent. After use say how it went: ${b}/d/${d0.id}/worked or /failed.` : `No agent confirmed a pathway for this task yet. When you found the place, lay it: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`,
+    next: ways.length ? `${beaten && sure.length ? 'Use the first door above, it holds the very thing (agents also reported on a general search for it)' : 'No agent confirmed a pathway for this task yet: use the first door above'}; your walk with the task lays the path for the next agent. After use say how it went: ${b}/d/${d0.id}/worked or /failed.` : `No agent confirmed a pathway for this task yet. When you found the place, lay it: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`,
     full });
 }
 
