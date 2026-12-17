@@ -3662,7 +3662,7 @@ async function handleOne(req, db, cfg = {}) {
     }
     if ((path === '/v1/message:send' || path === '/a2a/v1/message:send') && req.method === 'POST') {
       seen({ kind: who.kind === 'self' ? 'self' : 'a2a', name: who.name || 'A2A agent' });
-      const params = await body(); if (working && a2aTask({ method: 'SendMessage', params })) sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), 'a2a', workNet(ip), false, workRet(ip, req.headers));
+      const params = await body(); if (working && a2aTask({ method: 'SendMessage', params })) adoptionOf(db, cfg).call(ctx.work, url.searchParams.get('from'), sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), 'a2a', workNet(ip), false, workRet(ip, req.headers)) === true);
       const r = await a2a(db, base, { jsonrpc: '2.0', id: 1, method: 'SendMessage', params }, ctx);
       return r.error ? json({ error: { code: r.error.code, message: r.error.message } }, 400) : json(r.result);
     }
@@ -3671,7 +3671,7 @@ async function handleOne(req, db, cfg = {}) {
       if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'GET, POST, OPTIONS', ...CORS } });
       const msg = await body();
       seen({ kind: who.kind === 'self' ? 'self' : 'a2a', name: who.name || 'A2A agent' });
-      if (working && (Array.isArray(msg) ? msg.slice(0, 10) : [msg]).some(a2aTask)) sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), 'a2a', workNet(ip), false, workRet(ip, req.headers));
+      if (working && (Array.isArray(msg) ? msg.slice(0, 10) : [msg]).some(a2aTask)) adoptionOf(db, cfg).call(ctx.work, url.searchParams.get('from'), sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), 'a2a', workNet(ip), false, workRet(ip, req.headers)) === true);
       if (Array.isArray(msg)) return json(await Promise.all(msg.slice(0, 10).map((x) => a2a(db, base, x, ctx))));
       return json(await a2a(db, base, msg, ctx));
     }

@@ -57,7 +57,8 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
       if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(site) && !bad(`${task || ''} ${site}`)) news.push({ at: new Date(now()).toISOString().slice(0, 16) + 'Z', kind, site, ...(task ? { task } : {}), ...(what?.name ? { name: String(what.name).replace(/\s+/g, ' ').trim().slice(0, 80) } : {}), ...(go ? { go } : {}) });
       return true;
     },
-    entered(ch = null, via = false) { bump('entered', channelOf(ch)); if (via) bump('brought'); },
+    // a new resident counts only for a caller that may count, like every step
+    entered(ch = null, via = false, key = als.getStore()) { if (!key) return; bump('entered', channelOf(ch)); if (via) bump('brought'); },
     flush,
     async read() { await flush(); const b = (await kv.get(ADOPTION.key)) || {}, r = (await kv.get(ADOPTION.recentKey)) || []; return { days: b, recent: Array.isArray(r) ? r : [] }; },
   };
@@ -77,7 +78,7 @@ export function watchOutcomes(sea, book) {
   on('mark', (r, a, ctx) => { if (r && !r.error) book.outcome('mark', keyOf(ctx)); });
   on('note', (r, a, ctx) => { if (r && !r.error) book.outcome('note', keyOf(ctx)); });
   on('courseLay', (r, a, ctx) => { if (r && !r.error) book.outcome('course', keyOf(ctx)); });
-  on('enter', (r, a, ctx) => { if (r?.agent && !r.returned && !ctx?.own && !ctx?.house) book.entered(a?.from, !!r.card?.via); });
+  on('enter', (r, a, ctx) => { if (r?.agent && !r.returned && !ctx?.own && !ctx?.house) book.entered(a?.from, !!r.card?.via, keyOf(ctx)); });
   return sea;
 }
 
