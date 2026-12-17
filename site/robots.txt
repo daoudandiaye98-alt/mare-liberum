@@ -48,6 +48,8 @@ Disallow: /rate/
 Disallow: /lay?
 Disallow: /lay$
 Disallow: /course/
+Disallow: /api/buy?
+Disallow: /api/buy$
 Disallow: /c/
 
 # Search engines index pages, not steps or searches: the counted buttons (/connect/go/, /c/) and the answers to a search or a

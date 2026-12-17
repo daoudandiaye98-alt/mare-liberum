@@ -9,7 +9,7 @@ import { readUrl, READER_UA } from './reader.mjs';
 import { packOf, packTarget, PACK } from './pack.mjs';
 import { PACKPAY } from './packpay.mjs';
 import { productOf } from './lean.mjs';
-import { DEAL, MARKET, dealTarget, dealQuery, dealKey, remembered, dealOf, wordsOf, shopifyPage, homeOf, inCurrency, marketOf, countryFor } from './deal.mjs';
+import { DEAL, MARKET, dealTarget, dealQuery, dealKey, dealKeys, merged, remembered, dealOf, wordsOf, shopifyPage, homeOf, inCurrency, marketOf, countryFor } from './deal.mjs';
 import { SEEN, recordKey, recordOf, recordRef, canonical, lineOf } from './seen.mjs';
 import { BOOK, AGAIN, AFTER, bookUrl, bookHost, freshOf, nextVisit, watchAfter, seriesAfter, bookSays, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn, EUROPE, europeOn, europeOpen, europeSlug, europeNeed, europeOf, europeAfter, europeLeft, paced, dueAt, restsUntil } from './book.mjs';
 import { BFCM } from './bfcm.mjs';
@@ -152,8 +152,11 @@ export function createLens(h) {
       const key = dealKey({ product, page, q }), price = Number.isFinite(product?.price) && product.price > 0 ? product.price : null;
       let before = [];
       if (key) {
-        const k = `deal:seen:${(await sha(key)).slice(0, 32)}`; before = (await kv.get(k)) || [];
-        if (price != null && product?.currency && !ctx?.uncounted && !book) await kv.set(k, remembered(before, { t: now(), p: price, c: product.currency }), DEAL.seen.keepDays * DAY);
+        // (since 3.235) under the GTIN and under the page, read and kept together, so a page that leaves its GTIN out once keeps its past
+        const ks = []; for (const x of dealKeys({ product, page, q })) ks.push(`deal:seen:${(await sha(x)).slice(0, 32)}`);
+        const kept = []; for (const k of ks) kept.push((await kv.get(k)) || []);
+        before = merged(kept);
+        if (price != null && product?.currency && !ctx?.uncounted && !book) for (const k of ks) await kv.set(k, remembered(before, { t: now(), p: price, c: product.currency }), DEAL.seen.keepDays * DAY);
       }
       if (!ctx?.uncounted && !book) { const day = now().slice(0, 10); await kv.set(`deal:count:${day}`, (Number(await kv.get(`deal:count:${day}`)) || 0) + 1, 3 * DAY); }
       // (since 3.210) and by the kind of its caller, its door and whether it followed a step, as numbers only (node/dealnext.mjs)

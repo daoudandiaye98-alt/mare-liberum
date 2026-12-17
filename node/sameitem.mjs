@@ -29,7 +29,8 @@ const PEOPLE = set('men mens man women womens woman ladies lady kids kid boys bo
 const PRAISE = set('affordable premium original new best official classic authentic genuine luxury real pure seller sellers bestseller bestselling all our');
 const COMPANY = set('co company inc llc ltd limited gmbh');
 const NUMBER = set('two three four five six seven eight nine ten eleven twelve');
-const COLOURS = set('black white grey red blue green pink brown beige navy purple yellow');
+// lavender, orange, gold, silver and rose are left out: each is also a scent, a taste or a material
+const COLOURS = set('black white grey red blue green pink brown beige navy purple yellow lilac turquoise teal burgundy');
 const CODE = /(?=\S*\d)(?=\S*\p{L})[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu;
 const single = (w) => (w === 'gray' ? 'grey' : w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
 // knitted and knit, wooden and wood are one word here
@@ -50,9 +51,12 @@ export function ownWords(name, wordsOf, makers = [], { alone = false } = {}) {
   kindsIn(wordsOf);
   if (coded(name)) return [];
   const mine = new Set([...makers, markOf(name), knownMaker(name)?.name || ''].flatMap((m) => wordsOf(m)).map(single));
-  const w = wordsOf(name).filter((x) => !PEOPLE.has(x) && !PRAISE.has(x) && !COMPANY.has(x) && !NUMBER.has(x) && !/^\d+$/.test(x)).map(single).filter((x) => !mine.has(x));
-  // a name without one word for a kind (in another language, say) leaves open which of its words is the item's own
-  if (!w.some((x) => kinds.has(x))) return [];
+  const all = wordsOf(name).filter((x) => !PEOPLE.has(x) && !PRAISE.has(x) && !COMPANY.has(x) && !NUMBER.has(x) && !/^\d+$/.test(x)).map(single), w = all.filter((x) => !mine.has(x));
+  // a name without one word for a kind (in another language, say) leaves open which of its words is the item's own. (since 3.235)
+  // A word for a kind counts here though the maker's name has it too: beside "Shortbread Milk Chocolate" of a shop called
+  // Chocolate Emporium, plain milk chocolate passed for the item. No title is asked for that word: Amber & Moss incense of P.F.
+  // Candle Co. need not say candle
+  if (!all.some((x) => kinds.has(x))) return [];
   const at = w.findIndex((x) => !kinds.has(x));
   return at < 0 ? [] : w.slice(alone ? at : 0, at + 1);
 }

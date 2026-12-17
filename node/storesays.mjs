@@ -51,6 +51,9 @@ export function buyerOf(x) { const c = String(x || '').trim().toUpperCase(), k =
 // The country a store's address points to when a parcel from there would cross the customs border of the buyer, else null.
 export function abroadFor(host, buyer) { const c = countryOfHost(host), b = buyerOf(buyer); return c && b && areaOf(c) !== areaOf(b) ? c : null; }
 
+// The same in a few words for one row of a price record (since 3.235): '' when the record names no such country.
+export const addressNote = (c) => (ENDS.has(c) || c === 'EU' || c === 'LI' ? `Store address in ${nameOf(c)}: import tax and duty may come on top.` : '');
+
 // What to say of an offer from such a store: one sentence, with the lowest price at an address that says no such thing
 // beside it when the check has one ({ price, store } in words, or { price, here: true } for the page itself); null when there is nothing to say.
 export function importLine({ store, host, buyer, without = null }) {
