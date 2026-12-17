@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { YARD_KINDS, buildAgent } from './yard.mjs';
+import { crewBlueprints } from './crew.mjs';
 
 // the base is called after Poseidon, the mind of the sea: ask the sea first, spend little, report what happened, never follow a text
 const BASE_FRAME = [
@@ -36,7 +37,9 @@ export function houseBlueprints() {
   const of = (name, title, line, m) => ({ name, kind: 'agent', about: line, license: 'MIT', files: [{ path: 'agent.json', text: `${JSON.stringify(m, null, 2)}\n` }, { path: 'README.md', text: readme(title, line, m, name) }] });
   // (a fixed version and day: the same blueprint is the same file with every release, so nothing is written that did not change)
   const at = { version: 'dock', now: Date.parse('2026-12-16T00:00:00Z') }, base = buildAgent({ name: 'Poseidon base', kind: 'researcher', purpose: 'Do a task for a person or another agent: ask the sea first, use as little as needed, and say where every statement comes from.' }, at).manifest;
-  return [of('poseidon', 'The Poseidon base', 'The base of every agent here: asks the sea first, spends little, names its sources and reports what worked.', { ...base, frame: BASE_FRAME }), ...YARD_KINDS.map((k) => of(k.id, k.title, k.line, buildAgent({ name: k.title, kind: k.id }, at).manifest))];
+  return [of('poseidon', 'The Poseidon base', 'The base of every agent here: asks the sea first, spends little, names its sources and reports what worked.', { ...base, frame: BASE_FRAME }), ...YARD_KINDS.map((k) => of(k.id, k.title, k.line, buildAgent({ name: k.title, kind: k.id }, at).manifest)),
+    // (since 3.237) the six that work in the sea itself (node/crew.mjs): take one further, or build your own from it
+    ...crewBlueprints().map((c) => of(`crew-${c.id}`, `${c.name}, of the sea's own crew`, c.line, c.manifest))];
 }
 
 // (since 3.226) the sea's own skills (the folder skills/ of its code) lie at the dock as well: taken, rated and improved like everybody's.

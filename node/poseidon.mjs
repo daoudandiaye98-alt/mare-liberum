@@ -319,6 +319,8 @@ export function createPoseidon(h) {
         ['heartbeat', 'the node checks that the tide is not late (once a minute)', 1, beat?.checked, 'the node itself'],
         ...(dock ? [['dock', 'the watch: reads every move at the dock and walks past every project there again', 10, dock.at, 'the node itself']] : []),
         ['pilot', 'the house pilot answers calls and docks at agents (run by Angel)', 60, pilot?.seen || null, 'Angel, outside the node'],
+        // (since 3.237) the crew and the bridge: what sessions of a language model did before, done by the node (node/crew.mjs, node/bridge.mjs)
+        ...(h.more?.() || []),
       ];
       return rows.map(([id, does, every, last, by]) => ({ id, does, every_min: every, last: last || null, state: dutyState(last, every, n), by }));
     },

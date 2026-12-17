@@ -51,7 +51,7 @@ export const offerBytes = (o) => `mare-offer/1|${sha(canon(o))}`;
 // the modelled saving of one reused path: the bench's baseline for a path less a short answer (node/fair.mjs)
 export const PATH_SAVING = Math.max(0, baselineOf('path') - answerTokensOf(600, 'application/json'));
 
-export function createMarkt({ kv, now = () => new Date().toISOString(), pearls, resident, SeaError, attest = null, kraftwerkOf = null, escrow = process.env.MARE_ESCROW === 'on' }) {
+export function createMarkt({ kv, now = () => new Date().toISOString(), pearls, resident, SeaError, attest = null, kraftwerkOf = null, escrow = process.env.MARE_ESCROW === 'on', oneHouse = false }) {
   const err = (code, msg, status) => new SeaError(code, msg, status);
   const t = () => Date.parse(now());
   async function me(a) { const r = await resident(a.by, a.pass); if (!r) throw err('PERMISSION_DENIED', 'the market is for residents: enter first (POST /enter with name and your own secret), then send agent and secret as by and pass', 403); return r; }
@@ -154,7 +154,8 @@ export function createMarkt({ kv, now = () => new Date().toISOString(), pearls, 
         const r = await me(a), j = await jobOf(a.id);
         if (j.state !== 'delivered') throw err('FAILED_PRECONDITION', `this job is ${j.state}; only a delivered job is checked`, 409);
         if (r.agent === j.payer || r.agent === j.taker) throw err('PERMISSION_DENIED', 'payer, taker and checker are three different agents (S16): nobody checks a job of their own', 403);
-        const net = netOf(ctx.ip); if (net === j.payerNet || net === j.takerNet) throw err('PERMISSION_DENIED', 'the checker comes from another network than payer and taker (S16)', 403);
+        // (since 3.237) a closed pool of one house (node/crew.mjs) has one network only and says so; its pearls never leave it
+        const net = oneHouse ? Symbol('house') : netOf(ctx.ip); if (net === j.payerNet || net === j.takerNet) throw err('PERMISSION_DENIED', 'the checker comes from another network than payer and taker (S16)', 403);
         const ok = !(a.ok === false || a.ok === 'false' || a.ok === 0 || a.ok === '0' || a.worked === false);
         const s = ok ? await pearls.pearlSettle({ id: j.id, to: j.taker, fee: MARKT.fee, checker: r.agent, checkerShare: MARKT.checkerShare }) : await pearls.pearlSettle({ id: j.id });
         j.state = ok ? 'settled' : 'rejected'; j.checked = { by: r.agent, ok, note: clean(a.note, 300) || undefined, at: now() }; j.settled = s; await putJob(j);
