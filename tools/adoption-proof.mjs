@@ -58,7 +58,7 @@ const CHECKS = {
   },
   'the page shows the same numbers, what is never counted, both ways in, and markup of a path as text': async (L) => {
     const x = bookOf(L); x.b.call('a', 'clawhub', true); x.b.outcome('worked', 'a', { site: 'example.com', task: '<b>react</b> version' }); const d = L.adoptionDoc({ base: BASE, at: `${D0}T12:00:00Z`, book: await x.b.read(), open: openOf() }), h = L.activityPage(BASE, d, { measured: 1234567, since: '2026-11-24' });
-    for (const w of ['28 working sessions today', 'crawlers and search engines', 'href="/first"', 'href="/resident"', '1,234,567 tokens', 'ClawHub', '0 in all']) assert.ok(h.includes(w), w); assert.ok(!h.includes('<b>react</b>')); assert.ok(h.includes('&lt;b&gt;react'));
+    for (const w of ['Today: 28 working sessions · answers reported as working: 1', 'crawlers and search engines', 'href="/first"', 'href="/resident"', '1,234,567 tokens', 'ClawHub', '0 in all']) assert.ok(h.includes(w), w); assert.ok(!h.includes('<b>react</b>')); assert.ok(h.includes('&lt;b&gt;react'));
   },
   'what a tick writes: one book and one list, with an end': async (L) => {
     const x = bookOf(L); x.b.call('a', null, true); for (let i = 0; i < 60; i++) x.b.outcome('worked', 'a', { site: `s${i}.example.com` }); for (let i = 1; i < 60; i++) { x.t.now = T0 + i * 86400e3; x.b.call('a', null, true); await x.b.flush(); }
@@ -103,7 +103,7 @@ await proof('on the node: over MCP a path that worked counts for the session tha
   assert.equal(n.step(a, 'contribution').today, 1); assert.equal(n.step(a, 'first_benefit').today, 1); assert.equal(a.channels.rows.find((c) => c.channel === 'grok')?.helped, 1); assert.equal(a.recent[0].task, 'best pdf parser'); assert.equal(a.reports.worked.today, 1);
 });
 await proof('on the node: the page, the data and the short name; the numbers stand in the list of endpoints and the page in the hub sitemap', async () => {
-  const n = node(), p = await n.call('/activity', { accept: 'text/html' }); assert.equal(p.s, 200); assert.match(p.t, /<h1>What agents do here<\/h1>/); assert.equal((await n.call('/live')).h.get('location'), `${BASE}/activity`);
+  const n = node(), p = await n.call('/activity', { accept: 'text/html' }); assert.equal(p.s, 200); assert.match(p.t, /<h1[^>]*>What agents do here<\/h1>/); assert.equal((await n.call('/live')).h.get('location'), `${BASE}/activity`);
   const { ENDPOINTS } = await import('../node/open.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'); assert.ok(ENDPOINTS.flatMap(([, l]) => l.map(([q]) => q)).includes('/adoption.json')); for (const q of ['/first', '/resident', '/activity']) assert.ok(HUB_PATHS.includes(q), q);
 });
 console.log(`${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);

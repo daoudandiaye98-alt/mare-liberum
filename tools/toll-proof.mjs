@@ -1104,7 +1104,7 @@ await proof('3.236.0 in VERSION, server.json, server-dev.json, server-lean.json 
   // (since 3.160) a sixth key: the session that published dev.mareliberum/gateway signed with it (decision 120)
   // (since 3.236) a seventh, for the version of 17 December 2026 (Daouda's yes of that day)
   assert.equal(regKeys.length, 7); for (const k of regKeys) { assert.match(k, /^v=MCPv1; k=ed25519; p=[A-Za-z0-9+/]{43}=$/); assert.equal(Buffer.from(k.split('p=')[1], 'base64').length, 32); }
-  assert.equal(new Set(regKeys).size, 6);
+  assert.equal(new Set(regKeys).size, 7);
 assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts['proof:toll'], 'node tools/toll-proof.mjs');
 });
 
