@@ -87,6 +87,7 @@
 2modern.com
 2pood.com
 2seasons.ae
+2simpleagency.com
 2tactic.com
 2wheelhq.com
 303boards.com
@@ -674,6 +675,7 @@ alppibaby.com
 alpropharmacy.com.my
 alpscommerce.com
 altamoro.com
+altamoro.us
 alteclansing.com
 altenew.com
 alterecofoods.com
@@ -755,6 +757,7 @@ americanhomefurniture.com
 americanleatherco.com
 americanlegendrider.com
 americanmadealpaca.com
+americanmedicalinc.com
 americanrecorder.com
 americansaturdays.com
 americanshopper.co.uk
@@ -825,6 +828,7 @@ ancientcosmeticz.com
 ancientfoods.com
 ancienthealings.co
 ancoraimparobrand.com
+ancoretraining.com
 andalemarket.com
 andalou.com
 andar.com
@@ -1031,6 +1035,7 @@ archline.shop
 arclineusa.com
 arcticfit.com
 arcticfoxandco.com
+arcticfresh.ca
 arcticzone.com
 ardene.com
 ardkeen.com
@@ -1044,6 +1049,7 @@ argonaudio.com
 arh-team-shop.myshopify.com
 arianna-skincare.com
 aricove.com
+ariellera.com
 arielrider.com
 ariesclan.com
 arietescare.com
@@ -1250,6 +1256,7 @@ astrosouks.com
 asutra.com
 ataclete.com
 atacosmetics.com
+atalshop.com
 atari.com
 ataromausa.com
 atbbq.com
@@ -1598,6 +1605,7 @@ bakery.stjohnmonastery.org
 bakingwarehouse.com
 bakricoffee.com
 bakven.com
+balancecommunity.com
 balanceofnature.com
 balancerootwellness.com
 balarajewelry.com
@@ -1859,6 +1867,7 @@ bearefoot.com
 bearkomplex.com
 bearmattress.com
 bearpaw.com
+bearriverarchery.com
 bears-tokyo.myshopify.com
 beast.co.uk
 beastandbuckle.com
@@ -1933,6 +1942,7 @@ beebeseeds.com
 beeboxhoney.com
 beebsbeans.com
 beecarefree.com
+beechmorebooks.com
 beeco.com.au
 beecococandle.com
 beefriendsfarm.com
@@ -2432,6 +2442,7 @@ blackwoodfinds.com
 blackwoodpremium.com
 blairskincare.com
 blairswesternwear.com
+blake-arloe.com
 blakebrownbeauty.com
 blakehampton.co
 blakemill.co.uk
@@ -2504,6 +2515,7 @@ bloodysunday.com
 bloom-cove.com
 bloom.com.jo
 bloomaudio.com
+bloombeautycabinet.shop
 bloomchic.com
 bloomdelight.com
 bloomgiftco.com
@@ -2601,6 +2613,7 @@ boandtee.com
 board.fun
 boarderie.com
 boardgamebliss.com
+boardhavengames.com
 boardingschoolgames.com
 boardroomshop.com
 boardtopiagames.com
@@ -2709,6 +2722,7 @@ bookishly.co.uk
 bookkeepgl.myshopify.com
 booklarder.com
 bookmanvisibility.com
+bookmarkedpaperie.com
 bookoutlet.com
 bookplume.com
 bookpsi.com
@@ -3158,6 +3172,7 @@ butlerdesignco.com
 butlerhemp.co
 butlerschocolates.com
 butorausa.com
+buttagrowhaircare.com
 buttahskin.com
 butte.bkstr.com
 butterbloom.co
@@ -3579,8 +3594,10 @@ casecoinc.com
 caseease.com
 casekis.com
 casemonkey.co.uk
+caseora.net
 caseplus.ca
 caserefined.com
+casesandclues.co.uk
 casesvilla.com
 caseswagger.com
 casewinelife.com
@@ -3617,6 +3634,7 @@ catchyjo.net
 catcurio.com
 catdad.online
 catdogshome.com
+cateby.com
 catelinas.com
 catepaperco.com
 catertomom.com
@@ -3995,6 +4013,7 @@ chippcoffee.co.uk
 chiradox.com
 chirppie.us
 chiselnmallet.com
+chiswickgiftco.co.uk
 chitabeauty.com
 chivari.com
 chive.com
@@ -4190,6 +4209,7 @@ clifbar.com
 cliffandpebble.com
 clifton-vale.com
 cliganic.com
+clik-case.com
 climaqx.com
 climbsmartshop.com
 climbsource.com
@@ -4535,6 +4555,7 @@ cornetbarcelona.com
 cornish-tea.co.uk
 cornucopiacollections.com
 cornwellbbqsauce.net
+corporategags.com
 corporategotem.com
 corston.com
 corsurf.com
@@ -5099,6 +5120,7 @@ davisacresdancingbees.com
 davproco.com
 davsam.us
 daway.cc
+dawndwelling.com
 dawningdaycreations.com
 dawsonshotsauce.com
 dawys-2.myshopify.com
@@ -5276,6 +5298,7 @@ dermdude.com
 dermsilk.com
 dermstreet.com
 dermtella.com
+deroorira.com
 derschutze.com
 derviqan.com
 deschutesbrewery.com
@@ -5377,6 +5400,7 @@ diamondfurniture.shop
 diamondmattress.com
 diamondrensu.com
 diamondsbyuk.co.uk
+diamondtoolstore.com
 dianaturalwine.com
 dianealber.com
 dianjewellery.com
@@ -5715,6 +5739,7 @@ drharveys.com
 driduck.com
 drifthouse.com
 driftnesthome.co
+driipsclothing.com
 drink-zero.com
 drinkarizona.com
 drinkbenny.com
@@ -5965,6 +5990,7 @@ eastsupplier.com
 eastwoodguitars.com
 easy-clothes.us
 easybargains.com.au
+easycart09.store
 easyesus.com
 easyhip.store
 easymart10.store
@@ -6371,6 +6397,7 @@ engraveitstudio.com.au
 engravetoremember.com
 enhancedscents.com
 enhancepickleball.com
+enhancingyou.net
 enjoy-puzzle.com
 enjoybettercoffee.com
 enjoyemeri.com
@@ -6402,6 +6429,7 @@ eos-elite.com
 eostees.com
 eottoncanada.com
 epdesignlab.com
+epeelapin.com
 epicblend.com
 epicebikeadventures.com
 epicfindsofficial.com
@@ -6870,6 +6898,7 @@ farmsteadnaturals.co.uk
 farmtopettreats.com
 farraguttn.paymore.com
 farviewfarmsmeat.com
+fasawoao.com
 fashionbug.lk
 fashionnova.com
 fashiontiger.nl
@@ -6879,6 +6908,7 @@ fast-growing-trees.com
 fastbreakathletics.com
 fastbuy02.store
 fastenersinc.myshopify.com
+fastenersplus.com
 fasterway.com
 fasthouse.com
 fat-skeleton.co.uk
@@ -7225,6 +7255,7 @@ floysun.com
 fluencedshop.com
 fluent.skin
 fluff.co
+fluffbros.com
 fluffypuppypetstore.com
 fluid-art.co
 flukeapparelco.com
@@ -7519,6 +7550,7 @@ fullcycle.ca
 fullfitall.com
 fullleafteacompany.com
 fullmoonteacompany.com
+fullpartsandtools.com
 fulltoneusa.com
 fultonandroark.com
 fumfie.com
@@ -7656,6 +7688,7 @@ garage-co.ca
 garagebandmusic.net
 garagegrowngear.com
 garageskateshop.com
+garagetoolmaster.com
 garden-new-store.com
 gardenanswer.com
 gardencityessentials.ca
@@ -8104,6 +8137,7 @@ gneissspice.com
 gnlaboratories.com
 gnmkids.com
 gnomesandacorns.ca
+gnomewellness.com
 gnomishbazaar.com
 gnostic-comics.com
 goalkicksoccer.com
@@ -8144,6 +8178,7 @@ godsloveovercomes.com
 godspeednewyork.com
 goduckee.com
 godzilla.com
+goelia1995.com
 goenergea.com
 gofigment.com
 gofit.net
@@ -8272,6 +8307,7 @@ goodlifecandle.com
 goodlifetallow.com
 goodlifetea.com
 goodlot.shop
+goodmaison.com
 goodmansbacktoeden.shop
 goodmatcha.ae
 goodmoodkombucha.com
@@ -8685,6 +8721,7 @@ haileybrookdesigns.com
 haimont.com
 hairbrella.com
 haircareandbeauty.com
+haircarehoney.com
 hairgrowthco.com
 hairification.com
 hairlust.com
@@ -9486,6 +9523,7 @@ hoooyi.com
 hoopsbyhand.com
 hoosierdaddybbq.com
 hootandco.com
+hooverfurnitureoutlet.com
 hopbombapparel.ca
 hopeandbooth.com
 hopeandginger.com
@@ -9505,6 +9543,7 @@ horizonaura.ca
 horizonviewshub.com
 hornandhardart.com
 hornbeamcookware.com
+hornepecancompany.com
 horsefunddesigns.com
 horstmanandsons.com
 horstmanhomegrown.com
@@ -9858,6 +9897,7 @@ imarku.net
 imbulky.com
 imfish.com
 immaculataherbfarm.com
+imogenie.com
 imosiso.com
 impactdogcrates.com
 imperialtea.com
@@ -10067,6 +10107,7 @@ ironskullfitness.com
 ironsmithlighting.com
 ironstride.online
 ironvexgear.com
+ironworkertools.com
 ironwrx.co
 iruncompany.com
 iruncompany.myshopify.com
@@ -10296,6 +10337,7 @@ jelenew.com
 jellycover.com
 jellymakeup.com.au
 jencohandbag.com
+jendcosafety.com
 jennarnoldofficial.com
 jennibick.com
 jennieliu.net
@@ -10382,6 +10424,7 @@ jlaquatics.com
 jlfysy.com
 jlhufford.com
 jlmatthews.com
+jlrinvestigatesstore.com
 jluxlabel.com
 jmfstones.com
 jmperfume.com
@@ -10494,6 +10537,7 @@ jpgeneralshop.com
 jpglimited.shop
 jpidisplay.com
 jporganiccoffee.com
+jpstationerystore.com
 jpttools.com
 jqdappalachianmercantile.com
 jqueen-ny.com
@@ -10896,6 +10940,7 @@ kincaidsmusic.com
 kinders.com
 kindledgraceco.com
 kindlycamerabags.com
+kindpatches.com
 kindredbravely.com
 kindredcouches.com
 kindredfires.com
@@ -11301,6 +11346,7 @@ lacuisine-bozeman.com
 lacumbre.cc
 lacymate.com
 lacynighty.net
+laddersafetyrails.com
 ladyesmeralda.com
 ladyglams.com
 ladyros.com
@@ -11480,6 +11526,7 @@ lbelmy.store
 lbskate.com
 lcd4laptop.co.uk
 ldpackaging.co.uk
+le-globe-trotteur.com
 leafandloom.ca
 leafandpetalva.com
 leafandvessel.ca
@@ -11747,6 +11794,8 @@ lilybloomstore.com
 lilywho.ie
 lilywish.com
 limboimports.com
+limeandmortar.com
+limesandlilly.com
 limitededt.com
 limitedrungames.com
 limitlessinnovations.com
@@ -12405,6 +12454,7 @@ lyxpro.com
 lzmfg.com
 m-tac.us
 m24tec.com
+m2inc.biz
 m2ktrends.com
 m7pfqw-w1.myshopify.com
 maarsmusic.com
@@ -12666,6 +12716,7 @@ mannaplus.co.za
 mannash.in
 manningshoes.com
 mannixtech.com
+mannnutrition.com
 mannsupply.com
 manorphx.com
 manoswine.com
@@ -12693,6 +12744,7 @@ maplepress.co.in
 maplewholesaler.com
 maplewood-sweets.myshopify.com
 maptote.com
+maraelwyn.com
 marafinejewelry.com
 maraihome.com
 marathonwatch.com
@@ -12873,6 +12925,7 @@ maxbone.com
 maxcomfortwear.com
 maxfoot.bike
 maxgroom.com
+maximahousehold.com
 maximomoto.co.uk
 maximumfragrance.ca
 maxjerky.com
@@ -12927,6 +12980,7 @@ md-selim-pervez.myshopify.com
 mdblend.com
 mdhand.com
 mdktool.com
+mdnaturals.shop
 mdsolarsciences.com
 me-n-mommytobe.com
 meadowandbark.com
@@ -13011,6 +13065,7 @@ mellicosmetics.com
 mellow-lifestyle.com
 mellowclo.com
 mellowcosmetics.com.au
+mellowmonkey.com
 mellowpaw.org
 mellowpaws.us
 mellowsleep.com
@@ -13062,6 +13117,7 @@ mercernaturalsinc.com
 merch.crumbl.com
 merch.jarritos.com
 merch.sonymusiclatin.com
+merch.thescriptmusic.com
 merch.warhammer.com
 merch.wyattfloresmusic.com
 merchandise.ford.com
@@ -13357,6 +13413,7 @@ mitchembeecompany.com
 mitopdeal.com
 mitski.store
 mittalteas.com
+mitty.com.au
 miumatcha.ca
 mixedemotion.net
 mixpotion.co
@@ -13578,6 +13635,7 @@ moonnude.com
 moonoralbeauty.com
 moonou.de
 moonsgoldapiary.com
+moonshotgamestore.com
 moonstonecelestial.com
 moonstruckcrystals.com
 moonswish.com
@@ -13627,6 +13685,7 @@ moscowcopper.com
 moseyme.com
 mositea.com
 moss-bloom.com
+mossandcable.com
 most-wanted.com
 mostlysweet.com
 motavellio.com
@@ -13724,6 +13783,7 @@ mrsfc.com
 mrshandpainted.com
 mrslm.com
 mrsmeyers.com
+mrsprindables.com
 mrsquilty.com
 mrxproducts.com
 ms.codes
@@ -14902,6 +14962,7 @@ oceanlabbrewery.com
 oceanowines.com
 oceanresells.shop
 oceansales.ca
+oceansales.us
 oceansalive.co.uk
 oceanwavejewelry.com
 ochaandco.com
@@ -15694,6 +15755,7 @@ partsvia.com
 party-expert.com
 partybacon.com
 partydaves.com
+partygamesplus.myshopify.com
 parveenchaudhary.com
 parwestgolf.com
 pasarmartuk.com
@@ -15790,6 +15852,7 @@ pawup.com
 pawvanti.com
 pawvelystore.com
 pawziumpets.com
+pawzpal.ca
 pawzroad.com
 pay.nuphy.com
 pay.zurno.com
@@ -16440,6 +16503,7 @@ powercutclothing.com
 powered-by-cbd.myshopify.com
 powerfitequipment.com
 powerfitnessstore.com
+powerflexfence.com
 powerfulpepper.co
 powergrowsystems.com
 powerguidance.com
@@ -17215,6 +17279,7 @@ relaxcollection.co.za
 relaxonik.com
 relaxrich.com
 relaxwellaustralia.com.au
+releases.walkingwallofwords.com
 reliantbookstore.com
 relicpieces.com
 relievocare.uk
@@ -17342,6 +17407,7 @@ reyllenusa.com
 reytorra.com
 rezo70.com
 rezspirit.com
+rezwn.com
 rgmntco.com
 rguitars.co.uk
 rhiannongillceramics.com
@@ -17591,6 +17657,7 @@ rondelledesigns.com
 rondorff.com
 roninbrotherscomics.com
 ronning.store
+rooferoutlet.com
 rookcoffee.com
 rookiekids.com
 roomden.com
@@ -18113,6 +18180,7 @@ scooch.com
 scooms.com
 scoopandspurco.myshopify.com
 scoriaworld.com
+scorpify.com
 scorpionbaycoffee.com
 scott-m-samyn-2.myshopify.com
 scotters.de
@@ -18238,6 +18306,7 @@ seirus.com
 seissopro.com
 selahessentialoils.com
 selahteacompany.com
+selalebrel.com
 selbraehouse.co.uk
 selectblinds.com
 selectbrands.com
@@ -18249,6 +18318,7 @@ seleneteeth.com
 selenyinternational.com
 selfrelianceoutfitters.com
 selfrescuetactical.com
+selfthebrand.com
 selgra.com
 seligashoes.com
 selkirk.com
@@ -18445,6 +18515,7 @@ shipwreckhoney.com
 shiqueaesthetics.com
 shiraesthetics.com
 shirtz.cool
+shittalkshop.com
 shliquidation.com
 shmilycustom.com
 shoebacca.com
@@ -18507,6 +18578,7 @@ shop.apexskin.com
 shop.aplazer.com
 shop.arkansasmusicworks.com
 shop.armstronggarden.com
+shop.artforkidshub.com
 shop.artic.edu
 shop.arvazallia.com
 shop.aspenkitchens.com
@@ -18665,6 +18737,7 @@ shop.iamcountryside.com
 shop.in-n-out.com
 shop.inotternews.co.uk
 shop.iris.cc
+shop.ironwoodfarms.us
 shop.iuhoosiers.com
 shop.iv.studio
 shop.japanese-food-craftsman.com
@@ -18777,6 +18850,7 @@ shop.petlife.com
 shop.petsupplieshq.com
 shop.pimoroni.com
 shop.plentifulearth.com
+shop.portablemoose.com
 shop.poshpantry.ca
 shop.pressurewasherproducts.com
 shop.proof.coffee
@@ -19730,6 +19804,7 @@ smokeandtears.ca
 smokecityfoods.com
 smokedmeats.com
 smokedmeats.shop
+smokehousebayou.com
 smokensugar.com
 smokeringbbqsupply.com
 smokeshackonline.com
@@ -19949,6 +20024,7 @@ somethingforfrankie.com
 somethingfromitaly.com
 somethinggreek.com
 somethingnatural.shop
+somethingsomethingjewelry.com
 somethingspopping.com
 sommerletterco.com
 somnhome.com
@@ -20076,6 +20152,7 @@ spalifebeauty.com
 spanx.com
 sparify.co
 sparkgem.shop
+sparkliicreations.com
 sparknaturals.com
 sparkpaws.com
 sparksandmore.com
@@ -20282,6 +20359,7 @@ stationshirts.us
 status.co
 stauberfurnishings.com
 stauntonandhenry.com
+staybulltools.com
 staycapy.com.au
 staychunky.com.au
 staycoldapparel.com
@@ -20452,6 +20530,7 @@ store.empi.re
 store.enesco.com
 store.ezydog.com
 store.facer.io
+store.fallprotect.com
 store.fantasticbins.com
 store.fcbarcelona.com
 store.fearlessrecords.com
@@ -20544,6 +20623,7 @@ store.voler.com
 store.wassaicproject.org
 store.waterpik.com
 store.weinermusic.com
+store.wnway.xyz
 store.wolfcamera.us
 store.yololiv.com
 store.zerohedge.com
@@ -20568,6 +20648,7 @@ storyville.com
 straightwayfarm.com
 straitmusic.com
 strammermax.com
+strand-tea-company.myshopify.com
 strandsofsilk.com.au
 stranksbeefarm.com
 straphabit.com
@@ -21494,6 +21575,7 @@ thebarreltap.com
 thebartheoryshop.com
 thebasicbarista.com
 thebasicswoman.com
+thebasketry.com
 thebathandwickshop.com
 thebathestore.com
 thebathsoapcompany.com
@@ -21627,6 +21709,7 @@ thecovenscottage.com
 thecoverlounge.in
 thecoveteacompany.ca
 thecozycook.myshopify.com
+thecozyjournalonline.com
 thecracksnacks.com
 thecrafthutscs.com
 thecraftivist.com
@@ -22079,6 +22162,7 @@ thepillowshoppe.ca
 thepinkcrumbb.shop
 thepixelconnection.com
 thepixelhub.com
+theplannershop.com
 theplantify.com
 theplantladysf.com
 theplantpuddle.org
@@ -22434,6 +22518,7 @@ threekaa.com
 threelittles.co
 threenails.com
 threeridgesgear.com
+threesixfivejournals.com
 threetimes333.com
 threewood.shop
 threeworlds.com.au
@@ -22543,6 +22628,7 @@ tintecosmetics.com
 tiny-table.com.au
 tinyalpaca.co.uk
 tinycottons.com
+tinydicehouse.com
 tinygrids.co
 tinyl.co.jp
 tinylandus.com
@@ -22998,6 +23084,7 @@ truwestern.com
 truwoodaustralia.com
 trxtraining.com
 tryabouttime.com
+tryaladdin.com
 tryallaura.com
 tryaurove.com
 tryautobrush.com
@@ -23917,6 +24004,7 @@ vhlistings.com
 viacheff.com
 viacohome.com
 viaglamour.com
+viahart.com
 viaibeauty.com
 viasox.com
 vibehausliving.com
@@ -24629,6 +24717,7 @@ whytabs.com
 whythogift.com
 wiccaphase.store
 wickedclothes.com
+wickedgeneralstore.com
 wickedvalleyusa.com
 wickerlandpatio.com
 wicketywackcandles.com
@@ -24984,6 +25073,7 @@ writualplanner.com
 wrkspaceco.com
 wscamp.com
 wsccandles.com
+wsgamecompany.com
 wslstore.com
 wsoutlet.co
 wtoutlets.com
@@ -25050,6 +25140,7 @@ xoxostore.co
 xprtfitness.com
 xrayjeans.com
 xrxwfp-xp.myshopify.com
+xtecuk.com
 xteink.com
 xterraoutlet.com
 xterrawetsuits.com
