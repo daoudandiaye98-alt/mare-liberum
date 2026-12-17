@@ -8,6 +8,7 @@
 // The visitor's browser asks only this server; a foreign door is opened from it only after a click that says so.
 import { esc } from './pages.mjs';
 import { COSTS } from './open.mjs';
+import { BUTTON_DE, BUTTON_EN } from './legal.mjs';
 import { RING_JS, SHOW_JS, SHOW_CSS } from './showstage.mjs';
 
 export const SHOW = Object.freeze({ path: '/show', de: '/de/show', ua: 'MareLiberum-show/1.0', keepMs: 45_000, events: 14 });
@@ -112,7 +113,7 @@ export function showPage(base, d, lang = 'en') {
 
 <section class="end" id="end" data-focus="4"><h2>${esc(w.end.h)}</h2><p class="voice">${esc(w.end.voice)}</p><p class="line" id="line">${esc(w.end.line)}</p><p class="cta"><button type="button" class="go" id="copy">${esc(w.end.copy)}</button><a class="ghost" href="/check">${esc(w.end.site)}</a><a class="ghost" href="/offers">${esc(w.end.offer)}</a></p></section>
 </main>
-<footer><a href="/show.json">show.json</a><a href="/show.md">show.md</a><a href="/open">${de ? 'Alle Zahlen' : 'All numbers'}</a><a href="/impressum">Impressum</a><a href="${de ? '/de/datenschutz' : '/privacy'}">${de ? 'Datenschutz' : 'Privacy'}</a></footer>
+<footer id="foot"><p><a href="${(de ? BUTTON_DE : BUTTON_EN).withdraw}"><strong>${de ? 'Vertrag widerrufen' : 'Withdraw from contract'}</strong></a><a href="${(de ? BUTTON_DE : BUTTON_EN).cancel}"><strong>${de ? 'Verträge hier kündigen' : 'Cancel contracts here'}</strong></a></p><a href="/show.json">show.json</a><a href="/show.md">show.md</a><a href="/open">${de ? 'Alle Zahlen' : 'All numbers'}</a><a href="/impressum">Impressum</a><a href="${de ? '/de/datenschutz' : '/privacy'}">${de ? 'Datenschutz' : 'Privacy'}</a></footer>
 <div class="reel" id="reel" hidden><i></i><button type="button" id="stop">${esc(w.stop)}</button></div>
 <script type="application/json" id="boot">${JSON.stringify(boot).replace(/</g, '\\u003c')}</script><script>${RING_JS}
 ${SHOW_JS}</script></body></html>`;
