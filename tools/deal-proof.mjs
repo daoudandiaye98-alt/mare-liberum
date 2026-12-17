@@ -172,6 +172,9 @@ await proof('a wholesale or B2B store is no comparison; a name asked in one curr
   const o = (store, price, currency) => ({ store, storeHost: `${store.toLowerCase().replace(/[^a-z]/g, '')}.example`, title: 'Trail Runner 3', price, currency, inStock: true, url: 'https://x.example/p' });
   const r = dealOf({ q: 'Trail Runner 3', offers: [o('Puzzles Wholesale Site', 11, 'USD'), o('Dr Woof B2B', 12, 'USD'), o('Wholesome Foods', 30, 'USD')], asked: 'GBP' });
   assert.deepEqual([r.elsewhere_found, r.cheapest.store], [1, 'Wholesome Foods']);
+  // (since 3.234) inside a longer name and in the address too, as the toothbrush for 74.61 GBP at Healfb2b was told (17 Dec 2026)
+  const into = dealOf({ q: 'Trail Runner 3', offers: [o('Healfb2b', 10, 'GBP'), o('FooWholesale', 11, 'GBP'), { ...o('Healf', 12, 'GBP'), storeHost: 'healf-b2b.myshopify.com' }, o('Wholesome Foods', 30, 'GBP')] });
+  assert.deepEqual([into.elsewhere_found, into.cheapest.store], [1, 'Wholesome Foods']);
   assert.ok(r.verdict.lines.includes('Asked in GBP: no matching offer in stock was found in GBP; these prices are in USD, and whether the store delivers to your person\'s country was not checked.'), r.verdict.lines.join(' | '));
   assert.ok(!dealOf({ q: 'Trail Runner 3', offers: [o('A', 30, 'USD')], asked: 'USD' }).verdict.lines.some((l) => l.startsWith('Asked in')));
   assert.ok(!dealOf({ q: 'Trail Runner 3', offers: [o('A', 30, 'USD')] }).verdict.lines.some((l) => l.startsWith('Asked in')));
@@ -528,7 +531,9 @@ if (!process.argv.includes('--no-controls')) {
     ['a digit on its word is another word', 'node/deal.mjs', ".replace(/(?<![\\p{L}\\p{N}-])(\\p{L}{3,})(\\d)(?![\\p{L}\\p{N}])/gu, '$1 $2')", ''],
     ['a name without its maker still matches', 'node/deal.mjs', 'match: 0.61,', 'match: 0.6,'],
     ['a short name may miss a word', 'node/deal.mjs', 'if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);', ''],
-    ['wholesale compared', 'node/deal.mjs', "!TRADE.test(String(o.store || '')) && ", ''],
+    ['wholesale compared', 'node/deal.mjs', '!tradeStore(o) && ', ''],
+    ['wholesale only as a word of its own', 'node/storesays.mjs', '/wholesale|b2b/i', '/\\b(?:wholesale|b2b)\\b/i'],
+    ['wholesale in the address not read', 'node/storesays.mjs', ' || saysTrade(host)', ''],
     ['the currency most offers name beats the one asked for', 'node/deal.mjs', '(asked && count[asked] ? asked : null)', 'null'],
     ['an offer in another currency keeps its checkout', 'node/deal.mjs', 'checkout: abroad ? undefined : o.checkout', 'checkout: o.checkout'],
     ['an offer in another currency is told for the buyers of the country', 'node/deal.mjs', 'const buyers = country && want && !abroad ?', 'const buyers = country && want ?'],

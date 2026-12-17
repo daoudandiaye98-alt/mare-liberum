@@ -106,7 +106,7 @@ await proof('a cheaper item of another kind, one out of stock, one in a rarer cu
   assert.equal(cheapestFitting('duvet', [rent, DUVET[0]]).store, DUVET[0].store); assert.equal(cheapestFitting('duvet rental', [{ ...rent, title: 'Duvet Rental' }]).price, 3);
   // (since 3.227) a store that calls itself wholesale sells to shops; the word in a title says nothing about the store
   const trade = { ...DUVET[0], price: 3, store: 'Aromas Wholesale' };
-  assert.equal(cheapestFitting('duvet', [trade, DUVET[0]]).store, DUVET[0].store); assert.equal(cheapestFitting('wholesale duvet', [trade, DUVET[0]]).price, 3); assert.equal(cheapestFitting('duvet', [{ ...trade, store: 'Red Finch', title: `${DUVET[0].title} at wholesale price` }, DUVET[0]]).price, 3);
+  assert.equal(cheapestFitting('duvet', [trade, DUVET[0]]).store, DUVET[0].store); assert.equal(cheapestFitting('wholesale duvet', [trade, DUVET[0]]).price, 3); for (const p of [{ ...trade, store: 'Aromasb2b' }, { ...trade, store: 'Aromas', url: 'https://aromas-wholesale.example/products/duvet' }]) assert.equal(cheapestFitting('duvet', [p, DUVET[0]]).store, DUVET[0].store); assert.equal(cheapestFitting('duvet', [{ ...trade, store: 'Red Finch', title: `${DUVET[0].title} at wholesale price` }, DUVET[0]]).price, 3);
   const named = buyNext(BASE, { need: 'duvet', products: DUVET, pick: { url: DUVET[0].url } }); assert.equal(named.check_price.offer.title, DUVET[0].title, 'the offer handed in');
   assert.equal(buyNext(BASE, { need: 'duvet', products: DUVET, pick: null }).check_price, null, 'a page that names none');
 });
@@ -149,7 +149,8 @@ if (!process.argv.includes('--no-controls')) {
     ['the JSON without the checks', 'node/core.mjs', 'products: offersChecked(products, base), stores:', 'products, stores:'],
     ['a cheap item of another kind as the first', 'node/buycheck.mjs', " && matchOf(need, p.title).strength === 'strong'", ''],
     ['an offer to rent as the first', 'node/buycheck.mjs', ' && toBuy(need, p));', ');'],
-    ['a wholesale store as the first', 'node/buycheck.mjs', "!TRADE.test(String(p?.store || ''))", 'true'],
+    ['a wholesale store as the first', 'node/buycheck.mjs', '!tradeStore({ store: p?.store, host: hostAt(p?.url) })', 'true'],
+    ['a wholesale address as the first', 'node/buycheck.mjs', 'host: hostAt(p?.url)', "host: ''"],
     ['an out-of-stock offer as the first', 'node/buycheck.mjs', 'p && p.inStock !== false && ', 'p && '],
     ['the first without the most common currency', 'node/buycheck.mjs', 'fit.filter((p) => p.currency === cur).reduce(', 'fit.reduce('],
     ['an Amazon page checked', 'node/buycheck.mjs', "const c = checkHere(base, p?.url); return c ?", "const c = p?.url ? `${trim(base)}/deal?url=${encodeURIComponent(p.url)}` : null; return c ?"],

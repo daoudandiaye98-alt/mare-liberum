@@ -107,6 +107,9 @@ await proof('a shop that is none keeps its caution: a model with a number, a mak
   assert.ok(far('Nike Blazer Sneakers', 'cheapkicks', 'cheapkicks.shop', 'Nike Blazer Sneakers').store_risk, 'a known maker');
   assert.ok(far('Quencher Tumbler', 'Stanley', 'cheapkicks.shop', 'Quencher Tumbler').store_risk, 'a brand that is not the shop\'s own');
   const h = { brand: 'Pawsonify', from: 'pawsonify.com' }; assert.ok(likelyOthers('Dog Harness Cherry', h, [o('Cherry Dog Harness', 'A', 9)], wordsOf)); assert.ok(!likelyOthers('Dog Harness Cherry', h, [o('Pawsonify Cherry Dog Harness', 'A', 9)], wordsOf)); assert.ok(!likelyOthers('Dog Harness Cherry', h, [], wordsOf));
+  // (since 3.234) a word of two offers among eight is an adjective, not the maker they all come from: a candle of DUSK, 17 Dec 2026
+  const d = { brand: 'DUSK', from: 'dusk.com' }, eight = (word, k) => ['Aery', 'Bramley', 'Corrie', 'Dorset', 'Eden', 'Fenwick', 'Gower', 'Hythe'].map((s, i) => o(`${i < k ? word : s} Basil Lime Mandarin Candle`, `Shop ${s}`, 20 + i)), alike = (word, k, n = 8) => likelyOthers('Basil, Lime and Mandarin Candle', d, eight(word, k).slice(0, n), wordsOf);
+  assert.deepEqual([alike('Luxury', 2), alike('Luxury', 3)], [true, true]); assert.deepEqual([alike('Neom', 4), alike('Neom', 8), alike('Neom', 2, 4), alike('Neom', 2, 3), alike('Neom', 2, 2)], [false, false, false, false, false]);
 });
 
 console.log('verdict');
@@ -186,7 +189,9 @@ if (!process.argv.includes('--no-controls') && !failed) {
     ['the page\'s brand not handed over', M, ", brand: product?.brand || '' }", ' }'],
     ['other makers\' goods as proof against a shop', M, '&& !unnamed ? median : null', '? median : null'],
     ['a model number does not matter for a shop', L, " || /\\d/.test(String(name || '')) || !String(from", ' || !String(from'],
-    ['a maker the offers share does not matter', L, 'return !Object.values(more).some((n) => n > 1);', 'return true;'],
+    ['a maker the offers share does not matter', L, 'return !Object.values(more).some((n) => n > 1 && n >= offers.length / 2);', 'return true;'],
+    ['a word of two offers among eight taken for the maker', L, ' && n >= offers.length / 2', ''],
+    ['one offer alone names the maker of two', L, 'n > 1 && n >= offers', 'n >= offers'],
     ['a known maker does not matter for a shop', M, '!knownMaker(name) && likelyOthers', 'likelyOthers'],
     ['any shop taken for the maker\'s own', L, ".replace(/[^a-z0-9]/g, '').includes(tight)) return false;", ".replace(/[^a-z0-9]/g, '').includes('')) return false;"],
     ['the gap of such a page not said', M, 'price <= median * (1 - DEAL.lone / 100) ? `', 'false ? `'],

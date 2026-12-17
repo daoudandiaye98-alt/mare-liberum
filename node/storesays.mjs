@@ -8,6 +8,9 @@
 //   abroad    the country a store's address points to by its ending (.sg, .co.uk), when that lies outside the buyer's customs
 //             area. An ending that names no country (.com, .shop), or one often used for its letters (.io, .me, .is), says
 //             nothing, and nothing is said of it. The address is no proof of where the goods are sent from: the words say "may"
+//   trade     a store that names itself a wholesale or B2B store, in its name or its address, sells to shops: its price is no price
+//             for a person (since 3.218). The words count inside a longer one too (since 3.234): on 17 Dec 2026 "Healfb2b" was told
+//             as the cheapest store for a toothbrush, with its checkout as the step to buy
 // This leaf imports nothing. Text from a store is only looked at, never repeated beyond the name the caller passes in.
 
 const USED_WORDS = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[
@@ -25,6 +28,11 @@ export function saysUsed({ title = '', store = '', host = '' } = {}) {
   if ([title, store, spelled(host)].some((t) => USED_WORDS.test(String(t || '')))) return true;
   return OCCASION_AT.test(String(host || '')) && (OCCASION_SET_APART.test(String(title || '')) || OCCASION.test(String(store || '')) || OCCASION.test(spelled(host)));
 }
+
+const TRADE = /wholesale|b2b/i;
+// Whether a text, or a store by its name or its address, speaks of wholesale or of business to business.
+export const saysTrade = (text) => TRADE.test(String(text || ''));
+export const tradeStore = ({ store = '', host = '' } = {}) => saysTrade(store) || saysTrade(host);
 
 const EU = new Set('AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' '));
 // the endings read as a country: the EU's own, .eu, and the larger shop countries outside it
