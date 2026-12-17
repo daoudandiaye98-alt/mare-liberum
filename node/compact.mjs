@@ -82,7 +82,9 @@ export function brainCompact(r, { base }) {
   // (since 3.172.1) among the doors too, the sea's own door for this kind of task stands first
   const open = [...(r.doors || []), ...(r.web || [])].filter((d) => d?.go || d?.to);
   const doors = (own ? [own, ...open.filter((d) => d !== own)] : open).slice(0, COMPACT.doors);
-  const ways = doors.map((d) => ({ ...(d.go ? { go: d.go } : { to: d.to }), site: d.site || hostOf(d.to) || undefined, title: cut(d.name, COMPACT.title) || undefined, why: cut(`${d.kind === 'api' || d.kind === 'feed' ? 'a public API' : 'a search link'}${d.returns ? ` that returns ${d.returns}` : ''}`, 140) }));
+  // (since 3.236) what agents reported about the door itself stands beside it: a door without a report says nothing
+  const said = (d) => (d.used && (d.used.worked || d.used.failed) ? `worked for ${d.used.worked || 0}, failed for ${d.used.failed || 0}` : '');
+  const ways = doors.map((d) => ({ ...(d.go ? { go: d.go } : { to: d.to }), site: d.site || hostOf(d.to) || undefined, title: cut(d.name, COMPACT.title) || undefined, why: cut(`${d.kind === 'api' || d.kind === 'feed' ? 'a public API' : 'a search link'}${d.returns ? ` that returns ${d.returns}` : ''}`, 140), ...(said(d) ? { reports: said(d) } : {}) }));
   const d0 = doors[0];
   // (since 3.213) no shelf and no exact door: only the encyclopedia is left. The sea says so, and the agent goes on to its own
   // search at once instead of walking a detour (measured: 11 of 20 ordinary tasks stood there)

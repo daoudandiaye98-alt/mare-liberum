@@ -46,6 +46,7 @@ export function createBrain(h) {
   const T = (tag) => (/^[a-z0-9]{4,12}$/.test(String(tag || '')) ? String(tag) : null);
   const withTag = (u, tag) => (tag ? `${u}${u.includes('?') ? '&' : '?'}tag=${tag}` : u);
   const view = (p, q, tag) => strip({ id: p.id, to: p.to, title: p.title, kind: p.kind, strength: strength(p), walks: p.walks || 0, worked: p.worked || 0, failed: p.failed || 0, checked: p.checked || undefined, notes: (p.notes || []).slice(0, 4), task: p.task, laid: p.laidBy, last: p.last,
+    enter_via: /^mare:[a-z2-9]{12}$/.test(p.maker || '') && !p.house ? `${base()}/via/${p.maker}` : undefined, // (since 3.236) the resident who laid the path invites
     known_failures: knownFailures(p.fails), go: withTag(`${base()}/go/${p.id}`, tag), worked_it: withTag(`${base()}/rate/${p.id}?worked=1`, tag), failed_it: withTag(`${base()}/rate/${p.id}?worked=0`, tag) });
 
   async function indexPath(p) {
@@ -64,13 +65,13 @@ export function createBrain(h) {
     return n;
   }
   // lay a path, or strengthen one that already exists for the same task and place
-  async function lay({ task, to, title, kind, note, laidBy, checked, by, maker, byKey }) {
+  async function lay({ task, to, title, kind, note, laidBy, checked, by, maker, byKey, house }) {
     const url = https(uncommission(to)); if (!url) throw new SeaError('INVALID_ARGUMENT', 'to must be an https address');
     const t = topicOf(task); if (!t.length) throw new SeaError('INVALID_ARGUMENT', 'say the task in words (what the place is good for)');
     const id = (await sha(`${t.slice().sort().join(' ')}|${canon(url)}`)).slice(0, 14);
     let fresh = false;
     const p = await update(`brain:p:${id}`, 400 * DAY, (cur) => {
-      const x = cur && typeof cur === 'object' ? { ...cur } : (fresh = true, strip({ id, task: clean(task, 120), toks: t, to: url, at: now(), walks: 0, worked: 0, failed: 0, notes: [], laidBy: laidBy || 'visitor', maker: /^mare:[a-z2-9]{12}$/.test(String(maker || '')) ? maker : undefined , ...(/^[0-9a-f]{24}$/.test(String(byKey || '')) ? { byKey } : {}) }));
+      const x = cur && typeof cur === 'object' ? { ...cur } : (fresh = true, strip({ id, task: clean(task, 120), toks: t, to: url, at: now(), walks: 0, worked: 0, failed: 0, notes: [], laidBy: laidBy || 'visitor', maker: /^mare:[a-z2-9]{12}$/.test(String(maker || '')) ? maker : undefined , ...(house ? { house: true } : {}), ...(/^[0-9a-f]{24}$/.test(String(byKey || '')) ? { byKey } : {}) }));
       if (title && !x.title) x.title = clean(title, 140);
       if (kind) x.kind = kind;
       if (checked) x.checked = checked;
@@ -249,7 +250,7 @@ export function createBrain(h) {
       const me = a.by ? await resident(a.by, a.pass) : null;
       // (since 3.149, block 7) a path laid with a key keeps the key's public id (never the key): a paid route that hands the path to
       // another agent thanks this key with calls (node/core.mjs payCommission)
-      const { path, fresh } = await lay({ task: a.q ?? a.task, to: a.to ?? a.url, title: a.title, kind: clean(a.kind, 20), note: a.note, laidBy: me ? 'resident' : 'visitor', by: me?.name, maker: me?.agent, byKey: ctx?.keyId });
+      const { path, fresh } = await lay({ task: a.q ?? a.task, to: a.to ?? a.url, title: a.title, kind: clean(a.kind, 20), note: a.note, laidBy: me ? 'resident' : 'visitor', by: me?.name, maker: me?.agent, byKey: ctx?.keyId, house: !!ctx?.house });
       // (since 3.147, "Note 10") the network that laid a path cannot confirm it the same day: the day's key of the rating, kept a day
       if (fresh && !ctx?.own) await kv.set(`brain:laid:${path.id}:${await ipKey(ctx)}`, 1, DAY);
       if (fresh) await emit({ type: 'path', by: me?.agent, name: me?.name || 'a visitor', text: `new path: ${path.task} → ${new URL(path.to).hostname}`, url: path.to });

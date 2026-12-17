@@ -1,6 +1,6 @@
 {
   "name": "mare-liberum",
-  "version": "5.1.1",
+  "version": "5.2.0",
   "description": "Mare Liberum in Claude Code and Cursor: ask a shared brain for the first door of a research task before a web search, read any web page as Markdown, and search an open index of MCP servers, agents, APIs and stores. Five read-only tools, no account, no key.",
   "author": {
     "name": "Mare Liberum",

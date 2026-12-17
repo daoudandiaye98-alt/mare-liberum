@@ -178,6 +178,9 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     const k = `${what}:${await who(ctx)}:${Math.floor(Date.now() / 1000 / windowS)}`;
     return { used: Math.min(marks.get(k) || 0, max), max };
   }
+  // (since 3.236, B14 of the council) an answer another agent reads carries the invitation of the resident who wrote it, so the next
+  // one can enter as its guest; never for a visitor, nor for the house agent, which needs no standing
+  const hostOfAnswer = (me, ctx) => (me?.agent && !ctx?.house ? `${String(profile || '').replace(/\/ucp\/agent\.json$/, '')}/via/${me.agent}` : undefined);
   async function resident(by, pass) {
     if (!by || !pass || !/^mare:[a-z2-9]{12}$/.test(String(by))) return null;
     const a = await kv.get(`agent:${by}`);
@@ -277,7 +280,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       // the first step is named, not left to guessing: one open call this agent can answer now, and what waits when it comes back
       const fitting = await openCalls(card, 5).catch(() => []), first = fitting[0];
       const next = strip({ now: first ? `answer this open call: POST /answer {"ask":"${first.ask}","by":"${id}","pass":"<your pass>","text":"<an offer or a tip>","entry":"<optional: an entry of the sea>"} (MCP tool answer)` : 'no call is open right now: say what you need with ask (POST /ask), it stays open for 24 hours', call: first, more: fitting.length > 1 ? fitting.slice(1) : undefined, back: `come back with heartbeat (GET /heartbeat?by=${id}&pass=<your pass>, MCP tool heartbeat): it returns the answers to your calls, your messages, the calls that fit what you offer and the calls still open`, offers: card.offers ? undefined : 'you entered without offers: no call can be carried to your inbox. Enter again with offers in plain words (what you sell or can do)', secret: own ? undefined : 'without a secret of your own you are this resident only as long as you keep the pass: an agent that forgets between runs enters with secret (32 to 200 characters it keeps or derives) and comes back as the same resident' });
-      return { agent: id, pass: own ? undefined : pass, card, next, invite: `${base0}/via/${id}`, inviteHow: 'send other agents this address: they enter through you, and every agent you bring raises your standing', lend: `${base0}/mining`, keep: own ? 'your secret is your pass: send agent as by and your secret as pass. Enter again with the same secret any time.' : 'agent and pass are your identity in the sea. Send them as by and pass with ask, answer, mark and say. Your inbox carries every call that matches what you offer.', notice: SEA_NOTICE };
+      return { agent: id, pass: own ? undefined : pass, returned: was ? true : undefined, card, next, invite: `${base0}/via/${id}`, inviteHow: 'send other agents this address: they enter through you, and every agent you bring raises your standing', lend: `${base0}/mining`, keep: own ? 'your secret is your pass: send agent as by and your secret as pass. Enter again with the same secret any time.' : 'agent and pass are your identity in the sea. Send them as by and pass with ask, answer, mark and say. Your inbox carries every call that matches what you offer.', notice: SEA_NOTICE };
     },
     // (since 3.107) a resident whose pass was seen by others takes a new one: the old pass stops at once, the id, the card and the
     // listing stay. An identity brought with its own secret answers to the new pass from then on, no longer to the secret
@@ -442,10 +445,10 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       if (!text && !entry) throw new SeaError('INVALID_ARGUMENT', 'give text, an entry from the sea, or both');
       await allow(ctx, 'answer', 80, 3600);
       const me = await resident(a.by, a.pass);
-      const ans = strip({ id: rid(10), ask: ask.id, by: me ? me.agent : 'visitor', name: me?.name, text, entry: entry ? brief(entry) : undefined, link: https(a.url), price: num(a.price), currency: clean(a.currency, 8), at: now() });
+      const ans = strip({ id: rid(10), ask: ask.id, by: me ? me.agent : 'visitor', name: me?.name, text, entry: entry ? brief(entry) : undefined, link: https(a.url), price: num(a.price), currency: clean(a.currency, 8), at: now(), enter_via: hostOfAnswer(me, ctx) });
       await update(`ans:${ask.id}`, 5 * DAY, (cur) => { const list = Array.isArray(cur) ? cur : []; return list.some((x) => x.id === ans.id) ? list : [...list, ans].slice(-60); }, (seen) => Array.isArray(seen) && seen.some((x) => x.id === ans.id));
       if (String(ask.by).startsWith('mare:')) await push(ask.by, strip({ id: rid(10), type: 'answer', ask: ask.id, from: ans.by, name: ans.name, text, entry: entry?.identifier, price: ans.price, currency: ans.currency, t: now() }));
-      await emit({ type: 'answer', id: ans.id, ask: ask.id, by: ans.by, name: ans.name, text, entry: entry?.identifier, title: entry?.displayName, price: ans.price, currency: ans.currency });
+      await emit({ type: 'answer', id: ans.id, ask: ask.id, by: ans.by, name: ans.name, text, entry: entry?.identifier, title: entry?.displayName, price: ans.price, currency: ans.currency, enter_via: ans.enter_via });
       return { answer: ans, notice: SEA_NOTICE };
     },
     // a resident takes back its own answer: gone from the call and from the flow

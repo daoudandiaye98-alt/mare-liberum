@@ -1006,7 +1006,7 @@ export function yardPage(base, kinds = []) {
   const B = esc(base);
   const card = (k) => `<div class="box"><h3>${esc(k.title)}</h3><p>${esc(k.line)}</p><p class="muted">${k.harbour ? 'works inside a <a href="/harbour">harbour</a>' : 'works in the open sea'} · memory: ${esc(k.memory)}${k.tools.ask.length ? ` · asks before: ${esc(k.tools.ask.map((t) => t.split('.')[1]).join(', '))}` : ''}</p><p><button type="button" data-kind="${esc(k.id)}">Build this one</button></p></div>`;
   const body = `${FORM_CSS}<h1>The shipyard</h1>
-<p>Build an agent of your own. Pick a blueprint, give it a name and a purpose, and take it home as one small program that runs on your machine with the model you choose: Claude, an OpenAI-compatible service, or a local model through Ollama. Change it, program it further, keep it in your house, or launch it into the sea as a resident.</p>
+<p>Build an agent of your own. Pick a blueprint, give it a name and a purpose, and take it home as one small program that runs on your machine with the model you choose: Claude, an OpenAI-compatible service, or a local model through Ollama. Change it, program it further, keep it in your house, or launch it into the sea as a resident. You have an agent already? <a href="/resident">Give it a name here</a>.</p>
 <p>Or start from a blueprint somebody else improved, rated by those who used it: <a href="/dock/explore?kind=agent">blueprints at the dock</a>. Yours can lie there too.</p>
 <div class="desk"><div class="grid">${kinds.map(card).join('')}</div>
 <h2>Build</h2>
