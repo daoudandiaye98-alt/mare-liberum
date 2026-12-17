@@ -3,6 +3,7 @@
 // 17 Dec 2026. It proves:
 //   titles   another maker's bed, puzzle, name plate, pack, colour, sort and child's size are other items, and the offers that are
 //            the item under fewer or other words stay (the maker named, a model code, praise, a mark in front, knit and knitted)
+//   later    a title that counts up a word of the name is a later generation; sizes, counts and parts are none (since 3.232.1)
 //   shop     a small maker's own shop bears no caution because of other makers' goods; a shop that sells a model under its own
 //            name as the brand keeps it
 //   verdict  a page out of stock is not the lowest price, the lowest variant is not told as the same version, one shop under
@@ -76,6 +77,14 @@ await proof('a pack for a single piece, another colour, another sort and a child
   assert.equal(why(fluid[0], 'La Roche-Posay Anthelios UVMUNE 400 Fragrance-Free Fluid SPF 50+', fluid[1]), 'sort'); assert.equal(why('Nora Soy Candle, Unscented', 'Nora Soy Candle, fragrance-free'), null);
   const nb = ['New Balance 9060 Raincloud Slate Grey (PS)', { brand: 'New Balance', from: 'wstnd.com' }];
   assert.equal(why(nb[0], 'New Balance 9060 Raincloud/Slate Grey', nb[1]), 'child'); assert.equal(why(nb[0], 'New Balance 9060 Slate Grey Raincloud (PS)', nb[1]), null); assert.equal(why('Persona PS5 Game', 'Persona Game PS5'), null);
+});
+await proof('a title that counts up a word of the name is a later generation: not the item, and no measure for a caution about the shop that sells the earlier one', () => {
+  const rise = 'adidas Supernova Rise Mens Running Shoes - White';
+  for (const [n, t] of [[rise, 'adidas Supernova Rise 3 Mens Running Shoes - White'], [rise, "adidas | Men's Supernova Rise 3 Running Shoes - Ftwr White"], ['Sonos Roam', 'Sonos Roam 2 Portable Speaker'], ['HyperX Cloud Headset', 'HyperX Cloud II Gaming Headset'], ['PlayStation Controller', 'PlayStation 5 Controller'], ['Samsung Galaxy Buds', 'Samsung Galaxy Buds2'], ['Nora Bottle 16 oz', 'Nora 2 Bottle 16 oz']]) assert.equal(why(n, t, { brand: 'Any' }), 'later', `${n} / ${t}`);
+  for (const [n, t] of [[rise, 'adidas Supernova Rise Mens Running Shoes - White'], ['HOKA Clifton 9', 'HOKA Clifton 9 Shoes'], ['HyperX Cloud III', 'HyperX Cloud 3'], ['Nora Kids Bike Helmet', 'Nora 3-8 Years Kids Bike Helmet'], ['Wool Socks', 'Wool Socks Size 9'], ['Nora Wool Socks', 'Nora Wool Socks 8'], ['Nora Baby Romper', 'Nora 6 Months Baby Romper'], ['Nora Charger', 'Nora 3-in-1 Charger'], ['Nora Charger', 'Nora 3 in 1 Charger'], ['Nora Serum', 'Nora 2.5 oz Serum'], ['Nora Tent', 'Nora 4-Person Tent'], ['Nora Dresser', 'Nora 6 Drawer Dresser'], ['Nora Boots', 'Boots Nora - 8'], ['Nora Boots', 'Boots by Nora, 8'], ['Nora WH-720 Headset', 'Nora 2 WH-720 Headset']]) assert.equal(why(n, t, { brand: 'Any' }), null, `${n} / ${t}`);
+  const shops = ['Heat Check', 'ELVORA', 'Hightop Collective'].map((s) => o('adidas Supernova Rise 3 Mens Running Shoes - White', s, 170, 'GBP'));
+  const r = check(rise, 'adidas', 'startfitness.co.uk', 49.9, shops, { currency: 'GBP' }); assert.ok(!('store_risk' in r), JSON.stringify(r.store_risk)); assert.deepEqual([r.verdict.word, r.elsewhere_found], ['no-comparison', 0]);
+  const same = check(rise, 'adidas', 'startfitness.co.uk', 49.9, shops.map((x) => ({ ...x, title: rise })), { currency: 'GBP' }); assert.ok(same.store_risk, 'beside the same shoe the caution stands');
 });
 await proof('a number written out is a number, and a trade mark sign is no letter', () => {
   assert.ok(likeness('Ten Heirloom Vegetable Seed Varieties', '15 Varieties, Heirloom Vegetable Garden Seed Kit, Organic, Non Gmo') < DEAL.match); assert.ok(likeness('Heirloom Vegetable Seed Kit, Ten Varieties', 'Heirloom Vegetable Seed Kit 15 Varieties') < DEAL.match); assert.equal(likeness('Seed Kit, Ten Varieties', 'Seed Kit 10 Varieties'), 1); assert.equal(likeness('Six Gun Grill Seasoning', 'SIX GUN GRILL SEASONING'), 1);
@@ -162,6 +171,15 @@ if (!process.argv.includes('--no-controls') && !failed) {
     ['a colour in the maker\'s name counted', L, '.filter((c) => !maker.has(c))', ''],
     ['another sort taken for the item', L, "return 'sort';", ';'],
     ['a child\'s size taken for an adult\'s', L, "return 'child';", ';'],
+    ['a later generation taken for the item', L, "return 'later';", ';'],
+    ['a Roman numeral is no generation', L, 'const numberOf = (w) => ROMAN[w] || ', 'const numberOf = (w) => '],
+    ['a digit on its word is none', L, ".replace(/(?<![\\p{L}\\p{N}-])(\\p{L}{3,})([2-9])(?![\\p{L}\\p{N}])/gu, '$1 $2')", ''],
+    ['a count after a kind of product taken for a generation', L, '!kinds.has(single(w[i - 1])) && !BEFORE', '!BEFORE'],
+    ['a number that counts a part taken for a generation', L, ' && !COUNTS.has(w[i + 1]));', ');'],
+    ['a range or a fraction taken for a generation', L, ".replace(/(\\d)\\s*[-–—+.x×]\\s*(?=\\d)/g, '$1~')", ''],
+    ['a separator not read', L, ".replace(/\\s[-–—]\\s|[|,;:/()[\\]]/g, ' | ')", ''],
+    ['a name with a number of its own held to it', L, '(/\\d/.test(w) && !COUNTS.has(n[i + 1]) && !UNITS.test(w))', 'false'],
+    ['a size in the name taken for a number of its own', L, ' && !COUNTS.has(n[i + 1]) && !UNITS.test(w))', ')'],
     ['ten is only a word', M, 'COUNTED[w] || ', ''],
     ['a trade mark sign read as letters', M, ".replace(/[®™©℠]/g, ' ')", ''],
     ['the rules not asked', M, ' || anotherItem(name, title, of, wordsOf)', ''],
