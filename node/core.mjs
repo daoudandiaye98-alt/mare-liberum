@@ -693,7 +693,7 @@ function seaNew(db, cfg, base) {
     poseidonRest: (what) => immune.atRest(what),
     // (since 3.237) how-tos beside the pathways (node/how.mjs): the result, the steps behind it and where they stand; only such that carry
     // at least half of the words of the task. And the rows of the crew and the bridge in Poseidon's book of duties
-    howShown: cfg.how ? (q) => cfg.how.find(q, { limit: 2, share: 0.5 }).map((r) => { const x = rowOf(r, base, cfg.how.state(r.id)); return { task: x.task, result: x.result.sample ? x.result.sample.slice(0, 160) : x.result.shows, see: x.result.url, steps: x.steps, tried: x.tried, cost: x.cost, open: x.open }; }) : null,
+    howShown: cfg.how ? (q) => cfg.how.find(q, { limit: 2, share: 0.5 }).map((r) => { const x = rowOf(r, base, cfg.how.state(r.id)); return { task: x.task, result: x.result.sample ? x.result.sample.slice(0, 160) : x.result.shows, see: x.result.url, steps: x.steps, tried: x.tried, published: x.published, done_again: x.done_again, cost: x.cost, open: x.open }; }) : null,
     moreDuties: cfg.crew || cfg.bridge ? () => [...(cfg.crew ? [['crew', 'six agents of our own work on the shared brain and trade with each other', Math.max(1, Math.round(cfg.crew.everyS / 60)), cfg.crew.lastTurn(), 'the node itself (/crew)']] : []), ...(cfg.bridge ? cfg.bridge.book().map((d) => [`bridge-${d.id}`, d.does, d.every_min, d.last, 'the node itself (/bridge)']) : [])] : null,
     // (since 3.168) payouts of earned pearls as USDC on Base; the node sends by itself once a minute where it keeps a wallet
     payoutWallet: walletOf(), payoutRest: () => immune.atRest('payout'), payoutAuto: walletOf().mode === 'file',
