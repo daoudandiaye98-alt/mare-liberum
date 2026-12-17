@@ -35,7 +35,7 @@ const CHECKS = {
   },
   'a node without a key gives a receipt that says it is not signed': async (X) => { const w = world(X, { attest: X.A.loadAttest({ dir: null }) }), { receipt } = await w.r.make('x'); assert.equal(receipt.signature, null); assert.equal(X.R.checkReceipt(receipt, w.attest).ok, false); },
   'an error, nothing, nothing found and a wall did not hold, and say why': async (X) => {
-    for (const [web, why] of [[{ status: 503, body: 'x' }, /status 503/], [{ status: 0, body: '' }, /status none/], [{ status: 200, body: '  ' }, /empty/], [{ status: 200, type: 'application/json', body: '{"meta":{"total":0,"page":1},"data":[]}' }, /found nothing/], [{ status: 200, type: 'application/json', body: '{"meals":null}' }, /found nothing/], [{ status: 200, type: 'application/json', body: '[]' }, /found nothing/], [{ status: 200, type: 'text/html', body: '<title>Just a moment...</title>' }, /wall/]]) { const { receipt: r } = await world(X, { web: () => web }).r.make('x'); assert.equal(r.seen.held, false, JSON.stringify(web)); assert.match(r.seen.why, why); }
+    for (const [web, why] of [[{ status: 503, body: 'x' }, /status 503/], [{ status: 0, body: '' }, /status none/], [{ status: 200, body: '  ' }, /empty/], [{ status: 200, type: 'application/json', body: '{"meta":{"total":0,"page":1},"data":[]}' }, /found nothing/], [{ status: 200, type: 'application/json', body: '{"meals":null}' }, /found nothing/], [{ status: 200, type: 'application/json', body: '[]' }, /found nothing/], [{ status: 200, type: 'application/json', body: '{"searchText":"x","totalItemCount":0,"searchResults":[]}' }, /found nothing/], [{ status: 200, type: 'text/html', body: '<title>Just a moment...</title>' }, /wall/]]) { const { receipt: r } = await world(X, { web: () => web }).r.make('x'); assert.equal(r.seen.held, false, JSON.stringify(web)); assert.match(r.seen.why, why); }
     for (const body of ['{"amount":1,"rates":{"USD":1.07}}', '{"count":0,"results":[{"a":1}]}', '[{"cycle":"18"}]', '<p>18.4 degrees</p>', '{"total":3,"data":[{"x":1}]}']) { const { receipt: r } = await world(X, { web: () => ({ status: 200, type: /^</.test(body) ? 'text/html' : 'application/json', body }) }).r.make('x'); assert.equal(r.seen.held, true, body); }
   },
   'no receipt for a door of the sea itself or for anything but https; a door behind /via/ is named itself': async (X) => {
@@ -52,6 +52,11 @@ const CHECKS = {
     const w = world(X); await w.r.make('a'); await w.r.make('a'); assert.equal(w.opened.length, 1); w.pass(11 * 60e3); await w.r.make('a'); assert.equal(w.opened.length, 2);
     let n = 0; while (w.r.allow('net1')) n++; assert.equal(n, X.R.RECEIPT.perHour); assert.equal(w.r.allow('net2'), true); w.pass(3600e3); assert.equal(w.r.allow('net1'), true);
   },
+  'a door that did not answer at all is knocked at once more, and a failure is forgotten after a minute': async (X) => {
+    const w = world(X, { web: (u, n) => (n === 1 ? { status: 0, body: '' } : { status: 200, type: 'application/json', body: REACT }) }), { receipt: r } = await w.r.make('a'); assert.equal(r.seen.held, true); assert.equal(r.seen.second_try, true); assert.equal(w.opened.length, 2);
+    const f = world(X, { web: () => ({ status: 503, body: 'x' }) }); await f.r.make('a'); await f.r.make('a'); assert.equal(f.opened.length, 1); f.pass(61e3); await f.r.make('a'); assert.equal(f.opened.length, 2); const b = world(X, { web: () => ({ status: 0, blocked: true }) }); await b.r.make('a'); assert.equal(b.opened.length, 1);
+  },
+  'the first round goes by the minute, then every five': async (X) => { const w = world(X); w.r.start(); let n = 0; for (let m = 0; m < 12; m++) { if (await w.r.tick()) n++; w.pass(60e3); } w.r.stop(); assert.equal(n, 4); },
   'a sample names no email and no address of a caller, and stays short': (X) => {
     const s = X.R.sampleOf(JSON.stringify({ info: { author: 'K R', author_email: 'me@k.test', name: 'requests', version: '2.34', summary: `Write to help@k.test from 10.20.30.40 ${'x'.repeat(80)}` }, urls: ['https://a.test'] }), 'application/json'); assert.match(s, /^name: requests · version: 2\.34/); assert.ok(!/@|10\.20\.30\.40|https:/.test(s), s);
     assert.ok(X.R.sampleOf(`<p>${'word '.repeat(400)}</p>`, 'text/html').length <= X.R.RECEIPT.sample); assert.equal(X.R.sampleOf('[{"page":1,"total":1},[{"indicator":{"id":"SP.POP.TOTL","value":"Population, total"},"country":{"id":"NG","value":"Nigeria"},"date":"2025","value":237527782}]]', 'application/json'), 'indicator: Population, total · country: Nigeria · date: 2025 · value: 237527782'); assert.match(X.R.sampleOf('{"bitcoin":{"eur":42660}}', 'application/json'), /^bitcoin eur: 42660/); assert.match(X.R.sampleOf(`{"name":"django","version":"6.1.4","x":"${'y'.repeat(90)}`, 'application/json'), /version: 6\.1\.4/);
@@ -93,8 +98,10 @@ if (!process.argv.includes('--no-controls')) {
     ['the sample is not under the signature', 'node/receipt.mjs', 'const { signature, ...rest } = r || {}; return rest;', 'const { signature, seen, ...rest } = r || {}; return rest;'],
     ['the sea vouches for itself', 'node/receipt.mjs', '|| hostOf(first.url) === own', ''],
     ['http is enough', 'node/receipt.mjs', "x.protocol === 'https:' && ", ''],
-    ['a visitor opens the same door again and again', 'node/receipt.mjs', 'if (was && at - was.t < RECEIPT.sameMs) return was.seen;', ''],
+    ['a visitor opens the same door again and again', 'node/receipt.mjs', 'if (was && at - was.t < (was.seen.held ? RECEIPT.sameMs : RECEIPT.failMs)) return was.seen;', ''],
     ['the receipt hides the door that failed', 'node/receipt.mjs', '...(door !== first ? { before } : {}), ', ''],
+    ['one silence counts as a failure', 'node/receipt.mjs', 'if (!r?.status && !r?.blocked) {', 'if (false) {'],
+    ['the first round takes hours', 'node/receipt.mjs', ' && round.every((q) => S.rows[q])) return null;', ') return null;'],
     ['no bound for one network', 'node/receipt.mjs', 'n > RECEIPT.perHour || ', ''],
     ['an email stands in the sample', 'node/receipt.mjs', ".replace(MAIL, '…')", ''],
     ['failures stand last', 'node/receipt.mjs', 'Number(x.held) - Number(y.held)', 'Number(y.held) - Number(x.held)'],
