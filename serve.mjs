@@ -9,6 +9,7 @@
 //   MARE_DB_URL, MARE_DB_KEY, MARE_DB_SECRET   the long memory (pathways, minds, the record of the doors, residents)
 //   MARE_HARBOUR_ROOM  room of every harbour on this node, as a multiple of the public node (1 to 100; see node/harbour.mjs)
 //   MARE_DOCK=off, MARE_CODE_SOURCE, MARE_BOOT   the dock (node/dock.mjs): off, the server's own copy of the code, what the server says of itself
+//   MARE_CREW=off, MARE_BRIDGE=off   the sea's own agents (node/crew.mjs) and the watch over the sea (node/bridge.mjs)
 //   MARE_SHIP_DIR      where signed code bundles wait for the updater (default: <MARE_STATE>/ship; see node/ship.mjs)
 // A sea of your own for a team: open http://localhost:<port>/harbour. The package to take home: /download on any node.
 import { createServer } from 'node:http';
@@ -18,7 +19,7 @@ import { readFileSync, statSync, createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { handle, seaOf, startToll, startBooks, stopBooks, startCredit, AGENT_LINK, AGENT_HINT } from './node/core.mjs';
 import { createMem } from './node/mem.mjs';
-import { memoryKv } from './node/flow.mjs';
+import { memoryKv, SeaError } from './node/flow.mjs';
 import { durableKv, createMemStore, KEPT } from './node/durable.mjs';
 import { diskKv } from './node/disk.mjs';
 import { notCopied } from './node/buywall.mjs';
@@ -35,6 +36,9 @@ import { createProjects, PROJECTS } from './node/projects.mjs';
 import { houseBlueprints, houseSkills } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
 import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
+import { createHow } from './node/how.mjs';
+import { createCrew } from './node/crew.mjs';
+import { createBridge, BRIDGE } from './node/bridge.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -134,11 +138,32 @@ if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
 // "dock" or "dock:<maker>/<name>" among the doors at rest of immune:policy stops the writing or hides one project
 let projects = null;
 if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
-  const p = createProjects({ dir: join(process.env.MARE_STATE, 'dock', 'projects'), who: (by, pass) => (db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse }, base)).residentOf(by, pass), gate: (verb, args) => immune.gate(verb, args), rest: (what) => immune.atRest(what.replace(/[_-]/g, '')), log });
+  const p = createProjects({ dir: join(process.env.MARE_STATE, 'dock', 'projects'), who: (by, pass) => seaNow().residentOf(by, pass), gate: (verb, args) => immune.gate(verb, args), rest: (what) => immune.atRest(what.replace(/[_-]/g, '')), log });
   p.start().then(async () => { immune.shield(p.api); projects = p; await p.seed([...houseBlueprints(), ...houseSkills(join(root, 'skills'))]); setInterval(() => p.flush(), 30_000).unref();
     // Poseidon's round at the dock: a few projects every two minutes; when it last went stands in its book of duties
     const round = () => p.walk(4).then(() => kv.set('poseidon:dock', { at: new Date().toISOString(), today: p.watch({ n: 0 }).today }, 7 * 86400)).catch((e) => log('mare_dock', `walk: ${e?.message}`)); round(); setInterval(round, 120_000).unref(); setInterval(() => p.tidy().catch((e) => log('mare_dock', e?.message)), 6 * 3600e3).unref(); }).catch((e) => log('mare_dock', `projects: ${e?.message}`));
 }
+// (since 3.237) the how-tos (node/how.mjs), the crew that keeps them (node/crew.mjs) and the bridge that watches over the sea
+// (node/bridge.mjs): in a folder of their own beside the state. MARE_CREW=off stops the crew, MARE_BRIDGE=off the bridge; "crew" and
+// "bridge" among the doors at rest of immune:policy do the same without a restart. A part that does not start is missing, nothing else
+const ours = {}, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 'crew') : null;
+const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);
+const inner = (path, ua, init = {}) => handle(new Request(base + path, { ...init, headers: { 'user-agent': ua, 'x-forwarded-for': '127.0.0.1', accept: 'application/json', ...(init.headers || {}) } }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) });
+try {
+  ours.how = createHow({ dir: ownDir, log });
+  const known = ours.how.load().then((n) => { if (n) log('mare_how', `${n} how-tos read`); }).catch((e) => log('mare_how', e?.message)); setInterval(() => { ours.how.save(); }, 300_000).unref();
+  if (ownDir && process.env.MARE_CREW !== 'off') {
+    const at = { ip: '127.0.0.1', own: true, house: true };
+    ours.crew = createCrew({ dir: ownDir, how: ours.how, SeaError, base, log, rest: () => immune.atRest('crew'), sea: {
+      enter: (card) => seaNow().enter(card, at),
+      needs: async () => ((await seaNow().opportunities({ limit: 60 })).pool || []).filter((x) => x.need && !x.host?.endsWith('mareliberum.dev') && !/^_/.test(x.need)).map((x) => ({ need: x.need })),
+      layHow: async (r) => (await seaNow().layFromPoseidon({ task: r.task, to: `${base}/how/${r.id}`, title: `${r.title || r.task} (a how-to with its result)`, kind: 'how', note: `${r.result.shows}. ${r.kind === 'frontier' ? 'The code is there; nobody here has run it yet. ' : ''}Looked at again by the sea's own crew on ${r.proof.last.slice(0, 10)}.` }))?.path?.id || null,
+      lay: async (q, r) => seaNow().layFromPoseidon({ task: q, to: `${base}/how/${r.id}`, title: `${r.title || r.task} (a how-to with its result)`, kind: 'how', note: r.result.shows }),
+    } });
+    known.then(() => ours.crew.start());
+  }
+  if (ownDir && process.env.MARE_BRIDGE !== 'off') { ours.bridge = createBridge({ dir: ownDir, look: (p) => inner(p, BRIDGE.ua), crew: ours.crew, how: ours.how, immune, sea: { dump: () => seaNow().dump() }, rest: () => immune.atRest('bridge'), log, base, live: base.startsWith('https://') }); ours.bridge.start(); }
+} catch (e) { log('mare_crew', e?.message); }
 const local = (a) => a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 let open = 0, stopping = false;
 
@@ -166,7 +191,7 @@ const server = createServer(async (req, res) => {
     // HEAD is answered like GET, without the body
     const request = new Request(base + req.url, { method: req.method === 'HEAD' ? 'GET' : req.method, headers, body: chunks.length ? Buffer.concat(chunks) : undefined });
     // (a HEAD sends no body: it is counted in no ledger of savings and carries no receipt; head tells the node)
-    const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}), ...(req.method === 'HEAD' ? { head: true } : {}) });
+    const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}), ...(req.method === 'HEAD' ? { head: true } : {}) });
     if (!out.headers.has('link')) out.headers.set('link', AGENT_LINK);
     out.headers.set('x-agent-hint', AGENT_HINT);
     if (stopping) out.headers.set('connection', 'close');
@@ -193,7 +218,7 @@ server.listen(port, host, () => console.log(`Mare Liberum on ${base} · MCP ${ba
 if (process.env.MARE_POSEIDON_BEAT !== 'off' && (process.env.MARE_STATE || process.env.MARE_POSEIDON_BEAT === 'on')) {
   try {
     startHeartbeat({ kv, log, stopping: () => stopping, rest: () => immune.atRest('poseidon'),
-      call: (path) => handle(new Request(base + path, { method: 'POST', headers: { 'user-agent': POSEIDON_BEAT_UA, 'x-forwarded-for': '127.0.0.1', 'content-type': 'application/json' }, body: '{}' }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) }) });
+      call: (path) => handle(new Request(base + path, { method: 'POST', headers: { 'user-agent': POSEIDON_BEAT_UA, 'x-forwarded-for': '127.0.0.1', 'content-type': 'application/json' }, body: '{}' }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) }) });
   } catch (e) { log('mare_poseidon', e?.message); }
 }
 
@@ -208,6 +233,7 @@ async function stop(sig) {
   const t = setTimeout(() => process.exit(0), 20000); t.unref?.();
   try { await disk?.save(); } catch {}
   try { projects?.flush(); } catch {}
+  try { ours.crew?.stop(); ours.bridge?.stop(); await ours.how?.save(); } catch {}
   console.log(`Mare Liberum: ${sig}, closing`);
   server.close(); server.closeIdleConnections?.();
   for (let i = 0; i < 60 && open > 0; i++) await new Promise((r) => setTimeout(r, 100));

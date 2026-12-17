@@ -189,6 +189,7 @@ async function ucpStores() {
   const lines = (await r.text()).split('\n').slice(1), domains = new Set();
   for (const l of lines) { const [d, status] = l.split(','); if (status === 'verified' && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d || '')) domains.add(d); }
   if (existsSync('seeds-ucp.txt')) for (const d of readFileSync('seeds-ucp.txt', 'utf8').split('\n').map((x) => x.trim().toLowerCase())) if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) domains.add(d);
+  for (const d of await fromNode('sellers.txt')) domains.add(d);
   // titles and descriptions travel with the repo (store-pages.json); a store that is new to the sea gets its home page read once, gently
   const pages = existsSync('store-pages.json') ? JSON.parse(readFileSync('store-pages.json', 'utf8')) : {};
   let slots = 5; const waiting = [];
@@ -256,12 +257,15 @@ held.clear();
 if (all.size < 1000) throw new Error('the sea needs at least one full lake to build');
 
 // Domains that speak for themselves: read their own manifests (ARD, AI Catalog, A2A agent card).
+// (since 3.237) the domains that joined and the sellers that were met since, kept by the running node (node/bridge.mjs, seeds): read as
+// plain domain names and nothing else; a node that does not answer is no reason to stop
+async function fromNode(f) { if (process.env.MARE_SEEDS === 'off') return []; try { const r = await fetch(`https://mareliberum.dev/bridge/${f}`, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) }); return r.ok && /text\/plain/.test(r.headers.get('content-type') || '') ? (await r.text()).split('\n').map((l) => l.trim().toLowerCase()).filter((d) => d.length <= 100 && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)).slice(0, 40_000) : []; } catch { return []; } }
 const seedFile = (f) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').map((l) => l.trim().toLowerCase()).filter((l) => l && !l.startsWith('#')) : []);
 // Sellers that publish their own price list (/.well-known/x402) are found among the hosts of the paid lakes.
 const paidHosts = [...new Set([...all.values()].filter((r) => r.kind === 'x402').map((r) => hostOf(r.url)).filter(Boolean))], sellers = [];
 await pool(paidHosts, 60, async (h) => { const j = await fetchJson(`https://${h}/.well-known/x402`, 300000, 5000); if (Array.isArray(j?.resources) && j.resources.some((r) => typeof r === 'string' && r.startsWith(`https://${h}/`))) sellers.push(h); });
 console.log(`paid lakes: ${sellers.length} of ${paidHosts.length} hosts publish their own price list`);
-const seeds = [...new Set([...seedFile('seeds.txt'), ...seedFile('seeds-ard.txt'), ...sellers])];
+const seeds = [...new Set([...seedFile('seeds.txt'), ...seedFile('seeds-ard.txt'), ...(await fromNode('seeds.txt')), ...sellers])];
 let joined = 0, speaking = 0, priced = 0, retired = 0;
 const lakeByKey = new Map(), lakeByHost = new Map();
 for (const r of all.values()) if (r.kind === 'x402' && r.source !== 'join') { lakeByKey.set(keyOf(r.url), r); const h = hostOf(r.url); lakeByHost.set(h, [...(lakeByHost.get(h) || []), r]); }
