@@ -20,7 +20,7 @@ import { tidy, unfit, wordsOf, kindIn } from './how.mjs';
 
 export const CREW_UA = 'MareLiberum-Crew/1.0 (+https://mareliberum.dev/crew)';
 export const ACTS = Object.freeze({
-  reads: 14, ms: 9000, perRepo: 60, perDive: 8, perLook: 4, perRun: 4, perCheck: 5, perFind: 3, queue: 600, seenDays: 14, wishes: 200,
+  reads: 14, ms: 9000, perRepo: 60, perDive: 8, perLook: 4, perRun: 4, perCheck: 5, perFind: 3, newDays: 400, queue: 600, seenDays: 14, wishes: 200,
 });
 const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 export function loadSources(file = new URL('../config/crew-sources.json', import.meta.url)) { try { const s = JSON.parse(readFileSync(file, 'utf8')); return { repos: s.repos || [], lists: s.lists || [] }; } catch { return { repos: [], lists: [] }; } }
@@ -269,7 +269,7 @@ async function frontier(x, target) {
     const r = await x.reach.json(back ? `https://huggingface.co/api/daily_papers?date=${d}&limit=50` : 'https://huggingface.co/api/daily_papers?limit=50&sort=trending', 3_000_000); looked++;
     for (const { paper: p } of Array.isArray(r.j) ? r.j : []) if (p?.githubRepo && p.title) list.push({ key: p.id, title: p.title, says: p.ai_summary || p.summary || '', paper: `https://arxiv.org/abs/${p.id}`, page: /^https:\/\/[^\s]+$/.test(String(p.projectPage || '')) ? p.projectPage : undefined, repo: repoOf(p.githubRepo), stars: Number(p.githubStars) || 0, votes: Number(p.upvotes) || 0, day: String(p.publishedAt || '').slice(0, 10), words: (p.ai_keywords || []).slice(0, 8), arxiv: /^\d{4}\.\d{4,5}$/.test(String(p.id)) ? p.id : null });
   }
-  const open = list.filter((p) => p.repo && p.day && !st.seen[p.key] && (!aim || fieldOf(`${p.title} ${p.title} ${p.says} ${p.words.join(' ')}`) === aim)).sort((a, b) => (b.votes || 0) + Math.sqrt(b.stars || 0) - (a.votes || 0) - Math.sqrt(a.stars || 0));
+  const open = list.filter((p) => p.repo && t - Date.parse(p.day) < ACTS.newDays * 864e5 && !st.seen[p.key] && (!aim || fieldOf(`${p.title} ${p.title} ${p.says} ${p.words.join(' ')}`) === aim)).sort((a, b) => (b.votes || 0) + Math.sqrt(b.stars || 0) - (a.votes || 0) - Math.sqrt(a.stars || 0));
   for (const p of open) {
     if (made.length >= ACTS.perFind || x.reach.left() < 3) break; st.seen[p.key] = t; if (unfit(`${p.title} ${p.says}`)) { left++; continue; }
     const md = await x.reach.text(`https://raw.githubusercontent.com/${p.repo}/HEAD/README.md`, 250_000); looked++; if (md.status !== 200 || md.body.length < 200 || /coming soon|code will be (?:released|available)|to be released/i.test(md.body.slice(0, 2500)) && !firstCommands(md.body).length) { left++; continue; }
