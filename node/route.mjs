@@ -266,6 +266,8 @@ function fillOf(d, t, terms, base) {
   if (d.kind === 'feed' && !/\{q\}/.test(url)) return { to: url };
   let v = null, note;
   if (d.by === 'q') v = terms.terms;
+  // (since 3.238) the register of companies is asked for the name alone: "LEI Deutsche Bank" found nothing there (a receipt said so)
+  else if (d.by === 'company') v = termsOf(t, new Set(), null).terms.replace(/(?<![\p{L}])(?:lei|legal|entity|identifier|company|companies|firm|firma|unternehmen|info|information|registered|address)(?![\p{L}])/giu, ' ').replace(/\s+/g, ' ').trim() || null;
   else if (d.by === 'one') v = terms.count >= 1 && terms.count <= (d.max || 1) ? terms.terms : null;
   else if (d.by === 'place') v = terms.place || null;
   else if (d.by === 'domain') v = t.domains[0] || null;
@@ -294,7 +296,7 @@ function fillOf(d, t, terms, base) {
   const done = t.cur2 && d.by === 'cur' ? url.replace(/\{q2\}/g, t.cur2) : url.replace(/&[a-z]+=\{q2\}/, '');
   return { to: done.replace(/\{q\}/g, enc), template: url.replace(/&[a-z]+=\{q2\}/, ''), note };
 }
-const NEEDS = { one: 'a name or a short term', place: 'a place', domain: 'a domain', url: 'the address of a page', cve: 'an id such as CVE-2021-44228', cur: 'a currency code such as EUR', cc: 'a two-letter country code', ql: 'a query in the language of the service', amenity: 'a kind of place and a town, for example "pharmacy in Lyon"' };
+const NEEDS = { company: 'the name of a company', one: 'a name or a short term', place: 'a place', domain: 'a domain', url: 'the address of a page', cve: 'an id such as CVE-2021-44228', cur: 'a currency code such as EUR', cc: 'a two-letter country code', ql: 'a query in the language of the service', amenity: 'a kind of place and a town, for example "pharmacy in Lyon"' };
 const WALL = { c: 'Claude-User', g: 'ChatGPT-User', p: 'Perplexity-User' };
 
 // ---- the plan: pure, no memory. stats: id → { w, ok, no, last }, live: id → { ok, n }, brands: label → { domain, rank }

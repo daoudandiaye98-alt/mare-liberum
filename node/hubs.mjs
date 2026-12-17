@@ -10,7 +10,8 @@
 export const STATIC_DAY = '2026-11-24';
 // [path, how often it changes, live]
 export const HUBS = [
-  ['/', 'hourly', 1], ['/connect', 'daily', 1], ['/open', 'daily', 1], ['/proof', 'daily', 1], ['/proof/agents', 'weekly', 1], ['/attention', 'daily', 1], ['/savings', 'daily', 1], ['/fair', 'daily', 1], ['/engine', 'daily', 1],
+  // (since 3.238) /show: the three pillars live; /receipts: the sea opens the doors it names and signs what it saw
+  ['/', 'hourly', 1], ['/show', 'hourly', 1], ['/receipts', 'hourly', 1], ['/connect', 'daily', 1], ['/open', 'daily', 1], ['/proof', 'daily', 1], ['/proof/agents', 'weekly', 1], ['/attention', 'daily', 1], ['/savings', 'daily', 1], ['/fair', 'daily', 1], ['/engine', 'daily', 1],
   // the guides for developers (node/guides.mjs): their words change with a release, their numbers with the bench and the toll, so the
   // sea dates them by the change it sees (live), never by a day before they existed
   ['/guides', 'weekly', 1], ['/guides/cut-llm-token-costs', 'weekly', 1], ['/guides/lean-mcp-tool-list', 'weekly', 1], ['/guides/read-a-page-again', 'weekly', 1],
@@ -29,12 +30,12 @@ export const HUBS = [
   ['/harbour', 'weekly', 0], ['/yard', 'weekly', 0], ['/download', 'weekly', 0], ['/read', 'weekly', 0], ['/find', 'weekly', 0], ['/atlas', 'monthly', 0],
   ['/why', 'monthly', 0], ['/manifesto', 'monthly', 0], ['/about', 'monthly', 0], ['/impressum', 'monthly', 0], ['/privacy', 'monthly', 0], ['/terms', 'monthly', 0],
   ['/security', 'weekly', 0], ['/transparency', 'weekly', 0], ['/tools', 'monthly', 0],
-  ['/de', 'daily', 1], ['/de/mcp-server', 'daily', 1], ['/de/ki-sichtbarkeit', 'weekly', 0], ['/de/unternehmen', 'weekly', 0], ['/de/webseite-als-markdown', 'weekly', 0],
+  ['/de', 'daily', 1], ['/de/show', 'hourly', 1], ['/de/mcp-server', 'daily', 1], ['/de/ki-sichtbarkeit', 'weekly', 0], ['/de/unternehmen', 'weekly', 0], ['/de/webseite-als-markdown', 'weekly', 0],
   ['/de/ki-crawler', 'daily', 1], ['/de/agentenwetter', 'daily', 1], ['/de/agenturen', 'weekly', 0], ['/de/kanzleien', 'weekly', 0],
   ['/de/agb', 'monthly', 0], ['/de/datenschutz', 'monthly', 0], ['/de/preise', 'monthly', 0], ['/de/widerruf', 'monthly', 0],
 ];
 // the same page in English and German; the English one is the default for every other language (as the pages' own heads say)
-export const HUB_ALT = { '/': '/de', '/mcp-server': '/de/mcp-server', '/check': '/de/ki-sichtbarkeit', '/business': '/de/unternehmen', '/ai-crawlers': '/de/ki-crawler', '/weather': '/de/agentenwetter', '/web-to-markdown': '/de/webseite-als-markdown', '/terms': '/de/agb', '/privacy': '/de/datenschutz' };
+export const HUB_ALT = { '/': '/de', '/show': '/de/show', '/mcp-server': '/de/mcp-server', '/check': '/de/ki-sichtbarkeit', '/business': '/de/unternehmen', '/ai-crawlers': '/de/ki-crawler', '/weather': '/de/agentenwetter', '/web-to-markdown': '/de/webseite-als-markdown', '/terms': '/de/agb', '/privacy': '/de/datenschutz' };
 export const HUB_PATHS = HUBS.map(([p]) => p);
 export const HUB_SET = new Set(HUB_PATHS);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

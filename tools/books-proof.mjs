@@ -867,6 +867,8 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\nWho asks at a paid door \(since 3\.233\)[^\n]*/g, '')
   // (and the how-tos and the crew of 3.237, proven by tools/how-proof.mjs and tools/crew-proof.mjs: their lines in llms.txt; cut first)
   .replace(/\n(?:What one agent achieves, every agent can do next|The sea's own crew) \(since 3\.237\)[^\n]*/g, '')
+  // (and the receipts and the show of 3.238, proven by tools/receipt-proof.mjs and tools/show-proof.mjs: their lines in llms.txt; cut first)
+  .replace(/\n(?:Receipts|The show) \(since 3\.238\)[^\n]*/g, '')
   // (and the runs with agents of 3.214, proven by tools/withagents-proof.mjs: their line in llms.txt; cut first)
   .replace(/\n- With agents \(since 3\.214\)[^\n]*/g, '')
   // (and the skills by task and the RFCs of 3.216, proven by tools/taskskills-proof.mjs and tools/rfc-proof.mjs: their lines in llms.txt; cut first)
@@ -1101,6 +1103,8 @@ const undocked = (t) => CONTRACT.reduce((x, r) => x.replace(r, ''), ownSaid(t)).
 const CARDED = { de: /\n<p>\(\d+\) Karten zum Weitergeben \([\s\S]*?<\/p>/, en: /\n<p>\(\d+\) Cards to pass on \([\s\S]*?<\/p>/ };
 // (since 3.236) from the first look to the first use: a paragraph of its own in both languages and one line in the list of endpoints,
 // proven by tools/adoption-proof.mjs
+// (since 3.238) the receipts: a paragraph of their own in both languages, proven by tools/receipt-proof.mjs
+const RECEIPTED = { de: /\n<p>\(\d+\) Belege \([\s\S]*?<\/p>/, en: /\n<p>\(\d+\) Receipts \([\s\S]*?<\/p>/ };
 const STEPPED = { de: /\n<p>\(\d+\) Vom ersten Blick zur Nutzung \([\s\S]*?<\/p>/, en: /\n<p>\(\d+\) From the first look to the first use \([\s\S]*?<\/p>/ };
 // against the reviewed state only the start of the node, the list of releases and the version are told apart
 // (and the pulls of the day of 3.210 in /open.json, a block of their own, proven by tools/pull-proof.mjs: cut first)
