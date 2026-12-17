@@ -79,6 +79,10 @@ await proof('a pack for a single piece, another colour, another sort and a child
   assert.equal(why('Pilot Metropolitan Fountain Pen - Black Plain', 'Pilot Metropolitan (MR) Fountain Pen - Black Lacquer with Silver Trim', { brand: 'Pilot', from: 'gouletpens.com' }), null, 'a trim is no colour');
   assert.equal(why('Iron Ranger Boots Black', 'Red Wing Iron Ranger Boots Black', { brand: 'Red Wing', from: 'boots.example' }), null, 'nor is a colour in the maker\'s name');
   assert.equal(why('Wool Socks Gray', 'Wool Socks Grey'), null);
+  // (since 3.235) lilac is a colour; lavender, also a scent, is not read as one
+  const brush = ['Oral-B Pro 300 Toothbrush (Lilac)', { brand: 'Oral-B', from: 'jbhifi.co.nz' }];
+  assert.deepEqual(['Oral-B Pro 300 Clean Power ToothBrush Black', 'Oral-B Pro 300 Toothbrush Lilac', 'Oral-B Pro 300 Toothbrush'].map((t) => why(brush[0], t, brush[1])), ['colour', null, null]);
+  assert.equal(why('Nora Soap Lavender', 'Nora Lavender Soap Purple', { brand: 'Nora' }), null);
   const fluid = ['La Roche-Posay Anthelios UVmune 400 Invisible Fluid SPF 50+', { brand: 'La Roche Posay', from: 'shop.example' }];
   assert.equal(why(fluid[0], 'La Roche-Posay Anthelios UVMUNE 400 Fragrance-Free Fluid SPF 50+', fluid[1]), 'sort'); assert.equal(why('Nora Soy Candle, Unscented', 'Nora Soy Candle, fragrance-free'), null);
   const nb = ['New Balance 9060 Raincloud Slate Grey (PS)', { brand: 'New Balance', from: 'wstnd.com' }];
@@ -178,6 +182,8 @@ if (!process.argv.includes('--no-controls') && !failed) {
     ['a pack taken for one piece', L, "return 'pack';", ';'],
     ['the pieces of a building set counted as a pack', L, '|| Number(m[1]) <= 48', '|| true'],
     ['several taken for one', L, '!several(name) && ', ''],
+    ['lilac is no colour', L, ' lilac turquoise teal burgundy', ''],
+    ['a scent read as a colour', L, ' lilac turquoise teal burgundy', ' lilac turquoise teal burgundy lavender'],
     ['another colour taken for the item', L, "return 'colour';", ';'],
     ['a colour in the maker\'s name counted', L, '.filter((c) => !maker.has(c))', ''],
     ['another sort taken for the item', L, "return 'sort';", ';'],

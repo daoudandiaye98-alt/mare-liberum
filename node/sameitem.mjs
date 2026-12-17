@@ -29,7 +29,8 @@ const PEOPLE = set('men mens man women womens woman ladies lady kids kid boys bo
 const PRAISE = set('affordable premium original new best official classic authentic genuine luxury real pure seller sellers bestseller bestselling all our');
 const COMPANY = set('co company inc llc ltd limited gmbh');
 const NUMBER = set('two three four five six seven eight nine ten eleven twelve');
-const COLOURS = set('black white grey red blue green pink brown beige navy purple yellow');
+// lavender, orange, gold, silver and rose are left out: each is also a scent, a taste or a material
+const COLOURS = set('black white grey red blue green pink brown beige navy purple yellow lilac turquoise teal burgundy');
 const CODE = /(?=\S*\d)(?=\S*\p{L})[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu;
 const single = (w) => (w === 'gray' ? 'grey' : w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
 // knitted and knit, wooden and wood are one word here

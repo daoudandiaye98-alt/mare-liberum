@@ -18,6 +18,8 @@
 //   by       (since 3.72) a record made by the sea's own daily sample (node/book.mjs) says so: by: "sea" and the sentence of the
 //            book, on its page and in the list; a record an agent's check made carries neither and is unchanged
 
+import { addressNote } from './storesays.mjs';
+
 // the sentence a record of the record book carries (node/book.mjs names it BOOK.said)
 export const BOOK_SAID = 'Made by the sea\'s own daily sample of product pages (at most 40 a day, the same watched pages every day, one read per store an hour, robots.txt respected), not by an agent\'s check.';
 export const SEEN = Object.freeze({ path: '/seen', keepDays: 90, perDay: 400, recent: 200, list: 60, index: 2, offers: 6, indexed: 2000, quoteMin: 10, few: 3 });
@@ -53,7 +55,9 @@ export function recordOf(ans, { id, at, base = '', by } = {}) {
   const b = String(base || '').replace(/\/+$/, ''), p = ans.product, store = ans.page?.host || hostOf(p.url);
   const url = canonOf(p.url && hostOf(p.url) === store ? p.url : ans.page?.url);
   const offers = (Array.isArray(ans.elsewhere) ? ans.elsewhere : []).slice(0, SEEN.offers).map((o) => ({ store: o.store || null, title: String(o.title || '').slice(0, 120), price: o.price, currency: o.currency,
-    ...(o.url ? { url: o.url } : {}), ...(o.checkout ? { checkout: o.checkout } : {}), ...(Number.isFinite(o.below_page_pct) ? { below_page_pct: o.below_page_pct } : {}), ...(o.caution ? { caution: o.caution } : {}) }));
+    ...(o.url ? { url: o.url } : {}), ...(o.checkout ? { checkout: o.checkout } : {}), ...(Number.isFinite(o.below_page_pct) ? { below_page_pct: o.below_page_pct } : {}), ...(o.caution ? { caution: o.caution } : {}),
+    // (since 3.235) the store's address points outside the buyer's customs area, as the check said (node/storesays.mjs)
+    ...(o.address_in ? { address_in: o.address_in } : {}) }));
   const n = Number.isFinite(ans.elsewhere_found) ? ans.elsewhere_found : offers.length;
   return {
     record: 'price record', id, url: `${b}${SEEN.path}/${id}`, seen_at: at, day: at.slice(0, 10),
@@ -234,7 +238,7 @@ export function recordPage(rec, base, next = '') {
   const data = { '@context': 'https://schema.org', '@type': 'Product', name, ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}), ...(p.gtin ? { gtin: p.gtin } : {}),
     offers: [offer(p.price, cur, p.url, rec.store), ...rec.elsewhere.map((o) => offer(o.price, o.currency, o.url, o.store || 'another store'))] };
   const robots = rec.indexable ? '' : '<meta name="robots" content="noindex,follow">';
-  const rows = rec.elsewhere.map((o) => `<tr><td>${esc(o.store || '')}<br><small>${esc(o.title)}</small>${o.caution ? `<br><span class="warn">Caution: ${esc(o.caution)}</span>` : ''}</td><td class="n">${esc(money(o.price, o.currency))}${Number.isFinite(o.below_page_pct) ? `<br><small>${o.below_page_pct > 0 ? `${o.below_page_pct} % below the page` : o.below_page_pct < 0 ? `${-o.below_page_pct} % above the page` : 'the page\'s price'}</small>` : ''}</td><td>${o.url ? `<a href="${esc(o.url)}" rel="nofollow noopener">store page</a>` : ''}${o.checkout ? `<br><a href="${esc(o.checkout)}" rel="nofollow noopener">checkout</a>` : ''}</td></tr>`).join('');
+  const rows = rec.elsewhere.map((o) => `<tr><td>${esc(o.store || '')}<br><small>${esc(o.title)}</small>${o.caution ? `<br><span class="warn">Caution: ${esc(o.caution)}</span>` : ''}${addressNote(o.address_in) ? `<br><small>${esc(addressNote(o.address_in))}</small>` : ''}</td><td class="n">${esc(money(o.price, o.currency))}${Number.isFinite(o.below_page_pct) ? `<br><small>${o.below_page_pct > 0 ? `${o.below_page_pct} % below the page` : o.below_page_pct < 0 ? `${-o.below_page_pct} % above the page` : 'the page\'s price'}</small>` : ''}</td><td>${o.url ? `<a href="${esc(o.url)}" rel="nofollow noopener">store page</a>` : ''}${o.checkout ? `<br><a href="${esc(o.checkout)}" rel="nofollow noopener">checkout</a>` : ''}</td></tr>`).join('');
   return `${head(`${T} | price record · Mare Liberum`, d, `${b}${SEEN.path}/${rec.id}`, `${robots}<link rel="alternate" type="application/json" href="${esc(`${b}${SEEN.path}/${rec.id}.json`)}">${ld(data)}`)}
 <body><main><h1>${esc(recordHeadline(rec))}</h1>
 <p class="lead">${esc(lead)}</p>
