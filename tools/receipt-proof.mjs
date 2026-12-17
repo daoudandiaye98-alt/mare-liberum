@@ -43,6 +43,11 @@ const CHECKS = {
     for (const to of ['http://registry.test/x', 'file:///etc/passwd', 'https://u:p@registry.test/', 'javascript:1']) { const w = world(X, { door: () => ({ id: 'd', to }) }), r = await w.r.make('x'); assert.ok(!r.receipt, to); assert.equal(w.opened.length, 0); }
     if (X.V.encodeVia) { const t = X.V.encodeVia('https://registry.test/react'); if (t) assert.equal(X.R.doorUrl({ to: `${B}/via/${t}?q=react` }), 'https://registry.test/react'); } assert.equal(X.R.doorUrl({ to: `${B}/via/AAAAAAAAAAAAAAAAAAAAAAAA` }), null);
   },
+  'a visitor gets the next door when the first did not hold, and the receipt names the one that failed; the round never does': async (X) => {
+    const at = X.A.loadAttest({ dir: null, memory: true }), opened = [], mk = (bad) => X.R.createReceipts({ attest: at, base: B, tasks: [['a', 'one']], now: () => T0, route: async () => ({ doors: ['one', 'two', 'three', 'four'].map((id) => ({ id, name: id, to: `https://${id}.test/x` })) }), open: async (u) => { opened.push(new URL(u).hostname); return bad.includes(new URL(u).hostname) ? { status: 504, body: 'x' } : { status: 200, type: 'application/json', body: REACT }; } });
+    const { receipt: r } = await mk(['one.test']).make('q', { tries: 3 }); assert.equal(r.door.id, 'two'); assert.equal(r.seen.held, true); assert.deepEqual(r.before, [{ site: 'one.test', url: 'https://one.test/x', why: 'status 504' }]); assert.ok(stranger(r, at.jwk));
+    const { receipt: s } = await mk(['one.test', 'two.test', 'three.test', 'four.test']).make('q', { tries: 3 }); assert.equal(s.door.id, 'one'); assert.equal(s.seen.held, false); assert.equal(s.before, undefined); opened.length = 0; const round = await mk(['one.test']).turn(); assert.equal(round.door.id, 'one'); assert.equal(round.seen.held, false); assert.deepEqual(opened, ['one.test']);
+  },
   'the same door is opened once in ten minutes; a network gets thirty an hour': async (X) => {
     const w = world(X); await w.r.make('a'); await w.r.make('a'); assert.equal(w.opened.length, 1); w.pass(11 * 60e3); await w.r.make('a'); assert.equal(w.opened.length, 2);
     let n = 0; while (w.r.allow('net1')) n++; assert.equal(n, X.R.RECEIPT.perHour); assert.equal(w.r.allow('net2'), true); w.pass(3600e3); assert.equal(w.r.allow('net1'), true);
@@ -61,6 +66,10 @@ const CHECKS = {
     const r = { task: 'latest version of react', paths: [], doors: [{ id: 'exact-npm', kind: 'api', name: 'npm', to: 'https://registry.test/react', returns: 'a version' }] }, held = X.C.brainCompact(r, { base: B, opened: () => ({ at: '2026-12-17T18:00:00.000Z', held: true }) }), bad = X.C.brainCompact(r, { base: B, opened: () => ({ at: '2026-12-17T18:00:00.000Z', held: false, why: 'status 504' }) });
     assert.equal(held.doors[0].opened_by_the_sea, '2026-12-17T18:00Z, it held'); assert.match(bad.doors[0].opened_by_the_sea, /did not hold \(status 504\): take the next door/); assert.equal(X.C.brainCompact(r, { base: B }).doors[0].opened_by_the_sea, undefined);
     const w = world(X, { tasks: [['a', 'exact-npm']] }); await w.r.turn(); assert.equal(w.r.seen('exact-npm').held, true); assert.equal(w.r.seen('exact-pypi'), null); w.pass(25 * 3600e3); assert.equal(w.r.seen('exact-npm'), null);
+  },
+  'a task for one figure opens the address that holds this figure, and only such a task': ({ P }) => {
+    const first = (q) => P.planRoute(q, {}).doors[0]; for (const [q, part] of [['current bitcoin price', 'simple/price?ids=bitcoin&vs_currencies=eur,usd'], ['1 btc in eur', 'ids=bitcoin&vs_currencies=eur&'], ['population of Nigeria', 'country/NG/indicator/SP.POP.TOTL?format=json&mrnev=1'], ['Einwohnerzahl von Japan', 'country/JP/indicator/SP.POP.TOTL'], ['gdp of Germany 2020', 'DE/indicator/NY.GDP.MKTP.CD?format=json&date=2020'], ['capital of Australia', 'country/AU?format=json']]) assert.ok(first(q).to.includes(part), `${q}: ${first(q).to}`);
+    for (const q of ['bitcoin mining rigs price', 'sell bitcoin in germany', 'population of Berlin', 'venture capital in Germany', 'population genetics of Nigeria', 'link price']) assert.ok(!/^exact-(?:coin|country)$/.test(first(q).id), q);
   },
   'the register of companies is asked for the name alone': ({ P }) => { for (const [q, name] of [['LEI of Deutsche Bank', 'Deutsche+Bank'], ['company information about Siemens AG', 'Siemens+AG'], ['legal entity identifier Apple Inc', 'Apple+Inc']]) assert.ok(P.planRoute(q, {}).doors.find((d) => d.id === 'gleif').to.includes(`legalName]=${name}&`), q); },
   'the answers of the doors, each with its status': async (X) => {
@@ -82,14 +91,16 @@ if (!process.argv.includes('--no-controls')) {
     ['an error counts as held', 'node/receipt.mjs', "status < 200 || status > 299 ? `status ${status || 'none'}` :", ''],
     ['nothing found counts as held', 'node/receipt.mjs', "foundNothing(body) ? 'it found nothing' : ", ''],
     ['the sample is not under the signature', 'node/receipt.mjs', 'const { signature, ...rest } = r || {}; return rest;', 'const { signature, seen, ...rest } = r || {}; return rest;'],
-    ['the sea vouches for itself', 'node/receipt.mjs', '|| hostOf(door.url) === own', ''],
+    ['the sea vouches for itself', 'node/receipt.mjs', '|| hostOf(first.url) === own', ''],
     ['http is enough', 'node/receipt.mjs', "x.protocol === 'https:' && ", ''],
-    ['a visitor opens the same door again and again', 'node/receipt.mjs', 'was && at - was.t < RECEIPT.sameMs ? was.seen : null', 'null'],
+    ['a visitor opens the same door again and again', 'node/receipt.mjs', 'if (was && at - was.t < RECEIPT.sameMs) return was.seen;', ''],
+    ['the receipt hides the door that failed', 'node/receipt.mjs', '...(door !== first ? { before } : {}), ', ''],
     ['no bound for one network', 'node/receipt.mjs', 'n > RECEIPT.perHour || ', ''],
     ['an email stands in the sample', 'node/receipt.mjs', ".replace(MAIL, '…')", ''],
     ['failures stand last', 'node/receipt.mjs', 'Number(x.held) - Number(y.held)', 'Number(y.held) - Number(x.held)'],
     ['a restart forgets the round', 'node/receipt.mjs', 'renameSync(`${file}.new`, file)', 'void 0'],
     ['the short answer hides that a door did not hold', 'node/compact.mjs', "x.held ? 'it held' :", "true ? 'it held' :"],
+    ['a longer question is cut down to a figure', 'node/facts.mjs', 'else if (!SMALL.has(x)) return null;', ''],
     ['the register is asked with the word LEI', 'node/route.mjs', '(?:lei|legal|', '(?:legal|'],
   ];
   let caught = 0; for (const [name, file, a, b] of CONTROLS) { const dir = mkdtempSync(join(tmpdir(), 'receipt-ctl-')); cpSync(join(ROOT, 'node'), join(dir, 'node'), { recursive: true }); cpSync(join(ROOT, 'config'), join(dir, 'config'), { recursive: true }); const f = join(dir, file), src = readFileSync(f, 'utf8'); if (!src.includes(a)) { console.log(`  MISSING ${name}: the line is not there`); rmSync(dir, { recursive: true, force: true }); continue; } writeFileSync(f, src.replace(a, b)); const r = await run(dir, true).catch(() => ({ bad: 1 })); if (r.bad) caught++; else console.log(`  NOT CAUGHT ${name}`); rmSync(dir, { recursive: true, force: true }); }

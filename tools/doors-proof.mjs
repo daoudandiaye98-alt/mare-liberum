@@ -81,7 +81,7 @@ const CASES = [
   ['CVE-2024-3094 details', null, 'cve', 'CVE-2024-3094'],
   ['Nachrichten Bundestag heute', 'news', 'tagesschau', 'searchText=Bundestag'],
   ['whois example.com', 'web', 'sea-site', '/site/example.com.json'],
-  ['population of Nigeria', 'geo', 'restcountries', 'name/Nigeria'],
+  ['population of Nigeria', 'geo', 'exact-country', 'NG/indicator/SP.POP.TOTL'],
   ['flights from Cologne to Lisbon in March', 'travel', 'wikivoyage', 'q=Lisbon'],
   ['best running shoes under 100 EUR', 'shopping', 'sea-decide', '/decide?need='],
   ['billige Waschmaschine', 'shopping', 'sea-decide', 'Waschmaschine'],

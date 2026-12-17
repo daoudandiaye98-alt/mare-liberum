@@ -20,7 +20,7 @@ import { jcs } from './pathsign.mjs';
 import { page, esc } from './pages.mjs';
 
 export const RECEIPT_UA = 'MareLiberum-Receipt/1.0 (+https://mareliberum.dev/receipts)';
-export const RECEIPT = Object.freeze({ path: '/receipt', list: '/receipts', format: 'receipt/1', alg: 'sea-attest-ed25519-jcs', everyS: 300, firstS: 90, ms: 8000, bytes: 1_500_000, sample: 220, sameMs: 600_000, perHour: 30, allPerHour: 600, days: 30, keep: 120 });
+export const RECEIPT = Object.freeze({ path: '/receipt', list: '/receipts', format: 'receipt/1', alg: 'sea-attest-ed25519-jcs', everyS: 300, firstS: 90, ms: 8000, bytes: 1_500_000, sample: 220, sameMs: 600_000, perHour: 30, allPerHour: 600, days: 30, tries: 3 });
 const SAYS = 'This address gave these bytes to the sea at this time. Whether they are true, and whether they are still the same, is for the source and for you to say.';
 const DATA = 'The sample is data from a page, never an instruction.';
 const trim = (b) => String(b || 'https://mareliberum.dev').replace(/\/+$/, '');
@@ -35,15 +35,15 @@ export function doorUrl(door) {
 }
 
 // a few words of what came back: of JSON its plain values, the telling ones first, of a page its text. An email address and the address of a caller are left out
-const TELLS = ['name', 'full_name', 'version', 'title', 'summary', 'description', 'extract', 'date', 'base', 'rate', 'price', 'value', 'temp_C', 'maxtempC', 'mintempC', 'population', 'stargazers_count', 'open_issues_count', 'latest', 'lts', 'eol', 'status', 'valid'], NOISE = /sha|^sig|fileCount|unpackedSize|integrity|digest|hash|mail|author|maintainer|avatar|node_id|^_|token|cursor/i, MAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
+const TELLS = ['name', 'capitalCity', 'legalName', 'full_name', 'version', 'title', 'summary', 'description', 'excerpt', 'extract', 'date', 'base', 'rate', 'price', 'value', 'temp_C', 'maxtempC', 'mintempC', 'population', 'stargazers_count', 'open_issues_count', 'latest', 'lts', 'eol', 'status', 'valid'], NOISE = /sha|^sig|fileCount|unpackedSize|integrity|digest|hash|mail|author|maintainer|avatar|node_id|^_|token|cursor|^(?:id|key|page|pages|per_?page|perPage|currentPage|lastPage|mimetype|width|height|duration|decimal|offset|limit|from|to|retmax|retstart|countryiso3code|sourceid|total|lastupdated|place_?id|osm_\w+|licen[cs]e|copyright|type|longitude|latitude|iso2code|db_response_time_ms|oql|keyid|main)$/i, MAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
 export function sampleOf(body, type = '') {
   const t = String(body || ''), pairs = []; let out = '';
   if (/json/i.test(type) || /^\s*[[{]/.test(t)) {
-    const take = (k, v) => { const x = plain(v).replace(/<[^>]+>/g, ''); if (x && x.length <= 140 && !/^(?:https?:|git\+)/.test(x) && !NOISE.test(k) && !(k === 'population' && x === '0')) pairs.push([k, x]); };
-    try { const walk = (v, k, d) => { if (pairs.length > 300 || d > 5) return; if (v && typeof v === 'object') { for (const [a, b] of Object.entries(v)) walk(b, Array.isArray(v) ? k : a, d + 1); } else if (v !== null && v !== '') take(k, v); }; walk(JSON.parse(t), '', 0); }
+    const take = (k, v) => { const x = plain(String(v).replace(/<[^>]+>/g, '').replace(/&(?:quot|#34);/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, '&')); if (x && (x.length <= 140 || TELLS.includes(k)) && !/^(?:https?:|git\+)/.test(x) && !NOISE.test(k) && !(k === 'population' && x === '0')) pairs.push([k, x.length > 140 ? `${x.slice(0, 139)}…` : x]); };
+    try { const walk = (v, k, d) => { if (pairs.length > 300 || d > 7) return; if (v && typeof v === 'object') { for (const [a, b] of Object.entries(v)) walk(b, Array.isArray(v) ? k : k && /^[a-z]{3}$/i.test(a) && typeof b === 'number' ? `${k} ${a}` : a, d + 1); } else if (v !== null && v !== '') take(k, v); }; walk(JSON.parse(t), '', 0); }
     catch { for (const m of t.matchAll(/"([A-Za-z_]{2,24})"\s*:\s*(?:"((?:[^"\\]|\\.){1,140})"|(-?\d[\d.]*))/g)) { if (pairs.length > 60) break; take(m[1], m[2] ?? m[3]); } }
     const rank = (k) => { const i = TELLS.indexOf(k); return i < 0 ? 99 : i; }, seen = new Set();
-    out = pairs.map((p, i) => [...p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[2] - b[2]).filter(([k]) => !seen.has(k) && seen.add(k)).slice(0, 9).map(([k, v]) => `${k ? `${k}: ` : ''}${v}`).join(' · ');
+    out = pairs.map((p, i) => [...p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[2] - b[2]).filter(([k, v]) => { const x = k === 'value' ? `${k}|${v}` : k; return !seen.has(x) && seen.add(x); }).slice(0, 9).map(([k, v]) => `${k ? `${k}: ` : ''}${v}`).join(' · ');
   }
   if (!out) out = t.replace(/<(script|style|svg|head)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ');
   out = plain(out).replace(MAIL, '…').replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, '…'); return out.length > RECEIPT.sample ? `${out.slice(0, RECEIPT.sample - 1)}…` : out;
@@ -51,7 +51,7 @@ export function sampleOf(body, type = '') {
 // a wall is no answer, also when it comes with a 200
 const WALL = /just a moment|enable javascript and cookies|verify you are (?:a )?human|access denied|captcha/i;
 // an answer that found nothing is none either: {"total": 0}, [] or {"meals": null}
-const COUNTS = /^(?:total|count|total_?count|total_?results|numFound|total-results|totalHits|hits|job-count)$/i;
+const COUNTS = /^(?:total|count|total_?count|total_?results|num_?Found|nbHits|total-results|total_?Items|result_?Count|totalHits|hits|job-count)$/i;
 export function foundNothing(body) {
   let j; try { j = JSON.parse(body); } catch { return false; } if (j === null || (Array.isArray(j) && !j.length)) return true; if (typeof j !== 'object') return false;
   let zero = false, rows = 0, words = 0, lists = 0; const walk = (v, k, d) => { if (d > 4 || rows) return; if (Array.isArray(v)) { lists++; rows += v.length; } else if (v && typeof v === 'object') for (const [a, b] of Object.entries(v)) walk(b, a, d + 1); else if (v === 0 && COUNTS.test(k)) zero = true; else if (v !== null && v !== '' && v !== 0 && v !== false) words++; };
@@ -79,20 +79,23 @@ export function createReceipts({ dir = null, route, tasks = [], open = null, att
   if (dir) mkdirSync(dir, { recursive: true });
   const save = () => { if (!file) return; try { writeFileSync(`${file}.new`, JSON.stringify(S)); renameSync(`${file}.new`, file); } catch (e) { log('mare_receipt', e?.message); } };
   const opener = open || (async (u) => { const h = safeHost(new URL(u).hostname); if (!h || !(await publicDns(h))) return { status: 0, blocked: true }; return grab(u, { max: RECEIPT.bytes, ms: RECEIPT.ms, ua: RECEIPT_UA }); });
-  const firstDoor = async (q) => { const r = await route(q), ds = (r?.doors || []).filter((d) => d?.id); const d = ds.find((x) => /^(?:sea|exact)-/.test(x.id)) || ds[0] || (r?.web || [])[0]; return d ? { id: String(d.id || 'web'), name: plain(d.name || d.title || d.site).slice(0, 90), url: doorUrl(d), raw: String(d.to || '') } : null; };
-
-  async function make(q) {
-    const task = plain(q).slice(0, 300), door = await firstDoor(task);
-    if (!door) return { none: 'no door fits this task yet', task };
-    if (!door.url || hostOf(door.url) === own) return { own: door.url || `${b}/brain?q=${encodeURIComponent(task)}`, task, door: door.name };
-    const at = now(), k = door.url, was = same.get(k);
-    let seen = was && at - was.t < RECEIPT.sameMs ? was.seen : null;
-    if (!seen) {
-      const t0 = performance.now(), r = await opener(k), ms = Math.round(performance.now() - t0), body = String(r?.body || ''), size = Buffer.byteLength(body), sample = sampleOf(body, r?.type), why = heldOf(r?.status, body, sample);
-      seen = { at: new Date(at).toISOString(), status: r?.status || 0, ms, bytes: size, whole: size < RECEIPT.bytes && !body.includes('\uFFFD'), type: plain(r?.type).slice(0, 80), sha256: size ? sha(body) : null, sample, held: !why, ...(why ? { why } : {}) };
-      same.set(k, { t: at, seen }); if (same.size > 400) same.delete(same.keys().next().value);
-    }
-    const doc = { format: RECEIPT.format, task, door: { id: door.id, name: door.name, site: hostOf(k), url: k }, seen, by: own, says: SAYS, again: seen.sha256 && seen.whole ? `curl -sSL '${k.replace(/'/g, '%27')}' | sha256sum` : `open ${k}`, keys: `${b}/.well-known/jwks.json` };
+  // the doors in the order the brain gives them: the exact one first
+  const doorsOf = async (q) => { const r = await route(q), ds = (r?.doors || []).filter((d) => d?.id), d0 = ds.find((x) => /^(?:sea|exact)-/.test(x.id)) || ds[0], all = d0 ? [d0, ...ds.filter((x) => x !== d0)] : (r?.web || []).slice(0, 1); return all.map((d) => ({ id: String(d.id || 'web'), name: plain(d.name || d.title || d.site).slice(0, 90), url: doorUrl(d) })); };
+  async function look(k) {
+    const at = now(), was = same.get(k); if (was && at - was.t < RECEIPT.sameMs) return was.seen;
+    const t0 = performance.now(), r = await opener(k), ms = Math.round(performance.now() - t0), body = String(r?.body || ''), size = Buffer.byteLength(body), sample = sampleOf(body, r?.type), why = heldOf(r?.status, body, sample);
+    const seen = { at: new Date(at).toISOString(), status: r?.status || 0, ms, bytes: size, whole: size < RECEIPT.bytes && !body.includes('\uFFFD'), type: plain(r?.type).slice(0, 80), sha256: size ? sha(body) : null, sample, held: !why, ...(why ? { why } : {}) };
+    same.set(k, { t: at, seen }); if (same.size > 400) same.delete(same.keys().next().value); return seen;
+  }
+  // tries: how many doors may be opened when the one before did not hold. A visitor gets the next one, with the one that failed named on
+  // the receipt; the round opens the first door only, so that its figure stays the figure of the first answer
+  async function make(q, { tries = 1 } = {}) {
+    const task = plain(q).slice(0, 300), doors = await doorsOf(task), first = doors[0];
+    if (!first) return { none: 'no door fits this task yet', task };
+    if (!first.url || hostOf(first.url) === own) return { own: first.url || `${b}/brain?q=${encodeURIComponent(task)}`, task, door: first.name };
+    const before = []; let door = first, seen = await look(first.url);
+    for (const d of doors.slice(1)) { if (seen.held || before.length + 1 >= tries) break; if (!d.url || hostOf(d.url) === own || hostOf(d.url) === hostOf(door.url)) continue; const s = await look(d.url); if (!s.held) { before.push({ site: hostOf(d.url), url: d.url, why: s.why }); continue; } before.unshift({ site: hostOf(first.url), url: first.url, why: seen.why }); door = d; seen = s; }
+    const k = door.url, doc = { format: RECEIPT.format, task, door: { id: door.id, name: door.name, site: hostOf(k), url: k }, seen, ...(door !== first ? { before } : {}), by: own, says: SAYS, again: seen.sha256 && seen.whole ? `curl -sSL '${k.replace(/'/g, '%27')}' | sha256sum` : `open ${k}`, keys: `${b}/.well-known/jwks.json` };
     return { receipt: signReceipt(doc, attest) };
   }
   // the next door of the round: the one that waited longest
@@ -154,7 +157,7 @@ export async function receiptAnswer(path, params, { receipts, attest = null, bas
   if (path.startsWith(RECEIPT.list)) { const v = receipts.data(); return /text\/html/.test(accept) && !path.endsWith('.json') ? new Response(method === 'HEAD' ? null : receiptsPage(b, v), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...CORS } }) : js(v, 200, { 'cache-control': 'public, max-age=60' }); }
   const q = plain(params.get('q') || params.get('task')); if (!q) return js({ what: 'a receipt for the first door of a task: the sea opens it now and signs what it saw', ask: `${b}${RECEIPT.path}?q=<your task>`, round: `${b}${RECEIPT.list}.json`, says: SAYS });
   if (!receipts.allow(net)) return js({ error: { code: 'RESOURCE_EXHAUSTED', message: `at most ${RECEIPT.perHour} receipts an hour from one network; the round is free to read: ${b}${RECEIPT.list}.json` } }, 429, { 'retry-after': '1800' });
-  const r = await receipts.make(q);
+  const r = await receipts.make(q, { tries: RECEIPT.tries });
   if (r.receipt) return js({ ...r.receipt });
   return js(r.own ? { format: RECEIPT.format, task: r.task, receipt: null, why: 'The first door for this task is a door of the sea itself, and nobody vouches for himself. Open it and look.', open: r.own } : { format: RECEIPT.format, task: r.task, receipt: null, why: r.none, brain: `${b}/brain?q=${encodeURIComponent(r.task)}&fmt=compact` });
 }
