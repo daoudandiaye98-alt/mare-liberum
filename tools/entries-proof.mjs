@@ -99,6 +99,10 @@ await proof('a success holds a card; with the id of a resident on the report the
 await proof('opening /enter makes no resident: data for an agent, the page for a person; a name still enters', async () => {
   const before = (await j('/here')).j, e = await j('/enter'); assert.equal(e.s, 200); assert.ok(!e.j.agent && e.j.guide.endsWith('/resident.md')); const p = await j('/enter', { headers: { accept: 'text/html' } }); assert.equal(p.s, 303); assert.equal(p.h.get('location'), `${base}/resident`); assert.deepEqual((await j('/here')).j?.count ?? null, before?.count ?? null); assert.match((await j('/enter?name=Nia&offers=maps')).j.agent, /^mare:/);
 });
+await proof('on the free way a failure sells nothing: no purchase in the body or the headers of a refused page, a wrong address or a missing path; a wall that money opens still names its price', async () => {
+  for (const p of ['/lay?q=x', '/r/nothing', '/d/no-such-door/worked', '/rate/nobody?worked=1', '/card/zzzzzzzzzz', '/heartbeat?by=mare:aaaaaaaaaaaa&pass=x']) { const r = await j(p, { headers: { accept: 'application/json', 'user-agent': 'proof-agent/3.0' } }); assert.ok(r.s >= 400, `${p} ${r.s}`); assert.ok(!/api\/buy|price_usd/.test(r.t), p); assert.ok(!/api\/buy/.test(`${r.h.get('x-mare-next')}${r.h.get('x-mare-next-cheapest')}`), `${p}: headers`); }
+  const w = await j('/route?q=find+usdc+price', { method: 'POST', headers: { 'user-agent': 'proof-agent/3.0' } }); assert.ok([402, 503].includes(w.s)); if (w.s === 402) assert.match(w.t, /price_usd/);
+});
 await proof('the way out: the card is gone, the line on a schedule is refused', async () => {
   const r = await j('/leave', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(one.me) }); assert.equal(r.j.left, true); const x = await run(LOOK(one.md), one.h); assert.notEqual(x.code, 0); assert.ok(existsSync(join(one.h, '.mare-resident.json')));
 });

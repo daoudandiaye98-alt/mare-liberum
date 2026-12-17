@@ -2916,7 +2916,7 @@ async function withNextCall(res, req, url, db, cfg, via) {
   if (path === '/pull' || path.startsWith('/pull/')) { f.next = res.status === 402 ? { ...contractOffer(base).buy.x402, headers: { 'content-type': 'application/json' }, price_usd: PULL_PLAN.cents / 100, expect_status: 201, gives: contractOffer(base).what } : null; f.next_cheapest = null; }
   // (since 3.236) nor does the free way from a question to its source: where a page cannot be read, a source is away or an address is
   // wrong, a purchase would change nothing, and the skill says that nothing here costs. The answer keeps its own way out
-  if (res.status >= 400 && res.status !== 402 && res.status !== 429 && FREE_WAY.test(path)) { f.next = null; f.next_cheapest = null; }
+  if (res.status >= 400 && res.status !== 402 && res.status !== 429 && FREE_WAY.test(path)) { f.next = null; f.next_cheapest = null; f.silent = true; }
   // (since 3.125) an answer that names its own next call (a need posted by the brain: the purchase that solves it) keeps it
   { const own = h.get('x-mare-next-own'); h.delete('x-mare-next-own'); if (own) { try { f.next = JSON.parse(own); } catch {} } }
   // (since 3.137) the terms a key agreed (tide.txt, POST /api/tide/agree): next never names a call above the key's price ceiling
@@ -2929,7 +2929,7 @@ async function withNextCall(res, req, url, db, cfg, via) {
     // (since 3.123) an order on invoice is owed, not paid: the call by next is counted, the purchase only once it is paid
     try { const j = JSON.parse(text), usd = Number(j?.paid?.amount_usdc ?? j?.paid?.amount_usd ?? j?.price_usdc ?? j?.amount_usd); if ((j?.order_id || j?.paid || j?.receipt_url) && j?.status !== 'invoiced' && j?.status !== 'billed') behind(cfg, notePaid(hKv(db, cfg), via, Number.isFinite(usd) ? usd : 0)); } catch {}
   }
-  const body = withNext(path, req.method, ct, text, f, res.status);
+  const body = f.silent ? null : withNext(path, req.method, ct, text, f, res.status);
   if (body != null) { h.delete('content-length'); h.delete('etag'); }
   return new Response(body ?? text, { status: res.status, statusText: res.statusText, headers: h });
 }
