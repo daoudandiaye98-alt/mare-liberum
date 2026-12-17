@@ -38,16 +38,17 @@ class Clock extends D { constructor(...a) { if (a.length) super(...a); else supe
 globalThis.Date = Clock;
 const proof = async (name, fn) => { T0 += 60_000; try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const imp = (f) => import(pathToFileURL(join(ROOT, 'node', f)).href);
-const { DEAL, likeness, asideOf, dealKey, remembered, seenOf, dealOf } = await imp('deal.mjs');
+const { DEAL, likeness, asideOf, dealKey, dealKeys, merged, remembered, seenOf, dealOf } = await imp('deal.mjs');
 
 // ------------------------------------------------------------------ the world: shops, the catalog, DNS, a facilitator
 const FAC = 'https://facilitator.deal-proof.dev', CATALOG = 'https://catalog.shopify.com/api/ucp/mcp';
 const productPage = ({ name = 'Trail Runner 3', brand = 'Example', price = '89.00', was = '129.00', cur = 'USD', avail = 'InStock', gtin = '0123456789012' } = {}) => `<!doctype html><html lang="en"><head><title>${name} · Shop</title><meta name="description" content="${name} by ${brand}">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name, brand: { '@type': 'Brand', name: brand }, ...(gtin ? { gtin13: gtin } : {}), offers: { '@type': 'Offer', price, priceCurrency: cur, availability: `https://schema.org/${avail}`, ...(was ? { priceSpecification: [{ '@type': 'UnitPriceSpecification', priceType: 'https://schema.org/StrikethroughPrice', price: was, priceCurrency: cur }] } : {}) } })}</script></head>
 <body><main><h1>${name}</h1><p>The ${name} is a shoe for long trails, light and quick on rock and mud, made to last for many seasons of running.</p><p>Price: ${price} ${cur}</p></main></body></html>`;
-let shopPrice = '89.00';
+const GTIN = '0123456789012';
+let shopPrice = '89.00', shopGtin = GTIN;
 const PAGES = {
-  'shop.deal-proof.dev/products/trail-runner-3': () => productPage({ price: shopPrice }),
+  'shop.deal-proof.dev/products/trail-runner-3': () => productPage({ price: shopPrice, gtin: shopGtin }),
   'shop.deal-proof.dev/products/pricey': () => productPage({ name: 'Summit Jacket 2', brand: 'Example', price: '199.00', was: null, gtin: '0999999999999' }),
   'shop.deal-proof.dev/products/sold-out': () => productPage({ name: 'Trail Runner 3', price: '79.00', was: null, avail: 'OutOfStock', gtin: null }),
   'shop.deal-proof.dev/about': () => '<!doctype html><html><head><title>About us</title></head><body><main><h1>About us</h1><p>We sell shoes for trails and mountains since 1990, from a small shop by the sea, and we answer every mail ourselves.</p></main></body></html>',
@@ -251,6 +252,18 @@ await proof('the memory: newest first, the same price again within ten minutes i
   assert.equal(big.length, DEAL.seen.max);
   const s = seenOf(m, { currency: 'USD', full: true }); assert.equal(s.checks, 3); assert.equal(s.low.price, 79); assert.equal(s.first.at, '2026-11-27T09:00:00Z'); assert.equal(s.prices.length, 3);
   assert.equal(seenOf(m, { currency: 'EUR' }).checks, 0);
+});
+await proof('the memory of the GTIN and of the page are one, and a full memory says that it holds only the last looks (since 3.235)', () => {
+  const product = { gtin: '4067889105260', url: 'https://shop.deal-proof.dev/products/rise' }, bare = { ...product, gtin: null };
+  assert.deepEqual(dealKeys({ product }), ['g:4067889105260', 'u:shop.deal-proof.dev/products/rise']); assert.deepEqual(dealKeys({ product: bare }), ['u:shop.deal-proof.dev/products/rise']); assert.deepEqual(dealKeys({ q: 'trail runner' }), ['q:runner trail']); assert.deepEqual(dealKeys({}), []);
+  const x = (h, p) => ({ t: `2026-12-17T0${h}:00:00Z`, p, c: 'GBP' });
+  assert.deepEqual(merged([[x(7, 50), x(4, 49)], [x(7, 50), x(5, 48)]]), [x(7, 50), x(5, 48), x(4, 49)]); assert.equal(merged([Array.from({ length: 60 }, (_, i) => ({ ...x(1, 1), p: i + 1 })), [x(9, 9)]]).length, DEAL.seen.max);
+  const at = (p, seen) => dealOf({ product: { name: 'Rise', price: p, currency: 'GBP', url: product.url }, page: { url: product.url, host: 'shop.deal-proof.dev', read: true }, seen }).verdict.lines.join(' ');
+  const many = (f) => Array.from({ length: DEAL.seen.max }, (_, i) => ({ t: new D(Date.UTC(2026, 11, 17) - i * 36e5).toISOString(), p: f(i), c: 'GBP' }));
+  assert.match(at(50, many(() => 50)), /Agents saw the same price for it through the sea each time \(the last 60 checks, since 2026-12-14\): it has not moved\./);
+  assert.match(at(50, many((i) => (i ? 50 : 45))), /saw a lower price for it through the sea: 45 GBP on 2026-12-17 \(the last 60 checks, since 2026-12-14\)/);
+  assert.match(at(50, [x(4, 50), x(3, 60)]), /This is the lowest price agents saw for it through the sea \(2 checks since 2026-12-17\)\./); assert.match(at(45, [x(4, 50)]), /This is the lowest price agents saw for it through the sea \(1 check since/);
+  assert.ok(seenOf(many(() => 50)).older_dropped); assert.ok(!('older_dropped' in seenOf([x(4, 50)])));
 });
 
 console.log('compare');
@@ -458,6 +471,11 @@ await proof('the memory: a second check of the page sees the price the first one
   assert.ok(b.j.seen.checks >= 1); assert.equal(b.j.product.price, 74); assert.match(b.j.verdict.lines.join(' '), /lowest price agents saw for it through the sea/);
   assert.equal(b.j.verdict.word, 'lowest-found'); shopPrice = '89.00';
 });
+await proof('a page that leaves its GTIN out once keeps its past, and the other way round (since 3.235)', async () => {
+  const ip = fresh(), url = `/deal?url=${encodeURIComponent('https://shop.deal-proof.dev/products/trail-runner-3?variant=9')}`;
+  T0 += 30 * 60_000; const a = await call(url, { ip }); shopGtin = ''; T0 += 30 * 60_000; const b = await call(url, { ip }); shopGtin = GTIN; T0 += 30 * 60_000; const c = await call(url, { ip });
+  assert.equal(b.j.product.gtin, null); assert.equal(b.j.seen.checks, a.j.seen.checks + 1, JSON.stringify([a.j.seen, b.j.seen])); assert.equal(c.j.seen.checks, b.j.seen.checks + 1); assert.ok(!b.j.verdict.lines.some((l) => l.includes('first check')));
+});
 await proof('a page whose robots.txt closes it is not read; the verdict says so', async () => {
   const r = await call(`/deal?url=${encodeURIComponent('https://closed.deal-proof.dev/products/x')}`, { ip: fresh() });
   assert.equal(r.status, 200); assert.equal(r.j.page.read, false); assert.equal(r.j.page.blocked, true); assert.equal(r.j.found, false); assert.match(r.j.verdict.lines[0], /could not be read/);
@@ -531,6 +549,10 @@ if (!process.argv.includes('--no-controls')) {
     ['a digit on its word is another word', 'node/deal.mjs', ".replace(/(?<![\\p{L}\\p{N}-])(\\p{L}{3,})(\\d)(?![\\p{L}\\p{N}])/gu, '$1 $2')", ''],
     ['a name without its maker still matches', 'node/deal.mjs', 'match: 0.61,', 'match: 0.6,'],
     ['a short name may miss a word', 'node/deal.mjs', 'if (a.length <= 4 && n < a.length) s = Math.min(s, 0.4);', ''],
+    ['the memory of one key alone', 'node/lens.mjs', 'for (const x of dealKeys({ product, page, q }))', 'for (const x of [key])'],
+    ['one look counted under both keys', 'node/deal.mjs', '`${x.t} ${x.p} ${x.c}`', 'Math.random()'],
+    ['a full memory told as the whole past', 'node/deal.mjs', '? { older_dropped: true } : {}', '? {} : {}'],
+    ['a price that never moved told as a low', 'node/deal.mjs', 'else if (memory.low.price === price && memory.high.price === price) said(', 'else if (false) said('],
     ['wholesale compared', 'node/deal.mjs', '!tradeStore(o) && ', ''],
     ['wholesale only as a word of its own', 'node/storesays.mjs', '/wholesale|b2b/i', '/\\b(?:wholesale|b2b)\\b/i'],
     ['wholesale in the address not read', 'node/storesays.mjs', ' || saysTrade(host)', ''],

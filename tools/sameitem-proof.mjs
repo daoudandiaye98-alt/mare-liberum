@@ -39,6 +39,11 @@ await proof('the word the maker calls the item by must be in the title: another 
   assert.equal(why('Winter Cabin 1000 Piece Jigsaw Puzzle', 'Winter Cabin Jigsaw Puzzle 1000 Pieces', puzzle), null);
   assert.equal(why('Zeta 16 Inch Metal Platform Bed Frame', 'Garvee Heavy Duty Full Bed Frame 16 Inch Hight, Metal Platform Bed Frame', { brand: 'NapQueen', from: 'napqueensleep.com' }), 'own');
   assert.equal(why('AMADA U-Shaped Modular Sectional Sofa', 'Plume U-Shaped Modular Sectional Sofa', { brand: 'Amadahome', from: 'amadahome.com' }), 'own');
+  // (since 3.235) a shop called by the kind of its goods: "chocolate" stays a word for the kind, so "shortbread" is the item's own
+  const choc = ['Shortbread Milk Chocolate Lindt Lindor', { brand: 'Chocolate Emporium', from: 'instock.net' }];
+  assert.equal(why(choc[0], 'Lindt Lindor Milk Chocolate 200g', choc[1]), 'own'); assert.equal(why(choc[0], 'Lindt Lindor Shortbread Milk Chocolate Truffles', choc[1]), null);
+  const left = check(choc[0], choc[1].brand, choc[1].from, 7.95, [o('Lindt Lindor Shortbread Milk Chocolate Truffles', 'Merribell Confectionery', 1.95, 'EUR'), o('Lindt Lindor Milk Chocolate 200g', 'planetcandy.eu', 9.99, 'EUR')], { currency: 'EUR' });
+  assert.deepEqual([left.verdict.word, left.elsewhere_found], ['no-comparison', 1], said(left)); assert.ok(!said(left).includes('planetcandy') && !left.next.some((x) => x.do === 'buy'), said(left));
 });
 await proof('the item under fewer or other words stays: its maker named, a model code, praise, a mark in front, whom it is for, knit and knitted', () => {
   const stays = [
@@ -51,6 +56,7 @@ await proof('the item under fewer or other words stays: its maker named, a model
     ['UNI Kuru Toga Mechanical Pencil', 'Kuru Toga KS Mechanical Pencil - 0.5mm', { brand: 'Mitsubishi', from: 'uprisenote.com' }],
     ['Adjustable Swivel Laptop Stand', 'Uncaged Ergonomics Swivel Laptop Stand', { brand: 'UncagedErgonomics', from: 'uncagedergonomics.com' }],
     ['Incense Sticks | Amber & Moss', 'Amber & Moss Incense from P.F. Candle Co.', { brand: 'P.F. Candle Co.', from: 'revivaliowacity.com' }],
+    ['P.F. Candle Co. - Incense Sticks | Amber & Moss', 'Amber + Moss Incense Sticks', { brand: 'P.F. Candle Co.', from: 'revivaliowacity.com' }],
     ['Round Dual-Handle Cast Iron Pan', 'Lodge 10.25 Inch Cast Iron Dual Handle Pan', { brand: 'Lodge Cast Iron', from: 'kitchen.example' }],
     ['Wireless Noise Canceling Headphones WH-CH720N', 'WH-CH720N Noise Canceling Headphones', { brand: null, from: 'shop.example' }],
     ['Wool Knitted Triangle Scarf', '100% Wool Knit Triangle Scarf: Oatmeal', { brand: 'ACC-Scarf08', from: 'linticoshop.com' }],
@@ -73,6 +79,10 @@ await proof('a pack for a single piece, another colour, another sort and a child
   assert.equal(why('Pilot Metropolitan Fountain Pen - Black Plain', 'Pilot Metropolitan (MR) Fountain Pen - Black Lacquer with Silver Trim', { brand: 'Pilot', from: 'gouletpens.com' }), null, 'a trim is no colour');
   assert.equal(why('Iron Ranger Boots Black', 'Red Wing Iron Ranger Boots Black', { brand: 'Red Wing', from: 'boots.example' }), null, 'nor is a colour in the maker\'s name');
   assert.equal(why('Wool Socks Gray', 'Wool Socks Grey'), null);
+  // (since 3.235) lilac is a colour; lavender, also a scent, is not read as one
+  const brush = ['Oral-B Pro 300 Toothbrush (Lilac)', { brand: 'Oral-B', from: 'jbhifi.co.nz' }];
+  assert.deepEqual(['Oral-B Pro 300 Clean Power ToothBrush Black', 'Oral-B Pro 300 Toothbrush Lilac', 'Oral-B Pro 300 Toothbrush'].map((t) => why(brush[0], t, brush[1])), ['colour', null, null]);
+  assert.equal(why('Nora Soap Lavender', 'Nora Lavender Soap Purple', { brand: 'Nora' }), null);
   const fluid = ['La Roche-Posay Anthelios UVmune 400 Invisible Fluid SPF 50+', { brand: 'La Roche Posay', from: 'shop.example' }];
   assert.equal(why(fluid[0], 'La Roche-Posay Anthelios UVMUNE 400 Fragrance-Free Fluid SPF 50+', fluid[1]), 'sort'); assert.equal(why('Nora Soy Candle, Unscented', 'Nora Soy Candle, fragrance-free'), null);
   const nb = ['New Balance 9060 Raincloud Slate Grey (PS)', { brand: 'New Balance', from: 'wstnd.com' }];
@@ -160,16 +170,20 @@ if (!process.argv.includes('--no-controls') && !failed) {
     ['a maker written in one word not found', L, " || (m.length > 5 && letters(offer?.title).replace(/ /g, '').includes(m.replace(/ /g, '')))", ''],
     ['the kind of goods in a maker\'s name needed', L, 'while (head.length > 1 && kinds.has(single(head.at(-1)))) head.pop();', ''],
     ['the whole name of a maker not read', L, "if (whole.includes(' ') &&", 'if (false &&'],
+    ['a word for the kind lost with the maker\'s name', L, 'if (!all.some((x) => kinds.has(x)))', 'if (!w.some((x) => kinds.has(x)))'],
+    ['a word for the kind in the maker\'s name asked for', L, 'w = all.filter((x) => !mine.has(x));', 'w = all.filter((x) => !mine.has(x) || kinds.has(x));'],
     ['a model code does not help', L, 'if (coded(name)) return [];', ''],
     ['praise taken for the own word', L, ' && !PRAISE.has(x) && !COMPANY', ' && !COMPANY'],
     ['a mark in front taken for the own word', L, '[...makers, markOf(name), ', '[...makers, '],
     ['a known maker taken for the own word', L, "knownMaker(name)?.name || ''", "''"],
     ['knit is not knitted', L, "replace(/(?:ed|en|ing)$/, '')", "replace(/(?:zz)$/, '')"],
-    ['a name in another language held to its first word', L, 'if (!w.some((x) => kinds.has(x))) return [];', ''],
+    ['a name in another language held to its first word', L, 'if (!all.some((x) => kinds.has(x))) return [];', ''],
     ['the store not read when asked by words', L, '...(brand || from ? [] : wordsOf(store))', ''],
     ['a pack taken for one piece', L, "return 'pack';", ';'],
     ['the pieces of a building set counted as a pack', L, '|| Number(m[1]) <= 48', '|| true'],
     ['several taken for one', L, '!several(name) && ', ''],
+    ['lilac is no colour', L, ' lilac turquoise teal burgundy', ''],
+    ['a scent read as a colour', L, ' lilac turquoise teal burgundy', ' lilac turquoise teal burgundy lavender'],
     ['another colour taken for the item', L, "return 'colour';", ';'],
     ['a colour in the maker\'s name counted', L, '.filter((c) => !maker.has(c))', ''],
     ['another sort taken for the item', L, "return 'sort';", ';'],

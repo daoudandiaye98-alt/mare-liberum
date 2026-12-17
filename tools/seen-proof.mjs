@@ -271,6 +271,15 @@ await proof('a page whose name is only a kind of product says so in its record, 
   assert.ok(recordHeadline(r).endsWith(', no comparable offer found')); assert.match(recordLead(r), /: this name is only a kind of product, too general to compare with other stores\.$/);
   assert.ok(recordHeadline(plain).endsWith(', no other offer found')); assert.match(recordLead(plain), /no matching offer in stock at another Shopify store\.$/);
 });
+await proof('a store whose address points outside the buyer\'s customs area says so in the record and on its page, not only in the answer (since 3.235)', async () => {
+  const { recordOf, recordPage } = await imp('seen.mjs'), at = '2026-12-17T09:53:00.000Z', one = (store, price, more = {}) => ({ store, title: 'Oral-B Pro 300 Toothbrush', price, currency: 'NZD', url: `https://${store}/p`, below_page_pct: 10, ...more });
+  const r = recordOf({ found: true, product: { name: 'Oral-B Pro 300 Toothbrush', price: 65, currency: 'NZD', url: 'https://brush.example/p' }, page: { host: 'brush.example', read: true }, verdict: { word: 'cheaper-elsewhere', lines: [] }, elsewhere: [one('smiths.example', 59, { address_in: 'CA' }), one('unichem.example', 60)], elsewhere_found: 2 }, { id: 'c'.repeat(16), at, base: BASE });
+  assert.equal(r.elsewhere[0].address_in, 'CA'); assert.ok(!('address_in' in r.elsewhere[1]), 'nothing is said of a store inside it');
+  const row = (p) => p.split('<tbody>')[1].split('</tbody>')[0].split('</tr>'), page = row(recordPage(r, BASE)), note = 'Store address in Canada: import tax and duty may come on top.';
+  assert.ok(page[0].includes(note), page[0]); assert.ok(!page[1].includes('import tax'), page[1]);
+  assert.ok(!recordPage({ ...r, elsewhere: r.elsewhere.map(({ address_in, ...o }) => o) }, BASE).includes('import tax'), 'a record kept before stays as it was');
+  assert.ok(!recordPage({ ...r, elsewhere: [{ ...r.elsewhere[0], address_in: 'no country' }] }, BASE).includes('Store address'), 'a word that is no country is not read');
+});
 await proof('/seen/quote.json counts the newest records: pages compared, cheaper elsewhere, median saving, list prices, apart for agents and the sea', async () => {
   shopPrice = '86.00'; const sea = await db.flow.deal({ url: 'https://shop.deal-proof.dev/products/trail-runner-3', base: BASE }, { ip: 'sea-book', who: 'the sea', whoKind: 'sea', book: true }); shopPrice = '89.00';
   assert.ok(sea?.record?.id, 'the sea\'s own check left a record'); seaRec = sea.record;
@@ -337,6 +346,8 @@ if (!process.argv.includes('--no-controls')) {
     ['a record that says noindex taken from the newest of /seen into seen.xml', 'node/lens.mjs', '...(await lens.seenRecent()).filter((x) => x?.ix)]', '...(await lens.seenRecent())]'],
     ['seen.xml left out of the sitemap index', 'node/core.mjs', "maps = ['hubs', 'seen', ...readMaps, 'days', 'site',", "maps = ['hubs', ...readMaps, 'days', 'site',"],
     ['a kind of product told as an offer not found', 'node/seen.mjs', "if (word === 'no-comparison' && rec.too_general) return", 'if (false) return'],
+    ['the record silent about a store abroad', 'node/seen.mjs', '...(o.address_in ? { address_in: o.address_in } : {})', ''],
+    ['the page of a record silent about a store abroad', 'node/seen.mjs', '${addressNote(o.address_in) ?', '${false ?'],
     ['the record without the reason', 'node/seen.mjs', '...(ans.too_general ? { too_general: ans.too_general } : {}), ', ''],
     ['the only other offer, too far below, not named', 'node/seen.mjs', '  if (odd) return', '  if (false) return'],
     ['the heading of a record only the product name again', 'node/seen.mjs', '<body><main><h1>${esc(recordHeadline(rec))}</h1>', '<body><main><h1>${esc(name)}</h1>'],

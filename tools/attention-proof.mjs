@@ -321,6 +321,11 @@ await proof('robots.txt: the Content-Signal line once, in the group of the crawl
     for (const p of ['/', '/site/ropes.dev', '/attention', '/claim', '/pricing', '/license.xml', '/e/x']) assert.equal(robotsAllows(groups, bot, p).allowed, true, `${bot} ${p}`);
   }
   assert.equal(robotsAllows(groups, 'Claude-User', '/c/owner').allowed, true, 'an assistant acting for a person may follow a button');
+  // (since 3.235) nor do crawlers follow the two links to a purchase on every entry page: from 09:08 to 10:13 on 17 Dec 2026 they
+  // were 187 of the 219 callers a payment was asked of at /api/buy. Its help and its numbers stay open to them
+  const offer = '/api/buy?sku=domain_proof_1&target=ropes.dev';
+  for (const bot of ['ClaudeBot', 'GPTBot', 'meta-externalagent', 'Googlebot', 'PerplexityBot', 'SemrushBot']) { for (const p of [offer, '/api/buy']) assert.equal(robotsAllows(groups, bot, p).allowed, false, `${bot} ${p}`); for (const p of ['/api/buy/help', '/api/buy/stats']) assert.equal(robotsAllows(groups, bot, p).allowed, true, `${bot} ${p}`); }
+  for (const ua of ['Claude-User', 'ChatGPT-User', 'Perplexity-User', 'some-agent']) assert.equal(robotsAllows(groups, ua, offer).allowed, true, `${ua} buys for a person`);
   // 3.33.0 also adds one group for the five search engines (connect/1: no counted buttons, no answers to a search); it is
   // taken out whole, once, and the rest must be 3.32.0 to the byte
   const SE = ROBOTS.slice(ROBOTS.indexOf('# Search engines index pages, not steps'), ROBOTS.indexOf('Agentmap:'));
@@ -328,7 +333,7 @@ await proof('robots.txt: the Content-Signal line once, in the group of the crawl
   // (since 3.112) the lines of the readings (node/readings.mjs) are taken out the same way: the two lines of the head, Allow: /read/
   // in both groups, and the run's three lines in the crawlers' group
   // (and since 3.222 one line for crawlers: the thousand pages of the code at /dock/; since 3.224 its three pages for everyone stay open)
-  const before = ROBOTS.replace('Disallow: /dock/\nAllow: /dock/explore$\nAllow: /dock/start\nAllow: /dock/watch$\n', '').replace('Disallow: /api/registry/\n', '').replace('# A reading stays open, the run stays closed: every page the reader reads leaves a thin page for everyone (/read/<id>, /readings);\n# the run itself with its text, tokens and context is the asker\'s (/r/, /read?url=, /api/r)\n', '').split('Disallow: /r/\nAllow: /read/\nDisallow: /read?\nDisallow: /api/r$\nDisallow: /api/r?\n').join('Disallow: /r/\n').split('Disallow: /r/\nAllow: /read/\n').join('Disallow: /r/\n').replace('License: https://mareliberum.dev/license.xml\n', '').replace('Content-Signal: search=yes, ai-input=yes, ai-train=yes\n', '').replace('Disallow: /c/\n', '').replace(SE, '');
+  const before = ROBOTS.replace('Disallow: /dock/\nAllow: /dock/explore$\nAllow: /dock/start\nAllow: /dock/watch$\n', '').replace('Disallow: /api/registry/\n', '').replace('# A reading stays open, the run stays closed: every page the reader reads leaves a thin page for everyone (/read/<id>, /readings);\n# the run itself with its text, tokens and context is the asker\'s (/r/, /read?url=, /api/r)\n', '').split('Disallow: /r/\nAllow: /read/\nDisallow: /read?\nDisallow: /api/r$\nDisallow: /api/r?\n').join('Disallow: /r/\n').split('Disallow: /r/\nAllow: /read/\n').join('Disallow: /r/\n').replace('License: https://mareliberum.dev/license.xml\n', '').replace('Content-Signal: search=yes, ai-input=yes, ai-train=yes\n', '').replace('Disallow: /c/\n', '').replace('Disallow: /api/buy?\nDisallow: /api/buy$\n', '').replace(SE, '');
   assert.equal(createHash('sha256').update(before).digest('hex'), '6696a73cc123a9d89a6135668a93151565ff812d844f2c44aafeb86486127e69');
 });
 await proof('robots.txt names the license once, for every crawler, as an absolute address; the sea serves it as RSL 1.0: every automated use, free, with credit to Mare Liberum', async () => {

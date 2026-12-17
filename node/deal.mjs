@@ -119,6 +119,15 @@ export function dealKey({ product, page, q } = {}) {
   }
   const w = wordsOf(q).sort(); return w.length ? `q:${w.join(' ').slice(0, 160)}` : null;
 }
+// (since 3.235) every key its prices are remembered under: the GTIN and the page. A store does not always send the GTIN with its
+// page: on 17 Dec 2026 a running shoe was looked at twice within three hours, once with it and once without, and the second answer
+// said it was the first check of this product
+export const dealKeys = (of = {}) => [...new Set([dealKey(of), dealKey({ ...of, product: of.product ? { ...of.product, gtin: null } : null })])].filter(Boolean);
+// the memories of those keys as one: each look once, newest first, at most DEAL.seen.max
+export function merged(lists) {
+  const all = lists.flatMap((l) => (Array.isArray(l) ? l : [])).filter((x) => x && typeof x.t === 'string' && Number.isFinite(x.p));
+  return [...new Map(all.map((x) => [`${x.t} ${x.p} ${x.c}`, x])).values()].sort((a, b) => Date.parse(b.t) - Date.parse(a.t)).slice(0, DEAL.seen.max);
+}
 // the memory after one more look: newest first, at most DEAL.seen.max; the same price again within calmMin minutes is not a new look
 export function remembered(list, { t, p, c }) {
   const xs = (Array.isArray(list) ? list : []).filter((x) => x && typeof x.t === 'string' && Number.isFinite(x.p)).slice(0, DEAL.seen.max);
@@ -171,7 +180,8 @@ export function seenOf(list, { currency = null, full = false } = {}) {
   const pick = (better) => xs.reduce((m, x) => (better(x, m) ? x : m), xs[0]);
   const one = (x) => ({ at: x.t, price: x.p, currency: x.c });
   const first = xs[xs.length - 1], low = pick((x, m) => x.p < m.p), high = pick((x, m) => x.p > m.p);
-  return { checks: xs.length, since: first.t, first: one(first), low: one(low), high: one(high), last: one(xs[0]), ...(full ? { prices: xs.map(one) } : {}) };
+  // (since 3.235) a full memory has let go of older looks: its first one is not the first there was
+  return { checks: xs.length, ...((Array.isArray(list) ? list.length : 0) >= DEAL.seen.max ? { older_dropped: true } : {}), since: first.t, first: one(first), low: one(low), high: one(high), last: one(xs[0]), ...(full ? { prices: xs.map(one) } : {}) };
 }
 // the median of sorted numbers, or null under three of them
 const middle = (xs) => (xs.length < 3 ? null : xs.length % 2 ? xs[(xs.length - 1) / 2] : (xs[xs.length / 2 - 1] + xs[xs.length / 2]) / 2);
@@ -325,8 +335,11 @@ export function dealOf({ product = null, page = null, q = null, offers = [], see
     if (plain && cheapest?.where === 'this page') said(`The lowest offer without such a gap: ${money(plain.price, want)} at ${plain.store} (not below this page).`);
   }
   if (memory.checks && price != null) {
-    if (memory.low.price < price) said(`Agents saw a lower price for it through the sea: ${money(memory.low.price, memory.low.currency)} on ${memory.low.at.slice(0, 10)} (${memory.checks} check${memory.checks === 1 ? '' : 's'} since ${memory.since.slice(0, 10)}).`);
-    else said(`This is the lowest price agents saw for it through the sea (${memory.checks} check${memory.checks === 1 ? '' : 's'} since ${memory.since.slice(0, 10)}).`);
+    const of = `(${memory.older_dropped ? 'the last ' : ''}${memory.checks} check${memory.checks === 1 ? '' : 's'}${memory.older_dropped ? ',' : ''} since ${memory.since.slice(0, 10)})`;
+    if (memory.low.price < price) said(`Agents saw a lower price for it through the sea: ${money(memory.low.price, memory.low.currency)} on ${memory.low.at.slice(0, 10)} ${of}.`);
+    // (since 3.235) a price that never moved is no low: the sentence says what was seen
+    else if (memory.low.price === price && memory.high.price === price) said(`Agents saw the same price for it through the sea each time ${of}: it has not moved.`);
+    else said(`This is the lowest price agents saw for it through the sea ${of}.`);
   } else if (price != null) said('This is the first check of this product through the sea: its price is kept, so the next agent sees it.');
   const ask = page?.asked || product?.url || null;
   const next = [];

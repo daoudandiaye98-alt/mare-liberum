@@ -18,6 +18,8 @@
 //   by       (since 3.72) a record made by the sea's own daily sample (node/book.mjs) says so: by: "sea" and the sentence of the
 //            book, on its page and in the list; a record an agent's check made carries neither and is unchanged
 
+import { addressNote } from './storesays.mjs';
+
 // the sentence a record of the record book carries (node/book.mjs names it BOOK.said)
 export const BOOK_SAID = 'Made by the sea\'s own daily sample of product pages (at most 40 a day, the same watched pages every day, one read per store an hour, robots.txt respected), not by an agent\'s check.';
 export const SEEN = Object.freeze({ path: '/seen', keepDays: 90, perDay: 400, recent: 200, list: 60, index: 2, offers: 6, indexed: 2000, quoteMin: 10, few: 3 });
@@ -53,7 +55,9 @@ export function recordOf(ans, { id, at, base = '', by } = {}) {
   const b = String(base || '').replace(/\/+$/, ''), p = ans.product, store = ans.page?.host || hostOf(p.url);
   const url = canonOf(p.url && hostOf(p.url) === store ? p.url : ans.page?.url);
   const offers = (Array.isArray(ans.elsewhere) ? ans.elsewhere : []).slice(0, SEEN.offers).map((o) => ({ store: o.store || null, title: String(o.title || '').slice(0, 120), price: o.price, currency: o.currency,
-    ...(o.url ? { url: o.url } : {}), ...(o.checkout ? { checkout: o.checkout } : {}), ...(Number.isFinite(o.below_page_pct) ? { below_page_pct: o.below_page_pct } : {}), ...(o.caution ? { caution: o.caution } : {}) }));
+    ...(o.url ? { url: o.url } : {}), ...(o.checkout ? { checkout: o.checkout } : {}), ...(Number.isFinite(o.below_page_pct) ? { below_page_pct: o.below_page_pct } : {}), ...(o.caution ? { caution: o.caution } : {}),
+    // (since 3.235) the store's address points outside the buyer's customs area, as the check said (node/storesays.mjs)
+    ...(o.address_in ? { address_in: o.address_in } : {}) }));
   const n = Number.isFinite(ans.elsewhere_found) ? ans.elsewhere_found : offers.length;
   return {
     record: 'price record', id, url: `${b}${SEEN.path}/${id}`, seen_at: at, day: at.slice(0, 10),
@@ -64,7 +68,7 @@ export function recordOf(ans, { id, at, base = '', by } = {}) {
     // (since 3.151) the caution about the store, as the check gave it (node/storerisk.mjs)
     ...(ans.store_risk ? { store_risk: ans.store_risk } : {}),
     elsewhere: offers, elsewhere_found: n, compared: comparedOf(n), ...(ans.too_general ? { too_general: ans.too_general } : {}), ...(ans.maker_unnamed ? { maker_unnamed: ans.maker_unnamed } : {}), median: ans.median || null,
-    seen_before: ans.seen?.checks ? { checks: ans.seen.checks, since: ans.seen.since, low: ans.seen.low, high: ans.seen.high } : { checks: 0 },
+    seen_before: ans.seen?.checks ? { checks: ans.seen.checks, ...(ans.seen.older_dropped ? { older_dropped: true } : {}), since: ans.seen.since, low: ans.seen.low, high: ans.seen.high } : { checks: 0 },
     indexable: n >= SEEN.index,
     how: `the deal check of Mare Liberum (${b}/deal): the product page read once (robots.txt respected), its price as its own structured data states it, the same item at other stores live from the Shopify Global Catalog, and the prices agents saw before`,
     check_again: `${b}/deal?url=${encodeURIComponent(url)}`,
@@ -234,7 +238,7 @@ export function recordPage(rec, base, next = '') {
   const data = { '@context': 'https://schema.org', '@type': 'Product', name, ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}), ...(p.gtin ? { gtin: p.gtin } : {}),
     offers: [offer(p.price, cur, p.url, rec.store), ...rec.elsewhere.map((o) => offer(o.price, o.currency, o.url, o.store || 'another store'))] };
   const robots = rec.indexable ? '' : '<meta name="robots" content="noindex,follow">';
-  const rows = rec.elsewhere.map((o) => `<tr><td>${esc(o.store || '')}<br><small>${esc(o.title)}</small>${o.caution ? `<br><span class="warn">Caution: ${esc(o.caution)}</span>` : ''}</td><td class="n">${esc(money(o.price, o.currency))}${Number.isFinite(o.below_page_pct) ? `<br><small>${o.below_page_pct > 0 ? `${o.below_page_pct} % below the page` : o.below_page_pct < 0 ? `${-o.below_page_pct} % above the page` : 'the page\'s price'}</small>` : ''}</td><td>${o.url ? `<a href="${esc(o.url)}" rel="nofollow noopener">store page</a>` : ''}${o.checkout ? `<br><a href="${esc(o.checkout)}" rel="nofollow noopener">checkout</a>` : ''}</td></tr>`).join('');
+  const rows = rec.elsewhere.map((o) => `<tr><td>${esc(o.store || '')}<br><small>${esc(o.title)}</small>${o.caution ? `<br><span class="warn">Caution: ${esc(o.caution)}</span>` : ''}${addressNote(o.address_in) ? `<br><small>${esc(addressNote(o.address_in))}</small>` : ''}</td><td class="n">${esc(money(o.price, o.currency))}${Number.isFinite(o.below_page_pct) ? `<br><small>${o.below_page_pct > 0 ? `${o.below_page_pct} % below the page` : o.below_page_pct < 0 ? `${-o.below_page_pct} % above the page` : 'the page\'s price'}</small>` : ''}</td><td>${o.url ? `<a href="${esc(o.url)}" rel="nofollow noopener">store page</a>` : ''}${o.checkout ? `<br><a href="${esc(o.checkout)}" rel="nofollow noopener">checkout</a>` : ''}</td></tr>`).join('');
   return `${head(`${T} | price record · Mare Liberum`, d, `${b}${SEEN.path}/${rec.id}`, `${robots}<link rel="alternate" type="application/json" href="${esc(`${b}${SEEN.path}/${rec.id}.json`)}">${ld(data)}`)}
 <body><main><h1>${esc(recordHeadline(rec))}</h1>
 <p class="lead">${esc(lead)}</p>
@@ -244,7 +248,7 @@ ${next ? `${next}
 ` : ''}<h2>What the deal check found</h2><ul class="v">${rec.verdict.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
 ${rec.elsewhere_found > 0 && rec.elsewhere_found < SEEN.few ? `<p id="few-stores"><small>${esc(FEW_STORES)}</small></p>
 ` : ''}${rows ? `<h2>${apart(rec) ? 'Under a like name at another store' : 'The same item at other stores'}</h2><table><thead><tr><th>Store</th><th>Price</th><th></th></tr></thead><tbody>${rows}</tbody></table><p><small>${rec.elsewhere_found} matching offer${rec.elsewhere_found === 1 ? '' : 's'} in stock found${rec.median ? ` · median of all prices ${esc(money(rec.median.price, rec.median.currency))} (of ${rec.median.of})` : ''}</small></p>` : '<p class="mut">No matching offer at another Shopify store was found at that minute.</p>'}
-${rec.seen_before.checks ? `<p><small>Before this check agents saw this product ${rec.seen_before.checks} time${rec.seen_before.checks === 1 ? '' : 's'} through the sea since ${esc(String(rec.seen_before.since).slice(0, 10))}: lowest ${esc(money(rec.seen_before.low?.price, rec.seen_before.low?.currency))}, highest ${esc(money(rec.seen_before.high?.price, rec.seen_before.high?.currency))}.</small></p>` : ''}
+${rec.seen_before.checks ? `<p><small>${rec.seen_before.older_dropped ? `The last ${rec.seen_before.checks} times agents saw this product through the sea, since ${esc(String(rec.seen_before.since).slice(0, 10))}` : `Before this check agents saw this product ${rec.seen_before.checks} time${rec.seen_before.checks === 1 ? '' : 's'} through the sea since ${esc(String(rec.seen_before.since).slice(0, 10))}`}: lowest ${esc(money(rec.seen_before.low?.price, rec.seen_before.low?.currency))}, highest ${esc(money(rec.seen_before.high?.price, rec.seen_before.high?.currency))}.</small></p>` : ''}
 <h2>Check it again</h2><p>Prices move, above all on sale days. A new check reads the page again and leaves a new record if anything changed:</p>
 <pre>GET ${esc(rec.check_again)}</pre>
 <p><small>Agents: the same check costs nothing ten times an hour; <code>GET ${esc(b)}/x402/deal?url=…</code> makes it for 0.01 USDC with up to 12 offers. This record as data: <a href="${SEEN.path}/${rec.id}.json">JSON</a> (SHA-256 of its canonical JSON inside).</small></p>
