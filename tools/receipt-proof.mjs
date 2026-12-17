@@ -54,7 +54,7 @@ const CHECKS = {
   },
   'a sample names no email and no address of a caller, and stays short': (X) => {
     const s = X.R.sampleOf(JSON.stringify({ info: { author: 'K R', author_email: 'me@k.test', name: 'requests', version: '2.34', summary: `Write to help@k.test from 10.20.30.40 ${'x'.repeat(80)}` }, urls: ['https://a.test'] }), 'application/json'); assert.match(s, /^name: requests · version: 2\.34/); assert.ok(!/@|10\.20\.30\.40|https:/.test(s), s);
-    assert.ok(X.R.sampleOf(`<p>${'word '.repeat(400)}</p>`, 'text/html').length <= X.R.RECEIPT.sample); assert.match(X.R.sampleOf(`{"name":"django","version":"6.1.4","x":"${'y'.repeat(90)}`, 'application/json'), /version: 6\.1\.4/);
+    assert.ok(X.R.sampleOf(`<p>${'word '.repeat(400)}</p>`, 'text/html').length <= X.R.RECEIPT.sample); assert.equal(X.R.sampleOf('[{"page":1,"total":1},[{"indicator":{"id":"SP.POP.TOTL","value":"Population, total"},"country":{"id":"NG","value":"Nigeria"},"date":"2025","value":237527782}]]', 'application/json'), 'indicator: Population, total · country: Nigeria · date: 2025 · value: 237527782'); assert.match(X.R.sampleOf('{"bitcoin":{"eur":42660}}', 'application/json'), /^bitcoin eur: 42660/); assert.match(X.R.sampleOf(`{"name":"django","version":"6.1.4","x":"${'y'.repeat(90)}`, 'application/json'), /version: 6\.1\.4/);
   },
   'the round: the longest waiting first, failures first in the list, nothing of a visitor in it, and a restart forgets nothing': async (X) => {
     const dir = mkdtempSync(join(tmpdir(), 'receipt-')), web = (u) => (/\/b$/.test(u) ? { status: 500, body: 'no' } : { status: 200, type: 'application/json', body: REACT }), w = world(X, { dir, web }); assert.equal(w.r.size(), 2);
