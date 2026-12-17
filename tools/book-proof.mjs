@@ -383,7 +383,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the same store visited again within the hour', 'node/lens.mjs', 'busy: (x) => busy.has(x), dry: resting, max });', 'busy: () => false, dry: resting, max });'],
     ['no cap of visits a day', 'node/book.mjs', 'if (!(tried < BOOK.perDay)) return null;', ''],
     ['a visit counted as an agent\'s deal check', 'node/lens.mjs', 'if (!ctx?.uncounted && !book) { const day = now().slice(0, 10);', 'if (!ctx?.uncounted) { const day = now().slice(0, 10);'],
-    ['a visit left as a look in the memory of agents', 'node/lens.mjs', '!ctx?.uncounted && !book) await kv.set(k, remembered(', '!ctx?.uncounted) await kv.set(k, remembered('],
+    ['a visit left as a look in the memory of agents', 'node/lens.mjs', '!ctx?.uncounted && !book) for (const k of ks) await kv.set(k, remembered(', '!ctx?.uncounted) for (const k of ks) await kv.set(k, remembered('],
     ['a record of the book not marked', 'node/lens.mjs', "book ? { by: 'sea' } : {});", '{});'],
     ['the tide without the book', 'node/core.mjs', "cfg.waitUntil?.(sea.bookStep(base, cfg.watchSeed).catch(", "cfg.waitUntil?.(Promise.resolve(base).catch("],
     ['the book not resting with the deal check', 'node/core.mjs', "!immune.atRest?.('book') && !immune.atRest?.('deal') && sea.bookStep", "!immune.atRest?.('book') && sea.bookStep"],
