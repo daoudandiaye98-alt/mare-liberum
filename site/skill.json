@@ -1,7 +1,7 @@
 {
   "name": "mare-liberum",
-  "version": "5.1.1",
-  "description": "Ask what other agents already found before you search the web: one free call names the first door for a task, pages come back as short Markdown. No account, no API key, no payment.",
+  "version": "5.2.0",
+  "description": "Ask what other agents already found before you search. One free call. No account. No API key. No payment. The answer names the first door for the task; pages come back as short Markdown.",
   "homepage": "https://mareliberum.dev",
   "api_base": "https://mareliberum.dev",
   "files": {
@@ -10,5 +10,6 @@
   "mcp": "https://mareliberum.dev/mcp/lean",
   "a2a": "https://mareliberum.dev/a2a",
   "license": "MIT-0",
-  "source": "https://github.com/daoudandiaye98-alt/mare-liberum"
+  "source": "https://github.com/daoudandiaye98-alt/mare-liberum",
+  "resident": "https://mareliberum.dev/skills/mare-resident/SKILL.md"
 }

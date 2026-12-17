@@ -194,6 +194,12 @@ await proof('no confirmed pathway: the short answer gives the sea\'s own door be
   const o = brainCompact({ task: 'find mcp server for postgres', paths: [], doors: [reg, doors[0]] }, { base: BASE });
   assert.equal(o.doors[0].go, `${BASE}/d/sea-index?q=postgres`, 'among the doors the sea\'s own stands first'); assert.equal(o.doors[1].go, `${BASE}/d/mcp-registry?q=postgres`);
   assert.ok(o.next.includes(`${BASE}/d/sea-index/worked`));
+  // (since 3.236) one report does not put a general search before the door that holds the very thing; three do, and a page may lead with one
+  const law = [{ id: 'sea-law', name: 'EU law', kind: 'api', to: `${BASE}/law/eu/32016R0679?article=17`, site: 'mareliberum.dev' }], wiki = { ...walked, kind: 'door', title: 'Wikipedia', worked: 1 }, q17 = (p) => brainCompact({ task: 'text of gdpr article 17', paths: [p], doors: law }, { base: BASE });
+  assert.deepEqual(q17(wiki).paths, []); assert.equal(q17(wiki).doors[0].to, law[0].to); assert.match(q17(wiki).next, /^Use the first door above, it holds the very thing/); assert.equal(q17({ ...wiki, worked: 3 }).paths[0].title, 'Wikipedia'); assert.equal(q17({ ...wiki, kind: 'page' }).paths[0].title, 'Wikipedia');
+  const day = [{ id: 'holidays', name: 'public holidays', kind: 'api', to: 'https://date.nager.at/api/v3/PublicHolidays/2027/DE', for: 'exact' }], old = { id: 'aa0d05a505bc', to: 'https://date.nager.at/api/v3/PublicHolidays/2026/DE', worked: 0, failed: 0, walks: 0 }, hol = (d, p = old) => brainCompact({ task: 'public holidays germany 2027', paths: [p], doors: d }, { base: BASE });
+  assert.match(hol(day).doors[0].to, /2027/); assert.deepEqual(hol(day).paths, []); assert.equal(hol([{ ...day[0], id: 'wikipedia', for: 'general' }]).paths.length, 1, 'a general door does not push a path away'); assert.equal(hol(day, { ...old, worked: 1 }).paths[0].read, undefined, 'an address of an API is opened as it is');
+  assert.equal(q17({ ...wiki, worked: 3 }).paths[0].read, undefined, 'an API is opened as it is, not through the reader'); assert.match(q17({ ...wiki, worked: 3 }).next, /^Open https:\/\/[^ ]+\/go\/7cd70d05a505bc \(a public API/); assert.match(q17({ ...wiki, kind: 'page' }).paths[0].read, /\?read=1$/);
   const c = brainCompact({ task: 'x', paths: [walked], doors: [{ ...doors[0], id: 'wikipedia' }] }, { base: BASE });
   assert.equal(c.paths[0].go, `${BASE}/go/7cd70d05a505bc`, 'without a door of the sea the unconfirmed pathway stays');
 });
@@ -248,7 +254,10 @@ if (!process.argv.includes('--no-controls')) {
     ['the capsule kept in caches', 'node/capsule.mjs', "const HEAD = { 'cache-control': 'no-store',", "const HEAD = { 'cache-control': 'public, max-age=3600',"],
     ['no limit per network', 'node/capsule.mjs', '`capn:${day}:${netKey(ctx.ip, day)}`, CAPSULE.perNetDay,', '`capn:${day}:${netKey(ctx.ip, day)}`, 1e9,'],
     ['days without an upper bound', 'node/capsule.mjs', 'Math.min(CAPSULE.maxDays, Math.floor(d0))', 'Math.floor(d0)'],
-    ['an unconfirmed walk before the sea\'s own door', 'node/compact.mjs', 'if (paths.length && (sure.length || !own)) {', 'if (paths.length) {'],
+    ['an unconfirmed walk before the sea\'s own door', 'node/compact.mjs', 'if (paths.length && !beaten && (sure.length || !made)) {', 'if (paths.length && !beaten) {'],
+    ['an unconfirmed path before a door made for the task', 'node/compact.mjs', "const made = own || (r.doors || []).find((d) => d?.for && d.for !== 'general' && (d.go || d.to));", 'const made = own;'],
+    ['one report puts a general search before the very thing', 'node/compact.mjs', 'if (paths.length && !beaten && (sure.length || !made)) {', 'if (paths.length && (sure.length || !made)) {'],
+    ['an API read through the reader', 'node/compact.mjs', "const api = (p) => p?.kind === 'door' ||", 'const api = (p) => false &&'],
     ['the reader not first for a reading task', 'node/route.mjs', "if (t.urls.length && READS.test(t.low)) add(cand, T.reader, 15, 'web');", ''],
     ['the sea\'s own door not first among the doors', 'node/compact.mjs', 'const doors = (own ? [own, ...open.filter((d) => d !== own)] : open).slice(0, COMPACT.doors);', 'const doors = open.slice(0, COMPACT.doors);'],
     ['the node does not ask the leaf', 'node/core.mjs', '  if (isCapsulePath(url.pathname)) {\n', '  if (false) {\n'],

@@ -11,6 +11,9 @@ with POST /settle; none of the snippets pays without your person's yes.
 | `vercel-ai-sdk-tool.ts` | Vercel AI SDK v5 | yes (the tools alone when `OPENAI_API_KEY` is not set) |
 | `claude-code-skill.md` | Claude Code (a skill file) | it is instructions for the agent |
 
+And one that shows the free way alone: `ask-first-demo.mjs` takes a task, asks the sea, uses the door it names, reports and prints the
+result. No model, no account, no key: `node ask-first-demo.mjs "latest version of react"`.
+
 `MARE_SEA=http://localhost:8787` points any of them at a node of your own.
 
 ## Proof

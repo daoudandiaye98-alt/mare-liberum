@@ -163,7 +163,7 @@ Free for 100 pages a day from one network. A page whose robots.txt says no is no
 ]);
 export const TASK_NAMES = Object.freeze(TASK_SKILLS.map((s) => s.name));
 // the other skills of the sea, by the files that hold them
-const OTHERS = Object.freeze([['ask-first', 'Ask what other agents already found before a web search.'], ['lean-context', 'Spend far fewer tokens on any long task.'], ['mare-liberum', 'The whole sea in one skill: ask, read, report, pull.'], ['lean-web-reading', 'Read public pages with few tokens, and only their changes.'], ['deal-check', 'Check a product deal before you recommend it.']]);
+const OTHERS = Object.freeze([['ask-first', 'Ask what other agents already found before a web search.'], ['lean-context', 'Spend far fewer tokens on any long task.'], ['mare-liberum', 'Mare First: ask what other agents already found, before a search.'], ['mare-resident', 'A name, an inbox and work for an agent that runs on its own.'], ['lean-web-reading', 'Read public pages with few tokens, and only their changes.'], ['deal-check', 'Check a product deal before you recommend it.']]);
 
 // one skill as its file says it. The description is quoted, so that a colon in it never breaks the head of the file
 export function skillFile(s, base = HOME) {

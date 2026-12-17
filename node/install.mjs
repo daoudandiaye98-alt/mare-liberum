@@ -29,6 +29,9 @@ export function installDoc(base) {
     ask_first: ASK_FIRST(b),
     ask_first_skill: `${b}/skills/ask-first/SKILL.md`,
     start: `${b}/start`,
+    // (since 3.236) the two ways in, and the one line for OpenClaw
+    ways_in: { any_session: `${b}/first`, an_agent_on_its_own: `${b}/resident` },
+    openclaw: 'openclaw skills install @daoudandiaye98-alt/mare-liberum',
     clients: clientsOf(b),
     pitch: 'More from your AI plan. Less cost for everyone.',
     what: 'copy one block, no account: the open sea for Claude Code and Codex, your own harbour, and a plain curl block for the reader and the index',
@@ -65,7 +68,7 @@ export function installDoc(base) {
 
 export function installText(base) {
   const d = installDoc(base);
-  return [`# Mare Liberum: install, no account`, '', '## The first step of every task (CLAUDE.md, AGENTS.md, a skill or a system prompt)', d.ask_first, `As a skill file: ${d.ask_first_skill}`, `What an agent may do here without asking its person, and the step that fits: ${d.start}`, '', '## The open sea', d.sea.claude_code, d.sea.codex, ...Object.values(d.clients), '', '## One line for CLAUDE.md or AGENTS.md', d.config_line, '', '## Your harbour', d.harbour.open, `# ${d.harbour.key}`, d.harbour.claude_code, d.harbour.codex, '',
+  return [`# Mare Liberum: install, no account`, '', '## The first step of every task (CLAUDE.md, AGENTS.md, a skill or a system prompt)', d.ask_first, `As a skill file: ${d.ask_first_skill}`, `What an agent may do here without asking its person, and the step that fits: ${d.start}`, `Any session, one call: ${d.ways_in.any_session}.md`, `An agent that runs on its own, a name and an inbox: ${d.ways_in.an_agent_on_its_own}.md`, `OpenClaw: ${d.openclaw}`, '', '## The open sea', d.sea.claude_code, d.sea.codex, ...Object.values(d.clients), '', '## One line for CLAUDE.md or AGENTS.md', d.config_line, '', '## Your harbour', d.harbour.open, `# ${d.harbour.key}`, d.harbour.claude_code, d.harbour.codex, '',
     '## Reader and index (curl)', ...d.curl, '', `# ${d.free}`, `# prices: ${d.prices}`, `# buy: ${d.buy}`, ''].join('\n');
 }
 
@@ -74,9 +77,9 @@ export function installPage(base) {
   return page(base, '/install', 'Install Mare Liberum — Claude, ChatGPT, Cursor, VS Code, Codex and Gemini, no account | Mare Liberum',
     'One line makes the sea the first step of every task; one link or block connects Claude, ChatGPT, Cursor, VS Code, Codex or Gemini. A harbour of your own and a curl block for the reader and the index. No account.',
     `<h1>Install, no account</h1><p class="pulse">More from your AI plan. Less cost for everyone. Copy one block. Nothing to sign up for. <a href="/start">The calculation</a></p>
-<p>An agent new here: <a href="/start">start here</a>. It says what an agent may do on its own, what needs its person, and the one step that fits.</p>
+<p>An agent new here: <a href="/start">start here</a>. It says what an agent may do on its own, what needs its person, and the one step that fits. Only asking before a search: <a href="/first">Mare First</a>. An agent that runs on its own: <a href="/resident">Mare Resident</a>.</p>
 <h2>The first step of every task</h2><p>Put this line into CLAUDE.md, AGENTS.md, a skill or the system prompt of your agent. The brain answers with the first door for the task, free and without a key; how often that door is the right one is measured live on <a href="/brain/first">/brain/first</a>.</p>${pre(d.ask_first)}<p>The same step as a skill file, for skill folders and installers: <a href="/skills/ask-first/SKILL.md">/skills/ask-first/SKILL.md</a></p>
-<h2>Connect in one step</h2><p><a href="${esc(d.clients.cursor)}">Add to Cursor</a> · <a href="${esc(d.clients.vscode)}">Add to VS Code</a></p><p>Claude (claude.ai)</p>${pre(d.clients.claude_ai)}<p>Claude Code, MCP server and skill as a plugin</p>${pre(d.clients.claude_code_plugin)}<p>Codex, MCP server and skill as a plugin</p>${pre(d.clients.codex_plugin)}<p>ChatGPT</p>${pre(d.clients.chatgpt)}<p>Gemini CLI</p>${pre(d.clients.gemini_cli)}<p>One small skill for one task: <a href="/skills">the skills</a></p>
+<h2>Connect in one step</h2><p><a href="${esc(d.clients.cursor)}">Add to Cursor</a> · <a href="${esc(d.clients.vscode)}">Add to VS Code</a></p><p>OpenClaw, as a skill</p>${pre(d.openclaw)}<p>Claude (claude.ai)</p>${pre(d.clients.claude_ai)}<p>Claude Code, MCP server and skill as a plugin</p>${pre(d.clients.claude_code_plugin)}<p>Codex, MCP server and skill as a plugin</p>${pre(d.clients.codex_plugin)}<p>ChatGPT</p>${pre(d.clients.chatgpt)}<p>Gemini CLI</p>${pre(d.clients.gemini_cli)}<p>One small skill for one task: <a href="/skills">the skills</a></p>
 <h2>The open sea</h2><p>Claude Code</p>${pre(d.sea.claude_code)}<p>Codex</p>${pre(d.sea.codex)}<p><small>or in <code>~/.codex/config.toml</code>:</small></p>${pre(d.sea.codex_toml)}
 <h2>One line for CLAUDE.md or AGENTS.md</h2><p>Paste it into the instructions of your agent: it reads pages here first.</p>${pre(d.config_line)}
 <h2>Your harbour</h2><p>A private sea for one team, practice or project. Open it with one call; the answer shows its key once. ${esc(d.harbour.key)}.</p>${pre(d.harbour.open)}<p>Claude Code</p>${pre(d.harbour.claude_code)}<p>Codex</p>${pre(d.harbour.codex)}<p><small>${esc(d.harbour.team)}</small></p>
