@@ -109,7 +109,7 @@ await proof('a shop that is none keeps its caution: a model with a number, a mak
   const h = { brand: 'Pawsonify', from: 'pawsonify.com' }; assert.ok(likelyOthers('Dog Harness Cherry', h, [o('Cherry Dog Harness', 'A', 9)], wordsOf)); assert.ok(!likelyOthers('Dog Harness Cherry', h, [o('Pawsonify Cherry Dog Harness', 'A', 9)], wordsOf)); assert.ok(!likelyOthers('Dog Harness Cherry', h, [], wordsOf));
   // (since 3.234) a word of two offers among eight is an adjective, not the maker they all come from: a candle of DUSK, 17 Dec 2026
   const d = { brand: 'DUSK', from: 'dusk.com' }, eight = (word, k) => ['Aery', 'Bramley', 'Corrie', 'Dorset', 'Eden', 'Fenwick', 'Gower', 'Hythe'].map((s, i) => o(`${i < k ? word : s} Basil Lime Mandarin Candle`, `Shop ${s}`, 20 + i)), alike = (word, k, n = 8) => likelyOthers('Basil, Lime and Mandarin Candle', d, eight(word, k).slice(0, n), wordsOf);
-  assert.deepEqual([alike('Luxury', 2), alike('Luxury', 3)], [true, true]); assert.deepEqual([alike('Neom', 4), alike('Neom', 8), alike('Neom', 2, 4), alike('Neom', 2, 3), alike('Neom', 2, 2)], [false, false, false, false, false]);
+  assert.deepEqual([alike('Luxury', 2), alike('Luxury', 3), alike('Neom', 1, 2), alike('Neom', 1, 1)], [true, true, true, true]); assert.deepEqual([alike('Neom', 4), alike('Neom', 8), alike('Neom', 2, 4), alike('Neom', 2, 3), alike('Neom', 2, 2)], [false, false, false, false, false]);
 });
 
 console.log('verdict');
