@@ -914,7 +914,8 @@ await proof('/engine (a section "The toll" with the example $0.003630), /engine.
     // and #88 the seat on credit and the card link for a host before it, proven by tools/seat-proof.mjs and tools/seat-credit-proof.mjs: set apart)
     // (since 3.106 /savings.json ends with payout_share, live money against the value saved, proven by tools/shop-proof.mjs: set apart)
     const norm = path === '/.well-known/x402' ? manifestOf : path === '/pay/howto' ? (t) => t.replace(/\n\nNo card, no wallet:[\s\S]*?\n0\) No wallet needed:[^\n]*\n(?:(?:KEY=|curl | {3})[^\n]*\n)+\n/, '\n') : path === '/savings.json' ? (t) => { try { const j = JSON.parse(t); delete j.payout_share; return JSON.stringify(j); } catch { return t; } } : (t) => t;
-    assert.equal(a.status, b.status, path); assert.equal(noFrame(tmask(norm(a.text), F.version)), noFrame(tmask(norm(b.text), M.version)), `${path}: as ${REF}`);
+    // (since 3.244 the federation of /stats names one registry more)
+    assert.equal(a.status, b.status, path); assert.equal(noFrame(tmask(norm(a.text.replace(',"https://wellknownhq.com/registry"', '')), F.version)), noFrame(tmask(norm(b.text), M.version)), `${path}: as ${REF}`);
   }
   // /connect says in its own words since #177 that the app door has five read-only tools: it and /mcp-server, the two pages here with a
   // frame, are byte for byte the reviewed state of main, and /connect names no toll (since 3.209.1 its structured data says read-only too)
