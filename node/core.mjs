@@ -696,7 +696,7 @@ function sonarOf(db, cfg, base) {
     if (idx.length) out.push({ engine: 'mare index', weight: 1, rows: idx.map((e) => ({ title: e.displayName, url: /^https:/.test(e.url || '') ? e.url : `${base}/entry?id=${encodeURIComponent(e.identifier)}`, content: e.description })) });
     return out;
   };
-  const web = createWebSearch({ fetch: cfg.webFetch, route: (q) => sea.route({ q, limit: 1 }, self), own, ua: `MareLiberum-Search/1.0 (+${base}/sonar/plug)` });
+  const web = createWebSearch({ kv, fetch: cfg.webFetch, route: (q) => sea.route({ q, limit: 1 }, self), own, ua: `MareLiberum-Search/1.0 (+${base}/sonar/plug)` });
   // the benchmark runs once a day on a node that keeps its state (node/sonarbench.mjs); the last run stands at /sonar/bench
   const bench = async () => { const r = await runBench({ resolve: (g) => sonar.resolve({ goal: g }, { own: true }), open: (t) => sonar.open(t, { own: true, ip: '127.0.0.1' }), gap: BENCH.gapMs }, { base, version: VERSION }); await Promise.resolve(kv.set(BENCH.kv, r, 400 * 86_400)).catch(() => {}); return r; };
   if (process.env.MARE_STATE && process.env.MARE_SONAR_BENCH !== 'off') { const turn = async () => { const was = await Promise.resolve(kv.get(BENCH.kv)).catch(() => null); if (!was || was.version !== VERSION || Date.now() - Date.parse(was.at) > BENCH.everyMs) await bench(); }; setTimeout(() => { turn().catch((e) => console.error('mare_sonar', e?.message)); }, BENCH.firstMs).unref(); setInterval(() => { turn().catch((e) => console.error('mare_sonar', e?.message)); }, 3600e3).unref(); }
@@ -3496,7 +3496,7 @@ async function handleOne(req, db, cfg = {}) {
     if (WEB_PATH.test(path)) {
       const sn = sonarOf(db, cfg, base), who1 = { net: workNet(ip), own: !!(ctx.own || ctx.house) };
       const readOne = async (u, question) => { try { const r = await sea.read({ url: u, ...(question ? { q: question } : {}) }, ctx); return r.blocked || r.error || !r.markdown ? { error: true, text: r.note || r.error || 'the page gave nothing to read' } : { title: r.title, text: r.markdown }; } catch (e) { return { error: true, text: e instanceof SeaError ? e.message : 'the page could not be read' }; } };
-      if (path === '/search/engines' || path === '/search/engines.json') return json(webStatus(sn.web, base), 200, { 'cache-control': 'public, max-age=30', ...CORS });
+      if (path === '/search/engines' || path === '/search/engines.json') return json(await webStatus(sn.web, base), 200, { 'cache-control': 'public, max-age=30', ...CORS });
       if (path === `${WEB.mcp}/server-card.json`) return json(webServerCard(base), 200, { ...cached, ...CORS });
       if (path === WEB.mcp) {
         if (req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}/sonar/plug`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
@@ -3504,7 +3504,7 @@ async function handleOne(req, db, cfg = {}) {
         const msg = await body(), list = Array.isArray(msg) ? msg : [msg]; if (list.length > 8) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'at most 8 calls in one batch' } }, 400); assistUsed(useOf(msg));
         for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: WEB.mcp, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
         const wk = working ? workOf(req, ip, list, true) : null; if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'search', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));
-        const out = []; for (const m of list) { const r = await webMcp(m, { version: VERSION, search: async (a) => { const wait = who1.own ? 0 : sn.pace(who1.net); return wait ? { error: `at most ${WEB.perMin} searches a minute for one network; come back in ${wait} seconds` } : sn.web.search(a, who1); }, read: readOne }); if (r) out.push(r); }
+        const out = []; for (const m of list) { const r = await webMcp(m, { version: VERSION, search: async (a) => { const wait = who1.own ? 0 : sn.pace(who1.net); return wait ? { error: `at most ${WEB.perMin} searches a minute for one network; come back in ${wait} seconds` } : sn.web.search(a, { ...who1, door: 'mcp' }); }, read: readOne }); if (r) out.push(r); }
         return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, { 'cache-control': 'no-store' }) : new Response(null, { status: 202, headers: CORS }), wk?.sid);
       }
       let b = null; if (req.method === 'POST') { try { const t = await req.clone().text(), ct = req.headers.get('content-type') || ''; if (t.length <= 65_536) b = /x-www-form-urlencoded/.test(ct) || (!/json/.test(ct) && !/^\s*[{[]/.test(t)) ? Object.fromEntries(new URLSearchParams(t)) : JSON.parse(t); } catch {} if (!b || typeof b !== 'object' || Array.isArray(b)) b = null; }

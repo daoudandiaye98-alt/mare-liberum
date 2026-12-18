@@ -12,6 +12,7 @@
 // it leaves this node, travels without the asker's address, and its results stay in memory for some minutes under a checksum.
 import { createHash } from 'node:crypto';
 import { cleanGoal } from './sonar.mjs';
+import { createDaybook } from './daybook.mjs';
 
 export const WEB = Object.freeze({ ms: 1000, slowMs: 1900, good: 8, lateMs: 6000, cacheMs: 900_000, newsMs: 180_000, cacheMax: 3000, per: 20, qMax: 400, snippet: 320, engines: 7, perMin: 60, perDay: 3000, body: 1_500_000, mcp: '/mcp/search' });
 const clip = (s, n) => { const t = String(s ?? ''); return t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : t; };
@@ -60,6 +61,8 @@ const keyOf = (u) => { const x = new URL(u); return `${x.hostname.replace(/^(?:w
 // ("hetzner" in "deploy a node app to hetzner") weighs more than one that stands everywhere, and the title weighs as much as the rest
 const CHROME = /^(?:Saved searches\b.{0,120}?quickly|You signed in with another tab.{0,160}|Skip to (?:main )?content|GitHub Gist: instantly share.{0,80}|Reload to refresh.{0,80})\.?\s*/i;
 export function mergeResults(lists, words, { limit = WEB.per } = {}) {
+  // the same lists give the same order, whoever answered first
+  const place = (id) => { const i = ENGINES.findIndex((e) => e.id === id); return i < 0 ? 99 : i; }; lists = [...lists].sort((a, b) => place(a.engine) - place(b.engine));
   const rows = []; for (const { engine, weight = 1, rows: l } of lists) l.forEach((r, i) => { const url = canonUrl(r.url), title = clip(plain(r.title), 200); if (url && title) { let path = url; try { path = decodeURIComponent(url); } catch {} const content = clip(plain(r.content).replace(CHROME, '').replace(CHROME, ''), WEB.snippet), t = ` ${title.toLowerCase()}`; rows.push({ r, i, engine, weight, url, title, content, t, all: `${t} ${content.toLowerCase()} ${path.replace(/^https?:\/\/(?:www\.)?/, '').replace(/[-_/+.]/g, ' ').toLowerCase()}` }); } });
   const st = words.map(stem), idf = st.map((w) => { const df = rows.filter((x) => x.all.includes(w)).length; return df ? Math.log(1 + rows.length / df) : 0; }), full = idf.reduce((a, b) => a + b, 0) || 1, share = (t) => st.reduce((a, w, k) => a + (t.includes(w) ? idf[k] : 0), 0) / full;
   const by = new Map(); for (const x of rows) {
@@ -72,7 +75,7 @@ export function mergeResults(lists, words, { limit = WEB.per } = {}) {
 // h: { fetch, now, env, ua, route(q) -> {topics, language}, own(q, words, topics) -> [{engine, weight, rows}], log }
 export function createWebSearch(h = {}) {
   const now = () => (h.now ? h.now() : Date.now()), F = h.fetch || ((...a) => globalThis.fetch(...a)), kept = new Map(), st = new Map(), env = h.env || process.env;
-  const count = { day: '', asked: 0, cached: 0, results: 0, empty: 0, ms: [], past: [] };
+  const times = [], book = createDaybook({ kv: h.kv, key: 'web', blank: { asked: 0, from_cache: 0, empty: 0, by_door: {} }, now: () => now() });
   const state = (id) => { const d = new Date(now()).toISOString().slice(0, 10); let s = st.get(id); if (!s) st.set(id, s = { last: 0, rest: 0, day: d, n: 0, ok: 0, bad: 0, ms: [] }); if (s.day !== d) Object.assign(s, { day: d, n: 0, ok: 0, bad: 0 }); return s; };
   async function ask(e, q) {
     const s = state(e.id), t = now(); if (t < s.rest) return { engine: e.id, why: 'rests' }; if (s.n >= e.day) return { engine: e.id, why: 'its limit for today is reached' };
@@ -93,12 +96,13 @@ export function createWebSearch(h = {}) {
   }
   const api = {
     engines: () => ENGINES.filter(usable).map((e) => { const s = state(e.id), m = [...s.ms].sort((a, b) => a - b); return { id: e.id, name: e.name, from: e.from, topics: e.topics || [], always: !!e.always, today: s.n, answered: s.ok, failed: s.bad, median_ms: m[m.length >> 1] ?? null, rests: s.rest > now() ? new Date(s.rest).toISOString() : undefined }; }),
-    stats() { const d = new Date(now()).toISOString().slice(0, 10), m = [...count.ms].sort((a, b) => a - b), p = (x) => (m.length ? m[Math.min(m.length - 1, Math.floor(m.length * x))] : null); return { day: d, ...(count.day === d ? { asked: count.asked, from_cache: count.cached, empty: count.empty } : { asked: 0, from_cache: 0, empty: 0 }), answer_ms: { p50: p(0.5), p95: p(0.95), of: m.length } }; },
+    async stats(days = 14) { const m = [...times].sort((a, b) => a - b), p = (x) => (m.length ? m[Math.min(m.length - 1, Math.floor(m.length * x))] : null); return { ...(await book.today()), answer_ms: { p50: p(0.5), p95: p(0.95), of: m.length }, last_days: await book.past(days), counted: 'questions from outside; the sea\'s own and those of crawlers are not counted; a network counts once a day' }; },
+    flush: (force) => book.flush(force),
     // a: { q, lang, categories, engines, range, page, limit, ms }; null for a question that says nothing
     async search(a = {}, ctx = {}) {
       const t0 = now(), { goal, cut } = cleanGoal(String(a.q ?? '').slice(0, WEB.qMax)); if (goal.length < 2) return null;
       const range = BACK[a.range] ? a.range : undefined, lang0 = /^[a-z]{2}/i.test(a.lang || '') && !/^(?:al|au)/i.test(a.lang) ? a.lang.slice(0, 2).toLowerCase() : null, list = (v) => String(v ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean), cats = list(a.categories).filter((c) => CATEGORIES.includes(c)), engines = list(a.engines).map((x) => x.replace(/\s+/g, '')), page = Math.min(5, Math.max(1, Number(a.page) || 1)), limit = Math.min(50, Math.max(1, Number(a.limit) || WEB.per));
-      const key = createHash('sha256').update(JSON.stringify([goal.toLowerCase(), lang0, range, cats, engines])).digest('base64url'), d = new Date(t0).toISOString().slice(0, 10); if (count.day !== d) Object.assign(count, { day: d, asked: 0, cached: 0, results: 0, empty: 0 }); if (!ctx.own) count.asked++;
+      const key = createHash('sha256').update(JSON.stringify([goal.toLowerCase(), lang0, range, cats, engines])).digest('base64url'); if (!ctx.own) { await book.add('asked'); await book.add('by_door', ctx.door || 'http'); await book.net(ctx.net); }
       let c = kept.get(key); const hit = c && t0 - c.t < (c.news ? WEB.newsMs : WEB.cacheMs);
       if (!hit) {
         const plan = (await Promise.resolve(h.route?.(goal)).catch(() => null)) || {}, topics = arr(plan.topics).map((x) => x.id || x), words = wordsOf(goal), lang = lang0 || (WIKIS.has(plan.language) ? plan.language : 'en'), news = topics.includes('news') || cats.includes('news') || range === 'day';
@@ -113,9 +117,9 @@ export function createWebSearch(h = {}) {
         // what comes late stays for the next one who asks the same
         Promise.all(jobs).then(() => { if (!entry.lists.some((x) => x.rows.length)) kept.delete(key); }).catch(() => {});
         kept.set(key, c); while (kept.size > WEB.cacheMax) kept.delete(kept.keys().next().value);
-      } else if (!ctx.own) count.cached++;
+      } else if (!ctx.own) await book.add('from_cache');
       const merged = (c.merged ||= mergeResults(c.lists, c.words, { limit: 100 })), since = range ? t0 - BACK[range] * 86_400e3 * 1.1 : 0, all = since ? merged.filter((r) => !r.date || Date.parse(r.date) >= since) : merged, rows = all.slice((page - 1) * limit, page * limit), ms = now() - t0;
-      const late = c.asked.filter((id) => !c.lists.some((l) => l.engine === id) && !c.bad.some((b) => b[0] === id)).map((id) => [id, 'timeout']); if (!ctx.own) { if (!rows.length && page === 1) count.empty++; count.ms.push(ms); if (count.ms.length > 2000) count.ms.splice(0, 1000); }
+      const late = c.asked.filter((id) => !c.lists.some((l) => l.engine === id) && !c.bad.some((b) => b[0] === id)).map((id) => [id, 'timeout']); if (!ctx.own) { if (!rows.length && page === 1) await book.add('empty'); times.push(ms); if (times.length > 2000) times.splice(0, 1000); await book.flush(); }
       return { q: goal, cut, lang: c.lang, topics: c.topics, rows, total: all.length, ms, cached: !!hit, engines: [...new Set(c.lists.filter((l) => l.rows.length).map((l) => l.engine))], unresponsive: [...c.bad, ...late], at: new Date(c.t).toISOString() };
     },
   };
