@@ -927,7 +927,7 @@ export function manifest(base, lean = false) {
       // (since 3.243) the ways: a catalogue of its own, nested here, with one free call per everyday need (node/ways.mjs)
       { identifier: `urn:air:${host}:catalog:ways`, displayName: 'Mare Liberum · ways: one free call per need of an agent', type: 'application/ai-catalog+json', url: `${base}${WAYS.path}/ai-catalog.json`,
         description: `A catalogue of everyday needs of an AI agent, each with one GET that answers it without a key: an exchange rate, a package version, a CVE record, the text of a law, research papers, the weather, a web search, a page as Markdown, an MCP server for a product. Pages with the last live answer: ${base}${WAYS.path}.`, tags: ['api', 'free', 'no-key', 'catalog', 'open', 'no-account'],
-        representativeQueries: ['free API without a key for my agent', 'population of a country', 'exchange rate between two currencies', 'latest version of a package', 'what does this CVE mean'], metadata: { documentationUrl: `${base}${WAYS.path}` } },
+        representativeQueries: ['find a free API my agent can call without a key', 'what is the exchange rate from USD to EUR', 'what is the latest version of react', 'how many people live in Nigeria', 'what does CVE-2021-44228 mean'], metadata: { documentationUrl: `${base}${WAYS.path}` } },
       // the lean door (since 3.36): its own card; the levers and their measured numbers stand on /engine (metadata, which ARD
       // leaves to each registry, and the card's websiteUrl)
       ...(lean ? [{ identifier: `urn:air:${host}:mcp:lean`, displayName: `Mare Liberum · the lean door (MCP server, ${LEAN_TOOLS.length} tools)`, type: 'application/mcp-server-card+json', url: `${base}/mcp/lean/server-card.json`,
