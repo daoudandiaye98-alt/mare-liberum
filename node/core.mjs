@@ -22,6 +22,7 @@ import { createWebSearch, asText } from './websearch.mjs';
 import { createOpener } from './sonaropen.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
 import { WAYS, apiCatalog, createWays, waysAnswer, waysPaths } from './ways.mjs';
+import { createFollowers, followAnswer, reportOf } from './follower.mjs';
 import { ECHO, createEcho, reachDoc, reachFunnel, reachPage, sourceOf, surfaceOf } from './echo.mjs';
 import { WEB, WEB_TOOLS, webAsk, webAnswer, webMcp, webStatus, createPace, webConfig } from './webdoor.mjs';
 import { pearlPage } from './pearl-ui.mjs';
@@ -213,6 +214,7 @@ const REFERRALS = [
   { identifier: 'urn:air:neuronto.com:registry:neuronto', displayName: 'Neuronto ARD Registry', type: 'application/ai-registry+json', url: 'https://neuronto.com' },
   { identifier: 'urn:air:huggingface.co:registry:discover', displayName: 'Hugging Face Discover Registry', type: 'application/ai-registry+json', url: 'https://huggingface-hf-discover.hf.space' },
   { identifier: 'urn:air:registry.desvela.dev:registry:desvela', displayName: 'Desvela ARD Registry', type: 'application/ai-registry+json', url: 'https://registry.desvela.dev' },
+  { identifier: 'urn:air:wellknownhq.com:registry:wellknown', displayName: 'Wellknown Registry', type: 'application/ai-registry+json', url: 'https://wellknownhq.com/registry' },
 ];
 const STOP = new Set('a an the and or for to of in on with me my i is are that this find need want can you it as at by be from who what which some any der die das und oder für fuer mit ein eine einen ich mir zu im den dem des ist sind von auf kann suche finde brauche'.split(' '));
 
@@ -3471,12 +3473,16 @@ async function handleOne(req, db, cfg = {}) {
     return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
   }
   // a working session of the day (node/open.mjs): a caller from outside with a task for the brain, the doors or the stores
-  const working = !ctx.own && !ctx.readOnly && !NOT_WORK.has(who.kind);
+  let working = !ctx.own && !ctx.readOnly && !NOT_WORK.has(who.kind);
   // (since 3.243) where a first call comes from (node/echo.mjs): said by the request itself, or by the public signpost of the sea the same
   // caller opened before it today; held in memory with the session, only counts are kept
   if (working) {
     const k = workKey(ip, req.headers), book = adoptionOf(db, cfg), said = url.searchParams.get('from'), post = surfaceOf(path); if (post && !url.searchParams.has('goal') && !url.searchParams.has('q')) book.touch(k, post);
-    book.arrive(sourceOf({ path, from: channelOf(said) || (cardId(url.searchParams.get('card')) ? 'card' : null), ua: req.headers.get('user-agent') || '', referer: req.headers.get('referer') || '', mcp: MCP_DOOR(path), slot: WEB_PATH.test(path), came: book.cameBy(k), host: url.hostname }));
+    // (since 3.244) who follows every link is answered, and counted nowhere (node/follower.mjs)
+    const masked = who.name === SCRIPT.name, flock = (db.followers ||= createFollowers()), rep = req.method === 'GET' ? reportOf(path, url.searchParams) : null, why = rep ? flock.judge(k, rep, { masked, asked: book.asked(k) }) : flock.follows(k) ? 'follows' : null;
+    if (rep && why) return json(followAnswer(base, why), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS });
+    if ((why || (masked && !book.asked(k))) && /^\/(?:go|d|via)\//.test(path)) ctx.uncounted = true; if (why) working = false;
+    book.arrive(sourceOf({ masked, path, from: channelOf(said) || (cardId(url.searchParams.get('card')) ? 'card' : null), ua: req.headers.get('user-agent') || '', referer: req.headers.get('referer') || '', mcp: MCP_DOOR(path), slot: WEB_PATH.test(path), came: book.cameBy(k), host: url.hostname }));
   }
   if (working && WORK_PATH.test(path)) {
     const sp = url.searchParams, gw = path.startsWith('/api/v1/'); let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || sp.get('goal') || (path.startsWith('/rate/') ? path : '');
