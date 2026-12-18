@@ -261,7 +261,7 @@ for (const entry of MARKET.plugins) {
   await proof(`plugin ${entry.name}: a README of 40 words or more outside code blocks, naming only tools of ${W.door}, with privacy, support and license`, () => {
     const md = rd(join(dir, 'README.md')), words = md.replace(/```[\s\S]*?```/g, ' ').split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
     assert.ok(words.length >= 40, `${words.length} words`);
-    for (const m of md.matchAll(/`([a-z_]+)`/g)) assert.ok(W.tools.has(m[1]), `the README names ${m[1]}, which ${W.door} does not have`);
+    for (const m of md.matchAll(/(?:`|\*\*)([a-z_]+)(?:`|\*\*)/g)) assert.ok(W.tools.has(m[1]), `the README names ${m[1]}, which ${W.door} does not have`);
     for (const w of ['https://mareliberum.dev/privacy', 'License: MIT', W.url, 'never pays']) assert.ok(md.includes(w), w);
   });
   await proof(`plugin ${entry.name}: a square PNG icon of 512 to 2048 px under 2 MB where the directory looks for it`, () => {
@@ -285,7 +285,9 @@ await proof('.cursor-plugin/marketplace.json lists the same plugin folders; each
     if (p.name === 'mare-liberum') for (const f of ['.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', '.mcp.json', 'mcp.json', 'README.md', 'skills/mare-liberum/SKILL.md']) assert.doesNotMatch(rd(join(p.source, f)), /\.(?:png|jpe?g|svg|gif|webp|ico|woff2?|ttf|otf)\b|\bassets\//i, f);
     // and since the same day one whose text holds a command, a package manager, a variable, a switch, the name of a settings or agent file or a
     // character code, or that sends to other agents; the skill names no web address either, because in an update such a one stops the version
-    if (p.name === 'mare-liberum') { assert.ok(existsSync(join(ROOT, p.source, '.claude-plugin/icon.png'))); for (const f of ['.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', 'README.md', 'skills/mare-liberum/SKILL.md']) for (const bad of [/\b(?:npm|npx|pnpm|yarn|bunx?|uvx?|pipx?|brew|apt|curl|wget|git clone|bash|sudo|chmod)\b/i, /\binstall/i, /\bdownload/i, /\$[A-Z{(]/, /(?:^|\s)--[a-z]/, /\b[a-z]+=(?=`|\s|$)/m, /(?:CLAUDE|AGENTS|GEMINI|SKILL)\.md/, /\.?mcp\.json|settings\.json|\.env\b/, /&#?\w+;/, /\b(?:Session(?:Start|End)|PreToolUse|PostToolUse)\b/, /\bcredentials?\b|\bpasswords?\b/i]) assert.doesNotMatch(rd(join(p.source, f)), bad, `${f}: ${bad}`); assert.doesNotMatch(rd(join(p.source, 'skills/mare-liberum/SKILL.md')), /https?:|\bmareliberum\.dev|\.txt\b/i); }
+    if (p.name === 'mare-liberum') { assert.ok(existsSync(join(ROOT, p.source, '.claude-plugin/icon.png'))); for (const f of ['.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', 'README.md', 'skills/mare-liberum/SKILL.md']) for (const bad of [/\b(?:npm|npx|pnpm|yarn|bunx?|uvx?|pipx?|brew|apt|curl|wget|git clone|bash|sudo|chmod)\b/i, /\binstall/i, /\bdownload/i, /\$[A-Z{(]/, /(?:^|\s)--[a-z]/, /\b[a-z]+=(?=`|\s|$)/m, /(?:CLAUDE|AGENTS|GEMINI|SKILL)\.md/, /\.?mcp\.json|settings\.json|\.env\b/, /&#?\w+;/, /\b(?:Session(?:Start|End)|PreToolUse|PostToolUse)\b/, /\bcredentials?\b|\bpasswords?\b/i]) assert.doesNotMatch(rd(join(p.source, f)), bad, `${f}: ${bad}`); assert.doesNotMatch(rd(join(p.source, 'skills/mare-liberum/SKILL.md')), /https?:|\bmareliberum\.dev|\.txt\b/i);
+      // the check reads signs and words: a table drawn with bars and a word set as code already look like a command to it (5.2.4, the same day)
+      for (const f of ['README.md', 'skills/mare-liberum/SKILL.md']) assert.doesNotMatch(rd(join(p.source, f)), /[`|;&<>$\\]/, `${f}: a sign of the shell`); }
     assert.deepEqual(js(join(p.source, 'mcp.json')), { mcpServers: { [p.name]: { url: WIRES[p.name]?.url } } }, 'one plugin folder, one server');
     assert.ok(MARKET.plugins.some((m) => m.source === `./${p.source}` && m.name === p.name), 'the same folder as the Claude plugin');
   }
