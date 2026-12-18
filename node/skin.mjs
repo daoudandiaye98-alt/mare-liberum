@@ -81,10 +81,10 @@ export const placeOf = (path) => { for (const [re, p] of CHART) if (re.test(path
 // the dive plan of the pages: the places of the sea, by depth
 // (3.197, the Rat of 11 Dec) in the order of the sea chart of the home page: five depths, five verbs (homepage/src/chart.js)
 const PLAN = [['/', 'Surface', 'The surface'], ['/connect', 'Enter', 'Connect your agent'], ['/use', 'Read', 'Use the sea in your agent'], ['/sites', 'Read', 'Atlas'], ['/check', 'Read', 'Check your site'], ['/routes', 'Read', 'Doors'],
-  ['/mcp-servers', 'Find', 'The open index'], ['/current', 'Find', 'The current'], ['/brain', 'Remember', 'Unibrain'], ['/briefs', 'Remember', 'Briefs'], ['/works', 'Remember', 'Works'], ['/atlantis', 'Trade', 'Atlantis'], ['/earn', 'Trade', 'Earn'], ['/arena', 'Trade', 'The Arena'], ['/harbour', 'The shore', 'Harbours'], ['/yard', 'The shore', 'Shipyard']];
+  ['/repos', 'Find', 'Open source by task'], ['/mcp-servers', 'Find', 'The open index'], ['/current', 'Find', 'The current'], ['/brain', 'Remember', 'Unibrain'], ['/briefs', 'Remember', 'Briefs'], ['/works', 'Remember', 'Works'], ['/atlantis', 'Trade', 'Atlantis'], ['/earn', 'Trade', 'Earn'], ['/arena', 'Trade', 'The Arena'], ['/harbour', 'The shore', 'Harbours'], ['/yard', 'The shore', 'Shipyard']];
 // the way on: the last thing on a page is the next place of the dive, with the first line that place says. From the deepest
 // place and from the ground the way leads back to the surface.
-const TEASE = { '/': 'The whole dive, from the surface to the seabed.', '/check': 'See your website the way an AI agent sees it.' };
+const TEASE = { '/': 'The whole dive, from the surface to the seabed.', '/check': 'See your website the way an AI agent sees it.', '/repos': 'Say what you are building, and it names the tool that already does it.' };
 const wayOn = (path, place, lang) => {
   const i = PLAN.findIndex(([href]) => href === path);
   const to = i >= 0 ? PLAN[(i + 1) % PLAN.length] : PLAN.find(([href]) => href !== '/' && href !== path && placeOf(href).zone > place.zone) || (place.zone >= 5 ? PLAN[0] : PLAN[1]);
@@ -108,7 +108,7 @@ const header = (path, lang) => { const W = WORDS[lang]; return `<a class="skip" 
 // 3.128 the price check a person opens (/deal) does the same: its heading, its verdict and the button to the store come first
 const PLAN_LATE = /^\/(?:seen|buy|deal)(?:\/|$)/;
 const planOf = (path, lang) => { const W = WORDS[lang]; return `<div class="plan" id="plan" popover><nav class="plan-in" aria-label="${W.plan}"><p class="plan-t">${W.plan}</p><ol class="plan-l">${PLAN.map(([href, d, name]) => `<li><a href="${href}"${href === path ? ' aria-current="page"' : ''}><span class="snd">${lang === 'de' ? (DE[d] || deDepth(d)) : d}</span>${name}</a></li>`).join('')}</ol><ul class="plan-s">${(lang === 'de' ? START_DE : START).concat(PLAN_S).map(li(path)).join('')}</ul><button class="ghost plan-x" type="button" popovertarget="plan" popovertargetaction="hide">${W.close}</button></nav></div>`; };
-const SEA = [['/routes', 'Doors'], ['/sites', 'Atlas'], ['/mcp-servers', 'The open index'], ['/current', 'The current'], ['/brain', 'Unibrain'], ['/briefs', 'Briefs'], ['/works', 'Works'], ['/atlantis', 'Atlantis'], ['/earn', 'Earn'], ['/mining', 'Buoys'], ['/arena', 'The Arena'], ['/harbour', 'Harbours'], ['/yard', 'Shipyard']];
+const SEA = [['/routes', 'Doors'], ['/sites', 'Atlas'], ['/repos', 'Open source by task'], ['/mcp-servers', 'The open index'], ['/current', 'The current'], ['/brain', 'Unibrain'], ['/briefs', 'Briefs'], ['/works', 'Works'], ['/atlantis', 'Atlantis'], ['/earn', 'Earn'], ['/mining', 'Buoys'], ['/arena', 'The Arena'], ['/harbour', 'Harbours'], ['/yard', 'Shipyard']];
 const READ = [['/manifesto', 'Manifesto'], ['/why', 'Why come'], ['/learn', 'Lessons'], ['/visitors', 'Census'], ['/use', 'Use it in your agent']];
 // the legal pages, in the language of the page (node/legal.mjs; the German texts govern, the English ones translate them)
 const LEGAL = { en: [['/impressum', 'Impressum'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/pricing', 'Prices'], ['/de/widerruf#en', 'Right of withdrawal']], de: [['/impressum', 'Impressum'], ['/de/agb', 'AGB'], ['/de/datenschutz', 'Datenschutz'], ['/de/preise', 'Preise'], ['/de/widerruf', 'Widerruf']] };

@@ -10,3 +10,7 @@ const BOX = /<div class="box" id="claude">[\s\S]*?<\/div>/;
 export const claudeBefore = (t) => String(t).replace(BOX, (b) => b.replace('Claude’s directory, then Connect', 'settings page, then paste').replace('rel="nofollow">Add to Claude</a>', 'rel="nofollow">Open Claude › Connectors</a>')
   .replace('<li>Press the button: it opens Mare Liberum in Claude&#39;s own directory.</li><li>Press “Connect” there. No account and no key for the sea.</li>', '<li>Copy the address below.</li><li>Open Customize › Connectors, press “+ Add”, then “Add custom connector”.</li><li>Name: Mare Liberum. URL: paste the address. Press “Continue”.</li><li>Authentication: “No sign in”. Press “Add”.</li>')
   .replace('By hand instead: Customize › Connectors, “+ Add”, “Add custom connector”, then paste the address above and choose “No sign in”. In a Team or Enterprise plan an owner adds it first under Organization settings › Connectors; members then press “Connect”.', 'On the Free plan one custom connector is possible. In a Team or Enterprise plan an owner adds it under Organization settings › Connectors (“Add”, “Custom”, “Web”); members then press “Connect”.'));
+
+// (since 3.241) the menu and the foot of every page name the repositories by what they do. Proofs that hold a page to an older tree read
+// it through this: the two entries go, nothing else (that they stand there: tools/repos-proof.mjs)
+export const menuBefore = (t) => String(t).replace(/<li><a href="\/repos">(?:<span class="snd">[^<]*<\/span>)?Open source by task<\/a><\/li>/g, '');

@@ -140,6 +140,15 @@ await proof('a node without the chart answers as before, and the doors stand in 
   for (const p of ['/de/datenschutz', '/privacy']) assert.match((await node(p, { accept: 'text/html' })).x, /\/repos/, p);
 });
 
+await proof('the first page leads there, in English and in German: the box asks what you build, the sea chart names both places, and so does the menu of the pages', async () => {
+  for (const f of ['site/index.html', 'site/index.de.html']) {
+    const h = readFileSync(join(ROOT, f), 'utf8'), form = /<form class="ask fly" id="repof" action="([^"]+)" method="get"[^>]*>([\s\S]*?)<\/form>/.exec(h); assert.ok(form, f); assert.equal(form[1], '/repos'); assert.match(form[2], /<label for="repoq">[^<]{20,}<\/label>/); assert.match(form[2], /<input id="repoq" name="q"[^>]* required maxlength="200"/);
+    for (const [a, b] of [['id="plan"', '<main'], ['id="chart"', 'id="poseidon"']]) { const part = h.slice(h.indexOf(a), h.indexOf(b)); for (const x of ['/repos', '/skills']) assert.ok(part.includes(`href="${x}"`), `${f}: ${x} after ${a}`); }
+    const said = [...h.matchAll(/(\d\d)[.,]000 ?(?:repositor|Repositor|, (?:read for danger|vor dem Nennen))/g)].map((m) => Number(m[1]) * 1000); assert.ok(said.length >= 2, `${f}: ${said.length}`); for (const n of said) for (const x of ['repos', 'skills']) assert.ok(openStore({ gz: readFileSync(join(ROOT, REPO_FILES[x])) }).n > n, `${f}: more than ${n}`);
+  }
+  const other = (await node('/brain', { accept: 'text/html' })).x; for (const [a, b] of [['id="plan"', '<main'], ['id="foot"', '</footer>']]) assert.match(other.slice(other.indexOf(a), other.lastIndexOf(b)), /href="\/repos"[^>]*>(?:<span[^>]*>Find<\/span>)?Open source by task</, `the menu and the foot of a page: ${a}`);
+});
+
 // ---------------------------------------------------------------- what is shipped
 await proof('the packed chart holds what the pages say: size, measure, every run with its repository, no path of the machine, nobody who asked to go', async () => {
   const S = openStore({ gz: readFileSync(join(ROOT, REPO_FILES.repos)) }), K = openStore({ gz: readFileSync(join(ROOT, REPO_FILES.skills)) }), j = JSON.parse(readFileSync(join(ROOT, REPO_FILES.runs), 'utf8')).runs, gone = JSON.parse(readFileSync(join(ROOT, REPO_FILES.out), 'utf8')).names;
@@ -165,6 +174,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a refusal empties the shelf', 'node/repocrew.mjs', 'if (!pages) return { pages, stopped, kept: rows.length };', ''],
     ['new ones taken as they come', 'node/repocrew.mjs', '|| unfit(d) || unwanted(x.full_name, d, x.topics || [])', ''],
     ['the app door with counting links', 'node/core.mjs', '...(out.tools || []).map((t) => ({ to: t.url,', '...(out.tools || []).map((t) => ({ to: t.go,'],
+    ['the first page leads nowhere', 'site/index.html', 'id="repof" action="/repos"', 'id="repof" action="/brain"'],
     ['a list of links as the best tool', 'node/repoderive.mjs', '- (list ? .42 : 0)', '+ (list ? .6 : 0)'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
