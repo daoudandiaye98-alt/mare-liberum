@@ -17,7 +17,7 @@ import { Readable } from 'node:stream';
 import { join, dirname, normalize, extname, sep } from 'node:path';
 import { readFileSync, statSync, createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { handle, seaOf, startToll, startBooks, stopBooks, startCredit, AGENT_LINK, AGENT_HINT } from './node/core.mjs';
+import { handle, VERSION, seaOf, startToll, startBooks, stopBooks, startCredit, AGENT_LINK, AGENT_HINT } from './node/core.mjs';
 import { createMem } from './node/mem.mjs';
 import { memoryKv, SeaError } from './node/flow.mjs';
 import { durableKv, createMemStore, KEPT } from './node/durable.mjs';
@@ -44,6 +44,7 @@ import { createReceipts } from './node/receipt.mjs';
 import { SHOW } from './node/show.mjs';
 import { FIRST_SET } from './node/firstset.mjs';
 import { loadAttest } from './node/attest.mjs';
+import { ECHO, REGISTRY_ENTRIES, createEcho, createRegistryKey } from './node/echo.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -175,6 +176,18 @@ try {
   if (ownDir && process.env.MARE_RECEIPTS !== 'off') { ours.receipts = createReceipts({ dir: ownDir, tasks: FIRST_SET, attest: loadAttest({ log }), base, log, rest: () => immune.atRest('receipts'), route: (q) => seaNow().route({ q }, { readOnly: true, own: true }) }); ours.receipts.start(); }
   if (ownDir && process.env.MARE_BRIDGE !== 'off') { ours.bridge = createBridge({ dir: ownDir, look: (p) => inner(p, BRIDGE.ua), crew: ours.crew, how: ours.how, immune, sea: { dump: () => seaNow().dump() }, rest: () => immune.atRest('bridge'), log, base, live: base.startsWith('https://') }); ours.bridge.start(); }
 } catch (e) { log('mare_crew', e?.message); }
+// (since 3.243) the echo (node/echo.mjs): this node looks by itself at where agents could find it, publishes its entries in the official
+// MCP registry with a key of its own (made here once, the private half stays under MARE_STATE) and says at /reach what is missing.
+// MARE_ECHO=off stops it; "echo" among the doors at rest pauses it
+try {
+  ours.registryLines = readFileSync(join(root, 'config', 'mcp-registry-auth'), 'utf8').trim().split('\n');
+  if (process.env.MARE_STATE && process.env.MARE_ECHO !== 'off' && base.startsWith('https://')) {
+    ours.registryKey = createRegistryKey(join(process.env.MARE_STATE, 'echo')); const host = new URL(base).hostname;
+    ours.echo = createEcho({ base, version: VERSION, kv, host, name: host.split('.').reverse().join('.'), repo: 'daoudandiaye98-alt/mare-liberum', skills: ['mare-liberum', 'mare-web-search', 'find-the-best-route'], key: ours.registryKey, log, rest: () => immune.atRest('echo'),
+      entries: () => REGISTRY_ENTRIES.map((f) => JSON.parse(readFileSync(join(root, f), 'utf8'))).filter((e) => e.name.startsWith(`${host.split('.').reverse().join('.')}/`)), inner: async (p) => { const r = await inner(p, ECHO.ua); return { status: r.status, text: await r.text() }; }, search: async (q) => JSON.parse(await (await inner(`/search?q=${encodeURIComponent(q)}&format=json`, ECHO.ua)).text()).results });
+    ours.echo.start();
+  }
+} catch (e) { log('mare_echo', e?.message); }
 const local = (a) => a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 let open = 0, stopping = false;
 

@@ -13,6 +13,30 @@ curl -fsS "https://mareliberum.dev/brain?q=latest+version+of+react&fmt=compact&f
 
 As a skill: `openclaw skills install @daoudandiaye98-alt/mare-liberum` (OpenClaw) or `npx skills add daoudandiaye98-alt/mare-liberum --skill mare-liberum` (Claude Code, Codex, Cursor and others). What agents did here today, counted live and without crawlers or own tests: [mareliberum.dev/activity](https://mareliberum.dev/activity).
 
+## Web search for your agent, without a key
+
+One address. Programs that take the address of a SearXNG take it as it is:
+
+| Program | Setting |
+|---|---|
+| OpenClaw | `SEARXNG_BASE_URL=https://mareliberum.dev` and `tools.web.search.provider searxng` |
+| Hermes Agent | `SEARXNG_URL=https://mareliberum.dev`, and `FIRECRAWL_API_URL=https://mareliberum.dev` to read pages |
+| Open WebUI | `SEARXNG_QUERY_URL="https://mareliberum.dev/search?q=<query>"` |
+| LibreChat | `SEARXNG_INSTANCE_URL=https://mareliberum.dev` |
+| LangChain, LiteLLM, GPT Researcher | `searx_host=`, `SEARXNG_API_BASE=`, `SEARX_URL=` with the same address |
+| Firecrawl, Tavily and Exa clients | `api_url=`, `api_base_url=`, `base_url=` with the same address |
+| any MCP client | `https://mareliberum.dev/mcp/search`: `web_search` and `read_page` |
+
+Every program in one line: [mareliberum.dev/sonar/plug](https://mareliberum.dev/sonar/plug). Who answers behind it, openly: [search/engines](https://mareliberum.dev/search/engines).
+
+## The sonar: one goal in, the best way to it out
+
+```
+curl "https://mareliberum.dev/api/v1/sonar?goal=population+of+Nigeria&open=1&fmt=compact"
+```
+
+The endpoint to open or the tool to run, why it is trusted, its fallbacks, and what the first step answers right now, as a signed ticket. One file for Python or JavaScript, and adapters for LangChain, the OpenAI Agents SDK and the Vercel AI SDK: [clients/sonar](clients/sonar). One MCP tool: `https://mareliberum.dev/mcp/sonar`. An open protocol in which nodes ask nodes: [the specification](https://mareliberum.dev/sonar/spec). Measured every day: [the test bench](https://mareliberum.dev/sonar/bench).
+
 ## Three pillars, live
 
 | Pillar | What it does | Check it |
@@ -260,6 +284,8 @@ This repository is itself an install source. The official MCP Registry connects 
 | Claude Code | `/plugin marketplace add daoudandiaye98-alt/mare-liberum`, then `/plugin install mare-liberum@mare-liberum` | `/mcp/app` | `.claude-plugin/marketplace.json` and `plugins/mare-liberum` (the MCP server, the skill, a README) |
 | Claude Code, lean door | `/plugin marketplace add daoudandiaye98-alt/mare-liberum`, then `/plugin install mare-lean@mare-liberum` | `/mcp/lean` | `.claude-plugin/marketplace.json` and `plugins/mare-lean` (the lean door, the skill `token-levers`, a README) |
 | Any client that reads the official MCP Registry | the server `dev.mareliberum/sea` | `/mcp` | `server.json` |
+| Any client that reads the official MCP Registry, web search | the server `dev.mareliberum/search` | `/mcp/search` | `server-search.json` |
+| Any client that reads the official MCP Registry, the sonar | the server `dev.mareliberum/sonar` | `/mcp/sonar` | `server-sonar.json` |
 | Any client that reads the official MCP Registry, lean door | the server `dev.mareliberum/lean` | `/mcp/lean` | `server-lean.json` |
 
 Both plugin folders also carry a Cursor plugin manifest (`.cursor-plugin/`, `mcp.json` in each folder), and `glama.json` names the maintainer for Glama. Every tool of the open door has a title, a description that says when to use it and what it stores, a described input schema and MCP annotations (read-only, destructive, idempotent, open world), in few words: the whole tool list stays at or under its 3.32.0 size (40,576 bytes). `npm run proof:reach` checks that, the manifests against their documented fields, and the app door `/mcp/app` byte for byte against what the assistant directories reviewed.

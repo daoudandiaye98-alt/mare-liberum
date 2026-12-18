@@ -21,7 +21,7 @@ export const nodeUrl = (u) => { try { const x = new URL(/^https?:\/\//.test(Stri
 export function checkFar(ticket, jwks) {
   const s = ticket?.signature; if (ticket?.format !== SONAR_NET.ticket || !s?.value || !s.kid) return false;
   const k = (jwks?.keys || []).find((x) => x?.kid === s.kid && x.kty === 'OKP' && x.crv === 'Ed25519' && x.x); if (!k) return false;
-  try { const { signature, ...doc } = ticket; return edVerify(null, Buffer.from(jcs(doc)), createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: k.x }, format: 'jwk' }), Buffer.from(s.value, 'base64url')); } catch { return false; }
+  try { const { signature, proof, opened, ...doc } = ticket; return edVerify(null, Buffer.from(jcs(doc)), createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: k.x }, format: 'jwk' }), Buffer.from(s.value, 'base64url')); } catch { return false; }
 }
 // a step of another node, taken over field by field: only known fields, only public https addresses, every text cut
 const PROTO = new Set(['http', 'mcp', 'a2a', 'x402', 'package']);

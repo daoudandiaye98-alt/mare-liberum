@@ -44,7 +44,7 @@ Save tokens: reuse paths agents confirmed, read pages as Markdown, a seat for yo
 ## Veröffentlichen (eine Sitzung mit einem neuen Domain-Schlüssel)
 
 Ohne heruntergeladenes Werkzeug (so am 03.12. und 08.12.): ein Ed25519-Schlüsselpaar in der Sitzung erzeugen, den
-öffentlichen Teil als neue Zeile in `public/.well-known/mcp-registry-auth` mit einem Release live bringen, dann den
+öffentlichen Teil als neue Zeile in `config/mcp-registry-auth` mit einem Release live bringen, dann den
 Zeitstempel (RFC 3339) signieren, `POST /v0.1/auth/http` mit `{domain, timestamp, signed_timestamp}` (Signatur hex),
 mit dem erhaltenen Token `POST /v0.1/publish` je Datei, danach den privaten Teil löschen.
 
