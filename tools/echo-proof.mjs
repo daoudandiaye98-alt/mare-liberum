@@ -45,6 +45,10 @@ await proof('the node itself opens a need through its own sonar and an interface
   const a = await w.look(NEEDS.find((x) => x.slug === 'latest-npm-package-version')); assert.equal(a.ok, true, JSON.stringify(a)); assert.match(a.text, /19\.9\.9/); assert.equal((await w.look(APIS.find((x) => x.slug === 'crossref'))).ok, true);
   const p = await node('/ways/latest-npm-package-version', { accept: 'text/html', kv, cfg }); assert.match(p.t, /19\.9\.9/); assert.match(p.t, /registry\.npmjs\.org/); assert.match(p.t, /Opened here once, and it answered/);
 });
+await proof('an interface this node opened twenty times without one answer leaves the list, the map and the places named instead; its own page says so and is not for search engines (3.246)', async () => {
+  const live = (t, o) => ({ crossref: { t, o, at: '2026-12-18T15:00:00Z', ok: !!o } }), kv = memKv(), o = { kv }; await kv.set('door:live', live(25, 0)); const l = (await node('/ways.json', o)).j; assert.ok(!l.apis.some((a) => a.slug === 'crossref')); assert.deepEqual(l.never_answered_here, [{ slug: 'crossref', name: 'Crossref', times: 25 }]); assert.ok(!(await node('/sitemaps/ways.xml', o)).t.includes('/ways/crossref<')); assert.ok(!(await node('/ways/openalex.json', o)).j.instead.some((a) => /crossref/.test(a.page)));
+  const p = await node('/ways/crossref', { ...o, accept: 'text/html' }); assert.equal(p.status, 200); assert.equal(p.h.get('x-robots-tag'), 'noindex'); assert.match(p.t, /opened 25 times from this node, and it never answered here/); await kv.set('door:live', live(25, 1)); assert.ok((await node('/ways.json', o)).j.apis.some((a) => a.slug === 'crossref'), 'one answer is enough to stay'); await kv.set('door:live', live(19, 0)); assert.ok((await node('/ways.json', o)).j.apis.some((a) => a.slug === 'crossref'), 'a young record is no verdict');
+});
 await proof('each need is a small API description, all of them one catalogue with two to five questions each, and the catalogue of the sea names it', async () => {
   const c = (await node('/ways/ai-catalog.json')).j; assert.equal(c.entries.length, NEEDS.length); for (const e of c.entries) { assert.equal(e.type, 'application/openapi+json'); assert.ok(e.representativeQueries.length >= 2 && e.representativeQueries.length <= 5, e.identifier); assert.match(e.identifier, /^urn:air:mare-node\.com:way:/); }
   const o = (await node('/ways/exchange-rate.openapi.json')).j; assert.equal(o.openapi, '3.1.0'); assert.equal(o.servers[0].url, BASE); const g = o.paths['/api/v1/sonar'].get; assert.equal(g.operationId, 'exchangeRate'); assert.equal(g.parameters[0].required, true); assert.equal(new Set(NEEDS.map((w) => wayApi(BASE, w).paths['/api/v1/sonar'].get.operationId)).size, NEEDS.length);
@@ -95,6 +99,10 @@ await proof('a registry it did not know joins the round when it answers the stan
 });
 await proof('one place a turn, the one it has not seen for the longest; each rests six hours; new registries are looked for once a day, after the first round; a door at rest stops it', async () => {
   let still = false; const w = world({ rest: () => still, net: ARD({ more: (url) => ({ status: 200, j: [], text: '[]' }) }) }), seen = []; for (let i = 0; i < SURFACES.length; i++) { const r = await w.e.turn(); seen.push(r.id); w.pass(1000); } assert.equal(new Set(seen).size, SURFACES.length); assert.ok((await w.e.turn()).scouted); w.pass(1000); assert.equal((await w.e.turn()) === null || true, true); still = true; w.pass(ECHO.againMs); assert.equal(await w.e.turn(), null); still = false; assert.ok((await w.e.turn())?.id);
+});
+await proof('a new release is told to the official registry at the very next turn, while every other place rests (3.246)', async () => {
+  const kv = memKv(), at = { 'com.mare-node/sea': VERSION, 'com.mare-node/sonar': VERSION }, net = (url, q) => registry(at)(url, q) || ARD({ more: () => ({ status: 200, j: [], text: '[]' }) })(url, q), a = world({ kv, net }); for (let i = 0; i <= SURFACES.length; i++) { await a.e.turn(); a.pass(1000); } assert.equal(await a.e.turn(), null, 'all rest');
+  const b = world({ kv, net, version: '99.0.0' }); assert.equal((await b.e.turn())?.id, 'mcp-registry'); assert.equal(await b.e.turn(), null, 'and nothing else is asked for it');
 });
 await proof('every call it makes is a look, a search, or a name at the two kinds of places that ask for one; a place with a sign-in stands under what a person has to do', async () => {
   const w = world({ net: ARD({ more: (url) => (/clawhub/.test(url) ? { status: 200, j: { skill: {}, owner: { handle: /mare-liberum/.test(url) ? 'someone' : 'stranger' } } } : null) }) }); for (const p of w.e.surfaces()) await w.e.look(p); for (const c of w.calls.filter((x) => x.method === 'POST')) assert.match(c.url, /\/search$|\/submit$|neuronto\.com\/doctor$|registry\.modelcontextprotocol\.io\/v0\/(?:auth\/http|publish)$/); const v = await w.e.view(), c = v.places.find((p) => p.id === 'clawhub'); assert.equal(c.state, 'stale'); assert.match(c.detail, /another-skill/, 'a skill of a stranger under that name is not ours'); assert.ok(v.for_a_person.some((x) => x.place === 'ClawHub'));
@@ -147,6 +155,7 @@ if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
     ['a silent place loses its last answer', 'node/ways.mjs', ': was.text ? { text: was.text,', ': false ? { text: was.text,'],
+    ['a place that never answers among the ways', 'node/ways.mjs', 'if (t >= WAYS.silent && !o) out.set(slug, t);', ''],
     ['a need asked and its ticket lost on the way', 'node/core.mjs', '(await sonar.resolve({ goal: g }, { own: true }))?.ticket || null', 'sonar.resolve({ goal: g }, { own: true })'],
     ['an interface whose owner keeps its answers', 'node/ways.mjs', " && mayHand({ protocol: 'http', endpoint: exampleOf(d) })", ''],
     ['a signature over something else', 'node/echo.mjs', 'signed_timestamp: h.key.sign(t)', 'signed_timestamp: h.key.sign(h.host)'],
@@ -157,6 +166,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an internal registry asked', 'node/echo.mjs', "/\\binternal\\b/i.test(title || '') || ", ''],
     ['a domain sent to a third host', 'node/echo.mjs', 'u.hostname === x.host && own', 'own'],
     ['a skill of a stranger taken for ours', 'node/echo.mjs', "r.j?.owner?.handle === c.repo.split('/')[0]", 'r.j?.skill'],
+    ['a new release that waits for the round', 'node/echo.mjs', ' || (p.repair && s.v !== h.version)', ''],
     ['a door at rest that goes on', 'node/echo.mjs', 'if (busy || h.rest?.()) return null;', 'if (busy) return null;'],
     ['an MCP connection called found on its own', 'node/echo.mjs', "if (mcp) return built('an MCP connection');", "if (mcp) return { cls: 'organic', via: 'x' };"],
     ['both links of one way counted', 'node/follower.mjs', "if (had && had.ok !== rep.ok) c.follows = 'both ways'; else", ''],
