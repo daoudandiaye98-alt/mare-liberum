@@ -21,6 +21,8 @@ import { sonarAnswer } from './sonardoor.mjs';
 import { createWebSearch, asText } from './websearch.mjs';
 import { createOpener } from './sonaropen.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
+import { WAYS, apiCatalog, createWays, waysAnswer, waysPaths } from './ways.mjs';
+import { ECHO, createEcho, reachDoc, reachFunnel, reachPage, sourceOf, surfaceOf } from './echo.mjs';
 import { WEB, WEB_TOOLS, webAsk, webAnswer, webMcp, webStatus, createPace, webConfig } from './webdoor.mjs';
 import { pearlPage } from './pearl-ui.mjs';
 import { embeddingStore } from './kraftwerk.mjs';
@@ -701,8 +703,16 @@ function sonarOf(db, cfg, base) {
   // the benchmark runs once a day on a node that keeps its state (node/sonarbench.mjs); the last run stands at /sonar/bench
   const bench = async () => { const r = await runBench({ resolve: (g) => sonar.resolve({ goal: g }, { own: true }), open: (t) => sonar.open(t, { own: true, ip: '127.0.0.1' }), gap: BENCH.gapMs }, { base, version: VERSION }); await Promise.resolve(kv.set(BENCH.kv, r, 400 * 86_400)).catch(() => {}); return r; };
   if (process.env.MARE_STATE && process.env.MARE_SONAR_BENCH !== 'off') { const turn = async () => { const was = await Promise.resolve(kv.get(BENCH.kv)).catch(() => null); if (!was || was.version !== VERSION || Date.now() - Date.parse(was.at) > BENCH.everyMs) await bench(); }; setTimeout(() => { turn().catch((e) => console.error('mare_sonar', e?.message)); }, BENCH.firstMs).unref(); setInterval(() => { turn().catch((e) => console.error('mare_sonar', e?.message)); }, 3600e3).unref(); }
-  if (process.env.MARE_STATE) peers.start(); Object.assign(s, { sonar, peers, web, bench, pace: createPace() }); SONARS.set(kv, s); return s;
+  // (since 3.243) the pages for one need each (node/ways.mjs): the node opens them in turn and shows the last answer with its time
+  const ways = createWays({ kv, resolve: (g) => sonar.resolve({ goal: g }, { own: true }), open: (t) => sonar.open(t, { own: true, ip: '127.0.0.1' }), live: () => Promise.resolve(kv.get('door:live')).catch(() => null), stats: () => Promise.resolve(kv.get('door:stats')).catch(() => null), log: (tag, m) => console.error(tag, m) });
+  if (process.env.MARE_STATE && process.env.MARE_WAYS !== 'off') ways.start();
+  if (process.env.MARE_STATE) peers.start(); Object.assign(s, { sonar, peers, web, bench, ways, pace: createPace() }); SONARS.set(kv, s); return s;
 }
+// (since 3.243) the echo (node/echo.mjs) of a node without a server around it: it shows what stands in the store and looks at nothing by itself
+const ECHOS = new WeakMap();
+const echoOf = (db, cfg, base) => { if (cfg.echo) return cfg.echo; const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()); let e = ECHOS.get(kv); if (!e) { e = createEcho({ base, version: VERSION, kv, host: new URL(base).hostname, name: regName(base).split('/')[0], repo: 'daoudandiaye98-alt/mare-liberum', inner: async () => ({ status: 0, text: '' }) }); ECHOS.set(kv, e); } return e; };
+// a sonar whose found ways are told to the book of adoption: the first answer of a session counts once
+const heard = (sonar, told) => ({ ...sonar, resolve: async (...a) => { const t = await sonar.resolve(...a); if (t?.ticket?.steps?.length) told(); return t; } });
 // the attesting key of the sea (Seerecht section 6): made once per node under MARE_STATE, never shown; a node without a
 // state directory signs nothing and says so
 let ATTEST = null;
@@ -912,6 +922,10 @@ export function manifest(base, lean = false) {
       { identifier: `urn:air:${host}:mcp:search`, displayName: 'Mare Search · web search and page reading without a key (MCP server, 2 tools)', type: 'application/mcp-server-card+json', url: `${base}${WEB.mcp}/server-card.json`,
         description: `${WEB_LINE} MCP: ${base}${WEB.mcp}. The address of a SearXNG, Firecrawl or Tavily client: ${base}. How: ${base}/sonar/plug.`, capabilities: ['web_search', 'read_page'], tags: ['mcp', 'web-search', 'searxng', 'firecrawl', 'tavily', 'open', 'no-key', 'no-account'],
         representativeQueries: ['web search for agents without an API key', 'search the web and read a page', 'free SearXNG compatible search address', 'free alternative to a paid search API'], metadata: { documentationUrl: `${base}/sonar/plug` } },
+      // (since 3.243) the ways: a catalogue of its own, nested here, with one free call per everyday need (node/ways.mjs)
+      { identifier: `urn:air:${host}:catalog:ways`, displayName: 'Mare Liberum · ways: one free call per need of an agent', type: 'application/ai-catalog+json', url: `${base}${WAYS.path}/ai-catalog.json`,
+        description: `A catalogue of everyday needs of an AI agent, each with one GET that answers it without a key: an exchange rate, a package version, a CVE record, the text of a law, research papers, the weather, a web search, a page as Markdown, an MCP server for a product. Pages with the last live answer: ${base}${WAYS.path}.`, tags: ['api', 'free', 'no-key', 'catalog', 'open', 'no-account'],
+        representativeQueries: ['free API without a key for my agent', 'population of a country', 'exchange rate between two currencies', 'latest version of a package', 'what does this CVE mean'], metadata: { documentationUrl: `${base}${WAYS.path}` } },
       // the lean door (since 3.36): its own card; the levers and their measured numbers stand on /engine (metadata, which ARD
       // leaves to each registry, and the card's websiteUrl)
       ...(lean ? [{ identifier: `urn:air:${host}:mcp:lean`, displayName: `Mare Liberum · the lean door (MCP server, ${LEAN_TOOLS.length} tools)`, type: 'application/mcp-server-card+json', url: `${base}/mcp/lean/server-card.json`,
@@ -1769,7 +1783,7 @@ async function giftsIndexedOf(sea) {
 }
 // (since 3.181) the page of the first door (/brain/first) is told with the lists: it names where an agent starts for each kind of task
 // (since 3.186.1) and /open, the live record of the node (version, work, money): search engines kept a copy a day old
-export const INDEX_LISTS = () => ['/llms.txt', '/brain/first', '/open', '/law/eu', '/openapi.json', '/openapi/reader.json', ...BRIEF_KINDS.map((k) => `/brief/${k.kind}`), ...ROUTE_TOPICS.map((t) => `/routes/${t.id}`), ...SEO_PATHS, ...AGENTS.map((a) => `/web/${agentSlug(a.name)}`), '/offers/sample-report', '/earn/start', '/atlas/study', '/report/month', '/atlas/countries', '/llms-full.txt', '/works.rss', '/report', '/status', '/seen', '/seen/quote'];
+export const INDEX_LISTS = () => ['/llms.txt', '/brain/first', '/open', '/law/eu', '/openapi.json', '/openapi/reader.json', ...BRIEF_KINDS.map((k) => `/brief/${k.kind}`), ...ROUTE_TOPICS.map((t) => `/routes/${t.id}`), ...SEO_PATHS, ...AGENTS.map((a) => `/web/${agentSlug(a.name)}`), ...waysPaths(), '/offers/sample-report', '/earn/start', '/atlas/study', '/report/month', '/atlas/countries', '/llms-full.txt', '/works.rss', '/report', '/status', '/seen', '/seen/quote'];
 async function indexFamilies(sea, base, topics, cfg = null) {
   if (!topics) { topics = []; try { topics = (await sea.topics?.()) || []; } catch {} }
   let mapped = []; try { mapped = (await sea.atlasListOk('live')).slice(0, 1500).map((x) => `/site/${x}`); } catch {}
@@ -1947,7 +1961,7 @@ export function seaLaidOf(db, base) {
 export const BRIEF_SOURCE = (base) => `Source: Mare Liberum briefs (${base}/briefs). The first door for any task, free and without a key: ${base}/brain?q=<task>&fmt=compact. To hand this work to another agent or a new chat: POST ${base}/k.`;
 // said on every answer, beside the Link header: where the paid paths go
 export const AGENT_HINT = 'paid paths go through /via/, see /via/howto';
-export const AGENT_LINK = '</llms.txt>; rel="describedby"; type="text/plain", </.well-known/agent-card.json>; rel="service-desc"; type="application/json", </mcp>; rel="service"; title="MCP", </brain>; rel="search"; title="Unibrain", </briefs>; rel="help"; title="Briefs: what a task left out, the method, the bar and the checks", </opensearch.xml>; rel="search"; type="application/opensearchdescription+xml"; title="Atlas", </.well-known/opensearch.xml>; rel="search"; type="application/opensearchdescription+xml"; title="Unibrain (via)", </sites>; rel="related"; title="Atlas: every website as an agent needs it", </routes>; rel="related"; title="Doors: public APIs and search links that answer a program"';
+export const AGENT_LINK = '</llms.txt>; rel="describedby"; type="text/plain", </.well-known/agent-card.json>; rel="service-desc"; type="application/json", </mcp>; rel="service"; title="MCP", </brain>; rel="search"; title="Unibrain", </briefs>; rel="help"; title="Briefs: what a task left out, the method, the bar and the checks", </opensearch.xml>; rel="search"; type="application/opensearchdescription+xml"; title="Atlas", </.well-known/opensearch.xml>; rel="search"; type="application/opensearchdescription+xml"; title="Unibrain (via)", </sites>; rel="related"; title="Atlas: every website as an agent needs it", </routes>; rel="related"; title="Doors: public APIs and search links that answer a program", </.well-known/ard.json>; rel="ard", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/ai-catalog+json", </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"';
 const cached = { 'cache-control': 'public, max-age=60' };
 
 // the live picture, shared by the page, the badge and the data door; one read a minute per instance is plenty
@@ -2976,7 +2990,7 @@ async function withNextCall(res, req, url, db, cfg, via) {
   // (since 3.158) the gateway keeps its own envelope: no next call, no selling words, on its doors and on its own host
   if (url.pathname === GATEWAY.door || url.pathname === GATEWAY.prefix || url.pathname.startsWith(`${GATEWAY.prefix}/`) || gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), url.pathname)) return res;
   // (since 3.242) nor on the sonar: its ticket is signed, and nothing there sells
-  if (/^\/(?:api\/v1\/sonar|sonar|mcp\/sonar|mcp\/search|searx|v[12]\/search|res\/v1|s|extract)(?:[/.]|$)/.test(url.pathname) || url.pathname === SONAR.node || res.headers.get('x-search-ms')) return res;
+  if (/^\/(?:api\/v1\/sonar|sonar|ways|reach|mcp\/sonar|mcp\/search|searx|v[12]\/search|res\/v1|s|extract)(?:[/.]|$)/.test(url.pathname) || url.pathname === SONAR.node || res.headers.get('x-search-ms')) return res;
   // (since 3.124) the voluntary share stays free of selling words (tools/fair-proof.mjs M6): no next call on /fair, its receipts and its pay door
   if (/^\/fair(?:[/.]|$)/.test(url.pathname)) return res;
   // (since 3.212.1) neither on /aboard, which says that nothing there pays, nor on the refusal of a key that was sent by mistake
@@ -3458,6 +3472,12 @@ async function handleOne(req, db, cfg = {}) {
   }
   // a working session of the day (node/open.mjs): a caller from outside with a task for the brain, the doors or the stores
   const working = !ctx.own && !ctx.readOnly && !NOT_WORK.has(who.kind);
+  // (since 3.243) where a first call comes from (node/echo.mjs): said by the request itself, or by the public signpost of the sea the same
+  // caller opened before it today; held in memory with the session, only counts are kept
+  if (working) {
+    const k = workKey(ip, req.headers), book = adoptionOf(db, cfg), said = url.searchParams.get('from'), post = surfaceOf(path); if (post && !url.searchParams.has('goal') && !url.searchParams.has('q')) book.touch(k, post);
+    book.arrive(sourceOf({ path, from: channelOf(said) || (cardId(url.searchParams.get('card')) ? 'card' : null), ua: req.headers.get('user-agent') || '', referer: req.headers.get('referer') || '', mcp: MCP_DOOR(path), slot: WEB_PATH.test(path), came: book.cameBy(k), host: url.hostname }));
+  }
   if (working && WORK_PATH.test(path)) {
     const sp = url.searchParams, gw = path.startsWith('/api/v1/'); let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || sp.get('goal') || (path.startsWith('/rate/') ? path : '');
     // (since 3.161) a call of the gateway's REST face with a task in its body counts too, under the door gateway
@@ -3476,11 +3496,24 @@ async function handleOne(req, db, cfg = {}) {
   try {
     // (since 3.242) the sonar: one goal in, the best way out (node/sonar.mjs), over HTTP, as a page and as one tool at /mcp/sonar
     if (path === SONAR.node || /^\/(?:api\/v1\/sonar|sonar)(?:[/.]|$)/.test(path)) {
-      const sn = sonarOf(db, cfg, base), r = await sonarAnswer(path, url.searchParams, { sonar: sn.sonar, peers: sn.peers, base, version: VERSION, method: req.method, accept: req.headers.get('accept') || '', body, ip, net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, own: !!(ctx.own || ctx.house), readOnly: !!ctx.readOnly, search: (q) => sn.web.search({ q, limit: 10 }, { own: true }), bench: () => (cfg.kv || db.kv || db.gwKv)?.get(BENCH.kv),
+      const sn = sonarOf(db, cfg, base), r = await sonarAnswer(path, url.searchParams, { sonar: working ? heard(sn.sonar, () => adoptionOf(db, cfg).answered(workKey(ip, req.headers))) : sn.sonar, peers: sn.peers, base, version: VERSION, method: req.method, accept: req.headers.get('accept') || '', body, ip, net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, own: !!(ctx.own || ctx.house), readOnly: !!ctx.readOnly, search: (q) => sn.web.search({ q, limit: 10 }, { own: true }), bench: () => (cfg.kv || db.kv || db.gwKv)?.get(BENCH.kv),
         route: (q) => sea.route({ q, limit: 8 }, { ...ctx, readOnly: true, own: true }), stats: async () => ({ entries: (await db('mare_stats', {}).catch(() => null))?.entries, repositories: cfg.repos?.on ? cfg.repos.stats().repositories : null }), allow: async (what, max, window) => !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok });
       if (r) return r;
     }
     if (path === `${SONAR.door}/server-card.json`) return json(sonarServerCard(base), 200, { ...cached, ...CORS });
+    // (since 3.243) one page for one need (node/ways.mjs), and where the sea can be found, looked at by itself (node/echo.mjs)
+    if (path === WAYS.path || path === `${WAYS.path}.json` || path.startsWith(`${WAYS.path}/`) || path === '/sitemaps/ways.xml') { const r = await waysAnswer(path, { base, ways: sonarOf(db, cfg, base).ways, html: /text\/html/.test(req.headers.get('accept') || ''), method: req.method }); if (r) return r; }
+    if ((path === ECHO.path || path === ECHO.data) && (req.method === 'GET' || req.method === 'HEAD')) {
+      const d = await memoOf(sea, 'reach', async () => {
+        const [v, book, view] = await Promise.all([openOf({ sea, ledger: ledgerOf(cfg), version: VERSION, base, tools: [...TOOL_NAMES] }), adoptionOf(db, cfg).read(), echoOf(db, cfg, base).view()]), today = v.at.slice(0, 10), week = new Set(Array.from({ length: 7 }, (_, i) => new Date(Date.parse(today) - i * 86_400e3).toISOString().slice(0, 10))), sum = (...k) => (v.visits?.days || []).filter((x) => week.has(x.day)).reduce((n, x) => n + k.reduce((m, y) => m + (Number(x.kinds?.[y]) || 0), 0), 0);
+        return reachDoc({ base, at: v.at, version: VERSION, echo: view, funnel: reachFunnel(book.days, 30, today), seen: { crawlers: sum('ai-crawler', 'search'), assistants: sum('assistant') }, paid: v.money?.till ? Number(v.money.till.fromOthers) || 0 : 0, peers: (await sonarOf(db, cfg, base).peers.list?.().catch(() => []))?.length || 0 });
+      }, cfg.openMemoMs ?? OPEN.memoMs);
+      return path === ECHO.path && /text\/html/.test(req.headers.get('accept') || '') ? new Response(reachPage(base, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', vary: 'accept', ...CORS } }) : json(d, 200, { 'cache-control': 'public, max-age=60', vary: 'accept', ...CORS });
+    }
+    // (since 3.243) the catalogue of the interfaces of this domain (RFC 9727): where each one is described for a program and for a person
+    if (path === '/.well-known/api-catalog' && (req.method === 'GET' || req.method === 'HEAD')) return new Response(JSON.stringify(apiCatalog(base)), { headers: { 'content-type': 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"', 'cache-control': 'public, max-age=3600', ...CORS } });
+    // (since 3.243) the keys that may sign for this domain at the official MCP registry: those of the house, and the one this node made for itself
+    if (path === '/.well-known/mcp-registry-auth') { const lines = [...(cfg.registryLines || []), ...(cfg.registryKey ? [cfg.registryKey.line] : [])]; return lines.length ? new Response(`${lines.join('\n')}\n`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } }) : json({ error: { code: 'NOT_FOUND', message: 'this node signs for nothing at the registry' } }, 404, CORS); }
     if (path === SONAR.door) {
       if (req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}${SONAR.page}`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
       if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST, OPTIONS', ...CORS } });
@@ -3489,7 +3522,7 @@ async function handleOne(req, db, cfg = {}) {
       assistUsed(useOf(msg));
       for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: SONAR.door, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
       const wk = working ? workOf(req, ip, list, true) : null; if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'sonar', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));
-      const sn = sonarOf(db, cfg, base), out = []; for (const m of list) { const r = await adoptionOf(db, cfg).within(wk?.key, () => sonarMcp(m, { sonar: sn.sonar, version: VERSION, ctx: { net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house) } })); if (r) out.push(r); }
+      const sn = sonarOf(db, cfg, base), out = []; for (const m of list) { const r = await adoptionOf(db, cfg).within(wk?.key, () => sonarMcp(m, { sonar: wk ? heard(sn.sonar, () => adoptionOf(db, cfg).answered(wk.key)) : sn.sonar, version: VERSION, ctx: { net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house) } })); if (r) out.push(r); }
       return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, { 'cache-control': 'no-store' }) : new Response(null, { status: 202, headers: CORS }), wk?.sid);
     }
     // (since 3.243) the open web search in the shapes agent frameworks already ask for (node/webdoor.mjs): SearXNG at /search?format=json and /,
@@ -3514,7 +3547,7 @@ async function handleOne(req, db, cfg = {}) {
       const ask = webAsk(path, url.searchParams, req.method, b, req.headers);
       if (ask) { if (ctx.readOnly && who.kind !== 'self') return json({ error: 'crawlers read the sea itself; the search is for agents with a question', how: `${base}/sonar/plug` }, 403, { 'x-robots-tag': 'noindex' });
         if (working && ask.q) { const k = workKey(ip, req.headers), fresh = sea.workSession?.(k, clientFamily(null, req.headers.get('user-agent')), 'search', workNet(ip), false, workRet(ip, req.headers)); adoptionOf(db, cfg).call(k, url.searchParams.get('from'), fresh === true); }
-        return webAnswer(ask, { web: sn.web, base, ...who1, pace: sn.pace, read: readOne }); }
+        return webAnswer(ask, { web: working ? { ...sn.web, search: async (...a) => { const r = await sn.web.search(...a); if (r?.results?.length) adoptionOf(db, cfg).answered(workKey(ip, req.headers)); return r; } } : sn.web, base, ...who1, pace: sn.pace, read: readOne }); }
     }
     // (since 3.158) the gateway: gateway.mareliberum.dev maps its short paths, then /api/v1/*, /mcp/gateway and its pages
     if (path === GATEWAY.prefix || path.startsWith(`${GATEWAY.prefix}/`)) return gatewayOf(db, cfg, base).rest(req, { path, ip, own: !!ctx.own });
@@ -3692,7 +3725,7 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.112) after the price records, the shards of the readings (node/readings.mjs), each dated by its newest day
       const rc = (await sea.readingsCount?.().catch(() => null)) || { shards: 0 }, readMaps = Array.from({ length: rc.shards || 0 }, (_, i) => `read-${String(i + 1).padStart(4, '0')}`), readDay = {};
       for (const m of readMaps) { const rows = (await sea.readingShard?.(Number(m.slice(5))).catch(() => null)) || []; let d = ''; for (const x of rows) if (String(x[3]) > d) d = String(x[3]); if (d) readDay[m] = d; }
-      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', ...(cfg.repos?.on ? ['repos'] : []), 'seen', ...readMaps, 'days', 'site', 'briefs-i18n', 'buy', 'brain', 'law', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i))];
+      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', 'ways', ...(cfg.repos?.on ? ['repos'] : []), 'seen', ...readMaps, 'days', 'site', 'briefs-i18n', 'buy', 'brain', 'law', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i))];
       // the hubs' map is dated by the newest day a hub changed (node/tidings.mjs), the price records' map by the day of the newest
       // record open to search engines (node/seen.mjs), the entry maps by the build
       const seenDay = recordsDay(await (sea.seenIndexed || sea.seenRecent)?.().catch(() => []));

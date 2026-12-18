@@ -14,4 +14,4 @@ export const claudeBefore = (t) => String(t).replace(BOX, (b) => b.replace('Clau
 // (since 3.241) the menu and the foot of every page name the repositories by what they do. Proofs that hold a page to an older tree read
 // it through this: the two entries go, nothing else (that they stand there: tools/repos-proof.mjs); since 3.242 the sonar stands
 // before them (tools/sonar-proof.mjs)
-export const menuBefore = (t) => String(t).replace(/<li><a href="\/repos">(?:<span class="snd">[^<]*<\/span>)?Open source by task<\/a><\/li>/g, '').replace(/<li><a href="\/sonar">(?:<span class="snd">[^<]*<\/span>)?The sonar<\/a><\/li>/g, '');
+export const menuBefore = (t) => String(t).replace(/<li><a href="\/repos">(?:<span class="snd">[^<]*<\/span>)?Open source by task<\/a><\/li>/g, '').replace(/<li><a href="\/sonar">(?:<span class="snd">[^<]*<\/span>)?The sonar<\/a><\/li>/g, '').replace(/<li><a href="\/ways">(?:<span class="snd">[^<]*<\/span>)?Ways<\/a><\/li>/g, '');

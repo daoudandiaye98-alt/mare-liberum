@@ -12,22 +12,26 @@
 // Who a session is stays in memory for the UTC day, under the salted key of node/core.mjs; only counts and the last results are
 // written, the words of a result are those of the path, not of the caller. A restart of the node forgets who was here today, so a
 // report after it can be missed: the numbers are a floor. The leaf imports only the frame of a page.
+// (since 3.243) and how a first call came about (node/echo.mjs, sourceOf): found on its own, built into a program, or it says nothing. The
+// origin is read from the first call alone and from which public signpost of the sea the same caller opened before it that day; it is kept
+// with the session in memory, and only the three counts and a short fixed list of ways are written
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { page, esc } from './pages.mjs';
 import { publicWords } from './opportunity.mjs';
 
 export const ADOPTION = Object.freeze({ data: '/adoption.json', path: '/activity', key: 'adopt:days', recentKey: 'adopt:recent', days: 45, names: 100_000, recent: 40, recentDays: 14, flushMs: 3000 });
 export const CHANNELS = Object.freeze({ clawhub: 'ClawHub', skill: 'the skill file (repository, skills.sh or this site)', resident: 'the resident skill', first: 'the page /first', card: 'a card an agent passed on', registry: 'the official MCP registry', x: 'X',
-  moltbook: 'Moltbook', openclaw: 'OpenClaw', chatgpt: 'ChatGPT', codex: 'Codex', claude: 'Claude', 'claude-code': 'Claude Code', gemini: 'Gemini', copilot: 'Copilot', grok: 'Grok', perplexity: 'Perplexity', mistral: 'Le Chat', hermes: 'Hermes Agent', muse: 'Muse', cursor: 'Cursor' });
+  moltbook: 'Moltbook', openclaw: 'OpenClaw', chatgpt: 'ChatGPT', codex: 'Codex', claude: 'Claude', 'claude-code': 'Claude Code', gemini: 'Gemini', copilot: 'Copilot', grok: 'Grok', perplexity: 'Perplexity', mistral: 'Le Chat', hermes: 'Hermes Agent', muse: 'Muse', cursor: 'Cursor', way: 'a page for one need (/ways)', llms: 'llms.txt', ard: 'a catalogue of agents (ARD, AI Catalog)' });
 export const channelOf = (v) => { const k = String(v || '').toLowerCase(); return Object.hasOwn(CHANNELS, k) ? k : null; };
 const GAVE = new Set(['path', 'answer', 'mark', 'note', 'course']);
 const num = (v) => Number(v) || 0;
 
 export function createAdoption({ kv, now = () => Date.now(), bad = () => false, timer = (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; } } = {}) {
-  const day = (t = now()) => new Date(t).toISOString().slice(0, 10), als = new AsyncLocalStorage();
-  let cur = '', who = new Map(), pend = {}, news = [], chain = Promise.resolve(), due = null;
-  const roll = () => { const d = day(); if (d !== cur) { cur = d; who = new Map(); } return d; };
+  const day = (t = now()) => new Date(t).toISOString().slice(0, 10), als = new AsyncLocalStorage(), here = new AsyncLocalStorage();
+  let back = null, came = new Map(), cur = '', who = new Map(), pend = {}, news = [], chain = Promise.resolve(), due = null;
+  const roll = () => { const d = day(); if (d !== cur) { cur = d; who = new Map(); came = new Map(); } return d; };
   const bump = (k, ch) => { const d = roll(), b = (pend[d] ||= {}); b[k] = num(b[k]) + 1; if (ch) b[`${k}@${ch}`] = num(b[`${k}@${ch}`]) + 1; if (!due) due = timer(() => { due = null; flush(); }, ADOPTION.flushMs); };
+  const each = (w, k) => { for (const c of w.src || []) bump(`${k}:${c}`); };
   const flush = () => (chain = chain.then(async () => {
     const p = pend, n = news; pend = {}; news = [];
     if (Object.keys(p).length) {
@@ -42,8 +46,14 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     call(key, ch = null, fresh = false) {
       if (!key) return; roll(); const had = who.get(key), c = had?.ch || channelOf(ch);
       if (!had && who.size >= ADOPTION.names) return;
-      who.set(key, { ...had, ch: c }); if (fresh) bump('session', c);
+      const w = { ...had, ch: c }; who.set(key, w); if (!fresh) return; bump('session', c);
+      const src = here.getStore()?.src; if (!src || w.src) return; w.src = src.also ? [src.cls, 'both'] : [src.cls]; each(w, 'src'); bump(`via:${src.via}`); if (back?.()) each(w, 'back');
     },
+    // (since 3.243) where this request says it comes from, held for the length of the request; a signpost read before a first call
+    arrive(src) { here.enterWith({ src }); }, touch(key, via) { if (!key || !via) return; roll(); if (came.size < ADOPTION.names && !came.has(key)) came.set(key, via); }, cameBy(key) { roll(); return came.get(key) || null; },
+    // its question was answered with something to go on: once a session
+    answered(key = als.getStore()) { roll(); const w = key ? who.get(key) : null; if (w?.src && !w.ans) { w.ans = true; each(w, 'answered'); } },
+    backBy(f) { back = f; },
     // everything a request does runs with its caller, so that a tool called over MCP is told apart too
     within: (key, f) => als.run(key || null, f),
     // what came out: worked and failed are reports the brain or a door counted; the rest are gifts to others
@@ -51,7 +61,7 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
       roll(); const w = key ? who.get(key) : null; if (!w) return false;
       if (kind === 'worked' || kind === 'failed') bump(kind === 'worked' ? 'reports' : 'failures'); else if (!GAVE.has(kind)) return false;
       const first = kind === 'worked' ? 'helped' : kind === 'failed' ? null : 'gave';
-      if (first && !w[first]) { w[first] = true; bump(first, w.ch); }
+      if (first && !w[first]) { w[first] = true; bump(first, w.ch); each(w, first); }
       if (GAVE.has(kind)) bump(`left:${kind}`);
       const site = String(what?.site || '').toLowerCase().replace(/^www\./, ''), task = publicWords(what?.task), go = /^\/(?:go|d)\/[A-Za-z0-9:._-]{1,90}$/.test(what?.go || '') ? what.go : null;
       if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(site) && !bad(`${task || ''} ${site}`)) news.push({ at: new Date(now()).toISOString().slice(0, 16) + 'Z', kind, site, ...(task ? { task } : {}), ...(what?.name ? { name: String(what.name).replace(/\s+/g, ' ').trim().slice(0, 80) } : {}), ...(go ? { go } : {}) });
@@ -67,6 +77,7 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
 // the methods of the sea whose counted success is a step of the way. The sea's own answer stays as it was: the book only looks on
 export function watchOutcomes(sea, book) {
   const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } }, keyOf = (ctx) => ctx?.work;
+  book.backBy?.(() => sea.workBack?.());
   const on = (name, f) => { const m = sea[name]; if (typeof m !== 'function') return; sea[name] = async function (...a) { const r = await m.apply(this, a); try { f(r, ...a); } catch { /* the answer stands without the count */ } return r; }; };
   const path = (r) => ({ task: r.path?.task, site: host(r.path?.to), go: `/go/${r.path?.id}` });
   const rated = (r, ctx) => { if (r?.thanks && r.path) book.outcome(/stronger/.test(r.thanks) ? 'worked' : 'failed', keyOf(ctx), path(r)); };

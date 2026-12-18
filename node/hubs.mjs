@@ -19,7 +19,7 @@ export const HUBS = [
   ['/pricing', 'weekly', 0], ['/claim', 'weekly', 0],
   // (since 3.212) how an agent comes aboard, by where it comes from (node/aboard.mjs)
   ['/first', 'weekly', 1], ['/resident', 'weekly', 1], ['/charter', 'monthly', 1], ['/activity', 'hourly', 1], // (since 3.236) the two ways in, and what came of them
-  ['/sonar', 'daily', 1], ['/sonar/spec', 'weekly', 1], ['/sonar/plug', 'weekly', 1], ['/sonar/bench', 'daily', 1], // (since 3.242) the one call before a way is chosen
+  ['/sonar', 'daily', 1], ['/sonar/spec', 'weekly', 1], ['/sonar/plug', 'weekly', 1], ['/sonar/bench', 'daily', 1], ['/ways', 'daily', 1], ['/reach', 'daily', 1], // (since 3.242) the one call before a way is chosen
   ['/repos', 'daily', 1], ['/repos/tried', 'weekly', 1], ['/repos/new', 'daily', 1], // (since 3.240) the repositories by what they do
   ['/skills', 'weekly', 1], ['/aboard', 'daily', 1], ['/aboard/hermes', 'weekly', 1], ['/aboard/moltbook', 'weekly', 1], ['/aboard/openclaw', 'weekly', 1], ['/aboard/chatgpt', 'weekly', 1], ['/aboard/codex', 'weekly', 1], ['/aboard/claude', 'weekly', 1], ['/aboard/claude-code', 'weekly', 1],
   ['/aboard/gemini', 'weekly', 1], ['/aboard/copilot', 'weekly', 1], ['/aboard/grok', 'weekly', 1], ['/aboard/perplexity', 'weekly', 1], ['/aboard/mistral', 'weekly', 1], ['/aboard/muse', 'weekly', 1], ['/aboard/cursor', 'weekly', 1],

@@ -23,7 +23,7 @@ export function thin(v, max = SOPEN.chars) {
 }
 // places whose owners allow their answers for a reader's own use only, not handed on by another: the agent opens these itself
 const KEEP = /(?:^|\.)(?:bing\.com|tagesschau\.de|duckduckgo\.com|itunes\.apple\.com|deezer\.com|steampowered\.com|wetter\.com|jikan\.moe|coingecko\.com|semanticscholar\.org|youtube\.com|thesportsdb\.com|themealdb\.com)$/i;
-const mayHand = (s) => { try { return s.protocol === 'http' && !/\{[^}]*\}/.test(s.endpoint || '') && !KEEP.test(new URL(s.endpoint).hostname); } catch { return false; } };
+export const mayHand = (s) => { try { return s.protocol === 'http' && !/\{[^}]*\}/.test(s.endpoint || '') && !KEEP.test(new URL(s.endpoint).hostname); } catch { return false; } };
 // h: { base, fetch, read(url) -> {text, error}, search(q) -> text, card(name), ua }
 export function createOpener(h) {
   // the same careful way out the receipts and the reader take: a public name only, asked again at every redirect (node/check.mjs grab)
