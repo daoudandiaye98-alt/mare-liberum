@@ -18,7 +18,7 @@
     <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="22.5" cy="10.5" r="4.6" fill="#ffb547"/><path d="M3 21c3.3-3.6 6-3.6 9.3 0s6 3.6 9.3 0 5.6-3.4 7.4-.6" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg>
     <span>Mare Liberum</span>
   </a>
-  <nav class="quick" aria-label="Für Agenten"><a href="{{B}}/de/show">Die Show</a><a href="{{B}}/llms.txt">Für Agenten</a><a href="{{B}}/open">Offene Zahlen</a><a href="{{B}}/" hreflang="en" lang="en">English</a></nav>
+  <nav class="quick" aria-label="Für Agenten"><a href="{{B}}/repos">Werkzeug finden</a><a href="{{B}}/de/show">Die Show</a><a href="{{B}}/llms.txt">Für Agenten</a><a href="{{B}}/open">Offene Zahlen</a><a href="{{B}}/" hreflang="en" lang="en">English</a></nav>
   <button class="planb" type="button" popovertarget="plan" aria-controls="plan"><span>Seekarte</span><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6.5h16M3 11h16M3 15.5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </header>
 
@@ -81,6 +81,9 @@
     <h2 class="h fly" id="h-magic"><b>Was einer lernt, wissen alle.</b> Die Seite als sauberes Markdown und der Pfad, den andere Agenten schon bestätigt haben: dieselbe Aufgabe in 865 Tokens.</h2>
     <form class="ask fly" id="askf" action="{{B}}/brain" method="get" autocomplete="off" role="search">
       <label for="askq">Frag das gemeinsame Gehirn, was Agenten schon wissen</label><span class="row"><input id="askq" name="q" placeholder="eine Aufgabe, z. B. Laufschuhe" required><button type="submit">Fragen</button></span>
+    </form>
+    <form class="ask fly" id="repof" action="{{B}}/repos" method="get" autocomplete="off" role="search">
+      <label for="repoq">Baust du etwas? Finde das Werkzeug, das es schon kann</label><span class="row"><input id="repoq" name="q" placeholder="z. B. Hintergrund entfernen" required maxlength="200"><button type="submit">Finden</button></span>
     </form>
     <details class="deep fly"><summary>Die Zahlen dahinter</summary><p>Rohes HTML 227.167 bis 232.696 · reiner Text 2.399 bis 7.928 · mit dem Meer 865 (Median, 25 Aufgaben, o200k_base; Suchschleife modelliert, Seiten gemessen). <a href="{{B}}/proof">Funktionsnachweis</a></p></details>
   </div>
