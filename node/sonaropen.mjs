@@ -5,7 +5,7 @@
 //   an API document is thinned (long lists and long texts first), a page is read as Markdown by the reader, with robots.txt
 //   if the first step has not answered after SOPEN.hedgeMs, the first fallback is opened beside it; the first good answer wins
 // Nothing is kept: neither the goal nor the answer. The place sees this node, not the asker.
-import { safeHost, publicDns } from './check.mjs';
+import { grab, safeHost, publicDns } from './check.mjs';
 import { foundNothing } from './receipt.mjs';
 
 export const SOPEN = Object.freeze({ hedgeMs: 1200, ms: 5000, bytes: 1_500_000, chars: 5000, perMin: 30 });
@@ -26,14 +26,15 @@ const KEEP = /(?:^|\.)(?:bing\.com|tagesschau\.de|duckduckgo\.com|itunes\.apple\
 const mayHand = (s) => { try { return s.protocol === 'http' && !/\{[^}]*\}/.test(s.endpoint || '') && !KEEP.test(new URL(s.endpoint).hostname); } catch { return false; } };
 // h: { base, fetch, read(url) -> {text, error}, search(q) -> text, card(name), ua }
 export function createOpener(h) {
-  const own = new URL(h.base).hostname, F = h.fetch || ((...a) => globalThis.fetch(...a));
+  // the same careful way out the receipts and the reader take: a public name only, asked again at every redirect (node/check.mjs grab)
+  const own = new URL(h.base).hostname, ua = h.ua || 'MareLiberum-Sonar/1.0', get = h.fetch ? async (u) => { const r = await h.fetch(u, { headers: { accept: 'application/json', 'user-agent': ua } }); return { status: r.status, type: r.headers.get('content-type') || '', body: await r.text() }; } : async (u) => ((await publicDns(new URL(u).hostname)) ? grab(u, { max: SOPEN.bytes, ms: SOPEN.ms, ua }) : { status: 0, blocked: true });
   async function one(step) {
     const t0 = Date.now(), done = (o) => ({ name: step.name, endpoint: step.endpoint, ms: Date.now() - t0, ...o }); if (step.protocol !== 'http' || /\{[^}]*\}/.test(step.endpoint || '')) return null; let u; try { u = new URL(step.endpoint); } catch { return null; }
     if (u.hostname === own && u.pathname === '/search' && u.searchParams.get('format') === 'json' && h.search) { const text = await h.search(u.searchParams.get('q')); return text ? done({ text: clip(text, SOPEN.chars) }) : done({ error: 'nothing found' }); }
     if (u.hostname === own && u.pathname === '/read' && h.read) { const r = await h.read(u.searchParams.get('url')); return r.error ? done({ error: r.text }) : done({ text: clip(r.text, SOPEN.chars) }); }
-    if (u.protocol !== 'https:' || !safeHost(u.hostname)) return null; if (!h.fetch && !(await publicDns(u.hostname))) return null;
-    const r = await F(u.href, { redirect: 'follow', signal: AbortSignal.timeout(SOPEN.ms), headers: { accept: 'application/json, text/*;q=0.8, */*;q=0.1', 'user-agent': h.ua || 'MareLiberum-Sonar/1.0' } }), type = r.headers.get('content-type') || ''; if (r.url && !safeHost(new URL(r.url).hostname)) return done({ error: 'it led to a private address' });
-    if (!r.ok) return done({ status: r.status, error: `status ${r.status}` }); if (Number(r.headers.get('content-length')) > SOPEN.bytes) return done({ status: r.status, error: 'too long' }); const body = await r.text(); if (body.length > SOPEN.bytes) return done({ status: r.status, error: 'too long' });
+    if (u.protocol !== 'https:' || !safeHost(u.hostname)) return null;
+    const r = await get(u.href), type = r.type || '', body = String(r.body || '');
+    if (!r.status) return done({ error: r.blocked ? 'it led to a place that is not public' : 'it did not answer' }); if (r.status < 200 || r.status > 299) return done({ status: r.status, error: `status ${r.status}` }); if (body.length >= SOPEN.bytes) return done({ status: r.status, error: 'too long' });
     if (/json/i.test(type) || /^\s*[[{]/.test(body)) { if (foundNothing(body)) return done({ status: r.status, error: 'it found nothing' }); try { return done({ status: r.status, text: thin(JSON.parse(body)) }); } catch { return done({ status: r.status, text: clip(body, SOPEN.chars) }); } }
     if (/html/i.test(type) && h.read) { const g = await h.read(u.href); return g.error ? done({ status: r.status, error: g.text }) : done({ status: r.status, text: clip(g.text, SOPEN.chars) }); }
     return body.trim() ? done({ status: r.status, text: clip(body.replace(/<[^>]{1,300}>/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim(), SOPEN.chars) }) : done({ status: r.status, error: 'an empty answer' });

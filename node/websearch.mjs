@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 import { cleanGoal } from './sonar.mjs';
 import { createDaybook } from './daybook.mjs';
 
-export const WEB = Object.freeze({ ms: 1000, slowMs: 1900, good: 8, lateMs: 6000, cacheMs: 900_000, newsMs: 180_000, cacheMax: 3000, per: 20, qMax: 400, snippet: 320, engines: 7, perMin: 60, perDay: 3000, body: 1_500_000, mcp: '/mcp/search' });
+export const WEB = Object.freeze({ ms: 1000, slowMs: 1900, good: 8, lateMs: 6000, cacheMs: 900_000, newsMs: 180_000, cacheMax: 1500, keep: 60, per: 20, qMax: 400, snippet: 320, engines: 7, perMin: 60, perDay: 3000, body: 1_500_000, mcp: '/mcp/search' });
 const clip = (s, n) => { const t = String(s ?? ''); return t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : t; };
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', ndash: '–', mdash: '—' };
 export const plain = (s) => String(s ?? '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]{0,400}>/g, '').replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => { if (e[0] === '#') { const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 31 && n < 0x10ffff ? String.fromCodePoint(n) : ' '; } return ENT[e.toLowerCase()] ?? m; }).replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim();
@@ -115,7 +115,7 @@ export function createWebSearch(h = {}) {
         // nothing at all: once more with the words that carry the question, without years and small words
         if (!mergeResults(entry.lists, words, { limit: 1 }).length && words.length > 1) { const core = [...words].filter((w) => !/^\d+$/.test(w)).sort((x, y) => y.length - x.length).slice(0, words.length > 4 ? 2 : 1); if (core.length) { entry.words = core; const q2 = { ...q, q: core.join(' '), words: core.join(' ') }; await wait(Promise.all(ask1.filter((e) => e.always).map((e) => ask(e, q2).then((r) => { if (r.rows) { entry.lists.push(r); entry.merged = null; } }))), WEB.ms); } }
         // what comes late stays for the next one who asks the same
-        Promise.all(jobs).then(() => { if (!entry.lists.some((x) => x.rows.length)) kept.delete(key); }).catch(() => {});
+        Promise.all(jobs).then(() => { if (!entry.lists.some((x) => x.rows.length)) return kept.delete(key); entry.merged = mergeResults(entry.lists, entry.words, { limit: WEB.keep }); entry.lists = entry.lists.map((l) => ({ engine: l.engine, rows: { length: l.rows.length } })); }).catch(() => {});
         kept.set(key, c); while (kept.size > WEB.cacheMax) kept.delete(kept.keys().next().value);
       } else if (!ctx.own) await book.add('from_cache');
       const merged = (c.merged ||= mergeResults(c.lists, c.words, { limit: 100 })), since = range ? t0 - BACK[range] * 86_400e3 * 1.1 : 0, all = since ? merged.filter((r) => !r.date || Date.parse(r.date) >= since) : merged, rows = all.slice((page - 1) * limit, page * limit), ms = now() - t0;
