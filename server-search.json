@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.mareliberum/search",
+  "title": "Mare Search · the open web without a key",
+  "description": "Web search and page reading for agents, free, no key: open search APIs side by side, one list.",
+  "version": "3.242.0",
+  "websiteUrl": "https://mareliberum.dev/sonar/plug",
+  "repository": {
+    "url": "https://github.com/daoudandiaye98-alt/mare-liberum",
+    "source": "github",
+    "id": "1462954038"
+  },
+  "icons": [
+    {
+      "src": "https://mareliberum.dev/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mareliberum.dev/mcp/search"
+    }
+  ]
+}

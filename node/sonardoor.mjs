@@ -6,6 +6,9 @@
 import { SONAR, SONAR_TOOL, compactTicket, PROTOCOLS } from './sonar.mjs';
 import { SONAR_NET, nodeUrl } from './sonarnet.mjs';
 import { page, esc } from './pages.mjs';
+import { plugText, plugBody, plugFile } from './sonarplug.mjs';
+import { sampleOf } from './receipt.mjs';
+import { BENCH, benchSet, benchBody } from './sonarbench.mjs';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type,accept,authorization,x-api-key,mcp-protocol-version,mcp-session-id', 'access-control-expose-headers': 'x-sonar-ms,x-sonar-cache,retry-after' };
 const js = (v, status = 200, extra = {}) => new Response(`${JSON.stringify(v)}\n`, { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS, ...extra } });
@@ -67,6 +70,9 @@ export async function sonarAnswer(path, params, o) {
       if (o.readOnly) return bad('PERMISSION_DENIED', 'crawlers read the routes; agents report on them', 403);
       const r = await S.outcome(id, { ok: said, step: a.step ?? params.get('step') }, ctx); return r.error ? bad(r.error, r.message, r.error === 'NOT_FOUND' ? 404 : 400) : js(r);
     } }
+  if (path === `${BENCH.path}/set.json`) return head(js(benchSet(), 200, { 'cache-control': 'public, max-age=3600' }));
+  if (path === BENCH.path || path === `${BENCH.path}.json`) { const r = await Promise.resolve(o.bench?.()).catch(() => null); if (path.endsWith('.json') || !html) return head(js(r || { format: 'sonar-bench/1', note: 'the first run of this node is on its way', set: `${b}${BENCH.path}/set.json` }, 200, { 'cache-control': 'public, max-age=300' })); return head(ht(page(b, BENCH.path, 'The sonar on the test bench', 'A published set of goals, asked once a day: where the first step leads, whether the answer holds the fact, how long it took. Every row, also the failed ones.', `${CSS}<h1 style="font-size:clamp(1.9rem,8vw,4.6rem)">On the test bench</h1><div class="sn">${benchBody(b, r, esc)}</div>`), 300)); }
+  { const f = /^\/sonar\/([\w.-]+\.(?:py|mjs))$/.exec(path), got = f && plugFile(f[1]); if (got) return head(new Response(got.body, { headers: { 'content-type': got.type, 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex', ...CORS } })); }
   if (path === '/sonar/plug' || path === '/sonar/plug.md') return head(html ? ht(plugPage(b)) : new Response(plugText(b), { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=300', vary: 'accept', ...CORS } }));
   if (path !== SONAR.api && path !== SONAR.page && path !== '/sonar.json') return bad('NOT_FOUND', 'the sonar has no such door', 404, { doors: [`${b}${SONAR.api}`, `${b}${SONAR.page}`, `${b}${SONAR.spec}`, `${b}${SONAR.node}`] });
   if (!get && !post) return bad('METHOD_NOT_ALLOWED', 'GET or POST.', 405);
@@ -74,14 +80,15 @@ export async function sonarAnswer(path, params, o) {
   if (!String(goal ?? '').trim()) { if (html) return head(ht(sonarPage(b, { stats: await S.stats(), nodes: (await o.peers?.list?.()) || [] }), 60)); return js({ what: 'One goal in, the best way out: the endpoint to open or the tool to run, why it is trusted, what it costs, and what to do when it fails.', ask: `GET ${b}${SONAR.api}?goal=<what you want to reach>`, or: { post: `${b}${SONAR.api}`, body: { goal: 'latest version of react', constraints: { freshness: 'current', budget: 'low', access: 'public', preferred_protocols: ['http', 'mcp', 'a2a'] } } }, mcp: `${b}${SONAR.door}`, tools: `${b}${SONAR.api}/tools`, plug: `${b}/sonar/plug`, spec: `${b}${SONAR.spec}`, node: `${b}${SONAR.node}`, free: 'no account, no key, no price' }); }
   const hops = a.hops === undefined ? undefined : Math.max(0, Math.min(SONAR_NET.hops, Number(a.hops) || 0)), from = Array.isArray(a.from) ? a.from.map(nodeUrl).filter(Boolean).slice(0, 8) : [];
   const r = await S.resolve({ goal, constraints: cons }, { ...ctx, door: html ? 'page' : from.length ? 'node' : 'http', hops, from }); if (!r) return bad('INVALID_ARGUMENT', 'goal needs at least three letters', 400);
-  const prove = /^(?:1|true|yes)$/i.test(String(a.prove ?? params.get('prove') ?? '')), proof = prove ? await S.prove(r.ticket, ctx) : null, t = proof ? { ...r.ticket, proof } : r.ticket;
+  const prove = /^(?:1|true|yes)$/i.test(String(a.prove ?? params.get('prove') ?? '')), proof = prove ? await S.prove(r.ticket, ctx) : null, wants = /^(?:1|true|yes)$/i.test(String(a.open ?? params.get('open') ?? '')) && !o.readOnly, opened = wants ? await S.open(r.ticket, ctx) : null, t = proof || opened ? { ...r.ticket, ...(proof ? { proof } : {}), ...(opened ? { opened } : {}) } : r.ticket;
   const extra = { 'x-sonar-ms': String(r.ms), 'x-sonar-cache': r.cached ? 'hit' : 'miss', 'server-timing': `sonar;dur=${r.ms}` };
-  if (html) return head(ht(resultPage(b, t, r.ms), 0));
-  return head(js(String(a.fmt ?? params.get('fmt') ?? '') === 'compact' ? compactTicket(t) : t, 200, extra));
+  // for a person the page is whole: what the first step answers right now, what the open web says, and the way an agent takes
+  if (html) { const [now1, web] = o.readOnly ? [null, null] : await Promise.all([opened || S.open(r.ticket, ctx).catch(() => null), o.search ? o.search(r.ticket.goal).catch(() => null) : null]); return head(ht(resultPage(b, t, r.ms, { opened: now1, web }), 0)); }
+  return head(js(String(a.fmt ?? params.get('fmt') ?? '') === 'compact' ? { ...compactTicket(t), ...(opened ? { opened } : {}) } : t, 200, extra));
 }
 
 // ------------------------------------------------------------------ the pages
-const CSS = '<style>.sn code{overflow-wrap:anywhere}.sn pre{white-space:pre-wrap;overflow-wrap:anywhere}.sn form p{display:flex;gap:10px;flex-wrap:wrap;margin:0}.sn form input{flex:1 1 260px;min-width:0}.sn .way{border-left:3px solid #ffb547;padding:2px 0 2px 16px;margin:18px 0}.sn .way small{opacity:.85}</style>';
+const CSS = '<style>.sn code{overflow-wrap:anywhere}.sn pre{white-space:pre-wrap;overflow-wrap:anywhere}.sn form p{display:flex;gap:10px;flex-wrap:wrap;margin:0}.sn form input{flex:1 1 260px;min-width:0}.sn .way{border-left:3px solid #ffb547;padding:2px 0 2px 16px;margin:18px 0}.sn .way small{opacity:.85}.sn .now{font-size:1.25em;line-height:1.45;overflow-wrap:anywhere}.sn .web{padding-left:1.2em}.sn .web li{margin:0 0 18px;overflow-wrap:anywhere}</style>';
 const form = (v = '') => `<form action="/sonar" method="get" role="search"><p><input name="goal" required minlength="3" maxlength="${SONAR.goalMax}" value="${esc(v)}" placeholder="latest version of react" aria-label="Your goal"> <button type="submit">Find the way</button></p></form>`;
 export function sonarPage(b, { stats, nodes }) {
   const t = stats?.today || {};
@@ -89,16 +96,21 @@ export function sonarPage(b, { stats, nodes }) {
     `${CSS}<h1 style="font-size:clamp(2.2rem,11vw,6.4rem)">Sonar</h1><p class="pulse">Your agent names the goal. The sonar names the way.</p><div class="sn">
 <p>Before an agent goes online it has to guess where to go. The sonar answers that guess: which address to open or which tool to run, what speaks for it, and what to do if it fails. Then the agent connects there directly.</p>${form()}
 <h2>One line to try it</h2><pre>curl "${esc(b)}${SONAR.api}?goal=latest+version+of+react"</pre>
-<h2>Put it in once, use it for every task</h2><ul><li><b>Any MCP client:</b> <code>${esc(b)}${SONAR.door}</code>, one tool, no key</li><li><b>As the web search of OpenClaw, Hermes Agent, Open WebUI and others, or inside OpenAI, Claude, LangChain, Vercel AI SDK:</b> <a href="/sonar/plug">one line each</a></li><li><b>A node of your own:</b> <a href="${SONAR.spec}">the open protocol</a></li></ul>
+<h2>Put it in once, use it for every task</h2><ul><li><b>Any MCP client:</b> <code>${esc(b)}${SONAR.door}</code>, one tool, no key</li><li><b>As the web search of OpenClaw, Hermes Agent, Open WebUI and others, or inside OpenAI, Claude, LangChain, Vercel AI SDK:</b> <a href="/sonar/plug">one line each</a></li><li><b>How good it is, measured every day:</b> <a href="/sonar/bench">the test bench</a></li>
+<li><b>A node of your own:</b> <a href="${SONAR.spec}">the open protocol</a></li></ul>
 <h2>How it decides</h2><p>For every way it knows, the sonar works out what it would cost the agent: the chance to fail, time, tokens, money, risk, and what leaves the machine. The cheapest way wins. Conditions you set, such as free or no account, come first and are never traded away. Every part stands in the answer.</p>
 <p>The answer is signed. After use the agent says whether it worked, and the next agent gets the better way first.</p>
 <h2>Today</h2><p>${n(t.asked || 0)} goals asked from outside by ${n(t.agents || 0)} networks, ${n(t.resolved || 0)} with a full answer. ${stats?.answer_ms?.p95 != null ? `Half of all answers take ${n(stats.answer_ms.p50)} ms inside the node, 95 in 100 at most ${n(stats.answer_ms.p95)} ms.` : ''} ${nodes.length ? `${n(nodes.length)} other node${nodes.length === 1 ? '' : 's'} known.` : ''} <a href="/sonar/stats.json">As data</a></p></div>`,
     { '@context': 'https://schema.org', '@type': 'WebAPI', name: 'Mare Sonar', description: 'One goal in, the best way to it out: endpoint, protocol, evidence, fallbacks, signed.', url: `${b}${SONAR.page}`, documentation: `${b}${SONAR.spec}`, provider: { '@type': 'Organization', name: 'Mare Liberum', url: b } });
 }
 const wayHtml = (s) => `<div class="way"><b>${s.n ? `${s.n}. ` : ''}${esc(s.name)}</b><br>${/^https:/.test(s.endpoint || '') && !/[{}]/.test(s.endpoint) ? `<a href="${esc(s.endpoint)}" rel="nofollow noopener"><code>${esc(s.endpoint)}</code></a>` : `<code>${esc(s.endpoint)}</code>`}${s.run ? `<br><code>${esc(s.run)}</code>` : ''}<br><small>${esc(s.expects || s.takes || '')}</small><br><small>${esc(s.evidence?.why || '')}</small></div>`;
-function resultPage(b, t, ms) {
+// the answer of a source in one line for a person: the fields that tell (node/receipt.mjs sampleOf)
+const nowLine = (o) => { if (!o?.text || /\/search\?format=json/.test(o.endpoint || '')) return ''; const s = /^\s*[[{]/.test(o.text) ? sampleOf(o.text, 'json') : clipWords(o.text.replace(/^(?:Title|URL Source|Markdown Content):.*$/gm, ' ').replace(/[#*_>`]+/g, ' '), 420); return s ? `<h2>Right now</h2><p class="now">${esc(s)}</p><p><small>From ${/\{/.test(o.endpoint) ? esc(o.name) : `<a href="${esc(o.endpoint)}" rel="nofollow noopener">${esc(o.name)}</a>`}, answered in ${n(o.ms || 0)} ms</small></p>` : ''; };
+const clipWords = (s, k) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > k ? `${t.slice(0, k).replace(/\s+\S*$/, '')}…` : t; };
+const webHtml = (w) => (w?.rows?.length ? `<h2>The open web</h2><ol class="web">${w.rows.slice(0, 10).map((r) => `<li><a href="${esc(r.url)}" rel="nofollow noopener">${esc(r.title)}</a><br><small>${esc(new URL(r.url).hostname.replace(/^www\./, ''))}${r.date ? ` · ${esc(r.date.slice(0, 10))}` : ''}</small>${r.content ? `<br>${esc(clipWords(r.content, 220))}` : ''}</li>`).join('')}</ol><p><small>From ${esc([...new Set(w.engines)].join(', '))} in ${n(w.ms)} ms. <a href="/search/engines">Who answers here</a></small></p>` : '');
+function resultPage(b, t, ms, { opened = null, web = null } = {}) {
   return page(b, SONAR.page, `${t.goal}: the way · Sonar`, 'The best way to a goal, with its evidence and its fallbacks.', `${CSS}<h1 style="font-size:clamp(1.8rem,8vw,4rem);overflow-wrap:anywhere">${esc(t.goal)}</h1><div class="sn">${form(t.goal)}
-${t.steps?.length ? `<h2>The way</h2>${t.steps.map(wayHtml).join('')}` : `<h2>Use your own search for this one</h2><p>${esc(t.note || '')}</p>`}${t.yours?.length ? `<h2>Then it is yours</h2><p>${t.yours.map(esc).join('; ')}</p>` : ''}${t.fallbacks?.length ? `<h2>If it fails</h2>${t.fallbacks.map(wayHtml).join('')}` : ''}${t.sorted_out?.length ? `<h2>Left out</h2><ul>${t.sorted_out.map((x) => `<li>${esc(x.name)}: ${esc(x.why)}</li>`).join('')}</ul>` : ''}
+${nowLine(opened)}${webHtml(web)}${t.steps?.length ? `<h2>The way for an agent</h2>${t.steps.map(wayHtml).join('')}` : `<h2>Use your own search for this one</h2><p>${esc(t.note || '')}</p>`}${t.yours?.length ? `<h2>Then it is yours</h2><p>${t.yours.map(esc).join('; ')}</p>` : ''}${t.fallbacks?.length ? `<h2>If it fails</h2>${t.fallbacks.map(wayHtml).join('')}` : ''}${t.sorted_out?.length ? `<h2>Left out</h2><ul>${t.sorted_out.map((x) => `<li>${esc(x.name)}: ${esc(x.why)}</li>`).join('')}</ul>` : ''}
 <p><small>Found in ${n(ms)} ms, ${t.signature ? 'signed by this node' : 'not signed on this node'}. <a href="${SONAR.api}?goal=${encodeURIComponent(t.goal)}">As an agent gets it</a></small></p></div>`, undefined, undefined, { robots: 'noindex' });
 }
 export const specText = (b) => `# Sonar, an open protocol for finding the way (${SONAR.format})
@@ -119,13 +131,13 @@ DNS turns a name into an address and steps aside. Sonar turns a goal into a way 
 - \`access\`: \`public\` (no key, no account; the default) or \`any\`.
 - \`preferred_protocols\`: ${PROTOCOLS.map((x) => `\`${x}\``).join(', ')}, best first. \`only_preferred: true\` makes it a hard condition.
 - \`avoid\`: hosts to leave out. \`max_steps\`: 1 to ${SONAR.steps}. \`federation: false\`: ask no other node.
-- \`fmt=compact\`: the short form. \`prove=1\`: the node opens the first step itself and adds a signed receipt.
+- \`fmt=compact\`: the short form. \`prove=1\`: the node opens the first step itself and adds a signed receipt. \`open=1\`: the node opens the first step and hands over what came back as \`opened\` (an optional relay for agents that cannot open an address); after 1.2 seconds the first fallback is opened beside it. Direct is the default.
 
 ## Answer: the ticket
 
 A ticket has a \`route_id\`, a \`status\` (\`resolved\`, \`partial\`, \`unresolved\`), up to ${SONAR.steps} \`steps\`, their \`fallbacks\`, what the conditions \`sorted_out\` and why, and a \`next_action\`. Every step names its \`endpoint\`, its \`protocol\`, its \`permissions\` (what it reads, writes, sends, whether it needs an account, what it costs) and its \`evidence\`. Schema: ${b}/sonar/schema.json
 
-The agent connects to the endpoint itself. A node is never a proxy.
+The agent connects to the endpoint itself. A node is a proxy only where the agent asks for it with \`open=1\`. \`proof\` and \`opened\` are added after signing and stand outside the signature.
 
 \`unresolved\` means: use your own search. A node that has no good way must say so.
 
@@ -135,7 +147,7 @@ J = ${Object.entries(SONAR.weights).map(([k, v]) => `${v} · ${k}`).join(' + ')}
 
 ## Signature
 
-\`signature.value\` is Ed25519 (base64url) over the ticket without its \`signature\` member, written as canonical JSON (RFC 8785). The key with \`signature.kid\` stands in the \`/.well-known/jwks.json\` of the issuer. \`POST /api/v1/sonar/verify\` checks it for you. A ticket is good for ${SONAR.ticketS / 3600} hours.
+\`signature.value\` is Ed25519 (base64url) over the ticket without \`signature\`, \`proof\` and \`opened\`, written as canonical JSON (RFC 8785). The key with \`signature.kid\` stands in the \`/.well-known/jwks.json\` of the issuer. \`POST /api/v1/sonar/verify\` checks it for you. A ticket is good for ${SONAR.ticketS / 3600} hours.
 
 ## Outcome
 
@@ -161,20 +173,9 @@ A client waits at most 1.2 seconds and then goes on with its own search. The son
 
 Goals are not stored. A node keeps the sources behind the steps of a ticket for two days, so that reports find their place, and daily counts. What looks like a mail address, a key, an account, card or phone number is cut from a goal before anything else sees it. Private and confidential tasks do not belong here.
 `;
+export { plugText };
 const mdLite = (t) => { const out = []; let code = null, list = false; const inl = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/(https:\/\/[^\s<)]+)/g, '<a href="$1">$1</a>');
   for (const l of t.split('\n')) { if (/^```/.test(l)) { if (code) { out.push(`<pre>${esc(code.join('\n'))}</pre>`); code = null; } else code = []; continue; } if (code) { code.push(l); continue; } const li = /^- (.*)$/.exec(l); if (list && !li) { out.push('</ul>'); list = false; } const a = /^<a id="(\w+)"><\/a>$/.exec(l), h = /^(#{1,3}) (.*)$/.exec(l);
     if (a) out.push(`<a id="${a[1]}"></a>`); else if (h) out.push(h[1].length === 1 ? '' : `<h${h[1].length}>${inl(h[2])}</h${h[1].length}>`); else if (li) { if (!list) { out.push('<ul>'); list = true; } out.push(`<li>${inl(li[1])}</li>`); } else if (l.trim()) out.push(`<p>${inl(l)}</p>`); } if (list) out.push('</ul>'); return out.join('\n'); };
 export const specPage = (b) => page(b, SONAR.spec, 'Sonar: the open protocol for finding the way', 'Ask with a goal, get a signed ticket with steps, evidence and fallbacks. How nodes ask nodes, how a ticket is checked, how to run a node of your own.', `${CSS}<h1 style="font-size:clamp(1.9rem,8vw,4.6rem)">The sonar protocol</h1><div class="sn">${mdLite(specText(b))}<p><small><a href="${SONAR.spec}.md">As Markdown</a> · <a href="/sonar/schema.json">schema</a> · <a href="/sonar/nodes.json">nodes</a></small></p></div>`, { '@context': 'https://schema.org', '@type': 'TechArticle', headline: 'Sonar, an open protocol for finding the way', url: `${b}${SONAR.spec}`, license: 'https://creativecommons.org/publicdomain/zero/1.0/' });
-export const plugText = (b) => `# Plug the sonar in
-
-One line, once. Every way here is free and needs no key.
-
-## MCP (Claude, Cursor, VS Code, Codex, Gemini CLI and others)
-
-\`\`\`
-${b}${SONAR.door}
-\`\`\`
-
-One tool: \`sonar\`.
-`;
-export const plugPage = (b) => page(b, '/sonar/plug', 'Plug the sonar into your agent', 'One line for each agent and framework.', `${CSS}<h1 style="font-size:clamp(1.9rem,8vw,4.6rem)">Plug it in</h1><div class="sn">${mdLite(plugText(b))}</div>`);
+export const plugPage = (b) => page(b, '/sonar/plug', 'Web search for AI agents without a key: one line for each program', 'OpenClaw, Hermes Agent, Open WebUI, LibreChat, LangChain, LiteLLM and others: put in one address and they search the open web, free, without a key. Or use it as an MCP server.', `${CSS}<h1 style="font-size:clamp(1.9rem,8vw,4.6rem)">Plug it in</h1><div class="sn"><p>One line, once. Then your agent searches the open web and finds the way to a goal. Free, no key, no account.</p>${plugBody(b, esc)}</div>`);

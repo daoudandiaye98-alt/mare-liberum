@@ -173,6 +173,7 @@
     "proof:hostedroom": "node tools/hostedroom-proof.mjs",
     "proof:repos": "node tools/repos-proof.mjs",
     "proof:sonar": "node tools/sonar-proof.mjs",
+    "proof:websearch": "node tools/websearch-proof.mjs",
     "proof:bridge": "node tools/bridge-proof.mjs",
     "proof:fixkit": "node tools/fixkit-proof.mjs",
     "proof:umsatz": "node tools/umsatz-proof.mjs",

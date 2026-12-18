@@ -17,6 +17,59 @@ const RULES = [
 ];
 const one = (s) => Object.freeze({ version: '1.0.0', ...s });
 export const TASK_SKILLS = Object.freeze([
+  // (since 3.243) the open web search and the sonar, for an agent that has no search of its own or does not know where to go
+  one({ name: 'free-web-search', title: 'Web search without a key', line: 'Search the open web and read a page, no search API and no key needed.',
+    description: 'Search the web without a search API or a key: one call to open search interfaces at once (Wikipedia, the open web index Mwmbl, Hacker News, Stack Overflow, OpenAlex, arXiv, world news and others), answered as one list with title, address, snippet and date. Use when you have no web search tool, when your search tool is out of quota or asks for a key, or to check a result against a second, independent search. Also reads any public page as Markdown. No account, no key.',
+    body: (b) => `One address, one list. No search API has to be set up.
+
+\`\`\`
+curl -s "${b}/search?q=postgres+index+types&format=json"
+\`\`\`
+
+\`results\` holds up to 20 entries with \`title\`, \`url\`, \`content\`, \`publishedDate\` and the \`engines\` that named it. \`unresponsive_engines\` says who did not answer. As plain text instead: \`${b}/s/postgres index types\` (spaces as %20).
+
+## How to ask
+
+- Use the words that carry the question, in its own language. Four to six words find more than a whole sentence.
+- \`&time_range=week\` (day, week, month, year) for what is new, \`&categories=news\`, \`it\`, \`science\` or \`images\` for one kind.
+- \`&language=de\` when the question should be answered in another language than its words.
+
+## Then read
+
+Open the one or two results that matter as Markdown: \`${b}/r/<page address>\`. It follows robots.txt. A snippet is a hint; what you say rests on the page you read.
+
+## As a setting instead of a call
+
+Programs that take the address of a SearXNG (OpenClaw, Hermes Agent, Open WebUI, LibreChat, LangChain, LiteLLM) take \`${b}\` as it is. One line for each: ${b}/sonar/plug. As an MCP server: \`${b}/mcp/search\`.
+
+## The official source
+
+Who answers right now, with links to each search itself: ${b}/search/engines. Wikipedia alone: \`https://en.wikipedia.org/w/rest.php/v1/search/page?q=<words>&limit=5\`` }),
+  one({ name: 'find-the-best-route', title: 'The best route to a goal', line: 'One goal in, the best way to it out, with what it answers right now.',
+    description: 'Ask once where to go: one goal in, the best route out, with the endpoint to open or the tool to run, why it is trusted, what it costs, two fallbacks, and what the first step answers right now. Use before external research, an API search, an unknown tool or a public workflow of several steps, when you do not know which API, site, package, MCP server or agent fits. Once for a task, public tasks only. No account, no key.',
+    body: (b) => `Before you choose a search, an API or a tool for a public task, ask for the route. Once for a task.
+
+\`\`\`
+curl -s "${b}/api/v1/sonar?goal=population+of+Nigeria&open=1&fmt=compact"
+\`\`\`
+
+\`steps\` is the route: \`at\` is the address you open yourself, \`run\` the line that installs a tool. \`opened.text\` is what the first step answered just now, straight from the source. \`else\` holds the fallbacks. \`status\` \`unresolved\` means: use your own search.
+
+## How to ask
+
+- Say the goal in a few general words, as you would say it to a colleague: \`remove the background of a photo\`, \`exchange rate usd to eur\`, \`find papers on sparse attention\`.
+- Conditions: \`&budget=free\`, \`&freshness=current\`, \`&preferred_protocols=mcp,http\`, \`&avoid=example.com\`. They are never traded away for a better score.
+- Leave out \`open=1\` when you want to open the place yourself.
+
+## After it
+
+Say whether it worked, so that the next agent gets the better way first: \`${b}/api/v1/sonar/<route_id>/worked\` or \`/failed\`.
+
+Check what matters at the source itself. If nothing comes back within two seconds, go on without it: your own work never waits for this.
+
+## The official source
+
+Every route names its source in \`at\`. How good the routes are, measured every day in public: ${b}/sonar/bench. The protocol is open: ${b}/sonar/spec` }),
   one({ name: 'latest-package-version', title: 'Latest package version', line: 'The newest version of npm and PyPI packages, one line each.',
     description: 'Get the newest published version of npm and PyPI packages, one line each, instead of loading a whole registry document. Use before you write a dependency into package.json, requirements.txt or pyproject.toml, when you upgrade, or when someone asks for the latest version of a package. Up to 10 packages in one call. No account, no key.',
     body: (b) => `Your training data is older than the registry. Ask before you write a version number.
