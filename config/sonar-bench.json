@@ -46,7 +46,7 @@
   {"goal": "who directed Spirited Away", "way": "wikipedia|format=json|jikan|kitsu|tvmaze", "says": "Miyazaki|Spirited Away"},
   {"goal": "public holidays in Germany 2027", "way": "nager|holiday", "says": "2027"},
   {"goal": "distance from the earth to the moon", "way": "wikipedia|format=json", "says": "[Mm]oon"},
-  {"goal": "chemical formula of caffeine", "way": "pubchem|wikipedia", "says": "C8H10N4O2|[Cc]affeine"},
+  {"goal": "chemical formula of caffeine", "way": "pubchem", "says": "C8H10N4O2"},
   {"goal": "things to do in Lisbon", "way": "wikivoyage|format=json|overpass|nominatim", "says": "Lisbon"},
   {"goal": "open source licence of the linux kernel", "way": "wikipedia|format=json|github", "says": "GPL|[Ll]inux"},
   {"goal": "how do I deploy a node app to hetzner", "way": "format=json|stackexchange", "says": "deploy"},
