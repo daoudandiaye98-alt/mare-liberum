@@ -11,7 +11,7 @@
       "name": "mare-liberum",
       "source": "./plugins/mare-liberum",
       "description": "Mare Liberum in Claude Code and Cursor: ask a shared brain for the first door of a research task before a web search, read any web page as Markdown, and search an open index of MCP servers, agents, APIs and stores. Five read-only tools, no account, no key.",
-      "version": "5.2.2",
+      "version": "5.2.3",
       "category": "agents",
       "tags": [
         "mcp",
