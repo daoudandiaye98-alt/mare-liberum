@@ -2992,7 +2992,7 @@ async function withNextCall(res, req, url, db, cfg, via) {
   // (since 3.158) the gateway keeps its own envelope: no next call, no selling words, on its doors and on its own host
   if (url.pathname === GATEWAY.door || url.pathname === GATEWAY.prefix || url.pathname.startsWith(`${GATEWAY.prefix}/`) || gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), url.pathname)) return res;
   // (since 3.242) nor on the sonar: its ticket is signed, and nothing there sells
-  if (/^\/(?:api\/v1\/sonar|sonar|ways|reach|mcp\/sonar|mcp\/search|searx|v[12]\/search|res\/v1|s|extract)(?:[/.]|$)/.test(url.pathname) || url.pathname === SONAR.node || res.headers.get('x-search-ms')) return res;
+  if (/^\/(?:api\/v1\/sonar|sonar|ways|reach|mcp\/sonar|mcp\/search|searx|v[12]\/search|res\/v1|s|extract)(?:[/.]|$)/.test(url.pathname) || url.pathname === SONAR.node || url.pathname === '/.well-known/mcp-registry-auth' || url.pathname === '/.well-known/api-catalog' || res.headers.get('x-search-ms')) return res;
   // (since 3.124) the voluntary share stays free of selling words (tools/fair-proof.mjs M6): no next call on /fair, its receipts and its pay door
   if (/^\/fair(?:[/.]|$)/.test(url.pathname)) return res;
   // (since 3.212.1) neither on /aboard, which says that nothing there pays, nor on the refusal of a key that was sent by mistake
