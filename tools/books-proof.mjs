@@ -28,7 +28,7 @@
 //   MARE_BOOKS_REF_DIR=<dir>  that tree already extracted (the controls hand it on; no git in their copies)
 //   MARE_BOOKS_REVIEWED_REF=<ref>, MARE_BOOKS_REVIEWED_REF_DIR=<dir>   the same for the reviewed state of main, to which the app door
 //                            and the pages changed on purpose since are held (default ce672bd: 3.209.0)
-import { appBefore } from './appbefore.mjs';
+import { appBefore, claudeBefore } from './appbefore.mjs';
 import { NEXT_FRONT } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
@@ -1109,7 +1109,8 @@ const STEPPED = { de: /\n<p>\(\d+\) Vom ersten Blick zur Nutzung \([\s\S]*?<\/p>
 // against the reviewed state only the start of the node, the list of releases and the version are told apart
 // (and the pulls of the day of 3.210 in /open.json, a block of their own, proven by tools/pull-proof.mjs: cut first)
 // (and, since 3.210, one sentence of the app door's instructions in other words: put back, so the rest is compared byte for byte)
-const steady = (t, v) => vers(appBefore(privacyOld(undocked(t))).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(/\n"pull":\{\n"door":"[^"]*\/pull",[\s\S]*?\n\},(?=\n"arrivals":)/, '').replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"').replace(/"releases":\[[\s\S]*?\n\]/, '"releases":[<releases>]').replace(/\{"group":"The numbers of the sea","path":"\/adoption\.json"[^\n]*\},\n/, ''), v);
+// (since 3.239) a network a provider publishes counts up to 100,000 sessions a day (tools/worksessions-proof.mjs): one number in /open.json
+const steady = (t, v) => vers(appBefore(privacyOld(undocked(claudeBefore(String(t).replace('counts as its own session, up to 100,000 a network a day', 'counts as its own session, up to 10,000 a network a day'))))).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(/\n"pull":\{\n"door":"[^"]*\/pull",[\s\S]*?\n\},(?=\n"arrivals":)/, '').replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"').replace(/"releases":\[[\s\S]*?\n\]/, '"releases":[<releases>]').replace(/\{"group":"The numbers of the sea","path":"\/adoption\.json"[^\n]*\},\n/, ''), v);
 const asReviewed = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = steady(a.text, TWIN.version), y = steady(b.text, REVIEWED.version); assert.ok(x === y, `${what} (${REVIEWED_REF.slice(0, 7)}): body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
 await proof('/mcp/app byte for byte as in the reviewed state of main: initialize, tools/list and a tools/call', async () => {
   assert.ok(REVIEWED, 'the reviewed state as a tree');

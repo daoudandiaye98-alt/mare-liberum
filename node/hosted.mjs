@@ -10,6 +10,13 @@
 import { readFileSync } from 'node:fs';
 
 export const HOSTED_FILE = new URL('../config/hosted-ranges.json', import.meta.url);
+// (since 3.239) the room of a shared network. Claude's directory lists the sea since 17 Dec 2026: every person behind the connector
+// arrives from the same few addresses, so the limits made for one caller (100 reads a day, 180 tool calls a minute) would have
+// closed the door on all of them together after the first few. From an address the provider itself publishes, the pace and the
+// named reading limits are this many times as wide; every writing limit, the pace of one site (240 reads a minute) and the
+// search of the whole sea stay as they are, and the operator's own pace and shelter mode go before it.
+export const HOSTED_ROOM = Object.freeze({ pace: 20, times: Object.freeze({ read: 200, lookup: 20, market: 20 }) });
+
 export const HOSTED = Object.freeze({ refreshMs: 24 * 3600 * 1000, timeoutMs: 5000, maxBytes: 262_144, maxPrefixes: 2000 });
 
 const V4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/;
@@ -100,3 +107,10 @@ export function createHosted({ read = () => readFileSync(HOSTED_FILE, 'utf8'), f
     },
   };
 }
+
+// (since 3.239) the sea in Claude's own directory of connectors, approved and published on 17 Dec 2026
+export const CLAUDE_LISTING = 'https://claude.ai/directory/connectors/mare-liberum';
+
+// the one list of the node: the count of sessions (node/core.mjs), the pace (node/immune.mjs) and the limits (node/flow.mjs) read it
+export const HOSTED_NETS = createHosted();
+export const roomFor = (what, ip) => (Object.hasOwn(HOSTED_ROOM.times, what) && HOSTED_NETS.of(ip) ? HOSTED_ROOM.times[what] : 1);

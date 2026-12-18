@@ -18,6 +18,7 @@
 // read every half minute: the operator steps in without a release. A node without a database runs with the defaults.
 import { SeaError, SEA_NOTICE } from './flow.mjs';
 import { egress, netKey } from './guard.mjs';
+import { HOSTED_NETS, HOSTED_ROOM } from './hosted.mjs';
 import { asideStats } from './aside.mjs';
 // (since 3.186, order P4) the book of sanctions: entries of the policy (field sanctions) rest writes, ban keys, hosts and
 // networks, and take quarantined ways out of the answers of think; the book itself is a leaf (node/sanctions.mjs)
@@ -31,6 +32,8 @@ import { SELFHELD } from './selfquarantine.mjs';
 const POLICY_KEY = 'immune:policy', REPORTS_KEY = 'immune:reports';
 const MODES = ['normal', 'calm', 'shelter'];
 const PACE = { perMinute: 900, burst: 300 }, SHELTER_PACE = { perMinute: 180, burst: 90 };
+// (since 3.239) an address a provider publishes as its own carries all of its people (node/hosted.mjs)
+const HOSTED_PACE = { perMinute: PACE.perMinute * HOSTED_ROOM.pace, burst: PACE.burst * HOSTED_ROOM.pace };
 const SITE_PACE = { perMinute: 240, burst: 120 };
 // the doors that cost the node real work weigh more in an address's pace than a page that lies ready
 // (since 3.122) the reader weighs 5 (/r/<url>, /read?url=), the reading pages it left (/read/<id>, node/readings.mjs) lie ready and weigh 1
@@ -151,6 +154,8 @@ export function createImmune({ now = () => Date.now() } = {}) {
   const hostAway = (host) => (host ? policy.hosts.find((h) => live(h) && under(host, h.host)) || null : null);
 
   // ---- pace: a bucket that fills over time; an address with an empty bucket waits
+  // the operator's own pace goes first, then shelter mode; only then is a provider's shared address given its room
+  const paceOf = (ip) => policy.pace || (policy.mode === 'shelter' ? SHELTER_PACE : HOSTED_NETS.of(ip) ? HOSTED_PACE : PACE);
   function take(map, key, pace, cost = 1) {
     const t = now(); let b = map.get(key);
     if (!b) { b = { n: pace.burst, at: t, over: 0, overAt: t }; if (map.size >= KEEP) map.delete(map.keys().next().value); }
@@ -198,7 +203,7 @@ export function createImmune({ now = () => Date.now() } = {}) {
       const r = scripted ? resting.get(key) : null;
       if (r) { if (r.until > now()) { count.turnedAway++; return refusal(429, 'RESOURCE_EXHAUSTED', `the sea rests this address for a while: ${r.why}. Come back later`, Math.ceil((r.until - now()) / 1000)); } resting.delete(key); }
     }
-    const wait = take(buckets, key, policy.pace || (policy.mode === 'shelter' ? SHELTER_PACE : PACE), costOf(path));
+    const wait = take(buckets, key, paceOf(ip), costOf(path));
     if (wait) {
       count.flooded++;
       const b = buckets.get(key);
@@ -301,7 +306,7 @@ export function createImmune({ now = () => Date.now() } = {}) {
     if (wait) { count.sitePace++; throw new SeaError('RESOURCE_EXHAUSTED', `${host} was read through the sea many times this minute; the sea does not lean on one site. Come back in ${wait} s`, 429); }
   }
   // more work in one request (a batch of calls): the address pays for each of them; 0 when it may go on, else seconds to wait
-  const spend = (ip, cost) => (local(ip) || !(cost > 0) ? 0 : take(buckets, netKey(ip), policy.pace || (policy.mode === 'shelter' ? SHELTER_PACE : PACE), cost));
+  const spend = (ip, cost) => (local(ip) || !(cost > 0) ? 0 : take(buckets, netKey(ip), paceOf(ip), cost));
   // a search through the whole sea, asked for by a caller
   function searching() {
     const wait = take(sites, ' search', SEARCH_PACE);

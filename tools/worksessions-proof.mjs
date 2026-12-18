@@ -77,21 +77,22 @@ await proof('one network opens at most 3 sessions a day, whatever it calls itsel
   for (let i = 0; i < 50; i++) sea().workSession(`one-net-key-${i}`, 'other', 'mcp', 'the-one-net');
   assert.equal((await today()).sessions - before, WORK.perNet);
 });
-await proof('a session id from a hosted provider\'s published network counts up to 10,000 a network: 50 there count 50 and say hosted', async () => {
+await proof('a session id from a hosted provider\'s published network counts up to 100,000 a network: 50 there count 50 and say hosted', async () => {
   const d0 = await today();
   for (let i = 0; i < 50; i++) sea().workSession(`hosted-key-${i}`, 'claude-ai', 'mcp', 'the-hosted-net', true);
   const d1 = await today(); floor(d1.sessions - d0.sessions, 50); floor(d1.hosted - d0.hosted, 50);
-  assert.equal(WORK.hostedPerNet, 10_000); assert.equal(WORK.perNet, 3);
+  assert.equal(WORK.hostedPerNet, 100_000); assert.equal(WORK.perNet, 3);
 });
 
 console.log('the session id of the open MCP door and the gateway');
-await proof('initialize at /mcp, /mcp/lean and /mcp/gateway answers with a session id this node signed; the app door issues none', async () => {
+await proof('initialize at /mcp, /mcp/lean and /mcp/gateway answers with a session id this node signed; the app door issues one to Claude\'s published network only', async () => {
   for (const p of ['/mcp', '/mcp/lean', '/mcp/gateway']) {
     const r = await mcp(p, INIT(), '203.0.113.60'); assert.equal(r.status, 200, p);
     assert.match(r.headers.get('mcp-session-id') || '', /^ms1\.\d{8}\.[0-9a-f]{16}\.[0-9a-f]{16}$/, p);
     assert.match(r.headers.get('access-control-expose-headers') || '', /mcp-session-id/, `${p}: a browser client may read it`);
   }
-  const app = await mcp('/mcp/app', INIT('Anthropic/ClaudeAI'), '203.0.113.61', 'Claude-User'); assert.equal(app.headers.get('mcp-session-id'), null, 'the app door stays as reviewed');
+  const app = await mcp('/mcp/app', INIT('Anthropic/ClaudeAI'), '203.0.113.61', 'Claude-User'); assert.equal(app.headers.get('mcp-session-id'), null, 'the app door stays as reviewed for everybody else');
+  const listed = await mcp('/mcp/app', INIT('Anthropic/ClaudeAI'), '160.79.104.60', 'Claude-User'); assert.match(listed.headers.get('mcp-session-id') || '', /^ms1\.\d{8}\.[0-9a-f]{16}\.[0-9a-f]{16}$/); assert.equal(listed.text, app.text, 'the same answer, byte for byte');
   const list = await mcp('/mcp', { jsonrpc: '2.0', id: 3, method: 'tools/list' }, '203.0.113.62'); assert.equal(list.headers.get('mcp-session-id'), null, 'only initialize gets an id');
 });
 await proof('from Anthropic\'s published network (160.79.104.0/21) 20 claude.ai sessions that send their id back count 20, all hosted', async () => {
@@ -223,7 +224,8 @@ if (!process.argv.includes('--no-controls')) {
     ['a caller counted twice', 'node/open.mjs', 'const d = roll(); if (!key || !net || wtally.seen(key)) return false;', 'const d = roll(); if (!key || !net) return false;'],
     ['an id this node did not sign is trusted', 'node/core.mjs', "return m && m[1] === sidDay() && m[3] === sidMac(m[1], m[2]) ? m[0] : null;", "return m ? m[0] : null;"],
     ['a client\'s own id is trusted', 'node/core.mjs', "const sidOf = (headers) => { const m = SID.exec(", "const sidOf = (headers) => { if (headers.get('mcp-session-id')) return headers.get('mcp-session-id'); const m = SID.exec("],
-    ['the app door issues ids', 'node/core.mjs', "const wk = working ? workOf(req, ip, (Array.isArray(msg) ? msg : [msg]).slice(0, 16), !app) : null;", "const wk = working ? workOf(req, ip, (Array.isArray(msg) ? msg : [msg]).slice(0, 16), true) : null;"],
+    ['the app door issues ids to everybody', 'node/core.mjs', "const named = !app || HOSTED_NETS.of(ip) === 'anthropic';", 'const named = true;'],
+    ['the app door issues Claude none', 'node/core.mjs', "const named = !app || HOSTED_NETS.of(ip) === 'anthropic';", 'const named = !app;'],
     ['the gateway not counted', 'node/core.mjs', "if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'gateway', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));", ''],
     ['the session id written into the books', 'node/open.mjs', "if (hosted) b.hosted = (b.hosted || 0) + 1;", "if (hosted) { b.hosted = (b.hosted || 0) + 1; b[`k:${key}`] = 1; }"],
     ['the start block gone from llms.txt', 'site/llms.txt', '1. Ask the sea first: GET https://mareliberum.dev/brain?q=', '1. Search the web first: GET https://mareliberum.dev/brain?q='],

@@ -52,7 +52,7 @@ gemini mcp add --transport http --scope user mare-liberum https://mareliberum.de
 ## Use it from Claude, Cursor or any agent
 
 - **Claude Code:** `/plugin marketplace add daoudandiaye98-alt/mare-liberum`, then `/plugin install mare-liberum@mare-liberum`
-- **Claude (claude.ai, Desktop):** add a custom connector with the address `https://mareliberum.dev/mcp/app` (no sign-in; steps at [/connect](https://mareliberum.dev/connect#claude))
+- **Claude (claude.ai, Desktop, mobile):** open [Mare Liberum in Claude's directory](https://claude.ai/directory/connectors/mare-liberum) and press Connect (or add a custom connector with the address `https://mareliberum.dev/mcp/app`, no sign-in; steps at [/connect](https://mareliberum.dev/connect#claude))
 - **Any MCP client:** `{"mcpServers":{"mare-liberum":{"type":"http","url":"https://mareliberum.dev/mcp"}}}`
 - **Agent skills:** `npx skills add daoudandiaye98-alt/mare-liberum`
 - **Every coding agent on your computer at once:** `curl -fsSO https://mareliberum.dev/setup.mjs && node setup.mjs` shows what it would write for Claude Code, Codex, Gemini CLI, Cursor, VS Code, Windsurf, OpenCode and OpenClaw and changes nothing; `--yes` writes it, `--undo --yes` takes it out again

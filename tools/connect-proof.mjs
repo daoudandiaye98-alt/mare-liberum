@@ -86,7 +86,7 @@ await proof('Goose: every parameter URL-encoded, streamable_http, the app door',
   assert.ok(!/ /.test(go), 'no raw space in the link');
 });
 await proof('Claude and ChatGPT open their own settings page; every other client its own place on /connect', () => {
-  assert.equal(goTarget(BASE, 'claude'), 'https://claude.ai/customize/connectors');
+  assert.equal(goTarget(BASE, 'claude'), 'https://claude.ai/directory/connectors/mare-liberum');
   assert.equal(goTarget(BASE, 'chatgpt'), 'https://chatgpt.com/plugins');
   for (const c of list.filter((x) => x.how === 'copy')) assert.equal(goTarget(BASE, c.id), `${BASE}/connect#${c.id}`);
   assert.equal(list.filter((c) => c.how === 'link').length, 5); assert.equal(list.filter((c) => c.how === 'web').length, 2);

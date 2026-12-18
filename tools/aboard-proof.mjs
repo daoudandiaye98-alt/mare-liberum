@@ -81,7 +81,7 @@ const names = Object.keys(CHECKS), leaf = await import('../node/aboard.mjs');
 for (const n of names) await proof(n, () => CHECKS[n](leaf));
 for (const [i, [from, to, check]] of BREAK.entries()) await proof(`control ${i + 1}: ${names[check].slice(0, 70)} … notices the break`, async () => {
   assert.equal(LEAF.split(from).length, 2, `the line stands once in the leaf: ${from}`);
-  const f = join(scratch, `aboard-${i}.mjs`); writeFileSync(f, LEAF.replace(from, () => to).replace(/'\.\/(pages|card|taskskills)\.mjs'/g, (_, n) => `'${pathToFileURL(join(ROOT, `node/${n}.mjs`)).href}'`)); const L = await import(pathToFileURL(f).href);
+  const f = join(scratch, `aboard-${i}.mjs`); writeFileSync(f, LEAF.replace(from, () => to).replace(/'\.\/(pages|card|taskskills|hosted)\.mjs'/g, (_, n) => `'${pathToFileURL(join(ROOT, `node/${n}.mjs`)).href}'`)); const L = await import(pathToFileURL(f).href);
   await assert.rejects(() => Promise.resolve().then(() => CHECKS[names[check]](L)), 'the broken leaf passed its check');
 });
 
