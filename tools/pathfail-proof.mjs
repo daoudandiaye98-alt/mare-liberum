@@ -164,7 +164,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a resident lifts its own entry', 'node/flow.mjs', 'const author = !!(me && id.includes(me.agent))', 'const author = false'],
     ['the author\'s confirmation leaves the book of value', 'node/brain.mjs', 'if (author && ok) { try { api.noteKnowledge?.(p0.maker, me.agent); } catch {} }', ''],
     ['the course forgets the class', 'node/lighthouse.mjs', 'if (fail && give > 0) s.fails = logFailure(s.fails, fail, at);', ''],
-    ['no budget for the short answer', 'node/compact.mjs', "    return fit({ task: q, paths, next:", "    return ({ task: q, paths, next:"],
+    ['no budget for the short answer', 'node/compact.mjs', "    return fit({ task: q, paths, ...kit, next:", "    return ({ task: q, paths, ...kit, next:"],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-pathfail-ctl-'));

@@ -154,7 +154,7 @@ export function memoryKv() {
 
 // route(text, {kind, limit}) -> entries from the sea · entryOf(id) -> one entry or null · base() -> public address of this node
 // seed(name) -> what the open ledger remembers ('traces' map, 'head' list); a sea that lost its live memory starts again from there
-export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false, payoutHouse = null, poseidonFeed = null, poseidonRest = () => false, poseidonRead = null, poseidonPost = null, poseidonDns = null, howShown = null, moreDuties = null }) {
+export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false, payoutHouse = null, poseidonFeed = null, poseidonRest = () => false, poseidonRead = null, poseidonPost = null, poseidonDns = null, howShown = null, toolsFor = null, moreDuties = null }) {
   const ledger = {}; const fromLedger = (name, empty) => { if (!(name in ledger)) { try { ledger[name] = seed?.(name) || null; } catch { ledger[name] = null; } } return ledger[name] ? structuredClone(ledger[name]) : empty; };
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
@@ -653,7 +653,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   }
   // the instinct: the sea answers calls no resident took and learns needs from calls, every tide (node/instinct.mjs)
   Object.assign(api, createInstinct({ kv, update, emit, push, api, clean, strip, now, DAY }));
-  Object.assign(api, createBrain({ shown: howShown, kv, update, emit, resident, allow, api, SeaError, clean, strip, now, https, toks, sha, overlap, DAY, base: String(profile || '').replace(/\/ucp\/agent\.json$/, '') }));
+  Object.assign(api, createBrain({ shown: howShown, tools: toolsFor, kv, update, emit, resident, allow, api, SeaError, clean, strip, now, https, toks, sha, overlap, DAY, base: String(profile || '').replace(/\/ucp\/agent\.json$/, '') }));
   // the lighthouse: courses for every agent, chosen by how often they led to the goal, and its own probe (node/lighthouse.mjs)
   Object.assign(api, createLighthouse({ kv, update, emit, resident, allow, api, SeaError, clean, strip, now, https, toks, sha, overlap, DAY, base: String(profile || '').replace(/\/ucp\/agent\.json$/, ''), charts: charts.CHARTS, kinds: charts.CHART_KINDS }));
   // the gauges: websites count the agents that read them, and the proven ones make the agent weather (node/gauge.mjs)

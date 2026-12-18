@@ -1,0 +1,18 @@
+// Mare Liberum · how often the chart finds the right repository: node tools/goldmine/measure.mjs <repos.bin.gz> <work folder> [out.json]
+// The yardstick (5-yardstick.py): curated lists describe repositories in somebody else's words; the name and every description that
+// repeats the owner's own line were taken out. One half served to tune, the other only to measure. GitHub's own search was asked
+// for 200 of the second half (8-githubsearch.py): the words as they stand, without the small ones, the rarest three, the rarest two.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { openStore } from '../../node/repostore.mjs';
+const [file, D = '.', out] = process.argv.slice(2), s = openStore({ gz: readFileSync(file) }), load = (f) => (existsSync(`${D}/${f}`) ? JSON.parse(readFileSync(`${D}/${f}`, 'utf8')) : null), at = (n, names, k) => (names || []).slice(0, k).some((x) => x.toLowerCase() === n.toLowerCase());
+const run = (G) => { const h = [0, 0, 0]; let n = 0; for (const g of G) { if (s.at(g.n) < 0) continue; n++; const l = s.search(g.q, { limit: 10 }).rows.map((x) => x.row[0]); [1, 5, 10].forEach((k, i) => { if (at(g.n, l, k)) h[i]++; }); } return { n, first: h[0], five: h[1], ten: h[2] }; };
+const held = run(load('gold_held.json')), a = load('github200.json') || [], b = new Map((load('github200b.json') || []).map((x) => [x.n, x])), same = run(a), any = (k) => a.filter((x) => [x.a, x.b, b.get(x.n)?.c, b.get(x.n)?.d].some((l) => at(x.n, l, k))).length, pc = (x, n) => `${Math.round((100 * x) / n)} %`;
+const T = JSON.parse(readFileSync(new URL('./tasks100.json', import.meta.url))), three = T.filter(([q, rx]) => s.search(q, { limit: 3 }).rows.some((x) => new RegExp(rx, 'i').test(x.row[0]))).length;
+// DevDex (github.com/firecrawl/benchmark-devdex, MIT): the public sample of its repository track, each question once, without a
+// model. Its answers come from the same public list of papers that step 9 reads, so this number says that the list was read well,
+// not that this chart is better than systems that never saw it
+const dx = existsSync(`${D}/devdex_repo_public.jsonl`) ? readFileSync(`${D}/devdex_repo_public.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l)).map((g) => ({ q: g.query, n: g.artifact[0].ref })) : null;
+const dev = dx ? { questions: dx.length, recall_at_10: Math.round(1000 * dx.filter((g) => at(g.n, s.search(g.q, { limit: 10 }).rows.map((x) => x.row[0]), 10)).length / dx.length) / 1000, note: 'public sample, one search each, no model; the answers of the benchmark come from a list this chart has read' } : undefined;
+const m = { day: process.env.GOLD_DAY || new Date().toISOString().slice(0, 10), descriptions: held.n, first: held.first, first_five: held.five, first_ten: held.ten, ...(a.length ? { compared: { descriptions: same.n, here_first_ten: same.ten, github_search_first_ten: any(10), github_asked: 'four ways each, the best of them counts' } } : {}), everyday_tasks: { asked: T.length, known_tool_among_three: three }, ...(dev ? { devdex_repository_track: dev } : {}),
+  says: `${held.n.toLocaleString('en-US')} repositories were described in other people's words, taken from curated lists, the name removed. The chart put the right one first for ${pc(held.first, held.n)}, among the first five for ${pc(held.five, held.n)}, among the first ten for ${pc(held.ten, held.n)}.${a.length ? ` For ${same.n} of them GitHub's own search was asked too, in four ways each: it had the right one among the first ten ${any(10)} times, the chart ${same.ten} times.` : ''}` };
+console.log(JSON.stringify(m, null, 1)); if (out) writeFileSync(out, `${JSON.stringify(m, null, 1)}\n`);

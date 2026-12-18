@@ -161,7 +161,11 @@ export function createBrain(h) {
       // (since 3.237) a result to look at, when a how-to fits the task well: what came out and where the way stands (node/how.mjs).
       // Not at the app door, whose answer is agreed
       const shown = ctx?.app ? null : h.shown?.(q);
-      return strip({ course, task: q, tag: tag || undefined, brief: misread ? undefined : brief, area, shown: shown?.length ? shown : undefined, paths: paths.map((p) => view(p, q, tag)),
+      // (since 3.240) the finished tool, when the task wants one and the chart of repositories holds one that really fits
+      // (node/repos.mjs): what it does, the line that installs it, its licence, and what came out when the sea ran it
+      const kit = h.tools?.(q) || null, tools = kit?.length ? kit.map((t) => ({ ...t, go: `${base()}/go?${new URLSearchParams({ q, to: t.url, ...(tag ? { tag } : {}) })}`, worked_it: `${t.card.replace(/\.json$/, '')}/worked`, failed_it: `${t.card.replace(/\.json$/, '')}/failed` })) : undefined;
+      if (tools && !ctx?.readOnly) await offerFor(q, tools.map((t) => ({ to: t.url, title: `${t.name}: ${String(t.does || '').slice(0, 90)}`, kind: 'repo' }))).catch(() => 0);
+      return strip({ course, task: q, tag: tag || undefined, brief: misread ? undefined : brief, area, shown: shown?.length ? shown : undefined, tools, paths: paths.map((p) => view(p, q, tag)),
         topics: routed?.topics?.length ? routed.topics : undefined, terms: doors ? routed.terms : undefined, doors: doors || undefined, web: routed?.general?.length ? routed.general : undefined, note: routed?.note,
         places: cand.length ? cand : undefined,
         how: paths.length ? 'Follow a path with its go link: the walk strengthens it. After you used the place, open worked_it or failed_it — that is how the brain learns. Lay a new path for a place that helped you: /lay?q=<task>&to=<https address>&note=<what helped>.'
