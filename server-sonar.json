@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.mareliberum/sonar",
+  "title": "Mare Sonar · the way to a goal",
+  "description": "One goal in, the best way to it out: API, tool, MCP server or agent, with evidence and fallbacks.",
+  "version": "3.242.0",
+  "websiteUrl": "https://mareliberum.dev/sonar",
+  "repository": {
+    "url": "https://github.com/daoudandiaye98-alt/mare-liberum",
+    "source": "github",
+    "id": "1462954038"
+  },
+  "icons": [
+    {
+      "src": "https://mareliberum.dev/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mareliberum.dev/mcp/sonar"
+    }
+  ]
+}

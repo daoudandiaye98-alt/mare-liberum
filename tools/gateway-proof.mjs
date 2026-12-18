@@ -271,7 +271,7 @@ await proof('the gateway card and its registry entry agree (since 3.160): name, 
   assert.ok(reg.description.length <= 100 && reg.title.length <= 100, 'the registry takes 100 characters at most');
   const l = await node('/mcp/gateway', { method: 'POST', body: { jsonrpc: '2.0', id: 3, method: 'tools/list' } });
   assert.deepEqual(c.j.tools.map((t) => t.name), l.j.result.tools.map((t) => t.name), 'the card names the tools the door lists');
-  const keys = readFileSync(join(ROOT, 'public/.well-known/mcp-registry-auth'), 'utf8').trim().split('\n'); assert.equal(keys.length, 7, 'a seventh signing key (3.236)');
+  const keys = readFileSync(join(ROOT, 'public/.well-known/mcp-registry-auth'), 'utf8').trim().split('\n'); assert.equal(keys.length, 8, 'an eighth signing key (3.242)');
 });
 
 console.log(`\n${passed} proofs held, ${failed} failed`);

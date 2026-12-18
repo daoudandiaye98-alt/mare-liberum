@@ -240,7 +240,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an MCP door counted as a page too', CORE, 'if (!MCP_DOOR(path) && !immune.hostile(door)) assistUsed', 'if (!immune.hostile(door)) assistUsed'],
     ['a probe for secrets counted as a use', CORE, 'if (!MCP_DOOR(path) && !immune.hostile(door)) assistUsed', 'if (!MCP_DOOR(path)) assistUsed'],
     ['the pages forgotten', CORE, ' assistUsed(useOfPath(path));', ' {}'],
-    ['the gateway forgotten', CORE, `      ${USED}      for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(`, "      for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind("],
+    ['the gateway forgotten', CORE, `      ${USED}      for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: GATEWAY.door`, "      for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: GATEWAY.door"],
     ['the event stream forgotten', CORE, `      ${USED}      if (working) workMcp(sea, list`, '      if (working) workMcp(sea, list'],
     ['the private harbour forgotten', CORE, `        ${USED}        const hctx`, '        const hctx'],
     ['the MCP doors forgotten', CORE, `      ${USED}      // (since 3.161) /mcp and`, '      // (since 3.161) /mcp and'],
