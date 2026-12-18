@@ -51,6 +51,8 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     },
     // (since 3.243) where this request says it comes from, held for the length of the request; a signpost read before a first call
     arrive(src) { here.enterWith({ src }); }, touch(key, via) { if (!key || !via) return; roll(); if (came.size < ADOPTION.names && !came.has(key)) came.set(key, via); }, cameBy(key) { roll(); return came.get(key) || null; },
+    // whether this caller brought a task today
+    asked(key) { roll(); return who.has(key); },
     // its question was answered with something to go on: once a session
     answered(key = als.getStore()) { roll(); const w = key ? who.get(key) : null; if (w?.src && !w.ans) { w.ans = true; each(w, 'answered'); } },
     backBy(f) { back = f; },
