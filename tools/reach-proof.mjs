@@ -279,7 +279,10 @@ await proof('.cursor-plugin/marketplace.json lists the same plugin folders; each
     assert.ok(!p.source.includes('..') && !p.source.startsWith('/'), 'relative, inside the repository');
     const pj = js(join(p.source, '.cursor-plugin/plugin.json'));
     assert.equal(pj.name, p.name); assert.match(pj.name, /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/);
-    assert.ok(pj.author?.name); assert.ok(existsSync(join(ROOT, p.source, pj.logo)), 'the logo is in the plugin');
+    assert.ok(pj.author?.name); if (pj.logo) assert.ok(existsSync(join(ROOT, p.source, pj.logo)), 'the logo is in the plugin');
+    // Claude's directory refuses a plugin whose text names its icon or any other picture (18 December 2026): in the plugin sent there
+    // the icon lies where the directory looks for it, and no file names a picture or a font
+    if (p.name === 'mare-liberum') for (const f of ['.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', '.mcp.json', 'mcp.json', 'README.md', 'skills/mare-liberum/SKILL.md']) assert.doesNotMatch(rd(join(p.source, f)), /\.(?:png|jpe?g|svg|gif|webp|ico|woff2?|ttf|otf)\b|\bassets\//i, f);
     assert.deepEqual(js(join(p.source, 'mcp.json')), { mcpServers: { [p.name]: { url: WIRES[p.name]?.url } } }, 'one plugin folder, one server');
     assert.ok(MARKET.plugins.some((m) => m.source === `./${p.source}` && m.name === p.name), 'the same folder as the Claude plugin');
   }
