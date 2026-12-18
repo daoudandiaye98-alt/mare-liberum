@@ -1,6 +1,6 @@
 // Mare Liberum · the doors of the open web search (since 3.243): which request wants which shape, and the answer in it. The search itself is
 // node/websearch.mjs. A key some client insists on sending is accepted and ignored: never read, logged, kept or sent on.
-import { WEB, WEB_NOTE, WEB_TOOLS, webMcp, asSearx, asTavily, asFirecrawl, asSerper, asBrave, asJina, asText } from './websearch.mjs';
+import { WEB, WEB_NOTE, CATEGORIES, ENGINES, WEB_TOOLS, webMcp, asSearx, asTavily, asFirecrawl, asSerper, asBrave, asJina, asText } from './websearch.mjs';
 import { esc } from './pages.mjs';
 const CORS = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'x-search-ms, x-search-cache, retry-after' };
 
@@ -46,4 +46,6 @@ export async function webAnswer(ask, o) {
 }
 // the engines, openly: who answers, how fast, within which limits
 export const webStatus = async (web, base) => ({ what: 'Open web search for agents: one question, the open search interfaces side by side, one list. No key, no account.', use: { searxng: `${base}/search?q={question}&format=json`, firecrawl: `POST ${base}/v2/search {"query"}`, tavily: `POST ${base}/search {"query"}`, jina: `${base}/s/{question}`, mcp: `${base}${WEB.mcp}`, how: `${base}/sonar/plug` }, engines: web.engines(), today: await web.stats(), limits: { a_minute: WEB.perMin, a_day: WEB.perDay, for: 'one network' }, kept: 'no question and no caller; results stay in memory for some minutes under a checksum', note: WEB_NOTE });
+// what programs ask a SearXNG about itself: /config, /healthz and /autocompleter
+export const webConfig = (web, base, version) => ({ autocomplete: '', brand: { DOCS_URL: `${base}/sonar/plug`, GIT_URL: 'https://github.com/daoudandiaye98-alt/mare-liberum' }, categories: [...CATEGORIES], default_doi_resolver: 'oadoi.org', default_locale: '', default_theme: 'simple', doi_resolvers: ['oadoi.org'], engines: web.engines().map((e) => ({ name: e.id, categories: e.always ? ['general'] : ENGINES.find((x) => x.id === e.id)?.cats || [], enabled: true, language_support: true, languages: [], paging: false, safesearch: false, shortcut: e.id.slice(0, 3), time_range_support: true, timeout: WEB.slowMs / 1000 })), instance_name: 'Mare Liberum', limiter: { enabled: true, 'botdetection.ip_limit.link_token': false }, locales: { en: 'English', de: 'Deutsch' }, plugins: [], public_instance: true, safe_search: 0, version: `mare-liberum ${version}`, note: 'Not a SearXNG: an open search of its own that speaks its API.' });
 export { WEB, WEB_TOOLS, webMcp };

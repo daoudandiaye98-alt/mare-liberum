@@ -12,8 +12,8 @@ const kept = new Map(); export const plugFile = (name) => { if (!PLUG_FILES[name
 const host = (b) => new URL(b).host;
 // [id, title, group, what it does, code, note]
 export const plugs = (b) => [
-  ['openclaw', 'OpenClaw', 'search', 'its SearXNG search provider', `openclaw config set tools.web.search.provider searxng\nexport SEARXNG_BASE_URL=${b}`, 'or plugins.entries.searxng.config.webSearch.baseUrl in the config'],
-  ['hermes', 'Hermes Agent', 'search', 'search, and page reading through its Firecrawl backend', `SEARXNG_URL=${b}\nFIRECRAWL_API_URL=${b}`, 'in ~/.hermes/.env, with web.search_backend: "searxng" in its config'],
+  ['openclaw', 'OpenClaw', 'search', 'its SearXNG search provider', `openclaw plugins install @openclaw/searxng-plugin\nopenclaw config set plugins.entries.searxng.config.webSearch.baseUrl ${b}\nopenclaw config set tools.web.search.provider searxng`, 'ran; or SEARXNG_BASE_URL in the environment'],
+  ['hermes', 'Hermes Agent', 'search', 'search, and page reading through its Firecrawl backend', `SEARXNG_URL=${b}\nFIRECRAWL_API_URL=${b}`, 'ran; both lines go into ~/.hermes/.env, with web.search_backend: "searxng" and web.extract_backend: "firecrawl" in its config'],
   ['open-webui', 'Open WebUI', 'search', 'its web search', `ENABLE_WEB_SEARCH=True\nWEB_SEARCH_ENGINE=searxng\nSEARXNG_QUERY_URL="${b}/search?q=<query>"`, 'or Admin Panel › Settings › Web Search: engine searxng, the same address'],
   ['librechat', 'LibreChat', 'search', 'search and page reading', `SEARXNG_INSTANCE_URL=${b}\nFIRECRAWL_API_URL=${b}\nFIRECRAWL_API_KEY=none`, 'in .env; in librechat.yaml webSearch.searchProvider: "searxng", scraperProvider: "firecrawl"'],
   ['vane', 'Vane (formerly Perplexica)', 'search', 'its search backend', `SEARXNG_API_URL=${b}`, 'or search.searxngURL in data/config.json'],
@@ -21,6 +21,7 @@ export const plugs = (b) => [
   ['gpt-researcher', 'GPT Researcher', 'search', 'its retriever', `RETRIEVER=searx\nSEARX_URL=${b}`, 'ran'],
   ['litellm', 'LiteLLM', 'search', 'the search tool of the SDK and the proxy', `SEARXNG_API_BASE=${b}\n# litellm.search(query="…", search_provider="searxng")`, 'ran'],
   ['langchain-searx', 'LangChain', 'search', 'the SearXNG wrapper', `from langchain_community.utilities import SearxSearchWrapper\nSearxSearchWrapper(searx_host="${b}").results("…", num_results=5)`, 'ran'],
+  ['mcp-searxng', 'mcp-searxng (MCP bridge)', 'search', 'the MCP server many clients already have for a SearXNG', `SEARXNG_URL=${b}`, 'ran'],
   ['searxng', 'Your own SearXNG', 'search', 'the sea as one more engine beside the others', `engines:\n  - name: mare liberum\n    engine: json_engine\n    shortcut: mare\n    categories: [general]\n    search_url: ${b}/search?q={query}&format=json&pageno={pageno}\n    paging: true\n    results_query: results\n    url_query: url\n    title_query: title\n    content_query: content`, 'in settings.yml'],
   ['tavily', 'Tavily client', 'client', 'search and extract', `from tavily import TavilyClient\nTavilyClient(api_key="none", api_base_url="${b}").search("…")`, 'ran'],
   ['firecrawl', 'Firecrawl client', 'client', 'search and scrape', `from firecrawl import Firecrawl\nFirecrawl(api_key="none", api_url="${b}").search("…", limit=5)`, 'ran'],

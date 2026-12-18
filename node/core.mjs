@@ -21,7 +21,7 @@ import { sonarAnswer } from './sonardoor.mjs';
 import { createWebSearch, asText } from './websearch.mjs';
 import { createOpener } from './sonaropen.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
-import { WEB, WEB_TOOLS, webAsk, webAnswer, webMcp, webStatus, createPace } from './webdoor.mjs';
+import { WEB, WEB_TOOLS, webAsk, webAnswer, webMcp, webStatus, createPace, webConfig } from './webdoor.mjs';
 import { pearlPage } from './pearl-ui.mjs';
 import { embeddingStore } from './kraftwerk.mjs';
 import { loadWallet } from './payout.mjs';
@@ -3336,7 +3336,7 @@ async function handleMd(req, db, cfg = {}) {
 }
 // every door that speaks MCP (the app, lean and gateway doors, the aliases, the event stream and a private harbour's own)
 // (since 3.243) the paths a request for the open web search can come to; which of them it is, its shape decides (node/webdoor.mjs webAsk)
-const WEB_PATH = /^\/(?:search(?:\/engines(?:\.json)?)?|searx(?:\/search)?|v[12]\/search|res\/v1\/(?:web|news)\/search|s(?:\/.*)?|extract|mcp\/search(?:\/server-card\.json)?)?$/;
+const WEB_PATH = /^\/(?:search(?:\/engines(?:\.json)?)?|searx(?:\/search)?|v[12]\/search|res\/v1\/(?:web|news)\/search|s(?:\/.*)?|extract|config|autocompleter|mcp\/search(?:\/server-card\.json)?)?$/;
 const MCP_DOOR = (p) => p === '/mcp' || p === '/mcp/app' || p === '/mcp/lean' || p === GATEWAY.door || p === SONAR.door || p === WEB.mcp || MCP_ALIASES.has(p) || SSE_OPEN.has(p) || SSE_POST.has(p) || /^\/(harbour|h\/[^/]+)\/mcp$/.test(p);
 async function handleOne(req, db, cfg = {}) {
   const url = new URL(req.url);
@@ -3497,6 +3497,8 @@ async function handleOne(req, db, cfg = {}) {
       const sn = sonarOf(db, cfg, base), who1 = { net: workNet(ip), own: !!(ctx.own || ctx.house) };
       const readOne = async (u, question) => { try { const r = await sea.read({ url: u, ...(question ? { q: question } : {}) }, ctx); return r.blocked || r.error || !r.markdown ? { error: true, text: r.note || r.error || 'the page gave nothing to read' } : { title: r.title, text: r.markdown }; } catch (e) { return { error: true, text: e instanceof SeaError ? e.message : 'the page could not be read' }; } };
       if (path === '/search/engines' || path === '/search/engines.json') return json(await webStatus(sn.web, base), 200, { 'cache-control': 'public, max-age=30', ...CORS });
+      if (path === '/config' && req.method === 'GET') return json(webConfig(sn.web, base, VERSION), 200, { 'cache-control': 'public, max-age=3600', ...CORS });
+      if (path === '/autocompleter' && req.method === 'GET') return json([url.searchParams.get('q') || '', []], 200, { 'cache-control': 'public, max-age=3600', ...CORS });
       if (path === `${WEB.mcp}/server-card.json`) return json(webServerCard(base), 200, { ...cached, ...CORS });
       if (path === WEB.mcp) {
         if (req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}/sonar/plug`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
@@ -5601,7 +5603,7 @@ async function handleOne(req, db, cfg = {}) {
     // the brain as a search engine: a browser or a tool that reads this sends the words to /brain, and every address in
     // the answer leads through the sea (/via/)
     if (path === '/.well-known/opensearch.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">\n<ShortName>Mare Liberum</ShortName>\n<Description>Ask the sea first: the doors and pathways that worked for agents with your task, each address a /via/ address.</Description>\n<InputEncoding>UTF-8</InputEncoding>\n<Url type="application/json" template="${esc(base)}/brain?q={searchTerms}&amp;via=opensearch"/>\n<Url type="text/html" template="${esc(base)}/brain?q={searchTerms}&amp;via=opensearch"/>\n</OpenSearchDescription>\n`, { headers: { 'content-type': 'text/xml; charset=utf-8', 'cache-control': 'public, max-age=86400', ...CORS } });
-    if (path === '/opensearch.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/"><ShortName>Mare Liberum</ShortName><Description>Websites for a task, as agents need them: each with its own search link and whether AI agents may read it.</Description><InputEncoding>UTF-8</InputEncoding><Url type="text/html" template="${esc(base)}/find?q={searchTerms}"/><Url type="application/json" template="${esc(base)}/find.json?q={searchTerms}"/><Url type="text/html" rel="related" template="${esc(base)}/brain?q={searchTerms}"/></OpenSearchDescription>`, { headers: { 'content-type': 'application/opensearchdescription+xml; charset=utf-8', 'cache-control': 'public, max-age=86400', ...CORS } });
+    if (path === '/opensearch.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/"><ShortName>Mare Liberum</ShortName><Description>One goal in, the fact from its source, the open web and the way for an agent out. No account, no tracking.</Description><InputEncoding>UTF-8</InputEncoding><Url type="text/html" template="${esc(base)}/sonar?goal={searchTerms}"/><Url type="application/rss+xml" template="${esc(base)}/search?q={searchTerms}&amp;format=rss"/><Url type="text/html" rel="related" template="${esc(base)}/find?q={searchTerms}"/><Url type="application/json" template="${esc(base)}/find.json?q={searchTerms}"/><Url type="text/html" rel="related" template="${esc(base)}/brain?q={searchTerms}"/></OpenSearchDescription>`, { headers: { 'content-type': 'application/opensearchdescription+xml; charset=utf-8', 'cache-control': 'public, max-age=86400', ...CORS } });
     // the check: how AI agents see a website; crawlers only get what was already read, so no crawler makes the sea knock on other doors
     const cb = /^\/check\/([^/]{3,100})\/badge\.svg$/.exec(path);
     if (cb) {
