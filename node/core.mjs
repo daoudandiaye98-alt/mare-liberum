@@ -669,7 +669,9 @@ function sonarOf(db, cfg, base) {
   s = { base, cfg };
   const sea = seaOf(db, cfg, base), self = { ip: '127.0.0.1', own: true, readOnly: true, uncounted: true }, peers = createPeers({ base, kv, fixed: String(cfg.sonarPeers ?? process.env.MARE_SONAR_PEERS ?? '').split(',').map((x) => x.trim()).filter(Boolean), fetch: cfg.sonarFetch, log: (tag, m) => console.error(tag, m) });
   const sonar = createSonar({ base, version: VERSION, kv, peers, attest: attestOf, seen: (id) => s.cfg.receipts?.seen?.(id) || null, live: () => kv.get('door:live'),
-    think: (q) => sea.think({ q, post: 'no' }, self),
+    // the organs of the brain side by side instead of one after the other: the doors (from memory), the tools (from memory) and the pathways,
+    // which wait on the store and have half a second; sea.think looks at more and takes longer
+    think: async (q) => { let t; const paths = Promise.race([sea.findPaths(q, 8), new Promise((r) => { t = setTimeout(() => r([]), 500); t.unref?.(); })]).catch(() => []), [r, p] = await Promise.all([sea.route({ q, limit: 6 }, self).catch(() => ({})), paths]); clearTimeout(t); return { topics: r.topics, language: r.language, doors: r.doors, web: r.general, paths: p, tools: s.cfg.repos?.toolsFor?.(q, { base }) || undefined }; },
     index: async (words, kinds) => (await Promise.all(kinds.slice(0, 3).map((kind) => search(db, { query: { text: words, filter: { kind } }, pageSize: 6, federation: 'none' }, base).then((r) => r.results || []).catch(() => [])))).flat(),
     prove: async (goal, ctx) => { const r = s.cfg.receipts; return r && (ctx.own || r.allow(ctx.net)) ? (await r.make(goal, { tries: 3 })).receipt || null : null; },
     report: async (src, id, ok, ctx) => { const c = { ip: ctx.ip, readOnly: false }; if (src === 'door' && id !== 'sea-receipt') return !!(await sea.doorRate(id, ok, {}, c))?.thanks; if (src === 'path') return !!(await sea.rate(id, { worked: ok ? '1' : '0' }, c)); if (src === 'tool') return !!s.cfg.repos?.note(id, ok, ctx.net)?.counted; return false; } });
