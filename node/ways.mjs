@@ -11,7 +11,7 @@ import { page, esc } from './pages.mjs';
 import { DOORS, SEA_EXACT, TOPICS } from './doors.mjs';
 import { mayHand } from './sonaropen.mjs';
 
-export const WAYS = Object.freeze({ path: '/ways', kv: 'ways:state', everyS: 240, sample: 700, keepS: 400 * 86_400 });
+export const WAYS = Object.freeze({ path: '/ways', kv: 'ways:state:2', everyS: 240, firstS: 20, sample: 700, keepS: 400 * 86_400 });
 // need: [slug, the need as a title, a goal that asks for it, what comes back, two more goals of the same kind]
 const N = (slug, title, goal, gives, more) => ({ kind: 'need', slug, title, goal, gives, more });
 export const NEEDS = [
@@ -68,7 +68,8 @@ export function createWays(h) {
   }
   const api = {
     state, look, async turn() { if (busy) return null; busy = true; try { const s = await state(), next = all().sort((a, b) => String(s[a.slug]?.at || '').localeCompare(String(s[b.slug]?.at || '')))[0]; return next ? { slug: next.slug, ...(await look(next)) } : null; } finally { busy = false; } },
-    start() { if (timer) return; timer = setInterval(() => { api.turn().catch((e) => h.log?.('mare_ways', e?.message)); }, WAYS.everyS * 1000); timer.unref?.(); }, stop() { clearInterval(timer); timer = null; },
+    // each way is opened once soon after a node first starts, then in turn all day
+    start() { if (timer) return; const next = () => { timer = setTimeout(async () => { await api.turn().catch((e) => h.log?.('mare_ways', e?.message)); if (timer) next(); }, (all().some((w) => !S?.[w.slug]) ? WAYS.firstS : WAYS.everyS) * 1000); timer.unref?.(); }; next(); }, stop() { clearTimeout(timer); timer = null; },
     async view(slug, base) {
       const w = wayOf(slug); if (!w) return null; const s = (await state())[slug] || null, opened = s ? { times: s.tried, held: s.held, last: s.at, last_held: s.good, ms: s.ms, ...(s.ok ? {} : { why: s.why }) } : { times: 0, held: 0 };
       if (w.kind === 'need') return { slug, kind: 'need', title: w.title, gives: w.gives, goal: w.goal, ask: `${base}/api/v1/sonar?goal=${E(w.goal).replace(/%20/g, '+')}&open=1&fmt=compact&from=way`, source: s?.step ? { name: s.step.name, at: s.step.to, run: s.step.run, why: s.step.why } : undefined, answer: s?.text ? { at: s.good, from: s.from, text: s.text } : undefined, opened, also: w.more, page: `${base}${WAYS.path}/${slug}` };

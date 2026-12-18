@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 globalThis.fetch = async (u) => { throw new Error(`no network in this proof: ${String(u?.url ?? u).slice(0, 80)}`); };
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), BASE = 'https://mare-node.com', HOST = 'mare-node.com';
 const { WAYS, NEEDS, APIS, createWays, waysPaths, waysCatalog, wayApi, exampleOf } = await import('../node/ways.mjs'), { ECHO, SURFACES, createEcho, createRegistryKey, sourceOf, surfaceOf, reachFunnel, REGISTRY_ENTRIES } = await import('../node/echo.mjs'), { createAdoption, watchOutcomes } = await import('../node/adoption.mjs'), { FOLLOW, createFollowers, reportOf } = await import('../node/follower.mjs'), { mayHand } = await import('../node/sonaropen.mjs');
-const { handle, VERSION } = await import('../node/core.mjs'), { createMem } = await import('../node/mem.mjs');
+const { handle, VERSION, waysNow } = await import('../node/core.mjs'), { createMem } = await import('../node/mem.mjs');
 let passed = 0, failed = 0; const proof = async (name, f) => { try { await f(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
 const memKv = () => { const m = new Map(); return { m, get: async (k) => (m.has(k) ? structuredClone(m.get(k)) : null), set: async (k, v) => { m.set(k, structuredClone(v)); }, del: async (k) => { m.delete(k); } }; };
 const GONE = []; process.on('exit', () => { for (const d of GONE) rmSync(d, { recursive: true, force: true }); }); const dir = () => { const d = mkdtempSync(join(tmpdir(), 'mare-echo-')); GONE.push(d); return d; };
@@ -40,6 +40,11 @@ await proof('over HTTP: the list, a need, an interface, each as a page and as da
   const p = await node('/ways/cve-record', { accept: 'text/html' }); assert.match(p.t, /api\/v1\/sonar\?goal=CVE-2021-44228&amp;open=1&amp;fmt=compact&amp;from=way/); const a = await node('/ways/crossref', { accept: 'text/html' }); assert.equal(a.status, 200); assert.match(a.t, /api\.crossref\.org/); assert.equal((await node('/ways/nothing-like-it')).status, 404);
   const m = await node('/sitemaps/ways.xml'); assert.equal((m.t.match(/<loc>/g) || []).length, waysPaths().length); assert.match((await node('/sitemap.xml')).t, /sitemaps\/ways\.xml/); const { INDEX_LISTS } = await import('../node/core.mjs'); for (const w of waysPaths()) assert.ok(INDEX_LISTS().includes(w), w);
 });
+await proof('the node itself opens a need through its own sonar and an interface by its address: the answer stands on the page, with its source (3.245)', async () => {
+  const kv = memKv(), cfg = { base: BASE, kv, openMemoMs: 0, webFetch: async (u) => new Response(/registry\.npmjs\.org\/react\/latest/.test(String(u)) ? '{"name":"react","version":"19.9.9"}' : /crossref/.test(String(u)) ? '{"items":["a work"]}' : '{}', { headers: { 'content-type': 'application/json' } }) }, w = waysNow(DB, cfg, BASE);
+  const a = await w.look(NEEDS.find((x) => x.slug === 'latest-npm-package-version')); assert.equal(a.ok, true, JSON.stringify(a)); assert.match(a.text, /19\.9\.9/); assert.equal((await w.look(APIS.find((x) => x.slug === 'crossref'))).ok, true);
+  const p = await node('/ways/latest-npm-package-version', { accept: 'text/html', kv, cfg }); assert.match(p.t, /19\.9\.9/); assert.match(p.t, /registry\.npmjs\.org/); assert.match(p.t, /Opened here once, and it answered/);
+});
 await proof('each need is a small API description, all of them one catalogue with two to five questions each, and the catalogue of the sea names it', async () => {
   const c = (await node('/ways/ai-catalog.json')).j; assert.equal(c.entries.length, NEEDS.length); for (const e of c.entries) { assert.equal(e.type, 'application/openapi+json'); assert.ok(e.representativeQueries.length >= 2 && e.representativeQueries.length <= 5, e.identifier); assert.match(e.identifier, /^urn:air:mare-node\.com:way:/); }
   const o = (await node('/ways/exchange-rate.openapi.json')).j; assert.equal(o.openapi, '3.1.0'); assert.equal(o.servers[0].url, BASE); const g = o.paths['/api/v1/sonar'].get; assert.equal(g.operationId, 'exchangeRate'); assert.equal(g.parameters[0].required, true); assert.equal(new Set(NEEDS.map((w) => wayApi(BASE, w).paths['/api/v1/sonar'].get.operationId)).size, NEEDS.length);
@@ -60,7 +65,7 @@ function world(o = {}) {
 }
 const registry = (at, seen = []) => (url, q) => { if (/\/v0\/servers/.test(url)) return { status: 200, j: { servers: Object.entries(at).map(([name, version]) => ({ server: { name, version } })) } }; if (/auth\/http/.test(url)) { seen.push(['auth', q.body]); return { status: 200, j: { registry_token: 'tok' } }; } if (/\/v0\/publish/.test(url)) { seen.push(['publish', q]); at[q.body.name] = q.body.version; return { status: 200, j: {} }; } return null; };
 await proof('an entry older than the node is published anew, only that one, signed with the node\'s own key over the time; the next look finds it', async () => {
-  const at = { 'com.mare-node/sea': '0.0.1', 'com.mare-node/sonar': VERSION }, seen = [], w = world({ net: registry(at, seen) }), p = w.place('mcp-registry'), r = await w.e.look(p); assert.equal(r.state, 'stale'); assert.match(r.repair, /com\.mare-node\/sea/); assert.deepEqual(seen.map((x) => x[0]), ['auth', 'publish']);
+  const at = { 'com.mare-node/sea': '0.0.1', 'com.mare-node/sonar': VERSION }, seen = [], w = world({ net: registry(at, seen) }), p = w.place('mcp-registry'), r = await w.e.look(p); assert.equal(r.state, 'found'); assert.match(r.repair, /com\.mare-node\/sea/); assert.deepEqual(seen.map((x) => x[0]), ['auth', 'publish']);
   const { domain, timestamp, signed_timestamp } = seen[0][1]; assert.equal(domain, HOST); assert.match(timestamp, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/); const raw = Buffer.from(w.key.line.split('p=')[1], 'base64'), pub = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: raw.toString('base64url') }, format: 'jwk' }); assert.ok(edVerify(null, Buffer.from(timestamp), pub, Buffer.from(signed_timestamp, 'hex')));
   assert.equal(seen[1][1].headers.authorization, 'Bearer tok'); assert.equal(seen[1][1].body.version, VERSION); w.pass(ECHO.publishMs + 1000); assert.equal((await w.e.look(p)).state, 'found'); assert.equal(seen.length, 2, 'nothing sent when nothing is old'); assert.ok((await w.e.view()).did.some((x) => /repaired/.test(x.what)));
 });
@@ -142,6 +147,7 @@ if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
     ['a silent place loses its last answer', 'node/ways.mjs', ': was.text ? { text: was.text,', ': false ? { text: was.text,'],
+    ['a need asked and its ticket lost on the way', 'node/core.mjs', '(await sonar.resolve({ goal: g }, { own: true }))?.ticket || null', 'sonar.resolve({ goal: g }, { own: true })'],
     ['an interface whose owner keeps its answers', 'node/ways.mjs', " && mayHand({ protocol: 'http', endpoint: exampleOf(d) })", ''],
     ['a signature over something else', 'node/echo.mjs', 'signed_timestamp: h.key.sign(t)', 'signed_timestamp: h.key.sign(h.host)'],
     ['published without its public half in the open', 'node/echo.mjs', 'if (!line?.text?.includes(h.key.line)) return', 'if (false) return'],
