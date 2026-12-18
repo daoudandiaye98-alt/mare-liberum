@@ -1739,6 +1739,10 @@ GET ${esc(base)}/read?url=https://example.com/page&amp;format=json</pre>
 </main></body></html>`;
 }
 const PER_MAP = 40000;
+// (since 3.246) /sitemap.xml names, of the entry pages, the strongest ones only (/sitemaps/entries.xml, node/mem.mjs bestIx): a
+// search engine gives a site so many visits, and 240,000 entry pages used them up before it came to the pages that answer
+// something. Every entry keeps its page, its place at /index and its numbered map, all of them named by /sitemap-all.xml
+export const SEARCHMAP = { most: 10000, name: 'entries', all: '/sitemap-all.xml' };
 // once a day the sea tells the search engines (IndexNow: Bing, Yandex, Seznam, Naver …) what is new or changed:
 // the front pages, the agent pages, every brain topic, a rotating eighth of the top-site checks and one rotating chunk of entry pages
 // frequent phrasings of each kind of work, each with its own brief page
@@ -1881,7 +1885,7 @@ async function sitemap(db, base, n, kv) {
   if (n === 'buy') return (await Promise.all(NEEDS.map(async (need) => { const slug = slugOf(need), [snap, hist] = kv ? await Promise.all([kv.get(`tide:${slug}`).catch(() => null), kv.get(`hist:${slug}`).catch(() => null)]) : [];
     if (snap && Number.isFinite(snap.offers) && snap.offers < 3) return '';
     return x(`${base}/buy/${slug}`, 'daily', buyMoved(hist)); }))).join('');
-  const { ids, days } = await db('mare_pages', { offset: Number(n) * PER_MAP, limit: PER_MAP, days: true });
+  const { ids, days } = n === SEARCHMAP.name ? await db('mare_pages_best', { limit: SEARCHMAP.most, days: true }) : await db('mare_pages', { offset: Number(n) * PER_MAP, limit: PER_MAP, days: true });
   return ids.map((id, i) => x(`${base}${pathOf(id)}`, null, days?.[i])).join('');
 }
 
@@ -3730,16 +3734,16 @@ async function handleOne(req, db, cfg = {}) {
         return new Response(shardSitemap(rows, base), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300' } });
       }
     }
-    if (path === '/sitemap.xml') {
+    if (path === '/sitemap.xml' || path === SEARCHMAP.all) {
       // the hubs first (node/hubs.mjs): they change every day, so their map does too
       // (since 3.112) after the price records, the shards of the readings (node/readings.mjs), each dated by its newest day
       const rc = (await sea.readingsCount?.().catch(() => null)) || { shards: 0 }, readMaps = Array.from({ length: rc.shards || 0 }, (_, i) => `read-${String(i + 1).padStart(4, '0')}`), readDay = {};
       for (const m of readMaps) { const rows = (await sea.readingShard?.(Number(m.slice(5))).catch(() => null)) || []; let d = ''; for (const x of rows) if (String(x[3]) > d) d = String(x[3]); if (d) readDay[m] = d; }
-      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', 'ways', ...(cfg.repos?.on ? ['repos'] : []), 'seen', ...readMaps, 'days', 'site', 'briefs-i18n', 'buy', 'brain', 'law', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i))];
+      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', 'ways', ...(cfg.repos?.on ? ['repos'] : []), 'seen', ...readMaps, 'days', 'site', 'briefs-i18n', 'buy', 'brain', 'law', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...(count > SEARCHMAP.most && path !== SEARCHMAP.all ? [SEARCHMAP.name] : Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i)))];
       // the hubs' map is dated by the newest day a hub changed (node/tidings.mjs), the price records' map by the day of the newest
       // record open to search engines (node/seen.mjs), the entry maps by the build
       const seenDay = recordsDay(await (sea.seenIndexed || sea.seenRecent)?.().catch(() => []));
-      const day = await builtDay(db), today = new Date().toISOString().slice(0, 10), hubDay = hubsDay(today, await tidingsOf(cfg).lastmods().catch(() => ({}))), dated = (m) => (m === 'hubs' ? hubDay : m === 'seen' ? seenDay : readDay[m] ? readDay[m] : day && /^\d+$/.test(m) ? day : null);
+      const day = await builtDay(db), today = new Date().toISOString().slice(0, 10), hubDay = hubsDay(today, await tidingsOf(cfg).lastmods().catch(() => ({}))), dated = (m) => (m === 'hubs' ? hubDay : m === 'seen' ? seenDay : readDay[m] ? readDay[m] : day && (m === SEARCHMAP.name || /^\d+$/.test(m)) ? day : null);
       return new Response(`<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${maps.map((m) => `<sitemap><loc>${esc(`${base}/sitemaps/${m}.xml`)}</loc>${dated(m) ? `<lastmod>${dated(m)}</lastmod>` : ''}</sitemap>`).join('')}</sitemapindex>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
     }
     // (since 3.240) the functions of the chart of repositories and the cards of what was run here (node/repos.mjs)
@@ -3749,7 +3753,7 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.101) beside the records the weekend balance, while its page says it may be indexed (node/bfcm.mjs bfcmIndexedPaths)
     if (path === '/sitemaps/seen.xml') return new Response(recordsSitemap((await (sea.seenIndexed || sea.seenRecent)?.().catch(() => [])) || [], base, await bfcmIndexedOf(sea, cfg)), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=900' } });
     if (path === '/sitemaps/hubs.xml') return new Response(hubSitemap(base, undefined, await tidingsOf(cfg).lastmods().catch(() => ({}))), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
-    const sm = /^\/sitemaps\/(site|briefs-i18n|buy|\d{1,3})\.xml$/.exec(path);
+    const sm = /^\/sitemaps\/(site|briefs-i18n|buy|entries|\d{1,3})\.xml$/.exec(path);
     const ssm = /^\/sitemaps\/sites-(live|\d{1,3})\.xml$/.exec(path);
     if (ssm) { const ds = await sea.atlasListDated(ssm[1]).catch(() => []); return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${ds.slice(0, 45000).map(([d, day]) => `<url><loc>${esc(`${base}/site/${d}`)}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}<changefreq>weekly</changefreq></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } }); }
     if (path === '/sitemaps/works.xml') { let ws = []; try { ws = (await sea.works({ limit: 60, base })).works || []; } catch { /* a node without a works store: an empty map */ } return new Response(worksSitemap(base, ws), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } }); }

@@ -24,7 +24,7 @@ export function hubPage({ n, entries, total, base }) {
 <body><main><p><a href="/">Mare Liberum</a> › <a href="/open">open</a> › <a href="${INDEXHUB.path}">the open index</a></p><h1>The open index, page ${n} of ${num(pages)}</h1>
 <p>Entries ${num(from)} to ${num(to)} of ${num(total)}: every agent, MCP server, paid API and store the sea holds has a page of its own, in the order of their names.</p>${nav}
 <ol start="${from}">${entries.map((e) => `<li><a href="${esc(entryPathOf(e.id))}">${esc(e.name)}</a> <small>${esc(KIND[e.kind] || e.kind)} · ${esc(String(e.id).split(':')[2] || '')}</small></li>`).join('')}</ol>${nav}
-<p><small>As data: <a href="/search">/search</a> · every page as Markdown: add .md · <a href="/sitemap.xml">sitemaps</a></small></p></main></body></html>`;
+<p><small>As data: <a href="/search">/search</a> · every page as Markdown: add .md · <a href="/sitemap-all.xml">sitemaps</a></small></p></main></body></html>`;
 }
 // the index of the index: every page by its number
 export function hubsPage({ total, base }) {
