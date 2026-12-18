@@ -3497,7 +3497,9 @@ async function handleOne(req, db, cfg = {}) {
   const att = req.method === 'GET' ? attentionOf(db, cfg).hook(path, who, ip) : null;
   // a node that stands alone keeps its own shelf of ready answers (the work a CDN did for it elsewhere); every caller is counted first
   const shelf = cfg.shelf && req.method === 'GET' ? cfg.shelf : null, ready = shelf?.take(req, path, who.kind);
-  if (ready?.fresh) { att?.(200); return ready.res; }
+  // (since 3.244) a first call that got its answer (node/adoption.mjs): the sonar and the web search say so themselves, when they found a way
+  const toldIt = (status) => { if (working && status === 200 && (path === '/a2a' || (WORK_PATH.test(path) && !/sonar$/.test(path)))) adoptionOf(db, cfg).answered(ctx.work); };
+  if (ready?.fresh) { att?.(200); toldIt(200); return ready.res; }
   const answer = async () => {
   try {
     // (since 3.242) the sonar: one goal in, the best way out (node/sonar.mjs), over HTTP, as a page and as one tool at /mcp/sonar
@@ -3571,7 +3573,7 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.161) a tool called at the gateway opens a working session like one at /mcp; the gateway issues session ids too
       const wk = working ? workOf(req, ip, list, true) : null;
       if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'gateway', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));
-      const out = []; for (const m of list) { const r = await adoptionOf(db, cfg).within(wk?.key, () => gw.mcp(m, { headers: req.headers, ip, own: !!ctx.own })); if (r) out.push(r); }
+      const out = []; for (const m of list) { const r = await adoptionOf(db, cfg).within(wk?.key, () => gw.mcp(m, { headers: req.headers, ip, own: !!ctx.own })); if (wk && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(wk.key); if (r) out.push(r); }
       const h = { 'cache-control': 'no-store', 'x-mare-gateway': GATEWAY.api };
       return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, h) : new Response(null, { status: 202, headers: { ...CORS, ...h } }), wk?.sid);
     }
@@ -6504,7 +6506,7 @@ async function handleOne(req, db, cfg = {}) {
       let tg = null; // the toll on the lean door's tool results (node/toll.mjs, since 3.37), once the call is known
       sessionsOf(db, cfg); // (since 4.3) the tool seat buys on credit through the same store of keys
       let caller = null; // (since 3.236) the caller of this request for the book of adoption, or null when it may not count
-      const rpc = (m) => adoptionOf(db, cfg).within(caller, () => (lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn)));
+      const rpc = async (m) => { const r = await adoptionOf(db, cfg).within(caller, () => (lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn))); if (caller && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(caller); return r; };
       const tallied = (m) => (lean ? tallyLean : tallyTool)(sea, m, app || ctx.own || ctx.readOnly);
       // a browser or a search crawler that opens the MCP address is shown the page that explains it; MCP clients (event stream, POST) see no change
       if (!app && req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}/mcp-server`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
@@ -6580,7 +6582,7 @@ async function handleOne(req, db, cfg = {}) {
     if (ctx.creditUsed) { tallyDrop(); res = withCredit(res, ctx.creditUsed); }
     // (since 3.103) every answer of the reader, the MCP doors and the check says what it cost and what it saved (node/shop.mjs)
     if (COSTED(path)) { try { res = await withCost(res, { req, base, ctx, sea, db, cfg }); } catch (e) { console.error('mare_cost', String(e?.message || e).slice(0, 120)); } }
-    att?.(res.status, ctx.listing);
+    att?.(res.status, ctx.listing); toldIt(res.status);
     if (waiting && res.status >= 300 && res.status < 400 && res.headers.has('location')) { const i = waits.indexOf(waiting); if (i >= 0) waits.splice(i, 1); }
     try { return await sendPage(res, path, door, counted); } catch (e) { console.error('mare_error', door, String(e?.message || 'failed')); return json({ error: { code: 'INTERNAL', message: 'the node hit an error, try again' } }, 500); }
   };
