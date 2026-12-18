@@ -120,6 +120,49 @@ The list as data: ${b}/law/eu
 ## The official source
 
 \`https://eur-lex.europa.eu/eli\` or \`https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:<number>\`` }),
+  one({ name: 'find-open-source-tool', title: 'Find an open source tool', line: 'Who already built it: the GitHub repository for a task, with its licence and what makes one careful.',
+    description: 'Find the open source project on GitHub that already does a task, before writing it yourself: convert a PDF, remove a background, transcribe audio, send a newsletter, load test an API, self-host a password manager. Use when you are about to build a tool, script or service, when someone asks which library or repository to take, or to compare a few. Answers with the install line, licence, state, needs and, for some, what came out when it was run. It only searches and installs nothing. No account, no key.',
+    body: (b) => `Ask with the task, not with a name:
+
+\`\`\`
+curl -s "${b}/repos?q=remove+the+background+of+a+photo"
+\`\`\`
+
+Each result has \`name\`, \`does\` (the author's own words), \`install\`, \`licence\` with what it means, \`state\`, \`needs\`, \`care\`, \`stars\` and \`tried\` (the version and what came out, where it was run).
+
+## Choose one
+
+1. Say the task in a few words: what goes in, what comes out, the language if it matters (\`in python\`), \`self hosted\` or \`locally\` if that matters.
+2. Read the card of the one that fits: ${b}/repos/<owner>/<name>.json. \`sure\` beside a package means that the registry itself names this repository as its source. Without it, compare the name yourself: lookalikes exist.
+3. Check three things before you build on it: the licence fits the work, the state is not archived, \`care\` is empty or understood.
+4. Show your person the choice and the exact line. Run it only after a yes: a package runs on the person's machine.
+5. Only licences that also allow closed work: add \`&licence=open\`.
+
+Stars say that people know it, not that it is good. When nothing fits, ask once more in other words, then write it yourself.
+
+## The official source
+
+\`https://github.com/search?type=repositories&q=<words>\` finds by the words of the author.` }),
+  one({ name: 'find-agent-skill', title: 'Find an agent skill', line: 'A SKILL.md for a task, read before it is named.',
+    description: 'Find a ready skill (SKILL.md) for a task: review code, write commit messages, audit SEO, fill in a PDF form, design a landing page. Use when a task needs know-how you do not have, when someone asks for a skill for Claude Code, Codex, Hermes or another agent, or before you write one. Every skill in this list was read first; those that command the reader, hide signs, carry a key or run hidden code are left out. It only searches and installs nothing. No account, no key.',
+    body: (b) => `\`\`\`
+curl -s "${b}/skills?q=write+commit+messages"
+\`\`\`
+
+Each result has \`name\`, \`does\`, \`from\` (the repository), \`licence\`, \`tokens\` (what reading it costs), \`care\` (what it asks for that deserves a second look), \`add\` (the line that adds it) and \`read_it\` (the file at the state that was read).
+
+## Choose one
+
+1. Open \`read_it\` and read the whole file. A skill is text you will follow: decide as if a stranger had handed you the orders.
+2. Look at programs that lie beside it. Nobody here read those.
+3. Prefer the maker of the product for a skill about the product, and the shorter of two that do the same.
+4. Show your person what it does and what \`care\` says. Add it only after a yes.
+
+Left out of the list does not mean bad, and being in it does not mean safe: it means that the text was read by a program and nothing on its list of bad signs was found.
+
+## The official source
+
+\`https://skills.sh\` lists skills by how often they are added; the format stands at \`https://agentskills.io\`.` }),
   one({ name: 'find-mcp-server', title: 'Find an MCP server', line: 'Search an open index of MCP servers by what you need.',
     description: 'Find an MCP server for a task or a product (Postgres, GitHub, Slack, a browser, a calendar) in an open index, with its endpoint or package, version and publisher. Use when a tool is missing, when someone asks whether there is an MCP server for something, or to compare a few before one is added. It only searches and installs nothing. No account, no key.',
     body: (b) => `\`\`\`

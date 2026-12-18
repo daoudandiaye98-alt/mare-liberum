@@ -344,7 +344,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the page address kept with its campaign and session', 'node/seen.mjs', "${/^\\d{1,20}$/.test(v || '') ? `?variant=${v}` : ''}`.slice(0, 600);", "${x.search}`.slice(0, 600);"],
     ['a record that says noindex put on the list of seen.xml', 'node/lens.mjs', 'if (rec.indexable) { const ix =', 'if (true) { const ix ='],
     ['a record that says noindex taken from the newest of /seen into seen.xml', 'node/lens.mjs', '...(await lens.seenRecent()).filter((x) => x?.ix)]', '...(await lens.seenRecent())]'],
-    ['seen.xml left out of the sitemap index', 'node/core.mjs', "maps = ['hubs', 'seen', ...readMaps, 'days', 'site',", "maps = ['hubs', ...readMaps, 'days', 'site',"],
+    ['seen.xml left out of the sitemap index', 'node/core.mjs', "maps = ['hubs', ...(cfg.repos?.on ? ['repos'] : []), 'seen', ...readMaps, 'days', 'site',", "maps = ['hubs', ...readMaps, 'days', 'site',"],
     ['a kind of product told as an offer not found', 'node/seen.mjs', "if (word === 'no-comparison' && rec.too_general) return", 'if (false) return'],
     ['the record silent about a store abroad', 'node/seen.mjs', '...(o.address_in ? { address_in: o.address_in } : {})', ''],
     ['the page of a record silent about a store abroad', 'node/seen.mjs', '${addressNote(o.address_in) ?', '${false ?'],

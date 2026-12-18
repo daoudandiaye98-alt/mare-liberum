@@ -1,0 +1,402 @@
+[
+[
+"remove the background of a photo locally",
+"rembg|withoutbg|backgroundremover|birefnet"
+],
+[
+"transcribe an mp3 to text offline",
+"whisper|faster-whisper|whisper.cpp|whisperx"
+],
+[
+"convert a pdf to markdown",
+"markitdown|docling|marker|pymupdf4llm|mineru|opendataloader"
+],
+[
+"extract tables from a pdf",
+"camelot|tabula|pdfplumber|docling|img2table"
+],
+[
+"ocr a scanned image",
+"tesseract|paddleocr|rapidocr|easyocr|surya"
+],
+[
+"download a youtube video",
+"yt-dlp"
+],
+[
+"scrape a website that needs javascript",
+"playwright|crawl4ai|puppeteer|crawlee|firecrawl|scrapling"
+],
+[
+"let an agent control a browser",
+"browser-use|playwright-mcp|stagehand|agent-browser|chrome-devtools-mcp"
+],
+[
+"turn text into speech locally",
+"kokoro|piper|coqui|chatterbox|f5-tts|voxcpm"
+],
+[
+"generate an image with a local model",
+"comfyui|diffusers|stable-diffusion|invokeai|fooocus"
+],
+[
+"upscale an image",
+"real-esrgan|realesrgan|upscayl|swinir|waifu2x"
+],
+[
+"make a video from code",
+"remotion|manim|motion-canvas|moviepy|hyperframes"
+],
+[
+"draw a diagram from text",
+"mermaid|d2|plantuml|graphviz|kroki"
+],
+[
+"build an agent with tools in python",
+"langgraph|crewai|autogen|pydantic-ai|openai-agents|smolagents|agno"
+],
+[
+"give my agent long term memory",
+"mem0|letta|zep|graphiti|cognee|memori|claude-mem"
+],
+[
+"run an llm on my laptop",
+"ollama|llama.cpp|lm-studio|localai|vllm|jan"
+],
+[
+"fine tune a small language model",
+"unsloth|axolotl|llama-factory|trl|peft"
+],
+[
+"vector database self hosted",
+"qdrant|milvus|weaviate|chroma|pgvector|lancedb"
+],
+[
+"automate a workflow without code",
+"n8n|activepieces|windmill|node-red|huginn"
+],
+[
+"self host a password manager",
+"vaultwarden|bitwarden|passbolt|keepass"
+],
+[
+"lint and format python code",
+"ruff|black|flake8|pylint"
+],
+[
+"find secrets in a git repository",
+"gitleaks|trufflehog|detect-secrets"
+],
+[
+"scan a docker image for vulnerabilities",
+"trivy|grype|clair"
+],
+[
+"load test an api",
+"k6|locust|wrk|vegeta|artillery|hey"
+],
+[
+"mock an http api for tests",
+"wiremock|msw|mockoon|prism|json-server"
+],
+[
+"convert video to gif",
+"ffmpeg|gifski|gifsicle"
+],
+[
+"compress images in bulk",
+"sharp|squoosh|imagemin|oxipng|caesium|mozjpeg"
+],
+[
+"parse resumes into json",
+"resume|ocr|docling|unstructured"
+],
+[
+"clean up messy csv data",
+"openrefine|pandas|csvkit|qsv|duckdb|polars|visidata"
+],
+[
+"query csv files with sql",
+"duckdb|q|trdsql|csvq|datafusion"
+],
+[
+"count tokens of a text",
+"tiktoken|tokenizers|gpt-tokenizer|tokencost"
+],
+[
+"pack a whole repository for an llm",
+"repomix|gitingest|code2prompt|files-to-prompt"
+],
+[
+"evaluate prompts and llm outputs",
+"promptfoo|deepeval|ragas|inspect|openevals"
+],
+[
+"translate subtitles",
+"subtitle|pyvideotrans|videolingo|whisper|libretranslate"
+],
+[
+"separate vocals from a song",
+"demucs|spleeter|ultimatevocalremover|uvr"
+],
+[
+"detect objects in an image",
+"ultralytics|yolo|detectron2|mmdetection|supervision|sam"
+],
+[
+"create a landing page skill for claude code",
+"frontend-design|ui-ux-pro-max|skills|landing"
+],
+[
+"skill to write better commit messages",
+"commit|skills|conventional|git"
+],
+[
+"skill for security review of code",
+"security|semgrep|skills|audit"
+],
+[
+"monitor a website for changes",
+"changedetection|urlwatch|uptime-kuma"
+],
+[
+"self host a photo library like google photos",
+"immich|photoprism|ente"
+],
+[
+"stream my own movies at home",
+"jellyfin|plex|emby|kodi"
+],
+[
+"block ads for the whole network",
+"pi-hole|adguard"
+],
+[
+"set up a vpn between my machines",
+"netbird|headscale|wireguard|tailscale|zerotier|netmaker"
+],
+[
+"monitor servers with dashboards",
+"grafana|netdata|prometheus|zabbix|beszel|signoz"
+],
+[
+"check if my website is up",
+"uptime-kuma|gatus|upptime|statping"
+],
+[
+"web analytics without cookies",
+"plausible|umami|matomo|posthog|goatcounter"
+],
+[
+"build an internal admin tool fast",
+"appsmith|tooljet|budibase|nocobase|refine|retool"
+],
+[
+"turn a database into a rest api",
+"postgrest|nocodb|directus|hasura|supabase|pocketbase"
+],
+[
+"backend with auth and database in one file",
+"pocketbase|supabase|appwrite"
+],
+[
+"send transactional email from my own server",
+"postal|listmonk|mailcow|nodemailer|react-email|useplunk"
+],
+[
+"send a newsletter from my own server",
+"listmonk|mautic|keila|ghost"
+],
+[
+"schedule posts on social media",
+"postiz|mixpost"
+],
+[
+"open source crm",
+"twenty|espocrm|suitecrm|krayin|monica|frappe"
+],
+[
+"open source invoicing software",
+"invoiceninja|invoice-ninja|crater|invoiceshelf|akaunting"
+],
+[
+"open source alternative to notion",
+"appflowy|affine|outline|anytype|siyuan|docmost|logseq"
+],
+[
+"collaborative whiteboard in the browser",
+"excalidraw|tldraw"
+],
+[
+"project management like jira self hosted",
+"plane|openproject|focalboard|taiga|leantime|huly"
+],
+[
+"sign documents online open source",
+"documenso|docuseal|opensign"
+],
+[
+"edit pdf files in the browser",
+"stirling-pdf|pdf.js|pdfme|bentopdf"
+],
+[
+"create a pdf from html",
+"weasyprint|puppeteer|gotenberg|wkhtmltopdf|playwright|paged"
+],
+[
+"generate word documents in javascript",
+"docx"
+],
+[
+"read and write excel files in python",
+"openpyxl|xlsxwriter|pandas|xlwings|calamine"
+],
+[
+"make a powerpoint with python",
+"python-pptx|pptx"
+],
+[
+"scrape google maps businesses",
+"google-maps-scraper|gosom"
+],
+[
+"crawl a whole site into text for an llm",
+"crawl4ai|firecrawl|crawlee|trafilatura|scrapy"
+],
+[
+"extract the main text of a news article",
+"trafilatura|newspaper|readability|goose3"
+],
+[
+"bypass captcha free browser testing of my own site",
+"playwright|cypress|selenium|puppeteer"
+],
+[
+"test a web app end to end",
+"playwright|cypress|selenium|testcafe|webdriverio|nightwatch"
+],
+[
+"visual regression testing",
+"backstopjs|playwright|percy|lost-pixel|reg-suit|argos"
+],
+[
+"generate fake test data",
+"faker|mockaroo|mimesis|synth"
+],
+[
+"typed environment variables in typescript",
+"t3-env|envalid|zod|dotenv|znv"
+],
+[
+"validate json in typescript",
+"zod|ajv|valibot|arktype|typebox|yup"
+],
+[
+"python web framework for an api",
+"fastapi|flask|django|litestar|starlette|falcon"
+],
+[
+"background jobs in node",
+"bullmq|bull|agenda|trigger.dev|inngest|pg-boss|bee-queue"
+],
+[
+"workflow engine for python jobs",
+"airflow|prefect|dagster|temporal|luigi|celery|hatchet"
+],
+[
+"durable workflows for agents",
+"temporal|restate|inngest|hatchet|dbos|trigger.dev|langgraph"
+],
+[
+"route requests to many llm providers",
+"litellm|portkey|openrouter|one-api|new-api|bifrost|ccr|claude-code-router"
+],
+[
+"trace and observe llm calls",
+"langfuse|phoenix|opik|helicone|openllmetry|mlflow|lunary"
+],
+[
+"structured json output from an llm",
+"instructor|outlines|guidance|baml|marvin|jsonformer|xgrammar"
+],
+[
+"guardrails against prompt injection",
+"guardrails|rebuff|llm-guard|nemo-guardrails|promptguard|lakera|llamafirewall"
+],
+[
+"chat ui for my own models",
+"open-webui|lobe|librechat|chatbox|anything-llm|jan|nextchat"
+],
+[
+"question answering over my documents",
+"ragflow|anything-llm|llama_index|haystack|privategpt|private-gpt|langchain|kotaemon|quivr|lightrag"
+],
+[
+"knowledge graph from documents",
+"graphrag|lightrag|graphiti|neo4j|cognee"
+],
+[
+"sandbox to run code written by an agent",
+"e2b|daytona|firecracker|gvisor|open-interpreter|microsandbox|sandbox"
+],
+[
+"coding agent in the terminal",
+"opencode|aider|codex|gemini-cli|claude-code|goose|crush|cline|qwen-code|openhands"
+],
+[
+"write unit tests automatically",
+"cover-agent|qodo|pynguin|evosuite|keploy|testgen"
+],
+[
+"review pull requests with ai",
+"pr-agent|coderabbit|reviewdog|ai-codereviewer|code-review"
+],
+[
+"generate api client from openapi",
+"openapi-generator|openapi-typescript|orval|kiota|hey-api|swagger-codegen|openapi-python-client"
+],
+[
+"mcp server for postgres",
+"postgres|toolbox|dbhub|supabase"
+],
+[
+"mcp server for github",
+"github-mcp-server"
+],
+[
+"build an mcp server in python",
+"fastmcp|python-sdk|fastapi_mcp|mcp"
+],
+[
+"clone a voice from a short sample",
+"coqui|openvoice|chatterbox|f5-tts|gpt-sovits|fish-speech|voxcpm|cosyvoice|index-tts|rvc"
+],
+[
+"make a talking head video from a photo",
+"sadtalker|liveportrait|hallo|wav2lip|musetalk|echomimic|latentsync|heygem"
+],
+[
+"generate music from text",
+"audiocraft|musicgen|yue|ace-step|diffrhythm|stable-audio|suno|songgeneration"
+],
+[
+"remove a watermark or object from my own photo",
+"iopaint|lama|inpaint|cleanup|propainter"
+],
+[
+"face detection in python",
+"insightface|mediapipe|retinaface|face_recognition|deepface|mtcnn|opencv"
+],
+[
+"read barcodes and qr codes",
+"zxing|zbar|quagga|html5-qrcode|qr-scanner|jsqr"
+],
+[
+"control smart home devices",
+"home-assistant|openhab|zigbee2mqtt|homebridge|node-red|esphome"
+],
+[
+"trade backtesting in python",
+"backtrader|vectorbt|zipline|backtesting.py|freqtrade|lean|nautilus|qlib|hummingbot"
+]
+]

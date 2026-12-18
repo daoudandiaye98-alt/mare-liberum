@@ -1,0 +1,244 @@
+# group | id | label | phrases (a topic or words of the author's own short text; also what a task says)
+AI agents | agent-framework | Build agents with tools | agent framework, ai agent framework, agents framework, building agents, build agents, build ai agents, agent sdk, agent development, llm agents, agentic framework, build an agent
+AI agents | multi-agent | Several agents working together | multi agent, multi-agent, multi agent systems, agent orchestration, agent swarm, swarm, crew of agents, subagents, agent teams
+AI agents | coding-agent | Coding agent in the terminal or editor | coding agent, ai coding agent, coding assistant, ai coding assistant, ai pair programming, terminal agent, coding agents, code agent, ai software engineer
+AI agents | agent-memory | Memory for agents | agent memory, long term memory, ai memory, persistent memory, memory layer, memory for agents, memory for ai, llm memory, context memory, memory system
+AI agents | agent-skills | Skills for agents | agent skills, claude skills, claude code skills, codex skills, skill.md, agent skill, claude skill, skills for claude, skills for ai, openclaw skills, skill for claude, skills collection
+AI agents | claude-plugins | Plugins and hooks for coding agents | claude code plugin, claude code plugins, codex plugin, claude code hooks, gemini cli extension, claude plugin, subagents for claude, cursor rules, agents.md
+AI agents | agent-browser | Let an agent use a browser | browser agent, browser use, ai browser automation, browser automation for ai, web agent, agent browser, control a browser, browser control
+AI agents | computer-use | Let an agent use a computer | computer use, desktop automation, gui agent, gui automation, desktop agent, control your computer, rpa, screen control
+AI agents | agent-sandbox | Sandbox for code that agents write | sandbox, code sandbox, code interpreter, code execution, sandboxed, microvm, secure execution, run untrusted code, isolated environments
+AI agents | agent-workflow | Durable workflows for agents | durable execution, durable workflows, agent workflow, agentic workflow, ai workflow, workflow engine, long running, stateful agents
+AI agents | spec-driven | Plan and spec for coding agents | spec driven development, spec driven, harness engineering, context engineering, prd, task management for ai, planning for agents, agent harness
+AI agents | personal-assistant | Personal AI assistant | personal ai assistant, personal assistant, ai assistant, openclaw, hermes agent, jarvis, always on assistant, voice assistant
+AI agents | deep-research | Deep research | deep research, research agent, autonomous research, research assistant, ai researcher, ai scientist
+MCP | mcp-server | MCP servers | mcp server, mcp servers, model context protocol server, mcp tools
+MCP | mcp-build | Build an MCP server | mcp sdk, mcp framework, build mcp, build mcp servers, fastmcp, create mcp, sdk for model context protocol, mcp client
+MCP | mcp-gateway | Gateway and registry for MCP | mcp gateway, mcp proxy, mcp registry, mcp hub, mcp router, mcp manager, aggregate mcp
+MCP | mcp-database | MCP server for databases | mcp database, database mcp, mcp postgres, postgres mcp, mcp sql, mcp server for databases
+MCP | mcp-docs | Docs and code context for agents | documentation for llms, up to date documentation, code context, codebase context, code search for ai, docs for ai, code intelligence, code graph, codebase knowledge graph
+MCP | a2a | Agents talk to agents | agent2agent, a2a protocol, a2a, agent to agent, agent communication
+LLM | run-llm-local | Run an LLM on your own machine | local llm, run llms, run llm locally, llm inference, local ai, llama.cpp, gguf, ollama, run large language models, on your laptop, inference engine, llm serving, local inference
+LLM | llm-gateway | One door to many LLM providers | llm gateway, ai gateway, llm proxy, llm router, openai compatible, model router, multiple llm providers, llm api, unified api, route requests
+LLM | llm-chat-ui | Chat interface for models | chat ui, chatgpt ui, chat interface, llm ui, ai chat, chat client, web ui for llms, chatgpt clone, chat app for llm, chatgpt desktop
+LLM | fine-tune | Fine-tune models | fine tuning, finetuning, finetune, fine tune, lora, qlora, rlhf, peft, post training, llm training, train llms
+LLM | llm-eval | Evaluate prompts and models | llm evaluation, prompt testing, llm evals, evals, evaluation framework, evaluate llm, prompt evaluation, llm benchmark, test prompts
+LLM | llm-observe | Trace and observe LLM calls | llm observability, llm tracing, llm monitoring, ai observability, trace llm, observability for llm, observability for ai
+LLM | llm-guard | Guardrails and prompt injection | guardrails, prompt injection, llm security, ai security, jailbreak, ai guardrails, red team llm, agent security, ai safety
+LLM | structured-output | Structured output from models | structured output, structured outputs, structured generation, json output, constrained decoding, guided generation, structured data from llms
+LLM | prompt-tools | Prompts and prompt engineering | prompt engineering, prompts, prompt library, prompt management, prompt optimization, prompt templates, system prompts, optimize prompts
+LLM | token-saving | Count and save tokens | token optimization, token counting, count tokens, tokenizer, token usage, save tokens, reduce tokens, token cost, token compression, tokens
+LLM | repo-to-prompt | Pack a code base for a model | pack repository, repository to prompt, codebase to prompt, code to prompt, repo to text, codebase into a single, ai friendly file, prompt friendly, llm friendly
+LLM | usage-tracking | Usage and cost of coding agents | usage tracker, claude code usage, usage monitor, cost tracking, status line, token usage tracker, quota
+LLM | llm-train | Train a model from scratch | train from scratch, pretraining, gpt from scratch, training framework, distributed training, llm from scratch, nanogpt
+Knowledge | rag | Ask questions over documents | rag, retrieval augmented generation, question answering, chat with documents, chat with your documents, document qa, ask your documents, rag engine, knowledge base chat, over documents, rag framework
+Knowledge | vector-db | Vector database | vector database, vector search, vector store, similarity search, vector db, embeddings database, nearest neighbor, ann search
+Knowledge | embeddings | Embeddings and reranking | embeddings, embedding models, sentence embeddings, reranker, text embeddings, embedding
+Knowledge | knowledge-graph | Knowledge graph | knowledge graph, graphrag, graph rag, graph database, knowledge graphs, ontology, entity extraction
+Knowledge | search-engine | Full text search engine | search engine, full text search, site search, search server, instant search, typo tolerant, elasticsearch alternative
+Knowledge | web-search | Search the web from code | web search, metasearch, search api, metasearch engine, search the web, serp, google search
+Knowledge | notes | Notes and second brain | note taking, notes app, second brain, notion alternative, knowledge management, personal knowledge, obsidian, zettelkasten, note app, alternative to notion, notes
+Knowledge | wiki | Wiki and team docs | wiki, documentation platform, team wiki, knowledge base, confluence alternative, wiki software, collaborative documentation
+Knowledge | read-later | Bookmarks and read later | bookmark manager, read it later, read later, bookmarks, bookmarking, save links, web archive, pocket alternative, archive websites
+Knowledge | rss | Feeds and news | rss reader, rss, feed reader, news aggregator, rss feeds, feed generator, hot news, news reader
+Documents | pdf-to-markdown | Documents to Markdown | pdf to markdown, document to markdown, convert files to markdown, document conversion, document parsing, pdf parser, pdf parsing, documents to markdown, office documents to markdown, document parser, html to markdown
+Documents | pdf-extract | Text and tables out of PDFs | pdf extraction, extract text from pdf, extract tables, table extraction, pdf table, text extraction, pdf text, tables from pdf
+Documents | pdf-edit | Edit, merge and split PDFs | pdf editor, pdf tools, merge pdf, split pdf, edit pdf, pdf manipulation, pdf tool, pdf files, pdf toolkit
+Documents | pdf-view | Show a PDF | pdf viewer, pdf reader, pdf rendering, document viewer, pdf renderer
+Documents | pdf-create | Create PDFs | pdf generation, pdf generator, generate pdf, html to pdf, create pdf, pdf creation, generate pdfs, pdf from html, url to pdf
+Documents | ocr | Text out of images and scans | ocr, optical character recognition, text recognition, scanned documents, recognize text, handwriting recognition, document ocr
+Documents | word | Word documents | docx, word document, microsoft word, word documents, word files, generate docx
+Documents | excel | Excel and spreadsheet files | excel, xlsx, spreadsheet, spreadsheets, excel files, read and write excel, xls, google sheets
+Documents | slides | Slides and presentations | presentation, slides, pptx, powerpoint, ppt, slide deck, presentations, html presentations, generate ppt
+Documents | esign | Sign documents | document signing, esignature, e signature, electronic signature, docusign alternative, sign documents, digital signature, sign pdf
+Documents | ebooks | E-books | ebook, ebooks, epub, e-book, kindle, calibre, comics, manga, comic reader, audiobook, audiobooks
+Documents | markdown | Markdown tools | markdown editor, markdown parser, markdown to html, markdown, markdown renderer, wysiwyg markdown
+Documents | latex | LaTeX and typesetting | latex, typesetting, typst, tex, math rendering, math typesetting
+Documents | resume | Résumés and job search | resume, resume builder, resume parser, cv builder, job search, ats, job application, cv, job applications
+Documents | doc-management | Document archive | document management, paperless, document archive, dms, scan documents, document management system
+Documents | paper-tools | Papers and academic writing | academic writing, arxiv, scientific papers, paper writing, literature review, citation, zotero, research papers, bibliography
+Web data | web-scraping | Scrape websites | web scraping, web scraper, scraper, scraping, web crawler, crawler, web crawling, spider, scraping framework, scrape websites
+Web data | crawl-for-llm | Websites as text for a model | llm friendly crawler, web data for ai, website to markdown, web content for llm, crawl websites, llm ready, web data for llms
+Web data | article-text | Main text of an article | article extraction, readability, boilerplate removal, main content, news extraction, article text, extract the main, news article
+Web data | headless-browser | Drive a browser from code | headless browser, browser automation, headless chrome, puppeteer, playwright, chrome devtools protocol, automate chrome, automate browsers, selenium
+Web data | anti-detect | Browsers that look like people | anti detect, undetected, stealth browser, fingerprint, anti bot, bot detection, cloudflare bypass, tls fingerprint
+Web data | social-scrape | Data from social networks | twitter scraper, instagram scraper, tiktok scraper, social media scraper, xiaohongshu, weibo, reddit scraper, social media data, social media crawler
+Web data | maps-leads | Places, leads and contacts | google maps scraper, lead generation, leads, email finder, sales automation, google maps, lead gen, contacts, prospecting
+Web data | osint | Open source intelligence | osint, reconnaissance, open source intelligence, username search, information gathering, social media accounts by username
+Web data | video-download | Download video and audio | youtube downloader, video downloader, youtube dl, download videos, downloader, download youtube, bilibili downloader, music downloader, audio downloader, download video
+Web data | download-manager | Downloads and torrents | download manager, torrent client, bittorrent, torrent, file downloader, aria2, bittorrent client
+Web data | watch-site | Watch a page for changes | website change detection, change detection, website monitor, page monitoring, website changes, monitor websites for changes, price tracker, changes on a website
+Web data | web-archive | Copy a site | offline browsing, website copier, web archiving, save web page, single html file, wayback machine, clone websites, website clone
+Image | image-generate | Generate images | image generation, text to image, stable diffusion, comfyui, diffusion models, ai art, ai image, image generator, generate images, flux, ai image generator
+Image | background-remove | Remove the background | background removal, remove background, remove backgrounds, image matting, matting, background remover, cutout, remove the background, image segmentation
+Image | image-upscale | Make images larger and sharper | super resolution, upscaler, image upscaling, upscale, image restoration, upscaling, image enhancement, upscale images, face restoration
+Image | image-edit | Edit images | image editor, photo editor, image editing, photo editing, ai image editing, image manipulation
+Image | inpaint | Remove objects and watermarks | inpainting, object removal, watermark removal, remove watermark, image inpainting, remove objects, watermark remover, watermark
+Image | image-compress | Compress and convert images | image compression, image optimization, image processing, compress images, image optimizer, image resize, image converter, resize images, jpeg, png, webp, optimize images
+Image | vision-detect | Find objects in images | object detection, yolo, image recognition, computer vision, instance segmentation, object tracking, detect objects, image classification, segment anything
+Image | face | Faces | face recognition, face detection, facial recognition, face swap, deepfake, face landmarks, faceswap, face analysis
+Image | pose | Pose, hands and motion | pose estimation, human pose, hand tracking, motion capture, body tracking, keypoint detection
+Image | barcode | Barcodes and QR codes | qr code, qrcode, barcode, barcode scanner, qr code generator, barcodes, qr codes, qr code scanner
+Image | screenshot | Screenshots and screen capture | screenshot, screenshots, screen capture, screenshot tool, website screenshot, beautiful screenshots
+Image | photo-library | Photo library | photo management, photo library, photo gallery, google photos alternative, photo backup, photos app, image gallery, google photos, photos and videos
+Image | svg-icons | Icons and SVG | icons, svg icons, icon set, icon library, svg, vectorize, image to svg, icon font, emoji
+Image | 3d | 3D models and scenes | 3d, 3d generation, 3d modeling, blender, threejs, webgl, 3d reconstruction, gaussian splatting, nerf, text to 3d, image to 3d, 3d library
+Image | cad | CAD and 3D printing | cad, 3d printing, 3d printer, openscad, parametric modeling, slicer, pcb, electronics design, eda
+Video | video-generate | Generate video | video generation, text to video, image to video, ai video, ai video generator, short video, video generator, generate videos, ai short drama
+Video | video-code | Make a video from code | programmatic video, video from code, remotion, motion graphics, manim, animated videos, create videos programmatically, videos with react, explanatory videos, html to video
+Video | video-edit | Edit video | video editor, video editing, video cutting, lossless cutting, cut videos, video processing, non linear editor, auto clip, video clips
+Video | talking-head | Talking heads and avatars | talking head, lip sync, digital human, talking face, portrait animation, avatar, lipsync, audio driven, virtual human
+Video | ffmpeg | Convert video and audio | ffmpeg, video converter, transcoding, video compression, media conversion, video encoding, video transcoding, convert video, media converter, video to gif
+Video | gif | GIFs | gif, animated gif, gif encoder, gif maker, gif recorder, video to gif
+Video | screen-record | Record the screen | screen recorder, screen recording, record screen, streaming software, live streaming, screencast, loom alternative, terminal recorder
+Video | subtitles | Subtitles and video translation | subtitles, subtitle, video translation, video subtitles, caption, dubbing, subtitle generator, translate video, auto subtitle, captions
+Video | media-server | Stream your own films and music | media server, home theater, movies, jellyfin, plex, media center, media streaming, movie collection, tv shows, stream movies
+Video | video-player | Play video | video player, media player, html5 video, hls, player, video streaming, rtmp, rtsp, media framework
+Audio | speech-to-text | Speech to text | speech to text, speech recognition, transcription, whisper, asr, transcribe, voice to text, automatic speech recognition, audio transcription, dictation
+Audio | text-to-speech | Text to speech | text to speech, tts, speech synthesis, voice synthesis, text to audio, read aloud, voice generation
+Audio | voice-clone | Clone a voice | voice cloning, voice conversion, voice clone, zero shot tts, few shot tts, clone voice, voice changer, singing voice
+Audio | voice-agent | Talk with an agent | voice agent, voice ai, realtime voice, conversational ai, voice agents, voice chat, voice interface, speech to speech
+Audio | music-generate | Generate music | music generation, text to music, ai music, song generation, generate music, music generator, audio generation
+Audio | stem-split | Split voice and instruments | source separation, vocal remover, music source separation, stem separation, separate vocals, vocals, audio separation
+Audio | audio-edit | Edit and process audio | audio editor, audio processing, audio library, sound, audio analysis, noise suppression, noise reduction, digital audio workstation, daw, audio effects, synthesizer
+Audio | music-player | Play and collect music | music player, music server, music streaming, spotify, music, lyrics, netease, music library, audio player
+Data | sql-local | SQL on files | embedded database, olap, sql on files, query csv, analytical database, query files, in process, csv with sql, sql query engine
+Data | csv-clean | Clean and reshape tables | csv, data cleaning, data wrangling, dataframe, data manipulation, tabular data, messy data, data transformation, dataframes, command line csv
+Data | data-viz | Charts | charts, charting library, data visualization, chart library, visualization, plotting, graphs, interactive charts, chart, d3
+Data | dashboard-bi | Dashboards and BI | business intelligence, bi, dashboards, analytics platform, data exploration, reporting, tableau alternative, dashboard, data dashboards
+Data | data-pipeline | Move and sync data | data pipeline, etl, elt, data integration, data pipelines, change data capture, cdc, data sync, data ingestion, data orchestration
+Data | workflow-jobs | Schedule and orchestrate jobs | workflow orchestration, job scheduler, scheduler, task scheduler, dag, orchestration, cron jobs, cron, workflow management, data workflows, batch jobs
+Data | data-quality | Check data | data quality, data validation, data testing, schema validation, data catalog, data governance, data observability, metadata
+Data | notebook | Notebooks | notebook, jupyter, jupyter notebook, notebooks, interactive computing, reactive notebook
+Data | synthetic-data | Fake and test data | fake data, test data, synthetic data, faker, mock data, data generator, generate fake, seed data, realistic data
+Data | streaming-data | Streams and queues | message queue, message broker, event streaming, stream processing, kafka, mqtt broker, pubsub, event driven, messaging system
+Data | text-to-sql | Ask a database in words | text to sql, nl2sql, natural language to sql, text2sql, chat with database, chat with your database, sql agent, talk to your data
+Data | geo | Maps and places | maps, gis, geospatial, mapping, map library, routing engine, openstreetmap, geocoding, navigation, leaflet
+Data | statistics | Statistics and classic ML | machine learning library, statistics, gradient boosting, time series, forecasting, scikit learn, time series forecasting, automl, anomaly detection
+Data | scientific | Scientific computing | scientific computing, numerical computing, numpy, linear algebra, simulation, physics simulation, mathematics, symbolic
+Data | bio | Biology and medicine | bioinformatics, protein, drug discovery, genomics, medical imaging, healthcare, protein structure, medical, biology, single cell, chemistry
+Databases | relational-db | Relational databases | relational database, sql database, distributed sql, postgresql, mysql compatible, postgres, database engine, distributed database, newsql
+Databases | nosql | Document and key value stores | key value store, nosql, document database, in memory database, key value database, cache, redis, kv store, in memory data store
+Databases | timeseries-db | Time series databases | time series database, timeseries, metrics storage, tsdb, real time analytics, analytics database, log database
+Databases | db-client | Look into a database | database client, sql client, database gui, database management, sql editor, database tool, database manager, db gui, database admin
+Databases | db-migrate | Migrations and schema | schema migration, database migration, migrations, schema migrations, database schema, database migrations, schema as code
+Databases | orm | Talk to a database from code | orm, query builder, object relational mapper, sql toolkit, database toolkit, type safe sql, odm
+Databases | db-to-api | A REST or GraphQL API from a database | rest api from database, instant api, instant graphql, turn your database, restful api for, airtable alternative, database into, smart spreadsheet, automatic api, headless cms
+Databases | backend-in-a-box | Backend with auth and database | backend as a service, baas, firebase alternative, open source backend, realtime backend, backend server, backend in 1 file, realtime database, backend platform
+Databases | db-backup | Backups | backup, backups, database backup, incremental backup, backup tool, deduplicating backup, encrypted backup, snapshots, backup solution
+Business | crm | CRM | crm, customer relationship management, salesforce alternative, customer relationship, sales crm, personal crm
+Business | invoicing | Invoices and accounting | invoicing, invoice, accounting, billing, invoices, bookkeeping, invoice generator, expense, double entry, subscription billing, billing software
+Business | erp | ERP and back office | erp, enterprise resource planning, inventory management, hrms, hr, point of sale, pos, warehouse, human resources, inventory
+Business | ecommerce | Online shops | ecommerce, e commerce, online store, shopping cart, headless commerce, shopify, shop, commerce platform, storefront
+Business | project-management | Projects and tickets | project management, issue tracker, kanban, jira alternative, task management, kanban board, issue tracking, linear alternative, agile, project planning, time tracking
+Business | todo | To-do and time | todo, todo list, to do, pomodoro, task manager, calendar, reminders, habit tracker, productivity app, scheduling
+Business | scheduling | Book appointments | appointment scheduling, calendly alternative, booking, scheduling infrastructure, meeting scheduling, booking system, appointments
+Business | forms | Forms and surveys | form builder, survey, forms, surveys, typeform alternative, form library, questionnaire, form validation, form management
+Business | helpdesk | Help desk and live chat | helpdesk, customer support, live chat, help desk, ticketing system, customer service, intercom alternative, zendesk alternative, customer engagement
+Business | email-send | Send email | transactional email, email api, email delivery, email templates, send email, mail server, smtp server, email framework, smtp, email sending, mail delivery
+Business | newsletter | Newsletters and campaigns | newsletter, email marketing, mailing list, marketing automation, email campaigns, newsletters, mailchimp alternative, mailing lists
+Business | email-client | Read and sort mail | email client, mail client, webmail, inbox, gmail, imap, email management, temporary email
+Business | social-publish | Post to social networks | social media scheduling, social media management, schedule posts, social media scheduler, auto post, publish to, social media marketing, cross post, social media posts, social media automation
+Business | marketing-seo | SEO and marketing | seo, search engine optimization, marketing, generative engine optimization, keyword research, seo audit, growth marketing, ai visibility, sitemap, ads
+Business | web-analytics | Web analytics | web analytics, google analytics alternative, website analytics, privacy friendly analytics, product analytics, page views, privacy focused analytics, analytics
+Business | ab-testing | Feature flags and experiments | feature flags, feature toggles, ab testing, a b testing, experimentation, feature management, feature flagging
+Business | payments | Payments | payments, payment gateway, payment, stripe, payment processing, checkout, x402, payment integration
+Business | hr-hiring | Hiring | recruiting, applicant tracking, hiring, interview preparation, recruitment, candidate
+Business | legal-finance | Money and markets | finance, stock market, financial data, investment, portfolio, personal finance, budget, expense tracker, stock analysis, quantitative finance, market data, financial analysis
+Business | trading | Trading and backtesting | trading bot, algorithmic trading, backtesting, trading, crypto trading, quantitative trading, trading strategies, backtest, trading framework, crypto trading bot
+Automation | workflow-nocode | Automate without code | workflow automation, no code automation, zapier alternative, automation platform, automation tool, workflow automation platform, low code, automations, ifttt, automate tasks, without code
+Automation | internal-tools | Internal tools and admin panels | internal tools, admin panel, low code platform, retool alternative, admin dashboard, build internal tools, admin interface, crud, admin template, business applications
+Automation | chatbot | Chat bots | chatbot, chatbot framework, telegram bot, discord bot, slack bot, whatsapp, bot framework, wechat bot, qq bot, messaging bot, whatsapp api, chat bot
+Automation | home-automation | Smart home | home automation, smart home, home assistant, iot, zigbee, homekit, iot platform, esp32, home automation platform
+Automation | notify | Notifications | notifications, push notifications, notification service, notification, alerts, notification infrastructure, send notifications, notify
+Automation | webhooks | Webhooks and events | webhooks, webhook, event gateway, webhook server, webhook delivery
+Automation | macro | Macros and hotkeys | automation scripting, hotkeys, keyboard, macro, launcher, window manager, clipboard manager, keyboard shortcuts, key remapping, clipboard
+Developer tools | lint-format | Lint and format | linter, formatter, code formatter, linting, static analysis, code style, code quality, code linter, lint, code formatting
+Developer tools | code-search | Search and understand code | code search, grep, code navigation, ast, tree sitter, language server, lsp, source code search, search code, syntax
+Developer tools | code-review | Review pull requests | code review, pull request review, automated code review, ai code review, pr review, review pull requests, code reviewer
+Developer tools | git-tools | Git tools | git client, git, git gui, git workflow, git ui, changelog, git hooks, commit message, commit messages, conventional commits, git commits, monorepo
+Developer tools | git-host | Host your own repositories | git hosting, git server, self hosted git, gitea, github alternative, gitlab, git service
+Developer tools | ci-cd | Build and deploy pipelines | continuous integration, ci cd, continuous delivery, cicd, github actions, deployment automation, gitops, continuous deployment, build automation, ci
+Developer tools | paas | Deploy your own apps | self hosted paas, paas, heroku alternative, vercel alternative, deploy applications, application deployment, netlify alternative, deploy apps, self hosting
+Developer tools | containers | Containers | docker, containers, container runtime, container management, docker compose, container image, docker images, docker management, container
+Developer tools | kubernetes | Kubernetes | kubernetes, k8s, kubernetes cluster, helm, kubectl, cluster management, kubernetes clusters, kubernetes dashboard
+Developer tools | iac | Infrastructure as code | infrastructure as code, terraform, configuration management, provisioning, ansible, iac, cloud infrastructure
+Developer tools | dev-env | Development environments | development environment, dev environment, dev containers, cloud ide, version manager, remote development, nix, local development, dotfiles
+Developer tools | package-manager | Packages and builds | package manager, build system, dependency management, build tool, bundler, package installer, dependency updates, javascript bundler, module bundler
+Developer tools | editor | Editors | code editor, text editor, vim, neovim, ide, vscode extension, editor, rich text editor, wysiwyg editor, emacs, visual studio code
+Developer tools | terminal | Terminals and shells | terminal emulator, terminal, shell, zsh, command line, prompt for any shell, tmux, terminal multiplexer, shell prompt, fish
+Developer tools | cli-build | Build command line tools | cli framework, command line interface, tui framework, argument parser, tui, terminal user interface, command line arguments, cli apps, terminal ui, command line parser
+Developer tools | files-cli | Files on the command line | file manager, find files, disk usage, file search, rsync, rename files, fuzzy finder, command line file, file sync, directory listing
+Developer tools | debug | Debug and profile | debugger, profiler, debugging, performance analysis, profiling, crash reporting, flame graph, memory profiler, error tracking
+Developer tools | ssh-remote | Remote machines | ssh, remote desktop, remote access, ssh client, sftp, vnc, rdp, bastion, remote control, teamviewer alternative
+Developer tools | docs-site | Documentation sites | documentation generator, static site generator, docs site, documentation site, api documentation, documentation tool, documentation websites, blog framework
+Developer tools | code-generate | Generate code and apps | code generation, app builder, ai app builder, code generator, scaffolding, boilerplate, starter kit, generate code, prompt to app, vibe coding, starter template, website builder
+Developer tools | design-to-code | Design to code | design to code, screenshot to code, figma, figma to code, design system, design tokens, ui design, frontend design, design md, landing page, design tool, design skill, ui ux
+Testing | e2e-test | Test web apps end to end | end to end testing, e2e testing, browser testing, test automation, ui testing, web testing, e2e tests, test web apps, end to end
+Testing | unit-test | Unit tests | unit testing, testing framework, test framework, test runner, mocking, unit tests, unit test, unit test generation, test generation
+Testing | visual-test | Visual regression | visual regression, visual testing, visual regression testing, screenshot testing, component testing, snapshot testing, image diff
+Testing | load-test | Load tests | load testing, performance testing, stress testing, http benchmarking, load test, benchmarking tool, load generator, http load
+Testing | api-mock | Mock an API | api mocking, mock server, mock api, http mocking, service virtualization, fake api, mock http, api mock, mocking library
+Testing | api-client | Try out an API | api client, http client, postman alternative, api testing, rest client, api development, api debugging, curl, api platform
+Testing | openapi | OpenAPI and clients | openapi, swagger, openapi generator, api specification, api client generator, client generator, generate clients, generate sdk, openapi specification
+Testing | mobile-test | Test mobile apps | mobile testing, mobile automation, android testing, appium, app testing, ios testing, android automation
+Web building | web-framework-js | Web frameworks (JavaScript) | react framework, web framework for node, full stack framework, nodejs framework, meta framework, ssr, node framework, server side rendering, web framework javascript, nextjs, express
+Web building | web-framework-py | Web frameworks (Python) | python web framework, web framework python, python api framework, fastapi, flask, django, asgi, python framework for building apis
+Web building | web-framework-other | Web frameworks (Go, Rust, PHP, Java, Ruby, .NET) | web framework, go web framework, rust web framework, php framework, http framework, java framework, microservice framework, spring boot, rails, laravel
+Web building | ui-components | UI components | ui components, component library, react components, ui library, design system components, vue components, ui kit, shadcn, components library, tailwind components
+Web building | css | CSS and styling | css framework, css, tailwind, tailwindcss, css library, css in js, css animation, sass
+Web building | animation | Animation in the browser | animation library, animation, animations, motion library, scroll animation, javascript animation, lottie, scroll, transitions
+Web building | canvas-whiteboard | Whiteboards and canvases | whiteboard, canvas, infinite canvas, drawing, collaborative whiteboard, node based ui, drawing app, flow editor, node editor, virtual whiteboard
+Web building | diagrams | Diagrams from text | diagrams, diagram, diagrams as code, flowchart, diagram generation, text to diagram, architecture diagrams, uml, mind map, mermaid, diagram from text
+Web building | state | State and data in the frontend | state management, data fetching, react hooks, state manager, reactive, react state, frontend state
+Web building | validation | Check types and input | schema validation, validation, validator, runtime type, json schema, type checking, data validation, validate json, typescript first, typescript schema, data parsing
+Web building | config-env | Configuration and environment variables | environment variables, dotenv, configuration, config, env files, environment variable, env vars, configuration library, typed environment
+Web building | job-queue | Background jobs | job queue, background jobs, task queue, queue, distributed task queue, message queue for node, background job, worker queue, background processing
+Web building | realtime | Realtime and collaboration | real time, websocket, crdt, realtime, collaborative editing, webrtc, realtime communication, collaborative, local first, socket
+Web building | auth | Sign-in and access | authentication, authorization, oauth, sso, identity, identity management, access control, auth, login, single sign on, oauth2, openid connect, passkeys
+Web building | cms | Content management | cms, headless cms, content management system, blog, publishing platform, blogging platform, content management, wordpress, website builder
+Web building | api-build | Build APIs | graphql, rest api, api framework, grpc, trpc, api gateway, graphql server, rpc framework, rpc, build apis
+Web building | browser-ext | Browser extensions | browser extension, chrome extension, web extension, userscript, extension framework, tampermonkey, firefox extension
+Web building | forms-input | Pickers, tables and grids | data grid, table, date picker, drag and drop, datatable, data table, file upload, select component, datagrid, virtual scrolling, carousel
+Apps | mobile-apps | Build mobile apps | mobile development, cross platform mobile, react native, flutter, android library, ios library, mobile apps, swiftui, jetpack compose, mobile app framework, cross platform apps
+Apps | desktop-apps | Build desktop apps | desktop apps, desktop applications, electron, tauri, gui toolkit, cross platform gui, gui framework, desktop application framework, gui library, native apps
+Apps | game-engine | Game engines | game engine, game development, gamedev, game framework, 2d game, game library, unity, godot, 2d games
+Apps | games | Games and emulators | emulator, game, games, minecraft, open source game, retro, game launcher, steam, game server, console emulator
+Apps | os-tools | Operating system tools | system utility, windows utility, macos app, menu bar, debloat, customization, windows tweaks, mac app, system tools, windows 11, system information, uninstaller
+Apps | reader-apps | Phones and their apps | android app, ios app, fdroid, android, app store, android tools, adb, mirror android, root, jailbreak ios
+Servers | reverse-proxy | Web servers and reverse proxies | reverse proxy, web server, load balancer, http server, ingress, nginx, https server, automatic https, edge router, proxy server
+Servers | tunnel | Reach a local server from outside | tunnel, reverse tunnel, expose local, ngrok alternative, localhost, nat traversal, intranet penetration, tunneling, expose a local server
+Servers | vpn | VPN and private networks | vpn, wireguard, mesh vpn, private network, overlay network, zero trust, vpn server, mesh network, peer to peer vpn, tailscale
+Servers | proxy-tools | Proxies | proxy, socks5, http proxy, shadowsocks, v2ray, proxy client, proxy tool, clash, censorship circumvention, proxy pool
+Servers | dns-adblock | DNS and ad blocking | ad blocker, adblock, dns server, dns, ad blocking, block ads, blocklist, network wide ad blocking, hosts file, dns sinkhole, ads and trackers
+Servers | monitoring | Watch servers | monitoring, server monitoring, infrastructure monitoring, metrics, observability, observability platform, monitoring system, system monitoring, apm, network monitoring
+Servers | uptime | Is it up? | uptime monitoring, uptime monitor, status page, uptime, health checks, website is up, service health, status pages, endpoint monitoring
+Servers | logs | Logs | log management, logging, log viewer, logs, log analysis, log collector, logging library, log aggregation, structured logging
+Servers | home-dashboard | Start page for your own services | homepage dashboard, startpage, homelab, homelab dashboard, application dashboard, self hosted dashboard, server management, home server, nas, personal cloud
+Servers | file-share | Share and sync files | file sharing, file sync, file transfer, cloud storage, file synchronization, dropbox alternative, google drive alternative, file server, share files, self hosted cloud, file hosting
+Servers | object-storage | Object storage | object storage, s3 compatible, distributed file system, s3, distributed storage, blob storage, storage system, filesystem
+Servers | comms | Chat and meetings | team chat, slack alternative, messaging, video conferencing, instant messaging, team communication, video calls, chat app, messenger, forum, community platform, discussion
+Servers | secrets | Passwords and secrets | password manager, secrets management, secret management, password, vault, encryption, secrets manager, 2fa, totp, secrets, passwords
+Security | vuln-scan | Find vulnerabilities | vulnerability scanner, vulnerability scanning, container security, security scanner, vulnerability, sbom, dependency scanning, vulnerabilities, vulnerability management, vulnerability detection
+Security | secret-scan | Find leaked keys | secret scanning, secret detection, leaked credentials, find secrets, secrets detection, hardcoded secrets, detect secrets, leaked secrets, credential scanning
+Security | sast | Read code for flaws | sast, security audit, code security, static application security testing, security analysis, secure code, semantic code analysis, security review, code audit, security linter
+Security | pentest | Penetration tests | penetration testing, pentesting, pentest, red team, offensive security, bug bounty, exploitation, hacking tools, security testing, ethical hacking, security tools, red teaming
+Security | network-scan | Network and packets | network scanner, port scanner, packet capture, packet analysis, network analysis, network traffic, wireshark, network security, wifi, traffic analysis
+Security | reverse-eng | Reverse engineering | reverse engineering, disassembler, decompiler, binary analysis, malware analysis, dynamic instrumentation, debugger for windows, hex editor, decompile
+Security | waf-ids | Defend servers | waf, web application firewall, intrusion detection, firewall, siem, threat detection, ids, crowdsec, threat intelligence, security monitoring, incident response
+Security | crypto-lib | Encryption and certificates | cryptography, tls, ssl certificates, certificates, encryption library, acme, crypto library, https certificates, end to end encryption, file encryption
+Chains | blockchain | Blockchain and wallets | blockchain, smart contracts, ethereum, bitcoin, solidity, wallet, cryptocurrency, web3, solana, defi, smart contract
+Languages | programming-language | Languages and compilers | programming language, compiler, interpreter, language runtime, javascript runtime, runtime, virtual machine, transpiler, type checker, webassembly
+Languages | libs-general | General libraries | utility library, standard library, data structures, utilities, date library, collections, date time, algorithms library, functional programming, date and time
+Languages | parse-serialize | Parse and serialize | json parser, parser, serialization, json library, yaml, parsing, json, parser generator, xml, html parser, protobuf, regular expressions
+Languages | concurrency | Async and concurrency | asynchronous, concurrency, async runtime, coroutines, async, event loop, actor model, threading, parallel computing, reactive programming
+Languages | i18n | Translation and languages | internationalization, i18n, machine translation, translation, localization, translate, translation tool, translate text, translator, immersive translate
+AI models | vision-language | Models that see | vision language model, multimodal, vlm, vision language, multimodal model, multimodal llm, image captioning, visual question answering, mllm
+AI models | model-zoo | Models and model libraries | transformers, pretrained models, foundation models, model library, open source llm, large language model, language models, pre trained models, open weights, open models
+AI models | dl-framework | Deep learning frameworks | deep learning framework, machine learning framework, deep learning library, tensor, automatic differentiation, neural network library, gpu acceleration, neural networks
+AI models | mlops | Run models in production | mlops, model serving, model deployment, ml platform, experiment tracking, model registry, machine learning platform, ml lifecycle, deploy models, machine learning experiments
+AI models | rl | Reinforcement learning | reinforcement learning, rl, deep reinforcement learning, gym environments, rl environments
+AI models | robotics | Robots and driving | robotics, robot, autonomous driving, ros, slam, drone, self driving, embodied ai, robots, humanoid, autonomous vehicles
+AI models | nlp | Language processing | nlp, natural language processing, text classification, sentiment analysis, named entity recognition, text mining, tokenization, text processing
+Learning | awesome | Curated lists | awesome list, awesome, curated list, list of resources, collection of, curated collection, resources
+Learning | tutorials | Courses and tutorials | tutorial, tutorials, course, learn, book, roadmap, guide, learning resources, learn to code, interview questions, cheat sheet, best practices, interview, cheatsheet, examples, computer science, system design
