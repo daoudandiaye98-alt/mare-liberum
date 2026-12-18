@@ -25,6 +25,7 @@ const CHART = {
     { id: 'find', m: 700, c: 'c-2', zone: { en: 'Twilight zone', de: 'Dämmerzone' }, verb: { en: 'Find', de: 'Finden' },
       line: { en: '{{index}} places in one open index: MCP servers, agents, paid APIs and stores, and a market of shops that passed four open checks.', de: '{{index}} Orte in einem offenen Index: MCP-Server, Agenten, bezahlte APIs und Shops, dazu ein Markt aus Shops, die vier offene Prüfungen bestanden.' },
       places: [
+        ['/sonar', { en: 'The sonar', de: 'Der Sonar' }, { en: 'one goal in, the best way to it out, signed', de: 'ein Ziel hinein, der beste Weg hinaus, signiert' }],
         ['/repos', { en: 'Open source by task', de: 'Open Source nach Aufgabe' }, { en: 'more than 53,000 repositories, found by what they do', de: 'mehr als 53.000 Repositories, gefunden nach dem, was sie tun' }],
         ['/skills', { en: 'Agent skills', de: 'Skills für Agenten' }, { en: 'more than 53,000, read for danger before they are named', de: 'mehr als 53.000, vor dem Nennen auf Gefahren gelesen' }],
         ['/mcp-servers', { en: 'MCP server directory', de: 'Verzeichnis der MCP-Server' }, { en: 'by topic, updated daily', de: 'nach Thema, täglich neu' }],

@@ -125,7 +125,14 @@ main{position:relative;z-index:2}
 .c-r{--c:var(--teal)}.c-b{--c:var(--sun)}.c-m{--c:var(--violet)}.c-d{--c:var(--sea)}
 .ask{margin-top:18px;display:grid;gap:8px}
 .ask label{font:600 14px/1.2 var(--text);color:var(--mist)}
-.ask .row{display:flex;gap:8px}
+.ask{min-width:0}
+/* the sonar: the one box of the first screen */
+#sonarf{margin:20px 0 4px;max-width:min(34rem,100%);color:var(--foam)}
+#sonarf label{color:var(--foam);text-shadow:0 1px 8px rgba(2,9,22,.85),0 0 18px rgba(2,9,22,.6)}
+#sonarf input{background:rgba(2,9,22,.82);color:var(--foam)}
+#sonarf input::placeholder{color:var(--mist)}
+#sonarf button{background:var(--sun);color:var(--ink);padding:0 18px}
+.ask .row{display:flex;gap:8px;min-width:0}
 .ask input{flex:1 1 auto;min-width:0;min-height:48px;padding:0 16px;border-radius:999px;border:1px solid var(--line-2);background:rgba(2,9,22,.55);font-size:16px}
 .ask input::placeholder{color:var(--dim)}
 .ask button{flex:none;min-height:48px;padding:0 20px;border-radius:999px;border:0;background:var(--foam);color:var(--ink);font-weight:700}
@@ -243,6 +250,7 @@ footer li a:hover{color:var(--foam);text-decoration:underline}
   .dock{left:auto;right:max(var(--gut),calc((100vw - 1320px)/2));translate:none;width:min(calc(100% - 20px),470px)}
 }
 @media (min-aspect-ratio:1/1) and (max-height:1000px){.cue{display:none}}
+@media (max-aspect-ratio:1/1) and (max-height:1000px){.s0 .cue{display:none}}
 @media (min-aspect-ratio:1/1) and (max-height:520px){.s0{padding-top:70px}.voice{font-size:20px;max-width:36ch}.cue{display:none}.h{font-size:17px}.h b{font-size:30px;margin-bottom:6px}.step{margin-bottom:8px}.fact{margin-top:10px;font-size:14px}.four li{padding:0 0 4px}.nums{margin-top:10px}.figure>b{font-size:36px}}
 /* without the script nothing follows the scroll: the painting of the surface stands at the top like a cover and goes
    with it, the words below stand on the dark sea, and on a wide screen the name is cut where the painted sea begins

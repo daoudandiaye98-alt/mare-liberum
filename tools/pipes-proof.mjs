@@ -280,7 +280,9 @@ console.log('/.well-known/ard.json and ai-catalog.json name the lean door; its c
 await proof(`ard.json and ai-catalog.json: the entries of ${REF} unchanged and in their place, the lean door after them (its card, its 4 tools, /engine as documentation); the engine off, byte for byte the catalog of ${REF}`, async () => {
   assert.ok(ref, `${REF}: no tree`);
   for (const p of ['/.well-known/ard.json', '/.well-known/ai-catalog.json']) {
-    const a = JSON.parse((await on.call(p)).text), z = (await off.call(p)).text, r = (await ref.call(p)).text;
+    // (since 3.242) the sonar has an entry of its own in between, whatever the engine does (tools/sonar-proof.mjs); without it both are as before
+    const bare = (t) => { const j = JSON.parse(t), n = j.entries.length; j.entries = j.entries.filter((e) => e.identifier !== 'urn:air:mareliberum.dev:mcp:sonar'); assert.equal(j.entries.length, n - 1, 'one entry of the sonar'); return JSON.stringify(j); };
+    const a = JSON.parse(bare((await on.call(p)).text)), z = bare((await off.call(p)).text), r = (await ref.call(p)).text;
     assert.equal(z, r, `${p}: the engine off is ${REF}`);
     const base = JSON.parse(r); assert.deepEqual({ ...a, entries: a.entries.slice(0, base.entries.length) }, base, `${p}: the entries before stay as they were`);
     assert.equal(a.entries.length, base.entries.length + 1); const e = a.entries.at(-1);

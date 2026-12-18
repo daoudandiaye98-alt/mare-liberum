@@ -27,6 +27,7 @@ In a container: `docker build -t mare-liberum . && docker run -p 8787:8787 -v ma
 | `MARE_BASE` | the address people and agents use (`https://sea.example.com`) | `http://localhost:<port>` |
 | `MARE_STATE` | the folder for the state on disk | `./state` in the start scripts; memory only without it |
 | `MARE_HARBOUR_ROOM` | room of every harbour, as a multiple of the public node (1 to 100) | `10` in the start scripts |
+| `MARE_SONAR_PEERS` | other sonar nodes this one may ask when it has no good way itself (`https://mareliberum.dev`, several with commas); the goal goes to them without names, keys and numbers of a person | none, it asks nobody |
 | `MARE_PROXY=1` | a web server on this machine stands in front; the caller's address is taken from it | off |
 | `MARE_EGRESS_ALLOW` | inner addresses the reader may reach (`wiki.intern:443,10.0.0.5:80`); everything inner is closed otherwise | none |
 
