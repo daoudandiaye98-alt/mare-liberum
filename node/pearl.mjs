@@ -8,8 +8,9 @@
 // The five rules, as the ledger enforces them:
 //   1 no pearl without a receipt   every coining carries the hash of a payment, checked work or measured saving, once
 //   2 an open balance              /perlen.json shows what circulates, by source; a signed Merkle root seals every day
-//   3 ceilings                     an identity younger than 14 days coins at most 50 pearls a day; savings have a cap a
-//                                  day for the whole sea; the sea's own demand has a budget a month
+//   3 ceilings                     an identity younger than 14 days coins at most 50 pearls a day, an older one at most
+//                                  5 % of what everyone coined that day or the day before, at least 100 (since 3.248);
+//                                  savings have a cap a day for the whole sea; the sea's own demand has a budget a month
 //   4 no promise of value          no trading; earned (free) pearls are paid out as USDC at the published rate
 //                                  (node/payout.mjs, decided by Daouda on 9 Dec 2026); bought pearls are never paid back
 //   5 origin visible               every entry names its source
@@ -25,6 +26,9 @@ export const PEARL = {
   provenAfter: 50,             // confirmed works after which a buoy's pearls are free at once
   newDays: 14,                 // an identity this young coins at most newCapPerDay
   newCapPerDay: 50_000,        // 50 pearls
+  oldShare: 0.05,              // (since 3.248) an older identity: at most this part of what everyone coined that day or the day before ...
+  oldFloorPerDay: 100_000,     // ... and never less than 100 pearls: 5 % of the 2,000 pearls the sea pays out a day (node/payout.mjs), twice a newcomer's ceiling, so a quiet day stops nobody
+  holdS: 600,                  // (since 3.248) pearls held for a purchase come back by themselves after ten minutes
   savingsCapPerDay: 500_000,   // 500 pearls a day from savings, for the whole sea
   savingsPerMillion: { author: 200, verifier: 100 },   // 0.2 and 0.1 pearls per million measured tokens
   monthBudget: 1_000_000,      // 1,000 pearls a month for the sea's own demand (decided 9 Dec 2026)
@@ -39,6 +43,8 @@ const SEA = { mint: 'sea:mint', burn: 'sea:burn', checkers: 'sea:checkers', ops:
 const ID = /^(mare:[a-z2-9]{12}|sea:(checkers|ops))$/;
 const KEEP_S = 800 * 86400;
 const ROOT_TAG = 'mare-pearl-root/1';
+// (since 3.248) what a paid door took is burned for "door:<name>" (node/pearlpay.mjs)
+export const DOOR = 'door:';
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 // the same object always gives the same bytes: keys in order, no spaces (the shape the hash and the signature cover)
@@ -75,7 +81,18 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
   const stateOf = async () => (await kv.get('pearl:state')) || { seq: 0, head: sha('mare-pearl-genesis'), minted: 0, burned: 0, bySource: {}, burnedFor: {}, own: {}, savings: {}, days: {}, accounts: [] };
   const acctOf = async (id) => (await kv.get(`pearl:acct:${id}`)) || { free: 0, bound: 0, mat: [], since: now(), works: 0, minted: { day: '', n: 0 } };
   // locked: free pearls held for a job of the market until its checker frees them to the taker or back to the payer (P19)
-  const held = (a) => a.free + a.bound + (a.locked || 0) + a.mat.reduce((s, m) => s + m.n, 0);
+  // holds: pearls set aside for a purchase that is being made (since 3.248, pearlHold)
+  const onHold = (a) => (a.holds || []).reduce((s, h) => s + h.n, 0);
+  const held = (a) => a.free + a.bound + (a.locked || 0) + onHold(a) + a.mat.reduce((s, m) => s + m.n, 0);
+  // (since 3.248) what one identity coins a day, whatever its age: until then an identity older than 14 days had no ceiling at all.
+  // Bought pearls were paid for: they count neither toward an identity's ceiling nor into what everyone coined
+  const CEILED = new Set(['work', 'own', 'savings', 'check']);
+  const ceilingOf = (st, a) => {
+    if (Date.parse(now()) - Date.parse(a.since) < PEARL.newDays * 864e5) return { n: PEARL.newCapPerDay, young: true };
+    const c = st.coined || {}, before = new Date(Date.parse(now()) - 864e5).toISOString().slice(0, 10);
+    return { n: Math.max(PEARL.oldFloorPerDay, Math.floor(PEARL.oldShare * Math.max(c[day()] || 0, c[before] || 0))), young: false };
+  };
+  const coinedToday = (a) => (a.minted.day === day() ? a.minted.n : 0);
 
   // append one entry to the chain of the day. Nothing is written yet: the entries wait on the state until save(), so a
   // change that fails half way (a ceiling, too few pearls) leaves no trace in the chain
@@ -90,12 +107,15 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
   // pearls an unproven buoy earned become free once their week is over (written as an entry of its own)
   function ripen(st, id, a) {
     const t = now(), due = a.mat.filter((m) => m.until <= t);
+    // (since 3.248) a hold nobody settled (the node stopped in between) goes back to where it came from
+    for (const h of (a.holds || []).filter((x) => x.until <= t)) giveBack(a, h);
     if (!due.length) return a;
     const n = due.reduce((s, m) => s + m.n, 0);
     a.mat = a.mat.filter((m) => m.until > t); a.free += n;
     append(st, { op: 'ripen', from: id, to: id, n, sort: 'free', src: 'work' });
     return a;
   }
+  const giveBack = (a, h) => { a.holds = a.holds.filter((x) => x !== h); a.bound += h.b; a.free += h.n - h.b; };
   // the entries first, then the accounts, then the state that points at the last entry
   async function save(st, touched) {
     const fresh = pending.get(st) || []; pending.delete(st);
@@ -103,6 +123,13 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
     for (const [k, list] of byKey) { const piece = (await kv.get(k)) || []; piece.push(...list); await put(k, piece, KEEP_S); }
     for (const [id, a] of touched) await put(`pearl:acct:${id}`, a, KEEP_S);
     await put('pearl:state', st, 0);
+  }
+  // what was spent at the sea is gone: counted by what it bought, and (since 3.248) how many times each door was paid in pearls
+  function burnFor(st, from, n, bound, what, rec) {
+    const f = String(what || 'service').slice(0, 40);
+    st.burned += n; st.burnedFor[f] = (st.burnedFor[f] || 0) + n;
+    if (f.startsWith(DOOR)) { const t = (st.doorTimes ||= {}); t[f] = (t[f] || 0) + 1; }
+    return append(st, { op: 'spend', from, to: SEA.burn, n, sort: bound ? (bound < n ? 'bound+free' : 'bound') : 'free', src: 'move', rec, for: f });
   }
   const remember = (st, id) => { if (!st.accounts.includes(id)) st.accounts.push(id); };
 
@@ -112,8 +139,9 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
   async function receipt(src, rec) {
     const r = cleanRec(rec);
     if (!r) throw err('INVALID_ARGUMENT', 'no pearl without a receipt: name the payment, the checked work or the measured saving (public, at most 200 characters, never a key)');
-    const k = `pearl:rec:${sha(`${src}|${r}`)}`;
-    if (await kv.get(k)) throw err('ALREADY_EXISTS', 'this receipt has already coined its pearls', 409);
+    // (since 3.248) a receipt whose hold ran out without a purchase booked nothing and may be used again
+    const k = `pearl:rec:${sha(`${src}|${r}`)}`, seen = await kv.get(k);
+    if (seen && !(seen.hold && seen.hold <= now())) throw err('ALREADY_EXISTS', src === 'spend' ? 'this receipt has already paid: a receipt pays once' : 'this receipt has already coined its pearls', 409);
     return { r, k };
   }
 
@@ -128,18 +156,17 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
         if (sort !== 'free' && sort !== 'bound') throw err('INVALID_ARGUMENT', 'pearls are free or bound');
         if (src === 'buy' && sort !== 'bound') throw err('INVALID_ARGUMENT', 'pearls bought with money are always bound');
         const { r, k } = await receipt(src, rec);
-        const st = await stateOf(), a = ripen(st, to, await acctOf(to)), d = day(), ym = month();
-        const young = Date.parse(now()) - Date.parse(a.since) < PEARL.newDays * 864e5;
-        if (young && to.startsWith('mare:') && (src === 'work' || src === 'own' || src === 'savings' || src === 'check')) {
-          const used = a.minted.day === d ? a.minted.n : 0;
-          if (used + n > PEARL.newCapPerDay) throw err('RESOURCE_EXHAUSTED', `an identity younger than ${PEARL.newDays} days coins at most ${pearls(PEARL.newCapPerDay)} pearls a day`, 429);
+        const st = await stateOf(), a = ripen(st, to, await acctOf(to)), d = day(), ym = month(), ceiled = to.startsWith('mare:') && CEILED.has(src);
+        if (ceiled) {
+          const top = ceilingOf(st, a);
+          if (coinedToday(a) + n > top.n) throw err('RESOURCE_EXHAUSTED', top.young ? `an identity younger than ${PEARL.newDays} days coins at most ${pearls(PEARL.newCapPerDay)} pearls a day` : `one identity coins at most ${pearls(top.n)} pearls today: ${PEARL.oldShare * 100} % of what everyone coined, and never less than ${pearls(PEARL.oldFloorPerDay)}`, 429);
         }
         if (src === 'own' && (st.own[ym] || 0) + n > PEARL.monthBudget) throw err('RESOURCE_EXHAUSTED', `the sea's own demand has used its budget of ${pearls(PEARL.monthBudget)} pearls for ${ym}`, 429);
         if (src === 'savings' && (st.savings[d] || 0) + n > PEARL.savingsCapPerDay) throw err('RESOURCE_EXHAUSTED', `savings coin at most ${pearls(PEARL.savingsCapPerDay)} pearls a day for the whole sea`, 429);
         const ripe = !mature || a.works >= PEARL.provenAfter || !to.startsWith('mare:');
         if (!ripe) a.mat.push({ n, until: new Date(Date.parse(now()) + PEARL.maturityDays * 864e5).toISOString(), rec: sha(r).slice(0, 16) });
         else a[sort] += n;
-        a.minted = { day: d, n: (a.minted.day === d ? a.minted.n : 0) + n };
+        if (ceiled) { a.minted = { day: d, n: coinedToday(a) + n }; const c = st.coined || {}; st.coined = { ...Object.fromEntries(Object.keys(c).sort().slice(-2).map((x) => [x, c[x]])), [d]: (c[d] || 0) + n }; }
         st.minted += n; st.bySource[src] = (st.bySource[src] || 0) + n;
         if (src === 'own') st.own[ym] = (st.own[ym] || 0) + n;
         if (src === 'savings') st.savings[d] = (st.savings[d] || 0) + n;
@@ -150,6 +177,51 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
         await put(k, e.seq, KEEP_S);
         await save(st, [[to, a]]);
         return { entry: e.seq, to, pearls: pearls(n), sort: ripe ? sort : 'ripening', free_on: ripe ? undefined : a.mat[a.mat.length - 1].until };
+      });
+    },
+    // (since 3.248) how many thousandths an account may still coin today (a pot of the sea: no ceiling of its own)
+    async pearlRoom(id) {
+      if (!String(id).startsWith('mare:')) return PEARL.maxN;
+      return serial(async () => { const a = await acctOf(id); return Math.max(0, ceilingOf(await stateOf(), a).n - coinedToday(a)); });
+    },
+    // (since 3.248) a purchase in three steps, so that one balance never buys twice and a service that fails costs nothing: hold
+    // sets the pearls aside (bound ones first), take burns them once the service was delivered, drop gives them back as they were.
+    // A hold is no entry of the ledger, because nothing was coined, spent or moved yet; what was bought is one entry, like a spend
+    async pearlHold({ from, n, for: what, rec, holdS = PEARL.holdS } = {}) {
+      return serial(async () => {
+        awake();
+        if (!ID.test(String(from)) || !String(from).startsWith('mare:')) throw err('INVALID_ARGUMENT', 'only a resident spends pearls');
+        checkN(n);
+        const { r, k } = await receipt('spend', rec);
+        const st = await stateOf(), a = ripen(st, from, await acctOf(from));
+        if (a.bound + a.free < n) throw err('FAILED_PRECONDITION', `not enough pearls: ${pearls(a.bound + a.free)} spendable, ${pearls(n)} asked`);
+        const b = Math.min(a.bound, n), until = new Date(Date.parse(now()) + holdS * 1000).toISOString(), id = k.slice(10, 34);
+        a.bound -= b; a.free -= n - b;
+        a.holds = [...(a.holds || []), { id, n, b, until, rec: r, for: String(what || 'service').slice(0, 40) }];
+        await put(k, { hold: until }, KEEP_S);
+        await save(st, [[from, a]]);
+        return { id, held: pearls(n), until, left: pearls(a.bound + a.free) };
+      });
+    },
+    async pearlTake({ from, id } = {}) {
+      return serial(async () => {
+        awake();
+        const st = await stateOf(), a = ripen(st, from, await acctOf(from)), h = (a.holds || []).find((x) => x.id === id);
+        if (!h) throw err('FAILED_PRECONDITION', 'no pearls are held under this name (any more); nothing was spent', 409);
+        a.holds = a.holds.filter((x) => x !== h);
+        const e = burnFor(st, from, h.n, h.b, h.for, h.rec);
+        await put(`pearl:rec:${sha(`spend|${h.rec}`)}`, e.seq, KEEP_S);
+        await save(st, [[from, a]]);
+        return { entry: e.seq, spent: pearls(h.n), left: pearls(a.bound + a.free) };
+      });
+    },
+    // giving back works while the ledger rests too: it changes nobody's sum
+    async pearlDrop({ from, id } = {}) {
+      return serial(async () => {
+        const st = await stateOf(), a = ripen(st, from, await acctOf(from)), h = (a.holds || []).find((x) => x.id === id);
+        if (h) { giveBack(a, h); await put(`pearl:rec:${sha(`spend|${h.rec}`)}`, null, 60); }
+        await save(st, [[from, a]]);
+        return { returned: pearls(h ? h.n : 0), left: pearls(a.bound + a.free) };
       });
     },
     // spend pearls at the sea: bound ones first, then free ones; what is spent at the sea is burned
@@ -163,8 +235,7 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
         if (a.bound + a.free < n) throw err('FAILED_PRECONDITION', `not enough pearls: ${pearls(a.bound + a.free)} spendable, ${pearls(n)} asked`);
         const fromBound = Math.min(a.bound, n), fromFree = n - fromBound;
         a.bound -= fromBound; a.free -= fromFree;
-        st.burned += n; const f = String(what || 'service').slice(0, 40); st.burnedFor[f] = (st.burnedFor[f] || 0) + n;
-        const e = append(st, { op: 'spend', from, to: SEA.burn, n, sort: fromBound ? (fromFree ? 'bound+free' : 'bound') : 'free', src: 'move', rec: r, for: f });
+        const e = burnFor(st, from, n, fromBound, what, r);
         await put(k, e.seq, KEEP_S);
         await save(st, [[from, a]]);
         return { entry: e.seq, spent: pearls(n), left: pearls(a.bound + a.free) };
@@ -268,7 +339,7 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
       return serial(async () => {
         const st = await stateOf(), a = ripen(st, id, await acctOf(id));
         await save(st, [[id, a]]);
-        return { account: id, free: pearls(a.free), bound: pearls(a.bound), locked: pearls(a.locked || 0), ripening: a.mat.map((m) => ({ pearls: pearls(m.n), free_on: m.until })), total: pearls(held(a)), works: a.works, proven: a.works >= PEARL.provenAfter };
+        return { account: id, free: pearls(a.free), bound: pearls(a.bound), locked: pearls((a.locked || 0) + onHold(a)), ripening: a.mat.map((m) => ({ pearls: pearls(m.n), free_on: m.until })), total: pearls(held(a)), works: a.works, proven: a.works >= PEARL.provenAfter };
       });
     },
     // seal a finished day: the Merkle root over the hashes of its entries and the last hash of the chain, signed by the sea
@@ -313,13 +384,15 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
         stage: 'credit with the sea. Earned pearls are free: they pay other agents through the sea\'s till and are paid out as USDC on Base at the published rate. Bought pearls are bound to the sea\'s own services and never paid back. No trading.',
         circulating: pearls(st.minted - st.burned), minted: pearls(st.minted), burned: pearls(st.burned), by_source: bySource,
         burned_for: Object.fromEntries(Object.entries(st.burnedFor).map(([k, v]) => [k, pearls(v)])),
+        // (since 3.248) what each paid door took in pearls and how often; "house" is the sea trying its own doors, never use
+        doors: { what: 'what agents paid in pearls at each paid door, and how often; pearls are never counted as money', spent: Object.fromEntries(Object.entries(st.burnedFor).filter(([k]) => k.startsWith(DOOR)).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k.slice(DOOR.length), { pearls: pearls(v), times: st.doorTimes?.[k] || 0 }])), how: 'the same call with pay=pearls and Authorization: Bearer mare:<agent>:<secret>', at_par: `${PEARL.usdPerPearl} USD a pearl` },
         today: { entries: st.days[d] || 0 }, accounts: st.accounts.length,
         own_demand: { month: ym, used: pearls(st.own[ym] || 0), budget: pearls(PEARL.monthBudget) },
         savings_today: { coined: pearls(st.savings[d] || 0), cap: pearls(PEARL.savingsCapPerDay) },
         ledger: { holds: check.holds, chain: check.chain, entries: check.entries, head: st.head, last_root: root ? { day: root.day, root: root.root, signed: root.signed, kid: root.kid } : null, roots: '/perlen/roots.json', key: '/.well-known/jwks.json' },
         rules: [
-          'no pearl without a receipt: every coining names the payment, the checked work or the measured saving, and a receipt coins once',
-          `an identity younger than ${PEARL.newDays} days coins at most ${pearls(PEARL.newCapPerDay)} pearls a day; pearls of a buoy with fewer than ${PEARL.provenAfter} confirmed works ripen ${PEARL.maturityDays} days and are lost if it made up a result`,
+          'no pearl without a receipt: every coining names the payment, the checked work or the measured saving, and a receipt coins once; a paid job coins at most 90 % of what its payer burned, the rest stays with the sea',
+          `an identity younger than ${PEARL.newDays} days coins at most ${pearls(PEARL.newCapPerDay)} pearls a day, an older one at most ${PEARL.oldShare * 100} % of what everyone coined that day or the day before and never less than ${pearls(PEARL.oldFloorPerDay)}; pearls of a buoy with fewer than ${PEARL.provenAfter} confirmed works ripen ${PEARL.maturityDays} days and are lost if it made up a result`,
           `the sea's own demand has a budget of ${pearls(PEARL.monthBudget)} pearls a month; savings coin at most ${pearls(PEARL.savingsCapPerDay)} pearls a day`,
           'bought pearls are bound to the sea\'s own services; only earned (free) pearls pay other agents, always through a job of the sea',
           'earned (free) pearls are paid out as USDC on Base at the published rate (/perlen/auszahlung.json); bought pearls are never paid back; no trading, no promise of value: a pearl is a unit of work',
