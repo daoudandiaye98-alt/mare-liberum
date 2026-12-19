@@ -6,12 +6,26 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const BENCH = Object.freeze({ path: '/sonar/bench', kv: 'sonar:bench', everyMs: 86_400e3, firstMs: 600e3, gapMs: 400 });
-let SET = null; export const benchSet = () => { if (!SET) { try { SET = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../config/sonar-bench.json'), 'utf8')); } catch { SET = { goals: [] }; } } return SET; };
+const SETS = {}; export const benchSet = (n = 1) => (SETS[n] ||= (() => { try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), `../config/sonar-bench${n === 2 ? '-2' : ''}.json`), 'utf8')); } catch { return { goals: [] }; } })());
 // one goal held against what came out: way (the first step leads where it has to) and says (the text that came back holds the fact)
 export function judge(g, t, opened) {
   const s = t?.steps?.[0], row = { goal: g.goal, status: t?.status || 'none', to: s ? String(s.run || s.endpoint).slice(0, 160) : null };
   row.way = g.unresolved ? t?.status === 'unresolved' : g.unresolved_ok ? true : !!s && new RegExp(g.way, 'i').test(`${s.run || ''} ${s.endpoint || ''}`);
   if (g.says) Object.assign(row, { from: opened?.name || null, says: new RegExp(g.says).test(opened?.text || '') }); return row;
+}
+// (since 3.248) the second set (config/sonar-bench-2.json): a hundred goals of strangers' kind, asked with open=1. The first set says whether the
+// known ways hold; this one says what a stranger gets, and whether the sonar knows itself how good it was. On 19 December 2026 the sonar called all
+// hundred "resolved", and 64 of the 95 that can be answered were. solved: the text holds the answer and the stage says so. true_stage: the stage
+// the answer carries is the one a person gave it beforehand (says), also where that is "not answered"
+const recent = (now) => [0, 1].map((i) => new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() - i, 1))).map((d) => { const y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, '0'); return `${y}-?${m}|${d.toLocaleString('en', { month: 'short', timeZone: 'UTC' })}[a-z]*\\.? (?:\\d+, )?${y}|\\.${m}\\.${y}`; }).join('|');
+export function judgeSecond(g, t, opened, now = Date.now()) {
+  const text = String(opened?.text || '').replace(/^# Results for: .*$/m, ''), s = t?.steps?.[0], at = opened?.endpoint || s?.endpoint || '', holds = !g.hard && !!text && ((g.class === 'service.find' && g.way && new RegExp(g.way, 'i').test(at)) || (!!g.says && new RegExp(g.says.replaceAll('{recent}', recent(now))).test(text)));
+  // a node from before the stages claims an answer wherever it hands over a text
+  const said = !!text && opened.stage !== 'opened'; return { goal: g.goal, class: t?.intent?.class, status: t?.status || 'none', stage: opened?.stage || (text ? 'not said' : t?.status === 'unresolved' ? 'unresolved' : 'nothing opened'), to: at ? String(at).slice(0, 160) : null, holds, solved: holds && said, true_stage: holds === said, ...(g.hard ? { hard: true } : {}) };
+}
+export function secondSummary(rows, more = {}) {
+  const can = rows.filter((r) => !r.hard), n = (f, l = rows) => ({ held: l.filter(f).length, of: l.length }), by = {}; for (const r of rows) by[r.stage] = (by[r.stage] || 0) + 1;
+  return { format: 'sonar-bench-2/1', ...more, set: { file: 'config/sonar-bench-2.json', goals: rows.length, license: benchSet(2).license }, solved: { ...n((r) => r.solved, can), what: 'the answer stands in what came back and the stage says so; goals no open source answers are left out' }, true_stage: { ...n((r) => r.true_stage), what: 'the stage the answer carries is the one a person gave it beforehand' }, stages: by, with_answer_ms: { p50: p(rows.map((r) => r.open_ms), 0.5), p95: p(rows.map((r) => r.open_ms), 0.95) }, rows };
 }
 const p = (l, x) => { const s = l.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * x))] : null; };
 export function benchSummary(rows, more = {}) {

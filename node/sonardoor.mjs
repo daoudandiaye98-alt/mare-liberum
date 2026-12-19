@@ -3,12 +3,13 @@
 //   POST /api/v1/sonar/tools {query, provider}   the place where a runtime asks "which tool fits": OpenAI's client-executed tool search and a
 //   custom tool search for Claude hand their question here and get function tools back, each a public API the sea opens every day, with the one
 //   address that runs it. Nothing is registered and no key is needed: the runtime calls the address itself.
-import { SONAR, SONAR_TOOL, compactTicket, passOn, PROTOCOLS } from './sonar.mjs';
+import { SONAR, SONAR_TOOL, OPENED, compactTicket, passOn, answered, PROTOCOLS } from './sonar.mjs';
 import { SONAR_NET, nodeUrl } from './sonarnet.mjs';
 import { page, esc } from './pages.mjs';
 import { plugText, plugBody, plugFile } from './sonarplug.mjs';
 import { sampleOf } from './receipt.mjs';
 import { BENCH, benchSet, benchBody } from './sonarbench.mjs';
+import { SOPEN } from './sonaropen.mjs';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type,accept,authorization,x-api-key,mcp-protocol-version,mcp-session-id', 'access-control-expose-headers': 'x-sonar-ms,x-sonar-cache,retry-after' };
 const js = (v, status = 200, extra = {}) => new Response(`${JSON.stringify(v)}\n`, { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS, ...extra } });
@@ -71,7 +72,7 @@ export async function sonarAnswer(path, params, o) {
       if (o.readOnly) return bad('PERMISSION_DENIED', 'crawlers read the routes; agents report on them', 403);
       const r = await S.outcome(id, { ok: said, step: a.step ?? params.get('step') }, ctx); return r.error ? bad(r.error, r.message, r.error === 'NOT_FOUND' ? 404 : 400) : js(r);
     } }
-  if (path === `${BENCH.path}/set.json`) return head(js(benchSet(), 200, { 'cache-control': 'public, max-age=3600' }));
+  if (path === `${BENCH.path}/set.json` || path === `${BENCH.path}/set-2.json`) return head(js(benchSet(path.endsWith('-2.json') ? 2 : 1), 200, { 'cache-control': 'public, max-age=3600' }));
   if (path === BENCH.path || path === `${BENCH.path}.json`) { const r = await Promise.resolve(o.bench?.()).catch(() => null); if (path.endsWith('.json') || !html) return head(js(r || { format: 'sonar-bench/1', note: 'the first run of this node is on its way', set: `${b}${BENCH.path}/set.json` }, 200, { 'cache-control': 'public, max-age=300' })); return head(ht(page(b, BENCH.path, 'The sonar on the test bench', 'A published set of goals, asked once a day: where the first step leads, whether the answer holds the fact, how long it took. Every row, also the failed ones.', `${CSS}<h1 style="font-size:clamp(1.9rem,8vw,4.6rem)">On the test bench</h1><div class="sn">${benchBody(b, r, esc)}</div>`), 300)); }
   { const f = /^\/sonar\/([\w.-]+\.(?:py|mjs))$/.exec(path), got = f && plugFile(f[1]); if (got) return head(new Response(got.body, { headers: { 'content-type': got.type, 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex', ...CORS } })); }
   if (path === '/sonar/plug' || path === '/sonar/plug.md') return head(html ? ht(plugPage(b)) : new Response(plugText(b), { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=300', vary: 'accept', ...CORS } }));
@@ -85,7 +86,7 @@ export async function sonarAnswer(path, params, o) {
   const extra = { 'x-sonar-ms': String(r.ms), 'x-sonar-cache': r.cached ? 'hit' : 'miss', 'server-timing': `sonar;dur=${r.ms}` };
   // for a person the page is whole: what the first step answers right now, what the open web says, and the way an agent takes
   if (html) { const [now1, web] = o.readOnly ? [null, null] : await Promise.all([opened || S.open(r.ticket, ctx).catch(() => null), o.search ? o.search(r.ticket.goal).catch(() => null) : null]); return head(ht(resultPage(b, t, r.ms, { opened: now1, web }), 0)); }
-  return head(js(String(a.fmt ?? params.get('fmt') ?? '') === 'compact' ? { ...compactTicket(t), ...(opened ? { opened } : {}), ...(opened?.text ? { pass_on: passOn(t) } : {}) } : t, 200, extra));
+  return head(js(String(a.fmt ?? params.get('fmt') ?? '') === 'compact' ? { ...compactTicket(t), ...(opened ? { opened } : {}), ...(answered(opened) ? { pass_on: passOn(t) } : {}) } : t, 200, extra));
 }
 
 // ------------------------------------------------------------------ the pages
@@ -106,7 +107,9 @@ export function sonarPage(b, { stats, nodes }) {
 }
 const wayHtml = (s) => `<div class="way"><b>${s.n ? `${s.n}. ` : ''}${esc(s.name)}</b><br>${/^https:/.test(s.endpoint || '') && !/[{}]/.test(s.endpoint) ? `<a href="${esc(s.endpoint)}" rel="nofollow noopener"><code>${esc(s.endpoint)}</code></a>` : `<code>${esc(s.endpoint)}</code>`}${s.run ? `<br><code>${esc(s.run)}</code>` : ''}<br><small>${esc(s.expects || s.takes || '')}</small><br><small>${esc(s.evidence?.why || '')}</small></div>`;
 // the answer of a source in one line for a person: the fields that tell (node/receipt.mjs sampleOf)
-const nowLine = (o) => { if (!o?.text || /\/search\?format=json/.test(o.endpoint || '')) return ''; const s = /^\s*[[{]/.test(o.text) ? sampleOf(o.text, 'json') : clipWords(o.text.replace(/^(?:Title|URL Source|Markdown Content):.*$/gm, ' ').replace(/[#*_>`]+/g, ' '), 420); return s ? `<h2>Right now</h2><p class="now">${esc(s)}</p><p><small>From ${/\{/.test(o.endpoint) ? esc(o.name) : `<a href="${esc(o.endpoint)}" rel="nofollow noopener">${esc(o.name)}</a>`}, answered in ${n(o.ms || 0)} ms</small></p>` : ''; };
+// (since 3.248) where the judge found the words that answer, they stand there, with how sure the node is
+const HOW = { verified: 'Checked', answered: 'Found', opened: 'This place opened, but it does not hold the answer' };
+const nowLine = (o) => { if (!o?.text || (/\/search\?format=json/.test(o.endpoint || '') && !o.found)) return ''; const s = o.found ? clipWords(o.found.replace(/[#*_>`]+/g, ' '), 420) : /^\s*[[{]/.test(o.text) ? sampleOf(o.text, 'json') : clipWords(o.text.replace(/^(?:Title|URL Source|Markdown Content):.*$/gm, ' ').replace(/[#*_>`]+/g, ' '), 420); return s ? `<h2>Right now</h2><p class="now">${esc(s)}</p><p><small>From ${/\{/.test(o.endpoint) ? esc(o.name) : `<a href="${esc(o.endpoint)}" rel="nofollow noopener">${esc(o.name)}</a>`}, answered in ${n(o.ms || 0)} ms${HOW[o.stage] ? `. ${HOW[o.stage]}${o.by ? ` by ${esc(o.by)}` : ''}.` : ''}</small></p>` : ''; };
 const clipWords = (s, k) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > k ? `${t.slice(0, k).replace(/\s+\S*$/, '')}…` : t; };
 const webHtml = (w) => (w?.rows?.length ? `<h2>The open web</h2><ol class="web">${w.rows.slice(0, 10).map((r) => `<li><a href="${esc(r.url)}" rel="nofollow noopener">${esc(r.title)}</a><br><small>${esc(new URL(r.url).hostname.replace(/^www\./, ''))}${r.date ? ` · ${esc(r.date.slice(0, 10))}` : ''}</small>${r.content ? `<br>${esc(clipWords(r.content, 220))}` : ''}</li>`).join('')}</ol><p><small>From ${esc([...new Set(w.engines)].join(', '))} in ${n(w.ms)} ms. <a href="/search/engines">Who answers here</a></small></p>` : '');
 function resultPage(b, t, ms, { opened = null, web = null } = {}) {
@@ -132,15 +135,25 @@ DNS turns a name into an address and steps aside. Sonar turns a goal into a way 
 - \`access\`: \`public\` (no key, no account; the default) or \`any\`.
 - \`preferred_protocols\`: ${PROTOCOLS.map((x) => `\`${x}\``).join(', ')}, best first. \`only_preferred: true\` makes it a hard condition.
 - \`avoid\`: hosts to leave out. \`max_steps\`: 1 to ${SONAR.steps}. \`federation: false\`: ask no other node.
-- \`fmt=compact\`: the short form. \`prove=1\`: the node opens the first step itself and adds a signed receipt. \`open=1\`: the node opens the first step and hands over what came back as \`opened\` (an optional relay for agents that cannot open an address); after 1.2 seconds the first fallback is opened beside it. Direct is the default.
+- \`fmt=compact\`: the short form. \`prove=1\`: the node opens the first step itself and adds a signed receipt. \`open=1\`: the node opens the first step and hands over what came back as \`opened\` (an optional relay for agents that cannot open an address); after 1.2 seconds the first fallback is opened beside it, and a place that opens without an answer hands on to the next (see "The stage of an answer"). Direct is the default.
 
 ## Answer: the ticket
 
 A ticket has a \`route_id\`, a \`status\` (\`resolved\`, \`partial\`, \`unresolved\`), up to ${SONAR.steps} \`steps\`, their \`fallbacks\`, what the conditions \`sorted_out\` and why, and a \`next_action\`. Every step names its \`endpoint\`, its \`protocol\`, its \`permissions\` (what it reads, writes, sends, whether it needs an account, what it costs) and its \`evidence\`. Schema: ${b}/sonar/schema.json
 
-The agent connects to the endpoint itself. A node is a proxy only where the agent asks for it with \`open=1\`. \`proof\` and \`opened\` are added after signing and stand outside the signature.
+The agent connects to the endpoint itself. A node is a proxy only where the agent asks for it with \`open=1\`. \`proof\` and \`opened\` are added after signing and stand outside the signature of the ticket; each carries a signature of its own.
 
 \`unresolved\` means: use your own search. A node that has no good way must say so.
+
+## The stage of an answer
+
+\`resolved\` says that a way was found. What came back when the node opened it stands in \`opened\`, and \`opened.stage\` says how far it goes:
+
+- \`opened\`: something came back. \`lacks\` names what is missing; use your own search as well.
+- \`answered\`: in one piece of it stand the words of the goal and the form its kind asks for, such as a country and a percentage for a tax, a date for "when". \`found\` holds these words.
+- \`verified\`: answered by the place that sets or keeps the fact (a registry, a statute, the World Bank), or two places that do not belong together say the same. \`by\` names them.
+
+A node reads the answer by fixed rules, without a language model, and says the lower stage where it is unsure. It opens the next place until one answers or ${SOPEN.budgetMs / 1000} seconds are over; \`tried\` names the places before. A stage is a reading, not a promise that the source is right. \`opened\` is a document of its own (format \`${OPENED}\`) with \`route_id\`, \`at\` and \`signature\`: Ed25519 over \`opened\` without \`signature\`, as canonical JSON. \`/api/v1/sonar/verify\` checks it too. For what no open place can know, such as the cheapest flight today, the ticket is \`unresolved\` and says why.
 
 ## The score
 

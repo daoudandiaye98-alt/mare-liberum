@@ -122,9 +122,11 @@ const hintLang = (words) => { let best = null, n = 0, tie = false; for (const [l
 const COUNTRY_NAMES = [['germany|deutschland', 'DE'], ['austria|österreich', 'AT'], ['switzerland|schweiz', 'CH'], ['france|frankreich', 'FR'], ['spain|spanien', 'ES'], ['italy|italien', 'IT'], ['netherlands|niederlande|holland', 'NL'], ['belgium|belgien', 'BE'], ['poland|polen', 'PL'], ['portugal', 'PT'], ['sweden|schweden', 'SE'], ['norway|norwegen', 'NO'], ['denmark|dänemark', 'DK'], ['finland|finnland', 'FI'], ['ireland|irland', 'IE'], ['united kingdom|great britain|england|großbritannien', 'GB'], ['united states|usa|vereinigte staaten', 'US'], ['canada|kanada', 'CA'], ['mexico|mexiko', 'MX'], ['brazil|brasilien', 'BR'], ['argentina|argentinien', 'AR'], ['australia|australien', 'AU'], ['new zealand|neuseeland', 'NZ'], ['japan', 'JP'], ['south korea|südkorea', 'KR'], ['china', 'CN'], ['india|indien', 'IN'], ['turkey|türkei', 'TR'], ['greece|griechenland', 'GR'], ['czech republic|czechia|tschechien', 'CZ'], ['hungary|ungarn', 'HU'], ['romania|rumänien', 'RO'], ['south africa|südafrika', 'ZA'], ['egypt|ägypten', 'EG'], ['nigeria', 'NG'], ['senegal', 'SN'], ['morocco|marokko', 'MA'], ['ukraine', 'UA']].map(([w, c]) => [new RegExp(`(?<![\\p{L}])(?:${w})(?![\\p{L}])`, 'u'), c]);
 // (since 3.197) currencies by their names, for a rate between two of them (node/route.mjs readTask)
 const CUR_NAMES = Object.freeze([
-  [/(?<![\p{L}])(?:us[ -]?dollars?|american dollars?|dollars?|us-dollar)(?![\p{L}])/iu, 'USD'], [/(?<![\p{L}])(?:euros?)(?![\p{L}])/iu, 'EUR'],
+  [/(?<![\p{L}])(?:us[ -]?dollars?|american dollars?|(?<!(?:canadian|australian|kanadische|australische) )dollars?|us-dollar)(?![\p{L}])/iu, 'USD'], [/(?<![\p{L}])(?:euros?)(?![\p{L}])/iu, 'EUR'],
   [/(?<![\p{L}])(?:british pounds?|pounds? sterling|pfund|pounds?)(?![\p{L}])/iu, 'GBP'], [/(?<![\p{L}])(?:japanese yen|yen)(?![\p{L}])/iu, 'JPY'],
   [/(?<![\p{L}])(?:swiss francs?|franken|schweizer franken)(?![\p{L}])/iu, 'CHF'], [/(?<![\p{L}])(?:yuan|renminbi)(?![\p{L}])/iu, 'CNY'],
+  // (since 3.248) and those the European Central Bank sets a rate for beside them
+  [/(?<![\p{L}])(?:canadian|kanadische) dollars?(?![\p{L}])/iu, 'CAD'], [/(?<![\p{L}])(?:australian|australische) dollars?(?![\p{L}])/iu, 'AUD'], [/(?<![\p{L}])(?:indian rupees?|indische rupien)(?![\p{L}])/iu, 'INR'], [/(?<![\p{L}])(?:turkish lira|türkische lira)(?![\p{L}])/iu, 'TRY'], [/(?<![\p{L}])(?:zlotys?|złoty)(?![\p{L}])/iu, 'PLN'], [/(?<![\p{L}])swedish kron(?:a|or)(?![\p{L}])/iu, 'SEK'],
 ]);
 export function readTask(q) {
   const text = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 400), low = text.toLowerCase();
@@ -136,7 +138,7 @@ export function readTask(q) {
   const domains = [...new Set([...urls.map((u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } }), ...(text.match(/\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|ai|dev|app|de|fr|es|it|nl|uk|co|eu|ch|at|pl|se|no|fi|dk|be|pt|br|jp|cn|in|ru|ca|au|us|info|edu|gov|xyz|me|tv|gg)\b/gi) || []).map((d) => d.toLowerCase().replace(/^www\./, ''))].filter((d) => d && DOMAIN.test(d)))].slice(0, 3);
   const cve = (text.match(/\b(CVE-\d{4}-\d{4,7}|GHSA(?:-[23456789cfghjmpqrvwx]{4}){3})\b/i) || [])[0];
   // currency codes: written in capitals anywhere, or the common ones in small letters when the task is about money
-  const upC = (text.match(/\b[A-Z]{3}\b/g) || []).filter((c) => CUR.has(c)), lowC = (low.match(/\b(eur|usd|gbp|jpy|chf|cny|cad|aud)\b/g) || []).map((c) => c.toUpperCase());
+  const upC = (text.match(/\b[A-Z]{3}\b/g) || []).filter((c) => CUR.has(c)), pair = /^\W*(?:\d[\d.,]*\s+)?([a-z]{3}) (?:to|in|into|zu|nach) ([a-z]{3})\W*$/.exec(low)?.slice(1).map((c) => c.toUpperCase()) || [], lowC = pair.length && pair.every((c) => CUR.has(c)) ? pair : (low.match(/\b(eur|usd|gbp|jpy|chf|cny|cad|aud)\b/g) || []).map((c) => c.toUpperCase()); // (since 3.248) "brl to eur" too
   const curs = [...new Set([...upC, ...(upC.length || lowC.length >= 2 || /exchange|wechselkurs|umrechn|currency|währung|taux de change|tipo de cambio|cambio/.test(low) ? lowC : [])])];
   // (since 3.197) two currencies said by their names ("euro to us dollar", "Euro in Dollar") count as codes too, in the order
   // they stand; one name alone stays a word (a budget "under 500 euros" is read below)
@@ -308,6 +310,8 @@ const WALL = { c: 'Claude-User', g: 'ChatGPT-User', p: 'Perplexity-User' };
 // Every value is checked against its own pattern before it goes into an address; a word of the language is never a package.
 const PKG_VERSION = /\b(?:latest|current|newest|last|recent)\s+(?:stable\s+)?(?:release|version)\s+(?:of\s+)?(?:the\s+)?(?:(?:npm|pypi|python|pip|node|js|javascript)\s+)?(?:(?:package|library|module|lib)\s+)?(@?[a-z0-9][a-z0-9._\/-]{0,213})/i;
 const PKG_VERSION2 = /(@?[a-z0-9][a-z0-9._\/-]{0,213})\s+(?:latest|current|newest)\s+(?:stable\s+)?(?:release|version)\b/i;
+// (since 3.248) the same in German: "neueste Version von numpy" had gone to the open web and came back with a desktop program
+const PKG_VERSION3 = /(?<![\p{L}])(?:neueste[nrs]?|aktuelle[nrs]?|letzte[nrs]?)\s+(?:stabile[nrs]?\s+)?(?:version|release)\s+(?:von|vom|des|der)\s+(?:(?:npm|pypi|python)[- ]?)?(?:pakets?\s+)?(@?[a-z0-9][a-z0-9._\/-]{0,213})\s*(?:auf (?:npm|pypi))?[?.!]*$/iu;
 const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/, PYPI_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/;
 const NOT_PKG = new Set(['python', 'node', 'nodejs', 'java', 'javascript', 'ios', 'android', 'windows', 'macos', 'linux', 'ubuntu', 'chrome', 'firefox', 'safari', 'the', 'a', 'an', 'my', 'this', 'that', 'it', 'npm', 'pip', 'pypi', 'package', 'library', 'version', 'release', 'app', 'software']);
 const PYTHONISH = /\b(?:python|pip|pypi|py)\b/i;
@@ -328,13 +332,15 @@ const HOLIDAYS = /(?<![\p{L}])(?:public holidays?|holidays?|bank holidays?|feier
 const WEATHER_ASK = /(?<![\p{L}])(?:weather|wetter|wettervorhersage|météo|meteo)(?![\p{L}])/iu;
 const DEPS_OF = /\b(?:dependencies|deps|peer dependencies|dependency tree)\s+of\s+(?:the\s+)?(?:(?:npm|pypi|python)\s+)?(?:(?:package|library|module)\s+)?(@?[a-z0-9][a-z0-9._\/-]{0,213})/i;
 const RATE_ASK = /(?<![\p{L}])(?:exchange rate|exchange|rate|rates|kurs|wechselkurs|convert|conversion|umrechn\p{L}*|currency|währung|taux de change|tipo de cambio)(?![\p{L}])/iu;
+// (since 3.248) or that names an amount: "how much is 50 euros in swiss francs"
+const AMOUNT_ASK = /(?<![\p{L}])(?:how much (?:is|are)|what(?:['’]?s| is| are)|wie ?viel (?:ist|sind)|was sind)\s+\d[\d.,]*\s/iu;
 const BOOKING = /\b(?:book|reserve|buche|buchen|reservier\w*)\s+(?:me\s+)?(?:a|an|the|my|our|einen|eine|ein)?\s*(?:cheap\s+|direct\s+)?(?:flights?|hotels?|rooms?|tickets?|trains?|train tickets?|car|rental car|flug|flüge|zimmer|bahnticket|zugticket)\b/i;
 // (since 3.213) the key rates of the European Central Bank, and one RFC by its number
 const ECB_RATE = /(?<![\p{L}])(?:ecb|ezb|european central bank|europäische\p{L}* zentralbank)(?![\p{L}])[^.]*(?:deposit|facility|refinanc|key (?:interest )?rate|interest rate|policy rate|leitzins|einlagen|zinssatz|zinsen)|(?:deposit facility|main refinancing|marginal lending|key (?:interest )?rates?|interest rates?|leitzins|einlagensatz|einlagefazilität)[^.]*(?<![\p{L}])(?:ecb|ezb|european central bank)(?![\p{L}])|(?:ecb|ezb)-?(?:leitzins|einlagensatz)/iu;
 const RFC_NO = /(?<![\p{L}\p{N}])rfc[\s-]?(\d{1,5})(?![\p{N}])/iu;
 export function exactOf(t) {
   const unquoted = (s) => String(s || '').replace(/["“”„«»`]/g, ' '), out = [], low = unquoted(t?.low || t?.text).toLowerCase(), text = unquoted(t?.text);
-  const m = PKG_VERSION.exec(text) || PKG_VERSION2.exec(text), said = m ? m[1].replace(/[.,;:!?]+$/, '') : '', name = Object.hasOwn(JS_NAMES, said.toLowerCase()) ? JS_NAMES[said.toLowerCase()] : said;
+  const m = PKG_VERSION.exec(text) || PKG_VERSION2.exec(text) || PKG_VERSION3.exec(text), said = m ? m[1].replace(/[.,;:!?]+$/, '') : '', name = Object.hasOwn(JS_NAMES, said.toLowerCase()) ? JS_NAMES[said.toLowerCase()] : said;
   // (since 3.197) a runtime, a system or a server asked for its latest version opens its release cycles, never the npm package
   // of the same name ("latest version of kubernetes"); its support words make it so as well (below)
   const eol = eolOf(low, said);
@@ -352,7 +358,7 @@ export function exactOf(t) {
   if (SHOP_TRUST.test(low) && (SHOP_WORDS.test(low) || (t?.domains || []).length || (shortTask && SHOP_SHORT.test(low)))) out.push({ id: 'sea-course', score: 15.5 });
   // two currencies and nothing else to do: the rate between them ("usd to jpy")
   // (since 3.197) or a longer task that says it wants the rate ("exchange rate euro to us dollar today")
-  if (t?.cur && t?.cur2 && (shortTask || RATE_ASK.test(low))) out.push({ id: 'frankfurter', score: 15 });
+  if (t?.cur && t?.cur2 && (shortTask || RATE_ASK.test(low) || AMOUNT_ASK.test(low))) out.push({ id: 'frankfurter', score: 15 });
   if (BUY_SPEC.test(low) && !t?.cur2) out.push({ id: 'sea-decide', score: 15 });
   if (HANDOFF.test(low)) out.push({ id: 'sea-capsule', score: 15.5 });
   // (since 3.182) public holidays of a named country (Nager.Date, for the year the task names); an LEI (GLEIF); to book a
@@ -373,7 +379,7 @@ export function exactOf(t) {
   // (since 3.238) exactly one figure: the price of a coin, or one indicator of one country (node/facts.mjs)
   const coin = coinPrice(text), figure = coin ? null : countryFigure(text); if (coin) out.push({ id: 'exact-coin', value: coin, score: 15.8 }); if (figure) out.push({ id: 'exact-country', value: figure, score: 15.8 });
   // (since 3.246) one name, one address: a crate, an image, a DOI, a release, the state of a service, a domain, an OpenAPI description (node/facts.mjs)
-  const one = onePlace(t?.text, t); if (one.length) { for (let i = out.length - 1; i >= 0; i--) if (/^exact-(?:eol|npm|pypi|github)$/.test(out[i].id)) out.splice(i, 1); out.push(...one); }
+  const one = onePlace(t?.text, t); if (one.length) { for (let i = out.length - 1; i >= 0; i--) if (/^exact-(?:eol|npm|pypi|github|country)$/.test(out[i].id)) out.splice(i, 1); out.push(...one); }
   if (ECB_RATE.test(low)) out.push({ id: 'exact-ecb-rates', value: 'DFR+MRR_FR+MLFR', score: 15.8 });
   const doc = !eol && (!t?.error || /(?<![\p{L}])(?:means?|meaning|bedeutet)(?![\p{L}])/iu.test(low)) && !(t?.urls || []).length && !(t?.domains || []).length && !one.length && !out.some((x) => /^exact-(?:npm|pypi|github|rfc)$/.test(x.id)) && !leadsWithMake(text) ? docsOf(text) : null; if (doc) out.push({ id: 'sea-manual', value: encodeURIComponent(text.slice(0, 300)), score: 15.2 });
   const vat = vatIn(text); if (vat) out.push({ id: 'exact-vies', value: vat, score: 16 });
