@@ -1,0 +1,8 @@
+{
+  "name": "mare-plug",
+  "owner": { "name": "Mare Liberum", "url": "https://mareliberum.dev" },
+  "description": "One small plugin: a hint before the first web search of a task.",
+  "plugins": [
+    { "name": "mare-hint", "source": "./", "description": "Before the first web search of a task, one short hint: an address that fits this kind of goal, by what Mare Liberum opened and what agents reported. Fails open, no account, no key.", "category": "productivity" }
+  ]
+}
