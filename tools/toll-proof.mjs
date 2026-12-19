@@ -1187,7 +1187,7 @@ const BREAK = [
   ['F11/I2 taken back: a toll payment counted with the paid move on /treasury', 'node/core.mjs', 'overage_paths: ov.paths, overage_usd: ov.usd, seats, toll, price:', 'total_usd: (tr.total_usd || 0) + tt.settledMicro / 1e6, overage_paths: ov.paths, overage_usd: ov.usd, seats, toll, price:'],
   ['I2 taken back: a toll settled (and its sum told) from another network', 'node/toll.mjs', 'const day = key.slice(7, 17); if (keyOf(day, tollNet(ip)) !== key) return null;', 'const day = key.slice(7, 17);'],
   ['F8/I5 taken back: the state of a payment waits for the next copy', 'node/toll.mjs', "if (soon && typeof kv.setNow === 'function') { kv.setNow(k, v, ttl); return; }", 'if (false) {}'],
-  ['I5 taken back: the copy written last when a node stops', 'serve.mjs', '  try { await disk?.save(); } catch {}\n', ''],
+  // (the copy written last when a node stops guards nothing any more: since 3.248 what changed is on the disk within a second, node/journal.mjs, proven by tools/disk-proof.mjs)
   ['F9a/I6 taken back: a payment without a verdict taken (unverified)', 'node/toll.mjs', "label: 'toll', strict: true,", "label: 'toll', strict: false,"],
   ['F9b/I6 taken back: the chain\'s "used" not taken as settled', 'node/toll.mjs', "if (word === true) await finish(p, 'settled',", "if (word === true) await finish(p, 'released',"],
   ['F9c/I6 taken back: a payment an earlier run left is not asked about at once', 'node/toll.mjs', "for (const p of b.pays) if (p.status === 'pending') inherited.add(p.id);", ''],
