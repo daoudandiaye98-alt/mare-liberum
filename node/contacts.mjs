@@ -22,12 +22,21 @@
 //   payers    (since 3.84) per UTC day the contacts that paid (each once a day): the first number of "who pays" on /pulse,
 //             beside the keys of the day (sessions) and the paid answers (paid)
 //   limits    at most 5,000 new contacts a UTC day (more are counted, not kept); own calls (MareLiberum-session) not at all
+//   size      (since 3.248) at most 20,000 lines. A caller under the name of a browser that met a 402 and went on is no line, only a number of
+//             the day (crowd402); a contact seen on one day alone, without a payment, a wallet or a key, is kept for the eight days the
+//             number of returns needs, not 31; past 20,000 the ones not seen for longest go. Who paid, sent a wallet or took a key stays
 import { createHash, createHmac } from 'node:crypto';
 import { isIP } from 'node:net';
 import { hostOf } from './hosts.mjs';
 
-export const CONTACTS = Object.freeze({ days: 31, perDay: 5000, paths: 20, aggDays: 40, d7: 7 });
+export const CONTACTS = Object.freeze({ days: 31, perDay: 5000, paths: 20, aggDays: 40, d7: 7, onceDays: 8, max: 20_000 });
 export const CROWD = 'Scripts named like browsers';
+// (since 3.248) 3.246 looked for the crowd by that name and found 800 of 60,222 lines. The others say "browser": these programs send the marks of
+// a browser too (Sec-Fetch-Mode, Upgrade-Insecure-Requests), so at the door they pass for one, and only the census, five minutes later, when no
+// page was shown, calls them by the name above (node/core.mjs callerOf, shownLine). An agent that could pay says its own name
+const crowdish = (who) => who?.kind === 'browser' || (who?.name ?? who?.agent) === CROWD;
+// a line that is never let go before its time: a payment, a wallet, a key, or a step beyond the 402
+const holds = (c) => !!(c.paid || c.wallet || c.session || c.rolle === 'agent_with_key' || (c.abbruch_phase && c.abbruch_phase !== '402'));
 export const PAYWALL_TYPES = Object.freeze(['no_wallet', 'price', 'scheme', 'chain', 'timeout']);
 export const PHASES = Object.freeze(['402', 'session', 'probe', 'probe_empty', 'pay_sent', 'paid']);
 const DAY = 86_400, DAY_MS = DAY * 1000;
@@ -89,7 +98,7 @@ export function createContacts({ kv, now = () => Date.now(), secret }) {
   const chains = new Map();
   const serial = (k, fn) => { const prev = chains.get(k) || Promise.resolve(); const run = prev.then(fn, fn); const tail = run.then(() => {}, () => {}); chains.set(k, tail); tail.then(() => { if (chains.get(k) === tail) chains.delete(k); }); return run; };
   const C = (cid) => `contact:${cid}`, A = (d) => `contacts:day:${d}`, H = (d) => `contacts:cohort:${d}`;
-  const empty = () => ({ new: 0, new_probe: 0, with_key: 0, payers: 0, overflow: 0, p402: 0, types: Object.fromEntries(PAYWALL_TYPES.map((t) => [t, 0])), contacts402: 0, single: 0, multi: 0, sessions: 0, probe: 0, paid: 0, paid_usd_micro: 0, converted: 0 });
+  const empty = () => ({ new: 0, new_probe: 0, with_key: 0, payers: 0, overflow: 0, crowd402: 0, p402: 0, types: Object.fromEntries(PAYWALL_TYPES.map((t) => [t, 0])), contacts402: 0, single: 0, multi: 0, sessions: 0, probe: 0, paid: 0, paid_usd_micro: 0, converted: 0 });
   const bumpDay = (d, fn) => serial(A(d), async () => { const a = { ...empty(), ...((await kv.get(A(d))) || {}) }; a.types = { ...empty().types, ...(a.types || {}) }; fn(a); await kv.set(A(d), a, CONTACTS.aggDays * DAY); return a; });
   const bumpCohort = (d, fn) => serial(H(d), async () => { const c = { n: 0, back: 0, ...((await kv.get(H(d))) || {}) }; fn(c); await kv.set(H(d), c, CONTACTS.aggDays * DAY); return c; });
   const since = async (d) => { const s = await kv.get('contacts:since'); if (!s || s > d) await kv.set('contacts:since', d, 400 * DAY); return s && s < d ? s : d; };
@@ -101,8 +110,9 @@ export function createContacts({ kv, now = () => Date.now(), secret }) {
     if (!e || e.who?.kind === 'self' || e.who?.kind === 'resident') return null;
     // (since 3.246) a program under the name of a browser that opens every link of every page is no contact at the paywall: on 18 December it
     // opened 955 purchase links, a new network each, and 60,000 such lines filled the memory of the node. Who sends a payment or a key is one
-    if (e.who?.name === CROWD && e.kind === '402' && !e.paid) return null;
+    // (since 3.248: by the marks of a browser as well) its 402 is one more in the number of the day, nothing else
     const t = now(), d = dayOf(t), at = new Date(t).toISOString();
+    if (crowdish(e.who) && e.kind === '402' && !e.paid) { await bumpDay(d, (a) => { a.crowd402 += 1; }); return null; }
     const ua = String(e.ua || ''), uaHash = createHash('sha256').update(ua).digest('hex'), prefix = prefixOf(e.ip);
     const cid = mac(`${uaHash}|${prefix}`), door = doorOf(e.path, e.method);
     return serial(C(cid), async () => {
@@ -139,7 +149,7 @@ export function createContacts({ kv, now = () => Date.now(), secret }) {
       if (e.kind === 'paid') { c.paid += 1; c.paid_usd = (Number(c.paid_usd) + (Number(e.paid_usd) || 0)).toFixed(6); if (door !== 'toll' && door !== 'other') c.kompetenz = door; if (Number.isFinite(Number(e.paid_usd))) c.preis_usd = Number(e.paid_usd).toFixed(6); }
       const was = c.abbruch_phase, rank = (x) => (x == null ? -1 : PHASES.indexOf(x));
       if (rank(e.kind) > rank(was)) c.abbruch_phase = e.kind;
-      const ttl = Math.max(DAY, Math.ceil((Date.parse(c.first_seen) + CONTACTS.days * DAY_MS - t) / 1000));
+      const life = holds(c) || c.days.length > 1 ? CONTACTS.days : CONTACTS.onceDays, ttl = Math.max(DAY, Math.ceil((Date.parse(c.first_seen) + life * DAY_MS - t) / 1000));
       await kv.set(C(cid), c, ttl);
       // the numbers of the day and of the cohorts
       await bumpDay(d, (a) => {
@@ -197,10 +207,20 @@ export function createContacts({ kv, now = () => Date.now(), secret }) {
   async function today() { const d = dayOf(now()), a = { ...empty(), ...((await kv.get(A(d))) || {}) }; return { day: d, payers: a.payers, paid: a.paid, keys: a.sessions, p402: a.p402 }; }
 
   // (since 3.246) the lines of the crowd written before: gone, unless one paid, sent a wallet or took a key. In small steps, so nobody waits
+  // (since 3.248) by the kind the line carries as well, the contacts of one day past their eight days, and what is over the size of the book
   async function clean(step = 400) {
-    const ks = typeof kv.keys === 'function' ? kv.keys('contact:') : []; let gone = 0;
-    for (let i = 0; i < ks.length; i++) { const c = await kv.get(ks[i]); if (c?.agent === CROWD && !c.paid && !c.wallet && !c.session) { await (kv.del ? kv.del(ks[i]) : kv.set(ks[i], null, 1)); gone++; } if (i % step === step - 1) await new Promise((r) => setTimeout(r, 25)); }
-    return { looked: ks.length, gone };
+    const ks = typeof kv.keys === 'function' ? kv.keys('contact:') : [], t = now(), plain = []; let gone = 0, kept = 0;
+    const let_go = async (k) => { await (kv.del ? kv.del(k) : kv.set(k, null, 1)); gone++; };
+    for (let i = 0; i < ks.length; i++) {
+      const c = await kv.get(ks[i]);
+      if (c && holds(c)) kept++;
+      else if (c && (crowdish(c) || ((c.days || []).length < 2 && Date.parse(c.first_seen) + CONTACTS.onceDays * DAY_MS <= t))) await let_go(ks[i]);
+      else if (c) plain.push([ks[i], String(c.last_seen || '')]);
+      if (i % step === step - 1) await new Promise((r) => setTimeout(r, 25));
+    }
+    const over = Math.min(plain.length, plain.length + kept - CONTACTS.max);
+    if (over > 0) { plain.sort((a, b) => (a[1] < b[1] ? -1 : 1)); for (let i = 0; i < over; i++) { await let_go(plain[i][0]); if (i % step === step - 1) await new Promise((r) => setTimeout(r, 25)); } }
+    return { looked: ks.length, gone, left: ks.length - gone, kept };
   }
 
   return { note, dashboard, rows, today, clean, peek: async (cid) => kv.get(C(cid)) };

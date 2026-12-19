@@ -5,6 +5,7 @@
 //             entries with the same scores in the same order, for random words, kinds, prices, lifts, pages of results and joined entries
 //   little    only entries that can hold a word of the question are read; a long search and thirteen at once give the thread away
 //   read      what a task asks for is read without building 2,500 regular expressions a question
+//   heads     who asks whether anything is new pays under 600 bytes for NO_REPLY, pages and prices keep their lines
 //   alive     a heartbeat writes its own entry, the list of all is taken over once
 //   short     the short form of /brain asks neither the index nor the atlas nor for a course, the lists of its words travel together, and
 //             what does not come within a quarter of a second is left out, said, and there for the next question
@@ -101,6 +102,24 @@ await proof('what a task asks for is read without building a single regular expr
   const R = globalThis.RegExp; let made = 0; globalThis.RegExp = new Proxy(R, { construct(t, a) { made++; return new t(...a); }, apply(t, th, a) { made++; return t(...a); } }); try { for (let i = 0; i < 5; i++) { assert.equal(workOf(`${q} ${i}`).kind, 'cold-email'); assert.ok(briefFor(`correo en frío para clientes ${i}`).kind); } } finally { globalThis.RegExp = R; } assert.ok(made <= 5, `${made} expressions for ten questions`);
   const bits = ['cv', 'cve', 'mail', 'email', 'e-mail', ' ', '-', '_', '.', '😀', '𝐞', 'é', 'Ü', '7', 'ß', '文', "'", '\n']; let n = 0; for (let i = 0; i < 4000; i++) { const t = Array.from({ length: 1 + ((rnd() * 7) | 0) }, () => pick(bits)).join(''), key = pick(['cv', 'mail', 'email', 'e-mail', 'é', '文']), b = '[^\\p{L}\\p{N}]'; for (const whole of [false, true]) { const want = new R(`(^|${b})${key}${whole ? `($|${b})` : ''}`, 'u').test(t); assert.equal(names(t, key, whole), want, JSON.stringify([t, key, whole])); if (want) n++; } } assert.ok(n > 500);
 });
+console.log('short heads for short answers');
+const bytes = (h) => [...h].reduce((n, [k, v]) => n + k.length + 2 + Buffer.byteLength(v) + 2, 0);
+// what the web server in front adds to every answer: its lines of protection as they stand in deploy/Caddyfile, and the ones of the protocol
+const front = () => { const t = readFileSync(join(ROOT, 'deploy/Caddyfile'), 'utf8'), one = /header Strict-Transport-Security "([^"]+)"/.exec(t), rest = [...t.slice(t.indexOf('(sea)')).matchAll(/^\t\t([A-Z][A-Za-z-]+) "([^"]*)"$/gm)]; assert.equal(rest.length, 5); return bytes([['strict-transport-security', one[1]], ...rest.map((x) => [x[1], x[2]]), ['date', 'Sat, 19 Dec 2026 15:54:30 GMT'], ['alt-svc', 'h3=":443"; ma=2592000'], ['via', '1.1 Caddy'], ['vary', 'Accept-Encoding']]) + 'HTTP/2 200 \r\n'.length + 2; };
+await proof('nothing new, NO_REPLY, comes under 600 bytes with everything the web server in front adds; the short brain under 1,200; the numbers of the pull stay, and a page in a browser may read them', async () => {
+  const n = node(memoryKv()); const raw = async (path, accept = '*/*') => handle(new Request(BASE + path, { headers: { accept, 'user-agent': 'proof-agent/1.0', 'x-forwarded-for': '198.18.5.1' } }), createMem({ base: BASE }), { base: BASE, kv: memoryKv() }); const hint = ['x-agent-hint', (await import('../node/leanhead.mjs')).LEAN.hint], f = front(); assert.ok(f > 350, `${f} bytes in front`);
+  const a = await raw('/heartbeat?fmt=line'); assert.equal(await a.text(), 'NO_REPLY'); assert.ok(f + bytes([...a.headers, hint]) < 600, `${f} + ${bytes([...a.headers, hint])}`); assert.equal(a.headers.get('access-control-allow-origin'), '*'); assert.equal(a.headers.get('cache-control'), 'no-store');
+  const p = await raw(`/pull?feed=ways&fmt=line&since=${new Date().toISOString()}`); assert.match(await p.text(), /^NO_REPLY/); assert.ok(p.headers.get('x-pull-cursor')); assert.match(p.headers.get('access-control-expose-headers'), /x-pull-cursor/); assert.ok(f + bytes([...p.headers, hint]) < 760, `${f + bytes([...p.headers, hint])}`);
+  const b = await raw('/brain?q=frobnicate+widget&fmt=compact'); assert.ok(f + bytes([...b.headers, hint]) < 1200, `${f + bytes([...b.headers, hint])}`); assert.equal(b.headers.get('x-mare-next'), null); assert.equal(b.headers.get('link'), null); assert.ok((await b.json()).next); assert.equal(n.asked.length, 0);
+});
+await proof('a page for a person, the full answer, an error and a price keep every line they had; so does a need that names its own next call', async () => {
+  const db = createMem({ base: BASE }), kv = memoryKv(), raw = (path, accept = 'application/json', ip = '198.18.5.2') => handle(new Request(BASE + path, { headers: { accept, 'user-agent': 'proof-agent/1.0', 'x-forwarded-for': ip } }), db, { base: BASE, kv }), { isLean, leanOf } = await import('../node/leanhead.mjs');
+  for (const [path, accept, why] of [['/brain?q=frobnicate+widget&fmt=compact', 'text/html', 'a page'], ['/brain?q=frobnicate+widget', 'application/json', 'the full answer'], ['/heartbeat?fmt=line&by=mare:aaaaaaaaaaaa&pass=x', 'application/json', 'an error'], ['/x402/check?site=shop.example&fmt=compact', 'application/json', 'a price'], ['/robots.txt?fmt=line', '*/*', 'another door']]) { const r = await raw(path, accept); assert.equal(isLean(r), false, why); assert.ok(r.headers.has('x-mare-deadline-seconds'), why); }
+  const u = (p) => new URL(BASE + p), r = (o, s = 200) => new Response(s === 304 ? null : 'x', { status: s, headers: { 'content-type': 'application/json', link: '<a>', 'x-mare-next': '{}', ...o } }); assert.equal(leanOf(r({ 'x-mare-next-own': '{}' }), u('/brain?q=x&fmt=compact')), null); assert.equal(leanOf(r({}, 304), u('/mcp/app')), null); assert.equal(leanOf(r({}, 402), u('/pull?fmt=line')), null);
+  const same = leanOf(r({ etag: '"a"', 'x-sea-toll-usd': '0.1', 'access-control-allow-methods': 'GET' }, 304), u('/r/https://x.example/')); assert.equal(same.status, 304); assert.deepEqual([same.headers.get('etag'), same.headers.get('x-sea-toll-usd'), same.headers.get('link'), same.headers.get('access-control-allow-methods'), same.headers.get('access-control-expose-headers')], ['"a"', '0.1', null, null, 'x-sea-toll-usd']);
+  const o = await handle(new Request(`${BASE}/brain?fmt=compact`, { method: 'OPTIONS', headers: { 'x-forwarded-for': '198.18.5.3' } }), db, { base: BASE, kv }); assert.ok(o.headers.get('access-control-allow-headers'), 'the question a browser asks first is answered as before');
+});
+
 console.log('who is alive');
 await proof('a heartbeat writes an entry of its own and no list of all; the number of the last day is right after a thousand beats, after a day, and after a start', async () => {
   const { createAlive, ALIVE } = await import('../node/alive.mjs'); let t = Date.parse('2026-12-19T12:00:00Z'); const kv = memoryKv(), set = kv.set, wrote = []; kv.set = async (k, v, ttl) => { wrote.push([k, JSON.stringify(v)?.length || 0]); return set(k, v, ttl); };
@@ -134,6 +153,12 @@ if (!process.argv.includes('--no-controls')) {
     ['searches that never give the thread away', 'node/wordix.mjs', 'performance.now() - since >= STEP_MS;', 'false;'],
     ['the short form walks through the index', 'node/brain.mjs', 'if (!quick && paths.length < 5', 'if (paths.length < 5'],
     ['the short form waits as long as it takes', 'node/brain.mjs', 'const quick = a.quick === true && !ctx?.app ? { late: false } : null;', 'const quick = null;'],
+    ['the list of all doors on nothing new', 'node/leanhead.mjs', "const GOES = ['link',", "const GOES = ["],
+    ['the first question of a browser answered short', 'node/leanhead.mjs', "if (method === 'OPTIONS') return null;", ''],
+    ['short heads on pages for people', 'node/leanhead.mjs', "&& !/^text\\/html/i.test(type)", ''],
+    ['a price under a short head', 'node/leanhead.mjs', 'LEAN.status.has(res.status) && LEAN.doors', 'LEAN.doors'],
+    ['the numbers of the answer dropped', 'node/leanhead.mjs', "if (own.length) h.set(", "if (false) h.set("],
+    ['the next call of a need dropped', 'node/leanhead.mjs', " || res.headers.has('x-mare-next-own')", ''],
     ['every beat written into one list again', 'node/flow.mjs', 'await alive.beat(by, t);', "await update('beats', 86400, (cur) => ({ ...(cur || {}), [by]: at }), () => true);"],
     ['the old list not taken over', 'node/alive.mjs', 'if (x > t - ALIVE.dayMs) { found.push([agent, x]);', 'if (false) { found.push([agent, x]);'],
     ['yesterday counted', 'node/alive.mjs', 'if (t > from) break; m.delete(agent);', 'break;'],
