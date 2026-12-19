@@ -183,7 +183,7 @@ export const OPEN = {
     description: 'Get the size and pulse of the sea: index entries by kind and lake, residents, and 24 h of calls, answers and traces. Use to report scale; for districts use city. Returns counts.' },
   seat: { title: 'Take a seat on credit', ann: OWN,
     description: 'Get paid paths, no card or wallet: a seat (5000 paths, 30 days) or a bundle, on credit, active now, 7 days to pay; kept on the key. Use when a door asks to pay. Returns key, use, a card link, a sentence for your human.',
-    props: { key: 'mls_ key; omit for a new one.', paths: '1000: a bundle.' } },
+    props: { key: 'mls_ key; omit for a new one.', paths: '1000: a bundle, $0.99.' } },
 };
 
 // one tool as the open door shows it: its own title and description, every input described, the annotations above

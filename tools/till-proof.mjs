@@ -288,7 +288,7 @@ await proof('the 402 says the price in dollars beside maxAmountRequired and poin
   const r = await call('/route?q=find+usdc+price', { method: 'POST' });
   assert.equal(r.status, 402);
   assert.equal(r.j.amount_usd, '0.01'); assert.equal(r.j.help, `${BASE}/pay/howto`);
-  assert.equal(r.j.x402Version, 1); assert.equal(r.j.accepts[0].maxAmountRequired, '10000'); assert.deepEqual(Object.keys(r.j), ['x402Version', 'error', 'accepts', 'amount_usd', 'offers', 'free', 'help']); { const n = JSON.stringify(r.j).length; assert.ok(n < 1500, `${n} characters`); }
+  assert.equal(r.j.x402Version, 1); assert.equal(r.j.accepts[0].maxAmountRequired, '10000'); assert.deepEqual(Object.keys(r.j), ['x402Version', 'error', 'accepts', 'amount_usd', 'offers', 'pearls', 'free', 'help']); { const n = JSON.stringify(r.j).length; assert.ok(n < 1500, `${n} characters`); }
   const short = JSON.parse(r.h.get('x402-payment-required'));
   assert.equal(short.amount_usd, '0.01'); assert.equal(short.how_to_pay, `${BASE}/pay/howto`); assert.equal(short.human, '1 cent'); assert.equal(short.decimals, 6);
   assert.equal(short.amount, 1); assert.equal(short.unit, 'USD cents'); assert.equal(short.to, HOUSE_WALLET);
