@@ -18,9 +18,10 @@ import { reposAnswer, reposPaths } from './repos.mjs';
 import { SONAR, SONAR_TOOL, createSonar, sonarMcp, wordsIn } from './sonar.mjs';
 import { createPeers } from './sonarnet.mjs';
 import { sonarAnswer } from './sonardoor.mjs';
-import { STAY, createStays } from './stay.mjs';
+import { STAY, createStays, laterLine } from './stay.mjs';
 import { stayAnswer, UNFURL } from './staydoor.mjs';
 import { EAR, createEar, createBell, wakeAnswer } from './wake.mjs';
+import { LATER, openGoal } from './later.mjs';
 import { DONE, doneAnswer } from './done.mjs';
 import { createWebSearch, asText } from './websearch.mjs';
 import { createOpener, mayHand } from './sonaropen.mjs';
@@ -2160,6 +2161,10 @@ function openApi(base) {
       '/show.json': { get: { operationId: 'show', summary: 'The three pillars live: the Unibrain, the agent internet and the agent economy, what is reached and what is not yet, and ten hard questions with their answers', responses: ok('the figures, each group with the addresses it comes from') } },
       '/crew.json': { get: { operationId: 'crew', summary: 'The sea\'s own agents at work on the shared brain: what they chose, why, what came of it, and their economy (a closed pool)', responses: ok('the crew') } },
       '/aboard': { get: { operationId: 'aboard', summary: 'How any agent comes in with one sentence, one link or one command: no account, no key; counts by origin', responses: ok('the sentence for each origin, the command, the rules and the counts') } },
+      '/stay': { get: { operationId: 'stayLook', summary: 'A task that can live here: what is there for a goal now, and the address under keep that leaves it (nothing is kept before)', parameters: [{ name: 'goal', in: 'query', required: true, schema: { type: 'string', maxLength: 320 } }], responses: { 200: { description: 'what is there now, and keep' } } },
+        post: { operationId: 'stayLay', summary: 'Leave a task here and sleep: the sea looks again without a model and keeps only what is new; the answer carries a card and the one address to come back to', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['goal'], properties: { goal: { type: 'string', description: 'what you want to reach, in general words; nothing private', maxLength: 320 }, until: { type: 'string', description: '1h to 30d, 7d by default' }, every: { type: 'string', description: '30m to 24h, 6h by default' }, card: { type: 'string', description: 'a card you have, for up to ten tasks' } } } } } }, responses: { 201: { description: 'the card and the address to come back to' } } } },
+      '/wake': { get: { operationId: 'wake', summary: 'Everything new for a card since the last visit, in one call, or exactly NO_REPLY', parameters: [{ name: 'card', in: 'query', required: true, schema: { type: 'string' } }, { name: 'wait', in: 'query', schema: { type: 'integer', maximum: 55 } }], responses: { 200: { description: 'what is new, or NO_REPLY' } } } },
+      '/done': { post: { operationId: 'done', summary: 'At the end of a session: which of the tickets it was given helped, all in one call', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { worked: { type: 'array', items: { type: 'string' } }, failed: { type: 'array', items: { type: 'string' } } } } } } }, responses: { 200: { description: 'what was counted' } } } },
       '/pull': { get: { operationId: 'pull', summary: 'Everything new in a feed (ways, versions, prices, sea) since your last pull; NO_REPLY when nothing is', parameters: [{ name: 'feed', in: 'query', schema: { type: 'string', enum: ['ways', 'versions', 'prices', 'sea'] } }, { name: 'q', in: 'query', description: 'words of your task, or for versions the packages: npm:zod,pypi:requests', schema: { type: 'string' } }, { name: 'as', in: 'query', schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{16,80}$' } }, { name: 'since', in: 'query', schema: { type: 'string', format: 'date-time' } }, { name: 'fmt', in: 'query', schema: { type: 'string', enum: ['json', 'line'] } }, { name: 'again', in: 'query', description: '1: the last answer once more, when it was lost on the way', schema: { type: 'string', enum: ['1'] } }, { name: 'lane', in: 'query', description: 'a name, so that several agents under one id each keep their own mark', schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,40}$' } }, { name: 'plan', in: 'query', description: `trial: ${PULL_PLAN.trialDays} days on your own id; free: leave the plan of this id aside`, schema: { type: 'string', enum: ['trial', 'free'] } }, { name: 'role', in: 'query', description: 'said once, when a trial begins', schema: { type: 'string', enum: ['customer', 'provider'] } }], responses: ok('pull/1') } },
       '/pull/plan': { get: { operationId: 'pullPlan', summary: 'What is left of the trial or the pull contract of an id, and until when', parameters: [{ name: 'as', in: 'query', schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{16,80}$' } }], responses: ok('the plan') } },
       '/pathways/live.json': { get: { operationId: 'livePathways', summary: 'The ten pathways of the sea chart and what is live of each today', responses: ok('pathway-live/1') } },
@@ -3055,6 +3060,7 @@ export async function handle(req, db, cfg = {}) {
   let out = res;
   if (res.status === 402 || watched) { try { out = await paywallAfter({ req, copy, res, db, cfg, url }); } catch (e) { console.error('mare_contacts', e?.message); } }
   if (!watched) { try { out = await withLetter(out, req, url, db, cfg); } catch (e) { console.error('mare_found', e?.message); } }
+  if (tk.ok) { try { out = await withLater(out, req, url, db, cfg, tk); } catch (e) { console.error('mare_later', e?.message); } }
   const short = leanOf(out, url, req.method); // (since 3.248) a short answer under a short head (node/leanhead.mjs), without the next call
   if (short) out = short; else { try { out = await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); } }
   if (inner) return out;
@@ -3222,6 +3228,15 @@ async function withLetter(res, req, url, db, cfg) {
   const sv = sessionOf(req.headers); if (!sv || sv.bad) return res;
   const d = await sessionsOf(db, cfg).peek(sv.h), say = d ? foundLine(d.found, String(cfg.base || url.origin).replace(/\/+$/, ''), d.expires) : null; if (!say) return res;
   const out = spliceFields(await res.clone().text(), { for_you: say }); if (out == null) return res;
+  const h = new Headers(res.headers); h.delete('content-length'); return new Response(out, { status: 200, statusText: res.statusText, headers: h });
+}
+// (since 3.248) the one line under an unsolved answer (node/later.mjs): the task can live on here. Only for a caller that counts, and only for the
+// half of the sessions the lot drew (node/stay.mjs); of the other half the answer stays as it was, and both are counted
+async function withLater(res, req, url, db, cfg, tk) {
+  const path = url.pathname, mcp = path === LATER.mcp && req.method === 'POST'; if (res.status !== 200 || req.method === 'HEAD' || !(mcp || LATER.brain.test(path) || LATER.sonar.test(path)) || !/\bjson\b/i.test(res.headers.get('content-type') || '') || immune.atRest('stay')) return res;
+  const text = await res.clone().text(); let j = null; try { j = JSON.parse(text); } catch { return res; } const goal = openGoal(path, j); if (goal === null) return res;
+  const base = String(cfg.base || url.origin).replace(/\/+$/, ''), half = await stayOf(db, cfg, base).stays.draw.met(tk.unit, tk.trace); if (half !== 'told') return res;
+  const line = laterLine(base, goal || url.searchParams.get('goal') || url.searchParams.get('q') || url.searchParams.get('task') || ''), out = mcp ? JSON.stringify({ ...j, result: { ...j.result, content: [...(j.result.content || []), { type: 'text', text: line }] } }) : spliceFields(text, { [LATER.field]: line }); if (out == null) return res;
   const h = new Headers(res.headers); h.delete('content-length'); return new Response(out, { status: 200, statusText: res.statusText, headers: h });
 }
 async function withSupply(res, s, base, price, method) {
@@ -3523,7 +3538,7 @@ async function handleOne(req, db, cfg = {}) {
     if ((why || (masked && !book.asked(k))) && /^\/(?:go|d|via)\//.test(path)) ctx.uncounted = true; if (why) working = false;
     book.arrive(sourceOf({ masked, path, from: channelOf(said) || (cardId(url.searchParams.get('card')) ? 'card' : null), ua: req.headers.get('user-agent') || '', referer: req.headers.get('referer') || '', mcp: MCP_DOOR(path), slot: WEB_PATH.test(path), came: book.cameBy(k), host: url.hostname }));
   }
-  { const tk = taktAsk.getStore(); if (tk) tk.ok = working && !ctx.house; }
+  { const tk = taktAsk.getStore(); if (tk) { tk.ok = working && !ctx.house; tk.unit = ctx.work || workKey(ip, req.headers); tk.trace = workRet(ip, req.headers); } }
   if (working && WORK_PATH.test(path)) {
     const sp = url.searchParams, gw = path.startsWith('/api/v1/'); let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || sp.get('goal') || (path.startsWith('/rate/') ? path : '');
     // (since 3.161) a call of the gateway's REST face with a task in its body counts too, under the door gateway
@@ -3534,6 +3549,7 @@ async function handleOne(req, db, cfg = {}) {
   // (since 3.236) who this request is for the book of adoption: the salted key of the day, only for a caller that may count
   if (working) ctx.work = workKey(ip, req.headers);
   const live = stayOf(db, cfg, base), trace = workRet(ip, req.headers); // (since 3.248) the tasks that live here (node/stay.mjs)
+  if (working && trace) live.stays.draw.back(trace); // a session that met an unsolved answer on an earlier day is here again (node/stay.mjs, the lot)
   // a read of a listing (/site/<domain>, an entry) by an AI crawler, a search engine or an assistant counts once its answer is known (node/attention.mjs)
   const att = req.method === 'GET' ? attentionOf(db, cfg).hook(path, who, ip) : null;
   // a node that stands alone keeps its own shelf of ready answers (the work a CDN did for it elsewhere); every caller is counted first
