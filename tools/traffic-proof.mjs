@@ -94,7 +94,7 @@ await proof('dated: the report as a page with the date in the heading; /api/regi
 });
 await proof('the reading page sends its readers by ?via=read', async () => {
   const r = await call('/api/r', { method: 'POST', body: { url: `https://www.${W}/fine/three` }, ip: IP_C }); const t = (await call(r.j.page)).text;
-  assert.ok(t.includes(`curl -s ${BASE}/r/https://www.${W}/fine/three?via=read`)); assert.ok(t.includes('reader_credit_10k&amp;via=read'));
+  assert.ok(t.includes(`curl -s ${BASE}/r/https://www.${W}/fine/three?via=read`)); assert.ok(t.includes('micro_pack_1000&amp;via=read'));
 });
 
 console.log(`\ntraffic: ${passed} passed, ${failed} failed`);

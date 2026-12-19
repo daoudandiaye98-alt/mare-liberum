@@ -95,7 +95,7 @@ await proof('the page holds the verdict, the reason, the token balance, the time
   assert.match(t, /Raw HTML of the page<\/td><td class="n">[\d,]+ tokens/); assert.match(t, /Spared each time an agent reads it here<\/td><td class="n">[\d,]+ tokens \(\d+ %\)/);
   assert.match(t, /First read 2026-12-02 10:00 UTC · last read 2026-12-02 10:00 UTC · read 1 time/);
   assert.ok(t.includes(`href="https://www.p.${W}/pier/east" rel="nofollow noopener"`)); assert.ok(t.includes('Fähren, Fahrpläne und der Nachtzug am Ostpier.'));
-  assert.ok(t.includes(`${BASE}/api/buy?sku=reader_credit_10k`), 'the purchase address'); assert.ok(t.includes(`curl -s ${BASE}/r/https://www.p.${W}/pier/east`));
+  assert.ok(t.includes(`${BASE}/api/buy?sku=micro_pack_1000`), 'the purchase address'); assert.ok(t.includes(`curl -s ${BASE}/r/https://www.p.${W}/pier/east`));
   assert.ok(t.includes(`href="/check/p.${W}"`), 'the domain entry'); assert.ok(t.includes('href="/readings"'));
   const j = (await call(`${H}.json`)).j; assert.equal(j.verdict, 'LESBAR'); assert.ok(j.tokens.raw_html > j.tokens.through_the_sea && j.tokens.saved > 1000, JSON.stringify(j.tokens)); assert.equal(j.url, CANON);
   const md = await call(`${H}.md`); assert.equal(md.status, 200); assert.match(md.h['content-type'], /markdown/); assert.match(md.text, /^# LESBAR: Pier notes/); assert.ok(md.h.link.includes(`<${CANON}>; rel="canonical"`));

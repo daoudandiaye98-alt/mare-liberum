@@ -47,7 +47,7 @@ await proof('the line of the way on credit is the brief\'s, word for word, from 
 await proof('GET /session?as=key: JSON whose .key is a key (jq -r .key gives a string, not null); ?raw=1 the naked key', async () => {
   const r = await call('/session?as=key');
   assert.equal(r.status, 200); assert.match(r.h.get('content-type'), /^application\/json/);
-  assert.match(r.j.key, /^mls_[A-Za-z0-9_-]{32}$/); assert.equal(r.j.seat_state, 'none'); assert.equal(r.j.price_usd, 24); assert.equal(r.j.calls_left, 200);
+  assert.match(r.j.key, /^mls_[A-Za-z0-9_-]{32}$/); assert.equal(r.j.seat_state, 'none'); assert.equal(r.j.price_usd, 0.05, '(3.144) the smallest purchase'); assert.equal(r.j.calls_left, 40);
   const raw = await call('/session?as=key&raw=1');
   assert.match(raw.text, /^mls_[A-Za-z0-9_-]{32}\n$/);
 });
@@ -96,26 +96,20 @@ await proof('POST /seat without a key: 402 whose first words are the way on cred
   assert.match(r.j.then, /a human pays by card: give them https:\/\/mare\.test\/pay\//);
 });
 
-await proof('POST /route {"q":"x"} without anything: 402 whose first words are the micro pack (since 4.4), then the way on credit, before the payment line', async () => {
+await proof('POST /route {"q":"x"} without anything: the short wall (since 3.248): the terms, this call and the fleet, the free key; the seat on credit stays at /seat', async () => {
   const r = await call('/route', { method: 'POST', body: '{"q":"x"}' });
-  assert.equal(r.status, 402, r.text);
-  const m = messageOf(r.j);
-  // (since 4.4) the micro pack stands first, the way on credit right after it
-  const MICRO0 = `1,000 calls for 0.99 USDC in one request, no key needed: POST ${BASE}/api/buy {"sku":"micro_pack_1000","method":"x402"} (x402, USDC on Base). Or: `;
-  assert.ok(m.startsWith(MICRO0 + LINE), m.slice(0, 300));
-  assert.ok(r.h.get('x-sea-no-wallet').startsWith(MICRO0 + LINE));
-  const pr = JSON.parse(Buffer.from(r.h.get('payment-required'), 'base64').toString('utf8'));
-  assert.ok(String(pr.error).startsWith(MICRO0 + LINE));
+  assert.equal(r.status, 402, r.text); assert.ok(r.text.length < 1500, `${r.text.length} characters`);
+  assert.deepEqual(r.j.offers.map((o) => o.price_usd ?? o.price_eur), [0.01, 49]); assert.match(r.j.free, /session\?as=key/); assert.match(r.h.get('x-sea-no-wallet'), /session\?as=key/);
+  assert.ok(!/on credit/.test(r.text), 'no third way in a wall'); assert.ok(JSON.parse(Buffer.from(r.h.get('payment-required'), 'base64').toString('utf8')).accepts.length);
 });
 
-await proof('a key whose calls are spent gets, first, the one call that buys on credit', async () => {
+await proof('a key whose calls are spent reads what it has left, this call and the fleet with its own key in the link (since 3.248)', async () => {
   const k = await keyOf();
   // (3.103) a key carries 200 probe calls: they are emptied here in its state, as 25 calls emptied the 20 of before
   { const { createHash } = await import('node:crypto'), id = createHash('sha256').update(k).digest('hex').slice(0, 24), rec = await kv.get(`session:${id}`); rec.probe.left = 0; await kv.set(`session:${id}`, rec, 86_400 * 31); }
   let last = null;
   for (let i = 0; i < 25; i++) { last = await call('/route', { method: 'POST', body: '{"q":"x"}', headers: { 'x-sea-session': k } }); if (last.status === 402) break; }
-  assert.equal(last.status, 402, last.text);
-  assert.match(messageOf(last.j), /^1,000 calls for 0\.99 USDC in one request[^]*Or: this key buys on credit, no card, no wallet: POST https:\/\/mare\.test\/seat with header x-sea-session: <key>/);
+  assert.equal(last.status, 402, last.text); assert.equal(last.j.calls_left, 0); assert.equal(last.j.offers.length, 2); assert.match(last.j.offers[1].buy, /\/c\/fleet\?ref=/); assert.ok(!last.text.includes(k), 'never the key');
 });
 
 await proof('/treasury: credits_count, credits_usd and credits_due_by, apart from the money (today_usd and total_usd unchanged)', async () => {
@@ -151,9 +145,9 @@ await proof('a seat on credit unpaid past its due date drops to none', async () 
   t = t0 + 7 * 86400e3 + 1000; assert.equal((await store.peek(h)).seat.state, 'none');
 });
 
-await negative('a 402 for a key without the way on credit first is caught', async () => {
+await negative('a wall with the seat on credit as a third offer is caught', async () => {
   const r = await call('/route', { method: 'POST', body: '{"q":"x"}' });
-  assert.ok(messageOf(r.j).startsWith('no wallet needed'));
+  assert.equal(r.j.offers.length, 3);
 });
 await negative('a purchase past the limit answered 200 is caught', async () => {
   const r = await call('/seat', { method: 'POST', headers: { 'x-sea-session': KEY } });

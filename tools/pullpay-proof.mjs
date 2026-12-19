@@ -51,7 +51,8 @@ console.log('found, tried, used up');
 await proof('an agent that knows nothing reads /pull and finds the trial, the price, the unit and the call that buys; the page for its person says the same', async () => {
   const j = (await call('/pull')).j; assert.deepEqual([j.price, j.at_volume.price_usd, j.at_volume.days, j.at_volume.pulls_included, j.at_volume.trial.days], ['free', 99, 30, 10_000, 14]); assert.equal(j.at_volume.buy.x402.body.sku, 'pull_contract_30d'); assert.match(j.at_volume.kind, /does not renew by itself/);
   const p = await call('/pull/contract', { headers: { accept: 'text/html' } }); assert.equal(p.status, 200); for (const w of ['99 USD', '10,000 pulls', '14 days free', 'does not renew by itself', 'NO_REPLY', 'withdraw within 14 days', '/c/pull?from=other']) assert.ok(p.text.includes(w), w); const door = await call('/c/pull?from=other'); assert.deepEqual([door.status, door.h.location], [302, LINK.url]); assert.ok(!/subscription|per month/i.test(p.text));
-  const sku = (await call('/prices.json')).j.skus.find((x) => x.id === PLAN.sku); assert.deepEqual([sku.price_usdc, sku.quota_pulls, sku.validity_days, sku.billing], [99, 10_000, 30, 'once']); assert.ok(!sku.methods.includes('invoice_seven_days'), 'never on credit');
+  // (since 3.248) not in the list of offers: a key pulls past the free limit for less, and both pages say so; whoever runs a contract renews it here
+  const pj = (await call('/prices.json')).j; assert.ok(!pj.skus.some((x) => x.id === PLAN.sku), 'not offered in the list'); assert.match(j.with_a_key, /one of its calls for a pull that brings something, none for NO_REPLY/); assert.match(p.text, /cheaper way for most/); assert.match(p.text, /\/pricing#fleet/);
 });
 await proof('the trial: one call begins it, the first answer comes at once, the next is NO_REPLY, a moved package comes once, and after 14 days it is 402 with the way on', async () => {
   const q = `/pull?feed=versions&q=npm:zod&as=${ID('a')}&plan=trial&role=customer&fmt=line`, a = await call(q); assert.equal(a.status, 200, a.text); assert.match(a.text, /- npm:zod 4\.1\.0/); assert.deepEqual([a.h['x-pull-plan'], a.h['x-pull-left']], ['trial', String(PLAN.trialPulls - 1)]);
@@ -64,7 +65,9 @@ await proof('the trial: one call begins it, the first answer comes at once, the 
 console.log('paid over x402');
 await proof('the price first, then what it needs: no id, no role, a wrong id or a wrong sum takes no money and begins nothing', async () => {
   const p = await buy(ID('a'), { pay: false }); assert.equal(p.status, 402); assert.equal(p.j.accepts[0].maxAmountRequired, '99000000'); assert.ok(!('buy_on_invoice' in p.j));
-  for (const [o, code] of [[{ body: { target: undefined } }, 'target_required'], [{ body: { role: undefined } }, 'role_required'], [{ body: { role: 'friend' } }, 'role_required'], [{ body: { target: 'short' } }, 'bad_pull_id'], [{ body: { method: 'invoice', business: true } }, 'method_not_offered']]) { const r = await buy(ID('a'), o); assert.equal(r.status, 400, code); assert.equal(r.j.code, code); }
+  // (since 3.248) the old name with nothing else in it asks for the offer of today, the fleet, and takes nothing
+  { const r = await buy(ID('a'), { body: { target: undefined, role: undefined } }); assert.ok(r.status >= 400 && r.status < 500, String(r.status)); assert.match(r.text, /meer_fleet_30|Flotte/); }
+  for (const [o, code] of [[{ body: { role: undefined } }, 'role_required'], [{ body: { role: 'friend' } }, 'role_required'], [{ body: { target: 'short' } }, 'bad_pull_id'], [{ body: { method: 'invoice', business: true } }, 'method_not_offered']]) { const r = await buy(ID('a'), o); assert.equal(r.status, 400, code); assert.equal(r.j.code, code); }
   const w = await buy(ID('a'), { usd: 98 }); assert.equal(w.status, 402); assert.equal((await call('/treasury')).j.total_usd, 0); assert.equal((await plan(ID('a'))).state, 'trial_over');
 });
 let FIRST = null;

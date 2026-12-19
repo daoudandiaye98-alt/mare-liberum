@@ -179,11 +179,11 @@ await proof('a non-payer past the free limit: since 3.54 a 402 with the terms of
   // (since 3.248) the words: the limit, this page alone over x402, then two ways of our own (node/pricing.mjs twoWays). Before: seven
   // prices, and at the end the way to Angel, 500 free reads elsewhere and then twenty times our price
   const LIMIT1 = '100 free reads a day from one address are used.'; assert.ok(b.j.error.message.startsWith(`${LIMIT1} Angel`), b.j.error.message);
-  const TWO = `Two ways on: 1,000 more pages or calls for 0.99 USD, POST ${BASE}/api/buy {"sku":"micro_pack_1000","method":"x402"}, or with "method":"link" a payment link for your human; or the fleet (Flotte), 49 EUR a month for a business and up to 100 agents on one key: ${BASE}/pricing#fleet`;
-  const amsg = a.j.error.message; assert.ok(amsg.includes(TWO), amsg); assert.ok(!/angel/i.test(amsg), 'no word that leads to another house'); assert.ok(a.h['x-sea-no-wallet'].startsWith(TWO), a.h['x-sea-no-wallet']); assert.match(a.h['x-sea-no-wallet'], /api\/keys\/new/);
-  assert.ok(amsg.includes(`${LIMIT1} This page alone: pay this answer (0.01 USDC on Base, x402) in the same request. `), amsg);
-  assert.equal(a.h['x-sea-credit-buy'], `${BASE}/reader/credit`); assert.equal(a.h.link, `<${BASE}/api/buy?sku=reader_credit_10k>; rel="payment", <${BASE}/reader#credit>; rel="describedby"`);
-  assert.equal(a.h['x-sea-credit-buy-card'], `${BASE}/reader/credit/stripe`); assert.equal(a.h['x-sea-credit-buy-business'], `${BASE}/c/reader?from=limit`);
+  const TWO = `Two ways on: 1,000 more pages or calls for 0.99 USD (POST ${BASE}/api/buy {"sku":"micro_pack_1000"}; with "method":"link" a payment link for your human), or the fleet (Flotte), 49 EUR for 30 days, for a business and up to 100 agents on one key: ${BASE}/pricing#fleet`;
+  const amsg = a.j.error.message; assert.ok(amsg.includes(TWO), amsg); assert.ok(!/angel/i.test(amsg), 'no word that leads to another house'); assert.ok(a.h['x-sea-no-wallet'].startsWith(`no wallet: curl -s ${BASE}/session?as=key`), a.h['x-sea-no-wallet']);
+  assert.ok(amsg.startsWith(`${LIMIT1} `), amsg); assert.deepEqual([a.j.offers.length, a.j.offers[0].what, a.j.offers[0].price_usd, a.j.offers[1].sku], [2, 'this page', 0.01, 'meer_fleet_30'], 'this page alone stands as the first offer');
+  assert.equal(a.h['x-sea-credit-buy'], `${BASE}/reader/credit`); assert.equal(a.h.link, `<${BASE}/api/buy?sku=micro_pack_1000>; rel="payment", <${BASE}/reader#credit>; rel="describedby"`);
+  assert.equal(a.h['x-sea-credit-buy-card'], `${BASE}/reader/credit/stripe`); assert.equal(a.h['x-sea-credit-buy-business'], `${BASE}/c/fleet?from=limit`);
   const extra = new Set(['x-sea-no-wallet', 'x-sea-credit-buy', 'x-sea-credit-buy-card', 'x-sea-credit-buy-business', 'link', 'access-control-expose-headers', 'content-length', 'payment-required', 'x402-payment-required', 'x-pay-to', 'x-settle-window', 'cache-control', 'x-robots-tag']);
   for (const k of new Set([...Object.keys(a.h), ...Object.keys(b.h)])) if (!extra.has(k) && !/^x-mare-/.test(k)) assert.equal(a.h[k], b.h[k], k);
   const s = await node.call('/v2/scrape', { method: 'POST', accept: 'application/json', ip, body: { url: nextPage() } }); assert.equal(s.status, 402); assert.match(s.j.error, /micro_pack_1000/); assert.equal(s.h['x-sea-credit-buy'], `${BASE}/reader/credit`);

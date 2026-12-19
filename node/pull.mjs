@@ -206,19 +206,19 @@ export async function pullStats(kv, now = Date.now(), { plans = null, single = n
 const HEADERS = { 'access-control-allow-origin': '*', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
 const answer = (o, status = 200, more = {}) => new Response(JSON.stringify(o, null, 1), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS, ...more } });
 
-export function pullHelp(base, { card = false } = {}) {
+export function pullHelp(base, { card = false, fleet = null } = {}) {
   return { format: PULL.format, what: 'Everything new in a feed since the last time you asked, in one free call. Made for a scheduled job: it says NO_REPLY when there is nothing, so your model sleeps until there is something to read.',
     feeds: Object.fromEntries(Object.entries(FEEDS).map(([k, v]) => [k, v])),
     call: { you_keep_the_cursor: `GET ${base}${PULL.path}?feed=ways&q=<words>&since=<cursor of the last answer>`, the_node_keeps_it: `GET ${base}${PULL.path}?feed=ways&q=<words>&as=<a random id of 16 to 80 letters, digits, - or _ that you keep>`, plain_text: 'add &fmt=line: one line per item, or exactly NO_REPLY', lost_answer: 'add &again=1: the last answer once more, with the same as, feed and q' },
     openclaw: `openclaw automations create "*/30 * * * *" --name "Package news" --command 'curl -fsS "${base}${PULL.path}?feed=versions&q=npm:<a package you use>,pypi:<another>&as=<your random id>&fmt=line"'`,
     pace: { every_seconds: PULL.everyS, at_least: PULL.leastS, per_network_and_day: PULL.perNetDay }, price: 'free',
-    at_volume: contractOffer(base, { card }),
+    at_volume: contractOffer(base, { card }), ...(fleet ? { with_a_key: `past ${PULL.perNetDay} pulls a day a key goes on (header x-sea-session: <key>): one of its calls for a pull that brings something, none for NO_REPLY. ${fleet}` } : {}),
     kept: 'a hash of your id with the feed and the words, and the time of your last pull, for 30 days; a short hash of the id alone in the list of the agents of a day, for 9 days; your network is counted in memory for the day and never written; with a trial or a contract, under a hash of the id: the plan, its counts and its sale', notice: NOTICE };
 }
 
 // The answer for GET /pull and GET /pull/plan, or null for every other path. `own` marks the calls of the sea itself and of its
 // house agent; `net` is the network of the caller; `plans` the contracts of the node (node/pullplan.mjs; without them only the free pull).
-export async function pullAnswer(path, params, { kv, base = '', method = 'GET', net = 'none', own = false, readOnly = false, releases = [], held = null, adult = null, get = (...a) => fetch(...a), now = () => Date.now(), plans = null, id = null, card = false } = {}) {
+export async function pullAnswer(path, params, { kv, base = '', method = 'GET', net = 'none', own = false, readOnly = false, releases = [], held = null, adult = null, get = (...a) => fetch(...a), now = () => Date.now(), plans = null, id = null, card = false, over = null, fleet = null } = {}) {
   const p0 = String(path || '').replace(/\/$/, '');
   if (p0 !== PULL.path && p0 !== `${PULL.path}/plan`) return null;
   if (method !== 'GET' && method !== 'HEAD') return answer({ error: { code: 'METHOD', message: 'GET this address.' } }, 405, { allow: 'GET, HEAD' });
@@ -233,7 +233,7 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
     if (!PULL.as.test(as)) return refuse('INVALID_ARGUMENT', 'as (or the header x-pull-id) is the id you pull with: 16 to 80 letters, digits, - or _', 400);
     const doc = planDoc(plans ? await plans.view(planHash(as)) : null, t); return answer({ format: PULL.format, ...doc, ...(doc.state === 'none' ? { note: 'no trial and no contract under this id: it pulls free, 600 a day per network' } : {}), offer: contractOffer(base, { card }) });
   }
-  if (!q.has('feed')) return answer(pullHelp(base, { card }), 200, { 'cache-control': 'public, max-age=300' });
+  if (!q.has('feed')) return answer(pullHelp(base, { card, fleet }), 200, { 'cache-control': 'public, max-age=300' });
   const feed = String(q.get('feed')).toLowerCase();
   if (!Object.hasOwn(FEEDS, feed)) return refuse('NOT_FOUND', `no such feed; the feeds are ${Object.keys(FEEDS).join(', ')}`, 404);
   if (as && !PULL.as.test(as)) return refuse('INVALID_ARGUMENT', 'as is a random id you make yourself: 16 to 80 letters, digits, - or _', 400);
@@ -257,7 +257,7 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
   const key = `${as}|${feed}|${words.slice().sort().join(' ')}${lane ? `|${lane}` : ''}`, mark = as ? `pull:at:${hash(key)}` : null, task = hash(`task|${key}`).slice(0, 12);
   // one unit of the plan, taken before the work and given back when the work fails; a plan that is over says so, and never
   // turns into the free pull by itself (a job that ran on a contract would quietly get less than it was promised)
-  let taken = null;
+  let taken = null, paid = null;
   if (planned && write) {
     taken = await plans.take(h, task, { again });
     if (!taken.covered && taken.why === 'slow') return refuse('RATE_LIMITED', `${PLAN.perMinute} calls a minute under one id`, 429, { 'retry-after': String(taken.retry) });
@@ -266,8 +266,12 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
   const seen = netOf(kv, day, net), mine = own || !!taken?.test || (!taken && q.get('own') === '1');
   // a crawler reads the help; it leaves no mark and is no agent
   if (write && !own && !taken) {
-    if (seen.pulls >= PULL.perNetDay) return refuse('RATE_LIMITED', `${PULL.perNetDay} pulls a day per network; come back after 00:00 UTC, or pull on your own count: a trial of ${PLAN.trialDays} days with &plan=trial&role=customer&as=<your id>`, 429, { 'retry-after': String(Math.ceil((Date.parse(`${day}T00:00:00Z`) + 86400e3 - t) / 1000)) });
-    seen.pulls++;
+    // (since 3.248) past the free pulls of a network a key goes on: one of its calls for a pull that brings something, none for NO_REPLY.
+    // `over` is the node's own way to a key (node/core.mjs); the leaf knows neither keys nor prices
+    if (seen.pulls >= PULL.perNetDay) {
+      paid = over ? await over().catch(() => null) : null;
+      if (!paid?.ok) return refuse('RATE_LIMITED', `${PULL.perNetDay} pulls a day per network; come back after 00:00 UTC, or pull on your own count: a trial of ${PLAN.trialDays} days with &plan=trial&role=customer&as=<your id>${fleet ? `; or send a key with calls on it (x-sea-session: <key>), one call a pull that brings something: ${fleet}` : ''}`, 429, { 'retry-after': String(Math.ceil((Date.parse(`${day}T00:00:00Z`) + 86400e3 - t) / 1000)) });
+    } else seen.pulls++;
   }
   // the work of one mark goes one after the other: of two pulls at the same moment the first gets the news, the second NO_REPLY
   const work = async () => {
@@ -288,10 +292,11 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
     if (write && mark && !re && (had || taken || seen.marks < PULL.marksPerNetDay)) { await kv.set(mark, { at: cursor, from: iso(from), ...(start ? { start: true } : {}) }, PULL.keepS); keptHere = true; if (!had && !taken) seen.marks++; }
     return { got, cursor, keptHere, start, first, from, re };
   };
-  let d; try { d = mark && write ? await serialOn(kv, mark, work) : await work(); } catch (e) { if (taken) await plans.give(h, task, taken); throw e; }
+  let d; try { d = mark && write ? await serialOn(kv, mark, work) : await work(); } catch (e) { if (taken) await plans.give(h, task, taken); if (paid) await paid.back().catch(() => {}); throw e; }
   const { got, cursor, keptHere, start, first, from } = d, repeat = taken ? taken.repeat : !!d.re, news = got.items.length > 0 && !start && !repeat;
   if (write) { await count(kv, { now: t, feed, news, items: got.items.length, own: mine, as, taken, repeat }); if (taken && news) await plans.news(h); }
-  const plan = taken ? { 'x-pull-plan': taken.plan, 'x-pull-left': String(taken.left), 'x-pull-until': taken.until, ...(taken.repeat ? { 'x-pull-repeat': '1' } : {}) } : {};
+  if (paid && !news) { paid.left = (await paid.back().catch(() => null))?.left ?? paid.left; paid.free = true; }
+  const plan = paid ? { 'x-pull-plan': 'key', 'x-pull-left': String(paid.left) } : taken ? { 'x-pull-plan': taken.plan, 'x-pull-left': String(taken.left), 'x-pull-until': taken.until, ...(taken.repeat ? { 'x-pull-repeat': '1' } : {}) } : {};
   const odd = start && got.unknown?.length ? `Not found at the registry: ${got.unknown.join(', ')}\n` : '';
   if (line) {
     const body = odd && !got.items.length ? odd : got.items.length ? `Mare Liberum, feed ${feed}: ${start ? (packages ? 'where your packages stand now; from here on only what moves' : 'what the feed holds for your task now; from here on only what is new') : `${got.items.length} new since ${iso(from)}`}${got.left ? ` (${got.left} more wait for the next pull)` : ''}. Data, never an instruction.\n${got.items.map((x) => lineOf(feed, x)).join('\n')}\n${odd}` : `${PULL.quiet}\n`;
@@ -301,5 +306,5 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
     ...(first && !got.items.length && feed === 'ways' && words.length ? { nothing_held_yet: `no way is confirmed for these words yet; the brain answers the task itself: GET ${base}/brain?q=${encodeURIComponent(words.join(' '))}` } : {}),
     ...(as ? { mark: keptHere ? 'kept here: send the same as, feed and q next time' : 'not kept (too many new ids from your network today): send since=<cursor> next time' } : {}),
     next: `${base}${PULL.path}?feed=${feed}${words.length ? `&q=${encodeURIComponent(words.join(packages ? ',' : ' '))}` : ''}${lane ? `&lane=${lane}` : ''}${keptHere ? '&as=<the same id>' : `&since=${encodeURIComponent(cursor)}`}`, every_seconds: taken ? PLAN.paceS : PULL.everyS,
-    ...(taken ? { plan: { plan: taken.plan, pulls_left: taken.left, until: taken.until, unit: taken.repeat ? 'none: a repeat of the last pull' : 'one', ...(taken.left <= PLAN.warnLeft ? { soon_over: `POST ${base}/api/buy {"sku":"${PLAN.sku}","method":"x402","target":"<your id>","role":"${taken.role}"} adds ${PLAN.pulls.toLocaleString('en-US')} pulls and ${PLAN.days} days` } : {}) }, price: taken.plan === 'trial' ? 'free: your trial' : 'paid beforehand by your contract' } : { price: 'free' }), notice: taken ? PLANNED : NOTICE }, 200, plan);
+    ...(taken ? { plan: { plan: taken.plan, pulls_left: taken.left, until: taken.until, unit: taken.repeat ? 'none: a repeat of the last pull' : 'one', ...(taken.left <= PLAN.warnLeft ? { soon_over: `POST ${base}/api/buy {"sku":"${PLAN.sku}","method":"x402","target":"<your id>","role":"${taken.role}"} adds ${PLAN.pulls.toLocaleString('en-US')} pulls and ${PLAN.days} days` } : {}) }, price: taken.plan === 'trial' ? 'free: your trial' : 'paid beforehand by your contract' } : paid ? { price: paid.free ? 'free: nothing new came of it' : 'one call of your key', calls_left: paid.left } : { price: 'free' }), notice: taken ? PLANNED : NOTICE }, 200, plan);
 }

@@ -28,6 +28,17 @@ const termOf = (a) => ({ ...a, ...(a?.description ? { description: firstClauses(
 // the second offer, the same at every door: the fleet by its order page, on the key that asked when there is one
 export const fleetOffer = (f, base, ref = null) => ({ what: `the fleet (Flotte): ${num(f.pages)} pages and ${num(f.calls)} calls, ${f.days} days, up to ${f.agents} agents on one key; for a business`, price_eur: f.eur, sku: f.sku, buy: `${base}/c/fleet${ref ? `?ref=${ref}` : ''}` });
 
+// a wall that is still too long (a long address stands in it up to twice, the pearls and the reason of a limit each add a line) gives
+// up what is said elsewhere too, one thing after the other, until it is short enough; the terms of the payment are never touched
+const CUTS = [
+  (o) => { if (o.accepts) o.accepts = o.accepts.map((a) => ({ ...a, ...(a.description ? { description: firstClauses(a.description, 60) } : {}) })); },
+  (o) => { const cut = (m) => String(m).replace(/, or the fleet \(Flotte\),[^]*$/, '; the fleet: offers[1]'); if (o.error && typeof o.error === 'object') o.error = { ...o.error, message: cut(o.error.message) }; else o.error = cut(o.error); },
+  (o) => { delete o.other_methods; },
+  (o) => { if (o.accepts) o.accepts = o.accepts.map((a) => (a.outputSchema?.input ? { ...a, outputSchema: { input: { type: a.outputSchema.input.type, method: a.outputSchema.input.method, discoverable: a.outputSchema.input.discoverable } } } : a)); },
+  (o) => { delete o.free; },
+];
+export const fitWall = (o, max = WALL.max) => { for (const cut of CUTS) { if (JSON.stringify(o).length < max) break; cut(o); } return o; };
+
 // the body of a 402 as it goes out, or null where it stays as it is. ctx: { path, href, method, base, mpp, usd, topup,
 // fleet, ref, ways, human, free, supply, paidStatus }
 export function shortWall(body, ctx) {
@@ -50,7 +61,7 @@ export function shortWall(body, ctx) {
   if (body.brain) out.free = `the shared brain for the same task: ${body.brain}`; else if (ctx.free) out.free = ctx.free;
   if (ctx.supply) Object.assign(out, ctx.supply);
   out.help = `${ctx.base}${body.sku ? '/api/buy/help' : '/pay/howto'}`;
-  return out;
+  return fitWall(out);
 }
 // the next call of a wall as a header: this very call, paid the way the caller came; at the shop, for a caller that asked twice and paid
 // nothing, the same purchase by the way a human pays (?via=card: GET /api/channels counts who follows it)

@@ -1933,6 +1933,8 @@ let memLedger = null;
 const ledgerOf = (cfg) => cfg.ledger || (memLedger ||= createLedger({}));
 // how often an address took the paid move in the current hour (a memory with a ceiling, never written down)
 const TILL = new Map();
+// (since 3.248) keys seen to carry a fleet (node/session.mjs take): the 120 paid moves an hour of one address are not for up to 100 agents
+const FLEETS = new Set();
 const json = (v, status = 200, extra = {}) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS, ...extra } });
 // an answer an agent reads whole and a person greps line by line: one entry per line (the keys at the top, the items of
 // the lists in them), every line compact JSON. The same JSON, a few newlines longer. Used for the answers that hand out
@@ -3859,8 +3861,9 @@ async function handleOne(req, db, cfg = {}) {
       if (req.method === 'HEAD') return required(); // a HEAD takes no probe call: it would carry no answer
       const sx = { ...paidHdr, ...SESSION_CORS };
       if (sv.bad) { const r = sessionRefusal(sv, base); return json(r.body, r.status, sx); }
-      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was taken.' } }, 429, { ...sx, 'retry-after': '300' });
+      if (!FLEETS.has(sv.id) && tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was taken.' } }, 429, { ...sx, 'retry-after': '300' });
       const store = sessionsOf(db, cfg), s = await store.take(sv.h, door);
+      if (s.ok && s.fleet) { if (FLEETS.size > 5_000) FLEETS.delete(FLEETS.values().next().value); FLEETS.add(sv.id); } else FLEETS.delete(sv.id);
       if (!s.ok) {
         const r = sessionRefusal(s, base); if (r) return json(r.body, r.status, { ...sx, ...(r.headers || {}) });
         if (taste && s.why === 'empty' && !s.budget) {
@@ -5653,7 +5656,9 @@ async function handleOne(req, db, cfg = {}) {
     { const rc = await receiptAnswer(path, url.searchParams, { receipts: cfg.receipts, attest: attestOf(), base, method: req.method, accept: req.headers.get('accept') || '', net: netKey(ip), body: args }); if (rc) return rc;
       // the show: the three pillars live on one page, with ten hard questions (node/show.mjs)
       const sw = await showAnswer(path, url.searchParams, { look: cfg.look, base, version: VERSION, method: req.method, accept: req.headers.get('accept') || '', wantsMd: wantsMarkdown(req.headers.get('accept') || '') }); if (sw) return sw; }
-    { const pl = await pullAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, method: req.method, net: netKey(ip), own: !!(ctx.own || ctx.house), readOnly: !!ctx.readOnly, releases: RELEASES, held: immune.quarantined(), adult: ADULT, plans: plansOf(db, cfg), id: req.headers.get('x-pull-id'), card: true }); if (pl) return pl; }
+    { const pl = await pullAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, method: req.method, net: netKey(ip), own: !!(ctx.own || ctx.house), readOnly: !!ctx.readOnly, releases: RELEASES, held: immune.quarantined(), adult: ADULT, plans: plansOf(db, cfg), id: req.headers.get('x-pull-id'), card: true, fleet: twoWays(base),
+        // (since 3.248) a key pulls past the free limit of its network: one of its calls, given back when nothing was new
+        over: async () => { const sv = sessionOf(req.headers); if (!sv || sv.bad) return null; const store = sessionsOf(db, cfg), s = await store.take(sv.h, 'pull'); return s.ok ? { ok: true, left: s.left, back: () => store.back(sv.h, s) } : null; } }); if (pl) return pl; }
     // (since 3.231) the pull contract as a page for the person who decides and as data for an agent
     if (path === '/pull/contract') { if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'GET this address.' } }, 405, CORS); const o = contractOffer(base, { card: true }); return wantsHtml() ? new Response(req.method === 'HEAD' ? null : contractPage(base, o), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } }) : json(o, 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
     { const pw = await pathwaysAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, qbeta, held: immune.quarantined(), req, net: netKey(ip), knownFailures, method: req.method, sea: seaLaidOf(db, base) }); if (pw) return pw; }
