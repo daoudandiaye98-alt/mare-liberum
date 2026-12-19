@@ -10,7 +10,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const FROM = { 'openclaw-mare': 'clients/openclaw-search', 'hermes-mare': 'clients/hermes-search', 'claude-code-mare': 'clients/claude-code-hook' };
 // the files of a plugin as they are installed, and the version its own manifest names
 export function packed(name, root = ROOT) {
-  const dir = join(root, FROM[name]), files = {}; const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { if (/^(?:__pycache__|node_modules|\.DS_Store|\.git)$|\.pyc$/.test(e.name)) continue; const p = join(d, e.name); if (e.isDirectory()) walk(p); else files[relative(dir, p).split(sep).join('/')] = readFileSync(p, 'utf8'); } }; walk(dir);
+  const dir = join(root, FROM[name]), files = {}; const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { if (/^(?:__pycache__|node_modules|reports|\.DS_Store|\.git)$|\.pyc$/.test(e.name)) continue; const p = join(d, e.name); if (e.isDirectory()) walk(p); else files[relative(dir, p).split(sep).join('/')] = readFileSync(p, 'utf8'); } }; walk(dir);
   const version = files['.claude-plugin/plugin.json'] ? JSON.parse(files['.claude-plugin/plugin.json']).version : files['plugin.yaml'] ? /^version:\s*"?([\d.]+)/m.exec(files['plugin.yaml'])[1] : JSON.parse(files['package.json']).version;
   return { name, version, files };
 }
