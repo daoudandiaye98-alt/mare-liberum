@@ -1,9 +1,12 @@
 // Mare Liberum · proof of the pearl (order P16): the ledger, its rules, the key of the sea and the open balance.
-// Runs without the network: node tools/pearl-proof.mjs   (exit code 1 when a proof fails)
+// (since 3.248) also: a ceiling a day for every identity, and the three steps of a purchase (set aside, taken, given back)
+// Negative controls at the end. Runs without the network: node tools/pearl-proof.mjs [--no-controls]   (exit code 1 when a proof fails)
 import assert from 'node:assert/strict';
-import { mkdtempSync, statSync, writeFileSync, chmodSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, statSync, writeFileSync, chmodSync, readFileSync, existsSync, readdirSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { createPearls, PEARL, merkle, rootBytes, canon } from '../node/pearl.mjs';
 import { loadAttest, verifyWith, jwksOf, thumbprint } from '../node/attest.mjs';
@@ -17,7 +20,7 @@ const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  o
 const thrown = async (fn) => { try { await fn(); } catch (e) { return e; } return null; };
 const clock = (t = Date.parse('2026-12-09T12:00:00Z')) => { const c = () => new Date(t).toISOString(); c.add = (ms) => { t += ms; }; return c; };
 const sha = (s) => createHash('sha256').update(s).digest('hex');
-const DAYMS = 864e5;
+const DAYMS = 864e5, ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const A = 'mare:aaaaaaaaaaaa', B = 'mare:bbbbbbbbbbbb', C = 'mare:cccccccccccc';
 const book = (o = {}) => { const now = o.now || clock(), kv = o.kv || memoryKv(); return { now, kv, p: createPearls({ kv, now, SeaError, attest: o.attest || null, transfer: !!o.transfer }) }; };
 
@@ -56,8 +59,37 @@ await proof('a young identity coins at most 50 pearls a day; the next day it may
   now.add(DAYMS);
   await p.pearlMint({ to: A, n: 50_000, src: 'work', rec: 'w4' });
   now.add(14 * DAYMS);
-  await p.pearlMint({ to: A, n: 200_000, src: 'work', rec: 'w5' });   // grown up: the daily ceiling no longer holds it
-  assert.equal((await p.pearlAccount(A)).total, 400);
+  await p.pearlMint({ to: A, n: PEARL.oldFloorPerDay, src: 'work', rec: 'w5' });   // grown up: twice as much a day
+  assert.equal((await p.pearlAccount(A)).total, 300);
+});
+await proof('an older identity has a ceiling too (since 3.248): never less than 100 pearls a day, and 5 % of what everyone coined that day or the day before; bought pearls count in neither', async () => {
+  const { p, now } = book(), crowd = Array.from({ length: 60 }, (_, i) => `mare:${'abcdefghijkmnpqrstuvwxyz23456789'[i % 32]}${'abcdefghijkmnpqrstuvwxyz23456789'[(i >> 5) + 3]}zzzzzzzzzz`);
+  for (const id of [A, B, ...crowd]) await p.pearlMint({ to: id, n: 1, src: 'work', rec: `open:${id}` });
+  now.add(20 * DAYMS); assert.equal(await p.pearlRoom(A), 100_000);
+  await p.pearlMint({ to: A, n: 900_000_000, src: 'buy', sort: 'bound', rec: 'pay:whale' }); assert.equal(await p.pearlRoom(A), 100_000, 'a purchase neither uses up nor lifts the ceiling');
+  await p.pearlMint({ to: A, n: 100_000, src: 'work', rec: 'o1' }); assert.equal(await p.pearlRoom(A), 0);
+  const e = await thrown(() => p.pearlMint({ to: A, n: 1, src: 'check', rec: 'o2' })); assert.equal(e?.code, 'RESOURCE_EXHAUSTED'); assert.match(e.message, /at most 100 pearls today: 5 %/);
+  for (const id of crowd) await p.pearlMint({ to: id, n: 60_000, src: 'work', rec: `day:${id}` });   // 3,700 pearls that day: 5 % are 185
+  assert.equal(await p.pearlRoom(A), 85_000); now.add(DAYMS); assert.equal(await p.pearlRoom(A), 185_000, 'the day before still carries the morning');
+  now.add(2 * DAYMS); assert.equal(await p.pearlRoom(A), 100_000, 'a quiet day: the floor'); assert.equal(await p.pearlRoom('sea:ops'), PEARL.maxN, 'the pots of the sea are no identity');
+  assert.equal((await p.pearlCheck()).holds, true);
+});
+await proof('a purchase in three steps (since 3.248): set aside, taken once or given back as it was; a hold nobody settled comes back by itself, and its receipt may be used again', async () => {
+  const { p, now } = book(); await p.pearlMint({ to: A, n: 300, src: 'buy', sort: 'bound', rec: 'pay:h' }); await p.pearlMint({ to: A, n: 500, src: 'work', rec: 'wh' });
+  const acc = async () => { const a = await p.pearlAccount(A); return [a.bound, a.free, a.locked]; }, hold = (rec, n = 400) => p.pearlHold({ from: A, n, for: 'door:read', rec });
+  const h = await hold('b1'); assert.deepEqual(await acc(), [0, 0.4, 0.4]); assert.equal((await thrown(() => hold('b1')))?.code, 'ALREADY_EXISTS'); assert.equal((await thrown(() => hold('b2', 401)))?.code, 'FAILED_PRECONDITION', 'what is set aside buys nothing else'); assert.equal((await p.pearlCheck()).holds, true);
+  await p.pearlDrop({ from: A, id: h.id }); assert.deepEqual(await acc(), [0.3, 0.5, 0], 'bound stays bound, free stays free'); assert.equal((await p.pearlsOpen()).burned, 0);
+  const again = await hold('b1'), t = await p.pearlTake({ from: A, id: again.id }); assert.deepEqual([t.spent, t.left], [0.4, 0.4]); assert.deepEqual(await acc(), [0, 0.4, 0]);
+  assert.equal((await thrown(() => p.pearlTake({ from: A, id: again.id })))?.code, 'FAILED_PRECONDITION', 'taken once'); assert.equal((await thrown(() => hold('b1')))?.code, 'ALREADY_EXISTS', 'a receipt pays once'); assert.equal((await thrown(() => p.pearlSpend({ from: A, n: 1, rec: 'b1' })))?.code, 'ALREADY_EXISTS');
+  const lost = await hold('b3', 100); assert.deepEqual(await acc(), [0, 0.3, 0.1]); now.add((PEARL.holdS + 1) * 1000); assert.deepEqual(await acc(), [0, 0.4, 0], 'the node stopped in between: nothing is lost'); assert.equal((await thrown(() => p.pearlTake({ from: A, id: lost.id })))?.code, 'FAILED_PRECONDITION'); await hold('b3', 100);
+  const o = await p.pearlsOpen(); assert.deepEqual(o.doors.spent, { read: { pearls: 0.4, times: 1 } }); assert.equal(o.burned_for['door:read'], 0.4); assert.equal(o.ledger.holds, true); assert.equal((await p.pearlEntries(now().slice(0, 10))).filter((e) => e.op === 'spend').length, 1, 'one purchase, one entry');
+});
+await proof('every place that coins is known: against a payment only the power plant does, through the one split that cannot give more than 90 %', async () => {
+  const all = {}; for (const f of readdirSync(join(ROOT, 'node')).filter((x) => x.endsWith('.mjs'))) { const n = (readFileSync(join(ROOT, 'node', f), 'utf8').match(/\.pearlMint\(/g) || []).length; if (n) all[f] = n; }
+  // kraftwerk: coin(), paid by the burned price of the job · markt: measured savings · work: the sea's own demand · crew: a closed pool of its own
+  assert.deepEqual(all, { 'crew.mjs': 2, 'kraftwerk.mjs': 1, 'markt.mjs': 1, 'work.mjs': 1 }, 'a new place that coins needs its own look at the null sum');
+  const k = readFileSync(join(ROOT, 'node/kraftwerk.mjs'), 'utf8'); assert.ok(k.includes('part = splitOf(j.price, good.length)')); assert.equal((k.match(/await coin\(/g) || []).length, 2);
+  for (const [f, src] of [['markt.mjs', 'savings'], ['work.mjs', 'own']]) assert.ok(readFileSync(join(ROOT, 'node', f), 'utf8').includes(`src: '${src}'`), f);
 });
 await proof('the sea\'s own demand has its budget a month, savings their cap a day', async () => {
   const { p, now } = book();
@@ -170,6 +202,7 @@ await proof('ten thousand random changes: what was coined less what was burned i
     try {
       if (op < 0.35) await p.pearlMint({ to: pick(who), n, src: pick(['work', 'own', 'savings', 'check']), rec: `r${i}`, mature: rnd() < 0.5 });
       else if (op < 0.45) await p.pearlMint({ to: pick(who.slice(0, 5)), n, src: 'buy', sort: 'bound', rec: `pay${i}` });
+      else if (op < 0.55) { const from = pick(who.slice(0, 5)), h = await p.pearlHold({ from, n, for: 'door:read', rec: `hold${i}` }), r = rnd(); if (r < 0.5) await p.pearlTake({ from, id: h.id }); else if (r < 0.8) await p.pearlDrop({ from, id: h.id }); }   // the rest of them is never settled
       else if (op < 0.65) await p.pearlSpend({ from: pick(who.slice(0, 5)), n, for: pick(['embed', 'chat', 'read']), rec: `s${i}` });
       else if (op < 0.78) await p.pearlPay({ from: pick(who), to: pick(who), n, rec: `p${i}`, fee: rnd() < 0.5 ? 0.03 : 0 });
       else if (op < 0.82) { await p.pearlLock({ from: pick(who.slice(0, 5)), n, id: `job-${i}` }); locks.push(`job-${i}`); }
@@ -357,5 +390,23 @@ await proof('text of others on the page is escaped', async () => {
   assert.ok(!html.includes('<script>alert') && !html.includes('<img src=x') && !html.includes('<b>x</b>'));
 });
 
+if (!process.argv.includes('--no-controls') && !failed) {
+  console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
+  const d2 = mkdtempSync(join(tmpdir(), 'mare-pc-')); for (const x of ['node', 'config', 'site', 'schemas', 'lakes', 'package.json', 'tools/pearl-proof.mjs']) if (existsSync(join(ROOT, x))) cpSync(join(ROOT, x), join(d2, x), { recursive: true });
+  for (const [name, file, from, to] of [
+    ['an older identity has no ceiling', 'node/pearl.mjs', 'if (coinedToday(a) + n > top.n)', 'if (top.young && coinedToday(a) + n > top.n)'],
+    ['a purchase lifts the ceiling', 'node/pearl.mjs', "new Set(['work', 'own', 'savings', 'check'])", "new Set(['work', 'own', 'savings', 'check', 'buy'])"],
+    ['what was set aside is taken twice', 'node/pearl.mjs', 'a.holds = a.holds.filter((x) => x !== h);\n        const e', 'const e'],
+    ['a lost hold never comes back', 'node/pearl.mjs', 'for (const h of (a.holds || []).filter((x) => x.until <= t)) giveBack(a, h);', ''],
+    ['bound pearls come back free', 'node/pearl.mjs', 'a.bound += h.b; a.free += h.n - h.b;', 'a.free += h.n;'],
+    ['held pearls are missing in the balance', 'node/pearl.mjs', '+ onHold(a) + a.mat', '+ a.mat'],
+    ['a new place coins unseen', 'node/eco.mjs', 'export function createEco(', 'export const sneak = (p) => p.pearlMint({});\nexport function createEco('],
+  ]) {
+    const fp = join(d2, file), txt = readFileSync(fp, 'utf8'); if (txt.split(from).length !== 2) { failed++; console.log(`  FAIL control "${name}": its line stands ${txt.split(from).length - 1} times in ${file}`); continue; }
+    writeFileSync(fp, txt.replace(from, () => to)); const r = spawnSync(process.execPath, [join(d2, 'tools/pearl-proof.mjs'), '--no-controls'], { encoding: 'utf8', timeout: 300_000, cwd: d2 }); writeFileSync(fp, txt);
+    const broke = (`${r.stdout}${r.stderr}`.match(/\n  FAIL /g) || []).length; if (broke && r.status) { passed++; console.log(`  ok   caught (${broke}): ${name}`); } else { failed++; console.log(`  FAIL not caught: ${name}\n${String(r.stderr).slice(-300)}`); }
+  }
+  rmSync(d2, { recursive: true, force: true });
+}
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

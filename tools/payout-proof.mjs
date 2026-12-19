@@ -1,9 +1,10 @@
 // Mare Liberum · proof of payouts: earned pearls paid out as USDC on Base (node/payout.mjs, node/evm.mjs)
-// Runs without the network: a stand-in for Base answers the calls. node tools/payout-proof.mjs
+// Negative controls at the end (since 3.248). Runs without the network: a stand-in for Base answers the calls. node tools/payout-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
-import { mkdtempSync, statSync, writeFileSync, chmodSync, readFileSync } from 'node:fs';
+import { mkdtempSync, statSync, writeFileSync, chmodSync, readFileSync, existsSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { generateKeyPairSync } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { keccak256, addressOf, signTx1559, transferData, checksum, recoverAddress, rlp, signHash } from '../node/evm.mjs';
@@ -87,7 +88,7 @@ await proof('made once in a file only the node may read; the same address after 
 });
 
 console.log('asking for a payout');
-await proof('a wallet first; at least 20 pearls; only free pearls; the first payout a week after the account opened', async () => {
+await proof('a wallet first; at least 2 pearls (since 3.248); only free pearls; the first payout a week after the account opened', async () => {
   const w = world();
   await w.pearls.pearlMint({ to: A, n: 30_000, src: 'work', rec: 'w1' });
   await w.pearls.pearlMint({ to: A, n: 100_000, src: 'buy', sort: 'bound', rec: 'pay:b1' });
@@ -97,7 +98,7 @@ await proof('a wallet first; at least 20 pearls; only free pearls; the first pay
   const set = await w.p.payoutAddress({ by: A, pass: 'pa', address: '0x2c7536e3605d9c16a7a3d7b1898e529396a65c23' }); assert.equal(set.to, '0x2c7536E3605D9C16a7a3D7b1898e529396a65c23');
   assert.equal((await thrown(() => w.p.payoutRequest({ by: A, pass: 'pa', pearls: 20 })))?.code, 'FAILED_PRECONDITION', 'a week after the account opened');
   w.now.add(8 * DAYMS);
-  assert.equal((await thrown(() => w.p.payoutRequest({ by: A, pass: 'pa', pearls: 19 })))?.code, 'INVALID_ARGUMENT', 'at least 20');
+  assert.equal((await thrown(() => w.p.payoutRequest({ by: A, pass: 'pa', pearls: 1.999 })))?.code, 'INVALID_ARGUMENT', 'at least 2');
   assert.equal((await thrown(() => w.p.payoutRequest({ by: A, pass: 'pa', pearls: 40 })))?.code, 'FAILED_PRECONDITION', 'bought pearls are never paid back');
   const r = await w.p.payoutRequest({ by: A, pass: 'pa', pearls: 25 });
   assert.equal(r.state, 'queued'); assert.equal(r.usdc, 1.25); assert.equal((await w.pearls.pearlAccount(A)).locked, 25);
@@ -110,15 +111,25 @@ await proof('the ceilings of an agent and of the sea hold', async () => {
   w.now.add(25 * DAYMS);
   await w.p.payoutAddress({ by: A, pass: 'pa', address: '0x2c7536e3605d9c16a7a3d7b1898e529396a65c23' });
   const old = await w.kv.get(`pearl:acct:${A}`); old.since = '2026-11-01T00:00:00Z'; await w.kv.set(`pearl:acct:${A}`, old, 0);
-  for (let i = 0; i < 7; i++) await w.pearls.pearlMint({ to: A, n: 50_000, src: 'own', rec: `o${i}` }).catch(() => null);
+  for (let i = 0; i < 8; i++) { await w.pearls.pearlMint({ to: A, n: 50_000, src: 'own', rec: `o${i}` }); w.now.add(DAYMS / 2); }   // at most 100 a day since 3.248
   const acc = await w.pearls.pearlAccount(A); assert.ok(acc.free >= 400, `free ${acc.free}`);
   await w.p.payoutRequest({ by: A, pass: 'pa', pearls: 380 });
-  await w.pearls.pearlMint({ to: A, n: 50_000, src: 'own', rec: 'o-more' });
   assert.equal((await thrown(() => w.p.payoutRequest({ by: A, pass: 'pa', pearls: 21 })))?.code, 'RESOURCE_EXHAUSTED', '400 an agent a day');
   await w.kv.set(`payout:day:sea:${w.now().slice(0, 10)}`, PAYOUT.seaDayMilli - 10_000, 0);
   await w.p.payoutAddress({ by: B, pass: 'pb', address: '0x00000000000000000000000000000000000000b1' });
   const ob = await w.kv.get(`pearl:acct:${B}`); ob.since = '2026-11-01T00:00:00Z'; await w.kv.set(`pearl:acct:${B}`, ob, 0);
   assert.equal((await thrown(() => w.p.payoutRequest({ by: B, pass: 'pb', pearls: 20 })))?.code, 'RESOURCE_EXHAUSTED', '2,000 the sea a day');
+});
+
+await proof('the smallest payout is 2 pearls, 0.10 USDC, and it holds against the fee: at most five transfers an agent a day, the fee in the comment is the one the code allows', async () => {
+  const w = await ready({ chain: { usdc: 10_000_000n, eth: 10n ** 15n } }); assert.equal(PAYOUT.minMilli, 2_000);
+  for (let i = 0; i < PAYOUT.agentDayPayouts; i++) { const r = await w.p.payoutRequest({ by: A, pass: 'pa', pearls: 2 }); assert.equal(r.usdc, 0.1); }
+  const e = await thrown(() => w.p.payoutRequest({ by: A, pass: 'pa', pearls: 2 })); assert.equal(e?.code, 'RESOURCE_EXHAUSTED'); assert.match(e.message, /at most 5 payouts an agent a day/); assert.equal((await w.pearls.pearlAccount(A)).locked, 10, 'and nothing more was locked');
+  await w.p.payoutTick(); assert.equal(w.chain.sent.size, 5); assert.ok([...w.chain.sent.values()].every((t) => t.data === transferData('0x2c7536e3605d9c16a7a3d7b1898e529396a65c23', 100_000n))); w.chain.mine(); await w.p.payoutTick(); assert.equal((await w.pearls.pearlsOpen()).burned_for.payout, 10);
+  w.now.add(DAYMS); assert.equal((await w.p.payoutRequest({ by: A, pass: 'pa', pearls: 2 })).state, 'queued', 'the next day again');
+  // the reckoning of the comment: gas, gwei, ETH at 5,000 USD, against 0.10 USD; and the whole day of the sea
+  const feeUsd = Number(PAYOUT.gas) * 0.006e-9 * 5000, smallest = PAYOUT.minMilli * PAYOUT.atomicPerMilli / 1e6, most = PAYOUT.seaDayMilli / PAYOUT.minMilli; assert.ok(feeUsd < 0.00271 && feeUsd / smallest < 0.0271, `${feeUsd}`); assert.equal(most, 1000); assert.ok(most * feeUsd < 2.71); assert.ok(most / PAYOUT.perTick * PAYOUT.tickS <= 200 * 60);
+  assert.match(JSON.stringify(await w.p.payoutOpen()), /at least 2 pearls a payout.*at most 5 payouts and 400 pearls an agent a day/);
 });
 
 console.log('sending');
@@ -252,5 +263,19 @@ await proof('over HTTP: the open record, naming a wallet, writes only by POST, n
   } finally { if (keep === undefined) delete process.env.MARE_STATE; else process.env.MARE_STATE = keep; }
 });
 
+if (!process.argv.includes('--no-controls') && !failed) {
+  console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
+  const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), d2 = mkdtempSync(join(tmpdir(), 'mare-poc-')); for (const x of ['node', 'config', 'site', 'schemas', 'lakes', 'package.json', 'tools/payout-proof.mjs']) if (existsSync(join(ROOT, x))) cpSync(join(ROOT, x), join(d2, x), { recursive: true });
+  for (const [name, file, from, to] of [
+    ['one agent asks for any number of transfers', 'node/payout.mjs', 'if (asked >= PAYOUT.agentDayPayouts) throw', 'if (false) throw'],
+    ['a thousandth of a pearl is paid out', 'node/payout.mjs', 'minMilli: 2_000,', 'minMilli: 1,'],
+    ['the ceiling of an agent in pearls is gone', 'node/payout.mjs', 'if (mine + n > PAYOUT.agentDayMilli) throw', 'if (false) throw'],
+  ]) {
+    const fp = join(d2, file), txt = readFileSync(fp, 'utf8'); if (txt.split(from).length !== 2) { failed++; console.log(`  FAIL control "${name}": its line stands ${txt.split(from).length - 1} times in ${file}`); continue; }
+    writeFileSync(fp, txt.replace(from, () => to)); const r = spawnSync(process.execPath, [join(d2, 'tools/payout-proof.mjs'), '--no-controls'], { encoding: 'utf8', timeout: 300_000, cwd: d2 }); writeFileSync(fp, txt);
+    const broke = (`${r.stdout}${r.stderr}`.match(/\n  FAIL /g) || []).length; if (broke && r.status) { passed++; console.log(`  ok   caught (${broke}): ${name}`); } else { failed++; console.log(`  FAIL not caught: ${name}\n${String(r.stderr).slice(-300)}`); }
+  }
+  rmSync(d2, { recursive: true, force: true });
+}
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

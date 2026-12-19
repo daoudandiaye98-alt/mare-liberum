@@ -27,6 +27,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { USDC_BASE } from './pricing.mjs';
 import { authorizationUsed } from './toll.mjs';
+import { orPearls, pearlExact } from './pearlpay.mjs';
 
 export const CREDIT = Object.freeze({ cents: 5, micro: 50_000, pages: 50, days: 30 });
 export const CREDIT_PREFIX = 'mlc_';
@@ -94,7 +95,7 @@ export function creditRequired(t, { base, error, cors = {} }) {
   const body = { x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', what: t.description,
     credit: { pages: CREDIT.pages, days: CREDIT.days, per_page_usd: usd6(CREDIT.micro / CREDIT.pages), exact: 'a payment of exactly this amount; any other is not taken', use: 'x-sea-credit: <token> or Authorization: Bearer <token>', spent: 'one page per read that would count against the free limit, only after the network\'s 100 free pages of the day' },
-    pay: ['x402 v2: call again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header holds the terms, base64 JSON)', 'x402 v1: call again with the header X-PAYMENT (the terms are in "accepts" of this body)'],
+    pay: ['x402 v2: call again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header holds the terms, base64 JSON)', 'x402 v1: call again with the header X-PAYMENT (the terms are in "accepts" of this body)'], ...orPearls(t),
     pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, terms: `${b}/terms#s5a`, page: `${b}/reader#credit`,
     note: 'No account. Nothing is read on credit before a verified payment. The USDC goes from your wallet straight to the address above; the sea never holds anyone\'s money.' };
   const short = { scheme: 'exact', network: 'base', to: t.payTo, payTo: t.payTo, amount_usd: usd6(t.micro), decimals: 6, asset: 'USDC', maxTimeoutSeconds: t.window, credit: `${b}/reader#credit` };
@@ -104,6 +105,7 @@ export function creditRequired(t, { base, error, cors = {} }) {
 // naming its wallet and nonce (so that it buys once). → null when it is that, else why not
 const HEX40 = /^0x[0-9a-fA-F]{40}$/, HEX64 = /^0x[0-9a-fA-F]{64}$/;
 export function creditExact(pay, t, nowMs = Date.now()) {
+  if (pay?.pearls) return pearlExact(pay, t);
   const p = pay?.payload, auth = p?.payload?.authorization;
   if (!auth || typeof auth !== 'object') return 'reader credit is paid with a signed USDC transfer on Base (x402 "exact", EIP-3009): this payment carries none';
   let v; try { v = BigInt(String(auth.value)); } catch { return 'the amount of this payment could not be read'; }

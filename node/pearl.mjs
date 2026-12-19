@@ -409,7 +409,7 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
     },
     pearlRate() {
       return { unit: 'pearl', tokens: PEARL.tokens, reference: 'an open model of up to 8 billion parameters, input and output tokens counted alike', factors: { embed: 1, S: 1, M: 4, L: 16 },
-        usd_per_pearl: PEARL.usdPerPearl, basis: 'assumption (9 Dec 2026): the market price of a million tokens of an open 8B model plus 10 %, until the sea measures its own', buy: 'not yet: pearls are earned with work; buying bound pearls comes later', payout: 'earned (free) pearls are paid out as USDC on Base at usd_per_pearl: /perlen/auszahlung.json', at: now() };
+        usd_per_pearl: PEARL.usdPerPearl, basis: 'assumption (9 Dec 2026): the market price of a million tokens of an open 8B model plus 10 %, until the sea measures its own', buy: 'not yet: pearls are earned with work; buying bound pearls comes later', spend: 'every paid door of the sea takes pearls at usd_per_pearl: the same call with pay=pearls and Authorization: Bearer mare:<agent>:<secret>', payout: 'earned (free) pearls are paid out as USDC on Base at usd_per_pearl: /perlen/auszahlung.json', at: now() };
     },
   };
   async function entriesOf(d, n) {

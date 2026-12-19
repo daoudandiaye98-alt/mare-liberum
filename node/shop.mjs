@@ -29,6 +29,7 @@ import { PACKPAY } from './packpay.mjs';
 import { DEAL } from './deal.mjs';
 import { MICRO, FIRST } from './nextcall.mjs';
 import { PLAN, PULL_ID } from './pullplan.mjs';
+import { orPearls } from './pearlpay.mjs';
 
 export const SHOP = Object.freeze({ door: '/api/buy', help: '/api/buy/help', prices: '/prices.json', dueDays: ON_CREDIT.dueDays, perKeyOpen: ON_CREDIT.perKey, window: 300, smallInvoiceEur: 250 });
 // when the list of prices last changed (a release that changes a price changes this line)
@@ -295,6 +296,10 @@ export const invoiceCall = (base, s) => ({ method: 'POST', url: `${String(base |
   body: { sku: s.id, method: 'invoice', business: true }, expect_status: 201, due_days: SHOP.dueDays,
   says: `no card, no wallet: this call answers 201 at once with the goods and a sale (order_id) due in ${SHOP.dueDays} days; for a business (§ 14 BGB); at most ${SHOP.perKeyOpen} open invoices per key`,
   curl: `curl -s -X POST ${String(base || '').replace(/\/+$/, '')}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"${s.id}","method":"invoice","business":true}'` });
+// (since 3.248) what pearls buy here: the goods the sea makes by itself and sells to everyone (pages, paths, seats, the pull contract, the
+// domain proof). Money only: what a person does, what is sold to businesses, a share or a fee of a sum of money, and every invoice
+const PEARL_KINDS = new Set(['reader', 'paths', 'seat', 'rescue', 'pull', 'proof']);
+export const pearlsBuy = (s) => PEARL_KINDS.has(s?.kind) && s.audience?.usdc === 'everyone';
 // the 402 of one SKU: the terms in every place an x402 client looks, and in words
 export function buyRequired(t, { base, s, error = null, cors = {}, order = null }) {
   const b = String(base || '').replace(/\/+$/, '');
@@ -310,7 +315,7 @@ export function buyRequired(t, { base, s, error = null, cors = {}, order = null 
   const body = { ...(byLinkCall ? { buy_by_link: byLinkCall } : {}), ...(byCardCall ? { buy_by_card: byCardCall } : {}), ...(inv ? { buy_on_invoice: inv } : {}), x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     sku: s.id, name: s.name, amount_usdc: usd6(t.micro), ...(s.price_eur != null ? { price_eur: s.price_eur } : {}), ...(order ? { order_id: order } : {}),
     unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', delivery: s.delivery,
-    pay: ['x402 v2: send this same request again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header of this answer holds the terms, base64 JSON)', 'x402 v1: send it again with the header X-PAYMENT (the terms are in "accepts" of this body)', 'an x402 client does both by itself'],
+    pay: ['x402 v2: send this same request again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header of this answer holds the terms, base64 JSON)', 'x402 v1: send it again with the header X-PAYMENT (the terms are in "accepts" of this body)', 'an x402 client does both by itself'], ...(!order && pearlsBuy(s) ? orPearls(t) : {}),
     exact: 'a payment of exactly this amount to exactly this wallet; any other is not taken, and a payment buys once',
     ...(s.needs ? { needs: s.needs, with_payment: 'send "target" in the same request as the payment; nothing is taken without it' } : {}),
     or: { ...(byLinkCall ? { link: `{"sku":"${s.id}","method":"link"}: 201 with the order and the payment link for a person, booked by itself once paid` } : {}), ...(s.methods.includes('invoice_seven_days') ? { invoice: `{"sku":"${s.id}","method":"invoice","business":true} with your key: 201 now, ${SHOP.dueDays} days to pay` } : {}), ...(s.methods.includes('card_browser') ? { card: `{"sku":"${s.id}","method":"card"}: the checkout link for a person` } : {}) },
@@ -417,6 +422,9 @@ export function createShop({ kv, now = () => Date.now(), secret = randomBytes(32
       const rec = { v: 1, id, at: new Date(t).toISOString(), ...o };
       await serial(O(id), () => kv.set(O(id), rec, KEEP));
       if (rec.key_id) await serial(K(rec.key_id), async () => { const l = (await kv.get(K(rec.key_id))) || []; await kv.set(K(rec.key_id), [id, ...l].slice(0, 200), KEEP); });
+      // (since 3.248) an order paid in pearls is no money: it stands with its key and its receipt, but never in the list every sum of the
+      // till is made from (stats, the week, the day's goals); how many there were is counted on its own
+      if (rec.pearls) { await serial('shop:pearls', async () => { const c = (await kv.get('shop:pearls')) || { orders: 0, pearls: 0 }; await kv.set('shop:pearls', { orders: c.orders + 1, pearls: fix(c.pearls + rec.pearls, 3) }, KEEP); }); return rec; }
       await serial('shop:list', async () => { const l = (await kv.get('shop:list')) || []; await kv.set('shop:list', [listRow(rec), ...l].slice(0, 500), KEEP); });
       return rec;
     },
@@ -436,6 +444,7 @@ export function createShop({ kv, now = () => Date.now(), secret = randomBytes(32
     link(keyId, h, s) { return serial(KC(keyId), async () => { const l = (await kv.get(KC(keyId))) || []; if (!l.some((x) => x.h === h)) l.push({ h, sku: s.id, at: new Date(now()).toISOString() }); await kv.set(KC(keyId), l.slice(-50), KEEP); }); },
     async links(keyId) { return (await kv.get(KC(keyId))) || []; },
     async list() { return (await kv.get('shop:list')) || []; },
+    async inPearls() { return (await kv.get('shop:pearls')) || { orders: 0, pearls: 0 }; },
     // (since 3.106) partners: partner:<key id> → { id, name, at, paid_at? }; partner:sub:<key id> → the partner's key id;
     // partner:keys:<partner id> → its sub-keys, newest first; partner:day:<partner id>:<day> → sub-keys opened that day
     async partner(id) { return (await kv.get(`partner:${id}`)) || null; },
@@ -509,7 +518,7 @@ export function ownerInviteOf(base, host, total, now = Date.now()) {
 export function receiptDoc(o, base) {
   const b = String(base || '').replace(/\/+$/, ''), s = skuOf(o.sku);
   const billed = o.method === 'invoice' || o.method === 'partner';
-  const amount = billed ? { amount_eur: o.eur ?? o.usdc, currency: o.eur != null ? 'EUR' : 'USD' } : { amount_usdc: o.usdc, currency: 'USDC' };
+  const amount = billed ? { amount_eur: o.eur ?? o.usdc, currency: o.eur != null ? 'EUR' : 'USD' } : o.pearls ? { amount_pearls: o.pearls, currency: 'pearls (no money moved)' } : { amount_usdc: o.usdc, currency: 'USDC' };
   const big = billed && Number(o.eur ?? o.usdc) > SHOP.smallInvoiceEur;
   return {
     kind: billed ? 'Rechnung (invoice)' : 'Quittung (receipt)', number: o.id, date: o.at.slice(0, 10), ...(o.partner ? { partner: o.partner } : {}), ...(o.promo ? { promo: o.promo, district: o.district } : {}),

@@ -11,9 +11,11 @@
 // payment cannot be checked (no facilitator, the facilitator does not answer) the agent gets what it paid for at once
 // and the sale is written down as unverified. A payment the facilitator itself refuses is answered with 402 again,
 // with the reason, and nothing is delivered for it.
+// (since 3.248) before all of that: a resident that says pay=pearls pays the same sale with pearls at par (node/pearlpay.mjs)
 import { Buffer } from 'node:buffer';
 import { USDC_BASE, HOUSE_WALLET, priceOf, pricingOf, seatLine, CREDIT } from './pricing.mjs';
 import { SESSION } from './session.mjs';
+import { orPearls, pearlExact, takePearls } from './pearlpay.mjs';
 
 // price, wallet and token live in node/pricing.mjs, the one place that writes them down
 export { USDC_BASE, HOUSE_WALLET };
@@ -79,7 +81,7 @@ export function paymentRequired(t, { base, error, cors = {} }) {
     free_sample: `POST ${base}/route?q=<your task>&free=true (the first 3 paths, no payment)`,
     what: t.description,
     price: { usd: t.usd, cents: t.cents, asset: 'USDC', network: 'Base (eip155:8453)', pay_to: t.payTo },
-    pay: howToPay(t, base),
+    pay: howToPay(t, base), ...orPearls(t),
     settle: `${base}/settle`, prices: `${base}/job`, window_seconds: t.window,
     free: { brain: `${base}/brain?q=<your task>`, doors: `GET ${base}/route?q=<your task>` },
     note: 'No account, no key. The USDC goes from your wallet straight to the address above; the sea never holds anyone\'s money.',
@@ -159,6 +161,7 @@ export function paymentOf(headers, body = {}) {
 
 // what the sea can see for itself before it asks anyone: the right network, the right wallet, enough money
 export function checkPayment(pay, t) {
+  if (pay.pearls) { const reason = pearlExact(pay, t); return reason ? { ok: false, reason } : { ok: true, payer: null }; }
   const p = pay.payload, no = (reason) => ({ ok: false, reason });
   if (pay.version === 2) {
     const a = p.accepted && typeof p.accepted === 'object' ? p.accepted : {};
@@ -212,7 +215,9 @@ export async function facilitate(cfg, kind, pay, t, ms, get = (...a) => fetch(..
 // extra fields (amount_micro, kind) go with the sale; without them the sale is written exactly as before
 // strict (since 3.37, for the toll, node/toll.mjs): a payment the facilitator gives no verdict on is not taken (refuse, try
 // again) instead of being delivered unverified; without strict the hard rule of the till stands as it was
-export async function takePayment({ cfg, t, pay, q, ledger, work, callerHash, waitUntil, get, base, label, extra, strict = false }) {
+export async function takePayment({ cfg, t, pay, q, ledger, work, callerHash, waitUntil, get, base, label, extra, strict = false, empty = null }) {
+  // (since 3.248) pearls first: no facilitator, no line in the books of the till; empty(answer) says that the work brought nothing
+  if (pay.pearls) return takePearls({ t, pay, work, label, strict, empty });
   const local = checkPayment(pay, t);
   if (!local.ok) return { refuse: local.reason };
   let verified = false, reason = null, payer = local.payer;
