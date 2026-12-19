@@ -1,5 +1,5 @@
-// Mare Liberum · think at the MCP doors, short and with the answer in it (since 3.249). A leaf: it imports nothing.
-// Until 3.248 the tool think answered with 4,000 to 12,000 letters: every door twice, a brief, the rules of the house, and no answer. The weather
+// Mare Liberum · think at the MCP doors, short and with the answer in it (since 3.248). A leaf: it imports nothing.
+// Until 3.247 the tool think answered with 4,000 to 12,000 letters: every door twice, a brief, the rules of the house, and no answer. The weather
 // in Berlin was four links. An agent had to open one of them itself, and an agent that has only these tools could not. Now the sea opens the first
 // place while it looks the task up, and the answer is
 //   answer    what that place says right now, cut to SHORT.text letters, with its name, its address and how far it went: "verified" (an official

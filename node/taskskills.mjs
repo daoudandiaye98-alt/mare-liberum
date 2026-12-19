@@ -17,7 +17,7 @@ const RULES = [
 ];
 const one = (s) => Object.freeze({ version: '1.0.0', ...s });
 export const TASK_SKILLS = Object.freeze([
-  // (since 3.249) two skills for the time between two sessions: the work goes to another assistant, or it stays and the agent comes by
+  // (since 3.248) two skills for the time between two sessions: the work goes to another assistant, or it stays and the agent comes by
   one({ name: 'handoff-to-another-agent', title: 'Hand work over to another assistant', line: 'One private link, and the next assistant goes on where this one stopped.',
     description: 'Hand a running piece of work from one AI assistant to another, or to a fresh chat of the same one: what matters goes behind one private link, and the next assistant opens it and goes on where this one stopped. Use when a conversation is getting full, when your person moves between Claude, ChatGPT, Gemini, Codex and other agents, when they say hand over, continue elsewhere, wrap up or "weiter", and when they give you such a link. Sealed with the link as its key, gone after 7 days, can be deleted at once. No account, no key.',
     body: (b) => `## Hand over

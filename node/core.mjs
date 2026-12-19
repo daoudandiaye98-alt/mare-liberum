@@ -3567,7 +3567,7 @@ async function handleOne(req, db, cfg = {}) {
   // (since 3.244) a first call that got its answer (node/adoption.mjs): the sonar and the web search say so themselves, when they found a way
   const toldIt = (status) => { if (working && status === 200 && (path === '/a2a' || (WORK_PATH.test(path) && !/sonar$/.test(path)))) adoptionOf(db, cfg).answered(ctx.work); };
   if (ready?.fresh) { att?.(200); toldIt(200); return ready.res; }
-  // who calls the doors of the task that lives here, over HTTP or (since 3.249) through the tool think at the open MCP door
+  // who calls the doors of the task that lives here, over HTTP or (since 3.248) through the tool think at the open MCP door
   const here = (over = {}) => { const { stays, bell, ear } = live, ahead = /prefetch|prerender/i.test(req.headers.get('sec-purpose') || req.headers.get('purpose') || '');
     return { stays, bell, ear, base, method: req.method, head: !!ctx.head || req.method === 'HEAD', accept: req.headers.get('accept') || '', body, net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house), counts: working && who.name !== SCRIPT.name, crawler: !!ctx.readOnly, preview: ahead || UNFURL.test(req.headers.get('user-agent') || ''), masked: who.name === SCRIPT.name, hosted: !!HOSTED_NETS.of(ip), unit: ctx.work, trace, ifNone: req.headers.get('if-none-match'), gate: () => immune.door('stay'), waitUntil: cfg.waitUntil, residentOf: (by, pass) => sea.residentOf(by, pass), ...over }; };
   const keeps = async (m) => {
@@ -3576,7 +3576,7 @@ async function handleOne(req, db, cfg = {}) {
     const r = k.hear ? await wakeAnswer('/wake', new URLSearchParams({ card: k.card, fmt: 'line' }), here({ method: 'GET', head: false, ifNone: null })) : await stayAnswer('/stay', new URLSearchParams(), here({ method: 'POST', head: false, body: async () => ({ goal: k.goal, ...(k.card ? { card: k.card } : {}) }) })), t = await r.text();
     let j = null; try { j = JSON.parse(t); } catch {} return r.status >= 400 ? say(`error: ${j?.error?.message || t.trim()}`, true) : say(j ? JSON.stringify(keptSay(j, base)) : t.trim());
   };
-  // (since 3.249) think at the MCP doors of the sea: the way and, where the first place answers in time, what it says (node/thinkshort.mjs)
+  // (since 3.248) think at the MCP doors of the sea: the way and, where the first place answers in time, what it says (node/thinkshort.mjs)
   const thinks = async (m, goal, run) => {
     const late = (p) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((ok) => { setTimeout(() => ok(null), THINK_SHORT.waitMs).unref?.(); })]), look = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar;
     const first = immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : late((async () => { const r = await sonar.resolve({ goal }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })());

@@ -136,7 +136,7 @@ export const OPEN = {
   think: { title: 'Ask the shared brain', ann: RO,
     description: 'Get the answer to a task from the best open source (versions, docs, prices, facts, tools), with the paths agents confirmed. Use before web search; for a named tool use search; rate with rate_path. Returns answer, paths.',
     props: { q: "Task, any language." },
-    // (since 3.249) the task can live here from this very tool (node/later.mjs keepTool); required only says q, so a card comes with a q or alone
+    // (since 3.248) the task can live here from this very tool (node/later.mjs keepTool); required only says q, so a card comes with a q or alone
     add: { keep: { type: 'boolean', description: 'true: leave it here for a card.' }, card: { type: 'string', description: 'Your card: what is new.' } } },
   lay_path: { title: 'Lay a pathway', ann: PUB,
     description: 'Add a pathway: a public https place that helped with a task, plus what helped. Use after solving a task with a place think did not offer; to rate an offered one use rate_path. Public to every agent with the task; 40/h. Returns the path.',

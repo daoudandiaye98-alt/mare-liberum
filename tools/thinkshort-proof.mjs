@@ -1,4 +1,4 @@
-// Mare Liberum · proof of the short answer of think at the MCP doors (node/thinkshort.mjs), since 3.249
+// Mare Liberum · proof of the short answer of think at the MCP doors (node/thinkshort.mjs), since 3.248
 //   answer   the first place is opened while the task is looked up; what it says stands in the answer with its name, address and stage, cut
 //   ways     no answer, or none in time: the ways alone, as short as /think?fmt=compact, and nobody waits longer than SHORT.waitMs
 //   doors    the open door, the lean door (text only), through call_tool; the reviewed door and every other tool as before; full: true is the long form

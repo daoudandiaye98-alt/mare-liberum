@@ -206,10 +206,10 @@ function placeOf(t) {
   let cuisine = null;
   if (!tag || tag === 'amenity=restaurant') for (const w of t.words) if (Object.hasOwn(CUISINES, w)) { cuisine = CUISINES[w]; if (!tag) { tag = 'amenity=restaurant'; word = w; } else word = `${w} ${word}`; break; }
   // the town stands after "in", "near", "to" …; "in March" and "to eat" are not towns, so the last place-like one counts
-  // (since 3.249) "a" leads to a town in Spanish and Italian; in English it is an article, and "for a small bakery" is no town called Small
+  // (since 3.248) "a" leads to a town in Spanish and Italian; in English it is an article, and "for a small bakery" is no town called Small
   const ms = [...t.text.matchAll(t.lang === 'en' ? TOWN_EN : TOWN)].filter((x) => { const w = norm(x[1].split(/\s+/)[0]); return !WHEN.has(w) && !MONTHS.has(w) && !FILL.has(w) && !NEAR.has(w); });
   const m = ms.filter((x) => /^\p{Lu}/u.test(x[1])).pop() || ms.pop();
-  // (since 3.249) a trade a task is made for is no place to look for: "compare crm tools for a small bakery" asked the map for bakeries in a town
+  // (since 3.248) a trade a task is made for is no place to look for: "compare crm tools for a small bakery" asked the map for bakeries in a town
   // called Small. Without a town after "in" or "near", the trade after "for", "my" or "our" is whom the work is for
   if (!m && word && !cuisine && T.places.has(word) && new RegExp(`(?:^|\\s)(?:for|für|pour|para|per|my|our|your|his|her|their|mein\\p{L}*|unser\\p{L}*|dein\\p{L}*|euer|eure\\p{L}*|mon|ma|notre|mi|nuestr\\p{L})\\s+(?:[\\p{L}\\p{N}'’-]+\\s+){0,3}${word}(?=$|[^\\p{L}])`, 'iu').test(t.text)) return { tag: null, word: null, town: null, cuisine: null, sure: false, whom: word };
   let town = m ? m[1] : null;

@@ -124,7 +124,7 @@ await proof('next: a 2xx names the micro pack too, the call after it as also; at
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['the link delivers nothing at once', 'node/core.mjs', "const g = await store.grant(sv.h, { seat: c.seat_id, sale: `adv:${o.id}`, days: ADVANCE.hours / 24, paths: want }).catch(() => null);", 'const g = null;'],
+    ['the link delivers nothing at once', 'node/core.mjs', "const g = await store.grant(sv.h, { seat: c.seat_id, sale: `adv:${o.id}`, days: ADVANCE.hours / 24, paths: want, pp: s.price_usdc / quota }).catch(() => null);", 'const g = null;'],
     ['a link without a key opens none', 'node/core.mjs', "const k = await store.open({ net: `link:${netH}`, agent: 'payment link', probe: 0 }).catch(() => null);", 'const k = null;'],
     ['no limit per key', 'node/core.mjs', ": open.length ? `one advance per key:", ": false ? `one advance per key:"],
     ['the advance on top of the pack', 'node/core.mjs', 'paths: Math.max(0, pack.paths - adv), days: pack.days', 'paths: pack.paths, days: pack.days'],

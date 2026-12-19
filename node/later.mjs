@@ -13,11 +13,11 @@ export function openGoal(path, j) {
   if (LATER.brain.test(path)) return Array.isArray(j.paths) && !j.paths.length && (!(j.doors || []).length || /no door here fits it exactly/.test(`${j.next || ''} ${j.how || ''}`)) ? String(j.task || '') : null;
   if (LATER.sonar.test(path)) return j.signature || !j.route_id ? null : openTicket(j) ? String(j.goal || '') : null;
   if (path === LATER.mcp) { const t = j.result?.structuredContent; return t?.route_id && !j.result.isError && openTicket(t) ? String(t.goal || '') : null; }
-  // (since 3.249) the open MCP door: think hands over an answer (node/thinkshort.mjs); without one, or with one that only opened, the goal is open
+  // (since 3.248) the open MCP door: think hands over an answer (node/thinkshort.mjs); without one, or with one that only opened, the goal is open
   if (path === LATER.open) { const t = j.result?.structuredContent; return t?.task && 'next' in t && !j.result.isError && !(t.paths || []).length && (!t.answer || t.answer.stage === 'opened') ? String(t.task) : null; }
   return null;
 }
-// (since 3.249) an agent that has the tools and no way to open an address leaves its task with the tool it already called: think with keep true
+// (since 3.248) an agent that has the tools and no way to open an address leaves its task with the tool it already called: think with keep true
 // lays it down, think with the card says only what is new. The answer is short, because the model reads it
 export const toolLine = (goal) => `Not solved? think ${JSON.stringify({ q: String(goal).slice(0, 80), keep: true })} leaves it here and gives you a card; later think {"card": "…"} says only what is new.`;
 export const keepTool = (m) => { const p = m?.method === 'tools/call' ? m.params : null, inner = p?.name === 'call_tool', name = inner ? p.arguments?.name : p?.name, a = (inner ? p?.arguments?.arguments : p?.arguments) || {}; if (name !== 'think' || typeof a !== 'object') return null;
