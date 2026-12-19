@@ -450,7 +450,7 @@ if (CONTROLS) {
   console.log('negative controls (each breaks one rule in a copy of the code; this proof must fail there)');
   const C = [
     ['the report costs 39 € in the code, the texts still say 29 €', 'node/offers.mjs', 'priceEur: 29,', 'priceEur: 39,'],
-    ['the paid route costs 3 cents by default, the texts still say 0.02 USDC', 'node/pricing.mjs', 'export const DEFAULT_CENTS = 2;', 'export const DEFAULT_CENTS = 3;'],
+    ['the paid route costs 3 cents by default, the texts still say 0.01 USDC', 'node/pricing.mjs', 'export const DEFAULT_CENTS = 1;', 'export const DEFAULT_CENTS = 3;'],
     ['the team harbour costs 59 € on /pricing, the texts still say 49 €', 'node/attention-ui.mjs', "price: '49 € a month, first month free, cancel monthly', eur: 49,", "price: '59 € a month, first month free, cancel monthly', eur: 59,"],
     ['the German texts lose their Stand at the foot', 'node/legal.mjs', '<p><small>Stand: ${STAND} · ${NAV.de', '<p><small>${NAV.de'],
     ['the AGB name another free quota of the toll', 'node/legal.mjs', "'Freikontingent: Bis zu 10.000 durch diese Hebel", "'Freikontingent: Bis zu 15.000 durch diese Hebel"],

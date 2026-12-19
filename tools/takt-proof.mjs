@@ -92,7 +92,7 @@ if (!process.argv.includes('--no-controls')) {
     ['no cap', 'node/takt.mjs', 'Math.min(TAKT.capDay, Math.max(0, minutes - TAKT.freeDay))', 'Math.max(0, minutes - TAKT.freeDay)'],
     ['an empty answer counts', 'node/takt.mjs', 'return emptyText(text) ? 0 : 1;', 'return 1;'],
     ['a list of tools counts', 'node/takt.mjs', 'Array.isArray(d?.result?.content) && ', 'd?.result && '],
-    ['the sea itself counts', 'node/core.mjs', 'if (tk) tk.ok = working && !ctx.house;', 'if (tk) tk.ok = true;'],
+    ['the sea itself counts', 'node/core.mjs', 'tk.ok = working && !ctx.house;', 'if (tk) tk.ok = true;'],
     ['a made-up key counts', 'node/core.mjs', 'if (keyed && !book.has(who) && !(await sessionsOf(db, cfg).peek(sv.h).catch(() => null))) return res;', ''],
     ['a header without a key', 'node/core.mjs', 'if (!keyed || !state) return res;', 'if (!state) return res;'],
     ['the app door changed', 'node/core.mjs', "if (book.mode === 'off' || path.startsWith('/mcp/app')) return res;", "if (book.mode === 'off') return res;"],

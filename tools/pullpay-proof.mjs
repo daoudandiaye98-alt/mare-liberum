@@ -140,7 +140,7 @@ if (!NO_CONTROLS) {
     ['the role is not asked', 'node/core.mjs', "if (target && !role && (method !== 'x402' || pay)) return no('role_required');", ''],
     ['the order keeps the id', 'node/core.mjs', 'pullH = planHash(target); target = pullIdShown(target);', 'pullH = planHash(target);'],
     ["the sea's own purchases count as a customer's", 'node/core.mjs', "'x402', role, ...(test ? { test: true } : {}) });\n      await book.hold", "'x402', role });\n      await book.hold"],
-    ['the contract on credit', 'node/shop.mjs', "audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], ...byCard(PLAN.sku)", "audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser', 'invoice_seven_days'], ...byCard(PLAN.sku)"],
+    ['the contract on credit', 'node/shop.mjs', "methods: ['x402_usdc_base', 'card_browser'], card: '/c/pull'", "methods: ['x402_usdc_base', 'card_browser', 'invoice_seven_days'], card: '/c/pull'"],
     ['the 402 of the pull sells everything else', 'node/core.mjs', "    if (path === '/pull') return res;\n", ''],
     ['every pull names the packs of the sea', 'node/core.mjs', "if (path === '/pull' || path.startsWith('/pull/')) { f.next =", 'if (false) { f.next ='],
     ['a card payment of the contract gives a seat', 'node/core.mjs', 'if (pack?.pulls) {', 'if (false) {'],

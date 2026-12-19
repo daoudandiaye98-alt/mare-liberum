@@ -121,7 +121,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the grace forgotten', 'node/buywall.mjs', 'Math.ceil((end - t) / 1000) + BUYWALL.graceS', 'Math.ceil((end - t) / 1000)'],
     ['no floor', 'node/buywall.mjs', 'return Math.max(BUYWALL.minS, ', 'return Math.max(0, '],
     ['the day of the time, not its end', 'node/buywall.mjs', '+ 86_400_000;', ';'],
-    ['the name without its day', 'node/core.mjs', 'k = buyWallKey(buyWallDay(t), who);', "k = buyWallKey('day', who);"],
+    ['the name without its day', 'node/core.mjs', 'k = buyWallKey(buyWallDay(t), w)', "k = buyWallKey('day', w)"],
     ['every ask the second', 'node/core.mjs', 'again = n >= 2; } catch {}', 'again = n >= 1; } catch {}'],
     ['never the second', 'node/core.mjs', 'again = n >= 2; } catch {}', 'again = false; } catch {}'],
     ['the copy keeps the wall', 'serve.mjs', 'skip: (k) => notCopied(k) || (store ? KEPT.test(k) : false)', 'skip: (k) => (store ? KEPT.test(k) : false)'],

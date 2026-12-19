@@ -3,7 +3,7 @@
   "name": "dev.mareliberum/sonar",
   "title": "Mare Sonar · agent discovery, navigation and tool routing",
   "description": "Agent discovery and tool routing: one goal in, the best API, tool, MCP server or agent out. No key.",
-  "version": "3.247.1",
+  "version": "3.248.0",
   "websiteUrl": "https://mareliberum.dev/sonar",
   "repository": {
     "url": "https://github.com/daoudandiaye98-alt/mare-liberum",

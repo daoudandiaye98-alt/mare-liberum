@@ -453,7 +453,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the probe call not given back when nothing came of it', 'node/core.mjs', 'const b = await store.back(sv.h, s), res = out?.res', 'const b = { ok: false }, res = out?.res'],
     ['a probe call taken before the call is checked (no site)', 'node/core.mjs', "if (!sv.bad && !site) return json(", 'if (false) return json('],
     ['two calls at once both take the last probe call (no serial)', 'node/session.mjs', 'const serial = (k, fn) => {', 'const serial = (k, fn) => fn(); const serial0 = (k, fn) => {'],
-    ['no pace per key', 'node/session.mjs', 'if (rec.rate?.m === m && rec.rate.n >= SESSION.perMinute)', 'if (false)'],
+    ['no pace per key', 'node/session.mjs', 'if (rec.rate?.m === m && rec.rate.n >= pace)', 'if (false)'],
     ['no limit of new keys per network', 'node/session.mjs', 'if (n > perNetDay) {', 'if (false) {'],
     ['the network written down in clear', 'node/session.mjs', 'const nk = `session:net:${day}:${netOf(day, net)}`;', 'const nk = `session:net:${day}:${net}`;'],
     ['an empty key gets no x402 terms (403 instead of the door\'s 402)', 'node/core.mjs', "const res = required(); res.headers.set('x-sea-session-left', String(s.left ?? 0));", "const res = json({ error: 'empty' }, 403); res.headers.set('x-sea-session-left', String(s.left ?? 0));"],

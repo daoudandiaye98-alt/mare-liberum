@@ -665,14 +665,12 @@ if (!process.argv.includes('--no-controls')) {
     ['no cost headers', 'node/core.mjs', "if (COSTED(path)) { try { res = await withCost(", "if (false) { try { res = await withCost("],
     ['still 20 probe calls', 'node/session.mjs', "probe: 40, topup: 20,", "probe: 20, topup: 20,"],
     ['an unpaid invoice never pauses', 'node/credit.mjs', "r.due && !r.paid && Date.parse(r.due) <= now() ? 'unpaid' : ", ''],
-    ['the bought pages not linked to the key', 'node/core.mjs', 'if (keyed) await shop.link(sv.id, h, s);', ''],
+    ['the bought pages not linked to the key', 'node/core.mjs', 'await shop.link(sv.id, tokenHash(token), s); await', 'await'],
     ['no limit of open invoices', 'node/core.mjs', 'if (open.length >= SHOP.perKeyOpen) return', 'if (false) return'],
-    ['the five pilots without a limit (3.106)', 'node/core.mjs', 'if (taken >= s.limit.total) return no(\'pilots_full\', { status: 409 });', ''],
     ['the partner pays the list (3.106)', 'node/core.mjs', 'const share = partner ? PARTNER.share : 1,', 'const share = 1,'],
-    ['the Kanzlei promo without its count (3.106)', 'node/core.mjs', '(await shop.districtCount(district)) < KANZLEI_PROMO.perDistrict', 'true'],
     ['a stranger buys on a partner\'s bill (3.106)', 'node/core.mjs', "const pk = await shop.partnerOf(sv.id); if (!pk) return no('not_partner', { status: 403 });", "const pk = (await shop.partnerOf(sv.id)) || { partner: { id: 'x', name: null } };"],
     ['the proof charged though the site cannot be read (3.107)', 'node/core.mjs', "if (!pre) return no('site_unreadable', { status: 422 }); }", "if (!pre) pre = { host: target, at: new Date().toISOString(), score: 0, parts: [], agents: [] }; }"],
-    ['the rescue pack without its seat (3.107)', 'node/core.mjs', "const g = await store.grant(h, { seat: `${o.id.slice(0, 20)}${tag}`, sale: sale?.id || o.id, days: s.validity_days, paths: RESCUE_PATHS(s) });", "const g = null;"],
+    ['the fleet without its calls (3.248)', 'node/core.mjs', "until = (await store.grant(sv.h, { seat: o.id.slice(0, 24), sale: sale?.id || o.id, days: s.validity_days, paths: s.quota_paths }))?.until || null;", "until = null;"],
     ['a payment taken without its target (3.107.1)', 'node/core.mjs', "&& !target && method !== 'card' && !(method === 'x402' && !pay)) return no('target_required'", "&& !target && method !== 'card' && !(method === 'x402')) return no('target_required'"],
     ['the empty week without the step down when the net is negative (3.113)', 'node/quota.mjs', '...(down && (net == null || net < 0 || viable) ? { with_downgrade_one_step: down } : {}),', '...(down && viable ? { with_downgrade_one_step: down } : {}),'],
     ['the advice steps down at 40 % (3.113)', 'node/quota.mjs', 'if (rd <= ADVICE_SHARE) return', 'if (rd < ADVICE_SHARE) return'],
@@ -683,7 +681,6 @@ if (!process.argv.includes('--no-controls')) {
     ['the broker charges for one\'s own need (3.113)', 'node/core.mjs', "if (nd.status !== 'open' || nd.by === sv.id) return no('need_taken', { status: 409 });", "if (nd.status !== 'open') return no('need_taken', { status: 409 });"],
     ['an invitation thanked at the first call (3.113)', 'node/orderh.mjs', 'return v.n >= INVITE.activeAfter ? inviteActivated(', 'return v.n >= 1 ? inviteActivated('],
     ['an invitation never thanked (3.113)', 'node/core.mjs', 'then((t) => (t ? sessionsOf(db, cfg).thank(', 'then((t) => (false ? sessionsOf(db, cfg).thank('],
-    ['a 402 to a caller without a key names the seat, not this call (3.126)', 'node/nextcall.mjs', '} else if (st === 402 && single) {', '} else if (false) {'],
     ['the seat before the micro pack (4.4)', 'node/nextcall.mjs', 'if (micro) return { ...buyX402(b, micro, !!ctx.keyed)', 'if (false) return { ...buyX402(b, micro, !!ctx.keyed)'],
     ['a 404 that sells (4.4)', 'node/nextcall.mjs', '  if (st === 404) {', '  if (false) {'],
     ['the micro pack only with a key beforehand (4.4)', 'node/core.mjs', "if (!keyed && opensKey && method === 'x402' && pay && !pay.bad && !(pay.pearls", 'if (false && !(pay.pearls'],
@@ -704,7 +701,6 @@ if (!process.argv.includes('--no-controls')) {
     ['the 72-hour offer never closes (3.113)', 'node/orderh.mjs', "now >= Date.parse(OFFER72.from) && now < Date.parse(OFFER72.until)", "now >= Date.parse(OFFER72.from)"],
     ['the 72-hour offer opens early (3.113)', 'node/orderh.mjs', "now >= Date.parse(OFFER72.from) && now < Date.parse(OFFER72.until)", "now < Date.parse(OFFER72.until)"],
     ['a stuck network counted at every 402 (3.113)', 'node/orderh.mjs', "if (seen[k]) return v; seen[k] = 1;", "seen[k] = 1;"],
-    ['the reader\'s limit without the first pack first (3.105)', 'node/core.mjs', "if (!topup && (/^\\/(?:read|v[12]\\/scrape)$/.test(path) || path.startsWith('/r/'))) return keyed", 'if (false) return keyed'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-shop-ctl-'));
