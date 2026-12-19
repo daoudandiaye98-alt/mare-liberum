@@ -22,6 +22,7 @@ import { jcs } from './pathsign.mjs';
 import { decodeVia } from './via.mjs';
 import { toolWords, kindsFor, isToolNeed, reachOf, keptVerdict } from './toolpick.mjs';
 import { fitIn, FIT } from './mem.mjs';
+import { onePage } from './facts.mjs';
 
 export const SONAR = Object.freeze({
   format: 'sonar/1', api: '/api/v1/sonar', door: '/mcp/sonar', page: '/sonar', spec: '/sonar/spec', node: '/.well-known/sonar.json', alg: 'sea-attest-ed25519-jcs',
@@ -121,7 +122,9 @@ function fromDoors(list, { base, kind = 'door', live = {}, seen = () => null, te
 // version of a Python package. Where a way made for exactly this question is there, the general ones stand behind it, as fallbacks
 // the name of the compound alone: "what is the chemical formula of caffeine" asks for caffeine
 const compound = (c, clause) => { const n = clause.replace(/\b(?:what(?:'s| is)?|was ist|the|die|das|der|of|von|für|for|chemical|molecular|empirical|chemische|molar|formula|formel|summenformel|weight|mass|molekulargewicht|molmasse|structure|struktur)\b|[?!.,]/giu, ' ').replace(/\s+/g, ' ').trim(); return n && n.length <= 60 ? c.endpoint.replace(/\/name\/[^/]*\//, `/name/${encodeURIComponent(n)}/`) : c.endpoint; };
-const SHARP = [[/\b(?:chemical|molecular|empirical) (?:formula|weight|mass)\b|\bmolar mass\b|\b(?:summenformel|molekulargewicht|molmasse|chemische formel)\b/iu, 'pubchem', compound], [/\b(?:gdpr|dsgvo|rgpd|ai act|ki-verordnung|dsa|dma|data act|eidas|nis2?)\b.*\b(?:art(?:icle|ikel|\.)?)\s*\d+|\b(?:art(?:icle|ikel|\.)?)\s*\d+.*\b(?:gdpr|dsgvo|rgpd|ai act|ki-verordnung|dsa|dma|data act|eidas|nis2?)\b/iu, 'sea-law'], [/https?:\/\/\S+.*\bmarkdown\b|\bread https?:\/\//iu, 'sea-reader']], WIDE = new Set(['wikipedia', 'wikidata', 'wiktionary', 'sparql']), HALF = new Set(['openmeteo-geo']);
+// (since 3.247) one address and the wish to read it: the page itself, also where its host is a place the doors know by name
+const pageOf = (c) => onePage(c, { urls: c.match(/https?:\/\/[^\s<>"')]+/gi) || [] });
+const SHARP = [[/\b(?:chemical|molecular|empirical) (?:formula|weight|mass)\b|\bmolar mass\b|\b(?:summenformel|molekulargewicht|molmasse|chemische formel)\b/iu, 'pubchem', compound], [/\b(?:gdpr|dsgvo|rgpd|ai act|ki-verordnung|dsa|dma|data act|eidas|nis2?)\b.*\b(?:art(?:icle|ikel|\.)?)\s*\d+|\b(?:art(?:icle|ikel|\.)?)\s*\d+.*\b(?:gdpr|dsgvo|rgpd|ai act|ki-verordnung|dsa|dma|data act|eidas|nis2?)\b/iu, 'sea-law'], [{ test: (c) => !!pageOf(c) || /https?:\/\/\S+.*\bmarkdown\b/iu.test(c) }, 'sea-reader']], WIDE = new Set(['wikipedia', 'wikidata', 'wiktionary', 'sparql']), HALF = new Set(['openmeteo-geo']);
 export function fitted(list, clause) {
   const [, sharp, name] = SHARP.find(([rx]) => rx.test(clause)) || [], up = (c) => !(c.opened?.ok === false && (c.opened.tried || 0) > 2), made = list.filter((c) => up(c) && (c.id === sharp || (c.src === 'door' && c.fit >= 0.97))), narrow = made.some((c) => c.id === sharp) ? made.filter((c) => c.id === sharp) : made.some((c) => !WIDE.has(c.id)) ? made.filter((c) => !WIDE.has(c.id)) : made;
   return list.map((c) => ({ ...c, ...(name && c.id === sharp ? { endpoint: name(c, clause) } : {}), fit: c.id === sharp ? 0.98 : (HALF.has(c.id) ? 0.8 : 1) * c.fit * (narrow.length && !narrow.includes(c) ? 0.65 : 1) }));
@@ -215,9 +218,11 @@ export function createSonar(h) {
   }
 
   async function gather(clause, k) {
-    const said = askedOf(clause), think = (await late(h.think?.(said), SONAR.thinkMs, {})) || {}, [live, idx] = await Promise.all([late(h.live?.(), 300, {}), isToolNeed(clause) ? late(h.index?.(toolWords(clause).join(' ') || clause, kindsFor(clause)), SONAR.indexMs, []) : []]);
+    const said = askedOf(clause), thought = h.think ? await late(h.think(said), SONAR.thinkMs, null) : {}, think = thought || {}, [live, idx] = await Promise.all([late(h.live?.(), 300, {}), isToolNeed(clause) ? late(h.index?.(toolWords(clause).join(' ') || clause, kindsFor(clause)), SONAR.indexMs, []) : []]);
     const intent = intentOf(clause, think), at = { base, live: live || {}, seen: h.seen || (() => null) }, doors = fromDoors(think.doors, { ...at, tech: !think.topics?.length || think.topics.some((x) => x.id === 'code' || x.id === 'agents' || x.id === 'ops'), physics: /\b(?:particles?|quarks?|bosons?|higgs|physics|neutrinos?|hadrons?|gravity|quantum|collider|teilchen|physik)\b/iu.test(clause) }), list = [];
     { const cve = /\bCVE-\d{4}-\d{4,7}\b/i.exec(clause); if (cve) list.push({ src: 'door', id: 'cve', name: 'CVE record (the programme itself)', protocol: 'http', method: 'GET', endpoint: `https://cveawg.mitre.org/api/cve/${cve[0].toUpperCase()}`, expects: 'the official record: what is affected, how bad, the references', fit: 0.98, opened: {}, worked: 0, failed: 0, ms: 900, tokens: 2500, cost: 0, risk: 0.05, privacy: 0.1, access: 'public' }); }
+    // the reader needs no thought: it stands here even where the doors did not answer in time (the first minute of a node)
+    { const u = pageOf(clause); if (u && !doors.some((d) => d.id === 'sea-reader' || d.fit >= 0.97)) list.push({ src: 'door', id: 'sea-reader', name: 'Mare Liberum reader', protocol: 'http', method: 'GET', endpoint: `${base}/read?url=${encodeURIComponent(u)}`, expects: 'the page at this address as lean Markdown, hidden text removed', own: true, fit: 0.95, opened: {}, worked: 0, failed: 0, ms: 900, tokens: 900, cost: 0, risk: 0.05, privacy: 0.05, access: 'public' }); }
     if (intent === 'verify') list.push({ src: 'door', id: 'sea-receipt', name: 'A signed receipt', protocol: 'http', method: 'GET', endpoint: `${base}/receipt?q={the claim or the question}`, expects: 'the sea opens the first source for it now and signs what came back: address, time, status, checksum, a sample', own: true, fit: 0.9, opened: {}, worked: 0, failed: 0, ms: 2500, tokens: 400, cost: 0, risk: 0.05, privacy: 0.1, access: 'public', takes: 'each claim that matters, in plain words' });
     if (FREE_API.test(clause) && !/\b(?:mcp|a2a|agents?)\b/i.test(clause)) for (const [i, a] of (h.free?.(clause) || []).entries()) { const l = live?.[a.id] || {}; list.push({ src: 'door', id: a.id, name: a.name, protocol: 'http', method: 'GET', endpoint: a.example.replace('{base}', base), own: a.id === 'sea-web', expects: plain(a.gives, 160), fit: 0.985 - 0.09 * i, opened: { tried: l.t || 0, held: l.o || 0, at: l.at, ok: l.ok }, worked: 0, failed: 0, ms: median(l.ms) ?? 900, tokens: 1500, cost: 0, risk: 0.05, privacy: 0.1, access: 'public', note: `An open interface, no key; this address is its example. With your own words: ${a.address.replace('{base}', base)}${a.also ? ` ${a.also}` : ''}` }); }
     if (intent === 'service') list.push(...fromIndex(idx, toolWords(clause)), ...doors.map((d) => ({ ...d, fit: d.fit * 0.6 })), ...fromTools(think.tools).map((t) => ({ ...t, fit: t.fit * 0.6 })));
@@ -228,7 +233,7 @@ export function createSonar(h) {
       if (h.web && (!loose || dim > 0.5 || HOWTO.test(clause) || /\?$/.test(clause))) list.push({ src: 'door', id: 'sea-web', name: 'Mare Liberum open web search', protocol: 'http', method: 'GET', endpoint: `${base}/search?format=json&q=${encodeURIComponent(said)}`, expects: 'up to 20 results with title, address, snippet and date from open search interfaces, no key', lists: true, own: true, fit: loose ? 0.88 : think.topics?.[0]?.id === 'agents' || (/\b(?:today|now|right now|this (?:week|month)|latest|current(?:ly)?|news|heute|jetzt|aktuell\w*|neueste\w*)\b/iu.test(clause) && /^(?:science|research|statistics|reference|companies|books|agents)$/.test(think.topics?.[0]?.id || '')) ? 0.93 : 0.68, opened: {}, worked: 0, failed: 0, ms: 800, tokens: 1800, cost: 0, risk: 0.08, privacy: 0.15, access: 'public' }); }
     if (h.web && intent === 'service') list.push({ src: 'door', id: 'sea-web', name: 'Mare Liberum open web search', protocol: 'http', method: 'GET', endpoint: `${base}/search?format=json&q=${encodeURIComponent(said)}`, expects: 'up to 20 results with title, address, snippet and date from open search interfaces, no key', lists: true, own: true, fit: 0.62, opened: {}, worked: 0, failed: 0, ms: 800, tokens: 1800, cost: 0, risk: 0.08, privacy: 0.15, access: 'public' });
     // a step that must be current does not rest on a pathway somebody walked long ago
-    return { intent, topic: think.topics?.[0]?.id, language: think.language, list: fitted(k.freshness === 'current' ? list.filter((c) => c.src !== 'path') : list, clause) };
+    return { half: !thought, intent, topic: think.topics?.[0]?.id, language: think.language, list: fitted(k.freshness === 'current' ? list.filter((c) => c.src !== 'path') : list, clause) };
   }
 
   async function plan(goal, k, cut) {
@@ -241,7 +246,7 @@ export function createSonar(h) {
       // a door that answers with a list of places is half the way: the page behind the best hit is the other half, read lean
       if (c.lists && clauses.length === 1 && steps.length < k.max_steps) { steps.push({ n: n + 1, capability: 'page_reading', name: 'Mare Liberum reader', protocol: 'http', method: 'GET', endpoint: `${base}/r/{address of the best hit}`, expects: 'that page as short Markdown', takes: `the address you choose from step ${n}`, permissions: { reads: 'public data', writes: 'nothing', sends: 'the address, to this node', account: 'none', pays: 'nothing' }, evidence: { why: 'robots.txt respected, hidden text removed', source: 'door', id: 'sea-reader' } }); sources.push(['door', 'sea-reader']); }
     }
-    return { intent: strip({ kind: got[0]?.intent || 'know', topic: got[0]?.topic, language: got[0]?.language, capabilities: steps.map((s) => s.capability) }), steps, fallbacks, excluded: excluded.slice(0, 5), sources, yours: mine, status: !steps.length ? 'unresolved' : weak ? 'partial' : 'resolved', cut };
+    return { half: got.some((g) => g.half), intent: strip({ kind: got[0]?.intent || 'know', topic: got[0]?.topic, language: got[0]?.language, capabilities: steps.map((s) => s.capability) }), steps, fallbacks, excluded: excluded.slice(0, 5), sources, yours: mine, status: !steps.length ? 'unresolved' : weak ? 'partial' : 'resolved', cut };
   }
 
   const api = {
@@ -264,7 +269,8 @@ export function createSonar(h) {
           next_action: p.steps.length ? 'execute_route' : 'use_your_own_search',
           note: !p.steps.length ? `No way here is good enough for this goal, so your own search is the better start.${p.fallbacks.length ? ' What came closest stands under fallbacks.' : ''} If you find a place that helps, ${base}/lay?q=<task>&to=<address> gives it to the next agent.` : cut.length ? `The sonar cut ${cut.join(' and ')} from the goal before it looked: ask in general words, without private details.` : undefined,
           issued_at: new Date(at).toISOString(), expires_at: new Date(at + SONAR.ticketS * 1000).toISOString(), issuer: base, answered_by: p.peer, keys: `${base}/.well-known/jwks.json`, report: p.steps.length ? { worked: `${res}/worked`, failed: `${res}/failed` } : undefined, notice: NOTICE });
-        t = signTicket(doc, h.attest?.()); kept.set(key, { t: at, doc: t }); if (kept.size > SONAR.cacheMax) kept.delete(kept.keys().next().value);
+        t = signTicket(doc, h.attest?.()); if (!p.half) kept.set(key, { t: at, doc: t }); // a way found without the doors, because they were slow, is no way to keep for ten minutes
+        if (kept.size > SONAR.cacheMax) kept.delete(kept.keys().next().value);
         if (p.steps.length) await Promise.resolve(h.kv?.set(`sonar:r:${id}`, { s: p.sources, k: p.intent.kind, t: at }, SONAR.keepS)).catch(() => {});
       }
       const ms = performance.now() - t0; await count(t, { ms, cached, door: ctx.door, net: ctx.net, own: ctx.own, quiet: ctx.quiet });
