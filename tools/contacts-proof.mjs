@@ -106,10 +106,17 @@ const follow = async (ns, { ip, ua, key = null, wallet = false, last = null } = 
       else headers[h] = v.replace('{key}', key ?? '');
     }
     r = await call(rel(st.url), { method: st.method, ip, ua, headers, ...(st.body !== undefined ? { body: st.body } : {}) });
-    if (st.keep) { assert.equal(r.status, 200, `the step that keeps ${st.keep}: ${r.text.slice(0, 160)}`); key = r.text.trim(); }
+    if (st.keep) { assert.equal(r.status, 200, `the step that keeps ${st.keep}: ${r.text.slice(0, 160)}`); key = r.j?.key || r.text.trim(); }
   }
   return { r, key };
 };
+// (since 3.248) the free way of a wall is one shell line ("free"): read back here as the steps a shell runs, word for word
+const stepsOf = (line) => {
+  const m = /^KEY=\$\(curl -sf '([^']+)' \| jq -r \.key\) && curl -s(?: -X (\w+))? '([^']+)' -H "x-sea-session: \$KEY"(?: -H 'content-type: application\/json' -d '([^']+)')?$/.exec(String(line || '')); assert.ok(m, `the free way is one line a shell runs: ${line}`);
+  return { steps: [{ method: 'GET', url: m[1], keep: 'key' }, { method: m[2] || 'GET', url: m[3], headers: { 'x-sea-session': '{key}' }, ...(m[4] ? { body: JSON.parse(m[4]) } : {}) }] };
+};
+// and its paid way: this very request again with the terms signed (x-mare-next)
+const paidOf = (r) => { const n = JSON.parse(r.h['x-mare-next']); assert.equal(n.headers['payment-signature'], '<x402 payment for accepts[0]>'); return { steps: [{ method: n.method, url: n.url, headers: { 'payment-signature': '{x402 payment for accepts[0]}' } }] }; };
 const contact = async (ua, ip) => {
   const { createHmac } = await import('node:crypto');
   const k = createHmac('sha256', (await imp('via.mjs')).viaKey()).update('mare-contacts-v1').digest();
@@ -117,15 +124,13 @@ const contact = async (ua, ip) => {
   return kv.get(`contact:${cid}`);
 };
 
-console.log('next_step: the 402 says what to run');
-await proof('a 402 of /x402/check without a wallet: next_step opens a key with probe calls and sends the same call again; an agent that follows the body gets the check', async () => {
+console.log('the free way: the 402 says what to run');
+await proof('a 402 of /x402/check without a wallet: its line "free" opens a key with probe calls and sends the same call again; an agent that runs it gets the check', async () => {
   facilitator = null; const ip = fresh(), ua = 'flow-check/1.0', s = host();
   const r = await call(`/x402/check?site=${s}`, { ip, ua });
-  assert.equal(r.status, 402); const ns = r.j.next_step; assert.ok(ns, 'next_step'); assert.ok(r.j.accepts, 'the x402 body stays');
-  assert.deepEqual(ns.steps.map((x) => [x.method, x.url]), [['GET', `${BASE}/session?as=key`], ['GET', `${BASE}/x402/check?site=${s}`]]); assert.equal(ns.steps[0].keep, 'key'); assert.equal(ns.steps[1].headers['x-sea-session'], '{key}');
-  assert.equal(ns.run, `KEY=$(curl -sf '${BASE}/session?as=key' | jq -r .key) && curl -s '${BASE}/x402/check?site=${s}' -H "x-sea-session: $KEY"`);
-  assert.match(ns.or.say, /PAYMENT-SIGNATURE/); assert.equal(ns.or.steps[0].headers['payment-signature'], '{x402 payment for accepts[0]}');
-  const { r: done } = await follow(ns, { ip, ua, last: r }); assert.equal(done.status, 200, done.text.slice(0, 200)); assert.equal(typeof done.j.score, 'number'); assert.equal(done.j.session.left, 39);
+  assert.equal(r.status, 402); assert.ok(r.j.accepts, 'the x402 terms'); assert.equal(r.j.next_step, undefined, 'told once');
+  assert.equal(r.j.free, `KEY=$(curl -sf '${BASE}/session?as=key' | jq -r .key) && curl -s '${BASE}/x402/check?site=${s}' -H "x-sea-session: $KEY"`);
+  const { r: done } = await follow(stepsOf(r.j.free), { ip, ua, last: r }); assert.equal(done.status, 200, done.text.slice(0, 200)); assert.equal(typeof done.j.score, 'number'); assert.equal(done.j.session.left, 39);
 });
 await proof('the same on /x402/read, /x402/deal (with its JSON body) and POST /route: the next request follows from the body alone', async () => {
   for (const [path, opts, want] of [
@@ -135,33 +140,33 @@ await proof('the same on /x402/read, /x402/deal (with its JSON body) and POST /r
   ]) {
     const ip = fresh(), ua = `flow-${path.slice(1, 9).replace(/\W/g, '')}/1.0`;
     const r = await call(path, { ip, ua, ...opts }); assert.equal(r.status, 402, path);
-    const st = r.j.next_step.steps[1]; assert.equal(st.method, opts.method || 'GET');
-    if (opts.body) { assert.deepEqual(st.body, opts.body); assert.match(r.j.next_step.run, /-H 'content-type: application\/json' -d '\{"url":/); }
-    const { r: done } = await follow(r.j.next_step, { ip, ua, last: r }); assert.equal(done.status, 200, `${path}: ${done.text.slice(0, 200)}`); assert.ok(want(done.j), path); assert.equal(done.j.session.left, 39);
+    const ns = stepsOf(r.j.free), st = ns.steps[1]; assert.equal(st.method, opts.method || 'GET');
+    if (opts.body) { assert.deepEqual(st.body, opts.body); }
+    const { r: done } = await follow(ns, { ip, ua, last: r }); assert.equal(done.status, 200, `${path}: ${done.text.slice(0, 200)}`); assert.ok(want(done.j), path); assert.equal(done.j.session.left, 39);
   }
 });
-await proof('the free /deal past its ten checks an hour: next_step leads to the paid door with a new key; with a key the free door itself answers (one probe call)', async () => {
+await proof('the free /deal past its ten checks an hour: the free way leads to the paid door with a new key; with a key the free door itself answers (one probe call)', async () => {
   const ip = fresh(), ua = 'flow-free/1.0', u = `https://shop.${W}/products/runner`;
   for (let i = 0; i < 10; i++) { T0 += 500; const r = await call(`/deal?url=${URLQ(u)}`, { ip, ua }); assert.equal(r.status, 200, `free ${i + 1}`); }
-  const r = await call(`/deal?url=${URLQ(u)}`, { ip, ua }); assert.equal(r.status, 402); assert.equal(r.j.next_step.steps[1].url, `${BASE}/x402/deal?url=${URLQ(u)}`);
-  const { r: done, key } = await follow(r.j.next_step, { ip, ua, last: r }); assert.equal(done.status, 200); assert.equal(done.j.found, true);
+  const r = await call(`/deal?url=${URLQ(u)}`, { ip, ua }); assert.equal(r.status, 402); assert.equal(stepsOf(r.j.free).steps[1].url, `${BASE}/x402/deal?url=${URLQ(u)}`);
+  const { r: done, key } = await follow(stepsOf(r.j.free), { ip, ua, last: r }); assert.equal(done.status, 200); assert.equal(done.j.found, true);
   // (since 3.80) the free door past its limit takes the key itself: the same call, one probe call
   const again = await call(`/deal?url=${URLQ(u)}`, { ip, ua, headers: { 'x-sea-session': key } }); assert.equal(again.status, 200, again.text.slice(0, 200)); assert.equal(again.j.found, true); assert.equal(again.j.session.left, 38);
 });
-await proof('with a wallet: the agent follows "or" (accepts[0] signed) and gets the paid check; on a door no session opens (POST /reader/credit) the payment is the first step', async () => {
+await proof('with a wallet: the agent follows x-mare-next (accepts[0] signed) and gets the paid check; on a door no session opens (POST /reader/credit) the payment is the only way named', async () => {
   facilitator = settles(); const ip = fresh(), ua = 'flow-wallet/1.0';
   const r = await call(`/x402/check?site=${host()}`, { ip, ua }); assert.equal(r.status, 402);
-  const { r: paid } = await follow(r.j.next_step.or, { ip, ua, wallet: true, last: r }); assert.equal(paid.status, 200, paid.text.slice(0, 200)); assert.ok(paid.j.paid);
-  const c = await call('/reader/credit', { method: 'POST', ip, ua }); assert.equal(c.status, 402); assert.equal(c.j.next_step.steps.length, 1); assert.equal(c.j.next_step.or, undefined); assert.equal(c.j.next_step.run, undefined);
-  const { r: bought } = await follow(c.j.next_step, { ip, ua, wallet: true, last: c }); assert.ok(bought.status === 200 || bought.status === 201, bought.text.slice(0, 200)); assert.ok(bought.j.token || bought.h['x-sea-credit'], 'a reader credit');
+  const { r: paid } = await follow(paidOf(r), { ip, ua, wallet: true, last: r }); assert.equal(paid.status, 200, paid.text.slice(0, 200)); assert.ok(paid.j.paid);
+  const c = await call('/reader/credit', { method: 'POST', ip, ua }); assert.equal(c.status, 402); assert.equal(c.j.free, undefined); assert.equal(JSON.parse(c.h['x-mare-next']).expect_status, 201);
+  const { r: bought } = await follow(paidOf(c), { ip, ua, wallet: true, last: c }); assert.ok(bought.status === 200 || bought.status === 201, bought.text.slice(0, 200)); assert.ok(bought.j.token || bought.h['x-sea-credit'], 'a reader credit');
   facilitator = null;
 });
-await proof('a key whose probe calls are spent: next_step is the payment of the same call (and says why); followed with a wallet, the answer comes', async () => {
+await proof('a key whose probe calls are spent: no free way is named, the payment of the same call is; followed with a wallet, the answer comes', async () => {
   facilitator = settles(); const ip = fresh(), ua = 'flow-spent/1.0';
   const k = (await call('/session', { method: 'POST', ip, ua })).j; const rec = await kv.get(`session:${k.id}`); rec.probe.left = 0; await kv.set(`session:${k.id}`, rec, 86_400 * 31);
   const r = await call(`/x402/check?site=${host()}`, { ip, ua, headers: { authorization: `Bearer ${k.key}` } }); assert.equal(r.status, 402);
-  assert.match(r.j.next_step.note, /spent/); assert.equal(r.j.next_step.steps[0].headers['payment-signature'], '{x402 payment for accepts[0]}');
-  const { r: paid } = await follow(r.j.next_step, { ip, ua, wallet: true, last: r }); assert.equal(paid.status, 200); assert.ok(paid.j.paid);
+  assert.equal(r.j.free, undefined); assert.equal(r.j.calls_left, 0);
+  const { r: paid } = await follow(paidOf(r), { ip, ua, wallet: true, last: r }); assert.equal(paid.status, 200); assert.ok(paid.j.paid);
   facilitator = null;
 });
 await proof('K2: POST /session?as=key gives the key answer (JSON since 4.1, 201; ?raw=1 the key alone as one line), its bookmark in Location, server-timing under 300 ms; one POST, nothing else', async () => {
@@ -174,23 +179,17 @@ await proof('K2: POST /session?as=key gives the key answer (JSON since 4.1, 201;
 });
 
 console.log('task 1: the way out without a wallet');
-await proof('every 402 begins with the way out without a wallet: the error of the body, of PAYMENT-REQUIRED and of x402-payment-required, and the header x-sea-no-wallet; POST /route with a JSON body too', async () => {
-  // (since 4.1) the way on credit first, the brief's words, then what a new key does at a door whose first calls are free
-  // (since 4.4) the micro pack first, the way on credit after it
-  // (since 3.144) 50 calls for 0.05 USDC first, the payment link for a human second, the free key next, credit last
-  // (since 3.153) the micro pack first again (0.99), the link beside it as a purchase that delivers at once, the page for a human, the
-  // smallest step (0.05) after it, the free key next, credit last
-  const W0 = `1,000 calls for 0.99 USD, no key needed: POST ${BASE}/api/buy {"sku":"micro_pack_1000","method":"x402"} (x402, USDC on Base). No wallet: the same body with "method":"link" answers 201 with the order, the first 100 calls on a key in the same answer at once and a payment link for your human (card, Apple Pay, Google Pay or Link; unpaid in 24 hours nothing is owed); or your human opens ${BASE}/c/micro. Smallest: 50 calls for 0.05 USDC, {"sku":"calls_50","method":"x402"}. Free: curl -s ${BASE}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key> (40 free calls, no account). A business on credit: POST ${BASE}/seat with the key (7 days to pay)`;
-  const r = await call('/route', { method: 'POST', ip: fresh(), ua: 't1-route/1.0', body: { q: 'x' } }); assert.equal(r.status, 402);
-  assert.equal(r.h['x-sea-no-wallet'], W0); assert.ok(String(r.j.error).startsWith(W0), String(r.j.error).slice(0, 120));
-  const v2 = JSON.parse(Buffer.from(r.h['payment-required'], 'base64').toString('utf8')); assert.ok(v2.error.startsWith(W0)); assert.equal(v2.accepts.length, 1, 'the terms stay');
-  const v1h = JSON.parse(r.h['x402-payment-required']); assert.ok(v1h.error.startsWith(W0));
+await proof('every 402 names the way out without a wallet in one header line, x-sea-no-wallet; the error, PAYMENT-REQUIRED and x402-payment-required carry no selling words; POST /route with a JSON body too', async () => {
+  // (since 3.248) one line in one header. From 4.1 to 3.247 up to 900 characters of offers stood in front of the error of the body, of both
+  // payment headers and of this one, the same words four times in one answer
+  const W0 = `no wallet: curl -s ${BASE}/session?as=key | jq -r .key gives a key with 40 free calls, no account: send it as x-sea-session: <key>`;
+  const clean = (r, path) => { assert.equal(r.h['x-sea-no-wallet'], W0, path); assert.doesNotMatch(JSON.stringify(r.j.error), /0\.99|micro_pack|on credit/, path); const v2 = JSON.parse(Buffer.from(r.h['payment-required'], 'base64').toString('utf8')); assert.equal(v2.error, 'PAYMENT-SIGNATURE header is required'); assert.equal(v2.accepts.length, 1, 'the terms stay'); assert.equal(JSON.parse(r.h['x402-payment-required']).error, undefined); };
+  const r = await call('/route', { method: 'POST', ip: fresh(), ua: 't1-route/1.0', body: { q: 'x' } }); assert.equal(r.status, 402); clean(r, '/route'); assert.match(r.j.free, /-d '\{"q":"x"\}'$/, 'the body of the call rides along');
   assert.match(r.h['access-control-expose-headers'], /x-sea-no-wallet/);
   for (const path of [`/x402/check?site=${host()}`, `/x402/read?url=${URLQ(`https://${host()}/pier`)}`, `/x402/deal?url=${URLQ(`https://shop.${W}/products/runner`)}`, `/x402/pack?url=${URLQ(`https://${host()}/`)}&q=ropes`]) {
-    const x = await call(path, { ip: fresh(), ua: 't1-doors/1.0' }); assert.equal(x.status, 402, path); assert.equal(x.h['x-sea-no-wallet'], W0, path);
-    assert.ok(String(typeof x.j.error === 'string' ? x.j.error : x.j.error.message).startsWith(W0), path);
+    const x = await call(path, { ip: fresh(), ua: 't1-doors/1.0' }); assert.equal(x.status, 402, path); clean(x, path);
   }
-  const c = await call('/reader/credit', { method: 'POST', ip: fresh(), ua: 't1-credit/1.0' }); assert.equal(c.status, 402); assert.match(c.h['x-sea-no-wallet'], /^no wallet: POST https:\/\/mare\.test\/api\/buy \{"sku":"reader_credit_10k","method":"card"\} answers with the checkout link for your human[^]*Free: curl -s https:\/\/mare\.test\/session\?as=key \| jq -r \.key, then read with GET https:\/\/mare\.test\/x402\/read\?url=<page>[^]*A business on credit/);
+  const c = await call('/reader/credit', { method: 'POST', ip: fresh(), ua: 't1-credit/1.0' }); assert.equal(c.status, 402); clean(c, '/reader/credit');
 });
 await proof('GET /session?as=key: one GET, no body: the key answer as JSON (since 4.1; ?raw=1 the key alone as one line) (200, Location, server-timing); a crawler and a HEAD get the words, never a key; POST stays as the other way', async () => {
   const r = await call('/session?as=key', { ip: fresh(), ua: 't1-get/1.0', accept: '*/*' }); assert.equal(r.status, 200); assert.match(JSON.parse(r.text).key, /^mls_[A-Za-z0-9_-]{32}$/); assert.match(r.h['content-type'], /^application\/json/);
@@ -208,7 +207,7 @@ await proof('the key works where the words say so: /x402/pack, the reader past i
   assert.ok(pk.status === 200 || pk.status === 422, pk.text.slice(0, 200)); if (pk.status === 200) assert.ok(pk.j.passages.length && pk.j.session.left === 39); else assert.match(pk.j.error.message, /given back/);
   const ip = fresh(), page = `https://${host()}/pier`;
   for (let i = 0; i < 100; i++) { const r = await call(`/r/${page}?n=${i}`, { ip, ua: 't1-reader/1.0', accept: 'text/markdown' }); assert.equal(r.status, 200, `free read ${i + 1}`); }
-  const wall = await call(`/r/${page}?n=x`, { ip, ua: 't1-reader/1.0', accept: 'text/markdown' }); assert.equal(wall.status, 402); assert.match(wall.h['x-sea-no-wallet'], /api\/keys\/new/, '(3.105) the reader names the first pack first, then the free key');
+  const wall = await call(`/r/${page}?n=x`, { ip, ua: 't1-reader/1.0', accept: 'text/markdown' }); assert.equal(wall.status, 402); assert.match(wall.j.free, /^a key reads 40 more: curl -s https:\/\/mare\.test\/session\?as=key/, 'the reader names the key and what it reads');
   const k2 = (await call('/session?as=key', { ip: fresh(), ua: 't1-reader2/1.0' })).text.trim();
   const through = await call(`/r/${page}?n=y`, { ip, ua: 't1-reader/1.0', accept: 'text/markdown', headers: { 'x-sea-session': k2 } }); assert.equal(through.status, 200, through.text.slice(0, 200)); assert.match(through.text, /ferries/); assert.equal(through.h['x-sea-session-left'], '39');
 });
@@ -253,7 +252,7 @@ await proof('once or more than once: a day counts the contacts with a 402 once a
   const c = await contact('day-many/1.0', ip2); assert.equal(c.abbruch_phase, 'paid'); assert.equal(c.paid, 1); assert.equal(c.paid_usd, '0.010000');
 });
 await proof('own calls are not contacts; no address and no network in clear in any line', async () => {
-  const ip = fresh(); const r = await call(`/x402/check?site=${host()}`, { ip, ua: 'MareLiberum-session/1.0' }); assert.equal(r.status, 402); assert.ok(r.j.next_step, 'next_step for everyone');
+  const ip = fresh(); const r = await call(`/x402/check?site=${host()}`, { ip, ua: 'MareLiberum-session/1.0' }); assert.equal(r.status, 402); assert.ok(r.j.free, 'the free way for everyone');
   assert.equal(await contact('MareLiberum-session/1.0', ip), null);
   for (const k of kv.keys('contact')) { const v = JSON.stringify(await kv.get(k)); assert.ok(!/198\.51\.|203\.0\.113|\/24|::\/48/.test(v) && !/198\.51\./.test(k), `${k}: ${v.slice(0, 120)}`); }
 });
@@ -349,7 +348,7 @@ if (!process.argv.includes('--no-controls')) {
     ['no line 5 (3.83)', 'node/core.mjs', "d.lines = [...d.lines, `5 Schlüssel", "d.lines_ = [...d.lines, `5 Schlüssel"],
     ['no upgrade on the free check (3.83)', 'node/core.mjs', "upgrade: upgradeOf('check',", "upgrade_: upgradeOf('check',"],
     ['a key that opened a door stays a probe (3.81)', 'node/contacts.mjs', "if (e.kind === 'probe' && c.rolle !== 'agent_with_key') {", 'if (false) {'],
-    ['no next_step in the 402', 'node/core.mjs', 'return new Response(JSON.stringify({ ...body, next_step, ...card, ...(supply', 'return res; new Response(JSON.stringify({ ...body, next_step, ...card, ...(supply'],
+    ['no free way in the 402', 'node/wall.mjs', 'else if (ctx.free) out.free = ctx.free;', ''],
     ['the session step without as=key (the key cannot be kept from the answer)', 'node/core.mjs', "const open = { method: 'GET', url: `${base}/session?as=key`, keep: 'key' };", "const open = { method: 'GET', url: `${base}/session`, keep: 'key' };"],
     ['no way out without a wallet in the 402 (error and header)', 'node/core.mjs', "headers.set('x-sea-no-wallet', hint);", "headers.set('x-sea-other', hint);"],
     ['GET /session?as=key gives no key', 'node/core.mjs', "if (actOf(url) === 'key' && req.method === 'GET' && !", "if (false && !"],

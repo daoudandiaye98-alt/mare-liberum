@@ -45,7 +45,7 @@ await proof('assistLine names the doors it is given and the reader credit from i
   assert.equal(x.connect.gateway, `${BASE}/mcp/gateway`); assert.equal(x.connect.setup, `${BASE}/developers`);
   assert.equal(x.smallest_paid.call, `POST ${BASE}/reader/credit`); assert.equal(x.smallest_paid.price_usdc, '0.05');
   assert.match(x.smallest_paid.gives, /^50 pages .*valid 30 days$/); assert.match(x.smallest_paid.pay, /x402, USDC on Base/);
-  assert.equal(x.smallest_paid.no_wallet.call, `POST ${BASE}/api/buy`); assert.deepEqual(x.smallest_paid.no_wallet.body, { sku: 'reader_credit_10k', method: 'card' });
+  assert.equal(x.smallest_paid.no_wallet.call, `POST ${BASE}/api/buy`); assert.deepEqual(x.smallest_paid.no_wallet.body, { sku: 'micro_pack_1000', method: 'card' });
 });
 await proof('the sum and the pages follow the terms given, never a number of the leaf itself', async () => {
   for (const [micro, pages, sum] of [[100_000, 100, '0.1'], [1_234_567, 7, '1.234567'], [10, 1, '0.00001']]) {
@@ -98,7 +98,7 @@ await proof('/earn has #for-assistants after the free key and "Earn here first",
   const key = h.indexOf('<p id="free-key">'), here = h.indexOf('<section id="earn-here">'), mine = h.indexOf('<p id="for-assistants">'), else_ = h.indexOf('Markets, catalogs and boards elsewhere');
   assert.ok(key > 0 && here > key && mine > here && else_ > mine, `order free-key ${key}, earn-here ${here}, for-assistants ${mine}, elsewhere ${else_}`);
   const p = unesc(/<p id="for-assistants">[\s\S]*?<\/p>/.exec(h)[0]);
-  for (const s of [`${BASE}/mcp</code>`, `${BASE}/mcp/lean`, `${BASE}${GATEWAY.door}`, `${BASE}/developers`, `POST ${BASE}/reader/credit`, `${EXPECT.smallest_paid.price_usdc} USDC`, `POST ${BASE}${SHOP.door} {"sku":"reader_credit_10k","method":"card"}`]) assert.ok(p.includes(s), `the paragraph names ${s}`);
+  for (const s of [`${BASE}/mcp</code>`, `${BASE}/mcp/lean`, `${BASE}${GATEWAY.door}`, `${BASE}/developers`, `POST ${BASE}/reader/credit`, `${EXPECT.smallest_paid.price_usdc} USDC`, `POST ${BASE}${SHOP.door} {"sku":"micro_pack_1000","method":"card"}`]) assert.ok(p.includes(s), `the paragraph names ${s}`);
   assert.equal((h.match(/id="for-assistants"/g) || []).length, 1, 'once');
 });
 

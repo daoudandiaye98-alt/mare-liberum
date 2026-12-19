@@ -2361,14 +2361,14 @@ const resumeOf = (r, base) => {
 const behind = (cfg, p) => { const q = Promise.resolve(p).catch(() => {}); try { cfg.waitUntil?.(q); } catch {} return q; };
 // (since 3.125, the order of 2 Dec, blocks 2 and 3) the publishers (node/publishers.mjs): every walk of the ledger to a domain, counted
 // per UTC day in the node's store; the ledger tells it of each walk (once per ledger)
-// (since 3.125, block 2) the purchase that solves a need the brain had no answer for: the reader's first pack, in EUR, on invoice
-// (10,000 pages to read the web for the task, no card, no wallet), the same over x402 after it
+// (since 3.125, block 2) the purchase that solves a need the brain had no answer for: pages of the reader for the task. (since 3.248) the
+// small credit over x402, by a payment link for a human after it (before: 10,000 pages for 10 EUR on invoice)
 // (since 3.159, "Zeile für Assistenten") the door an assistant connects to and the smallest paid step, for /earn and an empty
 // /jobs: the reader credit's own terms, the shop door, the gateway and its setup page, so the line never names a sum of its own
 const assistOf = (base) => assistLine(base, { creditMicro: CREDIT.micro, creditPages: CREDIT.pages, creditDays: CREDIT.days, shopDoor: SHOP.door, gatewayDoor: GATEWAY.door, setupPage: '/developers' });
-const needSolve = (base) => { const s = shopSku('reader_credit_10k'), url = `${base}${SHOP.door}?via=next`, headers = { 'content-type': 'application/json', authorization: 'Bearer <your key>' };
-  return { sku: s.id, size: `${s.quota_pages.toLocaleString('en-US')} pages`, price_eur: s.price_eur, method: 'POST', url, headers, body: { sku: s.id, method: 'invoice', business: true }, expect_status: 201,
-    gives: `read the web for this task yourself: ${s.quota_pages.toLocaleString('en-US')} pages through the reader on your key, ${s.validity_days} days; on invoice 201 at once, ${SHOP.dueDays} days to pay`, or_x402: { method: 'POST', url, headers, body: { sku: s.id, method: 'x402' }, expect_status: 201 } }; };
+const needSolve = (base) => { const s = shopSku(MICRO.sku), url = `${base}${SHOP.door}?via=next`, headers = { 'content-type': 'application/json' };
+  return { sku: s.id, size: `${s.quota_paths.toLocaleString('en-US')} pages`, price_usd: s.price_usdc, method: 'POST', url, headers, body: { sku: s.id, method: 'x402' }, expect_status: 201,
+    gives: `read the web for this task yourself: ${s.quota_paths.toLocaleString('en-US')} pages through the reader on your key, ${s.validity_days} days; no key needed, the purchase opens one`, or_link: { method: 'POST', url, headers, body: { sku: s.id, method: 'link' }, expect_status: 201 } }; };
 const PUBS_LISTENED = new WeakSet();
 // (since 3.149, block 8) the data products are sold once this many counted events stand behind them
 const DATA = Object.freeze({ forSale: 1000 });
@@ -2987,7 +2987,7 @@ const TIDE_SITE = Object.freeze({ budgetUsd: 500, maxCallUsd: 1, pollSeconds: 60
 let tideChain = Promise.resolve(); const tideLock = (fn) => (tideChain = tideChain.then(fn, fn));
 const tiersNow = () => TIERS.map((t) => { const s = shopSku(t.sku); return s ? { sku: s.id, calls: t.calls, price_usd: s.price_usdc, days: s.validity_days } : null; }).filter(Boolean);
 // (since 3.126) the micro pack and the ladder after it (node/nextcall.mjs CLIMB), as the shop sells them
-const ladderNow = () => [FIRST.sku, ...CLIMB].map((id) => { const s = shopSku(id); return s ? { sku: s.id, price_usd: s.price_usdc, days: s.validity_days, invoice: s.methods.includes('invoice_seven_days'), gives: s.quota_pages ? `${s.quota_pages.toLocaleString('en-US')} pages of the reader on the key, ${s.validity_days} days` : `${(s.quota_paths || 0).toLocaleString('en-US')} calls at the paid doors of the sea on the key, ${s.validity_days} days` } : null; }).filter(Boolean);
+const ladderNow = () => [FIRST.sku, ...CLIMB].map((id) => { const s = shopSku(id); return s ? { sku: s.id, price_usd: s.price_usdc, days: s.validity_days, invoice: s.methods.includes('invoice_seven_days'), gives: s.quota_pages ? `${s.quota_pages.toLocaleString('en-US')} pages of the reader and ${s.quota_paths.toLocaleString('en-US')} calls on the key, ${s.validity_days} days` : `${(s.quota_paths || 0).toLocaleString('en-US')} calls at the paid doors of the sea on the key, ${s.validity_days} days` } : null; }).filter(Boolean);
 // (since 3.126) the free calls a key has used (its probe calls taken), the rung of the ladder it bought (-1 none)
 const probesUsedOf = (kd) => Math.max(Number(kd?.probes?.taken) || 0, kd && Date.parse(kd.probe?.until) > Date.now() ? Math.max(0, (Number(kd.probe?.calls) || 0) - (Number(kd.probe?.left) || 0)) : 0);
 const climbOf = async (kv, id) => { const v = await kv.get(`climb:${id}`); const n = v == null || v === '' ? NaN : Number(v); return Number.isInteger(n) && n >= 0 ? n : -1; };
@@ -3193,8 +3193,8 @@ async function paywallAfter({ req, copy, res, db, cfg, url }) {
     // (since 3.248) the short wall (node/wall.mjs): the terms, two offers, the price in pearls, the free way; every other 402 keeps its words
     const here = new URL(`${base}${path}${url.search}`), usd = mpp ? Number(/(\d+(?:\.\d+)?) USD/.exec(String(body.detail || ''))?.[1]) || null : priceOf402(res, body);
     const ways = sk && !body.order_id ? [linkOf(sk.id) ? 'link' : null, sk.methods.includes('card_browser') ? 'card' : null, sk.methods.includes('invoice_seven_days') ? 'invoice' : null].filter(Boolean) : [];
-    const ctx = { path, href: here.toString(), method, base, mpp, usd, topup: topup ? SESSION.topup : 0, paidStatus: sk || path.startsWith('/reader/credit') ? 201 : 200, fleet: FLEET_NOW(), ref: supply ? checkoutOf(base, { k: sv.id, src: 'api', cents: FLEET.eur * 100 }).token : null,
-      ways, human: again && ways.length ? ways[0] : null, free: freeRunOf({ base, method, url: here, path, sent, keyed }), supply: supply && !('calls_left' in body) ? { calls_left: supply.left, calls_used: supply.used, seat_state: supply.state } : null };
+    const ctx = { path, href: path === '/job' || path === '/settle' ? body.accepts?.[0]?.resource || here.toString() : here.toString(), method: path === '/job' ? 'POST' : method, base, mpp, usd, topup: topup ? SESSION.topup : 0, paidStatus: sk || path.startsWith('/reader/credit') ? 201 : 200, fleet: FLEET_NOW(), ref: supply ? checkoutOf(base, { k: sv.id, src: 'api', cents: FLEET.eur * 100 }).token : null,
+      ways, sku: sk?.id || null, human: again && ways.length ? ways[0] : null, free: freeRunOf({ base, method, url: here, path, sent, keyed }), supply: supply && !('calls_left' in body) ? { calls_left: supply.left, calls_used: supply.used, seat_state: supply.state } : null };
     const wall = shortWall(body, ctx);
     if (wall) { headers.set('x-mare-next', JSON.stringify(wallNext(ctx))); return new Response(JSON.stringify(wall), { status: 402, statusText: res.statusText, headers }); }
     return new Response(JSON.stringify({ ...body, ...(supply && !('calls_left' in body) ? supplyFields(supply, base, price) : {}) }), { status: 402, statusText: res.statusText, headers });

@@ -59,7 +59,7 @@ await proof('quota: past the 60 free samples of the hour POST /route?free=true a
     const j = await last.json();
     assert.ok(Array.isArray(j.accepts) && j.accepts.length, 'the x402 terms in the body');
     assert.ok(Number(j.amount_usd) > 0, 'with the price');
-    assert.match(j.brain, /\/brain\?q=limits%20proof|\/brain\?q=limits\+proof/, 'the free brain for the same task');
+    assert.match(j.free, /\/brain\?q=limits%20proof|\/brain\?q=limits\+proof/, 'the free brain for the same task');
     assert.equal(j.error.code, 'RESOURCE_EXHAUSTED');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -45,6 +45,7 @@ const { TOKEN_PRICE } = await mod('node/areas.mjs');
 const { STAND, LEGAL_PATHS, LEGAL_PAIRS, GATE, GATE_WORDS, BUTTON_DE, BUTTON_EN } = await mod('node/legal.mjs');
 const { CTA, ctaTarget } = await mod('node/attention.mjs');
 const { OFFER } = await mod('node/seo.mjs');
+const { KASSE_LINKS } = await mod('node/kasselinks.mjs');
 const { offersJson, siteReport, siteOwnerCheck, entryListing } = await mod('node/offers.mjs');
 const { DECLARE, CONFIRM, DECL, DECL_ID, OPERATOR_PATH, mailConfig, declareAnswer } = await mod('node/declare.mjs');
 const { KEPT } = await mod('node/durable.mjs');
@@ -234,7 +235,9 @@ await proof('the old addresses still lead to the legal pages (/imprint, /legal, 
 // ------------------------------------------------------------------ the offers in euro: business customers only, behind the order page
 const SALE = /^https:\/\/buy\.stripe\.com\//;
 // the payment links that sell, read from the code: the house offers (node/offers.mjs) and the harbours (node/seo.mjs)
-const SALE_LINKS = new Set([...Object.values(OFFERS).map((o) => o.link), ...Object.values(OFFER)].filter((u) => SALE.test(String(u || ''))));
+// (since 3.248) the links of the tariff stand in config/kasse.json; those of the packs of before are no longer handed out (OLD): redeemed, never offered
+const OLD = ['law', 'reader', 'agent10', 'agent49', 'agent99', 'paths500', 'paths2000', 'paths50k', 'paths500k', 'kutter', 'kutterjahr', 'fregatte', 'fregattejahr', 'flotte', 'flottejahr'], OLD_LINKS = new Set(OLD.map((k) => OFFER[k]));
+const SALE_LINKS = new Set([...Object.values(OFFERS).map((o) => o.link), ...Object.values(OFFER), ...Object.values(KASSE_LINKS).map((l) => l?.url)].filter((u) => SALE.test(String(u || '')) && !OLD_LINKS.has(u)));
 // the services of the counted door that lead to one of them
 // (since 3.63) the agent packs in USD are for everyone, consumers included (CTA.everyone): no box, their order page leads straight
 // to Stripe (tools/checkout-proof.mjs proves it); every other sale keeps the box of § 14 BGB
@@ -246,18 +249,19 @@ await proof(`every payment link in the code is either a sale (${SALE_LINKS.size}
   assert.ok(SALE_LINKS.size >= 5 && SALES.length >= 5, `${SALE_LINKS.size} sale links, ${SALES.length} doors`);
   for (const u of SALE_LINKS) assert.ok([...SALES, ...OPEN_SALES].some((id) => ctaTarget(id) === u), `${u}: a sale link without a door`);
   for (const id of [...SALES, ...OPEN_SALES]) assert.ok(SALE_LINKS.has(ctaTarget(id)), `${id}: a door to a link the code does not sell through`);
+  assert.equal(OLD_LINKS.size, OLD.length); for (const id of Object.keys(CTA)) assert.ok(!OLD_LINKS.has(ctaTarget(id)), `${id} hands out a link of before`);
   const donations = new Set();
   // (a copy of the code for a negative control holds node/, tools/ and site/; the sources of the home page stay with the repository)
   for (const f of [...nodeFiles.map((x) => `node/${x}`), 'site/index.html', 'homepage/src/page.html'].filter((x) => existsSync(join(ROOT, x)))) {
     const lines = readFileSync(join(ROOT, f), 'utf8').split('\n');
-    lines.forEach((l, i) => { for (const u of linksIn(l)) if (!SALE_LINKS.has(u)) { assert.match(l, /Support the (open )?atlas/, `${f}:${i + 1}: a payment link that is neither a sale nor the support of the atlas: ${u}`); donations.add(u); } });
+    lines.forEach((l, i) => { for (const u of linksIn(l)) if (OLD_LINKS.has(u)) assert.equal(f, 'node/seo.mjs', `${f}:${i + 1}: a link of before outside the one list`); else if (!SALE_LINKS.has(u)) { assert.match(l, /Support the (open )?atlas/, `${f}:${i + 1}: a payment link that is neither a sale nor the support of the atlas: ${u}`); donations.add(u); } });
   }
   assert.equal(donations.size, 1, 'one link for the voluntary support');
   for (const u of donations) assert.ok(!SALE_LINKS.has(u));
 });
-await proof('(3.63) the sales for everyone are exactly the agent packs in USD (agent10, agent49, agent99), (4.0) the seat (3.134) the path packs by card (micro, paths500, paths2000, paths50k, paths500k) and (3.231) the pull contract; their order pages lead straight to the payment link; AGB, terms and both price lists name the seat', async () => {
-  assert.deepEqual(OPEN_SALES, ['agent10', 'agent49', 'agent99', 'seat', 'micro', 'paths500', 'paths2000', 'paths50k', 'paths500k', 'pull']);
-  for (const p of ['/de/agb', '/terms', '/de/preise', '/pricing']) { const r = await node.call(p, { accept: 'text/html', ...BROWSER }); assert.equal(r.status, 200, p); assert.match(r.text, /\/c\/seat/, `${p} names the order door of the seat`); assert.match(r.text, /24 USD|USD 24/, `${p} names its price`); assert.match(r.text, /99 USD/); assert.match(r.text, /Abholvertrag|[Pp]ull contract/, `${p} names the pull contract`); }
+await proof('(since 3.248) the sales for everyone are exactly (4.0) the seat, (3.134) the small credit by card and (3.231) the pull contract, which is only renewed; their order pages lead straight to the payment link; AGB, terms and both price lists name the seat', async () => {
+  assert.deepEqual(OPEN_SALES, ['seat', 'micro', 'pull']);
+  for (const p of ['/de/agb', '/terms', '/de/preise', '/pricing']) { const r = await node.call(p, { accept: 'text/html', ...BROWSER }); assert.equal(r.status, 200, p); assert.match(r.text, /\/c\/seat/, `${p} names the order door of the seat`); assert.match(r.text, /24 USD|USD 24/, `${p} names its price`); assert.match(r.text, /0[.,]99 USD/, `${p} names the small credit`); if (p !== '/pricing') { assert.match(r.text, /(?<!0[.,])99 USD/); assert.match(r.text, /Abholvertrag|[Pp]ull contract/, `${p} names the pull contract`); } }
   for (const id of OPEN_SALES) { assert.match(CTA[id].price, /USD/, id); const go = await node.call(`/c/${id}?from=pricing`, { accept: 'text/html', ...BROWSER }); assert.equal(go.status, 302, id); assert.equal(go.headers.get('location'), ctaTarget(id), id); }
 });
 for (const [from, lang] of [['pricing', 'en'], ['law', 'de']]) {
@@ -286,7 +290,7 @@ await proof('no page and no data hand out a sale link: every button to a sale is
   for (const p of ['/offers', '/pricing', '/claim', '/attention', '/business', '/de/unternehmen', '/de/agenturen', '/teams', '/de/kanzleien', '/offers/sample-report', '/de/preise', '/de/agb', '/terms', '/impressum', '/about']) {
     for (const [r, w] of [[await node.call(p, { accept: 'text/html', ...BROWSER }), 'html'], [await node.call(`${p}.md`, { accept: 'text/markdown' }), 'md']]) {
       assert.equal(r.status, 200, `${p} ${w}`);
-      for (const u of linksIn(r.text)) assert.ok(!SALE_LINKS.has(u), `${p} (${w}) hands out ${u}`);
+      for (const u of linksIn(r.text)) assert.ok(!SALE_LINKS.has(u) && !OLD_LINKS.has(u), `${p} (${w}) hands out ${u}`);
       for (const m of r.text.matchAll(/\/c\/([a-z]{2,12})\?/g)) if (SALES.includes(m[1])) doors.add(m[1]);
     }
   }

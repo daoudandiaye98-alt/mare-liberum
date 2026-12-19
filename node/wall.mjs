@@ -14,7 +14,7 @@
 
 export const WALL = Object.freeze({ max: 1500 });
 // the doors that sell a call, a page or an offer
-export const WALL_DOOR = /^\/(?:route$|x402\/|r\/|(?:read|check|deal|pack|settle)$|v[12]\/scrape$|reader\/credit(?:\/stripe)?$|api\/(?:buy|r)$|proof\/)/;
+export const WALL_DOOR = /^\/(?:route$|x402\/|r\/|(?:read|check|deal|pack|settle|job)$|v[12]\/scrape$|reader\/credit(?:\/stripe)?$|api\/(?:buy|r)$|proof\/)/;
 const PLAIN = /^(?:X-PAYMENT|PAYMENT-SIGNATURE) header is required$/;
 const num = (n) => Number(n).toLocaleString('en-US');
 
@@ -47,10 +47,12 @@ export function shortWall(body, ctx) {
   out.offers = offers;
   if (ctx.ways?.length) out.other_methods = ctx.ways;
   if (body.pearls) out.pearls = body.pearls;
-  if (ctx.free) out.free = ctx.free;
+  if (body.brain) out.free = `the shared brain for the same task: ${body.brain}`; else if (ctx.free) out.free = ctx.free;
   if (ctx.supply) Object.assign(out, ctx.supply);
   out.help = `${ctx.base}${body.sku ? '/api/buy/help' : '/pay/howto'}`;
   return out;
 }
-// the next call of a wall as a header: this very call, paid the way the caller came
-export const wallNext = (ctx) => ({ method: ctx.method === 'POST' ? 'POST' : 'GET', url: ctx.href, headers: ctx.mpp ? { authorization: 'Payment <credential for the WWW-Authenticate header of this answer>' } : { 'payment-signature': '<x402 payment for accepts[0]>' }, ...(ctx.usd > 0 ? { price_usd: Number(ctx.usd) } : {}), expect_status: ctx.paidStatus || 200 });
+// the next call of a wall as a header: this very call, paid the way the caller came; at the shop, for a caller that asked twice and paid
+// nothing, the same purchase by the way a human pays (?via=card: GET /api/channels counts who follows it)
+export const wallNext = (ctx) => (ctx.human && ctx.sku ? { method: 'POST', url: `${ctx.base}${ctx.path}?via=card`, headers: { 'content-type': 'application/json' }, body: { sku: ctx.sku, method: ctx.human, ...(ctx.human === 'invoice' ? { business: true } : {}) }, price_usd: ctx.usd, expect_status: ctx.human === 'card' ? 202 : 201 }
+  : { method: ctx.method === 'POST' ? 'POST' : 'GET', url: ctx.href, headers: ctx.mpp ? { authorization: 'Payment <credential for the WWW-Authenticate header of this answer>' } : { 'payment-signature': '<x402 payment for accepts[0]>' }, ...(ctx.usd > 0 ? { price_usd: Number(ctx.usd) } : {}), expect_status: ctx.paidStatus || 200 });

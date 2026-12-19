@@ -16,6 +16,7 @@ import { robotsGroups, robotsAllows } from '../node/check.mjs';
 import { createAttention, familyOf, labelOf, groupOf, FAMILIES, ATTENTION, ctaTarget, safeTarget, providerHost, encodeSites, decodeSites } from '../node/attention.mjs';
 import { OFFERS, OWNER_SITES, SELLER } from '../node/offers.mjs';
 import { OFFER } from '../node/seo.mjs';
+import { KASSE_LINKS } from '../node/kasselinks.mjs';
 
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 5).join('\n       ')}`); } };
@@ -181,8 +182,11 @@ await proof('every service leads to its own payment page or to a page of the sea
   // gatePage); its ticked box (b2b=1) leads on to the payment link, with the reference as before)
   assert.equal((await go('/c/owner?from=site&ref=ropes.dev&b2b=1')).loc, `${OFFERS.verified.link}?client_reference_id=verified-ropes_dev`);
   assert.equal((await go('/c/report?from=check&ref=ropes.dev&b2b=1')).loc, `${OFFERS.report.link}?client_reference_id=report-ropes_dev`);
-  for (const id of ['teams', 'agency', 'law']) { const r = await go(`/c/${id}?from=pricing&b2b=1`); assert.deepEqual([r.status, r.loc], [302, OFFER[id]], id); }
-  for (const id of ['owner', 'report', 'teams', 'agency', 'law']) { const r = await go(`/c/${id}?from=pricing`); assert.deepEqual([r.status, r.loc], [200, null], id); assert.ok(r.txt.includes(`action="/c/${id}"`) && r.txt.includes('name="b2b" value="1" required'), `${id}: the order page`); assert.doesNotMatch(r.txt, /buy\.stripe\.com/, `${id}: no payment link before the box`); }
+  for (const id of ['teams', 'agency']) { const r = await go(`/c/${id}?from=pricing&b2b=1`); assert.deepEqual([r.status, r.loc], [302, OFFER[id]], id); }
+  // (since 3.248) the links of the tariff stand in config/kasse.json; a door of before leads to the offer of today, never to a page that fails
+  for (const [id, slot] of [['law', 'kanzlei_jahr'], ['fleet', 'flotte_monat'], ['fleetyear', 'flotte_jahr'], ['fleetlarge', 'flotte_gross']]) { const r = await go(`/c/${id}?from=pricing&b2b=1`); assert.deepEqual([r.status, r.loc], [302, KASSE_LINKS[slot].url], id); }
+  for (const id of ['reader', 'agent10', 'agent49', 'agent99', 'kutter', 'kutterjahr', 'fregatte', 'fregattejahr', 'flotte', 'flottejahr']) { const r = await go(`/c/${id}?from=pricing`); assert.equal(r.status, 302, id); assert.match(r.loc, /^https:\/\/mare\.test\/(?:pricing#fleet|c\/(?:micro|fleet|fleetyear|fleetlarge))$/, id); }
+  for (const id of ['owner', 'report', 'teams', 'agency', 'law', 'fleet', 'fleetyear', 'fleetlarge']) { const r = await go(`/c/${id}?from=pricing`); assert.deepEqual([r.status, r.loc], [200, null], id); assert.ok(r.txt.includes(`action="/c/${id}"`) && r.txt.includes('name="b2b" value="1" required'), `${id}: the order page`); assert.doesNotMatch(r.txt, /buy\.stripe\.com/, `${id}: no payment link before the box`); }
   assert.equal((await go('/c/route')).loc, `${BASE}/pay/howto`); assert.equal((await go('/c/talk')).loc, `${BASE}/about#contact`);
   for (const p of ['/c/owner?from=site&ref=https://evil.example/x&to=https://evil.example&url=//evil.example&next=/%5Cevil.example&b2b=1', '/c/report?ref=%0d%0aLocation:%20https://evil.example&b2b=1']) {
     const r = await go(p); assert.equal(r.status, 302); assert.match(r.loc, /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_]+\?client_reference_id=[A-Za-z0-9_-]+$/, r.loc);
@@ -271,16 +275,16 @@ await proof('/claim: how to claim, the owner check with its price, that its outc
 await proof('/pricing: one table of every paid offer, each with its counted link; § 19; measured savings beside modelled ones; for programs the answer of 3.29.0 still stands', async () => {
   const S = sea(), h = (await S.call('/pricing', person)).txt;
   assert.match(h, /<h1[^>]*>Prices of the open sea<\/h1>/);
-  for (const w of ['49 € a month, first month free', '79 € a month per team, first month free', '750 € setup + 990 € a year per office', '19 € once', '29 € once', '10 € once for 10,000 pages, valid 30 days', '0.02 USDC per call', 'Institutions: talk to us', SELLER.vat, 'href="/savings"', 'href="/proof"', 'Nothing pays to rank']) assert.ok(has(h, w), w);
-  for (const id of ['teams', 'agency', 'law', 'owner', 'report', 'reader', 'route', 'talk']) assert.ok(h.includes(`href="/c/${id}?from=pricing"`), id);
-  assert.equal((h.match(/<tr id="[a-z]+">/g) || []).length, 14, 'one row per offer (since 3.60 with the reader ladder and the Reederei, since 3.151 the fix kit)');
-  assert.ok(h.includes('href="/c/fix?from=pricing"'), 'the fix kit has its counted link');
+  for (const w of ['49 € once for 30 days, or 490 € once for a year', '299 € once for 30 days', '0.99 USD once for 1,000 Takte', '0.01 USDC per call', '149 € once, for one website', '990 € once for twelve months and one office, setup included', '2,900 € once for 90 days', '49 € a month, first month free', '79 € a month per team, first month free', '19 € once', '29 € once', 'Institutions: talk to us', SELLER.vat, 'href="/savings"', 'href="/proof"', 'Nothing pays to rank', 'probe calls for 7 days']) assert.ok(has(h, w), w);
+  assert.ok(has(h, 'carries 40 probe calls for 7 days') && !has(h, '200 probe calls'), 'one number of free calls, the one a key gives');
+  const IDS = ['fleet', 'fleetlarge', 'micro', 'route', 'fix', 'law', 'reederei', 'teams', 'agency', 'owner', 'report', 'talk'];
+  assert.deepEqual([...h.matchAll(/<tr id="([a-z]+)">/g)].map((m) => m[1]), IDS, 'the fleet stands first, and no pack of before is a row');
+  for (const id of [...IDS, 'fleetyear', 'reedereijahr']) assert.ok(h.includes(`href="/c/${id}?from=pricing"`), id);
+  for (const w of ['Kutter</b>', '500,000 pages', 'paths_500', 'reader_credit_10k', '15,000 €', '750 €', '1,740 €']) assert.ok(!h.includes(w), `${w} is no longer offered`);
   const j = (await S.call('/pricing', { accept: 'application/json' })).j;
-  assert.equal(j.price, 'POST /route costs 0.02 USDC on Base, no account, settle with POST /settle'); assert.equal(j.paid_route.pricing.amount_usd, '0.02'); assert.ok(j.house); assert.equal(j.how_to_pay, `${BASE}/pay/howto`);
-  assert.deepEqual(j.offers.map((o) => o.id), ['fleet', 'teams', 'agency', 'law', 'owner', 'report', 'fix', 'reader', 'kutter', 'fregatte', 'flotte', 'reederei', 'route', 'talk']); assert.ok(j.offers.every((o) => /^https:\/\/mare\.test\/c\/[a-z]+\?from=pricing$/.test(o.go)));
-  // (since 3.60) the ladder and the Reederei name a year paid ahead as a second counted link
-  assert.deepEqual(j.offers.filter((o) => o.go_year).map((o) => [o.id, o.go_year.replace(BASE, '')]), [['kutter', '/c/kutterjahr?from=pricing'], ['fregatte', '/c/fregattejahr?from=pricing'], ['flotte', '/c/flottejahr?from=pricing'], ['reederei', '/c/reedereijahr?from=pricing']]);
-  for (const id of ['kutter', 'kutterjahr', 'fregatte', 'fregattejahr', 'flotte', 'flottejahr', 'reederei', 'reedereijahr']) assert.ok(h.includes(`href="/c/${id}?from=pricing"`), id);
+  assert.equal(j.price, 'POST /route costs 0.01 USDC on Base, no account, settle with POST /settle'); assert.equal(j.paid_route.pricing.amount_usd, '0.01'); assert.ok(j.house); assert.equal(j.how_to_pay, `${BASE}/pay/howto`);
+  assert.deepEqual(j.offers.map((o) => o.id), IDS); assert.ok(j.offers.every((o) => /^https:\/\/mare\.test\/c\/[a-z]+\?from=pricing$/.test(o.go)));
+  assert.deepEqual(j.offers.filter((o) => o.go_year).map((o) => [o.id, o.go_year.replace(BASE, '')]), [['fleet', '/c/fleetyear?from=pricing'], ['reederei', '/c/reedereijahr?from=pricing']]);
   assert.equal(j.value.measured.reuses30days, 0, 'zero stays zero'); assert.ok(j.value.modelledPerReuse.tokensMid > 0);
   assert.equal((await S.call('/pricing', { accept: '*/*' })).j.price, j.price, 'without asking for a page: data, as before');
   assert.match((await S.call('/pricing.md')).type, /text\/markdown/);
