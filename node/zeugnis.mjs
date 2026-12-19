@@ -1,4 +1,4 @@
-// Mare Liberum · the Zeugnis (since 3.248): what the sea has measured about a service, with the number of tries behind it.
+// Mare Liberum · the Zeugnis (since 3.249): what the sea has measured about a service, with the number of tries behind it.
 //   free   for every host: how often the sonar opened a place there for somebody and how often it held the answer (node/sonarodds.mjs), and
 //          the last time the sea opened a door there by itself. Below ODDS.from tries it says "not enough tries yet" and no rate
 //   paid   one public https address of the provider, opened once an hour for CERT.days days: GET, our own name, robots.txt asked first,

@@ -1,4 +1,4 @@
-// Mare Liberum · proof of the 0800 number (node/freeline.mjs, node/freelinedoor.mjs), since 3.248: the provider pays, the agent notices nothing
+// Mare Liberum · proof of the 0800 number (node/freeline.mjs, node/freelinedoor.mjs), since 3.249: the provider pays, the agent notices nothing
 //   whom      a line for example.com carries example.com and *.example.com; never other.com, evil-example.com or example.com.evil.dev
 //   free      on every reader, check and deal door, their paid twins, the MCP reader and an opening of the sonar: no free page used, no payment
 //             taken, no call of a key; past the calls or the days everything is as it was without the line; what brought nothing is given back

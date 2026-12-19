@@ -1,4 +1,4 @@
-// Mare Liberum · the doors of the 0800 number (since 3.248): what node/freeline.mjs holds, as a page in English and German for the provider of
+// Mare Liberum · the doors of the 0800 number (since 3.249): what node/freeline.mjs holds, as a page in English and German for the provider of
 // a service, as data for a program, and the free trial in one request. The rules stand at the top of node/freeline.mjs.
 //   GET  /0800, /de/0800          the offer and every line that runs now (each with .json)
 //   GET  /0800/<host>[.json]      one line: what it covers, until when, how many calls it carried

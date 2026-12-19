@@ -1,4 +1,4 @@
-// Mare Liberum · proof of the Zeugnis (node/zeugnis.mjs, node/zeugnisdoor.mjs), since 3.248: what was measured about a service, with the tries
+// Mare Liberum · proof of the Zeugnis (node/zeugnis.mjs, node/zeugnisdoor.mjs), since 3.249: what was measured about a service, with the tries
 //   measured  the free page shows the odds of the sonar for a host and what is under it, with the number of tries, from ODDS.from on; below it
 //             says "not enough tries yet" and no rate; the last opening by the sea; never a number that nobody measured
 //   hourly    a paid address is opened once in every hour of the clock, under our own name, robots.txt asked first, public names only, 10 seconds

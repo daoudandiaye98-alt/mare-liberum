@@ -1,4 +1,4 @@
-// Mare Liberum · the doors of the Zeugnis (since 3.248): what node/zeugnis.mjs measured, as pages, as data and as a badge.
+// Mare Liberum · the doors of the Zeugnis (since 3.249): what node/zeugnis.mjs measured, as pages, as data and as a badge.
 //   GET /zeugnis, /de/zeugnis             the offer for a provider and every address that is opened once an hour (each with .json)
 //   GET /zeugnis/<host>[.json|.svg]       free for everyone and every host: what the sea has measured there, with the number of tries
 import { CERT } from './zeugnis.mjs';

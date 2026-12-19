@@ -1,4 +1,4 @@
-// Mare Liberum · the 0800 number for a service (since 3.248): the provider pays, the agent notices nothing.
+// Mare Liberum · the 0800 number for a service (since 3.249): the provider pays, the agent notices nothing.
 // A line is for one host (example.com) and everything under it (*.example.com), never for a name that only looks like it (evil-example.com).
 // While it runs, reading, checking or opening a page of that host through the sea costs the agent nothing and takes nothing from its free
 // limit, up to LINE.calls calls in LINE.days days; then everything is as it was without the line. Three rules (tools/freeline-proof.mjs):
