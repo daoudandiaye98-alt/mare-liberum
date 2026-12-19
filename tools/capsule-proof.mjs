@@ -258,7 +258,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an unconfirmed path before a door made for the task', 'node/compact.mjs', "const made = own || (r.doors || []).find((d) => d?.for && d.for !== 'general' && (d.go || d.to));", 'const made = own;'],
     ['one report puts a general search before the very thing', 'node/compact.mjs', 'if (paths.length && !beaten && (sure.length || !made)) {', 'if (paths.length && (sure.length || !made)) {'],
     ['an API read through the reader', 'node/compact.mjs', "const api = (p) => p?.kind === 'door' ||", 'const api = (p) => false &&'],
-    ['the reader not first for a reading task', 'node/route.mjs', "if (t.urls.length && READS.test(t.low)) add(cand, T.reader, 15, 'web');", ''],
+    ['the reader not first for a reading task', 'node/route.mjs', "if (!exactly.length && onePage(t.text, t)) add(cand, T.reader, 18, 'web'); else if (t.urls.length && READS.test(t.low)) add(cand, T.reader, 15, 'web');", ''],
     ['the sea\'s own door not first among the doors', 'node/compact.mjs', 'const doors = (own ? [own, ...open.filter((d) => d !== own)] : open).slice(0, COMPACT.doors);', 'const doors = open.slice(0, COMPACT.doors);'],
     ['the node does not ask the leaf', 'node/core.mjs', '  if (isCapsulePath(url.pathname)) {\n', '  if (false) {\n'],
   ];
