@@ -166,6 +166,7 @@ import { createPlans, planHash, planDoc, contractOffer, ROLES as PULL_ROLES, PLA
 import { contractPage } from './pullpage.mjs';
 import { ADULT } from './brain.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
+import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { qbeta } from './lighthouse.mjs';
 import { knownFailures } from './pathfail.mjs';
 import { isCapsulePath, capsuleAnswer, secretIn } from './capsule.mjs';
@@ -3575,6 +3576,14 @@ async function handleOne(req, db, cfg = {}) {
     const r = k.hear ? await wakeAnswer('/wake', new URLSearchParams({ card: k.card, fmt: 'line' }), here({ method: 'GET', head: false, ifNone: null })) : await stayAnswer('/stay', new URLSearchParams(), here({ method: 'POST', head: false, body: async () => ({ goal: k.goal, ...(k.card ? { card: k.card } : {}) }) })), t = await r.text();
     let j = null; try { j = JSON.parse(t); } catch {} return r.status >= 400 ? say(`error: ${j?.error?.message || t.trim()}`, true) : say(j ? JSON.stringify(keptSay(j, base)) : t.trim());
   };
+  // (since 3.249) think at the MCP doors of the sea: the way and, where the first place answers in time, what it says (node/thinkshort.mjs)
+  const thinks = async (m, goal, run) => {
+    const late = (p) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((ok) => { setTimeout(() => ok(null), THINK_SHORT.waitMs).unref?.(); })]), look = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar;
+    const first = immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : late((async () => { const r = await sonar.resolve({ goal }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })());
+    const r = await run(), t = r?.result?.structuredContent; if (!t?.task || r.result.isError) return r; const x = await first;
+    const out = thinkShort({ task: t.task, short: brainCompact(t, { base, opened: cfg.receipts?.seen }), ticket: x?.ticket, got: x?.got, base });
+    return { ...r, result: { ...r.result, content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out } };
+  };
   const answer = async () => {
   try {
     // (since 3.242) the sonar: one goal in, the best way out (node/sonar.mjs), over HTTP, as a page and as one tool at /mcp/sonar
@@ -6629,7 +6638,8 @@ async function handleOne(req, db, cfg = {}) {
       let tg = null; // the toll on the lean door's tool results (node/toll.mjs, since 3.37), once the call is known
       sessionsOf(db, cfg); // (since 4.3) the tool seat buys on credit through the same store of keys
       let caller = null; // (since 3.236) the caller of this request for the book of adoption, or null when it may not count
-      const rpc = async (m) => { const r0 = (app ? null : await keeps(m)) || await adoptionOf(db, cfg).within(caller, () => (lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn))), r = app ? r0 : await instead(m, r0); if (caller && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(caller); return r; };
+      const asked = (m) => (app ? null : questionOf(m)), plainly = (m) => ({ ...m, params: { name: 'think', arguments: { q: asked(m) } } });
+      const rpc = async (m) => { const r0 = (app ? null : await keeps(m)) || await adoptionOf(db, cfg).within(caller, () => (asked(m) ? thinks(m, asked(m), () => mcp(db, base, plainly(m), ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn)).then((x) => { if (!lean || !x?.result?.structuredContent) return x; const t = leanText(x.result.structuredContent); return { ...x, result: { content: [{ type: 'text', text: t.text }], _meta: { [LEAN_FORMAT]: t.form }, isError: !!x.result.isError } }; }) : lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn))), r = app ? r0 : await instead(m, r0); if (caller && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(caller); return r; };
       const tallied = (m) => (lean ? tallyLean : tallyTool)(sea, m, app || ctx.own || ctx.readOnly);
       // a browser or a search crawler that opens the MCP address is shown the page that explains it; MCP clients (event stream, POST) see no change
       if (!app && req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}/mcp-server`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });

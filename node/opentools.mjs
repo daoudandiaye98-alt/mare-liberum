@@ -134,7 +134,7 @@ export const OPEN = {
     description: "Score a website's readiness for AI agents (0-100): AI crawler rules, text without JavaScript, structured data, llms.txt, agent card, sitemap, each with a fix. Use to audit a site; for its text use read_page, for its map use site. Returns score, fixes.",
     props: { site: 'Website, e.g. example.com.' } },
   think: { title: 'Ask the shared brain', ann: RO,
-    description: 'Look up a task in the shared brain: pathways agents confirmed, doors (APIs filled with the task), index places, a brief. Use before any web search; for a named tool use search; rate with rate_path. Returns paths, doors.',
+    description: 'Get the answer to a task from the best open source (versions, docs, prices, facts, tools), with the paths agents confirmed. Use before web search; for a named tool use search; rate with rate_path. Returns answer, paths.',
     props: { q: "Task, any language." },
     // (since 3.249) the task can live here from this very tool (node/later.mjs keepTool); required only says q, so a card comes with a q or alone
     add: { keep: { type: 'boolean', description: 'true: leave it here for a card.' }, card: { type: 'string', description: 'Your card: what is new.' } } },

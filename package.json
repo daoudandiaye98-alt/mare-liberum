@@ -62,6 +62,7 @@
     "proof:card": "node tools/card-proof.mjs",
     "proof:stecker": "node tools/stecker-proof.mjs",
     "proof:later": "node tools/later-proof.mjs",
+    "proof:thinkshort": "node tools/thinkshort-proof.mjs",
     "proof:adoption": "node tools/adoption-proof.mjs",
     "proof:stay": "node tools/stay-proof.mjs",
     "proof:wake": "node tools/wake-proof.mjs",

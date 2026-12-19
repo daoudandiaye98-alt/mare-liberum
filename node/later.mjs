@@ -13,8 +13,8 @@ export function openGoal(path, j) {
   if (LATER.brain.test(path)) return Array.isArray(j.paths) && !j.paths.length && (!(j.doors || []).length || /no door here fits it exactly/.test(`${j.next || ''} ${j.how || ''}`)) ? String(j.task || '') : null;
   if (LATER.sonar.test(path)) return j.signature || !j.route_id ? null : openTicket(j) ? String(j.goal || '') : null;
   if (path === LATER.mcp) { const t = j.result?.structuredContent; return t?.route_id && !j.result.isError && openTicket(t) ? String(t.goal || '') : null; }
-  // (since 3.249) the open MCP door: think answers as /think does, the answer stands in structuredContent
-  if (path === LATER.open) { const t = j.result?.structuredContent; return t && !j.result.isError && Array.isArray(t.paths) && !t.paths.length && 'doors' in t && !(t.doors || []).some((d) => d.for === 'exact') && !/^(?:weather|finance)$/.test(t.topics?.[0]?.id || t.doors?.[0]?.for || '') ? String(t.task || '') : null; }
+  // (since 3.249) the open MCP door: think hands over an answer (node/thinkshort.mjs); without one, or with one that only opened, the goal is open
+  if (path === LATER.open) { const t = j.result?.structuredContent; return t?.task && 'next' in t && !j.result.isError && !(t.paths || []).length && (!t.answer || t.answer.stage === 'opened') ? String(t.task) : null; }
   return null;
 }
 // (since 3.249) an agent that has the tools and no way to open an address leaves its task with the tool it already called: think with keep true
