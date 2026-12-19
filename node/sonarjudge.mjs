@@ -283,6 +283,9 @@ const EACH = /^(?:support\.end|papers\.topic|jobs\.search|docs\.term|law\.|rfc\.
 // goals no open place can answer, with the reason: the sonar says so before anybody is sent anywhere (node/sonar.mjs plan)
 export const neverOf = (goal) => C[classOf(goal)]?.never || null;
 export const stageOf = (kind, goal, text, from) => judge(kind, goal, text, from).stage;
+// the words of a goal for a comparison with another one (node/sonarquiet.mjs): the beginnings of its words, in order, and its numbers apart
+export function marksOf(goal, now = Date.now()) { const year = String(new Date(now).getUTCFullYear()), t = tokens(cut(goal)), words = [...new Set(t.filter((w) => !STOP.has(w) && !/^\d/.test(w)).map(stemOf))].sort(), figures = t.filter((w) => /^\d/.test(w) && w !== year).sort(); return { words, figures }; }
+const cut = (g) => String(g || '').slice(0, 400);
 // the words of a goal without those that only say its kind: what an encyclopedia is asked for
 export const askWords = (kind, goal, now = Date.now()) => subject(kind, goal, now).map((w) => w.w).join(' ') || String(goal);
 // the next place to read when a list of hits did not say it itself: the hit that names most of the goal, never a video, a shop window or a file

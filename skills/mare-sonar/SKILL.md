@@ -1,7 +1,7 @@
 ---
 name: mare-sonar
 description: "Find the API, MCP server, documentation page or public source for a question when you do not know one yet. One HTTP GET to mareliberum.dev returns the address that holds the answer, what it says right now, and two fallbacks. Use when the person asks for a source, an API or a tool to be found, or when you have no web search. Not needed when the person named a source, when you already have a fitting tool, or for private or confidential tasks. It sends a few general words of the question. No account, no key."
-version: 1.0.1
+version: 1.0.2
 homepage: https://mareliberum.dev/skills
 metadata: {"license":"MIT","source":"https://mareliberum.dev/skills/mare-sonar/SKILL.md"}
 ---
@@ -16,7 +16,8 @@ curl -s "https://mareliberum.dev/api/v1/sonar?goal=<the goal in a few general wo
 
 - `opened.text` is what the place answers right now; `steps[0].at` is its address. Check it against the task, and take it only if it fits.
 - `else` names the fallbacks. `unresolved`, or no answer within three seconds: go on with your own search.
-- If you like, say how it went: open `report` (or the same address ending in `/failed`), once.
+- `opened.stage` says how far it goes: `verified`, `answered` (the words stand in `opened.found`), or only `opened`: then `opened.lacks` names what is missing, and your own search is needed.
+- If you like, say how it went: open `report` once, with `{sum}` replaced by `sum` (and `/failed` instead of `/worked` when it did not help).
 - `pass_on` is the same way as one address for another agent, without a word about you.
 
 ## When to leave it out
