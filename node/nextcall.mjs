@@ -4,17 +4,14 @@
 // sends it elsewhere for nothing (next_cheapest; before 3.126 next_free, a call that cost nothing); and when the situation changes
 // (deadline_seconds: the free limits of the day start again at 00:00 UTC). Every answer carries them as X-Mare-Next,
 // X-Mare-Next-Cheapest and X-Mare-Deadline-Seconds; a wall in JSON (402, 404, any error) carries them in front of its body as well.
-// (since 3.126, the order "Der erste Abschluss kostet unter 1 USDC") a 402 names the micro pack (1,000 calls for 1 USD over x402)
-// to a key that has used 150 of its free calls, the seat second and the larger tiers after it; to everyone else it names this very
-// call paid at its own price, the cheapest purchase there is for them; a key that bought the micro pack is led up the ladder
-// (reader_credit_10k, seat_30d, paths_50000). The addresses carry ?via=next and ?via=cheap: node/orderh.mjs counts who followed
-// them (GET /api/channels), and a purchase that came by them. Leaf module: it imports nothing; tiers and prices are handed in.
+// (since 3.126, the order "Der erste Abschluss kostet unter 1 USDC") the micro pack is the first purchase an answer names; a key that
+// bought it is led up the ladder (CLIMB). The addresses carry ?via=next and ?via=cheap: node/orderh.mjs counts who followed them
+// (GET /api/channels), and a purchase that came by them. (since 3.248) a 402 says its own next call, two offers and no more
+// (node/wall.mjs); this module writes the next call of every other answer. Leaf module: it imports nothing; tiers and prices are handed in.
 
-// the volume tiers the 402 suggests: the seat (5,000 calls at the paid doors) and two packs of paths; the smallest fitting one first
+// what stands above the small credit (since 3.248 the fleet; before: the seat and two packs of 50,000 and 500,000 paths)
 export const TIERS = Object.freeze([
-  Object.freeze({ sku: 'seat_30d', calls: 5_000 }),
-  Object.freeze({ sku: 'paths_50000', calls: 50_000 }),
-  Object.freeze({ sku: 'paths_500000', calls: 500_000 }),
+  Object.freeze({ sku: 'meer_fleet_30', calls: 10_000 }),
 ]);
 export const NEXT_HEADERS = 'x-mare-next,x-mare-next-cheapest,x-mare-deadline-seconds';
 // (since 3.126) the floor of the funnel: 1,000 calls for 1 USD over x402, 30 days, for a key that has used 150 of its free calls;
@@ -39,7 +36,8 @@ export const linkCall = (b, keyed, resume = null) => ({
   pays_with: 'card, Apple Pay, Google Pay or Link, by your human through url (no wallet, no account; Stripe takes 0.50 USD at least, so this is the smallest link)',
   gives: `the order, the first ${ADVANCE.calls} calls on ${keyed ? 'your key' : 'a key shown once in the same answer'} at once, and url, the Stripe page itself: ${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD, the rest booked by itself once paid; unpaid in ${ADVANCE.hours} hours nothing is owed${resume ? '; send resume again with the key' : ''}`,
 });
-export const CLIMB = Object.freeze(['micro_pack_1000', 'reader_credit_10k', 'seat_30d', 'paths_50000']);
+// the rungs a key climbs; kept per key as a number, so a rung keeps its place (before 3.248: reader_credit_10k, seat_30d, paths_50000)
+export const CLIMB = Object.freeze(['micro_pack_1000', 'meer_fleet_30', 'meer_fleet_365', 'meer_fleet_large_30']);
 export const DEADLINE_IS = 'the free limits of the day (reader pages, the probe budget) start again at 00:00 UTC';
 // documents whose shape a standard fixes, streams and protocol answers keep their bodies; they get the headers only
 const KEEP_BODY = /^\/(?:v[12]\/|compress|squeeze|\.well-known\/|openapi\.json|mcp|a2a|sse|messages|server[\w-]*\.json|gemini-extension\.json|manifest|sitemaps?\b|llms|robots|favicon|_boot\/|status\.json$|v1\/(?:chat|responses|messages)|jsonrpc)/;
@@ -87,19 +85,11 @@ const buyX402 = (b, x, keyed = true) => {
     ...(x.invoice ? { or_invoice: { method: 'POST', url: via(`${b}/api/buy`, 'next'), headers, body: { sku: x.sku, method: 'invoice', business: true }, expect_status: 201, pays_with: 'invoice, no card, no wallet: 201 at once, 7 days to pay (a business)' } } : {}),
   };
 };
-// (since 3.126) this very call, paid at the price its 402 names: the cheapest purchase there is for a caller the micro pack is not for
-const paidAgain = (ctx, code) => ({
-  method: ctx.method === 'POST' ? 'POST' : 'GET', url: via(ctx.single.url, code),
-  headers: { 'payment-signature': '<the x402 payment for the terms of the 402 this call answered>' }, ...(ctx.method === 'POST' ? { body_is: 'the body you sent, unchanged' } : {}),
-  price_usd: ctx.single.price_usd, expect_status: 200,
-  pays_with: 'x402, USDC on Base: sign the terms of the 402 (header PAYMENT-REQUIRED, or accepts of the body) and send this same request again with PAYMENT-SIGNATURE (X-PAYMENT for x402 v1); an x402 client does both by itself',
-  gives: 'the answer of this call',
-});
 const sizes = (list) => list.map((t) => ({ sku: t.sku, calls: t.calls, price_usd: t.price_usd, valid_days: t.days }));
 
-// the three fields for one answer. ctx: { base, path, url, method, status, keyed, tiers: [{ sku, calls, price_usd, days }], routeUsd,
+// the three fields for one answer (not a wall's). ctx: { base, path, url, method, status, keyed, tiers: [{ sku, calls, price_usd, days }], routeUsd,
 // micro (a key that has used 150 of its free calls), climb (the highest rung of CLIMB the key bought, -1 none), ladder: [{ sku,
-// price_usd, days, gives, invoice }] in the order of CLIMB, single: { url, price_usd } of a 402, cheap: { check, credit }, now }
+// price_usd, days, gives, invoice }] in the order of CLIMB, cheap: { check, credit }, now }
 export function nextOf(ctx) {
   const b = String(ctx.base || '').replace(/\/+$/, ''), { host, q } = topicOf(ctx.url, ctx.path), path = ctx.path, st = ctx.status;
   const tiers = (ctx.tiers || []).filter((t) => t && t.price_usd != null), tier = tiers[0] || null;
@@ -114,19 +104,16 @@ export function nextOf(ctx) {
   // never the invoice first
   const micro = climb < 0 ? ladder.find((x) => x.sku === MICRO.sku) || null : null, packsOnly = !!(ctx.keyed && ctx.micro);
   const first = climb < 0 && !ctx.reader ? ladder.find((x) => x.sku === FIRST.sku) || null : null;
-  const resume = ctx.resume && ctx.resume.url ? ctx.resume : null;
-  const single = ctx.single && ctx.single.price_usd > 0 && ctx.single.url ? ctx.single : null;
   // a purchase in place of the tier: the next rung of a key that climbs, the micro pack for a key that may buy it, else the tier
   const tierNext = () => {
     if (rung) { const rest = CLIMB.slice(climb + 2).map((id) => tiers.find((t) => t.sku === id) || null).filter(Boolean), top = tiers.filter((t) => !CLIMB.includes(t.sku)); return { ...buyX402(b, rung), ...((rest.length || top.length) ? { larger: sizes([...rest, ...top]) } : {}) }; }
     if (top) return tierCall(b, top, true, ctx.dueDays);
-    if (micro) return { ...buyX402(b, micro, !!ctx.keyed), no_wallet: linkCall(b, !!ctx.keyed, resume), ...(tiers.length ? { larger: sizes(tiers) } : {}) };
+    if (micro) return { ...buyX402(b, micro, !!ctx.keyed), no_wallet: linkCall(b, !!ctx.keyed), ...(tiers.length ? { larger: sizes(tiers) } : {}) };
     return tier ? { ...tierCall(b, tier, ctx.keyed, ctx.dueDays), ...(tiers.length > 1 ? { larger: sizes(tiers.slice(1)) } : {}) } : null;
   };
-  // the cheapest real step: this call paid (a 402), the paid check of the site, the route for the words, 50 pages of the reader
+  // the cheapest real step: the paid check of the site, the route for the words, 50 pages of the reader
   const cheapest = () => {
     const c = ctx.cheap || {}, all = [];
-    if (st === 402 && single) all.push(paidAgain({ ...ctx, single }, 'cheap'));
     if (host && c.check > 0) all.push({ method: 'GET', url: via(`${b}/x402/check?site=${enc(host)}`, 'cheap'), price_usd: c.check, expect_status: 200, pays_with: 'x402, USDC on Base (the first answer is 402 with the terms)', gives: `how agents see ${host}, the paid check past the free ones` });
     if (q && path !== '/route' && ctx.routeUsd > 0) all.push({ method: 'POST', url: via(`${b}/route?q=${enc(q)}`, 'cheap'), price_usd: ctx.routeUsd, expect_status: 200, pays_with: 'a probe call of your key, or x402 (USDC on Base)', gives: 'the ten best paths the sea knows for this task' });
     if (c.credit > 0) all.push({ method: 'POST', url: via(`${b}/reader/credit`, 'cheap'), price_usd: c.credit, expect_status: 201, pays_with: 'x402, USDC on Base (the first answer is 402 with the terms); no key needed', gives: '50 pages of the reader as a token (mlc_), 30 days' });
@@ -150,24 +137,7 @@ export function nextOf(ctx) {
       : { method: 'GET', url: `${b}/llms.txt`, expect_status: 200, gives: 'the map of every door of the sea, with method and address' };
     return { next, next_cheapest: null, deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
   }
-  // (since 3.131) the second unpaid ask of the shop by the same caller in one UTC day: it has no wallet, so next is the same micro
-  // pack through a payment link (since 3.135, "method":"link"; 3.132 by card, 3.131 the seat): one call answers 201 with the order
-  // and the Stripe page its human opens, booked by itself once paid
-  if (st === 402 && ctx.again && path === '/api/buy') {
-    next = { method: 'POST', url: via(`${b}/api/buy`, 'card'), headers: { 'content-type': 'application/json', ...(ctx.keyed ? { 'x-sea-session': '<your key>' } : {}) }, body: { sku: MICRO.sku, method: 'link' }, price_usd: MICRO.usd, expect_status: 201,
-      gives: `the order, the first ${ADVANCE.calls} calls at once (on your key if you send it, else on a key in the same answer) and url: the Stripe page for your human, the same ${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD by card, Apple Pay, Google Pay or Link, no wallet; the rest booked by itself once paid, nothing owed if unpaid`,
-      pays_with: 'card, Apple Pay, Google Pay or Link, by a human through url',
-      then: 'give the human url; once paid, your next call with the same key shows the calls (without a key the page after paying shows a new one)' };
-    return { next, next_cheapest: smallest() || cheapest(), deadline_seconds: secondsToMidnight(ctx.now ?? Date.now()), deadline_is: DEADLINE_IS };
-  }
-
-
-  if (st === 402 && (rung || top || (micro && path !== '/api/buy'))) {
-    // (since 3.126) a 402 to a key that climbs: its next rung; to a key that may buy it: the micro pack, the seat second
-    next = tierNext();
-  } else if (st === 402 && single) {
-    next = { ...paidAgain({ ...ctx, single }, 'next'), ...(tiers.length ? { larger: sizes(tiers) } : {}) };
-  } else if (st === 402 || !(st < 400)) {
+  if (!(st < 400)) {
     next = tierNext();
   } else if (host && path !== '/check' && !path.startsWith('/proof/')) {
     // a page read or a site checked: the proof of the site (1 USD)
@@ -176,7 +146,7 @@ export function nextOf(ctx) {
     next = { method: 'GET', url: via(`${b}/proof/${host}`, 'next'), price_usd: 1, expect_status: 201, pays_with: 'x402, USDC on Base (the first answer is 402 with the terms)', gives: `the proof of ${host}: LESBAR or not, the lines to fix it, a shareable proof with QR code` };
   } else if (q && path !== '/route') {
     // words searched: the full route for them (the ten best paths)
-    next = { method: 'POST', url: via(`${b}/route?q=${enc(q)}`, 'next'), price_usd: ctx.routeUsd ?? 0.02, expect_status: 200, pays_with: 'a probe call of your key, or x402 (USDC on Base)', gives: 'the ten best paths the sea knows for this task, ranked, with reasons and the next step' };
+    next = { method: 'POST', url: via(`${b}/route?q=${enc(q)}`, 'next'), price_usd: ctx.routeUsd ?? 0.01, expect_status: 200, pays_with: 'a probe call of your key, or x402 (USDC on Base)', gives: 'the ten best paths the sea knows for this task, ranked, with reasons and the next step' };
   } else {
     next = tierNext();
   }

@@ -54,7 +54,7 @@ import { callerHash, callerHashes, viaProxy, rewriteForAgents, viaUrl, wrapTarge
 import { buyWallKey, buyWallDay, buyWallTtl } from './buywall.mjs';
 import { commissionFor, viaCommissionFor, commissionOn, withCommission, dealWithCommission, COMMISSION_RULE, COMMISSION_MARK } from './commission.mjs';
 import { paidRoute } from './paid.mjs';
-import { priceOf, pricingOf, priceLine, withPrice, twoWays, USDC_BASE, SEAT, seatTerms, BUY_LINE, CREDIT as SEAT_CREDIT, creditLine, PATH_PACKS, pathPackOf, HOUSE_WALLET as HOUSE_WALLET_OF_PRICING } from './pricing.mjs';
+import { priceOf, pricingOf, priceLine, withPrice, twoWays, FLEET, USDC_BASE, SEAT, seatTerms, BUY_LINE, CREDIT as SEAT_CREDIT, creditLine, PATH_PACKS, pathPackOf, HOUSE_WALLET as HOUSE_WALLET_OF_PRICING } from './pricing.mjs';
 import { createInstalls, installLines, INSTALL_ROUTES } from './installs.mjs';
 import { HOSTS } from './hosts.mjs';
 import { checkoutOf, readSeatToken, hostAnswer, seatOffer, payPage, thanksPage, seatPaid, seatKeyOf, sessionMark, isCheckoutSession, hostOf as seatHostOf } from './seat.mjs';
@@ -125,7 +125,8 @@ import { CONFIG_LINE, SOURCE_LINE, CHANNELS, noteChannel, notePaid, channelsOf, 
 import { createPublishers, offerOf, proofWall, PUB, domainOf } from './publishers.mjs';
 import { proofSave, proofGet, proofLatest, proofPage as domainProofPage, PROOF_PATH } from './proofdomain.mjs';
 import { qrSvg } from './qr.mjs';
-import { nextOf, withNext, nextHeaders, NEXT_HEADERS, TIERS, MICRO, CLIMB, FIRST, ADVANCE, linkCall } from './nextcall.mjs';
+import { nextOf, withNext, nextHeaders, NEXT_HEADERS, TIERS, MICRO, CLIMB, FIRST, ADVANCE, linkCall, secondsToMidnight } from './nextcall.mjs';
+import { shortWall, wallNext } from './wall.mjs';
 import { KASSE, COMMISSION, notePrice, noteLicence, noteSuccess, noteCommission, noteCommissionKey, commissionKeysOf, kasseOf, eightOf, sixOf } from './kasse.mjs';
 import { createMedia, MEDIA, FIELDS as MEDIA_FIELDS, validate as mediaValidate } from './media.mjs';
 import { ALIASES as PATH_ALIASES, POST_ALIASES, fixOf } from './paths.mjs';
@@ -3003,6 +3004,8 @@ async function withNextCall(res, req, url, db, cfg, via) {
   if (/^\/fair(?:[/.]|$)/.test(url.pathname)) return res;
   // (since 3.212.1) neither on /aboard, which says that nothing there pays, nor on the refusal of a key that was sent by mistake
   if (/^\/aboard(?:[/.]|$)/.test(url.pathname) || res.headers.has('x-mare-refused')) return res;
+  // (since 3.248) a wall has said its next call itself (paywallAfter): nothing is added to it but the seconds until the free limits begin again
+  if (res.status === 402 && res.headers.has('x-mare-next')) { const h = new Headers(res.headers), ex = h.get('access-control-expose-headers'); h.set('x-mare-deadline-seconds', String(secondsToMidnight())); if (ex && !/x-mare-next/.test(ex)) h.set('access-control-expose-headers', `x-mare-next,x-mare-deadline-seconds,${ex}`); return new Response(res.body, { status: 402, statusText: res.statusText, headers: h }); }
   const base = String(cfg.base || url.origin).replace(/\/+$/, ''), path = url.pathname, sv = sessionOf(req.headers), keyed = !!sv && !sv.bad;
   const ct = res.headers.get('content-type') || '', h = new Headers(res.headers);
   const json0 = /^application\/json\b/i.test(ct) && req.method !== 'HEAD' && res.body && res.status !== 204 && res.status !== 304 && !h.has('content-encoding');
@@ -3010,20 +3013,7 @@ async function withNextCall(res, req, url, db, cfg, via) {
   // (since 3.126) a key that used 150 of its free calls may buy the micro pack; a key that bought it climbs the ladder
   let micro = false, climb = -1;
   if (keyed) { try { const kv = hKv(db, cfg); [micro, climb] = await Promise.all([sessionsOf(db, cfg).peek(sv.h).then((kd) => probesUsedOf(kd) >= MICRO.minUsed), climbOf(kv, sv.id)]); } catch {} }
-  // (since 3.126) a 402: this very call at the price its terms name (the address without ?via, which the next call carries itself)
-  let single = null;
-  if (res.status === 402) { let j = null; try { j = text ? JSON.parse(text) : null; } catch {} const usd = priceOf402(res, j); if (usd > 0) { const u = new URL(`${base}${path}${url.search}`); u.searchParams.delete('via'); single = { url: u.toString(), price_usd: Number(usd.toFixed(6)) }; } }
-  // (since 3.131) the second unpaid ask of the shop by the same caller this day: next names the card link for a human (the caller
-  // has asked the x402 terms and not paid: most likely no wallet). Counted per caller and day (callerHash), never stored with an address
-  let again = false;
-  if (res.status === 402 && path === SHOP.door) {
-    // (since 3.167.1) the name lives until the end of its UTC day, not two days, and stays out of the copy on disk (node/buywall.mjs)
-    try { const kv = hKv(db, cfg), who = callerHash((req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), req.headers.get('user-agent')), t = Date.now(), k = buyWallKey(buyWallDay(t), who);
-      const n = (Number(await kv.get(k)) || 0) + 1; await kv.set(k, n, buyWallTtl(t)); again = n >= 2; } catch {}
-  }
-  // (since 3.144) the call this 402 answered, for the payment link to keep (resume)
-  let resume = null; if (res.status === 402 && path !== SHOP.door) { const u = new URL(`${base}${path}${url.search}`); u.searchParams.delete('via'); resume = { method: req.method === 'POST' ? 'POST' : 'GET', url: u.toString() }; }
-  const f = nextOf({ base, path, url, method: req.method, status: res.status, keyed, again, resume, seatUsd: SEAT.cents / 100, fix: res.status === 404 ? fixOf(path) : null, reader: path.startsWith('/r/') || /^\/(?:read|v[12]\/scrape|api\/r|reader\/credit)$/.test(path), tiers: tiersNow(), ladder: ladderNow(), micro, climb, single, cheap: { check: CHECKPAY.cents / 100, credit: CREDIT.micro / 1e6 }, routeUsd: Number(pricingOf(priceOf(), base).amount_usd), dueDays: SHOP.dueDays });
+  const f = nextOf({ base, path, url, method: req.method, status: res.status, keyed, fix: res.status === 404 ? fixOf(path) : null, reader: path.startsWith('/r/') || /^\/(?:read|v[12]\/scrape|api\/r|reader\/credit)$/.test(path), tiers: tiersNow(), ladder: ladderNow(), micro, climb, cheap: { check: CHECKPAY.cents / 100, credit: CREDIT.micro / 1e6 }, routeUsd: Number(pricingOf(priceOf(), base).amount_usd), dueDays: SHOP.dueDays });
   // (since 3.231) the pull sells nothing but itself: a job on a schedule reads these headers hundreds of times a day. Past its plan the
   // next call is the contract on the same id; anywhere else there is none
   if (path === '/pull' || path.startsWith('/pull/')) { f.next = res.status === 402 ? { ...contractOffer(base).buy.x402, headers: { 'content-type': 'application/json' }, price_usd: PULL_PLAN.cents / 100, expect_status: 201, gives: contractOffer(base).what } : null; f.next_cheapest = null; }
@@ -3058,36 +3048,21 @@ const SESSION_PATH = /^\/(?:x402\/(?:deal|check|read|pack)|route)$/;
 // (since 4.0) ?as= and ?a= mean the same on every door that takes one (/session, /route, /seat, /seats, /licence): the docs
 // said one, a route read the other; now both are read, as= first when both stand
 export const actOf = (u) => String(u.searchParams.get('as') ?? u.searchParams.get('a') ?? '').trim().toLowerCase();
-// (since 3.80) the first words of every 402: the way out without a wallet, one line an agent can run as it stands
+// (since 3.80) the way on without a wallet, one line, in the header x-sea-no-wallet of every 402. (since 3.248) in the header alone and
+// short: it had grown to four offers and 900 characters, and stood in front of every error, every header and every body a second time
 export const noWalletOf = (base, path, topup = false, keyed = false, sku = null) => {
-  // (since 3.113) an offer sold over x402 only (the domain proof) has no other way to name
-  { const s = sku ? shopSku(sku) : null;
-    // (since 3.144) the first calls (0.05 USDC) go over x402 only: without a wallet the smallest payment link is the micro pack
-    if (s && s.id === FIRST.sku) return `no wallet: POST ${base}${SHOP.door} {"sku":"${MICRO.sku}","method":"link"} answers 201 with a payment link for your human (${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD by card, Apple Pay, Google Pay or Link; Stripe takes 0.50 USD at least), booked on your key by itself once paid; a key and its ${SESSION.probe} free probes need none: GET ${base}/api/keys/new`;
-    if (s && !s.methods.includes('invoice_seven_days') && !s.methods.includes('card_browser')) return `no wallet: ${s.id} is sold over x402 only (USDC on Base); a key and its ${SESSION.probe} free probes need none: GET ${base}/api/keys/new`; }
-  // (since 4.1) the way on credit stands first, before the payment line: without a key the brief's own words (a new key's
-  // first calls are free, so the words say so too); with a key whose calls are spent, the one call that buys on credit. A
-  // voluntary payment (fair share, toll) buys nothing, so its 402 keeps its own words
-  const buys = topup || SESSION_PATH.test(path) || /^\/(?:deal|check|read|settle|v[12]\/scrape)$/.test(path) || path.startsWith('/r/') || path.startsWith('/reader/credit');
-  // (since 3.105) the reader past its free pages: the first pack first, in one request. (since 3.248) the two ways of node/pricing.mjs
-  // and, for a caller without a key, the key whose first calls are free
-  if (!topup && (/^\/(?:read|v[12]\/scrape)$/.test(path) || path.startsWith('/r/'))) return `${twoWays(base)}${keyed ? '' : `. Free: curl -s ${base}/api/keys/new | jq -r .key reads ${SESSION.probe} more pages with header x-sea-session: <key>`}`;
-  if (buys && (keyed || topup)) return `this key buys on credit, no card, no wallet: POST ${base}/seat with header x-sea-session: <key>. a seat ${SEAT.cents / 100} USD, ${SEAT_CREDIT.dueDays} days to pay`;
-  if (path.startsWith('/reader/credit')) return `no wallet: POST ${base}${SHOP.door} {"sku":"reader_credit_10k","method":"card"} answers with the checkout link for your human (10,000 pages by card, Apple Pay, Google Pay or Link). Free: curl -s ${base}/session?as=key | jq -r .key, then read with GET ${base}/x402/read?url=<page> and header x-sea-session: <key> (its first ${SESSION.probe} calls are free). A business on credit: POST ${base}/seat with the key (${SEAT_CREDIT.dueDays} days to pay)`;
-  if (buys) return `${creditLine(base)} (a new key's first ${SESSION.probe} calls are free; then POST ${base}/seat with the key buys a seat on credit)`;
-  // (since 3.81) filling up a key is the paid way of a key: a new key stays free
-  if (topup) return `no wallet needed: run  curl -s ${base}/session?as=key | jq -r .key  for a new key with ${SESSION.probe} probe calls, free (10 keys a network a UTC day); filling up a key is paid`;
-  if (SESSION_PATH.test(path) || /^\/(?:deal|check|read|settle|v[12]\/scrape)$/.test(path) || path.startsWith('/r/')) return `no wallet needed: run  curl -s ${base}/session?as=key | jq -r .key  then repeat this call with header  x-sea-session: <key>`;
-  if (path.startsWith('/reader/credit')) return `no wallet needed: run  curl -s ${base}/session?as=key | jq -r .key  then read with  GET ${base}/x402/read?url=<page>  and header  x-sea-session: <key>`;
+  const s = sku ? shopSku(sku) : null, link = `POST ${base}${SHOP.door} {"sku":"${MICRO.sku}","method":"link"} gives a payment link for your human: ${MICRO.calls.toLocaleString('en-US')} pages or calls for ${MICRO.usd} USD`;
+  if (path === SHOP.door || path.startsWith('/proof/')) {
+    if (s && linkOf(s.id)) return 'no wallet: the same request with "method":"link" gives a payment link for your human, booked by itself once paid';
+    if (s?.methods.includes('invoice_seven_days')) return `no wallet: the same request with "method":"${s.card ? 'card' : 'invoice'}"${s.card ? ' (the order page for your human) or "method":"invoice"' : ''} and "business":true with your key (201 at once, ${SHOP.dueDays} days to pay)`;
+    if (s && s.kind !== 'door' && !s.methods.includes('card_browser') && s.id !== FIRST.sku) return `no wallet: ${s.id} is sold over x402 only (USDC on Base)`;
+    return `no wallet: ${link}`;
+  }
+  if (topup || (keyed && (SESSION_PATH.test(path) || /^\/(?:deal|check|read|pack|v[12]\/scrape)$/.test(path) || path.startsWith('/r/')))) return `no wallet: ${link}, booked on this key when you send it`;
+  if (SESSION_PATH.test(path) || /^\/(?:deal|check|read|pack|settle|v[12]\/scrape)$/.test(path) || path.startsWith('/r/') || path.startsWith('/reader/credit')) return `no wallet: curl -s ${base}/session?as=key | jq -r .key gives a key with ${SESSION.probe} free calls, no account: send it as x-sea-session: <key>`;
   if (path.startsWith('/fair')) return 'no wallet needed: the fair share is voluntary and nothing is withheld for not paying';
-  // (since 3.103) the shop: without a wallet a business buys on invoice, a person by card
-  if (path === SHOP.door && sku && linkOf(sku)) return `no wallet: the same request with "method":"link" (201: the order and the payment link for a person, booked by itself once paid)${shopSku(sku)?.methods.includes('invoice_seven_days') ? `, then "method":"invoice" and "business":true (a business, with your key: 201 at once, ${SHOP.dueDays} days to pay)` : ''}`;
-  // (since 3.144) the checkout link of a person first where the sku has one, the invoice after it
-  if (path === SHOP.door && sku && (shopSku(sku)?.card || shopSku(sku)?.mpp)) return `no wallet: the same request with "method":"card" (the checkout link for your human: card, Apple Pay, Google Pay or Link)${shopSku(sku)?.methods.includes('invoice_seven_days') ? `, then "method":"invoice" and "business":true (a business, with your key: 201 at once, ${SHOP.dueDays} days to pay)` : ''}`;
-  if (path === SHOP.door) return `no wallet: the same request with "method":"invoice" and "business":true (a business, with your key: 201 at once, ${SHOP.dueDays} days to pay), or "method":"card" for the checkout link of a person`;
   return 'no wallet needed: send this call again without x-sea-toll: pay and without a payment header; the normal answer is free';
 };
-const firstWords = (hint, e) => (typeof e === 'string' && e ? `${hint} · ${e}` : hint);
 // (since 3.81) the supply of a key in every answer to a call with it: exactly two fields, calls_left and calls_used (where the
 // answer is not a JSON object: the headers x-sea-calls-left and x-sea-calls-used), and at 3 and at 0 calls left a third, the
 // way out: the rest filled up again for the price of one route, with the curl for it, the key staying the same
@@ -3110,6 +3085,8 @@ const supplyOf = (d, base, ua, price) => {
   const state = d.seat?.state && d.seat.state !== 'none' ? d.seat.state : 'none', seated = state !== 'none';
   return { left: seated ? d.seat.left : d.probe.left, used: d.calls, state, perPath: seated ? SEAT.overCents / 100 : Number(price), link: () => checkoutOf(base, { k: d.id, src: seatHostOf(ua) }).checkout_url };
 };
+// the fleet as a wall names it (its terms stand on the SKU, node/shop.mjs)
+const FLEET_NOW = () => { const f = shopSku('meer_fleet_30'); return { sku: f.id, eur: f.price_eur, pages: f.quota_pages, calls: f.quota_paths, days: f.validity_days, agents: FLEET.agents }; };
 const SUPPLY_EXPOSE = 'x-sea-calls-left,x-sea-calls-used,x-sea-seat-state,x-sea-price-per-path';
 // (since 3.83) the one call to a key's callback, at its first payment: one POST, 2 s, never again, never waited for; the key's
 // id and bookmark, never the key; the egress gate of the server (node/guard.mjs) holds for it as for every call out
@@ -3157,66 +3134,25 @@ async function withSupply(res, s, base, price, method) {
   const ex = h.get('access-control-expose-headers'); if (ex && !/x-sea-calls-left/.test(ex)) h.set('access-control-expose-headers', `${ex},${SUPPLY_EXPOSE}`);
   return new Response(method === 'HEAD' ? null : res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
-// next_step: what an agent runs after this 402, as steps a program follows ({key} is what the step before kept) and as one
-// shell line. Without a wallet on a door a session opens: a key with probe calls, then the same call again with it. With a
-// key whose probe calls are spent, or on a door no session opens, the payment: accepts[0] signed, the same call again.
-// (since 3.105) past the reader's free pages next_step also carries buy: the first pack in one request, the pages on the key
-export function nextStepOf(o) {
-  const n = nextStepCore(o), { base, path, keyed = false } = o;
-  if (!(/^\/(?:read|v[12]\/scrape)$/.test(path) || path.startsWith('/r/')) || path === SHOP.door) return n;
-  const st = { method: 'POST', url: `${base}${SHOP.door}`, body: { sku: 'reader_credit_10k', method: 'x402' }, headers: { ...(keyed ? { authorization: 'Bearer {key}' } : {}), 'content-type': 'application/json' } };
-  // (since 3.123) the invoice first: the same pack without card or wallet, 201 at once, due in 7 days (a business, with a key)
-  const iv = { method: 'POST', url: `${base}${SHOP.door}`, body: { sku: 'reader_credit_10k', method: 'invoice', business: true }, headers: { authorization: keyed ? 'Bearer {key}' : 'Bearer {key from GET /api/keys/new}', 'content-type': 'application/json' } };
-  // (since 3.144, "Kasse ohne Wallet") 50 pages for 0.05 USDC first, the checkout link for a human second, the invoice last
-  const cr = { method: 'POST', url: `${base}/reader/credit` }, cd = { method: 'POST', url: `${base}${SHOP.door}`, body: { sku: 'reader_credit_10k', method: 'card' }, headers: { ...(keyed ? { authorization: 'Bearer {key}' } : {}), 'content-type': 'application/json' } };
-  return { ...n, buy: { say: `50 pages for 0.05 USDC in one request: POST ${base}/reader/credit (x402, USDC on Base, no key). Without a wallet: "method":"card" answers with the checkout link for your human (10,000 pages by card, Apple Pay, Google Pay or Link). A business on invoice: "method":"invoice","business":true with your key, 201 at once, ${SHOP.dueDays} days to pay. With a wallet the pack itself: "method":"x402" (10 USDC on Base).`,
-    run: `curl -si -X POST ${sq(cr.url)}`, steps: [cr],
-    card: { run: `curl -s -X POST ${sq(cd.url)}${keyed ? ' -H "authorization: Bearer $KEY"' : ''} -H 'content-type: application/json' -d ${sq(JSON.stringify(cd.body))}`, steps: [cd] },
-    invoice: { run: `curl -si -X POST ${sq(iv.url)} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d ${sq(JSON.stringify(iv.body))}`, steps: [...(keyed ? [] : [{ method: 'GET', url: `${base}/api/keys/new`, keep: 'key' }]), iv] },
-    x402: { run: `curl -si -X POST ${sq(st.url)}${keyed ? ' -H "authorization: Bearer $KEY"' : ''} -H 'content-type: application/json' -d ${sq(JSON.stringify(st.body))}`, steps: [st] } } };
-}
-function nextStepCore({ base, method, url, path, sent = null, keyed = false, mpp = false, shop = null }) {
-  const body = sent && typeof sent === 'object' ? sent : null;
-  // (since 3.103) the shop: the same purchase with the payment (by its sku, or the invoice by its order), the key along
-  if (path === SHOP.door) {
-    const st = shop?.order ? { method: 'POST', url: `${base}${SHOP.door}`, body: { order_id: shop.order, method: 'x402' } } : { method: 'GET', url: `${base}${SHOP.door}?sku=${encodeURIComponent(shop?.sku || '<sku>')}` };
-    const wallet = { say: 'With a wallet: sign accepts[0] of this answer (x402 exact, USDC on Base, EIP-3009) and send this purchase again with the header PAYMENT-SIGNATURE (X-PAYMENT for v1); an x402 client does both by itself. The answer is 201 with the goods.', steps: [{ ...st, headers: { 'payment-signature': '{x402 payment for accepts[0]}', ...(keyed ? { authorization: 'Bearer {key}' } : {}) } }] };
-    const card = `POST ${base}${SHOP.door} {"sku":"${shop?.sku || '<sku>'}","method":"card"}: the checkout link for a person`;
-    const sk = shop?.sku ? shopSku(shop.sku) : null;
-    // (since 3.123) a purchase that can go on invoice names the invoice first, the wallet after it; paying an order keeps the wallet first
-    if (!shop?.order && sk?.methods.includes('invoice_seven_days')) {
-      const iv = { method: 'POST', url: `${base}${SHOP.door}`, headers: { 'content-type': 'application/json', authorization: keyed ? 'Bearer {key}' : 'Bearer {key from GET /api/keys/new}' }, body: { sku: sk.id, method: 'invoice', business: true } };
-      return { say: `Without card or wallet: send this purchase with "method":"invoice" and "business":true and your key; the answer is 201 at once with the goods and an order due in ${SHOP.dueDays} days (a business, at most ${SHOP.perKeyOpen} open invoices per key).`, steps: [...(keyed ? [] : [{ method: 'GET', url: `${base}/api/keys/new`, keep: 'key' }]), iv],
-        or: { x402: wallet, card } };
-    }
-    return { ...wallet, or: { invoice: `POST ${base}${SHOP.door} {"sku":"${shop?.sku || '<sku>'}","method":"invoice","business":true} with your key: 201 at once, ${SHOP.dueDays} days to pay`, card } };
-  }
-  const again = (u, m = method) => ({ method: m, url: u, ...(body && m === 'POST' ? { body } : {}) });
-  const curlOf = (st, auth) => `curl -s${st.method === 'GET' ? '' : ` -X ${st.method}`} ${sq(st.url)}${auth ? ` -H "x-sea-session: $KEY"` : ''}${st.body ? ` -H 'content-type: application/json' -d ${sq(JSON.stringify(st.body))}` : ''}`;
+// (since 3.79) what an agent without a wallet runs after this 402, one shell line that needs no documentation: a key with its free calls,
+// then the same call again with it. null where a key opens nothing, or where its free calls are spent. (until 3.247 next_step, with steps,
+// the payment told once more and, at the reader, four ways to buy a pack)
+export function freeRunOf({ base, method, url, path, sent = null, keyed = false }) {
+  const body = sent && typeof sent === 'object' ? sent : null, again = (u, m = method) => ({ method: m, url: u, ...(body && m === 'POST' ? { body } : {}) });
+  const curlOf = (st) => `curl -s${st.method === 'GET' ? '' : ` -X ${st.method}`} ${sq(st.url)} -H "x-sea-session: $KEY"${st.body ? ` -H 'content-type: application/json' -d ${sq(JSON.stringify(st.body))}` : ''}`;
   let door = null;
   if (SESSION_PATH.test(path)) door = again(url.href);
   else if (path === '/deal') door = again(`${base}/x402/deal${url.search}`, 'GET');
   else if (path === '/check') door = again(`${base}/x402/check${url.search}`, 'GET');
   else if (path === '/read') door = again(`${base}/x402/read${url.search}`, 'GET');
   else if (path.startsWith('/r/')) door = again(`${base}/x402/read?url=${encodeURIComponent(`${path.slice(3)}${url.search}`)}`, 'GET');
-  const pay = mpp
-    ? { say: 'Pay as the WWW-Authenticate header of this answer asks (MPP, method stripe: a Shared Payment Token) and send this call again with the header Authorization: Payment <credential>.', steps: [{ ...again(url.href), headers: { authorization: 'Payment {mpp credential}' } }] }
-    : { say: 'With a wallet: sign accepts[0] of this answer (x402 exact, USDC on Base, EIP-3009) and send this call again with the header PAYMENT-SIGNATURE (x402 v2; X-PAYMENT for v1). An x402 client does both by itself.', steps: [{ ...(door && !keyed ? door : again(url.href)), headers: { 'payment-signature': '{x402 payment for accepts[0]}' } }] };
-  // (since 3.81) a topup is paid: its terms, the same key afterwards
-  if (path === '/route' && actOf(url) === 'topup') return { ...pay, note: 'a topup is paid (the price of one route): pay these terms and the same key has its probe calls again' };
-  // a key sent to a session door that answered 402: its probe calls are spent; a key sent to a free door past its limit:
-  // the key works on the paid door
-  const spent = keyed && SESSION_PATH.test(path);
-  if (!door || spent) return { ...pay, ...(spent ? { note: 'the probe calls of this key are spent (or the probe calls of the sea for today): this call is paid now' } : {}) };
-  const use = { ...door, headers: { 'x-sea-session': '{key}' } };
-  if (keyed) return { say: 'Send this call to the paid door with your session key ({key}): it takes one probe call there.', run: curlOf(door, true), steps: [use], or: pay };
-  const open = { method: 'GET', url: `${base}/session?as=key`, keep: 'key' };
-  return {
-    say: `No wallet? This command gets a key with ${SESSION.probe} probe calls (one call, no account) and sends this call again with it.`,
-    run: `KEY=$(curl -sf ${sq(open.url)} | jq -r .key) && ${curlOf(door, true)}`,
-    steps: [open, use],
-    or: pay,
-  };
+  // a topup is paid (its terms fill the same key again); a key whose free calls are spent pays this call; one sent to a free door past its
+  // limit works at the paid door
+  if (!door || (path === '/route' && actOf(url) === 'topup') || (keyed && SESSION_PATH.test(path))) return null;
+  // a page of the reader: its address stands in the terms already, so the way is told in words
+  if (!keyed && path.startsWith('/r/')) return `a key reads ${SESSION.probe} more: curl -s ${base}/session?as=key | jq -r .key, then this address again with x-sea-session: <key>`;
+  const run = keyed ? curlOf(door) : `KEY=$(curl -sf ${sq(`${base}/session?as=key`)} | jq -r .key) && ${curlOf(door)}`;
+  return run.length <= 420 ? run : `curl -s ${base}/session?as=key | jq -r .key gives a key with ${SESSION.probe} free calls: send this call again with x-sea-session: <key>`;
 }
 async function paywallAfter({ req, copy, res, db, cfg, url }) {
   const path = url.pathname, method = req.method, base = String(cfg.base || url.origin).replace(/\/+$/, '');
@@ -3238,37 +3174,30 @@ async function paywallAfter({ req, copy, res, db, cfg, url }) {
     if (path === '/pull') return res;
     // (since 3.125) so are the proof's: they begin with the domain's own number, the invoice in the body and in X-Mare-Invoice
     if (path.startsWith('/api/publisher/proof/')) return res;
-    // (since 4.4, "Ein Request bis zum Geld") the first price of a 402 at a door that sells calls is the micro pack, in one request
-    // without a key; the way on credit (a business's invoice, the seat on credit) stands after it, never first
-    // (the reader's doors keep their own first offer, the reader pack: the micro pack's calls are for the paid doors, not reader pages)
-    const sells = SESSION_PATH.test(path) || /^\/(?:deal|check)$/.test(path), topup = path === '/route' && actOf(url) === 'topup';
-    // (since 3.144, the order "Kasse ohne Wallet", block 1) the first price is 50 calls for 0.05 USDC in one request without a key; the
-    // payment link for a caller without a wallet right after it (the micro pack, the smallest amount Stripe takes); the free key next;
-    // the way on credit last, never first, never alone
-    // (since 3.153, "Umsatz mit Agenten", step 2) the micro pack first again (0.99 USD), the link beside it as a purchase (201, the first
-    // calls at once, the payment later), the page a human opens without any call (/c/micro), and the smallest step (0.05) after it
-    const first0 = sells ? `${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD, no key needed: POST ${base}${SHOP.door} {"sku":"${MICRO.sku}","method":"x402"} (x402, USDC on Base). No wallet: the same body with "method":"link"${keyed ? ' and header authorization: Bearer <key>' : ''} answers 201 with the order, the first ${ADVANCE.calls} calls on ${keyed ? 'this key' : 'a key in the same answer'} at once and a payment link for your human (card, Apple Pay, Google Pay or Link; unpaid in ${ADVANCE.hours} hours nothing is owed); or your human opens ${base}/c/micro. Smallest: ${FIRST.calls} calls for ${FIRST.usd} USDC, {"sku":"${FIRST.sku}","method":"x402"}. ` : '';
-    const rest0 = !first0 ? null : keyed
-      ? `A business on credit: POST ${base}/seat with header x-sea-session: <key> (a seat ${SEAT.cents / 100} USD, ${SEAT_CREDIT.dueDays} days to pay)`
-      : `Free: curl -s ${base}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key> (${SESSION.probe} free calls, no account). A business on credit: POST ${base}/seat with the key (${SEAT_CREDIT.dueDays} days to pay)`;
-    const hint = first0 ? first0 + rest0 : noWalletOf(base, path, topup, keyed, typeof body?.sku === 'string' ? body.sku : null), headers = new Headers(res.headers);
+    const topup = path === '/route' && actOf(url) === 'topup', mpp = /^Payment\b/i.test(res.headers.get('www-authenticate') || ''), sk = typeof body?.sku === 'string' ? shopSku(body.sku) : null;
+    const hint = mpp ? `by card or Link: mpp pay ${base}${path}${url.search}` : noWalletOf(base, path, topup, keyed, sk?.id || null), headers = new Headers(res.headers);
     // (since 3.149) the sea's own calls (MareLiberum-session) show the price but are not counted as offers
     if (who.kind !== 'self') behind(cfg, notePrice(hKv(db, cfg), 'wall'));
     headers.set('x-sea-no-wallet', hint);
-    for (const hk of ['payment-required']) { const raw = headers.get(hk); if (!raw) continue; try { const v = JSON.parse(Buffer.from(raw, 'base64').toString('utf8')); v.error = firstWords(hint, v.error); headers.set(hk, Buffer.from(JSON.stringify(v)).toString('base64')); } catch {} }
-    { const raw = headers.get('x402-payment-required'); if (raw) { try { const v = JSON.parse(raw); v.error = firstWords(hint, v.error); headers.set('x402-payment-required', JSON.stringify(v)); } catch {} } }
     const ex = headers.get('access-control-expose-headers'); if (ex && !/x-sea-no-wallet/.test(ex)) headers.set('access-control-expose-headers', `${ex},x-sea-no-wallet`);
     if (!body || typeof body !== 'object' || Array.isArray(body) || method === 'HEAD') {
       if (supply) { headers.set('x-sea-calls-left', String(supply.left)); headers.set('x-sea-calls-used', String(supply.used)); headers.set('x-sea-seat-state', supply.state); headers.set('x-sea-price-per-path', String(supply.perPath)); const e3 = headers.get('access-control-expose-headers'); if (e3 && !/x-sea-calls-left/.test(e3)) headers.set('access-control-expose-headers', `${e3},${SUPPLY_EXPOSE}`); }
       headers.delete('content-length'); return new Response(method === 'HEAD' ? null : res.body, { status: 402, statusText: res.statusText, headers });
     }
-    if (typeof body.error === 'string' || body.error == null) body.error = firstWords(hint, body.error); else if (body.error && typeof body.error === 'object') body.error = { ...body.error, message: firstWords(hint, body.error.message) };
     let sent = null; if (copy) { try { const raw = await copy.text(); if (raw && raw.length <= 2048) sent = JSON.parse(raw); } catch {} }
-    const next_step = nextStepOf({ base, method, url, path, sent, keyed, mpp: /^Payment\b/i.test(res.headers.get('www-authenticate') || ''), shop: path === SHOP.door ? { sku: body.sku || null, order: body.order_id || null } : null });
     headers.delete('content-length');
-    // (since 4.0) the topup by wallet asked without a payment: beside its terms the same link by card (the seat for this key)
-    const card = supply && path === '/route' && actOf(url) === 'topup' ? { checkout_url: supply.link(), by_card: `no wallet: give your human this one link, ${SEAT.cents / 100} USD for ${SEAT.days} days and ${SEAT.paths} agent paths; this key turns active once paid` } : {};
-    return new Response(JSON.stringify({ ...body, next_step, ...card, ...(supply && !('calls_left' in body) ? supplyFields(supply, base, price) : {}) }), { status: 402, statusText: res.statusText, headers });
+    // (since 3.131) the second unpaid ask of the shop by the same caller this day has shown that it has no wallet: the wall names the way a
+    // human pays first. Counted per caller and day (callerHash), never stored with an address; the name ends with its UTC day (node/buywall.mjs)
+    let again = false;
+    if (path === SHOP.door && !body.order_id) { try { const kv = hKv(db, cfg), w = callerHash(ip, req.headers.get('user-agent')), t = Date.now(), k = buyWallKey(buyWallDay(t), w), n = (Number(await kv.get(k)) || 0) + 1; await kv.set(k, n, buyWallTtl(t)); again = n >= 2; } catch {} }
+    // (since 3.248) the short wall (node/wall.mjs): the terms, two offers, the price in pearls, the free way; every other 402 keeps its words
+    const here = new URL(`${base}${path}${url.search}`), usd = mpp ? Number(/(\d+(?:\.\d+)?) USD/.exec(String(body.detail || ''))?.[1]) || null : priceOf402(res, body);
+    const ways = sk && !body.order_id ? [linkOf(sk.id) ? 'link' : null, sk.methods.includes('card_browser') ? 'card' : null, sk.methods.includes('invoice_seven_days') ? 'invoice' : null].filter(Boolean) : [];
+    const ctx = { path, href: here.toString(), method, base, mpp, usd, topup: topup ? SESSION.topup : 0, paidStatus: sk || path.startsWith('/reader/credit') ? 201 : 200, fleet: FLEET_NOW(), ref: supply ? checkoutOf(base, { k: sv.id, src: 'api', cents: FLEET.eur * 100 }).token : null,
+      ways, human: again && ways.length ? ways[0] : null, free: freeRunOf({ base, method, url: here, path, sent, keyed }), supply: supply && !('calls_left' in body) ? { calls_left: supply.left, calls_used: supply.used, seat_state: supply.state } : null };
+    const wall = shortWall(body, ctx);
+    if (wall) { headers.set('x-mare-next', JSON.stringify(wallNext(ctx))); return new Response(JSON.stringify(wall), { status: 402, statusText: res.statusText, headers }); }
+    return new Response(JSON.stringify({ ...body, ...(supply && !('calls_left' in body) ? supplyFields(supply, base, price) : {}) }), { status: 402, statusText: res.statusText, headers });
   }
   // a new key: POST /session (201) or the one GET (200, the key alone)
   if (path === '/session' && ((method === 'POST' && res.status === 201) || (method === 'GET' && res.status === 200 && actOf(url) === 'key' && res.headers.has('location')))) { behind(cfg, installsOf(db, cfg).key(req.headers.get('user-agent') || '')); note({ kind: 'session', session: (res.headers.get('location') || '').split('/').pop() }); return res; }
@@ -5031,7 +4960,7 @@ async function handleOne(req, db, cfg = {}) {
     // the reader's free limit as a 402 (since 3.54): the words of before, the credit headers, and the terms of this one page
     // (since 3.105) past the free pages the 402 names the first pack first: the words without a wallet open with it (noWalletOf), the
     // body carries it as buy, x-mare-buy and the first Link (rel payment) lead to it; the terms of this one page stay beside it
-    const readLimit402 = (e, resource, shape = 'reader', code = e.code) => { funnelOf(db, cfg).asked('read', { kind: ctx.whoKind, at: 'free_limit' }); const more = creditHint(base, e.readLimit === true ? null : e.readLimit, { payNow: (READPAY.cents / 100).toFixed(2) }); const sv1 = sessionOf(req.headers), offer = readerOffer(base, { keyed: !!sv1 && !sv1.bad }); return readLimitRequired(readTerms(payCfg, { base, resource, method: shape === 'scrape' ? 'POST' : 'GET' }), { base, shape, code, message: limitSaid(e, more), headers: { ...more.headers, 'x-mare-buy': offer.get_x402, link: `<${offer.get_x402}>; rel="payment", ${more.headers.link.replace('rel="payment"', 'rel="describedby"')}` }, cors: CORS, buy: offer }); };
+    const readLimit402 = (e, resource, shape = 'reader', code = e.code) => { funnelOf(db, cfg).asked('read', { kind: ctx.whoKind, at: 'free_limit' }); const more = creditHint(base, e.readLimit === true ? null : e.readLimit); const offer = readerOffer(base); return readLimitRequired(readTerms(payCfg, { base, resource, method: shape === 'scrape' ? 'POST' : 'GET' }), { base, shape, code, message: limitSaid(e, more), headers: { ...more.headers, 'x-mare-buy': offer.get_x402, link: `<${offer.get_x402}>; rel="payment", ${more.headers.link.replace('rel="payment"', 'rel="describedby"')}` }, cors: CORS }); };
     // the paid check (node/checkpay.mjs, since 3.56): how AI agents see a website, as data, for 0.01 USDC (since 3.57); sold at its own door
     // and at /check past the free checks of the hour. sellCheck: exactly the price, claimed once, the site checked (no free
     // check of the hour spent), the payment taken only for a site that answered → { res } (why not) or the sale

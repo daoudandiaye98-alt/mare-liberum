@@ -48,13 +48,13 @@ export function creditOf(headers) {
 }
 
 // what the limit answer adds for every caller: one line and two headers on how to buy credit (nothing else changes)
-export function creditHint(base, why = null, { payNow = null } = {}) {
+export function creditHint(base, why = null) {
   const b = String(base || '').replace(/\/+$/, '');
   const said = why === 'expired' ? 'This credit has expired. ' : why === 'used up' ? 'This credit is used up. ' : why === 'unknown' || why === 'bad' ? 'This credit token is not known here. ' : why === 'revoked' ? 'This credit was taken back: its payment did not settle. ' : why === 'unpaid' ? `The invoice of this credit is past its due day: pay it with POST ${b}/api/buy {"order_id":"<order>","method":"x402"} and it reads on at once (GET ${b}/api/buy/orders with the key names the order). ` : '';
-  // (since 3.61) the sea's own ways come first in the limit answer (limitSaid below); at a 402 (payNow) the first way is to pay
-  // this very page in the same request. (since 3.248) then the two ways of node/pricing.mjs and no more: until 3.247 this line named
-  // seven prices in 1,100 characters to a caller who wanted one page
-  return { line: `${said}${payNow ? `This page alone: pay this answer (${payNow} USDC on Base, x402) in the same request. ` : ''}${twoWays(b)}`,
+  // (since 3.61) the sea's own ways come first in the limit answer (limitSaid below). (since 3.248) the two ways of node/pricing.mjs and no
+  // more: until 3.247 this line named seven prices in 1,100 characters to a caller who wanted one page. What this very page costs stands
+  // in the terms beside it (node/wall.mjs)
+  return { line: `${said}${twoWays(b)}`,
     headers: { 'x-sea-credit-buy': `${b}/reader/credit`, 'x-sea-credit-buy-card': `${b}/reader/credit/stripe`, 'x-sea-credit-buy-business': `${b}/c/fleet?from=limit`, link: `<${b}/reader#credit>; rel="payment"` } };
 }
 
