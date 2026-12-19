@@ -292,7 +292,7 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
     if (write && mark && !re && (had || taken || seen.marks < PULL.marksPerNetDay)) { await kv.set(mark, { at: cursor, from: iso(from), ...(start ? { start: true } : {}) }, PULL.keepS); keptHere = true; if (!had && !taken) seen.marks++; }
     return { got, cursor, keptHere, start, first, from, re };
   };
-  let d; try { d = mark && write ? await serialOn(kv, mark, work) : await work(); } catch (e) { if (taken) await plans.give(h, task, taken); if (paid) await paid.back().catch(() => {}); throw e; }
+  let d; try { d = mark && write ? await serialOn(kv, mark, work) : await work(); } catch (e) { if (paid) await paid.back().catch(() => {}); if (taken) await plans.give(h, task, taken); throw e; }
   const { got, cursor, keptHere, start, first, from } = d, repeat = taken ? taken.repeat : !!d.re, news = got.items.length > 0 && !start && !repeat;
   if (write) { await count(kv, { now: t, feed, news, items: got.items.length, own: mine, as, taken, repeat }); if (taken && news) await plans.news(h); }
   if (paid && !news) { paid.left = (await paid.back().catch(() => null))?.left ?? paid.left; paid.free = true; }

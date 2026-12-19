@@ -119,7 +119,8 @@ async function nodeOf(rootDir, { cfg: extra = {}, kv: kv0 = null, ledger: led0 =
   process.once('exit', () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
   writeFileSync(file, ''); writeFileSync(join(dir, 'build.json'), JSON.stringify({ builtAt: '2026-11-20T10:00:00.000Z', entries: 0, lakes: {} }));
   const db = createMem({ file, base: BASE }), kv = kv0 || memoryKv(), ledger = led0 || createLedger({});
-  const PAY = { ...payConfig({}), facilitator: FAC, settleWaitMs: 200, verifyMs: 500, settleMs: 4000 };
+  // (since 3.248) a route costs one cent; the tree this proof compares with sold it for two: both are held to the old price here
+  const PAY = { ...payConfig({ MARE_ROUTE_PRICE_CENTS: '2' }), facilitator: FAC, settleWaitMs: 200, verifyMs: 500, settleMs: 4000 };
   const cfg = { base: BASE, kv, ledger, pay: PAY, site: SITE, waitUntil: (p) => { waits.push(p); }, tollSweepMs: 0, ...extra };
   const call = async (path, { method = 'GET', accept = 'application/json', ua = UA, ip, headers = {}, body, head = false, c = {} } = {}) => {
     assert.ok(ip, 'every call of the proof names its network');
@@ -922,7 +923,8 @@ await proof('/engine (a section "The toll" with the example $0.003630), /engine.
   const G = await nodeOf(ROOT, { cfg: { toll: 'off' } }), R = await nodeOf(appDir); calm(G); calm(R);
   const said = (t) => t.replace('with 5 read-only research tools for the sessions of people', 'with 5 tools for the sessions of people');
   // (since 3.226 the app door's list is shorter: its measured size is set apart on both sides)
-  const sized = (t) => t.replace(/(<div class="box" id="door-app">[\s\S]*?)<\/div>/, (m) => m.replace(/\d[\d,.]*(?= (?:bytes|tokens))/g, '<n>'));
+  // (since 3.248: and the open door's, whose seat names one bundle of paths instead of four)
+  const sized = (t) => t.replace(/(Its tool list: )\d[\d,]* bytes, about \d[\d,]* tokens/g, '$1<n>').replace(/(<div class="box" id="door-app">[\s\S]*?)<\/div>/, (m) => m.replace(/\d[\d,.]*(?= (?:bytes|tokens))/g, '<n>'));
   // (since 3.243) /connect names the two small doors, web search and sonar, in one line of its own
   const DOORS_243 = /<p id="door-search">[\s\S]*?<\/p>\n/;
   for (const path of ['/connect', '/mcp-server']) {
