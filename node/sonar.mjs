@@ -23,6 +23,7 @@ import { decodeVia } from './via.mjs';
 import { toolWords, kindsFor, isToolNeed, reachOf, keptVerdict } from './toolpick.mjs';
 import { fitIn, FIT } from './mem.mjs';
 import { onePage } from './facts.mjs';
+import { classOf, neverOf } from './sonarjudge.mjs';
 
 export const SONAR = Object.freeze({
   format: 'sonar/1', api: '/api/v1/sonar', door: '/mcp/sonar', page: '/sonar', spec: '/sonar/spec', node: '/.well-known/sonar.json', alg: 'sea-attest-ed25519-jcs',
@@ -89,7 +90,7 @@ const MAKING = /^(?:(?:can|could|would|will)\s+you\s+)?(?:write|make|create|buil
 const HOWTO = /^(?:how\s+(?:to|do|does|can|should)|what(?:'s|\s+is)\s+the\s+(?:best|fastest|right)\s+way|(?:best|fastest|right|easiest|correct)\s+way|why|wie\s+(?:kann|geht|mache?|macht|funktioniert)|warum)\b|\b(?:docs|documentation|tutorial|reference|explained|dokumentation|anleitung)$/iu;
 // what kind of thing would answer it: proof, a page, a service of the open index, a finished tool, a place that knows
 // (since 3.246) the doors that answer one named thing (node/facts.mjs onePlace): where one of them fits, the question is a fact, whatever its words
-const ONE = /^exact-(?:status|openapi|crate|docker|release|doi|domain|archive|dns|quakes|trials|druglabel)$/;
+const ONE = /^exact-(?:status|openapi|crate|docker|release|doi|domain|archive|dns|quakes|trials|druglabel|vat|model|word|gem|statute)$/;
 // a wish for an open interface: the node holds a hundred of them with an example it has opened itself (node/ways.mjs interfacesFor)
 export const FREE_API = /\b(?:free|open|public|keyless|no[- ]?key|without (?:an? )?(?:api[- ])?key|no[- ]?auth|no[- ]?signup|kostenlose?|offene?)\b.*\bapis?\b|\bapis?\b.*\b(?:free|keyless|no[- ]?key|without (?:an? )?(?:api[- ])?key|no[- ]?auth|no[- ]?signup|kostenlos|ohne (?:schlüssel|key))\b|^(?:an? |any |the |find (?:an? |me an? )?|which )?(?:rest |json |web |data )?apis? (?:for|with|of|about)\b|\b(?:searx(?:ng)?|tavily|firecrawl|serper|exa)\b.*\b(?:instances?|json|alternatives?|without)\b/iu;
 export function intentOf(clause, found = {}) {
@@ -103,7 +104,7 @@ export function intentOf(clause, found = {}) {
   return 'know';
 }
 const CAP = { verify: 'source_verification', read: 'page_reading', service: 'service_discovery', build: 'tool_selection', know: 'public_lookup' };
-const NAMED = [[/^sea-web$/, 'web_search'], [/^exact-(?:npm|pypi|crates|gem|packagist|maven|nuget|go)|^eol/, 'package_version'], [/repo/, 'repository_lookup'], [/wiki/, 'encyclopedia_lookup'], [/^(?:sea-)?fx|frankfurter|coin|rate/, 'rate_lookup'], [/meteo|wttr|weather/, 'weather_lookup'], [/^(?:crossref|arxiv|openalex|pubmed|europepmc|semantic)/, 'literature_search'], [/worldbank|country/, 'statistics_lookup'], [/gleif|companies|wikidata/, 'company_discovery'], [/law|celex|gesetz/, 'law_lookup']];
+const NAMED = [[/^sea-web$/, 'web_search'], [/^exact-(?:npm|pypi|crates|gem|packagist|maven|nuget|go)|^eol/, 'package_version'], [/repo/, 'repository_lookup'], [/wiki/, 'encyclopedia_lookup'], [/^(?:sea-)?fx|frankfurter|coin|rate/, 'rate_lookup'], [/meteo|wttr|weather/, 'weather_lookup'], [/^(?:crossref|arxiv|openalex|pubmed|europepmc|semantic)/, 'literature_search'], [/worldbank|country/, 'statistics_lookup'], [/gleif|companies|wikidata/, 'company_discovery'], [/law|celex|gesetz|statute/, 'law_lookup'], [/^exact-(?:vat|model)/, 'price_lookup']];
 const capOf = (c, intent) => NAMED.find(([rx]) => rx.test(c.id || ''))?.[1] || CAP[intent];
 
 // ------------------------------------------------------------------ gather: every way the sea knows, in one shape
@@ -187,6 +188,16 @@ export function checkTicket(t, attest, now = Date.now()) {
   let ok = false; try { ok = !!attest.verify(Buffer.from(jcs(ticketBody(t))), t.signature.value); } catch { ok = false; }
   return ok ? { ok: true, expired: Date.parse(t.expires_at) < now, says: 'This node issued this plan and nobody changed it since.' } : { ok: false, why: 'the content is not what was signed' };
 }
+// (since 3.248) what the sonar opened, under a signature of its own: the ticket is signed before anything is opened, so the stage an answer
+// reached would stand there as a bare claim. The route, the time, the stage, the words and the text are signed together, in canonical JSON
+export const OPENED = 'sonar-opened/1';
+export function sealOpened(o, t, attest, now = Date.now()) { const doc = JSON.parse(JSON.stringify({ format: OPENED, route_id: t?.route_id, at: new Date(now).toISOString(), ...o })), { signature } = signTicket(doc, attest); return signature ? { ...doc, signature } : doc; }
+export function checkOpened(o, attest) {
+  if (!o || typeof o !== 'object' || o.format !== OPENED) return { ok: false, why: `not a ${OPENED} answer` }; const { signature, ...doc } = o; if (!signature?.value) return { ok: false, why: 'it carries no signature' };
+  if (!attest?.kid || signature.kid !== attest.kid) return { ok: false, why: 'signed with another key than the one in use here; look for its kid in the jwks.json of the node that opened it' };
+  let ok = false; try { ok = !!attest.verify(Buffer.from(jcs(doc)), signature.value); } catch { ok = false; }
+  return ok ? { ok: true, stage: o.stage, says: `This node opened ${o.endpoint} for this route at ${o.at}, got these words and read them as ${o.stage || 'not judged'}.` } : { ok: false, why: 'the content is not what was signed' };
+}
 // what an agent needs to go on, in as few words as stay unambiguous
 export function compactTicket(t) {
   const line = (s) => strip({ do: s.capability, at: s.endpoint, via: s.protocol === 'http' ? undefined : s.protocol, run: s.run, name: s.name, why: s.evidence?.why, next: s.note });
@@ -195,6 +206,8 @@ export function compactTicket(t) {
 
 // (since 3.246) a way that answered, as one address another agent can open: it finds the way again, opens it and names the source, and it says
 // nothing of who passed it on (from=card tells only that somebody did)
+// (since 3.248) only an answer is worth handing on: what merely opened sends nobody else there
+export const answered = (o) => !!o?.text && o.stage !== 'opened';
 export const passOn = (t) => `${t.issuer}${SONAR.api}?goal=${encodeURIComponent(t.goal).replace(/%20/g, '+')}&open=1&fmt=compact&from=card`;
 // (since 3.246) what a call to a tool that is not here was after: agents call names they know from elsewhere (fetch, web_search, query), with
 // their words in some field. The words are enough for a way; an address, a long text or nothing is not
@@ -203,7 +216,7 @@ export const wordsIn = (args) => { const a = args && typeof args === 'object' &&
 export function createSonar(h) {
   const base = trim(h.base), now = () => (h.now ? h.now() : Date.now()), kept = new Map(), late = (p, ms, v = null) => Promise.race([Promise.resolve(p).catch(() => v), new Promise((r) => setTimeout(() => r(v), ms).unref?.())]);
   const day = () => new Date(now()).toISOString().slice(0, 10), S = { day: null, v: null, nets: new Set(), ms: [], salt: randomBytes(12).toString('hex'), loaded: null, at: 0 };
-  const blank = () => ({ asked: 0, from_cache: 0, resolved: 0, partial: 0, unresolved: 0, worked: 0, failed: 0, proved: 0, peers_asked: 0, peers_helped: 0, agents: 0, by_intent: {}, by_protocol: {}, by_door: {} });
+  const blank = () => ({ asked: 0, from_cache: 0, resolved: 0, partial: 0, unresolved: 0, worked: 0, failed: 0, proved: 0, peers_asked: 0, peers_helped: 0, agents: 0, by_intent: {}, by_protocol: {}, by_door: {}, by_stage: {} });
   async function book() {
     const d = day();
     if (S.day !== d) { S.day = d; S.v = blank(); S.nets = new Set(); S.loaded = Promise.resolve(h.kv?.get(`sonar:day:${d}`)).then((x) => { if (x && S.day === d) for (const [k, v] of Object.entries(x)) { if (typeof v === 'number') S.v[k] = (S.v[k] || 0) + v; else if (v && typeof v === 'object') for (const [a, b] of Object.entries(v)) (S.v[k] ||= {})[a] = ((S.v[k] || {})[a] || 0) + b; } }).catch(() => {}); }
@@ -237,16 +250,16 @@ export function createSonar(h) {
   }
 
   async function plan(goal, k, cut) {
-    const all = clausesOf(goal, k.max_steps), mine = all.length > 1 ? all.filter((c, i) => i > 0 && SELF.test(c) && !PROGRAM.test(c)) : [], clauses = all.filter((c) => !mine.includes(c)), got = await Promise.all(clauses.map((c) => gather(c, k))), steps = [], fallbacks = [], excluded = [], sources = []; let weak = false;
+    const all = clausesOf(goal, k.max_steps), mine = all.length > 1 ? all.filter((c, i) => i > 0 && SELF.test(c) && !PROGRAM.test(c)) : [], clauses = all.filter((c) => !mine.includes(c)), got = await Promise.all(clauses.map((c) => gather(c, k))), steps = [], fallbacks = [], excluded = [], sources = []; let weak = false, never = null;
     for (let i = 0; i < clauses.length && steps.length < k.max_steps; i++) {
-      const g = got[i], r = compileStep(g.list, k); excluded.push(...r.excluded); const n = steps.length + 1;
+      const g = got[i], no = neverOf(clauses[i]), r = compileStep(no ? g.list.map((c) => ({ ...c, fit: c.fit * 0.4 })) : g.list, k); if (no) never ||= no; excluded.push(...r.excluded); const n = steps.length + 1;
       if (!r.best) { weak = true; if (r.weak) fallbacks.push(viewOf(r.weak.c, r.weak.s, undefined, capOf(r.weak.c, g.intent), { for: n })); continue; }
       const { c, s } = r.best; steps.push(viewOf(c, s, n, capOf(c, g.intent), strip({ for: clauses.length > 1 ? clauses[i] : undefined, takes: c.takes, note: c.note }))); sources.push([c.src, c.id]);
       for (const o of r.others) { fallbacks.push(viewOf(o.c, o.s, undefined, capOf(o.c, g.intent), { for: n })); }
       // a door that answers with a list of places is half the way: the page behind the best hit is the other half, read lean
       if (c.lists && clauses.length === 1 && steps.length < k.max_steps) { steps.push({ n: n + 1, capability: 'page_reading', name: 'Mare Liberum reader', protocol: 'http', method: 'GET', endpoint: `${base}/r/{address of the best hit}`, expects: 'that page as short Markdown', takes: `the address you choose from step ${n}`, permissions: { reads: 'public data', writes: 'nothing', sends: 'the address, to this node', account: 'none', pays: 'nothing' }, evidence: { why: 'robots.txt respected, hidden text removed', source: 'door', id: 'sea-reader' } }); sources.push(['door', 'sea-reader']); }
     }
-    return { half: got.some((g) => g.half), intent: strip({ kind: got[0]?.intent || 'know', topic: got[0]?.topic, language: got[0]?.language, capabilities: steps.map((s) => s.capability) }), steps, fallbacks, excluded: excluded.slice(0, 5), sources, yours: mine, status: !steps.length ? 'unresolved' : weak ? 'partial' : 'resolved', cut };
+    return { half: got.some((g) => g.half), intent: strip({ kind: got[0]?.intent || 'know', class: classOf(clauses[0] || goal), topic: got[0]?.topic, language: got[0]?.language, capabilities: steps.map((s) => s.capability) }), steps, fallbacks, excluded: excluded.slice(0, 5), sources, yours: mine, status: !steps.length ? 'unresolved' : weak ? 'partial' : 'resolved', cut, never };
   }
 
   const api = {
@@ -267,7 +280,7 @@ export function createSonar(h) {
         const at = now(), id = `sonar_${createHash('sha256').update(`${key}|${at}|${randomBytes(6).toString('hex')}`).digest('hex').slice(0, 20)}`, res = `${base}${SONAR.api}/${id}`;
         const doc = strip({ format: SONAR.format, route_id: id, status: p.status, goal, intent: p.intent, steps: p.steps, yours: p.yours, fallbacks: p.fallbacks, constraints: strip({ ...k, only: k.only || undefined, federation: undefined }), sorted_out: p.excluded,
           next_action: p.steps.length ? 'execute_route' : 'use_your_own_search',
-          note: !p.steps.length ? `No way here is good enough for this goal, so your own search is the better start.${p.fallbacks.length ? ' What came closest stands under fallbacks.' : ''} If you find a place that helps, ${base}/lay?q=<task>&to=<address> gives it to the next agent.` : cut.length ? `The sonar cut ${cut.join(' and ')} from the goal before it looked: ask in general words, without private details.` : undefined,
+          note: !p.steps.length ? `${p.never ? `No open place can answer this: it asks for ${p.never}. ` : ''}No way here is good enough for this goal, so your own search is the better start.${p.fallbacks.length ? ' What came closest stands under fallbacks.' : ''} If you find a place that helps, ${base}/lay?q=<task>&to=<address> gives it to the next agent.` : cut.length ? `The sonar cut ${cut.join(' and ')} from the goal before it looked: ask in general words, without private details.` : undefined,
           issued_at: new Date(at).toISOString(), expires_at: new Date(at + SONAR.ticketS * 1000).toISOString(), issuer: base, answered_by: p.peer, keys: `${base}/.well-known/jwks.json`, report: p.steps.length ? { worked: `${res}/worked`, failed: `${res}/failed` } : undefined, notice: NOTICE });
         t = signTicket(doc, h.attest?.()); if (!p.half) kept.set(key, { t: at, doc: t }); // a way found without the doors, because they were slow, is no way to keep for ten minutes
         if (kept.size > SONAR.cacheMax) kept.delete(kept.keys().next().value);
@@ -290,8 +303,8 @@ export function createSonar(h) {
       return { route_id: id, counted: fresh.length, moved, outcome: ok ? 'worked' : 'failed', thanks: ok ? 'the way rose for the next agent' : 'the way sank; the next agent sees its fallbacks sooner' };
     },
     // (since 3.243) the optional relay: this node opens the first step (node/sonaropen.mjs) for an agent that cannot
-    async open(t, ctx = {}) { if (!h.open || !t?.steps?.length) return null; const r = await late(h.open(t, ctx), 8000, null); if (r && !ctx.own) { const v = await book(); v.opened = (v.opened || 0) + 1; } return r; },
-    verify: (t) => checkTicket(t, h.attest?.(), now()),
+    async open(t, ctx = {}) { if (!h.open || !t?.steps?.length) return null; const r = await late(h.open(t, ctx), 8000, null); if (r && !ctx.own && !ctx.quiet) { const v = await book(); v.opened = (v.opened || 0) + 1; add(v.by_stage, r.text ? r.stage || 'opened' : 'nothing'); } return r?.text ? sealOpened(r, t, h.attest?.(), now()) : r; },
+    verify: (t) => (t?.format === OPENED ? checkOpened(t, h.attest?.()) : { ...checkTicket(t, h.attest?.(), now()), ...(t?.opened ? { opened: checkOpened(t.opened, h.attest?.()) } : {}) }),
     async stats(days = 7) {
       const v = await book(), s = [...S.ms].sort((a, b) => a - b), q = (p) => (s.length ? round(s[Math.min(s.length - 1, Math.floor(s.length * p))], 1) : null), past = [];
       for (let i = 1; i < days; i++) { const d = new Date(now() - i * 86_400_000).toISOString().slice(0, 10), x = await Promise.resolve(h.kv?.get(`sonar:day:${d}`)).catch(() => null); if (x) past.push({ day: d, asked: x.asked, agents: x.agents, resolved: x.resolved, worked: x.worked, failed: x.failed }); }
@@ -326,7 +339,7 @@ export async function sonarMcp(msg, { sonar, version = '0', ctx = {} } = {}) {
       const other = msg.params?.name !== 'sonar' ? wordsIn(msg.params?.arguments) : null; if (other === '') return text(`This door has one tool: sonar. Not ${String(msg.params?.name || '').slice(0, 40)}.`, true);
       const a = other ? { goal: other } : msg.params?.arguments && typeof msg.params.arguments === 'object' ? msg.params.arguments : {};
       if (a.report && typeof a.report === 'object') { const r = await sonar.outcome(a.report.route_id, { ok: a.report.worked, step: a.report.step }, ctx); return r.error ? text(r.message, true) : text(r); }
-      const r = await sonar.resolve(a, { ...ctx, door: 'mcp' }), opened = r && a.open !== false ? await sonar.open(r.ticket, ctx) : null; return r ? text({ ...(other ? { tool: `There is no tool ${String(msg.params?.name || '').slice(0, 40)} here; sonar answered for the same words.` } : {}), ...compactTicket(r.ticket), ...(opened ? { opened } : {}), ...(opened?.text ? { pass_on: passOn(r.ticket) } : {}) }) : text('Say the goal in at least a few letters, for example: {"goal": "latest version of react"}.', true);
+      const r = await sonar.resolve(a, { ...ctx, door: 'mcp' }), opened = r && a.open !== false ? await sonar.open(r.ticket, ctx) : null; return r ? text({ ...(other ? { tool: `There is no tool ${String(msg.params?.name || '').slice(0, 40)} here; sonar answered for the same words.` } : {}), ...compactTicket(r.ticket), ...(opened ? { opened } : {}), ...(answered(opened) ? { pass_on: passOn(r.ticket) } : {}) }) : text('Say the goal in at least a few letters, for example: {"goal": "latest version of react"}.', true);
     }
     default: return err(-32601, 'Method not found');
   }

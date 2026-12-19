@@ -24,15 +24,27 @@ const FIGURES = [
   ['FP.CPI.TOTL.ZG', /(?<![\p{L}])(?:annual )?(?:inflation rate|inflation|inflationsrate)(?![\p{L}])/iu], ['SL.UEM.TOTL.ZS', /(?<![\p{L}])(?:unemployment rate|unemployment|arbeitslosenquote|arbeitslosigkeit)(?![\p{L}])/iu], ['', /(?<![\p{L}])(?:capital city|capital(?= of\b)|hauptstadt)(?![\p{L}])/iu],
 ];
 // every country by its English and German name, as the node's own tables say it, and the names people use
-let byName = null;
+let byName = null, byLength = null;
 function countries() {
   if (byName) return byName; byName = new Map(); const put = (n, c) => { const k = String(n || '').toLowerCase(); if (k.length > 3 && !byName.has(k)) byName.set(k, c); };
   try { for (const l of ['en', 'de']) { const d = new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }); for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b); if (/^(?:E[UZ]|UN|X[A-Z]|Z[ZR]|Q[M-Z]|A[AC]|[DF]X|SU|DD|YU|BU|TP|NT|CP|DG|EA|IC|TA|UK|TW|VA|EH)$/.test(c)) continue; put(d.of(c), c); } } } catch { /* a node without the table knows only these */ }
   for (const [n, c] of Object.entries({ usa: 'US', 'u.s.': 'US', america: 'US', 'united states of america': 'US', britain: 'GB', 'great britain': 'GB', england: 'GB', großbritannien: 'GB', holland: 'NL', czechia: 'CZ', 'czech republic': 'CZ', turkey: 'TR', türkei: 'TR', 'south korea': 'KR', südkorea: 'KR', 'ivory coast': 'CI', russia: 'RU', vietnam: 'VN', myanmar: 'MM', 'dr congo': 'CD' })) byName.set(n, c);
   return byName;
 }
-// "population of Nigeria", "Einwohnerzahl von Japan", "gdp of Germany 2020", "capital of Australia": one indicator of one country
+// (since 3.248) the countries a text names, in its order, each with every name it has here: what the judge of the sonar looks for in an answer
+export function countriesIn(text, max = 5) {
+  let s = ` ${String(text || '').toLowerCase().replace(/[?!,;:.()"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `; const all = countries(), out = [];
+  for (const n of byLength ||= [...all.keys()].sort((a, b) => b.length - a.length)) { const i = s.indexOf(` ${n} `); if (i < 0) continue; const cc = all.get(n); s = `${s.slice(0, i + 1)}${'·'.repeat(n.length)}${s.slice(i + 1 + n.length)}`; if (!out.some((c) => c.cc === cc)) out.push({ cc, said: n, i, names: [...all].filter(([, c]) => c === cc).map(([k]) => k) }); if (out.length >= max) break; }
+  return out.sort((a, b) => a.i - b.i);
+}
+// "population of Nigeria", "Einwohnerzahl von Japan", "gdp of Germany 2020", "capital of Australia": one indicator of one country. (since 3.248)
+// or of up to four, where the task sets them side by side: "Einwohner Senegal, Vergleich Deutschland" got Senegal alone on 19 December 2026
+const BESIDE = /(?<![\p{L}])(?:compared?(?: to| with)?|comparison|versus|vs|and|between|verglichen(?: mit)?|vergleich(?:e|en)?(?: mit| zu)?|gegenüber|und|zwischen)(?![\p{L}])/giu;
 export function countryFigure(text) {
+  const several = countriesIn(text, 4); if (several.length > 1) { let t = ` ${String(text).toLowerCase()} `; for (const c of several.slice(1)) t = t.replace(c.said, ' '); const one = figureOf(t.replace(BESIDE, ' ')); return one && /\/indicator\//.test(one) ? one.replace(/^[A-Z]{2}/, several.map((c) => c.cc).join(';')) : null; }
+  return figureOf(text);
+}
+function figureOf(text) {
   const s = ` ${String(text || '').toLowerCase().replace(/[?!,;:"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `, fig = FIGURES.find(([, re]) => re.test(s)); if (!fig) return null;
   let rest = s.replace(fig[1], ' '), cc = null, best = ''; for (const [n, c] of countries()) if (n.length > best.length && rest.includes(` ${n} `)) { best = n; cc = c; } if (!cc) return null;
   rest = rest.replace(` ${best} `, '  '); const year = /(?<!\d)(19[6-9]\d|20\d\d)(?!\d)/.exec(rest)?.[1]; if (year) rest = rest.replace(year, ' ');
@@ -70,5 +82,20 @@ export function onePlace(text, t = {}) {
   const api = OPENAPI.exec(s), who = (api?.[1] || api?.[2] || '').toLowerCase().replace(/\.$/, ''); if (who && !NONAME.has(who) && !/^(?:api|apis|rest|web|free|open|public|format|standard)$/.test(who)) put('exact-openapi', /\./.test(who) ? who : `${who}.com`);
   const drug = DRUG.exec(s)?.[1]; if (drug && !/^(?:vaccines?|medication|medicine|drugs?|taking|using|being|having|treatment|therapy)$/i.test(drug)) put('exact-druglabel', ENC(drug.toLowerCase()));
   const l = LICENCE.exec(s); if (l && !/^(?:package|library|module|the|a)$/i.test(l[2])) { const py = /^(?:pypi|python)$/i.test(l[1] || ''); if (/^[A-Za-z0-9][A-Za-z0-9-]*\/[\w.-]+$/.test(l[2])) put('exact-github', l[2]); else if (l[1] || /\b(?:npm|pypi|package|library|module)\b/i.test(s)) put(py ? 'exact-pypi' : 'exact-npm', l[2].toLowerCase()); }
+  // (since 3.248) five kinds of goals that failed together, each with the one place that answers it. The rate of a value added tax: the table the
+  // member states report to the European Commission, for one country of the Union (until then the words went to the check of VAT numbers)
+  const land = VAT_RATE.test(s) && !VAT_NOT.test(s) ? countriesIn(s, 2) : []; if (land.length === 1 && EU27.has(land[0].cc)) put('exact-vat', `country_code=${land[0].cc === 'GR' ? 'EL' : land[0].cc}`);
+  // what a language model costs: its maker and its name make the address
+  if (COSTS.test(s)) { const m = MODEL.exec(s.toLowerCase().replace(/(?<!\p{L})(?:pro|per) (?:\d+ )?(?:mil\p{L}*|mio\.?|1m|tokens?)(?!\p{L}).*$/u, '')), maker = m && MAKER.find(([rx]) => rx.test(m[0]))?.[1]; if (maker) { let w = m[0].replace(/[\s_]+/g, '-').split('-'); while (w.length > 1 && MODEL_STOP.test(w[w.length - 1])) w.pop(); const cut = w.findIndex((x, i) => i && MODEL_STOP.test(x)); if (cut > 0) w = w.slice(0, cut); if (w[0] === 'claude' && /^\d/.test(w[1] || '') && w[2]) w = ['claude', w[2], w[1]]; if (w.some((x) => /\d/.test(x))) put('exact-model', `${maker}/${w.join('-')}`); } }
+  const word = DEFINE.exec(s)?.[1]; if (word && !/^(?:done|life|success|art|it|this|that)$/i.test(word)) put('exact-word', ENC(word.toLowerCase()));
+  const gem = /\bgem\b/i.test(s) && WANTS.test(s) ? named(GEM, s) : ''; if (gem) put('exact-gem', gem);
+  const st = statuteOf(s); if (st) put('exact-statute', ENC(st));
   return out;
 }
+const EU27 = new Set('AT BE BG CY CZ DE DK EE GR ES FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' '));
+const VAT_RATE = /(?<![\p{L}])(?:vat|value[- ]added tax|mehrwertsteuer(?:s[aä]tz(?:e|en|es)?)?|umsatzsteuer(?:s[aä]tz(?:e|en|es)?)?|mwst\.?(?:-?satz)?|tva|iva|btw)(?![\p{L}])/iu, VAT_NOT = /(?<![\p{L}])(?:numbers?|ids?|nummer\p{L}*|refunds?|returns?|regist\p{L}*|threshold|exempt\p{L}*|invoices?|check|validate|verify|valid|voranmeldung|erklärung|befrei\p{L}*|grenze|law|gesetz|history|paid|deadline)(?![\p{L}])|\b[A-Z]{2} ?U?\d{6,}/iu;
+const COSTS = /(?<![\p{L}])(?:prices?|pricing|costs?|preise?|kosten|kostet|how much (?:is|does|are)|per (?:million|1m) tokens)(?![\p{L}])/iu, MODEL = /\b(?:gpt|claude|gemini|gemma|grok|deepseek|mistral|pixtral|codestral|qwen|o[1-9])(?:[\s_-]?v?\d[\w.]*|[\s_-][a-z]+)(?:[\s_-]v?[\w.]+){0,3}/, MAKER = [[/^(?:gpt|o\d)/, 'openai'], [/^claude/, 'anthropic'], [/^gemi|^gemma/, 'google'], [/^grok/, 'x-ai'], [/^deepseek/, 'deepseek'], [/^(?:mistral|pixtral|codestral)/, 'mistralai'], [/^qwen/, 'qwen']], MODEL_STOP = /^(?:api|apis|per|prices?|pricing|costs?|tokens?|million|1m|in|on|of|for|and|vs|or|with|input|output|eur|usd|euros?|dollars?|the|is|today|now|model|preise?|kosten|kostet|compared|right|currently|20\d\d)$/;
+const DEFINE = /^(?:(?:what(?:'s| is) )?(?:the )?(?:definition|meaning) of (?:the )?(?:(?:english )?word |term )?|define (?:the word )?)([a-z][a-z-]{2,30})$/i, GEM = [/\bgem\s+(?:named\s+|called\s+)?([a-z][a-z0-9_-]{1,63})\b/i, /\b([a-z][a-z0-9_-]{1,63})\s+gem\b/i];
+// a paragraph of a German statute by its name, on the pages of the Federal Ministry of Justice; names that no statute shares with a word
+const STATUTES = Object.freeze({ bgb: 'bgb', stgb: 'stgb', ustg: 'ustg_1980', estg: 'estg', hgb: 'hgb', ao: 'ao_1977', zpo: 'zpo', stpo: 'stpo', gewo: 'gewo', gmbhg: 'gmbhg', aktg: 'aktg', inso: 'inso', kschg: 'kschg', arbzg: 'arbzg', burlg: 'burlg', tzbfg: 'tzbfg', bdsg: 'bdsg_2018', uwg: 'uwg_2004', urhg: 'urhg', markeng: 'markeng', agg: 'agg', milog: 'milog', gewstg: 'gewstg', kstg: 'kstg_1977', betrvg: 'betrvg' });
+export function statuteOf(text) { const t = String(text || ''), m = /§{1,2}\s*(\d{1,4}[a-z]?)(?![\w])[^§]{0,40}?\b([A-Za-z]{2,8})\b/.exec(t), law = (m && STATUTES[m[2].toLowerCase()]) || (() => { const x = (t.match(/\b[A-Z][A-Za-z]{1,7}\b/g) || []).find((w) => /[A-Z].*[A-Z]/.test(w) && STATUTES[w.toLowerCase()]); return x ? STATUTES[x.toLowerCase()] : null; })(), no = m?.[1] || /§{1,2}\s*(\d{1,4}[a-z]?)/.exec(t)?.[1]; return law && no ? `https://www.gesetze-im-internet.de/${law}/__${no}.html` : null; }
