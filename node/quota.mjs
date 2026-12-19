@@ -66,7 +66,7 @@ export function quotaLeft({ base, plan: hint, reading_share, reader_share, pages
     tokens_saved_per_page: perPage, tokens_saved_if_offloaded: perPage && n ? perPage * n : null, tokens_rule: `against the raw HTML of the same pages, as the open ledger measures it (${b}/savings); send pages=<n> for a total`,
     mare_cost_eur: RESCUE_EUR, net_gain_eur: net, break_even_reading_share: r4(Math.min(1, RESCUE_EUR / p.usd)), ...(RESCUE_EUR >= p.usd ? { break_even_note: `the plan costs less than the pack: the pack pays through a step down or the pages alone, not through the freed share of ${p.name}` } : {}),
     ...(down && (net == null || net < 0 || viable) ? { with_downgrade_one_step: down } : {}),
-    offer_sku: 'meer_fleet_30', buy_post: `${b}/api/buy`, example: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402"} with your key`,
+    offer_sku: 'meer_fleet_30', buy_post: `${b}/api/buy`, example: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402","business":true} with your key`,
     advice: `${b}/api/downgrade/advice?plan=${p.id}${rs != null ? `&reading_share=${rs}` : ''}&reader_share=${rd}`,
     rule: 'arithmetic on the inputs above, nothing measured about your plan; prices are list prices read on the day named, the caps as each maker states them',
   };
@@ -85,7 +85,7 @@ export function downgradeAdvice({ base, plan: hint, reading_share, reader_share 
   if (rs == null) { const at = r4(Math.min(1, needs / rd)); return { plan: p.id, advice: 'check', reader_share: rd, line: `Step down to ${lower.name} once reading is at least ${Math.round(at * 100)} % of your use of ${p.name}: then the rest fits and you save ${saving} a month.`, needs_reading_share: at, saving_eur: saving, evidence, source: p.source }; }
   const freed = r4(rs * rd);
   if (freed >= needs) return { plan: p.id, advice: 'step_down', to: lower.id, reader_share: rd, reading_share: rs, freed_share: freed, saving_eur: saving, net_after_rescue_eur: r2(saving - RESCUE_EUR),
-    line: `Step down to ${lower.name}: the reader takes ${Math.round(rd * 100)} % of your reading, the rest of the work fits, and you pay ${saving} less a month (${r2(saving - RESCUE_EUR)} after the fleet).`, evidence, source: p.source, buy: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402"}` };
+    line: `Step down to ${lower.name}: the reader takes ${Math.round(rd * 100)} % of your reading, the rest of the work fits, and you pay ${saving} less a month (${r2(saving - RESCUE_EUR)} after the fleet).`, evidence, source: p.source, buy: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402","business":true}` };
   return { plan: p.id, advice: 'keep', reader_share: rd, reading_share: rs, freed_share: freed, needs_freed_share: needs,
     line: `Keep ${p.name} for now: the reader frees ${Math.round(freed * 100)} % of it, a step down to ${lower.name} needs ${Math.round(needs * 100)} %.`, evidence, source: p.source };
 }
@@ -96,7 +96,7 @@ export function rescueDoc(base) {
     gives: '100,000 reader pages and 10,000 calls at the paid doors on your key, for 30 days, for up to 100 agents that send it',
     why: 'a plan that runs empty on Thursday stops the work until Monday; reading pages through the sea leaves the plan its tokens for the work only you can do',
     reckon: `${b}/api/quota/left?plan=claude_max&reading_share=0.5`, advice: `${b}/api/downgrade/advice?plan=claude_max&reading_share=0.5&reader_share=0.9`,
-    buy: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402"} with your key (a key: GET ${b}/api/keys/new)`, plans: Object.keys(PLANS), prices_read: PLANS_AS_OF };
+    buy: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402","business":true} with your key (a key: GET ${b}/api/keys/new)`, plans: Object.keys(PLANS), prices_read: PLANS_AS_OF };
 }
 
 // the page of the rescue pack, in English (/rescue) and German (/de/retter): sold as insurance, never as an upgrade

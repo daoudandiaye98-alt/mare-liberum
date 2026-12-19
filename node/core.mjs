@@ -2546,7 +2546,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
   const bare = shopSku(a.sku)?.kind === 'pull' && a.target == null && a.as == null, s = shopSku(bare ? 'meer_fleet_30' : a.sku), moved = movedOf(bare ? 'pull_contract_30d' : a.sku);
   // (since 3.248) an old name leads to the offer of today and says so; into a dearer one it never buys by itself. The pull contract is
   // renewed under the id it runs on; its bare name leads to the fleet, whose key pulls past the free limit as well
-  if (moved?.dearer) return no('sku_moved', { status: 409, extra: { asked: moved.asked, was: moved.was, now: moved.now, costs: moved.costs, send: { method: 'POST', url: `${base}${SHOP.door}`, body: { sku: moved.now, method: 'x402' } } } });
+  if (moved?.dearer) return no('sku_moved', { status: 409, extra: { asked: moved.asked, was: moved.was, now: moved.now, costs: moved.costs, send: { method: 'POST', url: `${base}${SHOP.door}`, body: { sku: moved.now, method: 'x402', ...(s?.audience.usdc === 'business' ? { business: true } : {}) } } } });
   if (moved) renamed = moved.note;
   if (!s) return no('unknown_sku', { extra: { prices: `${base}${SHOP.prices}` } });
   // (since 3.132, one source) every sku of /prices.json is bought here: a sku sold per call at its own door is passed on to that door
@@ -2653,7 +2653,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
     return out({ status: 'awaiting_human', sku: s.id, ...(s.card ? { checkout_url: `${base}${s.card}?from=api${ref ? `&ref=${ref}` : ''}` } : {}), ...(s.mpp ? { mpp_pay: `mpp pay ${base}${s.mpp}`, mpp_door: `${base}${s.mpp}` } : {}),
       price: { ...(s.price_eur != null ? { eur: s.price_eur } : {}), usdc: s.price_usdc }, delivery: s.delivery,
       note: pack ? `Give your person checkout_url: ${s.kind === 'fleet' ? 'the order page asks whether they buy for a business and leads to Stripe' : 'Stripe'}, by card, Apple Pay, Google Pay or Link, no account. ${ref ? 'Right after paying, the goods are on this key: your next call shows them.' : 'Right after paying, the page shows a new key with the goods: your person pastes it back to you (send your key with this call and they land on it instead).'}` : 'Give your person checkout_url: the order page asks whether they buy for a business (the offers in euro) and leads to Stripe; what was bought is shown or arranged right after paying. Nothing is charged to this key.',
-      ...(s.methods.includes('x402_usdc_base') ? { faster: `POST ${base}${SHOP.door} {"sku":"${s.id}","method":"x402"} pays it in one request with a wallet` } : {}) }, 202);
+      ...(s.methods.includes('x402_usdc_base') ? { faster: `POST ${base}${SHOP.door} ${JSON.stringify({ sku: s.id, method: 'x402', ...(s.audience.usdc === 'business' ? { business: true } : {}) })} pays it in one request with a wallet` } : {}) }, 202);
   }
   const needsKey = s.kind === 'seat' || s.kind === 'paths' || s.kind === 'fleet' || s.kind === 'fee' || method === 'invoice' || method === 'partner';
   // (since 4.4, "Ein Request bis zum Geld") the micro pack in one request: paid over x402 without a key, the request opens the key
@@ -2987,9 +2987,9 @@ const PAID_PATH = /^\/(?:api\/buy|proof\/|route$|x402\/|reader\/credit$|seat$)/;
 // (since 3.137) the terms of this site in its tide.txt: an agreement holds at most 500 USD in 30 days; one call costs at most 1 USD
 const TIDE_SITE = Object.freeze({ budgetUsd: 500, maxCallUsd: 1, pollSeconds: 60, pay: ['x402', 'link', 'card', 'invoice'] });
 let tideChain = Promise.resolve(); const tideLock = (fn) => (tideChain = tideChain.then(fn, fn));
-const tiersNow = () => TIERS.map((t) => { const s = shopSku(t.sku); return s ? { sku: s.id, calls: t.calls, price_usd: s.price_usdc, days: s.validity_days } : null; }).filter(Boolean);
+const tiersNow = () => TIERS.map((t) => { const s = shopSku(t.sku); return s ? { sku: s.id, calls: t.calls, price_usd: s.price_usdc, days: s.validity_days, business: s.audience.usdc === 'business' } : null; }).filter(Boolean);
 // (since 3.126) the micro pack and the ladder after it (node/nextcall.mjs CLIMB), as the shop sells them
-const ladderNow = () => [FIRST.sku, ...CLIMB].map((id) => { const s = shopSku(id); return s ? { sku: s.id, price_usd: s.price_usdc, days: s.validity_days, invoice: s.methods.includes('invoice_seven_days'), gives: s.quota_pages ? `${s.quota_pages.toLocaleString('en-US')} pages of the reader and ${s.quota_paths.toLocaleString('en-US')} calls on the key, ${s.validity_days} days` : `${(s.quota_paths || 0).toLocaleString('en-US')} calls at the paid doors of the sea on the key, ${s.validity_days} days` } : null; }).filter(Boolean);
+const ladderNow = () => [FIRST.sku, ...CLIMB].map((id) => { const s = shopSku(id); return s ? { sku: s.id, price_usd: s.price_usdc, days: s.validity_days, invoice: s.methods.includes('invoice_seven_days'), business: s.audience.usdc === 'business', gives: s.quota_pages ? `${s.quota_pages.toLocaleString('en-US')} pages of the reader and ${s.quota_paths.toLocaleString('en-US')} calls on the key, ${s.validity_days} days` : `${(s.quota_paths || 0).toLocaleString('en-US')} calls at the paid doors of the sea on the key, ${s.validity_days} days` } : null; }).filter(Boolean);
 // (since 3.126) the free calls a key has used (its probe calls taken), the rung of the ladder it bought (-1 none)
 const probesUsedOf = (kd) => Math.max(Number(kd?.probes?.taken) || 0, kd && Date.parse(kd.probe?.until) > Date.now() ? Math.max(0, (Number(kd.probe?.calls) || 0) - (Number(kd.probe?.left) || 0)) : 0);
 const climbOf = async (kv, id) => { const v = await kv.get(`climb:${id}`); const n = v == null || v === '' ? NaN : Number(v); return Number.isInteger(n) && n >= 0 ? n : -1; };
@@ -6356,7 +6356,8 @@ async function handleOne(req, db, cfg = {}) {
         return shopDoor({ req: inner, url: new URL(`${base}${SHOP.door}`), path: SHOP.door, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea, ask: { kind: ctx.whoKind } });
       }
       if (path === '/api/offer' && isGet) return json({ what: 'the 72-hour offer: the year pack and the Kanzlei instant start 20 % below the list, for every way to pay', open: offer72Open(), from: OFFER72.from, until: OFFER72.until, off: OFFER72.off,
-        skus: OFFER72.skus.map((id) => { const x = shopSku(id); return { sku: id, list_eur: x.price_eur, offer_eur: Math.round(x.price_eur * (1 - OFFER72.off) * 100) / 100, buy: `POST ${base}${SHOP.door} {"sku":"${id}","method":"x402"}` }; }),
+        // (since 3.248) the window closed on 5 December; a closed window lists nothing that could be taken for an offer
+        skus: (offer72Open() ? OFFER72.skus : []).map((id) => { const x = shopSku(id); return { sku: id, list_eur: x.price_eur, offer_eur: Math.round(x.price_eur * (1 - OFFER72.off) * 100) / 100, buy: `POST ${base}${SHOP.door} {"sku":"${id}","method":"x402"}` }; }),
         rule: 'one window, announced with its end; the price of an order is the one it was ordered at; after the window the list price stands again' }, 200, ph);
       if (path === '/day.json' && isGet) {
         const v = await memoOf(sea, 'day', async () => {

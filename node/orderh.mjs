@@ -175,7 +175,7 @@ export const HEAVY = Object.freeze({ monthPages: 50_000 });
 export function nextByUse(base, id, monthPages, skuOf, door = '/api/buy') {
   if (!(monthPages >= HEAVY.monthPages) || id === 'meer_fleet_365') return null;
   const y = skuOf('meer_fleet_365'); if (!y) return null; const b = String(base || '').replace(/\/+$/, ''), price = offer72Price(y.id, y.price_eur);
-  return { sku: y.id, name: y.name, price_eur: price, ...(price !== y.price_eur ? { price_before_eur: y.price_eur, offer_until: OFFER72.until } : {}), price_usdc: price, buy: `POST ${b}${door} {"sku":"${y.id}","method":"x402"}`,
+  return { sku: y.id, name: y.name, price_eur: price, ...(price !== y.price_eur ? { price_before_eur: y.price_eur, offer_until: OFFER72.until } : {}), price_usdc: price, buy: `POST ${b}${door} {"sku":"${y.id}","method":"x402","business":true}`,
     because: `this key read ${Math.round(monthPages).toLocaleString('en-US')} pages this month: the fleet for a year carries ${y.quota_pages.toLocaleString('en-US')} pages for twelve months, about ${Math.round(price / 12)} EUR a month` };
 }
 

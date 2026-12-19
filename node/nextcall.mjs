@@ -62,12 +62,14 @@ export function topicOf(url, path) {
 // the call names the invoice first: "method":"invoice","business":true answers 201 at once without card or wallet, due in
 // dueDays; the same call over x402 follows as or_x402, so an agent never has to guess how it buys without a wallet
 export const DUE_DAYS = 7;
+const BUSINESS_IS = 'true says that you buy for a business; a person takes the small credit';
 const tierCall = (b, t, keyed, dueDays = DUE_DAYS) => {
   const headers = { 'content-type': 'application/json', authorization: keyed ? 'Bearer <your key>' : 'Bearer <a key: GET /api/keys/new>' };
   // (since 4.4) x402 first; the invoice is for a business and stands second (or_invoice), never first to an agent
   return {
     method: 'POST', url: via(`${b}/api/buy`, 'next'), headers,
-    body: { sku: t.sku, method: 'x402' }, price_usd: t.price_usd, expect_status: 201,
+    // (since 3.248) an offer for a business says so in its ready call: without it the door answers 400 business_required
+    body: { sku: t.sku, method: 'x402', ...(t.business ? { business: true } : {}) }, ...(t.business ? { business: BUSINESS_IS } : {}), price_usd: t.price_usd, expect_status: 201,
     pays_with: 'x402, USDC on Base: the first answer is 402 with the terms, an x402 client pays them and sends the call again',
     gives: `${t.calls.toLocaleString('en-US')} calls at the paid doors of the sea (route, read, check, deal, pack) on the key, ${t.days} days`,
     or_invoice: { method: 'POST', url: via(`${b}/api/buy`, 'next'), headers, body: { sku: t.sku, method: 'invoice', business: true }, expect_status: 201, pays_with: `invoice for a business ("business": true): 201 at once with the goods on the key, ${dueDays} days to pay` },
@@ -79,7 +81,7 @@ const buyX402 = (b, x, keyed = true) => {
   // (since 4.4) the micro pack needs no key beforehand: bought without one, the answer opens it and names it once
   const headers = keyed ? { 'content-type': 'application/json', authorization: 'Bearer <your key>' } : { 'content-type': 'application/json' };
   return {
-    method: 'POST', url: via(`${b}/api/buy`, 'next'), headers, body: { sku: x.sku, method: 'x402' }, price_usd: x.price_usd, expect_status: 201,
+    method: 'POST', url: via(`${b}/api/buy`, 'next'), headers, body: { sku: x.sku, method: 'x402', ...(x.business ? { business: true } : {}) }, ...(x.business ? { business: BUSINESS_IS } : {}), price_usd: x.price_usd, expect_status: 201,
     pays_with: `x402, USDC on Base: the first answer is 402 with the terms of exactly ${x.price_usd} USDC, an x402 client pays them and sends the call again${x.invoice ? '' : '; no business data, no invoice'}`,
     gives: x.gives,
     ...(x.invoice ? { or_invoice: { method: 'POST', url: via(`${b}/api/buy`, 'next'), headers, body: { sku: x.sku, method: 'invoice', business: true }, expect_status: 201, pays_with: 'invoice, no card, no wallet: 201 at once, 7 days to pay (a business)' } } : {}),

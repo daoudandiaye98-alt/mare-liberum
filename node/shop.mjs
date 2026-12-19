@@ -523,7 +523,7 @@ export const NEXT_BEST = Object.freeze({ [FIRST.sku]: MICRO.sku, [MICRO.sku]: 'm
   domain_proof_1: 'meer_website', owner_check: 'owner_plus_report_39', ai_visibility_report: 'owner_plus_report_39', owner_plus_report_39: 'meer_website', team_harbour_dev: 'meer_fleet_30', team_harbour_agency: 'meer_fleet_30' });
 export function nextBestOf(base, id) {
   const n = skuOf(NEXT_BEST[id] || LADDER[0]); if (!n) return null; const b = String(base || '').replace(/\/+$/, '');
-  return { sku: n.id, name: n.name, price_eur: n.price_eur, price_usdc: n.price_usdc, buy: `POST ${b}${SHOP.door} {"sku":"${n.id}","method":"${n.methods.includes('x402_usdc_base') ? 'x402' : 'card'}"}` };
+  return { sku: n.id, name: n.name, price_eur: n.price_eur, price_usdc: n.price_usdc, buy: `POST ${b}${SHOP.door} {"sku":"${n.id}","method":"${n.methods.includes('x402_usdc_base') ? 'x402' : 'card'}"${n.methods.includes('x402_usdc_base') && n.audience.usdc === 'business' ? ',"business":true' : ''}}` };
 }
 export function nextSkuOf(plan) {
   const m = /^credit:([a-z0-9_]+)$/.exec(String(plan || ''));
