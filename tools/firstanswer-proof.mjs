@@ -299,7 +299,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an umlaut at the start of a word not seen (übergabe)', 'node/route.mjs', 'const HANDOFF = /(?<![\\p{L}\\p{N}])(?:', 'const HANDOFF = /\\b(?:'],
     ['a size in the task not taken for a purchase', 'node/route.mjs', "  if (BUY_SPEC.test(low) && !t?.cur2) out.push({ id: 'sea-decide', score: 15 });\n", ''],
     ['a|b read as one door', 'node/firstset.mjs', "String(want).split('|').includes(got)", 'got === want'],
-    ['no exact doors', 'node/route.mjs', "  for (const x of exactOf(t)) { const d = T.exact.get(x.id) || T.byId.get(x.id); if (d) add(cand, x.value ? { ...d, fixed: x.value } : d, x.score, 'exact'); }\n", ''],
+    ['no exact doors', 'node/route.mjs', "  for (const x of exactly) { const d = T.exact.get(x.id) || T.byId.get(x.id); if (d) add(cand, x.value ? { ...d, fixed: x.value } : d, x.score, 'exact'); }\n", ''],
     ['Python not told apart', 'node/route.mjs', 'if ((PYTHONISH.test(low) || PY_KNOWN.has(pkg.toLowerCase())) && PYPI_NAME.test(pkg))', 'if (false && PYPI_NAME.test(pkg))'],
     ['a word of the language taken for a package', 'node/route.mjs', "if (pkg && !NOT_PKG.has(pkg.toLowerCase()) && !eol?.product) {", 'if (pkg) {'],
     ['the value of an exact door encoded (owner/repo loses its slash)', 'node/route.mjs', "const enc = d.by === 'raw' ? v :", "const enc = d.by === 'raw' ? encodeURIComponent(v) :"],

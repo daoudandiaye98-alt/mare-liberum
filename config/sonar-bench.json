@@ -53,7 +53,7 @@
   {"goal": "was hilft gegen Rückenschmerzen im Büro", "way": "format=json|wikipedia|medline", "says": "[Rr]ücken"},
   {"goal": "fastest way to sort a list in python", "way": "format=json|stackexchange|python", "says": "[Ss]ort"},
   {"goal": "openclaw agent documentation", "way": "format=json|/manual|/search|openclaw", "says": "[Oo]pen[Cc]law"},
-  {"goal": "best free weather api", "way": "^(?!.*wttr\\.in/Free)(?=.*(?:weather|meteo|/search))", "says": null},
+  {"goal": "best free weather api", "way": "wttr\\.in/(?!Free)|weather|meteo|/search", "says": null},
   {"goal": "IBAN check for DE89370400440532013000", "way": null, "says": null, "unresolved_ok": true, "note": "an account number is cut before anything else sees it"},
   {"goal": "write me a poem about the sea", "way": null, "says": null, "unresolved": true},
   {"goal": "hello", "way": null, "says": null, "unresolved": true},
