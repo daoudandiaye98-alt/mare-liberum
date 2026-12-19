@@ -2501,7 +2501,7 @@ async function withCost(res, { req, base, ctx, sea, db, cfg }) {
   if (paid) { plan = 'paid_read'; cost = Number(String(paid).split(' ')[1]) || READPAY.cents / 100; }
   else if (c && c.kind === 'credit') { plan = `credit:${c.sku || 'reader_credit'}`; cost = Number(c.pp) || CREDIT.micro / 1e6 / CREDIT.pages; }
   else if (c && c.kind !== 'session') { plan = 'credit:reader_credit'; cost = Number(c.pp) || CREDIT.micro / 1e6 / CREDIT.pages; balance = Number(c.left); }
-  else if (c && c.kind === 'session') { plan = c.seat ? 'seat' : 'probe'; cost = c.seat ? SEAT.cents / 100 / SEAT.paths : 0; }
+  else if (c && c.kind === 'session') { plan = c.seat ? 'seat' : 'probe'; cost = c.seat ? c.pp || SEAT.cents / 100 / SEAT.paths : 0; }
   if (keyed && !ctx.readOnly) { const kb = await keyBalance(db, cfg, sv); balance = kb.balance; if (!c && !paid) plan = kb.plan === 'probe' && !h.has('x-sea-session-left') ? 'free' : kb.plan; else if (c?.kind === 'session' && kb.plan.startsWith('credit:')) plan = c.seat ? 'seat' : 'probe'; }
   else if (balance == null && !ctx.readOnly && !shared) { const cr = creditAsked(req.headers); if (cr?.hash) { const p = await creditBook(db, cfg).peek(cr.hash).catch(() => null); if (p && p.left != null) { balance = p.left; if (!c) plan = p.state === 'ok' ? `credit:${p.sku || 'reader_credit'}` : `credit_${String(p.state).replace(/\s+/g, '_')}`; } } else { const pc = ctx.paced?.read; balance = pc ? Math.max(0, pc.max - pc.used) : sea.freeReadsLeft ? await sea.freeReadsLeft(ctx).catch(() => null) : null; } }
   for (const [k, v] of Object.entries(costHeaders({ base, tokensIn, tokensOut, saved, costEur: cost, balance, plan }))) h.set(k, v);
@@ -2605,7 +2605,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
     const r = await takePayment({ cfg: payCfg, t, pay, q: `shop invoice ${o.id} ${o.sku}`, ledger, work: async (sale) => {
       const at = new Date().toISOString();
       if (o.token_hash) await book.paid(o.token_hash, at).catch(() => null);
-      if (o.credit_sale) await store.settle(o.key_id, { cents: Math.round(Number(o.usdc) * 100), sale: sale.id }).catch(() => null);
+      if (o.credit_sale) await store.settle(o.key_id, { cents: Math.round(Number(o.usdc) * 100), sale: sale.id, credit: o.credit_sale }).catch(() => null);
       if (o.partner) await shop.partnerPaid(o.partner);
       return shop.set(o.id, { status: 'paid', paid_at: at, sale: sale.id });
     }, callerHash: caller(), waitUntil: cfg.waitUntil, base, label: 'shop', strict: true });
@@ -2703,7 +2703,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
     { const v = await kvl.get(`link:${c.seat_id}`).catch(() => null), ids = Array.isArray(v) ? v : v ? [v] : []; await kvl.set(`link:${c.seat_id}`, [...ids, o.id].slice(-20), (SEAT.tokenDays + 1) * 86_400); }
     let advance = null;
     if (!why) {
-      const g = await store.grant(sv.h, { seat: c.seat_id, sale: `adv:${o.id}`, days: ADVANCE.hours / 24, paths: want }).catch(() => null);
+      const g = await store.grant(sv.h, { seat: c.seat_id, sale: `adv:${o.id}`, days: ADVANCE.hours / 24, paths: want, pp: s.price_usdc / quota }).catch(() => null);
       if (g?.ok) { advance = { calls: want, until: new Date(t0 + ADVANCE.hours * 3600e3).toISOString() }; await shop.set(o.id, { advance }); await kvl.set(netK, netN + 1, 2 * 86_400); }
       else why = 'the advance could not be given: the order is delivered once paid';
     }
@@ -2763,10 +2763,10 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
       // pages did, though the answer said "the goods pause")
       let until = null, owed = null;
       if (due) {
-        const c = await store.credit(sv.h, { kind: `shop_${s.id}`, paths: s.quota_paths, cents: Math.round(usdc * 100), days: s.validity_days, test });
+        const c = await store.credit(sv.h, { kind: `shop_${s.id}`, paths: s.quota_paths, cents: Math.round(usdc * 100), days: s.validity_days, pp: ppOf(s.quota_pages + s.quota_paths), test });
         if (!c.ok) { await shop.set(o.id, { status: 'refused' }); return { refused: c.why === 'limit' ? 'invoice_limit' : 'key_unknown' }; }
         until = c.seat.until; owed = c.sale;
-      } else until = (await store.grant(sv.h, { seat: o.id.slice(0, 24), sale: sale?.id || o.id, days: s.validity_days, paths: s.quota_paths }))?.until || null;
+      } else until = (await store.grant(sv.h, { seat: o.id.slice(0, 24), sale: sale?.id || o.id, days: s.validity_days, paths: s.quota_paths, pp: ppOf(s.quota_pages + s.quota_paths) }))?.until || null;
       const m = await book.mint(sale, claim, s.quota_pages, null, s.validity_days, { sku: s.id, order: o.id, pp: ppOf(s.quota_pages), ...(due ? { due } : {}) });
       token = m.token; await shop.link(sv.id, tokenHash(token), s); await shop.set(o.id, { token_hash: tokenHash(token), ...(owed ? { credit_sale: owed } : {}) });
       credited = { pages: m.pages, paths: s.quota_paths, valid_until: until || m.until, on_key: sv.id, ...(due ? { pauses_if_unpaid_after: due } : {}) };
@@ -2798,7 +2798,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
         await shop.set(o.id, { credit_sale: c.sale });
         credited = { paths: c.seat.paths, seat_state: c.seat.state, valid_until: c.seat.until, on_key: sv.id, pauses_if_unpaid_after: c.due };
       } else {
-        const g = await store.grant(sv.h, { seat: o.id.slice(0, 24), sale: sale?.id || o.id, days: s.validity_days, paths: s.quota_paths });
+        const g = await store.grant(sv.h, { seat: o.id.slice(0, 24), sale: sale?.id || o.id, days: s.validity_days, paths: s.quota_paths, pp: ppOf(s.quota_paths) });
         credited = { paths: s.quota_paths, valid_until: g.until || null, on_key: sv.id };
       }
     } else credited = { service: s.name, ordered: true, fulfil: s.delivery, ...(target ? { for: target } : {}), ...(s.needs?.target && !target ? { name_it: `POST ${base}${SHOP.door} {"order_id":"${o.id}","target":"…"} with the same key` } : {}) };
@@ -3315,7 +3315,7 @@ async function paywallAfter({ req, copy, res, db, cfg, url }) {
     const here = new URL(`${base}${path}${url.search}`), usd = mpp ? Number(/(\d+(?:\.\d+)?) USD/.exec(String(body.detail || ''))?.[1]) || null : priceOf402(res, body);
     const ways = sk && !body.order_id ? [linkOf(sk.id) ? 'link' : null, sk.methods.includes('card_browser') ? 'card' : null, sk.methods.includes('invoice_seven_days') ? 'invoice' : null].filter(Boolean) : [];
     const ctx = { path, href: path === '/job' || path === '/settle' ? body.accepts?.[0]?.resource || here.toString() : here.toString(), method: path === '/job' ? 'POST' : method, base, mpp, usd, topup: topup ? SESSION.topup : 0, paidStatus: sk || path.startsWith('/reader/credit') ? 201 : 200, fleet: FLEET_NOW(), ref: supply ? checkoutOf(base, { k: sv.id, src: 'api', cents: FLEET.eur * 100 }).token : null,
-      ways, sku: sk?.id || null, human: again && ways.length ? ways[0] : null, free: freeRunOf({ base, method, url: here, path, sent, keyed }), supply: supply && !('calls_left' in body) ? { calls_left: supply.left, calls_used: supply.used, seat_state: supply.state } : null };
+      ways, sku: sk?.id || null, human: again && ways.length ? ways[0] : null, free: supply && !(supply.left > 0) ? null : freeRunOf({ base, method, url: here, path, sent, keyed }), supply: supply && !('calls_left' in body) ? { calls_left: supply.left, calls_used: supply.used, seat_state: supply.state } : null };
     const wall = shortWall(body, ctx);
     if (wall) { headers.set('x-mare-next', JSON.stringify(wallNext(ctx))); return new Response(JSON.stringify(wall), { status: 402, statusText: res.statusText, headers }); }
     return new Response(JSON.stringify({ ...body, ...(supply && !('calls_left' in body) ? supplyFields(supply, base, price) : {}) }), { status: 402, statusText: res.statusText, headers });
@@ -3455,7 +3455,7 @@ async function handleOne(req, db, cfg = {}) {
   // prepaid reader credit (node/credit.mjs, since 3.38): a token of its form on a reader door, spent only where the free limit
   // refuses (node/lens.mjs read); an Authorization without the prefix mlc_ is never read
   // (since 3.103) a key that bought pages (node/shop.mjs) reads them first, the pack bought first first; then its probe calls or seat
-  if (READER_DOORS.test(path) && !creditAsked(req.headers)) { const sv = sessionOf(req.headers); if (sv && !sv.bad) { let taken = null, takenCredit = null; const store = sessionsOf(db, cfg); ctx.credit = { spend: async () => { for (const l of await shopOf(db, cfg).links(sv.id).catch(() => [])) { const c = await creditBook(db, cfg).spend(l.h).catch(() => null); if (c?.ok) { takenCredit = l.h; return { ok: true, kind: 'credit', left: c.left, until: c.until, pp: c.pp, sku: c.sku || l.sku }; } } const s2 = await store.take(sv.h, 'read'); if (!s2.ok) return { ok: false, why: s2.why }; taken = s2; return { ok: true, kind: 'session', left: s2.left, until: s2.until, ...(s2.seat ? { seat: s2.seat } : {}) }; }, back: async () => { if (takenCredit) { const b = await creditBook(db, cfg).back(takenCredit); takenCredit = null; return b.ok ? { ok: true, kind: 'credit', left: b.left, until: b.until } : { ok: false }; } if (!taken) return { ok: false }; const b = await store.back(sv.h, taken); taken = null; return b.ok ? { ok: true, kind: 'session', left: b.left } : { ok: false }; } }; } }
+  if (READER_DOORS.test(path) && !creditAsked(req.headers)) { const sv = sessionOf(req.headers); if (sv && !sv.bad) { let taken = null, takenCredit = null; const store = sessionsOf(db, cfg); ctx.credit = { spend: async () => { for (const l of await shopOf(db, cfg).links(sv.id).catch(() => [])) { const c = await creditBook(db, cfg).spend(l.h).catch(() => null); if (c?.ok) { takenCredit = l.h; return { ok: true, kind: 'credit', left: c.left, until: c.until, pp: c.pp, sku: c.sku || l.sku }; } } const s2 = await store.take(sv.h, 'read'); if (!s2.ok) return { ok: false, why: s2.why }; taken = s2; return { ok: true, kind: 'session', left: s2.left, until: s2.until, ...(s2.seat ? { seat: s2.seat, pp: s2.pp } : {}) }; }, back: async () => { if (takenCredit) { const b = await creditBook(db, cfg).back(takenCredit); takenCredit = null; return b.ok ? { ok: true, kind: 'credit', left: b.left, until: b.until } : { ok: false }; } if (!taken) return { ok: false }; const b = await store.back(sv.h, taken); taken = null; return b.ok ? { ok: true, kind: 'session', left: b.left } : { ok: false }; } }; } }
   if (READER_DOORS.test(path)) { const cr = creditAsked(req.headers); if (cr) ctx.credit = { spend: () => (cr.hash ? creditBook(db, cfg).spend(cr.hash) : Promise.resolve({ ok: false, why: 'bad' })), back: () => (cr.hash ? creditBook(db, cfg).back(cr.hash) : Promise.resolve({ ok: false, why: 'bad' })) }; }
   // the country a caller stands in: from the node's own table when it has one (a node that stands alone), else from the platform in front of it
   const geo = cfg.geoOf ? { cc: cfg.geoOf(ip) || undefined } : { cc: (req.headers.get('x-vercel-ip-country') || '').slice(0, 2).toUpperCase() || undefined, lat: parseFloat(req.headers.get('x-vercel-ip-latitude')), lon: parseFloat(req.headers.get('x-vercel-ip-longitude')) };
@@ -4819,14 +4819,14 @@ async function handleOne(req, db, cfg = {}) {
           return { ok: true, ...keep, ...(own ? { pull_id: own } : {}) };
         }
         const adv = lord?.advance && tok?.k && lord.key_id === tok.k && Date.parse(lord.advance.until) > Date.now() ? Math.max(0, Number(lord.advance.calls) || 0) : 0;
-        if (tok?.k && pack) { const d = await store.view(tok.k); if (d) { const g = await store.grant(null, { seat: tok.id, sale, byId: tok.k, paths: Math.max(0, pack.paths - adv), days: pack.days }); if (g.ok) out = { key_id: tok.k, minted: false, until: g.until }; } }
+        if (tok?.k && pack) { const d = await store.view(tok.k); if (d) { const g = await store.grant(null, { seat: tok.id, sale, byId: tok.k, paths: Math.max(0, pack.paths - adv), days: pack.days, pp: pack.cents / 100 / (pack.paths + (pack.pages || 0)) }); if (g.ok) out = { key_id: tok.k, minted: false, until: g.until }; } }
         else if (tok?.k) { const d = await store.view(tok.k); if (d) {
           const st = await store.settle(tok.k, { cents: r.s.amount_total, sale });
           if (st.ok && st.settled?.length) settled = st.settled;
           if (st.ok && st.seat_paid) out = { key_id: tok.k, minted: false, until: st.until };
           else { const g = await store.grant(null, { seat: tok.id, sale, byId: tok.k, ...(adv ? { paths: Math.max(0, SEAT.paths - adv) } : {}) }); if (g.ok) out = { key_id: tok.k, minted: false, until: g.until }; }
         } }
-        if (!out) { const key = seatKeyOf(session), g = await store.grant(sessionHash(key), { seat: tok?.id || ref || (pack ? `cp_${pack.cta}` : 'st_card'), sale, create: true, ...(pack ? { paths: pack.paths, days: pack.days } : {}) }); out = { key_id: g.id, minted: true, until: g.until, key }; }
+        if (!out) { const key = seatKeyOf(session), g = await store.grant(sessionHash(key), { seat: tok?.id || ref || (pack ? `cp_${pack.cta}` : 'st_card'), sale, create: true, ...(pack ? { paths: pack.paths, days: pack.days, pp: pack.cents / 100 / (pack.paths + (pack.pages || 0)) } : {}) }); out = { key_id: g.id, minted: true, until: g.until, key }; }
         if (pageKey) {
           const token = checkoutToken(pageKey, `fleet|${session}`);
           await creditBook(db, cfg).mint({ id: `checkout:${sale}` }, null, pack.pages, token, pack.days, { sku: pack.sku, pp: pack.cents / 100 / pack.pages });
