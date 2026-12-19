@@ -86,7 +86,7 @@ if (!process.argv.includes('--no-controls')) {
     ['any sum will do', 'node/sonar.mjs', "if (a.seen && (!rec.c || String(a.sum ?? '').toLowerCase() !== rec.c))", 'if (a.seen && !a.sum)'],
     ['a HEAD is a word', 'node/sonardoor.mjs', "sum: o.method === 'GET' ? params.get('sum') : null", "sum: params.get('sum')"],
     ['the address carries its sum', 'node/sonar.mjs', 'worked: `${res}/worked?sum={sum}`', 'worked: `${res}/worked?sum=${sum}`'],
-    ['the button does not post', 'node/sonardoor.mjs', '<form method=\\"post\\"', '<form method=\\"get\\"'],
+    ['the button does not post', 'node/sonardoor.mjs', '<form method="post"', '<form method="get"'],
     ['a moving thing looked at again is a complaint', 'node/sonarquiet.mjs', "looks = same && MOVES.test(kind || '')", 'looks = false'],
     ['the way and then its answer is a complaint', 'node/sonarquiet.mjs', 'goesOn = !was.opens && opens', 'goesOn = false'],
     ['a client trying twice is a complaint', 'node/sonarquiet.mjs', 't - was.t < QUIET.twiceMs', 'false'],
@@ -99,8 +99,8 @@ if (!process.argv.includes('--no-controls')) {
     ['what gave nothing is not counted', 'node/sonarodds.mjs', 'v[AT.tried]++; if', "if (stage !== 'nothing') v[AT.tried]++; if"],
     ['the list of tries is handed out', 'node/sonar.mjs', 'const { trail, ...got } = (await late(h.open(t, ctx), 8000, null)) || {}', 'const got = (await late(h.open(t, ctx), 8000, null)) || {}, trail = got.trail'],
   ];
-  for (const [name, f, from0, to0] of CONTROLS) {
-    const d2 = mkdtempSync(join(tmpdir(), 'mare-signal-ctl-')), from = from0.replaceAll('\\"', '"'), to = to0.replaceAll('\\"', '"');
+  for (const [name, f, from, to] of CONTROLS) {
+    const d2 = mkdtempSync(join(tmpdir(), 'mare-signal-ctl-'));
     try {
       cpSync(ROOT, d2, { recursive: true, filter: (src) => !/[\\/](\.git|node_modules|goldmine|film)([\\/]|$)/.test(src) }); const fp = join(d2, f), txt = readFileSync(fp, 'utf8');
       if (!txt.includes(from)) { missed++; console.log(`  FAIL control "${name}": the line to break is gone from ${f}; the control needs updating`); continue; }

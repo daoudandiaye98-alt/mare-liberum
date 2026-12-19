@@ -143,7 +143,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a changed ticket accepted', 'node/sonar.mjs', 'ok = !!attest.verify(Buffer.from(jcs(ticketBody(t))), t.signature.value);', 'ok = true;'],
     ['a report counted every time', 'node/sonar.mjs', 'fresh = which.filter((i) => !had.includes(i));', 'fresh = which;'],
     ['a secret handed on', 'node/sonar.mjs', "t = t.replace(rx, () => { if (!cut.includes(what)) cut.push(what); return '…'; });", ''],
-    ['the goal written down', 'node/sonar.mjs', '{ s: p.sources, k: p.intent.kind, t: at }', '{ s: p.sources, k: goal, t: at }'],
+    ['the goal written down', 'node/sonar.mjs', '{ s: p.sources, k: p.intent.kind, c: sum, t: at }', '{ s: p.sources, k: goal, t: at }'],
     ['reports that move nothing', 'node/sonar.mjs', '* unit(held) * unit(rep)', ''],
     ['a stranger\'s ticket without a signature', 'node/sonarnet.mjs', 'if (r.status !== 200 || !checkFar(r.j, j)) return null;', ''],
     ['a question sent back', 'node/sonarnet.mjs', '!been.has(u) && (n.fixed || n.ok)', '(n.fixed || n.ok)'],
