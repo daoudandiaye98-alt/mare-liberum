@@ -59,6 +59,7 @@
     "proof:card": "node tools/card-proof.mjs",
     "proof:adoption": "node tools/adoption-proof.mjs",
     "proof:stay": "node tools/stay-proof.mjs",
+    "proof:wake": "node tools/wake-proof.mjs",
     "proof:entries": "node tools/entries-proof.mjs",
     "proof:withagents": "node tools/withagents-proof.mjs",
     "proof:pulse": "node tools/pulse-proof.mjs",
