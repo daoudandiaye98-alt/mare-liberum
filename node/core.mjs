@@ -56,6 +56,7 @@ import { commissionFor, viaCommissionFor, commissionOn, withCommission, dealWith
 import { paidRoute } from './paid.mjs';
 import { priceOf, pricingOf, priceLine, withPrice, USDC_BASE, SEAT, seatTerms, BUY_LINE, CREDIT as SEAT_CREDIT, creditLine, PATH_PACKS, pathPackOf, HOUSE_WALLET as HOUSE_WALLET_OF_PRICING } from './pricing.mjs';
 import { createInstalls, installLines, INSTALL_ROUTES } from './installs.mjs';
+import { isPlugPath, plugAnswer } from './plugrepo.mjs';
 import { HOSTS } from './hosts.mjs';
 import { checkoutOf, readSeatToken, hostAnswer, seatOffer, payPage, thanksPage, seatPaid, seatKeyOf, sessionMark, isCheckoutSession, hostOf as seatHostOf } from './seat.mjs';
 import { wantsMarkdown, mdTwin, asMarkdown, plainTextBytes } from './agentmd.mjs';
@@ -2945,6 +2946,9 @@ export async function handle(req, db, cfg = {}) {
   let url = null; try { url = new URL(req.url); } catch { return handleToon(req, db, cfg); }
   // (since 3.157) the proof file a directory asks for (node/challenges.mjs): answered before every other door, counted nowhere
   { const ch = challengeAnswer(url.pathname, req.method); if (ch) return ch; }
+  // (since 3.248) the plugins for OpenClaw, Hermes Agent and Claude Code as small git repositories (node/plugrepo.mjs): read only, out of memory,
+  // answered before the doors that dress an answer; a whole plugin fetched counts as an installation, once a day per caller
+  if (isPlugPath(url.pathname)) return plugAnswer(req, url, { base: String(cfg.base || url.origin).replace(/\/+$/, ''), took: (path) => behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), path, kind: callerOf(req.headers).kind })) });
   // (since 3.171) the handoff capsule (node/capsule.mjs): answered before every other door, so no census, sighting, flow or counter
   // ever sees the token in its address; HTML answers are dressed like every page of the sea, but never counted as shown
   if (isCapsulePath(url.pathname)) {
@@ -3575,14 +3579,14 @@ async function handleOne(req, db, cfg = {}) {
         const msg = await body(), list = Array.isArray(msg) ? msg : [msg]; if (list.length > 8) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'at most 8 calls in one batch' } }, 400); assistUsed(useOf(msg));
         for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: WEB.mcp, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
         const wk = working ? workOf(req, ip, list, true) : null; if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'search', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));
-        const out = []; for (const m of list) { const r = await webMcp(m, { version: VERSION, search: async (a) => { const wait = who1.own ? 0 : sn.pace(who1.net); return wait ? { error: `at most ${WEB.perMin} searches a minute for one network; come back in ${wait} seconds` } : sn.web.search(a, { ...who1, door: 'mcp' }); }, read: readOne }); if (r) out.push(r); }
+        const out = []; for (const m of list) { const r = await webMcp(m, { version: VERSION, search: async (a) => { const wait = who1.own ? 0 : sn.pace(who1.net); if (wait) return { error: `at most ${WEB.perMin} searches a minute for one network; come back in ${wait} seconds` }; const r0 = await sn.web.search(a, { ...who1, door: 'mcp' }); if (wk && r0?.rows?.length) adoptionOf(db, cfg).answered(wk.key); return r0; }, read: readOne }); if (r) out.push(r); }
         return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, { 'cache-control': 'no-store' }) : new Response(null, { status: 202, headers: CORS }), wk?.sid);
       }
       let b = null; if (req.method === 'POST') { try { const t = await req.clone().text(), ct = req.headers.get('content-type') || ''; if (t.length <= 65_536) b = /x-www-form-urlencoded/.test(ct) || (!/json/.test(ct) && !/^\s*[{[]/.test(t)) ? Object.fromEntries(new URLSearchParams(t)) : JSON.parse(t); } catch {} if (!b || typeof b !== 'object' || Array.isArray(b)) b = null; }
       const ask = webAsk(path, url.searchParams, req.method, b, req.headers);
       if (ask) { if (ctx.readOnly && who.kind !== 'self') return json({ error: 'crawlers read the sea itself; the search is for agents with a question', how: `${base}/sonar/plug` }, 403, { 'x-robots-tag': 'noindex' });
         if (working && ask.q) { const k = workKey(ip, req.headers), fresh = sea.workSession?.(k, clientFamily(null, req.headers.get('user-agent')), 'search', workNet(ip), false, workRet(ip, req.headers)); adoptionOf(db, cfg).call(k, url.searchParams.get('from'), fresh === true); }
-        return webAnswer(ask, { web: working ? { ...sn.web, search: async (...a) => { const r = await sn.web.search(...a); if (r?.results?.length) adoptionOf(db, cfg).answered(workKey(ip, req.headers)); return r; } } : sn.web, base, ...who1, pace: sn.pace, read: readOne }); }
+        return webAnswer(ask, { web: working ? { ...sn.web, search: async (...a) => { const r = await sn.web.search(...a); if (r?.rows?.length) adoptionOf(db, cfg).answered(workKey(ip, req.headers)); return r; } } : sn.web, base, ...who1, pace: sn.pace, read: readOne }); }
     }
     // (since 3.158) the gateway: gateway.mareliberum.dev maps its short paths, then /api/v1/*, /mcp/gateway and its pages
     if (path === GATEWAY.prefix || path.startsWith(`${GATEWAY.prefix}/`)) return gatewayOf(db, cfg, base).rest(req, { path, ip, own: !!ctx.own });

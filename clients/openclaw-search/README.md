@@ -56,6 +56,6 @@ OpenClaw's own `tools.web.search.maxResults`, `timeoutSeconds` (at most 8 here) 
 ## Good to know
 
 - It searches open interfaces side by side (Wikipedia, Mwmbl, Stack Overflow, Hacker News, OpenAlex, arXiv and others) and the index of the node. There is no results page of a big search engine behind it. Which ones answer right now: https://mareliberum.dev/search/engines
-- One file, no dependencies, tested with OpenClaw 2026.12.16: [index.js](https://github.com/daoudandiaye98-alt/mare-liberum/blob/main/clients/openclaw-search/index.js)
+- One file, no dependencies, tested with OpenClaw 2026.12.16 and 2026.8.35: [index.js](https://github.com/daoudandiaye98-alt/mare-liberum/blob/main/clients/openclaw-search/index.js)
 
 MIT

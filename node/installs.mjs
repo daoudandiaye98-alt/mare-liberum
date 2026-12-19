@@ -2,6 +2,7 @@
 // An installation is a host program that takes the sea in through one of its entry routes, once per UTC day and caller:
 //   routes   the skill (/skills/mare-liberum/SKILL.md, /skills/mare-liberum/, /skill.md, /SKILL.md and the Agent Skills index
 //            and file under /.well-known/agent-skills/), llms.txt, and the MCP handshake (initialize at /mcp, /mcp/lean, /mcp/app)
+//            (since 3.248) and a plugin fetched whole from /plug/<name>.git (node/plugrepo.mjs)
 //   host     chatgpt, claude, grok, gemini, cursor, copilot or other, by the client's name in the MCP handshake or its user agent
 //            (node/seat.mjs hostOf); install_source is host and route together, as the contact book keeps it (chatgpt:/mcp)
 //   never    crawlers and search engines, people in a browser, registries, the sea's own calls; a caller counted twice a day
@@ -13,7 +14,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { HOSTS, hostOf } from './hosts.mjs';
 
-export const INSTALL_ROUTES = /^\/(?:skills\/mare-liberum(?:\/SKILL\.md)?|skill\.md|SKILL\.md|llms\.txt|\.well-known\/agent-skills\/(?:index\.json|mare-liberum\/SKILL\.md)|mcp(?:\/lean|\/app)?)$/;
+export const INSTALL_ROUTES = /^\/(?:skills\/mare-liberum(?:\/SKILL\.md)?|skill\.md|SKILL\.md|llms\.txt|\.well-known\/agent-skills\/(?:index\.json|mare-liberum\/SKILL\.md)|mcp(?:\/lean|\/app)?|plug\/[\w-]+\.git)$/;
 const NOT_HOSTS = new Set(['ai-crawler', 'crawler', 'search', 'search-ai', 'browser', 'self', 'registry']);
 const DAY = 86_400, dayOf = (t) => new Date(t).toISOString().slice(0, 10);
 const blank = () => Object.fromEntries(HOSTS.map((h) => [h, 0]));
