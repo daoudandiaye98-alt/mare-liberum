@@ -17,7 +17,7 @@ import { Readable } from 'node:stream';
 import { join, dirname, normalize, extname, sep } from 'node:path';
 import { readFileSync, statSync, createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { handle, VERSION, seaOf, startToll, startBooks, stopBooks, startCredit, AGENT_LINK, AGENT_HINT } from './node/core.mjs';
+import { handle, VERSION, seaOf, startToll, startBooks, stopBooks, startCredit, contactsNow, AGENT_LINK, AGENT_HINT } from './node/core.mjs';
 import { createMem } from './node/mem.mjs';
 import { memoryKv, SeaError } from './node/flow.mjs';
 import { durableKv, createMemStore, KEPT } from './node/durable.mjs';
@@ -35,6 +35,7 @@ import { createDock, takeApi, DOCK } from './node/dock.mjs';
 import { createProjects, PROJECTS } from './node/projects.mjs';
 import { houseBlueprints, houseSkills } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
+import { createRelief } from './node/relief.mjs';
 import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
 import { createHow } from './node/how.mjs';
 import { createRepos, REPO_FILES } from './node/repos.mjs';
@@ -103,6 +104,10 @@ const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes
 // (since 3.163.1) and which names the state holds, counted by family at each copy (node/disk.mjs), and how many answers the
 // shelf holds
 const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });
+// (since 3.246) pages the node no longer uses go back to the machine when it is short (node/relief.mjs); MARE_RELIEF=off leaves it
+if (process.env.MARE_STATE && process.env.MARE_RELIEF !== 'off') createRelief({ log }).start();
+// and the lines of the crowd that only followed links leave the contact book once, six minutes after a start (node/contacts.mjs)
+{ const t = setTimeout(() => contactsNow(db, { kv }).clean().then((r) => { if (r.gone) log('mare_contacts', `${r.gone} of ${r.looked} lines were the crowd's`); }).catch((e) => log('mare_contacts', e?.message)), 6 * 60_000); t.unref?.(); }
 // the record of the till (sales of the paid move) and of the walks through /via/ addresses, in the long memory when
 // there is one (node/ledger.mjs); written behind the answers, never in their way
 const ledger = createLedger({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET, log, waitUntil });
@@ -183,7 +188,7 @@ try {
   ours.registryLines = readFileSync(join(root, 'config', 'mcp-registry-auth'), 'utf8').trim().split('\n');
   if (process.env.MARE_STATE && process.env.MARE_ECHO !== 'off' && base.startsWith('https://')) {
     ours.registryKey = createRegistryKey(join(process.env.MARE_STATE, 'echo')); const host = new URL(base).hostname;
-    ours.echo = createEcho({ base, version: VERSION, kv, host, name: host.split('.').reverse().join('.'), repo: 'daoudandiaye98-alt/mare-liberum', skills: ['mare-liberum', 'mare-web-search', 'find-the-best-route'], key: ours.registryKey, log, rest: () => immune.atRest('echo'),
+    ours.echo = createEcho({ base, version: VERSION, kv, host, name: host.split('.').reverse().join('.'), repo: 'daoudandiaye98-alt/mare-liberum', skills: ['mare-liberum', 'mare-sonar', 'mare-web-search', 'find-the-best-route'], key: ours.registryKey, log, rest: () => immune.atRest('echo'),
       entries: () => REGISTRY_ENTRIES.map((f) => JSON.parse(readFileSync(join(root, f), 'utf8'))).filter((e) => e.name.startsWith(`${host.split('.').reverse().join('.')}/`)), inner: async (p) => { const r = await inner(p, ECHO.ua); return { status: r.status, text: await r.text() }; }, search: async (q) => JSON.parse(await (await inner(`/search?q=${encodeURIComponent(q)}&format=json`, ECHO.ua)).text()).results });
     ours.echo.start();
   }

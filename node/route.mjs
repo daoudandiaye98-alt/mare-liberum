@@ -5,7 +5,7 @@
 // task, in the language of the task. Every door was opened by a program before it was listed, is opened again by the
 // sea's own server in turn, and carries what agents reported after using it. A door that works rises for every agent
 // after; a door that fails sinks. This is the pathway idea at the level where it carries over: kind of task → place.
-import { coinPrice, countryFigure } from './facts.mjs';
+import { coinPrice, countryFigure, onePlace } from './facts.mjs';
 import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER, SEA_EXACT } from './doors.mjs';
 import { timePlaceOf, ibanIn, eolOf, repoNameOf, vatIn, geocodeOf } from './everyday.mjs';
 import { BANGS } from './bangs-data.mjs';
@@ -370,8 +370,10 @@ export function exactOf(t) {
   const rfc = RFC_NO.exec(text); if (rfc && Number(rfc[1]) > 0) { const n = Number(rfc[1]), sec = /(?:section|abschnitt|§)\s*(\d{1,3}(?:\.\d{1,3}){0,6})(?![\d.]*\d)/iu.exec(text)?.[1], words = askWords(text, n); out.push({ id: 'exact-rfc', value: `${n}${sec ? `/${sec}` : words.length ? `?q=${encodeURIComponent(text.replace(RFC_NO, ' ').replace(/\s+/g, ' ').trim().slice(0, 300))}` : ''}`, score: 15.6 }); }
   // (since 3.238) exactly one figure: the price of a coin, or one indicator of one country (node/facts.mjs)
   const coin = coinPrice(text), figure = coin ? null : countryFigure(text); if (coin) out.push({ id: 'exact-coin', value: coin, score: 15.8 }); if (figure) out.push({ id: 'exact-country', value: figure, score: 15.8 });
+  // (since 3.246) one name, one address: a crate, an image, a DOI, a release, the state of a service, a domain, an OpenAPI description (node/facts.mjs)
+  const one = onePlace(t?.text, t); if (one.length) { for (let i = out.length - 1; i >= 0; i--) if (/^exact-(?:eol|npm|pypi|github)$/.test(out[i].id)) out.splice(i, 1); out.push(...one); }
   if (ECB_RATE.test(low)) out.push({ id: 'exact-ecb-rates', value: 'DFR+MRR_FR+MLFR', score: 15.8 });
-  const doc = !eol && (!t?.error || /(?<![\p{L}])(?:means?|meaning|bedeutet)(?![\p{L}])/iu.test(low)) && !(t?.urls || []).length && !(t?.domains || []).length && !out.some((x) => /^exact-(?:npm|pypi|github|rfc)$/.test(x.id)) && !leadsWithMake(text) ? docsOf(text) : null; if (doc) out.push({ id: 'sea-manual', value: encodeURIComponent(text.slice(0, 300)), score: 15.2 });
+  const doc = !eol && (!t?.error || /(?<![\p{L}])(?:means?|meaning|bedeutet)(?![\p{L}])/iu.test(low)) && !(t?.urls || []).length && !(t?.domains || []).length && !one.length && !out.some((x) => /^exact-(?:npm|pypi|github|rfc)$/.test(x.id)) && !leadsWithMake(text) ? docsOf(text) : null; if (doc) out.push({ id: 'sea-manual', value: encodeURIComponent(text.slice(0, 300)), score: 15.2 });
   const vat = vatIn(text); if (vat) out.push({ id: 'exact-vies', value: vat, score: 16 });
   const geo = geocodeOf(text); if (geo) out.push({ id: 'exact-geocode', value: encodeURIComponent(geo), score: 15.6 });
   const rn = g ? null : repoNameOf(text); if (rn) out.push({ id: 'exact-github-name', value: rn, score: 15.6 });

@@ -86,6 +86,11 @@ def anthropic_tools():
     return [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"]} for t in TOOLS]
 
 
+def gemini_tools():
+    """For the Gemini API (config={"tools": gemini_tools()}): function declarations."""
+    return [{"function_declarations": [{"name": t["name"], "description": t["description"], "parameters_json_schema": t["parameters"]} for t in TOOLS]}]
+
+
 def run_tool(name, arguments):
     """Run a tool call of the model and get the text for the tool result."""
     a = json.loads(arguments) if isinstance(arguments, str) else dict(arguments or {})
