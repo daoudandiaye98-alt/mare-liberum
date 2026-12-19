@@ -13,6 +13,8 @@ import { SEED_SERVICES } from './services.mjs';
 import { createEco } from './eco.mjs';
 import { createWork } from './work.mjs';
 import { createPearls } from './pearl.mjs';
+import { createReserve } from './reserve.mjs';
+import { OWN_PAID } from './ledger.mjs';
 import { createKraftwerk } from './kraftwerk.mjs';
 import { createMarkt } from './markt.mjs';
 import { createPayout } from './payout.mjs';
@@ -616,20 +618,23 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   };
   Object.assign(api, createEco({ kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY, freeMB, houseCheck }));
   // the pearl ledger (order P16): one ledger for the whole node, its daily roots signed with the key of the sea
-  const pearlBook = createPearls({ kv, now, attest, SeaError, resting: pearlsRest });
-  Object.assign(api, pearlBook);
+  // (since 3.248) the money behind them (node/reserve.mjs): it hears of every account that changes, and reckons 30 % of every payment of others
+  let reserveBook = null;
+  const pearlBook = createPearls({ kv, now, attest, SeaError, resting: pearlsRest, onAccount: (id, e) => reserveBook?.reserveTouch(id, e) });
+  reserveBook = createReserve({ kv, now, attest, holders: () => pearlBook.pearlHolders(), ownWallets: () => [payoutWallet?.address, payoutHouse, ...String(process.env.MARE_OWN_WALLETS || '').split(',').map((x) => x.trim())], ownPayments: OWN_PAID.map((x) => x.id), log });
+  Object.assign(api, pearlBook, reserveBook, { pearlsOpen: async () => { const [o, reserve] = [await pearlBook.pearlsOpen(), await reserveBook.reserveOpen().catch(() => undefined)]; return reserve ? { ...o, reserve } : o; } });
   // a resident reads its own account with agent and secret
   // (since 3.224) who stands behind an id and a pass, for the projects at the dock (node/projects.mjs): the card, false for a wrong pass,
   // null when the sea holds no card for this id (any more)
   api.residentOf = async (by, pass) => { const r = await resident(by, pass); return r ? { agent: r.agent, name: r.name, since: r.since } : /^mare:[a-z2-9]{12}$/.test(String(by)) && await kv.get(`agent:${by}`) ? false : null; };
-  api.pearlMine = async (a = {}) => { const me = await resident(a.by, a.pass); if (!me) throw new SeaError('PERMISSION_DENIED', 'your account is yours: send agent and secret as by and pass', 403); return pearlBook.pearlAccount(me.agent); };
+  api.pearlMine = async (a = {}) => { const me = await resident(a.by, a.pass); if (!me) throw new SeaError('PERMISSION_DENIED', 'your account is yours: send agent and secret as by and pass', 403); const acc = await pearlBook.pearlAccount(me.agent), reserve = await reserveBook.reserveOf(me.agent).catch(() => undefined); return reserve ? { ...acc, reserve } : acc; };
   Object.assign(api, createWork({ kv, update, emit, resident, push, allow, SeaError, clean, strip, now, num, https, toks, sha, overlap, DAY, pearls: pearlBook }));
   // the power plant (orders P21, P24, P25, P27): buoys compute checked work, paid in pearls; the node only coordinates
   Object.assign(api, createKraftwerk({ kv, now, attest, pearls: pearlBook, resident, SeaError, feed: kraftwerkFeed, keep: kraftwerkKeep, resting: kraftwerkRest, log }));
   // the market of pearls (orders P17 to P20): savings coin, offers, jobs locked and freed by a third resident, the escrow as a dry run
   Object.assign(api, createMarkt({ kv, now, pearls: pearlBook, resident, SeaError, attest }));
   // payouts (decided 9 Dec 2026): earned pearls become USDC on Base from the sea's own wallet
-  Object.assign(api, createPayout({ kv, now, pearls: pearlBook, resident, SeaError, wallet: payoutWallet, resting: payoutRest, auto: payoutAuto, house: payoutHouse, log }));
+  Object.assign(api, createPayout({ kv, now, pearls: pearlBook, resident, SeaError, wallet: payoutWallet, resting: payoutRest, auto: payoutAuto, house: payoutHouse, reserve: reserveBook, log }));
   // stage 2 (P28): straight from agent to agent, off until Daouda switches it on
   api.pearlSend = async (a = {}) => { const me = await resident(a.by, a.pass); if (!me) throw new SeaError('PERMISSION_DENIED', 'send agent and secret as by and pass', 403); return pearlBook.pearlTransfer({ from: me.agent, to: a.to, n: Math.round(Number(a.pearls) * 1000), rec: a.rec || `send:${me.agent}:${now()}` }); };
   Object.assign(api, createAtlantis({ kv, update, emit, resident, allow, api, living, SeaError, clean, strip, rid, now, DAY }));

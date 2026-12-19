@@ -2342,6 +2342,19 @@ const sessionsOf = (db, cfg) => (db.sessions ||= createSessions({ kv: cfg.kv || 
 const installsOf = (db, cfg) => (db.installs ||= createInstalls({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey() }));
 // (since 3.118) the traffic report (node/traffic.mjs): visitors and purchases per channel; the till tells it of every sale (once per ledger)
 const TRAFFIC_LISTENED = new WeakSet();
+// (since 3.248) money seen to arrive, told to the reserve behind the pearls (node/reserve.mjs): every sale of the till's books that is
+// settled (x402, a receipt found on chain, a card through a payment link, a fair share), and what was settled and taken back. What the
+// books never hold (reader packs at /thanks, MPP, the fix kit) is told where Stripe confirms it, the toll by its own running sum
+const RESERVE_LISTENED = new WeakSet();
+const earnedIn = (db, cfg, p) => { try { const r = db.flow?.reserveEarned?.(p); if (r) behind(cfg, r); } catch {} };
+const reserveHears = (db, cfg) => {
+  const L = ledgerOf(cfg); if (!L || RESERVE_LISTENED.has(L) || typeof L.listen !== 'function') return; RESERVE_LISTENED.add(L);
+  L.listen((what, row) => {
+    if (row?.status === 'settled') earnedIn(db, cfg, { id: row.id, micro: Number.isInteger(row.amount_micro) ? row.amount_micro : (Number(row.amount_cents) || 0) * 10_000, own: !!row.own, payer: row.payer });
+    else if (what === 'set' && ['unsettled', 'refunded', 'revoked'].includes(row?.status)) { const r = db.flow?.reserveTakenBack?.(row.id); if (r) behind(cfg, r); }
+  });
+};
+const ownTry = (L) => Object.assign(Object.create(L), { sale: (row) => L.sale({ ...row, own: true }) });
 const trafficOf = (db, cfg) => {
   const t = (db.traffic ||= createTraffic({ kv: hKv(db, cfg) })), L = ledgerOf(cfg);
   if (L && !TRAFFIC_LISTENED.has(L) && typeof L.listen === 'function') { TRAFFIC_LISTENED.add(L); L.listen((what, row) => behind(cfg, t.sale(what, row))); }
@@ -3892,8 +3905,9 @@ async function handleOne(req, db, cfg = {}) {
     }
     const args = async () => { const a = { ...Object.fromEntries(url.searchParams), ...(req.method === 'POST' ? await body() : {}) }; delete a.__p; return a; };
     // ---------------------------------------------------------------- the till: the one paid move of the sea (node/pay.mjs)
-    const payCfg = cfg.pay || payConfig(), ledger = ledgerOf(cfg), paidHdr = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS };
+    const payCfg = cfg.pay || payConfig(), ledger = ctx.own ? ownTry(ledgerOf(cfg)) : ledgerOf(cfg), paidHdr = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS };
     const caller = () => callerHash(ip, req.headers.get('user-agent'));
+    reserveHears(db, cfg);
     // (since 3.248) what a call brings to a paid door: the wish to pay in pearls (node/pearlpay.mjs), else a payment over x402, else nothing
     const payOf = async (b = {}) => (await pearlPay({ req, url, body: b || {}, sea, own: !!ctx.own })) || paymentOf(req.headers, b || {});
     // every outside address an agent reads in these answers leads through the sea (node/via.mjs); pages for people stay as they are
@@ -4400,6 +4414,9 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/mining' && req.method === 'GET') return new Response(miningPage(base, await sea.buoys({ limit: 30 }), await sea.pulse()), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...CORS } });
     // (since 3.164) the pearl, the unit of work of the sea (node/pearl.mjs): the open balance, the signed daily roots, the
     // entries of a day, what a pearl stands for, and a resident's own account
+    if (['/perlen.json', '/pearls.json', '/perlen', '/pearls', '/perlen/reserve.json'].includes(path)) await Promise.resolve(tollOf(db, cfg).totals()).then((x) => sea.reserveUpTo?.('toll', x?.settledMicro)).catch(() => {});
+    // (since 3.248) the money behind the pearls, signed (node/reserve.mjs)
+    if (path === '/perlen/reserve.json' || path === '/pearls/reserve.json') { const r = await sea.reserveOpen(); return r ? json(r, 200, { 'cache-control': 'public, max-age=30' }) : json({ error: { code: 'UNAVAILABLE', message: 'this node reckons no reserve (MARE_RESERVE=off)' } }, 404); }
     if (path === '/perlen.json' || path === '/pearls.json') return json(await sea.pearlsOpen(), 200, { 'cache-control': 'public, max-age=30' });
     if ((path === '/perlen' || path === '/pearls') && req.method === 'GET') return new Response(pearlPage(base, await sea.pearlsOpen()), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...CORS } });
     if (path === '/perlen/roots.json') return json(await sea.pearlRoots((await args()).limit), 200, { 'cache-control': 'public, max-age=300' });
@@ -4523,6 +4540,7 @@ async function handleOne(req, db, cfg = {}) {
       const pik = `mpp:pi:${ch.id}`; if (await kv.get(pik)) return json({ error: { code: 'ALREADY_DELIVERED', message: 'this payment bought its credit before' } }, 409, paidHdr);
       await kv.set(pik, { at: new Date(now).toISOString() }, (paidPk.days + 2) * 86400);
       const c = await creditBook(db, cfg).mint({ id: `mpp:${ch.id}` }, null, paidPk.pages, null, paidPk.days);
+      earnedIn(db, cfg, { id: `mpp:${ch.id}`, micro: paidPk.cents * 10_000, own: ctx.own });
       tallyDrop();
       return json({ token: c.token, pages: c.pages, left: c.left, until: c.until, price_usd: (paidPk.cents / 100).toFixed(2), per_page_usd: perOf(paidPk),
         use: { header: 'x-sea-credit: <token>', firecrawl: 'Authorization: Bearer <token> (the api key of a Firecrawl SDK)', doors: [`${base}/r/<page address>`, `${base}/read?url=<page address>`, `POST ${base}/v1/scrape`, `POST ${base}/v2/scrape`] },
@@ -4577,6 +4595,7 @@ async function handleOne(req, db, cfg = {}) {
         const r = await checkoutSession(session, { url: kc.url ?? env.MARE_DB_URL, anon: kc.anon ?? env.MARE_DB_KEY, secret, fetchFn: kc.fetch || fetch });
         if (!r.ok) return fail(`the payment could not be read (${r.why}). Nothing was made; open this link again in a minute.`, 502);
         const why = fixPaid(r.s); if (why) return fail(`${why}. Nothing was made.`, 402);
+        earnedIn(db, cfg, { id: `fix:${r.s.payment_intent || r.s.id}`, micro: FIX.cents * 10_000, own: ctx.own });   // (a euro is counted as a dollar, as the prices are: never too much)
         const ref = String(r.s.client_reference_id || '').replace(/_/g, '.');
         if (req.method !== 'POST' || !a.site) return asJson ? json({ paid: true, ask: 'POST the same address with site=<your website>', site: safeHost(ref) || null }, 200, hdr) : htmlRes(fixAskPage(base, session, null, safeHost(ref)));
         const host = safeHost(String(a.site).replace(/^https?:\/\//i, '').split('/')[0]);
@@ -4635,7 +4654,7 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.60) the pack is the one of the payment link the session was paid through: its pages and its term
       const pk = tillOffer(r.s.payment_link), why = checkoutPaid(r.s, pk); if (why) return answer(402, { error: { code: 'PAYMENT_REQUIRED', message: `${why}. Nothing was given.` }, offer });
       const c = await book.mint({ id: `checkout:${r.s.payment_intent || r.s.id}` }, null, pk.pages, token, pk.days);
-      if (c.minted) { tallyDrop(); await kvc.set(doneKey, { at: new Date().toISOString() }, (pk.days + 365) * 86400); }
+      if (c.minted) { earnedIn(db, cfg, { id: `checkout:${r.s.payment_intent || r.s.id}`, micro: Number(r.s.amount_total) * 10_000, own: ctx.own }); tallyDrop(); await kvc.set(doneKey, { at: new Date().toISOString() }, (pk.days + 365) * 86400); }
       return answer(200, checkoutAnswer(base, { token, credit: c, minted: c.minted, session: r.s, offer: pk }));
     }
     // the Reederei (since 3.60, node/checkout.mjs NODE): an own reader node in the EU, its terms and order pages; ?paid=1 is where
@@ -4754,6 +4773,7 @@ async function handleOne(req, db, cfg = {}) {
           const row = ledger.sale({ id: `pull${mark.slice(0, 24)}`, q: `pull contract: ${pack.days} days, ${pack.pulls} pulls, ${role}`, amount_cents: r.s.amount_total, status: 'settled', method: 'host_link', tx: sale, network: 'stripe', settled_at: at });
           const b = await plansOf(db, cfg).activate(h, { sale: row.id, order: lord?.id || null, usd: (Number(r.s.amount_total) || 0) / 100, method: 'card', role, ...(lord?.test ? { test: true } : {}) });
           if (lord) await shopOf(db, cfg).set(lord.id, { status: 'paid', paid_at: at, sale: row.id });
+          if (lord?.test) await sea.reserveTakenBack?.(row.id);
           const keep = { pull: true, pulls: pack.pulls, sku: pack.sku, until: b.r.until, minted: false, pull_minted: !!own, sale: row.id, seat_id: tok?.id || null, at, ...(lord ? { order_id: lord.id } : {}) };
           await kvc.set(doneKey, keep, 400 * 86400); if (keep.seat_id) await kvc.set(`seat:paid:${keep.seat_id}`, keep, 60 * 86400); tallyDrop();
           return { ok: true, ...keep, ...(own ? { pull_id: own } : {}) };
@@ -4772,6 +4792,7 @@ async function handleOne(req, db, cfg = {}) {
         // (since 3.135) an order of "method":"link": the payment books it (status booked, the sale and the key on it)
         // (since 3.153) the oldest order of that seat id still to pay for the sku paid (before: the newest order of the seat id)
         if (lord) { try { await shopOf(db, cfg).set(lord.id, { status: 'booked', booked_at: keep.at, sale: row.id, key_id: out.key_id, amount_usd: (Number(r.s.amount_total) || 0) / 100 }); keep.order_id = lord.id; } catch {} }
+        if (lord?.test) await sea.reserveTakenBack?.(row.id);   // (since 3.248) an order of the sea itself fills no reserve
         await kvc.set(doneKey, keep, 400 * 86400);
         if (keep.seat_id) await kvc.set(`seat:paid:${keep.seat_id}`, keep, 60 * 86400);
         // (since 3.135) a micro pack paid by card counts in the six lines as a key with the micro pack (as one bought over x402)

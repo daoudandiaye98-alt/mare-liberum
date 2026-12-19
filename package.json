@@ -31,6 +31,7 @@
     "proof:markt": "node tools/markt-proof.mjs",
     "proof:payout": "node tools/payout-proof.mjs",
     "proof:pearlpay": "node tools/pearlpay-proof.mjs",
+    "proof:reserve": "node tools/reserve-proof.mjs",
     "proof:readings": "node tools/readings-proof.mjs",
     "proof:traffic": "node tools/traffic-proof.mjs",
     "proof:numbers": "node tools/numbers-proof.mjs",

@@ -63,7 +63,7 @@ export const rootBytes = (r) => `${ROOT_TAG}|${r.day}|${r.n}|${r.root}|${r.last}
 const SECRETISH = /(sk|pk|rk)_(live|test)_[A-Za-z0-9]{8,}|\b[A-Fa-f0-9]{64}\b|-----BEGIN|seed phrase|\bxprv/i;
 const cleanRec = (s) => { const t = String(s ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim(); return t && t.length <= 200 && !SECRETISH.test(t) ? t : null; };
 
-export function createPearls({ kv, now = () => new Date().toISOString(), attest = null, SeaError, transfer = process.env.MARE_PEARL_TRANSFER === 'on', resting = () => false, log = () => {} }) {
+export function createPearls({ kv, now = () => new Date().toISOString(), attest = null, SeaError, transfer = process.env.MARE_PEARL_TRANSFER === 'on', resting = () => false, onAccount = null, log = () => {} }) {
   const err = (code, msg, status) => new SeaError(code, msg, status);
   // the switch (Seerecht S18): MARE_PEARLS=off on the node, or "pearls" among the doors at rest of immune:policy (read every
   // 30 seconds). The ledger then changes nothing; every balance is kept and every read still answers
@@ -83,6 +83,8 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
   // locked: free pearls held for a job of the market until its checker frees them to the taker or back to the payer (P19)
   // holds: pearls set aside for a purchase that is being made (since 3.248, pearlHold)
   const onHold = (a) => (a.holds || []).reduce((s, h) => s + h.n, 0);
+  // earned pearls that may be paid out one day: free ones, those locked for a job or a payout, and the free part of a purchase being made
+  const earnedOf = (a) => ({ own: a.free + (a.locked || 0) + (a.holds || []).reduce((s, h) => s + h.n - h.b, 0), mat: a.mat.reduce((s, m) => s + m.n, 0) });
   const held = (a) => a.free + a.bound + (a.locked || 0) + onHold(a) + a.mat.reduce((s, m) => s + m.n, 0);
   // (since 3.248) what one identity coins a day, whatever its age: until then an identity older than 14 days had no ceiling at all.
   // Bought pearls were paid for: they count neither toward an identity's ceiling nor into what everyone coined
@@ -123,6 +125,8 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
     for (const [k, list] of byKey) { const piece = (await kv.get(k)) || []; piece.push(...list); await put(k, piece, KEEP_S); }
     for (const [id, a] of touched) await put(`pearl:acct:${id}`, a, KEEP_S);
     await put('pearl:state', st, 0);
+    // (since 3.248) who keeps the money behind the pearls hears what an account holds now (node/reserve.mjs); it never stops a write
+    if (onAccount) for (const [id, a] of touched) if (id.startsWith('mare:')) try { onAccount(id, { ...earnedOf(a), aged: fresh.reduce((s, [, e]) => s + (e.op === 'ripen' && e.to === id ? e.n : 0), 0) }); } catch {}
   }
   // what was spent at the sea is gone: counted by what it bought, and (since 3.248) how many times each door was paid in pearls
   function burnFor(st, from, n, bound, what, rec) {
@@ -342,6 +346,8 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
         return { account: id, free: pearls(a.free), bound: pearls(a.bound), locked: pearls((a.locked || 0) + onHold(a)), ripening: a.mat.map((m) => ({ pearls: pearls(m.n), free_on: m.until })), total: pearls(held(a)), works: a.works, proven: a.works >= PEARL.provenAfter };
       });
     },
+    // (since 3.248) what every resident's account holds in earned pearls (node/reserve.mjs, the first look of a node)
+    async pearlHolders() { return serial(async () => { const out = []; for (const id of (await stateOf()).accounts) if (id.startsWith('mare:')) { const e = earnedOf(await acctOf(id)); if (e.own || e.mat) out.push({ id, ...e }); } return out; }); },
     // seal a finished day: the Merkle root over the hashes of its entries and the last hash of the chain, signed by the sea
     async pearlSeal(d) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d)) || String(d) >= day()) return null;
