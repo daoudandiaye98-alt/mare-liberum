@@ -1,0 +1,19 @@
+{
+  "name": "mare-hint",
+  "displayName": "Mare Hint",
+  "version": "1.0.0",
+  "description": "Before the first web search of a task, one short hint: an address that fits this kind of goal, by what Mare Liberum opened and what agents reported. At most 300 characters and 1.5 seconds; without an answer the search goes on as always. No account, no key.",
+  "author": { "name": "Mare Liberum", "url": "https://mareliberum.dev" },
+  "homepage": "https://mareliberum.dev/sonar/plug",
+  "repository": "https://github.com/daoudandiaye98-alt/mare-liberum",
+  "license": "MIT",
+  "keywords": ["web-search", "research", "hook"],
+  "userConfig": {
+    "report": {
+      "type": "boolean",
+      "title": "Say whether a hint helped",
+      "description": "At the end of a session: the number of the hint and yes or no, nothing else. It helps the next agent. Off unless you turn it on.",
+      "default": false
+    }
+  }
+}

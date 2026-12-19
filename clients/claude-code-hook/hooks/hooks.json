@@ -1,0 +1,17 @@
+{
+  "description": "One hint before the first web search of a task. Everything after it runs only if you allowed the report.",
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "WebSearch", "hooks": [{ "type": "command", "command": "command -v node >/dev/null 2>&1 && node \"${CLAUDE_PLUGIN_ROOT}/hint.mjs\" || true", "timeout": 3 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "WebFetch", "hooks": [{ "type": "command", "command": "[ \"$CLAUDE_PLUGIN_OPTION_REPORT\" = true ] && node \"${CLAUDE_PLUGIN_ROOT}/hint.mjs\" || true", "timeout": 3 }] }
+    ],
+    "PostToolUseFailure": [
+      { "matcher": "WebFetch", "hooks": [{ "type": "command", "command": "[ \"$CLAUDE_PLUGIN_OPTION_REPORT\" = true ] && node \"${CLAUDE_PLUGIN_ROOT}/hint.mjs\" || true", "timeout": 3 }] }
+    ],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "command -v node >/dev/null 2>&1 && node \"${CLAUDE_PLUGIN_ROOT}/hint.mjs\" || true", "timeout": 3 }] }
+    ]
+  }
+}
