@@ -5,7 +5,7 @@
 // task, in the language of the task. Every door was opened by a program before it was listed, is opened again by the
 // sea's own server in turn, and carries what agents reported after using it. A door that works rises for every agent
 // after; a door that fails sinks. This is the pathway idea at the level where it carries over: kind of task → place.
-import { coinPrice, countryFigure, onePlace } from './facts.mjs';
+import { coinPrice, countryFigure, onePlace, onePage } from './facts.mjs';
 import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER, SEA_EXACT } from './doors.mjs';
 import { timePlaceOf, ibanIn, eolOf, repoNameOf, vatIn, geocodeOf } from './everyday.mjs';
 import { BANGS } from './bangs-data.mjs';
@@ -129,7 +129,9 @@ const CUR_NAMES = Object.freeze([
 export function readTask(q) {
   const text = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 400), low = text.toLowerCase();
   const raw = tokens(text), words = raw.map(norm).filter(Boolean), set = new Set(words);
-  const li = langInfo(text), lang = li.sure ? li.lang : hintLang(words) || li.lang;
+  // (since 3.247) an article inside a name says nothing of the language of the task (Ursula K. Le Guin, Le Mans, La Liga)
+  const inName = (w, i) => /^(?:Le|La|Les|El|Los|Las|Il|Lo|De|Van)$/.test(w) && /^\p{Lu}/u.test(raw[i + 1] || '') && (i > 0 || !hintLang(words.slice(1)));
+  const plain = raw.filter((w, i) => !inName(w, i)), li = langInfo(plain.length === raw.length ? text : plain.join(' ')), lang = li.sure ? li.lang : hintLang(plain.map(norm).filter(Boolean)) || li.lang;
   const urls = text.match(/https?:\/\/[^\s<>"')]+/gi) || [];
   const domains = [...new Set([...urls.map((u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } }), ...(text.match(/\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|ai|dev|app|de|fr|es|it|nl|uk|co|eu|ch|at|pl|se|no|fi|dk|be|pt|br|jp|cn|in|ru|ca|au|us|info|edu|gov|xyz|me|tv|gg)\b/gi) || []).map((d) => d.toLowerCase().replace(/^www\./, ''))].filter((d) => d && DOMAIN.test(d)))].slice(0, 3);
   const cve = (text.match(/\b(CVE-\d{4}-\d{4,7}|GHSA(?:-[23456789cfghjmpqrvwx]{4}){3})\b/i) || [])[0];
@@ -464,9 +466,10 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   // (since 3.171) a task that names a full address and asks to read it (read, convert, scrape, summarise, extract, Markdown …)
   // opens the sea's reader first: the page itself, lean, is the answer; what is known about its site comes after
   if (t.urls.length) for (const d of T.curated.filter((x) => x.by === 'url')) add(cand, d, 6, 'web');
-  if (t.urls.length && READS.test(t.low)) add(cand, T.reader, 15, 'web');
+  // (since 3.247) one address and nothing else to find is the page itself, also where its host is a place of the table (wikipedia.org)
+  const exactly = exactOf(t); if (!exactly.length && onePage(t.text, t)) add(cand, T.reader, 18, 'web'); else if (t.urls.length && READS.test(t.low)) add(cand, T.reader, 15, 'web');
   // (since 3.173) the exact doors: one name in the task that one address answers (exactOf); they open before everything else
-  for (const x of exactOf(t)) { const d = T.exact.get(x.id) || T.byId.get(x.id); if (d) add(cand, x.value ? { ...d, fixed: x.value } : d, x.score, 'exact'); }
+  for (const x of exactly) { const d = T.exact.get(x.id) || T.byId.get(x.id); if (d) add(cand, x.value ? { ...d, fixed: x.value } : d, x.score, 'exact'); }
   if (t.cve) for (const d of T.curated.filter((x) => x.by === 'cve')) add(cand, d, 13, 'security');
   // (since 3.176) a task to make something (node/brief.mjs workOf: a mail, an article, a CV, code, a query, tests, a prompt …)
   // opens the brief first: the method, the bar and the checks are the help such a task needs, and the doors of data come after
