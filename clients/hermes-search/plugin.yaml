@@ -1,0 +1,10 @@
+name: mare-search
+version: 1.0.0
+description: "Web search and page reading without a key or an account, through the open search of Mare Liberum. When it does not answer, Hermes goes on with its own free tiers."
+author: Mare Liberum
+license: MIT
+homepage: https://mareliberum.dev/sonar/plug
+kind: backend
+provides_web_providers:
+  - mare
+requires_hermes: ">=0.19.0"
