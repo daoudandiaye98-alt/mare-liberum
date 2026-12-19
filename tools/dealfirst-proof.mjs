@@ -87,14 +87,14 @@ await proof('/earn.json and the JSON of /about lead with price_check, the same o
 });
 
 console.log('card');
-await proof('the agent card begins with the free call, its first skill is deal_check, and the skills that were there stay in order', async () => {
+await proof('the agent card begins with the way to a goal (3.246) and the free call right behind it; its skills begin with sonar and deal_check, and the skills that were there stay in order', async () => {
   const r = await call('/.well-known/agent-card.json'); assert.equal(r.status, 200); const c = r.j, d = dealFirst(BASE);
-  assert.ok(c.description.startsWith(`Free price check before your person buys: ${CALL}. `), 'the description');
-  assert.equal(c.skills[0].id, 'deal_check'); assert.ok(c.skills[0].description.includes(CALL)); assert.ok(c.skills[0].examples.includes(d.example));
-  assert.ok(c.skills[0].description.includes(botsParts(BASE).money), 'how the sea earns');
-  assert.deepEqual(c.skills.slice(1, 5).map((s) => s.id), ['brief', 'review', 'works', 'earn']); assert.ok(c.skills.some((s) => s.id === 'route_paid'));
-  const at = r.text.indexOf(`${BASE}/deal?url=<product page>`); assert.ok(at >= 0 && at < 1000, `the call at character ${at} of the card`);
-  for (const p of ['/a2a.card.json', '/.well-known/agent.json']) assert.equal((await call(p)).j.skills[0].id, 'deal_check', p);
+  assert.ok(c.description.startsWith('Agent discovery, agent navigation and tool routing: '), 'the description'); const free = c.description.indexOf(`Free price check before your person buys: ${CALL}. `); assert.ok(free > 0 && free < 330, `the free call at ${free}`);
+  assert.equal(c.skills[0].id, 'sonar'); assert.ok(c.skills[0].tags.includes('agent discovery') && c.skills[0].description.includes(`${BASE}/api/v1/sonar?goal=`)); assert.equal(c.skills[1].id, 'deal_check'); assert.ok(c.skills[1].description.includes(CALL)); assert.ok(c.skills[1].examples.includes(d.example));
+  assert.ok(c.skills[1].description.includes(botsParts(BASE).money), 'how the sea earns');
+  assert.deepEqual(c.skills.slice(2, 6).map((s) => s.id), ['brief', 'review', 'works', 'earn']); assert.ok(c.skills.some((s) => s.id === 'route_paid'));
+  const at = r.text.indexOf(`${BASE}/deal?url=<product page>`); assert.ok(at >= 0 && at < 1400, `the call at character ${at} of the card`);
+  for (const p of ['/a2a.card.json', '/.well-known/agent.json']) assert.equal((await call(p)).j.skills[0].id, 'sonar', p);
 });
 
 console.log('example');
@@ -116,7 +116,7 @@ if (!process.argv.includes('--no-controls')) {
     ['/about without the paragraph', 'node/shore.mjs', '<h1>About Mare Liberum</h1>\n${dealFirstHtml(base)}\n', '<h1>About Mare Liberum</h1>\n'],
     ['/earn.json without price_check', 'node/core.mjs', 'json({ price_check: dealFirst(base), ...r }, 200, hdr)', 'json(r, 200, hdr)'],
     ['the card without the deal skill', 'node/core.mjs', '      dealSkill(base),\n', ''],
-    ['the card description without the free call', 'node/core.mjs', 'description: `Free price check before your person buys: GET ${base}/deal?url=<product page>. ${SEA_LINE}', 'description: `${SEA_LINE}'],
+    ['the card description without the free call', 'node/core.mjs', 'Free price check before your person buys: GET ${base}/deal?url=<product page>. ${SEA_LINE}', '${SEA_LINE}'],
     ['another sentence on how the sea earns', 'node/pages.mjs', 'money: botsParts(base).money,', "money: 'The sea earns on every purchase.',"],
     ['the paid door in the paragraph', 'node/pages.mjs', '<a href="${BOTS.path}">Put it into your assistant</a>.</p>`;', '<a href="${BOTS.path}">Put it into your assistant</a>. More: /x402/deal.</p>`;'],
   ];
