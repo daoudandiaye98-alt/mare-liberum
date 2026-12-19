@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 
-export const VERSION = '1.0.0', MS = 1500, END_MS = 1100, CHARS = 300;
+export const VERSION = '1.1.0', MS = 1500, END_MS = 1100, CHARS = 300;
 const UA = `mare-claude-code-hook/${VERSION}`, HOME = 'https://mareliberum.dev', OLD_MS = 2 * 86_400_000;
 // another node: https anywhere, plain http only on this machine
 const nodeOf = (v) => { try { const u = new URL(String(v || '')); if (u.protocol === 'https:' || (u.protocol === 'http:' && /^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))) return u.href.replace(/\/+$/, ''); } catch {} return HOME; };

@@ -1,0 +1,19 @@
+{
+  "name": "mare-weiter",
+  "displayName": "Mare Weiter",
+  "version": "1.0.0",
+  "description": "Two skills, no code: hand a piece of work to another assistant behind one private link (/mare-weiter:weiter), and watch something public without staying awake (/mare-weiter:watch). No account, no key.",
+  "author": {
+    "name": "Mare Liberum",
+    "url": "https://mareliberum.dev"
+  },
+  "homepage": "https://mareliberum.dev/skills",
+  "repository": "https://github.com/daoudandiaye98-alt/mare-liberum",
+  "license": "MIT",
+  "keywords": [
+    "handoff",
+    "context",
+    "watch",
+    "skills"
+  ]
+}
