@@ -3,11 +3,14 @@
     "The one place of the Stripe payment links of the tariff (since 3.248, node/kasselinks.mjs). A slot holds two public values: url (the address of the payment link, https://buy.stripe.com/...) and link_id (its number, plink_...). Both stand or the slot is empty; an empty slot shows the way there was before (x402, invoice, the order page).",
     "Price, currency and goods stand on the SKU in node/shop.mjs and nowhere else: /seat/confirm gives nothing unless link number, amount and currency of the paid session are exactly those.",
     "flotte_monat, flotte_jahr, flotte_gross: after paying, Stripe leads to https://mareliberum.dev/seat/confirm?session={CHECKOUT_SESSION_ID}. kanzlei_jahr: to /de/kanzleien?danke=1. website_mensch: to /fix/paid?session={CHECKOUT_SESSION_ID}; empty on purpose, it binds a person's time and is not offered.",
+    "nummer_0800 (99 EUR, once) and zeugnis (19 EUR, once): after paying, Stripe leads to https://mareliberum.dev/seat/confirm?session={CHECKOUT_SESSION_ID} as with the fleets. The link is only handed out for an order that names its host or address (POST /api/buy with method card), never on its own.",
     "Older links (the packs of before 3.248) stand in node/seo.mjs OFFER, node/checkout.mjs and node/shop.mjs; they are no longer offered and are redeemed as before."
   ],
   "flotte_monat": { "url": "https://buy.stripe.com/eVq6oAa9W5wUaBp8zres00N", "link_id": "plink_1UoP3o4IVkazyZLz5cm9K1Wm" },
   "flotte_jahr": { "url": "https://buy.stripe.com/aFadR21Dqf7uaBp9Dves00O", "link_id": "plink_1UoP3p4IVkazyZLzRqRXR0xA" },
   "flotte_gross": { "url": "https://buy.stripe.com/8x2cMY3LycZm38X5nfes00P", "link_id": "plink_1UoP3p4IVkazyZLzGLQoTVMa" },
   "website_mensch": { "url": "", "link_id": "" },
-  "kanzlei_jahr": { "url": "https://buy.stripe.com/4gMfZadm8bVi6l94jbes00Q", "link_id": "plink_1UoP3q4IVkazyZLzlWGN5SVR" }
+  "kanzlei_jahr": { "url": "https://buy.stripe.com/4gMfZadm8bVi6l94jbes00Q", "link_id": "plink_1UoP3q4IVkazyZLzlWGN5SVR" },
+  "nummer_0800": { "url": "", "link_id": "" },
+  "zeugnis": { "url": "", "link_id": "" }
 }

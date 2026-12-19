@@ -64,6 +64,8 @@
     "proof:later": "node tools/later-proof.mjs",
     "proof:adoption": "node tools/adoption-proof.mjs",
     "proof:stay": "node tools/stay-proof.mjs",
+    "proof:freeline": "node tools/freeline-proof.mjs",
+    "proof:zeugnis": "node tools/zeugnis-proof.mjs",
     "proof:wake": "node tools/wake-proof.mjs",
     "proof:done": "node tools/done-proof.mjs",
     "proof:entries": "node tools/entries-proof.mjs",

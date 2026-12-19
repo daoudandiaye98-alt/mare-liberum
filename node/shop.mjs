@@ -31,10 +31,12 @@ import { DEAL } from './deal.mjs';
 import { MICRO, FIRST } from './nextcall.mjs';
 import { PLAN, PULL_ID } from './pullplan.mjs';
 import { orPearls } from './pearlpay.mjs';
+import { LINE } from './freeline.mjs';
+import { CERT } from './zeugnis.mjs';
 
 export const SHOP = Object.freeze({ door: '/api/buy', help: '/api/buy/help', prices: '/prices.json', dueDays: ON_CREDIT.dueDays, perKeyOpen: ON_CREDIT.perKey, window: 300, smallInvoiceEur: 250 });
 // when the list of prices last changed (a release that changes a price changes this line)
-export const PRICES_UPDATED = '2026-12-19T18:00:00+01:00';
+export const PRICES_UPDATED = '2026-12-19T20:00:00+01:00';
 export const METHODS = Object.freeze(['card_browser', 'x402_usdc_base', 'invoice_seven_days']);
 const ASKED = Object.freeze({ x402: 'x402_usdc_base', card: 'card_browser', invoice: 'invoice_seven_days' });
 const DAY = 86_400_000;
@@ -87,8 +89,18 @@ const WORK = [
     ...(t.days === 365 ? {} : { also: [{ sku: 'meer_node_365', days: 365, price_eur: eur(NODE.terms[1].cents) }] }),
     delivery: 'the reader on a server of your own in the EU: its own address, no shared daily limit, the warden and PDF reading; set up within 48 hours of payment, its address on the order (receipt_url)', docs: '/reader/node' })),
 ];
+// what the provider of a service pays for, so that an agent pays nothing and notices nothing (since 3.248): the 0800 line for a host
+// (node/freeline.mjs) and an address measured every hour (node/zeugnis.mjs). Neither changes an order, an odds or a score
+const PROVIDER = [
+  sku({ id: LINE.sku, name: `0800 number for a service, ${LINE.days} days`, kind: 'provider', price_eur: LINE.eur, price_usdc: LINE.eur, billing: 'once', validity_days: LINE.days, quota_carried: LINE.calls, benefit: 'Agents reach your service through the sea for free: you pay, they notice nothing.', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/line0800', slot: LINE.slot,
+    needs: { target: 'the host of your service (example.com); everything under it is covered too' }, requires: `nothing: no key and no account over x402; try it first, ${LINE.trialDays} days free: POST ${LINE.path} {"host":"example.com"}`,
+    delivery: `at once: for ${LINE.days} days and up to ${num(LINE.calls)} calls, reading, checking and opening pages of the host through the sea costs an agent nothing and takes nothing from its free limit; the answer says who pays. It moves the host in no order. Paid once; nothing renews by itself`, docs: LINE.path }),
+  sku({ id: CERT.sku, name: `Zeugnis: one address measured every hour, ${CERT.days} days`, kind: 'provider', price_eur: CERT.eur, price_usdc: CERT.eur, billing: 'once', validity_days: CERT.days, benefit: 'See how often and how fast your service answers, and the one repair that helps most.', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/zeugnis', slot: CERT.slot,
+    needs: { target: 'one public https address of your service (https://api.example.com/health)' }, requires: `nothing: no key and no account over x402; what the sea measured by itself is free to read: GET ${CERT.path}/<host>`,
+    delivery: `from the next minute on: the address opened once an hour for ${CERT.days} days, with uptime, median and slowest time, the last failures and the one repair that helps most, open at ${CERT.path}/<host>. Bad results are shown too. It changes neither the odds nor any order. Paid once; nothing renews by itself`, docs: CERT.path }),
+];
 // what the list shows, in the order a buyer reads it
-export const CATALOG = Object.freeze([...DOORS, ...SMALL, ...FLEETS, ...WORK.filter((s) => s.id !== 'meer_node_365')]);
+export const CATALOG = Object.freeze([...DOORS, ...SMALL, ...FLEETS, ...WORK.filter((s) => s.id !== 'meer_node_365'), ...PROVIDER]);
 
 // ---- sold at a place of its own and not in the list: each has its page or door that names its price (the other paid doors, the seat a
 // chat host hands its human, the rooms for teams, a person's check and report, the proofs, the broker)
@@ -177,6 +189,7 @@ export const RETIRED = Object.freeze([
 // without a link is no row), and the packs and the pull contract of before, redeemed as they were and no longer offered
 const FLEET_SLOTS = [['meer_fleet_30', 'fleet', 'flotte_monat'], ['meer_fleet_365', 'fleetyear', 'flotte_jahr'], ['meer_fleet_large_30', 'fleetlarge', 'flotte_gross']];
 export const FLEET_PACKS = Object.freeze(FLEET_SLOTS.filter(([, , slot]) => KASSE_LINKS[slot]).map(([sku, cta, slot]) => Object.freeze({ sku, cta, slot, linkId: KASSE_LINKS[slot].linkId })));
+export const PROVIDER_PACKS = Object.freeze(PROVIDER.filter((s) => KASSE_LINKS[s.slot]).map((s) => Object.freeze({ sku: s.id, cta: s.card.slice(3), slot: s.slot, linkId: KASSE_LINKS[s.slot].linkId })));
 export const CARD_PACKS = Object.freeze([
   ['micro_pack_1000', 'micro', 'plink_1UiWns4IVkazyZLzJwFFkFrS'],
 ].map(([sku, cta, linkId]) => Object.freeze({ sku, cta, linkId })));
@@ -189,7 +202,7 @@ export const OLD_PACKS = Object.freeze([
 // (since 3.231) the pull contract by card (node/pullplan.mjs): its payment link stands with the others in node/seo.mjs OFFER, behind the
 // order door /c/pull; 99 USD once, account Oroboros
 export const PULL_PACK = Object.freeze({ sku: PLAN.sku, cta: 'pull', linkId: 'plink_1UnPkw4IVkazyZLzydTVVoIu' });
-const ALL_PACKS = [...CARD_PACKS, ...FLEET_PACKS, ...OLD_PACKS, PULL_PACK];
+const ALL_PACKS = [...CARD_PACKS, ...FLEET_PACKS, ...PROVIDER_PACKS, ...OLD_PACKS, PULL_PACK];
 // (since 3.135, the order of 3 Dec, 12:16) "method":"link": one call, 201 with the order and the Stripe payment link itself, booked
 // by itself once paid (/seat/confirm). Only where the payment books itself and no order page stands before it (an offer in euro is for a
 // business and goes through its order page, so a fleet is bought with "method":"card")
@@ -216,8 +229,8 @@ export const SOLD = Object.freeze(KNOWN.filter(sellsHere).map((s) => s.id));
 // other link. (since 3.248) a fleet is paid in euro and holds pages beside its calls
 export function cardPackOf(linkId) {
   const p = ALL_PACKS.find((x) => x.linkId === linkId), s = p ? skuThen(p.sku) : null; if (!s) return null;
-  const inEur = s.kind === 'fleet';
-  return { ...p, cents: Math.round((inEur ? s.price_eur : s.price_usdc) * 100), currency: inEur ? 'eur' : 'usd', paths: s.quota_paths, days: s.validity_days, name: s.name, ...(s.quota_pages ? { pages: s.quota_pages } : {}), ...(s.kind === 'pull' ? { pulls: s.quota_pulls } : {}) };
+  const inEur = s.kind === 'fleet' || s.kind === 'provider';
+  return { ...p, cents: Math.round((inEur ? s.price_eur : s.price_usdc) * 100), currency: inEur ? 'eur' : 'usd', paths: s.quota_paths, days: s.validity_days, name: s.name, ...(s.quota_pages ? { pages: s.quota_pages } : {}), ...(s.kind === 'pull' ? { pulls: s.quota_pulls } : {}), ...(s.kind === 'provider' ? { provider: true } : {}) };
 }
 // null when this Checkout Session paid for exactly this pack, else why not (in words for the buyer)
 export function cardPackPaid(s, p = s && typeof s === 'object' ? cardPackOf(s.payment_link) : null) {
@@ -238,11 +251,11 @@ export function pricesDoc(base, { routeUsd = DEFAULT_CENTS / 100 } = {}) {
     const ex = here ? { sku: s.id, method: way, key: '<mls_ key>' } : null;
     return {
       id: s.id, name: s.name, benefit: s.benefit, price_eur: s.price_eur, price_usdc: usdc, ...(s.takte ? { takte: s.takte } : {}), kind: s.kind, billing: s.billing, validity_days: s.validity_days,
-      ...(s.quota_pages != null ? { quota_pages: s.quota_pages } : {}), ...(s.quota_paths != null ? { quota_paths: s.quota_paths } : {}),
+      ...(s.quota_pages != null ? { quota_pages: s.quota_pages } : {}), ...(s.quota_paths != null ? { quota_paths: s.quota_paths } : {}), ...(s.quota_carried ? { quota_carried_calls: s.quota_carried } : {}), ...(s.needs && s.kind === 'provider' ? { needs: s.needs } : {}),
       audience: s.price_eur != null ? s.audience.eur : s.audience.usdc, ...(s.price_eur != null && s.audience.usdc !== s.audience.eur ? { audience_usdc: s.audience.usdc } : {}), methods: s.methods,
       buy_post: here ? `${b}${SHOP.door}` : `${b}${String(s.door).replace(/^(GET|POST) /, '').replace(/\?.*$/, '')}`,
       ...(here && way === 'x402' ? { buy_get_x402: `${b}${SHOP.door}?sku=${s.id}` } : s.door ? { door: s.door } : {}),
-      example_request: here ? `POST ${SHOP.door} ${JSON.stringify({ ...ex, ...(s.audience.usdc === 'business' ? { business: true } : {}) })}` : (s.example || null),
+      example_request: here ? `POST ${SHOP.door} ${JSON.stringify({ ...ex, ...(s.audience.usdc === 'business' ? { business: true } : {}), ...(s.kind === 'provider' ? { target: s.id === CERT.sku ? 'https://api.example.com/health' : 'example.com' } : {}) })}` : (s.example || null),
       ...(s.id === 'route_call' ? { doors: DOOR_PRICES.map((d) => ({ door: d.door, price_usdc: d.price_usdc, gives: d.delivery })) } : {}),
       ...(s.requires ? { requires: s.requires } : {}), ...(s.price_rule ? { price_rule: s.price_rule } : {}), ...(s.returns_days ? { returns_days: s.returns_days } : {}), ...(s.also ? { also: s.also } : {}),
       delivery: s.delivery,
@@ -340,6 +353,9 @@ export const CODES = Object.freeze({
   need_taken: 'This need was taken already, or it is your own. Nothing was charged.',
   bad_pull_id: 'target is the id you pull with (as= of GET /pull): 16 to 80 letters, digits, - or _, random, and kept to yourself. Nothing was charged.',
   role_required: 'Say who pulls before a contract begins: "role":"customer" (for your own work) or "role":"provider" (you deliver to the sea). Nothing was charged.',
+  bad_host: 'target is the public name of your service (example.com); a name that many share (co.uk, github.io) cannot have a line. Nothing was charged.',
+  bad_address: 'target is one public https address of your service (https://api.example.com/health), without a login or a key in it. "why" says what is wrong. Nothing was charged.',
+  target_fixed: 'This order is bound to the host or the address it was bought for; it cannot be moved to another one.',
   bad_district: 'district is the chamber district (Kammerbezirk) of the office, a name of at most 60 characters, e.g. "Köln".',
   not_partner: 'This key is not a partner and no partner\'s sub-key: "method":"partner" is for the keys of a partner (POST /api/partner makes one).',
   partner_limit: 'This partner holds the open partner orders it may hold until its first payment. Pay one ({"order_id":"…","method":"x402"}) and buy on.',
@@ -530,7 +546,7 @@ export const ABO_MODEL = Object.freeze({ 'x-mare-abo-wert-gesichert-eur': `the t
 // the ladder X-Mare-Next-Step climbs: from the free pages to the next offer
 export const LADDER = Object.freeze([MICRO.sku, 'meer_fleet_30', 'meer_fleet_365', 'meer_fleet_large_30']);
 export const NEXT_BEST = Object.freeze({ [FIRST.sku]: MICRO.sku, [MICRO.sku]: 'meer_fleet_30', seat_30d: 'meer_fleet_30', meer_fleet_30: 'meer_fleet_365', meer_fleet_365: 'meer_fleet_large_30', meer_fleet_large_30: 'meer_node_90', meer_node_90: 'meer_node_365',
-  domain_proof_1: 'meer_website', owner_check: 'owner_plus_report_39', ai_visibility_report: 'owner_plus_report_39', owner_plus_report_39: 'meer_website', team_harbour_dev: 'meer_fleet_30', team_harbour_agency: 'meer_fleet_30' });
+  domain_proof_1: 'meer_website', owner_check: 'owner_plus_report_39', ai_visibility_report: 'owner_plus_report_39', owner_plus_report_39: 'meer_website', team_harbour_dev: 'meer_fleet_30', team_harbour_agency: 'meer_fleet_30', [LINE.sku]: CERT.sku, [CERT.sku]: LINE.sku });
 export function nextBestOf(base, id) {
   const n = skuOf(NEXT_BEST[id] || LADDER[0]); if (!n) return null; const b = String(base || '').replace(/\/+$/, '');
   return { sku: n.id, name: n.name, price_eur: n.price_eur, price_usdc: n.price_usdc, buy: `POST ${b}${SHOP.door} {"sku":"${n.id}","method":"${n.methods.includes('x402_usdc_base') ? 'x402' : 'card'}"${n.methods.includes('x402_usdc_base') && n.audience.usdc === 'business' ? ',"business":true' : ''}}` };
