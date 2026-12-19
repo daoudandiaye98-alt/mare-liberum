@@ -181,12 +181,14 @@ export function createLedger({ url, key, secret, fetch: get = (...a) => fetch(..
       const r = { id: row.id || `s${now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, ts: new Date(now()).toISOString(), q: row.q ?? null, amount_cents: Math.round(Number(row.amount_cents) || 0), status: String(row.status || 'unverified'),
         agent_ua_hash: row.agent_ua_hash ?? null, settled_at: row.settled_at ?? null, method: row.method ?? null, tx: row.tx ?? null, payer: row.payer ?? null, network: row.network ?? null,
         // a fair share (since 3.34, node/fair.mjs): its exact amount in millionths of a dollar and its kind; other sales carry neither
-        ...(Number.isInteger(row.amount_micro) && row.amount_micro >= 0 ? { amount_micro: row.amount_micro } : {}), ...(row.kind === 'fair' ? { kind: 'fair' } : {}) };
+        ...(Number.isInteger(row.amount_micro) && row.amount_micro >= 0 ? { amount_micro: row.amount_micro } : {}), ...(row.kind === 'fair' ? { kind: 'fair' } : {}),
+        // (since 3.248) a call of the sea itself that paid (a try): known in this node only, so that it never fills the reserve (node/reserve.mjs)
+        ...(row.own ? { own: true } : {}) };
       // a receipt handed in before is the same sale: handing it in again delivers again and counts nothing new
       if (r.tx) { const seen = mem.sales.find((x) => x.tx && x.tx.toLowerCase() === r.tx.toLowerCase()); if (seen) return { ...seen, again: true }; }
       mem.sales.unshift(r); if (mem.sales.length > keepSales) mem.sales.length = keepSales;
       tell('sale', r);
-      if (on) { queue.sales.push({ op: 'put', row: r }); if (queue.sales.length > 1000) { queue.sales.shift(); dropped++; } soon(5); }
+      if (on) { queue.sales.push({ op: 'put', row: r.own ? { ...r, own: undefined } : r }); if (queue.sales.length > 1000) { queue.sales.shift(); dropped++; } soon(5); }
       return r;
     },
     onHit(f) { if (typeof f === 'function' && !hitListeners.includes(f)) hitListeners.push(f); return () => { const i = hitListeners.indexOf(f); if (i >= 0) hitListeners.splice(i, 1); }; },

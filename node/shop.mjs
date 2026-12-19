@@ -30,6 +30,7 @@ import { PACKPAY } from './packpay.mjs';
 import { DEAL } from './deal.mjs';
 import { MICRO, FIRST } from './nextcall.mjs';
 import { PLAN, PULL_ID } from './pullplan.mjs';
+import { orPearls } from './pearlpay.mjs';
 
 export const SHOP = Object.freeze({ door: '/api/buy', help: '/api/buy/help', prices: '/prices.json', dueDays: ON_CREDIT.dueDays, perKeyOpen: ON_CREDIT.perKey, window: 300, smallInvoiceEur: 250 });
 // when the list of prices last changed (a release that changes a price changes this line)
@@ -287,6 +288,11 @@ export function buyTerms(cfg, s, { base, resource, usdc = s.price_usdc, what = n
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: window, extra };
   return { cents: Math.round(micro / 10_000), usd: micro / 1e6, micro, atomic, resource, description, v1, v2, payTo: cfg.payTo, window };
 }
+// (since 3.248) what pearls buy here: the goods the sea makes by itself and sells to everyone (pages, paths, seats, the fleets, the pull
+// contract, the domain proof). Money only: what a person does, what is sold to businesses, what may be returned for its money, a share or a
+// fee of a sum of money, and every invoice
+const PEARL_KINDS = new Set(['reader', 'paths', 'seat', 'fleet', 'pull', 'proof']);
+export const pearlsBuy = (s) => PEARL_KINDS.has(s?.kind) && s.audience?.usdc === 'everyone' && !s.returns_days;
 // the 402 of one SKU: the terms in every place an x402 client looks, and in words
 export function buyRequired(t, { base, s, error = null, cors = {}, order = null, renamed = null }) {
   const b = String(base || '').replace(/\/+$/, '');
@@ -294,7 +300,7 @@ export function buyRequired(t, { base, s, error = null, cors = {}, order = null,
   // (since 3.248) the terms, the offer and what it needs; how else it is paid stands in the wall around it (node/wall.mjs)
   const body = { ...(renamed ? { renamed } : {}), x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     sku: s.id, name: s.name, amount_usdc: usd6(t.micro), ...(s.price_eur != null ? { price_eur: s.price_eur } : {}), ...(order ? { order_id: order } : {}),
-    ...(s.needs ? { needs: { ...s.needs, with_payment: 'in the same request as the payment; nothing is taken without it' } } : {}) };
+    ...(!order && pearlsBuy(s) ? orPearls(t) : {}), ...(s.needs ? { needs: { ...s.needs, with_payment: 'in the same request as the payment; nothing is taken without it' } } : {}) };
   const short = { scheme: 'exact', network: 'base', to: t.payTo, payTo: t.payTo, amount_usd: usd6(t.micro), decimals: 6, asset: 'USDC', maxTimeoutSeconds: t.window, sku: s.id };
   return new Response(JSON.stringify(body), { status: 402, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'payment-required': b64(JSON.stringify(v2)), 'x402-payment-required': JSON.stringify(short), 'x-pay-to': t.payTo, 'x-settle-window': String(t.window), link: `<${b}${SHOP.help}>; rel="describedby"`, ...cors } });
 }
@@ -395,6 +401,9 @@ export function createShop({ kv, now = () => Date.now(), secret = randomBytes(32
       const rec = { v: 1, id, at: new Date(t).toISOString(), ...o };
       await serial(O(id), () => kv.set(O(id), rec, KEEP));
       if (rec.key_id) await serial(K(rec.key_id), async () => { const l = (await kv.get(K(rec.key_id))) || []; await kv.set(K(rec.key_id), [id, ...l].slice(0, 200), KEEP); });
+      // (since 3.248) an order paid in pearls is no money: it stands with its key and its receipt, but never in the list every sum of the
+      // till is made from (stats, the week, the day's goals); how many there were is counted on its own
+      if (rec.pearls) { await serial('shop:pearls', async () => { const c = (await kv.get('shop:pearls')) || { orders: 0, pearls: 0 }; await kv.set('shop:pearls', { orders: c.orders + 1, pearls: fix(c.pearls + rec.pearls, 3) }, KEEP); }); return rec; }
       await serial('shop:list', async () => { const l = (await kv.get('shop:list')) || []; await kv.set('shop:list', [listRow(rec), ...l].slice(0, 500), KEEP); });
       return rec;
     },
@@ -414,6 +423,7 @@ export function createShop({ kv, now = () => Date.now(), secret = randomBytes(32
     link(keyId, h, s) { return serial(KC(keyId), async () => { const l = (await kv.get(KC(keyId))) || []; if (!l.some((x) => x.h === h)) l.push({ h, sku: s.id, at: new Date(now()).toISOString() }); await kv.set(KC(keyId), l.slice(-50), KEEP); }); },
     async links(keyId) { return (await kv.get(KC(keyId))) || []; },
     async list() { return (await kv.get('shop:list')) || []; },
+    async inPearls() { return (await kv.get('shop:pearls')) || { orders: 0, pearls: 0 }; },
     // (since 3.106) partners: partner:<key id> → { id, name, at, paid_at? }; partner:sub:<key id> → the partner's key id;
     // partner:keys:<partner id> → its sub-keys, newest first; partner:day:<partner id>:<day> → sub-keys opened that day
     async partner(id) { return (await kv.get(`partner:${id}`)) || null; },
@@ -482,7 +492,7 @@ export function ownerInviteOf(base, host, total, now = Date.now()) {
 export function receiptDoc(o, base) {
   const b = String(base || '').replace(/\/+$/, ''), s = skuThen(o.sku);
   const billed = o.method === 'invoice' || o.method === 'partner';
-  const amount = billed ? { amount_eur: o.eur ?? o.usdc, currency: o.eur != null ? 'EUR' : 'USD' } : { amount_usdc: o.usdc, currency: 'USDC' };
+  const amount = billed ? { amount_eur: o.eur ?? o.usdc, currency: o.eur != null ? 'EUR' : 'USD' } : o.pearls ? { amount_pearls: o.pearls, currency: 'pearls (no money moved)' } : { amount_usdc: o.usdc, currency: 'USDC' };
   const big = billed && Number(o.eur ?? o.usdc) > SHOP.smallInvoiceEur;
   return {
     kind: billed ? 'Rechnung (invoice)' : 'Quittung (receipt)', number: o.id, date: o.at.slice(0, 10), ...(o.partner ? { partner: o.partner } : {}), ...(o.promo ? { promo: o.promo, district: o.district } : {}),

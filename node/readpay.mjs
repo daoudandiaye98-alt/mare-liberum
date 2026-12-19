@@ -15,6 +15,7 @@
 // The funnel (createFunnel) counts per UTC day how often each paid door asked (402) and was paid, in the node's state.
 import { USDC_BASE } from './pricing.mjs';
 import { TOKEN_RATIO, tokensOf } from './proof.mjs';
+import { orPearls, pearlExact } from './pearlpay.mjs';
 
 // pages: how many pages one payment reads at the paid read's own door (since 3.57: one cent for up to ten pages)
 export const READPAY = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/read', pages: 10 });
@@ -64,7 +65,7 @@ export function readRequired(t, { base, error, cors = {} }) {
   const body = { x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', what: t.description,
     call: `GET ${b}${READPAY.path}?url=<the page> (repeat url= for up to ${READPAY.pages} pages, or POST {"urls": ["<page>", …]}); one payment reads them all; an x402 client pays this 402 by itself and gets the pages in the same exchange`,
-    pay: ['x402 v2: call again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header holds the terms, base64 JSON)', 'x402 v1: call again with the header X-PAYMENT (the terms are in "accepts" of this body)'],
+    pay: ['x402 v2: call again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header holds the terms, base64 JSON)', 'x402 v1: call again with the header X-PAYMENT (the terms are in "accepts" of this body)'], ...orPearls(t),
     exact: 'a payment of exactly this amount; any other is not taken. A call whose pages cannot be read (robots.txt, an error) is not charged; with several pages, one read page is enough for the payment and the others are named', warden: 'every paid page names the lines that read like instructions to an AI (prompt injection); the text itself is not changed',
     pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, terms: `${b}/terms#s4`, page: `${b}/reader`,
     note: 'No account, no key. The USDC goes from your wallet straight to the address above; the sea never holds anyone\'s money.' };
@@ -79,7 +80,7 @@ export function readLimitRequired(t, { base, shape = 'reader', code = 'RESOURCE_
   const b = String(base || '').replace(/\/+$/, '');
   const v2 = { x402Version: 2, error: 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };
   const terms = { x402Version: 1, accepts: [t.v1], amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)',
-    read_on: `this page for ${usd6(t.micro)} USDC in one step: an x402 client pays this 402 by itself and asks again (header X-PAYMENT, or PAYMENT-SIGNATURE with the PAYMENT-REQUIRED header); a page that cannot be read is not charged`,
+    read_on: `this page for ${usd6(t.micro)} USDC in one step: an x402 client pays this 402 by itself and asks again (header X-PAYMENT, or PAYMENT-SIGNATURE with the PAYMENT-REQUIRED header); a page that cannot be read is not charged`, ...orPearls(t),
     pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, terms: `${b}/terms#s4`,
     door: `GET ${b}${READPAY.path}?url=<the page>: the same page for the same cent, any time (the door listed in the x402 indexes)` };
   const body = shape === 'scrape' ? { success: false, code, error: message, ...terms } : { error: { code, message }, ...terms };
@@ -93,6 +94,7 @@ export function readLimitRequired(t, { base, shape = 'reader', code = 'RESOURCE_
 const HEX40 = /^0x[0-9a-fA-F]{40}$/, HEX64 = /^0x[0-9a-fA-F]{64}$/;
 // (since 3.56 the same check for each door sold at a fixed sum: exactFor('a paid check') for node/checkpay.mjs)
 export const exactFor = (noun) => function exact(pay, t, nowMs = Date.now()) {
+  if (pay?.pearls) return pearlExact(pay, t);
   const p = pay?.payload, auth = p?.payload?.authorization;
   if (!auth || typeof auth !== 'object') return `${noun} is paid with a signed USDC transfer on Base (x402 "exact", EIP-3009): this payment carries none`;
   let v; try { v = BigInt(String(auth.value)); } catch { return 'the amount of this payment could not be read'; }

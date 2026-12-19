@@ -144,7 +144,8 @@ await proof('the time bank: what a buoy lent and what its owner can call; a lend
   const kw = createKraftwerk({ kv, now, attest, pearls, resident: async (by, pass) => (people.get(by) === pass ? { agent: by } : null), SeaError });
   now.add(20 * DAYMS);
   await kv.set('kw:buoy:mare:lenderlender', { agent: 'mare:lenderlender', x: 'a'.repeat(43), models: ['mini-embed-1'], passed: 3, jobs: 5, rows: 900, earned: 75, last: now() }, 0);
-  await kv.set('kw:buoys', ['mare:lenderlender'], 0);
+  await kv.set('kw:buoy:mare:helperhelper', { agent: 'mare:helperhelper', x: 'b'.repeat(43), models: ['mini-embed-1'], net: '10.20.1', passed: 60, last: now() }, 0);   // (since 3.248) a lender's own buoy never computes its own job: someone else's is live
+  await kv.set('kw:buoys', ['mare:lenderlender', 'mare:helperhelper'], 0);
   await pearls.pearlMint({ to: 'mare:lenderlender', n: 2_000, src: 'work', rec: 'tb1' });
   const bank = await kw.kwBank({ by: 'mare:lenderlender', pass: 'p1' });
   assert.equal(bank.lent.jobs, 5); assert.equal(bank.callable.pearls, 2); assert.equal(bank.callable.reference_tokens, 2_000_000); assert.match(bank.first, /go before/);

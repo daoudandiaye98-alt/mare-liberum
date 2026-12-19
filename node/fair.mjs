@@ -341,7 +341,7 @@ export function withField(text, key, value) {
 export async function sealFair(res, notes, { path = '/', base = '', fair } = {}) {
   if (!notes?.length || !fair || !res || res.status !== 200 || APP_DOOR.test(path)) return res;
   // an answer the till sold (x402) has its price already: it stays exactly as the till sells it, with no share on top
-  if (res.headers.has('payment-response') || res.headers.has('x-payment-response')) return res;
+  if (res.headers.has('payment-response') || res.headers.has('x-payment-response') || res.headers.has('x-sea-pearls-left')) return res;
   const type = res.headers.get('content-type') || '', isJson = /^application\/(json|[a-z.+-]*\+json)/i.test(type), reuse = notes.some((x) => REUSE.has(x.k));
   let text = null;
   if ((reuse || isJson) && res.body) { try { text = await res.text(); } catch { return res; } }
