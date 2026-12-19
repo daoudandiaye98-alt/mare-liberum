@@ -131,12 +131,12 @@ await proof('a provider pays and pulls: a payment that arrived, but no customer 
 // ------------------------------------------------------------------ the negative controls
 if (!NO_CONTROLS) {
   const BREAK = [
-    ['a contract begins before the money arrived', 'node/core.mjs', "await plansOf(db, cfg).expect(pullH, { sale: sale.id, order: o.id, usd: usdc, method: 'x402', role, ...(test ? { test: true } : {}) });", "await plansOf(db, cfg).activate(pullH, { sale: sale.id, order: o.id, usd: usdc, method: 'x402', role, ...(test ? { test: true } : {}) });"],
+    ['a contract begins before the money arrived', 'node/core.mjs', "await plansOf(db, cfg).expect(pullH, { sale: sale.id, order: o.id, usd: sale.pearls ? 0 : usdc, method: sale.pearls ? 'pearls' : 'x402', role, ...(test ? { test: true } : {}) });", "await plansOf(db, cfg).activate(pullH, { sale: sale.id, order: o.id, usd: sale.pearls ? 0 : usdc, method: sale.pearls ? 'pearls' : 'x402', role, ...(test ? { test: true } : {}) });"],
     ['nobody listens when a late payment settles', 'node/core.mjs', "const f = row.status === 'settled' ? p.settled(row.id)", 'const f = false ? p.settled(row.id)'],
     ['the sale does not wait for the word of the chain', 'node/core.mjs', 'await book.hold(sale.id, claim);', ''],
     ['the role is not asked', 'node/core.mjs', "if (target && !role && (method !== 'x402' || pay)) return no('role_required');", ''],
     ['the order keeps the id', 'node/core.mjs', 'pullH = planHash(target); target = pullIdShown(target);', 'pullH = planHash(target);'],
-    ["the sea's own purchases count as a customer's", 'node/core.mjs', "method: 'x402', role, ...(test ? { test: true } : {}) });\n      await book.hold", "method: 'x402', role });\n      await book.hold"],
+    ["the sea's own purchases count as a customer's", 'node/core.mjs', "'x402', role, ...(test ? { test: true } : {}) });\n      await book.hold", "'x402', role });\n      await book.hold"],
     ['the contract on credit', 'node/shop.mjs', "audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], ...byCard(PLAN.sku)", "audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser', 'invoice_seven_days'], ...byCard(PLAN.sku)"],
     ['the 402 of the pull sells everything else', 'node/core.mjs', "    if (path === '/pull') return res;\n", ''],
     ['every pull names the packs of the sea', 'node/core.mjs', "if (path === '/pull' || path.startsWith('/pull/')) { f.next =", 'if (false) { f.next ='],

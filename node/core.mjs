@@ -2768,7 +2768,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
   // ---------------------------------------------- x402: 402 with the terms, then the same request with the payment
   const t = buyTerms(payCfg, s, { base, resource: `${base}${SHOP.door}?sku=${s.id}${district ? `&district=${encodeURIComponent(district)}` : ''}`, usdc, ...(promo ? { what: `Mare Liberum: ${s.name}, the setup waived for ${district} (Q4 2026), ${usdc} USDC on Base` } : {}) });
   if (!pay) { funnelOf(db, cfg).asked('buy', { ...ask, at: ask.at || (method0 === 'POST' ? 'paid_door' : 'buy_link') }); return buyRequired(t, { base, s, cors: CORS }); }
-  if (pay.wish && !pearlsBuy(s)) return buyRequired(t, { base, s, error: 'this one is paid in money only: pearls buy what the sea makes by itself and sells to everyone (pages, paths, seats, the pull contract, the domain proof). Nothing was spent', cors: CORS });
+  if (pay.wish && !pearlsBuy(s)) return buyRequired(t, { base, s, error: 'this one is paid in money only: pearls buy what the sea makes by itself and sells to everyone (pages, paths, seats, packs, the pull contract, the domain proof). Nothing was spent', cors: CORS });
   if (pay.bad) return buyRequired(t, { base, s, error: pay.bad, cors: CORS });
   const wrong = buyExact(pay, t); if (wrong) return buyRequired(t, { base, s, error: wrong, cors: CORS });
   const rests = tillRests(); if (rests) return rests;

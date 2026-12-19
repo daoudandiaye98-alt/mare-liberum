@@ -118,7 +118,7 @@ await proof('every 402 of a paid door names the pearls in one short line, at the
   for (const [want, path, o] of [['0.4', '/route?q=x', { method: 'POST' }], ['0.2', '/x402/read', {}], ['0.2', '/x402/check', {}], ['0.2', '/x402/deal', {}], ['1', '/x402/pack', {}], ['1', '/reader/credit', { method: 'POST' }], ['19.8', '/api/buy?sku=micro_99', { method: 'POST' }]]) {
     const r = await call(path, o); if (path.includes('micro_99') && r.status !== 402) continue; assert.equal(r.status, 402, `${path} ${r.text.slice(0, 200)}`); assert.ok(r.j.pearls.startsWith(`or ${want} pearl`), `${path}: ${r.j.pearls}`); assert.ok(r.j.pearls.length < 130); assert.ok(r.j.accepts.length >= 1, 'beside the terms, never in their place');
   }
-  const money = CATALOG.filter((s) => s.price_usdc && s.kind !== 'door' && !pearlsBuy(s)); assert.ok(money.length >= 10); assert.ok(money.every((s) => ['service', 'subscription', 'share', 'fee'].includes(s.kind) || s.audience.usdc === 'business')); assert.ok(CATALOG.some((s) => pearlsBuy(s) && s.kind === 'seat'));
+  const money = CATALOG.filter((s) => s.price_usdc && s.kind !== 'door' && !pearlsBuy(s)); assert.ok(money.length >= 10); assert.ok(CATALOG.filter((s) => s.returns_days).every((s) => !pearlsBuy(s)), 'what is returned for its money is sold for money'); assert.ok(money.every((s) => ['service', 'subscription', 'share', 'fee'].includes(s.kind) || s.audience.usdc === 'business')); assert.ok(CATALOG.some((s) => pearlsBuy(s) && s.kind === 'seat'));
   const r = await call('/api/buy', { method: 'POST', body: { sku: 'owner_check', business: true, target: 'example.com', pay: 'pearls', by: A.agent, pass: A.secret } }); assert.equal(r.status, 402); assert.match(r.text, /paid in money only/); assert.equal(r.j.pearls, undefined);
 });
 await proof('the shop sells calls, pages and the pull contract for pearls: the goods at once, the order in no sum of money', async () => {
@@ -161,7 +161,7 @@ if (!process.argv.includes('--no-controls') && !failed) {
     ['the work is done before the account is looked at', 'node/readpay.mjs', 'if (pay?.pearls) return pearlExact(pay, t);', 'if (pay?.pearls) return null;'],
     ['pearls count as money in the funnel', 'node/core.mjs', 'if (!r?.pearls) funnelOf(db, cfg).paid(door, micro);', 'funnelOf(db, cfg).paid(door, micro);'],
     ['an order in pearls stands among the paid ones', 'node/shop.mjs', 'if (rec.pearls) { await serial', 'if (false) { await serial'],
-    ['a person\'s work is sold for pearls', 'node/shop.mjs', "PEARL_KINDS.has(s?.kind) && s.audience?.usdc === 'everyone'", 'true'],
+    ['a person\'s work is sold for pearls', 'node/shop.mjs', "PEARL_KINDS.has(s?.kind) && s.audience?.usdc === 'everyone' && !s.returns_days", 'true'],
     ['the 402 is silent about pearls', 'node/pearlpay.mjs', 'export const orPearls = (t) => ({', 'export const orPearls = (t) => false && ({'],
     ['the sea counts its own tries as use', 'node/pearlpay.mjs', "p.own ? 'house' : label || 'route'", "label || 'route'"],
     ['the name of a purchase is published', 'node/pearlpay.mjs', 'rec: receiptName(p)', 'rec: `door:${p.id}`'],

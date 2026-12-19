@@ -685,7 +685,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a 402 to a caller without a key names the seat, not this call (3.126)', 'node/nextcall.mjs', '} else if (st === 402 && single) {', '} else if (false) {'],
     ['the seat before the micro pack (4.4)', 'node/nextcall.mjs', 'if (micro) return { ...buyX402(b, micro, !!ctx.keyed)', 'if (false) return { ...buyX402(b, micro, !!ctx.keyed)'],
     ['a 404 that sells (4.4)', 'node/nextcall.mjs', '  if (st === 404) {', '  if (false) {'],
-    ['the micro pack only with a key beforehand (4.4)', 'node/core.mjs', "if (!keyed && opensKey && method === 'x402' && pay && !pay.bad) {", 'if (false) {'],
+    ['the micro pack only with a key beforehand (4.4)', 'node/core.mjs', "if (!keyed && opensKey && method === 'x402' && pay && !pay.bad && !(pay.pearls", 'if (false && !(pay.pearls'],
     ['next_cheapest names a call that costs nothing (3.126; the smallest purchase since 3.153)', 'node/nextcall.mjs', "if (first) return { ...buyX402(b, first, !!ctx.keyed), url: via(`${b}/api/buy`, 'cheap'), smallest:", "if (first) return { method: 'GET', url: via(`${b}/api/keys/new`, 'cheap'), price_usd: 0, expect_status: 200 }; if (first) return { ...buyX402(b, first, !!ctx.keyed), url: via(`${b}/api/buy`, 'cheap'), smallest:"],
     ['the ladder forgotten after the micro pack (3.126)', 'node/core.mjs', 'if (keyed) await noteClimb(', 'if (false) await noteClimb('],
     ['a call by next_cheapest not counted (3.126)', 'node/orderh.mjs', "cheap: 'the cheapest paid step an answer names (since 3.126)',", ''],

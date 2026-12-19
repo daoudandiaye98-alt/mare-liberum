@@ -283,7 +283,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a paid read counted against the free reads', 'node/lens.mjs', "      if (!hit && !ctx?.paidRead && !ctx?.packRead && !ctx?.dealRead) {", "      if (!hit && !ctx?.packRead && !ctx?.dealRead) {"],
     ['no 402 without a payment (the door gives the page away)', 'node/core.mjs', "        funnelOf(db, cfg).asked('read', { kind: ctx.whoKind, at: 'paid_door' }); return readRequired(t, { base, cors: CORS });", "        funnelOf(db, cfg).asked('read', { kind: ctx.whoKind, at: 'paid_door' }); return json({ markdown: 'free' });"],
     ['the reader past its free reads answers without terms (429 as before 3.54)', 'node/core.mjs', "if (e instanceof SeaError && e.readLimit) return { res: readLimit402(e, readRes) };", "if (false) return { res: readLimit402(e, readRes) };"],
-    ['a payment of one cent at the reader is not taken (the reader ignores it)', 'node/core.mjs', "rp = req.method === 'HEAD' ? null : readPayOf(readRes);", "rp = null;"],
+    ['a payment of one cent at the reader is not taken (the reader ignores it)', 'node/core.mjs', "rp = req.method === 'HEAD' ? null : await readPayOf(readRes);", "rp = null;"],
     ['the scrape doors past their free reads answer without terms', 'node/core.mjs', "if (e.readLimit) return readLimit402(e, `${base}${path}`, 'scrape', 'RATE_LIMIT_EXCEEDED'); ", ""],
     ['every page bought at the reader listed in the x402 indexes', 'node/readpay.mjs', "listed = !at;", "listed = true;"],
     ['eleven pages for one cent (the limit of ten broken)', 'node/readpay.mjs', "tooMany: asked.length > READPAY.pages }", "tooMany: false }"],

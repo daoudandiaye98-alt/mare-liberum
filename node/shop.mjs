@@ -296,10 +296,11 @@ export const invoiceCall = (base, s) => ({ method: 'POST', url: `${String(base |
   body: { sku: s.id, method: 'invoice', business: true }, expect_status: 201, due_days: SHOP.dueDays,
   says: `no card, no wallet: this call answers 201 at once with the goods and a sale (order_id) due in ${SHOP.dueDays} days; for a business (§ 14 BGB); at most ${SHOP.perKeyOpen} open invoices per key`,
   curl: `curl -s -X POST ${String(base || '').replace(/\/+$/, '')}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"${s.id}","method":"invoice","business":true}'` });
-// (since 3.248) what pearls buy here: the goods the sea makes by itself and sells to everyone (pages, paths, seats, the pull contract, the
-// domain proof). Money only: what a person does, what is sold to businesses, a share or a fee of a sum of money, and every invoice
+// (since 3.248) what pearls buy here: the goods the sea makes by itself and sells to everyone (pages, paths, seats, the rescue packs, the pull
+// contract, the domain proof). Money only: what a person does, what is sold to businesses, what may be returned for its money, a share or a
+// fee of a sum of money, and every invoice
 const PEARL_KINDS = new Set(['reader', 'paths', 'seat', 'rescue', 'pull', 'proof']);
-export const pearlsBuy = (s) => PEARL_KINDS.has(s?.kind) && s.audience?.usdc === 'everyone';
+export const pearlsBuy = (s) => PEARL_KINDS.has(s?.kind) && s.audience?.usdc === 'everyone' && !s.returns_days;
 // the 402 of one SKU: the terms in every place an x402 client looks, and in words
 export function buyRequired(t, { base, s, error = null, cors = {}, order = null }) {
   const b = String(base || '').replace(/\/+$/, '');

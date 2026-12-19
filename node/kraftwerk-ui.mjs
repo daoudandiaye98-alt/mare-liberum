@@ -140,7 +140,7 @@ async function loop(sign) {
     try {
       const r = await post('/kraftwerk/ergebnis', { by: me.agent, pass: me.secret, job: j.id, vectors, sig: await sign('mare-kraftwerk-result/1|' + j.id + '|' + (await hex(vectors))) });
       stamps.push(Date.now()); done++; rowsN += j.texts.length; $('done').textContent = done; $('rows').textContent = rowsN + ' rows'; ripple();
-      say(r.accepted ? (r.waiting ? 'sent, waiting for a check' : 'checked') : 'not accepted', r.accepted ? (r.pearls ? '+' + r.pearls.earned + ' pearls' : (r.waiting || '')) : (r.why || ''), r.accepted ? 'good' : 'bad');
+      say(r.accepted ? (r.waiting ? 'sent, waiting for a check' : 'checked') : 'not accepted', r.accepted ? (r.pearls ? (r.pearls.earned ? '+' + r.pearls.earned + ' pearls' : 'a part of a pearl is kept for you') : (r.waiting || '')) : (r.why || ''), r.accepted ? 'good' : 'bad');
       if (r.pearls) await beat();
     } catch (e) { say('not sent', e.message, 'warn'); }
   }
