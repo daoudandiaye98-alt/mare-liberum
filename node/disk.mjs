@@ -11,6 +11,8 @@
 // A name that must not wait for the next copy (since 3.37: the state of a payment of the toll, node/toll.mjs) is written at
 // once with setNow: one line added to <file>.now and flushed to the disk before setNow returns. That file is read after the
 // copy (its newest line of a name wins) and emptied of what the next copy holds.
+// (since 3.248) the node writes its state as it changes (node/journal.mjs, the same lines in the same two files); this way, the whole state
+// again every minute, stays as the way back: MARE_DISK=copy
 import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, openSync, writeSync, fsyncSync, closeSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { dirname } from 'node:path';
@@ -96,7 +98,7 @@ export function diskKv(file, { everyMs = 60000, minTtlMs = 120000, skip = () => 
     setNow(k, v, ttl) {
       const e = ttl ? now() + ttl * 1000 : 0, x = structuredClone(v);
       m.set(k, { v: x, e }); dirty = true;
-      let line; try { line = `${JSON.stringify([k, e, x])}\n`; } catch { return false; }
+      let line; try { line = `\n${JSON.stringify([k, e, x])}\n`; } catch { return false; } // (since 3.248) a line of its own also behind a torn one
       try { const fd = openSync(jfile, 'a'); try { writeSync(fd, line); fsyncSync(fd); } finally { closeSync(fd); } atOnce++; return true; } catch (err) { log('mare_disk_write', err?.message); return false; }
     },
     // the names that start with a prefix and have not ended (since 3.38, for the operator's digest, node/books.mjs): read only

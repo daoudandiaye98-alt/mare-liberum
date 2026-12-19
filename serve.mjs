@@ -5,6 +5,7 @@
 //   PORT, HOST         where the node listens (default 127.0.0.1:8787; put a web server with TLS in front of it)
 //   MARE_BASE          the public address of this node (https://your.domain); links and cards carry it
 //   MARE_STATE         a folder for the copy of the living sea on disk; without it the sea lives in memory only
+//   MARE_DISK=copy     the way until 3.247: the whole state written again every minute (node/disk.mjs) instead of what changed (node/journal.mjs)
 //   MARE_PROXY=1       a web server on this machine stands in front; the caller's address is taken from what it says
 //   MARE_DB_URL, MARE_DB_KEY, MARE_DB_SECRET   the long memory (pathways, minds, the record of the doors, residents)
 //   MARE_HARBOUR_ROOM  room of every harbour on this node, as a multiple of the public node (1 to 100; see node/harbour.mjs)
@@ -22,6 +23,7 @@ import { createMem } from './node/mem.mjs';
 import { memoryKv, SeaError } from './node/flow.mjs';
 import { durableKv, createMemStore, KEPT } from './node/durable.mjs';
 import { diskKv } from './node/disk.mjs';
+import { journalKv } from './node/journal.mjs';
 import { notCopied } from './node/buywall.mjs';
 import { createShelf } from './node/shelf.mjs';
 import { loadGeo } from './node/geoip.mjs';
@@ -76,7 +78,8 @@ const waitUntil = (p) => { const x = Promise.resolve(p).catch(() => {}).finally(
 // MARE_DB_* values are set; those names are then left out of the copy on disk and read from the database after a restart.
 // (since 3.167.1) the count of unpaid asks at the shop (buy402:<day>:<caller>) is never copied: it only matters for its day.
 const store = createMemStore({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET });
-const disk = process.env.MARE_STATE ? diskKv(join(process.env.MARE_STATE, 'sea.ndjson'), { skip: (k) => notCopied(k) || (store ? KEPT.test(k) : false), log }) : null;
+// (since 3.248) what changed is written once a second, the whole only now and then; both ways read and write the same two files
+const disk = process.env.MARE_STATE ? (process.env.MARE_DISK === 'copy' ? diskKv : journalKv)(join(process.env.MARE_STATE, 'sea.ndjson'), { skip: (k) => notCopied(k) || (store ? KEPT.test(k) : false), log }) : null;
 if (disk) await disk.ready;
 // a declaration sent through the buttons of node/declare.mjs is written to the copy on disk at once, not with the next minute
 // (one write at a time: a write already running is followed by one more)
@@ -103,7 +106,7 @@ const shelf = createShelf();
 const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };
 // (since 3.163.1) and which names the state holds, counted by family at each copy (node/disk.mjs), and how many answers the
 // shelf holds
-const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });
+const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families, journal: s.journal }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });
 // (since 3.246) pages the node no longer uses go back to the machine when it is short (node/relief.mjs); MARE_RELIEF=off leaves it
 if (process.env.MARE_STATE && process.env.MARE_RELIEF !== 'off') createRelief({ log }).start();
 // and the lines of the crowd that only followed links leave the contact book once, six minutes after a start (node/contacts.mjs)

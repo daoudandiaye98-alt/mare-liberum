@@ -154,6 +154,9 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
     if (!state) return none;
     try { const x = state() || {}, p = x.pace && typeof x.pace === 'object' ? x.pace : {}; return { day: typeof p.day === 'string' ? p.day : null, saves: whole(p.saves), slowest: whole(p.slowest), loadMs: whole(x.loadMs) }; } catch { return none; }
   };
+  // (since 3.248) a state that is written as it changes (node/journal.mjs): how large the file of the changes is, and the longest writing
+  // of the day; nothing where the state is written whole
+  const journalOf = () => { try { const x = (state?.() || {}).journal; return x ? { state_journal_mb: mb(x.bytes), state_write_ms_max_today: whole(x.slowest) } : {}; } catch { return {}; } };
   let before = null, ended = 0;
   if (file) { try { before = parsePulse(readFileSync(file, 'utf8')); } catch {} }
   // (since 3.197) why the last node ended, and why this one ends (0 until it is told), and the promises that failed unheard
@@ -257,6 +260,7 @@ export function createPulse({ file = null, now = Date.now, heap = getHeapStatist
           state_save_ms_max_today: pc.day === day ? pc.slowest : null,
           state_load_ms: pc.loadMs,
         }))(paceOf()),
+        ...journalOf(),
         loop_longest_minute_today: longestAt === null ? null : Math.max(0, Math.floor((longestAt - Date.parse(`${day}T00:00:00Z`)) / 60_000)),
         // (since 3.208) the same over every node of the UTC day, carried from one start to the next by the file it keeps
         ...((a) => ({

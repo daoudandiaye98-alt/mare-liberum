@@ -488,7 +488,7 @@ await proof('a pulse that throws leaves the counts of the books as they are', as
 });
 await proof('serve.mjs gives the node that serves its pulse, kept beside the state on disk', async () => {
   const sv = readFileSync(join(ROOT, 'serve.mjs'), 'utf8');
-  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });"));
+  assert.ok(sv.includes("const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families, journal: s.journal }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });"));
   assert.ok(sv.includes("import { createPulse, textBytes } from './node/pulse.mjs';"));
   assert.ok(sv.includes("const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };"), 'the sea and the country table are sized from their files');
   assert.ok(sv.indexOf('const shelf = createShelf();') < sv.indexOf('const pulse = createPulse(') && sv.indexOf('const geoOf = ') < sv.indexOf('const holds = '), 'the holders exist before the pulse asks them');
@@ -542,7 +542,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an old file reads as killed', 'node/pulse.mjs', "ended: j.ended === 1 ? 1 : j.ended === 0 ? 0 : null };", "ended: j.ended === 1 ? 1 : 0 };"],
     ['serve.mjs: the stop says nothing', 'serve.mjs', 'try { pulse.end(); } catch {}', ''],
     ['serve.mjs: the shelf not asked', 'serve.mjs', 'return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted };', 'return { ...holds, entries: s.answers, evicted: s.evicted };'],
-    ['serve.mjs: the families not passed on', 'serve.mjs', 'ms: s.lastSave?.ms, families: s.families };', 'ms: s.lastSave?.ms };'],
+    ['serve.mjs: the families not passed on', 'serve.mjs', 'ms: s.lastSave?.ms, families: s.families, journal: s.journal };', 'ms: s.lastSave?.ms };'],
     ['serve.mjs: the shelf\'s answers not passed on', 'serve.mjs', 'return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted };', 'return { ...holds, shelf: s.bytes, evicted: s.evicted };'],
     ['serve.mjs: the answers the shelf let go not passed on', 'serve.mjs', 'entries: s.answers, evicted: s.evicted };', 'entries: s.answers };'],
     ['a copy counts no families', 'node/disk.mjs', 'fam.set(f, (fam.get(f) || 0) + 1);', ''],
