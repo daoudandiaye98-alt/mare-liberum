@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.mareliberum/search",
-  "title": "Mare Search · the open web without a key",
-  "description": "Web search and page reading for agents, free, no key: open search APIs side by side, one list.",
-  "version": "3.245.0",
+  "title": "Mare Search · AI search of the open web without a key",
+  "description": "AI web search and page reading for agents, free, no key: open search APIs side by side, one list.",
+  "version": "3.246.0",
   "websiteUrl": "https://mareliberum.dev/sonar/plug",
   "repository": {
     "url": "https://github.com/daoudandiaye98-alt/mare-liberum",

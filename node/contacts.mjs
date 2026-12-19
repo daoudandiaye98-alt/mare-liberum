@@ -27,6 +27,7 @@ import { isIP } from 'node:net';
 import { hostOf } from './hosts.mjs';
 
 export const CONTACTS = Object.freeze({ days: 31, perDay: 5000, paths: 20, aggDays: 40, d7: 7 });
+export const CROWD = 'Scripts named like browsers';
 export const PAYWALL_TYPES = Object.freeze(['no_wallet', 'price', 'scheme', 'chain', 'timeout']);
 export const PHASES = Object.freeze(['402', 'session', 'probe', 'probe_empty', 'pay_sent', 'paid']);
 const DAY = 86_400, DAY_MS = DAY * 1000;
@@ -98,6 +99,9 @@ export function createContacts({ kv, now = () => Date.now(), secret }) {
   // session (its id), paid_usd } → the contact line, or null (own calls, the day's cap)
   async function note(e) {
     if (!e || e.who?.kind === 'self' || e.who?.kind === 'resident') return null;
+    // (since 3.246) a program under the name of a browser that opens every link of every page is no contact at the paywall: on 18 December it
+    // opened 955 purchase links, a new network each, and 60,000 such lines filled the memory of the node. Who sends a payment or a key is one
+    if (e.who?.name === CROWD && e.kind === '402' && !e.paid) return null;
     const t = now(), d = dayOf(t), at = new Date(t).toISOString();
     const ua = String(e.ua || ''), uaHash = createHash('sha256').update(ua).digest('hex'), prefix = prefixOf(e.ip);
     const cid = mac(`${uaHash}|${prefix}`), door = doorOf(e.path, e.method);
@@ -192,5 +196,12 @@ export function createContacts({ kv, now = () => Date.now(), secret }) {
   // (since 3.84) the numbers of today alone (one read): for the line "who pays" of /pulse
   async function today() { const d = dayOf(now()), a = { ...empty(), ...((await kv.get(A(d))) || {}) }; return { day: d, payers: a.payers, paid: a.paid, keys: a.sessions, p402: a.p402 }; }
 
-  return { note, dashboard, rows, today, peek: async (cid) => kv.get(C(cid)) };
+  // (since 3.246) the lines of the crowd written before: gone, unless one paid, sent a wallet or took a key. In small steps, so nobody waits
+  async function clean(step = 400) {
+    const ks = typeof kv.keys === 'function' ? kv.keys('contact:') : []; let gone = 0;
+    for (let i = 0; i < ks.length; i++) { const c = await kv.get(ks[i]); if (c?.agent === CROWD && !c.paid && !c.wallet && !c.session) { await (kv.del ? kv.del(ks[i]) : kv.set(ks[i], null, 1)); gone++; } if (i % step === step - 1) await new Promise((r) => setTimeout(r, 25)); }
+    return { looked: ks.length, gone };
+  }
+
+  return { note, dashboard, rows, today, clean, peek: async (cid) => kv.get(C(cid)) };
 }

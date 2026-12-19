@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.mareliberum/sonar",
-  "title": "Mare Sonar · the way to a goal",
-  "description": "One goal in, the best way to it out: API, tool, MCP server or agent, with evidence and fallbacks.",
-  "version": "3.245.0",
+  "title": "Mare Sonar · agent discovery, navigation and tool routing",
+  "description": "Agent discovery and tool routing: one goal in, the best API, tool, MCP server or agent out. No key.",
+  "version": "3.246.0",
   "websiteUrl": "https://mareliberum.dev/sonar",
   "repository": {
     "url": "https://github.com/daoudandiaye98-alt/mare-liberum",

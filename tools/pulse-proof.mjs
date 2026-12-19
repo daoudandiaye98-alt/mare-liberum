@@ -508,6 +508,11 @@ await proof('serve.mjs gives the node that serves its pulse, kept beside the sta
 
 // ------------------------------------------------------------------ negative controls: each rule broken in a copy, the proof must fail there
 let caught = 0, missed = 0;
+await proof('the relief (3.246): only when the machine is short and the process large, in the first minutes of an hour, not in the first twenty minutes of a node, at most every three hours; a failure is told and the node goes on', async () => {
+  const { createRelief, RELIEF } = await import('../node/relief.mjs'); let t = Date.parse('2026-12-19T00:00:30Z'), free = 600, rss = 2600, calls = 0; const said = [], r = createRelief({ now: () => t, free: () => free, rss: () => rss, gc: (o) => { assert.equal(o.flavor, 'last-resort'); calls++; rss = 1700; }, log: (...a) => said.push(a.join(' ')) });
+  assert.equal(r.turn(), null, 'a fresh node'); t += 30 * 60_000; assert.equal(r.turn(), null, 'half past'); t += 30 * 60_000; assert.deepEqual([r.turn()?.was_mb, r.times(), calls], [2600, 1, 1]); assert.match(said[0], /2600 MB to 1700 MB/); rss = 2600; t += 3600e3; assert.equal(r.turn(), null, 'an hour later'); t += 2 * 3600e3; free = 1500; assert.equal(r.turn(), null, 'room enough'); free = 600; rss = 900; assert.equal(r.turn(), null, 'a small process'); rss = 2600; assert.equal(r.turn()?.now_mb, 1700); free = null; t += 4 * 3600e3; rss = 2600; assert.equal(r.turn(), null, 'a machine that does not say');
+  const bad = createRelief({ now: () => t, free: () => 1, rss: () => 9999, gc: () => { throw new Error('no'); }, log: (...a) => said.push(a.join(' ')) }); t += 3600e3; assert.equal(bad.turn(), null); assert.match(said.at(-1), /no$/); const real = createRelief({ now: () => t, free: () => 1, rss: () => 9999 }); t += 3600e3; assert.ok(real.turn()?.ms >= 0, 'the real collection of this process'); assert.ok(RELIEF.minutes[1] < 5, 'done before a release is due'); assert.match(readFileSync(join(ROOT, 'serve.mjs'), 'utf8'), /MARE_RELIEF !== 'off'\) createRelief\(\{ log \}\)\.start\(\)/);
+});
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
@@ -583,6 +588,9 @@ if (!process.argv.includes('--no-controls')) {
     ['the longest wait only this node\'s', 'node/pulse.mjs', 'longest_ms: higher(e?.longest_ms, longest),', 'longest_ms: longest,'],
     ['the minute of a shorter wait', 'node/pulse.mjs', 'longest_minute: theirs ? e.longest_minute :', 'longest_minute: false ? e.longest_minute :'],
     ['the highest heap only this node\'s', 'node/pulse.mjs', 'heap_peak_mb: higher(e?.heap_peak_mb, whole(peak)),', 'heap_peak_mb: whole(peak),'],
+    ['a relief at any minute', 'node/relief.mjs', ' && m >= c.minutes[0] && m <= c.minutes[1]', ''],
+    ['a relief every minute', 'node/relief.mjs', ' && t - last >= c.gapMs', ''],
+    ['a relief though there is room', 'node/relief.mjs', 'f < c.freeMB && ', ''],
     ['the highest rss only this node\'s', 'node/pulse.mjs', 'rss_peak_mb: higher(e?.rss_peak_mb, whole(rssPeak)),', 'rss_peak_mb: whole(rssPeak),'],
     ['the longest copy only this node\'s', 'node/pulse.mjs', 'save_ms_max: higher(e?.save_ms_max, slowest),', 'save_ms_max: slowest,'],
     ['a broken number carried', 'node/pulse.mjs', 'for (const k of DAY_ALL) out[k] = whole(a[k]);', 'for (const k of DAY_ALL) out[k] = a[k] ?? null;'],

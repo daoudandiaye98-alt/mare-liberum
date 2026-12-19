@@ -323,6 +323,11 @@ await proof('the operator\'s lines: /contacts.ndjson only with x-mare-mod, in ex
   for (const row of rows) assert.deepEqual(Object.keys(row).sort(), [...cols].sort());
   assert.ok(/mare_contact_put/.test(sql) && /enable row level security/.test(sql) && /contacts_morning/.test(sql));
 });
+await proof('a program under the name of a browser that opens purchase links is no contact (3.246); who pays, sends a wallet or takes a key is one; the lines written before leave the book once, the others stay', async () => {
+  const { createContacts, CROWD } = await import('../node/contacts.mjs'), { memoryKv } = await import('../node/flow.mjs'); const kv = memoryKv(), book = createContacts({ kv, secret: 'a proof', now: () => Date.parse('2026-12-19T10:00:00Z') }), crowd = { kind: 'tool', name: CROWD }, e = (ip, o = {}) => ({ ua: 'Mozilla/5.0 Chrome/143', ip, who: crowd, path: '/api/buy', method: 'GET', kind: '402', message: 'x', ...o });
+  for (let i = 0; i < 20; i++) assert.equal(await book.note(e(`198.51.${i}.1`)), null); assert.equal(kv.keys('contact:').length, 0); await book.note(e('203.0.113.1', { kind: 'session', session: 'abc' })); await book.note(e('203.0.114.1', { paid: true })); await book.note(e('203.0.115.1', { who: { kind: 'tool', name: 'python-httpx' }, ua: 'python-httpx/0.28' })); assert.equal(kv.keys('contact:').length, 3);
+  for (let i = 0; i < 30; i++) await kv.set(`contact:old${i}`, { cid: `old${i}`, agent: CROWD, paid: 0, paywall_hits: 1 }, 9999); await kv.set('contact:payer', { cid: 'payer', agent: CROWD, paid: 1 }, 9999); const r = await book.clean(7); assert.equal(r.gone, 30); const left = (await Promise.all(kv.keys('contact:').map((k) => kv.get(k)))).filter(Boolean); assert.equal(left.length, 4, 'the three and the one that paid');
+});
 await proof('the day\'s cap: past 5,000 new contacts a UTC day a contact is counted, not kept', async () => {
   const m = memoryKv(), b = createContacts({ kv: m, secret: 'x'.repeat(32) }), d = today();
   await m.set(`contacts:day:${d}`, { new: CONTACTS.perDay }, 86_400);
@@ -353,6 +358,8 @@ if (!process.argv.includes('--no-controls')) {
     ['every 402 counted as no wallet', 'node/contacts.mjs', "if (!paid) return wallet ? 'price' : 'no_wallet';", "return 'no_wallet';"],
     ['the network written down in clear', 'node/contacts.mjs', 'ip_prefix_hash: mac(`net|${prefix}`)', 'ip_prefix_hash: prefix'],
     ['no return counted', 'node/contacts.mjs', 'if (!c.wiederkunft_d7 && t - Date.parse(c.first_seen) <= CONTACTS.d7 * DAY_MS) { c.wiederkunft_d7 = true; back = true; }', 'if (false) {}'],
+    ['the crowd in the contact book', 'node/contacts.mjs', "if (e.who?.name === CROWD && e.kind === '402' && !e.paid) return null;", ''],
+    ['the cleaning takes a payer', 'node/contacts.mjs', "c?.agent === CROWD && !c.paid &&", 'c?.agent === CROWD &&'],
     ['own calls counted as contacts', 'node/contacts.mjs', "if (!e || e.who?.kind === 'self' || e.who?.kind === 'resident') return null;", 'if (!e) return null;'],
     ['the lines open without the operator key', 'node/core.mjs', 'if (!operatorKeyOk(req, cfg.modKeySha || undefined)) return operatorCounted(', 'if (false) return operatorCounted('],
     ['more than once a day never counted', 'node/contacts.mjs', '} else if (dayHits === 1) { a.single -= 1; a.multi += 1; }', '}'],

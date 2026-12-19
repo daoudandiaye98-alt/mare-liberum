@@ -17,7 +17,8 @@ process.once('exit', () => { try { rmSync(process.env.MARE_STATE, { recursive: t
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 5).join('\n       ')}`); } };
 // the clock of the node: moved by the proof, read by everything that asks for the time
-const realNow = Date.now.bind(Date), T0 = realNow(); let shift = 0; Date.now = () => realNow() + shift; const later = (min) => { shift += min * 60e3; };
+// the clock of the proof starts at noon UTC of today: it moves on by 43 minutes within one day's count, and from 23:17 UTC on it ran into the next
+const realNow = Date.now.bind(Date), NOON = Math.floor(realNow() / 864e5) * 864e5 + 432e5; let shift = NOON - realNow(); const T0 = NOON; Date.now = () => realNow() + shift; const later = (min) => { shift += min * 60e3; };
 const FAC = 'https://facilitator.proof', PAYER = '0x1111111111111111111111111111111111111111'; let settles = 'ok', gate = null, chain = true;
 globalThis.fetch = async (u) => {
   const s = String(u?.url ?? u), j = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });

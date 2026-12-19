@@ -80,7 +80,7 @@ const CASES = [
   ['npm package for parsing yaml', 'code', 'npm', 'text=parsing+yaml'],
   ['CVE-2024-3094 details', null, 'cve', 'CVE-2024-3094'],
   ['Nachrichten Bundestag heute', 'news', 'tagesschau', 'searchText=Bundestag'],
-  ['whois example.com', 'web', 'sea-site', '/site/example.com.json'],
+  ['whois example.com', 'web', 'exact-domain', 'rdap.org/domain/example.com'],
   ['population of Nigeria', 'geo', 'exact-country', 'NG/indicator/SP.POP.TOTL'],
   ['flights from Cologne to Lisbon in March', 'travel', 'wikivoyage', 'q=Lisbon'],
   ['best running shoes under 100 EUR', 'shopping', 'sea-decide', '/decide?need='],

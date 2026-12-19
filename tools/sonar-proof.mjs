@@ -141,7 +141,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a private address taken over', 'node/sonarnet.mjs', "host = u.protocol === 'https:' && safeHost(u.hostname) ? u.hostname : null;", 'host = u.hostname;'],
     ['two tools at the small door', 'node/sonar.mjs', "return ok({ tools: [SONAR_TOOL] });", "return ok({ tools: [SONAR_TOOL, { ...SONAR_TOOL, name: 'two' }] });"],
     ['the box of the first page leads nowhere', 'site/index.html', 'id="sonarf" action="', 'id="sonarf" data-x="'],
-    ['the sea\'s own calls counted', 'node/sonar.mjs', 'if (own) return; const v = await book(); v.asked++;', 'const v = await book(); v.asked++;'],
+    ['the sea\'s own calls counted', 'node/sonar.mjs', 'if (own || quiet) return; const v = await book(); v.asked++;', 'const v = await book(); v.asked++;'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-sonar-ctl-'));

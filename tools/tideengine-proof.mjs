@@ -52,10 +52,11 @@ await proof('the MCP search counts the same way', async () => {
 });
 await proof('B5: a tool the door does not have is answered with the closest tools, and the name goes to the pool', async () => {
   const r = await mcp('/mcp', 'search_index', { query: 'postgres' });
-  assert.equal(r.isError, true); assert.match(r.content[0].text, /unknown tool: search_index/); assert.match(r.content[0].text, /The tools that come closest: search \(/); assert.match(r.content[0].text, /find_tools/);
+  // since 3.246 its words get a way first (tools/echo-proof.mjs); the closest tools stand below, and a call without words is an error as before
+  const told = r.content.at(-1).text; assert.ok(!r.isError && r.content.length === 2); assert.match(told, /unknown tool: search_index/); assert.match(told, /The tools that come closest: search \(/); assert.match(told, /find_tools/); assert.equal((await mcp('/mcp', 'search_nothing', {})).isError, true);
   const o = (await pool()).find((x) => x.signal === 'unknown_tool' && x.need === 'search_index'); assert.ok(o); assert.equal(o.demand.calls, 1);
   const l = await mcp('/mcp/lean', 'call_tool', { name: 'read_url', arguments: { url: 'https://example.com' } });
-  assert.equal(l.isError, true); assert.match(l.content[0].text, /read_page/); assert.match(l.content[0].text, /find_tools/);
+  assert.match(l.content.at(-1).text, /read_page/); assert.match(l.content.at(-1).text, /find_tools/);
 });
 await proof('no tool more: the app door refuses an unknown name as before, the open door keeps its list, and jobs carries the opportunities', async () => {
   const r = await mcp('/mcp/app', 'jobs', {}); assert.equal(r.isError, true); assert.match(r.content[0].text, /unknown tool for this endpoint/);

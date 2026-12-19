@@ -95,6 +95,23 @@ export function createMem({ file, base, blobToken } = {}) {
   const lineOf = (i) => { let name = ''; try { name = String(row(i).display_name || ''); } catch {} const h = hays[i]; return { id: ids[i], name: (name || h.slice(0, Math.max(0, h.indexOf('\u0001'))) || ids[i].split(':').pop()).replace(/\s+/g, ' ').trim().slice(0, 120), kind: KINDS[kind[i]] || 'other' }; };
   let PX = null;
   const pagesIx = () => { if (PX) return PX; const rows = [], rank = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) if (isPage(i)) { rank[i] = rows.length; rows.push(i); } return (PX = { rows: Int32Array.from(rows), rank }); };
+  // (since 3.246) the entries search engines are shown first: one of each maker (its publisher and the name space in it), the one
+  // that says the most of itself, with a name space of its own domain before a user name; then every kind in turn, so no single
+  // source fills the map. The others keep their page and their place in the open index. Made once
+  let BX = null;
+  const bestIx = () => {
+    if (BX) return BX;
+    const of = new Map(), kinds = new Map();
+    for (let i = 0; i < n; i++) {
+      if (!isPage(i)) continue;
+      const p = ids[i].split(':'), ns = (/\./.test(p[3] || '') ? p[3] : p[4]) || '', h = hays[i], say = h.length - h.indexOf('\u0001', h.indexOf('\u0001') + 1), s = Math.min(say, 600) / 150 + dom[i] * 2 + (/^io\.github\./.test(ns) ? 0 : 1) + qual[i] / 2, k = `${p[2]}:${ns}`, o = of.get(k);
+      if (!o || s > o.s) of.set(k, { i, s });
+    }
+    for (const x of of.values()) { const l = kinds.get(kind[x.i]); if (l) l.push(x); else kinds.set(kind[x.i], [x]); }
+    const ls = [...kinds.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l.sort((a, b) => b.s - a.s || a.i - b.i)), out = [];
+    for (let r = 0, more = true; more; r++) { more = false; for (const l of ls) if (r < l.length) { out.push(l[r].i); more = true; } }
+    return (BX = Int32Array.from(out));
+  };
   const find = (id) => { let lo = 0, hi = n - 1; while (lo <= hi) { const mid = (lo + hi) >> 1; if (ids[mid] === id) return mid; if (ids[mid] < id) lo = mid + 1; else hi = mid - 1; } return -1; };
   const upper = (id) => { let lo = 0, hi = n; while (lo < hi) { const mid = (lo + hi) >> 1; if (ids[mid] <= id) lo = mid + 1; else hi = mid; } return lo; };
 
@@ -173,6 +190,11 @@ export function createMem({ file, base, blobToken } = {}) {
       const ix = pagesIx(), off = Math.max(Number(p?.offset) || 0, 0), lim = Math.min(Math.max(Number(p?.limit) || 100, 1), 10000), out = [];
       for (let r = off; r < ix.rows.length && out.length < lim; r++) out.push(lineOf(ix.rows[r]));
       return { total: ix.rows.length, entries: out };
+    },
+    // (since 3.246) the strongest entry pages, one of each maker, for the map search engines read
+    async mare_pages_best(p) {
+      const l = bestIx().subarray(0, Math.min(Math.max(Number(p?.limit) || 10000, 1), 50000)), day = (i) => (/"updated_at":"(\d{4}-\d{2}-\d{2})/.exec(buf.toString('utf8', jOff[i], jOff[i] + jLen[i])) || [])[1] || null;
+      return { ids: Array.from(l, (i) => ids[i]), ...(p?.days ? { days: Array.from(l, day) } : {}) };
     },
     async mare_page_near(p) {
       const ix = pagesIx(), i = find(String(p?.id || '')), k = Math.min(Math.max(Number(p?.around) || 3, 1), 10);

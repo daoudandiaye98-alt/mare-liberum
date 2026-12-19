@@ -8,9 +8,12 @@
 //             its neighbours
 //   checked   after a check of the domain the entry page carries the result of that check (LESBAR or NICHT LESBAR, the date)
 //   shards    /sitemaps/open-0001.xml lists the entry pages in index order; a shard past the end is 404
-// Runs without the network: node tools/indexhub-proof.mjs
+//   strong    (since 3.246) a sea larger than the map of search engines names its strongest entries there, one of each maker, every
+//             kind in turn; /sitemap-all.xml names all of them, and a small sea is named whole as before
+// Negative controls at the end. Runs without the network: node tools/indexhub-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, cpSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -131,6 +134,48 @@ await proof('shards: /sitemaps/open-0001.xml lists the entry pages in index orde
   assert.equal((await call('/sitemaps/open-0002.xml')).status, 404);
   assert.equal(H.hubCount(count), 3);
 });
+
+await proof('strong: a sea larger than the map of search engines names its strongest entries there, one of each maker, every kind in turn; all of them stay named by /sitemap-all.xml; a small sea is named whole (3.246)', async () => {
+  const { SEARCHMAP } = core, was = SEARCHMAP.most, long = 'It reads public data for agents, answers questions on it and names the source of each answer. '.repeat(4);
+  const R = (id, o = {}) => ({ id: `urn:air:${id}`, display_name: id, type: 'application/json', url: 'https://x.example/', kind: 'mcp', source: 'mcp-registry', publisher: id.split(':')[0], endpoints: [{ url: 'https://x.example/' }], updated_at: '2026-12-01T10:00:00Z', description: long, ...o });
+  const short = long.slice(0, 120), G = 'registry.modelcontextprotocol.io', one = [
+    ...Array.from({ length: 30 }, (_, i) => R(`${G}:io.github.many:tool-${pad(i)}`, { description: i === 7 ? long : short })), ...Array.from({ length: 10 }, (_, i) => R(`${G}:io.github.user${i}:tool`)), R(`${G}:org.maker:tool`),
+    ...Array.from({ length: 20 }, (_, i) => R(`bazaar.example:x402:shop.example:${pad(i)}`, { kind: 'x402', source: 'x402-bazaar' })), R('bazaar.example:x402:other.example:1', { kind: 'x402', source: 'x402-bazaar' }) ];
+  const f = join(dir, 'strong.tsv'); writeFileSync(f, one.map((r) => `${r.id}\t${metaOf(r)}\t${hayOf(r)}\t${JSON.stringify(r)}`).sort().join('\n') + '\n');
+  const d2 = createMem({ file: f, base: BASE }), get = async (p) => { const r = await core.handle(new Request(BASE + p, { headers: { 'user-agent': 'curl/8.5.0', 'x-forwarded-for': fresh() } }), d2, { ...cfg, kv: memoryKv() }); return { status: r.status, text: await r.text() }; };
+  const maps = (t) => [...t.matchAll(/\/sitemaps\/([\w-]+)\.xml/g)].map((m) => m[1]), locs = (t) => [...t.matchAll(/<loc>https:\/\/mare\.test\/e\/([^<]+)<\/loc>/g)].map((m) => decodeURIComponent(m[1]));
+  try {
+    assert.equal((await d2('mare_pages_count', {})).count, 62); assert.ok(maps((await get('/sitemap.xml')).text).includes('0')); assert.ok(!maps((await get('/sitemap.xml')).text).includes('entries'), 'a sea that fits is named whole');
+    SEARCHMAP.most = 12; const top = maps((await get('/sitemap.xml')).text), all = maps((await get('/sitemap-all.xml')).text); assert.ok(top.includes('entries') && !top.some((m) => /^\d+$/.test(m)), top.join(' ')); assert.ok(all.includes('0') && !all.includes('entries')); assert.deepEqual(top.filter((m) => m !== 'entries'), all.filter((m) => !/^\d+$/.test(m)), 'every other map stands in both');
+    const r = await get('/sitemaps/entries.xml'), l = locs(r.text); assert.equal(r.status, 200); assert.equal(l.length, 12); assert.match(r.text, /<lastmod>2026-12-01<\/lastmod>/);
+    assert.equal(l.filter((x) => x.includes('io.github.many')).length <= 1, true, 'one of each maker'); assert.equal(l.filter((x) => x.includes('shop.example')).length, 1); assert.ok(l.slice(0, 2).includes(`${G}:org.maker:tool`), 'a name space of its own domain first'); assert.ok(l.slice(0, 4).some((x) => x.includes(':x402:')) && l.slice(0, 4).filter((x) => x.includes(':x402:')).length === 2, 'the kinds in turn');
+    SEARCHMAP.most = 50; const w = locs((await get('/sitemaps/entries.xml')).text); assert.equal(w.length, 14, 'twelve makers of servers, two of paid interfaces'); assert.ok(w.includes(`${G}:io.github.many:tool-007`), 'of a maker the entry that says the most'); assert.equal(locs((await get('/sitemaps/0.xml')).text).length, 62, 'the numbered map keeps them all');
+  } finally { SEARCHMAP.most = was; }
+});
+
+if (!process.argv.includes('--no-controls')) {
+  console.log('negative controls'); let caught = 0;
+  const CONTROLS = [
+    ['the map of search engines names every entry again', 'node/core.mjs', '(count > SEARCHMAP.most && path !== SEARCHMAP.all ? [SEARCHMAP.name]', '(false ? [SEARCHMAP.name]'],
+    ['a small sea loses its numbered maps', 'node/core.mjs', '(count > SEARCHMAP.most && path', '(path'],
+    ['the whole list is nowhere', 'node/core.mjs', 'count > SEARCHMAP.most && path !== SEARCHMAP.all ?', 'count > SEARCHMAP.most ?'],
+    ['a maker of many fills the map', 'node/mem.mjs', 'k = `${p[2]}:${ns}`, o = of.get(k);', 'k = ids[i], o = of.get(k);'],
+    ['the first entry of a maker, not the one that says the most', 'node/mem.mjs', 'if (!o || s > o.s) of.set(k, { i, s });', 'if (!o) of.set(k, { i, s });'],
+    ['the name space of a server is taken for its name', 'node/mem.mjs', "ns = (/\\./.test(p[3] || '') ? p[3] : p[4]) || ''", "ns = p[4] || ''"],
+    ['one kind after the other', 'node/mem.mjs', 'for (const l of ls) if (r < l.length) { out.push(l[r].i); more = true; }', 'for (const l of ls) if (r < 1) for (const x of l) out.push(x.i);'],
+    ['a name space of its own domain counts nothing', 'node/mem.mjs', '(/^io\\.github\\./.test(ns) ? 0 : 1)', '0'],
+  ];
+  for (const [name, f, from, to] of CONTROLS) {
+    const d2 = mkdtempSync(join(tmpdir(), 'mare-indexhub-ctl-'));
+    try {
+      cpSync(ROOT, d2, { recursive: true, filter: (src) => !/[\\/](\.git|node_modules|goldmine|film)([\\/]|$)/.test(src) }); const fp = join(d2, f), txt = readFileSync(fp, 'utf8');
+      if (!txt.includes(from)) { console.log(`  MISS ${name}: its line is gone`); failed++; continue; }
+      writeFileSync(fp, txt.replace(from, () => to)); const r = spawnSync(process.execPath, [join(d2, 'tools/indexhub-proof.mjs'), '--no-controls'], { encoding: 'utf8', timeout: 300_000, cwd: d2 }), broke = (`${r.stdout}${r.stderr}`.match(/\n  FAIL /g) || []).length;
+      if (broke) { caught++; console.log(`  ok   caught: ${name} (${broke})`); } else { failed++; console.log(`  MISS ${name}`); }
+    } finally { rmSync(d2, { recursive: true, force: true }); }
+  }
+  console.log(`\n${caught} of ${CONTROLS.length} controls caught`);
+}
 
 console.log(`\nindexhub proof: ${passed} ok, ${failed} failed`);
 process.exit(failed ? 1 : 0);
