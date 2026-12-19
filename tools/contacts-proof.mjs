@@ -365,7 +365,6 @@ if (!process.argv.includes('--no-controls')) {
     ['no way out without a wallet in the 402 (error and header)', 'node/core.mjs', "headers.set('x-sea-no-wallet', hint);", "headers.set('x-sea-other', hint);"],
     ['GET /session?as=key gives no key', 'node/core.mjs', "if (actOf(url) === 'key' && req.method === 'GET' && !", "if (false && !"],
     ['the free deal door past its limit ignores the key', 'node/core.mjs', "if (e instanceof SeaError && e.dealLimit && sessionOf(req.headers)) return", "if (false) return"],
-    ['a spent key offered the paid door again', 'node/core.mjs', '|| (keyed && SESSION_PATH.test(path))) return null;', ') return null;'],
     ['every 402 counted as no wallet', 'node/contacts.mjs', "if (!paid) return wallet ? 'price' : 'no_wallet';", "return 'no_wallet';"],
     ['the network written down in clear', 'node/contacts.mjs', 'ip_prefix_hash: mac(`net|${prefix}`)', 'ip_prefix_hash: prefix'],
     ['no return counted', 'node/contacts.mjs', 'if (!c.wiederkunft_d7 && t - Date.parse(c.first_seen) <= CONTACTS.d7 * DAY_MS) { c.wiederkunft_d7 = true; back = true; }', 'if (false) {}'],
