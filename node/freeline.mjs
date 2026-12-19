@@ -12,9 +12,9 @@
 import { safeHost } from './check.mjs';
 import { registrable } from './areas.mjs';
 import { decodeVia } from './via.mjs';
+import { LINE } from './provider.mjs';
 
-export const LINE = Object.freeze({ path: '/0800', data: '/0800.json', de: '/de/0800', deData: '/de/0800.json', format: 'line/1', sku: 'meer_0800_30', slot: 'nummer_0800', header: 'x-mare-0800',
-  eur: 99, days: 30, calls: 100_000, trialDays: 7, trialCalls: 1000, trialEveryDays: 365, trialsPerNetDay: 5, most: 2000, flushMs: 15_000, keepDays: 40, index: '0800:hosts' });
+export { LINE };
 const DAY = 86_400_000;
 
 // ------------------------------------------------------------------ what was bought, until when

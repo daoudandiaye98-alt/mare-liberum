@@ -81,7 +81,7 @@ export const CTA = {
     return [id, { name: s.name, price: `${s.price_eur} €, once, for ${s.validity_days} days: ${s.quota_pages.toLocaleString('en-US')} pages and ${s.quota_paths.toLocaleString('en-US')} calls; nothing renews by itself`, to: (ref) => kasseUrl(slot, ref) || '/pricing#fleet' }]; })),
   // (since 3.248) what a provider pays for (node/freeline.mjs, node/zeugnis.mjs): the payment has to name a host, so the link is handed out
   // only for an order (its reference); anybody else is led to the page that says how to order
-  ...Object.fromEntries([['line0800', 'meer_0800_30', '/0800#buy'], ['zeugnis', 'meer_zeugnis_30', '/zeugnis#buy']].map(([id, sku, page]) => { const s = skuOf(sku); return [id, { name: s.name, price: `${s.price_eur} €, once, for ${s.validity_days} days; nothing renews by itself`, to: (ref) => (/^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) && kasseUrl(s.slot, ref)) || page }]; })),
+  ...Object.fromEntries([['line', 'meer_0800_30', '/0800#buy'], ['zeugnis', 'meer_zeugnis_30', '/zeugnis#buy']].map(([id, sku, page]) => { const s = skuOf(sku); return [id, { name: s.name, price: `${s.price_eur} €, once, for ${s.validity_days} days; nothing renews by itself`, to: (ref) => (/^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) && kasseUrl(s.slot, ref)) || page }]; })),
   owner: { name: 'Owner check', price: '19 €, once', to: (ref) => payUrl('verified', ref) },
   report: { name: 'AI-visibility report (full report with fixes)', price: '29 €, once', to: (ref) => payUrl('report', ref) },
   teams: { name: 'Team harbour for coding agents', price: '49 € a month, first month free', to: () => OFFER.teams },

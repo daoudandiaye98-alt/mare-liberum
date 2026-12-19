@@ -277,7 +277,7 @@ await proof('/pricing: one table of every paid offer, each with its counted link
   assert.match(h, /<h1[^>]*>Prices of the open sea<\/h1>/);
   for (const w of ['49 € once for 30 days, or 490 € once for a year', '299 € once for 30 days', '0.99 USD once for 1,000 Takte', '0.01 USDC per call', '149 € once, for one website', '990 € once for twelve months and one office, setup included', '2,900 € once for 90 days', '49 € a month, first month free', '79 € a month per team, first month free', '19 € once', '29 € once', 'Institutions: talk to us', SELLER.vat, 'href="/savings"', 'href="/proof"', 'Nothing pays to rank', 'probe calls for 7 days']) assert.ok(has(h, w), w);
   assert.ok(has(h, 'carries 40 probe calls for 7 days') && !has(h, '200 probe calls'), 'one number of free calls, the one a key gives');
-  const IDS = ['fleet', 'fleetlarge', 'micro', 'route', 'fix', 'law', 'reederei', 'teams', 'agency', 'owner', 'report', 'talk'];
+  const IDS = ['fleet', 'fleetlarge', 'micro', 'route', 'fix', 'law', 'reederei', 'line', 'zeugnis', 'teams', 'agency', 'owner', 'report', 'talk'];
   assert.deepEqual([...h.matchAll(/<tr id="([a-z]+)">/g)].map((m) => m[1]), IDS, 'the fleet stands first, and no pack of before is a row');
   for (const id of [...IDS, 'fleetyear', 'reedereijahr']) assert.ok(h.includes(`href="/c/${id}?from=pricing"`), id);
   for (const w of ['Kutter</b>', '500,000 pages', 'paths_500', 'reader_credit_10k', '15,000 €', '750 €', '1,740 €']) assert.ok(!h.includes(w), `${w} is no longer offered`);

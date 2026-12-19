@@ -125,7 +125,7 @@ if (!process.argv.includes('--no-controls')) {
     ['deaf to robots.txt', 'node/zeugnis.mjs', '.allowed) return { code: SHUT };', '.allowed) void 0;'],
     ['an inner name is opened', 'node/zeugnis.mjs', 'if (!host || !(await dns(host))) return { code: 902 };', 'if (!host) return { code: 902 };'],
     ['under another name', 'node/zeugnis.mjs', '{ max: CERT.bytes, ms: CERT.ms, ua: CERT_UA }', "{ max: CERT.bytes, ms: CERT.ms, ua: 'Mozilla/5.0' }"],
-    ['more bytes than said', 'node/zeugnis.mjs', 'bytes: 65_536', 'bytes: 2_000_000'],
+    ['more bytes than said', 'node/provider.mjs', 'bytes: 65_536', 'bytes: 2_000_000'],
     ['days without end', 'node/zeugnis.mjs', 'runs = (r, t = now()) => termView(r, t).until > t;', 'runs = () => true;'],
     ['a secret in the address', 'node/zeugnis.mjs', 'const secret = privateIn(u.href);', 'const secret = null;'],
     ['sold where it cannot look', 'node/core.mjs', 'why = u.why || (await certsOf(db, cfg, base).check(u.url));', 'why = u.why;'],

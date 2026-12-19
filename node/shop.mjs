@@ -31,8 +31,7 @@ import { DEAL } from './deal.mjs';
 import { MICRO, FIRST } from './nextcall.mjs';
 import { PLAN, PULL_ID } from './pullplan.mjs';
 import { orPearls } from './pearlpay.mjs';
-import { LINE } from './freeline.mjs';
-import { CERT } from './zeugnis.mjs';
+import { LINE, CERT } from './provider.mjs';
 
 export const SHOP = Object.freeze({ door: '/api/buy', help: '/api/buy/help', prices: '/prices.json', dueDays: ON_CREDIT.dueDays, perKeyOpen: ON_CREDIT.perKey, window: 300, smallInvoiceEur: 250 });
 // when the list of prices last changed (a release that changes a price changes this line)
@@ -92,7 +91,7 @@ const WORK = [
 // what the provider of a service pays for, so that an agent pays nothing and notices nothing (since 3.248): the 0800 line for a host
 // (node/freeline.mjs) and an address measured every hour (node/zeugnis.mjs). Neither changes an order, an odds or a score
 const PROVIDER = [
-  sku({ id: LINE.sku, name: `0800 number for a service, ${LINE.days} days`, kind: 'provider', price_eur: LINE.eur, price_usdc: LINE.eur, billing: 'once', validity_days: LINE.days, quota_carried: LINE.calls, benefit: 'Agents reach your service through the sea for free: you pay, they notice nothing.', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/line0800', slot: LINE.slot,
+  sku({ id: LINE.sku, name: `0800 number for a service, ${LINE.days} days`, kind: 'provider', price_eur: LINE.eur, price_usdc: LINE.eur, billing: 'once', validity_days: LINE.days, quota_carried: LINE.calls, benefit: 'Agents reach your service through the sea for free: you pay, they notice nothing.', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/line', slot: LINE.slot,
     needs: { target: 'the host of your service (example.com); everything under it is covered too' }, requires: `nothing: no key and no account over x402; try it first, ${LINE.trialDays} days free: POST ${LINE.path} {"host":"example.com"}`,
     delivery: `at once: for ${LINE.days} days and up to ${num(LINE.calls)} calls, reading, checking and opening pages of the host through the sea costs an agent nothing and takes nothing from its free limit; the answer says who pays. It moves the host in no order. Paid once; nothing renews by itself`, docs: LINE.path }),
   sku({ id: CERT.sku, name: `Zeugnis: one address measured every hour, ${CERT.days} days`, kind: 'provider', price_eur: CERT.eur, price_usdc: CERT.eur, billing: 'once', validity_days: CERT.days, benefit: 'See how often and how fast your service answers, and the one repair that helps most.', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/zeugnis', slot: CERT.slot,

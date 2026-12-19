@@ -12,10 +12,10 @@ import { heldOf } from './receipt.mjs';
 import { ODDS, atLeast } from './sonarodds.mjs';
 import { doorHost } from './route.mjs';
 import { privateIn } from './stay.mjs';
+import { CERT } from './provider.mjs';
 import { addTerm, settleTerm, dropTerm, termOf, termView, lineHost, covers, hostBehind } from './freeline.mjs';
 
-export const CERT = Object.freeze({ path: '/zeugnis', data: '/zeugnis.json', de: '/de/zeugnis', deData: '/de/zeugnis.json', format: 'zeugnis/1', sku: 'meer_zeugnis_30', slot: 'zeugnis', eur: 19, days: 30, ms: 10_000, bytes: 65_536,
-  most: 1000, perPass: 40, side: 4, tickMs: 60_000, slowMs: 3000, lastFailures: 8, index: 'zeugnis:list', hosts: 'zeugnis:hosts', hostLines: 3000, flushMs: 15_000, keepDays: 40, token: 'mareliberum-zeugnis' });
+export { CERT };
 export const CERT_UA = 'MareLiberum-Zeugnis/1.0 (+https://mareliberum.dev/zeugnis; opens one address once an hour for its provider, follows robots.txt)';
 const HOUR = 3600_000, DAY = 24 * HOUR, BLANK = '.'.repeat(72), dayOf = (t) => new Date(t).toISOString().slice(0, 10), iso = (t) => new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z'), round = (x, d = 3) => Number(x.toFixed(d));
 
