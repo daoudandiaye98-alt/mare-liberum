@@ -38,6 +38,7 @@ import { createProjects, PROJECTS } from './node/projects.mjs';
 import { houseBlueprints, houseSkills } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
 import { createRelief } from './node/relief.mjs';
+import { LEAN, isLean } from './node/leanhead.mjs';
 import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
 import { createHow } from './node/how.mjs';
 import { createRepos, REPO_FILES } from './node/repos.mjs';
@@ -109,8 +110,9 @@ const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes
 const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families, journal: s.journal }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });
 // (since 3.246) pages the node no longer uses go back to the machine when it is short (node/relief.mjs); MARE_RELIEF=off leaves it
 if (process.env.MARE_STATE && process.env.MARE_RELIEF !== 'off') createRelief({ log }).start();
-// and the lines of the crowd that only followed links leave the contact book once, six minutes after a start (node/contacts.mjs)
-{ const t = setTimeout(() => contactsNow(db, { kv }).clean().then((r) => { if (r.gone) log('mare_contacts', `${r.gone} of ${r.looked} lines were the crowd's`); }).catch((e) => log('mare_contacts', e?.message)), 6 * 60_000); t.unref?.(); }
+// and the lines of the crowd that only followed links leave the contact book, six minutes after a start and then twice a day, which also keeps
+// the book within its size (node/contacts.mjs)
+{ const turn = () => contactsNow(db, { kv }).clean().then((r) => { if (r.gone) log('mare_contacts', `${r.gone} of ${r.looked} lines let go, ${r.left} left, ${r.kept} with a payment, a wallet or a key`); }).catch((e) => log('mare_contacts', e?.message)); setTimeout(turn, 6 * 60_000).unref(); setInterval(turn, 12 * 3600e3).unref(); }
 // the record of the till (sales of the paid move) and of the walks through /via/ addresses, in the long memory when
 // there is one (node/ledger.mjs); written behind the answers, never in their way
 const ledger = createLedger({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET, log, waitUntil });
@@ -224,8 +226,10 @@ const server = createServer(async (req, res) => {
     const request = new Request(base + req.url, { method: req.method === 'HEAD' ? 'GET' : req.method, headers, body: chunks.length ? Buffer.concat(chunks) : undefined });
     // (a HEAD sends no body: it is counted in no ledger of savings and carries no receipt; head tells the node)
     const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}), ...(req.method === 'HEAD' ? { head: true } : {}) });
-    if (!out.headers.has('link')) out.headers.set('link', AGENT_LINK);
-    out.headers.set('x-agent-hint', AGENT_HINT);
+    // (since 3.248) a short answer keeps its short head; the web server in front would add the long hint where none stands (node/leanhead.mjs)
+    const short = isLean(out);
+    if (!short && !out.headers.has('link')) out.headers.set('link', AGENT_LINK);
+    out.headers.set('x-agent-hint', short ? LEAN.hint : AGENT_HINT);
     if (stopping) out.headers.set('connection', 'close');
     res.writeHead(out.status, Object.fromEntries(out.headers));
     if (!out.body || req.method === 'HEAD') { out.body?.cancel?.().catch(() => {}); return res.end(); }

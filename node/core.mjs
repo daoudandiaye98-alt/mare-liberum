@@ -154,6 +154,7 @@ import { pullAnswer, pullStats } from './pull.mjs';
 import { createPlans, planHash, planDoc, contractOffer, ROLES as PULL_ROLES, PLAN as PULL_PLAN } from './pullplan.mjs';
 import { contractPage } from './pullpage.mjs';
 import { ADULT } from './brain.mjs';
+import { leanOf } from './leanhead.mjs';
 import { qbeta } from './lighthouse.mjs';
 import { knownFailures } from './pathfail.mjs';
 import { isCapsulePath, capsuleAnswer, secretIn } from './capsule.mjs';
@@ -2988,6 +2989,7 @@ export async function handle(req, db, cfg = {}) {
   if (res.status === 200 && req.method === 'GET') { const p0 = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname; if (INSTALL_ROUTES.test(p0) && !p0.startsWith('/mcp')) { try { behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), path: p0, kind: callerOf(req.headers).kind })); } catch {} } }
   let out = res;
   if (res.status === 402 || watched) { try { out = await paywallAfter({ req, copy, res, db, cfg, url }); } catch (e) { console.error('mare_contacts', e?.message); } }
+  { const l = leanOf(out, url, req.method); if (l) return l; } // (since 3.248) a short answer under a short head (node/leanhead.mjs)
   try { return await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); return out; }
 }
 // (since 3.117) the next call on every answer (node/nextcall.mjs): as headers on every answer, in front of the body of a wall in JSON;
