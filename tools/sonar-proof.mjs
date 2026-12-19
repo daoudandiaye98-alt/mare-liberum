@@ -42,6 +42,12 @@ await proof('a finished tool for a task that wants one, a place that knows for a
   assert.equal(intentOf('read https://a.example/x'), 'read'); assert.equal(intentOf('find an mcp server for postgres'), 'service'); assert.equal(askedOf('research a company'), 'a company'); assert.equal(askedOf('research papers on ants'), 'research papers on ants');
   assert.deepEqual(clausesOf('find papers on ants and then summarize the best one'), ['find papers on ants', 'summarize the best one']); const y = await w.ask('find papers on ants and then summarize the best one'); assert.deepEqual(y.yours, ['summarize the best one']); assert.ok(y.steps.every((s) => s.evidence.id !== 'x/paper'));
 });
+await proof('one address and the wish to read it is the page itself (3.247), also where its host is a place the doors know by name, and where the doors are too slow to answer; such a hurried way is not kept', async () => {
+  const url = 'https://en.wikipedia.org/wiki/Berlin', read = `${BASE}/read?url=${encodeURIComponent(url)}`, named = { topics: [{ id: 'web' }], doors: [door('wikipedia', { for: 'named: wikipedia', to: 'https://en.wikipedia.org/w/rest.php/v1/search/page?q=read' }), door('sea-reader', { for: 'web', to: read })] };
+  const w = world({ think: { wikipedia: named }, live: { wikipedia: { t: 68, o: 68, ok: true, at: '2026-12-18T14:00:00Z', ms: [120, 130] }, 'sea-reader': { t: 9, o: 6, ok: true, at: '2026-12-18T14:00:00Z', ms: [1400, 1500] } } }); for (const q of [`read the page ${url}`, `summarize the page ${url}`, url]) assert.equal((await w.ask(q)).steps[0].endpoint, read, q); const { onePage } = await import('../node/facts.mjs'); for (const q of [`is ${url} safe to buy from`, `archived copy of ${url}`, 'https://github.com/vercel/next.js']) assert.equal(onePage(q, { urls: q.match(/https?:\/\/\S+/g) }), null, q);
+  let slow = true; const s = createSonar({ base: BASE, kv: memoryKv(), attest: key, live: () => ({}), web: true, think: (q) => (slow ? new Promise((r) => { setTimeout(() => r({}), SONAR.thinkMs + 400); }) : { topics: [{ id: 'code' }], doors: [door('exact-npm', { for: 'exact', to: 'https://registry.npmjs.org/react/latest' })] }) }), ask = async (goal) => (await s.resolve({ goal }, { net: 'n' })).ticket;
+  assert.equal((await ask(`read the page ${url}`)).steps[0].endpoint, read, 'without the doors'); const was = await ask('latest version of react'); slow = false; const is = await ask('latest version of react'); assert.match(was.steps?.[0]?.endpoint || '', /\/search\?/); assert.equal(is.steps[0].endpoint, 'https://registry.npmjs.org/react/latest', 'asked again at once'); assert.equal((await ask('latest version of react')).route_id, is.route_id, 'a full way is kept');
+});
 await proof('a condition is never bought back: money, access, protocol and host sort out first, and the reason stands in the ticket', async () => {
   const c = (o) => ({ src: 'index', id: o.id, name: o.id, protocol: 'http', endpoint: `https://${o.id}.example/`, fit: 0.99, worked: 0, failed: 0, cost: 0, risk: 0, privacy: 0, access: 'public', opened: {}, ...o }), best = (list, k) => { const r = compileStep(list, readConstraints(k)); return [r.best?.c.id, r.excluded.map((x) => x.why).join('|')]; };
   assert.equal(best([c({ id: 'dear', cost: 0.02 }), c({ id: 'free', fit: 0.6 })], { budget: 'low' })[0], 'free'); assert.match(best([c({ id: 'dear', cost: 0.02 })], { budget: 'low' })[1], /0\.02 USD/); assert.equal(best([c({ id: 'dear', cost: 0.02 })], { budget: 'any' })[0], 'dear'); assert.equal(best([c({ id: 'cent', cost: 0.005 })], { budget: 'free' })[0], undefined);
@@ -128,6 +134,9 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
+    ['a page with a known host goes to its search', 'node/sonar.mjs', '!!pageOf(c) || ', ''],
+    ['no reader while the doors are slow', 'node/sonar.mjs', "if (u && !doors.some((d) => d.id === 'sea-reader' || d.fit >= 0.97))", 'if (false)'],
+    ['a hurried way is kept', 'node/sonar.mjs', 'if (!p.half) kept.set(', 'kept.set('],
     ['a dear way past the budget', 'node/sonar.mjs', '(c.cost || 0) > k.max_cost_usd) return', 'false) return'],
     ['a locked way called public', 'node/sonar.mjs', "(c.access === 'key' ||", '(false ||'],
     ['a poor way sold as a good one', 'node/sonar.mjs', 'best.s.serves >= SONAR.enough ? best : null', 'best ? best : null'],
