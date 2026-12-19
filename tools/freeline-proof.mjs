@@ -22,7 +22,7 @@ for (const k of ['MARE_TOLL', 'MARE_ENGINE', 'MARE_FAIR', 'MARE_X402_FACILITATOR
 process.env.MARE_FAIR = 'off'; process.env.MARE_VIA_SECRET = 'freeline-proof-via-key, a test value';
 const D = globalThis.Date; let T0 = D.parse('2026-12-19T15:00:00.000Z'); class Clock extends D { constructor(...a) { if (a.length) super(...a); else super(T0); } static now() { return T0; } } globalThis.Date = Clock;
 const log = console.log; for (const k of ['error', 'warn', 'info']) console[k] = () => {}; console.log = (...a) => { if (typeof a[0] === 'string' && /^mare_/.test(a[0])) return; log(...a); };
-let passed = 0, failed = 0; const proof = async (name, f) => { T0 += 61_000; try { await f(); passed++; log(`  ok   ${name}`); } catch (e) { failed++; log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).map((l) => l.slice(0, 400)).join('\n       ')}`); } };
+let passed = 0, failed = 0; const proof = async (name, f) => { T0 += 61_000; try { await f(); passed++; log(`  ok   ${name}`); } catch (e) { failed++; log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).map((l) => l.slice(0, 400)).join('\n       ')}`); if (process.argv.includes('--first')) process.exit(1); } };
 
 // ------------------------------------------------------------------ the world: pages, shops, a facilitator, DNS
 const FAC = 'https://facilitator.freeline-proof.dev', PAYER = '0x2222222222222222222222222222222222222222', NPM = { name: 'react', version: '19.3.0', description: 'The library for web and native user interfaces' }; let asked = 0, web = [];
@@ -204,8 +204,8 @@ if (!process.argv.includes('--no-controls')) {
   for (const [name, ...parts] of CONTROLS) {
     const was = new Map(); let gone = null; for (let i = 0; i < parts.length; i += 3) { const [f, from, to] = parts.slice(i, i + 3), fp = join(d2, f), txt = readFileSync(fp, 'utf8'); if (!txt.includes(from)) { if (parts.length > 3 && i) continue; gone = f; break; } if (!was.has(fp)) was.set(fp, txt); writeFileSync(fp, txt.replace(from, () => to)); }
     if (gone) { missed++; log(`  FAIL control "${name}": the line to break is gone from ${gone}; the control needs updating`); for (const [fp, txt] of was) writeFileSync(fp, txt); continue; }
-    const r = spawnSync(process.execPath, [join(d2, 'tools/freeline-proof.mjs'), '--no-controls', '--in-copy'], { encoding: 'utf8', timeout: 400_000, cwd: d2 }), broke = (`${r.stdout}${r.stderr}`.match(/(?:^|\n) {2}FAIL /g) || []).length; for (const [fp, txt] of was) writeFileSync(fp, txt);
-    if (r.status !== 0 && broke > 0) { caught++; log(`  ok   caught: ${name} (${broke} proof${broke === 1 ? '' : 's'} failed)`); } else { missed++; log(`  FAIL not caught: ${name}${r.status ? ` (${`${r.stderr}`.slice(0, 200)})` : ''}`); }
+    const r = spawnSync(process.execPath, [join(d2, 'tools/freeline-proof.mjs'), '--no-controls', '--in-copy', '--first'], { encoding: 'utf8', timeout: 400_000, cwd: d2 }), broke = (`${r.stdout}${r.stderr}`.match(/(?:^|\n) {2}FAIL /g) || []).length; for (const [fp, txt] of was) writeFileSync(fp, txt);
+    if (r.status !== 0 && broke > 0) { caught++; log(`  ok   caught: ${name}`); } else { missed++; log(`  FAIL not caught: ${name}${r.status ? ` (${`${r.stderr}`.slice(0, 200)})` : ''}`); }
   }
   rmSync(d2, { recursive: true, force: true }); log(`\n${caught} of ${CONTROLS.length} controls caught`);
 }

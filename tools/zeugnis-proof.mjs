@@ -22,7 +22,7 @@ for (const k of ['MARE_TOLL', 'MARE_ENGINE', 'MARE_X402_FACILITATOR', 'MARE_PAY_
 process.env.MARE_FAIR = 'off'; process.env.MARE_VIA_SECRET = 'zeugnis-proof-via-key, a test value';
 const D = globalThis.Date; let T0 = D.parse('2026-12-19T15:00:00.000Z'); class Clock extends D { constructor(...a) { if (a.length) super(...a); else super(T0); } static now() { return T0; } } globalThis.Date = Clock;
 const log = console.log; for (const k of ['error', 'warn', 'info']) console[k] = () => {}; console.log = (...a) => { if (typeof a[0] === 'string' && /^mare_/.test(a[0])) return; log(...a); };
-let passed = 0, failed = 0; const proof = async (name, f) => { T0 += 61_000; try { await f(); passed++; log(`  ok   ${name}`); } catch (e) { failed++; log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).map((l) => l.slice(0, 400)).join('\n       ')}`); } };
+let passed = 0, failed = 0; const proof = async (name, f) => { T0 += 61_000; try { await f(); passed++; log(`  ok   ${name}`); } catch (e) { failed++; log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).map((l) => l.slice(0, 400)).join('\n       ')}`); if (process.argv.includes('--first')) process.exit(1); } };
 const FAC = 'https://facilitator.zeugnis-proof.dev', PAYER = '0x2222222222222222222222222222222222222222', answer = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'content-type': 'application/json' } }); let asked = 0;
 globalThis.fetch = async (u) => { const s = String(u?.url ?? u); if (s.startsWith(FAC)) { asked++; return answer(s.endsWith('/verify') ? { isValid: true, payer: PAYER } : { success: true, transaction: `0x${randomBytes(32).toString('hex')}`, network: 'eip155:8453', payer: PAYER }); } if (/registry\.npmjs\.org/.test(s)) return answer({ name: 'react', version: '19.3.0', description: 'The library for web and native user interfaces' }); throw new Error(`no network in this proof: ${s.slice(0, 80)}`); };
 createRequire(import.meta.url)('node:dns').promises.lookup = async () => [{ address: '93.184.216.34', family: 4 }];
@@ -87,10 +87,10 @@ await proof('seven hundred paid openings, good or bad, change not one sign of th
   const days = async (paid) => {
     T0 = from; immune.sweep?.(); const B = node(), net = paid ? '203.0.113' : '192.0.2'; await B.call('/stats'); for (let i = 0; i < 22; i++) { T0 += 3000; await B.call('/api/v1/sonar?goal=latest+version+of+react&open=1', { ip: `${net}.${i + 1}` }); } const c = B.certs(); B.W.now['https://api.npmjs.org/x'] = { status: 500, body: 'x', ms: 5 };
     if (paid) { await c.order('https://registry.npmjs.org/react/latest', { order: 'a' }); await c.order('https://api.npmjs.org/x', { order: 'b' }); } await pass(c, 350); if (paid) assert.ok(B.W.opened().length >= 690, String(B.W.opened().length)); else assert.equal(B.W.opened().length, 0);
-    await B.call('/sonar/stats.json'); await c.flush(true); const ip = `${net}.99`, z = (await B.call('/zeugnis/npmjs.org.json', { ip })).j; assert.equal(z.hourly.length, paid ? 2 : 0); assert.equal(z.from_the_seas_own_use.tries, 22); for (const p of ['/pulse', '/flow.json', '/reach.json']) assert.doesNotMatch((await B.call(p, { ip })).text, /api\.npmjs\.org\/x/, p);
-    return [await B.kv.get(ODDS.kv), await B.kv.get(CERT.hosts), z, (await B.call('/api/v1/sonar?goal=latest+version+of+react', { ip })).j, (await B.call('/sonar/stats.json', { ip })).j, (await B.call('/route?q=latest+version+of+react', { ip })).j, await B.kv.get('door:live'), await B.kv.get('door:stats')].map(still);
+    const book = await B.kv.get(ODDS.kv); await B.call('/sonar/stats.json'); await c.flush(true); const ip = `${net}.99`, z = (await B.call('/zeugnis/npmjs.org.json', { ip })).j; assert.equal(z.hourly.length, paid ? 2 : 0); assert.equal(z.from_the_seas_own_use.tries, 22); for (const p of ['/pulse', '/flow.json', '/reach.json']) assert.doesNotMatch((await B.call(p, { ip })).text, /api\.npmjs\.org\/x/, p);
+    return [book, z, await B.kv.get(ODDS.kv), await B.kv.get(CERT.hosts), (await B.call('/api/v1/sonar?goal=latest+version+of+react', { ip })).j, (await B.call('/sonar/stats.json', { ip })).j, (await B.call('/route?q=latest+version+of+react', { ip })).j, await B.kv.get('door:live'), await B.kv.get('door:stats')].map(still);
   };
-  const without = await days(false), withIt = await days(true); assert.match(without[2], /"tries":22/); assert.match(without[5], /doors/); withIt.forEach((x, i) => assert.equal(x, without[i], `${i}`));
+  const without = await days(false), withIt = await days(true); assert.match(without[1], /"tries":22/); assert.match(without[6], /doors/); withIt.forEach((x, i) => assert.equal(x, without[i], `${i}`));
 });
 
 log('bought');
@@ -133,8 +133,8 @@ if (!process.argv.includes('--no-controls')) {
   const d2 = mkdtempSync(join(tmpdir(), 'mare-zeugnis-ctl-')); cpSync(ROOT, d2, { recursive: true, filter: (src) => !/[\\/](\.git|node_modules|goldmine|film|lakes)([\\/]|$)/.test(src) });
   for (const [name, f, from, to] of CONTROLS) {
     const fp = join(d2, f), txt = readFileSync(fp, 'utf8'); if (!txt.includes(from)) { missed++; log(`  FAIL control "${name}": the line to break is gone from ${f}; the control needs updating`); continue; }
-    writeFileSync(fp, txt.replace(from, () => to)); const r = spawnSync(process.execPath, [join(d2, 'tools/zeugnis-proof.mjs'), '--no-controls'], { encoding: 'utf8', timeout: 400_000, cwd: d2 }), broke = (`${r.stdout}${r.stderr}`.match(/(?:^|\n) {2}FAIL /g) || []).length; writeFileSync(fp, txt);
-    if (r.status !== 0 && broke > 0) { caught++; log(`  ok   caught: ${name} (${broke} proof${broke === 1 ? '' : 's'} failed)`); } else { missed++; log(`  FAIL not caught: ${name}`); }
+    writeFileSync(fp, txt.replace(from, () => to)); const r = spawnSync(process.execPath, [join(d2, 'tools/zeugnis-proof.mjs'), '--no-controls', '--first'], { encoding: 'utf8', timeout: 400_000, cwd: d2 }), broke = (`${r.stdout}${r.stderr}`.match(/(?:^|\n) {2}FAIL /g) || []).length; writeFileSync(fp, txt);
+    if (r.status !== 0 && broke > 0) { caught++; log(`  ok   caught: ${name}`); } else { missed++; log(`  FAIL not caught: ${name}`); }
   }
   rmSync(d2, { recursive: true, force: true }); log(`\n${caught} of ${CONTROLS.length} controls caught`);
 }
