@@ -152,6 +152,8 @@ import { pathwaysAnswer } from './pathwaydoor.mjs';
 import { sanctionsAnswer } from './sanctions.mjs';
 import { standingCertAnswer } from './standingcert.mjs';
 import { pullAnswer, pullStats } from './pull.mjs';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { TAKT, createTakt, isLight, usableIn, taktHeader, taktDoc, taktPage } from './takt.mjs';
 import { createPlans, planHash, planDoc, contractOffer, ROLES as PULL_ROLES, PLAN as PULL_PLAN } from './pullplan.mjs';
 import { contractPage } from './pullpage.mjs';
 import { ADULT } from './brain.mjs';
@@ -2956,7 +2958,10 @@ export async function handle(req, db, cfg = {}) {
   { const gp = gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), url.pathname); if (gp && gp !== url.pathname) { const b = req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer().catch(() => undefined); url.pathname = gp; req = new Request(url, { method: req.method, headers: req.headers, ...(b !== undefined ? { body: b } : {}) }); } }
   { const al = await aliasOf(req, url).catch(() => null); if (al?.res) return al.res; if (al?.req) { req = al.req; url = new URL(req.url); } }
   const watched = WATCHED.test(url.pathname), copy = watched && req.method === 'POST' ? req.clone() : null;
-  const res = await handleToon(req, db, cfg);
+  // (since 3.248) the request tells the count of the Takte whether its caller may count (the inner handler knows); a call the sea makes inside
+  // another one (a name passed on to its door) is part of that one
+  const inner = taktAsk.getStore(), tk = { ok: false };
+  const res = await taktAsk.run(tk, () => handleToon(req, db, cfg));
   // (since 3.113) an agent stuck at a free limit (402 at the reader's daily pages or with a key's probe calls spent), each once a day;
   // a key that came by an invitation counts its calls, and its tenth thanks the inviter with probe calls; a new key opened with
   // ?ref= keeps the invitation
@@ -2979,7 +2984,24 @@ export async function handle(req, db, cfg = {}) {
   if (res.status === 200 && req.method === 'GET') { const p0 = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname; if (INSTALL_ROUTES.test(p0) && !p0.startsWith('/mcp')) { try { behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), path: p0, kind: callerOf(req.headers).kind })); } catch {} } }
   let out = res;
   if (res.status === 402 || watched) { try { out = await paywallAfter({ req, copy, res, db, cfg, url }); } catch (e) { console.error('mare_contacts', e?.message); } }
-  try { return await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); return out; }
+  try { out = await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); }
+  if (inner) return out;
+  try { return await withTakt(out, req, url, db, cfg, tk.ok); } catch (e) { console.error('mare_takt', e?.message); return out; }
+}
+// (since 3.248) the Takte of the day (node/takt.mjs): the active minutes of a key or of an MCP session, counted and shown, never charged here.
+// An answer to a key the sea knows says where its day stands (x-mare-takt: 12/50); an answer without a key says nothing, and the app door
+// stays as it is. A key is looked up once a day: a made-up one counts nowhere and gets no header
+const taktAsk = new AsyncLocalStorage();
+const taktOf = (db, cfg) => (db.takt ||= createTakt({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.takt ? { mode: cfg.takt } : {}) }));
+async function withTakt(res, req, url, db, cfg, ok) {
+  const book = taktOf(db, cfg), path = url.pathname; if (book.mode === 'off' || path.startsWith('/mcp/app')) return res;
+  const sv = sessionOf(req.headers), keyed = !!sv && !sv.bad, sid = keyed ? null : path.startsWith('/mcp') ? sidOf(req.headers) : null; if (!keyed && !sid) return res;
+  const who = keyed ? `key|${sv.id}` : `sid|${sid}`;
+  if (keyed && !book.has(who) && !(await sessionsOf(db, cfg).peek(sv.h).catch(() => null))) return res;
+  let n = 0; if (ok && res.status === 200 && isLight(path)) { const big = Number(res.headers.get('content-length')) > 1_000_000; n = big ? 1 : usableIn({ path, method: req.method, status: 200, text: await res.clone().text() }); }
+  const state = n ? book.note(who, n, keyed ? 'key' : 'session') : book.look(who); if (!keyed || !state) return res;
+  const h = new Headers(res.headers), ex = h.get('access-control-expose-headers'); h.set(TAKT.header, taktHeader(state)); if (ex && !ex.includes(TAKT.header)) h.set('access-control-expose-headers', `${ex},${TAKT.header}`);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
 // (since 3.117) the next call on every answer (node/nextcall.mjs): as headers on every answer, in front of the body of a wall in JSON;
 // a paying call that came by a channel (?via=next, ?via=cheap, ...) is counted with its amount (GET /api/channels)
@@ -3419,6 +3441,7 @@ async function handleOne(req, db, cfg = {}) {
     if ((why || (masked && !book.asked(k))) && /^\/(?:go|d|via)\//.test(path)) ctx.uncounted = true; if (why) working = false;
     book.arrive(sourceOf({ masked, path, from: channelOf(said) || (cardId(url.searchParams.get('card')) ? 'card' : null), ua: req.headers.get('user-agent') || '', referer: req.headers.get('referer') || '', mcp: MCP_DOOR(path), slot: WEB_PATH.test(path), came: book.cameBy(k), host: url.hostname }));
   }
+  { const tk = taktAsk.getStore(); if (tk) tk.ok = working && !ctx.house; }
   if (working && WORK_PATH.test(path)) {
     const sp = url.searchParams, gw = path.startsWith('/api/v1/'); let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || sp.get('goal') || (path.startsWith('/rate/') ? path : '');
     // (since 3.161) a call of the gateway's REST face with a task in its body counts too, under the door gateway
@@ -5659,6 +5682,12 @@ async function handleOne(req, db, cfg = {}) {
     { const pl = await pullAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, method: req.method, net: netKey(ip), own: !!(ctx.own || ctx.house), readOnly: !!ctx.readOnly, releases: RELEASES, held: immune.quarantined(), adult: ADULT, plans: plansOf(db, cfg), id: req.headers.get('x-pull-id'), card: true, fleet: twoWays(base),
         // (since 3.248) a key pulls past the free limit of its network: one of its calls, given back when nothing was new
         over: async () => { const sv = sessionOf(req.headers); if (!sv || sv.bad) return null; const store = sessionsOf(db, cfg), s = await store.take(sv.h, 'pull'); return s.ok ? { ok: true, left: s.left, back: () => store.back(sv.h, s) } : null; } }); if (pl) return pl; }
+    // (since 3.248) the tariff on one page, and what the active minutes of today and yesterday would have cost (node/takt.mjs)
+    if ((path === TAKT.path || path === TAKT.data) && (req.method === 'GET' || req.method === 'HEAD')) {
+      const book = taktOf(db, cfg), routeUsd = Number(pricingOf(cfg.pay || payConfig(), base).amount_usd), offers = SHOP_CATALOG.map((s) => ({ id: s.id, name: s.name, price: s.price_eur != null ? `${s.price_eur.toLocaleString('en-US')} €` : `${s.id === 'route_call' ? routeUsd : s.price_usdc} USD`, takte: s.takte ?? null, benefit: s.benefit }));
+      const doc = taktDoc(base, { mode: book.mode, days: await book.read(), offers });
+      return path === TAKT.path && wantsHtml() ? new Response(req.method === 'HEAD' ? null : taktPage(base, doc), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } }) : json(doc, 200, { 'cache-control': 'public, max-age=60', ...CORS });
+    }
     // (since 3.231) the pull contract as a page for the person who decides and as data for an agent
     if (path === '/pull/contract') { if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'GET this address.' } }, 405, CORS); const o = contractOffer(base, { card: true }); return wantsHtml() ? new Response(req.method === 'HEAD' ? null : contractPage(base, o), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } }) : json(o, 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
     { const pw = await pathwaysAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, qbeta, held: immune.quarantined(), req, net: netKey(ip), knownFailures, method: req.method, sea: seaLaidOf(db, base) }); if (pw) return pw; }
