@@ -18,8 +18,10 @@ import { reposAnswer, reposPaths } from './repos.mjs';
 import { SONAR, SONAR_TOOL, createSonar, sonarMcp, wordsIn } from './sonar.mjs';
 import { createPeers } from './sonarnet.mjs';
 import { sonarAnswer } from './sonardoor.mjs';
+import { STAY, createStays } from './stay.mjs';
+import { stayAnswer, UNFURL } from './staydoor.mjs';
 import { createWebSearch, asText } from './websearch.mjs';
-import { createOpener } from './sonaropen.mjs';
+import { createOpener, mayHand } from './sonaropen.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
 import { WAYS, apiCatalog, createWays, interfacesFor, waysAnswer, waysPaths } from './ways.mjs';
 import { createFollowers, followAnswer, reportOf } from './follower.mjs';
@@ -136,7 +138,7 @@ import { engineData, enginePage, engineBenchFile } from './engine-ui.mjs';
 import { guidesAnswer } from './guides.mjs';
 import { readerOpenApi } from './readerapi.mjs';
 import { tallyDrop } from './tally.mjs';
-import { createSessions, sessionOf, sessionRefusal, sessionHash, seatStateOf, rawKeyOf, SESSION, SESSION_EXPOSE } from './session.mjs';
+import { createSessions, sessionOf, sessionRefusal, sessionHash, seatStateOf, rawKeyOf, callbackOf, SESSION, SESSION_EXPOSE } from './session.mjs';
 import { createContacts, doorOf, prefixOf } from './contacts.mjs';
 import { compressDoor, pressRead, readerParams, createVersions, counter, useCors } from './press.mjs';
 import { savingOf } from './engine.mjs';
@@ -678,7 +680,10 @@ function sonarOf(db, cfg, base) {
   const sea = seaOf(db, cfg, base), self = { ip: '127.0.0.1', own: true, readOnly: true, uncounted: true }, peers = createPeers({ base, kv, fixed: String(cfg.sonarPeers ?? process.env.MARE_SONAR_PEERS ?? '').split(',').map((x) => x.trim()).filter(Boolean), fetch: cfg.sonarFetch, log: (tag, m) => console.error(tag, m) });
   const kit = (q, topics) => { const R = s.cfg.repos; if (!R?.on) return undefined; const a = R.toolsFor(q, { base }); if (a?.length || topics?.length || q.split(/\s+/).length > 5 || !/\b[\w+#]{2,}\s+(?:to|2|zu|nach)\s+\w{2,}\b|^(?:python|javascript|typescript|node|rust|go|golang|java|ruby|php|swift|kotlin)\s/i.test(q)) return a?.length ? a : undefined; const b = R.toolsFor(`find a tool for ${q}`, { base }); return b?.length ? b : undefined; };
   const sonar = createSonar({ base, version: VERSION, kv, peers, web: true,
-    open: async (t, c) => { if (!c.own && s.pace(c.net)) return { note: 'too many openings from this network in a minute; open the endpoint yourself' }; return createOpener({ base, fetch: s.cfg.webFetch, card: (n) => (/^[\w.-]+\/[\w.-]+$/.test(n || '') ? s.cfg.repos?.get?.(n, base) : null) || null, ua: `MareLiberum-Sonar/1.0 (+${base}/sonar/spec)`, read: async (u) => { try { const r = await sea.read({ url: u }, { ip: c.ip, readOnly: false, own: c.own }); return r.blocked || r.error || !r.markdown ? { error: true, text: r.note || r.error || 'the page gave nothing to read' } : { text: r.markdown }; } catch (e) { return { error: true, text: e instanceof SeaError ? e.message : 'the page could not be read' }; } }, search: async (q) => { const r = await s.web.search({ q, limit: 8 }, { own: true }); return r?.rows.length ? asText(r) : null; } })(t); }, attest: attestOf, seen: (id) => s.cfg.receipts?.seen?.(id) || null, live: () => kv.get('door:live'),
+    // (since 3.248) a page the sea opens for itself (the ways in turn, the tasks that live here) is no read of an agent: no line in the flow ("An
+    // agent read a page of …"), no read of the day, no page of its own in the archive; and the hundred free reads of an address are not its limit,
+    // its own budgets are. The first look for a task that is left here (c.apart) stays out of the flow too: what it reads is nobody's business
+    open: async (t, c) => { if (!c.own && s.pace(c.net)) return { note: 'too many openings from this network in a minute; open the endpoint yourself' }; return createOpener({ base, fetch: s.cfg.webFetch, card: (n) => (/^[\w.-]+\/[\w.-]+$/.test(n || '') ? s.cfg.repos?.get?.(n, base) : null) || null, ua: `MareLiberum-Sonar/1.0 (+${base}/sonar/spec)`, read: async (u) => { try { const r = await sea.read({ url: u }, { ip: c.ip, readOnly: false, own: c.own, ...(c.own || c.apart ? { uncounted: true } : {}), ...(c.own ? { packRead: true } : {}) }); return r.blocked || r.error || !r.markdown ? { error: true, text: r.note || r.error || 'the page gave nothing to read' } : { text: r.markdown }; } catch (e) { return { error: true, text: e instanceof SeaError ? e.message : 'the page could not be read' }; } }, search: async (q) => { const r = await s.web.search({ q, limit: 8 }, { own: true }); return r?.rows.length ? asText(r) : null; } })(t); }, attest: attestOf, seen: (id) => s.cfg.receipts?.seen?.(id) || null, live: () => kv.get('door:live'),
     // a task in two or three words ("pdf to text") says no verb; where no shelf fits it, the chart of tools is asked as for a tool
     // the organs of the brain side by side instead of one after the other: the doors (from memory), the tools (from memory) and the pathways,
     // which wait on the store and have a quarter of a second, and none where one address answers the question exactly; sea.think looks at
@@ -711,6 +716,30 @@ function sonarOf(db, cfg, base) {
   if (process.env.MARE_STATE && process.env.MARE_WAYS !== 'off') ways.start();
   if (process.env.MARE_STATE) peers.start(); Object.assign(s, { sonar, peers, web, bench, ways, pace: createPace() }); SONARS.set(kv, s); return s;
 }
+// (since 3.248) the tasks that live here (node/stay.mjs), once per store: they look with the sonar, its opener and the pathways of the brain, as the
+// sea itself, so that no look of theirs is ever counted as a question of an agent
+const STAYS = new WeakMap();
+function stayOf(db, cfg, base) {
+  const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()); let s = STAYS.get(kv); if (s && s.base === base) { s.cfg = cfg; return s; } s = { base, cfg };
+  const own = { own: true, ip: '127.0.0.1' }, late = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((ok) => { setTimeout(() => ok(null), ms).unref?.(); })]), sure = (p) => (p.worked || 0) >= 1 && (p.worked || 0) > (p.failed || 0);
+  const stays = createStays({ base, kv, log: (tag, m) => console.error(tag, m), rest: () => immune.atRest('stay'),
+    look: async (goal, { pin, ctx, ms }) => {
+      const sonar = sonarOf(db, s.cfg, base).sonar, r = await sonar.resolve({ goal }, ctx ? { ...ctx, door: 'stay' } : own); if (!r) return null; const t = r.ticket, first = t.steps?.[0];
+      const [got, paths] = await Promise.all([first || pin ? late(sonar.open(pin ? { steps: [pin], fallbacks: [] } : t, ctx ? { ...ctx, apart: true } : own), ms) : null, late(seaOf(db, s.cfg, base).findPaths(goal, 4), 700)]);
+      return { status: t.status, way: first ? { name: first.name, at: first.endpoint, ...(first.run ? { run: first.run } : {}) } : null, ...(first ? { route_id: t.route_id } : {}), protocol: pin || got?.step === 'fallback' ? 'http' : first?.protocol, ...(got?.text ? { text: got.text, place: got.name, source: got.endpoint, wide: /\/search\?format=json/.test(got.endpoint || '') } : { closed: first?.protocol === 'http' && ![first, ...(t.fallbacks || []).filter((f) => f.for === 1)].some(mayHand) }), paths: (paths || []).filter(sure).map((p) => ({ id: p.id, title: p.title || p.task, go: p.go, worked: p.worked, failed: p.failed })) };
+    },
+    // what happened since the last pass: ways somebody confirmed, prices somebody checked, versions the pull read for somebody
+    events: async (since, places) => {
+      const out = [], after = (x) => Date.parse(x?.at) > since, row = async (k) => { const l = await kv.get(k); return (Array.isArray(l) ? l : []).filter(after).slice(0, 20); };
+      for (const x of await row('pull:ok')) { const p = await kv.get(`brain:p:${x.id}`); if (p && sure(p)) out.push({ words: p.task }); } for (const x of await row('seen:recent')) out.push({ words: x.name });
+      for (const u of places) { const m = /^https:\/\/(?:registry\.npmjs\.org\/(.+)\/latest|pypi\.org\/pypi\/([\w.-]+)\/json)$/.exec(u); if (!m) continue; const v = await kv.get(`pull:ver:${m[1] ? `npm:${m[1]}` : `pypi:${m[2]}`}`); if (v?.was && after(v)) out.push({ to: u }); }
+      return out;
+    } });
+  if (process.env.MARE_STATE && process.env.MARE_STAY !== 'off') stays.start();
+  Object.assign(s, { stays }); STAYS.set(kv, s); return s;
+}
+// the same for the proofs: the tasks of a node, moved by hand
+export const staysNow = (db, cfg, base) => stayOf(db, cfg, base);
 // (since 3.243) the echo (node/echo.mjs) of a node without a server around it: it shows what stands in the store and looks at nothing by itself
 // (since 3.245) the ways of a node as the server turns them, for the proofs
 export const waysNow = (db, cfg, base) => sonarOf(db, cfg, base).ways;
@@ -1130,7 +1159,7 @@ const withSid = (res, sid) => { if (!sid || !res?.headers) return res; try { res
 // callers that never open a working session: a person in a browser, a registry, the house agent (and, by ctx, the sea's
 // own calls and crawlers); the doors where a task makes one over HTTP
 const NOT_WORK = new Set(['browser', 'registry', 'resident']);
-const WORK_PATH = /^\/(ask|decide|brain|think|route|route\.json|doors|lay|brain\/(thinking|market)(\.json)?)$|^\/rate\/|^\/api\/v1\/(discover|context|research|dispatch|evaluate|submit)$|^\/(api\/v1\/)?sonar$|^\/r\/./;
+const WORK_PATH = /^\/(ask|decide|brain|think|stay|route|route\.json|doors|lay|brain\/(thinking|market)(\.json)?)$|^\/rate\/|^\/api\/v1\/(discover|context|research|dispatch|evaluate|submit)$|^\/(api\/v1\/)?sonar$|^\/r\/./;
 // an A2A message that carries a task: text or data in its parts
 const a2aTask = (m) => (m?.method === 'message/send' || m?.method === 'SendMessage') && Array.isArray(m.params?.message?.parts) && m.params.message.parts.some((x) => (typeof x?.text === 'string' && x.text.trim()) || (x?.data && typeof x.data === 'object'));
 // the working sessions an MCP message makes: a client that connects names itself; the first tool it calls opens its session
@@ -3010,7 +3039,7 @@ async function withNextCall(res, req, url, db, cfg, via) {
   // (since 3.158) the gateway keeps its own envelope: no next call, no selling words, on its doors and on its own host
   if (url.pathname === GATEWAY.door || url.pathname === GATEWAY.prefix || url.pathname.startsWith(`${GATEWAY.prefix}/`) || gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), url.pathname)) return res;
   // (since 3.242) nor on the sonar: its ticket is signed, and nothing there sells
-  if (/^\/(?:api\/v1\/sonar|sonar|ways|reach|mcp\/sonar|mcp\/search|searx|v[12]\/search|res\/v1|s|extract)(?:[/.]|$)/.test(url.pathname) || url.pathname === SONAR.node || url.pathname === '/.well-known/mcp-registry-auth' || url.pathname === '/.well-known/api-catalog' || res.headers.get('x-search-ms')) return res;
+  if (/^\/(?:api\/v1\/sonar|sonar|stay|wake|done|ways|reach|mcp\/sonar|mcp\/search|searx|v[12]\/search|res\/v1|s|extract)(?:[/.]|$)/.test(url.pathname) || url.pathname === SONAR.node || url.pathname === '/.well-known/mcp-registry-auth' || url.pathname === '/.well-known/api-catalog' || res.headers.get('x-search-ms')) return res;
   // (since 3.124) the voluntary share stays free of selling words (tools/fair-proof.mjs M6): no next call on /fair, its receipts and its pay door
   if (/^\/fair(?:[/.]|$)/.test(url.pathname)) return res;
   // (since 3.212.1) neither on /aboard, which says that nothing there pays, nor on the refusal of a key that was sent by mistake
@@ -3511,6 +3540,7 @@ async function handleOne(req, db, cfg = {}) {
   }
   // (since 3.236) who this request is for the book of adoption: the salted key of the day, only for a caller that may count
   if (working) ctx.work = workKey(ip, req.headers);
+  const live = stayOf(db, cfg, base), trace = workRet(ip, req.headers); // (since 3.248) the tasks that live here (node/stay.mjs)
   // a read of a listing (/site/<domain>, an entry) by an AI crawler, a search engine or an assistant counts once its answer is known (node/attention.mjs)
   const att = req.method === 'GET' ? attentionOf(db, cfg).hook(path, who, ip) : null;
   // a node that stands alone keeps its own shelf of ready answers (the work a CDN did for it elsewhere); every caller is counted first
@@ -3534,6 +3564,12 @@ async function handleOne(req, db, cfg = {}) {
       const sn = sonarOf(db, cfg, base), r = await sonarAnswer(path, url.searchParams, { sonar: working ? heard(sn.sonar, () => adoptionOf(db, cfg).answered(workKey(ip, req.headers))) : sn.sonar, peers: sn.peers, base, version: VERSION, method: req.method, accept: req.headers.get('accept') || '', body, ip, net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, own: !!(ctx.own || ctx.house), quiet: !working || who.name === SCRIPT.name, readOnly: !!ctx.readOnly, search: (q) => sn.web.search({ q, limit: 10 }, { own: true }), bench: () => (cfg.kv || db.kv || db.gwKv)?.get(BENCH.kv),
         route: (q) => sea.route({ q, limit: 8 }, { ...ctx, readOnly: true, own: true }), stats: async () => ({ entries: (await db('mare_stats', {}).catch(() => null))?.entries, repositories: cfg.repos?.on ? cfg.repos.stats().repositories : null }), allow: async (what, max, window) => !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok });
       if (r) return r;
+    }
+    // (since 3.248) the task lives here, the agent comes by: /stay (node/staydoor.mjs)
+    if (/^\/stay(?:[/.]|$)/.test(path)) {
+      const { stays } = live, netw = `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, self = !!(ctx.own || ctx.house), counts = working && who.name !== SCRIPT.name, ahead = /prefetch|prerender/i.test(req.headers.get('sec-purpose') || req.headers.get('purpose') || '');
+      const o = { stays, base, method: req.method, head: !!ctx.head || req.method === 'HEAD', accept: req.headers.get('accept') || '', body, net: netw, ip, own: self, counts, crawler: !!ctx.readOnly, preview: ahead || UNFURL.test(req.headers.get('user-agent') || ''), masked: who.name === SCRIPT.name, hosted: !!HOSTED_NETS.of(ip), unit: ctx.work, trace, ifNone: req.headers.get('if-none-match'), gate: () => immune.door('stay'), waitUntil: cfg.waitUntil, residentOf: (by, pass) => sea.residentOf(by, pass) };
+      const r = (await stayAnswer(path, url.searchParams, o)); if (r) return r;
     }
     if (path === `${SONAR.door}/server-card.json`) return json(sonarServerCard(base), 200, { ...cached, ...CORS });
     // (since 3.243) one page for one need (node/ways.mjs), and where the sea can be found, looked at by itself (node/echo.mjs)
