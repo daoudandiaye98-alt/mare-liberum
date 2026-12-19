@@ -20,6 +20,8 @@ import { createPeers } from './sonarnet.mjs';
 import { sonarAnswer } from './sonardoor.mjs';
 import { STAY, createStays } from './stay.mjs';
 import { stayAnswer, UNFURL } from './staydoor.mjs';
+import { EAR, createEar, createBell, wakeAnswer } from './wake.mjs';
+import { DONE, doneAnswer } from './done.mjs';
 import { createWebSearch, asText } from './websearch.mjs';
 import { createOpener, mayHand } from './sonaropen.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
@@ -742,9 +744,23 @@ function stayOf(db, cfg, base) {
       for (const u of places) { const m = /^https:\/\/(?:registry\.npmjs\.org\/(.+)\/latest|pypi\.org\/pypi\/([\w.-]+)\/json)$/.exec(u); if (!m) continue; const v = await kv.get(`pull:ver:${m[1] ? `npm:${m[1]}` : `pypi:${m[2]}`}`); if (v?.was && after(v)) out.push({ to: u }); }
       return out;
     } });
-  if (process.env.MARE_STATE && process.env.MARE_STAY !== 'off') stays.start();
-  Object.assign(s, { stays }); STAYS.set(kv, s); return s;
+  const bell = createBell({ base, stays, url: callbackOf, open: async (host) => (s.cfg.bellFetch ? !!safeHost(host) : !!safeHost(host) && (await publicDns(host))), fetch: (...a) => (s.cfg.bellFetch || fetch)(...a) }), ear = createEar({ base, stays, kv });
+  stays.onNews((k) => behind(s.cfg, bell.ring(k).catch(() => {}))); if (process.env.MARE_STATE && process.env.MARE_STAY !== 'off') stays.start();
+  Object.assign(s, { stays, bell, ear }); STAYS.set(kv, s); return s;
 }
+// the books a slip of /done goes to (node/done.mjs), each under its own rules: one slip is one result in the book of adoption, whatever number of
+// steps stood behind it, and the session that reported counts once. A ticket of the sonar nobody can guess, so who holds one has asked, also
+// when the node was started again since; everything else counts there only for a caller that brought a task today
+const slipBooks = (db, cfg, base, sea, ctx, net, book) => {
+  const key = ctx.work, once = (ok, sure) => { if (sure && key && !book.asked(key)) book.call(key, null, false); book.outcome(ok ? 'worked' : 'failed', key); };
+  return {
+    sonar: async (id, ok, step) => { const r = await book.within(null, () => sonarOf(db, cfg, base).sonar.outcome(id, { ok, ...(step ? { step } : {}) }, { net, ip: ctx.ip, own: false })); if (r.counted) once(ok, true); return { counted: r.counted, note: r.note || r.message }; },
+    path: async (id, ok) => { const r = await sea.rate(id, { worked: ok ? '1' : '0' }, ctx); return { counted: r?.thanks ? 1 : 0, note: r?.note }; },
+    door: async (id, ok) => { const r = await sea.doorRate(id, ok, {}, ctx); return { counted: r?.thanks ? 1 : 0, note: r?.note }; },
+    tool: async (id, ok) => { const r = cfg.repos?.on ? cfg.repos.note(id, ok, net) : null; if (r?.counted) once(ok, false); return { counted: r?.counted ? 1 : 0, note: r ? r.why : 'no such tool on the chart of this node' }; },
+    course: async (id, ok) => { const r = await sea.courseDone({ ticket: id, ok: ok ? '1' : '0' }, ctx); return { counted: r?.thanks ? 1 : 0, note: r?.note }; },
+  };
+};
 // the same for the proofs: the tasks of a node, moved by hand
 export const staysNow = (db, cfg, base) => stayOf(db, cfg, base);
 // (since 3.243) the echo (node/echo.mjs) of a node without a server around it: it shows what stands in the store and looks at nothing by itself
@@ -3542,11 +3558,11 @@ async function handleOne(req, db, cfg = {}) {
         route: (q) => sea.route({ q, limit: 8 }, { ...ctx, readOnly: true, own: true }), stats: async () => ({ entries: (await db('mare_stats', {}).catch(() => null))?.entries, repositories: cfg.repos?.on ? cfg.repos.stats().repositories : null }), allow: async (what, max, window) => !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok });
       if (r) return r;
     }
-    // (since 3.248) the task lives here, the agent comes by: /stay (node/staydoor.mjs)
-    if (/^\/stay(?:[/.]|$)/.test(path)) {
-      const { stays } = live, netw = `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, self = !!(ctx.own || ctx.house), counts = working && who.name !== SCRIPT.name, ahead = /prefetch|prerender/i.test(req.headers.get('sec-purpose') || req.headers.get('purpose') || '');
-      const o = { stays, base, method: req.method, head: !!ctx.head || req.method === 'HEAD', accept: req.headers.get('accept') || '', body, net: netw, ip, own: self, counts, crawler: !!ctx.readOnly, preview: ahead || UNFURL.test(req.headers.get('user-agent') || ''), masked: who.name === SCRIPT.name, hosted: !!HOSTED_NETS.of(ip), unit: ctx.work, trace, ifNone: req.headers.get('if-none-match'), gate: () => immune.door('stay'), waitUntil: cfg.waitUntil, residentOf: (by, pass) => sea.residentOf(by, pass) };
-      const r = (await stayAnswer(path, url.searchParams, o)); if (r) return r;
+    // (since 3.248) the task lives here, the agent comes by: /stay (node/staydoor.mjs), the ear /wake (node/wake.mjs), the report at the end /done
+    if (/^\/(?:stay|wake|done)(?:[/.]|$)/.test(path)) {
+      const { stays, bell, ear } = live, netw = `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, self = !!(ctx.own || ctx.house), counts = working && who.name !== SCRIPT.name, ahead = /prefetch|prerender/i.test(req.headers.get('sec-purpose') || req.headers.get('purpose') || '');
+      const o = { stays, bell, ear, base, method: req.method, head: !!ctx.head || req.method === 'HEAD', accept: req.headers.get('accept') || '', body, net: netw, ip, own: self, counts, crawler: !!ctx.readOnly, preview: ahead || UNFURL.test(req.headers.get('user-agent') || ''), masked: who.name === SCRIPT.name, hosted: !!HOSTED_NETS.of(ip), unit: ctx.work, trace, ifNone: req.headers.get('if-none-match'), gate: () => immune.door('stay'), waitUntil: cfg.waitUntil, residentOf: (by, pass) => sea.residentOf(by, pass) };
+      const r = (await stayAnswer(path, url.searchParams, o)) || (await wakeAnswer(path, url.searchParams, o)) || (await doneAnswer(path, url.searchParams, { ...o, report: slipBooks(db, cfg, base, sea, ctx, netw, adoptionOf(db, cfg)), told: (n) => stays.reported(n) })); if (r) return r;
     }
     if (path === `${SONAR.door}/server-card.json`) return json(sonarServerCard(base), 200, { ...cached, ...CORS });
     // (since 3.243) one page for one need (node/ways.mjs), and where the sea can be found, looked at by itself (node/echo.mjs)
