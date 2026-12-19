@@ -21,7 +21,7 @@ import { sonarAnswer } from './sonardoor.mjs';
 import { STAY, createStays, laterLine } from './stay.mjs';
 import { stayAnswer, UNFURL } from './staydoor.mjs';
 import { EAR, createEar, createBell, wakeAnswer } from './wake.mjs';
-import { LATER, openGoal } from './later.mjs';
+import { LATER, openGoal, toolLine, keepTool, keptSay } from './later.mjs';
 import { DONE, doneAnswer } from './done.mjs';
 import { createWebSearch, asText } from './websearch.mjs';
 import { createOpener, mayHand } from './sonaropen.mjs';
@@ -3233,10 +3233,10 @@ async function withLetter(res, req, url, db, cfg) {
 // (since 3.248) the one line under an unsolved answer (node/later.mjs): the task can live on here. Only for a caller that counts, and only for the
 // half of the sessions the lot drew (node/stay.mjs); of the other half the answer stays as it was, and both are counted
 async function withLater(res, req, url, db, cfg, tk) {
-  const path = url.pathname, mcp = path === LATER.mcp && req.method === 'POST'; if (res.status !== 200 || req.method === 'HEAD' || !(mcp || LATER.brain.test(path) || LATER.sonar.test(path)) || !/\bjson\b/i.test(res.headers.get('content-type') || '') || immune.atRest('stay')) return res;
+  const path = url.pathname, mcp = (path === LATER.mcp || path === LATER.open) && req.method === 'POST'; if (res.status !== 200 || req.method === 'HEAD' || !(mcp || LATER.brain.test(path) || LATER.sonar.test(path)) || !/\bjson\b/i.test(res.headers.get('content-type') || '') || immune.atRest('stay')) return res;
   const text = await res.clone().text(); let j = null; try { j = JSON.parse(text); } catch { return res; } const goal = openGoal(path, j); if (goal === null) return res;
   const base = String(cfg.base || url.origin).replace(/\/+$/, ''), half = await stayOf(db, cfg, base).stays.draw.met(tk.unit, tk.trace); if (half !== 'told') return res;
-  const line = laterLine(base, goal || url.searchParams.get('goal') || url.searchParams.get('q') || url.searchParams.get('task') || ''), out = mcp ? JSON.stringify({ ...j, result: { ...j.result, content: [...(j.result.content || []), { type: 'text', text: line }] } }) : spliceFields(text, { [LATER.field]: line }); if (out == null) return res;
+  const line = path === LATER.open ? toolLine(goal) : laterLine(base, goal || url.searchParams.get('goal') || url.searchParams.get('q') || url.searchParams.get('task') || ''), out = mcp ? JSON.stringify({ ...j, result: { ...j.result, content: [...(j.result.content || []), { type: 'text', text: line }] } }) : spliceFields(text, { [LATER.field]: line }); if (out == null) return res;
   const h = new Headers(res.headers); h.delete('content-length'); return new Response(out, { status: 200, statusText: res.statusText, headers: h });
 }
 async function withSupply(res, s, base, price, method) {
@@ -3566,6 +3566,15 @@ async function handleOne(req, db, cfg = {}) {
   // (since 3.244) a first call that got its answer (node/adoption.mjs): the sonar and the web search say so themselves, when they found a way
   const toldIt = (status) => { if (working && status === 200 && (path === '/a2a' || (WORK_PATH.test(path) && !/sonar$/.test(path)))) adoptionOf(db, cfg).answered(ctx.work); };
   if (ready?.fresh) { att?.(200); toldIt(200); return ready.res; }
+  // who calls the doors of the task that lives here, over HTTP or (since 3.249) through the tool think at the open MCP door
+  const here = (over = {}) => { const { stays, bell, ear } = live, ahead = /prefetch|prerender/i.test(req.headers.get('sec-purpose') || req.headers.get('purpose') || '');
+    return { stays, bell, ear, base, method: req.method, head: !!ctx.head || req.method === 'HEAD', accept: req.headers.get('accept') || '', body, net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house), counts: working && who.name !== SCRIPT.name, crawler: !!ctx.readOnly, preview: ahead || UNFURL.test(req.headers.get('user-agent') || ''), masked: who.name === SCRIPT.name, hosted: !!HOSTED_NETS.of(ip), unit: ctx.work, trace, ifNone: req.headers.get('if-none-match'), gate: () => immune.door('stay'), waitUntil: cfg.waitUntil, residentOf: (by, pass) => sea.residentOf(by, pass), ...over }; };
+  const keeps = async (m) => {
+    const k = keepTool(m); if (!k) return null; const say = (text, bad = false) => ({ jsonrpc: '2.0', id: m.id ?? null, result: { content: [{ type: 'text', text }], isError: bad } });
+    if (immune.atRest('stay')) return say('error: tasks that live here are in calm mode; ask again later', true);
+    const r = k.hear ? await wakeAnswer('/wake', new URLSearchParams({ card: k.card, fmt: 'line' }), here({ method: 'GET', head: false, ifNone: null })) : await stayAnswer('/stay', new URLSearchParams(), here({ method: 'POST', head: false, body: async () => ({ goal: k.goal, ...(k.card ? { card: k.card } : {}) }) })), t = await r.text();
+    let j = null; try { j = JSON.parse(t); } catch {} return r.status >= 400 ? say(`error: ${j?.error?.message || t.trim()}`, true) : say(j ? JSON.stringify(keptSay(j, base)) : t.trim());
+  };
   const answer = async () => {
   try {
     // (since 3.242) the sonar: one goal in, the best way out (node/sonar.mjs), over HTTP, as a page and as one tool at /mcp/sonar
@@ -3576,8 +3585,7 @@ async function handleOne(req, db, cfg = {}) {
     }
     // (since 3.248) the task lives here, the agent comes by: /stay (node/staydoor.mjs), the ear /wake (node/wake.mjs), the report at the end /done
     if (/^\/(?:stay|wake|done)(?:[/.]|$)/.test(path)) {
-      const { stays, bell, ear } = live, netw = `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, self = !!(ctx.own || ctx.house), counts = working && who.name !== SCRIPT.name, ahead = /prefetch|prerender/i.test(req.headers.get('sec-purpose') || req.headers.get('purpose') || '');
-      const o = { stays, bell, ear, base, method: req.method, head: !!ctx.head || req.method === 'HEAD', accept: req.headers.get('accept') || '', body, net: netw, ip, own: self, counts, crawler: !!ctx.readOnly, preview: ahead || UNFURL.test(req.headers.get('user-agent') || ''), masked: who.name === SCRIPT.name, hosted: !!HOSTED_NETS.of(ip), unit: ctx.work, trace, ifNone: req.headers.get('if-none-match'), gate: () => immune.door('stay'), waitUntil: cfg.waitUntil, residentOf: (by, pass) => sea.residentOf(by, pass) };
+      const { stays } = live, netw = `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, o = here();
       const r = (await stayAnswer(path, url.searchParams, o)) || (await wakeAnswer(path, url.searchParams, o)) || (await doneAnswer(path, url.searchParams, { ...o, report: slipBooks(db, cfg, base, sea, ctx, netw, adoptionOf(db, cfg)), told: (n) => stays.reported(n) })); if (r) return r;
     }
     if (path === `${SONAR.door}/server-card.json`) return json(sonarServerCard(base), 200, { ...cached, ...CORS });
@@ -6621,7 +6629,7 @@ async function handleOne(req, db, cfg = {}) {
       let tg = null; // the toll on the lean door's tool results (node/toll.mjs, since 3.37), once the call is known
       sessionsOf(db, cfg); // (since 4.3) the tool seat buys on credit through the same store of keys
       let caller = null; // (since 3.236) the caller of this request for the book of adoption, or null when it may not count
-      const rpc = async (m) => { const r0 = await adoptionOf(db, cfg).within(caller, () => (lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn))), r = app ? r0 : await instead(m, r0); if (caller && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(caller); return r; };
+      const rpc = async (m) => { const r0 = (app ? null : await keeps(m)) || await adoptionOf(db, cfg).within(caller, () => (lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn))), r = app ? r0 : await instead(m, r0); if (caller && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(caller); return r; };
       const tallied = (m) => (lean ? tallyLean : tallyTool)(sea, m, app || ctx.own || ctx.readOnly);
       // a browser or a search crawler that opens the MCP address is shown the page that explains it; MCP clients (event stream, POST) see no change
       if (!app && req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}/mcp-server`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
