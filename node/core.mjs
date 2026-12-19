@@ -3609,7 +3609,7 @@ async function handleOne(req, db, cfg = {}) {
   }
   // (since 3.236) who this request is for the book of adoption: the salted key of the day, only for a caller that may count
   if (working) ctx.work = workKey(ip, req.headers);
-  const live = stayOf(db, cfg, base), lines = linesOf(db, cfg, base), certs = certsOf(db, cfg, base), trace = workRet(ip, req.headers); await lines.ready; // (since 3.248) the tasks that live here (node/stay.mjs)
+  const live = stayOf(db, cfg, base), lines = linesOf(db, cfg, base), certs = certsOf(db, cfg, base), trace = workRet(ip, req.headers); if (!lines.up()) await lines.ready; // (since 3.248) the tasks that live here (node/stay.mjs)
   if (working && trace) live.stays.draw.back(trace); // a session that met an unsolved answer on an earlier day is here again (node/stay.mjs, the lot)
   // a read of a listing (/site/<domain>, an entry) by an AI crawler, a search engine or an assistant counts once its answer is known (node/attention.mjs)
   const att = req.method === 'GET' ? attentionOf(db, cfg).hook(path, who, ip) : null;
