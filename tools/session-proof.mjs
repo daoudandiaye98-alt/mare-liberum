@@ -469,7 +469,7 @@ if (!process.argv.includes('--no-controls')) {
     ['no supply on the answers (3.81)', 'node/core.mjs', 'const out = spliceFields(text, supplyFields(s, base, price));', 'const out = null;'],
     ['no way_out at 3 calls left (3.81)', 'node/core.mjs', '...(s.left === 3 || s.left === 0 ? { way_out:', '...(s.left === 0 ? { way_out:'],
     ['one sale fills a key up twice (3.81)', 'node/session.mjs', "if (mark && (rec.topups || []).some((x) => x.sale === mark)) return", 'if (false) return'],
-    ['a topup at another price than one route (3.81)', 'node/core.mjs', "const t = termsFor(payCfg, { base, path: '/route' }), resource = `${base}/route?a=topup`", "const t = termsFor({ ...payCfg, cents: 1 }, { base, path: '/route' }), resource = `${base}/route?a=topup`"],
+    ['a topup at another price than one route (3.81)', 'node/core.mjs', "const t = termsFor(payCfg, { base, path: '/route' }), resource = `${base}/route?a=topup`", "const t = termsFor({ ...payCfg, cents: 2 }, { base, path: '/route' }), resource = `${base}/route?a=topup`"],
     ['a local callback kept', 'node/session.mjs', '|| LOCAL.test(host) ||', '||'],
     ['the sea\'s probe calls of the day without a cap', 'node/session.mjs', 'if (g > SESSION.probeDay) {', 'if (false) {'],
   ];

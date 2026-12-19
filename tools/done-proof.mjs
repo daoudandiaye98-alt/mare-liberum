@@ -56,7 +56,7 @@ if (!process.argv.includes('--no-controls')) {
     ['said both ways and counted', 'node/done.mjs', 'if (had.ok !== v) had.both = true;', ''],
     ['no end to the slips', 'node/done.mjs', 'if (got.size >= DONE.most) { more++; return; }', ''],
     ['own calls counted', 'node/done.mjs', 'if (!o.counts || o.crawler || o.head)', 'if (false)'],
-    ['the crowd under browser names counted', 'node/core.mjs', 'counts = working && who.name !== SCRIPT.name', 'counts = !!ctx.work || who.name === SCRIPT.name'],
+    ['the crowd under browser names counted', 'node/core.mjs', 'counts: working && who.name !== SCRIPT.name', 'counts: !!ctx.work || who.name === SCRIPT.name'],
     ['a ticket lost over a restart', 'node/core.mjs', 'if (sure && key && !book.asked(key)) book.call(key, null, false);', ''],
     ['the session not told', 'node/core.mjs', "book.outcome(ok ? 'worked' : 'failed', key); };", '};'],
     ['a no that counts as yes', 'node/done.mjs', 'for (const x of list(a.failed)) put(x, false);', 'for (const x of list(a.failed)) put(x, true);'],

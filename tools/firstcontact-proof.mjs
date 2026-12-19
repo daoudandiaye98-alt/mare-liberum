@@ -61,7 +61,8 @@ await proof('search with zero entries says it is a true zero and names the next 
   assert.match(s.empty.add, /join \{"url"/);
 });
 await proof('think without a pathway says that nobody laid one yet, and never dresses index places as experience', async () => {
-  const t = (await tool('/mcp', 'think', { q: 'zxqvplmk flurbnax gadgetry' })).structuredContent;
+  const s = (await tool('/mcp', 'think', { q: 'zxqvplmk flurbnax gadgetry' })).structuredContent, t = (await tool('/mcp', 'think', { q: 'zxqvplmk flurbnax gadgetry', full: true })).structuredContent;
+  assert.deepEqual(s.paths, []); assert.match(s.next, /^No agent confirmed a pathway for this task yet/); assert.match(s.next, /\/lay\?q=/); // (since 3.248 the short form first, node/thinkshort.mjs)
   assert.deepEqual(t.paths, []);
   assert.match(t.empty.said, /No agent has laid a pathway for this task yet/); assert.match(t.empty.said, /not from the experience of other agents/);
   assert.ok(t.empty.next.at(-1).includes('lay_path'), 'the first to solve it is asked to lay the path');

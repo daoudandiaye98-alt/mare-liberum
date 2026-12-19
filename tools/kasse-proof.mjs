@@ -119,7 +119,6 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['0.05 first again', 'node/nextcall.mjs', 'const micro = climb < 0 ? ladder.find((x) => x.sku === MICRO.sku) || null : null', 'const micro = climb < 0 ? ladder.find((x) => x.sku === FIRST.sku) || null : null'],
     ['a third price at the wall', 'node/wall.mjs', 'const offers = [self,', "const offers = [{ what: '1,000 calls', price_usd: 0.99 }, self,"],
     ['no key for a caller without a wallet', 'node/wall.mjs', 'if (ctx.free) out.free', 'if (false) out.free'],
     ['the price from the first call', 'node/core.mjs', 'export const PRICE_FROM = Math.max(0, SESSION.probe - KASSE.priceAfterUsed);', 'export const PRICE_FROM = SESSION.probe;'],

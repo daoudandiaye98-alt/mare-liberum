@@ -199,7 +199,7 @@ await proof('the main MCP door offers verified on ask and decide; the app door s
   const main = (await mcp('/mcp', 'tools/list', {})).result.tools, app = (await mcp('/mcp/app', 'tools/list', {})).result.tools;
   for (const n of ['ask', 'decide']) { assert.ok(main.find((t) => t.name === n).inputSchema.properties.verified); assert.equal(app.find((t) => t.name === n)?.inputSchema.properties.verified, undefined); } // since 3.155.1 the app door (#177) has neither tool
   const t = JSON.parse((await mcp('/mcp/app', 'tools/call', { name: 'think', arguments: { q: 'write a market research report on e-bikes' } })).result.content[0].text); assert.equal(t.area, undefined);
-  const m = JSON.parse((await mcp('/mcp', 'tools/call', { name: 'think', arguments: { q: 'write a market research report on e-bikes' } })).result.content[0].text); assert.match(m.area.plan, /\/brain\/thinking\?q=/);
+  const m = JSON.parse((await mcp('/mcp', 'tools/call', { name: 'think', arguments: { q: 'write a market research report on e-bikes', full: true } })).result.content[0].text); assert.match(m.area.plan, /\/brain\/thinking\?q=/);
 });
 await proof('topic pages of the brain still answer; the areas take only their own four addresses', async () => {
   const t = await call('/brain/running-shoes'); assert.equal(t.status, 200); assert.match(t.text, /<h1>running shoes<\/h1>/);

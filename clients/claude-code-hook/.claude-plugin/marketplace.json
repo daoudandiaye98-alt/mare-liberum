@@ -1,8 +1,9 @@
 {
   "name": "mare-plug",
   "owner": { "name": "Mare Liberum", "url": "https://mareliberum.dev" },
-  "description": "One small plugin: a hint before the first web search of a task.",
+  "description": "Two small plugins: a hint before the first web search of a task, and two skills that hand work over or leave it to be watched.",
   "plugins": [
-    { "name": "mare-hint", "source": "./", "description": "Before the first web search of a task, one short hint: an address that fits this kind of goal, by what Mare Liberum opened and what agents reported. Fails open, no account, no key.", "category": "productivity" }
+    { "name": "mare-hint", "source": "./", "description": "Before the first web search of a task, one short hint: an address that fits this kind of goal, by what Mare Liberum opened and what agents reported. Fails open, no account, no key.", "category": "productivity" },
+    { "name": "mare-weiter", "source": "./weiter", "description": "Hand a piece of work to another assistant behind one private link, or watch something public without staying awake. Two skills, no code, no account, no key.", "category": "productivity" }
   ]
 }

@@ -95,6 +95,9 @@ export function callbackOf(raw) {
 // what an agent may call itself: letters, digits and a few signs, 60 at most; anything else is dropped
 const agentOf = (v) => { const s = String(v ?? '').replace(/[^A-Za-z0-9 ._/()+:-]/g, '').trim().slice(0, 60); return s || null; };
 
+// (since 3.248) calls on credit that rest past their due day stay the key's: what is bought on invoice meanwhile joins them, a payment opens a
+// seat of its own and lays them aside (rest), and the paid invoice brings them back (before: the new seat took their place for good)
+const joined = (a, b) => (b ? { ...a, paths: a.paths + b.paths, used: a.used + b.used, over: (a.over || 0) + (b.over || 0), until: a.until > b.until ? a.until : b.until } : a);
 // (since 4.0) the state of a key's seat: none (no seat or one that ended), active, overage (past its paths, still answering)
 // (since 4.1) a seat on credit runs while its open credit is not due: past its due day unpaid it drops to none
 const seatLive = (seat, t) => !!seat && Date.parse(seat.until) > t && !(seat.due && Date.parse(seat.due) <= t);
@@ -157,7 +160,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
           await kv.set(R(id), rec, ttlOf(rec));
           if (door1) await count(`session:used:${day}`, 1, 40 * DAY);
           if (over) { await count(`seat:over:${day}`, 1, 400 * DAY); await count('seat:over:all', 1, 4000 * DAY); }
-          return { ok: true, left: Math.max(0, rec.seat.paths - rec.seat.used), used: rec.calls, id, until: rec.seat.until, tag, day, seat: over ? 'overage' : 'active', over, fleet: pace > SESSION.perMinute };
+          return { ok: true, left: Math.max(0, rec.seat.paths - rec.seat.used), used: rec.calls, id, until: rec.seat.until, tag, day, seat: over ? 'overage' : 'active', pp: rec.seat.pp, over, fleet: pace > SESSION.perMinute };
         }
         if (!(rec.probe.left > 0) || Date.parse(rec.probe.until) <= t) return { ok: false, why: 'empty', id, left: 0, used: rec.calls };
         const day = dayOf(t), gk = `session:probe:${day}`;
@@ -299,7 +302,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
     // A key the sea has a line for gets the seat on that line (the same key, the same id); create: a key it has none for (a
     // payment that came without a key) gets a line of its own. One payment gives one seat (handed in again: again, nothing more);
     // a new seat replaces one that still runs, with its full term and paths from now
-    grant(h, { seat, sale = null, create = false, byId = null, days = SEAT.days, paths = SEAT.paths } = {}) {
+    grant(h, { seat, sale = null, create = false, byId = null, days = SEAT.days, paths = SEAT.paths, pp = null } = {}) {
       // by the key's hash, or (byId) by the public id a seat's link named: the key itself is never needed to give it a seat
       const id = h ? idOf(h) : String(byId || ''), mark = String(sale || '').slice(0, 64);
       if (!ID_RE.test(id)) return Promise.resolve({ ok: false, why: 'unknown' });
@@ -314,7 +317,9 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         const until = new Date(t + days * DAY * 1000).toISOString();
         // (since 4.1) a seat that still runs keeps its paths and takes the new ones on top, and runs at least as long as the new term
         const run = seatLive(rec.seat, t) ? rec.seat : null;
+        if (!run && rec.seat?.due && Date.parse(rec.seat.until) > t) rec.rest = joined(rec.seat, rec.rest);
         rec.seat = run ? { ...run, paths: run.paths + paths, until: new Date(Math.max(Date.parse(run.until), Date.parse(until))).toISOString() } : { id: String(seat || '').slice(0, 24), at: new Date(t).toISOString(), until, paths, used: 0, over: 0 };
+        if (pp > 0) rec.seat.pp = pp; // (since 3.248) what one of the calls bought last costs, for x-mare-cost-eur
         rec.seats = [{ id: rec.seat.id, sale: mark || null, at: rec.seat.at }, ...(rec.seats || [])].slice(0, 20);
         rec.until = new Date(Math.max(Date.parse(rec.until), Date.parse(until))).toISOString();
         await kv.set(R(id), rec, ttlOf(rec));
@@ -322,19 +327,21 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
       });
     },
     // (since 4.1) a purchase on credit: the seat (or a bundle of paths) is the key's at once, the payment is due in 7 days; unpaid
-    // by then the seat drops to none. At most 2 per key. → { ok, sale, due, seat } or { ok: false, why: unknown | limit, open }
+    // by then the seat drops to none. At most CREDIT.perKey open at once per key (until 3.247 in its whole life, so a key that paid five could
+    // never buy a sixth). → { ok, sale, due, seat } or { ok: false, why: unknown | limit, open }
     // Every purchase also stands in the open list of credits (credit:list, newest first, for /treasury and /day); the key never does
-    credit(h, { kind = 'seat_credit', paths = SEAT.paths, cents = SEAT.cents, days = SEAT.days, test = false, host = 'other' } = {}) {
+    credit(h, { kind = 'seat_credit', paths = SEAT.paths, cents = SEAT.cents, days = SEAT.days, pp = cents / 100 / paths, test = false, host = 'other' } = {}) {
       const id = idOf(h);
       return serial(id, async () => {
         const t = now(), rec = await kv.get(R(id));
         if (!rec || rec.h !== h) return { ok: false, why: 'unknown' };
         if (Date.parse(rec.until) <= t) return { ok: false, why: 'unknown' };
-        const mine = rec.credits || [];
-        if (mine.length >= CREDIT.perKey) return { ok: false, why: 'limit', open: mine.filter((c) => c.status === 'credit').length };
+        const mine = rec.credits || [], open = mine.filter((c) => c.status === 'credit').length;
+        if (open >= CREDIT.perKey) return { ok: false, why: 'limit', open };
         const sale = `cr${t.toString(36)}${randomBytes(4).toString('hex')}`, due = new Date(t + CREDIT.dueDays * DAY * 1000).toISOString(), until = new Date(t + days * DAY * 1000).toISOString();
-        const run = seatLive(rec.seat, t) ? rec.seat : null;
+        const run = rec.seat && Date.parse(rec.seat.until) > t ? rec.seat : null;
         rec.seat = run ? { ...run, paths: run.paths + paths, until: new Date(Math.max(Date.parse(run.until), Date.parse(until))).toISOString() } : { id: sale, at: new Date(t).toISOString(), until, paths, used: 0, over: 0 };
+        if (pp > 0) rec.seat.pp = pp;
         const c = { sale, kind, cents, paths, at: new Date(t).toISOString(), due, status: 'credit', ...(test ? { test: true } : {}) };
         rec.credits = [...mine, c];
         // the seat runs until the earliest credit still open falls due
@@ -342,14 +349,15 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         rec.until = new Date(Math.max(Date.parse(rec.until), Date.parse(rec.seat.until))).toISOString();
         await kv.set(R(id), rec, ttlOf(rec));
         await serial('credit:list', async () => { const list = (await kv.get('credit:list')) || []; await kv.set('credit:list', [{ ...c, key_id: id, host: String(host || 'other').slice(0, 10), amount_usd: cents / 100 }, ...list].slice(0, 500), 400 * DAY); });
-        return { ok: true, sale, due, id, seat: seatDoc(rec.seat, t), count: rec.credits.length };
+        return { ok: true, sale, due, id, seat: seatDoc(rec.seat, t), count: open + 1 };
       });
     },
     // (since 4.2) a payment for a key with purchases on credit open (a card payment whose seat link named the key): it pays them,
     // a seat on credit first (the card link is a seat's price), then bundles, oldest first, as far as its amount reaches; the
     // seat no longer falls due for what is paid. A seat on credit, paid, is that very seat: the caller gives no second one.
     // → { ok, settled: [sale…], seat_paid, cents, left_cents, until } · { ok, again } · { ok: false, why: unknown | none }
-    settle(byId, { cents = 0, sale = null } = {}) {
+    // (since 3.248) credit: the one purchase an invoice of the shop stands for, so paying the dearer of two invoices first never leaves it open
+    settle(byId, { cents = 0, sale = null, credit = null } = {}) {
       const id = String(byId || ''), mark = String(sale || '').slice(0, 64);
       if (!ID_RE.test(id)) return Promise.resolve({ ok: false, why: 'unknown' });
       return serial(id, async () => {
@@ -357,11 +365,13 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (!rec) return { ok: false, why: 'unknown' };
         const mine = rec.credits || [];
         if (mark && mine.some((c) => c.paid_sale === mark)) return { ok: true, again: true, settled: [], seat_paid: mine.some((c) => c.paid_sale === mark && c.kind === 'seat_credit'), until: rec.seat?.until || null };
-        const open = mine.filter((c) => c.status === 'credit').sort((a, b) => (a.kind === 'seat_credit' ? 0 : 1) - (b.kind === 'seat_credit' ? 0 : 1) || Date.parse(a.at) - Date.parse(b.at));
+        const open = mine.filter((c) => c.status === 'credit' && (!credit || c.sale === credit)).sort((a, b) => (a.kind === 'seat_credit' ? 0 : 1) - (b.kind === 'seat_credit' ? 0 : 1) || Date.parse(a.at) - Date.parse(b.at));
         let left = Math.max(0, Math.floor(Number(cents) || 0)); const paid = [];
         for (const c of open) if (c.cents <= left) { c.status = 'paid'; c.paid_at = new Date(t).toISOString(); c.paid_sale = mark || null; left -= c.cents; paid.push(c); }
         if (!paid.length) return { ok: false, why: 'none' };
-        if (rec.seat) rec.seat.due = mine.filter((x) => x.status === 'credit').map((x) => x.due).sort()[0] || null;
+        const due = mine.filter((x) => x.status === 'credit').map((x) => x.due).sort()[0] || null;
+        if (rec.seat && (!rec.rest || !due)) rec.seat.due = due;
+        if (rec.rest && !due) { rec.seat = seatLive(rec.seat, t) ? joined(rec.seat, rec.rest) : { ...rec.rest, due: null }; delete rec.rest; }
         await kv.set(R(id), rec, ttlOf(rec));
         const done = new Map(paid.map((c) => [c.sale, c]));
         await serial('credit:list', async () => { const list = (await kv.get('credit:list')) || []; for (const e of list) { const c = done.get(e.sale); if (c) { e.status = 'paid'; e.paid_at = c.paid_at; } } await kv.set('credit:list', list, 400 * DAY); });

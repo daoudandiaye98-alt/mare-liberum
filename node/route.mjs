@@ -199,6 +199,7 @@ export function termsOf(t, drop = new Set(), lead = null) {
 // a kind of place and a town, as the map door needs them
 const PLACE_PHRASES = [['amenity=restaurant', ['book a table', 'table for', 'a table at', 'places to eat', 'where to eat', 'dinner in', 'lunch in', 'tisch reservieren', 'tisch für', 'einen tisch', 'essen gehen', 'réserver une table', 'une table pour', 'reservar mesa', 'una mesa para', 'prenotare un tavolo', 'un tavolo per', 'reservar uma mesa']]];
 const MONTHS = new Set('january february march april may june july august september october november december januar februar märz mai juni juli oktober dezember janvier février mars avril juin juillet août septembre octobre novembre décembre enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre gennaio febbraio aprile maggio giugno luglio settembre ottobre dicembre spring summer autumn fall winter frühling sommer herbst'.split(' '));
+const TOWN = /(?:^|\s)(?:in|near|around|at|to|bei|nahe|nach|à|en|em|a|nel|nella|pour|vers|para|hacia|per|verso|naar)\s+((?:[\p{L}][\p{L}'’.-]*)(?:\s+[\p{Lu}][\p{L}'’.-]*){0,2})/giu, TOWN_EN = /(?:^|\s)(?:in|near|around|at|to|bei|nahe|nach|à|en|em|nel|nella|pour|vers|para|hacia|per|verso|naar)\s+((?:[\p{L}][\p{L}'’.-]*)(?:\s+[\p{Lu}][\p{L}'’.-]*){0,2})/giu;
 function placeOf(t) {
   const T = table(); let tag = null, word = null;
   for (const w of t.words) if (T.places.has(w)) { tag = T.places.get(w); word = w; break; }
@@ -207,8 +208,12 @@ function placeOf(t) {
   let cuisine = null;
   if (!tag || tag === 'amenity=restaurant') for (const w of t.words) if (Object.hasOwn(CUISINES, w)) { cuisine = CUISINES[w]; if (!tag) { tag = 'amenity=restaurant'; word = w; } else word = `${w} ${word}`; break; }
   // the town stands after "in", "near", "to" …; "in March" and "to eat" are not towns, so the last place-like one counts
-  const ms = [...t.text.matchAll(/(?:^|\s)(?:in|near|around|at|to|bei|nahe|nach|à|en|em|a|nel|nella|pour|vers|para|hacia|per|verso|naar)\s+((?:[\p{L}][\p{L}'’.-]*)(?:\s+[\p{Lu}][\p{L}'’.-]*){0,2})/giu)].filter((x) => { const w = norm(x[1].split(/\s+/)[0]); return !WHEN.has(w) && !MONTHS.has(w) && !FILL.has(w) && !NEAR.has(w); });
+  // (since 3.248) "a" leads to a town in Spanish and Italian; in English it is an article, and "for a small bakery" is no town called Small
+  const ms = [...t.text.matchAll(t.lang === 'en' ? TOWN_EN : TOWN)].filter((x) => { const w = norm(x[1].split(/\s+/)[0]); return !WHEN.has(w) && !MONTHS.has(w) && !FILL.has(w) && !NEAR.has(w); });
   const m = ms.filter((x) => /^\p{Lu}/u.test(x[1])).pop() || ms.pop();
+  // (since 3.248) a trade a task is made for is no place to look for: "compare crm tools for a small bakery" asked the map for bakeries in a town
+  // called Small. Without a town after "in" or "near", the trade after "for", "my" or "our" is whom the work is for
+  if (!m && word && !cuisine && T.places.has(word) && new RegExp(`(?:^|\\s)(?:for|für|pour|para|per|my|our|your|his|her|their|mein\\p{L}*|unser\\p{L}*|dein\\p{L}*|euer|eure\\p{L}*|mon|ma|notre|mi|nuestr\\p{L})\\s+(?:[\\p{L}\\p{N}'’-]+\\s+){0,3}${word}(?=$|[^\\p{L}])`, 'iu').test(t.text)) return { tag: null, word: null, town: null, cuisine: null, sure: false, whom: word };
   let town = m ? m[1] : null;
   if (town) { const keep = []; for (const p of town.split(/\s+/)) { const w = norm(p); if (FILL.has(w) || WHEN.has(w) || NEAR.has(w) || GENERIC.has(w) || T.places.has(w) || /^(früh|spät|early|late|abend|morning|evening|night)$/.test(w)) break; keep.push(p); } town = keep.join(' ') || null; }
   if (!town) { const rest = t.raw.filter((r) => { const w = norm(r); return w && !FILL.has(w) && !GENERIC.has(w) && !WHEN.has(w) && !NEAR.has(w) && !T.places.has(w) && !T.lexicon.has(w); }); town = rest.slice(-2).join(' ') || null; }
@@ -405,6 +410,7 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   // an address in the task is a question about that site unless the words say otherwise
   if (!tops.length && (t.domains.length || t.urls.length)) tops = [{ id: 'web', title: T.topics.get('web').title, score: 1, got: [] }];
   const spot = placeOf(t);
+  if (spot.whom) tops = tops.filter((x) => x.id !== 'local' || x.got.some((g) => !T.places.has(g)));
   // "best pizza in New York" names no shelf, yet it says a kind of place and a town: that is a question to the map
   if (!tops.length && spot.tag && spot.town && spot.sure) tops = [{ id: 'local', title: T.topics.get('local').title, score: 1, got: [] }];
   const named = namedOf(t, brands, ['local', 'travel', 'weather', 'geo'].includes(tops[0]?.id) ? spot.town : null), namedIds = new Set();
