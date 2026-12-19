@@ -352,7 +352,9 @@ await proof('the store of agreed rows: one line per entry under the state direct
 if (!process.argv.includes('--no-controls') && !ONLY && !failed) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), d2 = mkdtempSync(join(tmpdir(), 'mare-kwc-')); for (const x of ['node', 'config', 'tools/kraftwerk-proof.mjs', 'package.json', 'lakes', 'site', 'schemas']) if (existsSync(join(ROOT, x))) cpSync(join(ROOT, x), join(d2, x), { recursive: true });
-  for (const [name, file, from, to] of [
+  // the copy as it is has to hold first: else every broken rule would look caught (since 3.248, after a copy without proof/ did just that)
+  { const r = spawnSync(process.execPath, [join(d2, 'tools/kraftwerk-proof.mjs'), '--no-controls', '--only=null sum'], { encoding: 'utf8', timeout: 300_000, cwd: d2 }); if (r.status) { failed++; console.log(`  FAIL the untouched copy does not hold, so no control says anything\n${String(r.stdout).split('\n').filter((x) => /FAIL/.test(x)).join('\n')}`); } else console.log('  ok   the untouched copy holds'); }
+  if (!failed) for (const [name, file, from, to] of [
     ['every buoy is paid the whole 85 % again', 'node/kraftwerk.mjs', '* 1000)) / Math.max(1, buoys))', '* 1000)) / 1)'],
     ['the payer is given its own job', 'node/kraftwerk.mjs', 'if (ownJob(j, b)) continue;', ''],
     ['a second account of the payer in its network is', 'node/kraftwerk.mjs', '(j.payer === b.agent || j.payerNet === b.net)', '(j.payer === b.agent)'],

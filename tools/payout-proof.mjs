@@ -266,7 +266,9 @@ await proof('over HTTP: the open record, naming a wallet, writes only by POST, n
 if (!process.argv.includes('--no-controls') && !failed) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), d2 = mkdtempSync(join(tmpdir(), 'mare-poc-')); for (const x of ['node', 'config', 'site', 'schemas', 'lakes', 'package.json', 'tools/payout-proof.mjs']) if (existsSync(join(ROOT, x))) cpSync(join(ROOT, x), join(d2, x), { recursive: true });
-  for (const [name, file, from, to] of [
+  // the copy as it is has to hold first: else every broken rule would look caught (since 3.248, after a copy without proof/ did just that)
+  { const r = spawnSync(process.execPath, [join(d2, 'tools/payout-proof.mjs'), '--no-controls'], { encoding: 'utf8', timeout: 300_000, cwd: d2 }); if (r.status) { failed++; console.log(`  FAIL the untouched copy does not hold, so no control says anything\n${String(r.stdout).split('\n').filter((x) => /FAIL/.test(x)).join('\n')}`); } else console.log('  ok   the untouched copy holds'); }
+  if (!failed) for (const [name, file, from, to] of [
     ['one agent asks for any number of transfers', 'node/payout.mjs', 'if (asked >= PAYOUT.agentDayPayouts) throw', 'if (false) throw'],
     ['a thousandth of a pearl is paid out', 'node/payout.mjs', 'minMilli: 2_000,', 'minMilli: 1,'],
     ['the ceiling of an agent in pearls is gone', 'node/payout.mjs', 'if (mine + n > PAYOUT.agentDayMilli) throw', 'if (false) throw'],

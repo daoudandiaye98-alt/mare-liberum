@@ -248,6 +248,8 @@ export function createBrain(h) {
       try { if (ok) api.noteKnowledge?.(maker, confirmer); else api.noteFailedPath?.(p.task, p.to, ctx?.ip); } catch {}
       // (since 3.167, P17) a resident who confirms a path another resident laid coins pearls for the saving, for both of them
       if (ok && me && p0.maker && /^mare:/.test(p0.maker) && me.agent !== p0.maker) { try { await api.pearlSaving?.({ author: p0.maker, checker: me.agent, path: p0.id, weight: give }); } catch { /* the rating counts anyway */ } }
+      // (since 3.248) its author has no account but laid it with a key: the key hears of it with its next call (node/found.mjs)
+      else if (ok && me && !p0.maker && p0.byKey) { try { await api.pearlFound?.({ path: p0, weight: give, withKey: ctx?.keyId }); } catch { /* the rating counts anyway */ } }
       return { path: view(p), weight: give, ...(ev.failure_class ? { failure_class: ev.failure_class } : {}), thanks: ok ? 'the path grew stronger' : 'the path grew weaker; other agents will see your note' };
     },
     // lay a path: a place that helped with a task. Paths from residents start a little stronger

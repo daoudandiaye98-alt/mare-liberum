@@ -167,7 +167,9 @@ await proof('the till tells the reserve: settled counts, on its way does not, un
 if (!process.argv.includes('--no-controls') && !failed) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const d2 = mkdtempSync(join(tmpdir(), 'mare-rsc-')); for (const x of ['node', 'config', 'site', 'schemas', 'lakes', 'skills', 'archive', 'clients', 'package.json', 'tools/reserve-proof.mjs']) if (existsSync(join(ROOT, x))) cpSync(join(ROOT, x), join(d2, x), { recursive: true });
-  for (const [name, file, from, to] of [
+  // the copy as it is has to hold first: else every broken rule would look caught (since 3.248, after a copy without proof/ did just that)
+  { const r = spawnSync(process.execPath, [join(d2, 'tools/reserve-proof.mjs'), '--no-controls'], { encoding: 'utf8', timeout: 300_000, cwd: d2 }); if (r.status) { failed++; console.log(`  FAIL the untouched copy does not hold, so no control says anything\n${String(r.stdout).split('\n').filter((x) => /FAIL/.test(x)).join('\n')}`); } else console.log('  ok   the untouched copy holds'); }
+  if (!failed) for (const [name, file, from, to] of [
     ['half of the income goes to the reserve', 'node/reserve.mjs', 'share: 0.30,', 'share: 0.50,'],
     ['pearls ripen without their week', 'node/reserve.mjs', 'S.lots[0][2] <= at - WEEK', 'true'],
     ['pearls ripen without cover', 'node/reserve.mjs', 'Math.floor(backsOf(S, wallet) / RESERVE.par) - sumOf(S).r', 'Infinity'],
