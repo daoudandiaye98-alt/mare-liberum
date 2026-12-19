@@ -119,12 +119,25 @@ agenda|orden del día,agenda|ordre du jour|pauta,agenda|ordine del giorno|agenda
 export const LEXICON = L;
 const CJK = /[぀-ヿ一-鿿가-힯฀-๿]/;
 // kinds named in a request in any of these languages, with a weight
+// (since 3.248) does a text name a key, so that no letter or number stands right before it (whole: nor right after it)? Until 3.247 every
+// question built a regular expression for each of the 2,500 keys and words again. As long as V8 remembered them that took a millisecond;
+// after each time it had forgotten them, 400 to 1,500 ms in one piece, in which nobody else was answered (measured on 19 December 2026)
+const LETTER = /[\p{L}\p{N}]/u;
+const letterAt = (cp) => (cp < 128 ? (cp >= 48 && cp <= 57) || (cp >= 65 && cp <= 90) || (cp >= 97 && cp <= 122) : LETTER.test(String.fromCodePoint(cp)));
+const pairEnds = (t, i) => i > 1 && (t.charCodeAt(i - 1) & 0xfc00) === 0xdc00 && (t.charCodeAt(i - 2) & 0xfc00) === 0xd800;
+export function names(t, key, whole = false) {
+  for (let i = t.indexOf(key); i >= 0; i = t.indexOf(key, i + 1)) {
+    if (i > 0 && letterAt(pairEnds(t, i) ? t.codePointAt(i - 2) : t.charCodeAt(i - 1))) continue;
+    const e = i + key.length; if (!whole || e >= t.length || !letterAt(t.codePointAt(e))) return true;
+  }
+  return false;
+}
+const LISTS = L.map(([kind, cells]) => [kind, [...new Set(cells.flatMap((c) => c.words))].map((w) => [w, CJK.test(w), Math.min(w.length, 20) / 10])]);
 export function kindsByLexicon(text, { min = 2 } = {}) {
   const t = String(text || '').toLowerCase(), out = {};
-  for (const [kind, cells] of L) for (const w of new Set(cells.flatMap((c) => c.words))) {
+  for (const [kind, words] of LISTS) for (const [w, cjk, worth] of words) {
     if (w.length < min) continue;
-    const hit = CJK.test(w) ? t.includes(w) : new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u').test(t);
-    if (hit) out[kind] = (out[kind] || 0) + 1.5 + Math.min(w.length, 20) / 10;
+    if (cjk ? t.includes(w) : names(t, w)) out[kind] = (out[kind] || 0) + 1.5 + worth;
   }
   return out;
 }

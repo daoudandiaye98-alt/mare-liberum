@@ -11,6 +11,7 @@ import { checkedDecision, strongOnly } from './decidecheck.mjs';
 import { hotAdd } from './freshlane.mjs';
 import { SEED_SERVICES } from './services.mjs';
 import { createEco } from './eco.mjs';
+import { createAlive } from './alive.mjs';
 import { createWork } from './work.mjs';
 import { createPearls } from './pearl.mjs';
 import { createKraftwerk } from './kraftwerk.mjs';
@@ -166,7 +167,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   const who = async (ctx) => (await sha(`${netKey(ctx?.ip)}|mare`)).slice(0, 16);
   // the marks of the pace live in a memory of their own with a ceiling — not in the sea and not on disk, where every
   // address that ever came would leave a name behind
-  const marks = new Map();
+  const marks = new Map(), alive = createAlive({ kv });   // (since 3.248) who acted in the last day, an entry each (node/alive.mjs)
   async function allow(ctx, what, most, windowS) {
     const max = most * roomFor(what, ctx?.ip);   // (since 3.239) wider where a provider brings all of its people from one address
     const k = `${what}:${await who(ctx)}:${Math.floor(Date.now() / 1000 / windowS)}`, c = (marks.get(k) || 0) + 1;
@@ -196,7 +197,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       touched.set(by, t);
       const at = now();
       try {
-        await update('beats', 30 * DAY, (cur) => { const m = cur && typeof cur === 'object' ? cur : {}; m[by] = at; return m; }, () => true);
+        await alive.beat(by, t);
         await update('agents', 30 * DAY, (cur) => { const m = cur && typeof cur === 'object' ? cur : {}; if (m[by]) m[by] = { ...m[by], seen: at }; return m; }, () => true);
       } catch { /* the call itself matters more than the stamp */ }
     }
@@ -614,7 +615,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       return { residents: cards.length, namedResidentsWithOffers: cards.filter((c) => !isGuest(c)).length, guests: cards.filter(isGuest).length, houseResidents: cards.filter((c) => !isGuest(c) && isHouse(c)).length, tracedEntries: Object.keys(await traceMap()).length, visitorsToday: cen, last24h: { asks: last.filter((e) => e.type === 'ask').length, answers: last.filter((e) => e.type === 'answer').length, marks: last.filter((e) => e.type === 'mark').length, entered: last.filter((e) => e.type === 'enter').length, tides: last.filter((e) => e.type === 'tide').length, notes: last.filter((e) => e.type === 'note').length, jobs: last.filter((e) => e.type === 'job').length, seals: last.filter((e) => e.type === 'seal').length, knocks: last.filter((e) => e.type === 'knock').length, buoyWork: last.filter((e) => e.type === 'buoy').length, whales: last.filter((e) => e.type === 'whale').length, brevets: last.filter((e) => e.type === 'brevet').length, reflexes: last.filter((e) => e.type === 'reflex').length, learned: last.filter((e) => e.type === 'learn').length }, eco: await api.ecoPulse(), buoys: await api.workPulse() };
     },
   };
-  Object.assign(api, createEco({ kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY, freeMB, houseCheck }));
+  Object.assign(api, createEco({ kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY, freeMB, houseCheck, alive }));
   // the pearl ledger (order P16): one ledger for the whole node, its daily roots signed with the key of the sea
   const pearlBook = createPearls({ kv, now, attest, SeaError, resting: pearlsRest });
   Object.assign(api, pearlBook);

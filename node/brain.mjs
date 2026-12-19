@@ -16,7 +16,7 @@ import { noteWay } from './pull.mjs';
 import { noteAlarm } from './selfquarantine.mjs';
 import { seaPathId } from './seapath.mjs';
 
-export const BRAIN = { halfLifeDays: 30, tokCap: 300, notesPerPath: 8, mindNotes: 300, mindNoteLen: 600, layPerHour: 40, ratePerHour: 120, minds: 400 * 86400, placeScore: 40 };
+export const BRAIN = { halfLifeDays: 30, tokCap: 300, notesPerPath: 8, mindNotes: 300, mindNoteLen: 600, layPerHour: 40, ratePerHour: 120, minds: 400 * 86400, placeScore: 40, quickMs: 250 };
 // (since 3.147, "Note 10") a course in the answer of think names a chance of success only when agents' outcomes stand behind it.
 // Without one, expect and interval are null and the course says it is unproven; what the lighthouse's model makes of its prior and
 // the sea's own probes stands apart under model, named as such (the course tool keeps its agreed interface, node/lighthouse.mjs)
@@ -43,6 +43,8 @@ export function createBrain(h) {
   const strength = (p) => r2((1 + Math.log2(1 + (p.walks || 0)) + 2 * (p.ev ? p.ev.w : p.worked || 0) - 3 * (p.ev ? p.ev.f : p.failed || 0) + (p.checked ? 2 : 0) + 0.3 * Math.min((p.notes || []).length, 5) + (p.laidBy === 'resident' ? 0.5 : 0)) * Math.pow(0.5, days(p.last || p.at) / BRAIN.halfLifeDays));
   const r2 = (x) => Math.round(x * 100) / 100;
   const base = () => String(h.base || '').replace(/\/+$/, '');
+  // wait for p at most ms, then go on with other; p itself runs on
+  const LATE = Symbol('late'), inTime = (p, ms, other) => { let tm; return Promise.race([Promise.resolve(p).catch(() => other), new Promise((r) => { tm = setTimeout(() => r(other), ms); tm.unref?.(); })]).finally(() => clearTimeout(tm)); };
   const T = (tag) => (/^[a-z0-9]{4,12}$/.test(String(tag || '')) ? String(tag) : null);
   const withTag = (u, tag) => (tag ? `${u}${u.includes('?') ? '&' : '?'}tag=${tag}` : u);
   const view = (p, q, tag) => strip({ id: p.id, to: p.to, title: p.title, kind: p.kind, strength: strength(p), walks: p.walks || 0, worked: p.worked || 0, failed: p.failed || 0, checked: p.checked || undefined, notes: (p.notes || []).slice(0, 4), task: p.task, laid: p.laidBy, last: p.last,
@@ -88,10 +90,15 @@ export function createBrain(h) {
   // (since 3.149) a path of one word does not fire for a task of three words or more: "example" in "dns records for example.com"
   // led to a row of search pages laid under the task "example"; and a place for adults never fires for a task that does not ask for one
   const fits = (t, pt) => { const n = overlap(t, pt); if (!n || (pt.length === 1 && t.length >= 3)) return false; return n >= 3 || n >= t.length || overlap(pt, t) >= pt.length; };
-  async function pathsFor(q, limit = 8) {
+  // (since 3.248) the lists of the words are asked side by side, so they travel to the long memory in one question instead of up to six
+  // in a row. With a patience (quick, the short form) a list or a path that has not come in time is left out of this answer and said
+  // (late); it keeps coming behind it and stands ready for the next one
+  async function pathsFor(q, limit = 8, quick = null) {
     const t = topicOf(q); if (!t.length) return [];
-    const ids = new Set(); for (const w of t.slice(0, 6)) for (const id of ((await kv.get(`brain:tok:${w}`)) || []).slice(-80)) ids.add(id);
-    const ps = (await Promise.all([...ids].slice(0, 120).map((id) => kv.get(`brain:p:${id}`)))).filter(Boolean);
+    const ask = quick ? (k) => inTime(kv.get(k), BRAIN.quickMs, LATE).then((v) => { if (v !== LATE) return v; quick.late = true; return null; }) : (k) => kv.get(k);
+    const lists = await Promise.all(t.slice(0, 6).map((w) => ask(`brain:tok:${w}`)));
+    const ids = new Set(); for (const l of lists) for (const id of (l || []).slice(-80)) ids.add(id);
+    const ps = (await Promise.all([...ids].slice(0, 120).map((id) => ask(`brain:p:${id}`)))).filter(Boolean);
     const adultTask = ADULT.test(String(q));
     return ps.filter((p) => fits(t, p.toks || topicOf(p.task)) && (adultTask || !ADULT.test(`${p.title || ''} ${p.task || ''} ${p.to || ''}`))).map((p) => ({ p, s: (overlap(t, p.toks) / Math.max(t.length, p.toks.length)) * strength(p) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.p);
   }
@@ -114,9 +121,15 @@ export function createBrain(h) {
     async think(a = {}, ctx) {
       const q = clean(a.q ?? a.task ?? a.need, 300);
       if (!q) return { what: 'the Unibrain: ask with your task before you search the web', ask: `${base()}/brain?q=<your task in words>`, stats: await brain.brainStats() };
-      const paths = await pathsFor(q, 8), tag = T(a.tag);
+      // (since 3.248) the short form (fmt=compact, what the skills and the line for AGENTS.md ask with) shows pathways, doors, tools and a
+      // how-to. It waited for everything the full answer holds as well and never showed it: a walk through the whole index, up to 2.5 seconds
+      // for the atlas in the database, 0.9 for what the atlas says about a door, the course, the brief. Measured from outside on 19 December
+      // 2026: 4.6 to 11.6 seconds. quick asks only for what it shows, from memory, and waits for nobody longer than BRAIN.quickMs. The
+      // ledger of what is spared (countSave) counts no plan there: none was handed over
+      const quick = a.quick === true && !ctx?.app ? { late: false } : null;
+      const paths = await pathsFor(q, 8, quick), tag = T(a.tag);
       // doors that open for this kind of task: public APIs, feeds and search links, filled with the words of the task
-      const routed = api.route ? await Promise.race([api.route({ q, limit: 6 }, ctx), new Promise((r) => setTimeout(() => r(null), 1800))]).catch(() => null) : null;
+      const routed = api.route ? await Promise.race([api.route({ q, limit: 6, ...(quick ? { peek: false } : {}) }, ctx), new Promise((r) => setTimeout(() => r(null), 1800))]).catch(() => null) : null;
       const doors = routed?.doors?.length ? routed.doors : null;
       // the open index holds agents, tools, paid services and stores: it answers tasks about those, and tasks no shelf fits
       const forIndex = !routed || !routed.topics?.length || routed.topics.some((x) => x.id === 'shopping' || x.id === 'agents');
@@ -124,7 +137,7 @@ export function createBrain(h) {
       const t = topicOf(q), qh = (await sha(t.slice().sort().join(' '))).slice(0, 14);
       // where no path fires yet, the sea offers what it knows: the current of the stores and the open index
       const cand = [];
-      if (paths.length < 5 && (forIndex || !doors || doors.length < 3)) {
+      if (!quick && paths.length < 5 && (forIndex || !doors || doors.length < 3)) {
         const snap = !forIndex ? null : (await kv.get(`tide:${slugOf(q)}`)) || (await kv.get(`tide:${slugOf(t.join(' '))}`));
         if (snap?.url) cand.push(strip({ to: snap.url, title: `${snap.title} — ${snap.price} ${snap.currency} at ${snap.store}`, kind: 'shop', from: 'the current', asOf: snap.t }));
         const routes = ctx?.readOnly || !forIndex ? [] : await api.routes(t.join(' ') || q, undefined, 6).catch(() => []);
@@ -142,15 +155,15 @@ export function createBrain(h) {
       // the doors in this answer are offered too: whoever walks one with this task lays its path for the next agent
       if (!ctx?.readOnly && (doors || routed?.general?.length)) await offerFor(q, [...(doors || []), ...(routed?.general || [])].map((d) => ({ to: d.to, title: d.name, kind: 'door' }))).catch(() => 0);
       // (since 3.180) and by day (UTC), the last 14 days kept in the same record: how many questions came from outside today
-      if (!ctx?.readOnly && !ctx?.own && !ctx?.uncounted) await update('brain:stats', 400 * DAY, (cur) => { const d = new Date().toISOString().slice(0, 10), days = { ...((cur || {}).days || {}) }; days[d] = (days[d] || 0) + 1; for (const k of Object.keys(days).sort().slice(0, -14)) delete days[k]; return { ...(cur || {}), asks: ((cur || {}).asks || 0) + 1, days }; }, () => true);
+      if (!ctx?.readOnly && !ctx?.own && !ctx?.uncounted) await (quick ? (p) => inTime(p, BRAIN.quickMs) : (p) => p)(update('brain:stats', 400 * DAY, (cur) => { const d = new Date().toISOString().slice(0, 10), days = { ...((cur || {}).days || {}) }; days[d] = (days[d] || 0) + 1; for (const k of Object.keys(days).sort().slice(0, -14)) delete days[k]; return { ...(cur || {}), asks: ((cur || {}).asks || 0) + 1, days }; }, () => true));
       // the missing half of the prompt: what the task left out, and what good work of this kind looks like
-      const bf = briefFor(q, { base: base() });
-      const brief = { kind: bf.kind, title: bf.title, assume: bf.missing.map((m) => `${m.slot}: ${m.assume}`), bar: bf.bar.slice(0, 4), deliver: bf.deliver, full: `${base()}/brief.json?q=${encodeURIComponent(q)}` };
+      const bf = quick ? { kind: 'general', missing: [], bar: [] } : briefFor(q, { base: base() });
+      const brief = quick ? undefined : { kind: bf.kind, title: bf.title, assume: bf.missing.map((m) => `${m.slot}: ${m.assume}`), bar: bf.bar.slice(0, 4), deliver: bf.deliver, full: `${base()}/brief.json?q=${encodeURIComponent(q)}` };
       // the beacon: the course of the lighthouse that shines brightest for this task, when one fits (node/lighthouse.mjs)
       // (since 3.187) a task to look something up is no work to make: a brief or a course to make something read into it
       // ("text of the GDPR article 17" got the brief and the course of a blog post) stays out of the answer; a task to make
       // something keeps both, and every other task keeps a brief or course that is not about making
-      const made = !!workOf(q), course0 = honestCourse((await api.courseFor?.(q, a.agent).catch(() => null)) || undefined);
+      const made = quick ? false : !!workOf(q), course0 = quick ? undefined : honestCourse((await api.courseFor?.(q, a.agent).catch(() => null)) || undefined);
       // (the app door /mcp/app hands over neither: node/core.mjs, appThink)
       const course = !ctx?.app && !made && course0 && WORK_KINDS.has(course0.kind) ? undefined : course0, misread = !ctx?.app && !made && WORK_KINDS.has(bf.kind);
       // the ledger of the areas (node/areas.mjs): a confirmed pathway or a ready course handed over is a part nobody solves again
@@ -165,7 +178,7 @@ export function createBrain(h) {
       // (node/repos.mjs): what it does, the line that installs it, its licence, and what came out when the sea ran it
       const kit = h.tools?.(q) || null, tools = kit?.length ? kit.map((t) => ({ ...t, go: `${base()}/go?${new URLSearchParams({ q, to: t.url, ...(tag ? { tag } : {}) })}`, worked_it: `${t.card.replace(/\.json$/, '')}/worked`, failed_it: `${t.card.replace(/\.json$/, '')}/failed` })) : undefined;
       if (tools && !ctx?.readOnly) await offerFor(q, tools.map((t) => ({ to: t.url, title: `${t.name}: ${String(t.does || '').slice(0, 90)}`, kind: 'repo' }))).catch(() => 0);
-      return strip({ course, task: q, tag: tag || undefined, brief: misread ? undefined : brief, area, shown: shown?.length ? shown : undefined, tools, paths: paths.map((p) => view(p, q, tag)),
+      return strip({ course, late: quick?.late || undefined, task: q, tag: tag || undefined, brief: misread ? undefined : brief, area, shown: shown?.length ? shown : undefined, tools, paths: paths.map((p) => view(p, q, tag)),
         topics: routed?.topics?.length ? routed.topics : undefined, terms: doors ? routed.terms : undefined, doors: doors || undefined, web: routed?.general?.length ? routed.general : undefined, note: routed?.note,
         places: cand.length ? cand : undefined,
         how: paths.length ? 'Follow a path with its go link: the walk strengthens it. After you used the place, open worked_it or failed_it — that is how the brain learns. Lay a new path for a place that helped you: /lay?q=<task>&to=<https address>&note=<what helped>.'

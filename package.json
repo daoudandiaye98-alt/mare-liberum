@@ -61,6 +61,8 @@
     "proof:entries": "node tools/entries-proof.mjs",
     "proof:withagents": "node tools/withagents-proof.mjs",
     "proof:pulse": "node tools/pulse-proof.mjs",
+    "proof:speed": "node tools/speed-proof.mjs",
+    "proof:disk": "node tools/disk-proof.mjs",
     "proof:buywall": "node tools/buywall-proof.mjs",
     "proof:pathfail": "node tools/pathfail-proof.mjs",
     "proof:pathway": "node tools/pathway-proof.mjs",
