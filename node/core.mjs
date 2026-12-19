@@ -5742,7 +5742,8 @@ async function handleOne(req, db, cfg = {}) {
       const vary = (res) => { res.headers.set('vary', 'accept'); return res; };
       // (since 3.187) beside the pathways agents walked, the number the sea laid from its open index, said apart
       if (!a.q && !a.task) { const [st0, top, bySea] = await Promise.all([sea.brainStats(), sea.topPaths(24), seaLaidOf(db, base).count().catch(() => 0)]); const st = { ...st0, pathways_laid_by_sea: bySea, pathways_all: (st0.pathways || 0) + bySea, pathways_note: `pathways: walked or laid by agents; pathways_laid_by_sea: one for every address of the open index with a page of its own (proposed until agents report), ${base}/pathways/sea` }; return vary(wantsHtml() ? html(brainHomePage(base, st, top), 60) : ajson(forAgents({ what: 'the first stop for agents on the internet', ask: `${base}/brain?q=<your task>&fmt=compact`, first: `${base}/brain/first`, ...st, top }), 200, { 'cache-control': 'public, max-age=60' })); }
-      const r = await sea.think(a, ctx); if (!wantsHtml()) asked(r.task || a.q || a.task);
+      // (since 3.248) quick: the short form asks only for what it shows (node/brain.mjs); with post=yes it looks at the places too, as they decide
+      const r = await sea.think({ ...a, quick: a.fmt === 'compact' && !wantsHtml() && String(a.post || '').toLowerCase() !== 'yes' }, ctx); if (!wantsHtml()) asked(r.task || a.q || a.task);
       // (since 3.124, the order "Der Strom", block 2) a task the brain has no answer for becomes an open need of the broker, in its
       // words without what could name someone (node/orderh.mjs needWords); ?post=no keeps it private. The answer names it in headers.
       // (since 3.228) the short form (fmt=compact), the one our skills and the line for AGENTS.md ask with, posts nothing unless it says
@@ -5750,7 +5751,7 @@ async function handleOne(req, db, cfg = {}) {
       const posted = !wantsHtml() && !(r.paths || []).length && !(r.places || []).length && String(a.post || '').toLowerCase() !== 'no' && !ctx.own && (a.fmt !== 'compact' || String(a.post || '').toLowerCase() === 'yes') && !/bot|crawl|spider|slurp|preview|monitor/i.test(req.headers.get('user-agent') || '') ? await needFromBrain(hKv(db, cfg), r.task || a.q || a.task, { publishers: (w) => pubsOf(db, cfg).forNeed(w), solve: needSolve(base) }).catch(() => null) : null;
       const needHdr = (res) => { if (posted?.id) { res.headers.set('x-mare-need', posted.id); res.headers.set('x-mare-next-own', JSON.stringify(needSolve(base))); res.headers.set('x-mare-need-open', `${base}/api/broker/open`); res.headers.set('x-mare-need-private', 'send post=no with the task to keep it off the open list'); } return res; };
       // fmt=compact: the confirmed pathways and the one next step, nothing else (node/compact.mjs); the full answer stays the default
-      const short = () => { const c = brainCompact(r, { base, opened: cfg.receipts?.seen }); return r.shown ? { ...c, shown: r.shown.slice(0, 1) } : c; };
+      const short = () => { const c = brainCompact(r, { base, opened: cfg.receipts?.seen }); return r.shown || r.late ? { ...c, ...(r.shown ? { shown: r.shown.slice(0, 1) } : {}), ...(r.late ? { late: 'the long memory had not answered yet: a pathway may be missing here; ask again in a moment' } : {}) } : c; };
       if (a.fmt === 'compact' && !wantsHtml()) return needHdr(vary(ajson(forAgents(a.from === CARD.from ? reportsFrom(short()) : short(), r.task), 200, { 'cache-control': 'no-store' })));
       return needHdr(vary(wantsHtml() ? html(brainPage(base, r), 30) : ajson(forAgents(r, r.task), 200, { 'cache-control': 'no-store' })));
     }

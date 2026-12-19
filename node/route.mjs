@@ -542,12 +542,16 @@ export function createRoute(h) {
     async route(a = {}, ctx) {
       const q = String(a.q ?? a.task ?? a.need ?? '').trim();
       if (!q) return { what: 'open doors for a task: public APIs, feeds and search links that answer a program, filled with the words of the task', ask: `${base()}/route?q=<your task in words>`, ...routeSize(), topics: `${base()}/routes` };
-      const [live, br, stats] = await Promise.all([liveAll(), brands(), statsAll().catch(() => ({}))]);
+      // (since 3.248) peek: false, the short form of the brain: what the table itself knows, at once. What the sea and the agents reported
+      // about the doors is waited for a quarter of a second (it stands in memory but for the first question after a start), what the atlas
+      // says about the sites behind them not at all: the short form does not show it
+      const soon = a.peek === false ? (p) => { let tm; return Promise.race([p, new Promise((r) => { tm = setTimeout(() => r({}), 250); tm.unref?.(); })]).finally(() => clearTimeout(tm)); } : (p) => p;
+      const [live, br, stats] = await Promise.all([soon(liveAll()), brands(), soon(statsAll().catch(() => ({})))]);
       const plan = planRoute(q, { base: base(), live, brands: br, stats, limit: 24, topic: a.topic });
       plan.doors = plan.doors.slice(0, Math.min(Math.max(Number(a.limit) || ROUTE.doors, 1), 20));
       // what the Atlas knows about the sites behind the search links: can it be read without a browser, who is kept off
       const hosts = plan.doors.filter((d) => d.map).map((d) => familyOf(d.site));
-      if (hosts.length && h.api?.atlasPeek && !ctx?.readOnly) {
+      if (hosts.length && a.peek !== false && h.api?.atlasPeek && !ctx?.readOnly) {
         const peek = await Promise.race([h.api.atlasPeek(hosts), new Promise((r) => setTimeout(() => r(null), 900))]).catch(() => null);
         if (peek) for (const d of plan.doors) { const p = d.map && peek[familyOf(d.site)]; if (p) d.atlas = p; }
       }
