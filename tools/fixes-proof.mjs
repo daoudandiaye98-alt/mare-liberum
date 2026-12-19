@@ -90,9 +90,9 @@ await proof('C1 the front page as Markdown is measured against its own plain tex
 });
 
 console.log('C2 · a payment buys no "verified"');
-await proof('C2 no page, snippet or source sells a "verified listing"; /pricing\'s description names the owner check', async () => {
+await proof('C2 no page, snippet or source sells a "verified listing"; /pricing\'s description names the offers of today', async () => {
   const p = (await call('/pricing', { ua: UA.browser, headers: NAV })).text, desc = /<meta name="description" content="([^"]*)"/.exec(p)[1];
-  assert.match(desc, /owner check 19 €/); assert.doesNotMatch(desc, /verified listing/i);
+  assert.match(desc, /the fleet 49 € for 30 days, the small credit 0\.99 USD/, '(3.248) the description names the offers of today'); assert.doesNotMatch(desc, /verified listing/i);
   for (const path of ['/pricing', '/claim', '/offers', '/attention', '/pricing.json', '/claim.json']) assert.doesNotMatch((await call(path, { ua: UA.browser, headers: NAV, accept: path.endsWith('.json') ? 'application/json' : 'text/html' })).text, /verified listing/i, path);
   const src = [...readdirSync(new URL('../node/', import.meta.url)).filter((f) => f.endsWith('.mjs')).map((f) => read(`node/${f}`)), read('site/llms.txt'), read('homepage/src/page.html')].join('\n');
   assert.doesNotMatch(src, /verified listing/i, 'nowhere in the words of the site');
@@ -246,9 +246,9 @@ await proof('M6 DuckAssistBot, DuckDuckGo\'s crawler for its AI answers, gets th
 await proof('M7 /proof wears its name as large as the other new pages (no small title at 390 px)', async () => {
   const p = (await call('/proof', { ua: UA.browser, headers: NAV })).text; assert.doesNotMatch(p, /class="said t-s"/); assert.match(p, /<div class="said" style="--k:[\d.]+">/);
 });
-await proof('M8 the Kanzlei harbour in /pricing\'s structured data names its 990 € a year beside the 750 € setup', async () => {
-  const k = ldOf((await call('/pricing', { ua: UA.browser, headers: NAV })).text).flatMap((x) => x.itemListElement || []).find((x) => x.name === 'Kanzlei harbour');
-  const specs = [k?.priceSpecification].flat(); assert.ok(specs.some((x) => x?.price === 990 && x.unitText === 'year'), JSON.stringify(k)); assert.ok(specs.some((x) => x?.price === 750));
+await proof('M8 the Kanzlei harbour in /pricing\'s structured data names one price, 990 € for a year with the setup in it (since 3.248)', async () => {
+  const k = ldOf((await call('/pricing', { ua: UA.browser, headers: NAV })).text).flatMap((x) => x.itemListElement || []).find((x) => x.name === 'Kanzlei-Hafen');
+  assert.ok(k, 'the Kanzlei stands in the catalogue'); assert.equal(Number(k.price), 990); assert.equal(k.priceCurrency, 'EUR'); assert.ok(!JSON.stringify(k).includes('750'), JSON.stringify(k));
 });
 await proof('the dock: the counter of the home page ends a screen above the floating bar (its lines are never under it at rest)', () => {
   assert.match(read('homepage/src/style.css'), /\.spared\{padding-bottom:calc\(84px \+ env\(safe-area-inset-bottom,0px\)\)\}/); assert.match(read('site/index.html'), /\.spared\{padding-bottom:calc\(84px/);

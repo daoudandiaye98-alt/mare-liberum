@@ -35,45 +35,45 @@ const store = createSessions({ kv, now: () => Date.now() });
 
 console.log('the bundles of paths');
 
-await proof('the prices of the bundles stand in node/pricing.mjs only: 500 paths 300 cents, 2,000 paths 900 cents; no other file of node/ names them', async () => {
-  assert.deepEqual(PATH_PACKS.map((p) => [p.paths, p.cents]), [[500, 300], [2000, 900]]);
+await proof('the price of the bundle stands in node/pricing.mjs only: 1,000 paths 99 cents (since 3.248; before 500 for 3 USD and 2,000 for 9 USD); no other file of node/ names them', async () => {
+  assert.deepEqual(PATH_PACKS.map((p) => [p.paths, p.cents]), [[1000, 99]]);
   for (const f of ['core.mjs', 'session.mjs', 'seat.mjs']) { const src = readFileSync(new URL(`../node/${f}`, import.meta.url), 'utf8'); assert.doesNotMatch(src, /paths:\s*(?:500|2000)\b[^\n]*cents:\s*(?:300|900)\b|\b(?:500|2,?000) paths for (?:3|9) USD/, f); }
 });
 
-await proof('GET /seats?a=paths (and ?as=paths, /seat?a=paths): 200 JSON, two bundles with price, price per path and the one call that buys', async () => {
+await proof('GET /seats?a=paths (and ?as=paths, /seat?a=paths): 200 JSON, the bundle with price, price per path and the one call that buys', async () => {
   for (const p of ['/seats?a=paths', '/seats?as=paths', '/seat?a=paths']) {
     const r = await call(p); assert.equal(r.status, 200, p); assert.match(r.h.get('content-type'), /^application\/json/);
-    assert.deepEqual(r.j.packs.map((x) => [x.paths, x.price_usd]), [[500, 3], [2000, 9]]); assert.equal(r.j.on_credit, true); assert.equal(r.j.due_days, 7);
-    assert.equal(r.j.packs[0].buy, `POST ${BASE}/seat?a=paths&paths=500 with header x-sea-session: <key>`);
+    assert.deepEqual(r.j.packs.map((x) => [x.paths, x.price_usd]), [[1000, 0.99]]); assert.equal(r.j.on_credit, true); assert.equal(r.j.due_days, 7);
+    assert.equal(r.j.packs[0].buy, `POST ${BASE}/seat?a=paths&paths=1000 with header x-sea-session: <key>`);
   }
 });
 
-await proof('POST /seat?a=paths&paths=500 with a key: 200, paths_credit for 3 USD on credit, 500 paths the key\'s at once (a new seat for its term)', async () => {
+await proof('POST /seat?a=paths with a key: 200, paths_credit for 0.99 USD on credit, 1,000 paths the key\'s at once (a new seat for its term); the old number 500 leads to the same bundle', async () => {
   const k = await keyOf();
   const r = await call('/seat?a=paths&paths=500', { method: 'POST', headers: { 'x-sea-session': k } });
   assert.equal(r.status, 200, r.text);
-  assert.equal(r.j.type, 'paths_credit'); assert.equal(r.j.amount_usd, 3); assert.equal(r.j.status, 'credit'); assert.equal(r.j.due_days, 7);
-  assert.equal(r.j.paths_included, 500); assert.equal(r.j.seat_state, 'active'); assert.equal(r.j.key, k);
-  const d = await store.peek(sessionHash(k)); assert.equal(d.seat.paths, 500); assert.equal(d.seat.state, 'active');
+  assert.equal(r.j.type, 'paths_credit'); assert.equal(r.j.amount_usd, 0.99); assert.equal(r.j.status, 'credit'); assert.equal(r.j.due_days, 7);
+  assert.equal(r.j.paths_included, 1000); assert.equal(r.j.seat_state, 'active'); assert.equal(r.j.key, k);
+  const d = await store.peek(sessionHash(k)); assert.equal(d.seat.paths, 1000); assert.equal(d.seat.state, 'active');
 });
 
-await proof('a bundle on a live seat adds its paths: seat on credit (5,000) then 2,000 paths = 7,000; the sixth purchase on credit is 402 (five per key since 3.123)', async () => {
+await proof('a bundle on a live seat adds its paths: seat on credit (5,000) then 1,000 paths = 6,000; the sixth purchase on credit is 402 (five per key since 3.123)', async () => {
   const k = await keyOf();
   assert.equal((await call('/seat', { method: 'POST', headers: { 'x-sea-session': k } })).status, 200);
   const r = await call('/seat?a=paths&paths=2000', { method: 'POST', headers: { 'x-sea-session': k } });
-  assert.equal(r.status, 200, r.text); assert.equal(r.j.amount_usd, 9); assert.equal(r.j.seat_paths, SEAT.paths + 2000);
-  for (const n of [500, 500, 2000]) { const ri = await call(`/seat?a=paths&paths=${n}`, { method: 'POST', headers: { 'x-sea-session': k } }); assert.equal(ri.status, 200, `${n}: ${ri.text.slice(0, 160)}`); }
+  assert.equal(r.status, 200, r.text); assert.equal(r.j.amount_usd, 0.99); assert.equal(r.j.seat_paths, SEAT.paths + 1000);
+  for (const n of [1000, 500, 2000]) { const ri = await call(`/seat?a=paths&paths=${n}`, { method: 'POST', headers: { 'x-sea-session': k } }); assert.equal(ri.status, 200, `${n}: ${ri.text.slice(0, 160)}`); }
   const r6 = await call('/seat?a=paths&paths=500', { method: 'POST', headers: { 'x-sea-session': k } });
   assert.equal(r6.status, 402); assert.match(r6.j.error.message, /^this key bought on credit 5 times/);
 });
 
-await proof('without a key: 402 whose first words are the way on credit; another number: 400 naming 500 or 2000', async () => {
+await proof('without a key: 402 whose first words are the way on credit; another number: 400 naming 1000', async () => {
   const r = await call('/seat?a=paths&paths=500', { method: 'POST' }); assert.equal(r.status, 402); assert.equal(r.j.error.message, creditLine(BASE));
-  const b = await call('/seat?a=paths&paths=750', { method: 'POST', headers: { 'x-sea-session': await keyOf() } }); assert.equal(b.status, 400); assert.match(b.j.error.message, /^paths= takes 500 or 2000/);
+  const b = await call('/seat?a=paths&paths=750', { method: 'POST', headers: { 'x-sea-session': await keyOf() } }); assert.equal(b.status, 400); assert.match(b.j.error.message, /^paths= takes 1000:/);
 });
 
-await proof('/treasury counts the bundles on credit with the seat: 3 + 24 + 9 + 3 + 3 + 9 = 51 USD open; /day names paths_credit', async () => {
-  const t = (await call('/treasury')).j; assert.equal(t.credits_usd, 51); assert.equal(t.credits_count, 6);
+await proof('/treasury counts the bundles on credit with the seat: 24 + 5 × 0.99 = 28.95 USD open; /day names paths_credit', async () => {
+  const t = (await call('/treasury')).j; assert.equal(t.credits_usd, 28.95); assert.equal(t.credits_count, 6);
   const d = await call('/day', { headers: { accept: 'text/plain' } }); assert.match(d.text, /paths_credit 5/);
 });
 

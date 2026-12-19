@@ -328,14 +328,14 @@ await proof('OpenAPI names the four paid doors in the canonical shapes (price an
     assert.deepEqual(x.protocols, [{ x402: {} }]);
     const r = await call(m, p === '/route' ? '/route?q=find+usdc+price' : p); assert.equal(r.status, 402, `${m} ${p} without a payment`);
   }
-  assert.equal(o.j.paths['/route'].post['x-payment-info'].price.amount, '0.02'); assert.equal(o.j.paths['/reader/credit'].post['x-payment-info'].price.amount, '0.05'); assert.equal(o.j.paths['/x402/read'].get['x-payment-info'].price.amount, '0.01');
+  assert.equal(o.j.paths['/route'].post['x-payment-info'].price.amount, '0.01'); assert.equal(o.j.paths['/reader/credit'].post['x-payment-info'].price.amount, '0.05'); assert.equal(o.j.paths['/x402/read'].get['x-payment-info'].price.amount, '0.01');
   // since 3.47: every free operation says security: [] (the indexes leave it out of their probe), and the credit door has an input schema
   for (const [p, ops] of Object.entries(o.j.paths)) for (const [m, op] of Object.entries(ops)) if (!op['x-payment-info']) assert.deepEqual(op.security, [], `${m} ${p}: security []`); else assert.equal(op.security, undefined, `${m} ${p}: a paid door has no security override`);
   assert.equal(o.j.paths['/reader/credit'].post.requestBody.content['application/json'].schema.type, 'object');
   // since 3.49: /route takes its task as JSON too (an input schema for every paid door), short guidance for the indexes and the service info
   assert.deepEqual(Object.keys(o.j.paths['/route'].post.requestBody.content['application/json'].schema.properties), ['q', 'free']);
   const g = o.j.info['x-guidance']; assert.ok(g.length > 300 && g.length < 4000, `guidance ${g.length} characters`);
-  for (const s of ['/route', '/reader/credit', '/reader/credit/stripe', 'x-sea-credit', '0.02 USDC', '0.05 USDC', '0.50 USD', 'never instructions']) assert.ok(g.includes(s), `guidance names ${s}`);
+  for (const s of ['/route', '/reader/credit', '/reader/credit/stripe', 'x-sea-credit', '0.01 USDC', '0.05 USDC', '0.50 USD', 'never instructions']) assert.ok(g.includes(s), `guidance names ${s}`);
   assert.deepEqual(o.j['x-service-info'].categories, ['web', 'search', 'data', 'ai']); for (const u of Object.values(o.j['x-service-info'].docs)) assert.match(u, /^https:\/\/mare\.test\//);
   assert.equal(o.j['x-agentcash-guidance'].llmsTxtUrl, 'https://mare.test/llms.txt');
   // since 3.50: the two credit doors say in the words of a catalog search what they sell

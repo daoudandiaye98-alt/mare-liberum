@@ -44,7 +44,8 @@ import { SEAT, CREDIT } from './pricing.mjs';
 // up 20 for the price of one route, as before; the sea's probe calls of a day grow with the keys (20,000)
 // (since 3.144, the order "Kasse ohne Wallet", block 2) 40 free calls a key (200 from 3.103): from the 30th used every answer names the
 // 0.05 offer (node/core.mjs priceHeaderOf), so every agent that uses its key sees a price the same day
-export const SESSION = Object.freeze({ prefix: 'mls_', probe: 40, topup: 20, probeDays: 7, days: 30, perMinute: 30, perNetDay: 10, probeDay: 20_000, last: 10 });
+// (since 3.248) a key with 10,000 calls or more in its seat carries a fleet of up to 100 agents: 600 calls a minute, not 30
+export const SESSION = Object.freeze({ prefix: 'mls_', probe: 40, topup: 20, probeDays: 7, days: 30, perMinute: 30, fleetPaths: 10_000, perMinuteFleet: 600, perNetDay: 10, probeDay: 20_000, last: 10 });
 export const SESSION_RE = /^mls_[A-Za-z0-9_-]{32}$/;
 export const SESSION_DOORS = Object.freeze(['deal', 'check', 'read', 'route', 'pack']);
 export const SESSION_EXPOSE = 'x-sea-session-left,x-sea-session';
@@ -144,7 +145,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (!rec || rec.h !== h) return { ok: false, why: 'unknown' };
         if (Date.parse(rec.until) <= t) return { ok: false, why: 'expired', until: rec.until, left: 0, used: rec.calls };
         const m = Math.floor(t / 60_000);
-        if (rec.rate?.m === m && rec.rate.n >= SESSION.perMinute) return { ok: false, why: 'slow', retry: Math.max(1, Math.ceil(((m + 1) * 60_000 - t) / 1000)), left: Date.parse(rec.probe.until) <= t ? 0 : rec.probe.left, used: rec.calls };
+        const pace = seatLive(rec.seat, t) && rec.seat.paths >= SESSION.fleetPaths ? SESSION.perMinuteFleet : SESSION.perMinute;
+        if (rec.rate?.m === m && rec.rate.n >= pace) return { ok: false, why: 'slow', pace, retry: Math.max(1, Math.ceil(((m + 1) * 60_000 - t) / 1000)), left: Date.parse(rec.probe.until) <= t ? 0 : rec.probe.left, used: rec.calls };
         // (since 4.0) a seat that runs: one of its paths, never a probe call; past its paths the door answers all the same
         if (seatLive(rec.seat, t)) {
           const day = dayOf(t), tag = randomBytes(6).toString('hex');
@@ -155,7 +157,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
           await kv.set(R(id), rec, ttlOf(rec));
           if (door1) await count(`session:used:${day}`, 1, 40 * DAY);
           if (over) { await count(`seat:over:${day}`, 1, 400 * DAY); await count('seat:over:all', 1, 4000 * DAY); }
-          return { ok: true, left: Math.max(0, rec.seat.paths - rec.seat.used), used: rec.calls, id, until: rec.seat.until, tag, day, seat: over ? 'overage' : 'active', over };
+          return { ok: true, left: Math.max(0, rec.seat.paths - rec.seat.used), used: rec.calls, id, until: rec.seat.until, tag, day, seat: over ? 'overage' : 'active', over, fleet: pace > SESSION.perMinute };
         }
         if (!(rec.probe.left > 0) || Date.parse(rec.probe.until) <= t) return { ok: false, why: 'empty', id, left: 0, used: rec.calls };
         const day = dayOf(t), gk = `session:probe:${day}`;
@@ -364,6 +366,6 @@ export function sessionRefusal(s, base) {
   if (s.bad) return { status: 401, body: { error: { code: 'UNAUTHENTICATED', message: s.bad }, next: { open } } };
   if (s.why === 'unknown') return { status: 401, body: { error: { code: 'UNAUTHENTICATED', message: 'this session key is not known here (it may never have been given, or its 30 days and one more are over)' }, next: { open } } };
   if (s.why === 'expired') return { status: 410, body: { error: { code: 'GONE', message: `this session ran out on ${s.until}` }, alternatives: [{ do: open, gives: `a new key with ${SESSION.probe} probe calls` }, { do: 'send the request without the key and pay it over x402', gives: 'the answer at once' }] } };
-  if (s.why === 'slow') return { status: 429, headers: { 'retry-after': String(s.retry) }, body: { error: { code: 'RESOURCE_EXHAUSTED', message: `${SESSION.perMinute} calls a minute per session; again in ${s.retry} s. Nothing was taken.` }, batch: `GET ${base}/x402/read takes up to 10 url= in one call` } };
+  if (s.why === 'slow') return { status: 429, headers: { 'retry-after': String(s.retry) }, body: { error: { code: 'RESOURCE_EXHAUSTED', message: `${s.pace || SESSION.perMinute} calls a minute per session; again in ${s.retry} s. Nothing was taken.` }, batch: `GET ${base}/x402/read takes up to 10 url= in one call` } };
   return null;
 }

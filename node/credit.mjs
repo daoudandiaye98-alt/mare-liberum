@@ -25,7 +25,7 @@
 //            nothing taken back. A payment whose transfer holds longer than the terms' time and a minute is not taken.
 import { createHash, randomBytes } from 'node:crypto';
 import { Buffer } from 'node:buffer';
-import { USDC_BASE } from './pricing.mjs';
+import { USDC_BASE, twoWays } from './pricing.mjs';
 import { authorizationUsed } from './toll.mjs';
 
 export const CREDIT = Object.freeze({ cents: 5, micro: 50_000, pages: 50, days: 30 });
@@ -48,19 +48,19 @@ export function creditOf(headers) {
 }
 
 // what the limit answer adds for every caller: one line and two headers on how to buy credit (nothing else changes)
-export function creditHint(base, why = null, { payNow = null } = {}) {
+export function creditHint(base, why = null) {
   const b = String(base || '').replace(/\/+$/, '');
   const said = why === 'expired' ? 'This credit has expired. ' : why === 'used up' ? 'This credit is used up. ' : why === 'unknown' || why === 'bad' ? 'This credit token is not known here. ' : why === 'revoked' ? 'This credit was taken back: its payment did not settle. ' : why === 'unpaid' ? `The invoice of this credit is past its due day: pay it with POST ${b}/api/buy {"order_id":"<order>","method":"x402"} and it reads on at once (GET ${b}/api/buy/orders with the key names the order). ` : '';
-  // (since 3.61) the sea's own ways come first in the limit answer (limitSaid below); at a 402 (payNow) the first way is to pay
-  // this very page in the same request; a credit page counts only when the read brings Markdown back
-  const first = payNow ? `Read on now: this answer is the x402 payment request for this page (${payNow} USDC on Base, paid in the same request), or with prepaid reader credit` : 'Read on with prepaid reader credit';
-  return { line: `${said}${first}: POST ${b}/reader/credit over x402 (0.05 USDC on Base for 50 pages above the free limit, 30 days), or by card or Link: POST ${b}/reader/credit/stripe over MPP (0.50 USD for 500 pages, 30 days; for agents with a Link wallet also ?pack=10, ?pack=49 or ?pack=99: 10,000, 100,000 or 250,000 pages for 10, 49 or 99 USD, paid with mpp pay once their person approves; what a page saves, measured: ${b}/reader/credit/stripe), or as a business by card in the browser: ${b}/c/reader?from=limit (EUR 10 for 10,000 pages, 30 days), with bigger packs up to 12,000,000 pages at ${b}/reader/credit/paid#plans; then send x-sea-credit: <token> (${b}/reader#credit). A credit page counts only when the read brings Markdown back.`,
-    headers: { 'x-sea-credit-buy': `${b}/reader/credit`, 'x-sea-credit-buy-card': `${b}/reader/credit/stripe`, 'x-sea-credit-buy-business': `${b}/c/reader?from=limit`, link: `<${b}/reader#credit>; rel="payment"` } };
+  // (since 3.61) the sea's own ways come first in the limit answer (limitSaid below). (since 3.248) the two ways of node/pricing.mjs and no
+  // more: until 3.247 this line named seven prices in 1,100 characters to a caller who wanted one page. What this very page costs stands
+  // in the terms beside it (node/wall.mjs)
+  return { line: `${said}${twoWays(b)}`,
+    headers: { 'x-sea-credit-buy': `${b}/reader/credit`, 'x-sea-credit-buy-card': `${b}/reader/credit/stripe`, 'x-sea-credit-buy-business': `${b}/c/fleet?from=limit`, link: `<${b}/reader#credit>; rel="payment"` } };
 }
 
-// (since 3.61) the words of the limit answer: its first part, then how to read on here, then the word on Angel (node/lens.mjs
-// keeps the parts apart); an error without the parts keeps its words with the line after them
-export const limitSaid = (e, more) => (e?.limitLine ? `${e.limitLine} ${more.line}${e.alsoLine ? ` ${e.alsoLine}` : ''}` : `${e?.message} ${more.line}`);
+// (since 3.61) the words of the limit answer: its first part, then how to read on here (node/lens.mjs keeps the first part apart); an
+// error without it keeps its words with the line after them
+export const limitSaid = (e, more) => `${e?.limitLine || e?.message} ${more.line}`;
 
 // the terms of one purchase, in both shapes x402 knows (as the paid route's, node/pay.mjs termsFor)
 export function creditTerms(cfg, { base }) {

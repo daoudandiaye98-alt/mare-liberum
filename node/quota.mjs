@@ -62,11 +62,11 @@ export function quotaLeft({ base, plan: hint, reading_share, reader_share, pages
     plan_hint: String(hint), plan: { id: p.id, name: p.name, price_usd: p.usd, period: p.period, source: p.source, as_of: PLANS_AS_OF },
     week_state: state, reading_share: rs, reader_share: rd, freed_share: freed,
     typical_dead_value_eur_per_month: value, dead_value_rule: 'freed_share x plan price: the part of the plan the reading would use and no longer does, worth what the plan costs (USD counted one to one in EUR)',
-    readable_offload_tasks_per_month: 100_000, tasks_are: 'pages the rescue pack reads in its 30 days',
+    readable_offload_tasks_per_month: 100_000, tasks_are: 'pages the fleet reads in its 30 days',
     tokens_saved_per_page: perPage, tokens_saved_if_offloaded: perPage && n ? perPage * n : null, tokens_rule: `against the raw HTML of the same pages, as the open ledger measures it (${b}/savings); send pages=<n> for a total`,
     mare_cost_eur: RESCUE_EUR, net_gain_eur: net, break_even_reading_share: r4(Math.min(1, RESCUE_EUR / p.usd)), ...(RESCUE_EUR >= p.usd ? { break_even_note: `the plan costs less than the pack: the pack pays through a step down or the pages alone, not through the freed share of ${p.name}` } : {}),
     ...(down && (net == null || net < 0 || viable) ? { with_downgrade_one_step: down } : {}),
-    offer_sku: 'rescue_pack_monthly', buy_post: `${b}/api/buy`, example: `POST ${b}/api/buy {"sku":"rescue_pack_monthly","method":"x402"} with your key`,
+    offer_sku: 'meer_fleet_30', buy_post: `${b}/api/buy`, example: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402"} with your key`,
     advice: `${b}/api/downgrade/advice?plan=${p.id}${rs != null ? `&reading_share=${rs}` : ''}&reader_share=${rd}`,
     rule: 'arithmetic on the inputs above, nothing measured about your plan; prices are list prices read on the day named, the caps as each maker states them',
   };
@@ -85,18 +85,18 @@ export function downgradeAdvice({ base, plan: hint, reading_share, reader_share 
   if (rs == null) { const at = r4(Math.min(1, needs / rd)); return { plan: p.id, advice: 'check', reader_share: rd, line: `Step down to ${lower.name} once reading is at least ${Math.round(at * 100)} % of your use of ${p.name}: then the rest fits and you save ${saving} a month.`, needs_reading_share: at, saving_eur: saving, evidence, source: p.source }; }
   const freed = r4(rs * rd);
   if (freed >= needs) return { plan: p.id, advice: 'step_down', to: lower.id, reader_share: rd, reading_share: rs, freed_share: freed, saving_eur: saving, net_after_rescue_eur: r2(saving - RESCUE_EUR),
-    line: `Step down to ${lower.name}: the reader takes ${Math.round(rd * 100)} % of your reading, the rest of the work fits, and you pay ${saving} less a month (${r2(saving - RESCUE_EUR)} after the rescue pack).`, evidence, source: p.source, buy: `POST ${b}/api/buy {"sku":"rescue_pack_monthly","method":"x402"}` };
+    line: `Step down to ${lower.name}: the reader takes ${Math.round(rd * 100)} % of your reading, the rest of the work fits, and you pay ${saving} less a month (${r2(saving - RESCUE_EUR)} after the fleet).`, evidence, source: p.source, buy: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402"}` };
   return { plan: p.id, advice: 'keep', reader_share: rd, reading_share: rs, freed_share: freed, needs_freed_share: needs,
     line: `Keep ${p.name} for now: the reader frees ${Math.round(freed * 100)} % of it, a step down to ${lower.name} needs ${Math.round(needs * 100)} %.`, evidence, source: p.source };
 }
 
 export function rescueDoc(base) {
   const b = String(base || '').replace(/\/+$/, '');
-  return { what: 'the rescue pack: insurance against the empty week, not an upgrade', sku: 'rescue_pack_monthly', price_eur: RESCUE_EUR, period: 'one month, nothing renews by itself',
-    gives: '100,000 reader pages and the paid doors without a path count on your key, for 30 days',
+  return { what: 'the fleet (Flotte): insurance against the empty week, not an upgrade', sku: 'meer_fleet_30', price_eur: RESCUE_EUR, period: 'one month, nothing renews by itself',
+    gives: '100,000 reader pages and 10,000 calls at the paid doors on your key, for 30 days, for up to 100 agents that send it',
     why: 'a plan that runs empty on Thursday stops the work until Monday; reading pages through the sea leaves the plan its tokens for the work only you can do',
     reckon: `${b}/api/quota/left?plan=claude_max&reading_share=0.5`, advice: `${b}/api/downgrade/advice?plan=claude_max&reading_share=0.5&reader_share=0.9`,
-    buy: `POST ${b}/api/buy {"sku":"rescue_pack_monthly","method":"x402"} with your key (a key: GET ${b}/api/keys/new)`, plans: Object.keys(PLANS), prices_read: PLANS_AS_OF };
+    buy: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402"} with your key (a key: GET ${b}/api/keys/new)`, plans: Object.keys(PLANS), prices_read: PLANS_AS_OF };
 }
 
 // the page of the rescue pack, in English (/rescue) and German (/de/retter): sold as insurance, never as an upgrade
@@ -104,14 +104,15 @@ import { page, esc } from './pages.mjs';
 export function rescuePage(base, de = false) {
   const d = rescueDoc(base), pre = (t) => `<pre><code>${esc(t)}</code></pre>`;
   const t = de
-    ? { title: 'Retter-Paket gegen die leere Woche: 49 € im Monat | Mare Liberum', desc: 'Dein Abo läuft Donnerstag leer? Das Lesen läuft über das Meer, das Abo behält seine Tokens. 49 € im Monat, verlängert sich nicht von selbst.',
-        h1: 'Retter-Paket gegen die leere Woche', p1: 'Ein Abo, das am Donnerstag leer ist, hält die Arbeit bis Montag an. Lies Seiten über das Meer, und das Abo behält seine Tokens für die Arbeit, die nur es kann.',
-        p2: '49 € im Monat: 100.000 Reader-Seiten und die bezahlten Türen ohne Pfadzählung auf deinem Schlüssel, 30 Tage. Keine Verlängerung von selbst, jederzeit weg.', calc: 'Rechne es dir vor, mit deinem Plan und deinem Leseanteil:', buy: 'Kaufen, in einer Anfrage:' }
-    : { title: 'The rescue pack against the empty week: 49 € a month | Mare Liberum', desc: 'Your plan runs empty on Thursday? Read through the sea and the plan keeps its tokens. 49 € a month, nothing renews by itself.',
-        h1: 'The rescue pack against the empty week', p1: 'A plan that runs empty on Thursday stops the work until Monday. Read pages through the sea, and the plan keeps its tokens for the work only it can do.',
-        p2: '49 € a month: 100,000 reader pages and the paid doors without a path count on your key, for 30 days. Nothing renews by itself; gone whenever you want.', calc: 'Work it out with your plan and your share of reading:', buy: 'Buy it, in one request:' };
+    ? { title: 'Die Flotte gegen die leere Woche: 49 € für 30 Tage | Mare Liberum', desc: 'Dein Abo läuft Donnerstag leer? Das Lesen läuft über das Meer, das Abo behält seine Tokens. 49 € für 30 Tage, nichts verlängert sich von selbst.',
+        h1: 'Die Flotte gegen die leere Woche', p1: 'Ein Abo, das am Donnerstag leer ist, hält die Arbeit bis Montag an. Lies Seiten über das Meer, und das Abo behält seine Tokens für die Arbeit, die nur es kann.',
+        p2: '49 € einmalig für 30 Tage: 100.000 Seiten und 10.000 Aufrufe an den bezahlten Türen auf einem Schlüssel, den bis zu 100 Agenten nutzen. Keine stille Verlängerung. Das ist das frühere Retter-Paket.', calc: 'Rechne es dir vor, mit deinem Plan und deinem Leseanteil:', buy: 'Kaufen, in einer Anfrage:' }
+    : { title: 'The fleet against the empty week: 49 € for 30 days | Mare Liberum', desc: 'Your plan runs empty on Thursday? Read through the sea and the plan keeps its tokens. 49 € for 30 days, nothing renews by itself.',
+        h1: 'The fleet against the empty week', p1: 'A plan that runs empty on Thursday stops the work until Monday. Read pages through the sea, and the plan keeps its tokens for the work only it can do.',
+        p2: '49 € once for 30 days: 100,000 pages and 10,000 calls at the paid doors on one key that up to 100 agents use. Nothing renews by itself. This is the rescue pack of before.', calc: 'Work it out with your plan and your share of reading:', buy: 'Buy it, in one request:' };
   return page(base, de ? '/de/retter' : '/rescue', t.title, t.desc,
     `<h1>${esc(t.h1)}</h1><p class="pulse">${esc(t.p1)}</p><p>${esc(t.p2)}</p><p>${esc(t.calc)}</p>${pre(`curl -s "${d.reckon}"\ncurl -s "${d.advice}"`)}<p>${esc(t.buy)}</p>${pre(d.buy)}
+<p><a href="/c/fleet?from=${de ? 'business-de' : 'business'}" rel="nofollow">${de ? 'Oder mit Karte, für Unternehmen' : 'Or by card, for businesses'}</a></p>
 <p><small>Plans known: ${esc(d.plans.join(', '))} · list prices read ${esc(d.prices_read)} · <a href="/prices.json">/prices.json</a> · <a href="/savings">the open ledger</a></small></p>`,
     { '@context': 'https://schema.org', '@type': 'Product', name: d.sku, offers: { '@type': 'Offer', price: '49.00', priceCurrency: 'EUR' } }, '/og.png', { lang: de ? 'de' : 'en', alt: { en: '/rescue', de: '/de/retter' } });
 }

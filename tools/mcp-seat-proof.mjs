@@ -37,18 +37,18 @@ await proof('seat without a key: a new key, the seat on credit, active, the huma
   assert.match(j.key, /^mls_/); assert.match(j.keep, /keep it/); assert.match(j.checkout_url, /\/pay\//); assert.ok(j.one_sentence); assert.match(j.use, /x-sea-session/);
   KEY = j.key;
 });
-await proof('seat with the key and paths 500: a bundle on the same key; a third purchase gives the human link', async () => {
-  const b = await call('/mcp', 'seat', { key: KEY, paths: 500 }); assert.equal(b.j.type, 'paths_credit'); assert.equal(b.j.amount_usd, 3); assert.equal(b.j.keep, undefined);
+await proof('seat with the key and paths 1000: the one bundle on the same key (since 3.248; 500, an old number, leads to it); a third purchase gives the human link', async () => {
+  const b = await call('/mcp', 'seat', { key: KEY, paths: 1000 }); assert.equal(b.j.type, 'paths_credit'); assert.equal(b.j.amount_usd, 0.99); assert.equal(b.j.paths_included, 1000); assert.equal(b.j.keep, undefined);
   for (let i = 2; i < CREDIT.perKey; i++) assert.equal((await call('/mcp', 'seat', { key: KEY, paths: 500 })).j.status, 'credit');
   const l = await call('/mcp', 'seat', { key: KEY }); assert.equal(l.j.status, 'limit'); assert.match(l.j.checkout_url, /\/pay\//);
 });
 await proof('bad paths and bad keys are errors that say what to send', async () => {
-  const p = await call('/mcp', 'seat', { paths: 750 }); assert.equal(p.r.result.isError, true); assert.match(p.txt, /500 or 2000/);
+  const p = await call('/mcp', 'seat', { paths: 750 }); assert.equal(p.r.result.isError, true); assert.match(p.txt, /paths takes 1000/);
   const k = await call('/mcp', 'seat', { key: 'nope' }); assert.equal(k.r.result.isError, true); assert.match(k.txt, /session\?as=key/);
 });
-await proof('/treasury counts the purchases as an agent\'s: all open, 24 USD plus 3 USD per bundle', async () => {
+await proof('/treasury counts the purchases as an agent\'s: all open, 24 USD plus 0.99 USD per bundle', async () => {
   const res = await handle(new Request(`${BASE}/treasury`, { headers: { accept: 'application/json' } }), db, cfg()); const t = await res.json();
-  assert.equal(t.credits.by_agents.count, CREDIT.perKey); assert.equal(t.credits_usd, 24 + 3 * (CREDIT.perKey - 1));
+  assert.equal(t.credits.by_agents.count, CREDIT.perKey); assert.equal(t.credits_usd, Math.round((24 + 0.99 * (CREDIT.perKey - 1)) * 100) / 100);
 });
 await proof('the app door refuses the tool', async () => { const a = await call('/mcp/app', 'seat', {}); assert.equal(a.r.result.isError, true); });
 console.log(`\n${passed} held, ${failed} failed`);

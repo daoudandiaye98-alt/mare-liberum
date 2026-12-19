@@ -176,23 +176,17 @@ await proof('a non-payer past the free limit: since 3.54 a 402 with the terms of
   const ip = fresh(); await useFree(node, ip); pageNo -= 100; await useFree(ref, ip);
   const p = `/r/${nextPage()}`, a = await node.call(p, { ip }), b = await ref.call(p, { ip });
   assert.equal(a.status, 402, 'since 3.54 the limit asks with 402'); assert.equal(b.status, 429); assert.equal(a.j.error.code, b.j.error.code); assert.equal(a.j.accepts[0].maxAmountRequired, '10000');
-  // (since 3.61) the sea's own ways first: this page over x402, then credit; the word on Angel (the reference's words after their first sentence) last
+  // (since 3.248) the words: the limit, this page alone over x402, then two ways of our own (node/pricing.mjs twoWays). Before: seven
+  // prices, and at the end the way to Angel, 500 free reads elsewhere and then twenty times our price
   const LIMIT1 = '100 free reads a day from one address are used.'; assert.ok(b.j.error.message.startsWith(`${LIMIT1} Angel`), b.j.error.message);
-  // (since 3.80) every 402 begins with the way out without a wallet: one GET for a key, then this call again with it; since PR #87
-  // and #88 in the words of the credit, then what a new key does at a door whose first calls are free (as tools/contacts-proof.mjs)
-  // (since 3.105) on the reader the first words name the first pack, then the ways without a wallet (proven in tools/shop-proof.mjs)
-  // (since 3.123) the invoice first, the wallet after it
-  // (since 3.144) 50 pages for 0.05 USDC first, the checkout link for a human second, the free key next, the invoice last
-  const NOWALLET = `50 pages for 0.05 USDC in one request, no key needed: POST ${BASE}/reader/credit (x402, USDC on Base). No wallet: POST ${BASE}/api/buy {"sku":"reader_credit_10k","method":"card"} answers with the checkout link for your human (10,000 pages by card, Apple Pay, Google Pay or Link). Free: curl -s ${BASE}/api/keys/new | jq -r .key reads 40 more pages with this call again and header x-sea-session: <key>. A business on invoice: "method":"invoice","business":true with a key (201 at once, 7 days to pay) · `;
-  assert.ok(a.j.error.message.startsWith(NOWALLET), a.j.error.message); const amsg = a.j.error.message; a.j.error.message = a.j.error.message.slice(NOWALLET.length); assert.equal(a.h['x-sea-no-wallet'], NOWALLET.slice(0, -3));
-  assert.ok(a.j.error.message.startsWith(`${LIMIT1} Read on now: this answer is the x402 payment request for this page (0.01 USDC on Base, paid in the same request), or with prepaid reader credit: POST ${BASE}/reader/credit`), a.j.error.message);
-  assert.ok(a.j.error.message.endsWith(` A credit page counts only when the read brings Markdown back. ${b.j.error.message.slice(LIMIT1.length + 1)}`), a.j.error.message);
-  assert.equal(a.h['x-sea-credit-buy'], `${BASE}/reader/credit`); assert.equal(a.h.link, `<${BASE}/api/buy?sku=reader_credit_10k>; rel="payment", <${BASE}/reader#credit>; rel="describedby"`);
-  assert.equal(a.h['x-sea-credit-buy-card'], `${BASE}/reader/credit/stripe`); assert.ok(a.j.error.message.includes(`or by card or Link: POST ${BASE}/reader/credit/stripe over MPP (0.50 USD for 500 pages, 30 days; for agents with a Link wallet also ?pack=10, ?pack=49 or ?pack=99: 10,000, 100,000 or 250,000 pages for 10, 49 or 99 USD, paid with mpp pay once their person approves; what a page saves, measured: ${BASE}/reader/credit/stripe)`), a.j.error.message);
-  assert.equal(a.h['x-sea-credit-buy-business'], `${BASE}/c/reader?from=limit`); assert.ok(a.j.error.message.includes(`or as a business by card in the browser: ${BASE}/c/reader?from=limit (EUR 10 for 10,000 pages, 30 days)`), a.j.error.message);
+  const TWO = `Two ways on: 1,000 more pages or calls for 0.99 USD (POST ${BASE}/api/buy {"sku":"micro_pack_1000"}; with "method":"link" a payment link for your human), or the fleet (Flotte), 49 EUR for 30 days, for a business and up to 100 agents on one key: ${BASE}/pricing#fleet`;
+  const amsg = a.j.error.message; assert.ok(amsg.includes(TWO), amsg); assert.ok(!/angel/i.test(amsg), 'no word that leads to another house'); assert.ok(a.h['x-sea-no-wallet'].startsWith(`no wallet: curl -s ${BASE}/session?as=key`), a.h['x-sea-no-wallet']);
+  assert.ok(amsg.startsWith(`${LIMIT1} `), amsg); assert.deepEqual([a.j.offers.length, a.j.offers[0].what, a.j.offers[0].price_usd, a.j.offers[1].sku], [2, 'this page', 0.01, 'meer_fleet_30'], 'this page alone stands as the first offer');
+  assert.equal(a.h['x-sea-credit-buy'], `${BASE}/reader/credit`); assert.equal(a.h.link, `<${BASE}/api/buy?sku=micro_pack_1000>; rel="payment", <${BASE}/reader#credit>; rel="describedby"`);
+  assert.equal(a.h['x-sea-credit-buy-card'], `${BASE}/reader/credit/stripe`); assert.equal(a.h['x-sea-credit-buy-business'], `${BASE}/c/fleet?from=limit`);
   const extra = new Set(['x-sea-no-wallet', 'x-sea-credit-buy', 'x-sea-credit-buy-card', 'x-sea-credit-buy-business', 'link', 'access-control-expose-headers', 'content-length', 'payment-required', 'x402-payment-required', 'x-pay-to', 'x-settle-window', 'cache-control', 'x-robots-tag']);
   for (const k of new Set([...Object.keys(a.h), ...Object.keys(b.h)])) if (!extra.has(k) && !/^x-mare-/.test(k)) assert.equal(a.h[k], b.h[k], k);
-  const s = await node.call('/v2/scrape', { method: 'POST', accept: 'application/json', ip, body: { url: nextPage() } }); assert.equal(s.status, 402); assert.match(s.j.error, /reader\/credit/); assert.equal(s.h['x-sea-credit-buy'], `${BASE}/reader/credit`);
+  const s = await node.call('/v2/scrape', { method: 'POST', accept: 'application/json', ip, body: { url: nextPage() } }); assert.equal(s.status, 402); assert.match(s.j.error, /micro_pack_1000/); assert.equal(s.h['x-sea-credit-buy'], `${BASE}/reader/credit`);
   const fc = await node.call(`/r/${nextPage()}`, { ip, headers: { authorization: 'Bearer fc-not-credit-123' } }); assert.equal(fc.j.error.message, amsg, 'an Authorization without mlc_ is not read');
 });
 

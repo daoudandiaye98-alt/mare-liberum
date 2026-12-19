@@ -63,7 +63,7 @@ export const stuckToday = async (kv, t = Date.now()) => Number(await kv.get(`stu
 export async function stuckOf(kv, day = dayOf()) {
   const v = (await kv.get(`stuck:${day}`)) || {};
   return { day, agents_stuck: v.all || 0, by_limit: { reader_daily_pages: v.reader || 0, key_probes: v.probes || 0 }, rule: 'distinct networks (reader) and keys (probes) that reached a free limit today and were answered 402; each counted once a day, nothing else about them kept',
-    way_out: 'GET /rescue: the rescue pack, or GET /api/keys/new: a key with 40 free probes' };
+    way_out: 'GET /rescue: the fleet, or GET /api/keys/new: a key with 40 free probes' };
 }
 
 // ------------------------------------------------------------------ H1: the beacon
@@ -151,7 +151,7 @@ export async function brokerPut(kv, kind, keyId, a) {
   return { [kind]: { ...rec, by: undefined }, open: '/api/broker/open' };
 }
 export async function brokerOpen(kv, keyId = null) {
-  const l = ((await kv.get('broker:all')) || {}).list || [], pub = (x) => ({ id: x.id, kind: x.kind, text: x.text, kinds: x.kinds, capacity: x.capacity, at: x.at, status: x.status, ...(x.budget_usd ? { budget_usd: x.budget_usd } : {}), ...(x.kind === 'need' ? { fee_usd: brokerFeeOf(x), ...(x.due ? { due: x.due } : {}), ...(x.solve ? { price_hint_eur: x.solve.price_eur, solve: x.solve } : {}), ...(x.publishers ? { answer: { publishers: x.publishers, said: 'the publishers AI agents walked to for tasks of this kind (the sea\'s own walks, 7 days): where this need is likely answered' } } : {}) } : {}), ...(x.from ? { from: x.from } : {}), ...(keyId && (x.by === keyId || x.taker === keyId) ? { mine: true, ...(x.taker ? { taker: x.taker, task: x.text } : {}) } : {}) });
+  const l = ((await kv.get('broker:all')) || {}).list || [], pub = (x) => ({ id: x.id, kind: x.kind, text: x.text, kinds: x.kinds, capacity: x.capacity, at: x.at, status: x.status, ...(x.budget_usd ? { budget_usd: x.budget_usd } : {}), ...(x.kind === 'need' ? { fee_usd: brokerFeeOf(x), ...(x.due ? { due: x.due } : {}), ...(x.solve ? { ...(x.solve.price_eur != null ? { price_hint_eur: x.solve.price_eur } : { price_hint_usd: x.solve.price_usd }), solve: x.solve } : {}), ...(x.publishers ? { answer: { publishers: x.publishers, said: 'the publishers AI agents walked to for tasks of this kind (the sea\'s own walks, 7 days): where this need is likely answered' } } : {}) } : {}), ...(x.from ? { from: x.from } : {}), ...(keyId && (x.by === keyId || x.taker === keyId) ? { mine: true, ...(x.taker ? { taker: x.taker, task: x.text } : {}) } : {}) });
   return { needs: l.filter((x) => x.kind === 'need' && x.status === 'open').map(pub), offers: l.filter((x) => x.kind === 'offer' && x.status === 'open').map(pub), mine: keyId ? l.filter((x) => x.by === keyId || x.taker === keyId).map(pub) : undefined,
     fee: `3 % of the budget a need names, ${BROKER.fee_usdc} USDC at least, paid by the key that takes it (x402)`, how: ['POST /api/broker/offer {"capacity":<tasks>,"kinds":[...]} with your key: quota you have left', 'POST /api/broker/need {"task":"...","budget_usd":<optional>} with your key: work you cannot do now', 'POST /api/broker/match {"need":"n_..."} with your key and an x402 payment of its fee_usd: take a need'] };
 }
@@ -173,10 +173,10 @@ export async function inviteTick(kv, keyId) {
 // ------------------------------------------------------------------ G: heavy use leads to the year pack
 export const HEAVY = Object.freeze({ monthPages: 50_000 });
 export function nextByUse(base, id, monthPages, skuOf, door = '/api/buy') {
-  if (!(monthPages >= HEAVY.monthPages) || id === 'year_pack_490') return null;
-  const y = skuOf('year_pack_490'); if (!y) return null; const b = String(base || '').replace(/\/+$/, ''), price = offer72Price(y.id, y.price_eur);
+  if (!(monthPages >= HEAVY.monthPages) || id === 'meer_fleet_365') return null;
+  const y = skuOf('meer_fleet_365'); if (!y) return null; const b = String(base || '').replace(/\/+$/, ''), price = offer72Price(y.id, y.price_eur);
   return { sku: y.id, name: y.name, price_eur: price, ...(price !== y.price_eur ? { price_before_eur: y.price_eur, offer_until: OFFER72.until } : {}), price_usdc: price, buy: `POST ${b}${door} {"sku":"${y.id}","method":"x402"}`,
-    because: `this key read ${Math.round(monthPages).toLocaleString('en-US')} pages this month: the year pack carries ${y.quota_pages.toLocaleString('en-US')} pages for twelve months, about ${Math.round(price / 12)} EUR a month` };
+    because: `this key read ${Math.round(monthPages).toLocaleString('en-US')} pages this month: the fleet for a year carries ${y.quota_pages.toLocaleString('en-US')} pages for twelve months, about ${Math.round(price / 12)} EUR a month` };
 }
 
 // ------------------------------------------------------------------ H2: the glove as headers (the body carries the same three lines)

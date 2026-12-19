@@ -199,7 +199,7 @@ await proof('/r/ past the free reads: 402 with the terms of this page where it w
   assert.equal(r.status, 402, r.text.slice(0, 200));
   const v2 = required(r); assert.equal(v2.resource.url, BASE + path); assert.equal(v2.accepts[0].amount, '10000'); assert.equal(v2.accepts[0].payTo, WALLET); assert.equal(v2.extensions, undefined, 'a page is not listed as a service');
   assert.equal(r.j.accepts[0].maxAmountRequired, '10000'); assert.equal(r.j.accepts[0].resource, BASE + path); assert.equal(r.j.accepts[0].outputSchema.input.discoverable, false);
-  assert.equal(r.j.error.code, 'RESOURCE_EXHAUSTED'); assert.match(r.j.error.message, /100 free reads a day/); assert.match(r.j.error.message, /reader\/credit/); assert.match(r.j.door, /\/x402\/read\?url=/);
+  assert.equal(r.j.error.code, 'RESOURCE_EXHAUSTED'); assert.match(r.j.error.message, /100 free reads a day/); assert.match(r.j.error.message, /micro_pack_1000/, '(3.248) the two ways of our own'); assert.match(r.j.error.message, /\/pricing#fleet/); assert.ok(!/angel/i.test(r.j.error.message), 'no word that leads to another house'); assert.ok(r.text.length < 1500, `(3.248) the wall is short: ${r.text.length}`); assert.equal(r.j.offers.length, 2);
   assert.equal(r.h['x-sea-credit-buy'], `${BASE}/reader/credit`); assert.match(r.h['access-control-expose-headers'], /payment-required/); assert.match(r.h['access-control-expose-headers'], /x-sea-credit-buy/);
   assert.equal((await funnel()).asked.read, before + 1); assert.equal(asked.length, 0);
 });

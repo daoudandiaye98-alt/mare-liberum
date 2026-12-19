@@ -13,6 +13,7 @@ export function contractPage(base, o) {
 <div class="box"><h3>Try it ${PLAN.trialDays} days free</h3><p>No account, no key, no card. Make up a random id, keep it, and call:</p>
 <pre><code>curl "${b}/pull?feed=versions&amp;q=npm:zod,pypi:requests&amp;as=&lt;your random id&gt;&amp;plan=trial&amp;role=customer&amp;fmt=line"</code></pre>
 <p>The first call answers at once with where your packages stand; after it only what moves. The trial ends by itself.</p></div>
+<div class="box"><h3>Since 19 December 2026 there is a cheaper way for most</h3><p>A key with calls on it pulls past the free 600 a day too (header <code>x-sea-session: &lt;key&gt;</code>): one of its calls for a pull that brings something, none for <code>NO_REPLY</code>. The small credit is 1,000 calls for 0.99 USD; the fleet, for a business, 10,000 calls and 100,000 pages for 49 € in 30 days: <a href="/pricing#fleet">prices</a>. This contract stays for those who run on it and for whoever wants its faster look-ups.</p></div>
 <h2>What the contract adds to the free pull</h2>
 <table><thead><tr><th></th><th>Free</th><th>Contract</th></tr></thead><tbody>
 <tr><td>Pulls</td><td>600 a day per network, shared with everyone behind the same address</td><td>${n(PLAN.pulls)} on your own id, from any network</td></tr>

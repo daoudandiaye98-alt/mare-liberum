@@ -48,7 +48,7 @@ await proof('every address of the misses list that is a door of the sea now answ
 await proof('who runs the sea: /about as data (operator, contact, the price line, legal pages, open numbers) and as a page with a contact anchor', async () => {
   const a = await j(await call('/about'));
   assert.deepEqual([a.operator.business, a.operator.owner, a.operator.address, a.operator.email], [SELLER.business, SELLER.name, SELLER.address, SELLER.email]);
-  assert.equal(a.price, 'POST /route costs 0.02 USDC on Base, no account, settle with POST /settle'); assert.equal(a.legal.imprint, `${BASE}/impressum`); assert.equal(a.open.treasury, `${BASE}/treasury`);
+  assert.equal(a.price, 'POST /route costs 0.01 USDC on Base, no account, settle with POST /settle'); assert.equal(a.legal.imprint, `${BASE}/impressum`); assert.equal(a.open.treasury, `${BASE}/treasury`);
   const page = await (await call('/about', { accept: 'text/html' })).text();
   assert.match(page, /<h2 id="contact">Who runs it<\/h2>/); assert.ok(page.includes(SELLER.email)); assert.ok(page.includes('Eulenbergstraße 22'));
   const c = await call('/contact?x=1'); assert.equal(c.status, 308); assert.equal(c.headers.get('location'), `${BASE}/about?x=1#contact`);
@@ -61,7 +61,7 @@ await proof('the imprint (§ 5 DDG) names owner, business, street, town, country
 });
 await proof('/pricing: a program gets the price line, the paid route and the house offers; a person gets every price in one table (since 3.33.0), the offers one click away', async () => {
   const p = await j(await call('/pricing'));
-  assert.equal(p.price, 'POST /route costs 0.02 USDC on Base, no account, settle with POST /settle'); assert.equal(p.paid_route.pricing.amount_usd, '0.02'); assert.ok(p.house); assert.equal(p.how_to_pay, `${BASE}/pay/howto`);
+  assert.equal(p.price, 'POST /route costs 0.01 USDC on Base, no account, settle with POST /settle'); assert.equal(p.paid_route.pricing.amount_usd, '0.01'); assert.ok(p.house); assert.equal(p.how_to_pay, `${BASE}/pay/howto`);
   const h = await call('/pricing', { accept: 'text/html' }); assert.equal(h.status, 200); const t = await h.text();
   assert.match(t, /<h1[^>]*>Prices of the open sea<\/h1>/); assert.ok(t.includes('href="/offers"'), 'the offers in detail are one click away');
 });
@@ -81,7 +81,7 @@ await proof('/.well-known/agents.json maps the agent to its card; /a2a/health is
 await proof('x402 discovery of this origin in the Bazaar shape: the paid move with its v2 terms and how it is called', async () => {
   const d = await j(await call('/discovery/resources'));
   assert.equal(d.x402Version, 2); assert.equal(d.items.length, 5); const it = d.items[0]; // since 3.48 the paid read stands second, since 3.56 the paid check third, since 3.59 the pilot fourth, since 3.64 the deal check fifth
-  assert.equal(it.resource, `${BASE}/route`); assert.equal(it.type, 'http'); assert.equal(it.accepts[0].amount, '20000'); assert.equal(it.accepts[0].network, 'eip155:8453'); assert.equal(it.accepts[0].payTo, HOUSE_WALLET);
+  assert.equal(it.resource, `${BASE}/route`); assert.equal(it.type, 'http'); assert.equal(it.accepts[0].amount, '10000'); assert.equal(it.accepts[0].network, 'eip155:8453'); assert.equal(it.accepts[0].payTo, HOUSE_WALLET);
   assert.equal(it.extensions.bazaar.info.input.method, 'POST'); assert.equal(it.extensions.bazaar.info.output.type, 'json'); assert.deepEqual(d.pagination, { limit: 5, offset: 0, total: 5 });
   const ck = d.items[2]; assert.equal(ck.resource, `${BASE}/x402/check`); assert.equal(ck.accepts[0].amount, '10000'); assert.equal(ck.accepts[0].payTo, HOUSE_WALLET); assert.equal(ck.extensions.bazaar.info.input.method, 'GET');
   const dl = d.items[4]; assert.equal(dl.resource, `${BASE}/x402/deal`); assert.equal(dl.accepts[0].amount, '10000'); assert.equal(dl.accepts[0].payTo, HOUSE_WALLET); assert.equal(dl.extensions.bazaar.info.input.method, 'GET');

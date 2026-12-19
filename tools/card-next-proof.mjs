@@ -26,12 +26,12 @@ const tick = () => new Promise((r) => setTimeout(r, 30));
 console.log('the card link in next');
 await proof('first unpaid ask: next is this purchase paid over x402 (0.99 USDC)', async () => {
   const r = await ask(); assert.equal(r.status, 402); assert.equal(r.j.accepts[0].maxAmountRequired, '990000');
-  const n = JSON.parse(r.h['x-mare-next']); assert.equal(n.url, `${BASE}/api/buy?via=next`); assert.equal(n.price_usd, 0.99); assert.match(n.pays_with, /^x402/);
+  const n = JSON.parse(r.h['x-mare-next']); assert.equal(n.url, `${BASE}/api/buy`); assert.ok(n.headers['payment-signature']); assert.equal(n.price_usd, 0.99);
 });
 let NEXT = null;
 await proof('second unpaid ask of the same caller: next is the same micro pack through a payment link (POST /api/buy?via=card, "method":"link", 0.99 USD, 201); the terms unchanged', async () => {
   const r = await ask(); assert.equal(r.status, 402); assert.equal(r.j.accepts[0].maxAmountRequired, '990000', 'the price stays');
-  NEXT = JSON.parse(r.h['x-mare-next']); assert.equal(NEXT.url, `${BASE}/api/buy?via=card`); assert.equal(NEXT.method, 'POST'); assert.deepEqual(NEXT.body, { sku: 'micro_pack_1000', method: 'link' }); assert.equal(NEXT.price_usd, 0.99); assert.equal(NEXT.expect_status, 201); assert.match(NEXT.gives, /url: the Stripe page/);
+  NEXT = JSON.parse(r.h['x-mare-next']); assert.equal(NEXT.url, `${BASE}/api/buy?via=card`); assert.equal(NEXT.method, 'POST'); assert.deepEqual(NEXT.body, { sku: 'micro_pack_1000', method: 'link' }); assert.equal(NEXT.price_usd, 0.99); assert.equal(NEXT.expect_status, 201); assert.ok(r.j.offers[0].pay.startsWith('for your human: send this request again with "method":"link"'), r.j.offers[0].pay);
 });
 await proof('following it: 201 with the order and the Stripe link of the micro pack; counted as channel card', async () => {
   const before = (await call('/api/channels')).j.by_channel.card || 0;
@@ -39,6 +39,6 @@ await proof('following it: 201 with the order and the Stripe link of the micro p
   await tick(); assert.equal((await call('/api/channels')).j.by_channel.card, before + 1);
 });
 await proof('another caller\'s first ask is untouched: the micro pack', async () => {
-  const r = await ask({ ip: '203.0.113.44' }); const n = JSON.parse(r.h['x-mare-next']); assert.equal(n.url, `${BASE}/api/buy?via=next`); assert.equal(n.price_usd, 0.99);
+  const r = await ask({ ip: '203.0.113.44' }); const n = JSON.parse(r.h['x-mare-next']); assert.equal(n.url, `${BASE}/api/buy`); assert.ok(n.headers['payment-signature']); assert.equal(n.price_usd, 0.99);
 });
 console.log(`\n${passed} held, ${failed} failed`); process.exit(failed ? 1 : 0);

@@ -7,7 +7,7 @@
 //                  3.158) and its copy-ready setup (/developers); the gateway and the setup only when node/core.mjs names them
 //   smallest_paid  the reader credit in one request (POST /reader/credit, x402, USDC on Base, no key), its pages and price read
 //                  from the credit terms, never written here; without a wallet the checkout link for the person through the
-//                  shop door ({"sku":"reader_credit_10k","method":"card"})
+//                  shop door ({"sku":"micro_pack_1000","method":"card"})
 // Everything here is pure: node/core.mjs passes the base address, the terms of the reader credit, the shop door, the gateway
 // door and the setup page. This file imports nothing of the sea, never points at the app door and buys nothing by itself.
 
@@ -39,7 +39,7 @@ export function assistLine(base, { creditMicro, creditPages, creditDays, shopDoo
       gives: `${creditPages} pages of any public web page as Markdown beyond the free 100 a day${Number(creditDays) > 0 ? `, valid ${creditDays} days` : ''}`,
       price_usdc: price,
       pay: 'x402, USDC on Base, in one request, no key',
-      no_wallet: { call: `POST ${b}${shopDoor}`, body: { sku: 'reader_credit_10k', method: 'card' }, gives: 'the checkout link for your person (10,000 pages by card, Apple Pay, Google Pay or Link)' },
+      no_wallet: { call: `POST ${b}${shopDoor}`, body: { sku: 'micro_pack_1000', method: 'card' }, gives: 'the checkout link for your person (1,000 pages for 0.99 USD by card, Apple Pay, Google Pay or Link)' },
     },
   };
 }
