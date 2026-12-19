@@ -32,9 +32,11 @@ export const fleetOffer = (f, base, ref = null) => ({ what: `the fleet (Flotte):
 // up what is said elsewhere too, one thing after the other, until it is short enough; the terms of the payment are never touched
 const CUTS = [
   (o) => { if (o.accepts) o.accepts = o.accepts.map((a) => ({ ...a, ...(a.description ? { description: firstClauses(a.description, 60) } : {}) })); },
+  (o) => { if (o.pearls) o.pearls = String(o.pearls).replace(/: the same call with pay=pearls and [^]*$/, ': pay=pearls with your pass'); },
   (o) => { const cut = (m) => String(m).replace(/, or the fleet \(Flotte\),[^]*$/, '; the fleet: offers[1]'); if (o.error && typeof o.error === 'object') o.error = { ...o.error, message: cut(o.error.message) }; else o.error = cut(o.error); },
   (o) => { delete o.other_methods; },
   (o) => { if (o.accepts) o.accepts = o.accepts.map((a) => (a.outputSchema?.input ? { ...a, outputSchema: { input: { type: a.outputSchema.input.type, method: a.outputSchema.input.method, discoverable: a.outputSchema.input.discoverable } } } : a)); },
+  (o) => { delete o.pearls; },
   (o) => { delete o.free; },
 ];
 export const fitWall = (o, max = WALL.max) => { for (const cut of CUTS) { if (JSON.stringify(o).length < max) break; cut(o); } return o; };

@@ -174,7 +174,7 @@ export function forAgents(base, value = null, { mppDoor = '/reader/credit/stripe
   // (since 3.248) two ways on past the free pages, the same two every limit names (before: packs of 10, 49 and 99 USD)
   const packs = [
     { pack: 'small', price: `${MICRO.usd} USD`, pages: MICRO.calls, days: MICRO.days, gives: `${fmt(MICRO.calls)} pages or calls on your key`, pay: { wallet: `POST ${b}/api/buy {"sku":"${MICRO.sku}","method":"x402"}`, checkout: `${b}/c/micro?from=agents` } },
-    { pack: 'fleet', price: `${FLEET.eur} EUR`, pages: FLEET.pages, calls: FLEET.calls, days: 30, gives: `${fmt(FLEET.pages)} pages and ${fmt(FLEET.calls)} calls on one key for up to ${FLEET.agents} agents (a business)`, pay: { wallet: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402","business":true}`, checkout: `${b}/c/fleet?from=agents` } },
+    { pack: 'fleet', price: `${FLEET.eur} EUR`, pages: FLEET.pages, calls: FLEET.calls, days: 30, gives: `${fmt(FLEET.pages)} pages and ${fmt(FLEET.calls)} calls on one key for up to ${FLEET.agents} agents (a business)`, pay: { wallet: `POST ${b}/api/buy {"sku":"meer_fleet_30","method":"x402"}`, checkout: `${b}/c/fleet?from=agents` } },
   ];
   const first = packs[0];
   return {
