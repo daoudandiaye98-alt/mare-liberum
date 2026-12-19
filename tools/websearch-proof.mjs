@@ -138,7 +138,7 @@ if (!process.argv.includes('--no-controls')) {
     ['what was added breaks the signature', 'node/sonar.mjs', 'const { signature, proof, opened, ...rest } = t || {};', 'const { signature, ...rest } = t || {};'],
     ['crawlers search the web through the node', 'node/core.mjs', "if (ctx.readOnly && who.kind !== 'self') return json({ error: 'crawlers read the sea itself;", "if (false) return json({ error: 'crawlers read the sea itself;"],
     ['a client that throws', 'clients/sonar/sonar.mjs', '} catch { return null; }', '} catch (e) { throw e; }'],
-    ['a server of a stranger called by the relay', 'node/sonaropen.mjs', 'if (/^(?:mcp|a2a|x402)$/.test(first.protocol)) return fromIndexText(t, first); ', ''],
+    ['a server of a stranger called by the relay', 'node/sonaropen.mjs', "/^(?:mcp|a2a|x402)$/.test(first.protocol) ? fromIndexText(t, first, kind, goal) : null;", 'null;'],
     ['a search with a long record before the exact way', 'node/sonar.mjs', '(narrow.length && !narrow.includes(c) ? 0.65 : 1)', '1'],
     ['a bench that hides what failed', 'node/sonarbench.mjs', 'rows.push(row);', 'if (row.way) rows.push(row);'],
   ];
