@@ -149,7 +149,9 @@ await proof('/perlen.json and the page say what each door took and how often; th
 if (!process.argv.includes('--no-controls') && !failed) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const d2 = mkdtempSync(join(tmpdir(), 'mare-ppc-')); for (const x of ['node', 'config', 'site', 'schemas', 'lakes', 'skills', 'archive', 'clients', 'package.json', 'tools/pearlpay-proof.mjs']) if (existsSync(join(ROOT, x))) cpSync(join(ROOT, x), join(d2, x), { recursive: true });
-  for (const [name, file, from, to] of [
+  // the copy as it is has to hold first: else every broken rule would look caught (since 3.248, after a copy without proof/ did just that)
+  { const r = spawnSync(process.execPath, [join(d2, 'tools/pearlpay-proof.mjs'), '--no-controls'], { encoding: 'utf8', timeout: 300_000, cwd: d2 }); if (r.status) { failed++; console.log(`  FAIL the untouched copy does not hold, so no control says anything\n${String(r.stdout).split('\n').filter((x) => /FAIL/.test(x)).join('\n')}`); } else console.log('  ok   the untouched copy holds'); }
+  if (!failed) for (const [name, file, from, to] of [
     ['a pearl is worth ten cents at a door', 'node/pearlpay.mjs', '(PEARL.usdPerPearl * 1e6 / PEARL.milli)', '(PEARL.usdPerPearl * 2e6 / PEARL.milli)'],
     ['earned pearls go first', 'node/pearl.mjs', 'const b = Math.min(a.bound, n), until', 'const b = Math.max(0, n - a.free), until'],
     ['an answer that brought nothing is paid', 'node/pearlpay.mjs', 'if (empty && empty(answer))', 'if (false)'],

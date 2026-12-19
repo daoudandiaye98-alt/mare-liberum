@@ -117,7 +117,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
     calls: rec.calls, ...(rec.probes ? { probes: rec.probes } : {}), last: rec.last.map((c) => ({ door: c.door, at: c.at, ...(c.back ? { given_back: true } : {}) })),
     ...(rec.topups?.length ? { topups: rec.topups.map((x) => ({ at: x.at, status: x.status })) } : {}),
     seat: seatDoc(rec.seat, t),
-    ...(rec.agent ? { agent: rec.agent } : {}),
+    ...(rec.agent ? { agent: rec.agent } : {}), ...(rec.found?.micro >= 1000 ? { found: { micro: rec.found.micro, n: rec.found.n } } : {}),
     callback: rec.cb ? { host: rec.cb.host, state: rec.cb.called ? `called once at ${rec.cb.called.at}: ${rec.cb.called.state}` : 'kept: called once, at the first payment of this key' } : null,
   });
   return {
@@ -274,6 +274,25 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (m) rec.thanks = [m, ...(rec.thanks || [])].slice(0, 50);
         await kv.set(R(id), rec, ttlOf(rec));
         return { ok: true, left, id };
+      });
+    },
+    // (since 3.248) what the paths laid with this key earned (node/found.mjs): a count on the key's own line, in millionths of a pearl, at
+    // most dayMicro a day; it ends with the key. Nothing is coined here
+    found(id, { micro = 0, dayMicro = Infinity } = {}) {
+      return serial(id, async () => {
+        const t = now(), rec = await kv.get(R(id)); if (!rec || Date.parse(rec.until) <= t) return { ok: false, why: 'unknown' };
+        const f = rec.found || { micro: 0, n: 0, k: 0 }, d = dayOf(t), used = f.day === d ? f.today : 0, add = Math.max(0, Math.min(Math.round(micro), dayMicro - used));
+        rec.found = { ...f, micro: f.micro + add, n: f.n + 1, day: d, today: used + add }; await kv.set(R(id), rec, ttlOf(rec)); return { ok: true, micro: rec.found.micro };
+      });
+    },
+    // the key itself fetches them: whole thousandths, coined by give(milli, mark); only what was coined leaves the count
+    foundTake(h, least, give) {
+      const id = idOf(h);
+      return serial(id, async () => {
+        const t = now(), rec = await kv.get(R(id)); if (!rec || rec.h !== h || Date.parse(rec.until) <= t) return { ok: false, why: 'unknown' };
+        const f = rec.found, milli = Math.floor((f?.micro || 0) / 1000); if (!f || f.micro < least) return { ok: false, why: 'nothing' };
+        await give(milli, `${id}:${f.k || 0}`);
+        rec.found = { ...f, micro: f.micro - milli * 1000, n: 0, k: (f.k || 0) + 1 }; await kv.set(R(id), rec, ttlOf(rec)); return { ok: true, milli, id };
       });
     },
     // (since 4.0) a seat after a payment Stripe confirmed (node/seat.mjs): { ok, id, until, again? } or { ok: false, why: unknown }.

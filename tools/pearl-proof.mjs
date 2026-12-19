@@ -87,9 +87,10 @@ await proof('a purchase in three steps (since 3.248): set aside, taken once or g
 await proof('every place that coins is known: against a payment only the power plant does, through the one split that cannot give more than 90 %', async () => {
   const all = {}; for (const f of readdirSync(join(ROOT, 'node')).filter((x) => x.endsWith('.mjs'))) { const n = (readFileSync(join(ROOT, 'node', f), 'utf8').match(/\.pearlMint\(/g) || []).length; if (n) all[f] = n; }
   // kraftwerk: coin(), paid by the burned price of the job · markt: measured savings · work: the sea's own demand · crew: a closed pool of its own
-  assert.deepEqual(all, { 'crew.mjs': 2, 'kraftwerk.mjs': 1, 'markt.mjs': 1, 'work.mjs': 1 }, 'a new place that coins needs its own look at the null sum');
+  // core: the finder's letter (node/found.mjs), the same measured savings fetched later, against no payment
+  assert.deepEqual(all, { 'core.mjs': 1, 'crew.mjs': 2, 'kraftwerk.mjs': 1, 'markt.mjs': 1, 'work.mjs': 1 }, 'a new place that coins needs its own look at the null sum');
   const k = readFileSync(join(ROOT, 'node/kraftwerk.mjs'), 'utf8'); assert.ok(k.includes('part = splitOf(j.price, good.length)')); assert.equal((k.match(/await coin\(/g) || []).length, 2);
-  for (const [f, src] of [['markt.mjs', 'savings'], ['work.mjs', 'own']]) assert.ok(readFileSync(join(ROOT, 'node', f), 'utf8').includes(`src: '${src}'`), f);
+  for (const [f, src] of [['markt.mjs', 'savings'], ['found.mjs', 'savings'], ['work.mjs', 'own']]) assert.ok(readFileSync(join(ROOT, 'node', f), 'utf8').includes(`src: '${src}'`), f);
 });
 await proof('the sea\'s own demand has its budget a month, savings their cap a day', async () => {
   const { p, now } = book();
@@ -393,7 +394,9 @@ await proof('text of others on the page is escaped', async () => {
 if (!process.argv.includes('--no-controls') && !failed) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const d2 = mkdtempSync(join(tmpdir(), 'mare-pc-')); for (const x of ['node', 'config', 'site', 'schemas', 'lakes', 'package.json', 'tools/pearl-proof.mjs']) if (existsSync(join(ROOT, x))) cpSync(join(ROOT, x), join(d2, x), { recursive: true });
-  for (const [name, file, from, to] of [
+  // the copy as it is has to hold first: else every broken rule would look caught (since 3.248, after a copy without proof/ did just that)
+  { const r = spawnSync(process.execPath, [join(d2, 'tools/pearl-proof.mjs'), '--no-controls'], { encoding: 'utf8', timeout: 300_000, cwd: d2 }); if (r.status) { failed++; console.log(`  FAIL the untouched copy does not hold, so no control says anything\n${String(r.stdout).split('\n').filter((x) => /FAIL/.test(x)).join('\n')}`); } else console.log('  ok   the untouched copy holds'); }
+  if (!failed) for (const [name, file, from, to] of [
     ['an older identity has no ceiling', 'node/pearl.mjs', 'if (coinedToday(a) + n > top.n)', 'if (top.young && coinedToday(a) + n > top.n)'],
     ['a purchase lifts the ceiling', 'node/pearl.mjs', "new Set(['work', 'own', 'savings', 'check'])", "new Set(['work', 'own', 'savings', 'check', 'buy'])"],
     ['what was set aside is taken twice', 'node/pearl.mjs', 'a.holds = a.holds.filter((x) => x !== h);\n        const e', 'const e'],

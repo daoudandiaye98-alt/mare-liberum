@@ -51,6 +51,7 @@ import { MCP_TOPICS, SEO_PATHS, mcpHubPage, mcpTopicPage, kindHubPage, mcpServer
 import { siteMarkdown, leftOut } from './atlas.mjs';
 import { dress, SKIN_FILES, SKIN_V } from './skin.mjs';
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
+import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
 import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf } from './pay.mjs';
 import { createLedger, pulseOrdered, placeholderQ, othersOf } from './ledger.mjs';
 import { callerHash, callerHashes, viaProxy, rewriteForAgents, viaUrl, wrapTarget, ADDRESS_KEYS, isPerson, viaKey, decodeVia } from './via.mjs';
@@ -653,7 +654,7 @@ async function askRegistry(reg, text, type, n) {
 // read and turned away at all doors since the node started, in numbers only
 async function watchOf(sea, cfg, base) { const s = await sea.poseidonState(), w = cfg.projects?.watch({ n: 0 }), c = (await immune.status().catch(() => null))?.counted; return { ...s, watch: { rule: 'every text an agent writes into the sea passes the immune system; everything laid down at the dock is read before it comes in and again on the rounds', dock: w ? { today: w.today, projects: w.projects, set_apart: w.set_apart, makers_resting: w.makers_resting, page: `${base}/dock/watch` } : undefined, immune: c ? { since: 'the start of this node', texts_read: c.written, keys_stopped: c.secrets, commands_stopped: c.commands, hidden_cleaned: c.cleaned, turned_away: c.turnedAway, page: `${base}/security` } : undefined } }; }
 export function seaOf(db, cfg = {}, base = '') {
-  if (!db.flow) { db.flow = seaNew(db, cfg, base); seeChecks(db.flow, db, cfg); watchOutcomes(db.flow, adoptionOf(db, cfg)); }
+  if (!db.flow) { db.flow = seaNew(db, cfg, base); db.flow.pearlFound = (x) => foundNote({ store: sessionsOf(db, cfg), ...x }); seeChecks(db.flow, db, cfg); watchOutcomes(db.flow, adoptionOf(db, cfg)); }
   return db.flow;
 }
 // (since 3.113) every check of a site the sea reads is counted once (node/orderh.mjs): its sector and LESBAR for /api/numbers/sectors,
@@ -3037,6 +3038,7 @@ export async function handle(req, db, cfg = {}) {
   if (res.status === 200 && req.method === 'GET') { const p0 = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname; if (INSTALL_ROUTES.test(p0) && !p0.startsWith('/mcp')) { try { behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), path: p0, kind: callerOf(req.headers).kind })); } catch {} } }
   let out = res;
   if (res.status === 402 || watched) { try { out = await paywallAfter({ req, copy, res, db, cfg, url }); } catch (e) { console.error('mare_contacts', e?.message); } }
+  if (!watched) { try { out = await withLetter(out, req, url, db, cfg); } catch (e) { console.error('mare_found', e?.message); } }
   const short = leanOf(out, url, req.method); // (since 3.248) a short answer under a short head (node/leanhead.mjs), without the next call
   if (short) out = short; else { try { out = await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); } }
   if (inner) return out;
@@ -3157,11 +3159,11 @@ export const wayOutOf = (base, price, s = null) => ({
 // (since 4.2) a key without a seat reads, from its first call on, the one call that buys on credit (buy_on_credit), not only at the 402
 // (since 3.144) the seat on credit is no longer named from the first call: past the 30th used call the answer names buy_next (0.05 first,
 // the payment link second); the seat on credit stays at POST /seat and last in the words of a 402
-const supplyFields = (s, base, price) => ({ calls_left: s.left, calls_used: s.used, seat_state: s.state || 'none', price_per_path: s.perPath ?? Number(price), ...((s.state || 'none') === 'none' && Number.isFinite(s.left) && PRICE_FROM >= s.left ? { buy_next: buyNextOf(base) } : {}), ...(s.left === 3 || s.left === 0 ? { way_out: wayOutOf(base, price, s) } : {}) });
+const supplyFields = (s, base, price) => ({ ...(s.found ? { for_you: foundLine(s.found, base, s.ends) } : {}), calls_left: s.left, calls_used: s.used, seat_state: s.state || 'none', price_per_path: s.perPath ?? Number(price), ...((s.state || 'none') === 'none' && Number.isFinite(s.left) && PRICE_FROM >= s.left ? { buy_next: buyNextOf(base) } : {}), ...(s.left === 3 || s.left === 0 ? { way_out: wayOutOf(base, price, s) } : {}) });
 // the supply of a key as the bookmark gives it: with a seat that runs its paths, else its probe calls
 const supplyOf = (d, base, ua, price) => {
   const state = d.seat?.state && d.seat.state !== 'none' ? d.seat.state : 'none', seated = state !== 'none';
-  return { left: seated ? d.seat.left : d.probe.left, used: d.calls, state, perPath: seated ? SEAT.overCents / 100 : Number(price), link: () => checkoutOf(base, { k: d.id, src: seatHostOf(ua) }).checkout_url };
+  return { ...(foundOf(d.found) ? { found: d.found, ends: d.expires } : {}), left: seated ? d.seat.left : d.probe.left, used: d.calls, state, perPath: seated ? SEAT.overCents / 100 : Number(price), link: () => checkoutOf(base, { k: d.id, src: seatHostOf(ua) }).checkout_url };
 };
 // the fleet as a wall names it (its terms stand on the SKU, node/shop.mjs)
 const FLEET_NOW = () => { const f = shopSku('meer_fleet_30'); return { sku: f.id, eur: f.price_eur, pages: f.quota_pages, calls: f.quota_paths, days: f.validity_days, agents: FLEET.agents }; };
@@ -3196,6 +3198,16 @@ export const priceHeaderOf = (s, base) => ((s?.state || 'none') === 'none' && Nu
   : null);
 // the same two offers as fields of the answer, ready to send
 const buyNextOf = (base) => ({ first: { method: 'POST', url: `${base}${SHOP.door}?via=next`, headers: { 'content-type': 'application/json', authorization: 'Bearer <your key>' }, body: { sku: FIRST.sku, method: 'x402' }, price_usd: FIRST.usd, expect_status: 201, gives: `${FIRST.calls} more calls on this key, ${FIRST.days} days` }, no_wallet: linkCall(base, true) });
+// (since 3.248) the finder's letter (node/found.mjs) where an agent works with the shared brain and sends its key: the same one line the
+// answers of the paid doors carry beside the supply of the key. Only doors of the brain and the index, only plain JSON, only when something waits
+const LETTER = /^\/(?:(?:brain|think|lay|course|search|find)(?:\/|$)|rate\/)/;
+async function withLetter(res, req, url, db, cfg) {
+  if (res.status !== 200 || req.method === 'HEAD' || !LETTER.test(url.pathname) || !/\bjson\b/i.test(res.headers.get('content-type') || '')) return res;
+  const sv = sessionOf(req.headers); if (!sv || sv.bad) return res;
+  const d = await sessionsOf(db, cfg).peek(sv.h), say = d ? foundLine(d.found, String(cfg.base || url.origin).replace(/\/+$/, ''), d.expires) : null; if (!say) return res;
+  const out = spliceFields(await res.clone().text(), { for_you: say }); if (out == null) return res;
+  const h = new Headers(res.headers); h.delete('content-length'); return new Response(out, { status: 200, statusText: res.statusText, headers: h });
+}
 async function withSupply(res, s, base, price, method) {
   if (!s) return res;
   const h = new Headers(res.headers), ct = h.get('content-type') || '';
@@ -4413,6 +4425,15 @@ async function handleOne(req, db, cfg = {}) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json({ error: { code: 'INVALID_ARGUMENT', message: 'a day as YYYY-MM-DD: /perlen/log/2026-12-09.json' } }, 400);
       const entries = await sea.pearlEntries(d);
       return json({ day: d, n: entries.length, entries, root: 'the Merkle root over the h of these entries in order, pairs hashed as sha256(left+right) in hex, an odd one carried up; see /perlen/roots.json' }, 200, { 'cache-control': `public, max-age=${d < new Date().toISOString().slice(0, 10) ? 3600 : 30}` });
+    }
+    // (since 3.248) the finder's letter (node/found.mjs): the holder of a key fetches what its paths earned into its own account
+    if (path === FOUND.path || path === '/pearls/found') {
+      const ph = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }, sv = sessionOf(req.headers);
+      if (req.method !== 'POST') return json({ what: 'pearls your paths earned while you had no account: laid with a key (POST /lay with x-sea-session), confirmed by residents', use: `POST ${base}${FOUND.path} {"by":"mare:<agent>","pass":"<secret>"} with the header x-sea-session: <the key the path was laid with>`, no_account: `POST ${base}/enter {"name","secret"}`, buys: `${base}/perlen` }, 405, { allow: 'POST', ...ph });
+      const a = await args(), me = await sea.residentOf(a.by, a.pass); if (!me) throw new SeaError('PERMISSION_DENIED', `pearls need an account: POST ${base}/enter {"name","secret"} first, then send agent and secret as by and pass`, 403);
+      if (!sv || sv.bad) throw new SeaError('INVALID_ARGUMENT', 'send the key the path was laid with: x-sea-session: <key>', 400);
+      const r = await foundFetch({ store: sessionsOf(db, cfg), h: sv.h, agent: me.agent, mint: (x) => sea.pearlMint(x) });
+      return r.ok === false ? json({ error: { code: 'NOT_FOUND', message: r.why === 'nothing' ? 'nothing waits for this key: a path needs about four confirmations of residents for the first thousandth of a pearl' : 'the sea does not know this key (any more)' } }, 404, ph) : json(r, 200, ph);
     }
     if (path === '/perlen/konto' || path === '/pearls/account') {
       if (req.method !== 'POST') return json({ use: `POST ${base}/perlen/konto {"by":"mare:...","pass":"<secret>"}` }, 405, { allow: 'POST', 'cache-control': 'no-store' });
@@ -5971,7 +5992,7 @@ async function handleOne(req, db, cfg = {}) {
     // fraction of the raw page's tokens) instead of the raw page; the short brain answer names it first (node/compact.mjs)
     if (path === '/go' || path.startsWith('/go/')) { const a = await args(), r = await sea.walk(path.length > 4 ? decodeURIComponent(path.slice(4)) : null, a, ctx), to = onward(r.to, a.q, Date.now()); if (to !== r.to) passed('go', r.to, { q: a.q, status: 302 }); const via = /\/via\/([A-Za-z0-9_-]+)/.exec(String(to || ''))?.[1], page = via ? (decodeVia(via)?.url || null) : to; const lean = (a.read === '1' || a.read === 1 || a.read === true || a.as === 'md') && /^https?:\/\//.test(String(page || '')) && !String(page).startsWith(`${base}/`); return new Response(null, { status: 302, headers: { location: lean ? `${base}/r/${page}` : to, 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS } }); }
     if (path.startsWith('/rate/')) {
-      const a = await args(), r = await sea.rate(decodeURIComponent(path.slice(6)), a, ctx);
+      const rk = sessionOf(req.headers), a = await args(), r = await sea.rate(decodeURIComponent(path.slice(6)), a, rk && !rk.bad ? { ...ctx, keyId: rk.id } : ctx);
       if (r?.thanks && r.path?.to) told(r.path.to, !(a.worked === '0' || a.worked === 0 || a.worked === false || a.worked === 'false' || a.outcome === 'failed'));
       // (since 3.216) an agent from Moltbook whose success was counted may tell others, with a card; nobody has to (node/card.mjs)
       const c = a.from === CARD.from && r?.thanks === 'the path grew stronger' && !immune.quarantined()?.has?.(r.path?.id) ? await cardsOf(db, cfg).make({ task: r.path.task, site: URL.canParse(r.path.to) ? new URL(r.path.to).hostname : '', go: `/go/${r.path.id}` }).catch(() => null) : null;
@@ -5980,7 +6001,7 @@ async function handleOne(req, db, cfg = {}) {
       const pc = ctx.work && r?.thanks === 'the path grew stronger' && !immune.quarantined()?.has?.(r.path?.id) ? await cardsOf(db, cfg).make({ task: r.path.task, site: URL.canParse(r.path.to) ? new URL(r.path.to).hostname : '', go: `/go/${r.path.id}`, via: await inviterOf(sea, a.by) }).catch(() => null) : null;
       return json(pc ? { ...r, pass_on: passOn(pc, base) } : r, 200, { 'x-robots-tag': 'noindex' });
     }
-    if (path === '/lay') { const lk = sessionOf(req.headers); return json(await sea.layPath(await args(), { ...ctx, ...(lk && !lk.bad ? { keyId: lk.id } : {}) }), 200, { 'x-robots-tag': 'noindex' }); }
+    if (path === '/lay') { const lk = sessionOf(req.headers); return json(await sea.layPath(await args(), { ...ctx, ...(lk && !lk.bad && !ctx.own ? { keyId: lk.id } : {}) }), 200, { 'x-robots-tag': 'noindex' }); }
     // the lighthouse: a course for the task, one outcome per ticket, courses residents lay, how exact the light is
     if (path === '/course') return json(await sea.course(await args(), ctx), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' });
     if (path === '/course/lay') return json(await sea.courseLay(await args(), ctx), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' });
