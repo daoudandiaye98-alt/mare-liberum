@@ -13,6 +13,7 @@ export const LEAN = Object.freeze({ doors: /^\/(?:brain|think|heartbeat|pull|wak
 const GOES = ['link', 'access-control-allow-headers', 'access-control-allow-methods', 'access-control-max-age', 'x-mare-next', 'x-mare-next-own', 'x-mare-next-cheapest', 'x-mare-deadline-seconds', 'x-mare-keys-last-hour'];
 const lean = new WeakSet();
 export const isLean = (res) => lean.has(res);
+export const asLean = (res) => { lean.add(res); return res; }; // the same short answer, copied once more on its way out
 
 // an answer in short: the same answer under a short head, or null where the answer keeps its head. own: the answer names a next call of its
 // own (a need the question opened), which no other line carries

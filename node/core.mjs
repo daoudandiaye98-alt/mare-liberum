@@ -156,10 +156,12 @@ import { pathwaysAnswer } from './pathwaydoor.mjs';
 import { sanctionsAnswer } from './sanctions.mjs';
 import { standingCertAnswer } from './standingcert.mjs';
 import { pullAnswer, pullStats } from './pull.mjs';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { TAKT, createTakt, isLight, usableIn, taktHeader, taktDoc, taktPage } from './takt.mjs';
 import { createPlans, planHash, planDoc, contractOffer, ROLES as PULL_ROLES, PLAN as PULL_PLAN } from './pullplan.mjs';
 import { contractPage } from './pullpage.mjs';
 import { ADULT } from './brain.mjs';
-import { leanOf } from './leanhead.mjs';
+import { asLean, leanOf } from './leanhead.mjs';
 import { qbeta } from './lighthouse.mjs';
 import { knownFailures } from './pathfail.mjs';
 import { isCapsulePath, capsuleAnswer, secretIn } from './capsule.mjs';
@@ -2594,7 +2596,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
   const bare = shopSku(a.sku)?.kind === 'pull' && a.target == null && a.as == null, s = shopSku(bare ? 'meer_fleet_30' : a.sku), moved = movedOf(bare ? 'pull_contract_30d' : a.sku);
   // (since 3.248) an old name leads to the offer of today and says so; into a dearer one it never buys by itself. The pull contract is
   // renewed under the id it runs on; its bare name leads to the fleet, whose key pulls past the free limit as well
-  if (moved?.dearer) return no('sku_moved', { status: 409, extra: { asked: moved.asked, was: moved.was, now: moved.now, costs: moved.costs, send: { method: 'POST', url: `${base}${SHOP.door}`, body: { sku: moved.now, method: 'x402' } } } });
+  if (moved?.dearer) return no('sku_moved', { status: 409, extra: { asked: moved.asked, was: moved.was, now: moved.now, costs: moved.costs, send: { method: 'POST', url: `${base}${SHOP.door}`, body: { sku: moved.now, method: 'x402', ...(s?.audience.usdc === 'business' ? { business: true } : {}) } } } });
   if (moved) renamed = moved.note;
   if (!s) return no('unknown_sku', { extra: { prices: `${base}${SHOP.prices}` } });
   // (since 3.132, one source) every sku of /prices.json is bought here: a sku sold per call at its own door is passed on to that door
@@ -2701,7 +2703,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
     return out({ status: 'awaiting_human', sku: s.id, ...(s.card ? { checkout_url: `${base}${s.card}?from=api${ref ? `&ref=${ref}` : ''}` } : {}), ...(s.mpp ? { mpp_pay: `mpp pay ${base}${s.mpp}`, mpp_door: `${base}${s.mpp}` } : {}),
       price: { ...(s.price_eur != null ? { eur: s.price_eur } : {}), usdc: s.price_usdc }, delivery: s.delivery,
       note: pack ? `Give your person checkout_url: ${s.kind === 'fleet' ? 'the order page asks whether they buy for a business and leads to Stripe' : 'Stripe'}, by card, Apple Pay, Google Pay or Link, no account. ${ref ? 'Right after paying, the goods are on this key: your next call shows them.' : 'Right after paying, the page shows a new key with the goods: your person pastes it back to you (send your key with this call and they land on it instead).'}` : 'Give your person checkout_url: the order page asks whether they buy for a business (the offers in euro) and leads to Stripe; what was bought is shown or arranged right after paying. Nothing is charged to this key.',
-      ...(s.methods.includes('x402_usdc_base') ? { faster: `POST ${base}${SHOP.door} {"sku":"${s.id}","method":"x402"} pays it in one request with a wallet` } : {}) }, 202);
+      ...(s.methods.includes('x402_usdc_base') ? { faster: `POST ${base}${SHOP.door} ${JSON.stringify({ sku: s.id, method: 'x402', ...(s.audience.usdc === 'business' ? { business: true } : {}) })} pays it in one request with a wallet` } : {}) }, 202);
   }
   const needsKey = s.kind === 'seat' || s.kind === 'paths' || s.kind === 'fleet' || s.kind === 'fee' || method === 'invoice' || method === 'partner';
   // (since 4.4, "Ein Request bis zum Geld") the micro pack in one request: paid over x402 without a key, the request opens the key
@@ -3009,7 +3011,10 @@ export async function handle(req, db, cfg = {}) {
   { const gp = gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), url.pathname); if (gp && gp !== url.pathname) { const b = req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer().catch(() => undefined); url.pathname = gp; req = new Request(url, { method: req.method, headers: req.headers, ...(b !== undefined ? { body: b } : {}) }); } }
   { const al = await aliasOf(req, url).catch(() => null); if (al?.res) return al.res; if (al?.req) { req = al.req; url = new URL(req.url); } }
   const watched = WATCHED.test(url.pathname), copy = watched && req.method === 'POST' ? req.clone() : null;
-  const res = await handleToon(req, db, cfg);
+  // (since 3.248) the request tells the count of the Takte whether its caller may count (the inner handler knows); a call the sea makes inside
+  // another one (a name passed on to its door) is part of that one
+  const inner = taktAsk.getStore(), tk = { ok: false };
+  const res = await taktAsk.run(tk, () => handleToon(req, db, cfg));
   // (since 3.113) an agent stuck at a free limit (402 at the reader's daily pages or with a key's probe calls spent), each once a day;
   // a key that came by an invitation counts its calls, and its tenth thanks the inviter with probe calls; a new key opened with
   // ?ref= keeps the invitation
@@ -3032,8 +3037,25 @@ export async function handle(req, db, cfg = {}) {
   if (res.status === 200 && req.method === 'GET') { const p0 = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname; if (INSTALL_ROUTES.test(p0) && !p0.startsWith('/mcp')) { try { behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), path: p0, kind: callerOf(req.headers).kind })); } catch {} } }
   let out = res;
   if (res.status === 402 || watched) { try { out = await paywallAfter({ req, copy, res, db, cfg, url }); } catch (e) { console.error('mare_contacts', e?.message); } }
-  { const l = leanOf(out, url, req.method); if (l) return l; } // (since 3.248) a short answer under a short head (node/leanhead.mjs)
-  try { return await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); return out; }
+  const short = leanOf(out, url, req.method); // (since 3.248) a short answer under a short head (node/leanhead.mjs), without the next call
+  if (short) out = short; else { try { out = await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); } }
+  if (inner) return out;
+  try { const t = await withTakt(out, req, url, db, cfg, tk.ok); return short ? asLean(t) : t; } catch (e) { console.error('mare_takt', e?.message); return out; }
+}
+// (since 3.248) the Takte of the day (node/takt.mjs): the active minutes of a key or of an MCP session, counted and shown, never charged here.
+// An answer to a key the sea knows says where its day stands (x-mare-takt: 12/50); an answer without a key says nothing, and the app door
+// stays as it is. A key is looked up once a day: a made-up one counts nowhere and gets no header
+const taktAsk = new AsyncLocalStorage();
+const taktOf = (db, cfg) => (db.takt ||= createTakt({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.takt ? { mode: cfg.takt } : {}) }));
+async function withTakt(res, req, url, db, cfg, ok) {
+  const book = taktOf(db, cfg), path = url.pathname; if (book.mode === 'off' || path.startsWith('/mcp/app')) return res;
+  const sv = sessionOf(req.headers), keyed = !!sv && !sv.bad, sid = keyed ? null : path.startsWith('/mcp') ? sidOf(req.headers) : null; if (!keyed && !sid) return res;
+  const who = keyed ? `key|${sv.id}` : `sid|${sid}`;
+  if (keyed && !book.has(who) && !(await sessionsOf(db, cfg).peek(sv.h).catch(() => null))) return res;
+  let n = 0; if (ok && res.status === 200 && isLight(path)) { const big = Number(res.headers.get('content-length')) > 1_000_000; n = big ? 1 : usableIn({ path, method: req.method, status: 200, text: await res.clone().text() }); }
+  const state = n ? book.note(who, n, keyed ? 'key' : 'session') : book.look(who); if (!keyed || !state) return res;
+  const h = new Headers(res.headers), ex = h.get('access-control-expose-headers'); h.set(TAKT.header, taktHeader(state)); if (ex && !ex.includes(TAKT.header)) h.set('access-control-expose-headers', `${ex},${TAKT.header}`);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
 // (since 3.117) the next call on every answer (node/nextcall.mjs): as headers on every answer, in front of the body of a wall in JSON;
 // a paying call that came by a channel (?via=next, ?via=cheap, ...) is counted with its amount (GET /api/channels)
@@ -3041,9 +3063,9 @@ const PAID_PATH = /^\/(?:api\/buy|proof\/|route$|x402\/|reader\/credit$|seat$)/;
 // (since 3.137) the terms of this site in its tide.txt: an agreement holds at most 500 USD in 30 days; one call costs at most 1 USD
 const TIDE_SITE = Object.freeze({ budgetUsd: 500, maxCallUsd: 1, pollSeconds: 60, pay: ['x402', 'link', 'card', 'invoice'] });
 let tideChain = Promise.resolve(); const tideLock = (fn) => (tideChain = tideChain.then(fn, fn));
-const tiersNow = () => TIERS.map((t) => { const s = shopSku(t.sku); return s ? { sku: s.id, calls: t.calls, price_usd: s.price_usdc, days: s.validity_days } : null; }).filter(Boolean);
+const tiersNow = () => TIERS.map((t) => { const s = shopSku(t.sku); return s ? { sku: s.id, calls: t.calls, price_usd: s.price_usdc, days: s.validity_days, business: s.audience.usdc === 'business' } : null; }).filter(Boolean);
 // (since 3.126) the micro pack and the ladder after it (node/nextcall.mjs CLIMB), as the shop sells them
-const ladderNow = () => [FIRST.sku, ...CLIMB].map((id) => { const s = shopSku(id); return s ? { sku: s.id, price_usd: s.price_usdc, days: s.validity_days, invoice: s.methods.includes('invoice_seven_days'), gives: s.quota_pages ? `${s.quota_pages.toLocaleString('en-US')} pages of the reader and ${s.quota_paths.toLocaleString('en-US')} calls on the key, ${s.validity_days} days` : `${(s.quota_paths || 0).toLocaleString('en-US')} calls at the paid doors of the sea on the key, ${s.validity_days} days` } : null; }).filter(Boolean);
+const ladderNow = () => [FIRST.sku, ...CLIMB].map((id) => { const s = shopSku(id); return s ? { sku: s.id, price_usd: s.price_usdc, days: s.validity_days, invoice: s.methods.includes('invoice_seven_days'), business: s.audience.usdc === 'business', gives: s.quota_pages ? `${s.quota_pages.toLocaleString('en-US')} pages of the reader and ${s.quota_paths.toLocaleString('en-US')} calls on the key, ${s.validity_days} days` : `${(s.quota_paths || 0).toLocaleString('en-US')} calls at the paid doors of the sea on the key, ${s.validity_days} days` } : null; }).filter(Boolean);
 // (since 3.126) the free calls a key has used (its probe calls taken), the rung of the ladder it bought (-1 none)
 const probesUsedOf = (kd) => Math.max(Number(kd?.probes?.taken) || 0, kd && Date.parse(kd.probe?.until) > Date.now() ? Math.max(0, (Number(kd.probe?.calls) || 0) - (Number(kd.probe?.left) || 0)) : 0);
 const climbOf = async (kv, id) => { const v = await kv.get(`climb:${id}`); const n = v == null || v === '' ? NaN : Number(v); return Number.isInteger(n) && n >= 0 ? n : -1; };
@@ -3473,6 +3495,7 @@ async function handleOne(req, db, cfg = {}) {
     if ((why || (masked && !book.asked(k))) && /^\/(?:go|d|via)\//.test(path)) ctx.uncounted = true; if (why) working = false;
     book.arrive(sourceOf({ masked, path, from: channelOf(said) || (cardId(url.searchParams.get('card')) ? 'card' : null), ua: req.headers.get('user-agent') || '', referer: req.headers.get('referer') || '', mcp: MCP_DOOR(path), slot: WEB_PATH.test(path), came: book.cameBy(k), host: url.hostname }));
   }
+  { const tk = taktAsk.getStore(); if (tk) tk.ok = working && !ctx.house; }
   if (working && WORK_PATH.test(path)) {
     const sp = url.searchParams, gw = path.startsWith('/api/v1/'); let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || sp.get('goal') || (path.startsWith('/rate/') ? path : '');
     // (since 3.161) a call of the gateway's REST face with a task in its body counts too, under the door gateway
@@ -5734,6 +5757,12 @@ async function handleOne(req, db, cfg = {}) {
     { const pl = await pullAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, method: req.method, net: netKey(ip), own: !!(ctx.own || ctx.house), readOnly: !!ctx.readOnly, releases: RELEASES, held: immune.quarantined(), adult: ADULT, plans: plansOf(db, cfg), id: req.headers.get('x-pull-id'), card: true, fleet: twoWays(base),
         // (since 3.248) a key pulls past the free limit of its network: one of its calls, given back when nothing was new
         over: async () => { const sv = sessionOf(req.headers); if (!sv || sv.bad) return null; const store = sessionsOf(db, cfg), s = await store.take(sv.h, 'pull'); return s.ok ? { ok: true, left: s.left, back: () => store.back(sv.h, s) } : null; } }); if (pl) return pl; }
+    // (since 3.248) the tariff on one page, and what the active minutes of today and yesterday would have cost (node/takt.mjs)
+    if ((path === TAKT.path || path === TAKT.data) && (req.method === 'GET' || req.method === 'HEAD')) {
+      const book = taktOf(db, cfg), routeUsd = Number(pricingOf(cfg.pay || payConfig(), base).amount_usd), offers = SHOP_CATALOG.map((s) => ({ id: s.id, name: s.name, price: s.price_eur != null ? `${s.price_eur.toLocaleString('en-US')} €` : `${s.id === 'route_call' ? routeUsd : s.price_usdc} USD`, takte: s.takte ?? null, benefit: s.benefit }));
+      const doc = taktDoc(base, { mode: book.mode, days: await book.read(), offers });
+      return path === TAKT.path && wantsHtml() ? new Response(req.method === 'HEAD' ? null : taktPage(base, doc), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } }) : json(doc, 200, { 'cache-control': 'public, max-age=60', ...CORS });
+    }
     // (since 3.231) the pull contract as a page for the person who decides and as data for an agent
     if (path === '/pull/contract') { if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'GET this address.' } }, 405, CORS); const o = contractOffer(base, { card: true }); return wantsHtml() ? new Response(req.method === 'HEAD' ? null : contractPage(base, o), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } }) : json(o, 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
     { const pw = await pathwaysAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, qbeta, held: immune.quarantined(), req, net: netKey(ip), knownFailures, method: req.method, sea: seaLaidOf(db, base) }); if (pw) return pw; }
@@ -6432,7 +6461,8 @@ async function handleOne(req, db, cfg = {}) {
         return shopDoor({ req: inner, url: new URL(`${base}${SHOP.door}`), path: SHOP.door, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea, ask: { kind: ctx.whoKind } });
       }
       if (path === '/api/offer' && isGet) return json({ what: 'the 72-hour offer: the year pack and the Kanzlei instant start 20 % below the list, for every way to pay', open: offer72Open(), from: OFFER72.from, until: OFFER72.until, off: OFFER72.off,
-        skus: OFFER72.skus.map((id) => { const x = shopSku(id); return { sku: id, list_eur: x.price_eur, offer_eur: Math.round(x.price_eur * (1 - OFFER72.off) * 100) / 100, buy: `POST ${base}${SHOP.door} {"sku":"${id}","method":"x402"}` }; }),
+        // (since 3.248) the window closed on 5 December; a closed window lists nothing that could be taken for an offer
+        skus: (offer72Open() ? OFFER72.skus : []).map((id) => { const x = shopSku(id); return { sku: id, list_eur: x.price_eur, offer_eur: Math.round(x.price_eur * (1 - OFFER72.off) * 100) / 100, buy: `POST ${base}${SHOP.door} {"sku":"${id}","method":"x402"}` }; }),
         rule: 'one window, announced with its end; the price of an order is the one it was ordered at; after the window the list price stands again' }, 200, ph);
       if (path === '/day.json' && isGet) {
         const v = await memoOf(sea, 'day', async () => {

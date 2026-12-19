@@ -87,6 +87,7 @@
     "proof:lighthouse": "node tools/lighthouse-proof.mjs",
     "proof:gauge": "node tools/gauge-proof.mjs",
     "proof:via": "node tools/via-proof.mjs",
+    "proof:takt": "node tools/takt-proof.mjs",
     "proof:till": "node tools/till-proof.mjs",
     "proof:tillday": "node tools/tillday-proof.mjs",
     "proof:storerisk": "node tools/storerisk-proof.mjs",
