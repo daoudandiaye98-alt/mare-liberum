@@ -1140,7 +1140,9 @@ await proof('every other public answer as on origin/main (the pages, the data, /
     const tools = (r) => JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)).result.tools;
     const bare = (v) => (Array.isArray(v) ? v.map(bare) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'description' && k !== 'title').map(([k, x]) => [k, bare(x)])) : v);
     assert.ok(tools(ma).some((x) => x.name === 'seat'), '/mcp tools/list: seat');
-    assert.deepEqual(bare(tools(ma).filter((x) => x.name !== 'seat')), bare(tools(tb)), '/mcp tools/list: names, schemas and annotations');
+    // (since 3.249) think takes two arguments more, keep and card (node/later.mjs, proven by tools/later-proof.mjs): set apart
+    const sans = (x) => { if (x.name !== 'think') return x; const { keep, card, ...properties } = x.inputSchema.properties; return { ...x, inputSchema: { ...x.inputSchema, properties } }; };
+    assert.deepEqual(bare(tools(ma).filter((x) => x.name !== 'seat').map(sans)), bare(tools(tb)), '/mcp tools/list: names, schemas and annotations');
   }
   // (and the fix kit of 3.152.0, proven by tools/fixkit-proof.mjs, and the returning callers of 3.195, proven by tools/returning-proof.mjs:
   // the German notice gives the latter a paragraph (6) of their own, which moves the next one on by one; the English one has none yet)
