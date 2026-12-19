@@ -54,7 +54,7 @@ import { callerHash, callerHashes, viaProxy, rewriteForAgents, viaUrl, wrapTarge
 import { buyWallKey, buyWallDay, buyWallTtl } from './buywall.mjs';
 import { commissionFor, viaCommissionFor, commissionOn, withCommission, dealWithCommission, COMMISSION_RULE, COMMISSION_MARK } from './commission.mjs';
 import { paidRoute } from './paid.mjs';
-import { priceOf, pricingOf, priceLine, withPrice, USDC_BASE, SEAT, seatTerms, BUY_LINE, CREDIT as SEAT_CREDIT, creditLine, PATH_PACKS, pathPackOf, HOUSE_WALLET as HOUSE_WALLET_OF_PRICING } from './pricing.mjs';
+import { priceOf, pricingOf, priceLine, withPrice, twoWays, USDC_BASE, SEAT, seatTerms, BUY_LINE, CREDIT as SEAT_CREDIT, creditLine, PATH_PACKS, pathPackOf, HOUSE_WALLET as HOUSE_WALLET_OF_PRICING } from './pricing.mjs';
 import { createInstalls, installLines, INSTALL_ROUTES } from './installs.mjs';
 import { HOSTS } from './hosts.mjs';
 import { checkoutOf, readSeatToken, hostAnswer, seatOffer, payPage, thanksPage, seatPaid, seatKeyOf, sessionMark, isCheckoutSession, hostOf as seatHostOf } from './seat.mjs';
@@ -102,7 +102,7 @@ import { developersPage, integrationPage, gatewayDashboard } from './gateway-pag
 import { createFair, withReceipt, fairSwitch, fairData, fairPage, receiptJson, receiptPage, FAIR, usd6 } from './fair.mjs';
 import { engineOn } from './engine.mjs';
 import { tokensOf as tokensFor } from './engine.mjs';
-import { pullIdOf, pullIdShown, CARD_PACKS, cardPackOf, cardPackPaid, linkOf, RESCUE, PROOF, nextBestOf, quotaLeftTypical, readerOffer, readerBuyLine, districtOf, promoOpen, KANZLEI_PROMO, PARTNER, partnerTerms, monetizationOf, ownerInviteOf, volumeTable } from './shop.mjs';
+import { pullIdOf, pullIdShown, CARD_PACKS, cardPackOf, cardPackPaid, linkOf, RESCUE, PROOF, nextBestOf, quotaLeftTypical, readerOffer, districtOf, promoOpen, KANZLEI_PROMO, PARTNER, partnerTerms, monetizationOf, ownerInviteOf, volumeTable } from './shop.mjs';
 import { installDoc, installText, installPage } from './install.mjs';
 import { START, startDoc, startText, startPage } from './start.mjs';
 import { DOCS, docsAnswer, createDocs } from './manual.mjs';
@@ -1404,7 +1404,7 @@ async function mcp(db, base, msg, ip, app = false, own = false, house = false, u
         // the shop links of a buying answer, on the open door only, never for a crawler (node/commission.mjs; off unless the operator set it)
         if (!app && !uncounted && (name === 'decide' || name === 'ask')) out = withCommission(out);
         return ok({ content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out, isError: false });
-      } catch (e) { return ok({ content: [{ type: 'text', text: `error: ${!app && e?.readLimit && e.limitLine ? `${e.limitLine} ${readerBuyLine(base)}${e.alsoLine ? ` ${e.alsoLine}` : ''}` : app && e?.readLimit ? APP_READ_LIMIT : e?.message || 'failed'}` }], isError: true }); }
+      } catch (e) { return ok({ content: [{ type: 'text', text: `error: ${!app && e?.readLimit && e.limitLine ? `${e.limitLine} ${twoWays(base)}` : app && e?.readLimit ? APP_READ_LIMIT : e?.message || 'failed'}` }], isError: true }); }
     }
     default: return err(-32601, 'Method not found');
   }
@@ -1470,7 +1470,7 @@ async function mcpLean(db, base, msg, ip, own = false, house = false, uncounted 
         // the shop links of a buying answer, as on the open door (node/commission.mjs; off unless the operator set it)
         if (!uncounted && (tool === 'decide' || tool === 'ask')) out = withCommission(out);
         return result(out, tool);
-      } catch (e) { return fail(`error: ${e?.readLimit && e.limitLine ? `${e.limitLine} ${readerBuyLine(base)}${e.alsoLine ? ` ${e.alsoLine}` : ''}` : e?.message || 'failed'}`); }
+      } catch (e) { return fail(`error: ${e?.readLimit && e.limitLine ? `${e.limitLine} ${twoWays(base)}` : e?.message || 'failed'}`); }
     }
     default: return err(-32601, 'Method not found');
   }
@@ -3081,11 +3081,9 @@ export const noWalletOf = (base, path, topup = false, keyed = false, sku = null)
   // first calls are free, so the words say so too); with a key whose calls are spent, the one call that buys on credit. A
   // voluntary payment (fair share, toll) buys nothing, so its 402 keeps its own words
   const buys = topup || SESSION_PATH.test(path) || /^\/(?:deal|check|read|settle|v[12]\/scrape)$/.test(path) || path.startsWith('/r/') || path.startsWith('/reader/credit');
-  // (since 3.105) the reader past its free pages: the first pack first, in one request; (since 3.123) on invoice first, the wallet after it
-  // (since 3.144, "Kasse ohne Wallet") 50 pages for 0.05 USDC first, the payment link for a human second, the invoice last
-  if (!topup && (/^\/(?:read|v[12]\/scrape)$/.test(path) || path.startsWith('/r/'))) return keyed
-    ? `50 pages for 0.05 USDC in one request: POST ${base}/reader/credit (x402, USDC on Base). No wallet: POST ${base}${SHOP.door} {"sku":"reader_credit_10k","method":"card"} with header authorization: Bearer <key> answers with the checkout link for your human (10,000 pages by card, Apple Pay, Google Pay or Link). A business on invoice: the same with "method":"invoice","business":true (201 at once, ${SHOP.dueDays} days to pay)`
-    : `50 pages for 0.05 USDC in one request, no key needed: POST ${base}/reader/credit (x402, USDC on Base). No wallet: POST ${base}${SHOP.door} {"sku":"reader_credit_10k","method":"card"} answers with the checkout link for your human (10,000 pages by card, Apple Pay, Google Pay or Link). Free: curl -s ${base}/api/keys/new | jq -r .key reads ${SESSION.probe} more pages with this call again and header x-sea-session: <key>. A business on invoice: "method":"invoice","business":true with a key (201 at once, ${SHOP.dueDays} days to pay)`;
+  // (since 3.105) the reader past its free pages: the first pack first, in one request. (since 3.248) the two ways of node/pricing.mjs
+  // and, for a caller without a key, the key whose first calls are free
+  if (!topup && (/^\/(?:read|v[12]\/scrape)$/.test(path) || path.startsWith('/r/'))) return `${twoWays(base)}${keyed ? '' : `. Free: curl -s ${base}/api/keys/new | jq -r .key reads ${SESSION.probe} more pages with header x-sea-session: <key>`}`;
   if (buys && (keyed || topup)) return `this key buys on credit, no card, no wallet: POST ${base}/seat with header x-sea-session: <key>. a seat ${SEAT.cents / 100} USD, ${SEAT_CREDIT.dueDays} days to pay`;
   if (path.startsWith('/reader/credit')) return `no wallet: POST ${base}${SHOP.door} {"sku":"reader_credit_10k","method":"card"} answers with the checkout link for your human (10,000 pages by card, Apple Pay, Google Pay or Link). Free: curl -s ${base}/session?as=key | jq -r .key, then read with GET ${base}/x402/read?url=<page> and header x-sea-session: <key> (its first ${SESSION.probe} calls are free). A business on credit: POST ${base}/seat with the key (${SEAT_CREDIT.dueDays} days to pay)`;
   if (buys) return `${creditLine(base)} (a new key's first ${SESSION.probe} calls are free; then POST ${base}/seat with the key buys a seat on credit)`;
@@ -6589,7 +6587,7 @@ async function handleOne(req, db, cfg = {}) {
       // the reader's free limit (since 3.38): the same answer, one line and two headers more on how to buy reader credit
       const more = e.readLimit ? creditHint(base, e.readLimit === true ? null : e.readLimit) : null;
       // (since 3.105) the reader's limit reached through any other door is a 402 too (no longer 429), the first pack named first
-      if (more) { const offer = readerOffer(base); return fin(json({ error: { code: e.code, message: `${e.limitLine || e.message} ${readerBuyLine(base)} ${more.line}${e.alsoLine ? ` ${e.alsoLine}` : ''}` }, buy: offer }, 402, { ...more.headers, 'x-mare-buy': offer.get_x402, link: `<${offer.get_x402}>; rel="payment", ${more.headers.link.replace('rel="payment"', 'rel="describedby"')}`, 'access-control-expose-headers': `${CORS['access-control-expose-headers']},x-sea-credit-buy,x-mare-buy` })); }
+      if (more) { const offer = readerOffer(base); return fin(json({ error: { code: e.code, message: limitSaid(e, more) }, buy: offer }, 402, { ...more.headers, 'x-mare-buy': offer.get_x402, link: `<${offer.get_x402}>; rel="payment", ${more.headers.link.replace('rel="payment"', 'rel="describedby"')}`, 'access-control-expose-headers': `${CORS['access-control-expose-headers']},x-sea-credit-buy,x-mare-buy` })); }
       return fin(json({ error: { code: e.code, message: e.message } }, e.status));
     }
     const m = String(e?.message || 'failed');

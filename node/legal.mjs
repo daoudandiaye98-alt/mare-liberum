@@ -676,6 +676,8 @@ export function privacyPage(base) {
 // the offers in euro by the name of their door (/c/<service>, node/attention.mjs): what the Preisverzeichnis states, and
 // what the order page in front of the payment link names (gatePage)
 const EURO = {
+  // (since 3.248) the main offer stands first
+  fleet: { name: 'Flotte: bis zu 100 Agenten auf einem Schlüssel', page: '/pricing#rescue', label: '/pricing', price: '49 € einmalig für 30 Tage, oder 490 € einmalig für ein Jahr', term: 'keine Verlängerung, keine Kündigungsfrist', delivery: 'sofort: Leserseiten und die bezahlten Türen auf dem Schlüssel' },
   teams: { name: 'Team-Hafen für Coding-Agenten', page: '/teams', price: '49 € im Monat je Team', term: 'erster Monat frei; monatlich kündbar', delivery: 'Raum von Hand freigeschaltet, in der Regel am selben Werktag' },
   agency: { name: 'Team-Hafen für Agenturen, Pilot', page: '/de/agenturen', price: '79 € im Monat je Team', term: 'erster Monat frei; monatlich kündbar', delivery: 'gemeinsame Einrichtung des ersten Hafens; Raum in der Regel am selben Werktag' },
   law: { name: 'Kanzlei-Hafen', page: '/de/kanzleien', price: '750 € Einrichtung einmalig + 990 € Jahresbegleitung je Standort und Jahr', term: 'jährlich kündbar', delivery: 'Termin zur Einrichtung binnen eines Werktags; Hilfe per E-Mail binnen eines Werktags' },

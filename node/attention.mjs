@@ -74,6 +74,8 @@ export function providerHost(e) {
 // target comes from this table alone, never from the request: the payment links of node/offers.mjs and node/seo.mjs and
 // the sea's own pages. Whatever a table says is held to the same two shapes once more before anyone is sent there.
 export const CTA = {
+  // (since 3.248) the main offer, first in the list as on both price pages
+  fleet: { name: 'Fleet (Flotte): up to 100 agents on one key', price: '49 € for 30 days, or 490 € for a year', to: () => '/pricing#rescue' },
   owner: { name: 'Owner check', price: '19 €, once', to: (ref) => payUrl('verified', ref) },
   report: { name: 'AI-visibility report (full report with fixes)', price: '29 €, once', to: (ref) => payUrl('report', ref) },
   teams: { name: 'Team harbour for coding agents', price: '49 € a month, first month free', to: () => OFFER.teams },

@@ -186,16 +186,17 @@ await proof('past the 100 free pages every reader door answers 402 that names re
   for (const [path, opts] of [[`/r/https://p.${W}/pier?l=a`, {}], [`/read?url=${encodeURIComponent(`https://p.${W}/pier?l=b`)}`, {}], ['/api/r', { method: 'POST', body: { url: `https://p.${W}/pier?l=c` } }], ['/v1/scrape', { method: 'POST', body: { url: `https://p.${W}/pier?l=d` } }]]) {
     const r = await call(path, { ip, ...opts }); assert.equal(r.status, 402, `${path}: ${r.text.slice(0, 120)}`);
     const words = typeof r.j.error === 'string' ? r.j.error : r.j.error.message;
-    assert.ok(words.startsWith(`50 pages for 0.05 USDC in one request, no key needed: POST ${BASE}/reader/credit (x402, USDC on Base). No wallet: POST ${BASE}/api/buy {"sku":"reader_credit_10k","method":"card"}`), `${path}: ${words.slice(0, 160)}`);
-    assert.ok(words.indexOf('"method":"card"') < words.indexOf('"method":"invoice"'), `${path}: (3.144) the checkout link before the invoice`);
+    // (since 3.248) two ways and no third: the small credit and the fleet, both our own
+    assert.ok(words.includes(`Two ways on: 1,000 more pages or calls for 0.99 USD, POST ${BASE}/api/buy {"sku":"micro_pack_1000","method":"x402"}`) && words.includes(`49 EUR a month for a business and up to 100 agents on one key: ${BASE}/pricing#fleet`), `${path}: ${words.slice(0, 300)}`);
+    assert.ok(!/angel/i.test(words) && !/reader_credit|invoice|\?pack=/.test(words), `${path}: no third way`);
     assert.equal(r.j.buy.sku, 'reader_credit_10k'); assert.equal(r.j.buy.price_usdc, 10); assert.equal(r.h['x-mare-buy'], `${BASE}/api/buy?sku=reader_credit_10k`);
     assert.ok(r.h.link.startsWith(`<${BASE}/api/buy?sku=reader_credit_10k>; rel="payment"`), r.h.link); assert.equal(r.j.next_step.buy.steps[0].url, `${BASE}/reader/credit`); const bs = r.j.next_step.buy.invoice.steps.find((x) => x.body); assert.equal(bs.body.sku, 'reader_credit_10k'); assert.equal(bs.body.method, 'invoice'); assert.equal(r.j.next_step.buy.card.steps[0].body.method, 'card'); assert.equal(r.j.next_step.buy.x402.steps[0].body.method, 'x402');
     assert.equal(r.j.accepts[0].maxAmountRequired, '10000', `${path}: the one page stays payable in the same request`); assert.equal(r.h['x-mare-next-step'], `${BASE}/api/buy?sku=reader_credit_10k`);
   }
   const k = await newKey(), { createHash } = await import('node:crypto'), id = createHash('sha256').update(k).digest('hex').slice(0, 24), rec = await kv.get(`session:${id}`); rec.probe.left = 0; await kv.set(`session:${id}`, rec, 86_400 * 31);
-  const kr = await call(`/r/https://p.${W}/pier?l=k`, { ip, headers: B(k) }); assert.equal(kr.status, 402); assert.ok(kr.j.error.message.startsWith('50 pages for 0.05 USDC in one request: POST'), kr.j.error.message.slice(0, 80)); assert.ok(kr.j.next_step.buy.card.steps[0].headers.authorization);
+  const kr = await call(`/r/https://p.${W}/pier?l=k`, { ip, headers: B(k) }); assert.equal(kr.status, 402); assert.ok(kr.j.error.message.startsWith('Two ways on: 1,000 more'), kr.j.error.message.slice(0, 80)); assert.ok(kr.j.next_step.buy.card.steps[0].headers.authorization);
   const m = await call('/mcp', { method: 'POST', ip, headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'read_page', arguments: { url: `https://p.${W}/pier?l=m` } } } });
-  assert.match(m.j.result.content[0].text, /^error: 100 free reads a day from one address are used\. Read on: 50 pages for 0\.05 USDC in one request, POST https:\/\/mare\.test\/reader\/credit \(x402, USDC on Base, no key\)\. No wallet: POST https:\/\/mare\.test\/api\/buy \{"sku":"reader_credit_10k","method":"card"\}/);
+  assert.ok(m.j.result.content[0].text.startsWith('error: 100 free reads a day from one address are used. Two ways on: 1,000 more pages or calls for 0.99 USD'), m.j.result.content[0].text.slice(0, 200)); assert.ok(!/angel/i.test(m.j.result.content[0].text));
 });
 
 console.log('invoice');

@@ -5,6 +5,8 @@
 // The operator sets price and wallet without a release (MARE_ROUTE_PRICE_CENTS, MARE_PAY_TO); nothing else writes
 // either of them down.
 
+import { MICRO } from './nextcall.mjs';
+
 export const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 // where the money goes when the operator names no other wallet: the receiving wallet of Angel, the house agent of
 // Oroboros Design, as Angel publishes it at https://angel.oroboros-design.com/.well-known/x402 (MARE_PAY_TO changes it)
@@ -24,6 +26,12 @@ export function priceOf(env = process.env) {
 
 // the one line every guide starts with
 export const priceLine = (p) => `POST /route costs ${p.amount_usd} USDC on Base, no account, settle with POST /settle`;
+
+// (since 3.248) the two ways on at every limit of the sea, and no third: the small credit and the fleet. Until 3.247 the reader's
+// limit led the one caller who wanted more to another house (500 free reads, then 0.02 USDC a page, twenty times our own price);
+// on 18 December programs stood at that line 350 times. Plain ASCII: the same words ride in a header (x-sea-no-wallet)
+export const FLEET = Object.freeze({ eur: 49, yearEur: 490, largeEur: 299, agents: 100, largeAgents: 1000 });
+export const twoWays = (base = SEA_BASE) => { const b = String(base).replace(/\/+$/, ''); return `Two ways on: ${MICRO.calls.toLocaleString('en-US')} more pages or calls for ${MICRO.usd} USD, POST ${b}/api/buy {"sku":"${MICRO.sku}","method":"x402"}, or with "method":"link" a payment link for your human; or the fleet (Flotte), ${FLEET.eur} EUR a month for a business and up to ${FLEET.agents} agents on one key: ${b}/pricing#fleet`; };
 
 // the price of the paid move, in every form a reader looks for it
 export function pricingOf({ cents, payTo, window = 300 } = priceOf(), base = SEA_BASE) {

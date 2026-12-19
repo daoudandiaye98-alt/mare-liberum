@@ -1153,7 +1153,8 @@ await proof('every other public answer as on origin/main (the pages, the data, /
 });
 await proof('the pages changed on purpose since the tree without the books (their frame, or their own words) are byte for byte those of the reviewed state of main, with the books in this node and none in that one', async () => {
   assert.ok(REVIEWED, 'the reviewed state as a tree');
-  for (const p of ['/status', '/transparency', '/pricing', '/terms', '/de/agb', '/de/preise', '/de/widerruf', '/engine', '/fair', '/open.json', '/de/datenschutz', '/privacy']) {
+  // (since 3.248, the tariff) /pricing, /terms, /de/agb and /de/preise say new prices: proven by tools/shop-proof.mjs, attention-proof.mjs and legal-proof.mjs
+  for (const p of ['/status', '/transparency', '/de/widerruf', '/engine', '/fair', '/open.json', '/de/datenschutz', '/privacy']) {
     const o = { accept: p.endsWith('.json') ? 'application/json' : 'text/html' }, a = await TWIN.call(p, o); assert.equal(a.status, 200, p); asReviewed(a, await REVIEWED.call(p, o), p);
   }
 });

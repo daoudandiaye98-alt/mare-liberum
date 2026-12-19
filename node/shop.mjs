@@ -274,8 +274,6 @@ export function readerOffer(base, { keyed = false } = {}) {
     invoice: `a business: {"sku":"${s.id}","method":"invoice","business":true} with your key: the pages at once, ${SHOP.dueDays} days to pay`,
     bigger: `${b}${SHOP.prices}` };
 }
-// (since 3.144, "Kasse ohne Wallet") 50 pages for 0.05 USDC first, the checkout link for a human second, the invoice last
-export const readerBuyLine = (base) => { const b = String(base || '').replace(/\/+$/, ''), s = skuOf(READER_PACK); return `Read on: 50 pages for 0.05 USDC in one request, POST ${b}/reader/credit (x402, USDC on Base, no key). No wallet: POST ${b}${SHOP.door} {"sku":"${s.id}","method":"card"} answers with the checkout link for your human (${s.quota_pages.toLocaleString('en-US')} pages). A business on invoice: the same with "method":"invoice","business":true and a key (201 at once, ${SHOP.dueDays} days to pay); with a wallet "method":"x402" (${s.price_usdc} USDC on Base, 0.001 a page).`; };
 
 // ------------------------------------------------------------------ the x402 terms of one SKU (the shapes of node/pay.mjs)
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');

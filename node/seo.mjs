@@ -526,6 +526,8 @@ ${faqHtml(qa)}
     body, graph(ORG(base), APP(base), crumbs(base, [['Mare Liberum', '/'], ['Teams', path]]), faqLd(qa)), '/og.png', { lang: 'en' });
 }
 
+// (since 3.248) the action of the fourth quarter (node/shop.mjs KANZLEI_PROMO) stands on the page that sells it, as long as it holds
+const kanzleiAction = (now = Date.now()) => now <= Date.parse('2026-12-31T23:59:59+01:00');
 export function lawPage(base, paid) {
   const path = '/de/kanzleien', mail = `mailto:${OFFER.mail}?subject=Kanzlei-Hafen`;
   const qa = [
@@ -540,6 +542,7 @@ export function lawPage(base, paid) {
 <p style="font-size:1.15rem">Für Steuer- und Anwaltskanzleien: ein Wissensspeicher auf Ihrem eigenen Rechner oder Server. Er gibt nur heraus, was Sie freigegeben haben, wörtlich und mit Fundstelle, und hält jeden Entwurf Satz für Satz gegen Ihre Unterlagen.</p>
 ${paid ? thanks('Danke. Wir melden uns binnen eines Werktags mit einem Termin für die Einrichtung. Bis dahin bitte noch keine Mandatsunterlagen in den Hafen legen.') : ''}
 ${cta(go('law', 'law'), 'Kanzlei-Hafen buchen: Einrichtung und erstes Jahr', 'Einrichtung 750 € einmalig, Jahresbegleitung 990 € je Standort, jährlich kündbar. Ohne Einblick in Mandatsdaten. Keine Umsatzsteuer nach § 19 UStG.')}
+${kanzleiAction() ? `<div class="box" id="aktion"><p style="margin:0"><b>Bis 31. Dezember 2026: Einrichtung ohne Kosten.</b> Für die ersten zehn Büros je Kammerbezirk entfallen die 750 €, es bleiben 990 € für das erste Jahr. Schreiben Sie uns mit Ihrem Kammerbezirk: <a href="${mail}%20Aktion">${OFFER.mail}</a>. Freie Plätze: <a href="/api/kanzlei">/api/kanzlei</a>.</p></div>` : ''}
 <p>Lieber erst sprechen? <a href="${mail}">${OFFER.mail}</a></p>
 <p><a href="/download">Die Software selbst ansehen: Knoten herunterladen (frei, MIT-Lizenz)</a></p>
 <div class="grid">
