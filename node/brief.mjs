@@ -1,4 +1,4 @@
-import { langInfo, LANG_NAMES, kindsByLexicon } from './lexicon.mjs';
+import { langInfo, LANG_NAMES, kindsByLexicon, names } from './lexicon.mjs';
 // Mare Liberum · the Briefs: the missing half of every prompt.
 // People rarely say everything an agent needs: who it is for, how long, in what form, what "good" means, what to check.
 // A brief names the kind of task, lists what the request left out with a sensible default for each, the few questions
@@ -707,9 +707,7 @@ function scoreKind(t, k) {
   for (const key of k.keys) {
     if (!key) continue;
     // short keys must be a whole word; longer ones may start a word (German compounds: bewerbung → bewerbungsschreiben)
-    const q = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const found = new RegExp(key.length <= 5 ? `(^|[^\\p{L}\\p{N}])${q}($|[^\\p{L}\\p{N}])` : `(^|[^\\p{L}\\p{N}])${q}`, 'u').test(t);
-    if (found) { s += 1 + Math.min(key.length, 24) / 8; hit.push(key); }
+    if (names(t, key, key.length <= 5)) { s += 1 + Math.min(key.length, 24) / 8; hit.push(key); }
   }
   return { s: s * (k.w ?? 1), hit };
 }
@@ -766,7 +764,8 @@ export const WORK = { min: 1.2 };
 const MAKE = /(?<![\p{L}\p{N}])(?:write|draft|compose|create|make|build|generate|prepare|review|fix|debug|improve|rewrite|edit|proofread|translate|summari[sz]e|outline|design|plan|scrape|analy[sz]e|clean|publish|turn (?:this|it) into|schreib\p{L}*|erstell\p{L}*|verfass\p{L}*|formulier\p{L}*|überarbeit\p{L}*|korrigier\p{L}*|übersetz\p{L}*|écri\p{L}*|rédig\p{L}*|escrib\p{L}*|redact\p{L}*|scriv\p{L}*|escrev\p{L}*|напиш\p{L}*|yaz\p{L}*)(?![\p{L}\p{N}])|写|撰写|生成|作成|書いて|작성/iu;
 // a task that opens with such a verb ("write a product description for a candle", "build an MCP server in Python") asks for work
 // even where its words also name a thing to buy, a package or a tool
-export const leadsWithMake = (task) => new RegExp(`^\\s*(?:(?:please|pls|bitte|can you|could you|help me|hilf mir)\\s+)?(?:${MAKE.source})`, 'iu').test(String(task || ''));
+const LEADS = new RegExp(`^\\s*(?:(?:please|pls|bitte|can you|could you|help me|hilf mir)\\s+)?(?:${MAKE.source})`, 'iu');
+export const leadsWithMake = (task) => LEADS.test(String(task || ''));
 // (since 3.213) without a verb that makes something, a task that asks for a value, a rule or a name is a lookup ("default work_mem
 // postgres", "GDPR breach notification 72 hours article"): no brief for it
 const LOOKUP = /(?<![\p{L}\p{N}])(?:defaults?|latest|newest|current|parameters?|flags?|options?|settings?|maximum|minimum|max|min|limits?|deadlines?|within|hours?|articles?|commands?|meaning|versions?|releases?|rates?|records?|heights?|population|standardwert|frist|artikel|befehl|höhe)(?![\p{L}\p{N}])/iu;

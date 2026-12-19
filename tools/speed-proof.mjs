@@ -4,6 +4,8 @@
 //   same      the index of words (node/wordix.mjs) changes no answer: a walk through all entries, written here a second time, gives the same
 //             entries with the same scores in the same order, for random words, kinds, prices, lifts, pages of results and joined entries
 //   little    only entries that can hold a word of the question are read; a long search and thirteen at once give the thread away
+//   read      what a task asks for is read without building 2,500 regular expressions a question
+//   alive     a heartbeat writes its own entry, the list of all is taken over once
 //   short     the short form of /brain asks neither the index nor the atlas nor for a course, the lists of its words travel together, and
 //             what does not come within a quarter of a second is left out, said, and there for the next question
 // Negative controls at the end. No network. node tools/speed-proof.mjs [--no-controls]
@@ -94,6 +96,25 @@ await proof('a long memory that does not answer holds it up for well under a sec
   const n = node(kv), c = await n.get('/brain?q=frobnicate+widget+gadget&fmt=compact'); assert.equal(c.status, 200); assert.ok(c.ms < 1000, `${c.ms.toFixed(0)} ms`); assert.match(c.j.late, /ask again/); assert.ok(c.j.next); slow = false;
   const d = await n.get('/brain?q=frobnicate+widget+gadget&fmt=compact'); assert.equal(d.j.late, undefined); assert.match(d.j.paths[0].go, new RegExp(PATH.id)); assert.ok(BRAIN.quickMs <= 300);
 });
+await proof('what a task asks for is read without building a single regular expression anew, and a key is found where one would find it', async () => {
+  const { names } = await import('../node/lexicon.mjs'), { workOf, briefFor } = await import('../node/brief.mjs'), { planRoute } = await import('../node/route.mjs'); const q = 'write a cold email about the weather in Berlin'; planRoute(q, { base: BASE, live: {}, brands: new Map(), stats: {} });
+  const R = globalThis.RegExp; let made = 0; globalThis.RegExp = new Proxy(R, { construct(t, a) { made++; return new t(...a); }, apply(t, th, a) { made++; return t(...a); } }); try { for (let i = 0; i < 5; i++) { assert.equal(workOf(`${q} ${i}`).kind, 'cold-email'); assert.ok(briefFor(`correo en frío para clientes ${i}`).kind); } } finally { globalThis.RegExp = R; } assert.ok(made <= 5, `${made} expressions for ten questions`);
+  const bits = ['cv', 'cve', 'mail', 'email', 'e-mail', ' ', '-', '_', '.', '😀', '𝐞', 'é', 'Ü', '7', 'ß', '文', "'", '\n']; let n = 0; for (let i = 0; i < 4000; i++) { const t = Array.from({ length: 1 + ((rnd() * 7) | 0) }, () => pick(bits)).join(''), key = pick(['cv', 'mail', 'email', 'e-mail', 'é', '文']), b = '[^\\p{L}\\p{N}]'; for (const whole of [false, true]) { const want = new R(`(^|${b})${key}${whole ? `($|${b})` : ''}`, 'u').test(t); assert.equal(names(t, key, whole), want, JSON.stringify([t, key, whole])); if (want) n++; } } assert.ok(n > 500);
+});
+console.log('who is alive');
+await proof('a heartbeat writes an entry of its own and no list of all; the number of the last day is right after a thousand beats, after a day, and after a start', async () => {
+  const { createAlive, ALIVE } = await import('../node/alive.mjs'); let t = Date.parse('2026-12-19T12:00:00Z'); const kv = memoryKv(), set = kv.set, wrote = []; kv.set = async (k, v, ttl) => { wrote.push([k, JSON.stringify(v)?.length || 0]); return set(k, v, ttl); };
+  const a = createAlive({ kv, now: () => t }); for (let i = 0; i < 1000; i++) { t += 1000; await a.beat(`mare:${i % 800}`); } assert.equal(await a.count(), 800); assert.equal(wrote.length, 1000); assert.ok(wrote.every(([k, n]) => k.startsWith(ALIVE.prefix) && n < 20), 'no entry holds more than its own time');
+  const b = createAlive({ kv, now: () => t }); assert.equal(await b.count(), 800, 'a node that starts now'); t += ALIVE.dayMs - 500_000; assert.equal(await b.count(), 500, 'the ones that beat in the last day'); assert.equal(await createAlive({ kv, now: () => t }).count(), 500); t += ALIVE.dayMs; assert.equal(await a.count(), 0);
+});
+await proof('the list kept until 3.247 is taken over once and then gone; who beat longer than a day ago is not counted', async () => {
+  const { createAlive } = await import('../node/alive.mjs'); const kv = memoryKv(), iso = (h) => new Date(Date.now() - h * 3600e3).toISOString(); await kv.set('beats', { 'mare:a': iso(1), 'mare:b': iso(23), 'mare:c': iso(30) }, 86_400);
+  const a = createAlive({ kv }); assert.equal(await a.count(), 2); await new Promise((r) => setTimeout(r, 5)); assert.equal(await createAlive({ kv }).count(), 2, 'from the entries'); await new Promise((r) => setTimeout(r, 1010)); assert.equal(await kv.get('beats'), null);
+});
+await proof('a resident that beats through the sea is one alive resident, whatever it does beside it, and its own last beat stays what it was', async () => {
+  const { createFlow } = await import('../node/flow.mjs'), kv = memoryKv(), sea = createFlow({ kv, route: async () => [], entryOf: async () => null, log: () => {}, freeMB: () => 4000 }); const ids = []; for (const n of ['One', 'Two']) ids.push(await sea.enter({ name: n, offers: 'proofs', secret: `${n}-secret-of-more-than-thirty-two-letters` }, { ip: '198.18.4.1' }));
+  const me = { by: ids[0].agent, pass: 'One-secret-of-more-than-thirty-two-letters' }; assert.equal((await sea.ecoPulse()).activeResidents24h, 0); await sea.heartbeat(me); await sea.heartbeat(me); assert.equal((await sea.ecoPulse()).activeResidents24h, 1); await sea.inbox({ by: ids[1].agent, pass: 'Two-secret-of-more-than-thirty-two-letters' }); assert.equal((await sea.ecoPulse()).activeResidents24h, 2); assert.equal(await kv.get('beats'), null); assert.ok(await kv.get(`beat:${me.by}`)); assert.equal(await kv.get(`beat:${ids[1].agent}`), null);
+});
 rmSync(dir, { recursive: true, force: true });
 
 console.log(`\n${passed} proofs held, ${failed} failed`);
@@ -113,6 +134,10 @@ if (!process.argv.includes('--no-controls')) {
     ['searches that never give the thread away', 'node/wordix.mjs', 'performance.now() - since >= STEP_MS;', 'false;'],
     ['the short form walks through the index', 'node/brain.mjs', 'if (!quick && paths.length < 5', 'if (paths.length < 5'],
     ['the short form waits as long as it takes', 'node/brain.mjs', 'const quick = a.quick === true && !ctx?.app ? { late: false } : null;', 'const quick = null;'],
+    ['every beat written into one list again', 'node/flow.mjs', 'await alive.beat(by, t);', "await update('beats', 86400, (cur) => ({ ...(cur || {}), [by]: at }), () => true);"],
+    ['the old list not taken over', 'node/alive.mjs', 'if (x > t - ALIVE.dayMs) { found.push([agent, x]);', 'if (false) { found.push([agent, x]);'],
+    ['yesterday counted', 'node/alive.mjs', 'if (t > from) break; m.delete(agent);', 'break;'],
+    ['an expression for every key of every question', 'node/brief.mjs', 'if (names(t, key, key.length <= 5)) {', "if (new RegExp(`(^|[^\\\\p{L}\\\\p{N}])${key.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}`, 'u').test(t)) {"],
     ['what is missing is not said', 'node/brain.mjs', 'quick.late = true; return null;', 'return null;'],
     ['an address switches the full form to the short one', 'node/core.mjs', "quick: a.fmt === 'compact' && !wantsHtml()", "quick: (a.quick || a.fmt === 'compact') && !wantsHtml()"],
   ];

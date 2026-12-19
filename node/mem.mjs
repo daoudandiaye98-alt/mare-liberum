@@ -108,6 +108,9 @@ export function createMem({ file, base, blobToken } = {}) {
   const lineOf = (i) => { let name = ''; try { name = String(row(i).display_name || ''); } catch {} const h = hayAt(i); return { id: ids[i], name: (name || h.slice(0, Math.max(0, h.indexOf('\u0001'))) || ids[i].split(':').pop()).replace(/\s+/g, ' ').trim().slice(0, 120), kind: KINDS[kind[i]] || 'other' }; };
   let PX = null;
   const pagesIx = () => { if (PX) return PX; const rows = [], rank = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) if (isPage(i)) { rank[i] = rows.length; rows.push(i); } return (PX = { rows: Int32Array.from(rows), rank }); };
+  // (since 3.248) made behind the start in small steps, right after the index of words, so the first page an agent opens does not hold the
+  // thread for it (0.3 to 0.4 seconds in one piece); who asks before it stands makes it at once, as before
+  if (n > 3000) words.ready.then(async () => { const rows = [], rank = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) { if (PX) return; if (isPage(i)) { rank[i] = rows.length; rows.push(i); } if ((i & 255) === 255 && spent()) await breathe(); } PX ||= { rows: Int32Array.from(rows), rank }; }).catch(() => {});
   // (since 3.246) the entries search engines are shown first: one of each maker (its publisher and the name space in it), the one
   // that says the most of itself, with a name space of its own domain before a user name; then every kind in turn, so no single
   // source fills the map. The others keep their page and their place in the open index. Made once

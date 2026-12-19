@@ -243,6 +243,10 @@ server.on('error', (e) => { log('mare_listen', e?.message); process.exit(1); });
 server.keepAliveTimeout = 65000; server.headersTimeout = 20000; server.requestTimeout = 45000;
 server.listen(port, host, () => console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`));
 
+// (since 3.248) one question of the node's own right after the start, counted nowhere: it lays out the tables, the doors and the tools the
+// first caller would otherwise wait for (0.8 seconds instead of 0.03)
+setTimeout(() => { inner('/brain?q=parse+a+csv+file&fmt=compact', 'MareLiberum-warm/1.0').then((r) => r.text()).catch(() => {}); }, 200).unref();
+
 // (since 3.196) Poseidon's heartbeat: once a minute the node looks at the last tide and moves it through its own door when the
 // outside timer is late, so every task that hangs on the tide runs without anyone else (node/poseidon.mjs). On the server
 // (a node with its state on disk) by default; MARE_POSEIDON_BEAT=off stops it, =on starts it on any node; "poseidon" among the
