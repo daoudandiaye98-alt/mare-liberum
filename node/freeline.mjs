@@ -66,9 +66,8 @@ export function createLines({ kv, now = () => Date.now(), own = null, log = () =
   const out = (r) => (r ? { host: r.host, kind: termView(r, now()).trial ? 'trial' : 'paid' } : null), iso = (t) => new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z');
   const show = (r) => { const t = now(), v = termView(r, t), on = runs(r, t); return { host: r.host, covers: [r.host, `*.${r.host}`], kind: v.trial ? 'trial' : 'paid', active: on, since: iso(r.since), until: iso(v.until), calls_carried: r.used, calls_of: v.calls, ...(on ? {} : { ended: r.used >= v.calls && v.calls ? 'every call is used' : v.paused ? 'the invoice is past its due day: it runs again when it is paid' : 'the days are over' }) }; };
   const start = async (host, term) => { const r = { ...addTerm(L.get(host), term, now()), host }; L.set(host, r); await save(r); await index(); return show(r); };
-  let up = false; ready.then(() => { up = true; });
   const api = {
-    ready, up: () => up, flush, size: () => L.size,
+    ready, flush, size: () => L.size,
     of: (host) => out(find(host)),
     take(host) { const r = find(host); if (!r) return null; r.used++; note(r); return out(r); },
     back(l) { const r = l && L.get(l.host); if (r && r.used > 0) { r.used--; note(r); } },

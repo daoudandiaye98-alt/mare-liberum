@@ -771,7 +771,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the fleet at another price (3.248)', 'node/pricing.mjs', 'eur: 49, yearEur: 490', 'eur: 39, yearEur: 490'],
     ['the small credit at another price (3.248)', 'node/nextcall.mjs', "calls: 1_000, usd: 0.99", "calls: 1_000, usd: 1.99"],
     ['the fleet with a tenth of its pages (3.248)', 'node/core.mjs', 'const m = await book.mint(sale, claim, s.quota_pages,', 'const m = await book.mint(sale, claim, s.quota_pages / 10,'],
-    ['a tenth offer in the list (3.248)', 'node/shop.mjs', "...WORK.filter((s) => s.id !== 'meer_node_365')]", '...WORK]'],
+    ['a tenth offer in the list (3.248)', 'node/shop.mjs', "...WORK.filter((s) => s.id !== 'meer_node_365'), ...PROVIDER]", '...WORK]'],
     ['an old name buys the dearer offer by itself (3.248)', 'node/core.mjs', "if (moved?.dearer) return no('sku_moved'", "if (false) return no('sku_moved'"],
     ['an old name leads nowhere (3.248)', 'node/shop.mjs', ', ...Object.fromEntries(RETIRED.map((r) => [r.id, r.to])) });', ' });'],
     ['an old name answered without a word about it (3.248)', 'node/core.mjs', 'if (moved) renamed = moved.note;', ''],
