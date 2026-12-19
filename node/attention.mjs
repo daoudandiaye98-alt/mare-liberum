@@ -20,6 +20,7 @@ import { registrable } from './areas.mjs';
 import { payUrl } from './offers.mjs';
 import { OFFER } from './seo.mjs';
 import { PULL_PACK, CARD_PACKS, skuOf } from './shop.mjs';
+import { kasseUrl } from './kasselinks.mjs';
 import { seatLine } from './pricing.mjs';
 import { countable } from './connect.mjs';
 
@@ -75,27 +76,21 @@ export function providerHost(e) {
 // the sea's own pages. Whatever a table says is held to the same two shapes once more before anyone is sent there.
 export const CTA = {
   // (since 3.248) the main offer, first in the list as on both price pages
-  fleet: { name: 'Fleet (Flotte): up to 100 agents on one key', price: '49 € for 30 days, or 490 € for a year', to: () => '/pricing#rescue' },
+  // by card through the links of config/kasse.json; an empty slot leads to the row that says how to order on invoice or over x402
+  ...Object.fromEntries([['fleet', 'flotte_monat', 'meer_fleet_30'], ['fleetyear', 'flotte_jahr', 'meer_fleet_365'], ['fleetlarge', 'flotte_gross', 'meer_fleet_large_30']].map(([id, slot, sku]) => { const s = skuOf(sku);
+    return [id, { name: s.name, price: `${s.price_eur} €, once, for ${s.validity_days} days: ${s.quota_pages.toLocaleString('en-US')} pages and ${s.quota_paths.toLocaleString('en-US')} calls; nothing renews by itself`, to: (ref) => kasseUrl(slot, ref) || '/pricing#fleet' }]; })),
   owner: { name: 'Owner check', price: '19 €, once', to: (ref) => payUrl('verified', ref) },
   report: { name: 'AI-visibility report (full report with fixes)', price: '29 €, once', to: (ref) => payUrl('report', ref) },
   teams: { name: 'Team harbour for coding agents', price: '49 € a month, first month free', to: () => OFFER.teams },
   agency: { name: 'Team harbour for agencies', price: '79 € a month, first month free', to: () => OFFER.agency },
-  law: { name: 'Kanzlei harbour', price: '750 € setup + 990 € a year per office', to: () => OFFER.law },
-  reader: { name: 'Reader credit for operators', price: '10 €, once, for 10,000 pages (30 days)', to: () => OFFER.reader },
-  // the reader ladder and the Reederei (since 3.60, node/checkout.mjs TILL and NODE)
-  // (since 3.63) the agent packs in USD, for agents and the people they act for, consumers included: no box of § 14 BGB
-  agent10: { name: 'Reader credit for agents, pack 10', price: '10 USD, once, for 10,000 pages (30 days)', to: () => OFFER.agent10, everyone: true },
-  agent49: { name: 'Reader credit for agents, pack 49', price: '49 USD, once, for 100,000 pages (30 days)', to: () => OFFER.agent49, everyone: true },
-  agent99: { name: 'Reader credit for agents, pack 99', price: '99 USD, once, for 250,000 pages (30 days)', to: () => OFFER.agent99, everyone: true },
+  law: { name: 'Kanzlei harbour', price: '990 €, once, for twelve months and one office, setup included', to: () => kasseUrl('kanzlei_jahr') || '/de/kanzleien#bestellen' },
+  // (since 3.248) the order doors of the packs of before lead to the offer their name means today; nobody is sent to a page that fails.
+  // Their payment links are no longer handed out; what was paid through one is redeemed as it was (node/checkout.mjs, node/shop.mjs)
+  ...Object.fromEntries(Object.entries({ reader: '/pricing#fleet', agent10: '/c/micro', agent49: '/pricing#fleet', agent99: '/pricing#fleet', kutter: '/c/fleet', kutterjahr: '/c/fleetyear', fregatte: '/pricing#fleet', fregattejahr: '/c/fleetyear', flotte: '/c/fleetlarge', flottejahr: '/c/fleetyear',
+    paths500: '/c/micro', paths2000: '/c/micro', paths50k: '/pricing#fleet', paths500k: '/c/fleetlarge' }).map(([id, to]) => [id, { name: 'An offer of before 3.248', price: 'see where it leads', to: () => to, old: true }])),
   // (since 4.0) the seat (node/seat.mjs): for everyone, as the agent packs; its reference is the seat's signed link, so the payment
   // names the seat it was made for (client_reference_id)
   seat: { name: 'Seat for an agent', price: `${seatLine()}, once`, to: (ref) => (/^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) ? `${OFFER.seat}?client_reference_id=${ref}` : OFFER.seat), everyone: true },
-  kutter: { name: 'Reader pack Kutter for operators', price: '49 €, once, for 100,000 pages (30 days)', to: () => OFFER.kutter },
-  kutterjahr: { name: 'Reader pack Kutter for operators, one year', price: '490 €, once, for 1,200,000 pages (365 days)', to: () => OFFER.kutterjahr },
-  fregatte: { name: 'Reader pack Fregatte for operators', price: '199 €, once, for 500,000 pages (30 days)', to: () => OFFER.fregatte },
-  fregattejahr: { name: 'Reader pack Fregatte for operators, one year', price: '1,990 €, once, for 6,000,000 pages (365 days)', to: () => OFFER.fregattejahr },
-  flotte: { name: 'Reader pack Flotte for operators', price: '390 €, once, for 1,000,000 pages (30 days)', to: () => OFFER.flotte },
-  flottejahr: { name: 'Reader pack Flotte for operators, one year', price: '3,900 €, once, for 12,000,000 pages (365 days)', to: () => OFFER.flottejahr },
   reederei: { name: 'Reederei: your own reader node in the EU', price: '2,900 €, once, for 90 days', to: () => OFFER.reederei },
   reedereijahr: { name: 'Reederei: your own reader node in the EU, one year', price: '9,900 €, once, for 12 months', to: () => OFFER.reedereijahr },
   // (since 3.151) the fix kit: the website of a preview rides along as the payment's reference (dots as _), so the page after

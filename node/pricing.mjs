@@ -11,11 +11,12 @@ export const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 // where the money goes when the operator names no other wallet: the receiving wallet of Angel, the house agent of
 // Oroboros Design, as Angel publishes it at https://angel.oroboros-design.com/.well-known/x402 (MARE_PAY_TO changes it)
 export const HOUSE_WALLET = '0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D';
-export const DEFAULT_CENTS = 2;
+// (since 3.248) one cent (two before): the same price as every other paid door; the old one asked 77 % of what a path spares
+export const DEFAULT_CENTS = 1;
 export const SEA_BASE = 'https://mareliberum.dev';
 const WALLET = /^0x[0-9a-fA-F]{40}$/;
 
-// price and wallet as the operator set them: 1 to 5 US cents (2 when nothing else is set), a wallet on Base
+// price and wallet as the operator set them: 1 to 5 US cents (1 when nothing else is set), a wallet on Base
 export function priceOf(env = process.env) {
   const cents = Math.round(Number(env.MARE_ROUTE_PRICE_CENTS));
   return {
@@ -30,8 +31,11 @@ export const priceLine = (p) => `POST /route costs ${p.amount_usd} USDC on Base,
 // (since 3.248) the two ways on at every limit of the sea, and no third: the small credit and the fleet. Until 3.247 the reader's
 // limit led the one caller who wanted more to another house (500 free reads, then 0.02 USDC a page, twenty times our own price);
 // on 18 December programs stood at that line 350 times. Plain ASCII: the same words ride in a header (x-sea-no-wallet)
-export const FLEET = Object.freeze({ eur: 49, yearEur: 490, largeEur: 299, agents: 100, largeAgents: 1000 });
+export const FLEET = Object.freeze({ eur: 49, yearEur: 490, largeEur: 299, agents: 100, largeAgents: 1000, pages: 100_000, calls: 10_000, largePages: 1_000_000, largeCalls: 50_000 });
 export const twoWays = (base = SEA_BASE) => { const b = String(base).replace(/\/+$/, ''); return `Two ways on: ${MICRO.calls.toLocaleString('en-US')} more pages or calls for ${MICRO.usd} USD, POST ${b}/api/buy {"sku":"${MICRO.sku}","method":"x402"}, or with "method":"link" a payment link for your human; or the fleet (Flotte), ${FLEET.eur} EUR a month for a business and up to ${FLEET.agents} agents on one key: ${b}/pricing#fleet`; };
+
+// the same two ways in full, with the small sums over x402 and MPP beside them, for the pages that explain the reader's credit
+export const creditWays = (base = SEA_BASE) => { const b = String(base).replace(/\/+$/, ''); return `${twoWays(b)} (businesses, ${FLEET.pages.toLocaleString('en-US')} pages and ${FLEET.calls.toLocaleString('en-US')} calls in 30 days, by card through ${b}/c/fleet). In smaller sums: 50 pages for exactly 0.05 USDC over x402 (POST ${b}/reader/credit), or 500 pages for exactly 0.50 USD by card or Link over MPP (POST ${b}/reader/credit/stripe)`; };
 
 // the price of the paid move, in every form a reader looks for it
 export function pricingOf({ cents, payTo, window = 300 } = priceOf(), base = SEA_BASE) {
@@ -92,10 +96,11 @@ export const seatLine = (s = SEAT) => `${s.cents / 100} USD for ${s.days} days, 
 // at most 5 purchases on credit per key (node/session.mjs credit), and at most 5 open invoices per key at /api/buy (since 3.123;
 // 2 before: it stopped exactly the buyers who came back)
 export const CREDIT = Object.freeze({ dueDays: 7, perKey: 5 });
-// (since 4.1) bundles of agent paths for a key, on credit like the seat (the one place of their prices): 500 for 3 USD,
-// 2,000 for 9 USD; a bundle on a live seat adds its paths to it, without a seat it opens one for the seat's term
-export const PATH_PACKS = Object.freeze([Object.freeze({ paths: 500, cents: 300 }), Object.freeze({ paths: 2000, cents: 900 })]);
-export const pathPackOf = (n) => PATH_PACKS.find((p) => p.paths === Number(n)) || null;
+// (since 4.1) a bundle of agent paths for a key, on credit like the seat: on a live seat it adds its paths, without one it opens a seat
+// for the seat's term. (since 3.248) one bundle, the small credit: 1,000 for 0.99 USD (before: 500 for 3 USD and 2,000 for 9 USD, dearer
+// than the thousand beside them). The old numbers lead to it
+export const PATH_PACKS = Object.freeze([Object.freeze({ paths: MICRO.calls, cents: Math.round(MICRO.usd * 100) })]);
+export const pathPackOf = (n) => (['500', '2000', String(MICRO.calls)].includes(String(n ?? '').trim()) ? PATH_PACKS[0] : null);
 // the first words of every 402 that has no key yet: the way on credit, before the payment line
 export const creditLine = (base = SEA_BASE) => `no card, no wallet: curl -s ${String(base).replace(/\/+$/, '')}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key>. that buys on credit, ${CREDIT.dueDays} days.`;
 // (since 4.1) the line every key answer carries: what the key can buy without a card

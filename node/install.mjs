@@ -51,7 +51,7 @@ export function installDoc(base) {
       claude_code: `claude mcp add --transport http harbour ${b}/harbour/mcp --header "Authorization: Bearer $HARBOUR_KEY"`,
       codex: `codex mcp add harbour --url ${b}/harbour/mcp --bearer-token-env-var HARBOUR_KEY`,
       codex_toml: `[mcp_servers.harbour]\nurl = "${b}/harbour/mcp"\nbearer_token_env_var = "HARBOUR_KEY"`,
-      team: `the team harbour: 49 €/month (${b}/prices.json, team_harbour_dev)`,
+      team: `the team harbour: 49 €/month (${b}/teams)`,
     },
     curl: [
       `curl -s ${b}/r/https://example.com/`,
@@ -60,7 +60,7 @@ export function installDoc(base) {
       `curl -s ${b}/site/example.com.md`,
       `KEY=$(curl -s "${b}/session?as=key" | jq -r .key)   # 40 free probes on the paid doors, no account`,
     ],
-    free: 'the reader: 100 pages a day per network free, then 402 naming reader_credit_10k (10,000 pages); the index and the maps: free',
+    free: 'the reader: 100 pages a day per network free, then 402 naming two ways on: 1,000 pages for 0.99 USD, or the fleet; the index and the maps: free',
     prices: `${b}/prices.json`,
     buy: `POST ${b}/api/buy (x402, card or invoice; ${b}/api/buy/help)`,
     page: `${b}/install`,

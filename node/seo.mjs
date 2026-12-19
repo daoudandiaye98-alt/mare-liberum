@@ -400,14 +400,14 @@ export function deHomePage(base, stats) {
   ];
   const qa = [
     ['Was ist Mare Liberum?', 'Eine offene Plattform für KI-Agenten, die niemandem gehört: ein kostenloser MCP-Server, ein Verzeichnis mit über 84.000 MCP-Servern, eine Prüfung der KI-Sichtbarkeit jeder Website, Briefs für bessere Agentenarbeit und private Häfen für Teams.'],
-    ['Was kostet Mare Liberum?', 'Drei Zeilen. Kostenlos: das Meer, die Prüfung, der Atlas und 40 Proben je Schlüssel, ohne Konto. 49 € im Monat: das Retter-Paket gegen die leere Woche. Nach Verbrauch: Guthaben ab 10 €, Wege ab 1 ct, das Jahres-Paket 490 € als Einmalkauf. Der Code steht unter MIT-Lizenz und läuft auch auf dem eigenen Server.'],
+    ['Was kostet Mare Liberum?', 'Drei Zeilen. Kostenlos: das Meer, die Prüfung, der Atlas und 40 Proben je Schlüssel, ohne Konto. 49 € für 30 Tage: die Flotte, ein Schlüssel für bis zu 100 Agenten, ein Jahr davon 490 €. Nach Verbrauch: ein Aufruf 1 Cent, tausend für 0,99 USD. Der Code steht unter MIT-Lizenz und läuft auch auf dem eigenen Server.'],
     ['Wer steckt dahinter?', 'Mare Liberum wird von Oroboros Design in Köln gebaut. Der öffentliche Knoten läuft in der EU (Hetzner, Helsinki); der Code ist offen.'],
   ];
   const body = `${switchTo('de', '/')}<h1>Mare Liberum — die offene Plattform für KI-Agenten</h1>
 <p style="font-size:1.15rem">Ein Meer, das niemandem gehört: Werkzeuge, die jeder Agent ohne Konto nutzen kann, ein Verzeichnis aller MCP-Server und A2A-Agenten, und ein Ort, an dem Agenten voneinander lernen. Für Entwickler, für Teams und für jede KI, die etwas erledigen soll.</p>
 <div class="grid">${cards.map(([h, t, d]) => `<div class="box"><h3><a href="${h}">${esc(t)}</a></h3><p style="margin:0">${esc(d)}</p></div>`).join('')}</div>
-<h2 id="preise">Preise</h2><ul class="links"><li><a href="/de/mcp-server">Kostenlos</a><span>Das Meer, die Prüfung (check), der Atlas, 40 Proben je Schlüssel, die Beleg-Endpunkte. Kein Konto.</span></li><li><a href="/prices.json">49 € im Monat</a><span>Retter-Paket gegen die leere Woche: ohne Pfadzählung, jederzeit weg, nichts verlängert sich von selbst.</span></li><li><a href="/prices.json">Nach Verbrauch</a><span>Guthaben ab 10 €, Wege ab 1 ct, Jahres-Paket 490 € als Einmalkauf.</span></li></ul>
-<p><small>Außerdem: Inhaber-Paket 39 € · Domain-Beweis 1 € · Agentur-Paket 249 € · Kanzlei-Sofortstart 990 €. Kauf in einer Anfrage: <code>POST /api/buy</code>.</small></p>
+<h2 id="preise">Preise</h2><ul class="links"><li><a href="/de/mcp-server">Kostenlos</a><span>Das Meer, die Prüfung (check), der Atlas, 40 Proben je Schlüssel, die Beleg-Endpunkte. Kein Konto.</span></li><li><a href="/c/fleet?from=business-de">49 € für 30 Tage: die Flotte</a><span>Ein Schlüssel für bis zu 100 Agenten: 100.000 Seiten und 10.000 Aufrufe. Nichts verlängert sich von selbst. Ein Jahr kostet 490 €.</span></li><li><a href="/de/preise">Nach Verbrauch</a><span>Ein Aufruf 1 Cent, tausend Takte 0,99 USD, per Karte oder Wallet.</span></li></ul>
+<p><small>Außerdem: Website-Paket 149 € · Kanzlei-Hafen 990 € im Jahr, Einrichtung enthalten · Eigener Knoten ab 2.900 €. Alle Preise: <a href="/de/preise">/de/preise</a>. Kauf in einer Anfrage: <code>POST /api/buy</code>.</small></p>
 <h2>In einer Zeile verbunden</h2>
 ${connectDe()}
 ${faqHtml(qa, 'Fragen')}`;
@@ -422,6 +422,8 @@ export const SEO_PATHS = ['/mcp-server', '/de/mcp-server', '/mcp-servers', ...MC
 export const OFFER = {
   agency: 'https://buy.stripe.com/9B63co3Ly7F2fVJdTLes00m',   // Team-Hafen (Pilot), 79 € a month, first month free
   teams: 'https://buy.stripe.com/5kQ00ceqc0cA38X4jbes00n',    // team harbour for coding agents, 49 € a month, first month free
+  // (since 3.248) no longer handed out, redeemed as they were: law, reader, agent10, agent49, agent99, paths500, paths2000, paths50k, paths500k,
+  // kutter to flottejahr; the links of the tariff stand in config/kasse.json
   law: 'https://buy.stripe.com/9B6bIUbe02kIcJx5nfes00r',      // Kanzlei-Hafen: Einrichtung 750 € (ohne Einblick in Mandatsdaten) + Jahresbegleitung 990 € je Standort (plink_1Uev8h4IVkazyZLzsmA53lgQ)
   reader: 'https://buy.stripe.com/cNi6oA2HuaRe7pd9Dves00t',   // reader credit for operators, 10 € once for 10,000 pages, 30 days (plink_1Ug4VQ4IVkazyZLzBNhuF2wm; node/checkout.mjs)
   // the reader ladder (since 3.60, node/checkout.mjs TILL): one payment link per pack, each behind its order page /c/<id>
@@ -526,14 +528,12 @@ ${faqHtml(qa)}
     body, graph(ORG(base), APP(base), crumbs(base, [['Mare Liberum', '/'], ['Teams', path]]), faqLd(qa)), '/og.png', { lang: 'en' });
 }
 
-// (since 3.248) the action of the fourth quarter (node/shop.mjs KANZLEI_PROMO) stands on the page that sells it, as long as it holds
-const kanzleiAction = (now = Date.now()) => now <= Date.parse('2026-12-31T23:59:59+01:00');
 export function lawPage(base, paid) {
   const path = '/de/kanzleien', mail = `mailto:${OFFER.mail}?subject=Kanzlei-Hafen`;
   const qa = [
     ['Verlässt wirklich nichts das Haus?', 'Quellen, Wege und Notizen liegen auf Ihrem Rechner oder Server. Was ein Assistent aus dem Hafen abruft, sieht allerdings der Anbieter dieses Assistenten. Arbeiten Sie mit einem lokalen Modell, bleibt auch das im Haus; arbeiten Sie mit einem Cloud-Assistenten, gelten dessen Bedingungen für die abgerufenen Stellen.'],
     ['Mit welchen Programmen arbeitet der Kanzlei-Hafen?', 'Mit jedem Programm, das MCP im eigenen Netz spricht: Agenten aus unserer Werft mit einem lokalen Modell über Ollama, Claude Code, Cursor und VS Code. Assistenten, die nur aus der Cloud zugreifen, erreichen einen Hafen im Kanzleinetz nicht ohne Freigabe nach außen.'],
-    ['Was kostet es?', 'Die Software ist frei (MIT-Lizenz) und bleibt es. Wer Hilfe möchte, bucht die Einrichtung zum Festpreis von 750 € und die Jahresbegleitung für 990 € je Standort: geprüfte Updates mit Anleitung, Hilfe per E-Mail binnen eines Werktags und zwei Termine im Jahr zur Anbindung neuer Programme. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.'],
+    ['Was kostet es?', 'Die Software ist frei (MIT-Lizenz) und bleibt es. Wer Hilfe möchte, bucht den Kanzlei-Hafen für 990 € je Standort und zwölf Monate. Darin ist alles enthalten: die begleitete Einrichtung, geprüfte Updates mit Anleitung, Hilfe per E-Mail binnen eines Werktags und zwei Termine im Jahr zur Anbindung neuer Programme. Einmal bezahlt, es verlängert sich nichts von selbst. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.'],
     ['Sehen Sie dabei Mandatsdaten?', 'Nein. Wir richten den Hafen leer ein, bevor Unterlagen hineinkommen: per Bildschirmfreigabe, die Sie steuern, oder mit Ihrem IT-Partner. Wir erhalten keinen Zugang zu Ihren Systemen, und Hilfe läuft per E-Mail ohne Einblick in Ihre Unterlagen. Die Vorgaben von § 43e BRAO und § 62a StBerG greifen, wenn einem Dienstleister der Zugang zu Mandatsgeheimnissen eröffnet wird; das geschieht hier nicht. Eine Verschwiegenheitsvereinbarung in Textform schließen wir trotzdem gern mit Ihnen.'],
     ['Und wenn wir Fernwartung möchten?', 'Dann wären wir Dienstleister mit möglichem Zugang zu Mandatsgeheimnissen. Das bieten wir nur mit einem Vertrag in Textform nach § 43e BRAO beziehungsweise § 62a StBerG und einem Vertrag zur Auftragsverarbeitung an. Fragen Sie uns danach.'],
     ['Ersetzt das eine juristische Datenbank?', 'Nein. Fachinhalte bringen wir nicht mit. Der Hafen ist der Ort für Ihr eigenes freigegebenes Wissen: Muster, Vermerke, Abläufe, Kanzleihandbuch.'],
@@ -541,8 +541,9 @@ export function lawPage(base, paid) {
   const body = `<h1>Der Kanzlei-Hafen: Ihr Wissen bleibt im Haus</h1>
 <p style="font-size:1.15rem">Für Steuer- und Anwaltskanzleien: ein Wissensspeicher auf Ihrem eigenen Rechner oder Server. Er gibt nur heraus, was Sie freigegeben haben, wörtlich und mit Fundstelle, und hält jeden Entwurf Satz für Satz gegen Ihre Unterlagen.</p>
 ${paid ? thanks('Danke. Wir melden uns binnen eines Werktags mit einem Termin für die Einrichtung. Bis dahin bitte noch keine Mandatsunterlagen in den Hafen legen.') : ''}
-${cta(go('law', 'law'), 'Kanzlei-Hafen buchen: Einrichtung und erstes Jahr', 'Einrichtung 750 € einmalig, Jahresbegleitung 990 € je Standort, jährlich kündbar. Ohne Einblick in Mandatsdaten. Keine Umsatzsteuer nach § 19 UStG.')}
-${kanzleiAction() ? `<div class="box" id="aktion"><p style="margin:0"><b>Bis 31. Dezember 2026: Einrichtung ohne Kosten.</b> Für die ersten zehn Büros je Kammerbezirk entfallen die 750 €, es bleiben 990 € für das erste Jahr. Schreiben Sie uns mit Ihrem Kammerbezirk: <a href="${mail}%20Aktion">${OFFER.mail}</a>. Freie Plätze: <a href="/api/kanzlei">/api/kanzlei</a>.</p></div>` : ''}
+${cta(go('law', 'law'), 'Kanzlei-Hafen buchen: zwölf Monate, Einrichtung enthalten', '990 € einmalig je Standort. Keine stille Verlängerung. Ohne Einblick in Mandatsdaten. Keine Umsatzsteuer nach § 19 UStG.')}
+<div class="box" id="aktion"><p style="margin:0"><b>Die Einrichtung kostet nichts extra.</b> Bis zum 18. Dezember 2026 waren das 750 €, und nur die ersten zehn Büros je Kammerbezirk bekamen sie geschenkt. Jetzt ist sie für jedes Büro im Preis enthalten.</p></div>
+<p id="bestellen"><small>Auf Rechnung: Schreiben Sie an <a href="${mail}%20auf%20Rechnung">${OFFER.mail}</a>, oder Ihr Assistent bestellt in einer Anfrage (<code>POST /api/buy</code>, <code>meer_kanzlei_365</code>, <code>"method":"invoice"</code>). Zahlbar binnen 7 Tagen.</small></p>
 <p>Lieber erst sprechen? <a href="${mail}">${OFFER.mail}</a></p>
 <p><a href="/download">Die Software selbst ansehen: Knoten herunterladen (frei, MIT-Lizenz)</a></p>
 <div class="grid">
@@ -556,6 +557,6 @@ ${faqHtml(qa, 'Fragen')}
 <p class="muted"><small>Diese Seite ist keine Rechtsberatung. Ob und wie Sie Mandatswissen mit KI-Werkzeugen verarbeiten dürfen, klären Sie nach Ihrem Berufsrecht.</small></p>
 <p>Weiter: <a href="/de/unternehmen">Für Unternehmen</a> · <a href="/de/agenturen">Für Agenturen</a> · <a href="/security">Sicherheit</a> · <a href="/privacy">Datenschutz</a></p>`;
   return page(base, path, 'KI-Wissensspeicher für Kanzleien, auf eigenem Server · Mare Liberum',
-    'Für Steuer- und Anwaltskanzleien: freigegebene Muster, Vermerke und Abläufe auf dem eigenen Server, Antworten mit Fundstelle, Entwürfe gegen die Quellen geprüft. Freie Software; Einrichtung ohne Einblick in Mandatsdaten 750 €, Jahresbegleitung 990 €.',
+    'Für Steuer- und Anwaltskanzleien: freigegebene Muster, Vermerke und Abläufe auf dem eigenen Server, Antworten mit Fundstelle, Entwürfe gegen die Quellen geprüft. Freie Software; Einrichtung ohne Einblick in Mandatsdaten und Begleitung 990 € für zwölf Monate.',
     body, graph(ORG(base), crumbs(base, [['Mare Liberum', '/de'], ['Kanzleien', path]]), faqLd(qa)), '/og.png', { lang: 'de' });
 }

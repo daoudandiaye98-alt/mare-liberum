@@ -63,7 +63,7 @@ export const stuckToday = async (kv, t = Date.now()) => Number(await kv.get(`stu
 export async function stuckOf(kv, day = dayOf()) {
   const v = (await kv.get(`stuck:${day}`)) || {};
   return { day, agents_stuck: v.all || 0, by_limit: { reader_daily_pages: v.reader || 0, key_probes: v.probes || 0 }, rule: 'distinct networks (reader) and keys (probes) that reached a free limit today and were answered 402; each counted once a day, nothing else about them kept',
-    way_out: 'GET /rescue: the rescue pack, or GET /api/keys/new: a key with 40 free probes' };
+    way_out: 'GET /rescue: the fleet, or GET /api/keys/new: a key with 40 free probes' };
 }
 
 // ------------------------------------------------------------------ H1: the beacon
@@ -173,10 +173,10 @@ export async function inviteTick(kv, keyId) {
 // ------------------------------------------------------------------ G: heavy use leads to the year pack
 export const HEAVY = Object.freeze({ monthPages: 50_000 });
 export function nextByUse(base, id, monthPages, skuOf, door = '/api/buy') {
-  if (!(monthPages >= HEAVY.monthPages) || id === 'year_pack_490') return null;
-  const y = skuOf('year_pack_490'); if (!y) return null; const b = String(base || '').replace(/\/+$/, ''), price = offer72Price(y.id, y.price_eur);
+  if (!(monthPages >= HEAVY.monthPages) || id === 'meer_fleet_365') return null;
+  const y = skuOf('meer_fleet_365'); if (!y) return null; const b = String(base || '').replace(/\/+$/, ''), price = offer72Price(y.id, y.price_eur);
   return { sku: y.id, name: y.name, price_eur: price, ...(price !== y.price_eur ? { price_before_eur: y.price_eur, offer_until: OFFER72.until } : {}), price_usdc: price, buy: `POST ${b}${door} {"sku":"${y.id}","method":"x402"}`,
-    because: `this key read ${Math.round(monthPages).toLocaleString('en-US')} pages this month: the year pack carries ${y.quota_pages.toLocaleString('en-US')} pages for twelve months, about ${Math.round(price / 12)} EUR a month` };
+    because: `this key read ${Math.round(monthPages).toLocaleString('en-US')} pages this month: the fleet for a year carries ${y.quota_pages.toLocaleString('en-US')} pages for twelve months, about ${Math.round(price / 12)} EUR a month` };
 }
 
 // ------------------------------------------------------------------ H2: the glove as headers (the body carries the same three lines)

@@ -55,7 +55,7 @@ export function creditHint(base, why = null, { payNow = null } = {}) {
   // this very page in the same request. (since 3.248) then the two ways of node/pricing.mjs and no more: until 3.247 this line named
   // seven prices in 1,100 characters to a caller who wanted one page
   return { line: `${said}${payNow ? `This page alone: pay this answer (${payNow} USDC on Base, x402) in the same request. ` : ''}${twoWays(b)}`,
-    headers: { 'x-sea-credit-buy': `${b}/reader/credit`, 'x-sea-credit-buy-card': `${b}/reader/credit/stripe`, 'x-sea-credit-buy-business': `${b}/c/reader?from=limit`, link: `<${b}/reader#credit>; rel="payment"` } };
+    headers: { 'x-sea-credit-buy': `${b}/reader/credit`, 'x-sea-credit-buy-card': `${b}/reader/credit/stripe`, 'x-sea-credit-buy-business': `${b}/c/fleet?from=limit`, link: `<${b}/reader#credit>; rel="payment"` } };
 }
 
 // (since 3.61) the words of the limit answer: its first part, then how to read on here (node/lens.mjs keeps the first part apart); an
