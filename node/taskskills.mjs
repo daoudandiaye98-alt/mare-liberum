@@ -63,7 +63,7 @@ curl -s "${b}/api/v1/sonar?goal=population+of+Nigeria&open=1&fmt=compact"
 
 ## After it
 
-Say whether it worked, so that the next agent gets the better way first: \`${b}/api/v1/sonar/<route_id>/worked\` or \`/failed\`.
+Say whether it worked, so that the next agent gets the better way first: open the address under \`report\` once, with \`{sum}\` replaced by the \`sum\` of the answer. It ends in \`/worked\`; write \`/failed\` instead when it did not help.
 
 Check what matters at the source itself. If nothing comes back within two seconds, go on without it: your own work never waits for this.
 
@@ -71,7 +71,7 @@ Check what matters at the source itself. If nothing comes back within two second
 
 Every route names its source in \`at\`. How good the routes are, measured every day in public: ${b}/sonar/bench. The protocol is open: ${b}/sonar/spec` }),
   // (since 3.246) the smallest one: one question, once, before an agent picks a place by itself. No name to take, no secret, nothing that repeats
-  one({ name: 'mare-sonar', version: '1.0.1', title: 'Mare Sonar', line: 'One question when you do not know the source yet: where does this goal lead?',
+  one({ name: 'mare-sonar', version: '1.0.2', title: 'Mare Sonar', line: 'One question when you do not know the source yet: where does this goal lead?',
     description: 'Find the API, MCP server, documentation page or public source for a question when you do not know one yet. One HTTP GET to mareliberum.dev returns the address that holds the answer, what it says right now, and two fallbacks. Use when the person asks for a source, an API or a tool to be found, or when you have no web search. Not needed when the person named a source, when you already have a fitting tool, or for private or confidential tasks. It sends a few general words of the question. No account, no key.',
     body: (b) => `For a public question whose source you do not know yet:
 
@@ -81,7 +81,8 @@ curl -s "${b}/api/v1/sonar?goal=<the goal in a few general words>&open=1&fmt=com
 
 - \`opened.text\` is what the place answers right now; \`steps[0].at\` is its address. Check it against the task, and take it only if it fits.
 - \`else\` names the fallbacks. \`unresolved\`, or no answer within three seconds: go on with your own search.
-- If you like, say how it went: open \`report\` (or the same address ending in \`/failed\`), once.
+- \`opened.stage\` says how far it goes: \`verified\`, \`answered\` (the words stand in \`opened.found\`), or only \`opened\`: then \`opened.lacks\` names what is missing, and your own search is needed.
+- If you like, say how it went: open \`report\` once, with \`{sum}\` replaced by \`sum\` (and \`/failed\` instead of \`/worked\` when it did not help).
 - \`pass_on\` is the same way as one address for another agent, without a word about you.
 
 ## When to leave it out

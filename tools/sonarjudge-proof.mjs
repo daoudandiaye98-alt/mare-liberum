@@ -27,7 +27,7 @@ const say = (goal, text, endpoint = `${BASE}/search?format=json&q=x`) => judge(c
 console.log('the kinds');
 await proof('every goal of the second set is the kind a person gave it, the set holds a hundred goals of its own, and none of them stands in the first', async () => {
   const S = benchSet(2).goals, first = new Set(benchSet().goals.map((g) => g.goal.toLowerCase())); assert.equal(S.length, 100); assert.equal(new Set(S.map((g) => g.goal)).size, 100); assert.ok(S.every((g) => !first.has(g.goal.toLowerCase()) && CLASSES.includes(g.class))); for (const g of S) { assert.equal(classOf(g.goal), g.class, g.goal); if (g.says) new RegExp(g.says.replaceAll('{recent}', 'x')); else assert.ok(g.hard, g.goal); }
-  assert.ok(new Set(S.map((g) => g.class)).size >= 30); for (const [g, k] of [['api for cheap flights', 'service.find'], ['best free weather api', 'service.find'], ['was hilft gegen Rückenschmerzen im Büro', 'other'], ['who is Hannah Arendt', 'entity.about'], ['open source licence of the linux kernel', 'package.about'], ['is VAT number FR40303265045 valid', 'other'], ['', 'entity.about']]) assert.equal(classOf(g), k, g);
+  assert.ok(new Set(S.map((g) => g.class)).size >= 30); for (const [g, k] of [['api for cheap flights', 'service.find'], ['book a cheap flight from Berlin to Rome', 'service.find'], ['best free weather api', 'service.find'], ['was hilft gegen Rückenschmerzen im Büro', 'other'], ['who is Hannah Arendt', 'entity.about'], ['open source licence of the linux kernel', 'package.about'], ['is VAT number FR40303265045 valid', 'other'], ['', 'entity.about']]) assert.equal(classOf(g), k, g);
 });
 
 console.log('the stages');
