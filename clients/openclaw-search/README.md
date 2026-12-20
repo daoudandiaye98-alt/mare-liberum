@@ -32,7 +32,7 @@ Back to before: `openclaw config unset tools.web.search.provider` or `openclaw p
 |---|---|
 | The question, the language and the time range | at every search, unless the same one was answered in the last 15 minutes |
 | The address of a page | only if you chose `mare` for pages, and only when OpenClaw could not read it |
-| The name of this program, `mare-openclaw-search/1.0.0`, and `from=openclaw` in the address | with each of these, so that the node can count how much the plugin is used |
+| The name of this program, `mare-openclaw-search/1.0.1`, and `from=openclaw` in the address | with each of these, so that the node can count how much the plugin is used |
 
 - Never sent: your conversation, your files, a key, an identifier of you or your machine.
 - Mail addresses, keys and paths of your home folder are cut from a question before it leaves. An address inside your network, or one that carries a key or a password, is never sent.

@@ -9,7 +9,7 @@
 //   sends little          the question (or the address of a page) and the name of this program. No conversation, no key, no identifier.
 //                         Mail addresses, keys and paths of your machine are cut from a question before it leaves; an address inside your
 //                         network or one that carries a password is never sent
-const VERSION = '1.0.0', ID = 'mare', HOME = 'https://mareliberum.dev', UA = `mare-openclaw-search/${VERSION}`;
+const VERSION = '1.0.1', ID = 'mare', HOME = 'https://mareliberum.dev', UA = `mare-openclaw-search/${VERSION}`;
 const SEARCH_MS = 8000, RESTING_MS = 2500, READ_MS = 25_000, REST_MS = 60_000, STRIKES = 2, KEEP = 100, BYTES = 2_000_000;
 
 // ---- what may leave the machine

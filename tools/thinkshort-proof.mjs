@@ -39,7 +39,7 @@ await proof('a long answer is cut, and where an agent confirmed a way it stands 
 });
 await proof('no answer: the ways alone, short; a place that is slow holds nobody longer than the limit', async () => {
   const W = fresh(), r = (await call(W, { q: 'zzqx flurbish wobbler' })).result.structuredContent; assert.equal(r.answer, undefined); assert.deepEqual(r.paths, []); assert.ok(r.doors.length >= 1 && r.doors.length <= 2); assert.match(r.next, /^No agent confirmed a pathway/); assert.ok(JSON.stringify(r).length < 1600);
-  slow = 6000; const t0 = Date.now(), s = (await call(fresh(), REACT)).result.structuredContent, ms = Date.now() - t0; slow = 0; assert.equal(s.answer, undefined); assert.ok(s.next); assert.ok(ms >= SHORT.waitMs - 100 && ms < SHORT.waitMs + 1500, `${ms} ms`);
+  slow = 9000; const t0 = Date.now(), s = (await call(fresh(), REACT)).result.structuredContent, ms = Date.now() - t0; slow = 0; assert.equal(s.answer, undefined); assert.ok(s.next); assert.ok(ms >= SHORT.waitMs - 100 && ms < SHORT.waitMs + 1500, `${ms} ms`);
 });
 
 console.log('the doors');

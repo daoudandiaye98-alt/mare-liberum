@@ -8,7 +8,9 @@
 //   next      one sentence
 //   full      the address of everything that stood here before
 // No place, no answer in time (SHORT.waitMs), a place that says nothing: the ways alone, as /think?fmt=compact says them. Nothing waits longer.
-export const SHORT = Object.freeze({ text: 1500, waitMs: 2500 });
+// (3.250: six seconds instead of two and a half. Six tasks on 20 December, live, first place opened: 0.8, 0.8, 1.0, 3.9, 5.9 and 7.3 seconds;
+// two and a half gave three of them an answer, six gives five)
+export const SHORT = Object.freeze({ text: 1500, waitMs: 6000 });
 const cut = (s, n) => { const t = String(s ?? '').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 // the question of a call of think, or null: another tool, a card, the long form on request
 export function questionOf(m) {
