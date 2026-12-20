@@ -2,6 +2,7 @@
 // Everything here is public and counted, never guessed. Locations are the network edge's country and a 2° cell of each
 // request (about 200 km), never an address; tags are random words a person gives their own agent to find it again.
 import { WEIGHT, newWeight } from './weigh.mjs';
+import { twoWays } from './pricing.mjs';
 import { freemem } from 'node:os';
 import { roleOf, OPERATORS } from './atlantis.mjs';
 import { checkSite, safeHost, grab } from './check.mjs';
@@ -459,7 +460,7 @@ export function createLens(h) {
       return home;
     },
     async dealToday() { const day = now().slice(0, 10); return { day, checks: Number(await kv.get(`deal:count:${day}`)) || 0, via_bot_template: Number(await kv.get(`deal:via:bot-template:${day}`)) || 0, via_templates: await viaTemplatesOf(kv, day), store_risk_flagged: Number(await kv.get(`deal:risk:${day}`)) || 0, ...(await dealSplitToday(kv, day)) }; },
-    // the reader: any public page as Markdown — free for every agent up to a fair daily amount, then Angel reads on
+    // the reader: any public page as Markdown — free for every agent up to a fair daily amount, then prepaid
     async read(a = {}, ctx) {
       if (ctx?.readOnly) return { note: 'crawlers read the sea itself; the reader reads other pages for agents', how: 'GET /r/<page address>' };
       const raw = clean(a.url ?? a.page ?? a.u, 2000); if (!raw) throw new SeaError('INVALID_ARGUMENT', 'give a page address: /r/https://example.com/page');
@@ -477,8 +478,10 @@ export function createLens(h) {
           // prepaid reader credit (node/credit.mjs, since 3.38): only where the free limit refuses, one page per such read
           const paid = ctx?.credit ? await ctx.credit.spend() : null;
           // (since 3.61) the two parts of the words apart: the answers that add how to read on here (node/core.mjs, credit.mjs
-          // limitSaid) put that right after the first part, and the word on Angel after it
-          if (!paid?.ok) { const limit = '100 free reads a day from one address are used.', also = `Angel, a resident of the sea, reads on without a daily limit and also removes text hidden from people: ${ANGEL_READ} (free key with 500 reads at https://angel.oroboros-design.com/key, or 0.02 USDC per page over x402).`; const e = new SeaError('RESOURCE_EXHAUSTED', `${limit} ${also}`, 429); e.readLimit = paid?.why || true; e.limitLine = limit; e.alsoLine = also; throw e; }
+          // limitSaid) know their own address and say the second part themselves
+          // (since 3.248) the second part is our own two ways (node/pricing.mjs twoWays), no longer the way to Angel: it led to 500
+          // free reads elsewhere and then to 0.02 USDC a page, twenty times what a page costs here
+          if (!paid?.ok) { const limit = '100 free reads a day from one address are used.'; const e = new SeaError('RESOURCE_EXHAUSTED', `${limit} ${twoWays()}`, 429); e.readLimit = paid?.why || true; e.limitLine = limit; throw e; }
           ctx.creditUsed = paid;
         }
       }

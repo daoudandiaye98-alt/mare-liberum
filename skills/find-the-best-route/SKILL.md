@@ -24,7 +24,7 @@ curl -s "https://mareliberum.dev/api/v1/sonar?goal=population+of+Nigeria&open=1&
 
 ## After it
 
-Say whether it worked, so that the next agent gets the better way first: `https://mareliberum.dev/api/v1/sonar/<route_id>/worked` or `/failed`.
+Say whether it worked, so that the next agent gets the better way first: open the address under `report` once, with `{sum}` replaced by the `sum` of the answer. It ends in `/worked`; write `/failed` instead when it did not help.
 
 Check what matters at the source itself. If nothing comes back within two seconds, go on without it: your own work never waits for this.
 

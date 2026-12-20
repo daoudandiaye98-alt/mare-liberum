@@ -5,6 +5,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { kindOf, THIN_LAKES } from './core.mjs';
+import { createWordIndex, breathe, spent } from './wordix.mjs';
 
 const KINDS = ['mcp', 'a2a', 'x402', 'skill', 'registry', 'catalog', 'api', 'other', 'merchant', 'agent'];
 const MERCHANT = KINDS.indexOf('merchant');
@@ -64,24 +65,27 @@ export function weigh(hay, toks, merchant = false) {
 export function createMem({ file, base, blobToken } = {}) {
   let built = {}; try { built = JSON.parse(readFileSync(file.replace(/[^/]+$/, 'build.json'), 'utf8')); } catch {}
   let buf = Buffer.alloc(0), n = 0;
-  const ids = [], hays = [], lakes = [], lakeIdx = new Map();
-  let kind, paid, dom, qual, ep, lake, jOff, jLen;
+  // (since 3.248) the words of an entry (its haystack) are no longer kept a second time as a string of their own (about 180 MB of the
+  // heap at 448,707 entries): they stand in the buffer of the file, and the few an answer looks at are read from there (hayAt)
+  const ids = [], lakes = [], lakeIdx = new Map();
+  let kind, paid, dom, qual, ep, lake, jOff, jLen, hOff, asc = true, best = 0;
   const counts = { byKind: {}, byLake: {}, paid: 0, dom: 0, pubs: new Set() };
   const gz = file ? `${file}.gz` : '';
   if (file && (existsSync(file) || existsSync(gz))) {
     buf = existsSync(file) ? readFileSync(file) : gunzipSync(readFileSync(gz));
     let lines = 0; for (let p = buf.indexOf(10); p !== -1; p = buf.indexOf(10, p + 1)) lines++;
     kind = new Uint8Array(lines); paid = new Uint8Array(lines); dom = new Uint8Array(lines); ep = new Uint8Array(lines); lake = new Uint8Array(lines);
-    qual = new Float32Array(lines); jOff = new Uint32Array(lines); jLen = new Uint32Array(lines);
+    qual = new Float32Array(lines); jOff = new Uint32Array(lines); jLen = new Uint32Array(lines); hOff = new Uint32Array(lines);
     for (let s = 0; s < buf.length;) {
       const e = buf.indexOf(10, s); if (e === -1) break;
       const t1 = buf.indexOf(9, s), t2 = buf.indexOf(9, t1 + 1), t3 = buf.indexOf(9, t2 + 1);
       if (t1 > 0 && t3 > 0 && t3 < e) {
         const id = buf.toString('utf8', s, t1), m = buf.toString('latin1', t1 + 1, t2).split('|');
-        ids.push(id); hays.push(buf.toString('utf8', t2 + 1, t3));
+        if (n && !(ids[n - 1] < id)) asc = false;
+        ids.push(id); hOff[n] = t2 + 1;
         kind[n] = +m[0]; paid[n] = +m[1]; dom[n] = +m[2]; qual[n] = +m[3]; ep[n] = +m[5];
         if (!lakeIdx.has(m[4])) { lakeIdx.set(m[4], lakes.length); lakes.push(m[4]); }
-        lake[n] = lakeIdx.get(m[4]); jOff[n] = t3 + 1; jLen[n] = e - t3 - 1;
+        lake[n] = lakeIdx.get(m[4]); jOff[n] = t3 + 1; jLen[n] = e - t3 - 1; if (qual[n] > best) best = qual[n];
         const k = KINDS[kind[n]]; counts.byKind[k] = (counts.byKind[k] || 0) + 1; counts.byLake[m[4]] = (counts.byLake[m[4]] || 0) + 1;
         counts.paid += paid[n]; counts.dom += dom[n]; counts.pubs.add(id.split(':')[2]);
         n++;
@@ -89,12 +93,24 @@ export function createMem({ file, base, blobToken } = {}) {
       s = e + 1;
     }
   }
-  const row = (i) => JSON.parse(buf.toString('utf8', jOff[i], jOff[i] + jLen[i]));
+  const row = (i) => JSON.parse(buf.toString('utf8', jOff[i], jOff[i] + jLen[i])), hayAt = (i) => buf.toString('utf8', hOff[i], jOff[i] - 1);
+  // (since 3.248) which entries hold a word that begins like a word of the question (node/wordix.mjs), made behind the start
+  const words = createWordIndex({ buf, n, from: hOff || new Uint32Array(0), to: (i) => jOff[i] - 1 });
+  // forty characters or more of its own words behind the second mark; read from the bytes, and as text only where the bytes leave it open
+  // (a character is one to three bytes)
+  const saysAt = (i) => {
+    const a = hOff[i], e = jOff[i] - 1, b1 = buf.indexOf(1, a), b2 = b1 < 0 || b1 >= e ? -1 : buf.indexOf(1, b1 + 1);
+    if (b2 >= 0 && b2 < e) { if (e - b2 < 40) return false; if (e - b2 >= 121) return true; }
+    const h = hayAt(i); return h.length - h.indexOf('\u0001', h.indexOf('\u0001') + 1) >= 40;
+  };
   // a row that has a page of its own (the rule of mare_pages), its line (id, name, kind) and the order of the pages, made once
-  const isPage = (i) => { if (!ep[i] || (THIN_LAKES.has(lakes[lake[i]]) && !paid[i] && !dom[i])) return false; const h = hays[i], b2 = h.indexOf('\u0001', h.indexOf('\u0001') + 1); return h.length - b2 >= 40; };
-  const lineOf = (i) => { let name = ''; try { name = String(row(i).display_name || ''); } catch {} const h = hays[i]; return { id: ids[i], name: (name || h.slice(0, Math.max(0, h.indexOf('\u0001'))) || ids[i].split(':').pop()).replace(/\s+/g, ' ').trim().slice(0, 120), kind: KINDS[kind[i]] || 'other' }; };
+  const isPage = (i) => { if (!ep[i] || (THIN_LAKES.has(lakes[lake[i]]) && !paid[i] && !dom[i])) return false; return saysAt(i); };
+  const lineOf = (i) => { let name = ''; try { name = String(row(i).display_name || ''); } catch {} const h = hayAt(i); return { id: ids[i], name: (name || h.slice(0, Math.max(0, h.indexOf('\u0001'))) || ids[i].split(':').pop()).replace(/\s+/g, ' ').trim().slice(0, 120), kind: KINDS[kind[i]] || 'other' }; };
   let PX = null;
   const pagesIx = () => { if (PX) return PX; const rows = [], rank = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) if (isPage(i)) { rank[i] = rows.length; rows.push(i); } return (PX = { rows: Int32Array.from(rows), rank }); };
+  // (since 3.248) made behind the start in small steps, right after the index of words, so the first page an agent opens does not hold the
+  // thread for it (0.3 to 0.4 seconds in one piece); who asks before it stands makes it at once, as before
+  if (n > 3000) words.ready.then(async () => { const rows = [], rank = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) { if (PX) return; if (isPage(i)) { rank[i] = rows.length; rows.push(i); } if ((i & 255) === 255 && spent()) await breathe(); } PX ||= { rows: Int32Array.from(rows), rank }; }).catch(() => {});
   // (since 3.246) the entries search engines are shown first: one of each maker (its publisher and the name space in it), the one
   // that says the most of itself, with a name space of its own domain before a user name; then every kind in turn, so no single
   // source fills the map. The others keep their page and their place in the open index. Made once
@@ -104,7 +120,7 @@ export function createMem({ file, base, blobToken } = {}) {
     const of = new Map(), kinds = new Map();
     for (let i = 0; i < n; i++) {
       if (!isPage(i)) continue;
-      const p = ids[i].split(':'), ns = (/\./.test(p[3] || '') ? p[3] : p[4]) || '', h = hays[i], say = h.length - h.indexOf('\u0001', h.indexOf('\u0001') + 1), s = Math.min(say, 600) / 150 + dom[i] * 2 + (/^io\.github\./.test(ns) ? 0 : 1) + qual[i] / 2, k = `${p[2]}:${ns}`, o = of.get(k);
+      const p = ids[i].split(':'), ns = (/\./.test(p[3] || '') ? p[3] : p[4]) || '', h = hayAt(i), say = h.length - h.indexOf('\u0001', h.indexOf('\u0001') + 1), s = Math.min(say, 600) / 150 + dom[i] * 2 + (/^io\.github\./.test(ns) ? 0 : 1) + qual[i] / 2, k = `${p[2]}:${ns}`, o = of.get(k);
       if (!o || s > o.s) of.set(k, { i, s });
     }
     for (const x of of.values()) { const l = kinds.get(kind[x.i]); if (l) l.push(x); else kinds.set(kind[x.i], [x]); }
@@ -116,8 +132,8 @@ export function createMem({ file, base, blobToken } = {}) {
   const upper = (id) => { let lo = 0, hi = n; while (lo < hi) { const mid = (lo + hi) >> 1; if (ids[mid] <= id) lo = mid + 1; else hi = mid; } return lo; };
 
   // entries that joined at runtime (kept durable in a blob store when the node has one)
-  const extra = new Map(); let extraAt = 0, blob = null;
-  const addExtra = (r) => { if (r?.id && r.display_name) extra.set(r.id, { r, hay: hayOf(r) }); };
+  const extra = new Map(); let extraAt = 0, blob = null, extraN = 0;
+  const addExtra = (r) => { if (r?.id && r.display_name) { extra.set(r.id, { r, hay: hayOf(r) }); extraN++; } };
   async function syncExtra(force) {
     if (!blobToken || (!force && Date.now() - extraAt < 60000)) return;
     extraAt = Date.now();
@@ -128,6 +144,60 @@ export function createMem({ file, base, blobToken } = {}) {
     } catch (e) { console.error('mare_blob_sync', e?.message); }
   }
   const rate = new Map();
+  // (since 3.248) the strongest entries for the words of a question: [score, line of the file (-1: joined at runtime), its row], the best
+  // first, one per name and lake. The same order as a walk through all entries gives, only without the walk: the index of words names the
+  // entries that can hold a word of the question and how many of them; the ones that can hold all are weighed first, and when no entry
+  // with fewer words could still come in front of what is found, the rest stays unread. Every few milliseconds the thread is given away
+  const PICKS = { ms: 30_000, max: 400 }, picks = new Map();
+  let sigOf = null, sigIs = '';
+  const liftSig = (l) => { if (!l) return ''; if (l !== sigOf) { sigOf = l; sigIs = JSON.stringify(l); } return sigIs; };
+  async function pickOf({ toks, need, ks, wantPaid, score, up, lift, max }) {
+    const T = toks.length, by = Array.from({ length: 101 }, () => null), exBy = Array.from({ length: 101 }, () => null);
+    const turn = async () => { while (spent()) await breathe(); };
+    await turn();
+    const look = (i) => {
+      if ((ks.size && !ks.has(kind[i])) || (wantPaid >= 0 && paid[i] !== wantPaid)) return;
+      const w = weigh(hayAt(i), toks, kind[i] === MERCHANT); if (w) (by[score(w, qual[i], dom[i], ep[i], lift ? up(ids[i]) : 0)] ||= []).push(i);
+    };
+    for (const [id, x] of extra) {
+      if (find(id) >= 0) continue;
+      const k = KINDS.indexOf(x.r.kind);
+      if ((ks.size && !ks.has(k)) || (wantPaid >= 0 && (x.r.pay ? 1 : 0) !== wantPaid)) continue;
+      const w = weigh(x.hay, toks, x.r.kind === 'merchant'); if (w) (exBy[score(w, Number(x.r.quality || 0), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, up(id))] ||= []).push([id, x.r]);
+    }
+    // the first `need` of what is found so far: the highest score first, then by identifier; twins of the same service (one name in one
+    // lake) collapse into their best entry
+    const idOf = (h) => h[2]?.id || ids[h[1]];
+    const first = async () => {
+      const seen = new Set(), top = [];
+      for (let s = 100; s > 0; s--) {
+        let l = by[s]; if (!l && !exBy[s]) continue;
+        if (l) l = asc ? Uint32Array.from(l).sort() : l.slice().sort((a, b) => (ids[a] < ids[b] ? -1 : 1));
+        const ex = (exBy[s] || []).slice().sort((a, b) => (a[0] < b[0] ? -1 : 1)); let j = 0;
+        for (let x = 0; x < (l?.length || 0) || j < ex.length; ) {
+          const h = j < ex.length && (x >= (l?.length || 0) || ex[j][0] < ids[l[x]]) ? [s, -1, ex[j++][1]] : [s, l[x++]];
+          const hay = h[2] ? hayOf(h[2]) : hayAt(h[1]), key = `${h[2] ? h[2].source : lake[h[1]]}|${hay.slice(0, hay.indexOf('\u0001'))}`;
+          if (!seen.has(key)) { seen.add(key); top.push(h); if (top.length >= need) return top; }
+          if ((x & 63) === 63) await turn();
+        }
+      }
+      return top;
+    };
+    const cnt = words.count(toks);
+    if (!cnt) { for (let i = 0; i < n; i++) { look(i); if ((i & 127) === 127) await turn(); } return first(); }
+    await turn();
+    const lists = Array.from({ length: T + 1 }, () => []); for (let i = 0; i < n; i++) if (cnt[i]) lists[cnt[i]].push(i);
+    // what an entry that holds c of the T words can reach at most: every word in its name, the best quality, all other points
+    const most = lift ? Object.values(lift).reduce((m, v) => Math.max(m, Number(v) || 0), 0) : 0, reach = (c) => score(5 * c * (c / T), best, 1, 1, most);
+    let top = null;
+    for (let c = T; c > 0; c--) {
+      if (top && top.length >= need && top[need - 1][0] > reach(c)) break;
+      if (!lists[c].length) continue;
+      top = null; let m = 0; for (const i of lists[c]) { look(i); if ((++m & 127) === 127) await turn(); }
+      if (c > 1) top = await first();
+    }
+    return top || first();
+  }
 
   const ops = {
     async mare_upsert(p) {
@@ -146,28 +216,15 @@ export function createMem({ file, base, blobToken } = {}) {
       if (!toks.length) return { results: [] };
       const lim = Math.min(Math.max(Number(p.limit) || 10, 1), 100), off = Math.max(Number(p.offset) || 0, 0), max = 5 * toks.length;
       const ks = new Set([...(p.kinds || []), ...(p.types || []).map(kindOf)].map((k) => KINDS.indexOf(k)).filter((k) => k >= 0));
-      const wantPaid = p.paid === true ? 1 : p.paid === false ? 0 : -1, hits = [];
+      const wantPaid = p.paid === true ? 1 : p.paid === false ? 0 : -1;
       // traces of agents lift routes that worked and lower routes that failed (lift: identifier -> points)
       const lift = p.lift && typeof p.lift === 'object' ? p.lift : null, up = (id) => (lift && lift[id]) || 0;
-      const score = (w, q, d, e, id) => Math.max(1, Math.min(100, Math.round((w / max) * 82 + q + d * 6 + e * 2 + up(id))));
-      for (let i = 0; i < n; i++) {
-        if (ks.size && !ks.has(kind[i])) continue;
-        if (wantPaid >= 0 && paid[i] !== wantPaid) continue;
-        const w = weigh(hays[i], toks, kind[i] === MERCHANT); if (w) hits.push([score(w, qual[i], dom[i], ep[i], lift ? ids[i] : ''), i]);
-      }
-      for (const [id, x] of extra) {
-        if (find(id) >= 0) continue;
-        const k = KINDS.indexOf(x.r.kind);
-        if ((ks.size && !ks.has(k)) || (wantPaid >= 0 && (x.r.pay ? 1 : 0) !== wantPaid)) continue;
-        const w = weigh(x.hay, toks, x.r.kind === 'merchant'); if (w) hits.push([score(w, Number(x.r.quality || 0), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, id), -1, x.r]);
-      }
-      hits.sort((a, b) => b[0] - a[0] || ((a[2]?.id || ids[a[1]]) < (b[2]?.id || ids[b[1]]) ? -1 : 1));
-      // one line per name and lake: twins of the same service collapse into their best entry
-      const seen = new Set(), top = [];
-      for (const h of hits) {
-        const hay = h[2] ? hayOf(h[2]) : hays[h[1]], key = `${h[2] ? h[2].source : lake[h[1]]}|${hay.slice(0, hay.indexOf('\u0001'))}`;
-        if (seen.has(key)) continue; seen.add(key); top.push(h); if (top.length >= off + lim) break;
-      }
+      const score = (w, q, d, e, u) => Math.max(1, Math.min(100, Math.round((w / max) * 82 + q + d * 6 + e * 2 + u)));
+      // (since 3.248) the same question within half a minute (crawlers, the tide, one task asked twice) is picked once
+      const sig = JSON.stringify([toks, lim, off, [...ks].sort(), wantPaid, liftSig(lift), extraN]), was = picks.get(sig);
+      let pick = was && Date.now() - was.t < PICKS.ms ? was.p : null;
+      if (!pick) { pick = pickOf({ toks, need: off + lim, ks, wantPaid, score, up, lift, max }); picks.delete(sig); picks.set(sig, { t: Date.now(), p: pick }); if (picks.size > PICKS.max) picks.delete(picks.keys().next().value); pick.catch(() => picks.delete(sig)); }
+      const top = await pick;
       return { results: top.slice(off, off + lim).map((h) => ({ ...pub(h[2] || row(h[1]), false), score: h[0] })) };
     },
     // identifiers that carry a description and an endpoint: they get a page of their own in the agent-readable web (the
@@ -175,13 +232,7 @@ export function createMem({ file, base, blobToken } = {}) {
     // (days: also the day each entry last changed at its source, updated_at, for the sitemaps; read from the row's text)
     async mare_pages(p) {
       const off = Math.max(Number(p?.offset) || 0, 0), lim = Math.min(Math.max(Number(p?.limit) || 45000, 1), 50000), out = [], days = p?.days ? [] : null;
-      let seen = 0;
-      for (let i = 0; i < n && out.length < lim; i++) {
-        if (!ep[i]) continue; const h = hays[i], b2 = h.indexOf('\u0001', h.indexOf('\u0001') + 1);
-        if (h.length - b2 < 40) continue;
-        if (THIN_LAKES.has(lakes[lake[i]]) && !paid[i] && !dom[i]) continue;
-        if (seen++ >= off) { out.push(ids[i]); if (days) days.push((/"updated_at":"(\d{4}-\d{2}-\d{2})/.exec(buf.toString('utf8', jOff[i], jOff[i] + jLen[i])) || [])[1] || null); }
-      }
+      for (const i of pagesIx().rows.subarray(off, off + lim)) { out.push(ids[i]); if (days) days.push((/"updated_at":"(\d{4}-\d{2}-\d{2})/.exec(buf.toString('utf8', jOff[i], jOff[i] + jLen[i])) || [])[1] || null); }
       return days ? { ids: out, days } : { ids: out };
     },
     // (since 3.120, the traffic order B2) the pages in their order, made once: rank → row and row → rank, so a page of the open index
@@ -204,7 +255,8 @@ export function createMem({ file, base, blobToken } = {}) {
       for (let j = r + 1; j <= Math.min(ix.rows.length - 1, r + k); j++) next.push(lineOf(ix.rows[j]));
       return { total: ix.rows.length, rank: r, prev, next };
     },
-    async mare_pages_count() { let c = 0; for (let i = 0; i < n; i++) { if (!ep[i] || (THIN_LAKES.has(lakes[lake[i]]) && !paid[i] && !dom[i])) continue; const h = hays[i], b2 = h.indexOf('\u0001', h.indexOf('\u0001') + 1); if (h.length - b2 >= 40) c++; } return { count: c }; },
+    // (since 3.248) counted once: the file does not change while a node runs, and /stats, /open and the sitemaps ask for it all day
+    async mare_pages_count() { return { count: pagesIx().rows.length }; },
     async mare_get(p) { await syncExtra(); const x = extra.get(p?.id); if (x) return pub(x.r, true); const i = find(String(p?.id || '')); return i < 0 ? null : pub(row(i), true); },
     async mare_list(p) {
       await syncExtra();
@@ -234,6 +286,6 @@ export function createMem({ file, base, blobToken } = {}) {
     },
   };
   const db = (fn, args) => { if (!ops[fn]) throw new Error(`unknown_op_${fn}`); return ops[fn](args || {}); };
-  db.size = () => n; db.warm = () => syncExtra(true);
+  db.size = () => n; db.warm = () => syncExtra(true); db.words = words;
   return db;
 }

@@ -32,7 +32,7 @@ async function run(root, quiet = false) {
   try {
     const key = (await call('/api/keys/new')).j.key, A = { authorization: `Bearer ${key}` };
     await proof('every: every sku of /prices.json is bought at /api/buy, none answers unknown_sku or sold_at_door', async () => {
-      const prices = (await call('/prices.json')).j; assert.ok(prices.skus.length >= 40);
+      const prices = (await call('/prices.json')).j; assert.ok(prices.skus.length >= 8 && prices.skus.length <= 12, `${prices.skus.length} offers`);
       const refused = [];
       for (const s of prices.skus) {
         const r = await call('/api/buy', { method: 'POST', h: A, body: { sku: s.id, method: s.methods.includes('x402_usdc_base') ? 'x402' : 'card', business: true, q: 'a usdc price api', url: 'https://example.com/', site: 'example.com' } });

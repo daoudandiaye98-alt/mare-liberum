@@ -68,7 +68,7 @@ const ask = async (ip = '198.51.100.7') => {
 };
 const card = (n) => n?.url === `${BASE}/api/buy?via=card`;
 await proof('the first unpaid ask names the x402 terms; its count is written with the life of its day, not two days', async () => {
-  const r = await ask(); assert.equal(r.status, 402); assert.equal(card(r.next), false); assert.match(r.next.pays_with, /^x402/);
+  const r = await ask(); assert.equal(r.status, 402); assert.equal(card(r.next), false); assert.ok(r.next.headers['payment-signature'], 'paid over x402');
   assert.equal(writes.length, 1); const w = writes[0];
   assert.match(w.k, new RegExp(`^buy402:${buyWallDay(w.at)}:[^:]+$`)); assert.equal(w.v, 1);
   assert.ok(Math.abs(w.ttl - buyWallTtl(w.at)) <= 2, `life ${w.ttl}, expected ${buyWallTtl(w.at)}`); assert.ok(w.ttl < 2 * 86_400);
@@ -121,7 +121,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the grace forgotten', 'node/buywall.mjs', 'Math.ceil((end - t) / 1000) + BUYWALL.graceS', 'Math.ceil((end - t) / 1000)'],
     ['no floor', 'node/buywall.mjs', 'return Math.max(BUYWALL.minS, ', 'return Math.max(0, '],
     ['the day of the time, not its end', 'node/buywall.mjs', '+ 86_400_000;', ';'],
-    ['the name without its day', 'node/core.mjs', 'k = buyWallKey(buyWallDay(t), who);', "k = buyWallKey('day', who);"],
+    ['the name without its day', 'node/core.mjs', 'k = buyWallKey(buyWallDay(t), w)', "k = buyWallKey('day', w)"],
     ['every ask the second', 'node/core.mjs', 'again = n >= 2; } catch {}', 'again = n >= 1; } catch {}'],
     ['never the second', 'node/core.mjs', 'again = n >= 2; } catch {}', 'again = false; } catch {}'],
     ['the copy keeps the wall', 'serve.mjs', 'skip: (k) => notCopied(k) || (store ? KEPT.test(k) : false)', 'skip: (k) => (store ? KEPT.test(k) : false)'],

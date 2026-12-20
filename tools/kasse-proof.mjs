@@ -51,22 +51,17 @@ const pr = (h) => { try { return JSON.parse(Buffer.from(h['payment-required'] ||
 await call('/stats', { from: '127.0.0.1' });
 immune.set({ mode: 'normal', rest: [], pace: { perMinute: 1_000_000, burst: 1_000_000 } });
 
-await proof('first: (3.153) a 402 of a door that sells calls names the micro pack first (0.99, x402, no key), the link beside it, 0.05 as the smallest, credit last; never 24 first', async () => {
+await proof('first: (since 3.248) a 402 of a door that sells calls names this call and the fleet and no third price; without a wallet one command opens a key and sends the same call', async () => {
   for (const [path, method] of [['/route?q=weather+api', 'POST'], ['/x402/check?site=example.com', 'GET']]) {
     const r = await call(path, { method }); assert.equal(r.status, 402, path);
-    const w = r.h['x-sea-no-wallet'] || '';
-    assert.ok(w.startsWith(`${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD, no key needed: POST ${BASE}/api/buy {"sku":"${MICRO.sku}","method":"x402"}`), `${path}: ${w.slice(0, 120)}`);
-    const iLink = w.indexOf('"method":"link"'), iFirst = w.indexOf(`{"sku":"${FIRST.sku}","method":"x402"}`), iCredit = w.indexOf('on credit'), iSeat = w.indexOf('24 USD');
-    assert.ok(iLink > 0 && iFirst > iLink && iCredit > iFirst && (iSeat < 0 || iSeat > iLink), `${path}: link, then the smallest, then credit and seat`);
-    assert.ok(String(pr(r.h)?.error || '').startsWith(`${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD`), `${path}: PAYMENT-REQUIRED error`);
-    assert.deepEqual([r.j.next.body, r.j.next.price_usd], [{ sku: MICRO.sku, method: 'x402' }, MICRO.usd], path);
-    assert.equal(r.j.next.headers.authorization, undefined, 'no key needed');
-    assert.deepEqual(r.j.next.no_wallet.body.sku, MICRO.sku); assert.equal(r.j.next.no_wallet.body.method, 'link'); assert.equal(r.j.next.no_wallet.price_usd, MICRO.usd);
-    assert.equal(r.j.next.no_wallet.body.resume.url, `${BASE}${path}`); assert.equal(r.j.next.no_wallet.body.resume.method, method);
-    assert.deepEqual(r.j.next.larger[0].sku, 'seat_30d'); assert.deepEqual([r.j.next_cheapest.body, r.j.next_cheapest.price_usd], [{ sku: FIRST.sku, method: 'x402' }, FIRST.usd]);
+    assert.deepEqual(r.j.offers.map((o) => [o.price_usd ?? null, o.price_eur ?? null]), [[0.01, null], [null, 49]], path); assert.equal(r.j.offers[1].buy, `${BASE}/c/fleet`);
+    assert.ok(!/0\.99|0\.05|24 USD|on credit/.test(r.text), `${path}: no third price`); assert.ok(r.text.length < 1500, `${path}: ${r.text.length} characters`);
+    assert.ok(r.j.free.startsWith(`KEY=$(curl -sf '${BASE}/session?as=key' | jq -r .key) && curl -s`) && r.j.free.includes(`${BASE}${path}`), r.j.free); assert.match(r.h['x-sea-no-wallet'], /^no wallet: curl -s .*40 free calls/);
+    assert.equal(pr(r.h)?.error, 'PAYMENT-SIGNATURE header is required', `${path}: the header for x402 v2 carries no selling words`);
+    const n = JSON.parse(r.h['x-mare-next']); assert.deepEqual([n.method, n.url, n.price_usd], [method, `${BASE}${path}`, 0.01]); assert.equal(r.h['x-mare-next-cheapest'], undefined);
   }
 });
-await proof('pack: calls_50 costs exactly 50,000 µUSDC over x402, asked without a key; x402 only, its 402 names the link', async () => {
+await proof('pack: calls_50 costs exactly 50,000 µUSDC over x402, asked without a key; x402 only; the header without a wallet names the link of the small credit', async () => {
   const r = await call('/api/buy', { method: 'POST', body: { sku: FIRST.sku, method: 'x402' } }); assert.equal(r.status, 402);
   const a = pr(r.h)?.accepts?.[0]; assert.equal(String(a?.amount ?? a?.maxAmountRequired), '50000');
   assert.ok((r.h['x-sea-no-wallet'] || '').startsWith(`no wallet: POST ${BASE}/api/buy {"sku":"${MICRO.sku}","method":"link"}`), r.h['x-sea-no-wallet']);
@@ -82,11 +77,9 @@ await proof('link: "method":"link" with resume answers 201 with the order, the S
   const x = await call('/api/buy', { method: 'POST', body: { sku: MICRO.sku, method: 'link', resume: { method: 'GET', url: 'https://elsewhere.test/steal' } } });
   assert.equal(x.status, 201); assert.equal(x.j.resume, undefined);
 });
-await proof('reader: a reader wall names 50 pages for 0.05 USDC first and the checkout link before the invoice', async () => {
-  const w = core.noWalletOf(BASE, '/r/https://example.com/', false, false, null);
-  assert.ok(w.startsWith(`50 pages for 0.05 USDC in one request, no key needed: POST ${BASE}/reader/credit`), w.slice(0, 100));
-  assert.ok(w.indexOf('"method":"card"') > 0 && w.indexOf('"method":"card"') < w.indexOf('"method":"invoice"'));
-  const k = core.noWalletOf(BASE, '/read', false, true, null); assert.ok(k.startsWith('50 pages for 0.05 USDC') && k.indexOf('"method":"card"') < k.indexOf('"method":"invoice"'));
+await proof('reader: without a wallet a caller is shown a key, a caller with a key the payment link of the small credit; one line each', async () => {
+  const w = core.noWalletOf(BASE, '/r/https://example.com/', false, false, null); assert.match(w, /^no wallet: curl -s https:\/\/mare\.test\/session\?as=key/);
+  const k = core.noWalletOf(BASE, '/read', false, true, null); assert.ok(k.includes('{"sku":"micro_pack_1000","method":"link"}') && k.includes('0.99 USD'), k); for (const x of [w, k]) assert.ok(x.length < 260, `${x.length}`);
 });
 await proof('probes: a key has 40 calls and price_usd 0.05; no price before its 30th used call, from it X-Mare-Price and buy_next name 0.05 first, the link second', async () => {
   assert.equal(SESSION.probe, 40);
@@ -126,8 +119,8 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['0.05 first again', 'node/nextcall.mjs', 'const micro = climb < 0 ? ladder.find((x) => x.sku === MICRO.sku) || null : null', 'const micro = climb < 0 ? ladder.find((x) => x.sku === FIRST.sku) || null : null'],
-    ['no link for a caller without a wallet', 'node/core.mjs', 'No wallet: the same body with "method":"link"${keyed', 'No: the same body with "method":"x402"${keyed'],
+    ['a third price at the wall', 'node/wall.mjs', 'const offers = [self,', "const offers = [{ what: '1,000 calls', price_usd: 0.99 }, self,"],
+    ['no key for a caller without a wallet', 'node/wall.mjs', 'if (ctx.free) out.free', 'if (false) out.free'],
     ['the price from the first call', 'node/core.mjs', 'export const PRICE_FROM = Math.max(0, SESSION.probe - KASSE.priceAfterUsed);', 'export const PRICE_FROM = SESSION.probe;'],
     ['200 probes again', 'node/session.mjs', "probe: 40,", "probe: 200,"],
     ['resume to any host', 'node/core.mjs', 'if (x.origin !== new URL(base).origin) return null;', ''],

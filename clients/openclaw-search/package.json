@@ -1,0 +1,18 @@
+{
+  "name": "openclaw-mare-search",
+  "version": "1.0.0",
+  "description": "Web search and page reading for OpenClaw without a key or an account, through the open search of Mare Liberum. When it does not answer, your own configured provider takes the question.",
+  "type": "module",
+  "main": "./index.js",
+  "license": "MIT",
+  "homepage": "https://mareliberum.dev/sonar/plug",
+  "repository": { "type": "git", "url": "git+https://github.com/daoudandiaye98-alt/mare-liberum.git", "directory": "clients/openclaw-search" },
+  "keywords": ["openclaw", "openclaw-plugin", "web-search", "web-fetch", "search", "no-api-key"],
+  "files": ["index.js", "openclaw.plugin.json", "README.md", "LICENSE"],
+  "openclaw": {
+    "extensions": ["./index.js"],
+    "install": { "npmSpec": "openclaw-mare-search", "defaultChoice": "npm" },
+    "compat": { "pluginApi": ">=2026.8.35" },
+    "build": { "openclawVersion": "2026.12.16" }
+  }
+}

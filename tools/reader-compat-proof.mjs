@@ -139,7 +139,9 @@ const loose = (lines) => lines.map((x) => x.replace(/[ \t\u00a0]+/g, ' ').trim()
 const sameButCode = (a, b) => { if (a === b) return true; const A = partsOf(a), B = partsOf(b); return A.length === B.length && A.every((p, i) => ('code' in p) === ('code' in B[i]) && ('code' in p ? p.fence === B[i].fence && p.close === B[i].close && loose(p.code) === loose(B[i].code) : p.t === B[i].t)); };
 // (3.103) the cost headers (x-mare-*) are new on the reader's answers, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]));
-const same = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); if (!sameButCode(steady(a.text), steady(b.text))) assert.equal(steady(a.text), steady(b.text), `${what}: body`); assert.deepEqual(Object.fromEntries(Object.entries(noMare(a.h)).map(([k, v]) => [k, steady(v)])), Object.fromEntries(Object.entries(noMare(b.h)).map(([k, v]) => [k, steady(v)])), `${what}: headers`); };
+// (3.248) a 304 says no more what a browser may send before it asks, nor the doors that stand on every other answer (node/leanhead.mjs)
+const SHORT304 = /^(?:link|access-control-(?:allow-(?:headers|methods)|expose-headers|max-age))$/;
+const same = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); if (!sameButCode(steady(a.text), steady(b.text))) assert.equal(steady(a.text), steady(b.text), `${what}: body`); const heads = (x) => Object.fromEntries(Object.entries(noMare(x.h)).filter(([k]) => !(x.status === 304 && SHORT304.test(k))).map(([k, v]) => [k, steady(v)])); assert.deepEqual(heads(a), heads(b), `${what}: headers`); };
 const savingsOf = async (n) => { const v = await n.sea().savings(); return { reads: v?.today?.counts?.reads || 0, readBytes: v?.today?.counts?.readBytes || 0 }; };
 
 const node = await nodeOf(ROOT);

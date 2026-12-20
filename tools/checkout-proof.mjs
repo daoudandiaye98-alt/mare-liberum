@@ -52,9 +52,9 @@ const peek = (token) => db.creditBook.peek(tokenHash(token));
 
 console.log('the operators\' till');
 
-await proof('the offer: a payment link in the code (node/seo.mjs OFFER.reader) reached only through its order page /c/reader, for EUR 10 and 10,000 pages, 30 days', async () => {
+await proof('the Starter pack: its payment link stands in the code (node/seo.mjs OFFER.reader) and is no longer handed out (since 3.248); its order door leads to the fleet', async () => {
   assert.match(OFFER.reader, /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/);
-  assert.equal(ctaTarget('reader'), OFFER.reader); assert.match(CTA.reader.price, /10 €.*10,000 pages/);
+  assert.equal(ctaTarget('reader'), '/pricing#fleet');
   assert.deepEqual([CHECKOUT.cents, CHECKOUT.currency, CHECKOUT.pages, CHECKOUT.days], [1000, 'eur', 10000, 30]);
   assert.match(CHECKOUT.linkId, /^plink_[A-Za-z0-9]+$/);
   assert.ok(readFileSync(new URL('../node/seo.mjs', import.meta.url), 'utf8').includes(CHECKOUT.linkId), 'the link id stands next to the link');
@@ -62,8 +62,8 @@ await proof('the offer: a payment link in the code (node/seo.mjs OFFER.reader) r
 
 await proof('without a session the door names the offer and its order page, never the payment link; open', async () => {
   const r = await call(CHECKOUT_DOOR);
-  assert.equal(r.status, 200); assert.equal(r.j.price_eur, '10.00'); assert.equal(r.j.pages, 10000); assert.equal(r.j.days, 30); assert.equal(r.j.per_page_eur, '0.001000');
-  assert.equal(r.j.buy, `${BASE}/c/reader?from=reader`); assert.equal(r.j.open, true); assert.match(r.j.customers, /§ 14 BGB/);
+  assert.equal(r.status, 200); assert.equal(r.j.price_eur, '49.00'); assert.equal(r.j.pages, 100_000); assert.equal(r.j.calls, 10_000); assert.equal(r.j.days, 30); assert.match(r.j.earlier_packs, /no longer sold; a pack already paid shows its token here/);
+  assert.equal(r.j.buy, `${BASE}/c/fleet?from=reader`); assert.equal(r.j.small.buy, `${BASE}/c/micro?from=reader`); assert.equal(r.j.open, true); assert.match(r.j.customers, /§ 14 BGB/);
   assert.ok(!r.text.includes('buy.stripe.com'), 'no payment link handed out');
   assert.equal(r.h['cache-control'], 'no-store'); assert.match(r.h['x-robots-tag'], /noindex/); assert.equal(r.h['referrer-policy'], 'no-referrer');
   assert.equal(sent.length, 0, 'nothing asked');
@@ -72,7 +72,7 @@ await proof('without a session the door names the offer and its order page, neve
 await proof('the page for a person: noindex, no-store, no referrer, a button to the order page, no payment link', async () => {
   const r = await call(CHECKOUT_DOOR, { accept: 'text/html' });
   assert.equal(r.status, 200); assert.match(r.h['content-type'], /^text\/html/); assert.equal(r.h['referrer-policy'], 'no-referrer'); assert.equal(r.h['cache-control'], 'no-store');
-  assert.ok(r.text.includes('href="/c/reader?from=reader"')); assert.ok(r.text.includes('<meta name="robots" content="noindex, nofollow">')); assert.ok(!r.text.includes('buy.stripe.com'));
+  assert.ok(r.text.includes('href="/c/fleet?from=reader"') && r.text.includes('href="/c/micro?from=reader"')); assert.ok(r.text.includes('<meta name="robots" content="noindex, nofollow">')); assert.ok(!r.text.includes('buy.stripe.com'));
 });
 
 await proof('a session id of the wrong form is refused before anything is asked (400)', async () => {
@@ -163,7 +163,7 @@ await proof('every pack: its own payment link in the code next to its link id, r
   const seo = readFileSync(new URL('../node/seo.mjs', import.meta.url), 'utf8');
   assert.deepEqual(TILL.map((o) => o.id), ['reader', 'kutter', 'kutterjahr', 'fregatte', 'fregattejahr', 'flotte', 'flottejahr']);
   for (const o of TILL) {
-    assert.match(o.id, /^[a-z]{2,12}$/, `${o.id} fits the door /c/<id>`); assert.ok(Object.hasOwn(CTA, o.id), o.id); assert.equal(ctaTarget(o.id), OFFER[o.id], o.id);
+    assert.match(o.id, /^[a-z]{2,12}$/, `${o.id} fits the door /c/<id>`); assert.ok(CTA[o.id]?.old, o.id); assert.match(ctaTarget(o.id), /^\/(?:pricing#fleet|c\/(?:fleet|fleetyear|fleetlarge))$/, `${o.id}: its door leads to the offer of today`);
     assert.match(OFFER[o.id], /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/, o.id); assert.match(o.linkId, /^plink_[A-Za-z0-9]+$/, o.id); assert.ok(seo.includes(o.linkId), `${o.id}: the link id stands next to the link`);
     assert.equal(o.currency, 'eur'); assert.equal(tillOffer(o.linkId), o);
   }
@@ -195,13 +195,11 @@ await proof('a ladder link paid at another pack\'s price, or in another currency
   const s = sid(n++); SESSIONS.set(s, paidSession(s, { payment_link: NODE.terms[0].linkId, amount_total: NODE.terms[0].cents }));
   const r = await call(`${CHECKOUT_DOOR}?session=${s}`); assert.equal(r.status, 402); assert.match(r.j.error.message, /not made through/); assert.ok(!r.j.token, 'a Reederei payment gives no reader token');
 });
-await proof('the door without a session lists the whole ladder with its order pages and the Reederei, never a payment link', async () => {
-  const r = await call(CHECKOUT_DOOR);
-  assert.deepEqual(r.j.plans.map((x) => [x.id, x.pages, x.days, x.price_eur]), TILL.map((o) => [o.id, o.pages, o.days, (o.cents / 100).toFixed(2)]));
-  for (const x of r.j.plans) assert.equal(x.buy, `${BASE}/c/${x.id}?from=reader`);
+await proof('the door without a session names the fleet, the small credit and the own node, says what became of the packs of before, never a payment link', async () => {
+  const r = await call(CHECKOUT_DOOR); assert.equal(r.j.plans, undefined, 'no ladder of packs any more');
   assert.equal(r.j.node.page, `${BASE}${NODE.door}`); assert.ok(!r.text.includes('buy.stripe.com'));
   const h = await call(CHECKOUT_DOOR, { accept: 'text/html' });
-  for (const o of TILL.filter((x) => x.id !== 'reader')) assert.ok(h.text.includes(`href="/c/${o.id}?from=reader"`), o.id);
+  for (const o of TILL) assert.ok(!h.text.includes(`href="/c/${o.id}?from=reader"`), `${o.id} is not offered`);
   assert.ok(h.text.includes('id="plans"') && h.text.includes(`href="${NODE.door}"`)); assert.ok(!h.text.includes('buy.stripe.com'));
 });
 await proof('the Reederei: /reader/node names both terms and their order pages, never a payment link; ?paid=1 thanks the buyer, noindex and no-store', async () => {
@@ -211,8 +209,8 @@ await proof('the Reederei: /reader/node names both terms and their order pages, 
   const t = await call(`${NODE.door}?paid=1`, { accept: 'text/html' });
   assert.equal(t.status, 200); assert.ok(t.text.includes('your payment has arrived')); assert.equal(t.h['cache-control'], 'no-store'); assert.match(t.h['x-robots-tag'], /noindex/); assert.ok(t.text.includes('<meta name="robots" content="noindex, nofollow">'));
 });
-await proof('every order page of the ladder asks for the business box first and only then leads to its own payment link', async () => {
-  for (const id of [...TILL.map((o) => o.id), ...NODE.terms.map((t) => t.id)]) {
+await proof('every order page of the own node asks for the business box first and only then leads to its own payment link', async () => {
+  for (const id of NODE.terms.map((t) => t.id)) {
     const gate = await call(`/c/${id}?from=reader`, { accept: 'text/html' }); assert.equal(gate.status, 200, id); assert.ok(gate.text.includes('§ 14 BGB') && !gate.text.includes('buy.stripe.com'), id);
     const go = await call(`/c/${id}?from=reader&${GATE.field}=${GATE.value}`); assert.equal(go.status, 302, id); assert.equal(go.h.location, OFFER[id], id);
   }
@@ -220,12 +218,12 @@ await proof('every order page of the ladder asks for the business box first and 
 
 console.log('\nthe agent packs (3.63)');
 const AP = Object.fromEntries(AGENT_TILL.map((o) => [o.id, o]));
-await proof('(3.63) the agent packs in USD: 10, 49 and 99 USD for 10,000, 100,000 and 250,000 pages (30 days), each with its own payment link next to its id; their order pages lead straight to Stripe, without the box of § 14 BGB', async () => {
+await proof('(3.63) the agent packs in USD: 10, 49 and 99 USD for 10,000, 100,000 and 250,000 pages (30 days), each with its own payment link next to its id; (since 3.248) no longer handed out, their order doors lead to the offers of today', async () => {
   const seo = readFileSync(new URL('../node/seo.mjs', import.meta.url), 'utf8');
   assert.deepEqual(AGENT_TILL.map((o) => [o.id, o.cents, o.pages, o.days, o.currency]), [['agent10', 1000, 10000, 30, 'usd'], ['agent49', 4900, 100000, 30, 'usd'], ['agent99', 9900, 250000, 30, 'usd']]);
   for (const o of AGENT_TILL) {
-    assert.ok(Object.hasOwn(CTA, o.id) && CTA[o.id].everyone === true, o.id); assert.equal(ctaTarget(o.id), OFFER[o.id], o.id); assert.ok(seo.includes(o.linkId), o.id); assert.equal(tillOffer(o.linkId), o, o.id);
-    const go = await call(`/c/${o.id}?from=agents`); assert.equal(go.status, 302, o.id); assert.equal(go.h.location, OFFER[o.id], o.id);
+    assert.match(ctaTarget(o.id), /^\/(?:c\/micro|pricing#fleet)$/, o.id); assert.ok(seo.includes(o.linkId), o.id); assert.equal(tillOffer(o.linkId), o, o.id);
+    const go = await call(`/c/${o.id}?from=agents`); assert.equal(go.status, 302, o.id); assert.equal(go.h.location, `${BASE}${ctaTarget(o.id)}`, o.id);
   }
 });
 await proof('(3.63) an agent pack session gives its pages for 30 days and says its price in USD; paid in euro or at another price it gives nothing', async () => {
@@ -241,18 +239,19 @@ await proof('(3.63) an agent pack session gives its pages for 30 days and says i
     const r = await call(`${CHECKOUT_DOOR}?session=${s}`); assert.equal(r.status, 402); assert.match(r.j.error.message, new RegExp(`exactly USD ${(o.cents / 100).toFixed(2)}`)); assert.ok(!r.j.token);
   }
 });
-await proof('(3.63) /for-agents.json: the value of a page, the free part, three packs with mpp pay and their checkout, how to use the token and a summary for the agent\'s person; /for-agents as a page; never a payment link', async () => {
+await proof('(3.63) /for-agents.json: the value of a page, the free part, the two ways past the free pages with their call and their checkout, how to use the token and a summary for the agent\'s person; /for-agents as a page; never a payment link', async () => {
   const r = await call('/for-agents.json'); assert.equal(r.status, 200, r.text); assert.ok(Array.isArray(r.j?.packs), r.text.slice(0, 400));
-  assert.deepEqual(r.j.packs.map((p) => [p.pack, p.price_usd, p.pages, p.pay.link_wallet, p.pay.checkout]), [['10', '10.00', 10000, `mpp pay ${BASE}/reader/credit/stripe?pack=10`, `${BASE}/c/agent10?from=agents`], ['49', '49.00', 100000, `mpp pay ${BASE}/reader/credit/stripe?pack=49`, `${BASE}/c/agent49?from=agents`], ['99', '99.00', 250000, `mpp pay ${BASE}/reader/credit/stripe?pack=99`, `${BASE}/c/agent99?from=agents`]]);
-  assert.equal(r.j.free.pages_a_day, 100); assert.match(r.j.for_your_person, /pack 10: 10,000 pages for 10\.00 USD/); assert.ok('today' in r.j.value); assert.ok(!r.text.includes('buy.stripe.com'));
+  assert.deepEqual(r.j.packs.map((p) => [p.pack, p.price, p.pages, p.pay.checkout]), [['small', '0.99 USD', 1000, `${BASE}/c/micro?from=agents`], ['fleet', '49 EUR', 100_000, `${BASE}/c/fleet?from=agents`]]);
+  for (const p of r.j.packs) assert.match(p.pay.wallet, /^POST https:\/\/mare\.test\/api\/buy \{"sku":"(?:micro_pack_1000|meer_fleet_30)","method":"x402"\}$/); assert.match(r.j.pay.small, /mpp pay https:\/\/mare\.test\/reader\/credit\/stripe/);
+  assert.equal(r.j.free.pages_a_day, 100); assert.match(r.j.for_your_person, /1,000 more pages for 0\.99 USD, valid 30 days/); assert.ok('today' in r.j.value); assert.ok(!r.text.includes('buy.stripe.com'));
   const h = await call('/for-agents', { accept: 'text/html' }); assert.equal(h.status, 200); assert.match(h.h['content-type'], /^text\/html/);
-  for (const n of ['10', '49', '99']) assert.ok(h.text.includes(`id="pack-${n}"`) && h.text.includes(`href="/c/agent${n}?from=agents"`), n);
+  for (const [n, id] of [['small', 'micro'], ['fleet', 'fleet']]) assert.ok(h.text.includes(`id="pack-${n}"`) && h.text.includes(`href="/c/${id}?from=agents"`), n);
   assert.ok(!h.text.includes('buy.stripe.com'));
 });
 
 console.log('\nnegative controls');
 await negative('(3.63) a till that took an agent pack paid in euro is caught', () => assert.equal(checkoutPaid(paidSession(sid(1), { payment_link: AP.agent10.linkId, amount_total: 1000, currency: 'eur' })), null));
-await negative('(3.63) an agent pack behind the box of § 14 BGB is caught', async () => { const r = await call('/c/agent10?from=agents'); assert.equal(r.status, 200); });
+await negative('an old pack still handed out is caught', async () => { const r = await call('/c/agent10?from=agents'); assert.ok(r.h.location.includes('buy.stripe.com')); });
 await negative('a till that took any payment link is caught', () => assert.equal(checkoutPaid(paidSession(sid(1), { payment_link: 'plink_Other' })), null));
 await negative('a till that took any amount is caught', () => assert.equal(checkoutPaid(paidSession(sid(1), { amount_total: 100 })), null));
 await negative('a token not bound to its session is caught', () => assert.equal(checkoutToken(KEY, sid(1)), checkoutToken(KEY, sid(2))));

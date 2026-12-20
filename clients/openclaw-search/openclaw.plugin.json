@@ -1,0 +1,32 @@
+{
+  "id": "mare",
+  "name": "Mare Search",
+  "description": "Web search and page reading without a key, through the open search of Mare Liberum. Used only after you choose it.",
+  "categories": ["web"],
+  "activation": { "onStartup": false },
+  "contracts": {
+    "webSearchProviders": ["mare"],
+    "webFetchProviders": ["mare"]
+  },
+  "uiHints": {
+    "webSearch.baseUrl": { "label": "Address", "help": "The node that answers. Leave it empty for https://mareliberum.dev, or name a node of your own." },
+    "webSearch.fallback": { "label": "Your own provider takes over", "help": "When Mare does not answer, the question goes to the search provider you have already set up in OpenClaw. Off: the agent gets a short note instead." },
+    "webSearch.language": { "label": "Language", "help": "Optional two letters such as en or de. Empty: read from the question." }
+  },
+  "configGroups": [{ "id": "web-search", "title": "Web search", "order": 10, "properties": ["webSearch"] }],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "webSearch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "baseUrl": { "type": "string" },
+          "fallback": { "type": "boolean" },
+          "language": { "type": "string" }
+        }
+      }
+    }
+  }
+}

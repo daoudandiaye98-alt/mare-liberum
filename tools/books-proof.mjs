@@ -682,7 +682,7 @@ async function nodeOf(rootDir, extra = {}) {
   const { immune } = await imp(rootDir, 'immune.mjs'), led = (await imp(rootDir, 'ledger.mjs')).createLedger({}), { payConfig } = await imp(rootDir, 'pay.mjs');
   const d = tmp('mare-books-node-'), file = join(d, 'sea.tsv'); writeFileSync(file, ''); writeFileSync(join(d, 'build.json'), JSON.stringify({ builtAt: '2026-11-20T10:00:00.000Z', entries: 0, lakes: {} }));
   const db = createMem({ file, base: 'https://mare.test' }), kv = extra.kv || mk();
-  const cfg = { base: 'https://mare.test', kv, ledger: led, pay: { ...payConfig({}), facilitator: FAC, settleWaitMs: 200, verifyMs: 500, settleMs: 2000 }, site: SITE, waitUntil: (p) => { waits.push(p); }, tollSweepMs: 0, modKeySha: KEY_SHA, mail: { on: false },
+  const cfg = { base: 'https://mare.test', kv, ledger: led, pay: { ...payConfig({ MARE_ROUTE_PRICE_CENTS: '2' }), facilitator: FAC, settleWaitMs: 200, verifyMs: 500, settleMs: 2000 }, site: SITE, waitUntil: (p) => { waits.push(p); }, tollSweepMs: 0, modKeySha: KEY_SHA, mail: { on: false },
     booksOptions: { rpcs: [RPC], pauseMs: 0, everyMs: 1e9, catchUpMs: 1e9, probe: false, burst: 100, fromBlock: 41_990, rpcMs: 400 }, ...extra.cfg };
   const call = async (path, { method = 'GET', accept = 'application/json', ua = 'books-proof/1.0', ip = '198.51.100.7', headers = {}, body } = {}) => {
     const h = { accept, 'user-agent': ua, 'x-forwarded-for': ip, ...headers };
@@ -1083,7 +1083,9 @@ const noFrame = (t) => t.replace(/<div class="plan" id="plan" popover>[\s\S]*?<\
 const vers = (t, v) => { const s = t.replace(/(on a local node of Mare Liberum )\d+\.\d+\.\d+/g, '$1<bench>'); return v ? s.replaceAll(v, '<version>') : s; };
 // (since 3.231) the sums of the till say beside them what came from others and what the operator paid himself: proven in tools/pullpay-proof.mjs
 const ownSaid = (t) => t.replace(/ or at Stripe(?=\); from_others)/g, '').replace(/; from_others is what of it somebody else paid, own_payments what the operator paid himself to try the till(?=\.)/g, '').replace(/"from_others":\{[^}]*\},"own_payments":\{[^}]*\},/g, '').replace(/"fromOthersUsd":[\d.]+,"fromOthers":\d+,"ownUsd":[\d.]+,/g, '');
-const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = noFrame(vers(since0(ownSaid(a.text).replace(NEXT_FRONT, '')), MINE.version)), y = noFrame(vers(since0(b.text), THEIRS.version)); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
+// (since 3.248) the one price of a route in the text files is the new one; the tree compared with knows it as a fixed word: set apart
+const noRoute = (t) => t.replace(/0\.0[12] USDC \(\d cents?\)/g, '<route>').replace(/POST \/route costs 0\.0[12] USDC/g, 'POST /route costs <route>').replace(/20 more probes on the same key 0\.0[12] USDC/g, '20 more probes on the same key <route>');
+const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = noRoute(noFrame(vers(since0(ownSaid(a.text).replace(NEXT_FRONT, '')), MINE.version))), y = noRoute(noFrame(vers(since0(b.text), THEIRS.version))); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
 // (3.103) the cost headers (x-mare-*) are new on the reader and the MCP doors, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => [...h.entries()].filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]).sort();
 // the new paragraphs of 3.210 in the privacy notice; the ones after them count on, so the numbers of a section are set apart with them
@@ -1138,7 +1140,9 @@ await proof('every other public answer as on origin/main (the pages, the data, /
     const tools = (r) => JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)).result.tools;
     const bare = (v) => (Array.isArray(v) ? v.map(bare) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'description' && k !== 'title').map(([k, x]) => [k, bare(x)])) : v);
     assert.ok(tools(ma).some((x) => x.name === 'seat'), '/mcp tools/list: seat');
-    assert.deepEqual(bare(tools(ma).filter((x) => x.name !== 'seat')), bare(tools(tb)), '/mcp tools/list: names, schemas and annotations');
+    // (since 3.248) think takes two arguments more, keep and card (node/later.mjs, proven by tools/later-proof.mjs): set apart
+    const sans = (x) => { if (x.name !== 'think') return x; const { keep, card, ...properties } = x.inputSchema.properties; return { ...x, inputSchema: { ...x.inputSchema, properties } }; };
+    assert.deepEqual(bare(tools(ma).filter((x) => x.name !== 'seat').map(sans)), bare(tools(tb)), '/mcp tools/list: names, schemas and annotations');
   }
   // (and the fix kit of 3.152.0, proven by tools/fixkit-proof.mjs, and the returning callers of 3.195, proven by tools/returning-proof.mjs:
   // the German notice gives the latter a paragraph (6) of their own, which moves the next one on by one; the English one has none yet)
@@ -1153,7 +1157,8 @@ await proof('every other public answer as on origin/main (the pages, the data, /
 });
 await proof('the pages changed on purpose since the tree without the books (their frame, or their own words) are byte for byte those of the reviewed state of main, with the books in this node and none in that one', async () => {
   assert.ok(REVIEWED, 'the reviewed state as a tree');
-  for (const p of ['/status', '/transparency', '/pricing', '/terms', '/de/agb', '/de/preise', '/de/widerruf', '/engine', '/fair', '/open.json', '/de/datenschutz', '/privacy']) {
+  // (since 3.248, the tariff) /pricing, /terms, /de/agb and /de/preise say new prices: proven by tools/shop-proof.mjs, attention-proof.mjs and legal-proof.mjs
+  for (const p of ['/status', '/transparency', '/de/widerruf', '/engine', '/fair', '/open.json', '/de/datenschutz', '/privacy']) {
     const o = { accept: p.endsWith('.json') ? 'application/json' : 'text/html' }, a = await TWIN.call(p, o); assert.equal(a.status, 200, p); asReviewed(a, await REVIEWED.call(p, o), p);
   }
 });

@@ -61,7 +61,7 @@ async function run(root, quiet = false) {
       assert.deepEqual(o.buy.map((x) => [x.sku, x.price_eur, x.days, x.domains]), [['traffic_proof_90d', 490, 90, 1], ['traffic_proof_year', 2400, 365, 1], ['traffic_proof_office', 9900, 365, 25]]);
       assert.deepEqual(o.buy[0].request.body, { sku: 'traffic_proof_90d', method: 'invoice', business: true, target: 'shop-a.example' }); assert.equal(o.buy[0].expect_status, 201);
       assert.equal((await call('/api/publisher/offers?domain=not a domain')).status, 400);
-      const p = await call('/prices.json'); assert.ok(['traffic_proof_90d', 'traffic_proof_year', 'traffic_proof_office'].every((id) => p.j.skus.some((s) => s.id === id && s.methods.includes('invoice_seven_days'))));
+      const p = await call('/prices.json'); assert.ok(!p.j.skus.some((s) => s.id.startsWith('traffic_proof')), '(3.248) sold at their own address, not in the list of twelve'); assert.ok(JSON.stringify(p.j.elsewhere).includes('/api/publisher/offers'), JSON.stringify(p.j.elsewhere).slice(0, 400));
     });
     await proof('wall: the proof without a purchase is a 402 whose first words are the domain\'s own numbers; the offer goes to the log', async () => {
       const r = await call('/api/publisher/proof/news.example'); assert.equal(r.status, 402);
@@ -86,12 +86,12 @@ async function run(root, quiet = false) {
       const off = await call('/api/buy', { method: 'POST', headers: B(await newKey()), body: { sku: 'traffic_proof_office', method: 'invoice', business: true, target: 'news.example,shop-a.example' } });
       assert.equal(off.status, 201, off.text.slice(0, 200)); assert.equal(off.j.credited.proof_urls.length, 2);
     });
-    await proof('need: a task without an answer carries the publishers of its kind, its due day, a price in EUR and the purchase that solves it', async () => {
+    await proof('need: a task without an answer carries the publishers of its kind, its due day, its price and the purchase that solves it', async () => {
       const r = await call('/brain?q=cheap+running+shoes+size+44', { headers: { 'user-agent': 'an-agent/1.0' } }); assert.equal(r.status, 200);
       assert.match(r.h['x-mare-need'] || '', /^n_[0-9a-f]{12}$/); const nx = JSON.parse(r.h['x-mare-next']);
-      assert.deepEqual(nx.body, { sku: 'reader_credit_10k', method: 'invoice', business: true }); assert.equal(nx.price_eur, 10); assert.equal(nx.size, '10,000 pages');
+      assert.deepEqual(nx.body, { sku: 'micro_pack_1000', method: 'x402' }); assert.equal(nx.price_usd, 0.99); assert.ok(nx.or_link, 'and a payment link for a person');
       const o = await call('/api/broker/open'), n = o.j.needs.find((x) => x.id === r.h['x-mare-need']);
-      assert.ok(n, 'the need is open'); assert.equal(n.price_hint_eur, 10); assert.ok(Date.parse(n.due) > Date.now() + 6 * 86_400_000);
+      assert.ok(n, 'the need is open'); assert.equal(n.price_hint_usd, 0.99); assert.ok(Date.parse(n.due) > Date.now() + 6 * 86_400_000);
       assert.deepEqual(n.answer.publishers.slice(0, 2).map((x) => x.domain), ['shop-a.example', 'shop-b.example'], 'the publishers of its kind first');
       assert.ok(n.answer.publishers.length <= 20 && n.answer.publishers.length === 4, 'filled up with the biggest of the week');
     });

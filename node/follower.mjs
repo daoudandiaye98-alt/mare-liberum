@@ -10,7 +10,9 @@
 // A2A or with POST is a deliberate act and is not asked.
 export const FOLLOW = Object.freeze({ many: 6, ms: 600_000, callers: 50_000 });
 // the report links: what they are about, and what they say
+// (since 3.248) the sum of a ticket in the address of the sonar is a deliberate act, like a POST: no link carries it (node/sonar.mjs)
 export function reportOf(path, params) {
+  if (/^[a-f0-9]{6}$/i.test(params?.get?.('sum') || '') && /^\/api\/v1\/sonar\/sonar_/.test(String(path))) return null;
   const r = /^\/rate\/([A-Za-z0-9:._-]{1,90})$/.exec(path); if (r) return { about: `rate:${r[1]}`, ok: !/^(?:0|false)$/.test(params?.get?.('worked') ?? '1') && params?.get?.('outcome') !== 'failed' };
   const p = String(path).replace(/%3A/gi, ':'), m = /^(\/d\/[A-Za-z0-9:._-]{2,90}|\/api\/v1\/sonar\/sonar_[a-f0-9]{20}|\/repos\/[\w.-]+\/[\w.-]+)\/(worked|failed)$/.exec(p); return m ? { about: m[1], ok: m[2] === 'worked' } : null;
 }

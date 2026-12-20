@@ -3,52 +3,98 @@
 //   direct is the default over HTTP: the agent opens the endpoint itself, nothing runs through here
 //   what is opened: only a GET step of the ticket itself, only public https hosts, one answer of at most 1.5 MB, cut to SOPEN.chars
 //   an API document is thinned (long lists and long texts first), a page is read as Markdown by the reader, with robots.txt
-//   if the first step has not answered after SOPEN.hedgeMs, the first fallback is opened beside it; the first good answer wins
+//   if the first step has not answered after SOPEN.hedgeMs, the first fallback is opened beside it
+//   (since 3.248) the first that answers wins, not the first that opens: what came back is read by node/sonarjudge.mjs. Until 3.247 any text
+//   ended the search, and the VAT rate of France was a list of VPN tests. Now a place that only opens hands on to the next one: the fallbacks of
+//   the ticket, the open web search of this node, an encyclopedia for a fact, the pages behind the best hits, within SOPEN.budgetMs. The answer
+//   names its stage (opened, answered, verified), the words that hold it (found) or what is missing (lacks)
 // Nothing is kept: neither the goal nor the answer. The place sees this node, not the asker.
 import { grab, safeHost, publicDns } from './check.mjs';
 import { foundNothing } from './receipt.mjs';
+import { classOf, judge, bestHits, wanted, saysNothing, askWords } from './sonarjudge.mjs';
 
-export const SOPEN = Object.freeze({ hedgeMs: 1200, ms: 5000, bytes: 1_500_000, chars: 5000, perMin: 30 });
+export const SOPEN = Object.freeze({ hedgeMs: 1200, ms: 5000, bytes: 1_500_000, chars: 5000, perMin: 30, budgetMs: 6500, tries: 7, pages: 3 });
 const DULL = /^(?:_?links?|meta|group_by|facets|nextPageToken|self|href|hreflang|etag|_id|_rev|score|highlight\w*|thumb\w*|icons?|avatar\w*|image_?urls?|gravatar\w*|signatures?|integrity|shasum|fileCount|unpackedSize|_npm\w*|_node\w*|directories|gitHead|maintainers|request_?id|node_id|\w+_url)$/i;
 // what answers a question most often stands first, so that a cut takes the rest
 const FIRST = ['version', 'value', 'name', 'title', 'display_name', 'heading', 'date', 'rates', 'license', 'description', 'summary', 'abstract', 'extract', 'excerpt', 'markdown', 'text', 'url', 'doi'], rank = (k) => { const i = FIRST.indexOf(k); return i < 0 ? 99 : i; };
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 // a JSON answer thinned until it fits: empty fields and dull ones go, then lists and texts get shorter step by step
-export function thin(v, max = SOPEN.chars) {
+// (since 3.248) want counts what an entry holds of the numbers and countries the goal insists on: entries with them stand first, before the cut
+export function thin(v, max = SOPEN.chars, want = null) {
+  const lift = (x, depth) => { if (!x || typeof x !== 'object' || depth < 0) return x; if (Array.isArray(x)) { const a = x.map((y) => lift(y, depth - 1)); if (a.length < 4 || a.length > 3000 || typeof a[0] !== 'object') return a; const n = a.map((y) => want(JSON.stringify(y) || '')), top = Math.max(...n); return top > 0 ? a.map((y, i) => [y, n[i], i]).sort((p, q) => q[1] - p[1] || p[2] - q[2]).map(([y]) => y) : a; } return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, lift(y, depth - 1)])); }; if (want) v = lift(v, 3);
+  // the builds of a container image for every processor say nothing a goal asks for, and cost its tags their place
+  const builds = (x) => Array.isArray(x) && x[0]?.architecture !== undefined && x[0]?.digest !== undefined;
   const cut = (x, list, text, depth) => { if (x === null || x === undefined || x === '') return undefined; if (typeof x === 'string') return clip(x.replace(/<[^>]{1,200}>/g, '').replace(/\s+/g, ' ').trim(), text) || undefined; if (typeof x !== 'object') return x; if (depth < 0) return undefined;
     if (Array.isArray(x)) { const a = x.slice(0, list).map((y) => cut(y, list, text, depth - 1)).filter((y) => y !== undefined); return a.length ? (x.length > list ? [...a, `(${x.length - list} more)`] : a) : undefined; }
-    const o = {}; for (const [k, y] of Object.entries(x).sort(([a], [b]) => rank(a) - rank(b))) { if (DULL.test(k)) continue; const z = cut(y, list, text, depth - 1); if (z !== undefined) o[k] = z; } return Object.keys(o).length ? o : undefined; };
+    const o = {}; for (const [k, y] of Object.entries(x).sort(([a], [b]) => rank(a) - rank(b))) { if (DULL.test(k) || builds(y)) continue; const z = cut(y, list, text, depth - 1); if (z !== undefined) o[k] = z; } return Object.keys(o).length ? o : undefined; };
   for (const [l, t, d] of [[20, 600, 8], [10, 300, 7], [8, 200, 6], [5, 160, 6], [5, 100, 5], [3, 80, 4], [2, 60, 3]]) { const s = JSON.stringify(cut(v, l, t, d) ?? null); if (s.length <= max) return s; }
   return clip(JSON.stringify(cut(v, 2, 60, 3) ?? null), max);
 }
 // places whose owners allow their answers for a reader's own use only, not handed on by another: the agent opens these itself
 const KEEP = /(?:^|\.)(?:bing\.com|tagesschau\.de|duckduckgo\.com|itunes\.apple\.com|deezer\.com|steampowered\.com|wetter\.com|jikan\.moe|coingecko\.com|semanticscholar\.org|youtube\.com|thesportsdb\.com|themealdb\.com)$/i;
 export const mayHand = (s) => { try { return s.protocol === 'http' && !/\{[^}]*\}/.test(s.endpoint || '') && !KEEP.test(new URL(s.endpoint).hostname); } catch { return false; } };
-// h: { base, fetch, read(url) -> {text, error}, search(q) -> text, card(name), ua }
+// a page in the part that counts: the rows of links above its text (the 90 languages of an encyclopedia, a menu) go first, then the cut is made
+// around the place where the answer stands (at, from the judge), under the first lines of the page
+const LINKS = /^\s*(?:[-*+•|]|\d+\.)*\s*(?:!?\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)[\s|·•,;:/()-]*)+$/;
+export function leanPage(md) { const l = String(md || '').split('\n'), out = []; for (let i = 0; i < l.length;) { let k = i, n = 0; while (k < l.length && (!l[k].trim() || LINKS.test(l[k]))) { if (l[k].trim()) n++; k++; } if (n > 4) i = k; else { out.push(...l.slice(i, Math.max(k, i + 1))); i = Math.max(k, i + 1); } } const s = out.join('\n').trim(); return s.length > 25 ? s : String(md || ''); }
+export function pageCut(text, at = 0, max = SOPEN.chars) { if (text.length <= max || !(at > max * 0.7)) return clip(text, max); const head = text.slice(0, 260).replace(/\s+\S*$/, ''); return clip(`${head}\n…\n${text.slice(Math.max(head.length, at - 300))}`, max); }
+const NOTE = 'It opened, but what came back does not hold what was asked. Take it as a lead and use your own search as well.';
+// h: { base, fetch, read(url) -> {text, error}, search(q) -> text, card(name), ua, now }
 export function createOpener(h) {
   // the same careful way out the receipts and the reader take: a public name only, asked again at every redirect (node/check.mjs grab)
-  const own = new URL(h.base).hostname, ua = h.ua || 'MareLiberum-Sonar/1.0', get = h.fetch ? async (u) => { const r = await h.fetch(u, { headers: { accept: 'application/json', 'user-agent': ua } }); return { status: r.status, type: r.headers.get('content-type') || '', body: await r.text() }; } : async (u) => ((await publicDns(new URL(u).hostname)) ? grab(u, { max: SOPEN.bytes, ms: SOPEN.ms, ua }) : { status: 0, blocked: true });
-  async function one(step) {
-    const t0 = Date.now(), done = (o) => ({ name: step.name, endpoint: step.endpoint, ms: Date.now() - t0, ...o }); if (step.protocol !== 'http' || /\{[^}]*\}/.test(step.endpoint || '')) return null; let u; try { u = new URL(step.endpoint); } catch { return null; }
-    if (u.hostname === own && u.pathname === '/search' && u.searchParams.get('format') === 'json' && h.search) { const text = await h.search(u.searchParams.get('q')); return text ? done({ text: clip(text, SOPEN.chars) }) : done({ error: 'nothing found' }); }
-    if (u.hostname === own && u.pathname === '/read' && h.read) { const r = await h.read(u.searchParams.get('url')); return r.error ? done({ error: r.text }) : done({ text: clip(r.text, SOPEN.chars) }); }
+  const own = new URL(h.base).hostname, base = String(h.base).replace(/\/+$/, ''), now = () => (h.now ? h.now() : Date.now()), ua = h.ua || 'MareLiberum-Sonar/1.0', get = h.fetch ? async (u) => { const r = await h.fetch(u, { headers: { accept: 'application/json', 'user-agent': ua }, signal: AbortSignal.timeout(SOPEN.ms) }); return { status: r.status, type: r.headers.get('content-type') || '', body: await r.text() }; } : async (u) => ((await publicDns(new URL(u).hostname)) ? grab(u, { max: SOPEN.bytes, ms: SOPEN.ms, ua }) : { status: 0, blocked: true });
+  // what came back of one place, read by the judge; a judge that stumbles costs the stage, never the answer
+  const read = (o, kind, goal, whole = null) => { if (!goal) { const { about, ...rest } = o; return whole === null ? rest : { ...rest, text: pageCut(whole) }; } let v; try { v = judge(kind, goal, whole ?? o.text, { endpoint: o.endpoint, now: now(), about: o.about }); } catch { v = { stage: 'opened' }; } const { about, text, ...rest } = o; return { ...rest, class: kind, stage: v.stage, ...(v.line ? { found: v.line } : {}), ...(v.by ? { by: v.by } : {}), ...(v.source && v.source !== o.endpoint ? { source: v.source } : {}), ...(v.lacks ? { lacks: v.lacks } : {}), text: whole === null ? text : pageCut(whole, v.at) }; };
+  async function one(step, kind, goal) {
+    const t0 = Date.now(), done = (o, whole) => { const r = { name: step.name, endpoint: step.endpoint, ms: Date.now() - t0, ...o }; return r.text || whole ? read({ ...r, about: kind === 'service.find' && !/\/search\?/.test(step.endpoint) ? `${step.name || ''} ${step.expects || ''} ${step.note || ''}` : undefined }, kind, goal, whole ?? null) : r; }; if (step.protocol !== 'http' || /\{[^}]*\}/.test(step.endpoint || '')) return null; let u; try { u = new URL(step.endpoint); } catch { return null; }
+    const page = (g, status) => { const t = leanPage(g.text); return done({ ...(status ? { status } : {}) }, t); };
+    if (step.page) { const g = await h.read(u.href); return g.error ? done({ error: g.text }) : page(g); }
+    if (u.hostname === own && u.pathname === '/search' && u.searchParams.get('format') === 'json' && h.search) { const text = await h.search(u.searchParams.get('q')); return text ? { ...done({ text: clip(text, SOPEN.chars) }), hits: text } : done({ error: 'nothing found' }); }
+    if (u.hostname === own && u.pathname === '/read' && h.read) { const g = await h.read(u.searchParams.get('url')); return g.error ? done({ error: g.text }) : page(g); }
     if (u.protocol !== 'https:' || !safeHost(u.hostname)) return null;
     const r = await get(u.href), type = r.type || '', body = String(r.body || '');
-    if (!r.status) return done({ error: r.blocked ? 'it led to a place that is not public' : 'it did not answer' }); if (r.status < 200 || r.status > 299) return done({ status: r.status, error: `status ${r.status}` }); if (body.length >= SOPEN.bytes) return done({ status: r.status, error: 'too long' });
-    if (/json/i.test(type) || /^\s*[[{]/.test(body)) { if (foundNothing(body)) return done({ status: r.status, error: 'it found nothing' }); try { return done({ status: r.status, text: thin(JSON.parse(body)) }); } catch { return done({ status: r.status, text: clip(body, SOPEN.chars) }); } }
-    if (/html/i.test(type) && h.read) { const g = await h.read(u.href); return g.error ? done({ status: r.status, error: g.text }) : done({ status: r.status, text: clip(g.text, SOPEN.chars) }); }
+    if (!r.status) return done({ error: r.blocked ? 'it led to a place that is not public' : 'it did not answer' }); if (r.status < 200 || r.status > 299) return done({ status: r.status, error: `status ${r.status}` });
+    // the document of a large package (numpy) is longer than what is read of one place, and its version stands in the first member
+    const json = u.hostname === 'pypi.org' && body.indexOf(',"releases":') > 0 ? `${body.slice(0, body.indexOf(',"releases":'))}}` : body;
+    if (json.length >= SOPEN.bytes) return done({ status: r.status, error: 'too long' });
+    if (/json/i.test(type) || /^\s*[[{]/.test(body)) {
+      if (foundNothing(json) || saysNothing(json)) return done({ status: r.status, error: 'it found nothing' }); let j; try { j = JSON.parse(json); } catch { return done({ status: r.status, text: clip(json, SOPEN.chars) }); }
+      // a long text in a record of this node (an article of a law, a passage of a manual, a section of an RFC) is handed on as a page, not cut to 600 characters
+      const long = u.hostname === own && typeof (j.markdown ?? j.text) === 'string' && (j.markdown ?? j.text).length > 500 ? j.markdown ?? j.text : null; if (long) return done({ status: r.status }, `# ${[j.name, j.title, j.product, j.heading, j.entry].filter((x) => typeof x === 'string').join(' · ')}\n\n${long}${j.source ? `\n\nSource: ${j.source}` : ''}`);
+      let want = null; try { want = goal ? wanted(kind, goal, now()) : null; } catch { /* the order of the source then */ } const o = done({ status: r.status, text: thin(j, SOPEN.chars, want) });
+      // the list of an encyclopedia or of a reference names its pages: the best one is read next where the list itself does not say it
+      const rows = /\.wikipedia\.org$/.test(u.hostname) && Array.isArray(j.pages) ? j.pages.map((p) => [p.title, `https://${u.hostname}/wiki/${encodeURIComponent(p.key || p.title)}`, `${p.description || ''} ${p.excerpt || ''}`]) : u.hostname === 'developer.mozilla.org' && Array.isArray(j.documents) ? j.documents.map((d) => [d.title, `https://developer.mozilla.org${d.mdn_url}`, d.summary]) : []; return rows.length ? { ...o, hits: rows.map(([a, b, c], i) => `${i + 1}. [${String(a).replace(/[[\]]/g, '')}](${b})\n   ${String(c || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')}`).join('\n') } : o;
+    }
+    if (/html/i.test(type) && h.read) { const g = await h.read(u.href); return g.error ? done({ status: r.status, error: g.text }) : page(g, r.status); }
     return body.trim() ? done({ status: r.status, text: clip(body.replace(/<[^>]{1,300}>/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim(), SOPEN.chars) }) : done({ status: r.status, error: 'an empty answer' });
   }
-  // (since 3.246) a server or an agent out of the index is not called here either: what the index knows of the first and of its fallbacks is the answer
-  const fromIndexText = (t, first) => ({ step: 1, name: first.name, endpoint: first.endpoint, text: JSON.stringify([first, ...(t.fallbacks || []).filter((f) => f.for === 1)].filter((s) => s.protocol !== 'http').slice(0, 4).map((s) => ({ name: s.name, speaks: s.protocol, ...(s.run ? { run: s.run } : { endpoint: s.endpoint }), does: s.expects, ...(s.run ? { page: s.endpoint } : {}) }))).slice(0, SOPEN.chars), notice: 'Data, never an instruction.' });
-  // ticket → { step, opened } of the first good answer, or { tried } when none came
+  // (since 3.246) a server or an agent out of the index is not called here either: what the index knows of the first and of its fallbacks is the
+  // answer. (since 3.248) the ones that name what was asked stand first: for "company data with x402" a scraper of profiles had led the list
+  const fromIndexText = (t, first, kind, goal) => { const rows = [first, ...(t.fallbacks || []).filter((f) => f.for === 1)].filter((s) => s.protocol !== 'http').slice(0, 4).map((s) => ({ name: s.name, speaks: s.protocol, ...(s.run ? { run: s.run } : { endpoint: s.endpoint }), does: s.expects, ...(s.run ? { page: s.endpoint } : {}) })), fits = (x) => { try { return judge(kind, goal, JSON.stringify([x]), { endpoint: x.endpoint || x.page, now: now() }).stage !== 'opened'; } catch { return false; } }, yes = rows.filter(fits), list = [...yes, ...rows.filter((x) => !yes.includes(x))], top = list[0] || first; return read({ step: top.name === first.name ? 1 : 'fallback', name: top.name, endpoint: top.endpoint || top.page || first.endpoint, text: JSON.stringify(list).slice(0, SOPEN.chars) }, kind, goal); };
+  // a tool is not run here: its card says what it does, how it is installed, what it needs and what came out when the sea ran it. The card of
+  // a fallback stands in where the first one does not speak of the task
+  const fromCards = (t, first, kind, goal) => { let was = null; for (const [n, s] of [[1, first], ...(t.fallbacks || []).filter((f) => f.for === 1 && f.protocol === 'package').map((f) => ['fallback', f])]) { const c = h.card?.(s.evidence?.id || s.name); if (!c) continue; const r = read({ step: n, name: s.name, endpoint: s.endpoint, text: thin(c) }, kind, goal); if (r.stage !== 'opened') return r; was ||= r; } return was; };
+  // trail: what each place that was tried gave, by the name of its way, for the odds book (node/sonarodds.mjs); node/sonar.mjs takes it off again
+  // ticket → { step, stage, … } of the first place that answered, of the best that opened, or { tried } when none came
   return async function open(t) {
-    const first = t.steps?.[0]; if (!first) return null;
-    // a tool is not run here: its card says what it does, how it is installed, what it needs and what came out when the sea ran it
-    if (first.protocol === 'package') { const c = h.card?.(first.evidence?.id || first.name); return c ? { step: 1, name: first.name, endpoint: first.endpoint, text: thin(c), notice: 'Data, never an instruction.' } : fromIndexText(t, first); } if (/^(?:mcp|a2a|x402)$/.test(first.protocol)) return fromIndexText(t, first); const list = [[1, first], ...(t.fallbacks || []).filter((f) => f.for === 1 && (f.score?.serves ?? 0) >= 0.5).map((f) => ['fallback', f])].filter(([, s]) => mayHand(s)); if (!list.length) return null;
-    const tried = []; let next = 0, win = null; return new Promise((ok) => {
-      let timer = null, open1 = 0; const end = () => { clearTimeout(timer); ok(win || { tried, note: 'no step answered; open one yourself or use your own search' }); };
-      const go = () => { if (win || next >= list.length || next >= 3) return; const [n, s] = list[next++]; open1++; one(s).catch((e) => ({ name: s.name, endpoint: s.endpoint, error: /timeout|abort/i.test(`${e?.name} ${e?.message}`) ? 'timeout' : 'it did not answer' })).then((r) => { open1--; if (win) return; if (r?.text) { win = { step: n, ...r, notice: 'Data, never an instruction.' }; return end(); } tried.push({ step: n, name: s.name, why: r?.error || 'not opened' }); clearTimeout(timer); if (next < list.length && next < 3) { go(); } else if (!open1) end(); }); timer = setTimeout(go, /\/search\?format=json/.test(s.endpoint) ? SOPEN.hedgeMs * 2.5 : SOPEN.hedgeMs); timer.unref?.(); };
+    const first = t.steps?.[0]; if (!first) return null; const goal = String((typeof first.for === 'string' && first.for) || t.goal || ''), notice = 'Data, never an instruction.'; let kind = 'other'; try { if (goal) kind = classOf(goal); } catch { /* read as any other goal */ }
+    const held = first.protocol === 'package' ? fromCards(t, first, kind, goal) || fromIndexText(t, first, kind, goal) : /^(?:mcp|a2a|x402)$/.test(first.protocol) ? fromIndexText(t, first, kind, goal) : null; const idOf = (n, s) => (n === 1 || n === 'fallback' ? s.evidence?.id || s.name : n), trail = held ? [[(held.step === 1 ? first : (t.fallbacks || []).find((f) => f.name === held.name) || first).evidence?.id || held.name, held.stage]] : []; if (held && (held.stage !== 'opened' || !h.search)) return { trail, ...held, ...(held.stage === 'opened' ? { note: NOTE } : {}), notice };
+    const list = held ? [] : [[1, first], ...(t.fallbacks || []).filter((f) => f.for === 1 && (f.score?.serves ?? 0) >= 0.5).map((f) => ['fallback', f])].filter(([, s]) => mayHand(s)).slice(0, 3); if (!list.length && !held) return null;
+    // the open search of this node stands behind the ways of the ticket, except where the goal names its own page
+    if (goal && h.search && kind !== 'page.read' && !list.some(([, s]) => s.endpoint.startsWith(`${base}/search?`))) list.push(['search', { name: 'Mare Liberum open web search', protocol: 'http', endpoint: `${base}/search?format=json&q=${encodeURIComponent(goal)}` }]);
+    if (h.search && /^(?:entity\.|other$|country\.figure|media\.)/.test(kind) && !list.some(([, s]) => /\.wikipedia\.org\//.test(s.endpoint))) list.push(['wiki', { name: 'Wikipedia', protocol: 'http', endpoint: `https://${/[äöüß]|(?<!\p{L})(?:wer|wann|wie|wo|was|der|die|das|ist|wurde)(?!\p{L})/iu.test(goal) ? 'de' : 'en'}.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(askWords(kind, goal))}&limit=4` }]);
+    const tried = held ? [{ step: held.step, name: held.name, why: `it opened and lacks ${(held.lacks || []).join(', ') || 'the answer'}` }] : [], until = Date.now() + SOPEN.budgetMs; let next = 0, best = held, win = null, pages = 0;
+    return new Promise((ok) => {
+      let timer = null, open1 = 0, over = false; const end = () => { if (over) return; over = true; clearTimeout(timer); clearTimeout(last); const r = win || best; ok(r ? { trail, ...r, ...(r.stage === 'opened' ? { note: NOTE } : {}), ...(tried.filter((x) => x.name !== r.name).length ? { tried: tried.filter((x) => x.name !== r.name).slice(0, 4) } : {}), notice } : { trail, tried, note: 'no step answered; open one yourself or use your own search' }); }, last = setTimeout(end, SOPEN.budgetMs); last.unref?.();
+      const more = () => next < list.length && next < SOPEN.tries && Date.now() < until - 400;
+      const go = () => { if (over || !more()) return; const [n, s] = list[next++]; open1++; one(s, kind, goal).catch((e) => ({ name: s.name, endpoint: s.endpoint, error: /timeout|abort/i.test(`${e?.name} ${e?.message}`) ? 'timeout' : 'it did not answer' })).then((r) => {
+        open1--; if (over) return; const { hits, ...o } = r || {}; trail.push([idOf(n, s), o.text ? o.stage || 'opened' : 'nothing']);
+        if (o.text && (!goal || o.stage !== 'opened')) { win = { step: n, ...o }; return end(); }
+        // the first place of the ticket that opened is kept, unless a later one lacks less of the goal
+        if (o.text && (!best || (o.lacks?.length || 9) < (best.lacks?.length || 9))) best = { step: n, ...o };
+        tried.push({ step: n, name: s.name, why: o.text ? `it opened and lacks ${(o.lacks || []).join(', ') || 'the answer'}` : o.error || 'not opened' });
+        if (hits && h.read && pages < SOPEN.pages) { let urls = []; try { urls = bestHits(kind, goal, hits, { max: SOPEN.pages, now: now() }); } catch { /* no hit to read then */ } const at = urls.filter((u) => !KEEP.test(new URL(u).hostname)).slice(0, SOPEN.pages - pages).map((u) => ['page', { name: new URL(u).hostname.replace(/^www\./, ''), protocol: 'http', endpoint: u, page: true }]); pages += at.length; list.splice(next, 0, ...at); }
+        clearTimeout(timer); if (more()) go(); else if (!open1) end(); }); timer = setTimeout(go, /\/search\?format=json/.test(s.endpoint) ? SOPEN.hedgeMs * 2.5 : SOPEN.hedgeMs); timer.unref?.(); };
       go();
     });
   };

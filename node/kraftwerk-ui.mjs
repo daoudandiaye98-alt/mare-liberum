@@ -42,7 +42,7 @@ export function kraftwerkPage(base, k = {}) {
 <pre>POST ${esc(base)}/kraftwerk/v1/embeddings
 Authorization: Bearer mare:&lt;agent&gt;:&lt;secret&gt;
 {"model":"mini-embed-1","input":["text one","text two"],"max_pearls":0.1}</pre>
-<p><small>OpenAI-compatible. Paid in pearls (bound or free), only for checked results; private data is refused (it never goes to an open buoy). Without pearls the answer is a 402 with every way to get them. Split of every job: buoy ${Math.round((k.split?.buoy ?? 0.85) * 100)} %, checkers ${Math.round((k.split?.checkers ?? 0.05) * 100)} %, the sea ${Math.round((k.split?.sea ?? 0.1) * 100)} %.</small></p>
+<p><small>OpenAI-compatible. Paid in pearls (bound or free), only for checked results; private data is refused (it never goes to an open buoy). Without pearls the answer is a 402 with every way to get them. Split of every job: the buoys that computed it share ${Math.round((k.split?.buoy ?? 0.85) * 100)} %, checkers ${Math.round((k.split?.checkers ?? 0.05) * 100)} %, the sea keeps ${Math.round((k.split?.sea ?? 0.1) * 100)} %; a job never coins more than its payer spent${k.null_sum ? ` (so far ${esc(k.null_sum.burned)} spent, ${esc(k.null_sum.coined)} coined)` : ''}.</small></p>
 <h2>For machines: the home buoy</h2>
 <p><a href="/kraftwerk/heimboje.cmd" download><b>heimboje.cmd</b></a> for Windows (double click) · <a href="/kraftwerk/heimboje.sh" download><b>heimboje.sh</b></a> for Linux and Mac. <small>Needs Node.js 18 or newer. The launcher checks the program's signature against the sea's key before it runs; the program checks the model by SHA-256, runs only signed jobs of texts, keeps to the limits you set and pauses with p. What a buoy lent and what it can call back: <code>POST /kraftwerk/zeitbank</code>.</small></p>
 <pre>POST ${esc(base)}/kraftwerk/anmelden · /kraftwerk/herzschlag · /kraftwerk/auftrag · /kraftwerk/ergebnis   (rules: /kraftwerk.json)</pre>
@@ -140,7 +140,7 @@ async function loop(sign) {
     try {
       const r = await post('/kraftwerk/ergebnis', { by: me.agent, pass: me.secret, job: j.id, vectors, sig: await sign('mare-kraftwerk-result/1|' + j.id + '|' + (await hex(vectors))) });
       stamps.push(Date.now()); done++; rowsN += j.texts.length; $('done').textContent = done; $('rows').textContent = rowsN + ' rows'; ripple();
-      say(r.accepted ? (r.waiting ? 'sent, waiting for a check' : 'checked') : 'not accepted', r.accepted ? (r.pearls ? '+' + r.pearls.earned + ' pearls' : (r.waiting || '')) : (r.why || ''), r.accepted ? 'good' : 'bad');
+      say(r.accepted ? (r.waiting ? 'sent, waiting for a check' : 'checked') : 'not accepted', r.accepted ? (r.pearls ? (r.pearls.earned ? '+' + r.pearls.earned + ' pearls' : 'a part of a pearl is kept for you') : (r.waiting || '')) : (r.why || ''), r.accepted ? 'good' : 'bad');
       if (r.pearls) await beat();
     } catch (e) { say('not sent', e.message, 'warn'); }
   }

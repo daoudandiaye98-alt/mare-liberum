@@ -99,7 +99,7 @@ await proof('paid: the payment books the order and gives the rest on the same ke
 });
 await proof('paid: a key with two link orders of one day: the payment books the order of the sku it paid, not the newest one', async () => {
   const k = (await call('/session?as=key', { ip: '203.0.113.50' })).j.key;
-  const p5 = await buyLink('203.0.113.50', k, 'paths_500'), mi = await buyLink('203.0.113.50', k, MICRO.sku); assert.deepEqual([p5.status, mi.status], [201, 201]);
+  const p5 = await buyLink('203.0.113.50', k, 'seat_30d'), mi = await buyLink('203.0.113.50', k, MICRO.sku); assert.deepEqual([p5.status, mi.status], [201, 201]);
   const sid = 'cs_live_umsatzProofPaid0002'; SESSIONS.set(sid, paid(CARD_PACKS[0].linkId, 99, new URL(mi.j.url).searchParams.get('client_reference_id')));
   const r = await call(`/seat/confirm?session=${sid}`); assert.equal(r.status, 200, r.text.slice(0, 200)); assert.equal(r.j.order_id, mi.j.order_id, 'the micro order, the one paid');
   const left = (await me(k)).to_pay.map((o) => o.order_id); assert.deepEqual(left, [p5.j.order_id]);
@@ -108,13 +108,11 @@ await proof('test: an order of the sea\'s own calls is a test: it is not counted
   const before = (await call('/api/buy/stats')).j; const r = await buyLink('203.0.113.30', null, MICRO.sku, 'MareLiberum-session/1.0'); assert.equal(r.status, 201);
   const after = (await call('/api/buy/stats')).j; assert.equal(after.tests, before.tests + 1, 'kept as a test'); assert.deepEqual({ ...after, tests: 0 }, { ...before, tests: 0 }, 'the numbers stand still');
 });
-await proof('next: a wall names the micro pack (0.99, x402, no key needed) with the link beside it; next_cheapest is 0.05; never the seat or the invoice first', async () => {
-  const r = await call('/x402/check?site=example.com', { ip: '203.0.113.41' }); assert.equal(r.status, 402);
-  const n = JSON.parse(r.h['x-mare-next']), c = JSON.parse(r.h['x-mare-next-cheapest']);
-  assert.deepEqual(n.body, { sku: MICRO.sku, method: 'x402' }); assert.equal(n.price_usd, MICRO.usd); assert.equal(n.headers.authorization, undefined); assert.deepEqual([n.no_wallet.body.sku, n.no_wallet.body.method], [MICRO.sku, 'link']); assert.ok(!n.or_invoice);
-  assert.deepEqual(c.body, { sku: FIRST.sku, method: 'x402' }); assert.equal(c.price_usd, FIRST.usd);
-  const w = r.h['x-sea-no-wallet']; assert.ok(w.startsWith(`${MICRO.calls.toLocaleString('en-US')} calls for ${MICRO.usd} USD, no key needed`), w.slice(0, 120)); assert.ok(w.includes(`${BASE}/c/micro`), 'the page a human opens');
-  assert.ok(w.indexOf('"method":"link"') < w.indexOf('on credit'), 'the link before credit');
+await proof('next: a wall (since 3.248) names its own call as the next step, two offers and the free key; never the seat or the invoice', async () => {
+  const r = await call('/x402/check?site=example.com', { ip: '203.0.113.41' }); assert.equal(r.status, 402); assert.ok(r.text.length < 1500, `${r.text.length} characters`);
+  const n = JSON.parse(r.h['x-mare-next']); assert.deepEqual([n.method, n.url, Object.keys(n.headers)], ['GET', `${BASE}/x402/check?site=example.com`, ['payment-signature']]); assert.equal(r.h['x-mare-next-cheapest'], undefined);
+  assert.deepEqual(r.j.offers.map((o) => o.sku || o.what), ['this call', 'meer_fleet_30']); assert.match(r.j.free, /session\?as=key/); assert.ok(!/invoice|seat_30d|on credit/.test(r.text), r.text);
+  const w = r.h['x-sea-no-wallet']; assert.ok(w.startsWith('no wallet: curl -s '), w.slice(0, 120));
 });
 await proof('next: a 2xx names the micro pack too, the call after it as also; at a reader door next_cheapest is reader credit for 0.05', async () => {
   const f = await call('/find.json?q=tide+tables', { ip: '203.0.113.42' }); assert.equal(f.status, 200); const n = JSON.parse(f.h['x-mare-next']);
@@ -126,7 +124,7 @@ await proof('next: a 2xx names the micro pack too, the call after it as also; at
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['the link delivers nothing at once', 'node/core.mjs', "const g = await store.grant(sv.h, { seat: c.seat_id, sale: `adv:${o.id}`, days: ADVANCE.hours / 24, paths: want }).catch(() => null);", 'const g = null;'],
+    ['the link delivers nothing at once', 'node/core.mjs', "const g = await store.grant(sv.h, { seat: c.seat_id, sale: `adv:${o.id}`, days: ADVANCE.hours / 24, paths: want, pp: s.price_usdc / quota }).catch(() => null);", 'const g = null;'],
     ['a link without a key opens none', 'node/core.mjs', "const k = await store.open({ net: `link:${netH}`, agent: 'payment link', probe: 0 }).catch(() => null);", 'const k = null;'],
     ['no limit per key', 'node/core.mjs', ": open.length ? `one advance per key:", ": false ? `one advance per key:"],
     ['the advance on top of the pack', 'node/core.mjs', 'paths: Math.max(0, pack.paths - adv), days: pack.days', 'paths: pack.paths, days: pack.days'],

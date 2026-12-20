@@ -80,7 +80,7 @@ await proof('a key with only a bundle on credit: the payment pays the bundle and
   const b = await call('/seat?a=paths&paths=500', { method: 'POST', headers: { 'x-sea-session': k } }); assert.equal(b.status, 200, b.text);
   paidSession('cs_test_settle0000000000002', tokenOf(b.j.checkout_url));
   const r = await call('/seat/confirm?session=cs_test_settle0000000000002'); assert.equal(r.status, 200, r.text);
-  const d = await store.peek(sessionHash(k)); assert.equal(d.seat.paths, 500 + SEAT.paths); assert.equal(d.seat.state, 'active');
+  const d = await store.peek(sessionHash(k)); assert.equal(d.seat.paths, 1000 + SEAT.paths, '(3.248) the bundle of 500 is the one of 1,000 now'); assert.equal(d.seat.state, 'active');
   const c = (await call('/treasury')).j.credits.last.find((x) => x.sale === b.j.sale_id); assert.equal(c.status, 'paid');
 });
 
@@ -90,11 +90,10 @@ await proof('a payment without a key in its link (no client_reference_id): a new
   assert.match(r.j.key, /^mls_/);
 });
 
-await proof('buy_on_credit from the first call of a key without a seat; gone once the key has a seat', async () => {
+await proof('the seat on credit is no word of a served call (since 3.144): neither for a key without a seat nor for one with it', async () => {
   const k = await keyOf();
   const r = await call('/route?q=running+shoes', { headers: { 'x-sea-session': k } });
-  assert.ok(r.status === 200 || r.status === 202, r.text.slice(0, 200));
-  assert.match(String(r.j?.buy_on_credit || r.j?.supply?.buy_on_credit || ''), /^POST https:\/\/mare\.test\/seat with header x-sea-session: <key>: a seat \(24 USD, 5000 paths\) at once, 7 days to pay/);
+  assert.ok(r.status === 200 || r.status === 202, r.text.slice(0, 200)); assert.equal(r.j?.buy_on_credit, undefined); assert.equal(r.j?.supply?.buy_on_credit, undefined);
   const seated = await call('/route?q=running+shoes', { headers: { 'x-sea-session': KEY } });
   assert.equal(seated.j?.buy_on_credit, undefined);
 });

@@ -18,8 +18,9 @@
 // a person stay with businesses (§ 14 BGB) as every offer in euro does.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
-import { TILL, AGENT_TILL, NODE } from './checkout.mjs';
-import { SEAT, PATH_PACKS, CREDIT as ON_CREDIT, USDC_BASE } from './pricing.mjs';
+import { TILL, NODE } from './checkout.mjs';
+import { SEAT, FLEET, DEFAULT_CENTS, CREDIT as ON_CREDIT, USDC_BASE } from './pricing.mjs';
+import { KASSE_LINKS } from './kasselinks.mjs';
 import { PUB, PROOF_IS } from './publishers.mjs';
 import { CREDIT as READ_CREDIT } from './credit.mjs';
 import { MPP_DOOR } from './mpp.mjs';
@@ -29,10 +30,11 @@ import { PACKPAY } from './packpay.mjs';
 import { DEAL } from './deal.mjs';
 import { MICRO, FIRST } from './nextcall.mjs';
 import { PLAN, PULL_ID } from './pullplan.mjs';
+import { orPearls } from './pearlpay.mjs';
 
 export const SHOP = Object.freeze({ door: '/api/buy', help: '/api/buy/help', prices: '/prices.json', dueDays: ON_CREDIT.dueDays, perKeyOpen: ON_CREDIT.perKey, window: 300, smallInvoiceEur: 250 });
 // when the list of prices last changed (a release that changes a price changes this line)
-export const PRICES_UPDATED = '2026-12-16T23:59:00+01:00';
+export const PRICES_UPDATED = '2026-12-19T18:00:00+01:00';
 export const METHODS = Object.freeze(['card_browser', 'x402_usdc_base', 'invoice_seven_days']);
 const ASKED = Object.freeze({ x402: 'x402_usdc_base', card: 'card_browser', invoice: 'invoice_seven_days' });
 const DAY = 86_400_000;
@@ -40,63 +42,145 @@ const eur = (cents) => Math.round(cents) / 100;
 const fix = (n, d = 2) => Number(Number(n).toFixed(d));
 
 // ------------------------------------------------------------------ the catalog
-const till = (id) => TILL.find((t) => t.id === id);
-const usdTwin = (pages) => AGENT_TILL.find((t) => t.pages === pages) || null;
-const MPP_OF = { 10_000: '10', 100_000: '49', 250_000: '99' };
-const READER = [
-  ['reader_credit_10k', 'reader', 'Reader credit 10,000 pages'],
-  ['kutter_100k', 'kutter', 'Reader pack Kutter, 100,000 pages'],
-  ['kutter_year', 'kutterjahr', 'Reader pack Kutter, one year, 1,200,000 pages'],
-  ['fregatte_500k', 'fregatte', 'Reader pack Fregatte, 500,000 pages'],
-  ['fregatte_year', 'fregattejahr', 'Reader pack Fregatte, one year, 6,000,000 pages'],
-  ['flotte_1m', 'flotte', 'Reader pack Flotte, 1,000,000 pages'],
-  ['flotte_year', 'flottejahr', 'Reader pack Flotte, one year, 12,000,000 pages'],
-];
-// the ladder X-Mare-Next-Step climbs: from the free pages to the next pack
-export const LADDER = Object.freeze(['reader_credit_10k', 'kutter_100k', 'fregatte_500k', 'flotte_1m', 'fregatte_year', 'flotte_year']);
 const sku = (o) => Object.freeze({ price_eur: null, validity_days: null, quota_pages: null, quota_paths: null, needs: null, combo_of: [], ...o });
-const readerSku = ([id, tillId, name]) => {
-  const t = till(tillId), twin = usdTwin(t.pages), d = t.days;
-  return sku({ id, name, kind: 'reader', price_eur: eur(t.cents), price_usdc: eur(twin ? twin.cents : t.cents), billing: 'once', validity_days: d, quota_pages: t.pages,
-    audience: { eur: 'business', usdc: 'everyone' }, methods: METHODS, card: `/c/${t.id}`, ...(twin ? { card_usd: `/c/${twin.id}` } : {}), ...(MPP_OF[t.pages] ? { mpp: `${MPP_DOOR}?pack=${MPP_OF[t.pages]}` } : {}),
-    delivery: `${t.pages.toLocaleString('en-US')} pages of the reader above the free 100 a day, valid ${d} days: credited on the same key at once, and the 201 returns a token (mlc_) that reads them anywhere`, docs: '/pricing.md#reader-credit' });
-};
-const agent99 = AGENT_TILL.find((t) => t.id === 'agent99');
-const SERVICE = [
-  sku({ id: 'owner_check', name: 'Owner check', kind: 'service', price_eur: 19, price_usdc: 19, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, needs: { target: 'the domain of the listing in the open index (example.com)' }, card: '/c/owner',
-    delivery: 'a person confirms that you control the domain and checks the listing against the live service; when it passes, the line "Owner checked" with the date, held 12 months. The outcome can be negative; it changes no order and adds no level of the verified market. The result stands on the order (receipt_url)', docs: '/pricing.md#owner-check' }),
-  sku({ id: 'ai_visibility_report', name: 'AI-visibility report', kind: 'service', price_eur: 29, price_usdc: 29, billing: 'once', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, needs: { target: 'the address of the website (https://example.com)' }, card: '/c/report',
-    delivery: 'how AI agents read the site, checked by a person: up to 10 pages, every AI agent in robots.txt, three competitors, the fixes with ready files, a re-check after 14 days; the report stands on the order (receipt_url)', docs: '/pricing.md#ai-visibility-report' }),
+const num = (n) => n.toLocaleString('en-US');
+// ---- the tariff (since 3.248, the order of 19 Dec 2026). Until 3.247 the list held 46 offers at 32 prices, and the ladder jumped:
+// 1,000 calls cost 0.99 USD, 500 cost 3, 50,000 cost 199 while the rescue pack gave up to a million for 49. In six days the doors
+// named a price 104,659 times and nobody but the operator bought. Now the list holds at most twelve offers (tools/tarif-proof.mjs),
+// each with one sentence of use (benefit), and the price of a thousand units falls on every rung (ladderTable).
+// One unit outside: the Takt, 0.001 USD (takte on every offer that carries any); node/takt.mjs says the whole tariff.
+export const LISTED_MAX = 12;
+// the fleet: one key for a business's agents. month: 100,000 pages and 10,000 calls at the paid doors; the year holds twelve months;
+// large: 1,000,000 pages and 50,000 calls. The brain, the sonar and the search take nothing from it
+const FLEET_KEY = 'the brain, the sonar and the search take nothing from it (fair use)';
+const fleet = ({ id, name, eur: price, days, pages, calls, agents, cta, takte, benefit }) => sku({ id, name, kind: 'fleet', price_eur: price, price_usdc: price, billing: 'once', validity_days: days, quota_pages: pages, quota_paths: calls, takte, benefit,
+  audience: { eur: 'business', usdc: 'everyone' }, methods: METHODS, card: `/c/${cta}`, grant: `${num(pages)} pages of the reader and ${num(calls)} calls at the paid doors (route, read, check, deal, pack) on one key, for up to ${num(agents)} agents that send it, ${days} days; ${FLEET_KEY}`,
+  delivery: `on the key at once: ${num(pages)} pages of the reader (and a token, mlc_) and ${num(calls)} calls at the paid doors, ${days} days. Paid once; nothing renews by itself`, docs: '/pricing#fleet' });
+const FLEETS = [
+  fleet({ id: 'meer_fleet_30', name: 'Flotte (fleet), 30 days', eur: FLEET.eur, days: 30, pages: FLEET.pages, calls: FLEET.calls, agents: FLEET.agents, cta: 'fleet', takte: 200_000, benefit: 'Up to 100 agents read and route for a month on one key and one bill.' }),
+  fleet({ id: 'meer_fleet_365', name: 'Flotte (fleet), one year', eur: FLEET.yearEur, days: 365, pages: FLEET.pages * 12, calls: FLEET.calls * 12, agents: FLEET.agents, cta: 'fleetyear', takte: 2_400_000, benefit: 'The fleet for twelve months at the price of ten, bought once.' }),
+  fleet({ id: 'meer_fleet_large_30', name: 'Flotte Groß (large fleet), 30 days', eur: FLEET.largeEur, days: 30, pages: FLEET.largePages, calls: FLEET.largeCalls, agents: FLEET.largeAgents, cta: 'fleetlarge', takte: 1_500_000, benefit: 'A million pages for up to 1,000 agents, at three hundredths of a cent a page.' }),
+];
+export const RETURN_DAYS = 30;
+export const PROOF = Object.freeze({ first: 50_000, price: 1, then: 3, keepDays: 400 });
+// the small credit. Its thousand units are Takte from now on. Until the tariff is switched on one unit is one page or one call at a
+// paid door; with the tariff a page stays one and a call takes ten. What was bought before that day keeps one unit a call
+const TAKT_RULE = 'one unit is one page of the reader past the free 100 a day, or one call at a paid door; when the tariff (GET /takt) starts to charge, a call takes ten, and credit bought before that day keeps one unit a call';
+const SMALL = [
+  sku({ id: FIRST.sku, name: `First calls: ${FIRST.calls} calls for a key`, kind: 'paths', price_usdc: FIRST.usd, billing: 'once', validity_days: FIRST.days, quota_paths: FIRST.calls, takte: FIRST.calls, benefit: 'The smallest purchase there is: one request, and the answer holds the key.', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'],
+    requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: `${TAKT_RULE}; {"q":"<task>"} in the same request answers the task at once`,
+    delivery: `${FIRST.calls} calls at the paid doors of the sea on the key's seat at once (a seat is opened for them when there is none), ${FIRST.days} days`, docs: '/pricing#small' }),
+  sku({ id: MICRO.sku, name: `Small credit: ${num(MICRO.calls)} Takte for a key`, kind: 'paths', price_usdc: MICRO.usd, billing: 'once', validity_days: MICRO.days, quota_paths: MICRO.calls, takte: MICRO.calls, benefit: 'A thousand more pages or calls for less than a dollar; your human may pay by card.', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], card: '/c/micro',
+    requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: `${TAKT_RULE}; {"q":"<task>"} in the same request answers the task at once`,
+    delivery: `${num(MICRO.calls)} calls at the paid doors of the sea on the key's seat at once (a seat is opened for them when there is none), ${MICRO.days} days`, docs: '/pricing#small' }),
+];
+// one call, paid at the door it stands at (x402 at that address; an x402 client pays the 402 by itself)
+const DOORS = [
+  sku({ id: 'route_call', name: 'One call at a paid door', kind: 'door', price_usdc: null, billing: 'per_call', takte: 10, benefit: 'Pay for exactly this answer and nothing else: no key, no account.', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: 'POST /route?q=<task>', example: "POST /route?q=find+a+usdc+price+api (then the same call with PAYMENT-SIGNATURE)", delivery: 'the 10 best agent paths for exactly the task, ranked with reasons; the first 3 free with &free=true. The other doors stand in "doors"', docs: '/pay/howto' }),
+];
+const WORK = [
+  sku({ id: 'meer_website', name: 'Website-Paket (agent-readiness kit)', kind: 'service', price_eur: 149, price_usdc: null, billing: 'once', benefit: 'AI assistants can read your website: the finished files, made from your own pages, right after paying.', audience: { eur: 'business', usdc: 'business' }, methods: ['card_browser'], card: '/c/fix',
+    delivery: 'robots.txt, llms.txt, structured data and sitemap for one website, with the steps for its platform and the score before and after; shown right after paying, kept 400 days. A free preview first: /fix', docs: '/fix' }),
+  sku({ id: 'meer_kanzlei_365', name: 'Kanzlei-Hafen: one office, twelve months, setup included', kind: 'service', price_eur: 990, price_usdc: 990, billing: 'once', validity_days: 365, returns_days: RETURN_DAYS, benefit: 'A tax or law firm asks AI about its own approved knowledge, and no client file leaves the house.', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/law',
+    delivery: `the knowledge store on the firm's own machine: the guided setup, empty and without access to client data, or at once with the self-install kit (the node at /download, the harbour lines at /install, what stays in the house at /kanzlei.json); checked updates, help by e-mail within a working day and two dates a year, for one office. Paid once for twelve months; ${RETURN_DAYS} days to return it ({"order_id","return":true})`, docs: '/de/kanzleien' }),
+  ...NODE.terms.map((t) => sku({ id: t.id === 'reederei' ? 'meer_node_90' : 'meer_node_365', name: `Eigener Knoten (your own node), ${t.days === 365 ? '12 months' : '90 days'}`, kind: 'service', price_eur: eur(t.cents), price_usdc: eur(t.cents), billing: 'once', validity_days: t.days, benefit: 'Your own reader on your own server in the EU, with no shared daily limit.', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: `/c/${t.id}`,
+    ...(t.days === 365 ? {} : { also: [{ sku: 'meer_node_365', days: 365, price_eur: eur(NODE.terms[1].cents) }] }),
+    delivery: 'the reader on a server of your own in the EU: its own address, no shared daily limit, the warden and PDF reading; set up within 48 hours of payment, its address on the order (receipt_url)', docs: '/reader/node' })),
+];
+// what the list shows, in the order a buyer reads it
+export const CATALOG = Object.freeze([...DOORS, ...SMALL, ...FLEETS, ...WORK.filter((s) => s.id !== 'meer_node_365')]);
+
+// ---- sold at a place of its own and not in the list: each has its page or door that names its price (the other paid doors, the seat a
+// chat host hands its human, the rooms for teams, a person's check and report, the proofs, the broker)
+const ASIDE = [
+  ...WORK.filter((s) => s.id === 'meer_node_365'),
+  sku({ id: 'read_page', name: 'One page read past the free limit', kind: 'door', price_usdc: READPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${READPAY.path}?url=<page>`, example: `GET ${READPAY.path}?url=https://example.com (then the same call with PAYMENT-SIGNATURE)`, delivery: `the page as Markdown, paid only when it was read; up to ${READPAY.pages} pages in one call`, docs: '/reader' }),
+  sku({ id: 'check_site', name: 'How agents see a site, past the free checks', kind: 'door', price_usdc: CHECKPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${CHECKPAY.path}?site=<domain>`, example: `GET ${CHECKPAY.path}?site=example.com`, delivery: 'the check of the site with its score', docs: '/check' }),
+  sku({ id: 'deal_check', name: 'Price check of a product page', kind: 'door', price_usdc: DEAL.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${DEAL.path}?url=<product page>`, example: `GET ${DEAL.path}?url=https://shop.example/products/x`, delivery: 'the product, its offers elsewhere and the cheapest', docs: '/deal' }),
+  sku({ id: 'pack_site', name: 'A site read for one question (pack)', kind: 'door', price_usdc: PACKPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${PACKPAY.path}?url=<site>&q=<question>`, example: `GET ${PACKPAY.path}?url=example.com&q=pricing`, delivery: 'the pages of the site that answer the question', docs: '/pack' }),
+  sku({ id: 'reader_credit_50', name: 'Reader credit 50 pages', kind: 'door', price_usdc: READ_CREDIT.micro / 1e6, billing: 'once', validity_days: READ_CREDIT.days, quota_pages: READ_CREDIT.pages, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: 'POST /reader/credit', example: 'POST /reader/credit (then the same call with PAYMENT-SIGNATURE)', delivery: 'a token (mlc_) for 50 pages, 30 days', docs: '/reader#credit' }),
+  sku({ id: 'reader_card_500', name: 'Reader credit 500 pages by card or Link (MPP)', kind: 'door', price_usdc: null, price_usd: 0.5, billing: 'once', validity_days: 30, quota_pages: 500, audience: { usdc: 'everyone' }, methods: ['card_browser'], door: `POST ${MPP_DOOR}`, example: `mpp pay https://mareliberum.dev${MPP_DOOR}`, delivery: 'a token (mlc_) for 500 pages, 30 days', docs: MPP_DOOR }),
+  sku({ id: 'seat_30d', name: `A seat for an agent: ${SEAT.days} days, ${num(SEAT.paths)} paths`, kind: 'seat', price_usdc: SEAT.cents / 100, billing: 'once', validity_days: SEAT.days, quota_paths: SEAT.paths, audience: { usdc: 'everyone' }, methods: METHODS, card: '/c/seat',
+    delivery: `the key holds a seat at once: ${num(SEAT.paths)} agent paths at the paid doors for ${SEAT.days} days, beyond them ${(SEAT.overCents / 100).toFixed(2)} USD a path, counted and shown, not collected`, docs: '/pricing.md#seat' }),
   sku({ id: 'team_harbour_dev', name: 'Team harbour for coding agents', kind: 'subscription', price_eur: 49, price_usdc: 49, billing: 'month', validity_days: 30, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, needs: { target: 'the id of your harbour (open one free at /harbour); it may follow later with {"order_id","target"}' }, card: '/c/teams',
-    delivery: 'ten times the room of a free harbour (2,000 sources, 10 million characters) and a direct line, set on your harbour by a person, as a rule the same working day; by card the first month is free and it renews monthly; over x402 and on invoice one order is one month', docs: '/pricing.md#team-harbour' }),
+    delivery: 'ten times the room of a free harbour (2,000 sources, 10 million characters) and a direct line, set on your harbour by a person, as a rule the same working day; by card the first month is free and it renews monthly; over x402 and on invoice one order is one month', docs: '/teams' }),
   sku({ id: 'team_harbour_agency', name: 'Team harbour for agencies', kind: 'subscription', price_eur: 79, price_usdc: 79, billing: 'month', validity_days: 30, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, needs: { target: 'the id of your harbour (open one free at /harbour); it may follow later with {"order_id","target"}' }, card: '/c/agency',
-    delivery: '2,000 sources and 10 million characters instead of 200 and 1 million, the first harbour set up together and a direct line; by card the first month is free and it renews monthly; over x402 and on invoice one order is one month', docs: '/pricing.md#team-harbour' }),
-  sku({ id: 'kanzlei_setup', name: 'Kanzlei harbour: setup', kind: 'service', price_eur: 750, price_usdc: 750, billing: 'once', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/law',
-    delivery: 'the knowledge store set up on the firm\'s own machine, empty and without access to client data; a person arranges the date on the order (receipt_url)', docs: '/pricing.md#kanzlei-harbour' }),
-  sku({ id: 'kanzlei_year', name: 'Kanzlei harbour: a year of care per office', kind: 'subscription', price_eur: 990, price_usdc: 990, billing: 'year', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/law',
-    delivery: 'checked updates, help by e-mail within a working day and two dates a year, for one office', docs: '/pricing.md#kanzlei-harbour' }),
-  sku({ id: 'kanzlei_harbour', name: 'Kanzlei harbour: setup and the first year', kind: 'service', price_eur: 1740, price_usdc: 1740, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: '/c/law', combo_of: ['kanzlei_setup', 'kanzlei_year'],
-    delivery: 'the two together, as the order page /c/law sells them: 750 € setup and 990 € for the first year', docs: '/pricing.md#kanzlei-harbour' }),
+    delivery: '2,000 sources and 10 million characters instead of 200 and 1 million, the first harbour set up together and a direct line; by card the first month is free and it renews monthly; over x402 and on invoice one order is one month', docs: '/de/agenturen' }),
+  sku({ id: 'owner_check', name: 'Owner check', kind: 'service', price_eur: 19, price_usdc: 19, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, needs: { target: 'the domain of the listing in the open index (example.com)' }, card: '/c/owner',
+    delivery: 'a person confirms that you control the domain and checks the listing against the live service; when it passes, the line "Owner checked" with the date, held 12 months. The outcome can be negative; it changes no order and adds no level of the verified market. The result stands on the order (receipt_url)', docs: '/claim' }),
+  sku({ id: 'ai_visibility_report', name: 'AI-visibility report', kind: 'service', price_eur: 29, price_usdc: 29, billing: 'once', audience: { eur: 'business', usdc: 'business' }, methods: METHODS, needs: { target: 'the address of the website (https://example.com)' }, card: '/c/report',
+    delivery: 'how AI agents read the site, checked by a person: up to 10 pages, every AI agent in robots.txt, three competitors, the fixes with ready files, a re-check after 14 days; the report stands on the order (receipt_url)', docs: '/offers' }),
   // (since 3.106) the owner check and the report in one pass over the same domain, instead of the two side by side (Phase 2.2)
   sku({ id: 'owner_plus_report_39', name: 'Owner check and AI-visibility report (the owner pack)', kind: 'service', price_eur: 39, price_usdc: 39, billing: 'once', validity_days: 365, audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], needs: { target: 'the domain (example.com)' },
     combo_of: ['owner_check', 'ai_visibility_report'], replaces: ['owner_check', 'ai_visibility_report'],
     delivery: 'one pass over the same domain, both results on the order (receipt_url): the owner check (the line "Owner checked" with the date, 12 months, the outcome can be negative) and the AI-visibility report (up to 10 pages, every AI agent in robots.txt, three competitors, the fixes with ready files, a re-check after 14 days)', docs: '/pricing#more' }),
-  // (since 3.106) the framework agreement: a pilot for companies whose agents use the sea at scale, five pilots (Phase 4.1)
-  sku({ id: 'framework_setup', name: 'Framework agreement: setup of a pilot', kind: 'service', price_eur: 15000, price_usdc: 15000, billing: 'once', audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], limit: { total: 5, what: 'pilots' }, needs: { target: 'the company or its domain' },
-    delivery: 'a node of your own, the volume, the terms and the support worked out together; the pilot runs 60 to 90 days; the start is arranged on the order (receipt_url)', docs: '/pricing#more' }),
-  sku({ id: 'framework_month', name: 'Framework agreement: a month of use', kind: 'subscription', price_eur: 1500, price_usdc: 1500, billing: 'month', validity_days: 30, audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], needs: { target: 'the company or its domain' },
-    delivery: 'a month of the framework: the agreed volume on your node and the direct line', docs: '/pricing#more' }),
-  sku({ id: 'framework_pilot', name: 'Framework agreement: setup and the first month', kind: 'service', price_eur: 16500, price_usdc: 16500, billing: 'once', validity_days: 30, audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], combo_of: ['framework_setup', 'framework_month'], limit: { total: 5, what: 'pilots' }, needs: { target: 'the company or its domain' },
-    delivery: 'the setup and the first month together', docs: '/pricing#more' }),
-  ...NODE.terms.map((t) => sku({ id: t.id === 'reederei' ? 'reederei_90d' : 'reederei_year', name: `Reederei: your own reader node, ${t.days === 365 ? '12 months' : '90 days'}`, kind: 'service', price_eur: eur(t.cents), price_usdc: eur(t.cents), billing: 'once', validity_days: t.days, audience: { eur: 'business', usdc: 'business' }, methods: METHODS, card: `/c/${t.id}`,
-    delivery: 'the reader on a server of your own in the EU: its own address, no shared daily limit, the warden and PDF reading; set up within 48 hours of payment, its address on the order (receipt_url)', docs: '/reader/node' })),
+  sku({ id: 'domain_proof_1', name: 'Domain proof: is this site readable for AI agents', kind: 'proof', price_eur: PROOF.price, price_usdc: PROOF.price, billing: 'once', validity_days: PROOF.keepDays,
+    audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'], needs: { target: 'the domain (example.com)' }, price_rule: `${PROOF.price} € for the first ${num(PROOF.first)} proofs, then ${PROOF.then} € by itself`,
+    grant: 'one proof of the domain, at its own address, shareable, no login', hook: 'the one-euro proof: LESBAR or not, with the files that fix it',
+    delivery: 'at once: the verdict LESBAR or NICHT LESBAR with its reasons, what agents will most likely not find there, ready robots.txt and llms.txt lines (with the Mare Liberum beacon), the Markdown of the home page, and a shareable address /proof/<domain>/<id>; also sold in one request at GET /proof/<domain>', docs: '/pricing#proof' }),
+  // (since 3.231) the pull contract: 10,000 pulls in 30 days under one id, paid beforehand; it begins when the money is seen to arrive
+  // (node/pullplan.mjs). (since 3.248) not in the list: a fleet key pulls past the free limit too, for half the price; whoever runs a
+  // contract goes on with it and may renew it at its own door (the buy door takes the name only with the id it is for)
+  sku({ id: PLAN.sku, name: `Pull contract: ${num(PLAN.pulls)} pulls in ${PLAN.days} days`, kind: 'pull', price_usdc: PLAN.cents / 100, billing: 'once', validity_days: PLAN.days, quota_pulls: PLAN.pulls,
+    audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], card: '/c/pull',
+    needs: { target: 'the id you pull with (as=): 16 to 80 letters, digits, - or _', role: 'customer (you pull for your own work) or provider (you deliver to the sea)' },
+    requires: `nothing: no key and no account; try it first for ${PLAN.trialDays} days free with GET /pull?feed=versions&q=npm:<package>&as=<id>&plan=trial&role=customer`,
+    delivery: `${num(PLAN.pulls)} pulls of GET /pull under your id for ${PLAN.days} days, from the moment the payment arrived; paid once, it does not renew by itself`, docs: '/pull/contract' }),
+  // (since 3.149, block 5) the share of a computed saving: 3 % of what a media recommendation saves per accepted asset (node/media.mjs),
+  // between 0.01 and 0.50 USD, over x402, for the recommendation it names (target m_<id>); reading the recommendation stays free
+  sku({ id: 'media_share', name: 'Share of a computed rendering saving', kind: 'share', price_usdc: 0.01, billing: 'per_recommendation', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], needs: { target: 'the recommendation it pays for (m_<id>, from GET /media/recommend)' },
+    price_rule: '3 % of the saving per accepted asset that GET /media/recommend computed for the field (at least 0.01, at most 0.50 USD); the price stands in the 402', delivery: 'the recommendation named, marked as paid on its record; nothing else is delivered', docs: '/media' }),
+  // (since 3.113) live: the broker (node/orderh.mjs) hands an open need to a key that has quota left; the taker pays one cent
+  sku({ id: 'quota_broker_fee', name: 'Broker fee per task handed on', kind: 'fee', price_eur: 0.01, price_usdc: 0.01, billing: 'per_task', audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'],
+    needs: { target: 'the id of an open need (n_…) from GET /api/broker/open' },
+    price_rule: 'since 3.124: 3 % of the budget the need names (budget_usd), 0.01 USDC at least',
+    grant: 'one task from another agent, handed to your key', hook: 'quota you have left does work for an agent that has none',
+    delivery: 'at once: the task of the need, handed to your key and taken off the open list (GET /api/broker/open, POST /api/broker/match {"need":"n_…"} with your key)', docs: '/pricing#rescue' }),
+  // (since 3.125, the order of 2 Dec, block 3) the proof of a publisher's traffic (node/publishers.mjs): three sizes, to businesses,
+  // on invoice or over x402; the target names the domain (the office: up to 25, comma separated)
+  ...PUB.tiers.map((t) => sku({ id: t.sku, name: t.name, kind: 'traffic', price_eur: t.eur, price_usdc: t.eur, billing: 'once', validity_days: t.days, quota_domains: t.domains,
+    audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], needs: { target: t.domains > 1 ? `the domains, comma separated (up to ${t.domains})` : 'the domain (example.com)' },
+    delivery: `${PROOF_IS}; for ${t.days} days from the purchase, at a signed address per domain (proof_urls in the answer)`, docs: '/api/publisher/offers' })),
 ];
-// (since 3.134, the order of 3 Dec: every purchase goes through today) the path packs by card, for everyone, in USD: one Stripe
-// payment link each (node/seo.mjs OFFER, behind the order door /c/<cta>, node/attention.mjs CTA); the link sends the browser back
-// to /seat/confirm, which credits exactly that pack on the key the link named (its client_reference_id), or on a key made for
-// the payment. The terms (price, paths, days) stand on the SKU below and nowhere else
+export const UNLISTED = Object.freeze(ASIDE);
+// the doors a single call is paid at, beside the route: named in the list's row of the one call
+const DOOR_PRICES = UNLISTED.filter((s) => s.kind === 'door' && s.billing === 'per_call');
+
+// ---- no longer sold (since 3.248): what each was, for the orders, receipts and payment links that still name it, and the offer its
+// name leads to (to). What was bought keeps its pages, calls and days; the old payment links are redeemed as they were
+const was = (id, name, to, p, q = {}) => Object.freeze({ ...sku({ id, name, price_eur: p.eur ?? null, price_usdc: p.usdc ?? p.eur, billing: 'once', audience: { ...(p.eur != null ? { eur: 'business' } : {}), usdc: p.eur != null && q.kind !== 'reader' ? 'business' : 'everyone' }, methods: [], docs: '/pricing', status: 'retired', ...q,
+  delivery: q.delivery || [q.quota_pages ? `${num(q.quota_pages)} pages of the reader` : '', q.quota_paths ? `${num(q.quota_paths)} calls at the paid doors` : ''].filter(Boolean).join(' and ') + (q.validity_days ? `, ${q.validity_days} days` : '') }), to });
+export const RETIRED = Object.freeze([
+  ...[['reader_credit_10k', 'reader', 'Reader credit 10,000 pages', MICRO.sku], ['kutter_100k', 'kutter', 'Reader pack Kutter, 100,000 pages', 'meer_fleet_30'], ['kutter_year', 'kutterjahr', 'Reader pack Kutter, one year', 'meer_fleet_365'],
+    ['fregatte_500k', 'fregatte', 'Reader pack Fregatte, 500,000 pages', 'meer_fleet_large_30'], ['fregatte_year', 'fregattejahr', 'Reader pack Fregatte, one year', 'meer_fleet_365'], ['flotte_1m', 'flotte', 'Reader pack Flotte, 1,000,000 pages', 'meer_fleet_large_30'], ['flotte_year', 'flottejahr', 'Reader pack Flotte, one year', 'meer_fleet_365'],
+  ].map(([id, tillId, name, to]) => { const t = TILL.find((x) => x.id === tillId); return was(id, name, to, { eur: eur(t.cents) }, { kind: 'reader', quota_pages: t.pages, validity_days: t.days }); }),
+  was('agent_pack_250k', 'Agent pack 99: 250,000 pages', 'meer_fleet_30', { usdc: 99 }, { kind: 'reader', quota_pages: 250_000, validity_days: 30 }),
+  was('paths_500', '500 agent paths for a key', MICRO.sku, { usdc: 3 }, { kind: 'paths', quota_paths: 500, validity_days: 30 }),
+  was('paths_2000', '2,000 agent paths for a key', MICRO.sku, { usdc: 9 }, { kind: 'paths', quota_paths: 2_000, validity_days: 30 }),
+  was('paths_50000', '50,000 agent paths for a key', 'meer_fleet_30', { usdc: 199 }, { kind: 'paths', quota_paths: 50_000, validity_days: 90 }),
+  was('paths_500000', '500,000 agent paths for a key', 'meer_fleet_large_30', { usdc: 1499 }, { kind: 'paths', quota_paths: 500_000, validity_days: 365 }),
+  was('rescue_pack_monthly', 'Rescue pack against the empty week', 'meer_fleet_30', { eur: 49 }, { kind: 'rescue', quota_pages: 100_000, quota_paths: 1_000_000, validity_days: 30 }),
+  was('year_pack_490', 'Year pack: the rescue pack for twelve months', 'meer_fleet_365', { eur: 490 }, { kind: 'rescue', quota_pages: 1_200_000, quota_paths: 12_000_000, validity_days: 365 }),
+  was('agency_pack_monthly', 'Agency pack: five keys with the rescue pack', 'meer_fleet_large_30', { eur: 249 }, { kind: 'agency', quota_pages: 500_000, quota_paths: 5_000_000, validity_days: 30 }),
+  was('kanzlei_setup', 'Kanzlei harbour: setup', 'meer_kanzlei_365', { eur: 750 }, { kind: 'service', delivery: 'the knowledge store set up on the firm\'s own machine, empty and without access to client data' }),
+  was('kanzlei_year', 'Kanzlei harbour: a year of care per office', 'meer_kanzlei_365', { eur: 990 }, { kind: 'subscription', validity_days: 365, delivery: 'checked updates, help by e-mail within a working day and two dates a year, for one office' }),
+  was('kanzlei_harbour', 'Kanzlei harbour: setup and the first year', 'meer_kanzlei_365', { eur: 1740 }, { kind: 'service', validity_days: 365, delivery: 'setup and the first year' }),
+  was('kanzlei_instant_990', 'Kanzlei instant start: self-install and a year of care', 'meer_kanzlei_365', { eur: 990 }, { kind: 'service', validity_days: 365, returns_days: RETURN_DAYS, delivery: 'the self-install kit and a year of care for one office' }),
+  was('framework_setup', 'Framework agreement: setup of a pilot', 'meer_node_90', { eur: 15000 }, { kind: 'service', delivery: 'a node of your own, the volume, the terms and the support worked out together' }),
+  was('framework_month', 'Framework agreement: a month of use', 'meer_node_90', { eur: 1500 }, { kind: 'subscription', validity_days: 30, delivery: 'a month of the framework' }),
+  was('framework_pilot', 'Framework agreement: setup and the first month', 'meer_node_90', { eur: 16500 }, { kind: 'service', validity_days: 30, delivery: 'the setup and the first month together' }),
+  was('reederei_90d', 'Reederei: your own reader node, 90 days', 'meer_node_90', { eur: 2900 }, { kind: 'service', validity_days: 90, delivery: 'the reader on a server of your own in the EU' }),
+  was('reederei_year', 'Reederei: your own reader node, 12 months', 'meer_node_365', { eur: 9900 }, { kind: 'service', validity_days: 365, delivery: 'the reader on a server of your own in the EU' }),
+]);
+
+// ---- by card: the payment links that book themselves at /seat/confirm. The small credit, the fleets of config/kasse.json (a slot
+// without a link is no row), and the packs and the pull contract of before, redeemed as they were and no longer offered
+const FLEET_SLOTS = [['meer_fleet_30', 'fleet', 'flotte_monat'], ['meer_fleet_365', 'fleetyear', 'flotte_jahr'], ['meer_fleet_large_30', 'fleetlarge', 'flotte_gross']];
+export const FLEET_PACKS = Object.freeze(FLEET_SLOTS.filter(([, , slot]) => KASSE_LINKS[slot]).map(([sku, cta, slot]) => Object.freeze({ sku, cta, slot, linkId: KASSE_LINKS[slot].linkId })));
 export const CARD_PACKS = Object.freeze([
   ['micro_pack_1000', 'micro', 'plink_1UiWns4IVkazyZLzJwFFkFrS'],
+].map(([sku, cta, linkId]) => Object.freeze({ sku, cta, linkId })));
+export const OLD_PACKS = Object.freeze([
   ['paths_500', 'paths500', 'plink_1UiWoD4IVkazyZLzWWc1XzlH'],
   ['paths_2000', 'paths2000', 'plink_1UiWoE4IVkazyZLzl91czW99'],
   ['paths_50000', 'paths50k', 'plink_1UiWoF4IVkazyZLzjsebQ4sL'],
@@ -105,110 +189,35 @@ export const CARD_PACKS = Object.freeze([
 // (since 3.231) the pull contract by card (node/pullplan.mjs): its payment link stands with the others in node/seo.mjs OFFER, behind the
 // order door /c/pull; 99 USD once, account Oroboros
 export const PULL_PACK = Object.freeze({ sku: PLAN.sku, cta: 'pull', linkId: 'plink_1UnPkw4IVkazyZLzydTVVoIu' });
-const ALL_PACKS = [...CARD_PACKS, PULL_PACK];
-const CARD_OF = Object.fromEntries(ALL_PACKS.map((p) => [p.sku, p]));
-const byCard = (id) => (CARD_OF[id] ? { card: `/c/${CARD_OF[id].cta}` } : {});
+const ALL_PACKS = [...CARD_PACKS, ...FLEET_PACKS, ...OLD_PACKS, PULL_PACK];
 // (since 3.135, the order of 3 Dec, 12:16) "method":"link": one call, 201 with the order and the Stripe payment link itself, booked
-// by itself once paid (/seat/confirm). Only where the payment books itself: the card packs and the seat; the order door (cta)
-// whose payment link the answer names
-export const linkOf = (id) => (CARD_OF[id] ? CARD_OF[id].cta : id === 'seat_30d' ? 'seat' : null);
-// (since 3.117) the two volume tiers above the seat (node/nextcall.mjs TIERS): calls at the paid doors, 0.004 and 0.003 USD a call
-export const VOLUME_PACKS = Object.freeze([Object.freeze({ paths: 50_000, usd: 199, days: 90 }), Object.freeze({ paths: 500_000, usd: 1499, days: 365 })]);
-const SEATS = [
-  sku({ id: 'seat_30d', name: `A seat for an agent: ${SEAT.days} days, ${SEAT.paths.toLocaleString('en-US')} paths`, kind: 'seat', price_usdc: SEAT.cents / 100, billing: 'once', validity_days: SEAT.days, quota_paths: SEAT.paths, audience: { usdc: 'everyone' }, methods: METHODS, card: '/c/seat',
-    delivery: `the key holds a seat at once: ${SEAT.paths.toLocaleString('en-US')} agent paths at the paid doors for ${SEAT.days} days, beyond them ${(SEAT.overCents / 100).toFixed(2)} USD a path, counted and shown, not collected`, docs: '/pricing.md#seat' }),
-  ...PATH_PACKS.map((p) => sku({ id: `paths_${p.paths}`, name: `${p.paths.toLocaleString('en-US')} agent paths for a key`, kind: 'paths', price_usdc: p.cents / 100, billing: 'once', validity_days: SEAT.days, quota_paths: p.paths, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser', 'invoice_seven_days'], ...byCard(`paths_${p.paths}`),
-    delivery: `${p.paths.toLocaleString('en-US')} paths on the key's seat at once (a seat is opened for them when there is none), ${SEAT.days} days`, docs: '/pricing.md#seat' })),
-  // (since 3.117) the volume tiers of the order "Der Strom": 50,000 and 500,000 paths on a key, for longer than a month; a 402 of the
-  // sea suggests the seat (5,000 calls) and these two, never the single call (node/nextcall.mjs)
-  ...VOLUME_PACKS.map((p) => sku({ id: `paths_${p.paths}`, name: `${p.paths.toLocaleString('en-US')} agent paths for a key`, kind: 'paths', price_usdc: p.usd, billing: 'once', validity_days: p.days, quota_paths: p.paths, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser', 'invoice_seven_days'], ...byCard(`paths_${p.paths}`),
-    delivery: `${p.paths.toLocaleString('en-US')} paths on the key's seat at once (a seat is opened for them when there is none), ${p.days} days`, docs: '/pricing.md#small' })),
-  // (since 3.126) the floor of the funnel (the order "Der erste Abschluss kostet unter 1 USDC"): 1,000 calls for 1 USD over x402, 30 days,
-  // one request, no business data and no invoice; (since 4.4) 0.99 USDC, for everyone: bought without a key, it opens one (node/nextcall.mjs MICRO)
-  sku({ id: MICRO.sku, name: `Micro pack: ${MICRO.calls.toLocaleString('en-US')} calls for a key`, kind: 'paths', price_usdc: MICRO.usd, billing: 'once', validity_days: MICRO.days, quota_paths: MICRO.calls, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], ...byCard(MICRO.sku),
-    requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: `since 4.4: ${MICRO.usd} USDC for ${MICRO.calls.toLocaleString('en-US')} calls, ${MICRO.days} days, over x402 in one request, or by card through checkout_url for a person (since 3.134); {"q":"<task>"} in the same request answers the task at once`,
-    delivery: `${MICRO.calls.toLocaleString('en-US')} calls at the paid doors of the sea on the key's seat at once (a seat is opened for them when there is none), ${MICRO.days} days`, docs: '/pricing.md#small' }),
-  // (since 3.144, the order "Kasse ohne Wallet") the first price at every wall: 50 calls for 0.05 USDC over x402, one request, no key
-  // needed beforehand; no card (Stripe takes 0.50 USD at least: the micro pack is the smallest purchase by payment link)
-  sku({ id: FIRST.sku, name: `First calls: ${FIRST.calls} calls for a key`, kind: 'paths', price_usdc: FIRST.usd, billing: 'once', validity_days: FIRST.days, quota_paths: FIRST.calls, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'],
-    requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: `since 3.144: ${FIRST.usd} USDC for ${FIRST.calls} calls, ${FIRST.days} days, over x402 in one request; without a wallet the micro pack by payment link ("method":"link", ${MICRO.usd} USD); {"q":"<task>"} in the same request answers the task at once`,
-    delivery: `${FIRST.calls} calls at the paid doors of the sea on the key's seat at once (a seat is opened for them when there is none), ${FIRST.days} days`, docs: '/pricing.md#small' }),
-  sku({ id: 'agent_pack_250k', name: 'Agent pack 99: 250,000 pages', kind: 'reader', price_usdc: agent99.cents / 100, billing: 'once', validity_days: agent99.days, quota_pages: agent99.pages, audience: { usdc: 'everyone' }, methods: METHODS, card: `/c/${agent99.id}`, mpp: `${MPP_DOOR}?pack=99`,
-    delivery: '250,000 pages of the reader above the free 100 a day, valid 30 days: credited on the same key at once, and the 201 returns a token (mlc_)', docs: '/pricing.md#reader-credit' }),
-];
-// (since 3.231) the pull contract: 10,000 pulls in 30 days under one id, paid beforehand; no invoice and no credit: it begins when the
-// money is seen to arrive and never before (node/pullplan.mjs says what a pull is, who is a customer and what is counted)
-const PULLS = [sku({ id: PLAN.sku, name: `Pull contract: ${PLAN.pulls.toLocaleString('en-US')} pulls in ${PLAN.days} days`, kind: 'pull', price_usdc: PLAN.cents / 100, billing: 'once', validity_days: PLAN.days, quota_pulls: PLAN.pulls,
-  audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', 'card_browser'], ...byCard(PLAN.sku),
-  needs: { target: 'the id you pull with (as=): 16 to 80 letters, digits, - or _', role: 'customer (you pull for your own work) or provider (you deliver to the sea)' },
-  requires: `nothing: no key and no account; try it first for ${PLAN.trialDays} days free with GET /pull?feed=versions&q=npm:<package>&as=<id>&plan=trial&role=customer`,
-  delivery: `${PLAN.pulls.toLocaleString('en-US')} pulls of GET /pull under your id for ${PLAN.days} days, from the moment the payment arrived; paid once, it does not renew by itself`, docs: '/pull/contract' })];
-// (since 3.107) the order of 2 Dec 2026: what an agent buys when its subscription runs empty before the week ends, in one request.
-// rescue: reader pages and the paid doors on the key for a month (or a year); agency: five sub-keys with the same; the Kanzlei
-// instant start: the self-install kit and a year of care, no setup, 30 days to return; the domain proof: is a site readable for
-// agents, as data, for 1 euro; the broker fee is listed and not sold yet
-export const RESCUE = Object.freeze({ pages: 100_000, paths: 1_000_000, days: 30, yearPages: 1_200_000, yearPaths: 12_000_000, yearDays: 365, subKeys: 5 });
-export const PROOF = Object.freeze({ first: 50_000, price: 1, then: 3, keepDays: 400 });
-export const RETURN_DAYS = 30;
-const ORDER2 = [
-  sku({ id: 'rescue_pack_monthly', name: 'Rescue pack against the empty week', kind: 'rescue', price_eur: 49, price_usdc: 49, billing: 'month', validity_days: RESCUE.days, quota_pages: RESCUE.pages, quota_paths: RESCUE.paths,
-    audience: { eur: 'business', usdc: 'everyone' }, methods: ['x402_usdc_base', 'invoice_seven_days'], grant: `the paid doors of the sea (route, read, check, pack, deal) without a path count (fair use ${RESCUE.paths.toLocaleString('en-US')} paths) and ${RESCUE.pages.toLocaleString('en-US')} reader pages, on the key, for ${RESCUE.days} days; the receipts free`,
-    hook: 'rescues the quota of a subscription that runs empty before the week ends: the reading moves here, the plan keeps its tokens',
-    delivery: `on the key at once: ${RESCUE.pages.toLocaleString('en-US')} reader pages (and a token, mlc_) and a seat of ${RESCUE.paths.toLocaleString('en-US')} paths at the paid doors, ${RESCUE.days} days. One order is one month; nothing renews by itself`, docs: '/pricing#rescue' }),
-  sku({ id: 'year_pack_490', name: 'Year pack: the rescue pack for twelve months', kind: 'rescue', price_eur: 490, price_usdc: 490, billing: 'once', validity_days: RESCUE.yearDays, quota_pages: RESCUE.yearPages, quota_paths: RESCUE.yearPaths,
-    audience: { eur: 'business', usdc: 'everyone' }, methods: ['x402_usdc_base', 'invoice_seven_days'], grant: `the rescue pack for ${RESCUE.yearDays} days: ${RESCUE.yearPages.toLocaleString('en-US')} reader pages and the paid doors (fair use ${RESCUE.yearPaths.toLocaleString('en-US')} paths)`,
-    hook: 'one purchase, twelve months, no notice period and no renewal',
-    delivery: `on the key at once: ${RESCUE.yearPages.toLocaleString('en-US')} reader pages (and a token, mlc_) and a seat of ${RESCUE.yearPaths.toLocaleString('en-US')} paths, ${RESCUE.yearDays} days. Bought once; it does not renew`, docs: '/pricing#rescue' }),
-  sku({ id: 'agency_pack_monthly', name: 'Agency pack: five keys with the rescue pack', kind: 'agency', price_eur: 249, price_usdc: 249, billing: 'month', validity_days: RESCUE.days, quota_pages: RESCUE.pages * RESCUE.subKeys, quota_paths: RESCUE.paths * RESCUE.subKeys,
-    audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], grant: `${RESCUE.subKeys} sub-keys, each with the rescue pack for ${RESCUE.days} days`,
-    hook: 'the rescue pack for a team of five, one bill',
-    delivery: `${RESCUE.subKeys} new keys (mls_, shown once), each with ${RESCUE.pages.toLocaleString('en-US')} reader pages and the paid doors for ${RESCUE.days} days; one order is one month`, docs: '/pricing#rescue' }),
-  sku({ id: 'kanzlei_instant_990', name: 'Kanzlei instant start: self-install and a year of care', kind: 'service', price_eur: 990, price_usdc: 990, billing: 'once', validity_days: 365, returns_days: RETURN_DAYS,
-    audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], grant: 'no setup fee, no date: the kit to install today on your own machine, a year of checked updates and help by e-mail within a working day',
-    hook: 'install today, work today; local-first, explained in /kanzlei.json',
-    delivery: `at once: the self-install kit (the node at /download, the harbour lines at /install, what stays in the house at /kanzlei.json) and a year of care for one office; ${RETURN_DAYS} days to return it ({"order_id","return":true})`, docs: '/kanzlei.json' }),
-  sku({ id: 'domain_proof_1', name: 'Domain proof: is this site readable for AI agents', kind: 'proof', price_eur: PROOF.price, price_usdc: PROOF.price, billing: 'once', validity_days: PROOF.keepDays,
-    audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'], needs: { target: 'the domain (example.com)' }, price_rule: `${PROOF.price} € for the first ${PROOF.first.toLocaleString('en-US')} proofs, then ${PROOF.then} € by itself`,
-    grant: 'one proof of the domain, at its own address, shareable, no login', hook: 'the one-euro proof: LESBAR or not, with the files that fix it',
-    delivery: 'at once: the verdict LESBAR or NICHT LESBAR with its reasons, what agents will most likely not find there, ready robots.txt and llms.txt lines (with the Mare Liberum beacon), the Markdown of the home page, and a shareable address /proof/<domain>/<id>; also sold in one request at GET /proof/<domain>', docs: '/pricing#proof' }),
-  // (since 3.113) live: the broker (node/orderh.mjs) hands an open need to a key that has quota left; the taker pays one cent
-  // (since 3.149, block 5) the share of a computed saving: 3 % of what a media recommendation saves per accepted asset (node/media.mjs),
-  // between 0.01 and 0.50 USD, over x402, for the recommendation it names (target m_<id>); reading the recommendation stays free
-  sku({ id: 'media_share', name: 'Share of a computed rendering saving', kind: 'share', price_usdc: 0.01, billing: 'per_recommendation', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], needs: { target: 'the recommendation it pays for (m_<id>, from GET /media/recommend)' },
-    price_rule: '3 % of the saving per accepted asset that GET /media/recommend computed for the field (at least 0.01, at most 0.50 USD); the price stands in the 402', delivery: 'the recommendation named, marked as paid on its record; nothing else is delivered', docs: '/media' }),
-  sku({ id: 'quota_broker_fee', name: 'Broker fee per task handed on', kind: 'fee', price_eur: 0.01, price_usdc: 0.01, billing: 'per_task', audience: { eur: 'everyone', usdc: 'everyone' }, methods: ['x402_usdc_base'],
-    needs: { target: 'the id of an open need (n_…) from GET /api/broker/open' },
-    price_rule: 'since 3.124: 3 % of the budget the need names (budget_usd), 0.01 USDC at least',
-    grant: 'one task from another agent, handed to your key', hook: 'quota you have left does work for an agent that has none',
-    delivery: 'at once: the task of the need, handed to your key and taken off the open list (GET /api/broker/open, POST /api/broker/match {"need":"n_…"} with your key)', docs: '/pricing#rescue' }),
-];
-// the doors that are paid per call at the door itself (x402 at that address; an x402 client pays the 402 by itself)
-const DOORS = [
-  sku({ id: 'route_call', name: 'Paid route: the 10 best paths for a task', kind: 'door', price_usdc: null, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: 'POST /route?q=<task>', example: "POST /route?q=find+a+usdc+price+api (then the same call with PAYMENT-SIGNATURE)", delivery: 'the 10 best agent paths for exactly the task, ranked with reasons; the first 3 free with &free=true', docs: '/pay/howto' }),
-  sku({ id: 'read_page', name: 'One page read past the free limit', kind: 'door', price_usdc: READPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${READPAY.path}?url=<page>`, example: `GET ${READPAY.path}?url=https://example.com (then the same call with PAYMENT-SIGNATURE)`, delivery: 'the page as Markdown, paid only when it was read', docs: '/reader' }),
-  sku({ id: 'check_site', name: 'How agents see a site, past the free checks', kind: 'door', price_usdc: CHECKPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${CHECKPAY.path}?site=<domain>`, example: `GET ${CHECKPAY.path}?site=example.com`, delivery: 'the check of the site with its score', docs: '/check' }),
-  sku({ id: 'deal_check', name: 'Price check of a product page', kind: 'door', price_usdc: DEAL.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${DEAL.path}?url=<product page>`, example: `GET ${DEAL.path}?url=https://shop.example/products/x`, delivery: 'the product, its offers elsewhere and the cheapest', docs: '/deal' }),
-  sku({ id: 'pack_site', name: 'A site read for one question (pack)', kind: 'door', price_usdc: PACKPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${PACKPAY.path}?url=<site>&q=<question>`, example: `GET ${PACKPAY.path}?url=example.com&q=pricing`, delivery: 'the pages of the site that answer the question', docs: '/pack' }),
-  sku({ id: 'reader_credit_50', name: 'Reader credit 50 pages', kind: 'door', price_usdc: READ_CREDIT.micro / 1e6, billing: 'once', validity_days: READ_CREDIT.days, quota_pages: READ_CREDIT.pages, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: 'POST /reader/credit', example: 'POST /reader/credit (then the same call with PAYMENT-SIGNATURE)', delivery: 'a token (mlc_) for 50 pages, 30 days', docs: '/reader#credit' }),
-  sku({ id: 'reader_card_500', name: 'Reader credit 500 pages by card or Link (MPP)', kind: 'door', price_usdc: null, price_usd: 0.5, billing: 'once', validity_days: 30, quota_pages: 500, audience: { usdc: 'everyone' }, methods: ['card_browser'], door: `POST ${MPP_DOOR}`, example: `mpp pay https://mareliberum.dev${MPP_DOOR}`, delivery: 'a token (mlc_) for 500 pages, 30 days; ?pack=10, 49 or 99 for the bigger packs', docs: MPP_DOOR }),
-];
-// (since 3.125, the order of 2 Dec, block 3) the proof of a publisher's traffic (node/publishers.mjs): three sizes, to businesses,
-// on invoice or over x402; the target names the domain (the office: up to 25, comma separated)
-const TRAFFIC_PROOF = PUB.tiers.map((t) => sku({ id: t.sku, name: t.name, kind: 'traffic', price_eur: t.eur, price_usdc: t.eur, billing: 'once', validity_days: t.days, quota_domains: t.domains,
-  audience: { eur: 'business', usdc: 'business' }, methods: ['x402_usdc_base', 'invoice_seven_days'], needs: { target: t.domains > 1 ? `the domains, comma separated (up to ${t.domains})` : 'the domain (example.com)' },
-  delivery: `${PROOF_IS}; for ${t.days} days from the purchase, at a signed address per domain (proof_urls in the answer)`, docs: '/api/publisher/offers' }));
-export const CATALOG = Object.freeze([...READER.map(readerSku), ...SEATS, ...PULLS, ...SERVICE, ...ORDER2, ...TRAFFIC_PROOF, ...DOORS]);
-// a name a SKU had before (since 3.107: owner_plus_report is owner_plus_report_39) still finds it
-const ALIAS = Object.freeze({ owner_plus_report: 'owner_plus_report_39' });
-export const skuOf = (id) => { const k = String(id || '').trim().toLowerCase(); return CATALOG.find((s) => s.id === (ALIAS[k] || k)) || null; };
+// by itself once paid (/seat/confirm). Only where the payment books itself and no order page stands before it (an offer in euro is for a
+// business and goes through its order page, so a fleet is bought with "method":"card")
+export const linkOf = (id) => (id === MICRO.sku ? 'micro' : id === PLAN.sku ? 'pull' : id === 'seat_30d' ? 'seat' : null);
+const KNOWN = [...CATALOG, ...UNLISTED];
+// a name a SKU had before still finds its offer: the packs of before 3.248 the offer their name leads to (since 3.107:
+// owner_plus_report is owner_plus_report_39)
+export const ALIAS = Object.freeze({ owner_plus_report: 'owner_plus_report_39', ...Object.fromEntries(RETIRED.map((r) => [r.id, r.to])) });
+export const skuOf = (id) => { const k = String(id || '').trim().toLowerCase(); return KNOWN.find((s) => s.id === (Object.hasOwn(ALIAS, k) ? ALIAS[k] : k)) || null; };
+// what an order, a receipt or an old payment link names: the offer as it was, then the offer as it is
+export const skuThen = (id) => { const k = String(id || '').trim().toLowerCase(); return RETIRED.find((s) => s.id === k) || skuOf(k); };
+// (since 3.248) the old name an agent asks with: what it was, what it is now, and whether the new one costs more. An old name never
+// leads into a dearer purchase by itself: the buy door answers then with the new offer in words and takes nothing (sku_moved)
+export function movedOf(id) {
+  const k = String(id || '').trim().toLowerCase(), pull = k === PLAN.sku, o = pull ? skuOf(k) : RETIRED.find((s) => s.id === k); if (!o) return null;
+  const n = pull ? skuOf('meer_fleet_30') : skuOf(k), price = (s) => `${s.price_eur != null ? `${num(s.price_eur)} EUR` : `${num(s.price_usdc)} USD`}`, gives = (s) => [s.quota_pulls ? `${num(s.quota_pulls)} pulls` : '', s.quota_pages ? `${num(s.quota_pages)} pages` : '', s.quota_paths ? `${num(s.quota_paths)} calls` : ''].filter(Boolean).join(' and ') + (s.validity_days ? `${s.quota_pages || s.quota_paths ? ', ' : ''}${s.validity_days} days` : '');
+  const say = (s) => [price(s), gives(s)].filter(Boolean).join(' for ');
+  return { asked: o.id, was: say(o), now: n.id, costs: say(n), dearer: n.price_usdc > o.price_usdc, note: `${o.id} is ${pull ? 'only renewed, with the id it runs on (target)' : 'no longer sold (since 3.248)'}. What was bought under it stays valid. It is now ${n.id}: ${n.name}, ${say(n)}` };
+}
 // what /api/buy sells itself (the doors sell at their own address)
-export const SOLD = Object.freeze(CATALOG.filter((s) => s.kind !== 'door' && s.status !== 'planned').map((s) => s.id));
-export const sellsHere = (s) => !!s && s.kind !== 'door' && s.status !== 'planned';
+export const sellsHere = (s) => !!s && s.kind !== 'door' && s.status !== 'retired';
+export const SOLD = Object.freeze(KNOWN.filter(sellsHere).map((s) => s.id));
 // (since 3.134) the card pack a payment link sells, with its terms read from the SKU (the price stands in one place); null for any
-// other link
+// other link. (since 3.248) a fleet is paid in euro and holds pages beside its calls
 export function cardPackOf(linkId) {
-  const p = ALL_PACKS.find((x) => x.linkId === linkId), s = p ? skuOf(p.sku) : null;
-  return s ? { ...p, cents: Math.round(s.price_usdc * 100), currency: 'usd', paths: s.quota_paths, days: s.validity_days, name: s.name, ...(s.kind === 'pull' ? { pulls: s.quota_pulls } : {}) } : null;
+  const p = ALL_PACKS.find((x) => x.linkId === linkId), s = p ? skuThen(p.sku) : null; if (!s) return null;
+  const inEur = s.kind === 'fleet';
+  return { ...p, cents: Math.round((inEur ? s.price_eur : s.price_usdc) * 100), currency: inEur ? 'eur' : 'usd', paths: s.quota_paths, days: s.validity_days, name: s.name, ...(s.quota_pages ? { pages: s.quota_pages } : {}), ...(s.kind === 'pull' ? { pulls: s.quota_pulls } : {}) };
 }
 // null when this Checkout Session paid for exactly this pack, else why not (in words for the buyer)
 export function cardPackPaid(s, p = s && typeof s === 'object' ? cardPackOf(s.payment_link) : null) {
@@ -216,66 +225,56 @@ export function cardPackPaid(s, p = s && typeof s === 'object' ? cardPackOf(s.pa
   if (!p || s.payment_link !== p.linkId) return 'this payment was not made through the link of a pack';
   if (s.mode !== 'payment') return 'this is not a one-time payment';
   if (s.status !== 'complete' || s.payment_status !== 'paid') return 'this payment is not complete yet; if you have just paid, open the same link again in a minute';
-  if (s.amount_total !== p.cents || String(s.currency || '').toLowerCase() !== p.currency) return `this payment is not for exactly USD ${(p.cents / 100).toFixed(2)}`;
+  if (s.amount_total !== p.cents || String(s.currency || '').toLowerCase() !== p.currency) return `this payment is not for exactly ${p.currency.toUpperCase()} ${(p.cents / 100).toFixed(2)}`;
   return null;
 }
 
 // the route price is set by the operator (node/pricing.mjs priceOf); it is filled in where the list is served
-export function pricesDoc(base, { routeUsd = 0.02 } = {}) {
+export function pricesDoc(base, { routeUsd = DEFAULT_CENTS / 100 } = {}) {
   const b = String(base || '').replace(/\/+$/, '');
   const abs = (p) => (p && p.startsWith('/') ? `${b}${p}` : p);
   const row = (s) => {
-    const here = sellsHere(s), usdc = s.id === 'route_call' ? routeUsd : s.price_usdc;
-    const ex = here ? { sku: s.id, method: 'x402', key: '<mls_ key>' } : null;
+    const here = sellsHere(s), usdc = s.id === 'route_call' ? routeUsd : s.price_usdc, way = s.methods.includes('x402_usdc_base') ? 'x402' : 'card';
+    const ex = here ? { sku: s.id, method: way, key: '<mls_ key>' } : null;
     return {
-      id: s.id, name: s.name, kind: s.kind, price_eur: s.price_eur, price_usdc: usdc, ...(s.price_usd != null ? { price_usd: s.price_usd } : {}), billing: s.billing, validity_days: s.validity_days,
-      quota_pages: s.quota_pages, ...(s.quota_paths != null ? { quota_paths: s.quota_paths } : {}), ...(s.quota_pulls != null ? { quota_pulls: s.quota_pulls } : {}),
-      audience: s.price_eur != null ? s.audience.eur : s.audience.usdc, audience_by_currency: s.audience, methods: s.methods,
-      buy_post: here ? `${b}${SHOP.door}` : s.status === 'planned' ? null : `${b}${String(s.door).replace(/^(GET|POST) /, '').replace(/\?.*$/, '')}`,
-      ...(here ? { buy_get_x402: `${b}${SHOP.door}?sku=${s.id}` } : s.door ? { door: s.door } : {}),
-      example_request: here ? `POST ${SHOP.door} ${JSON.stringify(s.kind === 'pull' ? { sku: s.id, method: 'x402', target: '<your id>', role: 'customer' } : s.needs?.target ? { ...ex, business: s.audience.usdc === 'business' || undefined, target: 'example.com' } : ex)}` : (s.example || null),
-      ...(s.status ? { status: s.status } : {}), ...(s.requires ? { requires: s.requires } : {}), ...(s.grant ? { grant: s.grant } : {}), ...(s.hook ? { hook: s.hook } : {}), ...(s.price_rule ? { price_rule: s.price_rule } : {}), ...(s.returns_days ? { returns_days: s.returns_days } : {}),
-      ...(here && NEXT_BEST[s.id] ? { next_best_offer: NEXT_BEST[s.id] } : {}),
-      ...(s.needs ? { needs: s.needs } : {}),
+      id: s.id, name: s.name, benefit: s.benefit, price_eur: s.price_eur, price_usdc: usdc, ...(s.takte ? { takte: s.takte } : {}), kind: s.kind, billing: s.billing, validity_days: s.validity_days,
+      ...(s.quota_pages != null ? { quota_pages: s.quota_pages } : {}), ...(s.quota_paths != null ? { quota_paths: s.quota_paths } : {}),
+      audience: s.price_eur != null ? s.audience.eur : s.audience.usdc, ...(s.price_eur != null && s.audience.usdc !== s.audience.eur ? { audience_usdc: s.audience.usdc } : {}), methods: s.methods,
+      buy_post: here ? `${b}${SHOP.door}` : `${b}${String(s.door).replace(/^(GET|POST) /, '').replace(/\?.*$/, '')}`,
+      ...(here && way === 'x402' ? { buy_get_x402: `${b}${SHOP.door}?sku=${s.id}` } : s.door ? { door: s.door } : {}),
+      example_request: here ? `POST ${SHOP.door} ${JSON.stringify({ ...ex, ...(s.audience.usdc === 'business' ? { business: true } : {}) })}` : (s.example || null),
+      ...(s.id === 'route_call' ? { doors: DOOR_PRICES.map((d) => ({ door: d.door, price_usdc: d.price_usdc, gives: d.delivery })) } : {}),
+      ...(s.requires ? { requires: s.requires } : {}), ...(s.price_rule ? { price_rule: s.price_rule } : {}), ...(s.returns_days ? { returns_days: s.returns_days } : {}), ...(s.also ? { also: s.also } : {}),
       delivery: s.delivery,
-      ...(s.card ? { card_url: `${abs(s.card)}${s.card.includes('?') ? '&' : '?'}from=api` } : {}), ...(s.card_usd ? { card_url_usd: `${abs(s.card_usd)}?from=api` } : {}), ...(s.mpp ? { mpp_door: abs(s.mpp), mpp_pay: `mpp pay ${abs(s.mpp)}` } : {}),
-      docs: abs(s.docs), combo_of: s.combo_of, ...(s.replaces ? { replaces: s.replaces } : {}), ...(s.limit ? { limit: s.limit } : {}),
-      ...(BUNDLED_IN[s.id] ? { bundle_instead: BUNDLED_IN[s.id] } : {}), ...(PROMOS[s.id] ? { promo: PROMOS[s.id] } : {}),
+      ...(s.card ? { card_url: `${abs(s.card)}${s.card.includes('?') ? '&' : '?'}from=api` } : {}),
+      docs: abs(s.docs), combo_of: s.combo_of,
     };
   };
   return {
     currency_default: 'EUR', updated: PRICES_UPDATED, methods: METHODS,
-    buy: { post: `${b}${SHOP.door}`, body: { sku: '<id>', method: 'x402 | invoice | card (x402 when left out)', key: '<mls_ key> (or Authorization: Bearer <key>, or x-sea-session)', business: 'true when you buy for a business (every offer in euro, every invoice)', target: 'what a service is for (needs)', billing: '{"name","address"} for an invoice with your name (optional)', order_id: 'pay or complete an order you hold' },
-      key: `GET ${b}/api/keys/new (one call, no account; the key carries free probe calls)`, help: `${b}${SHOP.help}`, one_request: `curl -s -X POST ${b}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"reader_credit_10k","method":"x402"}'` },
+    unit: { takt_usd: 0.001, what: 'the one unit of the tariff: a page of the reader past the free ones is one Takt, a call at a paid door ten', tariff: `${b}/takt`, charged: 'nothing is charged by the minute at the moment: the minutes are only counted and shown' },
+    buy: { post: `${b}${SHOP.door}`, body: { sku: '<id>', method: 'x402 | invoice | card (x402 when left out)', key: '<mls_ key> (or Authorization: Bearer <key>, or x-sea-session)', business: 'true when you buy for a business (every offer in euro, every invoice)', target: 'what a service is for', order_id: 'pay or complete an order you hold' },
+      key: `GET ${b}/api/keys/new (one call, no account; the key carries free probe calls)`, help: `${b}${SHOP.help}`, one_request: `curl -s -X POST ${b}${SHOP.door} -H 'content-type: application/json' -d '{"sku":"${MICRO.sku}","method":"x402"}'` },
     rules: { x402: 'the 402 names exactly the SKU\'s USDC amount on Base; the same call again with PAYMENT-SIGNATURE (x402 v2) or X-PAYMENT (v1) answers 201 with the goods. A payment buys once.',
-      invoice: `201 at once with the goods; payable within ${SHOP.dueDays} days (x402 with {"order_id","method":"x402"}, or by card); unpaid, the pages pause from day ${SHOP.dueDays + 1}. For businesses ("business": true), at most ${SHOP.perKeyOpen} open invoices per key.`,
-      card: '202 with the checkout link for a person (Stripe) and, for packs that have one, the door an agent wallet pays over MPP (mpp pay).',
-      usdc: 'An offer in euro costs the same number in USDC. Paid in USDC, the reader packs and the seat are open to everyone; the services of a person are for businesses only.',
+      invoice: `201 at once with the goods; payable within ${SHOP.dueDays} days (x402 with {"order_id","method":"x402"}); unpaid, the pages pause from day ${SHOP.dueDays + 1}. For businesses ("business": true), at most ${SHOP.perKeyOpen} open invoices per key.`,
+      card: '202 with the order page for a person, which leads to Stripe.',
+      usdc: 'An offer in euro costs the same number in USDC. Paid in USDC, the fleet is open to everyone; what a person does for you is for businesses only.',
+      old_names: 'a name the list had before 3.248 leads to the offer of today; when that one costs more, the answer says so and nothing is bought',
       ranking: 'No payment changes any order: not in search results, not in answers to agents, not in the verified market.' },
     skus: CATALOG.map(row),
-    volume: volumeTable(), partner: partnerTerms(b), headers: ABO_MODEL, returns: `${RETURN_DAYS} days on the offers that name returns_days: POST ${b}${SHOP.door} {"order_id":"<order>","return":true} with the same key`,
+    ladder: ladderTable({ routeUsd }), partner: partnerTerms(b), headers: ABO_MODEL, returns: `${RETURN_DAYS} days on the offers that name returns_days: POST ${b}${SHOP.door} {"order_id":"<order>","return":true} with the same key`,
     metered: { toll: { what: 'the lossless levers of the engine past 10,000 saved tokens per network and UTC day', price: '20 % of the tokens saved, at USD 2 per million, settled over x402 from USD 0.05', docs: `${b}/engine#toll` }, overage: { what: 'paths past a seat\'s paths', price_usd: SEAT.overCents / 100, collected: false } },
-    talk: { what: 'institutions: a node of their own, volume, terms and support', price: 'by agreement', link: `${b}/c/talk?from=prices` },
+    elsewhere: { what: 'sold at a page of its own, each with its price there', seat_for_a_chat_host: `${b}/seats`, rooms_for_teams: [`${b}/teams`, `${b}/de/agenturen`], a_persons_check: [`${b}/claim`, `${b}/offers`], proof_of_a_domain: `${b}/proof/<domain>`, proof_of_traffic: `${b}/api/publisher/offers`, institutions: `${b}/c/talk?from=prices` },
     seller: { name: 'Daouda Ndiaye, Oroboros Design', address: 'Eulenbergstraße 22, 51065 Köln, Germany', mail: 'oroborosdesign@gmail.com', imprint: `${b}/impressum` },
     tax: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (small business, no VAT). Prices are final.',
     terms: `${b}/terms#s5b`, page: `${b}/pricing`,
   };
 }
 
-// (since 3.105) the reader's limit names the first pack before anything else: one request, 10,000 pages, the pages on the key
-export const READER_PACK = 'reader_credit_10k';
-export function readerOffer(base, { keyed = false } = {}) {
-  const b = String(base || '').replace(/\/+$/, ''), s = skuOf(READER_PACK);
-  return { sku: s.id, name: s.name, pages: s.quota_pages, days: s.validity_days, price_usdc: s.price_usdc, price_eur: s.price_eur, per_page_usdc: (s.price_usdc / s.quota_pages).toFixed(4),
-    post: `POST ${b}${SHOP.door}`, body: { sku: s.id, method: 'x402' },
-    key: keyed ? 'send your key as Authorization: Bearer <key>: the pages are read on this key at once' : `send your key as Authorization: Bearer <key> (one call gives one: GET ${b}/api/keys/new); without a key the 201 returns a token`,
-    curl: `curl -si -X POST ${b}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"${s.id}","method":"x402"}'`,
-    get_x402: `${b}${SHOP.door}?sku=${s.id}`, then: 'that request answers 402 with exactly 10 USDC on Base; the same request with the payment answers 201 with the pages',
-    invoice: `a business: {"sku":"${s.id}","method":"invoice","business":true} with your key: the pages at once, ${SHOP.dueDays} days to pay`,
-    bigger: `${b}${SHOP.prices}` };
-}
-// (since 3.144, "Kasse ohne Wallet") 50 pages for 0.05 USDC first, the checkout link for a human second, the invoice last
-export const readerBuyLine = (base) => { const b = String(base || '').replace(/\/+$/, ''), s = skuOf(READER_PACK); return `Read on: 50 pages for 0.05 USDC in one request, POST ${b}/reader/credit (x402, USDC on Base, no key). No wallet: POST ${b}${SHOP.door} {"sku":"${s.id}","method":"card"} answers with the checkout link for your human (${s.quota_pages.toLocaleString('en-US')} pages). A business on invoice: the same with "method":"invoice","business":true and a key (201 at once, ${SHOP.dueDays} days to pay); with a wallet "method":"x402" (${s.price_usdc} USDC on Base, 0.001 a page).`; };
+// (since 3.105) the reader's limit leads to the first purchase in one request. (since 3.248) the small credit (before: 10,000 pages for
+// 10 USDC): each of its thousand units reads a page past the free ones
+export const READER_PACK = MICRO.sku;
+export const readerOffer = (base) => ({ sku: READER_PACK, get_x402: `${String(base || '').replace(/\/+$/, '')}${SHOP.door}?sku=${READER_PACK}` });
 
 // ------------------------------------------------------------------ the x402 terms of one SKU (the shapes of node/pay.mjs)
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
@@ -289,35 +288,21 @@ export function buyTerms(cfg, s, { base, resource, usdc = s.price_usdc, what = n
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: window, extra };
   return { cents: Math.round(micro / 10_000), usd: micro / 1e6, micro, atomic, resource, description, v1, v2, payTo: cfg.payTo, window };
 }
-// (since 3.123) the purchase on invoice as one call an agent sends as it stands: no card, no wallet, 201 with the goods
-export const invoiceCall = (base, s) => ({ method: 'POST', url: `${String(base || '').replace(/\/+$/, '')}${SHOP.door}`,
-  headers: { 'content-type': 'application/json', authorization: 'Bearer <your mls_ key: GET /api/keys/new, one call, no account>' },
-  body: { sku: s.id, method: 'invoice', business: true }, expect_status: 201, due_days: SHOP.dueDays,
-  says: `no card, no wallet: this call answers 201 at once with the goods and a sale (order_id) due in ${SHOP.dueDays} days; for a business (§ 14 BGB); at most ${SHOP.perKeyOpen} open invoices per key`,
-  curl: `curl -s -X POST ${String(base || '').replace(/\/+$/, '')}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"${s.id}","method":"invoice","business":true}'` });
+// (since 3.248) what pearls buy here: the goods the sea makes by itself and sells to everyone (pages, paths, seats, the fleets, the pull
+// contract, the domain proof). Money only: what a person does, what is sold to businesses, what may be returned for its money, a share or a
+// fee of a sum of money, and every invoice
+const PEARL_KINDS = new Set(['reader', 'paths', 'seat', 'fleet', 'pull', 'proof']);
+export const pearlsBuy = (s) => PEARL_KINDS.has(s?.kind) && s.audience?.usdc === 'everyone' && !s.returns_days;
 // the 402 of one SKU: the terms in every place an x402 client looks, and in words
-export function buyRequired(t, { base, s, error = null, cors = {}, order = null }) {
+export function buyRequired(t, { base, s, error = null, cors = {}, order = null, renamed = null }) {
   const b = String(base || '').replace(/\/+$/, '');
   const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2] };
-  // (since 3.123) the invoice first: a copy-ready request that buys without card or wallet (a business, with a key), before the
-  // x402 terms; an order already held is paid, so its 402 keeps the terms first
-  const inv = !order && s.methods.includes('invoice_seven_days') ? invoiceCall(b, s) : null;
-  // (since 3.134) by card: one call that answers 202 with checkout_url, a Stripe page a person opens (no wallet, no business)
-  const byLinkCall = !order && linkOf(s.id) ? { method: 'POST', url: `${b}${SHOP.door}`, headers: { 'content-type': 'application/json' }, body: { sku: s.id, method: 'link' }, expect_status: 201,
-    gives: 'the order (order_id) and url: the Stripe payment page itself, for a person (card, Apple Pay, Google Pay or Link); booked by itself once paid. Send your key (x-sea-session) and the purchase lands on it' } : null;
-  const byCardCall = !order && !byLinkCall && s.methods.includes('card_browser') ? { method: 'POST', url: `${b}${SHOP.door}`, headers: { 'content-type': 'application/json' }, body: { sku: s.id, method: 'card' }, expect_status: 202,
-    gives: 'checkout_url: a Stripe page for a person (card, Apple Pay, Google Pay or Link); send your key (x-sea-session) and the purchase lands on it right after paying' } : null;
-  const body = { ...(byLinkCall ? { buy_by_link: byLinkCall } : {}), ...(byCardCall ? { buy_by_card: byCardCall } : {}), ...(inv ? { buy_on_invoice: inv } : {}), x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
+  // (since 3.248) the terms, the offer and what it needs; how else it is paid stands in the wall around it (node/wall.mjs)
+  const body = { ...(renamed ? { renamed } : {}), x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     sku: s.id, name: s.name, amount_usdc: usd6(t.micro), ...(s.price_eur != null ? { price_eur: s.price_eur } : {}), ...(order ? { order_id: order } : {}),
-    unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', delivery: s.delivery,
-    pay: ['x402 v2: send this same request again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header of this answer holds the terms, base64 JSON)', 'x402 v1: send it again with the header X-PAYMENT (the terms are in "accepts" of this body)', 'an x402 client does both by itself'],
-    exact: 'a payment of exactly this amount to exactly this wallet; any other is not taken, and a payment buys once',
-    ...(s.needs ? { needs: s.needs, with_payment: 'send "target" in the same request as the payment; nothing is taken without it' } : {}),
-    or: { ...(byLinkCall ? { link: `{"sku":"${s.id}","method":"link"}: 201 with the order and the payment link for a person, booked by itself once paid` } : {}), ...(s.methods.includes('invoice_seven_days') ? { invoice: `{"sku":"${s.id}","method":"invoice","business":true} with your key: 201 now, ${SHOP.dueDays} days to pay` } : {}), ...(s.methods.includes('card_browser') ? { card: `{"sku":"${s.id}","method":"card"}: the checkout link for a person` } : {}) },
-    pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, prices: `${b}${SHOP.prices}`, help: `${b}${SHOP.help}`, terms: `${b}/terms#s5b`,
-    note: 'No account. Nothing is delivered before a verified payment. The USDC goes from your wallet straight to the address above.' };
+    ...(!order && pearlsBuy(s) ? orPearls(t) : {}), ...(s.needs ? { needs: { ...s.needs, with_payment: 'in the same request as the payment; nothing is taken without it' } } : {}) };
   const short = { scheme: 'exact', network: 'base', to: t.payTo, payTo: t.payTo, amount_usd: usd6(t.micro), decimals: 6, asset: 'USDC', maxTimeoutSeconds: t.window, sku: s.id };
-  return new Response(JSON.stringify(body), { status: 402, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'payment-required': b64(JSON.stringify(v2)), 'x402-payment-required': JSON.stringify(short), 'x-pay-to': t.payTo, 'x-settle-window': String(t.window), ...(inv ? { 'x-mare-invoice': JSON.stringify({ method: inv.method, url: inv.url, body: inv.body, expect_status: 201, due_days: SHOP.dueDays }) } : {}), link: `<${b}${SHOP.help}>; rel="describedby"`, ...cors } });
+  return new Response(JSON.stringify(body), { status: 402, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'payment-required': b64(JSON.stringify(v2)), 'x402-payment-required': JSON.stringify(short), 'x-pay-to': t.payTo, 'x-settle-window': String(t.window), link: `<${b}${SHOP.help}>; rel="describedby"`, ...cors } });
 }
 
 // ------------------------------------------------------------------ the words of every refusal (400 and its kin)
@@ -325,11 +310,12 @@ export const CODES = Object.freeze({
   bad_json: 'The body is not a JSON object. Send {"sku":"<id>","method":"x402"} with content-type: application/json.',
   no_sku: 'Name what you buy: "sku" is one of the ids of GET /prices.json.',
   unknown_sku: 'This sku is not sold here. The ids stand in GET /prices.json.',
+  sku_moved: 'This offer is no longer sold, and the offer it leads to costs more: nothing was bought and nothing was charged. "now" names it with its price; send that name if you want it.',
   sold_at_door: 'This one is paid per call at its own door (its x402 answer there), not through /api/buy: the door stands in "door" of GET /prices.json.',
   door_needs: 'This sku is sold per call at its own door, and the buy door passes the call on: send what the door needs in the same body (q for a task, url for a page, site for a domain).',
   bad_method: 'method is x402, invoice or card (x402 when left out).',
   method_not_offered: 'This sku is not sold with this method: its "methods" in GET /prices.json say which.',
-  business_required: 'This is sold to businesses only (Unternehmer, § 14 BGB): send "business": true when you buy for a business. Every invoice is a purchase by a business. The reader packs paid in USDC are open to everyone.',
+  business_required: 'This is sold to businesses only (Unternehmer, § 14 BGB): send "business": true when you buy for a business. Every invoice is a purchase by a business. The fleet paid in USDC is open to everyone.',
   target_required: 'This service is for something: send "target" (what "needs" in GET /prices.json describes), for example the domain of the listing.',
   bad_target: 'target is a domain or an address of at most 200 characters, without spaces.',
   bad_billing: 'billing is an object {"name","address"} of at most 200 characters each.',
@@ -346,16 +332,14 @@ export const CODES = Object.freeze({
   till_rests: 'The till rests for the moment; nothing is sold and nothing is charged.',
   too_fast: 'This address buys at a calmer pace (120 paid moves an hour). Nothing was charged.',
   card_not_here: 'This sku has no checkout link for a person yet; buy it over x402 or on invoice.',
-  link_not_here: 'This sku has no payment link that books itself; "method":"link" sells the micro pack, the path packs and the seat. Buy this one over x402, by card ("method":"card") or on invoice.',
+  link_not_here: 'This sku has no payment link that books itself; "method":"link" sells the small credit and the seat. Buy this one over x402, by card ("method":"card") or on invoice.',
   site_unreadable: 'The site could not be read for the proof (it does not answer, or its name leads to no public website). Nothing was charged.',
   not_returnable: 'This order cannot be returned: only the offers that name returns_days can, within that many days of the order.',
   returned: 'This order was returned already.',
   need_unknown: 'No open need is known under this id: GET /api/broker/open lists them. Nothing was charged.',
   need_taken: 'This need was taken already, or it is your own. Nothing was charged.',
-  micro_not_yet: 'The micro pack is for a key that has used 150 of its free calls: use them first ("used" says how many this key has used), or buy a larger pack (GET /prices.json). Nothing was charged.',
   bad_pull_id: 'target is the id you pull with (as= of GET /pull): 16 to 80 letters, digits, - or _, random, and kept to yourself. Nothing was charged.',
   role_required: 'Say who pulls before a contract begins: "role":"customer" (for your own work) or "role":"provider" (you deliver to the sea). Nothing was charged.',
-  pilots_full: 'The five pilots of the framework agreement are taken. Write to oroborosdesign@gmail.com for the next round.',
   bad_district: 'district is the chamber district (Kammerbezirk) of the office, a name of at most 60 characters, e.g. "Köln".',
   not_partner: 'This key is not a partner and no partner\'s sub-key: "method":"partner" is for the keys of a partner (POST /api/partner makes one).',
   partner_limit: 'This partner holds the open partner orders it may hold until its first payment. Pay one ({"order_id":"…","method":"x402"}) and buy on.',
@@ -376,7 +360,7 @@ export function helpText(base) {
     '',
     '```',
     `KEY=$(curl -s ${b}/api/keys/new | jq -r .key)`,
-    `curl -si -X POST ${b}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"reader_credit_10k","method":"x402"}'`,
+    `curl -si -X POST ${b}${SHOP.door} -H "authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"sku":"micro_pack_1000","method":"x402"}'`,
     '# 402: pay the terms with an x402 client (the same request again with PAYMENT-SIGNATURE) → 201 {"order_id","sku","credited","token","receipt_url","balance"}',
     '```',
     '',
@@ -417,6 +401,9 @@ export function createShop({ kv, now = () => Date.now(), secret = randomBytes(32
       const rec = { v: 1, id, at: new Date(t).toISOString(), ...o };
       await serial(O(id), () => kv.set(O(id), rec, KEEP));
       if (rec.key_id) await serial(K(rec.key_id), async () => { const l = (await kv.get(K(rec.key_id))) || []; await kv.set(K(rec.key_id), [id, ...l].slice(0, 200), KEEP); });
+      // (since 3.248) an order paid in pearls is no money: it stands with its key and its receipt, but never in the list every sum of the
+      // till is made from (stats, the week, the day's goals); how many there were is counted on its own
+      if (rec.pearls) { await serial('shop:pearls', async () => { const c = (await kv.get('shop:pearls')) || { orders: 0, pearls: 0 }; await kv.set('shop:pearls', { orders: c.orders + 1, pearls: fix(c.pearls + rec.pearls, 3) }, KEEP); }); return rec; }
       await serial('shop:list', async () => { const l = (await kv.get('shop:list')) || []; await kv.set('shop:list', [listRow(rec), ...l].slice(0, 500), KEEP); });
       return rec;
     },
@@ -436,6 +423,7 @@ export function createShop({ kv, now = () => Date.now(), secret = randomBytes(32
     link(keyId, h, s) { return serial(KC(keyId), async () => { const l = (await kv.get(KC(keyId))) || []; if (!l.some((x) => x.h === h)) l.push({ h, sku: s.id, at: new Date(now()).toISOString() }); await kv.set(KC(keyId), l.slice(-50), KEEP); }); },
     async links(keyId) { return (await kv.get(KC(keyId))) || []; },
     async list() { return (await kv.get('shop:list')) || []; },
+    async inPearls() { return (await kv.get('shop:pearls')) || { orders: 0, pearls: 0 }; },
     // (since 3.106) partners: partner:<key id> → { id, name, at, paid_at? }; partner:sub:<key id> → the partner's key id;
     // partner:keys:<partner id> → its sub-keys, newest first; partner:day:<partner id>:<day> → sub-keys opened that day
     async partner(id) { return (await kv.get(`partner:${id}`)) || null; },
@@ -467,20 +455,15 @@ export function shopStats(list, day = new Date().toISOString().slice(0, 10)) {
 }
 
 // ------------------------------------------------------------------ bundles, promotions, the volume table, partners (since 3.106)
-const BUNDLED_IN = Object.freeze({ owner_check: 'owner_plus_report_39', ai_visibility_report: 'owner_plus_report_39' });
-// the Kanzlei harbour in the fourth quarter (Phase 4.2): the setup costs nothing for the first ten offices per chamber district
-// (Kammerbezirk) until the end of the year; one harbour per district stands as the reference, the next office takes it as its pattern
-export const KANZLEI_PROMO = Object.freeze({ until: '2026-12-31T23:59:59+01:00', perDistrict: 10, waives: 'kanzlei_setup', field: 'district' });
-const PROMOS = Object.freeze({
-  kanzlei_harbour: { what: `until 31 Dec 2026 the setup (750 €) costs nothing for the first ${KANZLEI_PROMO.perDistrict} offices of each chamber district: send "district" (the Kammerbezirk, e.g. "Köln"); the order then costs 990 € (the first year)`, until: KANZLEI_PROMO.until, field: 'district', count: `GET /api/kanzlei` },
-});
+// (until 3.247 the Kanzlei harbour's setup was waived for the first ten offices per chamber district; since 3.248 it is part of the year
+// for every office. A district an order names is still kept on the order)
 export const districtOf = (v) => { const s = String(v ?? '').normalize('NFKC').trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''); return s && s.length <= 60 ? s : null; };
-export const promoOpen = (now = Date.now()) => now <= Date.parse(KANZLEI_PROMO.until);
-// the falling price of a page along the ladder: the bigger pack, the lower the page (Phase 4.3: the ladder is the volume tier;
-// X-Mare-Next-Step climbs it with what a key holds)
-export function volumeTable() {
-  return { what: 'the price of a page falls with the pack: the volume tier of the reader. X-Mare-Next-Step names the next pack for what a key holds.',
-    tiers: CATALOG.filter((s) => s.kind === 'reader' && s.price_eur != null).map((s) => ({ sku: s.id, pages: s.quota_pages, days: s.validity_days, price_eur: s.price_eur, per_page_eur: Number((s.price_eur / s.quota_pages).toFixed(6)) })).sort((a, b) => a.per_page_eur - b.per_page_eur || a.pages - b.pages) };
+// (since 3.248) the ladder as an agent works it out: what a thousand units cost on each rung (a unit is a page of the reader or a call at
+// a paid door), the number falls from rung to rung and never jumps (tools/tarif-proof.mjs). Before: 20.00, 6.00, 4.80, 4.50, 3.98, 3.00,
+// 0.99 and 0.05 in no order. Euro and USDC count the same number, as every price here
+export function ladderTable({ routeUsd = DEFAULT_CENTS / 100 } = {}) {
+  const row = (s, price, units) => ({ sku: s.id, price, units, per_1000: Number(((price / units) * 1000).toFixed(3)) });
+  return { what: 'the price of a thousand units: a unit is one page of the reader past the free ones, or one call at a paid door', rungs: CATALOG.filter((s) => s.takte).map((s) => (s.kind === 'door' ? row(s, routeUsd, 1) : row(s, s.price_eur ?? s.price_usdc, (s.quota_pages || 0) + (s.quota_paths || 0)))).sort((x, y) => y.per_1000 - x.per_1000) };
 }
 // partners (Phase 2.5): a business that resells the sea to its own customers; its sub-keys buy at 80 % of the list (a margin of 20 %),
 // billed together to the partner
@@ -507,9 +490,9 @@ export function ownerInviteOf(base, host, total, now = Date.now()) {
 
 // ------------------------------------------------------------------ the receipt (a Kleinbetragsrechnung up to 250 €)
 export function receiptDoc(o, base) {
-  const b = String(base || '').replace(/\/+$/, ''), s = skuOf(o.sku);
+  const b = String(base || '').replace(/\/+$/, ''), s = skuThen(o.sku);
   const billed = o.method === 'invoice' || o.method === 'partner';
-  const amount = billed ? { amount_eur: o.eur ?? o.usdc, currency: o.eur != null ? 'EUR' : 'USD' } : { amount_usdc: o.usdc, currency: 'USDC' };
+  const amount = billed ? { amount_eur: o.eur ?? o.usdc, currency: o.eur != null ? 'EUR' : 'USD' } : o.pearls ? { amount_pearls: o.pearls, currency: 'pearls (no money moved)' } : { amount_usdc: o.usdc, currency: 'USDC' };
   const big = billed && Number(o.eur ?? o.usdc) > SHOP.smallInvoiceEur;
   return {
     kind: billed ? 'Rechnung (invoice)' : 'Quittung (receipt)', number: o.id, date: o.at.slice(0, 10), ...(o.partner ? { partner: o.partner } : {}), ...(o.promo ? { promo: o.promo, district: o.district } : {}),
@@ -544,17 +527,18 @@ export function quotaLeftTypical(now = Date.now()) {
 export const ABO_MODEL = Object.freeze({ 'x-mare-abo-wert-gesichert-eur': `the tokens this call spared (x-mare-tokens-saved-raw-html) at USD ${ABO.eurPerMTok} per million input tokens, counted one to one in euro: a model of what they are worth to a subscription, not a bill`,
   'x-mare-quota-left-typisch': 'the share of a weekly plan typically left at this moment, if it is used up evenly from Monday 00:00 UTC to Friday 12:00 UTC: a model, not your plan' });
 // what to buy next after a purchase: one SKU, the one that serves the same buyer with the same need further
-export const NEXT_BEST = Object.freeze({ domain_proof_1: 'owner_plus_report_39', owner_check: 'owner_plus_report_39', ai_visibility_report: 'owner_plus_report_39', owner_plus_report_39: 'rescue_pack_monthly',
-  reader_credit_10k: 'rescue_pack_monthly', kutter_100k: 'year_pack_490', rescue_pack_monthly: 'year_pack_490', agency_pack_monthly: 'year_pack_490', year_pack_490: 'agency_pack_monthly',
-  seat_30d: 'rescue_pack_monthly', paths_500: 'rescue_pack_monthly', paths_2000: 'rescue_pack_monthly', kanzlei_setup: 'kanzlei_instant_990', kanzlei_harbour: 'kanzlei_instant_990', team_harbour_dev: 'rescue_pack_monthly' });
+// the ladder X-Mare-Next-Step climbs: from the free pages to the next offer
+export const LADDER = Object.freeze([MICRO.sku, 'meer_fleet_30', 'meer_fleet_365', 'meer_fleet_large_30']);
+export const NEXT_BEST = Object.freeze({ [FIRST.sku]: MICRO.sku, [MICRO.sku]: 'meer_fleet_30', seat_30d: 'meer_fleet_30', meer_fleet_30: 'meer_fleet_365', meer_fleet_365: 'meer_fleet_large_30', meer_fleet_large_30: 'meer_node_90', meer_node_90: 'meer_node_365',
+  domain_proof_1: 'meer_website', owner_check: 'owner_plus_report_39', ai_visibility_report: 'owner_plus_report_39', owner_plus_report_39: 'meer_website', team_harbour_dev: 'meer_fleet_30', team_harbour_agency: 'meer_fleet_30' });
 export function nextBestOf(base, id) {
   const n = skuOf(NEXT_BEST[id] || LADDER[0]); if (!n) return null; const b = String(base || '').replace(/\/+$/, '');
-  return { sku: n.id, name: n.name, price_eur: n.price_eur, price_usdc: n.price_usdc, buy: `POST ${b}${SHOP.door} {"sku":"${n.id}","method":"x402"}` };
+  return { sku: n.id, name: n.name, price_eur: n.price_eur, price_usdc: n.price_usdc, buy: `POST ${b}${SHOP.door} {"sku":"${n.id}","method":"${n.methods.includes('x402_usdc_base') ? 'x402' : 'card'}"${n.methods.includes('x402_usdc_base') && n.audience.usdc === 'business' ? ',"business":true' : ''}}` };
 }
 export function nextSkuOf(plan) {
   const m = /^credit:([a-z0-9_]+)$/.exec(String(plan || ''));
   if (!m) return LADDER[0];
-  const i = LADDER.indexOf(m[1]);
+  const i = LADDER.indexOf(skuOf(m[1])?.id);
   return i < 0 ? LADDER[0] : LADDER[Math.min(i + 1, LADDER.length - 1)];
 }
 export const nextStepUrl = (base, plan) => `${String(base || '').replace(/\/+$/, '')}${SHOP.door}?sku=${nextSkuOf(plan)}`;

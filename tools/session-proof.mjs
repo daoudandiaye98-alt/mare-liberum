@@ -289,7 +289,7 @@ await proof('every answer to a call with a key says calls_left and calls_used, a
   const P = await open(); assert.equal(P.j.calls_left, SESSION.probe); assert.equal(P.j.calls_used, 0); const k = P.j.key;
   const g = await call('/session?as=key', { ip: fresh(), accept: '*/*' }); assert.equal(g.status, 200); assert.match(g.text, /^\{\"key\":\"mls_[A-Za-z0-9_-]{32}\",\"calls_left\":40,\"seat_state\":\"none\",\"price_usd\":0\.05,\"buy_line\":\"this key buys 50 more calls for 0\.05 USDC: [^\n]*\"\}\n$/, '(4.1) the key answer is JSON; (3.144) its first price is 0.05'); assert.match(JSON.parse(g.text).buy_line, /"sku":"calls_50","method":"x402"[^]*"sku":"micro_pack_1000","method":"link"/); assert.equal(g.h['x-sea-calls-left'], String(SESSION.probe)); assert.equal(g.h['x-sea-calls-used'], '0'); assert.match(g.h['access-control-expose-headers'], /x-sea-calls-left,x-sea-calls-used/);
   const c = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(k) }); assert.equal(c.status, 200, c.text.slice(0, 200));
-  assert.equal(c.j.calls_left, SESSION.probe - 1); assert.equal(c.j.calls_used, 1); assert.deepEqual(keysOf(c.j).slice(-4), ['calls_left', 'calls_used', 'seat_state', 'price_per_path']); assert.equal(c.j.buy_on_credit, undefined); /* (since 3.144) no seat on credit from the first call; buy_next from the 30th used */ assert.equal(c.j.seat_state, 'none'); assert.equal(c.j.price_per_path, 0.02); assert.equal(c.j.way_out, undefined);
+  assert.equal(c.j.calls_left, SESSION.probe - 1); assert.equal(c.j.calls_used, 1); assert.deepEqual(keysOf(c.j).slice(-4), ['calls_left', 'calls_used', 'seat_state', 'price_per_path']); assert.equal(c.j.buy_on_credit, undefined); /* (since 3.144) no seat on credit from the first call; buy_next from the 30th used */ assert.equal(c.j.seat_state, 'none'); assert.equal(c.j.price_per_path, 0.01); assert.equal(c.j.way_out, undefined);
   const r = await call('/route?q=' + URLQ('find usdc price'), { method: 'POST', ip: fresh(), headers: { 'x-sea-session': k } }); assert.equal(r.status, 200);
   assert.equal(r.j.calls_left, SESSION.probe - 2); assert.equal(r.j.calls_used, 2); assert.deepEqual(keysOf(r.j).slice(-4), ['calls_left', 'calls_used', 'seat_state', 'price_per_path']); assert.ok(r.text.split('\n').length > 3, 'the lines of the answer kept');
   const back = await call(`/x402/check?site=gone.${W}`, { ip: fresh(), headers: bearer(k) }); assert.ok([422, 502].includes(back.status), back.text.slice(0, 200)); assert.equal(back.j.calls_left, SESSION.probe - 2); assert.equal(back.j.calls_used, 2);
@@ -297,14 +297,14 @@ await proof('every answer to a call with a key says calls_left and calls_used, a
   const plain = await call(`/x402/check?site=${host()}`, { ip: fresh() }); assert.equal(plain.status, 402); assert.equal(plain.j.calls_left, undefined, 'no key, no supply');
   const hd = await call(`/x402/check?site=${host()}`, { method: 'HEAD', ip: fresh(), headers: bearer(k) }); assert.equal(hd.status, 402); assert.equal(hd.h["x-sea-calls-left"], String(SESSION.probe - 2));
 });
-await proof('at 3 and at 0 calls left the answer adds way_out: the rest filled up again costs 0.02 USDC, the curl for it, the same key; at 4, 2 and 1 it does not; the 402 after the last call says it too', async () => {
+await proof('at 3 and at 0 calls left the answer adds way_out: the rest filled up again costs 0.01 USDC, the curl for it, the same key; at 4, 2 and 1 it does not; the 402 after the last call says what is left and how to pay', async () => {
   const k = (await open()).j; const rec = await kv.get(`session:${k.id}`); rec.probe.left = 5; await kv.set(`session:${k.id}`, rec, 86_400 * 31);
   const seen = [];
   for (let i = 0; i < 5; i++) { const r = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(k.key) }); assert.equal(r.status, 200); seen.push([r.j.calls_left, !!r.j.way_out]); if (r.j.way_out) {
-    assert.match(r.j.way_out.what, /^the rest filled up again costs 0\.02 USDC/); assert.equal(r.j.way_out.curl, `curl -si -X POST '${BASE}/route?a=topup' -H "x-sea-session: $KEY"`); assert.match(r.j.way_out.key, /stays the same: no new key, no new id/);
+    assert.match(r.j.way_out.what, /^the rest filled up again costs 0\.01 USDC/); assert.equal(r.j.way_out.curl, `curl -si -X POST '${BASE}/route?a=topup' -H "x-sea-session: $KEY"`); assert.match(r.j.way_out.key, /stays the same: no new key, no new id/);
     assert.deepEqual(keysOf(r.j).slice(-6), ['calls_left', 'calls_used', 'seat_state', 'price_per_path', 'buy_next', 'way_out']); assert.ok(r.j.way_out.checkout_url.startsWith(`${BASE}/pay/`), '(4.0) the seat\'s link first'); } }
   assert.deepEqual(seen, [[4, false], [3, true], [2, false], [1, false], [0, true]]);
-  const e = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(k.key) }); assert.equal(e.status, 402); assert.equal(e.j.calls_left, 0); assert.equal(e.j.calls_used, 5); assert.ok(e.j.way_out && e.j.next_step && e.j.accepts);
+  const e = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(k.key) }); assert.equal(e.status, 402); assert.equal(e.j.calls_left, 0); assert.equal(e.j.calls_used, 5); assert.equal(e.j.seat_state, 'none'); assert.ok(e.j.offers.length === 2 && e.j.accepts && !e.j.free, 'no free way for a key whose free calls are spent'); assert.match(e.j.offers[1].buy, /\/c\/fleet\?ref=[A-Za-z0-9_-]{40,200}$/, 'the fleet lands on this key');
 });
 // (4.0) the seat in sight: its state and the price of one more path in every keyed answer, the same link in way_out as the
 // host got from POST /seat?as=host, past its paths the doors answer on and the overage is counted apart on /treasury
@@ -323,23 +323,23 @@ await proof('(4.0) a key with a seat: seat_state active and price_per_path 0.01 
   const tr = await call('/treasury', { ip: fresh() }); assert.equal(tr.j.overage_paths, ov0 + 1); assert.equal(tr.j.overage_usd, Math.round((ov0 + 1)) / 100); assert.equal(tr.j.seats.overage_paths, ov0 + 1); assert.equal(tr.j.seats.price_per_path_over, 0.01);
   const st = await call('/session', { ip: fresh(), headers: bearer(k.key) }); assert.equal(st.status, 200); assert.equal(st.j.seat_state, 'overage'); assert.equal(st.j.price_per_path, 0.01); assert.equal(st.j.calls_left, 0); assert.equal(st.j.seat.overage_paths, 1);
   const k2 = (await open()).j; const tp = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { 'x-sea-session': k2.key } }); assert.equal(tp.status, 402);
-  assert.ok(tp.j.checkout_url.startsWith(`${BASE}/pay/`), 'the topup by wallet names the same link by card'); assert.ok(tp.j.accepts, 'the x402 terms stay');
-  const st2 = await call('/session', { ip: fresh(), headers: bearer(k2.key) }); assert.equal(st2.j.seat_state, 'none'); assert.equal(st2.j.price_per_path, 0.02); assert.equal(st2.j.calls_left, SESSION.probe);
+  assert.match(tp.h['x-sea-no-wallet'], /"method":"link"} gives a payment link for your human.*booked on this key/, 'without a wallet the topup names the link for a human'); assert.ok(tp.j.accepts, 'the x402 terms stay');
+  const st2 = await call('/session', { ip: fresh(), headers: bearer(k2.key) }); assert.equal(st2.j.seat_state, 'none'); assert.equal(st2.j.price_per_path, 0.01); assert.equal(st2.j.calls_left, SESSION.probe);
 });
 await proof('POST /route?a=topup: no key 400, nothing charged; the key without a payment: 402 with the price of one route (resource ?a=topup), the words without a wallet first; with a payment the same key has 20 probe calls again, a sale of the till (topup-x402-v2); one sale fills up once', async () => {
   const k = (await open()).j; const rec = await kv.get(`session:${k.id}`); rec.probe.left = 0; rec.calls = 20; await kv.set(`session:${k.id}`, rec, 86_400 * 31);
   facilitator = null;
   const nokey = await call('/route?a=topup', { method: 'POST', ip: fresh() }); assert.equal(nokey.status, 400); assert.match(nokey.j.error.message, /session\?as=key/);
-  const unknown = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { 'x-sea-session': `mls_${'A'.repeat(32)}`, ...payment({ value: '20000' }) } }); assert.equal(unknown.status, 401);
+  const unknown = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { 'x-sea-session': `mls_${'A'.repeat(32)}`, ...payment({ value: '10000' }) } }); assert.equal(unknown.status, 401);
   const ask = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: bearer(k.key) }); assert.equal(ask.status, 402);
-  const v2 = JSON.parse(Buffer.from(ask.h['payment-required'], 'base64').toString('utf8')); assert.equal(v2.accepts[0].amount, '20000'); assert.equal(v2.accepts[0].payTo, WALLET); assert.equal(v2.resource?.url ?? v2.resource, `${BASE}/route?a=topup`);
-  assert.match(ask.j.error.message ?? ask.j.error, new RegExp(`^1,000 calls for 0\\.99 USD, no key needed: POST ${BASE.replace(/\./g, '\\.')}/api/buy \\{"sku":"micro_pack_1000","method":"x402"\\}[^]*No wallet: the same body with "method":"link"[^]*A business on credit: POST ${BASE.replace(/\./g, '\\.')}/seat with header x-sea-session: <key>`)); assert.match(ask.j.next_step.note, /topup is paid/); assert.equal(ask.j.calls_left, 0); assert.ok(ask.j.way_out);
+  const v2 = JSON.parse(Buffer.from(ask.h['payment-required'], 'base64').toString('utf8')); assert.equal(v2.accepts[0].amount, '10000'); assert.equal(v2.accepts[0].payTo, WALLET); assert.equal(v2.resource?.url ?? v2.resource, `${BASE}/route?a=topup`);
+  assert.equal(ask.j.offers[0].what, '20 free calls again on this key'); assert.equal(ask.j.offers[0].price_usd, 0.01); assert.match(ask.h['x-sea-no-wallet'], /^no wallet: /); assert.equal(ask.j.calls_left, 0);
   facilitator = settles(); const t0 = await ledger.treasury();
-  const paid = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(k.key), ...payment({ value: '20000' }) } });
+  const paid = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(k.key), ...payment({ value: '10000' }) } });
   facilitator = null;
   assert.equal(paid.status, 200, paid.text.slice(0, 300)); assert.equal(paid.j.topup, 'done'); assert.equal(paid.j.before.calls_left, 0); assert.equal(paid.j.calls_left, 20); assert.equal(paid.j.calls_used, 20); assert.match(paid.j.key, /the same key/);
-  assert.ok(['settled', 'pending'].includes(paid.j.paid.status)); assert.equal(paid.j.paid.amount_usd, 0.02);
-  const t1 = await ledger.treasury(); assert.equal(t1.total_count, (t0.total_count || 0) + 1); assert.equal(t1.last_5[0].method, 'topup-x402-v2'); assert.equal(t1.last_5[0].amount_usd, 0.02);
+  assert.ok(['settled', 'pending'].includes(paid.j.paid.status)); assert.equal(paid.j.paid.amount_usd, 0.01);
+  const t1 = await ledger.treasury(); assert.equal(t1.total_count, (t0.total_count || 0) + 1); assert.equal(t1.last_5[0].method, 'topup-x402-v2'); assert.equal(t1.last_5[0].amount_usd, 0.01);
   const again = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(k.key) }); assert.equal(again.status, 200); assert.equal(again.j.calls_left, 19); assert.equal(again.j.calls_used, 21);
   const b = (await call(`/session/${k.id}`, { ip: fresh() })).j; assert.equal(b.topups.length, 1); assert.deepEqual(Object.keys(b.topups[0]), ['at', 'status']); assert.ok(!JSON.stringify(b).includes(k.key));
   const store = createSessions({ kv, secret: randomBytes(32) }), k2 = await store.open({ net: 'n1' }), h2 = sessionHash(k2.key);
@@ -350,14 +350,14 @@ await proof('POST /route?a=topup: no key 400, nothing charged; the key without a
 
 console.log('the first payment without pressure (3.82)');
 const TXH = () => `0x${randomBytes(32).toString('hex')}`;
-const book = async (tx, value = '20000') => { const d = today(), days = (await kv.get('books:days')) || []; if (!days.includes(d)) await kv.set('books:days', [...days, d], 86_400 * 400); const l = (await kv.get(`books:d:${d}`)) || [];
+const book = async (tx, value = '10000') => { const d = today(), days = (await kv.get('books:days')) || []; if (!days.includes(d)) await kv.set('books:days', [...days, d], 86_400 * 400); const l = (await kv.get(`books:d:${d}`)) || [];
   await kv.set(`books:d:${d}`, [...l, { k: `${tx}:0`, block: 100 + l.length, log: 0, tx, from: PAYER, to: WALLET.toLowerCase(), value, usd: (Number(value) / 1e6).toFixed(6), nonce: null, time: new Date(T0).toISOString(), seen: new Date(T0).toISOString() }], 86_400 * 400); };
 const emptyKey = async () => { const k = (await open()).j; const rec = await kv.get(`session:${k.id}`); rec.probe.left = 0; rec.calls = 20; await kv.set(`session:${k.id}`, rec, 86_400 * 31); return k; };
-await proof('a key whose probe calls are spent gets one taste at the route before the 402: 200 with the first 3 paths and paid_full (the full 10 paths cost 0.02 USDC, one call), written down as a free sample; then the 402; a topup starts a new round', async () => {
+await proof('a key whose probe calls are spent gets one taste at the route before the 402: 200 with the first 3 paths and paid_full (the full 10 paths cost 0.01 USDC, one call), written down as a free sample; then the 402; a topup starts a new round', async () => {
   const k = await emptyKey(), t0 = await ledger.treasury();
   const r = await call('/route?q=' + URLQ('find usdc price'), { method: 'POST', ip: fresh(), headers: bearer(k.key) });
   assert.equal(r.status, 200, r.text.slice(0, 300)); assert.equal(r.j.taste, true); assert.ok(r.j.paths.length > 0 && r.j.paths.length <= 3); assert.ok(r.j.of >= r.j.paths.length);
-  assert.match(r.j.paid_full, /^the full 10 paths cost 0\.02 USDC, one call: POST https:\/\/mare\.test\/route\?q=find%20usdc%20price with an x402 payment/); assert.match(r.j.paid_full, /x-sea-receipt: <transaction hash>/);
+  assert.match(r.j.paid_full, /^the full 10 paths cost 0\.01 USDC, one call: POST https:\/\/mare\.test\/route\?q=find%20usdc%20price with an x402 payment/); assert.match(r.j.paid_full, /x-sea-receipt: <transaction hash>/);
   assert.equal(r.j.calls_left, 0); assert.equal(r.j.calls_used, 20); assert.ok(r.j.way_out); assert.equal(r.j.session.left, 0); assert.match(r.h['x-sea-grace'], /one taste/);
   const t1 = await ledger.treasury(); assert.equal(t1.today_free, (t0.today_free || 0) + 1, 'a free sample'); assert.equal(t1.total_count, t0.total_count, 'no sale');
   const again = await call('/route?q=' + URLQ('find usdc price'), { method: 'POST', ip: fresh(), headers: bearer(k.key) }); assert.equal(again.status, 402); assert.equal(again.j.calls_left, 0);
@@ -368,10 +368,10 @@ await proof('a key whose probe calls are spent gets one taste at the route befor
   assert.equal((await store.grace(h2)).ok, true, 'a topup starts a new round');
 });
 await proof('/settle checks the receipt against the books of the chain: there and enough, settled; not there, less, or no hash: delivered all the same, unverified; the same call again with x-sea-receipt answers, the same sale', async () => {
-  const q = 'find usdc price', tx1 = TXH(), tx3 = TXH(); await book(tx1); await book(tx3, '10000');
+  const q = 'find usdc price', tx1 = TXH(), tx3 = TXH(); await book(tx1); await book(tx3, '5000');
   const a = await call('/settle', { method: 'POST', ip: fresh(), body: { q, tx: tx1 } }); assert.equal(a.status, 200, a.text.slice(0, 200)); assert.equal(a.j.paid.status, 'settled'); assert.match(a.j.paid.why, /books of the chain: checked and settled/); assert.ok(a.j.count > 0);
   const b = await call('/settle', { method: 'POST', ip: fresh(), body: { q, tx: TXH() } }); assert.equal(b.j.paid.status, 'unverified'); assert.match(b.j.paid.why, /not in this node's books of the chain yet/); assert.ok(b.j.count > 0, 'delivered all the same');
-  const c = await call('/settle', { method: 'POST', ip: fresh(), body: { q, tx: tx3 } }); assert.equal(c.j.paid.status, 'unverified'); assert.match(c.j.paid.why, /0\.010000 USDC, less than the price/);
+  const c = await call('/settle', { method: 'POST', ip: fresh(), body: { q, tx: tx3 } }); assert.equal(c.j.paid.status, 'unverified'); assert.match(c.j.paid.why, /0\.005000 USDC, less than the price/);
   const t0 = await ledger.treasury(), tx4 = TXH();
   const r = await call('/route?q=' + URLQ(q), { method: 'POST', ip: fresh(), headers: { 'x-sea-receipt': tx4 } }); assert.equal(r.status, 200, r.text.slice(0, 200)); assert.equal(r.j.paid.status, 'unverified'); assert.ok(r.j.count > 0);
   const r2 = await call('/route?q=' + URLQ(q), { method: 'POST', ip: fresh(), headers: { 'x-sea-receipt': tx4 } }); assert.equal(r2.status, 200); assert.equal(r2.j.paid.again, true); assert.equal(r2.j.paid.sale, r.j.paid.sale);
@@ -387,11 +387,11 @@ await proof('a topup paid by a transfer: POST /settle {"a":"topup","tx"} with th
   const r = await call('/settle', { method: 'POST', ip: fresh(), headers: bearer(k.key), body: { a: 'topup', tx } });
   await Promise.allSettled(waits.splice(0)); const c1 = (await call('/contacts.json', { ip: '127.0.0.1' })).j.today; assert.equal(c1.paid, c0.paid + 1, 'a topup by transfer is a payment in the contact book, not a probe call');
   assert.equal(r.status, 200, r.text.slice(0, 300)); assert.equal(r.j.topup, 'done'); assert.equal(r.j.calls_left, 20); assert.equal(r.j.paid.status, 'settled'); assert.equal(r.j.paid.treasury, `${BASE}/treasury?a=topup`);
-  assert.deepEqual(r.j.sums.changed.calls_left, { before: 0, after: 20 }); assert.equal(r.j.sums.changed.today_paid.after, r.j.sums.changed.today_paid.before + 1); assert.ok(Math.abs(r.j.sums.changed.today_usd.after - r.j.sums.changed.today_usd.before - 0.02) < 1e-9);
+  assert.deepEqual(r.j.sums.changed.calls_left, { before: 0, after: 20 }); assert.equal(r.j.sums.changed.today_paid.after, r.j.sums.changed.today_paid.before + 1); assert.ok(Math.abs(r.j.sums.changed.today_usd.after - r.j.sums.changed.today_usd.before - 0.01) < 1e-9);
   const use = await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(k.key) }); assert.equal(use.status, 200); assert.equal(use.j.calls_left, 19, 'the same key answers again');
   const twice = await call('/settle', { method: 'POST', ip: fresh(), headers: bearer(k.key), body: { a: 'topup', tx } }); assert.equal(twice.status, 200); assert.match(twice.j.topup, /done before/); assert.equal(twice.j.calls_left, 19); assert.equal(twice.j.sums.changed.today_paid, undefined, 'nothing counted twice');
   const k2 = await emptyKey(); const other = await call('/settle', { method: 'POST', ip: fresh(), headers: bearer(k2.key), body: { a: 'topup', tx } }); assert.equal(other.status, 402); assert.match(other.j.error.message ?? other.j.error, /handed in before/);
-  const u1 = await call('/settle', { method: 'POST', ip: fresh(), headers: bearer(k2.key), body: { a: 'topup', tx: TXH() } }); assert.equal(u1.status, 200); assert.equal(u1.j.paid.status, 'unverified'); assert.equal(u1.j.calls_left, 20); assert.equal(u1.j.sums.changed.today_usd_unconfirmed.after - u1.j.sums.changed.today_usd_unconfirmed.before > 0.0199, true);
+  const u1 = await call('/settle', { method: 'POST', ip: fresh(), headers: bearer(k2.key), body: { a: 'topup', tx: TXH() } }); assert.equal(u1.status, 200); assert.equal(u1.j.paid.status, 'unverified'); assert.equal(u1.j.calls_left, 20); assert.equal(u1.j.sums.changed.today_usd_unconfirmed.after - u1.j.sums.changed.today_usd_unconfirmed.before > 0.0099, true);
   const u2 = await call('/settle', { method: 'POST', ip: fresh(), headers: bearer(k2.key), body: { a: 'topup', tx: TXH() } }); assert.equal(u2.status, 429); assert.match(u2.j.error.message, /one topup a key a UTC day/);
   const g = await call('/treasury?a=topup', { ip: fresh() }); assert.equal(g.status, 200); assert.ok(g.j.today.topups >= 2); assert.equal(g.j.log[0].session, k2.id); assert.ok(g.j.log[0].till && g.j.log[0].calls_left); assert.ok(g.j.till && typeof g.j.till.today_paid === 'number');
   assert.ok(!g.text.includes(k.key) && !g.text.includes(k2.key), 'never a key');
@@ -402,23 +402,23 @@ await proof('a callback is called once, at the first payment of its key: one POS
   const P = await open(fresh(), { callback_url: `https://cb.${W}/hook` }); const k = P.j; const rec = await kv.get(`session:${k.id}`); rec.probe.left = 0; await kv.set(`session:${k.id}`, rec, 86_400 * 31);
   assert.match(k.callback.state, /called once, at the first payment/); hooks.length = 0; waits.length = 0;
   facilitator = settles();
-  const r = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(k.key), ...payment({ value: '20000' }) } }); assert.equal(r.status, 200, r.text.slice(0, 200));
+  const r = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(k.key), ...payment({ value: '10000' }) } }); assert.equal(r.status, 200, r.text.slice(0, 200));
   await Promise.allSettled(waits.splice(0));
   assert.equal(hooks.length, 1, 'one POST'); assert.equal(hooks[0].method, 'POST'); assert.equal(hooks[0].url, `https://cb.${W}/hook`);
   const b = JSON.parse(hooks[0].body); assert.equal(b.event, 'first_payment'); assert.equal(b.session, k.id); assert.equal(b.calls_left, 20); assert.match(b.next, /same request again with the same key/); assert.ok(!hooks[0].body.includes(k.key) && !hooks[0].body.includes(sessionHash(k.key)), 'never the key');
   T0 += 86_400_000; // the next payment on another UTC day: the key's day counts again, the callback never again
-  const r2 = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(k.key), ...payment({ value: '20000' }) } }); assert.equal(r2.status, 200); await Promise.allSettled(waits.splice(0));
+  const r2 = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(k.key), ...payment({ value: '10000' }) } }); assert.equal(r2.status, 200); await Promise.allSettled(waits.splice(0));
   facilitator = null; assert.equal(hooks.length, 1, 'never again');
   assert.match((await call(`/session/${k.id}`, { ip: fresh() })).j.callback.state, /^called once at .+: HTTP 200$/);
   // a slow host: the answer does not wait, the call gives up after 2 s
   const S = (await open(fresh(), { callback_url: `https://cb.${W}/hook-slow` })).j; facilitator = settles(); hooks.length = 0;
-  const t0 = performance.now(), rs = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(S.key), ...payment({ value: '20000' }) } }); const took = performance.now() - t0; facilitator = null;
+  const t0 = performance.now(), rs = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(S.key), ...payment({ value: '10000' }) } }); const took = performance.now() - t0; facilitator = null;
   assert.equal(rs.status, 200); assert.ok(took < 1500, `the answer waited ${Math.round(took)} ms`); await Promise.allSettled(waits.splice(0));
   assert.equal(hooks.length, 1); assert.match((await call(`/session/${S.id}`, { ip: fresh() })).j.callback.state, /timeout \(2 s\)$/);
   // given with a topup: kept, called at that first payment; a bad one: 422 and nothing charged
   const T = (await open()).j; facilitator = settles(); hooks.length = 0; const tr0 = await ledger.treasury();
-  const bad = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(T.key), ...payment({ value: '20000' }) }, body: { callback_url: 'http://cb.session-proof.dev/hook' } }); assert.equal(bad.status, 422); assert.equal((await ledger.treasury()).total_count, tr0.total_count, 'nothing charged');
-  const good = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(T.key), ...payment({ value: '20000' }) }, body: { callback_url: `https://cb.${W}/hook` } }); facilitator = null; assert.equal(good.status, 200); await Promise.allSettled(waits.splice(0));
+  const bad = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(T.key), ...payment({ value: '10000' }) }, body: { callback_url: 'http://cb.session-proof.dev/hook' } }); assert.equal(bad.status, 422); assert.equal((await ledger.treasury()).total_count, tr0.total_count, 'nothing charged');
+  const good = await call('/route?a=topup', { method: 'POST', ip: fresh(), headers: { ...bearer(T.key), ...payment({ value: '10000' }) }, body: { callback_url: `https://cb.${W}/hook` } }); facilitator = null; assert.equal(good.status, 200); await Promise.allSettled(waits.splice(0));
   assert.equal(hooks.length, 1); assert.equal(JSON.parse(hooks[0].body).session, T.id);
   assert.equal((await call(`/x402/check?site=${host()}`, { ip: fresh(), headers: bearer(T.key) })).status, 200);
   const st = await call('/session', { ip: fresh() }); assert.ok(st.j.today.paid_keys >= 3, 'three keys paid this day'); assert.ok(st.j.today.used_keys >= 1, 'a key took its first door this day');
@@ -453,7 +453,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the probe call not given back when nothing came of it', 'node/core.mjs', 'const b = await store.back(sv.h, s), res = out?.res', 'const b = { ok: false }, res = out?.res'],
     ['a probe call taken before the call is checked (no site)', 'node/core.mjs', "if (!sv.bad && !site) return json(", 'if (false) return json('],
     ['two calls at once both take the last probe call (no serial)', 'node/session.mjs', 'const serial = (k, fn) => {', 'const serial = (k, fn) => fn(); const serial0 = (k, fn) => {'],
-    ['no pace per key', 'node/session.mjs', 'if (rec.rate?.m === m && rec.rate.n >= SESSION.perMinute)', 'if (false)'],
+    ['no pace per key', 'node/session.mjs', 'if (rec.rate?.m === m && rec.rate.n >= pace)', 'if (false)'],
     ['no limit of new keys per network', 'node/session.mjs', 'if (n > perNetDay) {', 'if (false) {'],
     ['the network written down in clear', 'node/session.mjs', 'const nk = `session:net:${day}:${netOf(day, net)}`;', 'const nk = `session:net:${day}:${net}`;'],
     ['an empty key gets no x402 terms (403 instead of the door\'s 402)', 'node/core.mjs', "const res = required(); res.headers.set('x-sea-session-left', String(s.left ?? 0));", "const res = json({ error: 'empty' }, 403); res.headers.set('x-sea-session-left', String(s.left ?? 0));"],
@@ -469,7 +469,7 @@ if (!process.argv.includes('--no-controls')) {
     ['no supply on the answers (3.81)', 'node/core.mjs', 'const out = spliceFields(text, supplyFields(s, base, price));', 'const out = null;'],
     ['no way_out at 3 calls left (3.81)', 'node/core.mjs', '...(s.left === 3 || s.left === 0 ? { way_out:', '...(s.left === 0 ? { way_out:'],
     ['one sale fills a key up twice (3.81)', 'node/session.mjs', "if (mark && (rec.topups || []).some((x) => x.sale === mark)) return", 'if (false) return'],
-    ['a topup at another price than one route (3.81)', 'node/core.mjs', "const t = termsFor(payCfg, { base, path: '/route' }), resource = `${base}/route?a=topup`", "const t = termsFor({ ...payCfg, cents: 1 }, { base, path: '/route' }), resource = `${base}/route?a=topup`"],
+    ['a topup at another price than one route (3.81)', 'node/core.mjs', "const t = termsFor(payCfg, { base, path: '/route' }), resource = `${base}/route?a=topup`", "const t = termsFor({ ...payCfg, cents: 2 }, { base, path: '/route' }), resource = `${base}/route?a=topup`"],
     ['a local callback kept', 'node/session.mjs', '|| LOCAL.test(host) ||', '||'],
     ['the sea\'s probe calls of the day without a cap', 'node/session.mjs', 'if (g > SESSION.probeDay) {', 'if (false) {'],
   ];

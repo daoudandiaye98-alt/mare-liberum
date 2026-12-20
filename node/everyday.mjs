@@ -115,8 +115,8 @@ export const EOL_ALIASES = Object.freeze({
 // the slugs whose "latest version" means the runtime, system or server itself, never the package of the same name on npm
 // (kubernetes, go, bun …); a library such as react, vue or django stays with its registry
 export const EOL_PRODUCT = new Set(['nodejs', 'python', 'kubernetes', 'ubuntu', 'debian', 'postgresql', 'mysql', 'mariadb', 'sqlite', 'nginx', 'docker-engine', 'php', 'ruby', 'go', 'rust', 'perl', 'kotlin', 'windows', 'macos', 'android', 'ios', 'iphone', 'chrome', 'firefox', 'centos', 'fedora', 'rhel', 'alpine-linux', 'tomcat', 'terraform', 'wordpress', 'drupal', 'dotnet', 'deno', 'bun', 'redis', 'mongodb', 'elasticsearch']);
-const EOL_TWO = Object.freeze({ 'spring boot': 'spring-boot', 'ruby on rails': 'rails', 'red hat': 'rhel', 'red hat enterprise linux': 'rhel' });
-const EOL_WORDS = /(?<![\p{L}])(?:lts|end of life|end-of-life|eol|supported until|support until|supported versions?|release cycles?|support ends?|still supported|end of (?:its |the )?(?:standard |security |long.term )?support|(?:standard |security |long.term )support (?:end|until|last)\p{L}*)(?![\p{L}])/iu;
+const EOL_TWO = Object.freeze({ 'windows server': 'windows-server', 'spring boot': 'spring-boot', 'ruby on rails': 'rails', 'red hat': 'rhel', 'red hat enterprise linux': 'rhel' });
+const EOL_WORDS = /(?<![\p{L}])(?:lts|supportende|support-ende|noch (?:unterstützt|gepflegt)|end of life|end-of-life|eol|supported until|support until|supported versions?|release cycles?|support ends?|still supported|end of (?:its |the )?(?:standard |security |long.term )?support|(?:standard |security |long.term )support (?:end|until|last)\p{L}*)(?![\p{L}])/iu;
 // a runtime or a system said with the words of its support cycle (16), or asked for its latest version where the name is no
 // package (15.5: python, node, ubuntu, windows …, the names the router never reads as a package)
 // (since 3.213) the name a task asks the newest version of, in the orders people say it ("latest stable go version", "postgresql 18
@@ -149,6 +149,8 @@ const VAT_CC = 'AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL P
 export function vatIn(text) {
   const t = String(text || ''); if (!VAT_WORDS.test(t)) return null;
   for (const m of t.toUpperCase().matchAll(/(?<![A-Z0-9])(AT|BE|BG|CY|CZ|DE|DK|EE|EL|GR|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|XI)[ -]?([0-9A-Z+*]{2,12}(?:[ .]\d{1,4}){0,4})(?![A-Z0-9])/g)) {
+    // (since 3.248) the number itself begins with a digit or within two letters: "VAT rate FRance 2026" had been read as the number ANCE2026
+    if (!/^[A-Z+*]{0,2}\d/.test(m[2].replace(/[ .]/g, ''))) continue;
     const cc = m[1] === 'GR' ? 'EL' : m[1], num = m[2].replace(/[ .]/g, '');
     if (VAT_CC.includes(cc) && /\d{2}/.test(num) && /^[0-9A-Z+*]{2,12}$/.test(num)) return `${cc}/vat/${num}`;
   }

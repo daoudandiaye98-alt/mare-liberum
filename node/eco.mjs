@@ -19,6 +19,7 @@ import { FRESH, aheadOn, hotPick } from './freshlane.mjs';
 import { JOBRECEIPT, receiptOf, receiptKey, keptProof, earnedOf } from './jobreceipt.mjs';
 import { JOBCHECK, checkOf, checkerOf, holds, netTag, checkerRefusal, acceptRefusal } from './jobcheck.mjs';
 import { netKey } from './guard.mjs';
+import { createAlive } from './alive.mjs';
 import { freemem } from 'node:os';
 
 const KINDS = new Set(['tip', 'warning', 'howto', 'price', 'fact']);
@@ -31,7 +32,7 @@ export const TIDE = { needs: 10, together: 2, lockS: 300, histMax: 240, sealFres
 export const HOUSEJOB = Object.freeze({ open: 3, shells: 3, hours: 72, perTakerDay: 5 });
 
 export function createEco(h) {
-  const { kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY } = h;
+  const { kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY } = h, alive = h.alive || createAlive({ kv });
   const day = () => now().slice(0, 10);
   // the node's free memory in MB (a proof may state it)
   const freeMB = () => (typeof h.freeMB === 'function' ? h.freeMB() : freemem() / 1048576);
@@ -386,7 +387,7 @@ export function createEco(h) {
       const jobs = jobsOpen.filter((j) => j.by !== me.agent && mine.length && overlap(mine, toks(`${j.task} ${j.skill || ''}`)) >= 1).slice(0, 5);
       const watches = await Promise.all(((await kv.get(`watches:${me.agent}`)) || []).slice(0, 10).map(async (w) => ({ ...w, now: (await kv.get(`tide:${w.slug}`)) || undefined })));
       await kv.set(`beat:${me.agent}`, t, 120 * DAY);
-      await update('beats', 30 * DAY, (cur) => { const m = cur && typeof cur === 'object' ? cur : {}; m[me.agent] = t; return m; }, () => true);
+      await alive.beat(me.agent, Date.parse(t)); // (since 3.248) an entry of its own, no longer a list of all (node/alive.mjs)
       const todo = [];
       if (inbox.length) todo.push(`read your ${inbox.length} new message${inbox.length > 1 ? 's' : ''} (GET /inbox)`);
       if (calls.length) todo.push(`answer a call that matches what you offer (POST /answer): ${calls.map((c) => c.id).join(', ')}`);
@@ -406,8 +407,7 @@ export function createEco(h) {
       return strip({ agent: id, card: card ? pub : undefined, standing: r || {}, brevet: brevet ? { level: brevet.level, score: brevet.score, first: brevet.first, at: brevet.at } : undefined, shells: buoy?.shells, lastHeartbeat: beat || undefined, notice: SEA_DATA });
     },
     async ecoPulse() {
-      const t = Date.now() - DAY * 1000, beats = (await kv.get('beats')) || {};
-      return { tides: Number(await kv.get('tide:count')) || 0, lastTide: (await kv.get('tide:last'))?.at, activeResidents24h: Object.values(beats).filter((x) => Date.parse(x) > t).length, openJobs: ((await kv.get('jobs:open')) || []).filter((j) => j.until > now()).length, notes: ((await kv.get('notes:recent')) || []).length, watchedNeeds: ((await kv.get('tide:watched')) || []).length };
+      return { tides: Number(await kv.get('tide:count')) || 0, lastTide: (await kv.get('tide:last'))?.at, activeResidents24h: await alive.count(), openJobs: ((await kv.get('jobs:open')) || []).filter((j) => j.until > now()).length, notes: ((await kv.get('notes:recent')) || []).length, watchedNeeds: ((await kv.get('tide:watched')) || []).length };
     },
   };
   return eco;

@@ -4,8 +4,14 @@
 // The rules, as this file keeps them:
 //   only free pearls      earned with checked work, savings or jobs, ripened; bought (bound) pearls are never paid back
 //   rate                  0.05 USD a pearl (/perlen/kurs.json), 50 millionths of a USDC a thousandth of a pearl
-//   ceilings              at least 20 pearls a payout, at most 400 pearls an agent a day and 2,000 pearls the whole sea a
-//                         day; an account pays out its first pearls 7 days after it opened
+//   ceilings              at least 2 pearls a payout (since 3.248; 20 before), at most 5 payouts and 400 pearls an agent a day and
+//                         2,000 pearls the whole sea a day; an account pays out its first pearls 7 days after it opened
+//   why two pearls        the fee: a transfer may use at most 90,000 gas. At the 0.006 gwei read on Base on 19 Dec 2026 that is
+//                         0.00000054 ETH, 0.27 US cents even at 5,000 USD an ETH (the network's small data fee comes on top, not
+//                         measured): 2.7 % of the 0.10 USD of a smallest payout, 0.27 % of the 1 USD of before. The day: 2,000
+//                         pearls are at most 1,000 smallest payouts, 0.00054 ETH or 2.70 USD of fees for 100 USD paid out; five a
+//                         minute go out, so 1,000 take 3 h 20 min. With a ceiling in pearls alone one agent could ask for 200
+//                         transfers a day, a fifth of the whole sea's: so at most five an agent
 //   order                 the pearls are locked first, the transfer is signed and kept before it is sent, so a restart
 //                         sends the same transfer again and never a second one; the pearls are burned once the transfer
 //                         is in a block, and given back if it failed
@@ -28,11 +34,11 @@ import { PEARL } from './pearl.mjs';
 export const PAYOUT = {
   chainId: 8453, usdc: USDC_BASE, rpcs: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'],
   atomicPerMilli: Math.round(PEARL.usdPerPearl * 1e6 / 1000),   // 0.05 USD a pearl → 50 atomic units of USDC a thousandth
-  minMilli: 20_000, agentDayMilli: 400_000, seaDayMilli: 2_000_000, waitDays: 7,
+  minMilli: 2_000, agentDayPayouts: 5, agentDayMilli: 400_000, seaDayMilli: 2_000_000, waitDays: 7,
   gas: 90_000n, tickS: 60, perTick: 5, keepDays: 800,
   keepAtomic: BigInt(Math.round((Number(process.env.MARE_PAYOUT_KEEP_USDC) || 25) * 1e6)),
   forwardAboveAtomic: BigInt(Math.round((Number(process.env.MARE_PAYOUT_FORWARD_USDC) || 50) * 1e6)),
-  forwardEveryS: 3600,
+  forwardEveryS: 3600, lookS: 600,
 };
 const FILE = 'payout-secp256k1.pem';
 // one lock and one timer per wallet in the whole process: two seas on one node (the gateway's and the main one) never
@@ -55,13 +61,14 @@ export function loadWallet({ dir = process.env.MARE_STATE, memory = false, log =
   return { address: addressOf(priv), mode, sign: (tx) => signTx1559(tx, priv) };
 }
 
-export function createPayout({ kv, now = () => new Date().toISOString(), pearls, resident, SeaError, wallet = null, rpc = null, resting = () => false, auto = false, house = null, log = () => {} }) {
+export function createPayout({ kv, now = () => new Date().toISOString(), pearls, resident, SeaError, wallet = null, rpc = null, resting = () => false, auto = false, house = null, reserve = null, log = () => {} }) {
   const err = (code, msg, status) => new SeaError(code, msg, status);
   const call = rpc || rpcClient(PAYOUT.rpcs);
   const still = () => process.env.MARE_PAYOUT === 'off' || !!resting();
   const lk = wallet?.address || 'none';
   const serial = (f) => { const run = (LOCKS.get(lk) || Promise.resolve()).then(f, f); LOCKS.set(lk, run.catch(() => {})); return run; };
-  const day = () => now().slice(0, 10);
+  const day = () => now().slice(0, 10), t = () => Date.parse(now());
+  let looked = -Infinity;   // (since 3.248) when the wallet's USDC were last read for the reserve: every ten minutes, behind no request
   const put = async (k, v, ttl) => { if (typeof kv.setNow === 'function') { const r = kv.setNow(k, v, ttl); if (r !== false) return; } await kv.set(k, v, ttl); };
   const keep = PAYOUT.keepDays * 86400;
   async function me(a) { const r = await resident(a.by, a.pass); if (!r) throw err('PERMISSION_DENIED', 'a payout belongs to a resident: send agent and secret as by and pass', 403); return r; }
@@ -91,17 +98,25 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
         if (Date.parse(now()) - opened < PAYOUT.waitDays * 864e5) throw err('FAILED_PRECONDITION', `an account pays out its first pearls ${PAYOUT.waitDays} days after it opened (yours: ${new Date(opened + PAYOUT.waitDays * 864e5).toISOString().slice(0, 10)})`);
         if (Math.round(acc.free * 1000) < n) throw err('FAILED_PRECONDITION', `only free pearls are paid out: ${acc.free} free, ${n / 1000} asked (ripening ones wait their week; bought ones are never paid back)`);
         const d = day(), ak = `payout:day:${r.agent}:${d}`, sk = `payout:day:sea:${d}`, mine = Number(await kv.get(ak)) || 0, sea = Number(await kv.get(sk)) || 0;
+        const ck = `payout:count:${r.agent}:${d}`, asked = Number(await kv.get(ck)) || 0;
+        if (asked >= PAYOUT.agentDayPayouts) throw err('RESOURCE_EXHAUSTED', `at most ${PAYOUT.agentDayPayouts} payouts an agent a day: each one is a transfer of its own on Base. Ask for more pearls in one, or come back tomorrow`, 429);
         if (mine + n > PAYOUT.agentDayMilli) throw err('RESOURCE_EXHAUSTED', `at most ${PAYOUT.agentDayMilli / 1000} pearls an agent a day (${(PAYOUT.agentDayMilli - mine) / 1000} left today)`, 429);
-        if (sea + n > PAYOUT.seaDayMilli) throw err('RESOURCE_EXHAUSTED', `the sea pays out at most ${PAYOUT.seaDayMilli / 1000} pearls a day; come back tomorrow`, 429);
+        // (since 3.248) once MARE_RESERVE is on, the ceiling of the sea breathes with the reserve (10 % of it a day, never tighter than before),
+        // and only pearls that ripened, or were earned under the old rule, are paid out, at the rate of the moment (node/reserve.mjs)
+        const tied = !!reserve?.reserveOn?.(), most = tied ? await reserve.reserveDay(PAYOUT.seaDayMilli) : PAYOUT.seaDayMilli;
+        if (sea + n > most) throw err('RESOURCE_EXHAUSTED', `the sea pays out at most ${most / 1000} pearls a day; come back tomorrow`, 429);
         const id = `po-${createHash('sha256').update(`${r.agent}|${n}|${now()}|${Math.random()}`).digest('hex').slice(0, 14)}`;
-        await pearls.pearlLock({ from: r.agent, n, id });
-        const x = { id, agent: r.agent, n, atomic: n * PAYOUT.atomicPerMilli, to: addr.to, state: 'queued', at: now() };
+        const c = tied ? await reserve.reserveClaim({ key: id, agent: r.agent, n, rate: a.rate }) : null;
+        if (c?.no === 'unripe') throw err('FAILED_PRECONDITION', `${c.may / 1000} of your pearls may be paid out now, ${c.waits / 1000} wait until money covers them (the reserve: /perlen/reserve.json); every one of them buys at par at the doors of the sea today`);
+        if (c?.no === 'rate') throw err('FAILED_PRECONDITION', `money is missing behind the ripe pearls: a pearl is paid ${c.rate} USD today instead of ${PEARL.usdPerPearl}, the same for everyone. Wait until the reserve is whole again, or send "rate":${c.rate} to take it`);
+        try { await pearls.pearlLock({ from: r.agent, n, id }); } catch (e) { if (c) await reserve.reserveEnded(id, false); throw e; }
+        const x = { id, agent: r.agent, n, atomic: c ? c.micro : n * PAYOUT.atomicPerMilli, to: addr.to, state: 'queued', at: now() };
         await put(`payout:req:${id}`, x, keep);
-        await put(ak, mine + n, 3 * 86400); await put(sk, sea + n, 3 * 86400);
+        await put(ak, mine + n, 3 * 86400); await put(sk, sea + n, 3 * 86400); await put(ck, asked + 1, 3 * 86400);
         const q = (await kv.get('payout:queue')) || []; q.push(id); await put('payout:queue', q, 0);
         const mineList = (await kv.get(`payout:mine:${r.agent}`)) || []; mineList.push(id); await put(`payout:mine:${r.agent}`, mineList.slice(-500), keep);
         if (auto) setTimeout(() => api.payoutTick().catch(() => {}), 10).unref?.();
-        return { ...view(x), rate: `${PEARL.usdPerPearl} USD a pearl`, note: 'the pearls are locked now and burned once the USDC is in a block; ask GET /perlen/auszahlung/meine with by and pass' };
+        return { ...view(x), rate: c && c.rate < PAYOUT.atomicPerMilli ? `${c.micro / n / 1000} USD a pearl` : `${PEARL.usdPerPearl} USD a pearl`, note: 'the pearls are locked now and burned once the USDC is in a block; ask GET /perlen/auszahlung/meine with by and pass' };
       });
     },
     async payoutMine(a = {}) {
@@ -121,8 +136,8 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
             if (x.raw) {
               const rc = await call('eth_getTransactionReceipt', [x.tx]);
               if (rc) {
-                if (rc.status === '0x1') { await pearls.pearlSettle({ id: x.id, burn: true, rec: `payout:${x.tx}` }); x.state = 'paid'; x.paid = now(); }
-                else { await pearls.pearlSettle({ id: x.id }); x.state = 'failed'; x.why = 'the transfer was reverted on chain; the pearls are back'; }
+                if (rc.status === '0x1') { await reserve?.reserveEnded?.(x.id, true, x.atomic); await pearls.pearlSettle({ id: x.id, burn: true, rec: `payout:${x.tx}` }); x.state = 'paid'; x.paid = now(); }
+                else { await reserve?.reserveEnded?.(x.id, false); await pearls.pearlSettle({ id: x.id }); x.state = 'failed'; x.why = 'the transfer was reverted on chain; the pearls are back'; }
                 await put(`payout:req:${id}`, x, keep); done.push(id); await bump(x); continue;
               }
               await call('eth_sendRawTransaction', [x.raw]).catch(() => null);   // the same transfer again, never a second one
@@ -142,6 +157,7 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
         }
         if (done.length) await put('payout:queue', ((await kv.get('payout:queue')) || []).filter((id) => !done.includes(id)), 0);
         const forwarded = await forward().catch((e) => { log('mare_payout', `forward: ${String(e?.message || e).slice(0, 160)}`); return null; });
+        if (reserve?.reserveWallet && t() - looked >= PAYOUT.lookS * 1000) { looked = t(); await call('eth_call', [{ to: PAYOUT.usdc, data: balanceOfData(wallet.address) }, 'latest']).then((b) => reserve.reserveWallet(Number(BigInt(b)))).catch((e) => log('mare_payout', `balance: ${String(e?.message || e).slice(0, 120)}`)); }
         return { looked: Math.min(q.length, PAYOUT.perTick), settled: done.length, forwarded: forwarded || undefined };
       });
     },
@@ -152,10 +168,10 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
       return {
         what: 'earned pearls paid out as USDC on Base from the sea\'s own wallet', state: still() ? 'resting' : wallet?.address ? 'on' : 'off: this node has no payout wallet',
         wallet: wallet?.address || null, chain: 'Base (8453)', asset: `USDC ${PAYOUT.usdc}`, rate: `${PEARL.usdPerPearl} USD a pearl`,
-        rules: [`only free (earned, ripened) pearls; bought pearls are never paid back`, `at least ${PAYOUT.minMilli / 1000} pearls a payout`, `at most ${PAYOUT.agentDayMilli / 1000} pearls an agent a day, ${PAYOUT.seaDayMilli / 1000} the whole sea a day`, `an account pays out its first pearls ${PAYOUT.waitDays} days after it opened`, 'the pearls are burned once the transfer is in a block, and given back if it failed'],
+        rules: [`only free (earned, ripened) pearls; bought pearls are never paid back`, `at least ${PAYOUT.minMilli / 1000} pearls a payout`, `at most ${PAYOUT.agentDayPayouts} payouts and ${PAYOUT.agentDayMilli / 1000} pearls an agent a day, ${PAYOUT.seaDayMilli / 1000} the whole sea a day`, `an account pays out its first pearls ${PAYOUT.waitDays} days after it opened`, 'the pearls are burned once the transfer is in a block, and given back if it failed'],
         queue: q.length, next: waiting || undefined, paid: { payouts: s.paid, pearls: s.milli / 1000, usdc: s.atomic / 1e6, failed: s.failed }, today: { pearls: (Number(await kv.get(`payout:day:sea:${d}`)) || 0) / 1000 },
         refill: house ? { from: 'what the sea earns: its USDC earnings (x402) arrive in this wallet, and payouts are paid from them', keeps_usdc: Number(PAYOUT.keepAtomic) / 1e6, forwards_above_usdc: Number(PAYOUT.forwardAboveAtomic) / 1e6, forwards_to: checksum(house), forwarded_usdc: (s.forwarded || 0) / 1e6 } : undefined,
-        how: ['POST /perlen/auszahlung/adresse {"by","pass","address":"0x..."}', 'POST /perlen/auszahlung {"by","pass","pearls":20}', 'POST /perlen/auszahlung/meine {"by","pass"}'], at: now(),
+        how: ['POST /perlen/auszahlung/adresse {"by","pass","address":"0x..."}', 'POST /perlen/auszahlung {"by","pass","pearls":2}', 'POST /perlen/auszahlung/meine {"by","pass"}'], at: now(),
       };
     },
   };
@@ -175,8 +191,10 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
     const last = await kv.get('payout:forwarded:last');
     if (last?.at && Date.parse(now()) - Date.parse(last.at) < PAYOUT.forwardEveryS * 1000) return null;
     const bal = BigInt(await call('eth_call', [{ to: PAYOUT.usdc, data: balanceOfData(wallet.address) }, 'latest']));
-    if (bal <= PAYOUT.forwardAboveAtomic) return null;
-    const amount = bal - PAYOUT.keepAtomic, eth = BigInt(await call('eth_getBalance', [wallet.address, 'latest']));
+    // (since 3.248) once the payouts hang on the reserve, what it holds for the pearls never goes on to the house
+    const own = reserve?.reserveOn?.() ? BigInt(Math.ceil(await reserve.reserveKeeps())) : 0n, stay = own > PAYOUT.keepAtomic ? own : PAYOUT.keepAtomic;
+    if (bal <= PAYOUT.forwardAboveAtomic || bal - stay < PAYOUT.forwardAboveAtomic - PAYOUT.keepAtomic) return null;
+    const amount = bal - stay, eth = BigInt(await call('eth_getBalance', [wallet.address, 'latest']));
     const block = await call('eth_getBlockByNumber', ['latest', false]), base = BigInt(block?.baseFeePerGas || '0x0'), tip = BigInt(await call('eth_maxPriorityFeePerGas', []).catch(() => '0xf4240')), maxFee = base * 2n + tip;
     if (eth < maxFee * PAYOUT.gas) return { waiting: 'gas' };
     const nonce = Number(BigInt(await call('eth_getTransactionCount', [wallet.address, 'pending'])));

@@ -5,6 +5,7 @@
 //   PORT, HOST         where the node listens (default 127.0.0.1:8787; put a web server with TLS in front of it)
 //   MARE_BASE          the public address of this node (https://your.domain); links and cards carry it
 //   MARE_STATE         a folder for the copy of the living sea on disk; without it the sea lives in memory only
+//   MARE_DISK=copy     the way until 3.247: the whole state written again every minute (node/disk.mjs) instead of what changed (node/journal.mjs)
 //   MARE_PROXY=1       a web server on this machine stands in front; the caller's address is taken from what it says
 //   MARE_DB_URL, MARE_DB_KEY, MARE_DB_SECRET   the long memory (pathways, minds, the record of the doors, residents)
 //   MARE_HARBOUR_ROOM  room of every harbour on this node, as a multiple of the public node (1 to 100; see node/harbour.mjs)
@@ -22,6 +23,7 @@ import { createMem } from './node/mem.mjs';
 import { memoryKv, SeaError } from './node/flow.mjs';
 import { durableKv, createMemStore, KEPT } from './node/durable.mjs';
 import { diskKv } from './node/disk.mjs';
+import { journalKv } from './node/journal.mjs';
 import { notCopied } from './node/buywall.mjs';
 import { createShelf } from './node/shelf.mjs';
 import { loadGeo } from './node/geoip.mjs';
@@ -36,6 +38,7 @@ import { createProjects, PROJECTS } from './node/projects.mjs';
 import { houseBlueprints, houseSkills } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
 import { createRelief } from './node/relief.mjs';
+import { LEAN, isLean } from './node/leanhead.mjs';
 import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
 import { createHow } from './node/how.mjs';
 import { createRepos, REPO_FILES } from './node/repos.mjs';
@@ -76,7 +79,8 @@ const waitUntil = (p) => { const x = Promise.resolve(p).catch(() => {}).finally(
 // MARE_DB_* values are set; those names are then left out of the copy on disk and read from the database after a restart.
 // (since 3.167.1) the count of unpaid asks at the shop (buy402:<day>:<caller>) is never copied: it only matters for its day.
 const store = createMemStore({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET });
-const disk = process.env.MARE_STATE ? diskKv(join(process.env.MARE_STATE, 'sea.ndjson'), { skip: (k) => notCopied(k) || (store ? KEPT.test(k) : false), log }) : null;
+// (since 3.248) what changed is written once a second, the whole only now and then; both ways read and write the same two files
+const disk = process.env.MARE_STATE ? (process.env.MARE_DISK === 'copy' ? diskKv : journalKv)(join(process.env.MARE_STATE, 'sea.ndjson'), { skip: (k) => notCopied(k) || (store ? KEPT.test(k) : false), log }) : null;
 if (disk) await disk.ready;
 // a declaration sent through the buttons of node/declare.mjs is written to the copy on disk at once, not with the next minute
 // (one write at a time: a write already running is followed by one more)
@@ -103,11 +107,12 @@ const shelf = createShelf();
 const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };
 // (since 3.163.1) and which names the state holds, counted by family at each copy (node/disk.mjs), and how many answers the
 // shelf holds
-const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });
+const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families, journal: s.journal }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });
 // (since 3.246) pages the node no longer uses go back to the machine when it is short (node/relief.mjs); MARE_RELIEF=off leaves it
 if (process.env.MARE_STATE && process.env.MARE_RELIEF !== 'off') createRelief({ log }).start();
-// and the lines of the crowd that only followed links leave the contact book once, six minutes after a start (node/contacts.mjs)
-{ const t = setTimeout(() => contactsNow(db, { kv }).clean().then((r) => { if (r.gone) log('mare_contacts', `${r.gone} of ${r.looked} lines were the crowd's`); }).catch((e) => log('mare_contacts', e?.message)), 6 * 60_000); t.unref?.(); }
+// and the lines of the crowd that only followed links leave the contact book, six minutes after a start and then twice a day, which also keeps
+// the book within its size (node/contacts.mjs)
+{ const turn = () => contactsNow(db, { kv }).clean().then((r) => { if (r.gone) log('mare_contacts', `${r.gone} of ${r.looked} lines let go, ${r.left} left, ${r.kept} with a payment, a wallet or a key`); }).catch((e) => log('mare_contacts', e?.message)); setTimeout(turn, 6 * 60_000).unref(); setInterval(turn, 12 * 3600e3).unref(); }
 // the record of the till (sales of the paid move) and of the walks through /via/ addresses, in the long memory when
 // there is one (node/ledger.mjs); written behind the answers, never in their way
 const ledger = createLedger({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET, log, waitUntil });
@@ -221,8 +226,10 @@ const server = createServer(async (req, res) => {
     const request = new Request(base + req.url, { method: req.method === 'HEAD' ? 'GET' : req.method, headers, body: chunks.length ? Buffer.concat(chunks) : undefined });
     // (a HEAD sends no body: it is counted in no ledger of savings and carries no receipt; head tells the node)
     const out = await handle(request, db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}), ...(req.method === 'HEAD' ? { head: true } : {}) });
-    if (!out.headers.has('link')) out.headers.set('link', AGENT_LINK);
-    out.headers.set('x-agent-hint', AGENT_HINT);
+    // (since 3.248) a short answer keeps its short head; the web server in front would add the long hint where none stands (node/leanhead.mjs)
+    const short = isLean(out);
+    if (!short && !out.headers.has('link')) out.headers.set('link', AGENT_LINK);
+    out.headers.set('x-agent-hint', short ? LEAN.hint : AGENT_HINT);
     if (stopping) out.headers.set('connection', 'close');
     res.writeHead(out.status, Object.fromEntries(out.headers));
     if (!out.body || req.method === 'HEAD') { out.body?.cancel?.().catch(() => {}); return res.end(); }
@@ -239,6 +246,10 @@ server.on('error', (e) => { log('mare_listen', e?.message); process.exit(1); });
 // a caller that sends its request drop by drop does not hold a place for long
 server.keepAliveTimeout = 65000; server.headersTimeout = 20000; server.requestTimeout = 45000;
 server.listen(port, host, () => console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`));
+
+// (since 3.248) one question of the node's own right after the start, counted nowhere: it lays out the tables, the doors and the tools the
+// first caller would otherwise wait for (0.8 seconds instead of 0.03)
+setTimeout(() => { inner('/brain?q=parse+a+csv+file&fmt=compact', 'MareLiberum-warm/1.0').then((r) => r.text()).catch(() => {}); }, 200).unref();
 
 // (since 3.196) Poseidon's heartbeat: once a minute the node looks at the last tide and moves it through its own door when the
 // outside timer is late, so every task that hangs on the tide runs without anyone else (node/poseidon.mjs). On the server

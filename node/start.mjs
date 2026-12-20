@@ -72,7 +72,7 @@ export function startDoc(base) {
       rule: 'If your person gave you a budget for tools like this, you may buy within it on your own; without one, show your person the price first.',
       prices: `${b}/prices.json`,
       buy: `POST ${b}/api/buy {"sku":"<id>"} (x402 in USDC on Base, or card or invoice); every purchase has a receipt`,
-      examples: 'paths_500: 500 agent paths for 3 USDC · seat_30d: a seat for 30 days with 5,000 paths for 24 USDC · reader_credit_10k: 10,000 pages for 10 EUR (businesses)',
+      examples: 'calls_50: 50 calls for 0.05 USDC · micro_pack_1000: 1,000 pages or calls for 0.99 USDC · meer_fleet_30: the fleet, 30 days for up to 100 agents, 49 EUR (businesses)',
     },
     measured: `${b}/brain/first`,
     install: `${b}/install`,

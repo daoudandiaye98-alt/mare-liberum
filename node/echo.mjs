@@ -127,10 +127,13 @@ const SURFACE = [[/^\/ways(?:[/.]|$)/, 'a page for one need'], [/^\/llms\.txt$/,
 export const surfaceOf = (path) => SURFACE.find(([rx]) => rx.test(path))?.[1] || null;
 const ENGINE = /(?:^|\.)(?:google|bing|duckduckgo|ecosia|qwant|kagi|brave|yandex|baidu|startpage|perplexity|chatgpt|openai|claude|copilot|gemini|you|phind|mwmbl|marginalia-search)\.[a-z.]{2,6}$/i, OWNWAY = new Set(['way', 'llms', 'first', 'x', 'moltbook']), CARD = 'a catalogue or card';
 const REGISTRIES = /(?:^|\.)(?:registry\.modelcontextprotocol\.io|glama\.ai|mcpservers\.org|mcp\.so|pulsemcp\.com|smithery\.ai|lobehub\.com|a2aregistry\.org|wellknownhq\.com|neuronto\.com|clawhub\.ai|skills\.sh|mcpfield\.com|mcpmarket\.com|cursor\.directory)$/i;
+// (since 3.248) the plugins of the sea say their name (clients/openclaw-search, clients/hermes-search, clients/claude-code-hook): a fixed place in a
+// program, told apart from the address somebody typed into a search setting
+const PLUGIN = /^mare-(?:openclaw-search|hermes-search|claude-code-hook)\//;
 export function sourceOf({ path = '/', from = null, ua = '', referer = '', slot = false, mcp = false, came = null, host = '', masked = false } = {}) {
   const built = (via) => ({ cls: 'integration', via, ...(came ? { also: came } : {}) });
   // a program under a browser's name: the page fetcher of an agent looks like that, and so does a crawler that does not say what it is
-  if (masked && !mcp) return { cls: 'masked', via: 'a program under the name of a browser' }; if (mcp) return built('an MCP connection'); if (slot) return built('the search setting of a program'); if (/^mare-sonar-/.test(ua)) return built('a client of the sea');
+  if (masked && !mcp) return { cls: 'masked', via: 'a program under the name of a browser' }; if (mcp) return built('an MCP connection'); if (PLUGIN.test(ua)) return built('a plugin of the sea in another program'); if (slot) return built('the search setting of a program'); if (/^mare-sonar-/.test(ua)) return built('a client of the sea');
   if (from === 'card') return { cls: 'referral', via: 'another agent' }; if (from === 'ard' || from === 'registry') return { cls: 'registry', via: from === 'ard' ? CARD : 'a registry' };
   if (from && OWNWAY.has(from)) return { cls: 'organic', via: { way: 'a page for one need', llms: 'llms.txt', first: 'a page of the sea', x: 'a post', moltbook: 'a post' }[from] }; if (from) return built('a skill or plugin');
   let r = ''; try { r = new URL(referer).hostname; } catch {} if (r && r !== host) return REGISTRIES.test(r) ? { cls: 'registry', via: 'a directory of servers or skills' } : { cls: 'organic', via: ENGINE.test(r) ? 'a search engine or assistant' : 'a link on another site' }; if (came) return { cls: came === CARD ? 'registry' : 'organic', via: came };

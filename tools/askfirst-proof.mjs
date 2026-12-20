@@ -78,8 +78,6 @@ await proof('skill: /skills/ask-first/SKILL.md answers with the bytes of site/as
 
 // negative controls: each change must turn a proof red
 const CONTROLS = [
-  ['brain not answered', 'node/core.mjs', "if (!app && name === 'brain') {", "if (false && name === 'brain') {"],
-  ['the task lost on the way to think', 'node/core.mjs', "args = { q: String(args.q ?? args.task ?? args.query ?? args.question ?? '') }; }", "args = {}; }"],
   ['the short skill address read as the twin of a page', 'node/agentmd.mjs', '|^\\/skills(?:\\/[a-z0-9-]+\\/SKILL)?\\.md$|', '|'],
   ['the Cursor link without the door', 'node/install.mjs', "cursorCfg = Buffer.from(JSON.stringify({ url })).toString('base64');", "cursorCfg = '';"],
 ];

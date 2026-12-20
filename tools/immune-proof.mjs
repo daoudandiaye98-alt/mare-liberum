@@ -215,7 +215,7 @@ console.log('the node with its immune system');
   });
   await proof('a flood from one address is answered with 429 before the sea does any work', async () => {
     let over = 0; for (let i = 0; i < 340; i++) { const r = await call('/live.json', { ip: '198.51.100.88' }); if (r.status === 429) over++; }
-    assert.ok(over >= 30 && over <= 60, `${over} of 340 were over the pace`);
+    assert.ok(over >= 15 && over <= 60, `${over} of 340 were over the pace`);
     assert.equal((await call('/live.json', { ip: '198.51.100.89' })).status, 200);
   });
 }

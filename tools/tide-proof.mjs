@@ -129,14 +129,16 @@ await proof('the rank: a site whose tide.txt holds rises in the results of /find
 console.log('the terms');
 await proof('POST /api/tide/agree with a key: the terms in one call, held to the site (budget at most 500 USD, at most 1 USD a call); GET /api/tide/terms shows them; next names no call above the ceiling to that key; POST /api/tide/cancel ends them in one call', async () => {
   assert.equal((await call('/api/tide/agree', { method: 'POST', body: {} })).status, 401);
-  const k = await newKey(), seat = (await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'seat_30d', method: 'x402' } })).j.next; assert.ok(seat.price_usd > 0.5, `before: ${JSON.stringify(seat).slice(0, 160)}`);
+  // (since 3.248) a 402 names its two offers and no next; the ceiling holds where a next stands: at every answer that is no wall
+  const nextFor = async (key) => JSON.parse((await call('/find.json?q=tide+tables', { headers: B(key) })).h['x-mare-next'] || 'null');
+  const k = await newKey(), seat = await nextFor(k); assert.ok(seat.price_usd > 0.5, `before: ${JSON.stringify(seat).slice(0, 160)}`);
   const a = await call('/api/tide/agree', { method: 'POST', headers: B(k), body: { budget_usd: 9999, max_price_per_call_usd: 0.5 } }); assert.equal(a.status, 201, a.text.slice(0, 200));
   assert.deepEqual([a.j.terms.budget_usd, a.j.terms.max_price_per_call_usd, a.j.terms.period_days], [500, 0.5, 30]); assert.match(a.j.terms.id, /^td_[0-9a-f]{12}$/); assert.deepEqual(a.j.cancel, { method: 'POST', url: `${BASE}/api/tide/cancel` });
   assert.deepEqual((await call('/api/tide/terms', { headers: B(k) })).j.terms, a.j.terms);
-  const capped = (await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'seat_30d', method: 'x402' } })).j; assert.ok(!capped.next || capped.next.price_usd <= 0.5, JSON.stringify(capped.next).slice(0, 200)); if (capped.next) assert.match(capped.next.capped, /0\.5 USD a call/);
-  const other = await newKey(); assert.equal((await call('/api/buy', { method: 'POST', headers: B(other), body: { sku: 'seat_30d', method: 'x402' } })).j.next.price_usd, seat.price_usd, 'another key keeps its next');
+  const capped = await nextFor(k); assert.ok(!capped || !(capped.price_usd > 0.5), JSON.stringify(capped).slice(0, 200));
+  const other = await newKey(); assert.equal((await nextFor(other)).price_usd, seat.price_usd, 'another key keeps its next');
   const c = await call('/api/tide/cancel', { method: 'POST', headers: B(k) }); assert.deepEqual([c.status, c.j.cancelled], [200, true]);
-  assert.equal((await call('/api/tide/terms', { headers: B(k) })).j.terms, null); assert.equal((await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'seat_30d', method: 'x402' } })).j.next.price_usd, seat.price_usd, 'next as before');
+  assert.equal((await call('/api/tide/terms', { headers: B(k) })).j.terms, null); assert.equal((await nextFor(k)).price_usd, seat.price_usd, 'next as before');
   assert.equal((await call('/api/tide/cancel', { method: 'POST', headers: B(k) })).j.cancelled, false);
 });
 
