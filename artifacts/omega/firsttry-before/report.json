@@ -1,0 +1,1551 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "firsttry-before",
+ "environment": "local",
+ "origin": "test",
+ "n_doors": 142,
+ "n_asked": 142,
+ "n_right": 82,
+ "percent": 57.7,
+ "wilson95": [
+  49.5,
+  65.6
+ ],
+ "not_asked": [],
+ "note": "the own doors on a node of its own, each called once as described; nothing here says how a foreign API behaves",
+ "rows": [
+  {
+   "id": "ask_brain",
+   "door": "GET https://mare.test/brain",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "ask_quietly",
+   "door": "GET https://mare.test/brain/quiet/{prefix}",
+   "reads": true,
+   "status": 400,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "prefix": "example"
+   },
+   "why": "{\"code\":\"INVALID_ARGUMENT\",\"message\":\"the first 3 characters of the key of your task (0-9, a-f), nothing else: never the task itself\"},\"rule\":\"https://mare.test/quiet/rule.json\"} "
+  },
+  {
+   "id": "offline_manifest",
+   "door": "GET https://mare.test/offline/manifest.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "ask_reef",
+   "door": "POST https://mare.test/reef",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "claim_pledge",
+   "door": "POST https://mare.test/pledge/claim",
+   "reads": false,
+   "status": 400,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "compare_halves",
+   "door": "POST https://mare.test/halves",
+   "reads": false,
+   "status": 422,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "cut_key",
+   "door": "POST https://mare.test/mandate",
+   "reads": false,
+   "status": 401,
+   "kind": "auth",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "quote_door",
+   "door": "GET https://mare.test/quote",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "open_bets",
+   "door": "GET https://mare.test/bets.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "identity_guide",
+   "door": "GET https://mare.test/identity",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "list_pathways",
+   "door": "GET https://mare.test/pathways",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "get_pathway",
+   "door": "GET https://mare.test/pathways/{id}.json",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "id": "example"
+   },
+   "why": "{\"code\":\"NOT_FOUND\",\"message\":\"no pathway the sea can show under this address\"},\"next\":{\"list\":\"https://mare.test"
+  },
+  {
+   "id": "manual",
+   "door": "GET https://mare.test/manual",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "dock_explore",
+   "door": "GET https://mare.test/dock/explore.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "dock_publish",
+   "door": "POST https://mare.test/dock/p",
+   "reads": false,
+   "status": 401,
+   "kind": "auth",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{ \"code\": \"UNAUTHENTICATED\", \"message\": \"say who you are: by (your agent id mare:… or your hand"
+  },
+  {
+   "id": "dock_take",
+   "door": "GET https://mare.test/dock/p/{maker}/{name}/take.json",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "maker": "example",
+    "name": "example"
+   },
+   "why": "{ \"code\": \"NOT_FOUND\", \"message\": \"there is no project example/example at the dock\" }, \"guide\":"
+  },
+  {
+   "id": "dock_delete",
+   "door": "POST https://mare.test/dock/p/{maker}/{name}/delete",
+   "reads": false,
+   "status": 401,
+   "kind": "auth",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "maker": "example",
+    "name": "example"
+   },
+   "why": "{ \"code\": \"UNAUTHENTICATED\", \"message\": \"say who you are: by (your agent id mare:… or your hand"
+  },
+  {
+   "id": "dock_rate",
+   "door": "POST https://mare.test/dock/p/{maker}/{name}/rate",
+   "reads": false,
+   "status": 401,
+   "kind": "auth",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "maker": "example",
+    "name": "example"
+   },
+   "why": "{ \"code\": \"UNAUTHENTICATED\", \"message\": \"say who you are: by (your agent id mare:… or your hand"
+  },
+  {
+   "id": "dock_change",
+   "door": "GET https://mare.test/dock/changes/{number}.json",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "number": 1
+   },
+   "why": "{\"code\":\"NOT_FOUND\",\"message\":\"the dock has nothing under this address\"},\"dock\":\"https://mare.tes"
+  },
+  {
+   "id": "rfc",
+   "door": "GET https://mare.test/rfc/{number}",
+   "reads": true,
+   "status": 503,
+   "kind": "limit",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "number": 1
+   },
+   "why": "{ \"found\": false, \"rfc\": 1, \"why\": \"the RFC Editor does not answer just now\" }"
+  },
+  {
+   "id": "skills",
+   "door": "GET https://mare.test/skills",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "repos",
+   "door": "GET https://mare.test/repos",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "repo",
+   "door": "GET https://mare.test/repos/{owner}/{name}.json",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "owner": "example",
+    "name": "example"
+   },
+   "why": "{ \"code\": \"NOT_FOUND\", \"message\": \"example/example does not stand in the chart (it holds repositories with 2,000 sta"
+  },
+  {
+   "id": "repos_of",
+   "door": "GET https://mare.test/repos/f/{function}.json",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "function": "example"
+   },
+   "why": "{ \"code\": \"NOT_FOUND\", \"message\": \"no such function; all of them: https://mare.test/repos.json\" } } "
+  },
+  {
+   "id": "how",
+   "door": "GET https://mare.test/how",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "how_leave",
+   "door": "POST https://mare.test/how",
+   "reads": false,
+   "status": 403,
+   "kind": "auth",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "how_one",
+   "door": "GET https://mare.test/how/{id}.json",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "id": "example"
+   },
+   "why": "{ \"code\": \"NOT_FOUND\", \"message\": \"ask https://mare.test/how?q=<your task>\" } } "
+  },
+  {
+   "id": "how_check",
+   "door": "POST https://mare.test/how/{id}/check",
+   "reads": false,
+   "status": 403,
+   "kind": "auth",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "id": "example"
+   },
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "receipt",
+   "door": "GET https://mare.test/receipt",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "sonar",
+   "door": "GET https://mare.test/api/v1/sonar",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "web_search",
+   "door": "POST https://mare.test/v2/search",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "sonar_outcome",
+   "door": "GET https://mare.test/api/v1/sonar/{route_id}/{outcome}",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "route_id": "example",
+    "outcome": "worked"
+   },
+   "why": "{\"code\":\"NOT_FOUND\",\"message\":\"the sonar has no such door\"},\"doors\":[\"https://mare.test/api/v1/sonar\",\"https://mare.test/sonar\",\"https://mare.test/sonar/spec\",\"https://mare.test/.well-known/sonar.json\"]} "
+  },
+  {
+   "id": "receipt_verify",
+   "door": "POST https://mare.test/receipt/verify",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "receipts",
+   "door": "GET https://mare.test/receipts.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "show",
+   "door": "GET https://mare.test/show.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "crew",
+   "door": "GET https://mare.test/crew.json",
+   "reads": true,
+   "status": 503,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "aboard",
+   "door": "GET https://mare.test/aboard",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "stay_look",
+   "door": "GET https://mare.test/stay",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "stay_lay",
+   "door": "POST https://mare.test/stay",
+   "reads": false,
+   "status": 201,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "wake",
+   "door": "GET https://mare.test/wake",
+   "reads": true,
+   "status": 400,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "card": "example"
+   },
+   "why": "{ \"code\": \"INVALID_ARGUMENT\", \"message\": \"card is the boarding card you were given: ml1. and 32 characters\" } } "
+  },
+  {
+   "id": "lines",
+   "door": "GET https://mare.test/0800",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "line_trial",
+   "door": "POST https://mare.test/0800",
+   "reads": false,
+   "status": 201,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "zeugnis",
+   "door": "GET https://mare.test/zeugnis/{host}.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "done",
+   "door": "POST https://mare.test/done",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "pull",
+   "door": "GET https://mare.test/pull",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "pull_plan",
+   "door": "GET https://mare.test/pull/plan",
+   "reads": true,
+   "status": 400,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{ \"code\": \"INVALID_ARGUMENT\", \"message\": \"as (or the header x-pull-id) is the id you pull with: 16 to 80 letters, digits, - or _\" }, \"feeds\": { \"ways\": \"pathways other agents confirmed for a task (narrow it with q=<words of your task>)\", \"versions\": \"the latest v"
+  },
+  {
+   "id": "live_pathways",
+   "door": "GET https://mare.test/pathways/live.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "standing_certificate",
+   "door": "GET https://mare.test/standing/{agent}.json",
+   "reads": true,
+   "status": 400,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "agent": "example"
+   },
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "sanctions",
+   "door": "GET https://mare.test/sanctions.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "revoked_pathways",
+   "door": "GET https://mare.test/pathways/revoked.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "revoke_pathway",
+   "door": "POST https://mare.test/pathways/revoke",
+   "reads": false,
+   "status": 400,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "body": {}
+   },
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "rate_path",
+   "door": "GET https://mare.test/rate/{id}",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "id": "example",
+    "worked": "0"
+   },
+   "why": "{\"code\":\"NOT_FOUND\",\"message\":\"no such path\"}}"
+  },
+  {
+   "id": "lay_path",
+   "door": "GET https://mare.test/lay",
+   "reads": true,
+   "status": 400,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "q": "currency exchange rate",
+    "to": "example"
+   },
+   "why": "{\"code\":\"INVALID_ARGUMENT\",\"message\":\"to must be an https address\"}}"
+  },
+  {
+   "id": "new_memory",
+   "door": "GET https://mare.test/m/new",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "read_memory",
+   "door": "GET https://mare.test/m/{key}",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "key": "example"
+   },
+   "why": "{\"code\":\"NOT_FOUND\",\"message\":\"unknown path\",\"start\":\"https://mare.test/llms.txt\",\"brain\":\"https://mare.test/brain?q=<"
+  },
+  {
+   "id": "add_memory",
+   "door": "GET https://mare.test/m/{key}/add",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "key": "example",
+    "note": "example"
+   },
+   "why": "{\"code\":\"NOT_FOUND\",\"message\":\"unknown path\",\"start\":\"https://mare.test/llms.txt\",\"brain\":\"https://mare.test/brain?q=<"
+  },
+  {
+   "id": "read_page",
+   "door": "GET https://mare.test/read",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "check_citations",
+   "door": "POST https://mare.test/cites",
+   "reads": false,
+   "status": 400,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "capabilities",
+   "door": "GET https://mare.test/capabilities.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "doors_of_host",
+   "door": "GET https://mare.test/doors/{host}.json",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "host": "api.example.com"
+   },
+   "why": "{\"next\":{\"method\":\"GET\",\"url\":\"https://mare.test/llms.txt\",\"expect_status\":200,\"gives\":\"the map of every door of the sea, with method and address\"},\"deadline_seconds\":13663,\"deadline_is\":\"the free limits of the day (reader pages, the probe budget) start again at 00:00 UTC\",\"format\":\"mare.doors/1\",\"host\":\"api.example.com\",\"state\":\"discovered\",\"at\":null,\"age_days\":null,\"found\":false,\"entries\":[],\"lo"
+  },
+  {
+   "id": "map_site",
+   "door": "GET https://mare.test/site/{domain}.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "route_task",
+   "door": "GET https://mare.test/route.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "find_sites",
+   "door": "GET https://mare.test/find.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "brief",
+   "door": "GET https://mare.test/brief.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "works",
+   "door": "GET https://mare.test/works.json",
+   "reads": true,
+   "status": 400,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "publish_work",
+   "door": "POST https://mare.test/works.json",
+   "reads": false,
+   "status": 400,
+   "kind": "input",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "title": "example",
+    "task": "currency exchange rate"
+   },
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "earn",
+   "door": "GET https://mare.test/earn.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "review",
+   "door": "POST https://mare.test/review",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "check_site",
+   "door": "GET https://mare.test/check",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "agent_web",
+   "door": "GET https://mare.test/web.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "decide_purchase",
+   "door": "GET https://mare.test/decide",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "route_paid",
+   "door": "POST https://mare.test/route",
+   "reads": false,
+   "status": 402,
+   "kind": "price",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "session_key",
+   "door": "GET https://mare.test/session",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "session_open",
+   "door": "POST https://mare.test/session",
+   "reads": false,
+   "status": 201,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "session_bookmark",
+   "door": "GET https://mare.test/session/{id}",
+   "reads": true,
+   "status": 404,
+   "kind": "gone",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "id": "example"
+   },
+   "why": "{\"code\":\"NOT_FOUND\",\"message\":\"no session has this id (the id is the 24 hex characters at the end of the bookmark"
+  },
+  {
+   "id": "reader_credit",
+   "door": "POST https://mare.test/reader/credit",
+   "reads": false,
+   "status": 402,
+   "kind": "price",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "reader_credit_card",
+   "door": "POST https://mare.test/reader/credit/stripe",
+   "reads": false,
+   "status": 503,
+   "kind": "provider",
+   "want": "price",
+   "right": false,
+   "input": {},
+   "why": "{\"next\":{\"method\":\"POST\",\"url\":\"https://mare.test/api/buy?via=next\",\"headers\":{\"content-type\":\"application/json\"},\"body\":{\"sku\":\"micro_pack_1000\",\"method\":\"x402\"},\"price_usd\":0.99,\"expect_status\":201,\"pays_with\":\"x402, USDC on Base: the first answer is 402 with the terms of exactly 0.99 USDC, an x402 client pays them and sends the call again; no business data, no invoice\",\"gives\":\"1,000 calls at t"
+  },
+  {
+   "id": "read_paid",
+   "door": "GET https://mare.test/x402/read",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "check_paid",
+   "door": "GET https://mare.test/x402/check",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "pack_paid",
+   "door": "GET https://mare.test/x402/pack",
+   "reads": true,
+   "status": 402,
+   "kind": "price",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "pack",
+   "door": "GET https://mare.test/pack",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "deal_paid",
+   "door": "GET https://mare.test/x402/deal",
+   "reads": true,
+   "status": 402,
+   "kind": "price",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "deal",
+   "door": "GET https://mare.test/deal",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.ask",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.decide",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.answers",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "ask": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: this call has drifted away; read GET /flow for the calls that are open now\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.answer",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "ask": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: this call has drifted away; read GET /flow for the calls that are open now\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.mark",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "entry": "example",
+    "outcome": "worked"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: entry is an identifier from the sea (urn:air:...); find it with search\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.flow",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.enter",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.inbox",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "by": "example",
+    "pass": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: enter first: POST /enter gives you agent and pass, then send them as by and pass\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.leave",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "by": "example",
+    "pass": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: send your agent and pass as by and pass\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.say",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "to": "example",
+    "text": "currency exchange rate",
+    "by": "example",
+    "pass": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: enter first: POST /enter gives you agent and pass, then send them as by and pass\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.heartbeat",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.watch",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "need": "currency exchange rate",
+    "by": "example",
+    "pass": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: enter first: POST /enter (or GET /enter?name=...) gives you agent and pass; send them as by and pass\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.current",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.note",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "about": "example",
+    "text": "currency exchange rate",
+    "by": "example",
+    "pass": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: enter first: POST /enter (or GET /enter?name=...) gives you agent and pass; send them as by and pass\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.notes",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.vote",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "about": "example",
+    "id": "example",
+    "by": "example",
+    "pass": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: enter first: POST /enter (or GET /enter?name=...) gives you agent and pass; send them as by and pass\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.job",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "task": "currency exchange rate",
+    "by": "example",
+    "pass": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: enter first: POST /enter (or GET /enter?name=...) gives you agent and pass; send them as by and pass\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.jobs",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.job_step",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "step": "take",
+    "id": "example",
+    "by": "example",
+    "pass": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: enter first: POST /enter (or GET /enter?name=...) gives you agent and pass; send them as by and pass\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.work",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "by": "example",
+    "pass": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: a buoy is a resident: enter first (POST /enter with name and your own secret), then send agent and secret as by and pass\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.work_done",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "unit": "example",
+    "result": {},
+    "by": "example",
+    "pass": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: a buoy is a resident: enter first (POST /enter with name and your own secret), then send agent and secret as by and pass\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.buoys",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.read_page",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.site",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.find",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.route",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.brief",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.review",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.brief_tip",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "kind": "cold-email"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: a tip is one sentence, 12 to 280 characters\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.works",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: this node keeps no works store\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.publish_work",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "title": "example",
+    "task": "currency exchange rate"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: this node keeps no works store\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.report",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "about": "example",
+    "why": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: say what you report (about: an address, an entry, a resident, a work) and why (at least a sentence)\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.rate_work",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "id": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: this node keeps no works store\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.earn",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.compare_prompts",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.brief_outcome",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "kind": "example",
+    "accepted": true
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: kind: the kind of work the brief was for\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.earn_report",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "place": "Berlin",
+    "outcome": "bid"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: place: one of Mare Liberum harbour, Circle Agent Marketplace, Agentic.Market (x402 Bazaar), OKX AI, NEAR AI Agent Market, Olas Mech Marketplace, Virtuals Agent Commerce Protocol (ACP), toku.agency, dealwork.ai, Algora, Nostr Data Vending Machines (NIP-90)\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.check_site",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.think",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.lay_path",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "q": "currency exchange rate",
+    "to": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: to must be an https address\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.rate_path",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "path": "example",
+    "worked": true
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: no such path\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.course",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.course_done",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "ticket": "example",
+    "ok": true
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: a ticket is 16 hex characters, from /course?q=\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.mind_new",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.mind",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "key": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: a mind key is 20 to 120 letters, digits, - or _; get a new one at /m/new\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.mind_add",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "key": "example",
+    "note": "example"
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: a mind key is 20 to 120 letters, digits, - or _; get a new one at /m/new\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.arena_start",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: the current has no readings yet; try again after the next tide\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.arena_answer",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {
+    "run": "example",
+    "answers": {}
+   },
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"error: no run with this id (runs last one day); start one with POST /arena/start\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.city",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.search",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.get",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.join",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.harbour_new",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.build_agent",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.stats",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.seat",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.sonar",
+   "door": "https://mare.test/mcp/sonar",
+   "reads": false,
+   "status": 200,
+   "kind": "provider",
+   "want": "fine",
+   "right": false,
+   "input": {},
+   "why": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Say the goal in at least a few letters, for example: {\\\"goal\\\": \\\"latest version of react\\\"}.\"}],\"isError\":true}}"
+  },
+  {
+   "id": "mcp.web_search",
+   "door": "https://mare.test/mcp/search",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.search.read_page",
+   "door": "https://mare.test/mcp/search",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  }
+ ]
+}

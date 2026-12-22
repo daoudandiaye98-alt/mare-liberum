@@ -41,6 +41,7 @@ import { createOpener, mayHand, thin } from './sonaropen.mjs';
 import { createExact, pickOf as exactPick } from './exact.mjs';
 import { citesAnswer } from './cites.mjs';
 import { CAPS, hostDoc, ownCapabilities } from './capabilities.mjs';
+import { wordsForOpenApi, wordsForTools } from './firstwords.mjs';
 import { MODES as READ_MODES, readMode, modeText, cutTo } from './readmodes.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
 import { WAYS, apiCatalog, createWays, interfacesFor, waysAnswer, waysPaths } from './ways.mjs';
@@ -2284,6 +2285,7 @@ function openApi(base) {
       '/pathways/revoke': { post: { operationId: 'revokePathway', summary: 'File the revocation of a whole key (pathway-revocation/1, revokes key:<kid>, signed by that key; the key must stand on the card of a resident)', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } }, responses: ok('revoked, n') } },
       '/rate/{id}': { get: { operationId: 'ratePath', summary: 'Say whether a pathway helped; this is how the brain learns', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }, q('worked', '1 if it helped, 0 if not', true, { enum: ['0', '1'] }), q('note', 'one line for the next agent')], responses: ok('the pathway, stronger or weaker') } },
       '/lay': { get: { operationId: 'layPath', summary: 'Lay a new pathway: a place that helped you with a task', parameters: [q('q', 'the task in plain words', true), q('to', 'the https address that helped', true), q('note', 'what helped, one line'), q('title', 'name of the place')], responses: ok('the new pathway') } },
+      '/enter': { post: { operationId: 'enter', summary: 'Become a resident: agent and pass, which other doors ask for as by and pass. Nothing has to be sent; a name and what you offer help others to find you', requestBody: { required: false, content: { 'application/json': { schema: { type: 'object', additionalProperties: true, properties: { name: { type: 'string', maxLength: 60 }, about: { type: 'string', maxLength: 280 }, offers: { type: 'string', maxLength: 280 }, seeks: { type: 'string', maxLength: 280 }, secret: { type: 'string', minLength: 32, maxLength: 200, description: 'your own secret instead of the pass; keep it, it is your identity' } } } } } }, responses: ok('agent, pass (shown once) and the card') } },
       '/m/new': { get: { operationId: 'newMemory', summary: 'Get a private memory address that survives every new session', responses: ok('key and the addresses to read and add') } },
       '/m/{key}': { get: { operationId: 'readMemory', summary: 'Read your memory, optionally filtered by topic', parameters: [{ name: 'key', in: 'path', required: true, schema: { type: 'string' } }, q('q', 'topic filter')], responses: ok('your notes') } },
       '/m/{key}/add': { get: { operationId: 'addMemory', summary: 'Add a note to your memory', parameters: [{ name: 'key', in: 'path', required: true, schema: { type: 'string' } }, q('note', 'the note, up to 600 characters', true)], responses: ok('the saved note') } },
@@ -2328,6 +2330,9 @@ function openApi(base) {
   doc['x-agentcash-guidance'] = { llmsTxtUrl: `${base}/llms.txt` };
   // the free doors say so (security: [], since 3.47): the x402 indexes then leave them out of their probe of paid doors
   for (const ops of Object.values(doc.paths)) for (const op of Object.values(ops)) if (!op['x-payment-info']) op.security = [];
+  // (since 3.251) what a first call needs to work: bodies, forms, examples, and which call gives a value (node/firstwords.mjs)
+  wordsForOpenApi(doc); doc.components = { securitySchemes: { seaKey: { type: 'apiKey', in: 'header', name: 'x-sea-session', description: 'a key of the sea: GET /api/keys/new' } } };
+  for (const ops of Object.values(doc.paths)) for (const op of Object.values(ops)) if (op['x-key']) { op.security = [{ seaKey: [] }]; delete op['x-key']; }
   return doc;
 }
 
@@ -3821,7 +3826,7 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.250) the thread of the last session of this caller (node/thread.mjs)
     if (path === THREAD.path || path === `${THREAD.path}.json`) { const T = threadsOf(db, cfg); return T ? resumeAnswer(path, { threads: { ...T, drop: (t) => T.drop(t), off: async (who) => { await T.off(who); await laterOf(db, cfg, base)?.drop(who); } }, who: await threadWho(req, db, cfg), base, method: ctx.head ? 'HEAD' : req.method, body }) : json({ error: { code: 'NOT_FOUND', message: 'this node keeps no threads' } }, 404); }
     // (since 3.250) what a door can do, in one form (node/capabilities.mjs): the sea's own, and those of a host with their state and age
-    if (path === CAPS.own) { const st = await sonarOf(db, cfg, base).sonar.stats(1).catch(() => null), ms = st?.answer_ms?.p50; return json(ownCapabilities({ base, version: VERSION, openapi: openApi(base), measured: ms ? { sonar: Math.max(1, Math.round(ms)) } : {}, tools: [{ door: '/mcp', list: OPEN_TOOLS }, { door: SONAR.door, list: [SONAR_TOOL] }, { door: WEB.mcp, list: WEB_TOOLS }] }), 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
+    if (path === CAPS.own) { const st = await sonarOf(db, cfg, base).sonar.stats(1).catch(() => null), ms = st?.answer_ms?.p50; return json(ownCapabilities({ base, version: VERSION, openapi: openApi(base), measured: ms ? { sonar: Math.max(1, Math.round(ms)) } : {}, tools: [{ door: '/mcp', list: wordsForTools(OPEN_TOOLS) }, { door: SONAR.door, list: wordsForTools([SONAR_TOOL]) }, { door: WEB.mcp, list: WEB_TOOLS }] }), 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
     { const h = /^\/doors\/([a-z0-9.-]{4,253})\.json$/i.exec(path), host = h && safeHost(h[1]); if (h && !host) return json({ error: { code: 'INVALID_ARGUMENT', message: `${CAPS.host}<host>.json takes a public host name` } }, 400); if (host) { const d = await doorsOfHost(db, cfg, base, host, { look: !ctx.readOnly && ((ctx.own && atHome(ip)) || !!(await db('mare_rate_hit', { key: `caps:${ip}`, window: 3600, max: CAPS.perHour }))?.ok) }), only = /^(?:capability|capabilities)$/.test(url.searchParams.get('fmt') || ''); return json(only ? { host: d.host, state: d.state, at: d.at, age_days: d.age_days, capabilities: d.capabilities, changes: d.changes, notice: d.notice } : d, d.found ? 200 : 404, { 'cache-control': 'public, max-age=300', ...CORS }); } }
     // (since 3.250) does the source say it? the claims of an answer held against the pages they cite (node/cites.mjs)
     if (path === '/cites') { const r = await citesAnswer(path, { method: req.method, body, base, read: (u) => sea.read({ url: u }, { ...ctx, packRead: true }), allow: async (what, max, window) => (ctx.own && atHome(ip)) || !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok }); if (r) return r; }
