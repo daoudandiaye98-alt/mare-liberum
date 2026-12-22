@@ -2054,7 +2054,7 @@ async function dealTodayOf(sea, kv) {
   if (shape) people.shape = shape;
   return people ? { ...t, people } : t;
 }
-const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,mcp-protocol-version,mcp-session-id,accept,authorization,payment-signature,x-payment,mcp-method,mcp-name', 'access-control-expose-headers': 'payment-required,payment-response,x-payment-response,x402-payment-required,x-pay-to,x-settle-window,x-via,x-via-target,x-agent-hint,link,retry-after', 'access-control-max-age': '86400' };
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,mcp-protocol-version,mcp-session-id,accept,authorization,payment-signature,x-payment', 'access-control-expose-headers': 'payment-required,payment-response,x-payment-response,x402-payment-required,x-pay-to,x-settle-window,x-via,x-via-target,x-agent-hint,link,retry-after', 'access-control-max-age': '86400' };
 useCors(CORS);
 // the answers of a session (node/session.mjs, since 3.78) let a browser read their own headers too; in a browser the key
 // goes as Authorization: Bearer (allowed above), so no other answer changes

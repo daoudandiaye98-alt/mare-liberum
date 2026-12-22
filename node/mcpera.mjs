@@ -77,7 +77,10 @@ export async function a2aFront(req, run) {
 // ------------------------------------------------------------------ the front. run(req) is the door itself; who(req) names the caller of a cancellation
 const flying = new Map();
 export async function mcpFront(req, run, { who = () => '', also = () => false } = {}) {
-  const url = new URL(req.url); if (req.method !== 'POST' || !(ERA.doors.test(url.pathname) || also(url.pathname)) || Number(req.headers.get('content-length')) > ERA.body) return run(req);
+  const url = new URL(req.url);
+  // a client inside a browser asks first whether it may send the two headers of the modern era
+  if (req.method === 'OPTIONS' && (ERA.doors.test(url.pathname) || also(url.pathname))) { const r = await run(req), h = new Headers(r.headers), a = h.get('access-control-allow-headers'); if (a && !/mcp-method/i.test(a)) h.set('access-control-allow-headers', `${a},mcp-method,mcp-name`); return new Response(r.body, { status: r.status, headers: h }); }
+  if (req.method !== 'POST' || !(ERA.doors.test(url.pathname) || also(url.pathname)) || Number(req.headers.get('content-length')) > ERA.body) return run(req);
   let raw = ''; try { raw = await req.clone().text(); } catch { return run(req); } if (!raw.trim() || raw.length > ERA.body) return run(req);
   let msg; try { msg = JSON.parse(raw); } catch { return fault(null, -32700, 'Parse error: the body is no JSON'); }
   if (isModern(Array.isArray(msg) ? msg[0] : msg, req.headers)) {
