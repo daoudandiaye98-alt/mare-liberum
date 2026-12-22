@@ -1,0 +1,37 @@
+// Mare Liberum · proof of the brain in the shared form of an answer (node/reuse.mjs) and of its five kinds of hit (OMEGA-01), since 3.250
+//   kinds       exact_hit, stale, conflicting, partial_hit, miss: each where it belongs; verified only with a source that was read
+//   parts       a question that sets things side by side gets every part, or honestly only a way
+//   as before   without the wish for the form, /brain answers byte for byte as it did; a private tenant's words are in no answer
+// Negative controls at the end. No network. node tools/reuse-proof.mjs [--no-controls]
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { proof, say, finish, noNetwork, nodeOf, clock, ROOT } from './omega-kit.mjs';
+noNetwork(); const time = clock(); const { createKnown, KNOWN } = await import('../node/known.mjs'), { problems } = await import('../node/omega.mjs'), { RESULT_TYPE, rowResult } = await import('../node/reuse.mjs'), T = JSON.parse(readFileSync(join(ROOT, KNOWN.file), 'utf8')); time.set(new Date(Date.parse(T.at) + 3_600_000).toISOString());
+const known = createKnown({ file: join(ROOT, KNOWN.file) }), n = await nodeOf({ cfg: { known } }); let ip = 1; const ask = async (q, o = {}) => (await n.ask(`/brain?q=${encodeURIComponent(q)}&fmt=result`, { ip: `203.0.113.${ip++ % 250}`, ...o })).j, sound = (r) => assert.deepEqual(problems('result', r), []);
+
+say('the five kinds');
+await proof('exact_hit: the value itself, read at a source, with its checksum and a line to try it against', async () => { const r = await ask('How many people live in Nigeria?'); sound(r); assert.equal(r.status, 'verified'); assert.equal(r.reuse, 'exact_hit'); assert.equal(r.answer.value, T.tables['SP.POP.TOTL'].NG[0]); assert.equal(r.answer.unit, 'people'); assert.match(r.sources[0].content_hash, /^sha256:[0-9a-f]{64}$/); assert.match(r.sources[0].retrieved_at, /^20/); assert.match(r.sources[0].evidence_ref, /^wb:NG:SP\.POP\.TOTL@/); assert.match(r.verification.again, /^curl -s 'https:\/\/api\.worldbank\.org.*\| jq -r '\.\[1\]\[0\]\.value'$/); });
+await proof('stale: the old answer with its age, answered and not verified', async () => { time.tick(60 * 864e5); const r = await ask('php 8.3 end of life'); sound(r); assert.equal(r.reuse, 'stale'); assert.equal(r.status, 'answered'); assert.match(r.verification.limitations[0], /its day is over/); assert.match(r.answer.text, /support ends/); time.tick(-60 * 864e5); });
+await proof('conflicting: both values with both sources, none chosen', async () => { const r = await ask('Hauptstadt von Burundi'); sound(r); assert.equal(r.reuse, 'conflicting'); assert.equal(r.status, 'partial'); assert.deepEqual(r.answer.values, [{ text: 'Bujumbura', by: 'World Bank' }, { text: 'Gitega', by: 'Wikidata' }]); assert.equal(r.sources.filter((s) => s.content_hash).length, 2); const s = await ask('capital of South Africa'); assert.equal(s.reuse, 'exact_hit'); assert.equal(s.answer.also[0].text, 'Bloemfontein, Cape Town'); });
+await proof('partial_hit: the address and the field for what moves daily, the exact door of the router, a way agents confirmed; never called an answer', async () => {
+  const r = await ask('latest version of react'); sound(r); assert.equal(r.reuse, 'partial_hit'); assert.equal(r.status, 'partial'); assert.equal(r.answer.way.address, 'https://registry.npmjs.org/react/latest'); assert.equal(r.answer.way.field, '.version'); const d = await ask('text of rfc 9110 section 15.5'); assert.equal(d.reuse, 'partial_hit'); assert.match(d.answer.way.address, /\/rfc\/9110\/15\.5$/); assert.match(d.verification.limitations[0], /not an answer/);
+  const id = (await n.ask('/lay?q=lasagne+oven+recipe&to=https%3A%2F%2Fexample.org%2Fl', { ip: '198.51.100.1' })).j.path.id; assert.equal((await ask('lasagne oven recipe')).reuse, 'miss', 'nobody confirmed it'); await n.ask(`/rate/${id}?worked=1`, { ip: '198.51.100.2' }); const w = await ask('lasagne oven recipe'); assert.equal(w.reuse, 'partial_hit'); assert.equal(w.answer.way.address, 'https://example.org/l'); assert.equal(w.answer.way.reports.worked, 1);
+});
+await proof('miss: unresolved, with what to do now; and a question close to a known one is a miss too, not its answer', async () => { for (const q of ['how to knit a sock', 'population of Lagos', 'capital gains tax in Germany', 'GDPR article 120']) { const r = await ask(q); sound(r); assert.notEqual(r.status, 'verified', q); assert.notEqual(r.reuse, 'exact_hit', q); } const r = await ask('how to knit a sock'); assert.equal(r.reuse, 'miss'); assert.equal(r.answer, null); assert.match(r.next.fallback, /search yourself/); });
+
+say('side by side');
+await proof('every part is answered, or the whole is no answer', async () => { const r = await ask('population of Senegal compared to Germany'); sound(r); assert.equal(r.status, 'verified'); assert.deepEqual(r.answer.parts.map((p) => p.value), [T.tables['SP.POP.TOTL'].SN[0], T.tables['SP.POP.TOTL'].DE[0]]); const c = await ask('capital of France and Burundi'); assert.equal(c.reuse, 'conflicting'); assert.equal(c.status, 'partial'); for (const q of ['population of Senegal and the colour of its flag', 'population of Senegal and Germany and the colour of their flags']) assert.notEqual((await ask(q)).status, 'verified', q); });
+
+say('as before');
+await proof('without the wish nothing changes: no new field in the short and in the whole answer, and the header alone asks for the form', async () => { const s = (await n.ask('/brain?q=population+of+Nigeria&fmt=compact')).j; assert.ok(!('reuse' in s) && !('schema' in s) && !('known' in s)); assert.ok(!('reuse' in (await n.ask('/brain?q=population+of+Nigeria')).j)); const h = await n.ask('/brain?q=population+of+Nigeria', { accept: RESULT_TYPE }); assert.equal(h.j.schema, 'mare.result/1'); assert.match(h.h.get('content-type'), /vnd\.mare\.result\+json/); });
+await proof('nine in ten of the tokens of the whole answer are spared, on fifty questions of the holdout', async () => { const H = JSON.parse(readFileSync(join(ROOT, 'config/known/holdout.json'), 'utf8')); let a = 0, b = 0; for (const [q] of H.ask.filter((_, i) => i % 3 === 0)) { a += (await n.ask(`/brain?q=${encodeURIComponent(q)}`)).x.length; b += JSON.stringify((({ answer, status, sources }) => ({ status, answer, source: sources[0]?.uri }))(await ask(q))).length; } assert.ok(b / a < 0.1, `${b} of ${a}`); say(`       ${Math.round(1000 * b / a) / 10} % of the characters`); });
+await proof('a row without a source that was read is never verified', () => { const r = rowResult(known, { id: 'x:1', for: 'x', a: 'y', at: 'https://example.org/', until: '2099-01-01' }, {}); assert.equal(r.status, 'answered'); });
+
+await finish('reuse-proof.mjs', [
+  ['an old answer is called fresh', 'node/known.mjs', "r.until && r.until <= new Date(now()).toISOString().slice(0, 10) ? 'stale' : ", ''],
+  ['the sea chooses between two witnesses', 'node/reuse.mjs', "if (hit === 'conflicting') {", 'if (false) {'],
+  ['a way nobody confirmed counts as a hit', 'node/reuse.mjs', '(p.worked || 0) >= 1 && (p.worked || 0) > (p.failed || 0)', 'true'],
+  ['a missing part is passed over', 'node/known.mjs', 'if (!r) return null; if (!out.includes(r)) out.push(r);', 'if (!r) continue; if (!out.includes(r)) out.push(r);'],
+  ['what nobody read is verified', 'node/reuse.mjs', "status: s ? 'verified' : 'answered', reuse: hit, answer: { ...valueOf(r), ...(r.also", "status: 'verified', reuse: hit, answer: { ...valueOf(r), ...(r.also"],
+]);

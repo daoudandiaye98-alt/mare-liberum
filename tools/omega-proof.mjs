@@ -42,10 +42,15 @@ await proof('a fee needs a measured baseline, an equal answer and something left
 });
 await proof('every form is a schema that refuses what it does not know', () => {
   assert.deepEqual(Object.keys(O.SCHEMAS), ['task', 'result', 'event', 'capability', 'quote', 'mandate', 'value_receipt']);
-  for (const [n, s] of Object.entries(O.SCHEMAS)) { assert.equal(s.additionalProperties, false, n); assert.ok(s.$id.endsWith(`/${n}-1.schema.json`)); assert.ok(O.problems(n, {}).length, n); for (const r of s.required) assert.ok(s.properties[r], `${n}.${r}`); }
+  for (const [n, s] of Object.entries(O.SCHEMAS)) { assert.equal(s.additionalProperties, false, n); assert.ok(s.$id.endsWith(`/${n.replaceAll('_', '-')}-1.schema.json`)); assert.ok(O.problems(n, {}).length, n); for (const r of s.required) assert.ok(s.properties[r], `${n}.${r}`); }
   const e = O.eventOf('answer.delivered', { origin: 'my own words' }); assert.equal(e.origin, 'unknown'); assert.throws(() => O.eventOf('money.rain')); assert.ok(O.problems('event', { ...e, prompt: 'secret' }).some((p) => /prompt is not known/.test(p)));
   assert.throws(() => O.capabilityOf({ capability_id: 'X Y', what: 'x', input_schema: {} })); assert.equal(O.capabilityOf({ capability_id: 'think', what: 'x', input_schema: { type: 'object' } }).side_effect_class, 'none');
   assert.deepEqual(O.check({ type: 'array', items: { type: 'integer', minimum: 1 } }, [1, 0, 'a']).length, 2);
+});
+await proof('a name is looked up once for all who ask in the same minute; an inner address never becomes a public one; an error of the machine is not kept', async () => {
+  const { publicDns } = await import('../node/check.mjs'); let n = 0, t = 0; const now = () => t, lookup = async () => { n++; await new Promise((r) => setTimeout(r, 5)); return [{ address: '93.184.216.34' }]; };
+  assert.ok((await Promise.all(Array.from({ length: 50 }, () => publicDns('one.example.org', { lookup, now })))).every(Boolean)); assert.equal(n, 1); t = 59_000; await publicDns('one.example.org', { lookup, now }); assert.equal(n, 1); t = 61_000; assert.equal(await publicDns('one.example.org', { lookup: async () => [{ address: '93.184.216.34' }, { address: '10.0.0.1' }], now }), false);
+  let m = 0; const odd = async () => { m++; throw Object.assign(new Error('busy'), { code: 'EMFILE' }); }; await publicDns('two.example.org', { lookup: odd, now }); await publicDns('two.example.org', { lookup: odd, now }); assert.equal(m, 2);
 });
 await finish('omega-proof.mjs', [
   ['a caller writes its own budget', 'node/omega.mjs', 'max_micro: mandate ? Math.min(want || maxMicro, maxMicro) : 0', 'max_micro: want'],
@@ -54,4 +59,5 @@ await finish('omega-proof.mjs', [
   ['verified without a source', 'node/omega.mjs', "if (status === 'verified' && !(method", "if (status === 'nothing' && !(method"],
   ['unknown counted as nothing', 'node/omega.mjs', "baseline_micro === null || actual_micro === null ? null : baseline_micro - actual_micro", "(baseline_micro || 0) - (actual_micro || 0)"],
   ['a fee on a modelled saving', 'node/omega.mjs', "kind !== 'measured' ? `the baseline is ${kind}, not measured` : net", 'net'],
+  ['a name is looked up for everyone', 'node/check.mjs', 'if (had && had.until > now()) return had.p;', ''],
 ]);

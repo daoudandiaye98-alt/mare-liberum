@@ -95,6 +95,8 @@ await proof('one receipt pays once, at any door, also when the same call arrives
   const r2 = await spends(A, async () => [await call(`/route?q=${enc(TASK)}&pay=pearls&pay_id=order-0002`, { method: 'POST', as: A }), await call(`/route?q=${enc(TASK)}&pay=pearls&pay_id=order-0002`, { method: 'POST', as: A })]); assert.deepEqual(r2.r.map((x) => x.status), [200, 402]); assert.equal(r2.took, 200);
   const gone = await spends(A, async () => [await noPath(() => call(`/route?q=${enc(TASK)}&pay=pearls&pay_id=order-0003`, { method: 'POST', as: A })), await call(`/route?q=${enc(TASK)}&pay=pearls&pay_id=order-0003`, { method: 'POST', as: A })]); assert.deepEqual(gone.r.map((x) => x.status), [422, 200]); assert.equal(gone.took, 200);
   assert.match((await call(`/route?q=x&pay=pearls&pay_id=a%20b`, { method: 'POST', as: A })).text, /pay_id is a name/);
+  // (since 3.250) every door claims the receipt before it asks the ledger (node/credit.mjs claim); the ledger refuses it on its own as well
+  await db.flow.pearlSpend({ from: A.agent, n: 1, for: 'door:route', rec: 'proof:own-1' }); await assert.rejects(() => db.flow.pearlHold({ from: A.agent, n: 1, for: 'door:route', rec: 'proof:own-1' }), /already paid/);
 });
 await proof('a balance for one purchase buys one, however many are asked at once; without a receipt each call is a purchase of its own', async () => {
   const C = await enter('thin'); await give(C, 250); const many = await Promise.all(Array.from({ length: 6 }, (_, i) => call(`/x402/read?${piers(70 + i, 1)}&pay=pearls`, { as: C }))); assert.deepEqual(many.map((x) => x.status).sort(), [200, 402, 402, 402, 402, 402]); assert.deepEqual(await acct(C), { bound: 50, free: 0, locked: 0, all: 50 });

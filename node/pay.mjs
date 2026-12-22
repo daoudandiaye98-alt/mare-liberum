@@ -12,6 +12,7 @@
 // and the sale is written down as unverified. A payment the facilitator itself refuses is answered with 402 again,
 // with the reason, and nothing is delivered for it.
 // (since 3.248) before all of that: a resident that says pay=pearls pays the same sale with pearls at par (node/pearlpay.mjs)
+import { createGrace, GRACE } from './kontor.mjs';
 import { Buffer } from 'node:buffer';
 import { USDC_BASE, HOUSE_WALLET, priceOf, pricingOf, seatLine, CREDIT } from './pricing.mjs';
 import { SESSION } from './session.mjs';
@@ -215,6 +216,7 @@ export async function facilitate(cfg, kind, pay, t, ms, get = (...a) => fetch(..
 // extra fields (amount_micro, kind) go with the sale; without them the sale is written exactly as before
 // strict (since 3.37, for the toll, node/toll.mjs): a payment the facilitator gives no verdict on is not taken (refuse, try
 // again) instead of being delivered unverified; without strict the hard rule of the till stands as it was
+const GIFT = createGrace(); export const giftsToday = () => GIFT.today();
 export async function takePayment({ cfg, t, pay, q, ledger, work, callerHash, waitUntil, get, base, label, extra, strict = false, empty = null }) {
   // (since 3.248) pearls first: no facilitator, no line in the books of the till; empty(answer) says that the work brought nothing
   if (pay.pearls) return takePearls({ t, pay, work, label, strict, empty });
@@ -229,6 +231,9 @@ export async function takePayment({ cfg, t, pay, q, ledger, work, callerHash, wa
       else reason = `the facilitator gave no verdict (HTTP ${v.status})`;
     } catch (e) { reason = `the facilitator did not answer (${String(e?.name === 'TimeoutError' ? 'timeout' : e?.message || e).slice(0, 80)})`; }
   } else reason = 'no facilitator is set on this node';
+  // (since 3.250) until 3.249 a payment without a verdict was delivered without an end: a facilitator that is down was an open door. Now it is a
+  // gift with a size (node/kontor.mjs GRACE): two for one caller, 25 a day for the whole sea, booked as unverified and never as money
+  if (!strict && !verified && !GIFT.may(callerHash)) return { refuse: `${reason}: such answers are given on trust ${GRACE.caller} times a day and that is used up; the payment was not taken and nothing was charged, try again in a moment`, retry: true };
   if (strict && !verified) return { refuse: `${reason}: the payment was not taken and nothing was charged; try again in a moment`, retry: true };
   const network = pay.version === 2 ? 'eip155:8453' : 'base';
   const sale = ledger.sale({ q, amount_cents: t.cents, status: verified ? 'pending' : 'unverified', agent_ua_hash: callerHash, method: `${label ? `${label}-` : ''}x402-v${pay.version}`, payer, network, ...(extra || {}) });

@@ -59,7 +59,7 @@ const HARBOUR_WRITES = ['harbourNew', 'harbourFrame', 'harbourAdd', 'harbourAppr
 // the power plant and the market of pearls (since 3.167): joining, the door, offers and jobs rest in calm mode like every
 // write, and what they carry is read (a key sent along to a buoy is refused). A buoy's own jobs and results are not read
 // here: they hold vectors, and the plant has its own switch (Seerecht S18)
-const PEARL_WRITES = ['kwJoin', 'kwEmbed', 'offerPut', 'marktJob', 'marktTake', 'marktDeliver', 'marktCheck', 'marktWithdraw', 'pearlSend', 'payoutAddress', 'payoutRequest'];
+const PEARL_WRITES = ['kwJoin', 'kwEmbed', 'offerPut', 'marktJob', 'marktTake', 'marktDeliver', 'marktCheck', 'marktWithdraw', 'marktPart', 'marktDecline', 'marktAccept', 'marktObject', 'pearlSend', 'payoutAddress', 'payoutRequest'];
 // (since 3.224) the moves of the projects at the dock (node/projects.mjs). What a project holds is read by its own check, beside the node
 const DOCK_OWN = ['dockNew', 'dockPut', 'dockFork'], DOCK_WRITES = [...DOCK_OWN, 'dockOpen', 'dockNote', 'dockMerge', 'dockClose', 'dockRate', 'dockReport', 'dockEdit'];
 const WRITES = ['enter', 'leave', 'ask', 'answer', 'withdraw', 'mark', 'say', 'note', 'vote', 'job', 'jobTake', 'jobDeliver', 'jobSettle', 'seal', 'watch', 'unwatch', 'offer', 'workTake', 'workDone', 'arenaStart', 'arenaAnswer', 'publishWork', 'rateWork', 'briefTip', 'briefOutcome', 'earnReport', 'roadmapVote', 'doorRate', 'layPath', 'ratePath', 'rate', 'course', 'courseDone', 'courseLay', 'mindNew', 'mindOpen', 'mindAdd', 'mindForget', 'mindWrite', ...HARBOUR_WRITES, ...GAUGE_WRITES, ...PEARL_WRITES, ...DOCK_WRITES];

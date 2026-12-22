@@ -20,7 +20,7 @@ export const TAKT = Object.freeze({ path: '/takt', data: '/takt.json', header: '
 export const taktMode = (v = process.env.MARE_TAKT) => { const m = String(v ?? '').trim().toLowerCase(); return m === 'off' || m === 'on' ? m : 'count'; };
 
 // the doors whose answers are the passage; what is sold by the piece (route, check, deal, pack, x402) is freight and not counted here
-const LIGHT = /^\/(?:brain|think|ask|decide|doors|find|search|sonar|ways|reach|read|r|pull|site|searx|s|extract|places|paths|mcp|v[12]\/(?:scrape|search)|res\/v1|api\/(?:r|find|search|think|brain|v1\/(?:sonar|search|discover|context|research)))(?:[/.]|$)/;
+const LIGHT = /^\/(?:brain|think|reef|ask|decide|doors|find|search|sonar|ways|reach|read|r|pull|site|searx|s|extract|places|paths|mcp|v[12]\/(?:scrape|search)|res\/v1|api\/(?:r|find|search|think|brain|v1\/(?:sonar|search|discover|context|research)))(?:[/.]|$)/;
 export const isLight = (path) => LIGHT.test(String(path || '')) && !/^\/pull\/(?:plan|contract)/.test(path);
 const LISTS = ['paths', 'places', 'results', 'items', 'entries', 'agents', 'ways', 'hits', 'data', 'organic', 'sites', 'web'];
 // an answer with nothing in it: no words, NO_REPLY, an error, or lists that are all empty
@@ -79,7 +79,7 @@ export const taktHeader = (s) => (s ? `${s.takte}/${s.cap}` : null);
 
 const NOTHING = 'Nothing is charged by the minute at the moment: the minutes are counted and shown.';
 // the tariff and the count as data; offers: [{ id, name, price, takte, benefit }] from the shop, so a price stands in one place
-export const taktDoc = (base, { mode, days, offers = [] }) => ({
+export const taktDoc = (base, { mode, days, offers = [], law = null, mine = null }) => ({
   what: 'the tariff of Mare Liberum in one unit: 1 Takt = 0.001 USD', charged: false, now: NOTHING, switch: mode,
   ...(mode === 'on' ? { switch_note: 'the switch stands on "on", but this release has no code that charges a minute: it counts and shows as "count" does' } : mode === 'off' ? { switch_note: 'the count is switched off on this node' } : {}),
   unit: { name: 'Takt', usd: TAKT.usd },
@@ -90,6 +90,8 @@ export const taktDoc = (base, { mode, days, offers = [] }) => ({
   your_own: `every answer to a call with your key carries ${TAKT.header}: <Takte today after the free ${TAKT.freeDay}>/<the most a day>; an answer without a key carries none`,
   before_it_charges: 'Minutes are charged only after seven days of counting, and only after a notice on this page and in /prices.json. Credit bought before that day keeps one unit a page and one a call; running contracts stay as they are.',
   prices: `${base}/prices.json`, page: `${base}${TAKT.path}`,
+  // (since 3.250) what the switch really does today, what was taken from whom, and how to say yes or no (node/taktbook.mjs)
+  ...(law ? { law, say_yes: { method: 'POST', url: `${base}${TAKT.path}`, body: { join: true }, with: 'a key that holds bought credit', then: 'its minutes past the free ten of a day cost one unit of that credit each, never more than the cap', undo: { body: { leave: true }, works: 'at once' } }, ...(mine ? { yours: mine } : {}) } : {}),
 });
 export function taktPage(base, doc) {
   const n = (x) => Number(x).toLocaleString('en-US'), usd = (x) => `${Number(x).toFixed(3)} USD`, row = (cells) => `<tr>${cells.map((c, i) => `<td${i ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`;
@@ -110,6 +112,8 @@ ${[['Callers with at least one usable answer', 'callers'], ['Active minutes', 'a
 <p><small>Counted: ${esc(doc.counted)}.</small></p>
 <h2 id="offers">What you can buy today</h2>
 <table><thead><tr><th>Offer</th><th>Price</th><th>Takte in it</th></tr></thead><tbody>${doc.offers.map((o) => row([`<b>${esc(o.name)}</b><br><small>${esc(o.benefit)}</small>`, esc(o.price), o.takte ? n(o.takte) : '—'])).join('')}</tbody></table>
-<p>${esc(doc.before_it_charges)}</p>
+<p>${esc(doc.before_it_charges)}</p>${doc.law ? `
+<h2 id="yes">Nobody pays who did not say yes</h2><p>Today: <b>${esc(doc.law.why)}</b>. ${n(doc.law.said_yes)} said yes. Taken from credit bought before: ${usd(doc.law.today.taken_from_credit_usd)} today, ${usd(doc.law.yesterday.taken_from_credit_usd)} yesterday.</p>
+<p>Saying yes and taking it back is one call each, with the key that holds the credit: <code>POST ${TAKT.path} {"join": true}</code> and <code>{"leave": true}</code>. All keys cut from one credit (<a href="/mandate">/mandate</a>) share one free ten, one cap a day and one a month.</p>` : ''}
 <p>For agents: ${esc(doc.your_own).replace(TAKT.header, `<code>${TAKT.header}</code>`)}. The same as data: <a href="${TAKT.data}">${TAKT.data}</a> · <a href="/pricing">all prices</a></p>`);
 }

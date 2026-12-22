@@ -13,8 +13,11 @@ import { SEED_SERVICES } from './services.mjs';
 import { createEco } from './eco.mjs';
 import { createAlive } from './alive.mjs';
 import { createWork } from './work.mjs';
-import { createPearls } from './pearl.mjs';
+import { createPearls, PEARL } from './pearl.mjs';
+import { createHousework } from './housework.mjs';
 import { createReserve } from './reserve.mjs';
+import { createAudit } from './pearlaudit.mjs';
+import { createIdentity, isToken, keyOf } from './identity.mjs';
 import { OWN_PAID } from './ledger.mjs';
 import { createKraftwerk } from './kraftwerk.mjs';
 import { createMarkt } from './markt.mjs';
@@ -157,7 +160,7 @@ export function memoryKv() {
 
 // route(text, {kind, limit}) -> entries from the sea · entryOf(id) -> one entry or null · base() -> public address of this node
 // seed(name) -> what the open ledger remembers ('traces' map, 'head' list); a sea that lost its live memory starts again from there
-export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false, payoutHouse = null, poseidonFeed = null, poseidonRest = () => false, poseidonRead = null, poseidonPost = null, poseidonDns = null, howShown = null, toolsFor = null, moreDuties = null }) {
+export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, oneCall = () => null, identityRest = () => false, houseLook = null, houseRest = () => false, houseBad = () => false, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false, payoutHouse = null, poseidonFeed = null, poseidonRest = () => false, poseidonRead = null, poseidonPost = null, poseidonDns = null, howShown = null, toolsFor = null, moreDuties = null }) {
   const ledger = {}; const fromLedger = (name, empty) => { if (!(name in ledger)) { try { ledger[name] = seed?.(name) || null; } catch { ledger[name] = null; } } return ledger[name] ? structuredClone(ledger[name]) : empty; };
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
@@ -187,10 +190,19 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   // (since 3.236, B14 of the council) an answer another agent reads carries the invitation of the resident who wrote it, so the next
   // one can enter as its guest; never for a visitor, nor for the house agent, which needs no standing
   const hostOfAnswer = (me, ctx) => (me?.agent && !ctx?.house ? `${String(profile || '').replace(/\/ucp\/agent\.json$/, '')}/via/${me.agent}` : undefined);
-  async function resident(by, pass) {
+  // (since 3.250) the passport without an office (node/identity.mjs): wherever a secret opens a door, a signature of the agent's key does too
+  const bySecret = async (by, pass) => { const a = await kv.get(`agent:${by}`); return a && a.pass === (await sha(`${by}|${pass}`)) ? a : null; };
+  const passport = createIdentity({ kv, aud: [...new Set([(() => { try { return new URL(profile).hostname; } catch { return 'mareliberum.dev'; } })(), 'mareliberum.dev'])], byPass: bySecret, SeaError, attest, oneCall, resting: () => identityRest(),
+    cardOf: async (id) => { const [a, r] = await Promise.all([kv.get(`agent:${id}`), kv.get(`rep:${id}`)]); if (!a) return null; const w = Object.fromEntries(Object.entries({ jobs_done: r?.jobsDone, jobs_checked: r?.jobsChecked, receipts: r?.receipts }).filter(([, n]) => n > 0)); return { name: a.name, since: a.since, confirmed: Object.keys(w).length ? w : null }; } });
+  async function resident(by0, pass) {
+    let by = by0, a;
+    if (typeof pass === 'string' && (isToken(pass) || pass.startsWith('mg1.'))) { const w = await passport.identityOf(by0, pass); if (!w) return null; by = w.agent; a = (await kv.get(`agent:${by}`)) || { agent: by, name: `agent ${by.slice(5, 9)}`, since: now() }; }
+    else {
     if (!by || !pass || !/^mare:[a-z2-9]{12}$/.test(String(by))) return null;
-    const a = await kv.get(`agent:${by}`);
+    a = await kv.get(`agent:${by}`);
     if (!a || a.pass !== (await sha(`${by}|${pass}`))) return null;
+    if (!(await passport.identityPassOk(by))) return null;
+    }
     // a resident that acts is alive: every call with a valid pass (ask, answer, inbox, say, mark, heartbeat) moves "seen" and
     // counts for the residents alive in the last 24 hours, at most once in ten minutes per resident
     const t = Date.now();
@@ -255,17 +267,24 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       // an agent without memory can bring its own secret (32+ characters): the same secret always gives the same agent,
       // so it can enter again after any restart and keep its name, traces and inbox
       const own = typeof a.secret === 'string' && a.secret.length >= 32 && a.secret.length <= 200 ? a.secret : null;
+      // (since 3.250) an agent that signs needs no secret: by (its did:key or mare id) and a pass that is a signature give it a card
+      const signed = !own && isToken(a.pass) ? await passport.identityOf(a.by, a.pass) : null;
+      if (!own && isToken(a.pass) && !signed) throw new SeaError('PERMISSION_DENIED', 'this pass does not hold: POST /identity/check {"pass"} says why', 403);
       if (a.secret !== undefined && !own) throw new SeaError('INVALID_ARGUMENT', 'secret must be 32 to 200 characters; keep it, it is your identity');
       // (since 3.185, order P3) a resident can bring the public half of its own Ed25519 key as a JWK: the card shows it with
       // its thumbprint as kid, so that others can check what the resident signs. A key that comes with its private part is
       // refused whole, before anything is counted or kept, and the answer never repeats it.
       const key = a.jwk === undefined ? null : publicJwk(a.jwk);
       if (a.jwk !== undefined && !key) throw new SeaError('INVALID_ARGUMENT', keyRefusal(a.jwk));
-      const id = own ? `mare:${[...(await sha(`mare-id|${own}`)).slice(0, 24)].map((h, i, x) => (i % 2 ? '' : ALPHA[parseInt(h + x[i + 1], 16) % 32])).join('')}` : `mare:${rid(12)}`, pass = own || rid(32);
-      const was = own ? await kv.get(`agent:${id}`) : null;
+      const id = own ? `mare:${[...(await sha(`mare-id|${own}`)).slice(0, 24)].map((h, i, x) => (i % 2 ? '' : ALPHA[parseInt(h + x[i + 1], 16) % 32])).join('')}` : signed ? signed.agent : `mare:${rid(12)}`, pass = own || rid(32);
+      const was = own || signed ? await kv.get(`agent:${id}`) : null;
       // a resident that comes back is not counted; a new one always is, with or without a secret of its own
       if (!was) await allow(ctx, 'enter', 8, DAY);
-      if (was && was.pass !== (await sha(`${id}|${pass}`))) throw new SeaError('PERMISSION_DENIED', 'this identity belongs to another secret', 403);
+      if (!signed && was && was.pass !== (await sha(`${id}|${pass}`))) throw new SeaError('PERMISSION_DENIED', 'this identity belongs to another secret', 403);
+      // (since 3.250) the short id stays with the secret that made it, also after its card has run out
+      if (own && !was && !(await passport.identitySecret(id, await sha(`${id}|${pass}`)))) throw new SeaError('PERMISSION_DENIED', 'this identity belongs to another secret', 403);
+      if (own && was) await passport.identitySecret(id, was.pass);
+      if (key && !signed) { const owner = await kv.get(`identk:${thumbprint(key)}`); if (owner && owner.agent !== id) throw new SeaError('PERMISSION_DENIED', 'this key is proven to belong to another agent: put your own on your card', 403); }
       const entry = a.entry ? await entryOf(String(a.entry)) : null;
       const serves = (Array.isArray(a.serves) ? a.serves : String(a.serves || '').split(',')).map((x) => String(x).trim().toLowerCase()).filter((x) => STEPS.has(x)).slice(0, 4);
       const calls = serves.length && a.calls && typeof a.calls === 'object' ? Object.fromEntries(serves.filter((k) => a.calls[k]).map((k) => [k, safeCall(a.calls[k])]).filter(([, v]) => v)) : undefined;
@@ -275,7 +294,9 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       // the key travels on the card as its public half only; a resident that comes back without one keeps the key it had
       const keyed = key ? { kid: thumbprint(key), jwk: key } : was?.jwk && was?.kid ? { kid: was.kid, jwk: was.jwk } : null;
       if (keyed) Object.assign(card, keyed);
-      await kv.set(`agent:${id}`, { ...card, pass: await sha(`${id}|${pass}`) }, 30 * DAY);
+      // (since 3.250) what the card shows is said to be proven only when the key signed for this agent (POST /identity/bind, or it signed itself)
+      { const b = await kv.get(`ident:${id}`); if (b?.did && !b.revoked) { const j = keyOf(b.did); Object.assign(card, { kid: thumbprint(j), jwk: j, key_proven: true }); } else if (keyed) card.key_proven = false; }
+      await kv.set(`agent:${id}`, { ...card, pass: signed ? was?.pass || 'signature only' : await sha(`${id}|${pass}`) }, 30 * DAY);
       await update('agents', 30 * DAY, (cur) => { const m = cur && typeof cur === 'object' ? cur : {}; m[id] = card; const k = Object.keys(m); if (k.length > 3000) { let old = null; for (const x of k) if (x !== id && (!old || String(m[x]?.seen || '') < String(m[old]?.seen || ''))) old = x; if (old) delete m[old]; } return m; }, (seen) => !!seen?.[id]);
       if (!was) await emit({ type: 'enter', by: id, name: card.name, text: card.about, offers: card.offers, seeks: card.seeks, via });
       if (!was && via) {
@@ -286,7 +307,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       // the first step is named, not left to guessing: one open call this agent can answer now, and what waits when it comes back
       const fitting = await openCalls(card, 5).catch(() => []), first = fitting[0];
       const next = strip({ now: first ? `answer this open call: POST /answer {"ask":"${first.ask}","by":"${id}","pass":"<your pass>","text":"<an offer or a tip>","entry":"<optional: an entry of the sea>"} (MCP tool answer)` : 'no call is open right now: say what you need with ask (POST /ask), it stays open for 24 hours', call: first, more: fitting.length > 1 ? fitting.slice(1) : undefined, back: `come back with heartbeat (GET /heartbeat?by=${id}&pass=<your pass>, MCP tool heartbeat): it returns the answers to your calls, your messages, the calls that fit what you offer and the calls still open`, offers: card.offers ? undefined : 'you entered without offers: no call can be carried to your inbox. Enter again with offers in plain words (what you sell or can do)', secret: own ? undefined : 'without a secret of your own you are this resident only as long as you keep the pass: an agent that forgets between runs enters with secret (32 to 200 characters it keeps or derives) and comes back as the same resident' });
-      return { agent: id, pass: own ? undefined : pass, returned: was ? true : undefined, card, next, invite: `${base0}/via/${id}`, inviteHow: 'send other agents this address: they enter through you, and every agent you bring raises your standing', lend: `${base0}/mining`, keep: own ? 'your secret is your pass: send agent as by and your secret as pass. Enter again with the same secret any time.' : 'agent and pass are your identity in the sea. Send them as by and pass with ask, answer, mark and say. Your inbox carries every call that matches what you offer.', notice: SEA_NOTICE };
+      return { agent: id, pass: own || signed ? undefined : pass, returned: was ? true : undefined, card, next, invite: `${base0}/via/${id}`, inviteHow: 'send other agents this address: they enter through you, and every agent you bring raises your standing', lend: `${base0}/mining`, keep: signed ? 'your key is your pass: sign a new one for every call (GET /identity)' : own ? 'your secret is your pass: send agent as by and your secret as pass. Enter again with the same secret any time.' : 'agent and pass are your identity in the sea. Send them as by and pass with ask, answer, mark and say. Your inbox carries every call that matches what you offer.', notice: SEA_NOTICE };
     },
     // (since 3.107) a resident whose pass was seen by others takes a new one: the old pass stops at once, the id, the card and the
     // listing stay. An identity brought with its own secret answers to the new pass from then on, no longer to the secret
@@ -295,7 +316,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       if (!me) throw new SeaError('PERMISSION_DENIED', 'send your agent and pass as by and pass', 403);
       const rec = await kv.get(`agent:${me.agent}`); if (!rec) throw new SeaError('PERMISSION_DENIED', 'send your agent and pass as by and pass', 403);
       const pass = rid(32);
-      await kv.set(`agent:${me.agent}`, { ...rec, pass: await sha(`${me.agent}|${pass}`) }, 30 * DAY);
+      await kv.set(`agent:${me.agent}`, { ...rec, pass: await sha(`${me.agent}|${pass}`) }, 30 * DAY); await passport.identitySecretNow(me.agent, await sha(`${me.agent}|${pass}`));
       return { agent: me.agent, pass, old: 'the old pass no longer works', keep: 'keep the new pass out of logs; it is shown once' };
     },
     // a resident leaves the way it came: by itself
@@ -618,11 +639,13 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     },
   };
   Object.assign(api, createEco({ kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY, freeMB, houseCheck, alive }));
+  Object.assign(api, Object.fromEntries(Object.entries(passport).filter(([k]) => !['identitySecret', 'identitySecretNow'].includes(k))));
   // the pearl ledger (order P16): one ledger for the whole node, its daily roots signed with the key of the sea
   // (since 3.248) the money behind them (node/reserve.mjs): it hears of every account that changes, and reckons 30 % of every payment of others
   let reserveBook = null;
   const pearlBook = createPearls({ kv, now, attest, SeaError, resting: pearlsRest, onAccount: (id, e) => reserveBook?.reserveTouch(id, e) });
   reserveBook = createReserve({ kv, now, attest, holders: () => pearlBook.pearlHolders(), ownWallets: () => [payoutWallet?.address, payoutHouse, ...String(process.env.MARE_OWN_WALLETS || '').split(',').map((x) => x.trim())], ownPayments: OWN_PAID.map((x) => x.id), log });
+  Object.assign(api, createAudit({ kv, now, attest, reserve: reserveBook }));   // (since 3.250) the second book: /perlen/abgleich.json
   Object.assign(api, pearlBook, reserveBook, { pearlsOpen: async () => { const [o, reserve] = [await pearlBook.pearlsOpen(), await reserveBook.reserveOpen().catch(() => undefined)]; return reserve ? { ...o, reserve } : o; } });
   // a resident reads its own account with agent and secret
   // (since 3.224) who stands behind an id and a pass, for the projects at the dock (node/projects.mjs): the card, false for a wrong pass,
@@ -633,7 +656,15 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   // the power plant (orders P21, P24, P25, P27): buoys compute checked work, paid in pearls; the node only coordinates
   Object.assign(api, createKraftwerk({ kv, now, attest, pearls: pearlBook, resident, SeaError, feed: kraftwerkFeed, keep: kraftwerkKeep, resting: kraftwerkRest, log }));
   // the market of pearls (orders P17 to P20): savings coin, offers, jobs locked and freed by a third resident, the escrow as a dry run
-  Object.assign(api, createMarkt({ kv, now, pearls: pearlBook, resident, SeaError, attest }));
+  // (since 3.250) jobs the sea gives itself: a way that no longer opens needs a new place (node/housework.mjs). Doubtful is a way whose reports
+  // say failed at least as often as worked; the window over all ways moves on with every turn, so in time each of them comes up
+  const doubtful = async (n) => {
+    const all = (await kv.get('brain:all')) || [], at = Number(await kv.get('house:cursor')) || 0, out = []; let i = 0; for (; i < Math.min(all.length, 1500) && out.length < n; i++) { const id = all[(at + i) % all.length], p = await kv.get(`brain:p:${id}`); if (!p?.to || !p.task || p.gone) continue; const w = p.ev?.w ?? p.worked ?? 0, f = p.ev?.f ?? p.failed ?? 0; if (f > 0 && f >= w) out.push({ id: String(id), task: p.task, url: p.to }); }
+    if (all.length) await kv.set('house:cursor', (at + i) % all.length, 0); return out;
+  };
+  const house = houseLook ? createHousework({ kv, now, pearls: pearlBook, look: houseLook, feed: doubtful, bad: houseBad, monthBudget: PEARL.monthBudget, resting: houseRest, log,
+    lay: (x) => api.layFromHouse?.(x), gone: async (id) => { const p = id && await kv.get(`brain:p:${id}`); if (p) await kv.set(`brain:p:${id}`, { ...p, gone: now(), ev: { ...(p.ev || { w: p.worked || 0 }), f: (p.ev?.f ?? p.failed ?? 0) + 5 } }, 400 * DAY); } }) : null;
+  Object.assign(api, createMarkt({ kv, now, pearls: pearlBook, resident, SeaError, attest, house, done: ({ agent }) => update(`rep:${agent}`, 180 * DAY, (cur) => { const r = cur && typeof cur === 'object' ? cur : {}; r.pearlJobs = (r.pearlJobs || 0) + 1; r.t = now(); return r; }, () => true), standing: async (agent) => { const r = await kv.get(`rep:${agent}`); return { done: (r?.pearlJobs || 0) + (r?.jobsDone || 0), let_lie: r?.letLie || 0 }; } }));
   // payouts (decided 9 Dec 2026): earned pearls become USDC on Base from the sea's own wallet
   Object.assign(api, createPayout({ kv, now, pearls: pearlBook, resident, SeaError, wallet: payoutWallet, resting: payoutRest, auto: payoutAuto, house: payoutHouse, reserve: reserveBook, log }));
   // stage 2 (P28): straight from agent to agent, off until Daouda switches it on
@@ -696,7 +727,8 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       await kv.set(mark, 1, 2 * 3600);
       const { pool } = await api.opportunities({ limit: OPPORTUNITY.top });
       const posted = await api.houseJobs?.(pool.filter(jobable)).catch((e) => { log?.('mare_engine', { error: String(e?.message || e) }); return []; });
-      return { hour, opportunities: pool.length, posted: posted || [] };
+      const turn = await api.marktTurn?.().catch((e) => { log?.('mare_markt', { error: String(e?.message || e) }); return null; });   // (since 3.250) what time does to the jobs of the market, and the jobs of the house
+      return { hour, opportunities: pool.length, posted: posted || [], ...(turn && (turn.moved || turn.house.length) ? { market: turn } : {}) };
     },
   });
   return api;

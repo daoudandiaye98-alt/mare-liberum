@@ -215,6 +215,12 @@ export function createFair({ kv, now = () => new Date().toISOString(), base: bas
       if (pend.size > 20_000) { const first = pend.keys().next().value; pend.delete(first); }
       return r;
     },
+    // (since 3.250) a share a customer said yes to after a comparison in two halves (node/halves.mjs): one receipt with the agreed sum, paid at the same door
+    // and as little payable twice as any other. It stands in no sum of the modelled savings
+    agreed({ fee, saved, ref }) {
+      const at = now(), zero = { low: 0, mid: 0, high: 0 }, r = { id: newId(at), at, door: '/halves', rule: 'halves-1', agreed: { ref }, tokens: { lower: 0, upper: 0, modelled: 0, conservative: 0, byPaths: 0 }, counted: { answers: 0, againstText: 0, reuses: {} }, modelled: null, valueMicro: { low: saved, mid: saved, high: saved }, shareMicro: { ...zero, low: fee, mid: fee, high: fee }, keepMicro: saved - fee, keepShare: r2((saved - fee) / saved) };
+      pend.set(r.id, r); return r;
+    },
     async get(id) {
       if (!ID.test(String(id || ''))) return null;
       return pend.get(id) || (await kv.get(`fair:d:${dayOfId(id)}`))?.[id] || null;
@@ -382,6 +388,7 @@ export const fairStable = (html) => String(html ?? '').replace(/<div data-fair-l
 const statusOf = (r, paid) => { const p = paid?.get?.(r.id); if (p) return p.status === 'settled' ? 'retired: paid and settled on chain, never asked again' : `retired: paid (${p.status}), never asked again`; return r.shareMicro.mid > 0 ? 'asked (voluntary)' : 'nothing asked: no saving on the bases a share is asked on'; };
 export function receiptJson(base, r, paid) {
   const p = paid?.get?.(r.id);
+  if (r.agreed) return { id: r.id, at: r.at, door: r.door, what: 'a share a customer said yes to, after a comparison in two halves', comparison: r.agreed.ref, method: `${base}/halves`, saved_at_least_usd: usd6(r.valueMicro.mid), fair_share_usd: { mid: usd6(r.shareMicro.mid), voluntary: true }, you_keep: { usd: usd6(r.keepMicro), share_of_saving: r.keepShare }, tokens: r.tokens, drops: 0, status: statusOf(r, paid), paid: p ? { status: p.status, payment: p.sale, at: p.at } : undefined, pay: !p ? { post: `${base}/fair/pay?r=${r.id}`, minimum_usd: usd6(FAIR.minMicro) } : undefined, holds: 'no address, no name and no bill' };
   return { id: r.id, at: r.at, door: r.door, rule: { version: r.rule, sentence: FAIR.rule, page: `${base}/fair` },
     tokens: { lower: r.tokens.lower, modelled: r.tokens.modelled, upper: r.tokens.upper, conservative: r.tokens.conservative, unit: 'input tokens the agent did not have to read' },
     bases: Object.fromEntries(BASES.map((b) => [b.id, { rate: b.rate, how: b.how, what: b.what }])),
@@ -395,6 +402,7 @@ export function receiptJson(base, r, paid) {
 }
 export function receiptPage(base, r, paid) {
   const j = receiptJson(base, r, paid);
+  if (r.agreed) return page(base, `/fair/r/${r.id}`, `Receipt ${r.id} — an agreed share | Mare Liberum`, 'A share a customer said yes to after a comparison in two halves.', `<h1>An agreed share</h1><p class="pulse"><b>${money(r.shareMicro.mid)}</b> of at least ${money(r.valueMicro.mid)} saved · ${esc(j.status)}</p><p>The customer compared two halves of the own agents, counted with the own bill and said yes to this share. You keep ${money(r.keepMicro)}.</p>${j.pay ? `<pre>curl -si -X POST '${esc(j.pay.post)}'</pre>` : ''}<p><a href="/halves">How the comparison works</a> · <a href="/fair/r/${esc(r.id)}.json">as data</a></p>`, undefined, '/og.png', { robots: 'noindex, follow' });
   const rows = [['lower: measured against plain text', j.tokens.lower, '20 %'], ['modelled: a solved part reused, calibrated on the bench', j.tokens.modelled, '10 %'], ['upper: measured against raw HTML (shown, no share asked on it)', j.tokens.upper, '0 %']];
   return page(base, `/fair/r/${r.id}`, `Receipt ${r.id} — what the sea saved one answer | Mare Liberum`, `One receipt of the open sea: ${n(j.tokens.conservative)} tokens saved on the conservative basis, a fair share of ${j.fair_share_usd.mid} USD, voluntary.`,
     `<h1>Receipt of one answer</h1><p class="pulse"><b>${n(j.tokens.conservative)}</b> tokens saved on the conservative basis · fair share <b>${money(r.shareMicro.mid)}</b>, voluntary · ${esc(j.status)}</p><p><small>Every dollar figure here: ${esc(FAIR.usdNote)}.</small></p>

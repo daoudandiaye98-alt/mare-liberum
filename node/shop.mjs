@@ -332,6 +332,7 @@ export const CODES = Object.freeze({
   bad_target: 'target is a domain or an address of at most 200 characters, without spaces.',
   bad_billing: 'billing is an object {"name","address"} of at most 200 characters each.',
   key_required: 'This needs your key: Authorization: Bearer <mls_ key> (or x-sea-session, or "key" in the body). One call gives one: GET /api/keys/new.',
+  small_key: 'This key has a limit and was cut from another one (/mandate): it spends credit, it does not buy. Buy with the key that holds the credit. Nothing was charged.',
   key_unknown: 'This key is not known here (never given, or its days are over). A new one: GET /api/keys/new.',
   key_bad: 'The key could not be read: it is mls_ and 32 characters, as GET /api/keys/new gives it.',
   invoice_limit: 'This key holds the open invoices it may hold. Pay one ({"order_id":"…","method":"x402"}) and buy on.',

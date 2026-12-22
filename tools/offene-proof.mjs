@@ -131,7 +131,7 @@ if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
     ['a path of one word fires again', 'node/brain.mjs', 'if (!n || (pt.length === 1 && t.length >= 3)) return false;', 'if (!n) return false;'],
-    ['places for adults fire', 'node/brain.mjs', '&& (adultTask || !ADULT.test(', '&& (true || !ADULT.test('],
+    ['places for adults fire', 'node/brain.mjs', 'decent = (p) => adultTask || !ADULT.test(', 'decent = (p) => true || !ADULT.test('],
     ['own calls counted', 'node/core.mjs', "if (who.kind !== 'self') behind(cfg, notePrice(hKv(db, cfg), 'wall'));", "behind(cfg, notePrice(hKv(db, cfg), 'wall'));"],
     ['the payer thanked for its own path', 'node/core.mjs', '.filter((k) => k && k !== payer?.id);', '.filter((k) => k);'],
     ['ranked by the chance alone', 'node/media.mjs', 'accept_per_usd: v.cost_per_accept_usd > 0 ? r3(1 / v.cost_per_accept_usd) : null', 'accept_per_usd: v.p_accept'],

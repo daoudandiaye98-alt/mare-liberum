@@ -39,7 +39,8 @@ const call = async (path, { method = 'GET', body, headers = {}, ledger, pay = PA
   return { status: r.status, j, h: r.headers };
 };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64');
-const auth = (to = HOUSE_WALLET, value = '10000') => ({ from: '0x2222222222222222222222222222222222222222', to, value, validAfter: '0', validBefore: String(Math.floor(Date.now() / 1000) + 300), nonce: '0x' + '33'.repeat(32) });
+// (since 3.250) every payment has a number of its own, as a wallet makes them: the route takes one payment once
+let nonces = 0; const auth = (to = HOUSE_WALLET, value = '10000') => ({ from: '0x2222222222222222222222222222222222222222', to, value, validAfter: '0', validBefore: String(Math.floor(Date.now() / 1000) + 300), nonce: `0x${(++nonces).toString(16).padStart(64, '3')}` });
 const v1 = (a = auth()) => b64({ x402Version: 1, scheme: 'exact', network: 'base', payload: { signature: '0x' + '11'.repeat(65), authorization: a } });
 const v2 = (a = auth()) => b64({ x402Version: 2, accepted: { scheme: 'exact', network: 'eip155:8453', amount: '10000', asset: USDC_BASE, payTo: HOUSE_WALLET, maxTimeoutSeconds: 300, extra: { name: 'USD Coin', version: '2' } }, payload: { signature: '0x' + '11'.repeat(65), authorization: a } });
 const TX = '0x' + 'ab'.repeat(32);
