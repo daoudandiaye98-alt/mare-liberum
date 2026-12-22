@@ -66,6 +66,9 @@ import { lexiconPhrases, LANG_NAMES } from './lexicon.mjs';
 import { MCP_TOPICS, SEO_PATHS, mcpHubPage, mcpTopicPage, kindHubPage, mcpServerPage, markdownPage, businessPage, agencyPage, teamsPage, lawPage, crawlersPage, deCheckPage, deHomePage, checkExtra, ORG, APP } from './seo.mjs';
 import { siteMarkdown, leftOut } from './atlas.mjs';
 import { dress, SKIN_FILES, SKIN_V } from './skin.mjs';
+import { quietDoc, quietEntry } from './untrusted.mjs';
+import { IDENTITY, identityAnswer } from './identity.mjs';
+import { PLEDGE, createPledge, pledgeAnswer, pledged, readSource } from './pledge.mjs';
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
 import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
 import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf } from './pay.mjs';
@@ -837,7 +840,7 @@ function seaNew(db, cfg, base) {
     // (since 3.138) the check of a job of the house: the sea searches the words itself (houseCheckOf)
     houseCheck: houseCheckOf(db, base),
     // (since 3.164) the key that signs the daily roots of the pearl ledger (node/pearl.mjs)
-    attest: attestOf(),
+    attest: attestOf(), oneCall: () => taktAsk.getStore(), identityRest: () => immune.atRest('identity'),
     // Seerecht S18: "pearls" among the doors at rest of immune:policy stops the ledger within 30 seconds; balances stay
     pearlsRest: () => immune.atRest('pearls'),
     // (since 3.166) the power plant: the next entries of the open index for the sea's own embeddings (name and description,
@@ -906,7 +909,7 @@ export async function search(db, body, base, { byDomain = false } = {}) {
     results = [...first, ...ranked.filter((x) => !ahead.has(x.e.identifier)).map((x) => ({ ...x.e, score: Math.round((x.s / top) * 100) }))].slice(0, pageSize);
     res.federation = { mode: 'auto', asked: REFERRALS.map((r, i) => ({ registry: r.url, results: others[i].length })) };
   }
-  res.results = results.map(withKept);
+  res.results = results.map(withKept).map(quietEntry);   // (since 3.250) what a stranger wrote into its card commands nobody (node/untrusted.mjs)
   if (body?.federation !== 'none') res.referrals = REFERRALS;
   return res;
 }
@@ -933,7 +936,7 @@ export async function readDomain(input, opt = {}) {
   const u = await safeUrl(/^https?:\/\//i.test(raw) ? raw.replace(/^http:/i, 'https:') : `https://${raw}`);
   const host = u.hostname.toLowerCase(), root = `https://${host}`, rows = [], found = [];
   const paths = ['/.well-known/ard.json', '/.well-known/ai-catalog.json', '/.well-known/agent-card.json', '/.well-known/agent.json', '/.well-known/mcp/server-card.json', '/.well-known/x402'];
-  const docs = await Promise.all(paths.map((p) => fetchJson(root + p).catch(() => null)));
+  const docs = await Promise.all(paths.map((p) => fetchJson(root + p).then(quietDoc).catch(() => null)));
   let paid = [], listed = 0;
   paths.forEach((p, i) => {
     const j = docs[i];
@@ -1289,7 +1292,7 @@ async function entryChecked(e) {
   const v = await verifyOf(e).catch(() => null); return v ? { ...e, verified: v } : e;
 }
 const withKept = (e) => { const r = reachOf(e), v = r.how === 'remote' || r.how === 'x402' ? keptVerdict(r.url) : null; return v ? { ...e, verified: { ...v, kept: true } } : e; };
-async function entryWithTraces(db, id) { const e = await db('mare_get', { id: String(id || '') }); if (!e) return null; const t = db.flow ? await db.flow.tracesOf(e.identifier).catch(() => null) : null; return t ? { ...e, trace: t.standing, traces: t.traces } : e; }
+async function entryWithTraces(db, id) { const e = quietEntry(await db('mare_get', { id: String(id || '') })); if (!e) return null; const t = db.flow ? await db.flow.tracesOf(e.identifier).catch(() => null) : null; return t ? { ...e, trace: t.standing, traces: t.traces } : e; }
 // own: the call came from the sea itself (its sessions, proofs and buoy): answered like any other, counted nowhere and
 // strengthening no path, as over HTTP (ctx.own in handleOne). uncounted: a crawler called the tool (the census kinds that
 // are read-only over HTTP): answered exactly as an agent is, but it counts as no reuse, saving, ask, walk, read or site
@@ -3114,6 +3117,8 @@ export async function handle(req, db, cfg = {}) {
   const watched = WATCHED.test(url.pathname), copy = watched && req.method === 'POST' ? req.clone() : null;
   // (since 3.248) the request tells the count of the Takte whether its caller may count (the inner handler knows); a call the sea makes inside
   // another one (a name passed on to its door) is part of that one
+  // (since 3.250) a request signed after RFC 9421 by the key of an agent (node/identity.mjs): by and pass are put in for this one call
+  if ((req.headers.get('signature-input') || '').includes(IDENTITY.tag)) { const sg = await signedCall(req, db, cfg); if (sg instanceof Response) return sg; if (sg) { req = sg; url = new URL(req.url); } }
   const inner = taktAsk.getStore(), tk = { ok: false };
   let res = await taktAsk.run(tk, () => handleToon(req, db, cfg));
   // (since 3.248) somebody else paid for this call (node/freeline.mjs): one short header says who
@@ -3144,6 +3149,7 @@ export async function handle(req, db, cfg = {}) {
   if (tk.ok) { try { out = await withLater(out, req, url, db, cfg, tk); } catch (e) { console.error('mare_later', e?.message); } }
   const short = leanOf(out, url, req.method); // (since 3.248) a short answer under a short head (node/leanhead.mjs), without the next call
   if (short) out = short; else { try { out = await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); } }
+  if (String(out.headers.get('content-type') || '').startsWith(PLEDGE.type)) { try { out = await pledged(out, pledgeOf(db, cfg, String(cfg.base || url.origin).replace(/\/+$/, ''))); } catch (e) { console.error('mare_pledge', e?.message); } }   // (since 3.250) node/pledge.mjs
   if (inner) return out;
   try { const t = await withTakt(out, req, url, db, cfg, tk.ok); return short ? asLean(t) : t; } catch (e) { console.error('mare_takt', e?.message); return out; }
 }
@@ -3493,6 +3499,17 @@ async function handleMd(req, db, cfg = {}) {
 // (since 3.243) the paths a request for the open web search can come to; which of them it is, its shape decides (node/webdoor.mjs webAsk)
 const WEB_PATH = /^\/(?:search(?:\/engines(?:\.json)?)?|searx(?:\/search)?|v[12]\/search|res\/v1\/(?:web|news)\/search|s(?:\/.*)?|extract|config|autocompleter|mcp\/search(?:\/server-card\.json)?)?$/;
 const MCP_DOOR = (p) => p === '/mcp' || p === '/mcp/app' || p === '/mcp/lean' || p === GATEWAY.door || p === SONAR.door || p === WEB.mcp || MCP_ALIASES.has(p) || SSE_OPEN.has(p) || SSE_POST.has(p) || /^\/(harbour|h\/[^/]+)\/mcp$/.test(p);
+// (since 3.250) the pledge on verified answers: what is wrong comes back as free calls (node/pledge.mjs)
+const pledgeOf = (db, cfg, base) => (db.pledge ||= createPledge({ kv: cfg.kv || db.kv || memoryKv(), base, attest: cfg.attest || attestOf(), read: cfg.pledgeRead || readSource, thank: (id, o) => sessionsOf(db, cfg).thank(id, o), resting: () => immune.atRest('pledge') }));
+async function signedCall(req, db, cfg) {
+  const at = new URL(req.url), base = String(cfg.base || at.origin).replace(/\/+$/, ''), write = !['GET', 'HEAD'].includes(req.method), raw = write ? Buffer.from(await req.arrayBuffer()) : null, s = await seaOf(db, cfg, base).identityOfRequest({ method: req.method, url: `${base}${at.pathname}${at.search}`, headers: req.headers, body: raw }); if (!s) return write ? new Request(req.url, { method: req.method, headers: req.headers, body: raw }) : null;
+  if (s.refuse) return json({ error: { code: 'UNAUTHENTICATED', message: `this signature does not hold: ${s.refuse}. Nothing was done.` }, how: `${base}/identity` }, 401, { ...CORS, 'cache-control': 'no-store' });
+  const headers = new Headers(req.headers); for (const h of ['signature', 'signature-input', 'content-digest', 'content-length']) headers.delete(h); if (!headers.has('authorization')) headers.set('authorization', `Bearer ${s.agent}:${s.pass}`); const who = { by: s.agent, pass: s.pass };
+  let j = null; try { j = raw?.length ? JSON.parse(raw.toString('utf8')) : null; } catch { /* not JSON: the header alone says who */ }
+  if (!write || !raw.length) { at.searchParams.set('by', s.agent); at.searchParams.set('pass', s.pass); return new Request(at, { method: req.method, headers, ...(write ? { body: '' } : {}) }); }
+  const into = (m) => (m?.jsonrpc && m.method === 'tools/call' ? { ...m, params: { ...m.params, arguments: { ...(m.params?.arguments || {}), ...who } } } : m?.jsonrpc && Array.isArray(m.params?.message?.parts) ? { ...m, params: { ...m.params, message: { ...m.params.message, parts: m.params.message.parts.map((p) => (p?.data && typeof p.data === 'object' ? { ...p, data: { ...p.data, ...who } } : p)) } } } : m?.jsonrpc ? m : { ...m, ...who });
+  return new Request(req.url, { method: req.method, headers, body: j && typeof j === 'object' ? JSON.stringify(Array.isArray(j) ? j.map(into) : into(j)) : raw });
+}
 async function handleOne(req, db, cfg = {}) {
   const url = new URL(req.url);
   let path = cfg.path || url.pathname.replace(/^\/functions\/v1/, '').replace(/^\/mare(?=\/|$)/, '') || '/';
@@ -4220,7 +4237,11 @@ async function handleOne(req, db, cfg = {}) {
       // nothing is taken for a move that cannot be made
       if (!q) return json({ error: { code: 'INVALID_ARGUMENT', message: 'say the task: POST /route?q=<your task>. Nothing was charged.' } }, 400, paidHdr);
       if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' });
+      // (since 3.250) a payment buys once here too, as at every other paid door: until 3.249 the same signed payment sent again before its
+      // transfer had landed bought again, for any other task (tools/attack-proof.mjs)
+      const once = creditBook(db, cfg), claim = await once.claim(pay); if (claim.used) return paymentRequired(t, { base, error: 'this payment was used before: a payment pays once', cors: CORS });
       const r = await takePayment({ cfg: payCfg, t, pay, q, ledger, work: () => product(q), callerHash: caller(), waitUntil: cfg.waitUntil, base, empty: (x) => !(x?.count > 0) });
+      if (r.refuse || r.nothing) await once.release(claim);
       if (r.refuse) return paymentRequired(t, { base, error: r.refuse, cors: CORS });
       if (r.nothing) return json({ error: { code: 'UNAVAILABLE', message: 'the sea knows no path for this task yet. Nothing was spent: the pearls are back.' }, ...r.answer }, 422, paidHdr);
       if (r.sale?.status === 'settled' || r.sale?.status === 'pending') cashIn(db, cfg, r, 'route', t.cents * 10_000);
@@ -4284,8 +4305,10 @@ async function handleOne(req, db, cfg = {}) {
       if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...sx, 'retry-after': '300' });
       // (since 3.83) a callback given with the topup is kept (called once, at the first payment of the key)
       if (a.callback_url != null) { const cbk = await store.setCallback(sv.h, a.callback_url); if (!cbk.ok) return json({ error: { code: 'INVALID_ARGUMENT', message: `${cbk.bad}. Nothing was charged.` } }, 422, sx); }
+      const once = creditBook(db, cfg), claim = await once.claim(pay); if (claim.used) return paymentRequired(t, { base, error: 'this payment was used before: a payment pays once', cors: CORS });   // (since 3.250)
       const before = await tillSums();
       const r = await takePayment({ cfg: payCfg, t, pay, q: `topup of session ${d.id}`, ledger, label: 'topup', work: (sale) => store.topup(sv.h, { sale: sale.id, status: sale.status }), callerHash: caller(), waitUntil: cfg.waitUntil, base, empty: (f) => !f?.ok });
+      if (r.refuse || r.nothing) await once.release(claim);
       if (r.refuse) return paymentRequired(t, { base, error: r.refuse, cors: CORS });
       if (r.nothing) return json({ error: { code: 'UNAVAILABLE', message: 'the key could not be filled up. Nothing was spent: the pearls are back.' } }, 422, sx);
       tallyDrop();
@@ -4575,6 +4598,9 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/perlen/reserve.json' || path === '/pearls/reserve.json') { const r = await sea.reserveOpen(); return r ? json(r, 200, { 'cache-control': 'public, max-age=30' }) : json({ error: { code: 'UNAVAILABLE', message: 'this node reckons no reserve (MARE_RESERVE=off)' } }, 404); }
     if (path === '/perlen.json' || path === '/pearls.json') return json(await sea.pearlsOpen(), 200, { 'cache-control': 'public, max-age=30' });
     if ((path === '/perlen' || path === '/pearls') && req.method === 'GET') return new Response(pearlPage(base, await sea.pearlsOpen()), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...CORS } });
+    { const ia = await identityAnswer(path, { sea, base, method: req.method, body: args }); if (ia) return ia; }   // (since 3.250) node/identity.mjs
+    { const pl = await pledgeAnswer(path, { pledge: pledgeOf(db, cfg, base), method: req.method, body: args, ctx: { net: netKey(ip), own: !!ctx.own, keyId: await (async () => { const v = path === PLEDGE.claim ? sessionOf(req.headers) : null; return v && !v.bad ? v.id : null; })() } }); if (pl) return pl; }
+    if (path === '/perlen/abgleich.json' || path === '/pearls/audit.json') return json(await sea.pearlAudit(), 200, { 'cache-control': 'public, max-age=60' });   // (since 3.250) node/pearlaudit.mjs
     if (path === '/perlen/roots.json') return json(await sea.pearlRoots((await args()).limit), 200, { 'cache-control': 'public, max-age=300' });
     if (path === '/perlen/kurs.json' || path === '/pearls/rate.json') return json(sea.pearlRate(), 200, cached);
     // (since 3.168) payouts: earned pearls as USDC on Base (node/payout.mjs)
