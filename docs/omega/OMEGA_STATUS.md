@@ -2,7 +2,7 @@
 
 Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen“ heißt: Eine Prüfung im Repository hält es fest und wird bei jeder Änderung wieder gefragt. Es heißt nicht: von Fremden benutzt oder bezahlt.
 
-**142 Anforderungen:** 104 bewiesen, 15 teilweise, 7 da, unbewiesen, 10 fehlt, 6 braucht andere.
+**142 Anforderungen:** 105 bewiesen, 15 teilweise, 6 da, unbewiesen, 10 fehlt, 6 braucht andere.
 
 | Organ | Stand |
 |---|---|
@@ -30,7 +30,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | 22 Takt | 2 bewiesen, 1 teilweise |
 | 23 Fair Share | 3 bewiesen, 1 braucht andere |
 | 24 Geprüfter Markt | 3 bewiesen, 1 teilweise, 1 braucht andere |
-| 25 Deal Check | 2 bewiesen, 2 teilweise, 1 da, unbewiesen |
+| 25 Deal Check | 3 bewiesen, 2 teilweise |
 | 26 Guard und Immunsystem | 4 bewiesen, 1 teilweise, 1 braucht andere |
 | 27 Beweise und Transparenz | 4 bewiesen, 1 braucht andere |
 
@@ -287,7 +287,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | mindestens 99 % richtige Produktzuordnung | teilweise | `node/itemcode.mjs`, `tools/matching-bench.mjs`, `artifacts/omega/wirtschaft-matching/report.json` | Ziel verfehlt | Genauigkeit 80,9 -> 90,2 % (86,5-93,0), Trefferquote 25,8 -> 47,0 % auf der zurückgehaltenen Hälfte (2.294 Paare) |
 | nachvollziehbare Gesamtkosten | bewiesen | `node/totalcost.mjs`, `/deal?…&country=DE&total=1`, `proof:goods` | Einfuhrabgaben nicht in der Summe; wie viele echte Seiten ihren Versand nennen, ist nicht gemessen | 20.000 Summen auf den Cent |
 | Währung, Varianten, Versand, Duplikate | bewiesen | `proof:goods`, `proof:deal`, `proof:sameitem` |  |  |
-| Provision offen und ohne Einfluss auf die Reihenfolge | da, unbewiesen | `node/commission.mjs` | nicht neu geprüft |  |
+| Provision offen und ohne Einfluss auf die Reihenfolge | bewiesen | `node/commission.mjs`, `node/elsewhere.mjs`, `proof:commission`, `proof:elsewhere` |  | mit und ohne Provision dieselben Angebote in derselben Reihenfolge, dieselbe Wahl, dieselben Punkte; jeder Verweis mit Provision ist gekennzeichnet; in der Reihe vom 22.12. (3.250.0) gehalten |
 | Preis und Bestand direkt vor dem Kauf nochmals prüfen | teilweise | `node/deal.mjs` | jede Prüfung liest frisch; ein fester Schritt vor dem Bezahlen gehört ins Kontor |  |
 
 ## 26 · Guard und Immunsystem

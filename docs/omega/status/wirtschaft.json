@@ -384,12 +384,15 @@
   "id": "OMEGA-25",
   "organ": "Deal Check",
   "requirement": "Provision offen und ohne Einfluss auf die Reihenfolge",
-  "state": "present_unproven",
+  "state": "already_proven",
   "evidence": [
-   "node/commission.mjs"
+   "node/commission.mjs",
+   "node/elsewhere.mjs",
+   "proof:commission",
+   "proof:elsewhere"
   ],
-  "gap": "nicht neu geprüft",
-  "measured": null
+  "gap": "",
+  "measured": "mit und ohne Provision dieselben Angebote in derselben Reihenfolge, dieselbe Wahl, dieselben Punkte; jeder Verweis mit Provision ist gekennzeichnet; in der Reihe vom 22.12. (3.250.0) gehalten"
  },
  {
   "id": "OMEGA-25",
