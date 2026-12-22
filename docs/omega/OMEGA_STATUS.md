@@ -2,7 +2,7 @@
 
 Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen“ heißt: Eine Prüfung im Repository hält es fest und wird bei jeder Änderung wieder gefragt. Es heißt nicht: von Fremden benutzt oder bezahlt.
 
-**142 Anforderungen:** 102 bewiesen, 15 teilweise, 7 da, unbewiesen, 12 fehlt, 6 braucht andere.
+**142 Anforderungen:** 103 bewiesen, 15 teilweise, 7 da, unbewiesen, 11 fehlt, 6 braucht andere.
 
 | Organ | Stand |
 |---|---|
@@ -21,7 +21,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | 13 Lean MCP | 4 bewiesen, 1 da, unbewiesen |
 | 14 Delta | 5 bewiesen |
 | 15 Kapseln | 4 bewiesen, 1 fehlt |
-| 16 Stay, Wake, Pull | 3 bewiesen, 2 fehlt |
+| 16 Stay, Wake, Pull | 4 bewiesen, 1 fehlt |
 | 17 Kraftwerk | 5 bewiesen, 2 fehlt |
 | 18 Identität | 5 bewiesen, 2 teilweise |
 | 19 Aufträge | 4 bewiesen, 1 fehlt, 1 braucht andere |
@@ -195,7 +195,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | No find lost, none twice after its confirmation, a lost answer comes again | bewiesen | `node/wake.mjs`, `proof:wake (a thousand random steps)` |  |  |
 | Callback: proven owner, signature, public hosts only, silent after five failures | bewiesen | `node/wake.mjs:20`, `proof:wake` |  |  |
 | Happens without an extra step | fehlt |  | left to the coordinator (the answer handed in later); node/later.mjs already exists since 3.248 and holds the line about /stay |  |
-| 99.9 % delivery in the window, p95 event to wake | fehlt |  | not measured; /stay had no task of a stranger |  |
+| 99.9 % delivery in the window, p95 event to wake | bewiesen | `tools/wake-bench.mjs`, `artifacts/omega/wake-2026-12-22/report.json`, `proof:waketime` | a staged clock and web, state in memory; the disk is proven in proof:disk; no task of a stranger yet | 11,632 of 11,632 changes in the window (Wilson 99.97 to 100 %), 43 restarts, 6,213 failed looks; event to ready p95: 29 min at 30 min, 58 at 1 h, 171 at 3 h, 341 at 6 h; 95.8 % fewer model calls than looking oneself |
 
 ## 17 · Kraftwerk
 

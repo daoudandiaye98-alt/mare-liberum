@@ -433,9 +433,13 @@
   "id": "OMEGA-16",
   "organ": "Stay, Wake, Pull",
   "requirement": "99.9 % delivery in the window, p95 event to wake",
-  "state": "missing",
-  "evidence": [],
-  "gap": "not measured; /stay had no task of a stranger",
-  "measured": null
+  "state": "already_proven",
+  "evidence": [
+   "tools/wake-bench.mjs",
+   "artifacts/omega/wake-2026-12-22/report.json",
+   "proof:waketime"
+  ],
+  "gap": "a staged clock and web, state in memory; the disk is proven in proof:disk; no task of a stranger yet",
+  "measured": "11,632 of 11,632 changes in the window (Wilson 99.97 to 100 %), 43 restarts, 6,213 failed looks; event to ready p95: 29 min at 30 min, 58 at 1 h, 171 at 3 h, 341 at 6 h; 95.8 % fewer model calls than looking oneself"
  }
 ]
