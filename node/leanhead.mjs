@@ -2,7 +2,7 @@
 // Who asked on 19 December 2026 whether anything is new got eight bytes, NO_REPLY, under 3,856 bytes of header lines: the list of every
 // door of the sea, the next purchase and the cheapest one, and what a browser may send in a request it was not going to make. The short form
 // of /brain came with 4,227. An agent on a schedule pays for that every time. So an answer an agent asked for in short (fmt=line or
-// fmt=compact at the doors of a resident and of the brain), and every "not modified", carries what the answer itself needs and nothing else:
+// fmt=compact, since 3.250 fmt=beside, at the doors of a resident and of the brain), and every "not modified", carries what the answer itself needs and nothing else:
 //   stays   its type, how long it holds, its tag, when to come back, its own numbers (x-pull-…, x-sea-…), that every page may read it,
 //           and the names of those numbers for an agent inside a browser
 //   goes    the Link list (it stands on every other answer, and /llms.txt is named in the skills), x-mare-next and its like, and the lines
@@ -19,7 +19,7 @@ export const asLean = (res) => { lean.add(res); return res; }; // the same short
 // own (a need the question opened), which no other line carries
 export function leanOf(res, url, method = 'GET') {
   if (method === 'OPTIONS') return null;
-  const type = res.headers.get('content-type') || '', short = LEAN.status.has(res.status) && LEAN.doors.test(url.pathname) && /^(?:line|compact)$/.test(url.searchParams.get('fmt') || '') && !/^text\/html/i.test(type);
+  const type = res.headers.get('content-type') || '', short = LEAN.status.has(res.status) && LEAN.doors.test(url.pathname) && /^(?:line|compact|beside)$/.test(url.searchParams.get('fmt') || '') && !/^text\/html/i.test(type);
   if ((!short && res.status !== 304) || /^\/mcp(?:\/|$)/.test(url.pathname) || res.headers.has('x-mare-next-own')) return null;
   const h = new Headers(res.headers); for (const k of GOES) h.delete(k);
   const own = [...h.keys()].filter((k) => /^x-(?!robots-tag$|content-type-options$)/.test(k) || k === 'retry-after'); if (own.length) h.set('access-control-expose-headers', own.join(',')); else h.delete('access-control-expose-headers');

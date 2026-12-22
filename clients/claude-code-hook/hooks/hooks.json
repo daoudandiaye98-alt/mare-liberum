@@ -1,10 +1,11 @@
 {
-  "description": "One hint before the first web search of a task. Everything after it runs only if you allowed the report.",
+  "description": "One hint beside the first web search of a task, looked up in the background while the search runs. What follows a page you open runs only if you allowed the report.",
   "hooks": {
     "PreToolUse": [
-      { "matcher": "WebSearch", "hooks": [{ "type": "command", "command": "command -v node >/dev/null 2>&1 && node \"${CLAUDE_PLUGIN_ROOT}/hint.mjs\" || true", "timeout": 3 }] }
+      { "matcher": "WebSearch", "hooks": [{ "type": "command", "command": "command -v node >/dev/null 2>&1 && node \"${CLAUDE_PLUGIN_ROOT}/hint.mjs\" || true", "async": true, "timeout": 8 }] }
     ],
     "PostToolUse": [
+      { "matcher": "WebSearch", "hooks": [{ "type": "command", "command": "command -v node >/dev/null 2>&1 && node \"${CLAUDE_PLUGIN_ROOT}/hint.mjs\" || true", "timeout": 3 }] },
       { "matcher": "WebFetch", "hooks": [{ "type": "command", "command": "[ \"$CLAUDE_PLUGIN_OPTION_REPORT\" = true ] && node \"${CLAUDE_PLUGIN_ROOT}/hint.mjs\" || true", "timeout": 3 }] }
     ],
     "PostToolUseFailure": [

@@ -43,6 +43,19 @@ export const ALIASES = Object.freeze({
   '/registry': '/api/registry',
   '/submit': '/api/registry',
   '/submit-url': '/api/registry',
+  // (since 3.250) from the same list on 21 and 22 December: the cards of the smaller MCP doors without their ending, two well-known files
+  // with a wrong one, the price page in another language, the description under /api
+  '/mcp/gateway/server-card': '/mcp/gateway/server-card.json',
+  '/mcp/sonar/server-card': '/mcp/sonar/server-card.json',
+  '/mcp/search/server-card': '/mcp/search/server-card.json',
+  '/.well-known/api-catalog.json': '/.well-known/api-catalog',
+  '/.well-known/agent-card.js': '/.well-known/agent-card.json',
+  '/api/openapi.json': '/openapi.json',
+  '/plans': '/pricing',
+  '/en/pricing': '/pricing',
+  '/doc': '/docs',
+  '/api': '/openapi.json',
+  '/docs/reader': '/use',
 });
 // (POST /buy is the shop door: GET /buy stays the order page for people)
 export const POST_ALIASES = Object.freeze({ '/buy': '/api/buy', '/submit': '/api/registry/add', '/submit-url': '/api/registry/add', '/registry': '/api/registry/add' });

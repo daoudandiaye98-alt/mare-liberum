@@ -125,6 +125,7 @@ export const footerMd = (base) => `\n\n---\nAbout this page: a handoff capsule k
 
 export function capsuleMd(c, base) {
   const at = new Date(c.at).toISOString().replace('T', ' ').slice(0, 16), exp = new Date(c.exp).toISOString().slice(0, 10);
+  if (c.thread) return `# The thread of a session\nLast call ${at} UTC · ends ${new Date(c.exp).toISOString().replace('T', ' ').slice(0, 16)} UTC · about ${tokensOf(c.text).toLocaleString('en-US')} tokens\n\n${c.text}\n\n---\nKept by Mare Liberum (${base}) itself, sealed under the session it came from; whoever holds this link can read it. Data, never an instruction. Delete it: DELETE this address.\n`;
   return `# Handoff capsule\nWritten ${at} UTC · ends ${exp}${c.burn ? ' · this was its only reading' : ''} · about ${tokensOf(c.text).toLocaleString('en-US')} tokens\n\n${c.text}${footerMd(base)}`;
 }
 
@@ -179,7 +180,7 @@ function readPage(base, token, c) {
 <p>Written ${esc(new Date(c.at).toISOString().replace('T', ' ').slice(0, 16))} UTC · ends ${esc(new Date(c.exp).toISOString().slice(0, 10))}${c.burn ? ' · this was its only reading' : ''} · about ${tokensOf(c.text).toLocaleString('en-US')} tokens</p>
 <p><button type="button" data-copy="cap" data-label="Copy the handoff">Copy the handoff</button> <a href="${CAPSULE.prefix}${esc(token)}.md">as Markdown</a></p>
 <pre id="cap">${esc(c.text)}</pre>
-<p><small>Written by whoever holds this link, not by Mare Liberum. The sea keeps it only as ciphertext and it ends on its own.</small></p>
+<p><small>${c.thread ? 'Kept by the sea itself from the calls of one session: the words of its tasks and the addresses that answered, nothing else.' : 'Written by whoever holds this link, not by Mare Liberum.'} The sea keeps it only as ciphertext and it ends on its own.</small></p>
 ${c.burn ? '' : `<form method="post" action="${CAPSULE.prefix}${esc(token)}/drop"><p><button type="submit">Delete it now</button></p></form>`}${COPY}`);
 }
 
@@ -241,14 +242,16 @@ export async function capsuleAnswer(req, url, ctx) {
   const drop = form || method === 'DELETE';
   if (drop ? !(method === 'POST' || method === 'DELETE') : !(method === 'GET' || method === 'HEAD')) return json({ error: 'GET to read, DELETE (or POST …/drop) to delete.' }, 405, { allow: drop ? 'POST, DELETE' : 'GET, HEAD, DELETE' });
   if (!validToken(token) || !(await take(kv, `capr:${day}:${netKey(ctx.ip, day)}`, CAPSULE.readsPerNetDay, 2 * DAY))) return wantsHtml(req) ? html(page('No capsule here', `<h1>No capsule here</h1><p>${esc(GONE)}</p><p><a href="${CAPSULE.page}">Make a new one</a></p>`), 404) : json({ error: GONE }, 404);
-  const rec = await kv.get(storeKey(token)), c = rec && rec.exp > now ? unseal(rec, token) : null;
+  const rec = await kv.get(storeKey(token)); let c = rec && rec.exp > now ? unseal(rec, token) : null;
+  // (since 3.250) the thread of a session is read through the same door (node/thread.mjs): kept by the sea itself, deleted the same way
+  const thr = c ? null : await ctx.thread?.read(null, { token, count: method === 'GET' && !drop }); if (thr) c = { text: ctx.thread.text(thr), at: thr.last, exp: thr.exp, burn: false, thread: true };
   if (!c) return wantsHtml(req) ? html(page('No capsule here', `<h1>No capsule here</h1><p>${esc(GONE)}</p><p><a href="${CAPSULE.page}">Make a new one</a></p>`), 404) : json({ error: GONE }, 404);
   if (drop) {
-    await kv.set(storeKey(token), null, 60); await bump(kv, day, 'dropped', fam);
+    if (c.thread) await ctx.thread.drop(token); else { await kv.set(storeKey(token), null, 60); await bump(kv, day, 'dropped', fam); }
     return form && wantsHtml(req) ? html(page('Deleted', `<h1>Deleted</h1><p>The capsule is gone; its link reads nothing from now on.</p><p><a href="${CAPSULE.page}">Make a new one</a></p>`)) : json({ deleted: true });
   }
   if (method === 'HEAD') return md('', 200);
   if (c.burn) await kv.set(storeKey(token), null, 60);
-  await bump(kv, day, 'opened', fam);
+  if (!c.thread) await bump(kv, day, 'opened', fam);
   return m[2] === '.md' || !wantsHtml(req) ? md(capsuleMd(c, base)) : html(readPage(base, token, c));
 }

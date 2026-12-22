@@ -6,11 +6,12 @@
 //   fails open            no answer within the time, a limit or an error: the question goes once to the provider OpenClaw would have picked
 //                         without this one (your own key), and the agent works on. With none set up the agent gets one plain sentence, no crash.
 //                         After two failures in a row Mare is left alone for a minute, so nobody waits for it again and again
+//   beside, not after     no answer after three seconds: your own provider is asked beside it, once, and the first answer is taken
 //   sends little          the question (or the address of a page) and the name of this program. No conversation, no key, no identifier.
 //                         Mail addresses, keys and paths of your machine are cut from a question before it leaves; an address inside your
 //                         network or one that carries a password is never sent
 const VERSION = '1.0.1', ID = 'mare', HOME = 'https://mareliberum.dev', UA = `mare-openclaw-search/${VERSION}`;
-const SEARCH_MS = 8000, RESTING_MS = 2500, READ_MS = 25_000, REST_MS = 60_000, STRIKES = 2, KEEP = 100, BYTES = 2_000_000;
+const SEARCH_MS = 8000, BESIDE_MS = 3000, RESTING_MS = 2500, READ_MS = 25_000, REST_MS = 60_000, STRIKES = 2, KEEP = 100, BYTES = 2_000_000;
 
 // ---- what may leave the machine
 const SECRET = /\b(?:sk|pk|rk|ghp|gho|ghs|ghu|github_pat|glpat|xox[abprs]|AKIA|ASIA|AIza|hf|npm|eyJ)[-_A-Za-z0-9.]{12,}|\b[A-Fa-f0-9]{32,}\b|-----BEGIN [A-Z ]+-----[\s\S]*/g;
@@ -74,8 +75,13 @@ async function search(api, ctx, args, context) {
   const a = args || {}, signal = context?.signal, mayPass = settings(ctx.config).fallback !== false, rests = Date.now() < restUntil; let tried = false; signal?.throwIfAborted();
   const other = async (reason) => { if (!mayPass || tried) return null; tried = true; try { const r = await ownProvider(api, ctx, a, context); if (r) api?.logger?.warn?.(`mare: ${reason}; this search went to your own provider ${r.provider}`); return r?.result ?? null; } catch { signal?.throwIfAborted(); return null; } };
   if (rests) { const r = await other('resting after it failed'); if (r) return r; }
-  try { context?.assertCurrent?.(); return await ask(ctx.config, a, signal, rests ? RESTING_MS : SEARCH_MS); }
-  catch (e) {
+  try {
+    context?.assertCurrent?.(); const stop = new AbortController(), mine = ask(ctx.config, a, signal ? AbortSignal.any([signal, stop.signal]) : stop.signal, rests ? RESTING_MS : SEARCH_MS); mine.catch(() => {});
+    let clock; const early = await Promise.race([mine, new Promise((ok) => { clock = setTimeout(() => ok(null), BESIDE_MS); })]).finally(() => clearTimeout(clock)); if (early) return early;
+    // slow: the own provider is asked beside it. Its answer wins if it comes first; its silence changes nothing
+    const own = other(`no answer after ${BESIDE_MS / 1000} s`), first = await Promise.race([mine.then((r) => ({ mine: r })), own.then((r) => (r ? { own: r } : new Promise(() => {})))]);
+    if (first.own) { failed(); stop.abort(); return first.own; } return first.mine;
+  } catch (e) {
     signal?.throwIfAborted(); failed(e); const r = await other(why(e)); if (r) return r;
     return { error: 'mare_no_answer', message: `The search did not answer (${why(e)}). Go on without it: read an address you know with web_fetch, or answer from what you have and say so. The next search asks again.`, docs: `${HOME}/sonar/plug` };
   }

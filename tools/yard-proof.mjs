@@ -395,7 +395,7 @@ console.log(`\n${passed} proofs hold${failed ? `, ${failed} FAIL` : ''}`);
 // ---- negative controls (P7): each rule broken in a copy of the tree; this proof, run there without its controls, must fail
 const BREAK = [
   ["the charter is not in the frame", " SAFETY,\n  'The sea charter, the same rules for every agent (a step that needs a tool you do not have is left out):\\n' + CHARTER].join(", " SAFETY].join("],
-  ["the charter of the yard drifts from AGENTS.md", "  \"1. Ask the sea first. Before a web search or a multi-step task, call think\",", "  \"1. Ask the web first. Before a web search or a multi-step task, call think\","],
+  ["the charter of the yard drifts from AGENTS.md", "  \"1. Ask the sea beside your own search: in the same turn, not before it. Call think\",", "  \"1. Ask the web first. In the same turn, not before it. Call think\","],
   ["AGENT.md lacks the charter", "    '## The sea charter', '', '```', CHARTER, '```', '',\n", ""],
   ["a tainted run lays a pathway the manifest allows", " || stained(name, run.tainted) ||", " ||"],
   ["no limit per call", "  if (p.usd > m.max_usd_per_call) return", "  if (false) return"],

@@ -1,0 +1,175 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "beside-2026-12-22T14:55Z",
+ "commit": null,
+ "environment": "production-probe",
+ "origin": "own",
+ "dataset_version": "beside-bench/1",
+ "task_class": "wall clock of one turn: the sea and an own search",
+ "n_attempted": 8,
+ "n_valid": 8,
+ "n_answered": 7,
+ "n_verified": null,
+ "baseline": {
+  "what": "the sea first, then the own search",
+  "p50_ms": 748,
+  "p95_ms": 1313,
+  "times_the_own_search": 6.76
+ },
+ "variant": {
+  "what": "both in the same turn",
+  "p50_ms": 600,
+  "p95_ms": 863,
+  "times_the_own_search": 5.93
+ },
+ "own_alone": {
+  "p50": 97,
+  "p95": 106
+ },
+ "confidence_interval": null,
+ "rows": [
+  {
+   "task": "latest version of react",
+   "answered": true,
+   "before": {
+    "sea": 980,
+    "own": 333,
+    "total": 1313,
+    "answered": true
+   },
+   "beside": {
+    "sea": 863,
+    "own": 106,
+    "total": 863
+   }
+  },
+  {
+   "task": "population of portugal",
+   "answered": true,
+   "before": {
+    "sea": 949,
+    "own": 92,
+    "total": 1041,
+    "answered": true
+   },
+   "beside": {
+    "sea": 487,
+    "own": 124,
+    "total": 487
+   }
+  },
+  {
+   "task": "public holidays germany 2027",
+   "answered": true,
+   "before": {
+    "sea": 1167,
+    "own": 90,
+    "total": 1257,
+    "answered": true
+   },
+   "beside": {
+    "sea": 473,
+    "own": 105,
+    "total": 473
+   }
+  },
+  {
+   "task": "exchange rate eur to usd",
+   "answered": true,
+   "before": {
+    "sea": 473,
+    "own": 103,
+    "total": 576,
+    "answered": true
+   },
+   "beside": {
+    "sea": 600,
+    "own": 121,
+    "total": 600
+   }
+  },
+  {
+   "task": "when does node 22 reach end of life",
+   "answered": true,
+   "before": {
+    "sea": 550,
+    "own": 97,
+    "total": 647,
+    "answered": true
+   },
+   "beside": {
+    "sea": 595,
+    "own": 111,
+    "total": 595
+   }
+  },
+  {
+   "task": "vat rate france",
+   "answered": true,
+   "before": {
+    "sea": 613,
+    "own": 99,
+    "total": 712,
+    "answered": true
+   },
+   "beside": {
+    "sea": 806,
+    "own": 100,
+    "total": 806
+   }
+  },
+  {
+   "task": "license of the ripgrep repository",
+   "answered": false,
+   "before": {
+    "sea": 649,
+    "own": 99,
+    "total": 748,
+    "answered": false
+   },
+   "beside": {
+    "sea": 581,
+    "own": 92,
+    "total": 581
+   }
+  },
+  {
+   "task": "who wrote the magic mountain",
+   "answered": true,
+   "before": {
+    "sea": 435,
+    "own": 97,
+    "total": 532,
+    "answered": true
+   },
+   "beside": {
+    "sea": 700,
+    "own": 102,
+    "total": 700
+   }
+  }
+ ],
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "the own search is the search of Wikipedia and the page it names first (about 0.1 s from this machine); the web search of a model provider takes seconds, and then the sea beside it adds nothing: it adds max(0, sea - own)",
+  "no model runs here. Asked before, the model has to speak once more (3 turns instead of 2); that turn costs seconds and is not in these figures",
+  "8 tasks, one run each way",
+  "the form beside was not live yet: the same work was asked for as /api/v1/sonar?open=1"
+ ],
+ "decision": "pass",
+ "added_by_the_sea": {
+  "before": {
+   "p50": 649,
+   "p95": 1167
+  },
+  "beside": {
+   "p50": 489,
+   "p95": 757
+  }
+ },
+ "turns_of_the_model": {
+  "before": 3,
+  "beside": 2
+ }
+}

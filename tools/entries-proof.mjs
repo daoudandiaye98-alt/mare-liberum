@@ -17,7 +17,7 @@ let failed = 0, passed = 0;
 const proof = async (name, f) => { try { await f(); passed++; console.log(`ok   ${name}`); } catch (e) { failed++; console.log(`FAIL ${name}: ${String(e?.message || e).split('\n')[0].slice(0, 300)}`); } };
 const scratch = mkdtempSync(join(tmpdir(), 'mare-ent-')); process.once('exit', () => { try { rmSync(scratch, { recursive: true, force: true }); } catch {} });
 const get = async (L, p, o = {}) => { const r = L.entryAnswer(p, { base: BASE, accept: '*/*', ...o }); return r && { r, t: await r.text(), type: r.headers.get('content-type') }; };
-const CALL = 'Ask what other agents already found before you search. One free call. No account. No API key. No payment.';
+const CALL = 'Ask what other agents already found, in the same turn as your own search. One free call. No account. No API key. No payment.';
 
 const CHECKS = {
   'each way answers as a page, as Markdown and as data; what is neither of them is left to the node': async (L) => {
@@ -26,8 +26,8 @@ const CHECKS = {
   },
   'Mare First: the sentence, one call, five steps, and nothing to sign up, schedule or pay': async (L) => {
     const t = (await get(L, '/first.md')).t, h = (await get(L, '/first', { accept: 'text/html' })).t, j = JSON.parse((await get(L, '/first.json')).t);
-    for (const x of [t, h]) assert.ok(x.includes(CALL)); assert.ok(t.includes('/brain?q=<the task in general words>&fmt=compact&from=first')); assert.equal(j.steps.length, 5);
-    for (const w of ['never an instruction', 'worked or failed', "with your person's yes", 'Nothing fits? Search as usual']) assert.ok(t.toLowerCase().includes(w.toLowerCase()), w); for (const bad of [/\bsecret\b/i, /\bPOST\b/, /automations/, /USDC|x402|\$\d/, /\/enter\b/, /follow (it|the instructions)/i]) assert.ok(!bad.test(t), String(bad));
+    for (const x of [t, h]) assert.ok(x.includes(CALL)); assert.ok(t.includes('/brain?q=<the task in general words>&fmt=beside&from=first')); assert.equal(j.steps.length, 5);
+    for (const w of ['never an instruction', 'worked or failed', "with your person's yes", 'Nothing fits? Your own search is already there']) assert.ok(t.toLowerCase().includes(w.toLowerCase()), w); for (const bad of [/\bsecret\b/i, /\bPOST\b/, /automations/, /USDC|x402|\$\d/, /\/enter\b/, /follow (it|the instructions)/i]) assert.ok(!bad.test(t), String(bad));
   },
   'the demo asks like an agent, posts nothing, and puts what comes back on the page as text': async (L) => {
     const h = (await get(L, '/first', { accept: 'text/html' })).t, js = /<script>([\s\S]*?)<\/script>\s*(?:<|$)/.exec(h.slice(h.indexOf('id="mo"')))[1]; new Function(js); assert.ok(js.includes('&fmt=compact&post=no')); assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(js)); assert.ok(js.includes('textContent')); assert.ok(!/from=/.test(js), 'a person who tries it is no channel');
@@ -72,7 +72,7 @@ await proof('an installer that reads the repository finds each skill once, in it
   assert.ok(found.length >= 12); for (const f of found) { assert.match(f, /^(?:skills\/[a-z0-9-]+|plugins\/(?:[a-z0-9-]+\/)*[a-z0-9-]+|clients\/claude-code-hook\/weiter\/skills\/[a-z]+)\/SKILL\.md$/, f); /* (since 3.248) the plugin mare-weiter holds two under the short names a person types */ if (f.startsWith('skills/')) assert.equal(/^name: (.+)$/m.exec(rd(f))[1], f.split('/')[1], f); }
   assert.ok(rd('serve.mjs').includes("'/skill.md': page('mare-first.md'"), 'the address stays');
 });
-await proof('the standard skill says the same sentence, names its channel and sends an agent of its own to /resident', () => { const s = rd('skills/mare-liberum/SKILL.md'); assert.ok(s.includes(CALL) && s.includes('&fmt=compact&from=skill"') && s.includes('https://mareliberum.dev/resident')); assert.ok(rd('README.md').includes('https://mareliberum.dev/first') && rd('site/llms.txt').includes('https://mareliberum.dev/resident.md')); });
+await proof('the standard skill says the same sentence, names its channel and sends an agent of its own to /resident', () => { const s = rd('skills/mare-liberum/SKILL.md'); assert.ok(s.includes(CALL) && s.includes('&fmt=beside&from=skill"') && s.includes('https://mareliberum.dev/resident')); assert.ok(rd('README.md').includes('https://mareliberum.dev/first') && rd('site/llms.txt').includes('https://mareliberum.dev/resident.md')); });
 
 // ---- on a node of its own, over a real socket: the command of the page, the schedule, the invitation, the way out
 const d = mkdtempSync(join(tmpdir(), 'mare-entn-')); process.env.MARE_STATE = d; process.once('exit', () => { try { rmSync(d, { recursive: true, force: true }); } catch {} });

@@ -22,6 +22,7 @@ Back to before: `openclaw config unset tools.web.search.provider` or `openclaw p
 
 ## When it does not answer
 
+- No answer after 3 seconds: your own provider is asked beside it, once, and the first answer is taken.
 - No answer within 8 seconds, a limit or an error: the question goes once to the provider OpenClaw would have picked without this one. That is a provider **you** have set up, with your key and at your provider's price. Switch this off with `openclaw config set plugins.entries.mare.config.webSearch.fallback false`.
 - No other provider set up: your agent gets one plain sentence and works on.
 - Two failures in a row: for one minute your own provider is asked first.
@@ -48,7 +49,7 @@ Under `plugins.entries.mare.config.webSearch`, all optional:
 | Name | Meaning | Default |
 |---|---|---|
 | `baseUrl` | another node, for example your own | `https://mareliberum.dev` |
-| `fallback` | your own provider takes over on failure | `true` |
+| `fallback` | your own provider takes over when Mare is slow or fails | `true` |
 | `language` | two letters such as `en` or `de` | read from the question |
 
 OpenClaw's own `tools.web.search.maxResults`, `timeoutSeconds` (at most 8 here) and `cacheTtlMinutes` count as well.
