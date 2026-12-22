@@ -17,7 +17,7 @@ import { QRULE, STOP, MARKS, wordsOf } from './quietkey.mjs';
 import { ASKS } from './known.mjs';
 import { jcs } from './pathsign.mjs';
 import { BANGS } from './bangs-data.mjs';
-import { breathe, spent } from './wordix.mjs';
+import { breathe, slowly, spent } from './wordix.mjs';
 import { page, esc } from './pages.mjs';
 
 export const BOTTLE = Object.freeze({ path: '/offline', format: 'mare-offline/1', book: 'mare-book/1', keepDays: 7, everyMs: 864e5, lateMs: 3_600_000, max: 2_000_000 });
@@ -52,13 +52,13 @@ const wordsAt = (item) => { const d = createHash('sha256').update(item).digest()
 const slots = (w, seed, len, count) => { const a = Math.floor((mix(w[0] ^ seed) / 4294967296) * count * len); return [a, (a + len) ^ (mix(w[1] ^ seed) & (len - 1)), (a + 2 * len) ^ (mix(w[2] ^ seed) & (len - 1)), mix(w[3] ^ seed) & 255]; };
 export async function filterOf(items, { pause = true } = {}) {
   const list = [...new Set(items)], n = list.length, K = new Uint32Array(n * 4), len = n < 2 ? 4 : Math.min(262144, 2 ** Math.floor(Math.log(n) / Math.log(3.33) + 2.25)), cap = Math.round(n * (n < 2 ? 0 : Math.max(1.125, 0.875 + 0.25 * Math.log(1e6) / Math.log(n)))), count = Math.max(1, Math.ceil(cap / len) - 2), size = (count + 2) * len;
-  for (let i = 0; i < n; i++) { K.set(wordsAt(list[i]), i * 4); if (pause && i % 256 === 255 && spent()) await breathe(); }
+  for (let i = 0; i < n; i++) { K.set(wordsAt(list[i]), i * 4); if (pause && i % 256 === 255 && spent()) await (pause === 'gentle' ? slowly : breathe)(); }
   for (let seed = 1; seed < 200; seed++) {
     const cnt = new Uint32Array(size), xor = new Uint32Array(size), at = (i) => slots([K[i * 4], K[i * 4 + 1], K[i * 4 + 2], K[i * 4 + 3]], seed, len, count);
-    for (let i = 0; i < n; i++) { const s = at(i); for (let j = 0; j < 3; j++) { cnt[s[j]]++; xor[s[j]] ^= i; } } if (pause && spent()) await breathe();
+    for (let i = 0; i < n; i++) { const s = at(i); for (let j = 0; j < 3; j++) { cnt[s[j]]++; xor[s[j]] ^= i; } } if (pause && spent()) await (pause === 'gentle' ? slowly : breathe)();
     const q = [], order = new Uint32Array(n), slot = new Uint32Array(n); let done = 0; for (let p = 0; p < size; p++) if (cnt[p] === 1) q.push(p);
     while (q.length) { const p = q.pop(); if (cnt[p] !== 1) continue; const i = xor[p], s = at(i); order[done] = i; slot[done++] = p; for (let j = 0; j < 3; j++) { cnt[s[j]]--; xor[s[j]] ^= i; if (cnt[s[j]] === 1) q.push(s[j]); } }
-    if (done < n) continue; if (pause && spent()) await breathe();
+    if (done < n) continue; if (pause && spent()) await (pause === 'gentle' ? slowly : breathe)();
     const f = Buffer.alloc(20 + size); f.write('MBF8', 0, 'latin1'); f.writeUInt32BE(seed, 4); f.writeUInt32BE(len, 8); f.writeUInt32BE(count, 12); f.writeUInt32BE(n, 16);
     for (let k = n - 1; k >= 0; k--) { const s = at(order[k]); f[20 + slot[k]] = 0; f[20 + slot[k]] = s[3] ^ f[20 + s[0]] ^ f[20 + s[1]] ^ f[20 + s[2]]; }
     return f;
@@ -84,7 +84,7 @@ export function createBottle({ known, attest = null, dir = null, base = 'https:/
   // a file older than keepDays that no manifest of today names goes; until then a mirror that is a day behind still finds what it was told
   const clear = () => { const live = new Set([M.book.file, M.filter.file, M.delta?.file]), old = now() - BOTTLE.keepDays * 864e5; for (const [n, x] of files) if (!live.has(n) && x.at < old) files.delete(n); if (at) for (const n of readdirSync(at)) { const f = join(at, n); try { if (/^(?:book|delta|filter)-/.test(n) && !live.has(n) && statSync(f).mtimeMs < old) unlinkSync(f); } catch { /* gone already */ } } };
   async function make() {
-    const t0 = performance.now(); await known.ready(); const text = `${linesOf(known).join('\n')}\n`, id = sha(text); if (pause) await breathe();
+    const t0 = performance.now(); await known.ready(); const text = `${linesOf(known).join('\n')}\n`, id = sha(text); if (pause) await (pause === 'gentle' ? slowly : breathe)();
     const t = await Promise.resolve().then(things).catch((e) => { log('mare_bottle', `the filter: ${e?.message}`); return {}; }), items = [...(t.hosts || []).map(ITEM.host), ...(t.repos || []).map(ITEM.repo), ...(t.tasks || []).map(ITEM.task)].filter((x) => !/:$/.test(x)).slice(0, BOTTLE.max), was = M, wasBook = book, lame = !items.length, f = lame && was?.filter && fileOf(was.filter.file)?.buf || await filterOf(items, { pause }), fid = sha(f);
     const name = `book-${id.slice(0, 24)}.jsonl.gz`, fname = `filter-${fid.slice(0, 24)}.bin`, gz = was?.book.sha256 === id ? null : gzipSync(text, { level: 9 }); if (gz) keep(name, gz, TYPE(name)); if (was?.filter?.sha256 !== fid) keep(fname, f, TYPE(fname));
     let delta = was?.book.sha256 === id ? was.delta || null : null; if (wasBook && was.book.sha256 !== id) { const d = Buffer.from(JSON.stringify(deltaOf(wasBook, text))), dz = gzipSync(d, { level: 9 }), dn = `delta-${was.book.sha256.slice(0, 24)}-${id.slice(0, 24)}.json.gz`; if (dz.length < (gz?.length || 0) * 0.7) { keep(dn, dz, TYPE(dn)); delta = { file: dn, bytes: dz.length, sha256: sha(d), from: was.book.sha256, to: id }; } }

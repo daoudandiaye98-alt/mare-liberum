@@ -20,6 +20,9 @@ for (let c = 0; c < 256; c++) CLS[c] = c >= 97 && c <= 122 ? c - 96 : c >= 48 &&
 export const STEP_MS = 8;
 let round = null, since = 0;
 export const breathe = () => (round ||= new Promise((r) => setImmediate(() => { round = null; since = performance.now(); r(); })));
+// (since 3.250) work nobody waits for: after each step the thread is free for twice as long as the step took. With breathe alone a node that had just started
+// answered the brain in 1.2 seconds instead of 30 ms while it put its book together (tools/omega-load.mjs), since an answer takes many turns of the loop
+export const slowly = () => new Promise((r) => { setTimeout(() => { since = performance.now(); r(); }, Math.max(1, Math.ceil((performance.now() - since) * 2))); });
 export const spent = () => performance.now() - since >= STEP_MS;
 
 // the run of keys a word of a question can stand under: [first, last], or null when it holds a byte no word is made of

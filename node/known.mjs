@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from '
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { keyOf, keyOfWords, wordsOf } from './quietkey.mjs';
-import { breathe, spent } from './wordix.mjs';
+import { breathe, slowly, spent } from './wordix.mjs';
 import { STATUS } from './facts.mjs';
 import { EOL_ALIASES, EOL_PRODUCT } from './everyday.mjs';
 import { readKnown, FIGURES, HOLIDAY_LANDS } from './knownread.mjs';
@@ -146,11 +146,11 @@ async function bookOf(T, o = {}) {
     const i = rows.push(e.row) - 1;
     for (const words of wordingsOf(e, W)) put(keyOfWords(words).slice(0, 16), i);
     for (const x of e.texts || []) { const k = keyOf(x); if (k) put(k.slice(0, 16), i); }
-    if (o.breathe !== false && spent()) await breathe();
+    if (o.breathe !== false && spent()) await (o.gentle ? slowly : breathe)();
   }
   // the keys as sorted numbers with the row beside each: 12 bytes a key (as a map of strings they took a hundred)
-  const all = []; for (const [k, i] of keys) if (i >= 0) all.push(BigInt(`0x${k}`)); const K = BigUint64Array.from(all).sort(), R = new Uint32Array(K.length); if (o.breathe !== false) await breathe();
-  for (let i = 0; i < K.length; i++) { R[i] = keys.get(K[i].toString(16).padStart(16, '0')); if (i % 2048 === 2047 && o.breathe !== false && spent()) await breathe(); }
+  const all = []; for (const [k, i] of keys) if (i >= 0) all.push(BigInt(`0x${k}`)); const K = BigUint64Array.from(all).sort(), R = new Uint32Array(K.length); if (o.breathe !== false) await (o.gentle ? slowly : breathe)();
+  for (let i = 0; i < K.length; i++) { R[i] = keys.get(K[i].toString(16).padStart(16, '0')); if (i % 2048 === 2047 && o.breathe !== false && spent()) await (o.gentle ? slowly : breathe)(); }
   return { rows, K, R, ambiguous, ms: Math.round(performance.now() - t0) };
 }
 
@@ -160,10 +160,10 @@ const from = (K, v) => { let a = 0, b = K.length; while (a < b) { const m = (a +
 // the packages and cities beside the tables (config/known/names.json, tools/known-names.mjs); without the file the short list below stands
 const namesIn = (file) => { try { return JSON.parse(readFileSync(join(dirname(file), 'names.json'), 'utf8')); } catch { return PACKAGES; } };
 // dir: where the node keeps what it read itself · tables: the tables as an object (proofs) · live(): the confirmed ways of the brain, [{ row, asks }]
-export function createKnown({ file = null, tables = null, dir = null, now = Date.now, log = () => {}, fetchFn = null, base = 'https://mareliberum.dev', names = null, rest = () => false, pause = true } = {}) {
+export function createKnown({ file = null, tables = null, dir = null, now = Date.now, log = () => {}, fetchFn = null, base = 'https://mareliberum.dev', names = null, rest = () => false, pause = true, gentle = false } = {}) {
   let T = null, B = null, making = null, version = 0, timer = null; const own = dir ? join(dir, 'known.json') : null, count = { exact_hit: 0, stale: 0, conflicting: 0, partial_hit: 0, miss: 0 };
   const read = () => { const l = [tables, ...[own, file].map((f) => { try { return f && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; } catch (e) { log('mare_known', e?.message); return null; } })].filter((x) => x?.format === 'known-tables/1'); return l.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] || { format: 'known-tables/1', at: new Date(now()).toISOString(), sources: {}, tables: {} }; };
-  const make = () => (making ||= (async () => { try { T ||= read(); const b = await bookOf(T, { names: names || namesIn(file), base, breathe: pause }); b.v = `${T.at.slice(0, 10)}.${++version}`; B = b; log('mare_known', `${b.rows.length} answers and ways under ${b.K.length} keys in ${b.ms} ms, ${b.ambiguous} keys that meant two things left out`); return b; } finally { making = null; } })());
+  const make = () => (making ||= (async () => { try { T ||= read(); const b = await bookOf(T, { names: names || namesIn(file), base, breathe: pause, gentle }); b.v = `${T.at.slice(0, 10)}.${++version}`; B = b; log('mare_known', `${b.rows.length} answers and ways under ${b.K.length} keys in ${b.ms} ms, ${b.ambiguous} keys that meant two things left out`); return b; } finally { making = null; } })());
   // what the brain learned since: ways agents confirmed. They stand beside the book, never in its place
   let live = new Map(); const rowAt = (k) => { if (!B) return null; const v = BigInt(`0x${k}`), i = from(B.K, v); const r = B.K[i] === v ? B.rows[B.R[i]] : null; return r && !heldOf(r.id) ? r : null; }, heldOf = (id) => T?.held?.[id] || null;
   const saveOwn = () => { if (!own) return; mkdirSync(dir, { recursive: true }); writeFileSync(`${own}.new`, JSON.stringify(T)); renameSync(`${own}.new`, own); };
