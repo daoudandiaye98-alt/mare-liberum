@@ -198,6 +198,8 @@
     "proof:umsatz": "node tools/umsatz-proof.mjs",
     "proof:jobreceipt": "node tools/jobreceipt-proof.mjs",
     "proof:jobcheck": "node tools/jobcheck-proof.mjs",
+    "proof:kontor": "node tools/kontor-proof.mjs",
+    "proof:taktbook": "node tools/taktbook-proof.mjs",
     "proof:omega": "node tools/omega-proof.mjs",
     "proof:standingcert": "node tools/standingcert-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"

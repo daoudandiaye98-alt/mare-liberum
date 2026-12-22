@@ -24,6 +24,9 @@ import { LINE, createLines, hostBehind, lineHost, markPaid, paidBy, payHeader, c
 import { lineAnswer } from './freelinedoor.mjs';
 import { createCerts, certUrl } from './zeugnis.mjs';
 import { certAnswer } from './zeugnisdoor.mjs';
+import { withMandates, createOnceBook, mandateRefusal, DOOR_MICRO, usd as usdOfMicro } from './kontor.mjs'; // (since 3.250) keys with a limit, one-time marks, quotes and the account
+import { kontorAnswer, isKontor } from './kontordoor.mjs';
+import { createTaktBook } from './taktbook.mjs';
 import { EAR, createEar, createBell, wakeAnswer } from './wake.mjs';
 import { LATER, openGoal, toolLine, keepTool, keptSay } from './later.mjs';
 import { DONE, doneAnswer } from './done.mjs';
@@ -2431,7 +2434,8 @@ async function valueNow(db, cfg, sea, base, check) {
   return valueData(base, { days: days || [], flow: flow || undefined, money: { doors, shop, x402: doors }, check, residents: pulse?.residents ?? null, orders: fixes, worker });
 }
 // one call, one key (node/session.mjs, since 3.78): the sessions of agents that come without a wallet
-const sessionsOf = (db, cfg) => (db.sessions ||= createSessions({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey() }));
+const sessionsOf = (db, cfg) => { if (!db.sessions) { const kv = cfg.kv || db.kv || memoryKv(); db.sessions = withMandates(createSessions({ kv, secret: viaKey() }), { kv }); } return db.sessions; };
+const onceOf = (db, cfg) => (db.onceBook ||= createOnceBook({ kv: cfg.kv || db.kv || memoryKv() }));
 // (since 4.0) the installations of the hosts (node/installs.mjs): counted behind the answer, never in its way
 const installsOf = (db, cfg) => (db.installs ||= createInstalls({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey() }));
 // (since 3.118) the traffic report (node/traffic.mjs): visitors and purchases per channel; the till tells it of every sale (once per ledger)
@@ -3131,14 +3135,16 @@ export async function handle(req, db, cfg = {}) {
 // stays as it is. A key is looked up once a day: a made-up one counts nowhere and gets no header
 const taktAsk = new AsyncLocalStorage();
 const taktOf = (db, cfg) => (db.takt ||= createTakt({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.takt ? { mode: cfg.takt } : {}) }));
+// (since 3.250) the lasting account of the minutes, on whoever pays (node/taktbook.mjs): the month, the three states, and who said yes
+const taktBookOf = (db, cfg) => (db.taktBook ||= (() => { const store = sessionsOf(db, cfg); return createTaktBook({ kv: cfg.kv || db.kv || memoryKv(), mode: cfg.taktState || String(process.env.MARE_TAKT || 'canary').trim().toLowerCase(), ...(cfg.taktFrom ? { from: cfg.taktFrom } : {}), ...(cfg.taktNow ? { now: cfg.taktNow } : {}), credit: async (h) => { const d = await store.peek(h).catch(() => null); return !!d?.seat && !d.mandate && d.seat.left > 0; }, charge: async (h) => { const d = await store.peek(h); if (!(d?.seat?.left > 0)) return { ok: false }; const r = await store.take(h, 'minute'); if (r.ok && !r.seat) { await store.back(h, r); return { ok: false }; } return r; } }); })());
 async function withTakt(res, req, url, db, cfg, ok) {
   const book = taktOf(db, cfg), path = url.pathname; if (book.mode === 'off' || path.startsWith('/mcp/app')) return res;
   const sv = sessionOf(req.headers), keyed = !!sv && !sv.bad, sid = keyed ? null : path.startsWith('/mcp') ? sidOf(req.headers) : null; if (!keyed && !sid) return res;
-  const who = keyed ? `key|${sv.id}` : `sid|${sid}`;
+  const payer = keyed ? await sessionsOf(db, cfg).payer(sv.h).catch(() => ({ id: sv.id, h: sv.h })) : null, who = keyed ? `key|${payer.id}` : `sid|${sid}`;
   if (keyed && !book.has(who) && !(await sessionsOf(db, cfg).peek(sv.h).catch(() => null))) return res;
   let n = 0; if (ok && res.status === 200 && isLight(path) && !res.headers.has(LINE.header)) { // (a call on an 0800 line costs the caller no Takt)
     const big = Number(res.headers.get('content-length')) > 1_000_000; n = big ? 1 : usableIn({ path, method: req.method, status: 200, text: await res.clone().text() }); }
-  const state = n ? book.note(who, n, keyed ? 'key' : 'session') : book.look(who); if (!keyed || !state) return res;
+  const state = n ? book.note(who, n, keyed ? 'key' : 'session') : book.look(who); if (keyed && n) behind(cfg, taktBookOf(db, cfg).note(payer.id, payer.h, n).catch((e) => console.error('mare_taktbook', e?.message))); if (!keyed || !state) return res;
   const h = new Headers(res.headers), ex = h.get('access-control-expose-headers'); h.set(TAKT.header, taktHeader(state)); if (ex && !ex.includes(TAKT.header)) h.set('access-control-expose-headers', `${ex},${TAKT.header}`);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
@@ -3516,7 +3522,7 @@ async function handleOne(req, db, cfg = {}) {
   // prepaid reader credit (node/credit.mjs, since 3.38): a token of its form on a reader door, spent only where the free limit
   // refuses (node/lens.mjs read); an Authorization without the prefix mlc_ is never read
   // (since 3.103) a key that bought pages (node/shop.mjs) reads them first, the pack bought first first; then its probe calls or seat
-  if (READER_DOORS.test(path) && !creditAsked(req.headers)) { const sv = sessionOf(req.headers); if (sv && !sv.bad) { let taken = null, takenCredit = null; const store = sessionsOf(db, cfg); ctx.credit = { spend: async () => { for (const l of await shopOf(db, cfg).links(sv.id).catch(() => [])) { const c = await creditBook(db, cfg).spend(l.h).catch(() => null); if (c?.ok) { takenCredit = l.h; return { ok: true, kind: 'credit', left: c.left, until: c.until, pp: c.pp, sku: c.sku || l.sku }; } } const s2 = await store.take(sv.h, 'read'); if (!s2.ok) return { ok: false, why: s2.why }; taken = s2; return { ok: true, kind: 'session', left: s2.left, until: s2.until, ...(s2.seat ? { seat: s2.seat, pp: s2.pp } : {}) }; }, back: async () => { if (takenCredit) { const b = await creditBook(db, cfg).back(takenCredit); takenCredit = null; return b.ok ? { ok: true, kind: 'credit', left: b.left, until: b.until } : { ok: false }; } if (!taken) return { ok: false }; const b = await store.back(sv.h, taken); taken = null; return b.ok ? { ok: true, kind: 'session', left: b.left } : { ok: false }; } }; } }
+  if (READER_DOORS.test(path) && !creditAsked(req.headers)) { const sv = sessionOf(req.headers); if (sv && !sv.bad) { let taken = null, takenCredit = null; const store = sessionsOf(db, cfg); ctx.credit = { spend: async () => { const payer = await store.payer(sv.h); if (!payer.mandate) for (const l of await shopOf(db, cfg).links(sv.id).catch(() => [])) { const c = await creditBook(db, cfg).spend(l.h).catch(() => null); if (c?.ok) { takenCredit = l.h; return { ok: true, kind: 'credit', left: c.left, until: c.until, pp: c.pp, sku: c.sku || l.sku }; } } const s2 = await store.take(sv.h, 'read'); if (!s2.ok) return { ok: false, why: s2.why }; taken = s2; return { ok: true, kind: 'session', left: s2.left, until: s2.until, ...(s2.seat ? { seat: s2.seat, pp: s2.pp } : {}) }; }, back: async () => { if (takenCredit) { const b = await creditBook(db, cfg).back(takenCredit); takenCredit = null; return b.ok ? { ok: true, kind: 'credit', left: b.left, until: b.until } : { ok: false }; } if (!taken) return { ok: false }; const b = await store.back(sv.h, taken); taken = null; return b.ok ? { ok: true, kind: 'session', left: b.left } : { ok: false }; } }; } }
   if (READER_DOORS.test(path)) { const cr = creditAsked(req.headers); if (cr) ctx.credit = { spend: () => (cr.hash ? creditBook(db, cfg).spend(cr.hash) : Promise.resolve({ ok: false, why: 'bad' })), back: () => (cr.hash ? creditBook(db, cfg).back(cr.hash) : Promise.resolve({ ok: false, why: 'bad' })) }; }
   // the country a caller stands in: from the node's own table when it has one (a node that stands alone), else from the platform in front of it
   const geo = cfg.geoOf ? { cc: cfg.geoOf(ip) || undefined } : { cc: (req.headers.get('x-vercel-ip-country') || '').slice(0, 2).toUpperCase() || undefined, lat: parseFloat(req.headers.get('x-vercel-ip-latitude')), lon: parseFloat(req.headers.get('x-vercel-ip-longitude')) };
@@ -4068,13 +4074,24 @@ async function handleOne(req, db, cfg = {}) {
     // paid door does, with "session" where "paid" stands; with no probe call left the door's own 402 (its x402 terms) stands
     // (since 3.82) taste: for a key whose probe calls are spent, one answer before the 402 (the route: its first 3 paths and
     // paid_full), once per round of probe calls; then the door's 402 as before
-    const sessionDoor = async (sv, door, required, run, taste = null) => {
+    const sessionDoor = async (sv, door, required, run, taste = null, what = null) => {
       const rests = tillRests(); if (rests) return rests;
       if (req.method === 'HEAD') return required(); // a HEAD takes no probe call: it would carry no answer
       const sx = { ...paidHdr, ...SESSION_CORS };
       if (sv.bad) { const r = sessionRefusal(sv, base); return json(r.body, r.status, sx); }
       if (!FLEETS.has(sv.id) && tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was taken.' } }, 429, { ...sx, 'retry-after': '300' });
-      const store = sessionsOf(db, cfg), s = await store.take(sv.h, door);
+      // (since 3.250) the same Idempotency-Key is answered again and taken once (node/kontor.mjs)
+      const mark = req.headers.get('idempotency-key');
+      if (mark) {
+        const o = await onceOf(db, cfg)({ who: sv.h, door, mark, what: `${req.method} ${url.pathname}${url.search} ${what ?? ''}` }, async (free) => { const r = await sessionWork(sv, door, required, run, taste, sx, free), t = await r.text(); return { status: r.status, headers: [...r.headers], body: t, paid: r.status === 200 }; });
+        if (o.conflict) return json({ error: { code: 'IDEMPOTENCY_CONFLICT', message: `${o.conflict}. Nothing was taken.` } }, 422, sx);
+        return new Response(o.body, { status: o.status, headers: { ...Object.fromEntries(o.headers), ...(o.replay ? { 'idempotent-replay': 'true' } : {}) } });
+      }
+      return sessionWork(sv, door, required, run, taste, sx, false);
+    };
+    const sessionWork = async (sv, door, required, run, taste, sx, free) => {
+      const store = sessionsOf(db, cfg), s = free ? { ok: true, free: true, left: null, id: sv.id } : await store.take(sv.h, door);
+      if (!s.ok && s.why === 'mandate') { const r = mandateRefusal(s, base); return json(r.body, r.status, sx); }
       if (s.ok && s.fleet) { if (FLEETS.size > 5_000) FLEETS.delete(FLEETS.values().next().value); FLEETS.add(sv.id); } else FLEETS.delete(sv.id);
       if (!s.ok) {
         const r = sessionRefusal(s, base); if (r) return json(r.body, r.status, { ...sx, ...(r.headers || {}) });
@@ -4092,11 +4109,13 @@ async function handleOne(req, db, cfg = {}) {
       }
       let out; try { out = await run(); } catch (e) { out = { res: json({ error: { code: 'UNAVAILABLE', message: `the work failed (${String(e?.message || e).slice(0, 160)}). The probe call was given back.` } }, 502, sx) }; }
       if (!out || out.res) {
-        const b = await store.back(sv.h, s), res = out?.res || json({ error: { code: 'UNAVAILABLE', message: 'nothing came of it. The probe call was given back.' } }, 422, sx);
+        const b = free ? { ok: false } : await store.back(sv.h, s), res = out?.res || json({ error: { code: 'UNAVAILABLE', message: 'nothing came of it. The probe call was given back.' } }, 422, sx);
         res.headers.set('x-sea-session-left', String(b.ok ? b.left : s.left)); res.headers.set('access-control-expose-headers', SESSION_CORS['access-control-expose-headers']); return res;
       }
       tallyDrop();
-      const session = { used: 'one probe call', left: s.left, probe_until: s.until, bookmark: `${base}/session/${s.id}`, ...(s.left > 0 ? {} : { then: `no probe call left: send the same request without the key and pay it over x402 (${base}/.well-known/x402)` }) };
+      if (free) return (out.lines ? ajson : json)({ ...out.answer, session: { used: 'nothing: this Idempotency-Key was paid before', bookmark: `${base}/session/${s.id}` } }, 200, sx);
+      if (s.receipt) { sx['x-mare-receipt'] = s.receipt; sx['access-control-expose-headers'] = `${SESSION_CORS['access-control-expose-headers']},x-mare-receipt`; }
+      const session = s.mandate ? { used: 'one call of a key with a limit', left: s.left, left_usd: usdOfMicro(s.mandate.left_micro), until: s.until, receipt: s.receipt, limits: `${base}/mandate` } : { used: 'one probe call', left: s.left, probe_until: s.until, bookmark: `${base}/session/${s.id}`, ...(s.left > 0 ? {} : { then: `no probe call left: send the same request without the key and pay it over x402 (${base}/.well-known/x402)` }) };
       return (out.lines ? ajson : json)({ ...out.answer, session }, 200, { ...sx, 'x-sea-session-left': String(s.left) });
     };
     // the words a session gets: how to use the key, on which doors
@@ -4978,6 +4997,7 @@ async function handleOne(req, db, cfg = {}) {
     }
     // one call, one key (node/session.mjs, since 3.78): POST /session gives an agent without a wallet a key with probe calls for
     // the paid doors; GET /session/<id> is its bookmark; GET /session says what it is (with the key: the key's own state)
+    if (isKontor(path)) { const r = await kontorAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), key: sessionOf(req.headers), store: sessionsOf(db, cfg), version: VERSION, html: /text\/html/.test(req.headers.get('accept') || ''), skuOf: (id) => { const x = shopSku(id); return x && Number.isFinite(x.price_usdc) ? { id: x.id, micro: Math.round(x.price_usdc * 1e6), rails: ['x402', 'card', 'invoice'] } : null; } }); if (r) return r; }
     if (path === '/session' || path.startsWith('/session/')) {
       const store = sessionsOf(db, cfg), sh = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS, ...SESSION_CORS };
       const limits = { probe_calls: SESSION.probe, probe_days: SESSION.probeDays, key_days: SESSION.days, calls_a_minute: SESSION.perMinute, sessions_a_network_a_day: SESSION.perNetDay, probe_calls_of_the_sea_a_day: SESSION.probeDay };
@@ -5289,7 +5309,7 @@ async function handleOne(req, db, cfg = {}) {
           const sv = sessionOf(req.headers);
           if (sv) {
             if (!sv.bad && !packTarget(a.url)) return json({ error: { code: 'INVALID_ARGUMENT', message: `give the site: ${base}${PACKPAY.path}?url=https://docs.example.com/&q=<your question> (a website, a docs section or a PDF). Nothing was taken.` } }, 400, paidHdr);
-            return sessionDoor(sv, 'pack', () => packRequired(t, { base, cors: CORS }), packRun(a));
+            return sessionDoor(sv, 'pack', () => packRequired(t, { base, cors: CORS }), packRun(a), null, JSON.stringify(a));
           }
           funnelOf(db, cfg).asked('pack', { kind: ctx.whoKind, at: 'paid_door' }); return packRequired(t, { base, cors: CORS });
         }
@@ -5427,7 +5447,7 @@ async function handleOne(req, db, cfg = {}) {
           const sv = sessionOf(req.headers);
           if (sv) {
             if (!sv.bad && !dealTarget(a.url) && !dealQuery(a.q)) return json({ error: { code: 'INVALID_ARGUMENT', message: `give the product page: ${base}${DEAL.path}?url=https://shop.example.com/products/… (or a product name or GTIN: ?q=…). Nothing was taken.` } }, 400, paidHdr);
-            return sessionDoor(sv, 'deal', () => dealRequired(t, { base, cors: CORS }), dealRun(a));
+            return sessionDoor(sv, 'deal', () => dealRequired(t, { base, cors: CORS }), dealRun(a), null, JSON.stringify(a));
           }
           funnelOf(db, cfg).asked('deal', { kind: ctx.whoKind, at: 'paid_door' }); return dealRequired(t, { base, cors: CORS });
         }
@@ -5475,7 +5495,7 @@ async function handleOne(req, db, cfg = {}) {
         const sv = sessionOf(req.headers);
         if (sv) {
           if (!sv.bad && !site) return json({ error: { code: 'INVALID_ARGUMENT', message: `give the site: ${base}${CHECKPAY.path}?site=example.com (a domain, or an address on it). Nothing was taken.` } }, 400, paidHdr);
-          return sessionDoor(sv, 'check', () => checkRequired(t, { base, cors: CORS }), checkRun(site));
+          return sessionDoor(sv, 'check', () => checkRequired(t, { base, cors: CORS }), checkRun(site), null, site);
         }
         funnelOf(db, cfg).asked('check', { kind: ctx.whoKind, at: 'paid_door' }); return checkRequired(t, { base, cors: CORS });
       }
@@ -5515,7 +5535,7 @@ async function handleOne(req, db, cfg = {}) {
         if (sv) {
           if (!sv.bad && wanted.tooMany) return json({ error: { code: 'INVALID_ARGUMENT', message: `at most ${READPAY.pages} pages for one call (${wanted.asked} were given). Nothing was taken.` } }, 400, paidHdr);
           if (!sv.bad && !wanted.targets.length) return json({ error: { code: 'INVALID_ARGUMENT', message: `give the page: ${base}${READPAY.path}?url=https://… (an address with http or https; up to ${READPAY.pages} pages: repeat url=). Nothing was taken.` } }, 400, paidHdr);
-          return sessionDoor(sv, 'read', () => readRequired(t, { base, cors: CORS }), readRun);
+          return sessionDoor(sv, 'read', () => readRequired(t, { base, cors: CORS }), readRun, null, wanted.targets.join(' '));
         }
         funnelOf(db, cfg).asked('read', { kind: ctx.whoKind, at: 'paid_door' }); return readRequired(t, { base, cors: CORS });
       }
@@ -5914,9 +5934,16 @@ async function handleOne(req, db, cfg = {}) {
         // (since 3.248) a key pulls past the free limit of its network: one of its calls, given back when nothing was new
         over: async () => { const sv = sessionOf(req.headers); if (!sv || sv.bad) return null; const store = sessionsOf(db, cfg), s = await store.take(sv.h, 'pull'); return s.ok ? { ok: true, left: s.left, back: () => store.back(sv.h, s) } : null; } }); if (pl) return pl; }
     // (since 3.248) the tariff on one page, and what the active minutes of today and yesterday would have cost (node/takt.mjs)
+    if (path === TAKT.path && req.method === 'POST') {
+      const sv = sessionOf(req.headers), th = { 'cache-control': 'no-store', ...CORS }; if (!sv || sv.bad) return json({ error: { code: 'KEY_REQUIRED', message: sv?.bad || 'send the key that holds the credit: Authorization: Bearer <key>' } }, 401, th);
+      let b = null; try { b = JSON.parse((await req.text()).slice(0, 1000)); } catch {} const tb = taktBookOf(db, cfg), d = await sessionsOf(db, cfg).peek(sv.h); if (!d) return json({ error: { code: 'UNKNOWN_KEY', message: 'the sea does not know this key' } }, 401, th); if (d.mandate) return json({ error: { code: 'NOT_YOURS_TO_SAY', message: 'only the key that holds the credit says yes or no' } }, 403, th);
+      if (b?.leave === true) { await tb.leave(sv.id); return json({ said_yes: false, mine: await tb.mine(sv.id) }, 200, th); } if (b?.join !== true) return json({ error: { code: 'INVALID_ARGUMENT', message: 'send {"join": true} or {"leave": true}' } }, 422, th);
+      const r = await tb.join(sv.id, sv.h); return r.ok ? json({ said_yes: true, since: r.at, now: tb.law(), what: 'minutes past the free ten of a day cost one unit of your credit each, at most 50 a day and 1,000 a month; when the credit is used up they are free again', undo: { method: 'POST', url: `${base}${TAKT.path}`, body: { leave: true } }, mine: await tb.mine(sv.id) }, 200, th) : json({ error: { code: r.why === 'credit' ? 'NO_CREDIT' : 'FULL', message: r.why === 'credit' ? 'this key holds nothing that was bought: there is nothing to take a minute from' : 'the first group is full; minutes stay free for you' } }, r.why === 'credit' ? 402 : 409, th);
+    }
     if ((path === TAKT.path || path === TAKT.data) && (req.method === 'GET' || req.method === 'HEAD')) {
       const book = taktOf(db, cfg), routeUsd = Number(pricingOf(cfg.pay || payConfig(), base).amount_usd), offers = SHOP_CATALOG.map((s) => ({ id: s.id, name: s.name, price: s.price_eur != null ? `${s.price_eur.toLocaleString('en-US')} €` : `${s.id === 'route_call' ? routeUsd : s.price_usdc} USD`, takte: s.takte ?? null, benefit: s.benefit }));
-      const doc = taktDoc(base, { mode: book.mode, days: await book.read(), offers });
+      const tb = taktBookOf(db, cfg), tk = sessionOf(req.headers), mine = tk && !tk.bad && (await sessionsOf(db, cfg).peek(tk.h).catch(() => null)) ? await tb.mine((await sessionsOf(db, cfg).payer(tk.h)).id) : null;
+      const doc = taktDoc(base, { mode: book.mode, days: await book.read(), offers, law: await tb.open(), mine }); if (mine) return json(doc, 200, { 'cache-control': 'no-store', ...CORS });
       return path === TAKT.path && wantsHtml() ? new Response(req.method === 'HEAD' ? null : taktPage(base, doc), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } }) : json(doc, 200, { 'cache-control': 'public, max-age=60', ...CORS });
     }
     // (since 3.231) the pull contract as a page for the person who decides and as data for an agent

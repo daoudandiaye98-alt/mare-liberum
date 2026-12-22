@@ -104,6 +104,7 @@ const seatLive = (seat, t) => !!seat && Date.parse(seat.until) > t && !(seat.due
 export const seatStateOf = (seat, t = Date.now()) => (!seatLive(seat, t) ? 'none' : seat.used > seat.paths ? 'overage' : 'active');
 const seatDoc = (seat, t) => (seat ? { id: seat.id, state: seatStateOf(seat, t), paths: seat.paths, used: seat.used, left: Math.max(0, seat.paths - seat.used), overage_paths: seat.over || 0, from: seat.at, until: seat.until, ...(seat.due ? { credit_due: seat.due } : {}) } : null);
 
+export const courtesyOf = (paths) => Math.max(20, Math.floor(paths * 0.02));
 export function createSessions({ kv, now = () => Date.now(), secret = randomBytes(32) }) {
   const chains = new Map(), dayKeys = new Map();
   // the network is never written down: its count of new sessions lies under an HMAC of the network with a key of the day
@@ -151,7 +152,9 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         const pace = seatLive(rec.seat, t) && rec.seat.paths >= SESSION.fleetPaths ? SESSION.perMinuteFleet : SESSION.perMinute;
         if (rec.rate?.m === m && rec.rate.n >= pace) return { ok: false, why: 'slow', pace, retry: Math.max(1, Math.ceil(((m + 1) * 60_000 - t) / 1000)), left: Date.parse(rec.probe.until) <= t ? 0 : rec.probe.left, used: rec.calls };
         // (since 4.0) a seat that runs: one of its paths, never a probe call; past its paths the door answers all the same
-        if (seatLive(rec.seat, t)) {
+        // (since 3.250) past what was bought the doors answer on for a courtesy of 20 calls or 2 %, whichever is more, and no longer without an end:
+        // sixty calls ran on fifty bought ones on 19 December, and an overage that is only written down is no payment
+        if (seatLive(rec.seat, t) && rec.seat.used < rec.seat.paths + courtesyOf(rec.seat.paths)) {
           const day = dayOf(t), tag = randomBytes(6).toString('hex');
           rec.seat.used += 1; const over = rec.seat.used > rec.seat.paths; if (over) rec.seat.over = (rec.seat.over || 0) + 1;
           rec.calls += 1; rec.rate = { m, n: rec.rate?.m === m ? rec.rate.n + 1 : 1 };

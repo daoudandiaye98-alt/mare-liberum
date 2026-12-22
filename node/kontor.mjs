@@ -1,0 +1,144 @@
+// Mare Liberum · the counting-house (since 3.250, orders OMEGA-21 and G-08): who may spend what of whose credit, and what became of it.
+// Until 3.249 a key that held credit was all or nothing: whoever had it could spend all of it, on every door, until it was empty. So nobody
+// gave it to an agent. A mandate for an agent usually means an account, a consent page and a card on file; the sea has no accounts. Here a
+// mandate is simply a second key with a limit, like pocket money: the holder of a key with credit cuts a smaller key from it.
+//   POST   /mandate {label?, doors?, cap_call_usd?, cap_day_usd?, cap_month_usd?, cap_total_usd?, days?}   with the key that holds the credit
+//          → 201 and a new key mls_…, shown once. It spends the first key's credit, only at the doors named, never past a limit
+//   GET    /mandate             with the first key: its mandates and what each has spent · with a small key: its own limits and what is left
+//   DELETE /mandate/<id>        with the first key: ends it at once, also in the middle of the day
+//   GET    /statement?month=    with the first key: what was taken this month, by door and by mandate, the last 200 single calls; &fmt=csv
+//   GET    /quote?door=|sku=    what it will cost at most, before the work (mare.quote/1), good for 15 minutes
+// Prepaid only: a mandate can never spend what was not paid before, so there is no debt, no card on file and nothing to collect. That is why
+// the sea can do without the consent machinery a mandate over somebody's bank account needs.
+// The rules the code keeps:
+//   caps      day, month and total are checked before the work, with what is reserved counted as spent, one call after the other for one
+//             holder: fifty agents on one credit cannot pass a limit together (tools/kontor-proof.mjs runs it with 400 at once)
+//   back      an answer that brought nothing gives the call back, to the credit and to the limit
+//   once      a call sent again with the same Idempotency-Key is answered again and taken once; the same mark on another request is refused.
+//             The answer itself waits in memory for ten minutes and is never written down; after a restart the work is done again, unpaid
+//   units     money is counted in millionths of a dollar at the price list of the day, whole numbers only
+//   nothing   a small key cannot cut a smaller one, cannot buy, cannot see the first key and does not know whose credit it spends
+// Kept: the hash of a small key, its limits and sums (kontor:…). No question, no address, no answer. A leaf: node/omega.mjs and node:crypto.
+import { createHash, randomBytes } from 'node:crypto';
+import { OMEGA, idOf, problems } from './omega.mjs';
+
+export const KONTOR = Object.freeze({ door: '/mandate', statement: '/statement', quote: '/quote', perHolder: 100, days: 30, maxDays: 400, lines: 200, quoteMs: 15 * 60_000, idemS: 86_400, idemMs: 10 * 60_000, idemMany: 500, idemBytes: 256 * 1024, reruns: 3, keepMonths: 14 });
+// what one call of a door costs at the price list (node/takt.mjs: 1 Takt = 1,000 millionths): a page 1, a check, a price check, a way 10, a pack 50
+export const DOOR_MICRO = Object.freeze({ read: 1_000, pull: 1_000, minute: 1_000, route: 10_000, check: 10_000, deal: 10_000, pack: 50_000 });
+export const DOORS = Object.freeze(Object.keys(DOOR_MICRO).filter((d) => d !== 'minute'));
+const DAY = 86_400, sha = (s) => createHash('sha256').update(String(s)).digest('hex'), dayOf = (t) => new Date(t).toISOString().slice(0, 10), monthOf = (t) => new Date(t).toISOString().slice(0, 7);
+// dollars as somebody writes them (0.5, "0.50") → whole millionths; null: no limit; undefined: not a sum of money
+export function micro(v) { if (v === null || v === undefined || v === '') return null; const s = String(v).trim().replace(/^\$/, ''); if (!/^\d{1,6}(\.\d{1,6})?$/.test(s)) return undefined; const [a, b = ''] = s.split('.'); return Number(a) * OMEGA.microPerUsd + Number(b.padEnd(6, '0')); }
+export const usd = (m) => (m === null || m === undefined ? null : Number((m / OMEGA.microPerUsd).toFixed(6)));
+
+// the store of the keys (node/session.mjs) with the mandates over it: take, back and peek understand a small key; everything else is as before
+export function withMandates(store, { kv, now = () => Date.now(), priceOf = (door) => DOOR_MICRO[door] ?? 10_000 } = {}) {
+  const M = (id) => `kontor:m:${id}`, H = (hid) => `kontor:of:${hid}`, B = (hid, m) => `kontor:b:${hid}:${m}`, short = (h) => String(h).slice(0, 24);
+  const chains = new Map(), serial = (k, fn) => { const run = (chains.get(k) || Promise.resolve()).then(fn, fn), tail = run.then(() => {}, () => {}); chains.set(k, tail); tail.then(() => { if (chains.get(k) === tail) chains.delete(k); }); return run; };
+  const firm = async (k, v, ttl) => { if (typeof kv.setNow === 'function') { const r = kv.setNow(k, v, ttl); if (r !== false) return r; } return kv.set(k, v, ttl); };
+  const ttlOf = (m) => Math.max(DAY, Math.ceil((Date.parse(m.until) - now()) / 1000) + 40 * DAY);
+  const stateOf = (m, t = now()) => (m.revoked ? 'revoked' : Date.parse(m.until) <= t ? 'expired' : 'active');
+  const usedOf = (m, t = now()) => ({ day: m.used.d === dayOf(t) ? m.used.day : 0, month: m.used.m === monthOf(t) ? m.used.month : 0, total: m.used.total });
+  const docOf = (m, t = now()) => ({ schema: OMEGA.mandate, mandate_id: m.id, label: m.label, doors: m.doors, cap_call: m.caps.call, cap_day: m.caps.day, cap_month: m.caps.month, cap_total: m.caps.total, valid_until: m.until, state: stateOf(m, t), used: usedOf(m, t), created_at: m.at });
+  const leftOf = (m, t = now()) => { const u = usedOf(m, t), l = [m.caps.day === null ? null : m.caps.day - u.day, m.caps.month === null ? null : m.caps.month - u.month, m.caps.total === null ? null : m.caps.total - u.total].filter((x) => x !== null); return l.length ? Math.max(0, Math.min(...l)) : null; };
+  const of = async (h) => { const m = await kv.get(M(short(h))); return m && m.h === h ? m : null; };
+  const add = (m, n, t) => { const u = usedOf(m, t); m.used = { d: dayOf(t), day: Math.max(0, u.day + n), m: monthOf(t), month: Math.max(0, u.month + n), total: Math.max(0, u.total + n) }; };
+  // the account of a holder: one record a month
+  const book = async (hid, line, t) => { const k = B(hid, monthOf(t)), b = (await kv.get(k)) || { v: 1, month: monthOf(t), calls: 0, micro: 0, back: 0, doors: {}, mandates: {}, lines: [] }; const d = (b.doors[line.door] ||= { calls: 0, micro: 0 }), s = line.mandate ? (b.mandates[line.mandate] ||= { calls: 0, micro: 0 }) : null;
+    if (line.back) { const x = b.lines.find((l) => l.id === line.id); if (x?.back) return; if (x) x.back = true; b.back++; b.calls--; b.micro -= line.micro; d.calls--; d.micro -= line.micro; if (s) { s.calls--; s.micro -= line.micro; } }
+    else { b.calls++; b.micro += line.micro; d.calls++; d.micro += line.micro; if (s) { s.calls++; s.micro += line.micro; } b.lines = [{ id: line.id, at: new Date(t).toISOString(), door: line.door, micro: line.micro, ...(line.mandate ? { mandate: line.mandate } : {}) }, ...b.lines].slice(0, KONTOR.lines); }
+    await kv.set(k, b, KONTOR.keepMonths * 31 * DAY); };
+
+  const take = async (h, door) => {
+    // a key the store knows is taken as ever; the account is kept for keys that run on something that was bought
+    const s = await store.take(h, door); if (s.ok || s.why !== 'unknown') { if (s.ok && s.seat) { const hid = short(h), id = idOf('c', 12), n = priceOf(door); s.receipt = id; s.micro = n; await serial(`b:${hid}`, () => book(hid, { id, door, micro: n }, now())); } return s; }
+    const m0 = await of(h); if (!m0) return s;
+    return serial(m0.holder.slice(0, 24), async () => {
+      const t = now(), m = await of(h), n = priceOf(door), hid = short(m.holder), st = stateOf(m, t); if (st !== 'active') return { ok: false, why: 'mandate', reason: st, id: short(h) };
+      if (!m.doors.includes(door)) return { ok: false, why: 'mandate', reason: 'door', door, doors: m.doors, id: short(h) };
+      const u = usedOf(m, t), over = m.caps.call !== null && n > m.caps.call ? 'call' : m.caps.day !== null && u.day + n > m.caps.day ? 'day' : m.caps.month !== null && u.month + n > m.caps.month ? 'month' : m.caps.total !== null && u.total + n > m.caps.total ? 'total' : null;
+      if (over) return { ok: false, why: 'mandate', reason: over, cap: m.caps[over], used: over === 'call' ? n : u[over], price: n, id: short(h) };
+      add(m, n, t); const p = await store.take(m.holder, door);
+      // the first key has to hold something that was bought: a small key never lives on the free calls of another
+      if (p.ok && (!p.seat || p.over)) { await store.back(m.holder, p); return { ok: false, why: 'mandate', reason: 'credit', id: short(h) }; }
+      if (!p.ok) return { ok: false, why: p.why === 'slow' ? 'slow' : 'mandate', reason: p.why === 'slow' ? undefined : 'credit', retry: p.retry, pace: p.pace, id: short(h) };
+      await kv.set(M(m.idh), m, ttlOf(m)); const id = idOf('c', 12); await serial(`b:${hid}`, () => book(hid, { id, door, micro: n, mandate: m.id }, t));
+      const left = leftOf(m, t); return { ...p, id: short(h), left: left === null ? p.left : Math.min(p.left, Math.floor(left / n)), until: m.until, receipt: id, micro: n, mandate: { id: m.id, holder: m.holder, left_micro: left }, at: t };
+    });
+  };
+  const back = async (h, taken) => {
+    const done = async (hid, mandate) => { if (taken?.receipt) await serial(`b:${hid}`, () => book(hid, { id: taken.receipt, door: taken.door || 'read', micro: taken.micro || 0, mandate, back: true }, now())); };
+    if (!taken?.mandate) { const r = await store.back(h, taken); if (r.ok && taken?.receipt) await done(short(h), null); return r; }
+    return serial(taken.mandate.holder.slice(0, 24), async () => { const r = await store.back(taken.mandate.holder, taken); if (!r.ok) return r; const m = await of(h); if (m) { add(m, -taken.micro, taken.at); await kv.set(M(m.idh), m, ttlOf(m)); } await done(short(taken.mandate.holder), taken.mandate.id); const left = m ? leftOf(m) : null; return { ok: true, left: left === null ? r.left : Math.min(r.left, Math.floor(left / (taken.micro || 1))), used: r.used, seat: true }; });
+  };
+  const withDoor = async (h, door) => { const s = await take(h, door); if (s.ok) s.door = door; return s; };
+  return {
+    ...store, take: withDoor, back,
+    // a small key as others see a key: what is left is the smaller of its limit and the credit behind it
+    async peek(h) { const d = await store.peek(h); if (d) return d; const m = await of(h); if (!m) return null; const p = await store.peek(m.holder), left = leftOf(m); return { id: short(h), opened: m.at, expires: m.until, state: stateOf(m) === 'active' ? 'ok' : stateOf(m), probe: { calls: 0, left: 0, until: m.at, doors: m.doors }, calls: m.calls || 0, last: [], seat: p?.seat ? { ...p.seat, id: m.id } : null, mandate: docOf(m), left_micro: left, callback: null }; },
+    // whose credit a key spends: itself, or the holder of its mandate. For the reader, whose bought pages hang on the holder
+    async payer(h) { const m = await of(h); return m && stateOf(m) === 'active' ? { h: m.holder, id: short(m.holder), mandate: m } : { h, id: short(h), mandate: null }; },
+    mandates: {
+      async cut(h, asked = {}) {
+        const holder = await store.peek(h); if (!holder) return { refuse: { status: 401, code: (await of(h)) ? 'A_SMALL_KEY_CUTS_NONE' : 'UNKNOWN_KEY', message: (await of(h)) ? 'this key is itself a mandate: only the key that holds the credit can cut another' : 'the sea does not know this key' } };
+        if (!holder.seat || holder.seat.state === 'none') return { refuse: { status: 402, code: 'NO_CREDIT', message: 'this key holds nothing that was bought: a mandate spends credit, never free calls' } };
+        const t = now(), caps = { call: micro(asked.cap_call_usd), day: micro(asked.cap_day_usd), month: micro(asked.cap_month_usd), total: micro(asked.cap_total_usd) }, bad = Object.entries(caps).find(([, v]) => v === undefined); if (bad) return { refuse: { status: 422, code: 'INVALID_ARGUMENT', message: `cap_${bad[0]}_usd is a sum in dollars with at most six places, like 0.50` } };
+        // no limit named: a dollar a day. A key without any limit would be the first key again
+        if (Object.values(caps).every((v) => v === null)) caps.day = OMEGA.microPerUsd;
+        const doors = asked.doors === undefined ? [...DOORS] : [...new Set([].concat(asked.doors).map((d) => String(d).toLowerCase()))], odd = doors.find((d) => !DOORS.includes(d)); if (odd || !doors.length) return { refuse: { status: 422, code: 'INVALID_ARGUMENT', message: `doors are some of ${DOORS.join(', ')}${odd ? `; "${odd.slice(0, 20)}" is none` : ''}` } };
+        const days = asked.days === undefined ? KONTOR.days : Number(asked.days); if (!Number.isInteger(days) || days < 1 || days > KONTOR.maxDays) return { refuse: { status: 422, code: 'INVALID_ARGUMENT', message: `days is a whole number from 1 to ${KONTOR.maxDays}` } };
+        return serial(short(h), async () => {
+          const list = (await kv.get(H(short(h)))) || []; if (list.length >= KONTOR.perHolder) return { refuse: { status: 429, code: 'RESOURCE_EXHAUSTED', message: `a key carries at most ${KONTOR.perHolder} mandates: end one first (DELETE ${KONTOR.door}/<id>)` } };
+          const key = `mls_${randomBytes(24).toString('base64url')}`, ch = sha(key), m = { v: 1, id: idOf('m', 14), idh: short(ch), h: ch, holder: h, label: String(asked.label ?? '').replace(/[^\p{L}\p{N} ._:/-]/gu, '').trim().slice(0, 60) || null, doors, caps, at: new Date(t).toISOString(), until: new Date(t + days * DAY * 1000).toISOString(), used: { d: '', day: 0, m: '', month: 0, total: 0 } };
+          const p = problems('mandate', docOf(m)); if (p.length) throw new Error(p[0]);
+          await firm(M(m.idh), m, ttlOf(m)); await firm(H(short(h)), [...list, m.idh], KONTOR.maxDays * DAY); return { key, mandate: docOf(m) };
+        });
+      },
+      async list(h) { const out = []; for (const id of (await kv.get(H(short(h)))) || []) { const m = await kv.get(M(id)); if (m && m.holder === h) out.push(docOf(m)); } return out; },
+      // ended at once: a call under way is finished, the next one is refused
+      end(h, id) { return serial(short(h), async () => { const list = (await kv.get(H(short(h)))) || []; for (const x of list) { const m = await kv.get(M(x)); if (m && m.holder === h && m.id === id) { if (!m.revoked) { m.revoked = new Date(now()).toISOString(); await firm(M(x), m, ttlOf(m)); await firm(H(short(h)), list.filter((y) => y !== x), KONTOR.maxDays * DAY); } return { ok: true, mandate: docOf(m) }; } } return { ok: false }; }); },
+      async own(h) { const m = await of(h); return m ? { ...docOf(m), left_micro: leftOf(m) } : null; },
+    },
+    async statement(h, month = monthOf(now())) { if (!/^\d{4}-\d\d$/.test(month)) return null; const b = await kv.get(B(short(h), month)); return b || { v: 1, month, calls: 0, micro: 0, back: 0, doors: {}, mandates: {}, lines: [] }; },
+    // does the account agree with the limits? What every mandate says it spent this month is what the account wrote for it. For the breaker
+    async agrees(h) { const b = await this.statement(h), out = []; for (const d of await this.mandates.list(h)) { const w = b.mandates[d.mandate_id]?.micro || 0; if (w !== d.used.month) out.push({ mandate: d.mandate_id, limit: d.used.month, account: w }); } return { ok: !out.length, out }; },
+  };
+}
+
+// ---------------------------------------------------------------- one call, taken once: Idempotency-Key at every paid door
+export function createOnceBook({ kv, now = () => Date.now() } = {}) {
+  const mem = new Map(); const trim = () => { const t = now(); for (const [k, v] of mem) { if (mem.size <= KONTOR.idemMany && (v.running || t - v.at < KONTOR.idemMs)) break; if (!v.running) mem.delete(k); else break; } };
+  // who: the key's hash; mark: what the caller wrote; what: the request in one line. run(free) does the work; free: it was paid before
+  return async function once({ who, door, mark, what }, run) {
+    const s = String(mark ?? '').trim(); if (!s) return run(false); if (s.length > 200) return { conflict: 'an Idempotency-Key has at most 200 characters' };
+    const k = sha(`${who}|${door}|${s}`), fp = sha(what); trim(); const m = mem.get(k);
+    if (m) { if (m.fp !== fp) return { conflict: 'this Idempotency-Key was used for another request: take a new one' }; const r = await m.res; if (r) return { ...r, replay: true }; }
+    // the line stands in memory before anything is waited for: of twenty calls at the same moment one works and nineteen wait for it
+    let settle; const res = new Promise((ok) => { settle = ok; }), line = { fp, at: now(), running: true, res }; mem.set(k, line); const drop = () => { if (mem.get(k) === line) mem.delete(k); settle(null); };
+    try {
+      const kept = await kv.get(`kontor:i:${k}`); if (kept && kept.fp !== fp) { drop(); return { conflict: 'this Idempotency-Key was used for another request: take a new one' }; }
+      const free = !!kept && (kept.again || 0) < KONTOR.reruns; if (free) await kv.set(`kontor:i:${k}`, { ...kept, again: (kept.again || 0) + 1 }, KONTOR.idemS);
+      const r = await run(free); if (!r?.paid) { drop(); return r; }
+      if (!free) await kv.set(`kontor:i:${k}`, { fp, at: now() }, KONTOR.idemS);
+      if ((r.body?.length || 0) <= KONTOR.idemBytes) { line.running = false; settle(r); } else drop(); return free ? { ...r, replay: true } : r;
+    } catch (e) { drop(); throw e; }
+  };
+}
+
+// ---------------------------------------------------------------- what it will cost: before the work, at most this, for a quarter of an hour
+export function quoteOf({ door = null, sku = null, units = 1, micro: each, version, rails, task = null, now = Date.now() }) {
+  const q = { schema: OMEGA.quote, quote_id: idOf('q', 14), task_id: task, sku: sku || `door:${door}`, units, amount_micro: each * units, currency: 'USD', price_version: String(version).slice(0, 40), expires_at: new Date(now + KONTOR.quoteMs).toISOString(), service_class: door ? 'one answer, nothing for an empty one' : 'credit, delivered at once', allowed_rails: rails, reservation_required: !!door, at_most: true };
+  const p = problems('quote', q); if (p.length) throw new Error(p[0]); return q;
+}
+
+// ---------------------------------------------------------------- a payment nobody could check. Until 3.249 the till delivered it all the same, without an
+// end: a facilitator that is down would have been an open door. Now it is a gift with a size: so many a day for the sea and for one caller
+export const GRACE = Object.freeze({ day: 25, caller: 2 });
+export function createGrace({ now = () => Date.now(), size = GRACE } = {}) { let d = '', n = 0, by = new Map(); return { may(caller) { const t = dayOf(now()); if (t !== d) { d = t; n = 0; by = new Map(); } const c = String(caller || '?'), k = by.get(c) || 0; if (n >= size.day || k >= size.caller) return false; n++; by.set(c, k + 1); return true; }, today: () => (dayOf(now()) === d ? n : 0) }; }
+
+// ---------------------------------------------------------------- the words a small key gets when it may not
+const SAY = { call: 'one call at this door costs more than this key may spend at once', day: 'the limit of this key for today is reached', month: 'the limit of this key for this month is reached', total: 'this key has spent everything it was given', door: 'this key is not meant for this door', revoked: 'this key was ended by its holder', expired: 'this key has run out', credit: 'the credit behind this key is used up' };
+export function mandateRefusal(s, base) {
+  const status = ['revoked', 'expired'].includes(s.reason) ? 410 : s.reason === 'door' ? 403 : 402;
+  return { status, body: { error: { code: `MANDATE_${String(s.reason).toUpperCase()}`, message: `${SAY[s.reason] || 'this key may not do that'}. Nothing was taken.` }, ...(s.cap !== undefined ? { limit_usd: usd(s.cap), spent_usd: usd(s.reason === 'call' ? 0 : s.used), this_call_usd: usd(s.price ?? s.used) } : {}), ...(s.doors ? { doors: s.doors } : {}), see: { method: 'GET', url: `${base}${KONTOR.door}`, with: 'the same key', gives: 'its limits and what is left' }, who_can_change_it: 'the person or program that gave you this key; the free doors of the sea stay open to you without it' } };
+}
