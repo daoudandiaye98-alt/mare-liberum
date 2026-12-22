@@ -358,14 +358,18 @@ export function createGateway({ look = null, base, kv, rate, call, health, versi
     const r = await rate(key, L.window, max).catch(() => ({ ok: true }));
     if (!r.ok) { const s = await today(); s.c.rate_limited++; const retry = L.window - (Math.floor(Date.now() / 1000) % L.window); fail('RATE_LIMITED', `at most ${max} ${kind} calls per ${L.window >= 3600 ? `${L.window / 3600} hour` : `${L.window} seconds`} ${caller.agent ? 'per agent' : 'per network without identity'}`, { retryAfter: retry, fix: caller.agent ? 'wait for the window to pass' : 'become a resident for higher limits (mare_register)' }); }
   }
+  const running = new Map();
   async function idempotent(caller, key, input, act) {
     if (!key) return { value: await act(), replay: false };
     const fp = (await sha(JSON.stringify(input))).slice(0, 32), k = `gw:idem:${caller.agent || caller.net}:${(await sha(key)).slice(0, 32)}`;
+    // (since 3.250) two at the same moment: the second waits for the first. Until then both found nothing kept and both worked
+    for (let i = 0; running.has(k) && i < 50; i++) await running.get(k); let over; running.set(k, new Promise((ok) => { over = ok; })); try {
     const was = await kv.get(k).catch(() => null);
     if (was) { if (was.fp !== fp) fail('IDEMPOTENCY_CONFLICT', 'this idempotency key was used with a different input', { fix: 'use a new key for a new request' }); return { value: was.value, replay: true }; }
     const value = await act();
     await kv.set(k, { fp, value, at: iso() }, GATEWAY.idempotencyTtl).catch(() => {});
     return { value, replay: false };
+    } finally { running.delete(k); over(); }
   }
 
   // ---------------------------------------------------------------- the caller

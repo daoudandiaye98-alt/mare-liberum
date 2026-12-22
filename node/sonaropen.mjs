@@ -11,6 +11,7 @@
 //   (since 3.250) SOPEN.budgetMs is 4.5 seconds and no longer 6.5: of 160 answers that held on 22 December one came later than 3.4 seconds, and what came
 //   after that was only opened. An agent that waits for nothing would have searched itself in that time
 // Nothing is kept: neither the goal nor the answer. The place sees this node, not the asker.
+import { stopped, Stopped } from './stopping.mjs';
 import { grab, safeHost, publicDns } from './check.mjs';
 import { createHash } from 'node:crypto';
 import { foundNothing } from './receipt.mjs';
@@ -88,11 +89,13 @@ export function createOpener(h) {
     if (goal && h.search && kind !== 'page.read' && !list.some(([, s]) => s.endpoint.startsWith(`${base}/search?`))) list.push(['search', { name: 'Mare Liberum open web search', protocol: 'http', endpoint: `${base}/search?format=json&q=${encodeURIComponent(goal)}` }]);
     if (h.search && /^(?:entity\.|other$|country\.figure|media\.)/.test(kind) && !list.some(([, s]) => /\.wikipedia\.org\//.test(s.endpoint))) list.push(['wiki', { name: 'Wikipedia', protocol: 'http', endpoint: `https://${/[äöüß]|(?<!\p{L})(?:wer|wann|wie|wo|was|der|die|das|ist|wurde)(?!\p{L})/iu.test(goal) ? 'de' : 'en'}.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(askWords(kind, goal))}&limit=4` }]);
     const tried = held ? [{ step: held.step, name: held.name, why: `it opened and lacks ${(held.lacks || []).join(', ') || 'the answer'}` }] : [...over1], budget = Math.max(1500, SOPEN.budgetMs - (Date.now() - began)), until = Date.now() + budget; let next = 0, best = held, win = null, pages = 0;
-    return new Promise((ok) => {
+    return new Promise((ok, no) => {
       let timer = null, open1 = 0, over = false; const end = () => { if (over) return; over = true; clearTimeout(timer); clearTimeout(last); const r = win || best; ok(r ? { trail, ...r, ...(r.stage === 'opened' ? { note: NOTE } : {}), ...(tried.filter((x) => x.name !== r.name).length ? { tried: tried.filter((x) => x.name !== r.name).slice(0, 4) } : {}), notice } : { trail, tried, note: 'no step answered; open one yourself or use your own search' }); }, last = setTimeout(end, budget); last.unref?.();
       const more = () => next < list.length && next < SOPEN.tries && Date.now() < until - 400;
       const go = () => { if (over || !more()) return; const [n, s] = list[next++]; open1++; one(s, kind, goal).catch((e) => ({ name: s.name, endpoint: s.endpoint, error: /timeout|abort/i.test(`${e?.name} ${e?.message}`) ? 'timeout' : 'it did not answer' })).then((r) => {
-        open1--; if (over) return; const { hits, ...o } = r || {}; trail.push([idOf(n, s), o.text ? o.stage || 'opened' : 'nothing', s.endpoint]);
+        open1--; if (over) return;
+        // (since 3.250) a caller that went away: no further place is opened for nobody, and none of them is written down as one that did not answer (node/stopping.mjs)
+        if (stopped()) { over = true; clearTimeout(timer); clearTimeout(last); return no(new Stopped()); } const { hits, ...o } = r || {}; trail.push([idOf(n, s), o.text ? o.stage || 'opened' : 'nothing', s.endpoint]);
         if (o.text && (!goal || o.stage !== 'opened')) { win = { step: n, ...o }; return end(); }
         // the first place of the ticket that opened is kept, unless a later one lacks less of the goal
         if (o.text && (!best || (o.lacks?.length || 9) < (best.lacks?.length || 9))) best = { step: n, ...o };
