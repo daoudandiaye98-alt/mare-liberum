@@ -1,0 +1,34 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wirtschaft-store-word",
+ "commit": "e999ee9",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "node tools/storeword-proof.mjs (5,000 random records, one store over the door)",
+ "task_class": "store-judgement",
+ "n_attempted": 5000,
+ "n_valid": 5000,
+ "n_answered": 5000,
+ "n_verified": 5000,
+ "baseline": {
+  "note": "before: one level per store; a store nobody had looked at stood beside one that had failed"
+ },
+ "variant": {
+  "records": 5000,
+  "words_without_a_ground": 0,
+  "grounds": 8,
+  "grounds_the_sea_cannot_look_at": [
+   "register"
+  ]
+ },
+ "confidence_interval": null,
+ "excluded_cases": [],
+ "failures": [
+  "no labelled set of fake and honest stores was used"
+ ],
+ "limitations": [
+  "99 % recall of known fraud is not measured: it needs a lawful labelled set and a held-out source"
+ ],
+ "target": "99 % recall of known fraud at a low rate of false alarms",
+ "decision": "unproven"
+}

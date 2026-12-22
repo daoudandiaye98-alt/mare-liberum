@@ -1,0 +1,35 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wirtschaft-plant",
+ "commit": "e999ee9",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "node tools/plantlife-proof.mjs (58 places to die; 60 random lives with lying and lazy buoys)",
+ "task_class": "property-test",
+ "n_attempted": 564,
+ "n_valid": 564,
+ "n_answered": 214,
+ "n_verified": 214,
+ "baseline": {
+  "note": "before: a job settled again after a crash coined its share a second time, and a payer could pay without getting a result"
+ },
+ "variant": {
+  "calls_at_the_door": 564,
+  "jobs_done": 214,
+  "crashes": 214,
+  "burned_pearls": 0.372,
+  "coined_pearls": 0.229,
+  "coined_pct_of_burned": 61.6,
+  "ceiling_pct": 90,
+  "paid_twice": 0
+ },
+ "confidence_interval": null,
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "simulated buoys, no real hardware",
+  "no comparison with a cloud was made, so the order's \"30 % cheaper\" is unproven"
+ ],
+ "target": "no unfunded coining (held); 30 % cheaper than a cloud (not measured)",
+ "decision": "unproven"
+}

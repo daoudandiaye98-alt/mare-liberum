@@ -1,0 +1,32 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wirtschaft-ledger",
+ "commit": "e999ee9",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "node tools/pearlbook-proof.mjs (seeded random changes, a node that dies at chosen writes)",
+ "task_class": "property-test",
+ "n_attempted": 5710,
+ "n_valid": 4519,
+ "n_answered": 4519,
+ "n_verified": 4519,
+ "baseline": {
+  "note": "the ledger of 3.249 under the same proof: 10 of 11 kinds of change could tear when the node stopped between two writes; two ledgers on one store made 20 spends where 10 were allowed; one receipt sent twice at once was coined twice"
+ },
+ "variant": {
+  "changes_done": 4519,
+  "refused_as_they_should": 1191,
+  "crashes": 119,
+  "restarts": 72,
+  "broken_invariants": 0
+ },
+ "confidence_interval": null,
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "one process and one disk; not run against the production database",
+  "the independent book is written by the same author"
+ ],
+ "target": "an invariant that holds at any time, no double coin, burn or payout",
+ "decision": "pass"
+}

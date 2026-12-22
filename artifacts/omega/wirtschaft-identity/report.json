@@ -1,0 +1,37 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wirtschaft-identity",
+ "commit": "e999ee9",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "node tools/identity-proof.mjs (20,000 synthetic identities; three signers)",
+ "task_class": "identity",
+ "n_attempted": 20000,
+ "n_valid": 20000,
+ "n_answered": 20000,
+ "n_verified": 20000,
+ "baseline": {
+  "note": "before: an identity was a secret in a request; no rotation, no revocation, no proof of a key"
+ },
+ "variant": {
+  "identities": 20000,
+  "collisions": 0,
+  "pass_checked_ms_median": 0.31,
+  "independent_signers": [
+   "node:crypto",
+   "WebCrypto",
+   "openssl"
+  ]
+ },
+ "confidence_interval": null,
+ "excluded_cases": [],
+ "failures": [
+  "no real agent outside this proof has signed yet"
+ ],
+ "limitations": [
+  "20,000 and not the ten million the order names",
+  "three signers on one machine, not three products"
+ ],
+ "target": "one portable identity across three runtimes (held in the lab); ten million identities (not tried)",
+ "decision": "unproven"
+}
