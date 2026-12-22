@@ -7,8 +7,8 @@
 //   the budget   pearls out of the sea's own monthly demand (PEARL.monthBudget, decided 9 Dec 2026), at most HOUSE.share of it, set aside when
 //                the job is written, never more. Pearls of a taker with fewer than 50 confirmed works ripen a week, as everywhere
 //   no make-work no dead way, no job: an empty board is a good day
-//   the switch   off until the owner says yes (MARE_HOUSEWORK=on): on 10 December he ruled out a paid pool of tasks, and pearls are worth something.
-//                "housework" at rest ends it at once
+//   the switch   the owner said yes on 22 December 2026, to at most 250 pearls a month (monthBudget x HOUSE.share), about 12.50 USD. MARE_HOUSEWORK=off and
+//                "housework" at rest end it at once
 // A leaf: it imports the screens of node/untrusted.mjs and nothing else; looking, feeding, laying and the ledger are handed in.
 import { orders, leadsInside } from './untrusted.mjs';
 
@@ -20,7 +20,7 @@ export const dead = (r) => !r || r.status === 0 || r.status === 404 || r.status 
 
 // look(url) → { status, text } (the reader's own way out, public addresses only) · feed(n) → [{ id, task, url }] doubtful ways · lay({ task, url, by }) · gone(id)
 export function createHousework({ kv, now = () => new Date().toISOString(), pearls, look, feed = async () => [], lay = async () => null, gone = async () => null, bad = () => false, on = null, monthBudget = 1_000_000, resting = () => false, wait = (ms) => new Promise((r) => setTimeout(r, ms)), log = () => {} }) {
-  const t = () => Date.parse(now()), day = () => now().slice(0, 10), ym = () => now().slice(0, 7), off = () => !(on ?? /^(?:on|1|true|yes)$/i.test(process.env.MARE_HOUSEWORK || '')) || !!resting(), cap = Math.floor(monthBudget * HOUSE.share);
+  const t = () => Date.parse(now()), day = () => now().slice(0, 10), ym = () => now().slice(0, 7), off = () => !(on ?? !/^(?:off|0|false|no)$/i.test(process.env.MARE_HOUSEWORK || '')) || !!resting(), cap = Math.floor(monthBudget * HOUSE.share);
   const open = async () => (await kv.get('house:open')) || {}, spent = async () => Number(await kv.get(`house:spent:${ym()}`)) || 0, put = async (k, v, ttl) => { if (typeof kv.setNow === 'function' && kv.setNow(k, v, ttl) !== false) return; await kv.set(k, v, ttl); };
   let filling = null;
   const api = {

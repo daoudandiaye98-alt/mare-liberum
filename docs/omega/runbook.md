@@ -18,7 +18,7 @@ The updater keeps the build before. A node that does not answer `/health` in tim
 | `rest` in `immune:policy` (`till`, `sonar`, `stay`, `fair`, `0800`, `zeugnis` …) | that part answers that it rests; everything free stays open |
 | `MARE_TAKT=shadow` | the minute account counts and charges nobody |
 | `MARE_TAKT=canary` (default) with `MARE_TAKT_FROM` | after seven counted days, charges only those who said yes themselves (`POST /takt {"join": true}`) |
-| `MARE_HOUSEWORK=on` | the sea gives out work of its own for pearls inside its monthly part; off until the owner says yes |
+| `MARE_HOUSEWORK=off` | the sea gives out no work of its own. On by the owner's yes of 22 December 2026: at most 250 pearls a month, about 12.50 USD |
 | `MARE_KNOWN=off` | the book of known answers is no longer read again from its sources; it answers from the file |
 | `MARE_TIDE=off` | values that were handed out are no longer looked at again before they grow old |
 | `rest: pledge`, `identity`, `housework` | no seal and no claim · no pass by signature · no work of the sea |

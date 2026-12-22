@@ -329,7 +329,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | G-17 Bedeutung ohne Modell | da, unbewiesen | `node/sense.mjs:10`, `proof:sense` |  | siehe OMEGA-01 und OMEGA-05 |
 | G-18 Deterministische Klassen zuerst, Quellen im Wettlauf mit Abbruch, feste Frist, Warmspeicher je Haltbarkeit | bewiesen | `node/exact.mjs:298`, `node/sonaropen.mjs:20`, `proof:exact` | die Quelle selbst antwortet in 81 ms (p50): das Meer ist noch langsamer als der direkte Abruf, wenn man die Adresse schon kennt | p50 1445 → 191 ms, p95 4999 → 690 ms (Holdout, kalt); warm 3–23 ms |
 | G-20 eine Identität ist ein Schlüssel, dieselbe über HTTP, MCP und A2A | bewiesen | `node/identity.mjs`, `proof:identity` |  |  |
-| G-21 echte tote Wege als bezahlte, maschinell prüfbare Hausaufträge, gekennzeichnet, im Monatsbudget | bewiesen | `node/housework.mjs`, `proof:marktlife` | ruht, bis der Eigentümer ja sagt (MARE_HOUSEWORK=on); steht sonst gegen „Budget null“ vom 10.12. |  |
+| G-21 echte tote Wege als bezahlte, maschinell prüfbare Hausaufträge, gekennzeichnet, im Monatsbudget | bewiesen | `node/housework.mjs`, `proof:marktlife` | an seit dem Ja des Eigentümers vom 22.12.2026, höchstens 250 Perlen im Monat; noch kein fremder Agent hat einen Auftrag erledigt |  |
 | G-22 eine geprüfte Antwort, die falsch war, gibt 20 Freiaufrufe zurück, der Fehler steht öffentlich | bewiesen | `node/pledge.mjs`, `/pledge.json`, `proof:pledge`, `node/reuse.mjs printedOf`, `proof:reuse` |  |  |
 
 ## Durchstiche V1 bis V8 und der Rahmen
