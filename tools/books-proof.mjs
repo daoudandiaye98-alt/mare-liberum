@@ -817,6 +817,12 @@ THEIRS = refDir ? await nodeOf(refDir) : null;
 console.log(`nodes: this tree ${MINE.version}, ${REF.slice(0, 7)} ${THEIRS?.version || 'NOT FOUND (no git tree): the comparisons with it fail'}`);
 // the same once more for the reviewed state of main: a second twin with the books of ON, and that tree without any
 const TWIN = await nodeOf(ROOT), REVIEWED = reviewedDir ? await nodeOf(reviewedDir) : null; for (const k of ON.kv.keys('books:')) await TWIN.kv.set(k, await ON.kv.get(k), 86400);
+// (since 3.250) a visit is counted while it is answered: whether "Requests today" holds the very call that asks for it is a matter of which tick comes first, so
+// the two trees may differ by that one call, and by no more
+const sameDay = (x, y, what) => assert.ok(Math.abs(Number(x) - Number(y)) <= 1, `${what}: ${x} and ${y} requests today`), TODAY = /(<tr><td>Requests today<\/td><td class="n">)(\d+)/;
+// (and two sentences of /engine since 3.250: the number of a whole task, tools/taskvalue-proof.mjs, and the versions of pages on the disk, tools/delta-proof.mjs)
+const TASKED = /For a whole task the levers are not added up but counted together \(since 3\.250\)[\s\S]*?(?=Lossless and lossy savings are counted and shown apart\.)/, withText = (r, text) => Object.assign(Object.create(Object.getPrototypeOf(r)), r, { text });
+const apartToday = (a1, b, what) => { const a = withText(a1, a1.text.replace(TASKED, '').replace(/(\(public pages the reader reads anyway\): in memory)[^<]*(?=<\/p>)/, '$1, bounded in bytes and to 24 hours, never anything posted.')), x = TODAY.exec(a.text), y = TODAY.exec(b.text); if (!x || !y) return [a, b]; sameDay(x[2], y[2], what); const set = (r) => withText(r, r.text.replace(TODAY, '$1<today>')); return [set(a), set(b)]; };
 await proof('/status.json gains counts: numbers only (and the day), no address, no transaction, no sum; the rest of it as on origin/main', async () => {
   later(61); const ours = await ON.call('/status.json'); assert.equal(ours.status, 200);
   const c = ours.j.counts; assert.ok(c && typeof c === 'object');
@@ -824,7 +830,7 @@ await proof('/status.json gains counts: numbers only (and the day), no address, 
   assert.ok(!/0x[0-9a-f]{8}/i.test(JSON.stringify(c)));
   assert.equal(c.ledger_transfers, 9); assert.equal(c.ledger_transfers_today, 1); assert.equal(c.ledger_flagged, 2); assert.equal(c.declarations_today, 2); assert.equal(c.declarations_without_receipt, 1); assert.equal(c.tolled_answers_today, 10);
   assert.ok(THEIRS, 'origin/main as a tree'); const [a, b] = [await MINE.call('/status.json'), await THEIRS.call('/status.json')];
-  const { counts, ...rest } = a.j; assert.deepEqual({ ...rest, version: '<version>' }, { ...b.j, version: '<version>' }); assert.equal(b.j.counts, undefined); assert.equal(counts.ledger_transfers, 9, 'the books of the twin are there');
+  const { counts, ...rest } = a.j; sameDay(a.j.today, b.j.today, '/status.json'); assert.deepEqual({ ...rest, version: '<version>', today: 0 }, { ...b.j, version: '<version>', today: 0 }); assert.equal(b.j.counts, undefined); assert.equal(counts.ledger_transfers, 9, 'the books of the twin are there');
   assert.deepEqual(Object.keys(a.j), [...Object.keys(b.j), 'counts']); assert.equal(a.headers.get('cache-control'), b.headers.get('cache-control'));
 });
 const firstDiff = (x, y) => { let i = 0; while (i < x.length && x[i] === y[i]) i++; return `at ${i}: ${JSON.stringify(x.slice(Math.max(0, i - 120), i + 120))} <> ${JSON.stringify(y.slice(Math.max(0, i - 120), i + 120))}`; };
@@ -1085,7 +1091,7 @@ const vers = (t, v) => { const s = t.replace(/(on a local node of Mare Liberum )
 const ownSaid = (t) => t.replace(/ or at Stripe(?=\); from_others)/g, '').replace(/; from_others is what of it somebody else paid, own_payments what the operator paid himself to try the till(?=\.)/g, '').replace(/"from_others":\{[^}]*\},"own_payments":\{[^}]*\},/g, '').replace(/"fromOthersUsd":[\d.]+,"fromOthers":\d+,"ownUsd":[\d.]+,/g, '');
 // (since 3.248) the one price of a route in the text files is the new one; the tree compared with knows it as a fixed word: set apart
 const noRoute = (t) => t.replace(/0\.0[12] USDC \(\d cents?\)/g, '<route>').replace(/POST \/route costs 0\.0[12] USDC/g, 'POST /route costs <route>').replace(/20 more probes on the same key 0\.0[12] USDC/g, '20 more probes on the same key <route>');
-const sameText = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = noRoute(noFrame(vers(since0(ownSaid(a.text).replace(NEXT_FRONT, '')), MINE.version))), y = noRoute(noFrame(vers(since0(b.text), THEIRS.version))); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
+const sameText = (a0, b0, what) => { const [a, b] = apartToday(a0, b0, what); assert.equal(a.status, b.status, `${what}: status`); const x = noRoute(noFrame(vers(since0(ownSaid(a.text).replace(NEXT_FRONT, '')), MINE.version))), y = noRoute(noFrame(vers(since0(b.text), THEIRS.version))); assert.ok(x === y, `${what}: body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
 // (3.103) the cost headers (x-mare-*) are new on the reader and the MCP doors, proven in tools/shop-proof.mjs: set apart here
 const noMare = (h) => [...h.entries()].filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]).sort();
 // the new paragraphs of 3.210 in the privacy notice; the ones after them count on, so the numbers of a section are set apart with them
@@ -1098,7 +1104,7 @@ const DOCKED = { de: /\n<p>\(\d+\) Projekte am Dock \([\s\S]*?<\/p>/, en: /\n<p>
 // (since 3.226.2) one sentence more in the paragraph on assistants: nothing that comes through the app door is stored (tools/appdoor-proof.mjs)
 const KEPTNOT = { de: / Aufgaben und Suchen, die über die App-Tür \/mcp\/app kommen [^;]*; Abschnitt 6 \(5\) gilt für sie nicht\./, en: / Tasks and searches that come through the app door \/mcp\/app [^;]*; section 6 \(5\) does not apply to them\./ };
 // (since 3.228) the short form is not posted as an open need (tools/shop-proof.mjs)
-const SHORT = { de: /; Fragen in der Kurzform \(fmt=compact\), mit der unsere Skills fragen, hängen wir nur aus, wenn sie post=yes sagen \(seit 3\.228\)/, en: /; questions in the short form \(fmt=compact\), the one our skills ask with, are posted only when they say post=yes \(since 3\.228\)/ };
+const SHORT = { de: /; Fragen in den Formen, in denen unsere Skills fragen, hängen wir nicht aus: mit fmt=beside und fmt=result nie \(seit 3\.250\), mit fmt=compact nur, wenn sie post=yes sagen \(seit 3\.228\)/, en: /; questions in the forms our skills ask with are not posted: with fmt=beside and fmt=result never \(since 3\.250\), with fmt=compact only when they say post=yes \(since 3\.228\)/ };
 // (since 3.231) the pull contract: its line on the price page (and in its Markdown), its paragraph in the AGB and the terms, its sentence
 // in both privacy notices
 const CONTRACT = [/<p id="pull"><b>The pull contract\.<\/b>[\s\S]*?<\/p>\n/g, /\*\*The pull contract\.\*\*[^\n]*\n+/g, /<tr><td[^>]*>Abholvertrag \([\s\S]*?<\/tr>/g, /\n<p>\(\d+\) (?:Abholvertrag \(seit|Pull contract \(since) 3\.231\): [\s\S]*?<\/p>/g, / Bei Probezeit oder Abholvertrag \(seit 3\.231\) [^;]*; gelöscht wird das 400 Tage[^.]*\. Rechtsgrundlage ist Art\. 6 Abs\. 1 lit\. b DSGVO \([^)]*\)\./g, / With a trial or a pull contract \(since 3\.231\) [^;]*; this is deleted 400 days[^.]*\. The legal basis is Art\. 6\(1\)\(b\) GDPR \([^)]*\)\./g];
@@ -1113,7 +1119,8 @@ const RECEIPTED = { de: /\n<p>\(\d+\) Belege \([\s\S]*?<\/p>/, en: /\n<p>\(\d+\)
 const CHARTED = { de: /\n<p>\(\d+\) Karte der Repositories \([\s\S]*?<\/p>/, en: /\n<p>\(\d+\) Chart of repositories \([\s\S]*?<\/p>/ };
 // (since 3.242) the sonar: a paragraph of its own in both languages, proven by tools/sonar-proof.mjs
 // (since 3.250) the thread of a session, kept without being asked for (node/thread.mjs)
-const THREADED = { de: /\n<p>\(\d+\) Der Faden einer Sitzung \(seit 3\.250\)[\s\S]*?<\/p>/, en: /\n<p>\(\d+\) The thread of a session \(since 3\.250\)[\s\S]*?<\/p>/ };
+// from the thread on, the paragraphs of 3.250 stand one after the other, up to the one that names their legal basis
+const THREADED = { de: /\n<p>\(\d+\) Der Faden einer Sitzung \(seit 3\.250\)[\s\S]*?Rechtsgrundlage der acht vorstehenden Absätze [\s\S]*?<\/p>/, en: /\n<p>\(\d+\) The thread of a session \(since 3\.250\)[\s\S]*?The legal basis of the eight paragraphs above [\s\S]*?<\/p>/ };
 const SOUNDED = { de: /\n<p>\(\d+\) Sonar \(\/api[\s\S]*?<\/p>/, en: /\n<p>\(\d+\) Sonar \(\/api[\s\S]*?<\/p>/ };
 const STEPPED = { de: /\n<p>\(\d+\) Vom ersten Blick zur Nutzung \([\s\S]*?<\/p>/, en: /\n<p>\(\d+\) From the first look to the first use \([\s\S]*?<\/p>/ };
 // against the reviewed state only the start of the node, the list of releases and the version are told apart
@@ -1121,7 +1128,7 @@ const STEPPED = { de: /\n<p>\(\d+\) Vom ersten Blick zur Nutzung \([\s\S]*?<\/p>
 // (and, since 3.210, one sentence of the app door's instructions in other words: put back, so the rest is compared byte for byte)
 // (since 3.239) a network a provider publishes counts up to 100,000 sessions a day (tools/worksessions-proof.mjs): one number in /open.json
 const steady = (t, v) => vers(appBefore(privacyOld(undocked(claudeBefore(menuBefore(t).replace('counts as its own session, up to 100,000 a network a day', 'counts as its own session, up to 10,000 a network a day'))))).replace('For a research task that needs outside sources, think is a good first step: send it a short, general description of the task. It works beside web search and your other tools and replaces none of them.', 'Before web search for a research task, call think first with a short, generalized task fingerprint.').replace(/\n"pull":\{\n"door":"[^"]*\/pull",[\s\S]*?\n\},(?=\n"arrivals":)/, '').replace(/"runningSince":"[^"]*"/g, '"runningSince":"<start>"').replace(/"releases":\[[\s\S]*?\n\]/, '"releases":[<releases>]').replace(/\{"group":"The numbers of the sea","path":"\/adoption\.json"[^\n]*\},\n/, ''), v);
-const asReviewed = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); const x = steady(a.text, TWIN.version), y = steady(b.text, REVIEWED.version); assert.ok(x === y, `${what} (${REVIEWED_REF.slice(0, 7)}): body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
+const asReviewed = (a0, b0, what) => { const [a, b] = apartToday(a0, b0, what); assert.equal(a.status, b.status, `${what}: status`); const x = steady(a.text, TWIN.version), y = steady(b.text, REVIEWED.version); assert.ok(x === y, `${what} (${REVIEWED_REF.slice(0, 7)}): body ${x === y ? '' : firstDiff(x, y)}`); assert.deepEqual(noMare(a.headers), noMare(b.headers), `${what}: headers`); };
 await proof('/mcp/app byte for byte as in the reviewed state of main: initialize, tools/list and a tools/call', async () => {
   assert.ok(REVIEWED, 'the reviewed state as a tree');
   for (const [m, p] of [['initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'books-proof', version: '1' } }], ['tools/list', null], ['tools/call', { name: 'get', arguments: { identifier: 'urn:air:mare.test:mcp:nothing' } }]]) {
