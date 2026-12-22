@@ -51,7 +51,7 @@ await proof('two calls of one turn: one after the other they add up, side by sid
 
 say('the doors around it');
 await proof('nothing is posted and nothing is opened for a crawler; a person gets the page; the other two forms are what they were', async () => {
-  const r = await brain('zzqx flurbish wobbler'); assert.equal(r.h.get('x-mare-need'), null); opened.length = 0; const bot = await brain('latest version of react', '', { ua: 'GPTBot/1.2' }); assert.ok(!opened.some((u) => /npmjs/.test(u))); assert.ok(bot.s === 200); const page = await brain('latest version of react', '', { accept: 'text/html', ua: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0' }); assert.match(page.h.get('content-type'), /text\/html/);
+  const r = await brain('zzqx flurbish wobbler'); assert.equal(r.h.get('x-mare-need'), null); opened.length = 0; const bot = await brain('latest version of zod', '', { ua: 'GPTBot/1.2' }); /* nobody asked for this one yet: a value that was read a moment ago is handed to a crawler as well, and opens nothing */ assert.ok(!opened.some((u) => /npmjs/.test(u))); assert.ok(bot.s === 200); const page = await brain('latest version of react', '', { accept: 'text/html', ua: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0' }); assert.match(page.h.get('content-type'), /text\/html/);
   const c = await ask('/brain?q=latest%20version%20of%20react&fmt=compact'); assert.deepEqual(Object.keys(c.j).slice(0, 4), ['task', 'paths', 'doors', 'next']); assert.equal((await ask('/brain?q=latest%20version%20of%20react')).j.answer, undefined);
 });
 await proof('no skill, no line for AGENTS.md, no tool and no instruction sends an agent here before its own search; each says "in the same turn"', async () => {
