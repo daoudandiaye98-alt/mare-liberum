@@ -73,12 +73,14 @@ export function createLens(h) {
       if (!host) throw new SeaError('INVALID_ARGUMENT', 'type a website, for example example.com');
       // (since 3.147, "Note 10") a kept check says its age; one older than CHECK_FRESH_H hours is read again unless only the cache was asked
       const hit = (await kv.get(`check:${host}`)) || (await kv.get(`webcheck:${host}`)), age = hit?.at ? Math.max(0, (Date.parse(now()) - Date.parse(hit.at)) / 3600e3) : null;
+      // (since 3.248) a line of the host's provider (node/freeline.mjs) carries the check: no free check of the hour is taken
+      const line = cachedOnly ? null : api.payer?.take(host, ctx) || null;
       if (hit && (cachedOnly || age == null || age <= CHECK_FRESH_H)) return { ...hit, cached: true, ...(age != null ? { age_hours: Math.round(age * 10) / 10 } : {}), offers: await lens.offers() };
       if (cachedOnly) return { host, notChecked: true, note: 'not checked in the last hour — run the check in a browser at /check/' + host };
       // a paid check (node/checkpay.mjs, since 3.56: 0.05 USDC over x402) is not one of the free checks of the hour; the free
       // limit says it is the limit (checkLimit), so the doors can answer it with the terms of a paid check
-      if (!ctx?.paidCheck) { try { await allow(ctx, 'check', 20, 3600); } catch (e) { if (e instanceof SeaError) e.checkLimit = true; throw e; } }
-      const r = await checkSite(host);
+      if (!ctx?.paidCheck && !line) { try { await allow(ctx, 'check', 20, 3600); } catch (e) { if (e instanceof SeaError) e.checkLimit = true; throw e; } }
+      const r = await checkSite(host).catch((e) => { api.payer?.back(line); throw e; }); if (r.reachable === false) api.payer?.back(line);
       // (since 3.120) the last check of a site stays a year, short, for its entry pages (node/indexhub.mjs checkLine)
       if (r.reachable !== false) await kv.set(`lastcheck:${host}`, checkLine(r, lesbarOf(r)), 400 * 86400).catch(() => {});
       if (r.reachable !== false) { await kv.set(`check:${host}`, r, 3600); const day = now().slice(0, 10); if (!ctx?.uncounted) { await kv.set(`check:count:${day}`, (Number(await kv.get(`check:count:${day}`)) || 0) + 1, 3 * DAY); await kv.set('check:total', (Number(await kv.get('check:total')) || 0) + 1, 400 * DAY); } }
@@ -112,7 +114,8 @@ export function createLens(h) {
       // (since 3.72) a visit of the record book (node/book.mjs) is the sea's own check: its page read is no read of the day, it is
       // no deal check of the day, it leaves no look in the memory of what agents saw, and its record says by: "sea"
       const book = !!ctx?.book;
-      if (!paid) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); } catch (e) { if (e instanceof SeaError) e.dealLimit = true; throw e; } }
+      const line = url ? api.payer?.take(hostOf(url), ctx) || null : null; // (since 3.248) a line of the shop carries the check of its page
+      if (!paid && !line) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); } catch (e) { if (e instanceof SeaError) e.dealLimit = true; throw e; } }
       let page = null, product = null, homeCountry = null;
       // (since 3.109) an Amazon link is never read: no request goes to Amazon, and the page says why (node/amazonpage.mjs)
       const amazon = url ? amazonPage(url) : null;
@@ -173,6 +176,7 @@ export function createLens(h) {
       if (ans.store_risk && !ctx?.uncounted) { const day = now().slice(0, 10); await kv.set(`deal:risk:${day}`, (Number(await kv.get(`deal:risk:${day}`)) || 0) + 1, 3 * DAY); }
       // the open price record (node/seen.mjs): only for a page read with its price, never for words someone typed, never for a
       // crawler's call; the same look on the same day is the same record, a record never changes
+      if (line && !ans.found) api.payer?.back(line);
       if (url && !ctx?.uncounted) { try { const ref = await lens.keepRecord(ans, a.base || '', book ? { by: 'sea' } : {}); if (ref) { ans.record = ref; const at = ans.next.findIndex((x) => x.do === 'check the store before paying'); ans.next.splice(at + 1, 0, { do: 'show your person the open record', at: ref.url, note: 'what this check saw, unchanged at its own address: the source of the price you name' }); } } catch {} }
       return ans;
     },
@@ -473,7 +477,9 @@ export function createLens(h) {
       // a paid read (node/readpay.mjs, since 3.48: one cent a page over x402) is not one of the free reads of the day
       // (since 3.59) the pages the pilot reads (node/pack.mjs) are none either: its own limit counts packs, not pages
       // (since 3.64) nor the product page of a deal check (node/deal.mjs): its own limit counts deal checks
-      if (!hit && !ctx?.paidRead && !ctx?.packRead && !ctx?.dealRead) {
+      // (since 3.248) a page of a host whose provider has a line (node/freeline.mjs) is none either: the line carries it, also out of the cache
+      const line = api.payer?.take(hostOf(raw), ctx) || null;
+      if (!hit && !line && !ctx?.paidRead && !ctx?.packRead && !ctx?.dealRead && !ctx?.lineRead) {
         try { await allow(ctx, 'read', 100, 86400); } catch {
           // prepaid reader credit (node/credit.mjs, since 3.38): only where the free limit refuses, one page per such read
           const paid = ctx?.credit ? await ctx.credit.spend() : null;
@@ -488,7 +494,7 @@ export function createLens(h) {
       // (since 3.61) the acceptance test of reader credit: a credit page counts only when the read brings Markdown back; a page
       // spent on a read that brings none (robots.txt, no answer, an error of the site, a kind of file it does not read, an empty
       // page) is given back at once, and the answer states what is left as before
-      const giveBack = async () => { if (!ctx?.creditUsed || !ctx.credit?.back) return; const b = await ctx.credit.back().catch(() => null); if (b?.ok) ctx.creditUsed = b; };
+      const giveBack = async () => { api.payer?.back(line); if (!ctx?.creditUsed || !ctx.credit?.back) return; const b = await ctx.credit.back().catch(() => null); if (b?.ok) ctx.creditUsed = b; };
       const r = hit || await readUrl(raw, { full, ...(shape ? { shape } : {}), robots: async (host) => { const k = `robots:${host}`, c = await kv.get(k); if (c) return c; const g = await grab(`https://${host}/robots.txt`, { max: 150_000, ms: 5000, ua: READER_UA }); const v = { status: g.status, body: g.status === 200 && !/<html/i.test(g.body || '') ? g.body : '' }; await kv.set(k, v, 3600); return v; } }).catch(async (err) => { await giveBack(); throw err; });
       if (!hit && !r.markdown) await giveBack();
       if (!hit && r.markdown) await kv.set(key, markup ? { ...r, html: undefined, rawHtml: undefined, type: r.type && r.htmlBytes ? undefined : r.type } : r, 3600);

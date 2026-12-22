@@ -20,6 +20,8 @@ export function createOdds({ kv = null, now = Date.now } = {}) {
     // what a step may say of itself, or nothing while there are too few cases
     async of(kind, way) { const v = (await load()).get(`${kind}|${way}`); return v && v[0] >= ODDS.from ? { kind, answered: v[2], of: v[0], rate: round(v[2] / v[0]), at_least: round(atLeast(v[2], v[0])), ...(v[3] ? { verified: v[3] } : {}) } : null; },
     async kinds() { const m = await load(), out = []; for (const k of new Set([...m.keys()].map((x) => x.split('|')[0]))) { const v = sum(m, (x) => x.startsWith(`${k}|`)); if (v[0] >= ODDS.from) out.push({ kind: k, places_tried: v[0], opened: v[1], answered: v[2], verified: v[3], rate: round(v[2] / v[0]), at_least: round(atLeast(v[2], v[0])) }); } return out.sort((a, b) => b.places_tried - a.places_tried); },
+    // (since 3.248) the six counts of the ways that take(way) names, over all kinds of goals (node/zeugnis.mjs): read, never written
+    async tally(take) { return sum(await load(), (k) => take(k.slice(k.indexOf('|') + 1))); },
     async flush(force = false) { if (!dirty || (!force && now() - at < ODDS.flushMs)) return; at = now(); dirty = false; const m = await load(); await Promise.resolve(kv?.set(ODDS.kv, Object.fromEntries(m), ODDS.keepS)).catch(() => { dirty = true; }); },
     lines: async () => (await load()).size,
   };

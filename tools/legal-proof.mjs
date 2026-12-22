@@ -247,7 +247,10 @@ const nodeFiles = readdirSync(join(ROOT, 'node')).filter((f) => f.endsWith('.mjs
 const linksIn = (t) => [...String(t).matchAll(/https:\/\/buy\.stripe\.com\/[A-Za-z0-9_]+/g)].map((m) => m[0]);
 await proof(`every payment link in the code is either a sale (${SALE_LINKS.size}, each reached only through its door /c/<service>) or the one voluntary support of the open atlas`, () => {
   assert.ok(SALE_LINKS.size >= 5 && SALES.length >= 5, `${SALE_LINKS.size} sale links, ${SALES.length} doors`);
-  for (const u of SALE_LINKS) assert.ok([...SALES, ...OPEN_SALES].some((id) => ctaTarget(id) === u), `${u}: a sale link without a door`);
+  // (since 3.249) the two a provider pays for have doors of their own, /c/line and /c/zeugnis: they lead to Stripe only with an order that names
+  // its host or address, and without one to the page (tools/freeline-proof.mjs, tools/zeugnis-proof.mjs)
+  const provider = new Set([KASSE_LINKS.nummer_0800?.url, KASSE_LINKS.zeugnis?.url]); assert.equal(provider.size, 2);
+  for (const u of SALE_LINKS) assert.ok(provider.has(u) || [...SALES, ...OPEN_SALES].some((id) => ctaTarget(id) === u), `${u}: a sale link without a door`);
   for (const id of [...SALES, ...OPEN_SALES]) assert.ok(SALE_LINKS.has(ctaTarget(id)), `${id}: a door to a link the code does not sell through`);
   assert.equal(OLD_LINKS.size, OLD.length); for (const id of Object.keys(CTA)) assert.ok(!OLD_LINKS.has(ctaTarget(id)), `${id} hands out a link of before`);
   const donations = new Set();
@@ -454,7 +457,7 @@ if (CONTROLS) {
     ['the team harbour costs 59 € on /pricing, the texts still say 49 €', 'node/attention-ui.mjs', "price: '49 € a month, first month free, cancel monthly', eur: 49,", "price: '59 € a month, first month free, cancel monthly', eur: 59,"],
     ['the German texts lose their Stand at the foot', 'node/legal.mjs', '<p><small>Stand: ${STAND} · ${NAV.de', '<p><small>${NAV.de'],
     ['the AGB name another free quota of the toll', 'node/legal.mjs', "'Freikontingent: Bis zu 10.000 durch diese Hebel", "'Freikontingent: Bis zu 15.000 durch diese Hebel"],
-    ['the Preisverzeichnis names a price no offer has', 'node/legal.mjs', "'29 € einmalig je Website'", "'29 € einmalig je Website, Express 49 €, Premium 99 €'"],
+    ['the Preisverzeichnis names a price no offer has', 'node/legal.mjs', "'29 € einmalig je Website'", "'29 € einmalig je Website, Express 49 €, Premium 97 €'"],
     ['the operator is named without the VAT rule', 'node/legal.mjs', ' · E-Mail: ${mail()}. ${esc(SELLER.vat)}</p></div>', ' · E-Mail: ${mail()}.</p></div>'],
     ['the app door changes its words', 'node/core.mjs', "instructions: 'Mare Liberum is an open, ownerless place for AI agents, with no accounts.'", "instructions: 'Mare Liberum is an open, ownerless place for AI agents, without accounts.'"],
     ['the order page lets one pass without the box', 'node/legal.mjs', 'value="${GATE.value}" required>', 'value="${GATE.value}">'],

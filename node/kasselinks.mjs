@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 
 export const KASSE_FILE = new URL('../config/kasse.json', import.meta.url);
-export const SLOTS = Object.freeze(['flotte_monat', 'flotte_jahr', 'flotte_gross', 'website_mensch', 'kanzlei_jahr']);
+export const SLOTS = Object.freeze(['flotte_monat', 'flotte_jahr', 'flotte_gross', 'website_mensch', 'kanzlei_jahr', 'nummer_0800', 'zeugnis']);
 const URL_OK = /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_]{6,64}$/, ID_OK = /^plink_[A-Za-z0-9]{10,64}$/;
 export function kasseLinks(raw) {
   const c = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};

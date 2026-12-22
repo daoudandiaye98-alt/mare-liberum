@@ -1,6 +1,6 @@
 // Mare Liberum · proof of the shop (3.103, node/shop.mjs): every price as data and one door that sells it without a browser.
 // It proves, on a node in this process (handle, as serve.mjs answers), with a stubbed web and facilitator (no network):
-//   prices    GET /prices.json: currency_default EUR, updated, the three methods, exactly the nine offers of the tariff (3.248) with
+//   prices    GET /prices.json: currency_default EUR, updated, the three methods, exactly the eleven offers of the tariff (3.248) with
 //             price, days, pages, calls, methods and buyers, the USDC price of each paid door, a ladder that falls on every rung; what
 //             is sold at a page of its own (seat, owner check, report, proof, rooms, broker) asks the price it had
 //   key       GET /api/keys/new: JSON whose .key is a key with 40 probe calls (200 from 3.103, 20 before); a topup still gives 20
@@ -110,11 +110,13 @@ const LIST = {
   route_call: [null, 0.01, null, undefined, undefined, [X402], 'everyone'], calls_50: [null, 0.05, 30, undefined, 50, [X402], 'everyone'], micro_pack_1000: [null, 0.99, 30, undefined, 1_000, [X402, CARD], 'everyone'],
   meer_fleet_30: [49, 49, 30, 100_000, 10_000, ALL, 'everyone'], meer_fleet_365: [490, 490, 365, 1_200_000, 120_000, ALL, 'everyone'], meer_fleet_large_30: [299, 299, 30, 1_000_000, 50_000, ALL, 'everyone'],
   meer_website: [149, null, null, undefined, undefined, [CARD], 'business'], meer_kanzlei_365: [990, 990, 365, undefined, undefined, ALL, 'business'], meer_node_90: [2900, 2900, 90, undefined, undefined, ALL, 'business'],
+  // (since 3.249) the two a provider pays for, so that the agent does not (tools/freeline-proof.mjs, tools/zeugnis-proof.mjs)
+  meer_0800_30: [99, 99, 30, undefined, undefined, ALL, 'business'], meer_zeugnis_30: [19, 19, 30, undefined, undefined, ALL, 'business'],
 };
-await proof('GET /prices.json: EUR by default, the three methods, exactly the nine offers of the tariff with their price, days, pages, calls, methods and buyers; every other paid door with its USDC amount; a thousand units cost less on every rung', async () => {
+await proof('GET /prices.json: EUR by default, the three methods, exactly the eleven offers of the tariff with their price, days, pages, calls, methods and buyers; every other paid door with its USDC amount; a thousand units cost less on every rung', async () => {
   const r = await call('/prices.json'); assert.equal(r.status, 200); const p = r.j;
   assert.equal(p.currency_default, 'EUR'); assert.ok(Date.parse(p.updated)); assert.deepEqual(p.methods, ALL);
-  assert.deepEqual(p.skus.map((s) => s.id), Object.keys(LIST), 'nine offers and no tenth');
+  assert.deepEqual(p.skus.map((s) => s.id), Object.keys(LIST), 'eleven offers and no twelfth');
   for (const s of p.skus) {
     const [eur, usdc, days, pages, calls, methods, to] = LIST[s.id]; assert.deepEqual([s.price_eur, s.price_usdc, s.validity_days, s.quota_pages, s.quota_paths], [eur, usdc, days, pages, calls], s.id); assert.deepEqual(s.methods, methods, s.id);
     assert.equal(s.audience_usdc ?? s.audience, to, `${s.id}: who may buy it in USDC`); if (eur != null) assert.equal(s.audience, 'business', `${s.id}: an offer in euro is for a business`);
@@ -707,7 +709,7 @@ await proof('the broker takes 3 % of the budget a need names, one cent at least:
 await proof('the feed, the snapshot and the flow: /feed newest first with the call that takes a need; /index.csv the registry and every price; /flow.json the day as counted; X-Mare-Keys-Last-Hour on every answer', async () => {
   const f = (await call('/feed')).j; assert.ok(f.items.length >= 2); assert.ok(f.items.every((x, i) => i === 0 || f.items[i - 1].at >= x.at), 'newest first'); assert.equal(f.poll_after_seconds, 60, "poll 60 s (decisions.md 67)"); assert.equal(f.next_cursor, null);
   const csv = await call('/index.csv'); assert.match(csv.h['content-type'], /text\/csv/); const rows = csv.text.trim().split('\n'); assert.equal(rows[0], 'kind,id,name,url,calls_through_the_sea,price_usd,price_eur,since');
-  assert.deepEqual(rows.filter((r) => r.startsWith('sku,')).map((r) => [r.split(',')[1], ...r.split(',').slice(-3, -1)]), Object.entries(LIST).map(([id, [eur, usdc]]) => [id, String(usdc ?? ''), String(eur ?? '')]), 'the nine offers with their prices'); assert.ok(rows.some((r) => r.startsWith('registry,')), 'the registry');
+  assert.deepEqual(rows.filter((r) => r.startsWith('sku,')).map((r) => [r.split(',')[1], ...r.split(',').slice(-3, -1)]), Object.entries(LIST).map(([id, [eur, usdc]]) => [id, String(usdc ?? ''), String(eur ?? '')]), 'the eleven offers with their prices'); assert.ok(rows.some((r) => r.startsWith('registry,')), 'the registry');
   const before = (await call('/flow.json')).j.keys.opened_last_hour; await newKey(); await tick(); const fl = await call('/flow.json');
   assert.equal(fl.j.keys.opened_last_hour, before + 1); assert.equal(fl.h['x-mare-keys-last-hour'], String(before + 1)); assert.ok(fl.j.requests_today > 0 && fl.j.channels && fl.j.registry);
 });
@@ -769,7 +771,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the fleet at another price (3.248)', 'node/pricing.mjs', 'eur: 49, yearEur: 490', 'eur: 39, yearEur: 490'],
     ['the small credit at another price (3.248)', 'node/nextcall.mjs', "calls: 1_000, usd: 0.99", "calls: 1_000, usd: 1.99"],
     ['the fleet with a tenth of its pages (3.248)', 'node/core.mjs', 'const m = await book.mint(sale, claim, s.quota_pages,', 'const m = await book.mint(sale, claim, s.quota_pages / 10,'],
-    ['a tenth offer in the list (3.248)', 'node/shop.mjs', "...WORK.filter((s) => s.id !== 'meer_node_365')]", '...WORK]'],
+    ['a tenth offer in the list (3.248)', 'node/shop.mjs', "...WORK.filter((s) => s.id !== 'meer_node_365'), ...PROVIDER]", '...WORK, ...PROVIDER]'],
     ['an old name buys the dearer offer by itself (3.248)', 'node/core.mjs', "if (moved?.dearer) return no('sku_moved'", "if (false) return no('sku_moved'"],
     ['an old name leads nowhere (3.248)', 'node/shop.mjs', ', ...Object.fromEntries(RETIRED.map((r) => [r.id, r.to])) });', ' });'],
     ['an old name answered without a word about it (3.248)', 'node/core.mjs', 'if (moved) renamed = moved.note;', ''],
