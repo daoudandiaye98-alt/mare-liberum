@@ -585,9 +585,9 @@ export function createBooks({ kv, wallet = HOUSE_WALLET, token = USDC_BASE, rpc 
 
 // ------------------------------------------------------------------ the operator's doors: the key, or 403
 const J = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
-export async function booksAnswer({ req, url, path, books, declKv, keySha }) {
+export async function booksAnswer({ req, url, path, books, declKv, keySha, brake = null }) {
   if (!operatorKeyOk(req, keySha || undefined)) return new Response(JSON.stringify({ error: { code: 'PERMISSION_DENIED', message: 'operator key required (header x-mare-mod)' } }), { status: 403, headers: J });
-  if (path === '/operator/digest') return new Response(JSON.stringify(await books.digest({ days: url.searchParams.get('days') || 7, declKv })), { status: 200, headers: J });
+  if (path === '/operator/digest') { const d = await books.digest({ days: url.searchParams.get('days') || 7, declKv }); if (brake) d.umsatzgrenze = await brake().catch(() => null); return new Response(JSON.stringify(d), { status: 200, headers: J }); }
   const from = okDay(url.searchParams.get('from')), to = okDay(url.searchParams.get('to'));
   const list = await books.entries({ from, to });
   if (path === '/operator/ledger.csv') return new Response(ledgerCsv(list), { status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="mare-ledger-${from || 'start'}-${to || 'today'}.csv"`, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });

@@ -30,6 +30,8 @@ import { createTaktBook } from './taktbook.mjs';
 import { createBrake } from './brake.mjs'; // (since 3.250) the till stops before a line of the tax law
 import { createReefCount, looksBroken, reefText } from './reef.mjs'; // (since 3.250) errors with a way off that was tried
 import { reefAnswer, isReef, reefPaths, reefBook } from './reefdoor.mjs';
+import { createHalves } from './halves.mjs';
+import { halvesAnswer, isHalves } from './halvesdoor.mjs';
 import { EAR, createEar, createBell, wakeAnswer } from './wake.mjs';
 import { LATER, openGoal, toolLine, keepTool, keptSay } from './later.mjs';
 import { DONE, doneAnswer } from './done.mjs';
@@ -2296,6 +2298,7 @@ export const isHouse = (who) => who?.kind === 'resident' && who?.name === 'Angel
 // Fair share (node/fair.mjs, since 3.34): on by default; while it does not rest ("fair" in rest of immune:policy) and the
 // node is not switched off (MARE_FAIR=off), every answer the ledger of /savings counts carries its receipt. Off, nothing changes.
 const fairOn = (cfg) => fairSwitch(cfg) && !immune.atRest?.('fair');
+const halvesOf = (db, cfg) => (db.halves ||= createHalves({ kv: cfg.kv || db.kv || memoryKv(), fair: fairSwitch(cfg) ? fairOf(db, cfg) : null }));
 const fairOf = (db, cfg) => (db.fairLedger ||= createFair({ kv: cfg.kv || db.kv || memoryKv() }));
 // the declarations of node/declare.mjs: the node's own state (its copy on disk when it has one), the same memory for the life of a node without
 const declKv = (db, cfg) => cfg.kv || (db.declKv ||= db.kv || memoryKv());
@@ -5010,6 +5013,7 @@ async function handleOne(req, db, cfg = {}) {
     }
     // one call, one key (node/session.mjs, since 3.78): POST /session gives an agent without a wallet a key with probe calls for
     // the paid doors; GET /session/<id> is its bookmark; GET /session says what it is (with the key: the key's own state)
+    if (isHalves(path)) { const r = await halvesAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), halves: halvesOf(db, cfg), html: /text\/html/.test(req.headers.get('accept') || '') }); if (r) return r; }
     if (isKontor(path)) { const r = await kontorAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), key: sessionOf(req.headers), store: sessionsOf(db, cfg), version: VERSION, html: /text\/html/.test(req.headers.get('accept') || ''), skuOf: (id) => { const x = shopSku(id); return x && Number.isFinite(x.price_usdc) ? { id: x.id, micro: Math.round(x.price_usdc * 1e6), rails: ['x402', 'card', 'invoice'] } : null; } }); if (r) return r; }
     if (path === '/session' || path.startsWith('/session/')) {
       const store = sessionsOf(db, cfg), sh = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS, ...SESSION_CORS };
@@ -6264,7 +6268,7 @@ async function handleOne(req, db, cfg = {}) {
     if (path === OPERATOR_PAGE && req.method === 'GET') return new Response(operatorPage(base), { headers: { ...OPERATOR_HEADERS } });
     if (path === OPERATOR_PATH && req.method === 'GET') return operatorBraked(ip) || operatorCounted(await operatorAnswer({ req, url, base, kv: declKv(db, cfg), ...(cfg.modKeySha ? { keySha: cfg.modKeySha } : {}) }), ip);
     // the books from the chain and the operator's digest (node/books.mjs): with the same key, nobody else
-    if (BOOKS_PATHS.has(path) && req.method === 'GET') return operatorBraked(ip) || operatorCounted(await booksAnswer({ req, url, path, books: booksOf(db, cfg), declKv: declKv(db, cfg), keySha: cfg.modKeySha }), ip);
+    if (BOOKS_PATHS.has(path) && req.method === 'GET') return operatorBraked(ip) || operatorCounted(await booksAnswer({ req, url, path, books: booksOf(db, cfg), declKv: declKv(db, cfg), keySha: cfg.modKeySha, brake: async () => { await brakeOf(db, cfg).look(); return brakeOf(db, cfg).say(); } }), ip);
     // a via address: the sea carries the request to the place it names (node/via.mjs); the walk is counted and
     // strengthens the path, behind the answer
     if (path.startsWith('/via/') && (req.method === 'GET' || req.method === 'POST')) {

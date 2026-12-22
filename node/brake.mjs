@@ -23,6 +23,6 @@ export function createBrake({ kv, total, now = () => Date.now(), vat = process.e
     look: fresh,
     // asked before every sale: what the last look said, at once; it looks again behind it when that is a minute old. Never looked: it goes on, and looks
     rests() { if (now() - at > law.freshMs) fresh(); return last?.state === 'stop'; },
-    say: () => (last ? { ...last, what: { open: 'far from the line', 'next year': `more than ${law.next.toLocaleString('de-DE')} € this year: from 1 January on the small-business rule (§ 19 UStG) no longer holds`, near: `close to ${law.year.toLocaleString('de-DE')} €: change over to regular VAT before it is reached`, stop: 'the till rests: the next large sale could cross the line. Change over, then set MARE_VAT=regular', regular: 'VAT is charged as usual, the brake is off' }[last.state] } : null),
+    say: () => (last ? { ...last, what: { open: 'weit von der Grenze entfernt', 'next year': `mehr als ${law.next.toLocaleString('de-DE')} € in diesem Jahr: ab dem 1. Januar gilt die Kleinunternehmer-Regel (§ 19 UStG) nicht mehr`, near: `nahe an ${law.year.toLocaleString('de-DE')} €: vorher auf die normale Umsatzsteuer umstellen`, stop: 'die Kasse ruht: der nächste große Verkauf könnte die Grenze überschreiten. Umstellen, dann MARE_VAT=regular setzen', regular: 'Umsatzsteuer wird normal berechnet, die Bremse ist aus' }[last.state] } : null),
   };
 }

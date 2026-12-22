@@ -58,7 +58,7 @@ const S = (max = 200, extra = {}) => ({ type: 'string', maxLength: max, ...extra
 const O = (properties, required = [], additionalProperties = false) => ({ type: 'object', properties, required, additionalProperties }), I = { type: 'integer', minimum: 0, maximum: OMEGA.maxMicro }, T = S(40, { pattern: '^\\d{4}-\\d\\d-\\d\\dT' }), U = S(2000, { pattern: '^https?://' });
 const RAILS = Object.freeze(['entitlement', 'x402', 'card', 'pearls', 'invoice', 'contract']);
 export { RAILS };
-const doc = (id, title, schema) => Object.freeze({ $schema: 'https://json-schema.org/draft/2020-12/schema', $id: `https://mareliberum.dev/schemas/${id}-1.schema.json`, title, ...schema });
+const doc = (id, title, schema) => Object.freeze({ $schema: 'https://json-schema.org/draft/2020-12/schema', $id: `https://mareliberum.dev/schemas/${id.replaceAll('_', '-')}-1.schema.json`, title, ...schema });
 export const SCHEMAS = Object.freeze({
   task: doc('task', 'A task in Mare Liberum', O({
     schema: { type: 'string', const: OMEGA.task }, task_id: S(40, { pattern: '^t_[a-z0-9]{20}$' }), tenant_id: N(S(40)), parent_task_id: N(S(40)), idempotency_key: N(S(200)),
