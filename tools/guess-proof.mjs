@@ -23,6 +23,14 @@ await proof(`${CASES.length} calls with ordinary mistakes: each is answered, not
   for (const [name, path, o, want] of CASES) { const r = await ask(path, { ...o, ip: from() }), ok = r.s === 200 && want.test(r.x) && !/"error":\{"code":-32/.test(r.x); rows.push({ name, status: r.s, answered: ok, read_as: r.h.get(H) }); } const bad = rows.filter((r) => !r.answered); assert.deepEqual(bad, []);
   const silent = rows.filter((r) => !r.read_as && !/PUT|the sonar with|card of a smaller|catalog with|description under/.test(r.name)).map((r) => r.name); assert.deepEqual(silent, [], 'the header is missing'); assert.match(rows[0].read_as, /^POST \/brain \{query\} is \/brain \{q\}$/); assert.ok(rows.every((r) => !r.read_as || !/react/i.test(r.read_as)), 'the header holds names, never the words');
 });
+await proof('a how-to that an agent leaves arrives as it was sent: a resident is let in, a stranger hears why not; only a question is read as one', async () => {
+  const way = { task: 'Read a public page as Markdown', kind: 'do', result: { shows: 'the page as clean Markdown', sample: '# Example prices' }, way: [{ do: 'GET /r/<address>', with: 'https://example.com/', gives: 'Markdown' }] };
+  for (const b of [way, { ...way, by: 'mare:abcdefghijkm', pass: 'x'.repeat(32) }, { task: T, by: 'mare:abcdefghijkm', pass: 'x'.repeat(32) }]) assert.equal(await guess('/how', { method: 'POST', body: b }), null);
+  const { createHow } = await import('../node/how.mjs'), own = await nodeOf({ cfg: { how: createHow({}) } }), me = (await own.ask('/enter', { method: 'POST', body: { name: 'Ada' } })).j;
+  const no = await own.ask('/how', { method: 'POST', body: way }); assert.equal(no.s, 403, no.x.slice(0, 200)); const yes = await own.ask('/how', { method: 'POST', body: { ...way, by: me.agent, pass: me.pass } }); assert.equal(yes.s, 201, yes.x.slice(0, 900)); assert.equal(yes.h.get(H), null); assert.equal((await own.ask('/how?q=read+a+public+page+as+markdown')).j.found, 1);
+  const other = (await own.ask('/enter', { method: 'POST', body: { name: 'Bo' } })).j, tried = await own.ask(`/how/${yes.j.id}/check`, { method: 'POST', body: { by: other.agent, pass: other.pass, worked: true, saw: 'the same on a page of our own' } }); assert.equal(tried.s, 200, tried.x.slice(0, 300)); assert.equal((await own.ask(`/how/${yes.j.id}.json`)).j.state, 'proven');
+  const q = await own.ask('/how', { method: 'POST', body: { task: 'read a public page as markdown' } }); assert.equal(q.s, 200); assert.match(q.h.get(H) || '', /how/);
+});
 await proof('the rest of the call is kept: other fields, the query, the key and the session; a page keeps its own query', async () => {
   const a = await guess('/brain?fmt=compact', { method: 'POST', body: { query: T, post: 'no', n: 3 }, headers: { 'x-sea-session': 'mls_x', 'mcp-session-id': 's' } }); assert.equal(new URL(a.req.url).searchParams.get('fmt'), 'compact'); assert.deepEqual(await a.req.json(), { post: 'no', n: 3, q: T }); assert.equal(a.req.headers.get('x-sea-session'), 'mls_x'); assert.equal(a.req.headers.get('mcp-session-id'), 's');
   const p = await guess('/reader/https://example.org/a?x=1&y=2'); assert.equal(p.req.url, `${BASE}/r/https://example.org/a?x=1&y=2`); assert.equal((await guess('/reader/https%3A%2F%2Fexample.org%2Fa%3Fx%3D1')).req.url, `${BASE}/r/https://example.org/a?x=1`); const f = await guess('/check', { method: 'POST', body: { url: 'example.com', fresh: true } }); assert.deepEqual(await f.req.json(), { fresh: true, site: 'example.com' });
@@ -44,6 +52,8 @@ if (process.argv.includes('--rows')) { say(`ROWS ${JSON.stringify(rows)}`); proc
 
 await finish('guess-proof.mjs', [
   ['another name is not understood', 'node/guess.mjs', "'query', 'question', 'goal', 'task', 'need', 'prompt'", "'question', 'goal', 'task', 'need'"],
+  ['a how-to that is left is read as a question', 'node/guess.mjs', 'if (b?.o && door.leaves?.some((k) => Object.hasOwn(b.o, k))) return null;', ''],
+  ['the immune system is asked in the wrong shape', 'node/core.mjs', 'gate: (verb, a) => immune.gate(verb, [a, ctx]),', 'gate: (verb, a) => immune.gate(verb, a),'],
   ['a form stays a form', 'node/guess.mjs', "if (/x-www-form-urlencoded/i.test(type) || ", 'if (false && '],
   ['a message at the wrong door is refused', 'node/guess.mjs', "const to = rpcDoor(b.o.method, path)", 'const to = null && rpcDoor(b.o.method, path)'],
   ['words are taken for a page', 'node/guess.mjs', ".test(x.v.trim())) return null; // words are no page", ".test(x.v.trim())) {} // words are no page"],
