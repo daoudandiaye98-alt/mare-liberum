@@ -173,6 +173,7 @@ import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { BESIDE, BESIDE_LINE, besideOf, waitOf } from './beside.mjs';
 import { guessOf, readAs, toolCall, createGuessBook, READ_AS } from './guess.mjs';
+import { THREAD, createThreads, stepOfCall, stepOfGet, resumeDoc, resumeAnswer, resumeAsked, noticeOf, welcomeOf } from './thread.mjs';
 import { qbeta } from './lighthouse.mjs';
 import { knownFailures } from './pathfail.mjs';
 import { isCapsulePath, capsuleAnswer, secretIn } from './capsule.mjs';
@@ -3087,7 +3088,7 @@ async function handleMeant(req, db, cfg) {
   // (since 3.171) the handoff capsule (node/capsule.mjs): answered before every other door, so no census, sighting, flow or counter
   // ever sees the token in its address; HTML answers are dressed like every page of the sea, but never counted as shown
   if (isCapsulePath(url.pathname)) {
-    const kc = await capsuleAnswer(req, url, { kv: hKv(db, cfg), base: String(cfg.base || url.origin).replace(/\/+$/, ''), who: callerOf(req.headers), ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), head: !!cfg.head }).catch((e) => { console.error('mare_capsule', String(e?.message || 'failed')); return null; });
+    const kc = await capsuleAnswer(req, url, { thread: threadsOf(db, cfg), kv: hKv(db, cfg), base: String(cfg.base || url.origin).replace(/\/+$/, ''), who: callerOf(req.headers), ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), head: !!cfg.head }).catch((e) => { console.error('mare_capsule', String(e?.message || 'failed')); return null; });
     if (kc) return /^text\/html/i.test(kc.headers.get('content-type') || '') ? sendPage(kc, url.pathname, 'capsule', false) : kc;
   }
   pubsOf(db, cfg);
@@ -3106,8 +3107,9 @@ async function handleMeant(req, db, cfg) {
   const watched = WATCHED.test(url.pathname), copy = watched && req.method === 'POST' ? req.clone() : null;
   // (since 3.248) the request tells the count of the Takte whether its caller may count (the inner handler knows); a call the sea makes inside
   // another one (a name passed on to its door) is part of that one
-  const inner = taktAsk.getStore(), tk = { ok: false };
+  const inner = taktAsk.getStore(), tk = { ok: false }, threaded = !inner && threadPath(url.pathname) && !!threadsOf(db, cfg), said = threaded && req.method === 'POST' ? req.clone() : null;
   let res = await taktAsk.run(tk, () => handleToon(req, db, cfg));
+  if (threaded && tk.ok && res.status === 200) { try { res = await withThread(res, req, said, url, db, cfg); } catch (e) { console.error('mare_thread', e?.message); } }
   if (tk.read) { res = readAs(res, tk.read); if (tk.ok) behind(cfg, guessesOf(db, cfg).note(tk.read)); }
   // (since 3.248) somebody else paid for this call (node/freeline.mjs): one short header says who
   if (tk.lines?.length && res.status < 400) { const h = new Headers(res.headers), ex = h.get('access-control-expose-headers'); h.set(LINE.header, payHeader(tk.lines)); h.set('access-control-expose-headers', `${ex ? `${ex},` : ''}${LINE.header}`); res = new Response(res.body, { status: res.status, statusText: res.statusText, headers: h }); }
@@ -3143,6 +3145,23 @@ async function handleMeant(req, db, cfg) {
 // (since 3.248) the Takte of the day (node/takt.mjs): the active minutes of a key or of an MCP session, counted and shown, never charged here.
 // An answer to a key the sea knows says where its day stands (x-mare-takt: 12/50); an answer without a key says nothing, and the app door
 // stays as it is. A key is looked up once a day: a made-up one counts nowhere and gets no header
+// (since 3.250) the thread of a session, kept without being asked for (node/thread.mjs): who it belongs to (a known key, else the session id of an MCP
+// door; a key that carries a fleet needs the name of its agent in x-mare-agent, so that a hundred agents do not share one thread), and the step of a call
+const threadsOf = (db, cfg) => (cfg.thread === false ? null : (db.threads ||= createThreads({ kv: hKv(db, cfg) })));
+const THREAD_MCP = /^\/mcp(?:\/(?:lean|sonar|search|gateway))?$/, THREAD_HTTP = /^\/(?:brain|think|route|find|course|search|api\/v1\/(?:sonar|context|discover))$/, threadPath = (p) => THREAD_MCP.test(p) || THREAD_HTTP.test(p);
+async function threadWho(req, db, cfg) {
+  const h = (k) => String(req.headers.get(k) || '').trim(); if (/^(?:off|0|no)$/i.test(h(THREAD.header)) || h('dnt') === '1' || h('sec-gpc') === '1') return null;
+  const sv = sessionOf(req.headers), sid = SID.test(h('mcp-session-id')) ? `sid|${h('mcp-session-id')}` : null; if (!sv || sv.bad) return sid; const kd = await sessionsOf(db, cfg).peek(sv.h).catch(() => null); if (!kd) return sid;
+  const agent = h('x-mare-agent').replace(/[^\w.:-]/g, '').slice(0, 60); return Number(kd.seat?.paths) >= SESSION.fleetPaths && !agent ? sid : `key|${rawKeyOf(req.headers)}|${agent}`;
+}
+async function withThread(res, req, said, url, db, cfg) {
+  if (!/^application\/json/i.test(res.headers.get('content-type') || '') || Number(res.headers.get('content-length')) > 400_000) return res; const who = await threadWho(req, db, cfg); if (!who) return res;
+  const T = threadsOf(db, cfg), path = url.pathname, base = String(cfg.base || url.origin).replace(/\/+$/, ''), mcp = THREAD_MCP.test(path), text = await res.clone().text(); let j = null, m = null; try { j = JSON.parse(text); } catch { return res; } if (said) { try { m = JSON.parse(await said.text()); } catch {} }
+  const steps = mcp ? (Array.isArray(m) ? m : [m]).map((x) => [x, Array.isArray(j) ? j.find((y) => y?.id === x?.id) : j]).map(([x, y]) => [stepOfCall(x, y), y]).filter(([s]) => s) : [[stepOfGet(path, new URLSearchParams([...url.searchParams, ...Object.entries(m && typeof m === 'object' ? m : {}).filter(([, v]) => typeof v === 'string')]), j), null]].filter(([s]) => s);
+  let told = null; for (const [s, y] of steps) { const r = await T.note(who, s); if (r?.tell) { told = r.token; if (y?.result?.content) y.result.content.push({ type: 'text', text: noticeOf(r.token, base, { tool: /^\/mcp(?:\/lean)?$/.test(path) }) }); } }
+  if (!told) return res; const h = new Headers(res.headers); h.delete('content-length'); if (!mcp) { const ex = h.get('access-control-expose-headers'); h.set(THREAD.header, `kept ${THREAD.hours} hours: GET ${base}${THREAD.path} with the same key gives it back, DELETE switches it off`); h.set('access-control-expose-headers', ex ? `${ex},${THREAD.header}` : THREAD.header); }
+  return new Response(mcp ? JSON.stringify(j) : text, { status: res.status, statusText: res.statusText, headers: h });
+}
 const taktAsk = new AsyncLocalStorage();
 const inTime = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((ok) => { setTimeout(() => ok(null), ms).unref?.(); })]); // null after ms
 const taktOf = (db, cfg) => (db.takt ||= createTakt({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.takt ? { mode: cfg.takt } : {}) }));
@@ -3652,6 +3671,10 @@ async function handleOne(req, db, cfg = {}) {
     let j = null; try { j = JSON.parse(t); } catch {} return r.status >= 400 ? say(`error: ${j?.error?.message || t.trim()}`, true) : say(j ? JSON.stringify(keptSay(j, base)) : t.trim());
   };
   // (since 3.248) think at the MCP doors of the sea: the way and, where the first place answers in time, what it says (node/thinkshort.mjs)
+  // (since 3.250) think {"q": "resume"}: the thread of the last session instead of a look into the brain; with none kept, the words are a task as any other
+  const resumes = async (m) => { const T = threadsOf(db, cfg), a = T && resumeAsked(m); if (!a) return null; const who = await threadWho(req, db, cfg), say = (o) => ({ jsonrpc: '2.0', id: m.id ?? null, result: { content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o) }], ...(typeof o === 'string' ? {} : { structuredContent: o }), isError: false } });
+    if (a.what !== 'read') { if (!who) return say('No thread is kept for you: this call carries no key and no session id of this door.'); await T[a.what](who); return say(a.what === 'off' ? 'Deleted. No thread is kept for you from now on; think {"q":"resume on"} switches it on again.' : 'Threads are kept for you again.'); }
+    const d = a.token ? await T.read(null, { token: a.token }) : who ? await T.read(who) : null; return d ? say(resumeDoc(d, base)) : a.token ? say(`Nothing is kept under this code: it ended after ${THREAD.hours} hours, or it was deleted.`) : null; };
   // the first place for a goal, opened now, or null after ms: no question of its own for the counts, and nothing for a crawler
   const lookNow = (goal, ms) => { const look = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar;
     return inTime(immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : (async () => { const r = await sonar.resolve({ goal }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })(), ms); };
@@ -3669,6 +3692,8 @@ async function handleOne(req, db, cfg = {}) {
         route: (q) => sea.route({ q, limit: 8 }, { ...ctx, readOnly: true, own: true }), stats: async () => ({ entries: (await db('mare_stats', {}).catch(() => null))?.entries, repositories: cfg.repos?.on ? cfg.repos.stats().repositories : null }), allow: async (what, max, window) => !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok });
       if (r) return r;
     }
+    // (since 3.250) the thread of the last session of this caller (node/thread.mjs)
+    if (path === THREAD.path || path === `${THREAD.path}.json`) { const T = threadsOf(db, cfg); return T ? resumeAnswer(path, { threads: T, who: await threadWho(req, db, cfg), base, method: ctx.head ? 'HEAD' : req.method, body }) : json({ error: { code: 'NOT_FOUND', message: 'this node keeps no threads' } }, 404); }
     // (since 3.248) the task lives here, the agent comes by: /stay (node/staydoor.mjs), the ear /wake (node/wake.mjs), the report at the end /done
     if (/^\/(?:stay|wake|done)(?:[/.]|$)/.test(path)) {
       const { stays } = live, netw = `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, o = here();
@@ -6747,7 +6772,7 @@ async function handleOne(req, db, cfg = {}) {
       sessionsOf(db, cfg); // (since 4.3) the tool seat buys on credit through the same store of keys
       let caller = null; // (since 3.236) the caller of this request for the book of adoption, or null when it may not count
       const asked = (m) => (app ? null : questionOf(m)), plainly = (m) => ({ ...m, params: { name: 'think', arguments: { q: asked(m) } } });
-      const rpc = async (m) => { const r0 = (app ? null : await keeps(m)) || await adoptionOf(db, cfg).within(caller, () => (asked(m) ? thinks(m, asked(m), () => mcp(db, base, plainly(m), ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn)).then((x) => { if (!lean || !x?.result?.structuredContent) return x; const t = leanText(x.result.structuredContent); return { ...x, result: { content: [{ type: 'text', text: t.text }], _meta: { [LEAN_FORMAT]: t.form }, isError: !!x.result.isError } }; }) : lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn))), r = app ? r0 : await instead(m, r0); if (caller && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(caller); return r; };
+      const rpc = async (m) => { const r0 = (app ? null : (await resumes(m)) || (await keeps(m))) || await adoptionOf(db, cfg).within(caller, () => (asked(m) ? thinks(m, asked(m), () => mcp(db, base, plainly(m), ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn)).then((x) => { if (!lean || !x?.result?.structuredContent) return x; const t = leanText(x.result.structuredContent); return { ...x, result: { content: [{ type: 'text', text: t.text }], _meta: { [LEAN_FORMAT]: t.form }, isError: !!x.result.isError } }; }) : lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn))), r = app ? r0 : await instead(m, r0); if (caller && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(caller); return r; };
       const tallied = (m) => (lean ? tallyLean : tallyTool)(sea, m, app || ctx.own || ctx.readOnly);
       // a browser or a search crawler that opens the MCP address is shown the page that explains it; MCP clients (event stream, POST) see no change
       if (!app && req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}/mcp-server`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
@@ -6780,6 +6805,8 @@ async function handleOne(req, db, cfg = {}) {
       { const asked = await gate([msg]); if (asked) return asked; }
       tallied(msg);
       const out = await rpc(msg);
+      // (since 3.250) a key that left a thread hears of it at the handshake of its next session
+      if (!app && msg?.method === 'initialize' && out?.result?.instructions && threadsOf(db, cfg)) { const w = await threadWho(req, db, cfg), d = w?.startsWith('key|') ? await threadsOf(db, cfg).read(w, { count: false }).catch(() => null) : null; if (d) out.result.instructions += welcomeOf(d); }
       return withSid(out ? sealed(json(out)) : fin(new Response(null, { status: 202, headers: CORS })), wk?.sid);
     }
     if (path.startsWith('/ingest/') && req.method === 'POST') {
