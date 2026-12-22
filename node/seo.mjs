@@ -3,6 +3,7 @@
 // a web page as Markdown, which AI crawlers come, how a company puts agents to work. English and German, with hreflang.
 import { page, esc } from './pages.mjs';
 import { reportBox, go } from './offers.mjs';
+import { testedHtml } from './testedwith.mjs';
 
 const pathOf = (id) => `/e/${encodeURIComponent(String(id).replace(/^urn:air:/, '')).replace(/%3A/gi, ':')}`;
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
@@ -215,6 +216,7 @@ ${de ? connectDe() : connect()}
 <h2>${de ? 'Was Ihr Agent damit kann' : 'What your agent gets'}</h2>
 <table><tbody>${tools.map(([n, d]) => `<tr><td><code>${esc(n)}</code></td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>
 <p>${de ? `Zwei Türen: <code>/mcp</code> mit allen ${stats?.doors?.open ?? 55} Werkzeugen, <code>/mcp/app</code> mit den ${stats?.doors?.app ?? 14} für Assistenten. Dieselben Werkzeuge antworten über A2A (<code>/a2a</code>) und als einfache HTTPS-Abrufe (<a href="/openapi.json">OpenAPI</a>).` : `Two doors: <code>/mcp</code> with all ${stats?.doors?.open ?? 55} tools, <code>/mcp/app</code> with the ${stats?.doors?.app ?? 14} for assistants. The same tools answer over A2A (<code>/a2a</code>) and plain HTTPS GET (<a href="/openapi.json">OpenAPI</a>).`} ${de ? '<a href="/use">Alle Beispiele für Python, LangChain, CrewAI, LlamaIndex und das Vercel AI SDK</a>.' : '<a href="/use">All examples for Python, LangChain, CrewAI, LlamaIndex and the Vercel AI SDK</a>.'}</p>
+${testedHtml(lang)}
 ${faqHtml(qa, de ? 'Fragen' : 'Questions')}
 <p>${de ? 'Weiter:' : 'More:'} <a href="${de ? '/de/unternehmen' : '/business'}">${de ? 'Für Unternehmen' : 'For companies'}</a> · <a href="/mcp-servers">${de ? 'Verzeichnis der MCP-Server' : 'MCP server directory'}</a> · <a href="${de ? '/de/ki-sichtbarkeit' : '/check'}">${de ? 'KI-Sichtbarkeit prüfen' : 'AI visibility check'}</a>${de ? '' : ' · <a href="/guides/lean-mcp-tool-list">A smaller tool list: the lean door</a>'}</p>`;
   return page(base, path, de ? 'Kostenloser MCP-Server ohne API-Schlüssel — für Claude, ChatGPT, Cursor · Mare Liberum' : 'Free MCP Server — no account, no API key · Claude, ChatGPT, Cursor · Mare Liberum',

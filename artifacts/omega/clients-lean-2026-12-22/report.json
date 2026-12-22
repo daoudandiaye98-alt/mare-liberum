@@ -1,0 +1,290 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "clients-lean-2026-12-22",
+ "environment": "local",
+ "origin": "test",
+ "door": "/mcp/lean",
+ "tool": "find_tools",
+ "n_attempted": 30,
+ "n_ok": 30,
+ "called": 26,
+ "node": "v22.23.5",
+ "note": "libraries and command lines of other people on one machine against a node of its own; no model took part, and this is not a number of users",
+ "clients": [
+  {
+   "client": "mcp-sdk-1",
+   "kind": "javascript",
+   "ms": 757,
+   "version": "1.32.3",
+   "protocol": "2025-11-25",
+   "tools": 4,
+   "ok": true,
+   "size": 2684
+  },
+  {
+   "client": "mcp-client-2",
+   "kind": "javascript",
+   "ms": 429,
+   "version": "2.6.0",
+   "protocol": "2025-11-25",
+   "tools": 4,
+   "ok": true,
+   "size": 2684
+  },
+  {
+   "client": "ai-sdk",
+   "kind": "javascript",
+   "ms": 217,
+   "version": "2.0.121",
+   "tools": 4,
+   "ok": true,
+   "size": 2824
+  },
+  {
+   "client": "mastra",
+   "kind": "javascript",
+   "ms": 669,
+   "version": "2.13.2",
+   "tools": 4,
+   "ok": true,
+   "size": 2800
+  },
+  {
+   "client": "langchain-js",
+   "kind": "javascript",
+   "ms": 965,
+   "version": "2.0.3",
+   "tools": 4,
+   "ok": true,
+   "size": 2273
+  },
+  {
+   "client": "openai-agents-js",
+   "kind": "javascript",
+   "ms": 1158,
+   "version": "0.25.0",
+   "tools": 4,
+   "ok": true,
+   "size": 2614
+  },
+  {
+   "client": "llamaindex-js",
+   "kind": "javascript",
+   "ms": 1212,
+   "version": "0.2.0",
+   "tools": 4,
+   "ok": true,
+   "size": 2684
+  },
+  {
+   "client": "genkit",
+   "kind": "javascript",
+   "ms": 562,
+   "version": "1.45.0",
+   "tools": 4,
+   "ok": true,
+   "size": 2273
+  },
+  {
+   "client": "mcp-remote",
+   "kind": "javascript",
+   "ms": 1179,
+   "version": "0.19.0",
+   "protocol": null,
+   "tools": 4,
+   "ok": true,
+   "size": 2684
+  },
+  {
+   "client": "supergateway",
+   "kind": "javascript",
+   "ms": 831,
+   "version": "4.5.0",
+   "protocol": null,
+   "tools": 4,
+   "ok": true,
+   "size": 2684
+  },
+  {
+   "client": "mcp-sdk-py",
+   "kind": "python",
+   "ms": 1458,
+   "version": "2.4.0",
+   "tools": 4,
+   "ok": true,
+   "size": 2788,
+   "protocol": "2025-11-25"
+  },
+  {
+   "client": "fastmcp-py",
+   "kind": "python",
+   "ms": 1628,
+   "version": "4.2.11",
+   "tools": 4,
+   "ok": true,
+   "size": 2657
+  },
+  {
+   "client": "agents-py",
+   "kind": "python",
+   "ms": 2379,
+   "version": "0.29.0",
+   "tools": 4,
+   "ok": true,
+   "size": 2911
+  },
+  {
+   "client": "langchain-py",
+   "kind": "python",
+   "ms": 791,
+   "version": "0.3.2",
+   "tools": 4,
+   "ok": true,
+   "size": 2671
+  },
+  {
+   "client": "llamaindex-py",
+   "kind": "python",
+   "ms": 2187,
+   "version": "0.7.0",
+   "tools": 4,
+   "ok": true,
+   "size": 2456
+  },
+  {
+   "client": "pydantic-py",
+   "kind": "python",
+   "ms": 1530,
+   "version": "2.83.0",
+   "tools": 4,
+   "ok": true,
+   "size": 2434
+  },
+  {
+   "client": "smol-py",
+   "kind": "python",
+   "ms": 659,
+   "version": "1.26.1",
+   "tools": 4,
+   "ok": true,
+   "size": 2273
+  },
+  {
+   "client": "adk-py",
+   "kind": "python",
+   "ms": 1303,
+   "version": "2.17.1",
+   "tools": 4,
+   "ok": true,
+   "size": 2788
+  },
+  {
+   "client": "autogen-py",
+   "kind": "python",
+   "ms": 472,
+   "version": "0.7.5",
+   "tools": 4,
+   "ok": true,
+   "size": 2657
+  },
+  {
+   "client": "strands-py",
+   "kind": "python",
+   "ms": 852,
+   "version": "1.70.0",
+   "tools": 4,
+   "ok": true,
+   "size": 2847
+  },
+  {
+   "client": "agno-py",
+   "kind": "python",
+   "ms": 889,
+   "version": "3.3.5",
+   "tools": 4,
+   "ok": true,
+   "size": 2793
+  },
+  {
+   "client": "mcpuse-py",
+   "kind": "python",
+   "ms": 1713,
+   "version": "1.7.1",
+   "tools": 4,
+   "ok": true,
+   "size": 2759
+  },
+  {
+   "client": "haystack-py",
+   "kind": "python",
+   "ms": 1258,
+   "version": "3.1.0",
+   "tools": 4,
+   "ok": true,
+   "size": 2765
+  },
+  {
+   "client": "crew-py",
+   "kind": "python",
+   "ms": 2716,
+   "version": "1.15.54",
+   "tools": 4,
+   "ok": true,
+   "size": 2273
+  },
+  {
+   "client": "claude-code",
+   "kind": "command line",
+   "ms": 175,
+   "version": "2.1.356",
+   "connected": true,
+   "ok": true,
+   "called": false
+  },
+  {
+   "client": "gemini-cli",
+   "kind": "command line",
+   "ms": 2012,
+   "version": "0.74.1",
+   "connected": true,
+   "ok": true,
+   "called": false
+  },
+  {
+   "client": "qwen-code",
+   "kind": "command line",
+   "ms": 646,
+   "version": "0.31.0",
+   "connected": true,
+   "ok": true,
+   "called": false
+  },
+  {
+   "client": "opencode",
+   "kind": "command line",
+   "ms": 1499,
+   "version": "1.19.6",
+   "connected": true,
+   "ok": true,
+   "called": false
+  },
+  {
+   "client": "mcporter",
+   "kind": "command line",
+   "ms": 1794,
+   "version": "0.9.0",
+   "tools": 4,
+   "called": true,
+   "ok": true
+  },
+  {
+   "client": "inspector",
+   "kind": "command line",
+   "ms": 1074,
+   "version": "2.20.0",
+   "tools": 4,
+   "called": true,
+   "ok": true
+  }
+ ]
+}

@@ -78,6 +78,7 @@
     "proof:entrances": "node tools/entrances-proof.mjs",
     "proof:delta": "node tools/delta-proof.mjs",
     "proof:taskvalue": "node tools/taskvalue-proof.mjs",
+    "proof:clients": "node tools/clients-proof.mjs",
     "proof:toolneeds": "node tools/toolneeds-proof.mjs",
     "proof:capsulework": "node tools/capsulework-proof.mjs",
     "proof:onlyonce": "node tools/onlyonce-proof.mjs",
