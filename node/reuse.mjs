@@ -7,9 +7,12 @@
 //   conflicting   two witnesses, two values: partial, both of them, none chosen
 //   partial_hit   a way agents confirmed, or the one address made for this question (a search in general is none); or only some parts of a question that sets things side by side
 //   miss          unresolved, and what to do now
-import { resultOf } from './omega.mjs';
+import { resultOf as made } from './omega.mjs';
 import { decodeVia } from './via.mjs';
 import { rowOfDoor } from './planways.mjs';
+import { taskNow } from './taskbook.mjs';
+// an answer to a task that carries a number says it (node/taskbook.mjs)
+const resultOf = (x) => made({ ...x, task: x.task ?? taskNow() });
 
 export const RESULT_TYPE = 'application/vnd.mare.result+json';
 const quote = (s) => `'${String(s).replace(/'/g, "'\\''")}'`, plainTo = (u) => { const t = /\/via\/([A-Za-z0-9_-]+)/.exec(String(u || ''))?.[1]; return (t && decodeVia(t)?.url) || u; };

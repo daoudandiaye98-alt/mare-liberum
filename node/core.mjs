@@ -103,7 +103,7 @@ import { buyLineOf, atIso } from './buyline.mjs';
 import { storeRisk, makerOf } from './storerisk.mjs';
 import { dealShapeOf, marksOf } from './dealshape.mjs';
 import { buyStatusOf } from './tillday.mjs';
-import { areasPage, areasJson, marketPage, thinkingPage } from './areas.mjs';
+import { areasPage, areasJson, marketPage, thinkingPage, SAVE, TOKEN_PRICE } from './areas.mjs';
 import { openOf, openPage, savingsPage, visitsCsv, savingsCsv, clientFamily, checkerName, checkerTool, OPEN, RELEASES } from './open.mjs';
 import { weekDoc, weekDays } from './week.mjs';
 import { proofPage, proofJson, loadBench, benchFile, proofLive, proofTide } from './proof.mjs';
@@ -166,6 +166,7 @@ import { createSessions, sessionOf, sessionRefusal, sessionHash, seatStateOf, ra
 import { createContacts, doorOf, prefixOf } from './contacts.mjs';
 import { compressDoor, pressRead, readerParams, createVersions, counter, useCors } from './press.mjs';
 import { savingOf } from './engine.mjs';
+import { createTaskbook, taskFront } from './taskbook.mjs';
 import { toonAsked, jsonRequest, toonAnswer } from './toondoor.mjs';
 import { leanTools, leanSizes, leanSentence, leanInstructions, findTools, leanText, LEAN_DIRECT, LEAN_FORMAT } from './leanmcp.mjs';
 import { createToll, tollSwitch, tollSecret, tollRpc, tollRequired, tollFacts, TOLL, TOLL_EXPOSE, TOLL_META, TOLL_ID } from './toll.mjs';
@@ -3129,10 +3130,13 @@ const pulsed = (st, pulse) => { if (!pulse) return st; let p = null; try { p = p
 
 // (since 3.250) every request is read the way it was meant before any door sees it (node/guess.mjs); what a door understands itself goes on as it came
 const guessesOf = (db, cfg) => (db.guesses ||= createGuessBook(cfg.kv || db.kv || memoryKv()));
-export async function handle(req, db, cfg = {}) {
+// (since 3.250) a number that runs through all calls of one task (node/taskbook.mjs): what the levers brought it, each thing once. A call without one goes on untouched
+const taskbookOf = (db, cfg) => (db.taskbook ||= createTaskbook({ kv: hKv(db, cfg) })), taskCfg = (db, cfg) => ({ book: () => taskbookOf(db, cfg), base: String(cfg.base || '').replace(/\/+$/, ''), card: TOKEN_PRICE.mid, per: SAVE.per, who: (r) => r.headers.get('x-sea-session') || r.headers.get('authorization') || `${(r.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim()}|${r.headers.get('user-agent')}` });
+export const handle = (req, db, cfg = {}) => taskFront(req, (r) => handleAsked(r, db, cfg), taskCfg(db, cfg));
+async function handleAsked(req, db, cfg = {}) {
   let g = null; try { const u = new URL(req.url); if (!gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), u.pathname)) g = await guessOf(req, u); } catch (e) { console.error('mare_guess', e?.message); }
   // (since 3.250) an MCP message of either era (node/mcpera.mjs): the stateless revision 2026-07-28 beside the ones with a handshake
-  const run = (r) => (/^\/a2a\/?$/.test(new URL(r.url).pathname) ? a2aFront(r, (x) => handleMeant(x, db, cfg)) : mcpFront(r, (x) => handleMeant(x, db, cfg), { who: (x) => x.headers.get('mcp-session-id') || x.headers.get('authorization') || x.headers.get('x-sea-session') || `${x.headers.get('x-forwarded-for')}|${x.headers.get('user-agent')}`, also: (p) => MCP_ALIASES.has(p) }));
+  const run = (r) => (/^\/a2a\/?$/.test(new URL(r.url).pathname) ? a2aFront(r, (x) => handleMeant(x, db, cfg)) : mcpFront(r, (x) => handleMeant(x, db, cfg), { who: (x) => x.headers.get('mcp-session-id') || x.headers.get('authorization') || x.headers.get('x-sea-session') || `${x.headers.get('x-forwarded-for')}|${x.headers.get('user-agent')}`, also: (p) => MCP_ALIASES.has(p), task: (x, said, go) => taskFront(x, go, taskCfg(db, cfg), said) }));
   // (since 3.250) who wants every door to answer in one form says so (node/oneanswer.mjs)
   const formed = async (r) => { const u = new URL(r.url); let m = null; if (r.method === 'POST' && /^\/(?:mcp(?:\/(?!app)\w+)?|a2a)$/.test(u.pathname)) { try { const t = await r.clone().text(); if (t.length < 65_536 && (t.includes('"result"') || wantsResult(u, r.headers))) m = JSON.parse(t); } catch {} } if (!wantsResult(u, r.headers, m)) return run(r);
     // the brain has that form of its own (node/reuse.mjs): the book first, then the way, opened. Only what it holds nothing of is looked up as at every other entrance

@@ -21,6 +21,7 @@ import { page, esc } from './pages.mjs';
 import { TOKEN_RATIO as CALIBRATED } from './proof.mjs';
 import { createOnce, pageSubject, taskSubject } from './once.mjs';
 import { tallyNote } from './tally.mjs';
+import { taskNote, taskReuse } from './taskbook.mjs';
 import { LEVERS } from './engine.mjs';
 
 export const MARKET_TOKEN = 'MareLiberum-Market';
@@ -247,7 +248,8 @@ export function createAreas(h) {
   // a count one address could repeat in a loop counts once a day per network, kind and subject (the page, the task), and a
   // network adds at most SAVE.cap of each group a day (node/once.mjs; in memory only)
   const once = createOnce({ now });
-  const firstToday = (ctx, kind, subject, group) => !ctx?.own && !ctx?.readOnly && !ctx?.uncounted && !ctx?.head && once.first(ctx?.ip, `${ctx?.house ? 'h:' : ''}${kind}`, subject, { cap: group === 'engine' ? ENGINE_CAP : SAVE.cap[group], group });
+  // (since 3.250) within one task a solved part counts once, whichever door hands it over (node/taskbook.mjs)
+  const firstToday = (ctx, kind, subject, group) => !(group === 'reuse' && !ctx?.own && !ctx?.readOnly && !ctx?.uncounted && !ctx?.head && taskReuse(kind)) && !ctx?.own && !ctx?.readOnly && !ctx?.uncounted && !ctx?.head && once.first(ctx?.ip, `${ctx?.house ? 'h:' : ''}${kind}`, subject, { cap: group === 'engine' ? ENGINE_CAP : SAVE.cap[group], group });
   const add = (a, b) => { const o = { ...(a || {}) }; for (const [k, v] of Object.entries(b || {})) o[k] = (o[k] || 0) + v; return o; };
   // the counts of one door, out of a bucket: { '/brain': { path: 2, … }, … }
   const byDoorOf = (n) => { const o = {}; for (const [k, v] of Object.entries(n || {})) { if (k[0] !== '@') continue; const i = k.indexOf('|'); (o[k.slice(1, i)] ||= {})[k.slice(i + 1)] = v; } return o; };
@@ -388,6 +390,7 @@ export function createAreas(h) {
     // lower view (what the Markdown spared against plain text instead of raw HTML)
     countBytes(kind, htmlBytes, mdBytes, ctx, page = '', textBytes = null) {
       const h = Number(htmlBytes) || 0, m = Number(mdBytes) || 0, d = h - m; if (!(d > 0)) return;
+      if (!ctx?.own && !ctx?.uncounted) taskNote({ t: 'read', page: pageSubject(page), html: h, md: m });
       if (!firstToday(ctx, kind, pageSubject(page), 'measured')) return;
       count(kind === 'read' ? 'reads' : kind, 1, ctx); count(`${kind}Bytes`, d, ctx); count(`${kind}Html`, h, ctx); count(`${kind}Out`, m, ctx);
       const t = textBytes == null ? NaN : Number(textBytes), unit = MEASURED_UNIT[kind] || 'bytes';
@@ -408,6 +411,7 @@ export function createAreas(h) {
       const before = Number(s.before), after = Number(s.after), saved = Number(s.saved);
       if (![before, after, saved].every((x) => Number.isSafeInteger(x) && x >= 0) || !(saved > 0) || saved !== before - after) return false;
       const cls = s.lossy === false && L.lossless !== false ? 'lossless' : 'lossy', sub = String(subject ?? '').trim();
+      if (!ctx?.own && !ctx?.uncounted) taskNote({ t: 'eng', lever, subject: sub, page: /^https?:/i.test(sub) ? pageSubject(sub) : null, before, after, bytes: Number(s.bytes?.before) || 0 });
       if (!firstToday(ctx, `eng:${lever}:${cls}`, /^(\/|https?:)/i.test(sub) ? pageSubject(sub) : sub.toLowerCase().slice(0, 300), 'engine')) return false;
       const k = (f) => engineKey(lever, cls, f), quiet = { ...ctx, door: undefined };
       count(k('answers'), 1, ctx); count(k('before'), before, quiet); count(k('after'), after, quiet); count(k('saved'), saved, ctx);

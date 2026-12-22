@@ -76,13 +76,15 @@ export async function a2aFront(req, run) {
 
 // ------------------------------------------------------------------ the front. run(req) is the door itself; who(req) names the caller of a cancellation
 const flying = new Map();
-export async function mcpFront(req, run, { who = () => '', also = () => false } = {}) {
+export async function mcpFront(req, run, { who = () => '', also = () => false, task = null } = {}) {
   const url = new URL(req.url);
   // a client inside a browser asks first whether it may send the two headers of the modern era
   if (req.method === 'OPTIONS' && (ERA.doors.test(url.pathname) || also(url.pathname))) { const r = await run(req), h = new Headers(r.headers), a = h.get('access-control-allow-headers'); if (a && !/mcp-method/i.test(a)) h.set('access-control-allow-headers', `${a},mcp-method,mcp-name`); return new Response(r.body, { status: r.status, headers: h }); }
   if (req.method !== 'POST' || !(ERA.doors.test(url.pathname) || also(url.pathname)) || Number(req.headers.get('content-length')) > ERA.body) return run(req);
   let raw = ''; try { raw = await req.clone().text(); } catch { return run(req); } if (!raw.trim() || raw.length > ERA.body) return run(req);
   let msg; try { msg = JSON.parse(raw); } catch { return fault(null, -32700, 'Parse error: the body is no JSON'); }
+  // the number of the task the call belongs to (node/taskbook.mjs)
+  const said = task && raw.includes('mareliberum.dev/task') ? obj(obj(msg)?.params)?._meta?.['mareliberum.dev/task'] : null; if (typeof said === 'string' && said) return task(req, said, (r) => mcpFront(r, run, { who, also }));
   if (isModern(Array.isArray(msg) ? msg[0] : msg, req.headers)) {
     if (Array.isArray(msg)) return fault(null, -32600, 'Invalid Request: one message for each request'); if (msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return fault(msg.id, -32600, 'Invalid Request');
     if (msg.id === undefined) return new Response(null, { status: 202, headers: headersOf() }); if (msg.id === null || !['string', 'number'].includes(typeof msg.id)) return fault(null, -32600, 'Invalid Request: the id is a string or a number');
