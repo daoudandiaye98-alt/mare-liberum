@@ -1,7 +1,7 @@
 {
  "schema": "mare.omega.benchmark/1",
  "run_id": "wirtschaft-store-word",
- "commit": "e999ee9",
+ "commit": "5dd7c96",
  "environment": "local",
  "origin": "test",
  "dataset_version": "node tools/storeword-proof.mjs (5,000 random records, one store over the door)",

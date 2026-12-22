@@ -1,7 +1,7 @@
 {
  "schema": "mare.omega.benchmark/1",
  "run_id": "wirtschaft-market",
- "commit": "e999ee9",
+ "commit": "5dd7c96",
  "environment": "local",
  "origin": "test",
  "dataset_version": "node tools/marktlife-proof.mjs (80 places to die; random lives of the market)",

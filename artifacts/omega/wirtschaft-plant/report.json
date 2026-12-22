@@ -1,7 +1,7 @@
 {
  "schema": "mare.omega.benchmark/1",
  "run_id": "wirtschaft-plant",
- "commit": "e999ee9",
+ "commit": "5dd7c96",
  "environment": "local",
  "origin": "test",
  "dataset_version": "node tools/plantlife-proof.mjs (58 places to die; 60 random lives with lying and lazy buoys)",

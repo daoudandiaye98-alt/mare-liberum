@@ -1,7 +1,7 @@
 {
  "schema": "mare.omega.benchmark/1",
  "run_id": "wirtschaft-total-cost",
- "commit": "e999ee9",
+ "commit": "5dd7c96",
  "environment": "local",
  "origin": "test",
  "dataset_version": "node tools/goods-proof.mjs (20,000 random prices and rates; one check over the door)",
