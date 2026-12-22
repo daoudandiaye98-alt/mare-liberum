@@ -178,6 +178,12 @@ export function createKnown({ file = null, tables = null, dir = null, now = Date
     entries: () => rowsOf(T ||= read(), { names: names || namesIn(file), base }), get version() { return B?.v || null; },
     // the row for a task in plain words, or null; a long text is no task of one fact
     find(text) { const w = wordsOf(text); return !w.length || w.length > KNOWN.words ? null : book.at(keyOf(text)); },
+    // a question that sets things side by side ("population of Senegal compared to Germany", "capital of Mali and Niger"): the row of each part, or null
+    // where one is missing. What the first part asks holds for the others, when they only name another country
+    parts(text) {
+      const cut = String(text || '').replace(/[?!.]+\s*$/, '').split(SIDE).map((x) => x.trim()).filter(Boolean); if (cut.length < 2 || cut.length > 4) return null; const head = [...cut].map((c) => book.find(c)).find(Boolean); if (!head) return null; const [, cc, fig] = /^(?:wb|vat|iso):([A-Z]{2})(?::(.+))?$/.exec(head.id) || [], out = [];
+      for (const c of cut) { let r = book.find(c); if (!r && cc && B) { const land = landOf(c, T.tables.countries); r = land ? book.row(fig ? `wb:${land}:${fig}` : head.id.replace(cc, land)) : null; } if (!r) return null; if (!out.includes(r)) out.push(r); } return out.length > 1 ? out : null;
+    },
     hitOf(r) { return !r ? null : r.also?.some((x) => !x.note) ? 'conflicting' : r.until && r.until <= new Date(now()).toISOString().slice(0, 10) ? 'stale' : r.a ? 'exact_hit' : 'partial_hit'; },
     note(hit) { if (hit in count) count[hit]++; },
     stats: () => ({ rows: B?.rows.length ?? null, answers: B ? B.rows.filter((r) => r.a).length : null, keys: B?.K.length ?? null, ambiguous: B?.ambiguous ?? null, live: live.size, read_at: (T ||= read()).at, made_ms: B?.ms ?? null, hits: { ...count } }),
@@ -192,6 +198,8 @@ export function createKnown({ file = null, tables = null, dir = null, now = Date
 export function changesOf(a, b, max = 500) { const out = []; for (const id of Object.keys(FIGURES)) for (const [cc, v] of Object.entries(b.tables[id] || {})) { const w = a.tables[id]?.[cc]; if (w && (w[0] !== v[0] || w[1] !== v[1])) out.push({ id: `wb:${cc}:${id}`, was: w, now: v, kind: w[1] === v[1] ? 'corrected' : 'newer' }); if (out.length >= max) return out; } return out; }
 
 // the book of this node: the one serve.mjs made (it reads the sources again by itself), else one from the file the code carries, once for the process
+const SIDE = /\s*(?:,|;|\b(?:and|und|et|y|vs\.?|versus|compared (?:to|with)|in comparison (?:to|with)|im vergleich (?:zu|mit)|verglichen mit|gegenüber|or|oder)\b)\s*/iu; let LANDS = null;
+const landOf = (text, countries) => { if (!LANDS) { LANDS = new Map(); for (const cc of Object.keys(countries || {})) { for (const l of Object.values(namesOf(cc))) for (const n of l) { const w = wordsOf(n).join(' '); if (!LANDS.has(w)) LANDS.set(w, cc); } } } return LANDS.get(wordsOf(text).join(' ')) || null; };
 let one = null; export const knownOf = (cfg) => cfg?.known || (one ||= createKnown({ file: fileURLToPath(new URL(`../${KNOWN.file}`, import.meta.url)) }));
 // the ways agents confirmed, taken over from the brain at most every ten minutes and never waited for: ways() → [{ row, asks }]
 const taken = new WeakMap(); export function takeWays(book, ways, now = Date.now()) { if (!book?.setLive || now - (taken.get(book) || 0) < KNOWN.liveMs) return null; taken.set(book, now); return Promise.resolve(book.ready()).then(ways).then((l) => book.setLive(l)).catch(() => 0); }

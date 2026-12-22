@@ -173,6 +173,7 @@ import { knownOf, takeWays } from './known.mjs'; // (since 3.250) the book of kn
 import { quietAnswer } from './quiet.mjs';
 import { bottleAnswer, bottlePage } from './bottle.mjs';
 import { IMPLIED, impliedDoc } from './implied.mjs';
+import { brainResult, RESULT_TYPE } from './reuse.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { qbeta } from './lighthouse.mjs';
@@ -5936,6 +5937,8 @@ async function handleOne(req, db, cfg = {}) {
     if (path === IMPLIED.path && req.method === 'GET') return json(impliedDoc(base, await sea.implied.stats()), 200, { 'cache-control': 'public, max-age=60', 'x-robots-tag': 'noindex', ...CORS });
     if (path === '/brain' || path === '/think') {
       const a = await args();
+      // (since 3.250) on request in the form mare.result/1: the answer itself where the book holds it, else the way, and which kind of hit it is (node/reuse.mjs)
+      if ((a.q || a.task) && (a.fmt === 'result' || (req.headers.get('accept') || '').includes(RESULT_TYPE))) { const x = await brainResult(String(a.q || a.task), { known: knownOf(cfg), think: (q) => sea.think({ ...a, q, quick: true }, ctx), ways: (ids, at) => sea.implied?.asked(ctx, String(a.q || a.task), ids, at), base }); asked(a.q || a.task); return new Response(`${JSON.stringify(x)}\n`, { headers: { 'content-type': `${RESULT_TYPE}; charset=utf-8`, 'cache-control': 'no-store', vary: 'accept', ...CORS } }); }
       const vary = (res) => { res.headers.set('vary', 'accept'); return res; };
       // (since 3.187) beside the pathways agents walked, the number the sea laid from its open index, said apart
       if (!a.q && !a.task) { const [st0, top, bySea] = await Promise.all([sea.brainStats(), sea.topPaths(24), seaLaidOf(db, base).count().catch(() => 0)]); const st = { ...st0, pathways_laid_by_sea: bySea, pathways_all: (st0.pathways || 0) + bySea, pathways_note: `pathways: walked or laid by agents; pathways_laid_by_sea: one for every address of the open index with a page of its own (proposed until agents report), ${base}/pathways/sea` }; return vary(wantsHtml() ? html(brainHomePage(base, st, top), 60) : ajson(forAgents({ what: 'the first stop for agents on the internet', ask: `${base}/brain?q=<your task>&fmt=compact`, first: `${base}/brain/first`, ...st, top }), 200, { 'cache-control': 'public, max-age=60' })); }

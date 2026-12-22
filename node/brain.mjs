@@ -325,7 +325,7 @@ export function createBrain(h) {
       return out;
     },
     // the signs beside the reports: the door of a shelf is opened and rated elsewhere (node/route.mjs) and tells it here
-    implied: { opened: (ctx, way) => hush.opened(ctx, way), said: (ctx, way) => hush.said(ctx, way), stats: () => hush.stats(), sweep: () => hush.sweep(), flush: () => hush.flush(true), kept: () => hush.kept() },
+    implied: { asked: (ctx, task, ways, at) => hush.asked(ctx, task, ways, at), opened: (ctx, way) => hush.opened(ctx, way), said: (ctx, way) => hush.said(ctx, way), stats: () => hush.stats(), sweep: () => hush.sweep(), flush: () => hush.flush(true), kept: () => hush.kept() },
     async findPaths(q, n = 8) { return (await pathsFor(q, n)).map((p) => view(p)); },
     // the doors and places an answer offered for a task (the router's answer at /route offers its doors here)
     async offer(q, list) { return offerFor(clean(q, 300), list); },
