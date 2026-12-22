@@ -1,0 +1,42 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wissen-open-2026-12-22",
+ "commit": "3f4b637",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "20 moving questions, sample of kept rows 2026-12-22",
+ "task_class": "freshness",
+ "n_attempted": 45,
+ "n_valid": 45,
+ "n_answered": 43,
+ "n_verified": 43,
+ "baseline": {
+  "tokens": null,
+  "cost_usd": null,
+  "p95_ms": null,
+  "success_rate": null
+ },
+ "variant": {
+  "tokens": null,
+  "cost_usd": 0,
+  "p50_ms": 126.82,
+  "p95_ms": 623.15,
+  "success_rate": 1,
+  "moving": "20 of 20",
+  "kept_rows_equal_to_their_single_address": "23 of 25"
+ },
+ "confidence_interval": [
+  0.852,
+  0.988
+ ],
+ "excluded_cases": [],
+ "failures": [
+  "wb:MH:EN.GHG.CO2.MT.CE.AR5: The operation was aborted due to timeout",
+  "wb:VI:AG.LND.TOTL.K2: The operation was aborted due to timeout"
+ ],
+ "limitations": [
+  "one run from one machine",
+  "the answer is the value the source gives, not a check of the source"
+ ],
+ "decision": "unproven"
+}

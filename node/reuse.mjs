@@ -14,7 +14,7 @@ import { rowOfDoor } from './planways.mjs';
 export const RESULT_TYPE = 'application/vnd.mare.result+json';
 const quote = (s) => `'${String(s).replace(/'/g, "'\\''")}'`, plainTo = (u) => { const t = /\/via\/([A-Za-z0-9_-]+)/.exec(String(u || ''))?.[1]; return (t && decodeVia(t)?.url) || u; };
 export const againOf = (r) => (r.at ? `curl -s ${quote(r.at)}${r.f ? ` | jq -r ${quote(r.f)}` : ''}` : null);
-const valueOf = (r) => ({ task: r.for, ...(r.a ? { text: r.a } : {}), ...(r.v !== undefined ? { value: r.v } : {}), ...(r.unit ? { unit: r.unit } : {}), ...(r.year ? { year: r.year } : {}), good_until: r.until });
+const valueOf = (r) => ({ task: r.for, ...(r.a ? { text: r.a } : {}), ...(r.v !== undefined ? { value: r.v } : {}), ...(r.unit ? { unit: r.unit } : {}), ...(r.year ? { year: r.year } : {}), good_until: r.until, ...(r.was ? { earlier: r.was } : {}) });
 const wayOf = (r) => ({ way: { task: r.for, address: r.at, field: r.f || null, ...(r.or?.length ? { or: r.or.map((x) => ({ task: x.for, address: x.at, field: x.f || null })) } : {}) } });
 const sourcesOf = (known, r) => { const s = known.sourceOf(r); return [...(s ? [{ uri: s.uri, retrieved_at: s.at, content_hash: s.hash, evidence_ref: `${r.id}@${known.made?.v || ''}`, says: `${r.for}: ${r.a || r.at}` }] : []), ...(r.at && r.at !== s?.uri ? [{ uri: r.at, says: s ? 'the same fact alone' : 'the address that holds it' }] : [])]; };
 

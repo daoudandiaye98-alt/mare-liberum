@@ -1,0 +1,56 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wissen-quiet-2026-12-22",
+ "commit": "3f4b637",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "config/known/holdout.json 2026-12-22",
+ "task_class": "reuse",
+ "n_attempted": 354,
+ "n_valid": 354,
+ "n_answered": 223,
+ "n_verified": 223,
+ "baseline": {
+  "tokens": null,
+  "cost_usd": null,
+  "p95_ms": null,
+  "success_rate": null,
+  "first_run": "before any wording was added from it: first set 83 of 125, second set 70 of 104, no wrong row in either"
+ },
+ "variant": {
+  "tokens": null,
+  "cost_usd": 0,
+  "p95_ms": 0.86,
+  "success_rate": 0.9737991266375546,
+  "wrong_rows": 0,
+  "lookalikes_hit": "0 of 125",
+  "keys": 477677,
+  "keys_in_a_basket": {
+   "least": 82,
+   "mean": 117,
+   "most": 158
+  },
+  "basket_bytes": 40960,
+  "the_sea_learns": "12 of 256 bits"
+ },
+ "confidence_interval": [
+  0.944,
+  0.988
+ ],
+ "excluded_cases": [
+  "current inflation rate of Argentina (the World Bank has no value)"
+ ],
+ "failures": [
+  "How large is the population of Turkey?",
+  "per capita income of Denmark",
+  "Wie alt werden Menschen in Schweden im Durchschnitt",
+  "how many people are unemployed in France in percent",
+  "Ubuntu 18.04 out of support since",
+  "http 308 vs"
+ ],
+ "limitations": [
+  "written by the maker of the book; the share after the change is a share on the sets it was improved with, the honest expectation for new wordings is the first run: about two in three",
+  "measured in the process, without the way through the network"
+ ],
+ "decision": "unproven"
+}
