@@ -35,6 +35,7 @@
     "proof:plantlife": "node tools/plantlife-proof.mjs",
     "proof:attack": "node tools/attack-proof.mjs",
     "proof:identity": "node tools/identity-proof.mjs",
+    "proof:pledge": "node tools/pledge-proof.mjs",
     "proof:reserve": "node tools/reserve-proof.mjs",
     "proof:found": "node tools/found-proof.mjs",
     "proof:readings": "node tools/readings-proof.mjs",
