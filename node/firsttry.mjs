@@ -1,4 +1,4 @@
-// Mare Liberum · from a door found to a door used (since 3.251, OMEGA-07 "Doors"): out of a mare.capability/1 (node/capabilities.mjs) comes the first call itself.
+// Mare Liberum · from a door found to a door used (since 3.250, OMEGA-07 "Doors"): out of a mare.capability/1 (node/capabilities.mjs) comes the first call itself.
 //   exampleOf   a value a parameter would take: its own example, its default, the first of its choices, else one that keeps its type, form and limits
 //   planCall    the request: method, address with the path filled in, query, headers, body; and what is missing or wrong before anything is sent
 //   diagnose    what an answer means: input, auth, price, limit, gone, conflict, provider or fine, with what to do next

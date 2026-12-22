@@ -905,7 +905,7 @@ await proof('/engine (a section "The toll" with the example $0.003630), /engine.
   const guides = (s) => s.replace(/ · <a href="\/(guides\/[a-z0-9-]+|openapi\/reader\.json)">[^<]*<\/a>/g, '');
   // since 3.41.0 /mcp-server counts the tools of both doors from the code (it said 53 by hand); the counts are masked on both sides
   const doors = (s) => s.replace(/(with all|mit allen) \d+ (tools|Werkzeugen), <code>\/mcp\/app<\/code> (with the|mit den) \d+ /g, '$1 <n> $2, <code>/mcp/app</code> $3 <n> ');
-  // since 3.251.0 /mcp-server names the clients it was tried with (node/testedwith.mjs): exactly that block is taken out on this side, it holds nothing of the toll
+  // since 3.250.0 /mcp-server names the clients it was tried with (node/testedwith.mjs): exactly that block is taken out on this side, it holds nothing of the toll
   const TRIED = /<h2 id="tested">[\s\S]*?one short program for each framework<\/a>\.<\/p>\n/, untried = (t) => t.replace(TRIED, '');
   const tmask = (s, v) => doors(guides(mask(untried(s), v))).replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z?/g, '<T>');
   for (const [path, accept] of [['/engine', 'text/html'], ['/engine.json', 'application/json'], ['/engine.md', 'text/markdown'], ['/fair', 'text/html'], ['/fair.json', 'application/json'], ['/pricing', 'text/html'], ['/pricing.json', 'application/json'], ['/treasury', 'application/json'], ['/open.json', 'application/json']]) {

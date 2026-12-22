@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · does a mind find the note again? Asked with questions strangers wrote (since 3.251)
+// Mare Liberum · does a mind find the note again? Asked with questions strangers wrote (since 3.250)
 //   SQuAD 1.1 (Rajpurkar et al. 2016, CC BY-SA 4.0): the paragraphs of an article are the notes of one mind, the question of a crowd worker has to bring back the paragraph
 //   it was written about. --mix 7 puts seven articles into one mind of about 300 notes. Every twentieth question chose how the two voices are added; --but 20 leaves
 //   those out. The file is not part of this repository.

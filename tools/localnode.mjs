@@ -1,4 +1,4 @@
-// Mare Liberum · a whole node of its own on this machine for a bench (since 3.251): the tree is copied, its state starts empty, its sea is what the bench gives it,
+// Mare Liberum · a whole node of its own on this machine for a bench (since 3.250): the tree is copied, its state starts empty, its sea is what the bench gives it,
 // and nothing leaves: an outside address answers only where the bench has staged a page for it. A helper for tools/*-bench.mjs, no proof of its own.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync, existsSync } from 'node:fs';

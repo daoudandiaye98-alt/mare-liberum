@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · the programs of /with (node/withs.mjs, since 3.251) run as they stand: the address of the door is the only thing that is put in, a node of its own on
+// Mare Liberum · the programs of /with (node/withs.mjs, since 3.250) run as they stand: the address of the door is the only thing that is put in, a node of its own on
 // this machine answers, example.com is staged. A program passes when it prints the names of the tools and, where it reads a page, the text of that page.
 //   node tools/withs-bench.mjs --fresh <dir> [--only id,id] [--out artifacts/omega/<run>]      each in an empty room that holds only what its install line brings
 //   node tools/withs-bench.mjs --rooms <dir> …                                                 the rooms of tools/clients-bench.mjs, for a quick look

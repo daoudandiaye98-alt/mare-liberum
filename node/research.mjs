@@ -1,4 +1,4 @@
-// Mare Liberum · research (since 3.251): one question that needs several places, answered in one call with sentences that stand there word for word
+// Mare Liberum · research (since 3.250): one question that needs several places, answered in one call with sentences that stand there word for word
 //   partsOf(question)  the question taken apart by its own grammar, never by guessing: two sentences are two questions, "A or B for X" asks X of A and of B,
 //                      "advantages and disadvantages", "how … and what …" (the second half gets the subject of the first), and one more for what speaks against it
 //   planOf(parts, rows) which pages are read: every part gets its turn, one page of a site for each part and two of a site in all, never the sea itself

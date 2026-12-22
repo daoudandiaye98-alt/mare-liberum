@@ -1,4 +1,4 @@
-// Mare Liberum · room (since 3.251). The node saves its state as one long text and builds its lists anew, and the engine keeps the pages it needed for that long after they
+// Mare Liberum · room (since 3.250). The node saves its state as one long text and builds its lists anew, and the engine keeps the pages it needed for that long after they
 // are empty: on 22 December 2026 it held 2,468 MB and used 1,660. The gate of the dock asks for 1,000 free MB before a release and stayed shut for hours over pages nobody
 // used. So when that is the only thing between a proven change and its release, the engine is asked to clean up once and hand the empty pages back. The gate itself stays as
 // it is: it measures again and decides alone.

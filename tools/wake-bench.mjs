@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · does a task that lives here tell in time? (since 3.251, OMEGA-16) A staged week: many tasks with their own interval, places whose value changes at
+// Mare Liberum · does a task that lives here tell in time? (since 3.250, OMEGA-16) A staged week: many tasks with their own interval, places whose value changes at
 // random hours, looks that fail, a node that is started again in between and twice stands still, visitors who come by at random and lose some of the answers. The
 // scheduler (node/stay.mjs) and the ear (node/wake.mjs) are the real ones; the clock and the web are staged, no network, no model.
 //   node tools/wake-bench.mjs [--tasks 400] [--days 7] [--seed 7] [--out artifacts/omega/<run>]

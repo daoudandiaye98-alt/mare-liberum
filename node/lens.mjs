@@ -102,7 +102,7 @@ export function createLens(h) {
       const read = (u) => lens.read({ url: u }, { ...ctx, packRead: true });
       return packOf({ url: target, q: clean(a.q, 500) || '', budget: a.tokens, limits: paid ? PACK.paid : PACK.free, read, fetchText });
     },
-    // (since 3.251) one question over several places (node/research.mjs). The search is handed in by the door; the pages are read through the reader below
+    // (since 3.250) one question over several places (node/research.mjs). The search is handed in by the door; the pages are read through the reader below
     async research(a = {}, ctx, { search, self = '' } = {}) {
       if (ctx?.readOnly) return { note: 'crawlers read the sea itself; research reads other sites for agents', how: `GET ${RESEARCH.path}?q=<question>` };
       const q = clean(a.q ?? a.question, RESEARCH.q) || ''; if (!partsOf(q)) throw new SeaError('INVALID_ARGUMENT', `ask a question in words: ${RESEARCH.path}?q=heat pump or gas boiler for an old house`);

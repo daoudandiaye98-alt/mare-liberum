@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · how often a question of a narrow class leads to exactly the right place, over thousands of real names (since 3.251)
+// Mare Liberum · how often a question of a narrow class leads to exactly the right place, over thousands of real names (since 3.250)
 //   A small set of questions cannot carry a claim like 99.9 %: that takes about 3,840 without a miss. So the names come from public lists (the most fetched
 //   packages of npm and PyPI, every pair of the currencies the European Central Bank quotes, every RFC number up to 9,900, every country with every figure),
 //   each asked in one of several wordings, and what the sea understood is held against what was asked. No network and no load on anybody: whether a question

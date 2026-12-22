@@ -1,4 +1,4 @@
-// Mare Liberum · proof of the list for pages our reader cannot read (node/elsewhere.mjs), since 3.251
+// Mare Liberum · proof of the list for pages our reader cannot read (node/elsewhere.mjs), since 3.250
 //   said      a page that holds no text without its script says so over /r, /read, /mcp and /mcp/lean, with the services that run it; the reviewed door answers as before
 //   never     for a page with words, an error, a page whose robots.txt turns readers away: nobody is named as a way around a no
 //   fair      no key first, then the alphabet; a partner link moves nobody, is marked everywhere, and comes only from the operator, whole and https

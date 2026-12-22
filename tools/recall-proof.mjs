@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · proof of finding a note again (node/recall.mjs), since 3.251
+// Mare Liberum · proof of finding a note again (node/recall.mjs), since 3.250
 //   two voices   another word of the same meaning, a rare word, a name as it is written and three words in a row each bring the note; together more than alone
 //   nothing      a question that fits no note gets none; no question and no notes neither; what is odd in a note breaks nothing
 //   the mind     GET /m/<key>?q= answers with both voices, tags count, what was replaced stays out

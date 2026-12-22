@@ -1,4 +1,4 @@
-// Mare Liberum · finding a note again (since 3.251, OMEGA-05). A mind of a few hundred notes is asked in other words than it was written in. Two voices speak:
+// Mare Liberum · finding a note again (since 3.250, OMEGA-05). A mind of a few hundred notes is asked in other words than it was written in. Two voices speak:
 //   meaning   node/sense.mjs: the same word, the same meaning in four languages, a word that looks alike
 //   wording   the reader's own order (node/readmodes.mjs): how rare a word is, three words in a row, a name as it is written, a figure where the question wants one
 // Alone each misses what the other hears; the sum of both, each against its own best, found the right paragraph among the first five more often than either

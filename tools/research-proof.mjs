@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · proof of one question over several places (node/research.mjs), since 3.251
+// Mare Liberum · proof of one question over several places (node/research.mjs), since 3.250
 //   apart     a question comes apart by its grammar, in English and German; one that names no subject is refused
 //   the plan  every part gets its turn, no site twice for one part and never more than two pages of it in all, never the sea itself
 //   the word  every sentence stands on its page word for word; copies count once, a figure counts as said by several only where sites say it themselves

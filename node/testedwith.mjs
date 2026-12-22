@@ -1,4 +1,4 @@
-// Mare Liberum · the programs of other people that were tried at our MCP doors (since 3.251, OMEGA-11): 30 libraries and command lines, each connected to a node of
+// Mare Liberum · the programs of other people that were tried at our MCP doors (since 3.250, OMEGA-11): 30 libraries and command lines, each connected to a node of
 // its own on one machine, listed the tools and, where it can without a model, called one. The runs: artifacts/omega/clients-*-2026-12-22/report.json, made
 // by tools/clients-bench.mjs; tools/clients-proof.mjs holds this list against them. It says what was tried on that day, not who uses the sea. A leaf.
 export const TESTED = Object.freeze({ on: '2026-12-22', doors: ['/mcp', '/mcp/lean', '/mcp/sonar', '/mcp/app'] });

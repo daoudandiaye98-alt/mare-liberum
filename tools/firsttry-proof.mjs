@@ -1,4 +1,4 @@
-// Mare Liberum · proof of the first call (node/firsttry.mjs, node/firstwords.mjs, OMEGA-07 "Doors"), since 3.251
+// Mare Liberum · proof of the first call (node/firsttry.mjs, node/firstwords.mjs, OMEGA-07 "Doors"), since 3.250
 //   examples  a value a parameter would take, from its own words or its type; one that does not fit is never offered
 //   code      for every own door and for hostile descriptions the code is sound in JavaScript and in Python, and both send exactly the request that was planned
 //   safety    nothing is sent without what is required; what changes something waits for confirm, what costs for a mandate; no redirect, no other host, no key in the address

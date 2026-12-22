@@ -1,4 +1,4 @@
-// Mare Liberum · the sea inside the frameworks agents are built with (since 3.251): /with lists them, /with/<framework> gives one short program that connects the
+// Mare Liberum · the sea inside the frameworks agents are built with (since 3.250): /with lists them, /with/<framework> gives one short program that connects the
 // lean door and reads a page. Every program here was run as it stands, against a node of its own, with the version named (tools/withs-bench.mjs, the report under
 // artifacts/omega/withs-<day>); one that did not print what it should is not on the list. No model takes part, so what a model makes of the tools is not said.
 // Only for frameworks whose program differs from the others: one page for each, none for a name alone. A leaf beside node/testedwith.mjs.

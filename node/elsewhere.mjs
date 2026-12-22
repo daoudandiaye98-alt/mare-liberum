@@ -1,4 +1,4 @@
-// Mare Liberum · where to go when the reader of the sea cannot (since 3.251). Some pages hold no text until a script has run, and this reader runs none: it gave back an
+// Mare Liberum · where to go when the reader of the sea cannot (since 3.250). Some pages hold no text until a script has run, and this reader runs none: it gave back an
 // empty page and said nothing. Now it says why, and names the services that do run the script.
 // The rules of the list, the same for everybody on it:
 //   why      only where the sea itself cannot, never beside an answer it gave; and never for a page whose robots.txt or owner turns readers away: nobody is

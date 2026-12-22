@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · does the first call work? (since 3.251, OMEGA-07) Every door the sea describes at /capabilities.json is called once, exactly as its description says and
+// Mare Liberum · does the first call work? (since 3.250, OMEGA-07) Every door the sea describes at /capabilities.json is called once, exactly as its description says and
 // with the values the description gives: its own examples, and for what comes out of another call (an id, a key, a pass) that other call first (x-from). The node is one of
 // its own on this machine; nothing goes to the public server or to a stranger, and nothing is paid.
 //   node tools/firsttry-bench.mjs [--out artifacts/omega/<run>] [--quiet]

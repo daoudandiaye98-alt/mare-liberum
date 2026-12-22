@@ -1552,7 +1552,7 @@ async function mcp(db, base, msg, ip, app = false, own = false, house = false, u
         let out = await mcpCall(db, base, name, args, ip, own, house, uncounted, '/mcp', app);
         if (app && out && typeof out === 'object') appClean(name, out);
         if (!app) firstContact(name, args, out, base);
-        // (since 3.251) a page without text says why, and who runs its script (node/elsewhere.mjs); the reviewed door answers as before
+        // (since 3.250) a page without text says why, and who runs its script (node/elsewhere.mjs); the reviewed door answers as before
         if (!app && name === 'read_page') { const other = elsewhereFor(out, base); if (other) out = { ...out, elsewhere: other }; }
         // the shop links of a buying answer, on the open door only, never for a crawler (node/commission.mjs; off unless the operator set it)
         if (!app && !uncounted && (name === 'decide' || name === 'ask')) out = withCommission(out);
@@ -2338,13 +2338,13 @@ function openApi(base) {
   doc['x-agentcash-guidance'] = { llmsTxtUrl: `${base}/llms.txt` };
   // the free doors say so (security: [], since 3.47): the x402 indexes then leave them out of their probe of paid doors
   for (const ops of Object.values(doc.paths)) for (const op of Object.values(ops)) if (!op['x-payment-info']) op.security = [];
-  // (since 3.251) what a first call needs to work: bodies, forms, examples, and which call gives a value (node/firstwords.mjs)
+  // (since 3.250) what a first call needs to work: bodies, forms, examples, and which call gives a value (node/firstwords.mjs)
   wordsForOpenApi(doc); doc.components = { securitySchemes: { seaKey: { type: 'apiKey', in: 'header', name: 'x-sea-session', description: 'a key of the sea: GET /api/keys/new' } } };
   for (const ops of Object.values(doc.paths)) for (const op of Object.values(ops)) if (op['x-key']) { op.security = [{ seaKey: [] }]; delete op['x-key']; }
   return doc;
 }
 
-// (since 3.251) the own doors as capabilities, kept: for the first call as code and for the right call after one that did not fit
+// (since 3.250) the own doors as capabilities, kept: for the first call as code and for the right call after one that did not fit
 const ownTools = () => [{ door: '/mcp', list: wordsForTools(OPEN_TOOLS) }, { door: SONAR.door, list: wordsForTools([SONAR_TOOL]) }, { door: WEB.mcp, list: WEB_TOOLS }], ownKept = new Map();
 function ownCaps(base) { let l = ownKept.get(base); if (!l) { l = ownCapabilities({ base, version: VERSION, openapi: openApi(base), tools: ownTools() }).capabilities; if (ownKept.size > 8) ownKept.clear(); ownKept.set(base, l); } return l; }
 
@@ -3340,7 +3340,7 @@ async function withNextCall(res, req, url, db, cfg, via) {
   // (since 3.236) nor does the free way from a question to its source: where a page cannot be read, a source is away or an address is
   // wrong, a purchase would change nothing, and the skill says that nothing here costs. The answer keeps its own way out
   if (res.status >= 400 && res.status !== 402 && res.status !== 429 && FREE_WAY.test(path)) { f.next = null; f.next_cheapest = null; f.silent = true; }
-  // (since 3.251) a call that did not fit is answered with the one that does, and a fault of the sea sells nothing: a purchase would mend neither
+  // (since 3.250) a call that did not fit is answered with the one that does, and a fault of the sea sells nothing: a purchase would mend neither
   // (at the counter itself the right call is a purchase: who asked for a thing it does not sell is told what it sells)
   if (path === '/api/buy') { /* as before */ } else if ([400, 405, 415, 422].includes(res.status)) { f.next = rightCall(ownCaps(base), { path, method: req.method }); f.next_cheapest = null; if (f.next) f.silent = false; } else if (res.status >= 500) { f.next = null; f.next_cheapest = null; }
   // a page that could not be read: what the sea would do instead (the glove, node/orderh.mjs), and no purchase, because none would open it
@@ -3843,7 +3843,7 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.250) the thread of the last session of this caller (node/thread.mjs)
     if (path === THREAD.path || path === `${THREAD.path}.json`) { const T = threadsOf(db, cfg); return T ? resumeAnswer(path, { threads: { ...T, drop: (t) => T.drop(t), off: async (who) => { await T.off(who); await laterOf(db, cfg, base)?.drop(who); } }, who: await threadWho(req, db, cfg), base, method: ctx.head ? 'HEAD' : req.method, body }) : json({ error: { code: 'NOT_FOUND', message: 'this node keeps no threads' } }, 404); }
     // (since 3.250) what a door can do, in one form (node/capabilities.mjs): the sea's own, and those of a host with their state and age
-    // (since 3.251) with ?call=<id>&lang=js|py|curl one of them as code for the first call (node/firsttry.mjs)
+    // (since 3.250) with ?call=<id>&lang=js|py|curl one of them as code for the first call (node/firsttry.mjs)
     const asCode = (doc) => { const a = adapterDoc(doc.capabilities, { call: url.searchParams.get('call'), lang: url.searchParams.get('lang') || 'js', base }); return a.status === 200 && url.searchParams.get('raw') === '1' ? new Response(a.body.code, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', ...CORS } }) : json(a.body, a.status, { 'cache-control': a.status === 200 ? 'public, max-age=300' : 'no-store', ...CORS }); };
     if (path === CAPS.own) { const st = await sonarOf(db, cfg, base).sonar.stats(1).catch(() => null), ms = st?.answer_ms?.p50; if (url.searchParams.has('call')) return asCode({ capabilities: ownCaps(base) }); return json(ownCapabilities({ base, version: VERSION, openapi: openApi(base), measured: ms ? { sonar: Math.max(1, Math.round(ms)) } : {}, tools: ownTools() }), 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
     { const h = /^\/doors\/([a-z0-9.-]{4,253})\.json$/i.exec(path), host = h && safeHost(h[1]); if (h && !host) return json({ error: { code: 'INVALID_ARGUMENT', message: `${CAPS.host}<host>.json takes a public host name` } }, 400); if (host) { const d = await doorsOfHost(db, cfg, base, host, { look: !ctx.readOnly && ((ctx.own && atHome(ip)) || !!(await db('mare_rate_hit', { key: `caps:${ip}`, window: 3600, max: CAPS.perHour }))?.ok) }); if (url.searchParams.has('call')) return asCode(d); const only = /^(?:capability|capabilities)$/.test(url.searchParams.get('fmt') || ''); return json(only ? { host: d.host, state: d.state, at: d.at, age_days: d.age_days, capabilities: d.capabilities, changes: d.changes, notice: d.notice } : d, d.found ? 200 : 404, { 'cache-control': 'public, max-age=300', ...CORS }); } }
@@ -6393,9 +6393,9 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/course/lay') return json(await sea.courseLay(await args(), ctx), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' });
     { const cm = /^\/course\/([A-Za-z0-9]{1,40})\/done$/.exec(path); if (cm) return json(await sea.courseDone({ ...(await args()), ticket: cm[1] }, ctx), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); }
     if (path === '/lighthouse.json') return json(await sea.lighthouse(), 200, { 'cache-control': 'public, max-age=60' });
-    // (since 3.251) one short program for each framework (node/withs.mjs)
+    // (since 3.250) one short program for each framework (node/withs.mjs)
     if (path === WITHS.path || path.startsWith(`${WITHS.path}/`)) { const acc = req.headers.get('accept') || '', a = withAnswer(path, { base, wantsPage: /text\/html/.test(acc), wantsText: wantsMarkdown(acc) }); if (a) return a.html ? html(a.html, 300) : a.text ? new Response(a.text, { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } }) : json(a.json, 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
-    // (since 3.251) one question over several places, answered with sentences that stand there word for word (node/research.mjs)
+    // (since 3.250) one question over several places, answered with sentences that stand there word for word (node/research.mjs)
     if (path === RESEARCH.path || path === `${RESEARCH.path}.json`) {
       const acc = req.headers.get('accept') || '', a = await args(), seen1 = /text\/html/.test(acc) && !path.endsWith('.json'), hdr = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }; if (!a.q && !a.question) return seen1 ? html(researchPage(base), 300) : json(researchHelp(base), 200, { 'cache-control': 'public, max-age=300', ...CORS });
       const sn = sonarOf(db, cfg, base), wait = ctx.own ? 0 : sn.pace(ctx.net || ip); if (wait) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: `a moment: come back in ${wait} seconds` } }, 429, { ...hdr, 'retry-after': String(wait) });
@@ -6408,7 +6408,7 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/m/new') return json(await sea.mindNew(ctx), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' });
     { const mm = /^\/m\/([A-Za-z0-9_-]{20,120})(\/add|\/forget|\/export|\/import|\/delete)?$/.exec(path);
       if (mm) { const a = await args(); return json(mm[2] === '/export' ? await sea.mindExport(mm[1]) : mm[2] === '/import' ? await sea.mindImport(mm[1], a, ctx) : mm[2] === '/delete' ? await sea.mindDelete(mm[1], a, ctx) : mm[2] === '/add' ? await sea.mindAdd(mm[1], a, ctx) : mm[2] === '/forget' ? await sea.mindForget(mm[1], a, ctx) : forAgents(await sea.mind(mm[1], a), null, true), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); }
-      // (since 3.251) an address that carries no key (a placeholder, a cut one) hears what one looks like; the words sent are not repeated
+      // (since 3.250) an address that carries no key (a placeholder, a cut one) hears what one looks like; the words sent are not repeated
       if (path === '/m' || path.startsWith('/m/')) return json({ error: { code: 'INVALID_ARGUMENT', message: 'this address carries no key of a memory: a key is 20 to 120 letters, digits, - or _' }, new_key: `GET ${base}/m/new`, read: `GET ${base}/m/<key>`, add: `GET ${base}/m/<key>/add?note=<what to remember>` }, 400, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); }
     // the paid move: POST /route (or ?paid=true) answers with the ten best paths for the task, after payment (node/pay.mjs)
     if (path === '/route' && req.method === 'POST' && actOf(url) === 'topup') return topup(await args());

@@ -1,4 +1,4 @@
-// Mare Liberum · proof of the list "tried with" (node/testedwith.mjs, OMEGA-11), since 3.251: it holds what the runs say, and nothing more
+// Mare Liberum · proof of the list "tried with" (node/testedwith.mjs, OMEGA-11), since 3.250: it holds what the runs say, and nothing more
 //   list      every line stands in all four reports as one that worked, with the version tried; 20 or more; "called" only where a tool was called
 //   page      both languages show it, say what was tried and on which day, and call nobody a user
 //   reports   made on this machine against a node of its own (origin test), and counted right

@@ -17,7 +17,7 @@ export const SHORE_MOVES = new Map([
   ['/contact', '/about#contact'], ['/contact-us', '/about#contact'], ['/support', '/about#contact'],
   ['/imprint', '/impressum'], ['/legal-notice', '/impressum'], ['/legal/imprint', '/impressum'], ['/legal', '/impressum'],
   ['/privacy-policy', '/privacy'], ['/SKILL.md', '/skill.md'], ['/.well-known/skills/index.json', '/.well-known/agent-skills/index.json'],
-  // (since 3.251) names agents asked for on 21 and 22 December 2026 (GET /missing.json)
+  // (since 3.250) names agents asked for on 21 and 22 December 2026 (GET /missing.json)
   ['/tos', '/terms'], ['/terms-of-service', '/terms'], ['/terms-of-use', '/terms'], ['/terms-and-conditions', '/terms'], ['/legal/terms', '/terms'], ['/legal/privacy', '/privacy'], ['/agb', '/de/agb'], ['/datenschutz', '/de/datenschutz'],
   ['/changelog', '/open'], ['/releases', '/open'], ['/news', '/open'],
 ]);

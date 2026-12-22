@@ -1,4 +1,4 @@
-// Mare Liberum · one JavaScript client of MCP against a door (since 3.251): connects as its own library does it, lists the tools, calls one.
+// Mare Liberum · one JavaScript client of MCP against a door (since 3.250): connects as its own library does it, lists the tools, calls one.
 // tools/clients-bench.mjs copies this file next to the installed libraries and runs it: node run.mjs <client> <url> [tool] [arguments as JSON]. It prints one line of JSON.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';

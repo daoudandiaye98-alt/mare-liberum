@@ -382,7 +382,7 @@ export function createBrain(h) {
       // (since 3.250) what a newer note replaced and what is past its day stays in the mind and out of the answer (all=1 shows it, node/mindseal.mjs seals it);
       // a search finds the same word, the same meaning in four languages and a word that looks alike, and no longer only the first 16 words of a note
       const all = notesOf(key, m), day = now().slice(0, 10), live = a.all ? all : all.filter((n) => !n.replaced_by && !(n.until && n.until < day)), q = clean(a.q, 300);
-      const notes = q ? recall(q, live.map((n) => ({ text: n.text, tag: [n.tag, n.kind].filter(Boolean).join(' ') || undefined }))).map((x) => live[x.i]) : live; // (since 3.251) both voices, node/recall.mjs
+      const notes = q ? recall(q, live.map((n) => ({ text: n.text, tag: [n.tag, n.kind].filter(Boolean).join(' ') || undefined }))).map((x) => live[x.i]) : live; // (since 3.250) both voices, node/recall.mjs
       const url = `${base()}/m/${key}`;
       return strip({ mind: url, since: m.at, notes: notes.slice(0, Math.min(Number(a.limit) || 50, 300)), count: live.length, add: `${url}/add?note=<what to remember>`, think: `${base()}/brain?q=<your task>` });
     },

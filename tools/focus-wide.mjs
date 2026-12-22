@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · does the cut reading keep the answer? Asked with questions strangers wrote (since 3.251)
+// Mare Liberum · does the cut reading keep the answer? Asked with questions strangers wrote (since 3.250)
 //   The 28 questions of tools/read-bench.mjs helped to build the cut, so they prove little. SQuAD 1.1 holds 10,570 questions that crowd workers wrote about 48
 //   Wikipedia articles, each with the words that answer it (Rajpurkar et al. 2016, CC BY-SA 4.0). Here one article is one page with all its paragraphs; the cut is asked
 //   with the stranger's question and has to hold the paragraph's answer. Three things are counted: the answer is still there, in the right paragraph, and how many tokens are left.

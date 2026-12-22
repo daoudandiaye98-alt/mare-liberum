@@ -1,4 +1,4 @@
-// Mare Liberum · proof that a task that lives here tells in time (tools/wake-bench.mjs on node/stay.mjs and node/wake.mjs, OMEGA-16), since 3.251
+// Mare Liberum · proof that a task that lives here tells in time (tools/wake-bench.mjs on node/stay.mjs and node/wake.mjs, OMEGA-16), since 3.250
 //   in time   every change of a staged stretch of days stands ready inside the promised window: failed looks, restarts and two standstills included
 //   whole     none is lost, none comes again after it was confirmed, although visitors lose one answer in ten
 //   the run   the report of the large run (1,000 tasks, 14 days) says what the bench counts, and is a test

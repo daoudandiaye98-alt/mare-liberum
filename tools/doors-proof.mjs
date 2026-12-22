@@ -330,7 +330,7 @@ await proof('OpenAPI names the four paid doors in the canonical shapes (price an
   }
   assert.equal(o.j.paths['/route'].post['x-payment-info'].price.amount, '0.01'); assert.equal(o.j.paths['/reader/credit'].post['x-payment-info'].price.amount, '0.05'); assert.equal(o.j.paths['/x402/read'].get['x-payment-info'].price.amount, '0.01');
   // since 3.47: every free operation says security: [] (the indexes leave it out of their probe), and the credit door has an input schema
-  for (const [p, ops] of Object.entries(o.j.paths)) for (const [m, op] of Object.entries(ops)) if (!op['x-payment-info']) assert.deepEqual(op.security, op.operationId === 'cutKey' ? [{ seaKey: [] }] : [], `${m} ${p}: security []`); // (since 3.251) the one that cuts a key from a key names the key else assert.equal(op.security, undefined, `${m} ${p}: a paid door has no security override`);
+  for (const [p, ops] of Object.entries(o.j.paths)) for (const [m, op] of Object.entries(ops)) if (!op['x-payment-info']) assert.deepEqual(op.security, op.operationId === 'cutKey' ? [{ seaKey: [] }] : [], `${m} ${p}: security []`); // (since 3.250) the one that cuts a key from a key names the key else assert.equal(op.security, undefined, `${m} ${p}: a paid door has no security override`);
   assert.equal(o.j.paths['/reader/credit'].post.requestBody.content['application/json'].schema.type, 'object');
   // since 3.49: /route takes its task as JSON too (an input schema for every paid door), short guidance for the indexes and the service info
   assert.deepEqual(Object.keys(o.j.paths['/route'].post.requestBody.content['application/json'].schema.properties), ['q', 'free']);

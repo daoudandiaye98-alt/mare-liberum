@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · proof of the questions of narrow classes, asked by the thousand (tools/exact-wide.mjs), since 3.251
+// Mare Liberum · proof of the questions of narrow classes, asked by the thousand (tools/exact-wide.mjs), since 3.250
 //   words      a package that is called like a word of the question ("which", "typescript", "python-dotenv") is still the package that was asked for
 //   numbers    every pair of currencies and 9,900 RFCs: nothing wrong and nothing held back beyond what is said
 //   lands      every country by the names people write: the UK, St. Lucia, Bosnia and Herzegovina, Côte d'Ivoire with either apostrophe

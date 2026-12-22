@@ -1,4 +1,4 @@
-// Mare Liberum · what a caller has to know for a first call that works (since 3.251, OMEGA-07). Measured on 22 December 2026 on a node of its own: of the 142 doors
+// Mare Liberum · what a caller has to know for a first call that works (since 3.250, OMEGA-07). Measured on 22 December 2026 on a node of its own: of the 142 doors
 // the sea describes, 82 gave what their description promised when they were called exactly as described. The others left out a body, a form, an example, or where a
 // value comes from. This is the table of what was missing, laid over the OpenAPI document and the tools of the open MCP door (never over the reviewed door /mcp/app).
 //   example   a value that works as it stands     x-from    "<capability> <field>": the value is what that call gives, e.g. "enter agent"

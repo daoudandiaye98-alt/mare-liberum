@@ -1,4 +1,4 @@
-# Mare Liberum · one Python client of MCP against a door (since 3.251): connects as its own library does it, lists the tools, calls one.
+# Mare Liberum · one Python client of MCP against a door (since 3.250): connects as its own library does it, lists the tools, calls one.
 # tools/clients-bench.mjs runs it with the Python of the room the library stands in: python run.py <client> <url> [tool] [arguments as JSON]. It prints one line of JSON.
 import asyncio, json, sys, time, traceback, re
 from importlib.metadata import version

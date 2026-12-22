@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · real programs at our MCP door (since 3.251, OMEGA-11: "20 real client configurations"): libraries and command lines of other people connect to a
+// Mare Liberum · real programs at our MCP door (since 3.250, OMEGA-11: "20 real client configurations"): libraries and command lines of other people connect to a
 // node of its own on this machine, list the tools and call one (search). No model takes part and the public server is never asked, so nothing here is anybody's use.
 //   node tools/clients-bench.mjs --rooms <dir> [--door /mcp] [--tool search] [--args '{"query":"…"}'] [--only name,name] [--out artifacts/omega/<run>]
 //   <dir>/js     a folder with the npm libraries · <dir>/py/<room>/bin/python the Python libraries · <dir>/cli the command lines (npm install --ignore-scripts)
