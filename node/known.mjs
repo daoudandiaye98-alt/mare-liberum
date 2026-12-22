@@ -174,6 +174,8 @@ export function createKnown({ file = null, tables = null, dir = null, now = Date
     // everything whose key begins with these characters, in the order of the keys: [[key, row]] (node/quiet.mjs)
     under(prefix) { const p = String(prefix); if (!B || !/^[0-9a-f]{1,16}$/.test(p)) return []; const out = [], end = BigInt(`0x${p.padEnd(16, 'f')}`); for (let i = from(B.K, BigInt(`0x${p.padEnd(16, '0')}`)); i < B.K.length && B.K[i] <= end; i++) out.push([B.K[i].toString(16).padStart(16, '0'), B.rows[B.R[i]]]); for (const [k, r] of live) if (k.startsWith(p)) out.push([k, r]); return out.sort((a, b) => (a[0] < b[0] ? -1 : 1)); },
     row: (id) => B?.rows.find((r) => r.id === id) || null,
+    // the rows with their wordings, as node/bottle.mjs packs them; version changes when the tables or the names did
+    entries: () => rowsOf(T ||= read(), { names: names || namesIn(file), base }), get version() { return B?.v || null; },
     // the row for a task in plain words, or null; a long text is no task of one fact
     find(text) { const w = wordsOf(text); return !w.length || w.length > KNOWN.words ? null : book.at(keyOf(text)); },
     hitOf(r) { return !r ? null : r.also?.some((x) => !x.note) ? 'conflicting' : r.until && r.until <= new Date(now()).toISOString().slice(0, 10) ? 'stale' : r.a ? 'exact_hit' : 'partial_hit'; },

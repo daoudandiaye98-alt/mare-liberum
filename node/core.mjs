@@ -171,6 +171,7 @@ import { contractPage } from './pullpage.mjs';
 import { ADULT } from './brain.mjs';
 import { knownOf, takeWays } from './known.mjs'; // (since 3.250) the book of known answers, and the door that never hears the question
 import { quietAnswer } from './quiet.mjs';
+import { bottleAnswer, bottlePage } from './bottle.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { qbeta } from './lighthouse.mjs';
@@ -5930,7 +5931,7 @@ async function handleOne(req, db, cfg = {}) {
     { const sb = await sanctionsAnswer(path, { list: immune.sanctions, kv: cfg.kv || db.kv, attest: attestOf(), base, method: req.method }); if (sb) return sb; }
     // (since 3.250) the quiet question: three characters of a hash instead of the task (node/quiet.mjs)
     if (/^\/(?:brain\/quiet\/|offline)/.test(path)) takeWays(knownOf(cfg), () => sea.confirmedWays(undefined, immune.quarantined()));
-    { const qt = await quietAnswer(path, url.searchParams, { known: knownOf(cfg), base, method: req.method, accept: req.headers.get('accept') || '' }); if (qt) return qt; }
+    { const qt = await quietAnswer(path, url.searchParams, { known: knownOf(cfg), base, method: req.method, accept: req.headers.get('accept') || '' }); if (qt) return qt; const bt = await bottleAnswer(path, { bottle: cfg.bottle, base, method: req.method, html: wantsHtml() ? (m) => html(bottlePage(base, m), 300) : null }); if (bt) return bt; }
     if (path === '/brain' || path === '/think') {
       const a = await args();
       const vary = (res) => { res.headers.set('vary', 'accept'); return res; };

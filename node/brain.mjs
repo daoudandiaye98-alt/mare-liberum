@@ -309,6 +309,8 @@ export function createBrain(h) {
     },
     // (since 3.149) the public ids of the keys that laid these paths
     async pathKeys(ids = []) { const out = {}; for (const id of ids.slice(0, 20)) { const p = await kv.get(`brain:p:${id}`); if (p?.byKey) out[id] = p.byKey; } return out; },
+    // (since 3.250) the tasks the brain has a walked or confirmed way for, for the filter of the bottle post (node/bottle.mjs)
+    async walkedTasks(limit = 20000) { const all = ((await kv.get('brain:all')) || []).slice(-limit), out = []; for (let i = 0; i < all.length; i += 200) for (const p of await Promise.all(all.slice(i, i + 200).map((id) => kv.get(`brain:p:${id}`)))) if (p?.task && ((p.walks || 0) + (p.worked || 0)) > 0 && (p.worked || 0) >= (p.failed || 0) && !ADULT.test(`${p.title || ''} ${p.task} ${p.to || ''}`)) out.push(p.task); return out; },
     // (since 3.250) the ways other agents confirmed, for the book of known answers (node/known.mjs): with more yes than no by weight, not held, not for adults
     async confirmedWays(limit = 4000, held = null) {
       const all = ((await kv.get('brain:all')) || []).slice(-limit * 4), out = []; for (let i = 0; i < all.length && out.length < limit; i += 200) for (const p of await Promise.all(all.slice(i, i + 200).map((id) => kv.get(`brain:p:${id}`)))) { const w = p?.ev ? p.ev.w : p?.worked || 0, f = p?.ev ? p.ev.f : p?.failed || 0;

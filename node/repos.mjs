@@ -74,6 +74,8 @@ export function createRepos({ file = null, skills = null, runs = null, out = nul
     get: (name, base) => { if (!R || !NAME.test(name)) return null; const r = rowOf(name); return r ? view(r, base, { whole: true }) : null; },
     newest: (base, { limit = 60 } = {}) => (N?.store ? Array.from({ length: Math.min(limit, N.store.n) }, (_, i) => view(N.store.row(i), base)) : []), get fresh() { return N; },
     findSkills: (q, { limit = 8, base = '' } = {}) => (S ? S.search(q, { limit: Math.min(limit, REPOS.max), only: gone.size ? (r) => stays(r[3]) : null }).rows.map((x) => skillView(x.row, base)) : []),
+    // (since 3.250) every name of the chart, for the filter of the bottle post (node/bottle.mjs)
+    names: () => { if (!R) return []; const out = []; for (let i = 0; i < R.n; i++) { const n = R.row(i)[0]; if (stays(n)) out.push(n); } return out; },
     // beside the answer of the brain: at most three, only when the task wants a tool and the first of them really fits
     toolsFor(q, { base = '', limit = 3 } = {}) {
       if (!R) return null; const t = String(q || ''), asksTool = TOOLISH.test(t); if (!cutWords(t).length || (ASKING.test(t) && !/\b(?:tool|library|repo|repository|github|open[- ]source|framework|package|skill)\b/i.test(t))) return null;

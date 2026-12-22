@@ -43,6 +43,7 @@ import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
 import { createHow } from './node/how.mjs';
 import { createRepos, REPO_FILES } from './node/repos.mjs';
 import { createKnown, KNOWN } from './node/known.mjs';
+import { createBottle, searchHosts } from './node/bottle.mjs';
 import { createCrew } from './node/crew.mjs';
 import { createBridge, BRIDGE } from './node/bridge.mjs';
 import { createReceipts } from './node/receipt.mjs';
@@ -183,6 +184,8 @@ try {
   ours.repos = createRepos({ file: join(root, REPO_FILES.repos), skills: join(root, REPO_FILES.skills), runs: join(root, REPO_FILES.runs), out: join(root, REPO_FILES.out), dir: ownDir, log, ...(ownDir && process.env.MARE_CREW !== 'off' ? { fresh: { start: true, rest: () => immune.atRest('crew') } } : {}) }); setInterval(() => { ours.repos.save(); }, 300_000).unref();
   // (since 3.250) the book of known answers: read from the file at once, from its open sources again once a week (node/known.mjs). MARE_KNOWN=off reads nothing
   ours.known = createKnown({ file: join(root, KNOWN.file), dir: ownDir, log, base, fetchFn: ownDir && process.env.MARE_KNOWN !== 'off' ? fetch : null, rest: () => immune.atRest('known') }); ours.known.start();
+  // (since 3.250) the bottle post: the same book as one signed file, made once a day (node/bottle.mjs); a node without a folder makes it in memory
+  ours.bottle = createBottle({ known: ours.known, attest: loadAttest({ log }), dir: ownDir, base, log, things: async () => { await ours.repos.ready; return { hosts: [...((await Promise.resolve(db('mare_hosts', {})).catch(() => null))?.hosts || []), ...searchHosts()], repos: ours.repos.names(), tasks: await Promise.resolve(seaNow().walkedTasks()).catch(() => []) }; } });
   ours.look = (p) => inner(p, SHOW.ua);
   // (since 3.238) receipts: every five minutes the sea opens one door of its fixed set of tasks itself and signs what it saw
   // (node/receipt.mjs). MARE_RECEIPTS=off stops the round and the receipts; "receipts" among the doors at rest pauses the round
