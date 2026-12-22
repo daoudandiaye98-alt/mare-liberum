@@ -42,6 +42,7 @@ import { createExact, pickOf as exactPick } from './exact.mjs';
 import { citesAnswer } from './cites.mjs';
 import { CAPS, hostDoc, ownCapabilities } from './capabilities.mjs';
 import { wordsForOpenApi, wordsForTools } from './firstwords.mjs';
+import { adapterDoc, rightCall } from './firsttry.mjs';
 import { MODES as READ_MODES, readMode, modeText, cutTo } from './readmodes.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
 import { WAYS, apiCatalog, createWays, interfacesFor, waysAnswer, waysPaths } from './ways.mjs';
@@ -2336,6 +2337,10 @@ function openApi(base) {
   return doc;
 }
 
+// (since 3.251) the own doors as capabilities, kept: for the first call as code and for the right call after one that did not fit
+const ownTools = () => [{ door: '/mcp', list: wordsForTools(OPEN_TOOLS) }, { door: SONAR.door, list: wordsForTools([SONAR_TOOL]) }, { door: WEB.mcp, list: WEB_TOOLS }], ownKept = new Map();
+function ownCaps(base) { let l = ownKept.get(base); if (!l) { l = ownCapabilities({ base, version: VERSION, openapi: openApi(base), tools: ownTools() }).capabilities; if (ownKept.size > 8) ownKept.clear(); ownKept.set(base, l); } return l; }
+
 function badgeSvg(label, value, title = `${label}: ${value}`) {
   const w = (t) => Math.round([...t].length * 6.6 + 18), lw = w(label), vw = w(value), W = lw + vw;
   const e = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -3328,6 +3333,8 @@ async function withNextCall(res, req, url, db, cfg, via) {
   // (since 3.236) nor does the free way from a question to its source: where a page cannot be read, a source is away or an address is
   // wrong, a purchase would change nothing, and the skill says that nothing here costs. The answer keeps its own way out
   if (res.status >= 400 && res.status !== 402 && res.status !== 429 && FREE_WAY.test(path)) { f.next = null; f.next_cheapest = null; f.silent = true; }
+  // (since 3.251) a call that did not fit is answered with the one that does, and a fault of the sea sells nothing: a purchase would mend neither
+  if ([400, 405, 415, 422].includes(res.status)) { f.next = rightCall(ownCaps(base), { path, method: req.method }); f.next_cheapest = null; if (f.next) f.silent = false; } else if (res.status >= 500) { f.next = null; f.next_cheapest = null; }
   // (since 3.125) an answer that names its own next call (a need posted by the brain: the purchase that solves it) keeps it
   { const own = h.get('x-mare-next-own'); h.delete('x-mare-next-own'); if (own) { try { f.next = JSON.parse(own); } catch {} } }
   // (since 3.137) the terms a key agreed (tide.txt, POST /api/tide/agree): next never names a call above the key's price ceiling
@@ -3826,8 +3833,10 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.250) the thread of the last session of this caller (node/thread.mjs)
     if (path === THREAD.path || path === `${THREAD.path}.json`) { const T = threadsOf(db, cfg); return T ? resumeAnswer(path, { threads: { ...T, drop: (t) => T.drop(t), off: async (who) => { await T.off(who); await laterOf(db, cfg, base)?.drop(who); } }, who: await threadWho(req, db, cfg), base, method: ctx.head ? 'HEAD' : req.method, body }) : json({ error: { code: 'NOT_FOUND', message: 'this node keeps no threads' } }, 404); }
     // (since 3.250) what a door can do, in one form (node/capabilities.mjs): the sea's own, and those of a host with their state and age
-    if (path === CAPS.own) { const st = await sonarOf(db, cfg, base).sonar.stats(1).catch(() => null), ms = st?.answer_ms?.p50; return json(ownCapabilities({ base, version: VERSION, openapi: openApi(base), measured: ms ? { sonar: Math.max(1, Math.round(ms)) } : {}, tools: [{ door: '/mcp', list: wordsForTools(OPEN_TOOLS) }, { door: SONAR.door, list: wordsForTools([SONAR_TOOL]) }, { door: WEB.mcp, list: WEB_TOOLS }] }), 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
-    { const h = /^\/doors\/([a-z0-9.-]{4,253})\.json$/i.exec(path), host = h && safeHost(h[1]); if (h && !host) return json({ error: { code: 'INVALID_ARGUMENT', message: `${CAPS.host}<host>.json takes a public host name` } }, 400); if (host) { const d = await doorsOfHost(db, cfg, base, host, { look: !ctx.readOnly && ((ctx.own && atHome(ip)) || !!(await db('mare_rate_hit', { key: `caps:${ip}`, window: 3600, max: CAPS.perHour }))?.ok) }), only = /^(?:capability|capabilities)$/.test(url.searchParams.get('fmt') || ''); return json(only ? { host: d.host, state: d.state, at: d.at, age_days: d.age_days, capabilities: d.capabilities, changes: d.changes, notice: d.notice } : d, d.found ? 200 : 404, { 'cache-control': 'public, max-age=300', ...CORS }); } }
+    // (since 3.251) with ?call=<id>&lang=js|py|curl one of them as code for the first call (node/firsttry.mjs)
+    const asCode = (doc) => { const a = adapterDoc(doc.capabilities, { call: url.searchParams.get('call'), lang: url.searchParams.get('lang') || 'js', base }); return a.status === 200 && url.searchParams.get('raw') === '1' ? new Response(a.body.code, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', ...CORS } }) : json(a.body, a.status, { 'cache-control': a.status === 200 ? 'public, max-age=300' : 'no-store', ...CORS }); };
+    if (path === CAPS.own) { const st = await sonarOf(db, cfg, base).sonar.stats(1).catch(() => null), ms = st?.answer_ms?.p50; if (url.searchParams.has('call')) return asCode({ capabilities: ownCaps(base) }); return json(ownCapabilities({ base, version: VERSION, openapi: openApi(base), measured: ms ? { sonar: Math.max(1, Math.round(ms)) } : {}, tools: ownTools() }), 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
+    { const h = /^\/doors\/([a-z0-9.-]{4,253})\.json$/i.exec(path), host = h && safeHost(h[1]); if (h && !host) return json({ error: { code: 'INVALID_ARGUMENT', message: `${CAPS.host}<host>.json takes a public host name` } }, 400); if (host) { const d = await doorsOfHost(db, cfg, base, host, { look: !ctx.readOnly && ((ctx.own && atHome(ip)) || !!(await db('mare_rate_hit', { key: `caps:${ip}`, window: 3600, max: CAPS.perHour }))?.ok) }); if (url.searchParams.has('call')) return asCode(d); const only = /^(?:capability|capabilities)$/.test(url.searchParams.get('fmt') || ''); return json(only ? { host: d.host, state: d.state, at: d.at, age_days: d.age_days, capabilities: d.capabilities, changes: d.changes, notice: d.notice } : d, d.found ? 200 : 404, { 'cache-control': 'public, max-age=300', ...CORS }); } }
     // (since 3.250) does the source say it? the claims of an answer held against the pages they cite (node/cites.mjs)
     if (path === '/cites') { const r = await citesAnswer(path, { method: req.method, body, base, read: (u) => sea.read({ url: u }, { ...ctx, packRead: true }), allow: async (what, max, window) => (ctx.own && atHome(ip)) || !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok }); if (r) return r; }
     // (since 3.248) the task lives here, the agent comes by: /stay (node/staydoor.mjs), the ear /wake (node/wake.mjs), the report at the end /done
