@@ -74,6 +74,8 @@ export function withMandates(store, { kv, now = () => Date.now(), priceOf = (doo
   const withDoor = async (h, door) => { const s = await take(h, door); if (s.ok) s.door = door; return s; };
   return {
     ...store, take: withDoor, back,
+    // money that was paid with a small key at any other door is never lost on it: it goes to the credit the small key lives on
+    async grant(h, o) { const m = h ? await of(h) : null; return store.grant(m ? m.holder : h, o); },
     // a small key as others see a key: what is left is the smaller of its limit and the credit behind it
     async peek(h) { const d = await store.peek(h); if (d) return d; const m = await of(h); if (!m) return null; const p = await store.peek(m.holder), left = leftOf(m); return { id: short(h), opened: m.at, expires: m.until, state: stateOf(m) === 'active' ? 'ok' : stateOf(m), probe: { calls: 0, left: 0, until: m.at, doors: m.doors }, calls: m.calls || 0, last: [], seat: p?.seat ? { ...p.seat, id: m.id } : null, mandate: docOf(m), left_micro: left, callback: null }; },
     // whose credit a key spends: itself, or the holder of its mandate. For the reader, whose bought pages hang on the holder

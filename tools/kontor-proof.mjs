@@ -24,6 +24,8 @@ await proof('only bought credit can be cut; a small key cuts none, and nothing i
   assert.deepEqual([K.micro('0.000001'), K.micro('12.5'), K.micro(''), K.micro('abc'), K.micro('1.0000001')], [1, 12_500_000, null, undefined, undefined]);
 });
 
+await proof('credit that is bought with a small key arrives at the credit it lives on', async () => { const x = await house({ paths: 100 }), c = await cut(x, {}); await x.s.grant(c.h, { seat: 'seat2', sale: 's2', paths: 50, days: 30 }); assert.equal(await x.base.peek(c.h), null, 'the small key holds nothing of its own'); assert.ok((await x.s.peek(x.h)).seat.left >= 100, 'nothing is gone'); assert.equal((await x.s.take(c.h, 'read')).ok, true); });
+
 say('the limits');
 await proof('call, day, month and total hold; a new day and a new month begin anew', async () => {
   const x = await house(), c = await cut(x, { cap_day_usd: 0.03, cap_month_usd: 0.05, cap_total_usd: 0.07, days: 90, cap_call_usd: 0.02 }); const t = (d) => x.s.take(c.h, d);
@@ -81,6 +83,7 @@ await proof('a quote is a sound mare.quote/1 and says the most; the pages stand 
   for (const [p, w] of [['/mandate', 'Pocket money'], ['/de/budget', 'Taschengeld']]) { const r = await N.ask(p, { accept: 'text/html', ua: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' }); assert.equal(r.s, 200); assert.ok(r.x.includes(w), p); assert.doesNotMatch(r.x, /[?&]key=/); } assert.equal((await N.ask('/mandate')).j.rules.length, 4);
 });
 await finish('kontor-proof.mjs', [
+  ['credit bought with a small key stays on it', 'node/kontor.mjs', 'store.grant(m ? m.holder : h, o)', 'store.grant(h, o)'],
   ['the day is not checked', 'node/kontor.mjs', "u.day + n > m.caps.day ? 'day'", "false ? 'day'"],
   ['calls at once are not put in a row', 'node/kontor.mjs', "return serial(m0.holder.slice(0, 24), async () => {\n      const t = now(), m = await of(h)", "return (async (_, f) => f())(0, async () => {\n      const t = now(), m = structuredClone(await of(h))"],
   ['a small key lives on free calls', 'node/kontor.mjs', 'if (p.ok && (!p.seat || p.over)) {', 'if (false) {'],

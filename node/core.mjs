@@ -2810,6 +2810,8 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
     if (k && !k.refuse && k.key) { opened = k.key; sv = sessionOf(new Headers({ 'x-sea-session': k.key })); keyed = true; kd = await store.peek(sv.h); }
   }
   if (needsKey && !keyed && !(opensKey && method === 'x402' && (!pay || pay.wish))) return no('key_required', { status: 401 });
+  // (since 3.250) a key with a limit spends, it does not buy: refused before any money moves
+  if (keyed && sv?.h && (await store.mandates?.own(sv.h))) return no('small_key', { status: 403 });
   // (since 3.106) the partner: its own key or a sub-key; 80 % of the list on the partner's bill, due 7 days after the month ends
   let partner = null;
   if (method === 'partner') {
