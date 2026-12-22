@@ -317,7 +317,8 @@
   "state": "already_proven",
   "evidence": [
    "tools/delta-bench.mjs",
-   "artifacts/omega/triebwerk-delta/report.json"
+   "artifacts/omega/triebwerk-delta/report.json",
+   "proof:delta"
   ],
   "gap": "versions one after the other of documents and Wikipedia wikitext, not web pages through the reader; the worst tenth of the pairs saves 89 % or less",
   "measured": "98.8 % fewer bytes on 206 pairs with at least 80 % of the lines the same (median 98.5 %)"

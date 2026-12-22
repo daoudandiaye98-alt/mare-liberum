@@ -213,7 +213,7 @@ if (CONTROLS) {
   console.log('negative controls (each breaks one rule in a copy of the code; this proof must fail there)');
   const C = [
     ['call_tool skips what an empty answer says next (firstContact)', 'node/core.mjs', "        firstContact(tool, args, out, base);\n        // the shop links of a buying answer, as on the open door", "        // the shop links of a buying answer, as on the open door"],
-    ['find_tools ranks the weakest match first', 'node/leanmcp.mjs', '.sort((a, b) => b.s - a.s || a.i - b.i)', '.sort((a, b) => a.s - b.s || a.i - b.i)'],
+    ['find_tools ranks the weakest match first', 'node/leanmcp.mjs', '.sort((x, y) => y.s - x.s || x.i - y.i)', '.sort((x, y) => x.s - y.s || x.i - y.i)'],
     ['the lean door lists every tool', 'node/core.mjs', "return ok({ tools: LEAN_TOOLS });", 'return ok({ tools: OPEN_TOOLS });'],
     ['crawlers are counted at the lean door', 'node/core.mjs', 'const count = (lever, s, subject) => { if (own || uncounted || !s) return;', 'const count = (lever, s, subject) => { if (own || !s) return;'],
     ['the app door is answered by the lean door', 'node/core.mjs', "lean = leanOn && path === '/mcp/lean';", "lean = (leanOn && path === '/mcp/lean') || app;"],

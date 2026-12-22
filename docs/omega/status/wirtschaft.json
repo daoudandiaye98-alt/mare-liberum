@@ -408,9 +408,10 @@
   "requirement": "Bedrohungsmodell mit Fundliste",
   "state": "already_proven",
   "evidence": [
-   "docs/omega/threat-model.md"
+   "docs/omega/threat-model.md",
+   "proof:attack"
   ],
-  "gap": "drei Funde offen: Nr. 10, 11, 12",
+  "gap": "offen: Nr. 11 (die Kasse liefert, wenn der Vermittler kein Urteil gibt) und Nr. 12 (Auszahlung ohne Deckungszwang), Nr. 10 halb geschlossen",
   "measured": "12 Funde, 9 geschlossen"
  },
  {
