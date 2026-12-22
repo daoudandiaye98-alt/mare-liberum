@@ -62,7 +62,6 @@ export const OPERATOR_SCRIPT = `(() => {
     out.append(el('h3', 'Übersicht je Tag (UTC)'));
     out.append(table(['Tag', 'Widerrufe', 'Kündigungen', 'ohne Bestätigung', 'Kassenbuch: Zahlungen', 'USD', 'ohne Zuordnung', 'markiert', 'Zoll-Antworten', 'Fehler im Zahlungsweg'],
       (j.days || []).map((d) => [d.day, d.declarations.withdrawals, d.declarations.cancellations, d.declarations.open_without_receipt, d.ledger.transfers, d.ledger.usd, d.ledger.unmatched, d.ledger.flagged, d.toll.tolled_answers, Object.values(d.errors || {}).reduce((a, b) => a + (Number(b) || 0), 0)])));
-    if (j.umsatzgrenze) out.append(el('p', 'Umsatz ' + j.umsatzgrenze.year + ': ' + j.umsatzgrenze.sum + ' von ' + j.umsatzgrenze.line + ' (Grenze Kleinunternehmer) · ' + j.umsatzgrenze.what));
     const b = (j.now && j.now.books) || {};
     out.append(el('p', 'Kette: Anbieter ' + (b.provider || '–') + ' · ' + (b.behind_blocks == null ? 'Stand unklar' : b.behind_blocks + ' Blöcke im Rückstand') + (b.last_error ? ' · letzter Fehler: ' + b.last_error.error : '')));
     const det = el('details'); det.append(el('summary', 'Alle Zahlen'), el('pre', JSON.stringify(j, null, 2))); out.append(det);

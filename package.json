@@ -210,7 +210,6 @@
     "proof:kontor": "node tools/kontor-proof.mjs",
     "proof:taktbook": "node tools/taktbook-proof.mjs",
     "proof:reef": "node tools/reef-proof.mjs",
-    "proof:brake": "node tools/brake-proof.mjs",
     "proof:halves": "node tools/halves-proof.mjs",
     "proof:bets": "node tools/bets-proof.mjs",
     "proof:e2e": "node tools/omega-e2e-proof.mjs",

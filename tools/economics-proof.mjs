@@ -10,8 +10,8 @@ await proof('300 orders at 49 euros by hand, with refunds, open bills, fees, run
   const r = scenario(S); assert.deepEqual([r.sessions, r.orders, r.cash_in_eur, r.still_owed_eur, r.given_back_eur, r.turnover_eur, r.provider_fees_eur, r.running_cost_eur, r.left_eur], [30_000, 300, 11_760, 2_940, 1_176, 10_584, 177.6, 16.5, 10_389.9]);
   const v = scenario({ ...S, tax: 'regular' }); assert.equal(v.vat_eur, 1689.88); assert.equal(v.turnover_eur, 8894.12); assert.equal(r.what, 'a scenario, no forecast');
 });
-await proof('today is a loss and says so; the line of the tax law is named; the four numbers of the order OMEGA are found again', () => {
-  const t = scenario(EXAMPLE); assert.equal(t.cash_in_eur, 0); assert.equal(t.left_eur, -16.5); assert.match(t.warnings.join(), /loses money/); assert.match(scenario({ ...S, sessions_per_day: 10_000 }).warnings.join(), /100,000/);
+await proof('today is a loss and says so; the four numbers of the order OMEGA are found again', () => {
+  const t = scenario(EXAMPLE); assert.equal(t.cash_in_eur, 0); assert.equal(t.left_eur, -16.5); assert.match(t.warnings.join(), /loses money/); assert.deepEqual(scenario({ ...S, sessions_per_day: 10_000 }).warnings, []);
   const n = need({ ...EXAMPLE, prices_cents: { ...EXAMPLE.prices_cents, node: { cents: 990_000, currency: 'eur' } } }, 500_000, 9).offers; assert.deepEqual([n.meer_fleet_30.orders, n.meer_fleet_365.orders, n.meer_fleet_large_30.orders, n.node.orders], [10_205, 1_021, 1_673, 51]);
 });
 await proof('what is missing stops it: a price, a share, a mix that is no whole, a rate without its day', () => {

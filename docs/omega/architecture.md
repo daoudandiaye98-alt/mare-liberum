@@ -19,7 +19,7 @@ agent, chat, script
   ┌── work and trust ───────────────────┴───────────┐  ┌── money ───────────────────────────┐
   │ passport, jobs, power plant, pearls and a second │  │ counting-house (mandates, once,    │
   │ book of them, checked market, deal check, guard  │  │ statement, quote), Takt, card till,│
-  │                                                  │  │ x402, two halves, brake            │
+  │                                                  │  │ x402, two halves                   │
   └──────────────────────────────────────────────────┘  └────────────────────────────────────┘
                                         ▼
         state: node/journal.mjs (one line for each change, read back at the start) · Supabase for what must outlive a disk

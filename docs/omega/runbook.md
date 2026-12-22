@@ -18,7 +18,6 @@ The updater keeps the build before. A node that does not answer `/health` in tim
 | `rest` in `immune:policy` (`till`, `sonar`, `stay`, `fair`, `0800`, `zeugnis` …) | that part answers that it rests; everything free stays open |
 | `MARE_TAKT=shadow` | the minute account counts and charges nobody |
 | `MARE_TAKT=live` with `MARE_TAKT_FROM` | charges those who said yes; not before 27 December 2026 |
-| `MARE_VAT=regular` | the turnover brake is off; only after the change to regular VAT |
 
 ## What to do when
 
@@ -28,7 +27,6 @@ The updater keeps the build before. A node that does not answer `/health` in tim
 | free memory under 1,000 MB | process size in `/status.json` | larger machine (16 GB); until then the merge waits |
 | provider of payments down | log `mare_pay` | nothing: two unverified answers for each caller, 25 a day, then 503 with the reason |
 | books and limits differ | `/statement` of the key, field `agrees_with_the_limits` | `rest: till`, then compare the month in `kontor:b:*` with `kontor:m:*` |
-| till says it rests | `/operator/digest`, field `umsatzgrenze` | change over to regular VAT, then `MARE_VAT=regular` |
 | a wrong answer is reported | `/api/v1/sonar/<route>/failed` counts it | correct the source in the door or the book, never the counter |
 
 ## Load
