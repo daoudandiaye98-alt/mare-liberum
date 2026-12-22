@@ -165,7 +165,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a card of one\'s own making', 'node/staydoor.mjs', 'if (!(await S.peek(card))) return no(', 'if (false) return no('],
     ['a return on the same day', 'node/stay.mjs', 'if (x >= d || Date.parse(d)', 'if (Date.parse(d)'],
     ['a look told to everybody', 'node/core.mjs', '...(c.own || c.apart ? { uncounted: true } : {}), ', ''],
-    ['a hundred looks and no more', 'node/core.mjs', '...(c.own ? { packRead: true } : {}), ...(line(u) ? { lineRead: true } : {}) });', '});'],
+    ['a hundred looks and no more', 'node/core.mjs', '...(home ? { packRead: true } : {}), ...(line(u) ? { lineRead: true } : {}) });', '});'],
   ];
   const d2 = mkdtempSync(join(tmpdir(), 'mare-stay-ctl-')); cpSync(ROOT, d2, { recursive: true, filter: (src) => !/[\\/](\.git|node_modules|goldmine|film)([\\/]|$)/.test(src) });
   for (const [name, f, from, to] of CONTROLS) {
