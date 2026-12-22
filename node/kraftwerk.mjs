@@ -90,28 +90,41 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
 
   async function queue() { return (await kv.get('kw:queue')) || []; }
   async function setQueue(q) { await kv.set('kw:queue', q.slice(0, 5000), 0); }
-  // jobs whose lease ran out go back: the lease is simply dropped, so the next buoy may take the job
-  function sweep(j) { const tt = t(); for (const [a, l] of Object.entries(j.leases || {})) if (Date.parse(l.until) <= tt) delete j.leases[a]; return j; }
+  // jobs whose lease ran out go back: the lease is simply dropped, so the next buoy may take the job. (since 3.250) who let it run out is
+  // written down at the job (it does not get this job again, and after KW.tries of them the job ends) and at the buoy (KW.lazy)
+  async function sweep(j) {
+    const tt = t(); let ran = false;
+    for (const [a, l] of Object.entries(j.leases || {})) if (Date.parse(l.until) <= tt) { delete j.leases[a]; ran = true; await dropped(j, a); }
+    if (ran) await kv.set(`kw:job:${j.id}`, j, 7 * 86400); return j;
+  }
+  async function dropped(j, a, b = null) { j.ran = [...(j.ran || []), a].slice(-20); const x = b || await buoyOf(a); if (!x) return; x.ran = [...(x.ran || []).filter((z) => Date.parse(z) > t() - 3600e3), now()].slice(-KW.lazy); await kv.set(`kw:buoy:${a}`, x, 400 * 86400); }
+  const lazy = (b) => (b.ran || []).filter((z) => Date.parse(z) > t() - 3600e3).length >= KW.lazy;
+  const spent = (j) => j.state === 'open' && (j.ran || []).length >= KW.tries && !Object.keys(j.leases || {}).length;
 
   // the sea's own demand (P27): the next 256 entries of the open index, name and description only (public by definition)
   async function cutOwn() {
     if (typeof feed !== 'function' || !models.models.some((m) => m.kind === 'embed')) return null;
     const st = await stats(), ym = now().slice(0, 7);
-    const spent = (await kv.get(`kw:own:${ym}`)) || 0;
-    if (pearls && spent >= Math.floor(PEARL_OWN_SHARE * 1_000_000)) return null;   // the plant's part of the monthly budget
+    // the plant's part of the monthly budget. (since 3.250) what the jobs still out there will cost counts too: until 3.249 only paid jobs did, so
+    // the budget was asked after the work was given away
+    const used = (await kv.get(`kw:own:${ym}`)) || 0, open = (await kv.get('kw:ownopen')) || {}, room = Math.floor(PEARL_OWN_SHARE * 1_000_000) - used - Object.values(open).reduce((a, n) => a + n, 0);
+    if (pearls && room <= 0) return null;
     const after = (await kv.get('kw:cursor')) || '';
     const list = (await feed(after, KW.batch)) || [];
     if (!list.length) { await kv.set('kw:cursor', '', 0); return null; }
     const rows = list.map((e) => ({ id: String(e.id), text: String(e.text || '').replace(/\s+/g, ' ').trim().slice(0, KW.textMax) })).filter((r) => r.text.length > 2);
     await kv.set('kw:cursor', String(list[list.length - 1].id), 0);
     if (!rows.length) return null;
-    return newJob({ src: 'own', model: models.models.find((m) => m.kind === 'embed')?.id, texts: rows.map((r) => r.text), ids: rows.map((r) => r.id), cls: 'public' }, st);
+    const price = Math.max(1, Math.ceil(tokensOf(rows.map((r) => r.text)) / 1000)), id = newId(rows.length);
+    if (pearls && price > room) return null;
+    if (pearls) { open[id] = price; await kv.set('kw:ownopen', open, 400 * 86400); }
+    return newJob({ src: 'own', model: models.models.find((m) => m.kind === 'embed')?.id, texts: rows.map((r) => r.text), ids: rows.map((r) => r.id), cls: 'public', price, id }, st);
   }
   const newId = (n) => `kw-${sha(`${now()}|${rand()}|${n}`).slice(0, 16)}`;
-  async function newJob({ src, model, texts, ids = null, cls = 'public', payer = null, payerNet = null, price = null, id = newId(texts.length), hold = null, until = null }) {
+  async function newJob({ src, model, texts, ids = null, cls = 'public', payer = null, payerNet = null, price = null, id = newId(texts.length), hold = null, until = null, what = null }) {
     const m = byId.get(model); if (!m) throw err('INVALID_ARGUMENT', `the plant computes only its listed models: ${[...byId.keys()].join(', ')}`);
     const tokens = tokensOf(texts);
-    const job = { id, kind: m.kind, model: m.id, cls, src, texts, ids, tokens, price: price ?? Math.max(1, Math.ceil(tokens / 1000)), payer, ...(payerNet ? { payerNet } : {}), ...(hold ? { hold, until } : {}), issued: now(), need: 0, leases: {}, results: [], state: 'open' };
+    const job = { id, kind: m.kind, model: m.id, cls, src, texts, ids, tokens, price: price ?? Math.max(1, Math.ceil(tokens / 1000)), payer, ...(payerNet ? { payerNet } : {}), ...(hold ? { hold, until } : {}), ...(what ? { what } : {}), issued: now(), need: 0, leases: {}, results: [], state: 'open' };
     await kv.set(`kw:job:${id}`, job, 7 * 86400);
     // the queue (P26): jobs of agents that lend the plant a buoy come first, then other jobs of the door, then the sea's own
     const q = await queue();
@@ -130,8 +143,9 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
   const ownJob = (j, b) => !!j.payer && (j.payer === b.agent || j.payerNet === b.net);
   // (since 3.248) a job of the door nobody finished within its hour ends: its price goes back to the payer, its text is not kept
   const overdue = (j) => j.state === 'open' && !!j.until && Date.parse(j.until) <= t() + KW.leaseS * 1000 && !Object.values(j.leases || {}).some((l) => Date.parse(l.until) > t());
+  const ownEnds = async (j) => { if (j.src !== 'own') return; const o = (await kv.get('kw:ownopen')) || {}; if (o[j.id] === undefined) return; delete o[j.id]; await kv.set('kw:ownopen', o, 400 * 86400); };
   async function lapse(j) {
-    j.state = 'lapsed'; j.texts = j.texts.map(() => ''); await kv.set(`kw:job:${j.id}`, j, 7 * 86400);
+    await ownEnds(j); j.state = 'lapsed'; j.texts = j.texts.map(() => ''); await kv.set(`kw:job:${j.id}`, j, 7 * 86400);
     if (pearls && j.hold) await pearls.pearlDrop({ from: j.payer, id: j.hold }).catch(() => null);
     await bump({ lapsed: 1 });
   }
@@ -141,9 +155,12 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
   // ceiling of the ledger holds back waits in the same place
   async function coin(to, micro, src, id) {
     const k = `kw:due:${to}`, due = (await kv.get(k)) || { n: 0 }, whole = Math.floor(micro / 1000), out = { milli: 0, sort: null };
-    due[src] = (due[src] || 0) + micro;
-    const mint = async (n, rec) => { const p = await pearls.pearlMint({ to, n, src, rec, mature: true }); due[src] -= n * 1000; out.milli += n; out.sort = p.sort; };
-    if (whole) try { await mint(whole, src === 'check' ? `kraftwerk-check:${id}` : `kraftwerk:${id}:${to}`); } catch (e) { log('mare_kraftwerk', `pay ${id}: ${e?.message}`); }
+    // (since 3.250) this job settled a second time, because the node stopped before the job itself was written down: paid is paid
+    if ((due.jobs || []).includes(id)) return { ...out, waits: (due[src] || 0) / 1e6, again: true };
+    due.jobs = [...(due.jobs || []), id].slice(-100); due[src] = (due[src] || 0) + micro;
+    const mint = async (n, rec) => { const p = await pearls.pearlMint({ to, n, src, rec, mature: true, from: src === 'own' ? null : 'kraftwerk' }); due[src] -= n * 1000; out.milli += n; out.sort = p.sort; };
+    if (whole) try { await mint(whole, src === 'check' ? `kraftwerk-check:${id}` : `kraftwerk:${id}:${to}`); }
+      catch (e) { if (e?.code === 'ALREADY_EXISTS') due[src] -= whole * 1000; log('mare_kraftwerk', `pay ${id}: ${e?.message}`); }   // (since 3.250) coined before the stop: it does not come again out of what waits
     const rest = Math.min(Math.floor(due[src] / 1000), await pearls.pearlRoom(to).catch(() => 0));
     if (rest > 0) {
       try { await mint(rest, `kraftwerk-rest:${to}:${due.n}`); due.n += 1; }
@@ -191,14 +208,16 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
         if (!attest?.sign?.('probe')) throw err('UNAVAILABLE', 'the plant gives out only jobs signed by the sea, and this node cannot sign right now; nothing is given out unsigned', 503);
         b.last = now(); b.net = netOf(ctx.ip) || b.net;
         const q = await queue(), gone = []; let job = null;
+        // (since 3.250) a buoy that let three leases run out within the hour waits: every lease it holds keeps somebody's job from the others
+        if (lazy(b)) { await kv.set(`kw:buoy:${r.agent}`, b, 400 * 86400); return { job: null, waitS: 600, note: `you let ${KW.lazy} jobs run out within an hour; the next one is there when that hour is over` }; }
         for (const id of q) {
-          const j = await kv.get(`kw:job:${id}`); if (!j || j.state !== 'open') continue; sweep(j);
-          if (overdue(j)) { await lapse(j); gone.push(id); continue; }
+          const j = await kv.get(`kw:job:${id}`); if (!j || j.state !== 'open') { if (!j) await ownEnds({ id, src: 'own' }); gone.push(id); continue; } await sweep(j);
+          if (overdue(j) || spent(j)) { await lapse(j); gone.push(id); continue; }
           if (j.until && Date.parse(j.until) <= t() + KW.leaseS * 1000) continue;   // a lease taken now would outlive the price set aside
           if (ownJob(j, b)) continue;
           if (!b.models.includes(j.model)) continue;
           if (j.cls === 'private') continue;   // S15: no open buoy ever sees private data (and no trusted buoy exists yet)
-          if (j.leases[r.agent] || j.results.some((x) => x.by === r.agent)) continue;
+          if (j.leases[r.agent] || j.results.some((x) => x.by === r.agent) || (j.ran || []).includes(r.agent)) continue;
           const others = [...j.results.map((x) => x.net), ...Object.values(j.leases).map((l) => l.net)];
           if (others.includes(b.net)) continue;   // S16: a check comes from another network
           const want = j.need || 1;
@@ -231,8 +250,10 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
         if (!b) throw err('FAILED_PRECONDITION', 'join first: POST /kraftwerk/anmelden');
         const j = await kv.get(`kw:job:${id}`); if (!j) throw err('NOT_FOUND', 'no such job');
         const lease = j.leases?.[r.agent];
+        // (since 3.250) the same result sent again, because the line broke before the answer came, is heard once and answered again
+        if (!lease && j.results.some((x) => x.by === r.agent)) return { job: id, accepted: true, again: true, state: j.state, note: 'this job has your result already; nothing is paid twice' };
         if (!lease) throw err('FAILED_PRECONDITION', 'you hold no lease on this job (it went back to the queue after two minutes, or was never yours)', 409);
-        if (Date.parse(lease.until) <= t()) { delete j.leases[r.agent]; await kv.set(`kw:job:${id}`, j, 7 * 86400); throw err('FAILED_PRECONDITION', 'the lease ended and the job went back to the queue; take a new one', 409); }
+        if (Date.parse(lease.until) <= t()) { delete j.leases[r.agent]; await dropped(j, r.agent, b); await kv.set(`kw:job:${id}`, j, 7 * 86400); throw err('FAILED_PRECONDITION', 'the lease ended and the job went back to the queue; take a new one', 409); }
         if (!verifyWith({ x: b.x }, resultBytes(id, a.vectors), a.sig)) throw err('PERMISSION_DENIED', 'every result is signed with the key the buoy joined with: sign "mare-kraftwerk-result/1|<job>|<sha256 hex of the vectors string>"', 403);
         const m = byId.get(j.model), v = decode(a.vectors, lease.rows, m.dims);
         if (!v) throw err('INVALID_ARGUMENT', `vectors are ${lease.rows} rows of ${m.dims} signed bytes (int8, unit length times 127), base64 in one string`);
@@ -281,6 +302,12 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
       if (!input.length || input.length > KW.doorMax || input.some((x) => x.length > KW.textMax)) throw err('INVALID_ARGUMENT', `input is a text or a list of up to ${KW.doorMax} texts of up to ${KW.textMax} characters`);
       const m = modelOf(a.model || 'mini-embed-1'); if (!m || m.kind !== 'embed') throw err('INVALID_ARGUMENT', `model is one of the plant's embedding models: ${models.models.filter((x) => x.kind === 'embed').map((x) => x.id).join(', ')}`);
       const price = Math.max(1, Math.ceil((tokensOf(input) * (m.factor || 1)) / 1000));
+      // (since 3.250) pay_id, a name of the caller's own for this one job: the same call sent again gets the same job and is paid once;
+      // the same name for other texts is a mistake and says so
+      const named = a.pay_id ?? a.payId, what = sha(canon({ input, model: m.id }));
+      if (named != null && !/^[\w.:-]{6,80}$/.test(String(named))) throw err('INVALID_ARGUMENT', 'pay_id is a name of your own for this one job: 6 to 80 letters, digits, . _ : or -');
+      const id = named == null ? newId(input.length) : `kw-${sha(`${r.agent}|${named}`).slice(0, 16)}`, twin = () => waitFor(id, r.agent, a.waitMs, what);
+      if (named != null) { const j = await kv.get(`kw:job:${id}`); if (j && ['open', 'done'].includes(j.state)) return twin(); }
       const max = a.max_pearls ?? a.maxPearls;
       if (max != null && price > Math.round(Number(max) * 1000)) throw err('PAYMENT_REQUIRED', `this call costs ${price / 1000} pearls, more than your mandate allows (max_pearls ${Number(max)})`, 402);
       const acc = pearls ? await pearls.pearlAccount(r.agent) : null;
@@ -288,13 +315,11 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
       const payerNet = netOf(ctx.ip), all = (await kv.get('kw:buoys')) || []; let any = false; for (const id of all.slice(-2000)) { const b = await buoyOf(id); if (live(b) && b.models.includes(m.id) && !ownJob({ payer: r.agent, payerNet }, b)) { any = true; break; } }
       if (!any) throw err('UNAVAILABLE', 'no buoy for this model is live right now; nothing was spent. Lend the plant a browser at /kraftwerk/boje', 503);
       // (since 3.248) the price is set aside first: one balance never buys two jobs, and what a job coins was always paid for
-      const id = newId(input.length); let set;
+      let set;
       try { set = await pearls.pearlHold({ from: r.agent, n: price, for: 'kraftwerk', rec: `kraftwerk:${id}`, holdS: KW.doorS }); }
-      catch (e) { if (e?.code !== 'FAILED_PRECONDITION') throw e; const no = err('PAYMENT_REQUIRED', `this call costs ${price / 1000} pearls: ${e.message}`, 402); no.ways = waysToPay(price); throw no; }
-      const job = await serial(() => newJob({ src: 'door', model: m.id, texts: input, cls: 'public', payer: r.agent, payerNet, price, id, hold: set.id, until: set.until })).catch(async (e) => { await pearls.pearlDrop({ from: r.agent, id: set.id }).catch(() => null); throw e; });
-      const end = Date.now() + (a.waitMs ?? KW.waitMs);
-      while (Date.now() < end) { const j = await kv.get(`kw:job:${job.id}`); if (j?.state !== 'open') return answer(j, r.agent); await new Promise((res) => setTimeout(res, 400)); }
-      return { status: 202, id: job.id, poll: `/kraftwerk/v1/jobs/${job.id}`, note: 'the buoys are still computing; ask again with by and pass. Nothing is spent until the result is there' };
+      catch (e) { if (e?.code === 'ALREADY_EXISTS' && named != null) return twin(); if (e?.code !== 'FAILED_PRECONDITION') throw e; const no = err('PAYMENT_REQUIRED', `this call costs ${price / 1000} pearls: ${e.message}`, 402); no.ways = waysToPay(price); throw no; }
+      const job = await serial(() => newJob({ src: 'door', model: m.id, texts: input, cls: 'public', payer: r.agent, payerNet, price, id, hold: set.id, until: set.until, what })).catch(async (e) => { await pearls.pearlDrop({ from: r.agent, id: set.id }).catch(() => null); throw e; });
+      return waitFor(job.id, r.agent, a.waitMs);
     },
     // the time bank (P26): what a buoy lent the plant and what its owner can call back, in pearls and reference tokens
     async kwBank(a = {}) {
@@ -308,15 +333,20 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
       const r = await me(a), jid = String(a.id || '').slice(0, 40);
       let j = await kv.get(`kw:job:${jid}`);
       if (!j || j.payer !== r.agent) throw err('NOT_FOUND', 'no such job of yours');
-      if (overdue(j)) j = await serial(async () => { const x = await kv.get(`kw:job:${jid}`); if (overdue(x)) { await lapse(x); await setQueue((await queue()).filter((y) => y !== jid)); } return x; });
+      if (overdue(j) || spent(j)) j = await serial(async () => { const x = await kv.get(`kw:job:${jid}`); if (overdue(x) || spent(x)) { await lapse(x); await setQueue((await queue()).filter((y) => y !== jid)); } return x; });
       if (j.state === 'open') return { status: 202, id: j.id, state: 'open' };
       return answer(j, r.agent);
     },
   };
 
+  async function waitFor(id, payer, waitMs, what = null) {
+    const end = Date.now() + (waitMs ?? KW.waitMs);
+    for (;;) { const j = await kv.get(`kw:job:${id}`); if (j && what && j.what !== what) throw err('ALREADY_EXISTS', 'this pay_id stands for a job with other texts: nothing was spent', 409); if (j && j.state !== 'open') return answer(j, payer); if (Date.now() >= end) break; await new Promise((res) => setTimeout(res, 400)); }
+    return { status: 202, id, poll: `/kraftwerk/v1/jobs/${id}`, note: 'the buoys are still computing; ask again with by and pass. Nothing is spent until the result is there' };
+  }
   // pay the payer's pearls once, then hand out the vectors in the OpenAI shape
   async function answer(j, payer) {
-    if (j.state === 'lapsed') throw err('ABORTED', 'no two buoys finished this job within its hour; nothing was spent and your pearls are back, ask again', 409);
+    if (j.state === 'lapsed') throw err('ABORTED', 'no two buoys finished this job in time; nothing was spent and your pearls are back, ask again', 409);
     if (j.state !== 'done') throw err('ABORTED', 'the buoys did not agree on this job; nothing was spent, ask again', 409);
     if (j.unpaid || !j.charged) { const e = err('PAYMENT_REQUIRED', `the result is there, but its ${j.price / 1000} pearls could not be booked when it came; nothing was spent`, 402); e.ways = waysToPay(j.price); throw e; }
     const m = byId.get(j.model), rows = j.agreed.map((s) => Array.from(fromB64(s), (x) => x / 127));
@@ -353,7 +383,7 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
       for (let i = 0; i < j.results.length && !good; i++) for (let k = i + 1; k < j.results.length && !good; k++) if (agree(j.results[i], j.results[k])) good = [j.results[i], j.results[k]];
       if (!good) {
         if (j.results.length < 3) { j.need = 3; await bump({ disagreed: 1 }); return out; }   // a third buoy decides
-        j.state = 'failed'; await bump({ unsettled: 1 });
+        j.state = 'failed'; await ownEnds(j); await bump({ unsettled: 1 });
         if (pearls && j.hold) await pearls.pearlDrop({ from: j.payer, id: j.hold }).catch(() => null);
         return out;
       }
@@ -366,8 +396,8 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
     // the same (the ledger rests, or a job made before 3.248 whose payer spent its pearls elsewhere) the result is not handed out and
     // nobody is paid: until then the sea paid from its own demand, up to 1,000 pearls a month for jobs no one had paid for
     if (j.src === 'door' && pearls && !j.charged) {
-      try { const rec = `kraftwerk:${j.id}`; await (j.hold ? pearls.pearlTake({ from: j.payer, id: j.hold }) : pearls.pearlSpend({ from: j.payer, n: j.price, for: 'kraftwerk', rec })); j.charged = now(); }
-      catch (e) { j.unpaid = true; log('mare_kraftwerk', `charge ${j.id}: ${e?.message}`); }
+      try { const rec = `kraftwerk:${j.id}`; await (j.hold ? pearls.pearlTake({ from: j.payer, id: j.hold, rec }) : pearls.pearlSpend({ from: j.payer, n: j.price, for: 'kraftwerk', rec })); j.charged = now(); }
+      catch (e) { if (!j.hold && e?.code === 'ALREADY_EXISTS') j.charged = now(); else j.unpaid = true; log('mare_kraftwerk', `charge ${j.id}: ${e?.message}`); }
     }
     const ym = now().slice(0, 7), src = j.src === 'own' ? 'own' : 'work', pays = !!pearls && (src === 'own' || !!j.charged), part = splitOf(j.price, good.length);
     j.paid = []; let coined = 0;
@@ -380,6 +410,7 @@ export function createKraftwerk({ kv, now = () => new Date().toISOString(), atte
     }
     // the pot of a job of the sea's own demand comes out of the same monthly budget as its buoys
     if (pays) coined += (await coin('sea:checkers', part.pot, src === 'own' ? 'own' : 'check', j.id)).milli;
+    await ownEnds(j);
     if (pays && src === 'own') await kv.set(`kw:own:${ym}`, ((await kv.get(`kw:own:${ym}`)) || 0) + coined, 400 * 86400);
     if (pays && src !== 'own') await bump({ burned: j.price, coined });
     // keep: the sea's own embeddings go to its store; a few agreed rows become canaries for later jobs
