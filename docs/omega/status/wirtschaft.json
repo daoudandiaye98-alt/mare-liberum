@@ -411,7 +411,7 @@
    "docs/omega/threat-model.md",
    "proof:attack"
   ],
-  "gap": "offen: Nr. 11 (die Kasse liefert, wenn der Vermittler kein Urteil gibt) und Nr. 12 (Auszahlung ohne Deckungszwang), Nr. 10 halb geschlossen",
+  "gap": "offen: Nr. 12 (Auszahlung ohne Deckungszwang, Entscheidung des Eigentümers); Nr. 10 halb geschlossen, Nr. 11 begrenzt",
   "measured": "12 Funde, 9 geschlossen"
  },
  {
@@ -436,7 +436,7 @@
    "proof:attack",
    "proof:till"
   ],
-  "gap": "node/pay.mjs liefert weiter, wenn der Vermittler kein Urteil gibt",
+  "gap": "ohne Urteil des Vermittlers liefert die Kasse höchstens zweimal je Aufrufer und 25-mal am Tag, als ungeprüft gebucht",
   "measured": null
  },
  {

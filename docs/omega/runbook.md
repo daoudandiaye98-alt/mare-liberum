@@ -9,7 +9,7 @@
 
 ## Going back
 
-The updater keeps the build before. A node that does not answer `/health` in time is replaced by it without a hand. By hand: open a change that turns the commit back and take the same way; never a force push. State on disk is one file that only grows (`node/journal.mjs`); older versions read it.
+The updater keeps the build before. A node that does not answer `/health` in time is replaced by it without a hand. By hand: open a change that turns the commit back and take the same way; never a force push. State on disk is one file that only grows (`node/journal.mjs`); older versions read it. One thing looks different after a step back below 3.250: a private mind that was sealed since reads as empty there and takes new notes beside the seal; the next 3.250 joins both again, nothing is lost (`node/mindseal.mjs`).
 
 ## Switches that need no release
 
@@ -17,7 +17,11 @@ The updater keeps the build before. A node that does not answer `/health` in tim
 |---|---|
 | `rest` in `immune:policy` (`till`, `sonar`, `stay`, `fair`, `0800`, `zeugnis` …) | that part answers that it rests; everything free stays open |
 | `MARE_TAKT=shadow` | the minute account counts and charges nobody |
-| `MARE_TAKT=live` with `MARE_TAKT_FROM` | charges those who said yes; not before 27 December 2026 |
+| `MARE_TAKT=canary` (default) with `MARE_TAKT_FROM` | after seven counted days, charges only those who said yes themselves (`POST /takt {"join": true}`) |
+| `MARE_HOUSEWORK=on` | the sea gives out work of its own for pearls inside its monthly part; off until the owner says yes |
+| `MARE_KNOWN=off` | the book of known answers is no longer read again from its sources; it answers from the file |
+| `MARE_TIDE=off` | values that were handed out are no longer looked at again before they grow old |
+| `rest: pledge`, `identity`, `housework` | no seal and no claim · no pass by signature · no work of the sea |
 
 ## What to do when
 

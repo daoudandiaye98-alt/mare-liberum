@@ -294,9 +294,9 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 
 | Anforderung | Stand | Beleg | Was fehlt | Gemessen |
 |---|---|---|---|---|
-| Bedrohungsmodell mit Fundliste | bewiesen | `docs/omega/threat-model.md`, `proof:attack` | offen: Nr. 11 (die Kasse liefert, wenn der Vermittler kein Urteil gibt) und Nr. 12 (Auszahlung ohne Deckungszwang), Nr. 10 halb geschlossen | 12 Funde, 9 geschlossen |
+| Bedrohungsmodell mit Fundliste | bewiesen | `docs/omega/threat-model.md`, `proof:attack` | offen: Nr. 12 (Auszahlung ohne Deckungszwang, Entscheidung des Eigentümers); Nr. 10 halb geschlossen, Nr. 11 begrenzt | 12 Funde, 9 geschlossen |
 | keine Verbindung nach innen, keine Geheimnisse in Antworten | bewiesen | `node/untrusted.mjs`, `proof:attack` |  | 2.068 Aufrufe, 183 am Tor abgewiesen, 0 nach innen |
-| keine unberechtigte oder doppelte Zahlung | bewiesen | `node/credit.mjs payKey`, `proof:attack`, `proof:till` | node/pay.mjs liefert weiter, wenn der Vermittler kein Urteil gibt |  |
+| keine unberechtigte oder doppelte Zahlung | bewiesen | `node/credit.mjs payKey`, `proof:attack`, `proof:till` | ohne Urteil des Vermittlers liefert die Kasse höchstens zweimal je Aufrufer und 25-mal am Tag, als ungeprüft gebucht |  |
 | Text aus dem Netz ist Daten, nie Anweisung | bewiesen | `node/untrusted.mjs`, `proof:attack` |  |  |
 | eigene Aufrufe sicher erkennen | teilweise | `node/core.mjs ctx.own`, `node/guard.mjs atHome` | gezählt wird nach dem Namen; Grenzen (Öffnen, Quittungen, freie Abrufe) fallen nur noch für Aufrufe von der eigenen Maschine |  |
 | unabhängige Prüfung | braucht andere |  | braucht einen fremden Prüfer |  |
