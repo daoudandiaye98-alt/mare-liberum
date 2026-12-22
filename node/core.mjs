@@ -31,6 +31,7 @@ import { createReefCount, looksBroken, reefText } from './reef.mjs'; // (since 3
 import { reefAnswer, isReef, reefPaths, reefBook } from './reefdoor.mjs';
 import { createHalves } from './halves.mjs';
 import { createBets, loadBets, betsPage, BETS } from './bets.mjs';
+import { createDaybook } from './daybook.mjs';
 import { halvesAnswer, isHalves } from './halvesdoor.mjs';
 import { EAR, createEar, createBell, wakeAnswer } from './wake.mjs';
 import { LATER, openGoal, toolLine, keepTool, keptSay } from './later.mjs';
@@ -2341,7 +2342,8 @@ export const isHouse = (who) => who?.kind === 'resident' && who?.name === 'Angel
 // node is not switched off (MARE_FAIR=off), every answer the ledger of /savings counts carries its receipt. Off, nothing changes.
 const fairOn = (cfg) => fairSwitch(cfg) && !immune.atRest?.('fair');
 // the numbers of the bets (node/bets.mjs, config/bets.json); a measure without a number yet gives null
-const betsOf = (db, cfg, base) => (db.bets ||= createBets({ kv: cfg.kv || db.kv || memoryKv(), bets: loadBets(), measures: { reef_a_day: () => reefCount(db, cfg).week(), foreign_0800: () => linesOf(db, cfg, base).sold() } }));
+const askHow = (db, cfg) => (db.askHow ||= createDaybook({ kv: cfg.kv || db.kv || memoryKv(), key: 'askhow', blank: { open: 0, quiet: 0 } })); // how the brain is asked: with the words, or quietly
+const betsOf = (db, cfg, base) => (db.bets ||= createBets({ kv: cfg.kv || db.kv || memoryKv(), bets: loadBets(), measures: { late_used_a_day: () => laterOf(db, cfg, base)?.week(), quiet_percent: async () => { const l = (await askHow(db, cfg).past(8)), q = l.reduce((n, x) => n + (x.quiet || 0), 0), o = l.reduce((n, x) => n + (x.open || 0), 0); return q + o ? (100 * q) / (q + o) : null; }, homework_a_week: async () => { const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()); let n = 0, any = false; for (let i = 0; i < 7; i++) { const h = await kv.get(`house:day:${new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10)}`); if (h) { any = true; for (const [k, v] of Object.entries(h)) if (!k.startsWith('n:')) n += v; } } return any ? n : null; }, reef_a_day: () => reefCount(db, cfg).week(), foreign_0800: () => linesOf(db, cfg, base).sold() } }));
 const halvesOf = (db, cfg) => (db.halves ||= createHalves({ kv: cfg.kv || db.kv || memoryKv(), fair: fairSwitch(cfg) ? fairOf(db, cfg) : null }));
 const fairOf = (db, cfg) => (db.fairLedger ||= createFair({ kv: cfg.kv || db.kv || memoryKv() }));
 // the declarations of node/declare.mjs: the node's own state (its copy on disk when it has one), the same memory for the life of a node without
@@ -4153,7 +4155,7 @@ async function handleOne(req, db, cfg = {}) {
     // a step toward one place the sea handed out (the reader, a door, a go link, the map of a site): counted like a walk
     // through /via/ (node/ledger.mjs), behind the answer; crawlers are never counted
     // a question to the brain or to the doors for a task, answered as data: counted (kind ask) for /pulse, behind the answer
-    const asked = (q) => { if (ctx.readOnly || ctx.own) return; const t = String(q || '').replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim().slice(0, 120); if (!t) return; try { ledger.hit({ kind: 'ask', q: t, ua_hash: caller(), token_host: null, target_domain: null, status: 200 }); } catch {} };
+    const asked = (q) => { if (ctx.readOnly || ctx.own) return; behind(cfg, askHow(db, cfg).add('open').then(() => askHow(db, cfg).flush())); const t = String(q || '').replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim().slice(0, 120); if (!t) return; try { ledger.hit({ kind: 'ask', q: t, ua_hash: caller(), token_host: null, target_domain: null, status: 200 }); } catch {} };
     const passed = (kind, place, { q = null, status = 200, outcome = null } = {}) => { if (ctx.readOnly || ctx.own) return; try { const host = new URL(/^https?:\/\//i.test(place) ? place : `https://${place}`).hostname.toLowerCase().replace(/^www\./, ''); ledger.hit({ kind, q: q ? String(q).replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim().slice(0, 120) || null : null, ua_hash: caller(), token_host: host, target_domain: familyOf(host), status, outcome }); } catch {} };
     // the address an agent is sent on to: through the sea when it is a plain public address, else as it is
     const onward = (to, q, counted) => { const t = ctx.readOnly ? null : wrapTarget(to, base); return t ? viaUrl(t, { base, q: q || undefined, counted }) : to; };
@@ -6091,7 +6093,7 @@ async function handleOne(req, db, cfg = {}) {
     { const sb = await sanctionsAnswer(path, { list: immune.sanctions, kv: cfg.kv || db.kv, attest: attestOf(), base, method: req.method }); if (sb) return sb; }
     // (since 3.250) the quiet question: three characters of a hash instead of the task (node/quiet.mjs)
     if (/^\/(?:brain\/quiet\/|offline)/.test(path)) takeWays(knownOf(cfg), () => sea.confirmedWays(undefined, immune.quarantined()));
-    { const qt = await quietAnswer(path, url.searchParams, { known: knownOf(cfg), base, method: req.method, accept: req.headers.get('accept') || '' }); if (qt) return qt; const bt = await bottleAnswer(path, { bottle: cfg.bottle || (db.bottle ||= createBottle({ known: knownOf(cfg), attest: attestOf(), base })), base, method: req.method, html: wantsHtml() ? (m) => html(bottlePage(base, m), 300) : null }); if (bt) return bt; }
+    { const qt = await quietAnswer(path, url.searchParams, { known: knownOf(cfg), base, method: req.method, accept: req.headers.get('accept') || '' }); if (qt) { if (path.startsWith('/brain/quiet/') && qt.status === 200 && !ctx.readOnly && !ctx.own) { behind(cfg, askHow(db, cfg).add('quiet').then(() => askHow(db, cfg).flush())); } return qt; } const bt = await bottleAnswer(path, { bottle: cfg.bottle || (db.bottle ||= createBottle({ known: knownOf(cfg), attest: attestOf(), base })), base, method: req.method, html: wantsHtml() ? (m) => html(bottlePage(base, m), 300) : null }); if (bt) return bt; }
     // (since 3.250) the plan behind a way of the book, with its state and its versions (node/planways.mjs)
     if (path.startsWith(PLANWAYS.path) && req.method === 'GET') { const k = knownOf(cfg); await k.ready(); const d = await planwaysOf(db, cfg).doc(k.row(decodeURIComponent(path.slice(PLANWAYS.path.length)).replace(/\.json$/, ''))); return d ? json(d, 200, { 'cache-control': 'public, max-age=300', ...CORS }) : json({ error: { code: 'NOT_FOUND', message: 'no way of the book with a plan stands under this id; the ids stand in /brain?q=<task>&fmt=result' } }, 404, CORS); }
     if (path === IMPLIED.path && req.method === 'GET') return json(impliedDoc(base, await sea.implied.stats()), 200, { 'cache-control': 'public, max-age=60', 'x-robots-tag': 'noindex', ...CORS });
