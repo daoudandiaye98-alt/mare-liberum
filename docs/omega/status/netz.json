@@ -109,7 +109,7 @@
    "artifacts/omega/netz-strangers/report.json",
    "proof:sonarjudge"
   ],
-  "gap": "der Zuwachs liegt im Zufallsbereich; Nachrichten, Börsenkurse, Entfernungen, Stellen bleiben offen",
+  "gap": "der Zuwachs liegt im Zufallsbereich; Nachrichten, Börsenkurse, Stellen bleiben offen (Entfernungen in Luftlinie seit 3.251)",
   "measured": "75 → 78 von 95 gelöst, gleiches Netz"
  },
  {
