@@ -34,7 +34,19 @@ await proof('without the wish nothing changes: no new field in the short and in 
 await proof('three in four letters of the full answer are spared, and it holds the value, which the full answer does not: 42 questions of the holdout', async () => { const H = JSON.parse(readFileSync(join(ROOT, 'config/known/holdout.json'), 'utf8')); let a = 0, b = 0; for (const [q] of H.ask.filter((_, i) => i % 3 === 0)) { a += (await n.ask(`/brain?q=${encodeURIComponent(q)}`)).x.length; b += JSON.stringify(await ask(q)).length; } assert.ok(b / a < 0.25, `${b} of ${a}`); say(`       ${Math.round(1000 * b / a) / 10} % of the characters`); });
 await proof('a row without a source that was read is never verified', () => { const r = rowResult(known, { id: 'x:1', for: 'x', a: 'y', at: 'https://example.org/', until: '2099-01-01' }, {}); assert.equal(r.status, 'answered'); });
 
+await proof('an answer out of the book carries the seal of the sea; shown wrong by a caller and at the source, it is out of every door at once; a name the caller sends moves nothing', async () => {
+  const { loadAttest } = await import('../node/attest.mjs'), book = createKnown({ file: join(ROOT, KNOWN.file), now: Date.now }); await book.ready(); let says = 237527782, m = null;
+  m = await nodeOf({ cfg: { known: book, attest: loadAttest({ memory: true, dir: null }), pledgeRead: async () => ({ status: 200, body: JSON.stringify([{}, [{ value: says }]]), changed: 1 }) } }); const get = (q, o = '') => m.ask(`/brain?q=${encodeURIComponent(q)}&fmt=result${o}`, { ip: `192.0.2.${ip++ % 250 + 1}` }).then((x) => x.j), claim = (result) => m.ask('/pledge/claim', { method: 'POST', body: { result }, ip: `192.0.2.${ip++ % 250 + 1}` });
+  const r = await get('population of Nigeria'); assert.match(r.receipt_ref, /^pl1\./); assert.match(r.verification.again, / # 237527782$/); assert.equal((await claim(r)).j.verdict, 'held'); assert.deepEqual(book.held(), {});
+  const two = await get('population of Senegal compared to Germany'); assert.equal(two.receipt_ref, null, 'two values and one line: the sea stands only for what one line decides'); assert.equal(two.verification.again.split(' ; ').length, 2);
+  const de = await get('population of Germany'); says = null; assert.equal((await claim(de)).j.verdict, 'undecided', 'an empty place proves nothing'); says = 5; assert.equal((await claim({ ...de, sources: de.sources.map((s) => ({ ...s, evidence_ref: 'wb:FR:SP.POP.TOTL@x' })) })).j.verdict, 'wrong'); assert.deepEqual(Object.keys(book.held()), ['wb:DE:SP.POP.TOTL']);
+  assert.notEqual((await get('population of Germany', '&open=0')).reuse, 'exact_hit'); assert.equal((await get('population of France')).reuse, 'exact_hit');
+});
+
 await finish('reuse-proof.mjs', [
+  ['what was shown wrong stays in the book', 'node/core.mjs', "k.hold(r.id, `the source says", "false && k.hold(r.id, `the source says"],
+  ['an empty place counts as a proof', 'node/pledge.mjs', "value === null || value === undefined ? { off:", "false ? { off:"],
+  ['two answers under one line are sealed', 'node/reuse.mjs', "again: parts.map((r) => againOf(r)).filter(Boolean).join(' ; ').slice(0, 600) || null", "again: all[0].verification.again"],
   ['what is held still goes out in the baskets', 'node/known.mjs', 'if (!heldOf(r.id)) out.push(', 'out.push('],
   ['an old answer is called fresh', 'node/known.mjs', "r.until && r.until <= new Date(now()).toISOString().slice(0, 10) ? 'stale' : ", ''],
   ['the sea chooses between two witnesses', 'node/reuse.mjs', "if (hit === 'conflicting') {", 'if (false) {'],

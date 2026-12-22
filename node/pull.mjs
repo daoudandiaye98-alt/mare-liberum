@@ -218,7 +218,7 @@ export function pullHelp(base, { card = false, fleet = null } = {}) {
 
 // The answer for GET /pull and GET /pull/plan, or null for every other path. `own` marks the calls of the sea itself and of its
 // house agent; `net` is the network of the caller; `plans` the contracts of the node (node/pullplan.mjs; without them only the free pull).
-export async function pullAnswer(path, params, { kv, base = '', method = 'GET', net = 'none', own = false, readOnly = false, releases = [], held = null, adult = null, get = (...a) => fetch(...a), now = () => Date.now(), plans = null, id = null, card = false, over = null, fleet = null } = {}) {
+export async function pullAnswer(path, params, { kv, base = '', method = 'GET', net = 'none', own = false, home = true, readOnly = false, releases = [], held = null, adult = null, get = (...a) => fetch(...a), now = () => Date.now(), plans = null, id = null, card = false, over = null, fleet = null } = {}) {
   const p0 = String(path || '').replace(/\/$/, '');
   if (p0 !== PULL.path && p0 !== `${PULL.path}/plan`) return null;
   if (method !== 'GET' && method !== 'HEAD') return answer({ error: { code: 'METHOD', message: 'GET this address.' } }, 405, { allow: 'GET, HEAD' });
@@ -265,7 +265,8 @@ export async function pullAnswer(path, params, { kv, base = '', method = 'GET', 
   }
   const seen = netOf(kv, day, net), mine = own || !!taken?.test || (!taken && q.get('own') === '1');
   // a crawler reads the help; it leaves no mark and is no agent
-  if (write && !own && !taken) {
+  // a call that says it is the sea's own leaves no mark; the free pulls of a network are lifted only for one that comes from this machine, for a name can be sent by anybody
+  if (write && !(own && home) && !taken) {
     // (since 3.248) past the free pulls of a network a key goes on: one of its calls for a pull that brings something, none for NO_REPLY.
     // `over` is the node's own way to a key (node/core.mjs); the leaf knows neither keys nor prices
     if (seen.pulls >= PULL.perNetDay) {

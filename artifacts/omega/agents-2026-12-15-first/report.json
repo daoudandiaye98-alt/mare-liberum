@@ -1,7 +1,7 @@
 {
  "schema": "mare.omega.benchmark/1",
  "run_id": "agents-2026-12-15-first",
- "commit": "ba4efa670f1255b754161b5aeb73224f055ac76e",
+ "commit": "82aec0d430d963c14faa9ad8c162b031c3a51a1c",
  "environment": "production-probe",
  "origin": "test",
  "dataset_version": "proof/agents-2026-12-15.json, set first",

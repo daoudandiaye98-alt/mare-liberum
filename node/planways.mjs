@@ -40,7 +40,7 @@ export function createPlanways({ kv = null, now = Date.now, fetchFn = null } = {
         const shape = { ...p, plan_id: kind, task: `any ${kind}`, steps: p.steps.map((s) => (s.use === 'http_json' ? { ...s, in: { url: `https://${p.limits.hosts[0]}/` }, expect: [{ at: '.', is: KINDS[kind].is }] } : { ...s, in: { of: '$open', path: '.' } })) }, v = kind === 'status' ? null : await plans.put(kind, shape), r = await runPlan(p, {}, { fetchFn: fetchFn || fetch, now });
         // a name the registry does not know says nothing about the way; a source that is down or has another shape does
         const why = r.ok ? null : r.steps.find((s) => s.state === 'failed')?.why || r.why; if (v && !/^status 40[04]/.test(why || '')) await plans.note(kind, v.v, r.ok, why); if (!r.ok) return { ok: false, why };
-        const K = KINDS[kind], x = { ok: true, text: K.say ? K.say(r.output, row) : String(r.output), value: K.value ? K.value(r.output) : r.output, sources: r.sources, ms: r.steps.reduce((n, s) => Math.max(n, s.ms), 0) }; have.delete(row.id); have.set(row.id, { t: now(), x }); while (have.size > PLANWAYS.cache) have.delete(have.keys().next().value); return x;
+        const K = KINDS[kind], x = { ok: true, text: K.say ? K.say(r.output, row) : String(r.output), value: K.value ? K.value(r.output) : r.output, ...(K.value || typeof r.output === 'object' ? {} : { raw: String(r.output) }), sources: r.sources, ms: r.steps.reduce((n, s) => Math.max(n, s.ms), 0) }; have.delete(row.id); have.set(row.id, { t: now(), x }); while (have.size > PLANWAYS.cache) have.delete(have.keys().next().value); return x;
       })().finally(() => busy.delete(row.id)); busy.set(row.id, job); return job;
     },
   };

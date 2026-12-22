@@ -1,0 +1,510 @@
+[
+ {
+  "id": "OMEGA-17",
+  "organ": "Kraftwerk",
+  "requirement": "kein ungedecktes Prägen, höchstens der Anteil des Verbrannten",
+  "state": "already_proven",
+  "evidence": [
+   "node/kraftwerk.mjs coin",
+   "node/pearl.mjs POTS",
+   "proof:plantlife"
+  ],
+  "gap": null,
+  "measured": "61,6 % des Verbrannten geprägt, Decke 90 % (564 Aufrufe, 214 Abstürze)"
+ },
+ {
+  "id": "OMEGA-17",
+  "organ": "Kraftwerk",
+  "requirement": "Lease, Timeout, Wiederholung, Ausfall eines Arbeiters",
+  "state": "already_proven",
+  "evidence": [
+   "node/kraftwerk.mjs tries/lazy",
+   "proof:plantlife"
+  ],
+  "gap": null,
+  "measured": "58 Sterbestellen, jede versucht"
+ },
+ {
+  "id": "OMEGA-17",
+  "organ": "Kraftwerk",
+  "requirement": "keine doppelte Auszahlung, gefälschte Ergebnisse fallen auf",
+  "state": "already_proven",
+  "evidence": [
+   "proof:plantlife",
+   "proof:kraftwerk"
+  ],
+  "gap": null,
+  "measured": "0 doppelt in 214 Aufträgen"
+ },
+ {
+  "id": "OMEGA-17",
+  "organ": "Kraftwerk",
+  "requirement": "Budget vor Vergabe zurückgelegt",
+  "state": "already_proven",
+  "evidence": [
+   "node/kraftwerk.mjs kw:ownopen",
+   "proof:plantlife"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "OMEGA-17",
+  "organ": "Kraftwerk",
+  "requirement": "private Inhalte nur an zugelassene Arbeiter, sonst ablehnen",
+  "state": "already_proven",
+  "evidence": [
+   "node/kraftwerk.mjs",
+   "proof:plantlife (a private text goes to nobody)"
+  ],
+  "gap": "eine Zulassung für private Inhalte gibt es nicht: sie werden abgelehnt",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-17",
+  "organ": "Kraftwerk",
+  "requirement": "mindestens 30 % billiger als eine vergleichbare Cloud",
+  "state": "missing",
+  "evidence": [
+   "artifacts/omega/wirtschaft-plant/report.json"
+  ],
+  "gap": "kein Vergleichslauf in einer Cloud gemacht",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-17",
+  "organ": "Kraftwerk",
+  "requirement": "Hardware-Attestierung, Container mit Grenzen beim Arbeiter",
+  "state": "missing",
+  "evidence": [],
+  "gap": "der Arbeiter läuft auf fremdem Rechner; geprüft wird das Ergebnis, nicht die Hardware",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-18",
+  "organ": "Residenten und Identität",
+  "requirement": "portable, signierte Identität über mindestens drei Laufzeiten",
+  "state": "already_proven",
+  "evidence": [
+   "node/identity.mjs",
+   "proof:identity"
+  ],
+  "gap": "drei Unterzeichner auf einer Maschine, noch kein fremder Agent",
+  "measured": "node:crypto, WebCrypto, openssl: ein Agent"
+ },
+ {
+  "id": "OMEGA-18",
+  "organ": "Residenten und Identität",
+  "requirement": "Schlüsselwechsel, Ablauf, Widerruf, Wiederherstellung",
+  "state": "already_proven",
+  "evidence": [
+   "node/identity.mjs bind/rotate/recovery/revoke/end",
+   "proof:identity"
+  ],
+  "gap": null,
+  "measured": "Widerruf wirkt beim nächsten Aufruf"
+ },
+ {
+  "id": "OMEGA-18",
+  "organ": "Residenten und Identität",
+  "requirement": "principal, agent, runtime, session, task getrennt",
+  "state": "already_proven",
+  "evidence": [
+   "node/identity.mjs claims",
+   "proof:identity"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "OMEGA-18",
+  "organ": "Residenten und Identität",
+  "requirement": "Selbstauskunft, Schlüsselnachweis und bestätigte Arbeit getrennt",
+  "state": "already_proven",
+  "evidence": [
+   "node/identity.mjs identityDoc",
+   "proof:identity"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "OMEGA-18",
+  "organ": "Residenten und Identität",
+  "requirement": "eingetretene, aktive und qualifizierte Residenten getrennt ausweisen",
+  "state": "already_proven",
+  "evidence": [
+   "node/residentcount.mjs",
+   "/identity/numbers.json",
+   "proof:identity"
+  ],
+  "gap": "echte Zahlen erst nach dem Ausliefern",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-18",
+  "organ": "Residenten und Identität",
+  "requirement": "Unterbudgets für Organisationen",
+  "state": "partial",
+  "evidence": [
+   "node/identity.mjs delegate"
+  ],
+  "gap": "Vollmacht mit Umfang und Ablauf ja; Geldgrenzen gehören ins Kontor (Mandate)",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-18",
+  "organ": "Residenten und Identität",
+  "requirement": "große Bestände bis zehn Millionen",
+  "state": "partial",
+  "evidence": [
+   "proof:identity"
+  ],
+  "gap": "20.000 geprüft, nicht zehn Millionen",
+  "measured": "20.000 ohne Kollision, Prüfung 0,31 ms Median"
+ },
+ {
+  "id": "OMEGA-19",
+  "organ": "Jobs und Vermittlung",
+  "requirement": "finanziert vor Arbeit, Lieferung, Prüfung, Abrechnung als Zustände",
+  "state": "already_proven",
+  "evidence": [
+   "node/markt.mjs STEPS",
+   "proof:marktlife"
+  ],
+  "gap": null,
+  "measured": "1.974 Aufträge, 3.744 Schritte, 210 Abstürze"
+ },
+ {
+  "id": "OMEGA-19",
+  "organ": "Jobs und Vermittlung",
+  "requirement": "doppelt, verspätet, strittig, zurückgegeben",
+  "state": "already_proven",
+  "evidence": [
+   "node/markt.mjs marktDecline/Accept/Object",
+   "proof:marktlife"
+  ],
+  "gap": null,
+  "measured": "80 Sterbestellen"
+ },
+ {
+  "id": "OMEGA-19",
+  "organ": "Jobs und Vermittlung",
+  "requirement": "Teilaufträge mit gemeinsamem Budget und Grenze der Tiefe",
+  "state": "already_proven",
+  "evidence": [
+   "node/markt.mjs marktPart",
+   "node/pearl.mjs pearlCarve",
+   "proof:marktlife"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "OMEGA-19",
+  "organ": "Jobs und Vermittlung",
+  "requirement": "unabhängige Prüfer, keine Selbstprüfung über eine zweite Adresse",
+  "state": "already_proven",
+  "evidence": [
+   "node/markt.mjs oneHouse",
+   "proof:marktlife"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "OMEGA-19",
+  "organ": "Jobs und Vermittlung",
+  "requirement": "95 % erfolgreiche Vermittlung bei finanzierten Aufträgen",
+  "state": "blocked_external",
+  "evidence": [
+   "artifacts/omega/wirtschaft-market/report.json"
+  ],
+  "gap": "braucht echte fremde Aufträge",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-19",
+  "organ": "Jobs und Vermittlung",
+  "requirement": "Arbeitsteilung netto günstiger als Eigenausführung",
+  "state": "missing",
+  "evidence": [],
+  "gap": "nicht gemessen",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-20",
+  "organ": "Perlen",
+  "requirement": "Invariante zu jedem Zeitpunkt, auch nach Absturz an jeder Schreibstelle",
+  "state": "already_proven",
+  "evidence": [
+   "node/pearl.mjs heal/apply/save",
+   "proof:pearlbook"
+  ],
+  "gap": null,
+  "measured": "4.519 Änderungen, 119 Abstürze, 72 Neustarts, 0 Brüche; vorher rissen 10 von 11 Arten"
+ },
+ {
+  "id": "OMEGA-20",
+  "organ": "Perlen",
+  "requirement": "kein doppeltes Prägen, Verbrennen, Auszahlen; Wiederholung und falsche Herkunft",
+  "state": "already_proven",
+  "evidence": [
+   "proof:pearlbook",
+   "proof:pearl",
+   "proof:payout"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "OMEGA-20",
+  "organ": "Perlen",
+  "requirement": "unabhängiger Abgleich mit Verbindlichkeiten und Einnahmen",
+  "state": "already_proven",
+  "evidence": [
+   "node/pearlaudit.mjs",
+   "/perlen/abgleich.json",
+   "proof:pearlbook"
+  ],
+  "gap": "externe Einnahmen kommen aus der eigenen Rücklage, nicht aus einem Kontoauszug",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-20",
+  "organ": "Perlen",
+  "requirement": "keine ungedeckten auszahlbaren Ansprüche",
+  "state": "partial",
+  "evidence": [
+   "node/reserve.mjs",
+   "/perlen/abgleich.json claims"
+  ],
+  "gap": "die Auszahlung hängt nicht an der Deckung (MARE_RESERVE=show); an den Schaltern wurde nichts geändert",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-24",
+  "organ": "Verified Market",
+  "requirement": "Gründe je Urteil mit Quelle, Datum, Gültigkeit und Unsicherheit",
+  "state": "already_proven",
+  "evidence": [
+   "node/storeword.mjs",
+   "/brain/market/word",
+   "proof:storeword"
+  ],
+  "gap": null,
+  "measured": "5.000 Zufallsakten, kein Urteil ohne Grund"
+ },
+ {
+  "id": "OMEGA-24",
+  "organ": "Verified Market",
+  "requirement": "fehlende Daten nicht als Betrug ausgeben",
+  "state": "already_proven",
+  "evidence": [
+   "node/storeword.mjs not_looked_at",
+   "proof:storeword"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "OMEGA-24",
+  "organ": "Verified Market",
+  "requirement": "Berichtigung durch den Eigentümer, nicht käuflich",
+  "state": "already_proven",
+  "evidence": [
+   "/brain/market/correction",
+   "proof:storeword"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "OMEGA-24",
+  "organ": "Verified Market",
+  "requirement": "Betreiber und Register",
+  "state": "partial",
+  "evidence": [
+   "node/storeword.mjs operator/register"
+  ],
+  "gap": "nur die eigene Angabe des Ladens; kein Register angebunden",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-24",
+  "organ": "Verified Market",
+  "requirement": "99 % Trefferquote bei bekannten Betrugsfällen",
+  "state": "blocked_external",
+  "evidence": [
+   "artifacts/omega/wirtschaft-store-word/report.json"
+  ],
+  "gap": "braucht einen rechtmäßigen, beschrifteten Testbestand",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-25",
+  "organ": "Deal Check",
+  "requirement": "mindestens 99 % richtige Produktzuordnung",
+  "state": "partial",
+  "evidence": [
+   "node/itemcode.mjs",
+   "tools/matching-bench.mjs",
+   "artifacts/omega/wirtschaft-matching/report.json"
+  ],
+  "gap": "Ziel verfehlt",
+  "measured": "Genauigkeit 80,9 -> 90,2 % (86,5-93,0), Trefferquote 25,8 -> 47,0 % auf der zurückgehaltenen Hälfte (2.294 Paare)"
+ },
+ {
+  "id": "OMEGA-25",
+  "organ": "Deal Check",
+  "requirement": "nachvollziehbare Gesamtkosten",
+  "state": "already_proven",
+  "evidence": [
+   "node/totalcost.mjs",
+   "/deal?…&country=DE&total=1",
+   "proof:goods"
+  ],
+  "gap": "Einfuhrabgaben nicht in der Summe; wie viele echte Seiten ihren Versand nennen, ist nicht gemessen",
+  "measured": "20.000 Summen auf den Cent"
+ },
+ {
+  "id": "OMEGA-25",
+  "organ": "Deal Check",
+  "requirement": "Währung, Varianten, Versand, Duplikate",
+  "state": "already_proven",
+  "evidence": [
+   "proof:goods",
+   "proof:deal",
+   "proof:sameitem"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "OMEGA-25",
+  "organ": "Deal Check",
+  "requirement": "Provision offen und ohne Einfluss auf die Reihenfolge",
+  "state": "present_unproven",
+  "evidence": [
+   "node/commission.mjs"
+  ],
+  "gap": "nicht neu geprüft",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-25",
+  "organ": "Deal Check",
+  "requirement": "Preis und Bestand direkt vor dem Kauf nochmals prüfen",
+  "state": "partial",
+  "evidence": [
+   "node/deal.mjs"
+  ],
+  "gap": "jede Prüfung liest frisch; ein fester Schritt vor dem Bezahlen gehört ins Kontor",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-26",
+  "organ": "Sicherheit",
+  "requirement": "Bedrohungsmodell mit Fundliste",
+  "state": "already_proven",
+  "evidence": [
+   "docs/omega/threat-model.md"
+  ],
+  "gap": "drei Funde offen: Nr. 10, 11, 12",
+  "measured": "12 Funde, 9 geschlossen"
+ },
+ {
+  "id": "OMEGA-26",
+  "organ": "Sicherheit",
+  "requirement": "keine Verbindung nach innen, keine Geheimnisse in Antworten",
+  "state": "already_proven",
+  "evidence": [
+   "node/untrusted.mjs",
+   "proof:attack"
+  ],
+  "gap": null,
+  "measured": "2.068 Aufrufe, 183 am Tor abgewiesen, 0 nach innen"
+ },
+ {
+  "id": "OMEGA-26",
+  "organ": "Sicherheit",
+  "requirement": "keine unberechtigte oder doppelte Zahlung",
+  "state": "already_proven",
+  "evidence": [
+   "node/credit.mjs payKey",
+   "proof:attack",
+   "proof:till"
+  ],
+  "gap": "node/pay.mjs liefert weiter, wenn der Vermittler kein Urteil gibt",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-26",
+  "organ": "Sicherheit",
+  "requirement": "Text aus dem Netz ist Daten, nie Anweisung",
+  "state": "already_proven",
+  "evidence": [
+   "node/untrusted.mjs",
+   "proof:attack"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "OMEGA-26",
+  "organ": "Sicherheit",
+  "requirement": "eigene Aufrufe sicher erkennen",
+  "state": "partial",
+  "evidence": [
+   "node/core.mjs ctx.own"
+  ],
+  "gap": "nur am Namen (User-Agent) erkannt",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-26",
+  "organ": "Sicherheit",
+  "requirement": "unabhängige Prüfung",
+  "state": "blocked_external",
+  "evidence": [],
+  "gap": "braucht einen fremden Prüfer",
+  "measured": null
+ },
+ {
+  "id": "G-20",
+  "organ": "Ausweis ohne Amt",
+  "requirement": "eine Identität ist ein Schlüssel, dieselbe über HTTP, MCP und A2A",
+  "state": "already_proven",
+  "evidence": [
+   "node/identity.mjs",
+   "proof:identity"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "G-21",
+  "organ": "Das Meer als erster Kunde",
+  "requirement": "echte tote Wege als bezahlte, maschinell prüfbare Hausaufträge, gekennzeichnet, im Monatsbudget",
+  "state": "already_proven",
+  "evidence": [
+   "node/housework.mjs",
+   "proof:marktlife"
+  ],
+  "gap": "steht gegen den Satz vom 10.12. in node/taskboard.mjs (Budget null); aus mit MARE_HOUSEWORK=off",
+  "measured": null
+ },
+ {
+  "id": "G-22",
+  "organ": "Die Haftung",
+  "requirement": "eine geprüfte Antwort, die falsch war, gibt 20 Freiaufrufe zurück, der Fehler steht öffentlich",
+  "state": "already_proven",
+  "evidence": [
+   "node/pledge.mjs",
+   "/pledge.json",
+   "proof:pledge"
+  ],
+  "gap": "wirkt erst, wenn Antworten in der neuen Form mit again-Zeile ausgeliefert werden",
+  "measured": null
+ }
+]

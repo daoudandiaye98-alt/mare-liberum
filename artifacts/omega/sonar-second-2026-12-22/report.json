@@ -1,0 +1,58 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "sonar-second-2026-12-22",
+ "commit": "ce618bdb4ff58c142be4f2e52ffef4aba8cd6a5c",
+ "environment": "production-probe",
+ "origin": "test",
+ "dataset_version": "config/sonar-bench-2.json",
+ "task_class": "goals of strangers, one call, the answer and the stage it gives itself",
+ "n_attempted": 100,
+ "n_valid": 100,
+ "n_answered": 100,
+ "n_verified": 88,
+ "baseline": {
+  "tokens": null,
+  "cost_usd": null,
+  "p95_ms": null,
+  "success_rate": null
+ },
+ "variant": {
+  "tokens": null,
+  "cost_usd": 0,
+  "p95_ms": 4056,
+  "success_rate": 0.88,
+  "true_stage": 0.97
+ },
+ "confidence_interval": {
+  "of": "the share solved, 95 %, Wilson",
+  "variant": [
+   0.8019,
+   0.93
+  ],
+  "true_stage": [
+   0.9155,
+   0.9897
+  ]
+ },
+ "excluded_cases": [],
+ "failures": [
+  "current ecb deposit facility rate",
+  "iphone 17 price in germany",
+  "stock price of SAP",
+  "cheapest flight from Cologne to Dakar",
+  "cheapest hotel in Lisbon next weekend",
+  "train ticket price Berlin to Munich tomorrow",
+  "python dataclass default_factory",
+  "distance between Berlin and Paris",
+  "latest news on the James Webb telescope",
+  "compress mp4 video from the command line",
+  "remote python jobs",
+  "lottery numbers of next week"
+ ],
+ "limitations": [
+  "the set was written by this house",
+  "5 of 100 goals are marked as hard and stay in the count; without them 88 of 95",
+  "one run; answers of live sources change"
+ ],
+ "decision": "unproven"
+}

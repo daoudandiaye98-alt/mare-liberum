@@ -48,6 +48,9 @@ export function inner(address) {
   return (a & 0xe000) !== 0x2000;
 }
 
+// did the call come from this machine itself? Only then does the word of a caller that it is the sea's own lift a limit (a name can be sent by anybody)
+export const atHome = (address) => /^(?:127\.|::1$|::ffff:127\.|localhost$)/i.test(String(address || '').trim());
+
 // the name under which an address is counted and, when it has to be, asked to stay away: an IPv4 address as it is,
 // an IPv6 address by its network (/64) — one caller there holds a whole network of addresses
 export function netKey(address) {
