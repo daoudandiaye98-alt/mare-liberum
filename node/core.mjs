@@ -57,6 +57,7 @@ import { lexiconPhrases, LANG_NAMES } from './lexicon.mjs';
 import { MCP_TOPICS, SEO_PATHS, mcpHubPage, mcpTopicPage, kindHubPage, mcpServerPage, markdownPage, businessPage, agencyPage, teamsPage, lawPage, crawlersPage, deCheckPage, deHomePage, checkExtra, ORG, APP } from './seo.mjs';
 import { siteMarkdown, leftOut } from './atlas.mjs';
 import { dress, SKIN_FILES, SKIN_V } from './skin.mjs';
+import { quietDoc, quietEntry } from './untrusted.mjs';
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
 import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
 import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf } from './pay.mjs';
@@ -897,7 +898,7 @@ export async function search(db, body, base, { byDomain = false } = {}) {
     results = [...first, ...ranked.filter((x) => !ahead.has(x.e.identifier)).map((x) => ({ ...x.e, score: Math.round((x.s / top) * 100) }))].slice(0, pageSize);
     res.federation = { mode: 'auto', asked: REFERRALS.map((r, i) => ({ registry: r.url, results: others[i].length })) };
   }
-  res.results = results.map(withKept);
+  res.results = results.map(withKept).map(quietEntry);   // (since 3.250) what a stranger wrote into its card commands nobody (node/untrusted.mjs)
   if (body?.federation !== 'none') res.referrals = REFERRALS;
   return res;
 }
@@ -924,7 +925,7 @@ export async function readDomain(input, opt = {}) {
   const u = await safeUrl(/^https?:\/\//i.test(raw) ? raw.replace(/^http:/i, 'https:') : `https://${raw}`);
   const host = u.hostname.toLowerCase(), root = `https://${host}`, rows = [], found = [];
   const paths = ['/.well-known/ard.json', '/.well-known/ai-catalog.json', '/.well-known/agent-card.json', '/.well-known/agent.json', '/.well-known/mcp/server-card.json', '/.well-known/x402'];
-  const docs = await Promise.all(paths.map((p) => fetchJson(root + p).catch(() => null)));
+  const docs = await Promise.all(paths.map((p) => fetchJson(root + p).then(quietDoc).catch(() => null)));
   let paid = [], listed = 0;
   paths.forEach((p, i) => {
     const j = docs[i];
@@ -1280,7 +1281,7 @@ async function entryChecked(e) {
   const v = await verifyOf(e).catch(() => null); return v ? { ...e, verified: v } : e;
 }
 const withKept = (e) => { const r = reachOf(e), v = r.how === 'remote' || r.how === 'x402' ? keptVerdict(r.url) : null; return v ? { ...e, verified: { ...v, kept: true } } : e; };
-async function entryWithTraces(db, id) { const e = await db('mare_get', { id: String(id || '') }); if (!e) return null; const t = db.flow ? await db.flow.tracesOf(e.identifier).catch(() => null) : null; return t ? { ...e, trace: t.standing, traces: t.traces } : e; }
+async function entryWithTraces(db, id) { const e = quietEntry(await db('mare_get', { id: String(id || '') })); if (!e) return null; const t = db.flow ? await db.flow.tracesOf(e.identifier).catch(() => null) : null; return t ? { ...e, trace: t.standing, traces: t.traces } : e; }
 // own: the call came from the sea itself (its sessions, proofs and buoy): answered like any other, counted nowhere and
 // strengthening no path, as over HTTP (ctx.own in handleOne). uncounted: a crawler called the tool (the census kinds that
 // are read-only over HTTP): answered exactly as an agent is, but it counts as no reuse, saving, ask, walk, read or site
@@ -4180,7 +4181,11 @@ async function handleOne(req, db, cfg = {}) {
       // nothing is taken for a move that cannot be made
       if (!q) return json({ error: { code: 'INVALID_ARGUMENT', message: 'say the task: POST /route?q=<your task>. Nothing was charged.' } }, 400, paidHdr);
       if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' });
+      // (since 3.250) a payment buys once here too, as at every other paid door: until 3.249 the same signed payment sent again before its
+      // transfer had landed bought again, for any other task (tools/attack-proof.mjs)
+      const once = creditBook(db, cfg), claim = await once.claim(pay); if (claim.used) return paymentRequired(t, { base, error: 'this payment was used before: a payment pays once', cors: CORS });
       const r = await takePayment({ cfg: payCfg, t, pay, q, ledger, work: () => product(q), callerHash: caller(), waitUntil: cfg.waitUntil, base, empty: (x) => !(x?.count > 0) });
+      if (r.refuse || r.nothing) await once.release(claim);
       if (r.refuse) return paymentRequired(t, { base, error: r.refuse, cors: CORS });
       if (r.nothing) return json({ error: { code: 'UNAVAILABLE', message: 'the sea knows no path for this task yet. Nothing was spent: the pearls are back.' }, ...r.answer }, 422, paidHdr);
       if (r.sale?.status === 'settled' || r.sale?.status === 'pending') cashIn(db, cfg, r, 'route', t.cents * 10_000);
@@ -4244,8 +4249,10 @@ async function handleOne(req, db, cfg = {}) {
       if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...sx, 'retry-after': '300' });
       // (since 3.83) a callback given with the topup is kept (called once, at the first payment of the key)
       if (a.callback_url != null) { const cbk = await store.setCallback(sv.h, a.callback_url); if (!cbk.ok) return json({ error: { code: 'INVALID_ARGUMENT', message: `${cbk.bad}. Nothing was charged.` } }, 422, sx); }
+      const once = creditBook(db, cfg), claim = await once.claim(pay); if (claim.used) return paymentRequired(t, { base, error: 'this payment was used before: a payment pays once', cors: CORS });   // (since 3.250)
       const before = await tillSums();
       const r = await takePayment({ cfg: payCfg, t, pay, q: `topup of session ${d.id}`, ledger, label: 'topup', work: (sale) => store.topup(sv.h, { sale: sale.id, status: sale.status }), callerHash: caller(), waitUntil: cfg.waitUntil, base, empty: (f) => !f?.ok });
+      if (r.refuse || r.nothing) await once.release(claim);
       if (r.refuse) return paymentRequired(t, { base, error: r.refuse, cors: CORS });
       if (r.nothing) return json({ error: { code: 'UNAVAILABLE', message: 'the key could not be filled up. Nothing was spent: the pearls are back.' } }, 422, sx);
       tallyDrop();

@@ -119,7 +119,8 @@ export function creditExact(pay, t, nowMs = Date.now()) {
   if (!Number.isSafeInteger(before) || before > most) return `the signed transfer of this payment must end within ${(Number(t.window) || 300) + 60} seconds (validBefore): a longer one is not taken`;
   return null;
 }
-const payKey = (pay) => { const a = pay?.payload?.payload?.authorization; return createHash('sha256').update(`${String(a?.from || '').toLowerCase()}|${String(a?.nonce || '').toLowerCase()}`).digest('hex'); };
+// (since 3.250) a payment without such a transfer inside (another kind of x402) is known by all of its bytes: until 3.249 all of them shared one name
+const payKey = (pay) => { const a = pay?.payload?.payload?.authorization; if (!a?.from || !a?.nonce) return createHash('sha256').update(JSON.stringify(pay?.payload ?? null)).digest('hex'); return createHash('sha256').update(`${String(a?.from || '').toLowerCase()}|${String(a?.nonce || '').toLowerCase()}`).digest('hex'); };
 // what the chain needs to be asked later about a payment (x402 v1 and v2 alike: paymentOf of node/pay.mjs reads both into
 // payload.payload.authorization): the signing wallet, the nonce and validBefore of its signed transfer. Never its signature
 const chainOf = (pay) => { const a = pay?.payload?.payload?.authorization, before = Number(a?.validBefore); return a && HEX40.test(String(a.from || '')) && HEX64.test(String(a.nonce || '')) && Number.isSafeInteger(before) ? { from: String(a.from), nonce: String(a.nonce).toLowerCase(), before } : null; };
