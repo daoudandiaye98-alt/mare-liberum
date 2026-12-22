@@ -56,6 +56,6 @@ await finish('capabilities-proof.mjs', [
   ['a new duty breaks nobody', 'node/capabilities.mjs', 'is now required`, true)', 'is now required`, false)'],
   ['an old look is a fresh one', 'node/capabilities.mjs', 'now - at <= STALE[s] * DAY', 'now - at <= 9e15'],
   ['a circle is followed', 'node/capabilities.mjs', "|| seen.includes(s.$ref)) return { type: 'object' }", ") return { type: 'object' }"],
-  ['a crawler starts a look', 'node/core.mjs', 'look: !ctx.readOnly && (ctx.own', 'look: (true || ctx.own'],
+  ['a crawler starts a look', 'node/core.mjs', 'look: !ctx.readOnly && ((ctx.own', 'look: true || ((ctx.own'],
   ['words to an AI are handed on unread', 'node/capabilities.mjs', 'return w.flagged ? [{', 'return false ? [{'],
 ]);
