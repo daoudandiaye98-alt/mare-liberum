@@ -1,7 +1,7 @@
 {
  "schema": "mare.omega.benchmark/1",
  "run_id": "wirtschaft-matching",
- "commit": "bb92f9d",
+ "commit": "5dd7c96",
  "environment": "local",
  "origin": "test",
  "dataset_version": "Web Data Commons product matching gold standard v2, all categories, sha256 9a650b0bde95c15b",

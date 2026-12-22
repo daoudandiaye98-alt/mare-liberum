@@ -1,0 +1,29 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wirtschaft-total-cost",
+ "commit": "5dd7c96",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "node tools/goods-proof.mjs (20,000 random prices and rates; one check over the door)",
+ "task_class": "deal-check",
+ "n_attempted": 20000,
+ "n_valid": 20000,
+ "n_answered": 20000,
+ "n_verified": 20000,
+ "baseline": {
+  "note": "before: only the price on the page was compared"
+ },
+ "variant": {
+  "sums": 20000,
+  "wrong_sums": 0
+ },
+ "confidence_interval": null,
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "how many real product pages state their shipping in schema.org data was not measured",
+  "import duty is not in the sum"
+ ],
+ "target": "a total cost that can be followed (held in the lab); coverage on real pages (not measured)",
+ "decision": "unproven"
+}

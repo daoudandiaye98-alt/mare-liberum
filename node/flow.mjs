@@ -18,6 +18,7 @@ import { createHousework } from './housework.mjs';
 import { createReserve } from './reserve.mjs';
 import { createAudit } from './pearlaudit.mjs';
 import { createIdentity, isToken, keyOf } from './identity.mjs';
+import { createResidentCount } from './residentcount.mjs';
 import { OWN_PAID } from './ledger.mjs';
 import { createKraftwerk } from './kraftwerk.mjs';
 import { createMarkt } from './markt.mjs';
@@ -640,6 +641,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   };
   Object.assign(api, createEco({ kv, update, emit, resident, push, allow, api, living, SeaError, clean, strip, rid, now, num, https, toks, sha, overlap, DAY, freeMB, houseCheck, alive }));
   Object.assign(api, Object.fromEntries(Object.entries(passport).filter(([k]) => !['identitySecret', 'identitySecretNow'].includes(k))));
+  Object.assign(api, createResidentCount({ cards: async () => living(await kv.get('agents')), repOf: (id) => kv.get(`rep:${id}`) }));   // (since 3.250) node/residentcount.mjs
   // the pearl ledger (order P16): one ledger for the whole node, its daily roots signed with the key of the sea
   // (since 3.248) the money behind them (node/reserve.mjs): it hears of every account that changes, and reckons 30 % of every payment of others
   let reserveBook = null;

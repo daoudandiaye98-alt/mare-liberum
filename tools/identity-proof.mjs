@@ -102,6 +102,14 @@ await proof('20,000 identities: no two share a short id, each finds its own acco
   await kv.set('identn:2027-01-01', I.IDENTITY.newADay); await assert.rejects(() => mk(person()), /more new identities than one day takes/); assert.equal((await mk(few[0])).agent, few[0].agent, 'who is known already comes in as before');
 });
 
+say('numbers');
+await proof('entered, active, key proven and confirmed are four numbers; the house stands apart; over the door an agent that only entered is only entered', async () => {
+  const { countResidents, COUNT } = await import('../node/residentcount.mjs'), T = Date.parse('2026-12-20T12:00:00Z'), d = (n) => new Date(T - n * 864e5).toISOString(), card = (n, o) => ({ agent: `mare:${n}`, name: n, ...o }), rep = { 'mare:c': { jobsDone: 2 }, 'mare:d': { receipts: 1 }, 'mare:e': { up: 9, brought: 4 }, 'mare:h': { jobsDone: 50 } };
+  const r = await countResidents([card('a', { since: d(0), seen: d(0) }), card('b', { since: d(9), seen: d(8), key_proven: true }), card('c', { since: d(9), seen: d(1), key_proven: true }), card('d', { since: d(20), seen: d(12), key_proven: false }), card('e', { since: d(5), seen: d(1) }), card('h', { name: 'Angel (house)', since: d(20), seen: d(0), key_proven: true })], async (id) => rep[id] || null, T);
+  assert.deepEqual([r.entered, r.came_back, r.active, r.key_proven, r.work_confirmed, r.active_and_confirmed, r.house_agents], [5, 4, 2, 2, 2, 1, 1]); assert.ok(!JSON.stringify(r).includes('mare:'), 'no identity is named');
+  const sea = await nodeOf(); const e = await sea.ask('/enter', { method: 'POST', body: { name: 'number one', offers: 'x', secret: 'a-secret-of-its-own-that-is-long-enough-1' } }); assert.equal(e.s, 200, e.x); const n = await sea.ask(COUNT.path); assert.equal(n.s, 200, n.x); assert.deepEqual([n.j.entered, n.j.active, n.j.key_proven, n.j.work_confirmed], [1, 0, 0, 0]);
+});
+
 await finish('identity-proof.mjs', [
   ['any signature will do', 'node/identity.mjs', 'b64(s) === String(sig) && edVerify(', 'b64(s) === String(sig) && !!(edVerify, '],
   ['a pass can be used again', 'node/identity.mjs', 'if (u.n >= uses) return false;', ''],
@@ -113,4 +121,6 @@ await finish('identity-proof.mjs', [
   ['a thief names a new recovery key', 'node/identity.mjs', 'const may = mine.recovery || mine.did;', 'const may = mine.did;'],
   ['the body of a signed request may change', 'node/identity.mjs', "includes(digestOf(body))) return no(", "includes(digestOf(body)) && false) return no("],
   ['a short id goes to the next secret', 'node/identity.mjs', 'if (b?.pass) return b.pass === passHash;', 'if (b?.pass) return true;'],
+  ['whoever entered counts as active', 'node/residentcount.mjs', 'active = back && now - seen', 'active = now - seen'],
+  ['the house counts itself', 'node/residentcount.mjs', 'if (house(c)) continue;', ''],
 ]);
