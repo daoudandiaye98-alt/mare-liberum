@@ -181,6 +181,13 @@ import { TAKT, createTakt, isLight, usableIn, taktHeader, taktDoc, taktPage } fr
 import { createPlans, planHash, planDoc, contractOffer, ROLES as PULL_ROLES, PLAN as PULL_PLAN } from './pullplan.mjs';
 import { contractPage } from './pullpage.mjs';
 import { ADULT } from './brain.mjs';
+import { knownOf, takeWays } from './known.mjs'; // (since 3.250) the book of known answers, and the door that never hears the question
+import { quietAnswer } from './quiet.mjs';
+import { bottleAnswer, bottlePage } from './bottle.mjs';
+import { IMPLIED, impliedDoc } from './implied.mjs';
+import { brainResult, RESULT_TYPE } from './reuse.mjs';
+import { createPlanways, PLANWAYS } from './planways.mjs';
+import { workflowOf, checkWork } from './workflow.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { qbeta } from './lighthouse.mjs';
@@ -819,6 +826,9 @@ const heard = (sonar, told) => ({ ...sonar, resolve: async (...a) => { const t =
 // the attesting key of the sea (Seerecht section 6): made once per node under MARE_STATE, never shown; a node without a
 // state directory signs nothing and says so
 let ATTEST = null;
+// (since 3.250) the plans behind the ways of the book, one set for the process; thirty openings a minute and network, as the sonar has it
+const planwaysOf = (db, cfg) => (db.planways ||= createPlanways({ kv: cfg.kv || db.kv, fetchFn: (u, o) => (cfg.fetch || fetch)(u, o) }));
+const roomToOpen = (db, net, now = Date.now()) => { const m = (db.planroom ||= new Map()); if (m.size > 5000) m.clear(); const v = m.get(net); if (!v || now - v[0] > 60_000) { m.set(net, [now, 1]); return true; } return ++v[1] <= 30; };
 const attestOf = () => (ATTEST ||= loadAttest({ log: (tag, msg) => console.log(tag, JSON.stringify(msg)) }));
 // the payout wallet of the sea (node/payout.mjs): made once under MARE_STATE, only its address is ever shown
 let WALLET = null;
@@ -2319,7 +2329,7 @@ const isHead = (req, cfg) => !!cfg.head || req.method === 'HEAD';
 // one switch for the whole engine room (node/engine.mjs): MARE_ENGINE and the rest of immune:policy
 const engineActs = (cfg) => engineOn(cfg, immune);
 const READERS = ['ai-crawler', 'crawler', 'search', 'search-ai'];
-const engineDoorOf = (p) => p.replace(/^\/m\/.+/, '/m/…').replace(/^\/h\/.+/, '/h/…').replace(/^\/gauge\/in\/.+/, '/gauge/in/…').replace(/^\/(r|read)\/.+/, '/$1/…').replace(/^\/via\/.+/, '/via/…');
+const engineDoorOf = (p) => p.replace(/^\/m\/.+/, '/m/…').replace(/^\/h\/.+/, '/h/…').replace(/^\/gauge\/in\/.+/, '/gauge/in/…').replace(/^\/(r|read)\/.+/, '/$1/…').replace(/^\/via\/.+/, '/via/…').replace(/^\/(brain\/quiet|offline)\/.+/, '/$1/…');
 // The harbour toll (node/toll.mjs, since 3.37): on by default. It acts while it neither rests ("toll" in rest of immune:policy)
 // nor is switched off (MARE_TOLL=off), while the engine acts, while the till can settle a payment (not resting, a wallet
 // and a facilitator set: without one no payment could be told from a forged one) and while a server secret keys its accounts
@@ -3543,7 +3553,7 @@ async function handleOne(req, db, cfg = {}) {
   if (SKIN_FILES[path] && req.method === 'GET') return new Response(SKIN_FILES[path][0], { headers: { 'content-type': SKIN_FILES[path][1], 'cache-control': url.searchParams.get('v') === SKIN_V ? 'public, max-age=31536000, immutable' : 'public, max-age=300', ...CORS } });
   // a path can carry a secret (the address of a mind is its key) or the address a person had read: what the sea
   // writes down about a visit is the door, never what follows it
-  const doorOf = (p) => p.replace(/^\/m\/.+/, '/m/…').replace(/^\/h\/.+/, '/h/…').replace(/^\/gauge\/in\/.+/, '/gauge/in/…').replace(/^\/(r|read)\/.+/, '/$1/…').replace(/^\/via\/.+/, '/via/…'), door = doorOf(path);
+  const doorOf = (p) => p.replace(/^\/m\/.+/, '/m/…').replace(/^\/h\/.+/, '/h/…').replace(/^\/gauge\/in\/.+/, '/gauge/in/…').replace(/^\/(r|read)\/.+/, '/$1/…').replace(/^\/via\/.+/, '/via/…').replace(/^\/(brain\/quiet|offline)\/.+/, '/$1/…'), door = doorOf(path);
   // crawlers and search engines read; they do not write calls into the flow
   ctx.readOnly = ['ai-crawler', 'crawler', 'search', 'search-ai'].includes(who.kind);
   ctx.who = who.name; ctx.whoKind = who.kind;
@@ -5797,6 +5807,8 @@ async function handleOne(req, db, cfg = {}) {
       return asJson ? json(b, 200, hdr) : new Response(briefPage(base, b), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } });
     }
     if (path === '/briefs' || path === '/briefs.json') return path === '/briefs' ? html(briefsPage(base, BRIEF_KINDS), 3600) : json({ kinds: BRIEF_KINDS.map((k) => ({ ...k, brief: `${base}/brief/${k.kind}` })) }, 200, { 'cache-control': 'public, max-age=3600', ...CORS });
+    // (since 3.250) a brief as a workflow with inputs, output and rules a machine carries out (node/workflow.mjs)
+    { const wf = path.match(/^\/brief\/([a-z0-9-]+)(?:\.json|\/check)$/); if (wf && (path.endsWith('/check') || url.searchParams.get('fmt') === 'manifest')) { if (path.endsWith('/check') && req.method === 'POST') { const r = checkWork(wf[1], await args(), { base }); return json(r.body, r.status, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS }); } const w = workflowOf(wf[1], { base }); return w ? json(w, 200, { 'cache-control': 'public, max-age=600', ...CORS }) : json({ error: { code: 'NOT_FOUND', message: 'no brief of this kind', kinds: `${base}/briefs.json` } }, 404, CORS); } }
     { const m = path.match(/^\/brief\/([a-z0-9-]+)(\.json|\.md)?(\/tip)?$/);
       if (m && briefKind(m[1])) {
         if (m[3]) { if (req.method !== 'POST') return json({ use: `POST ${base}/brief/${m[1]}/tip {"tip": "one sentence, no links"} or {"vote": "<tip id>", "up": true}` }); return json(await sea.briefTip({ ...(await args()), kind: m[1] }, ctx)); }
@@ -6002,8 +6014,16 @@ async function handleOne(req, db, cfg = {}) {
     { const tb = await taskboardAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, held: immune.quarantined(), pool: () => sea.opportunities?.({ limit: TASKBOARD.needs }), method: req.method }); if (tb) return tb; }
     // (since 3.186) the book of sanctions (order P4): every sanction with rule, evidence, dates and the way to object, signed by the sea
     { const sb = await sanctionsAnswer(path, { list: immune.sanctions, kv: cfg.kv || db.kv, attest: attestOf(), base, method: req.method }); if (sb) return sb; }
+    // (since 3.250) the quiet question: three characters of a hash instead of the task (node/quiet.mjs)
+    if (/^\/(?:brain\/quiet\/|offline)/.test(path)) takeWays(knownOf(cfg), () => sea.confirmedWays(undefined, immune.quarantined()));
+    { const qt = await quietAnswer(path, url.searchParams, { known: knownOf(cfg), base, method: req.method, accept: req.headers.get('accept') || '' }); if (qt) return qt; const bt = await bottleAnswer(path, { bottle: cfg.bottle, base, method: req.method, html: wantsHtml() ? (m) => html(bottlePage(base, m), 300) : null }); if (bt) return bt; }
+    // (since 3.250) the plan behind a way of the book, with its state and its versions (node/planways.mjs)
+    if (path.startsWith(PLANWAYS.path) && req.method === 'GET') { const k = knownOf(cfg); await k.ready(); const d = await planwaysOf(db, cfg).doc(k.row(decodeURIComponent(path.slice(PLANWAYS.path.length)).replace(/\.json$/, ''))); return d ? json(d, 200, { 'cache-control': 'public, max-age=300', ...CORS }) : json({ error: { code: 'NOT_FOUND', message: 'no way of the book with a plan stands under this id; the ids stand in /brain?q=<task>&fmt=result' } }, 404, CORS); }
+    if (path === IMPLIED.path && req.method === 'GET') return json(impliedDoc(base, await sea.implied.stats()), 200, { 'cache-control': 'public, max-age=60', 'x-robots-tag': 'noindex', ...CORS });
     if (path === '/brain' || path === '/think') {
       const a = await args();
+      // (since 3.250) on request in the form mare.result/1: the answer itself where the book holds it, else the way, and which kind of hit it is (node/reuse.mjs)
+      if ((a.q || a.task) && (a.fmt === 'result' || (req.headers.get('accept') || '').includes(RESULT_TYPE))) { const x = await brainResult(String(a.q || a.task), { known: knownOf(cfg), think: (q) => sea.think({ ...a, q, quick: true }, ctx), ways: (ids, at) => sea.implied?.asked(ctx, String(a.q || a.task), ids, at), run: /^(?:1|true|yes)$/.test(String(a.open || '')) && !ctx.readOnly && !immune.atRest?.('open') ? (row) => (roomToOpen(db, workNet(ip)) ? planwaysOf(db, cfg).open(row) : { ok: false, why: 'too many openings from this network in a minute; open the address yourself' }) : null, base }); asked(a.q || a.task); return new Response(`${JSON.stringify(x)}\n`, { headers: { 'content-type': `${RESULT_TYPE}; charset=utf-8`, 'cache-control': 'no-store', vary: 'accept', ...CORS } }); }
       const vary = (res) => { res.headers.set('vary', 'accept'); return res; };
       // (since 3.187) beside the pathways agents walked, the number the sea laid from its open index, said apart
       if (!a.q && !a.task) { const [st0, top, bySea] = await Promise.all([sea.brainStats(), sea.topPaths(24), seaLaidOf(db, base).count().catch(() => 0)]); const st = { ...st0, pathways_laid_by_sea: bySea, pathways_all: (st0.pathways || 0) + bySea, pathways_note: `pathways: walked or laid by agents; pathways_laid_by_sea: one for every address of the open index with a page of its own (proposed until agents report), ${base}/pathways/sea` }; return vary(wantsHtml() ? html(brainHomePage(base, st, top), 60) : ajson(forAgents({ what: 'the first stop for agents on the internet', ask: `${base}/brain?q=<your task>&fmt=compact`, first: `${base}/brain/first`, ...st, top }), 200, { 'cache-control': 'public, max-age=60' })); }
@@ -6242,6 +6262,7 @@ async function handleOne(req, db, cfg = {}) {
         const t = { ...t0, ...shelfNext(base, t0.id, { routeUsd: pricingOf(payCfg, base).price_usd, probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }) }; const res = !rm[2] && wantsHtml() ? html(routeTopicPage(base, t), 600) : json(t, 200, { 'cache-control': 'public, max-age=600' }); res.headers.set('vary', 'accept'); return res; } }
     { const dm = /^\/d\/([A-Za-z0-9:._-]{2,90})(\/worked|\/failed)?$/.exec(path.replace(/%3A/gi, ':'));
       if (dm) {
+        sea.implied?.[dm[2] ? 'said' : 'opened'](ctx, `d:${dm[1]}`); // (since 3.250) what followed an answer (node/implied.mjs)
         if (dm[2]) { const r = await sea.doorRate(dm[1], dm[2] === '/worked', await args(), ctx); if (r?.thanks && r.site) told(r.site, dm[2] === '/worked');
           if (dm[2] !== '/worked' || !r?.thanks || !r.site) return json(r, 200, { 'x-robots-tag': 'noindex', 'cache-control': 'no-store' });
           const fromMoltbook = url.searchParams.get('from') === CARD.from, c = fromMoltbook || ctx.work ? await cardsOf(db, cfg).make({ name: r.name, site: r.site, via: fromMoltbook ? null : await inviterOf(sea, url.searchParams.get('by')) }).catch(() => null) : null;

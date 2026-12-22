@@ -863,6 +863,8 @@ function promptOf(b) {
 // a draft read against the bar: placeholders, filler, missing parts, length, unsourced numbers, language
 const FILLER = /\b(as an ai( language model)?|i hope this (email|message) finds you well|in today'?s fast[- ]paced world|delve into|it'?s important to note that|in conclusion,? it is clear|game[- ]changer|unlock (the|your) (full )?potential|seamless(ly)?|cutting[- ]edge|ich hoffe,? es geht ihnen gut|in der heutigen schnelllebigen welt|es ist wichtig zu beachten)\b/gi;
 const PLACEHOLDER = /\[(insert|your|name|firma|company|date|datum|todo|xx+|tbd|placeholder|link|url|platzhalter)[^\]]{0,40}\]|\{\{[^}]{1,40}\}\}|\bTODO\b|\bTBD\b|lorem ipsum|\bXXX\b|<(your|insert)[^>]{0,30}>/gi;
+// (since 3.250) one ß in the name of a street made an English mail German: the small words of the two languages are counted against each other
+const deWins = (t) => (t.match(/(?<![\p{L}])(?:der|die|das|und|ich|für|mit|ein|eine|einen|nicht|wie|was|als|bei|auf|zum|zur|vom|im|ist|sind|oder|auch|noch|nach|wir|uns|dem|den|des|von|zu|sie|ihr|ihre|es|sich)(?![\p{L}])/giu) || []).length > (t.match(/(?<![\p{L}])(?:the|and|of|to|you|your|is|are|for|with|that|a|an|in|on|it|we|i|this|by|from|have|has|not|be|or|as|at)(?![\p{L}])/giu) || []).length;
 export function reviewDraft(task, draft, opts = {}) {
   const b = briefFor(task, opts), d = String(draft || '');
   const issues = [], passed = [];
@@ -896,7 +898,7 @@ export function reviewDraft(task, draft, opts = {}) {
   if (/\d\s*[+\-×x*\/÷%]\s*\d/.test(d) || wrong.length) add(!wrong.length, 'arithmetic checks out', wrong.slice(0, 4).join('; '), 'Recompute these numbers in code.');
   const hidden = d.match(/[​-‏‪-‮⁠-⁤﻿]/g) || [];
   add(!hidden.length, 'no hidden characters', hidden.length ? `${hidden.length} invisible or direction-changing characters` : '', 'Remove invisible characters; they can hide text.');
-  if (b.lang && words > 30) { const dl = langInfo(d).lang, got = dl === 'en' && isDe(d) ? 'de' : dl, same = got === b.lang; const name = LANG_NAMES[b.lang] || b.lang; add(same, 'in the language of the request', same ? '' : `the request is in ${name}, the draft is in ${LANG_NAMES[got] || got}`, `Write it in ${name}.`); }
+  if (b.lang && words > 30) { const dl = langInfo(d).lang, got = dl === 'en' && isDe(d) && deWins(d) ? 'de' : dl, same = got === b.lang; const name = LANG_NAMES[b.lang] || b.lang; add(same, 'in the language of the request', same ? '' : `the request is in ${name}, the draft is in ${LANG_NAMES[got] || got}`, `Write it in ${name}.`); }
   const score = Math.round((passed.length / Math.max(1, passed.length + issues.length)) * 100);
   return { kind: b.kind, title: b.title, words, score, issues, passed, bar: b.bar, verify: b.verify, note: 'These checks are mechanical; read the bar and judge the substance yourself.' };
 }
