@@ -81,6 +81,7 @@
     "proof:clients": "node tools/clients-proof.mjs",
     "proof:firsttry": "node tools/firsttry-proof.mjs",
     "proof:waketime": "node tools/waketime-proof.mjs",
+    "proof:elsewhere": "node tools/elsewhere-proof.mjs",
     "proof:toolneeds": "node tools/toolneeds-proof.mjs",
     "proof:capsulework": "node tools/capsulework-proof.mjs",
     "proof:onlyonce": "node tools/onlyonce-proof.mjs",
