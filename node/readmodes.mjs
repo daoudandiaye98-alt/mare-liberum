@@ -14,7 +14,9 @@ import { passagesOf, rank, terms, anchorOf } from './pack.mjs';
 import { tokensOf } from './proof.mjs';
 
 export const MODES = Object.freeze(['full', 'structured', 'focused', 'evidence_only']);
-export const FOCUS = Object.freeze({ tokens: 900, least: 1200, evidence: 8, guards: 12 });
+// (since 3.251) 2,000 at most and a passage from three tenths of the best on: on 550 questions of strangers (tools/focus-wide.mjs) the answer stayed in 95 of 100
+// instead of 93, and the usual cut grew from 11 to 13 of 100 tokens
+export const FOCUS = Object.freeze({ tokens: 2000, floor: 0.3, least: 1200, evidence: 8, guards: 12 });
 const tokens = (s) => tokensOf('markdown', String(s || '').length) ?? Math.ceil(String(s || '').length / 4);
 // words that limit, deny or make a condition, in English, German, French and Spanish
 export const GUARD = /(?<![\p{L}])(?:not|no|never|none|neither|nor|cannot|can't|don't|doesn't|isn't|aren't|won't|must|mustn't|unless|except|excluding|excludes?|excluded|only|if and only|until|without|however|but|warning|caution|important|deprecated|removed|unsupported|limit(?:ed|s)?|at most|at least|maximum|minimum|up to|subject to|provided that|contraindicated|nicht|kein(?:e[mnrs]?)?|nie|niemals|weder|noch|außer|ausgenommen|ausschließlich|nur|sofern|solange|ohne|jedoch|aber|achtung|warnung|höchstens|mindestens|maximal|minimal|bis zu|muss|darf|dürfen|verboten|ne|pas|jamais|sauf|excepté|seulement|sans|aucune?|doit|nunca|salvo|excepto|solo|sólo|sin|ningun[oa]?|debe)(?![\p{L}])/iu;
@@ -44,7 +46,7 @@ export function ranked1(list, q, asked) {
 export function focus(md, q, { title = '', budget = FOCUS.tokens } = {}) {
   const whole = String(md || ''), all = tokens(whole), asked = words(q), back = (why) => ({ mode: 'full', markdown: whole, tokens: all, of: all, why }); if (!asked.size) return back('no question to cut the page by'); if (all <= FOCUS.least) return back('the page is short enough to be read whole');
   const list = passagesOf(whole, { title }), ranked = ranked1(list, q, asked), top = ranked[0]?.score || 0, best = ranked[0] ? words(`${ranked[0].text} ${ranked[0].heading.join(' ')}`) : new Set(), near1 = new Set(terms(askedBy(q).wide)), held = [...asked].filter((w) => best.has(w) || [...near1].some((x) => best.has(x) && ALSO.some((l) => l.has(x) && l.has(w)))).length; if (!top || held * 2 < Math.min(asked.size, 4)) return back('no passage holds the words of the question');
-  const took = new Map(); let used = 0; for (const p of ranked) { if (p.score < top * 0.35) break; if (used && used + p.tokens > budget) continue; took.set(p.order, { ...p, why: 'answers' }); used += p.tokens; if (used >= budget) break; }
+  const took = new Map(); let used = 0; for (const p of ranked) { if (p.score < top * FOCUS.floor) break; if (used && used + p.tokens > budget) continue; took.set(p.order, { ...p, why: 'answers' }); used += p.tokens; if (used >= budget) break; }
   // what stands in the same section and limits or denies comes along, whole sentences of it; and the first lines of a table that was cut in two
   const near = list.filter((p) => !took.has(p.order)), mine = [...took.values()], opens = new Map(); let guards = 0, extra = 0; { const s0 = new Set(); for (const p of list) { const k = sectionOf(p); if (!s0.has(k)) { s0.add(k); opens.set(p.order, 1); } } }
   for (const p of near) { if (guards >= FOCUS.guards) break; const same = mine.find((m) => sectionOf(m) === sectionOf(p)), beside = mine.some((m) => Math.abs(m.order - p.order) === 1);
