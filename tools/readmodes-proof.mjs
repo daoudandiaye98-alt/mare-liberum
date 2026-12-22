@@ -63,6 +63,12 @@ await proof('/read hands over the part asked for: focused as text or as data, st
 });
 await proof('read_page with a question cuts, without one it gives the page', async () => { const call = async (args) => (await W.ask('/mcp/search', { method: 'POST', body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'read_page', arguments: args } } })).j.result.content[0].text; const c = await call({ url: at, question: 'usual dose for adults' }), w = await call({ url: at }); assert.match(c, /^\(Cut to the question: /); assert.match(c, /must not exceed 4 g/); assert.ok(c.length * 2 < w.length); assert.ok(!/^\(Cut/.test(w)); });
 
+await proof('(3.251) what the reader\'s page says it counted is what the report holds, and that share of the questions chose nothing', async () => {
+  const { COUNTED } = await import('../node/readmodes.mjs'), { readFileSync } = await import('node:fs'), R = JSON.parse(readFileSync(new URL('../artifacts/omega/focus-wide-rest/report.json', import.meta.url), 'utf8')), r1 = (x) => Math.round(x * 1000) / 10;
+  assert.equal(R.asked, COUNTED.questions); assert.equal(R.pages, COUNTED.pages); assert.equal(r1(R.answer_in_its_paragraph.share), COUNTED.kept); assert.equal(r1(1 - R.tokens_left.median), COUNTED.fewer); assert.equal(r1(R.sentences_hold_it.share), COUNTED.sentences); assert.equal(R.budget, FOCUS.tokens, 'counted with the numbers in use'); assert.match(R.used_for_building, /^no:/);
+  const x = (await W.ask('/reader', { accept: 'text/html' })).x; assert.match(x, /10,020 questions/); assert.match(x, /96\.3 of 100 cuts/); assert.match(x, /87\.2 % fewer tokens/);
+});
+
 await finish('readmodes-proof.mjs', [
   ['raised signs are written flat', 'node/lean.mjs', "[...x].every((c) => RAISED[c]) ? [...x].map((c) => RAISED[c]).join('')", '[...x].every((c) => RAISED[c]) ? x'],
   ['a struck price counts', 'node/lean.mjs', 'if (x) out += ` ~~${x}~~ `; continue; }', 'if (x) out += ` ${x} `; continue; }'],

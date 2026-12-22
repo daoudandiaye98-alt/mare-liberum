@@ -14,6 +14,8 @@ import { passagesOf, rank, terms, anchorOf } from './pack.mjs';
 import { tokensOf } from './proof.mjs';
 
 export const MODES = Object.freeze(['full', 'structured', 'focused', 'evidence_only']);
+// what was counted with questions strangers wrote (tools/focus-wide.mjs, artifacts/omega/focus-wide-rest); tools/readmodes-proof.mjs holds these figures against the report
+export const COUNTED = Object.freeze({ questions: 10_020, pages: 48, kept: 96.3, fewer: 87.2, sentences: 93.9, set: 'SQuAD 1.1', source: 'https://rajpurkar.github.io/SQuAD-explorer/' });
 // (since 3.251) 2,000 at most and a passage from three tenths of the best on: on 550 questions of strangers (tools/focus-wide.mjs) the answer stayed in 95 of 100
 // instead of 93, and the usual cut grew from 11 to 13 of 100 tokens
 export const FOCUS = Object.freeze({ tokens: 2000, floor: 0.3, least: 1200, evidence: 8, guards: 12 });

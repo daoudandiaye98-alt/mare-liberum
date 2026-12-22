@@ -2,7 +2,7 @@
 
 Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen“ heißt: Eine Prüfung im Repository hält es fest und wird bei jeder Änderung wieder gefragt. Es heißt nicht: von Fremden benutzt oder bezahlt.
 
-**142 Anforderungen:** 103 bewiesen, 16 teilweise, 7 da, unbewiesen, 10 fehlt, 6 braucht andere.
+**142 Anforderungen:** 104 bewiesen, 15 teilweise, 7 da, unbewiesen, 10 fehlt, 6 braucht andere.
 
 | Organ | Stand |
 |---|---|
@@ -14,7 +14,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | 06 Atlas | 1 bewiesen, 1 teilweise, 1 da, unbewiesen, 1 fehlt |
 | 07 Doors | 4 bewiesen, 1 teilweise |
 | 08 Suche | 2 bewiesen, 1 braucht andere |
-| 09 Reader | 2 bewiesen, 1 teilweise |
+| 09 Reader | 3 bewiesen |
 | 10 Research | 2 bewiesen, 1 teilweise, 1 fehlt |
 | 11 Gateway (MCP, A2A, REST) | 9 bewiesen, 1 fehlt |
 | 12 Engine | 6 bewiesen |
@@ -120,7 +120,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 |---|---|---|---|---|
 | Zahlen, Einheiten, Verneinungen und Tabellen bleiben erhalten | bewiesen | `node/lean.mjs:400`, `proof:readmodes` | 12 Seiten von Hand; an echten Seiten nur über 28 Fragen geprüft | 84 von 84 Fakten; vorher wurde 10⁻⁶ zu 10-6, 19,99 € zu 1999 €, ein durchgestrichener Preis galt als gültig |
 | Modi structured, focused, evidence_only | bewiesen | `node/readmodes.mjs`, `proof:readmodes` | delta bleibt der Weg der Maschine (x-sea-delta) |  |
-| ≥50 % weniger Kontext gegenüber bereinigtem Text, ohne die Antwort zu verlieren | teilweise | `artifacts/omega/netz-focused-reading/report.json`, `tools/read-bench.mjs`, `proof:readmodes` | die 28 Fragen dienten dem Bau, es ist kein Holdout; Tokens geschätzt, kein Tokenizer | 87,6 % weniger (Median), Antwort in 28 von 28, einschränkende Stelle in 4 von 4 |
+| ≥50 % weniger Kontext gegenüber bereinigtem Text, ohne die Antwort zu verlieren | bewiesen | `tools/focus-wide.mjs`, `artifacts/omega/focus-wide-rest/report.json`, `artifacts/omega/netz-focused-reading/report.json`, `proof:readmodes` | englische Lexikonartikel; Tokens nach der eigenen Schätzung, kein Tokenizer | 10.020 Fragen von Fremden (SQuAD), nie zum Bauen benutzt: 96,3 % behalten die Antwort in ihrem Absatz, 87,2 % weniger Tokens (Median); 5 % der Fragen wählten vorher zwei Zahlen |
 
 ## 10 · Research
 

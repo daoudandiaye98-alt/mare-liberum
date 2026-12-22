@@ -317,14 +317,15 @@
   "id": "OMEGA-09",
   "organ": "Reader",
   "requirement": "≥50 % weniger Kontext gegenüber bereinigtem Text, ohne die Antwort zu verlieren",
-  "state": "partial",
+  "state": "already_proven",
   "evidence": [
+   "tools/focus-wide.mjs",
+   "artifacts/omega/focus-wide-rest/report.json",
    "artifacts/omega/netz-focused-reading/report.json",
-   "tools/read-bench.mjs",
    "proof:readmodes"
   ],
-  "gap": "die 28 Fragen dienten dem Bau, es ist kein Holdout; Tokens geschätzt, kein Tokenizer",
-  "measured": "87,6 % weniger (Median), Antwort in 28 von 28, einschränkende Stelle in 4 von 4"
+  "gap": "englische Lexikonartikel; Tokens nach der eigenen Schätzung, kein Tokenizer",
+  "measured": "10.020 Fragen von Fremden (SQuAD), nie zum Bauen benutzt: 96,3 % behalten die Antwort in ihrem Absatz, 87,2 % weniger Tokens (Median); 5 % der Fragen wählten vorher zwei Zahlen"
  },
  {
   "id": "OMEGA-10",

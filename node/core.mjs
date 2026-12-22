@@ -3341,7 +3341,8 @@ async function withNextCall(res, req, url, db, cfg, via) {
   // wrong, a purchase would change nothing, and the skill says that nothing here costs. The answer keeps its own way out
   if (res.status >= 400 && res.status !== 402 && res.status !== 429 && FREE_WAY.test(path)) { f.next = null; f.next_cheapest = null; f.silent = true; }
   // (since 3.251) a call that did not fit is answered with the one that does, and a fault of the sea sells nothing: a purchase would mend neither
-  if ([400, 405, 415, 422].includes(res.status)) { f.next = rightCall(ownCaps(base), { path, method: req.method }); f.next_cheapest = null; if (f.next) f.silent = false; } else if (res.status >= 500) { f.next = null; f.next_cheapest = null; }
+  // (at the counter itself the right call is a purchase: who asked for a thing it does not sell is told what it sells)
+  if (path === '/api/buy') { /* as before */ } else if ([400, 405, 415, 422].includes(res.status)) { f.next = rightCall(ownCaps(base), { path, method: req.method }); f.next_cheapest = null; if (f.next) f.silent = false; } else if (res.status >= 500) { f.next = null; f.next_cheapest = null; }
   // a page that could not be read: what the sea would do instead (the glove, node/orderh.mjs), and no purchase, because none would open it
   if (res.status >= 400 && h.has('x-mare-glove-next')) { f.next = { method: 'GET', url: h.get('x-mare-glove-next'), expect_status: 200, gives: h.get('x-mare-glove-would') || 'another way' }; f.next_cheapest = null; f.silent = false; }
   // (since 3.125) an answer that names its own next call (a need posted by the brain: the purchase that solves it) keeps it
