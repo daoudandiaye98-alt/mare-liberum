@@ -706,7 +706,7 @@ const GATEWAYS = new WeakMap();
 // found, text, name, read_at, say } or null where no place holds it. The look counts as no question of its own
 async function answerNow(db, cfg, base, q, ms = BESIDE.waitMs) {
   if (immune.atRest('sonar')) return null; const look = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar, x = await inTime((async () => { const r = await sonar.resolve({ goal: String(q).slice(0, 400) }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })(), ms);
-  if (!x?.got || !/^(?:answered|verified)$/.test(x.got.stage)) return null; const { answer, source, stage, name, read_at, text, say } = besideOf({ task: '', ticket: x.ticket, got: x.got, base }); return { found: answer, source, stage, name, read_at, text, say };
+  if (!x?.got || !/^(?:answered|verified)$/.test(x.got.stage)) return null; const { answer, value, unit, as_of, again, source, stage, name, read_at, text, say } = besideOf({ task: '', ticket: x.ticket, got: x.got, base }); return Object.fromEntries(Object.entries({ found: answer, value, unit, as_of, again, source, stage, name, read_at, text, say }).filter(([, v]) => v !== undefined));
 }
 function gatewayOf(db, cfg, base) {
   const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()), key = kv;

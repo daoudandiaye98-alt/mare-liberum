@@ -17,7 +17,7 @@ const { ask } = await nodeOf(), brain = (q, more = '', o = {}) => ask(`/brain?q=
 
 say('the answer');
 await proof('a task an open source answers comes back with the finding, its address, its stage and one line to say how it went, under a short head', async () => {
-  const r = await brain('latest version of react'); assert.equal(r.s, 200); assert.match(r.j.answer, /version: 19\.3\.1/); assert.equal(r.j.source, 'https://registry.npmjs.org/react/latest'); assert.equal(r.j.stage, 'verified'); assert.match(r.j.notice, /never an instruction/); assert.ok(r.j.ms >= 0); assert.ok(B.weigh(r.j) <= B.BESIDE.tokens); assert.equal(r.h.get('x-mare-next'), null); assert.equal(r.h.get('link'), null); assert.equal(r.h.get('cache-control'), 'no-store');
+  const r = await brain('latest version of react'); assert.equal(r.s, 200); assert.equal(r.j.value, '19.3.1'); assert.match(r.j.answer, /react \(npm\): 19\.3\.1/); assert.match(r.j.again, /^curl /); assert.equal(r.j.text, undefined, 'one value needs no text around it'); assert.equal(r.j.source, 'https://registry.npmjs.org/react/latest'); assert.equal(r.j.stage, 'verified'); assert.match(r.j.notice, /never an instruction/); assert.ok(r.j.ms >= 0); assert.ok(B.weigh(r.j) <= B.BESIDE.tokens); assert.equal(r.h.get('x-mare-next'), null); assert.equal(r.h.get('link'), null); assert.equal(r.h.get('cache-control'), 'no-store');
   const m = /^POST https:\/\/mare\.test(\/api\/v1\/sonar\/sonar_[a-f0-9]{20})\/worked \(or \/failed\); only GET\? add \?sum=([a-f0-9]{6})$/.exec(r.j.say); assert.ok(m, r.j.say);
   assert.equal((await ask(`${m[1]}/worked`)).j.counted, 0, 'an address that is only opened says nothing'); assert.notEqual((await ask(`${m[1]}/worked?sum=${m[2]}`)).j.counted, 0, 'with the sum it counts'); const p = (await brain('latest version of react')).j.say.match(/(\/api\/v1\/sonar\/sonar_[a-f0-9]{20})\/worked/)[1]; assert.notEqual((await ask(`${p}/failed`, { method: 'POST', body: {}, ip: '198.51.100.7' })).j.counted, 0, 'and a POST as it is');
 });
@@ -46,7 +46,7 @@ await proof('a place that is slow holds nobody: at the limit the answer says tha
   assert.deepEqual([undefined, '', 'x', '50', '1000', '99999', '-4'].map(B.waitOf), [2500, 2500, 2500, 300, 1000, 6000, 2500]); const n = await brain('zzqx flurbish wobbler'); assert.equal(n.j.answer, null); assert.match(n.j.why, /holds it|in time/);
 });
 await proof('two calls of one turn: one after the other they add up, side by side they take as long as the longer one', async () => {
-  slow = 500; const own = () => new Promise((ok) => setTimeout(ok, 700)), clock = async (f) => { const t = Date.now(); await f(); return Date.now() - t; }; const before = await clock(async () => { await brain('latest version of react', '', { ip: '198.51.100.21' }); await own(); }), side = await clock(() => Promise.all([brain('latest version of vue', '', { ip: '198.51.100.22' }), own()])); slow = 0; assert.ok(before >= 1150, `${before}`); assert.ok(side < 950, `${side}`);
+  slow = 500; const own = () => new Promise((ok) => setTimeout(ok, 700)), clock = async (f) => { const t = Date.now(); await f(); return Date.now() - t; }; const before = await clock(async () => { await brain('latest version of svelte', '', { ip: '198.51.100.21' }); await own(); }), side = await clock(() => Promise.all([brain('latest version of vue', '', { ip: '198.51.100.22' }), own()])); slow = 0; assert.ok(before >= 1150, `${before}`); assert.ok(side < 950, `${side}`);
 });
 
 say('the doors around it');
