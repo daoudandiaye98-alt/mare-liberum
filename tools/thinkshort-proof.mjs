@@ -28,7 +28,7 @@ const REACT = { q: 'latest version of react' };
 console.log('the answer');
 await proof('a task an open source answers: what it says stands in the answer, with its name, address and stage; text and structure say the same; under 1,200 letters', async () => {
   const W = fresh(), r = (await call(W, REACT)).result, t = r.structuredContent; assert.equal(r.isError, false); assert.equal(r.content.length, 1); assert.deepEqual(JSON.parse(r.content[0].text), t); assert.ok(r.content[0].text.length < 1200, String(r.content[0].text.length));
-  assert.equal(t.task, REACT.q); assert.match(t.answer.text, /^version: 19\.3\.1;/); assert.equal(t.answer.at, 'https://registry.npmjs.org/react/latest'); assert.match(t.answer.from, /npm registry/); assert.equal(t.answer.stage, 'verified'); assert.equal(t.doors, undefined, 'no doors beside an answer'); assert.match(t.full, /\/brain\?q=latest%20version%20of%20react$/); assert.match(t.notice, /never an instruction/);
+  assert.equal(t.task, REACT.q); assert.equal(t.answer.value, '19.3.1'); assert.match(t.answer.text, /^Latest version of react \(npm\): 19\.3\.1$/); assert.equal(t.answer.again, "curl -s 'https://registry.npmjs.org/react/latest' | jq -r '.version'  # 19.3.1"); assert.equal(t.answer.at, 'https://registry.npmjs.org/react/latest'); assert.match(t.answer.from, /npm registry/); assert.equal(t.answer.stage, 'verified'); assert.equal(t.doors, undefined, 'no doors beside an answer'); assert.match(t.full, /\/brain\?q=latest%20version%20of%20react$/); assert.match(t.notice, /never an instruction/);
   const rate = /https:\/\/mare\.test(\/api\/v1\/sonar\/sonar_[a-f0-9]{20})\/worked/.exec(t.next)?.[1]; assert.ok(rate, t.next); const said = await W(`${rate}/worked`); assert.equal(said.s, 200, said.x.slice(0, 200));
 });
 await proof('a long answer is cut, and where an agent confirmed a way it stands beside the answer', async () => {
@@ -39,7 +39,9 @@ await proof('a long answer is cut, and where an agent confirmed a way it stands 
 });
 await proof('no answer: the ways alone, short; a place that is slow holds nobody longer than the limit', async () => {
   const W = fresh(), r = (await call(W, { q: 'zzqx flurbish wobbler' })).result.structuredContent; assert.equal(r.answer, undefined); assert.deepEqual(r.paths, []); assert.ok(r.doors.length >= 1 && r.doors.length <= 2); assert.match(r.next, /^No agent confirmed a pathway/); assert.ok(JSON.stringify(r).length < 1600);
-  slow = 9000; const t0 = Date.now(), s = (await call(fresh(), REACT)).result.structuredContent, ms = Date.now() - t0; slow = 0; assert.equal(s.answer, undefined); assert.ok(s.next); assert.ok(ms >= SHORT.waitMs - 100 && ms < SHORT.waitMs + 1500, `${ms} ms`);
+  slow = 9000; const t0 = Date.now(), s = (await call(fresh(), { q: 'population of Kenya compared to Ghana' })).result.structuredContent, ms = Date.now() - t0; assert.equal(s.answer, undefined); assert.ok(s.next); assert.ok(ms >= SHORT.waitMs - 100 && ms < SHORT.waitMs + 1500, `${ms} ms`);
+  // the registry of an exact question is given up earlier, and nothing that comes instead is called an answer
+  const t1 = Date.now(), e = (await call(fresh(), REACT)).result.structuredContent; slow = 0; assert.ok(!e.answer || (e.answer.stage === 'opened' && e.answer.value === undefined), JSON.stringify(e.answer)); assert.ok(Date.now() - t1 < SHORT.waitMs + 1500);
 });
 
 console.log('the doors');
