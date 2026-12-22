@@ -32,6 +32,7 @@ export function sentencesOf(text) {
 // a quality and its noun are one word to whoever asks: "Länge" is answered by "1232,7 km langer", "how high" by "elevation"
 const ALSO = [['länge', 'lang', 'langer', 'lange', 'length', 'long'], ['höhe', 'hoch', 'hohe', 'height', 'high', 'tall', 'elevation'], ['größe', 'groß', 'size', 'large', 'big'], ['breite', 'breit', 'width', 'wide'], ['tiefe', 'tief', 'depth', 'deep'], ['gewicht', 'wiegt', 'weight', 'weighs'], ['preis', 'kosten', 'kostet', 'price', 'cost', 'costs'], ['default', 'defaults', 'standardwert', 'voreinstellung', 'standardmäßig'], ['maximum', 'max', 'most', 'höchstens', 'maximal'], ['minimum', 'min', 'least', 'mindestens', 'minimal'], ['overdose', 'überdosis', 'poisoning'], ['kilometer', 'kilometern', 'kilometers', 'kilometres', 'km'], ['kilogramm', 'kilograms', 'kg'], ['prozent', 'percent']].map((l) => new Set(l.flatMap((w) => terms(w))));
 const askedBy = (q) => { const a = words(q); return { asked: a, wide: `${q} ${ALSO.filter((s) => [...a].some((w) => s.has(w))).flatMap((s) => [...s]).filter((w) => !a.has(w)).join(' ')}` }; };
+export const askedOf = (q) => words(q);
 const words = (s) => new Set(terms(s)), shares = (a, b) => { for (const w of a) if (b.has(w)) return true; return false; };
 const isTable = (t) => /^\s*\|/.test(t) || /\n?[^\n]+ \| [^\n]+\n[^\n]+ \| /.test(t), sectionOf = (p) => p.heading.join(' › ');
 

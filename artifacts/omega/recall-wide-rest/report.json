@@ -1,0 +1,296 @@
+{
+ "$type": "mare.measure/1",
+ "what": "the note a question was written about, among the first five of a private mind",
+ "at": "2026-12-22T22:52:14.709Z",
+ "set": "SQuAD 1.1 dev, a paragraph as a note",
+ "sha256": "95aa6a52d5d6a735563366753ca50492a658031da74f301ac5238b03966972c9",
+ "used_for_building": "no: every 20th question, which chose how the voices are added, is left out",
+ "notes_in_a_mind": {
+  "median": 44,
+  "most": 98
+ },
+ "asked": 10020,
+ "now": {
+  "first": {
+   "n": 8346,
+   "share": 0.832934131736527,
+   "ci95": [
+    0.8255,
+    0.8401
+   ]
+  },
+  "among_five": {
+   "n": 9640,
+   "share": 0.9620758483033932,
+   "ci95": [
+    0.9582,
+    0.9656
+   ]
+  }
+ },
+ "until_3_250": {
+  "first": {
+   "n": 7896,
+   "share": 0.7880239520958083,
+   "ci95": [
+    0.7799,
+    0.7959
+   ]
+  },
+  "among_five": {
+   "n": 9525,
+   "share": 0.9505988023952096,
+   "ci95": [
+    0.9462,
+    0.9547
+   ]
+  }
+ },
+ "ms": {
+  "p50": 27.998984000005294,
+  "p95": 67.28088500001468
+ },
+ "limits": "English encyclopedia paragraphs; the notes of an agent are shorter and more personal",
+ "misses": [
+  {
+   "q": "What day was the Super Bowl played on?",
+   "at": 6
+  },
+  {
+   "q": "Which team won Super Bowl 50.",
+   "at": 5
+  },
+  {
+   "q": "What were the win/loss game stats for the Denver Bronco's regular season in 2015?",
+   "at": 5
+  },
+  {
+   "q": "Who did the Panthers beat to become the NFC champs?",
+   "at": 5
+  },
+  {
+   "q": "What year did the Carolina Panthers form?",
+   "at": 19
+  },
+  {
+   "q": "Which team held the scoring lead throughout the entire game?",
+   "at": 27
+  },
+  {
+   "q": "Who was the Most Valuable Player of Super Bowl 50?",
+   "at": 9
+  },
+  {
+   "q": "What position does Von Miller play?",
+   "at": 5
+  },
+  {
+   "q": "Which network broadcasted the 50th Super Bowl game? ",
+   "at": 5
+  },
+  {
+   "q": "What station aired the Super Bowl?",
+   "at": 13
+  },
+  {
+   "q": "What was the cost for a half minute ad?",
+   "at": -1
+  },
+  {
+   "q": "When did he make the quoted remarks about Super Bowl 50?",
+   "at": 11
+  },
+  {
+   "q": "Which Louisiana venue was one of three considered for Super Bowl 50?",
+   "at": 39
+  },
+  {
+   "q": "Which Florida venue was one of three considered for Super Bowl 50?",
+   "at": 39
+  },
+  {
+   "q": "Which California venue was one of three considered for Super Bowl 50?",
+   "at": 39
+  },
+  {
+   "q": "What was the given name of Miami's stadium at the time of Super Bowl 50?",
+   "at": 8
+  },
+  {
+   "q": "What was the third city that was considered?",
+   "at": -1
+  },
+  {
+   "q": "What Florida stadium was considered for Super Bowl 50?",
+   "at": 15
+  },
+  {
+   "q": "What is the name of the stadium where Super Bowl 50 was played?",
+   "at": 24
+  },
+  {
+   "q": "What California city last hosted the Super Bowl?",
+   "at": 7
+  },
+  {
+   "q": "Prior to Super Bowl 50, what was the last Super Bowl in California?",
+   "at": 5
+  },
+  {
+   "q": "In what city did the last Super Bowl in California occur?",
+   "at": 5
+  },
+  {
+   "q": "How much did it cost to build the stadium where Super Bowl 50 was played?",
+   "at": 9
+  },
+  {
+   "q": "When was the last time California hosted a Super Bowl?",
+   "at": 6
+  },
+  {
+   "q": "How many touchdowns did Newton get in the 2015 season?",
+   "at": 5
+  },
+  {
+   "q": "How many picks did Peyton Manning throw in the season?",
+   "at": 6
+  },
+  {
+   "q": "Who had the most receptions out of all players for the year?",
+   "at": 7
+  },
+  {
+   "q": "How many times was Manning intercepted during the 2015 season?",
+   "at": 19
+  },
+  {
+   "q": "Who was the Broncos' leading rusher for the 2015 season?",
+   "at": 5
+  },
+  {
+   "q": "Who did the Panthers play to advance to the Super Bowl?",
+   "at": 42
+  },
+  {
+   "q": "How old was Newton during Super Bowl 50?",
+   "at": 12
+  },
+  {
+   "q": "How old was Newton during Super Bowl 50?",
+   "at": 12
+  },
+  {
+   "q": "What position did Newton play during Super Bowl 50?",
+   "at": 19
+  },
+  {
+   "q": "How old was Newton in Super Bowl 50?",
+   "at": 11
+  },
+  {
+   "q": "What was the name of the hotel the Panthers chose to stay in during Super Bowl 50?",
+   "at": 6
+  },
+  {
+   "q": "Which hotel did the Broncos use for Super Bowl 50?",
+   "at": 19
+  },
+  {
+   "q": "How much money was spent on other festivities in the Bay area to help celebrate the coming Super Bowl 50?",
+   "at": 7
+  },
+  {
+   "q": "What was the cost of the other Super Bowl events in the San Francisco area?",
+   "at": 7
+  },
+  {
+   "q": "Who were the announcers of Super Bowl 50?",
+   "at": 5
+  },
+  {
+   "q": "What was the domain name of the site that streamed the Super Bowl 50 game? ",
+   "at": 14
+  },
+  {
+   "q": "What radio network carried the Super Bowl?",
+   "at": 37
+  },
+  {
+   "q": "Who announced the game play-by-play for Super Bowl 50?",
+   "at": 8
+  },
+  {
+   "q": "Who kicked the field goal for Denver on the first drive of Super Bowl 50?",
+   "at": 5
+  },
+  {
+   "q": "Who recovered a Manning fumble?",
+   "at": 6
+  },
+  {
+   "q": "How many touchdowns did Manning throw in the game?",
+   "at": 5
+  },
+  {
+   "q": "How many picks did Cam Newton throw?",
+   "at": 13
+  },
+  {
+   "q": "What is the last name of the player who was Manning's top receiver for Super Bowl 50?",
+   "at": 5
+  },
+  {
+   "q": "What is th elast name of the player who was the Super Bowl 50 winner's leading rusher?",
+   "at": 7
+  },
+  {
+   "q": "How many intercpetions did Newton have in Super Bowl 50?",
+   "at": 40
+  },
+  {
+   "q": "When did Germany invade Poland and in doing so start World War II?",
+   "at": 9
+  },
+  {
+   "q": "When did Warsaw start to rebuild?",
+   "at": 5
+  },
+  {
+   "q": "What is Warsaw known as in Polish?",
+   "at": 18
+  },
+  {
+   "q": "Where does Warsaw rank in terms of population in the EU?",
+   "at": 6
+  },
+  {
+   "q": "From which countries did the Norse originate?",
+   "at": 6
+  },
+  {
+   "q": "What religion were the Normans",
+   "at": 5
+  },
+  {
+   "q": "In what year did Tesla die? ",
+   "at": 53
+  },
+  {
+   "q": "In what year did Tesla die?",
+   "at": 53
+  },
+  {
+   "q": "What is Tesla's home country?",
+   "at": 60
+  },
+  {
+   "q": "Who did Tesla work for in the 1880s?",
+   "at": 11
+  },
+  {
+   "q": "When did Tesla come to the US?",
+   "at": 57
+  }
+ ]
+}

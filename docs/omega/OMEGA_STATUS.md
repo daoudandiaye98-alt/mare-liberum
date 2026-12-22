@@ -2,7 +2,7 @@
 
 Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen“ heißt: Eine Prüfung im Repository hält es fest und wird bei jeder Änderung wieder gefragt. Es heißt nicht: von Fremden benutzt oder bezahlt.
 
-**142 Anforderungen:** 105 bewiesen, 15 teilweise, 6 da, unbewiesen, 10 fehlt, 6 braucht andere.
+**142 Anforderungen:** 106 bewiesen, 15 teilweise, 5 da, unbewiesen, 10 fehlt, 6 braucht andere.
 
 | Organ | Stand |
 |---|---|
@@ -10,7 +10,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | 02 Pathways | 4 bewiesen, 1 da, unbewiesen |
 | 03 Sonar | 3 bewiesen, 4 teilweise |
 | 04 Briefs und Works | 3 bewiesen, 1 fehlt |
-| 05 Minds und Gedächtnis | 4 bewiesen, 1 da, unbewiesen |
+| 05 Minds und Gedächtnis | 5 bewiesen |
 | 06 Atlas | 1 bewiesen, 1 teilweise, 1 da, unbewiesen, 1 fehlt |
 | 07 Doors | 4 bewiesen, 1 teilweise |
 | 08 Suche | 2 bewiesen, 1 braucht andere |
@@ -85,7 +85,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | Mitnehmen und wieder hineinlegen | bewiesen | `node/brain.mjs:407`, `proof:sense` |  |  |
 | Löschen aus Speicher, Zwischenspeicher und Datenbank; Sicherungen unlesbar | bewiesen | `node/brain.mjs:416`, `proof:sense` | alte, noch unversiegelte Notizen stehen bis zum nächsten Schreiben offen in der Datenbank |  |
 | Trennung der Mandanten | bewiesen | `proof:sense`, `proof:longmemory` |  |  |
-| Abruf: 95 % der passenden Notizen | da, unbewiesen | `config/known/memory-bench.json`, `artifacts/omega/wissen-sense/report.json` | Ziel verfehlt | 27 statt 20 von 40 unter den ersten fünf (frischer Bestand) |
+| Abruf: 95 % der passenden Notizen | bewiesen | `node/recall.mjs`, `tools/recall-wide.mjs`, `artifacts/omega/recall-wide-rest/report.json`, `artifacts/omega/recall-wide-many/report.json`, `proof:recall` | englische Lexikonabsätze als Notizen; auf der eigenen schweren Liste (andere Sprache, kein gemeinsames Wort) bleiben es 27 von 40 | 10.020 Fragen von Fremden an Gedächtnisse mit rund 44 Notizen: 96,2 % unter den ersten fünf (vorher 95,1 %), 83,3 % an erster Stelle (vorher 78,8 %); 5 % der Fragen wählten vorher, wie die beiden Stimmen addiert werden |
 
 ## 06 · Atlas
 

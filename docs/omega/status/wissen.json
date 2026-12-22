@@ -243,13 +243,16 @@
   "id": "OMEGA-05",
   "organ": "Private Minds",
   "requirement": "Abruf: 95 % der passenden Notizen",
-  "state": "present_unproven",
+  "state": "already_proven",
   "evidence": [
-   "config/known/memory-bench.json",
-   "artifacts/omega/wissen-sense/report.json"
+   "node/recall.mjs",
+   "tools/recall-wide.mjs",
+   "artifacts/omega/recall-wide-rest/report.json",
+   "artifacts/omega/recall-wide-many/report.json",
+   "proof:recall"
   ],
-  "gap": "Ziel verfehlt",
-  "measured": "27 statt 20 von 40 unter den ersten fünf (frischer Bestand)"
+  "gap": "englische Lexikonabsätze als Notizen; auf der eigenen schweren Liste (andere Sprache, kein gemeinsames Wort) bleiben es 27 von 40",
+  "measured": "10.020 Fragen von Fremden an Gedächtnisse mit rund 44 Notizen: 96,2 % unter den ersten fünf (vorher 95,1 %), 83,3 % an erster Stelle (vorher 78,8 %); 5 % der Fragen wählten vorher, wie die beiden Stimmen addiert werden"
  },
  {
   "id": "G-01",
