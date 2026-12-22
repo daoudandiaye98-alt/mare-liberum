@@ -228,19 +228,26 @@
   "id": "OMEGA-07",
   "organ": "Doors",
   "requirement": "≥95 % erfolgreiche Erstaufrufe",
-  "state": "missing",
-  "evidence": [],
-  "gap": "braucht einen Bestand erlaubter Test-Schnittstellen; nicht gemessen",
-  "measured": null
+  "state": "partial",
+  "evidence": [
+   "tools/firsttry-bench.mjs",
+   "artifacts/omega/firsttry-2026-12-22/report.json",
+   "proof:firsttry"
+  ],
+  "gap": "nur die eigenen Türen; an fremden Schnittstellen nicht gemessen",
+  "measured": "129 von 129 eigenen Türen beim ersten Aufruf wie beschrieben (Wilson 97,1 bis 100 %), vorher 82 von 142; 14 nicht gefragt"
  },
  {
   "id": "OMEGA-07",
   "organ": "Doors",
   "requirement": "Adaptergenerierung mit Prüfung gegen Fixtures",
-  "state": "missing",
-  "evidence": [],
-  "gap": "nicht begonnen",
-  "measured": null
+  "state": "already_proven",
+  "evidence": [
+   "node/firsttry.mjs adapterOf",
+   "proof:firsttry"
+  ],
+  "gap": "",
+  "measured": "146 Türen, feindliche darunter, in JavaScript, Python und curl: genau der geplante Aufruf"
  },
  {
   "id": "OMEGA-08",

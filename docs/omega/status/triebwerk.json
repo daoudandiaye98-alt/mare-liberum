@@ -103,10 +103,14 @@
   "id": "OMEGA-11",
   "organ": "Gateway",
   "requirement": "20 or more real client configurations",
-  "state": "missing",
-  "evidence": [],
-  "gap": "none was tested here; Claude Code 2.1.355 only validated the plugin manifest",
-  "measured": null
+  "state": "already_proven",
+  "evidence": [
+   "tools/clients-bench.mjs",
+   "artifacts/omega/clients-*-2026-12-22/report.json",
+   "proof:clients"
+  ],
+  "gap": "four command lines were seen connecting only (they call tools through a model); /mcp/app and /mcp/gateway not tried",
+  "measured": "30 of 30 libraries and command lines at /mcp, /mcp/lean and /mcp/sonar; 26 of them called a tool"
  },
  {
   "id": "OMEGA-11",

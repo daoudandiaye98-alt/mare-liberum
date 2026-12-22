@@ -2,7 +2,7 @@
 
 Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen“ heißt: Eine Prüfung im Repository hält es fest und wird bei jeder Änderung wieder gefragt. Es heißt nicht: von Fremden benutzt oder bezahlt.
 
-**142 Anforderungen:** 100 bewiesen, 14 teilweise, 7 da, unbewiesen, 15 fehlt, 6 braucht andere.
+**142 Anforderungen:** 102 bewiesen, 15 teilweise, 7 da, unbewiesen, 12 fehlt, 6 braucht andere.
 
 | Organ | Stand |
 |---|---|
@@ -12,11 +12,11 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | 04 Briefs und Works | 3 bewiesen, 1 fehlt |
 | 05 Minds und Gedächtnis | 4 bewiesen, 1 da, unbewiesen |
 | 06 Atlas | 1 bewiesen, 1 teilweise, 1 da, unbewiesen, 1 fehlt |
-| 07 Doors | 3 bewiesen, 2 fehlt |
+| 07 Doors | 4 bewiesen, 1 teilweise |
 | 08 Suche | 2 bewiesen, 1 braucht andere |
 | 09 Reader | 2 bewiesen, 1 teilweise |
 | 10 Research | 2 bewiesen, 1 teilweise, 1 fehlt |
-| 11 Gateway (MCP, A2A, REST) | 8 bewiesen, 2 fehlt |
+| 11 Gateway (MCP, A2A, REST) | 9 bewiesen, 1 fehlt |
 | 12 Engine | 6 bewiesen |
 | 13 Lean MCP | 4 bewiesen, 1 da, unbewiesen |
 | 14 Delta | 5 bewiesen |
@@ -103,8 +103,8 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | OpenAPI, MCP-Werkzeuge und Agent Cards als mare.capability/1 | bewiesen | `node/capabilities.mjs:35`, `proof:capabilities` |  | eigene Türen: 130 Fähigkeiten, alle schemagültig |
 | Brechende Schema-Änderungen erkennen | bewiesen | `node/capabilities.mjs:64`, `proof:capabilities` |  |  |
 | Entdeckung ohne Nebenwirkung: nur GET der Beschreibung, initialize und tools/list | bewiesen | `node/capabilities.mjs`, `proof:capabilities` |  |  |
-| ≥95 % erfolgreiche Erstaufrufe | fehlt |  | braucht einen Bestand erlaubter Test-Schnittstellen; nicht gemessen |  |
-| Adaptergenerierung mit Prüfung gegen Fixtures | fehlt |  | nicht begonnen |  |
+| ≥95 % erfolgreiche Erstaufrufe | teilweise | `tools/firsttry-bench.mjs`, `artifacts/omega/firsttry-2026-12-22/report.json`, `proof:firsttry` | nur die eigenen Türen; an fremden Schnittstellen nicht gemessen | 129 von 129 eigenen Türen beim ersten Aufruf wie beschrieben (Wilson 97,1 bis 100 %), vorher 82 von 142; 14 nicht gefragt |
+| Adaptergenerierung mit Prüfung gegen Fixtures | bewiesen | `node/firsttry.mjs adapterOf`, `proof:firsttry` |  | 146 Türen, feindliche darunter, in JavaScript, Python und curl: genau der geplante Aufruf |
 
 ## 08 · Suche
 
@@ -143,7 +143,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | Same price and same limits over every entrance | bewiesen | `proof:entrances` | route price over HTTP, A2A, /.well-known/x402 and /prices.json; free pages over five reading ways, not over /mcp/gateway |  |
 | G-19: wrong field, form, method, address or JSON-RPC door is answered | bewiesen | `node/guess.mjs`, `tools/fixtures/guess-cases.mjs`, `proof:guess` | the cases were chosen by the builder; read_as in /missing.json counts real ones from the release on | 82 of 82 answered, 3 of 82 before, 55 of the misses had said 200 (local; artifacts/omega/triebwerk-guess) |
 | Idempotency for side effects over all adapters | bewiesen | `node/onlyonce.mjs`, `node/gateway.mjs idempotent`, `proof:onlyonce` | not at /mcp/app (reviewed door); paid doors keep their own book (node/kontor.mjs); at most 500 keyed calls per network a day; at the gateway a replay still counts against its pace | 9 ways in, one effect each; 20 at the same moment are one (local, proof; 9 at the gateway because of its hourly limit) |
-| 20 or more real client configurations | fehlt |  | none was tested here; Claude Code 2.1.355 only validated the plugin manifest |  |
+| 20 or more real client configurations | bewiesen | `tools/clients-bench.mjs`, `artifacts/omega/clients-*-2026-12-22/report.json`, `proof:clients` | four command lines were seen connecting only (they call tools through a model); /mcp/app and /mcp/gateway not tried | 30 of 30 libraries and command lines at /mcp, /mcp/lean and /mcp/sonar; 26 of them called a tool |
 | 99.99 % gateway SLO | fehlt |  | no window measured |  |
 
 ## 12 · Engine
