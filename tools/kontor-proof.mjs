@@ -24,7 +24,7 @@ await proof('only bought credit can be cut; a small key cuts none, and nothing i
   assert.deepEqual([K.micro('0.000001'), K.micro('12.5'), K.micro(''), K.micro('abc'), K.micro('1.0000001')], [1, 12_500_000, null, undefined, undefined]);
 });
 
-await proof('credit that is bought with a small key arrives at the credit it lives on', async () => { const x = await house({ paths: 100 }), c = await cut(x, {}); await x.s.grant(c.h, { seat: 'seat2', sale: 's2', paths: 50, days: 30 }); assert.equal(await x.base.peek(c.h), null, 'the small key holds nothing of its own'); assert.ok((await x.s.peek(x.h)).seat.left >= 100, 'nothing is gone'); assert.equal((await x.s.take(c.h, 'read')).ok, true); });
+await proof('credit that is bought with a small key arrives at the credit it lives on', async () => { const x = await house({ paths: 100 }), c = await cut(x, {}); const had = (await x.s.peek(x.h)).seat.left; const g = await x.s.grant(c.h, { seat: 'seat2', sale: 's2', paths: 500, days: 90 }); assert.ok(g?.ok, JSON.stringify(g)); assert.equal(await x.base.peek(c.h), null, 'the small key holds nothing of its own'); assert.ok((await x.s.peek(x.h)).seat.left > had, `${had} before`); assert.equal((await x.s.take(c.h, 'read')).ok, true); });
 
 say('the limits');
 await proof('call, day, month and total hold; a new day and a new month begin anew', async () => {
