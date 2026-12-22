@@ -182,7 +182,7 @@ export function createKnown({ file = null, tables = null, dir = null, now = Date
     // where one is missing. What the first part asks holds for the others, when they only name another country
     parts(text) {
       const cut = String(text || '').replace(/[?!.]+\s*$/, '').split(SIDE).map((x) => x.trim()).filter(Boolean); if (cut.length < 2 || cut.length > 4) return null; const head = [...cut].map((c) => book.find(c)).find(Boolean); if (!head) return null; const [, cc, fig] = /^(?:wb|vat|iso):([A-Z]{2})(?::(.+))?$/.exec(head.id) || [], out = [];
-      const lead0 = cut[0].split(/\s+/), like = (c) => { for (let i = 1; i < Math.min(4, lead0.length); i++) { const r = book.find(`${lead0.slice(0, -i).join(' ')} ${c}`); if (r && r !== head && r.id.split(':')[0] === head.id.split(':')[0]) return r; } return null; };
+      const sort = (r) => r.id.split(':')[0].replace(/^(?:npm|pypi|run|crate|gem)$/, 'version'), lead0 = cut[0].split(/\s+/), like = (c) => { for (let i = 1; i < Math.min(4, lead0.length); i++) { const r = book.find(`${lead0.slice(0, -i).join(' ')} ${c}`); if (r && r !== head && sort(r) === sort(head)) return r; } return null; };
       for (const c of cut) { let r = book.find(c) || like(c); if (!r && cc && B) { const land = landOf(c, T.tables.countries); r = land ? book.row(fig ? `wb:${land}:${fig}` : head.id.replace(cc, land)) : null; } if (!r) return null; if (!out.includes(r)) out.push(r); } return out.length > 1 ? out : null;
     },
     hitOf(r) { return !r ? null : r.also?.some((x) => !x.note) ? 'conflicting' : r.until && r.until <= new Date(now()).toISOString().slice(0, 10) ? 'stale' : r.a ? 'exact_hit' : 'partial_hit'; },
