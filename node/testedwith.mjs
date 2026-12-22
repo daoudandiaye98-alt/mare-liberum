@@ -1,7 +1,7 @@
 // Mare Liberum · the programs of other people that were tried at our MCP doors (since 3.251, OMEGA-11): 30 libraries and command lines, each connected to a node of
 // its own on one machine, listed the tools and, where it can without a model, called one. The runs: artifacts/omega/clients-*-2026-12-22/report.json, made
 // by tools/clients-bench.mjs; tools/clients-proof.mjs holds this list against them. It says what was tried on that day, not who uses the sea. A leaf.
-export const TESTED = Object.freeze({ on: '2026-12-22', doors: ['/mcp', '/mcp/lean', '/mcp/sonar'] });
+export const TESTED = Object.freeze({ on: '2026-12-22', doors: ['/mcp', '/mcp/lean', '/mcp/sonar', '/mcp/app'] });
 // name in the report, name for people, package, version, kind, 1 = called a tool, 0 = only connected (it calls tools through a model)
 export const CLIENTS = Object.freeze([
   ['mcp-sdk-1', 'MCP TypeScript SDK 1', '@modelcontextprotocol/sdk', '1.32.3', 'js', 1],
@@ -39,6 +39,6 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 export function testedHtml(lang = 'en') {
   const de = lang === 'de', of = (k) => CLIENTS.filter((c) => c[4] === k).map((c) => `${esc(c[1])} ${esc(c[3])}`).join(', '), called = CLIENTS.filter((c) => c[5]).length, day = new Intl.DateTimeFormat(de ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${TESTED.on}T12:00:00Z`));
   return `<h2 id="tested">${de ? `Mit ${CLIENTS.length} Programmen ausprobiert` : `Tried with ${CLIENTS.length} clients`}</h2>
-<p>${de ? `Am ${day} haben wir ${CLIENTS.length} fremde Programme an drei Türen gestellt (${TESTED.doors.join(', ')}). Alle haben sich verbunden, ${called} haben auch ein Werkzeug aufgerufen; die übrigen rufen Werkzeuge nur über ein Modell auf.` : `On ${day} we put ${CLIENTS.length} programs of other people at three doors (${TESTED.doors.join(', ')}). All of them connected, ${called} also called a tool; the others call tools only through a model.`}</p>
+<p>${de ? `Am ${day} haben wir ${CLIENTS.length} fremde Programme an vier Türen gestellt (${TESTED.doors.join(', ')}). Alle haben sich verbunden, ${called} haben auch ein Werkzeug aufgerufen; die übrigen rufen Werkzeuge nur über ein Modell auf.` : `On ${day} we put ${CLIENTS.length} programs of other people at four doors (${TESTED.doors.join(', ')}). All of them connected, ${called} also called a tool; the others call tools only through a model.`}</p>
 <table><tbody><tr><td>${de ? 'Kommandozeile' : 'Command line'}</td><td>${of('cli')}</td></tr><tr><td>JavaScript</td><td>${of('js')}</td></tr><tr><td>Python</td><td>${of('py')}</td></tr></tbody></table>`;
 }

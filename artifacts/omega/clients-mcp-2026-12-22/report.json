@@ -14,7 +14,7 @@
   {
    "client": "mcp-sdk-1",
    "kind": "javascript",
-   "ms": 732,
+   "ms": 572,
    "version": "1.32.3",
    "protocol": "2025-11-25",
    "tools": 56,
@@ -24,7 +24,7 @@
   {
    "client": "mcp-client-2",
    "kind": "javascript",
-   "ms": 446,
+   "ms": 785,
    "version": "2.6.0",
    "protocol": "2025-11-25",
    "tools": 56,
@@ -34,7 +34,7 @@
   {
    "client": "ai-sdk",
    "kind": "javascript",
-   "ms": 311,
+   "ms": 538,
    "version": "2.0.121",
    "tools": 56,
    "ok": true,
@@ -43,7 +43,7 @@
   {
    "client": "mastra",
    "kind": "javascript",
-   "ms": 1058,
+   "ms": 1266,
    "version": "2.13.2",
    "tools": 56,
    "ok": true,
@@ -52,7 +52,7 @@
   {
    "client": "langchain-js",
    "kind": "javascript",
-   "ms": 650,
+   "ms": 1154,
    "version": "2.0.3",
    "tools": 56,
    "ok": true,
@@ -61,7 +61,7 @@
   {
    "client": "openai-agents-js",
    "kind": "javascript",
-   "ms": 600,
+   "ms": 901,
    "version": "0.25.0",
    "tools": 56,
    "ok": true,
@@ -70,7 +70,7 @@
   {
    "client": "llamaindex-js",
    "kind": "javascript",
-   "ms": 952,
+   "ms": 2043,
    "version": "0.2.0",
    "tools": 56,
    "ok": true,
@@ -79,7 +79,7 @@
   {
    "client": "genkit",
    "kind": "javascript",
-   "ms": 758,
+   "ms": 1094,
    "version": "1.45.0",
    "tools": 56,
    "ok": true,
@@ -88,7 +88,7 @@
   {
    "client": "mcp-remote",
    "kind": "javascript",
-   "ms": 952,
+   "ms": 1190,
    "version": "0.19.0",
    "protocol": null,
    "tools": 56,
@@ -98,7 +98,7 @@
   {
    "client": "supergateway",
    "kind": "javascript",
-   "ms": 736,
+   "ms": 1656,
    "version": "4.5.0",
    "protocol": null,
    "tools": 56,
@@ -108,7 +108,7 @@
   {
    "client": "mcp-sdk-py",
    "kind": "python",
-   "ms": 679,
+   "ms": 993,
    "version": "2.4.0",
    "tools": 56,
    "ok": true,
@@ -118,7 +118,7 @@
   {
    "client": "fastmcp-py",
    "kind": "python",
-   "ms": 1718,
+   "ms": 1850,
    "version": "4.2.11",
    "tools": 56,
    "ok": true,
@@ -127,7 +127,7 @@
   {
    "client": "agents-py",
    "kind": "python",
-   "ms": 1574,
+   "ms": 2547,
    "version": "0.29.0",
    "tools": 56,
    "ok": true,
@@ -136,7 +136,7 @@
   {
    "client": "langchain-py",
    "kind": "python",
-   "ms": 823,
+   "ms": 1624,
    "version": "0.3.2",
    "tools": 56,
    "ok": true,
@@ -145,7 +145,7 @@
   {
    "client": "llamaindex-py",
    "kind": "python",
-   "ms": 1616,
+   "ms": 2781,
    "version": "0.7.0",
    "tools": 56,
    "ok": true,
@@ -154,7 +154,7 @@
   {
    "client": "pydantic-py",
    "kind": "python",
-   "ms": 1572,
+   "ms": 2320,
    "version": "2.83.0",
    "tools": 56,
    "ok": true,
@@ -163,7 +163,7 @@
   {
    "client": "smol-py",
    "kind": "python",
-   "ms": 862,
+   "ms": 1286,
    "version": "1.26.1",
    "tools": 56,
    "ok": true,
@@ -172,7 +172,7 @@
   {
    "client": "adk-py",
    "kind": "python",
-   "ms": 1282,
+   "ms": 2174,
    "version": "2.17.1",
    "tools": 56,
    "ok": true,
@@ -181,7 +181,7 @@
   {
    "client": "autogen-py",
    "kind": "python",
-   "ms": 668,
+   "ms": 660,
    "version": "0.7.5",
    "tools": 56,
    "ok": true,
@@ -190,7 +190,7 @@
   {
    "client": "strands-py",
    "kind": "python",
-   "ms": 1175,
+   "ms": 1185,
    "version": "1.70.0",
    "tools": 56,
    "ok": true,
@@ -199,7 +199,7 @@
   {
    "client": "agno-py",
    "kind": "python",
-   "ms": 1276,
+   "ms": 1494,
    "version": "3.3.5",
    "tools": 56,
    "ok": true,
@@ -208,7 +208,7 @@
   {
    "client": "mcpuse-py",
    "kind": "python",
-   "ms": 1228,
+   "ms": 1869,
    "version": "1.7.1",
    "tools": 56,
    "ok": true,
@@ -217,7 +217,7 @@
   {
    "client": "haystack-py",
    "kind": "python",
-   "ms": 1120,
+   "ms": 1704,
    "version": "3.1.0",
    "tools": 56,
    "ok": true,
@@ -226,7 +226,7 @@
   {
    "client": "crew-py",
    "kind": "python",
-   "ms": 2500,
+   "ms": 4022,
    "version": "1.15.54",
    "tools": 56,
    "ok": true,
@@ -235,7 +235,7 @@
   {
    "client": "claude-code",
    "kind": "command line",
-   "ms": 180,
+   "ms": 391,
    "version": "2.1.356",
    "connected": true,
    "ok": true,
@@ -244,7 +244,7 @@
   {
    "client": "gemini-cli",
    "kind": "command line",
-   "ms": 1796,
+   "ms": 2778,
    "version": "0.74.1",
    "connected": true,
    "ok": true,
@@ -253,7 +253,7 @@
   {
    "client": "qwen-code",
    "kind": "command line",
-   "ms": 564,
+   "ms": 860,
    "version": "0.31.0",
    "connected": true,
    "ok": true,
@@ -262,7 +262,7 @@
   {
    "client": "opencode",
    "kind": "command line",
-   "ms": 1767,
+   "ms": 1978,
    "version": "1.19.6",
    "connected": true,
    "ok": true,
@@ -271,7 +271,7 @@
   {
    "client": "mcporter",
    "kind": "command line",
-   "ms": 1302,
+   "ms": 949,
    "version": "0.9.0",
    "tools": 56,
    "called": true,
@@ -280,7 +280,7 @@
   {
    "client": "inspector",
    "kind": "command line",
-   "ms": 1423,
+   "ms": 2053,
    "version": "2.20.0",
    "tools": 56,
    "called": true,

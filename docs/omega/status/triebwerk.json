@@ -109,8 +109,8 @@
    "artifacts/omega/clients-mcp-2026-12-22/report.json",
    "proof:clients"
   ],
-  "gap": "four command lines were seen connecting only (they call tools through a model); /mcp/app and /mcp/gateway not tried",
-  "measured": "30 of 30 libraries and command lines at /mcp, /mcp/lean and /mcp/sonar; 26 of them called a tool"
+  "gap": "four command lines were seen connecting only (they call tools through a model); /mcp/gateway not tried with all of them",
+  "measured": "30 of 30 libraries and command lines at /mcp, /mcp/lean, /mcp/sonar and /mcp/app; 26 of them called a tool at each"
  },
  {
   "id": "OMEGA-11",

@@ -1,5 +1,5 @@
 // Mare Liberum · proof of the list "tried with" (node/testedwith.mjs, OMEGA-11), since 3.251: it holds what the runs say, and nothing more
-//   list      every line stands in all three reports as one that worked, with the version tried; 20 or more; "called" only where a tool was called
+//   list      every line stands in all four reports as one that worked, with the version tried; 20 or more; "called" only where a tool was called
 //   page      both languages show it, say what was tried and on which day, and call nobody a user
 //   reports   made on this machine against a node of its own (origin test), and counted right
 // The runs themselves need the programs of other people installed: node tools/clients-bench.mjs --rooms <dir>. Negative controls at the end. No network.
@@ -9,11 +9,11 @@ import { join } from 'node:path';
 import { proof, finish, noNetwork, nodeOf, ROOT } from './omega-kit.mjs';
 const { CLIENTS, TESTED, testedHtml } = await import('../node/testedwith.mjs');
 noNetwork();
-const at = (d) => join(ROOT, `artifacts/omega/clients-${d}-${TESTED.on}/report.json`), R = ['mcp', 'lean', 'sonar'].map((d) => JSON.parse(readFileSync(existsSync(at(d)) ? at(d) : at(d).replace(ROOT, process.env.MARE_ROOT || ROOT), 'utf8')));
-await proof('the reports: a node of its own, three doors, counted right', () => {
+const at = (d) => join(ROOT, `artifacts/omega/clients-${d}-${TESTED.on}/report.json`), R = ['mcp', 'lean', 'sonar', 'app'].map((d) => JSON.parse(readFileSync(existsSync(at(d)) ? at(d) : at(d).replace(ROOT, process.env.MARE_ROOT || ROOT), 'utf8')));
+await proof('the reports: a node of its own, four doors, counted right', () => {
   assert.deepEqual(R.map((r) => r.door), TESTED.doors); for (const r of R) { assert.equal(r.origin, 'test'); assert.equal(r.environment, 'local'); assert.equal(r.n_attempted, r.clients.length); assert.equal(r.n_ok, r.clients.filter((c) => c.ok).length); assert.equal(r.called, r.clients.filter((c) => c.ok && c.called !== false).length); assert.match(r.note, /not a number of users/); for (const c of r.clients) if (c.tools) assert.ok(c.tools > 0 && c.tools < 100, c.client); }
 });
-await proof('the list: each one worked at all three doors in the version named, 20 or more, called only where a tool was called', () => {
+await proof('the list: each one worked at all four doors in the version named, 20 or more, called only where a tool was called', () => {
   assert.ok(CLIENTS.length >= 20); assert.equal(new Set(CLIENTS.map((c) => c[0])).size, CLIENTS.length); assert.equal(CLIENTS.length, R[0].clients.length, 'none is left out');
   for (const [id, , , v, kind, called] of CLIENTS) for (const r of R) { const c = r.clients.find((x) => x.client === id); assert.ok(c?.ok, `${id} at ${r.door}`); assert.equal(c.version, v, id); assert.equal(c.called === false ? 0 : 1, called, id); assert.equal({ 'command line': 'cli', javascript: 'js', python: 'py' }[c.kind], kind, id); }
 });
