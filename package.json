@@ -201,6 +201,9 @@
     "proof:kontor": "node tools/kontor-proof.mjs",
     "proof:taktbook": "node tools/taktbook-proof.mjs",
     "proof:reef": "node tools/reef-proof.mjs",
+    "proof:brake": "node tools/brake-proof.mjs",
+    "proof:economics": "node tools/economics-proof.mjs",
+    "proof:touched": "node tools/touched-proof.mjs",
     "proof:omega": "node tools/omega-proof.mjs",
     "proof:standingcert": "node tools/standingcert-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"

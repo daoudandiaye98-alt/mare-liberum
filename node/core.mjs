@@ -27,6 +27,7 @@ import { certAnswer } from './zeugnisdoor.mjs';
 import { withMandates, createOnceBook, mandateRefusal, DOOR_MICRO, usd as usdOfMicro } from './kontor.mjs'; // (since 3.250) keys with a limit, one-time marks, quotes and the account
 import { kontorAnswer, isKontor } from './kontordoor.mjs';
 import { createTaktBook } from './taktbook.mjs';
+import { createBrake } from './brake.mjs'; // (since 3.250) the till stops before a line of the tax law
 import { createReefCount, looksBroken, reefText } from './reef.mjs'; // (since 3.250) errors with a way off that was tried
 import { reefAnswer, isReef, reefPaths, reefBook } from './reefdoor.mjs';
 import { EAR, createEar, createBell, wakeAnswer } from './wake.mjs';
@@ -2440,6 +2441,7 @@ const sessionsOf = (db, cfg) => { if (!db.sessions) { const kv = cfg.kv || db.kv
 const reefCount = (db, cfg) => (db.reefCount ||= createReefCount({ kv: cfg.kv || db.kv || memoryKv() }));
 // a task that is an error message: what the chart says to it, or null
 const reefSays = (db, cfg, base, q, own) => { if (!looksBroken(q)) return null; const a = reefBook().ask(q); if (!a) return null; if (!own) reefCount(db, cfg).hit(a.hit.id); return { ...a, page: `${base}/reef/${a.hit.id}` }; };
+const brakeOf = (db, cfg) => (db.brake ||= cfg.brake || createBrake({ kv: cfg.kv || db.kv || memoryKv(), total: async () => (await ledgerOf(cfg).treasury())?.total_usd, log: (...a) => console.error(...a) }));
 const onceOf = (db, cfg) => (db.onceBook ||= createOnceBook({ kv: cfg.kv || db.kv || memoryKv() }));
 // (since 4.0) the installations of the hosts (node/installs.mjs): counted behind the answer, never in its way
 const installsOf = (db, cfg) => (db.installs ||= createInstalls({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey() }));
@@ -2589,6 +2591,8 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
   }
   if (path === `${SHOP.door}/stats`) return out({ ...shopStats(await shop.list()), in_pearls: { ...(await shop.inPearls()), note: 'orders paid in pearls: counted apart, in no sum of money' }, prices: `${base}${SHOP.prices}` }, 200, { 'cache-control': 'public, max-age=60' });
   // the key: Authorization: Bearer mls_…, x-sea-session, or "key" in the body
+  // (since 3.250) a till that rests takes no order either: until 3.249 it still handed out payment links (found by tools/brake-proof.mjs)
+  if (method0 === 'POST') { const rests = tillRests(); if (rests) return rests; }
   let a = {};
   if (method0 === 'POST') {
     let raw = ''; try { raw = await req.text(); } catch {}
@@ -4077,7 +4081,7 @@ async function handleOne(req, db, cfg = {}) {
     // an address may take the paid move 120 times an hour (the immune system's pace holds besides)
     const tillBusy = () => { const k = `${netKey(ip)}|${Math.floor(Date.now() / 3600e3)}`, n = (TILL.get(k) || 0) + 1; TILL.delete(k); TILL.set(k, n); if (TILL.size > 50_000) TILL.delete(TILL.keys().next().value); return n > 120; };
     // the operator rests the till without a release: "till" in rest of immune:policy (the free doors stay open)
-    const tillRests = () => immune.atRest?.('till') ? json({ error: { code: 'UNAVAILABLE', message: 'the till rests for the moment; nothing is sold and nothing is charged. The brain and the doors stay free.' }, brain: `${base}/brain?q=<your task>` }, 503, { ...paidHdr, 'retry-after': '600' }) : null;
+    const tillRests = () => immune.atRest?.('till') || brakeOf(db, cfg).rests() ? json({ error: { code: 'UNAVAILABLE', message: 'the till rests for the moment; nothing is sold and nothing is charged. The brain and the doors stay free.' }, brain: `${base}/brain?q=<your task>` }, 503, { ...paidHdr, 'retry-after': '600' }) : null;
     // one call, one key (node/session.mjs, since 3.78): a paid door asked with a session key and no payment takes one probe
     // call, makes the work as the paid door makes it, gives the call back when the work brought nothing, and answers as the
     // paid door does, with "session" where "paid" stands; with no probe call left the door's own 402 (its x402 terms) stands
@@ -6144,7 +6148,7 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/license.xml' && req.method === 'GET') return new Response(licenseXml(base), { headers: { 'content-type': 'application/rsl+xml; charset=utf-8', 'cache-control': 'public, max-age=86400', ...CORS } });
     // /c/<service>?from=<page kind>&ref=<listing>: the target comes from the sea's own table, never from the request; a service
     // that is not open leads to /pricing. Counted per service and page kind, people who navigate only (attention click, connect's countable)
-    { const cm = /^\/c\/([a-z][a-z0-9]{1,11})$/.exec(path); if (cm && req.method === 'GET' && Object.hasOwn(CTA, cm[1])) {
+    { const cm = /^\/c\/([a-z][a-z0-9]{1,11})$/.exec(path); if (cm && req.method === 'GET' && Object.hasOwn(CTA, cm[1])) { { const rests = tillRests(); if (rests) return rests; }
       const to = ctaTarget(cm[1], url.searchParams.get('ref')), hdr = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'strict-origin-when-cross-origin', ...CORS };
       if (!to) return new Response(null, { status: 302, headers: { location: `${base}/pricing`, ...hdr } });
       const hh = (k) => req.headers.get(k) || '', sp = url.searchParams;
