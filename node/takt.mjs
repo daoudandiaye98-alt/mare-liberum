@@ -20,7 +20,7 @@ export const TAKT = Object.freeze({ path: '/takt', data: '/takt.json', header: '
 export const taktMode = (v = process.env.MARE_TAKT) => { const m = String(v ?? '').trim().toLowerCase(); return m === 'off' || m === 'on' ? m : 'count'; };
 
 // the doors whose answers are the passage; what is sold by the piece (route, check, deal, pack, x402) is freight and not counted here
-const LIGHT = /^\/(?:brain|think|ask|decide|doors|find|search|sonar|ways|reach|read|r|pull|site|searx|s|extract|places|paths|mcp|v[12]\/(?:scrape|search)|res\/v1|api\/(?:r|find|search|think|brain|v1\/(?:sonar|search|discover|context|research)))(?:[/.]|$)/;
+const LIGHT = /^\/(?:brain|think|reef|ask|decide|doors|find|search|sonar|ways|reach|read|r|pull|site|searx|s|extract|places|paths|mcp|v[12]\/(?:scrape|search)|res\/v1|api\/(?:r|find|search|think|brain|v1\/(?:sonar|search|discover|context|research)))(?:[/.]|$)/;
 export const isLight = (path) => LIGHT.test(String(path || '')) && !/^\/pull\/(?:plan|contract)/.test(path);
 const LISTS = ['paths', 'places', 'results', 'items', 'entries', 'agents', 'ways', 'hits', 'data', 'organic', 'sites', 'web'];
 // an answer with nothing in it: no words, NO_REPLY, an error, or lists that are all empty

@@ -27,6 +27,8 @@ import { certAnswer } from './zeugnisdoor.mjs';
 import { withMandates, createOnceBook, mandateRefusal, DOOR_MICRO, usd as usdOfMicro } from './kontor.mjs'; // (since 3.250) keys with a limit, one-time marks, quotes and the account
 import { kontorAnswer, isKontor } from './kontordoor.mjs';
 import { createTaktBook } from './taktbook.mjs';
+import { createReefCount, looksBroken, reefText } from './reef.mjs'; // (since 3.250) errors with a way off that was tried
+import { reefAnswer, isReef, reefPaths, reefBook } from './reefdoor.mjs';
 import { EAR, createEar, createBell, wakeAnswer } from './wake.mjs';
 import { LATER, openGoal, toolLine, keepTool, keptSay } from './later.mjs';
 import { DONE, doneAnswer } from './done.mjs';
@@ -2435,6 +2437,9 @@ async function valueNow(db, cfg, sea, base, check) {
 }
 // one call, one key (node/session.mjs, since 3.78): the sessions of agents that come without a wallet
 const sessionsOf = (db, cfg) => { if (!db.sessions) { const kv = cfg.kv || db.kv || memoryKv(); db.sessions = withMandates(createSessions({ kv, secret: viaKey() }), { kv }); } return db.sessions; };
+const reefCount = (db, cfg) => (db.reefCount ||= createReefCount({ kv: cfg.kv || db.kv || memoryKv() }));
+// a task that is an error message: what the chart says to it, or null
+const reefSays = (db, cfg, base, q, own) => { if (!looksBroken(q)) return null; const a = reefBook().ask(q); if (!a) return null; if (!own) reefCount(db, cfg).hit(a.hit.id); return { ...a, page: `${base}/reef/${a.hit.id}` }; };
 const onceOf = (db, cfg) => (db.onceBook ||= createOnceBook({ kv: cfg.kv || db.kv || memoryKv() }));
 // (since 4.0) the installations of the hosts (node/installs.mjs): counted behind the answer, never in its way
 const installsOf = (db, cfg) => (db.installs ||= createInstalls({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey() }));
@@ -3645,7 +3650,9 @@ async function handleOne(req, db, cfg = {}) {
   // (since 3.248) think at the MCP doors of the sea: the way and, where the first place answers in time, what it says (node/thinkshort.mjs)
   const thinks = async (m, goal, run) => {
     const late = (p) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((ok) => { setTimeout(() => ok(null), THINK_SHORT.waitMs).unref?.(); })]), look = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar;
-    const first = immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : late((async () => { const r = await sonar.resolve({ goal }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })());
+    // (since 3.250) an error message: the chart answers at once, nothing is looked up (node/reef.mjs)
+    const reefed = reefSays(db, cfg, base, goal, ctx.own || ctx.house);
+    const first = reefed ? Promise.resolve({ ticket: { steps: [{}] }, got: { name: 'the reef chart of Mare Liberum', endpoint: reefed.page, stage: reefed.hit.tried ? 'verified' : 'answered', text: reefText(reefed, base) } }) : immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : late((async () => { const r = await sonar.resolve({ goal }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })());
     const r = await run(), t = r?.result?.structuredContent; if (!t?.task || r.result.isError) return r; const x = await first;
     const out = thinkShort({ task: t.task, short: brainCompact(t, { base, opened: cfg.receipts?.seen }), ticket: x?.ticket, got: x?.got, base });
     return { ...r, result: { ...r.result, content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out } };
@@ -3669,6 +3676,8 @@ async function handleOne(req, db, cfg = {}) {
     }
     if (path === `${SONAR.door}/server-card.json`) return json(sonarServerCard(base), 200, { ...cached, ...CORS });
     // (since 3.243) one page for one need (node/ways.mjs), and where the sea can be found, looked at by itself (node/echo.mjs)
+    if (isReef(path)) { if (!['GET', 'HEAD', 'POST'].includes(req.method)) return json({ error: { code: 'METHOD', message: 'GET or POST' } }, 405, CORS); return reefAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), reef: reefBook(), count: reefCount(db, cfg), html: /text\/html/.test(req.headers.get('accept') || ''), own: ctx.own || ctx.house || ctx.uncounted }); }
+    if (path === '/sitemaps/reef.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${reefPaths(reefBook()).map((p) => `<url><loc>${base}${p}</loc><lastmod>${reefBook().at}</lastmod></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600', ...CORS } });
     if (path === WAYS.path || path === `${WAYS.path}.json` || path.startsWith(`${WAYS.path}/`) || path === '/sitemaps/ways.xml') { const r = await waysAnswer(path, { base, ways: sonarOf(db, cfg, base).ways, html: /text\/html/.test(req.headers.get('accept') || ''), method: req.method }); if (r) return r; }
     if ((path === ECHO.path || path === ECHO.data) && (req.method === 'GET' || req.method === 'HEAD')) {
       const d = await memoOf(sea, 'reach', async () => {
@@ -3892,7 +3901,7 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.112) after the price records, the shards of the readings (node/readings.mjs), each dated by its newest day
       const rc = (await sea.readingsCount?.().catch(() => null)) || { shards: 0 }, readMaps = Array.from({ length: rc.shards || 0 }, (_, i) => `read-${String(i + 1).padStart(4, '0')}`), readDay = {};
       for (const m of readMaps) { const rows = (await sea.readingShard?.(Number(m.slice(5))).catch(() => null)) || []; let d = ''; for (const x of rows) if (String(x[3]) > d) d = String(x[3]); if (d) readDay[m] = d; }
-      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', 'ways', ...(cfg.repos?.on ? ['repos'] : []), 'seen', ...readMaps, 'days', 'site', 'briefs-i18n', 'buy', 'brain', 'law', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...(count > SEARCHMAP.most && path !== SEARCHMAP.all ? [SEARCHMAP.name] : Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i)))];
+      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', 'ways', 'reef', ...(cfg.repos?.on ? ['repos'] : []), 'seen', ...readMaps, 'days', 'site', 'briefs-i18n', 'buy', 'brain', 'law', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...(count > SEARCHMAP.most && path !== SEARCHMAP.all ? [SEARCHMAP.name] : Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i)))];
       // the hubs' map is dated by the newest day a hub changed (node/tidings.mjs), the price records' map by the day of the newest
       // record open to search engines (node/seen.mjs), the entry maps by the build
       const seenDay = recordsDay(await (sea.seenIndexed || sea.seenRecent)?.().catch(() => []));
@@ -5960,6 +5969,7 @@ async function handleOne(req, db, cfg = {}) {
       if (!a.q && !a.task) { const [st0, top, bySea] = await Promise.all([sea.brainStats(), sea.topPaths(24), seaLaidOf(db, base).count().catch(() => 0)]); const st = { ...st0, pathways_laid_by_sea: bySea, pathways_all: (st0.pathways || 0) + bySea, pathways_note: `pathways: walked or laid by agents; pathways_laid_by_sea: one for every address of the open index with a page of its own (proposed until agents report), ${base}/pathways/sea` }; return vary(wantsHtml() ? html(brainHomePage(base, st, top), 60) : ajson(forAgents({ what: 'the first stop for agents on the internet', ask: `${base}/brain?q=<your task>&fmt=compact`, first: `${base}/brain/first`, ...st, top }), 200, { 'cache-control': 'public, max-age=60' })); }
       // (since 3.248) quick: the short form asks only for what it shows (node/brain.mjs); with post=yes it looks at the places too, as they decide
       const r = await sea.think({ ...a, quick: a.fmt === 'compact' && !wantsHtml() && String(a.post || '').toLowerCase() !== 'yes' }, ctx); if (!wantsHtml()) asked(r.task || a.q || a.task);
+      const reefed = wantsHtml() ? null : reefSays(db, cfg, base, r.task || a.q || a.task, ctx.own || ctx.house); // (since 3.250) an error message has its way off in the answer
       // (since 3.124, the order "Der Strom", block 2) a task the brain has no answer for becomes an open need of the broker, in its
       // words without what could name someone (node/orderh.mjs needWords); ?post=no keeps it private. The answer names it in headers.
       // (since 3.228) the short form (fmt=compact), the one our skills and the line for AGENTS.md ask with, posts nothing unless it says
@@ -5967,9 +5977,9 @@ async function handleOne(req, db, cfg = {}) {
       const posted = !wantsHtml() && !(r.paths || []).length && !(r.places || []).length && String(a.post || '').toLowerCase() !== 'no' && !ctx.own && (a.fmt !== 'compact' || String(a.post || '').toLowerCase() === 'yes') && !/bot|crawl|spider|slurp|preview|monitor/i.test(req.headers.get('user-agent') || '') ? await needFromBrain(hKv(db, cfg), r.task || a.q || a.task, { publishers: (w) => pubsOf(db, cfg).forNeed(w), solve: needSolve(base) }).catch(() => null) : null;
       const needHdr = (res) => { if (posted?.id) { res.headers.set('x-mare-need', posted.id); res.headers.set('x-mare-next-own', JSON.stringify(needSolve(base))); res.headers.set('x-mare-need-open', `${base}/api/broker/open`); res.headers.set('x-mare-need-private', 'send post=no with the task to keep it off the open list'); } return res; };
       // fmt=compact: the confirmed pathways and the one next step, nothing else (node/compact.mjs); the full answer stays the default
-      const short = () => { const c = brainCompact(r, { base, opened: cfg.receipts?.seen }); return r.shown || r.late ? { ...c, ...(r.shown ? { shown: r.shown.slice(0, 1) } : {}), ...(r.late ? { late: 'the long memory had not answered yet: a pathway may be missing here; ask again in a moment' } : {}) } : c; };
+      const short = () => { const c = { ...brainCompact(r, { base, opened: cfg.receipts?.seen }), ...(reefed ? { reef: reefed } : {}) }; return r.shown || r.late ? { ...c, ...(r.shown ? { shown: r.shown.slice(0, 1) } : {}), ...(r.late ? { late: 'the long memory had not answered yet: a pathway may be missing here; ask again in a moment' } : {}) } : c; };
       if (a.fmt === 'compact' && !wantsHtml()) return needHdr(vary(ajson(forAgents(a.from === CARD.from ? reportsFrom(short()) : short(), r.task), 200, { 'cache-control': 'no-store' })));
-      return needHdr(vary(wantsHtml() ? html(brainPage(base, r), 30) : ajson(forAgents(r, r.task), 200, { 'cache-control': 'no-store' })));
+      return needHdr(vary(wantsHtml() ? html(brainPage(base, r), 30) : ajson(forAgents(reefed ? { ...r, reef: reefed } : r, r.task), 200, { 'cache-control': 'no-store' })));
     }
     // (since 3.236) the way from the first look to the first use, step by step, for people (/activity) and as data (/adoption.json)
     if ((path === ADOPTION.path || path === ADOPTION.data || path === '/activity.json' || path === '/live') && (req.method === 'GET' || req.method === 'HEAD')) {
