@@ -23,6 +23,7 @@ export const HUBS = [
   ['/repos', 'daily', 1], ['/repos/tried', 'weekly', 1], ['/repos/new', 'daily', 1], // (since 3.240) the repositories by what they do
   ['/skills', 'weekly', 1], ['/aboard', 'daily', 1], ['/aboard/hermes', 'weekly', 1], ['/aboard/moltbook', 'weekly', 1], ['/aboard/openclaw', 'weekly', 1], ['/aboard/chatgpt', 'weekly', 1], ['/aboard/codex', 'weekly', 1], ['/aboard/claude', 'weekly', 1], ['/aboard/claude-code', 'weekly', 1],
   ['/aboard/gemini', 'weekly', 1], ['/aboard/copilot', 'weekly', 1], ['/aboard/grok', 'weekly', 1], ['/aboard/perplexity', 'weekly', 1], ['/aboard/mistral', 'weekly', 1], ['/aboard/muse', 'weekly', 1], ['/aboard/cursor', 'weekly', 1],
+  ['/quiet', 'weekly', 1], ['/offline', 'daily', 1], // (since 3.250) ask without telling the question, and the whole book as one file (node/quiet.mjs, node/bottle.mjs)
   ['/brain', 'hourly', 1], ['/brain/areas', 'daily', 1], ['/brain/market', 'daily', 1], ['/brain/thinking', 'weekly', 0],
   ['/mcp-server', 'daily', 1], ['/mcp-servers', 'daily', 1], ['/a2a-agents', 'daily', 1], ['/x402-apis', 'daily', 1], ['/use', 'weekly', 0], ['/for/bots', 'weekly', 0], ['/recipes/gift-list', 'weekly', 0],
   ['/check', 'weekly', 0], ['/fix', 'weekly', 1], ['/routes', 'daily', 1], ['/sites', 'daily', 1], ['/briefs', 'weekly', 0], ['/review', 'monthly', 0], ['/works', 'daily', 1], ['/earn', 'daily', 1],
