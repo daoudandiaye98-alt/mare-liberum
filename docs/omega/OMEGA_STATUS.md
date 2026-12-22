@@ -128,7 +128,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 |---|---|---|---|---|
 | Claim → Quelle → Belegtext; falsche Zitate werden gezählt | bewiesen | `node/cites.mjs`, `proof:cites` | regelbasiert: Umschreibungen in eigenen Worten nennt es eher partly als supported | 70 von 72 Urteilen wie von Hand, 0 von 36 falschen Aussagen als belegt durchgelassen |
 | Einzelne Belegsätze mit Ort, Prüfsumme und Öffnungsadresse | bewiesen | `node/readmodes.mjs:68`, `proof:readmodes` |  |  |
-| Frage in Teilfragen zerlegen, Quellenplan mit Budget und Gegenbelegen | teilweise | `node/pack.mjs`, `proof:pack` | das Paket liest eine Website zu einer Frage; Zerlegung und Gegenbelege über mehrere Quellen fehlen |  |
+| Frage in Teilfragen zerlegen, Quellenplan mit Budget und Gegenbelegen | teilweise | `node/research.mjs`, `proof:research` | an echten Seiten erst nach dem Einspielen messbar; zerlegt wird nach der Grammatik der Frage, nicht nach ihrem Sinn | gestellte Seiten: jeder Satz steht wörtlich auf seiner Seite, Befehle an eine KI und Abschriften zählen nicht, ein Teil sucht immer die Gegenseite |
 | ≥95 % korrekte Claims und ≥60 % geringere Gesamtkosten im Recherchebenchmark | fehlt |  | braucht einen Lauf mit und ohne Meer am selben Modell |  |
 
 ## 11 · Gateway (MCP, A2A, REST)

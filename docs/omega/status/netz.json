@@ -356,11 +356,11 @@
   "requirement": "Frage in Teilfragen zerlegen, Quellenplan mit Budget und Gegenbelegen",
   "state": "partial",
   "evidence": [
-   "node/pack.mjs",
-   "proof:pack"
+   "node/research.mjs",
+   "proof:research"
   ],
-  "gap": "das Paket liest eine Website zu einer Frage; Zerlegung und Gegenbelege über mehrere Quellen fehlen",
-  "measured": null
+  "gap": "an echten Seiten erst nach dem Einspielen messbar; zerlegt wird nach der Grammatik der Frage, nicht nach ihrem Sinn",
+  "measured": "gestellte Seiten: jeder Satz steht wörtlich auf seiner Seite, Befehle an eine KI und Abschriften zählen nicht, ein Teil sucht immer die Gegenseite"
  },
  {
   "id": "OMEGA-10",

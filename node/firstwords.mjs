@@ -8,6 +8,7 @@ const TASK = 'currency exchange rate', by = { type: 'string', description: 'your
 const body = (properties, required = [], example = null) => ({ properties, required, ...(example ? { 'x-example': example } : {}) }), PROJECT = { maker: { example: 'werft' }, name: { example: 'poseidon' } };
 const HOWTO = { kind: 'do', task: 'Read a public page as Markdown', result: { shows: 'the page as clean Markdown', sample: '# Example prices' }, way: [{ do: 'GET /r/<address>', with: 'https://example.com/', gives: 'Markdown' }] };
 export const HTTP_WORDS = Object.freeze({
+  research: { in: { q: { example: 'heat pump or gas boiler for an old house', first: true } } },
   askQuietly: { in: { prefix: { example: 'a3f' } } }, compareHalves: { body: body({ units: { type: 'integer', minimum: 2, maximum: 100_000, description: 'how many agents or tasks take part' } }, [], { units: 20 }) },
   claimPledge: { body: body({}, ['result']), needs: 'a verified answer of the sea (GET /brain?fmt=result, with receipt_ref) that turned out to be wrong' }, cutKey: { key: true, body: body({}, [], { cap_day_usd: 0.5, doors: ['check'] }) },
   getPathway: { in: { id: { 'x-from': 'list_pathways items.0.body.id', description: 'an id from GET /pathways' } } }, doorsOfHost: { in: { host: { example: 'mareliberum.dev', description: 'a public host name' } } },
