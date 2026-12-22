@@ -128,6 +128,8 @@ await proof('the same item matches; an accessory for it, another model and other
   assert.ok(likeness('Trail Runner 3', 'Example Trail Runner 2') < DEAL.match, 'another model');
   assert.ok(likeness('Sony WH-1000XM5 Wireless Headphones', 'Sony WH-1000XM4 Wireless Headphones') < DEAL.match, 'another model number');
   assert.ok(likeness('Sony WH-1000XM5 Wireless Headphones', 'Sony WH-1000XM5 Noise Canceling Wireless Headphones, Black') >= DEAL.match);
+  // since 3.250 the maker's own code decides as well (node/itemcode.mjs); where the title says no number at all, the number in the name still does
+  assert.ok(likeness('Makita Drill DHP484 18V body', 'Makita Drill 18V body') < DEAL.match, 'a title that does not say which one'); assert.ok(likeness('Makita Drill DHP484 18V body', 'Makita Drill DHP484 18V body only') >= DEAL.match);
   assert.equal(likeness('Trail Runner 3', 'Garden hose 30 m'), 0);
 });
 await proof('another volume, another model word, earbuds for a headset and a missing word of a short name are other items (since 3.218)', () => {
