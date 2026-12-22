@@ -79,7 +79,7 @@ export function mergeResults(lists, words, { limit = WEB.per } = {}) {
 
 // (since 3.250) a question with one value: read at the place that keeps it while the engines still look, and said first, in the field a client has for it and in
 // the first row for the many that read only rows. With the value there nobody waits a second for more links (WEB.moreMs)
-const said = (r, x) => ({ line: r.found, value: r.answer.value, stage: r.stage, by: r.by, url: r.answer.page || r.endpoint, again: r.again, name: x.name, at: r.answer.read_at });
+const said = (r, x) => ({ line: r.found, value: r.answer.value, stage: r.stage, by: r.by, url: r.endpoint, again: r.again, name: x.name, at: r.answer.read_at });
 export const answerLine = (a) => `${a.line}. ${a.stage === 'verified' ? 'Verified' : 'Answered'} by ${a.by}: ${a.url}`;
 // (the line that checks it is whole or not there: half a command is none)
 const rowOf = (a) => ({ url: a.url, title: a.line, content: `${a.stage === 'verified' ? 'Verified' : 'Answered'} by ${a.by}, read ${String(a.at).slice(0, 16)}Z.${a.again && a.again.length < 420 ? ` Check it yourself: ${a.again}` : ''}`, engine: 'mare exact', engines: ['mare exact'], positions: [1], score: 0, date: a.at });
