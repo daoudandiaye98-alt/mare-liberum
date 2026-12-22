@@ -1,0 +1,21 @@
+// Mare Liberum · how often "the same item" is the same item (order OMEGA-25, since 3.250): the matching of the deal check against pairs of shop
+// titles that people labelled. The pairs are the public gold standard v2 of the Web Data Commons training set for product matching (all
+// categories, 4,400 pairs); it is not in this repository. Get all_gs.json.gz from webdatacommons.org/largescaleproductcorpus/v2 and give its path:
+//   node tools/matching-bench.mjs <all_gs.json.gz> [--report artifacts/omega/wirtschaft-matching/report.json]
+// The pairs are split by the hash of their left offer: the rules of node/itemcode.mjs were written on one half, and the other half is what counts.
+// Only the titles and the maker are given to the matching, as in a deal check. Nothing is fetched and nothing is kept.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { dirname } from 'node:path';
+import { likeness, DEAL } from '../node/deal.mjs';
+const file = process.argv[2]; if (!file || file.startsWith('--')) { console.log('give the path of all_gs.json.gz (see the head of this file)'); process.exit(2); }
+const raw = readFileSync(file), rows = (file.endsWith('.gz') ? gunzipSync(raw) : raw).toString('utf8').trim().split('\n').map((l) => JSON.parse(l)), title = (t) => String(t || '').replace(/^null , /, '').trim();
+const wilson = (k, n, z = 1.96) => { if (!n) return null; const p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), s = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)); return [(c - s) / d, (c + s) / d].map((x) => Math.round(x * 1000) / 10); };
+const half = (r) => (parseInt(createHash('sha256').update(String(r.id_left)).digest('hex').slice(0, 2), 16) % 2 ? 'held_out' : 'written_on');
+const measure = (set, line) => { let tp = 0, fp = 0, fn = 0, tn = 0; for (const r of set) { const said = likeness(title(r.title_left), title(r.title_right), { brand: r.brand_left || '' }) >= line, is = Number(r.label) === 1; if (said && is) tp++; else if (said) fp++; else if (is) fn++; else tn++; } return { pairs: set.length, tp, fp, fn, tn, precision_pct: Math.round((1000 * tp) / (tp + fp)) / 10, precision_95: wilson(tp, tp + fp), recall_pct: Math.round((1000 * tp) / (tp + fn)) / 10, recall_95: wilson(tp, tp + fn) }; };
+const out = { at_the_line: DEAL.match, all: measure(rows, DEAL.match), written_on: measure(rows.filter((r) => half(r) === 'written_on'), DEAL.match), held_out: measure(rows.filter((r) => half(r) === 'held_out'), DEAL.match), held_out_at_090: measure(rows.filter((r) => half(r) === 'held_out'), 0.9) };
+console.log(JSON.stringify(out, null, 1));
+const at = process.argv.indexOf('--report'); if (at > 0) {
+  const h = out.held_out, commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(), dest = process.argv[at + 1]; mkdirSync(dirname(dest), { recursive: true });
+  writeFileSync(dest, `${JSON.stringify({ schema: 'mare.omega.benchmark/1', run_id: 'wirtschaft-matching', commit, environment: 'local', origin: 'test', dataset_version: `Web Data Commons product matching gold standard v2, all categories, sha256 ${createHash('sha256').update(raw).digest('hex').slice(0, 16)}`, task_class: 'product-matching', n_attempted: h.pairs, n_valid: h.pairs, n_answered: h.tp + h.fp, n_verified: h.tp,
+    baseline: { precision_pct: 80.9, precision_95: [74.8, 85.8], recall_pct: 25.8, note: 'the matching of 3.249 on the same held-out half' }, variant: h, confidence_interval: h.precision_95, excluded_cases: [], failures: [`${h.fp} pairs called the same item that are not`, `${h.fn} pairs of the same item not found`],
+    limitations: ['titles of 2017 from English-language shops, four kinds of goods (computers, cameras, watches, shoes)', 'many negative pairs are chosen to be hard, so the share of mistakes in everyday offers may differ', 'the held-out half was looked at three times while the rules were written, only as totals', 'price, picture, GTIN and description are not used'], target: 'at least 99 % correct', decision: h.precision_95[0] >= 99 ? 'pass' : 'fail', more: { written_on: out.written_on, all: out.all, held_out_at_likeness_0_90: out.held_out_at_090 } }, null, 1)}\n`);
+}

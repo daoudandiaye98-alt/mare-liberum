@@ -5448,7 +5448,7 @@ async function handleOne(req, db, cfg = {}) {
       if (paidDoor) { const rests = tillRests(); if (rests) return rests; }
       let body = {}; if (req.method === 'POST') { try { const raw = await req.text(); if (raw.length <= 8192) body = JSON.parse(raw || '{}') || {}; } catch {} }
       const pick = (k) => { const v = url.searchParams.get(k) ?? body?.[k]; return v == null ? undefined : String(v).slice(0, 2000); };
-      const a = { url: pick('url'), q: pick('q') ?? pick('name'), country: pick('country'), currency: pick('currency') };
+      const a = { url: pick('url'), q: pick('q') ?? pick('name'), country: pick('country'), currency: pick('currency'), total: pick('total') };
       if (paidDoor) {
         { const free = dealTarget(a.url) ? await onLine([dealTarget(a.url)], dealRun(a)) : null; if (free) return free; }
         const t = dealTerms(payCfg, { base }), pay = await payOf(body);
