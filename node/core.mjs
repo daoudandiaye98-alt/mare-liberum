@@ -6165,8 +6165,8 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/lighthouse') return html(lighthousePage(base, await sea.lighthouse()), 60);
     if (path === '/poseidon') return html(poseidonPage(base, await watchOf(sea, cfg, base)), 60);
     if (path === '/m/new') return json(await sea.mindNew(ctx), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' });
-    { const mm = /^\/m\/([A-Za-z0-9_-]{20,120})(\/add|\/forget)?$/.exec(path);
-      if (mm) { const a = await args(); return json(mm[2] === '/add' ? await sea.mindAdd(mm[1], a, ctx) : mm[2] === '/forget' ? await sea.mindForget(mm[1], a, ctx) : forAgents(await sea.mind(mm[1], a), null, true), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); } }
+    { const mm = /^\/m\/([A-Za-z0-9_-]{20,120})(\/add|\/forget|\/export|\/import|\/delete)?$/.exec(path);
+      if (mm) { const a = await args(); return json(mm[2] === '/export' ? await sea.mindExport(mm[1]) : mm[2] === '/import' ? await sea.mindImport(mm[1], a, ctx) : mm[2] === '/delete' ? await sea.mindDelete(mm[1], a, ctx) : mm[2] === '/add' ? await sea.mindAdd(mm[1], a, ctx) : mm[2] === '/forget' ? await sea.mindForget(mm[1], a, ctx) : forAgents(await sea.mind(mm[1], a), null, true), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); } }
     // the paid move: POST /route (or ?paid=true) answers with the ten best paths for the task, after payment (node/pay.mjs)
     if (path === '/route' && req.method === 'POST' && actOf(url) === 'topup') return topup(await args());
     if (path === '/route' && (req.method === 'POST' || url.searchParams.get('paid') === 'true')) { const a = await args(), q = clean(a.q ?? a.task ?? a.need, 300); return [true, 'true', '1', 1, 'yes'].includes(a.free) ? sample(q, a.fmt) : sell(q, a); }
