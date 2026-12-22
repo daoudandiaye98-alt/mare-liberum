@@ -202,6 +202,7 @@
     "proof:oracle": "node tools/oracle-proof.mjs",
     "proof:exact": "node tools/exact-proof.mjs",
     "proof:readmodes": "node tools/readmodes-proof.mjs",
+    "proof:cites": "node tools/cites-proof.mjs",
     "proof:searchanswer": "node tools/searchanswer-proof.mjs",
     "proof:standingcert": "node tools/standingcert-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"

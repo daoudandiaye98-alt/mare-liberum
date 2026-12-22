@@ -30,6 +30,7 @@ import { DONE, doneAnswer } from './done.mjs';
 import { createWebSearch, asText } from './websearch.mjs';
 import { createOpener, mayHand, thin } from './sonaropen.mjs';
 import { createExact } from './exact.mjs';
+import { citesAnswer } from './cites.mjs';
 import { MODES as READ_MODES, readMode, modeText, cutTo } from './readmodes.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
 import { WAYS, apiCatalog, createWays, interfacesFor, waysAnswer, waysPaths } from './ways.mjs';
@@ -3657,6 +3658,8 @@ async function handleOne(req, db, cfg = {}) {
         route: (q) => sea.route({ q, limit: 8 }, { ...ctx, readOnly: true, own: true }), stats: async () => ({ entries: (await db('mare_stats', {}).catch(() => null))?.entries, repositories: cfg.repos?.on ? cfg.repos.stats().repositories : null }), allow: async (what, max, window) => !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok });
       if (r) return r;
     }
+    // (since 3.250) does the source say it? the claims of an answer held against the pages they cite (node/cites.mjs)
+    if (path === '/cites') { const r = await citesAnswer(path, { method: req.method, body, base, read: (u) => sea.read({ url: u }, { ...ctx, packRead: true }), allow: async (what, max, window) => ctx.own || ctx.house || !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok }); if (r) return r; }
     // (since 3.248) the task lives here, the agent comes by: /stay (node/staydoor.mjs), the ear /wake (node/wake.mjs), the report at the end /done
     if (/^\/(?:stay|wake|done)(?:[/.]|$)/.test(path)) {
       const { stays } = live, netw = `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, o = here();
