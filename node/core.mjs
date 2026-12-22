@@ -174,6 +174,7 @@ import { quietAnswer } from './quiet.mjs';
 import { bottleAnswer, bottlePage } from './bottle.mjs';
 import { IMPLIED, impliedDoc } from './implied.mjs';
 import { brainResult, RESULT_TYPE } from './reuse.mjs';
+import { createPlanways, PLANWAYS } from './planways.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { qbeta } from './lighthouse.mjs';
@@ -812,6 +813,9 @@ const heard = (sonar, told) => ({ ...sonar, resolve: async (...a) => { const t =
 // the attesting key of the sea (Seerecht section 6): made once per node under MARE_STATE, never shown; a node without a
 // state directory signs nothing and says so
 let ATTEST = null;
+// (since 3.250) the plans behind the ways of the book, one set for the process; thirty openings a minute and network, as the sonar has it
+const planwaysOf = (db, cfg) => (db.planways ||= createPlanways({ kv: cfg.kv || db.kv, fetchFn: (u, o) => (cfg.fetch || fetch)(u, o) }));
+const roomToOpen = (db, net, now = Date.now()) => { const m = (db.planroom ||= new Map()); if (m.size > 5000) m.clear(); const v = m.get(net); if (!v || now - v[0] > 60_000) { m.set(net, [now, 1]); return true; } return ++v[1] <= 30; };
 const attestOf = () => (ATTEST ||= loadAttest({ log: (tag, msg) => console.log(tag, JSON.stringify(msg)) }));
 // the payout wallet of the sea (node/payout.mjs): made once under MARE_STATE, only its address is ever shown
 let WALLET = null;
@@ -5934,11 +5938,13 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.250) the quiet question: three characters of a hash instead of the task (node/quiet.mjs)
     if (/^\/(?:brain\/quiet\/|offline)/.test(path)) takeWays(knownOf(cfg), () => sea.confirmedWays(undefined, immune.quarantined()));
     { const qt = await quietAnswer(path, url.searchParams, { known: knownOf(cfg), base, method: req.method, accept: req.headers.get('accept') || '' }); if (qt) return qt; const bt = await bottleAnswer(path, { bottle: cfg.bottle, base, method: req.method, html: wantsHtml() ? (m) => html(bottlePage(base, m), 300) : null }); if (bt) return bt; }
+    // (since 3.250) the plan behind a way of the book, with its state and its versions (node/planways.mjs)
+    if (path.startsWith(PLANWAYS.path) && req.method === 'GET') { const k = knownOf(cfg); await k.ready(); const d = await planwaysOf(db, cfg).doc(k.row(decodeURIComponent(path.slice(PLANWAYS.path.length)).replace(/\.json$/, ''))); return d ? json(d, 200, { 'cache-control': 'public, max-age=300', ...CORS }) : json({ error: { code: 'NOT_FOUND', message: 'no way of the book with a plan stands under this id; the ids stand in /brain?q=<task>&fmt=result' } }, 404, CORS); }
     if (path === IMPLIED.path && req.method === 'GET') return json(impliedDoc(base, await sea.implied.stats()), 200, { 'cache-control': 'public, max-age=60', 'x-robots-tag': 'noindex', ...CORS });
     if (path === '/brain' || path === '/think') {
       const a = await args();
       // (since 3.250) on request in the form mare.result/1: the answer itself where the book holds it, else the way, and which kind of hit it is (node/reuse.mjs)
-      if ((a.q || a.task) && (a.fmt === 'result' || (req.headers.get('accept') || '').includes(RESULT_TYPE))) { const x = await brainResult(String(a.q || a.task), { known: knownOf(cfg), think: (q) => sea.think({ ...a, q, quick: true }, ctx), ways: (ids, at) => sea.implied?.asked(ctx, String(a.q || a.task), ids, at), base }); asked(a.q || a.task); return new Response(`${JSON.stringify(x)}\n`, { headers: { 'content-type': `${RESULT_TYPE}; charset=utf-8`, 'cache-control': 'no-store', vary: 'accept', ...CORS } }); }
+      if ((a.q || a.task) && (a.fmt === 'result' || (req.headers.get('accept') || '').includes(RESULT_TYPE))) { const x = await brainResult(String(a.q || a.task), { known: knownOf(cfg), think: (q) => sea.think({ ...a, q, quick: true }, ctx), ways: (ids, at) => sea.implied?.asked(ctx, String(a.q || a.task), ids, at), run: /^(?:1|true|yes)$/.test(String(a.open || '')) && !ctx.readOnly && !immune.atRest?.('open') ? (row) => (roomToOpen(db, workNet(ip)) ? planwaysOf(db, cfg).open(row) : { ok: false, why: 'too many openings from this network in a minute; open the address yourself' }) : null, base }); asked(a.q || a.task); return new Response(`${JSON.stringify(x)}\n`, { headers: { 'content-type': `${RESULT_TYPE}; charset=utf-8`, 'cache-control': 'no-store', vary: 'accept', ...CORS } }); }
       const vary = (res) => { res.headers.set('vary', 'accept'); return res; };
       // (since 3.187) beside the pathways agents walked, the number the sea laid from its open index, said apart
       if (!a.q && !a.task) { const [st0, top, bySea] = await Promise.all([sea.brainStats(), sea.topPaths(24), seaLaidOf(db, base).count().catch(() => 0)]); const st = { ...st0, pathways_laid_by_sea: bySea, pathways_all: (st0.pathways || 0) + bySea, pathways_note: `pathways: walked or laid by agents; pathways_laid_by_sea: one for every address of the open index with a page of its own (proposed until agents report), ${base}/pathways/sea` }; return vary(wantsHtml() ? html(brainHomePage(base, st, top), 60) : ajson(forAgents({ what: 'the first stop for agents on the internet', ask: `${base}/brain?q=<your task>&fmt=compact`, first: `${base}/brain/first`, ...st, top }), 200, { 'cache-control': 'public, max-age=60' })); }
