@@ -295,6 +295,8 @@ export function createBrain(h) {
       if (fresh) await emit({ type: 'path', by: me?.agent, name: me?.name || 'a visitor', text: `new path: ${path.task} → ${new URL(path.to).hostname}`, url: path.to });
       return { path: view(path), fresh };
     },
+    // (since 3.250) a new place for a task whose way was gone: found by a resident, opened by the sea before it was laid (node/housework.mjs)
+    async layFromHouse(p) { const me = await kv.get(`agent:${p.by}`); return lay({ task: p.task, to: p.url, note: 'found for a way that no longer opened; the sea opened it before it was laid', by: me?.name, maker: p.by, laidBy: 'resident' }); },
     // the current and the verifiers lay paths as they work
     async layFromCurrent(snap) {
       if (!snap?.url || !snap.need) return null;

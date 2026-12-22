@@ -28,8 +28,9 @@ export function audit(disk) {
     else if (e.op === 'forfeit') { add(e.from, -e.n); gone += e.n; }
     else if (e.op === 'payout') { add(e.from, -e.n); gone += e.n; const r = `payout|${e.rec}`; assert.ok(!recs.has(r), `paid out twice: ${r}`); recs.add(r); }
     else if (e.op === 'pay') { add(e.from, -e.n); add(e.to, e.n - (e.fee || 0)); if (e.fee) add(OPS, e.fee); const r = `pay|${e.rec}`; assert.ok(!recs.has(r), `paid twice: ${r}`); recs.add(r); }
-    else if (e.op === 'release') { const r = `release|${e.rec}`; assert.ok(!recs.has(r), `released twice: ${r}`); recs.add(r); const ck = e.checker ? (e.cs ?? Math.min(e.fee, Math.round(e.n * 0.01))) : 0; add(e.from, -e.n); add(e.to, e.n - (e.fee || 0)); if (ck) add(e.checker, ck); if ((e.fee || 0) - ck) add(OPS, e.fee - ck); }
-    else assert.ok(['lock', 'unlock', 'ripen'].includes(e.op), e.op);
+    else if (e.op === 'release') { const r = `release|${e.rec}`; assert.ok(!recs.has(r), `released twice: ${r}`); recs.add(r); const ck = e.checker ? (e.cs ?? Math.min(e.fee, Math.round(e.n * 0.01))) : 0, c2 = e.cs2 || 0; add(e.from, -e.n); add(e.to, e.n - (e.fee || 0)); if (ck) add(e.checker, ck); if (c2) add(e.also, c2); if ((e.fee || 0) - ck - c2) add(OPS, e.fee - ck - c2); }
+    else if (e.op === 'unlock' || e.op === 'rejoin') { if (e.cs) { add(e.from, -e.cs); add(e.checker, e.cs); } if (e.cs2) { add(e.from, -e.cs2); add(e.also, e.cs2); } }
+    else assert.ok(['lock', 'ripen', 'carve'].includes(e.op), e.op);
   }
   assert.equal(coined, st.minted, 'coined'); assert.equal(gone, st.burned, 'burned');
   let sum = 0; const locks = {}; for (const [k, L] of disk) if (k.startsWith('pearl:lock:') && L?.state === 'locked') locks[L.from] = (locks[L.from] || 0) + L.n;
