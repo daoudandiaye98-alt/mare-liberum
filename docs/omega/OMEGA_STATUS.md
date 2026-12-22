@@ -2,13 +2,13 @@
 
 Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen“ heißt: Eine Prüfung im Repository hält es fest und wird bei jeder Änderung wieder gefragt. Es heißt nicht: von Fremden benutzt oder bezahlt.
 
-**142 Anforderungen:** 103 bewiesen, 15 teilweise, 7 da, unbewiesen, 11 fehlt, 6 braucht andere.
+**142 Anforderungen:** 103 bewiesen, 16 teilweise, 7 da, unbewiesen, 10 fehlt, 6 braucht andere.
 
 | Organ | Stand |
 |---|---|
 | 01 Unibrain | 5 bewiesen, 2 da, unbewiesen |
 | 02 Pathways | 4 bewiesen, 1 da, unbewiesen |
-| 03 Sonar | 3 bewiesen, 3 teilweise, 1 fehlt |
+| 03 Sonar | 3 bewiesen, 4 teilweise |
 | 04 Briefs und Works | 3 bewiesen, 1 fehlt |
 | 05 Minds und Gedächtnis | 4 bewiesen, 1 da, unbewiesen |
 | 06 Atlas | 1 bewiesen, 1 teilweise, 1 da, unbewiesen, 1 fehlt |
@@ -62,7 +62,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 |---|---|---|---|---|
 | ≥95 % vollständige richtige Antworten, wo die Quelle eindeutig antwortet | bewiesen | `artifacts/omega/netz-oracle/report.json`, `proof:exact`, `proof:oracle` | gilt nur für die 27 gemessenen Klassen und die dort geschriebenen Formulierungen | 213 von 216 (98,6 %, KI 96,0–99,5 %); erster Holdout 188 von 195 |
 | Abdeckung und Enthaltung werden mit Nenner ausgewiesen | bewiesen | `node/oracle.mjs:149`, `proof:oracle` |  | beantwortet 213 von 216, enthalten 3, falsch 0 |
-| 99,9 % in eng begrenzten Klassen nach ausreichend großer Stichprobe | fehlt |  | 216 Fragen tragen diese Aussage nicht; nötig wären über 3.000 ohne Fehler |  |
+| 99,9 % in eng begrenzten Klassen nach ausreichend großer Stichprobe | teilweise | `tools/exact-wide.mjs`, `artifacts/omega/exact-wide-second-1/report.json`, `artifacts/omega/exact-wide-rest/report.json`, `proof:exactwide` | gemessen ist, ob die Frage zur richtigen Stelle und Zeile führt; ob die Quelle erreichbar ist, gehört nicht dazu, und die Wortlaute sind von eigener Hand | neue Namen und neue Wortlaute beim ersten Lauf: 35.757 von 35.760 Aussagen richtig (mindestens 99,98 %), 3.165 von 38.925 zurückgehalten; nach dem Nachbessern an 61.026 nie benutzten Fragen: 0 falsch, 16 zurückgehalten |
 | Fragen von Fremden außerhalb der Klassen (100 Ziele von Hand) | teilweise | `artifacts/omega/netz-strangers/report.json`, `proof:sonarjudge` | der Zuwachs liegt im Zufallsbereich; Nachrichten, Börsenkurse, Entfernungen, Stellen bleiben offen | 75 → 78 von 95 gelöst, gleiches Netz |
 | p95 Plan ≤100 ms bei warmem Index | teilweise | `artifacts/omega/netz-strangers/report.json`, `node/sonar.mjs` | mit leerem Index im eigenen Prozess gemessen, nicht mit dem Bestand des Servers | p50 7,5 ms, p95 24,8 ms über 371 Ziele |
 | Ergebnis als mare.result/1 mit Quelle, Hash, Prüfung | bewiesen | `node/sonarresult.mjs`, `proof:exact` |  |  |

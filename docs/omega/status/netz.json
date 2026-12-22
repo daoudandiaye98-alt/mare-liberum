@@ -90,10 +90,15 @@
   "id": "OMEGA-03",
   "organ": "Sonar",
   "requirement": "99,9 % in eng begrenzten Klassen nach ausreichend großer Stichprobe",
-  "state": "missing",
-  "evidence": [],
-  "gap": "216 Fragen tragen diese Aussage nicht; nötig wären über 3.000 ohne Fehler",
-  "measured": null
+  "state": "partial",
+  "evidence": [
+   "tools/exact-wide.mjs",
+   "artifacts/omega/exact-wide-second-1/report.json",
+   "artifacts/omega/exact-wide-rest/report.json",
+   "proof:exactwide"
+  ],
+  "gap": "gemessen ist, ob die Frage zur richtigen Stelle und Zeile führt; ob die Quelle erreichbar ist, gehört nicht dazu, und die Wortlaute sind von eigener Hand",
+  "measured": "neue Namen und neue Wortlaute beim ersten Lauf: 35.757 von 35.760 Aussagen richtig (mindestens 99,98 %), 3.165 von 38.925 zurückgehalten; nach dem Nachbessern an 61.026 nie benutzten Fragen: 0 falsch, 16 zurückgehalten"
  },
  {
   "id": "OMEGA-03",

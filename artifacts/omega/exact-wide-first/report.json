@@ -1,0 +1,153 @@
+{
+ "$type": "mare.measure/1",
+ "what": "how often a question of a narrow class leads to the right place and the right line of it",
+ "at": "2026-12-22T21:59:45.490Z",
+ "network": false,
+ "how": "real names from public lists, wordings of our own hand, the key and the address held against what was asked; the reply of the registry is staged",
+ "lists": {
+  "npm": {
+   "from": "npm-high-impact 1.14.0",
+   "sha256": "ff2c5cd5a60107f9715fde4c132cc3283c9b3e74303cefc07aea0cfa82ee81bc"
+  },
+  "pypi": {
+   "from": "top-pypi-packages of 1 December 2026",
+   "sha256": "60ec4fa026678c37762f86cdbf48174c9ee9bdff63299f8ebab8443268e16308"
+  }
+ },
+ "set": "first: names and wordings that were used to find what was not understood",
+ "names_from": 0,
+ "limits": "the wordings are ours: another hand would phrase differently. Whether the registry is right and reachable is not part of it.",
+ "rows": [
+  {
+   "class": "npm: newest version",
+   "asked": 5000,
+   "right": 4997,
+   "held_back": 3,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9992318093018581,
+   "right_of_asked": 0.9994,
+   "low95_of_asked": 0.9982372620994698,
+   "carries_999": true
+  },
+  {
+   "class": "npm: licence",
+   "asked": 5000,
+   "right": 4998,
+   "held_back": 2,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9992319628834307,
+   "right_of_asked": 0.9996,
+   "low95_of_asked": 0.9985425830322826,
+   "carries_999": true
+  },
+  {
+   "class": "PyPI: newest version",
+   "asked": 5000,
+   "right": 4999,
+   "held_back": 1,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9992321164036055,
+   "right_of_asked": 0.9998,
+   "low95_of_asked": 0.9988678818297471,
+   "carries_999": true
+  },
+  {
+   "class": "PyPI: licence",
+   "asked": 5000,
+   "right": 4998,
+   "held_back": 2,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9992319628834307,
+   "right_of_asked": 0.9996,
+   "low95_of_asked": 0.9985425830322826,
+   "carries_999": true
+  },
+  {
+   "class": "exchange rates and amounts",
+   "asked": 5220,
+   "right": 5220,
+   "held_back": 0,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9992646025101526,
+   "right_of_asked": 1,
+   "low95_of_asked": 0.9992646025101526,
+   "carries_999": true
+  },
+  {
+   "class": "RFC: title",
+   "asked": 5000,
+   "right": 5000,
+   "held_back": 0,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9992322698624194,
+   "right_of_asked": 1,
+   "low95_of_asked": 0.9992322698624194,
+   "carries_999": true
+  },
+  {
+   "class": "RFC: what replaced it",
+   "asked": 5000,
+   "right": 5000,
+   "held_back": 0,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9992322698624194,
+   "right_of_asked": 1,
+   "low95_of_asked": 0.9992322698624194,
+   "carries_999": true
+  },
+  {
+   "class": "countries: ten figures of the World Bank",
+   "asked": 3705,
+   "right": 3705,
+   "held_back": 0,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9989642048881247,
+   "right_of_asked": 1,
+   "low95_of_asked": 0.9989642048881247,
+   "carries_999": false
+  }
+ ],
+ "all": {
+  "class": "all",
+  "asked": 38925,
+  "right": 38917,
+  "held_back": 8,
+  "wrong": 0,
+  "right_of_said": 1,
+  "low95_of_said": 0.999901297098365,
+  "right_of_asked": 0.9997944765574823,
+  "low95_of_asked": 0.9995944571998897,
+  "carries_999": true
+ },
+ "wrong": [],
+ "held": {
+  "npm: newest version": [
+   "Which version of the npm package stable is the latest one?",
+   "aktuelle Version des npm-Pakets use",
+   "Which version of the npm package from is the latest one?"
+  ],
+  "npm: licence": [
+   "what licence does which on npm have?",
+   "license of the npm package use"
+  ],
+  "PyPI: newest version": [
+   "pypi installer latest version"
+  ],
+  "PyPI: licence": [
+   "what licence does pip on pypi have?",
+   "what licence does installer on pypi have?"
+  ],
+  "exchange rates and amounts": [],
+  "RFC: title": [],
+  "RFC: what replaced it": [],
+  "countries: ten figures of the World Bank": []
+ }
+}

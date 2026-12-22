@@ -29,12 +29,24 @@ const FIGURES = [
 ];
 // every country by its English and German name, as the node's own tables say it, and the names people use
 let byName = null, byLength = null;
+// one name of the table as people write it too: "&" as "and", "St." as "Saint", without accents, without what stands in brackets
+function spellings(name) {
+  const n = String(name || '').replace(/[‘’]/g, "'"), out = [n, n.replace(/\s*\(.*\)/, ''), n.replace(/ (?:SAR China|SVR China)$/i, ''), /\(([^)]{4,})\)/.exec(n)?.[1] || ''];
+  for (const x of [...out]) if (/&|^St\.? /.test(x)) out.push(x.replace(/ & /g, ' and ').replace(/^St\.? /, 'Saint '), x.replace(/ & /g, ' and '), x.replace(/ & /g, ' and ').replace(/^St\. /, 'St '), x.replace(/^St\. /, 'St '));
+  for (const x of [...out]) { const y = x.normalize('NFKD').replace(/\p{M}/gu, ''); if (y !== x && !/[äöüß]/i.test(x)) out.push(y); }
+  return new Set(out);
+}
+// "US" is a country where it stands in capitals or behind "in the", never "us"; the money of that name is none
+export const asLand = (text) => String(text || '').replace(/[‘’]/g, "'").replace(/(?<![\p{L}.])(?:the )?(?:US|U\.S\.A\.?|U\.S\.?)(?![\p{L}-])(?!\s*(?:\$|dollars?|cents?|vs\b))/gu, 'USA').replace(/(?<![\p{L}])(in|of) the us(?![\p{L}-])(?!\s*dollars?)/gu, '$1 USA').replace(/(?<![\p{L}.])u\.k\.?(?![\p{L}])/giu, 'UK').replace(/(?<![\p{L}])(st)\.\s+(?=\p{L})/giu, '$1 ');
 function countries() {
   if (byName) return byName; byName = new Map(); const put = (n, c) => { const k = String(n || '').toLowerCase(); if (k.length > 3 && !byName.has(k)) byName.set(k, c); };
   try { for (const l of ['en', 'de']) { const d = new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }); for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b); // (since 3.250: AN, CS, HV, NH, RH, VD and YD are codes of states that are gone, and the table of names gives them the name of the one that is there. "Population of
     // Serbia" asked the World Bank for CS and got nothing; so did Zimbabwe, Yemen, Vanuatu and Curaçao)
-    if (/^(?:AN|CS|DY|HV|NH|RH|VD|YD|ZR|E[UZ]|UN|X[A-Z]|Z[ZR]|Q[M-Z]|A[AC]|[DF]X|SU|DD|YU|BU|TP|NT|CP|DG|EA|IC|TA|UK|TW|VA|EH)$/.test(c)) continue; put(d.of(c), c); } } } catch { /* a node without the table knows only these */ }
-  for (const [n, c] of Object.entries({ usa: 'US', 'u.s.': 'US', america: 'US', 'united states of america': 'US', britain: 'GB', 'great britain': 'GB', england: 'GB', großbritannien: 'GB', holland: 'NL', czechia: 'CZ', 'czech republic': 'CZ', turkey: 'TR', türkei: 'TR', 'south korea': 'KR', südkorea: 'KR', 'ivory coast': 'CI', russia: 'RU', vietnam: 'VN', myanmar: 'MM', 'dr congo': 'CD' })) byName.set(n, c);
+    if (/^(?:AN|CS|DY|HV|NH|RH|VD|YD|ZR|E[UZ]|UN|X[A-Z]|Z[ZR]|Q[M-Z]|A[AC]|[DF]X|SU|DD|YU|BU|TP|NT|CP|DG|EA|IC|TA|UK|TW|VA|EH)$/.test(c)) continue; for (const n of spellings(d.of(c))) put(n, c); } } } catch { /* a node without the table knows only these */ }
+  for (const [n, c] of Object.entries({ usa: 'US', 'u.s.': 'US', america: 'US', 'united states of america': 'US', britain: 'GB', 'great britain': 'GB', england: 'GB', großbritannien: 'GB', holland: 'NL', czechia: 'CZ', 'czech republic': 'CZ', turkey: 'TR', türkei: 'TR', 'south korea': 'KR', südkorea: 'KR', 'ivory coast': 'CI', russia: 'RU', vietnam: 'VN', myanmar: 'MM', 'dr congo': 'CD',
+    // (since 3.251) the names people write and the table does not hold: "population of the UK" and "capital of Bosnia and Herzegovina" got no country at all
+    uk: 'GB', uae: 'AE', vae: 'AE', drc: 'CD', 'democratic republic of the congo': 'CD', 'democratic republic of congo': 'CD', 'republic of the congo': 'CG', 'congo-brazzaville': 'CG', 'congo-kinshasa': 'CD', swaziland: 'SZ', 'east timor': 'TL', osttimor: 'TL', kosovo: 'XK', palestine: 'PS', palästina: 'PS', 'slovak republic': 'SK', 'russian federation': 'RU', 'syrian arab republic': 'SY', macedonia: 'MK', mazedonien: 'MK',
+    'viet nam': 'VN', 'lao pdr': 'LA', 'republic of korea': 'KR', 'republic of ireland': 'IE', macau: 'MO', macao: 'MO', elfenbeinküste: 'CI', weißrussland: 'BY', bosnien: 'BA', 'bosnien-herzegowina': 'BA', niederlanden: 'NL', 'vereinigten staaten': 'US', 'vereinigten staaten von amerika': 'US', 'vereinigte staaten von amerika': 'US', 'vereinigten königreich': 'GB', 'vereinigten arabischen emiraten': 'AE', 'dominikanischen republik': 'DO', 'zentralafrikanischen republik': 'CF' })) byName.set(n, c);
   return byName;
 }
 // (since 3.248) the countries a text names, in its order, each with every name it has here: what the judge of the sonar looks for in an answer
@@ -42,7 +54,7 @@ function countries() {
 // ("Falkland Islands" are no genitive of Island: it is only tried where no country was found)
 const genitive = (s) => s.replace(/(?<![\p{L}])(?!islands)(\p{L}{4,})s(?![\p{L}])/gu, (w, n) => (!countries().has(w) && countries().has(n) ? n : w));
 export function countriesIn(text, max = 5, again = false) {
-  let s = (` ${String(text || '').toLowerCase().replace(/[?!,;:.()"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `); const all = countries(), out = [];
+  text = asLand(text); let s = (` ${String(text || '').toLowerCase().replace(/[?!,;:.()"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `); const all = countries(), out = [];
   for (const n of byLength ||= [...all.keys()].sort((a, b) => b.length - a.length)) { const i = s.indexOf(` ${n} `); if (i < 0) continue; const cc = all.get(n); s = `${s.slice(0, i + 1)}${'·'.repeat(n.length)}${s.slice(i + 1 + n.length)}`; if (!out.some((c) => c.cc === cc)) out.push({ cc, said: n, i, names: [...all].filter(([, c]) => c === cc).map(([k]) => k) }); if (out.length >= max) break; }
   if (!out.length && !again) { const g = genitive(` ${String(text || '').toLowerCase()} `); if (g !== ` ${String(text || '').toLowerCase()} `) return countriesIn(g, max, true); }
   return out.sort((a, b) => a.i - b.i);
@@ -51,7 +63,7 @@ export function countriesIn(text, max = 5, again = false) {
 // or of up to four, where the task sets them side by side: "Einwohner Senegal, Vergleich Deutschland" got Senegal alone on 19 December 2026
 const BESIDE = /(?<![\p{L}])(?:compared?(?: to| with)?|comparison|versus|vs|and|between|verglichen(?: mit)?|vergleich(?:e|en)?(?: mit| zu)?|gegenüber|und|zwischen)(?![\p{L}])/giu;
 export function countryFigure(text) {
-  const several = countriesIn(text, 4); if (several.length > 1) { let t = ` ${String(text).toLowerCase()} `; for (const c of several.slice(1)) t = t.replace(c.said, ' '); const one = figureOf(t.replace(BESIDE, ' ')); return one && /\/indicator\//.test(one) ? one.replace(/^[A-Z]{2}/, several.map((c) => c.cc).join(';')) : null; }
+  text = asLand(text); const several = countriesIn(text, 4); if (several.length > 1) { let t = ` ${String(text).toLowerCase()} `; for (const c of several.slice(1)) t = t.replace(c.said, ' '); const one = figureOf(t.replace(BESIDE, ' ')); return one && /\/indicator\//.test(one) ? one.replace(/^[A-Z]{2}/, several.map((c) => c.cc).join(';')) : null; }
   return figureOf(text);
 }
 function figureOf(text) {
