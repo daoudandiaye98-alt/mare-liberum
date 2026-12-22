@@ -5,6 +5,10 @@ import { SCHEMAS } from './omega.mjs';
 import { page, esc } from './pages.mjs';
 
 const H = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }, NAMES = Object.fromEntries(Object.keys(SCHEMAS).map((k) => [`/schemas/${k.replace(/_/g, '-')}-1.schema.json`, k]));
+// Inside, a form refuses what it does not know. The paper handed out says the opposite: a field may join a form under the same number (docs/omega/contracts.md), so a
+// client that checks our answers with it must not break on the day one does
+const opened = (v) => (Array.isArray(v) ? v.map(opened) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'additionalProperties' && x === false ? true : opened(x)])) : v);
+export const paperOf = (name) => ({ ...opened(SCHEMAS[name]), $comment: 'A field may be added under this number; ignore what you do not know. A field that goes or changes its meaning gets a new number.' });
 export const isHalves = (path) => path === HALVES.door || path === HALVES.de || path === '/compare-with-and-without' || Object.hasOwn(NAMES, path) || path === '/schemas';
 export const schemaPaths = Object.keys(NAMES);
 export const halvesDoc = (base) => ({
@@ -33,7 +37,7 @@ $('weigh').addEventListener('submit',function(e){e.preventDefault();var R=this.r
 export async function halvesAnswer({ path, req, url, base, json, halves, html }) {
   if (!isHalves(path)) return null; const m = req.method, get = m === 'GET' || m === 'HEAD', fail = (status, code, message, more = {}) => json({ error: { code, message }, ...more }, status, H), long = { 'cache-control': 'public, max-age=86400' };
   if (path === '/schemas') return get ? json({ what: 'the contracts of the sea as JSON Schema', schemas: ['/schemas/pathway-1.schema.json', ...schemaPaths].map((p) => `${base}${p}`) }, 200, long) : fail(405, 'METHOD', 'GET');
-  if (NAMES[path]) return get ? new Response(m === 'HEAD' ? null : JSON.stringify(SCHEMAS[NAMES[path]], null, 1), { status: 200, headers: { 'content-type': 'application/schema+json; charset=utf-8', 'access-control-allow-origin': '*', ...long } }) : fail(405, 'METHOD', 'GET');
+  if (NAMES[path]) return get ? new Response(m === 'HEAD' ? null : JSON.stringify(paperOf(NAMES[path]), null, 1), { status: 200, headers: { 'content-type': 'application/schema+json; charset=utf-8', 'access-control-allow-origin': '*', ...long } }) : fail(405, 'METHOD', 'GET');
   if (get) { const de = path === HALVES.de; return html && url.searchParams.get('fmt') !== 'json' ? new Response(m === 'HEAD' ? null : halvesPage(base, de), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } }) : json(halvesDoc(base), 200, { 'cache-control': 'public, max-age=300' }); }
   if (m !== 'POST') return fail(405, 'METHOD', 'GET or POST'); const raw = await req.text(); if (raw.length > 400_000) return fail(413, 'INVALID_ARGUMENT', 'the body is longer than 400,000 characters'); let b; try { b = JSON.parse(raw); } catch { b = null; } if (!b || typeof b !== 'object' || Array.isArray(b)) return fail(400, 'INVALID_ARGUMENT', 'the body is a JSON object', { how: halvesDoc(base).steps });
   if (b.draw !== undefined && b.draw !== null) { const r = await halves.weigh(b); return r.refuse ? fail(r.refuse.status, r.refuse.status === 404 ? 'NOT_FOUND' : 'INVALID_ARGUMENT', r.refuse.message) : json(r.agreed ? { ...r, agreed: { ...r.agreed, pay: { method: 'POST', url: `${base}${r.agreed.pay}` }, see: `${base}/fair/r/${r.agreed.receipt}` } } : r, 200, H); }
