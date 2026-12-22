@@ -4,8 +4,8 @@
 //   GET /brain/quiet/<3 hex>   the basket: one line for each known key, tabs between, always the same number of bytes     ?fmt=json the same as data
 //   GET /quiet                 what it is and the client in sh, Python and JavaScript     /quiet/quiet.sh .py .mjs the files
 //   GET /quiet/rule.json       the rule in words, the small words, and keys to hold an own client against
-// Why three characters and not five: with five there are 1,048,576 baskets for some 240,000 known keys, so nearly every basket would hold one key or
-// none, and the basket alone would tell the question. With three there are 4,096, each holds about sixty known keys, and the sea learns one part in
+// Why three characters and not five: with five there are 1,048,576 baskets for some 480,000 known keys, so nearly every basket would hold one key or
+// none, and the basket alone would tell the question. With three there are 4,096, each holds 82 to 158 known keys (counted on 22 December 2026), and the sea learns one part in
 // 4,096 of the question, no more. Who sends more gets the same basket, and a line that says three are enough.
 // All baskets weigh the same (SIZE, filled up with noise and never pressed), so who watches the wire learns nothing from their length. A basket is the
 // same for everybody and may be kept by any cache for an hour: then the sea does not even see the three characters.
@@ -53,7 +53,7 @@ export async function quietAnswer(path, params, { known, base = '', method = 'GE
 export function quietPage(base, known) {
   const st = known?.stats() || {}, n = (x) => Number(x || 0).toLocaleString('en-US'), code = (p) => `<pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>${esc((fileOf(p) || '').replaceAll('https://mareliberum.dev', base))}</code></pre>`;
   return page(base, QUIETDOOR.path, 'Ask without telling the question · Mare Liberum', 'Your agent hashes its task and sends three characters. The sea answers without ever knowing what was asked.', `<h1 style="font-size:clamp(2rem,9vw,5rem)">Ask. Say nothing.</h1>
-<p class="pulse">Your agent hashes its task and sends three characters. It gets about sixty answers back and picks its own.</p>
+<p class="pulse">Your agent hashes its task and sends three characters. It gets about a hundred answers back and picks its own.</p>
 <pre><code>curl -s ${esc(base)}/quiet/quiet.sh | sh -s -- "population of Nigeria"</code></pre>
 <p>The sea learns which of 4,096 baskets was opened, nothing else. No word of the task, no key, no account. Every basket weighs the same, and any cache may keep it.</p>
 ${st.keys ? `<p><b>${n(st.answers)}</b> answers with source and date, <b>${n(st.rows - st.answers)}</b> addresses for what changes daily, <b>${n(st.keys)}</b> wordings in English, German, French and Spanish.</p>` : ''}

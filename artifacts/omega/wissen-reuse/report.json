@@ -1,0 +1,40 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wissen-reuse-2026-12-22",
+ "commit": "ae6fe6a",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "config/known/holdout.json 2026-12-22",
+ "task_class": "reuse",
+ "n_attempted": 80,
+ "n_valid": 80,
+ "n_answered": 80,
+ "n_verified": 80,
+ "baseline": {
+  "tokens": 124240,
+  "tokens_compact": 20992,
+  "cost_usd": null,
+  "p95_ms": 15.9,
+  "success_rate": 0,
+  "note": "before: both forms name an address, neither says the value"
+ },
+ "variant": {
+  "tokens": 24367,
+  "cost_usd": 0,
+  "p95_ms": 4.04,
+  "success_rate": 1
+ },
+ "confidence_interval": [
+  0.954,
+  1
+ ],
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "tokens are letters divided by four",
+  "the page behind the address, which the agent had to read before, is not counted: the true saving is larger",
+  "no model took part",
+  "the wordings are those the book was improved with; a new wording finds its row in about two of three cases (wissen-quiet)"
+ ],
+ "decision": "unproven"
+}

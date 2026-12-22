@@ -1,0 +1,39 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wissen-sense-2026-12-22",
+ "commit": "ae6fe6a",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "memory-bench.json, sense-set.json 2026-12-22",
+ "task_class": "memory",
+ "n_attempted": 40,
+ "n_valid": 40,
+ "n_answered": 27,
+ "n_verified": 27,
+ "baseline": {
+  "tokens": null,
+  "cost_usd": null,
+  "p95_ms": null,
+  "success_rate": 0.5,
+  "note": "words alone, the search of 3.249, on the same forty; first sixty: 34 of 60"
+ },
+ "variant": {
+  "tokens": null,
+  "cost_usd": 0,
+  "p95_ms": null,
+  "success_rate": 0.675,
+  "first_sixty": "48 of 60 (improved with them)",
+  "ways": "other wordings of 156 tasks: words 4 of 48, both voices 14 of 48, none wrong; 0 of 25 lookalikes (tools/sense-proof.mjs)"
+ },
+ "confidence_interval": [
+  0.52,
+  0.799
+ ],
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "forty notes written by the maker of the search",
+  "the aim of the order is 95 of 100; it is not reached (48 pairs for ways)"
+ ],
+ "decision": "fail"
+}
