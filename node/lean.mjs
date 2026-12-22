@@ -16,8 +16,12 @@
 
 // ---------------------------------------------------------------- characters
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', laquo: '«', raquo: '»', copy: '©', reg: '®', euro: '€', pound: '£', yen: '¥', cent: '¢', trade: '™', deg: '°', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', middot: '·', bull: '•', times: '×', frac12: '½', frac14: '¼', frac34: '¾', shy: '' };
+// (since 3.250) the signs of measures and formulas and the letters of European names: "&micro;g" and "K&ouml;ln" had stayed as they stand in the source
+for (const [names, chars] of [['micro sup1 sup2 sup3 plusmn minus le ge ne asymp equiv infin permil prime Prime ordm ordf sect para not divide radic sum prod int part nabla isin notin cap cup sub sup sube supe rarr larr uarr darr harr rArr lArr hArr check cross star phone female male sbquo bdquo lsaquo rsaquo dagger Dagger iexcl iquest brvbar curren uml acute cedil macr thinsp ensp emsp numsp zwnj zwj ohm', 'µ ¹ ² ³ ± − ≤ ≥ ≠ ≈ ≡ ∞ ‰ ′ ″ º ª § ¶ ¬ ÷ √ ∑ ∏ ∫ ∂ ∇ ∈ ∉ ∩ ∪ ⊂ ⊃ ⊆ ⊇ → ← ↑ ↓ ↔ ⇒ ⇐ ⇔ ✓ ✗ ☆ ☎ ♀ ♂ ‚ „ ‹ › † ‡ ¡ ¿ ¦ ¤ ¨ ´ ¸ ¯ _ _ _ _ _ _ Ω'],
+  ['Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml oslash ugrave uacute ucirc uuml yacute thorn yuml OElig oelig Scaron scaron Zcaron zcaron Lstrok lstrok', 'À Á Â Ã Ä Å Æ Ç È É Ê Ë Ì Í Î Ï Ð Ñ Ò Ó Ô Õ Ö Ø Ù Ú Û Ü Ý Þ ß à á â ã ä å æ ç è é ê ë ì í î ï ð ñ ò ó ô õ ö ø ù ú û ü ý þ ÿ Œ œ Š š Ž ž Ł ł'],
+  ['Alpha Beta Gamma Delta Theta Lambda Pi Sigma Phi Psi Omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi pi rho sigma tau upsilon phi chi psi omega', 'Α Β Γ Δ Θ Λ Π Σ Φ Ψ Ω α β γ δ ε ζ η θ ι κ λ μ ν ξ π ρ σ τ υ φ χ ψ ω']]) { const c = chars.split(' '); names.split(' ').forEach((n, i) => { ENT[n] ??= c[i] === '_' ? (/zw/.test(n) ? '' : ' ') : c[i]; }); }
 const cp = (n) => { try { return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ''; } catch { return ''; } };
-export const entities = (s) => String(s || '').replace(/&#x([0-9a-f]+);/gi, (_, h) => cp(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => cp(Number(d))).replace(/&([a-z]+[0-9]*);/gi, (m, n) => ENT[n.toLowerCase()] ?? m);
+export const entities = (s) => String(s || '').replace(/&#x([0-9a-f]+);/gi, (_, h) => cp(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => cp(Number(d))).replace(/&([a-z]+[0-9]*);/gi, (m, n) => ENT[n] ?? ENT[n.toLowerCase()] ?? m);
 const one = (s) => String(s ?? '').replace(/[\s ]+/g, ' ').trim();
 
 // ---------------------------------------------------------------- a lenient parser: which text stands in which box
@@ -48,6 +52,8 @@ export function parseHtml(html, { max = Infinity } = {}) {
       if (RAW.has(tag)) {
         const end = new RegExp(`</${tag}\\s*>`, 'ig'); end.lastIndex = re.lastIndex; const e = end.exec(s);
         if (tag === 'title') el.kids.push(s.slice(re.lastIndex, e ? e.index : s.length));
+        // a formula by its own source, a sign by its name: their markup is never written, what they say is
+        if ((tag === 'math' || tag === 'svg') && e && e.index - re.lastIndex < 40_000) el.inner = s.slice(re.lastIndex, e.index);
         skipped += (e ? e.index : s.length) - re.lastIndex; re.lastIndex = e ? end.lastIndex : s.length; continue;
       }
       if (!VOID.has(tag) && !/\/\s*$/.test(attrs || '') && depth < DEPTH) { cur = el; depth++; }
@@ -86,7 +92,7 @@ const linky = (n) => (n.lc || 0) >= 3 && (n.ll || 0) >= (n.len || 0) * 0.5;
 const textOfEl = (el) => { let out = ''; for (const k of el.kids) out += isEl(k) ? (k.tag === 'br' ? ' ' : textOfEl(k)) : k; return out; };
 
 // ---------------------------------------------------------------- what a person does not see, and what is not the page
-const DROP_TAGS = new Set('script style noscript template svg math iframe canvas object embed head title button select input textarea option optgroup datalist dialog map audio video picture source track label fieldset legend meter progress output'.split(' '));
+const DROP_TAGS = new Set('script style noscript template svg iframe canvas object embed head title button select input textarea option optgroup datalist dialog map audio video picture source track label fieldset legend meter progress output'.split(' '));
 // roles that are never the page's text; and the roles of the site's frame, left out around the main part only
 const ROLE_ALWAYS = /^(navigation|search|menu|menubar|dialog|alertdialog|tooltip|toolbar)$/i;
 const ROLE_FRAME = /^(banner|contentinfo|complementary)$/i;
@@ -391,6 +397,16 @@ const NETWORK_NAME = /^(facebook|instagram|twitter|x|pinterest|tiktok|linkedin|s
 
 // ---------------------------------------------------------------- the writer: the main part as Markdown
 const BLOCK = new Set('address article aside blockquote body center dd details dialog div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li main menu nav ol p pre section summary table tbody td tfoot th thead tr ul'.split(' '));
+const RAISED = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '+': '⁺', '-': '⁻', '−': '⁻', '–': '⁻', n: 'ⁿ' }, CENTS = /^[^\p{L}]{0,12}(?:[€$£]|\b(?:eur|usd|chf|gbp)\b)|\d[^\p{L}]{0,6}(?:[€$£]|\b(?:eur|usd|chf|gbp)\b)/iu;
+// the few words a raised number stands in: its own box and the one around it, where they are short
+const near = (el) => { for (const e of [el, el.up]) if (e?.kids) { const x = one(entities(textOfEl(e))); if (x.length < 40 && /[€$£]|\b(?:eur|usd|chf|gbp)\b/i.test(x)) return x; } return ''; };
+// a cell without a word: the name of its picture, a box that is ticked or not, a sign by the name of its class; a sign nobody named is said to be one
+const YES = /(?:^|[-_ ])(?:check(?:mark|ed)?|tick|yes|true|included|available|supported)(?:[-_ ]|$)/i, NO = /(?:^|[-_ ])(?:cross|times|xmark|x-mark|close|no|false|minus|excluded|unavailable|unsupported|not)(?:[-_ ]|$)/i;
+function signOf(cell) {
+  let odd = false; for (const e of elements(cell)) { const a = attrs(e); if (e === cell) { if (a['aria-label']) return one(entities(a['aria-label'])).slice(0, 80); continue; } if (e.tag === 'input' && /^(?:checkbox|radio)$/i.test(a.type || '')) return 'checked' in a ? 'yes' : 'no'; const said = one(entities(a.alt || a['aria-label'] || a.title || /<title[^>]*>([^<]{1,80})<\/title>/i.exec(e.inner || '')?.[1] || '')); if (said) return said.slice(0, 80); const k = `${a.class || ''} ${a['data-icon'] || ''}`; if (/^(?:img|svg|i|span|use)$/.test(e.tag)) { if (NO.test(k)) return 'no'; if (YES.test(k)) return 'yes'; if (e.tag !== 'span') odd = true; } }
+  return odd ? '[a sign without a name]' : '';
+}
+const formula = (k) => one(entities(attrs(k).alttext || /<annotation[^>]*tex[^>]*>([\s\S]*?)<\/annotation>/i.exec(k.inner || '')?.[1] || String(k.inner || '').replace(/<annotation[\s\S]*?<\/annotation(?:-xml)?>/gi, '').replace(/<msup>\s*(<m\w+>[^<]*<\/m\w+>)\s*(<m\w+>[^<]*<\/m\w+>)\s*<\/msup>/gi, '$1^$2').replace(/<mfrac>\s*(<m\w+>[^<]*<\/m\w+>)\s*(<m\w+>[^<]*<\/m\w+>)\s*<\/mfrac>/gi, '$1/$2').replace(/<[^>]+>/g, ' '))).slice(0, 600);
 const PILCROW = /^[¶#§🔗⚓]$|^(permalink|link to this (heading|section)|anchor|copy link)$/i;
 function writer(page, base) {
   const seen = new Set(), links = [];
@@ -404,13 +420,23 @@ function writer(page, base) {
     return { abs, short: page && x.origin === page.origin ? (x.pathname + x.search + x.hash) || '/' : abs, host: x.hostname, path: x.pathname };
   };
   const md = (el, st) => {
-    let out = '';
+    let out = '', at = -1;
     for (const k of el.kids) {
-      if (!isEl(k)) { out += st.pre ? entities(k) : entities(k).replace(/[\s ]+/g, ' '); continue; }
+      at++; if (!isEl(k)) { out += st.pre ? entities(k) : entities(k).replace(/[\s ]+/g, ' '); continue; }
       const t = k.tag;
       if (t === 'br') { out += st.pre ? '\n' : '\n'; continue; }
-      if (t === 'img' || t === 'wbr' || t === 'hr') { if (t === 'hr') out += '\n\n'; continue; }
+      if (t === 'img' || t === 'wbr' || t === 'hr') { if (t === 'hr') out += '\n\n'; else if (t === 'img' && st.figure && !st.link) { const x = one(entities(attrs(k).alt || '')); if (x.length > 8 && x.length < 300 && /\d/.test(x)) out += ` [image: ${x.replace(/[[\]]/g, '')}] `; } continue; }
       if (st.pre) { out += md(k, st); continue; }
+      // (since 3.250) what a raised, a struck or a drawn sign says. "10<sup>-6</sup>" was written 10-6, "19<sup>99</sup> €" 1999 €, "5<sup>1</sup>/<sub>2</sub>" 51/2,
+      // and a price that no longer holds stood beside the one that does as if both did
+      if (t === 'sup') { const x = one(md(k, { ...st, link: true })), next = el.kids[at + 1]; if (!x) continue; if (!st.link && elements(k).some((e) => e.tag === 'a') && /^\[?[\w*†‡, ]{1,12}\]?$/.test(x)) { out += /^\d|^[a-z*†‡]$/i.test(x.replace(/^\[/, '')) ? `[^${x.replace(/[[\]]/g, '')}]` : ` ${x}`; continue; }
+        if (/^\d+$/.test(x) && !isEl(next) && /^\s*[/⁄∕]\s*$/.test(String(next ?? '')) && el.kids[at + 2]?.tag === 'sub') { out += `${/\d\s*$/.test(out) ? ' ' : ''}${x}`; continue; }
+        if (/^\d\d$/.test(x) && /\d$/.test(out) && CENTS.test(near(el))) { out += `.${x}`; continue; }
+        out += /^(?:st|nd|rd|th|er|re|e|ème|o|a|º|ª|tm|sm|r|®|™|c)$/i.test(x) || !/[\p{L}\p{N})\]]$/u.test(out) ? x : [...x].every((c) => RAISED[c]) ? [...x].map((c) => RAISED[c]).join('') : `^${x.length > 1 ? `(${x})` : x}`; continue; }
+      if (t === 'del' || t === 's' || t === 'strike') { const x = one(md(k, st)); if (x) out += ` ~~${x}~~ `; continue; }
+      if (t === 'math') { const x = formula(k); if (x) out += ` $${x}$ `; continue; }
+      if (t === 'time') { const x = one(md(k, st)), d = /^\d{4}-\d\d-\d\d/.exec(attrs(k).datetime || '')?.[0]; out += x && d && (!/\d/.test(x) || /\b(?:ago|today|yesterday)\b|^vor |heute|gestern/i.test(x)) ? `${x} (${d})` : x; continue; }
+      if (t === 'figure') { out += `\n\n${md(k, { ...st, figure: true })}\n\n`; continue; }
       if (t.length === 2 && t[0] === 'h' && t[1] >= '1' && t[1] <= '6') {
         const x = one(md(k, { ...st, heading: true })); if (!x || PILCROW.test(x)) continue;
         out += st.link ? ` ${x} ` : `\n\n${'#'.repeat(Number(t[1]))} ${x}\n\n`; continue;
@@ -440,8 +466,9 @@ function writer(page, base) {
     return out;
   };
   const list = (el, st, ordered) => {
-    const items = []; let n = 0;
+    const items = []; let n = ordered && /^\d{1,6}$/.test(attrs(el).start || '') ? Number(attrs(el).start) - 1 : 0;
     const item = (k) => {
+      if (ordered && /^\d{1,6}$/.test(attrs(k).value || '')) n = Number(attrs(k).value) - 1;
       const body = tidy(md(k, { ...st, depth: (st.depth || 0) + 1 })); if (!body || !/[\p{L}\p{N}]/u.test(body)) return;
       n++; const [head, ...rest] = body.split('\n').filter((l) => l.trim());
       items.push(`${ordered ? `${n}.` : '-'} ${head}${rest.length ? `\n${rest.map((l) => `  ${l}`).join('\n')}` : ''}`);
@@ -455,12 +482,16 @@ function writer(page, base) {
     collect(el);
     for (const r of rows) for (const c of r.kids) if (isEl(c) && elements(c).some((x) => x !== c && (x.tag === 'table' || /^h[1-6]$/.test(x.tag) || x.tag === 'ul' || x.tag === 'ol'))) layout = true;
     if (layout || !rows.length) return md(el, st);
-    const lines = [];
-    for (const r of rows) {
-      const cells = r.kids.filter((c) => isEl(c) && (c.tag === 'td' || c.tag === 'th')).map((c) => one(md(c, st)));
-      if (cells.some((c) => c)) lines.push(cells.join(' | '));
-    }
-    return lines.join('\n');
+    // (since 3.250) every cell stands under its own column: one that spans several columns or rows is written into each of them (a long one as ″), a sign
+    // says what it means, and the title of the table stands above it
+    const lines = [], open = [], cap = el.kids.find((k) => isEl(k) && k.tag === 'caption'), title = cap ? one(md(cap, st)) : '', span = (c, n) => Math.min(60, Math.max(1, Math.floor(Number(attrs(c)[n])) || 1)), again = (x) => (x.length > 40 ? '″' : x); let wide = 0;
+    const grid = rows.map((r) => {
+      const line = [], cells = r.kids.filter((c) => isEl(c) && (c.tag === 'td' || c.tag === 'th')); let col = 0; const held = () => { while (open[col]?.n > 0) { line[col] = again(open[col].x); open[col].n--; col++; } };
+      for (const c of cells) { held(); const x = one(md(c, st)) || signOf(c), w = span(c, 'colspan'), h = span(c, 'rowspan'); for (let i = 0; i < w; i++) { line[col] = i ? again(x) : x; if (h > 1) open[col] = { n: h - 1, x }; col++; } } held();
+      wide = Math.max(wide, line.length); return { line: Array.from(line, (x) => x ?? ''), one: cells.length === 1 && line.length > 1 && span(cells[0], 'colspan') >= line.length };
+    });
+    for (const g of grid) if (g.line.some((c) => c)) lines.push(g.one && g.line.length >= wide ? g.line[0] : g.line.join(' | '));
+    return `${title ? `${title}\n` : ''}${lines.join('\n')}`;
   };
   const dl = (el, st) => {
     const out = []; let term = null;
@@ -523,7 +554,7 @@ function lastPass(md, { product, seen = new Set(), menus = true } = {}) {
         if (ec === sc) continue;
         if (ec) { mark(product.availability); continue; }
       } else if (UI_WORDS.has(k)) continue;
-      else if (k.length < 40 && !k.replace(PRICE_WORDS, '').replace(/[\d\s.,:/%$€£¥₹+–-]+/g, '').trim()) {
+      else if (k.length < 40 && !k.replace(PRICE_WORDS, '').replace(/[\d\s.,:/%$€£¥₹+~–-]+/g, '').trim()) {
         // a saving in per cent goes where the block states the price before, else it stays
         if (/%/.test(l)) { if (product.was != null) continue; }
         else {
@@ -599,7 +630,7 @@ export function leanMarkdown(html, base, { product: wantProduct = true, max = LE
     n.kids = n.kids.filter((k) => {
       if (!isEl(k)) return true;
       const t = k.tag;
-      if (DROP_TAGS.has(t)) return keep.has(k) && t !== 'script' && t !== 'style';
+      if (DROP_TAGS.has(t)) { if (/^(?:svg|input|picture|label|output)$/.test(t)) for (let e = k.up, i = 0; e && i < 6; e = e.up, i++) if (e.tag === 'td' || e.tag === 'th') return true; return keep.has(k) && t !== 'script' && t !== 'style'; } // (a drawn sign in a cell is the word of that cell)
       if (!keep.has(k)) {
         if (t === 'nav' || t === 'menu') return false;
         // the site's frame goes; inside the main part a header is a section's title, and an aside or a footer a note

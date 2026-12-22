@@ -109,7 +109,7 @@ const plainLinks = (t) => String(t).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace
 export function passagesOf(md, { page = 0, title = '', drop = new Set(), said = new Set(), max = PACK.chunk } = {}) {
   const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n'), out = [], heads = [];
   let buf = [], bufT = 0, order = 0;
-  const flush = () => { const text = buf.join('\n\n').trim(); if (text) out.push({ page, heading: heads.filter(Boolean).slice(0, 4), text, tokens: tokens(text), order: order++ }); buf = []; bufT = 0; };
+  const flush = () => { const text = buf.join('\n\n').trim(); if (text) { const h = heads.filter(Boolean); out.push({ page, heading: h.length > 4 ? [...h.slice(0, 3), h.at(-1)] : h, text, tokens: tokens(text), order: order++ }); } buf = []; bufT = 0; }; // (a deep heading keeps its own name: it is the one that says what the passage is about)
   const put = (block0, kind) => {
     if (kind === 'code' && /"@context"\s*:\s*"https?:\/\/schema\.org/.test(block0)) return;
     // a link's address is left out (the passage names its source), a picture with it; a block that is only links (a menu, a table
@@ -133,14 +133,16 @@ export function passagesOf(md, { page = 0, title = '', drop = new Set(), said = 
   let para = [], code = null, table = [];
   const endPara = () => { if (para.length) { put(para.join(' ').replace(/\s+/g, ' ').trim(), 'p'); para = []; } };
   const endTable = () => { if (table.length) { put(table.join('\n'), 'table'); table = []; } };
-  for (const raw of lines) {
-    const line = raw.trimEnd();
+  let n = -1; for (const raw of lines) {
+    n++; const line = raw.trimEnd();
     if (code) { code.push(line); if (/^\s*(```|~~~)/.test(line)) { put(code.join('\n'), 'code'); code = null; } continue; }
     if (/^\s*(```|~~~)/.test(line)) { endPara(); endTable(); code = [line]; continue; }
     if (drop.has(norm(line)) && !/^\s*#/.test(line)) continue;
     const h = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
     if (h) { endPara(); endTable(); flush(); const lv = h[1].length; heads.length = lv; heads[lv - 1] = h[2].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim(); continue; }
-    if (/^\s*\|/.test(line)) { endPara(); table.push(line); continue; }
+    // (since 3.250) the lean reader writes a table without a bar at its edge ("kg | mg"): two such lines in a row are one as well, and no longer run together
+    // into a paragraph. The line above one is its title
+    if (/^\s*\|/.test(line) || (/\S \| \S/.test(line) && (table.length || /\S \| \S?/.test(lines[n + 1] || '')))) { if (!table.length && para.length === 1 && para[0].length < 160 && !/[.!?:]$/.test(para[0])) table.push(para.pop()); endPara(); table.push(line); continue; }
     endTable();
     if (!line.trim()) { endPara(); continue; }
     if (/^\s*([-*+]|\d+[.)])\s+/.test(line)) { endPara(); para = [line.trim()]; endPara(); continue; }

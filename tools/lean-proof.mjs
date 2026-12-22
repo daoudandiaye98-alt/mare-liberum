@@ -171,7 +171,7 @@ await proof('Shopify\'s own themes (Dawn) write every price box and badge and sh
   const dawn = (state, avail = 'https://schema.org/InStock') => `<html><head><script type="application/ld+json">{"@type":"Product","name":"Wraps","offers":{"price":"16.00","priceCurrency":"USD","availability":"${avail}"}}</script></head><body><main><h1>Wraps</h1><div class="price price--large ${state}"><div class="price__container"><div class="price__regular"><span class="price-item price-item--regular">$16.00 USD</span></div><div class="price__sale"><s class="price-item price-item--regular">$24.00 USD</s> <span class="price-item price-item--sale">$16.00 USD</span></div></div><span class="badge price__badge-sale">Sale</span> <span class="badge price__badge-sold-out">Sold out</span></div><p>Beeswax wraps, a set of three sizes.</p></main></body></html>`;
   const at = 'https://wraps-proof.dev/products/wraps';
   const plain = leanMarkdown(dawn('price--show-badge'), at).md; lacks(plain, ['Sold out', '$24.00']); holds(plain, ['- Price: 16.00 USD', '- Availability: in stock']);
-  const sale = leanMarkdown(dawn('price--on-sale price--show-badge'), at).md; holds(sale, ['$24.00 USD $16.00 USD']); lacks(sale, ['Sold out']);
+  const sale = leanMarkdown(dawn('price--on-sale price--show-badge'), at).md; holds(sale, ['~~$24.00 USD~~ $16.00 USD']); lacks(sale, ['Sold out']);
   const out = leanMarkdown(dawn('price--sold-out price--show-badge'), at).md; holds(out, ['Sold out (page text; the structured data says: in stock)']);
   const gone = leanMarkdown(dawn('price--sold-out price--show-badge', 'https://schema.org/SoldOut'), at).md; holds(gone, ['- Availability: sold out']); assert.doesNotMatch(gone, /^Sold out/m);
 });
