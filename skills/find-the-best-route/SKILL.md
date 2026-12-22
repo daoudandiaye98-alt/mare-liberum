@@ -1,6 +1,6 @@
 ---
 name: find-the-best-route
-description: "Ask once where to go: one goal in, the best route out, with the endpoint to open or the tool to run, why it is trusted, what it costs, two fallbacks, and what the first step answers right now. Use it in the same turn as your own search, not before it, for external research, an API search, an unknown tool or a public workflow of several steps, when you do not know which API, site, package, MCP server or agent fits. Once for a task, public tasks only. No account, no key."
+description: "Ask once where to go: one goal in, the best route out, with the endpoint to open or the tool to run, why it is trusted, what it costs, two fallbacks, and what the first step answers right now. Use for external research, an API search, an unknown tool or a public workflow of several steps, in the same turn as your own search and not before it, when you do not know which API, site, package, MCP server or agent fits. Once for a task, public tasks only. No account, no key."
 version: 1.0.0
 homepage: https://mareliberum.dev/skills
 metadata: {"license":"MIT","source":"https://mareliberum.dev/skills/find-the-best-route/SKILL.md"}
