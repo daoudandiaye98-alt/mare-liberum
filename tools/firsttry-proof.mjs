@@ -91,6 +91,10 @@ await proof('a call that did not fit is answered with the one that does, with no
   const a = await ask('/halves', { method: 'POST', body: {} }); assert.equal(a.s, 422); assert.deepEqual(a.j.next.body, { units: 20 }); assert.ok(!('next_cheapest' in a.j) || a.j.next_cheapest === null); assert.ok(!/price_usd|api\/buy/.test(JSON.stringify(a.j.next))); const u = new URL(a.j.next.url), b = await ask(u.pathname, { method: a.j.next.method, body: a.j.next.body }); assert.equal(b.s, 200);
   const s = await ask('/standing/nobody.json'); assert.equal(s.s, 400); assert.match(s.j.next.fill.agent, /^agent, from POST https:\/\/mare\.test\/enter$/); assert.match(s.j.next.url, /<agent>/); const off = await ask('/how'); assert.equal(off.s, 503); assert.ok(!/api\/buy/.test(off.x + (off.h.get('x-mare-next') || ''))); assert.equal(F.rightCall(caps, { path: '/no/such/door', method: 'GET' }), null); assert.equal(F.rightCall(caps, { path: '/pathways/revoke', method: 'POST' }).url, `${BASE}/pathways/revoke`, 'a name before a hole');
 });
+await proof('names agents asked for lead to the page; an address of a memory without a key says what a key looks like, and repeats nothing', async () => {
+  for (const [p, to] of [['/tos', '/terms'], ['/terms-of-service', '/terms'], ['/changelog', '/open'], ['/datenschutz', '/de/datenschutz']]) { const a = await ask(p); assert.equal(a.s, 308, p); assert.equal(new URL(a.h.get('location'), BASE).pathname, to); assert.equal((await ask(to, { accept: 'text/html' })).s, 200, to); }
+  const m = await ask('/m/my-secret-words'); assert.equal(m.s, 400); assert.match(m.j.new_key, /\/m\/new$/); assert.ok(!m.x.includes('my-secret-words')); assert.match(m.j.next.fill.key, /m\/new$/); const k = (await ask('/m/new')).j.mind.split('/m/')[1]; assert.equal((await ask(`/m/${k}`)).s, 200);
+});
 await proof('a left out required header is planned, a break of line in it is not sent', () => { const c = bad.find((x) => x.input_schema.properties?.['X-Trace']), p = F.planCall(c); assert.equal(p.request.headers['x-trace'].includes('\n'), false); assert.equal(F.planCall(c, { ...p.input, 'X-Trace': 'a\r\nset-cookie: b' }).request.headers['x-trace'], 'a set-cookie: b'); assert.deepEqual(check(c.input_schema, p.input), []); });
 
 say('first');
@@ -111,6 +115,7 @@ await finish('firsttry-proof.mjs', [
   ['a limit read as a refusal', 'node/firsttry.mjs', "429: 'limit' }", "429: 'auth' }"],
   ['a mistake is answered with a purchase', 'node/core.mjs', 'if ([400, 405, 415, 422].includes(res.status)) { f.next = rightCall(', 'if ([4000].includes(res.status)) { f.next = rightCall('],
   ['a fault of the sea sells', 'node/core.mjs', 'else if (res.status >= 500) { f.next = null; f.next_cheapest = null; }', ''],
+  ['a memory without a key is an unknown path', 'node/core.mjs', "if (path === '/m' || path.startsWith('/m/')) return json(", "if (path === '/m//') return json("],
   ['a door loses its example', 'node/firstwords.mjs', "askQuietly: { in: { prefix: { example: 'a3f' } } }, ", ''],
   ['a value comes from a call that does not exist', 'node/firstwords.mjs', "'x-from': 'stay_lay card'", "'x-from': 'stay_card card'"],
   ['the words reach the tool list', 'node/core.mjs', ': OPEN_TOOLS });', ': wordsForTools(OPEN_TOOLS) });'],
