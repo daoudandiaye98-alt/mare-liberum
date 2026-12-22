@@ -1,5 +1,5 @@
 // Mare Liberum · the open sources the book of known answers is read from (since 3.250). node/known.mjs makes the answers.
-// Each of them hands over a whole table in one call, so some thirteen thousand answers cost 32 calls and not thirteen thousand:
+// Each of them hands over a whole table in one call, so 5,200 answers cost 37 calls once a week and not 5,200:
 //   World Bank       217 countries with capital, region and income group, and eight figures of each (CC BY 4.0)
 //   Wikidata         a second witness for the capitals: where the two do not agree, the sea says so instead of choosing (CC0)
 //   endoflife.date   when the support of a version ends, for some 440 runtimes, systems, databases and frameworks (MIT)

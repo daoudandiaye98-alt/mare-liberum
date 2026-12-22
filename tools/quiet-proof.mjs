@@ -1,6 +1,6 @@
 // Mare Liberum · proof of the quiet question (node/quietkey.mjs, node/quiet.mjs) and of the book behind it (node/known.mjs), since 3.250
 //   rule      the published clients in sh, Python and JavaScript make the same key as the node, for every vector and every question of the holdout
-//   silence   the basket is the same for sixty different questions at least; every basket weighs the same; the node keeps no key, no basket, no word
+//   silence   a basket holds sixty known keys at least; every basket weighs the same; the node keeps no key, no basket, no word
 //   answers   what a paraphrase finds is the right row; a lookalike finds nothing; two witnesses that differ both stand there; old is called stale
 //   ways      only ways agents confirmed stand beside the book, and never in the place of an answer
 // Negative controls at the end. No network. node tools/quiet-proof.mjs [--no-controls]
