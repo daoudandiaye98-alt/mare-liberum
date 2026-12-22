@@ -1,0 +1,362 @@
+[
+ {
+  "id": "G-06",
+  "organ": "Wahrheitsorakel",
+  "requirement": "Aufgaben aus amtlichen Quellen, Wahrheit aus der Quelle, Vergleich durch Rechnen, 8 Formulierungen je Klasse (en/de), 3 davon zurückgehalten",
+  "state": "already_proven",
+  "evidence": [
+   "node/oracle.mjs",
+   "tools/oracle.mjs",
+   "proof:oracle"
+  ],
+  "gap": "GitHub, PubChem und EZB-Zinsen waren von dieser Maschine aus nicht messbar; ein täglicher Lauf auf dem Server ist nicht eingeplant",
+  "measured": "Holdout 23.12., 216 Fragen, 27 Klassen: vorher 59 richtig, 17 falsch; nachher 213 richtig, 0 falsch"
+ },
+ {
+  "id": "G-04",
+  "organ": "Gegenprobe",
+  "requirement": "Jede Antwort mit einem Wert trägt eine Zeile (curl + jq), die sie ohne das Meer widerlegt",
+  "state": "already_proven",
+  "evidence": [
+   "node/exact.mjs:43",
+   "proof:exact"
+  ],
+  "gap": "",
+  "measured": "213 von 213 beantworteten Holdout-Fragen tragen die Zeile; im Beweis laufen die Zeilen in einer echten Shell mit echtem jq"
+ },
+ {
+  "id": "G-04",
+  "organ": "Gegenprobe",
+  "requirement": "Textantworten nennen eine Stelle, die wörtlich in den empfangenen Bytes steht, oder keine",
+  "state": "already_proven",
+  "evidence": [
+   "node/exact.mjs:47",
+   "proof:exact"
+  ],
+  "gap": "bei Seiten durch den Reader nur die Worte, kein ausführbarer Befehl",
+  "measured": null
+ },
+ {
+  "id": "G-04",
+  "organ": "Gezeitenprüfung",
+  "requirement": "Ausgegebene Werte werden vor Ablauf reihum neu gelesen, Geändertes ersetzt und gezählt, Verschwundenes zurückgezogen",
+  "state": "already_proven",
+  "evidence": [
+   "node/exact.mjs:323",
+   "proof:exact"
+  ],
+  "gap": "läuft erst auf einem Knoten mit MARE_STATE; dort noch nicht beobachtet",
+  "measured": null
+ },
+ {
+  "id": "G-18",
+  "organ": "Schneller als der Umweg",
+  "requirement": "Deterministische Klassen zuerst, Quellen im Wettlauf mit Abbruch, feste Frist, Warmspeicher je Haltbarkeit",
+  "state": "already_proven",
+  "evidence": [
+   "node/exact.mjs:298",
+   "node/sonaropen.mjs:20",
+   "proof:exact"
+  ],
+  "gap": "die Quelle selbst antwortet in 81 ms (p50): das Meer ist noch langsamer als der direkte Abruf, wenn man die Adresse schon kennt",
+  "measured": "p50 1445 → 191 ms, p95 4999 → 690 ms (Holdout, kalt); warm 3–23 ms"
+ },
+ {
+  "id": "OMEGA-03",
+  "organ": "Sonar",
+  "requirement": "≥95 % vollständige richtige Antworten, wo die Quelle eindeutig antwortet",
+  "state": "already_proven",
+  "evidence": [
+   "artifacts/omega/netz-oracle/report.json",
+   "proof:exact",
+   "proof:oracle"
+  ],
+  "gap": "gilt nur für die 27 gemessenen Klassen und die dort geschriebenen Formulierungen",
+  "measured": "213 von 216 (98,6 %, KI 96,0–99,5 %); erster Holdout 188 von 195"
+ },
+ {
+  "id": "OMEGA-03",
+  "organ": "Sonar",
+  "requirement": "Abdeckung und Enthaltung werden mit Nenner ausgewiesen",
+  "state": "already_proven",
+  "evidence": [
+   "node/oracle.mjs:149",
+   "proof:oracle"
+  ],
+  "gap": "",
+  "measured": "beantwortet 213 von 216, enthalten 3, falsch 0"
+ },
+ {
+  "id": "OMEGA-03",
+  "organ": "Sonar",
+  "requirement": "99,9 % in eng begrenzten Klassen nach ausreichend großer Stichprobe",
+  "state": "missing",
+  "evidence": [],
+  "gap": "216 Fragen tragen diese Aussage nicht; nötig wären über 3.000 ohne Fehler",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-03",
+  "organ": "Sonar",
+  "requirement": "Fragen von Fremden außerhalb der Klassen (100 Ziele von Hand)",
+  "state": "partial",
+  "evidence": [
+   "artifacts/omega/netz-strangers/report.json",
+   "proof:sonarjudge"
+  ],
+  "gap": "der Zuwachs liegt im Zufallsbereich; Nachrichten, Börsenkurse, Entfernungen, Stellen bleiben offen",
+  "measured": "75 → 78 von 95 gelöst, gleiches Netz"
+ },
+ {
+  "id": "OMEGA-03",
+  "organ": "Sonar",
+  "requirement": "p95 Plan ≤100 ms bei warmem Index",
+  "state": "partial",
+  "evidence": [
+   "artifacts/omega/netz-strangers/report.json",
+   "node/sonar.mjs"
+  ],
+  "gap": "mit leerem Index im eigenen Prozess gemessen, nicht mit dem Bestand des Servers",
+  "measured": "p50 7,5 ms, p95 24,8 ms über 371 Ziele"
+ },
+ {
+  "id": "OMEGA-03",
+  "organ": "Sonar",
+  "requirement": "Ergebnis als mare.result/1 mit Quelle, Hash, Prüfung",
+  "state": "already_proven",
+  "evidence": [
+   "node/sonarresult.mjs",
+   "proof:exact"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-03",
+  "organ": "Sonar",
+  "requirement": "Kalibrierte Scores auf Holdout-Outcomes, Lernen aus Rückmeldungen",
+  "state": "partial",
+  "evidence": [
+   "node/sonarodds.mjs",
+   "proof:sonar"
+  ],
+  "gap": "Trefferbuch je Weg vorhanden, Gewichte der Zielfunktion nicht am Holdout geeicht; es fehlen echte Rückmeldungen",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-06",
+  "organ": "Atlas",
+  "requirement": "Zustände discovered/schema_checked/reachable/task_verified/stale mit Alter",
+  "state": "already_proven",
+  "evidence": [
+   "node/capabilities.mjs:73",
+   "proof:capabilities"
+  ],
+  "gap": "je Host unter /doors/<host>.json; die Liste der Suche zeigt den Zustand noch nicht je Zeile",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-06",
+  "organ": "Atlas",
+  "requirement": "Inkrementelle Aktualisierung über Hash und Änderungsliste",
+  "state": "partial",
+  "evidence": [
+   "node/capabilities.mjs:80",
+   "proof:capabilities"
+  ],
+  "gap": "nur für nachgefragte Hosts, einmal am Tag; kein Durchlauf über den Bestand",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-06",
+  "organ": "Atlas",
+  "requirement": "≥95 % Recall im festgelegten Ressourcenuniversum",
+  "state": "missing",
+  "evidence": [],
+  "gap": "kein gelabeltes Universum; nicht begonnen",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-06",
+  "organ": "Atlas",
+  "requirement": "Partitionierter Hybridindex, Federation mit signierten Updates",
+  "state": "present_unproven",
+  "evidence": [
+   "node/wordix.mjs",
+   "node/sonarnet.mjs"
+  ],
+  "gap": "nicht angefasst; für 445.000 Einträge kein gemessener Bedarf",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-07",
+  "organ": "Doors",
+  "requirement": "OpenAPI, MCP-Werkzeuge und Agent Cards als mare.capability/1",
+  "state": "already_proven",
+  "evidence": [
+   "node/capabilities.mjs:35",
+   "proof:capabilities"
+  ],
+  "gap": "",
+  "measured": "eigene Türen: 130 Fähigkeiten, alle schemagültig"
+ },
+ {
+  "id": "OMEGA-07",
+  "organ": "Doors",
+  "requirement": "Brechende Schema-Änderungen erkennen",
+  "state": "already_proven",
+  "evidence": [
+   "node/capabilities.mjs:64",
+   "proof:capabilities"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-07",
+  "organ": "Doors",
+  "requirement": "Entdeckung ohne Nebenwirkung: nur GET der Beschreibung, initialize und tools/list",
+  "state": "already_proven",
+  "evidence": [
+   "node/capabilities.mjs",
+   "proof:capabilities"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-07",
+  "organ": "Doors",
+  "requirement": "≥95 % erfolgreiche Erstaufrufe",
+  "state": "missing",
+  "evidence": [],
+  "gap": "braucht einen Bestand erlaubter Test-Schnittstellen; nicht gemessen",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-07",
+  "organ": "Doors",
+  "requirement": "Adaptergenerierung mit Prüfung gegen Fixtures",
+  "state": "missing",
+  "evidence": [],
+  "gap": "nicht begonnen",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-08",
+  "organ": "Suche",
+  "requirement": "Antwort statt Linkliste in jeder Form (SearXNG answers, Tavily answer, Serper answerBox, MCP, Jina)",
+  "state": "already_proven",
+  "evidence": [
+   "node/websearch.mjs:83",
+   "proof:searchanswer"
+  ],
+  "gap": "nur wo die Frage einen Wert hat",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-08",
+  "organ": "Suche",
+  "requirement": "Nachdrucke als eine Quellenfamilie, Primärquelle vorn, kein zweiter Zeuge",
+  "state": "already_proven",
+  "evidence": [
+   "node/family.mjs",
+   "proof:searchanswer"
+  ],
+  "gap": "der gelabelte Bestand ist klein und war beim Bau bekannt; an echten Trefferlisten nicht gemessen",
+  "measured": "44 Textpaare in beide Richtungen: Präzision 1,0, Recall 1,0"
+ },
+ {
+  "id": "OMEGA-08",
+  "organ": "Suche",
+  "requirement": "≥20 % Fehlerreduktion gegen eine starke Vergleichssuche, Recall@K, nDCG",
+  "state": "blocked_external",
+  "evidence": [
+   "tools/oracle.mjs"
+  ],
+  "gap": "braucht einen freigegebenen Zugang zu einer starken Vergleichssuche (Schlüssel, Kosten): Daouda",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-09",
+  "organ": "Reader",
+  "requirement": "Zahlen, Einheiten, Verneinungen und Tabellen bleiben erhalten",
+  "state": "already_proven",
+  "evidence": [
+   "node/lean.mjs:400",
+   "proof:readmodes"
+  ],
+  "gap": "12 Seiten von Hand; an echten Seiten nur über 28 Fragen geprüft",
+  "measured": "84 von 84 Fakten; vorher wurde 10⁻⁶ zu 10-6, 19,99 € zu 1999 €, ein durchgestrichener Preis galt als gültig"
+ },
+ {
+  "id": "OMEGA-09",
+  "organ": "Reader",
+  "requirement": "Modi structured, focused, evidence_only",
+  "state": "already_proven",
+  "evidence": [
+   "node/readmodes.mjs",
+   "proof:readmodes"
+  ],
+  "gap": "delta bleibt der Weg der Maschine (x-sea-delta)",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-09",
+  "organ": "Reader",
+  "requirement": "≥50 % weniger Kontext gegenüber bereinigtem Text, ohne die Antwort zu verlieren",
+  "state": "partial",
+  "evidence": [
+   "artifacts/omega/netz-focused-reading/report.json",
+   "tools/read-bench.mjs",
+   "proof:readmodes"
+  ],
+  "gap": "die 28 Fragen dienten dem Bau, es ist kein Holdout; Tokens geschätzt, kein Tokenizer",
+  "measured": "87,6 % weniger (Median), Antwort in 28 von 28, einschränkende Stelle in 4 von 4"
+ },
+ {
+  "id": "OMEGA-10",
+  "organ": "Research",
+  "requirement": "Claim → Quelle → Belegtext; falsche Zitate werden gezählt",
+  "state": "already_proven",
+  "evidence": [
+   "node/cites.mjs",
+   "proof:cites"
+  ],
+  "gap": "regelbasiert: Umschreibungen in eigenen Worten nennt es eher partly als supported",
+  "measured": "70 von 72 Urteilen wie von Hand, 0 von 36 falschen Aussagen als belegt durchgelassen"
+ },
+ {
+  "id": "OMEGA-10",
+  "organ": "Research",
+  "requirement": "Einzelne Belegsätze mit Ort, Prüfsumme und Öffnungsadresse",
+  "state": "already_proven",
+  "evidence": [
+   "node/readmodes.mjs:68",
+   "proof:readmodes"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-10",
+  "organ": "Research",
+  "requirement": "Frage in Teilfragen zerlegen, Quellenplan mit Budget und Gegenbelegen",
+  "state": "partial",
+  "evidence": [
+   "node/pack.mjs",
+   "proof:pack"
+  ],
+  "gap": "das Paket liest eine Website zu einer Frage; Zerlegung und Gegenbelege über mehrere Quellen fehlen",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-10",
+  "organ": "Research",
+  "requirement": "≥95 % korrekte Claims und ≥60 % geringere Gesamtkosten im Recherchebenchmark",
+  "state": "missing",
+  "evidence": [],
+  "gap": "braucht einen Lauf mit und ohne Meer am selben Modell",
+  "measured": null
+ }
+]

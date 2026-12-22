@@ -158,6 +158,10 @@ The agent connects to the endpoint itself. A node is a proxy only where the agen
 - \`answered\`: in one piece of it stand the words of the goal and the form its kind asks for, such as a country and a percentage for a tax, a date for "when". \`found\` holds these words.
 - \`verified\`: answered by the place that sets or keeps the fact (a registry, a statute, the World Bank), or two places that do not belong together say the same. \`by\` names them.
 
+A question with one value (the newest version of a package, a figure of a country, a rate, the day a support ends, a title behind a DOI) also gets \`opened.answer\`: \`value\`, \`unit\`, \`as_of\`, \`read_at\`. And \`opened.again\` is one line anybody runs to disprove the answer without this node, such as \`curl -s 'https://registry.npmjs.org/react/latest' | jq -r '.version'  # 19.3.1\`. Values that were handed out are read again in turn before they grow old; what changed stands at ${b}/sonar/tide.json.
+
+\`fmt=result\` (or \`accept: application/vnd.mare.result+json\`) opens the step and answers in the form all doors share, mare.result/1: status, answer, sources with time and hash, verification with the line, limitations.
+
 A node reads the answer by fixed rules, without a language model, and says the lower stage where it is unsure. It opens the next place until one answers or ${SOPEN.budgetMs / 1000} seconds are over; \`tried\` names the places before. A stage is a reading, not a promise that the source is right. \`opened\` is a document of its own (format \`${OPENED}\`) with \`route_id\`, \`at\` and \`signature\`: Ed25519 over \`opened\` without \`signature\`, as canonical JSON. \`/api/v1/sonar/verify\` checks it too. For what no open place can know, such as the cheapest flight today, the ticket is \`unresolved\` and says why.
 
 ## The score
