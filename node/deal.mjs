@@ -23,6 +23,7 @@ import { storeRisk, labelOf, makerOf as knownMaker } from './storerisk.mjs';
 import { plainName, makerOf, namesMaker } from './plainname.mjs';
 import { saysUsed, tradeStore, abroadFor, buyerOf, importLine } from './storesays.mjs';
 import { anotherItem, likelyOthers } from './sameitem.mjs';
+import { titlesSay } from './itemcode.mjs';
 
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
   offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.61, caution: 30, lone: 60, alike: 3 });
@@ -107,7 +108,14 @@ export function asideOf(name, title, { store = '', host = '', from = '' } = {}) 
 }
 // how far a title is the product of this name, with what asideOf sets aside, and since 3.232 what is another item under the same
 // words (node/sameitem.mjs), kept under the line
-export function likeness(name, title, of = {}) { const s = near(name, title); return asideOf(name, title, of) || anotherItem(name, title, of, wordsOf) ? Math.min(s, 0.4) : s; }
+// (since 3.250) and what both titles say about the item itself (node/itemcode.mjs): the maker's own code in both is the same item however few
+// words they share, unless the title is a part, a used one or something for it; another code, amount, colour or wearer is another item
+const forIt = (name, title) => { const own = wordsOf(name), has = new Set(bare(name)); return wordsOf(title).some((w) => ACCESSORY.has(w) && !own.includes(w)) || bare(title).some((w) => ADDED.test(w) && !has.has(w)); };
+export function likeness(name, title, of = {}) {
+  const s = near(name, title); if (asideOf(name, title, of)) return Math.min(s, 0.4);
+  const says = titlesSay(name, title); if (says === 'same' && !forIt(name, title)) return Math.max(s, 0.9);
+  return says === 'other' || anotherItem(name, title, of, wordsOf) ? Math.min(s, 0.4) : s;
+}
 
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return null; } };
 // the key under which the sea remembers a product's prices: its GTIN, else its page (host, path and the variant it names),
