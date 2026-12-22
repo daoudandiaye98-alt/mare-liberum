@@ -167,6 +167,7 @@ import { createContacts, doorOf, prefixOf } from './contacts.mjs';
 import { compressDoor, pressRead, readerParams, createVersions, counter, useCors } from './press.mjs';
 import { savingOf } from './engine.mjs';
 import { createTaskbook, taskFront } from './taskbook.mjs';
+import { createCapsuleWork, workPath, workAnswer, workHow } from './capsulework.mjs';
 import { toonAsked, jsonRequest, toonAnswer } from './toondoor.mjs';
 import { leanTools, leanSizes, leanSentence, leanInstructions, findTools, leanText, LEAN_DIRECT, LEAN_FORMAT } from './leanmcp.mjs';
 import { createToll, tollSwitch, tollSecret, tollRpc, tollRequired, tollFacts, TOLL, TOLL_EXPOSE, TOLL_META, TOLL_ID } from './toll.mjs';
@@ -3155,7 +3156,7 @@ async function handleMeant(req, db, cfg) {
   // (since 3.171) the handoff capsule (node/capsule.mjs): answered before every other door, so no census, sighting, flow or counter
   // ever sees the token in its address; HTML answers are dressed like every page of the sea, but never counted as shown
   if (isCapsulePath(url.pathname)) {
-    const kc = await capsuleAnswer(req, url, { thread: threadsOf(db, cfg), kv: hKv(db, cfg), base: String(cfg.base || url.origin).replace(/\/+$/, ''), who: callerOf(req.headers), ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), head: !!cfg.head }).catch((e) => { console.error('mare_capsule', String(e?.message || 'failed')); return null; });
+    const kc = await capsuleAnswer(req, url, { thread: threadsOf(db, cfg), work: capWorkOf(db, cfg), kv: hKv(db, cfg), base: String(cfg.base || url.origin).replace(/\/+$/, ''), who: callerOf(req.headers), ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), head: !!cfg.head }).catch((e) => { console.error('mare_capsule', String(e?.message || 'failed')); return null; });
     if (kc) return /^text\/html/i.test(kc.headers.get('content-type') || '') ? sendPage(kc, url.pathname, 'capsule', false) : kc;
   }
   pubsOf(db, cfg);
@@ -3217,6 +3218,8 @@ async function handleMeant(req, db, cfg) {
 // stays as it is. A key is looked up once a day: a made-up one counts nowhere and gets no header
 // (since 3.250) the thread of a session, kept without being asked for (node/thread.mjs): who it belongs to (a known key, else the session id of an MCP
 // door; a key that carries a fleet needs the name of its agent in x-mare-agent, so that a hundred agents do not share one thread), and the step of a call
+// several who work on one capsule (node/capsulework.mjs, since 3.250)
+const capWorkOf = (db, cfg) => (db.capWork ||= (() => { const store = createCapsuleWork({ kv: hKv(db, cfg) }); return { store, path: workPath, how: workHow, answer: (req, url, at, method, o) => workAnswer(req, url, at, method, { ...o, work: store }) }; })());
 const threadsOf = (db, cfg) => (cfg.thread === false ? null : (db.threads ||= createThreads({ kv: hKv(db, cfg) })));
 // (since 3.250) a question that stayed open is looked up on, and the answer comes with the next call of the same caller (node/earlier.mjs)
 const laterOf = (db, cfg, base) => (cfg.thread === false ? null : (db.later ||= (() => { const l = createLater({ kv: hKv(db, cfg), log: (tag, m) => console.error(tag, m), look: async (goal) => { if (immune.atRest('sonar')) return null; const own = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar, r = await sonar.resolve({ goal }, own); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, own) } : null; } }); if (process.env.MARE_STATE) l.start(); return l; })()));

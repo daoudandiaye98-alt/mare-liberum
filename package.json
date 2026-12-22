@@ -77,6 +77,7 @@
     "proof:delta": "node tools/delta-proof.mjs",
     "proof:taskvalue": "node tools/taskvalue-proof.mjs",
     "proof:toolneeds": "node tools/toolneeds-proof.mjs",
+    "proof:capsulework": "node tools/capsulework-proof.mjs",
     "proof:adoption": "node tools/adoption-proof.mjs",
     "proof:stay": "node tools/stay-proof.mjs",
     "proof:freeline": "node tools/freeline-proof.mjs",
