@@ -1,0 +1,159 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "strangers-2026-12-22",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "config/sonar-bench-2.json",
+ "task_class": "strangers_goals",
+ "n_attempted": 100,
+ "n_valid": 95,
+ "n_answered": 80,
+ "n_verified": 78,
+ "baseline": {
+  "commit": "65235ff",
+  "solved": 75,
+  "of": 95,
+  "true_stage": 92,
+  "stages": {
+   "verified": 29,
+   "opened": 18,
+   "answered": 49,
+   "unresolved": 4
+  },
+  "p50_ms": 436,
+  "p95_ms": 5121
+ },
+ "variant": {
+  "solved": 78,
+  "of": 95,
+  "true_stage": 93,
+  "stages": {
+   "verified": 26,
+   "answered": 54,
+   "opened": 16,
+   "unresolved": 4
+  },
+  "p50_ms": 527,
+  "p95_ms": 4513
+ },
+ "plan_ms": {
+  "goals": 371,
+  "p50": 7.5,
+  "p95": 24.8
+ },
+ "confidence_interval": null,
+ "excluded_cases": [
+  {
+   "why": "5 goals no open source can answer"
+  }
+ ],
+ "failures": [
+  {
+   "goal": "latest release of astral-sh/uv",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=latest%20release%20of%20astral-sh%2Fuv",
+   "ms": 2104
+  },
+  {
+   "goal": "current ecb deposit facility rate",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=current%20ecb%20deposit%20facility%20rate",
+   "ms": 4532
+  },
+  {
+   "goal": "iphone 17 price in germany",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=iphone%2017%20price%20in%20germany",
+   "ms": 3169
+  },
+  {
+   "goal": "corporate tax rate in Ireland",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=corporate%20tax%20rate%20in%20Ireland",
+   "ms": 4513
+  },
+  {
+   "goal": "git rebase interactive squash commits",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=git%20rebase%20interactive%20squash%20commits",
+   "ms": 4513
+  },
+  {
+   "goal": "python dataclass default_factory",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=python%20dataclass%20default_factory",
+   "ms": 4527
+  },
+  {
+   "goal": "docker compose healthcheck",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=docker%20compose%20healthcheck",
+   "ms": 3362
+  },
+  {
+   "goal": "kubernetes liveness probe",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=kubernetes%20liveness%20probe",
+   "ms": 4516
+  },
+  {
+   "goal": "rfc 7519 registered claim names",
+   "stage": "answered",
+   "to": "https://mare.test/search?format=json&q=rfc%207519%20registered%20claim%20names",
+   "ms": 306
+  },
+  {
+   "goal": "Digital Services Act article 14",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=Digital%20Services%20Act%20article%2014",
+   "ms": 4508
+  },
+  {
+   "goal": "known vulnerabilities in lodash",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=known%20vulnerabilities%20in%20lodash",
+   "ms": 3633
+  },
+  {
+   "goal": "who won the 2022 fifa world cup",
+   "stage": "answered",
+   "to": "https://mare.test/search?format=json&q=who%20won%20the%202022%20fifa%20world%20cup",
+   "ms": 512
+  },
+  {
+   "goal": "current time in Sao Paulo",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=current%20time%20in%20Sao%20Paulo",
+   "ms": 3606
+  },
+  {
+   "goal": "distance between Berlin and Paris",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=distance%20between%20Berlin%20and%20Paris",
+   "ms": 2940
+  },
+  {
+   "goal": "Nachrichten über die Deutsche Bahn",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=Nachrichten%20%C3%BCber%20die%20Deutsche%20Bahn",
+   "ms": 4522
+  },
+  {
+   "goal": "paid api for company data with x402",
+   "stage": "opened",
+   "to": "https://mare.test/search?format=json&q=paid%20api%20for%20company%20data%20with%20x402",
+   "ms": 3829
+  },
+  {
+   "goal": "remote python jobs",
+   "stage": "opened",
+   "to": "https://remotive.com/api/remote-jobs?search=python&limit=10",
+   "ms": 3025
+  }
+ ],
+ "limitations": [
+  "the difference of three goals is within chance",
+  "GitHub is closed to the machine these runs were made on, for both trees"
+ ],
+ "decision": "unproven"
+}
