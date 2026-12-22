@@ -24,14 +24,16 @@ const FIGURES = [
   ['SI.POV.GINI', /(?<![\p{L}])gini(?:[\s-](?:index|coefficient|koeffizient))?(?![\p{L}])/iu], ['IT.NET.USER.ZS', /(?<![\p{L}])(?:internet users|internetnutzer|share of people (?:who use|using) the internet)(?![\p{L}])/iu], ['AG.SRF.TOTL.K2', /(?<![\p{L}])(?:(?:surface |land |total )?area(?= (?:of|in)\b)|fläche)(?![\p{L}])/iu],
   ['EN.GHG.CO2.MT.CE.AR5', /(?<![\p{L}])(?:annual |total )?(?:co2|co₂|carbon dioxide|carbon)[\s-]?(?:emissions?|emissionen|ausstoß)(?![\p{L}])/iu], ['', /(?<![\p{L}])(?:iso(?: 3166(?:-1)?)? )?(?:country codes?|ländercodes?|länderkürzel)(?![\p{L}])|(?<![\p{L}])iso codes?(?![\p{L}])/iu],
   ['NY.GDP.PCAP.CD', /\b(?:gdp|bip|gross domestic product|bruttoinlandsprodukt)\s+(?:per capita|per head|per person|pro kopf)(?![\p{L}])/iu], ['NY.GDP.MKTP.CD', /(?<![\p{L}])(?:gdp|bip|gross domestic product|bruttoinlandsprodukt)(?![\p{L}])/iu],
-  ['SP.POP.TOTL', /(?<![\p{L}])(?:population|inhabitants|people live|people are there|einwohner|einwohnerzahl|bevölkerung|bevölkerungszahl|menschen leben)(?![\p{L}])/iu], ['SP.DYN.LE00.IN', /(?<![\p{L}])(?:average )?(?:life expectancy|lebenserwartung)(?![\p{L}])/iu],
+  ['SP.POP.TOTL', /(?<![\p{L}])(?:population|inhabitants|people live|people are there|einwohner|einwohnerzahl|bevölkerung|bevölkerungszahl|menschen leben)(?![\p{L}])/iu], ['SP.DYN.LE00.IN', /(?<![\p{L}])(?:average )?(?:life expectancy(?: at birth)?|lebenserwartung(?: bei (?:der )?geburt)?)(?![\p{L}])/iu],
   ['FP.CPI.TOTL.ZG', /(?<![\p{L}])(?:annual )?(?:inflation rate|inflation|inflationsrate)(?![\p{L}])/iu], ['SL.UEM.TOTL.ZS', /(?<![\p{L}])(?:unemployment rate|unemployment|arbeitslosenquote|arbeitslosigkeit)(?![\p{L}])/iu], ['', /(?<![\p{L}])(?:capital city|capital(?= of\b)|hauptstadt)(?![\p{L}])/iu],
 ];
 // every country by its English and German name, as the node's own tables say it, and the names people use
 let byName = null, byLength = null;
 function countries() {
   if (byName) return byName; byName = new Map(); const put = (n, c) => { const k = String(n || '').toLowerCase(); if (k.length > 3 && !byName.has(k)) byName.set(k, c); };
-  try { for (const l of ['en', 'de']) { const d = new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }); for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b); if (/^(?:E[UZ]|UN|X[A-Z]|Z[ZR]|Q[M-Z]|A[AC]|[DF]X|SU|DD|YU|BU|TP|NT|CP|DG|EA|IC|TA|UK|TW|VA|EH)$/.test(c)) continue; put(d.of(c), c); } } } catch { /* a node without the table knows only these */ }
+  try { for (const l of ['en', 'de']) { const d = new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }); for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b); // (since 3.250: AN, CS, HV, NH, RH, VD and YD are codes of states that are gone, and the table of names gives them the name of the one that is there. "Population of
+    // Serbia" asked the World Bank for CS and got nothing; so did Zimbabwe, Yemen, Vanuatu and Curaçao)
+    if (/^(?:AN|CS|DY|HV|NH|RH|VD|YD|ZR|E[UZ]|UN|X[A-Z]|Z[ZR]|Q[M-Z]|A[AC]|[DF]X|SU|DD|YU|BU|TP|NT|CP|DG|EA|IC|TA|UK|TW|VA|EH)$/.test(c)) continue; put(d.of(c), c); } } } catch { /* a node without the table knows only these */ }
   for (const [n, c] of Object.entries({ usa: 'US', 'u.s.': 'US', america: 'US', 'united states of america': 'US', britain: 'GB', 'great britain': 'GB', england: 'GB', großbritannien: 'GB', holland: 'NL', czechia: 'CZ', 'czech republic': 'CZ', turkey: 'TR', türkei: 'TR', 'south korea': 'KR', südkorea: 'KR', 'ivory coast': 'CI', russia: 'RU', vietnam: 'VN', myanmar: 'MM', 'dr congo': 'CD' })) byName.set(n, c);
   return byName;
 }
