@@ -76,6 +76,7 @@ await proof('whichever write the node dies at, the job is charged once, each buo
     x.w.up({ dieAt: at, late }); let died = false; try { await x.b.done(); } catch (e) { if (!(e instanceof Died)) throw e; died = true; } if (!died) { assert.ok(at > 5, `${at} writes`); break; } tried++;
     x.w.up(); await reckon(x.w); for (const y of [x.b, x.a]) { await code(() => y.done()); if (y.holding) { y.holding = null; await y.take(); if (y.holding) await code(() => y.done()); } }
     const r = (await reckon(x.w)); assert.equal(Object.keys(r.burned).length, 1, `dead at write ${at + 1}: ${JSON.stringify(r.burned)}`); const j = await x.w.n.get(`kw:job:${x.id}`); assert.equal(j.state, 'done', `dead at write ${at + 1}`); assert.ok(j.charged && !j.unpaid, `dead at write ${at + 1}: the payer paid and gets its result`); assert.equal((await x.w.pearls.pearlAccount(x.p)).locked, 0);
+    for (const y of [x.a, x.b]) { const { n, jobs, ...waits } = (await x.w.n.get(`kw:due:${y.agent}`)) || {}; assert.ok(Object.values(waits).every((m) => m >= 0 && m < 1000), `dead at write ${at + 1}: what was paid already waits to be paid again (${JSON.stringify(waits)})`); }
   }
   say(`       ${tried} places to die, all of them tried`);
 });
