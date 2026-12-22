@@ -60,7 +60,7 @@ export const POOLS = {
 
 // ---------------------------------------------------------------- the classes. kind: version, number, day, name, word. truth → { v: [accepted values], url }
 const wb = (code) => async (get, e) => { const url = `https://api.worldbank.org/v2/country/${e.cc}/indicator/${code}?format=json&mrnev=1`, { data, ms } = await get(url), v = data?.[1]?.[0]?.value; return v == null ? null : { v: [v], url, ms }; };
-const one = (at, read) => async (get, e, o) => { const url = at(e), { data, ms } = await get(url, o), v = read(data, e); return v == null || v === '' || (Array.isArray(v) && !v.length) ? null : { v: [].concat(v), url, ms }; };
+const one = (at, read) => async (get, e, o) => { const url = at(e), { data, ms } = await get(url, o), v = read(data, e); return v == null || v === '' || Number.isNaN(v) || (Array.isArray(v) && !v.length) ? null : { v: [].concat(v), url, ms }; };
 const enc = encodeURIComponent, EU = 'AT BE BG CZ DE DK EE ES FI FR HR HU IE IT LT LU LV MT PL PT RO SE SI CY'.split(' ');
 const isoDay = (s) => String(s).slice(0, 10);
 export const CLASSES = {

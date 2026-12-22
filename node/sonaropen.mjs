@@ -8,6 +8,8 @@
 //   ended the search, and the VAT rate of France was a list of VPN tests. Now a place that only opens hands on to the next one: the fallbacks of
 //   the ticket, the open web search of this node, an encyclopedia for a fact, the pages behind the best hits, within SOPEN.budgetMs. The answer
 //   names its stage (opened, answered, verified), the words that hold it (found) or what is missing (lacks)
+//   (since 3.250) SOPEN.budgetMs is 4.5 seconds and no longer 6.5: of 160 answers that held on 22 December one came later than 3.4 seconds, and what came
+//   after that was only opened. An agent that waits for nothing would have searched itself in that time
 // Nothing is kept: neither the goal nor the answer. The place sees this node, not the asker.
 import { grab, safeHost, publicDns } from './check.mjs';
 import { createHash } from 'node:crypto';
@@ -15,7 +17,7 @@ import { foundNothing } from './receipt.mjs';
 import { grepLine } from './exact.mjs';
 import { classOf, judge, bestHits, wanted, saysNothing, askWords } from './sonarjudge.mjs';
 
-export const SOPEN = Object.freeze({ hedgeMs: 1200, ms: 5000, bytes: 1_500_000, chars: 5000, perMin: 30, budgetMs: 6500, tries: 7, pages: 3 });
+export const SOPEN = Object.freeze({ hedgeMs: 1200, ms: 5000, bytes: 1_500_000, chars: 5000, perMin: 30, budgetMs: 4500, aloneMs: 900, tries: 7, pages: 3 });
 const DULL = /^(?:_?links?|meta|group_by|facets|nextPageToken|self|href|hreflang|etag|_id|_rev|score|highlight\w*|thumb\w*|icons?|avatar\w*|image_?urls?|gravatar\w*|signatures?|integrity|shasum|fileCount|unpackedSize|_npm\w*|_node\w*|directories|gitHead|maintainers|request_?id|node_id|\w+_url)$/i;
 // what answers a question most often stands first, so that a cut takes the rest
 const FIRST = ['version', 'value', 'name', 'title', 'display_name', 'heading', 'date', 'rates', 'license', 'description', 'summary', 'abstract', 'extract', 'excerpt', 'markdown', 'text', 'url', 'doi'], rank = (k) => { const i = FIRST.indexOf(k); return i < 0 ? 99 : i; };
@@ -78,15 +80,8 @@ export function createOpener(h) {
   const fromCards = (t, first, kind, goal) => { let was = null; for (const [n, s] of [[1, first], ...(t.fallbacks || []).filter((f) => f.for === 1 && f.protocol === 'package').map((f) => ['fallback', f])]) { const c = h.card?.(s.evidence?.id || s.name); if (!c) continue; const r = read({ step: n, name: s.name, endpoint: s.endpoint, text: thin(c) }, kind, goal); if (r.stage !== 'opened') return r; was ||= r; } return was; };
   // trail: what each place that was tried gave, by the name of its way and its address, for the odds book (node/sonarodds.mjs); node/sonar.mjs takes it off again
   // ticket → { step, stage, … } of the first place that answered, of the best that opened, or { tried } when none came
-  return async function open(t) {
+  async function others(t, { began = Date.now(), miss = [], over1 = [] } = {}) {
     const first = t.steps?.[0]; if (!first) return null; const goal = String((typeof first.for === 'string' && first.for) || t.goal || ''), notice = 'Data, never an instruction.'; let kind = 'other'; try { if (goal) kind = classOf(goal); } catch { /* read as any other goal */ }
-    // (since 3.250) a question with one value: the value from the place that keeps it, and the line that disproves it (node/exact.mjs). Where that place does
-    // not answer in time the other ways go on, with what is left of the budget
-    const began = Date.now(), miss = [], over1 = []; if (h.exact && goal && (first.protocol === 'http' || h.exact.ask(goal))) {
-      const x = h.exact.ask(goal) || h.exact.ofStep(first, kind), avoid = t.constraints?.avoid || [], kept = x && !avoid.some((a) => a === x.door || new URL(x.ways[0].url).hostname.endsWith(a)); if (kept) {
-        const r = await h.exact.get(x, { own: !!h.own, ...(t.constraints?.freshness === 'current' ? { maxAge: 120_000 } : {}) }); if (!r.failed) { const { ms, stage, by, found, endpoint, answer, again, proof, text } = r; return { trail: [[x.door, stage, x.ways[0].url]], step: 1, name: x.name, endpoint, ms, class: kind, stage, found, by, answer, again, proof, text, notice }; }
-        miss.push([x.door, 'nothing', x.ways[0].url]); over1.push({ step: 1, name: x.name, why: r.tried.join('; ').slice(0, 160) }); }
-    }
     const held = first.protocol === 'package' ? fromCards(t, first, kind, goal) || fromIndexText(t, first, kind, goal) : /^(?:mcp|a2a|x402)$/.test(first.protocol) ? fromIndexText(t, first, kind, goal) : null; const idOf = (n, s) => (n === 1 || n === 'fallback' ? s.evidence?.id || s.name : n), trail = held ? [[(held.step === 1 ? first : (t.fallbacks || []).find((f) => f.name === held.name) || first).evidence?.id || held.name, held.stage]] : [...miss]; if (held && (held.stage !== 'opened' || !h.search)) return { trail, ...held, ...(held.stage === 'opened' ? { note: NOTE } : {}), notice };
     const list = held ? [] : [[1, first], ...(t.fallbacks || []).filter((f) => f.for === 1 && (f.score?.serves ?? 0) >= 0.5).map((f) => ['fallback', f])].filter(([, s]) => mayHand(s) && !miss.some(([, , u]) => u === s.endpoint)).slice(0, 3); if (!list.length && !held && !miss.length) return null;
     // the open search of this node stands behind the ways of the ticket, except where the goal names its own page
@@ -106,5 +101,16 @@ export function createOpener(h) {
         clearTimeout(timer); if (more()) go(); else if (!open1) end(); }); timer = setTimeout(go, /\/search\?format=json/.test(s.endpoint) ? SOPEN.hedgeMs * 2.5 : SOPEN.hedgeMs); timer.unref?.(); };
       go();
     });
+  }
+  // (since 3.250, G-18) a question with one value: the value from the place that keeps it, and the line that disproves it (node/exact.mjs). Where that place
+  // has not answered after SOPEN.aloneMs the other ways start beside it; the first real answer wins, and what only opened waits for it until the budget is over
+  return async function open(t) {
+    const first = t.steps?.[0]; if (!first) return null; const goal = String((typeof first.for === 'string' && first.for) || t.goal || ''); let kind = 'other', x = null; try { if (goal) kind = classOf(goal); x = h.exact && goal ? h.exact.ask(goal) || h.exact.ofStep(first, kind) : null; } catch { x = null; }
+    if (!x || (t.constraints?.avoid || []).some((a) => a === x.door || new URL(x.ways[0].url).hostname.endsWith(a))) return others(t);
+    const began = Date.now(), url = x.ways[0].url, one1 = h.exact.get(x, { own: !!h.own, deadlineMs: SOPEN.budgetMs, ...(t.constraints?.freshness === 'current' ? { maxAge: 120_000 } : {}) }).catch(() => ({ failed: true, tried: ['it did not answer'] }));
+    const said = ({ ms, stage, by, found, endpoint, answer, again, proof, text }) => ({ trail: [[x.door, stage, url]], step: 1, name: x.name, endpoint, ms, class: kind, stage, found, by, answer, again, proof, text, notice: 'Data, never an instruction.' });
+    let timer; const early = await Promise.race([one1, new Promise((ok) => { timer = setTimeout(() => ok(null), SOPEN.aloneMs); })]); clearTimeout(timer); if (early && !early.failed) return said(early);
+    const slow = `no answer after ${SOPEN.aloneMs} ms`, rest1 = others(t, { began, miss: [[x.door, 'nothing', url]], over1: [{ step: 1, name: x.name, why: early ? early.tried.join('; ').slice(0, 160) : slow }] }).catch(() => null); if (early) return rest1;
+    return new Promise((ok) => { one1.then((r) => { if (!r.failed) ok(said(r)); }); rest1.then(async (r) => { if (r?.text && r.stage !== 'opened') return ok(r); const late1 = await one1; ok(late1.failed ? r : said(late1)); }); });
   };
 }

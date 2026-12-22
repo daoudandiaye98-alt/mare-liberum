@@ -37,10 +37,12 @@ function countries() {
 }
 // (since 3.248) the countries a text names, in its order, each with every name it has here: what the judge of the sonar looks for in an answer
 // a German genitive is the country itself: "die Hauptstadt Frankreichs"
-const genitive = (s) => s.replace(/(?<![\p{L}])(\p{L}{4,})s(?![\p{L}])/gu, (w, n) => (!countries().has(w) && countries().has(n) ? n : w));
-export function countriesIn(text, max = 5) {
-  let s = genitive(` ${String(text || '').toLowerCase().replace(/[?!,;:.()"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `); const all = countries(), out = [];
+// ("Falkland Islands" are no genitive of Island: it is only tried where no country was found)
+const genitive = (s) => s.replace(/(?<![\p{L}])(?!islands)(\p{L}{4,})s(?![\p{L}])/gu, (w, n) => (!countries().has(w) && countries().has(n) ? n : w));
+export function countriesIn(text, max = 5, again = false) {
+  let s = (` ${String(text || '').toLowerCase().replace(/[?!,;:.()"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `); const all = countries(), out = [];
   for (const n of byLength ||= [...all.keys()].sort((a, b) => b.length - a.length)) { const i = s.indexOf(` ${n} `); if (i < 0) continue; const cc = all.get(n); s = `${s.slice(0, i + 1)}${'·'.repeat(n.length)}${s.slice(i + 1 + n.length)}`; if (!out.some((c) => c.cc === cc)) out.push({ cc, said: n, i, names: [...all].filter(([, c]) => c === cc).map(([k]) => k) }); if (out.length >= max) break; }
+  if (!out.length && !again) { const g = genitive(` ${String(text || '').toLowerCase()} `); if (g !== ` ${String(text || '').toLowerCase()} `) return countriesIn(g, max, true); }
   return out.sort((a, b) => a.i - b.i);
 }
 // "population of Nigeria", "Einwohnerzahl von Japan", "gdp of Germany 2020", "capital of Australia": one indicator of one country. (since 3.248)
@@ -51,7 +53,7 @@ export function countryFigure(text) {
   return figureOf(text);
 }
 function figureOf(text) {
-  const s = genitive(` ${String(text || '').toLowerCase().replace(/[?!,;:"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `), fig = FIGURES.find(([, re]) => re.test(s)); if (!fig) return null;
+  let s = (` ${String(text || '').toLowerCase().replace(/[?!,;:"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `), fig = FIGURES.find(([, re]) => re.test(s)); if (!fig) return null; if (![...countries().keys()].some((n) => s.includes(` ${n} `))) s = genitive(s);
   let rest = s.replace(fig[1], ' '), cc = null, best = ''; for (const [n, c] of countries()) if (n.length > best.length && rest.includes(` ${n} `)) { best = n; cc = c; } if (!cc) return null;
   rest = rest.replace(` ${best} `, '  '); const year = /(?<!\d)(19[6-9]\d|20\d\d)(?!\d)/.exec(rest)?.[1]; if (year) rest = rest.replace(year, ' ');
   if (wordsOf(rest).some((x) => !SMALL.has(x) && !/^(?:live|lives|leben|there|country|land|annual|average|rate|size|people|menschen|es|gibt|high|hoch|large|big|groß|city|town|called|named?|heißt|nominal|us|dollars?|according|laut|world|bank|weltbank|official|recent|newest|neueste|last|per|km|square|kilomet(?:er|re)s?|percent|prozent|durchschnittliche|lies|national)$/.test(x))) return null;
