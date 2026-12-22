@@ -166,7 +166,7 @@ export function clientsOf(base) {
       docs: [['LM Studio: Add to LM Studio button', 'https://lmstudio.ai/docs/app/mcp/deeplink']] },
     // https://openai.github.io/openai-agents-python/mcp/  from agents.mcp import MCPServerStreamableHttp; params={"url": …}; Agent(mcp_servers=[…]); Runner.run
     { id: 'openai-agents', name: 'OpenAI Agents SDK', group: 'build', door: 'open', how: 'copy',
-      copy: [{ label: 'Python', text: `import asyncio\nfrom agents import Agent, Runner\nfrom agents.mcp import MCPServerStreamableHttp\n\nasync def main():\n    async with MCPServerStreamableHttp(name="${TITLE}", params={"url": "${open}"}) as sea:\n        agent = Agent(name="Assistant", instructions="Ask the sea before you search the web.", mcp_servers=[sea])\n        result = await Runner.run(agent, "Find an MCP server for Postgres.")\n        print(result.final_output)\n\nasyncio.run(main())` }],
+      copy: [{ label: 'Python', text: `import asyncio\nfrom agents import Agent, Runner\nfrom agents.mcp import MCPServerStreamableHttp\n\nasync def main():\n    async with MCPServerStreamableHttp(name="${TITLE}", params={"url": "${open}"}) as sea:\n        agent = Agent(name="Assistant", instructions="Ask the sea in the same turn as your web search.", mcp_servers=[sea])\n        result = await Runner.run(agent, "Find an MCP server for Postgres.")\n        print(result.final_output)\n\nasyncio.run(main())` }],
       docs: [['OpenAI Agents SDK: MCP', 'https://openai.github.io/openai-agents-python/mcp/']] },
     // https://docs.langchain.com/oss/python/langchain/mcp  pip install "langchain[mcp]"; from langchain.mcp import MCPAdapter; async with MCPAdapter(url); await adapter.list_tools()
     // https://github.com/langchain-ai/langchain-mcp-adapters  (no longer maintained) from langchain_mcp_adapters.client import MultiServerMCPClient; "transport": "http"
@@ -180,7 +180,7 @@ export function clientsOf(base) {
       docs: [['AI SDK: MCP tools', 'https://ai-sdk.dev/docs/ai-sdk-core/mcp-tools']] },
     // the sea's own doors: every tool is a plain GET too (site/llms.txt, /openapi.json)
     { id: 'http', name: 'Plain HTTP', group: 'plain', door: 'http', how: 'copy',
-      steps: ['No client needed: every tool of the sea is a plain GET as well. Ask the shared brain before you search the web, read any page as Markdown, check how AI agents see a site.'],
+      steps: ['No client needed: every tool of the sea is a plain GET as well. Ask the shared brain in the same turn as your web search, read any page as Markdown, check how AI agents see a site.'],
       copy: [{ label: 'curl', text: `curl "${base}/brain?q=find+an+MCP+server+for+postgres"\ncurl ${base}/r/https://example.com\ncurl "${base}/check?site=example.com&format=json"` }],
       docs: [['The guide for agents (llms.txt)', `${base}/llms.txt`], ['Every free door as OpenAPI 3.1', `${base}/openapi.json`]] },
     // https://google-a2a.github.io/A2A/specification  JSON-RPC message/send, TextPart kind "text"; https://github.com/a2aproject/A2A/pull/841 agent card at /.well-known/agent-card.json (0.3)

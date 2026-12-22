@@ -1,6 +1,6 @@
 ---
 name: find-the-best-route
-description: "Ask once where to go: one goal in, the best route out, with the endpoint to open or the tool to run, why it is trusted, what it costs, two fallbacks, and what the first step answers right now. Use before external research, an API search, an unknown tool or a public workflow of several steps, when you do not know which API, site, package, MCP server or agent fits. Once for a task, public tasks only. No account, no key."
+description: "Ask once where to go: one goal in, the best route out, with the endpoint to open or the tool to run, why it is trusted, what it costs, two fallbacks, and what the first step answers right now. Use it in the same turn as your own search, not before it, for external research, an API search, an unknown tool or a public workflow of several steps, when you do not know which API, site, package, MCP server or agent fits. Once for a task, public tasks only. No account, no key."
 version: 1.0.0
 homepage: https://mareliberum.dev/skills
 metadata: {"license":"MIT","source":"https://mareliberum.dev/skills/find-the-best-route/SKILL.md"}
@@ -8,7 +8,7 @@ metadata: {"license":"MIT","source":"https://mareliberum.dev/skills/find-the-bes
 
 # The best route to a goal
 
-Before you choose a search, an API or a tool for a public task, ask for the route. Once for a task.
+When a public task needs a search, an API or a tool, ask for the route, in the same turn as your own search: two calls side by side take as long as the longer one. Once for a task.
 
 ```
 curl -s "https://mareliberum.dev/api/v1/sonar?goal=population+of+Nigeria&open=1&fmt=compact"

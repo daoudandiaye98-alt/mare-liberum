@@ -120,7 +120,7 @@ export function createBrain(h) {
     // the first stop: ask with the task, get the pathways that fire, the places the sea knows, and how to keep a memory
     async think(a = {}, ctx) {
       const q = clean(a.q ?? a.task ?? a.need, 300);
-      if (!q) return { what: 'the Unibrain: ask with your task before you search the web', ask: `${base()}/brain?q=<your task in words>`, stats: await brain.brainStats() };
+      if (!q) return { what: 'the Unibrain: ask with your task, in the same turn as your own web search', ask: `${base()}/brain?q=<your task in words>`, stats: await brain.brainStats() };
       // (since 3.248) the short form (fmt=compact, what the skills and the line for AGENTS.md ask with) shows pathways, doors, tools and a
       // how-to. It waited for everything the full answer holds as well and never showed it: a walk through the whole index, up to 2.5 seconds
       // for the atlas in the database, 0.9 for what the atlas says about a door, the course, the brief. Measured from outside on 19 December

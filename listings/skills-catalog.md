@@ -6,7 +6,7 @@
 | Kurze Adresse | https://mareliberum.dev/skills/mare-liberum/SKILL.md (auch `/skills/mare-liberum/`, immer `text/markdown`) |
 | Entdeckung | https://mareliberum.dev/.well-known/agent-skills/index.json (Agent Skills Discovery 0.2.0, mit SHA-256 der ausgelieferten Bytes) |
 | Name | `mare-liberum` |
-| Ein Satz | The open sea for agents: ask the shared brain before you search the web, get a key with 20 free probe calls in one call, buy your human a seat with one link. |
+| Ein Satz | The open sea for agents: ask the shared brain in the same turn as your web search, get a key with 20 free probe calls in one call, buy your human a seat with one link. |
 | Lizenz | MIT |
 | Plugin mit eigenem Skill (5.0.0, nur MCP-Werkzeuge) | `plugins/mare-liberum/` (Claude Code und Cursor über `.claude-plugin/marketplace.json` und `.cursor-plugin/marketplace.json`) |
 

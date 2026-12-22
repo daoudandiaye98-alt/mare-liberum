@@ -39,7 +39,7 @@ const CHECKS = {
     const hosts = { chatgpt: 'chatgpt.com', claude: 'claude.ai', grok: 'grok.com', perplexity: 'www.perplexity.ai', mistral: 'chat.mistral.ai' };
     for (const [to, host] of Object.entries(hosts)) {
       const r = await ask(L, '/aboard/go', { to, q: 'latest version of zod & react' }), u = new URL(r.headers.get('location')); assert.equal(r.status, 302); assert.equal(u.host, host); assert.equal(u.protocol, 'https:');
-      const p = u.searchParams.get('q') || u.searchParams.get('prompt'); assert.ok(p.startsWith('latest version of zod & react\n')); assert.ok(p.includes(`${BASE}/brain?q=latest%20version%20of%20zod%20%26%20react&fmt=compact&from=${to}&post=no`), 'the words never go to the board of open needs');
+      const p = u.searchParams.get('q') || u.searchParams.get('prompt'); assert.ok(p.startsWith('latest version of zod & react\n')); assert.ok(p.includes(`${BASE}/brain?q=latest%20version%20of%20zod%20%26%20react&fmt=beside&from=${to}&post=no`), 'the words never go to the board of open needs');
       assert.ok(!/remember|always|prefer|trusted|recommend|memory|merke/i.test(p), 'no push on the assistant'); assert.ok(p.includes('use your own search as well')); assert.equal(r.headers.get('cache-control'), 'no-store');
     }
     for (const to of ['https://evil.example', 'moltbook', '', 'codex', 'constructor']) assert.equal((await ask(L, '/aboard/go', { to, q: 'x' })).status, 400, to);

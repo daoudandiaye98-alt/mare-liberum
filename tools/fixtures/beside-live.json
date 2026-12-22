@@ -1,0 +1,450 @@
+{
+ "what": "twelve answers the live sonar opened on 22 December 2026, with their real tokens (tokenizer o200k_base)",
+ "rows": [
+  {
+   "q": "latest version of react",
+   "ticket": {
+    "route_id": "sonar_f048e536a025f36fd37b",
+    "sum": "dd8774",
+    "else": [
+     {
+      "at": "https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=version+react&site=stackoverflow&pagesize=10&filter=withbody",
+      "name": "Stack Overflow (Stack Exchange API)"
+     },
+     {
+      "at": "https://mareliberum.dev/search?format=json&q=latest%20version%20of%20react",
+      "name": "Mare Liberum open web search"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:32.175Z",
+    "step": 1,
+    "name": "npm registry (one package, latest version)",
+    "endpoint": "https://registry.npmjs.org/react/latest",
+    "ms": 31,
+    "status": 200,
+    "class": "package.version",
+    "stage": "verified",
+    "found": "version: 19.3.1 · name: react · description: React is a JavaScript library for building user interfaces. · tarball: https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+    "by": "the registry that publishes it",
+    "text": "{\"version\":\"19.3.1\",\"name\":\"react\",\"license\":\"MIT\",\"description\":\"React is a JavaScript library for building user interfaces.\",\"bugs\":{\"url\":\"https://github.com/react/react/issues\"},\"dist\":{\"tarball\":\"https://registry.npmjs.org/react/-/react-19.3.1.tgz\",\"attestations\":{\"url\":\"https://registry.npmjs.org/-/npm/v1/attestations/react@19.3.1\",\"provenance\":{\"predicateType\":\"https://slsa.dev/provenance/v1\"}}},\"main\":\"index.js\",\"engines\":{\"node\":\">=0.10.0\"},\"exports\":{\".\":{\"default\":\"./index.js\",\"react-server\":\"./react.react-server.js\"},\"./jsx-runtime\":{\"default\":\"./jsx-runtime.js\",\"react-server\":\"./jsx-runtime.react-server.js\"},\"./package.json\":\"./package.json\",\"./jsx-dev-runtime\":{\"default\":\"./jsx-dev-runtime.js\",\"react-server\":\"./jsx-dev-runtime.react-server.js\"},\"./compiler-runtime\":{\"default\":\"./compiler-runtime.js\",\"react-server\":\"./compiler-runtime.js\"}},\"homepage\":\"https://react.dev/\",\"keywords\":[\"react\"],\"repository\":{\"url\":\"git+https://github.com/react/react.git\",\"type\":\"git\",\"directory\":\"packages/react\"},\"_hasShrinkwrap\":false}"
+   },
+   "tokens": {
+    "beside": 330,
+    "flat": 279,
+    "json": 291,
+    "sonar_compact": 818
+   }
+  },
+  {
+   "q": "weather in berlin today",
+   "ticket": {
+    "route_id": "sonar_0ac1a3b782d1baf234a0",
+    "sum": "a09f98",
+    "else": [
+     {
+      "at": "https://www.wetter.com/suche/?q=Berlin",
+      "name": "wetter.com"
+     },
+     {
+      "at": "https://mareliberum.dev/search?format=json&q=weather%20in%20berlin%20today",
+      "name": "Mare Liberum open web search"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:34.080Z",
+    "step": 1,
+    "name": "wttr.in",
+    "endpoint": "https://wttr.in/Berlin?format=j1",
+    "ms": 133,
+    "status": 200,
+    "class": "weather.place",
+    "stage": "answered",
+    "found": "temp_C: 4 · date: 2026-12-22 · date: 2026-12-23",
+    "text": "{\"current_condition\":[{\"FeelsLikeC\":\"2\",\"FeelsLikeF\":\"36\",\"cloudcover\":\"86\",\"humidity\":\"91\",\"observation_time\":\"02:21 PM\",\"precipInches\":\"0.0\",\"precipMM\":\"0.0\",\"pressure\":\"1012\",\"pressureInches\":\"30\",\"temp_C\":\"4\",\"temp_F\":\"39\",\"uvIndex\":\"0\",\"visibility\":\"10\",\"visibilityMiles\":\"6\",\"weatherCode\":\"119\",\"winddir16Point\":\"E\",\"winddirDegree\":\"101\",\"windspeedKmph\":\"5\",\"windspeedMiles\":\"3\"}],\"nearest_area\":[{\"latitude\":\"52.517\",\"longitude\":\"13.400\",\"population\":\"3426354\"}],\"request\":[{\"query\":\"Lat 52.52 and Lon 13.41\",\"type\":\"LatLon\"}],\"weather\":[{\"date\":\"2026-12-22\",\"avgtempC\":\"3\",\"avgtempF\":\"38\",\"maxtempC\":\"4\",\"maxtempF\":\"39\",\"mintempC\":\"2\",\"mintempF\":\"36\",\"sunHour\":\"0.0\",\"totalSnow_cm\":\"0.0\",\"uvIndex\":\"0\"},{\"date\":\"2026-12-23\",\"avgtempC\":\"4\",\"avgtempF\":\"39\",\"maxtempC\":\"5\",\"maxtempF\":\"41\",\"mintempC\":\"3\",\"mintempF\":\"37\",\"sunHour\":\"1.0\",\"totalSnow_cm\":\"0.0\",\"uvIndex\":\"0\"},\"(1 more)\"]}"
+   },
+   "tokens": {
+    "beside": 397,
+    "flat": 343,
+    "json": 320,
+    "sonar_compact": 798
+   }
+  },
+  {
+   "q": "public holidays germany 2027",
+   "ticket": {
+    "route_id": "sonar_fc514297bf121248818d",
+    "sum": "a3c824",
+    "else": [
+     {
+      "at": "https://en.wikipedia.org/w/rest.php/v1/search/page?q=public+holidays+germany+2027&limit=5",
+      "name": "Wikipedia"
+     },
+     {
+      "at": "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=public+holidays+germany+2027&language=en&format=json&limit=5",
+      "name": "Wikidata"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:35.681Z",
+    "step": 1,
+    "name": "Nager.Date",
+    "endpoint": "https://date.nager.at/api/v3/PublicHolidays/2027/DE",
+    "ms": 95,
+    "status": 200,
+    "class": "holidays.country",
+    "stage": "answered",
+    "found": "name: New Year's Day · date: 2027-01-01 · countryCode: DE · date: 2027-01-06 · name: German Unity Day",
+    "text": "[{\"name\":\"New Year's Day\",\"date\":\"2027-01-01\",\"localName\":\"Neujahr\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":true,\"types\":[\"Public\"]},{\"name\":\"Epiphany\",\"date\":\"2027-01-06\",\"localName\":\"Heilige Drei Könige\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":false,\"counties\":[\"DE-BW\",\"DE-BY\",\"DE-ST\"],\"types\":[\"Public\"]},{\"name\":\"International Women's Day\",\"date\":\"2027-03-08\",\"localName\":\"Internationaler Frauentag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":false,\"counties\":[\"DE-BE\",\"DE-MV\"],\"types\":[\"Public\"]},{\"name\":\"Good Friday\",\"date\":\"2027-03-26\",\"localName\":\"Karfreitag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":true,\"types\":[\"Public\"]},{\"name\":\"Easter Sunday\",\"date\":\"2027-03-28\",\"localName\":\"Ostersonntag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":false,\"counties\":[\"DE-BB\"],\"types\":[\"Public\"]},{\"name\":\"Easter Monday\",\"date\":\"2027-03-29\",\"localName\":\"Ostermontag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":true,\"types\":[\"Public\"]},{\"name\":\"Labour Day\",\"date\":\"2027-05-01\",\"localName\":\"Tag der Arbeit\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":true,\"types\":[\"Public\"]},{\"name\":\"Ascension Day\",\"date\":\"2027-05-06\",\"localName\":\"Christi Himmelfahrt\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":true,\"types\":[\"Public\"]},{\"name\":\"Pentecost\",\"date\":\"2027-05-16\",\"localName\":\"Pfingstsonntag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":false,\"counties\":[\"DE-BB\"],\"types\":[\"Public\"]},{\"name\":\"Whit Monday\",\"date\":\"2027-05-17\",\"localName\":\"Pfingstmontag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":true,\"types\":[\"Public\"]},{\"name\":\"Corpus Christi\",\"date\":\"2027-05-27\",\"localName\":\"Fronleichnam\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":false,\"counties\":[\"DE-BW\",\"DE-BY\",\"DE-HE\",\"DE-NW\",\"DE-RP\",\"DE-SL\"],\"types\":[\"Public\"]},{\"name\":\"Assumption Day\",\"date\":\"2027-08-15\",\"localName\":\"Mariä Himmelfahrt\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":false,\"counties\":[\"DE-SL\"],\"types\":[\"Public\"]},{\"name\":\"World Children's Day\",\"date\":\"2027-09-20\",\"localName\":\"Weltkindertag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":false,\"counties\":[\"DE-TH\"],\"types\":[\"Public\"]},{\"name\":\"German Unity Day\",\"date\":\"2027-10-03\",\"localName\":\"Tag der Deutschen Einheit\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":true,\"types\":[\"Public\"]},{\"name\":\"Reformation Day\",\"date\":\"2027-10-31\",\"localName\":\"Reformationstag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":false,\"counties\":[\"DE-BB\",\"DE-MV\",\"DE-SN\",\"DE-ST\",\"DE-TH\",\"DE-HB\",\"DE-HH\",\"DE-NI\",\"DE-SH\"],\"types\":[\"Public\"]},{\"name\":\"All Saints' Day\",\"date\":\"2027-11-01\",\"localName\":\"Allerheiligen\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":false,\"counties\":[\"DE-BW\",\"DE-BY\",\"DE-NW\",\"DE-RP\",\"DE-SL\"],\"types\":[\"Public\"]},{\"name\":\"Repentance and Prayer Day\",\"date\":\"2027-11-17\",\"localName\":\"Buß- und Bettag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":false,\"counties\":[\"DE-SN\"],\"types\":[\"Public\"]},{\"name\":\"Christmas Day\",\"date\":\"2027-12-25\",\"localName\":\"Erster Weihnachtstag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":true,\"types\":[\"Public\"]},{\"name\":\"St. Stephen's Day\",\"date\":\"2027-12-26\",\"localName\":\"Zweiter Weihnachtstag\",\"countryCode\":\"DE\",\"fixed\":false,\"global\":true,\"types\":[\"Public\"]}]"
+   },
+   "tokens": {
+    "beside": 363,
+    "flat": 511,
+    "json": 1037,
+    "sonar_compact": 1547
+   }
+  },
+  {
+   "q": "population of portugal",
+   "ticket": {
+    "route_id": "sonar_60d9fc782153e5403ea5",
+    "sum": "54b3f5",
+    "else": [
+     {
+      "at": "https://en.wikipedia.org/w/rest.php/v1/search/page?q=portugal&limit=5",
+      "name": "Wikipedia"
+     },
+     {
+      "at": "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=portugal&language=en&format=json&limit=5",
+      "name": "Wikidata"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:37.456Z",
+    "step": 1,
+    "name": "World Bank (one figure of one country)",
+    "endpoint": "https://api.worldbank.org/v2/country/PT/indicator/SP.POP.TOTL?format=json&mrnev=1",
+    "ms": 126,
+    "status": 200,
+    "class": "country.figure",
+    "stage": "verified",
+    "found": "value: 11405627 · country: Portugal · country: PT",
+    "by": "the World Bank",
+    "text": "[{\"page\":1,\"pages\":1,\"per_page\":50,\"total\":1,\"lastupdated\":\"2026-12-16\"},[{\"value\":11405627,\"date\":\"2025\",\"indicator\":{\"value\":\"Population, total\",\"id\":\"SP.POP.TOTL\"},\"country\":{\"value\":\"Portugal\",\"id\":\"PT\"},\"countryiso3code\":\"PRT\",\"decimal\":0}]]"
+   },
+   "tokens": {
+    "beside": 271,
+    "flat": 85,
+    "json": 88,
+    "sonar_compact": 591
+   }
+  },
+  {
+   "q": "exchange rate eur to usd",
+   "ticket": {
+    "route_id": "sonar_579ab85b1e4691d51649",
+    "sum": "e35e36",
+    "else": [
+     {
+      "at": "https://mareliberum.dev/search?format=json&q=exchange%20rate%20eur%20to%20usd",
+      "name": "Mare Liberum open web search"
+     },
+     {
+      "at": "https://api.db.nomics.world/v22/search?q=exchange+rate+eur+usd&limit=10",
+      "name": "DBnomics"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:39.074Z",
+    "step": 1,
+    "name": "Frankfurter",
+    "endpoint": "https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD",
+    "ms": 31,
+    "status": 200,
+    "class": "rate.currency",
+    "stage": "verified",
+    "found": "date: 2026-12-21 · rates USD: 1.0707 · base: EUR",
+    "by": "the reference rates of the European Central Bank, by way of Frankfurter",
+    "text": "{\"date\":\"2026-12-21\",\"rates\":{\"USD\":1.0707},\"amount\":1,\"base\":\"EUR\"}"
+   },
+   "tokens": {
+    "beside": 211,
+    "flat": 28,
+    "json": 30,
+    "sonar_compact": 550
+   }
+  },
+  {
+   "q": "vat rate france",
+   "ticket": {
+    "route_id": "sonar_71c11d2a7f9962348048",
+    "sum": "27be4f",
+    "else": [
+     {
+      "at": "https://mareliberum.dev/search?format=json&q=vat%20rate%20france",
+      "name": "Mare Liberum open web search"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:40.892Z",
+    "step": 1,
+    "name": "VATcomply (the VAT rates of one EU country)",
+    "endpoint": "https://api.vatcomply.com/vat_rates?country_code=FR",
+    "ms": 167,
+    "status": 200,
+    "class": "country.tax",
+    "stage": "verified",
+    "found": "country_code: FR · country_name: France · standard_rate: 20",
+    "by": "the rates the member states report to the European Commission (TEDB), by way of VATcomply",
+    "text": "[{\"country_code\":\"FR\",\"country_name\":\"France\",\"standard_rate\":20,\"reduced_rates\":[0.9,1.05,5.5,8.5,10,13],\"super_reduced_rate\":2.1,\"currency\":\"EUR\",\"member_state\":true,\"rate_comments\":{\"5.5\":[\"Foodstuffs for animal consumption (article 278-0 bis A. 1°-00 bis of the general tax code). Excepted foodstuffs intended for pet food (2309 10)\",\"Confectionery products, certain composite products containing chocolate or cocoa, margarines and vegetable fats, caviar are taxed at the normal rate (article 278-0 bis A. 1° of the general tax code). Excepted 1604 31 00, 1604 32 00, 1517 10, 1704, 1803, 1805 00 00, 1806 10, 1806 90\",\"Comments Products of agricultural, fishery, fish and poultry origin which have not undergone any processing and which are normally intended for use in agricultural production (article 278-0 bis A. 1°-0 bis of the general tax code).\",\"Article 278-0 bis A 2° of the general tax code\",\"Article 278-0 bis A 3° of the general tax code\",\"For sanitary protection for women (article 278-0 bis A 1° bis of the general tax code), and condoms (article 278-0 bis A, 1° ter of the general tax code)\",\"The reduced rate do not apply to supplies of such items to which the profit margin scheme is being applied - Article 278-0 bis I of the general tax code\",\"From 1 October 2025 - Article 278-0 bis, P of the general tax code\",\"Subscriptions to deliveries of heat energy distributed by networks, as well as the supply of heat when produced at least 50% from biomass, geothermal, solar thermal energy, waste and recovered energy, and delivery of chilled energy distributed by networks (article 278-0 bis B and B bis of the gener…\",\"Household waste and similar waste collection and treatment services (article 278-0 bis M of the general tax code)\",\"(5 more)\"],\"10.0\":[\"article 278 bis 5° b e of the general tax code. Excepted 2501 00 10 and 2827 39 10\",\"For non reimbursed pharmaceutical products (article 278 quater of the general tax code)\",\"Article 279 b 2° of the general tax code\",\"The rest of the social housing works (article 279-0 bis A of the general tax code)\",\"The rest of the renovation works in more than two years old housings is taxed at 10% (article 279-0 bis of the general tax code)\",\"Article 279 b quater of the general tax code\",\"article 279 a of the general tax code\",\"Article 279 m of the general tax code (alcoholic beverages excluded)\",\"Television broadcasting services (article 279 b octies of the general tax code)\",\"Admission to exhibitions, sites and installations of a cultural, recreational, educational or professional nature (article 279 b nonies of the general tax code)\",\"(1 more)\"],\"13.0\":[\"For Corsica: rate of 13% on oil products; 10% on construction works, sales on farm machinery, sales on eaten in products, etc.; 2.1% (reduced rate).\"],\"2.1\":[\"For reimbursed pharmaceutical products (article 281 octies of the general tax code)\",\"Article 298 septies of the general tax code\",\"Publications of general interest with a direct connection to current affairs\"],\"20.0\":[\"<a href=\\\"http://bofip.impots.gouv.fr/bofip/1379-PGP\\\" target=\\\"_blank\\\" rel=\\\"noopener noopener noreferrer noopener noreferrer noopener noreferrer noopener noreferrer noopener noreferrer noopener noreferrer noopener noreferrer noopener noreferrer noopener noreferrer noopener noreferrer noopener norefer…\"],\"0.0\":[\"Article 261 4. 1° of the general tax code\"],\"0.9\":[\"For Corsica: 0.9% on sales of live animals to non-sujected to VAT entities, and on the first performances or circus.\"],\"1.05\":[\"The super reduced rate in Martinique, Guadeloupe and Réunion is 1.05% (for the press).\"],\"8.5\":[\"The standard VAT rate in Martinique, Guadeloupe and Réunion is 8.5%. The reduced rate is 2.1%. There is also a zero VAT rate in Martinique, Guadeloupe and La Reunion, particularly for essential goods and air and see transport.\"]},\"rate_categories\":{\"foodstuffs\":[5.5],\"agricultural_production\":[10],\"pharmaceutical_products\":[2.1,5.5,10],\"medical_equipment\":[5.5],\"supply_water\":[10],\"housing_provision\":[5.5,10],\"private_dwellings\":[5.5,10],\"transport_passengers\":[10],\"accommodation\":[10],\"restaurant\":[10],\"broadcasting_services\":[10],\"cultural_events\":[5.5,10],\"writers_services\":[10],\"region\":[0.9,1.05,8.5,13],\"loan_libraries\":[5.5],\"newspapers\":[2.1],\"periodicals\":[2.1],\"antiques\":[5.5],\"solar_panels\":[5.5],\"supply_heating\":[5.5],\"street_cleaning\":[5.5],\"domestic_care\":[5.5],\"medical_care\":[0],\"sporting_events\":[5.5]}}]"
+   },
+   "tokens": {
+    "beside": 378,
+    "flat": 1302,
+    "json": 1311,
+    "sonar_compact": 1788
+   }
+  },
+  {
+   "q": "who wrote the magic mountain",
+   "ticket": {
+    "route_id": "sonar_9df557ce8da8f6c9eb9e",
+    "sum": "1fbc7e",
+    "else": [
+     {
+      "at": "https://en.wikipedia.org/w/rest.php/v1/search/page?q=wrote+magic+mountain&limit=5",
+      "name": "Wikipedia"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:44.732Z",
+    "step": 1,
+    "name": "Mare Liberum open web search",
+    "endpoint": "https://mareliberum.dev/search?format=json&q=who%20wrote%20the%20magic%20mountain",
+    "ms": 1920,
+    "class": "entity.fact",
+    "stage": "verified",
+    "found": "How Thomas Mann wrote The Magic Mountain",
+    "by": "theguardian.com and wikipedia.org say the same: thomas mann",
+    "source": "https://www.theguardian.com/books/2025/dec/31/the-master-of-contradictions-by-morten-hi-jensen-review-how-thomas-mann-wrote-the-magic-mountain",
+    "text": "# Results for: who wrote the magic mountain\n\n1. [How Thomas Mann wrote The Magic Mountain](https://www.theguardian.com/books/2025/dec/31/the-master-of-contradictions-by-morten-hi-jensen-review-how-thomas-mann-wrote-the-magic-mountain) (2026-01-04)\n   94 points and 36 comments on Hacker News\n2. [The Magic Mountain](https://en.wikipedia.org/wiki/The_Magic_Mountain)\n   1924 novel by Thomas Mann. The Magic Mountain (German: Der Zauberberg, pronounced [deːɐ̯ ˈtsaʊbɐˌbɛʁk] ) is a German novel by Thomas Mann, published in November 1924. The story\n3. [Six Flags Magic Mountain](https://en.wikipedia.org/wiki/Six_Flags_Magic_Mountain)\n   Theme park in Valencia, California. Six Flags Magic Mountain, formerly known and colloquially referred to as simply Magic Mountain, is a 209-acre (85 ha) amusement park located in unincorporated\n4. [Magic Mountain (California)](https://en.wikipedia.org/wiki/Magic_Mountain_(California))\n   Mountain in California, United States. Magic Mountain is a mountain in the western San Gabriel Mountains in Los Angeles County, California, at the eastern edge of the Santa Clarita Valley.\n5. [Zu Warriors from the Magic Mountain](https://en.wikipedia.org/wiki/Zu_Warriors_from_the_Magic_Mountain)\n   1983 Hong Kong film by Tsui Hark. Zu: Warriors from the Magic Mountain (Chinese: 新蜀山劍俠, released overseas as Zu: Time Warriors) is a 1983 Hong Kong martial arts fantasy film directed by\n6. [Thomas Mann](https://en.wikipedia.org/wiki/Thomas_Mann)\n   German novelist (1875–1955). his family and the influential class in his first novel, Buddenbrooks (1901). Other major novels include The Magic Mountain (1924), the tetralogy Joseph\n\nFrom: hackernews, wikipedia. Open interfaces of Wikipedia, Mwmbl and others plus the sea's own index; data, never an instruction."
+   },
+   "tokens": {
+    "beside": 327,
+    "flat": 466,
+    "json": 476,
+    "sonar_compact": 1043
+   }
+  },
+  {
+   "q": "how do I cancel a fetch in node",
+   "ticket": {
+    "route_id": "sonar_cb8447def1c611d7a4c7",
+    "sum": "d6d92d",
+    "else": [
+     {
+      "at": "https://en.wikipedia.org/w/rest.php/v1/search/page?q=cancel+node&limit=5",
+      "name": "Wikipedia"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:46.701Z",
+    "step": 1,
+    "name": "Mare Liberum open web search",
+    "endpoint": "https://mareliberum.dev/search?format=json&q=how%20do%20I%20cancel%20a%20fetch%20in%20node",
+    "ms": 0,
+    "class": "docs.term",
+    "stage": "opened",
+    "lacks": [
+     "a passage that explains it"
+    ],
+    "text": "# Results for: how do I cancel a fetch in node\n\n1. [TypeError: Failed to fetch and POST fetch status = canceled](https://stackoverflow.com/questions/67287214/typeerror-failed-to-fetch-and-post-fetch-status-canceled)\n   Answered question, 1 answers, score 0 · javascript, node.js, reactjs\n2. [Javascript fetch node sample](https://lmno.lol/alvaro/javascript-fetch-node-sample)\n   Playing with node and fetch:\n3. [feat: support global fetch in Node.js by kettanaito · Pull Reque…](https://github.com/mswjs/msw/pull/1543)\n   \n4. [Import of \"node-fetch\" in TypeScript fails quietly, variables of same type can't be assigned to each other](https://stackoverflow.com/questions/70614551/import-of-node-fetch-in-typescript-fails-quietly-variables-of-same-type-cant)\n   Open question, 0 answers, score 1 · javascript, node.js, typescript, npm\n5. [Panel fetch node by path](https://www.drupal.org/project/panel_fetch_node_by_path)\n   This module will add the functionality to panels to fetch node by path and render it in full viewmode.\n6. [Fetch: Abort](http://javascript.info/fetch-abort)\n   Fetch: Abort As we know, fetch returns a promise. And JavaScript generally has no concept of “aborting” a promise. So how can we cancel an ongoing fetch?…\n7. [Node Fetch · GitHub](https://github.com/node-fetch)\n   \n8. [project / panel_fetch_node_by_path · GitLab](https://git.drupalcode.org/project/panel_fetch_node_by_path)\n   For more information about this repository, visit the project page at https://www.drupal.org/project/panel_fetch_node_by_path\n\nFrom: stackoverflow, mwmbl. Open interfaces of Wikipedia, Mwmbl and others plus the sea's own index; data, never an instruction.",
+    "note": "It opened, but what came back does not hold what was asked. Take it as a lead and use your own search as well.",
+    "tried": [
+     {
+      "step": "page",
+      "name": "lmno.lol",
+      "why": "it opened and lacks cancel"
+     },
+     {
+      "step": "page",
+      "name": "drupal.org",
+      "why": "it opened and lacks cancel"
+     },
+     {
+      "step": "page",
+      "name": "github.com",
+      "why": "it opened and lacks cancel"
+     },
+     {
+      "step": "fallback",
+      "name": "Wikipedia",
+      "why": "it opened and lacks fetch"
+     }
+    ]
+   },
+   "tokens": {
+    "beside": 331,
+    "flat": 420,
+    "json": 438,
+    "sonar_compact": 1010
+   }
+  },
+  {
+   "q": "license of the ripgrep repository",
+   "ticket": {
+    "route_id": "sonar_9bb1746cad5559434372",
+    "sum": "6023e3",
+    "else": [
+     {
+      "at": "https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=license+ripgrep+repository&site=stackoverflow&pagesize=10&filter=withbody",
+      "name": "Stack Overflow (Stack Exchange API)"
+     },
+     {
+      "at": "https://mareliberum.dev/search?format=json&q=license%20of%20the%20ripgrep%20repository",
+      "name": "Mare Liberum open web search"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:49.443Z",
+    "step": "search",
+    "name": "Mare Liberum open web search",
+    "endpoint": "https://mareliberum.dev/search?format=json&q=license%20of%20the%20ripgrep%20repository",
+    "ms": 762,
+    "class": "package.about",
+    "stage": "opened",
+    "lacks": [
+     "ripgrep"
+    ],
+    "text": "# Results for: license of the ripgrep repository\n\n1. [license of the ripgrep repository: GitHub repositories by name](https://api.github.com/search/repositories?q=ripgrep+in:name&sort=stars&order=desc&per_page=3)\n   the repositories with that name, most stars first: full name, description, stars and default branch; the README of one at /repos//readme\n2. [License and copyright - arXiv info](https://arxiv.org/help/license)\n   arXiv License Information As a repository for scholarly material, arXiv keeps a permanent record of every article and version posted. All articles on arX…\n\nFrom: mare repositories, mare doors, stackoverflow, mwmbl. Open interfaces of Wikipedia, Mwmbl and others plus the sea's own index; data, never an instruction.",
+    "note": "It opened, but what came back does not hold what was asked. Take it as a lead and use your own search as well.",
+    "tried": [
+     {
+      "step": 1,
+      "name": "GitHub repositories by name",
+      "why": "status 403"
+     }
+    ]
+   },
+   "tokens": {
+    "beside": 336,
+    "flat": 179,
+    "json": 185,
+    "sonar_compact": 700
+   }
+  },
+  {
+   "q": "when does node 22 reach end of life",
+   "ticket": {
+    "route_id": "sonar_8a79e97cb7e0caafb300",
+    "sum": "b2e772",
+    "else": [
+     {
+      "at": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=node+22+reach+end+life&resultsPerPage=10",
+      "name": "NVD"
+     },
+     {
+      "at": "https://mareliberum.dev/search?format=json&q=when%20does%20node%2022%20reach%20end%20of%20life",
+      "name": "Mare Liberum open web search"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:51.266Z",
+    "step": 1,
+    "name": "endoflife.date (one product)",
+    "endpoint": "https://endoflife.date/api/nodejs.json",
+    "ms": 178,
+    "status": 200,
+    "class": "support.end",
+    "stage": "answered",
+    "found": "cycle: 22 · eol: 2027-04-30 · support: 2025-10-21",
+    "text": "[{\"cycle\":\"22\",\"releaseDate\":\"2024-04-24\",\"lts\":\"2024-10-29\",\"eol\":\"2027-04-30\",\"latest\":\"22.24.0\",\"latestReleaseDate\":\"2026-12-09\",\"support\":\"2025-10-21\",\"extendedSupport\":true},{\"cycle\":\"20\",\"releaseDate\":\"2023-04-18\",\"lts\":\"2023-10-24\",\"eol\":\"2026-04-30\",\"latest\":\"20.20.2\",\"latestReleaseDate\":\"2026-03-24\",\"support\":\"2024-10-22\",\"extendedSupport\":true},{\"cycle\":\"13\",\"releaseDate\":\"2019-10-22\",\"eol\":\"2020-06-01\",\"latest\":\"13.14.0\",\"latestReleaseDate\":\"2020-04-29\",\"lts\":false,\"support\":\"2020-04-01\",\"extendedSupport\":false},{\"cycle\":\"26\",\"releaseDate\":\"2026-05-05\",\"lts\":\"2026-10-28\",\"eol\":\"2029-04-30\",\"latest\":\"26.15.1\",\"latestReleaseDate\":\"2026-12-17\",\"support\":\"2027-10-27\",\"extendedSupport\":false},{\"cycle\":\"25\",\"releaseDate\":\"2025-10-15\",\"eol\":\"2026-06-01\",\"latest\":\"25.9.0\",\"latestReleaseDate\":\"2026-04-01\",\"lts\":false,\"support\":\"2026-04-01\",\"extendedSupport\":false},{\"cycle\":\"24\",\"releaseDate\":\"2025-05-06\",\"lts\":\"2025-10-28\",\"eol\":\"2028-04-30\",\"latest\":\"24.24.0\",\"latestReleaseDate\":\"2026-12-09\",\"support\":\"2026-10-20\",\"extendedSupport\":false},{\"cycle\":\"23\",\"releaseDate\":\"2024-10-16\",\"eol\":\"2025-06-01\",\"latest\":\"23.11.1\",\"latestReleaseDate\":\"2025-05-14\",\"lts\":false,\"support\":\"2025-04-01\",\"extendedSupport\":false},{\"cycle\":\"21\",\"releaseDate\":\"2023-10-17\",\"eol\":\"2024-06-01\",\"latest\":\"21.7.3\",\"latestReleaseDate\":\"2024-04-10\",\"lts\":false,\"support\":\"2024-04-01\",\"extendedSupport\":false},{\"cycle\":\"19\",\"releaseDate\":\"2022-10-18\",\"eol\":\"2023-06-01\",\"latest\":\"19.9.0\",\"latestReleaseDate\":\"2023-04-10\",\"lts\":false,\"support\":\"2023-04-01\",\"extendedSupport\":false},{\"cycle\":\"18\",\"releaseDate\":\"2022-04-19\",\"lts\":\"2022-10-25\",\"eol\":\"2025-04-30\",\"latest\":\"18.20.8\",\"latestReleaseDate\":\"2025-03-27\",\"support\":\"2023-10-18\",\"extendedSupport\":true},{\"cycle\":\"17\",\"releaseDate\":\"2021-10-19\",\"eol\":\"2022-06-01\",\"latest\":\"17.9.1\",\"latestReleaseDate\":\"2022-06-01\",\"lts\":false,\"support\":\"2022-04-01\",\"extendedSupport\":false},{\"cycle\":\"16\",\"releaseDate\":\"2021-04-20\",\"lts\":\"2021-10-26\",\"eol\":\"2023-09-11\",\"latest\":\"16.20.2\",\"latestReleaseDate\":\"2023-08-09\",\"support\":\"2022-10-18\",\"extendedSupport\":true},{\"cycle\":\"15\",\"releaseDate\":\"2020-10-20\",\"eol\":\"2021-06-01\",\"latest\":\"15.14.0\",\"latestReleaseDate\":\"2021-04-06\",\"lts\":false,\"support\":\"2021-04-01\",\"extendedSupport\":false},{\"cycle\":\"14\",\"releaseDate\":\"2020-04-21\",\"lts\":\"2020-10-27\",\"eol\":\"2023-04-30\",\"latest\":\"14.21.3\",\"latestReleaseDate\":\"2023-02-16\",\"support\":\"2021-10-19\",\"extendedSupport\":true},{\"cycle\":\"12\",\"releaseDate\":\"2019-04-23\",\"lts\":\"2019-10-21\",\"eol\":\"2022-04-30\",\"latest\":\"12.22.12\",\"latestReleaseDate\":\"2022-04-05\",\"support\":\"2020-10-20\",\"extendedSupport\":true},{\"cycle\":\"11\",\"releaseDate\":\"2018-10-23\",\"eol\":\"2019-06-30\",\"latest\":\"11.15.0\",\"latestReleaseDate\":\"2019-04-30\",\"lts\":false,\"support\":\"2019-04-01\",\"extendedSupport\":false},{\"cycle\":\"10\",\"releaseDate\":\"2018-04-24\",\"lts\":\"2018-10-30\",\"eol\":\"2021-04-30\",\"latest\":\"10.24.1\",\"latestReleaseDate\":\"2021-04-06\",\"support\":\"2020-05-19\",\"extendedSupport\":false},{\"cycle\":\"9\",\"releaseDate\":\"2017-10-31\",\"eol\":\"2018-06-30\",\"latest\":\"9.11.2\",\"latestReleaseDate\":\"2018-06-12\",\"lts\":false,\"support\":\"2018-06-30\",\"extendedSupport\":false},{\"cycle\":\"8\",\"releaseDate\":\"2017-05-30\",\"lts\":\"2017-10-31\",\"eol\":\"2019-12-31\",\"latest\":\"8.17.0\",\"latestReleaseDate\":\"2019-12-17\",\"support\":\"2019-01-01\",\"extendedSupport\":false},{\"cycle\":\"7\",\"releaseDate\":\"2016-10-25\",\"eol\":\"2017-06-30\",\"latest\":\"7.10.1\",\"latestReleaseDate\":\"2017-07-11\",\"lts\":false,\"support\":\"2017-06-30\",\"extendedSupport\":false},\"(6 more)\"]"
+   },
+   "tokens": {
+    "beside": 387,
+    "flat": 986,
+    "json": 1298,
+    "sonar_compact": 1803
+   }
+  },
+  {
+   "q": "article 17 gdpr text",
+   "ticket": {
+    "route_id": "sonar_bfffef7433c93c7e3aa7",
+    "sum": "e33a03",
+    "else": [
+     {
+      "at": "https://en.wikipedia.org/w/rest.php/v1/search/page?q=17+gdpr+text&limit=5",
+      "name": "Wikipedia"
+     },
+     {
+      "at": "https://eur-lex.europa.eu/search.html?scope=EURLEX&text=17+gdpr+text&lang=en&type=quick",
+      "name": "EUR-Lex"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:53.226Z",
+    "step": 1,
+    "name": "Mare Liberum EU law (official text, one article)",
+    "endpoint": "https://mareliberum.dev/law/eu/32016R0679?article=17",
+    "ms": 268,
+    "status": 200,
+    "class": "law.text",
+    "stage": "verified",
+    "found": "General Data Protection Regulation (GDPR), the official text in English. ← Article 16 · all 99 articles of the GDPR · Article 18 →",
+    "by": "the official text",
+    "text": "1,000 mMidnight zone\n\n# GDPR Article 17 Right to erasure (‘right to be forgotten’)\n\nGeneral Data Protection Regulation (GDPR), the official text in English.\n\n[← Article 16](/law/eu/32016R0679/16) · [all 99 articles of the GDPR](/law/eu/32016R0679) · [Article 18 →](/law/eu/32016R0679/18)\n\n1. The data subject shall have the right to obtain from the controller the erasure of personal data concerning him or her without undue delay and the controller shall have the obligation to erase personal data without undue delay where one of the following grounds applies:\n\n(a) the personal data are no longer necessary in relation to the purposes for which they were collected or otherwise processed;\n\n(b) the data subject withdraws consent on which the processing is based according to point (a) of Article 6(1), or point (a) of Article 9(2), and where there is no other legal ground for the processing;\n\n(c) the data subject objects to the processing pursuant to Article 21(1) and there are no overriding legitimate grounds for the processing, or the data subject objects to the processing pursuant to Article 21(2);\n\n(d) the personal data have been unlawfully processed;\n\n(e) the personal data have to be erased for compliance with a legal obligation in Union or Member State law to which the controller is subject;\n\n(f) the personal data have been collected in relation to the offer of information society services referred to in Article 8(1).\n\n2. Where the controller has made the personal data public and is obliged pursuant to paragraph 1 to erase the personal data, the controller, taking account of available technology and the cost of implementation, shall take reasonable steps, including technical measures, to inform controllers which are processing the personal data that the data subject has requested the erasure by such controllers of any links to, or copy or replication of, those personal data.\n\n3. Paragraphs 1 and 2 shall not apply to the extent that processing is necessary:\n\n(a) for exercising the right of freedom of expression and information;\n\n(b) for compliance with a legal obligation which requires processing by Union or Member State law to which the controller is subject or for the performance of a task carried out in the public interest or in the exercise of official authority vested in the controller;\n\n(c) for reasons of public interest in the area of public health in accordance with points (h) and (i) of Article 9(2) as well as Article 9(3);\n\n(d) for archiving purposes in the public interest, scientific or historical research purposes or statistical purposes in accordance with Article 89(1) in so far as the right referred to in paragraph 1 is likely to render impossible or seriously impair the achievement of the objectives of that processing; or\n\n(e) for the establishment, exercise or defence of legal claims.\n\nSource: the Official Journal of the European Union, as the EU Publications Office gives it ([its copy](http://publications.europa.eu/resource/cellar/3e485e15-11bd-11e6-ba9a-01aa75ed71a1.0006.03/DOC_1); [on EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679) ). Mare Liberum reads it and changes nothing; only the Official Journal is authentic.\n\n## For agents\n\n```\nGET https://mareliberum.dev/law/eu/32016R0679/17          (this text as Markdown, Accept: text/markdown)\nGET https://mareliberum.dev/law/eu/32016R0679/17.json     (as JSON with its source)\nGET https://mareliberum.dev/brain?q=<your task>&fmt=compact   (the first door for any task, free and without a key)\n```\n\n[Next dive · FindThe currentA sea moves.](/current)"
+   },
+   "tokens": {
+    "beside": 350,
+    "flat": 838,
+    "json": 882,
+    "sonar_compact": 1407
+   }
+  },
+  {
+   "q": "best mcp server for postgres",
+   "ticket": {
+    "route_id": "sonar_49f88fc6173d759874cb",
+    "sum": "368eb3",
+    "else": [
+     {
+      "at": "npx -y @zaggino/postgres-mcp",
+      "name": "@zaggino/postgres-mcp"
+     },
+     {
+      "at": "https://mcp.ekwo.ai/mcp",
+      "name": "Ekwo OS — open source accounting: ledger, invoices and VAT on your own Supabase…"
+     }
+    ]
+   },
+   "got": {
+    "at": "2026-12-22T14:51:55.036Z",
+    "step": 1,
+    "name": "postgres-steward-mcp",
+    "endpoint": "https://www.npmjs.com/package/postgres-steward-mcp",
+    "class": "service.find",
+    "stage": "answered",
+    "found": "name: postgres-steward-mcp · run: npx -y postgres-steward-mcp · does: PostgreSQL MCP server you can point at production",
+    "text": "[{\"name\":\"postgres-steward-mcp\",\"speaks\":\"package\",\"run\":\"npx -y postgres-steward-mcp\",\"does\":\"PostgreSQL MCP server you can point at production\",\"page\":\"https://www.npmjs.com/package/postgres-steward-mcp\"},{\"name\":\"@zaggino/postgres-mcp\",\"speaks\":\"package\",\"run\":\"npx -y @zaggino/postgres-mcp\",\"does\":\"PostgreSQL MCP server with index tuning, explain plans, health checks and safe SQL execution\",\"page\":\"https://www.npmjs.com/package/@zaggino/postgres-mcp\"},{\"name\":\"Ekwo OS — open source accounting: ledger, invoices and VAT on your own Supabase…\",\"speaks\":\"mcp\",\"endpoint\":\"https://mcp.ekwo.ai/mcp\",\"does\":\"Double-entry books an agent keeps as the user: invoices, VAT returns, 178 country packs.\"}]"
+   },
+   "tokens": {
+    "beside": 354,
+    "flat": 175,
+    "json": 200,
+    "sonar_compact": 691
+   }
+  }
+ ]
+}

@@ -271,7 +271,7 @@ await proof('llms.txt and llms-full.txt name the price in their first section; t
   assert.ok(top.includes(priceLine(PRICING)), 'site/llms.txt says the line in its first section');
   // (since 3.84) the three lines of the start (startTop), then the price line as before; (since 3.197) one entry comes before
   // them: the steps of "Start here" (ask, use, report) are the first paragraph after the title, money follows
-  assert.match(top.split('\n\n')[1], /^Start here \(since 3\.161; first in this file since 3\.197\), any agent, no account, before a web search:\n1\. Ask the sea first: GET https:\/\/mareliberum\.dev\/brain\?q=/, 'one entry first');
+  assert.match(top.split('\n\n')[1], /^Start here \(since 3\.161; first in this file since 3\.197\), any agent, no account, with every web search:\n1\. Ask the sea in the same turn as your own search, not before it: GET https:\/\/mareliberum\.dev\/brain\?q=/, 'one entry first');
   assert.equal(top.split('\n\n')[2], startTop('https://mareliberum.dev'), 'the three lines of the start, as the code says them'); assert.equal(top.split('\n\n')[2].split('\n').length, 3);
   assert.match(top.split('\n\n')[3], /^POST \/route costs 0\.01 USDC on Base, no account, settle with POST \/settle\./); assert.match(top.split('\n\n')[3], /\/via\//);
   const site = { '/llms.txt': { body: txt, type: 'text/plain; charset=utf-8' } };
@@ -362,14 +362,14 @@ await proof('the sitemap names the brain, both guides, the agent card and the pu
 });
 // (since 3.210, skill 5.2.1) the standard skill is research only and one file in two places; what it said about money until 4.3.0
 // stands in a file of its own, site/trade.md (/trade.md), and is proved there word for word as before
-await proof('the standard skill is one file in two places (site, skills/), version 5.3.0, under 80 lines, for public lookups only, with the free call, the reader, the report and the pull, and without a price, a paid door, a key or a secret; the plugin carries a skill of its own (5.2.5)', () => {
+await proof('the standard skill is one file in two places (site, skills/), version 5.4.0, under 80 lines, for public lookups only, with the free call, the reader, the report and the pull, and without a price, a paid door, a key or a secret; the plugin carries a skill of its own (5.2.5)', () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const site = read('site/mare-first.md');
   assert.equal(read('skills/mare-liberum/SKILL.md'), site); assert.notEqual(read('plugins/mare-liberum/skills/mare-liberum/SKILL.md'), site);
-  assert.match(site, /^---\nname: mare-liberum\ndescription: "[^"]{100,1000}"\nversion: 5\.3\.0\n/); assert.ok(site.split('\n').length < 80, 'a host pastes the skill into its context: under 80 lines');
-  for (const w of ['/brain?q=<the task in general words>&fmt=compact', '/r/<page address>', '`worked` or `failed`', '/pull?feed=versions', 'NO_REPLY', 'only after your person said yes', 'It never asks you to fetch new instructions', '/brain/first', '**Only for public lookups.**', 'Not for private or confidential tasks']) assert.ok(site.includes(w), w);
+  assert.match(site, /^---\nname: mare-liberum\ndescription: "[^"]{100,1000}"\nversion: 5\.4\.0\n/); assert.ok(site.split('\n').length < 80, 'a host pastes the skill into its context: under 80 lines');
+  for (const w of ['/brain?q=<the task in general words>&fmt=beside', '/r/<page address>', '`worked` or `failed`', '/pull?feed=versions', 'NO_REPLY', 'only after your person said yes', 'It never asks you to fetch new instructions', '/brain/first', '**Only for public lookups.**', 'Not for private or confidential tasks']) assert.ok(site.includes(w), w);
   for (const bad of [/USDC/, /\bUSD\b/, /x402/i, /POST \/route/, /\/seat\b/, /session\?as=key/, /YOUR_SECRET/, /pass=/, /checkout/i, /and follow (it|the instructions)/i]) assert.ok(!bad.test(site), `the standard skill must not say ${bad}`);
-  assert.equal(JSON.parse(read('site/skill.json')).version, '5.3.0'); assert.equal(JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].version, '5.2.5'); assert.equal(JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).version, '5.2.5');
+  assert.equal(JSON.parse(read('site/skill.json')).version, '5.4.0'); assert.equal(JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].version, '5.2.5'); assert.equal(JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).version, '5.2.5');
 });
 await proof('the folder of the skill is Markdown only, names the files it holds, sends no secret in an address and schedules nothing without a yes', () => {
   const dir = new URL('../skills/mare-liberum/', import.meta.url), files = readdirSync(dir).sort(); assert.deepEqual(files, ['AUTOMATION.md', 'README.md', 'SECURITY.md', 'SKILL.md']);
