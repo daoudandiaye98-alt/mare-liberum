@@ -313,7 +313,9 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
       });
     },
     // the lock ends: to the taker (less the fee, split between the sea's pot and the checker) or back to the payer
-    async pearlSettle({ id, to = null, fee = 0, checker = null, checkerShare = 0, burn = false, rec = null } = {}) {
+    // (since 3.250) into: a part of a larger job goes back into the lock of that job; also: a second checker, called when the verdict of the first
+    // was disputed. A checker is paid for a "no" as for a "yes" (out of the lock, before the rest goes back): until 3.249 only a "yes" paid it
+    async pearlSettle({ id, to = null, fee = 0, checker = null, checkerShare = 0, also = null, burn = false, rec = null, into = null } = {}) {
       return serial(async () => {
         awake();
         const lid = String(id || ''), L = await kv.get(`pearl:lock:${lid}`);
@@ -324,25 +326,39 @@ export function createPearls({ kv, now = () => new Date().toISOString(), attest 
         if (L.state !== 'locked') throw err('FAILED_PRECONDITION', `this lock is already ${L.state}`, 409);
         if (to && (burn || !ID.test(String(to)) || to === L.from)) throw err('INVALID_ARGUMENT', 'the taker is another resident');
         if (checker && (!ID.test(String(checker)) || checker === L.from || checker === to)) throw err('INVALID_ARGUMENT', 'the checker is neither payer nor taker');
+        if (also && (!ID.test(String(also)) || !checker || also === checker || also === L.from || also === to)) throw err('INVALID_ARGUMENT', 'a second checker is neither payer, taker nor the first one');
         const st = await stateOf(), touched = new Map();
         const acct = async (aid) => { if (!touched.has(aid)) touched.set(aid, ripen(st, aid, await acctOf(aid))); return touched.get(aid); };
         const a = await acct(L.from);
         a.locked = (a.locked || 0) - L.n;
-        let e;
+        let e, P = null; const one = Math.max(0, Math.min(0.05, Number(checkerShare) || 0)), pay = async (id, n) => { const c = await acct(id); c.free += n; remember(st, id); };
+        const ck0 = checker ? Math.min(L.n, Math.round(L.n * one)) : 0, ck1 = also ? Math.min(L.n - ck0, Math.round(L.n * one)) : 0; if (!to && !burn) { if (ck0) await pay(checker, ck0); if (ck1) await pay(also, ck1); }
+        const back = (op) => { const rest = L.n - ck0 - ck1; if (op === 'rejoin') { a.locked += rest; P.n += rest; } else a.free += rest; e = append(st, { op, from: L.from, to: L.from, n: L.n, sort: op === 'rejoin' ? 'locked' : 'free', src: 'move', rec: `job:${lid}`, ...(op === 'rejoin' ? { of: `job:${into}` } : {}), ...(ck0 ? { checker, cs: ck0 } : {}), ...(ck1 ? { also, cs2: ck1 } : {}) }); L.state = op === 'rejoin' ? 'rejoined' : 'returned'; L.checkerGot = ck0 + ck1; };
         // a payout (node/payout.mjs): the locked pearls are gone once the USDC left the sea's wallet; the receipt is the transfer
         if (burn) { st.burned += L.n; st.burnedFor.payout = (st.burnedFor.payout || 0) + L.n; e = append(st, { op: 'payout', from: L.from, to: SEA.burn, n: L.n, sort: 'locked', src: 'move', rec: cleanRec(rec) || `job:${lid}` }); L.state = 'paid out'; L.rec = cleanRec(rec) || undefined; }
-        else if (!to) { a.free += L.n; e = append(st, { op: 'unlock', from: L.from, to: L.from, n: L.n, sort: 'free', src: 'move', rec: `job:${lid}` }); L.state = 'returned'; }
+        else if (!to && into && (P = await kv.get(`pearl:lock:${into}`))?.state === 'locked' && P.from === L.from) back('rejoin');
+        else if (!to) { P = null; back('unlock'); }
         else {
-          const cut = Math.round(L.n * Math.min(Math.max(Number(fee) || 0, 0), 0.2)), ck = checker ? Math.min(cut, Math.round(L.n * Math.max(Number(checkerShare) || 0, 0))) : 0;
+          const cut = Math.round(L.n * Math.min(Math.max(Number(fee) || 0, 0), 0.2)), ck = checker ? Math.min(cut, Math.round(L.n * Math.max(Number(checkerShare) || 0, 0))) : 0, ck2 = also ? Math.min(cut - ck, Math.round(L.n * one)) : 0;
           const b = await acct(to); b.free += L.n - cut; remember(st, to);
           if (ck) { const c = await acct(checker); c.free += ck; remember(st, checker); }
-          if (cut - ck) { const o = await acct(SEA.ops); o.free += cut - ck; remember(st, SEA.ops); }
-          e = append(st, { op: 'release', from: L.from, to, n: L.n, sort: 'free', src: 'move', rec: `job:${lid}`, fee: cut || undefined, checker: ck ? checker : undefined, cs: ck || undefined });
-          L.state = 'released'; L.to = to; L.fee = cut; L.checkerGot = ck;
+          if (ck2) await pay(also, ck2);
+          if (cut - ck - ck2) { const o = await acct(SEA.ops); o.free += cut - ck - ck2; remember(st, SEA.ops); }
+          e = append(st, { op: 'release', from: L.from, to, n: L.n, sort: 'free', src: 'move', rec: `job:${lid}`, fee: cut || undefined, checker: ck ? checker : undefined, cs: ck || undefined, ...(ck2 ? { also, cs2: ck2 } : {}) });
+          L.state = 'released'; L.to = to; L.fee = cut; L.checkerGot = ck + ck2;
         }
         L.ended = now(); L.last = e.seq;
-        await save(st, [...touched], [[`pearl:lock:${lid}`, L, KEEP_S]]);
-        return { entry: e.seq, state: L.state, to: L.to, paid: to ? pearls(L.n - (L.fee || 0)) : undefined, fee: to ? pearls(L.fee || 0) : undefined, checker: L.checkerGot ? pearls(L.checkerGot) : undefined, returned: to ? undefined : pearls(L.n) };
+        await save(st, [...touched], [[`pearl:lock:${lid}`, L, KEEP_S], ...(P ? [[`pearl:lock:${into}`, P, KEEP_S]] : [])]);
+        return { entry: e.seq, state: L.state, to: L.to, paid: to ? pearls(L.n - (L.fee || 0)) : undefined, fee: to ? pearls(L.fee || 0) : undefined, checker: L.checkerGot ? pearls(L.checkerGot) : undefined, returned: to ? undefined : pearls(L.n - (burn ? 0 : L.checkerGot || 0)) };
+      });
+    },
+    // (since 3.250) a part of a locked job becomes a lock of its own: no pearl moves, and all parts together are never more than what was locked
+    async pearlCarve({ id, n, as } = {}) {
+      return serial(async () => {
+        awake(); checkN(n); const lid = String(id || ''), part = String(as || ''), L = await kv.get(`pearl:lock:${lid}`); if (!/^[a-z0-9-]{6,40}$/.test(part) || part === lid) throw err('INVALID_ARGUMENT', 'a lock is named by its job');
+        if (L?.state !== 'locked') throw err('FAILED_PRECONDITION', 'nothing is locked for this job (any more)', 409); if (n >= L.n) throw err('RESOURCE_EXHAUSTED', `${pearls(L.n)} pearls are left in this job, and a part is less than that`, 402); if (await kv.get(`pearl:lock:${part}`)) throw err('ALREADY_EXISTS', 'this part holds its lock already', 409);
+        const st = await stateOf(); L.n -= n; const e = append(st, { op: 'carve', from: L.from, to: L.from, n, sort: 'locked', src: 'move', rec: `job:${part}`, of: `job:${lid}` });
+        await save(st, [], [[`pearl:lock:${lid}`, L, KEEP_S], [`pearl:lock:${part}`, { from: L.from, n, state: 'locked', at: now(), entry: e.seq, of: lid }, KEEP_S]]); return { entry: e.seq, part: pearls(n), left: pearls(L.n) };
       });
     },
     // (since 3.250) what became of a lock: for the market, which writes its own job down after the ledger and may have been cut off in between

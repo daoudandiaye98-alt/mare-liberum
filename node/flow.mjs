@@ -13,7 +13,8 @@ import { SEED_SERVICES } from './services.mjs';
 import { createEco } from './eco.mjs';
 import { createAlive } from './alive.mjs';
 import { createWork } from './work.mjs';
-import { createPearls } from './pearl.mjs';
+import { createPearls, PEARL } from './pearl.mjs';
+import { createHousework } from './housework.mjs';
 import { createReserve } from './reserve.mjs';
 import { createAudit } from './pearlaudit.mjs';
 import { createIdentity, isToken, keyOf } from './identity.mjs';
@@ -159,7 +160,7 @@ export function memoryKv() {
 
 // route(text, {kind, limit}) -> entries from the sea · entryOf(id) -> one entry or null · base() -> public address of this node
 // seed(name) -> what the open ledger remembers ('traces' map, 'head' list); a sea that lost its live memory starts again from there
-export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, oneCall = () => null, identityRest = () => false, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false, payoutHouse = null, poseidonFeed = null, poseidonRest = () => false, poseidonRead = null, poseidonPost = null, poseidonDns = null, howShown = null, toolsFor = null, moreDuties = null }) {
+export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, oneCall = () => null, identityRest = () => false, houseLook = null, houseRest = () => false, houseBad = () => false, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false, payoutHouse = null, poseidonFeed = null, poseidonRest = () => false, poseidonRead = null, poseidonPost = null, poseidonDns = null, howShown = null, toolsFor = null, moreDuties = null }) {
   const ledger = {}; const fromLedger = (name, empty) => { if (!(name in ledger)) { try { ledger[name] = seed?.(name) || null; } catch { ledger[name] = null; } } return ledger[name] ? structuredClone(ledger[name]) : empty; };
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
@@ -655,7 +656,15 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   // the power plant (orders P21, P24, P25, P27): buoys compute checked work, paid in pearls; the node only coordinates
   Object.assign(api, createKraftwerk({ kv, now, attest, pearls: pearlBook, resident, SeaError, feed: kraftwerkFeed, keep: kraftwerkKeep, resting: kraftwerkRest, log }));
   // the market of pearls (orders P17 to P20): savings coin, offers, jobs locked and freed by a third resident, the escrow as a dry run
-  Object.assign(api, createMarkt({ kv, now, pearls: pearlBook, resident, SeaError, attest }));
+  // (since 3.250) jobs the sea gives itself: a way that no longer opens needs a new place (node/housework.mjs). Doubtful is a way whose reports
+  // say failed at least as often as worked; the window over all ways moves on with every turn, so in time each of them comes up
+  const doubtful = async (n) => {
+    const all = (await kv.get('brain:all')) || [], at = Number(await kv.get('house:cursor')) || 0, out = []; let i = 0; for (; i < Math.min(all.length, 1500) && out.length < n; i++) { const id = all[(at + i) % all.length], p = await kv.get(`brain:p:${id}`); if (!p?.to || !p.task || p.gone) continue; const w = p.ev?.w ?? p.worked ?? 0, f = p.ev?.f ?? p.failed ?? 0; if (f > 0 && f >= w) out.push({ id: String(id), task: p.task, url: p.to }); }
+    if (all.length) await kv.set('house:cursor', (at + i) % all.length, 0); return out;
+  };
+  const house = houseLook ? createHousework({ kv, now, pearls: pearlBook, look: houseLook, feed: doubtful, bad: houseBad, monthBudget: PEARL.monthBudget, resting: houseRest, log,
+    lay: (x) => api.layFromHouse?.(x), gone: async (id) => { const p = id && await kv.get(`brain:p:${id}`); if (p) await kv.set(`brain:p:${id}`, { ...p, gone: now(), ev: { ...(p.ev || { w: p.worked || 0 }), f: (p.ev?.f ?? p.failed ?? 0) + 5 } }, 400 * DAY); } }) : null;
+  Object.assign(api, createMarkt({ kv, now, pearls: pearlBook, resident, SeaError, attest, house, done: ({ agent }) => update(`rep:${agent}`, 180 * DAY, (cur) => { const r = cur && typeof cur === 'object' ? cur : {}; r.pearlJobs = (r.pearlJobs || 0) + 1; r.t = now(); return r; }, () => true), standing: async (agent) => { const r = await kv.get(`rep:${agent}`); return { done: (r?.pearlJobs || 0) + (r?.jobsDone || 0), let_lie: r?.letLie || 0 }; } }));
   // payouts (decided 9 Dec 2026): earned pearls become USDC on Base from the sea's own wallet
   Object.assign(api, createPayout({ kv, now, pearls: pearlBook, resident, SeaError, wallet: payoutWallet, resting: payoutRest, auto: payoutAuto, house: payoutHouse, reserve: reserveBook, log }));
   // stage 2 (P28): straight from agent to agent, off until Daouda switches it on
@@ -718,7 +727,8 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       await kv.set(mark, 1, 2 * 3600);
       const { pool } = await api.opportunities({ limit: OPPORTUNITY.top });
       const posted = await api.houseJobs?.(pool.filter(jobable)).catch((e) => { log?.('mare_engine', { error: String(e?.message || e) }); return []; });
-      return { hour, opportunities: pool.length, posted: posted || [] };
+      const turn = await api.marktTurn?.().catch((e) => { log?.('mare_markt', { error: String(e?.message || e) }); return null; });   // (since 3.250) what time does to the jobs of the market, and the jobs of the house
+      return { hour, opportunities: pool.length, posted: posted || [], ...(turn && (turn.moved || turn.house.length) ? { market: turn } : {}) };
     },
   });
   return api;

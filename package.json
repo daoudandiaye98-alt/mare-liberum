@@ -33,6 +33,7 @@
     "proof:pearlpay": "node tools/pearlpay-proof.mjs",
     "proof:pearlbook": "node tools/pearlbook-proof.mjs",
     "proof:plantlife": "node tools/plantlife-proof.mjs",
+    "proof:marktlife": "node tools/marktlife-proof.mjs",
     "proof:attack": "node tools/attack-proof.mjs",
     "proof:identity": "node tools/identity-proof.mjs",
     "proof:pledge": "node tools/pledge-proof.mjs",

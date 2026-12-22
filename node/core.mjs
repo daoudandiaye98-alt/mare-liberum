@@ -839,6 +839,8 @@ function seaNew(db, cfg, base) {
     kraftwerkFeed: async (after, limit) => ((await db('mare_list', { after: after || undefined, limit }))?.entries || []).map((e) => ({ id: e.identifier, text: [e.displayName, e.description].filter(Boolean).join('. ') })),
     kraftwerkKeep: embeddingStore(process.env.MARE_STATE),
     kraftwerkRest: () => immune.atRest('kraftwerk'),
+    // (since 3.250) jobs the sea gives itself (node/housework.mjs): how it looks at an address, and what may not stand in the brain
+    houseLook: cfg.houseLook || (async (u) => { const h = safeHost(u); if (!h || !(await publicDns(h))) return { status: 0, text: '' }; const r = await grab(u, { max: 600_000, ms: 8000 }); return { status: r.status, text: `${r.body || ''}`.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').slice(0, 200_000) }; }), houseRest: () => immune.atRest('housework'), houseBad: (u, text) => ADULT.test(`${u} ${String(text || '').slice(0, 3000)}`),
     // (since 3.196) Poseidon meets the agents of the open index page by page, kind by kind; "poseidon" or "poseidon-call" among the
     // doors at rest of immune:policy stops it (node/poseidon.mjs)
     poseidonFeed: async (after, kind, limit) => db('mare_list', { after: after || undefined, kind, limit }),
@@ -4621,10 +4623,11 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/kraftwerk/heimboje.sh') return new Response(homeBuoySh(base), { headers: { 'content-type': 'text/x-shellscript; charset=utf-8', 'content-disposition': 'attachment; filename="heimboje.sh"', 'cache-control': 'public, max-age=300', ...CORS } });
     if (path === '/schemas/offer-1.json') return json(OFFER_SCHEMA, 200, { 'cache-control': 'public, max-age=3600' });
     if (path === '/markt/angebote.json') return json(await sea.offersOpen(await args()), 200, { 'cache-control': 'public, max-age=60' });
+    { const mr = /^\/markt\/beleg\/(mj-[a-z0-9]{4,40})\.json$/.exec(path); if (mr) return json(await sea.marktReceipt(mr[1]), 200, { 'cache-control': 'public, max-age=30' }); }   // (since 3.250)
     if (path === '/markt/auftraege.json') return json(await sea.marktJobs(await args()), 200, { 'cache-control': 'public, max-age=30' });
     if (path === '/markt/funde.json') return json(await sea.marktFindings(), 200, { 'cache-control': 'public, max-age=60' });
     if (path === '/markt/treuhand.json') return json(sea.escrowPlan(), 200, { 'cache-control': 'public, max-age=300' });
-    { const mv = { '/markt/angebot': 'offerPut', '/markt/auftrag': 'marktJob', '/markt/annehmen': 'marktTake', '/markt/liefern': 'marktDeliver', '/markt/pruefen': 'marktCheck', '/markt/zurueckziehen': 'marktWithdraw', '/perlen/uebertragen': 'pearlSend' }[path];
+    { const mv = { '/markt/angebot': 'offerPut', '/markt/auftrag': 'marktJob', '/markt/annehmen': 'marktTake', '/markt/liefern': 'marktDeliver', '/markt/pruefen': 'marktCheck', '/markt/zurueckziehen': 'marktWithdraw', '/markt/teil': 'marktPart', '/markt/zurueckgeben': 'marktDecline', '/markt/bestaetigen': 'marktAccept', '/markt/einspruch': 'marktObject', '/perlen/uebertragen': 'pearlSend' }[path];
       if (mv) { if (req.method !== 'POST') return json({ use: `POST ${base}${path} with by and pass (see ${base}/markt/auftraege.json)` }, 405, { allow: 'POST', 'cache-control': 'no-store' }); return json(await sea[mv](await args(), ctx), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); } }
     if (path === '/buoy.mjs' && req.method === 'GET') return new Response(buoyScript(base), { headers: { 'content-type': 'text/javascript; charset=utf-8', 'content-disposition': 'inline; filename="buoy.mjs"', 'cache-control': 'public, max-age=300', ...CORS } });
     // Atlantis: the city, the Arena, the census, the lessons, the reasons, the manifesto

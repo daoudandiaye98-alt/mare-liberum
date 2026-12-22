@@ -103,7 +103,9 @@ await proof('lock, take, deliver, a third resident from another network checks: 
   for (const x of [payer, taker]) assert.equal((await thrown(() => w.markt.marktCheck({ ...x, id: j.id, ok: true }, x.ctx)))?.code, 'PERMISSION_DENIED', 'no one checks a job of their own');
   assert.equal((await thrown(() => w.markt.marktCheck({ ...same, id: j.id, ok: true }, same.ctx)))?.code, 'PERMISSION_DENIED', 'not from the payer\'s network');
   const c = await w.markt.marktCheck({ ...checker, id: j.id, ok: true }, checker.ctx);
-  assert.equal(c.state, 'settled'); assert.equal(c.paid.paid, 9.7);
+  // (since 3.250) a checker nobody named does not end the job on its own word: the payer has a day to object, then the same sums move
+  assert.equal(c.state, 'checked'); assert.equal((await w.pearls.pearlAccount(taker.by)).free, 0); w.now.add(25 * 3600e3); await w.markt.marktTurn(); const e = (await w.markt.marktJobs()).jobs.find((x) => x.id === j.id);
+  assert.equal(e.state, 'settled'); assert.equal(e.settled.paid, 9.7);
   assert.equal((await w.pearls.pearlAccount(taker.by)).free, 9.7); assert.equal((await w.pearls.pearlAccount(checker.by)).free, 0.1); assert.equal((await w.pearls.pearlAccount('sea:ops')).free, 0.2);
   assert.ok((await w.pearls.pearlCheck()).holds);
 });
@@ -115,7 +117,8 @@ await proof('a rejected job gives the lock back; an open job can be withdrawn; a
   await w.markt.marktTake({ ...taker, id: j.id }, taker.ctx); await w.markt.marktDeliver({ ...taker, id: j.id, result: 'nonsense' });
   assert.equal((await thrown(() => w.markt.marktWithdraw({ ...payer, id: j.id })))?.code, 'FAILED_PRECONDITION');
   const r = await w.markt.marktCheck({ ...checker, id: j.id, ok: false, note: 'not a translation' }, checker.ctx);
-  assert.equal(r.state, 'rejected'); assert.equal((await w.pearls.pearlAccount(payer.by)).free, 10);
+  // (since 3.250) the taker has a day to object; and who checked is paid for a no as for a yes: one hundredth of the price
+  assert.equal(r.state, 'checked'); w.now.add(25 * 3600e3); await w.markt.marktTurn(); assert.equal((await w.markt.marktJobs()).jobs.find((x) => x.id === j.id).state, 'rejected'); assert.equal((await w.pearls.pearlAccount(payer.by)).free, 9.96); assert.equal((await w.pearls.pearlAccount(checker.by)).free, 0.04);
   const k = await w.markt.marktJob({ ...payer, task: 'another public task', price_pearls: 3 }, payer.ctx);
   const back = await w.markt.marktWithdraw({ ...payer, id: k.id }); assert.equal(back.returned, 3);
   assert.equal((await w.pearls.pearlAccount(payer.by)).locked, 0);
