@@ -31,6 +31,7 @@ import { createWebSearch, asText } from './websearch.mjs';
 import { createOpener, mayHand, thin } from './sonaropen.mjs';
 import { createExact } from './exact.mjs';
 import { citesAnswer } from './cites.mjs';
+import { CAPS, hostDoc, ownCapabilities } from './capabilities.mjs';
 import { MODES as READ_MODES, readMode, modeText, cutTo } from './readmodes.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
 import { WAYS, apiCatalog, createWays, interfacesFor, waysAnswer, waysPaths } from './ways.mjs';
@@ -82,7 +83,7 @@ import { DEAL_OUT, dealOutOf, outOf } from './dealout.mjs';
 import { LOOP, searchCheck, loopData, loopPage, judge } from './loop.mjs';
 import { OPPORTUNITY, OPPORTUNITY_RULE } from './opportunity.mjs';
 import { VALUE, valueData } from './value.mjs';
-import { isToolNeed, toolDecision, verifyEntry, keptVerdict, reachOf } from './toolpick.mjs';
+import { isToolNeed, toolDecision, verifyEntry, keptVerdict, reachOf, probeMcp } from './toolpick.mjs';
 import { FIX, gather, makeKit, fixKey, fixToken, fixPaid, FIX_TOKEN_RE } from './fixkit.mjs';
 import { fixOffer, fixPage, fixAskPage, fixDeliveryPage } from './fixpages.mjs';
 import { createWorker } from './worker.mjs';
@@ -1284,6 +1285,13 @@ async function entryChecked(e) {
   if (!e || e.metadata?.kind === 'merchant') return e;
   const how = reachOf(e).how; if (how !== 'remote' && how !== 'x402' && how !== 'package') return e;
   const v = await verifyOf(e).catch(() => null); return v ? { ...e, verified: v } : e;
+}
+// (since 3.250) the doors of one host out of the index, read at their own description (node/capabilities.mjs): a document by GET, an MCP server by initialize and tools/list
+async function doorsOfHost(db, cfg, base, host, { look = false } = {}) {
+  const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()), doc1 = async (u) => { const x = safeHost(u); if (!x || !(await publicDns(x))) throw new Error('not a public address'); const r = await grab(u, { max: CAPS.bytes, ms: 6000, ua: UA }); if (r.status !== 200) throw new Error(`answered ${r.status || 'nothing'}`); return JSON.parse(r.body); };
+  return hostDoc(host, { kv, stateOnly: !look, openapi: doc1, card: doc1, mcp: (u) => probeMcp(u, { safeUrl, ua: UA, version: VERSION, full: true }),
+    entries: async (h) => ((await search(db, { query: { text: h }, pageSize: 25, federation: 'none' }, base, { byDomain: true }))?.results || []).filter((e) => { const p = providerHost(e), m = String(e.metadata?.publisher || ''); return p === h || p?.endsWith(`.${h}`) || m === h; }),
+    opened: async (h) => { const live = (await kv.get('door:live')) || {}, stats = (await kv.get('door:stats')) || {}, id = Object.keys(live).find((k) => doorHost(k) === h); return id ? { ok: live[id].ok !== false && (live[id].o || 0) > 0, at: live[id].at || null, worked: stats[id]?.worked || 0 } : null; } });
 }
 const withKept = (e) => { const r = reachOf(e), v = r.how === 'remote' || r.how === 'x402' ? keptVerdict(r.url) : null; return v ? { ...e, verified: { ...v, kept: true } } : e; };
 async function entryWithTraces(db, id) { const e = await db('mare_get', { id: String(id || '') }); if (!e) return null; const t = db.flow ? await db.flow.tracesOf(e.identifier).catch(() => null) : null; return t ? { ...e, trace: t.standing, traces: t.traces } : e; }
@@ -3658,6 +3666,9 @@ async function handleOne(req, db, cfg = {}) {
         route: (q) => sea.route({ q, limit: 8 }, { ...ctx, readOnly: true, own: true }), stats: async () => ({ entries: (await db('mare_stats', {}).catch(() => null))?.entries, repositories: cfg.repos?.on ? cfg.repos.stats().repositories : null }), allow: async (what, max, window) => !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok });
       if (r) return r;
     }
+    // (since 3.250) what a door can do, in one form (node/capabilities.mjs): the sea's own, and those of a host with their state and age
+    if (path === CAPS.own) { const st = await sonarOf(db, cfg, base).sonar.stats(1).catch(() => null), ms = st?.answer_ms?.p50; return json(ownCapabilities({ base, version: VERSION, openapi: openApi(base), measured: ms ? { sonar: Math.max(1, Math.round(ms)) } : {}, tools: [{ door: '/mcp', list: OPEN_TOOLS }, { door: SONAR.door, list: [SONAR_TOOL] }, { door: WEB.mcp, list: WEB_TOOLS }] }), 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
+    { const h = /^\/doors\/([a-z0-9.-]{4,253})\.json$/i.exec(path), host = h && safeHost(h[1]); if (h && !host) return json({ error: { code: 'INVALID_ARGUMENT', message: `${CAPS.host}<host>.json takes a public host name` } }, 400); if (host) { const d = await doorsOfHost(db, cfg, base, host, { look: !ctx.readOnly && (ctx.own || ctx.house || !!(await db('mare_rate_hit', { key: `caps:${ip}`, window: 3600, max: CAPS.perHour }))?.ok) }), only = /^(?:capability|capabilities)$/.test(url.searchParams.get('fmt') || ''); return json(only ? { host: d.host, state: d.state, at: d.at, age_days: d.age_days, capabilities: d.capabilities, changes: d.changes, notice: d.notice } : d, d.found ? 200 : 404, { 'cache-control': 'public, max-age=300', ...CORS }); } }
     // (since 3.250) does the source say it? the claims of an answer held against the pages they cite (node/cites.mjs)
     if (path === '/cites') { const r = await citesAnswer(path, { method: req.method, body, base, read: (u) => sea.read({ url: u }, { ...ctx, packRead: true }), allow: async (what, max, window) => ctx.own || ctx.house || !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok }); if (r) return r; }
     // (since 3.248) the task lives here, the agent comes by: /stay (node/staydoor.mjs), the ear /wake (node/wake.mjs), the report at the end /done

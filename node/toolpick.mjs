@@ -53,8 +53,8 @@ async function rpcBody(r, max = 200000) {
   try { return JSON.parse(text); } catch { return null; }
 }
 // ask a remote MCP endpoint initialize and tools/list. safeUrl: the node's own check that an address is a plain public https one
-export async function probeMcp(url, { safeUrl, ua = 'MareLiberum-check/1.0', version = '0', fetchFn = globalThis.fetch, ms = VERIFY.ms } = {}) {
-  const kept = keptVerdict(url); if (kept) return { ...kept, kept: true };
+export async function probeMcp(url, { safeUrl, ua = 'MareLiberum-check/1.0', version = '0', fetchFn = globalThis.fetch, ms = VERIFY.ms, full = false } = {}) {
+  const kept = full ? null : keptVerdict(url); if (kept) return { ...kept, kept: true };
   if (!mayAsk()) return busy();
   const t0 = Date.now(), at = new Date().toISOString();
   try {
@@ -68,7 +68,8 @@ export async function probeMcp(url, { safeUrl, ua = 'MareLiberum-check/1.0', ver
     const sid = r1.headers.get('mcp-session-id'), sh = sid ? { 'mcp-session-id': sid } : {};
     await post({ jsonrpc: '2.0', method: 'notifications/initialized' }, sh).then((r) => r.body?.cancel()).catch(() => {});
     const r2 = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, sh), j2 = await rpcBody(r2), tools = Array.isArray(j2?.result?.tools) ? j2.result.tools : null;
-    return keep(url, { at, live: true, ok: !!tools, server: String(j1.result.serverInfo?.name || '').slice(0, 80) || undefined, protocol: j1.result.protocolVersion,
+    // (since 3.250) full: the tools with their schemas go to the one who asked (node/capabilities.mjs), and are not kept here
+    return (full ? (v) => ({ ...keep(url, v), list: tools, version: String(j1.result.serverInfo?.version || '') || undefined }) : (v) => keep(url, v))({ at, live: true, ok: !!tools, server: String(j1.result.serverInfo?.name || '').slice(0, 80) || undefined, protocol: j1.result.protocolVersion,
       tools: tools ? tools.length : null, names: tools ? tools.slice(0, 8).map((t) => String(t?.name || '').slice(0, 40)) : undefined, why: tools ? undefined : 'initialize answered, tools/list did not', ms: Date.now() - t0 });
   } catch (e) { return keep(url, { at, live: false, ok: false, why: String(e?.message || e).slice(0, 100), ms: Date.now() - t0 }); }
 }
