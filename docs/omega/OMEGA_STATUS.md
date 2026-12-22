@@ -103,7 +103,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | OpenAPI, MCP-Werkzeuge und Agent Cards als mare.capability/1 | bewiesen | `node/capabilities.mjs:35`, `proof:capabilities` |  | eigene Türen: 130 Fähigkeiten, alle schemagültig |
 | Brechende Schema-Änderungen erkennen | bewiesen | `node/capabilities.mjs:64`, `proof:capabilities` |  |  |
 | Entdeckung ohne Nebenwirkung: nur GET der Beschreibung, initialize und tools/list | bewiesen | `node/capabilities.mjs`, `proof:capabilities` |  |  |
-| ≥95 % erfolgreiche Erstaufrufe | teilweise | `tools/firsttry-bench.mjs`, `artifacts/omega/firsttry-2026-12-22/report.json`, `proof:firsttry` | nur die eigenen Türen; an fremden Schnittstellen nicht gemessen | 129 von 129 eigenen Türen beim ersten Aufruf wie beschrieben (Wilson 97,1 bis 100 %), vorher 82 von 142; 14 nicht gefragt |
+| ≥95 % erfolgreiche Erstaufrufe | teilweise | `tools/firsttry-bench.mjs`, `artifacts/omega/firsttry-2026-12-22/report.json`, `proof:firsttry` | nur die eigenen Türen; an fremden Schnittstellen nicht gemessen | 130 von 130 eigenen Türen beim ersten Aufruf wie beschrieben (Wilson 97,1 bis 100 %), vorher 82 von 142; 14 nicht gefragt |
 | Adaptergenerierung mit Prüfung gegen Fixtures | bewiesen | `node/firsttry.mjs adapterOf`, `proof:firsttry` |  | 146 Türen, feindliche darunter, in JavaScript, Python und curl: genau der geplante Aufruf |
 
 ## 08 · Suche

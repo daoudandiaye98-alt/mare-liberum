@@ -3,9 +3,9 @@
  "run_id": "firsttry-2026-12-22",
  "environment": "local",
  "origin": "test",
- "n_doors": 143,
- "n_asked": 129,
- "n_right": 129,
+ "n_doors": 144,
+ "n_asked": 130,
+ "n_right": 130,
  "percent": 100,
  "wilson95": [
   97.1,
@@ -782,6 +782,15 @@
    "status": 402,
    "kind": "price",
    "want": "price",
+   "right": true
+  },
+  {
+   "id": "research",
+   "door": "GET https://mare.test/research",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
    "right": true
   },
   {
