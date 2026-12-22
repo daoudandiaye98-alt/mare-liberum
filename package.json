@@ -200,6 +200,7 @@
     "proof:jobcheck": "node tools/jobcheck-proof.mjs",
     "proof:omega": "node tools/omega-proof.mjs",
     "proof:quiet": "node tools/quiet-proof.mjs",
+    "proof:workflow": "node tools/workflow-proof.mjs",
     "proof:plan": "node tools/plan-proof.mjs",
     "proof:reuse": "node tools/reuse-proof.mjs",
     "proof:implied": "node tools/implied-proof.mjs",

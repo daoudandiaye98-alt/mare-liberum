@@ -175,6 +175,7 @@ import { bottleAnswer, bottlePage } from './bottle.mjs';
 import { IMPLIED, impliedDoc } from './implied.mjs';
 import { brainResult, RESULT_TYPE } from './reuse.mjs';
 import { createPlanways, PLANWAYS } from './planways.mjs';
+import { workflowOf, checkWork } from './workflow.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { qbeta } from './lighthouse.mjs';
@@ -5737,6 +5738,8 @@ async function handleOne(req, db, cfg = {}) {
       return asJson ? json(b, 200, hdr) : new Response(briefPage(base, b), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } });
     }
     if (path === '/briefs' || path === '/briefs.json') return path === '/briefs' ? html(briefsPage(base, BRIEF_KINDS), 3600) : json({ kinds: BRIEF_KINDS.map((k) => ({ ...k, brief: `${base}/brief/${k.kind}` })) }, 200, { 'cache-control': 'public, max-age=3600', ...CORS });
+    // (since 3.250) a brief as a workflow with inputs, output and rules a machine carries out (node/workflow.mjs)
+    { const wf = path.match(/^\/brief\/([a-z0-9-]+)(?:\.json|\/check)$/); if (wf && (path.endsWith('/check') || url.searchParams.get('fmt') === 'manifest')) { if (path.endsWith('/check') && req.method === 'POST') { const r = checkWork(wf[1], await args(), { base }); return json(r.body, r.status, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS }); } const w = workflowOf(wf[1], { base }); return w ? json(w, 200, { 'cache-control': 'public, max-age=600', ...CORS }) : json({ error: { code: 'NOT_FOUND', message: 'no brief of this kind', kinds: `${base}/briefs.json` } }, 404, CORS); } }
     { const m = path.match(/^\/brief\/([a-z0-9-]+)(\.json|\.md)?(\/tip)?$/);
       if (m && briefKind(m[1])) {
         if (m[3]) { if (req.method !== 'POST') return json({ use: `POST ${base}/brief/${m[1]}/tip {"tip": "one sentence, no links"} or {"vote": "<tip id>", "up": true}` }); return json(await sea.briefTip({ ...(await args()), kind: m[1] }, ctx)); }
