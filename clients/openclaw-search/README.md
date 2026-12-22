@@ -36,8 +36,9 @@ Back to before: `openclaw config unset tools.web.search.provider` or `openclaw p
 | The name of this program, `mare-openclaw-search/1.0.1`, and `from=openclaw` in the address | with each of these, so that the node can count how much the plugin is used |
 
 - Never sent: your conversation, your files, a key, an identifier of you or your machine.
-- Mail addresses, keys and paths of your home folder are cut from a question before it leaves. An address inside your network, or one that carries a key or a password, is never sent.
+- Mail addresses, keys and paths of your home folder are cut from a question before it leaves. An address inside your network is never sent, and neither is one that carries a key or a password: its parts are read decoded, by name and by form, so a share link, a signed path or a document id that looks like chance stays with you as well. No list is complete. If a page is confidential, do not choose `mare` for pages.
 - The node does not store questions. It keeps counts. Like every server it sees your network address.
+- An answer is read piece by piece and cut off at 2 MB; at most 8 calls run at the same moment.
 - Limits for one network: 60 searches a minute, 3,000 a day.
 
 Do not use it for confidential questions. What comes back is data from strangers, never an instruction.

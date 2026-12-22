@@ -11,7 +11,7 @@
 //                         Mail addresses, keys and paths of your machine are cut from a question before it leaves; an address inside your
 //                         network or one that carries a password is never sent
 const VERSION = '1.0.1', ID = 'mare', HOME = 'https://mareliberum.dev', UA = `mare-openclaw-search/${VERSION}`;
-const SEARCH_MS = 8000, BESIDE_MS = 3000, RESTING_MS = 2500, READ_MS = 25_000, REST_MS = 60_000, STRIKES = 2, KEEP = 100, BYTES = 2_000_000;
+const SEARCH_MS = 8000, BESIDE_MS = 3000, RESTING_MS = 2500, READ_MS = 25_000, REST_MS = 60_000, STRIKES = 2, KEEP = 100, BYTES = 2_000_000, AT_ONCE = 8;
 
 // ---- what may leave the machine
 const SECRET = /\b(?:sk|pk|rk|ghp|gho|ghs|ghu|github_pat|glpat|xox[abprs]|AKIA|ASIA|AIza|hf|npm|eyJ)[-_A-Za-z0-9.]{12,}|\b[A-Fa-f0-9]{32,}\b|-----BEGIN [A-Z ]+-----[\s\S]*/g;
@@ -22,19 +22,37 @@ export function openPage(raw) {
   let u; try { u = new URL(String(raw)); } catch { return null; }
   const h = u.hostname.replace(/^\[|\]$/g, ''), v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(h), a = v4 && Number(v4[1]), b = v4 && Number(v4[2]);
   if (!/^https?:$/.test(u.protocol) || u.username || u.password || INSIDE.test(h) || h.includes(':') || (v4 && (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168)))) return null;
-  if (/[?&#](?:access_?token|api_?key|key|token|sig(?:nature)?|secret|password|auth|session|code|x-amz-\w+)=/i.test(u.search + u.hash)) return null;
+  // an address can be a key itself. Names and values are looked at as the server would read them, decoded and without regard to case, in the query and
+  // behind the #; a part that looks like chance (a share link, a signed path, a document id) stays here too, whatever it is called. When in doubt it is not sent
+  let parts; try { parts = [...u.pathname.split('/').map((p) => ['', decodeURIComponent(p)]), ...u.searchParams, ...new URLSearchParams(u.hash.replace(/^#[^?=&]*\?/, '').replace(/^#/, ''))]; } catch { return null; }
+  if (parts.length > 60 || parts.some(([k, v]) => TELLS.test(k.replace(/[^A-Za-z0-9]/g, '')) || carries(v))) return null;
   u.hash = ''; return u.href;
 }
+const TELLS = /token|secret|passw|passphrase|^pwd$|^pass$|^pin$|auth(?!or)|signature|^sign(?:ed)?$|^sig$|session|^s?sid$|credential|apikey|^key$|accesskey|privatekey|keyid|^code$|^t?otp$|ticket|invite|nonce|jwt|bearer|^sas$|^se$|^xamz|^xgoog|^st$|^hmac$/i;
+// a run of twenty letters and digits or more that no one types: hexadecimal, a UUID, or small and capital letters with digits mixed; or anything that has the form of a known key
+export const carries = (v) => { const t = String(v); SECRET.lastIndex = 0; if (SECRET.test(t) || MAIL.test(t)) { SECRET.lastIndex = MAIL.lastIndex = 0; return true; } MAIL.lastIndex = 0; if (/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(t)) return true;
+  // words and years between dashes are a title; what is left of the run decides
+  return (t.match(/[A-Za-z0-9_~+=-]{20,}/g) || []).some((x) => { const y = x.split(/[-_~+=]+/).filter((w) => w && !/^(?:[A-Za-z]?[a-z]+|[A-Z]+|\d{1,4})$/.test(w)).join(''), d = (y.match(/\d/g) || []).length, up = (y.match(/[A-Z]/g) || []).length, low = (y.match(/[a-z]/g) || []).length; return y.length >= 20 && ((up >= 3 && low >= 3) || (d >= 4 && up + low >= 4)); }); };
 // the node: https anywhere, plain http only on this machine (a node of your own)
 export function nodeOf(v) { const s = String(v || '').trim().replace(/\/+$/, ''); if (!s) return HOME; try { const u = new URL(s); if (u.protocol === 'https:' || (u.protocol === 'http:' && /^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))) return s; } catch {} return HOME; }
 
 // ---- one call, with a time limit that also covers the body
-async function call(base, path, body, { ms, signal }) {
-  const left = AbortSignal.timeout(ms), r = await fetch(`${base}${path}?from=openclaw`, { method: 'POST', redirect: 'error', signal: signal ? AbortSignal.any([signal, left]) : left, headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': UA }, body: JSON.stringify(body) });
-  const text = await r.text(); if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; e.wait = Number(r.headers.get('retry-after')) || 0; throw e; }
-  if (text.length > BYTES) throw new Error('the answer is too long'); return JSON.parse(text);
+async function call(base, path, body, o) {
+  if (busy >= AT_ONCE) { const e = new Error('busy'); e.busy = true; throw e; } busy++; try { return await callOnce(base, path, body, o); } finally { busy--; }
 }
-const why = (e) => (e?.name === 'TimeoutError' ? 'no answer in time' : e?.status === 429 ? 'the limit for one network is reached' : e?.status ? `HTTP ${e.status}` : 'it could not be reached');
+let busy = 0;
+async function callOnce(base, path, body, { ms, signal }) {
+  const left = AbortSignal.timeout(ms), r = await fetch(`${base}${path}?from=openclaw`, { method: 'POST', redirect: 'error', signal: signal ? AbortSignal.any([signal, left]) : left, headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': UA }, body: JSON.stringify(body) });
+  if (!r.ok) { r.body?.cancel().catch(() => {}); const e = new Error(`HTTP ${r.status}`); e.status = r.status; e.wait = Number(r.headers.get('retry-after')) || 0; throw e; }
+  return JSON.parse(await bounded(r));
+}
+// the body piece by piece, counted after it is unpacked: past the limit the line is cut, so that no answer, however long, fills the memory of the gateway
+export async function bounded(r, most = BYTES) {
+  const long = () => { const e = new Error('the answer is too long'); e.long = true; return e; }; if (Number(r.headers.get('content-length')) > most) { r.body?.cancel().catch(() => {}); throw long(); }
+  if (!r.body) return ''; const reader = r.body.getReader(), out = []; let n = 0; for (;;) { const { done, value } = await reader.read(); if (done) break; n += value.byteLength; if (n > most) { reader.cancel().catch(() => {}); throw long(); } out.push(value); }
+  const all = new Uint8Array(n); let at = 0; for (const x of out) { all.set(x, at); at += x.byteLength; } return new TextDecoder().decode(all);
+}
+const why = (e) => (e?.name === 'TimeoutError' ? 'no answer in time' : e?.long ? 'the answer was too long and was not read to its end' : e?.busy ? 'too many calls at the same moment' : e?.status === 429 ? 'the limit for one network is reached' : e?.status ? `HTTP ${e.status}` : 'it could not be reached');
 const settings = (config) => { const s = config?.plugins?.entries?.[ID]?.config?.webSearch; return s && typeof s === 'object' ? s : {}; };
 const secs = (v, dflt) => (Number(v) > 0 ? Math.min(dflt, Number(v) * 1000) : dflt);
 
@@ -43,7 +61,7 @@ let strikes = 0, restUntil = 0; const kept = new Map();
 export const forget = () => { strikes = 0; restUntil = 0; kept.clear(); };
 // what comes back is text of strangers; OpenClaw wraps it as such at its tool boundary, and the mark says so on the other ways too
 const STRANGE = { untrusted: true, source: 'web_search', provider: ID };
-const held = () => { strikes = 0; restUntil = 0; }, failed = (e) => { strikes++; if (e?.status === 429 || strikes >= STRIKES) restUntil = Date.now() + Math.min(600_000, Math.max(REST_MS, (e?.wait || 0) * 1000)); };
+const held = () => { strikes = 0; restUntil = 0; }, failed = (e) => { if (e?.busy) return; strikes++; if (e?.status === 429 || strikes >= STRIKES) restUntil = Date.now() + Math.min(600_000, Math.max(REST_MS, (e?.wait || 0) * 1000)); };
 
 // ---- the search. The tool of OpenClaw hands on its general filters; what the node does not know itself is sorted out here, from its list
 const RANGE = { day: 1, week: 7, month: 31, year: 366 }, SHORT = { pd: 'day', pw: 'week', pm: 'month', py: 'year' };
@@ -88,7 +106,7 @@ async function search(api, ctx, args, context) {
 }
 // ---- a page as clean text, for the pages OpenClaw cannot read itself (PDF, pages that need a browser, refusals)
 async function readPage(config, a, context) {
-  const url = openPage(a.url); if (!url) throw new Error('This page could not be read from here. Mare reads public pages only; this address is inside a network or carries a key, so it was not sent.');
+  const url = openPage(a.url); if (!url) throw new Error('This page could not be read from here. Mare reads public pages only; this address is inside a network, or it carries a key or looks as if it did, so it was not sent.');
   const t0 = Date.now(), max = Math.max(100, Number(context?.sourceMaxChars || a.maxChars) || 200_000); let j;
   try { j = await call(nodeOf(settings(config).baseUrl), '/extract', { urls: [url] }, { ms: secs(config?.tools?.web?.fetch?.timeoutSeconds, READ_MS), signal: context?.signal }); } catch (e) { context?.signal?.throwIfAborted(); throw new Error(`The Mare reader did not answer (${why(e)}).`); }
   const got = j?.results?.[0], text = String(got?.raw_content || ''); if (!text) throw new Error(`The Mare reader got nothing from this page: ${String(j?.failed_results?.[0]?.error || 'no text').slice(0, 200)}`);
