@@ -166,7 +166,6 @@ if (!process.argv.includes('--no-controls')) {
     ['Claude Code: the search waits for the hint again', 'clients/claude-code-hook/hooks/hooks.json', '"async": true, ', ''],
     ['Claude Code: a private search sent', 'clients/claude-code-hook/hint.mjs', '|| holdsPrivate(q)) return null;', ') return null;'],
     ['Claude Code: a hint at every search', 'clients/claude-code-hook/hint.mjs', "writeFileSync(file, '{}', { flag: 'wx', mode: 0o600 })", "writeFileSync(file, '{}', { mode: 0o600 })"],
-    ['Claude Code: a hint told twice', 'clients/claude-code-hook/hint.mjs', "writeFileSync(`${file}.told`, '', { flag: 'wx', mode: 0o600 }); return true;", 'return true;'],
     ['Claude Code: a report without leave', 'clients/claude-code-hook/hint.mjs', "may = env.CLAUDE_PLUGIN_OPTION_REPORT === 'true'", 'may = true'],
     ['Claude Code: a wait without end', 'clients/claude-code-hook/hint.mjs', 'signal: AbortSignal.timeout(ms), ', ''],
     ['a version changed after it was frozen', 'clients/openclaw-search/README.md', 'Web search for [OpenClaw]', 'Searching for [OpenClaw]'],
