@@ -52,6 +52,7 @@ await proof('evidence is word for word: every quote stands in the page at the pl
   const t = md(LONG), e = evidence(t, 'dose for adults a day', { url: 'https://example.org/leaflet' }); assert.ok(e.length && e.length <= FOCUS.evidence); for (const x of e) { assert.ok(t.includes(x.quote.split(' However')[0].slice(0, 40)), x.quote); assert.equal(t.slice(x.at, x.at + 20), x.quote.slice(0, 20)); assert.equal(x.hash, `sha256:${createHash('sha256').update(x.quote).digest('hex')}`); assert.match(x.opens, /^https:\/\/example\.org\/leaflet/); } assert.ok(e.some((x) => /4 g a day/.test(x.quote) && x.limits)); const r = evidence(t, 'dose at a weight of 73 kg'); assert.ok(r.some((x) => x.head === 'Weight | Dose' && /73 kg \| 730 mg/.test(x.quote)), JSON.stringify(r[0]));
   const b = evidence(`# A\n\nThe limit is 60 calls a minute. However, this does not apply to paid keys. ${noise(3)}`, 'limit calls a minute'); assert.match(b[0].quote, /60 calls a minute\. However, this does not apply to paid keys\./);
 });
+await proof('(3.250) the head of a table is the line above its rule, also where a list stands right before it', () => { const e = evidence('# M\n\n* __Node:__ v24\n* __Run:__ today\n\n| Framework | Calls a second |\n| --- | --- |\n| Quickframe | 48,412 |\n| Slowframe | 9,120 |', 'Quickframe calls'), r = e.find((x) => /48,412/.test(x.quote)); assert.match(r.head, /Calls a second/); assert.ok(!e.some((x) => /Node|Run/.test(x.head || ''))); });
 await proof('a table the lean reader wrote without bars at its edge is one passage and no paragraph', () => { const p = passagesOf('Dose by weight\nkg | mg\n10 | 125\n20 | 250\n\nText below it stands alone here.', {}); assert.match(p[0].text, /^Dose by weight\nkg \| mg\n10 \| 125\n20 \| 250/); });
 
 say('doors');
@@ -71,6 +72,7 @@ await proof('(3.250) what the reader\'s page says it counted is what the report 
 
 await finish('readmodes-proof.mjs', [
   ['raised signs are written flat', 'node/lean.mjs', "[...x].every((c) => RAISED[c]) ? [...x].map((c) => RAISED[c]).join('')", '[...x].every((c) => RAISED[c]) ? x'],
+  ['the first line is the head, whatever it is', 'node/readmodes.mjs', '&& /\\|/.test(lines[i - 1])) - 1 : -1', '&& /\\|/.test(lines[i - 1])) * 0 : -1'],
   ['a struck price counts', 'node/lean.mjs', 'if (x) out += ` ~~${x}~~ `; continue; }', 'if (x) out += ` ${x} `; continue; }'],
   ['cells slide to the left', 'node/lean.mjs', "for (const c of cells) { held(); const x", 'for (const c of cells) { const x'],
   ['a drawn sign is silent', 'node/lean.mjs', "const x = one(md(c, st)) || signOf(c), w =", 'const x = one(md(c, st)), w ='],
