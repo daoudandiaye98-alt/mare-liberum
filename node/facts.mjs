@@ -18,6 +18,10 @@ export function coinPrice(text) {
 }
 
 const FIGURES = [
+  // (since 3.250) said as a question, and six more figures people ask for; the longer name stands before the shorter one it holds
+  ['SP.DYN.LE00.IN', /(?<![\p{L}])(?:how (?:many years|long) do (?:the )?(?:people|men and women) (?:usually )?live(?: on average)?|wie (?:alt|lange) (?:werden|leben) (?:die )?(?:menschen|leute))(?![\p{L}])/iu],
+  ['NY.GDP.MKTP.KD.ZG', /(?<![\p{L}])(?:(?:gdp|economic|bip)[\s-]?growth(?: rate)?|wirtschaftswachstum|bip-wachstum)(?![\p{L}])/iu], ['EN.POP.DNST', /(?<![\p{L}])(?:population density|bevölkerungsdichte)(?![\p{L}])/iu], ['SP.DYN.TFRT.IN', /(?<![\p{L}])(?:(?:total )?fertility rate|geburtenrate|fertilitätsrate|births per woman)(?![\p{L}])/iu],
+  ['SI.POV.GINI', /(?<![\p{L}])gini(?:[\s-](?:index|coefficient|koeffizient))?(?![\p{L}])/iu], ['IT.NET.USER.ZS', /(?<![\p{L}])(?:internet users|internetnutzer|share of people (?:who use|using) the internet)(?![\p{L}])/iu], ['AG.SRF.TOTL.K2', /(?<![\p{L}])(?:(?:surface |land |total )?area(?= (?:of|in)\b)|fläche)(?![\p{L}])/iu],
   ['EN.GHG.CO2.MT.CE.AR5', /(?<![\p{L}])(?:annual |total )?(?:co2|co₂|carbon dioxide|carbon)[\s-]?(?:emissions?|emissionen|ausstoß)(?![\p{L}])/iu], ['', /(?<![\p{L}])(?:iso(?: 3166(?:-1)?)? )?(?:country codes?|ländercodes?|länderkürzel)(?![\p{L}])|(?<![\p{L}])iso codes?(?![\p{L}])/iu],
   ['NY.GDP.PCAP.CD', /\b(?:gdp|bip|gross domestic product|bruttoinlandsprodukt)\s+(?:per capita|per head|per person|pro kopf)(?![\p{L}])/iu], ['NY.GDP.MKTP.CD', /(?<![\p{L}])(?:gdp|bip|gross domestic product|bruttoinlandsprodukt)(?![\p{L}])/iu],
   ['SP.POP.TOTL', /(?<![\p{L}])(?:population|inhabitants|people live|people are there|einwohner|einwohnerzahl|bevölkerung|bevölkerungszahl|menschen leben)(?![\p{L}])/iu], ['SP.DYN.LE00.IN', /(?<![\p{L}])(?:average )?(?:life expectancy|lebenserwartung)(?![\p{L}])/iu],
@@ -32,8 +36,10 @@ function countries() {
   return byName;
 }
 // (since 3.248) the countries a text names, in its order, each with every name it has here: what the judge of the sonar looks for in an answer
+// a German genitive is the country itself: "die Hauptstadt Frankreichs"
+const genitive = (s) => s.replace(/(?<![\p{L}])(\p{L}{4,})s(?![\p{L}])/gu, (w, n) => (!countries().has(w) && countries().has(n) ? n : w));
 export function countriesIn(text, max = 5) {
-  let s = ` ${String(text || '').toLowerCase().replace(/[?!,;:.()"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `; const all = countries(), out = [];
+  let s = genitive(` ${String(text || '').toLowerCase().replace(/[?!,;:.()"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `); const all = countries(), out = [];
   for (const n of byLength ||= [...all.keys()].sort((a, b) => b.length - a.length)) { const i = s.indexOf(` ${n} `); if (i < 0) continue; const cc = all.get(n); s = `${s.slice(0, i + 1)}${'·'.repeat(n.length)}${s.slice(i + 1 + n.length)}`; if (!out.some((c) => c.cc === cc)) out.push({ cc, said: n, i, names: [...all].filter(([, c]) => c === cc).map(([k]) => k) }); if (out.length >= max) break; }
   return out.sort((a, b) => a.i - b.i);
 }
@@ -45,10 +51,10 @@ export function countryFigure(text) {
   return figureOf(text);
 }
 function figureOf(text) {
-  const s = ` ${String(text || '').toLowerCase().replace(/[?!,;:"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `, fig = FIGURES.find(([, re]) => re.test(s)); if (!fig) return null;
+  const s = genitive(` ${String(text || '').toLowerCase().replace(/[?!,;:"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `), fig = FIGURES.find(([, re]) => re.test(s)); if (!fig) return null;
   let rest = s.replace(fig[1], ' '), cc = null, best = ''; for (const [n, c] of countries()) if (n.length > best.length && rest.includes(` ${n} `)) { best = n; cc = c; } if (!cc) return null;
   rest = rest.replace(` ${best} `, '  '); const year = /(?<!\d)(19[6-9]\d|20\d\d)(?!\d)/.exec(rest)?.[1]; if (year) rest = rest.replace(year, ' ');
-  if (wordsOf(rest).some((x) => !SMALL.has(x) && !/^(?:live|lives|leben|there|country|land|annual|average|rate|size|people|menschen|es|gibt)$/.test(x))) return null;
+  if (wordsOf(rest).some((x) => !SMALL.has(x) && !/^(?:live|lives|leben|there|country|land|annual|average|rate|size|people|menschen|es|gibt|high|hoch|large|big|groß|city|town|called|named?|heißt|nominal|us|dollars?|according|laut|world|bank|weltbank|official|recent|newest|neueste|last|per|km|square|kilomet(?:er|re)s?|percent|prozent|durchschnittliche|lies|national)$/.test(x))) return null;
   return fig[0] ? `${cc}/indicator/${fig[0]}?format=json&${year ? `date=${year}` : 'mrnev=1'}` : `${cc}?format=json`;
 }
 
