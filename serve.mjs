@@ -36,6 +36,7 @@ import { createLedger } from './node/ledger.mjs';
 import { loadWatchSeed } from './node/book.mjs';
 import { takeShip, shipKeys } from './node/ship.mjs';
 import { createDock, takeApi, DOCK } from './node/dock.mjs';
+import { createRoom } from './node/room.mjs';
 import { createProjects, PROJECTS } from './node/projects.mjs';
 import { houseBlueprints, houseSkills } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
@@ -151,7 +152,7 @@ const shipKeysNow = shipKeys({ url: shipUrl, key: process.env.MARE_DB_KEY });
 // folder for the state, the node runs on and only the dock is missing
 let dock = null;
 if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
-  const d = createDock({ dir: join(process.env.MARE_STATE, 'dock'), source: process.env.MARE_CODE_SOURCE || '/srv/mare/git/sea.git', boot: process.env.MARE_BOOT || '/srv/mare/boot', archive: join(root, 'archive', 'github-changes.json.gz'), log });
+  const d = createDock({ dir: join(process.env.MARE_STATE, 'dock'), source: process.env.MARE_CODE_SOURCE || '/srv/mare/git/sea.git', boot: process.env.MARE_BOOT || '/srv/mare/boot', archive: join(root, 'archive', 'github-changes.json.gz'), log, room: createRoom({ log: (r) => log('mare_room', JSON.stringify(r)) }) });
   d.start().then(() => { dock = d; setInterval(() => { d.sync().then(() => d.tidy()).catch((e) => log('mare_dock', e?.message)); }, 60_000).unref(); }).catch((e) => log('mare_dock', e?.message));
 }
 // (since 3.224) the projects of everybody (node/projects.mjs): who writes is a resident of the sea, the immune system stands in front, and

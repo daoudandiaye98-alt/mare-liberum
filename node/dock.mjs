@@ -35,7 +35,7 @@ export function mayMove({ now = Date.now(), last = 0, server = null } = {}) {
   return { ok: !why.length, why };
 }
 
-export function createDock({ dir, source = '', boot = '', archive = '', log = () => {}, now = () => Date.now(), spawnGit = spawn } = {}) {
+export function createDock({ dir, source = '', boot = '', archive = '', log = () => {}, now = () => Date.now(), spawnGit = spawn, room = null } = {}) {
   const repo = join(dir, 'sea.git'), book = join(dir, 'changes.json'), tmpDir = join(dir, 'tmp');
   // git beside the node, and the eyes on this repository (node/gitkit.mjs)
   const kit = createGit({ dir, safe: [source || '/nowhere', repo], spawnGit, procs: DOCK.procs, wait: DOCK.wait, out: DOCK.out, file: DOCK.file, diff: DOCK.diff, cacheBytes: DOCK.cacheBytes, clones: DOCK.clones, cloneMs: DOCK.cloneMs, perNet: DOCK.perNet, now }), eyes = kit.view(repo);
@@ -114,11 +114,14 @@ export function createDock({ dir, source = '', boot = '', archive = '', log = ()
   async function ready(c) {
     if (c.state !== 'open') return { ok: false, why: [`it is ${c.state}`] }; const why = [], p = c.proofs; if (c.draft) why.push('it is a draft');
     if (!p || p.commit !== c.head) why.push('its last commit has no proofs yet'); else { const red = p.list.filter((x) => !x[1]).map((x) => x[0]); if (red.length) why.push(`not green: ${red.slice(0, 5).join(', ')}`); if (!(p.of > 0) || p.list.length < p.of) why.push(`only ${p.list.length} of ${p.of || 'all'} proofs ran`); }
-    if (!(await eyes.mergesInto('refs/heads/main', c.head)).tree) why.push('it does not merge cleanly into main'); const m = mayMove({ now: now(), last: read().moved, server: server() }); return { ok: !why.length && m.ok, why: [...why, ...m.why] };
+    if (!(await eyes.mergesInto('refs/heads/main', c.head)).tree) why.push('it does not merge cleanly into main'); const m = mayMove({ now: now(), last: read().moved, server: server() });
+    // (since 3.251) proven, the hour open, and only the room is missing: the engine is asked once to hand its empty pages back (node/room.mjs). This answer stays as measured
+    if (room && !why.length && m.why.length === 1 && / MB free$/.test(m.why[0])) room.make('a proven change waits');
+    return { ok: !why.length && m.ok, why: [...why, ...m.why] };
   }
 
   // ---- reading
-  const view = { ...eyes, server, changes: () => [...Object.values(read().changes), ...past().values()].sort((a, b) => b.n - a.n), change: find, moved: () => read().moved };
+  const view = { ...eyes, server, room: () => room?.state() || null, changes: () => [...Object.values(read().changes), ...past().values()].sort((a, b) => b.n - a.n), change: find, moved: () => read().moved };
 
   // ---- git itself over HTTP, reading only: clone and fetch
   function serveGit(req, res, { net = '' } = {}) {
