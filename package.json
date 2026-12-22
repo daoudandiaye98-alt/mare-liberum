@@ -225,6 +225,8 @@
     "proof:reuse": "node tools/reuse-proof.mjs",
     "proof:implied": "node tools/implied-proof.mjs",
     "proof:bottle": "node tools/bottle-proof.mjs",
+    "proof:oracle": "node tools/oracle-proof.mjs",
+    "proof:exact": "node tools/exact-proof.mjs",
     "proof:standingcert": "node tools/standingcert-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
