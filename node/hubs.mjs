@@ -16,7 +16,7 @@ export const HUBS = [
   // sea dates them by the change it sees (live), never by a day before they existed
   ['/guides', 'weekly', 1], ['/guides/cut-llm-token-costs', 'weekly', 1], ['/guides/lean-mcp-tool-list', 'weekly', 1], ['/guides/read-a-page-again', 'weekly', 1],
   ['/guides/only-the-fields-you-need', 'weekly', 1], ['/guides/compress-litellm-vercel-ai-sdk', 'weekly', 1],
-  ['/pricing', 'weekly', 0], ['/claim', 'weekly', 0], ['/takt', 'hourly', 1], ['/stay', 'hourly', 1], ['/mandate', 'weekly', 1], ['/halves', 'weekly', 1], ['/reef', 'weekly', 1], ['/0800', 'daily', 1], ['/zeugnis', 'daily', 1], // (since 3.248) the tariff in one unit, and what was counted
+  ['/pricing', 'weekly', 0], ['/claim', 'weekly', 0], ['/takt', 'hourly', 1], ['/stay', 'hourly', 1], ['/mandate', 'weekly', 1], ['/halves', 'weekly', 1], ['/bets', 'weekly', 1], ['/reef', 'weekly', 1], ['/0800', 'daily', 1], ['/zeugnis', 'daily', 1], // (since 3.248) the tariff in one unit, and what was counted
   // (since 3.212) how an agent comes aboard, by where it comes from (node/aboard.mjs)
   ['/first', 'weekly', 1], ['/resident', 'weekly', 1], ['/charter', 'monthly', 1], ['/activity', 'hourly', 1], // (since 3.236) the two ways in, and what came of them
   ['/sonar', 'daily', 1], ['/sonar/spec', 'weekly', 1], ['/sonar/plug', 'weekly', 1], ['/sonar/bench', 'daily', 1], ['/ways', 'daily', 1], ['/reach', 'daily', 1], // (since 3.242) the one call before a way is chosen

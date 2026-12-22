@@ -39,5 +39,7 @@ export const reefText = (a, base) => [a.hit.cause, '', ...a.hit.ways.map((w, i) 
 export function createReefCount({ kv, now = () => Date.now() } = {}) {
   let chain = Promise.resolve(); const day = () => new Date(now()).toISOString().slice(0, 10), bump = (k, id, ttl, most) => (chain = chain.then(async () => { const v = { ...((await kv.get(k)) || {}) }; if (v[id] || Object.keys(v).length < most) { v[id] = (v[id] || 0) + 1; await kv.set(k, v, ttl); } }).catch(() => {}));
   return { hit: (id) => bump(`reef:day:${day()}`, id, REEF.keepDays * 86_400, 1000), gap: (text) => { const l = String(text || '').split('\n').find(looksBroken); return l ? bump('reef:gaps', createHash('sha256').update(bare(l)).digest('hex').slice(0, 12), 90 * 86_400, REEF.gaps) : null; },
+    // the mean of the seven whole days before today; null until there is one
+    async week() { await chain; const v = []; for (let i = 1; i <= 7; i++) { const t = await kv.get(`reef:day:${new Date(now() - i * 86_400_000).toISOString().slice(0, 10)}`); if (t) v.push(Object.values(t).reduce((a, b) => a + b, 0)); } return v.length ? v.reduce((a, b) => a + b, 0) / 7 : null; },
     async open() { await chain; const t = (await kv.get(`reef:day:${day()}`)) || {}, g = (await kv.get('reef:gaps')) || {}; return { today: Object.values(t).reduce((a, b) => a + b, 0), by_error_today: t, messages_nobody_knew: Object.keys(g).length, most_frequent_gap: Math.max(0, ...Object.values(g)) }; } };
 }

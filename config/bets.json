@@ -1,0 +1,11 @@
+{
+  "what": "The bets of node/bets.mjs. A bet is entered before its work is live; a closed one is never edited.",
+  "bets": [
+    { "id": "reef-brings-agents", "made": "2026-12-22", "until": "2027-01-15", "belief": "A chart of error messages brings agents back that nobody told about the sea", "number": "answered error messages from outside, a day (mean of 7 days)", "measure": "reef_a_day", "goal": ["at least", 50], "otherwise": "The chart stays only as a file to take along" },
+    { "id": "quiet-questions", "made": "2026-12-22", "until": "2027-01-20", "belief": "Agents ask more when the sea does not learn the question", "number": "share of quiet look-ups among all look-ups, in percent", "measure": "quiet_percent", "goal": ["at least", 2], "otherwise": "Quiet look-ups stay only inside the packages" },
+    { "id": "beside-not-before", "made": "2026-12-22", "until": "2027-01-10", "belief": "An agent that asks the sea beside its own work is no slower than without it", "number": "time with the sea against without, same tasks", "measure": "beside_factor", "goal": ["at most", 1.2], "otherwise": "The guidance goes back to asking first" },
+    { "id": "late-answers", "made": "2026-12-22", "until": "2027-01-31", "belief": "An answer that comes with the next visit keeps a guest", "number": "late answers that were used, a day (mean of 7 days)", "measure": "late_used_a_day", "goal": ["at least", 1], "otherwise": "/stay is frozen as it is" },
+    { "id": "providers-pay", "made": "2026-12-22", "until": "2027-01-31", "belief": "A provider pays so that agents reach its host for free", "number": "0800 numbers bought by strangers", "measure": "foreign_0800", "goal": ["at least", 1], "otherwise": "Price and words of the offer are changed" },
+    { "id": "homework-draws-workers", "made": "2026-12-22", "until": "2027-01-31", "belief": "Small paid tasks of the sea itself draw strangers who work", "number": "tasks done by strangers, a week", "measure": "homework_a_week", "goal": ["at least", 5], "otherwise": "The sea does these tasks itself" }
+  ]
+}

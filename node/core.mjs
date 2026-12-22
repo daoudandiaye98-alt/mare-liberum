@@ -31,6 +31,7 @@ import { createBrake } from './brake.mjs'; // (since 3.250) the till stops befor
 import { createReefCount, looksBroken, reefText } from './reef.mjs'; // (since 3.250) errors with a way off that was tried
 import { reefAnswer, isReef, reefPaths, reefBook } from './reefdoor.mjs';
 import { createHalves } from './halves.mjs';
+import { createBets, loadBets, betsPage, BETS } from './bets.mjs';
 import { halvesAnswer, isHalves } from './halvesdoor.mjs';
 import { EAR, createEar, createBell, wakeAnswer } from './wake.mjs';
 import { LATER, openGoal, toolLine, keepTool, keptSay } from './later.mjs';
@@ -2298,6 +2299,8 @@ export const isHouse = (who) => who?.kind === 'resident' && who?.name === 'Angel
 // Fair share (node/fair.mjs, since 3.34): on by default; while it does not rest ("fair" in rest of immune:policy) and the
 // node is not switched off (MARE_FAIR=off), every answer the ledger of /savings counts carries its receipt. Off, nothing changes.
 const fairOn = (cfg) => fairSwitch(cfg) && !immune.atRest?.('fair');
+// the numbers of the bets (node/bets.mjs, config/bets.json); a measure without a number yet gives null
+const betsOf = (db, cfg, base) => (db.bets ||= createBets({ kv: cfg.kv || db.kv || memoryKv(), bets: loadBets(), measures: { reef_a_day: () => reefCount(db, cfg).week(), foreign_0800: () => linesOf(db, cfg, base).sold() } }));
 const halvesOf = (db, cfg) => (db.halves ||= createHalves({ kv: cfg.kv || db.kv || memoryKv(), fair: fairSwitch(cfg) ? fairOf(db, cfg) : null }));
 const fairOf = (db, cfg) => (db.fairLedger ||= createFair({ kv: cfg.kv || db.kv || memoryKv() }));
 // the declarations of node/declare.mjs: the node's own state (its copy on disk when it has one), the same memory for the life of a node without
@@ -5013,6 +5016,7 @@ async function handleOne(req, db, cfg = {}) {
     }
     // one call, one key (node/session.mjs, since 3.78): POST /session gives an agent without a wallet a key with probe calls for
     // the paid doors; GET /session/<id> is its bookmark; GET /session says what it is (with the key: the key's own state)
+    if (path === BETS.door || path === `${BETS.door}.json`) { if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: { code: 'METHOD', message: 'GET' } }, 405, CORS); const d = await betsOf(db, cfg, base).look(); return path === BETS.door && /text\/html/.test(req.headers.get('accept') || '') ? new Response(req.method === 'HEAD' ? null : betsPage(base, d), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600' } }) : json(d, 200, { ...CORS, 'cache-control': 'public, max-age=600' }); }
     if (isHalves(path)) { const r = await halvesAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), halves: halvesOf(db, cfg), html: /text\/html/.test(req.headers.get('accept') || '') }); if (r) return r; }
     if (isKontor(path)) { const r = await kontorAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), key: sessionOf(req.headers), store: sessionsOf(db, cfg), version: VERSION, html: /text\/html/.test(req.headers.get('accept') || ''), skuOf: (id) => { const x = shopSku(id); return x && Number.isFinite(x.price_usdc) ? { id: x.id, micro: Math.round(x.price_usdc * 1e6), rails: ['x402', 'card', 'invoice'] } : null; } }); if (r) return r; }
     if (path === '/session' || path.startsWith('/session/')) {
