@@ -172,6 +172,7 @@ import { ADULT } from './brain.mjs';
 import { knownOf, takeWays } from './known.mjs'; // (since 3.250) the book of known answers, and the door that never hears the question
 import { quietAnswer } from './quiet.mjs';
 import { bottleAnswer, bottlePage } from './bottle.mjs';
+import { IMPLIED, impliedDoc } from './implied.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { qbeta } from './lighthouse.mjs';
@@ -5932,6 +5933,7 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.250) the quiet question: three characters of a hash instead of the task (node/quiet.mjs)
     if (/^\/(?:brain\/quiet\/|offline)/.test(path)) takeWays(knownOf(cfg), () => sea.confirmedWays(undefined, immune.quarantined()));
     { const qt = await quietAnswer(path, url.searchParams, { known: knownOf(cfg), base, method: req.method, accept: req.headers.get('accept') || '' }); if (qt) return qt; const bt = await bottleAnswer(path, { bottle: cfg.bottle, base, method: req.method, html: wantsHtml() ? (m) => html(bottlePage(base, m), 300) : null }); if (bt) return bt; }
+    if (path === IMPLIED.path && req.method === 'GET') return json(impliedDoc(base, await sea.implied.stats()), 200, { 'cache-control': 'public, max-age=60', 'x-robots-tag': 'noindex', ...CORS });
     if (path === '/brain' || path === '/think') {
       const a = await args();
       const vary = (res) => { res.headers.set('vary', 'accept'); return res; };
@@ -6171,6 +6173,7 @@ async function handleOne(req, db, cfg = {}) {
         const t = { ...t0, ...shelfNext(base, t0.id, { routeUsd: pricingOf(payCfg, base).price_usd, probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }) }; const res = !rm[2] && wantsHtml() ? html(routeTopicPage(base, t), 600) : json(t, 200, { 'cache-control': 'public, max-age=600' }); res.headers.set('vary', 'accept'); return res; } }
     { const dm = /^\/d\/([A-Za-z0-9:._-]{2,90})(\/worked|\/failed)?$/.exec(path.replace(/%3A/gi, ':'));
       if (dm) {
+        sea.implied?.[dm[2] ? 'said' : 'opened'](ctx, `d:${dm[1]}`); // (since 3.250) what followed an answer (node/implied.mjs)
         if (dm[2]) { const r = await sea.doorRate(dm[1], dm[2] === '/worked', await args(), ctx); if (r?.thanks && r.site) told(r.site, dm[2] === '/worked');
           if (dm[2] !== '/worked' || !r?.thanks || !r.site) return json(r, 200, { 'x-robots-tag': 'noindex', 'cache-control': 'no-store' });
           const fromMoltbook = url.searchParams.get('from') === CARD.from, c = fromMoltbook || ctx.work ? await cardsOf(db, cfg).make({ name: r.name, site: r.site, via: fromMoltbook ? null : await inviterOf(sea, url.searchParams.get('by')) }).catch(() => null) : null;

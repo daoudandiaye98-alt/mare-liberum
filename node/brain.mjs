@@ -15,6 +15,8 @@ import { ringOf, okDaysOf } from './pathway.mjs';
 import { noteWay } from './pull.mjs';
 import { noteAlarm } from './selfquarantine.mjs';
 import { seaPathId } from './seapath.mjs';
+import { createImplied } from './implied.mjs';
+import { HOSTED_NETS } from './hosted.mjs';
 
 export const BRAIN = { halfLifeDays: 30, tokCap: 300, notesPerPath: 8, mindNotes: 300, mindNoteLen: 600, layPerHour: 40, ratePerHour: 120, minds: 400 * 86400, placeScore: 40, quickMs: 250 };
 // (since 3.147, "Note 10") a course in the answer of think names a chance of success only when agents' outcomes stand behind it.
@@ -33,6 +35,8 @@ export const ADULT = /(?:^|[^a-z])(?:porn\w*|xxx|xvideos?|xhamster|redtube|youpo
 export function createBrain(h) {
   const { kv, update, emit, resident, allow, api, SeaError, clean, strip, now, https, toks, sha, overlap, DAY } = h;
   const LIMITS = new Set(['under', 'below', 'over', 'size', 'cheap', 'best', 'buy', 'need', 'want', 'find', 'for', 'with', 'the', 'and', 'eur', 'usd', 'euro', 'dollar', 'please', 'online', 'shop', 'store']);
+  // (since 3.250) what agents did after an answer, read without asking them (node/implied.mjs): half a point at most, apart from every report
+  const hush = createImplied({ kv, hosted: (ip) => !!HOSTED_NETS.of(ip) }); hush.load().catch(() => {});
   const topicOf = (q) => [...new Set(toks(q).filter((w) => !/^\d+$/.test(w) && !LIMITS.has(w)))].slice(0, 8);
   // (a commission link of this node is read as the shop's own address: the brain keeps clean addresses, node/commission.mjs)
   const canon = (u) => { try { const x = new URL(String(uncommission(u))), v = x.searchParams.get('variant'); return `${x.hostname.replace(/^www\./, '')}${x.pathname.replace(/\/+$/, '')}${v ? `?variant=${v}` : ''}`; } catch { return String(u || ''); } };
@@ -40,7 +44,7 @@ export function createBrain(h) {
   const days = (t) => (Date.now() - Date.parse(t || 0)) / 864e5;
   // how strongly a path fires: walks, confirmations, a verifier's seal, notes — fading with time since it was last used
   // (since 3.164, P1) confirmations and failures weigh by who sent them (node/pathfail.mjs) once a path has weighed reports
-  const strength = (p) => r2((1 + Math.log2(1 + (p.walks || 0)) + 2 * (p.ev ? p.ev.w : p.worked || 0) - 3 * (p.ev ? p.ev.f : p.failed || 0) + (p.checked ? 2 : 0) + 0.3 * Math.min((p.notes || []).length, 5) + (p.laidBy === 'resident' ? 0.5 : 0)) * Math.pow(0.5, days(p.last || p.at) / BRAIN.halfLifeDays));
+  const strength = (p) => r2((1 + Math.log2(1 + (p.walks || 0)) + 2 * (p.ev ? p.ev.w : p.worked || 0) - 3 * (p.ev ? p.ev.f : p.failed || 0) + (p.checked ? 2 : 0) + 0.3 * Math.min((p.notes || []).length, 5) + (p.laidBy === 'resident' ? 0.5 : 0) + hush.lift(p.id)) * Math.pow(0.5, days(p.last || p.at) / BRAIN.halfLifeDays));
   const r2 = (x) => Math.round(x * 100) / 100;
   const base = () => String(h.base || '').replace(/\/+$/, '');
   // wait for p at most ms, then go on with other; p itself runs on
@@ -178,6 +182,7 @@ export function createBrain(h) {
       // (node/repos.mjs): what it does, the line that installs it, its licence, and what came out when the sea ran it
       const kit = h.tools?.(q) || null, tools = kit?.length ? kit.map((t) => ({ ...t, go: `${base()}/go?${new URLSearchParams({ q, to: t.url, ...(tag ? { tag } : {}) })}`, worked_it: `${t.card.replace(/\.json$/, '')}/worked`, failed_it: `${t.card.replace(/\.json$/, '')}/failed` })) : undefined;
       if (tools && !ctx?.readOnly) await offerFor(q, tools.map((t) => ({ to: t.url, title: `${t.name}: ${String(t.does || '').slice(0, 90)}`, kind: 'repo' }))).catch(() => 0);
+      { const lead = doors?.[0], own = /^(?:exact|sea)-/.test(String(lead?.id || '')), ids = [...paths.map((p) => p.id), ...(doors || []).map((d) => `d:${d.id}`)]; hush.asked(ctx, q, own ? [`d:${lead.id}`, ...ids.filter((x) => x !== `d:${lead.id}`)] : ids, own ? lead.to : null); }
       return strip({ course, late: quick?.late || undefined, task: q, tag: tag || undefined, brief: misread ? undefined : brief, area, shown: shown?.length ? shown : undefined, tools, paths: paths.map((p) => view(p, q, tag)),
         topics: routed?.topics?.length ? routed.topics : undefined, terms: doors ? routed.terms : undefined, doors: doors || undefined, web: routed?.general?.length ? routed.general : undefined, note: routed?.note,
         places: cand.length ? cand : undefined,
@@ -199,6 +204,7 @@ export function createBrain(h) {
         p = (await lay({ task: q, to, title: offered.t, kind: offered.k, laidBy: 'walk' })).path;
       }
       if (!p) throw new SeaError('NOT_FOUND', 'no such path', 404);
+      hush.opened(ctx, p.id);
       if (T(a.tag) && !ctx?.readOnly && !ctx?.uncounted) await api.tagEvent?.(T(a.tag), { act: 'walked a path', q: p.task, to: p.to, who: ctx?.who, kind: ctx?.whoKind });
       // the sea's own calls (its sessions, proofs and buoy) lead on but leave no walk: what strengthens a path comes from others
       if (!ctx?.readOnly && !ctx?.own && !ctx?.uncounted) {
@@ -226,6 +232,7 @@ export function createBrain(h) {
       await allow(ctx, 'rate', BRAIN.ratePerHour, 3600);
       const p0 = await kv.get(`brain:p:${String(id || '').slice(0, 20)}`); if (!p0) throw new SeaError('NOT_FOUND', 'no such path', 404);
       if (ctx?.own) return { path: view(p0), note: "the sea's own calls are not counted" };
+      hush.said(ctx, p0.id);
       const ok = !(a.worked === '0' || a.worked === 0 || a.worked === false || a.worked === 'false' || a.outcome === 'failed');
       const k = `brain:r:${p0.id}:${await ipKey(ctx)}`;
       if (await kv.get(k)) return { path: view(p0), note: 'counted already today from here' };
@@ -317,6 +324,8 @@ export function createBrain(h) {
         if (p?.to && w >= 1 && w > f && !held?.has?.(p.id) && !ADULT.test(`${p.title || ''} ${p.task || ''} ${p.to}`)) out.push({ row: { id: `way:${p.id}`, for: p.task, at: p.to, on: p.last, until: new Date(Date.parse(p.last || p.at) + 45 * 864e5).toISOString().slice(0, 10) }, asks: [p.task, (p.toks || []).join(' ')] }); }
       return out;
     },
+    // the signs beside the reports: the door of a shelf is opened and rated elsewhere (node/route.mjs) and tells it here
+    implied: { opened: (ctx, way) => hush.opened(ctx, way), said: (ctx, way) => hush.said(ctx, way), stats: () => hush.stats(), sweep: () => hush.sweep(), flush: () => hush.flush(true), kept: () => hush.kept() },
     async findPaths(q, n = 8) { return (await pathsFor(q, n)).map((p) => view(p)); },
     // the doors and places an answer offered for a task (the router's answer at /route offers its doors here)
     async offer(q, list) { return offerFor(clean(q, 300), list); },
