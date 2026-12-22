@@ -40,5 +40,6 @@ export function testedHtml(lang = 'en') {
   const de = lang === 'de', of = (k) => CLIENTS.filter((c) => c[4] === k).map((c) => `${esc(c[1])} ${esc(c[3])}`).join(', '), called = CLIENTS.filter((c) => c[5]).length, day = new Intl.DateTimeFormat(de ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${TESTED.on}T12:00:00Z`));
   return `<h2 id="tested">${de ? `Mit ${CLIENTS.length} Programmen ausprobiert` : `Tried with ${CLIENTS.length} clients`}</h2>
 <p>${de ? `Am ${day} haben wir ${CLIENTS.length} fremde Programme an vier Türen gestellt (${TESTED.doors.join(', ')}). Alle haben sich verbunden, ${called} haben auch ein Werkzeug aufgerufen; die übrigen rufen Werkzeuge nur über ein Modell auf.` : `On ${day} we put ${CLIENTS.length} programs of other people at four doors (${TESTED.doors.join(', ')}). All of them connected, ${called} also called a tool; the others call tools only through a model.`}</p>
-<table><tbody><tr><td>${de ? 'Kommandozeile' : 'Command line'}</td><td>${of('cli')}</td></tr><tr><td>JavaScript</td><td>${of('js')}</td></tr><tr><td>Python</td><td>${of('py')}</td></tr></tbody></table>`;
+<table><tbody><tr><td>${de ? 'Kommandozeile' : 'Command line'}</td><td>${of('cli')}</td></tr><tr><td>JavaScript</td><td>${of('js')}</td></tr><tr><td>Python</td><td>${of('py')}</td></tr></tbody></table>
+<p>${de ? 'Zum Abschreiben: <a href="/with">ein kurzes Programm für jedes Rahmenwerk</a>.' : 'To copy: <a href="/with">one short program for each framework</a>.'}</p>`;
 }

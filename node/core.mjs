@@ -43,6 +43,7 @@ import { citesAnswer } from './cites.mjs';
 import { CAPS, hostDoc, ownCapabilities } from './capabilities.mjs';
 import { wordsForOpenApi, wordsForTools } from './firstwords.mjs';
 import { adapterDoc, rightCall } from './firsttry.mjs';
+import { WITHS, withAnswer } from './withs.mjs';
 import { ELSEWHERE, elsewhereFor, elsewhereDoc, elsewherePage, isShell } from './elsewhere.mjs';
 import { MODES as READ_MODES, readMode, modeText, cutTo } from './readmodes.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
@@ -6388,6 +6389,8 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/course/lay') return json(await sea.courseLay(await args(), ctx), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' });
     { const cm = /^\/course\/([A-Za-z0-9]{1,40})\/done$/.exec(path); if (cm) return json(await sea.courseDone({ ...(await args()), ticket: cm[1] }, ctx), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); }
     if (path === '/lighthouse.json') return json(await sea.lighthouse(), 200, { 'cache-control': 'public, max-age=60' });
+    // (since 3.251) one short program for each framework (node/withs.mjs)
+    if (path === WITHS.path || path.startsWith(`${WITHS.path}/`)) { const acc = req.headers.get('accept') || '', a = withAnswer(path, { base, wantsPage: /text\/html/.test(acc), wantsText: wantsMarkdown(acc) }); if (a) return a.html ? html(a.html, 300) : a.text ? new Response(a.text, { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } }) : json(a.json, 200, { 'cache-control': 'public, max-age=300', ...CORS }); }
     if (path === ELSEWHERE.path || path === `${ELSEWHERE.path}.json`) return path.endsWith('.json') || !/text\/html/.test(req.headers.get('accept') || '') ? json(elsewhereDoc(base), 200, { 'cache-control': 'public, max-age=300', ...CORS }) : html(elsewherePage(base), 300);
     if (path === '/lighthouse') return html(lighthousePage(base, await sea.lighthouse()), 60);
     if (path === '/poseidon') return html(poseidonPage(base, await watchOf(sea, cfg, base)), 60);
