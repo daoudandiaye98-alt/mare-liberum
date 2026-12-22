@@ -38,6 +38,8 @@ export async function quietAnswer(path, params, { known, base = '', method = 'GE
   const json = (o, status = 200, cache = 'public, max-age=3600') => new Response(`${JSON.stringify(o)}\n`, { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache, ...CORS } });
   if (method !== 'GET' && method !== 'HEAD') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'GET this address' } }, 405, 'no-store');
   if (QUIETDOOR.files[path]) { const t = fileOf(path); return t ? new Response(t.replaceAll('https://mareliberum.dev', base || 'https://mareliberum.dev'), { headers: { 'content-type': `${QUIETDOOR.files[path]}; charset=utf-8`, 'cache-control': 'public, max-age=3600', ...CORS } }) : json({ error: { code: 'NOT_FOUND', message: 'this node carries no clients' } }, 404); }
+  // a node that has just started is still putting the book together: the page waits for its numbers, so that it does not read as changed after every start
+  if (known && !known.made && (path === QUIETDOOR.path || /^\/quiet(?:\/rule)?\.json$/.test(path))) { let t; await Promise.race([known.ready(), new Promise((r) => { t = setTimeout(r, 10_000); })]); clearTimeout(t); }
   if (path === '/quiet/rule.json' || path === '/quiet.json') return json(ruleDoc(base, known));
   if (path === QUIETDOOR.path) { if (!/text\/html/.test(accept) || params.get('format') === 'json') return json(ruleDoc(base, known)); return new Response(quietPage(base, known), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', vary: 'accept' } }); }
   if (!path.startsWith(QUIETDOOR.basket)) return null;
