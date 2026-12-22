@@ -36,8 +36,14 @@ export function safeHost(q) {
   return h;
 }
 const privateIp = (a) => /^(0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|::$|f[cd]|fe80|::ffff:(10|127|192\.168|169\.254)\.)/i.test(a);
-export async function publicDns(host) {
-  try { const dns = await import('node:dns'); const r = await dns.promises.lookup(host, { all: true }); return r.length > 0 && !r.some((x) => privateIp(x.address)); } catch (e) { return e?.code === 'ENOTFOUND' || e?.code === 'EAI_AGAIN' ? false : true; }
+// (since 3.250) a name is looked up once and kept a minute, and callers of the same moment share one look-up: the machine has only a few hands for names,
+// and a slow answer kept all of them busy (100 calls a second: six seconds of waiting for a tool that answers in 24 ms). Whether the address is a public one is
+// asked again at every connection by node/guard.mjs, so a name that moves within the minute gains nothing.
+const names = new Map(), NAMES = { yesMs: 60_000, noMs: 10_000, max: 2000 };
+export function publicDns(host, { lookup = null, now = Date.now } = {}) {
+  const had = names.get(host); if (had && had.until > now()) return had.p; const e = { until: Infinity, p: null };
+  e.p = (async () => { let ok; try { const f = lookup || (await import('node:dns')).promises.lookup, r = await f(host, { all: true }); ok = r.length > 0 && !r.some((x) => privateIp(x.address)); } catch (x) { ok = !(x?.code === 'ENOTFOUND' || x?.code === 'EAI_AGAIN'); if (ok) { names.delete(host); return ok; } } e.until = now() + (ok ? NAMES.yesMs : NAMES.noMs); return ok; })();
+  names.delete(host); names.set(host, e); if (names.size > NAMES.max) names.delete(names.keys().next().value); return e.p;
 }
 
 // one small read: manual redirects (each target checked again), a size cap and a time cap
