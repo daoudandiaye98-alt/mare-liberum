@@ -1,0 +1,443 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "guess-2026-12-22",
+ "commit": null,
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "tools/fixtures/guess-cases.mjs",
+ "task_class": "calls with ordinary mistakes, one each",
+ "n_attempted": 82,
+ "n_valid": 82,
+ "n_answered": 82,
+ "n_verified": 82,
+ "baseline": {
+  "what": "commit 65235ff",
+  "answered": 3,
+  "success_rate": 0.037,
+  "said_200_without_an_answer": 55
+ },
+ "variant": {
+  "what": "node/guess.mjs",
+  "answered": 82,
+  "success_rate": 1
+ },
+ "confidence_interval": null,
+ "rows": [
+  {
+   "name": "POST /brain {query}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {question}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {goal}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {need}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {prompt}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {input}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {text}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {message}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {search_query}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {keywords}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {user_query}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /brain {content}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /brain?query=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /brain?goal=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /brain?prompt=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /brain?input=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /brain?question=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "a form at /brain",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "a form without its type",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "plain words",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "a JSON string",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "nested arguments",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "messages of a chat",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "messages with parts",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "contents of Gemini",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "PUT /brain",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "/api/brain",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "/query",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "/lookup",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET sonar?query=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "sonar {prompt}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "sonar, a form",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "sonar, words",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "/api/sonar",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "route {goal}",
+   "before": "400",
+   "after": "200 answered"
+  },
+  {
+   "name": "ask {query}",
+   "before": "400",
+   "after": "200 answered"
+  },
+  {
+   "name": "stay?query=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "gateway context?query=",
+   "before": "400",
+   "after": "200 answered"
+  },
+  {
+   "name": "gateway context {task}",
+   "before": "400",
+   "after": "200 answered"
+  },
+  {
+   "name": "search?query=",
+   "before": "400",
+   "after": "200 answered"
+  },
+  {
+   "name": "/html?q=",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /read?link=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /read?uri=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /read?href=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /read?page=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /read?website=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /read {url}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "a form at /read",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "/r?url=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "/reader/<page>",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "/reader/<page, encoded>",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "/html/<page>",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "/read/<page>",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "POST /scrape",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "GET /fetch",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "check?url=",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "check {domain}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "MCP at /",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "MCP at /api",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "MCP at /api/mcp",
+   "before": "200 answered",
+   "after": "200 answered"
+  },
+  {
+   "name": "MCP at /mcp/message",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "MCP at /mcp_message",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "MCP at /brain",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "MCP at /a2a",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "MCP at the sonar",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "A2A at /",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "A2A at /mcp",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "A2A at /api/a2a",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "words at /mcp",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "a tool as a method",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "arguments beside the name",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "arguments as a string",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "arguments as words",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "arguments under input",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "a field under another name",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "an open tool at the lean door",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "through call_tool",
+   "before": "200 answered",
+   "after": "200 answered"
+  },
+  {
+   "name": "the sonar with {query}",
+   "before": "200 answered",
+   "after": "200 answered"
+  },
+  {
+   "name": "the gateway with {task}",
+   "before": "200",
+   "after": "200 answered"
+  },
+  {
+   "name": "the card of a smaller door",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "the catalog with an ending",
+   "before": "404",
+   "after": "200 answered"
+  },
+  {
+   "name": "the description under /api",
+   "before": "404",
+   "after": "200 answered"
+  }
+ ],
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "the cases were chosen by the one who built the cure: they say what is understood now, not how often agents make these mistakes; /missing.json read_as counts that from the release on"
+ ],
+ "decision": "pass"
+}

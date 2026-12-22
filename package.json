@@ -64,6 +64,7 @@
     "proof:later": "node tools/later-proof.mjs",
     "proof:thinkshort": "node tools/thinkshort-proof.mjs",
     "proof:beside": "node tools/beside-proof.mjs",
+    "proof:guess": "node tools/guess-proof.mjs",
     "proof:adoption": "node tools/adoption-proof.mjs",
     "proof:stay": "node tools/stay-proof.mjs",
     "proof:freeline": "node tools/freeline-proof.mjs",

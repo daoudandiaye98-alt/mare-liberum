@@ -130,9 +130,9 @@ await proof('find_tools hands each match with one line and the input schema of t
   const e = readLean(await call('/mcp/lean', 'find_tools', { need: '' })); assert.equal(e.tools.length, 0); assert.deepEqual(e.names, OPEN.map((t) => t.name));
   assert.deepEqual(findTools(OPEN, 'buy something', 3), findTools(OPEN, 'buy something', 3));
 });
-await proof('only the tools of the open set: an unknown name, call_tool or find_tools through call_tool, and open tools called directly are refused with the way to them', async () => {
+await proof('only the tools of the open set: an unknown name, call_tool or find_tools through call_tool are refused with the way to them; an open tool called directly answers as call_tool does (since 3.250, node/guess.mjs)', async () => {
   for (const n of ['nope', 'call_tool', 'find_tools']) { const r = await viaLean(n, {}); assert.equal(r.isError, true, n); assert.match(r.content[0].text, /find_tools/); }
-  const d = await call('/mcp/lean', 'search', { query: 'x' }); assert.equal(d.isError, true); assert.match(d.content[0].text, /call_tool/);
+  const d = await call('/mcp/lean', 'search', { query: 'x' }), v = await viaLean('search', { query: 'x' }); assert.equal(d.isError, false); assert.equal(d.content[0].text, v.content[0].text); const u = await call('/mcp/lean', 'nope', { query: 'x y' }); assert.match(u.content.at(-1).text, /call_tool|find_tools/);
 });
 // verify-3.35 I2: a tools/list alone (registry checkers, monitors, scripts) puts no list in front of a model and counts nothing;
 // the lean list's saving counts when a client calls a tool (the ledger keeps it to once a day per network)
