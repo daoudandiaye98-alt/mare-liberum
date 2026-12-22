@@ -232,7 +232,7 @@ import { jobsLineFields } from './forperson.mjs';
 import { notFoundOf } from './notfound.mjs';
 import { askedDomain, wordsFor, searchDomain, domainLine } from './finddomain.mjs';
 import { NUMBERS, NUMBERS_FROM, numberPage, dayNumbers, dayHtml, daysSitemap, daysFrom, stuckWeek, stuckHtml, worstJson, worstHtml, registryHtml, beaconHtml, wantsHtml as numHtml } from './numbers.mjs';
-import { READING, readingPage, readingMd, readingJson, readingsHub, readingsHubMd, shardSitemap, readingFields, readingPaths } from './readings.mjs';
+import { READING, readingPage, readingMd, readingJson, readingsHub, readingsHubMd, shardSitemap, readingFields, readingPaths, seekable } from './readings.mjs';
 import { BFCM, bfcmJson, bfcmHtml, bfcmIndexedPaths } from './bfcm.mjs';
 import { BFCM_ADD, BFCM_FIXED, bfcmReadCount, bfcmReadsOf } from './bfcmadd.mjs';
 import { DECEMBER, decemberJson, decemberHtml, decemberIndexedPaths } from './december.mjs';
@@ -4047,7 +4047,7 @@ async function handleOne(req, db, cfg = {}) {
         if (rm[4] === '.json' || (/application\/json/.test(accept) && !/text\/html/.test(accept))) return json(readingJson(rec, base), 200, { ...rh, link: `<${canon}>; rel="canonical"` });
         if (rm[4] === '.md' || wantsMarkdown(accept)) return new Response(req.method === 'HEAD' ? null : readingMd(rec, base), { headers: { 'content-type': 'text/markdown; charset=utf-8', link: `<${canon}>; rel="canonical"`, vary: 'accept', ...rh } });
         const [siblings, around] = await Promise.all([sea.readingsOfHost?.(rec.h).catch(() => []), sea.readingAround?.(rec).catch(() => ({}))]);
-        return new Response(req.method === 'HEAD' ? null : readingPage(rec, base, { siblings: siblings || [], ...(around || {}) }), { headers: { 'content-type': 'text/html; charset=utf-8', vary: 'accept', ...rh } });
+        return new Response(req.method === 'HEAD' ? null : readingPage(rec, base, { siblings: siblings || [], ...(around || {}) }), { headers: { 'content-type': 'text/html; charset=utf-8', vary: 'accept', ...rh, ...(seekable(rec) ? {} : { 'x-robots-tag': 'noindex, follow' }) } });
       }
       const sh = /^\/sitemaps\/read-(\d{4})\.xml$/.exec(path);
       if (sh) {
