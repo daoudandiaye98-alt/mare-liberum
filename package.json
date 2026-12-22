@@ -217,6 +217,7 @@
     "proof:touched": "node tools/touched-proof.mjs",
     "proof:omega": "node tools/omega-proof.mjs",
     "proof:quiet": "node tools/quiet-proof.mjs",
+    "proof:sense": "node tools/sense-proof.mjs",
     "proof:workflow": "node tools/workflow-proof.mjs",
     "proof:plan": "node tools/plan-proof.mjs",
     "proof:reuse": "node tools/reuse-proof.mjs",
