@@ -60,6 +60,7 @@ import { dress, SKIN_FILES, SKIN_V } from './skin.mjs';
 import { quietDoc, quietEntry } from './untrusted.mjs';
 import { IDENTITY, identityAnswer } from './identity.mjs';
 import { PLEDGE, createPledge, pledgeAnswer, pledged, readSource } from './pledge.mjs';
+import { createStoreWord, storeWordAnswer } from './storeword.mjs';
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
 import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
 import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf } from './pay.mjs';
@@ -3479,6 +3480,7 @@ async function handleMd(req, db, cfg = {}) {
 const WEB_PATH = /^\/(?:search(?:\/engines(?:\.json)?)?|searx(?:\/search)?|v[12]\/search|res\/v1\/(?:web|news)\/search|s(?:\/.*)?|extract|config|autocompleter|mcp\/search(?:\/server-card\.json)?)?$/;
 const MCP_DOOR = (p) => p === '/mcp' || p === '/mcp/app' || p === '/mcp/lean' || p === GATEWAY.door || p === SONAR.door || p === WEB.mcp || MCP_ALIASES.has(p) || SSE_OPEN.has(p) || SSE_POST.has(p) || /^\/(harbour|h\/[^/]+)\/mcp$/.test(p);
 // (since 3.250) the pledge on verified answers: what is wrong comes back as free calls (node/pledge.mjs)
+const storeWordOf = (db, cfg, base, sea) => (db.storeWord ||= createStoreWord({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.marketFetch ? { get: cfg.marketFetch } : {}), measure: (h) => sea.marketCheck(h), cautionsOf: async (h) => (await Promise.all((await sea.seenRecent()).filter((x) => String(x?.store || '').replace(/^www\./, '') === h).slice(0, 12).map((x) => sea.seenRecord(x.id)))).filter(Boolean).map((x) => ({ at: x.seen_at, source: `${base}/seen/${x.id}`, signals: x.store_risk?.signals || [] })) }));   // (since 3.250) node/storeword.mjs
 const pledgeOf = (db, cfg, base) => (db.pledge ||= createPledge({ kv: cfg.kv || db.kv || memoryKv(), base, attest: cfg.attest || attestOf(), read: cfg.pledgeRead || readSource, thank: (id, o) => sessionsOf(db, cfg).thank(id, o), resting: () => immune.atRest('pledge') }));
 async function signedCall(req, db, cfg) {
   const at = new URL(req.url), base = String(cfg.base || at.origin).replace(/\/+$/, ''), write = !['GET', 'HEAD'].includes(req.method), raw = write ? Buffer.from(await req.arrayBuffer()) : null, s = await seaOf(db, cfg, base).identityOfRequest({ method: req.method, url: `${base}${at.pathname}${at.search}`, headers: req.headers, body: raw }); if (!s) return write ? new Request(req.url, { method: req.method, headers: req.headers, body: raw }) : null;
@@ -4562,6 +4564,7 @@ async function handleOne(req, db, cfg = {}) {
     if ((path === '/perlen' || path === '/pearls') && req.method === 'GET') return new Response(pearlPage(base, await sea.pearlsOpen()), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...CORS } });
     { const ia = await identityAnswer(path, { sea, base, method: req.method, body: args }); if (ia) return ia; }   // (since 3.250) node/identity.mjs
     { const pl = await pledgeAnswer(path, { pledge: pledgeOf(db, cfg, base), method: req.method, body: args, ctx: { net: netKey(ip), own: !!ctx.own, keyId: await (async () => { const v = path === PLEDGE.claim ? sessionOf(req.headers) : null; return v && !v.bad ? v.id : null; })() } }); if (pl) return pl; }
+    if (path.startsWith('/brain/market/')) { const sw = await storeWordAnswer(path, { words: storeWordOf(db, cfg, base, sea), method: req.method, a: await args(), base, asked: (h) => sea.market({ host: h }, ctx) }); if (sw) return json(sw.body, sw.status, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS }); }
     if (path === '/perlen/abgleich.json' || path === '/pearls/audit.json') return json(await sea.pearlAudit(), 200, { 'cache-control': 'public, max-age=60' });   // (since 3.250) node/pearlaudit.mjs
     if (path === '/perlen/roots.json') return json(await sea.pearlRoots((await args()).limit), 200, { 'cache-control': 'public, max-age=300' });
     if (path === '/perlen/kurs.json' || path === '/pearls/rate.json') return json(sea.pearlRate(), 200, cached);
