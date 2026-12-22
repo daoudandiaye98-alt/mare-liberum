@@ -106,7 +106,7 @@
   "state": "already_proven",
   "evidence": [
    "tools/clients-bench.mjs",
-   "artifacts/omega/clients-*-2026-12-22/report.json",
+   "artifacts/omega/clients-mcp-2026-12-22/report.json",
    "proof:clients"
   ],
   "gap": "four command lines were seen connecting only (they call tools through a model); /mcp/app and /mcp/gateway not tried",
