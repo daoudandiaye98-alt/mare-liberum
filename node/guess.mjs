@@ -18,7 +18,7 @@ const NEST = ['arguments', 'args', 'params', 'parameters', 'input', 'data', 'bod
 // door → the field it reads, the other names it reads already, the names an agent may give it; get: it reads its address only
 const W = (field, knows = [field], more = {}) => Object.freeze({ field, knows, from: WORDS, ...more });
 const DOORS = new Map(Object.entries({
-  '/brain': W('q', ['q', 'task']), '/think': W('q', ['q', 'task']), '/route': W('q', ['q', 'task']), '/course': W('q', ['q', 'task', 'ticket']), '/doors': W('q', ['q', 'task']), '/find': W('q', ['q', 'task']), '/how': W('q', ['q'], { get: true }), '/receipt': W('q', ['q', 'task'], { get: true }), '/brief': W('q', ['q', 'task', 'kind']),
+  '/brain': W('q', ['q', 'task']), '/think': W('q', ['q', 'task']), '/route': W('q', ['q', 'task']), '/course': W('q', ['q', 'task', 'ticket']), '/doors': W('q', ['q', 'task']), '/find': W('q', ['q', 'task']), '/how': W('q', ['q'], { get: true, leaves: Object.freeze(['by', 'pass', 'result', 'way']) }), '/receipt': W('q', ['q', 'task'], { get: true }), '/brief': W('q', ['q', 'task', 'kind']),
   '/api/v1/sonar': W('goal', ['goal', 'q', 'task'], { body: ['goal', 'q', 'task', 'query'] }), '/sonar': W('goal', ['goal', 'q', 'task'], { body: ['goal', 'q', 'task', 'query'] }), '/search': W('q', ['q'], { body: ['q', 'query'] }), '/stay': W('goal', ['goal', 'q', 'task', 'card', 'id', 'feed']), '/ask': W('need', ['need', 'q', 'kind']), '/decide': W('need', ['need', 'q', 'kind']),
   '/api/v1/context': W('q'), '/api/v1/discover': W('q'), '/api/v1/research': W('q', ['q', 'urls']),
   '/read': Object.freeze({ field: 'url', knows: ['url'], from: PAGES, get: true }), '/api/r': Object.freeze({ field: 'url', knows: ['url'], from: PAGES }), '/check': Object.freeze({ field: 'site', knows: ['site', 'q'], from: SITES }),
@@ -75,6 +75,8 @@ export async function guessOf(req, url) {
   }
   // plain words at an address that speaks JSON-RPC only: the brain answers them in its short form
   if (!door) { if (!posts || path === '/a2a' || !b || b.o.jsonrpc || b.o.method) return null; const x = meant(b.o, WORDS); if (!x) return null; const u = new URL(url); u.pathname = '/brain'; u.search = ''; u.searchParams.set('q', clip(x.v)); u.searchParams.set('fmt', 'beside'); return make(u, { method: 'GET' }, `${said} {${x.as}} is GET /brain?q=&fmt=beside`); }
+  // a body that leaves something there (POST /how with the way to a result) is no question, whatever else it holds: it goes on as it came
+  if (b?.o && door.leaves?.some((k) => Object.hasOwn(b.o, k))) return null;
   const u = new URL(url), to = door.to || path; u.pathname = to; const moved = !!door.to, q = u.searchParams, has = (names, o) => names.some((n) => Object.hasOwn(o, n) && text(o[n]) !== ''), here = Object.fromEntries(q);
   const same = has(door.knows, here), inBody = b ? has(door.body || door.knows, b.o) && b.kind === 'JSON' : false;
   // the door reads a body of JSON that holds its field, or its field in the address: nothing to guess but the name of the door
