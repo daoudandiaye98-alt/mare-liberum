@@ -202,6 +202,7 @@ export async function identityAnswer(path, { sea, base, method = 'GET', body = a
   const m = /^\/identity(?:\.json|\/([^/]{1,120}?)(\.json)?)?$/.exec(path); if (!m) return null; const send = (v, status = 200, cache = 'no-store') => new Response(JSON.stringify(v, null, 1), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache, 'access-control-allow-origin': '*', ...(status === 405 ? { allow: 'POST' } : {}) } });
   let word = m[1]; try { word = word && decodeURIComponent(word); } catch { return send({ error: { code: 'INVALID_ARGUMENT', message: 'this address cannot be read' } }, 400); }
   if (!word) return send(identityHowto(base), 200, 'public, max-age=3600');
+  if (word === 'numbers' && sea.identityNumbers) return send(await sea.identityNumbers(), 200, 'public, max-age=300');
   if (VERBS[word]) { if (method !== 'POST') return send({ use: `POST ${base}/identity/${word}`, how: `${base}/identity` }, 405); return send(await sea[VERBS[word]](await body())); }
   return send(await sea.identityDoc(word), 200, 'public, max-age=60');
 }
