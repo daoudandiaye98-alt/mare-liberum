@@ -1,7 +1,7 @@
 {
  "schema": "mare.omega.benchmark/1",
- "run_id": "toolneeds-2026-12-22T16:41Z",
- "commit": "d0d594d",
+ "run_id": "toolneeds-2026-12-22T17:09Z",
+ "commit": "c89e08e",
  "environment": "local",
  "origin": "own",
  "dataset_version": "toolneeds/1",
@@ -130,8 +130,8 @@
  ],
  "tool_context": {
   "every_tool_bytes": 40531,
-  "five_found_bytes_mean": 2434,
-  "less": 0.9399
+  "five_found_bytes_mean": 2433,
+  "less": 0.94
  },
  "limits": [
   "one author wrote the tasks and, after them, the words of the search: the holdout is held out from the tuning, not from the author, and says too much",
