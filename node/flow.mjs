@@ -15,6 +15,7 @@ import { createAlive } from './alive.mjs';
 import { createWork } from './work.mjs';
 import { createPearls } from './pearl.mjs';
 import { createReserve } from './reserve.mjs';
+import { createAudit } from './pearlaudit.mjs';
 import { OWN_PAID } from './ledger.mjs';
 import { createKraftwerk } from './kraftwerk.mjs';
 import { createMarkt } from './markt.mjs';
@@ -623,6 +624,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   let reserveBook = null;
   const pearlBook = createPearls({ kv, now, attest, SeaError, resting: pearlsRest, onAccount: (id, e) => reserveBook?.reserveTouch(id, e) });
   reserveBook = createReserve({ kv, now, attest, holders: () => pearlBook.pearlHolders(), ownWallets: () => [payoutWallet?.address, payoutHouse, ...String(process.env.MARE_OWN_WALLETS || '').split(',').map((x) => x.trim())], ownPayments: OWN_PAID.map((x) => x.id), log });
+  Object.assign(api, createAudit({ kv, now, attest, reserve: reserveBook }));   // (since 3.250) the second book: /perlen/abgleich.json
   Object.assign(api, pearlBook, reserveBook, { pearlsOpen: async () => { const [o, reserve] = [await pearlBook.pearlsOpen(), await reserveBook.reserveOpen().catch(() => undefined)]; return reserve ? { ...o, reserve } : o; } });
   // a resident reads its own account with agent and secret
   // (since 3.224) who stands behind an id and a pass, for the projects at the dock (node/projects.mjs): the card, false for a wrong pass,

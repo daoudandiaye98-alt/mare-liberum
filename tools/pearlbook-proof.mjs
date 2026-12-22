@@ -6,12 +6,14 @@
 //   nobody     no account has less than nothing, in no part of it (free, bound, held, locked, ripening)
 //   origin     pearls bought with money never become free ones: they are never paid to another agent, locked for a job or paid out
 //   two books  the balances reckoned from the open entries alone are the balances of the accounts, account by account
+//   second     the sea's own second book (node/pearlaudit.mjs) finds nothing where nothing is wrong, and names what somebody changed
 //   funded     what a job coins was burned for it before; a pot that is empty coins nothing
 // Negative controls at the end. No network. node tools/pearlbook-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { proof, say, finish, noNetwork } from './omega-kit.mjs';
 noNetwork();
-const { createPearls } = await import('../node/pearl.mjs'), { SeaError } = await import('../node/flow.mjs');
+const { createPearls } = await import('../node/pearl.mjs'), { SeaError } = await import('../node/flow.mjs'), { reckon, createAudit } = await import('../node/pearlaudit.mjs');
 
 const { A, B, C, D, OPS, CK, PEOPLE, DAYMS, clock, random, Died, node, audit, partsOf } = await import('./ledger-kit.mjs');
 const code = async (f) => { try { await f(); return null; } catch (e) { if (!(e instanceof SeaError)) throw e; return e.code; } };
@@ -85,6 +87,21 @@ await proof('nothing of the ledger ends by itself: no account, no day of the cha
   const n = node(), now = clock(), ends = []; const set = n.setNow.bind(n); n.setNow = (k, v, ttl) => { if (ttl && v != null) ends.push(k); return set(k, v, ttl); }; const p = ledger(n, now); await seeded(p); await p.pearlSettle({ id: 'job-seed', to: B, fee: 0.03 }); now.add(DAYMS); await p.pearlSeal('2026-12-22'); assert.deepEqual(ends, []);
 });
 
+say('the second book (node/pearlaudit.mjs)');
+const rawOf = (disk) => ({ state: disk.get('pearl:state'), entries: [...disk].filter(([k]) => k.startsWith('pearl:log:')).sort(([x], [y]) => (x < y ? -1 : 1)).flatMap(([, l]) => l), accounts: [...disk].filter(([k, v]) => k.startsWith('pearl:acct:') && v).map(([k, v]) => [k.slice(11), v]), locks: [...disk].filter(([k]) => k.startsWith('pearl:lock:')).map(([k, v]) => [k.slice(11), v]) });
+await proof('it names what does not agree: a changed entry, a balance out of nothing, a lost lock, bound pearls made free, a payout nobody wrote down', async () => {
+  const made = async () => { const n = node(), now = clock(), p = ledger(n, now); await seeded(p); await p.pearlPay({ from: A, to: B, n: 500, rec: 'q' }); return n.disk; }, tell = async (f, o = {}) => { const d = await made(); f(d); return reckon({ ...rawOf(d), ...o }).findings.map((x) => x.check); }, acct = (d, id) => d.get(`pearl:acct:${id}`), log = (d) => d.get('pearl:log:2026-12-22:0');
+  assert.deepEqual(await tell(() => {}), []); assert.deepEqual(await tell((d) => { log(d)[1].n = 9; }), ['chain', 'accounts', 'origin', 'sums']); assert.deepEqual(await tell((d) => { acct(d, B).free += 1; }), ['accounts', 'sums']); assert.deepEqual(await tell((d) => { d.get('pearl:lock:job-seed').state = 'released'; }), ['locks']);
+  assert.deepEqual(await tell((d) => { acct(d, A).holds[0].b -= 100; }), ['origin']); assert.deepEqual(await tell((d) => { acct(d, A).free -= 6_000; acct(d, B).free += 6_000; }), ['negative', 'accounts']); assert.deepEqual(await tell(() => {}, { paidOut: 5 }), ['payouts']); assert.deepEqual(await tell((d) => { log(d).pop(); }), ['accounts', 'chain']); assert.deepEqual(await tell((d) => { d.delete(`pearl:acct:${B}`); }), ['accounts', 'sums']);
+  assert.doesNotMatch(readFileSync(new URL('../node/pearlaudit.mjs', import.meta.url), 'utf8'), /from '\.\//, 'it shares no code with the ledger');
+});
+await proof('its door: kinds, who paid for them, and what could be asked back as money against what is there; no account is named', async () => {
+  const { nodeOf } = await import('./omega-kit.mjs'), sea = await nodeOf(); const empty = await sea.ask('/perlen/abgleich.json'); assert.equal(empty.s, 200); assert.equal(empty.j.holds, true); assert.equal(empty.j.circulating, 0);
+  const n = node(), now = clock(), p = ledger(n, now); await seeded(p); const a = createAudit({ kv: n, now, reserve: { reserveOpen: async () => ({ reserve_usd: 0.1, wallet: { usdc: 0.2, read_at: now() } }) } }), out = await a.pearlAudit();
+  assert.equal(out.holds, true); assert.deepEqual(out.kinds, { bought_and_bound: 0, earned_and_free: 4.5, earned_and_ripening: 2, set_aside_for_purchases: 4.5, locked_for_jobs: 3, locked_for_payouts: 1 }); assert.deepEqual(out.paid_for_by, { money_of_others: 4, pearls_burned_for_the_work: 9, the_sea_itself: 2, what_the_sea_itself_coined_costs_at_most_usd: 0.1 });
+  assert.equal(out.claims.could_be_asked_as_money, 11); assert.equal(out.claims.never_as_money, 4); assert.equal(out.claims.at_par_usd, 0.55); assert.equal(out.claims.not_covered_usd, 0.35); assert.doesNotMatch(JSON.stringify(out), /mare:[a-z2-9]{12}/); assert.equal((await createAudit({ kv: { get: n.get } }).pearlAudit()).holds, null, 'what cannot be reckoned is not called sound');
+});
+
 say('anything, in any order');
 await proof('forty random lives of the ledger: 6,000 changes, side by side, repeated, with jumps of the clock, restarts and crashes in the middle', async () => {
   let done = 0, refused = 0, crashes = 0, restarts = 0;
@@ -111,7 +128,7 @@ await proof('forty random lives of the ledger: 6,000 changes, side by side, repe
       if (r() < 0.1) now.add(Math.floor(r() * 9 * DAYMS));
       audit(n.disk); const st = n.disk.get('pearl:state'); if (st) { assert.ok(st.minted >= told, 'what was coined never becomes less'); told = st.minted; }
     }
-    assert.equal((await p.pearlCheck()).holds, true, `life ${life}`);
+    assert.equal((await p.pearlCheck()).holds, true, `life ${life}`); const two = reckon(rawOf(n.disk)); assert.deepEqual(two.findings, [], `life ${life}: the second book of the sea says the same`); assert.equal(two.circulating, audit(n.disk).sum);
   }
   say(`       ${done} changes done, ${refused} refused, ${crashes} crashes, ${restarts} restarts`); assert.ok(done > 2000 && refused > 500 && crashes > 30);
 });

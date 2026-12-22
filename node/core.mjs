@@ -4535,6 +4535,7 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/perlen/reserve.json' || path === '/pearls/reserve.json') { const r = await sea.reserveOpen(); return r ? json(r, 200, { 'cache-control': 'public, max-age=30' }) : json({ error: { code: 'UNAVAILABLE', message: 'this node reckons no reserve (MARE_RESERVE=off)' } }, 404); }
     if (path === '/perlen.json' || path === '/pearls.json') return json(await sea.pearlsOpen(), 200, { 'cache-control': 'public, max-age=30' });
     if ((path === '/perlen' || path === '/pearls') && req.method === 'GET') return new Response(pearlPage(base, await sea.pearlsOpen()), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...CORS } });
+    if (path === '/perlen/abgleich.json' || path === '/pearls/audit.json') return json(await sea.pearlAudit(), 200, { 'cache-control': 'public, max-age=60' });   // (since 3.250) node/pearlaudit.mjs
     if (path === '/perlen/roots.json') return json(await sea.pearlRoots((await args()).limit), 200, { 'cache-control': 'public, max-age=300' });
     if (path === '/perlen/kurs.json' || path === '/pearls/rate.json') return json(sea.pearlRate(), 200, cached);
     // (since 3.168) payouts: earned pearls as USDC on Base (node/payout.mjs)
