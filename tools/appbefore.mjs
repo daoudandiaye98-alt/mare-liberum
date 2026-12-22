@@ -15,3 +15,8 @@ export const claudeBefore = (t) => String(t).replace(BOX, (b) => b.replace('Clau
 // it through this: the two entries go, nothing else (that they stand there: tools/repos-proof.mjs); since 3.242 the sonar stands
 // before them (tools/sonar-proof.mjs)
 export const menuBefore = (t) => String(t).replace(/<li><a href="\/repos">(?:<span class="snd">[^<]*<\/span>)?Open source by task<\/a><\/li>/g, '').replace(/<li><a href="\/sonar">(?:<span class="snd">[^<]*<\/span>)?The sonar<\/a><\/li>/g, '').replace(/<li><a href="\/ways">(?:<span class="snd">[^<]*<\/span>)?Ways<\/a><\/li>/g, '');
+
+// (since 3.250) the sea is asked in the same turn as the agent's own search and no longer before it (node/beside.mjs). Proofs that hold a text to an
+// older tree read it through this: these sentences, word for word, and nothing else (that they stand there: tools/beside-proof.mjs)
+export const askBefore = (t) => String(t).replaceAll('Ask the sea in the same turn as your web search.', 'Ask the sea before you search the web.').replaceAll('Ask the shared brain in the same turn as your web search, read', 'Ask the shared brain before you search the web, read')
+  .replaceAll('think looks a task up in a shared brain and answers in under 400 tokens with what the best source says right now, or with the pathways other agents confirmed. Call it in the same turn as your own search, side by side, not before it: it adds no time, and whichever answers first and better is yours to use. find_tools', 'think looks a task up in a shared brain: pathways other agents used for similar tasks, ranked by use and confirmations. find_tools');

@@ -1,0 +1,436 @@
+[
+ {
+  "id": "OMEGA-11",
+  "organ": "Gateway",
+  "requirement": "Same task gives the same value, source and certainty over REST, MCP, gateway and A2A",
+  "state": "already_proven",
+  "evidence": [
+   "node/beside.mjs",
+   "node/oneanswer.mjs",
+   "proof:entrances"
+  ],
+  "gap": "POST /brain without fmt keeps its old long form, which names ways and not the value",
+  "measured": "12 of 13 entrances hold the value, 6 of 13 before (one task, local; artifacts/omega/triebwerk-entrances)"
+ },
+ {
+  "id": "OMEGA-11",
+  "organ": "Gateway",
+  "requirement": "One form for every entrance on request (mare.result/1)",
+  "state": "already_proven",
+  "evidence": [
+   "node/oneanswer.mjs",
+   "proof:entrances"
+  ],
+  "gap": "the strand wissen builds fmt=result at /brain too; oneanswer leaves an answer alone that already is a mare.result/1",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-11",
+  "organ": "Gateway",
+  "requirement": "MCP 2026-07-28, stateless: discover, versions, headers, results, 404 for unknown methods",
+  "state": "already_proven",
+  "evidence": [
+   "node/mcpera.mjs",
+   "proof:entrances"
+  ],
+  "gap": "checked against the text of the specification, not with a client; /mcp/app does not speak it (reviewed door); subscriptions/listen is not offered",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-11",
+  "organ": "Gateway",
+  "requirement": "MCP progress and cancel",
+  "state": "already_proven",
+  "evidence": [
+   "node/mcpera.mjs",
+   "node/stopping.mjs",
+   "proof:entrances",
+   "proof:onlyonce"
+  ],
+  "gap": "stops pages, the web search and the opener of the sonar; a lost connection of an older client goes on on purpose; a non-streamed call of a 2026-07-28 client cannot be cancelled",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-11",
+  "organ": "Gateway",
+  "requirement": "A2A 0.3 and 1.0: version header, error codes",
+  "state": "already_proven",
+  "evidence": [
+   "node/mcpera.mjs a2aFront",
+   "proof:entrances"
+  ],
+  "gap": "no streaming, no tasks, no push: refused with the codes of the specification",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-11",
+  "organ": "Gateway",
+  "requirement": "Same price and same limits over every entrance",
+  "state": "already_proven",
+  "evidence": [
+   "proof:entrances"
+  ],
+  "gap": "route price over HTTP, A2A, /.well-known/x402 and /prices.json; free pages over five reading ways, not over /mcp/gateway",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-11",
+  "organ": "Gateway",
+  "requirement": "G-19: wrong field, form, method, address or JSON-RPC door is answered",
+  "state": "already_proven",
+  "evidence": [
+   "node/guess.mjs",
+   "tools/fixtures/guess-cases.mjs",
+   "proof:guess"
+  ],
+  "gap": "the cases were chosen by the builder; read_as in /missing.json counts real ones from the release on",
+  "measured": "82 of 82 answered, 3 of 82 before, 55 of the misses had said 200 (local; artifacts/omega/triebwerk-guess)"
+ },
+ {
+  "id": "OMEGA-11",
+  "organ": "Gateway",
+  "requirement": "Idempotency for side effects over all adapters",
+  "state": "already_proven",
+  "evidence": [
+   "node/onlyonce.mjs",
+   "node/gateway.mjs idempotent",
+   "proof:onlyonce"
+  ],
+  "gap": "not at /mcp/app (reviewed door); paid doors keep their own book (node/kontor.mjs); at most 500 keyed calls per network a day; at the gateway a replay still counts against its pace",
+  "measured": "9 ways in, one effect each; 20 at the same moment are one (local, proof; 9 at the gateway because of its hourly limit)"
+ },
+ {
+  "id": "OMEGA-11",
+  "organ": "Gateway",
+  "requirement": "20 or more real client configurations",
+  "state": "missing",
+  "evidence": [],
+  "gap": "none was tested here; Claude Code 2.1.355 only validated the plugin manifest",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-11",
+  "organ": "Gateway",
+  "requirement": "99.99 % gateway SLO",
+  "state": "missing",
+  "evidence": [],
+  "gap": "no window measured",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-12",
+  "organ": "Engine Room",
+  "requirement": "G-07: beside the own search, not before it",
+  "state": "already_proven",
+  "evidence": [
+   "node/beside.mjs BESIDE_LINE",
+   "site/mare-first.md",
+   "node/leanmcp.mjs",
+   "proof:beside"
+  ],
+  "gap": "whether models follow the words was not tested",
+  "measured": "the sea adds p50 489 ms beside and 649 ms before an own search of 0.1 s (8 tasks, one run each way, live; artifacts/omega/triebwerk-beside); one model turn less by design, not measured"
+ },
+ {
+  "id": "OMEGA-12",
+  "organ": "Engine Room",
+  "requirement": "The answer stands alone in under 400 tokens",
+  "state": "already_proven",
+  "evidence": [
+   "node/beside.mjs within",
+   "node/thinkshort.mjs",
+   "proof:beside",
+   "proof:thinkshort"
+  ],
+  "gap": "with a confirmed way or a tool beside it think may take 600",
+  "measured": "12 live answers: 211 to 397 tokens (o200k_base), sum 4,035 against 12,746 of the short sonar answer"
+ },
+ {
+  "id": "OMEGA-12",
+  "organ": "Engine Room",
+  "requirement": "Lossless steps, measured by one rule, lossy ones apart",
+  "state": "already_proven",
+  "evidence": [
+   "node/engine.mjs:57",
+   "proof:engine"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-12",
+  "organ": "Engine Room",
+  "requirement": "A step is skipped when it brings too little (TOON under 20 %, no saving no count)",
+  "state": "already_proven",
+  "evidence": [
+   "node/toon.mjs:23",
+   "node/press.mjs:224",
+   "proof:leanmcp"
+  ],
+  "gap": "the cost of the sea itself (CPU, waiting) is not in that decision",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-12",
+  "organ": "Engine Room",
+  "requirement": "value_receipt for each task, the sea's own cost included",
+  "state": "already_proven",
+  "evidence": [
+   "node/taskbook.mjs",
+   "GET /value/<number>",
+   "proof:taskvalue"
+  ],
+  "gap": "informational: nobody compares the quality there, so it is never eligible for a fee; measured only with the price the caller names; tokens are bytes by measured ratios, no usage events of a model; 50 to 90 % on real workflows not measured",
+  "measured": "96.9 % fewer tokens on one made-up task of two pages, against pages as Markdown (proof fixture, not a workload)"
+ },
+ {
+  "id": "OMEGA-12",
+  "organ": "Engine Room",
+  "requirement": "A saving never counted twice along one task",
+  "state": "already_proven",
+  "evidence": [
+   "node/taskbook.mjs",
+   "node/areas.mjs firstToday",
+   "proof:taskvalue"
+  ],
+  "gap": "only for calls that carry a task number; the public ledger without one counts as before (once a day per network, subject and lever)",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-13",
+  "organ": "Lean MCP",
+  "requirement": "Few tools instead of all, schemas on demand",
+  "state": "already_proven",
+  "evidence": [
+   "node/leanmcp.mjs",
+   "proof:leanmcp"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-13",
+  "organ": "Lean MCP",
+  "requirement": "Call right even when the name, the field or the shape is off",
+  "state": "already_proven",
+  "evidence": [
+   "node/guess.mjs toolCall, argsFor",
+   "proof:guess"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-13",
+  "organ": "Lean MCP",
+  "requirement": "A tool list says how long it may be kept",
+  "state": "already_proven",
+  "evidence": [
+   "node/mcpera.mjs ttlMs, cacheScope",
+   "proof:entrances"
+  ],
+  "gap": "for clients of 2026-07-28 only",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-13",
+  "organ": "Lean MCP",
+  "requirement": "Recall@K of the tool search measured, 98 % or more",
+  "state": "present_unproven",
+  "evidence": [
+   "node/leanmcp.mjs findTools",
+   "node/toolwords.mjs",
+   "tools/fixtures/toolneeds.mjs",
+   "tools/toolneeds-bench.mjs",
+   "proof:toolneeds"
+  ],
+  "gap": "98 % is not proven: one author wrote tasks and vocabulary. On 45 older phrases of another author it is 69 %; needs written by strangers are missing",
+  "measured": "Recall@5 holdout 169 of 169 (Wilson 97.8 to 100 %), before 92 of 169; older phrases 31 of 45 (54 to 80 %), before 24 of 45; found or named at a weak match 44 of 45; artifacts/omega/triebwerk-toolneeds"
+ },
+ {
+  "id": "OMEGA-13",
+  "organ": "Lean MCP",
+  "requirement": "What a tool changes is seen before it is called; a weak match falls back",
+  "state": "already_proven",
+  "evidence": [
+   "node/leanmcp.mjs writesOf, SEARCH.sure",
+   "proof:toolneeds"
+  ],
+  "gap": "prices are not in the answer of find_tools",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-14",
+  "organ": "Delta Reading",
+  "requirement": "ETag, If-None-Match and 304",
+  "state": "already_proven",
+  "evidence": [
+   "node/press.mjs:205",
+   "proof:toll"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-14",
+  "organ": "Delta Reading",
+  "requirement": "Whole page when the base is unknown",
+  "state": "already_proven",
+  "evidence": [
+   "node/delta.mjs deltaOf",
+   "node/press.mjs",
+   "proof:delta"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-14",
+  "organ": "Delta Reading",
+  "requirement": "Exact reconstruction from base and difference (deletion, reordering, table)",
+  "state": "already_proven",
+  "evidence": [
+   "node/delta.mjs",
+   "site/delta.mjs",
+   "proof:delta"
+  ],
+  "gap": "at /r/ only, not over MCP read_page; no Merkle tree for very large pages",
+  "measured": "209 of 209 real pairs of versions to the byte, and 1,000 random changes"
+ },
+ {
+  "id": "OMEGA-14",
+  "organ": "Delta Reading",
+  "requirement": "Versions survive a restart",
+  "state": "already_proven",
+  "evidence": [
+   "node/versiondisk.mjs",
+   "serve.mjs",
+   "proof:delta"
+  ],
+  "gap": "needs MARE_STATE; 7 days, 64 MB, sealed; the restart was played with new objects in one process, not with the server",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-14",
+  "organ": "Delta Reading",
+  "requirement": "95 to 99.9 % fewer bytes on mostly unchanged pages",
+  "state": "already_proven",
+  "evidence": [
+   "tools/delta-bench.mjs",
+   "artifacts/omega/triebwerk-delta/report.json"
+  ],
+  "gap": "versions one after the other of documents and Wikipedia wikitext, not web pages through the reader; the worst tenth of the pairs saves 89 % or less",
+  "measured": "98.8 % fewer bytes on 206 pairs with at least 80 % of the lines the same (median 98.5 %)"
+ },
+ {
+  "id": "OMEGA-15",
+  "organ": "Capsules",
+  "requirement": "G-16: the thread of a session kept without being asked for",
+  "state": "already_proven",
+  "evidence": [
+   "node/thread.mjs",
+   "proof:thread"
+  ],
+  "gap": "needs a key or an Mcp-Session-Id; clients of MCP 2026-07-28 send no session id, so without a key they get none. Kept for 24 h, off by word, header, DNT, Sec-GPC",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-15",
+  "organ": "Capsules",
+  "requirement": "Sealed, expiry, one-time reading, delete by the holder",
+  "state": "already_proven",
+  "evidence": [
+   "node/capsule.mjs",
+   "proof:capsule"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-15",
+  "organ": "Capsules",
+  "requirement": "Withdraw one receiver without ending the capsule",
+  "state": "already_proven",
+  "evidence": [
+   "node/capsulework.mjs",
+   "proof:capsulework"
+  ],
+  "gap": "what was read has been read; a fork a receiver made stays",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-15",
+  "organ": "Capsules",
+  "requirement": "Fork and merge, version conflict",
+  "state": "already_proven",
+  "evidence": [
+   "node/capsulework.mjs merge3",
+   "proof:capsulework"
+  ],
+  "gap": "over HTTP only; writes are kept apart inside one process, two nodes on one store would not be",
+  "measured": "12 at the same moment: one wins, 11 get 409; 1,000 random pairs, no line lost where the merge says it fits"
+ },
+ {
+  "id": "OMEGA-15",
+  "organ": "Capsules",
+  "requirement": "95 % successful continuation, 80 to 95 % less restart context",
+  "state": "missing",
+  "evidence": [],
+  "gap": "no run with a model",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-16",
+  "organ": "Stay, Wake, Pull",
+  "requirement": "Tasks live here, looked at without a model, again after a restart",
+  "state": "already_proven",
+  "evidence": [
+   "node/stay.mjs",
+   "proof:stay"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-16",
+  "organ": "Stay, Wake, Pull",
+  "requirement": "No find lost, none twice after its confirmation, a lost answer comes again",
+  "state": "already_proven",
+  "evidence": [
+   "node/wake.mjs",
+   "proof:wake (a thousand random steps)"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-16",
+  "organ": "Stay, Wake, Pull",
+  "requirement": "Callback: proven owner, signature, public hosts only, silent after five failures",
+  "state": "already_proven",
+  "evidence": [
+   "node/wake.mjs:20",
+   "proof:wake"
+  ],
+  "gap": "",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-16",
+  "organ": "Stay, Wake, Pull",
+  "requirement": "Happens without an extra step",
+  "state": "missing",
+  "evidence": [],
+  "gap": "left to the coordinator (the answer handed in later); node/later.mjs already exists since 3.248 and holds the line about /stay",
+  "measured": null
+ },
+ {
+  "id": "OMEGA-16",
+  "organ": "Stay, Wake, Pull",
+  "requirement": "99.9 % delivery in the window, p95 event to wake",
+  "state": "missing",
+  "evidence": [],
+  "gap": "not measured; /stay had no task of a stranger",
+  "measured": null
+ }
+]

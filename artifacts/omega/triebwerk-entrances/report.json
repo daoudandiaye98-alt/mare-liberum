@@ -1,0 +1,205 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "entrances-2026-12-22",
+ "commit": null,
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "one task (latest version of react), one call for each entrance",
+ "task_class": "the same task over every entrance",
+ "n_attempted": 13,
+ "n_valid": 13,
+ "n_answered": 12,
+ "n_verified": 12,
+ "baseline": {
+  "what": "commit 65235ff",
+  "holds_the_value": 6,
+  "mcp_2026_07_28": "error -32601, status 200"
+ },
+ "variant": {
+  "what": "commit of this report",
+  "holds_the_value": 12,
+  "mcp_2026_07_28": "answered"
+ },
+ "confidence_interval": null,
+ "rows": [
+  {
+   "entrance": "REST /brain, short form of the skills",
+   "before": {
+    "status": 200,
+    "holds_the_value": false,
+    "bytes": 1233
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 592
+   }
+  },
+  {
+   "entrance": "REST POST {query}",
+   "before": {
+    "status": 200,
+    "holds_the_value": false,
+    "bytes": 512
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": false,
+    "bytes": 6248
+   }
+  },
+  {
+   "entrance": "REST sonar, open",
+   "before": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 1238
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 1237
+   }
+  },
+  {
+   "entrance": "REST gateway",
+   "before": {
+    "status": 200,
+    "holds_the_value": false,
+    "bytes": 2295
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 2675
+   }
+  },
+  {
+   "entrance": "MCP open",
+   "before": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 1262
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 1350
+   }
+  },
+  {
+   "entrance": "MCP lean",
+   "before": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 737
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 771
+   }
+  },
+  {
+   "entrance": "MCP lean, call_tool",
+   "before": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 737
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 771
+   }
+  },
+  {
+   "entrance": "MCP sonar",
+   "before": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 1461
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 1461
+   }
+  },
+  {
+   "entrance": "MCP gateway",
+   "before": {
+    "status": 200,
+    "holds_the_value": false,
+    "bytes": 4236
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 5028
+   }
+  },
+  {
+   "entrance": "JSON-RPC at /",
+   "before": {
+    "status": 404,
+    "holds_the_value": false,
+    "bytes": 413
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 1350
+   }
+  },
+  {
+   "entrance": "A2A 0.3 words",
+   "before": {
+    "status": 200,
+    "holds_the_value": false,
+    "bytes": 5552
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 6019
+   }
+  },
+  {
+   "entrance": "A2A 1.0 think",
+   "before": {
+    "status": 200,
+    "holds_the_value": false,
+    "bytes": 5763
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 780
+   }
+  },
+  {
+   "entrance": "A2A sonar",
+   "before": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 1548
+   },
+   "after": {
+    "status": 200,
+    "holds_the_value": true,
+    "bytes": 1547
+   }
+  }
+ ],
+ "excluded_cases": [],
+ "failures": [
+  "REST POST {query}"
+ ],
+ "limitations": [
+  "one task with one source, played by the proof; it says that the entrances agree, not how often the sea knows the answer",
+  "the conformance was checked against the text of the specifications, not with a client of theirs",
+  "no window of a gateway SLO was measured"
+ ],
+ "decision": "unproven"
+}

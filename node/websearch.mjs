@@ -10,6 +10,7 @@
 // no big search engine stands behind it. An engine that is late or rests is named in "unresponsive_engines".
 // What is kept: nothing about who asked. A question is cut of mail addresses, keys and numbers of a person (node/sonar.mjs cleanGoal) before
 // it leaves this node, travels without the asker's address, and its results stay in memory for some minutes under a checksum.
+import { withStop, orStop, stopped } from './stopping.mjs';
 import { createHash } from 'node:crypto';
 import { cleanGoal } from './sonar.mjs';
 import { createDaybook } from './daybook.mjs';
@@ -89,14 +90,14 @@ export function createWebSearch(h = {}) {
   const times = [], book = createDaybook({ kv: h.kv, key: 'web', blank: { asked: 0, from_cache: 0, empty: 0, by_door: {} }, now: () => now() });
   const state = (id) => { const d = new Date(now()).toISOString().slice(0, 10); let s = st.get(id); if (!s) st.set(id, s = { last: 0, rest: 0, day: d, n: 0, ok: 0, bad: 0, ms: [] }); if (s.day !== d) Object.assign(s, { day: d, n: 0, ok: 0, bad: 0 }); return s; };
   async function ask(e, q) {
-    const s = state(e.id), t = now(); if (t < s.rest) return { engine: e.id, why: 'rests' }; if (s.n >= e.day) return { engine: e.id, why: 'its limit for today is reached' };
-    const wait = s.last + e.gap - t; if (wait > 700) return { engine: e.id, why: 'asked a moment ago' }; s.last = Math.max(t, s.last + e.gap); s.n++; if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    if (stopped()) return { engine: e.id, why: 'stopped' }; const s = state(e.id), t = now(); if (t < s.rest) return { engine: e.id, why: 'rests' }; if (s.n >= e.day) return { engine: e.id, why: 'its limit for today is reached' };
+    const wait = s.last + e.gap - t; if (wait > 700) return { engine: e.id, why: 'asked a moment ago' }; s.last = Math.max(t, s.last + e.gap); s.n++; if (wait > 0) await new Promise((r) => setTimeout(r, wait)); if (stopped()) { s.n--; return { engine: e.id, why: 'stopped' }; }
     const urls = [].concat(e.url(q)), from = now(); let why = 'failed';
     for (const u of e.good !== undefined && urls[e.good] ? [urls[e.good]] : urls) { try {
-      const r = await F(u, { redirect: 'follow', signal: AbortSignal.timeout(WEB.lateMs), headers: { accept: e.text ? 'application/atom+xml, text/xml, */*' : 'application/json', 'user-agent': h.ua || 'MareLiberum-Search/1.0 (+https://mareliberum.dev/sonar/plug)', ...(e.key ? e.headers(env[e.key]) : {}) } });
+      const r = await F(u, { redirect: 'follow', signal: withStop(AbortSignal.timeout(WEB.lateMs)), headers: { accept: e.text ? 'application/atom+xml, text/xml, */*' : 'application/json', 'user-agent': h.ua || 'MareLiberum-Search/1.0 (+https://mareliberum.dev/sonar/plug)', ...(e.key ? e.headers(env[e.key]) : {}) } });
       if (r.status === 429 || r.status === 503) { s.rest = now() + Math.min(3600e3, Math.max(60e3, (Number(r.headers?.get?.('retry-after')) || 120) * 1000)); why = 'asks for a pause'; break; } if (!r.ok) { why = `status ${r.status}`; continue; }
       const body = await r.text(); if (body.length > WEB.body) { why = 'too long'; continue; } const j = e.text ? body : JSON.parse(body), rest = e.rest?.(j); if (rest) s.rest = now() + rest; const rows = e.parse(j, q).filter((x) => x?.url && x.title); if (urls.length > 1) e.good = urls.indexOf(u); s.ok++; s.ms.push(now() - from); if (s.ms.length > 50) s.ms.shift(); return { engine: e.id, weight: e.weight, rows };
-    } catch (x) { why = /timeout|abort/i.test(`${x?.name} ${x?.message}`) ? 'timeout' : 'failed'; } }
+    } catch (x) { if (stopped()) return { engine: e.id, why: 'stopped' }; why = /timeout|abort/i.test(`${x?.name} ${x?.message}`) ? 'timeout' : 'failed'; } }
     s.bad++; if (s.bad > 8 && s.ok * 4 < s.bad) s.rest = now() + 600e3; return { engine: e.id, why };
   }
   const usable = (e) => !e.key || !!env[e.key];
@@ -125,8 +126,11 @@ export function createWebSearch(h = {}) {
         const wait = (p, ms) => { let t; return Promise.race([p, new Promise((r) => { t = setTimeout(r, ms); t.unref?.(); })]).finally(() => clearTimeout(t)); }, all = Promise.all(jobs), most = Math.min(3000, Math.max(200, Number(a.ms) || WEB.slowMs)), first = Math.min(most, WEB.ms), enough = () => entry.lists.filter((l) => l.rows.length).length > 1 && (entry.merged = mergeResults(entry.lists, entry.words, { limit: 100 })).length >= WEB.good;
         // with the value there the engines get WEB.moreMs, and what is late stays for the next one
         const soon = found ? found.then(() => (one ? new Promise((r) => { setTimeout(r, WEB.moreMs).unref?.(); }) : all)) : all; await wait(Promise.race([all, soon]), first); if (!one && most > first && (entry.done || 0) < calls.length && !enough()) await wait(all, most - first);
+        // (since 3.250) a caller that went away: no second round for nobody, and half an answer is kept for nobody else (node/stopping.mjs)
+        orStop();
         // nothing at all: once more with the words that carry the question, without years and small words
         if (!one && !mergeResults(entry.lists, words, { limit: 1 }).length && words.length > 1) { const core = [...words].filter((w) => !/^\d+$/.test(w)).sort((x, y) => y.length - x.length).slice(0, words.length > 4 ? 2 : 1); if (core.length) { entry.words = core; const q2 = { ...q, q: core.join(' '), words: core.join(' ') }; await wait(Promise.all(ask1.filter((e) => e.always).map((e) => ask(e, q2).then((r) => { if (r.rows) { entry.lists.push(r); entry.merged = null; } }))), WEB.ms); } }
+        orStop();
         // what comes late stays for the next one who asks the same
         Promise.all(jobs).then(() => { if (!entry.lists.some((x) => x.rows.length)) return kept.delete(key); entry.merged = mergeResults(entry.lists, entry.words, { limit: WEB.keep }); entry.lists = entry.lists.map((l) => ({ engine: l.engine, rows: { length: l.rows.length } })); }).catch(() => {});
         kept.set(key, c); while (kept.size > WEB.cacheMax) kept.delete(kept.keys().next().value);

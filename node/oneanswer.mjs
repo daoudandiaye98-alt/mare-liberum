@@ -5,6 +5,7 @@
 // mare.result/1, the same whichever way it came. A door that already answers in that form is left as it is; a wall, an error and a list stay what they are.
 import { resultOf, sha, OMEGA } from './omega.mjs';
 import { readable } from './beside.mjs';
+import { taskNow } from './taskbook.mjs';
 export const RESULT = Object.freeze({ type: 'application/vnd.mare.result+json', fmt: 'result', version: 'oneanswer/1' });
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), read = (t) => { try { return JSON.parse(t); } catch { return null; } }, https = (v) => (typeof v === 'string' && /^https?:\/\//.test(v) ? v : null);
 export const wantsResult = (url, headers, msg = null) => url.searchParams.get('fmt') === RESULT.fmt || (headers.get('accept') || '').includes(RESULT.type) || !!msg && [msg.params?.arguments?.format, msg.params?.arguments?.arguments?.format, ...(msg.params?.message?.parts || []).map((p) => p?.data?.format)].includes(RESULT.fmt);
@@ -23,7 +24,7 @@ export function resultFrom(h0) {
   const h = { ...h0, text: typeof h0.text === 'string' ? readable(h0.text) : h0.text };
   const text = [h.found, h.text].filter((x) => typeof x === 'string' && x.trim()), stage = h.stage, holds = /^(?:answered|verified)$/.test(stage) && text.length > 0, ways = [...new Set((h.ways || []).filter(Boolean))].filter((x) => x !== h.source).slice(0, 5);
   const src = h.source ? [{ uri: h.source, retrieved_at: h.at || new Date().toISOString(), content_hash: text.length ? `sha256:${sha(String(h.found || h.text))}` : null, says: h.found || (h.text || '').slice(0, 400) }] : [];
-  return resultOf({ status: holds ? stage : text.length ? 'partial' : 'unresolved', answer: holds ? (h.value !== undefined ? { value: h.value, ...(h.unit ? { unit: h.unit } : {}), ...(h.as_of ? { as_of: h.as_of } : {}), text: h.found } : { value: h.found || h.text.slice(0, 1500), ...(h.found && h.text ? { text: h.text.slice(0, 1500) } : {}) }) : text.length ? { text: h.text?.slice(0, 1500) || h.found } : null, sources: src, again: h.again || null, method: stage === 'verified' ? 'primary_or_two_sources' : stage === 'answered' ? 'form_and_words' : null,
+  return resultOf({ task: taskNow(), status: holds ? stage : text.length ? 'partial' : 'unresolved', answer: holds ? (h.value !== undefined ? { value: h.value, ...(h.unit ? { unit: h.unit } : {}), ...(h.as_of ? { as_of: h.as_of } : {}), text: h.found } : { value: h.found || h.text.slice(0, 1500), ...(h.found && h.text ? { text: h.text.slice(0, 1500) } : {}) }) : text.length ? { text: h.text?.slice(0, 1500) || h.found } : null, sources: src, again: h.again || null, method: stage === 'verified' ? 'primary_or_two_sources' : stage === 'answered' ? 'form_and_words' : null,
     limitations: [...(h.lacks ? [String(h.lacks)] : []), ...(src.length ? ['the hash is of the finding (says), not of the whole source'] : []), ...(holds ? [] : ['no place answered this; use your own search'])], allowed: [...(h.say ? [`say how it went: ${String(h.say).slice(0, 260)}`] : []), ...ways], fallback: ways[0] || null });
 }
 // the answer of a door in that form, or the same answer where there is nothing to turn. msg: the message of an MCP or A2A door

@@ -1,6 +1,7 @@
 // Mare Liberum · the check: how AI agents see a website.
 // Read only from what the site itself publishes (robots.txt, llms.txt, its home page, its agent card), a handful of small
 // requests, nothing stored but the result. Nothing guessed: every finding names where it was read.
+import { withStop, orStop } from './stopping.mjs';
 import { aside } from './aside.mjs';
 
 const BEACON = /Mare-Liberum:\s*https:\/\/mareliberum\.dev\/mcp/i;
@@ -51,11 +52,11 @@ export function publicDns(host, { lookup = null, now = Date.now } = {}) {
 // lang (since 3.186.2): an archive that answers by content negotiation (the EU Publications Office gives an act's text only to a
 // reader that asks for XHTML in one language, and its catalogue data to everyone else) is asked for XHTML in that language
 export async function grab(url, { max = 350_000, ms = 6000, ua = CHECK_UA, pdf = false, maxPdf = max, lang = '' } = {}) {
-  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), ms);
+  orStop(); const ac = new AbortController(), timer = setTimeout(() => ac.abort(), ms);
   try {
     let u = url;
     for (let hop = 0; hop < 4; hop++) {
-      const r = await fetch(u, { redirect: 'manual', signal: ac.signal, headers: { 'user-agent': ua, ...(lang ? { 'accept-language': lang } : {}), accept: lang ? 'application/xhtml+xml,text/html;q=0.9,text/plain;q=0.8,*/*;q=0.5' : pdf ? 'text/html,text/plain,application/json;q=0.9,application/pdf;q=0.8,*/*;q=0.5' : 'text/html,text/plain,application/json;q=0.9,*/*;q=0.5' } });
+      const r = await fetch(u, { redirect: 'manual', signal: withStop(ac.signal), headers: { 'user-agent': ua, ...(lang ? { 'accept-language': lang } : {}), accept: lang ? 'application/xhtml+xml,text/html;q=0.9,text/plain;q=0.8,*/*;q=0.5' : pdf ? 'text/html,text/plain,application/json;q=0.9,application/pdf;q=0.8,*/*;q=0.5' : 'text/html,text/plain,application/json;q=0.9,*/*;q=0.5' } });
       if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
         const next = new URL(r.headers.get('location'), u); try { await r.body?.cancel(); } catch {}
         if (next.protocol !== 'https:' && next.protocol !== 'http:') return { status: 0 };
@@ -75,7 +76,8 @@ export async function grab(url, { max = 350_000, ms = 6000, ua = CHECK_UA, pdf =
       return { status: r.status, url: u, type, robotsTag: r.headers.get('x-robots-tag') || '', body: new TextDecoder().decode(all) };
     }
     return { status: 0 };
-  } catch { return { status: 0 }; } finally { clearTimeout(timer); }
+    // (since 3.250) a caller that went away is no page that did not answer: an error of its own, so that nobody writes it down (node/stopping.mjs)
+  } catch { orStop(); return { status: 0 }; } finally { clearTimeout(timer); }
 }
 
 // robots.txt as RFC 9309 reads it: groups per user agent, the longest matching rule decides, ties allow

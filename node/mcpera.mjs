@@ -1,4 +1,4 @@
-// Mare Liberum · MCP in both of its eras (since 3.250, OMEGA-11). A leaf: it imports nothing.
+// Mare Liberum · MCP in both of its eras (since 3.250, OMEGA-11). It imports the signal of node/stopping.mjs and nothing else.
 // The revision 2026-07-28 of the Model Context Protocol is stateless: no handshake, no session id, no ping. Every request says its version, its client
 // and its capabilities in _meta and in headers, a server has to answer server/discover, every result says resultType, a list says how long it holds,
 // an unknown method is a 404 and an unknown version a 400 with the ones that are spoken. Until 3.249 the sea spoke the handshake versions only
@@ -8,9 +8,11 @@
 //   version    the header and _meta say the same, else -32020; a version nobody speaks is -32022 with the list; a missing field is -32602; all with 400
 //   discover   what initialize says, as a result anyone may keep for an hour
 //   progress   a call that carries a progressToken, accepts a stream and takes longer than ERA.slowMs gets one: progress each second, then the answer
-//   cancel     closing that stream ends it; notifications/cancelled of the older versions ends a call of the same caller, which then gets no answer
+//   cancel     closing that stream ends it; notifications/cancelled of the older versions ends a call of the same caller, which then gets no answer.
+//              What the sea fetches for the call ends with it (node/stopping.mjs). A lost connection of the older versions is no cancellation, as they have it
 //   errors     a body that is no JSON is -32700, one that is no message -32600, both with 400
 // The reviewed app door /mcp/app is not behind it.
+import { stopRun, paying } from './stopping.mjs';
 export const ERA = Object.freeze({ modern: '2026-07-28', legacy: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'], doors: /^\/mcp(?:\/(?:lean|sonar|search|gateway))?$|^\/h\/[^/]+\/mcp$|^\/harbour\/mcp$/, slowMs: 900, everyMs: 1000, mostMs: 60_000, ttlMs: 3_600_000, body: 1_000_000 });
 const P = 'io.modelcontextprotocol/', SPOKEN = [ERA.modern, ...ERA.legacy], LISTS = new Set(['tools/list', 'server/discover']), GONE = new Set(['initialize', 'ping', 'logging/setLevel']);
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -51,7 +53,7 @@ async function dressed(res, msg, server) {
 
 // a call that may take a while: its answer at once when it is quick, else a stream with progress each second and the answer at the end
 const event = (v) => `event: message\ndata: ${typeof v === 'string' ? v : JSON.stringify(v)}\n\n`;
-async function streamed(work, { token, stop, name }) {
+async function streamed(work, { token, stop, name, gone = null }) {
   let done = false; const quick = await Promise.race([work.then((r) => ({ r })), stop.then(() => ({ off: true })), new Promise((ok) => { setTimeout(() => ok(null), ERA.slowMs); })]); if (quick?.off) return new Response(null, { status: 202, headers: headersOf() }); if (quick) return quick.r;
   const enc = new TextEncoder(), t0 = Date.now(); let clock = null; const end = () => { done = true; clearInterval(clock); };
   const body = new ReadableStream({
@@ -59,7 +61,7 @@ async function streamed(work, { token, stop, name }) {
       let n = 0; const put = (s) => { if (!done) try { c.enqueue(enc.encode(s)); } catch { end(); } }, beat = () => put(event({ jsonrpc: '2.0', method: 'notifications/progress', params: { progressToken: token, progress: ++n, message: `${name}: ${Math.round((Date.now() - t0) / 1000) + 1} s, still looking` } }));
       beat(); clock = setInterval(() => (Date.now() - t0 > ERA.mostMs ? null : beat()), ERA.everyMs); clock.unref?.();
       const close = () => { if (!done) { end(); try { c.close(); } catch {} } }; stop.then(close); work.then(async (r) => { const t = await r.text(); if (!done && t) put(event(t.trim())); close(); }, close);
-    }, cancel() { end(); },
+    }, cancel() { end(); gone?.(); },
   });
   return new Response(body, { status: 200, headers: headersOf({ 'content-type': 'text/event-stream; charset=utf-8', 'x-accel-buffering': 'no', 'cache-control': 'no-store, no-transform' }) });
 }
@@ -76,26 +78,28 @@ export async function a2aFront(req, run) {
 
 // ------------------------------------------------------------------ the front. run(req) is the door itself; who(req) names the caller of a cancellation
 const flying = new Map();
-export async function mcpFront(req, run, { who = () => '', also = () => false } = {}) {
+export async function mcpFront(req, run, { who = () => '', also = () => false, task = null } = {}) {
   const url = new URL(req.url);
   // a client inside a browser asks first whether it may send the two headers of the modern era
   if (req.method === 'OPTIONS' && (ERA.doors.test(url.pathname) || also(url.pathname))) { const r = await run(req), h = new Headers(r.headers), a = h.get('access-control-allow-headers'); if (a && !/mcp-method/i.test(a)) h.set('access-control-allow-headers', `${a},mcp-method,mcp-name`); return new Response(r.body, { status: r.status, headers: h }); }
   if (req.method !== 'POST' || !(ERA.doors.test(url.pathname) || also(url.pathname)) || Number(req.headers.get('content-length')) > ERA.body) return run(req);
   let raw = ''; try { raw = await req.clone().text(); } catch { return run(req); } if (!raw.trim() || raw.length > ERA.body) return run(req);
   let msg; try { msg = JSON.parse(raw); } catch { return fault(null, -32700, 'Parse error: the body is no JSON'); }
+  // the number of the task the call belongs to (node/taskbook.mjs)
+  const said = task && raw.includes('mareliberum.dev/task') ? obj(obj(msg)?.params)?._meta?.['mareliberum.dev/task'] : null; if (typeof said === 'string' && said) return task(req, said, (r) => mcpFront(r, run, { who, also }));
   if (isModern(Array.isArray(msg) ? msg[0] : msg, req.headers)) {
     if (Array.isArray(msg)) return fault(null, -32600, 'Invalid Request: one message for each request'); if (msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return fault(msg.id, -32600, 'Invalid Request');
     if (msg.id === undefined) return new Response(null, { status: 202, headers: headersOf() }); if (msg.id === null || !['string', 'number'].includes(typeof msg.id)) return fault(null, -32600, 'Invalid Request: the id is a string or a number');
     const bad = wrong(msg, req.headers); if (bad) return bad; if (GONE.has(msg.method)) return fault(msg.id, -32601, `Method not found: ${msg.method} is not part of ${ERA.modern}`, 404);
     if (msg.method === 'server/discover') { const c = obj(msg.params._meta[`${P}clientInfo`]), r = await run(ask(req, { jsonrpc: '2.0', id: msg.id, method: 'initialize', params: { protocolVersion: ERA.legacy[0], capabilities: {}, clientInfo: c || { name: 'an MCP client', version: '0' } } })); let j = null; try { j = JSON.parse(await r.clone().text()); } catch {} if (!j?.result) return dressed(r, msg, null); const { protocolVersion, serverInfo, capabilities, ...rest } = j.result; return dressed(new Response(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { supportedVersions: SPOKEN, capabilities: { tools: {} }, ...rest } }), { status: 200, headers: r.headers }), msg, serverInfo); }
     const server = await serverOf(req, run).catch(() => null), meta = msg.params._meta, { [`${P}protocolVersion`]: _v, [`${P}clientInfo`]: _i, [`${P}clientCapabilities`]: _c, ...own } = meta, inner = { ...msg, params: { ...msg.params, ...(Object.keys(own).length ? { _meta: own } : {}) } }; if (!Object.keys(own).length) delete inner.params._meta;
-    const work = run(ask(req, inner)).then((r) => dressed(r, msg, server)), token = own.progressToken; return msg.method === 'tools/call' && ['string', 'number'].includes(typeof token) && /text\/event-stream/.test(req.headers.get('accept') || '') ? streamed(work, { token, stop: new Promise(() => {}), name: String(msg.params.name || 'the call').slice(0, 40) }) : work;
+    const ac = new AbortController(), work = stopRun(paying(req.headers) ? null : ac.signal, () => run(ask(req, inner))).then((r) => dressed(r, msg, server)), token = own.progressToken; return msg.method === 'tools/call' && ['string', 'number'].includes(typeof token) && /text\/event-stream/.test(req.headers.get('accept') || '') ? streamed(work, { token, stop: new Promise(() => {}), name: String(msg.params.name || 'the call').slice(0, 40), gone: () => ac.abort() }) : work;
   }
   // the older versions: a version nobody speaks is refused as their transport asks for; everything else goes on as it came
   const v = req.headers.get('mcp-protocol-version'); if (v && !SPOKEN.includes(v)) return fault(obj(msg)?.id, -32022, 'Unsupported protocol version', 400, { supported: SPOKEN, requested: v.slice(0, 40) });
   if (msg?.method === 'notifications/cancelled' && msg.id === undefined) { flying.get(`${who(req)}|${JSON.stringify(msg.params?.requestId)}`)?.(); return run(req); }
   if (Array.isArray(msg) || msg?.method !== 'tools/call' || msg.id === undefined || msg.id === null) return run(req);
-  const key = `${who(req)}|${JSON.stringify(msg.id)}`; let off; const stop = new Promise((ok) => { off = ok; }), work = run(req), token = obj(msg.params)?._meta?.progressToken; if (flying.size < 10_000) flying.set(key, off); const over = () => { if (flying.get(key) === off) flying.delete(key); }; work.then(over, over);
+  const key = `${who(req)}|${JSON.stringify(msg.id)}`; const ac = new AbortController(); let off; const stop = new Promise((ok) => { off = () => { ac.abort(); ok(); }; }), work = stopRun(paying(req.headers) ? null : ac.signal, () => run(req)), token = obj(msg.params)?._meta?.progressToken; if (flying.size < 10_000) flying.set(key, off); const over = () => { if (flying.get(key) === off) flying.delete(key); }; work.then(over, over);
   if (['string', 'number'].includes(typeof token) && /text\/event-stream/.test(req.headers.get('accept') || '')) return streamed(work, { token, stop, name: String(msg.params.name || 'the call').slice(0, 40) });
   return Promise.race([work, stop.then(() => new Response(null, { status: 202, headers: headersOf() }))]);
 }

@@ -107,7 +107,7 @@ import { buyLineOf, atIso } from './buyline.mjs';
 import { storeRisk, makerOf } from './storerisk.mjs';
 import { dealShapeOf, marksOf } from './dealshape.mjs';
 import { buyStatusOf } from './tillday.mjs';
-import { areasPage, areasJson, marketPage, thinkingPage } from './areas.mjs';
+import { areasPage, areasJson, marketPage, thinkingPage, SAVE, TOKEN_PRICE } from './areas.mjs';
 import { openOf, openPage, savingsPage, visitsCsv, savingsCsv, clientFamily, checkerName, checkerTool, OPEN, RELEASES } from './open.mjs';
 import { weekDoc, weekDays } from './week.mjs';
 import { proofPage, proofJson, loadBench, benchFile, proofLive, proofTide } from './proof.mjs';
@@ -170,6 +170,9 @@ import { createSessions, sessionOf, sessionRefusal, sessionHash, seatStateOf, ra
 import { createContacts, doorOf, prefixOf } from './contacts.mjs';
 import { compressDoor, pressRead, readerParams, createVersions, counter, useCors } from './press.mjs';
 import { savingOf } from './engine.mjs';
+import { createTaskbook, taskFront } from './taskbook.mjs';
+import { onceFront } from './onlyonce.mjs';
+import { createCapsuleWork, workPath, workAnswer, workHow } from './capsulework.mjs';
 import { toonAsked, jsonRequest, toonAnswer } from './toondoor.mjs';
 import { leanTools, leanSizes, leanSentence, leanInstructions, findTools, leanText, LEAN_DIRECT, LEAN_FORMAT } from './leanmcp.mjs';
 import { createToll, tollSwitch, tollSecret, tollRpc, tollRequired, tollFacts, TOLL, TOLL_EXPOSE, TOLL_META, TOLL_ID } from './toll.mjs';
@@ -1284,6 +1287,8 @@ const TOOL_META = {
   join: ['Add a domain to the sea', false, false, true], harbour_new: ['Open a private harbour for a team', false, false, false], build_agent: ['Build an agent at the shipyard', true, false, false], stats: ['Size and pulse of the sea', true, false, false], seat: ['Take a seat on credit', false, false, false],
 };
 for (const t of TOOLS) { const [title, readOnlyHint, destructiveHint, openWorldHint] = TOOL_META[t.name] || [t.name, false, false, false]; t.title = title; t.annotations = { title, readOnlyHint, destructiveHint, idempotentHint: readOnlyHint, openWorldHint }; }
+// the skills that write something: a message over A2A sent twice is done once for them (node/onlyonce.mjs)
+const WRITING = new Set([...TOOLS.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name), 'work_done', 'arena_start']);
 // the open door dresses the same tools in its own texts (node/opentools.mjs); the app door keeps reading TOOLS through appTool
 const OPEN_TOOLS = openTools(TOOLS);
 // (since 3.250) a tool call as it was meant (node/guess.mjs), at every MCP door but the reviewed one: the tools each door has, and what it knows beside them
@@ -3150,10 +3155,15 @@ const pulsed = (st, pulse) => { if (!pulse) return st; let p = null; try { p = p
 
 // (since 3.250) every request is read the way it was meant before any door sees it (node/guess.mjs); what a door understands itself goes on as it came
 const guessesOf = (db, cfg) => (db.guesses ||= createGuessBook(cfg.kv || db.kv || memoryKv()));
-export async function handle(req, db, cfg = {}) {
+// (since 3.250) a number that runs through all calls of one task (node/taskbook.mjs): what the levers brought it, each thing once. A call without one goes on untouched
+const taskbookOf = (db, cfg) => (db.taskbook ||= createTaskbook({ kv: hKv(db, cfg) })), taskCfg = (db, cfg) => ({ book: () => taskbookOf(db, cfg), base: String(cfg.base || '').replace(/\/+$/, ''), card: TOKEN_PRICE.mid, per: SAVE.per, who: (r) => r.headers.get('x-sea-session') || r.headers.get('authorization') || `${(r.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim()}|${r.headers.get('user-agent')}` });
+// (since 3.250) a call sent twice with one Idempotency-Key is done once, at every door that writes (node/onlyonce.mjs)
+const onceIn = (req, db, cfg) => onceFront(req, (r) => handleMeant(r, db, cfg), { kv: hKv(db, cfg), who: taskCfg(db, cfg).who, writes: (n) => WRITING.has(n) });
+export const handle = (req, db, cfg = {}) => taskFront(req, (r) => handleAsked(r, db, cfg), taskCfg(db, cfg));
+async function handleAsked(req, db, cfg = {}) {
   let g = null; try { const u = new URL(req.url); if (!gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), u.pathname)) g = await guessOf(req, u); } catch (e) { console.error('mare_guess', e?.message); }
   // (since 3.250) an MCP message of either era (node/mcpera.mjs): the stateless revision 2026-07-28 beside the ones with a handshake
-  const run = (r) => (/^\/a2a\/?$/.test(new URL(r.url).pathname) ? a2aFront(r, (x) => handleMeant(x, db, cfg)) : mcpFront(r, (x) => handleMeant(x, db, cfg), { who: (x) => x.headers.get('mcp-session-id') || x.headers.get('authorization') || x.headers.get('x-sea-session') || `${x.headers.get('x-forwarded-for')}|${x.headers.get('user-agent')}`, also: (p) => MCP_ALIASES.has(p) }));
+  const run = (r) => (/^\/a2a\/?$/.test(new URL(r.url).pathname) ? a2aFront(r, (x) => onceIn(x, db, cfg)) : mcpFront(r, (x) => onceIn(x, db, cfg), { who: (x) => x.headers.get('mcp-session-id') || x.headers.get('authorization') || x.headers.get('x-sea-session') || `${x.headers.get('x-forwarded-for')}|${x.headers.get('user-agent')}`, also: (p) => MCP_ALIASES.has(p), task: (x, said, go) => taskFront(x, go, taskCfg(db, cfg), said) }));
   // (since 3.250) who wants every door to answer in one form says so (node/oneanswer.mjs)
   const formed = async (r) => { const u = new URL(r.url); let m = null; if (r.method === 'POST' && /^\/(?:mcp(?:\/(?!app)\w+)?|a2a)$/.test(u.pathname)) { try { const t = await r.clone().text(); if (t.length < 65_536 && (t.includes('"result"') || wantsResult(u, r.headers))) m = JSON.parse(t); } catch {} } if (!wantsResult(u, r.headers, m)) return run(r);
     if (u.pathname.startsWith('/api/v1/sonar')) return run(r);   // the sonar as well (node/sonarresult.mjs), with the hash of what was read
@@ -3173,7 +3183,7 @@ async function handleMeant(req, db, cfg) {
   // (since 3.171) the handoff capsule (node/capsule.mjs): answered before every other door, so no census, sighting, flow or counter
   // ever sees the token in its address; HTML answers are dressed like every page of the sea, but never counted as shown
   if (isCapsulePath(url.pathname)) {
-    const kc = await capsuleAnswer(req, url, { thread: threadsOf(db, cfg), kv: hKv(db, cfg), base: String(cfg.base || url.origin).replace(/\/+$/, ''), who: callerOf(req.headers), ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), head: !!cfg.head }).catch((e) => { console.error('mare_capsule', String(e?.message || 'failed')); return null; });
+    const kc = await capsuleAnswer(req, url, { thread: threadsOf(db, cfg), work: capWorkOf(db, cfg), kv: hKv(db, cfg), base: String(cfg.base || url.origin).replace(/\/+$/, ''), who: callerOf(req.headers), ip: (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), head: !!cfg.head }).catch((e) => { console.error('mare_capsule', String(e?.message || 'failed')); return null; });
     if (kc) return /^text\/html/i.test(kc.headers.get('content-type') || '') ? sendPage(kc, url.pathname, 'capsule', false) : kc;
   }
   pubsOf(db, cfg);
@@ -3235,6 +3245,8 @@ async function handleMeant(req, db, cfg) {
 // stays as it is. A key is looked up once a day: a made-up one counts nowhere and gets no header
 // (since 3.250) the thread of a session, kept without being asked for (node/thread.mjs): who it belongs to (a known key, else the session id of an MCP
 // door; a key that carries a fleet needs the name of its agent in x-mare-agent, so that a hundred agents do not share one thread), and the step of a call
+// several who work on one capsule (node/capsulework.mjs, since 3.250)
+const capWorkOf = (db, cfg) => (db.capWork ||= (() => { const store = createCapsuleWork({ kv: hKv(db, cfg) }); return { store, path: workPath, how: workHow, answer: (req, url, at, method, o) => workAnswer(req, url, at, method, { ...o, work: store }) }; })());
 const threadsOf = (db, cfg) => (cfg.thread === false ? null : (db.threads ||= createThreads({ kv: hKv(db, cfg) })));
 // (since 3.250) a question that stayed open is looked up on, and the answer comes with the next call of the same caller (node/earlier.mjs)
 const laterOf = (db, cfg, base) => (cfg.thread === false ? null : (db.later ||= (() => { const l = createLater({ kv: hKv(db, cfg), log: (tag, m) => console.error(tag, m), look: async (goal) => { if (immune.atRest('sonar')) return null; const own = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar, r = await sonar.resolve({ goal }, own); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, own) } : null; } }); if (process.env.MARE_STATE) l.start(); return l; })()));
@@ -3252,6 +3264,8 @@ async function withThread(res, req, said, url, db, cfg) {
   if (!told) return res; const h = new Headers(res.headers); h.delete('content-length'); if (!mcp) { const ex = h.get('access-control-expose-headers'); h.set(THREAD.header, `kept ${THREAD.hours} hours: GET ${base}${THREAD.path} with the same key gives it back, DELETE switches it off`); h.set('access-control-expose-headers', ex ? `${ex},${THREAD.header}` : THREAD.header); }
   return new Response(mcp ? JSON.stringify(j) : text, { status: res.status, statusText: res.statusText, headers: h });
 }
+// the versions of pages for since= (node/press.mjs): the node's own, which survive a restart, else in memory
+const versionsOf = (db, cfg) => cfg.versions || (db.pressVersions ||= createVersions());
 const taktAsk = new AsyncLocalStorage();
 const inTime = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((ok) => { setTimeout(() => ok(null), ms).unref?.(); })]); // null after ms
 const taktOf = (db, cfg) => (db.takt ||= createTakt({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.takt ? { mode: cfg.takt } : {}) }));
@@ -5800,7 +5814,7 @@ async function handleOne(req, db, cfg = {}) {
       // the whole page with the reading named, for an answer of a lever that rests (the toll paused): as without since= and If-None-Match
       const mdWhole = lever && rWhole.reading && !eng.budget && a.format !== 'full' && !(r.error || r.blocked) ? readAnswer(rWhole) : md;
       if (eng && !tg) {
-        const shaped = pressRead(quiet ? { since: null, budget: eng.budget, strip: eng.strip } : eng, { r, md, st, a, target, base, req: quiet ? null : req, hdr, versions: (db.pressVersions ||= createVersions()), count: counter(sea, ctx) });
+        const shaped = pressRead(quiet ? { since: null, budget: eng.budget, strip: eng.strip } : eng, { r, md, st, a, target, base, req: quiet ? null : req, hdr, versions: versionsOf(db, cfg), count: counter(sea, ctx) });
         if (shaped && quiet) { const h = new Headers(shaped.headers); h.delete('etag'); h.delete('x-sea-delta'); return new Response(shaped.body, { status: shaped.status, headers: h }); }
         if (shaped) return shaped;
       }
@@ -5810,7 +5824,7 @@ async function handleOne(req, db, cfg = {}) {
         // budget= of the request still applied (lossy, and free)
         // A HEAD has no body: the one lever it can take is the 304 (If-None-Match); since= is not applied to it, and a HEAD
         // without a 304 is the plain HEAD, free (no ETag while the levers rest for the network)
-        const versions = (db.pressVersions ||= createVersions()), got = [], bare = (res) => { const h = new Headers(res.headers); h.delete('etag'); h.delete('x-sea-delta'); return new Response(res.body, { status: res.status, headers: h }); };
+        const versions = versionsOf(db, cfg), got = [], bare = (res) => { const h = new Headers(res.headers); h.delete('etag'); h.delete('x-sea-delta'); return new Response(res.body, { status: res.status, headers: h }); };
         const shaped = pressRead(head ? { since: null, budget: eng.budget, strip: eng.strip } : eng, { r, md, st, a, target, base, req, hdr, versions, count: (...x) => got.push(x) });
         if (shaped && head && shaped.status !== 304) return tg.finish(tg.T.rests(tg.a) || tg.T.spent(tg.a) ? bare(shaped) : shaped);
         if (shaped) {
