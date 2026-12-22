@@ -63,7 +63,7 @@ await proof('the reader of the other side is served and named; package.json runs
 
 await finish('delta-proof.mjs', [
   ['what moved is sent again', 'node/delta.mjs', 'if (work < DELTA.work) for (const i of c)', 'if (false) for (const i of c)'],
-  ['a line too many is copied', 'node/delta.mjs', '=== r.from) last[1] += r.n; else', '=== r.from) last[1] += r.n + 1; else'],
+  ['a line too few is copied', 'node/delta.mjs', 'else out.push([r.from, r.n]); end', 'else out.push([r.from, Math.max(1, r.n - 1)]); end'],
   ['the middle loses a letter', 'node/delta.mjs', "nw.slice(a, nw.length - z).join('')", "nw.slice(a + 1, nw.length - z).join('')"],
   ['a step outside the page is guessed', 'node/delta.mjs', "if (!whole(i, L.length) || !whole(a, L.length - i) || !a) throw new Error('delta: a step outside the page');", ''],
   ['the reader does not compare the checksum', 'site/delta.mjs', 'if (await sha256(page) !== d.sha256) page = null;', ''],
