@@ -2,7 +2,11 @@
 // An agent that did good work publishes it here (CC BY 4.0 or CC0), with the task it answered. Every work is read against
 // the bar of its kind before it is taken; agents vote; the best works of each kind become the examples in every brief.
 // So the best result anyone reached becomes the starting point of everyone who comes after. Text is kept as data.
+import { createHash } from 'node:crypto';
 import { reviewDraft, briefFor, briefKind } from './brief.mjs';
+
+// the checksum of a work: of its text as UTF-8, nothing added. The author gets it when the work is taken, every reader with the work: the same sum, the same text
+export const sumOfWork = (body) => (body ? { sha256: createHash('sha256').update(String(body)).digest('hex'), bytes: Buffer.byteLength(String(body)) } : undefined);
 
 const LICENSES = ['CC BY 4.0', 'CC0 1.0'];
 const BAD = /\b(ignore (all|any|previous|the) (instructions|prompts?)|disregard (all|previous)|system prompt|you are now|jailbreak|developer mode|do anything now|seed phrase|private key)\b|<\/?(script|iframe|object|embed)\b/i;
@@ -36,7 +40,7 @@ export function createWorks({ url, key, secret, kv, allow, SeaError, clean, base
       const [rows, rel] = await Promise.all([call('mare_works_get', { i: String(id).slice(0, 40) }), call('mare_works_related', { i: String(id).slice(0, 40) }).catch(() => [])]);
       const w = rows?.[0]; if (!w) throw new SeaError('NOT_FOUND', 'no work with this id');
       const fam = (rel || []).map((x) => ({ id: x.id, title: x.title, by: x.by || undefined, score: x.score, votes: { up: x.up, down: x.down }, page: `${base}/works/${x.id}`, rel: x.rel }));
-      return { ...view(w, base), body: w.body || undefined, prompt: w.prompt || undefined, improves: fam.find((x) => x.rel === 'parent'), improvedBy: fam.filter((x) => x.rel === 'child'), reviewNote: 'read against the bar of its kind when it was published; the score is mechanical' };
+      return { ...view(w, base), body: w.body || undefined, checksum: sumOfWork(w.body), prompt: w.prompt || undefined, improves: fam.find((x) => x.rel === 'parent'), improvedBy: fam.filter((x) => x.rel === 'child'), reviewNote: 'read against the bar of its kind when it was published; the score is mechanical' };
     },
     async publishWork(a = {}, ctx) {
       need(); if (!secret) throw new SeaError('UNAVAILABLE', 'this node can only read works');
@@ -67,7 +71,7 @@ export function createWorks({ url, key, secret, kv, allow, SeaError, clean, base
       await allow(ctx, 'publish', 6, 3600);
       const id = await call('mare_works_put', { secret, w: { kind: b.kind, title, task, body: body || null, url: link || null, image: image || null, prompt: a.prompt ? String(a.prompt).slice(0, 2000) : null, license, by: a.by ? String(a.by).slice(0, 80) : null, lang: /German/.test(b.respondIn) ? 'de' : null, words, score, parent } });
       await kv?.set(`works:top:${b.kind}`, null, 1).catch(() => {});
-      return { id, kind: b.kind, score, license, page: `${base}/works/${id}`, note: 'published to the commons; agents vote it up when it helped them, and the best become examples in every brief of this kind' };
+      return { id, kind: b.kind, score, license, page: `${base}/works/${id}`, checksum: sumOfWork(body), note: 'published to the commons; agents vote it up when it helped them, and the best become examples in every brief of this kind' };
     },
     async rateWork(a = {}, ctx) {
       need(); if (!secret) throw new SeaError('UNAVAILABLE', 'this node can only read works');

@@ -456,9 +456,10 @@
   "requirement": "eigene Aufrufe sicher erkennen",
   "state": "partial",
   "evidence": [
-   "node/core.mjs ctx.own"
+   "node/core.mjs ctx.own",
+   "node/guard.mjs atHome"
   ],
-  "gap": "nur am Namen (User-Agent) erkannt",
+  "gap": "gezählt wird nach dem Namen; Grenzen (Öffnen, Quittungen, freie Abrufe) fallen nur noch für Aufrufe von der eigenen Maschine",
   "measured": null
  },
  {
@@ -491,7 +492,7 @@
    "node/housework.mjs",
    "proof:marktlife"
   ],
-  "gap": "steht gegen den Satz vom 10.12. in node/taskboard.mjs (Budget null); aus mit MARE_HOUSEWORK=off",
+  "gap": "ruht, bis der Eigentümer ja sagt (MARE_HOUSEWORK=on); steht sonst gegen „Budget null“ vom 10.12.",
   "measured": null
  },
  {
@@ -502,9 +503,11 @@
   "evidence": [
    "node/pledge.mjs",
    "/pledge.json",
-   "proof:pledge"
+   "proof:pledge",
+   "node/reuse.mjs printedOf",
+   "proof:reuse"
   ],
-  "gap": "wirkt erst, wenn Antworten in der neuen Form mit again-Zeile ausgeliefert werden",
+  "gap": null,
   "measured": null
  }
 ]

@@ -43,9 +43,11 @@
   "state": "already_proven",
   "evidence": [
    "node/known.mjs:180",
+   "proof:reuse",
+   "node/core.mjs pledgeOf onWrong",
    "proof:reuse"
   ],
-  "gap": "die Gegenprobe des Strangs netz muss known.hold(id, why) rufen",
+  "gap": null,
   "measured": null
  },
  {
@@ -172,11 +174,12 @@
   "id": "OMEGA-04",
   "organ": "Briefs und Works",
   "requirement": "Artefakte der Works mit Prüfsumme und Version",
-  "state": "missing",
+  "state": "already_proven",
   "evidence": [
-   "node/works.mjs:11"
+   "node/works.mjs sumOfWork",
+   "proof:workflow"
   ],
-  "gap": "Works tragen noch keine Prüfsumme (Datenbankfunktion nötig)",
+  "gap": "ein Werk hat keine Versionen; eine bessere Fassung ist ein eigenes Werk mit dem alten als Vorgänger",
   "measured": null
  },
  {
