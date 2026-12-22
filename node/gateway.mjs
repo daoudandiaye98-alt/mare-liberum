@@ -292,7 +292,7 @@ export function familyOf(ua = '', name = '') {
 // ------------------------------------------------------------------ the gateway of one node
 // deps: base (public address), kv (the sea's store), rate(key, windowS, max) -> {ok}, call(name, args, {ip, own, write}) ->
 // the result of a tool of the sea (node/core.mjs mcpCall), health() -> the node's state, version
-export function createGateway({ base, kv, rate, call, health, version = '0', log = () => {} }) {
+export function createGateway({ look = null, base, kv, rate, call, health, version = '0', log = () => {} }) {
   const B = String(base || '').replace(/\/+$/, '');
   const urls = { mcp: `${B}${GATEWAY.door}`, api: `${B}${GATEWAY.prefix}`, openapi: `${B}${GATEWAY.prefix}/openapi.json`, developers: `${B}/developers`, dashboard: `${B}/gateway` };
 
@@ -423,10 +423,12 @@ export function createGateway({ base, kv, rate, call, health, version = '0', log
   async function context(a, caller) {
     const want = Math.min(a.limit || 8, GATEWAY.context.maxItems), cap = Math.min(a.max_chars || GATEWAY.context.defaultChars, GATEWAY.context.maxChars);
     const inc = new Set(a.include?.length ? a.include : ['pathways', 'course', 'doors', 'index', 'works']), qw = words(a.q);
-    const [t, idx, wk] = await Promise.all([
+    // (since 3.250) what the first place says right now, beside the ways: the same answer as at every other door of the sea
+    const [t, idx, wk, now1] = await Promise.all([
       inc.has('pathways') || inc.has('course') || inc.has('doors') ? sea('think', { q: a.q }, caller).catch((e) => { if (e.code === 'UPSTREAM_TIMEOUT') return null; throw e; }) : null,
       inc.has('index') ? sea('search', { query: a.q, limit: 5, federated: false }, caller).catch(() => null) : null,
       inc.has('works') ? sea('works', { q: a.q, limit: 3 }, caller).catch(() => null) : null,
+      look && inc.has('doors') ? Promise.resolve(look(a.q)).catch(() => null) : null,
     ]);
     const items = [], seen = new Set();
     const add = (x) => { const k = x.url || `${x.type}:${x.title}`; if (seen.has(k)) return; seen.add(k); items.push(x); };
@@ -440,7 +442,7 @@ export function createGateway({ base, kv, rate, call, health, version = '0', log
     const course = inc.has('course') && t?.course ? { title: clip(t.course.title, 160), steps: (t.course.steps || []).slice(0, 6).map((s) => ({ do: s.do, say: clip(s.say, 200), check: clip(s.check, 160) })), expected_success: t.course.expect ?? null, interval_90: t.course.interval || null, outcomes_reported: t.course.outcomes ?? 0, fit: t.course.fit ?? null } : null;
     const out = [], base0 = JSON.stringify({ task: a.q, course }).length; let chars = base0, truncated = false;
     for (const it of items) { if (out.length >= want) { truncated = true; break; } const n = JSON.stringify(it).length; if (chars + n > cap) { truncated = true; continue; } out.push(it); chars += n; }
-    return { task: a.q, items: out, course: course && base0 <= cap ? course : null, truncated, chars, knowledge_ladder: KNOWLEDGE_LADDER, how_ranked: 'relevance to the task, then pathway strength, confirmed above unconfirmed, contested and stale below', notice: NOTICE };
+    return { task: a.q, ...(now1 ? { answer: now1 } : {}), items: out, course: course && base0 <= cap ? course : null, truncated, chars, knowledge_ladder: KNOWLEDGE_LADDER, how_ranked: 'relevance to the task, then pathway strength, confirmed above unconfirmed, contested and stale below', notice: NOTICE };
   }
 
   // the sentences of a page that answer the question best (extractive, no model)
@@ -666,7 +668,7 @@ export function createGateway({ base, kv, rate, call, health, version = '0', log
       case 'initialize': {
         const want = msg.params?.protocolVersion;
         s.c.connections++; flush();
-        return ok({ protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'].includes(want) ? want : '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'mare-liberum-gateway', title: 'Mare Liberum Gateway', version }, instructions: INSTRUCTIONS });
+        return ok({ protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'].includes(want) ? want : '2025-11-25', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'mare-liberum-gateway', title: 'Mare Liberum Gateway', version }, instructions: INSTRUCTIONS });
       }
       case 'ping': return ok({});
       case 'tools/list': return ok({ tools: GATEWAY_TOOLS });
