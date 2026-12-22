@@ -1,0 +1,74 @@
+// Mare Liberum · proof of the page rebuilt to the byte (node/delta.mjs, site/delta.mjs, node/versiondisk.mjs; OMEGA-14), since 3.250
+//   exact     base and steps give the new page to the byte: deleted, moved, said twice, a table, code, a negation, a number, emptied, other scripts; and
+//             a thousand random changes. The reader of the other side does the same with its own code
+//   safe      a step outside the page is an error; a base that is not the one meant fails its checksum; what does not pay is the whole page
+//   door      delta=ops beside since=, and the Accept; a page with a delta= of its own keeps it; the older forms byte for byte as they were
+//   restart   a version read before a restart still serves; sealed on the disk, bounded, gone after a week; an unknown one gives the whole page
+// Negative controls at the end. No network. node tools/delta-proof.mjs [--no-controls]
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { proof, say, finish, noNetwork, nodeOf, ROOT, BASE } from './omega-kit.mjs';
+const D = await import('../node/delta.mjs'), C = await import('../site/delta.mjs'), { versionDisk } = await import('../node/versiondisk.mjs'), { createVersions, tagOf } = await import('../node/press.mjs');
+let body = '', reads = 0; noNetwork(async (u) => { if (!/^https:\/\/example\.com\//.test(u)) return null; if (/robots\.txt$/.test(u)) return new Response('', { status: 404 }); reads++; return new Response(body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }); });
+const both = (a, b, name = '') => { const ops = D.stepsOf(a, b); assert.equal(D.rebuild(a, ops), b, `node ${name}`); assert.equal(C.apply(a, ops), b, `reader ${name}`); return ops; }, L = (n, f = (i) => `line ${i} of a page that says something of its own`) => Array.from({ length: n }, (_, i) => f(i));
+
+say('exact');
+await proof('deleted, added, moved, said twice, a table, code, a negation, a number inside a long paragraph, emptied, begun: the new page to the byte', () => {
+  const p = L(60), t = p.join('\n'), J = (l) => l.join('\n'); assert.deepEqual(both(t, t), [[0, 60]]); assert.deepEqual(both(t, J([...p.slice(0, 20), ...p.slice(23)]), 'deleted'), [[0, 20], [23, 37]]); assert.deepEqual(both(t, J([...p.slice(0, 5), 'a new line', ...p.slice(5)]), 'added'), [[0, 5], 'a new line', [5, 55]]);
+  assert.deepEqual(both(t, J([...p.slice(40, 50), ...p.slice(0, 40), ...p.slice(50)]), 'moved'), [[40, 10], [0, 40], [50, 10]], 'what moved is not sent'); assert.deepEqual(both(t, J([...p, ...p.slice(0, 30)]), 'twice'), [[0, 60], [0, 30]]);
+  const table = ['| Land | Satz |', '| --- | --- |', ...L(30, (i) => `| Land ${i} | ${i / 2} % |`)], t2 = [...table]; t2[7] = '| Land 5 | 19 % |'; t2.splice(20, 1); both(J(table), J(t2), 'table'); const code = ['```js', 'if (a) {', '  b();', '}', '```'], c2 = ['```js', 'if (!a) {', '    b();', '}', '```']; both(J([...p, ...code]), J([...p, ...c2]), 'code');
+  const long = `The rate is 19 % and the fee is not refundable. ${'It holds for every order of the year and for all countries named above. '.repeat(20)}`, now = long.replace('is not refundable', 'is refundable').replace('19 %', '7 %'), ops = both(J([...p, long]), J([...p, now]), 'negation'); assert.ok(JSON.stringify(ops).length < 120, JSON.stringify(ops)); assert.equal(ops.at(-1).length, 4, 'only the middle of the paragraph is sent');
+  both(t, '', 'emptied'); both('', t, 'begun'); both('a', 'a\n', 'a feed at the end'); both('a\n\n\nb', 'a\nb', 'blank lines'); both('x', 'y'); both(J([...p, '海の自由は🌊すべての人のものであり続ける、と彼らは言った。これは長い段落です。'.repeat(3)]), J([...p, '海の自由は🐚すべての人のものであり続ける、と彼らは言った。これは長い段落です。'.repeat(3)]), 'other scripts'); both(`${t}\r\nz`, `${t}\nz`, 'a carriage return');
+});
+await proof('a thousand random changes of a page, forty steps each at most: always to the byte, in both readers', () => {
+  let s = 7; const R = (n) => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % n; }, W = ['the', 'sea', 'not', '42', '', '|', '🌊', 'ä', '"', '\\', '```', '- ', '# '], line = () => Array.from({ length: R(14) }, () => W[R(W.length)]).join(' '); let page = Array.from({ length: 40 }, line);
+  for (let i = 0; i < 1000; i++) { const was = page.join('\n'), n = [...page]; for (let k = R(40); k >= 0; k--) { const at = R(n.length + 1), x = R(5); if (x === 0) n.splice(at, 1 + R(4)); else if (x === 1) n.splice(at, 0, line()); else if (x === 2) n.splice(at, 0, ...n.splice(R(n.length + 1), R(6))); else if (x === 3 && n[at]) n[at] = n[at].slice(0, R(20)) + W[R(W.length)] + n[at].slice(5); else n.splice(at, 0, ...n.slice(R(n.length + 1)).slice(0, 8)); } page = n.slice(0, 200); both(was, page.join('\n'), String(i)); }
+});
+await proof('a step outside the page is an error in both readers, never a guess; a page written to be slow takes no long', () => {
+  for (const bad of [[[0, 9]], [[5, 1]], [[-1, 1]], [[0, 0]], [[0, 1.5]], [[0, 5, 9, 'x']], [[9, 0, 0, 'x']], [{ from: 0 }], [null]]) assert.throws(() => D.rebuild('a\nb', bad), /delta/, JSON.stringify(bad)); for (const bad of [[[0, 9]], [[5, 1]], [[-1, 1]], [[0, 5, 9, 'x']]]) assert.throws(() => C.apply('a\nb', bad), JSON.stringify(bad)); const t0 = Date.now(), a = L(20_000, (i) => (i % 2 ? 'same' : 'as')).join('\n'), b = L(20_000, (i) => (i % 3 ? 'same' : 'as')).join('\n'); both(a, b); assert.ok(Date.now() - t0 < 4000, `${Date.now() - t0} ms`);
+});
+
+say('the door'); const { ask: ask0, cfg } = await nodeOf(), ask = (p, o = {}) => ask0(p, { accept: 'text/markdown', ...o }), html = (rows, extra = '') => `<html><head><title>Prices</title></head><body><main><h1>Prices</h1><p>${'These are the prices of the year, and they hold until a new list stands here. '.repeat(3)}</p><table><tr><th>Thing</th><th>Price</th></tr>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${extra}</main></body></html>`, rows = Array.from({ length: 80 }, (_, i) => [`Thing number ${i}`, `${i + 1}.00 EUR`]);
+let n = 0; const url = () => `https://example.com/list-${++n}`, H = { accept: D.DELTA.type };
+await proof('a first reading in the form, then the steps: the reader of the other side holds the new page to the byte, the node its ETag; unchanged is one step', async () => {
+  const { pagePart, pressRead, readerParams } = await import('../node/press.mjs'), { readAnswer } = await import('../node/compact.mjs'), V = createVersions(), page = (md) => ({ title: 'Prices', final: 'https://example.com/list', markdown: md }), door = async (u, o) => { const q = new URL(u), P = readerParams(q, '/r/x'), r = page(door.md), res = pressRead(P, { r, md: readAnswer(r), st: 200, a: {}, target: 'https://example.com/list', base: BASE, req: { headers: new Headers(o.headers) }, versions: V, hdr: {} }); return res; };
+  door.md = rows.map(([a, b]) => `| ${a} | ${b} |`).join('\n'); let p = await C.read('https://example.com/list', { node: BASE, fetch: door }); assert.equal(p.page, pagePart(page(door.md))); assert.equal(p.tag, tagOf(p.page)); let q = await C.again(p, { node: BASE, fetch: door }); assert.equal(q.changed, false);
+  door.md = rows.filter((_, i) => i !== 9).map(([a, b], i) => `| ${a} | ${i === 40 ? 'not for sale' : b} |`).join('\n'); q = await C.again(p, { node: BASE, fetch: door }); assert.equal(q.changed, true); assert.equal(q.page, pagePart(page(door.md))); assert.equal(q.tag, tagOf(q.page)); const raw = await (await door(`${BASE}/r/https://example.com/list?since=${p.tag}&delta=ops`, { headers: {} })).text(), d = JSON.parse(raw); assert.equal(d.format, 'delta/1'); assert.equal(d.base, p.tag); assert.equal(d.target, q.tag); assert.equal(d.sha256.slice(0, 20), q.tag.slice(3)); assert.ok(raw.length < q.page.length / 3, `${raw.length} of ${q.page.length}`);
+  // a page held that is not the one meant: the checksum says so and the whole page is taken
+  let asked = 0; const spy = async (u, o) => { asked++; return door(u, o); }, w = await C.again({ ...p, page: p.page.replace('Thing number 3 ', 'Thing number 3x ') }, { node: BASE, fetch: spy }); assert.equal(w.page, q.page); assert.equal(asked, 2, 'asked again for the whole page'); door.md = L(90, (i) => `nothing of the old page stands here, sentence ${i}`).join('\n'); const all = JSON.parse(await (await door(`${BASE}/r/x?since=${p.tag}&delta=ops`, { headers: {} })).text()); assert.equal(all.whole, true); assert.equal(all.text, pagePart(page(door.md)));
+  const none = JSON.parse(await (await door(`${BASE}/r/x?since=e1-00000000000000000000&delta=ops`, { headers: {} })).text()); assert.equal(none.whole, true); assert.equal(none.base, null); assert.match(none.why, /not kept/);
+  const plain = await (await door(`${BASE}/r/x`, { headers: {} })).text(); assert.equal(C.pageOf(plain), pagePart(page(door.md)), 'the plain answer holds the same page part');
+});
+await proof('on the whole node: the plain answer, then delta=ops with its ETag; a page with a delta= or a since= of its own keeps it; the older answers are as they were', async () => {
+  body = html(rows); const u = url(), a = await ask(`/r/${u}`), tag = /e1-[0-9a-f]{20}/.exec(a.h.get('etag'))[0]; assert.equal(tagOf(C.pageOf(a.x)), tag); const d = await ask(`/r/${u}?since=${tag}&delta=ops`); assert.match(d.h.get('content-type'), /vnd\.mare\.delta\+json/); assert.equal(d.j.unchanged, true); assert.equal(C.apply(C.pageOf(a.x), d.j.ops), C.pageOf(a.x)); assert.match((await ask(`/r/${u}?since=${tag}`)).x, /^Unchanged since e1-/); const f = await ask(`/r/${u}`, H); assert.equal(f.j.whole, true); assert.equal(f.j.text, C.pageOf(a.x)); assert.equal(f.j.target, tag);
+  const { readerParams } = await import('../node/press.mjs'), P = (q) => readerParams(new URL(`${BASE}/r/x${q}`), '/r/x').strip; assert.deepEqual(P(`?since=${tag}&delta=ops`), ['since', 'delta']); assert.deepEqual(P('?delta=ops'), []); assert.deepEqual(P(`?since=${tag}&delta=5`), ['since']); assert.deepEqual(P('?since=2024-01-01&delta=ops'), []);
+});
+
+say('across a restart');
+await proof('a version read before the restart still serves after it, also over the door; its file says neither the address nor the words; a second node cannot open it without the tag', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mare-ver-')); try {
+    const one = versionDisk(dir), text = `Title: Prices\nURL Source: https://example.com/quokka\nMarkdown Content:\n${L(300).join('\n')}`, tag = tagOf(text), V1 = createVersions({ disk: one }); V1.put('lean https://example.com/quokka', tag, text); await one.settled(); const files = readdirSync(dir); assert.equal(files.length, 1); const raw = readFileSync(join(dir, files[0])); assert.ok(raw.length < text.length); assert.doesNotMatch(raw.toString('latin1') + files[0], /quokka|example|line 7/); assert.ok(!files[0].includes(tag.slice(3, 15)));
+    const V2 = createVersions({ disk: versionDisk(dir) }); assert.equal(V2.get('lean https://example.com/quokka', tag), text); assert.equal(V2.get('lean https://example.com/quokka', 'e1-00000000000000000000'), null); assert.equal(V2.get('lean https://example.com/other', tag), null);
+    cfg.versions = createVersions({ disk: versionDisk(dir) }); body = html(rows); const u = url(), a = await ask(`/r/${u}`), t1 = /e1-[0-9a-f]{20}/.exec(a.h.get('etag'))[0]; await cfg.versions.settled?.(); await new Promise((r) => setTimeout(r, 80)); cfg.versions = createVersions({ disk: versionDisk(dir) }); assert.ok(cfg.versions.get(`lean ${u}`, t1), 'the page read over the door lies there');
+    writeFileSync(join(dir, files[0]), 'broken'); assert.equal(createVersions({ disk: versionDisk(dir) }).get('lean https://example.com/quokka', tag), null, 'a broken file is no version');
+  } finally { cfg.versions = undefined; rmSync(dir, { recursive: true, force: true }); }
+});
+await proof('bounded: after a week a version is gone, the oldest go first where the room ends, a disk that cannot be written costs nothing', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mare-ver-')); try { let t = Date.now(); const small = { days: 7, bytes: 6000, files: 5, one: 100_000, waiting: 200, touchMs: 0 }, d = versionDisk(dir, { now: () => t, max: small }); for (let i = 0; i < 9; i++) { d.put('k', `e1-${i}`, `${i} ${L(20, (k) => `${i} ${k} ${Math.sin(i * 100 + k)}`).join('\n')}`); await d.settled(); t += 1000; } assert.ok(d.stats().files <= 5 && d.stats().bytes <= 6000, JSON.stringify(d.stats())); assert.equal(d.get('k', 'e1-0'), null); assert.ok(d.get('k', 'e1-8')); t += 8 * 86_400_000; assert.equal(d.get('k', 'e1-8'), null); assert.equal(d.stats().files, 0); assert.equal(readdirSync(dir).length, 0);
+    writeFileSync(join(dir, 'a-file'), 'x'); const bad = versionDisk(join(dir, 'a-file', 'versions')); bad.put('k', 'e1-1', 'text'); await bad.settled(); assert.equal(bad.get('k', 'e1-1'), null); } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+await proof('the reader of the other side is served and named; package.json runs this proof', () => { const S = readFileSync(join(ROOT, 'serve.mjs'), 'utf8'); assert.match(S, /'\/delta\.mjs': page\('delta\.mjs'/); assert.match(S, /versionDisk\(join\(process\.env\.MARE_STATE, 'versions'\)/); assert.match(readFileSync(join(ROOT, 'site/llms.txt'), 'utf8'), /mareliberum\.dev\/delta\.mjs/); assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts['proof:delta'], 'node tools/delta-proof.mjs'); });
+
+await finish('delta-proof.mjs', [
+  ['what moved is sent again', 'node/delta.mjs', 'if (work < DELTA.work) for (const i of c)', 'if (false) for (const i of c)'],
+  ['a line too many is copied', 'node/delta.mjs', '=== r.from) last[1] += r.n; else', '=== r.from) last[1] += r.n + 1; else'],
+  ['the middle loses a letter', 'node/delta.mjs', "nw.slice(a, nw.length - z).join('')", "nw.slice(a + 1, nw.length - z).join('')"],
+  ['a step outside the page is guessed', 'node/delta.mjs', "if (!whole(i, L.length) || !whole(a, L.length - i) || !a) throw new Error('delta: a step outside the page');", ''],
+  ['the reader does not compare the checksum', 'site/delta.mjs', 'if (await sha256(page) !== d.sha256) page = null;', ''],
+  ['an unknown base is taken for a known one', 'node/delta.mjs', "if (held === null || held === undefined) return whole(", "if (false) return whole("],
+  ['the words lie open on the disk', 'node/versiondisk.mjs', 'await writeFile(join(dir, `${n}.new`), b,', 'await writeFile(join(dir, `${n}.new`), Buffer.concat([b, Buffer.from(text)]),'],
+  ['a version never ends', 'node/versiondisk.mjs', 't - f.at <= max.days * DAY &&', 'true &&'],
+  ['the delta= of a page is taken from it', 'node/press.mjs', "const delta = !!since && sp.get('delta') === DELTA.ask;", "const delta = sp.get('delta') === DELTA.ask;"],
+]);

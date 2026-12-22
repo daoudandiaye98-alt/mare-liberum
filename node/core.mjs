@@ -3230,6 +3230,8 @@ async function withThread(res, req, said, url, db, cfg) {
   if (!told) return res; const h = new Headers(res.headers); h.delete('content-length'); if (!mcp) { const ex = h.get('access-control-expose-headers'); h.set(THREAD.header, `kept ${THREAD.hours} hours: GET ${base}${THREAD.path} with the same key gives it back, DELETE switches it off`); h.set('access-control-expose-headers', ex ? `${ex},${THREAD.header}` : THREAD.header); }
   return new Response(mcp ? JSON.stringify(j) : text, { status: res.status, statusText: res.statusText, headers: h });
 }
+// the versions of pages for since= (node/press.mjs): the node's own, which survive a restart, else in memory
+const versionsOf = (db, cfg) => cfg.versions || (db.pressVersions ||= createVersions());
 const taktAsk = new AsyncLocalStorage();
 const inTime = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((ok) => { setTimeout(() => ok(null), ms).unref?.(); })]); // null after ms
 const taktOf = (db, cfg) => (db.takt ||= createTakt({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.takt ? { mode: cfg.takt } : {}) }));
@@ -5766,7 +5768,7 @@ async function handleOne(req, db, cfg = {}) {
       // the whole page with the reading named, for an answer of a lever that rests (the toll paused): as without since= and If-None-Match
       const mdWhole = lever && rWhole.reading && !eng.budget && a.format !== 'full' && !(r.error || r.blocked) ? readAnswer(rWhole) : md;
       if (eng && !tg) {
-        const shaped = pressRead(quiet ? { since: null, budget: eng.budget, strip: eng.strip } : eng, { r, md, st, a, target, base, req: quiet ? null : req, hdr, versions: (db.pressVersions ||= createVersions()), count: counter(sea, ctx) });
+        const shaped = pressRead(quiet ? { since: null, budget: eng.budget, strip: eng.strip } : eng, { r, md, st, a, target, base, req: quiet ? null : req, hdr, versions: versionsOf(db, cfg), count: counter(sea, ctx) });
         if (shaped && quiet) { const h = new Headers(shaped.headers); h.delete('etag'); h.delete('x-sea-delta'); return new Response(shaped.body, { status: shaped.status, headers: h }); }
         if (shaped) return shaped;
       }
@@ -5776,7 +5778,7 @@ async function handleOne(req, db, cfg = {}) {
         // budget= of the request still applied (lossy, and free)
         // A HEAD has no body: the one lever it can take is the 304 (If-None-Match); since= is not applied to it, and a HEAD
         // without a 304 is the plain HEAD, free (no ETag while the levers rest for the network)
-        const versions = (db.pressVersions ||= createVersions()), got = [], bare = (res) => { const h = new Headers(res.headers); h.delete('etag'); h.delete('x-sea-delta'); return new Response(res.body, { status: res.status, headers: h }); };
+        const versions = versionsOf(db, cfg), got = [], bare = (res) => { const h = new Headers(res.headers); h.delete('etag'); h.delete('x-sea-delta'); return new Response(res.body, { status: res.status, headers: h }); };
         const shaped = pressRead(head ? { since: null, budget: eng.budget, strip: eng.strip } : eng, { r, md, st, a, target, base, req, hdr, versions, count: (...x) => got.push(x) });
         if (shaped && head && shaped.status !== 304) return tg.finish(tg.T.rests(tg.a) || tg.T.spent(tg.a) ? bare(shaped) : shaped);
         if (shaped) {

@@ -4,11 +4,13 @@
 //   /r/<address>?since=<etag> delta: a page read again. Unchanged: one line. Changed, with the old version kept: the lines
 //   (If-None-Match: <etag>)   that changed, under the nearest heading. Old version not kept: the whole page and a note.
 //                             If-None-Match with the ETag of the page: 304, no body
+//   …&delta=ops, or Accept: application/vnd.mare.delta+json (since 3.250): the change as steps that rebuild the page to the byte (node/delta.mjs)
 //   /r/<address>?budget=<n>   budget: the page fitted to n tokens, the parts that answer q first; lossy, and said at the top
 // Every Markdown answer of the reader carries an ETag (a hash of the page part of what it sent) and the address to read
 // it again for only what changed (header x-sea-delta). Its body stays byte for byte what it was (rule 15): the line on how
 // to read again stands only in answers the agent asked the engine for. Versions for since= are pages read through /r/
-// (public pages the reader already reads), in memory, 32 MB at most, each kept 24 hours after it was last sent.
+// (public pages the reader already reads), in memory, 32 MB at most, each kept 24 hours after it was last sent, and
+// since 3.250 sealed on the disk of the node for a week, so that a restart loses none (node/versiondisk.mjs).
 // Off (MARE_ENGINE=off) or resting ("engine" in rest of immune:policy): since= and budget= are not taken (they stay part of
 // the address, as before 3.35), no ETag, nothing kept; /compress answers 503 with a note.
 import { createHash, randomBytes } from 'node:crypto';
@@ -22,6 +24,7 @@ const SQUEEZE_FILE = new URL('./squeeze.mjs', import.meta.url).href;
 const PRESS_AT_ONCE = 1; let pressing = 0;
 import { cleanUrl } from './lean.mjs';
 import { readAnswer } from './compact.mjs';
+import { DELTA, deltaOf } from './delta.mjs';
 
 export const engineOn = (cfg) => engineOnOf(cfg, immune);
 let CORS = { 'access-control-allow-origin': '*' };
@@ -157,17 +160,19 @@ const matches = (inm, tag) => String(inm).split(',').some((x) => { const t = x.t
 // page's own since=2024-01-01 or budget=low stays part of the address, as before 3.35)
 export function readerParams(url, path) {
   const sp = url.searchParams, since = sinceOf(sp.get('since')), budget = budgetOf(sp.get('budget'));
-  return { since, budget, strip: path === '/read' ? [] : [...(since ? ['since'] : []), ...(budget ? ['budget'] : [])] };
+  // delta=ops belongs to the engine only beside a since= of its own form: a page may have a delta= itself
+  const delta = !!since && sp.get('delta') === DELTA.ask;
+  return { since, budget, delta, strip: path === '/read' ? [] : [...(since ? ['since'] : []), ...(delta ? ['delta'] : []), ...(budget ? ['budget'] : [])] };
 }
-// versions of pages read through /r/: memory only, bounded by bytes, each kept 24 hours after it was last sent
-export function createVersions({ maxBytes = 32 * 1024 * 1024, ttlMs = 24 * 3600_000, now = () => Date.now() } = {}) {
+// versions of pages read through /r/: in memory, bounded by bytes, each kept 24 hours after it was last sent; disk: the same across a restart
+export function createVersions({ maxBytes = 32 * 1024 * 1024, ttlMs = 24 * 3600_000, now = () => Date.now(), disk = null } = {}) {
   const m = new Map(); let bytes = 0;
   const drop = (k) => { const v = m.get(k); if (v) { bytes -= v.bytes; m.delete(k); } };
   const trim = () => { const t = now(); for (const [k, v] of m) { if (bytes <= maxBytes && t - v.at <= ttlMs) break; drop(k); } };
   return {
-    put(key, tag, text) { const k = `${key}\n${tag}`, b = bytesOf(text); drop(k); if (b > maxBytes) return false; m.set(k, { text, at: now(), bytes: b }); bytes += b; trim(); return true; },
-    get(key, tag) { trim(); return m.get(`${key}\n${tag}`)?.text ?? null; },
-    stats() { trim(); return { versions: m.size, bytes, maxBytes, hours: ttlMs / 3600_000 }; },
+    put(key, tag, text) { disk?.put(key, tag, text); const k = `${key}\n${tag}`, b = bytesOf(text); drop(k); if (b > maxBytes) return false; m.set(k, { text, at: now(), bytes: b }); bytes += b; trim(); return true; },
+    get(key, tag) { trim(); return m.get(`${key}\n${tag}`)?.text ?? disk?.get(key, tag) ?? null; },
+    stats() { trim(); return { versions: m.size, bytes, maxBytes, hours: ttlMs / 3600_000, ...(disk ? { disk: disk.stats() } : {}) }; },
     clear() { m.clear(); bytes = 0; },
   };
 }
@@ -208,6 +213,11 @@ export function pressRead(P, { r, md, st, a = {}, target, base, req, versions, c
     if (held) count('delta', s, subject);
     return new Response(null, { status: 304, headers: { ...shaped, ...(held ? engineHeaders(s) : {}) } });
   }
+  // the change as steps, for a program (node/delta.mjs): the same form whether nothing, a little or everything changed
+  if (P?.delta || (!P?.budget && String(req?.headers?.get?.('accept') || '').includes(DELTA.type))) {
+    const d = deltaOf({ url: src, base: P?.since || null, held: P?.since && P.since !== tag ? versions?.get(key, P.since) : null, target: tag, text: stable, again: `${again}&delta=${DELTA.ask}` }), body = `${JSON.stringify(d)}\n`, s = d.whole ? null : savingOf('delta', { before: md, beforeForm: 'md', after: body, afterForm: 'json' });
+    if (s) count('delta', s, subject); return send(body, s, { 'content-type': `${DELTA.type}; charset=utf-8`, vary: 'accept' });
+  }
   const when = new Date().toISOString().slice(0, 16).replace('T', ' ');
   if (P?.since) {
     if (P.since === tag) {
@@ -226,7 +236,7 @@ export function pressRead(P, { r, md, st, a = {}, target, base, req, versions, c
       const why = d.tooMuch ? 'changed too much' : 'changed so much that the lines that changed are no shorter than the page';
       return send(`Note: ${src} ${why} since ${P.since}; the whole page follows (ETag now ${tag}).\n\n${md}Read it again for only what changed: ${again}\n`, null);
     }
-    return send(`Note: the version ${P.since} of this page is not kept here (the reader keeps versions 24 hours, in memory); the whole page follows (ETag now ${tag}).\n\n${md}Read it again for only what changed: ${again}\n`, null);
+    return send(`Note: the version ${P.since} of this page is not kept here (the reader keeps a version for up to a week); the whole page follows (ETag now ${tag}).\n\n${md}Read it again for only what changed: ${again}\n`, null);
   }
   if (P?.budget && tokensOf('md', md) > P.budget) {
     const q = typeof a.q === 'string' ? a.q.trim().slice(0, 200) : '';

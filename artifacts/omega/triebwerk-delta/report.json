@@ -1,0 +1,2168 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "delta-2026-12-22T16:07Z",
+ "commit": "84acb28",
+ "environment": "local",
+ "origin": "own",
+ "dataset_version": "delta-bench/1",
+ "task_class": "a page read again: bytes of the answer",
+ "n_attempted": 209,
+ "n_valid": 209,
+ "n_answered": 209,
+ "n_verified": 209,
+ "baseline": {
+  "what": "the whole page",
+  "bytes": 21198335
+ },
+ "variant": {
+  "what": "delta=ops, on pairs with at least 80 % of the lines the same",
+  "bytes": 251836,
+  "saved": 0.9881
+ },
+ "confidence_interval": null,
+ "all": {
+  "pairs": 209,
+  "exact": 209,
+  "sent_whole": 0,
+  "bytes_whole": 21233080,
+  "bytes_lines": 601154,
+  "bytes_steps": 261430,
+  "saved_by_steps": 0.9877,
+  "saved_by_lines": 0.9717,
+  "median_saved": 0.9839,
+  "worst_tenth": 0.8814
+ },
+ "mostly_unchanged": {
+  "pairs": 206,
+  "exact": 206,
+  "sent_whole": 0,
+  "bytes_whole": 21198335,
+  "bytes_lines": 590355,
+  "bytes_steps": 251836,
+  "saved_by_steps": 0.9881,
+  "saved_by_lines": 0.9722,
+  "median_saved": 0.9847,
+  "worst_tenth": 0.8925
+ },
+ "own_documents": {
+  "pairs": 156,
+  "exact": 156,
+  "sent_whole": 0,
+  "bytes_whole": 13424566,
+  "bytes_lines": 429181,
+  "bytes_steps": 207397,
+  "saved_by_steps": 0.9846,
+  "saved_by_lines": 0.968,
+  "median_saved": 0.9755,
+  "worst_tenth": 0.8807
+ },
+ "wikipedia": {
+  "pairs": 50,
+  "exact": 50,
+  "sent_whole": 0,
+  "bytes_whole": 7773769,
+  "bytes_lines": 161174,
+  "bytes_steps": 44439,
+  "saved_by_steps": 0.9943,
+  "saved_by_lines": 0.9793,
+  "median_saved": 0.9948,
+  "worst_tenth": 0.9764
+ },
+ "limits": [
+  "pairs are versions one after the other; who reads less often sees larger changes",
+  "wikitext and documents of the repository as page text, not web pages through the reader",
+  "bytes before any compression of the transport"
+ ],
+ "rows": [
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9973,
+   "whole": 106246,
+   "lines": 6474,
+   "steps": 980,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.984,
+   "whole": 107795,
+   "lines": 5117,
+   "steps": 2286,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9973,
+   "whole": 108583,
+   "lines": 1232,
+   "steps": 1203,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9973,
+   "whole": 109151,
+   "lines": 1000,
+   "steps": 985,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 109532,
+   "lines": 813,
+   "steps": 800,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 109819,
+   "lines": 719,
+   "steps": 702,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9921,
+   "whole": 110572,
+   "lines": 2326,
+   "steps": 1195,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9948,
+   "whole": 111265,
+   "lines": 2232,
+   "steps": 1199,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 111922,
+   "lines": 1101,
+   "steps": 1072,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9948,
+   "whole": 112359,
+   "lines": 2199,
+   "steps": 878,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 112600,
+   "lines": 1976,
+   "steps": 1001,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 113232,
+   "lines": 2467,
+   "steps": 1064,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 113608,
+   "lines": 810,
+   "steps": 793,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9948,
+   "whole": 114318,
+   "lines": 2737,
+   "steps": 1148,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 115077,
+   "lines": 1193,
+   "steps": 1176,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9948,
+   "whole": 115595,
+   "lines": 5914,
+   "steps": 969,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9922,
+   "whole": 116829,
+   "lines": 6613,
+   "steps": 1714,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 117552,
+   "lines": 5516,
+   "steps": 1155,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 118189,
+   "lines": 6876,
+   "steps": 1069,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 118401,
+   "lines": 1845,
+   "steps": 643,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 119440,
+   "lines": 8552,
+   "steps": 1473,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 119544,
+   "lines": 9695,
+   "steps": 537,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 120371,
+   "lines": 1273,
+   "steps": 1244,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9897,
+   "whole": 120550,
+   "lines": 17646,
+   "steps": 710,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 120926,
+   "lines": 10241,
+   "steps": 2067,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 121228,
+   "lines": 752,
+   "steps": 717,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9949,
+   "whole": 122464,
+   "lines": 1688,
+   "steps": 1653,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9949,
+   "whole": 123406,
+   "lines": 1394,
+   "steps": 1361,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 124247,
+   "lines": 1291,
+   "steps": 1256,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 125486,
+   "lines": 1689,
+   "steps": 1684,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9924,
+   "whole": 127344,
+   "lines": 4791,
+   "steps": 2295,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 127648,
+   "lines": 7331,
+   "steps": 735,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9723,
+   "whole": 127488,
+   "lines": 14149,
+   "steps": 3787,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.995,
+   "whole": 127924,
+   "lines": 3466,
+   "steps": 1203,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 128123,
+   "lines": 1980,
+   "steps": 633,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 128725,
+   "lines": 1036,
+   "steps": 1029,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.995,
+   "whole": 129428,
+   "lines": 1155,
+   "steps": 1124,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 129509,
+   "lines": 1637,
+   "steps": 583,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.985,
+   "whole": 129890,
+   "lines": 8530,
+   "steps": 1197,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/llms.txt",
+   "kind": "own document",
+   "same": 0.978,
+   "whole": 132309,
+   "lines": 2885,
+   "steps": 2871,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.8462,
+   "whole": 3439,
+   "lines": 1793,
+   "steps": 1266,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9692,
+   "whole": 3531,
+   "lines": 913,
+   "steps": 623,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9697,
+   "whole": 3869,
+   "lines": 1034,
+   "steps": 821,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.7326,
+   "whole": 5781,
+   "lines": 3106,
+   "steps": 2677,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9659,
+   "whole": 6053,
+   "lines": 1044,
+   "steps": 718,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9886,
+   "whole": 6299,
+   "lines": 932,
+   "steps": 763,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.967,
+   "whole": 6662,
+   "lines": 771,
+   "steps": 778,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.8835,
+   "whole": 7656,
+   "lines": 1420,
+   "steps": 1437,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9524,
+   "whole": 7985,
+   "lines": 1118,
+   "steps": 953,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9633,
+   "whole": 8626,
+   "lines": 1044,
+   "steps": 1061,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9646,
+   "whole": 9087,
+   "lines": 901,
+   "steps": 881,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.8898,
+   "whole": 10609,
+   "lines": 1956,
+   "steps": 1959,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9767,
+   "whole": 11266,
+   "lines": 1294,
+   "steps": 1130,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9922,
+   "whole": 11279,
+   "lines": 1716,
+   "steps": 571,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9699,
+   "whole": 11889,
+   "lines": 1023,
+   "steps": 1030,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9925,
+   "whole": 11920,
+   "lines": 747,
+   "steps": 462,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9708,
+   "whole": 12999,
+   "lines": 1493,
+   "steps": 1501,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9716,
+   "whole": 14092,
+   "lines": 1523,
+   "steps": 1515,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9929,
+   "whole": 14084,
+   "lines": 1173,
+   "steps": 437,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9724,
+   "whole": 14896,
+   "lines": 1223,
+   "steps": 1234,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.8045,
+   "whole": 20005,
+   "lines": 5922,
+   "steps": 5637,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9263,
+   "whole": 22307,
+   "lines": 5069,
+   "steps": 3231,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.7975,
+   "whole": 25588,
+   "lines": 4695,
+   "steps": 3919,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9916,
+   "whole": 26057,
+   "lines": 876,
+   "steps": 881,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9916,
+   "whole": 26300,
+   "lines": 2253,
+   "steps": 701,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9958,
+   "whole": 26424,
+   "lines": 929,
+   "steps": 648,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9916,
+   "whole": 26499,
+   "lines": 1834,
+   "steps": 677,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9917,
+   "whole": 26938,
+   "lines": 874,
+   "steps": 856,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9375,
+   "whole": 27907,
+   "lines": 2357,
+   "steps": 1453,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9624,
+   "whole": 28787,
+   "lines": 1304,
+   "steps": 1301,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9962,
+   "whole": 28912,
+   "lines": 925,
+   "steps": 632,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.911,
+   "whole": 30846,
+   "lines": 2423,
+   "steps": 2408,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "README.md",
+   "kind": "own document",
+   "same": 0.9863,
+   "whole": 31035,
+   "lines": 2307,
+   "steps": 718,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/mare-first.md",
+   "kind": "own document",
+   "same": 0.8871,
+   "whole": 4314,
+   "lines": 2322,
+   "steps": 1178,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/mare-first.md",
+   "kind": "own document",
+   "same": 0.9091,
+   "whole": 4777,
+   "lines": 2110,
+   "steps": 915,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "site/mare-first.md",
+   "kind": "own document",
+   "same": 0.8235,
+   "whole": 5140,
+   "lines": 4037,
+   "steps": 1748,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9933,
+   "whole": 163007,
+   "lines": 5521,
+   "steps": 3304,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9934,
+   "whole": 165383,
+   "lines": 5466,
+   "steps": 2863,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.996,
+   "whole": 166625,
+   "lines": 1727,
+   "steps": 1714,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9947,
+   "whole": 168963,
+   "lines": 2754,
+   "steps": 2786,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9948,
+   "whole": 171270,
+   "lines": 2723,
+   "steps": 2755,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9974,
+   "whole": 171334,
+   "lines": 4672,
+   "steps": 520,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9948,
+   "whole": 174061,
+   "lines": 3143,
+   "steps": 3172,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9746,
+   "whole": 180200,
+   "lines": 6588,
+   "steps": 6628,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9899,
+   "whole": 183188,
+   "lines": 6380,
+   "steps": 3509,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.995,
+   "whole": 184754,
+   "lines": 1983,
+   "steps": 2006,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 185393,
+   "lines": 1053,
+   "steps": 1069,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9987,
+   "whole": 185393,
+   "lines": 1933,
+   "steps": 433,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 186319,
+   "lines": 1340,
+   "steps": 1355,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 187185,
+   "lines": 1280,
+   "steps": 1295,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 187696,
+   "lines": 925,
+   "steps": 940,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 187770,
+   "lines": 1514,
+   "steps": 873,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 188350,
+   "lines": 2168,
+   "steps": 1342,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 189419,
+   "lines": 1483,
+   "steps": 1498,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9975,
+   "whole": 190129,
+   "lines": 1124,
+   "steps": 1139,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9926,
+   "whole": 194581,
+   "lines": 17516,
+   "steps": 4989,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9988,
+   "whole": 195052,
+   "lines": 883,
+   "steps": 888,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9963,
+   "whole": 196746,
+   "lines": 2110,
+   "steps": 2125,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9976,
+   "whole": 197860,
+   "lines": 1528,
+   "steps": 1543,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9976,
+   "whole": 198799,
+   "lines": 1353,
+   "steps": 1368,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9939,
+   "whole": 201375,
+   "lines": 3067,
+   "steps": 3074,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9976,
+   "whole": 201767,
+   "lines": 2914,
+   "steps": 851,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9976,
+   "whole": 202020,
+   "lines": 2523,
+   "steps": 711,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9939,
+   "whole": 205357,
+   "lines": 7223,
+   "steps": 3842,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9952,
+   "whole": 206913,
+   "lines": 3856,
+   "steps": 2515,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9964,
+   "whole": 208446,
+   "lines": 2020,
+   "steps": 2009,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9964,
+   "whole": 210296,
+   "lines": 2337,
+   "steps": 2325,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9976,
+   "whole": 211911,
+   "lines": 2029,
+   "steps": 2044,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9952,
+   "whole": 214280,
+   "lines": 8525,
+   "steps": 2894,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9388,
+   "whole": 212184,
+   "lines": 62352,
+   "steps": 15051,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9976,
+   "whole": 213138,
+   "lines": 8120,
+   "steps": 2013,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9988,
+   "whole": 213491,
+   "lines": 765,
+   "steps": 770,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9976,
+   "whole": 213990,
+   "lines": 913,
+   "steps": 918,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9988,
+   "whole": 213986,
+   "lines": 883,
+   "steps": 430,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9976,
+   "whole": 215799,
+   "lines": 2227,
+   "steps": 2242,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "node/legal.mjs",
+   "kind": "own document",
+   "same": 0.9976,
+   "whole": 216554,
+   "lines": 1169,
+   "steps": 1184,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9876,
+   "whole": 8133,
+   "lines": 514,
+   "steps": 532,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9938,
+   "whole": 8190,
+   "lines": 467,
+   "steps": 475,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9939,
+   "whole": 8241,
+   "lines": 461,
+   "steps": 468,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9939,
+   "whole": 8292,
+   "lines": 461,
+   "steps": 468,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9939,
+   "whole": 8351,
+   "lines": 469,
+   "steps": 476,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9821,
+   "whole": 8502,
+   "lines": 565,
+   "steps": 580,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9941,
+   "whole": 8557,
+   "lines": 465,
+   "steps": 473,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9883,
+   "whole": 8641,
+   "lines": 496,
+   "steps": 507,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9942,
+   "whole": 8696,
+   "lines": 465,
+   "steps": 472,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9942,
+   "whole": 8750,
+   "lines": 465,
+   "steps": 472,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9886,
+   "whole": 8864,
+   "lines": 528,
+   "steps": 539,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9887,
+   "whole": 8975,
+   "lines": 525,
+   "steps": 536,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9944,
+   "whole": 9030,
+   "lines": 467,
+   "steps": 474,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9944,
+   "whole": 9083,
+   "lines": 465,
+   "steps": 473,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.989,
+   "whole": 9191,
+   "lines": 522,
+   "steps": 533,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9837,
+   "whole": 9334,
+   "lines": 559,
+   "steps": 575,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9892,
+   "whole": 9434,
+   "lines": 514,
+   "steps": 526,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9947,
+   "whole": 9493,
+   "lines": 471,
+   "steps": 479,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9947,
+   "whole": 9542,
+   "lines": 461,
+   "steps": 469,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9947,
+   "whole": 9591,
+   "lines": 461,
+   "steps": 469,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9895,
+   "whole": 9695,
+   "lines": 518,
+   "steps": 530,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9896,
+   "whole": 9791,
+   "lines": 510,
+   "steps": 521,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9948,
+   "whole": 9844,
+   "lines": 465,
+   "steps": 473,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9898,
+   "whole": 9952,
+   "lines": 522,
+   "steps": 533,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9849,
+   "whole": 10122,
+   "lines": 586,
+   "steps": 602,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.995,
+   "whole": 10169,
+   "lines": 459,
+   "steps": 466,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 1,
+   "whole": 10169,
+   "lines": 519,
+   "steps": 430,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.995,
+   "whole": 10216,
+   "lines": 459,
+   "steps": 466,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.995,
+   "whole": 10265,
+   "lines": 461,
+   "steps": 468,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9951,
+   "whole": 10326,
+   "lines": 473,
+   "steps": 481,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9902,
+   "whole": 10420,
+   "lines": 508,
+   "steps": 519,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9951,
+   "whole": 10469,
+   "lines": 461,
+   "steps": 468,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9904,
+   "whole": 10577,
+   "lines": 522,
+   "steps": 533,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9952,
+   "whole": 10636,
+   "lines": 471,
+   "steps": 478,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9952,
+   "whole": 10685,
+   "lines": 461,
+   "steps": 468,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9953,
+   "whole": 10736,
+   "lines": 463,
+   "steps": 470,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9953,
+   "whole": 10785,
+   "lines": 461,
+   "steps": 468,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9953,
+   "whole": 10836,
+   "lines": 463,
+   "steps": 470,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.9953,
+   "whole": 10893,
+   "lines": 469,
+   "steps": 476,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "package.json",
+   "kind": "own document",
+   "same": 0.8992,
+   "whole": 12139,
+   "lines": 1705,
+   "steps": 1827,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "integrations/AGENTS.md",
+   "kind": "own document",
+   "same": 0.2222,
+   "whole": 3376,
+   "lines": 2998,
+   "steps": 2998,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "integrations/AGENTS.md",
+   "kind": "own document",
+   "same": 0.9778,
+   "whole": 3388,
+   "lines": 563,
+   "steps": 439,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "integrations/AGENTS.md",
+   "kind": "own document",
+   "same": 0.9556,
+   "whole": 3395,
+   "lines": 770,
+   "steps": 513,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Portugal",
+   "kind": "wikipedia article",
+   "same": 0.9983,
+   "whole": 421661,
+   "lines": 5075,
+   "steps": 516,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Portugal",
+   "kind": "wikipedia article",
+   "same": 0.9991,
+   "whole": 421668,
+   "lines": 2590,
+   "steps": 441,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Portugal",
+   "kind": "wikipedia article",
+   "same": 0.9991,
+   "whole": 421668,
+   "lines": 6023,
+   "steps": 437,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Portugal",
+   "kind": "wikipedia article",
+   "same": 0.9991,
+   "whole": 421664,
+   "lines": 6019,
+   "steps": 514,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Portugal",
+   "kind": "wikipedia article",
+   "same": 0.9991,
+   "whole": 421666,
+   "lines": 6017,
+   "steps": 437,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Portugal",
+   "kind": "wikipedia article",
+   "same": 0.9991,
+   "whole": 421673,
+   "lines": 6026,
+   "steps": 511,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Portugal",
+   "kind": "wikipedia article",
+   "same": 0.9991,
+   "whole": 421673,
+   "lines": 481,
+   "steps": 449,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Portugal",
+   "kind": "wikipedia article",
+   "same": 0.9991,
+   "whole": 421673,
+   "lines": 6033,
+   "steps": 437,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Portugal",
+   "kind": "wikipedia article",
+   "same": 0.9991,
+   "whole": 421677,
+   "lines": 2295,
+   "steps": 441,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Portugal",
+   "kind": "wikipedia article",
+   "same": 0.9991,
+   "whole": 421587,
+   "lines": 718,
+   "steps": 525,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Large language model",
+   "kind": "wikipedia article",
+   "same": 0.9956,
+   "whole": 151534,
+   "lines": 786,
+   "steps": 476,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Large language model",
+   "kind": "wikipedia article",
+   "same": 1,
+   "whole": 151417,
+   "lines": 847,
+   "steps": 415,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Large language model",
+   "kind": "wikipedia article",
+   "same": 0.9978,
+   "whole": 151419,
+   "lines": 5151,
+   "steps": 495,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Large language model",
+   "kind": "wikipedia article",
+   "same": 0.9978,
+   "whole": 151771,
+   "lines": 6383,
+   "steps": 780,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Large language model",
+   "kind": "wikipedia article",
+   "same": 0.9978,
+   "whole": 151419,
+   "lines": 6383,
+   "steps": 428,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Large language model",
+   "kind": "wikipedia article",
+   "same": 0.9956,
+   "whole": 152107,
+   "lines": 1100,
+   "steps": 1105,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Large language model",
+   "kind": "wikipedia article",
+   "same": 1,
+   "whole": 151419,
+   "lines": 1100,
+   "steps": 413,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Large language model",
+   "kind": "wikipedia article",
+   "same": 0.9978,
+   "whole": 151720,
+   "lines": 5454,
+   "steps": 790,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Large language model",
+   "kind": "wikipedia article",
+   "same": 0.9978,
+   "whole": 151721,
+   "lines": 5756,
+   "steps": 439,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Large language model",
+   "kind": "wikipedia article",
+   "same": 0.9978,
+   "whole": 151420,
+   "lines": 5457,
+   "steps": 485,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "List of countries by GDP (nominal)",
+   "kind": "wikipedia article",
+   "same": 0.9985,
+   "whole": 53622,
+   "lines": 591,
+   "steps": 434,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "List of countries by GDP (nominal)",
+   "kind": "wikipedia article",
+   "same": 0.9985,
+   "whole": 53587,
+   "lines": 980,
+   "steps": 680,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "List of countries by GDP (nominal)",
+   "kind": "wikipedia article",
+   "same": 0.9387,
+   "whole": 53585,
+   "lines": 5188,
+   "steps": 1264,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "List of countries by GDP (nominal)",
+   "kind": "wikipedia article",
+   "same": 0.9095,
+   "whole": 53586,
+   "lines": 13177,
+   "steps": 3979,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "List of countries by GDP (nominal)",
+   "kind": "wikipedia article",
+   "same": 0.9985,
+   "whole": 53589,
+   "lines": 413,
+   "steps": 418,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "List of countries by GDP (nominal)",
+   "kind": "wikipedia article",
+   "same": 1,
+   "whole": 53589,
+   "lines": 856,
+   "steps": 434,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "List of countries by GDP (nominal)",
+   "kind": "wikipedia article",
+   "same": 0.9985,
+   "whole": 53583,
+   "lines": 601,
+   "steps": 435,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "List of countries by GDP (nominal)",
+   "kind": "wikipedia article",
+   "same": 0.9112,
+   "whole": 53584,
+   "lines": 11061,
+   "steps": 5246,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "List of countries by GDP (nominal)",
+   "kind": "wikipedia article",
+   "same": 0.9985,
+   "whole": 53531,
+   "lines": 472,
+   "steps": 419,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "List of countries by GDP (nominal)",
+   "kind": "wikipedia article",
+   "same": 0.9985,
+   "whole": 53479,
+   "lines": 474,
+   "steps": 421,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Node.js",
+   "kind": "wikipedia article",
+   "same": 0.9974,
+   "whole": 38007,
+   "lines": 1431,
+   "steps": 819,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Node.js",
+   "kind": "wikipedia article",
+   "same": 0.9722,
+   "whole": 38474,
+   "lines": 898,
+   "steps": 909,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Node.js",
+   "kind": "wikipedia article",
+   "same": 1,
+   "whole": 38007,
+   "lines": 898,
+   "steps": 415,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Node.js",
+   "kind": "wikipedia article",
+   "same": 0.9974,
+   "whole": 38204,
+   "lines": 3220,
+   "steps": 663,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Node.js",
+   "kind": "wikipedia article",
+   "same": 0.9948,
+   "whole": 37983,
+   "lines": 2191,
+   "steps": 1188,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Node.js",
+   "kind": "wikipedia article",
+   "same": 0.9922,
+   "whole": 37989,
+   "lines": 3500,
+   "steps": 871,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Node.js",
+   "kind": "wikipedia article",
+   "same": 0.9844,
+   "whole": 38048,
+   "lines": 5827,
+   "steps": 805,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Node.js",
+   "kind": "wikipedia article",
+   "same": 0.8571,
+   "whole": 42196,
+   "lines": 7598,
+   "steps": 6277,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Node.js",
+   "kind": "wikipedia article",
+   "same": 0.9974,
+   "whole": 42360,
+   "lines": 1263,
+   "steps": 615,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Node.js",
+   "kind": "wikipedia article",
+   "same": 0.987,
+   "whole": 42361,
+   "lines": 1772,
+   "steps": 507,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Value-added tax",
+   "kind": "wikipedia article",
+   "same": 0.9993,
+   "whole": 110813,
+   "lines": 4092,
+   "steps": 439,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Value-added tax",
+   "kind": "wikipedia article",
+   "same": 0.9993,
+   "whole": 110910,
+   "lines": 509,
+   "steps": 513,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Value-added tax",
+   "kind": "wikipedia article",
+   "same": 1,
+   "whole": 110813,
+   "lines": 508,
+   "steps": 417,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Value-added tax",
+   "kind": "wikipedia article",
+   "same": 0.9993,
+   "whole": 110809,
+   "lines": 1105,
+   "steps": 455,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Value-added tax",
+   "kind": "wikipedia article",
+   "same": 0.9993,
+   "whole": 110813,
+   "lines": 2147,
+   "steps": 454,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Value-added tax",
+   "kind": "wikipedia article",
+   "same": 0.9993,
+   "whole": 111528,
+   "lines": 3730,
+   "steps": 2440,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Value-added tax",
+   "kind": "wikipedia article",
+   "same": 0.9993,
+   "whole": 111529,
+   "lines": 4446,
+   "steps": 438,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Value-added tax",
+   "kind": "wikipedia article",
+   "same": 0.9993,
+   "whole": 111416,
+   "lines": 1006,
+   "steps": 659,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Value-added tax",
+   "kind": "wikipedia article",
+   "same": 0.9993,
+   "whole": 111602,
+   "lines": 1079,
+   "steps": 845,
+   "sent_whole": false,
+   "exact": true
+  },
+  {
+   "of": "Value-added tax",
+   "kind": "wikipedia article",
+   "same": 0.9993,
+   "whole": 111615,
+   "lines": 447,
+   "steps": 446,
+   "sent_whole": false,
+   "exact": true
+  }
+ ]
+}

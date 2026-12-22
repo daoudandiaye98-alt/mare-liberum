@@ -23,6 +23,8 @@ import { createMem } from './node/mem.mjs';
 import { memoryKv, SeaError } from './node/flow.mjs';
 import { durableKv, createMemStore, KEPT } from './node/durable.mjs';
 import { diskKv } from './node/disk.mjs';
+import { versionDisk } from './node/versiondisk.mjs';
+import { createVersions } from './node/press.mjs';
 import { journalKv } from './node/journal.mjs';
 import { notCopied } from './node/buywall.mjs';
 import { createShelf } from './node/shelf.mjs';
@@ -66,7 +68,7 @@ const db = createMem({ file: join(root, 'data', 'sea.tsv'), base });
 
 // the pages people and agents read first: from the build when there is one, else straight from the repository
 const page = (f, type) => { for (const dir of ['site', 'data/site']) { try { return { body: readFileSync(join(root, dir, f), 'utf8').replaceAll('https://mareliberum.dev', base).replaceAll('https://mare-liberum.vercel.app', base), type }; } catch {} } return null; };
-const site = Object.fromEntries(Object.entries({ '/': page('index.html', 'text/html; charset=utf-8'), '/index.html': page('index.html', 'text/html; charset=utf-8'), '/de': page('index.de.html', 'text/html; charset=utf-8'), '/de/': page('index.de.html', 'text/html; charset=utf-8'), '/llms.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/robots.txt': page('robots.txt', 'text/plain; charset=utf-8'), '/skill.md': page('mare-first.md', 'text/markdown; charset=utf-8'), '/lean-web-reading.md': page('lean-web-reading.md', 'text/markdown; charset=utf-8'), '/lean-context.md': page('lean-context.md', 'text/markdown; charset=utf-8'), '/lean.mjs': page('lean.mjs', 'text/javascript; charset=utf-8'), '/setup.mjs': page('setup.mjs', 'text/javascript; charset=utf-8'), '/deal-check.md': page('deal-check.md', 'text/markdown; charset=utf-8'), '/ask-first.md': page('ask-first.md', 'text/markdown; charset=utf-8'), '/heartbeat.md': page('heartbeat.md', 'text/markdown; charset=utf-8'), '/trade.md': page('trade.md', 'text/markdown; charset=utf-8'), '/skill.json': page('skill.json', 'application/json; charset=utf-8') }).filter(([, v]) => v));
+const site = Object.fromEntries(Object.entries({ '/': page('index.html', 'text/html; charset=utf-8'), '/index.html': page('index.html', 'text/html; charset=utf-8'), '/de': page('index.de.html', 'text/html; charset=utf-8'), '/de/': page('index.de.html', 'text/html; charset=utf-8'), '/llms.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/robots.txt': page('robots.txt', 'text/plain; charset=utf-8'), '/skill.md': page('mare-first.md', 'text/markdown; charset=utf-8'), '/lean-web-reading.md': page('lean-web-reading.md', 'text/markdown; charset=utf-8'), '/lean-context.md': page('lean-context.md', 'text/markdown; charset=utf-8'), '/lean.mjs': page('lean.mjs', 'text/javascript; charset=utf-8'), '/delta.mjs': page('delta.mjs', 'text/javascript; charset=utf-8'), '/setup.mjs': page('setup.mjs', 'text/javascript; charset=utf-8'), '/deal-check.md': page('deal-check.md', 'text/markdown; charset=utf-8'), '/ask-first.md': page('ask-first.md', 'text/markdown; charset=utf-8'), '/heartbeat.md': page('heartbeat.md', 'text/markdown; charset=utf-8'), '/trade.md': page('trade.md', 'text/markdown; charset=utf-8'), '/skill.json': page('skill.json', 'application/json; charset=utf-8') }).filter(([, v]) => v));
 const data = (f) => { try { return JSON.parse(readFileSync(join(root, 'data', f), 'utf8')); } catch { return null; } };
 const seed = (name) => data(`flow-${name}.json`);
 const indexnowKey = data('indexnow.json')?.key || null, geoIndex = data('geo-index.json'), download = data('download.json');
@@ -165,6 +167,8 @@ if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
 // (node/bridge.mjs): in a folder of their own beside the state. MARE_CREW=off stops the crew, MARE_BRIDGE=off the bridge; "crew" and
 // "bridge" among the doors at rest of immune:policy do the same without a restart. A part that does not start is missing, nothing else
 const ours = {}, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 'crew') : null;
+// (since 3.250) the versions of pages for since= lie sealed on the disk too, so that a release loses none (node/versiondisk.mjs)
+if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(join(process.env.MARE_STATE, 'versions'), { log }) });
 const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);
 const inner = (path, ua, init = {}) => handle(new Request(base + path, { ...init, headers: { 'user-agent': ua, 'x-forwarded-for': '127.0.0.1', accept: 'application/json', ...(init.headers || {}) } }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) });
 try {
