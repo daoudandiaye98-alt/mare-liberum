@@ -169,6 +169,8 @@ import { TAKT, createTakt, isLight, usableIn, taktHeader, taktDoc, taktPage } fr
 import { createPlans, planHash, planDoc, contractOffer, ROLES as PULL_ROLES, PLAN as PULL_PLAN } from './pullplan.mjs';
 import { contractPage } from './pullpage.mjs';
 import { ADULT } from './brain.mjs';
+import { knownOf, takeWays } from './known.mjs'; // (since 3.250) the book of known answers, and the door that never hears the question
+import { quietAnswer } from './quiet.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { qbeta } from './lighthouse.mjs';
@@ -2304,7 +2306,7 @@ const isHead = (req, cfg) => !!cfg.head || req.method === 'HEAD';
 // one switch for the whole engine room (node/engine.mjs): MARE_ENGINE and the rest of immune:policy
 const engineActs = (cfg) => engineOn(cfg, immune);
 const READERS = ['ai-crawler', 'crawler', 'search', 'search-ai'];
-const engineDoorOf = (p) => p.replace(/^\/m\/.+/, '/m/…').replace(/^\/h\/.+/, '/h/…').replace(/^\/gauge\/in\/.+/, '/gauge/in/…').replace(/^\/(r|read)\/.+/, '/$1/…').replace(/^\/via\/.+/, '/via/…');
+const engineDoorOf = (p) => p.replace(/^\/m\/.+/, '/m/…').replace(/^\/h\/.+/, '/h/…').replace(/^\/gauge\/in\/.+/, '/gauge/in/…').replace(/^\/(r|read)\/.+/, '/$1/…').replace(/^\/via\/.+/, '/via/…').replace(/^\/(brain\/quiet|offline)\/.+/, '/$1/…');
 // The harbour toll (node/toll.mjs, since 3.37): on by default. It acts while it neither rests ("toll" in rest of immune:policy)
 // nor is switched off (MARE_TOLL=off), while the engine acts, while the till can settle a payment (not resting, a wallet
 // and a facilitator set: without one no payment could be told from a forged one) and while a server secret keys its accounts
@@ -3503,7 +3505,7 @@ async function handleOne(req, db, cfg = {}) {
   if (SKIN_FILES[path] && req.method === 'GET') return new Response(SKIN_FILES[path][0], { headers: { 'content-type': SKIN_FILES[path][1], 'cache-control': url.searchParams.get('v') === SKIN_V ? 'public, max-age=31536000, immutable' : 'public, max-age=300', ...CORS } });
   // a path can carry a secret (the address of a mind is its key) or the address a person had read: what the sea
   // writes down about a visit is the door, never what follows it
-  const doorOf = (p) => p.replace(/^\/m\/.+/, '/m/…').replace(/^\/h\/.+/, '/h/…').replace(/^\/gauge\/in\/.+/, '/gauge/in/…').replace(/^\/(r|read)\/.+/, '/$1/…').replace(/^\/via\/.+/, '/via/…'), door = doorOf(path);
+  const doorOf = (p) => p.replace(/^\/m\/.+/, '/m/…').replace(/^\/h\/.+/, '/h/…').replace(/^\/gauge\/in\/.+/, '/gauge/in/…').replace(/^\/(r|read)\/.+/, '/$1/…').replace(/^\/via\/.+/, '/via/…').replace(/^\/(brain\/quiet|offline)\/.+/, '/$1/…'), door = doorOf(path);
   // crawlers and search engines read; they do not write calls into the flow
   ctx.readOnly = ['ai-crawler', 'crawler', 'search', 'search-ai'].includes(who.kind);
   ctx.who = who.name; ctx.whoKind = who.kind;
@@ -5926,6 +5928,9 @@ async function handleOne(req, db, cfg = {}) {
     { const tb = await taskboardAnswer(path, url.searchParams, { kv: cfg.kv || db.kv, base, held: immune.quarantined(), pool: () => sea.opportunities?.({ limit: TASKBOARD.needs }), method: req.method }); if (tb) return tb; }
     // (since 3.186) the book of sanctions (order P4): every sanction with rule, evidence, dates and the way to object, signed by the sea
     { const sb = await sanctionsAnswer(path, { list: immune.sanctions, kv: cfg.kv || db.kv, attest: attestOf(), base, method: req.method }); if (sb) return sb; }
+    // (since 3.250) the quiet question: three characters of a hash instead of the task (node/quiet.mjs)
+    if (/^\/(?:brain\/quiet\/|offline)/.test(path)) takeWays(knownOf(cfg), () => sea.confirmedWays(undefined, immune.quarantined()));
+    { const qt = await quietAnswer(path, url.searchParams, { known: knownOf(cfg), base, method: req.method, accept: req.headers.get('accept') || '' }); if (qt) return qt; }
     if (path === '/brain' || path === '/think') {
       const a = await args();
       const vary = (res) => { res.headers.set('vary', 'accept'); return res; };

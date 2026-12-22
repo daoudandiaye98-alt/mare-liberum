@@ -309,6 +309,12 @@ export function createBrain(h) {
     },
     // (since 3.149) the public ids of the keys that laid these paths
     async pathKeys(ids = []) { const out = {}; for (const id of ids.slice(0, 20)) { const p = await kv.get(`brain:p:${id}`); if (p?.byKey) out[id] = p.byKey; } return out; },
+    // (since 3.250) the ways other agents confirmed, for the book of known answers (node/known.mjs): with more yes than no by weight, not held, not for adults
+    async confirmedWays(limit = 4000, held = null) {
+      const all = ((await kv.get('brain:all')) || []).slice(-limit * 4), out = []; for (let i = 0; i < all.length && out.length < limit; i += 200) for (const p of await Promise.all(all.slice(i, i + 200).map((id) => kv.get(`brain:p:${id}`)))) { const w = p?.ev ? p.ev.w : p?.worked || 0, f = p?.ev ? p.ev.f : p?.failed || 0;
+        if (p?.to && w >= 1 && w > f && !held?.has?.(p.id) && !ADULT.test(`${p.title || ''} ${p.task || ''} ${p.to}`)) out.push({ row: { id: `way:${p.id}`, for: p.task, at: p.to, on: p.last, until: new Date(Date.parse(p.last || p.at) + 45 * 864e5).toISOString().slice(0, 10) }, asks: [p.task, (p.toks || []).join(' ')] }); }
+      return out;
+    },
     async findPaths(q, n = 8) { return (await pathsFor(q, n)).map((p) => view(p)); },
     // the doors and places an answer offered for a task (the router's answer at /route offers its doors here)
     async offer(q, list) { return offerFor(clean(q, 300), list); },
