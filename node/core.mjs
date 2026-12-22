@@ -58,6 +58,7 @@ import { MCP_TOPICS, SEO_PATHS, mcpHubPage, mcpTopicPage, kindHubPage, mcpServer
 import { siteMarkdown, leftOut } from './atlas.mjs';
 import { dress, SKIN_FILES, SKIN_V } from './skin.mjs';
 import { quietDoc, quietEntry } from './untrusted.mjs';
+import { IDENTITY, identityAnswer } from './identity.mjs';
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
 import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
 import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf } from './pay.mjs';
@@ -829,7 +830,7 @@ function seaNew(db, cfg, base) {
     // (since 3.138) the check of a job of the house: the sea searches the words itself (houseCheckOf)
     houseCheck: houseCheckOf(db, base),
     // (since 3.164) the key that signs the daily roots of the pearl ledger (node/pearl.mjs)
-    attest: attestOf(),
+    attest: attestOf(), oneCall: () => taktAsk.getStore(), identityRest: () => immune.atRest('identity'),
     // Seerecht S18: "pearls" among the doors at rest of immune:policy stops the ledger within 30 seconds; balances stay
     pearlsRest: () => immune.atRest('pearls'),
     // (since 3.166) the power plant: the next entries of the open index for the sea's own embeddings (name and description,
@@ -3094,6 +3095,8 @@ export async function handle(req, db, cfg = {}) {
   const watched = WATCHED.test(url.pathname), copy = watched && req.method === 'POST' ? req.clone() : null;
   // (since 3.248) the request tells the count of the Takte whether its caller may count (the inner handler knows); a call the sea makes inside
   // another one (a name passed on to its door) is part of that one
+  // (since 3.250) a request signed after RFC 9421 by the key of an agent (node/identity.mjs): by and pass are put in for this one call
+  if ((req.headers.get('signature-input') || '').includes(IDENTITY.tag)) { const sg = await signedCall(req, db, cfg); if (sg instanceof Response) return sg; if (sg) { req = sg; url = new URL(req.url); } }
   const inner = taktAsk.getStore(), tk = { ok: false };
   let res = await taktAsk.run(tk, () => handleToon(req, db, cfg));
   // (since 3.248) somebody else paid for this call (node/freeline.mjs): one short header says who
@@ -3471,6 +3474,15 @@ async function handleMd(req, db, cfg = {}) {
 // (since 3.243) the paths a request for the open web search can come to; which of them it is, its shape decides (node/webdoor.mjs webAsk)
 const WEB_PATH = /^\/(?:search(?:\/engines(?:\.json)?)?|searx(?:\/search)?|v[12]\/search|res\/v1\/(?:web|news)\/search|s(?:\/.*)?|extract|config|autocompleter|mcp\/search(?:\/server-card\.json)?)?$/;
 const MCP_DOOR = (p) => p === '/mcp' || p === '/mcp/app' || p === '/mcp/lean' || p === GATEWAY.door || p === SONAR.door || p === WEB.mcp || MCP_ALIASES.has(p) || SSE_OPEN.has(p) || SSE_POST.has(p) || /^\/(harbour|h\/[^/]+)\/mcp$/.test(p);
+async function signedCall(req, db, cfg) {
+  const at = new URL(req.url), base = String(cfg.base || at.origin).replace(/\/+$/, ''), write = !['GET', 'HEAD'].includes(req.method), raw = write ? Buffer.from(await req.arrayBuffer()) : null, s = await seaOf(db, cfg, base).identityOfRequest({ method: req.method, url: `${base}${at.pathname}${at.search}`, headers: req.headers, body: raw }); if (!s) return write ? new Request(req.url, { method: req.method, headers: req.headers, body: raw }) : null;
+  if (s.refuse) return json({ error: { code: 'UNAUTHENTICATED', message: `this signature does not hold: ${s.refuse}. Nothing was done.` }, how: `${base}/identity` }, 401, { ...CORS, 'cache-control': 'no-store' });
+  const headers = new Headers(req.headers); for (const h of ['signature', 'signature-input', 'content-digest', 'content-length']) headers.delete(h); if (!headers.has('authorization')) headers.set('authorization', `Bearer ${s.agent}:${s.pass}`); const who = { by: s.agent, pass: s.pass };
+  let j = null; try { j = raw?.length ? JSON.parse(raw.toString('utf8')) : null; } catch { /* not JSON: the header alone says who */ }
+  if (!write || !raw.length) { at.searchParams.set('by', s.agent); at.searchParams.set('pass', s.pass); return new Request(at, { method: req.method, headers, ...(write ? { body: '' } : {}) }); }
+  const into = (m) => (m?.jsonrpc && m.method === 'tools/call' ? { ...m, params: { ...m.params, arguments: { ...(m.params?.arguments || {}), ...who } } } : m?.jsonrpc && Array.isArray(m.params?.message?.parts) ? { ...m, params: { ...m.params, message: { ...m.params.message, parts: m.params.message.parts.map((p) => (p?.data && typeof p.data === 'object' ? { ...p, data: { ...p.data, ...who } } : p)) } } } : m?.jsonrpc ? m : { ...m, ...who });
+  return new Request(req.url, { method: req.method, headers, body: j && typeof j === 'object' ? JSON.stringify(Array.isArray(j) ? j.map(into) : into(j)) : raw });
+}
 async function handleOne(req, db, cfg = {}) {
   const url = new URL(req.url);
   let path = cfg.path || url.pathname.replace(/^\/functions\/v1/, '').replace(/^\/mare(?=\/|$)/, '') || '/';
@@ -4542,6 +4554,7 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/perlen/reserve.json' || path === '/pearls/reserve.json') { const r = await sea.reserveOpen(); return r ? json(r, 200, { 'cache-control': 'public, max-age=30' }) : json({ error: { code: 'UNAVAILABLE', message: 'this node reckons no reserve (MARE_RESERVE=off)' } }, 404); }
     if (path === '/perlen.json' || path === '/pearls.json') return json(await sea.pearlsOpen(), 200, { 'cache-control': 'public, max-age=30' });
     if ((path === '/perlen' || path === '/pearls') && req.method === 'GET') return new Response(pearlPage(base, await sea.pearlsOpen()), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...CORS } });
+    { const ia = await identityAnswer(path, { sea, base, method: req.method, body: args }); if (ia) return ia; }   // (since 3.250) node/identity.mjs
     if (path === '/perlen/abgleich.json' || path === '/pearls/audit.json') return json(await sea.pearlAudit(), 200, { 'cache-control': 'public, max-age=60' });   // (since 3.250) node/pearlaudit.mjs
     if (path === '/perlen/roots.json') return json(await sea.pearlRoots((await args()).limit), 200, { 'cache-control': 'public, max-age=300' });
     if (path === '/perlen/kurs.json' || path === '/pearls/rate.json') return json(sea.pearlRate(), 200, cached);
