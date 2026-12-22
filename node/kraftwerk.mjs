@@ -18,6 +18,10 @@
 // 5 % to the checkers' pot, 10 % stay with the sea. Until 3.247 every checking buoy was paid the full 85 %: a job of 0.026
 // pearls coined 0.045, so whoever owned both buoys and the payer made pearls out of nothing. The payer's pearls are set aside
 // when the job is made, its own buoy (the same account or the same network) never gets the job, and a job nobody paid coins nothing.
+// (since 3.250) The same job settled twice, because the node stopped between paying and writing the job down, pays once: until 3.249 the
+// receipts of the buoys refused the second coining, and the amount then came out of the box for fractions under a new receipt. What a
+// job of the door coins comes out of a pot of the ledger that only burned pearls fill (node/pearl.mjs, POTS). The price of a job of the
+// sea's own demand is set aside in the month's budget before the job is given out, and a job five buoys let lie ends.
 import { createHash } from 'node:crypto';
 import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -34,6 +38,8 @@ export const KW = {
   canaries: { fresh: 4, proven: 2 },
   checkRate: [[500, 0.03], [50, 0.25], [0, 1]],
   strikesOut: 3,
+  tries: 5,               // (since 3.250) a job this many leases ran out on ends: nobody waits for it, and what was set aside goes back
+  lazy: 3,                // (since 3.250) a buoy that let this many leases run out within an hour waits until that hour is over
   share: { buoy: 0.85, checkers: 0.05, sea: 0.10 },
   doorS: 3600,            // (since 3.248) a job of the door is given out for an hour at most; as long its price is set aside for it
   waitMs: 25_000,         // the door waits this long for a result before it answers 202 with an address to ask again
