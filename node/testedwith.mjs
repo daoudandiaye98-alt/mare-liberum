@@ -4,8 +4,8 @@
 export const TESTED = Object.freeze({ on: '2026-12-22', doors: ['/mcp', '/mcp/lean', '/mcp/sonar', '/mcp/app'] });
 // name in the report, name for people, package, version, kind, 1 = called a tool, 0 = only connected (it calls tools through a model)
 export const CLIENTS = Object.freeze([
-  ['mcp-sdk-1', 'MCP TypeScript SDK 1', '@modelcontextprotocol/sdk', '1.32.3', 'js', 1],
-  ['mcp-client-2', 'MCP TypeScript SDK 2', '@modelcontextprotocol/client', '2.6.0', 'js', 1],
+  ['mcp-sdk-1', 'MCP TypeScript SDK', '@modelcontextprotocol/sdk', '1.32.3', 'js', 1],
+  ['mcp-client-2', 'MCP TypeScript Client', '@modelcontextprotocol/client', '2.6.0', 'js', 1],
   ['ai-sdk', 'Vercel AI SDK', '@ai-sdk/mcp', '2.0.121', 'js', 1],
   ['mastra', 'Mastra', '@mastra/mcp', '2.13.2', 'js', 1],
   ['langchain-js', 'LangChain.js', '@langchain/mcp-adapters', '2.0.3', 'js', 1],
