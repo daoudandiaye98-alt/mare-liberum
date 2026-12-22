@@ -450,7 +450,7 @@ if (!process.argv.includes('--no-controls')) {
   const CONTROLS = [
     ['the key kept in clear', 'node/session.mjs', 'const rec = { v: 1, h, id,', 'const rec = { v: 1, key, h, id,'],
     ['the bookmark shows the hash', 'node/session.mjs', 'id: rec.id, opened: rec.at,', 'id: rec.id, h: rec.h, opened: rec.at,'],
-    ['the probe call not given back when nothing came of it', 'node/core.mjs', 'const b = await store.back(sv.h, s), res = out?.res', 'const b = { ok: false }, res = out?.res'],
+    ['the probe call not given back when nothing came of it', 'node/core.mjs', 'const b = free ? { ok: false } : await store.back(sv.h, s), res = out?.res', 'const b = { ok: false }, res = out?.res'],
     ['a probe call taken before the call is checked (no site)', 'node/core.mjs', "if (!sv.bad && !site) return json(", 'if (false) return json('],
     ['two calls at once both take the last probe call (no serial)', 'node/session.mjs', 'const serial = (k, fn) => {', 'const serial = (k, fn) => fn(); const serial0 = (k, fn) => {'],
     ['no pace per key', 'node/session.mjs', 'if (rec.rate?.m === m && rec.rate.n >= pace)', 'if (false)'],

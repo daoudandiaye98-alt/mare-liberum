@@ -53,5 +53,5 @@ await proof('think and the brain carry the way off, at once and without looking 
 await finish('reef-proof.mjs', [
   ['the first line wins, not the longest', 'node/reef.mjs', 'b.n - a.n || a.i - b.i', 'a.i - b.i || a.n - b.n'], ['what was caught comes out as it is', 'node/reef.mjs', "String(s ?? '').replace(SAFE, '').slice(0, 120)", "String(s ?? '')"],
   ['the message is written down', 'node/reef.mjs', "createHash('sha256').update(bare(l)).digest('hex').slice(0, 12)", 'l.slice(0, 200)'], ['the bare form keeps paths', 'node/reef.mjs', ".replace(/(?:[A-Za-z]:)?(?:[\\\\/][\\w.@~+-]+){2,}/g, '/')", ''],
-  ['every task goes to the chart', 'node/core.mjs', "if (!looksBroken(q)) return null; const a = reefBook().ask(q); if (!a) return null;", "const a = reefBook().ask(q) || reefBook().ask('fatal: not a git repository');"], ['think looks it up all the same', 'node/core.mjs', 'const first = reefed ? ', 'const first = false ? '],
+  ['every task goes to the chart', 'node/core.mjs', "if (!looksBroken(q)) return null; const a = reefBook().ask(q); if (!a) return null;", "const a = reefBook().ask(q) || reefBook().ask('fatal: not a git repository');"], ['think looks it up all the same', 'node/core.mjs', 'if (reefed) return Promise.resolve({ ticket', 'if (false) return Promise.resolve({ ticket'],
 ]);

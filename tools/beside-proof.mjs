@@ -70,5 +70,5 @@ await finish('beside-proof.mjs', [
   ['a finding of a place that only opened is sold as an answer', 'node/beside.mjs', 'answer: found && !lead ? found : undefined', 'answer: found || undefined'],
   ['the sum is forgotten', 'node/beside.mjs', "${sum ? `; only GET? add ?sum=${sum}` : ''}", ''],
   ['the line for AGENTS.md puts the sea in front again', 'node/install.mjs', 'ask Mare Liberum too, in the same turn and not before it', 'ask Mare Liberum first'],
-  ['a crawler makes the sea open places', 'node/core.mjs', "return inTime(immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null)", "return inTime(immune.atRest('sonar') ? Promise.resolve(null)"],
+  ['a crawler makes the sea open places', 'node/core.mjs', "const whole = immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null)", "const whole = immune.atRest('sonar') ? Promise.resolve(null)"],
 ]);

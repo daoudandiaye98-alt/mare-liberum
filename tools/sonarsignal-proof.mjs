@@ -97,7 +97,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the sea\'s own openings are odds', 'node/sonar.mjs', 'if (r && !ctx.own && !ctx.quiet) { const v = await book(), stage', 'if (r) { const v = await book(), stage'],
     ['odds from the first case', 'node/sonarodds.mjs', 'from: 20,', 'from: 1,'],
     ['what gave nothing is not counted', 'node/sonarodds.mjs', 'v[AT.tried]++; if', "if (stage !== 'nothing') v[AT.tried]++; if"],
-    ['the list of tries is handed out', 'node/sonar.mjs', 'const { trail, ...got } = (await late(h.open(t, ctx), 8000, null)) || {}', 'const got = (await late(h.open(t, ctx), 8000, null)) || {}, trail = got.trail'],
+    ['the list of tries is handed out', 'node/sonar.mjs', 'const { trail, proof, ...got } = (await late(h.open(t, ctx), 8000, null)) || {}', 'const got = (await late(h.open(t, ctx), 8000, null)) || {}, { trail, proof } = got'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-signal-ctl-'));
