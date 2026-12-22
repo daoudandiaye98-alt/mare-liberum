@@ -70,6 +70,7 @@
     "proof:thinkshort": "node tools/thinkshort-proof.mjs",
     "proof:beside": "node tools/beside-proof.mjs",
     "proof:guess": "node tools/guess-proof.mjs",
+    "proof:earlier": "node tools/earlier-proof.mjs",
     "proof:thread": "node tools/thread-proof.mjs",
     "proof:adoption": "node tools/adoption-proof.mjs",
     "proof:stay": "node tools/stay-proof.mjs",

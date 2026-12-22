@@ -193,6 +193,7 @@ import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { BESIDE, BESIDE_LINE, besideOf, waitOf } from './beside.mjs';
 import { guessOf, readAs, toolCall, createGuessBook, READ_AS } from './guess.mjs';
+import { createLater, heldOf } from './earlier.mjs';
 import { THREAD, createThreads, stepOfCall, stepOfGet, resumeDoc, resumeAnswer, resumeAsked, noticeOf, welcomeOf } from './thread.mjs';
 import { qbeta } from './lighthouse.mjs';
 import { knownFailures } from './pathfail.mjs';
@@ -3187,6 +3188,8 @@ async function handleMeant(req, db, cfg) {
 // (since 3.250) the thread of a session, kept without being asked for (node/thread.mjs): who it belongs to (a known key, else the session id of an MCP
 // door; a key that carries a fleet needs the name of its agent in x-mare-agent, so that a hundred agents do not share one thread), and the step of a call
 const threadsOf = (db, cfg) => (cfg.thread === false ? null : (db.threads ||= createThreads({ kv: hKv(db, cfg) })));
+// (since 3.250) a question that stayed open is looked up on, and the answer comes with the next call of the same caller (node/earlier.mjs)
+const laterOf = (db, cfg, base) => (cfg.thread === false ? null : (db.later ||= (() => { const l = createLater({ kv: hKv(db, cfg), log: (tag, m) => console.error(tag, m), look: async (goal) => { if (immune.atRest('sonar')) return null; const own = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar, r = await sonar.resolve({ goal }, own); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, own) } : null; } }); if (process.env.MARE_STATE) l.start(); return l; })()));
 const THREAD_MCP = /^\/mcp(?:\/(?:lean|sonar|search|gateway))?$/, THREAD_HTTP = /^\/(?:brain|think|route|find|course|search|api\/v1\/(?:sonar|context|discover))$/, threadPath = (p) => THREAD_MCP.test(p) || THREAD_HTTP.test(p);
 async function threadWho(req, db, cfg) {
   const h = (k) => String(req.headers.get(k) || '').trim(); if (/^(?:off|0|no)$/i.test(h(THREAD.header)) || h('dnt') === '1' || h('sec-gpc') === '1') return null;
@@ -3725,17 +3728,19 @@ async function handleOne(req, db, cfg = {}) {
   // (since 3.248) think at the MCP doors of the sea: the way and, where the first place answers in time, what it says (node/thinkshort.mjs)
   // (since 3.250) think {"q": "resume"}: the thread of the last session instead of a look into the brain; with none kept, the words are a task as any other
   const resumes = async (m) => { const T = threadsOf(db, cfg), a = T && resumeAsked(m); if (!a) return null; const who = await threadWho(req, db, cfg), say = (o) => ({ jsonrpc: '2.0', id: m.id ?? null, result: { content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o) }], ...(typeof o === 'string' ? {} : { structuredContent: o }), isError: false } });
-    if (a.what !== 'read') { if (!who) return say('No thread is kept for you: this call carries no key and no session id of this door.'); await T[a.what](who); return say(a.what === 'off' ? 'Deleted. No thread is kept for you from now on; think {"q":"resume on"} switches it on again.' : 'Threads are kept for you again.'); }
+    if (a.what !== 'read') { if (!who) return say('No thread is kept for you: this call carries no key and no session id of this door.'); await T[a.what](who); if (a.what === 'off') await laterOf(db, cfg, base)?.drop(who); return say(a.what === 'off' ? 'Deleted. No thread is kept for you from now on; think {"q":"resume on"} switches it on again.' : 'Threads are kept for you again.'); }
     const d = a.token ? await T.read(null, { token: a.token }) : who ? await T.read(who) : null; return d ? say(resumeDoc(d, base)) : a.token ? say(`Nothing is kept under this code: it ended after ${THREAD.hours} hours, or it was deleted.`) : null; };
   // the first place for a goal, opened now, or null after ms: no question of its own for the counts, and nothing for a crawler
   const lookNow = (goal, ms) => { const look = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar;
     // (since 3.250) an error message: the chart answers at once, nothing is looked up (node/reef.mjs)
     const reefed = reefSays(db, cfg, base, goal, ctx.own || ctx.house); if (reefed) return Promise.resolve({ ticket: { steps: [{}] }, got: { name: 'the reef chart of Mare Liberum', endpoint: reefed.page, stage: reefed.hit.tried ? 'verified' : 'answered', text: reefText(reefed, base) } });
-    return inTime(immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : (async () => { const r = await sonar.resolve({ goal }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })(), ms); };
+    const whole = immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : (async () => { const r = await sonar.resolve({ goal }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })(); return Object.assign(inTime(whole, ms), { whole }); };
+  // what this caller asked before and is answered by now, or null; and what stays open now is looked up on. Never in the way of the answer
+  const earlier = async (goal, x, whole) => { try { const L = ctx.readOnly || ctx.own ? null : laterOf(db, cfg, base), who = L && (await threadWho(req, db, cfg)); if (!who) return null; const e = await L.take(who, goal); if (!heldOf(x)) await L.miss(who, goal, whole); return e; } catch (e) { console.error('mare_later', e?.message); return null; } };
   const thinks = async (m, goal, run) => {
     const first = lookNow(goal, THINK_SHORT.waitMs);
     const r = await run(), t = r?.result?.structuredContent; if (!t?.task || r.result.isError) return r; const x = await first;
-    const out = thinkShort({ task: t.task, short: brainCompact(t, { base, opened: cfg.receipts?.seen }), ticket: x?.ticket, got: x?.got, base });
+    const out = thinkShort({ task: t.task, short: brainCompact(t, { base, opened: cfg.receipts?.seen }), ticket: x?.ticket, got: x?.got, base }), was = await earlier(goal, x, first.whole); if (was) out.earlier = was;
     return { ...r, result: { ...r.result, content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out } };
   };
   const answer = async () => {
@@ -3747,7 +3752,7 @@ async function handleOne(req, db, cfg = {}) {
       if (r) return r;
     }
     // (since 3.250) the thread of the last session of this caller (node/thread.mjs)
-    if (path === THREAD.path || path === `${THREAD.path}.json`) { const T = threadsOf(db, cfg); return T ? resumeAnswer(path, { threads: T, who: await threadWho(req, db, cfg), base, method: ctx.head ? 'HEAD' : req.method, body }) : json({ error: { code: 'NOT_FOUND', message: 'this node keeps no threads' } }, 404); }
+    if (path === THREAD.path || path === `${THREAD.path}.json`) { const T = threadsOf(db, cfg); return T ? resumeAnswer(path, { threads: { ...T, drop: (t) => T.drop(t), off: async (who) => { await T.off(who); await laterOf(db, cfg, base)?.drop(who); } }, who: await threadWho(req, db, cfg), base, method: ctx.head ? 'HEAD' : req.method, body }) : json({ error: { code: 'NOT_FOUND', message: 'this node keeps no threads' } }, 404); }
     // (since 3.248) the task lives here, the agent comes by: /stay (node/staydoor.mjs), the ear /wake (node/wake.mjs), the report at the end /done
     if (/^\/(?:stay|wake|done)(?:[/.]|$)/.test(path)) {
       const { stays } = live, netw = `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, o = here();
@@ -6073,8 +6078,8 @@ async function handleOne(req, db, cfg = {}) {
       if (!a.q && !a.task) { const [st0, top, bySea] = await Promise.all([sea.brainStats(), sea.topPaths(24), seaLaidOf(db, base).count().catch(() => 0)]); const st = { ...st0, pathways_laid_by_sea: bySea, pathways_all: (st0.pathways || 0) + bySea, pathways_note: `pathways: walked or laid by agents; pathways_laid_by_sea: one for every address of the open index with a page of its own (proposed until agents report), ${base}/pathways/sea` }; return vary(wantsHtml() ? html(brainHomePage(base, st, top), 60) : ajson(forAgents({ what: 'the first stop for agents on the internet', ask: `${base}/brain?q=<your task>&fmt=compact`, first: `${base}/brain/first`, ...st, top }), 200, { 'cache-control': 'public, max-age=60' })); }
       // (since 3.250) fmt=beside: asked in the same turn as the agent's own search (node/beside.mjs): the answer itself, under 400 tokens, in time
       if (a.fmt === BESIDE.fmt && !wantsHtml()) {
-        const t0 = Date.now(), ms = waitOf(a.ms), task = String(a.q || a.task).replace(/\s+/g, ' ').trim().slice(0, 400), [r, x] = await Promise.all([inTime(sea.think({ ...a, quick: true }, ctx), ms), lookNow(task, ms)]); asked(task);
-        return vary(ajson(besideOf({ task, short: r ? brainCompact(r, { base, opened: cfg.receipts?.seen }) : {}, ticket: x?.ticket, got: x?.got, base, ms: Date.now() - t0, late: !x || !r }), 200, { 'cache-control': 'no-store' }));
+        const t0 = Date.now(), ms = waitOf(a.ms), task = String(a.q || a.task).replace(/\s+/g, ' ').trim().slice(0, 400), looked = lookNow(task, ms), [r, x] = await Promise.all([inTime(sea.think({ ...a, quick: true }, ctx), ms), looked]); asked(task); const was = await earlier(task, x, looked.whole);
+        return vary(ajson({ ...besideOf({ task, short: r ? brainCompact(r, { base, opened: cfg.receipts?.seen }) : {}, ticket: x?.ticket, got: x?.got, base, ms: Date.now() - t0, late: !x || !r }), ...(was ? { earlier: was } : {}) }, 200, { 'cache-control': 'no-store' }));
       }
       // (since 3.248) quick: the short form asks only for what it shows (node/brain.mjs); with post=yes it looks at the places too, as they decide
       const r = await sea.think({ ...a, quick: a.fmt === 'compact' && !wantsHtml() && String(a.post || '').toLowerCase() !== 'yes' }, ctx); if (!wantsHtml()) asked(r.task || a.q || a.task);
