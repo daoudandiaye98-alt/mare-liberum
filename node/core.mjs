@@ -733,6 +733,8 @@ function sonarOf(db, cfg, base) {
   if (process.env.MARE_STATE && process.env.MARE_SONAR_BENCH !== 'off') { const turn = async () => { const was = await Promise.resolve(kv.get(BENCH.kv)).catch(() => null); if (!was || was.version !== VERSION || Date.now() - Date.parse(was.at) > BENCH.everyMs) await bench(); }; setTimeout(() => { turn().catch((e) => console.error('mare_sonar', e?.message)); }, BENCH.firstMs).unref(); setInterval(() => { turn().catch((e) => console.error('mare_sonar', e?.message)); }, 3600e3).unref(); }
   // (since 3.243) the pages for one need each (node/ways.mjs): the node opens them in turn and shows the last answer with its time
   const ways = createWays({ base, kv, resolve: async (g) => (await sonar.resolve({ goal: g }, { own: true }))?.ticket || null, open: (t) => sonar.open(t, { own: true, ip: '127.0.0.1' }), live: () => Promise.resolve(kv.get('door:live')).catch(() => null), stats: () => Promise.resolve(kv.get('door:stats')).catch(() => null), log: (tag, m) => console.error(tag, m) });
+  // (since 3.250) the tide: values that were handed out are read again in turn (node/exact.mjs recheck)
+  if (process.env.MARE_STATE && process.env.MARE_TIDE !== 'off') setInterval(() => { exact.recheck().catch((e) => console.error('mare_tide', e?.message)); }, 600e3).unref();
   if (process.env.MARE_STATE && process.env.MARE_WAYS !== 'off') ways.start();
   if (process.env.MARE_STATE) peers.start(); Object.assign(s, { sonar, peers, web, bench, ways, pace: createPace() }); SONARS.set(kv, s); return s;
 }
@@ -3650,7 +3652,7 @@ async function handleOne(req, db, cfg = {}) {
   try {
     // (since 3.242) the sonar: one goal in, the best way out (node/sonar.mjs), over HTTP, as a page and as one tool at /mcp/sonar
     if (path === SONAR.node || /^\/(?:api\/v1\/sonar|sonar)(?:[/.]|$)/.test(path)) {
-      const sn = sonarOf(db, cfg, base), r = await sonarAnswer(path, url.searchParams, { sonar: working ? heard(sn.sonar, () => adoptionOf(db, cfg).answered(workKey(ip, req.headers))) : sn.sonar, peers: sn.peers, base, version: VERSION, method: req.method, accept: req.headers.get('accept') || '', body, ip, net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, own: !!(ctx.own || ctx.house), quiet: !working || who.name === SCRIPT.name, readOnly: !!ctx.readOnly, search: (q) => sn.web.search({ q, limit: 10 }, { own: true }), bench: () => (cfg.kv || db.kv || db.gwKv)?.get(BENCH.kv),
+      const sn = sonarOf(db, cfg, base), r = await sonarAnswer(path, url.searchParams, { sonar: working ? heard(sn.sonar, () => adoptionOf(db, cfg).answered(workKey(ip, req.headers))) : sn.sonar, peers: sn.peers, base, version: VERSION, method: req.method, accept: req.headers.get('accept') || '', body, ip, net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, own: !!(ctx.own || ctx.house), quiet: !working || who.name === SCRIPT.name, readOnly: !!ctx.readOnly, search: (q) => sn.web.search({ q, limit: 10 }, { own: true }), bench: () => (cfg.kv || db.kv || db.gwKv)?.get(BENCH.kv), tide: () => sn.exact.stats(),
         route: (q) => sea.route({ q, limit: 8 }, { ...ctx, readOnly: true, own: true }), stats: async () => ({ entries: (await db('mare_stats', {}).catch(() => null))?.entries, repositories: cfg.repos?.on ? cfg.repos.stats().repositories : null }), allow: async (what, max, window) => !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok });
       if (r) return r;
     }

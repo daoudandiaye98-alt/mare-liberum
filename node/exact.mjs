@@ -147,7 +147,8 @@ function moneyAsk(goal) {
   const n = amount && amount.n !== 1 ? amount.n : null, when = day || 'latest', url = `https://api.frankfurter.dev/v1/${when}?${n ? `amount=${n}&` : ''}base=${from}&symbols=${to}`;
   return { id: n ? 'rate.convert' : 'rate.currency', key: `fx:${from}:${to}:${n || 1}:${when}`, kind: 'number', ttl: day ? 30 * DAY : HOUR, name: 'Frankfurter (reference rates of the European Central Bank)', door: 'frankfurter', unit: to, what: n ? `${n} ${from} in ${to}` : `one ${from} in ${to}`, ways: [{ url, pick: `.rates.${to}`, day: '.date', ...(n ? { more: (v) => `1 ${from} = ${Number((v / n).toPrecision(5))} ${to}` } : {}), by: 'the reference rates of the European Central Bank, by way of Frankfurter', own: true }] };
 }
-function interestAsk(goal, words) {
+function interestAsk(goal0) {
+  const goal = clean(goal0).replace(/(?<![\p{L}])(ecb|ezb)-/giu, '$1 '), words = wordsIn(goal);
   if (!W('ecb|ezb|european central bank|europäische\\p{L}* zentralbank').test(goal)) return null; const k = W('deposit(?: facility)?|einlage\\p{L}*').test(goal) ? ['DFR', 'deposit facility'] : W('main refinancing|refinancing|refi|hauptrefinanzierung\\p{L}*').test(goal) ? ['MRR_FR', 'main refinancing operations'] : W('marginal lending|marginal|spitzenrefinanzierung\\p{L}*').test(goal) ? ['MLFR', 'marginal lending facility'] : null;
   if (!k || rest(words, ALL('ecb|ezb|european|central|bank|europäische\\p{L}*|zentralbank|deposit|facility|einlage\\p{L}*|main|refinancing|refi|operations?|hauptrefinanzierung\\p{L}*|marginal|lending|spitzenrefinanzierung\\p{L}*|interest|rates?|key|zins\\p{L}*|zinssatz|leitzins|hoch|high|aktuelle\\p{L}*|level|policy|latest|satz')).length) return null;
   return { id: 'rate.interest', key: `ecb:${k[0]}`, kind: 'number', ttl: 6 * HOUR, name: 'European Central Bank', door: 'exact-ecb-rates', unit: '%', what: `ECB ${k[1]} rate`, ways: [{ url: `https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.${k[0]}.LEV?lastNObservations=1&detail=dataonly&format=csvdata`, csv: 'OBS_VALUE', day: 'TIME_PERIOD', by: 'the European Central Bank', own: true, accept: 'text/csv' }] };
@@ -232,6 +233,15 @@ function repoAsk(goal, words) {
 
 // ---------------------------------------------------------------- ask: the question, understood or not
 const ASKERS = [paperAsk, rfcAsk, repoAsk, packAsk, cycleAsk, moneyAsk, interestAsk, stateAsk, elementAsk, landAsk, feastAsk, thingAsk];
+// the same question in the words of this file: what the tide keeps to ask again after a restart. Never the words of a caller
+const FIGWORD = { 'SP.POP.TOTL': 'population', 'NY.GDP.MKTP.CD': 'GDP', 'NY.GDP.PCAP.CD': 'GDP per capita', 'NY.GDP.MKTP.KD.ZG': 'GDP growth', 'SP.DYN.LE00.IN': 'life expectancy', 'FP.CPI.TOTL.ZG': 'inflation', 'SL.UEM.TOTL.ZS': 'unemployment', 'EN.GHG.CO2.MT.CE.AR5': 'CO2 emissions', 'AG.SRF.TOTL.K2': 'area', 'EN.POP.DNST': 'population density', 'SP.DYN.TFRT.IN': 'fertility rate', 'SI.POV.GINI': 'gini', 'IT.NET.USER.ZS': 'internet users' }, ECOWORD = { npm: 'npm package', pypi: 'pypi package', crate: 'crate', gem: 'gem', composer: 'composer package', nuget: 'nuget package', brew: 'homebrew formula', go: 'go module' };
+export function canon(x) {
+  if (x.free) return null; const [a, ...r] = x.key.split(':'), last = r[r.length - 1], mid = r.slice(0, -1).join(':');
+  if (ECOWORD[a]) return `${last === 'license' ? 'license' : 'latest version'} of the ${ECOWORD[a]} ${mid}`; if (a === 'eol') return x.what.replace(/^end of support of/, 'end of life date of').replace(/^latest (?!version|LTS)(.*)$/, 'latest $1 patch release');
+  if (a === 'wb') return r[1] === 'iso' ? `iso code of ${nameOf(r[0], 'en')}` : r[1] === 'capital' ? `capital of ${nameOf(r[0], 'en')}` : `${FIGWORD[r[1]]} of ${nameOf(r[0], 'en')}${/^date=(\d+)/.test(last) ? ` ${last.slice(5)}` : ''}`; if (a === 'vat') return `standard VAT rate in ${nameOf(r[0], 'en')}`; if (a === 'wd') return last === 'de' ? `Währung von ${nameOf(r[0], 'de')}` : `currency of ${nameOf(r[0], 'en')}`;
+  if (a === 'fx') return `${r[2]} ${r[0]} in ${r[1]}${r[3] === 'latest' ? '' : ` on ${r[3]}`}`; if (a === 'ecb') return x.what; if (a === 'doi') return `${x.what.split(' ')[0]} of doi ${mid}`; if (a === 'rfc') return r[1] === 'title' ? `title of RFC ${r[0]}` : `which RFC obsoletes RFC ${r[0]}`; if (a === 'state') return `is ${Object.keys(STATUS).find((k) => STATUS[k] === mid || STATUS[k] === last)} down`; if (a === 'el') return `atomic number of ${last}`; if (a === 'gh') return `${last === 'release' ? 'latest release' : last} of ${mid}`;
+  return null;
+}
 export function ask(goal, { now = Date.now() } = {}) {
   const g = clean(goal); if (g.length < 5 || g.length > 200) return null; const words = wordsIn(g);
   for (const f of ASKERS) { let x = null; try { x = f(g, words, now); } catch { x = null; } if (x) return x; } return null;
@@ -295,9 +305,11 @@ export function createExact(h = {}) {
   }
   // (G-04) the tide: what was handed out and will be asked again is read once more before its time is over, the most asked first, one call a second to a
   // host. A value that changed is replaced and counted; one whose place no longer has it is taken back
-  const asks = new Map();
+  const asks = new Map(); let loaded = null;
+  const load = () => (loaded ||= Promise.resolve(h.kv?.get('exact:tide')).then((l) => { for (const e of Array.isArray(l) ? l : []) { const x = ask(e.q, { now: now() }); if (x && x.key === e.k && !asks.has(e.k)) { asks.set(e.k, x); if (!warm.has(e.k) && e.v) warm.set(e.k, { ...e.v, hits: e.h, last: e.l }); } } }).catch(() => {}));
+  const keepList = () => (h.kv ? Promise.resolve(h.kv.set('exact:tide', [...warm].filter(([k, v]) => asks.has(k) && !asks.get(k).free && !v.way?.mirror).sort((a, b) => (b[1].hits || 0) - (a[1].hits || 0)).slice(0, 400).map(([k, v]) => ({ k, q: canon(asks.get(k)), h: v.hits || 0, l: v.last, v })).filter((e) => e.q), EXACT.tideDays * 86_400)).catch(() => {}) : null);
   async function recheck(max = EXACT.tide) {
-    const due = [...warm].filter(([k, v]) => asks.has(k) && !asks.get(k).free && now() - (v.last || 0) < EXACT.tideDays * DAY && now() - v.at > asks.get(k).ttl * 0.7).sort((a, b) => (b[1].hits || 0) - (a[1].hits || 0) || a[1].at - b[1].at).slice(0, max), hosts = new Map(), out = [];
+    await load(); const due = [...warm].filter(([k, v]) => asks.has(k) && !asks.get(k).free && now() - (v.last || 0) < EXACT.tideDays * DAY && now() - v.at > asks.get(k).ttl * 0.7).sort((a, b) => (b[1].hits || 0) - (a[1].hits || 0) || a[1].at - b[1].at).slice(0, max), hosts = new Map(), out = [];
     for (const [k, was] of due) {
       const x = asks.get(k), host = new URL(x.ways[0].url).hostname, wait = (hosts.get(host) || 0) + (h.gapMs ?? EXACT.perHostMs) - performance.now(); if (hosts.has(host) && wait > 0) await new Promise((r) => setTimeout(r, wait)); hosts.set(host, performance.now());
       const got = await race(x, EXACT.deadlineMs * 2); T.rechecked++; const row = { what: x.what, at: new Date(now()).toISOString() };
@@ -305,7 +317,7 @@ export function createExact(h = {}) {
       const same = JSON.stringify(got.value) === JSON.stringify(was.value); if (same) T.held++; else { T.changed++; log.unshift({ ...row, was: was.value, now: got.value, source: got.url }); } if (log.length > 50) log.length = 50;
       if (got.way.mirror && !same) { out.push({ k, ok: null }); continue; } const keep = { ...slim(got, x), hits: was.hits, last: was.last, x: was.x }; put(k, keep); if (h.kv && !got.way.mirror) await Promise.resolve(h.kv.set(`exact:v:${k}`, keep, Math.ceil(x.ttl / 1000))).catch(() => {}); out.push({ k, ok: same });
     }
-    return out;
+    await keepList(); return out;
   }
   return { ask: (goal) => ask(goal, { now: now() }), ofStep: askOfStep, get, recheck, size: () => warm.size, stats: () => ({ what: 'questions with one value: read at the place that keeps it, handed over with the line that checks it, and read again in turn before they grow old', ...T, kept: warm.size, changes: log.slice(0, 20) }) };
 }
