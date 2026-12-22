@@ -358,7 +358,7 @@ export async function sonarMcp(msg, { sonar, version = '0', ctx = {} } = {}) {
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return err(-32600, 'Invalid Request');
   if (msg.id === undefined) return null;
   switch (msg.method) {
-    case 'initialize': { const want = msg.params?.protocolVersion; return ok({ protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'].includes(want) ? want : '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'mare-sonar', title: 'Mare Sonar', version }, instructions: SONAR_INSTRUCTIONS }); }
+    case 'initialize': { const want = msg.params?.protocolVersion; return ok({ protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'].includes(want) ? want : '2025-11-25', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'mare-sonar', title: 'Mare Sonar', version }, instructions: SONAR_INSTRUCTIONS }); }
     case 'ping': return ok({});
     case 'tools/list': return ok({ tools: [SONAR_TOOL] });
     case 'tools/call': {

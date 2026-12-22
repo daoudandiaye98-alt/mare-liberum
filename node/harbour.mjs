@@ -425,7 +425,7 @@ export async function harbourMcp(sea, msg, ctx, version) {
   switch (msg.method) {
     case 'initialize': {
       const want = msg.params?.protocolVersion;
-      return ok({ protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'].includes(want) ? want : '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'mare-liberum-harbour', title: `${meta.name} · harbour on Mare Liberum`, version }, instructions: frameText(meta, role) });
+      return ok({ protocolVersion: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'].includes(want) ? want : '2025-11-25', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'mare-liberum-harbour', title: `${meta.name} · harbour on Mare Liberum`, version }, instructions: frameText(meta, role) });
     }
     case 'ping': return ok({});
     case 'tools/list': return ok({ tools: HARBOUR_TOOLS.filter((t) => RANK[t.role] <= RANK[role]).map(toolView) });

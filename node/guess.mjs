@@ -63,6 +63,8 @@ export async function guessOf(req, url) {
   const make = (u, { method = m, body } = {}, as) => { const h = new Headers(req.headers); h.delete('content-length'); if (body === undefined) h.delete('content-type'); else h.set('content-type', 'application/json'); return { req: new Request(u, { method, headers: h, ...(body !== undefined ? { body } : {}) }), as }; };
   const said = `${m} ${path.length > 40 ? `${path.slice(0, 39)}…` : path}`;
   if (m === 'GET' || m === 'HEAD') { const x = BEHIND.exec(url.pathname); if (x) { let page = x[1]; if (/^https?%3a/i.test(page)) try { page = decodeURIComponent(page); } catch {} page = page.replace(/^(https?):\/{0,3}/i, '$1://'); const u = new URL(url), i = page.indexOf('?'); u.pathname = `/r/${i < 0 ? page : page.slice(0, i)}`; if (i >= 0) u.search = page.slice(i); return make(u, {}, `${m} /${path.split('/')[1]}/<page> is GET /r/<page>`); } }
+  // a message of the old event stream (GET /sse named this address and its number) is where it belongs: its answer travels on the stream
+  if (url.searchParams.has('sessionId')) return null;
   const door = DOORS.get(path), rpc = NO_RPC.test(path) || path === '/a2a' || path === '/mcp' || path === '/mcp/lean' || (posts && !!door);
   if (!door && !(posts && rpc)) return null;
   const words = !!door && door.from === WORDS, b = posts ? await bodyOf(req, words && !!door) : null;

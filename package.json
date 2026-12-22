@@ -72,6 +72,7 @@
     "proof:guess": "node tools/guess-proof.mjs",
     "proof:earlier": "node tools/earlier-proof.mjs",
     "proof:thread": "node tools/thread-proof.mjs",
+    "proof:entrances": "node tools/entrances-proof.mjs",
     "proof:adoption": "node tools/adoption-proof.mjs",
     "proof:stay": "node tools/stay-proof.mjs",
     "proof:freeline": "node tools/freeline-proof.mjs",
