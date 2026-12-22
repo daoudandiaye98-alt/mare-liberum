@@ -1,7 +1,7 @@
 {
  "schema": "mare.omega.benchmark/1",
  "run_id": "wissen-sense-2026-12-22",
- "commit": "3f4b637",
+ "commit": "ae6fe6a",
  "environment": "local",
  "origin": "test",
  "dataset_version": "memory-bench.json, sense-set.json 2026-12-22",
