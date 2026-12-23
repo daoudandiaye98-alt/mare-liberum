@@ -766,7 +766,7 @@ function sonarOf(db, cfg, base) {
       if (r.topics?.length > 1 && r.topics[0].id === 'food' && /^how to make\b/i.test(q)) r = await doorsOf(q.replace(/^how to make\s+(?:an?\s+)?/i, ''));
       return { topics: r.topics, language: r.language, doors: r.doors, web: r.general, paths: p, tools: kit(q, r.topics) }; },
     free: interfacesFor,
-    doers: async (goal) => ((await search(db, { query: { text: goal, filter: { kind: [...SERVICES.kinds] } }, pageSize: SERVICES.ask, federation: 'none', [FIT_ASKED]: true }, base)).results || []).filter((e) => fits(e.fit)).slice(0, SERVICES.most),
+    doers: async (goal) => (await doersFor(db, goal, base)).filter((e) => fits(e.fit)).slice(0, SERVICES.most),
     index: async (words, kinds) => (await Promise.all(kinds.slice(0, 3).map((kind) => search(db, { query: { text: words, filter: { kind } }, pageSize: 6, federation: 'none' }, base).then((r) => r.results || []).catch(() => [])))).flat(),
     prove: async (goal, ctx) => { const r = s.cfg.receipts; return r && ((ctx.own && atHome(ctx.ip)) || r.allow(ctx.net)) ? (await r.make(goal, { tries: 3 })).receipt || null : null; },
     report: async (src, id, ok, ctx) => { const c = { ip: ctx.ip, readOnly: false }; if (src === 'door' && id !== 'sea-receipt' && id !== 'sea-web' && id !== 'sea-reader') return !!(await sea.doorRate(id, ok, {}, c))?.thanks; if (src === 'path') return !!(await sea.rate(id, { worked: ok ? '1' : '0' }, c)); if (src === 'tool') return !!s.cfg.repos?.note(id, ok, ctx.net)?.counted; return false; } });
@@ -901,7 +901,7 @@ function seaNew(db, cfg, base) {
   return (immune.shield(createFlow({ kv: cfg.kv || db.kv || memoryKv(), entryOf: (id) => db('mare_get', { id }),
     route: async (text, o = {}) => (await search(db, { query: { text, filter: { kind: o.kind || undefined } }, pageSize: o.limit || 6, federation: 'none' }, base)).results,
     // (since 3.254) the services of the index whose own words fit a task, for the brain's answer (node/doers.mjs)
-    services: async (q) => servicesFrom((await search(db, { query: { text: q, filter: { kind: [...SERVICES.kinds] } }, pageSize: SERVICES.ask, federation: 'none', [FIT_ASKED]: true }, base)).results),
+    services: async (q) => servicesFrom(await doersFor(db, q, base)),
     log: (tag, ev) => console.log(tag, JSON.stringify(ev)), seed: cfg.seed || db.seed, harbourBars: () => immune.harbours, classify,
     profile: cfg.profile || `${base}/ucp/agent.json`, shop: (endpoint, query) => shopStore(endpoint, query, cfg.profile || `${base}/ucp/agent.json`),
     shopAll: (query, o) => shopGlobal(query, o, cfg.profile || `${base}/ucp/agent.json`), marketFetch: cfg.marketFetch,
@@ -947,6 +947,8 @@ export const houseCheckOf = (db, base) => async (job) => {
 };
 // (since 3.254) asked for by the sea itself, never by a caller: a symbol does not come in with a body
 const FIT_ASKED = Symbol('fit');
+// the entries of the index that do something, with how well their own words fit a task (node/doers.mjs): for the brain and for the sonar
+const doersFor = async (db, q, base) => (await search(db, { query: { text: q, filter: { kind: [...SERVICES.kinds] } }, pageSize: SERVICES.ask, federation: 'none', [FIT_ASKED]: true }, base)).results || [];
 // (since 3.227) byDomain: a question that is a whole domain gets the entries of that domain first (node/finddomain.mjs). Only the
 // open doors ask for it; the app door and the searches the sea makes for itself read the words as before.
 export async function search(db, body, base, { byDomain = false } = {}) {
