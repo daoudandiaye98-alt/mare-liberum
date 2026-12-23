@@ -68,15 +68,16 @@ const R = (id, name, kind, o = {}) => ({ id, display_name: name, type: kind === 
 const ROWS = [...Array.from({ length: 24 }, (_, i) => R(`urn:air:store${String.fromCharCode(97 + i)}.com:ucp:store`, `Store${String.fromCharCode(97 + i)}.com`, 'merchant')), R('urn:air:crosbynews.com:mcp:weather', 'Crosby, TX Weather', 'mcp'),
   R('urn:air:registry.example:com.crosbynews:weather', 'Crosby Weather listed', 'mcp', { source: 'mcp-registry', source_ref: 'com.crosbynews/weather' }), R('urn:air:tools.example:mcp:kettle', 'Kettle finder', 'mcp')].sort((a, b) => (a.id < b.id ? -1 : 1));
 const doors = async (root, tag) => {
+  globalThis.fetch = async () => { throw new Error('no network in this proof'); }; // (since 3.257) a domain without an entry is read where it lies (tools/maker-proof.mjs)
   const at = (f) => import(pathToFileURL(join(root, f)).href), [{ handle }, { createMem, hayOf, metaOf }, { createLedger }, { payConfig }] = await Promise.all(['node/core.mjs', 'node/mem.mjs', 'node/ledger.mjs', 'node/pay.mjs'].map(at));
   const file = join(dir, `${tag}.tsv`); writeFileSync(file, ROWS.map((r) => `${r.id}\t${metaOf(r)}\t${hayOf(r)}\t${JSON.stringify(r)}\n`).join('')); writeFileSync(join(dir, 'build.json'), JSON.stringify({ builtAt: '2026-11-20T10:00:00.000Z', entries: ROWS.length, lakes: {} }));
   const db = createMem({ file, base: BASE }), ledger = createLedger({}); let ip = 1;
   const call = async (path, post) => { const res = await handle(new Request(new URL(path, BASE), { method: post ? 'POST' : 'GET', headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json', 'user-agent': 'proof-agent/1.0', 'x-forwarded-for': `198.18.7.${ip++}` }, ...(post ? { body: JSON.stringify(post) } : {}) }), db, { base: BASE, pay: payConfig({}), ledger }), t = await res.text(); return { status: res.status, j: JSON.parse(t.startsWith('{') ? t : t.split('\n').find((l) => l.startsWith('data:')).slice(5)) }; };
   const tool = async (door, query) => (await call(door, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search', arguments: { query, federated: false } } })).j.result;
   const own = 'urn:air:crosbynews.com:mcp:weather', of = (r) => r.results.map((e) => e.identifier);
-  const a = await call('/search?q=crosbynews.com'); assert.equal(a.status, 200); assert.equal(of(a.j)[0], own, 'its own entry stands first'); assert.deepEqual(a.j.domain, { asked: 'crosbynews.com', entries: 2 }); assert.ok(!of(a.j).some((i) => i.includes(':ucp:')), 'no store comes in by its ending');
+  const a = await call('/search?q=crosbynews.com'); assert.equal(a.status, 200); assert.equal(of(a.j)[0], own, 'its own entry stands first'); assert.deepEqual(a.j.domain, { asked: 'crosbynews.com', entries: 2, mirror: `${BASE}/maker/crosbynews.com.json` }); assert.ok(!of(a.j).some((i) => i.includes(':ucp:')), 'no store comes in by its ending');
   const p = await call('/search', { query: { text: 'https://crosbynews.com/' }, federation: 'none' }); assert.equal(of(p.j)[0], own, 'POST reads the same');
-  const k = await call('/search?q=crosbynews.com&kind=merchant'); assert.deepEqual([k.j.results.length, k.j.domain.entries], [0, 0], 'the kind asked for holds');
+  const k = await call('/search?q=crosbynews.com&kind=merchant'); assert.deepEqual([k.j.results.length, k.j.domain.entries, k.j.domain.other_kinds], [0, 0, { mcp: 2 }], 'the kind asked for holds, and what there is of another kind is said (since 3.257)');
   const n = await call('/search?q=nothing-here.com'); assert.equal(n.j.domain.entries, 0); assert.equal(n.j.domain.site, `${BASE}/site/nothing-here.com.json`); assert.equal(n.j.results.length, 0, 'no store is offered in its place');
   const w = await call('/search?q=kettle'); assert.equal(of(w.j)[0], 'urn:air:tools.example:mcp:kettle'); assert.ok(!('domain' in w.j), 'another question carries no such line');
   const s = await call(`/search?q=${encodeURIComponent('crosbynews.com nonexist')}`); assert.ok(!of(s.j).some((i) => i.includes(':ucp:')), 'in a sentence the ending is no word either'); assert.ok(!('domain' in s.j));
@@ -97,7 +98,7 @@ const BREAK = [
   ['points of the rest above the domain', 'Math.min(Number(e.score) || 1, POINTS.rest)', 'e.score'], ['an empty answer does not say so', '...(n ? {} :', '...(true ? {} :'],
 ];
 const NODE = [
-  ['GET and POST /search do not ask by domain', 'search(db, b, base, { byDomain: true })', 'search(db, b, base)'], ['the search tool does not ask by domain', '{ byDomain: !app }', '{ byDomain: false }'], ['the app door asks by domain', '{ byDomain: !app }', '{ byDomain: true }'],
+  ['GET and POST /search do not ask by domain', 'const r = await search(db, body, base, { byDomain: true }); if (!r.domain) return r;', 'const r = await search(db, body, base); if (!r.domain) return r;'], ['the search tool does not ask by domain', 'r = app ? await search(db, b0, base) : await searchAsked(db, uncounted ? null : db.maker, b0, base)', 'r = await search(db, b0, base)'], ['the app door asks by domain', 'r = app ? await search(db, b0, base) : ', 'r = '],
   ['the filter of the caller does not reach the list', 'wanted.has(e.metadata?.kind)', 'true'], ['the ending is a word again', 'toTsq(byDomain ? wordsFor(text) : text)', 'toTsq(text)'],
 ];
 let caught = 0;
