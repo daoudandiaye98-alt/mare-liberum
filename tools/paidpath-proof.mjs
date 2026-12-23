@@ -54,7 +54,7 @@ await proof('what goes wrong takes nothing: a smaller payment, a refused one, a 
 });
 await finish('paidpath-proof.mjs', [
   ['the quote names another price than the till', 'node/kontordoor.mjs', 'quoteOf({ sku: s.id, units, micro: s.micro,', 'quoteOf({ sku: s.id, units, micro: s.micro + 10_000,'],
-  ['work that brought nothing is kept', 'node/kontor.mjs', 'const back = async (h, s) => {', 'const back = async (h, s) => { if (s) return { ok: false };'],
+  ['work that brought nothing is kept', 'node/kontor.mjs', 'const back = async (h, taken) => {', 'const back = async (h, taken) => { if (taken) return { ok: false };'],
   ['who paid is held to the pace of who did not', 'node/session.mjs', 'perMinutePaid: 120', 'perMinutePaid: 30'],
   ['a repeated call is a new one', 'node/core.mjs', "const mark = req.headers.get('idempotency-key');\n      if (mark) {", "const mark = req.headers.get('idempotency-key');\n      if (false) {"],
 ]);

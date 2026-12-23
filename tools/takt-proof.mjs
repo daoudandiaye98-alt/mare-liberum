@@ -98,7 +98,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the app door changed', 'node/core.mjs', "if (book.mode === 'off' || path.startsWith('/mcp/app')) return res;", "if (book.mode === 'off') return res;"],
     ['the key is written', 'node/takt.mjs', '[`by_${kind}`]: 1 })', '[`by_${kind}`]: 1, [w]: 1 })'],
     ['off still counts', 'node/takt.mjs', "if (mode === 'off' || !w) return null; const d = roll()", 'if (!w) return null; const d = roll()', "if (book.mode === 'off' || path.startsWith('/mcp/app')) return res;", "if (path.startsWith('/mcp/app')) return res;"],
-    ['on says it charges', 'node/takt.mjs', 'charged: false, now: NOTHING', "charged: mode === 'on', now: NOTHING"],
+    ['on says it charges', 'node/takt.mjs', 'charged: !!CHARGING[law?.state], now: chargingNow(law)', "charged: mode === 'on', now: NOTHING"],
   ];
   let caught = 0;
   for (const [name, f, from, to, from2, to2] of CONTROLS) {
