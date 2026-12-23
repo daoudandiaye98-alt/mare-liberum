@@ -164,6 +164,11 @@ await proof('ways: every direct way and every way of the first screen answers on
       // read through the mask of the proofs that hold pages to older trees, the frame is the one of before, word for word
       const was = frameBefore(t); for (const x of ['class="quick"', 'class="hdr-go"', 'class="plan-go"', 'class="lay-u"', 'href="/trust"']) assert.ok(!was.includes(x), `${p}: the mask leaves ${x}`); assert.match(was, lang === 'de' ? /<span>Tauchplan<\/span>/ : /<span>Dive plan<\/span>/);
     }
+    // a page whose heading is its answer (a price record, a buy page, a deal) keeps the words before the heading few: its head
+    // carries the name and the menu alone, and the direct ways stand in the menu after the page (tools/seen-proof.mjs holds the measure)
+    { const { dress } = await imp('skin.mjs'), t = dress('<!doctype html><html lang="en"><head><title>t</title></head><body><main><h1>Trail Runner 3 at a shop: 89 USD, cheaper elsewhere</h1><p>x</p></main></body></html>', '/seen/r1');
+      const pre = t.slice(t.indexOf('<body'), t.indexOf('<h1')); assert.ok(!pre.includes('class="quick"') && !pre.includes('class="hdr-go"'), 'a record: no direct ways before its heading');
+      assert.ok(t.indexOf('<ul class="plan-go">') > t.indexOf('</main>'), 'a record: the direct ways in the menu after the page'); assert.ok(pre.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().length < 64, 'a record: few words before the heading'); }
     // /connect: the three steps, the first call, the way to remove it; and as Markdown its links stay on the page
     const cp = (await call('/connect')).text; for (const x of ['<ol class="way3">', '<h2 id="first-call">', '<h2 id="remove">', 'usage limits apply.']) assert.ok(cp.includes(x), `/connect: ${x}`);
     const md = await core.handle(new Request(BASE + '/connect', { headers: { 'user-agent': 'deepblue-proof-agent/1.0', 'x-forwarded-for': '198.51.100.77', accept: 'text/markdown' } }), db, cfg), mdt = await md.text();
@@ -188,6 +193,7 @@ const CONTROLS = [
   ['a price written on the German home page', 'site/index.de.html', 'stehen an einer Stelle:', 'ab 49 € im Monat, alles Weitere:'],
   ['the scrolled scene back before the buttons of /connect', 'node/skin.mjs', "const USED = /^\\/(?:connect|pricing", "const USED = /^\\/(?:konnect|pricing"],
   ['a link inside /connect.md that leads to the first page', 'node/agentmd.mjs', 'let body = toMarkdown(formLines(html, here), here, { menus: false });', 'let body = toMarkdown(formLines(html, base), base, { menus: false });'],
+  ['the direct ways before the heading of a price record', 'node/skin.mjs', "${late ? '' : `<nav class=\"quick\"", "${false ? '' : `<nav class=\"quick\""],
   ['the foot no longer names who runs the node', 'node/skin.mjs', 'Open infrastructure, operated by Oroboros Design, Köln. The code', 'Open infrastructure. The code'],
   ['a direct way that leads nowhere', 'site/index.html', '<nav class="quick" aria-label="Main"><a href="/use">', '<nav class="quick" aria-label="Main"><a href="/product-nowhere">'],
 ];
