@@ -1,0 +1,8 @@
+{
+ "what": "Who asks for a maker by name (\"<name> mcp server\", or \"<name>\" alone): does the maker's own server come first?",
+ "asked": "30 well-known makers, two questions each, 60 in all",
+ "index": "123,242 MCP entries and lists of 23 December 2026, on our own machine",
+ "maker_first": { "before_3_253_0": 17, "now": 54 },
+ "rule": "the maker is read only from what was proven: the namespace of the registry (a domain or an account), the scope of npm, the domain that spoke for itself (node/makers.mjs)",
+ "limits": ["which entry is the maker's own was written down by hand, one pattern for each maker", "a maker without an entry of its own in the index counts as a miss", "the bonus never says official; it is about the name in the address"]
+}

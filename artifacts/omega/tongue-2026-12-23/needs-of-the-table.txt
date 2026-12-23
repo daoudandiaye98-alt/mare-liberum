@@ -1,0 +1,40 @@
+create invoice pdf | Rechnung als PDF erstellen | créer une facture en pdf | crear una factura en pdf
+weather forecast for a city | Wettervorhersage für eine Stadt | prévisions météo pour une ville | pronóstico del clima de una ciudad
+search cheap flights | günstige Flüge suchen | chercher des vols pas chers | buscar vuelos baratos
+generate image from text | Bild aus Text erzeugen | générer une image à partir d'un texte | generar una imagen a partir de texto
+read website as markdown | Webseite als Markdown lesen | lire un site web en markdown | leer un sitio web como markdown
+add event to calendar | Termine im Kalender eintragen | ajouter un événement au calendrier | añadir un evento al calendario
+transcribe video to text | Video transkribieren | transcrire une vidéo | transcribir un vídeo
+stock price data | Aktienkurse abrufen | cours des actions | cotizaciones de acciones
+send email to customer | E-Mail an Kunden schicken | envoyer un courriel aux clients | enviar un correo a los clientes
+query database with sql | Datenbank mit SQL abfragen | interroger une base de données sql | consultar una base de datos sql
+book a hotel | Hotel buchen | réserver un hôtel | reservar un hotel
+translate text to english | Text ins Englische übersetzen | traduire un texte en anglais | traducir un texto al inglés
+company registry lookup | Firma im Handelsregister suchen | - | -
+summarize news | Nachrichten zusammenfassen | résumer les actualités | resumir noticias
+website screenshot | Bildschirmfoto einer Webseite | capture d'écran d'un site | captura de pantalla de un sitio web
+map route calculation | Route auf der Karte berechnen | calculer un itinéraire sur la carte | calcular una ruta en el mapa
+exchange rate currency | Wechselkurse für Währungen | taux de change des devises | tipo de cambio de divisas
+validate vat number | Umsatzsteuer-Nummer prüfen | vérifier un numéro de tva | validar un número de iva
+search scientific papers | wissenschaftliche Studien suchen | chercher des études scientifiques | buscar estudios científicos
+legal court decisions | Gerichtsurteile suchen | chercher des jugements de tribunal | buscar sentencias judiciales
+job search | Stellenangebote suchen | chercher un emploi | buscar empleo
+recipe search | Rezepte suchen | chercher des recettes | buscar recetas de cocina
+train connections | Zugverbindungen suchen | horaires de train | horarios de trenes
+manage tasks | Aufgaben verwalten | gérer des tâches | gestionar tareas
+create presentation slides | Präsentation erstellen | créer une présentation | crear una presentación
+extract tables from pdf | Tabellen aus PDF auslesen | extraire des tableaux d'un pdf | extraer tablas de un pdf
+search real estate | Immobilien suchen | chercher un bien immobilier | buscar inmuebles
+check website security | Sicherheit einer Webseite prüfen | vérifier la sécurité d'un site | comprobar la seguridad de un sitio web
+track parcel shipment | Paket verfolgen | suivre un colis | seguimiento de paquetes
+crypto wallet balance | Guthaben einer Krypto Geldbörse | solde d'un portefeuille crypto | saldo de una cartera cripto
+generate music | Musik erzeugen | générer de la musique | generar música
+text to speech voice | Text in Sprache umwandeln | convertir un texte en voix | convertir texto en voz
+football results | Fußball Ergebnisse | résultats de football | resultados de fútbol
+electricity prices | Strompreise abrufen | prix de l'électricité | precios de la electricidad
+medication information | Informationen zu Medikamenten | informations sur les médicaments | información sobre medicamentos
+search patents | Patente suchen | chercher des brevets | buscar patentes
+analyze spreadsheet data | Daten einer Tabelle auswerten | analyser les données d'un tableau | analizar datos de una tabla
+convert units | Einheiten umrechnen | convertir des unités | convertir unidades
+earthquake data | Erdbeben Daten | données sur les séismes | datos de terremotos
+air quality in a city | Luftqualität in der Stadt | qualité de l'air en ville | calidad del aire en la ciudad

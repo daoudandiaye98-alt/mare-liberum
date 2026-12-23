@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 globalThis.fetch = async (u) => { throw new Error(`no network in this proof: ${String(u?.url ?? u).slice(0, 80)}`); };
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), BASE = 'https://mare.test';
-const { handle } = await import('../node/core.mjs'), { createMem, weigh, hayOf, metaOf, pub } = await import('../node/mem.mjs'), { memoryKv } = await import('../node/flow.mjs'), { keysOf, createWordIndex } = await import('../node/wordix.mjs'), { BRAIN } = await import('../node/brain.mjs'), { KEPT } = await import('../node/durable.mjs');
+const { handle } = await import('../node/core.mjs'), { createMem, weigh, hayOf, metaOf, pub } = await import('../node/mem.mjs'), { memoryKv } = await import('../node/flow.mjs'), { keysOf, createWordIndex } = await import('../node/wordix.mjs'), { inEnglish } = await import('../node/tongue.mjs'), { BRAIN } = await import('../node/brain.mjs'), { KEPT } = await import('../node/durable.mjs');
 let passed = 0, failed = 0; const proof = async (name, f) => { try { await f(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 5).join('\n       ')}`); } };
 const dir = mkdtempSync(join(tmpdir(), 'mare-speed-'));
 
@@ -35,13 +35,21 @@ const ROWS = rowsOf(6000, 'p'), JOINED = [...rowsOf(40, 'q'), { ...ROWS[5], desc
 const ENDS = ['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ies', 'ly', 'js', 'ql'], counted = new Map();
 const countOf = (rows, w) => { let m = counted.get(rows); if (!m) { m = new Map(); for (const { r, joined } of rows) if (!joined) for (const v of new Set(hayOf(r).split(/[^a-z0-9\u0080-\uffff]+/))) m.set(v, (m.get(v) || 0) + 1); counted.set(rows, m); } return m.get(w) || 0; };
 function walk(rows, { toks, limit = 10, offset = 0, kinds = [], paid = null, lift = null }, made = true) {
+  // (since 3.254) "mcp" beside other words asks for a kind: it leaves the question, with "server" right behind it, and an MCP entry gets eight points
+  const at = toks.findIndex((t) => t === 'mcp' || t === 'mcps'), rest = at < 0 ? toks : toks.filter((t, k) => k !== at && !(k === at + 1 && /^servers?$/.test(t))), wants = at >= 0 && rest.length > 0; if (wants) toks = rest;
+  const need = offset + limit, one = (toks) => {
   const max = 5 * toks.length, up = (id) => lift?.[id] || 0, hits = [], N = rows.filter((x) => !x.joined).length;
   const say = toks.map((t) => { if (!made) return 1; const df = Math.min(N, countOf(rows, t) + ENDS.reduce((s, e) => s + countOf(rows, t + e), 0)); return Math.log(1 + (N - df + 0.5) / (df + 0.5)); }), all = say.reduce((s, v) => s + v, 0), share = say.map((v) => v / all);
-  for (const { r, joined } of rows) { if (kinds.length && !kinds.includes(r.kind)) continue; if (paid != null && !!r.pay !== paid) continue; const w = weigh(hayOf(r), toks, r.kind === 'merchant', share); if (w) hits.push([Math.max(1, Math.min(1000, Math.round((w / max) * (82 + (joined ? Number(r.quality || 0) : Math.fround(Number(Number(r.quality || 0).toFixed(1)))) + (r.attested_by === 'domain' ? 6 : 0) + ((r.endpoints || []).length ? 2 : 0) + up(r.id)) * 10))), r, joined]); }
+  for (const { r, joined } of rows) { if (kinds.length && !kinds.includes(r.kind)) continue; if (paid != null && !!r.pay !== paid) continue; const w = weigh(hayOf(r), toks, r.kind === 'merchant', share); if (w) hits.push([Math.max(1, Math.min(1200, Math.round((w / max) * (82 + (joined ? Number(r.quality || 0) : Math.fround(Number(Number(r.quality || 0).toFixed(1)))) + (r.attested_by === 'domain' ? 6 : 0) + ((r.endpoints || []).length ? 2 : 0) + up(r.id) + (wants && r.kind === 'mcp' ? 8 : 0)) * 10))), r, joined]); }
   hits.sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)); const seen = new Set(), top = [];
   // (since 3.252) less than a twentieth of the best is no answer
-  for (const [s, r, joined] of hits) { if (s < hits[0][0] * 0.05) break; const h = hayOf(r), k = `${joined ? 'joined ' : ''}${r.source}|${h.slice(0, h.indexOf('\u0001'))}`; if (seen.has(k)) continue; seen.add(k); top.push({ ...JSON.parse(JSON.stringify(pub(r, false))), score: Math.max(1, Math.round(s / 10)) }); if (top.length >= offset + limit) break; }
-  return top.slice(offset, offset + limit);
+  for (const [s, r, joined] of hits) { if (s < hits[0][0] * 0.05) break; const h = hayOf(r), k = `${joined ? 'joined ' : ''}${r.source}|${h.slice(0, h.indexOf('\u0001'))}`; if (seen.has(k)) continue; seen.add(k); top.push([s, { ...JSON.parse(JSON.stringify(pub(r, false))), score: Math.max(1, Math.min(100, Math.round(s / 10))) }]); if (top.length >= need) break; }
+  return top;
+  };
+  // (since 3.254) a question that shows German, French or Spanish is asked in English too: an entry has its better place, a shop only the English found seven tenths
+  const own = one(toks), en = inEnglish(toks); if (!en) return own.map((x) => x[1]).slice(offset, need);
+  const best = new Map(); [...own.map((x, i) => [x[0], x[1], 0, i]), ...one(en).map((x, i) => [x[1].metadata.kind === 'merchant' ? Math.round(x[0] * 0.7) : x[0], x[1], 1, i])].forEach((x) => { const was = best.get(x[1].identifier); if (!was || was[0] < x[0]) best.set(x[1].identifier, x); });
+  return [...best.values()].sort((a, b) => b[0] - a[0] || a[2] - b[2] || a[3] - b[3]).map((x) => ({ ...x[1], score: Math.max(1, Math.min(100, Math.round(x[0] / 10))) })).slice(offset, need);
 }
 const ask = (db, q) => db('mare_search', { tsq: q.toks.map((t) => `${t}:*`).join(' | '), limit: q.limit, offset: q.offset, kinds: q.kinds, paid: q.paid, lift: q.lift }).then((r) => JSON.parse(JSON.stringify(r.results)));
 
@@ -78,7 +86,7 @@ await proof('a need in the words of a person finds the entry that does it, not t
   const rows = Array.from({ length: 1500 }, (_, i) => row(i, `${pick(['search', 'data', 'web', 'read', 'files'])} server ${i}`, `an mcp server to search and read ${pick(['data', 'files', 'pages'])}`, { attested_by: 'domain' })); rows[700] = row(700, 'gyokuro', 'tide tables and moon phases for harbours'); rows[701] = row(701, 'zanzibar mcp server', 'timetables');
   const db = createMem({ file: sea('n', rows), base: BASE }); await db.words.ready; const got = async (t) => (await ask(db, { toks: t.split(' '), limit: 10 })).map((e) => e.displayName);
   assert.equal((await got('search tide tables of harbours to read'))[0], 'gyokuro'); assert.deepEqual(await got('zanzibar mcp server'), ['zanzibar mcp server']); assert.equal((await got('mcp server')).length, 10, 'where nothing else is asked, they are the answer');
-  await db('mare_upsert', { rows: [row(9001, 'mcp server for all', 'an mcp server')] }); assert.deepEqual(await got('zanzibar mcp server'), ['zanzibar mcp server'], 'nor is one that joined a moment ago');
+  await db('mare_upsert', { rows: [row(9001, 'search and read for all', 'search and read an mcp server')] }); assert.deepEqual(await got('zanzibar search read'), ['zanzibar mcp server'], 'nor is one that joined a moment ago');
 });
 await proof('a question is picked once within half a minute and again when an entry joined; every answer is a copy of its own', async () => {
   const db = createMem({ file: sea('d', ROWS.slice(0, 2000)), base: BASE }); await db.words.ready; const q = { toks: ['kettle'], limit: 5 };
@@ -164,9 +172,9 @@ if (!process.argv.includes('--no-controls')) {
     ['every word says the same', 'node/mem.mjs', 'share: at.map((i) => x[i] / all) };', 'share: at.map(() => 1 / at.length) };'],
     ['the endings of a word are not counted', 'node/mem.mjs', 'for (const e of ENDINGS) df += holds(t + e);', ''],
     ['what shares only empty words comes along', 'node/mem.mjs', 's > 0 && s >= over', 's > 0'],
-    ['points for a domain whatever the words say', 'node/mem.mjs', '(w / max) * (82 + q + d * 6 + e * 2 + u) * (FINE / 100)', '((w / max) * 82 + q + d * 6 + e * 2 + u) * (FINE / 100)'],
+    ['points for a domain whatever the words say', 'node/mem.mjs', '(w / max) * (82 + q + d * 6 + e * 2 + u) * 10', '((w / max) * 82 + q + d * 6 + e * 2 + u) * 10'],
     ['a word counted in two entries as one', 'node/wordix.mjs', 'last1[x] = i; m1[x]++;', 'last1[x] = i; m1[x] = 1;'],
-    ['lifts forgotten in what an entry can reach', 'node/mem.mjs', 'best, 1, 1, most);', '0, 0, 0, 0);'],
+    ['lifts forgotten in what an entry can reach', 'node/mem.mjs', 'best, 1, 1, most + HOME + (own.kind ? KIND : 0));', '0, 0, 0, 0);'],
     ['twins come twice', 'node/mem.mjs', 'if (!seen.has(key)) { seen.add(key);', 'if (true) { seen.add(key);'],
     ['an unsorted file taken for sorted', 'node/mem.mjs', 'if (n && !(ids[n - 1] < id)) asc = false;', ''],
     ['an old pick after an entry joined', 'node/mem.mjs', 'liftSig(lift), extraN]', 'liftSig(lift)]'],

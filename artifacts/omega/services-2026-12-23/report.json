@@ -1,0 +1,9 @@
+{
+ "what": "Does the brain name the service of the index that does what a task asks, and does it keep quiet where none does?",
+ "before": "16 needs whose service stood among the first three of the live search (3.252.0) put to the live brain, short form: 0 of 16 answers named it",
+ "rule": "an entry holds at least 0.4 of what the question says with four words, or 0.6 with three (node/doers.mjs)",
+ "index": "123,242 MCP entries and lists without TensorBlock's, on our own machine",
+ "needs": { "from": "TensorBlock/awesome-mcp-servers, first sentences whose words differ from every list in the index", "sentences": { "asked": 600, "with_a_service": 385, "the_very_one_among_three": 249, "the_very_one_first": 235 }, "five_words": { "asked": 600, "with_a_service": 426, "the_very_one_among_three": 148, "the_very_one_first": 125 } },
+ "knowledge": { "from": "SQuAD 1.1 dev, 1,000 questions by hash", "asked": 1000, "with_a_service": 16 },
+ "limits": ["another service that does the same counts as a miss", "the wrong ones among 1,000 knowledge questions are really wrong", "whether an agent uses the named service shows only after the release"]
+}
