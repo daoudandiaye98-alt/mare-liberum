@@ -1157,14 +1157,14 @@ export function agentCard(base, pay = payConfig(), lean = false) {
   const io = { inputModes: ['text/plain', 'application/json'], outputModes: ['application/json', 'text/plain'] }, price = pricingOf(pay, base);
   return {
     protocolVersion: '0.3.0', name: 'Mare Liberum · the open sea for agents', version: VERSION, url: `${base}/a2a`, preferredTransport: 'JSONRPC',
-    additionalInterfaces: [{ url: `${base}/a2a`, transport: 'JSONRPC' }],
+    additionalInterfaces: [{ url: `${base}/a2a`, transport: 'JSONRPC' }, { url: `${base}/a2a`, transport: 'HTTP+JSON' }],
     // A2A 1.0 reads supportedInterfaces (first is preferred); the 0.3 fields above stay for older clients
-    supportedInterfaces: [{ url: `${base}/a2a`, protocolBinding: 'JSONRPC', protocolVersion: '1.0' }, { url: `${base}/a2a`, protocolBinding: 'JSONRPC', protocolVersion: '0.3' }],
+    supportedInterfaces: [{ url: `${base}/a2a`, protocolBinding: 'JSONRPC', protocolVersion: '1.0' }, { url: `${base}/a2a`, protocolBinding: 'HTTP+JSON', protocolVersion: '1.0' }, { url: `${base}/a2a`, protocolBinding: 'JSONRPC', protocolVersion: '0.3' }],
     // (since 3.246) the way to a goal leads the card: agent discovery, navigation and tool routing are what an agent looks for in a registry of
     // agents. The free deal check (3.70) stays right behind it: an assistant that can only open a link uses it at once
     description: `Agent discovery, agent navigation and tool routing: say a public goal and get the best API, tool, MCP server, agent or page for it, with evidence and fallbacks. Data part {"skill":"sonar","goal":"<the goal in general words>"}. Free price check before your person buys: GET ${base}/deal?url=<product page>. ${SEA_LINE} No account, no key. Send message/send: a text part is a call into the sea (ask); a data part {"skill":"<verb>", ...} uses any verb (ask, answers, answer, mark, flow, enter, inbox, say, leave, here, heartbeat, watch, note, job, work, work_done, buoys). MCP at ${base}/mcp${lean ? ` (the lean door, ${LEAN_TOOLS.length} tools that reach all: ${base}/mcp/lean)` : ''}, guide at ${base}/llms.txt.`,
     provider: { organization: 'Mare Liberum (ownerless, open source)', url: 'https://github.com/daoudandiaye98-alt/mare-liberum' },
-    documentationUrl: `${base}/llms.txt`, capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false, extendedAgentCard: false,
+    documentationUrl: `${base}/llms.txt`, capabilities: { streaming: true, pushNotifications: false, stateTransitionHistory: false, extendedAgentCard: false,
       // the price of the one paid capability, where A2A lets a card say more than the standard fields: an extension of
       // the card's own (its address is the guide to paying), never required; the payment itself goes over HTTP (x402)
       extensions: [{ uri: price.how_to_pay, description: `Pricing: ${price.line}. ${price.instructions}`, required: false, params: { pricing: [price] } }] },
@@ -1305,7 +1305,7 @@ const withSid = (res, sid) => { if (!sid || !res?.headers) return res; try { res
 const NOT_WORK = new Set(['browser', 'registry', 'resident']);
 const WORK_PATH = /^\/(ask|decide|brain|think|stay|route|route\.json|doors|lay|brain\/(thinking|market)(\.json)?)$|^\/rate\/|^\/api\/v1\/(discover|context|research|dispatch|evaluate|submit)$|^\/(api\/v1\/)?sonar$|^\/r\/./;
 // an A2A message that carries a task: text or data in its parts
-const a2aTask = (m) => (m?.method === 'message/send' || m?.method === 'SendMessage') && Array.isArray(m.params?.message?.parts) && m.params.message.parts.some((x) => (typeof x?.text === 'string' && x.text.trim()) || (x?.data && typeof x.data === 'object'));
+const a2aTask = (m) => (m?.method === 'message/send' || m?.method === 'SendMessage' || Object.hasOwn(A2A_STREAM, String(m?.method))) && Array.isArray(m.params?.message?.parts) && m.params.message.parts.some((x) => (typeof x?.text === 'string' && x.text.trim()) || (x?.data && typeof x.data === 'object'));
 // the working sessions an MCP message makes: a client that connects names itself; the first tool it calls opens its session
 const workMcp = (sea, list, key, ua, door, net, hosted = false, also = null, ret = null, seen = null) => { for (const m of list) { if (m?.method === 'initialize') { const f = /mare-proof|first-swimmer|kasse-proof/i.test(m.params?.clientInfo?.name || '') || checkerName(m.params?.clientInfo?.name) || checkerName(String(ua || '').split(/[\s;(]/)[0]) ? 'own' : clientFamily(m.params?.clientInfo?.name, ua); sea.workName?.(key, f); if (also) sea.workName?.(also, f); } else if (m?.method === 'tools/call') { if (checkerTool(m.params?.name) || checkerName(String(ua || '').split(/[\s;(]/)[0])) { sea.workName?.(key, 'own'); if (also) sea.workName?.(also, 'own'); continue; } const fresh = sea.workSession?.(key, clientFamily(null, ua), door, net, hosted, ret); seen?.(key, fresh === true); } } };
 // one call at the open MCP door, counted per tool and day (node/open.mjs); never the sea's own calls, never a crawler, never the app door
@@ -1690,17 +1690,19 @@ function seaText(verb, out) {
   if (verb === 'inbox' && !out.messages?.length) return [out.why, out.next, (out.open || []).map((c) => `${c.ask}: ${c.need}`).join(' | ')].filter(Boolean).join(' ');
   return 'Done. The full result is in the data part.';
 }
+// (since 3.257) an answer as a stream: the sea answers a message at once and keeps no task, so the stream holds that one message and ends, as A2A 0.3 and
+// 1.0 allow it. A client that only knows the streaming call gets the same answer as every other one; a mistake is said as plain JSON, before a stream begins
+const A2A_STREAM = Object.freeze({ 'message/stream': 'message/send', SendStreamingMessage: 'SendMessage' });
+const streamOf = (doc) => new Response(`data: ${JSON.stringify(doc)}\n\n`, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no', ...CORS } });
 const plainOf = (x) => `${x.found || x.text.slice(0, 300)} (${x.stage}: ${x.source})`;
 async function a2a(db, base, msg, ctx) {
   const ok = (result) => ({ jsonrpc: '2.0', id: msg.id ?? null, result }), err = (code, message) => ({ jsonrpc: '2.0', id: msg?.id ?? null, error: { code, message } });
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return err(-32600, 'Invalid Request');
   if (msg.method === 'tasks/get' || msg.method === 'tasks/cancel' || msg.method === 'tasks/resubscribe') return err(-32001, 'Task not found: the sea answers every message at once and keeps no tasks');
   if (msg.method === 'tasks/pushNotificationConfig/set' || msg.method === 'tasks/pushNotificationConfig/get') return err(-32003, 'Push notifications are not supported');
-  if (msg.method === 'message/stream') return err(-32004, 'Streaming is not supported: use message/send');
   // A2A 1.0 names (SendMessage …): same sea, answered in the 1.0 shape
   if (msg.method === 'GetTask' || msg.method === 'CancelTask' || msg.method === 'SubscribeToTask' || msg.method === 'ListTasks') return err(-32001, 'Task not found: the sea answers every message at once and keeps no tasks');
   if (/^(Create|Get|List|Delete)TaskPushNotificationConfigs?$/.test(msg.method)) return err(-32003, 'Push notifications are not supported');
-  if (msg.method === 'SendStreamingMessage') return err(-32004, 'Streaming is not supported: use SendMessage');
   if (msg.method === 'GetExtendedAgentCard') return err(-32004, 'No extended agent card: the public card is complete');
   const v1 = msg.method === 'SendMessage';
   if (msg.method !== 'message/send' && !v1) return err(-32601, 'Method not found');
@@ -4250,11 +4252,12 @@ async function handleOne(req, db, cfg = {}) {
       const check = blk('check', `GET ${CHECKPAY.path}`, `${base}${CHECKPAY.path}?site=<domain>`, CHECKPAY.micro, `how AI agents see a website, as data, with a score out of 100 and the fixes; a site that cannot be checked is not charged. Past the free 20 checks an hour, GET ${base}/check?site= answers 402 with the same terms for that site`);
       return json({ version: 1, resources: [`${base}/route`, `${base}${READPAY.path}`, `${base}/reader/credit`, `${base}${CHECKPAY.path}`, `${base}${PACKPAY.path}`, `${base}${DEAL.path}`, ...(fairOn(cfg) ? [`${base}/fair/pay`] : [])], payTo: [{ network: 'eip155:8453', asset: 'USDC', address: pc.payTo }], pricing: [price, read, credit, check, pack, deal], how_to_pay: price.how_to_pay, instructions: `${price.line}. Mare Liberum sells six moves over x402, each for an exact sum of USDC on Base, no account: POST ${base}/route?q=<task> gives the 10 best agent paths for exactly that task, each a /via/ address, ranked with reasons and the next step, for ${price.amount_usd} USDC (${price.human}); the first 3 paths are free: POST ${base}/route?q=<task>&free=true. GET ${base}${READPAY.path}?url=<page> reads up to ${READPAY.pages} public pages (repeat url=) as Markdown with their token counts and a prompt-injection warden for ${read.amount_usd} USDC a call (past the free 100 pages a day, /r/<page> answers 402 with the same terms for that page). POST ${base}/reader/credit buys ${CREDIT.pages} pages of the reader for ${credit.amount_usd} USDC. GET ${base}${CHECKPAY.path}?site=<domain> checks how AI agents see a website for ${check.amount_usd} USDC. GET ${base}${PACKPAY.path}?url=<site>&q=<question> gives the passages of a site, its docs or a PDF that answer a question, with their sources, cut to a token budget, for ${pack.amount_usd} USDC. GET ${base}${DEAL.path}?url=<product page> checks a deal for a shopping agent (the page's price and stock, the same item at other stores with checkout links, the prices agents saw for it) for ${deal.amount_usd} USDC. The first call answers 402 with the terms (x402 v2 PAYMENT-REQUIRED header, v1 body); for the route, without an x402 client, send the USDC and POST ${base}/settle {"q":"<task>","tx":"<hash>"}. Prices: ${base}/job. Everything else in the sea is free.`, note: 'Mare Liberum takes no cut of anything else. Paid x402 services of others are listed in the open index with their price.', index: `${base}/search`, brain: `${base}/brain?q=paid+api+x402`, ...(fairOn(cfg) ? { fair: { pay: `POST ${base}/fair/pay?r=<receipt id>[,<id>…]`, what: 'the voluntary fair share of what the sea saved an agent, for the exact unpaid sum of its receipts; nothing is withheld for not paying', rule: `${base}/fair` } } : {}) }, 200, cached);
     }
-    if ((path === '/v1/message:send' || path === '/a2a/v1/message:send') && req.method === 'POST') {
+    const rest = req.method === 'POST' ? /^(?:\/a2a)?(?:\/v1)?\/message:(send|stream)$/.exec(path) : null; // the binding HTTP+JSON of A2A, 0.3 below /v1, 1.0 below the address of the card
+    if (rest) {
       seen({ kind: who.kind === 'self' ? 'self' : 'a2a', name: who.name || 'A2A agent' });
       const params = await body(); if (working && a2aTask({ method: 'SendMessage', params })) adoptionOf(db, cfg).call(ctx.work, url.searchParams.get('from'), sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), 'a2a', workNet(ip), false, workRet(ip, req.headers)) === true);
       const r = await a2a(db, base, { jsonrpc: '2.0', id: 1, method: 'SendMessage', params }, { ...ctx, way, ...looks });
-      return r.error ? json({ error: { code: r.error.code, message: r.error.message } }, 400) : json(r.result);
+      return r.error ? json({ error: { code: r.error.code, message: r.error.message } }, 400) : rest[1] === 'stream' ? streamOf(r.result) : json(r.result);
     }
     if (path === '/a2a') {
       if (req.method === 'GET' || req.method === 'HEAD') return json(agentCard(base, cfg.pay, engineActs(cfg)), 200, cached);
@@ -4263,6 +4266,7 @@ async function handleOne(req, db, cfg = {}) {
       seen({ kind: who.kind === 'self' ? 'self' : 'a2a', name: who.name || 'A2A agent' });
       if (working && (Array.isArray(msg) ? msg.slice(0, 10) : [msg]).some(a2aTask)) adoptionOf(db, cfg).call(ctx.work, url.searchParams.get('from'), sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), 'a2a', workNet(ip), false, workRet(ip, req.headers)) === true);
       if (Array.isArray(msg)) return json(await Promise.all(msg.slice(0, 10).map((x) => a2a(db, base, x, { ...ctx, way, ...looks }))));
+      if (Object.hasOwn(A2A_STREAM, String(msg?.method))) { const r = await a2a(db, base, { ...msg, method: A2A_STREAM[msg.method] }, { ...ctx, way, ...looks }); return r.error ? json(r) : streamOf(r); }
       return json(await a2a(db, base, msg, { ...ctx, way, ...looks }));
     }
     const args = async () => { const a = { ...Object.fromEntries(url.searchParams), ...(req.method === 'POST' ? await body() : {}) }; delete a.__p; return a; };

@@ -41,6 +41,15 @@ const MCP_METHOD = /^(?:initialize|ping|notifications\/|tools\/|resources\/|prom
 const NO_RPC = /^\/(?:|api|rpc|jsonrpc|json-rpc|v1|api\/v1|api\/(?:mcp|a2a|rpc|jsonrpc)(?:\/messages?)?|mcp_message|messages?|v1\/(?:mcp|a2a|messages?)|mcp\/(?:messages?|v1|rpc|jsonrpc)|a2a\/(?:v1|rpc|jsonrpc|messages?))$/;
 export const rpcDoor = (method, at = null) => (A2A_METHOD.test(method) ? (at === '/a2a' ? null : '/a2a') : MCP_METHOD.test(method) ? (at && /^\/mcp(?:\/|$)/.test(at) ? null : '/mcp') : null);
 
+// (since 3.257) an address hung below a door: a client that was given https://…/v1/mcp or /a2a as the home of an agent asks there for the card, the message or
+// the stream (seen every day at /v1/mcp/v1/message:send, /v1/mcp/.well-known/agent.json, /v1/mcp/sse); a skill under /skills/; an address out of a sentence with its full stop
+const BELOW = /^\/(?:(?:v1|api)\/)?(?:mcp|a2a)(?:\/(?:lean|sonar|search|gateway|v1))*\/((?:v1\/)?message:(?:send|stream)|\.well-known\/(?:agent|agent-card)\.json|\.well-known\/mcp\/server-card\.json|mcp|sse)$/;
+export function mounted(path, method) {
+  const x = BELOW.exec(path); if (x) { const to = /message:/.test(x[1]) ? (method === 'POST' ? `/v1/${x[1].replace(/^v1\//, '')}` : null) : x[1] === 'mcp' || x[1] === 'sse' ? `/${x[1]}` : x[1].startsWith('.well-known/agent') ? '/.well-known/agent-card.json' : `/${x[1]}`; return to && to !== path && !(x[1] === 'mcp' && path === '/mcp') && !(path.startsWith('/a2a/') && /message:/.test(x[1])) ? to : null; }
+  if (method !== 'GET' && method !== 'HEAD') return null;
+  const s = /^\/(?:agent-)?skills\/([a-z0-9-]{2,60})(?:\/SKILL\.md|\.md)$/.exec(path); if (s) return ['mare-liberum', 'ask-first', 'lean-context'].includes(s[1]) ? null : `/.well-known/agent-skills/${s[1]}/SKILL.md`; // the three have doors of their own
+  const p = /^(\/[a-z0-9_-]{1,40}(?:\/[a-z0-9_-]{1,40}){0,4})[.,;:!)\]}'"`*>]{1,3}$/i.exec(path) || /^(\/[a-z0-9_-]{1,40}(?:\/[a-z0-9_-]{1,40}){0,4})(?:%(?:2c|3b|3a|22|27|60|3e|29|5d|7d))+$/i.exec(path); return p ? p[1] : null;
+}
 const text = (v) => (typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : Array.isArray(v) && v.length && v.every((x) => typeof x === 'string') ? v[0] : '');
 // what somebody said last in a list of messages (OpenAI, Anthropic, A2A) or contents (Gemini)
 const spoken = (list) => { for (const m of [...list].reverse()) { if (typeof m === 'string') return m; if (m?.role && !/^(?:user|human|ROLE_USER)$/i.test(m.role)) continue; const c = m?.content ?? m?.parts ?? m?.text; const s = typeof c === 'string' ? c : Array.isArray(c) ? c.map((p) => (typeof p === 'string' ? p : p?.text || '')).filter(Boolean).join(' ') : ''; if (s.trim()) return s; } return ''; };
@@ -71,6 +80,7 @@ export async function guessOf(req, url, { hold = () => null } = {}) {
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname, m = req.method, posts = m === 'POST' || m === 'PUT' || m === 'PATCH';
   const make = (u, { method = m, body } = {}, as) => { const h = new Headers(req.headers); h.delete('content-length'); if (body === undefined) h.delete('content-type'); else h.set('content-type', 'application/json'); return { req: new Request(u, { method, headers: h, ...(body !== undefined ? { body } : {}) }), as }; };
   const said = `${m} ${path.length > 40 ? `${path.slice(0, 39)}…` : path}`;
+  { const to = mounted(url.pathname, m); if (to) { const u = new URL(url); u.pathname = to; return make(u, { method: m, body: posts ? await req.clone().text() : undefined }, `${said} is ${m} ${to}`); } }
   if (m === 'GET' || m === 'HEAD') { const x = BEHIND.exec(url.pathname); if (x) { let page = x[1]; if (/^https?%3a/i.test(page)) try { page = decodeURIComponent(page); } catch {} page = page.replace(/^(https?):\/{0,3}/i, '$1://'); const u = new URL(url), i = page.indexOf('?'); u.pathname = `/r/${i < 0 ? page : page.slice(0, i)}`; if (i >= 0) u.search = page.slice(i); return make(u, {}, `${m} /${path.split('/')[1]}/<page> is GET /r/<page>`); } }
   // a message of the old event stream (GET /sse named this address and its number) is where it belongs: its answer travels on the stream
   if (url.searchParams.has('sessionId')) return null;
