@@ -1,4 +1,4 @@
-// Mare Liberum · the mirror of a maker (since 3.257, order OMEGA II R1 and motor C). Between 23 November and 23 December 2026 thirty-one domains of others
+// Mare Liberum · the mirror of a maker (since 3.257, order OMEGA II R1 and motor C). By 23 December 2026 thirty-one domains of others had
 // joined by themselves, most of them agents that sell a small service over x402. What they do next is to look for themselves: "pactorastro" 44 times from ten
 // networks in a week, "novalabs.bot.cd" 14 times from eight. The sea answered the second with "no entry of novalabs.bot.cd", because the maker had asked for
 // paid services only and his six entries are MCP servers, and it never said that his name had stopped to resolve. So a maker gets one answer to what he asks:

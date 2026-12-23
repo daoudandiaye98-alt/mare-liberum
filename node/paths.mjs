@@ -43,6 +43,8 @@ export const ALIASES = Object.freeze({
   '/registry': '/api/registry',
   '/submit': '/api/registry',
   '/submit-url': '/api/registry',
+  // (since 3.257) who wants to be listed ("/add" stood on the list of 23 December) finds the page that says how
+  '/add': '/maker', '/list': '/maker', '/get-listed': '/maker', '/list-your-service': '/maker', '/providers': '/maker', '/makers': '/maker',
   // (since 3.250) from the same list on 21 and 22 December: the cards of the smaller MCP doors without their ending, two well-known files
   // with a wrong one, the price page in another language, the description under /api
   '/mcp/gateway/server-card': '/mcp/gateway/server-card.json',

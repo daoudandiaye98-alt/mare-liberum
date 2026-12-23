@@ -712,6 +712,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   // strongest opportunities a machine can check into jobs of the house (node/eco.mjs, houseJobs)
   Object.assign(api, {
     noteSearch: (text, kind, results, ip) => opportunitiesOf(kv)?.search(text, kind, results, ip) ?? false,
+    makersJoined: async () => ((await kv.get('joins')) || []).filter((h) => typeof h === 'string'),
     // (since 3.257) which makers an answer named, and who walked to them (node/maker.mjs)
     noteShown: (text, results, ip) => shownOf(kv)?.search(text, results, ip) ?? 0, noteVisit: (to) => shownOf(kv)?.open(to) ?? false, shownOf: (host) => shownOf(kv)?.of(host) ?? null,
     noteTool: (name, ip) => opportunitiesOf(kv)?.tool(name, ip) ?? false,
