@@ -38,11 +38,6 @@ export const connectBefore = (t) => String(t).replace('one address each. The pub
   .replace(/<ol class="way3">[\s\S]*?<\/ol>\n?/, '').replace('<h2 id="first-call">The first call to try</h2>', '<h2>The first call to try</h2>')
   .replace(/\n?<p>It worked when the answer names Mare Liberum as its source[\s\S]*?<h2 id="remove">Remove it again<\/h2>\n?<p>[\s\S]*?<\/p>/, '').replace('<style>.way3{display:grid;gap:6px;margin:14px 0;padding-left:1.3em}.way3 li{padding-left:4px}.lean-opt{', '<style>.lean-opt{');
 export const flatTop = (t) => { let s = String(t).replace(/(<html data-zone="\d" data-door="[^"]*") class="(?:story|lay-u)"/, '$1').replace(/<ol class="beats" aria-hidden="true">[\s\S]*?<\/ol>/, ''); const at = s.indexOf('<div class="top">'), end = at < 0 ? -1 : s.indexOf('</div></div></div>', at); return end < 0 ? s : s.slice(0, end) + s.slice(end + 18); };
-// (since 3.256) the Markdown of a page reads its links from where the page lives: a link inside the page (#claude on /connect) or a
-// question to the same page (?lang=de) stays on the page; before, both led to the first page. Two Markdowns of the page at path,
-// one of before and one of now, read through twinHere say the same: a link to a place on this page or on the first page is
-// written as <here>, on both sides, and the last line as before (that the links stay on the page: tools/deepblue-proof.mjs)
-export const twinHere = (md, base, path) => String(md).replaceAll(`](${base}${path}#`, '](<here>#').replaceAll(`](${base}/#`, '](<here>#').replaceAll(`](${base}${path}?`, '](<here>?').replaceAll(`](${base}/?`, '](<here>?').replaceAll(' · Ask the brain: ', ' · Ask first: ');
 export const menuBefore = (t) => frameBefore(t).replace(/<li><a href="\/repos">(?:<span class="snd">[^<]*<\/span>)?Open source by task<\/a><\/li>/g, '').replace(/<li><a href="\/sonar">(?:<span class="snd">[^<]*<\/span>)?The sonar<\/a><\/li>/g, '').replace(/<li><a href="\/ways">(?:<span class="snd">[^<]*<\/span>)?Ways<\/a><\/li>/g, '');
 
 // (since 3.250) the sea is asked in the same turn as the agent's own search and no longer before it (node/beside.mjs). Proofs that hold a text to an

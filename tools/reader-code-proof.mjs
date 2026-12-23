@@ -34,7 +34,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { Buffer } from 'node:buffer';
-import { twinHere } from './appbefore.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONTROLS = !process.argv.includes('--no-controls');
@@ -343,6 +342,12 @@ await proof('2 MB of closing pairs ("```", "x", "```" over and over) is read in 
 
 console.log('everything outside code, byte for byte as the reference tree');
 const SEA = [];
+// (since 3.256) the Markdown of a page reads its links from where the page lives: a link inside the page (#claude on /connect) or a
+// question to the same page (?lang=de) stays on the page; before, both led to the first page. Two Markdowns of the page at path, one of
+// before and one of now, say the same when read through twinHere: a link to a place on this page or on the first page is written as
+// <here> on both sides, and the last line as before (that the links stay on the page: tools/deepblue-proof.mjs). It stands in this file
+// because a control runs this proof in a copy that holds no other tool
+const twinHere = (md, base, path) => String(md).replaceAll(`](${base}${path}#`, '](<here>#').replaceAll(`](${base}/#`, '](<here>#').replaceAll(`](${base}${path}?`, '](<here>?').replaceAll(`](${base}/?`, '](<here>?').replaceAll(' · Ask the brain: ', ' · Ask first: ');
 await proof('every page of the sea (as this node serves it) through toMarkdown, leanMarkdown and the .md twin: leanMarkdown the same bytes on every page; toMarkdown and the twin the same bytes where the page holds no code, only whitespace inside code where it does', async () => {
   const { HUB_PATHS } = await imp(ROOT, 'hubs.mjs');
   for (const p of HUB_PATHS) { if (p === '/' || p === '/works') continue; const r = await node.call(p, { accept: 'text/html', ua: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0 Safari/537.36', ip: fresh() }); if (r.status === 200 && /<main/.test(r.text)) SEA.push([p, r.text]); }
@@ -353,7 +358,6 @@ await proof('every page of the sea (as this node serves it) through toMarkdown, 
       ['toMarkdown', node.reader.toMarkdown(html, url), ref.reader.toMarkdown(html, url)],
       ['toMarkdown menus=false', node.reader.toMarkdown(html, url, { menus: false }), ref.reader.toMarkdown(html, url, { menus: false })],
       ['leanMarkdown', node.lean.leanMarkdown(html, url).md, ref.lean.leanMarkdown(html, url).md],
-      // (since 3.256) a link inside a page stays on the page in its Markdown, and the last line says "Ask the brain": both sides are read through twinHere (tools/appbefore.mjs)
       ['the twin', twinHere(node.agentmd.pageMarkdown(html, url, BASE).md, BASE, p), twinHere(ref.agentmd.pageMarkdown(html, url, BASE).md, BASE, p)],
     ];
     const holdsCode = /<pre\b/i.test(html);
