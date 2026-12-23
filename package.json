@@ -237,6 +237,7 @@
     "proof:paidpath": "node tools/paidpath-proof.mjs",
     "proof:maker": "node tools/maker-proof.mjs",
     "proof:steady": "node tools/steady-proof.mjs",
+    "proof:facts": "node tools/facts-proof.mjs",
     "proof:remedy": "node tools/remedy-proof.mjs",
     "proof:runs": "node tools/runs-proof.mjs",
     "proof:prices": "node tools/prices-proof.mjs",

@@ -1,0 +1,11 @@
+// Mare Liberum · looks up the packages of the toolbox (node/toolbox.mjs) in their registries: do they exist, and how often were they downloaded in the last month?
+// Writes config/known/toolbox.json. A package the registry does not know is left out, and the node then does not show its row.  node tools/toolbox-build.mjs [--pages]
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { TOOLROWS } from '../node/toolbox.mjs';
+const at = new URL('../config/known/toolbox.json', import.meta.url), was = existsSync(at) ? JSON.parse(readFileSync(at, 'utf8')) : { packages: {} }, ua = { 'user-agent': 'MareLiberum-session/1.0 (+https://mareliberum.dev)' }, get = async (u) => { for (const wait of [0, 4000, 15000]) { if (wait) await new Promise((r) => setTimeout(r, wait)); const r = await fetch(u, { headers: ua, signal: AbortSignal.timeout(20_000) }); if (r.status === 429 || r.status > 499) continue; return r.ok ? r.json() : null; } return undefined; };
+const out = {}, gone = []; for (const id of [...new Set(TOOLROWS().map((r) => r.at).filter((a) => /^(?:pypi|npm):/.test(a)))]) {
+  const [eco, name] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)], j = eco === 'npm' ? await get(`https://api.npmjs.org/downloads/point/last-month/${name}`) : await get(`https://pypistats.org/api/packages/${name}/recent`), n = eco === 'npm' ? j?.downloads : j?.data?.last_month;
+  if (n > 0) out[id] = { monthly: n, at: new Date().toISOString().slice(0, 10) }; else if (j === undefined && was.packages[id]) out[id] = was.packages[id]; else gone.push(id); await new Promise((r) => setTimeout(r, eco === 'npm' ? 120 : 1100));
+}
+writeFileSync(at, `${JSON.stringify({ what: 'downloads of the last month: npm by api.npmjs.org, PyPI by pypistats.org', at: new Date().toISOString(), packages: out }, null, 0).replace(/("(?:pypi|npm):)/g, '\n$1')}\n`); console.log(Object.keys(out).length, 'packages', gone.length ? `not known: ${gone.join(' ')}` : '');
+if (process.argv.includes('--pages')) for (const u of [...new Set(TOOLROWS().map((r) => r.at).filter((a) => a.startsWith('https:')))]) { const r = await fetch(u, { headers: ua, signal: AbortSignal.timeout(20_000) }).catch((e) => ({ status: String(e?.cause?.code || e?.name) })); if (r.status !== 200) console.log(r.status, u); }
