@@ -37,6 +37,7 @@ export async function finish(me, controls = []) {
       const src = readFileSync(join(ROOT, file), 'utf8'); if (!src.includes(from)) { say(`  MISS ${name}: the line is not in ${file} any more`); continue; }
       const dir = mkdtempSync(join(tmpdir(), 'mare-omegac-')); try {
         for (const f of readdirSync(ROOT)) { if (f === '.git' || f === 'artifacts') continue; if (['node', 'tools', 'config', 'site', 'clients'].includes(f)) cpSync(join(ROOT, f), join(dir, f), { recursive: true }); else symlinkSync(join(ROOT, f), join(dir, f)); }
+        rmSync(join(dir, file), { force: true }); // (since 3.252) a file at the root is a link into the tree: written through it, the control broke the original
         writeFileSync(join(dir, file), src.replace(from, () => to));
         const r = spawnSync(process.execPath, [join(dir, 'tools', me), '--no-controls'], { encoding: 'utf8', timeout: 240_000 }), n = (r.stdout.match(/^ {2}FAIL/gm) || []).length;
         if (r.status !== 0) { caught++; say(`  ok   caught: ${name} (${n ? `${n} proof${n > 1 ? 's' : ''} failed` : 'it did not start'})`); } else say(`  MISS ${name}: nobody noticed`);

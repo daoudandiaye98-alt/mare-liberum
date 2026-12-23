@@ -214,7 +214,7 @@ const local = (a) => a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1
 let open = 0, stopping = false;
 // (since 3.252) how often the gateway was there (node/uptime.mjs): a mark on the disk every five seconds, read by the next node; only a node with a folder for its state measures
 if (process.env.MARE_STATE) ours.uptime = createUptime({ file: join(process.env.MARE_STATE, 'uptime.json'), log });
-const ownCall = (ua) => false;
+const ownCall = (ua) => /^MareLiberum-/.test(String(ua || ''));
 
 const server = createServer(async (req, res) => {
   open++; res.on('close', () => { open--; });
@@ -260,7 +260,7 @@ const server = createServer(async (req, res) => {
 server.on('error', (e) => { log('mare_listen', e?.message); process.exit(1); });
 // a caller that sends its request drop by drop does not hold a place for long
 server.keepAliveTimeout = 65000; server.headersTimeout = 20000; server.requestTimeout = 45000;
-server.listen(port, host, () => { console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`); });
+server.listen(port, host, () => { ours.uptime?.open(); console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`); });
 
 // (since 3.248) one question of the node's own right after the start, counted nowhere: it lays out the tables, the doors and the tools the
 // first caller would otherwise wait for (0.8 seconds instead of 0.03)

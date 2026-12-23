@@ -86,29 +86,15 @@ export function createWordIndex({ buf, n, from, to, small = 3000 }) {
     if (n <= small) { while (!it.next().done); ms = performance.now() - t0; return Promise.resolve(true); }
     return (async () => { for (;;) { await breathe(); let d; do d = it.next().done; while (!d && !spent()); if (d) break; } ms = performance.now() - t0; return true; })();
   })();
-  // how many words of the question entry i can hold: a count for every entry, 0 for the ones that hold none. null: no answer
-  // from here (the index is not made yet, or a word holds a byte no word is made of)
-  function count(words) {
-    if (!rows) return null;
-    const runs = words.map(keysOf); if (runs.some((r) => !r)) return null;
-    const cnt = new Uint8Array(n);
-    for (const [a, b] of runs) {
-      const seen = a === b ? null : new Uint8Array(n);
-      for (let k = a; k <= b; k++) {
-        let i = -1;
-        for (let p = off[k], e = off[k + 1]; p < e;) { let v = 0, f = 1, c; do { c = rows[p++]; v += (c & 127) * f; f *= 128; } while (c > 127); i += v; if (!seen) cnt[i]++; else if (!seen[i]) { seen[i] = 1; cnt[i]++; } }
-      }
-    }
-    return cnt;
-  }
   // (since 3.252) in how many entries the whole word stands; null until the index is made
   function holds(word) {
     if (!many1) return null;
     const w = Buffer.from(String(word || ''), 'utf8'); let a = 2166136261, b = 7; for (const c of w) { if (!CLS[c]) return 0; a = h1(a, c); b = h2(b, c); }
     return w.length ? Math.min(many1[spot1(a)], many2[spot2(b)]) : 0;
   }
-  // (since 3.252) the most an entry can hold of the question, each word with its share (they add up to 1): a share for every entry, 0 for the ones that
-  // hold none. Every few milliseconds the thread is given away. null where count says null
+  // the most an entry can hold of the question, each word with its share (they add up to 1; until 3.251 every word counted one): a share for every
+  // entry, 0 for the ones that hold none. Every few milliseconds the thread is given away. null: no answer from here (the index is not made yet, or a
+  // word holds a byte no word is made of)
   async function shares(words, share) {
     if (!rows) return null;
     const runs = words.map(keysOf); if (runs.some((r) => !r)) return null;
@@ -123,5 +109,5 @@ export function createWordIndex({ buf, n, from, to, small = 3000 }) {
     }
     return got;
   }
-  return { ready, count, holds, shares, state: () => ({ ready: !!rows, entries: n, bytes: rows ? rows.byteLength + off.byteLength : 0, ms: ms === null ? null : Math.round(ms) }) };
+  return { ready, holds, shares, state: () => ({ ready: !!rows, entries: n, bytes: rows ? rows.byteLength + off.byteLength : 0, ms: ms === null ? null : Math.round(ms) }) };
 }

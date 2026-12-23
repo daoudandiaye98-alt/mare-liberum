@@ -61,15 +61,24 @@ await proof('a file that is not in the order of its identifiers, a sea before it
   const rows = ROWS.slice(0, 900), db = createMem({ file: sea('b', rows, false), base: BASE }); await db.words.ready; const all = rows.map((r) => ({ r }));
   for (const t of ['kettle', 'agent', 'ai']) assert.deepEqual(await ask(db, { toks: [t, 'tool'], limit: 50 }), walk(all, { toks: [t, 'tool'], limit: 50 }), t);
   const big = createMem({ file: sea('c', ROWS), base: BASE }); assert.equal(big.words.state().ready, false, 'a larger sea is indexed behind the start'); assert.deepEqual(await ask(big, { toks: ['kettle', 'tool'], limit: 10 }), walk(ROWS.map((r) => ({ r })), { toks: ['kettle', 'tool'], limit: 10 }, false)); await big.words.ready;
-  assert.equal(big.words.count(['c++']), null, 'a sign is no part of a word: no answer from the index, the walk answers'); assert.equal(keysOf('c++'), null);
+  assert.equal(await big.words.shares(['c++'], [1]), null, 'a sign is no part of a word: no answer from the index, the walk answers'); assert.equal(keysOf('c++'), null);
 });
 await proof('the index names every entry that holds a word that begins like the question, whole or cut, and few others; its bytes are few', async () => {
   const text = ROWS.map((r) => hayOf(r)), buf = Buffer.from(text.join('')), from = new Uint32Array(text.length), end = new Uint32Array(text.length); let p = 0; text.forEach((t, i) => { from[i] = p; p += Buffer.byteLength(t); end[i] = p; });
   const ix = createWordIndex({ buf, n: text.length, from, to: (i) => end[i] }); await ix.ready;
-  for (const w of [...WORDS.map((z) => z.toLowerCase()), 'ke', 'po', 'übe', '東']) { const c = ix.count([w]); let more = 0; text.forEach((t, i) => { const holds = weigh(t, [w]) > 0; if (holds) assert.ok(c[i], `${w} is missing from entry ${i}`); else if (c[i]) more++; }); assert.ok(more < text.length * 0.5, `${w}: ${more} too many`); }
-  const three = ix.count(['kettle', 'zzzz', 'postgres']); text.forEach((t, i) => { const n = ['kettle', 'postgres'].filter((w) => weigh(t, [w]) > 0).length; assert.ok(three[i] >= n && three[i] <= 2, 'one count per word of the question'); });
-  const b = Buffer.from('teakettle set'), one = createWordIndex({ buf: b, n: 1, from: new Uint32Array(1), to: () => b.length }); assert.deepEqual([one.count(['kettle'])[0], one.count(['tea'])[0], one.count(['se'])[0]], [0, 1, 1], 'a word begins at its beginning');
+  for (const w of [...WORDS.map((z) => z.toLowerCase()), 'ke', 'po', 'übe', '東']) { const c = await ix.shares([w], [1]); let more = 0; text.forEach((t, i) => { const holds = weigh(t, [w]) > 0; assert.ok(c[i] <= 1, 'a word counts once in an entry'); if (holds) assert.ok(c[i], `${w} is missing from entry ${i}`); else if (c[i]) more++; }); assert.ok(more < text.length * 0.5, `${w}: ${more} too many`); }
+  const three = await ix.shares(['kettle', 'zzzz', 'postgres'], [1, 1, 1]); text.forEach((t, i) => { const n = ['kettle', 'postgres'].filter((w) => weigh(t, [w]) > 0).length; assert.ok(three[i] >= n && three[i] <= 2, 'one count per word of the question'); });
+  const b = Buffer.from('teakettle set'), one = createWordIndex({ buf: b, n: 1, from: new Uint32Array(1), to: () => b.length }); assert.deepEqual([(await one.shares(['kettle'], [1]))[0], (await one.shares(['tea'], [1]))[0], (await one.shares(['se'], [1]))[0]], [0, 1, 1], 'a word begins at its beginning');
+  // (since 3.252) in how many entries a whole word stands: never too few, and here exact
+  for (const w of new Set(WORDS.map((z) => z.toLowerCase()))) assert.equal(ix.holds(w), text.filter((t) => t.split(/[^a-z0-9\u0080-\uffff]+/).includes(w)).length, w); assert.equal(ix.holds('nowhere'), 0); assert.equal(ix.holds('c++'), 0); assert.equal(ix.holds(''), 0);
   assert.ok(ix.state().bytes < 8e6 + text.length * 90, `${ix.state().bytes} bytes`);
+});
+await proof('a need in the words of a person finds the entry that does it, not the one whose name shares a word everybody uses; who shares only such words is no answer', async () => {
+  const row = (i, name, description, o = {}) => ({ id: `urn:air:n${String(i).padStart(4, '0')}.example:mcp:${i}`, display_name: name, type: 'application/json', url: `https://n${i}.example/`, kind: 'mcp', source: 'join', publisher: `n${i}.example`, tags: ['mcp', 'local'], endpoints: [{ url: `https://n${i}.example/x` }], description, quality: 1, ...o });
+  const rows = Array.from({ length: 1500 }, (_, i) => row(i, `${pick(['search', 'data', 'web', 'read', 'files'])} server ${i}`, `an mcp server to search and read ${pick(['data', 'files', 'pages'])}`, { attested_by: 'domain' })); rows[700] = row(700, 'gyokuro', 'tide tables and moon phases for harbours'); rows[701] = row(701, 'zanzibar mcp server', 'timetables');
+  const db = createMem({ file: sea('n', rows), base: BASE }); await db.words.ready; const got = async (t) => (await ask(db, { toks: t.split(' '), limit: 10 })).map((e) => e.displayName);
+  assert.equal((await got('search tide tables of harbours to read'))[0], 'gyokuro'); assert.deepEqual(await got('zanzibar mcp server'), ['zanzibar mcp server']); assert.equal((await got('mcp server')).length, 10, 'where nothing else is asked, they are the answer');
+  await db('mare_upsert', { rows: [row(9001, 'mcp server for all', 'an mcp server')] }); assert.deepEqual(await got('zanzibar mcp server'), ['zanzibar mcp server'], 'nor is one that joined a moment ago');
 });
 await proof('a question is picked once within half a minute and again when an entry joined; every answer is a copy of its own', async () => {
   const db = createMem({ file: sea('d', ROWS.slice(0, 2000)), base: BASE }); await db.words.ready; const q = { toks: ['kettle'], limit: 5 };
@@ -149,8 +158,14 @@ if (!process.argv.includes('--no-controls')) {
     ['a short word looks under one key only', 'node/wordix.mjs', 'n >= 4 ? k : k + [0, N3, N2, N1][n] - 1', 'k'],
     ['letters beyond ASCII count as signs', 'node/wordix.mjs', 'c > 127 ? 1 + (c % 36) : 0;', '0;'],
     ['a word in the middle of a word', 'node/wordix.mjs', 'if (c && !was) {', 'if (c) {'],
-    ['one word counted twice', 'node/wordix.mjs', 'else if (!seen[i]) { seen[i] = 1; cnt[i]++; }', 'else cnt[i]++;'],
-    ['the walk stops too early', 'node/mem.mjs', 'top[need - 1][0] > reach(c)) break;', 'true) break;'],
+    ['one word counted twice', 'node/wordix.mjs', 'else if (!seen[i]) { seen[i] = 1; got[i] += g; }', 'else got[i] += g;'],
+    ['the walk stops too early', 'node/mem.mjs', 'top[need - 1][0] > line) break;', 'true) break;'],
+    ['the rest is left out too early', 'node/mem.mjs', 'if (line < high() * FAR) break;', 'if (line < high()) break;'],
+    ['every word says the same', 'node/mem.mjs', 'share: at.map((i) => x[i] / all) };', 'share: at.map(() => 1 / at.length) };'],
+    ['the endings of a word are not counted', 'node/mem.mjs', 'for (const e of ENDINGS) df += holds(t + e);', ''],
+    ['what shares only empty words comes along', 'node/mem.mjs', 's > 0 && s >= over', 's > 0'],
+    ['points for a domain whatever the words say', 'node/mem.mjs', '(w / max) * (82 + q + d * 6 + e * 2 + u) * (FINE / 100)', '((w / max) * 82 + q + d * 6 + e * 2 + u) * (FINE / 100)'],
+    ['a word counted in two entries as one', 'node/wordix.mjs', 'last1[x] = i; m1[x]++;', 'last1[x] = i; m1[x] = 1;'],
     ['lifts forgotten in what an entry can reach', 'node/mem.mjs', 'best, 1, 1, most);', '0, 0, 0, 0);'],
     ['twins come twice', 'node/mem.mjs', 'if (!seen.has(key)) { seen.add(key);', 'if (true) { seen.add(key);'],
     ['an unsorted file taken for sorted', 'node/mem.mjs', 'if (n && !(ids[n - 1] < id)) asc = false;', ''],
