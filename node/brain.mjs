@@ -301,7 +301,7 @@ export function createBrain(h) {
       return { path: view(path), fresh };
     },
     // (since 3.250) a new place for a task whose way was gone: found by a resident, opened by the sea before it was laid (node/housework.mjs)
-    async layFromHouse(p) { const me = await kv.get(`agent:${p.by}`); return lay({ task: p.task, to: p.url, note: 'found for a way that no longer opened; the sea opened it before it was laid', by: me?.name, maker: p.by, laidBy: 'resident' }); },
+    async layFromHouse(p) { const me = await kv.get(`agent:${p.by}`); return lay({ task: p.task, to: p.url, note: 'found for a way that no longer opened; the sea opened it and a second resident read it before it was laid', by: me?.name, maker: p.by, laidBy: 'resident' }); },
     // the current and the verifiers lay paths as they work
     async layFromCurrent(snap) {
       if (!snap?.url || !snap.need) return null;

@@ -3186,7 +3186,7 @@ const pulsed = (st, pulse) => { if (!pulse) return st; let p = null; try { p = p
 // (since 3.250) every request is read the way it was meant before any door sees it (node/guess.mjs); what a door understands itself goes on as it came
 const guessesOf = (db, cfg) => (db.guesses ||= createGuessBook(cfg.kv || db.kv || memoryKv()));
 // (since 3.250) a number that runs through all calls of one task (node/taskbook.mjs): what the levers brought it, each thing once. A call without one goes on untouched
-const taskbookOf = (db, cfg) => (db.taskbook ||= createTaskbook({ kv: hKv(db, cfg) })), taskCfg = (db, cfg) => ({ book: () => taskbookOf(db, cfg), base: String(cfg.base || '').replace(/\/+$/, ''), card: TOKEN_PRICE.mid, per: SAVE.per, who: (r) => r.headers.get('x-sea-session') || r.headers.get('authorization') || `${(r.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim()}|${r.headers.get('user-agent')}` });
+const taskbookOf = (db, cfg) => (db.taskbook ||= createTaskbook({ kv: hKv(db, cfg) })), taskCfg = (db, cfg) => ({ secret: viaKey(), book: () => taskbookOf(db, cfg), base: String(cfg.base || '').replace(/\/+$/, ''), card: TOKEN_PRICE.mid, per: SAVE.per, who: (r) => r.headers.get('x-sea-session') || r.headers.get('authorization') || `${(r.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim()}|${r.headers.get('user-agent')}` });
 // (since 3.250) a call sent twice with one Idempotency-Key is done once, at every door that writes (node/onlyonce.mjs)
 const onceIn = (req, db, cfg) => onceFront(req, (r) => handleMeant(r, db, cfg), { kv: hKv(db, cfg), who: taskCfg(db, cfg).who, writes: (n) => WRITING.has(n) });
 export const handle = (req, db, cfg = {}) => taskFront(req, (r) => handleAsked(r, db, cfg), taskCfg(db, cfg));
