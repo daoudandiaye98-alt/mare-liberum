@@ -13,7 +13,7 @@ import { wardenOf } from './warden.mjs';
 import { tokensOf } from './proof.mjs';
 import { terms } from './pack.mjs';
 
-export const RESEARCH = Object.freeze({ path: '/research', perHour: 6, parts: 4, pages: 8, perPart: 3, perSite: 2, atOnce: 6, readMs: 9000, seen: 16, budget: 2000, most: 6000, q: 400 });
+export const RESEARCH = Object.freeze({ path: '/research', perHour: 6, parts: 4, pages: 8, perPart: 3, perSite: 2, atOnce: 6, readMs: 9000, seen: 16, again: 3, budget: 2000, most: 6000, q: 400 });
 const clean = (s) => String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim(), cut = (s) => clean(s).replace(/^[\s,;:.–-]+|[\s,;:.?!–-]+$/g, '');
 // "was" belongs to both languages: it counts for German only where no English word stands beside it
 const german = (s) => /[äöüß]/i.test(s) || (/(?<![\p{L}])(?:der|das|und|oder|wie|wer|wann|warum|welche\p{L}*|was|ist|nicht|eine?|mit|von|zwischen|unterschied|vorteile|nachteile)(?![\p{L}])/iu.test(s) && !/(?<![\p{L}])(?:the|of|is|are|and|when|who|what|how|why|does|did|for|by)(?![\p{L}])/iu.test(s));
@@ -49,6 +49,7 @@ export function partsOf(question) {
   return { question: whole, language: de ? 'de' : 'en', shape, parts };
 }
 
+const plainWord = (s) => s.split(' ').map((w) => (/^\p{Lu}\p{L}{8,}(?:en|er|es|e|n|s)$/u.test(w) ? w.replace(/(?:en|er|es|e|n|s)$/u, '') : w)).join(' ');
 const hostOf = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch { return ''; } }, siteOf = (u) => { const h = hostOf(u); return registrable(h) || h; };
 const NOPAGE = /\.(?:png|jpe?g|gif|webp|svg|zip|gz|mp4|webm|mp3|csv|xlsx?|pptx?|xml|json)(?:$|\?)|\/(?:login|signin|signup|cart|checkout)(?:[/?]|$)/i, FORUM = /^(?:news\.ycombinator\.com|lemmy\.)/,
   // (since 3.251) shops of pictures hold captions and no answers
@@ -62,7 +63,7 @@ export function planOf(parts, rows, { self = '', pages = RESEARCH.pages } = {}) 
 
 const bared = (q) => q.replace(/^(?:\s*(?:[-*+>]|\d{1,2}[.)])\s+)+/, '').trim();
 // a sentence that can stand alone: whole, in words, no code, no markup, no line that only announces the next
-const STANDS = (q) => { const w = q.match(/\p{L}[\p{L}\p{N}'’.-]*/gu) || []; return w.length >= 5 && w.some((x) => SMALL.has(x.toLowerCase())) && !/[:,;(]$|=>|[{}]|<\/?[a-z][^>]*>|^\s*(?:\$|npm |npx |pip |curl |docker |sudo |git |import |const |#|(?:node|bun|deno|python3?|go|cargo) [./-])/i.test(q.trim()) && (q.match(/[|`$=\\]/g) || []).length < 5; };
+const STANDS = (q) => { const w = q.match(/\p{L}[\p{L}\p{N}'’.-]*/gu) || []; return !/^\s*(?:[↑^]|\d{1,3}(?:\s\d{1,3})*\s["“„↑])|\ufffd/.test(q) && w.length >= 5 && w.some((x) => SMALL.has(x.toLowerCase())) && !/[:,;(]$|=>|[{}]|<\/?[a-z][^>]*>|^\s*(?:\$|npm |npx |pip |curl |docker |sudo |git |import |const |#|(?:node|bun|deno|python3?|go|cargo) [./-])/i.test(q.trim()) && (q.match(/[|`$=\\]/g) || []).length < 5; };
 // and that is about what was asked: one of the subjects stands in it, or its page and heading name the subject and it speaks of the rest. How well: 0 is not at all
 const MONEYASK = /(?<![\p{L}])(?:costs?|prices?|pricing|fees?|charges?|cheap\p{L}*|expensive|kosten|kostet|preise?|gebühr\p{L}*|teuer|billig\p{L}*|günstig\p{L}*)(?![\p{L}])/iu, MONEY = /[€$£¥]\s?\d|\d\s?(?:€|\$|£|euros?|dollars?|usd|eur|gbp|cents?|chf)(?![\p{L}])|\d(?:[.,]\d+)?\s?%/iu;
 function about1(x, e, title) {
@@ -83,7 +84,11 @@ const plainFig = (f) => f.toLowerCase().replace(/[\s\u00a0\u202f]/g, '').replace
 export async function researchOf({ question, budget, search, read, self = '', clock = Date.now }) {
   const p = partsOf(question); if (!p) return { error: 'ask a question in words: /research?q=heat pump or gas boiler for an old house' };
   const t0 = clock(), want = Math.min(RESEARCH.most, Math.max(400, Math.round(Number(budget) || RESEARCH.budget)));
-  const asked = await pool(p.parts, 2, (x) => Promise.resolve(search(x.q)).catch(() => null)), rows = asked.map((a) => a?.rows || []), values = asked.map((a, i) => (a?.answer && !p.parts[i].against ? { line: a.answer.line, value: a.answer.value, url: a.answer.url, stage: a.answer.stage, again: a.answer.again } : null));
+  const asked = await pool(p.parts, 2, (x) => Promise.resolve(search(x.q, p.language)).catch(() => null));
+  // (since 3.251) nothing at all for a part: once more with its subject alone, and with the plain form of a German word ("Balkonkraftwerken" stands nowhere, "Balkonkraftwerk" everywhere).
+  // One search serves every part with the same subject
+  { const again = new Map(), look = (q) => { if (!again.has(q)) again.set(q, again.size < RESEARCH.again ? Promise.resolve(search(q, p.language)).catch(() => null) : Promise.resolve(null)); return again.get(q); }; for (const [i, x] of p.parts.entries()) if (!asked[i]?.rows?.length && !asked[i]?.answer) for (const q of [...new Set([x.about.join(' '), plainWord(x.about.join(' '))])]) { const a = q && q.toLowerCase() !== x.q.toLowerCase() ? await look(q) : null; if (a?.rows?.length) { asked[i] = { rows: a.rows }; break; } } }
+  const rows = asked.map((a) => a?.rows || []), values = asked.map((a, i) => (a?.answer && !p.parts[i].against ? { line: a.answer.line, value: a.answer.value, url: a.answer.url, stage: a.answer.stage, again: a.answer.again } : null));
   const plan = planOf(p.parts, rows, { self }), jobs = plan.flatMap((l, i) => l.map((x) => ({ ...x, part: i }))), tRead = clock();
   const got = await pool(jobs, RESEARCH.atOnce, async (j) => { if (clock() - tRead > RESEARCH.readMs) return { ...j, why: 'the time for reading was over' }; const r = await Promise.race([Promise.resolve(read(j.url)).catch((e) => ({ error: String(e?.message || e).slice(0, 160) })), new Promise((ok) => { setTimeout(() => ok({ error: 'too slow' }), RESEARCH.readMs).unref?.(); })]); return r?.markdown && !r.error && !r.blocked ? { ...j, md: String(r.markdown), url: r.final || j.url, title: r.title || j.title } : { ...j, why: r?.blocked ? 'its robots.txt says no' : r?.error || 'no text' }; });
   const pages = got.filter((g) => g.md), failed = got.filter((g) => !g.md).map(({ url, why }) => ({ url, why: String(why).slice(0, 160) })), all = pages.reduce((n, g) => n + tokens(g.md), 0);

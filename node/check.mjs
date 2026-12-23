@@ -1,6 +1,8 @@
 // Mare Liberum · the check: how AI agents see a website.
 // Read only from what the site itself publishes (robots.txt, llms.txt, its home page, its agent card), a handful of small
 // requests, nothing stored but the result. Nothing guessed: every finding names where it was read.
+import { textOf } from './charset.mjs';
+import { entities } from './lean.mjs';
 import { withStop, orStop } from './stopping.mjs';
 import { aside } from './aside.mjs';
 
@@ -73,7 +75,7 @@ export async function grab(url, { max = 350_000, ms = 6000, ua = CHECK_UA, pdf =
       }
       const all = new Uint8Array(Math.min(size, cap)); let o = 0; for (const p of parts) { const take = Math.min(p.length, all.length - o); if (take <= 0) break; all.set(p.subarray(0, take), o); o += take; }
       if (pdf && (/pdf/i.test(type) || (all[0] === 0x25 && all[1] === 0x50 && all[2] === 0x44 && all[3] === 0x46))) return { status: r.status, url: u, type, robotsTag: r.headers.get('x-robots-tag') || '', body: '', bytes: all, cut: size > cap || undefined };
-      return { status: r.status, url: u, type, robotsTag: r.headers.get('x-robots-tag') || '', body: new TextDecoder().decode(all) };
+      return { status: r.status, url: u, type, robotsTag: r.headers.get('x-robots-tag') || '', body: textOf(all, type) };
     }
     return { status: 0 };
     // (since 3.250) a caller that went away is no page that did not answer: an error of its own, so that nobody writes it down (node/stopping.mjs)
@@ -121,7 +123,8 @@ const attr = (tag, name) => { const m = new RegExp(`${name}\\s*=\\s*("([^"]*)"|'
 const metaOf = (html, key) => { for (const m of html.matchAll(/<meta\b[^>]*>/gi)) { const t = m[0]; if ((attr(t, 'name') || attr(t, 'property') || '').toLowerCase() === key) return attr(t, 'content'); } return null; };
 export const decode = (s) => String(s || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 export function readPage(html) {
-  const title = decode(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]).slice(0, 160) || null;
+  // (since 3.251) every entity is its letter, once: "H&#252;rden" came out as it stood
+  const plain = (s) => entities(s).replace(/\s+/g, ' ').trim(), title = plain(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]).slice(0, 160) || null;
   const types = new Set();
   for (const m of html.matchAll(/<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try { const walk = (x) => { if (Array.isArray(x)) return x.forEach(walk); if (x && typeof x === 'object') { [].concat(x['@type'] || []).forEach((t) => types.add(String(t).slice(0, 40))); if (x['@graph']) walk(x['@graph']); } }; walk(JSON.parse(m[1].trim())); } catch { types.add('(unreadable JSON-LD)'); }
@@ -130,7 +133,7 @@ export function readPage(html) {
   const words = text ? text.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length : 0;
   const shell = words < 60 && /<div[^>]+id=["'](root|app|__next|__nuxt|svelte)["']/i.test(html);
   const robots = (metaOf(html, 'robots') || '').toLowerCase();
-  return { title, description: (metaOf(html, 'description') || '').slice(0, 300) || null, lang: attr(/<html\b[^>]*>/i.exec(html)?.[0] || '', 'lang'), words, shell,
+  return { title, description: plain(metaOf(html, 'description')).slice(0, 300) || null, lang: attr(/<html\b[^>]*>/i.exec(html)?.[0] || '', 'lang'), words, shell,
     og: { title: !!metaOf(html, 'og:title'), image: !!metaOf(html, 'og:image') }, jsonld: [...types].slice(0, 12), noindex: /noindex/.test(robots), noai: /noai/.test(robots) };
 }
 
