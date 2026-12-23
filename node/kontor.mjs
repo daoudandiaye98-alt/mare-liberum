@@ -66,6 +66,9 @@ export function withMandates(store, { kv, now = () => Date.now(), priceOf = (doo
       const left = leftOf(m, t); return { ...p, id: short(h), left: left === null ? p.left : Math.min(p.left, Math.floor(left / n)), until: m.until, receipt: id, micro: n, mandate: { id: m.id, holder: m.holder, left_micro: left }, at: t };
     });
   };
+  // (since 3.256) a minute of the clock: the unit once (node/session.mjs, minute), its line in the account once. Asked again after a crash, it writes the line that is
+  // missing and takes nothing
+  const minute = async (h, mark) => { const s = await store.minute(h, mark); if (!s.ok) return s; const hid = short(h); await serial(`b:${hid}`, async () => { const k = B(hid, mark.m), b = await kv.get(k); if ((b?.tk || 0) >= mark.n) return; const at = monthOf(now()) === mark.m ? now() : Date.parse(`${mark.m}-28T00:00:00Z`); await book(hid, { id: `t${mark.m.replace('-', '')}${String(mark.n).padStart(4, '0')}`, door: 'minute', micro: priceOf('minute') }, at); const c = await kv.get(k); await firm(k, { ...c, tk: mark.n }, KONTOR.keepMonths * 31 * DAY); }); return s; };
   const back = async (h, taken) => {
     const done = async (hid, mandate) => { if (taken?.receipt) await serial(`b:${hid}`, () => book(hid, { id: taken.receipt, door: taken.door || 'read', micro: taken.micro || 0, mandate, back: true }, now())); };
     if (!taken?.mandate) { const r = await store.back(h, taken); if (r.ok && taken?.receipt) await done(short(h), null); return r; }
@@ -73,7 +76,7 @@ export function withMandates(store, { kv, now = () => Date.now(), priceOf = (doo
   };
   const withDoor = async (h, door) => { const s = await take(h, door); if (s.ok) s.door = door; return s; };
   return {
-    ...store, take: withDoor, back,
+    ...store, take: withDoor, back, minute,
     // money that was paid with a small key at any other door is never lost on it: it goes to the credit the small key lives on
     async grant(h, o) { const m = h ? await of(h) : null; return store.grant(m ? m.holder : h, o); },
     // a small key as others see a key: what is left is the smaller of its limit and the credit behind it

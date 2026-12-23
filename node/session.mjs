@@ -142,6 +142,18 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
       return { key, id, doc: doc(rec, t), budget: given >= SESSION.probeDay };
     },
     // one probe call for one door: { ok, left, id, until } or { ok: false, why: unknown | expired | slow | empty, retry?, budget? }
+    // (since 3.256) one unit for a minute of the clock (node/taktbook.mjs): the unit and its number (n of month m) go down in one write of one record, so a
+    // number is never taken twice, whatever happened between. Only from what was bought and is left: no courtesy, no probe call, no pace (it is no call)
+    minute(h, { m, n }) {
+      const id = idOf(h);
+      return serial(id, async () => {
+        const t = now(), kept = await kv.get(R(id)); if (!kept || kept.h !== h || !/^\d{4}-\d\d$/.test(m) || !Number.isInteger(n) || n < 1) return { ok: false, why: 'unknown' };
+        if (kept.tk?.m === m && kept.tk.n >= n) return { ok: true, again: true, id }; if (Date.parse(kept.until) <= t || !seatLive(kept.seat, t) || kept.seat.used >= kept.seat.paths) return { ok: false, why: 'empty', id };
+        const rec = { ...kept, seat: { ...kept.seat, used: kept.seat.used + 1 }, tk: { m, n } }, now2 = typeof kv.setNow === 'function' ? kv.setNow(R(id), rec, ttlOf(rec)) : false; if (now2 === false) await kv.set(R(id), rec, ttlOf(rec));
+        return { ok: true, id, left: rec.seat.paths - rec.seat.used };
+      });
+    },
+    async marked(h) { const rec = await kv.get(R(idOf(h))); return rec?.h === h ? rec.tk || null : null; },
     take(h, door) {
       const id = idOf(h);
       return serial(id, async () => {
