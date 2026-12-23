@@ -50,10 +50,12 @@ export function partsOf(question) {
 }
 
 const hostOf = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch { return ''; } }, siteOf = (u) => { const h = hostOf(u); return registrable(h) || h; };
-const NOPAGE = /\.(?:png|jpe?g|gif|webp|svg|zip|gz|mp4|webm|mp3|csv|xlsx?|pptx?|xml|json)(?:$|\?)|\/(?:login|signin|signup|cart|checkout)(?:[/?]|$)/i, FORUM = /^(?:news\.ycombinator\.com|lemmy\.)/;
+const NOPAGE = /\.(?:png|jpe?g|gif|webp|svg|zip|gz|mp4|webm|mp3|csv|xlsx?|pptx?|xml|json)(?:$|\?)|\/(?:login|signin|signup|cart|checkout)(?:[/?]|$)/i, FORUM = /^(?:news\.ycombinator\.com|lemmy\.)/,
+  // (since 3.251) shops of pictures hold captions and no answers
+  PICTURES = /(?:^|\.)(?:gettyimages|istockphoto|shutterstock|alamy|dreamstime|depositphotos|123rf|pinterest|freepik|pexels|unsplash|pixabay|flickr|adobestock|stock\.adobe)\./;
 // rows: one list of search results for each part, best first
 export function planOf(parts, rows, { self = '', pages = RESEARCH.pages } = {}) {
-  const plan = parts.map(() => []), used = new Map(), seen = new Set(), at = parts.map(() => 0), fits = (r) => r && /^https?:/.test(r.url || '') && !r.exact && !NOPAGE.test(r.url) && !FORUM.test(hostOf(r.url)) && ![siteOf(self), 'mareliberum.dev'].includes(siteOf(r.url)) && !/^(?:api|registry)\./.test(hostOf(r.url)) && !r.img;
+  const plan = parts.map(() => []), used = new Map(), seen = new Set(), at = parts.map(() => 0), fits = (r) => r && /^https?:/.test(r.url || '') && !r.exact && !NOPAGE.test(r.url) && !FORUM.test(hostOf(r.url)) && !PICTURES.test(hostOf(r.url)) && ![siteOf(self), 'mareliberum.dev'].includes(siteOf(r.url)) && !/^(?:api|registry)\./.test(hostOf(r.url)) && !r.img;
   let n = 0; for (let round = 0; round < RESEARCH.perPart && n < pages; round++) for (let i = 0; i < parts.length && n < pages; i++) { const l = rows[i] || []; while (at[i] < l.length) { const r = l[at[i]++]; if (!fits(r)) continue; const s = siteOf(r.url), key = r.url.replace(/[#?].*$/, '').replace(/\/$/, ''); if (seen.has(key)) { continue; } if ((used.get(s) || 0) >= RESEARCH.perSite || plan[i].some((p) => siteOf(p.url) === s)) continue; seen.add(key); used.set(s, (used.get(s) || 0) + 1); plan[i].push({ url: r.url, title: r.title || '' }); n++; break; } }
   return plan;
 }
@@ -62,11 +64,15 @@ const bared = (q) => q.replace(/^(?:\s*(?:[-*+>]|\d{1,2}[.)])\s+)+/, '').trim();
 // a sentence that can stand alone: whole, in words, no code, no markup, no line that only announces the next
 const STANDS = (q) => { const w = q.match(/\p{L}[\p{L}\p{N}'’.-]*/gu) || []; return w.length >= 5 && w.some((x) => SMALL.has(x.toLowerCase())) && !/[:,;(]$|=>|[{}]|<\/?[a-z][^>]*>|^\s*(?:\$|npm |npx |pip |curl |docker |sudo |git |import |const |#|(?:node|bun|deno|python3?|go|cargo) [./-])/i.test(q.trim()) && (q.match(/[|`$=\\]/g) || []).length < 5; };
 // and that is about what was asked: one of the subjects stands in it, or its page and heading name the subject and it speaks of the rest. How well: 0 is not at all
+const MONEYASK = /(?<![\p{L}])(?:costs?|prices?|pricing|fees?|charges?|cheap\p{L}*|expensive|kosten|kostet|preise?|gebühr\p{L}*|teuer|billig\p{L}*|günstig\p{L}*)(?![\p{L}])/iu, MONEY = /[€$£¥]\s?\d|\d\s?(?:€|\$|£|euros?|dollars?|usd|eur|gbp|cents?|chf)(?![\p{L}])|\d(?:[.,]\d+)?\s?%/iu;
 function about1(x, e, title) {
   const said = new Set(terms(e.quote)), near = new Set(terms(`${e.heading || ''} ${title || ''} ${e.columns || ''}`)), rest = [...new Set(terms(topicOf(x.q)))], subjects = x.about.map((y) => [...new Set(terms(y))]).filter((y) => y.length); let best = 0;
-  for (const S of subjects) { const need = Math.max(1, Math.ceil(S.length / 2)), here = S.filter((t) => said.has(t)).length, there = S.filter((t) => !said.has(t) && near.has(t)).length, more = rest.filter((t) => !S.includes(t) && said.has(t)).length; if (here + there < need || (!here && more < 1)) continue; best = Math.max(best, (2 * here + there) / S.length + 0.5 * more); }
+  for (const S of subjects) { const need = S.length < 3 ? S.length : Math.ceil((S.length * 2) / 3), // a name of two words is both of them: "Connect" alone is not Stripe Connect
+       here = S.filter((t) => said.has(t)).length, there = S.filter((t) => !said.has(t) && near.has(t)).length, more = rest.filter((t) => !S.includes(t) && said.has(t)).length; if (here + there < need || (!here && more < 1)) continue; best = Math.max(best, (2 * here + there) / S.length + 0.5 * more); }
   // a sentence that says what the thing is comes before one that only mentions it
   if (best && x.about.some((y) => new RegExp(`^\\W*(?:the |der |die |das )?${y.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}]).{0,70}?(?<![\\p{L}])(?:is|are|was|means|ist|sind|bezeichnet)\\s+(?:an?|the|eine?|der|die|das)(?![\\p{L}])`, 'iu').test(e.quote))) best += 1.2;
+  // who asks for a price wants a figure of money, and a line that ends nowhere is a caption or a heading
+  if (best && MONEYASK.test(x.q) && MONEY.test(e.quote)) best += 1.5; if (!e.columns && !/[.!?…]["”»)\]]*(?:\[\^[^\]]{1,8}\])*$/.test(e.quote.trim())) best *= 0.4;
   const both = subjects.length > 1 && subjects.every((S) => S.some((t) => said.has(t))); return best + (both ? 1.5 : 0);
 }
 // a sentence speaks against something when it names a problem or takes something back; that part chooses first, or its best sentence stands elsewhere
