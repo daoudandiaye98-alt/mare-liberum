@@ -116,9 +116,12 @@
   "id": "OMEGA-11",
   "organ": "Gateway",
   "requirement": "99.99 % gateway SLO",
-  "state": "missing",
-  "evidence": [],
-  "gap": "no window measured",
+  "state": "present_unproven",
+  "evidence": [
+   "node/uptime.mjs",
+   "proof:uptime"
+  ],
+  "gap": "measured by the node itself from 3.252 on (/uptime); the target can be judged after 30 days",
   "measured": null
  },
  {
@@ -424,9 +427,12 @@
   "id": "OMEGA-16",
   "organ": "Stay, Wake, Pull",
   "requirement": "Happens without an extra step",
-  "state": "missing",
-  "evidence": [],
-  "gap": "left to the coordinator (the answer handed in later); node/later.mjs already exists since 3.248 and holds the line about /stay",
+  "state": "already_proven",
+  "evidence": [
+   "node/earlier.mjs",
+   "proof:earlier"
+  ],
+  "gap": "no answer of a stranger has been handed in later yet; given up when that is still so at the end of January",
   "measured": null
  },
  {

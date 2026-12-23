@@ -2,7 +2,7 @@
 
 Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen“ heißt: Eine Prüfung im Repository hält es fest und wird bei jeder Änderung wieder gefragt. Es heißt nicht: von Fremden benutzt oder bezahlt.
 
-**142 Anforderungen:** 106 bewiesen, 15 teilweise, 5 da, unbewiesen, 10 fehlt, 6 braucht andere.
+**142 Anforderungen:** 107 bewiesen, 15 teilweise, 7 da, unbewiesen, 7 fehlt, 6 braucht andere.
 
 | Organ | Stand |
 |---|---|
@@ -11,17 +11,17 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | 03 Sonar | 3 bewiesen, 4 teilweise |
 | 04 Briefs und Works | 3 bewiesen, 1 fehlt |
 | 05 Minds und Gedächtnis | 5 bewiesen |
-| 06 Atlas | 1 bewiesen, 1 teilweise, 1 da, unbewiesen, 1 fehlt |
+| 06 Atlas | 1 bewiesen, 1 teilweise, 2 da, unbewiesen |
 | 07 Doors | 4 bewiesen, 1 teilweise |
 | 08 Suche | 2 bewiesen, 1 braucht andere |
 | 09 Reader | 3 bewiesen |
 | 10 Research | 2 bewiesen, 1 teilweise, 1 fehlt |
-| 11 Gateway (MCP, A2A, REST) | 9 bewiesen, 1 fehlt |
+| 11 Gateway (MCP, A2A, REST) | 9 bewiesen, 1 da, unbewiesen |
 | 12 Engine | 6 bewiesen |
 | 13 Lean MCP | 4 bewiesen, 1 da, unbewiesen |
 | 14 Delta | 5 bewiesen |
 | 15 Kapseln | 4 bewiesen, 1 fehlt |
-| 16 Stay, Wake, Pull | 4 bewiesen, 1 fehlt |
+| 16 Stay, Wake, Pull | 5 bewiesen |
 | 17 Kraftwerk | 5 bewiesen, 2 fehlt |
 | 18 Identität | 5 bewiesen, 2 teilweise |
 | 19 Aufträge | 4 bewiesen, 1 fehlt, 1 braucht andere |
@@ -93,7 +93,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 |---|---|---|---|---|
 | Zustände discovered/schema_checked/reachable/task_verified/stale mit Alter | bewiesen | `node/capabilities.mjs:73`, `proof:capabilities` | je Host unter /doors/<host>.json; die Liste der Suche zeigt den Zustand noch nicht je Zeile |  |
 | Inkrementelle Aktualisierung über Hash und Änderungsliste | teilweise | `node/capabilities.mjs:80`, `proof:capabilities` | nur für nachgefragte Hosts, einmal am Tag; kein Durchlauf über den Bestand |  |
-| ≥95 % Recall im festgelegten Ressourcenuniversum | fehlt |  | kein gelabeltes Universum; nicht begonnen |  |
+| ≥95 % Recall im festgelegten Ressourcenuniversum | da, unbewiesen | `node/mem.mjs`, `node/wordix.mjs`, `tools/universe-bench.mjs`, `artifacts/omega/universe-2026-12-23/report.json`, `proof:speed`, `proof:rank` | 95 % nicht erreicht; nur MCP-Server, Agenten, Schnittstellen und Shops haben noch keine fremde Liste; ein anderer Server, der dasselbe kann, zählt als Fehltreffer | fremde Liste, 23.12.2026, zurückgehaltene Hälfte: der beschriebene Server unter zehn bei 69,9 % der Sätze (vorher 21,5 %), bei vier Wörtern 47,6 % (vorher 20,8 %), beim Namen 85,7 % (vorher 81,8 %) |
 | Partitionierter Hybridindex, Federation mit signierten Updates | da, unbewiesen | `node/wordix.mjs`, `node/sonarnet.mjs` | nicht angefasst; für 445.000 Einträge kein gemessener Bedarf |  |
 
 ## 07 · Doors
@@ -144,7 +144,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | G-19: wrong field, form, method, address or JSON-RPC door is answered | bewiesen | `node/guess.mjs`, `tools/fixtures/guess-cases.mjs`, `proof:guess` | the cases were chosen by the builder; read_as in /missing.json counts real ones from the release on | 82 of 82 answered, 3 of 82 before, 55 of the misses had said 200 (local; artifacts/omega/triebwerk-guess) |
 | Idempotency for side effects over all adapters | bewiesen | `node/onlyonce.mjs`, `node/gateway.mjs idempotent`, `proof:onlyonce` | not at /mcp/app (reviewed door); paid doors keep their own book (node/kontor.mjs); at most 500 keyed calls per network a day; at the gateway a replay still counts against its pace | 9 ways in, one effect each; 20 at the same moment are one (local, proof; 9 at the gateway because of its hourly limit) |
 | 20 or more real client configurations | bewiesen | `tools/clients-bench.mjs`, `artifacts/omega/clients-mcp-2026-12-22/report.json`, `proof:clients` | four command lines were seen connecting only (they call tools through a model); /mcp/gateway not tried with all of them | 30 of 30 libraries and command lines at /mcp, /mcp/lean, /mcp/sonar and /mcp/app; 26 of them called a tool at each |
-| 99.99 % gateway SLO | fehlt |  | no window measured |  |
+| 99.99 % gateway SLO | da, unbewiesen | `node/uptime.mjs`, `proof:uptime` | measured by the node itself from 3.252 on (/uptime); the target can be judged after 30 days |  |
 
 ## 12 · Engine
 
@@ -194,7 +194,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | Tasks live here, looked at without a model, again after a restart | bewiesen | `node/stay.mjs`, `proof:stay` |  |  |
 | No find lost, none twice after its confirmation, a lost answer comes again | bewiesen | `node/wake.mjs`, `proof:wake (a thousand random steps)` |  |  |
 | Callback: proven owner, signature, public hosts only, silent after five failures | bewiesen | `node/wake.mjs:20`, `proof:wake` |  |  |
-| Happens without an extra step | fehlt |  | left to the coordinator (the answer handed in later); node/later.mjs already exists since 3.248 and holds the line about /stay |  |
+| Happens without an extra step | bewiesen | `node/earlier.mjs`, `proof:earlier` | no answer of a stranger has been handed in later yet; given up when that is still so at the end of January |  |
 | 99.9 % delivery in the window, p95 event to wake | bewiesen | `tools/wake-bench.mjs`, `artifacts/omega/wake-2026-12-22/report.json`, `proof:waketime` | a staged clock and web, state in memory; the disk is proven in proof:disk; no task of a stranger yet | 11,632 of 11,632 changes in the window (Wilson 99.97 to 100 %), 43 restarts, 6,213 failed looks; event to ready p95: 29 min at 30 min, 58 at 1 h, 171 at 3 h, 341 at 6 h; 95.8 % fewer model calls than looking oneself |
 
 ## 17 · Kraftwerk

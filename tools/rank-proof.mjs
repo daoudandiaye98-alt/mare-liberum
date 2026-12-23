@@ -3,7 +3,7 @@
 // still count. The live twin of this proof is /proof/search (node/searchcheck.mjs), which asks the same of the real sea.
 // Runs without the network: node tools/rank-proof.mjs   (exit code 1 when a proof fails)
 import assert from 'node:assert/strict';
-import { createMem, weigh, hayOf, FIT } from '../node/mem.mjs';
+import { createMem, weigh, hayOf, FIT, FIELD } from '../node/mem.mjs';
 
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 4).join('\n       ')}`); } };
@@ -58,11 +58,11 @@ await proof('the head of a compound counts a little, not nothing: pay → paymen
   assert.ok(weigh(hayOf(ROWS[9]), ['pay']) > 0);
   assert.equal(weigh(hayOf(ROWS[0]), ['kettle'], true), 5 * FIT.compound);
 });
-await proof('an entry that is not a store weighs its name first, as before', async () => {
+await proof('an entry that is not a store weighs its name first; its words and its text count four fifths of it (since 3.252, until then three and one)', async () => {
   assert.equal(weigh(hayOf(ROWS[8]), ['postgres']), 5);
-  assert.equal(weigh(hayOf(ROWS[8]), ['postgresql']), 3);
+  assert.equal(weigh(hayOf(ROWS[8]), ['postgresql']), FIELD.tags);
   assert.equal(weigh(hayOf(ROWS[8]), ['helper']), 5);
-  assert.equal(weigh(hayOf(ROWS[8]), ['sql']), 1);
+  assert.equal(weigh(hayOf(ROWS[8]), ['sql']), FIELD.text); assert.deepEqual([FIELD.name, FIELD.tags, FIELD.text], [5, 4, 4]);
 });
 await proof('a store without a line of wares weighs as every other entry', async () => {
   const r = { ...ROWS[6], description: 'Coffee roasters in Michigan.' };

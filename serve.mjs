@@ -40,6 +40,7 @@ import { createRoom } from './node/room.mjs';
 import { createProjects, PROJECTS } from './node/projects.mjs';
 import { houseBlueprints, houseSkills } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
+import { createUptime } from './node/uptime.mjs';
 import { createRelief } from './node/relief.mjs';
 import { LEAN, isLean } from './node/leanhead.mjs';
 import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
@@ -211,6 +212,9 @@ try {
 } catch (e) { log('mare_echo', e?.message); }
 const local = (a) => a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 let open = 0, stopping = false;
+// (since 3.252) how often the gateway was there (node/uptime.mjs): a mark on the disk every five seconds, read by the next node; only a node with a folder for its state measures
+if (process.env.MARE_STATE) ours.uptime = createUptime({ file: join(process.env.MARE_STATE, 'uptime.json'), log });
+const ownCall = (ua) => /^MareLiberum-/.test(String(ua || ''));
 
 const server = createServer(async (req, res) => {
   open++; res.on('close', () => { open--; });
@@ -242,21 +246,21 @@ const server = createServer(async (req, res) => {
     if (!short && !out.headers.has('link')) out.headers.set('link', AGENT_LINK);
     out.headers.set('x-agent-hint', short ? LEAN.hint : AGENT_HINT);
     if (stopping) out.headers.set('connection', 'close');
-    res.writeHead(out.status, Object.fromEntries(out.headers));
+    res.writeHead(out.status, Object.fromEntries(out.headers)); ours.uptime?.answered(req.url.split('?')[0], out.status, { own: ownCall(req.headers['user-agent']) });
     if (!out.body || req.method === 'HEAD') { out.body?.cancel?.().catch(() => {}); return res.end(); }
     const body = Readable.fromWeb(out.body);
     body.on('error', () => res.destroy()); res.on('close', () => body.destroy());
     body.pipe(res);
   } catch (e) {
     log('mare_serve', e?.message);
-    if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' });
+    if (!res.headersSent) { res.writeHead(500, { 'content-type': 'application/json' }); ours.uptime?.answered(String(req.url || '').split('?')[0], 500, { own: ownCall(req.headers['user-agent']) }); }
     res.end(JSON.stringify({ error: { code: 'INTERNAL', message: 'the node hit an error, try again' } }));
   }
 });
 server.on('error', (e) => { log('mare_listen', e?.message); process.exit(1); });
 // a caller that sends its request drop by drop does not hold a place for long
 server.keepAliveTimeout = 65000; server.headersTimeout = 20000; server.requestTimeout = 45000;
-server.listen(port, host, () => console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`));
+server.listen(port, host, () => { ours.uptime?.open(); console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`); });
 
 // (since 3.248) one question of the node's own right after the start, counted nowhere: it lays out the tables, the doors and the tools the
 // first caller would otherwise wait for (0.8 seconds instead of 0.03)
@@ -286,7 +290,7 @@ async function stop(sig) {
   try { projects?.flush(); } catch {}
   try { ours.crew?.stop(); ours.bridge?.stop(); ours.receipts?.stop(); await ours.how?.save(); } catch {}
   console.log(`Mare Liberum: ${sig}, closing`);
-  server.close(); server.closeIdleConnections?.();
+  server.close(); server.closeIdleConnections?.(); try { ours.uptime?.close(); } catch {}
   for (let i = 0; i < 60 && open > 0; i++) await new Promise((r) => setTimeout(r, 100));
   await Promise.race([Promise.allSettled([...later]), new Promise((r) => setTimeout(r, 5000))]);
   try { await Promise.race([stopBooks(db), new Promise((r) => setTimeout(r, 3000))]); } catch {}

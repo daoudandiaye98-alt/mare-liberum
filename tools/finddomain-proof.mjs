@@ -81,7 +81,7 @@ const doors = async (root, tag) => {
   const w = await call('/search?q=kettle'); assert.equal(of(w.j)[0], 'urn:air:tools.example:mcp:kettle'); assert.ok(!('domain' in w.j), 'another question carries no such line');
   const s = await call(`/search?q=${encodeURIComponent('crosbynews.com nonexist')}`); assert.ok(!of(s.j).some((i) => i.includes(':ucp:')), 'in a sentence the ending is no word either'); assert.ok(!('domain' in s.j));
   const m = await tool('/mcp', 'crosbynews.com'); assert.equal(m.structuredContent.results[0].identifier, own, 'the search tool of /mcp reads the same');
-  const ap = await tool('/mcp/app', 'crosbynews.com'); assert.ok(!('domain' in ap.structuredContent) && ap.structuredContent.results.some((e) => e.identifier.includes(':ucp:')), 'the app door answers as before');
+  const ap = await tool('/mcp/app', 'crosbynews.com'); assert.ok(!('domain' in ap.structuredContent), 'the app door carries no such line, as before'); const an = ap.structuredContent.results.map((e) => e.identifier); assert.ok(an.includes('urn:air:registry.example:com.crosbynews:weather') && !an.some((i) => i.includes(':ucp:')), 'and since 3.252 no store comes along that shares only the ending with the question');
 };
 console.log('the doors');
 await proof('GET and POST /search and the search tool of /mcp find the entry of a domain; every other question and the app door answer as before', () => doors(ROOT, 'live'));

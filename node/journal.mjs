@@ -142,7 +142,9 @@ export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = (
           count(fam, k);
           if ((x.e && x.e - t < minTtlMs) || x.v === undefined || skip(k)) continue;
           let line; try { line = JSON.stringify([k, x.e, x.v]); } catch { continue; }
-          lines.push(line); size += line.length; n++; if (size >= c.piece) await out();
+          // (since 3.252) from here a line of it may stand on the disk, also where the journal has none yet: a name set, copied and taken away within one
+          // second left no word that it was gone, and it was back after the next start (found by the proof, once in some 200 kills)
+          x.d = 1; lines.push(line); size += line.length; n++; if (size >= c.piece) await out();
         }
         await out(); await h.sync();
       } finally { await h.close(); }
