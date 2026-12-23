@@ -4287,6 +4287,7 @@ async function handleOne(req, db, cfg = {}) {
       if (mark) {
         const o = await onceOf(db, cfg)({ who: sv.h, door, mark, what: `${req.method} ${url.pathname}${url.search} ${what ?? ''}` }, async (free) => { const r = await sessionWork(sv, door, required, run, taste, sx, free), t = await r.text(); return { status: r.status, headers: [...r.headers], body: t, paid: r.status === 200 }; });
         if (o.conflict) return json({ error: { code: 'IDEMPOTENCY_CONFLICT', message: `${o.conflict}. Nothing was taken.` } }, 422, sx);
+        if (o.spent) return json({ error: { code: 'IDEMPOTENCY_KEY_USED_UP', message: `${o.spent}. Nothing was taken.` } }, 409, sx);
         return new Response(o.body, { status: o.status, headers: { ...Object.fromEntries(o.headers), ...(o.replay ? { 'idempotent-replay': 'true' } : {}) } });
       }
       return sessionWork(sv, door, required, run, taste, sx, false);
