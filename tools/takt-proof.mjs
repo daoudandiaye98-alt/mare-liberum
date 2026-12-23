@@ -81,7 +81,7 @@ await proof('the page and its data say the tariff, both days, what they would ha
 await proof('the switch: count by default and for a wrong word; off counts nothing and sets no header; on charges nothing and says so', async () => {
   assert.deepEqual([undefined, '', 'yes', 'OFF', 'on', 'count'].map((v) => taktMode(v ?? '')), ['count', 'count', 'count', 'off', 'on', 'count']);
   const O = node('off'); await LAID(O); const k = await O.newKey(); assert.equal((await O.call(ASK, { key: k })).h['x-mare-takt'], undefined); const o = await O.days(); assert.equal(o.today.callers, 0); assert.match(o.switch_note, /switched off/);
-  const X = node('on'); await LAID(X); const kx = await X.newKey(); for (let i = 0; i < 12; i++) { T0 += MIN; await X.call(ASK, { key: kx }); } const x = await X.days(); assert.equal(x.charged, false); assert.equal(x.today.takte, 2); assert.equal(x.today.charged_usd, 0); assert.match(x.switch_note, /no code that charges a minute/); assert.equal((await X.call('/session', { key: kx })).j.calls_left, 40);
+  const X = node('on'); await LAID(X); const kx = await X.newKey(); for (let i = 0; i < 12; i++) { T0 += MIN; await X.call(ASK, { key: kx }); } const x = await X.days(); assert.equal(x.charged, false); assert.equal(x.today.takte, 2); assert.equal(x.today.charged_usd, 0); assert.match(x.switch_note, /nobody is charged yet: no first day is published/); assert.equal((await X.call('/session', { key: kx })).j.calls_left, 40);
 });
 
 if (!process.argv.includes('--no-controls')) {
@@ -98,7 +98,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the app door changed', 'node/core.mjs', "if (book.mode === 'off' || path.startsWith('/mcp/app')) return res;", "if (book.mode === 'off') return res;"],
     ['the key is written', 'node/takt.mjs', '[`by_${kind}`]: 1 })', '[`by_${kind}`]: 1, [w]: 1 })'],
     ['off still counts', 'node/takt.mjs', "if (mode === 'off' || !w) return null; const d = roll()", 'if (!w) return null; const d = roll()', "if (book.mode === 'off' || path.startsWith('/mcp/app')) return res;", "if (path.startsWith('/mcp/app')) return res;"],
-    ['on says it charges', 'node/takt.mjs', 'charged: false, now: NOTHING', "charged: mode === 'on', now: NOTHING"],
+    ['on says it charges', 'node/takt.mjs', 'charged: !!CHARGING[law?.state], now: chargingNow(law)', "charged: mode === 'on', now: NOTHING"],
   ];
   let caught = 0;
   for (const [name, f, from, to, from2, to2] of CONTROLS) {

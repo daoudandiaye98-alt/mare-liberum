@@ -40,7 +40,8 @@ export async function finish(me, controls = []) {
         rmSync(join(dir, file), { force: true }); // (since 3.252) a file at the root is a link into the tree: written through it, the control broke the original
         writeFileSync(join(dir, file), src.replace(from, () => to));
         const r = spawnSync(process.execPath, [join(dir, 'tools', me), '--no-controls'], { encoding: 'utf8', timeout: 240_000 }), n = (r.stdout.match(/^ {2}FAIL/gm) || []).length;
-        if (r.status !== 0) { caught++; say(`  ok   caught: ${name} (${n ? `${n} proof${n > 1 ? 's' : ''} failed` : 'it did not start'})`); } else say(`  MISS ${name}: nobody noticed`);
+        const ran = n || /AssertionError|assert\./.test(r.stderr) || r.error?.code === 'ETIMEDOUT' || r.signal || r.status === 13; // (since 3.256) a copy that cannot start proves nothing about the rule
+        if (r.status !== 0 && ran) { caught++; say(`  ok   caught: ${name} (${n ? `${n} proof${n > 1 ? 's' : ''} failed` : r.signal || r.status === 13 ? 'it hung' : 'it stopped at the rule'})`); } else if (r.status !== 0) say(`  MISS ${name}: the copy did not start: ${String(r.stderr).split('\n').find((x) => /Error/.test(x))?.slice(0, 160) || r.status}`); else say(`  MISS ${name}: nobody noticed`);
       } finally { rmSync(dir, { recursive: true, force: true }); }
     }
     say(`\n${caught} of ${controls.length} controls caught`); if (caught < controls.length) failed++;

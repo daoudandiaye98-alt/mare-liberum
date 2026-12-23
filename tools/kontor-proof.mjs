@@ -33,7 +33,9 @@ await proof('call, day, month and total hold; a new day and a new month begin an
   time.set('2027-01-02T10:00:00Z'); for (let i = 0; i < 2; i++) assert.ok((await t('check')).ok); assert.equal((await t('check')).reason, 'total'); assert.equal((await t('read')).reason, 'total'); time.set('2026-12-22T10:00:00Z');
 });
 await proof('four hundred calls at once pass no limit, fifty small keys together pass no credit, and nothing is lost', async () => {
-  const x = await house(), c = await cut(x, { cap_day_usd: 0.1 }); const r = await Promise.all(Array.from({ length: 400 }, () => x.s.take(c.h, 'check'))); assert.equal(r.filter((s) => s.ok).length, 10); assert.ok(r.filter((s) => !s.ok).every((s) => s.reason === 'day' || s.why === 'slow')); assert.equal((await x.s.peek(x.h)).seat.used, 10);
+  // a store that takes its time: what is read may be old when it is written, unless the calls stand in a row
+  const slow = () => { const m = memoryKv(), wait = () => new Promise((r) => setImmediate(r)); return { get: async (k) => { const v = await m.get(k); await wait(); return v; }, set: async (k, v, t) => { await wait(); return m.set(k, v, t); } }; };
+  const x = await house({ kv: slow() }), c = await cut(x, { cap_day_usd: 0.1 }); const r = await Promise.all(Array.from({ length: 400 }, () => x.s.take(c.h, 'check'))); assert.equal(r.filter((s) => s.ok).length, 10); assert.ok(r.filter((s) => !s.ok).every((s) => s.reason === 'day' || s.why === 'slow')); assert.equal((await x.s.peek(x.h)).seat.used, 10);
   const y = await house({ paths: 25 }), many = []; for (let i = 0; i < 50; i++) many.push(await cut(y, { cap_day_usd: 1 })); const q = await Promise.all(many.map((m) => y.s.take(m.h, 'read'))); assert.equal(q.filter((s) => s.ok).length, 25); assert.equal((await y.s.peek(y.h)).seat.used, 25, 'the last one is given back'); assert.equal((await y.s.agrees(y.h)).ok, true);
 });
 await proof('an answer that brought nothing comes back everywhere, and only once', async () => {
@@ -54,6 +56,16 @@ await proof('a restart forgets nothing: limits, spent sums and mandates are read
 });
 
 say('once');
+await proof('(since 3.256) a mark never becomes a second purchase: killed after the payment, past its day, answered often enough, with an answer too large to keep, with the same mark from somebody else', async () => {
+  let at = Date.parse('2026-12-24T10:00:00Z'); const kv = memoryKv(), mk = () => K.createOnceBook({ kv, now: () => at }), q = { who: 'h', door: 'check', mark: 'm', what: 'a' }; let paid = 0, free = 0; const run = async (f) => { f ? free++ : paid++; return { status: 200, headers: [], body: 'x', paid: true }; };
+  // killed between the payment and its note: the run never comes back
+  let there; const reached = new Promise((r) => { there = r; }); void mk()(q, async () => { paid++; there(); return new Promise(() => {}); }); await reached; const r = await mk()(q, run); assert.deepEqual([paid, free, r.status], [1, 1, 200], 'done again, unpaid');
+  await mk()(q, run); await mk()(q, run); const s = await mk()(q, run); assert.match(s.spent, /begun|answered/); assert.deepEqual([paid, free], [1, 3], 'three times more, then no more, and never paid');
+  const w = { ...q, mark: 'late' }; await mk()(w, run); at += 25 * 3600e3; assert.match((await mk()(w, run)).spent, /2026-12-24T10:00:00/); at += 300 * 86_400e3; assert.ok((await mk()(w, run)).spent); assert.equal(paid, 2); assert.match((await mk()({ ...w, what: 'b' }, run)).conflict, /another request/);
+  const big = async (f) => { f ? free++ : paid++; await new Promise((x) => setTimeout(x, 10)); return { status: 200, headers: [], body: 'x'.repeat(K.KONTOR.idemBytes + 1), paid: true }; }, once = mk(), before = free, l = await Promise.all(Array.from({ length: 20 }, () => once({ ...q, mark: 'big' }, big))); assert.equal(paid, 3); assert.equal(free, before); assert.ok(l.every((x) => x.status === 200), 'all twenty have the answer'); assert.equal(l.filter((x) => x.replay).length, 19);
+  await mk()({ ...q, who: 'other' }, run); await mk()({ ...q, door: 'route' }, run); assert.equal(paid, 5, 'another holder and another door are another call');
+  let n = 0; await assert.rejects(mk()({ ...q, mark: 'boom' }, async () => { n++; throw new Error('gone'); })); await mk()({ ...q, mark: 'boom' }, async (f) => { assert.equal(f, true, 'nobody knows whether it was taken: so it is not taken again'); return { status: 200, headers: [], body: '', paid: true }; }); assert.equal(n, 1);
+});
 await proof('the same mark is answered again and taken once, at the same moment, later and after a restart; another request with it is refused', async () => {
   const kv = memoryKv(); let paid = 0, free = 0; const run = async (f) => { f ? free++ : paid++; await new Promise((r) => setTimeout(r, 20)); return { status: 200, headers: [], body: 'x', paid: true }; }, once = K.createOnceBook({ kv }), q = { who: 'h', door: 'check', mark: 'k1', what: 'a' };
   const r = await Promise.all(Array.from({ length: 20 }, () => once(q, run))); assert.equal(paid, 1); assert.equal(r.filter((x) => x.replay).length, 19); assert.match((await once({ ...q, what: 'b' }, run)).conflict, /another request/); assert.equal((await once({ ...q, who: 'other' }, run)).replay, undefined); assert.equal(paid, 2);
@@ -85,13 +97,15 @@ await proof('a quote is a sound mare.quote/1 and says the most; the pages stand 
 await finish('kontor-proof.mjs', [
   ['credit bought with a small key stays on it', 'node/kontor.mjs', 'store.grant(m ? m.holder : h, o)', 'store.grant(h, o)'],
   ['the day is not checked', 'node/kontor.mjs', "u.day + n > m.caps.day ? 'day'", "false ? 'day'"],
+  ['the mark is noted after the payment only', 'node/kontor.mjs', "const free = !!kept; await firm(kept ? { ...kept, again: (kept.again || 0) + 1 } : { fp, at: now(), open: true });", "const free = !!kept; if (kept) await firm({ ...kept, again: (kept.again || 0) + 1 });"],
+  ['answered often enough, it is paid again', 'node/kontor.mjs', "|| (kept.again || 0) >= KONTOR.reruns)) {", "&& false || false)) {"], ['past its day it is new', 'node/kontor.mjs', 'now() - kept.at > KONTOR.idemS * 1000 || ', ''],
   ['calls at once are not put in a row', 'node/kontor.mjs', "return serial(m0.holder.slice(0, 24), async () => {\n      const t = now(), m = await of(h)", "return (async (_, f) => f())(0, async () => {\n      const t = now(), m = structuredClone(await of(h))"],
   ['a small key lives on free calls', 'node/kontor.mjs', 'if (p.ok && (!p.seat || p.over)) {', 'if (false) {'],
   ['an ended key goes on', 'node/kontor.mjs', "(m.revoked ? 'revoked' :", "(false ? 'revoked' :"],
   ['the limit does not get a call back', 'node/kontor.mjs', 'if (m) { add(m, -taken.micro, taken.at);', 'if (m) {'],
   ['the account does not see a call back', 'node/kontor.mjs', 'b.back++; b.calls--; b.micro -= line.micro;', 'b.back++;'],
-  ['the same mark is taken twice', 'node/kontor.mjs', "const r = await m.res; if (r) return { ...r, replay: true }; }", '}'],
-  ['another request under the same mark', 'node/kontor.mjs', "if (m) { if (m.fp !== fp)", 'if (m) { if (false)'],
+  ['the same mark is taken twice', 'node/kontor.mjs', "const r = await m.res; if (r) return { ...r, replay: true }; if (mem.get(k) === m) mem.delete(k); }", 'mem.delete(k); }'],
+  ['another request under the same mark', 'node/kontor.mjs', "{ if (m.fp !== fp) return other; const r = await m.res;", '{ const r = await m.res;'],
   ['an unchecked payment without a size', 'node/kontor.mjs', 'if (n >= size.day || k >= size.caller) return false;', ''],
   ['a small key cuts another', 'node/kontor.mjs', 'const holder = await store.peek(h); if (!holder) return', 'const holder = (await store.peek(h)) || { seat: { state: "active" } }; if (!holder) return'],
 ]);

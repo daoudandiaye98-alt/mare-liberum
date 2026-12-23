@@ -102,7 +102,7 @@ export function createCerts(h) {
     },
     of: (host) => [...C.values()].filter((r) => covers(host, new URL(r.url).hostname)).sort((a, b) => (a.url < b.url ? -1 : 1)).map(show),
     list: () => [...C.values()].filter((r) => runs(r)).map((r) => { const x = readDays(r.days, now()); return { host: r.host, address: r.url, until: iso(termView(r, now()).until), probes: x.probes, uptime: x.uptime == null ? null : round(x.uptime, 4) }; }).sort((a, b) => (a.address < b.address ? -1 : 1)),
-    async doc(v) { await ready; const l = lineHost(v); if (!l) return null; const { host } = l; return { format: CERT.format, host, covers: [host, `*.${host}`], at: iso(now()), from_the_seas_own_use: await api.measured(host), last_opening_by_the_sea: (await Promise.resolve(h.last?.(host)).catch(() => null)) || null, hourly: api.of(host) }; },
+    async doc(v) { await ready; const l = lineHost(v); if (!l) return null; const { host } = l; const shown = !!(await Promise.resolve(h.proof?.known(host)).catch(() => null)), hourly = api.of(host).map((r) => ({ address: r.address, ordered_by: shown ? 'the owner of the host' : 'somebody who did not show that the host is theirs', ...r })); return { format: CERT.format, host, covers: [host, `*.${host}`], at: iso(now()), from_the_seas_own_use: await api.measured(host), last_opening_by_the_sea: (await Promise.resolve(h.last?.(host)).catch(() => null)) || null, hourly }; },
   };
   return api;
 }

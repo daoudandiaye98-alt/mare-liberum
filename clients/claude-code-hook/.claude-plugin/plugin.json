@@ -1,7 +1,7 @@
 {
   "name": "mare-hint",
   "displayName": "Mare Hint",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Beside the first web search of a task, one short hint: what the source that fits this kind of goal says right now, and its address. Looked up in the background while the search runs, at most 300 characters; nobody waits for it, and without an answer nothing happens. No account, no key.",
   "author": { "name": "Mare Liberum", "url": "https://mareliberum.dev" },
   "homepage": "https://mareliberum.dev/sonar/plug",

@@ -16,8 +16,10 @@ The updater keeps the build before. A node that does not answer `/health` in tim
 | Switch | Effect |
 |---|---|
 | `rest` in `immune:policy` (`till`, `sonar`, `stay`, `fair`, `0800`, `zeugnis` …) | that part answers that it rests; everything free stays open |
-| `MARE_TAKT=shadow` | the minute account counts and charges nobody |
-| `MARE_TAKT=canary` (default) with `MARE_TAKT_FROM` | after seven counted days, charges only those who said yes themselves (`POST /takt {"join": true}`) |
+| `MARE_TAKT=count` (any word but the next three) | the minute account counts and charges nobody |
+| `MARE_TAKT=off` | nothing is counted |
+| `MARE_TAKT=canary` (default) or `on`, with `MARE_TAKT_FROM=YYYY-MM-DD` | without a published first day (2026-12-27 or later) nobody is charged. With one, charging begins on it only when each of the seven days before it was closed and every payer's month agreed with the sum (`days_closed` in `/takt.json`); one missing or broken day and nobody is charged. Then only those who said yes themselves (`POST /takt {"join": true}`), from credit bought before, at most 50 units a day; `canary` takes the first 20 payers and 1 USD a day in all |
+| to stop at once | `MARE_TAKT=count` and a restart: units opened before are finished or given up by `mend()`, none is taken twice |
 | `MARE_HOUSEWORK=off` | the sea gives out no work of its own. On by the owner's yes of 22 December 2026: at most 250 pearls a month, about 12.50 USD |
 | `MARE_KNOWN=off` | the book of known answers is no longer read again from its sources; it answers from the file |
 | `MARE_TIDE=off` | values that were handed out are no longer looked at again before they grow old |

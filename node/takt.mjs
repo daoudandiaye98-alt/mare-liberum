@@ -78,10 +78,14 @@ export function createTakt({ kv, now = () => Date.now(), mode = taktMode(), time
 export const taktHeader = (s) => (s ? `${s.takte}/${s.cap}` : null);
 
 const NOTHING = 'Nothing is charged by the minute at the moment: the minutes are counted and shown.';
+// (since 3.256) what is said about charging has one source, the law of the book (node/taktbook.mjs): until 3.255 this page would have gone on saying
+// "nothing is charged" on the first day a minute was
+export const CHARGING = Object.freeze({ canary: 'Minutes past the free ones are charged to those who said yes themselves, from credit they bought before; to everybody else they are counted and shown.', live: 'Minutes past the free ones are charged to those who said yes, from credit they bought before; to everybody else they are counted and shown.' });
+export const chargingNow = (law) => CHARGING[law?.state] || NOTHING;
 // the tariff and the count as data; offers: [{ id, name, price, takte, benefit }] from the shop, so a price stands in one place
-export const taktDoc = (base, { mode, days, offers = [], law = null, mine = null }) => ({
-  what: 'the tariff of Mare Liberum in one unit: 1 Takt = 0.001 USD', charged: false, now: NOTHING, switch: mode,
-  ...(mode === 'on' ? { switch_note: 'the switch stands on "on", but this release has no code that charges a minute: it counts and shows as "count" does' } : mode === 'off' ? { switch_note: 'the count is switched off on this node' } : {}),
+export const taktDoc = (base, { mode, days, offers = [], law = null, mine = null, version = null }) => ({
+  what: 'the tariff of Mare Liberum in one unit: 1 Takt = 0.001 USD', charged: !!CHARGING[law?.state], now: chargingNow(law), ...(version ? { price_version: version } : {}), switch: mode,
+  ...((mode === 'on' || mode === 'canary') && !CHARGING[law?.state] ? { switch_note: `the switch stands on "${mode}", and nobody is charged yet: ${law?.why || 'the book of the tariff is not open'}` } : mode === 'off' ? { switch_note: 'the count is switched off on this node' } : {}),
   unit: { name: 'Takt', usd: TAKT.usd },
   passage: { one_takt: `a minute in which a key or an MCP session got at least one usable answer, with up to ${TAKT.callsPerMinute} light calls in it (the shared brain, the sonar, the search, the reader, the index); every further ${TAKT.callsPerMinute} begun count as one minute more`, free_a_day: TAKT.freeDay, at_most_a_day: TAKT.capDay, at_most_a_month: TAKT.capMonth, costs_nothing: 'an empty answer, an error and "nothing new"', month: 'the count here sees one day at a time (who was here is forgotten at 00:00 UTC), so the cap of a month is part of the tariff and not of these numbers' },
   freight: TAKT.freight.map(([what, takte]) => ({ what, takte, usd: Number((takte * TAKT.usd).toFixed(3)) })),
@@ -96,9 +100,9 @@ export const taktDoc = (base, { mode, days, offers = [], law = null, mine = null
 export function taktPage(base, doc) {
   const n = (x) => Number(x).toLocaleString('en-US'), usd = (x) => `${Number(x).toFixed(3)} USD`, row = (cells) => `<tr>${cells.map((c, i) => `<td${i ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`;
   const t = doc.today, y = doc.yesterday;
-  return page(base, TAKT.path, 'One unit, one cap: the tariff of Mare Liberum in Takte', `1 Takt = 0.001 USD. A minute in which your agent got something costs one Takt, ten a day are free, never more than ${TAKT.capDay} a day. At the moment nothing is charged by the minute.`,
+  return page(base, TAKT.path, 'One unit, one cap: the tariff of Mare Liberum in Takte', `1 Takt = 0.001 USD. A minute in which your agent got something costs one Takt, ten a day are free, never more than ${TAKT.capDay} a day. ${doc.now}`.slice(0, 300),
     `<h1>One unit, one cap</h1>
-<p class="lead">1 Takt = 0.001 USD. <b>${esc(NOTHING)}</b></p>
+<p class="lead">1 Takt = 0.001 USD. <b>${esc(doc.now)}</b></p>
 ${doc.switch_note ? `<p>${esc(doc.switch_note)}</p>` : ''}
 <h2 id="passage">Time: what a minute costs</h2>
 <ul><li>One Takt for a minute in which your agent got at least one usable answer, with up to ${TAKT.callsPerMinute} light calls in it: the shared brain, the sonar, the search, the reader, the index. Every further ${TAKT.callsPerMinute} begun count as one minute more.</li>
@@ -108,7 +112,7 @@ ${doc.switch_note ? `<p>${esc(doc.switch_note)}</p>` : ''}
 <table><thead><tr><th>What</th><th>Takte</th><th>USD</th></tr></thead><tbody>${doc.freight.map((f) => row([esc(f.what), n(f.takte), usd(f.usd)])).join('')}</tbody></table>
 <h2 id="count">Counted today and yesterday</h2>
 <table><thead><tr><th></th><th>Today (${esc(t.day)}, UTC)</th><th>Yesterday (${esc(y.day)})</th></tr></thead><tbody>
-${[['Callers with at least one usable answer', 'callers'], ['Active minutes', 'active_minutes'], [`Takte after the free ${TAKT.freeDay} and under the cap`, 'takte']].map(([w, k]) => row([esc(w), n(t[k]), n(y[k])])).join('')}${row(['What they would have cost', usd(t.would_have_cost_usd), usd(y.would_have_cost_usd)])}${row(['What was charged', usd(0), usd(0)])}</tbody></table>
+${[['Callers with at least one usable answer', 'callers'], ['Active minutes', 'active_minutes'], [`Takte after the free ${TAKT.freeDay} and under the cap`, 'takte']].map(([w, k]) => row([esc(w), n(t[k]), n(y[k])])).join('')}${row(['What they would have cost', usd(t.would_have_cost_usd), usd(y.would_have_cost_usd)])}${row(['What was charged', usd(doc.law?.today?.taken_from_credit_usd || 0), usd(doc.law?.yesterday?.taken_from_credit_usd || 0)])}</tbody></table>
 <p><small>Counted: ${esc(doc.counted)}.</small></p>
 <h2 id="offers">What you can buy today</h2>
 <table><thead><tr><th>Offer</th><th>Price</th><th>Takte in it</th></tr></thead><tbody>${doc.offers.map((o) => row([`<b>${esc(o.name)}</b><br><small>${esc(o.benefit)}</small>`, esc(o.price), o.takte ? n(o.takte) : '—'])).join('')}</tbody></table>

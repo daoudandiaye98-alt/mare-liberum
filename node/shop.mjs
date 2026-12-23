@@ -242,7 +242,7 @@ export function cardPackPaid(s, p = s && typeof s === 'object' ? cardPackOf(s.pa
 }
 
 // the route price is set by the operator (node/pricing.mjs priceOf); it is filled in where the list is served
-export function pricesDoc(base, { routeUsd = DEFAULT_CENTS / 100 } = {}) {
+export function pricesDoc(base, { routeUsd = DEFAULT_CENTS / 100, version = null, charging = null } = {}) {
   const b = String(base || '').replace(/\/+$/, '');
   const abs = (p) => (p && p.startsWith('/') ? `${b}${p}` : p);
   const row = (s) => {
@@ -263,8 +263,8 @@ export function pricesDoc(base, { routeUsd = DEFAULT_CENTS / 100 } = {}) {
     };
   };
   return {
-    currency_default: 'EUR', updated: PRICES_UPDATED, methods: METHODS,
-    unit: { takt_usd: 0.001, what: 'the one unit of the tariff: a page of the reader past the free ones is one Takt, a call at a paid door ten', tariff: `${b}/takt`, charged: 'nothing is charged by the minute at the moment: the minutes are only counted and shown' },
+    currency_default: 'EUR', updated: PRICES_UPDATED, ...(version ? { price_version: version } : {}), methods: METHODS,
+    unit: { takt_usd: 0.001, what: 'the one unit of the tariff: a page of the reader past the free ones is one Takt, a call at a paid door ten', tariff: `${b}/takt`, charged: charging || 'nothing is charged by the minute at the moment: the minutes are only counted and shown' },
     buy: { post: `${b}${SHOP.door}`, body: { sku: '<id>', method: 'x402 | invoice | card (x402 when left out)', key: '<mls_ key> (or Authorization: Bearer <key>, or x-sea-session)', business: 'true when you buy for a business (every offer in euro, every invoice)', target: 'what a service is for', order_id: 'pay or complete an order you hold' },
       key: `GET ${b}/api/keys/new (one call, no account; the key carries free probe calls)`, help: `${b}${SHOP.help}`, one_request: `curl -s -X POST ${b}${SHOP.door} -H 'content-type: application/json' -d '{"sku":"${MICRO.sku}","method":"x402"}'` },
     rules: { x402: 'the 402 names exactly the SKU\'s USDC amount on Base; the same call again with PAYMENT-SIGNATURE (x402 v2) or X-PAYMENT (v1) answers 201 with the goods. A payment buys once.',

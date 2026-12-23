@@ -18,7 +18,7 @@ import { Readable } from 'node:stream';
 import { join, dirname, normalize, extname, sep } from 'node:path';
 import { readFileSync, statSync, createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { handle, VERSION, seaOf, startToll, startBooks, stopBooks, startCredit, contactsNow, AGENT_LINK, AGENT_HINT } from './node/core.mjs';
+import { handle, VERSION, seaOf, startToll, startBooks, stopBooks, startCredit, contactsNow, taktBookNow, AGENT_LINK, AGENT_HINT } from './node/core.mjs';
 import { createMem } from './node/mem.mjs';
 import { memoryKv, SeaError } from './node/flow.mjs';
 import { durableKv, createMemStore, KEPT } from './node/durable.mjs';
@@ -122,6 +122,9 @@ if (process.env.MARE_STATE && process.env.MARE_RELIEF !== 'off') createRelief({ 
 // and the lines of the crowd that only followed links leave the contact book, six minutes after a start and then twice a day, which also keeps
 // the book within its size (node/contacts.mjs)
 { const turn = () => contactsNow(db, { kv }).clean().then((r) => { if (r.gone) log('mare_contacts', `${r.gone} of ${r.looked} lines let go, ${r.left} left, ${r.kept} with a payment, a wallet or a key`); }).catch((e) => log('mare_contacts', e?.message)); setTimeout(turn, 6 * 60_000).unref(); setInterval(turn, 12 * 3600e3).unref(); }
+// (since 3.256) the minutes: what a stop left open is finished or given up a minute after the start, and every hour the day that ended is closed, so
+// that the seven days a charge waits for do not depend on somebody looking at /takt (node/taktbook.mjs)
+{ const turn = () => { const b = taktBookNow(db, { kv }); return b.mend().then(() => b.law()).then((l) => { if (l.state !== 'shadow' && l.state !== 'off') log('mare_taktbook', `${l.state}: ${l.why}`); }).catch((e) => log('mare_taktbook', e?.message)); }; setTimeout(turn, 60_000).unref(); setInterval(turn, 3600e3).unref(); }
 // the record of the till (sales of the paid move) and of the walks through /via/ addresses, in the long memory when
 // there is one (node/ledger.mjs); written behind the answers, never in their way
 const ledger = createLedger({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET, log, waitUntil });

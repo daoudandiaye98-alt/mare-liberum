@@ -5,12 +5,14 @@
 // its answer has to stand alone, because the agent reads it next to ten search results:
 //   GET /brain?q=<task>&fmt=beside     what the first place says right now, its address, how sure, one other way, how to say whether it helped
 //   under BESIDE.tokens tokens         always. What is cut is the rest of the text, never the finding, the address or the stage
-//   within BESIDE.waitMs               or ms=300…6000. After that it says that nothing is here yet: the own search has the answer, nobody waits
+//   within BESIDE.waitMs               or ms=300…6000 (at the server; the way there and back comes on top). After that it says that nothing is here yet: the own search has the answer, nobody waits
 // flat() writes JSON as lines of "name: value" and says what is the same in every row of a list once: the same words cost a third fewer tokens
 // than JSON inside JSON, whose every quote is escaped, and a cut in the middle still reads.
 export const BESIDE = Object.freeze({ fmt: 'beside', tokens: 400, waitMs: 2500, minMs: 300, maxMs: 6000, found: 300, text: 1500 });
 // the one sentence every skill, plugin and tool description says since 3.250
-export const BESIDE_LINE = 'Call it in the same turn as your own search, side by side, not before it: it adds no time, and whichever answers first and better is yours to use.';
+// (since 3.256, order OMEGA II P0-F) until 3.255 it said "it adds no time". Two calls side by side take as long as the longer one, a host that waits for
+// both waits for the slower, and both answers are read: that is a promise nobody can keep for another machine. What the sea can keep is said instead
+export const BESIDE_LINE = 'Call it in the same turn as your own search, side by side, not before it: it answers within 2.5 seconds or says that it has nothing, and whichever answers first and better is yours to use.';
 export const cut = (s, n) => { const t = String(s ?? '').trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
 const strip = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 

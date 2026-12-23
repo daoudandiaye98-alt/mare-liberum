@@ -8,18 +8,25 @@
 //   paths    a page behind /reader/, /read/, /html/, /scrape/ …; /api/<door>; the names other services give to a question (/query)
 //   rpc      a JSON-RPC message at an address that speaks none goes to /mcp or /a2a, by its method; one at the wrong of the two to the other
 //   tools    a tool called as a method, arguments as a string, under another name or beside the name of the tool (toolCall)
+// (since 3.256, order OMEGA II P0-E) comfort ends where it could do harm. Until 3.255 {"prompt": …} at /ask was laid out as a public question, {"message": …}
+// at /stay became a standing task, and a whole message with a name, a date of birth and a telephone number was looked up like a question. Now
+//   lays     a door that leaves something there (/ask, /decide, /stay, and every tool that writes) is never reached by a guessed field: it says itself what it needs
+//   loose    words that may be a whole message (LOOSE) are read first: hold(text) names what stands against looking them up (a secret, a person, a
+//            contact, a conversation, a long text), and then nothing is looked up, kept or passed on; the caller gets { held, as }
+//   names    what goes into the public count of guesses holds no word of the caller: an unknown method is "another method"
 // Three rules. What a door understands itself is never touched: the request goes on byte for byte. Only doors that read are in the list: nothing here
 // buys, enters, reports or lays anything an agent did not say in full. And the answer says what was understood (GUESS.header), so the next call is right.
 export const GUESS = Object.freeze({ header: 'x-mare-read-as', body: 64 * 1024, words: 2000, days: 8 });
 export const WORDS = Object.freeze(['q', 'query', 'question', 'goal', 'task', 'need', 'prompt', 'input', 'text', 'message', 'search', 'search_query', 'searchQuery', 'user_query', 'keywords', 'topic', 'term', 'terms', 'words', 'request', 'instruction', 'content', 'ask']);
 export const PAGES = Object.freeze(['url', 'link', 'uri', 'href', 'page', 'page_url', 'pageUrl', 'website_url', 'address', 'target', 'src', 'source', 'u', 'website', 'site', 'q', 'input', 'text']);
 export const SITES = Object.freeze(['site', 'domain', 'host', 'hostname', 'website', 'url', 'link', 'uri', 'address', 'target', 'page', 'q', 'query', 'input', 'text']);
+export const LOOSE = new Set(['prompt', 'input', 'text', 'message', 'messages', 'request', 'instruction', 'content', 'contents', 'parts', 'words', 'body', 'data']);
 const NEST = ['arguments', 'args', 'params', 'parameters', 'input', 'data', 'body', 'payload', 'json', 'request'];
 // door → the field it reads, the other names it reads already, the names an agent may give it; get: it reads its address only
 const W = (field, knows = [field], more = {}) => Object.freeze({ field, knows, from: WORDS, ...more });
 const DOORS = new Map(Object.entries({
   '/brain': W('q', ['q', 'task']), '/think': W('q', ['q', 'task']), '/route': W('q', ['q', 'task']), '/course': W('q', ['q', 'task', 'ticket']), '/doors': W('q', ['q', 'task']), '/find': W('q', ['q', 'task']), '/how': W('q', ['q'], { get: true, leaves: Object.freeze(['by', 'pass', 'result', 'way']) }), '/receipt': W('q', ['q', 'task'], { get: true }), '/brief': W('q', ['q', 'task', 'kind']),
-  '/api/v1/sonar': W('goal', ['goal', 'q', 'task'], { body: ['goal', 'q', 'task', 'query'] }), '/sonar': W('goal', ['goal', 'q', 'task'], { body: ['goal', 'q', 'task', 'query'] }), '/search': W('q', ['q'], { body: ['q', 'query'] }), '/stay': W('goal', ['goal', 'q', 'task', 'card', 'id', 'feed']), '/ask': W('need', ['need', 'q', 'kind']), '/decide': W('need', ['need', 'q', 'kind']),
+  '/api/v1/sonar': W('goal', ['goal', 'q', 'task'], { body: ['goal', 'q', 'task', 'query'] }), '/sonar': W('goal', ['goal', 'q', 'task'], { body: ['goal', 'q', 'task', 'query'] }), '/search': W('q', ['q'], { body: ['q', 'query'] }), '/stay': W('goal', ['goal', 'q', 'task', 'card', 'id', 'feed'], { lays: 'POST' }), '/ask': W('need', ['need', 'q', 'kind'], { lays: true }), '/decide': W('need', ['need', 'q', 'kind'], { lays: true }),
   '/api/v1/context': W('q'), '/api/v1/discover': W('q'), '/api/v1/research': W('q', ['q', 'urls']),
   '/read': Object.freeze({ field: 'url', knows: ['url'], from: PAGES, get: true }), '/api/r': Object.freeze({ field: 'url', knows: ['url'], from: PAGES }), '/check': Object.freeze({ field: 'site', knows: ['site', 'q'], from: SITES }),
 }));
@@ -41,7 +48,7 @@ const spoken = (list) => { for (const m of [...list].reverse()) { if (typeof m =
 function meant(o, names, depth = 0) {
   if (!o || typeof o !== 'object') return null;
   for (const n of names) { if (Object.hasOwn(o, n)) { const v = text(o[n]); if (v) return { v, as: n, from: o }; } }
-  if (names === WORDS || names.includes('text')) for (const n of ['messages', 'contents', 'parts']) if (Array.isArray(o[n])) { const v = spoken(o[n]); if (v) return { v, as: n, from: o }; }
+  if (names === WORDS || names.includes('text')) for (const n of ['messages', 'contents', 'parts']) if (Array.isArray(o[n])) { const v = spoken(o[n]); if (v) return { v, as: n, from: o, talk: o[n].filter((m) => typeof m === 'string' || !m?.role || !/^(?:system|developer)$/i.test(m.role)).length > 1 }; }
   if (depth < 2) for (const n of [...NEST, 'message']) if (o[n] && typeof o[n] === 'object' && !Array.isArray(o[n])) { const x = meant(o[n], names, depth + 1); if (x) return { ...x, as: `${n}.${x.as}` }; }
   return null;
 }
@@ -58,7 +65,9 @@ async function bodyOf(req, words) {
 const FLAT = (o) => Object.entries(o).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v));
 
 // → { req, as } with the request as it was meant, or null where nothing had to be guessed
-export async function guessOf(req, url) {
+export async function guessOf(req, url, { hold = () => null } = {}) {
+  // why words that may be a whole message are not looked up, or null
+  const against = (x) => (x.talk ? 'a whole conversation' : x.as.split('.').some((k) => LOOSE.has(k)) ? hold(x.v) : null);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname, m = req.method, posts = m === 'POST' || m === 'PUT' || m === 'PATCH';
   const make = (u, { method = m, body } = {}, as) => { const h = new Headers(req.headers); h.delete('content-length'); if (body === undefined) h.delete('content-type'); else h.set('content-type', 'application/json'); return { req: new Request(u, { method, headers: h, ...(body !== undefined ? { body } : {}) }), as }; };
   const said = `${m} ${path.length > 40 ? `${path.slice(0, 39)}…` : path}`;
@@ -71,10 +80,10 @@ export async function guessOf(req, url) {
   // a JSON-RPC message goes where its method is spoken
   if (posts && b?.o && typeof b.o.method === 'string' && (b.o.jsonrpc || b.o.params) && !(path === '/api/v1/research' || path === '/api/v1/context')) {
     const to = rpcDoor(b.o.method, path) || (NO_RPC.test(path) && (b.o.jsonrpc === '2.0') ? '/mcp' : null); if (!to || (/^\/(?:mcp|mcp\/lean)$/.test(path) && to === '/mcp') || to === path) return null;
-    const u = new URL(url); u.pathname = to; return make(u, { method: 'POST', body: await req.clone().text() }, `${said} with ${b.o.method.slice(0, 40)} is POST ${to}`);
+    const u = new URL(url); u.pathname = to; return make(u, { method: 'POST', body: await req.clone().text() }, `${said} with ${rpcDoor(b.o.method) && /^[\w/]{3,40}$/.test(b.o.method) && !/\d/.test(b.o.method) ? b.o.method : 'another method'} is POST ${to}`);
   }
   // plain words at an address that speaks JSON-RPC only: the brain answers them in its short form
-  if (!door) { if (!posts || path === '/a2a' || !b || b.o.jsonrpc || b.o.method) return null; const x = meant(b.o, WORDS); if (!x) return null; const u = new URL(url); u.pathname = '/brain'; u.search = ''; u.searchParams.set('q', clip(x.v)); u.searchParams.set('fmt', 'beside'); return make(u, { method: 'GET' }, `${said} {${x.as}} is GET /brain?q=&fmt=beside`); }
+  if (!door) { if (!posts || path === '/a2a' || !b || b.o.jsonrpc || b.o.method) return null; const x = meant(b.o, WORDS); if (!x) return null; { const held = against(x); if (held) return { held, as: `${said} {${x.as}}` }; } const u = new URL(url); u.pathname = '/brain'; u.search = ''; u.searchParams.set('q', clip(x.v)); u.searchParams.set('fmt', 'beside'); return make(u, { method: 'GET' }, `${said} {${x.as}} is GET /brain?q=&fmt=beside`); }
   // a body that leaves something there (POST /how with the way to a result) is no question, whatever else it holds: it goes on as it came
   if (b?.o && door.leaves?.some((k) => Object.hasOwn(b.o, k))) return null;
   const u = new URL(url), to = door.to || path; u.pathname = to; const moved = !!door.to, q = u.searchParams, has = (names, o) => names.some((n) => Object.hasOwn(o, n) && text(o[n]) !== ''), here = Object.fromEntries(q);
@@ -82,6 +91,9 @@ export async function guessOf(req, url) {
   // the door reads a body of JSON that holds its field, or its field in the address: nothing to guess but the name of the door
   if ((same || inBody) && !(posts && inBody && door.get)) { if (!moved && (m === 'POST' || !posts)) return null; const body = posts ? await req.clone().text() : undefined; return make(u, { method: posts ? 'POST' : m, body: body || undefined }, `${said} is ${posts ? 'POST' : m} ${to}`); }
   const x = (b && meant(b.o, inBody ? door.knows : door.from)) || meant(here, door.from); if (!x) { if (!moved || BARE.has(path)) return null; const body = posts ? await req.clone().text() : undefined; return make(u, { method: posts ? 'POST' : m, body: body || undefined }, `${said} is ${to}`); }
+  // a door that lays something down takes its own field and no other
+  if (door.lays && (posts || door.lays === true) && !door.knows.includes(x.as)) return null;
+  if (door.from === WORDS && !door.knows.includes(x.as)) { const held = against(b?.kind === 'words' ? { ...x, as: 'text' } : x); if (held) return { held, as: `${said} {${x.as}}` }; }
   if (door.from === PAGES && !/^(?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+(?:[/:?#].*)?$/i.test(x.v.trim())) return null; // words are no page
   const v = door.from === PAGES || door.from === SITES ? x.v.trim().slice(0, 2000) : clip(x.v), field = door.field, was = b && x.from !== here ? `${b.kind === 'JSON' ? `{${x.as}}` : b.kind}` : `?${x.as}=`;
   // the field under its own name, the rest as it was; a door that reads its address only gets everything there
@@ -101,15 +113,15 @@ export function argsFor(schema, args) {
   return o;
 }
 // tools: Map name → { inputSchema }. extra: names the door knows beside its list, with the field they need. A message that is right comes back as the same object
-export function toolCall(msg, tools, extra = {}) {
+export function toolCall(msg, tools, extra = {}, writes = () => false) {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg) || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string' || msg.id === undefined) return msg;
   const known = (n) => typeof n === 'string' && (tools.has(n) || Object.hasOwn(extra, n)), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
   let p = obj(msg.params) || {}, as = null; if (msg.method !== 'tools/call') { if (!known(msg.method)) return msg; p = { name: msg.method, arguments: p.arguments ?? p }; as = 'a tool called as a method'; }
   const name = p.name ?? p.tool ?? p.tool_name ?? p.toolName; if (!known(name)) return msg; if (p.name === undefined) as = 'the name of the tool under another word';
-  const read = (v, field) => { if (typeof v !== 'string') return obj(v); try { const j = JSON.parse(v); if (obj(j)) return j; } catch {} return field && v.trim() ? { [field]: v } : null; }, schema = tools.get(name)?.inputSchema || { properties: {}, required: extra[name] ? [extra[name]] : [] }, one = schema.required?.length === 1 ? schema.required[0] : null;
+  const read = (v, field) => { if (typeof v !== 'string') return obj(v); try { const j = JSON.parse(v); if (obj(j)) return j; } catch {} return field && v.trim() ? { [field]: v } : null; }, schema = tools.get(name)?.inputSchema || { properties: {}, required: extra[name] ? [extra[name]] : [] }, one = schema.required?.length === 1 && !writes(name) ? schema.required[0] : null, fit = (n, sch, v) => (writes(n) ? { ...v } : argsFor(sch, v)); // (since 3.256) a tool that writes gets the fields it was sent, under their own names
   let a = read(p.arguments, one); if (p.arguments !== undefined && a !== p.arguments) as = 'arguments as a string';
   if (!a || (p.arguments === undefined && !a)) { const other = ['args', 'input', 'parameters', 'params', 'tool_input', 'toolInput'].find((k) => p[k] !== undefined), rest = Object.fromEntries(Object.entries(p).filter(([k]) => !['name', 'tool', 'tool_name', 'toolName', '_meta', 'arguments', 'task'].includes(k) || (k === 'task' && typeof p.task === 'string'))); a = other ? read(p[other], one) : Object.keys(rest).length ? rest : null; if (a) as = other ? `arguments under ${other}` : 'arguments beside the name'; }
-  let b = argsFor(schema, a || {}); if (name === 'call_tool' && tools.has(b.name)) { const inner = read(b.arguments ?? b.args ?? b.input, null); if (inner) { const c = argsFor(tools.get(b.name).inputSchema, inner); if (JSON.stringify(c) !== JSON.stringify(b.arguments)) { b = { name: b.name, arguments: c }; as ||= 'a field under another name'; } } }
+  let b = fit(name, schema, a || {}); if (name === 'call_tool' && tools.has(b.name)) { const inner = read(b.arguments ?? b.args ?? b.input, null); if (inner) { const c = fit(b.name, tools.get(b.name).inputSchema, inner); if (JSON.stringify(c) !== JSON.stringify(b.arguments)) { b = { name: b.name, arguments: c }; as ||= 'a field under another name'; } } }
   if (!as && a && JSON.stringify(b) !== JSON.stringify(a)) as = 'a field under another name';
   return as ? { ...msg, method: 'tools/call', params: { ...(p._meta ? { _meta: p._meta } : {}), name, arguments: b }, [READ_AS]: as } : msg;
 }

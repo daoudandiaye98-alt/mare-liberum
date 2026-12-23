@@ -1,16 +1,23 @@
 // Mare Liberum · the doors of the counting-house (since 3.250): /mandate, /de/budget, /statement, /quote. The rules stand in node/kontor.mjs.
 import { KONTOR, DOORS, DOOR_MICRO, usd, quoteOf } from './kontor.mjs';
 import { page, esc } from './pages.mjs';
+import { READPAY } from './readpay.mjs';
+
+// (since 3.256) which rails take exactly the unit of the list. A page past the free ones is one unit of a key's credit; at the wallet door the same
+// pages are sold by the call, up to ten in one, so a quote of one unit "payable with x402" named a price that door never asked for
+const EACH = ['entitlement', 'x402', 'pearls'], RAILS_OF = { read: ['entitlement'], pull: ['entitlement'] };
+export const railsOf = (door) => RAILS_OF[door] || EACH;
+const byCall = (door, units) => (door === 'read' ? { by_the_call: { rails: ['x402', 'pearls'], calls: Math.ceil(units / READPAY.pages), amount_micro: Math.ceil(units / READPAY.pages) * READPAY.micro, gives: `up to ${READPAY.pages} pages in one call`, door: `GET ${READPAY.path}?url=<page>` } } : {});
 
 const H = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }, num = (n) => Number(n || 0).toLocaleString('en-US');
 export const isKontor = (path) => path === KONTOR.door || path.startsWith(`${KONTOR.door}/`) || path === '/mandates' || path === '/de/budget' || path === '/budget' || path === KONTOR.statement || path === KONTOR.quote;
-export const mandateDoc = (base) => ({
+export const mandateDoc = (base, version = null) => ({
   what: 'A smaller key with a limit, cut from a key that holds credit: pocket money for an agent. Prepaid only, so there is nothing to owe.',
   cut: { method: 'POST', url: `${base}${KONTOR.door}`, headers: { authorization: 'Bearer <the key that holds the credit>', 'content-type': 'application/json' }, body: { label: 'research agent', doors: ['read', 'check'], cap_day_usd: 0.5, cap_total_usd: 5, days: 30 }, gives: '201 and the new key, shown once' },
   fields: { label: 'your own name for it, 60 characters', doors: `some of ${DOORS.join(', ')}; all when left out`, cap_call_usd: 'the most one call may cost', cap_day_usd: 'a UTC day (1 USD when no limit is named)', cap_month_usd: 'a UTC month', cap_total_usd: 'in its whole life', days: `1 to ${KONTOR.maxDays}, ${KONTOR.days} when left out` },
   list: { method: 'GET', url: `${base}${KONTOR.door}`, with: 'the first key: all its mandates · a small key: its own limits' }, end: { method: 'DELETE', url: `${base}${KONTOR.door}/<mandate_id>`, with: 'the first key', works: 'from the next call on' },
   statement: { method: 'GET', url: `${base}${KONTOR.statement}?month=YYYY-MM`, with: 'the first key', csv: '&fmt=csv' }, quote: { method: 'GET', url: `${base}${KONTOR.quote}?door=check&units=10`, gives: 'the most it will cost, before the work (mare.quote/1)' },
-  price_list_usd: Object.fromEntries(DOORS.map((d) => [d, usd(DOOR_MICRO[d])])),
+  ...(version ? { price_version: version } : {}), price_list_usd: Object.fromEntries(DOORS.map((d) => [d, usd(DOOR_MICRO[d])])),
   rules: ['No limit is passed, also when many agents call at once.', 'An answer that brought nothing gives the call back, to the credit and to the limit.', 'The same Idempotency-Key is answered again and taken once.', 'A small key cannot cut another, cannot buy and does not learn whose credit it spends.'],
   credit: `${base}/pricing`,
 });
@@ -44,7 +51,7 @@ export async function kontorAnswer({ path, req, url, base, json, key, store, ver
   if (path === KONTOR.quote) {
     if (!get && m !== 'POST') return fail(405, 'METHOD', 'GET or POST'); const door = url.searchParams.get('door'), sku = url.searchParams.get('sku'), units = Number(url.searchParams.get('units') || 1);
     if (!Number.isInteger(units) || units < 1 || units > 1_000_000) return fail(422, 'INVALID_ARGUMENT', 'units is a whole number from 1 to 1,000,000');
-    if (door && DOORS.includes(door)) return json({ ...quoteOf({ door, units, micro: DOOR_MICRO[door], version, rails: ['entitlement', 'x402', 'pearls'] }), amount_usd: usd(DOOR_MICRO[door] * units) }, 200, H);
+    if (door && DOORS.includes(door)) return json({ ...quoteOf({ door, units, micro: DOOR_MICRO[door], version, rails: railsOf(door) }), amount_usd: usd(DOOR_MICRO[door] * units), ...byCall(door, units) }, 200, H);
     const s = sku ? skuOf(sku) : null; if (s?.micro) return json({ ...quoteOf({ sku: s.id, units, micro: s.micro, version, rails: s.rails }), amount_usd: usd(s.micro * units), buy: { method: 'POST', url: `${base}/api/buy`, body: { sku: s.id } } }, 200, H);
     return fail(422, 'INVALID_ARGUMENT', 'name a door or an offer priced in dollars', { doors: Object.fromEntries(DOORS.map((d) => [d, usd(DOOR_MICRO[d])])), offers: `${base}/prices.json`, example: `${base}${KONTOR.quote}?door=check&units=10` });
   }
@@ -53,11 +60,11 @@ export async function kontorAnswer({ path, req, url, base, json, key, store, ver
     const d = await store.peek(key.h); if (!d) return fail(401, 'UNKNOWN_KEY', 'the sea does not know this key'); if (d.mandate) return fail(403, 'A_SMALL_KEY_SEES_ITSELF_ONLY', 'the account belongs to the key that holds the credit', { see: `${base}${KONTOR.door}` });
     const b = await store.statement(key.h, url.searchParams.get('month') || undefined); if (!b) return fail(422, 'INVALID_ARGUMENT', 'month is YYYY-MM'); if (url.searchParams.get('fmt') === 'csv') return new Response(csv(b), { status: 200, headers: { ...H, 'content-type': 'text/csv; charset=utf-8' } });
     const s = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { calls: v.calls, usd: usd(v.micro) }])), check = await store.agrees(key.h);
-    return json({ what: 'what was taken from this key in one UTC month, at the price list; prepaid, so it is no bill', month: b.month, calls: b.calls, usd: usd(b.micro), given_back: b.back, by_door: s(b.doors), by_mandate: s(b.mandates), agrees_with_the_limits: check.ok, last_calls: b.lines.map((l) => ({ ...l, usd: usd(l.micro), micro: undefined })), csv: `${base}${KONTOR.statement}?month=${b.month}&fmt=csv` }, 200, H);
+    return json({ price_version: version, what: 'what was taken from this key in one UTC month, at the price list; prepaid, so it is no bill', month: b.month, calls: b.calls, usd: usd(b.micro), given_back: b.back, by_door: s(b.doors), by_mandate: s(b.mandates), agrees_with_the_limits: check.ok, last_calls: b.lines.map((l) => ({ ...l, usd: usd(l.micro), micro: undefined })), csv: `${base}${KONTOR.statement}?month=${b.month}&fmt=csv` }, 200, H);
   }
   // /mandate
   const id = path.startsWith(`${KONTOR.door}/`) ? path.slice(KONTOR.door.length + 1) : null, de = path === '/de/budget';
-  if (get && !key && !id) return html && url.searchParams.get('fmt') !== 'json' ? new Response(m === 'HEAD' ? null : mandatePage(base, de), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } }) : json(mandateDoc(base), 200, { 'cache-control': 'public, max-age=300' });
+  if (get && !key && !id) return html && url.searchParams.get('fmt') !== 'json' ? new Response(m === 'HEAD' ? null : mandatePage(base, de), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } }) : json(mandateDoc(base, version), 200, { 'cache-control': 'public, max-age=300' });
   if (!key) return fail(401, 'KEY_REQUIRED', 'send the key that holds the credit: Authorization: Bearer <key>', { how: mandateDoc(base).cut }); if (key.bad) return fail(401, 'BAD_KEY', key.bad);
   if (get) {
     const own = await store.mandates.own(key.h); if (own) return json({ ...own, left_usd: usd(own.left_micro), note: 'limits in millionths of a dollar' }, 200, H);

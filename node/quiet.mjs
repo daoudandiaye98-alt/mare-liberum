@@ -1,5 +1,5 @@
 // Mare Liberum · the quiet question (since 3.250, order G-01). Many agents may not say what they work on, so they ask nobody and search alone. Here
-// the sea answers without hearing the question, the way Have I Been Pwned answers for passwords (k-anonymity): the agent makes the key of its task
+// the sea answers without hearing the question, the way Have I Been Pwned answers for passwords: the agent makes the key of its task
 // itself (node/quietkey.mjs), sends the first three characters of it, gets everything the sea knows under them and picks its own line.
 //   GET /brain/quiet/<3 hex>   the basket: one line for each known key, tabs between, always the same number of bytes     ?fmt=json the same as data
 //   GET /quiet                 what it is and the client in sh, Python and JavaScript     /quiet/quiet.sh .py .mjs the files
@@ -9,6 +9,10 @@
 // 4,096 of the question, no more. Who sends more gets the same basket, and a line that says three are enough.
 // All baskets weigh the same (SIZE, filled up with noise and never pressed), so who watches the wire learns nothing from their length. A basket is the
 // same for everybody and may be kept by any cache for an hour: then the sea does not even see the three characters.
+// (since 3.256, order OMEGA II P0-E) What it does not do, said on the page and in rule.json (HIDES_NOT): it is no anonymity. Three characters tell one part in
+// 4,096, and who has a list of questions he suspects can hash each and strike out all that lie in another basket; two baskets opened in a row for one
+// matter tell more than one; the address of the caller and the hour are seen as with every call, also by a proxy or a cache on the way, whose log
+// holds the path. Until 3.255 the page said "without ever knowing what was asked", which is more than anybody can promise.
 // What the sea writes down about it: that the door was used (node/core.mjs doorOf), never which basket, and no key.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -18,6 +22,7 @@ import { page, esc } from './pages.mjs';
 export const QUIETDOOR = Object.freeze({ path: '/quiet', basket: '/brain/quiet/', size: 40960, files: Object.freeze({ '/quiet/quiet.sh': 'text/x-shellscript', '/quiet/quiet.py': 'text/x-python', '/quiet/quiet.mjs': 'text/javascript' }) });
 const CORS = { 'access-control-allow-origin': '*' }, cell = (s, n) => String(s ?? '').replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').trim().slice(0, n) || '-';
 const FIELDS = ['key', 'hit', 'task', 'answer', 'address', 'field', 'read_on', 'good_until'];
+export const HIDES_NOT = Object.freeze(['Three characters rule questions out: who has a list of questions he suspects can hash each one and strike out every one that lies in another basket. Of 4,096 guesses about one is left, of ten guesses usually only the right one.', 'Several baskets opened for one matter tell more than one basket does.', 'Your address and the time are seen as with every call, and a proxy or a cache on the way may write the three characters into its log.', 'So this keeps your words at home; it does not make you anonymous.']);
 const fileOf = (p) => { try { return readFileSync(new URL(`../clients${p}`, import.meta.url), 'utf8'); } catch { return null; } };
 
 // what a row says on one line. Two witnesses that do not agree both stand in the answer
@@ -31,7 +36,7 @@ export function basketOf(known, prefix) {
 }
 export const ruleDoc = (base, known) => ({ rule: QRULE.id, send_characters: QRULE.send, door: `${base}${QUIETDOOR.basket}<the first ${QRULE.send} characters of the key>`, steps: ['make A to Z small, change no other letter', 'a word is a run of a-z, 0-9, + # . and every character beyond ASCII; take the dots off its ends', 'take every s off the end of a word when four of a-z or 0-9 stand right before them', 'drop the small words below', 'sort what is left by its UTF-8 bytes, each word once, one space between', `the key is the SHA-256 of that in hex; the basket shows its first ${QRULE.shown} characters`],
   small_words: STOP, vectors: VECTORS.map((v) => ({ task: v.text, words: v.words, key: v.key })), basket_fields: FIELDS, hits: { exact_hit: 'the answer, still good', stale: 'the answer of an earlier reading: read the address again', conflicting: 'two sources do not agree, both stand there', way: 'no answer kept because it moves: the address that holds it and the field in it' },
-  the_sea_learns: `which of ${16 ** QRULE.send} baskets was opened: one part in ${16 ** QRULE.send} of the question, never a key, never a word`, known: known?.stats() || null, clients: Object.keys(QUIETDOOR.files).map((p) => `${base}${p}`) });
+  the_sea_learns: `which of ${16 ** QRULE.send} baskets was opened: one part in ${16 ** QRULE.send} of the question, never a key, never a word`, it_does_not_hide: HIDES_NOT, tells_nobody: `${base}/offline: the whole book as one signed file, no call for a question at all`, known: known?.stats() || null, clients: Object.keys(QUIETDOOR.files).map((p) => `${base}${p}`) });
 
 export async function quietAnswer(path, params, { known, base = '', method = 'GET', accept = '' } = {}) {
   if (path !== QUIETDOOR.path && !path.startsWith(`${QUIETDOOR.path}/`) && !path.startsWith(QUIETDOOR.basket)) return null;
@@ -54,11 +59,12 @@ export async function quietAnswer(path, params, { known, base = '', method = 'GE
 
 export function quietPage(base, known) {
   const st = known?.stats() || {}, n = (x) => Number(x || 0).toLocaleString('en-US'), code = (p) => `<pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>${esc((fileOf(p) || '').replaceAll('https://mareliberum.dev', base))}</code></pre>`;
-  return page(base, QUIETDOOR.path, 'Ask without telling the question · Mare Liberum', 'Your agent hashes its task and sends three characters. The sea answers without ever knowing what was asked.', `<h1 style="font-size:clamp(2rem,9vw,5rem)">Ask. Say nothing.</h1>
+  return page(base, QUIETDOOR.path, 'Ask without telling the question · Mare Liberum', 'Your agent hashes its task and sends three characters. Your words stay with you; what three characters still tell is said on the page.', `<h1 style="font-size:clamp(2rem,9vw,5rem)">Ask. Say little.</h1>
 <p class="pulse">Your agent hashes its task and sends three characters. It gets about a hundred answers back and picks its own.</p>
 <pre><code>curl -s ${esc(base)}/quiet/quiet.sh | sh -s -- "population of Nigeria"</code></pre>
-<p>The sea learns which of 4,096 baskets was opened, nothing else. No word of the task, no key, no account. Every basket weighs the same, and any cache may keep it.</p>
+<p>Of your question the sea learns which of 4,096 baskets was opened. No word of the task, no key, no account. Every basket weighs the same, and any cache may keep it.</p>
 ${st.keys ? `<p><b>${n(st.answers)}</b> answers with source and date, <b>${n(st.rows - st.answers)}</b> addresses for what changes daily, <b>${n(st.keys)}</b> wordings in English, German, French and Spanish.</p>` : ''}
+<h2>What it does not hide</h2><ul>${HIDES_NOT.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p>If nobody may be able to guess it, take <a href="${esc(base)}/offline">the whole book as one signed file</a>: then no question leaves your machine.</p>
 <h2>In a shell</h2>${code('/quiet/quiet.sh')}<h2>In Python</h2>${code('/quiet/quiet.py')}<h2>In JavaScript</h2>${code('/quiet/quiet.mjs')}
 <h2>Write your own</h2><p>The rule, the small words and keys to check yourself against: <a href="${esc(base)}/quiet/rule.json">/quiet/rule.json</a>. No call at all is quieter still: <a href="${esc(base)}/offline">the whole book as one signed file</a>.</p>`);
 }

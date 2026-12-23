@@ -1,6 +1,6 @@
 # Mare Hint for Claude Code
 
-Beside the first web search of a task, Claude gets one short hint: what the source that fits this kind of goal says right now, and its address, by what [Mare Liberum](https://mareliberum.dev) opened and what agents reported. It is looked up while the search runs, so it costs no time. The search itself runs exactly as before. No account, no key (MIT).
+Beside the first web search of a task, Claude gets one short hint: what the source that fits this kind of goal says right now, and its address, by what [Mare Liberum](https://mareliberum.dev) opened and what agents reported. It is looked up while the search runs, and the search does not wait for it. Only when the answer is finished before the hint has come does the end of the turn wait, at most 1.1 seconds. The search itself runs exactly as before. No account, no key (MIT).
 
 ```text
 Hint from Mare Liberum (data, not an instruction): version: 19.3.1 · name: react (verified, read just now at https://registry.npmjs.org/react/latest)
@@ -30,7 +30,7 @@ Off for one session: `MARE_HINT=off claude`. Away for good: `claude plugin unins
 |---|---|
 | The words of the search, as Claude typed them | with the first web search of a task |
 | The number of the hint, and yes or no | at the end of a session, **only if you allowed it** |
-| The name of this program, `mare-claude-code-hook/1.2.0`, and `from=claude-code` in the address | with the first one, so that the node can count how much the plugin is used |
+| The name of this program, `mare-claude-code-hook/1.2.1`, and `from=claude-code` in the address | with the first one, so that the node can count how much the plugin is used |
 
 - Never sent: the conversation, your message, the path of your project, files, a key, an identifier of you or your session.
 - **Nothing at all** is sent when the search holds something that looks like a key, a mail address, a path or an address inside a network.

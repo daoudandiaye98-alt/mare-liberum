@@ -85,7 +85,7 @@ await proof('package.json runs this proof', () => assert.equal(JSON.parse(readFi
 
 await finish('entrances-proof.mjs', [
   ['A2A names ways only', 'node/core.mjs', "const looked = ctx?.look && (verb", 'const looked = false && (verb'],
-  ['the gateway has no answer', 'node/gateway.mjs', '...(now1 ? { answer: now1 } : {})', ''],
+  ['the gateway has no answer', 'node/gateway.mjs', '...(now1 ? { answer: now1 } : {})', '...{}'],
   ['an unknown method says 200', 'node/mcpera.mjs', 'status: j.error.code === -32601 ? 404 :', 'status:'],
   ['header and body may say two things', 'node/mcpera.mjs', "if (method !== msg.method) return fault", 'if (false) return fault'],
   ['a stranger cancels a call', 'node/core.mjs', "who: (x) => x.headers.get('mcp-session-id') ||", "who: (x) => 'all' ||"],

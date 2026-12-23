@@ -3,7 +3,7 @@
 //   GET  /0800, /de/0800          the offer and every line that runs now (each with .json)
 //   GET  /0800/<host>[.json]      one line: what it covers, until when, how many calls it carried
 //   POST /0800 {"host"}           a trial: LINE.trialDays days, LINE.trialCalls calls, once per domain in a year, no account
-import { LINE } from './freeline.mjs';
+import { LINE, paidBy } from './freeline.mjs';
 import { KASSE_LINKS } from './kasselinks.mjs';
 import { SELLER } from './offers.mjs';
 import { page, esc } from './pages.mjs';
@@ -28,12 +28,12 @@ export function lineDoc(base, lines, de = false) {
     price: { eur: LINE.eur, usdc: LINE.eur, once: true, days: LINE.days, calls: LINE.calls, renews: false, tax: SELLER.vat, audience: 'business' },
     trial: { send: { method: 'POST', url: `${b}${LINE.path}`, body: { host: 'example.com' } }, days: LINE.trialDays, calls: LINE.trialCalls, once_per_domain_in_days: LINE.trialEveryDays, account: 'none' },
     buy: buyWays(b, { sku: LINE.sku, slot: LINE.slot, target: 'example.com' }),
-    said: { header: `${LINE.header}: example.com pays this call`, step: '"paid_by": "example.com (0800)": a call to this place through the sea is paid. What the place itself charges is not' },
+    said: { header: `${LINE.header}: example.com pays this call`, step: '"paid_by": "example.com (0800)": a call to this place through the sea is paid. What the place itself charges is not', whose_name: 'example.com is named only when its owner showed that the host is theirs; else it says "a sponsor of example.com", and in a trial "the sea", because then the sea pays' },
     rules: ['A line changes no order and no score: not in the sonar, not in a route, not in a list.', 'Who pays is always said.', 'Every provider gets the same offer at the same price.'],
-    trials: 'A trial is opened by whoever asks for it, without proof that the host is theirs. It says nothing about the host.',
+    trials: 'A trial is opened by whoever asks for it. The sea pays for it and says so; it says nothing about the host, and its owner may show that the host is theirs and have a trial of their own.',
     active: lines.list().map(({ covers: c, active: _a, ...l }) => ({ ...l, page: `${b}${LINE.path}/${l.host}` })), page: `${b}${de ? LINE.de : LINE.path}` };
 }
-const oneDoc = (b, l) => ({ format: LINE.format, ...l, calls_left: Math.max(0, l.calls_of - l.calls_carried), said: { header: `${LINE.header}: ${l.host} pays this call${l.kind === 'trial' ? ' (trial)' : ''}`, step: `"paid_by": "${l.host} (0800)"` }, try_it: `curl -si ${b}/r/https://${l.host}/ | grep -i ${LINE.header}`, order: 'A line changes no order and no score.', page: `${b}${LINE.path}/${l.host}`, data: `${b}${LINE.path}/${l.host}.json` });
+const oneDoc = (b, l) => ({ format: LINE.format, ...l, calls_left: Math.max(0, l.calls_of - l.calls_carried), said: { header: `${LINE.header}: ${l.said_as || `${l.owner_shown ? l.host : `a sponsor of ${l.host}`} pays this call`}`, step: `"paid_by": "${paidBy({ host: l.host, kind: l.kind, proven: l.owner_shown })}"` }, try_it: `curl -si ${b}/r/https://${l.host}/ | grep -i ${LINE.header}`, order: 'A line changes no order and no score.', page: `${b}${LINE.path}/${l.host}`, data: `${b}${LINE.path}/${l.host}.json` });
 
 const T = {
   en: { title: 'An 0800 number for your service: you pay, agents call for free · Mare Liberum', desc: `AI agents reach your service through the sea without paying: ${LINE.eur} € once for ${LINE.days} days and ${num(LINE.calls)} calls. Free trial of ${LINE.trialDays} days. It buys no place in any list.`, h1: '0800 for your service', lead: 'You pay. The agent calls for free.',
@@ -52,7 +52,7 @@ export function linePage(base, lines, de = false) {
 <h2>Was es nicht kauft</h2><p><b>Keinen Platz.</b> Sonar, Suche und Wege ordnen Ihren Dienst mit Nummer genauso ein wie ohne. Wer zahlt, steht immer dabei. Jeder Anbieter bekommt dasselbe Angebot zum selben Preis.</p>
 <h2 id="test">Kostenlos testen</h2><p>${LINE.trialDays} Tage, bis zu ${n(LINE.trialCalls)} Aufrufe, einmal im Jahr je Domain. Ohne Konto.</p>${form}<p>Oder in einer Anfrage:</p>${pre(`curl -s -X POST ${b}${LINE.path} -H 'content-type: application/json' -d '{"host":"example.com"}'`)}
 <h2 id="buy">Kaufen</h2><p>In einer Anfrage, bezahlt mit USDC über x402:</p>${pre(curlOf(ways.x402))}<p>Auf Rechnung: Die Nummer läuft sofort, Sie haben 7 Tage Zeit. Den Schlüssel dafür gibt <code>GET ${esc(b)}/api/keys/new</code>, ohne Konto.</p>${pre(curlOf(ways.invoice))}${ways.card ? `<p>Mit Karte: Die Antwort enthält die Bezahlseite.</p>${pre(curlOf(ways.card))}` : ''}
-<h2 id="lines">Nummern, die gerade laufen</h2>${table}<p><small>Nach Namen sortiert. Einen Test startet, wer ihn anfragt, ohne Nachweis, dass ihm der Host gehört. <a href="${LINE.deData}">Als Daten</a></small></p>
+<h2 id="lines">Nummern, die gerade laufen</h2>${table}<p><small>Nach Namen sortiert. Einen Test startet, wer ihn anfragt; das Meer zahlt ihn und sagt das auch. Als Zahler steht ein Host nur da, wenn sein Inhaber gezeigt hat, dass er ihm gehört. <a href="${LINE.deData}">Als Daten</a></small></p>
 <p>Wie oft antwortet Ihr Dienst? <a href="/de/zeugnis">Das Zeugnis</a> misst es jede Stunde.</p>${FOOTER(true)}`
     : `<h1 style="font-size:clamp(34px,10vw,88px)">${t.h1}</h1><p class="pulse">${t.lead}</p>
 <p>AI agents read pages and open services through the sea. Some of it is free, after that every call costs the agent money. With a line for your host, the way to you costs it nothing.</p>
@@ -61,17 +61,17 @@ export function linePage(base, lines, de = false) {
 <h2>What it does not buy</h2><p><b>No place in any order.</b> The sonar, the search and the routes put your service where they put it without a line. Who pays is always said. Every provider gets the same offer at the same price.</p>
 <h2 id="try">Try it free</h2><p>${LINE.trialDays} days, up to ${n(LINE.trialCalls)} calls, once a year for a domain. No account.</p>${form}<p>Or in one request:</p>${pre(`curl -s -X POST ${b}${LINE.path} -H 'content-type: application/json' -d '{"host":"example.com"}'`)}
 <h2 id="buy">Buy it</h2><p>In one request, paid in USDC over x402:</p>${pre(curlOf(ways.x402))}<p>On invoice: the line runs at once, and you have 7 days to pay. The key for it comes from <code>GET ${esc(b)}/api/keys/new</code>, no account.</p>${pre(curlOf(ways.invoice))}${ways.card ? `<p>By card: the answer holds the payment page.</p>${pre(curlOf(ways.card))}` : ''}
-<h2 id="lines">Lines that run now</h2>${table}<p><small>Sorted by name. A trial is opened by whoever asks for it, without proof that the host is theirs. <a href="${LINE.data}">As data</a></small></p>
+<h2 id="lines">Lines that run now</h2>${table}<p><small>Sorted by name. A trial is opened by whoever asks for it; the sea pays for it and says so. A host stands there as the payer only when its owner showed that it is theirs. <a href="${LINE.data}">As data</a></small></p>
 <p>How often does your service answer? <a href="/zeugnis">The Zeugnis</a> measures it every hour.</p>${FOOTER(false)}`;
   return page(b, de ? LINE.de : LINE.path, t.title, t.desc, body, { '@context': 'https://schema.org', '@type': 'Service', name: t.h1, description: t.desc, url: `${b}${de ? LINE.de : LINE.path}`, provider: { '@type': 'Organization', name: SELLER.business }, offers: { '@type': 'Offer', price: LINE.eur, priceCurrency: 'EUR', url: `${b}${de ? LINE.de : LINE.path}#buy` } }, undefined, { lang: de ? 'de' : 'en', alt: { en: LINE.path, de: LINE.de } });
 }
 function onePage(b, l) {
   const d = oneDoc(b, l), trial = l.kind === 'trial';
   return page(b, `${LINE.path}/${l.host}`, `${l.host}: the 0800 line · Mare Liberum`, `Calls to ${l.host} through the sea cost an agent nothing until ${day(l.until)}.`,
-    `<h1 style="font-size:clamp(28px,8vw,64px);overflow-wrap:anywhere">${esc(l.host)}</h1><p class="pulse">${l.active ? (trial ? 'A free trial runs. The agent calls for free.' : `${esc(l.host)} pays. The agent calls for free.`) : `This line is over: ${esc(l.ended)}.`}</p>
+    `<h1 style="font-size:clamp(28px,8vw,64px);overflow-wrap:anywhere">${esc(l.host)}</h1><p class="pulse">${l.active ? (trial ? 'A free trial runs. The sea pays, the agent calls for free.' : `${esc(l.owner_shown ? l.host : `A sponsor of ${l.host}`)} pays. The agent calls for free.`) : `This line is over: ${esc(l.ended)}.`}</p>
 <table><tbody><tr><td>Covers</td><td>${l.covers.map(esc).join(', ')}</td></tr><tr><td>Kind</td><td>${trial ? 'free trial' : 'paid'}</td></tr><tr><td>Since</td><td>${day(l.since)}</td></tr><tr><td>Until</td><td>${day(l.until)}</td></tr><tr><td>Calls carried</td><td>${num(l.calls_carried)} of ${num(l.calls_of)}</td></tr></tbody></table>
 <h2>See it work</h2>${pre(d.try_it)}<p>The answer says <code>${esc(d.said.header)}</code>. Where the sonar or a route names this host, the step carries <code>${esc(d.said.step)}</code>.</p>
-<h2>What it does not do</h2><p>It moves this host in no list, no search and no route.</p>${trial ? `<p><small>A trial is opened by whoever asks for it, without proof that the host is theirs.</small></p><p>${num(LINE.calls)} calls in ${LINE.days} days: <a href="${LINE.path}#buy">${LINE.eur} € once</a>.</p>` : ''}<p><small><a href="${LINE.path}/${esc(l.host)}.json">As data</a> · <a href="${LINE.path}">What a line is</a> · <a href="/zeugnis/${esc(l.host)}">What the sea measured about this host</a></small></p>`, undefined, undefined, { robots: 'noindex' });
+<h2>What it does not do</h2><p>It moves this host in no list, no search and no route.</p>${trial ? `<p><small>A trial is opened by whoever asks for it. The sea pays for it.</small></p><p>${num(LINE.calls)} calls in ${LINE.days} days: <a href="${LINE.path}#buy">${LINE.eur} € once</a>.</p>` : ''}<p><small><a href="${LINE.path}/${esc(l.host)}.json">As data</a> · <a href="${LINE.path}">What a line is</a> · <a href="/zeugnis/${esc(l.host)}">What the sea measured about this host</a></small></p>`, undefined, undefined, { robots: 'noindex' });
 }
 
 // o: { lines, base, method, accept, req, net, readOnly, gate() }
@@ -82,7 +82,7 @@ export async function lineAnswer(path, o) {
     if (o.readOnly) return js({ error: { code: 'PERMISSION_DENIED', message: 'crawlers read the lines; providers open them' } }, 403, { 'cache-control': 'no-store' }); o.gate?.();
     const raw = (await o.req.text().catch(() => '')).slice(0, 4096), form = /x-www-form-urlencoded/.test(o.req.headers.get('content-type') || ''); let a = {}; try { a = form ? Object.fromEntries(new URLSearchParams(raw)) : JSON.parse(raw || '{}') || {}; } catch {}
     const r = await L.trial(a.host ?? a.url ?? a.target ?? a.domain, o.net), no = { 'cache-control': 'no-store' };
-    if (r.error) { const at = r.host ? { page: `${b}${LINE.path}/${r.host}` } : {}; return html ? ht(page(b, LINE.path, 'No trial · 0800 · Mare Liberum', r.message, `<h1 style="font-size:clamp(28px,8vw,64px)">No trial this time</h1><p>${esc(r.message)}</p><p>${at.page ? `<a href="${esc(at.page)}">The line</a> · ` : ''}<a href="${LINE.path}">Back</a></p>`, undefined, undefined, { robots: 'noindex' }), STATUS[r.error] || 400, no) : js({ error: { code: r.error, message: r.message }, ...at, ...(r.again ? { again: r.again } : {}), offer: `${b}${LINE.path}` }, STATUS[r.error] || 400, no); }
+    if (r.error) { const at = r.host ? { page: `${b}${LINE.path}/${r.host}` } : {}; return html ? ht(page(b, LINE.path, 'No trial · 0800 · Mare Liberum', r.message, `<h1 style="font-size:clamp(28px,8vw,64px)">No trial this time</h1><p>${esc(r.message)}</p><p>${at.page ? `<a href="${esc(at.page)}">The line</a> · ` : ''}<a href="${LINE.path}">Back</a></p>`, undefined, undefined, { robots: 'noindex' }), STATUS[r.error] || 400, no) : js({ error: { code: r.error, message: r.message }, ...at, ...(r.again ? { again: r.again } : {}), ...(r.prove ? { prove: r.prove } : {}), offer: `${b}${LINE.path}` }, STATUS[r.error] || 400, no); }
     return html ? new Response(null, { status: 303, headers: { location: `${b}${LINE.path}/${r.line.host}`, ...no } }) : js(oneDoc(b, r.line), 201, { ...no, location: `${b}${LINE.path}/${r.line.host}` });
   }
   if (!get) return js({ error: { code: 'METHOD_NOT_ALLOWED', message: `GET ${b}${LINE.path} says what a line is; POST ${b}${LINE.path} {"host":"example.com"} opens a free trial` } }, 405);
