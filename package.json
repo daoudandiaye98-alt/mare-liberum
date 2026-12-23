@@ -234,6 +234,7 @@
     "proof:jobcheck": "node tools/jobcheck-proof.mjs",
     "proof:kontor": "node tools/kontor-proof.mjs",
     "proof:against": "node tools/against-proof.mjs",
+    "proof:paidpath": "node tools/paidpath-proof.mjs",
     "proof:runs": "node tools/runs-proof.mjs",
     "proof:prices": "node tools/prices-proof.mjs",
     "proof:taktbook": "node tools/taktbook-proof.mjs",

@@ -336,4 +336,16 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 
 | Anforderung | Stand | Beleg | Was fehlt | Gemessen |
 |---|---|---|---|---|
-
+| ECO · Drei Umsatzmotoren mit ihrer Obergrenze, fehlenden Kunden und dem, was von außen kommen muss | bewiesen | `tools/omega-economics.mjs`, `proof:economics` |  |  |
+| P0A · Keine Abbuchung ohne veröffentlichten ersten Tag und sieben geschlossene, übereinstimmende Tage davor | bewiesen | `node/taktbook.mjs`, `proof:taktbook` |  |  |
+| P0B · Eine Lichtminute wird je Einheit genau einmal genommen, auch wenn der Knoten an jeder Stelle stirbt | bewiesen | `node/taktbook.mjs`, `node/session.mjs`, `proof:taktbook` |  |  |
+| P0C · Ein Idempotency-Key wird nie ein zweiter Kauf, auch nach 24 Stunden, vielen Wiederholungen oder einem Absturz | bewiesen | `node/kontor.mjs`, `proof:kontor` |  |  |
+| P0D · Ein Preis an allen Türen, mit einer Preisversion; die Tarifseite sagt, was das Buch wirklich tut | bewiesen | `node/pricever.mjs`, `node/kontordoor.mjs`, `proof:prices` |  |  |
+| P0E · Nichts Privates auf Vermutung nachschlagen, nichts auf Vermutung hinterlegen, keine Anonymität versprechen, kein neuer Weg auf das Wort eines Einzelnen | bewiesen | `node/guess.mjs`, `node/holdback.mjs`, `node/quiet.mjs`, `node/housework.mjs`, `proof:guess`, `proof:quiet`, `proof:marktlife`, `proof:taskvalue` |  | 319 von 355 Fragen einer bekannten Liste verrät der Korb der stillen Frage allein |
+| P0F · Ein Satz mit den richtigen Wörtern zu einer anderen Frage gilt nicht als Antwort | bewiesen | `node/against.mjs`, `tools/near-misses.json`, `proof:against` |  | 24 Sätze, geschrieben vor dem ersten Lauf: vorher 17 durchgelassen, danach 1, nach einer weiteren Korrektur 0 |
+| P0G · Auftraggeber, Agent und Vorgang getrennt gezählt; Flotten hinter einer Adresse sichtbar, kopierte Nummern nicht geglaubt | bewiesen | `node/runs.mjs`, `proof:runs` |  | gestellter Verkehr, Wahrheit 302: Arbeitssitzungen 103, neue Zählung 261 (19 zu viel, 60 zu wenig) |
+| P0H · Ein Host steht nur dann als Zahler da, wenn sein Inhaber es gezeigt hat; ein Absturz vergisst höchstens 25 Aufrufe | bewiesen | `node/hostproof.mjs`, `node/freeline.mjs`, `proof:freeline`, `proof:zeugnis`, `proof:reserve` |  |  |
+| R0A · Zwölf festgelegte Aufgaben mit und ohne das Meer, der stärkste Fehler behoben | teilweise | `docs/omega2/comparison.md`, `proof:exact` | ein Lauf je Arm und ein Modell; die vierzig alten Aufgaben und weitere Modelle stehen aus | richtig 12 gegen 10 von 12, davon eine Aufgabe durch das Meer gewonnen; mittlere Aufgabe 8,2 s gegen 5,4 s |
+| R0B · Ein bezahlter Weg vom Preis bis zum Beleg, mit Fehlern, Wiederholungen und Neustarts | bewiesen | `tools/paidpath-proof.mjs`, `proof:paidpath` |  |  |
+| R0C · Ein vorhandener Adapter frisch installiert mit erstem Nutzen | teilweise | `clients/claude-code-hook/README.md`, `proof:stecker`, `docs/omega2/partner-pipeline.md` | der Lauf in einem angemeldeten Claude Code braucht Daoudas PC; ein fremder Nutzer steht aus | Installation 1,6 s, erster Hinweis 0,8 s |
+| R1 · Ein fremder Dienst mit eigener 0800-Nummer | braucht andere | `node/freeline.mjs` | ein Inhaber eines Dienstes, der es selbst will |  |
