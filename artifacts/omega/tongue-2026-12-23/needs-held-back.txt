@@ -1,0 +1,40 @@
+compress images | Bilder komprimieren | compresser des images | comprimir imágenes
+search flights and hotels for a trip | Flüge und Hotels für eine Reise suchen | chercher des vols et des hôtels pour un voyage | buscar vuelos y hoteles para un viaje
+create qr code | QR-Code erstellen | créer un code qr | crear un código qr
+monitor website changes | Änderungen einer Webseite überwachen | surveiller les changements d'un site web | vigilar los cambios de un sitio web
+translate documents | Dokumente übersetzen | traduire des documents | traducir documentos
+send sms message | SMS verschicken | envoyer un sms | enviar un sms
+find email address of a company | E-Mail-Adresse einer Firma finden | trouver l'adresse e-mail d'une entreprise | encontrar el correo de una empresa
+write tests for code | Tests für meinen Code schreiben | écrire des tests pour mon code | escribir pruebas para mi código
+convert video to audio | Video in Audio umwandeln | convertir une vidéo en audio | convertir un vídeo en audio
+restaurant search nearby | Restaurants in der Nähe finden | trouver un restaurant à proximité | encontrar restaurantes cerca
+flight status | Flugstatus prüfen | statut d'un vol | estado de un vuelo
+analyze contract | Vertrag analysieren | analyser un contrat | analizar un contrato
+crypto price | Kurs einer Kryptowährung | prix des cryptomonnaies | precio de criptomonedas
+social media posts scheduling | Beiträge für soziale Medien planen | planifier des publications sur les réseaux sociaux | programar publicaciones en redes sociales
+search images | Bilder suchen | chercher des images | buscar imágenes
+remove background from image | Hintergrund aus Bild entfernen | supprimer l'arrière-plan d'une image | quitar el fondo de una imagen
+calculate taxes | Steuern berechnen | calculer les impôts | calcular impuestos
+product price comparison | Preise von Produkten vergleichen | comparer les prix des produits | comparar precios de productos
+domain availability check | Domain auf Verfügbarkeit prüfen | vérifier la disponibilité d'un domaine | comprobar la disponibilidad de un dominio
+latest news germany | aktuelle Nachrichten aus Deutschland | dernières nouvelles d'Allemagne | últimas noticias de Alemania
+create chart from data | Diagramm aus Daten erstellen | créer un graphique à partir de données | crear un gráfico a partir de datos
+sanctions screening of a person | Person auf Sanktionslisten prüfen | vérifier une personne sur les listes de sanctions | comprobar una persona en listas de sanciones
+public transport departures | Abfahrten von Bus und Bahn | départs des bus et trains | salidas de autobuses y trenes
+send letter by post | Brief per Post verschicken | envoyer une lettre par la poste | enviar una carta por correo postal
+extract text from image | Text aus einem Bild auslesen | extraire le texte d'une image | extraer texto de una imagen
+search books | Bücher suchen | chercher des livres | buscar libros
+store files in the cloud | Dateien in der Cloud speichern | stocker des fichiers dans le cloud | guardar archivos en la nube
+fix bugs in code | Fehler im Code beheben | corriger des erreurs dans le code | corregir errores en el código
+car rental | Auto mieten | louer une voiture | alquilar un coche
+medical research studies | medizinische Studien finden | trouver des études médicales | encontrar estudios médicos
+population statistics by country | Einwohnerzahlen nach Land | statistiques de population par pays | estadísticas de población por país
+generate password | Passwort generieren | générer un mot de passe | generar una contraseña
+youtube video summary | YouTube-Video zusammenfassen | résumer une vidéo youtube | resumir un vídeo de youtube
+customer reviews analysis | Kundenbewertungen auswerten | analyser les avis des clients | analizar las opiniones de clientes
+time zone conversion | Uhrzeit in andere Zeitzone umrechnen | convertir un fuseau horaire | convertir la zona horaria
+search tenders | öffentliche Ausschreibungen suchen | chercher des appels d'offres | buscar licitaciones públicas
+sign document electronically | Dokument elektronisch unterschreiben | signer un document électroniquement | firmar un documento electrónicamente
+horoscope today | Horoskop für heute | horoscope du jour | horóscopo de hoy
+convert currency | Währung umrechnen | convertir une devise | convertir moneda
+create website | Webseite erstellen | créer un site web | crear una página web

@@ -1,0 +1,11 @@
+{
+ "what": "Does a question in German, French or Spanish find what the same question in English finds?",
+ "index": "123,242 MCP entries and lists of 23 December 2026, on our own machine",
+ "measure": "the share of the first ten of the English question that also stand among the first ten of the question in the other language",
+ "held_back": { "needs": 40, "written": "after the table of 297 meanings was closed", "before": { "de": 0.017, "fr": 0.015, "es": 0.0 }, "with_the_table_of_then": { "de": 0.365, "fr": 0.418, "es": 0.39 }, "the_first_of_the_english_question_among_ten": { "before": [1, 2, 0], "then": [21, 22, 21] } },
+ "after_widening": { "note": "the misses of the held-back needs were read and the table grew to 400 meanings, so this is no longer an independent number", "de": 0.425, "fr": 0.505, "es": 0.5 },
+ "needs_the_table_was_made_with": { "needs": 40, "before": { "de": 0.008, "fr": 0.0, "es": 0.003 }, "now": { "de": 0.68, "fr": 0.672, "es": 0.662 } },
+ "live_before": "3.253.0, 16 needs in German and English at the public search: none of the first five the same for 15 of them",
+ "english_untouched": { "sentences_of_the_open_lists": 21217, "taken_for_another_language": 2, "questions_of_squad_dev": 10570, "taken_there": 4, "note": "the lists of English words were read out of these texts" },
+ "limits": ["all needs are in our own words, no stranger wrote them", "a different service that does the same counts as a miss, and many misses are of that kind", "MCP entries only; shops in the asker's language are proven in proof:tongue, not measured"]
+}

@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { kindOf, THIN_LAKES, BARRED } from './core.mjs';
 import { makerFor, atHome, makes, kindAsked } from './makers.mjs';
 import { createWordIndex, breathe, spent } from './wordix.mjs';
+import { inEnglish } from './tongue.mjs';
 
 const KINDS = ['mcp', 'a2a', 'x402', 'skill', 'registry', 'catalog', 'api', 'other', 'merchant', 'agent'];
 const MERCHANT = KINDS.indexOf('merchant');
@@ -77,6 +78,15 @@ export function raritiesOf(toks, n, holds) {
   if (x.includes(null)) { const kept = toks.slice(0, MOST); return { toks: kept, share: kept.map(() => 1 / kept.length) }; }
   const none = Math.log(1 + (n + 0.5) / 0.5), says = (i) => (x[i] === none ? 0 : x[i]), at = x.map((v, i) => i).sort((a, b) => says(b) - says(a) || a - b).slice(0, MOST).sort((a, b) => a - b), all = at.reduce((s, i) => s + x[i], 0);
   return { toks: at.map((i) => toks[i]), share: at.map((i) => x[i] / all) };
+}
+
+// (since 3.255) what two wordings of one question found, as one list: each entry once with its better place, the wording of the one who asks first where both
+// are worth the same. A shop that only the English wording found counts seven tenths: who asks in German for shoes wants to read the shop
+export const ABROAD = 0.7;
+export function bothWays(own, other, isShop) {
+  const by = new Map(), key = (h) => (h[2] ? h[2].id : h[1]); own.forEach((h, i) => by.set(key(h), { h, i, w: 0 }));
+  other.forEach((h, i) => { const s = isShop(h) ? Math.max(1, Math.round(h[0] * ABROAD)) : h[0], was = by.get(key(h)); if (!was || was.h[0] < s) by.set(key(h), { h: [s, ...h.slice(1)], i, w: 1 }); });
+  return [...by.values()].sort((a, b) => b.h[0] - a.h[0] || a.w - b.w || a.i - b.i).map((x) => x.h);
 }
 
 export function createMem({ file, base, blobToken } = {}) {
@@ -237,25 +247,32 @@ export function createMem({ file, base, blobToken } = {}) {
       await syncExtra();
       const asked = String(p?.tsq || '').split('|').map((t) => t.trim().replace(/:\*$/, '')).filter(Boolean);
       if (!asked.length) return { results: [] };
-      const k0 = kindAsked(asked), { toks, share } = raritiesOf(k0.toks, n, words.holds), wants = k0.kind ? KINDS.indexOf(k0.kind) : -1;
-      // (since 3.254) the maker's own entry for a question that names the maker, and an entry of the kind it asks for
-      const maker = makerFor(toks), own = (id, attested, k) => HOME * atHome(maker(id, !!attested), toks, share) + (wants >= 0 && k === wants ? KIND : 0); own.kind = wants >= 0; own.his = (id, attested) => makes(maker(id, !!attested));
-      const lim = Math.min(Math.max(Number(p.limit) || 10, 1), 100), off = Math.max(Number(p.offset) || 0, 0), max = 5 * toks.length;
+      const k0 = kindAsked(asked), wants = k0.kind ? KINDS.indexOf(k0.kind) : -1, lim = Math.min(Math.max(Number(p.limit) || 10, 1), 100), off = Math.max(Number(p.offset) || 0, 0);
       const ks = new Set([...(p.kinds || []), ...(p.types || []).map(kindOf)].map((k) => KINDS.indexOf(k)).filter((k) => k >= 0));
       const wantPaid = p.paid === true ? 1 : p.paid === false ? 0 : -1;
       // traces of agents lift routes that worked and lower routes that failed (lift: identifier -> points)
       const lift = p.lift && typeof p.lift === 'object' ? p.lift : null, up = (id) => (lift && lift[id]) || 0;
-      // (since 3.252) what speaks for an entry besides its words counts as far as the words fit: six points for a proven domain put any entry of a domain
-      // before the one that fits, wherever a long question left few points to its words
-      const score = (w, q, d, e, u) => Math.max(1, Math.min(FINE, Math.round((w / max) * (82 + q + d * 6 + e * 2 + u) * 10)));
-      // (since 3.248) the same question within half a minute (crawlers, the tide, one task asked twice) is picked once
-      const sig = JSON.stringify([toks, words.state().ready, lim, off, [...ks].sort(), wantPaid, liftSig(lift), extraN]), was = picks.get(sig);
-      let pick = was && Date.now() - was.t < PICKS.ms ? was.p : null;
-      if (!pick) { pick = pickOf({ toks, share, need: off + lim, ks, wantPaid, score, up, lift, own }); picks.delete(sig); picks.set(sig, { t: Date.now(), p: pick }); if (picks.size > PICKS.max) picks.delete(picks.keys().next().value); pick.catch(() => picks.delete(sig)); }
-      const top = await pick;
+      // what one wording of the question finds
+      const said = async (words0) => {
+        const { toks, share } = raritiesOf(words0, n, words.holds), max = 5 * toks.length;
+        // (since 3.254) the maker's own entry for a question that names the maker, and an entry of the kind it asks for
+        const maker = makerFor(toks), own = (id, attested, k) => HOME * atHome(maker(id, !!attested), toks, share) + (wants >= 0 && k === wants ? KIND : 0); own.kind = wants >= 0; own.his = (id, attested) => makes(maker(id, !!attested));
+        // (since 3.252) what speaks for an entry besides its words counts as far as the words fit: six points for a proven domain put any entry of a domain
+        // before the one that fits, wherever a long question left few points to its words
+        const score = (w, q, d, e, u) => Math.max(1, Math.min(FINE, Math.round((w / max) * (82 + q + d * 6 + e * 2 + u) * 10)));
+        // (since 3.248) the same question within half a minute (crawlers, the tide, one task asked twice) is picked once
+        const sig = JSON.stringify([toks, words.state().ready, lim, off, [...ks].sort(), wantPaid, liftSig(lift), extraN]), was = picks.get(sig);
+        let pick = was && Date.now() - was.t < PICKS.ms ? was.p : null;
+        if (!pick) { pick = pickOf({ toks, share, need: off + lim, ks, wantPaid, score, up, lift, own }); picks.delete(sig); picks.set(sig, { t: Date.now(), p: pick }); if (picks.size > PICKS.max) picks.delete(picks.keys().next().value); pick.catch(() => picks.delete(sig)); }
+        return { toks, share, top: await pick };
+      };
+      // (since 3.255) a question in German, French or Spanish is asked as it stands and in English (node/tongue.mjs), and the better place of an entry counts;
+      // a shop that speaks the language of the question goes before one that does not
+      const own = await said(k0.toks), en = inEnglish(k0.toks), other = en ? await said(en) : null, sayings = other ? [own, other] : [own];
+      const top = other ? bothWays(own.top, other.top, (h) => (h[2] ? h[2].kind === 'merchant' : kind[h[1]] === MERCHANT)) : own.top;
       // (since 3.254) fit: how much of what the question says an entry holds in its own words (cover, 0 to 1), and with how many of them; a word that
       // only begins like one of the question is none (node/doers.mjs)
-      const fitOf = (h) => { if (!p.fit) return {}; const hay = h[2] ? hayOf(h[2]) : hayAt(h[1]); let cover = 0, held = 0; toks.forEach((t, j) => { if (fitIn(hay, t) >= FIT.ending) { cover += share[j]; held++; } }); return { fit: { cover: Math.round(cover * 1000) / 1000, words: held } }; };
+      const fitOf = (h) => { if (!p.fit) return {}; const hay = h[2] ? hayOf(h[2]) : hayAt(h[1]), l = sayings.map(({ toks, share }) => { let cover = 0, held = 0; toks.forEach((t, j) => { if (fitIn(hay, t) >= FIT.ending) { cover += share[j]; held++; } }); return { cover: Math.round(cover * 1000) / 1000, words: held }; }); return { fit: l.sort((a, b) => b.cover - a.cover)[0] }; };
       return { results: top.slice(off, off + lim).map((h) => ({ ...pub(h[2] || row(h[1]), false), score: Math.max(1, Math.min(100, Math.round(h[0] / 10))), ...fitOf(h) })) };
     },
     // identifiers that carry a description and an endpoint: they get a page of their own in the agent-readable web (the
