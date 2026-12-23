@@ -95,8 +95,10 @@ await proof('said: no banned sentence on a watched page, and "adds no time" in n
   for (const f of REG.watch.adds_no_time) { const m = hit(rd(f), time); assert.ok(!m, `${f}: “${m?.[0]}”`); }
   // as the node says them: the line beside the tools, the sonar's tool and its instructions, the sentence of /install
   const { BESIDE_LINE } = await imp('beside.mjs'), sonar = await imp('sonar.mjs'), { ASK_FIRST } = await imp('install.mjs');
-  for (const [name, t] of [['BESIDE_LINE', BESIDE_LINE], ['SONAR_INSTRUCTIONS', sonar.SONAR_INSTRUCTIONS], ['ASK_FIRST', ASK_FIRST('https://mare.test')], ['sonar.mjs', rd('node/sonar.mjs')]]) { assert.ok(!hit(t, time), name); }
-  for (const t of [BESIDE_LINE, sonar.SONAR_INSTRUCTIONS]) assert.match(t, /your own search is not held up/);
+  // (the code is held by what it says to an agent, not by its text: a comment may tell what a line said before)
+  for (const [name, t] of [['BESIDE_LINE', BESIDE_LINE], ['SONAR_INSTRUCTIONS', sonar.SONAR_INSTRUCTIONS], ['SONAR_TOOL', JSON.stringify(sonar.SONAR_TOOL)], ['ASK_FIRST', ASK_FIRST('https://mare.test')]]) { assert.ok(!hit(t, time), name); }
+  // (the words are those of change 345, order OMEGA II P0-F: what the sea can keep is said instead of what nobody can promise for another machine)
+  assert.match(BESIDE_LINE, /it answers within 2\.5 seconds or says that it has nothing/); assert.match(sonar.SONAR_INSTRUCTIONS, /so your search does not wait for it/);
   assert.equal(rd('site/ask-first.md'), rd('skills/ask-first/SKILL.md'), 'the two copies of the skill are one text');
 });
 
@@ -187,7 +189,7 @@ const CONTROLS = [
   ['a claim that ran out', 'config/content-claims.json', '"expires_at": "2027-01-31"', '"expires_at": "2026-12-01"'],
   ['a claim without its evidence', 'config/content-claims.json', '"evidence_path": "proof/bench-2026-12-11-same.json"', '"evidence_path": "proof/bench-none.json"'],
   ['the factor without its day', 'site/index.html', 'by the medians. Measured 11 Dec 2026, o200k_base.', 'by the medians.'],
-  ['the promise of no added time back in the tool', 'node/beside.mjs', 'your own search is not held up', 'it adds no time'],
+  ['the promise of no added time back in the tool', 'node/beside.mjs', 'it answers within 2.5 seconds or says that it has nothing', 'it adds no time'],
   ['a second loud way on the first screen', 'site/index.html', '<a class="ghost" href="/connect">Connect your agent</a>', '<a class="cta" href="/connect">Connect your agent</a>'],
   ['a count of visits back on the first screen', 'site/index.de.html', '<span id="kick">Offene Infrastruktur für KI-Agenten</span>', '<span id="kick">Offene Infrastruktur für KI-Agenten</span> <b data-k="ai">–</b>'],
   ['a price written on the German home page', 'site/index.de.html', 'stehen an einer Stelle:', 'ab 49 € im Monat, alles Weitere:'],

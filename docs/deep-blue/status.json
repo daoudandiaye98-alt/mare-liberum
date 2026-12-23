@@ -1,7 +1,7 @@
 {
   "what": "DEEP BLUE: where each finding of the audit of 23 Dec 2026 stands. States: planned, implemented, tested_local (proof), tested_browser (looked at in a browser, measured), verified_live, externally_validated, blocked.",
-  "release": "3.256.0",
-  "base": "2dfb1ff3c533084836c81d3ad827986befaa72d7 (3.255.0); the audit read fd83523 (3.254.0)",
+  "release": "3.257.0",
+  "base": "ded93fcf2 (3.256.0 of change 345); the audit read fd83523 (3.254.0)",
   "proofs": ["tools/deepblue-proof.mjs (7 proofs, 14 negative controls)", "homepage/qa/deepblue.mjs (browser: first screen, Tab order, menu by keyboard, dock, no script, reduced motion)"],
   "measured": {
     "contrast_from_pixels": { "tool": "homepage/qa/contrast.mjs", "before_live": { "390x844": "9 fails, hero label 1.88:1", "768x1024": "9 fails" }, "after_local": { "390x844": "2 fails", "390x844_de": "2 fails", "768x1024": "2 fails", "lowest_real": "4.57:1" }, "note": "the 2 left are artefacts of the tool: the ring number of the dock (SVG text) and the headline, which is ink above the waterline and foam below it while the tool reads one colour" },
@@ -12,7 +12,7 @@
     { "id": "B01", "state": "tested_browser", "what": "first screen: one headline, one try, one quieter connect, the measurements, the three systems; no count of visits; the dock waits below it" },
     { "id": "B02", "state": "tested_local", "what": "absolute sentences off the home page (scenes, sea chart, Poseidon, foot, German FAQ data) and off three scene lines of sub pages (/brain, /atlantis, /why)", "open": "'the first stop for agents' (OpenAPI info, /brain, four proofs hold it); the body text of the sub pages has not been read through" },
     { "id": "B03", "state": "tested_local", "what": "confirmed: 158x came from the set of 11 Dec (33 tasks), 227,167 and 865 from the set of 24 Nov (25 tasks). The home page now states one set, from config/content-claims.json", "open": "/proof, /start, llms.txt keep both sets, each with its date" },
-    { "id": "B04", "state": "tested_local", "what": "'adds no time' out of llms.txt, the ask-first skill, the tool line, the sonar's tool and /install; the Markdown of a page ends with 'Ask the brain'" },
+    { "id": "B04", "state": "verified_live", "what": "'adds no time' left llms.txt, the ask-first skill, the tool line, the sonar's tool and /install with change 345 (3.256.0, order OMEGA II P0-F), in its words: it answers within 2.5 seconds or says that it has nothing. This change holds the sentence out by its register and lets the Markdown of a page end with 'Ask the brain'" },
     { "id": "B05", "state": "tested_local", "what": "home page and /connect say the limits beside 'no account'", "open": "about 60 skill, plugin and tool descriptions still say 'no account, no key'" },
     { "id": "B06", "state": "tested_local", "what": "home page and the foot of every page: open infrastructure, operated by Oroboros Design", "open": "README, /manifesto (kept as the philosophy), single pages" },
     { "id": "B08", "state": "tested_browser", "what": "Poseidon on the home page is described as scheduled services; a named request is said to be no adoption", "open": "S07: the long scene still stands on the home page" },
