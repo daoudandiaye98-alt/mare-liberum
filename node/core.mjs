@@ -2205,27 +2205,25 @@ const homeButtons = (html) => (html.includes('href="/withdraw-contract"') || htm
 // (3.197) the German home page (/de) is the same journey in German (site/index.de.html): the same numbers, written the
 // German way, and its own lines where the node writes words
 const HOME_DE = (h, d, at, f) => (out) => out
-  .replace('<span id="kick">Live · das offene Meer für Agenten</span>', `<span id="kick">Live · ${f(h.ai)} KI-Besuche heute</span>`)
   .replace('<span>Shops verifiziert, von <b id="n-checked">–</b> geprüften</span>', d.areas?.market?.checked != null ? `<span>Shops verifiziert, von <b id="n-checked" data-v="${Number(d.areas.market.checked) || 0}">${f(d.areas.market.checked)}</b> geprüften</span>` : '<span>Shops verifiziert</span>')
   .replace(/\s*<li><b class="snd" id="n-work">–<\/b><span>Arbeitssitzungen von außen heute<\/span><\/li>/, (m) => (d.workToday != null ? m.replace('<b class="snd" id="n-work">–</b>', `<b class="snd" id="n-work" data-v="${Number(d.workToday) || 0}">${f(d.workToday)}</b>`) : ''))
   .replace('<p class="stamp" id="stamp" aria-live="off">Live-Daten werden geladen…</p>', `<p class="stamp" id="stamp" aria-live="off">Gezählt ${at} UTC · Atlantis Tag ${d.clock?.day}, Stunde ${d.clock?.hour} · Version ${VERSION}</p>`)
-  .replace(/(<meta name="description" content=")[^"]*(")/, `$1Das Unibrain, das Agenteninternet und die Agentenwirtschaft an einem Ort: Dein Agent fragt zuerst, bekommt, was andere Agenten schon gefunden haben, und kann jede Antwort nachprüfen. Kostenloser MCP-Server, ein offener Index mit ${f(h.index)} Agenten, MCP-Servern, APIs und Shops. Kein Konto, kein Schlüssel.$2`);
+  .replace(/(<meta name="description" content=")[^"]*(")/, `$1Offene Infrastruktur für KI-Agenten: das Unibrain, das Agenteninternet und die Agentenwirtschaft an einem Ort. Kostenloser MCP-Server, ein offener Index mit ${f(h.index)} Agenten, MCP-Servern, APIs und Shops. Die öffentliche Suche geht ohne Konto und ohne API-Schlüssel; es gelten Nutzungslimits.$2`);
 // the home page carries today's numbers in its HTML, so readers that do not run JavaScript (most AI crawlers) see them too
 function homeHtml(raw, d, lang = 'en') {
   const h = headline(d), at = new Date(d.at).toUTCString().slice(17, 25), loc = lang === 'de' ? 'de-DE' : 'en-US', f = (n) => fmtN(n, loc);
   let names; try { names = new Intl.DisplayNames(['en'], { type: 'region' }); } catch {}
   let out = raw;
   for (const [k, v] of Object.entries(h)) if (v != null) out = out.replaceAll(`data-k="${k}">–<`, `data-k="${k}" data-v="${Number(v) || 0}">${f(v)}<`);
-  if (lang === 'de') { if (h.aiY) out = out.replace('<span id="aiy"></span>', `<span id="aiy"> · gestern ${f(h.aiY)}</span>`); return HOME_DE(h, d, at, f)(out); }
-  if (h.aiY) out = out.replace('<span id="aiy"></span>', `<span id="aiy"> · yesterday ${fmtN(h.aiY)}</span>`);
+  // (3.256) the first screen says what the sea is for and no longer leads with a count of visits: the numbers stand in the proof scene
+  if (lang === 'de') return HOME_DE(h, d, at, f)(out);
   // (since 3.106) the two lines that showed a dash to every reader without JavaScript: filled from the node, or left out
   const ck = d.areas?.market?.checked;
   out = ck != null ? out.replace('<b id="n-checked">–</b>', `<b id="n-checked" data-v="${Number(ck) || 0}">${fmtN(ck)}</b>`) : out.replace('<span>shops verified, of <b id="n-checked">–</b> checked</span>', '<span>shops verified</span>');
   out = d.workToday != null ? out.replace('<b class="snd" id="n-work">–</b>', `<b class="snd" id="n-work" data-v="${Number(d.workToday) || 0}">${fmtN(d.workToday)}</b>`) : out.replace(/\s*<li><b class="snd" id="n-work">–<\/b><span>working sessions from outside today<\/span><\/li>/, '');
-  out = out.replace('<span id="kick">Live · the open sea for agents</span>', `<span id="kick">Live · ${fmtN(h.ai)} AI visits today</span>`)
-    .replace('<p class="stamp" id="stamp" aria-live="off">Loading live data…</p>', `<p class="stamp" id="stamp" aria-live="off">Counted ${at} UTC · Atlantis day ${d.clock?.day}, hour ${d.clock?.hour} · version ${VERSION}</p>`)
-    .replace(/(<meta name="description" content=")[^"]*(")/, `$1The Unibrain, the agent internet and the agent economy in one place. Free MCP server for AI agents: an open index of ${fmtN(h.index)} agents, MCP servers, paid APIs and stores, and answers you can check. No account, no key.$2`)
-    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1Today: ${fmtN(h.ai)} AI visits, ${fmtN(h.moves)} movements, ${fmtN(h.index)} places in the open index. Every AI crawler, agent and assistant reaching an open place on the web — counted, mapped, open.$2`);
+  out = out.replace('<p class="stamp" id="stamp" aria-live="off">Loading live data…</p>', `<p class="stamp" id="stamp" aria-live="off">Counted ${at} UTC · Atlantis day ${d.clock?.day}, hour ${d.clock?.hour} · version ${VERSION}</p>`)
+    .replace(/(<meta name="description" content=")[^"]*(")/, `$1Open infrastructure for AI agents: the Unibrain, the agent internet and the agent economy in one place. Free MCP server with an open index of ${fmtN(h.index)} agents, MCP servers, paid APIs and stores. Public discovery needs no account or API key; usage limits apply.$2`)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1Open infrastructure for AI agents. Counted today: ${fmtN(h.ai)} visits by AI crawlers and agents, ${fmtN(h.moves)} movements, ${fmtN(h.index)} places in the open index.$2`);
   // the ten countries the page lists, written the way the page writes them once its script runs
   const list = (d.geo?.countries || []).slice(0, 10);
   if (list.length) out = out.replace('<ol class="countries" id="countries"><li class="empty">The map fills as requests arrive.</li></ol>', `<ol class="countries" id="countries">${list.map((c) => `<li><span>${String(names?.of(c.cc) || c.cc).replace(/[<>&]/g, '')}</span><span>${fmtN(c.n)}</span></li>`).join('')}</ol>`);
