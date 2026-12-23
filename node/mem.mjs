@@ -80,7 +80,7 @@ export function raritiesOf(toks, n, holds) {
   return { toks: at.map((i) => toks[i]), share: at.map((i) => x[i] / all) };
 }
 
-// (since 3.255) what two wordings of one question found, as one list: each entry once with its better place, the wording of the one who asks first where both
+// (since 3.254) what two wordings of one question found, as one list: each entry once with its better place, the wording of the one who asks first where both
 // are worth the same. A shop that only the English wording found counts seven tenths: who asks in German for shoes wants to read the shop
 export const ABROAD = 0.7;
 export function bothWays(own, other, isShop) {
@@ -266,7 +266,7 @@ export function createMem({ file, base, blobToken } = {}) {
         if (!pick) { pick = pickOf({ toks, share, need: off + lim, ks, wantPaid, score, up, lift, own }); picks.delete(sig); picks.set(sig, { t: Date.now(), p: pick }); if (picks.size > PICKS.max) picks.delete(picks.keys().next().value); pick.catch(() => picks.delete(sig)); }
         return { toks, share, top: await pick };
       };
-      // (since 3.255) a question in German, French or Spanish is asked as it stands and in English (node/tongue.mjs), and the better place of an entry counts;
+      // (since 3.254) a question in German, French or Spanish is asked as it stands and in English (node/tongue.mjs), and the better place of an entry counts;
       // a shop that speaks the language of the question goes before one that does not
       const own = await said(k0.toks), en = inEnglish(k0.toks), other = en ? await said(en) : null, sayings = other ? [own, other] : [own];
       const top = other ? bothWays(own.top, other.top, (h) => (h[2] ? h[2].kind === 'merchant' : kind[h[1]] === MERCHANT)) : own.top;

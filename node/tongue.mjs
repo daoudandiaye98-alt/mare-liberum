@@ -1,4 +1,4 @@
-// Mare Liberum · a question in German, French or Spanish finds what describes itself in English (since 3.255). A leaf: it imports nothing.
+// Mare Liberum · a question in German, French or Spanish finds what describes itself in English (since 3.254). A leaf: it imports nothing.
 // Nearly every tool describes itself in English. On 23 December 2026 sixteen needs were put to the search in German and in English: "Rechnung als PDF
 // erstellen" found nothing that "create invoice pdf" found, and none of the first five was the same for fifteen of them. A model that translates costs a
 // graphics card or a stranger's service for every question; here stands a table of what people ask tools for, a few microseconds a question.

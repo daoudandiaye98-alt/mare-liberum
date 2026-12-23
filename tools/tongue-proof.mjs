@@ -1,4 +1,4 @@
-// Mare Liberum · proof of a question in German, French or Spanish (node/tongue.mjs), since 3.255
+// Mare Liberum · proof of a question in German, French or Spanish (node/tongue.mjs), since 3.254
 //   words    a word is found as it stands, without its ending, as a German compound, and as two words that mean one thing
 //   silent   an English question stays as it is: no sentence of the open lists but a handful is taken for another language
 //   both     the index is asked in both wordings and the better place of an entry counts; a shop in the asker's language goes before a foreign one
