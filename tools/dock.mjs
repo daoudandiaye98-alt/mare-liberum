@@ -38,6 +38,8 @@ export async function api(b) {
   const r = await patient(() => { const at = String(Math.floor(Date.now() / 1000)); return fetch(`${SEA}${DOCK.api}`, { method: 'POST', headers: { ...UA, 'content-type': 'application/json', 'x-mare-dock-at': at, 'x-mare-dock-key': pub, 'x-mare-dock-sig': sign(null, Buffer.from(apiMessage(body, at)), priv).toString('base64') }, body, signal: AbortSignal.timeout(60_000) }); });
   if (r.error) stop(`${r.status} ${r.error.message}`, 1); return r;
 }
+// (since 3.255) the commit whose results stand at a change, or null: a row that carries results over asks before it starts, not after two hours
+export const standing = async (n) => (await get(`${DOCK.path}/changes/${Number(n)}.json`))?.proofs?.commit || null;
 // a bundle of what the server lacks, with one ref; null when it has everything already
 function bundle(ref, commit, known) {
   const dir = mkdtempSync(join(tmpdir(), 'mare-dock-')), file = join(dir, 'sea.bundle'), not = [...new Set(known)].filter((c) => c && c !== NONE && has(c));
