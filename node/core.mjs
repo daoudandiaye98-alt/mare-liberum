@@ -45,6 +45,7 @@ import { wordsForOpenApi, wordsForTools } from './firstwords.mjs';
 import { adapterDoc, rightCall } from './firsttry.mjs';
 import { WITHS, withAnswer } from './withs.mjs';
 import { UPTIME, uptimeOf, uptimePage } from './uptime.mjs';
+import { SERVICES, servicesFrom } from './doers.mjs';
 import { ELSEWHERE, elsewhereFor, elsewhereDoc, elsewherePage, isShell } from './elsewhere.mjs';
 import { RESEARCH, asText as researchText, researchHelp, researchPage } from './research.mjs';
 import { MODES as READ_MODES, readMode, modeText, cutTo } from './readmodes.mjs';
@@ -871,6 +872,8 @@ function seaNew(db, cfg, base) {
   // the immune system stands in front of the verbs that write or call out (node/immune.mjs)
   return (immune.shield(createFlow({ kv: cfg.kv || db.kv || memoryKv(), entryOf: (id) => db('mare_get', { id }),
     route: async (text, o = {}) => (await search(db, { query: { text, filter: { kind: o.kind || undefined } }, pageSize: o.limit || 6, federation: 'none' }, base)).results,
+    // (since 3.254) the services of the index whose own words fit a task, for the brain's answer (node/doers.mjs)
+    services: async (q) => servicesFrom((await search(db, { query: { text: q, filter: { kind: [...SERVICES.kinds] } }, pageSize: SERVICES.ask, federation: 'none', [FIT_ASKED]: true }, base)).results),
     log: (tag, ev) => console.log(tag, JSON.stringify(ev)), seed: cfg.seed || db.seed, harbourBars: () => immune.harbours, classify,
     profile: cfg.profile || `${base}/ucp/agent.json`, shop: (endpoint, query) => shopStore(endpoint, query, cfg.profile || `${base}/ucp/agent.json`),
     shopAll: (query, o) => shopGlobal(query, o, cfg.profile || `${base}/ucp/agent.json`), marketFetch: cfg.marketFetch,
@@ -914,6 +917,8 @@ export const houseCheckOf = (db, base) => async (job) => {
   if (score < OPPORTUNITY.weakScore) return { ok: false, why: `the best answer for "${c.q}" scores ${score}, below ${OPPORTUNITY.weakScore}` };
   return j.ok ? { ok: true, why: `the search for "${c.q}" now finds ${String(top.displayName || top.identifier).slice(0, 80)} first (${score}), and it names the words` } : { ok: false, why: j.why };
 };
+// (since 3.254) asked for by the sea itself, never by a caller: a symbol does not come in with a body
+const FIT_ASKED = Symbol('fit');
 // (since 3.227) byDomain: a question that is a whole domain gets the entries of that domain first (node/finddomain.mjs). Only the
 // open doors ask for it; the app door and the searches the sea makes for itself read the words as before.
 export async function search(db, body, base, { byDomain = false } = {}) {
@@ -925,7 +930,7 @@ export async function search(db, body, base, { byDomain = false } = {}) {
   const kinds = arr(f.kind ?? f['metadata.kind']), types = arr(f.type), fed = body?.federation === 'auto' && offset === 0 && !kinds.length && f.paid == null;
   const lift = db.flow ? await db.flow.lifts().catch(() => null) : null;
   const paid = f.paid === true || f.paid === 'true' ? true : f.paid === false || f.paid === 'false' ? false : null, domain = byDomain ? askedDomain(text) : null;
-  const byWords = (limit, offset) => db('mare_search', { tsq: toTsq(byDomain ? wordsFor(text) : text), limit, offset, types, kinds, lift, paid });
+  const byWords = (limit, offset) => db('mare_search', { tsq: toTsq(byDomain ? wordsFor(text) : text), limit, offset, types, kinds, lift, paid, ...(body?.[FIT_ASKED] ? { fit: true } : {}) });
   const wanted = new Set([...kinds, ...types.map(kindOf)]), keep = (e) => (!wanted.size || wanted.has(e.metadata?.kind)) && (paid == null || !!e.metadata?.pay === paid);
   const [out, ...others] = await Promise.all([
     domain ? searchDomain({ domain, pageSize, offset, keep, words: async (...a) => (await byWords(...a))?.results || [], list: async (after, limit) => (await db('mare_list', { after, limit }))?.entries || [] }) : byWords(pageSize, offset),

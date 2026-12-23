@@ -248,7 +248,10 @@ export function createMem({ file, base, blobToken } = {}) {
       let pick = was && Date.now() - was.t < PICKS.ms ? was.p : null;
       if (!pick) { pick = pickOf({ toks, share, need: off + lim, ks, wantPaid, score, up, lift }); picks.delete(sig); picks.set(sig, { t: Date.now(), p: pick }); if (picks.size > PICKS.max) picks.delete(picks.keys().next().value); pick.catch(() => picks.delete(sig)); }
       const top = await pick;
-      return { results: top.slice(off, off + lim).map((h) => ({ ...pub(h[2] || row(h[1]), false), score: Math.max(1, Math.round(h[0] * 100 / FINE)) })) };
+      // (since 3.254) fit: how much of what the question says an entry holds in its own words (cover, 0 to 1), and with how many of them; a word that
+      // only begins like one of the question is none (node/doers.mjs)
+      const fitOf = (h) => { if (!p.fit) return {}; const hay = h[2] ? hayOf(h[2]) : hayAt(h[1]); let cover = 0, held = 0; toks.forEach((t, j) => { if (fitIn(hay, t) >= FIT.ending) { cover += share[j]; held++; } }); return { fit: { cover: Math.round(cover * 1000) / 1000, words: held } }; };
+      return { results: top.slice(off, off + lim).map((h) => ({ ...pub(h[2] || row(h[1]), false), score: Math.max(1, Math.round(h[0] * 100 / FINE)), ...fitOf(h) })) };
     },
     // identifiers that carry a description and an endpoint: they get a page of their own in the agent-readable web (the
     // thin registrations of THIN_LAKES keep their page, but not a place in the sitemaps)

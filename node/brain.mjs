@@ -17,6 +17,7 @@ import { noteAlarm } from './selfquarantine.mjs';
 import { seaPathId } from './seapath.mjs';
 import { createImplied } from './implied.mjs';
 import { HOSTED_NETS } from './hosted.mjs';
+import { HANDS_ON } from './doers.mjs';
 import { notesOf, recordOf } from './mindseal.mjs';
 import { rank, siblings } from './sense.mjs';
 import { recall } from './recall.mjs';
@@ -193,8 +194,11 @@ export function createBrain(h) {
       // (node/repos.mjs): what it does, the line that installs it, its licence, and what came out when the sea ran it
       const kit = h.tools?.(q) || null, tools = kit?.length ? kit.map((t) => ({ ...t, go: `${base()}/go?${new URLSearchParams({ q, to: t.url, ...(tag ? { tag } : {}) })}`, worked_it: `${t.card.replace(/\.json$/, '')}/worked`, failed_it: `${t.card.replace(/\.json$/, '')}/failed` })) : undefined;
       if (tools && !ctx?.readOnly) await offerFor(q, tools.map((t) => ({ to: t.url, title: `${t.name}: ${String(t.does || '').slice(0, 90)}`, kind: 'repo' }))).catch(() => 0);
+      // (since 3.254) which service of the index does this, in its own words: only where no agent confirmed a way and no door of the sea holds the very thing
+      const lead0 = String(doors?.[0]?.id || ''), holds = /^(?:exact|sea)-/.test(lead0) && !HANDS_ON.includes(lead0), sureWay = paths.some((p) => (p.worked || 0) >= 1 && (p.worked || 0) > (p.failed || 0));
+      const services = ctx?.app || ctx?.readOnly || holds || sureWay || !h.services ? null : await inTime(Promise.resolve(h.services(q)).catch(() => null), quick ? BRAIN.quickMs : 1500, null);
       { const lead = doors?.[0], own = /^(?:exact|sea)-/.test(String(lead?.id || '')), ids = [...paths.map((p) => p.id), ...(doors || []).map((d) => `d:${d.id}`)]; hush.asked(ctx, q, own ? [`d:${lead.id}`, ...ids.filter((x) => x !== `d:${lead.id}`)] : ids, own ? lead.to : null); }
-      return strip({ course, late: quick?.late || undefined, task: q, tag: tag || undefined, brief: misread ? undefined : brief, area, shown: shown?.length ? shown : undefined, tools, paths: paths.map((p) => view(p, q, tag)),
+      return strip({ course, late: quick?.late || undefined, task: q, tag: tag || undefined, brief: misread ? undefined : brief, area, shown: shown?.length ? shown : undefined, tools, services: services?.length ? services : undefined, paths: paths.map((p) => view(p, q, tag)),
         topics: routed?.topics?.length ? routed.topics : undefined, terms: doors ? routed.terms : undefined, doors: doors || undefined, web: routed?.general?.length ? routed.general : undefined, note: routed?.note,
         places: cand.length ? cand : undefined,
         how: paths.length ? 'Follow a path with its go link: the walk strengthens it. After you used the place, open worked_it or failed_it — that is how the brain learns. Lay a new path for a place that helped you: /lay?q=<task>&to=<https address>&note=<what helped>.'

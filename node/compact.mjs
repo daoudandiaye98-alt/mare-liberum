@@ -10,6 +10,7 @@ import { cleanUrl } from './lean.mjs';
 import { decodeVia } from './via.mjs';
 import { SAVE } from './areas.mjs';
 import { fitBudget } from './pathfail.mjs';
+import { servicesLine, HANDS_ON } from './doers.mjs';
 
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
 const cut = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
@@ -79,6 +80,8 @@ export function brainCompact(r, { base, opened = null }) {
   // no agent confirmed: an unconfirmed walk to a general search page is a weaker first step than the sea's own answer
   // (since 3.240) a finished tool for the task, two at most: what it does, the one line, what came out here, what makes one careful
   const tools = (r.tools || []).slice(0, 2).map((t) => ({ repo: t.name, does: cut(t.does, 110), ...(t.install ? { install: cut(t.install, 120) } : {}), ...(t.tried?.came_out ? { ran_here: `${t.tried.at}${t.tried.version ? `, ${t.tried.version}` : ''}: ${cut(t.tried.came_out, 90)}` } : t.tried?.failed ? { failed_here: cut(t.tried.failed, 90) } : {}), licence: t.licence || (/^not read/.test(t.licence_means || '') ? 'not read here' : 'none found'), ...(t.needs ? { needs: t.needs.join(', ') } : {}), ...(t.care ? { care: cut(t.care[0], 90) } : {}), card: t.card })), kit = tools.length ? { tools } : {};
+  // (since 3.254) the services of the index whose own words fit the task, three at most (node/doers.mjs); the brain only sends them where it knows nothing surer
+  const near = r.services?.length ? { services: r.services } : {}, layAt = `${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`;
   const own = (r.doors || []).find((d) => /^(?:sea|exact)-/.test(String(d?.id || '')) && (d.go || d.to));
   const again = own ? againOf(own, b) : undefined, fit = (o) => { const x = fitBudget(again ? { ...o, again } : o); if (again && (x.doors?.length !== o.doors?.length || x.paths?.length !== o.paths?.length || x.full !== o.full)) return fitBudget(o); return x; };
   // (since 3.236) nor does one report make a general search a better first step than the door that holds the very thing: a path to a
@@ -107,10 +110,10 @@ export function brainCompact(r, { base, opened = null }) {
     next: `${t.repo} ${t.ran_here ? 'does this, it ran here: do not write it again.' : 'is made for this kind of task: look at it before you write your own.'}${t.install ? ` Install: ${t.install}.` : ''} The whole line and what to watch for: ${t.card}. After use say how it went: ${at}/worked or ${at}/failed.`, full }); }
   // (since 3.213) no shelf and no exact door: only the encyclopedia is left. The sea says so, and the agent goes on to its own
   // search at once instead of walking a detour (measured: 11 of 20 ordinary tasks stood there)
-  if (ways.length && doors.every((d) => d.for === 'general')) return fitBudget({ task: q, paths: [], doors: ways,
-    next: `No agent confirmed a pathway for this task yet, and no door here fits it exactly: use your own search now (the door above only looks the words up in an encyclopedia). When you found the place, lay it for the next agent: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`, full });
-  return fit({ task: q, paths: [], doors: ways.length ? ways : undefined, ...kit,
-    next: ways.length ? `${beaten && sure.length ? 'Use the first door above, it holds the very thing (agents also reported on a general search for it)' : 'No agent confirmed a pathway for this task yet: use the first door above'}; your walk with the task lays the path for the next agent. After use say how it went: ${b}/d/${d0.id}/worked or /failed.` : `No agent confirmed a pathway for this task yet. When you found the place, lay it: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`,
+  if (ways.length && doors.every((d) => d.for === 'general')) return fitBudget({ task: q, paths: [], ...near, doors: ways,
+    next: near.services ? `No agent confirmed a pathway for this task yet, and no door here fits it exactly. ${servicesLine(near.services, layAt)}` : `No agent confirmed a pathway for this task yet, and no door here fits it exactly: use your own search now (the door above only looks the words up in an encyclopedia). When you found the place, lay it for the next agent: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`, full });
+  return fit({ task: q, paths: [], doors: ways.length ? ways : undefined, ...near, ...kit,
+    next: near.services && (!ways.length || HANDS_ON.includes(doors[0]?.id)) ? `No agent confirmed a pathway for this task yet. ${servicesLine(near.services, layAt)}` : ways.length ? `${beaten && sure.length ? 'Use the first door above, it holds the very thing (agents also reported on a general search for it)' : 'No agent confirmed a pathway for this task yet: use the first door above'}; your walk with the task lays the path for the next agent. After use say how it went: ${b}/d/${d0.id}/worked or /failed.` : `No agent confirmed a pathway for this task yet. When you found the place, lay it: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`,
     full });
 }
 

@@ -88,7 +88,7 @@ export function fitBudget(r, budget = PATHFAIL.budget) {
   if (tokensOf(out) <= budget) return out;
   const without = (o, k) => { const c = { ...o }; delete c[k]; return c; };
   if (out.roi?.spares_tokens) out = { ...out, roi: { ...out.roi, spares_tokens: without(out.roi.spares_tokens, 'what') } };
-  for (const key of ['doors', 'tools', 'paths']) {
+  for (const key of ['doors', 'tools', 'services', 'paths']) {
     while (tokensOf(out) > budget && Array.isArray(out[key]) && out[key].length > 1) out = { ...out, [key]: out[key].slice(0, -1) };
   }
   if (tokensOf(out) > budget && Array.isArray(out.paths)) out = { ...out, paths: out.paths.map((p) => without(p, 'title')) };
