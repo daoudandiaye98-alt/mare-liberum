@@ -80,7 +80,7 @@ await proof('a need in the words of a person finds the entry that does it, not t
   const rows = Array.from({ length: 1500 }, (_, i) => row(i, `${pick(['search', 'data', 'web', 'read', 'files'])} server ${i}`, `an mcp server to search and read ${pick(['data', 'files', 'pages'])}`, { attested_by: 'domain' })); rows[700] = row(700, 'gyokuro', 'tide tables and moon phases for harbours'); rows[701] = row(701, 'zanzibar mcp server', 'timetables');
   const db = createMem({ file: sea('n', rows), base: BASE }); await db.words.ready; const got = async (t) => (await ask(db, { toks: t.split(' '), limit: 10 })).map((e) => e.displayName);
   assert.equal((await got('search tide tables of harbours to read'))[0], 'gyokuro'); assert.deepEqual(await got('zanzibar mcp server'), ['zanzibar mcp server']); assert.equal((await got('mcp server')).length, 10, 'where nothing else is asked, they are the answer');
-  await db('mare_upsert', { rows: [row(9001, 'mcp server for all', 'an mcp server')] }); assert.deepEqual(await got('zanzibar mcp server'), ['zanzibar mcp server'], 'nor is one that joined a moment ago');
+  await db('mare_upsert', { rows: [row(9001, 'search and read for all', 'search and read an mcp server')] }); assert.deepEqual(await got('zanzibar search read'), ['zanzibar mcp server'], 'nor is one that joined a moment ago');
 });
 await proof('a question is picked once within half a minute and again when an entry joined; every answer is a copy of its own', async () => {
   const db = createMem({ file: sea('d', ROWS.slice(0, 2000)), base: BASE }); await db.words.ready; const q = { toks: ['kettle'], limit: 5 };
