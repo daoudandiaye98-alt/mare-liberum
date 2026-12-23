@@ -24,6 +24,7 @@ import { LINE, createLines, hostBehind, lineHost, markPaid, paidBy, payHeader, c
 import { lineAnswer } from './freelinedoor.mjs';
 import { createCerts, certUrl } from './zeugnis.mjs';
 import { certAnswer } from './zeugnisdoor.mjs';
+import { createHostProof } from './hostproof.mjs'; // (since 3.256)
 import { createRuns, runsDoc } from './runs.mjs'; // (since 3.256)
 import { priceVersion } from './pricever.mjs'; // (since 3.256) one version for all prices
 import { withMandates, createOnceBook, mandateRefusal, DOOR_MICRO, usd as usdOfMicro } from './kontor.mjs'; // (since 3.250) keys with a limit, one-time marks, quotes and the account
@@ -825,14 +826,16 @@ const slipBooks = (db, cfg, base, sea, ctx, net, book) => {
 };
 // (since 3.248) what a provider pays for, once per store: the 0800 lines (node/freeline.mjs) and the addresses measured every hour (node/zeugnis.mjs).
 // A sale of either whose payment does not arrive takes its days back, whoever hears of it (as plansOf for the pull contract)
+// (since 3.256) that a host is theirs, shown by its owner (node/hostproof.mjs): the file or the DNS record is looked at when somebody asks, never before
+const hostProofOf = (db, cfg) => (db.hostProof ||= createHostProof({ kv: kvIn(db, cfg), secret: viaKey(), ...(cfg.hostProof || { read: async (u) => { const h = safeHost(u); if (!h || !(await publicDns(h))) return ''; const r = await grab(u, { max: 4096, ms: 5000 }); return r.status === 200 ? String(r.body || '') : ''; }, txt: async (h) => { const { resolveTxt } = await import('node:dns/promises'); return resolveTxt(h); } }) }));
 const LINES = new WeakMap(), CERTS = new WeakMap(), kvIn = (db, cfg) => cfg.kv || db.kv || (db.gwKv ||= memoryKv());
 function linesOf(db, cfg, base) {
-  const kv = kvIn(db, cfg); let L = LINES.get(kv); if (L) return L; L = createLines({ kv, own: new URL(base || 'https://mareliberum.dev').hostname, log: (tag, m) => console.error(tag, m) }); LINES.set(kv, L);
+  const kv = kvIn(db, cfg); let L = LINES.get(kv); if (L) return L; L = createLines({ kv, proof: hostProofOf(db, cfg), own: new URL(base || 'https://mareliberum.dev').hostname, log: (tag, m) => console.error(tag, m) }); LINES.set(kv, L);
   ledgerOf(cfg)?.listen?.((what, row) => { if (what === 'set' && row?.id && ['unsettled', 'unverified'].includes(row.status)) for (const b of [L, CERTS.get(kv)]) b?.lost(row.id).catch(() => {}); }); return L;
 }
 function certsOf(db, cfg, base) {
   const kv = kvIn(db, cfg), s = CERTS.get(kv); if (s) { s.cfg = cfg; return s; } const own = new URL(base || 'https://mareliberum.dev').hostname;
-  const c = createCerts({ kv, own, ...(cfg.zeugnis || {}), log: (tag, m) => console.error(tag, m), rest: () => immune.atRest('zeugnis'), tally: (take) => sonarOf(db, c.cfg, base).sonar.tally(take),
+  const c = createCerts({ kv, own, proof: hostProofOf(db, cfg), ...(cfg.zeugnis || {}), log: (tag, m) => console.error(tag, m), rest: () => immune.atRest('zeugnis'), tally: (take) => sonarOf(db, c.cfg, base).sonar.tally(take),
     // the last door the sea opened there by itself: the round of receipts, or the round of the doors
     last: async (host) => { const live = (await kv.get('door:live')) || {}, seen = []; for (const r of c.cfg.receipts?.data?.().rows || []) if (covers(host, r.site)) seen.push({ at: r.opened, held: r.held, ...(r.why ? { why: r.why } : {}), ms: r.median_ms, round: 'receipts' }); for (const [id, x] of Object.entries(live)) if (x?.at && covers(host, doorHost(id))) seen.push({ at: x.at, held: !!x.ok, ...(x.ok ? {} : { why: typeof x.s === 'number' && x.s ? `status ${x.s}` : 'it did not answer' }), ...(x.ms?.length ? { ms: x.ms.at(-1) } : {}), round: 'doors' }); return seen.sort((a, b) => (a.at < b.at ? 1 : -1))[0] || null; } });
   c.cfg = cfg; CERTS.set(kv, c); if (process.env.MARE_STATE && process.env.MARE_ZEUGNIS !== 'off') c.start(); return c;
@@ -2959,7 +2962,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
     } else if (s.kind === 'provider') {
       // (since 3.248) the line of a host (node/freeline.mjs) or the address opened every hour (node/zeugnis.mjs): from now on
       const x = await providerStart(db, cfg, base, s, target, { order: o.id, ...(sale ? { sale: sale.id } : {}), ...(due ? { due } : {}) });
-      credited = { ...(x.host ? { host: x.host, covers: x.covers, calls: x.calls_of } : { address: x.address, every: 'hour' }), valid_until: x.until, page: x.page, ...(due ? { pauses_if_unpaid_after: due } : {}) };
+      credited = { ...(x.host ? { host: x.host, covers: x.covers, calls: x.calls_of } : { address: x.address, every: 'hour' }), valid_until: x.until, page: x.page, ...(x.to_be_named_as_the_payer ? { to_be_named_as_the_payer: x.to_be_named_as_the_payer } : {}), ...(due ? { pauses_if_unpaid_after: due } : {}) };
     } else if (s.kind === 'traffic') {
       // (since 3.125) the proof of a publisher's traffic: a signed address per domain, for the term from the purchase
       const rc = shop.receiptOf(o.id), until = new Date(Date.parse(o.at) + s.validity_days * 86_400_000).toISOString();
