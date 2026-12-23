@@ -4,7 +4,7 @@
 // Line format: id \t kind|paid|domain|quality|lake|hasEndpoint \t haystack \t json-row
 import { readFileSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { kindOf, THIN_LAKES } from './core.mjs';
+import { kindOf, THIN_LAKES, BARRED } from './core.mjs';
 import { createWordIndex, breathe, spent } from './wordix.mjs';
 
 const KINDS = ['mcp', 'a2a', 'x402', 'skill', 'registry', 'catalog', 'api', 'other', 'merchant', 'agent'];
@@ -134,7 +134,7 @@ export function createMem({ file, base, blobToken } = {}) {
     if (BX) return BX;
     const of = new Map(), kinds = new Map();
     for (let i = 0; i < n; i++) {
-      if (!isPage(i)) continue;
+      if (!isPage(i) || BARRED.test(ids[i])) continue;
       const p = ids[i].split(':'), ns = (/\./.test(p[3] || '') ? p[3] : p[4]) || '', h = hayAt(i), say = h.length - h.indexOf('\u0001', h.indexOf('\u0001') + 1), s = Math.min(say, 600) / 150 + dom[i] * 2 + (/^io\.github\./.test(ns) ? 0 : 1) + qual[i] / 2, k = `${p[2]}:${ns}`, o = of.get(k);
       if (!o || s > o.s) of.set(k, { i, s });
     }

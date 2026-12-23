@@ -1798,6 +1798,8 @@ function entryLinks(e) {
 // agent registrations): a page for agents, not for a search engine, unless a price or the entry's own domain vouches for it.
 // The same rule keeps them out of the sitemaps (node/mem.mjs)
 export const THIN_LAKES = new Set(['erc8004', 'open-lists']);   // (since 3.253) one sentence out of a list is no page for a search engine
+// (since 3.253) what the search engines' group of robots.txt keeps out of their queue is not offered to them in a map either
+export const BARRED = /^urn:air:(?:8004scan\.io|github\.com):/;
 export const thinEntry = (m) => THIN_LAKES.has(m?.lake) && !m?.pay && m?.attestedBy !== 'domain';
 export function entryPage(e, base, standing, mapped, card, extra = '', person = null) {
   const m = e.metadata || {}, kind = m.kind || 'other', ep = (m.endpoints || [])[0], pay = m.pay || {}, url = `${base}${pathOf(e.identifier)}`;
