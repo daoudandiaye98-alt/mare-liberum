@@ -13,6 +13,7 @@
 import { withStop, orStop, stopped } from './stopping.mjs';
 import { createHash } from 'node:crypto';
 import { cleanGoal } from './sonar.mjs';
+import { classOf } from './sonarjudge.mjs';
 import { createDaybook } from './daybook.mjs';
 import { familiesOf } from './family.mjs';
 import { SEFILTER, answerOf, askForum, troubled } from './remedy.mjs';
@@ -120,7 +121,7 @@ export function createWebSearch(h = {}) {
       let c = kept.get(key); const hit = c && t0 - c.t < (c.news ? WEB.newsMs : WEB.cacheMs);
       if (!hit) {
         const plan = (await Promise.resolve(h.route?.(goal)).catch(() => null)) || {}, topics = arr(plan.topics).map((x) => x.id || x), words = wordsOf(goal), lang = lang0 || (WIKIS.has(plan.language) ? plan.language : 'en'), news = topics.includes('news') || cats.includes('news') || range === 'day';
-        const q = { q: goal, words: words.slice(0, 8).join(' '), lang, topics, cats, engines, range, since: range ? t0 - BACK[range] * 86_400e3 : 0, fresh: news || !!range, howto: /^(?:how\s+(?:to|do|can)|why|wie\s+(?:kann|geht|mach)|warum)\b|\b(?:error|exception|fehler)\b/i.test(goal) || troubled(goal) }, ask1 = pick(q);
+        const q = { q: goal, words: words.slice(0, 8).join(' '), lang, topics, cats, engines, range, since: range ? t0 - BACK[range] * 86_400e3 : 0, fresh: news || !!range, howto: /^(?:how\s+(?:to|do|can)|why|wie\s+(?:kann|geht|mach)|warum)\b|\b(?:error|exception|fehler)\b/i.test(goal) || troubled(goal) || classOf(goal) === 'docs.term' }, ask1 = pick(q);
         c = { t: t0, news, words, lists: [], bad: [], topics, lang, asked: ask1.map((e) => e.id) }; const entry = c, calls = ask1.flatMap((e) => (e.twice && words.length > 1 && q.words !== goal.toLowerCase() ? [[e, q], [e, { ...q, q: q.words }]] : [[e, q]])), jobs = calls.map(([e, q]) => ask(e, q).then((r) => { if (r.rows) entry.lists.push({ ...r, weight: r.weight * (e.topics && topics.length && !e.topics.some((x) => topics.includes(x)) ? 0.7 : e.id === 'hackernews' && !topics.length && !q.howto ? 0.75 : 1) }); else entry.bad.push([r.engine, r.why]); entry.done = (entry.done || 0) + 1; entry.merged = null; }));
         jobs.push(Promise.resolve(h.own?.(goal, words, topics, q)).then((l) => { for (const x of arr(l)) if (x?.rows?.length) { entry.lists.push(x); entry.merged = null; } }).catch(() => {}));
         // after a second it is enough when two engines gave something good; otherwise the others get as long again

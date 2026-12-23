@@ -412,6 +412,8 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   // an address in the task is a question about that site unless the words say otherwise
   if (!tops.length && (t.domains.length || t.urls.length)) tops = [{ id: 'web', title: T.topics.get('web').title, score: 1, got: [] }];
   const spot = placeOf(t);
+  // (since 3.257) the address of a machine is no place: "address already in use :::3000" had been looked up on a map
+  if (tops.some((x) => x.id === 'local' && x.got.every((g) => /^address/.test(g))) && /\b(?:ip(?:v[46])?|mac|e-?mail|memory|bind|wallet|contract|web|url|network|gateway|loopback|virtual|physical) address(?:es)?\b|\baddress (?:already )?in use\b/i.test(t.text)) tops = tops.filter((x) => x.id !== 'local');
   if (spot.whom) tops = tops.filter((x) => x.id !== 'local' || x.got.some((g) => !T.places.has(g)));
   // "best pizza in New York" names no shelf, yet it says a kind of place and a town: that is a question to the map
   if (!tops.length && spot.tag && spot.town && spot.sure) tops = [{ id: 'local', title: T.topics.get('local').title, score: 1, got: [] }];

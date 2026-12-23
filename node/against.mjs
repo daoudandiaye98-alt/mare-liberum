@@ -29,7 +29,10 @@ export function speaksAgainst(goal, sentence, value, { words = [], lands = () =>
   // an odd word in another clause speaks against the value too, unless the clause of the value says that it is the full one: "The standard VAT rate is
   // 20%, and reduced rates apply to food" answers the question, "6% VAT on food and basics as a reduced rate" does not
   for (const [asked, odd, why] of KIND) if (asked.test(g) && odd.test(s) && !odd.test(g)) { const m = odd.exec(mine) || (FULL.test(mine) ? null : odd.exec(s)); if (m && !g.includes(m[0].trim())) return `kind: ${why}`; }
-  { const d = /^(?:who|wer) /.test(g) && DEED.find(([q]) => q.test(g)); if (d) { const m = d[1].exec(mine); if (m && !words.some((w) => w.rx?.test(mine)) && !ITSELF.test(mine)) return 'deed: it is said of another thing'; } }
+  { const d = /^(?:who|wer) /.test(g) && DEED.find(([q]) => q.test(g)); if (d) { const m = d[1].exec(mine); if (m) {
+    // what was invented stands right behind the verb, or before it where the sentence is turned round (was invented by): a word of the goal in a clause further on is not it
+    const back = /(?:was|were|been|is|are|wurden?|ist|sind)(?: \p{L}+){0,2} $/u.test(mine.slice(0, m.index)) || /^\p{L}*(?:erfunden|geschrieben|gemalt|gebaut|erbaut|gegrundet)$/u.test(m[0]), thing = back ? mine : mine.slice(m.index + m[0].length).replace(/^ (?:of|der|des|von) /, ' ').split(/(?<![\p{L}])(?:which|that|who|whose|where|when|with|for|by|from|to|in|on|at|after|before|and|der|die|das|mit|fur|und)(?![\p{L}])|[,;:.]/u).find((x) => /\p{L}{3}/u.test(x)) || '';
+    if (!words.some((w) => w.rx?.test(thing)) && !ITSELF.test(thing) && !(back && ITSELF.test(mine))) return 'deed: it is said of another thing'; } } }
   const years = (x) => new Set(x.match(/(?<![\d.,])(?:19|20)\d\d(?![\d.,]\d|\d)/g) || []), gy = years(g), sy = years(s); if (gy.size && sy.size && /\d/.test(v) && ![...gy].some((y) => sy.has(y))) return `year: it is of ${[...sy][0]}`;
   if (/\d/.test(v)) {
     const asked = new Set(lands(g).map((c) => c.cc)); if (asked.size === 1) { const here = lands(mine).map((c) => c.cc); if (here.length && !here.some((c) => asked.has(c))) return 'other: it is of another country'; }

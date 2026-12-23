@@ -21,7 +21,8 @@ export const remedies = (text) => REMEDY.test(fold(text)), laments = (text) => L
 
 // the words of the goal that must stand somewhere: beginnings of words, small and general ones left out, and its numbers
 const GENERAL = /^(?:error|errors|erro|err|fix|fixe|solv|code|how|help|issue|problem|fata|exceptio|fehle|behebe|when|mean|way|get)$/;
-function fits(title, all, { words, figures }) { const w = words.filter((x) => !GENERAL.test(x)), t = fold(title), a = fold(all), n = w.length || 1; if (figures.some((f) => !new RegExp(`(?<![\\d.])${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(a))) return 0; const inT = w.filter((x) => t.includes(x)).length / n, inA = w.filter((x) => a.includes(x)).length / n; return inT >= 0.5 && inA >= 0.75 ? inT + inA / 2 : 0; }
+// strict: a question that reports no trouble has to stand in the title almost whole: "sqlite maximum database size" is not "maximum number of rows in sqlite"
+function fits(title, all, { words, figures }, strict = false) { const w = words.filter((x) => !GENERAL.test(x)), t = fold(title), a = fold(all), n = w.length || 1; if (figures.some((f) => !new RegExp(`(?<![\\d.])${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(a))) return 0; const inT = w.filter((x) => t.includes(x)).length / n, inA = w.filter((x) => a.includes(x)).length / n; return inT >= (strict ? 0.75 : 0.5) && inA >= 0.75 ? inT + inA / 2 : 0; }
 // the sentence that says what to do: from the first one that holds a remedy, code included
 function lineOf(text, max = 300) { const flat = text.replace(/```\n?/g, ' ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(), cuts = flat.split(/(?<=[.!?:])\s+(?=[\p{Lu}`$-])/u); let i = cuts.findIndex((s) => remedies(s) && !laments(s)); if (i < 0) i = 0; const s = cuts.slice(i).join(' '); return s.length > max ? `${s.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : s; }
 // the best answer of one question: { id, score, accepted, text, line }, or null where none was voted for or accepted
@@ -30,8 +31,8 @@ export function answerOf(q) { const a = (q?.answers || []).filter((x) => x?.body
 export const askForum = (words) => { const l = String(words || '').split(/\s+/).filter((w) => !/^(?:fix|fixe[sd]?|fixing|solve[ds]?|solution|issue|problem|help|how|to|fehler|beheben|lösen|lösung|please)$/i.test(w)); return l.length > 1 ? l.join(' ') : String(words || ''); };
 // rows of the search that carry such an answer ("Answer (439 votes, accepted): …"): the one that fits the goal best, or null. rows: [{ title, url, body }]
 const VOTED = /^Answer \((\d+) votes(, accepted)?\): /;
-export function votedOf(rows, marks) {
-  let best = null; for (const r of rows || []) { const m = VOTED.exec(r.body || ''); if (!m) continue; const fit = fits(r.title, `${r.title} ${r.body}`, marks); if (!fit) continue; const rank = fit * 4 + Math.log10(1 + Number(m[1])) + (/`/.test(r.body) ? 0.4 : 0) + (m[2] ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, row: r, votes: Number(m[1]), accepted: !!m[2], line: r.body.slice(m[0].length) }; }
+export function votedOf(rows, marks, strict = false) {
+  let best = null; for (const r of rows || []) { const m = VOTED.exec(r.body || ''); if (!m) continue; const fit = fits(r.title, `${r.title} ${r.body}`, marks, strict); if (!fit) continue; const rank = fit * 4 + Math.log10(1 + Number(m[1])) + (/`/.test(r.body) ? 0.4 : 0) + (m[2] ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, row: r, votes: Number(m[1]), accepted: !!m[2], line: r.body.slice(m[0].length) }; }
   return best;
 }
 // marks: { words, figures } of the goal, as marksOf of node/sonarjudge.mjs reads them
