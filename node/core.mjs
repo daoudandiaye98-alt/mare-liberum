@@ -24,6 +24,7 @@ import { LINE, createLines, hostBehind, lineHost, markPaid, paidBy, payHeader, c
 import { lineAnswer } from './freelinedoor.mjs';
 import { createCerts, certUrl } from './zeugnis.mjs';
 import { certAnswer } from './zeugnisdoor.mjs';
+import { createRuns, runsDoc } from './runs.mjs'; // (since 3.256)
 import { priceVersion } from './pricever.mjs'; // (since 3.256) one version for all prices
 import { withMandates, createOnceBook, mandateRefusal, DOOR_MICRO, usd as usdOfMicro } from './kontor.mjs'; // (since 3.250) keys with a limit, one-time marks, quotes and the account
 import { kontorAnswer, isKontor } from './kontordoor.mjs';
@@ -179,7 +180,7 @@ import { createSessions, sessionOf, sessionRefusal, sessionHash, seatStateOf, ra
 import { createContacts, doorOf, prefixOf } from './contacts.mjs';
 import { compressDoor, pressRead, readerParams, createVersions, counter, useCors } from './press.mjs';
 import { savingOf } from './engine.mjs';
-import { createTaskbook, taskFront } from './taskbook.mjs';
+import { createTaskbook, taskFront, taskNow } from './taskbook.mjs';
 import { onceFront } from './onlyonce.mjs';
 import { createCapsuleWork, workPath, workAnswer, workHow } from './capsulework.mjs';
 import { toonAsked, jsonRequest, toonAnswer } from './toondoor.mjs';
@@ -3271,6 +3272,7 @@ async function handleMeant(req, db, cfg) {
   if (short) out = short; else { try { out = await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); } }
   if (String(out.headers.get('content-type') || '').startsWith(PLEDGE.type)) { try { out = await pledged(out, pledgeOf(db, cfg, String(cfg.base || url.origin).replace(/\/+$/, ''))); } catch (e) { console.error('mare_pledge', e?.message); } }   // (since 3.250) node/pledge.mjs
   if (inner) return out;
+  if (tk.ok && res.status === 200) behind(cfg, runOf(req, url, db, cfg).catch((e) => console.error('mare_runs', e?.message))); // (since 3.256) node/runs.mjs
   try { const t = await withTakt(out, req, url, db, cfg, tk.ok, tk.named); return short ? asLean(t) : t; } catch (e) { console.error('mare_takt', e?.message); return out; }
 }
 // (since 3.248) the Takte of the day (node/takt.mjs): the active minutes of a key or of an MCP session, counted and shown, never charged here.
@@ -3304,6 +3306,13 @@ const inTime = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), ne
 const taktOf = (db, cfg) => (db.takt ||= createTakt({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.takt ? { mode: cfg.takt } : {}) }));
 // (since 3.250) the lasting account of the minutes, on whoever pays (node/taktbook.mjs): the month, the three states, and who said yes
 const taktBookOf = (db, cfg) => (db.taktBook ||= (() => { const store = sessionsOf(db, cfg); return createTaktBook({ kv: cfg.kv || db.kv || memoryKv(), mode: cfg.taktState || String(process.env.MARE_TAKT || 'canary').trim().toLowerCase(), ...(cfg.taktFrom ? { from: cfg.taktFrom } : {}), ...(cfg.taktNow ? { now: cfg.taktNow } : {}), credit: async (h) => { const d = await store.peek(h).catch(() => null); return !d?.seat || d.mandate || !(d.seat.left > 0) ? false : d.seat.paths >= SESSION.fleetPaths ? 'covered' : true; }, minute: (h, mark) => store.minute(h, mark), marked: (h) => store.marked(h), log: (tag, w) => console.error(tag, w) }); })());
+// (since 3.256, order OMEGA II P0-G) the second way to count who worked: principal, agent and run apart, on credit, with a number, or unknown (node/runs.mjs)
+const runsOf = (db, cfg) => (db.runs ||= createRuns({ kv: cfg.kv || db.kv || memoryKv(), salt: viaKey() }));
+async function runOf(req, url, db, cfg) {
+  const path = url.pathname; if (!isLight(path) || path.startsWith('/mcp/app')) return null; const sv = sessionOf(req.headers), ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), store = sessionsOf(db, cfg); let key = null, payer = null;
+  if (sv && !sv.bad) { const d = await store.peek(sv.h).catch(() => null); if (d) { key = sv.id; const p = await store.payer(sv.h).catch(() => null), own = p ? await store.peek(p.h).catch(() => null) : null; if (p && own?.seat?.paths > 0) payer = p.id; } }
+  const p = url.searchParams, what = p.get('q') || p.get('task') || p.get('goal') || p.get('url') || p.get('need') || (path.startsWith('/r/') ? path + url.search : ''); return runsOf(db, cfg).note({ payer, key, run: taskNow() || (path.startsWith('/mcp') ? sidOf(req.headers) : null), net: workNet(ip), unit: workKey(ip, req.headers), usable: 1, what: what ? `${path}|${what}` : '' });
+}
 // named (since 3.256): the call calls itself the sea's own, a crawler or a checker, and does not come from this machine. In the public count it is left out as ever;
 // in the account of a payer who said yes it counts, or a name in a header would be a way not to pay
 async function withTakt(res, req, url, db, cfg, ok0, named = false) {
@@ -6220,7 +6229,7 @@ async function handleOne(req, db, cfg = {}) {
       if (path === '/live') return new Response(null, { status: 308, headers: { location: `${base}${ADOPTION.path}`, 'cache-control': 'public, max-age=3600', ...CORS } });
       const d = await memoOf(sea, 'adoption', async () => {
         const [v, book, ins, ab, val, cds] = await Promise.all([openOf({ sea, ledger: ledgerOf(cfg), version: VERSION, base, tools: [...TOOL_NAMES] }), adoptionOf(db, cfg).read(), installsOf(db, cfg).report().catch(() => null), aboardOf(db, cfg).stats().catch(() => null), sea.ecoPulse?.().catch(() => null), cardsOf(db, cfg).stats().catch(() => null)]);
-        return { d: adoptionDoc({ cards: cds, base, version: VERSION, at: v.at, book, open: v, installs: ins, aboard: ab, residents: { on_a_schedule_24h: val?.activeResidents24h ?? null } }), saved: v.savings ? { since: v.savings.since, measured: v.savings.all.measured } : null };
+        return { d: { ...adoptionDoc({ cards: cds, base, version: VERSION, at: v.at, book, open: v, installs: ins, aboard: ab, residents: { on_a_schedule_24h: val?.activeResidents24h ?? null } }), runs: runsDoc(await runsOf(db, cfg).read(), v.at) }, saved: v.savings ? { since: v.savings.since, measured: v.savings.all.measured } : null };
       }, cfg.openMemoMs ?? OPEN.memoMs);
       return path === ADOPTION.path && wantsHtml() ? html(activityPage(base, d.d, d.saved), 60) : ajson(d.d, 200, { 'cache-control': 'public, max-age=60, s-maxage=60', vary: 'accept', 'x-robots-tag': 'noindex', ...CORS });
     }
