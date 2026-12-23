@@ -46,6 +46,7 @@ import { adapterDoc, rightCall } from './firsttry.mjs';
 import { WITHS, withAnswer } from './withs.mjs';
 import { UPTIME, uptimeOf, uptimePage } from './uptime.mjs';
 import { SERVICES, servicesFrom } from './doers.mjs';
+import { namedBy } from './makers.mjs';
 import { ELSEWHERE, elsewhereFor, elsewhereDoc, elsewherePage, isShell } from './elsewhere.mjs';
 import { RESEARCH, asText as researchText, researchHelp, researchPage } from './research.mjs';
 import { MODES as READ_MODES, readMode, modeText, cutTo } from './readmodes.mjs';
@@ -326,7 +327,7 @@ export function normMcp(item) {
   return {
     id: `urn:air:registry.modelcontextprotocol.io:${seg(ns)}:${seg(nm)}`,
     publisher: 'registry.modelcontextprotocol.io',
-    display_name: clean(s.title || nm, 120), type: 'application/mcp-server-card+json', kind: 'mcp',
+    display_name: clean(s.title || namedBy(nm, `urn:air:registry.modelcontextprotocol.io:${seg(ns)}:${seg(nm)}`), 120), type: 'application/mcp-server-card+json', kind: 'mcp',
     url: `${LAKES.mcp}/${encodeURIComponent(s.name)}/versions/latest`,
     description: clean(s.description, 600), tags: ['mcp', (s.remotes || []).length ? 'remote' : 'local'],
     capabilities: [], queries: [], version: clean(s.version, 40), endpoints, pay: null,

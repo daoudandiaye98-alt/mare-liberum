@@ -35,12 +35,14 @@ const ROWS = rowsOf(6000, 'p'), JOINED = [...rowsOf(40, 'q'), { ...ROWS[5], desc
 const ENDS = ['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ies', 'ly', 'js', 'ql'], counted = new Map();
 const countOf = (rows, w) => { let m = counted.get(rows); if (!m) { m = new Map(); for (const { r, joined } of rows) if (!joined) for (const v of new Set(hayOf(r).split(/[^a-z0-9\u0080-\uffff]+/))) m.set(v, (m.get(v) || 0) + 1); counted.set(rows, m); } return m.get(w) || 0; };
 function walk(rows, { toks, limit = 10, offset = 0, kinds = [], paid = null, lift = null }, made = true) {
+  // (since 3.254) "mcp" beside other words asks for a kind: it leaves the question, with "server" right behind it, and an MCP entry gets eight points
+  const at = toks.findIndex((t) => t === 'mcp' || t === 'mcps'), rest = at < 0 ? toks : toks.filter((t, k) => k !== at && !(k === at + 1 && /^servers?$/.test(t))), wants = at >= 0 && rest.length > 0; if (wants) toks = rest;
   const max = 5 * toks.length, up = (id) => lift?.[id] || 0, hits = [], N = rows.filter((x) => !x.joined).length;
   const say = toks.map((t) => { if (!made) return 1; const df = Math.min(N, countOf(rows, t) + ENDS.reduce((s, e) => s + countOf(rows, t + e), 0)); return Math.log(1 + (N - df + 0.5) / (df + 0.5)); }), all = say.reduce((s, v) => s + v, 0), share = say.map((v) => v / all);
-  for (const { r, joined } of rows) { if (kinds.length && !kinds.includes(r.kind)) continue; if (paid != null && !!r.pay !== paid) continue; const w = weigh(hayOf(r), toks, r.kind === 'merchant', share); if (w) hits.push([Math.max(1, Math.min(1000, Math.round((w / max) * (82 + (joined ? Number(r.quality || 0) : Math.fround(Number(Number(r.quality || 0).toFixed(1)))) + (r.attested_by === 'domain' ? 6 : 0) + ((r.endpoints || []).length ? 2 : 0) + up(r.id)) * 10))), r, joined]); }
+  for (const { r, joined } of rows) { if (kinds.length && !kinds.includes(r.kind)) continue; if (paid != null && !!r.pay !== paid) continue; const w = weigh(hayOf(r), toks, r.kind === 'merchant', share); if (w) hits.push([Math.max(1, Math.min(1200, Math.round((w / max) * (82 + (joined ? Number(r.quality || 0) : Math.fround(Number(Number(r.quality || 0).toFixed(1)))) + (r.attested_by === 'domain' ? 6 : 0) + ((r.endpoints || []).length ? 2 : 0) + up(r.id) + (wants && r.kind === 'mcp' ? 8 : 0)) * 10))), r, joined]); }
   hits.sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)); const seen = new Set(), top = [];
   // (since 3.252) less than a twentieth of the best is no answer
-  for (const [s, r, joined] of hits) { if (s < hits[0][0] * 0.05) break; const h = hayOf(r), k = `${joined ? 'joined ' : ''}${r.source}|${h.slice(0, h.indexOf('\u0001'))}`; if (seen.has(k)) continue; seen.add(k); top.push({ ...JSON.parse(JSON.stringify(pub(r, false))), score: Math.max(1, Math.round(s / 10)) }); if (top.length >= offset + limit) break; }
+  for (const [s, r, joined] of hits) { if (s < hits[0][0] * 0.05) break; const h = hayOf(r), k = `${joined ? 'joined ' : ''}${r.source}|${h.slice(0, h.indexOf('\u0001'))}`; if (seen.has(k)) continue; seen.add(k); top.push({ ...JSON.parse(JSON.stringify(pub(r, false))), score: Math.max(1, Math.min(100, Math.round(s / 10))) }); if (top.length >= offset + limit) break; }
   return top.slice(offset, offset + limit);
 }
 const ask = (db, q) => db('mare_search', { tsq: q.toks.map((t) => `${t}:*`).join(' | '), limit: q.limit, offset: q.offset, kinds: q.kinds, paid: q.paid, lift: q.lift }).then((r) => JSON.parse(JSON.stringify(r.results)));
@@ -164,9 +166,9 @@ if (!process.argv.includes('--no-controls')) {
     ['every word says the same', 'node/mem.mjs', 'share: at.map((i) => x[i] / all) };', 'share: at.map(() => 1 / at.length) };'],
     ['the endings of a word are not counted', 'node/mem.mjs', 'for (const e of ENDINGS) df += holds(t + e);', ''],
     ['what shares only empty words comes along', 'node/mem.mjs', 's > 0 && s >= over', 's > 0'],
-    ['points for a domain whatever the words say', 'node/mem.mjs', '(w / max) * (82 + q + d * 6 + e * 2 + u) * (FINE / 100)', '((w / max) * 82 + q + d * 6 + e * 2 + u) * (FINE / 100)'],
+    ['points for a domain whatever the words say', 'node/mem.mjs', '(w / max) * (82 + q + d * 6 + e * 2 + u) * 10', '((w / max) * 82 + q + d * 6 + e * 2 + u) * 10'],
     ['a word counted in two entries as one', 'node/wordix.mjs', 'last1[x] = i; m1[x]++;', 'last1[x] = i; m1[x] = 1;'],
-    ['lifts forgotten in what an entry can reach', 'node/mem.mjs', 'best, 1, 1, most);', '0, 0, 0, 0);'],
+    ['lifts forgotten in what an entry can reach', 'node/mem.mjs', 'best, 1, 1, most + HOME + (own.kind ? KIND : 0));', '0, 0, 0, 0);'],
     ['twins come twice', 'node/mem.mjs', 'if (!seen.has(key)) { seen.add(key);', 'if (true) { seen.add(key);'],
     ['an unsorted file taken for sorted', 'node/mem.mjs', 'if (n && !(ids[n - 1] < id)) asc = false;', ''],
     ['an old pick after an entry joined', 'node/mem.mjs', 'liftSig(lift), extraN]', 'liftSig(lift)]'],
