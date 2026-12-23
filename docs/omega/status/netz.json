@@ -183,11 +183,14 @@
    "node/wordix.mjs",
    "tools/universe-bench.mjs",
    "artifacts/omega/universe-2026-12-23/report.json",
+   "node/makers.mjs",
+   "artifacts/omega/makers-2026-12-23/report.json",
    "proof:speed",
-   "proof:rank"
+   "proof:rank",
+   "proof:makers"
   ],
   "gap": "95 % nicht erreicht; nur MCP-Server, Agenten, Schnittstellen und Shops haben noch keine fremde Liste; ein anderer Server, der dasselbe kann, zählt als Fehltreffer",
-  "measured": "fremde Liste, 23.12.2026, zurückgehaltene Hälfte: der beschriebene Server unter zehn bei 69,9 % der Sätze (vorher 21,5 %), bei vier Wörtern 47,6 % (vorher 20,8 %), beim Namen 85,7 % (vorher 81,8 %)"
+  "measured": "fremde Liste, 23.12.2026, zurückgehaltene Hälfte: der beschriebene Server unter zehn bei 69,9 % der Sätze (vorher 21,5 %), bei vier Wörtern 47,6 % (vorher 20,8 %), beim Namen 85,7 % (vorher 81,8 %); wer nach einem bekannten Anbieter fragt, bekommt dessen eigenen Eintrag zuerst bei 54 von 60 Fragen (vorher 17)"
  },
  {
   "id": "OMEGA-06",
