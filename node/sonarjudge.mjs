@@ -257,8 +257,11 @@ function lineOf(u, said, words) {
 // the numbers and countries a goal insists on: a long list is turned so that what holds them stands first, before it is cut
 export function wanted(kind, goal, now = Date.now()) { if (C[kind]?.never) return null; const w = subject(kind, goal, now).filter((x) => (x.must && /\d/.test(x.w)) || x.land); return w.length ? (item) => { const f = fold(item); return w.filter((x) => x.rx.test(f)).length; } : null; }
 
+const WON = /^(?:who|which \p{L}+) (?:won|has won|did win)(?![\p{L}])|^(?:who(?:'s| is| was) )?(?:the )?winners? of(?![\p{L}])|^wer (?:gewann|hat .+ gewonnen)(?![\p{L}])|^welche[rs]? \p{L}+ (?:gewann|hat .+ gewonnen)(?![\p{L}])/iu;
 export function judge(kind, goal, text, from = {}) {
   const k = C[kind] || C.other, now = from.now ?? Date.now(), endpoint = String(from.endpoint || ''); let t = String(text || '').slice(0, JUDGE.chars).replace(ECHOES, ''); if (/\/brief\?/.test(endpoint)) t = t.split(goal).join(' '); if (k.never) return { stage: 'opened', lacks: [k.never] }; if (t.trim().length < 2 || saysNothing(text)) return { stage: 'opened', lacks: [k.want] };
+  // (since 3.251) who won: a list of headlines holds the winner, the loser, the bets and the host beside each other. It is opened and never called the answer
+  if (WON.test(String(goal)) && /\/search\?|\/brief\?/.test(endpoint)) return { stage: 'opened', lacks: ['one place that names the winner: a list of headlines does not'] };
   let path = endpoint; try { path = decodeURIComponent(endpoint.replace(/\+/g, ' ')); } catch { /* an address that is none of ours stays as it is */ }
   const words = subject(kind, goal, now), made = !!k.made?.test(endpoint), url = made ? fold(path) : '', units = k.not?.test(endpoint) ? [] : kind === 'page.read' || made && !k.each && !EACH.test(kind) && /^\s*[[{]/.test(t) && !/"(?:markdown|text)":/.test(t) ? [{ raw: t, f: fold(t), ctx: '' }] : unitsOf(t, goal), x = { goal, words, made, url, now }, has = (u, w) => w.rx.test(w.must && /^\d{1,3}(?:\.\d+)*$/.test(w.w) ? (u.n ??= u.f.replace(/\b\d{4}-\d\d-\d\d(?:t[\d:.]+z?)?|\b\d\d:\d\d(?::\d\d)?\b/g, ' ')) : u.f) || (u.ctx && kind !== 'news.topic' && w.rx.test(u.ctx)) || (made && (w.rx.test(url) || (w.w.length > 2 && url.includes(fold(w.w)))));
   // a service whose example the node has just opened is judged by what the step says of itself

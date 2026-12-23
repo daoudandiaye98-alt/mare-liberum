@@ -19,7 +19,8 @@ export function judge(g, t, opened) {
 // the answer carries is the one a person gave it beforehand (says), also where that is "not answered"
 const recent = (now) => [0, 1].map((i) => new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() - i, 1))).map((d) => { const y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, '0'); return `${y}-?${m}|${d.toLocaleString('en', { month: 'short', timeZone: 'UTC' })}[a-z]*\\.? (?:\\d+, )?${y}|\\.${m}\\.${y}`; }).join('|');
 export function judgeSecond(g, t, opened, now = Date.now()) {
-  const text = String(opened?.text || '').replace(/^# Results for: .*$/m, ''), s = t?.steps?.[0], at = opened?.endpoint || s?.endpoint || '', holds = !g.hard && !!text && ((g.class === 'service.find' && g.way && new RegExp(g.way, 'i').test(at)) || (!!g.says && new RegExp(g.says.replaceAll('{recent}', recent(now))).test(text)));
+  // (since 3.251) what came back is the line of the answer and the text below it: since 3.250 the value of an exact question stands in the line
+  const text = [opened?.stage && opened.stage !== 'opened' ? opened.found : '', String(opened?.text || '').replace(/^# Results for: .*$/m, '')].filter(Boolean).join('\n'), s = t?.steps?.[0], at = opened?.endpoint || s?.endpoint || '', holds = !g.hard && !!text && ((g.class === 'service.find' && g.way && new RegExp(g.way, 'i').test(at)) || (!!g.says && new RegExp(g.says.replaceAll('{recent}', recent(now))).test(text)));
   // a node from before the stages claims an answer wherever it hands over a text
   const said = !!text && opened.stage !== 'opened'; return { goal: g.goal, class: t?.intent?.class, status: t?.status || 'none', stage: opened?.stage || (text ? 'not said' : t?.status === 'unresolved' ? 'unresolved' : 'nothing opened'), to: at ? String(at).slice(0, 160) : null, holds, solved: holds && said, true_stage: holds === said, ...(g.hard ? { hard: true } : {}) };
 }

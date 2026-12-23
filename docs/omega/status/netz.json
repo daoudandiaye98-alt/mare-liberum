@@ -107,10 +107,11 @@
   "state": "partial",
   "evidence": [
    "artifacts/omega/netz-strangers/report.json",
-   "proof:sonarjudge"
+   "proof:sonarjudge",
+   "artifacts/omega/sonar-second-2026-12-23/report.json"
   ],
   "gap": "der Zuwachs liegt im Zufallsbereich; Nachrichten, Börsenkurse, Stellen bleiben offen (Entfernungen in Luftlinie seit 3.250)",
-  "measured": "75 → 78 von 95 gelöst, gleiches Netz"
+  "measured": "am öffentlichen Server mit 3.250.0: 90 von 95 lösbaren Aufgaben, richtige Stufe bei 98 von 100, p50 0,27 s (22.12. mit 3.249.0: 88 von 95, 97 von 100); seit dem 23.12. liest der Prüfer auch die Antwortzeile"
  },
  {
   "id": "OMEGA-03",
@@ -360,8 +361,8 @@
    "node/research.mjs",
    "proof:research"
   ],
-  "gap": "an echten Seiten erst nach dem Einspielen messbar; zerlegt wird nach der Grammatik der Frage, nicht nach ihrem Sinn",
-  "measured": "gestellte Seiten: jeder Satz steht wörtlich auf seiner Seite, Befehle an eine KI und Abschriften zählen nicht, ein Teil sucht immer die Gegenseite"
+  "gap": "zerlegt wird nach der Grammatik der Frage, nicht nach ihrem Sinn; ob die Sätze stimmen, prüft niemand",
+  "measured": "live am 23.12. an drei Fragen: 3 bis 7 Seiten gelesen in 3 bis 14 s, 889 bis 1.980 statt 14.519 bis 41.666 Tokens; Rauschen aus dem ersten Lauf in 3.251.0 behoben"
  },
  {
   "id": "OMEGA-10",

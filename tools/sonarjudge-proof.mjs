@@ -25,6 +25,9 @@ const at = (endpoint) => ({ endpoint, now: NOW }), hits = (q, ...rows) => `# Res
 const say = (goal, text, endpoint = `${BASE}/search?format=json&q=x`) => judge(classOf(goal), goal, text, at(endpoint));
 
 console.log('the kinds');
+await proof('(3.251) the bench reads the line of the answer as well as the text below it, never the line of a list that was only opened', () => {
+  const g = { goal: 'distance between Berlin and Paris', class: 'entity.fact', says: '(?:8[78]\\d) ?km' }, t = { status: 'resolved', steps: [{ endpoint: 'https://x' }] }; assert.equal(judgeSecond(g, t, { stage: 'answered', found: 'Distance from Berlin to Paris: 876 km', text: '{"head":{}}' }).solved, true); const o = judgeSecond(g, t, { stage: 'opened', found: '876 km', text: 'a list' }); assert.equal(o.solved, false); assert.equal(o.holds, false);
+});
 await proof('every goal of the second set is the kind a person gave it, the set holds a hundred goals of its own, and none of them stands in the first', async () => {
   const S = benchSet(2).goals, first = new Set(benchSet().goals.map((g) => g.goal.toLowerCase())); assert.equal(S.length, 100); assert.equal(new Set(S.map((g) => g.goal)).size, 100); assert.ok(S.every((g) => !first.has(g.goal.toLowerCase()) && CLASSES.includes(g.class))); for (const g of S) { assert.equal(classOf(g.goal), g.class, g.goal); if (g.says) new RegExp(g.says.replaceAll('{recent}', 'x')); else assert.ok(g.hard, g.goal); }
   assert.ok(new Set(S.map((g) => g.class)).size >= 30); for (const [g, k] of [['api for cheap flights', 'service.find'], ['book a cheap flight from Berlin to Rome', 'service.find'], ['best free weather api', 'service.find'], ['was hilft gegen Rückenschmerzen im Büro', 'other'], ['who is Hannah Arendt', 'entity.about'], ['open source licence of the linux kernel', 'package.about'], ['is VAT number FR40303265045 valid', 'other'], ['', 'entity.about']]) assert.equal(classOf(g), k, g);
@@ -36,6 +39,8 @@ await proof('what had passed as resolved on 19 December 2026 is called opened, w
   const act = say('gilt die KI-Verordnung ab August 2026', hits('gilt die KI-Verordnung ab August 2026', ['Datenschutz-Grundverordnung', 'https://de.wikipedia.org/wiki/Datenschutz-Grundverordnung', 'Verordnung der Europäischen Union zur Verarbeitung personenbezogener Daten. Sie gilt ab dem 2. April 2027 und regelt Verfahrensvorschriften'])); assert.equal(act.stage, 'opened'); assert.equal(act.lacks[0], 'AI Act');
   const two = say('Einwohner Senegal Vergleich Deutschland', JSON.stringify([{ page: 1, total: 1 }, [{ indicator: { id: 'SP.POP.TOTL', value: 'Population, total' }, country: { id: 'SN', value: 'Senegal' }, date: '2025', value: 18932000 }]]), 'https://api.worldbank.org/v2/country/SN/indicator/SP.POP.TOTL?format=json'); assert.equal(two.stage, 'opened'); assert.deepEqual(two.lacks, ['deutschland']);
   const fly = say('billigster Flug Köln nach Dakar', JSON.stringify({ pages: [{ title: 'Dakar', description: 'Hauptstadt des Senegal', excerpt: 'Flüge von Köln nach Dakar ab 312 €' }] }), 'https://de.wikivoyage.org/w/rest.php/v1/search/page?q=Dakar'); assert.equal(fly.stage, 'opened'); assert.match(fly.lacks[0], /only the seller knows/);
+  // (since 3.251) live on 23 December 2026: "Qatar won 2022 World Cup due to French pressure" was handed over as the winner
+  for (const q of ['who won the 2022 fifa world cup', 'winner of the 2022 fifa world cup', 'wer hat die Fußball-WM 2022 gewonnen']) { const w = say(q, hits(q, ['Sepp Blatter: Qatar won 2022 World Cup due to French pressure', 'https://news.example.com/b', 'Sepp Blatter, the former Fifa president, on the 2022 World Cup'])); assert.equal(w.stage, 'opened', q); assert.match(w.lacks[0], /names the winner/); }
   assert.equal(say('Preis von GPT-5 mini', hits('Preis von GPT-5 mini', ['Al Gore joins AT&T talks', 'https://news.example.com/a', 'The price of the deal was $85 billion, said GPT watchers in a mini summit of 5 firms'])).stage, 'opened');
 });
 await proof('answered needs the words and the form in one piece: a tax wants its percentage, "when" a year, "who" a name at the word that ties it, a count its number beside the thing', async () => {
@@ -143,7 +148,8 @@ if (!process.argv.includes('--no-controls')) {
     ['what merely opened is handed on', 'node/sonar.mjs', "!!(o?.text || o?.answer) && o.stage !== 'opened'", '!!(o?.text || o?.answer)'],
     ['a fare is sent to a map', 'node/sonar.mjs', 'compileStep(no ? g.list.map((c) => ({ ...c, fit: c.fit * 0.4 })) : g.list, k)', 'compileStep(g.list, k)'],
     ['a tax goes to the check of numbers', 'node/everyday.mjs', "if (!/^[A-Z+*]{0,2}\\d/.test(m[2].replace(/[ .]/g, ''))) continue;", ''],
-    ['the bench takes the question for the answer', 'node/sonarbench.mjs', ".replace(/^# Results for: .*$/m, ''), s = t?.steps?.[0]", ", s = t?.steps?.[0]"],
+    ['the bench takes the question for the answer', 'node/sonarbench.mjs', ".replace(/^# Results for: .*$/m, '')].filter(Boolean)", "].filter(Boolean)"],
+    ['the bench does not read the line of the answer', 'node/sonarbench.mjs', "[opened?.stage && opened.stage !== 'opened' ? opened.found : '', ", "["],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-judge-ctl-'));
