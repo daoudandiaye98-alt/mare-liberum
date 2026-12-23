@@ -2,7 +2,7 @@
 
 Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen“ heißt: Eine Prüfung im Repository hält es fest und wird bei jeder Änderung wieder gefragt. Es heißt nicht: von Fremden benutzt oder bezahlt.
 
-**142 Anforderungen:** 107 bewiesen, 15 teilweise, 6 da, unbewiesen, 8 fehlt, 6 braucht andere.
+**142 Anforderungen:** 107 bewiesen, 15 teilweise, 7 da, unbewiesen, 7 fehlt, 6 braucht andere.
 
 | Organ | Stand |
 |---|---|
@@ -11,7 +11,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | 03 Sonar | 3 bewiesen, 4 teilweise |
 | 04 Briefs und Works | 3 bewiesen, 1 fehlt |
 | 05 Minds und Gedächtnis | 5 bewiesen |
-| 06 Atlas | 1 bewiesen, 1 teilweise, 1 da, unbewiesen, 1 fehlt |
+| 06 Atlas | 1 bewiesen, 1 teilweise, 2 da, unbewiesen |
 | 07 Doors | 4 bewiesen, 1 teilweise |
 | 08 Suche | 2 bewiesen, 1 braucht andere |
 | 09 Reader | 3 bewiesen |
@@ -93,7 +93,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 |---|---|---|---|---|
 | Zustände discovered/schema_checked/reachable/task_verified/stale mit Alter | bewiesen | `node/capabilities.mjs:73`, `proof:capabilities` | je Host unter /doors/<host>.json; die Liste der Suche zeigt den Zustand noch nicht je Zeile |  |
 | Inkrementelle Aktualisierung über Hash und Änderungsliste | teilweise | `node/capabilities.mjs:80`, `proof:capabilities` | nur für nachgefragte Hosts, einmal am Tag; kein Durchlauf über den Bestand |  |
-| ≥95 % Recall im festgelegten Ressourcenuniversum | fehlt |  | kein gelabeltes Universum; nicht begonnen |  |
+| ≥95 % Recall im festgelegten Ressourcenuniversum | da, unbewiesen | `node/mem.mjs`, `node/wordix.mjs`, `tools/universe-bench.mjs`, `artifacts/omega/universe-2026-12-23/report.json`, `proof:speed`, `proof:rank` | 95 % nicht erreicht; nur MCP-Server, Agenten, Schnittstellen und Shops haben noch keine fremde Liste; ein anderer Server, der dasselbe kann, zählt als Fehltreffer | fremde Liste, 23.12.2026, zurückgehaltene Hälfte: der beschriebene Server unter zehn bei 69,9 % der Sätze (vorher 21,5 %), bei vier Wörtern 47,6 % (vorher 20,8 %), beim Namen 85,7 % (vorher 81,8 %) |
 | Partitionierter Hybridindex, Federation mit signierten Updates | da, unbewiesen | `node/wordix.mjs`, `node/sonarnet.mjs` | nicht angefasst; für 445.000 Einträge kein gemessener Bedarf |  |
 
 ## 07 · Doors

@@ -1,0 +1,14 @@
+{
+ "what": "Does the search find the MCP server that a line of a stranger's open list describes? The question is the first sentence of the line without the name; found is the entry with the same repository.",
+ "list": "punkpeye/awesome-mcp-servers, README of 23 December 2026, 5,002 lines with a repository and a sentence",
+ "index": "the 117,317 MCP entries of the sea, copied from /dump on 23 December 2026 and asked on our own machine with the code of each version",
+ "split": "by a hash of the repository; tune was looked at while building, hold was asked once per version at the end",
+ "live_before": { "version": "3.250.0", "base": "https://mareliberum.dev", "part": "tune", "asked": 200, "among_10_pct": 28, "first_pct": 17, "wilson95": [22.2, 34.6] },
+ "hold": {
+  "sentence": { "3.251.0": { "first": 11.7, "among_5": 19.0, "among_10": 21.5, "p50_ms": 37, "p95_ms": 132 }, "3.252.0": { "first": 51.4, "among_5": 65.4, "among_10": 69.9, "p50_ms": 4, "p95_ms": 13 } },
+  "four_words": { "3.251.0": { "first": 8.7, "among_5": 16.1, "among_10": 20.8 }, "3.252.0": { "first": 27.0, "among_5": 41.4, "among_10": 47.6 } },
+  "name": { "3.251.0": { "first": 69.4, "among_5": 79.9, "among_10": 81.8 }, "3.252.0": { "first": 70.4, "among_5": 83.0, "among_10": 85.7 } }
+ },
+ "what_changed": ["a word says as much as few entries hold it", "the text about an entry weighs four fifths of its name (one fifth until 3.251)", "points for a proven domain count as far as the words fit", "up to 32 words are read, the 16 that say the most are kept (the first 12 until 3.251)", "less than a twentieth of the best one's points is no answer"],
+ "limits": ["Whoever wrote the line often also wrote the entry, so the words overlap more than those of a stranger with a need", "Another server that does the same job and comes first counts as a miss here", "only MCP servers; agents, APIs and stores have no such list yet", "95 % is not reached"]
+}
