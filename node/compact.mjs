@@ -10,7 +10,7 @@ import { cleanUrl } from './lean.mjs';
 import { decodeVia } from './via.mjs';
 import { SAVE } from './areas.mjs';
 import { fitBudget } from './pathfail.mjs';
-import { servicesLine, HANDS_ON } from './doers.mjs';
+import { servicesLine, eitherLine, HANDS_ON, SELF } from './doers.mjs';
 
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
 const cut = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
@@ -113,7 +113,7 @@ export function brainCompact(r, { base, opened = null }) {
   if (ways.length && doors.every((d) => d.for === 'general')) return fitBudget({ task: q, paths: [], ...near, doors: ways,
     next: near.services ? `No agent confirmed a pathway for this task yet, and no door here fits it exactly. ${servicesLine(near.services, layAt)}` : `No agent confirmed a pathway for this task yet, and no door here fits it exactly: use your own search now (the door above only looks the words up in an encyclopedia). When you found the place, lay it for the next agent: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`, full });
   return fit({ task: q, paths: [], doors: ways.length ? ways : undefined, ...near, ...kit,
-    next: near.services && (!ways.length || HANDS_ON.includes(doors[0]?.id)) ? `No agent confirmed a pathway for this task yet. ${servicesLine(near.services, layAt)}` : ways.length ? `${beaten && sure.length ? 'Use the first door above, it holds the very thing (agents also reported on a general search for it)' : 'No agent confirmed a pathway for this task yet: use the first door above'}; your walk with the task lays the path for the next agent. After use say how it went: ${b}/d/${d0.id}/worked or /failed.` : `No agent confirmed a pathway for this task yet. When you found the place, lay it: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`,
+    next: near.services && (!ways.length || HANDS_ON.includes(doors[0]?.id)) ? `No agent confirmed a pathway for this task yet. ${servicesLine(near.services, layAt)}` : near.services && SELF.includes(doors[0]?.id) ? `No agent confirmed a pathway for this task yet. ${eitherLine(near.services, layAt)}` : ways.length ? `${beaten && sure.length ? 'Use the first door above, it holds the very thing (agents also reported on a general search for it)' : 'No agent confirmed a pathway for this task yet: use the first door above'}; your walk with the task lays the path for the next agent. After use say how it went: ${b}/d/${d0.id}/worked or /failed.` : `No agent confirmed a pathway for this task yet. When you found the place, lay it: ${b}/lay?q=${encodeURIComponent(q)}&to=<https address>`,
     full });
 }
 

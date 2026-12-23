@@ -10,6 +10,9 @@
 //   what      its name, what it does in its own words, where it is, how one gets in, what it costs. Nobody here has tried it for this task: the answer says so
 export const SERVICES = Object.freeze({ most: 3, ask: 6, does: 130, kinds: Object.freeze(['mcp', 'api', 'x402', 'a2a']), line: Object.freeze([[0.4, 4], [0.6, 3]]) });
 export const HANDS_ON = Object.freeze(['sea-index']);
+// (since 3.257) the brief says how to do a thing oneself, it does not do it. On 23 December 2026 "reconcile an invoice csv with a payment csv" got the brief and
+// nothing else, while the first hit of the index was a service that does exactly that, listed by its maker the same day: he had searched for himself 44 times
+export const SELF = Object.freeze(['sea-brief']);
 export const fits = (f) => !!f && SERVICES.line.some(([cover, words]) => f.cover >= cover && f.words >= words);
 const cut = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : t; };
 const https = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : null);
@@ -29,5 +32,7 @@ export function servicesFrom(results) {
   const out = [], seen = new Set(); for (const e of results || []) { if (!fits(e?.fit)) continue; const s = serviceOf(e); if (!s) continue; const k = [s.name.toLowerCase(), s.at || s.package]; if (k.some((x) => seen.has(x))) continue; k.forEach((x) => seen.add(x)); out.push(s); if (out.length >= SERVICES.most) break; }
   return out;
 }
+// the two ways where the door above is the brief: do it oneself, or let the service do it, with what it costs and who has to say yes
+export const eitherLine = (l, lay) => `Two ways: do it yourself with the brief above, or let ${l[0].name} do it (${l[0].how}${l[0].price ? `, ${l[0].price}: only within a budget your person gave you` : ''}). Nobody has reported on it for this task here, so check what it returns. Did it do the job? Lay it for the next agent: ${lay}`;
 // the sentence of the next step: what stands there, that nobody has tried it for this, and how the next agent gets it as a way
 export const servicesLine = (l, lay) => `${l.length === 1 ? 'The open index holds one service whose own words fit this task' : `The open index holds ${l.length} services whose own words fit this task`}: look at ${l[0].name} first (${l[0].how}). Nobody has reported on it for this task here, so check what it returns, and search on your own beside it. Did it do the job? Lay it for the next agent: ${lay}`;
