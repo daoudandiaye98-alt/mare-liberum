@@ -30,6 +30,14 @@ export const frameBefore = (t) => { let s = String(t).replace(/(<html data-zone=
   // the look itself changed with it (homepage/src/depth.css): the address of its three files carries their sum, which is no word of a page
   .replace(/\/(depth(?:-scenes)?\.(?:css|js))\?v=[0-9a-f]{10}/g, '/$1?v=<look>');
   for (const [now, was] of FRAME_VOICE) s = s.replaceAll(now, was); return s; };
+// (since 3.256) /connect is a page that is used: three steps under its first line, how to see that the first call worked, how to
+// remove the sea again, and its limits said beside "no account". Read through connectBefore its words are those of before; its top
+// (told as a scrolled scene before, a low picture now) is laid flat on both sides by flatTop, so that every word below the name
+// stands in the order it is read (that the new words stand there: tools/connect-proof.mjs and tools/deepblue-proof.mjs)
+export const connectBefore = (t) => String(t).replace('one address each. The public tools need no account and no API key; usage limits apply.</p>', 'one address each. No account, no key.</p>')
+  .replace(/<ol class="way3">[\s\S]*?<\/ol>\n?/, '').replace('<h2 id="first-call">The first call to try</h2>', '<h2>The first call to try</h2>')
+  .replace(/\n?<p>It worked when the answer names Mare Liberum as its source[\s\S]*?<h2 id="remove">Remove it again<\/h2>\n?<p>[\s\S]*?<\/p>/, '').replace('<style>.way3{display:grid;gap:6px;margin:14px 0;padding-left:1.3em}.way3 li{padding-left:4px}.lean-opt{', '<style>.lean-opt{');
+export const flatTop = (t) => { let s = String(t).replace(/(<html data-zone="\d" data-door="[^"]*") class="(?:story|lay-u)"/, '$1').replace(/<ol class="beats" aria-hidden="true">[\s\S]*?<\/ol>/, ''); const at = s.indexOf('<div class="top">'), end = at < 0 ? -1 : s.indexOf('</div></div></div>', at); return end < 0 ? s : s.slice(0, end) + s.slice(end + 18); };
 export const menuBefore = (t) => frameBefore(t).replace(/<li><a href="\/repos">(?:<span class="snd">[^<]*<\/span>)?Open source by task<\/a><\/li>/g, '').replace(/<li><a href="\/sonar">(?:<span class="snd">[^<]*<\/span>)?The sonar<\/a><\/li>/g, '').replace(/<li><a href="\/ways">(?:<span class="snd">[^<]*<\/span>)?Ways<\/a><\/li>/g, '');
 
 // (since 3.250) the sea is asked in the same turn as the agent's own search and no longer before it (node/beside.mjs). Proofs that hold a text to an
