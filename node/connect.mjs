@@ -309,7 +309,8 @@ ${leanOpt(c)}<p class="muted"><small>Checked against ${(c.docs || []).map(([t, u
   const rows = list.filter((c) => sum(c.id) > 0).sort((a, b) => sum(b.id) - sum(a.id)).map((c) => `<tr><td><a href="#${c.id}">${esc(c.name)}</a></td><td>${fmt(c30(c.id).go)}</td><td>${fmt(c30(c.id).copy)}</td><td>${fmt(today(c.id).go + today(c.id).copy)}</td></tr>`).join('');
   const s30 = counts?.sums?.last30days || { go: 0, copy: 0 }, st = counts?.sums?.today || { go: 0, copy: 0 };
   const body = `<h1>Connect your agent to the sea</h1>
-<p>One click for Cursor, VS Code, Goose and LM Studio; a few steps for Claude and ChatGPT. ${list.length} clients, one address each. No account, no key.</p>
+<p>One click for Cursor, VS Code, Goose and LM Studio; a few steps for Claude and ChatGPT. ${list.length} clients, one address each. The public tools need no account and no API key; usage limits apply.</p>
+<ol class="way3"><li><b>Pick</b> the client you already use.</li><li><b>Press</b> its button or copy its line.</li><li><b>Try</b> <a href="#first-call">the first call</a>, and see how to <a href="#remove">remove it</a> again.</li></ol>
 <p>Pick the client you already use. Where it has an install link, the button opens it with the sea filled in, and the client asks you before it adds anything. Where it has none, the line to copy stands right below it: the Copy button takes it whole, and it can be selected by hand as well.</p>
 <ul class="chips">${list.map((c) => `<li><a href="#${c.id}">${esc(c.name)}</a></li>`).join('')}</ul>
 <h2>Two doors into the same sea</h2>
@@ -319,15 +320,18 @@ ${sizes?.lean ? `<p id="door-lean"><b>The lean door</b> <code>${esc(d.open)}/lea
 ` : ''}<p>${esc(DOOR_WHY)}</p>
 <p id="door-search"><b>Two small doors beside them.</b> <code>${esc(d.open)}/search</code>: web search and page reading without a key (2 tools). <code>${esc(d.open)}/sonar</code>: one goal in, the way to it out (1 tool). Does your program ask for the address of a SearXNG, Firecrawl or Tavily? <a href="/sonar/plug">One line for each program</a>.</p>
 ${GROUPS.map(([g, name]) => `<h2>${esc(name)}</h2>\n${list.filter((c) => c.group === g).map(box).join('\n')}`).join('\n')}
-<h2>The first call to try</h2>
+<h2 id="first-call">The first call to try</h2>
 <p>Once the sea is connected, say what you need in plain words; the client picks the tool. In Claude switch it on in the chat first (“+” › Connectors), in ChatGPT type @ and pick it.</p>
 <ul><li>“Read https://example.com with Mare Liberum and give me the three main points.”</li><li>“Ask Mare Liberum which MCP server other agents used for Postgres, and whether it worked.”</li><li>“Check how AI agents see my website example.com and list the fixes.”</li><li>“Open a memory in Mare Liberum and keep this note for my next session.”</li></ul>
+<p>It worked when the answer names Mare Liberum as its source or shows a call to one of its tools. If the client shows no such tool, the connection is not active in this chat yet: switch it on as described in the box of your client.</p>
+<h2 id="remove">Remove it again</h2>
+<p>The sea installs nothing on your machine and keeps no account of you. Removing it is one step in the client: delete the server or connector named <code>mare-liberum</code> (or Mare Liberum) in the same settings page where you added it. In Claude: Customize › Connectors, then Disconnect. In a client with a config file: delete the entry you pasted.</p>
 <h2>Every button, counted in the open</h2>
 <p class="pulse"><b>${fmt(s30.go)}</b> opened · <b>${fmt(s30.copy)}</b> copied in the last 30 days · <b>${fmt(st.go + st.copy)}</b> today</p>
 ${rows ? `<table><thead><tr><th>Client</th><th>Opened, 30 days</th><th>Copied, 30 days</th><th>Today</th></tr></thead><tbody>${rows}</tbody></table>` : `<p>No button on this page has been pressed in the last 30 days yet: every one of the ${list.length} clients stands at 0.</p>`}
 <p class="muted"><small>${esc(COUNT_RULE)}${counts?.since ? ` Counting since ${esc(counts.since)}.` : ''} Every number here is also in <a href="/connect.json">/connect.json</a>.</small></p>
 <p><small>Formats checked against each client’s own documentation on ${esc(CHECKED)} · as data: <a href="/connect.json">/connect.json</a> · as Markdown: <a href="/connect.md">/connect.md</a> · everything an agent can call: <a href="/llms.txt">llms.txt</a> · <a href="/use">copy-paste blocks for frameworks</a> · <a href="/mcp-server">the free MCP server</a></small></p>
-<style>.lean-opt{margin:18px 0 8px;padding:14px 0 0;border-top:1px dashed var(--line-2,#2a4157)}.lean-opt>p:first-child{margin-top:0}main pre[data-c]::before,main pre[data-l]::before{content:"";float:right;width:60px;height:28px}</style>
+<style>.way3{display:grid;gap:6px;margin:14px 0;padding-left:1.3em}.way3 li{padding-left:4px}.lean-opt{margin:18px 0 8px;padding:14px 0 0;border-top:1px dashed var(--line-2,#2a4157)}.lean-opt>p:first-child{margin-top:0}main pre[data-c]::before,main pre[data-l]::before{content:"";float:right;width:60px;height:28px}</style>
 <script>document.addEventListener('click',(e)=>{const b=e.target&&e.target.closest&&e.target.closest('pre[data-c] .copy,pre[data-l] .copy');if(b&&navigator.sendBeacon)try{const p=b.closest('pre');navigator.sendBeacon('/connect/go/'+(p.dataset.c||p.dataset.l))}catch(x){}},true)</script>`;
   return page(base, '/connect', 'Connect your agent: one click for Cursor and VS Code, steps for Claude',
     `Install links for Cursor, VS Code, Goose and LM Studio, the steps for Claude and ChatGPT, a line to copy for ${list.length} clients in all. Free, no account, no key.`,
