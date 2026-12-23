@@ -45,7 +45,7 @@ import { SEAT, CREDIT } from './pricing.mjs';
 // (since 3.144, the order "Kasse ohne Wallet", block 2) 40 free calls a key (200 from 3.103): from the 30th used every answer names the
 // 0.05 offer (node/core.mjs priceHeaderOf), so every agent that uses its key sees a price the same day
 // (since 3.248) a key with 10,000 calls or more in its seat carries a fleet of up to 100 agents: 600 calls a minute, not 30
-export const SESSION = Object.freeze({ prefix: 'mls_', probe: 40, topup: 20, probeDays: 7, days: 30, perMinute: 30, fleetPaths: 10_000, perMinuteFleet: 600, perNetDay: 10, probeDay: 20_000, last: 10 });
+export const SESSION = Object.freeze({ prefix: 'mls_', probe: 40, topup: 20, probeDays: 7, days: 30, perMinute: 30, perMinutePaid: 120, fleetPaths: 10_000, perMinuteFleet: 600, perNetDay: 10, probeDay: 20_000, last: 10 });
 export const SESSION_RE = /^mls_[A-Za-z0-9_-]{32}$/;
 export const SESSION_DOORS = Object.freeze(['deal', 'check', 'read', 'route', 'pack']);
 export const SESSION_EXPOSE = 'x-sea-session-left,x-sea-session';
@@ -161,7 +161,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (!rec || rec.h !== h) return { ok: false, why: 'unknown' };
         if (Date.parse(rec.until) <= t) return { ok: false, why: 'expired', until: rec.until, left: 0, used: rec.calls };
         const m = Math.floor(t / 60_000);
-        const pace = seatLive(rec.seat, t) && rec.seat.paths >= SESSION.fleetPaths ? SESSION.perMinuteFleet : SESSION.perMinute;
+        // (since 3.256) who paid is not held to the pace of who did not: until 3.255 a bought credit answered thirty calls a minute, like a free key
+        const live = seatLive(rec.seat, t), pace = live && rec.seat.paths >= SESSION.fleetPaths ? SESSION.perMinuteFleet : live ? SESSION.perMinutePaid : SESSION.perMinute;
         if (rec.rate?.m === m && rec.rate.n >= pace) return { ok: false, why: 'slow', pace, retry: Math.max(1, Math.ceil(((m + 1) * 60_000 - t) / 1000)), left: Date.parse(rec.probe.until) <= t ? 0 : rec.probe.left, used: rec.calls };
         // (since 4.0) a seat that runs: one of its paths, never a probe call; past its paths the door answers all the same
         // (since 3.250) past what was bought the doors answer on for a courtesy of 20 calls or 2 %, whichever is more, and no longer without an end:
@@ -175,7 +176,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
           await kv.set(R(id), rec, ttlOf(rec));
           if (door1) await count(`session:used:${day}`, 1, 40 * DAY);
           if (over) { await count(`seat:over:${day}`, 1, 400 * DAY); await count('seat:over:all', 1, 4000 * DAY); }
-          return { ok: true, left: Math.max(0, rec.seat.paths - rec.seat.used), used: rec.calls, id, until: rec.seat.until, tag, day, seat: over ? 'overage' : 'active', pp: rec.seat.pp, over, fleet: pace > SESSION.perMinute };
+          return { ok: true, left: Math.max(0, rec.seat.paths - rec.seat.used), used: rec.calls, id, until: rec.seat.until, tag, day, seat: over ? 'overage' : 'active', pp: rec.seat.pp, over, fleet: pace >= SESSION.perMinuteFleet };
         }
         if (!(rec.probe.left > 0) || Date.parse(rec.probe.until) <= t) return { ok: false, why: 'empty', id, left: 0, used: rec.calls };
         const day = dayOf(t), gk = `session:probe:${day}`;
