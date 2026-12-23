@@ -233,6 +233,7 @@
     "proof:jobreceipt": "node tools/jobreceipt-proof.mjs",
     "proof:jobcheck": "node tools/jobcheck-proof.mjs",
     "proof:kontor": "node tools/kontor-proof.mjs",
+    "proof:against": "node tools/against-proof.mjs",
     "proof:taktbook": "node tools/taktbook-proof.mjs",
     "proof:reef": "node tools/reef-proof.mjs",
     "proof:halves": "node tools/halves-proof.mjs",
