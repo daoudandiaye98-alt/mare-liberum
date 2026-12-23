@@ -68,6 +68,9 @@ Disallow: /*?need=
 Disallow: /*?site=
 Disallow: /*?host=
 Disallow: /*?task=
+# (since 3.253) nor the one-line pages of agents on a chain and of lines out of a list: 200,000 of them stood in Google's queue before the pages that say something
+Disallow: /e/8004scan.io:
+Disallow: /e/github.com:
 
 Agentmap: https://mareliberum.dev/.well-known/ard.json
 Sitemap: https://mareliberum.dev/sitemap.xml

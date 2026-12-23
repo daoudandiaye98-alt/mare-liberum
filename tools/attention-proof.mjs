@@ -325,6 +325,9 @@ await proof('robots.txt: the Content-Signal line once, in the group of the crawl
     for (const p of ['/', '/site/ropes.dev', '/attention', '/claim', '/pricing', '/license.xml', '/e/x']) assert.equal(robotsAllows(groups, bot, p).allowed, true, `${bot} ${p}`);
   }
   assert.equal(robotsAllows(groups, 'Claude-User', '/c/owner').allowed, true, 'an assistant acting for a person may follow a button');
+  // (since 3.253) on 23 Dec 2026 Google knew 237,000 pages of the sea it had never read and 2,410 it showed: agents on a chain, one line each
+  for (const p of ['/e/8004scan.io:agent:100:3009', '/e/github.com:ann:tide-db']) { for (const bot of ['Googlebot', 'Bingbot', 'DuckDuckBot']) assert.equal(robotsAllows(groups, bot, p).allowed, false, `${bot} ${p}`); for (const bot of ['ClaudeBot', 'GPTBot', 'Claude-User', 'some-agent']) assert.equal(robotsAllows(groups, bot, p).allowed, true, `${bot} ${p}`); }
+  for (const p of ['/e/apify.com:x:y', '/e/mcp.github.community:x']) assert.equal(robotsAllows(groups, 'Googlebot', p).allowed, true, p);
   // (since 3.235) nor do crawlers follow the two links to a purchase on every entry page: from 09:08 to 10:13 on 17 Dec 2026 they
   // were 187 of the 219 callers a payment was asked of at /api/buy. Its help and its numbers stay open to them
   const offer = '/api/buy?sku=domain_proof_1&target=ropes.dev';

@@ -1,0 +1,9 @@
+{
+ "what": "How many of the MCP servers a large list describes does the index hold, and how many does the search find among ten with the list's own sentence?",
+ "yardstick": "TensorBlock/awesome-mcp-servers, 37 pages of 23 December 2026, 10,281 repositories with a sentence; 912 whose sentence is close to one of the other lists left out; 1,000 asked, chosen by a hash",
+ "index": "the 117,317 MCP entries of the sea copied from /dump on 23 December 2026, asked on our own machine with the ranking of 3.252.0",
+ "before": { "held": 285, "found_first": 129, "found_among_5": 162, "found_among_10": 185, "of": 1000 },
+ "with_five_other_lists": { "held": 356, "found_first": 163, "found_among_5": 221, "found_among_10": 245, "of": 1000 },
+ "then": "the yardstick joined as well (3.253.0), so it measures nothing any more; the lists together bring 12,770 entries of their own and 8,199 second sentences for known ones",
+ "limits": ["a list holds what somebody wrote into it, not what works", "an entry out of a list has a repository or a page and no proven endpoint", "agents, stores and paid APIs have no such list yet"]
+}

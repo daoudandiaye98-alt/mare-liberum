@@ -33,6 +33,8 @@ export function quietEntry(e) {
   for (const k of TEXTS) if (typeof e[k] === 'string') { const t = said(e[k]); if (t !== e[k]) put[k] = t; }
   for (const k of LISTS) if (Array.isArray(e[k]) && e[k].some((x) => typeof x === 'string' && said(x) !== x)) put[k] = e[k].map((x) => (typeof x === 'string' ? said(x) : x)).filter((x) => x !== WITHHELD);
   const ends = e.metadata?.endpoints; if (Array.isArray(ends) && ends.some((x) => leadsInside(x?.url))) put.metadata = { ...e.metadata, endpoints: ends.filter((x) => !leadsInside(x?.url)) };
+  // (since 3.253) what a list says about it (node/openlists.mjs)
+  const others = e.metadata?.said; if (Array.isArray(others) && others.some((x) => said(x?.text) !== x?.text)) put.metadata = { ...(put.metadata || e.metadata), said: others.map((x) => ({ ...x, text: said(x?.text) })).filter((x) => x.text && x.text !== WITHHELD) };
   if (typeof e.url === 'string' && leadsInside(e.url) && e.metadata?.attestedBy === 'domain') put.url = null;
   return Object.keys(put).length ? { ...e, ...put } : e;
 }

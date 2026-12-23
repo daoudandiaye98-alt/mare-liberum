@@ -7,6 +7,7 @@
 //   node tools/prove.mjs --touched <commit> --report <n>    (since 3.250) only what the change since that commit can touch, by the map of that commit; the
 //                                         others are carried over (tools/cover.mjs; the map is written whenever the whole row runs)
 //   --lanes 3 · --logs <folder>           how many at once (the cores, 2 to 4) · where each proof writes what it said
+// A row that ran whole names no base, also where --touched chose all of it (since 3.253: change 340 was refused for a base it did not need).
 // The two long ones start first. A proof that measures time can fail on a busy machine: those few are asked once more, alone.
 // Exit code 0 only when every proof held. The commit is noted at the start and has to be the same, and clean, at the end.
 import { readFileSync, mkdtempSync, mkdirSync, openSync, closeSync } from 'node:fs';
@@ -39,5 +40,5 @@ console.log(JSON.stringify({ commit, held: list.length - red.length, of: list.le
 if (!same) { console.error('the tree changed while the proofs ran: this result belongs to no commit'); process.exit(3); }
 // a proof that stayed red, or was green only when asked alone, is not on the map: it is asked at every change until a whole row maps it
 if (mapping && Object.keys(map).length) { const f = mapFile(root, commit); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, gzipSync(JSON.stringify(map))); console.log(`the map of ${commit.slice(0, 9)} is written`); }
-if (report) { const { api } = await import('./dock.mjs'), r = await api({ op: 'proofs', n: Number(report), result: { commit, of: all.length, ...(base ? { base: git('rev-parse', base) } : {}), secs: Math.round((Date.now() - t0) / 1000), list } }); console.log(`noted at change ${r.change.n}`); }
+if (report) { const { api } = await import('./dock.mjs'), r = await api({ op: 'proofs', n: Number(report), result: { commit, of: all.length, ...(base && want.length < all.length ? { base: git('rev-parse', base) } : {}), secs: Math.round((Date.now() - t0) / 1000), list } }); console.log(`noted at change ${r.change.n}`); }
 process.exit(red.length ? 1 : 0);

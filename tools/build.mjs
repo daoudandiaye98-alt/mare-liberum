@@ -5,6 +5,7 @@ import { createGzip, gunzipSync, gzipSync } from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import { normMcp, normX402, normA2AListed, normUcp, normAgentverse, normHfSpace, normVirtuals, norm8004, normApify, normNpm, norm402Index, normOpenApi, readDomain, fetchJson, safeUrl, clean } from '../node/core.mjs';
 import { hayOf, metaOf } from '../node/mem.mjs';
+import { OPENLISTS, mergeLists } from '../node/openlists.mjs';
 import { installEgressGuard } from '../node/guard.mjs';
 import { layOut } from './lay.mjs';
 import { tldCountry, CENTROID } from '../node/places.mjs';
@@ -254,6 +255,9 @@ settled.forEach((s, i) => {
   lakeStats[LAKES[i].name] = s.value.length - twins; console.log(`lake ${LAKES[i].name}: ${twins} rows are held by other lakes already, ${s.value.length - twins} join`);
 });
 held.clear();
+// (since 3.253) the open lists of people: a second sentence for what the lakes hold, an entry for what they do not (node/openlists.mjs)
+try { const m = mergeLists(all, gunzipSync(readFileSync(OPENLISTS.file)).toString('utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))); lakeStats[OPENLISTS.lake] = m.fresh; console.log(`lake ${OPENLISTS.lake}: ${m.fresh} entries of their own, ${m.said} sentences for known ones, ${m.held} known already`); }
+catch (e) { lakeStats[OPENLISTS.lake] = `pending: ${e.message}`; console.log(`the open lists are not read: ${e.message}`); }
 if (all.size < 1000) throw new Error('the sea needs at least one full lake to build');
 
 // Domains that speak for themselves: read their own manifests (ARD, AI Catalog, A2A agent card).
