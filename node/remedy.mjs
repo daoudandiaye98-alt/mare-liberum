@@ -1,0 +1,45 @@
+// Mare Liberum · the answer behind a question of a forum (since 3.257). Asked blind on 23 December 2026, the sea answered "nginx 413 request entity too large fix" with
+// the title of a question on Stack Overflow, and "No module named 'cv2'" with somebody else's lament: it had found people with the same trouble and called that the
+// answer. The Stack Exchange interface hands the answers over in the same call when it is asked for them (SEFILTER), so nothing more is opened. This leaf picks:
+//   a question counts when at least half of what was asked stands in its title and three quarters of it in title, tags and answer, every number included
+//   an answer counts when its asker accepted it or readers voted it above zero; the best question is the one that fits best, then the one whose answer has most votes
+// What comes back is the answer as short Markdown under the title of its question, with its votes, its link and its licence (CC BY-SA 4.0 asks for both).
+//   remedyOf(items, marks)   { title, link, accepted, score, line, text } or null
+//   troubled(goal)          does the goal report something that went wrong, or ask how it is put right?
+//   remedies(text)          does a passage say what to do about it?   laments(text)   or does it only say that somebody has the same trouble?
+export const SEFILTER = '%21%29RbguYB6LbVfdcI0lErk6R62oUM2.KcC%29hrL'; // questions with title, link, tags, score and their answers (body, votes, accepted); made with /2.3/filters/create
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" }, decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/gi, (m, e) => ENT[e.toLowerCase()] ?? (/^#x/i.test(e) ? String.fromCodePoint(parseInt(e.slice(2), 16) || 32) : /^#/.test(e) ? String.fromCodePoint(Number(e.slice(1)) || 32) : m));
+export const plainOf = (html, max = 2400) => { const t = decode(String(html || '').replace(/<pre[^>]*>\s*(?:<code[^>]*>)?([^]*?)(?:<\/code>)?\s*<\/pre>/gi, (_, c) => `\n\`\`\`\n${c.replace(/<[^>]+>/g, '').trim()}\n\`\`\`\n`).replace(/<code[^>]*>([^<]*)<\/code>/gi, '`$1`').replace(/<li[^>]*>/gi, '\n- ').replace(/<h\d[^>]*>/gi, '\n**').replace(/<\/h\d>/gi, '**\n').replace(/<(?:p|br|ul|ol|blockquote|hr)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[\p{Cf}]/gu, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); return t.length > max ? `${t.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : t; };
+const fold = (s) => String(s ?? '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').toLowerCase();
+
+const MEANS = /\b(?:meaning|what (?:is|are|does)|means?|bedeut\w*|was (?:ist|heisst)|difference|unterschied)\b/i;
+const TROUBLE = /\berrors?\b|\w(?:error|exception)\b|\berr!|\bfatal:|\bexceptions?\b|\btraceback\b|\bcannot\b|\bcan['’]?t\b|\bfail(?:ed|ure|s|ing)?\b|\bunable to\b|\bnot found\b|\bno module named\b|\brefus(?:ed|ing)\b|\bdenied\b|\bnot working\b|\bdoes(?:n['’]t| not) work\b|\bis (?:not|undefined)\b|\bis present on the requested\b|\btoo large\b|\btimed? ?out\b|\bcrash\w*|\bfix(?:ing)?\b|\bsolve\b|\bfehler\w*|\bbehebe\w*|\bgeht nicht\b|\bfunktioniert nicht\b/i;
+export const troubled = (goal) => TROUBLE.test(String(goal || '')) && !MEANS.test(String(goal || ''));
+const REMEDY = /\b(?:solution|solved?|fix(?:ed|es)?|resolv\w+|workaround|instead|try|run|use|using|add(?:ing)?|set(?:ting)?|install\w*|change|replace|remove|update|upgrade|downgrade|increas\w+|enabl\w+|disabl\w+|configur\w+|make sure|ensure|restart|you (?:can|need|should|must|have)|needs? to|have to|has to|caused by|because|losung|losen|behebe\w*|setze|andere|erhohe|verwende\w*|nutze|type|press|click|open|choose|select|enter|execute|call|drucke|klicke|gib|wahle|offne)\b|```|`[^`]{4,}`/i;
+const LAMENT = /\b(?:i am getting|i['’]m getting|i get\b|i got\b|i keep getting|getting (?:this|the|an|below|following)\b|i (?:have|['’]ve) tried|i tried|i am trying|i['’]m trying|please help|any help|help me|what (?:am|can|could|should|do) i|any ideas?|how (?:can|do|should) i|does anyone|has anyone|ich bekomme|bekomme ich|kann mir jemand)\b/i;
+export const remedies = (text) => REMEDY.test(fold(text)), laments = (text) => LAMENT.test(String(text || ''));
+
+// the words of the goal that must stand somewhere: beginnings of words, small and general ones left out, and its numbers
+const GENERAL = /^(?:error|errors|erro|err|fix|fixe|solv|code|how|help|issue|problem|fata|exceptio|fehle|behebe|when|mean|way|get)$/;
+function fits(title, all, { words, figures }) { const w = words.filter((x) => !GENERAL.test(x)), t = fold(title), a = fold(all), n = w.length || 1; if (figures.some((f) => !new RegExp(`(?<![\\d.])${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(a))) return 0; const inT = w.filter((x) => t.includes(x)).length / n, inA = w.filter((x) => a.includes(x)).length / n; return inT >= 0.5 && inA >= 0.75 ? inT + inA / 2 : 0; }
+// the sentence that says what to do: from the first one that holds a remedy, code included
+function lineOf(text, max = 300) { const flat = text.replace(/```\n?/g, ' ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(), cuts = flat.split(/(?<=[.!?:])\s+(?=[\p{Lu}`$-])/u); let i = cuts.findIndex((s) => remedies(s) && !laments(s)); if (i < 0) i = 0; const s = cuts.slice(i).join(' '); return s.length > max ? `${s.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : s; }
+// the best answer of one question: { id, score, accepted, text, line }, or null where none was voted for or accepted
+export function answerOf(q) { const a = (q?.answers || []).filter((x) => x?.body && (x.is_accepted || x.score > 0)).sort((x, y) => (y.score + (y.is_accepted ? 3 : 0)) - (x.score + (x.is_accepted ? 3 : 0)))[0]; if (!a) return null; const text = plainOf(a.body); return text.length < 20 ? null : { id: a.answer_id, score: a.score, accepted: !!a.is_accepted, text, line: lineOf(text) }; }
+// what a forum is asked: the words of the trouble. "fix" in the question led past the answer 439 people had voted for, to one about a fix that did not work
+export const askForum = (words) => { const l = String(words || '').split(/\s+/).filter((w) => !/^(?:fix|fixe[sd]?|fixing|solve[ds]?|solution|issue|problem|help|how|to|fehler|beheben|lösen|lösung|please)$/i.test(w)); return l.length > 1 ? l.join(' ') : String(words || ''); };
+// rows of the search that carry such an answer ("Answer (439 votes, accepted): …"): the one that fits the goal best, or null. rows: [{ title, url, body }]
+const VOTED = /^Answer \((\d+) votes(, accepted)?\): /;
+export function votedOf(rows, marks) {
+  let best = null; for (const r of rows || []) { const m = VOTED.exec(r.body || ''); if (!m) continue; const fit = fits(r.title, `${r.title} ${r.body}`, marks); if (!fit) continue; const rank = fit * 4 + Math.log10(1 + Number(m[1])) + (/`/.test(r.body) ? 0.4 : 0) + (m[2] ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, row: r, votes: Number(m[1]), accepted: !!m[2], line: r.body.slice(m[0].length) }; }
+  return best;
+}
+// marks: { words, figures } of the goal, as marksOf of node/sonarjudge.mjs reads them
+export function remedyOf(items, marks) {
+  let best = null;
+  for (const q of Array.isArray(items) ? items : []) {
+    const a = answerOf(q); if (!a) continue; const title = decode(String(q.title || '')).trim(), { text } = a, fit = fits(title, `${title} ${(q.tags || []).join(' ')} ${text}`, marks); if (!fit) continue;
+    const rank = fit * 4 + Math.log10(1 + Math.max(0, a.score)) + (/`/.test(text) ? 0.4 : 0) + (a.accepted ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, title, link: `${String(q.link || '').split('?')[0]}#${a.id}`, accepted: a.accepted, score: a.score, line: a.line, text: `# ${title}\n\n${text}\n\nSource: ${String(q.link || '').split('?')[0]} (answer ${a.id}, ${a.score} votes${a.accepted ? ', accepted by the asker' : ''}; CC BY-SA 4.0)` };
+  }
+  if (!best) return null; const { rank, ...out } = best; return out;
+}

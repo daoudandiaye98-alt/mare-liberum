@@ -1,11 +1,12 @@
 // Mare Liberum · everyday answers the sea gives itself (since 3.197): two asks agents bring every day where no free door
-// without a key answered well. A leaf: imports nothing from the sea, keeps nothing, needs no network.
-//   GET /time?q=<city or IANA zone>   the local time of a city now: zone, local time, UTC offset, from the clock of the node
+// without a key answered well. A leaf: imports only the clock changes of node/steady.mjs, keeps nothing, needs no network.
+//   GET /time?q=<city or IANA zone>[&year=2027]   the local time of a city now: zone, local time, UTC offset, when the clocks change next, from the clock of the node
 //   GET /iban?q=<IBAN>                 whether an IBAN is well formed: country, length, the check digits (ISO 13616, mod 97)
 // They answer the first doors of the brain for "current time in Tokyo" and "validate the IBAN DE89…" (node/route.mjs exactOf);
 // timePlaceOf, ibanIn, eolOf and repoNameOf read those asks, and the support cycles of a runtime and a repository named
 // without its owner, out of a task for the router.
 // An IBAN that passes is well formed, nothing more: the answer says that it does not show the account exists or whose it is.
+import { clocks, nextClock } from './steady.mjs';
 
 // cities that are not the name of their zone (the IANA list names one city per zone)
 const CITY_ZONE = Object.freeze({
@@ -38,12 +39,14 @@ export function zoneOf(q) {
   return z.get(words) || null;
 }
 
-export function timeOf(q, now = new Date()) {
+// (since 3.257) next_change: when the clocks change there the next time, or null; with a year, all changes of that year
+const changeOf = (c) => (c ? { day: c.day, clock: `${c.from} → ${c.to}`, forward: c.on, utc: new Date(c.at).toISOString().replace(/\.\d{3}Z$/, 'Z') } : null);
+export function timeOf(q, now = new Date(), year = null) {
   const zone = zoneOf(q);
   if (!zone) return { status: 404, error: 'unknown place', q: String(q || '').slice(0, 80), hint: 'name a city (Tokyo, New York, Cologne) or an IANA zone such as Europe/Berlin' };
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', weekday: 'long', timeZoneName: 'longOffset' }).formatToParts(now).map((p) => [p.type, p.value]));
   const offset = (parts.timeZoneName || 'GMT').replace(/^GMT$/, 'GMT+00:00').replace(/^GMT/, '');
-  return { status: 200, place: String(q || '').trim().slice(0, 80), zone, local: `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`, weekday: parts.weekday, utc_offset: offset, utc: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), unix: Math.floor(now.getTime() / 1000), source: 'the clock of the Mare Liberum node with the IANA time zone database of its runtime' };
+  return { status: 200, place: String(q || '').trim().slice(0, 80), zone, local: `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`, weekday: parts.weekday, utc_offset: offset, utc: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), unix: Math.floor(now.getTime() / 1000), next_change: changeOf(nextClock(zone, now.getTime())), ...(/^(?:19[7-9]|20\d)\d$/.test(String(year ?? '')) ? { year: Number(year), changes: clocks(zone, Number(year)).map(changeOf) } : {}), source: 'the clock of the Mare Liberum node with the IANA time zone database of its runtime' };
 }
 
 // ISO 13616 lengths of the IBAN by country (the IBAN registry of SWIFT)
@@ -68,7 +71,7 @@ export function everydayAnswer(path, params, { method = 'GET', now = new Date() 
   if (p !== '/time' && p !== '/iban') return null;
   if (method !== 'GET' && method !== 'HEAD') return new Response(JSON.stringify({ error: 'GET only' }), { status: 405, headers: { 'content-type': 'application/json; charset=utf-8', allow: 'GET, HEAD' } });
   const q = params.get('q') || params.get(p === '/time' ? 'city' : 'iban') || '';
-  const body = p === '/time' ? timeOf(q, now) : ibanOf(q), status = body.status; delete body.status;
+  const body = p === '/time' ? timeOf(q, now, params.get('year')) : ibanOf(q), status = body.status; delete body.status;
   return new Response(method === 'HEAD' ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': p === '/time' ? 'no-store' : 'public, max-age=86400', 'access-control-allow-origin': '*' } });
 }
 
