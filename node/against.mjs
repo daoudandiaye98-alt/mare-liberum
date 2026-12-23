@@ -13,6 +13,7 @@ const KIND = [
   [/(?<![\p{L}])(?:prices?|costs?|preis\w*|kostet|kosten|how much|wie teuer|prix|precio)(?![\p{L}])/u, /(?<![\p{L}])(?:rent\w*|leas\w*|miet\w*|(?:a|per|pro|\/) ?(?:month|monat|week|woche|day|tag)|monthly|used|refurbished|gebraucht\w*|second[- ]hand|trade[- ]in|cases? for|cover for|controllers? for|charger|replacement|repair\w*|insurance|skins?|hulle\w*|zubehor)(?![\p{L}])/u, 'the price of something else about it'],
   [/^(?:who|wer) (?:is|are|ist|sind)(?![\p{L}])|(?<![\p{L}])(?:current|aktuell\w*|today|heute|now)(?![\p{L}])/u, /(?<![\p{L}])(?:former\w*|formerly|ex-\w+|ehemalig\w*|fruher\w*|previous|until (?:19|20)\d\d|bis (?:19|20)\d\d|resigned|stepped down|zuruckgetreten|was succeeded|served from|deceased|died in)(?![\p{L}])/u, 'somebody who was it before'],
 ];
+const FULL = /(?<![\p{L}])(?:standard|regular|normal\w*|general|full|regelsatz|regelsteuersatz|allgemein\w*|voll\w*)(?![\p{L}])/u;
 const MORE = /(?<![\p{L}])(?:lower|higher|taller|shorter|longer|deeper|smaller|larger|bigger|heavier|lighter|faster|slower|hotter|colder|older|younger|less|more|fewer|hoher|kleiner|grosser|niedriger|langer|kurzer|tiefer|schneller|langsamer|schwerer|leichter|alter|junger|weniger|mehr)(?![\p{L}])[^.;]{0,30}?(?<![\p{L}])(?:than|als)(?![\p{L}])|(?<![\p{L}])(?:(?:half|twice|double|a third|a quarter|a tenth|(?:two|three|four|five|ten) times) (?:of|that of|the size of|as \p{L}+ as|the)|compared (?:to|with)|as (?:tall|high|long|deep|big|large|heavy|fast|old|many) as|halb so \p{L}+ wie|doppelt so \p{L}+ wie|im vergleich zu)(?![\p{L}])/u;
 // one word in two of its endings: price, prices; methane is not methanol
 const same = (x, w) => { const stem = w.replace(/(?:es|en|e|s|n)$/, ''); return x.startsWith(stem) && /^(?:e|s|es|n|en|er|ern|em|ns|r|d|ed|ing|a|i)?$/.test(x.slice(stem.length)); };
@@ -21,7 +22,9 @@ const CLAUSE = /\s*(?:[;–—]|,(?!\d)| (?:but|while|whereas|although|though|an
 export function speaksAgainst(goal, sentence, value, { words = [], lands = () => [] } = {}) {
   const g = String(goal), s = String(sentence), v = String(value ?? ''), at = v ? s.indexOf(v) : -1, parts = s.split(CLAUSE), mine = at < 0 ? s : parts.find((p) => p.includes(v)) || s;
   if (NOT.test(mine) && !BUT.test(mine) && !NOT.test(g)) return 'not: the sentence denies it';
-  for (const [asked, odd, why] of KIND) if (asked.test(g) && odd.test(s) && !odd.test(g)) { const m = odd.exec(mine) || odd.exec(s); if (m && !g.includes(m[0].trim())) return `kind: ${why}`; }
+  // an odd word in another clause speaks against the value too, unless the clause of the value says that it is the full one: "The standard VAT rate is
+  // 20%, and reduced rates apply to food" answers the question, "6% VAT on food and basics as a reduced rate" does not
+  for (const [asked, odd, why] of KIND) if (asked.test(g) && odd.test(s) && !odd.test(g)) { const m = odd.exec(mine) || (FULL.test(mine) ? null : odd.exec(s)); if (m && !g.includes(m[0].trim())) return `kind: ${why}`; }
   const years = (x) => new Set(x.match(/(?<![\d.,])(?:19|20)\d\d(?![\d.,]\d|\d)/g) || []), gy = years(g), sy = years(s); if (gy.size && sy.size && /\d/.test(v) && ![...gy].some((y) => sy.has(y))) return `year: it is of ${[...sy][0]}`;
   if (/\d/.test(v)) {
     const asked = new Set(lands(g).map((c) => c.cc)); if (asked.size === 1) { const here = lands(mine).map((c) => c.cc); if (here.length && !here.some((c) => asked.has(c))) return 'other: it is of another country'; }
