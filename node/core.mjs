@@ -1005,10 +1005,10 @@ export async function join(db, input) {
   if (good.length) await upsert(db, good);
   const durable = (await db('mare_state_get', { key: 'durable' })) !== false;
   console.log('mare_join', JSON.stringify({ domain: host, entries: good.length, found }));
-  if (good.length && db.flow) await db.flow.noteJoin(host).catch(() => {});
+  if (good.length && db.flow) await db.flow.noteJoin(host, good).catch(() => {});
   return { domain: host, found, joined: good.map((r) => r.id), durable,
     next: !good.length ? 'Publish /.well-known/ard.json, /.well-known/agent-card.json, /.well-known/mcp/server-card.json or /.well-known/x402 (paid resources) on this domain, then call join again.'
-      : durable ? 'Your entries are searchable now.' : 'Your entries are searchable on this node now and get re-read from your domain at every refresh.' };
+      : durable ? 'Your entries are searchable now.' : 'Your entries are searchable now and stay through a restart of this node. The index reads your domain again once a day.' };
 }
 
 export async function ingestMcp(db, pages) {

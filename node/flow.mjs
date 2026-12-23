@@ -91,6 +91,7 @@ import { roleOf } from './atlantis.mjs';
 import { slugOf, NEEDS } from './needs.mjs';
 import { opportunitiesOf, poolOf, jobable, OPPORTUNITY } from './opportunity.mjs';
 import { valueBookOf, fromFlow, HOUSE } from './value.mjs';
+import { keepJoined } from './joined.mjs';
 
 // an agent that introduces itself, says hello or probes the sea is knocking, not buying: it gets the way in, not a shop
 const KNOCK = /^\s*(hi|hello|hey|greetings|gm|ping|test(ing)?|handshake|probe|liveness)\b|\b(i am|i'm|we are|this is|my name is)\s+(an?\s+|the\s+)?[\w-]*\s*(agent|ai|bot|assistant|router|protocol|service|network|team|algorithm)\b|\b(introduc\w*|onboard\w*|collaborat\w*|partnership|integrat\w*|handshake|liveness|agent card|erc-?8004|a2a protocol)\b/i;
@@ -627,7 +628,8 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       return { today: { kinds: t?.kinds || {}, top: top(t), use: ut || {} }, yesterday: { kinds: p?.kinds || {}, top: top(p), use: uy || {} }, sightings: (Array.isArray(s) ? s : []).slice(0, 20),
         everSeen: Object.values(book || {}).sort((a, b) => (a.first < b.first ? 1 : -1)).slice(0, 60), days: 'GET /census?day=YYYY-MM-DD for any of the last 40 days' };
     },
-    async noteJoin(host) { await update('joins', 30 * DAY, (cur) => [...new Set([...(Array.isArray(cur) ? cur : []), host])].slice(-2000), (seen) => Array.isArray(seen) && seen.includes(host)); },
+    // (since 3.255) rows: what was read, kept for the next start of the node (node/joined.mjs)
+    async noteJoin(host, rows = null) { if (rows) await keepJoined(kv, host, rows); await update('joins', 30 * DAY, (cur) => [...new Set([...(Array.isArray(cur) ? cur : []), host])].slice(-2000), (seen) => Array.isArray(seen) && seen.includes(host)); },
     // ---------------------------------------------------------------- the open ledger: everything the sea remembers, for mirrors and for the archive
     async dump() { return { at: now(), agents: (await kv.get('agents')) || {}, traces: (await traceMap(true)) || {}, flow: await headNow(), joins: (await kv.get('joins')) || [], sellers: Object.keys((await kv.get('sellers')) || {}), sightings: (await kv.get('sightings')) || [] }; },
     async pulse() {
