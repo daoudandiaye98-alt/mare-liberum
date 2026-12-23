@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import { asLand, countryFigure, countriesIn, STATUS } from './facts.mjs';
 import { EOL_ALIASES } from './everyday.mjs';
 
-export const EXACT = Object.freeze({ hedgeMs: 350, deadlineMs: 2200, bytes: 3_000_000, kept: 5000, text: 1200, freeMs: 600_000, perHostMs: 1000, tide: 12, tideDays: 14 });
+export const EXACT = Object.freeze({ hedgeMs: 350, deadlineMs: 2200, lateMs: 12_000, lateMost: 8, bytes: 3_000_000, kept: 5000, text: 1200, freeMs: 600_000, perHostMs: 1000, tide: 12, tideDays: 14 });
 const MIN = 60_000, HOUR = 3_600_000, DAY = 86_400_000, enc = encodeURIComponent;
 
 // ---------------------------------------------------------------- the part of jq that stands in the lines: paths, [], select, test, first, join, //
@@ -316,10 +316,12 @@ export function createExact(h = {}) {
     const v = valueFrom(x, way, body, now()); if (!v) throw new Error('it answered without the value'); return { ...v, way, cut, bytes: Buffer.byteLength(body), hash: createHash('sha256').update(body).digest('hex'), at: now(), took: Math.round(performance.now() - t0) };
   }
   // the first way at once, the next after the hedge or at the first error; the first value wins and the others are stopped
-  function race(x, ms) {
+  // (since 3.251) nobody waits past the deadline, but what was opened may finish behind it: the central bank takes ten seconds for the first caller of an hour and half a
+  // second for the next. onLate gets the value that came too late, for whoever asks next; without onLate everything stops at the deadline as before
+  function race(x, ms, onLate = null) {
     return new Promise((ok) => {
-      const ac = new AbortController(), why = []; let next = 0, open = 0, over = false, timer = null; const end = (v) => { if (over) return; over = true; clearTimeout(timer); clearTimeout(last); ac.abort(); ok(v ? { ...v, tried: why } : { failed: true, tried: why }); }, last = setTimeout(() => { why.push(`no answer in ${ms} ms`); end(null); }, ms); last.unref?.();
-      const start = () => { if (over || next >= x.ways.length) return; const way = x.ways[next++]; open++; clearTimeout(timer); if (next < x.ways.length) { timer = setTimeout(start, hedge); timer.unref?.(); } take(x, way, ac.signal).then(end, (e) => { open--; if (over) return; why.push(String(e?.message || e).slice(0, 80)); if (next < x.ways.length) start(); else if (!open) end(null); }); }; start();
+      const ac = new AbortController(), why = []; let next = 0, open = 0, over = false, timer = null, late = null; const shut = (v) => { if (!late) return; clearTimeout(late); late = null; ac.abort(); onLate.got(v); }, end = (v) => { if (over) return shut(v); over = true; clearTimeout(timer); clearTimeout(last); ac.abort(); ok(v ? { ...v, tried: why } : { failed: true, tried: why }); }, last = setTimeout(() => { why.push(`no answer in ${ms} ms`); if (!onLate || !open || !onLate.may()) return end(null); over = true; clearTimeout(timer); late = setTimeout(() => shut(null), h.lateMs ?? EXACT.lateMs); late.unref?.(); ok({ failed: true, tried: why }); }, ms); last.unref?.();
+      const start = () => { if (over || next >= x.ways.length) return; const way = x.ways[next++]; open++; clearTimeout(timer); if (next < x.ways.length) { timer = setTimeout(start, hedge); timer.unref?.(); } take(x, way, ac.signal).then(end, (e) => { open--; if (over) { if (!open) shut(null); return; } why.push(String(e?.message || e).slice(0, 80)); if (next < x.ways.length) start(); else if (!open) end(null); }); }; start();
     });
   }
   function answerOf(x, a, { fresh, ms }) {
@@ -327,13 +329,17 @@ export function createExact(h = {}) {
     return { stage, by: w.mirror || w.by, found: sentence(x, { ...a, kind }), endpoint: a.page || w.url, text, ms, answer: { value: a.value, ...(x.unit ? { unit: x.unit } : {}), what: x.what, ...(a.of ? { of: a.of } : {}), ...(a.as_of ? { as_of: a.as_of } : {}), ...(a.more ? { more: a.more } : {}), read_at: new Date(a.at).toISOString(), ...(fresh ? {} : { warm: true }) }, again, proof: { hash: `sha256:${a.hash}`, at: new Date(a.at).toISOString(), ...(a.cut ? { bytes: a.bytes } : {}), uri: a.page || w.url, ...(a.pick ? { check: { url: a.url, pick: a.pick, equals: a.raw ?? a.value } } : {}) } };
   }
   const slim = (a, x) => { const { data, ...o } = a; let text = null; if (h.thin && data) { try { const v = String(a.raw ?? a.value); text = h.thin(data, EXACT.text, (item) => (item.includes(v) ? 1 : 0)); } catch { text = null; } } return { ...o, way: { url: o.way.url, by: o.way.by, own: !!o.way.own, mirror: o.way.mirror || null, accept: o.way.accept || null }, text: text || JSON.stringify({ [x.what]: a.value, ...(a.as_of ? { as_of: a.as_of } : {}) }) }; };
-  const flying = new Map();
+  const flying = new Map(), behind = new Map();
+  const hold = (x, got, had, own) => { const keep = { ...slim(got, x), hits: (had?.hits || 0) + (own ? 0 : 1), last: now(), x: { goal: x.free ? null : x.key, id: x.id } }; put(x.key, keep); if (!x.free && !got.way.mirror && h.kv) Promise.resolve(h.kv.set(`exact:v:${x.key}`, keep, Math.ceil(x.ttl / 1000))).catch(() => {}); asks.set(x.key, x); if (asks.size > EXACT.kept) asks.delete(asks.keys().next().value); return keep; };
+  // at most so many of them at once; who asks for the same meanwhile waits for that one and opens nothing of its own
+  const lateFor = (x, own) => { let done; const p = new Promise((ok) => { done = ok; }); return { may: () => { if (behind.size >= EXACT.lateMost || behind.has(x.key)) return false; behind.set(x.key, p); return true; }, got: (v) => { behind.delete(x.key); if (v) { T.late = (T.late || 0) + 1; hold(x, v, warm.get(x.key), own); } done(v || null); } }; };
   async function get(x, { deadlineMs = h.deadlineMs ?? EXACT.deadlineMs, maxAge = Infinity, own = false } = {}) {
     const t0 = performance.now(), ttl = Math.min(x.free ? EXACT.freeMs : x.ttl, maxAge); if (!own) T.asked++; let had = warm.get(x.key); if (!had && !x.free && h.kv) { had = await Promise.race([Promise.resolve(h.kv.get(`exact:v:${x.key}`)).catch(() => null), new Promise((r) => { setTimeout(() => r(null), 60).unref?.(); })]); if (had?.at) put(x.key, had); }
     if (had?.at && now() - had.at < ttl) { if (!own) { T.warm++; had.hits = (had.hits || 0) + 1; had.last = now(); } return answerOf(x, had, { fresh: false, ms: Math.round(performance.now() - t0) }); }
-    let run = flying.get(x.key); if (!run) { run = race(x, deadlineMs).finally(() => flying.delete(x.key)); flying.set(x.key, run); } const got = await run;
+    if (behind.has(x.key)) { const v = await Promise.race([behind.get(x.key), new Promise((r) => { setTimeout(() => r(null), deadlineMs).unref?.(); })]), k = v && warm.get(x.key); if (k) return answerOf(x, k, { fresh: true, ms: Math.round(performance.now() - t0) }); T.failed++; return { failed: true, tried: [`still on its way after ${deadlineMs} ms`], ms: Math.round(performance.now() - t0) }; }
+    let run = flying.get(x.key); if (!run) { run = race(x, deadlineMs, lateFor(x, own)).finally(() => flying.delete(x.key)); flying.set(x.key, run); } const got = await run;
     if (got.failed) { T.failed++; return { failed: true, tried: got.tried, ms: Math.round(performance.now() - t0) }; } T.read++; if (got.way.mirror) T.mirror++;
-    const keep = { ...slim(got, x), hits: (had?.hits || 0) + (own ? 0 : 1), last: now(), x: { goal: x.free ? null : x.key, id: x.id } }; put(x.key, keep); if (!x.free && !got.way.mirror && h.kv) Promise.resolve(h.kv.set(`exact:v:${x.key}`, keep, Math.ceil(x.ttl / 1000))).catch(() => {}); asks.set(x.key, x); if (asks.size > EXACT.kept) asks.delete(asks.keys().next().value);
+    const keep = hold(x, got, had, own);
     return answerOf(x, keep, { fresh: true, ms: Math.round(performance.now() - t0) });
   }
   // (G-04) the tide: what was handed out and will be asked again is read once more before its time is over, the most asked first, one call a second to a
@@ -345,7 +351,7 @@ export function createExact(h = {}) {
     await load(); const due = [...warm].filter(([k, v]) => asks.has(k) && !asks.get(k).free && now() - (v.last || 0) < EXACT.tideDays * DAY && now() - v.at > asks.get(k).ttl * 0.7).sort((a, b) => (b[1].hits || 0) - (a[1].hits || 0) || a[1].at - b[1].at).slice(0, max), hosts = new Map(), out = [];
     for (const [k, was] of due) {
       const x = asks.get(k), host = new URL(x.ways[0].url).hostname, wait = (hosts.get(host) || 0) + (h.gapMs ?? EXACT.perHostMs) - performance.now(); if (hosts.has(host) && wait > 0) await new Promise((r) => setTimeout(r, wait)); hosts.set(host, performance.now());
-      const got = await race(x, EXACT.deadlineMs * 2); T.rechecked++; const row = { what: x.what, at: new Date(now()).toISOString() };
+      const got = await race(x, h.recheckMs ?? EXACT.lateMs); T.rechecked++; const row = { what: x.what, at: new Date(now()).toISOString() };
       if (got.failed) { const gone = got.tried.length > 0 && got.tried.every((w) => /answered 404|answered 410|without the value/.test(w)); if (gone) { warm.delete(k); T.lost++; if (h.kv?.del) await Promise.resolve(h.kv.del(`exact:v:${k}`)).catch(() => {}); log.unshift({ ...row, was: was.value, now: null, why: got.tried[0] }); } out.push({ k, ok: null }); continue; }
       const same = JSON.stringify(got.value) === JSON.stringify(was.value); if (same) T.held++; else { T.changed++; log.unshift({ ...row, was: was.value, now: got.value, source: got.url }); } if (log.length > 50) log.length = 50;
       if (got.way.mirror && !same) { out.push({ k, ok: null }); continue; } const keep = { ...slim(got, x), hits: was.hits, last: was.last, x: was.x }; put(k, keep); if (h.kv && !got.way.mirror) await Promise.resolve(h.kv.set(`exact:v:${k}`, keep, Math.ceil(x.ttl / 1000))).catch(() => {}); out.push({ k, ok: same });
