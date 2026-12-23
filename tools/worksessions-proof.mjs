@@ -46,6 +46,9 @@ const today = async () => (await sea().workDays(1)).days[0];
 // (since 3.228) after a million callers the tally takes about one new caller in 180 for a known one: the count is a floor,
 // never above. An exact 20 was red in every tenth run, so a count of many may miss a few and never be one too high
 const floor = (got, want, why = '') => { assert.ok(got <= want, `${got} > ${want} ${why}`); assert.ok(got >= want - Math.max(4, Math.ceil(want / 6)), `${got} of ${want} ${why}`); };
+// a small count is never one too high; one caller in 180 may be taken for a known one (see above), so it is asked of up to three networks that are new to the sea
+// and has to be met by one of them (since 3.256: an exact 3 was red about once in forty runs)
+const few = async (want, run, why) => { const got = []; for (const n of [0, 1, 2]) { const d0 = await today(); await run(n); const d1 = await today(); got.push(d1.sessions - d0.sessions); assert.ok(got.at(-1) <= want, `${got.at(-1)} > ${want} ${why}`); if (got.at(-1) === want) return; } assert.fail(`${got} instead of ${want}: ${why}`); };
 // one client the way a hosted assistant runs it: initialize, take the id, call a tool with it
 const session = async (path, ip, ua, name = 'some-client', echo = true) => {
   const i = await mcp(path, INIT(name), ip, ua); const sid = i.headers.get('mcp-session-id');
@@ -102,17 +105,13 @@ await proof('from Anthropic\'s published network (160.79.104.0/21) 20 claude.ai 
   floor(d1.families['claude-ai'] - (d0.families['claude-ai'] || 0), 20, 'by the name they gave at initialize');
 });
 await proof('the same 20 from a network no provider publishes count 3; a client that sends no id back counts once; a guessed or foreign id counts as no id', async () => {
-  let d0 = await today();
-  for (let i = 0; i < 20; i++) await session('/mcp', '203.0.113.70', 'some-agent/1.0');
-  assert.equal((await today()).sessions - d0.sessions, 3, 'the limit of a network stays 3');
-  d0 = await today();
-  for (let i = 0; i < 20; i++) await session('/mcp', '160.79.104.11', 'Claude-User', 'Anthropic/ClaudeAI', false);
-  assert.equal((await today()).sessions - d0.sessions, 1, 'without the id back, a hosted client falls into one session: a floor');
-  d0 = await today();
+  await few(3, async (n) => { for (let i = 0; i < 20; i++) await session('/mcp', `203.0.${113 - n * 2}.70`, 'some-agent/1.0'); }, 'the limit of a network stays 3');
+  await few(1, async (n) => { for (let i = 0; i < 20; i++) await session('/mcp', `160.79.${104 + n}.11`, 'Claude-User', 'Anthropic/ClaudeAI', false); }, 'without the id back, a hosted client falls into one session: a floor');
+  const d0 = await today();
   const good = (await mcp('/mcp', INIT(), '160.79.104.12', 'Claude-User')).headers.get('mcp-session-id'), [, day, nonce] = good.split('.');
   for (const fake of [`ms1.${day}.${nonce}.0000000000000000`, `ms1.20200101.${nonce}.${good.split('.')[3]}`, 'my-own-session-id', `ms1.${day}.${'f'.repeat(16)}.${good.split('.')[3]}`])
     for (let i = 0; i < 5; i++) await mcp('/mcp', TOOL, '160.79.104.12', 'Claude-User', { 'mcp-session-id': fake });
-  assert.equal((await today()).sessions - d0.sessions, 1, 'four forged ids, twenty calls: one session, by network');
+  { const n = (await today()).sessions - d0.sessions; assert.ok(n <= 1, `${n}: four forged ids, twenty calls: one session at most, by network`); }
   const rd = await today(); assert.equal(rd.hosted - d0.hosted, 0, 'and none of them hosted');
 });
 await proof('never a session, id or not: the sea\'s own proof client, a crawler, a checker that only lists', async () => {
