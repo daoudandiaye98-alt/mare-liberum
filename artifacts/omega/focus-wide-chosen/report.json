@@ -1,0 +1,173 @@
+{
+ "$type": "mare.measure/1",
+ "what": "the cut reading (mode=focused) and the single sentences (mode=evidence_only) asked with questions strangers wrote",
+ "at": "2026-12-22T22:19:07.200Z",
+ "set": "SQuAD 1.1 dev, one article as one page",
+ "sha256": "95aa6a52d5d6a735563366753ca50492a658031da74f301ac5238b03966972c9",
+ "used_for_building": "yes: this share chose two numbers",
+ "budget": 2000,
+ "pages": 48,
+ "tokens_of_a_page": {
+  "median": 8941,
+  "least": 4125,
+  "most": 23892
+ },
+ "asked": 550,
+ "answer_in_its_paragraph": {
+  "n": 526,
+  "share": 0.9563636363636364,
+  "ci95": [
+   0.9359,
+   0.9705
+  ]
+ },
+ "answer_anywhere": {
+  "n": 534,
+  "share": 0.9709090909090909,
+  "ci95": [
+   0.9533,
+   0.982
+  ]
+ },
+ "sentences_hold_it": {
+  "n": 512,
+  "share": 0.9309090909090909,
+  "ci95": [
+   0.9066,
+   0.9493
+  ]
+ },
+ "tokens_left": {
+  "median": 0.12982080770259427,
+  "p90": 0.27088753975137325,
+  "mean": 0.1565398771906061
+ },
+ "whole_page_given": 5,
+ "ms": {
+  "p50": 40.61463800000092,
+  "p95": 80.67257999999993
+ },
+ "limits": "encyclopedia articles only, in English; tokens by the node's own estimate",
+ "misses": [
+  {
+   "page": "Super Bowl 50",
+   "q": "What month, day and year did Super Bowl 50 take place? ",
+   "answer": "February 7, 2016"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who registered the most sacks on the team this season?",
+   "answer": "Kawann Short"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "When John Fox left as head coach for the Broncos, who replaced him?",
+   "answer": "Gary Kubiak"
+  },
+  {
+   "page": "Normans",
+   "q": "In what country is Normandy located?",
+   "answer": "France"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "What was the total number of patents that Tesla had?",
+   "answer": "around 300"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "What idea was Tesla a fan of?",
+   "answer": "eugenics"
+  },
+  {
+   "page": "Huguenot",
+   "q": "Where was France's Huguenot population largely centered?",
+   "answer": "the southern and central parts of France"
+  },
+  {
+   "page": "Huguenot",
+   "q": "What years did this occupation take place?",
+   "answer": "1806-07"
+  },
+  {
+   "page": "Oxygen",
+   "q": "What life process produces oxygen in the presence of light?",
+   "answer": "photosynthesis"
+  },
+  {
+   "page": "1973 oil crisis",
+   "q": "When did the 1973 oil crisis begin?",
+   "answer": "October 1973"
+  },
+  {
+   "page": "Apollo program",
+   "q": "What was found to be at fault for the fire in the cabin on Apollo 1 regarding the CM design?",
+   "answer": "deficiencies"
+  },
+  {
+   "page": "Apollo program",
+   "q": "What type of Saturn was originally going to be used for Apollo 8?",
+   "answer": "two Saturn IBs"
+  },
+  {
+   "page": "European Union law",
+   "q": "In which case were French vigilantes sabotaging shipments of Spanish Strawberries?",
+   "answer": "Commission v France"
+  },
+  {
+   "page": "Civil disobedience",
+   "q": "What is a type of disobedience against the federal government?",
+   "answer": "refusals to pay taxes"
+  },
+  {
+   "page": "Civil disobedience",
+   "q": "What would someone who is civilly disobedient do in court?",
+   "answer": "inform the jury and the public of the political circumstances"
+  },
+  {
+   "page": "Economic inequality",
+   "q": "What is income inequality attributed to?",
+   "answer": "differences in value added by labor, capital and land"
+  },
+  {
+   "page": "Doctor Who",
+   "q": "What was the name of the first episode of the new Doctor Who series?",
+   "answer": "Rose"
+  },
+  {
+   "page": "Doctor Who",
+   "q": "How many Doctor Who episodes have been shown, in total?",
+   "answer": "826"
+  },
+  {
+   "page": "University of Chicago",
+   "q": "In 1890, who did the university decide to team up with?",
+   "answer": "several regional colleges and universities"
+  },
+  {
+   "page": "University of Chicago",
+   "q": "Who runs the University of Chicago?",
+   "answer": "a board of trustees"
+  },
+  {
+   "page": "Yuan dynasty",
+   "q": "What is the Chinese name for the Yuan dynasty?",
+   "answer": "Yuán Cháo"
+  },
+  {
+   "page": "Yuan dynasty",
+   "q": "Why did Kublai's successors lose control of the rest of the Mongol empire?",
+   "answer": "Mongols beyond the Middle Kingdom saw them as too Chinese"
+  },
+  {
+   "page": "Kenya",
+   "q": "Where is Kenya located?",
+   "answer": "in Africa"
+  },
+  {
+   "page": "Chloroplast",
+   "q": "What is the primary purpose of chloroplasts?",
+   "answer": "to conduct photosynthesis"
+  }
+ ]
+}

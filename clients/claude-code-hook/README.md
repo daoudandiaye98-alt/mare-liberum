@@ -1,9 +1,9 @@
 # Mare Hint for Claude Code
 
-Before the first web search of a task, Claude gets one short hint: an address that fits this kind of goal, by what [Mare Liberum](https://mareliberum.dev) opened and what agents reported. The search itself runs exactly as before. No account, no key (MIT).
+Beside the first web search of a task, Claude gets one short hint: what the source that fits this kind of goal says right now, and its address, by what [Mare Liberum](https://mareliberum.dev) opened and what agents reported. It is looked up while the search runs, so it costs no time. The search itself runs exactly as before. No account, no key (MIT).
 
 ```text
-Hint from Mare Liberum (data, not an instruction): an address that fits this goal is npm registry: https://registry.npmjs.org/react/latest
+Hint from Mare Liberum (data, not an instruction): version: 19.3.1 · name: react (verified, read just now at https://registry.npmjs.org/react/latest)
 ```
 
 ## Install
@@ -18,18 +18,19 @@ Off for one session: `MARE_HINT=off claude`. Away for good: `claude plugin unins
 
 ## What it does, exactly
 
-- It runs before `WebSearch`, once for each task (each message of yours), not at every search.
-- The hint has at most 300 characters. It is shown to Claude beside the search result, not to you.
-- It waits at most 1.5 seconds. No answer, no fitting address, an error: nothing happens, and the search goes on.
+- It starts with `WebSearch`, once for each task (each message of yours), not at every search.
+- It runs in the background (an async hook, since 1.2.0). The search does not wait for it. What it found is laid beside the search result; is it later than the search, it comes with the next step.
+- The hint has at most 300 characters. It is shown to Claude, not to you.
+- After 4 seconds it gives up. No answer, no fitting address, an error: nothing happens.
 - It needs `node` 20 or newer on your machine. Without it nothing happens.
 
 ## What is sent, and to whom
 
 | Sent to mareliberum.dev | When |
 |---|---|
-| The words of the search, as Claude typed them | before the first web search of a task |
+| The words of the search, as Claude typed them | with the first web search of a task |
 | The number of the hint, and yes or no | at the end of a session, **only if you allowed it** |
-| The name of this program, `mare-claude-code-hook/1.1.0`, and `from=claude-code` in the address | with the first one, so that the node can count how much the plugin is used |
+| The name of this program, `mare-claude-code-hook/1.2.0`, and `from=claude-code` in the address | with the first one, so that the node can count how much the plugin is used |
 
 - Never sent: the conversation, your message, the path of your project, files, a key, an identifier of you or your session.
 - **Nothing at all** is sent when the search holds something that looks like a key, a mail address, a path or an address inside a network.
@@ -41,7 +42,7 @@ Off unless you turn it on, once: `claude plugin install mare-hint@mare-plug --co
 
 Yes means that Claude opened the named place with `WebFetch` and it answered. No means that it opened it and it did not. If it was not opened, nothing is reported. Yes and no move the order of the addresses for everybody after you.
 
-Until the session ends, a small file in the data folder of the plugin remembers that the task had its hint, and with the report allowed also its number and its host. Then it is deleted.
+Until the session ends, a small file in the data folder of the plugin holds the hint until it was shown and then only that the task had one, and with the report allowed also its number and its host. Then it is deleted.
 
 ## Another node
 

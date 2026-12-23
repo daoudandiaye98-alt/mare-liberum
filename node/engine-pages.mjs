@@ -23,6 +23,7 @@ export function valuePage(base, d) {
 <div class="box"><h2>k = ${n(d.k.value)} <small class="muted">growth factor, goal ${esc(d.k.goal)}</small></h2><p class="muted">${esc(d.k.what)}: ${esc(String(d.k.week_brought))} brought, ${n(d.k.residents)} residents.</p></div>
 <table><thead><tr><th>Kind</th><th>Today</th><th>7 days</th><th>What counts</th></tr></thead><tbody>${rows}</tbody></table>
 <p>Unproven today: ${esc(String(d.unproven_today))} · refused today: ${esc(String(d.refused_today))}</p>
+<p>What one task of yours gained: send <code>x-mare-task: new</code> with a call; <a href="${esc(base)}${VALUE.path}/">how it is counted</a>.</p>
 <p class="muted">${esc(VALUE_RULE)}</p><p><a href="${esc(base)}${VALUE.path}.json">as data</a> · <a href="${esc(base)}${OPPORTUNITY.path}">opportunities</a> · <a href="${esc(base)}/loop">the loop</a></p>`;
   return page(base, VALUE.path, 'The book of value · Mare Liberum', 'Results another party confirmed: knowledge, work, money, network and intelligence, the autonomous results of the day and the growth factor k.', body, null);
 }

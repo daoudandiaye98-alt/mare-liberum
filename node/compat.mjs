@@ -12,6 +12,7 @@
 // reader does not have are ignored and named (Jina: a Warning: line; Firecrawl: data.warning), never an error.
 // Shapes checked against the public docs on 26 Nov 2026: docs.firecrawl.dev/api-reference/endpoint/scrape (v2) and
 // /api-reference/v1-endpoint/scrape (v1), github.com/jina-ai/reader and jina.ai/reader, and one answer of r.jina.ai.
+import { COUNTED } from './readmodes.mjs';
 import { createHash } from 'node:crypto';
 import { selectorsOf } from './reader.mjs';
 import { cleanUrl } from './lean.mjs';
@@ -162,6 +163,9 @@ export function readerDocPage(base) {
 <p><code>${esc(d.firecrawl.use)}</code>. Formats read here: ${d.firecrawl.formats.map((f) => `<code>${esc(f)}</code>`).join(', ')}.</p>
 <ul>${Object.entries(d.firecrawl.options).map(([k, v]) => `<li><code>${esc(k)}</code>: ${esc(v)}</li>`).join('')}</ul>
 <p>The answer: <code>${esc(d.firecrawl.answer)}</code>. ${esc(d.firecrawl.ignored)} ${esc(d.firecrawl.links)}. Errors: ${esc(d.firecrawl.errors)}.</p>
+<h2 id="part">Only the part you need</h2>
+<p><code>${esc(b)}/read?url=&lt;page&gt;&amp;mode=focused&amp;q=&lt;your question&gt;</code> gives the passages that answer the question, with what limits them. <code>mode=evidence_only</code> gives single sentences word for word.</p>
+<p>Counted with ${COUNTED.questions.toLocaleString('en-US')} questions that other people wrote about ${COUNTED.pages} long Wikipedia articles (<a href="${COUNTED.source}" rel="noopener">${COUNTED.set}</a>): the answer stayed in ${COUNTED.kept} of 100 cuts, and the cut had ${COUNTED.fewer} % fewer tokens than the page. No model takes part.</p>
 <h2>Copy and paste</h2>
 <h3>curl</h3>${pre(d.examples.curl)}
 <h3>Python</h3>${pre(d.examples.python)}

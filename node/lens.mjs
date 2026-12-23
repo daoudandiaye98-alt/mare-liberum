@@ -8,8 +8,10 @@ import { roleOf, OPERATORS } from './atlantis.mjs';
 import { checkSite, safeHost, grab } from './check.mjs';
 import { readUrl, READER_UA } from './reader.mjs';
 import { packOf, packTarget, PACK } from './pack.mjs';
+import { RESEARCH, researchOf, partsOf } from './research.mjs';
 import { PACKPAY } from './packpay.mjs';
 import { productOf } from './lean.mjs';
+import { totalsOf, buyerIn } from './totalcost.mjs';
 import { DEAL, MARKET, dealTarget, dealQuery, dealKey, dealKeys, merged, remembered, dealOf, wordsOf, shopifyPage, homeOf, inCurrency, marketOf, countryFor } from './deal.mjs';
 import { SEEN, recordKey, recordOf, recordRef, canonical, lineOf } from './seen.mjs';
 import { BOOK, AGAIN, AFTER, bookUrl, bookHost, freshOf, nextVisit, watchAfter, seriesAfter, bookSays, dryAfter, isDry, againOn, afterOn, measureOn, againOf, perDayOn, EUROPE, europeOn, europeOpen, europeSlug, europeNeed, europeOf, europeAfter, europeLeft, paced, dueAt, restsUntil } from './book.mjs';
@@ -100,6 +102,13 @@ export function createLens(h) {
       const read = (u) => lens.read({ url: u }, { ...ctx, packRead: true });
       return packOf({ url: target, q: clean(a.q, 500) || '', budget: a.tokens, limits: paid ? PACK.paid : PACK.free, read, fetchText });
     },
+    // (since 3.250) one question over several places (node/research.mjs). The search is handed in by the door; the pages are read through the reader below
+    async research(a = {}, ctx, { search, self = '' } = {}) {
+      if (ctx?.readOnly) return { note: 'crawlers read the sea itself; research reads other sites for agents', how: `GET ${RESEARCH.path}?q=<question>` };
+      const q = clean(a.q ?? a.question, RESEARCH.q) || ''; if (!partsOf(q)) throw new SeaError('INVALID_ARGUMENT', `ask a question in words: ${RESEARCH.path}?q=heat pump or gas boiler for an old house`);
+      if (!ctx?.own) { try { await allow(ctx, 'research', RESEARCH.perHour, 3600); } catch (e) { if (e instanceof SeaError) e.researchLimit = true; throw e; } }
+      return researchOf({ question: q, budget: a.tokens, search, read: (u) => lens.read({ url: u }, { ...ctx, packRead: true }), self });
+    },
     // the deal check (node/deal.mjs, since 3.64): one product page read with its price, list price and stock, the same item at
     // other stores (Shopify Global Catalog, live, with checkout links) and the prices agents saw for it through the sea, with a
     // verdict whose rules are stated. Free: 10 checks an hour per network; the limit says it is the limit (dealLimit), so the doors
@@ -116,7 +125,7 @@ export function createLens(h) {
       const book = !!ctx?.book;
       const line = url ? api.payer?.take(hostOf(url), ctx) || null : null; // (since 3.248) a line of the shop carries the check of its page
       if (!paid && !line) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); } catch (e) { if (e instanceof SeaError) e.dealLimit = true; throw e; } }
-      let page = null, product = null, homeCountry = null;
+      let page = null, product = null, homeCountry = null, seenHtml = '';
       // (since 3.109) an Amazon link is never read: no request goes to Amazon, and the page says why (node/amazonpage.mjs)
       const amazon = url ? amazonPage(url) : null;
       if (amazon) page = amazon;
@@ -125,7 +134,7 @@ export function createLens(h) {
         const final = r.final || r.url || url;
         page = { url: final, asked: url, host: hostOf(final), read: !!(r.rawHtml || r.markdown), blocked: r.blocked ? true : undefined,
           error: r.blocked ? 'robots.txt of this site does not let the reader in' : r.error ? String(r.error).slice(0, 200) : !r.rawHtml && !r.markdown ? String(r.note || 'no text').slice(0, 200) : undefined };
-        if (r.rawHtml) { try { product = productOf(r.rawHtml, final, { heading: r.title }); } catch { product = null; } }
+        if (r.rawHtml) { seenHtml = r.rawHtml; try { product = productOf(r.rawHtml, final, { heading: r.title }); } catch { product = null; } }
         // (since 3.75) a Shopify page in another currency than the one asked for, or else the store's own (its /meta.json), is
         // read once more with ?currency=<that one>; the price it then states is the one compared and kept, the first one is said
         const want = /^[A-Za-z]{3}$/.test(String(a.currency || '').trim()) ? String(a.currency).trim().toUpperCase() : null;
@@ -141,7 +150,7 @@ export function createLens(h) {
             let p2 = null; if (r2?.rawHtml) { try { p2 = productOf(r2.rawHtml, final, { heading: r2.title }); } catch { p2 = null; } }
             const held = p2?.currency === asked && ((Number.isFinite(p2.price) && p2.price > 0) || (Number.isFinite(p2.low) && p2.low > 0));
             const market = marketOf({ first: { price: shown, currency: product.currency }, asked, home: home?.currency, country: home?.country, held });
-            product = held ? { ...p2, url: product.url, market } : { ...product, market };
+            product = held ? { ...p2, url: product.url, market } : { ...product, market }; if (held) seenHtml = r2.rawHtml;
           }
         }
       }
@@ -177,6 +186,8 @@ export function createLens(h) {
       // the open price record (node/seen.mjs): only for a page read with its price, never for words someone typed, never for a
       // crawler's call; the same look on the same day is the same record, a record never changes
       if (line && !ans.found) api.payer?.back(line);
+      // (since 3.250) total=1: price and shipping until it is at the door, of the page and the two lowest other stores (node/totalcost.mjs)
+      if (/^(?:1|true|yes)$/i.test(String(a.total ?? ''))) ans.total = await totalsOf(ans, { html: seenHtml, product, country: buyerIn(a.country) || country, read: async (u) => (await lens.read({ url: u, shape: { raw: true } }, { ...ctx, dealRead: true, uncounted: true }).catch(() => ({})))?.rawHtml || '' });
       if (url && !ctx?.uncounted) { try { const ref = await lens.keepRecord(ans, a.base || '', book ? { by: 'sea' } : {}); if (ref) { ans.record = ref; const at = ans.next.findIndex((x) => x.do === 'check the store before paying'); ans.next.splice(at + 1, 0, { do: 'show your person the open record', at: ref.url, note: 'what this check saw, unchanged at its own address: the source of the price you name' }); } } catch {} }
       return ans;
     },

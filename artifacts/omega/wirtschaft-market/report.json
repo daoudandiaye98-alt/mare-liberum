@@ -1,0 +1,32 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wirtschaft-market",
+ "commit": "5dd7c96",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "node tools/marktlife-proof.mjs (80 places to die; random lives of the market)",
+ "task_class": "property-test",
+ "n_attempted": 3954,
+ "n_valid": 3744,
+ "n_answered": 1974,
+ "n_verified": 1974,
+ "baseline": {
+  "note": "before: a taker with a second address could check itself, a checker was paid only for a yes, and savings stayed locked after a crash"
+ },
+ "variant": {
+  "jobs": 1974,
+  "acts_done": 3744,
+  "crashes": 210,
+  "lost_or_doubled_pearls": 0
+ },
+ "confidence_interval": null,
+ "excluded_cases": [],
+ "failures": [
+  "no job of an outside agent has run through the new steps yet"
+ ],
+ "limitations": [
+  "simulated agents"
+ ],
+ "target": "95 % of funded jobs with a fitting provider are done (not measurable without real jobs)",
+ "decision": "unproven"
+}

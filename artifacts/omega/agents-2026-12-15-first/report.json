@@ -1,0 +1,67 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "agents-2026-12-15-first",
+ "commit": "82aec0d430d963c14faa9ad8c162b031c3a51a1c",
+ "environment": "production-probe",
+ "origin": "test",
+ "dataset_version": "proof/agents-2026-12-15.json, set first",
+ "task_class": "public facts, same agent with and without the sea",
+ "n_attempted": 20,
+ "n_valid": 20,
+ "n_answered": 20,
+ "n_verified": 20,
+ "baseline": {
+  "tokens": 237527,
+  "cost_usd": null,
+  "p95_ms": null,
+  "seconds": 75,
+  "solved": 17,
+  "success_rate": 0.85,
+  "success_bounds_95": [
+   0.6396,
+   0.9476
+  ]
+ },
+ "variant": {
+  "tokens": 153332,
+  "cost_usd": null,
+  "p95_ms": null,
+  "seconds": 210,
+  "solved": 20,
+  "success_rate": 1,
+  "success_bounds_95": [
+   0.8389,
+   1
+  ],
+  "release": "3.213.0"
+ },
+ "confidence_interval": {
+  "of": "the share solved, 95 %, Wilson",
+  "baseline": [
+   0.6396,
+   0.9476
+  ],
+  "variant": [
+   0.8389,
+   1
+  ],
+  "paired": {
+   "both": 17,
+   "only_without": 0,
+   "only_with": 3,
+   "none": 0,
+   "p_two_sided": 0.25
+  }
+ },
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "One run for each column, one kind of agent, forty tasks: enough to find what is broken, too few for a claim about all agents.",
+  "The tasks were written by the people who build the sea. They lean towards questions with one short, checkable answer.",
+  "Both agents may know some answers already; they were told to look each one up.",
+  "The sea needs more calls: it is asked first, then its door is read.",
+  "tokens and seconds are sums of a whole run: how much they vary from run to run was not measured",
+  "the sea was slower: 210 s against 75 s for the whole list"
+ ],
+ "decision": "unproven"
+}

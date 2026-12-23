@@ -1,0 +1,6088 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "oracle-holdout-2026-12-23",
+ "at": "2026-12-22T16:52:42.872Z",
+ "commit": "d311d31",
+ "environment": "local",
+ "origin": "test",
+ "node": "in this process",
+ "dataset_version": "oracle-1/2026-12-23/holdout",
+ "task_class": "deterministic_public_facts",
+ "n_attempted": 218,
+ "n_valid": 216,
+ "n_answered": 213,
+ "n_verified": 123,
+ "n_right": 213,
+ "n_wrong": 0,
+ "n_abstained": 3,
+ "baseline": {
+  "tokens": null,
+  "cost_usd": null,
+  "p95_ms": 4999,
+  "p50_ms": 1445,
+  "success_rate": 0.273
+ },
+ "variant": {
+  "tokens": null,
+  "cost_usd": null,
+  "p95_ms": 690,
+  "p50_ms": 191,
+  "success_rate": 0.986
+ },
+ "confidence_interval": [
+  0.96,
+  0.995
+ ],
+ "summary": {
+  "all": {
+   "asked": 216,
+   "answered": 213,
+   "right": 213,
+   "held": 0,
+   "wrong": 0,
+   "abstained": 3,
+   "coverage": 0.986,
+   "right_of_asked": 0.986,
+   "right_of_asked_ci95": [
+    0.96,
+    0.995
+   ],
+   "right_of_answered": 1,
+   "right_of_answered_ci95": [
+    0.982,
+    1
+   ],
+   "checkable": 213,
+   "ms": {
+    "p50": 191,
+    "p95": 690
+   },
+   "direct_ms": {
+    "p50": 81,
+    "p95": 547
+   }
+  },
+  "by_lang": {
+   "en": {
+    "asked": 147,
+    "answered": 144,
+    "right": 144,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 3,
+    "coverage": 0.98,
+    "right_of_asked": 0.98,
+    "right_of_asked_ci95": [
+     0.942,
+     0.993
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.974,
+     1
+    ],
+    "checkable": 144,
+    "ms": {
+     "p50": 197,
+     "p95": 664
+    },
+    "direct_ms": {
+     "p50": 85,
+     "p95": 595
+    }
+   },
+   "de": {
+    "asked": 69,
+    "answered": 69,
+    "right": 69,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.947,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.947,
+     1
+    ],
+    "checkable": 69,
+    "ms": {
+     "p50": 168,
+     "p95": 700
+    },
+    "direct_ms": {
+     "p50": 78,
+     "p95": 445
+    }
+   }
+  },
+  "by_class": {
+   "country.life": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 59,
+     "p95": 633
+    },
+    "direct_ms": {
+     "p50": 44,
+     "p95": 57
+    }
+   },
+   "runtime.version": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 66,
+     "p95": 450
+    },
+    "direct_ms": {
+     "p50": 41,
+     "p95": 85
+    }
+   },
+   "cycle.latest": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 63,
+     "p95": 512
+    },
+    "direct_ms": {
+     "p50": 43,
+     "p95": 100
+    }
+   },
+   "country.gdp": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 60,
+     "p95": 88
+    },
+    "direct_ms": {
+     "p50": 51,
+     "p95": 75
+    }
+   },
+   "element.number": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 116,
+     "p95": 578
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "country.vat": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 207,
+     "p95": 604
+    },
+    "direct_ms": {
+     "p50": 219,
+     "p95": 914
+    }
+   },
+   "doi.title": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 254,
+     "p95": 735
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "npm.license": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 63,
+     "p95": 157
+    },
+    "direct_ms": {
+     "p50": 111,
+     "p95": 137
+    }
+   },
+   "person.born": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 216,
+     "p95": 485
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "country.capital": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 77,
+     "p95": 419
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "npm.version": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 145,
+     "p95": 166
+    },
+    "direct_ms": {
+     "p50": 116,
+     "p95": 127
+    }
+   },
+   "rate.convert": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 274,
+     "p95": 1131
+    },
+    "direct_ms": {
+     "p50": 60,
+     "p95": 64
+    }
+   },
+   "rfc.replaced": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 98,
+     "p95": 508
+    },
+    "direct_ms": {
+     "p50": 107,
+     "p95": 196
+    }
+   },
+   "pypi.version": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 85,
+     "p95": 404
+    },
+    "direct_ms": {
+     "p50": 51,
+     "p95": 235
+    }
+   },
+   "crate.version": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 539,
+     "p95": 655
+    },
+    "direct_ms": {
+     "p50": 297,
+     "p95": 688
+    }
+   },
+   "city.population": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 402,
+     "p95": 664
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "country.currency": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 102,
+     "p95": 783
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "book.author": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 278,
+     "p95": 849
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "package.downloads": {
+    "asked": 8,
+    "answered": 5,
+    "right": 5,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 3,
+    "coverage": 0.625,
+    "right_of_asked": 0.625,
+    "right_of_asked_ci95": [
+     0.306,
+     0.863
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.566,
+     1
+    ],
+    "checkable": 5,
+    "ms": {
+     "p50": 328,
+     "p95": 3023
+    },
+    "direct_ms": {
+     "p50": 39,
+     "p95": 334
+    }
+   },
+   "composer.version": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 266,
+     "p95": 340
+    },
+    "direct_ms": {
+     "p50": 20,
+     "p95": 284
+    }
+   },
+   "eol.day": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 99,
+     "p95": 307
+    },
+    "direct_ms": {
+     "p50": 47,
+     "p95": 85
+    }
+   },
+   "holiday.day": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 208,
+     "p95": 700
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "status.service": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 386,
+     "p95": 585
+    },
+    "direct_ms": {
+     "p50": 445,
+     "p95": 595
+    }
+   },
+   "gem.version": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 411,
+     "p95": 705
+    },
+    "direct_ms": {
+     "p50": 163,
+     "p95": 794
+    }
+   },
+   "rfc.title": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 120,
+     "p95": 389
+    },
+    "direct_ms": {
+     "p50": 111,
+     "p95": 369
+    }
+   },
+   "rate.currency": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 75,
+     "p95": 406
+    },
+    "direct_ms": {
+     "p50": 55,
+     "p95": 218
+    }
+   },
+   "country.population": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 8,
+    "ms": {
+     "p50": 61,
+     "p95": 374
+    },
+    "direct_ms": {
+     "p50": 46,
+     "p95": 76
+    }
+   }
+  }
+ },
+ "excluded_cases": [
+  {
+   "class": "rfc.replaced",
+   "name": "7327",
+   "why": "www.rfc-editor.org answered 404"
+  },
+  {
+   "class": "rfc.replaced",
+   "name": "8988",
+   "why": "www.rfc-editor.org answered 404"
+  }
+ ],
+ "failures": [
+  {
+   "class": "package.downloads",
+   "goal": "how often was mimic-response downloaded from npm last week",
+   "truth": [
+    109066086
+   ],
+   "result": "abstained",
+   "stage": "opened",
+   "said": null,
+   "at": "https://registry.npmjs.org/-/v1/search?text=often+mimic-response+downloaded+npm+last&size=10",
+   "ms": 2548
+  },
+  {
+   "class": "package.downloads",
+   "goal": "how often was image-size downloaded from npm last week",
+   "truth": [
+    39561180
+   ],
+   "result": "abstained",
+   "stage": "opened",
+   "said": null,
+   "at": "https://mare.test/search?format=json&q=how%20often%20was%20image-size%20downloaded%20from%20npm%20last%20week",
+   "ms": 2567
+  },
+  {
+   "class": "package.downloads",
+   "goal": "how often was expo-image-picker downloaded from npm last week",
+   "truth": [
+    10421501
+   ],
+   "result": "abstained",
+   "stage": "opened",
+   "said": null,
+   "at": "https://registry.npmjs.org/-/v1/search?text=often+expo-image-picker+downloaded+npm+last&size=10",
+   "ms": 3023
+  }
+ ],
+ "limitations": [
+  "every class counts the same; how often agents really ask each of them is not known",
+  "the ways to ask were written by the people who build the sea; the last three of eight are kept back for the holdout",
+  "a source of truth is also a source of the answer for most classes: this measures finding and reading, not whether the source is right",
+  "a node in one process without the memory of the live node, so no answer came warm; the network is that of the build machine, through its proxy",
+  "these three ways to ask had been seen once: the first holdout (seed 2026-12-22, other names) gave 188 right of 195, its seven misses had four causes and were mended before this run; names, cities and downloads are new here",
+  "GitHub, PubChem and the interest rates of the ECB were not measured: the first is closed to this machine, the others did not answer in time that day"
+ ],
+ "decision": "pass",
+ "rows": [
+  {
+   "class": "country.life",
+   "lang": "en",
+   "goal": "what is the life expectancy at birth in Somalia",
+   "truth": [
+    58.967
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "58.967",
+   "at": "https://api.worldbank.org/v2/country/SO/indicator/SP.DYN.LE00.IN?format=json&mrnev=1",
+   "ms": 633
+  },
+  {
+   "class": "runtime.version",
+   "lang": "de",
+   "goal": "welche NumPy-Version ist aktuell",
+   "truth": [
+    "2.5.5",
+    "2.4.6"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "2.5.5",
+   "at": "https://pypi.org/pypi/numpy/json",
+   "ms": 121
+  },
+  {
+   "class": "cycle.latest",
+   "lang": "en",
+   "goal": "latest Ruby on Rails 7.0",
+   "truth": [
+    "7.0.10"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "7.0.10",
+   "at": "https://endoflife.date/api/rails.json",
+   "ms": 512
+  },
+  {
+   "class": "country.gdp",
+   "lang": "en",
+   "goal": "how large is the GDP of Turkmenistan according to the World Bank",
+   "truth": [
+    49828621355.6516
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "49828621355.6516",
+   "at": "https://api.worldbank.org/v2/country/TM/indicator/NY.GDP.MKTP.CD?format=json&mrnev=1",
+   "ms": 86
+  },
+  {
+   "class": "element.number",
+   "lang": "de",
+   "goal": "wie viele Protonen hat Hafnium",
+   "truth": [
+    72
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "72",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fn%7BVALUES%20%3Fl%7B%22hafnium%22%40en%20%22Hafnium%22%40en%20%22Hafnium%22%40de%20%22hafnium%22",
+   "ms": 578
+  },
+  {
+   "class": "country.vat",
+   "lang": "de",
+   "goal": "Umsatzsteuer Kroatien Regelsatz",
+   "truth": [
+    25
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "25",
+   "at": "https://api.vatcomply.com/vat_rates?country_code=HR",
+   "ms": 604
+  },
+  {
+   "class": "doi.title",
+   "lang": "en",
+   "goal": "look up the article 10.1007/s00464-003-8164-3",
+   "truth": [
+    "Laparoscopic pancreatic surgery: Current indications and surgical results"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Laparoscopic pancreatic surgery: Current indications and surgical results",
+   "at": "https://api.crossref.org/works/10.1007/s00464-003-8164-3",
+   "ms": 254
+  },
+  {
+   "class": "npm.license",
+   "lang": "de",
+   "goal": "welche Lizenz hat loglevel auf npm",
+   "truth": [
+    "MIT"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "MIT",
+   "at": "https://registry.npmjs.org/loglevel/latest",
+   "ms": 91
+  },
+  {
+   "class": "person.born",
+   "lang": "de",
+   "goal": "an welchem Tag wurde Donna Strickland geboren",
+   "truth": [
+    "1959-05-27"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1959-05-27",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 232
+  },
+  {
+   "class": "country.capital",
+   "lang": "en",
+   "goal": "name the capital of Pakistan",
+   "truth": [
+    "Islamabad",
+    "Islāmābād"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Islamabad",
+   "at": "https://api.worldbank.org/v2/country/PK?format=json",
+   "ms": 129
+  },
+  {
+   "class": "npm.version",
+   "lang": "en",
+   "goal": "which version of json-schema-to-ts would npm install right now",
+   "truth": [
+    "3.1.1"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "3.1.1",
+   "at": "https://registry.npmjs.org/json-schema-to-ts/latest",
+   "ms": 156
+  },
+  {
+   "class": "rate.convert",
+   "lang": "de",
+   "goal": "was sind 250 CAD in USD",
+   "truth": [
+    174.16,
+    174.16
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "174.16",
+   "at": "https://api.frankfurter.dev/v1/latest?amount=250&base=CAD&symbols=USD",
+   "ms": 613
+  },
+  {
+   "class": "npm.license",
+   "lang": "en",
+   "goal": "is the npm package pino MIT licensed",
+   "truth": [
+    "MIT"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "MIT",
+   "at": "https://registry.npmjs.org/pino/latest",
+   "ms": 65
+  },
+  {
+   "class": "rfc.replaced",
+   "lang": "en",
+   "goal": "RFC 7482 successor",
+   "truth": [
+    "RFC9082"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "RFC9082",
+   "at": "https://www.rfc-editor.org/rfc/rfc7482.json",
+   "ms": 411
+  },
+  {
+   "class": "rate.convert",
+   "lang": "en",
+   "goal": "what are 999 GBP worth in INR today",
+   "truth": [
+    118526,
+    118531.35
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "118526",
+   "at": "https://api.frankfurter.dev/v1/latest?amount=999&base=GBP&symbols=INR",
+   "ms": 226
+  },
+  {
+   "class": "pypi.version",
+   "lang": "en",
+   "goal": "what is the newest version of sphinx for python",
+   "truth": [
+    "9.2.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "9.2.0",
+   "at": "https://pypi.org/pypi/sphinx/json",
+   "ms": 89
+  },
+  {
+   "class": "crate.version",
+   "lang": "en",
+   "goal": "rust crate parking_lot latest release",
+   "truth": [
+    "0.13.0",
+    "0.13.0"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "0.13.0",
+   "at": "https://api.deps.dev/v3/systems/cargo/packages/parking_lot",
+   "ms": 649
+  },
+  {
+   "class": "city.population",
+   "lang": "en",
+   "goal": "what is the population of Thessaloniki",
+   "truth": [
+    309617
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "309617",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 664
+  },
+  {
+   "class": "npm.license",
+   "lang": "de",
+   "goal": "welche Lizenz hat cli-boxes auf npm",
+   "truth": [
+    "MIT"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "MIT",
+   "at": "https://registry.npmjs.org/cli-boxes/latest",
+   "ms": 41
+  },
+  {
+   "class": "rate.convert",
+   "lang": "en",
+   "goal": "1200 SGD to NOK",
+   "truth": [
+    9153,
+    9152.88
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "9153",
+   "at": "https://api.frankfurter.dev/v1/latest?amount=1200&base=SGD&symbols=NOK",
+   "ms": 274
+  },
+  {
+   "class": "npm.version",
+   "lang": "en",
+   "goal": "inline-style-parser npm latest version",
+   "truth": [
+    "0.2.10"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "0.2.10",
+   "at": "https://registry.npmjs.org/inline-style-parser/latest",
+   "ms": 134
+  },
+  {
+   "class": "city.population",
+   "lang": "en",
+   "goal": "what is the population of Mombasa",
+   "truth": [
+    1208333
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1208333",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 539
+  },
+  {
+   "class": "country.currency",
+   "lang": "de",
+   "goal": "mit welcher Währung bezahlt man in Palau",
+   "truth": [
+    "United States dollar",
+    "US-Dollar"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "US-Dollar",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fl%20%3Fk%7B%3Fs%20wdt%3AP297%20%22PW%22%3Bwdt%3AP38%20%3Fc.%20%3Fc%20rdfs%3Alabel%20%3Fl%20FILTE",
+   "ms": 96
+  },
+  {
+   "class": "book.author",
+   "lang": "en",
+   "goal": "which writer wrote Brave New World",
+   "truth": [
+    "Aldous Huxley",
+    "Aldous Huxley"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Aldous Huxley",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 278
+  },
+  {
+   "class": "rate.convert",
+   "lang": "en",
+   "goal": "250 USD to CZK",
+   "truth": [
+    5715,
+    5714.5
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "5715",
+   "at": "https://api.frankfurter.dev/v1/latest?amount=250&base=USD&symbols=CZK",
+   "ms": 444
+  },
+  {
+   "class": "package.downloads",
+   "lang": "en",
+   "goal": "content-disposition npm weekly downloads",
+   "truth": [
+    244308970
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "244308970",
+   "at": "https://api.npmjs.org/downloads/point/last-week/content-disposition",
+   "ms": 363
+  },
+  {
+   "class": "runtime.version",
+   "lang": "en",
+   "goal": "which version of Next.js is current",
+   "truth": [
+    "16.5.3",
+    "15.5.31"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "16.5.3",
+   "at": "https://registry.npmjs.org/next/latest",
+   "ms": 53
+  },
+  {
+   "class": "runtime.version",
+   "lang": "de",
+   "goal": "welche PHP-Version ist aktuell",
+   "truth": [
+    "8.6.1",
+    "8.5.14"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "8.6.1",
+   "at": "https://endoflife.date/api/php.json",
+   "ms": 410
+  },
+  {
+   "class": "composer.version",
+   "lang": "en",
+   "goal": "twig/twig packagist latest version",
+   "truth": [
+    "v3.32.1"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "v3.32.1",
+   "at": "https://repo.packagist.org/p2/twig/twig.json",
+   "ms": 340
+  },
+  {
+   "class": "npm.license",
+   "lang": "en",
+   "goal": "postcss npm package license",
+   "truth": [
+    "MIT"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "MIT",
+   "at": "https://registry.npmjs.org/postcss/latest",
+   "ms": 63
+  },
+  {
+   "class": "composer.version",
+   "lang": "en",
+   "goal": "phpdocumentor/reflection-common packagist latest version",
+   "truth": [
+    "2.2.1"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "2.2.1",
+   "at": "https://repo.packagist.org/p2/phpdocumentor/reflection-common.json",
+   "ms": 273
+  },
+  {
+   "class": "eol.day",
+   "lang": "en",
+   "goal": "PostgreSQL 13 EOL date",
+   "truth": [
+    "2025-11-13"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2025-11-13",
+   "at": "https://endoflife.date/api/postgresql.json",
+   "ms": 55
+  },
+  {
+   "class": "doi.title",
+   "lang": "de",
+   "goal": "wie heißt der Artikel mit der DOI 10.1111/ene.12039",
+   "truth": [
+    "Triggers of migraine and tension‐type headache in China: a clinic‐based survey"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Triggers of migraine and tension‐type headache in China: a clinic‐based survey",
+   "at": "https://api.crossref.org/works/10.1111/ene.12039",
+   "ms": 516
+  },
+  {
+   "class": "package.downloads",
+   "lang": "en",
+   "goal": "how often was mimic-response downloaded from npm last week",
+   "truth": [
+    109066086
+   ],
+   "result": "abstained",
+   "stage": "opened",
+   "at": "https://registry.npmjs.org/-/v1/search?text=often+mimic-response+downloaded+npm+last&size=10",
+   "ms": 2548
+  },
+  {
+   "class": "country.currency",
+   "lang": "en",
+   "goal": "Sweden currency",
+   "truth": [
+    "schwedische Krone",
+    "Swedish krona"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Swedish krona",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fl%20%3Fk%7B%3Fs%20wdt%3AP297%20%22SE%22%3Bwdt%3AP38%20%3Fc.%20%3Fc%20rdfs%3Alabel%20%3Fl%20FILTE",
+   "ms": 384
+  },
+  {
+   "class": "eol.day",
+   "lang": "de",
+   "goal": "bis wann wird MongoDB 8.0 unterstützt",
+   "truth": [
+    "2029-10-31"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2029-10-31",
+   "at": "https://endoflife.date/api/mongodb.json",
+   "ms": 106
+  },
+  {
+   "class": "country.capital",
+   "lang": "de",
+   "goal": "wie heißt die Hauptstadt von Vanuatu",
+   "truth": [
+    "Port-Vila",
+    "Port Vila"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Port-Vila",
+   "at": "https://api.worldbank.org/v2/country/VU?format=json",
+   "ms": 419
+  },
+  {
+   "class": "holiday.day",
+   "lang": "en",
+   "goal": "what date does International Workers' Day fall on in Uruguay in 2026",
+   "truth": [
+    "2026-05-01"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2026-05-01",
+   "at": "https://date.nager.at/api/v3/PublicHolidays/2026/UY",
+   "ms": 416
+  },
+  {
+   "class": "status.service",
+   "lang": "en",
+   "goal": "does Supabase work at the moment",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "All Systems Operational",
+   "at": "https://status.supabase.com/api/v2/status.json",
+   "ms": 585
+  },
+  {
+   "class": "runtime.version",
+   "lang": "en",
+   "goal": "MySQL latest release version",
+   "truth": [
+    "26.10.0",
+    "26.7.1"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "26.10.0",
+   "at": "https://endoflife.date/api/mysql.json",
+   "ms": 51
+  },
+  {
+   "class": "country.currency",
+   "lang": "en",
+   "goal": "Tunisia currency",
+   "truth": [
+    "tunesischer Dinar",
+    "Tunisian dinar"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Tunisian dinar",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fl%20%3Fk%7B%3Fs%20wdt%3AP297%20%22TN%22%3Bwdt%3AP38%20%3Fc.%20%3Fc%20rdfs%3Alabel%20%3Fl%20FILTE",
+   "ms": 159
+  },
+  {
+   "class": "rate.convert",
+   "lang": "de",
+   "goal": "was sind 999 CZK in KRW",
+   "truth": [
+    58515,
+    58515.43
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "58515",
+   "at": "https://api.frankfurter.dev/v1/latest?amount=999&base=CZK&symbols=KRW",
+   "ms": 1131
+  },
+  {
+   "class": "crate.version",
+   "lang": "en",
+   "goal": "rust crate bytes latest release",
+   "truth": [
+    "1.12.2",
+    "1.12.2"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1.12.2",
+   "at": "https://api.deps.dev/v3/systems/cargo/packages/bytes",
+   "ms": 655
+  },
+  {
+   "class": "gem.version",
+   "lang": "en",
+   "goal": "aws-sigv4 gem latest release",
+   "truth": [
+    "1.12.1"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1.12.1",
+   "at": "https://api.deps.dev/v3/systems/rubygems/packages/aws-sigv4",
+   "ms": 426
+  },
+  {
+   "class": "rfc.title",
+   "lang": "en",
+   "goal": "what is the name of RFC 4630",
+   "truth": [
+    "Update to DirectoryString Processing in the Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Update to DirectoryString Processing in the Internet X.509 Public Key Infrastructure Certi",
+   "at": "https://www.rfc-editor.org/rfc/rfc4630.json",
+   "ms": 151
+  },
+  {
+   "class": "country.life",
+   "lang": "de",
+   "goal": "durchschnittliche Lebenserwartung Marokko",
+   "truth": [
+    75.493
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "75.493",
+   "at": "https://api.worldbank.org/v2/country/MA/indicator/SP.DYN.LE00.IN?format=json&mrnev=1",
+   "ms": 59
+  },
+  {
+   "class": "element.number",
+   "lang": "en",
+   "goal": "mercury atomic number",
+   "truth": [
+    80
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "80",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fn%7BVALUES%20%3Fl%7B%22mercury%22%40en%20%22Mercury%22%40en%20%22Mercury%22%40de%20%22mercury%22",
+   "ms": 78
+  },
+  {
+   "class": "runtime.version",
+   "lang": "en",
+   "goal": "OpenSSL latest release version",
+   "truth": [
+    "4.1.1",
+    "4.0.4"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "4.1.1",
+   "at": "https://endoflife.date/api/openssl.json",
+   "ms": 66
+  },
+  {
+   "class": "book.author",
+   "lang": "en",
+   "goal": "which writer wrote The Hobbit",
+   "truth": [
+    "J. R. R. Tolkien",
+    "J. R. R. Tolkien"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "J. R. R. Tolkien",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 294
+  },
+  {
+   "class": "gem.version",
+   "lang": "de",
+   "goal": "welche Version hat das Gem rubocop",
+   "truth": [
+    "1.93.0"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1.93.0",
+   "at": "https://api.deps.dev/v3/systems/rubygems/packages/rubocop",
+   "ms": 423
+  },
+  {
+   "class": "doi.title",
+   "lang": "en",
+   "goal": "doi 10.3390/antiox12091686 title",
+   "truth": [
+    "LED Lights Influenced Phytochemical Contents and Biological Activities in Kale (Brassica oleracea L. var. acephala) Microgreens"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "LED Lights Influenced Phytochemical Contents and Biological Activities in Kale (Brassica o",
+   "at": "https://api.crossref.org/works/10.3390/antiox12091686",
+   "ms": 358
+  },
+  {
+   "class": "city.population",
+   "lang": "en",
+   "goal": "Brest population",
+   "truth": [
+    143798
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "143798",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 657
+  },
+  {
+   "class": "country.vat",
+   "lang": "en",
+   "goal": "how much is VAT in Portugal",
+   "truth": [
+    23
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "23",
+   "at": "https://api.vatcomply.com/vat_rates?country_code=PT",
+   "ms": 596
+  },
+  {
+   "class": "country.gdp",
+   "lang": "de",
+   "goal": "BIP Guatemala in Dollar",
+   "truth": [
+    123306008821.471
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "123306008821.471",
+   "at": "https://api.worldbank.org/v2/country/GT/indicator/NY.GDP.MKTP.CD?format=json&mrnev=1",
+   "ms": 58
+  },
+  {
+   "class": "package.downloads",
+   "lang": "en",
+   "goal": "hono npm weekly downloads",
+   "truth": [
+    125368829
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "125368829",
+   "at": "https://api.npmjs.org/downloads/point/last-week/hono",
+   "ms": 166
+  },
+  {
+   "class": "country.currency",
+   "lang": "de",
+   "goal": "mit welcher Währung bezahlt man in Serbien",
+   "truth": [
+    "Serbian dinar",
+    "serbischer Dinar"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "serbischer Dinar",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fl%20%3Fk%7B%3Fs%20wdt%3AP297%20%22RS%22%3Bwdt%3AP38%20%3Fc.%20%3Fc%20rdfs%3Alabel%20%3Fl%20FILTE",
+   "ms": 102
+  },
+  {
+   "class": "rate.currency",
+   "lang": "de",
+   "goal": "Kurs CHF in ZAR heute",
+   "truth": [
+    20.654
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "20.654",
+   "at": "https://api.frankfurter.dev/v1/latest?base=CHF&symbols=ZAR",
+   "ms": 406
+  },
+  {
+   "class": "holiday.day",
+   "lang": "en",
+   "goal": "Nicaragua New Year's Eve 2026 date",
+   "truth": [
+    "2026-12-31"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2026-12-31",
+   "at": "https://date.nager.at/api/v3/PublicHolidays/2026/NI",
+   "ms": 421
+  },
+  {
+   "class": "status.service",
+   "lang": "en",
+   "goal": "are there problems with DigitalOcean today",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "All Systems Operational",
+   "at": "https://status.digitalocean.com/api/v2/status.json",
+   "ms": 510
+  },
+  {
+   "class": "rate.currency",
+   "lang": "en",
+   "goal": "what does one PLN cost in NOK",
+   "truth": [
+    2.3928
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "2.3928",
+   "at": "https://api.frankfurter.dev/v1/latest?base=PLN&symbols=NOK",
+   "ms": 68
+  },
+  {
+   "class": "rfc.replaced",
+   "lang": "de",
+   "goal": "Nachfolger von RFC 3066",
+   "truth": [
+    "RFC4646",
+    "RFC4647"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "RFC4646, RFC4647",
+   "at": "https://www.rfc-editor.org/rfc/rfc3066.json",
+   "ms": 344
+  },
+  {
+   "class": "doi.title",
+   "lang": "en",
+   "goal": "look up the article 10.15252/msb.20156590",
+   "truth": [
+    "Orthogonal intercellular signaling for programmed spatial behavior"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Orthogonal intercellular signaling for programmed spatial behavior",
+   "at": "https://api.crossref.org/works/10.15252/msb.20156590",
+   "ms": 73
+  },
+  {
+   "class": "pypi.version",
+   "lang": "en",
+   "goal": "pypi duckdb latest version",
+   "truth": [
+    "2.0.1"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "2.0.1",
+   "at": "https://pypi.org/pypi/duckdb/json",
+   "ms": 84
+  },
+  {
+   "class": "npm.license",
+   "lang": "en",
+   "goal": "is the npm package flatted MIT licensed",
+   "truth": [
+    "ISC"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "ISC",
+   "at": "https://registry.npmjs.org/flatted/latest",
+   "ms": 73
+  },
+  {
+   "class": "runtime.version",
+   "lang": "de",
+   "goal": "welche MongoDB-Version ist aktuell",
+   "truth": [
+    "9.0.9",
+    "8.3.18"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "9.0.9",
+   "at": "https://endoflife.date/api/mongodb.json",
+   "ms": 441
+  },
+  {
+   "class": "country.vat",
+   "lang": "en",
+   "goal": "Poland VAT percentage",
+   "truth": [
+    23
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "23",
+   "at": "https://api.vatcomply.com/vat_rates?country_code=PL",
+   "ms": 191
+  },
+  {
+   "class": "country.gdp",
+   "lang": "en",
+   "goal": "nominal GDP of Sierra Leone",
+   "truth": [
+    7464157904.43509
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "7464157904.43509",
+   "at": "https://api.worldbank.org/v2/country/SL/indicator/NY.GDP.MKTP.CD?format=json&mrnev=1",
+   "ms": 70
+  },
+  {
+   "class": "composer.version",
+   "lang": "de",
+   "goal": "welche Version hat das PHP-Paket spomky-labs/pki-framework",
+   "truth": [
+    "1.6.4"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.6.4",
+   "at": "https://repo.packagist.org/p2/spomky-labs/pki-framework.json",
+   "ms": 272
+  },
+  {
+   "class": "composer.version",
+   "lang": "de",
+   "goal": "welche Version hat das PHP-Paket paragonie/random_compat",
+   "truth": [
+    "v9.99.100"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "v9.99.100",
+   "at": "https://repo.packagist.org/p2/paragonie/random_compat.json",
+   "ms": 71
+  },
+  {
+   "class": "country.population",
+   "lang": "en",
+   "goal": "current number of inhabitants of Pakistan",
+   "truth": [
+    255219554
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "255219554",
+   "at": "https://api.worldbank.org/v2/country/PK/indicator/SP.POP.TOTL?format=json&mrnev=1",
+   "ms": 57
+  },
+  {
+   "class": "rfc.title",
+   "lang": "en",
+   "goal": "which document is RFC 3274",
+   "truth": [
+    "Compressed Data Content Type for Cryptographic Message Syntax (CMS)"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Compressed Data Content Type for Cryptographic Message Syntax (CMS)",
+   "at": "https://www.rfc-editor.org/rfc/rfc3274.json",
+   "ms": 89
+  },
+  {
+   "class": "country.life",
+   "lang": "en",
+   "goal": "Costa Rica life expectancy World Bank",
+   "truth": [
+    80.996
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "80.996",
+   "at": "https://api.worldbank.org/v2/country/CR/indicator/SP.DYN.LE00.IN?format=json&mrnev=1",
+   "ms": 70
+  },
+  {
+   "class": "runtime.version",
+   "lang": "en",
+   "goal": "MariaDB latest release version",
+   "truth": [
+    "13.1.2",
+    "13.0.2"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "13.1.2",
+   "at": "https://endoflife.date/api/mariadb.json",
+   "ms": 55
+  },
+  {
+   "class": "country.life",
+   "lang": "en",
+   "goal": "what is the life expectancy at birth in Kuwait",
+   "truth": [
+    84.580487804878
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "84.580487804878",
+   "at": "https://api.worldbank.org/v2/country/KW/indicator/SP.DYN.LE00.IN?format=json&mrnev=1",
+   "ms": 59
+  },
+  {
+   "class": "rate.currency",
+   "lang": "de",
+   "goal": "Kurs EUR in SEK heute",
+   "truth": [
+    11.2555
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "11.2555",
+   "at": "https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK",
+   "ms": 71
+  },
+  {
+   "class": "country.currency",
+   "lang": "en",
+   "goal": "which currency do they use in Tonga",
+   "truth": [
+    "Paʻanga",
+    "Tongan paʻanga"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Tongan paʻanga",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fl%20%3Fk%7B%3Fs%20wdt%3AP297%20%22TO%22%3Bwdt%3AP38%20%3Fc.%20%3Fc%20rdfs%3Alabel%20%3Fl%20FILTE",
+   "ms": 237
+  },
+  {
+   "class": "country.capital",
+   "lang": "de",
+   "goal": "wie heißt die Hauptstadt von Algerien",
+   "truth": [
+    "Algiers",
+    "Algier"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Algiers",
+   "at": "https://api.worldbank.org/v2/country/DZ?format=json",
+   "ms": 112
+  },
+  {
+   "class": "rfc.title",
+   "lang": "de",
+   "goal": "welchen Titel hat RFC 6245",
+   "truth": [
+    "Generic Routing Encapsulation (GRE) Key Extension for Mobile IPv4"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Generic Routing Encapsulation (GRE) Key Extension for Mobile IPv4",
+   "at": "https://www.rfc-editor.org/rfc/rfc6245.json",
+   "ms": 120
+  },
+  {
+   "class": "pypi.version",
+   "lang": "en",
+   "goal": "pypi bokeh latest version",
+   "truth": [
+    "3.10.2"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "3.10.2",
+   "at": "https://pypi.org/pypi/bokeh/json",
+   "ms": 77
+  },
+  {
+   "class": "npm.license",
+   "lang": "en",
+   "goal": "log-update npm package license",
+   "truth": [
+    "MIT"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "MIT",
+   "at": "https://registry.npmjs.org/log-update/latest",
+   "ms": 48
+  },
+  {
+   "class": "element.number",
+   "lang": "en",
+   "goal": "which atomic number belongs to promethium",
+   "truth": [
+    61
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "61",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fn%7BVALUES%20%3Fl%7B%22promethium%22%40en%20%22Promethium%22%40en%20%22Promethium%22%40de%20%22p",
+   "ms": 63
+  },
+  {
+   "class": "country.vat",
+   "lang": "en",
+   "goal": "Latvia VAT percentage",
+   "truth": [
+    21
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "21",
+   "at": "https://api.vatcomply.com/vat_rates?country_code=LV",
+   "ms": 207
+  },
+  {
+   "class": "country.vat",
+   "lang": "en",
+   "goal": "how much is VAT in Cyprus",
+   "truth": [
+    19
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "19",
+   "at": "https://api.vatcomply.com/vat_rates?country_code=CY",
+   "ms": 197
+  },
+  {
+   "class": "person.born",
+   "lang": "en",
+   "goal": "on what day was Hans Christian Ørsted born",
+   "truth": [
+    "1777-08-14"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1777-08-14",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 178
+  },
+  {
+   "class": "city.population",
+   "lang": "en",
+   "goal": "Wellington population",
+   "truth": [
+    216200
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "216200",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 262
+  },
+  {
+   "class": "country.currency",
+   "lang": "de",
+   "goal": "mit welcher Währung bezahlt man in Burundi",
+   "truth": [
+    "Burundi-Franc",
+    "Burundian franc"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Burundi-Franc",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fl%20%3Fk%7B%3Fs%20wdt%3AP297%20%22BI%22%3Bwdt%3AP38%20%3Fc.%20%3Fc%20rdfs%3Alabel%20%3Fl%20FILTE",
+   "ms": 85
+  },
+  {
+   "class": "rate.currency",
+   "lang": "en",
+   "goal": "current EUR INR rate",
+   "truth": [
+    99.1975
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "99.1975",
+   "at": "https://api.frankfurter.dev/v1/latest?base=EUR&symbols=INR",
+   "ms": 77
+  },
+  {
+   "class": "element.number",
+   "lang": "en",
+   "goal": "thorium atomic number",
+   "truth": [
+    90
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "90",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fn%7BVALUES%20%3Fl%7B%22thorium%22%40en%20%22Thorium%22%40en%20%22Thorium%22%40de%20%22thorium%22",
+   "ms": 152
+  },
+  {
+   "class": "doi.title",
+   "lang": "en",
+   "goal": "doi 10.3390/fib6030062 title",
+   "truth": [
+    "Moisture Absorption and Opacity of Starch-Based Biocomposites Reinforced with Cellulose Fiber from Bengkoang"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Moisture Absorption and Opacity of Starch-Based Biocomposites Reinforced with Cellulose Fi",
+   "at": "https://api.openalex.org/works/doi:10.3390/fib6030062?select=title",
+   "ms": 735
+  },
+  {
+   "class": "country.capital",
+   "lang": "en",
+   "goal": "name the capital of Ghana",
+   "truth": [
+    "Accra"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Accra",
+   "at": "https://api.worldbank.org/v2/country/GH?format=json",
+   "ms": 77
+  },
+  {
+   "class": "pypi.version",
+   "lang": "de",
+   "goal": "welche Version von torch liegt auf PyPI",
+   "truth": [
+    "2.16.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "2.16.0",
+   "at": "https://pypi.org/pypi/torch/json",
+   "ms": 377
+  },
+  {
+   "class": "status.service",
+   "lang": "en",
+   "goal": "does Netlify work at the moment",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "All Systems Operational",
+   "at": "https://www.netlifystatus.com/api/v2/status.json",
+   "ms": 276
+  },
+  {
+   "class": "eol.day",
+   "lang": "en",
+   "goal": "when do security updates for Redis 8.0 stop",
+   "truth": [
+    "2026-12-01"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2026-12-01",
+   "at": "https://endoflife.date/api/redis.json",
+   "ms": 307
+  },
+  {
+   "class": "rate.convert",
+   "lang": "en",
+   "goal": "what are 250 EUR worth in SGD today",
+   "truth": [
+    347.72,
+    347.73
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "347.72",
+   "at": "https://api.frankfurter.dev/v1/latest?amount=250&base=EUR&symbols=SGD",
+   "ms": 229
+  },
+  {
+   "class": "holiday.day",
+   "lang": "en",
+   "goal": "Montserrat King's Birthday 2026 date",
+   "truth": [
+    "2026-06-15"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2026-06-15",
+   "at": "https://date.nager.at/api/v3/PublicHolidays/2026/MS",
+   "ms": 412
+  },
+  {
+   "class": "eol.day",
+   "lang": "de",
+   "goal": "bis wann wird MongoDB 8.3 unterstützt",
+   "truth": [
+    "2029-10-31"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2029-10-31",
+   "at": "https://endoflife.date/api/mongodb.json",
+   "ms": 124
+  },
+  {
+   "class": "rfc.title",
+   "lang": "en",
+   "goal": "what is the name of RFC 3224",
+   "truth": [
+    "Vendor Extensions for Service Location Protocol, Version 2"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Vendor Extensions for Service Location Protocol, Version 2",
+   "at": "https://www.rfc-editor.org/rfc/rfc3224.json",
+   "ms": 366
+  },
+  {
+   "class": "status.service",
+   "lang": "en",
+   "goal": "are there problems with Figma today",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "All Systems Operational",
+   "at": "https://status.figma.com/api/v2/status.json",
+   "ms": 443
+  },
+  {
+   "class": "holiday.day",
+   "lang": "en",
+   "goal": "what date does New Year's Day fall on in Jersey in 2026",
+   "truth": [
+    "2026-01-01"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2026-01-01",
+   "at": "https://date.nager.at/api/v3/PublicHolidays/2026/JE",
+   "ms": 70
+  },
+  {
+   "class": "rfc.replaced",
+   "lang": "en",
+   "goal": "which RFC superseded RFC 2110",
+   "truth": [
+    "RFC2557"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "RFC2557",
+   "at": "https://www.rfc-editor.org/rfc/rfc2110.json",
+   "ms": 98
+  },
+  {
+   "class": "npm.version",
+   "lang": "de",
+   "goal": "neueste Version des npm-Pakets underscore",
+   "truth": [
+    "1.13.9"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.13.9",
+   "at": "https://registry.npmjs.org/underscore/latest",
+   "ms": 156
+  },
+  {
+   "class": "pypi.version",
+   "lang": "en",
+   "goal": "pypi grpcio latest version",
+   "truth": [
+    "1.86.1"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.86.1",
+   "at": "https://pypi.org/pypi/grpcio/json",
+   "ms": 404
+  },
+  {
+   "class": "element.number",
+   "lang": "en",
+   "goal": "which atomic number belongs to bromine",
+   "truth": [
+    35
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "35",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fn%7BVALUES%20%3Fl%7B%22bromine%22%40en%20%22Bromine%22%40en%20%22Bromine%22%40de%20%22bromine%22",
+   "ms": 553
+  },
+  {
+   "class": "element.number",
+   "lang": "en",
+   "goal": "which atomic number belongs to germanium",
+   "truth": [
+    32
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "32",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fn%7BVALUES%20%3Fl%7B%22germanium%22%40en%20%22Germanium%22%40en%20%22Germanium%22%40de%20%22germ",
+   "ms": 58
+  },
+  {
+   "class": "doi.title",
+   "lang": "en",
+   "goal": "doi 10.1029/2008jb005918 title",
+   "truth": [
+    "Wave gradiometry for USArray: Rayleigh waves"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Wave gradiometry for USArray: Rayleigh waves",
+   "at": "https://api.openalex.org/works/doi:10.1029/2008jb005918?select=title",
+   "ms": 690
+  },
+  {
+   "class": "composer.version",
+   "lang": "de",
+   "goal": "welche Version hat das PHP-Paket php-http/discovery",
+   "truth": [
+    "1.22.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.22.0",
+   "at": "https://repo.packagist.org/p2/php-http/discovery.json",
+   "ms": 322
+  },
+  {
+   "class": "composer.version",
+   "lang": "en",
+   "goal": "which version of doctrine/dbal does composer require install",
+   "truth": [
+    "4.6.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "4.6.0",
+   "at": "https://repo.packagist.org/p2/doctrine/dbal.json",
+   "ms": 35
+  },
+  {
+   "class": "npm.version",
+   "lang": "de",
+   "goal": "neueste Version des npm-Pakets json5",
+   "truth": [
+    "2.2.3"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "2.2.3",
+   "at": "https://registry.npmjs.org/json5/latest",
+   "ms": 127
+  },
+  {
+   "class": "crate.version",
+   "lang": "en",
+   "goal": "what version of cfg-if should I put in Cargo.toml",
+   "truth": [
+    "1.0.5",
+    "1.0.5"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.0.5",
+   "at": "https://crates.io/api/v1/crates/cfg-if?include=default_version",
+   "ms": 583
+  },
+  {
+   "class": "status.service",
+   "lang": "de",
+   "goal": "funktioniert Reddit gerade",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "All Systems Operational",
+   "at": "https://www.redditstatus.com/api/v2/status.json",
+   "ms": 197
+  },
+  {
+   "class": "doi.title",
+   "lang": "de",
+   "goal": "wie heißt der Artikel mit der DOI 10.3390/ani12030316",
+   "truth": [
+    "Effect of Bacillus subtilis C-3102 Spores as a Probiotic Feed Supplement on Growth Performance, Nutrient Digestibility, Diarrhea Score, Intestinal Microbiota, and Excreta Odor Contents in Weanling Piglets"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Effect of Bacillus subtilis C-3102 Spores as a Probiotic Feed Supplement on Growth Perform",
+   "at": "https://api.crossref.org/works/10.3390/ani12030316",
+   "ms": 68
+  },
+  {
+   "class": "country.population",
+   "lang": "en",
+   "goal": "what is Canada's population according to the World Bank",
+   "truth": [
+    41651653
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "41651653",
+   "at": "https://api.worldbank.org/v2/country/CA/indicator/SP.POP.TOTL?format=json&mrnev=1",
+   "ms": 374
+  },
+  {
+   "class": "country.gdp",
+   "lang": "en",
+   "goal": "nominal GDP of Belgium",
+   "truth": [
+    725466462859.646
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "725466462859.646",
+   "at": "https://api.worldbank.org/v2/country/BE/indicator/NY.GDP.MKTP.CD?format=json&mrnev=1",
+   "ms": 88
+  },
+  {
+   "class": "cycle.latest",
+   "lang": "en",
+   "goal": "most recent Spring Boot 4.0 patch version",
+   "truth": [
+    "4.0.11"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "4.0.11",
+   "at": "https://endoflife.date/api/spring-boot.json",
+   "ms": 341
+  },
+  {
+   "class": "country.life",
+   "lang": "de",
+   "goal": "durchschnittliche Lebenserwartung Belize",
+   "truth": [
+    73.739
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "73.739",
+   "at": "https://api.worldbank.org/v2/country/BZ/indicator/SP.DYN.LE00.IN?format=json&mrnev=1",
+   "ms": 85
+  },
+  {
+   "class": "country.vat",
+   "lang": "de",
+   "goal": "Umsatzsteuer Italien Regelsatz",
+   "truth": [
+    22
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "22",
+   "at": "https://api.vatcomply.com/vat_rates?country_code=IT",
+   "ms": 568
+  },
+  {
+   "class": "rate.currency",
+   "lang": "en",
+   "goal": "what does one TRY cost in GBP",
+   "truth": [
+    0.015198
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "0.015198",
+   "at": "https://api.frankfurter.dev/v1/latest?base=TRY&symbols=GBP",
+   "ms": 356
+  },
+  {
+   "class": "pypi.version",
+   "lang": "de",
+   "goal": "welche Version von cryptography liegt auf PyPI",
+   "truth": [
+    "51.0.1"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "51.0.1",
+   "at": "https://pypi.org/pypi/cryptography/json",
+   "ms": 90
+  },
+  {
+   "class": "package.downloads",
+   "lang": "en",
+   "goal": "wöchentliche Downloads des npm-Pakets micromark",
+   "truth": [
+    109336619
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "109336619",
+   "at": "https://api.npmjs.org/downloads/point/last-week/micromark",
+   "ms": 328
+  },
+  {
+   "class": "country.life",
+   "lang": "de",
+   "goal": "durchschnittliche Lebenserwartung Gabun",
+   "truth": [
+    68.511
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "68.511",
+   "at": "https://api.worldbank.org/v2/country/GA/indicator/SP.DYN.LE00.IN?format=json&mrnev=1",
+   "ms": 59
+  },
+  {
+   "class": "crate.version",
+   "lang": "en",
+   "goal": "what version of futures-sink should I put in Cargo.toml",
+   "truth": [
+    "0.3.34",
+    "0.3.34"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "0.3.34",
+   "at": "https://api.deps.dev/v3/systems/cargo/packages/futures-sink",
+   "ms": 633
+  },
+  {
+   "class": "element.number",
+   "lang": "en",
+   "goal": "antimony atomic number",
+   "truth": [
+    51
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "51",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fn%7BVALUES%20%3Fl%7B%22antimony%22%40en%20%22Antimony%22%40en%20%22Antimony%22%40de%20%22antimon",
+   "ms": 365
+  },
+  {
+   "class": "status.service",
+   "lang": "en",
+   "goal": "does GitHub work at the moment",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "All Systems Operational",
+   "at": "https://www.githubstatus.com/api/v2/status.json",
+   "ms": 154
+  },
+  {
+   "class": "npm.version",
+   "lang": "de",
+   "goal": "neueste Version des npm-Pakets json-schema",
+   "truth": [
+    "0.4.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "0.4.0",
+   "at": "https://registry.npmjs.org/json-schema/latest",
+   "ms": 150
+  },
+  {
+   "class": "country.capital",
+   "lang": "en",
+   "goal": "Tunisia capital city",
+   "truth": [
+    "Tunis"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Tunis",
+   "at": "https://api.worldbank.org/v2/country/TN?format=json",
+   "ms": 67
+  },
+  {
+   "class": "city.population",
+   "lang": "de",
+   "goal": "wie viele Menschen leben in Patna",
+   "truth": [
+    1684222
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1684222",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 272
+  },
+  {
+   "class": "book.author",
+   "lang": "de",
+   "goal": "wer hat Anna Karenina geschrieben",
+   "truth": [
+    "Leo Tolstoy",
+    "Lew Nikolajewitsch Tolstoi"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Lew Nikolajewitsch Tolstoi",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 429
+  },
+  {
+   "class": "status.service",
+   "lang": "en",
+   "goal": "are there problems with Notion today",
+   "truth": [
+    "Partial System Degradation"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Partial System Degradation",
+   "at": "https://www.notion-status.com/api/v2/status.json",
+   "ms": 552
+  },
+  {
+   "class": "doi.title",
+   "lang": "de",
+   "goal": "wie heißt der Artikel mit der DOI 10.1001/archneur.62.3.425",
+   "truth": [
+    "Reduction of Choline Acetyltransferase Activity in Primary Visual Cortex in Mild to Moderate Alzheimer's Disease"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Reduction of Choline Acetyltransferase Activity in Primary Visual Cortex in Mild to Modera",
+   "at": "https://api.crossref.org/works/10.1001/archneur.62.3.425",
+   "ms": 197
+  },
+  {
+   "class": "country.gdp",
+   "lang": "en",
+   "goal": "how large is the GDP of Uzbekistan according to the World Bank",
+   "truth": [
+    169071621507.608
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "169071621507.608",
+   "at": "https://api.worldbank.org/v2/country/UZ/indicator/NY.GDP.MKTP.CD?format=json&mrnev=1",
+   "ms": 60
+  },
+  {
+   "class": "holiday.day",
+   "lang": "de",
+   "goal": "an welchem Tag ist Staatsfeiertag 2026 in Österreich",
+   "truth": [
+    "2026-05-01",
+    "2026-10-26"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2026-05-01",
+   "at": "https://date.nager.at/api/v3/PublicHolidays/2026/AT",
+   "ms": 700
+  },
+  {
+   "class": "country.gdp",
+   "lang": "en",
+   "goal": "nominal GDP of Somalia",
+   "truth": [
+    13234000000
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "13234000000",
+   "at": "https://api.worldbank.org/v2/country/SO/indicator/NY.GDP.MKTP.CD?format=json&mrnev=1",
+   "ms": 61
+  },
+  {
+   "class": "country.currency",
+   "lang": "en",
+   "goal": "which currency do they use in Chile",
+   "truth": [
+    "chilenischer Peso",
+    "Chilean peso"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Chilean peso",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fl%20%3Fk%7B%3Fs%20wdt%3AP297%20%22CL%22%3Bwdt%3AP38%20%3Fc.%20%3Fc%20rdfs%3Alabel%20%3Fl%20FILTE",
+   "ms": 67
+  },
+  {
+   "class": "book.author",
+   "lang": "en",
+   "goal": "Snow White was written by whom",
+   "truth": [
+    "Brothers Grimm",
+    "Brüder Grimm"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Brothers Grimm",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 262
+  },
+  {
+   "class": "gem.version",
+   "lang": "en",
+   "goal": "which version of the gem bundler is the latest",
+   "truth": [
+    "4.1.3"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "4.1.3",
+   "at": "https://api.deps.dev/v3/systems/rubygems/packages/bundler",
+   "ms": 705
+  },
+  {
+   "class": "pypi.version",
+   "lang": "de",
+   "goal": "welche Version von marshmallow liegt auf PyPI",
+   "truth": [
+    "4.4.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "4.4.0",
+   "at": "https://pypi.org/pypi/marshmallow/json",
+   "ms": 59
+  },
+  {
+   "class": "gem.version",
+   "lang": "en",
+   "goal": "concurrent-ruby gem latest release",
+   "truth": [
+    "1.3.8"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.3.8",
+   "at": "https://rubygems.org/api/v1/gems/concurrent-ruby.json",
+   "ms": 270
+  },
+  {
+   "class": "cycle.latest",
+   "lang": "en",
+   "goal": "most recent GitLab 19.3 patch version",
+   "truth": [
+    "19.3.10"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "19.3.10",
+   "at": "https://endoflife.date/api/gitlab.json",
+   "ms": 346
+  },
+  {
+   "class": "city.population",
+   "lang": "de",
+   "goal": "wie viele Menschen leben in Verona",
+   "truth": [
+    255335
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "255335",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 402
+  },
+  {
+   "class": "book.author",
+   "lang": "en",
+   "goal": "which writer wrote Mahabharata",
+   "truth": [
+    "Vyasa",
+    "Vyasa"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Vyasa",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 360
+  },
+  {
+   "class": "book.author",
+   "lang": "en",
+   "goal": "One Hundred Years of Solitude was written by whom",
+   "truth": [
+    "Gabriel García Márquez",
+    "Gabriel García Márquez"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Gabriel García Márquez",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 171
+  },
+  {
+   "class": "city.population",
+   "lang": "en",
+   "goal": "Edinburgh population",
+   "truth": [
+    488050
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "488050",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 378
+  },
+  {
+   "class": "gem.version",
+   "lang": "de",
+   "goal": "welche Version hat das Gem rspec-expectations",
+   "truth": [
+    "3.13.6"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "3.13.6",
+   "at": "https://api.deps.dev/v3/systems/rubygems/packages/rspec-expectations",
+   "ms": 411
+  },
+  {
+   "class": "person.born",
+   "lang": "en",
+   "goal": "on what day was Bernhard Riemann born",
+   "truth": [
+    "1826-09-17"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1826-09-17",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 205
+  },
+  {
+   "class": "country.population",
+   "lang": "de",
+   "goal": "wie viele Menschen leben in Guatemala",
+   "truth": [
+    18687881
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "18687881",
+   "at": "https://api.worldbank.org/v2/country/GT/indicator/SP.POP.TOTL?format=json&mrnev=1",
+   "ms": 299
+  },
+  {
+   "class": "cycle.latest",
+   "lang": "en",
+   "goal": "most recent Ruby on Rails 7.1 patch version",
+   "truth": [
+    "7.1.6"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "7.1.6",
+   "at": "https://endoflife.date/api/rails.json",
+   "ms": 61
+  },
+  {
+   "class": "crate.version",
+   "lang": "de",
+   "goal": "welche Version hat die Rust-Crate clap",
+   "truth": [
+    "4.6.10",
+    "4.6.10"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "4.6.10",
+   "at": "https://api.deps.dev/v3/systems/cargo/packages/clap",
+   "ms": 387
+  },
+  {
+   "class": "person.born",
+   "lang": "de",
+   "goal": "an welchem Tag wurde Svante Arrhenius geboren",
+   "truth": [
+    "1859-02-19",
+    "1859-02-03"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1859-02-03",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 232
+  },
+  {
+   "class": "country.population",
+   "lang": "en",
+   "goal": "what is Venezuela's population according to the World Bank",
+   "truth": [
+    28516896
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "28516896",
+   "at": "https://api.worldbank.org/v2/country/VE/indicator/SP.POP.TOTL?format=json&mrnev=1",
+   "ms": 50
+  },
+  {
+   "class": "gem.version",
+   "lang": "en",
+   "goal": "which version of the gem multi_json is the latest",
+   "truth": [
+    "1.21.2"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1.21.2",
+   "at": "https://api.deps.dev/v3/systems/rubygems/packages/multi_json",
+   "ms": 423
+  },
+  {
+   "class": "rfc.title",
+   "lang": "de",
+   "goal": "welchen Titel hat RFC 3138",
+   "truth": [
+    "Extended Assignments in 233/8"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Extended Assignments in 233/8",
+   "at": "https://www.rfc-editor.org/rfc/rfc3138.json",
+   "ms": 168
+  },
+  {
+   "class": "crate.version",
+   "lang": "en",
+   "goal": "rust crate itertools latest release",
+   "truth": [
+    "0.16.0",
+    "0.16.0"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "0.16.0",
+   "at": "https://api.deps.dev/v3/systems/cargo/packages/itertools",
+   "ms": 404
+  },
+  {
+   "class": "rfc.title",
+   "lang": "en",
+   "goal": "which document is RFC 5609",
+   "truth": [
+    "State Machines for the Protocol for Carrying Authentication for Network Access (PANA)"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "State Machines for the Protocol for Carrying Authentication for Network Access (PANA)",
+   "at": "https://www.rfc-editor.org/rfc/rfc5609.json",
+   "ms": 103
+  },
+  {
+   "class": "gem.version",
+   "lang": "en",
+   "goal": "which version of the gem resque is the latest",
+   "truth": [
+    "3.2.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "3.2.0",
+   "at": "https://rubygems.org/api/v1/gems/resque.json",
+   "ms": 140
+  },
+  {
+   "class": "country.capital",
+   "lang": "de",
+   "goal": "wie heißt die Hauptstadt von Chile",
+   "truth": [
+    "Santiago",
+    "Santiago de Chile"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Santiago",
+   "at": "https://api.worldbank.org/v2/country/CL?format=json",
+   "ms": 63
+  },
+  {
+   "class": "package.downloads",
+   "lang": "en",
+   "goal": "how often was image-size downloaded from npm last week",
+   "truth": [
+    39561180
+   ],
+   "result": "abstained",
+   "stage": "opened",
+   "at": "https://mare.test/search?format=json&q=how%20often%20was%20image-size%20downloaded%20from%20npm%20last%20week",
+   "ms": 2567
+  },
+  {
+   "class": "city.population",
+   "lang": "en",
+   "goal": "what is the population of Chișinău",
+   "truth": [
+    567038
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "567038",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 617
+  },
+  {
+   "class": "crate.version",
+   "lang": "en",
+   "goal": "what version of idna should I put in Cargo.toml",
+   "truth": [
+    "1.1.0",
+    "1.1.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.1.0",
+   "at": "https://crates.io/api/v1/crates/idna?include=default_version",
+   "ms": 88
+  },
+  {
+   "class": "country.currency",
+   "lang": "en",
+   "goal": "Uruguay currency",
+   "truth": [
+    "uruguayischer Peso",
+    "Uruguayan peso"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Uruguayan peso",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fl%20%3Fk%7B%3Fs%20wdt%3AP297%20%22UY%22%3Bwdt%3AP38%20%3Fc.%20%3Fc%20rdfs%3Alabel%20%3Fl%20FILTE",
+   "ms": 783
+  },
+  {
+   "class": "holiday.day",
+   "lang": "en",
+   "goal": "what date does Armed Forces Day fall on in Sierra Leone in 2026",
+   "truth": [
+    "2026-02-18"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2026-02-18",
+   "at": "https://date.nager.at/api/v3/PublicHolidays/2026/SL",
+   "ms": 208
+  },
+  {
+   "class": "rate.convert",
+   "lang": "de",
+   "goal": "was sind 75 CNY in GBP",
+   "truth": [
+    8.7467,
+    8.75
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "8.7467",
+   "at": "https://api.frankfurter.dev/v1/latest?amount=75&base=CNY&symbols=GBP",
+   "ms": 777
+  },
+  {
+   "class": "holiday.day",
+   "lang": "en",
+   "goal": "what date does Easter Sunday fall on in Austria in 2026",
+   "truth": [
+    "2026-04-05"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2026-04-05",
+   "at": "https://date.nager.at/api/v3/PublicHolidays/2026/AT",
+   "ms": 65
+  },
+  {
+   "class": "country.vat",
+   "lang": "en",
+   "goal": "how much is VAT in Luxembourg",
+   "truth": [
+    17
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "17",
+   "at": "https://api.vatcomply.com/vat_rates?country_code=LU",
+   "ms": 425
+  },
+  {
+   "class": "rfc.replaced",
+   "lang": "en",
+   "goal": "which RFC superseded RFC 2625",
+   "truth": [
+    "RFC4338"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "RFC4338",
+   "at": "https://www.rfc-editor.org/rfc/rfc2625.json",
+   "ms": 508
+  },
+  {
+   "class": "status.service",
+   "lang": "de",
+   "goal": "funktioniert Twilio gerade",
+   "truth": [
+    "Partially Degraded Service"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Partially Degraded Service",
+   "at": "https://status.twilio.com/api/v2/status.json",
+   "ms": 386
+  },
+  {
+   "class": "runtime.version",
+   "lang": "en",
+   "goal": "which version of Ruby is current",
+   "truth": [
+    "4.0.10",
+    "3.4.13"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "4.0.10",
+   "at": "https://endoflife.date/api/ruby.json",
+   "ms": 450
+  },
+  {
+   "class": "eol.day",
+   "lang": "de",
+   "goal": "bis wann wird PostgreSQL 15 unterstützt",
+   "truth": [
+    "2027-11-11"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2027-11-11",
+   "at": "https://endoflife.date/api/postgresql.json",
+   "ms": 194
+  },
+  {
+   "class": "crate.version",
+   "lang": "de",
+   "goal": "welche Version hat die Rust-Crate once_cell",
+   "truth": [
+    "1.21.4",
+    "1.21.4"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.21.4",
+   "at": "https://crates.io/api/v1/crates/once_cell?include=default_version",
+   "ms": 539
+  },
+  {
+   "class": "book.author",
+   "lang": "en",
+   "goal": "Robinson Crusoe was written by whom",
+   "truth": [
+    "Daniel Defoe",
+    "Daniel Defoe"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Daniel Defoe",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 225
+  },
+  {
+   "class": "person.born",
+   "lang": "de",
+   "goal": "an welchem Tag wurde Donna Strickland geboren",
+   "truth": [
+    "1959-05-27"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1959-05-27",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 8
+  },
+  {
+   "class": "element.number",
+   "lang": "de",
+   "goal": "wie viele Protonen hat Technetium",
+   "truth": [
+    43
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "43",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fn%7BVALUES%20%3Fl%7B%22technetium%22%40en%20%22Technetium%22%40en%20%22Technetium%22%40de%20%22t",
+   "ms": 116
+  },
+  {
+   "class": "holiday.day",
+   "lang": "en",
+   "goal": "Austria Assumption Day 2026 date",
+   "truth": [
+    "2026-08-15"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2026-08-15",
+   "at": "https://date.nager.at/api/v3/PublicHolidays/2026/AT",
+   "ms": 65
+  },
+  {
+   "class": "composer.version",
+   "lang": "en",
+   "goal": "fruitcake/php-cors packagist latest version",
+   "truth": [
+    "v1.4.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "v1.4.0",
+   "at": "https://repo.packagist.org/p2/fruitcake/php-cors.json",
+   "ms": 110
+  },
+  {
+   "class": "country.population",
+   "lang": "en",
+   "goal": "what is Tunisia's population according to the World Bank",
+   "truth": [
+    12348573
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "12348573",
+   "at": "https://api.worldbank.org/v2/country/TN/indicator/SP.POP.TOTL?format=json&mrnev=1",
+   "ms": 209
+  },
+  {
+   "class": "cycle.latest",
+   "lang": "de",
+   "goal": "aktuelle Patch-Version von Ruby on Rails 6.0",
+   "truth": [
+    "6.0.6.1"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "6.0.6.1",
+   "at": "https://endoflife.date/api/rails.json",
+   "ms": 65
+  },
+  {
+   "class": "gem.version",
+   "lang": "en",
+   "goal": "aws-sdk-s3 gem latest release",
+   "truth": [
+    "1.249.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.249.0",
+   "at": "https://rubygems.org/api/v1/gems/aws-sdk-s3.json",
+   "ms": 267
+  },
+  {
+   "class": "country.vat",
+   "lang": "de",
+   "goal": "Umsatzsteuer Irland Regelsatz",
+   "truth": [
+    23
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "23",
+   "at": "https://api.vatcomply.com/vat_rates?country_code=IE",
+   "ms": 198
+  },
+  {
+   "class": "person.born",
+   "lang": "en",
+   "goal": "William Herschel born",
+   "truth": [
+    "1738-11-15"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1738-11-15",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 216
+  },
+  {
+   "class": "country.population",
+   "lang": "en",
+   "goal": "current number of inhabitants of New Zealand",
+   "truth": [
+    5324700
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "5324700",
+   "at": "https://api.worldbank.org/v2/country/NZ/indicator/SP.POP.TOTL?format=json&mrnev=1",
+   "ms": 68
+  },
+  {
+   "class": "rfc.replaced",
+   "lang": "en",
+   "goal": "which RFC superseded RFC 7710",
+   "truth": [
+    "RFC8910"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "RFC8910",
+   "at": "https://www.rfc-editor.org/rfc/rfc7710.json",
+   "ms": 82
+  },
+  {
+   "class": "country.life",
+   "lang": "en",
+   "goal": "Mauritania life expectancy World Bank",
+   "truth": [
+    68.713
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "68.713",
+   "at": "https://api.worldbank.org/v2/country/MR/indicator/SP.DYN.LE00.IN?format=json&mrnev=1",
+   "ms": 70
+  },
+  {
+   "class": "book.author",
+   "lang": "de",
+   "goal": "wer hat Krieg und Frieden geschrieben",
+   "truth": [
+    "Leo Tolstoy",
+    "Lew Nikolajewitsch Tolstoi"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Lew Nikolajewitsch Tolstoi",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 849
+  },
+  {
+   "class": "eol.day",
+   "lang": "en",
+   "goal": "when do security updates for NumPy 2.4 stop",
+   "truth": [
+    "2027-12-21"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2027-12-21",
+   "at": "https://endoflife.date/api/numpy.json",
+   "ms": 99
+  },
+  {
+   "class": "npm.version",
+   "lang": "en",
+   "goal": "ftp-response-parser npm latest version",
+   "truth": [
+    "1.0.1"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.0.1",
+   "at": "https://registry.npmjs.org/ftp-response-parser/latest",
+   "ms": 166
+  },
+  {
+   "class": "cycle.latest",
+   "lang": "en",
+   "goal": "latest GitLab 19.2",
+   "truth": [
+    "19.2.11"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "19.2.11",
+   "at": "https://endoflife.date/api/gitlab.json",
+   "ms": 61
+  },
+  {
+   "class": "rfc.replaced",
+   "lang": "de",
+   "goal": "Nachfolger von RFC 8920",
+   "truth": [
+    "RFC9492"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "RFC9492",
+   "at": "https://www.rfc-editor.org/rfc/rfc8920.json",
+   "ms": 97
+  },
+  {
+   "class": "country.capital",
+   "lang": "en",
+   "goal": "name the capital of Dominica",
+   "truth": [
+    "Roseau"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Roseau",
+   "at": "https://api.worldbank.org/v2/country/DM?format=json",
+   "ms": 98
+  },
+  {
+   "class": "country.gdp",
+   "lang": "de",
+   "goal": "BIP Polen in Dollar",
+   "truth": [
+    1041178199053.41
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1041178199053.41",
+   "at": "https://api.worldbank.org/v2/country/PL/indicator/NY.GDP.MKTP.CD?format=json&mrnev=1",
+   "ms": 59
+  },
+  {
+   "class": "country.population",
+   "lang": "en",
+   "goal": "current number of inhabitants of Ghana",
+   "truth": [
+    35064272
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "35064272",
+   "at": "https://api.worldbank.org/v2/country/GH/indicator/SP.POP.TOTL?format=json&mrnev=1",
+   "ms": 54
+  },
+  {
+   "class": "npm.version",
+   "lang": "en",
+   "goal": "which version of yargs-parser would npm install right now",
+   "truth": [
+    "22.0.1"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "22.0.1",
+   "at": "https://registry.npmjs.org/yargs-parser/latest",
+   "ms": 145
+  },
+  {
+   "class": "rfc.replaced",
+   "lang": "de",
+   "goal": "Nachfolger von RFC 2338",
+   "truth": [
+    "RFC3768"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "RFC3768",
+   "at": "https://www.rfc-editor.org/rfc/rfc2338.json",
+   "ms": 84
+  },
+  {
+   "class": "rate.currency",
+   "lang": "de",
+   "goal": "Kurs CHF in AUD heute",
+   "truth": [
+    1.7798
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.7798",
+   "at": "https://api.frankfurter.dev/v1/latest?base=CHF&symbols=AUD",
+   "ms": 377
+  },
+  {
+   "class": "cycle.latest",
+   "lang": "de",
+   "goal": "aktuelle Patch-Version von GitLab 19.4",
+   "truth": [
+    "19.4.13"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "19.4.13",
+   "at": "https://endoflife.date/api/gitlab.json",
+   "ms": 61
+  },
+  {
+   "class": "eol.day",
+   "lang": "en",
+   "goal": "PHP 8.5 EOL date",
+   "truth": [
+    "2029-12-31"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2029-12-31",
+   "at": "https://endoflife.date/api/php.json",
+   "ms": 53
+  },
+  {
+   "class": "rate.currency",
+   "lang": "en",
+   "goal": "current CNY SEK rate",
+   "truth": [
+    1.57
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.57",
+   "at": "https://api.frankfurter.dev/v1/latest?base=CNY&symbols=SEK",
+   "ms": 75
+  },
+  {
+   "class": "country.gdp",
+   "lang": "de",
+   "goal": "BIP Jamaika in Dollar",
+   "truth": [
+    22704903217.5631
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "22704903217.5631",
+   "at": "https://api.worldbank.org/v2/country/JM/indicator/NY.GDP.MKTP.CD?format=json&mrnev=1",
+   "ms": 53
+  },
+  {
+   "class": "cycle.latest",
+   "lang": "de",
+   "goal": "aktuelle Patch-Version von MongoDB 8.2",
+   "truth": [
+    "8.2.12"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "8.2.12",
+   "at": "https://endoflife.date/api/mongodb.json",
+   "ms": 63
+  },
+  {
+   "class": "composer.version",
+   "lang": "en",
+   "goal": "which version of fidry/cpu-core-counter does composer require install",
+   "truth": [
+    "1.5.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.5.0",
+   "at": "https://repo.packagist.org/p2/fidry/cpu-core-counter.json",
+   "ms": 266
+  },
+  {
+   "class": "person.born",
+   "lang": "en",
+   "goal": "Robert Hooke born",
+   "truth": [
+    "1635-07-28"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1635-07-28",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 485
+  },
+  {
+   "class": "npm.license",
+   "lang": "en",
+   "goal": "is the npm package chalk MIT licensed",
+   "truth": [
+    "MIT"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "MIT",
+   "at": "https://registry.npmjs.org/chalk/latest",
+   "ms": 157
+  },
+  {
+   "class": "rfc.title",
+   "lang": "en",
+   "goal": "what is the name of RFC 6541",
+   "truth": [
+    "DomainKeys Identified Mail (DKIM) Authorized Third-Party Signatures"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "DomainKeys Identified Mail (DKIM) Authorized Third-Party Signatures",
+   "at": "https://www.rfc-editor.org/rfc/rfc6541.json",
+   "ms": 86
+  },
+  {
+   "class": "rate.convert",
+   "lang": "en",
+   "goal": "40 INR to MXN",
+   "truth": [
+    8.6348,
+    8.63
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "8.6348",
+   "at": "https://api.frankfurter.dev/v1/latest?amount=40&base=INR&symbols=MXN",
+   "ms": 228
+  },
+  {
+   "class": "country.population",
+   "lang": "de",
+   "goal": "wie viele Menschen leben in Uganda",
+   "truth": [
+    51384894
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "51384894",
+   "at": "https://api.worldbank.org/v2/country/UG/indicator/SP.POP.TOTL?format=json&mrnev=1",
+   "ms": 61
+  },
+  {
+   "class": "country.capital",
+   "lang": "en",
+   "goal": "Kyrgyzstan capital city",
+   "truth": [
+    "Bishkek",
+    "Bischkek"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "Bishkek",
+   "at": "https://api.worldbank.org/v2/country/KG?format=json",
+   "ms": 66
+  },
+  {
+   "class": "pypi.version",
+   "lang": "en",
+   "goal": "what is the newest version of pytest for python",
+   "truth": [
+    "9.2.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "9.2.0",
+   "at": "https://pypi.org/pypi/pytest/json",
+   "ms": 85
+  },
+  {
+   "class": "eol.day",
+   "lang": "en",
+   "goal": "PHP 8.6 EOL date",
+   "truth": [
+    "2030-12-31"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "2030-12-31",
+   "at": "https://endoflife.date/api/php.json",
+   "ms": 54
+  },
+  {
+   "class": "npm.version",
+   "lang": "en",
+   "goal": "graphql-http npm latest version",
+   "truth": [
+    "1.23.3"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.23.3",
+   "at": "https://registry.npmjs.org/graphql-http/latest",
+   "ms": 137
+  },
+  {
+   "class": "rate.currency",
+   "lang": "en",
+   "goal": "current BRL SEK rate",
+   "truth": [
+    1.8547
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "1.8547",
+   "at": "https://api.frankfurter.dev/v1/latest?base=BRL&symbols=SEK",
+   "ms": 65
+  },
+  {
+   "class": "rfc.replaced",
+   "lang": "en",
+   "goal": "RFC 5430 successor",
+   "truth": [
+    "RFC6460"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "RFC6460",
+   "at": "https://www.rfc-editor.org/rfc/rfc5430.json",
+   "ms": 101
+  },
+  {
+   "class": "person.born",
+   "lang": "en",
+   "goal": "on what day was Wernher von Braun born",
+   "truth": [
+    "1912-03-23"
+   ],
+   "result": "right",
+   "stage": "answered",
+   "said": "1912-03-23",
+   "at": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fi%20%3Fs%20%3Fl%20%3Fv%20%3Fp%20%3Fx%7Bhint%3AQuery%20hint%3Aoptimizer%20%22None%22.%20SERVICE%2",
+   "ms": 394
+  },
+  {
+   "class": "package.downloads",
+   "lang": "en",
+   "goal": "utif2 npm weekly downloads",
+   "truth": [
+    5439438
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "5439438",
+   "at": "https://api.npmjs.org/downloads/point/last-week/utif2",
+   "ms": 295
+  },
+  {
+   "class": "npm.license",
+   "lang": "de",
+   "goal": "welche Lizenz hat webpack-log auf npm",
+   "truth": [
+    "MPL-2.0"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "MPL-2.0",
+   "at": "https://registry.npmjs.org/webpack-log/latest",
+   "ms": 51
+  },
+  {
+   "class": "package.downloads",
+   "lang": "en",
+   "goal": "wöchentliche Downloads des npm-Pakets modern-screenshot",
+   "truth": [
+    6749347
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "6749347",
+   "at": "https://api.npmjs.org/downloads/point/last-week/modern-screenshot",
+   "ms": 64
+  },
+  {
+   "class": "country.life",
+   "lang": "en",
+   "goal": "Sri Lanka life expectancy World Bank",
+   "truth": [
+    77.672
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "77.672",
+   "at": "https://api.worldbank.org/v2/country/LK/indicator/SP.DYN.LE00.IN?format=json&mrnev=1",
+   "ms": 49
+  },
+  {
+   "class": "package.downloads",
+   "lang": "en",
+   "goal": "how often was expo-image-picker downloaded from npm last week",
+   "truth": [
+    10421501
+   ],
+   "result": "abstained",
+   "stage": "opened",
+   "at": "https://registry.npmjs.org/-/v1/search?text=often+expo-image-picker+downloaded+npm+last&size=10",
+   "ms": 3023
+  },
+  {
+   "class": "rfc.title",
+   "lang": "de",
+   "goal": "welchen Titel hat RFC 4162",
+   "truth": [
+    "Addition of SEED Cipher Suites to Transport Layer Security (TLS)"
+   ],
+   "result": "right",
+   "stage": "verified",
+   "said": "Addition of SEED Cipher Suites to Transport Layer Security (TLS)",
+   "at": "https://www.rfc-editor.org/rfc/rfc4162.json",
+   "ms": 389
+  }
+ ],
+ "baseline_summary": {
+  "all": {
+   "asked": 216,
+   "answered": 92,
+   "right": 59,
+   "held": 16,
+   "wrong": 17,
+   "abstained": 124,
+   "coverage": 0.426,
+   "right_of_asked": 0.273,
+   "right_of_asked_ci95": [
+    0.218,
+    0.336
+   ],
+   "right_of_answered": 0.641,
+   "right_of_answered_ci95": [
+    0.539,
+    0.732
+   ],
+   "checkable": 0,
+   "ms": {
+    "p50": 1445,
+    "p95": 4999
+   },
+   "direct_ms": {
+    "p50": 111,
+    "p95": 857
+   }
+  },
+  "by_lang": {
+   "en": {
+    "asked": 147,
+    "answered": 67,
+    "right": 42,
+    "held": 12,
+    "wrong": 13,
+    "abstained": 80,
+    "coverage": 0.456,
+    "right_of_asked": 0.286,
+    "right_of_asked_ci95": [
+     0.219,
+     0.363
+    ],
+    "right_of_answered": 0.627,
+    "right_of_answered_ci95": [
+     0.507,
+     0.733
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 1511,
+     "p95": 4712
+    },
+    "direct_ms": {
+     "p50": 121,
+     "p95": 857
+    }
+   },
+   "de": {
+    "asked": 69,
+    "answered": 25,
+    "right": 17,
+    "held": 4,
+    "wrong": 4,
+    "abstained": 44,
+    "coverage": 0.362,
+    "right_of_asked": 0.246,
+    "right_of_asked_ci95": [
+     0.16,
+     0.36
+    ],
+    "right_of_answered": 0.68,
+    "right_of_answered_ci95": [
+     0.484,
+     0.828
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 1321,
+     "p95": 5826
+    },
+    "direct_ms": {
+     "p50": 88,
+     "p95": 581
+    }
+   }
+  },
+  "by_class": {
+   "composer.version": {
+    "asked": 8,
+    "answered": 2,
+    "right": 0,
+    "held": 1,
+    "wrong": 1,
+    "abstained": 6,
+    "coverage": 0.25,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": 0,
+    "right_of_answered_ci95": [
+     0,
+     0.658
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 1976,
+     "p95": 3411
+    },
+    "direct_ms": {
+     "p50": 27,
+     "p95": 287
+    }
+   },
+   "country.capital": {
+    "asked": 8,
+    "answered": 3,
+    "right": 3,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 5,
+    "coverage": 0.375,
+    "right_of_asked": 0.375,
+    "right_of_asked_ci95": [
+     0.137,
+     0.694
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.438,
+     1
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 2916,
+     "p95": 6522
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "country.currency": {
+    "asked": 8,
+    "answered": 0,
+    "right": 0,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 8,
+    "coverage": 0,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": null,
+    "right_of_answered_ci95": null,
+    "checkable": 0,
+    "ms": {
+     "p50": 2515,
+     "p95": 4999
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "npm.version": {
+    "asked": 8,
+    "answered": 7,
+    "right": 3,
+    "held": 3,
+    "wrong": 1,
+    "abstained": 1,
+    "coverage": 0.875,
+    "right_of_asked": 0.375,
+    "right_of_asked_ci95": [
+     0.137,
+     0.694
+    ],
+    "right_of_answered": 0.429,
+    "right_of_answered_ci95": [
+     0.158,
+     0.75
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 302,
+     "p95": 1640
+    },
+    "direct_ms": {
+     "p50": 113,
+     "p95": 150
+    }
+   },
+   "package.downloads": {
+    "asked": 8,
+    "answered": 2,
+    "right": 0,
+    "held": 1,
+    "wrong": 1,
+    "abstained": 6,
+    "coverage": 0.25,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": 0,
+    "right_of_answered_ci95": [
+     0,
+     0.658
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 2039,
+     "p95": 3891
+    },
+    "direct_ms": {
+     "p50": 64,
+     "p95": 603
+    }
+   },
+   "npm.license": {
+    "asked": 8,
+    "answered": 7,
+    "right": 6,
+    "held": 1,
+    "wrong": 0,
+    "abstained": 1,
+    "coverage": 0.875,
+    "right_of_asked": 0.75,
+    "right_of_asked_ci95": [
+     0.409,
+     0.929
+    ],
+    "right_of_answered": 0.857,
+    "right_of_answered_ci95": [
+     0.487,
+     0.974
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 532,
+     "p95": 2286
+    },
+    "direct_ms": {
+     "p50": 37,
+     "p95": 181
+    }
+   },
+   "pypi.version": {
+    "asked": 8,
+    "answered": 5,
+    "right": 5,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 3,
+    "coverage": 0.625,
+    "right_of_asked": 0.625,
+    "right_of_asked_ci95": [
+     0.306,
+     0.863
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.566,
+     1
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 149,
+     "p95": 3904
+    },
+    "direct_ms": {
+     "p50": 64,
+     "p95": 294
+    }
+   },
+   "country.gdp": {
+    "asked": 8,
+    "answered": 0,
+    "right": 0,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 8,
+    "coverage": 0,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": null,
+    "right_of_answered_ci95": null,
+    "checkable": 0,
+    "ms": {
+     "p50": 4085,
+     "p95": 5826
+    },
+    "direct_ms": {
+     "p50": 109,
+     "p95": 5872
+    }
+   },
+   "country.life": {
+    "asked": 8,
+    "answered": 0,
+    "right": 0,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 8,
+    "coverage": 0,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": null,
+    "right_of_answered_ci95": null,
+    "checkable": 0,
+    "ms": {
+     "p50": 1985,
+     "p95": 4012
+    },
+    "direct_ms": {
+     "p50": 75,
+     "p95": 3830
+    }
+   },
+   "country.vat": {
+    "asked": 8,
+    "answered": 3,
+    "right": 3,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 5,
+    "coverage": 0.375,
+    "right_of_asked": 0.375,
+    "right_of_asked_ci95": [
+     0.137,
+     0.694
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.438,
+     1
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 794,
+     "p95": 5317
+    },
+    "direct_ms": {
+     "p50": 291,
+     "p95": 1470
+    }
+   },
+   "crate.version": {
+    "asked": 8,
+    "answered": 5,
+    "right": 5,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 3,
+    "coverage": 0.625,
+    "right_of_asked": 0.625,
+    "right_of_asked_ci95": [
+     0.306,
+     0.863
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.566,
+     1
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 826,
+     "p95": 3123
+    },
+    "direct_ms": {
+     "p50": 494,
+     "p95": 1535
+    }
+   },
+   "country.population": {
+    "asked": 8,
+    "answered": 5,
+    "right": 5,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 3,
+    "coverage": 0.625,
+    "right_of_asked": 0.625,
+    "right_of_asked_ci95": [
+     0.306,
+     0.863
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.566,
+     1
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 217,
+     "p95": 1491
+    },
+    "direct_ms": {
+     "p50": 82,
+     "p95": 501
+    }
+   },
+   "gem.version": {
+    "asked": 8,
+    "answered": 8,
+    "right": 8,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 0,
+    "coverage": 1,
+    "right_of_asked": 1,
+    "right_of_asked_ci95": [
+     0.676,
+     1
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.676,
+     1
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 473,
+     "p95": 1079
+    },
+    "direct_ms": {
+     "p50": 23,
+     "p95": 109
+    }
+   },
+   "rate.currency": {
+    "asked": 8,
+    "answered": 6,
+    "right": 6,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 2,
+    "coverage": 0.75,
+    "right_of_asked": 0.75,
+    "right_of_asked_ci95": [
+     0.409,
+     0.929
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.61,
+     1
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 363,
+     "p95": 3792
+    },
+    "direct_ms": {
+     "p50": 175,
+     "p95": 857
+    }
+   },
+   "eol.day": {
+    "asked": 8,
+    "answered": 4,
+    "right": 3,
+    "held": 0,
+    "wrong": 1,
+    "abstained": 4,
+    "coverage": 0.5,
+    "right_of_asked": 0.375,
+    "right_of_asked_ci95": [
+     0.137,
+     0.694
+    ],
+    "right_of_answered": 0.75,
+    "right_of_answered_ci95": [
+     0.301,
+     0.954
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 1272,
+     "p95": 2939
+    },
+    "direct_ms": {
+     "p50": 41,
+     "p95": 43
+    }
+   },
+   "runtime.version": {
+    "asked": 8,
+    "answered": 5,
+    "right": 2,
+    "held": 1,
+    "wrong": 2,
+    "abstained": 3,
+    "coverage": 0.625,
+    "right_of_asked": 0.25,
+    "right_of_asked_ci95": [
+     0.071,
+     0.591
+    ],
+    "right_of_answered": 0.4,
+    "right_of_answered_ci95": [
+     0.118,
+     0.769
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 1325,
+     "p95": 2963
+    },
+    "direct_ms": {
+     "p50": 41,
+     "p95": 83
+    }
+   },
+   "book.author": {
+    "asked": 8,
+    "answered": 4,
+    "right": 2,
+    "held": 0,
+    "wrong": 2,
+    "abstained": 4,
+    "coverage": 0.5,
+    "right_of_asked": 0.25,
+    "right_of_asked_ci95": [
+     0.071,
+     0.591
+    ],
+    "right_of_answered": 0.5,
+    "right_of_answered_ci95": [
+     0.15,
+     0.85
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 1366,
+     "p95": 4638
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "cycle.latest": {
+    "asked": 8,
+    "answered": 2,
+    "right": 0,
+    "held": 1,
+    "wrong": 1,
+    "abstained": 6,
+    "coverage": 0.25,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": 0,
+    "right_of_answered_ci95": [
+     0,
+     0.658
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 2232,
+     "p95": 6508
+    },
+    "direct_ms": {
+     "p50": 170,
+     "p95": 174
+    }
+   },
+   "rate.convert": {
+    "asked": 8,
+    "answered": 6,
+    "right": 0,
+    "held": 6,
+    "wrong": 0,
+    "abstained": 2,
+    "coverage": 0.75,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": 0,
+    "right_of_answered_ci95": [
+     0,
+     0.39
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 368,
+     "p95": 6519
+    },
+    "direct_ms": {
+     "p50": 232,
+     "p95": 408
+    }
+   },
+   "person.born": {
+    "asked": 8,
+    "answered": 1,
+    "right": 1,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 7,
+    "coverage": 0.125,
+    "right_of_asked": 0.125,
+    "right_of_asked_ci95": [
+     0.022,
+     0.471
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.207,
+     1
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 2360,
+     "p95": 4412
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "holiday.day": {
+    "asked": 8,
+    "answered": 0,
+    "right": 0,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 8,
+    "coverage": 0,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": null,
+    "right_of_answered_ci95": null,
+    "checkable": 0,
+    "ms": {
+     "p50": 3251,
+     "p95": 4823
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "status.service": {
+    "asked": 8,
+    "answered": 1,
+    "right": 0,
+    "held": 0,
+    "wrong": 1,
+    "abstained": 7,
+    "coverage": 0.125,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": 0,
+    "right_of_answered_ci95": [
+     0,
+     0.793
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 2131,
+     "p95": 3535
+    },
+    "direct_ms": {
+     "p50": 437,
+     "p95": 608
+    }
+   },
+   "element.number": {
+    "asked": 8,
+    "answered": 0,
+    "right": 0,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 8,
+    "coverage": 0,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": null,
+    "right_of_answered_ci95": null,
+    "checkable": 0,
+    "ms": {
+     "p50": 2076,
+     "p95": 5340
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "city.population": {
+    "asked": 8,
+    "answered": 5,
+    "right": 1,
+    "held": 0,
+    "wrong": 4,
+    "abstained": 3,
+    "coverage": 0.625,
+    "right_of_asked": 0.125,
+    "right_of_asked_ci95": [
+     0.022,
+     0.471
+    ],
+    "right_of_answered": 0.2,
+    "right_of_answered_ci95": [
+     0.036,
+     0.624
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 3579,
+     "p95": 6517
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "doi.title": {
+    "asked": 8,
+    "answered": 5,
+    "right": 5,
+    "held": 0,
+    "wrong": 0,
+    "abstained": 3,
+    "coverage": 0.625,
+    "right_of_asked": 0.625,
+    "right_of_asked_ci95": [
+     0.306,
+     0.863
+    ],
+    "right_of_answered": 1,
+    "right_of_answered_ci95": [
+     0.566,
+     1
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 355,
+     "p95": 2228
+    },
+    "direct_ms": {
+     "p50": null,
+     "p95": null
+    }
+   },
+   "rfc.title": {
+    "asked": 8,
+    "answered": 5,
+    "right": 1,
+    "held": 2,
+    "wrong": 2,
+    "abstained": 3,
+    "coverage": 0.625,
+    "right_of_asked": 0.125,
+    "right_of_asked_ci95": [
+     0.022,
+     0.471
+    ],
+    "right_of_answered": 0.2,
+    "right_of_answered_ci95": [
+     0.036,
+     0.624
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 357,
+     "p95": 1526
+    },
+    "direct_ms": {
+     "p50": 125,
+     "p95": 441
+    }
+   },
+   "rfc.replaced": {
+    "asked": 8,
+    "answered": 1,
+    "right": 0,
+    "held": 0,
+    "wrong": 1,
+    "abstained": 7,
+    "coverage": 0.125,
+    "right_of_asked": 0,
+    "right_of_asked_ci95": [
+     0,
+     0.324
+    ],
+    "right_of_answered": 0,
+    "right_of_answered_ci95": [
+     0,
+     0.793
+    ],
+    "checkable": 0,
+    "ms": {
+     "p50": 754,
+     "p95": 3246
+    },
+    "direct_ms": {
+     "p50": 99,
+     "p95": 134
+    }
+   }
+  }
+ },
+ "paired": {
+  "asked_of_both": 207,
+  "right_only_now": 151,
+  "right_only_before": 0
+ },
+ "first_holdout": {
+  "seed": "2026-12-22",
+  "right": 188,
+  "of": 195,
+  "wrong": 2
+ },
+ "baseline_commit": "65235ff",
+ "baseline_failures": [
+  {
+   "class": "composer.version",
+   "goal": "welche Version hat das PHP-Paket spomky-labs/pki-framework",
+   "truth": [
+    "1.6.4"
+   ],
+   "result": "abstained",
+   "ms": 3202
+  },
+  {
+   "class": "country.currency",
+   "goal": "Sweden currency",
+   "truth": [
+    "schwedische Krone"
+   ],
+   "result": "abstained",
+   "ms": 2707
+  },
+  {
+   "class": "npm.version",
+   "goal": "ftp-response-parser npm latest version",
+   "truth": [
+    "1.0.1"
+   ],
+   "result": "held",
+   "said": "searchScore: 160.22603 · name: ftp-response-parser · description: Parser for FTP",
+   "ms": 467
+  },
+  {
+   "class": "package.downloads",
+   "goal": "hono npm weekly downloads",
+   "truth": [
+    125368829
+   ],
+   "result": "held",
+   "said": "weekly: 4102713 · name: hono-openapi · description: OpenAPI schema generator for",
+   "ms": 591
+  },
+  {
+   "class": "package.downloads",
+   "goal": "wöchentliche Downloads des npm-Pakets modern-screenshot",
+   "truth": [
+    6749347
+   ],
+   "result": "abstained",
+   "ms": 2039
+  },
+  {
+   "class": "country.gdp",
+   "goal": "how large is the GDP of Uzbekistan according to the World Bank",
+   "truth": [
+    169071621507.608
+   ],
+   "result": "abstained",
+   "ms": 4085
+  },
+  {
+   "class": "country.life",
+   "goal": "durchschnittliche Lebenserwartung Belize",
+   "truth": [
+    73.739
+   ],
+   "result": "abstained",
+   "ms": 1985
+  },
+  {
+   "class": "country.vat",
+   "goal": "Umsatzsteuer Kroatien Regelsatz",
+   "truth": [
+    25
+   ],
+   "result": "abstained",
+   "ms": 3087
+  },
+  {
+   "class": "country.life",
+   "goal": "durchschnittliche Lebenserwartung Marokko",
+   "truth": [
+    75.493
+   ],
+   "result": "abstained",
+   "ms": 650
+  },
+  {
+   "class": "composer.version",
+   "goal": "which version of doctrine/dbal does composer require install",
+   "truth": [
+    "4.6.0"
+   ],
+   "result": "abstained",
+   "ms": 3411
+  },
+  {
+   "class": "npm.version",
+   "goal": "inline-style-parser npm latest version",
+   "truth": [
+    "0.2.10"
+   ],
+   "result": "held",
+   "said": "searchScore: 200.40454 · name: inline-style-parser · description: An inline styl",
+   "ms": 788
+  },
+  {
+   "class": "pypi.version",
+   "goal": "welche Version von marshmallow liegt auf PyPI",
+   "truth": [
+    "4.4.0"
+   ],
+   "result": "abstained",
+   "ms": 3904
+  },
+  {
+   "class": "country.vat",
+   "goal": "Latvia VAT percentage",
+   "truth": [
+    21
+   ],
+   "result": "abstained",
+   "ms": 5317
+  },
+  {
+   "class": "country.currency",
+   "goal": "Tunisia currency",
+   "truth": [
+    "tunesischer Dinar"
+   ],
+   "result": "abstained",
+   "ms": 4999
+  },
+  {
+   "class": "country.population",
+   "goal": "what is Canada's population according to the World Bank",
+   "truth": [
+    41651653
+   ],
+   "result": "abstained",
+   "ms": 1476
+  },
+  {
+   "class": "composer.version",
+   "goal": "twig/twig packagist latest version",
+   "truth": [
+    "v3.32.1"
+   ],
+   "result": "held",
+   "said": "Stars: 8 385 Open Issues: 55 v4.0.0-BETA3 2026-12-21 08:02 UTC Requires",
+   "ms": 1463
+  },
+  {
+   "class": "country.capital",
+   "goal": "Kyrgyzstan capital city",
+   "truth": [
+    "Bishkek"
+   ],
+   "result": "abstained",
+   "ms": 2039
+  },
+  {
+   "class": "package.downloads",
+   "goal": "utif2 npm weekly downloads",
+   "truth": [
+    5439438
+   ],
+   "result": "abstained",
+   "ms": 3891
+  },
+  {
+   "class": "composer.version",
+   "goal": "phpdocumentor/reflection-common packagist latest version",
+   "truth": [
+    "2.2.1"
+   ],
+   "result": "abstained",
+   "ms": 1976
+  },
+  {
+   "class": "country.life",
+   "goal": "Costa Rica life expectancy World Bank",
+   "truth": [
+    80.996
+   ],
+   "result": "abstained",
+   "ms": 2554
+  },
+  {
+   "class": "package.downloads",
+   "goal": "wöchentliche Downloads des npm-Pakets micromark",
+   "truth": [
+    109336619
+   ],
+   "result": "abstained",
+   "ms": 833
+  },
+  {
+   "class": "npm.version",
+   "goal": "graphql-http npm latest version",
+   "truth": [
+    "1.23.3"
+   ],
+   "result": "held",
+   "said": "searchScore: 129.57532 · description: HTTP GraphQL executor · name: graphql-tag ",
+   "ms": 302
+  },
+  {
+   "class": "country.gdp",
+   "goal": "BIP Jamaika in Dollar",
+   "truth": [
+    22704903217.5631
+   ],
+   "result": "abstained",
+   "ms": 4374
+  },
+  {
+   "class": "npm.license",
+   "goal": "welche Lizenz hat terser-webpack-plugin auf npm",
+   "truth": [
+    "MIT"
+   ],
+   "result": "abstained",
+   "ms": 2286
+  },
+  {
+   "class": "composer.version",
+   "goal": "fruitcake/php-cors packagist latest version",
+   "truth": [
+    "v1.4.0"
+   ],
+   "result": "abstained",
+   "ms": 1689
+  },
+  {
+   "class": "npm.license",
+   "goal": "is the npm package npm-run-path MIT licensed",
+   "truth": [
+    "MIT"
+   ],
+   "result": "held",
+   "said": "name: npm-run-path · description: Get your PATH prepended with locally installed",
+   "ms": 532
+  },
+  {
+   "class": "composer.version",
+   "goal": "which version of fidry/cpu-core-counter does composer require install",
+   "truth": [
+    "1.5.0"
+   ],
+   "result": "abstained",
+   "ms": 1430
+  },
+  {
+   "class": "country.currency",
+   "goal": "mit welcher Währung bezahlt man in Serbien",
+   "truth": [
+    "Serbian dinar"
+   ],
+   "result": "abstained",
+   "ms": 4483
+  },
+  {
+   "class": "country.currency",
+   "goal": "mit welcher Währung bezahlt man in Burundi",
+   "truth": [
+    "Burundi-Franc"
+   ],
+   "result": "abstained",
+   "ms": 2386
+  },
+  {
+   "class": "country.currency",
+   "goal": "mit welcher Währung bezahlt man in Palau",
+   "truth": [
+    "US-Dollar"
+   ],
+   "result": "abstained",
+   "ms": 735
+  },
+  {
+   "class": "crate.version",
+   "goal": "what version of idna should I put in Cargo.toml",
+   "truth": [
+    "1.1.0"
+   ],
+   "result": "abstained",
+   "ms": 896
+  },
+  {
+   "class": "crate.version",
+   "goal": "what version of futures-sink should I put in Cargo.toml",
+   "truth": [
+    "0.3.34"
+   ],
+   "result": "abstained",
+   "ms": 3123
+  },
+  {
+   "class": "country.life",
+   "goal": "Sri Lanka life expectancy World Bank",
+   "truth": [
+    77.672
+   ],
+   "result": "abstained",
+   "ms": 2005
+  },
+  {
+   "class": "pypi.version",
+   "goal": "welche Version von cryptography liegt auf PyPI",
+   "truth": [
+    "51.0.1"
+   ],
+   "result": "abstained",
+   "ms": 3364
+  },
+  {
+   "class": "country.currency",
+   "goal": "which currency do they use in Chile",
+   "truth": [
+    "chilenischer Peso"
+   ],
+   "result": "abstained",
+   "ms": 504
+  },
+  {
+   "class": "country.capital",
+   "goal": "wie heißt die Hauptstadt von Vanuatu",
+   "truth": [
+    "Port-Vila"
+   ],
+   "result": "abstained",
+   "ms": 3996
+  },
+  {
+   "class": "package.downloads",
+   "goal": "how often was mimic-response downloaded from npm last week",
+   "truth": [
+    109066086
+   ],
+   "result": "abstained",
+   "ms": 2102
+  },
+  {
+   "class": "country.gdp",
+   "goal": "nominal GDP of Somalia",
+   "truth": [
+    13234000000
+   ],
+   "result": "abstained",
+   "ms": 5386
+  },
+  {
+   "class": "country.life",
+   "goal": "what is the life expectancy at birth in Somalia",
+   "truth": [
+    58.967
+   ],
+   "result": "abstained",
+   "ms": 4012
+  },
+  {
+   "class": "package.downloads",
+   "goal": "how often was image-size downloaded from npm last week",
+   "truth": [
+    39561180
+   ],
+   "result": "abstained",
+   "ms": 2236
+  },
+  {
+   "class": "country.population",
+   "goal": "what is Venezuela's population according to the World Bank",
+   "truth": [
+    28516896
+   ],
+   "result": "abstained",
+   "ms": 994
+  },
+  {
+   "class": "country.capital",
+   "goal": "wie heißt die Hauptstadt von Algerien",
+   "truth": [
+    "Algiers"
+   ],
+   "result": "abstained",
+   "ms": 2776
+  },
+  {
+   "class": "country.gdp",
+   "goal": "BIP Polen in Dollar",
+   "truth": [
+    1041178199053.41
+   ],
+   "result": "abstained",
+   "ms": 5826
+  },
+  {
+   "class": "country.capital",
+   "goal": "name the capital of Ghana",
+   "truth": [
+    "Accra"
+   ],
+   "result": "abstained",
+   "ms": 3464
+  },
+  {
+   "class": "country.life",
+   "goal": "durchschnittliche Lebenserwartung Gabun",
+   "truth": [
+    68.511
+   ],
+   "result": "abstained",
+   "ms": 444
+  },
+  {
+   "class": "country.currency",
+   "goal": "Uruguay currency",
+   "truth": [
+    "uruguayischer Peso"
+   ],
+   "result": "abstained",
+   "ms": 2515
+  },
+  {
+   "class": "country.gdp",
+   "goal": "nominal GDP of Sierra Leone",
+   "truth": [
+    7464157904.43509
+   ],
+   "result": "abstained",
+   "ms": 3818
+  },
+  {
+   "class": "country.life",
+   "goal": "Mauritania life expectancy World Bank",
+   "truth": [
+    68.713
+   ],
+   "result": "abstained",
+   "ms": 2722
+  },
+  {
+   "class": "composer.version",
+   "goal": "welche Version hat das PHP-Paket paragonie/random_compat",
+   "truth": [
+    "v9.99.100"
+   ],
+   "result": "wrong",
+   "said": "composer require paragonie/random_compat:\\<9.99 ``` Signed PHP Archive: As of ve",
+   "ms": 2922
+  },
+  {
+   "class": "country.gdp",
+   "goal": "BIP Guatemala in Dollar",
+   "truth": [
+    123306008821.471
+   ],
+   "result": "abstained",
+   "ms": 3700
+  },
+  {
+   "class": "country.population",
+   "goal": "what is Tunisia's population according to the World Bank",
+   "truth": [
+    12348573
+   ],
+   "result": "abstained",
+   "ms": 1491
+  },
+  {
+   "class": "composer.version",
+   "goal": "welche Version hat das PHP-Paket php-http/discovery",
+   "truth": [
+    "1.22.0"
+   ],
+   "result": "abstained",
+   "ms": 2564
+  },
+  {
+   "class": "crate.version",
+   "goal": "what version of cfg-if should I put in Cargo.toml",
+   "truth": [
+    "1.0.5"
+   ],
+   "result": "abstained",
+   "ms": 826
+  },
+  {
+   "class": "country.gdp",
+   "goal": "nominal GDP of Belgium",
+   "truth": [
+    725466462859.646
+   ],
+   "result": "abstained",
+   "ms": 5435
+  },
+  {
+   "class": "pypi.version",
+   "goal": "welche Version von torch liegt auf PyPI",
+   "truth": [
+    "2.16.0"
+   ],
+   "result": "abstained",
+   "ms": 658
+  },
+  {
+   "class": "package.downloads",
+   "goal": "content-disposition npm weekly downloads",
+   "truth": [
+    244308970
+   ],
+   "result": "wrong",
+   "said": "weekly: 247234946 · name: content-disposition · description: Create and parse Co",
+   "ms": 607
+  },
+  {
+   "class": "country.life",
+   "goal": "what is the life expectancy at birth in Kuwait",
+   "truth": [
+    84.580487804878
+   ],
+   "result": "abstained",
+   "ms": 702
+  },
+  {
+   "class": "country.gdp",
+   "goal": "how large is the GDP of Turkmenistan according to the World Bank",
+   "truth": [
+    49828621355.6516
+   ],
+   "result": "abstained",
+   "ms": 3651
+  },
+  {
+   "class": "npm.version",
+   "goal": "which version of json-schema-to-ts would npm install right now",
+   "truth": [
+    "3.1.1"
+   ],
+   "result": "wrong",
+   "said": "searchScore: 169.27248 · name: json-schema-typed · keywords: json · keywords: sc",
+   "ms": 887
+  },
+  {
+   "class": "package.downloads",
+   "goal": "how often was expo-image-picker downloaded from npm last week",
+   "truth": [
+    10421501
+   ],
+   "result": "abstained",
+   "ms": 2236
+  },
+  {
+   "class": "country.currency",
+   "goal": "which currency do they use in Tonga",
+   "truth": [
+    "Paʻanga"
+   ],
+   "result": "abstained",
+   "ms": 2761
+  },
+  {
+   "class": "country.vat",
+   "goal": "Poland VAT percentage",
+   "truth": [
+    23
+   ],
+   "result": "abstained",
+   "ms": 2793
+  },
+  {
+   "class": "npm.version",
+   "goal": "which version of yargs-parser would npm install right now",
+   "truth": [
+    "22.0.1"
+   ],
+   "result": "abstained",
+   "ms": 1640
+  },
+  {
+   "class": "country.vat",
+   "goal": "Umsatzsteuer Italien Regelsatz",
+   "truth": [
+    22
+   ],
+   "result": "abstained",
+   "ms": 974
+  },
+  {
+   "class": "country.vat",
+   "goal": "Umsatzsteuer Irland Regelsatz",
+   "truth": [
+    23
+   ],
+   "result": "abstained",
+   "ms": 493
+  },
+  {
+   "class": "country.capital",
+   "goal": "wie heißt die Hauptstadt von Chile",
+   "truth": [
+    "Santiago"
+   ],
+   "result": "abstained",
+   "ms": 6522
+  },
+  {
+   "class": "rate.currency",
+   "goal": "what does one TRY cost in GBP",
+   "truth": [
+    0.015198
+   ],
+   "result": "abstained",
+   "ms": 3792
+  },
+  {
+   "class": "runtime.version",
+   "goal": "welche PHP-Version ist aktuell",
+   "truth": [
+    "8.6.1"
+   ],
+   "result": "held",
+   "said": "Gibt die Versionsnummer der gerade laufenden PHP-Version als String zurück. Wenn",
+   "ms": 1325
+  },
+  {
+   "class": "book.author",
+   "goal": "which writer wrote The Hobbit",
+   "truth": [
+    "J. R. R. Tolkien"
+   ],
+   "result": "abstained",
+   "ms": 4638
+  },
+  {
+   "class": "cycle.latest",
+   "goal": "aktuelle Patch-Version von MongoDB 8.2",
+   "truth": [
+    "8.2.12"
+   ],
+   "result": "abstained",
+   "ms": 2357
+  },
+  {
+   "class": "rate.convert",
+   "goal": "what are 999 GBP worth in INR today",
+   "truth": [
+    118526
+   ],
+   "result": "held",
+   "said": "date: 2026-12-22 · rates INR: 118.65 · base: GBP",
+   "ms": 368
+  },
+  {
+   "class": "cycle.latest",
+   "goal": "latest Ruby on Rails 7.0",
+   "truth": [
+    "7.0.10"
+   ],
+   "result": "wrong",
+   "said": "Bug 2050377 - Ruby on Rails 7.0 Summary: Ruby on Rails 7.0 Keywords: | Status: |",
+   "ms": 2301
+  },
+  {
+   "class": "person.born",
+   "goal": "an welchem Tag wurde Donna Strickland geboren",
+   "truth": [
+    "1959-05-27"
+   ],
+   "result": "abstained",
+   "ms": 408
+  },
+  {
+   "class": "holiday.day",
+   "goal": "Nicaragua New Year's Eve 2026 date",
+   "truth": [
+    "2026-12-31"
+   ],
+   "result": "abstained",
+   "ms": 4712
+  },
+  {
+   "class": "eol.day",
+   "goal": "when do security updates for NumPy 2.4 stop",
+   "truth": [
+    "2027-12-21"
+   ],
+   "result": "abstained",
+   "ms": 2172
+  },
+  {
+   "class": "status.service",
+   "goal": "does Netlify work at the moment",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "abstained",
+   "ms": 3535
+  },
+  {
+   "class": "element.number",
+   "goal": "mercury atomic number",
+   "truth": [
+    80
+   ],
+   "result": "abstained",
+   "ms": 5340
+  },
+  {
+   "class": "element.number",
+   "goal": "wie viele Protonen hat Hafnium",
+   "truth": [
+    72
+   ],
+   "result": "abstained",
+   "ms": 3657
+  },
+  {
+   "class": "city.population",
+   "goal": "Brest population",
+   "truth": [
+    143798
+   ],
+   "result": "wrong",
+   "said": "The Brest region has a population of 1,380,391, 7 about 14,7% of the national to",
+   "ms": 3634
+  },
+  {
+   "class": "city.population",
+   "goal": "what is the population of Chișinău",
+   "truth": [
+    567038
+   ],
+   "result": "wrong",
+   "said": "• Metro | 571.6 km2 (220.7 sq mi) Elevation | 85 m (279 ft) Population (2024 cen",
+   "ms": 2701
+  },
+  {
+   "class": "doi.title",
+   "goal": "look up the article 10.1007/s00464-003-8164-3",
+   "truth": [
+    "Laparoscopic pancreatic surgery: Current indications and surgical results"
+   ],
+   "result": "abstained",
+   "ms": 745
+  },
+  {
+   "class": "rfc.title",
+   "goal": "welchen Titel hat RFC 4162",
+   "truth": [
+    "Addition of SEED Cipher Suites to Transport Layer Security (TLS)"
+   ],
+   "result": "abstained",
+   "ms": 296
+  },
+  {
+   "class": "book.author",
+   "goal": "Robinson Crusoe was written by whom",
+   "truth": [
+    "Daniel Defoe"
+   ],
+   "result": "abstained",
+   "ms": 3266
+  },
+  {
+   "class": "book.author",
+   "goal": "Snow White was written by whom",
+   "truth": [
+    "Brothers Grimm"
+   ],
+   "result": "abstained",
+   "ms": 701
+  },
+  {
+   "class": "person.born",
+   "goal": "an welchem Tag wurde Donna Strickland geboren",
+   "truth": [
+    "1959-05-27"
+   ],
+   "result": "abstained",
+   "ms": 38
+  },
+  {
+   "class": "rate.convert",
+   "goal": "40 INR to MXN",
+   "truth": [
+    8.6348
+   ],
+   "result": "held",
+   "said": "date: 2026-12-22 · rates MXN: 0.21587 · base: INR",
+   "ms": 356
+  },
+  {
+   "class": "status.service",
+   "goal": "are there problems with DigitalOcean today",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "abstained",
+   "ms": 2131
+  },
+  {
+   "class": "holiday.day",
+   "goal": "Montserrat King's Birthday 2026 date",
+   "truth": [
+    "2026-06-15"
+   ],
+   "result": "abstained",
+   "ms": 1948
+  },
+  {
+   "class": "person.born",
+   "goal": "on what day was Wernher von Braun born",
+   "truth": [
+    "1912-03-23"
+   ],
+   "result": "abstained",
+   "ms": 3166
+  },
+  {
+   "class": "city.population",
+   "goal": "wie viele Menschen leben in Patna",
+   "truth": [
+    1684222
+   ],
+   "result": "abstained",
+   "ms": 6517
+  },
+  {
+   "class": "rate.convert",
+   "goal": "1200 SGD to NOK",
+   "truth": [
+    9153
+   ],
+   "result": "abstained",
+   "ms": 1176
+  },
+  {
+   "class": "status.service",
+   "goal": "funktioniert Reddit gerade",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "abstained",
+   "ms": 1648
+  },
+  {
+   "class": "element.number",
+   "goal": "thorium atomic number",
+   "truth": [
+    90
+   ],
+   "result": "abstained",
+   "ms": 2100
+  },
+  {
+   "class": "city.population",
+   "goal": "wie viele Menschen leben in Verona",
+   "truth": [
+    255335
+   ],
+   "result": "abstained",
+   "ms": 4965
+  },
+  {
+   "class": "rate.convert",
+   "goal": "was sind 999 CZK in KRW",
+   "truth": [
+    58515
+   ],
+   "result": "held",
+   "said": "date: 2026-12-22 · rates KRW: 58.574 · base: CZK",
+   "ms": 405
+  },
+  {
+   "class": "rfc.title",
+   "goal": "what is the name of RFC 6541",
+   "truth": [
+    "DomainKeys Identified Mail (DKIM) Authorized Third-Party Signatures"
+   ],
+   "result": "wrong",
+   "said": "#6541 (Virtual machine name accepts forward slashes and creates …. Change Histor",
+   "ms": 1526
+  },
+  {
+   "class": "cycle.latest",
+   "goal": "latest GitLab 19.2",
+   "truth": [
+    "19.2.11"
+   ],
+   "result": "held",
+   "said": "On July 16, 2026, GitLab 19.2 was released with the following features. We are e",
+   "ms": 1575
+  },
+  {
+   "class": "rfc.replaced",
+   "goal": "which RFC superseded RFC 7710",
+   "truth": [
+    "RFC8910"
+   ],
+   "result": "abstained",
+   "ms": 320
+  },
+  {
+   "class": "runtime.version",
+   "goal": "welche NumPy-Version ist aktuell",
+   "truth": [
+    "2.5.5"
+   ],
+   "result": "wrong",
+   "said": "Numpy-version 1.24.4 - Other - PsychoPy",
+   "ms": 579
+  },
+  {
+   "class": "cycle.latest",
+   "goal": "aktuelle Patch-Version von Ruby on Rails 6.0",
+   "truth": [
+    "6.0.6.1"
+   ],
+   "result": "abstained",
+   "ms": 6508
+  },
+  {
+   "class": "cycle.latest",
+   "goal": "aktuelle Patch-Version von GitLab 19.4",
+   "truth": [
+    "19.4.13"
+   ],
+   "result": "abstained",
+   "ms": 3850
+  },
+  {
+   "class": "holiday.day",
+   "goal": "Austria Assumption Day 2026 date",
+   "truth": [
+    "2026-08-15"
+   ],
+   "result": "abstained",
+   "ms": 3251
+  },
+  {
+   "class": "cycle.latest",
+   "goal": "most recent Ruby on Rails 7.1 patch version",
+   "truth": [
+    "7.1.6"
+   ],
+   "result": "abstained",
+   "ms": 2232
+  },
+  {
+   "class": "rfc.title",
+   "goal": "welchen Titel hat RFC 6245",
+   "truth": [
+    "Generic Routing Encapsulation (GRE) Key Extension for Mobile IPv4"
+   ],
+   "result": "abstained",
+   "ms": 1321
+  },
+  {
+   "class": "runtime.version",
+   "goal": "which version of Next.js is current",
+   "truth": [
+    "16.5.3"
+   ],
+   "result": "abstained",
+   "ms": 1717
+  },
+  {
+   "class": "rfc.title",
+   "goal": "what is the name of RFC 4630",
+   "truth": [
+    "Update to DirectoryString Processing in the Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+   ],
+   "result": "held",
+   "said": "Housley & Santesson Standards Track Page 4 RFC 4630 DirectoryString Update to RF",
+   "ms": 1511
+  },
+  {
+   "class": "element.number",
+   "goal": "wie viele Protonen hat Technetium",
+   "truth": [
+    43
+   ],
+   "result": "abstained",
+   "ms": 562
+  },
+  {
+   "class": "cycle.latest",
+   "goal": "most recent GitLab 19.3 patch version",
+   "truth": [
+    "19.3.10"
+   ],
+   "result": "abstained",
+   "ms": 2137
+  },
+  {
+   "class": "rfc.replaced",
+   "goal": "Nachfolger von RFC 8920",
+   "truth": [
+    "RFC9492"
+   ],
+   "result": "abstained",
+   "ms": 2650
+  },
+  {
+   "class": "element.number",
+   "goal": "which atomic number belongs to germanium",
+   "truth": [
+    32
+   ],
+   "result": "abstained",
+   "ms": 1047
+  },
+  {
+   "class": "book.author",
+   "goal": "One Hundred Years of Solitude was written by whom",
+   "truth": [
+    "Gabriel García Márquez"
+   ],
+   "result": "wrong",
+   "said": "I learned about Álvaro Santana-Acuña’s new book, Ascent to Glory: How One Hundre",
+   "ms": 474
+  },
+  {
+   "class": "status.service",
+   "goal": "does Supabase work at the moment",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "abstained",
+   "ms": 2482
+  },
+  {
+   "class": "rfc.replaced",
+   "goal": "Nachfolger von RFC 2338",
+   "truth": [
+    "RFC3768"
+   ],
+   "result": "abstained",
+   "ms": 2434
+  },
+  {
+   "class": "eol.day",
+   "goal": "bis wann wird MongoDB 8.3 unterstützt",
+   "truth": [
+    "2029-10-31"
+   ],
+   "result": "abstained",
+   "ms": 1692
+  },
+  {
+   "class": "eol.day",
+   "goal": "bis wann wird MongoDB 8.0 unterstützt",
+   "truth": [
+    "2029-10-31"
+   ],
+   "result": "abstained",
+   "ms": 1302
+  },
+  {
+   "class": "rfc.title",
+   "goal": "welchen Titel hat RFC 3138",
+   "truth": [
+    "Extended Assignments in 233/8"
+   ],
+   "result": "abstained",
+   "ms": 271
+  },
+  {
+   "class": "city.population",
+   "goal": "Edinburgh population",
+   "truth": [
+    488050
+   ],
+   "result": "wrong",
+   "said": "Edinburgh 's 2025 population is now estimated at 563,534 . In 1950 , the populat",
+   "ms": 2614
+  },
+  {
+   "class": "status.service",
+   "goal": "does GitHub work at the moment",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "abstained",
+   "ms": 3514
+  },
+  {
+   "class": "runtime.version",
+   "goal": "which version of Ruby is current",
+   "truth": [
+    "4.0.10"
+   ],
+   "result": "abstained",
+   "ms": 1683
+  },
+  {
+   "class": "city.population",
+   "goal": "Wellington population",
+   "truth": [
+    216200
+   ],
+   "result": "wrong",
+   "said": "Wellington Population 2024 Wellington's 2024 population is now estimated at 424,",
+   "ms": 2556
+  },
+  {
+   "class": "status.service",
+   "goal": "funktioniert Twilio gerade",
+   "truth": [
+    "Partially Degraded Service"
+   ],
+   "result": "abstained",
+   "ms": 709
+  },
+  {
+   "class": "person.born",
+   "goal": "an welchem Tag wurde Svante August Arrhenius geboren",
+   "truth": [
+    "1859-02-19"
+   ],
+   "result": "abstained",
+   "ms": 1058
+  },
+  {
+   "class": "cycle.latest",
+   "goal": "most recent Spring Boot 4.0 patch version",
+   "truth": [
+    "4.0.11"
+   ],
+   "result": "abstained",
+   "ms": 1062
+  },
+  {
+   "class": "rfc.replaced",
+   "goal": "which RFC superseded RFC 2110",
+   "truth": [
+    "RFC2557"
+   ],
+   "result": "abstained",
+   "ms": 321
+  },
+  {
+   "class": "person.born",
+   "goal": "on what day was Hans Christian Ørsted born",
+   "truth": [
+    "1777-08-14"
+   ],
+   "result": "abstained",
+   "ms": 2807
+  },
+  {
+   "class": "rate.convert",
+   "goal": "was sind 250 CAD in USD",
+   "truth": [
+    174.16
+   ],
+   "result": "held",
+   "said": "date: 2026-12-22 · rates USD: 0.69664 · base: CAD",
+   "ms": 400
+  },
+  {
+   "class": "status.service",
+   "goal": "are there problems with Figma today",
+   "truth": [
+    "All Systems Operational"
+   ],
+   "result": "abstained",
+   "ms": 1155
+  },
+  {
+   "class": "rate.convert",
+   "goal": "250 USD to CZK",
+   "truth": [
+    5715
+   ],
+   "result": "held",
+   "said": "date: 2026-12-22 · rates CZK: 22.858 · base: USD",
+   "ms": 66
+  },
+  {
+   "class": "rfc.replaced",
+   "goal": "RFC 5430 successor",
+   "truth": [
+    "RFC6460"
+   ],
+   "result": "abstained",
+   "ms": 3246
+  },
+  {
+   "class": "rfc.title",
+   "goal": "what is the name of RFC 3224",
+   "truth": [
+    "Vendor Extensions for Service Location Protocol, Version 2"
+   ],
+   "result": "held",
+   "said": "``` RFC 3224 Vendor Extensions for Service January 2002 2.0 Enterprise Number En",
+   "ms": 1514
+  },
+  {
+   "class": "holiday.day",
+   "goal": "what date does International Workers' Day fall on in Uruguay in 2026",
+   "truth": [
+    "2026-05-01"
+   ],
+   "result": "abstained",
+   "ms": 1905
+  },
+  {
+   "class": "city.population",
+   "goal": "what is the population of Thessaloniki",
+   "truth": [
+    309617
+   ],
+   "result": "abstained",
+   "ms": 5463
+  },
+  {
+   "class": "rfc.replaced",
+   "goal": "Nachfolger von RFC 3066",
+   "truth": [
+    "RFC4646"
+   ],
+   "result": "abstained",
+   "ms": 1917
+  },
+  {
+   "class": "eol.day",
+   "goal": "when do security updates for Redis 8.0 stop",
+   "truth": [
+    "2026-12-01"
+   ],
+   "result": "wrong",
+   "said": "comment_text: For those worried about EOL, Redis 7.4 will be the first release u",
+   "ms": 2939
+  },
+  {
+   "class": "doi.title",
+   "goal": "wie heißt der Artikel mit der DOI 10.1001/archneur.62.3.425",
+   "truth": [
+    "Reduction of Choline Acetyltransferase Activity in Primary Visual Cortex in Mild to Moderate Alzheimer's Disease"
+   ],
+   "result": "abstained",
+   "ms": 2228
+  },
+  {
+   "class": "rate.convert",
+   "goal": "was sind 75 CNY in GBP",
+   "truth": [
+    8.7467
+   ],
+   "result": "held",
+   "said": "date: 2026-12-22 · rates GBP: 0.11662 · base: CNY",
+   "ms": 368
+  },
+  {
+   "class": "holiday.day",
+   "goal": "what date does Easter Sunday fall on in Austria in 2026",
+   "truth": [
+    "2026-04-05"
+   ],
+   "result": "abstained",
+   "ms": 3412
+  },
+  {
+   "class": "book.author",
+   "goal": "wer hat Krieg und Frieden geschrieben",
+   "truth": [
+    "Leo Tolstoy"
+   ],
+   "result": "wrong",
+   "said": "Es werden vom Autor auch grundlegende Dinge verwechselt: die Herstellung von Ver",
+   "ms": 3784
+  },
+  {
+   "class": "status.service",
+   "goal": "are there problems with Notion today",
+   "truth": [
+    "Partial System Degradation"
+   ],
+   "result": "wrong",
+   "said": "title: VP vs. VNP problem · description: Mathematical problem exists in the theo",
+   "ms": 2171
+  },
+  {
+   "class": "runtime.version",
+   "goal": "OpenSSL latest release version",
+   "truth": [
+    "4.1.1"
+   ],
+   "result": "abstained",
+   "ms": 2963
+  },
+  {
+   "class": "rfc.replaced",
+   "goal": "which RFC superseded RFC 2625",
+   "truth": [
+    "RFC4338"
+   ],
+   "result": "abstained",
+   "ms": 395
+  },
+  {
+   "class": "rate.convert",
+   "goal": "what are 250 EUR worth in SGD today",
+   "truth": [
+    347.72
+   ],
+   "result": "abstained",
+   "ms": 6519
+  },
+  {
+   "class": "person.born",
+   "goal": "William Herschel born",
+   "truth": [
+    "1738-11-15"
+   ],
+   "result": "abstained",
+   "ms": 2448
+  },
+  {
+   "class": "holiday.day",
+   "goal": "what date does New Year's Day fall on in Jersey in 2026",
+   "truth": [
+    "2026-01-01"
+   ],
+   "result": "abstained",
+   "ms": 3497
+  },
+  {
+   "class": "book.author",
+   "goal": "which writer wrote Mahabharata",
+   "truth": [
+    "Vyasa"
+   ],
+   "result": "abstained",
+   "ms": 855
+  },
+  {
+   "class": "rfc.title",
+   "goal": "which document is RFC 3274",
+   "truth": [
+    "Compressed Data Content Type for Cryptographic Message Syntax (CMS)"
+   ],
+   "result": "wrong",
+   "said": "Abstract This document defines a format for using compressed data as a Cryptogra",
+   "ms": 357
+  },
+  {
+   "class": "doi.title",
+   "goal": "doi 10.3390/fib6030062 title",
+   "truth": [
+    "Moisture Absorption and Opacity of Starch-Based Biocomposites Reinforced with Cellulose Fiber from Bengkoang"
+   ],
+   "result": "abstained",
+   "ms": 824
+  },
+  {
+   "class": "eol.day",
+   "goal": "bis wann wird PostgreSQL 15 unterstützt",
+   "truth": [
+    "2027-11-11"
+   ],
+   "result": "abstained",
+   "ms": 1272
+  },
+  {
+   "class": "rate.currency",
+   "goal": "what does one PLN cost in NOK",
+   "truth": [
+    2.3928
+   ],
+   "result": "abstained",
+   "ms": 391
+  },
+  {
+   "class": "rfc.replaced",
+   "goal": "RFC 7482 successor",
+   "truth": [
+    "RFC9082"
+   ],
+   "result": "wrong",
+   "said": "Syntax: help The help path segment can be used to request helpful information (c",
+   "ms": 754
+  },
+  {
+   "class": "holiday.day",
+   "goal": "what date does Armed Forces Day fall on in Sierra Leone in 2026",
+   "truth": [
+    "2026-02-18"
+   ],
+   "result": "abstained",
+   "ms": 2023
+  },
+  {
+   "class": "runtime.version",
+   "goal": "welche MongoDB-Version ist aktuell",
+   "truth": [
+    "9.0.9"
+   ],
+   "result": "wrong",
+   "said": "title: Choose a specific MongoDb version for Travis-ci · url: http://www.theodo.",
+   "ms": 1399
+  },
+  {
+   "class": "person.born",
+   "goal": "Robert Hooke born",
+   "truth": [
+    "1635-07-28"
+   ],
+   "result": "abstained",
+   "ms": 4412
+  },
+  {
+   "class": "element.number",
+   "goal": "which atomic number belongs to bromine",
+   "truth": [
+    35
+   ],
+   "result": "abstained",
+   "ms": 977
+  },
+  {
+   "class": "holiday.day",
+   "goal": "an welchem Tag ist Staatsfeiertag 2026 in Österreich",
+   "truth": [
+    "2026-05-01"
+   ],
+   "result": "abstained",
+   "ms": 4823
+  },
+  {
+   "class": "element.number",
+   "goal": "antimony atomic number",
+   "truth": [
+    51
+   ],
+   "result": "abstained",
+   "ms": 2076
+  },
+  {
+   "class": "element.number",
+   "goal": "which atomic number belongs to promethium",
+   "truth": [
+    61
+   ],
+   "result": "abstained",
+   "ms": 2261
+  }
+ ],
+ "decision_scope": "only for the 27 kinds of questions listed under by_class, asked in the ways written here; not for questions in general"
+}

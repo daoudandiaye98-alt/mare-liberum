@@ -130,7 +130,7 @@ await proof('a site whose robots.txt says no, and a page that is only a script s
   const b = await call('/api/r', { method: 'POST', body: { url: `https://closed.${W}/a/page` } }); assert.match(b.j.page || '', /^\/read\/[0-9a-f]{16}$/, b.text.slice(0, 200));
   const bt = (await call(b.j.page)).text; assert.match(bt, /<p class="crumb">NICHT LESBAR<\/p>/); assert.match(bt, /The robots\.txt of closed\.readings-proof\.dev does not let/);
   const s = await call('/api/r', { method: 'POST', body: { url: `https://p.${W}/app/start` } }); const st = (await call(s.j.page)).text;
-  assert.match(st, /NICHT LESBAR/); assert.match(st, /empty shell that a script fills/);
+  assert.match(st, /NICHT LESBAR/); assert.match(st, /empty shell that a script fills/); assert.equal((await call(s.j.page, { headers: { accept: 'text/html' } })).h['x-robots-tag'], 'noindex, follow');
 });
 await proof('a second read the same day changes nothing; the next day moves the last read and the count, in the shard too', async () => {
   const a = (await call(`${H}.json`)).j; await call(`/r/https://www.p.${W}/pier/east?x=0`.replace('?x=0', ''));
@@ -146,6 +146,13 @@ await proof('robots.txt: search engines read the readings and /read, never the r
     for (const p of ['/r/https://x.org/', '/read?url=https://x.org/', '/api/r', '/api/r?url=x']) assert.equal(robotsAllows(g, bot, p).allowed, false, `${bot} ${p}`);
   }
   assert.equal(robotsAllows(g, 'Claude-User', '/read?url=https://x.org/').allowed, true, 'an assistant acting for a person may still use the reader');
+});
+await proof('a search engine is offered only what holds something to read: an empty page and a gambling hall stay out of the map and say noindex, the good ones do not', async () => {
+  const st = R.createReadings({ kv: memoryKv(), now: () => '2026-12-22T10:00:00.000Z' }), put = (host, words, title) => st.keep({ url: `https://${host}/page`, host, markdown: 'word '.repeat(words), words, htmlBytes: 9000, title });
+  await put('good.example.org', 400, 'Tide tables'); await put('empty.example.org', 40, 'An app'); await put('club.example.org', 400, 'The ultimate online pokies club'); await put('slots.example.org', 400, 'Time slots at the pier');
+  const map = R.shardSitemap(await st.shard(1), BASE); assert.deepEqual([...map.matchAll(/\/read\/([a-z.]+)\//g)].map((m) => m[1]), ['good.example.org', 'slots.example.org']); assert.equal(await st.count(), 4, 'all of them are kept');
+  assert.equal(R.shardSitemap([['0'.repeat(16), 'clubpng.com', 'clubpng-join-the-2025-ultimate-online-pokies-club', '2026-12-20']], BASE).includes('clubpng'), false, 'a row from before 3.250 is judged by its name');
+  assert.equal((await call(new URL(CANON).pathname, { headers: { accept: 'text/html' } })).h['x-robots-tag'], undefined);
 });
 await proof('shards: 10,000 readings to a shard, 1,000 to a chunk, in creation order', async () => {
   const k2 = memoryKv(); let t = D.parse('2026-12-02T00:00:00.000Z'); const st = R.createReadings({ kv: k2, now: () => new D(t += 1000).toISOString() });

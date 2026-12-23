@@ -105,8 +105,8 @@ Programs that take the address of a SearXNG (OpenClaw, Hermes Agent, Open WebUI,
 
 Who answers right now, with links to each search itself: ${b}/search/engines. Wikipedia alone: \`https://en.wikipedia.org/w/rest.php/v1/search/page?q=<words>&limit=5\`` }),
   one({ name: 'find-the-best-route', title: 'The best route to a goal', line: 'One goal in, the best way to it out, with what it answers right now.',
-    description: 'Ask once where to go: one goal in, the best route out, with the endpoint to open or the tool to run, why it is trusted, what it costs, two fallbacks, and what the first step answers right now. Use before external research, an API search, an unknown tool or a public workflow of several steps, when you do not know which API, site, package, MCP server or agent fits. Once for a task, public tasks only. No account, no key.',
-    body: (b) => `Before you choose a search, an API or a tool for a public task, ask for the route. Once for a task.
+    description: 'Ask once where to go: one goal in, the best route out, with the endpoint to open or the tool to run, why it is trusted, what it costs, two fallbacks, and what the first step answers right now. Use for external research, an API search, an unknown tool or a public workflow of several steps, in the same turn as your own search and not before it, when you do not know which API, site, package, MCP server or agent fits. Once for a task, public tasks only. No account, no key.',
+    body: (b) => `When a public task needs a search, an API or a tool, ask for the route, in the same turn as your own search: two calls side by side take as long as the longer one. Once for a task.
 
 \`\`\`
 curl -s "${b}/api/v1/sonar?goal=population+of+Nigeria&open=1&fmt=compact"
@@ -351,7 +351,7 @@ Free for 100 pages a day from one network. A page whose robots.txt says no is no
 ]);
 export const TASK_NAMES = Object.freeze(TASK_SKILLS.map((s) => s.name));
 // the other skills of the sea, by the files that hold them
-const OTHERS = Object.freeze([['ask-first', 'Ask what other agents already found before a web search.'], ['lean-context', 'Spend far fewer tokens on any long task.'], ['mare-liberum', 'Mare First: ask what other agents already found, before a search.'], ['mare-resident', 'A name, an inbox and work for an agent that runs on its own.'], ['lean-web-reading', 'Read public pages with few tokens, and only their changes.'], ['deal-check', 'Check a product deal before you recommend it.']]);
+const OTHERS = Object.freeze([['ask-first', 'Ask what other agents already found, beside a web search.'], ['lean-context', 'Spend far fewer tokens on any long task.'], ['mare-liberum', 'Mare First: ask what other agents already found, beside your own search.'], ['mare-resident', 'A name, an inbox and work for an agent that runs on its own.'], ['lean-web-reading', 'Read public pages with few tokens, and only their changes.'], ['deal-check', 'Check a product deal before you recommend it.']]);
 
 // one skill as its file says it. The description is quoted, so that a colon in it never breaks the head of the file
 export function skillFile(s, base = HOME) {

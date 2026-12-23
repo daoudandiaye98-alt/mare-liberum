@@ -1,0 +1,143 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "toolneeds-2026-12-22T17:09Z",
+ "commit": "c89e08e",
+ "environment": "local",
+ "origin": "own",
+ "dataset_version": "toolneeds/1",
+ "task_class": "find the tool a task needs among the tools of the open door",
+ "n_attempted": 281,
+ "n_valid": 281,
+ "n_answered": 281,
+ "n_verified": null,
+ "baseline": {
+  "what": "BM25 over name, title and description, as in 3.249",
+  "dev": {
+   "n": 112,
+   "recall_at_1": 0.2679,
+   "recall_at_3": 0.4107,
+   "recall_at_5": 0.4643,
+   "recall_at_8": 0.4911,
+   "hits_at_5": 52,
+   "in_five_or_named": 0.8929,
+   "interval_at_5": [
+    0.3746,
+    0.5563
+   ],
+   "mean_reciprocal_rank": 0.352,
+   "german": {
+    "n": 63,
+    "recall_at_5": 0.1587
+   }
+  },
+  "holdout": {
+   "n": 169,
+   "recall_at_1": 0.2959,
+   "recall_at_3": 0.497,
+   "recall_at_5": 0.5444,
+   "recall_at_8": 0.574,
+   "hits_at_5": 92,
+   "in_five_or_named": 0.8166,
+   "interval_at_5": [
+    0.4691,
+    0.6176
+   ],
+   "mean_reciprocal_rank": 0.4051,
+   "german": {
+    "n": 59,
+    "recall_at_5": 0.2712
+   }
+  },
+  "older_phrases": {
+   "n": 45,
+   "recall_at_1": 0.3111,
+   "recall_at_3": 0.4,
+   "recall_at_5": 0.5333,
+   "recall_at_8": 0.5556,
+   "hits_at_5": 24,
+   "in_five_or_named": 0.7778,
+   "interval_at_5": [
+    0.3908,
+    0.6707
+   ],
+   "mean_reciprocal_rank": 0.3865,
+   "german": {
+    "n": 7,
+    "recall_at_5": 0.2857
+   }
+  }
+ },
+ "variant": {
+  "what": "the search as it stands",
+  "dev": {
+   "n": 112,
+   "recall_at_1": 0.9732,
+   "recall_at_3": 0.9911,
+   "recall_at_5": 1,
+   "recall_at_8": 1,
+   "hits_at_5": 112,
+   "in_five_or_named": 1,
+   "interval_at_5": [
+    0.9668,
+    1
+   ],
+   "mean_reciprocal_rank": 0.9844,
+   "german": {
+    "n": 63,
+    "recall_at_5": 1
+   }
+  },
+  "holdout": {
+   "n": 169,
+   "recall_at_1": 0.9408,
+   "recall_at_3": 0.9941,
+   "recall_at_5": 1,
+   "recall_at_8": 1,
+   "hits_at_5": 169,
+   "in_five_or_named": 1,
+   "interval_at_5": [
+    0.9778,
+    1
+   ],
+   "mean_reciprocal_rank": 0.9667,
+   "german": {
+    "n": 59,
+    "recall_at_5": 1
+   }
+  },
+  "older_phrases": {
+   "n": 45,
+   "recall_at_1": 0.4222,
+   "recall_at_3": 0.5333,
+   "recall_at_5": 0.6889,
+   "recall_at_8": 0.7111,
+   "hits_at_5": 31,
+   "in_five_or_named": 0.9778,
+   "interval_at_5": [
+    0.5433,
+    0.8047
+   ],
+   "mean_reciprocal_rank": 0.5111,
+   "german": {
+    "n": 7,
+    "recall_at_5": 0.5714
+   }
+  }
+ },
+ "confidence_interval": [
+  0.9778,
+  1
+ ],
+ "tool_context": {
+  "every_tool_bytes": 40531,
+  "five_found_bytes_mean": 2433,
+  "less": 0.94
+ },
+ "limits": [
+  "one author wrote the tasks and, after them, the words of the search: the holdout is held out from the tuning, not from the author, and says too much",
+  "older_phrases is the check that author did not write (45 fragments of the lighthouse, 22 Nov 2026): the number to believe until strangers write needs",
+  "56 tools, not a catalogue of thousands",
+  "counts whether the tool is among the five, not whether the model then calls it"
+ ],
+ "misses_dev": []
+}

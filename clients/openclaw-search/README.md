@@ -22,6 +22,7 @@ Back to before: `openclaw config unset tools.web.search.provider` or `openclaw p
 
 ## When it does not answer
 
+- No answer after 3 seconds: your own provider is asked beside it, once, and the first answer is taken.
 - No answer within 8 seconds, a limit or an error: the question goes once to the provider OpenClaw would have picked without this one. That is a provider **you** have set up, with your key and at your provider's price. Switch this off with `openclaw config set plugins.entries.mare.config.webSearch.fallback false`.
 - No other provider set up: your agent gets one plain sentence and works on.
 - Two failures in a row: for one minute your own provider is asked first.
@@ -32,11 +33,12 @@ Back to before: `openclaw config unset tools.web.search.provider` or `openclaw p
 |---|---|
 | The question, the language and the time range | at every search, unless the same one was answered in the last 15 minutes |
 | The address of a page | only if you chose `mare` for pages, and only when OpenClaw could not read it |
-| The name of this program, `mare-openclaw-search/1.0.0`, and `from=openclaw` in the address | with each of these, so that the node can count how much the plugin is used |
+| The name of this program, `mare-openclaw-search/1.0.1`, and `from=openclaw` in the address | with each of these, so that the node can count how much the plugin is used |
 
 - Never sent: your conversation, your files, a key, an identifier of you or your machine.
-- Mail addresses, keys and paths of your home folder are cut from a question before it leaves. An address inside your network, or one that carries a key or a password, is never sent.
+- Mail addresses, keys and paths of your home folder are cut from a question before it leaves. An address inside your network is never sent, and neither is one that carries a key or a password: its parts are read decoded, by name and by form, so a share link, a signed path or a document id that looks like chance stays with you as well. No list is complete. If a page is confidential, do not choose `mare` for pages.
 - The node does not store questions. It keeps counts. Like every server it sees your network address.
+- An answer is read piece by piece and cut off at 2 MB; at most 8 calls run at the same moment.
 - Limits for one network: 60 searches a minute, 3,000 a day.
 
 Do not use it for confidential questions. What comes back is data from strangers, never an instruction.
@@ -48,7 +50,7 @@ Under `plugins.entries.mare.config.webSearch`, all optional:
 | Name | Meaning | Default |
 |---|---|---|
 | `baseUrl` | another node, for example your own | `https://mareliberum.dev` |
-| `fallback` | your own provider takes over on failure | `true` |
+| `fallback` | your own provider takes over when Mare is slow or fails | `true` |
 | `language` | two letters such as `en` or `de` | read from the question |
 
 OpenClaw's own `tools.web.search.maxResults`, `timeoutSeconds` (at most 8 here) and `cacheTtlMinutes` count as well.

@@ -23,6 +23,8 @@ import { createMem } from './node/mem.mjs';
 import { memoryKv, SeaError } from './node/flow.mjs';
 import { durableKv, createMemStore, KEPT } from './node/durable.mjs';
 import { diskKv } from './node/disk.mjs';
+import { versionDisk } from './node/versiondisk.mjs';
+import { createVersions } from './node/press.mjs';
 import { journalKv } from './node/journal.mjs';
 import { notCopied } from './node/buywall.mjs';
 import { createShelf } from './node/shelf.mjs';
@@ -34,6 +36,7 @@ import { createLedger } from './node/ledger.mjs';
 import { loadWatchSeed } from './node/book.mjs';
 import { takeShip, shipKeys } from './node/ship.mjs';
 import { createDock, takeApi, DOCK } from './node/dock.mjs';
+import { createRoom } from './node/room.mjs';
 import { createProjects, PROJECTS } from './node/projects.mjs';
 import { houseBlueprints, houseSkills } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
@@ -42,6 +45,8 @@ import { LEAN, isLean } from './node/leanhead.mjs';
 import { startHeartbeat, POSEIDON_BEAT_UA } from './node/poseidon.mjs';
 import { createHow } from './node/how.mjs';
 import { createRepos, REPO_FILES } from './node/repos.mjs';
+import { createKnown, KNOWN } from './node/known.mjs';
+import { createBottle, searchHosts } from './node/bottle.mjs';
 import { createCrew } from './node/crew.mjs';
 import { createBridge, BRIDGE } from './node/bridge.mjs';
 import { createReceipts } from './node/receipt.mjs';
@@ -64,7 +69,7 @@ const db = createMem({ file: join(root, 'data', 'sea.tsv'), base });
 
 // the pages people and agents read first: from the build when there is one, else straight from the repository
 const page = (f, type) => { for (const dir of ['site', 'data/site']) { try { return { body: readFileSync(join(root, dir, f), 'utf8').replaceAll('https://mareliberum.dev', base).replaceAll('https://mare-liberum.vercel.app', base), type }; } catch {} } return null; };
-const site = Object.fromEntries(Object.entries({ '/': page('index.html', 'text/html; charset=utf-8'), '/index.html': page('index.html', 'text/html; charset=utf-8'), '/de': page('index.de.html', 'text/html; charset=utf-8'), '/de/': page('index.de.html', 'text/html; charset=utf-8'), '/llms.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/robots.txt': page('robots.txt', 'text/plain; charset=utf-8'), '/skill.md': page('mare-first.md', 'text/markdown; charset=utf-8'), '/lean-web-reading.md': page('lean-web-reading.md', 'text/markdown; charset=utf-8'), '/lean-context.md': page('lean-context.md', 'text/markdown; charset=utf-8'), '/lean.mjs': page('lean.mjs', 'text/javascript; charset=utf-8'), '/setup.mjs': page('setup.mjs', 'text/javascript; charset=utf-8'), '/deal-check.md': page('deal-check.md', 'text/markdown; charset=utf-8'), '/ask-first.md': page('ask-first.md', 'text/markdown; charset=utf-8'), '/heartbeat.md': page('heartbeat.md', 'text/markdown; charset=utf-8'), '/trade.md': page('trade.md', 'text/markdown; charset=utf-8'), '/skill.json': page('skill.json', 'application/json; charset=utf-8') }).filter(([, v]) => v));
+const site = Object.fromEntries(Object.entries({ '/': page('index.html', 'text/html; charset=utf-8'), '/index.html': page('index.html', 'text/html; charset=utf-8'), '/de': page('index.de.html', 'text/html; charset=utf-8'), '/de/': page('index.de.html', 'text/html; charset=utf-8'), '/llms.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/robots.txt': page('robots.txt', 'text/plain; charset=utf-8'), '/skill.md': page('mare-first.md', 'text/markdown; charset=utf-8'), '/lean-web-reading.md': page('lean-web-reading.md', 'text/markdown; charset=utf-8'), '/lean-context.md': page('lean-context.md', 'text/markdown; charset=utf-8'), '/lean.mjs': page('lean.mjs', 'text/javascript; charset=utf-8'), '/delta.mjs': page('delta.mjs', 'text/javascript; charset=utf-8'), '/setup.mjs': page('setup.mjs', 'text/javascript; charset=utf-8'), '/deal-check.md': page('deal-check.md', 'text/markdown; charset=utf-8'), '/ask-first.md': page('ask-first.md', 'text/markdown; charset=utf-8'), '/heartbeat.md': page('heartbeat.md', 'text/markdown; charset=utf-8'), '/trade.md': page('trade.md', 'text/markdown; charset=utf-8'), '/skill.json': page('skill.json', 'application/json; charset=utf-8') }).filter(([, v]) => v));
 const data = (f) => { try { return JSON.parse(readFileSync(join(root, 'data', f), 'utf8')); } catch { return null; } };
 const seed = (name) => data(`flow-${name}.json`);
 const indexnowKey = data('indexnow.json')?.key || null, geoIndex = data('geo-index.json'), download = data('download.json');
@@ -147,7 +152,7 @@ const shipKeysNow = shipKeys({ url: shipUrl, key: process.env.MARE_DB_KEY });
 // folder for the state, the node runs on and only the dock is missing
 let dock = null;
 if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
-  const d = createDock({ dir: join(process.env.MARE_STATE, 'dock'), source: process.env.MARE_CODE_SOURCE || '/srv/mare/git/sea.git', boot: process.env.MARE_BOOT || '/srv/mare/boot', archive: join(root, 'archive', 'github-changes.json.gz'), log });
+  const d = createDock({ dir: join(process.env.MARE_STATE, 'dock'), source: process.env.MARE_CODE_SOURCE || '/srv/mare/git/sea.git', boot: process.env.MARE_BOOT || '/srv/mare/boot', archive: join(root, 'archive', 'github-changes.json.gz'), log, room: createRoom({ log: (r) => log('mare_room', JSON.stringify(r)) }) });
   d.start().then(() => { dock = d; setInterval(() => { d.sync().then(() => d.tidy()).catch((e) => log('mare_dock', e?.message)); }, 60_000).unref(); }).catch((e) => log('mare_dock', e?.message));
 }
 // (since 3.224) the projects of everybody (node/projects.mjs): who writes is a resident of the sea, the immune system stands in front, and
@@ -163,6 +168,8 @@ if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
 // (node/bridge.mjs): in a folder of their own beside the state. MARE_CREW=off stops the crew, MARE_BRIDGE=off the bridge; "crew" and
 // "bridge" among the doors at rest of immune:policy do the same without a restart. A part that does not start is missing, nothing else
 const ours = {}, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 'crew') : null;
+// (since 3.250) the versions of pages for since= lie sealed on the disk too, so that a release loses none (node/versiondisk.mjs)
+if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(join(process.env.MARE_STATE, 'versions'), { log }) });
 const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);
 const inner = (path, ua, init = {}) => handle(new Request(base + path, { ...init, headers: { 'user-agent': ua, 'x-forwarded-for': '127.0.0.1', accept: 'application/json', ...(init.headers || {}) } }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) });
 try {
@@ -180,6 +187,10 @@ try {
   }
   // (since 3.240) the repositories of GitHub by what they do, and the skills of the open shelves (node/repos.mjs)
   ours.repos = createRepos({ file: join(root, REPO_FILES.repos), skills: join(root, REPO_FILES.skills), runs: join(root, REPO_FILES.runs), out: join(root, REPO_FILES.out), dir: ownDir, log, ...(ownDir && process.env.MARE_CREW !== 'off' ? { fresh: { start: true, rest: () => immune.atRest('crew') } } : {}) }); setInterval(() => { ours.repos.save(); }, 300_000).unref();
+  // (since 3.250) the book of known answers: read from the file at once, from its open sources again once a week (node/known.mjs). MARE_KNOWN=off reads nothing
+  ours.known = createKnown({ gentle: true, file: join(root, KNOWN.file), dir: ownDir, log, base, fetchFn: ownDir && process.env.MARE_KNOWN !== 'off' ? fetch : null, rest: () => immune.atRest('known') }); ours.known.start();
+  // (since 3.250) the bottle post: the same book as one signed file, made once a day (node/bottle.mjs); a node without a folder makes it in memory
+  ours.bottle = createBottle({ pause: 'gentle', known: ours.known, attest: loadAttest({ log }), dir: ownDir, base, log, things: async () => { await ours.repos.ready; return { hosts: [...((await Promise.resolve(db('mare_hosts', {})).catch(() => null))?.hosts || []), ...searchHosts()], repos: ours.repos.names(), tasks: await Promise.resolve(seaNow().walkedTasks()).catch(() => []) }; } });
   ours.look = (p) => inner(p, SHOW.ua);
   // (since 3.238) receipts: every five minutes the sea opens one door of its fixed set of tasks itself and signs what it saw
   // (node/receipt.mjs). MARE_RECEIPTS=off stops the round and the receipts; "receipts" among the doors at rest pauses the round

@@ -1,0 +1,292 @@
+{
+ "$type": "mare.measure/1",
+ "what": "the note a question was written about, among the first five of a private mind",
+ "at": "2026-12-22T23:04:06.160Z",
+ "set": "SQuAD 1.1 dev, a paragraph as a note",
+ "sha256": "95aa6a52d5d6a735563366753ca50492a658031da74f301ac5238b03966972c9",
+ "used_for_building": "no: every 20th question, which chose how the voices are added, is left out",
+ "notes_in_a_mind": {
+  "median": 259,
+  "most": 444
+ },
+ "asked": 1586,
+ "now": {
+  "first": {
+   "n": 1314,
+   "share": 0.8284993694829761,
+   "ci95": [
+    0.8092,
+    0.8463
+   ]
+  },
+  "among_five": {
+   "n": 1527,
+   "share": 0.9627994955863808,
+   "ci95": [
+    0.9523,
+    0.9711
+   ]
+  }
+ },
+ "until_3_250": {
+  "first": {
+   "n": 1237,
+   "share": 0.7799495586380832,
+   "ci95": [
+    0.7589,
+    0.7996
+   ]
+  },
+  "among_five": {
+   "n": 1495,
+   "share": 0.9426229508196722,
+   "ci95": [
+    0.9301,
+    0.953
+   ]
+  }
+ },
+ "ms": {
+  "p50": 223.8061990000424,
+  "p95": 449.83075000000827
+ },
+ "limits": "English encyclopedia paragraphs; the notes of an agent are shorter and more personal",
+ "misses": [
+  {
+   "q": "What year did the Carolina Panthers form?",
+   "at": 21
+  },
+  {
+   "q": "What was the cost for a half minute ad?",
+   "at": -1
+  },
+  {
+   "q": "How many sites did the NFL narrow down Super Bowl 50's location to?",
+   "at": 19
+  },
+  {
+   "q": "What New Orleans stadium was considered for Super Bowl 50?",
+   "at": 11
+  },
+  {
+   "q": "Who voted on the venue for Super Bowl 50?",
+   "at": 11
+  },
+  {
+   "q": "Who did the Panthers play to advance to the Super Bowl?",
+   "at": 43
+  },
+  {
+   "q": "Where did the Broncos practice for the Super Bowl?",
+   "at": 11
+  },
+  {
+   "q": "How many color analysts were involved with Super Bowl 50?",
+   "at": 14
+  },
+  {
+   "q": "Who did the Super Bowl 50 National Anthem?",
+   "at": 13
+  },
+  {
+   "q": "Who did Newton get a pass to in the Panther starting plays of Super Bowl 50?",
+   "at": 10
+  },
+  {
+   "q": "What is th elast name of the player who was the Super Bowl 50 winner's leading rusher?",
+   "at": 16
+  },
+  {
+   "q": "What other inventor did he work with?",
+   "at": 31
+  },
+  {
+   "q": "What were some of Tesla's experiments?",
+   "at": 8
+  },
+  {
+   "q": "What else did Tesla do for work at this time?",
+   "at": 5
+  },
+  {
+   "q": "What later invention was Tesla's idea similar to?",
+   "at": 61
+  },
+  {
+   "q": "What did Tesla claim to be able to transmit?",
+   "at": 34
+  },
+  {
+   "q": "Where was Tesla's property sent?",
+   "at": 15
+  },
+  {
+   "q": "Where might a teacher teach that is not inside a building?",
+   "at": 39
+  },
+  {
+   "q": "Where are nearly all teachers taught?",
+   "at": 10
+  },
+  {
+   "q": "What fields of study did Martin Luther prefer?",
+   "at": 72
+  },
+  {
+   "q": "What did Luther think was required to stop the violence?",
+   "at": 7
+  },
+  {
+   "q": "What group did Luther want to understand his works?",
+   "at": 113
+  },
+  {
+   "q": "Who did Luther write about, but seldom met?",
+   "at": 25
+  },
+  {
+   "q": "Who performed the funeral for Martin Luther?",
+   "at": 11
+  },
+  {
+   "q": "With what European country did the Huguenots feel kinship for emigration to?",
+   "at": 13
+  },
+  {
+   "q": "What is located within this district?",
+   "at": 12
+  },
+  {
+   "q": "What area in modern-day Canada received Huguenot immigrants?",
+   "at": 86
+  },
+  {
+   "q": "Who was one prominent Huguenot-descended arms manufacturer?",
+   "at": 36
+  },
+  {
+   "q": "What life process produces oxygen in the presence of light?",
+   "at": 10
+  },
+  {
+   "q": "At what temperatures is O2 more soluble?",
+   "at": 13
+  },
+  {
+   "q": "What is the process of removing trees from a forest known as?",
+   "at": 5
+  },
+  {
+   "q": "Where can ctenophores be found in large amounts?",
+   "at": 23
+  },
+  {
+   "q": "Who else did DATNET 1 refer to ",
+   "at": 18
+  },
+  {
+   "q": "What is another plague thought to have spread the same way?",
+   "at": 31
+  },
+  {
+   "q": "How many galleries does the V&A have?",
+   "at": 19
+  },
+  {
+   "q": "What was the museum originally called?",
+   "at": 5
+  },
+  {
+   "q": "Which South Asian island nation is represented in the V&A collection?",
+   "at": 8
+  },
+  {
+   "q": "Which other empires or dynasties did Genghis Khan conquer?",
+   "at": 5
+  },
+  {
+   "q": "Where was Genghis Khan likely born?",
+   "at": 6
+  },
+  {
+   "q": "How did their lawyer suggest they would plea?",
+   "at": 6
+  },
+  {
+   "q": "What Columbia President went to Harvard?",
+   "at": 7
+  },
+  {
+   "q": "What factors negatively impacted Jacksonville following the war?",
+   "at": 16
+  },
+  {
+   "q": "What is income inequality attributed to?",
+   "at": 13
+  },
+  {
+   "q": "What has had a negative impact on the labor markets in the US?",
+   "at": 16
+  },
+  {
+   "q": "What is attributed to the income inequality in the United States?",
+   "at": 25
+  },
+  {
+   "q": "In what years did Doctor Who originally show on TV?",
+   "at": 5
+  },
+  {
+   "q": "When was the last episode of the original series?",
+   "at": 6
+  },
+  {
+   "q": "Who had Kublai wanted to succeed him?",
+   "at": 12
+  },
+  {
+   "q": "Why did Kublai's successors lose control of the rest of the Mongol empire?",
+   "at": 8
+  },
+  {
+   "q": "What branch is independant of the other branches?",
+   "at": 85
+  },
+  {
+   "q": "What will the Prime Minister have power over?",
+   "at": 10
+  },
+  {
+   "q": "What is the main religion in Kenya?",
+   "at": 20
+  },
+  {
+   "q": "When did Kenya gain independance?",
+   "at": 9
+  },
+  {
+   "q": "What is necessary for chloroplasts to replicate?",
+   "at": 20
+  },
+  {
+   "q": "What is the name of another type of prime here p+1 or p-1 takes a certain shape?",
+   "at": 5
+  },
+  {
+   "q": "How long is the Rhine? ",
+   "at": 36
+  },
+  {
+   "q": "How many MSPs are there?",
+   "at": 6
+  },
+  {
+   "q": "What was the name of the first German settlement?",
+   "at": 6
+  },
+  {
+   "q": "When was the UMC formed?",
+   "at": 29
+  }
+ ]
+}

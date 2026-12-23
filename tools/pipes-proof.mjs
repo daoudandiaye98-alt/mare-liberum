@@ -192,7 +192,9 @@ await proof(`the first option of every box is byte for byte as before: the box w
   assert.ok(PAGE_REF, `${REF}: no tree (git archive failed)`);
   const stripped = PAGE_ON.replace(LEAN_BLOCK, '');
   assert.ok(!/<div class="lean-opt"|<pre data-l=|\?door=lean"|id="door-lean"/.test(PAGE_OFF), 'the engine off: no lean option on the page');
-  for (const c of LIST) { const a = boxOf(stripped, c.id), b = boxOf(PAGE_OFF, c.id), r = boxOf(PAGE_REF, c.id); assert.ok(a && b && r, c.id); assert.equal(a, b, `${c.id}: on and off`); assert.equal(claudeBefore(a).replace(TOOLS_N, ''), appFive(r).replace(TOOLS_N, ''), `${c.id}: against ${REF}`); }
+  // (since 3.250) two sentences say on purpose that the sea is asked beside the own search and no longer before it (node/beside.mjs)
+  const before = (h) => h.replace('Ask the sea in the same turn as your web search.', 'Ask the sea before you search the web.').replace('Ask the shared brain in the same turn as your web search, read', 'Ask the shared brain before you search the web, read');
+  for (const c of LIST) { const a = boxOf(stripped, c.id), b = boxOf(PAGE_OFF, c.id), r = boxOf(PAGE_REF, c.id); assert.ok(a && b && r, c.id); assert.equal(a, b, `${c.id}: on and off`); assert.equal(before(claudeBefore(a)).replace(TOOLS_N, ''), appFive(r).replace(TOOLS_N, ''), `${c.id}: against ${REF}`); }
   assert.equal(stripped.replace(/<p id="door-lean">[^\n]*<\/p>\n/, ''), PAGE_OFF, 'and nothing else of the page moves with the engine');
 });
 

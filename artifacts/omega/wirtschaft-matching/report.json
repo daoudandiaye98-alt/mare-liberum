@@ -1,0 +1,109 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wirtschaft-matching",
+ "commit": "5dd7c96",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "Web Data Commons product matching gold standard v2, all categories, sha256 9a650b0bde95c15b",
+ "task_class": "product-matching",
+ "n_attempted": 2294,
+ "n_valid": 2294,
+ "n_answered": 317,
+ "n_verified": 286,
+ "baseline": {
+  "precision_pct": 80.9,
+  "precision_95": [
+   74.8,
+   85.8
+  ],
+  "recall_pct": 25.8,
+  "note": "the matching of 3.249 on the same held-out half"
+ },
+ "variant": {
+  "pairs": 2294,
+  "tp": 286,
+  "fp": 31,
+  "fn": 322,
+  "tn": 1655,
+  "precision_pct": 90.2,
+  "precision_95": [
+   86.5,
+   93
+  ],
+  "recall_pct": 47,
+  "recall_95": [
+   43.1,
+   51
+  ]
+ },
+ "confidence_interval": [
+  86.5,
+  93
+ ],
+ "excluded_cases": [],
+ "failures": [
+  "31 pairs called the same item that are not",
+  "322 pairs of the same item not found"
+ ],
+ "limitations": [
+  "titles of 2017 from English-language shops, four kinds of goods (computers, cameras, watches, shoes)",
+  "many negative pairs are chosen to be hard, so the share of mistakes in everyday offers may differ",
+  "the held-out half was looked at three times while the rules were written, only as totals",
+  "price, picture, GTIN and description are not used"
+ ],
+ "target": "at least 99 % correct",
+ "decision": "fail",
+ "more": {
+  "written_on": {
+   "pairs": 2106,
+   "tp": 281,
+   "fp": 24,
+   "fn": 311,
+   "tn": 1490,
+   "precision_pct": 92.1,
+   "precision_95": [
+    88.6,
+    94.7
+   ],
+   "recall_pct": 47.5,
+   "recall_95": [
+    43.5,
+    51.5
+   ]
+  },
+  "all": {
+   "pairs": 4400,
+   "tp": 567,
+   "fp": 55,
+   "fn": 633,
+   "tn": 3145,
+   "precision_pct": 91.2,
+   "precision_95": [
+    88.7,
+    93.1
+   ],
+   "recall_pct": 47.3,
+   "recall_95": [
+    44.4,
+    50.1
+   ]
+  },
+  "held_out_at_likeness_0_90": {
+   "pairs": 2294,
+   "tp": 232,
+   "fp": 10,
+   "fn": 376,
+   "tn": 1676,
+   "precision_pct": 95.9,
+   "precision_95": [
+    92.6,
+    97.7
+   ],
+   "recall_pct": 38.2,
+   "recall_95": [
+    34.4,
+    42.1
+   ]
+  }
+ }
+}

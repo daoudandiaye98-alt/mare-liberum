@@ -17,6 +17,9 @@ export const SHORE_MOVES = new Map([
   ['/contact', '/about#contact'], ['/contact-us', '/about#contact'], ['/support', '/about#contact'],
   ['/imprint', '/impressum'], ['/legal-notice', '/impressum'], ['/legal/imprint', '/impressum'], ['/legal', '/impressum'],
   ['/privacy-policy', '/privacy'], ['/SKILL.md', '/skill.md'], ['/.well-known/skills/index.json', '/.well-known/agent-skills/index.json'],
+  // (since 3.250) names agents asked for on 21 and 22 December 2026 (GET /missing.json)
+  ['/tos', '/terms'], ['/terms-of-service', '/terms'], ['/terms-of-use', '/terms'], ['/terms-and-conditions', '/terms'], ['/legal/terms', '/terms'], ['/legal/privacy', '/privacy'], ['/agb', '/de/agb'], ['/datenschutz', '/de/datenschutz'],
+  ['/changelog', '/open'], ['/releases', '/open'], ['/news', '/open'],
 ]);
 // where an MCP client looks for the door when it guesses: the same door as /mcp (Streamable HTTP)
 export const MCP_ALIASES = new Set(['/api/mcp', '/mcp/v1', '/v1/mcp', '/api/mcp/mcp', '/mcp/mcp']);

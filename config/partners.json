@@ -1,0 +1,3 @@
+{
+  "about": ["Links of services that pay the sea for a customer (node/elsewhere.mjs). Empty = nobody pays. One line each: \"olostep\": { \"url\": \"https://…\", \"since\": \"YYYY-MM-DD\" }.", "A link changes neither the order nor who is on the list, and every answer marks it (partner: true)."]
+}

@@ -1,0 +1,148 @@
+{
+ "$type": "mare.measure/1",
+ "what": "how often a question of a narrow class leads to the right place and the right line of it",
+ "at": "2026-12-22T22:02:51.832Z",
+ "network": false,
+ "how": "real names from public lists, wordings of our own hand, the key and the address held against what was asked; the reply of the registry is staged",
+ "lists": {
+  "npm": {
+   "from": "npm-high-impact 1.14.0",
+   "sha256": "ff2c5cd5a60107f9715fde4c132cc3283c9b3e74303cefc07aea0cfa82ee81bc"
+  },
+  "pypi": {
+   "from": "top-pypi-packages of 1 December 2026",
+   "sha256": "60ec4fa026678c37762f86cdbf48174c9ee9bdff63299f8ebab8443268e16308"
+  }
+ },
+ "set": "second: names and wordings that were never used for building, counted at the first run",
+ "names_from": 10000,
+ "limits": "the wordings are ours: another hand would phrase differently. Whether the registry is right and reachable is not part of it.",
+ "rows": [
+  {
+   "class": "npm: newest version",
+   "asked": 13003,
+   "right": 12998,
+   "held_back": 5,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9997045341638371,
+   "right_of_asked": 0.9996154733523033,
+   "low95_of_asked": 0.999100076797941,
+   "carries_999": true
+  },
+  {
+   "class": "npm: licence",
+   "asked": 13003,
+   "right": 12997,
+   "held_back": 6,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9997045114371673,
+   "right_of_asked": 0.999538568022764,
+   "low95_of_asked": 0.9989935485026132,
+   "carries_999": true
+  },
+  {
+   "class": "PyPI: newest version",
+   "asked": 5000,
+   "right": 4998,
+   "held_back": 2,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9992319628834307,
+   "right_of_asked": 0.9996,
+   "low95_of_asked": 0.9985425830322826,
+   "carries_999": true
+  },
+  {
+   "class": "PyPI: licence",
+   "asked": 5000,
+   "right": 4997,
+   "held_back": 3,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9992318093018581,
+   "right_of_asked": 0.9994,
+   "low95_of_asked": 0.9982372620994698,
+   "carries_999": true
+  },
+  {
+   "class": "exchange rates and amounts",
+   "asked": 5220,
+   "right": 5220,
+   "held_back": 0,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9992646025101526,
+   "right_of_asked": 1,
+   "low95_of_asked": 0.9992646025101526,
+   "carries_999": true
+  },
+  {
+   "class": "RFC: title",
+   "asked": 9900,
+   "right": 9900,
+   "held_back": 0,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9996121101129081,
+   "right_of_asked": 1,
+   "low95_of_asked": 0.9996121101129081,
+   "carries_999": true
+  },
+  {
+   "class": "RFC: what replaced it",
+   "asked": 9900,
+   "right": 9900,
+   "held_back": 0,
+   "wrong": 0,
+   "right_of_said": 1,
+   "low95_of_said": 0.9996121101129081,
+   "right_of_asked": 1,
+   "low95_of_asked": 0.9996121101129081,
+   "carries_999": true
+  }
+ ],
+ "all": {
+  "class": "all",
+  "asked": 61026,
+  "right": 61010,
+  "held_back": 16,
+  "wrong": 0,
+  "right_of_said": 1,
+  "low95_of_said": 0.9999370372377927,
+  "right_of_asked": 0.9997378166683053,
+  "low95_of_asked": 0.9995741153796708,
+  "carries_999": true
+ },
+ "wrong": [],
+ "held": {
+  "npm: newest version": [
+   "when npm version",
+   "npm package install: what version is it at right now?",
+   "add npm version",
+   "neueste npm-Version von -",
+   "Was ist die neueste Version von publish auf npm?"
+  ],
+  "npm: licence": [
+   "find npm license",
+   "I need the license of install on npm",
+   "add npm license",
+   "Unter welcher Lizenz steht hat auf npm?",
+   "- npm license",
+   "Unter welcher Lizenz steht publish auf npm?"
+  ],
+  "PyPI: newest version": [
+   "I need the current pypi version of crate",
+   "I need the current pypi version of versions"
+  ],
+  "PyPI: licence": [
+   "Can you tell me the license of the Python package crate?",
+   "Unter welcher Lizenz steht pypi auf PyPI?",
+   "which licence is the an python package under?"
+  ],
+  "exchange rates and amounts": [],
+  "RFC: title": [],
+  "RFC: what replaced it": []
+ }
+}

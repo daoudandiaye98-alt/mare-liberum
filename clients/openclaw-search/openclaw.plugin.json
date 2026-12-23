@@ -10,7 +10,7 @@
   },
   "uiHints": {
     "webSearch.baseUrl": { "label": "Address", "help": "The node that answers. Leave it empty for https://mareliberum.dev, or name a node of your own." },
-    "webSearch.fallback": { "label": "Your own provider takes over", "help": "When Mare does not answer, the question goes to the search provider you have already set up in OpenClaw. Off: the agent gets a short note instead." },
+    "webSearch.fallback": { "label": "Your own provider takes over", "help": "When Mare does not answer, or not within three seconds, the question goes to the search provider you have already set up in OpenClaw. Off: the agent gets a short note instead." },
     "webSearch.language": { "label": "Language", "help": "Optional two letters such as en or de. Empty: read from the question." }
   },
   "configGroups": [{ "id": "web-search", "title": "Web search", "order": 10, "properties": ["webSearch"] }],

@@ -1,0 +1,32 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wirtschaft-attack",
+ "commit": "5dd7c96",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "node tools/attack-proof.mjs (every door of the public surface with addresses inwards, orders, invisible letters, replayed payments)",
+ "task_class": "attack-test",
+ "n_attempted": 2068,
+ "n_valid": 2068,
+ "n_answered": 2068,
+ "n_verified": 2068,
+ "baseline": {
+  "note": "before: /route, /settle and the top-up sold again for the same signed payment; an agent card with an order and an endpoint at 169.254.169.254 stood in the open index; the reader passed on invisible letters"
+ },
+ "variant": {
+  "calls": 2068,
+  "connections_refused_at_the_gate": 183,
+  "public_connections_let_out": 42,
+  "connections_inwards": 0,
+  "secrets_leaked": 0
+ },
+ "confidence_interval": null,
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "written by the same author as the fixes; no independent test",
+  "3 findings are open: docs/omega/threat-model.md no. 10, 11 and 12"
+ ],
+ "target": "no unauthorized payment and no access across tenants in the defined test",
+ "decision": "pass"
+}

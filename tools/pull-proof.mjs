@@ -89,7 +89,7 @@ const CHECKS = {
   'one network pulls 600 times a day, then waits; it makes at most 50 new marks a day': async (L) => {
     const kv = await sea(L, [[way(1), -60]]); let last = null;
     for (let i = 0; i < 51; i++) last = await json(L, kv, { feed: 'ways', as: `${AS}-${i}` }); assert.match(last.mark, /^not kept/); assert.equal([...kv.m.keys()].filter((k) => k.startsWith('pull:at:')).length, 50);
-    for (let i = 51; i < 600; i++) await ask(L, kv, { feed: 'ways' }); const r = await ask(L, kv, { feed: 'ways' }); assert.equal(r.status, 429); assert.ok(Number(r.headers.get('retry-after')) > 0);
+    for (let i = 51; i < 600; i++) await ask(L, kv, { feed: 'ways' }); const r = await ask(L, kv, { feed: 'ways' }); assert.equal(r.status, 429); assert.ok(Number(r.headers.get('retry-after')) > 0); assert.equal((await ask(L, kv, { feed: 'ways' }, { own: true, home: false })).status, 429, 'whoever only says that it is the sea waits like the others'); assert.equal((await ask(L, kv, { feed: 'ways' }, { own: true, home: true })).status, 200, 'the sea itself, on its own machine, does not');
   },
   'another path is not ours, a wrong feed and a short id are refused, a POST is told to GET': async (L) => {
     const kv = store(); assert.equal(await L.pullAnswer('/pullover', new URLSearchParams(), { kv }), null); assert.equal((await ask(L, kv, { feed: 'x' })).status, 404); assert.equal((await ask(L, kv, { feed: 'ways', as: 'me' })).status, 400); assert.equal((await ask(L, kv, { feed: 'ways' }, { method: 'POST' })).status, 405);
@@ -234,7 +234,8 @@ const BREAK = [
   ["take(h, task, { again = false } = {}) {\n      return serialOn(kv, K(h), async () => {", "take(h, task, { again = false } = {}) {\n      return ((k, v, f) => f())(kv, K(h), async () => {", 28, 'plan'],
   ["taken.role === 'customer') { day.contract++;", "true) { day.contract++;", 29],
   ["test: own || q.get('own') === '1' })", 'test: own })', 29],
-  ["if (write && !own && !taken) {", 'if (write && !own) {', 30],
+  ["if (write && !(own && home) && !taken) {", 'if (write && !(own && home)) {', 30],
+  ["if (write && !(own && home) && !taken) {", 'if (write && !own && !taken) {', 13],
   ["(had || taken || seen.marks < PULL.marksPerNetDay)", '(had || seen.marks < 0)', 30],
   ["if (taken) await plans.give(h, task, taken); throw e;", 'throw e;', 31],
   ["...(taken?.plan === 'contract' ? { lookS: PLAN.lookS, looks: PLAN.looksPerDay } : taken ? { looks: PLAN.trialLooksPerDay } : {})", '', 32],

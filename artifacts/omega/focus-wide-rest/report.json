@@ -1,0 +1,353 @@
+{
+ "$type": "mare.measure/1",
+ "what": "the cut reading (mode=focused) and the single sentences (mode=evidence_only) asked with questions strangers wrote",
+ "at": "2026-12-22T22:31:54.659Z",
+ "set": "SQuAD 1.1 dev, one article as one page",
+ "sha256": "95aa6a52d5d6a735563366753ca50492a658031da74f301ac5238b03966972c9",
+ "used_for_building": "no: every 20th question, which chose two numbers, is left out",
+ "budget": 2000,
+ "pages": 48,
+ "tokens_of_a_page": {
+  "median": 8941,
+  "least": 4125,
+  "most": 23892
+ },
+ "asked": 10020,
+ "answer_in_its_paragraph": {
+  "n": 9650,
+  "share": 0.9630738522954092,
+  "ci95": [
+   0.9592,
+   0.9666
+  ]
+ },
+ "answer_anywhere": {
+  "n": 9797,
+  "share": 0.9777445109780439,
+  "ci95": [
+   0.9747,
+   0.9805
+  ]
+ },
+ "sentences_hold_it": {
+  "n": 9411,
+  "share": 0.9392215568862275,
+  "ci95": [
+   0.9344,
+   0.9437
+  ]
+ },
+ "tokens_left": {
+  "median": 0.1279486493714897,
+  "p90": 0.25668116842759475,
+  "mean": 0.15347332284412307
+ },
+ "whole_page_given": 100,
+ "ms": {
+  "p50": 38.36329400000977,
+  "p95": 79.05004800000461
+ },
+ "limits": "encyclopedia articles only, in English; tokens by the node's own estimate",
+ "misses": [
+  {
+   "page": "Super Bowl 50",
+   "q": "Where did Super Bowl 50 take place?",
+   "answer": "Santa Clara, California"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Which NFL team won Super Bowl 50?",
+   "answer": "Denver Broncos"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What day was the Super Bowl played on?",
+   "answer": "February 7, 2016"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who won Super Bowl 50?",
+   "answer": "Denver Broncos"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What venue did Super Bowl 50 take place in?",
+   "answer": "Levi's Stadium"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What city did Super Bowl 50 take place in?",
+   "answer": "Santa Clara"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What city did Super Bowl 50 take place in?",
+   "answer": "Santa Clara"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What was the final score of Super Bowl 50? ",
+   "answer": "24–10"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What year was Super Bowl 50?",
+   "answer": "2015"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who won Super Bowl 50?",
+   "answer": "Denver Broncos"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Which team won Super Bowl 50.",
+   "answer": "Denver Broncos"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Where was Super Bowl 50 held?",
+   "answer": "Santa Clara, California."
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What team did the Panthers defeat?",
+   "answer": "Arizona Cardinals"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who were the defending Super Bowl champions?",
+   "answer": "New England Patriots"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who did the Panthers beat to become the NFC champs?",
+   "answer": "Arizona Cardinals"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What year did the Carolina Panthers form?",
+   "answer": "1995."
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What station aired the Super Bowl?",
+   "answer": "CBS"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What was the cost for a half minute ad?",
+   "answer": "$5 million"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who is the Commissioner of the National Football League?",
+   "answer": "Roger Goodell"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Which Louisiana venue was one of three considered for Super Bowl 50?",
+   "answer": "New Orleans' Mercedes-Benz Superdome"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Which Florida venue was one of three considered for Super Bowl 50?",
+   "answer": "Miami's Sun Life Stadium"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Which California venue was one of three considered for Super Bowl 50?",
+   "answer": "San Francisco Bay Area's Levi's Stadium"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "How many touchdowns did Jonathan Stewart have in 13 games?",
+   "answer": "six"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "How many balls did Josh Norman intercept?",
+   "answer": "four"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "How many interceptions did Josh Norman score touchdowns with in 2015?",
+   "answer": "two."
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who is the head coach of the Broncos?",
+   "answer": "Gary Kubiak"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What is the name of the Bronco's head coach, who was hired after John Fox? ",
+   "answer": "Gary Kubiak"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who was the Denver head coach for Super Bowl 50?",
+   "answer": "Gary Kubiak"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who had the most receptions out of all players for the year?",
+   "answer": "Demaryius Thomas"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "How many times was Manning intercepted during the 2015 season?",
+   "answer": "17"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who did the Panthers play to advance to the Super Bowl?",
+   "answer": "Arizona Cardinals"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who were the announcers of Super Bowl 50?",
+   "answer": "Jim Nantz and Phil Simms"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What radio network carried the Super Bowl?",
+   "answer": "Westwood One"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "How did the drive end for the Panthers?",
+   "answer": "punt"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Who was the game's leading rusher?",
+   "answer": "Anderson"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "What is th elast name of the player who was the Super Bowl 50 winner's leading rusher?",
+   "answer": "Anderson"
+  },
+  {
+   "page": "Super Bowl 50",
+   "q": "Which team did Gary Kubiak play for when he was in the Super Bowl?",
+   "answer": "Broncos"
+  },
+  {
+   "page": "Warsaw",
+   "q": "What is a popular strolling destination for the Varsovians?",
+   "answer": "Krasiński Palace Garden"
+  },
+  {
+   "page": "Warsaw",
+   "q": "When did Germany invade Poland and in doing so start World War II?",
+   "answer": "September 1939"
+  },
+  {
+   "page": "Warsaw",
+   "q": "When did Warsaw start to rebuild?",
+   "answer": "After liberation"
+  },
+  {
+   "page": "Warsaw",
+   "q": "What is the second level of territorial division in Poland?",
+   "answer": "counties or powiats"
+  },
+  {
+   "page": "Warsaw",
+   "q": "What was Warsaw ranked the 7th greatest of?",
+   "answer": "emerging market"
+  },
+  {
+   "page": "Warsaw",
+   "q": "What is Warsaw known as in Polish?",
+   "answer": "Warszawa"
+  },
+  {
+   "page": "Normans",
+   "q": "When were the Normans in Normandy?",
+   "answer": "10th and 11th centuries"
+  },
+  {
+   "page": "Normans",
+   "q": "From which countries did the Norse originate?",
+   "answer": "Denmark, Iceland and Norway"
+  },
+  {
+   "page": "Normans",
+   "q": "What religion were the Normans",
+   "answer": "Catholic"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "In what year did Tesla die? ",
+   "answer": "1943"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "When was Nikola Tesla born?",
+   "answer": "1856"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "In what year did Tesla die?",
+   "answer": "1943"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "What is Tesla's home country?",
+   "answer": "Serbian"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "Who did Tesla work for in the 1880s?",
+   "answer": "Thomas Edison"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "When did Tesla come to the US?",
+   "answer": "1884"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "What remote control vehicle did he make?",
+   "answer": "boat"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "What year did Tesla die? ",
+   "answer": "1943"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "What year did Tesla die?",
+   "answer": "1943"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "How many siblings did Tesla have?",
+   "answer": "four"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "What disease did Tesla catch?",
+   "answer": "cholera"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "What did Tesla dress in while in Tominaj?",
+   "answer": "hunter's garb"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "What author did Tesla credit for his recovery?",
+   "answer": "Mark Twain"
+  },
+  {
+   "page": "Nikola Tesla",
+   "q": "What health issue did Tesla suffer?",
+   "answer": "nervous breakdown"
+  }
+ ]
+}

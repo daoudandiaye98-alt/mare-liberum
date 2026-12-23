@@ -68,6 +68,8 @@ export function createLines({ kv, now = () => Date.now(), own = null, log = () =
   const start = async (host, term) => { const r = { ...addTerm(L.get(host), term, now()), host }; L.set(host, r); await save(r); await index(); return show(r); };
   const api = {
     ready, flush, size: () => L.size,
+    // hosts whose provider paid (a trial and an order that is not settled do not count); for the bets (node/bets.mjs)
+    sold: () => [...L.values()].filter((r) => r.terms.some((x) => (x.k || 'paid') === 'paid' && !x.due)).length,
     of: (host) => out(find(host)),
     take(host) { const r = find(host); if (!r) return null; r.used++; note(r); return out(r); },
     back(l) { const r = l && L.get(l.host); if (r && r.used > 0) { r.used--; note(r); } },

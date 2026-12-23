@@ -1,0 +1,39 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "wissen-open-2026-12-22",
+ "commit": "ae6fe6a",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "20 moving questions, sample of kept rows 2026-12-22",
+ "task_class": "freshness",
+ "n_attempted": 45,
+ "n_valid": 45,
+ "n_answered": 45,
+ "n_verified": 45,
+ "baseline": {
+  "tokens": null,
+  "cost_usd": null,
+  "p95_ms": null,
+  "success_rate": null
+ },
+ "variant": {
+  "tokens": null,
+  "cost_usd": 0,
+  "p50_ms": 125.34,
+  "p95_ms": 610.48,
+  "success_rate": 1,
+  "moving": "20 of 20",
+  "kept_rows_equal_to_their_single_address": "25 of 25"
+ },
+ "confidence_interval": [
+  0.921,
+  1
+ ],
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "one run from one machine",
+  "the answer is the value the source gives, not a check of the source"
+ ],
+ "decision": "unproven"
+}

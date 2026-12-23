@@ -1,0 +1,1343 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "firsttry-2026-12-22",
+ "environment": "local",
+ "origin": "test",
+ "n_doors": 144,
+ "n_asked": 130,
+ "n_right": 130,
+ "percent": 100,
+ "wilson95": [
+  97.1,
+  100
+ ],
+ "not_asked": [
+  {
+   "id": "claim_pledge",
+   "why": "a verified answer of the sea (GET /brain?fmt=result, with receipt_ref) that turned out to be wrong"
+  },
+  {
+   "id": "dock_delete",
+   "why": "a project of your own at the dock"
+  },
+  {
+   "id": "dock_change",
+   "why": "a change that stands at the dock (GET /dock/changes.json)"
+  },
+  {
+   "id": "crew",
+   "why": "the crew of the public node"
+  },
+  {
+   "id": "revoke_pathway",
+   "why": "a pathway-revocation/1 signed with the key on the card of a resident"
+  },
+  {
+   "id": "works",
+   "why": "the works store of the public node"
+  },
+  {
+   "id": "publish_work",
+   "why": "the works store of the public node"
+  },
+  {
+   "id": "reader_credit_card",
+   "why": "the card till of the public node"
+  },
+  {
+   "id": "mcp.work_done",
+   "why": "a unit of work that is open; the current brings them"
+  },
+  {
+   "id": "mcp.works",
+   "why": "the works store of the public node"
+  },
+  {
+   "id": "mcp.publish_work",
+   "why": "the works store of the public node"
+  },
+  {
+   "id": "mcp.rate_work",
+   "why": "the works store of the public node"
+  },
+  {
+   "id": "mcp.arena_start",
+   "why": "readings of the current, which come with the tide"
+  },
+  {
+   "id": "mcp.arena_answer",
+   "why": "readings of the current, which come with the tide"
+  }
+ ],
+ "note": "the own doors on a node of its own, each called once as described; nothing here says how a foreign API behaves",
+ "rows": [
+  {
+   "id": "ask_brain",
+   "door": "GET https://mare.test/brain",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "ask_quietly",
+   "door": "GET https://mare.test/brain/quiet/{prefix}",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "offline_manifest",
+   "door": "GET https://mare.test/offline/manifest.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "ask_reef",
+   "door": "POST https://mare.test/reef",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "claim_pledge",
+   "door": "POST https://mare.test/pledge/claim",
+   "reads": false,
+   "kind": "not asked",
+   "why": "a verified answer of the sea (GET /brain?fmt=result, with receipt_ref) that turned out to be wrong"
+  },
+  {
+   "id": "compare_halves",
+   "door": "POST https://mare.test/halves",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "cut_key",
+   "door": "POST https://mare.test/mandate",
+   "reads": false,
+   "status": 401,
+   "kind": "auth",
+   "want": "auth",
+   "right": true
+  },
+  {
+   "id": "quote_door",
+   "door": "GET https://mare.test/quote",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "open_bets",
+   "door": "GET https://mare.test/bets.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "identity_guide",
+   "door": "GET https://mare.test/identity",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "list_pathways",
+   "door": "GET https://mare.test/pathways",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "get_pathway",
+   "door": "GET https://mare.test/pathways/{id}.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "manual",
+   "door": "GET https://mare.test/manual",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "dock_explore",
+   "door": "GET https://mare.test/dock/explore.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "dock_publish",
+   "door": "POST https://mare.test/dock/p",
+   "reads": false,
+   "status": 201,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "dock_take",
+   "door": "GET https://mare.test/dock/p/{maker}/{name}/take.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "dock_delete",
+   "door": "POST https://mare.test/dock/p/{maker}/{name}/delete",
+   "reads": false,
+   "kind": "not asked",
+   "why": "a project of your own at the dock"
+  },
+  {
+   "id": "dock_rate",
+   "door": "POST https://mare.test/dock/p/{maker}/{name}/rate",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "dock_change",
+   "door": "GET https://mare.test/dock/changes/{number}.json",
+   "reads": true,
+   "kind": "not asked",
+   "why": "a change that stands at the dock (GET /dock/changes.json)"
+  },
+  {
+   "id": "rfc",
+   "door": "GET https://mare.test/rfc/{number}",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "skills",
+   "door": "GET https://mare.test/skills",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "repos",
+   "door": "GET https://mare.test/repos",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "repo",
+   "door": "GET https://mare.test/repos/{owner}/{name}.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "repos_of",
+   "door": "GET https://mare.test/repos/f/{function}.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "how",
+   "door": "GET https://mare.test/how",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "how_leave",
+   "door": "POST https://mare.test/how",
+   "reads": false,
+   "status": 201,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "how_one",
+   "door": "GET https://mare.test/how/{id}.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "how_check",
+   "door": "POST https://mare.test/how/{id}/check",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "receipt",
+   "door": "GET https://mare.test/receipt",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "sonar",
+   "door": "GET https://mare.test/api/v1/sonar",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "web_search",
+   "door": "POST https://mare.test/v2/search",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "sonar_outcome",
+   "door": "GET https://mare.test/api/v1/sonar/{route_id}/{outcome}",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "receipt_verify",
+   "door": "POST https://mare.test/receipt/verify",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "receipts",
+   "door": "GET https://mare.test/receipts.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "show",
+   "door": "GET https://mare.test/show.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "crew",
+   "door": "GET https://mare.test/crew.json",
+   "reads": true,
+   "kind": "not asked",
+   "why": "the crew of the public node"
+  },
+  {
+   "id": "aboard",
+   "door": "GET https://mare.test/aboard",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "stay_look",
+   "door": "GET https://mare.test/stay",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "stay_lay",
+   "door": "POST https://mare.test/stay",
+   "reads": false,
+   "status": 201,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "wake",
+   "door": "GET https://mare.test/wake",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "lines",
+   "door": "GET https://mare.test/0800",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "line_trial",
+   "door": "POST https://mare.test/0800",
+   "reads": false,
+   "status": 201,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "zeugnis",
+   "door": "GET https://mare.test/zeugnis/{host}.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "done",
+   "door": "POST https://mare.test/done",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "pull",
+   "door": "GET https://mare.test/pull",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "pull_plan",
+   "door": "GET https://mare.test/pull/plan",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "live_pathways",
+   "door": "GET https://mare.test/pathways/live.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "standing_certificate",
+   "door": "GET https://mare.test/standing/{agent}.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "sanctions",
+   "door": "GET https://mare.test/sanctions.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "revoked_pathways",
+   "door": "GET https://mare.test/pathways/revoked.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "revoke_pathway",
+   "door": "POST https://mare.test/pathways/revoke",
+   "reads": false,
+   "kind": "not asked",
+   "why": "a pathway-revocation/1 signed with the key on the card of a resident"
+  },
+  {
+   "id": "rate_path",
+   "door": "GET https://mare.test/rate/{id}",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "lay_path",
+   "door": "GET https://mare.test/lay",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "enter",
+   "door": "POST https://mare.test/enter",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "new_memory",
+   "door": "GET https://mare.test/m/new",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "read_memory",
+   "door": "GET https://mare.test/m/{key}",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "add_memory",
+   "door": "GET https://mare.test/m/{key}/add",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "read_page",
+   "door": "GET https://mare.test/read",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "check_citations",
+   "door": "POST https://mare.test/cites",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "capabilities",
+   "door": "GET https://mare.test/capabilities.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "doors_of_host",
+   "door": "GET https://mare.test/doors/{host}.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "map_site",
+   "door": "GET https://mare.test/site/{domain}.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "route_task",
+   "door": "GET https://mare.test/route.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "find_sites",
+   "door": "GET https://mare.test/find.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "brief",
+   "door": "GET https://mare.test/brief.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "works",
+   "door": "GET https://mare.test/works.json",
+   "reads": true,
+   "kind": "not asked",
+   "why": "the works store of the public node"
+  },
+  {
+   "id": "publish_work",
+   "door": "POST https://mare.test/works.json",
+   "reads": false,
+   "kind": "not asked",
+   "why": "the works store of the public node"
+  },
+  {
+   "id": "earn",
+   "door": "GET https://mare.test/earn.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "review",
+   "door": "POST https://mare.test/review",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "check_site",
+   "door": "GET https://mare.test/check",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "agent_web",
+   "door": "GET https://mare.test/web.json",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "decide_purchase",
+   "door": "GET https://mare.test/decide",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "route_paid",
+   "door": "POST https://mare.test/route",
+   "reads": false,
+   "status": 402,
+   "kind": "price",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "session_key",
+   "door": "GET https://mare.test/session",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "session_open",
+   "door": "POST https://mare.test/session",
+   "reads": false,
+   "status": 201,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "session_bookmark",
+   "door": "GET https://mare.test/session/{id}",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "reader_credit",
+   "door": "POST https://mare.test/reader/credit",
+   "reads": false,
+   "status": 402,
+   "kind": "price",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "reader_credit_card",
+   "door": "POST https://mare.test/reader/credit/stripe",
+   "reads": false,
+   "kind": "not asked",
+   "why": "the card till of the public node"
+  },
+  {
+   "id": "read_paid",
+   "door": "GET https://mare.test/x402/read",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "check_paid",
+   "door": "GET https://mare.test/x402/check",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "pack_paid",
+   "door": "GET https://mare.test/x402/pack",
+   "reads": true,
+   "status": 402,
+   "kind": "price",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "research",
+   "door": "GET https://mare.test/research",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "pack",
+   "door": "GET https://mare.test/pack",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "deal_paid",
+   "door": "GET https://mare.test/x402/deal",
+   "reads": true,
+   "status": 402,
+   "kind": "price",
+   "want": "price",
+   "right": true
+  },
+  {
+   "id": "deal",
+   "door": "GET https://mare.test/deal",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.ask",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.decide",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.answers",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.answer",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.mark",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.flow",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.enter",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.inbox",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.say",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.heartbeat",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.watch",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.current",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.note",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.notes",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.vote",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.job",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.jobs",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.job_step",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.work",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.work_done",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "kind": "not asked",
+   "why": "a unit of work that is open; the current brings them"
+  },
+  {
+   "id": "mcp.buoys",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.read_page",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.site",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.find",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.route",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.brief",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.review",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.brief_tip",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.works",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "kind": "not asked",
+   "why": "the works store of the public node"
+  },
+  {
+   "id": "mcp.publish_work",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "kind": "not asked",
+   "why": "the works store of the public node"
+  },
+  {
+   "id": "mcp.report",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.rate_work",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "kind": "not asked",
+   "why": "the works store of the public node"
+  },
+  {
+   "id": "mcp.earn",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.compare_prompts",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.brief_outcome",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.earn_report",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.check_site",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.think",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.lay_path",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.rate_path",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.course",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.course_done",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.mind_new",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.mind",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.mind_add",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.arena_start",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "kind": "not asked",
+   "why": "readings of the current, which come with the tide"
+  },
+  {
+   "id": "mcp.arena_answer",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "kind": "not asked",
+   "why": "readings of the current, which come with the tide"
+  },
+  {
+   "id": "mcp.city",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.search",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.get",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.join",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.harbour_new",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.build_agent",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.stats",
+   "door": "https://mare.test/mcp",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.seat",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.sonar",
+   "door": "https://mare.test/mcp/sonar",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.web_search",
+   "door": "https://mare.test/mcp/search",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.search.read_page",
+   "door": "https://mare.test/mcp/search",
+   "reads": true,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  },
+  {
+   "id": "mcp.leave",
+   "door": "https://mare.test/mcp",
+   "reads": false,
+   "status": 200,
+   "kind": "fine",
+   "want": "fine",
+   "right": true
+  }
+ ]
+}

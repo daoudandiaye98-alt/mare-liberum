@@ -271,6 +271,8 @@ export function createMem({ file, base, blobToken } = {}) {
       pushExtra(null);
       return { entries: out, last: out.length ? out[out.length - 1].identifier : null };
     },
+    // (since 3.250) the hosts that stand behind the entries, for the filter of the bottle post (node/bottle.mjs)
+    mare_hosts: () => ({ hosts: [...counts.pubs].filter((p) => /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(p)) }),
     async mare_stats() {
       await syncExtra();
       const s = { entries: n, publishers: new Set(counts.pubs), paid: counts.paid, domainAttested: counts.dom, byKind: { ...counts.byKind }, byLake: { ...counts.byLake } };

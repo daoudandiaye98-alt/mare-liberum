@@ -22,6 +22,12 @@ import { tokensOf } from './engine.mjs';
 
 export const READING = Object.freeze({ path: '/read', hub: '/readings', shard: 10000, chunk: 1000, recent: 60, perHost: 24, words: 120, maxPerDay: 50000, minFreeMB: 300, eurPerMTok: 2 });
 const { esc, ld } = pageKit;
+// (since 3.250) which reading a search engine is offered: one that found something to read, and no page of a gambling hall or worse, whose name the sea would
+// otherwise carry into the search results. The page itself stays for everyone who has its address. (On 22 December 2026 Google knew 246,000 pages of the
+// sea and showed 2,410: a page that says "0 words" costs the good ones their place)
+const JUNK = /casino|pokies|poker|betting|bookmaker|sportsbook|roulette|jackpot|gacor|togel|sbobet|slots?[ -](?:online|games?|machines?)|online[ -]slots?|porn|xxx|hentai|escorts?(?:[^a-z]|$)|camgirl|sexcam|viagra|cialis/i;
+export const seekable = (rec) => rec?.v === 'LESBAR' && !JUNK.test(`${rec.h} ${rec.s || ''} ${rec.t || ''}`);
+const rowOf = (rec, day) => (seekable(rec) ? [rec.i, rec.h, rec.s, day] : [rec.i, rec.h, rec.s, day, 0]);
 
 // hosts whose pages are private shares or a person's own app: never a page
 const PRIVATE_HOST = /(^|\.)(docs\.google\.com|drive\.google\.com|mail\.google\.com|calendar\.google\.com|meet\.google\.com|photos\.google\.com|accounts\.google\.com|sites\.google\.com|forms\.gle|dropbox\.com|dropboxusercontent\.com|onedrive\.live\.com|1drv\.ms|sharepoint\.com|box\.com|wetransfer\.com|we\.tl|gist\.github\.com|zoom\.us|teams\.microsoft\.com|teams\.live\.com|slack\.com|web\.whatsapp\.com|wa\.me|outlook\.live\.com|outlook\.office\.com|outlook\.office365\.com|icloud\.com|docsend\.com|pastebin\.com|hastebin\.com|privatebin\.net|notion\.so|airtable\.com|calendly\.com|typeform\.com|paypal\.me|venmo\.com|cash\.app|mega\.nz|transfer\.sh)$/i;
@@ -155,7 +161,7 @@ export function readingsHubMd(recent, base, { count = 0, today = 0 } = {}) {
 // one sitemap shard: [id, domain, short title, last day] → <url>
 export function shardSitemap(rows, base) {
   const b = String(base || '').replace(/\/+$/, '');
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${rows.map((x) => `<url><loc>${esc(`${b}${READING.path}/${x[1]}/${x[2]}-${x[0]}`)}</loc><lastmod>${esc(x[3])}</lastmod></url>`).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${rows.filter((x) => x[4] !== 0 && !JUNK.test(`${x[1]} ${x[2]}`)).map((x) => `<url><loc>${esc(`${b}${READING.path}/${x[1]}/${x[2]}-${x[0]}`)}</loc><lastmod>${esc(x[3])}</lastmod></url>`).join('')}</urlset>`;
 }
 const READING_STYLE = `body{margin:0;background:#04111f;color:#d7e6f5;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}main{max-width:820px;margin:0 auto;padding:24px 18px 56px;animation:rise .5s ease-out both}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){main{animation:none}}
@@ -191,7 +197,7 @@ export function createReadings({ kv, now = () => new Date().toISOString(), freeM
         const n = Number(await kv.get('rd:count').catch(() => 0)) || 0, rec = { ...rec0, x: n };
         await kv.set(k, rec);
         const ck = `rd:c:${Math.floor(n / READING.chunk)}`, chunk = arr(await kv.get(ck).catch(() => null));
-        chunk.push([rec.i, rec.h, rec.s, day]); await kv.set(ck, chunk);
+        chunk.push(rowOf(rec, day)); await kv.set(ck, chunk);
         await kv.set('rd:count', n + 1);
         await kv.set(`rd:new:${day}`, made + 1, 3 * 86400);
         const line = { i: rec.i, h: rec.h, s: rec.s, t: rec.t, v: rec.v, a: rec.a, u: rec.u };
@@ -204,7 +210,7 @@ export function createReadings({ kv, now = () => new Date().toISOString(), freeM
     },
     // the day a reading was read last moves in its chunk (its shard's lastmod) and among the newest of its domain
     async touch(rec) {
-      if (Number.isFinite(rec.x)) { const ck = `rd:c:${Math.floor(rec.x / READING.chunk)}`, chunk = arr(await kv.get(ck).catch(() => null)), j = rec.x % READING.chunk; if (chunk[j]?.[0] === rec.i) { chunk[j] = [rec.i, rec.h, rec.s, rec.a.slice(0, 10)]; await kv.set(ck, chunk); } }
+      if (Number.isFinite(rec.x)) { const ck = `rd:c:${Math.floor(rec.x / READING.chunk)}`, chunk = arr(await kv.get(ck).catch(() => null)), j = rec.x % READING.chunk; if (chunk[j]?.[0] === rec.i) { chunk[j] = rowOf(rec, rec.a.slice(0, 10)); await kv.set(ck, chunk); } }
       const hk = `rd:host:${rec.h}`, hs = arr(await kv.get(hk).catch(() => null)); const at = hs.findIndex((x) => x?.i === rec.i); if (at >= 0) { hs[at] = { ...hs[at], v: rec.v, a: rec.a }; await kv.set(hk, hs); }
     },
     async get(id) { if (!/^[0-9a-f]{16}$/.test(String(id || ''))) return null; const r = await kv.get(`rd:${id}`).catch(() => null); return r?.i === id ? r : null; },

@@ -279,6 +279,8 @@ await proof('null sum: a job its payer could not pay coins nothing, not even fro
   const j = await w.kv.get(`kw:job:${id}`); await w.pearls.pearlDrop({ from: payer.agent, id: j.hold }); delete j.hold; await w.kv.set(`kw:job:${id}`, j, 0); await w.pearls.pearlSpend({ from: payer.agent, n: 10, rec: 'elsewhere' });
   for (const x of [a, b]) { const t = await x.take(); assert.equal(t.job.id, id); await x.done(t.job, flat(t.job.texts)); }
   const o = await w.pearls.pearlsOpen(); assert.equal((o.by_source.own || 0) + (o.by_source.work || 0) + (o.by_source.check || 0), 0, JSON.stringify(o.by_source));
+  // and nothing stays behind that the next burning of somebody else would pay
+  for (const x of [a.agent, b.agent, 'sea:checkers']) { const d = await w.kv.get(`kw:due:${x}`); assert.equal((d?.own || 0) + (d?.work || 0) + (d?.check || 0), 0, x); }
   assert.equal((await thrown(() => w.kw.kwJob({ by: payer.agent, pass: payer.pass, id })))?.status, 402);
 });
 await proof('null sum: 1,000 random jobs, after each one everything coined for jobs is at most 90 % of everything burned for them, and no job coins more than its own part', async () => {

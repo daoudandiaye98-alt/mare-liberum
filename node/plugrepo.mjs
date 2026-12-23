@@ -20,7 +20,7 @@ export const PLUG = Object.freeze({ path: '/plug', body: 65_536, dir: join(dirna
 export const PLUGS = Object.freeze({
   'openclaw-mare': { program: 'OpenClaw', what: 'web search and page reading as a provider of its own', line: (b) => `openclaw plugins install git:${b}/plug/openclaw-mare.git --force --accept-capabilities && openclaw config set tools.web.search.provider mare` },
   'hermes-mare': { program: 'Hermes Agent', what: 'web search and page reading as a backend of its own', line: (b) => `hermes plugins install ${b}/plug/hermes-mare.git --enable && hermes config set web.backend mare` },
-  'claude-code-mare': { program: 'Claude Code', what: 'one hint before the first web search of a task; beside it mare-weiter, two skills that hand work over to another assistant or watch something public', line: (b) => `claude plugin marketplace add ${b}/plug/claude-code-mare.git && claude plugin install mare-hint@mare-plug` },
+  'claude-code-mare': { program: 'Claude Code', what: 'one hint beside the first web search of a task, looked up while the search runs; with it mare-weiter, two skills that hand work over to another assistant or watch something public', line: (b) => `claude plugin marketplace add ${b}/plug/claude-code-mare.git && claude plugin install mare-hint@mare-plug` },
 });
 
 // ------------------------------------------------------------------ git objects out of a release

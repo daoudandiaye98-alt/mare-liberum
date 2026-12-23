@@ -18,37 +18,59 @@ export function coinPrice(text) {
 }
 
 const FIGURES = [
+  // (since 3.250) said as a question, and six more figures people ask for; the longer name stands before the shorter one it holds
+  ['SP.DYN.LE00.IN', /(?<![\p{L}])(?:how (?:many years|long) do (?:the )?(?:people|men and women) (?:usually )?live(?: on average)?|wie (?:alt|lange) (?:werden|leben) (?:die )?(?:menschen|leute))(?![\p{L}])/iu],
+  ['NY.GDP.MKTP.KD.ZG', /(?<![\p{L}])(?:(?:gdp|economic|bip)[\s-]?growth(?: rate)?|wirtschaftswachstum|bip-wachstum)(?![\p{L}])/iu], ['EN.POP.DNST', /(?<![\p{L}])(?:population density|bevölkerungsdichte)(?![\p{L}])/iu], ['SP.DYN.TFRT.IN', /(?<![\p{L}])(?:(?:total )?fertility rate|geburtenrate|fertilitätsrate|births per woman)(?![\p{L}])/iu],
+  ['SI.POV.GINI', /(?<![\p{L}])gini(?:[\s-](?:index|coefficient|koeffizient))?(?![\p{L}])/iu], ['IT.NET.USER.ZS', /(?<![\p{L}])(?:internet users|internetnutzer|share of people (?:who use|using) the internet)(?![\p{L}])/iu], ['AG.SRF.TOTL.K2', /(?<![\p{L}])(?:(?:surface |land |total )?area(?= (?:of|in)\b)|fläche)(?![\p{L}])/iu],
   ['EN.GHG.CO2.MT.CE.AR5', /(?<![\p{L}])(?:annual |total )?(?:co2|co₂|carbon dioxide|carbon)[\s-]?(?:emissions?|emissionen|ausstoß)(?![\p{L}])/iu], ['', /(?<![\p{L}])(?:iso(?: 3166(?:-1)?)? )?(?:country codes?|ländercodes?|länderkürzel)(?![\p{L}])|(?<![\p{L}])iso codes?(?![\p{L}])/iu],
   ['NY.GDP.PCAP.CD', /\b(?:gdp|bip|gross domestic product|bruttoinlandsprodukt)\s+(?:per capita|per head|per person|pro kopf)(?![\p{L}])/iu], ['NY.GDP.MKTP.CD', /(?<![\p{L}])(?:gdp|bip|gross domestic product|bruttoinlandsprodukt)(?![\p{L}])/iu],
-  ['SP.POP.TOTL', /(?<![\p{L}])(?:population|inhabitants|people live|people are there|einwohner|einwohnerzahl|bevölkerung|bevölkerungszahl|menschen leben)(?![\p{L}])/iu], ['SP.DYN.LE00.IN', /(?<![\p{L}])(?:average )?(?:life expectancy|lebenserwartung)(?![\p{L}])/iu],
+  ['SP.POP.TOTL', /(?<![\p{L}])(?:population|inhabitants|people live|people are there|einwohner|einwohnerzahl|bevölkerung|bevölkerungszahl|menschen leben)(?![\p{L}])/iu], ['SP.DYN.LE00.IN', /(?<![\p{L}])(?:average )?(?:life expectancy(?: at birth)?|lebenserwartung(?: bei (?:der )?geburt)?)(?![\p{L}])/iu],
   ['FP.CPI.TOTL.ZG', /(?<![\p{L}])(?:annual )?(?:inflation rate|inflation|inflationsrate)(?![\p{L}])/iu], ['SL.UEM.TOTL.ZS', /(?<![\p{L}])(?:unemployment rate|unemployment|arbeitslosenquote|arbeitslosigkeit)(?![\p{L}])/iu], ['', /(?<![\p{L}])(?:capital city|capital(?= of\b)|hauptstadt)(?![\p{L}])/iu],
 ];
 // every country by its English and German name, as the node's own tables say it, and the names people use
 let byName = null, byLength = null;
+// one name of the table as people write it too: "&" as "and", "St." as "Saint", without accents, without what stands in brackets
+function spellings(name) {
+  const n = String(name || '').replace(/[‘’]/g, "'"), out = [n, n.replace(/\s*\(.*\)/, ''), n.replace(/ (?:SAR China|SVR China)$/i, ''), /\(([^)]{4,})\)/.exec(n)?.[1] || ''];
+  for (const x of [...out]) if (/&|^St\.? /.test(x)) out.push(x.replace(/ & /g, ' and ').replace(/^St\.? /, 'Saint '), x.replace(/ & /g, ' and '), x.replace(/ & /g, ' and ').replace(/^St\. /, 'St '), x.replace(/^St\. /, 'St '));
+  for (const x of [...out]) { const y = x.normalize('NFKD').replace(/\p{M}/gu, ''); if (y !== x && !/[äöüß]/i.test(x)) out.push(y); }
+  return new Set(out);
+}
+// "US" is a country where it stands in capitals or behind "in the", never "us"; the money of that name is none
+export const asLand = (text) => String(text || '').replace(/[‘’]/g, "'").replace(/(?<![\p{L}.])(?:the )?(?:US|U\.S\.A\.?|U\.S\.?)(?![\p{L}-])(?!\s*(?:\$|dollars?|cents?|vs\b))/gu, 'USA').replace(/(?<![\p{L}])(in|of) the us(?![\p{L}-])(?!\s*dollars?)/gu, '$1 USA').replace(/(?<![\p{L}.])u\.k\.?(?![\p{L}])/giu, 'UK').replace(/(?<![\p{L}])(st)\.\s+(?=\p{L})/giu, '$1 ');
 function countries() {
   if (byName) return byName; byName = new Map(); const put = (n, c) => { const k = String(n || '').toLowerCase(); if (k.length > 3 && !byName.has(k)) byName.set(k, c); };
-  try { for (const l of ['en', 'de']) { const d = new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }); for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b); if (/^(?:E[UZ]|UN|X[A-Z]|Z[ZR]|Q[M-Z]|A[AC]|[DF]X|SU|DD|YU|BU|TP|NT|CP|DG|EA|IC|TA|UK|TW|VA|EH)$/.test(c)) continue; put(d.of(c), c); } } } catch { /* a node without the table knows only these */ }
-  for (const [n, c] of Object.entries({ usa: 'US', 'u.s.': 'US', america: 'US', 'united states of america': 'US', britain: 'GB', 'great britain': 'GB', england: 'GB', großbritannien: 'GB', holland: 'NL', czechia: 'CZ', 'czech republic': 'CZ', turkey: 'TR', türkei: 'TR', 'south korea': 'KR', südkorea: 'KR', 'ivory coast': 'CI', russia: 'RU', vietnam: 'VN', myanmar: 'MM', 'dr congo': 'CD' })) byName.set(n, c);
+  try { for (const l of ['en', 'de']) { const d = new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }); for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b); // (since 3.250: AN, CS, HV, NH, RH, VD and YD are codes of states that are gone, and the table of names gives them the name of the one that is there. "Population of
+    // Serbia" asked the World Bank for CS and got nothing; so did Zimbabwe, Yemen, Vanuatu and Curaçao)
+    if (/^(?:AN|CS|DY|HV|NH|RH|VD|YD|ZR|E[UZ]|UN|X[A-Z]|Z[ZR]|Q[M-Z]|A[AC]|[DF]X|SU|DD|YU|BU|TP|NT|CP|DG|EA|IC|TA|UK|TW|VA|EH)$/.test(c)) continue; for (const n of spellings(d.of(c))) put(n, c); } } } catch { /* a node without the table knows only these */ }
+  for (const [n, c] of Object.entries({ usa: 'US', 'u.s.': 'US', america: 'US', 'united states of america': 'US', britain: 'GB', 'great britain': 'GB', england: 'GB', großbritannien: 'GB', holland: 'NL', czechia: 'CZ', 'czech republic': 'CZ', turkey: 'TR', türkei: 'TR', 'south korea': 'KR', südkorea: 'KR', 'ivory coast': 'CI', russia: 'RU', vietnam: 'VN', myanmar: 'MM', 'dr congo': 'CD',
+    // (since 3.250) the names people write and the table does not hold: "population of the UK" and "capital of Bosnia and Herzegovina" got no country at all
+    uk: 'GB', uae: 'AE', vae: 'AE', drc: 'CD', 'democratic republic of the congo': 'CD', 'democratic republic of congo': 'CD', 'republic of the congo': 'CG', 'congo-brazzaville': 'CG', 'congo-kinshasa': 'CD', swaziland: 'SZ', 'east timor': 'TL', osttimor: 'TL', kosovo: 'XK', palestine: 'PS', palästina: 'PS', 'slovak republic': 'SK', 'russian federation': 'RU', 'syrian arab republic': 'SY', macedonia: 'MK', mazedonien: 'MK',
+    'viet nam': 'VN', 'lao pdr': 'LA', 'republic of korea': 'KR', 'republic of ireland': 'IE', macau: 'MO', macao: 'MO', elfenbeinküste: 'CI', weißrussland: 'BY', bosnien: 'BA', 'bosnien-herzegowina': 'BA', niederlanden: 'NL', 'vereinigten staaten': 'US', 'vereinigten staaten von amerika': 'US', 'vereinigte staaten von amerika': 'US', 'vereinigten königreich': 'GB', 'vereinigten arabischen emiraten': 'AE', 'dominikanischen republik': 'DO', 'zentralafrikanischen republik': 'CF' })) byName.set(n, c);
   return byName;
 }
 // (since 3.248) the countries a text names, in its order, each with every name it has here: what the judge of the sonar looks for in an answer
-export function countriesIn(text, max = 5) {
-  let s = ` ${String(text || '').toLowerCase().replace(/[?!,;:.()"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `; const all = countries(), out = [];
+// a German genitive is the country itself: "die Hauptstadt Frankreichs"
+// ("Falkland Islands" are no genitive of Island: it is only tried where no country was found)
+const genitive = (s) => s.replace(/(?<![\p{L}])(?!islands)(\p{L}{4,})s(?![\p{L}])/gu, (w, n) => (!countries().has(w) && countries().has(n) ? n : w));
+export function countriesIn(text, max = 5, again = false) {
+  text = asLand(text); let s = (` ${String(text || '').toLowerCase().replace(/[?!,;:.()"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `); const all = countries(), out = [];
   for (const n of byLength ||= [...all.keys()].sort((a, b) => b.length - a.length)) { const i = s.indexOf(` ${n} `); if (i < 0) continue; const cc = all.get(n); s = `${s.slice(0, i + 1)}${'·'.repeat(n.length)}${s.slice(i + 1 + n.length)}`; if (!out.some((c) => c.cc === cc)) out.push({ cc, said: n, i, names: [...all].filter(([, c]) => c === cc).map(([k]) => k) }); if (out.length >= max) break; }
+  if (!out.length && !again) { const g = genitive(` ${String(text || '').toLowerCase()} `); if (g !== ` ${String(text || '').toLowerCase()} `) return countriesIn(g, max, true); }
   return out.sort((a, b) => a.i - b.i);
 }
 // "population of Nigeria", "Einwohnerzahl von Japan", "gdp of Germany 2020", "capital of Australia": one indicator of one country. (since 3.248)
 // or of up to four, where the task sets them side by side: "Einwohner Senegal, Vergleich Deutschland" got Senegal alone on 19 December 2026
 const BESIDE = /(?<![\p{L}])(?:compared?(?: to| with)?|comparison|versus|vs|and|between|verglichen(?: mit)?|vergleich(?:e|en)?(?: mit| zu)?|gegenüber|und|zwischen)(?![\p{L}])/giu;
 export function countryFigure(text) {
-  const several = countriesIn(text, 4); if (several.length > 1) { let t = ` ${String(text).toLowerCase()} `; for (const c of several.slice(1)) t = t.replace(c.said, ' '); const one = figureOf(t.replace(BESIDE, ' ')); return one && /\/indicator\//.test(one) ? one.replace(/^[A-Z]{2}/, several.map((c) => c.cc).join(';')) : null; }
+  text = asLand(text); const several = countriesIn(text, 4); if (several.length > 1) { let t = ` ${String(text).toLowerCase()} `; for (const c of several.slice(1)) t = t.replace(c.said, ' '); const one = figureOf(t.replace(BESIDE, ' ')); return one && /\/indicator\//.test(one) ? one.replace(/^[A-Z]{2}/, several.map((c) => c.cc).join(';')) : null; }
   return figureOf(text);
 }
 function figureOf(text) {
-  const s = ` ${String(text || '').toLowerCase().replace(/[?!,;:"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `, fig = FIGURES.find(([, re]) => re.test(s)); if (!fig) return null;
+  let s = (` ${String(text || '').toLowerCase().replace(/[?!,;:"“”„]/g, ' ').replace(/['’]s(?![\p{L}])/gu, '').replace(/\s+/g, ' ').trim()} `), fig = FIGURES.find(([, re]) => re.test(s)); if (!fig) return null; if (![...countries().keys()].some((n) => s.includes(` ${n} `))) s = genitive(s);
   let rest = s.replace(fig[1], ' '), cc = null, best = ''; for (const [n, c] of countries()) if (n.length > best.length && rest.includes(` ${n} `)) { best = n; cc = c; } if (!cc) return null;
   rest = rest.replace(` ${best} `, '  '); const year = /(?<!\d)(19[6-9]\d|20\d\d)(?!\d)/.exec(rest)?.[1]; if (year) rest = rest.replace(year, ' ');
-  if (wordsOf(rest).some((x) => !SMALL.has(x) && !/^(?:live|lives|leben|there|country|land|annual|average|rate|size|people|menschen|es|gibt)$/.test(x))) return null;
+  if (wordsOf(rest).some((x) => !SMALL.has(x) && !/^(?:live|lives|leben|there|country|land|annual|average|rate|size|people|menschen|es|gibt|high|hoch|large|big|groß|city|town|called|named?|heißt|nominal|us|dollars?|according|laut|world|bank|weltbank|official|recent|newest|neueste|last|per|km|square|kilomet(?:er|re)s?|percent|prozent|durchschnittliche|lies|national)$/.test(x))) return null;
   return fig[0] ? `${cc}/indicator/${fig[0]}?format=json&${year ? `date=${year}` : 'mrnev=1'}` : `${cc}?format=json`;
 }
 

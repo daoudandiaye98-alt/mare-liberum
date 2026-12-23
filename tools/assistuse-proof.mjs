@@ -245,7 +245,7 @@ if (!process.argv.includes('--no-controls')) {
     ['the private harbour forgotten', CORE, `        ${USED}        const hctx`, '        const hctx'],
     ['the MCP doors forgotten', CORE, `      ${USED}      // (since 3.161) /mcp and`, '      // (since 3.161) /mcp and'],
     ['the app door left uncounted', CORE, `      ${USED}      // (since 3.161) /mcp and`, `      if (!app) ${USED}      // (since 3.161) /mcp and`],
-    ['an answer that changes for an assistant', CORE, '      const out = await rpc(msg);\n      return withSid(', "      const out = await rpc(msg); if (out && who.kind === 'assistant') out.counted = true;\n      return withSid("],
+    ['an answer that changes for an assistant', CORE, '      const out = await rpc(msg);\n      // (since 3.250) a key', "      const out = await rpc(msg); if (out && who.kind === 'assistant') out.counted = true;\n      // (since 3.250) a key"],
     ['the field left out of /funnel.json', CORE, 'assistants: await assistUseOf(cfg.kv || db.kv)?.stats().catch(() => null) ?? null, doors:', 'doors:'],
     ['?day= ignored', CORE, "&& url.searchParams.has('day')) {", '&& false) {'],
     ['a day that cannot be read told as a wrong day', CORE, 'const asked = url.searchParams.get(\'day\') || \'\', past = await funnelOf(db, cfg).of(asked).catch(() => undefined);', 'const asked = url.searchParams.get(\'day\') || \'\', past = await funnelOf(db, cfg).of(asked).catch(() => null);'],

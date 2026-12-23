@@ -1,0 +1,62 @@
+{
+ "run_id": "wake-2026-12-22",
+ "schema": "mare.omega.benchmark/1",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "staged week, seeded",
+ "tasks": 1000,
+ "days": 14,
+ "changes": 11632,
+ "told_in_window": 11632,
+ "share": 100,
+ "wilson95": [
+  99.97,
+  100
+ ],
+ "never_told": 0,
+ "behind_at_the_end": 0,
+ "during_standstill": 135,
+ "restarts": 43,
+ "standstills": "2 of 45 minutes",
+ "looks": 307325,
+ "looks_failed": 6213,
+ "event_to_ready": {
+  "every 30 min": {
+   "changes": 3183,
+   "p50_min": 15,
+   "p95_min": 29,
+   "longest_min": 80
+  },
+  "every 60 min": {
+   "changes": 3064,
+   "p50_min": 30,
+   "p95_min": 58,
+   "longest_min": 100
+  },
+  "every 180 min": {
+   "changes": 2728,
+   "p50_min": 90,
+   "p95_min": 171,
+   "longest_min": 212
+  },
+  "every 360 min": {
+   "changes": 2657,
+   "p50_min": 182,
+   "p95_min": 341,
+   "longest_min": 395
+  }
+ },
+ "of_interval": {
+  "p50": 0.5,
+  "p95": 0.96
+ },
+ "visits": 53169,
+ "visits_quiet": 40226,
+ "answers_lost_and_asked_again": 1388,
+ "told_twice_after_confirming": 0,
+ "model_calls": {
+  "looking_itself_every_interval": 310128,
+  "only_where_something_was_new": 12943,
+  "fewer_percent": 95.8
+ }
+}

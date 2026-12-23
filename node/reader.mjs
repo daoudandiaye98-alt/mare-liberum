@@ -3,6 +3,7 @@
 // A PDF is read too (since 3.59): its text layer, as Markdown, beside the node (node/pdf.mjs).
 import { safeHost, publicDns, grab, robotsGroups, robotsAllows, readPage } from './check.mjs';
 import { aside } from './aside.mjs';
+import { quietPage } from './untrusted.mjs';
 import { entities, leanMarkdown, parseHtml, attrs, LEAN_MAX } from './lean.mjs';
 export { entities };
 
@@ -123,7 +124,9 @@ export function digest(html, base, { full = false, shape = null } = {}) {
 
 // read one page for an agent; robots(host) returns the site's robots.txt (cached by the caller)
 // shape (since 3.38, node/compat.mjs): { target, remove, html, raw } — raw keeps the page's markup as it came (rawHtml)
-export async function readUrl(raw, { robots, full = false, shape = null } = {}) {
+// (since 3.250) what the page says goes on without the characters nobody sees, and a page that commands its reader says so (node/untrusted.mjs)
+export const readUrl = async (raw, o) => quietPage(await readRaw(raw, o));
+async function readRaw(raw, { robots, full = false, shape = null } = {}) {
   let u; try { u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${String(raw).trim()}`); } catch { return { error: 'not a web address' }; }
   if (!/^https?:$/.test(u.protocol)) return { error: 'only http and https pages' };
   // web pages live on the web's ports; the reader is not a way to knock on every door of a machine
