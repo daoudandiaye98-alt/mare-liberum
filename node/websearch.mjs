@@ -16,12 +16,12 @@ import { cleanGoal } from './sonar.mjs';
 import { classOf } from './sonarjudge.mjs';
 import { createDaybook } from './daybook.mjs';
 import { familiesOf } from './family.mjs';
-import { SEFILTER, answerOf, askForum, troubled } from './remedy.mjs';
+import { SEFILTER, answerOf, askForum, namedChar, troubled } from './remedy.mjs';
 
 export const WEB = Object.freeze({ ms: 1000, slowMs: 1900, moreMs: 250, good: 8, lateMs: 6000, cacheMs: 900_000, newsMs: 180_000, cacheMax: 1500, keep: 60, per: 20, qMax: 400, snippet: 320, engines: 7, perMin: 60, perDay: 3000, body: 1_500_000, mcp: '/mcp/search' });
 const clip = (s, n) => { const t = String(s ?? ''); return t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : t; };
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', ndash: '–', mdash: '—' };
-export const plain = (s) => String(s ?? '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]{0,400}>/g, '').replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => { if (e[0] === '#') { const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 31 && n < 0x10ffff ? String.fromCodePoint(n) : ' '; } return ENT[e.toLowerCase()] ?? m; }).replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim();
+export const plain = (s) => String(s ?? '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]{0,400}>/g, '').replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => { if (e[0] === '#') { const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 31 && n < 0x10ffff ? String.fromCodePoint(n) : ' '; } return ENT[e.toLowerCase()] ?? namedChar(e) ?? m; }).replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim();
 const E = encodeURIComponent, arr = (x) => (Array.isArray(x) ? x : []), day = (x) => { const t = Date.parse(x); return Number.isFinite(t) ? new Date(t).toISOString() : undefined; };
 const WIKIS = new Set(['en', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'pl', 'ru', 'ja', 'zh', 'sv', 'uk', 'ar', 'tr', 'cs', 'da', 'fi', 'ko', 'no']), wiki = (l) => (WIKIS.has(l) ? l : 'en');
 const unInvert = (o) => { if (!o) return ''; const w = []; for (const [k, at] of Object.entries(o)) for (const i of arr(at)) if (i < 60) w[i] = k; return w.filter(Boolean).join(' '); };
