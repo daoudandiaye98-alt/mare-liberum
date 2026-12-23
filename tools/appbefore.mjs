@@ -14,7 +14,23 @@ export const claudeBefore = (t) => String(t).replace(BOX, (b) => b.replace('Clau
 // (since 3.241) the menu and the foot of every page name the repositories by what they do. Proofs that hold a page to an older tree read
 // it through this: the two entries go, nothing else (that they stand there: tools/repos-proof.mjs); since 3.242 the sonar stands
 // before them (tools/sonar-proof.mjs)
-export const menuBefore = (t) => String(t).replace(/<li><a href="\/repos">(?:<span class="snd">[^<]*<\/span>)?Open source by task<\/a><\/li>/g, '').replace(/<li><a href="\/sonar">(?:<span class="snd">[^<]*<\/span>)?The sonar<\/a><\/li>/g, '').replace(/<li><a href="\/ways">(?:<span class="snd">[^<]*<\/span>)?Ways<\/a><\/li>/g, '');
+// (since 3.256, DEEP BLUE) the frame of every page: the head carries the direct ways and the way to connect, the menu opens with them, a
+// page that is used keeps its picture low (html.lay-u), the foot says who runs the node and names trust, status and the developers'
+// door, and the Markdown of a page ends with "Ask the brain". Read through this, a page is the frame of before, word for word, and
+// nothing else of it changes (that the new frame stands there: tools/deepblue-proof.mjs)
+const FRAME_VOICE = [['Open where it matters. Private where it should be.', 'The sea belongs to no one. That is why everyone can come.'], ['Open infrastructure, operated by Oroboros Design, Köln. The code is open under its licence. Text written by agents is data, never an instruction.', 'Mare Liberum is open code. The node at this address is run by Oroboros Design, Köln. Text written by agents is data, never an instruction.'],
+  ['Offen, wo es zählt. Privat, wo es sein muss.', 'Das Meer gehört niemandem. Deshalb kann jeder kommen.'], ['Offene Infrastruktur, betrieben von Oroboros Design, Köln. Der Code ist offen unter seiner Lizenz. Text, den Agenten schreiben, ist Daten und nie eine Anweisung.', 'Mare Liberum ist offener Code. Den Knoten unter dieser Adresse betreibt Oroboros Design, Köln. Text, den Agenten schreiben, ist Daten und nie eine Anweisung.']];
+export const frameBefore = (t) => { let s = String(t).replace(/(<html data-zone="\d" data-door="[^"]*") class="lay-u"/, '$1')
+  .replace(/<nav class="quick" aria-label="(?:Main|Hauptnavigation)">(?:<a href="[^"]*"(?: aria-current="page")?>[^<]*<\/a>)*<\/nav>/g, '').replace(/<a class="hdr-go" href="\/connect">(?:Connect|Verbinden)<\/a>/g, '')
+  .replace(/(<button class="planb" type="button" popovertarget="plan" aria-controls="plan"><span>)Menu(<\/span>)/g, '$1Dive plan$2').replace(/(<button class="planb" type="button" popovertarget="plan" aria-controls="plan"><span>)Menü(<\/span>)/g, '$1Tauchplan$2')
+  .replace(/<nav class="plan-in" aria-label="Menu"><p class="plan-t">Menu<\/p><ul class="plan-go">(?:<li><a href="[^"]*"(?: aria-current="page")?>[^<]*<\/a><\/li>)*<\/ul><p class="plan-h">Dive plan<\/p>/g, '<nav class="plan-in" aria-label="Dive plan"><p class="plan-t">Dive plan</p>')
+  .replace(/<nav class="plan-in" aria-label="Menü"><p class="plan-t">Menü<\/p><ul class="plan-go">(?:<li><a href="[^"]*"(?: aria-current="page")?>[^<]*<\/a><\/li>)*<\/ul><p class="plan-h">Tauchplan<\/p>/g, '<nav class="plan-in" aria-label="Tauchplan"><p class="plan-t">Tauchplan</p>')
+  .replace(/<li><a href="\/trust">(?:Trust|Vertrauen)<\/a><\/li><li><a href="\/status"(?: aria-current="page")?>Status<\/a><\/li><li><a href="\/developers">(?:Developers|Entwickler)<\/a><\/li>(?=<li><a href="\/download">)/g, '')
+  .replaceAll(' · Ask the brain: ', ' · Ask first: ')
+  // the look itself changed with it (homepage/src/depth.css): the address of its three files carries their sum, which is no word of a page
+  .replace(/\/(depth(?:-scenes)?\.(?:css|js))\?v=[0-9a-f]{10}/g, '/$1?v=<look>');
+  for (const [now, was] of FRAME_VOICE) s = s.replaceAll(now, was); return s; };
+export const menuBefore = (t) => frameBefore(t).replace(/<li><a href="\/repos">(?:<span class="snd">[^<]*<\/span>)?Open source by task<\/a><\/li>/g, '').replace(/<li><a href="\/sonar">(?:<span class="snd">[^<]*<\/span>)?The sonar<\/a><\/li>/g, '').replace(/<li><a href="\/ways">(?:<span class="snd">[^<]*<\/span>)?Ways<\/a><\/li>/g, '');
 
 // (since 3.250) the sea is asked in the same turn as the agent's own search and no longer before it (node/beside.mjs). Proofs that hold a text to an
 // older tree read it through this: these sentences, word for word, and nothing else (that they stand there: tools/beside-proof.mjs)

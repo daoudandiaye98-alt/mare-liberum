@@ -9,7 +9,8 @@
 //   first     the home page opens with one headline that says what the sea is for, one way to try it, one quieter way to
 //             connect and one link to the measurements; no count of visits on the first screen; the three systems are named
 //   ways      the direct ways (product, developers, proof, trust, pricing, connect) stand in the head and in the menu, trust,
-//             security and status in the foot, and every one of them answers on the node
+//             security and status in the foot, and every one of them answers on the node; so on every page below the home
+//             page; a page that is used (/connect, prices, status) keeps its picture low; a link inside /connect.md stays on it
 // Runs without the network: node tools/deepblue-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync, cpSync, existsSync, mkdirSync } from 'node:fs';
@@ -148,6 +149,26 @@ await proof('ways: every direct way and every way of the first screen answers on
     const call = async (path) => { const res = await core.handle(new Request(BASE + path, { headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 mare-proof', 'x-forwarded-for': `198.51.100.${(net++ % 250) + 1}`, accept: 'text/html' } }), db, cfg); return { status: res.status, text: res.body ? Buffer.from(await res.arrayBuffer()).toString('utf8') : '' }; };
     const ways = new Set(['/connect', '/status', '/security', '/about', '/impressum', '/brain', '/sonar', '/atlantis', ...WAYS.en, ...WAYS.de]);
     for (const p of ways) { const r = await call(p); assert.equal(r.status, 200, `${p} answers ${r.status}`); assert.match(r.text, /<h1[\s>]/, `${p}: a page with a headline`); }
+    // the frame of every page below the home page: the direct ways in the head, connect beside them (not on /connect itself), the
+    // menu opening with them, who runs the node in the foot; a page that is used keeps its picture low and tells no scene first
+    const { layoutOf } = await imp('skin.mjs'), { frameBefore } = await import(pathToFileURL(join(ROOT, 'tools/appbefore.mjs')).href);
+    assert.deepEqual(['/connect', '/pricing', '/de/preise', '/status', '/developers', '/brain', '/use'].map(layoutOf), ['utility', 'utility', 'utility', 'utility', 'utility', 'experience', 'product']);
+    for (const [p, lang] of [['/status', 'en'], ['/connect', 'en'], ['/brain', 'en'], ['/de/preise', 'de']]) {
+      const t = (await call(p)).text, head = /<header class="hdr" id="hdr">[^]*?<\/header>/.exec(t)[0], quick = /<nav class="quick" aria-label="[^"]+">([^]*?)<\/nav>/.exec(head)[1];
+      assert.deepEqual([...quick.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), WAYS[lang], `${p}: the head`);
+      assert.equal(head.includes('<a class="hdr-go" href="/connect">'), p !== '/connect', `${p}: the way to connect in the head`);
+      assert.deepEqual([.../<ul class="plan-go">([^]*?)<\/ul>/.exec(t)[1].matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ['/connect', ...WAYS[lang], '/status'], `${p}: the menu`);
+      const foot = t.slice(t.indexOf('<footer id="foot">')); for (const x of ['href="/trust"', 'href="/status"', 'href="/developers"', 'href="/impressum"', 'Oroboros Design']) assert.ok(foot.includes(x), `${p}: the foot lacks ${x}`);
+      for (const b of REG.banned) assert.ok(!new RegExp(b.pattern, 'i').test(head + foot), `${p}: “${b.id}” in the frame`);
+      assert.equal(/<html[^>]* class="lay-u"/.test(t), layoutOf(p) === 'utility', `${p}: the low picture`); if (layoutOf(p) === 'utility') assert.ok(!t.includes('<ol class="beats"'), `${p}: no told scene before what is used`);
+      // read through the mask of the proofs that hold pages to older trees, the frame is the one of before, word for word
+      const was = frameBefore(t); for (const x of ['class="quick"', 'class="hdr-go"', 'class="plan-go"', 'class="lay-u"', 'href="/trust"']) assert.ok(!was.includes(x), `${p}: the mask leaves ${x}`); assert.match(was, lang === 'de' ? /<span>Tauchplan<\/span>/ : /<span>Dive plan<\/span>/);
+    }
+    // /connect: the three steps, the first call, the way to remove it; and as Markdown its links stay on the page
+    const cp = (await call('/connect')).text; for (const x of ['<ol class="way3">', '<h2 id="first-call">', '<h2 id="remove">', 'usage limits apply.']) assert.ok(cp.includes(x), `/connect: ${x}`);
+    const md = await core.handle(new Request(BASE + '/connect', { headers: { 'user-agent': 'deepblue-proof-agent/1.0', 'x-forwarded-for': '198.51.100.77', accept: 'text/markdown' } }), db, cfg), mdt = await md.text();
+    assert.match(md.headers.get('content-type'), /^text\/markdown/); assert.ok(mdt.includes(`](${BASE}/connect#claude)`) && mdt.includes(`](${BASE}/connect#first-call)`), 'a link inside the page stays on the page');
+    assert.ok(!mdt.includes(`](${BASE}/#`), 'no link of /connect leads to the first page'); assert.match(mdt, / · Ask the brain: /); assert.ok(!/Ask first: /.test(mdt));
     // the home pages as the node sends them: the day's numbers are filled in, the first screen stays free of them
     for (const [p, lang] of [['/', 'en'], ['/de', 'de']]) { const r = await call(p); assert.equal(r.status, 200, p); const hero = heroOf(r.text); assert.ok(!/data-v=/.test(hero) && !/AI visits|KI-Besuche/.test(hero), `${p}: the node writes no count into the first screen`); assert.match(r.text, /<meta name="description" content="(Open infrastructure for AI agents|Offene Infrastruktur für KI-Agenten)[^"]*(usage limits apply|es gelten Nutzungslimits)\."/, `${p}: the description says the limits`); assert.ok(!/asks? .{0,30}first|fragt zuerst/i.test(/<meta name="description" content="([^"]*)"/.exec(r.text)[1]), `${p}: ${lang}`); }
   } finally { try { rmSync(dir, { recursive: true, force: true }); } catch {} }
@@ -165,6 +186,9 @@ const CONTROLS = [
   ['a second loud way on the first screen', 'site/index.html', '<a class="ghost" href="/connect">Connect your agent</a>', '<a class="cta" href="/connect">Connect your agent</a>'],
   ['a count of visits back on the first screen', 'site/index.de.html', '<span id="kick">Offene Infrastruktur für KI-Agenten</span>', '<span id="kick">Offene Infrastruktur für KI-Agenten</span> <b data-k="ai">–</b>'],
   ['a price written on the German home page', 'site/index.de.html', 'stehen an einer Stelle:', 'ab 49 € im Monat, alles Weitere:'],
+  ['the scrolled scene back before the buttons of /connect', 'node/skin.mjs', "const USED = /^\\/(?:connect|pricing", "const USED = /^\\/(?:konnect|pricing"],
+  ['a link inside /connect.md that leads to the first page', 'node/agentmd.mjs', 'let body = toMarkdown(formLines(html, here), here, { menus: false });', 'let body = toMarkdown(formLines(html, base), base, { menus: false });'],
+  ['the foot no longer names who runs the node', 'node/skin.mjs', 'Open infrastructure, operated by Oroboros Design, Köln. The code', 'Open infrastructure. The code'],
   ['a direct way that leads nowhere', 'site/index.html', '<nav class="quick" aria-label="Main"><a href="/use">', '<nav class="quick" aria-label="Main"><a href="/product-nowhere">'],
 ];
 if (!process.argv.includes('--no-controls') && !process.env.DEEPBLUE_ROOT) {

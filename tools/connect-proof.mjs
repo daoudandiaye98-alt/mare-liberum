@@ -170,7 +170,10 @@ let PAGE = '';
 await proof('/connect: the sea\'s look with a told scene, a multi-word title, a box per client, counted buttons with nofollow', async () => {
   const r = await call('/connect', { headers: NAV }); PAGE = r.text;
   assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /text\/html/);
-  assert.match(PAGE, /<html[^>]*data-zone="1"[^>]*class="story"/); assert.match(PAGE, /<ol class="beats"/); assert.match(PAGE, /data-scene="threads"/);
+  // (3.256) /connect is a page that is used, not told: its picture stays low, no scrolled scene stands before the buttons, and the
+  // three steps, the first call and the way to remove it again stand on it
+  assert.match(PAGE, /<html[^>]*data-zone="1"[^>]*class="lay-u"/); assert.ok(!/<ol class="beats"/.test(PAGE), 'no told scene before the buttons'); assert.match(PAGE, /data-scene="threads"/);
+  assert.match(PAGE, /<ol class="way3"><li><b>Pick<\/b>/); assert.match(PAGE, /<h2 id="first-call">The first call to try<\/h2>/); assert.match(PAGE, /<h2 id="remove">Remove it again<\/h2>[\s\S]*?installs nothing on your machine/); assert.match(PAGE, /usage limits apply\./);
   const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(PAGE)[1]; assert.ok(h1.split(/\s+/).length >= 4, h1);
   const title = /<title>([^<]*)<\/title>/.exec(PAGE)[1], desc = /<meta name="description" content="([^"]*)"/.exec(PAGE)[1];
   assert.ok(title.length <= 75, title); assert.ok(desc.length >= 100 && desc.length <= 170, `${desc.length}`);
