@@ -79,6 +79,10 @@ await proof('every state the two files can be in while a copy is made reads the 
   for (const g of [mix(before, before, { '.tmp': half.subarray(0, half.length / 2) }), mix(after, before), mix(after, before, { '.now.tmp': '\n["n:5",0,{"i":"half"' }), mix(after, after)]) { assert.deepEqual(await all(await reader(g)), want); assert.deepEqual(await all(await older(g)), want); const k = await reader(g); await k.copy(); await k.close(); assert.deepEqual(await all(await reader(g)), want, 'and the copy after it'); }
   await a.close();
 });
+await proof('a name set, copied and taken away before its first line was written stays away after the next start', async () => {
+  const f = place(), a = journalKv(f, { ...still, restMs: 1, piece: 4096 }); await a.ready; await a.set('late', { i: 1 }); for (let i = 0; i < 20_000; i++) await a.set(`n:${i}`, { i, pad: 'x'.repeat(100) }); const c = a.copy(); await sleep(25); assert.equal(a.state().journal.copying, true, 'the copy is still under way'); await a.del('late'); await c;
+  assert.match(readFileSync(f, 'utf8').slice(0, 200), /"late"/, 'the copy had already passed it'); const b = await reader(crash(f)); assert.equal(await b.get('late'), null); assert.equal((await b.get('n:7')).i, 7); await a.close();
+});
 await proof('changes, payments and things taken away while a copy is made are all there after it, and the journal holds nothing from before it', async () => {
   const f = place(), a = journalKv(f, { ...still, everyMs: 5, restMs: 0, piece: 4096 }); await a.ready; for (let i = 0; i < 20_000; i++) await a.set(`n:${i}`, { i, pad: 'x'.repeat(100) }); await a.save(); const c = a.copy(); let n = 0, on = true; c.then(() => { on = false; });
   while (on) { await a.set(`n:${(n * 37) % 20_000}`, { c: n }); if (n % 3 === 0) a.setNow(`pay:${n}`, { n }); if (n % 5 === 0) await a.del(`n:${(n * 91) % 20_000}`); n++; if (n % 20 === 0) await sleep(1); } assert.ok(n > 100, `${n} changes`);
@@ -157,6 +161,7 @@ if (!process.argv.includes('--no-controls')) {
     ['large lists never written again', J, 'Date.now() - x.w < c.bigMs) continue;', 'true) continue;', 'two seconds after a change'],
     ['a change forgotten when the disk refused', J, 'catch (e) { for (const k of held) dirty.add(k); complain(e); throw e; }', 'catch (e) { complain(e); throw e; }', 'setNow says no'],
     ['the server writes the whole again every minute', 'serve.mjs', "(process.env.MARE_DISK === 'copy' ? diskKv : journalKv)", 'diskKv', 'killed two seconds after'],
+    ['what the copy holds is not known to stand on the disk', J, 'x.d = 1; lines.push(line); size += line.length; n++; if (size >= c.piece) await out();', 'lines.push(line); size += line.length; n++; if (size >= c.piece) await out();', 'a name set, copied'],
     ['a name set again forgets what stands on the disk', J, "|| ghosts.has(k) ? { d: 1 }", "? { d: 1 }", 'what was taken away stays away'],
     ['names of another memory written down', J, "if (skip(k) || (!x.d", "if ((!x.d", 'names another memory keeps'],
   ];
