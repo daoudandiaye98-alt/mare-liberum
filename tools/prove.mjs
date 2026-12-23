@@ -25,6 +25,12 @@ const report = take('--report'), touchedSince = take('--touched'), base = take('
 const all = Object.keys(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts).filter((s) => s.startsWith('proof:')).map((s) => s.slice(6)), chosen = touchedSince ? choose(root, touchedSince) : null, want = argv.length ? argv.map((s) => s.replace(/^proof:/, '')) : chosen ? all.filter((s) => chosen.run.includes(s)) : all, unknown = want.filter((s) => !all.includes(s)); if (unknown.length) { console.error(`no such proof: ${unknown.join(', ')}`); process.exit(2); }
 if (report && want.length < all.length && !base) { console.error('a change needs the whole row, or --base <commit> whose row stands at it'); process.exit(2); }
 const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' }).trim(), commit = git('rev-parse', 'HEAD'), dirty = () => git('status', '--porcelain', '--untracked-files=no'); if (report && dirty()) { console.error('the tree has changes that are not committed: a result belongs to a commit'); process.exit(2); }
+// (since 3.255) results are carried over only from the row that stands at the same change. A new change has none, so its first row runs whole: change 342 ran 237 of
+// 239 for two hours and its report was refused
+if (report && base && want.length < all.length) {
+  const at = await (await import('./dock.mjs')).standing(report), from = git('rev-parse', base);
+  if (at !== from) { const why = `the results at change ${report} are of ${at ? at.slice(0, 9) : 'no commit yet'}, not of ${from.slice(0, 9)}`; if (!touchedSince) { console.error(`${why}: nothing can be carried over`); process.exit(2); } console.log(`${why}: the whole row runs`); want.splice(0, want.length, ...all); chosen.all = 'nothing to carry over'; }
+}
 if (chosen) console.log(`${want.length} of ${all.length} proofs can see what changed${chosen.all ? ` (all: ${chosen.all})` : ''}`);
 // the whole row, clean, and nobody said no: every proof writes down what it ran through, for the changes that come after this commit
 const mapping = want.length === all.length && !dirty() && !process.env.MARE_PROVE_NOMAP, map = {}; if (mapping) mkdirSync(join(logs, 'ran'), { recursive: true });

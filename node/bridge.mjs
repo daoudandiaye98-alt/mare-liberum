@@ -109,7 +109,9 @@ export function createBridge({ dir = null, look, crew = null, how = null, sea = 
   }
   const book = () => BRIDGE.duties.map(([id, plan, en, deu]) => ({ id, does: en, does_de: deu, when: plan.every ? `every ${plan.every} min` : plan.at.join(' and '), every_min: plan.every || (plan.at.length > 1 ? 720 : 1440), last: S.last[id]?.at || null, said: S.last[id]?.said, took_ms: S.last[id]?.ms }));
   let iv = null, t0 = null;
-  return { beat, book, S, bell: ring, state: () => ({ what: 'The bridge: what watches over the sea, done by the node itself with rules and numbers, no language model', at: iso(), since: S.since, resting: rest() || undefined, duties: book(), till: S.till, income: S.income.slice(0, 30), lookout: S.rows[0] || null, council: S.councils[0] || null, day: S.days[0] || null, night: S.nights[0] || null, bells: S.bells.slice(0, 20), phones: ring.phones() }), start({ first = 50 } = {}) { const go = () => beat().catch((e) => log('mare_bridge', e?.message)); t0 = setTimeout(() => { go(); iv = setInterval(go, 60_000); iv.unref?.(); }, first * 1000); t0.unref?.(); }, stop() { clearTimeout(t0); if (iv) clearInterval(iv); save(); } };
+  // (since 3.255) the domains that joined, those since the morning too: a build at another hour reads whoever came a minute ago
+  const joinsNow = async () => { const l = await (async () => sea.joins?.())().catch(() => null); return [...new Set([...S.seeds.joins, ...(Array.isArray(l) ? l : []).filter((h) => typeof h === 'string' && h.length <= 100 && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(h))])].slice(-5000); };
+  return { beat, book, S, joinsNow, bell: ring, state: () => ({ what: 'The bridge: what watches over the sea, done by the node itself with rules and numbers, no language model', at: iso(), since: S.since, resting: rest() || undefined, duties: book(), till: S.till, income: S.income.slice(0, 30), lookout: S.rows[0] || null, council: S.councils[0] || null, day: S.days[0] || null, night: S.nights[0] || null, bells: S.bells.slice(0, 20), phones: ring.phones() }), start({ first = 50 } = {}) { const go = () => beat().catch((e) => log('mare_bridge', e?.message)); t0 = setTimeout(() => { go(); iv = setInterval(go, 60_000); iv.unref?.(); }, first * 1000); t0.unref?.(); }, stop() { clearTimeout(t0); if (iv) clearInterval(iv); save(); } };
 }
 // the self-check runs beside the node, small, with none of the node's secrets in its surroundings, and is ended after ten minutes
 export function runCheck(args, { root = join(dirname(fileURLToPath(import.meta.url)), '..'), ms = 600_000 } = {}) {
@@ -140,7 +142,7 @@ export async function bridgeAnswer(path, { bridge, base = '', method = 'GET', ac
   if (path === '/bridge/bell.js') return send(WORKER_JS, 'text/javascript; charset=utf-8', 200, 'public, max-age=3600');
   if (path === '/bridge/bell.webmanifest') return send(MANIFEST, 'application/manifest+json; charset=utf-8', 200, 'public, max-age=3600');
   if (path === '/bridge/bell.json') return json({ key: bridge.bell.key(), last: bridge.S.bells.slice(0, 5) });
-  if (path === '/bridge/seeds.txt' || path === '/bridge/sellers.txt') return send(`${bridge.S.seeds[path.includes('sellers') ? 'sellers' : 'joins'].join('\n')}\n`, 'text/plain; charset=utf-8', 200, 'public, max-age=600');
+  if (path === '/bridge/seeds.txt' || path === '/bridge/sellers.txt') return send(`${(path.includes('sellers') || !bridge.joinsNow ? bridge.S.seeds[path.includes('sellers') ? 'sellers' : 'joins'] : await bridge.joinsNow()).join('\n')}\n`, 'text/plain; charset=utf-8', 200, 'public, max-age=600');
   if (path === `${BRIDGE.path}.json` || (path === BRIDGE.path && !/text\/html/.test(accept))) return json(bridge.state());
   return path === BRIDGE.path ? send(bridgePage(base, bridge.state()), 'text/html; charset=utf-8') : json({ error: { code: 'NOT_FOUND', message: 'nothing here' } }, 404);
 }

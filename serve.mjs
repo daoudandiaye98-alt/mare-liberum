@@ -50,6 +50,7 @@ import { createKnown, KNOWN } from './node/known.mjs';
 import { createBottle, searchHosts } from './node/bottle.mjs';
 import { createCrew } from './node/crew.mjs';
 import { createBridge, BRIDGE } from './node/bridge.mjs';
+import { bringBack } from './node/joined.mjs';
 import { createReceipts } from './node/receipt.mjs';
 import { SHOW } from './node/show.mjs';
 import { FIRST_SET } from './node/firstset.mjs';
@@ -96,6 +97,8 @@ const kv = durableKv(disk || memoryKv(), store, { waitUntil, log });
 // what the sea counted on the node before this one (the days' census, everyone ever seen, the sightings of assistants)
 // travels with the build and is added once to what this node counts itself
 let carried = []; if (disk) { try { carried = await carryIn(kv, seed('carry')); } catch (e) { log('mare_carry', e?.message); } }
+// (since 3.255) who joined since the last build is searchable again before the first question (node/joined.mjs)
+try { await bringBack(kv, { has: async (id) => !!(await db('mare_get', { id })), add: (rows) => db('mare_upsert', { rows }), log }); } catch (e) { log('mare_joined', e?.message); }
 // the immune system: pace, probes, what is written, who was asked to stay away, and the modes the operator can set
 // in the database without a release (node/immune.mjs)
 try { await immune.use({ store, kv, log, base }); } catch (e) { log('mare_immune', e?.message); }
@@ -196,7 +199,7 @@ try {
   // (since 3.238) receipts: every five minutes the sea opens one door of its fixed set of tasks itself and signs what it saw
   // (node/receipt.mjs). MARE_RECEIPTS=off stops the round and the receipts; "receipts" among the doors at rest pauses the round
   if (ownDir && process.env.MARE_RECEIPTS !== 'off') { ours.receipts = createReceipts({ dir: ownDir, tasks: FIRST_SET, attest: loadAttest({ log }), base, log, rest: () => immune.atRest('receipts'), route: (q) => seaNow().route({ q }, { readOnly: true, own: true }) }); ours.receipts.start(); }
-  if (ownDir && process.env.MARE_BRIDGE !== 'off') { ours.bridge = createBridge({ dir: ownDir, look: (p) => inner(p, BRIDGE.ua), crew: ours.crew, how: ours.how, immune, sea: { dump: () => seaNow().dump() }, rest: () => immune.atRest('bridge'), log, base, live: base.startsWith('https://') }); ours.bridge.start(); }
+  if (ownDir && process.env.MARE_BRIDGE !== 'off') { ours.bridge = createBridge({ dir: ownDir, look: (p) => inner(p, BRIDGE.ua), crew: ours.crew, how: ours.how, immune, sea: { dump: () => seaNow().dump(), joins: () => kv.get('joins') }, rest: () => immune.atRest('bridge'), log, base, live: base.startsWith('https://') }); ours.bridge.start(); }
 } catch (e) { log('mare_crew', e?.message); }
 // (since 3.243) the echo (node/echo.mjs): this node looks by itself at where agents could find it, publishes its entries in the official
 // MCP registry with a key of its own (made here once, the private half stays under MARE_STATE) and says at /reach what is missing.
