@@ -12,7 +12,7 @@ const MERCHANT = KINDS.indexOf('merchant');
 const low = (s) => String(s || '').toLowerCase();
 export function hayOf(r) {
   return [low(r.display_name), low([...(r.capabilities || []), ...(r.tags || [])].join(' ')),
-    low(`${(r.description || '').slice(0, 300)} ${(r.queries || []).join(' ')} ${r.source_ref || ''}`)].join('\u0001').replace(/[\t\n\r]/g, ' ');
+    low(`${(r.description || '').slice(0, 300)} ${(r.queries || []).join(' ')} ${(r.said || []).map((x) => x.text).join(' ')} ${r.source_ref || ''}`)].join('\u0001').replace(/[\t\n\r]/g, ' ');
 }
 export const metaOf = (r) => [Math.max(0, KINDS.indexOf(r.kind)), r.pay ? 1 : 0, r.attested_by === 'domain' ? 1 : 0, Number(r.quality || 0).toFixed(1), r.source, (r.endpoints || []).length ? 1 : 0].join('|');
 
@@ -20,7 +20,7 @@ const strip = (o) => { for (const k of Object.keys(o)) { const v = o[k]; if (v =
 export function pub(r, full) {
   return strip({ identifier: r.id, displayName: r.display_name, type: r.type, url: r.url, description: full ? r.description : (r.description || '').slice(0, 280) || null,
     capabilities: r.capabilities, tags: r.tags, version: r.version, updatedAt: r.updated_at, representativeQueries: full ? r.queries : null, data: full ? r.data : null,
-    metadata: { kind: r.kind, publisher: r.publisher, endpoints: r.endpoints, pay: r.pay, attestedBy: r.attested_by, lake: r.source, lakeRef: r.source_ref } });
+    metadata: { kind: r.kind, publisher: r.publisher, endpoints: r.endpoints, pay: r.pay, attestedBy: r.attested_by, lake: r.source, lakeRef: r.source_ref, said: full ? r.said : null } });
 }
 const alnum = (c) => (c >= 48 && c <= 57) || (c >= 97 && c <= 122) || c > 127;
 // (since 3.135) how well a word of the question meets a word of the entry: the whole word 1, the word with an ending (kettles,

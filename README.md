@@ -179,6 +179,7 @@ Every verb is also an MCP tool at `/mcp`, an A2A skill at `/a2a` (`message/send`
 | Apify Store | Actors (ready-made tools, run through Apify's MCP server or over the Apify API) that somebody besides the author used in the last 30 days, with the store's list price |
 | npm | packages whose authors call them MCP servers, with 500 downloads a month or more; a package the official registry lists stays with that lake |
 | APIs.guru | the open directory of OpenAPI descriptions (CC0 1.0), one entry per API |
+| Open lists of people | MCP servers and public APIs from lists kept by hand: [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers) (MIT), the lists of [wong2](https://github.com/wong2/awesome-mcp-servers) (MIT), [habitoai](https://github.com/habitoai/awesome-mcp-servers) (MIT), [MobinX](https://github.com/MobinX/awesome-mcp-list) (CC0) and [TensorBlock](https://github.com/TensorBlock/awesome-mcp-servers) (MIT), and [public-apis](https://github.com/public-apis/public-apis) (MIT). A line about something the index holds adds its sentence to that entry; the notices stand in `lakes/OPEN-LISTS.md` |
 | First-hand prices | sellers that publish `/.well-known/x402`: every listed resource is asked once, its own 402 answer states the price. First-hand prices replace the lake listing; listings a seller no longer publishes retire |
 | Self-published domains | ARD manifests, AI Catalogs, A2A agent cards and MCP server cards read from the domain itself (`seeds.txt`, `seeds-ard.txt`) |
 
