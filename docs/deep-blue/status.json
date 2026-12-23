@@ -1,7 +1,7 @@
 {
   "what": "DEEP BLUE: where each finding of the audit of 23 Dec 2026 stands. States: planned, implemented, tested_local (proof), tested_browser (looked at in a browser, measured), verified_live, externally_validated, blocked.",
   "release": "3.256.0",
-  "base": "fd835230a159267efd27aadaf69ccb690874b945 (3.254.0), stacked on change 343 (3.255.0)",
+  "base": "2dfb1ff3c533084836c81d3ad827986befaa72d7 (3.255.0); the audit read fd83523 (3.254.0)",
   "proofs": ["tools/deepblue-proof.mjs (7 proofs, 14 negative controls)", "homepage/qa/deepblue.mjs (browser: first screen, Tab order, menu by keyboard, dock, no script, reduced motion)"],
   "measured": {
     "contrast_from_pixels": { "tool": "homepage/qa/contrast.mjs", "before_live": { "390x844": "9 fails, hero label 1.88:1", "768x1024": "9 fails" }, "after_local": { "390x844": "2 fails", "390x844_de": "2 fails", "768x1024": "2 fails", "lowest_real": "4.57:1" }, "note": "the 2 left are artefacts of the tool: the ring number of the dock (SVG text) and the headline, which is ink above the waterline and foam below it while the tool reads one colour" },
