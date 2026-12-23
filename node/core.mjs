@@ -204,7 +204,7 @@ import { knownOf, takeWays } from './known.mjs'; // (since 3.250) the book of kn
 import { quietAnswer } from './quiet.mjs';
 import { bottleAnswer, bottlePage, createBottle } from './bottle.mjs';
 import { IMPLIED, impliedDoc } from './implied.mjs';
-import { brainResult, RESULT_TYPE } from './reuse.mjs';
+import { brainResult, RESULT_TYPE, againOf, printedOf } from './reuse.mjs';
 import { createPlanways, PLANWAYS } from './planways.mjs';
 import { workflowOf, checkWork } from './workflow.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
@@ -727,7 +727,7 @@ const GATEWAYS = new WeakMap();
 // (since 3.250) what the first place says about a task right now, under BESIDE.waitMs, for the doors that name ways only (A2A, the gateway): { source, stage,
 // found, text, name, read_at, say } or null where no place holds it. The look counts as no question of its own
 async function answerNow(db, cfg, base, q, ms = BESIDE.waitMs) {
-  if (immune.atRest('sonar')) return null; const look = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar, x = await inTime((async () => { const r = await sonar.resolve({ goal: String(q).slice(0, 400) }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })(), ms);
+  if (immune.atRest('sonar')) return null; const look = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar, x = bookSays(cfg, q) || await inTime((async () => { const r = await sonar.resolve({ goal: String(q).slice(0, 400) }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })(), ms);
   if (!x?.got || !/^(?:answered|verified)$/.test(x.got.stage)) return null; const { answer, value, unit, as_of, again, source, stage, name, read_at, text, say } = besideOf({ task: '', ticket: x.ticket, got: x.got, base }); return Object.fromEntries(Object.entries({ found: answer, value, unit, as_of, again, source, stage, name, read_at, text, say }).filter(([, v]) => v !== undefined));
 }
 function gatewayOf(db, cfg, base) {
@@ -2577,6 +2577,13 @@ async function valueNow(db, cfg, sea, base, check) {
 const sessionsOf = (db, cfg) => { if (!db.sessions) { const kv = cfg.kv || db.kv || memoryKv(); db.sessions = withMandates(createSessions({ kv, secret: viaKey() }), { kv }); } return db.sessions; };
 const reefCount = (db, cfg) => (db.reefCount ||= createReefCount({ kv: cfg.kv || db.kv || memoryKv() }));
 // a task that is an error message: what the chart says to it, or null
+// (since 3.257) the book of known answers (node/known.mjs) comes first at every door that gives a short answer. Until 3.256 it was asked only for fmt=result: of forty
+// questions written blind on 23 December, "taux de TVA en Espagne" and "capital de Mongolia" got nothing after three seconds, while both stood in the book, read at the
+// World Bank and the European Commission the day before. Only a row that is still good and has no second witness against it; what moves by the day is no row
+const bookSays = (cfg, goal, own = false) => {
+  const k = knownOf(cfg); if (!k?.find) return null; if (!k.made) { Promise.resolve(k.ready?.()).catch(() => {}); return null; } const r = k.find(goal); if (!r?.a || k.hitOf(r) !== 'exact_hit') return null; if (!own) k.note?.('exact_hit');
+  const src = k.sourceOf(r), say = `${r.for[0].toUpperCase()}${r.for.slice(1)}: ${r.a}`; return { ticket: { steps: [{}] }, got: { name: src?.by || 'the book of Mare Liberum', endpoint: r.at, stage: src ? 'verified' : 'answered', found: say, text: say, at: src?.at, again: againOf(r, printedOf(r)) || undefined, answer: { value: r.v ?? r.a, ...(r.unit ? { unit: r.unit } : {}), what: r.for, ...(r.year ? { as_of: String(r.year) } : {}) } } };
+};
 const reefSays = (db, cfg, base, q, own) => { if (!looksBroken(q)) return null; const a = reefBook().ask(q); if (!a) return null; if (!own) reefCount(db, cfg).hit(a.hit.id); return { ...a, page: `${base}/reef/${a.hit.id}` }; };
 const onceOf = (db, cfg) => (db.onceBook ||= createOnceBook({ kv: cfg.kv || db.kv || memoryKv() }));
 // (since 4.0) the installations of the hosts (node/installs.mjs): counted behind the answer, never in its way
@@ -3883,6 +3890,7 @@ async function handleOne(req, db, cfg = {}) {
   const lookNow = (goal, ms) => { const look = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar;
     // (since 3.250) an error message: the chart answers at once, nothing is looked up (node/reef.mjs)
     const reefed = reefSays(db, cfg, base, goal, ctx.own || ctx.house); if (reefed) return Promise.resolve({ ticket: { steps: [{}] }, got: { name: 'the reef chart of Mare Liberum', endpoint: reefed.page, stage: reefed.hit.tried ? 'verified' : 'answered', text: reefText(reefed, base) } });
+    if (!ctx.readOnly) { const book = bookSays(cfg, goal, ctx.own || ctx.house); if (book) return Promise.resolve(book); }
     const whole = immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : (async () => { const r = await sonar.resolve({ goal }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })(); return Object.assign(inTime(whole, ms), { whole }); };
   // what this caller asked before and is answered by now, or null; and what stays open now is looked up on. Never in the way of the answer
   const earlier = async (goal, x, whole) => { try { const L = ctx.readOnly || ctx.own ? null : laterOf(db, cfg, base), who = L && (await threadWho(req, db, cfg)); if (!who) return null; const e = await L.take(who, goal); if (!heldOf(x)) await L.miss(who, goal, whole); return e; } catch (e) { console.error('mare_later', e?.message); return null; } };
