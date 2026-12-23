@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 globalThis.fetch = async (u) => { throw new Error(`no network in this proof: ${String(u?.url ?? u).slice(0, 80)}`); };
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), BASE = 'https://mare.test';
-const { handle } = await import('../node/core.mjs'), { createMem, weigh, hayOf, metaOf, pub } = await import('../node/mem.mjs'), { memoryKv } = await import('../node/flow.mjs'), { keysOf, createWordIndex } = await import('../node/wordix.mjs'), { BRAIN } = await import('../node/brain.mjs'), { KEPT } = await import('../node/durable.mjs');
+const { handle } = await import('../node/core.mjs'), { createMem, weigh, hayOf, metaOf, pub } = await import('../node/mem.mjs'), { memoryKv } = await import('../node/flow.mjs'), { keysOf, createWordIndex } = await import('../node/wordix.mjs'), { inEnglish } = await import('../node/tongue.mjs'), { BRAIN } = await import('../node/brain.mjs'), { KEPT } = await import('../node/durable.mjs');
 let passed = 0, failed = 0; const proof = async (name, f) => { try { await f(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 5).join('\n       ')}`); } };
 const dir = mkdtempSync(join(tmpdir(), 'mare-speed-'));
 
@@ -37,13 +37,19 @@ const countOf = (rows, w) => { let m = counted.get(rows); if (!m) { m = new Map(
 function walk(rows, { toks, limit = 10, offset = 0, kinds = [], paid = null, lift = null }, made = true) {
   // (since 3.254) "mcp" beside other words asks for a kind: it leaves the question, with "server" right behind it, and an MCP entry gets eight points
   const at = toks.findIndex((t) => t === 'mcp' || t === 'mcps'), rest = at < 0 ? toks : toks.filter((t, k) => k !== at && !(k === at + 1 && /^servers?$/.test(t))), wants = at >= 0 && rest.length > 0; if (wants) toks = rest;
+  const need = offset + limit, one = (toks) => {
   const max = 5 * toks.length, up = (id) => lift?.[id] || 0, hits = [], N = rows.filter((x) => !x.joined).length;
   const say = toks.map((t) => { if (!made) return 1; const df = Math.min(N, countOf(rows, t) + ENDS.reduce((s, e) => s + countOf(rows, t + e), 0)); return Math.log(1 + (N - df + 0.5) / (df + 0.5)); }), all = say.reduce((s, v) => s + v, 0), share = say.map((v) => v / all);
   for (const { r, joined } of rows) { if (kinds.length && !kinds.includes(r.kind)) continue; if (paid != null && !!r.pay !== paid) continue; const w = weigh(hayOf(r), toks, r.kind === 'merchant', share); if (w) hits.push([Math.max(1, Math.min(1200, Math.round((w / max) * (82 + (joined ? Number(r.quality || 0) : Math.fround(Number(Number(r.quality || 0).toFixed(1)))) + (r.attested_by === 'domain' ? 6 : 0) + ((r.endpoints || []).length ? 2 : 0) + up(r.id) + (wants && r.kind === 'mcp' ? 8 : 0)) * 10))), r, joined]); }
   hits.sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)); const seen = new Set(), top = [];
   // (since 3.252) less than a twentieth of the best is no answer
-  for (const [s, r, joined] of hits) { if (s < hits[0][0] * 0.05) break; const h = hayOf(r), k = `${joined ? 'joined ' : ''}${r.source}|${h.slice(0, h.indexOf('\u0001'))}`; if (seen.has(k)) continue; seen.add(k); top.push({ ...JSON.parse(JSON.stringify(pub(r, false))), score: Math.max(1, Math.min(100, Math.round(s / 10))) }); if (top.length >= offset + limit) break; }
-  return top.slice(offset, offset + limit);
+  for (const [s, r, joined] of hits) { if (s < hits[0][0] * 0.05) break; const h = hayOf(r), k = `${joined ? 'joined ' : ''}${r.source}|${h.slice(0, h.indexOf('\u0001'))}`; if (seen.has(k)) continue; seen.add(k); top.push([s, { ...JSON.parse(JSON.stringify(pub(r, false))), score: Math.max(1, Math.min(100, Math.round(s / 10))) }]); if (top.length >= need) break; }
+  return top;
+  };
+  // (since 3.254) a question that shows German, French or Spanish is asked in English too: an entry has its better place, a shop only the English found seven tenths
+  const own = one(toks), en = inEnglish(toks); if (!en) return own.map((x) => x[1]).slice(offset, need);
+  const best = new Map(); [...own.map((x, i) => [x[0], x[1], 0, i]), ...one(en).map((x, i) => [x[1].metadata.kind === 'merchant' ? Math.round(x[0] * 0.7) : x[0], x[1], 1, i])].forEach((x) => { const was = best.get(x[1].identifier); if (!was || was[0] < x[0]) best.set(x[1].identifier, x); });
+  return [...best.values()].sort((a, b) => b[0] - a[0] || a[2] - b[2] || a[3] - b[3]).map((x) => ({ ...x[1], score: Math.max(1, Math.min(100, Math.round(x[0] / 10))) })).slice(offset, need);
 }
 const ask = (db, q) => db('mare_search', { tsq: q.toks.map((t) => `${t}:*`).join(' | '), limit: q.limit, offset: q.offset, kinds: q.kinds, paid: q.paid, lift: q.lift }).then((r) => JSON.parse(JSON.stringify(r.results)));
 

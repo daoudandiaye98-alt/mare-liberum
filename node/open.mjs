@@ -42,7 +42,7 @@ export const VISIT_KINDS = [
 ];
 // what the node costs: the operator's own figure, VAT included (the operator is a small business, § 19 UStG, and pays
 // the VAT on what it buys). Nothing else is listed until it is stated.
-export const COSTS = [{ what: 'the server: one Hetzner CX23 (2 vCPU, 4 GB) behind Caddy', eurPerMonth: 7.13, vatIncluded: true, statedBy: 'the operator, Oroboros Design', plan: 'https://www.hetzner.com/cloud/' }];
+export const COSTS = [{ what: 'the server: one Hetzner CX33 (4 vCPU, 8 GB) behind Caddy', eurPerMonth: 10.10, vatIncluded: true, statedBy: 'the operator, Oroboros Design', plan: 'https://www.hetzner.com/cloud/' }];
 // the releases of the sea: the day each one reached main on GitHub (the server takes a release within about 90 seconds).
 // A release on its way to main has no day and no pull request yet (null): both are filled in when it is known, and until
 // then the page says how long this node has run it. No day is written before it happened.

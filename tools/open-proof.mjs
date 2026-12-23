@@ -262,7 +262,7 @@ await proof('/open.json: the same numbers as data, aggregated only, 14 days by k
   assert.equal(j.version, VERSION); assert.equal(j.visits.days.length, 14); assert.equal(j.work.days.length, 14);
   assert.ok(j.visits.days.every((d) => d.recorded === (d.kinds !== null))); assert.ok(j.visits.days.some((d) => d.recorded));
   assert.deepEqual(Object.keys(j.work.families), FAMILIES.map(([f]) => f)); for (const k of ['what', 'never', 'how', 'caveat']) assert.ok(j.work[k].length > 40, k);
-  assert.equal(j.money.till.totalUsd, 0, 'zero stays zero'); assert.equal(j.costs[0].eurPerMonth, 7.13); assert.ok(j.releases.some((x) => x.version === '3.32.0' && x.pr));
+  assert.equal(j.money.till.totalUsd, 0, 'zero stays zero'); assert.equal(j.costs[0].eurPerMonth, 10.1); assert.ok(j.releases.some((x) => x.version === '3.32.0' && x.pr));
   assert.ok(j.agents.mcp.byTool.some((x) => x.tool === 'think' && x.days >= 2));
   const paths = j.endpoints.map((e) => e.path); for (const p of ['/census', '/pulse', '/treasury', '/stats', '/brain?format=json', '/brain/market.json', '/savings.json', '/proof.json', '/attention.json', '/connect.json', '/lighthouse.json', '/instinct.json', '/immune.json', '/open.json']) assert.ok(paths.includes(p), p);
   for (const ip of IPS) assert.ok(!r.text.includes(ip), `no address in the data: ${ip}`);
