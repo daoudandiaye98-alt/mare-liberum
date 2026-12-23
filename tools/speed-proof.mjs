@@ -29,13 +29,18 @@ const KINDS = ['mcp', 'agent', 'merchant', 'x402', 'api'], rowsOf = (n, tag) => 
 const sea = (name, rows, sorted = true) => { const f = join(dir, `${name}.tsv`); const l = rows.map((r) => `${r.id}\t${metaOf(r)}\t${hayOf(r)}\t${JSON.stringify(r)}`); writeFileSync(f, `${(sorted ? l.sort((a, b) => (a.split('\t')[0] < b.split('\t')[0] ? -1 : 1)) : l).join('\n')}\n`); return f; };
 const ROWS = rowsOf(6000, 'p'), JOINED = [...rowsOf(40, 'q'), { ...ROWS[5], description: 'kettle kettle' }];
 
-// the rule as it stood until 3.247, written a second time: walk through everything, sort, one per name and lake (a joined entry is a twin
-// of joined ones only)
-function walk(rows, { toks, limit = 10, offset = 0, kinds = [], paid = null, lift = null }) {
-  const max = 5 * toks.length, up = (id) => lift?.[id] || 0, hits = [];
-  for (const { r, joined } of rows) { if (kinds.length && !kinds.includes(r.kind)) continue; if (paid != null && !!r.pay !== paid) continue; const w = weigh(hayOf(r), toks, r.kind === 'merchant'); if (w) hits.push([Math.max(1, Math.min(100, Math.round((w / max) * 82 + (joined ? Number(r.quality || 0) : Math.fround(Number(Number(r.quality || 0).toFixed(1)))) + (r.attested_by === 'domain' ? 6 : 0) + ((r.endpoints || []).length ? 2 : 0) + up(r.id)))), r, joined]); }
+// the rule of the search, written a second time: walk through everything, sort, one per name and lake (a joined entry is a twin of joined ones
+// only). Since 3.252 each word counts by how few entries hold it (counted here one by one; the same for all while the index is not made), and
+// what speaks for an entry besides its words counts as far as the words fit; the order goes by tenths of a point
+const ENDS = ['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ies', 'ly', 'js', 'ql'], counted = new Map();
+const countOf = (rows, w) => { let m = counted.get(rows); if (!m) { m = new Map(); for (const { r, joined } of rows) if (!joined) for (const v of new Set(hayOf(r).split(/[^a-z0-9\u0080-\uffff]+/))) m.set(v, (m.get(v) || 0) + 1); counted.set(rows, m); } return m.get(w) || 0; };
+function walk(rows, { toks, limit = 10, offset = 0, kinds = [], paid = null, lift = null }, made = true) {
+  const max = 5 * toks.length, up = (id) => lift?.[id] || 0, hits = [], N = rows.filter((x) => !x.joined).length;
+  const say = toks.map((t) => { if (!made) return 1; const df = Math.min(N, countOf(rows, t) + ENDS.reduce((s, e) => s + countOf(rows, t + e), 0)); return Math.log(1 + (N - df + 0.5) / (df + 0.5)); }), all = say.reduce((s, v) => s + v, 0), share = say.map((v) => v / all);
+  for (const { r, joined } of rows) { if (kinds.length && !kinds.includes(r.kind)) continue; if (paid != null && !!r.pay !== paid) continue; const w = weigh(hayOf(r), toks, r.kind === 'merchant', share); if (w) hits.push([Math.max(1, Math.min(1000, Math.round((w / max) * (82 + (joined ? Number(r.quality || 0) : Math.fround(Number(Number(r.quality || 0).toFixed(1)))) + (r.attested_by === 'domain' ? 6 : 0) + ((r.endpoints || []).length ? 2 : 0) + up(r.id)) * 10))), r, joined]); }
   hits.sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)); const seen = new Set(), top = [];
-  for (const [s, r, joined] of hits) { const h = hayOf(r), k = `${joined ? 'joined ' : ''}${r.source}|${h.slice(0, h.indexOf('\u0001'))}`; if (seen.has(k)) continue; seen.add(k); top.push({ ...JSON.parse(JSON.stringify(pub(r, false))), score: s }); if (top.length >= offset + limit) break; }
+  // (since 3.252) less than a twentieth of the best is no answer
+  for (const [s, r, joined] of hits) { if (s < hits[0][0] * 0.05) break; const h = hayOf(r), k = `${joined ? 'joined ' : ''}${r.source}|${h.slice(0, h.indexOf('\u0001'))}`; if (seen.has(k)) continue; seen.add(k); top.push({ ...JSON.parse(JSON.stringify(pub(r, false))), score: Math.max(1, Math.round(s / 10)) }); if (top.length >= offset + limit) break; }
   return top.slice(offset, offset + limit);
 }
 const ask = (db, q) => db('mare_search', { tsq: q.toks.map((t) => `${t}:*`).join(' | '), limit: q.limit, offset: q.offset, kinds: q.kinds, paid: q.paid, lift: q.lift }).then((r) => JSON.parse(JSON.stringify(r.results)));
@@ -55,7 +60,7 @@ await proof('the same entries, scores and order as a walk through everything: 40
 await proof('a file that is not in the order of its identifiers, a sea before its index stands, and a word of signs answer the same', async () => {
   const rows = ROWS.slice(0, 900), db = createMem({ file: sea('b', rows, false), base: BASE }); await db.words.ready; const all = rows.map((r) => ({ r }));
   for (const t of ['kettle', 'agent', 'ai']) assert.deepEqual(await ask(db, { toks: [t, 'tool'], limit: 50 }), walk(all, { toks: [t, 'tool'], limit: 50 }), t);
-  const big = createMem({ file: sea('c', ROWS), base: BASE }); assert.equal(big.words.state().ready, false, 'a larger sea is indexed behind the start'); assert.deepEqual(await ask(big, { toks: ['kettle'], limit: 10 }), walk(ROWS.map((r) => ({ r })), { toks: ['kettle'], limit: 10 })); await big.words.ready;
+  const big = createMem({ file: sea('c', ROWS), base: BASE }); assert.equal(big.words.state().ready, false, 'a larger sea is indexed behind the start'); assert.deepEqual(await ask(big, { toks: ['kettle', 'tool'], limit: 10 }), walk(ROWS.map((r) => ({ r })), { toks: ['kettle', 'tool'], limit: 10 }, false)); await big.words.ready;
   assert.equal(big.words.count(['c++']), null, 'a sign is no part of a word: no answer from the index, the walk answers'); assert.equal(keysOf('c++'), null);
 });
 await proof('the index names every entry that holds a word that begins like the question, whole or cut, and few others; its bytes are few', async () => {

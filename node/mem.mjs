@@ -44,22 +44,37 @@ export function fitIn(text, tok) {
 // (since 3.135) a store says what it sells in the first line of its description ("Sells electric kettles."): for a merchant that line
 // weighs as a name does, and its name only as much as tags (Kettle Care Botanicals sells deodorant, not kettles)
 const SELLS = 'sells ';
-export function weigh(hay, toks, merchant = false) {
+// (since 3.252) what a place in an entry weighs. Until 3.251 the text about an entry counted a fifth of its name, so a question said in the words of
+// a need lost against whoever carried one of its words in the name: of 200 servers that a stranger's list describes in one sentence the search
+// found 56 among ten (tools/universe-bench.mjs, 23 December 2026)
+export const FIELD = Object.freeze({ name: 5, tags: 4, text: 4 });
+// share: how much each word of the question says (raritiesOf, together 1); without it every word says the same
+export function weigh(hay, toks, merchant = false, share = null) {
   const b1 = hay.indexOf('\u0001'), b2 = b1 < 0 ? -1 : hay.indexOf('\u0001', b1 + 1), e1 = b1 < 0 ? hay.length : b1, e2 = b2 < 0 ? hay.length : b2;
   let s1 = -1, s2 = -1;
   if (merchant && b2 >= 0 && hay.startsWith(SELLS, b2 + 1)) { s1 = b2 + 1 + SELLS.length; s2 = hay.indexOf('.', s1); if (s2 < 0) s2 = hay.length; }
-  const sells = s1 >= 0, wName = sells ? 3 : 5, wTags = sells ? 2 : 3;
+  const sells = s1 >= 0, wName = sells ? 3 : FIELD.name, wTags = sells ? 2 : FIELD.tags, wText = sells ? 1 : FIELD.text;
   let w = 0, hit = 0;
-  for (const t of toks) {
-    let best = 0;
+  for (let j = 0; j < toks.length; j++) {
+    const t = toks[j], g = share ? share[j] * toks.length : 1; let best = 0;
     for (let i = hay.indexOf(t); i >= 0 && best < 5; i = hay.indexOf(t, i + 1)) {
       if (i > 0 && alnum(hay.charCodeAt(i - 1))) continue; // a word starts here, not the middle of one
-      const field = i < e1 ? wName : i < e2 ? wTags : sells && i >= s1 && i < s2 ? 5 : 1, v = field * fit(hay, i, t.length);
+      const field = i < e1 ? wName : i < e2 ? wTags : sells && i >= s1 && i < s2 ? 5 : wText, v = field * fit(hay, i, t.length);
       if (v > best) best = v;
     }
-    if (best) { hit++; w += best; }
+    if (best) { hit += g; w += g * best; }
   }
   return w * (hit / toks.length); // entries that answer the whole question rise above entries that share one word
+}
+// (since 3.252) how much each word of a question says: a word few entries hold says more than one that every second entry holds (the logarithm of how
+// many do not hold it against how many do), all of them together 1. holds(word) is the number of entries with that word (node/wordix.mjs); its
+// endings count with it, as they do in fit. More than MOST words: the ones that say the most stay, in their order; a word nobody holds goes first
+export const MOST = 16;
+export function raritiesOf(toks, n, holds) {
+  const x = toks.map((t) => { let df = holds(t); if (df === null) return null; for (const e of ENDINGS) df += holds(t + e); df = Math.min(n, df); return Math.log(1 + (n - df + 0.5) / (df + 0.5)); });
+  if (x.includes(null)) { const kept = toks.slice(0, MOST); return { toks: kept, share: kept.map(() => 1 / kept.length) }; }
+  const none = Math.log(1 + (n + 0.5) / 0.5), says = (i) => (x[i] === none ? 0 : x[i]), at = x.map((v, i) => i).sort((a, b) => says(b) - says(a) || a - b).slice(0, MOST).sort((a, b) => a - b), all = at.reduce((s, i) => s + x[i], 0);
+  return { toks: at.map((i) => toks[i]), share: at.map((i) => x[i] / all) };
 }
 
 export function createMem({ file, base, blobToken } = {}) {
@@ -148,29 +163,32 @@ export function createMem({ file, base, blobToken } = {}) {
   // first, one per name and lake. The same order as a walk through all entries gives, only without the walk: the index of words names the
   // entries that can hold a word of the question and how many of them; the ones that can hold all are weighed first, and when no entry
   // with fewer words could still come in front of what is found, the rest stays unread. Every few milliseconds the thread is given away
-  const PICKS = { ms: 30_000, max: 400 }, picks = new Map();
+  // (since 3.252) kept in tenths of a point, so two entries are only alike where they are (FINE); shown as whole points as before
+  const FINE = 1000, PICKS = { ms: 30_000, max: 400 }, picks = new Map();
   let sigOf = null, sigIs = '';
   const liftSig = (l) => { if (!l) return ''; if (l !== sigOf) { sigOf = l; sigIs = JSON.stringify(l); } return sigIs; };
-  async function pickOf({ toks, need, ks, wantPaid, score, up, lift, max }) {
-    const T = toks.length, by = Array.from({ length: 101 }, () => null), exBy = Array.from({ length: 101 }, () => null);
+  async function pickOf({ toks, share, need, ks, wantPaid, score, up, lift }) {
+    const by = Array.from({ length: FINE + 1 }, () => null), exBy = Array.from({ length: FINE + 1 }, () => null);
     const turn = async () => { while (spent()) await breathe(); };
     await turn();
     const look = (i) => {
       if ((ks.size && !ks.has(kind[i])) || (wantPaid >= 0 && paid[i] !== wantPaid)) return;
-      const w = weigh(hayAt(i), toks, kind[i] === MERCHANT); if (w) (by[score(w, qual[i], dom[i], ep[i], lift ? up(ids[i]) : 0)] ||= []).push(i);
+      const w = weigh(hayAt(i), toks, kind[i] === MERCHANT, share); if (w) (by[score(w, qual[i], dom[i], ep[i], lift ? up(ids[i]) : 0)] ||= []).push(i);
     };
     for (const [id, x] of extra) {
       if (find(id) >= 0) continue;
       const k = KINDS.indexOf(x.r.kind);
       if ((ks.size && !ks.has(k)) || (wantPaid >= 0 && (x.r.pay ? 1 : 0) !== wantPaid)) continue;
-      const w = weigh(x.hay, toks, x.r.kind === 'merchant'); if (w) (exBy[score(w, Number(x.r.quality || 0), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, up(id))] ||= []).push([id, x.r]);
+      const w = weigh(x.hay, toks, x.r.kind === 'merchant', share); if (w) (exBy[score(w, Number(x.r.quality || 0), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, up(id))] ||= []).push([id, x.r]);
     }
     // the first `need` of what is found so far: the highest score first, then by identifier; twins of the same service (one name in one
     // lake) collapse into their best entry
-    const idOf = (h) => h[2]?.id || ids[h[1]];
+    // (since 3.252) an entry with less than a twentieth of the best one's points shares only words that say nothing ("mcp", "server"): it is no answer
+    const FAR = 0.05, high = () => { let s = FINE; while (s > 0 && !by[s] && !exBy[s]) s--; return s; };
     const first = async () => {
       const seen = new Set(), top = [];
-      for (let s = 100; s > 0; s--) {
+      const over = high() * FAR;
+      for (let s = FINE; s > 0 && s >= over; s--) {
         let l = by[s]; if (!l && !exBy[s]) continue;
         if (l) l = asc ? Uint32Array.from(l).sort() : l.slice().sort((a, b) => (ids[a] < ids[b] ? -1 : 1));
         const ex = (exBy[s] || []).slice().sort((a, b) => (a[0] < b[0] ? -1 : 1)); let j = 0;
@@ -183,18 +201,20 @@ export function createMem({ file, base, blobToken } = {}) {
       }
       return top;
     };
-    const cnt = words.count(toks);
-    if (!cnt) { for (let i = 0; i < n; i++) { look(i); if ((i & 127) === 127) await turn(); } return first(); }
+    const got = await words.shares(toks, share);
+    if (!got) { for (let i = 0; i < n; i++) { look(i); if ((i & 127) === 127) await turn(); } return first(); }
     await turn();
-    const lists = Array.from({ length: T + 1 }, () => []); for (let i = 0; i < n; i++) if (cnt[i]) lists[cnt[i]].push(i);
-    // what an entry that holds c of the T words can reach at most: every word in its name, the best quality, all other points
-    const most = lift ? Object.values(lift).reduce((m, v) => Math.max(m, Number(v) || 0), 0) : 0, reach = (c) => score(5 * c * (c / T), best, 1, 1, most);
-    let top = null;
-    for (let c = T; c > 0; c--) {
-      if (top && top.length >= need && top[need - 1][0] > reach(c)) break;
-      if (!lists[c].length) continue;
-      top = null; let m = 0; for (const i of lists[c]) { look(i); if ((++m & 127) === 127) await turn(); }
-      if (c > 1) top = await first();
+    // (since 3.252) the entries in the order of the most they can hold of the question, in 255 steps; what an entry of a step can reach at most:
+    // each of these words whole in its name, the best quality, all other points
+    const steps = 255, lists = Array.from({ length: steps + 1 }, () => null); for (let i = 0; i < n; i++) if (got[i]) (lists[Math.min(steps, Math.max(1, Math.ceil(got[i] * steps - 1e-3)))] ||= []).push(i);
+    const most = lift ? Object.values(lift).reduce((m, v) => Math.max(m, Number(v) || 0), 0) : 0, reach = (c) => score(5 * toks.length * Math.min(1, c / steps + 1e-4) ** 2, best, 1, 1, most);
+    let top = null, m = 0;
+    for (let c = steps; c > 0; c--) {
+      if (!lists[c]) continue;
+      // the order is only made where enough entries lie above what is still to come
+      const line = reach(c); if (line < high() * FAR) break; let above = 0; for (let s = FINE; s > line && above < need; s--) above += (by[s]?.length || 0) + (exBy[s]?.length || 0);
+      if (above >= need) { top = await first(); if (top.length >= need && top[need - 1][0] > line) break; }
+      top = null; for (const i of lists[c]) { look(i); if ((++m & 127) === 127) await turn(); }
     }
     return top || first();
   }
@@ -212,20 +232,23 @@ export function createMem({ file, base, blobToken } = {}) {
     },
     async mare_search(p) {
       await syncExtra();
-      const toks = String(p?.tsq || '').split('|').map((t) => t.trim().replace(/:\*$/, '')).filter(Boolean);
-      if (!toks.length) return { results: [] };
+      const asked = String(p?.tsq || '').split('|').map((t) => t.trim().replace(/:\*$/, '')).filter(Boolean);
+      if (!asked.length) return { results: [] };
+      const { toks, share } = raritiesOf(asked, n, words.holds);
       const lim = Math.min(Math.max(Number(p.limit) || 10, 1), 100), off = Math.max(Number(p.offset) || 0, 0), max = 5 * toks.length;
       const ks = new Set([...(p.kinds || []), ...(p.types || []).map(kindOf)].map((k) => KINDS.indexOf(k)).filter((k) => k >= 0));
       const wantPaid = p.paid === true ? 1 : p.paid === false ? 0 : -1;
       // traces of agents lift routes that worked and lower routes that failed (lift: identifier -> points)
       const lift = p.lift && typeof p.lift === 'object' ? p.lift : null, up = (id) => (lift && lift[id]) || 0;
-      const score = (w, q, d, e, u) => Math.max(1, Math.min(100, Math.round((w / max) * 82 + q + d * 6 + e * 2 + u)));
+      // (since 3.252) what speaks for an entry besides its words counts as far as the words fit: six points for a proven domain put any entry of a domain
+      // before the one that fits, wherever a long question left few points to its words
+      const score = (w, q, d, e, u) => Math.max(1, Math.min(FINE, Math.round((w / max) * (82 + q + d * 6 + e * 2 + u) * (FINE / 100))));
       // (since 3.248) the same question within half a minute (crawlers, the tide, one task asked twice) is picked once
-      const sig = JSON.stringify([toks, lim, off, [...ks].sort(), wantPaid, liftSig(lift), extraN]), was = picks.get(sig);
+      const sig = JSON.stringify([toks, words.state().ready, lim, off, [...ks].sort(), wantPaid, liftSig(lift), extraN]), was = picks.get(sig);
       let pick = was && Date.now() - was.t < PICKS.ms ? was.p : null;
-      if (!pick) { pick = pickOf({ toks, need: off + lim, ks, wantPaid, score, up, lift, max }); picks.delete(sig); picks.set(sig, { t: Date.now(), p: pick }); if (picks.size > PICKS.max) picks.delete(picks.keys().next().value); pick.catch(() => picks.delete(sig)); }
+      if (!pick) { pick = pickOf({ toks, share, need: off + lim, ks, wantPaid, score, up, lift }); picks.delete(sig); picks.set(sig, { t: Date.now(), p: pick }); if (picks.size > PICKS.max) picks.delete(picks.keys().next().value); pick.catch(() => picks.delete(sig)); }
       const top = await pick;
-      return { results: top.slice(off, off + lim).map((h) => ({ ...pub(h[2] || row(h[1]), false), score: h[0] })) };
+      return { results: top.slice(off, off + lim).map((h) => ({ ...pub(h[2] || row(h[1]), false), score: Math.max(1, Math.round(h[0] * 100 / FINE)) })) };
     },
     // identifiers that carry a description and an endpoint: they get a page of their own in the agent-readable web (the
     // thin registrations of THIN_LAKES keep their page, but not a place in the sitemaps)

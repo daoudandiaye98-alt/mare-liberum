@@ -293,7 +293,7 @@ export function toTsq(text) {
   for (const raw of String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
     if (raw.length < 2 || raw.length > 40 || STOP.has(raw)) continue;
     seen.add(raw);
-    if (seen.size >= 12) break;
+    if (seen.size >= 32) break;   // (since 3.252) the search keeps the sixteen that say the most (node/mem.mjs, raritiesOf); until 3.251 the first twelve
   }
   return [...seen].map((t) => `${t}:*`).join(' | ');
 }
