@@ -104,7 +104,7 @@ Residual: an address with `pass=` in it may stay in the logs of proxies between 
 | 7 | The reader and the pack passed on letters nobody sees | medium | fixed, `proof:attack` |
 | 8 | A payout whose block was seen just before a stop blocked the queue of payouts for good | medium | fixed in the ledger, `proof:pearlbook` |
 | 9 | A taker with a second address could check its own work and take any open job's pearls | high | fixed, `proof:marktlife` |
-| 10 | A caller that names itself like the sea's own sessions (user agent) counts as the sea itself: it is not metered by the Takt and has no limit on receipts | medium, high once the Takt charges | half closed: the limits on openings, receipts and free pulls fall only for calls that come from this machine (`atHome`); the Takt still goes by the name, and charges nothing today |
+| 10 | A caller that names itself like the sea's own sessions (user agent) counts as the sea itself: it is not metered by the Takt and has no limit on receipts | medium, high once the Takt charges | fixed since 3.256: the limits on openings, receipts and free pulls fall only for calls that come from this machine (`atHome`), and a key that said yes to the tariff is counted under any name, `proof:prices` |
 | 11 | The till delivers when the facilitator gives no verdict; invented payments buy while it is down | medium | bounded since 3.250: two such answers for one caller and 25 a day for the whole sea, then 503 with the reason (`node/kontor.mjs` GRACE); recorded as `unverified`, never as money |
 | 12 | Earned pearls may be paid out although no payment of others covers them (`MARE_RESERVE=show`) | owner's decision | open; the amount stands in `/perlen/abgleich.json` under `claims` |
 

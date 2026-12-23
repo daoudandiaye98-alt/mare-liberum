@@ -28,6 +28,8 @@ import { OMEGA, idOf, problems } from './omega.mjs';
 export const KONTOR = Object.freeze({ door: '/mandate', statement: '/statement', quote: '/quote', perHolder: 100, days: 30, maxDays: 400, lines: 200, quoteMs: 15 * 60_000, idemS: 86_400, idemKeep: 400 * 86_400, idemMs: 10 * 60_000, idemMany: 500, idemBytes: 256 * 1024, reruns: 3, keepMonths: 14 });
 // what one call of a door costs at the price list (node/takt.mjs: 1 Takt = 1,000 millionths): a page 1, a check, a price check, a way 10, a pack 50
 export const DOOR_MICRO = Object.freeze({ read: 1_000, pull: 1_000, minute: 1_000, route: 10_000, check: 10_000, deal: 10_000, pack: 50_000 });
+// (since 3.256) a door without a price in the list sells nothing: until 3.255 it was taken for ten units, a price nobody had read anywhere
+export const doorPrice = (door) => { const n = Object.hasOwn(DOOR_MICRO, String(door)) ? DOOR_MICRO[door] : null; if (n === null) throw Object.assign(new Error(`the door ${String(door).slice(0, 40)} has no price`), { code: 'NO_PRICE' }); return n; };
 export const DOORS = Object.freeze(Object.keys(DOOR_MICRO).filter((d) => d !== 'minute'));
 const DAY = 86_400, sha = (s) => createHash('sha256').update(String(s)).digest('hex'), dayOf = (t) => new Date(t).toISOString().slice(0, 10), monthOf = (t) => new Date(t).toISOString().slice(0, 7);
 // dollars as somebody writes them (0.5, "0.50") → whole millionths; null: no limit; undefined: not a sum of money
@@ -35,7 +37,7 @@ export function micro(v) { if (v === null || v === undefined || v === '') return
 export const usd = (m) => (m === null || m === undefined ? null : Number((m / OMEGA.microPerUsd).toFixed(6)));
 
 // the store of the keys (node/session.mjs) with the mandates over it: take, back and peek understand a small key; everything else is as before
-export function withMandates(store, { kv, now = () => Date.now(), priceOf = (door) => DOOR_MICRO[door] ?? 10_000 } = {}) {
+export function withMandates(store, { kv, now = () => Date.now(), priceOf = doorPrice } = {}) {
   const M = (id) => `kontor:m:${id}`, H = (hid) => `kontor:of:${hid}`, B = (hid, m) => `kontor:b:${hid}:${m}`, short = (h) => String(h).slice(0, 24);
   const chains = new Map(), serial = (k, fn) => { const run = (chains.get(k) || Promise.resolve()).then(fn, fn), tail = run.then(() => {}, () => {}); chains.set(k, tail); tail.then(() => { if (chains.get(k) === tail) chains.delete(k); }); return run; };
   const firm = async (k, v, ttl) => { if (typeof kv.setNow === 'function') { const r = kv.setNow(k, v, ttl); if (r !== false) return r; } return kv.set(k, v, ttl); };
@@ -54,10 +56,10 @@ export function withMandates(store, { kv, now = () => Date.now(), priceOf = (doo
 
   const take = async (h, door) => {
     // a key the store knows is taken as ever; the account is kept for keys that run on something that was bought
-    const s = await store.take(h, door); if (s.ok || s.why !== 'unknown') { if (s.ok && s.seat) { const hid = short(h), id = idOf('c', 12), n = priceOf(door); s.receipt = id; s.micro = n; await serial(`b:${hid}`, () => book(hid, { id, door, micro: n }, now())); } return s; }
+    const n = priceOf(door), s = await store.take(h, door); if (s.ok || s.why !== 'unknown') { if (s.ok && s.seat) { const hid = short(h), id = idOf('c', 12); s.receipt = id; s.micro = n; await serial(`b:${hid}`, () => book(hid, { id, door, micro: n }, now())); } return s; }
     const m0 = await of(h); if (!m0) return s;
     return serial(m0.holder.slice(0, 24), async () => {
-      const t = now(), m = await of(h), n = priceOf(door), hid = short(m.holder), st = stateOf(m, t); if (st !== 'active') return { ok: false, why: 'mandate', reason: st, id: short(h) };
+      const t = now(), m = await of(h), hid = short(m.holder), st = stateOf(m, t); if (st !== 'active') return { ok: false, why: 'mandate', reason: st, id: short(h) };
       if (!m.doors.includes(door)) return { ok: false, why: 'mandate', reason: 'door', door, doors: m.doors, id: short(h) };
       const u = usedOf(m, t), over = m.caps.call !== null && n > m.caps.call ? 'call' : m.caps.day !== null && u.day + n > m.caps.day ? 'day' : m.caps.month !== null && u.month + n > m.caps.month ? 'month' : m.caps.total !== null && u.total + n > m.caps.total ? 'total' : null;
       if (over) return { ok: false, why: 'mandate', reason: over, cap: m.caps[over], used: over === 'call' ? n : u[over], price: n, id: short(h) };

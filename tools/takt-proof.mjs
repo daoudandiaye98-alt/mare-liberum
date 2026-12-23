@@ -81,7 +81,7 @@ await proof('the page and its data say the tariff, both days, what they would ha
 await proof('the switch: count by default and for a wrong word; off counts nothing and sets no header; on charges nothing and says so', async () => {
   assert.deepEqual([undefined, '', 'yes', 'OFF', 'on', 'count'].map((v) => taktMode(v ?? '')), ['count', 'count', 'count', 'off', 'on', 'count']);
   const O = node('off'); await LAID(O); const k = await O.newKey(); assert.equal((await O.call(ASK, { key: k })).h['x-mare-takt'], undefined); const o = await O.days(); assert.equal(o.today.callers, 0); assert.match(o.switch_note, /switched off/);
-  const X = node('on'); await LAID(X); const kx = await X.newKey(); for (let i = 0; i < 12; i++) { T0 += MIN; await X.call(ASK, { key: kx }); } const x = await X.days(); assert.equal(x.charged, false); assert.equal(x.today.takte, 2); assert.equal(x.today.charged_usd, 0); assert.match(x.switch_note, /no code that charges a minute/); assert.equal((await X.call('/session', { key: kx })).j.calls_left, 40);
+  const X = node('on'); await LAID(X); const kx = await X.newKey(); for (let i = 0; i < 12; i++) { T0 += MIN; await X.call(ASK, { key: kx }); } const x = await X.days(); assert.equal(x.charged, false); assert.equal(x.today.takte, 2); assert.equal(x.today.charged_usd, 0); assert.match(x.switch_note, /nobody is charged yet: no first day is published/); assert.equal((await X.call('/session', { key: kx })).j.calls_left, 40);
 });
 
 if (!process.argv.includes('--no-controls')) {

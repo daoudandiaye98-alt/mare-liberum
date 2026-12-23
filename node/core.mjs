@@ -24,6 +24,7 @@ import { LINE, createLines, hostBehind, lineHost, markPaid, paidBy, payHeader, c
 import { lineAnswer } from './freelinedoor.mjs';
 import { createCerts, certUrl } from './zeugnis.mjs';
 import { certAnswer } from './zeugnisdoor.mjs';
+import { priceVersion } from './pricever.mjs'; // (since 3.256) one version for all prices
 import { withMandates, createOnceBook, mandateRefusal, DOOR_MICRO, usd as usdOfMicro } from './kontor.mjs'; // (since 3.250) keys with a limit, one-time marks, quotes and the account
 import { kontorAnswer, isKontor } from './kontordoor.mjs';
 import { createTaktBook } from './taktbook.mjs';
@@ -193,7 +194,7 @@ import { sanctionsAnswer } from './sanctions.mjs';
 import { standingCertAnswer } from './standingcert.mjs';
 import { pullAnswer, pullStats } from './pull.mjs';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { TAKT, createTakt, isLight, usableIn, taktHeader, taktDoc, taktPage } from './takt.mjs';
+import { TAKT, createTakt, isLight, usableIn, taktHeader, taktDoc, taktPage, chargingNow } from './takt.mjs';
 import { createPlans, planHash, planDoc, contractOffer, ROLES as PULL_ROLES, PLAN as PULL_PLAN } from './pullplan.mjs';
 import { contractPage } from './pullpage.mjs';
 import { ADULT } from './brain.mjs';
@@ -208,6 +209,7 @@ import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
 import { BESIDE, BESIDE_LINE, besideOf, waitOf } from './beside.mjs';
 import { guessOf, readAs, toolCall, createGuessBook, READ_AS } from './guess.mjs';
+import { holdBack, heldDoc } from './holdback.mjs'; // (since 3.256)
 import { createLater, heldOf } from './earlier.mjs';
 import { mcpFront, a2aFront } from './mcpera.mjs';
 import { wantsResult, asResult, resultFrom } from './oneanswer.mjs';
@@ -1302,10 +1304,11 @@ for (const t of TOOLS) { const [title, readOnlyHint, destructiveHint, openWorldH
 // the skills that write something: a message over A2A sent twice is done once for them (node/onlyonce.mjs)
 const WRITING = new Set([...TOOLS.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name), 'work_done', 'arena_start']);
 // the open door dresses the same tools in its own texts (node/opentools.mjs); the app door keeps reading TOOLS through appTool
-const OPEN_TOOLS = openTools(TOOLS);
+// (since 3.256) of these the ones that leave something there: a field is never guessed for them (node/guess.mjs)
+const OPEN_TOOLS = openTools(TOOLS), LAYS = new Set(OPEN_TOOLS.filter((t) => t.annotations?.readOnlyHint === false && !['read_page', 'course', 'brief_tip', 'arena_start'].includes(t.name)).map((t) => t.name));
 // (since 3.250) a tool call as it was meant (node/guess.mjs), at every MCP door but the reviewed one: the tools each door has, and what it knows beside them
 const BESIDE_TOOLS = { find_tools: 'need', call_tool: 'name', brain: 'q' }, toolsKept = {}, toolsAt = (at) => (toolsKept[at] ||= new Map((at === 'sonar' ? [SONAR_TOOL] : at === 'gateway' ? GATEWAY_TOOLS : OPEN_TOOLS).map((t) => [t.name, t])));
-const meantCall = (m, at = 'open', lean = false) => { const x = Array.isArray(m) ? m.map((y) => meantCall(y, at, lean)) : toolCall(m, toolsAt(at), at === 'open' ? BESIDE_TOOLS : {}), tk = taktAsk.getStore(); if (Array.isArray(m)) return x;
+const meantCall = (m, at = 'open', lean = false) => { const x = Array.isArray(m) ? m.map((y) => meantCall(y, at, lean)) : toolCall(m, toolsAt(at), at === 'open' ? BESIDE_TOOLS : {}, (n) => LAYS.has(n)), tk = taktAsk.getStore(); if (Array.isArray(m)) return x;
   if (x !== m && tk && x?.[READ_AS]) tk.read = `tools/call: ${x[READ_AS]}`; const p = x?.method === 'tools/call' ? x.params : null; if (!lean || !p || !toolsAt('open').has(p.name) || LEAN_DIRECT.has(p.name)) return x; if (tk) tk.read = `tools/call ${p.name} is call_tool {"name":"${p.name}"}`; return { ...x, params: { ...p, name: 'call_tool', arguments: { name: p.name, arguments: p.arguments || {} } } }; };
 // (since 3.138, B5) the answer to a tool name the open door does not have: the three tools that come closest by their names and
 // descriptions (find_tools, node/leanmcp.mjs), and the name counted in the pool when the caller is counted (ip given)
@@ -2604,6 +2607,7 @@ const pubsOf = (db, cfg) => {
 const hKv = (db, cfg) => cfg.kv || (db.orderKv ||= db.kv || memoryKv());
 // the contact book (node/contacts.mjs, since 3.79): who reached the paywall, why the 402 stopped them, how far they came
 export const contactsNow = (db, cfg) => contactsOf(db, cfg);
+export const taktBookNow = (db, cfg) => taktBookOf(db, cfg);
 const contactsOf = (db, cfg) => (db.contacts ||= createContacts({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey() }));
 // (since 3.103) the shop's orders (node/shop.mjs), in the node's state like the credit
 const shopOf = (db, cfg) => (db.shop ||= createShop({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey() }));
@@ -3187,7 +3191,7 @@ const taskbookOf = (db, cfg) => (db.taskbook ||= createTaskbook({ kv: hKv(db, cf
 const onceIn = (req, db, cfg) => onceFront(req, (r) => handleMeant(r, db, cfg), { kv: hKv(db, cfg), who: taskCfg(db, cfg).who, writes: (n) => WRITING.has(n) });
 export const handle = (req, db, cfg = {}) => taskFront(req, (r) => handleAsked(r, db, cfg), taskCfg(db, cfg));
 async function handleAsked(req, db, cfg = {}) {
-  let g = null; try { const u = new URL(req.url); if (!gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), u.pathname)) g = await guessOf(req, u); } catch (e) { console.error('mare_guess', e?.message); }
+  let g = null; try { const u = new URL(req.url); if (!gatewayPathOf(req.headers.get('x-forwarded-host') || req.headers.get('host'), u.pathname)) g = await guessOf(req, u, { hold: holdBack }); } catch (e) { console.error('mare_guess', e?.message); }
   // (since 3.250) an MCP message of either era (node/mcpera.mjs): the stateless revision 2026-07-28 beside the ones with a handshake
   const run = (r) => (/^\/a2a\/?$/.test(new URL(r.url).pathname) ? a2aFront(r, (x) => onceIn(x, db, cfg)) : mcpFront(r, (x) => onceIn(x, db, cfg), { who: (x) => x.headers.get('mcp-session-id') || x.headers.get('authorization') || x.headers.get('x-sea-session') || `${x.headers.get('x-forwarded-for')}|${x.headers.get('user-agent')}`, also: (p) => MCP_ALIASES.has(p), task: (x, said, go) => taskFront(x, go, taskCfg(db, cfg), said) }));
   // (since 3.250) who wants every door to answer in one form says so (node/oneanswer.mjs)
@@ -3196,7 +3200,10 @@ async function handleAsked(req, db, cfg = {}) {
     // the brain has that form of its own (node/reuse.mjs): the book first, then the way, opened. Only what it holds nothing of is looked up as at every other entrance
     if (/^\/(?:brain|think)$/.test(u.pathname) && (u.searchParams.get('q') || u.searchParams.get('task'))) { const own = await run(r); if (own.status !== 200 || /^(?:0|false|no)$/i.test(u.searchParams.get('open') || '')) return own; const t = await own.clone().text(); let j = null; try { j = JSON.parse(t); } catch {} if (j?.reuse !== 'miss' || callerOf(r.headers).kind !== 'agent' && INDEXERS.has(callerOf(r.headers).kind)) return own; const q = u.searchParams.get('q') || u.searchParams.get('task'), base = String(cfg.base || u.origin).replace(/\/+$/, ''), got = await answerNow(db, cfg, base, q).catch(() => null); if (!got) return own; const h = new Headers(own.headers); h.delete('content-length'); return new Response(`${JSON.stringify(resultFrom({ task: q, ...got, at: got.read_at }))}\n`, { status: 200, headers: h }); }
     if (u.searchParams.get('fmt') === 'result') u.searchParams.set('fmt', 'beside'); const h = new Headers(r.headers); h.delete('content-length'); if (!/json|\*\/\*/.test(String(h.get('accept') || '').replace('application/vnd.mare.result+json', ''))) h.set('accept', 'application/json'); return asResult(await run(new Request(u, { method: r.method, headers: h, ...(r.method === 'GET' || r.method === 'HEAD' ? {} : { body: await r.text() }) })), m); };
-  if (!g) return formed(req); const k = callerOf(req.headers).kind; if (k !== 'self' && !INDEXERS.has(k)) behind(cfg, guessesOf(db, cfg).note(g.as));
+  if (!g) return formed(req);
+  // (since 3.256) words that look like somebody's own message are not looked up on a guess: nothing of them is counted, kept or passed on (node/holdback.mjs)
+  if (g.held) return new Response(`${JSON.stringify(heldDoc(String(cfg.base || new URL(req.url).origin).replace(/\/+$/, ''), g), null, 1)}\n`, { status: 422, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
+  const k = callerOf(req.headers).kind; if (k !== 'self' && !INDEXERS.has(k)) behind(cfg, guessesOf(db, cfg).note(g.as));
   return readAs(await formed(g.req), g.as);
 }
 async function handleMeant(req, db, cfg) {
@@ -3264,7 +3271,7 @@ async function handleMeant(req, db, cfg) {
   if (short) out = short; else { try { out = await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); } }
   if (String(out.headers.get('content-type') || '').startsWith(PLEDGE.type)) { try { out = await pledged(out, pledgeOf(db, cfg, String(cfg.base || url.origin).replace(/\/+$/, ''))); } catch (e) { console.error('mare_pledge', e?.message); } }   // (since 3.250) node/pledge.mjs
   if (inner) return out;
-  try { const t = await withTakt(out, req, url, db, cfg, tk.ok); return short ? asLean(t) : t; } catch (e) { console.error('mare_takt', e?.message); return out; }
+  try { const t = await withTakt(out, req, url, db, cfg, tk.ok, tk.named); return short ? asLean(t) : t; } catch (e) { console.error('mare_takt', e?.message); return out; }
 }
 // (since 3.248) the Takte of the day (node/takt.mjs): the active minutes of a key or of an MCP session, counted and shown, never charged here.
 // An answer to a key the sea knows says where its day stands (x-mare-takt: 12/50); an answer without a key says nothing, and the app door
@@ -3297,14 +3304,17 @@ const inTime = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), ne
 const taktOf = (db, cfg) => (db.takt ||= createTakt({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.takt ? { mode: cfg.takt } : {}) }));
 // (since 3.250) the lasting account of the minutes, on whoever pays (node/taktbook.mjs): the month, the three states, and who said yes
 const taktBookOf = (db, cfg) => (db.taktBook ||= (() => { const store = sessionsOf(db, cfg); return createTaktBook({ kv: cfg.kv || db.kv || memoryKv(), mode: cfg.taktState || String(process.env.MARE_TAKT || 'canary').trim().toLowerCase(), ...(cfg.taktFrom ? { from: cfg.taktFrom } : {}), ...(cfg.taktNow ? { now: cfg.taktNow } : {}), credit: async (h) => { const d = await store.peek(h).catch(() => null); return !d?.seat || d.mandate || !(d.seat.left > 0) ? false : d.seat.paths >= SESSION.fleetPaths ? 'covered' : true; }, minute: (h, mark) => store.minute(h, mark), marked: (h) => store.marked(h), log: (tag, w) => console.error(tag, w) }); })());
-async function withTakt(res, req, url, db, cfg, ok) {
+// named (since 3.256): the call calls itself the sea's own, a crawler or a checker, and does not come from this machine. In the public count it is left out as ever;
+// in the account of a payer who said yes it counts, or a name in a header would be a way not to pay
+async function withTakt(res, req, url, db, cfg, ok0, named = false) {
   const book = taktOf(db, cfg), path = url.pathname; if (book.mode === 'off' || path.startsWith('/mcp/app')) return res;
   const sv = sessionOf(req.headers), keyed = !!sv && !sv.bad, sid = keyed ? null : path.startsWith('/mcp') ? sidOf(req.headers) : null; if (!keyed && !sid) return res;
   const payer = keyed ? await sessionsOf(db, cfg).payer(sv.h).catch(() => ({ id: sv.id, h: sv.h })) : null, who = keyed ? `key|${payer.id}` : `sid|${sid}`;
   if (keyed && !book.has(who) && !(await sessionsOf(db, cfg).peek(sv.h).catch(() => null))) return res;
+  const billed = !ok0 && named && keyed && (await taktBookOf(db, cfg).said(payer.id).catch(() => false)), ok = ok0 || billed;
   let n = 0; if (ok && res.status === 200 && isLight(path) && !res.headers.has(LINE.header) && !(Number(res.headers.get('x-mare-cost-eur')) > 0) && !res.headers.has('x-mare-receipt')) { // (a call on an 0800 line costs the caller no Takt; since 3.256 neither does one that was paid by the piece)
     const big = Number(res.headers.get('content-length')) > 1_000_000; n = big ? 1 : usableIn({ path, method: req.method, status: 200, text: await res.clone().text() }); }
-  const state = n ? book.note(who, n, keyed ? 'key' : 'session') : book.look(who); if (keyed && n) behind(cfg, taktBookOf(db, cfg).note(payer.id, payer.h, n).catch((e) => console.error('mare_taktbook', e?.message))); if (!keyed || !state) return res;
+  const state = n && !billed ? book.note(who, n, keyed ? 'key' : 'session') : book.look(who); if (keyed && n) behind(cfg, taktBookOf(db, cfg).note(payer.id, payer.h, n).catch((e) => console.error('mare_taktbook', e?.message))); if (!keyed || !state) return res;
   const h = new Headers(res.headers), ex = h.get('access-control-expose-headers'); h.set(TAKT.header, taktHeader(state)); if (ex && !ex.includes(TAKT.header)) h.set('access-control-expose-headers', `${ex},${TAKT.header}`);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
@@ -3785,7 +3795,7 @@ async function handleOne(req, db, cfg = {}) {
     if ((why || (masked && !book.asked(k))) && /^\/(?:go|d|via)\//.test(path)) ctx.uncounted = true; if (why) working = false;
     book.arrive(sourceOf({ masked, path, from: channelOf(said) || (cardId(url.searchParams.get('card')) ? 'card' : null), ua: req.headers.get('user-agent') || '', referer: req.headers.get('referer') || '', mcp: MCP_DOOR(path), slot: WEB_PATH.test(path), came: book.cameBy(k), host: url.hostname }));
   }
-  { const tk = taktAsk.getStore(); if (tk) { tk.ok = working && !ctx.house; tk.unit = ctx.work || workKey(ip, req.headers); tk.trace = workRet(ip, req.headers); } }
+  { const tk = taktAsk.getStore(); if (tk) { tk.ok = working && !ctx.house; tk.named = !tk.ok && !atHome(ip); tk.unit = ctx.work || workKey(ip, req.headers); tk.trace = workRet(ip, req.headers); } }
   if (working && WORK_PATH.test(path)) {
     const sp = url.searchParams, gw = path.startsWith('/api/v1/'); let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || sp.get('goal') || (path.startsWith('/rate/') ? path : '');
     // (since 3.161) a call of the gateway's REST face with a task in its body counts too, under the door gateway
@@ -5213,7 +5223,7 @@ async function handleOne(req, db, cfg = {}) {
     // the paid doors; GET /session/<id> is its bookmark; GET /session says what it is (with the key: the key's own state)
     if (path === BETS.door || path === `${BETS.door}.json`) { if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: { code: 'METHOD', message: 'GET' } }, 405, CORS); const d = await betsOf(db, cfg, base).look(); return path === BETS.door && /text\/html/.test(req.headers.get('accept') || '') ? new Response(req.method === 'HEAD' ? null : betsPage(base, d), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600' } }) : json(d, 200, { ...CORS, 'cache-control': 'public, max-age=600' }); }
     if (isHalves(path)) { const r = await halvesAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), halves: halvesOf(db, cfg), html: /text\/html/.test(req.headers.get('accept') || '') }); if (r) return r; }
-    if (isKontor(path)) { const r = await kontorAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), key: sessionOf(req.headers), store: sessionsOf(db, cfg), version: VERSION, html: /text\/html/.test(req.headers.get('accept') || ''), skuOf: (id) => { const x = shopSku(id); return x && Number.isFinite(x.price_usdc) ? { id: x.id, micro: Math.round(x.price_usdc * 1e6), rails: ['x402', 'card', 'invoice'] } : null; } }); if (r) return r; }
+    if (isKontor(path)) { const r = await kontorAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), key: sessionOf(req.headers), store: sessionsOf(db, cfg), version: priceVersion(), html: /text\/html/.test(req.headers.get('accept') || ''), skuOf: (id) => { const x = shopSku(id); return x && Number.isFinite(x.price_usdc) ? { id: x.id, micro: Math.round(x.price_usdc * 1e6), rails: ['x402', 'card', 'invoice'] } : null; } }); if (r) return r; }
     if (path === '/session' || path.startsWith('/session/')) {
       const store = sessionsOf(db, cfg), sh = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS, ...SESSION_CORS };
       const limits = { probe_calls: SESSION.probe, probe_days: SESSION.probeDays, key_days: SESSION.days, calls_a_minute: SESSION.perMinute, sessions_a_network_a_day: SESSION.perNetDay, probe_calls_of_the_sea_a_day: SESSION.probeDay };
@@ -5260,7 +5270,7 @@ async function handleOne(req, db, cfg = {}) {
     // reader credit (node/credit.mjs, since 3.38): prepaid pages above the free limit, bought over x402 through the till's own
     // path (strict: nothing without a verified payment), exactly 0.05 USDC for 50 pages, 30 days; a sale of the till (/treasury)
     // ---------------------------------------------------------------- the shop (node/shop.mjs, since 3.103): /prices.json and /api/buy
-    if (path === SHOP.prices && (req.method === 'GET' || req.method === 'HEAD')) return json(pricesDoc(base, { routeUsd: Number(pricingOf(payCfg, base).amount_usd) }), 200, { 'cache-control': 'public, max-age=300', ...CORS });
+    if (path === SHOP.prices && (req.method === 'GET' || req.method === 'HEAD')) return json(pricesDoc(base, { routeUsd: Number(pricingOf(payCfg, base).amount_usd), version: priceVersion(), charging: chargingNow(await taktBookOf(db, cfg).law()) }), 200, { 'cache-control': 'public, max-age=300', ...CORS });
     if (path === SHOP.help && (req.method === 'GET' || req.method === 'HEAD')) return new Response(req.method === 'HEAD' ? null : shopHelp(base), { headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
     if (path === SHOP.door || path.startsWith(`${SHOP.door}/`)) {
       const res = await shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea, ask: { kind: ctx.whoKind } });
@@ -6163,7 +6173,7 @@ async function handleOne(req, db, cfg = {}) {
     if ((path === TAKT.path || path === TAKT.data) && (req.method === 'GET' || req.method === 'HEAD')) {
       const book = taktOf(db, cfg), routeUsd = Number(pricingOf(cfg.pay || payConfig(), base).amount_usd), offers = SHOP_CATALOG.map((s) => ({ id: s.id, name: s.name, price: s.price_eur != null ? `${s.price_eur.toLocaleString('en-US')} €` : `${s.id === 'route_call' ? routeUsd : s.price_usdc} USD`, takte: s.takte ?? null, benefit: s.benefit }));
       const tb = taktBookOf(db, cfg), tk = sessionOf(req.headers), mine = tk && !tk.bad && (await sessionsOf(db, cfg).peek(tk.h).catch(() => null)) ? await tb.mine((await sessionsOf(db, cfg).payer(tk.h)).id) : null;
-      const doc = taktDoc(base, { mode: book.mode, days: await book.read(), offers, law: await tb.open(), mine }); if (mine) return json(doc, 200, { 'cache-control': 'no-store', ...CORS });
+      const doc = taktDoc(base, { mode: book.mode, days: await book.read(), offers, law: await tb.open(), mine, version: priceVersion() }); if (mine) return json(doc, 200, { 'cache-control': 'no-store', ...CORS });
       return path === TAKT.path && wantsHtml() ? new Response(req.method === 'HEAD' ? null : taktPage(base, doc), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } }) : json(doc, 200, { 'cache-control': 'public, max-age=60', ...CORS });
     }
     // (since 3.231) the pull contract as a page for the person who decides and as data for an agent

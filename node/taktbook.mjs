@@ -104,6 +104,8 @@ export function createTaktBook({ kv, now = () => Date.now(), mode = 'count', fro
     // it waits for a minute that is being charged right now: when it answers, nothing is taken any more
     leave: (id) => serial(id, () => serial(Y, async () => { const y = { ...(await yes()) }; delete y[id]; await firm(Y, y, LONG); return { ok: true }; })),
     // for everybody, words apart: counted, would have cost, taken from credit that was paid before. Taken credit is no new money: it was booked when it was bought
+    // who said yes to the tariff of today
+    said: async (id) => !!(await agreed(id)),
     async open() { const law = await lawNow(), d = dayOf(now()), a = await sumOf(d), b = await sumOf(dayOf(now() - DAY)), v = (await kv.get(V)) || {}, one = (x) => ({ counted: x.counted, would_have_cost_usd: x.counted * TAKT_LAW.micro / 1e6, taken_from_credit_usd: x.taken * TAKT_LAW.micro / 1e6, said_yes_but_no_credit_left: x.unpaid }); return { ...law, first_day: /^\d{4}-\d\d-\d\d$/.test(String(from || '')) ? from : null, said_yes: Object.keys(await yes()).length, today: one(a), yesterday: one(b), days_closed: Object.entries(v).sort(([p], [q]) => (p < q ? 1 : -1)).slice(0, SHADOW.days).map(([day, x]) => ({ day, agree: x.ok, payers: x.payers, counted: x.counted })), note: 'taken from credit that was paid before: no new income, it stands in the books once, on the day it was bought' }; },
   };
 }

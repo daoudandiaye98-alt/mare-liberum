@@ -257,9 +257,9 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 
 | Anforderung | Stand | Beleg | Was fehlt | Gemessen |
 |---|---|---|---|---|
-| Konto der Lichtminuten je Zahler und Monat, erste 300 frei, Deckel am Tag | bewiesen | `node/taktbook.mjs`, `node/takt.mjs`, `proof:taktbook`, `proof:takt` |  |  |
+| Konto der Lichtminuten je Zahler und Monat, zehn am Tag frei (rund 300 im Monat), Deckel am Tag und im Monat | bewiesen | `node/taktbook.mjs`, `node/takt.mjs`, `proof:taktbook`, `proof:takt` |  |  |
 | Schattenbetrieb und Probelauf vor der ersten Abbuchung, Eintritt nur mit ausdrücklichem Ja | bewiesen | `node/taktbook.mjs`, `proof:taktbook` |  |  |
-| Echte Abbuchung ab dem 27.12.2026 | teilweise | `node/taktbook.mjs` | Schalter MARE_TAKT=live bleibt aus, bis der Probelauf bis zum 27.12. ohne Abweichung war |  |
+| Echte Abbuchung ab dem 27.12.2026 | teilweise | `node/taktbook.mjs`, `node/pricever.mjs`, `proof:taktbook`, `proof:prices` | frühestens nach sieben geschlossenen Tagen mit übereinstimmenden Büchern und einem veröffentlichten ersten Tag (MARE_TAKT_FROM); ohne ihn wird niemandem etwas berechnet |  |
 
 ## 23 · Fair Share
 
