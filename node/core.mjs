@@ -44,6 +44,7 @@ import { CAPS, hostDoc, ownCapabilities } from './capabilities.mjs';
 import { wordsForOpenApi, wordsForTools } from './firstwords.mjs';
 import { adapterDoc, rightCall } from './firsttry.mjs';
 import { WITHS, withAnswer } from './withs.mjs';
+import { UPTIME, uptimeOf, uptimePage } from './uptime.mjs';
 import { ELSEWHERE, elsewhereFor, elsewhereDoc, elsewherePage, isShell } from './elsewhere.mjs';
 import { RESEARCH, asText as researchText, researchHelp, researchPage } from './research.mjs';
 import { MODES as READ_MODES, readMode, modeText, cutTo } from './readmodes.mjs';
@@ -6402,6 +6403,8 @@ async function handleOne(req, db, cfg = {}) {
       let r; try { r = await sea.research(a, ctx, { self: base, search: async (q, lang) => { const s = await sn.web.search({ q, limit: 14, lang }, { own: true }); return s ? { rows: s.rows, answer: s.answer } : null; } }); } catch (e) { if (!(e instanceof SeaError) || !seen1) throw e; return html(researchPage(base, { error: e.message }, String(a.q || a.question).slice(0, RESEARCH.q)), 0); }
       return seen1 && r.answers ? html(researchPage(base, r, r.question), 0) : (wantsMarkdown(acc) || a.format === 'md') && r.answers ? new Response(researchText(r), { headers: { 'content-type': 'text/markdown; charset=utf-8', ...hdr, ...CORS } }) : json(r, r.error ? 400 : 200, { ...hdr, ...CORS });
     }
+    // (since 3.252) how often the gateway was there and answered (node/uptime.mjs)
+    if (path === UPTIME.path || path === `${UPTIME.path}.json`) { const r = cfg.uptime ? cfg.uptime.report() : uptimeOf(null, Date.now()); return path.endsWith('.json') || !/text\/html/.test(req.headers.get('accept') || '') ? json(r, 200, { 'cache-control': 'public, max-age=30', ...CORS }) : html(uptimePage(base, r), 60); }
     if (path === ELSEWHERE.path || path === `${ELSEWHERE.path}.json`) return path.endsWith('.json') || !/text\/html/.test(req.headers.get('accept') || '') ? json(elsewhereDoc(base), 200, { 'cache-control': 'public, max-age=300', ...CORS }) : html(elsewherePage(base), 300);
     if (path === '/lighthouse') return html(lighthousePage(base, await sea.lighthouse()), 60);
     if (path === '/poseidon') return html(poseidonPage(base, await watchOf(sea, cfg, base)), 60);
