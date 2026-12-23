@@ -21,25 +21,25 @@ export const remedies = (text) => REMEDY.test(fold(text)), laments = (text) => L
 
 // the words of the goal that must stand somewhere: beginnings of words, small and general ones left out, and its numbers
 const GENERAL = /^(?:error|errors|erro|err|fix|fixe|solv|code|how|help|issue|problem|fata|exceptio|fehle|behebe|when|mean|way|get)$/;
-// strict: a question that reports no trouble has to stand in the title almost whole: "sqlite maximum database size" is not "maximum number of rows in sqlite"
+// title: with the tags of the question. strict: a question that reports no trouble has to stand in the title almost whole: "sqlite maximum database size" is not "maximum number of rows in sqlite"
 function fits(title, all, { words, figures }, strict = false) { const w = words.filter((x) => !GENERAL.test(x)), t = fold(title), a = fold(all), n = w.length || 1; if (figures.some((f) => !new RegExp(`(?<![\\d.])${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(a))) return 0; const inT = w.filter((x) => t.includes(x)).length / n, inA = w.filter((x) => a.includes(x)).length / n; return inT >= (strict ? 0.75 : 0.5) && inA >= 0.75 ? inT + inA / 2 : 0; }
-// the sentence that says what to do: from the first one that holds a remedy, code included
-function lineOf(text, max = 300) { const flat = text.replace(/```\n?/g, ' ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(), cuts = flat.split(/(?<=[.!?:])\s+(?=[\p{Lu}`$-])/u); let i = cuts.findIndex((s) => remedies(s) && !laments(s)); if (i < 0) i = 0; const s = cuts.slice(i).join(' '); return s.length > max ? `${s.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : s; }
+// the beginning of the answer, without a greeting or the name of a source before it: whoever answers says the main thing first, and a sentence out of the middle turned some answers round
+function lineOf(text, max = 300) { const flat = text.replace(/```\n?/g, ' ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(), cuts = flat.split(/(?<=[.!?:])\s+(?=[\p{Lu}`$#-])/u); let i = 0; while (i < cuts.length - 1 && i < 3 && (/^(?:hi|hello|hey|source|update\w*|edit\w*|note|disclaimer|tl;?dr|ps|thanks?|well|ok|yes|no|i (?:had|faced|ran into|got|was facing|also|was having|experienced))\b/i.test(cuts[i]) && !/`/.test(cuts[i]))) i++; const s = cuts.slice(i).join(' ').replace(/^(?:source|update\w*|edit\w*): ?\S+ /i, ''); return s.length > max ? `${s.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : s; }
 // the best answer of one question: { id, score, accepted, text, line }, or null where none was voted for or accepted
 export function answerOf(q) { const a = (q?.answers || []).filter((x) => x?.body && (x.is_accepted || x.score > 0)).sort((x, y) => (y.score + (y.is_accepted ? 3 : 0)) - (x.score + (x.is_accepted ? 3 : 0)))[0]; if (!a) return null; const text = plainOf(a.body); return text.length < 20 ? null : { id: a.answer_id, score: a.score, accepted: !!a.is_accepted, text, line: lineOf(text) }; }
 // what a forum is asked: the words of the trouble. "fix" in the question led past the answer 439 people had voted for, to one about a fix that did not work
 export const askForum = (words) => { const l = String(words || '').split(/\s+/).filter((w) => !/^(?:fix|fixe[sd]?|fixing|solve[ds]?|solution|issue|problem|help|how|to|fehler|beheben|lösen|lösung|please)$/i.test(w)); return l.length > 1 ? l.join(' ') : String(words || ''); };
-// rows of the search that carry such an answer ("Answer (439 votes, accepted): …"): the one that fits the goal best, or null. rows: [{ title, url, body }]
-const VOTED = /^Answer \((\d+) votes(, accepted)?\): /;
+// rows of the search that carry such an answer ("Answer (439 votes, accepted; nginx, php): …", with the tags of its question): the one that fits the goal best, or null. rows: [{ title, url, body }]
+const VOTED = /^Answer \((\d+) votes(, accepted)?(?:; ([^)]{0,120}))?\): /;
 export function votedOf(rows, marks, strict = false) {
-  let best = null; for (const r of rows || []) { const m = VOTED.exec(r.body || ''); if (!m) continue; const fit = fits(r.title, `${r.title} ${r.body}`, marks, strict); if (!fit) continue; const rank = fit * 4 + Math.log10(1 + Number(m[1])) + (/`/.test(r.body) ? 0.4 : 0) + (m[2] ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, row: r, votes: Number(m[1]), accepted: !!m[2], line: r.body.slice(m[0].length) }; }
+  let best = null; for (const r of rows || []) { const m = VOTED.exec(r.body || ''); if (!m) continue; const t = `${r.title} ${m[3] || ''}`, fit = fits(t, `${t} ${r.body}`, marks, strict); if (!fit) continue; const rank = fit * 4 + Math.log10(1 + Number(m[1])) + (/`/.test(r.body) ? 0.4 : 0) + (m[2] ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, row: r, votes: Number(m[1]), accepted: !!m[2], line: r.body.slice(m[0].length) }; }
   return best;
 }
 // marks: { words, figures } of the goal, as marksOf of node/sonarjudge.mjs reads them
 export function remedyOf(items, marks) {
   let best = null;
   for (const q of Array.isArray(items) ? items : []) {
-    const a = answerOf(q); if (!a) continue; const title = decode(String(q.title || '')).trim(), { text } = a, fit = fits(title, `${title} ${(q.tags || []).join(' ')} ${text}`, marks); if (!fit) continue;
+    const a = answerOf(q); if (!a) continue; const title = decode(String(q.title || '')).trim(), { text } = a, fit = fits(`${title} ${(q.tags || []).join(' ')}`, `${title} ${(q.tags || []).join(' ')} ${text}`, marks); if (!fit) continue;
     const rank = fit * 4 + Math.log10(1 + Math.max(0, a.score)) + (/`/.test(text) ? 0.4 : 0) + (a.accepted ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, title, link: `${String(q.link || '').split('?')[0]}#${a.id}`, accepted: a.accepted, score: a.score, line: a.line, text: `# ${title}\n\n${text}\n\nSource: ${String(q.link || '').split('?')[0]} (answer ${a.id}, ${a.score} votes${a.accepted ? ', accepted by the asker' : ''}; CC BY-SA 4.0)` };
   }
   if (!best) return null; const { rank, ...out } = best; return out;
