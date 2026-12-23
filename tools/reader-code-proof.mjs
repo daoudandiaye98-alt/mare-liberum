@@ -34,6 +34,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { Buffer } from 'node:buffer';
+import { twinHere } from './appbefore.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONTROLS = !process.argv.includes('--no-controls');
@@ -352,7 +353,8 @@ await proof('every page of the sea (as this node serves it) through toMarkdown, 
       ['toMarkdown', node.reader.toMarkdown(html, url), ref.reader.toMarkdown(html, url)],
       ['toMarkdown menus=false', node.reader.toMarkdown(html, url, { menus: false }), ref.reader.toMarkdown(html, url, { menus: false })],
       ['leanMarkdown', node.lean.leanMarkdown(html, url).md, ref.lean.leanMarkdown(html, url).md],
-      ['the twin', node.agentmd.pageMarkdown(html, url, BASE).md, ref.agentmd.pageMarkdown(html, url, BASE).md],
+      // (since 3.256) a link inside a page stays on the page in its Markdown, and the last line says "Ask the brain": both sides are read through twinHere (tools/appbefore.mjs)
+      ['the twin', twinHere(node.agentmd.pageMarkdown(html, url, BASE).md, BASE, p), twinHere(ref.agentmd.pageMarkdown(html, url, BASE).md, BASE, p)],
     ];
     const holdsCode = /<pre\b/i.test(html);
     for (const [what, now, before] of outs) { if (!holdsCode || what === 'leanMarkdown') { assert.equal(now, before, `${p} ${what}`); same++; } else { onlyCodeDiffers(now, before, `${p} ${what}`); code++; } }
