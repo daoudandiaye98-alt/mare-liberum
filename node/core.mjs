@@ -242,7 +242,9 @@ import { earnLine } from './forperson.mjs';
 import { entryLineFields } from './forperson.mjs';
 import { jobsLineFields } from './forperson.mjs';
 import { notFoundOf } from './notfound.mjs';
-import { askedDomain, wordsFor, searchDomain, domainLine } from './finddomain.mjs';
+import { askedDomain, wordsFor, searchDomain, domainLine, OWN } from './finddomain.mjs';
+import { MAKER, makerHost, hostOfEntry } from './maker.mjs';
+import { createMaker, makerAnswer } from './makerdoor.mjs';
 import { NUMBERS, NUMBERS_FROM, numberPage, dayNumbers, dayHtml, daysSitemap, daysFrom, stuckWeek, stuckHtml, worstJson, worstHtml, registryHtml, beaconHtml, wantsHtml as numHtml } from './numbers.mjs';
 import { READING, readingPage, readingMd, readingJson, readingsHub, readingsHubMd, shardSitemap, readingFields, readingPaths, seekable } from './readings.mjs';
 import { BFCM, bfcmJson, bfcmHtml, bfcmIndexedPaths } from './bfcm.mjs';
@@ -423,7 +425,7 @@ export function normMcpCard(c, host, cardUrl) {
 export function normPaid(ch, resUrl, host, doc, method) {
   const a = Array.isArray(ch?.accepts) ? ch.accepts[0] : null; if (!a || typeof a !== 'object') return null;
   let u; try { u = new URL(resUrl); } catch { return null; }
-  const amount = String(a.amount ?? a.maxAmountRequired ?? ''), usdc = /usd/i.test(a?.extra?.name || '') && /^\d+$/.test(amount);
+  const amount = String(a.amount ?? a.maxAmountRequired ?? ''), usdc = (/usd/i.test(a?.extra?.name || '') || String(a.asset || '').toLowerCase() === USDC_BASE.toLowerCase()) && /^\d+$/.test(amount); // (since 3.257) the USDC of Base is known by its address, also without its name beside it
   const path = u.pathname.replace(/^\/+|\/+$/g, ''), card = typeof ch.pay_by_card === 'string' && ch.pay_by_card.startsWith(`https://${host}/`) ? ch.pay_by_card.slice(0, 300) : undefined;
   const about = clean((typeof doc?.description === 'string' && doc.description) || ch.resource?.description || a.description, 600);
   // a resource without a name of its own is called by the opening words of its own description
@@ -612,15 +614,15 @@ export async function safeUrl(input) {
   if (dns) { try { for (const ip of await dns(h, 'A')) if (PRIVATE.some((r) => r.test(ip))) throw new Error('host_resolves_private'); } catch (e) { if (e.message === 'host_resolves_private') throw e; } }
   return u;
 }
-export async function fetchJson(url, max = 600000, ms = 8000, hops = 3) {
+export async function fetchJson(url, max = 600000, ms = 8000, hops = 3, got = () => {}) {
   let u = await safeUrl(url);
   for (let i = 0; i <= hops; i++) {
     const r = await fetch(u, { redirect: 'manual', headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(ms) });
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { u = await safeUrl(new URL(r.headers.get('location'), u).toString()); await r.body?.cancel(); continue; }
-    if (!r.ok) { await r.body?.cancel(); return null; }
+    got(r.status); if (!r.ok) { await r.body?.cancel(); return null; }
     const buf = new Uint8Array(await r.arrayBuffer());
     if (buf.length > max) return null;
-    try { return JSON.parse(new TextDecoder().decode(buf)); } catch { return null; }
+    try { const j = JSON.parse(new TextDecoder().decode(buf)); got('json'); return j; } catch { return null; }
   }
   return null;
 }
@@ -841,6 +843,23 @@ function certsOf(db, cfg, base) {
   c.cfg = cfg; CERTS.set(kv, c); if (process.env.MARE_STATE && process.env.MARE_ZEUGNIS !== 'off') c.start(); return c;
 }
 export const linesNow = linesOf, certsNow = certsOf;
+// (since 3.257) the mirror of a maker (node/makerdoor.mjs), once per store. A look is the same reading as POST /join; a domain that keeps its files at www. is read there
+export function mirrorsOf(db, cfg, base) {
+  const kv = kvIn(db, cfg); if (db.maker && db.makerKv === kv) return db.maker; db.base = base; db.makerKv = kv;
+  const one = async (h) => { const x = await readDomain(h); if (x.rows.length) { await upsert(db, x.rows); await db.flow?.noteJoin(x.host, x.rows).catch(() => {}); } return { looked: x.looked, rows: x.rows.length }; };
+  const mine = (h) => (e) => hostOfEntry(e) === h || [h, `www.${h}`].includes(String(e?.identifier || '').toLowerCase().split(':')[2]);
+  return (db.maker = createMaker({ kv, base, shown: (h) => db.flow?.shownOf?.(h), log: (t, m) => console.log(t, m),
+    joinNow: async (h) => { immune.door('join'); const a = await one(h); if (a.rows || a.looked.every((x) => typeof x.got === 'string' && x.got !== 'json')) return a; const b = await one(`www.${h}`).catch(() => null); return b?.rows ? b : a; },
+    entriesOf: async (h) => ((await search(db, { query: { text: h }, pageSize: 25, federation: 'none' }, base, { byDomain: true })).results || []).filter(mine(h)),
+    placeOf: async (words, kind, id) => { const l = (await search(db, { query: { text: words, filter: { kind } }, pageSize: MAKER.first, federation: 'none' }, base)).results || [], i = l.findIndex((e) => e.identifier === id); return i < 0 ? null : i + 1; } }));
+}
+// a question that is a domain without an entry: the sea reads what the domain itself publishes, now and not tomorrow morning, and answers with that
+async function searchAsked(db, maker, body, base) {
+  const r = await search(db, body, base, { byDomain: true }); if (!r.domain) return r; const h = makerHost(r.domain.asked); if (!h) return r; const mirror = { mirror: `${base}${MAKER.path}/${h}.json` };
+  if (r.domain.entries || r.domain.other_kinds) return { ...r, domain: { ...r.domain, ...mirror } };
+  const l = await maker?.look(h).catch(() => null); if (l?.rows) { const again = await search(db, body, base, { byDomain: true }); return { ...again, domain: { ...again.domain, read_now: true, ...mirror } }; }
+  return { ...r, domain: { ...r.domain, ...mirror } };
+}
 // one request and what others paid in it: node/lens.mjs asks for a line where a caller would use up a free limit; the answer then says who paid
 // (x-mare-0800, in handle). Not for the sea itself, a crawler, or what a payment or a limit of its own already covers
 const paidNow = (l) => { const tk = taktAsk.getStore(); if (l && tk) (tk.lines ||= []).push(l); return l; };
@@ -944,7 +963,9 @@ export async function search(db, body, base, { byDomain = false } = {}) {
     ...(fed ? REFERRALS.map((reg) => askRegistry(reg, text, types, Math.min(pageSize, 10))) : []),
   ]);
   let results = (out?.results || []).map((r) => ({ ...r, source: base }));
-  const res = domain && offset === 0 ? { domain: domainLine(domain, out.front.length, base) } : {}, more = domain ? out.next != null : results.length >= pageSize;
+  // (since 3.257) a maker who asked for paid services only heard that his domain has no entry, although six servers of his stood there
+  const others0 = domain && offset === 0 && !out.front.length && (wanted.size || paid != null) ? await searchDomain({ domain, pageSize: OWN, offset: 0, words: async (limit, offset) => (await db('mare_search', { tsq: toTsq(wordsFor(text)), limit, offset, types: [], kinds: [], lift, paid: null }))?.results || [], list: async (after, limit) => (await db('mare_list', { after, limit }))?.entries || [] }) : null, kindsThere = {}; if (others0) { const f0 = new Set(others0.front); for (const e of others0.results) if (f0.has(e.identifier)) kindsThere[e.metadata?.kind || 'other'] = (kindsThere[e.metadata?.kind || 'other'] || 0) + 1; }
+  const res = domain && offset === 0 ? { domain: domainLine(domain, out.front.length, base, kindsThere) } : {}, more = domain ? out.next != null : results.length >= pageSize;
   if (db.flow && results.length) {
     // every result carries the traces of the agents that came before
     const st = await db.flow.standings(results.map((r) => r.identifier)).catch(() => ({}));
@@ -989,7 +1010,7 @@ export async function readDomain(input, opt = {}) {
   const u = await safeUrl(/^https?:\/\//i.test(raw) ? raw.replace(/^http:/i, 'https:') : `https://${raw}`);
   const host = u.hostname.toLowerCase(), root = `https://${host}`, rows = [], found = [];
   const paths = ['/.well-known/ard.json', '/.well-known/ai-catalog.json', '/.well-known/agent-card.json', '/.well-known/agent.json', '/.well-known/mcp/server-card.json', '/.well-known/x402'];
-  const docs = await Promise.all(paths.map((p) => fetchJson(root + p).then(quietDoc).catch(() => null)));
+  const looked = paths.map((file) => ({ file, got: 'no answer' })), docs = await Promise.all(paths.map((p, i) => fetchJson(root + p, undefined, undefined, undefined, (g) => { looked[i].got = g; }).then(quietDoc).catch((e) => { if (looked[i].got === 'no answer') looked[i].got = String(e?.cause?.code || e?.message || e).slice(0, 80); return null; })));
   let paid = [], listed = 0;
   paths.forEach((p, i) => {
     const j = docs[i];
@@ -1003,18 +1024,19 @@ export async function readDomain(input, opt = {}) {
   let priced = 0;
   for (let i = 0; i < paid.length; i += 9) for (const r of await Promise.all(paid.slice(i, i + 9).map((res) => readPaid(res, host).catch(() => null)))) if (r) { rows.push(r); priced++; }
   if (priced) found.push('/.well-known/x402');
-  return { host, found, rows: dedupe(rows), paid: priced ? paid : [], listed };
+  return { host, found, rows: dedupe(rows), paid: priced ? paid : [], listed, looked };
 }
 export async function join(db, input) {
   immune.door('join');
-  const { host, found, rows: good } = await readDomain(input);
+  const { host, found, rows: good, looked } = await readDomain(input), away = looked.every((x) => typeof x.got === 'string' && x.got !== 'json');
   if (good.length) await upsert(db, good);
   const durable = (await db('mare_state_get', { key: 'durable' })) !== false;
   console.log('mare_join', JSON.stringify({ domain: host, entries: good.length, found }));
   if (good.length && db.flow) await db.flow.noteJoin(host, good).catch(() => {});
-  return { domain: host, found, joined: good.map((r) => r.id), durable,
-    next: !good.length ? 'Publish /.well-known/ard.json, /.well-known/agent-card.json, /.well-known/mcp/server-card.json or /.well-known/x402 (paid resources) on this domain, then call join again.'
-      : durable ? 'Your entries are searchable now.' : 'Your entries are searchable now and stay through a restart of this node. The index reads your domain again once a day.' };
+  const mirror = db.base && makerHost(host) ? `${db.base}${MAKER.path}/${makerHost(host)}.json` : undefined; (db.maker || null)?.joined(makerHost(host), { looked, rows: good.length });
+  return { domain: host, found, joined: good.map((r) => r.id), durable, ...(good.length ? {} : { looked }), ...(mirror ? { mirror } : {}),
+    next: !good.length && away ? `This domain gave no answer from here (${looked[0]?.got}). When it answers again, call join again.` : !good.length ? 'Publish /.well-known/ard.json, /.well-known/agent-card.json, /.well-known/mcp/server-card.json or /.well-known/x402 (paid resources) on this domain, then call join again.'
+      : durable ? 'Your entries are searchable now.' : 'Your entries are searchable now and stay through a restart of this node. The index reads your domain again once a day. Whether others find you stands at the address in mirror.' };
 }
 
 export async function ingestMcp(db, pages) {
@@ -1421,7 +1443,7 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
   if (name === 'arena_start') return await sea.arenaStart(a, ctx);
   if (name === 'arena_answer') return await sea.arenaAnswer(a, ctx);
   if (name === 'city') return await sea.city();
-  if (name === 'search') { immune.searching(); const r = await search(db, { query: { text: a?.query, filter: { kind: a?.kind, paid: a?.paid } }, pageSize: Math.min(Number(a?.limit) || 8, 25), federation: a?.federated === false ? 'none' : 'auto' }, base, { byDomain: !app }); if (!own && !uncounted && !app) { try { sea.noteSearch?.(a?.query, a?.kind, r?.results, ip); } catch {} } return { ...r, notice: NOTICE }; }
+  if (name === 'search') { immune.searching(); const b0 = { query: { text: a?.query, filter: { kind: a?.kind, paid: a?.paid } }, pageSize: Math.min(Number(a?.limit) || 8, 25), federation: a?.federated === false ? 'none' : 'auto' }, r = app ? await search(db, b0, base) : await searchAsked(db, uncounted ? null : db.maker, b0, base); if (!own && !uncounted && !app) { try { sea.noteSearch?.(a?.query, a?.kind, r?.results, ip); sea.noteShown?.(a?.query, r?.results, ip); } catch {} } return { ...r, notice: NOTICE }; }
 
   // the app door declares get as closed world (openWorldHint false): there it carries the kept verdict, never a new call to a server
   if (name === 'get') { const e = await entryWithTraces(db, a?.identifier); return { entry: own || uncounted ? e : app ? e && withKept(e) : await entryChecked(e), notice: NOTICE }; }
@@ -2298,6 +2320,7 @@ function openApi(base) {
       [LINE.path]: { get: { operationId: 'lines', summary: 'The 0800 lines: the provider of a service pays, so an agent reaches it through the sea for free; what a line is and every line that runs now', responses: { 200: { description: 'line/1: price, rules, active lines with host, until and calls carried' } } },
         post: { operationId: 'lineTrial', summary: `A free trial of a line for a host: ${LINE.trialDays} days, up to ${LINE.trialCalls} calls, once a year for a domain, no account`, requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['host'], properties: { host: { type: 'string', description: 'the public name of the service, e.g. example.com' } } } } } }, responses: { 201: { description: 'the line, and its page' } } } },
       '/zeugnis/{host}.json': { get: { operationId: 'zeugnis', summary: 'What the sea has measured about a host, with the number of tries: the odds of the sonar, the last opening, and the hourly openings a provider ordered', parameters: [{ name: 'host', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'zeugnis/1' } } } },
+      [`${MAKER.path}/{host}.json`]: { get: { operationId: 'maker', summary: 'The mirror of a maker: what the index holds of a domain, whether the sea reaches it now, at which place its own words find it, in how many searches of others it was among the first ten, and what is missing. Free, no account', parameters: [{ name: 'host', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: MAKER.format } } } },
       '/done': { post: { operationId: 'done', summary: 'At the end of a session: which of the tickets it was given helped, all in one call', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { worked: { type: 'array', items: { type: 'string' } }, failed: { type: 'array', items: { type: 'string' } } } } } } }, responses: { 200: { description: 'what was counted' } } } },
       '/pull': { get: { operationId: 'pull', summary: 'Everything new in a feed (ways, versions, prices, sea) since your last pull; NO_REPLY when nothing is', parameters: [{ name: 'feed', in: 'query', schema: { type: 'string', enum: ['ways', 'versions', 'prices', 'sea'] } }, { name: 'q', in: 'query', description: 'words of your task, or for versions the packages: npm:zod,pypi:requests', schema: { type: 'string' } }, { name: 'as', in: 'query', schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{16,80}$' } }, { name: 'since', in: 'query', schema: { type: 'string', format: 'date-time' } }, { name: 'fmt', in: 'query', schema: { type: 'string', enum: ['json', 'line'] } }, { name: 'again', in: 'query', description: '1: the last answer once more, when it was lost on the way', schema: { type: 'string', enum: ['1'] } }, { name: 'lane', in: 'query', description: 'a name, so that several agents under one id each keep their own mark', schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,40}$' } }, { name: 'plan', in: 'query', description: `trial: ${PULL_PLAN.trialDays} days on your own id; free: leave the plan of this id aside`, schema: { type: 'string', enum: ['trial', 'free'] } }, { name: 'role', in: 'query', description: 'said once, when a trial begins', schema: { type: 'string', enum: ['customer', 'provider'] } }], responses: ok('pull/1') } },
       '/pull/plan': { get: { operationId: 'pullPlan', summary: 'What is left of the trial or the pull contract of an id, and until when', parameters: [{ name: 'as', in: 'query', schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{16,80}$' } }], responses: ok('the plan') } },
@@ -3796,6 +3819,7 @@ async function handleOne(req, db, cfg = {}) {
     return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
   }
   // a working session of the day (node/open.mjs): a caller from outside with a task for the brain, the doors or the stores
+  mirrorsOf(db, cfg, base); // (since 3.257) there for the tool search of the open doors, which does not know the settings
   let working = !ctx.own && !ctx.readOnly && !NOT_WORK.has(who.kind) && !(who.kind !== 'assistant' && checkerName(who.name));
   // (since 3.243) where a first call comes from (node/echo.mjs): said by the request itself, or by the public signpost of the sea the same
   // caller opened before it today; held in memory with the session, only counts are kept
@@ -3889,6 +3913,7 @@ async function handleOne(req, db, cfg = {}) {
     if (/^\/(?:de\/)?(?:0800|zeugnis)(?:[/.]|$)/.test(path)) {
       const o = { base, method: req.method, accept: req.headers.get('accept') || '', params: url.searchParams, readOnly: !!ctx.readOnly }, r = (await lineAnswer(path, { ...o, lines, req, net: callerHash(ip, ''), gate: () => immune.door('0800') })) || (await certAnswer(path, { ...o, certs, badge: badgeSvg })); if (r) return r;
     }
+    if (path === MAKER.path || path.startsWith(`${MAKER.path}/`)) { const r = await makerAnswer(path, { base, maker: mirrorsOf(db, cfg, base), params: url.searchParams, method: req.method, accept: req.headers.get('accept') || '', readOnly: !!ctx.readOnly, json: (b, st, h) => json(b, st, { ...CORS, ...h }), html: (x, h) => new Response(x, { headers: { 'content-type': 'text/html; charset=utf-8', ...h } }) }); if (r) return r; }
     if (path === `${SONAR.door}/server-card.json`) return json(sonarServerCard(base), 200, { ...cached, ...CORS });
     // (since 3.243) one page for one need (node/ways.mjs), and where the sea can be found, looked at by itself (node/echo.mjs)
     if (isReef(path)) { if (!['GET', 'HEAD', 'POST'].includes(req.method)) return json({ error: { code: 'METHOD', message: 'GET or POST' } }, 405, CORS); return reefAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), reef: reefBook(), count: reefCount(db, cfg), html: /text\/html/.test(req.headers.get('accept') || ''), own: ctx.own || ctx.house || ctx.uncounted }); }
@@ -6537,7 +6562,7 @@ async function handleOne(req, db, cfg = {}) {
         // (a browser a program drives, HeadlessChrome and the like, is no person: it gets the carried page as before)
         person: req.method === 'GET' && isPerson(req.headers, who.kind) && !DRIVEN.test(req.headers.get('user-agent') || ''), commission: commissionOn() ? viaCommissionFor : null,
         onHit: (h) => { if (!ctx.own) ledger.hit(h); },
-        onWalk: (to, q) => { if (ctx.own) return; try { const p = sea.walkTo(to, { q }, ctx).catch(() => {}); cfg.waitUntil?.(p); } catch {} } });
+        onWalk: (to, q) => { if (ctx.own) return; try { if (working) sea.noteVisit?.(to); const p = sea.walkTo(to, { q }, ctx).catch(() => {}); cfg.waitUntil?.(p); } catch {} } });
       const res = res0 && kept ? (() => { const h = new Headers(res0.headers); h.set('x-sea-toll-payment', kept); return new Response(res0.body, { status: res0.status, statusText: res0.statusText, headers: h }); })() : res0;
       if (res) return res;
     }
@@ -6596,9 +6621,9 @@ async function handleOne(req, db, cfg = {}) {
       const b = req.method === 'POST' ? await body() : { query: { text: url.searchParams.get('q') || '', filter: { kind: url.searchParams.get('kind') || undefined, paid: url.searchParams.get('paid') || undefined } }, pageSize: url.searchParams.get('pageSize'), pageToken: url.searchParams.get('pageToken'), federation: url.searchParams.get('federation') || undefined };
       if (!clean(b?.query?.text ?? b?.q)) return json({ error: { code: 'INVALID_ARGUMENT', message: 'query.text is required' } }, 400);
       immune.searching();
-      const sr = await search(db, b, base, { byDomain: true });
+      const sr = ctx.readOnly ? await search(db, b, base, { byDomain: true }) : await searchAsked(db, mirrorsOf(db, cfg, base), b, base);
       // (since 3.138, the council's order B2) a weak answer to an agent's search goes to the pool of opportunities
-      if (!ctx.own && !ctx.readOnly) { try { sea.noteSearch?.(b?.query?.text ?? b?.q, b?.query?.filter?.kind, sr?.results, ip); } catch {} }
+      if (!ctx.own && !ctx.readOnly) { try { const q0 = b?.query?.text ?? b?.q; sea.noteSearch?.(q0, b?.query?.filter?.kind, sr?.results, ip); if (working) sea.noteShown?.(q0, sr?.results, ip); } catch {} }
       return json(sr);
     }
     if (path === '/agents' || path === '/dump') {
@@ -6608,7 +6633,7 @@ async function handleOne(req, db, cfg = {}) {
       if (dump) return new Response((out.entries || []).map((e) => JSON.stringify(e)).join('\n') + '\n', { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'x-next-after': encodeURIComponent(out.last || ''), ...CORS } });
       return json({ agents: out.entries, nextPageToken: (out.entries || []).length ? out.last : undefined }, 200, cached);
     }
-    if (path === '/entry') { const e0 = await entryWithTraces(db, url.searchParams.get('id')), e = ctx.readOnly || ctx.own ? e0 : await entryChecked(e0), card = e ? await storeCardFor(sea, e, base) : null, dom = e ? providerHost(e) : null, last = dom ? await Promise.resolve(sea.lastCheck?.(dom)).catch(() => null) : null; return e ? json({ ...e, listing: entryListing(e, base), ...(card ? { store_card: card } : {}), ...entryLineFields(e, { domain: dom, last, day: new Date().toISOString().slice(0, 10) }) }, 200, { 'cache-control': 'public, max-age=20' }) : lost('/entry', url.searchParams.get('id')); }
+    if (path === '/entry') { const e0 = await entryWithTraces(db, url.searchParams.get('id')), e = ctx.readOnly || ctx.own ? e0 : await entryChecked(e0), card = e ? await storeCardFor(sea, e, base) : null, dom = e ? providerHost(e) : null, last = dom ? await Promise.resolve(sea.lastCheck?.(dom)).catch(() => null) : null; return e ? json({ ...e, listing: { ...entryListing(e, base), ...(hostOfEntry(e) ? { mirror: `${base}${MAKER.path}/${hostOfEntry(e)}.json` } : {}) }, ...(card ? { store_card: card } : {}), ...entryLineFields(e, { domain: dom, last, day: new Date().toISOString().slice(0, 10) }) }, 200, { 'cache-control': 'public, max-age=20' }) : lost('/entry', url.searchParams.get('id')); }
     if (path === '/join') {
       const target = req.method === 'POST' ? (await body())?.url : url.searchParams.get('url');
       if (!target) return json({ error: { code: 'INVALID_ARGUMENT', message: 'url is required' } }, 400);

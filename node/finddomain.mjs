@@ -51,4 +51,5 @@ export async function searchDomain({ domain, list, words, keep = () => true, pag
   return { results: page.filter((e) => !held.has(e.identifier)), front: ahead, next: page.length >= pageSize ? offset + pageSize : null };
 }
 // what the answer says about the domain
-export const domainLine = (domain, n, base) => ({ asked: domain, entries: n, ...(n ? {} : { say: `no entry of ${domain} among the agents, servers, paid services and stores of the index; the results below only share words with it`, site: `${base}/site/${domain}.json` }) });
+// kinds: what the domain has although the asked kind has nothing, { mcp: 6 } (since 3.257)
+export const domainLine = (domain, n, base, kinds = {}) => { const there = Object.entries(kinds), all = there.reduce((a, [, c]) => a + c, 0); return { asked: domain, entries: n, ...(n ? {} : all ? { other_kinds: kinds, say: `nothing of the asked kind from ${domain}, but ${all} ${all === 1 ? 'entry' : 'entries'} of another: ${there.map(([k, c]) => `${k} ${c}`).join(', ')}. Ask again without the kind to see them`, site: `${base}/site/${domain}.json` } : { say: `no entry of ${domain} among the agents, servers, paid services and stores of the index; the results below only share words with it`, site: `${base}/site/${domain}.json` }) }; };
