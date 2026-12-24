@@ -63,6 +63,7 @@ say('idle');
 await proof('a word that asks for nothing is left out once; one that asks for something else still spoils the question', () => {
   for (const [q, id] of [['population of Nigeria exact figure with source', 'wb:NG:SP.POP.TOTL'], ['official capital of Mali', 'wb:ML:capital'], ['minimum wage Germany 2027 official source', 'wage:DE:2027'], ['HTTP status code 429 details', 'http:429']]) assert.equal(known.find(q)?.id, id, q);
   for (const q of ['official language of Mali', 'exact source', 'facts', 'population of Nigeria by state', 'capital of Mali history']) assert.equal(known.find(q), null, q);
+  for (const [q, id] of [['Welcher Port wird für HTTPS verwendet', 'port:https'], ['https port', 'port:https'], ['default port of http', 'port:http'], ['which port does HTTPS use by default', 'port:https']]) assert.equal(known.find(q)?.id, id, q); assert.equal(known.find('http port redirect to https'), null);
   assert.equal(ask('PostgreSQL error code 57014 name reason')?.key, 'pg:57014'); assert.equal(ask('ECB reference rate EUR CHF latest')?.key, 'fx:EUR:CHF:1:latest'); const c = ask('population of Kigali last census'); assert.equal(c?.key, 'wd:place.population:en:kigali:census'); assert.equal(ask('population of Kigali')?.key, 'wd:place.population:en:kigali'); assert.equal(ask('who is the CEO of Siemens')?.id, 'org.ceo'); assert.equal(ask('who is the CEO of Siemens last census'), null);
 });
 await proof('through the doors: the day, the header and the hole are answers, not leads; two tables more to read', async () => {
@@ -80,6 +81,7 @@ await finish('moving-proof.mjs', [
   ['the last bad version is sold as the mended one', 'node/cve.mjs', 'if (upto && isV(upto) && !/\\*$/.test(upto)) { out.last.push(upto);', 'if (upto && isV(upto) && !/\\*$/.test(upto)) { out.fixed.push(upto);'],
   ['a way in is answered', 'node/exact.mjs', "exploit\\\\p{L}*|poc|", ''],
   ['OSV is asked every time', 'node/exact.mjs', "r?.state !== 'published' || r.products.some((p) => p.fixed.length) ? null", "r?.state !== 'published' ? null"],
+  ['443 and 80 are one', 'node/known.mjs', 'if (web) return book.row(`port:${web[1].toLowerCase()}`);', ''],
   ['every word is idle', 'node/known.mjs', 'w.filter((x) => !IDLE.has(x))', 'w.slice(0, -1)'],
   ['an estimate passes for a census', 'node/exact.mjs', "if (census && t?.id !== 'place.population') return null; ", ''],
 ]);

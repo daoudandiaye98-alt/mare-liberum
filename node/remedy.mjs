@@ -31,6 +31,11 @@ const DEEDS = [/^(?:find|search|locat|list|show|check|detect|identif|display|pri
 const deedsOf = (text) => { const s = new Set(); for (const w of fold(text).split(/[^\p{L}]+/u)) DEEDS.forEach((rx, i) => { if (rx.test(w)) s.add(i); }); return s; };
 export const otherDeed = (asked, title) => { const a = deedsOf(asked), t = deedsOf(title); return a.size > 0 && t.size > 0 && ![...a].some((x) => t.has(x)); };
 function fits(title, all, { words, figures }, strict = false) { const w = words.filter((x) => !GENERAL.test(x)), t = fold(title), a = fold(all), n = w.length || 1; if (figures.some((f) => !new RegExp(`(?<![\\d.])${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(a))) return 0; const inT = w.filter((x) => t.includes(x)).length / n, inA = w.filter((x) => a.includes(x)).length / n; return inT >= (strict ? 0.75 : 0.5) && inA >= 0.75 ? inT + inA / 2 : 0; }
+// (since 3.260) how much of the title was asked for: "Ignoring the restart policy for running on-off commands on the same docker image used for long-running services" holds every word of "docker
+// restart policy" and is a question of its own. Only for a question that reports no trouble; a report of trouble is longer or shorter than its title by nature
+const SMALL = /^(?:the|and|for|from|with|without|that|this|these|those|what|which|when|where|how|why|who|can|could|should|would|does|did|has|have|are|was|were|will|not|into|onto|over|using|use|used|via|any|all|some|same|one|its|our|your|way|ways|best|most|only|just|get|possible|properly|correctly|it|is|in|on|of|to|do|a|an|as|at|by|or|if|my|me|i)$/;
+export const askedShare = (title, goal) => { const g = fold(goal), w = fold(title).replace(/\[[^\]]{1,24}\]/g, ' ').split(/[^\p{L}\p{N}.+#-]+/u).filter((x) => x.length > 1 && !SMALL.test(x)); return w.length ? w.filter((x) => g.includes(x.length > 5 ? x.slice(0, -2) : x)).length / w.length : 0; };
+const otherQuestion = (goal, title) => otherDeed(goal, title) || askedShare(title, goal) < 0.4;
 // the beginning of the answer, without a greeting or the name of a source before it: whoever answers says the main thing first, and a sentence out of the middle turned some answers round
 function lineOf(text, max = 300) { const flat = text.replace(/```\n?/g, ' ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(), cuts = flat.split(/(?<=[.!?:])\s+(?=[\p{Lu}`$#-])/u); let i = 0; while (i < cuts.length - 1 && i < 3 && (/^(?:hi|hello|hey|source|update\w*|edit\w*|note|disclaimer|tl;?dr|ps|thanks?|well|ok|yes|no|i (?:had|faced|ran into|got|was facing|also|was having|experienced))\b/i.test(cuts[i]) && !/`/.test(cuts[i]))) i++; const s = cuts.slice(i).join(' ').replace(/^(?:source|update\w*|edit\w*): ?\S+ /i, ''); return s.length > max ? `${s.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : s; }
 // the best answer of one question: { id, score, accepted, text, line }, or null where none was voted for or accepted
@@ -41,14 +46,15 @@ export const askForum = (words) => { const l = String(words || '').split(/\s+/).
 const VOTED = /^Answer \((\d+) votes(, accepted)?(?:; ([^)]{0,120}))?\): /;
 // goal: the question itself, for its deed (marks leave "find" and "show" out)
 export function votedOf(rows, marks, strict = false, goal = '') {
-  let best = null; for (const r of rows || []) { const m = VOTED.exec(r.body || ''); if (!m) continue; if (strict && otherDeed(goal, r.title)) continue; const t = `${r.title} ${m[3] || ''}`, fit = fits(t, `${t} ${r.body}`, marks, strict); if (!fit) continue; const rank = fit * 4 + Math.log10(1 + Number(m[1])) + (/`/.test(r.body) ? 0.4 : 0) + (m[2] ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, row: r, votes: Number(m[1]), accepted: !!m[2], line: r.body.slice(m[0].length) }; }
+  let best = null; for (const r of rows || []) { const m = VOTED.exec(r.body || ''); if (!m) continue; if (strict && otherQuestion(goal, r.title)) continue; const t = `${r.title} ${m[3] || ''}`, fit = fits(t, `${t} ${r.body}`, marks, strict); if (!fit) continue; const rank = fit * 4 + Math.log10(1 + Number(m[1])) + (/`/.test(r.body) ? 0.4 : 0) + (m[2] ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, row: r, votes: Number(m[1]), accepted: !!m[2], line: r.body.slice(m[0].length) }; }
   return best;
 }
 // marks: { words, figures } of the goal, as marksOf of node/sonarjudge.mjs reads them
-export function remedyOf(items, marks) {
+// strict and goal: as above. Until 3.259 this way knew neither, and "how to find large files in linux" came back with how to create one, voted for by 782
+export function remedyOf(items, marks, strict = false, goal = '') {
   let best = null;
   for (const q of Array.isArray(items) ? items : []) {
-    const a = answerOf(q); if (!a) continue; const title = decode(String(q.title || '')).trim(), { text } = a, fit = fits(`${title} ${(q.tags || []).join(' ')}`, `${title} ${(q.tags || []).join(' ')} ${text}`, marks); if (!fit) continue;
+    const a = answerOf(q); if (!a) continue; const title = decode(String(q.title || '')).trim(), { text } = a, fit = strict && otherQuestion(goal, title) ? 0 : fits(`${title} ${(q.tags || []).join(' ')}`, `${title} ${(q.tags || []).join(' ')} ${text}`, marks, strict); if (!fit) continue;
     const rank = fit * 4 + Math.log10(1 + Math.max(0, a.score)) + (/`/.test(text) ? 0.4 : 0) + (a.accepted ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, title, link: `${String(q.link || '').split('?')[0]}#${a.id}`, accepted: a.accepted, score: a.score, line: a.line, text: `# ${title}\n\n${text}\n\nSource: ${String(q.link || '').split('?')[0]} (answer ${a.id}, ${a.score} votes${a.accepted ? ', accepted by the asker' : ''}; CC BY-SA 4.0)` };
   }
   if (!best) return null; const { rank, ...out } = best; return out;

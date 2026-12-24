@@ -6,8 +6,10 @@
 //   judge     trouble needs a remedy, the latest of something needs a number, a named format has to stand there, "No entry found" is nothing
 // Runs without the network: node tools/remedy-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
-import { proof, say, finish, noNetwork, nodeOf } from './omega-kit.mjs';
-const { remedyOf, answerOf, votedOf, askForum, plainOf, troubled, remedies, laments, otherDeed, SEFILTER } = await import('../node/remedy.mjs'), { judge, classOf, marksOf, saysNothing } = await import('../node/sonarjudge.mjs');
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { proof, say, finish, noNetwork, nodeOf, ROOT } from './omega-kit.mjs';
+const { remedyOf, answerOf, votedOf, askForum, plainOf, troubled, remedies, laments, otherDeed, askedShare, SEFILTER } = await import('../node/remedy.mjs'), { judge, classOf, marksOf, saysNothing } = await import('../node/sonarjudge.mjs');
 const Q = (id, title, tags, ...answers) => ({ question_id: id, title, tags, link: `https://stackoverflow.com/questions/${id}/x?utm=1`, score: 5, answer_count: answers.length, is_answered: true, last_activity_date: 1.7e9, answers: answers.map(([score, body, ok], i) => ({ answer_id: id * 10 + i, score, is_accepted: !!ok, body })) });
 const NGINX = 'nginx 413 request entity too large fix', ITEMS = [
   Q(1, '413 Request Entity Too Large - Regular Fix Not Working', ['nginx', 'amazon-elastic-beanstalk'], [8, '<p>The <code>nginx</code> setting you are trying to use is for Amazon Linux 1.</p>', true]),
@@ -75,8 +77,17 @@ await proof('(since 3.259) code in another language than the one asked for answe
   const at = { endpoint: 'https://www.wikidata.org/w/api.php?action=wbsearchentities&search=first+moon+landing&language=en&format=json&limit=5' }, fact = (d) => judge('entity.fact', 'when was the first moon landing', JSON.stringify({ search: [{ label: 'First Moon landing', description: d }] }), at).stage; assert.equal(fact('scientific article published on 01 July 2019'), 'opened'); assert.equal(fact('landing of Apollo 11 on 20 July 1969'), 'answered');
 });
 
+await proof('(since 3.260) both ways to a forum keep the same rule: a title of which only a little was asked for is another question; a report of trouble is held to neither', () => {
+  const q = (title, body, score = 9) => ({ title, link: 'https://stackoverflow.com/questions/1/x', tags: ['linux'], answers: [{ answer_id: 5, body: `<p>${body}</p>`, score, is_accepted: true }] }), LARGE = [q('Quickly create a large file on a Linux system', 'dd is slow, use <code>fallocate -l 10G big</code> to make large files in linux', 782)], ask = (goal, items) => remedyOf(items, marksOf(goal), !troubled(goal), goal);
+  assert.equal(ask('how to find large files in linux', LARGE), null); assert.ok(remedyOf(LARGE, marksOf('how to find large files in linux')), 'as it was until 3.259'); assert.ok(ask('how to find large files in linux', [...LARGE, q('How to find all the large files in Linux', 'Run <code>find / -size +100M</code> on linux')]).line.includes('find /'));
+  for (const [g, t, ok] of [['docker compose restart policy options', 'Ignoring the restart policy for running on-off commands on the same docker image used for long-running services', false], ['how to undo last git commit', 'How to undo the last commit in git', true], ['how to revert a merge commit that was already pushed', 'How do I revert a merge commit that has already been pushed to remote?', true], ['python remove duplicates from list keep order', 'Remove duplicates in a list while keeping its order (Python)', true], ['how to check which process uses a port on linux', 'How to check if serial port is already open (by another process) in Linux, using Python 2.7 (and possibly pyserial)?', false]]) assert.equal(askedShare(t, g) >= 0.4, ok, `${g} / ${t}: ${askedShare(t, g)}`);
+  assert.ok(troubled('nginx 413 request entity too large fix')); assert.match(readFileSync(join(ROOT, 'node/sonaropen.mjs'), 'utf8'), /remedyOf\(j\.items, marksOf\(goal\), !troubled\(goal\), goal\)/);
+});
+
 await finish('remedy-proof.mjs', [
-  ['another deed is the same question', 'node/remedy.mjs', 'if (strict && otherDeed(goal, r.title)) continue;', ''],
+  ['a title may be about anything else', 'node/remedy.mjs', "askedShare(title, goal) < 0.4", 'false'],
+  ['the forum itself is asked without the rule', 'node/sonaropen.mjs', 'remedyOf(j.items, marksOf(goal), !troubled(goal), goal)', 'remedyOf(j.items, marksOf(goal))'],
+  ['another deed is the same question', 'node/remedy.mjs', 'if (strict && otherQuestion(goal, r.title)) continue;', ''],
   ['a promise counts as an answer', 'node/sonarjudge.mjs', 'if (promises(b)) return false;', ''],
   ['any language will do', 'node/sonarjudge.mjs', "if (kind === 'docs.term' && !sameTongue(u, goal, endpoint)) continue;", ''],
   ['a paper about it is the thing', 'node/sonarjudge.mjs', 't = noPapers(t);', ''],
