@@ -208,7 +208,8 @@ if (!process.argv.includes('--no-controls')) {
     ['the app door given to paste', 'node/pages.mjs', 'mcp = `${base}/mcp`;', 'mcp = `${base}/mcp/app`;'],
     ['the first sentence left out of the page', 'node/pages.mjs', '<p class="lead" style="font-size:1.1rem">${esc(p.lead)}</p>\n', ''],
     ['the Markdown made from the HTML again', 'node/agentmd.mjs', '|^\\/for\\/bots\\.md$', ''],
-    ['the short skill address with other bytes', 'node/core.mjs', "return new Response(cfg.site['/deal-check.md'].body, {", "return new Response(`${cfg.site['/deal-check.md'].body}\\n`, {"],
+    // (since 3.258) node/guess.mjs leads the short address to the long one, so both are one door; a guess that leads to another skill has to be noticed
+    ['the short skill address with other bytes', 'node/guess.mjs', "`/.well-known/agent-skills/${s[1]}/SKILL.md`", "`/.well-known/agent-skills/${s[1] === 'deal-check' ? 'ask-first' : s[1]}/SKILL.md`"],
     ['the page left out of the sitemap', 'node/hubs.mjs', " ['/for/bots', 'weekly', 0],", ''],
   ];
   for (const [name, f, from, to] of CONTROLS) {
