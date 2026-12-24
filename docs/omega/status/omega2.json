@@ -230,5 +230,16 @@
   ],
   "gap": null,
   "measured": "275 Zeilen, wöchentlich neu gelesen"
+ },
+ {
+  "id": "X-GOOGLE",
+  "requirement": "Google zeigt, was das Meer selbst sagt, nicht Steckbriefe fremder Websites (§6, Verbreitung)",
+  "state": "partial",
+  "evidence": [
+   "node/forsearch.mjs",
+   "proof:indexhub"
+  ],
+  "gap": "ob es die Ursache war, zeigt die Search Console erst in zwei bis vier Wochen",
+  "measured": "24.12.2026: 880 von 1.000 Beispielen im Index sind /site-Seiten; 2.400 Seiten im Index, 250.000 draußen; Googlebot seit 28.11. fast weg; keine manuelle Maßnahme"
  }
 ]

@@ -90,6 +90,7 @@ import { PLEDGE, createPledge, pledgeAnswer, pledged, readSource } from './pledg
 import { createStoreWord, storeWordAnswer, sayWord, trustAsk, WORD as STOREWORD } from './storeword.mjs';
 import { createImprint } from './imprint.mjs';
 import { SHOPCHECK, shopCheckAnswer } from './shopcheck.mjs';
+import { farHead, nearMaps } from './forsearch.mjs'; // (since 3.261) what Google is shown of the sea: not the cards of other people's websites
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
 import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
 import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf } from './pay.mjs';
@@ -4178,7 +4179,7 @@ async function handleOne(req, db, cfg = {}) {
       // record open to search engines (node/seen.mjs), the entry maps by the build
       const seenDay = recordsDay(await (sea.seenIndexed || sea.seenRecent)?.().catch(() => []));
       const day = await builtDay(db), today = new Date().toISOString().slice(0, 10), hubDay = hubsDay(today, await tidingsOf(cfg).lastmods().catch(() => ({}))), dated = (m) => (m === 'hubs' ? hubDay : m === 'seen' ? seenDay : readDay[m] ? readDay[m] : day && (m === SEARCHMAP.name || /^\d+$/.test(m)) ? day : null);
-      return new Response(`<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${maps.map((m) => `<sitemap><loc>${esc(`${base}/sitemaps/${m}.xml`)}</loc>${dated(m) ? `<lastmod>${dated(m)}</lastmod>` : ''}</sitemap>`).join('')}</sitemapindex>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+      return new Response(`<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${(path === SEARCHMAP.all ? maps : nearMaps(maps)).map((m) => `<sitemap><loc>${esc(`${base}/sitemaps/${m}.xml`)}</loc>${dated(m) ? `<lastmod>${dated(m)}</lastmod>` : ''}</sitemap>`).join('')}</sitemapindex>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
     }
     // (since 3.240) the functions of the chart of repositories and the cards of what was run here (node/repos.mjs)
     if (path === '/sitemaps/repos.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${reposPaths(cfg.repos).map((p) => `<url><loc>${esc(base + p)}</loc><lastmod>${cfg.repos.stats().read_on}</lastmod></url>`).join('')}</urlset>`, { status: cfg.repos?.on ? 200 : 404, headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
@@ -5991,7 +5992,7 @@ async function handleOne(req, db, cfg = {}) {
       let x; try { x = await sea.site(d, ctx); } catch (e) { return json({ error: { code: 'INVALID_ARGUMENT', message: e.message, find: `${base}/find?q=<words>` } }, 400); }
       // a site that did not answer (no address, an error) has a page for agents, but none for a search engine
       // and a site the Atlas leaves out by its name (adult, gambling; node/atlas.mjs) has none either, and none of its links is followed
-      const none = x.mapped === false, dead = !(Number(x.status) >= 200 && Number(x.status) < 400), off = leftOut(x.site || d), hdr = { 'cache-control': none ? 'public, max-age=60' : 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800', ...(none || dead || off ? { 'x-robots-tag': off ? 'noindex, nofollow' : 'noindex, follow' } : {}), vary: 'accept', ...CORS };
+      const none = x.mapped === false, dead = !(Number(x.status) >= 200 && Number(x.status) < 400), off = leftOut(x.site || d), hdr = { 'cache-control': none ? 'public, max-age=60' : 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800', ...(none || dead || off ? { 'x-robots-tag': off ? 'noindex, nofollow' : 'noindex, follow' } : farHead()), vary: 'accept', ...CORS };
       const rep = none ? null : siteReport(x.site, base), own = none ? null : siteOwnerCheck(x.site, base), A = none ? null : await attentionOf(db, cfg).site(x.site);
       // as data, every web address of the site leads through the sea (payment pages and the sea's own stay as they are);
       // counted like a step to that site, so it is not kept on the shelf
@@ -6098,7 +6099,7 @@ async function handleOne(req, db, cfg = {}) {
         const ph = LEX_PHRASES.find((x) => x.kind === m[1] && x.lang === m[2] && x.slug === slug); if (!ph) return json({ error: { code: 'NOT_FOUND', message: 'no such phrasing', brief: `${base}/brief/${m[1]}` } }, 404);
         const b = await sea.brief({ task: ph.phrase, kind: ph.kind, lang: ph.lang, base });
         if (/application\/json/.test(accept) && !/text\/html/.test(accept)) return json(b, 200, { 'cache-control': 'public, max-age=3600', ...CORS });
-        return new Response(briefPage(base, b).replace('<meta name="robots" content="noindex">', '').replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${esc(base + lexPath(ph))}">`), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600, s-maxage=86400', ...CORS } });
+        return new Response(briefPage(base, b).replace('<meta name="robots" content="noindex">', '').replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${esc(base + lexPath(ph))}">`), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600, s-maxage=86400', ...farHead(), ...CORS } });
       }
     }
     // phrasing pages: a brief for a frequent way of asking
