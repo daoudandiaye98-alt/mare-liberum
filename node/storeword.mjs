@@ -8,18 +8,20 @@
 //   owner      a file on the store's own domain, /.well-known/mare-correction.json, puts the owner's sentence and evidence beside a ground and
 //              has the store measured again, at most once a day. It never changes a ground by itself; only a new measurement does. Nothing here
 //              can be paid for: the door takes no money and knows no customer
-// The sea reads no company register and says so. What the owner writes is a stranger's text (node/untrusted.mjs).
+// (since 3.261) operator and register are looked up: the imprint of the shop, and its VAT number at the register of the European Union (node/imprint.mjs). And who asks
+// for a shop nobody has looked at waits a few seconds and gets the first look, instead of eight times "nobody has looked yet". What the owner writes is a stranger's text.
 import { orders, unseen, leadsInside, WITHHELD } from './untrusted.mjs';
 import { grab } from './check.mjs';
+import { groundsOf } from './imprint.mjs';
 export const WORD = Object.freeze({ path: '/brain/market/word', correct: '/brain/market/correction', file: '/.well-known/mare-correction.json', minAge: 90, need: 4, max: 300, again: 86400,
-  holds: Object.freeze({ reach: 7, domain: 365, itself: 30, words: 7, price: 30, use: 30, operator: 90, register: 0 }) });
+  holds: Object.freeze({ reach: 7, domain: 365, itself: 30, words: 7, price: 30, use: 30, operator: 90, register: 30 }), waitMs: 7000 });
 const DAY = 864e5, day = (t) => (t && Number.isFinite(Date.parse(t)) ? new Date(t).toISOString().slice(0, 10) : null), GROUNDS = Object.keys(WORD.holds);
 const HOST = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
 export const storeHost = (v) => { let h = String(v ?? '').trim().toLowerCase(); try { if (/^https?:\/\//.test(h)) h = new URL(h).hostname; } catch { return null; } h = h.replace(/^www\./, '').replace(/\.$/, ''); return HOST.test(h) && !leadsInside(`https://${h}/`) ? h : null; };
 
 // the grounds, out of the record of the market's checks (node/areas.mjs), the cautions of the deal check (node/storerisk.mjs) and the owner's
 // own words; a pure rule: the same facts give the same word
-export function wordOf({ host, rec = null, cautions = null, owner = null, now = Date.now() }) {
+export function wordOf({ host, rec = null, cautions = null, owner = null, runs = null, now = Date.now() }) {
   const g = {}, at = rec?.at || null, age = (t) => (now - Date.parse(t)) / DAY;
   const put = (k, state, says, more = {}) => { const w = more.at || at, old = state !== 'not_looked_at' && w && WORD.holds[k] && age(w) > WORD.holds[k]; g[k] = strip({ is: old ? 'out_of_date' : state, says, source: more.source, looked_at: state === 'not_looked_at' ? undefined : day(w), holds_until: state === 'not_looked_at' || !w ? undefined : day(new Date(Date.parse(w) + WORD.holds[k] * DAY).toISOString()), does_not_prove: more.not }); };
   const none = (k, says, more) => put(k, 'not_looked_at', says, more), home = `https://${host}/`;
@@ -35,13 +37,15 @@ export function wordOf({ host, rec = null, cautions = null, owner = null, now = 
   }
   const c = (cautions || []).filter((x) => x?.at).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   if (cautions == null || !cautions.length) none('price', 'no product page of it was checked here lately'); else if (c.some((x) => x.signals?.length)) { const x = c.find((y) => y.signals?.length); put('price', 'against', x.signals.map((s) => s.says || s.code).join('; ').slice(0, 300), { at: x.at, source: x.source, not: 'a fake: a caution, seen on one product page' }); } else put('price', 'for', `${c.length} product page${c.length > 1 ? 's' : ''} checked, no caution about brand or price`, { at: c[0].at, source: c[0].source, not: 'the other products' });
-  if (owner?.operator?.name) { put('operator', 'nothing_found', `the store names itself: ${[owner.operator.name, owner.operator.country].filter(Boolean).join(', ')}`, { at: owner.at, source: `https://${host}${WORD.file}`, not: 'that it is true: nobody compared it with a register' }); g.operator.is = g.operator.is === 'out_of_date' ? 'out_of_date' : 'said_by_owner'; } else none('operator', 'who runs it was not looked at; its imprint or terms should say');
-  none('register', owner?.operator?.number ? `the sea reads no company register; the store gives this number to look up: ${owner.operator.number}` : 'the sea reads no company register');
+  { const o = groundsOf(runs, host), lay = (k, [state, says, more]) => (state === 'not_looked_at' ? none(k, says, more) : put(k, state, says, more)), own = o.operator[0] === 'not_looked_at' && owner?.operator?.name ? owner.operator : null;
+    if (own) { put('operator', 'nothing_found', `the store names itself: ${[own.name, own.country].filter(Boolean).join(', ')}`, { at: owner.at, source: `https://${host}${WORD.file}`, not: 'that it is true: nobody compared it with a register' }); g.operator.is = g.operator.is === 'out_of_date' ? 'out_of_date' : 'said_by_owner'; } else lay('operator', o.operator);
+    lay('register', own?.number ? [o.register[0], `${o.register[1]}; the store gives this number to look up: ${own.number}`, o.register[2]] : o.register); }
   for (const x of owner?.corrections || []) if (g[x.about]) g[x.about].owner_says = strip({ text: x.says, evidence: x.evidence, at: day(owner.at) });
   const v = Object.entries(g), against = v.filter(([, x]) => x.is === 'against').map(([k]) => k), looked = v.filter(([, x]) => ['for', 'against', 'nothing_found'].includes(x.is)).map(([k]) => k), good = v.filter(([, x]) => x.is === 'for').map(([k]) => k);
   // a young domain alone is no reason: it says so itself. Beside anything else against the store, or when it names nobody and nothing else is known, it is
-  const strong = against.filter((k) => k !== 'domain'), caution = strong.length > 0 || (against.length > 0 && good.length < 2), word = caution ? 'reasons_for_caution' : looked.length >= WORD.need && good.length >= 2 ? 'nothing_against_it' : 'too_little_known';
-  return strip({ store: host, word, because: caution ? against : word === 'nothing_against_it' ? good : undefined, looked_at: `${looked.length} of ${v.length}`, not_looked_at: v.filter(([, x]) => x.is === 'not_looked_at' || x.is === 'out_of_date').map(([k]) => k), grounds: g, never: 'This is no promise that a store is safe, and no verdict on the people behind it. It is what was found, where and when.' });
+  // (since 3.261) beside an imprint that was looked for and not found it is one, too: a shop a few weeks old that does not say who it is. And that a page answers and is polite alone says nothing
+  const strong = against.filter((k) => k !== 'domain'), hidden = g.domain.is === 'against' && g.operator.is === 'nothing_found' && g.register.is !== 'for', caution = strong.length > 0 || hidden || (against.length > 0 && good.length < 2), word = caution ? 'reasons_for_caution' : looked.length >= WORD.need && good.length >= 2 && good.some((k) => k !== 'reach' && k !== 'words') ? 'nothing_against_it' : 'too_little_known';
+  return strip({ store: host, word, because: caution ? [...against, ...(hidden ? ['operator'] : [])] : word === 'nothing_against_it' ? good : undefined, looked_at: `${looked.length} of ${v.length}`, not_looked_at: v.filter(([, x]) => x.is === 'not_looked_at' || x.is === 'out_of_date').map(([k]) => k), grounds: g, never: 'This is no promise that a store is safe, and no verdict on the people behind it. It is what was found, where and when.' });
 }
 function strip(o) { for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === null) delete o[k]; return o; }
 
@@ -56,10 +60,12 @@ export function readCorrection(j) {
 
 // kv; get(url) → { status, body } through the egress gate; measure(host) → a fresh record of the market's checks; record(host) → the kept one;
 // cautionsOf(host) → [{ at, source, signals }] of deal checks
-export function createStoreWord({ kv, now = () => Date.now(), get = (u) => grab(u, { max: 20_000, ms: 6000 }), measure, record = (h) => kv.get(`market:s:${h}`), cautionsOf = async () => [] }) {
-  const keep = (h) => `market:c:${h}`, iso = () => new Date(now()).toISOString(), facts = async (h) => { const [rec, cautions, owner] = await Promise.all([record(h), cautionsOf(h).catch(() => []), kv.get(keep(h))]); return { host: h, rec, cautions, owner, now: now() }; };
+export function createStoreWord({ kv, now = () => Date.now(), get = (u) => grab(u, { max: 20_000, ms: 6000 }), measure, record = (h) => kv.get(`market:s:${h}`), cautionsOf = async () => [], runsBy = null }) {
+  const keep = (h) => `market:c:${h}`, iso = () => new Date(now()).toISOString(), facts = async (h, wait = 0) => { const [rec, cautions, owner, runs] = await Promise.all([looked(h, wait), cautionsOf(h).catch(() => []), kv.get(keep(h)), runsBy ? runsBy.whoRuns(h, { wait }).catch(() => null) : null]); return { host: h, rec, cautions, owner, runs, now: now() }; };
+  // a shop nobody has looked at is looked at now, a few at a time; who asks waits for it, but never longer than `wait`
+  const going = new Set(); async function looked(h, wait) { const rec = await record(h); if (rec?.at || !wait || !measure) return rec; if (!going.has(h) && going.size < 6) { going.add(h); const run = Promise.resolve(measure(h)).catch(() => null).finally(() => going.delete(h)); await Promise.race([run, new Promise((ok) => { setTimeout(ok, wait).unref?.(); })]); } return record(h); }
   return {
-    async word(h) { const f = await facts(h), o = wordOf(f); if (f.owner?.outcome) o.last_correction = f.owner.outcome; return o; },
+    async word(h, { wait = 0 } = {}) { const f = await facts(h, wait), o = wordOf(f); if (f.owner?.outcome) o.last_correction = f.owner.outcome; return o; },
     // the owner has put the file there and says so (or anybody else does: only what stands on the domain counts)
     async correct(h) {
       const was = await kv.get(keep(h)); if (was?.tried && now() - was.tried < WORD.again * 1000) return { error: { code: 'TOO_SOON', message: 'this store was measured again within the last 24 hours; the next time counts from then', again_at: new Date(was.tried + WORD.again * 1000).toISOString() } };
@@ -80,6 +86,13 @@ export async function storeWordAnswer(path, { words, method, a = {}, asked = asy
   const p = path.replace(/\.json$/, ''); if (p !== WORD.path && p !== WORD.correct) return null; const bad = (code, message, status = 400) => ({ status, body: { error: { code, message } } });
   const h = storeHost(a.host ?? a.store); if (!h) return bad('INVALID_ARGUMENT', `give a store by its domain: ${base}${WORD.path}?host=shop.example.com`);
   if (p === WORD.correct) { if (method !== 'POST') return bad('METHOD_NOT_ALLOWED', `POST ${base}${WORD.correct} { "host": "${h}" } once your correction stands at https://${h}${WORD.file}. It costs nothing, and no payment changes a word.`, 405); await asked(h); const r = await words.correct(h); return { status: r.error ? (r.error.code === 'TOO_SOON' ? 429 : 404) : 200, body: r }; }
-  if (method !== 'GET' && method !== 'HEAD') return bad('METHOD_NOT_ALLOWED', `GET ${base}${WORD.path}?host=${h}`, 405); await asked(h); const r = await words.word(h);
+  if (method !== 'GET' && method !== 'HEAD') return bad('METHOD_NOT_ALLOWED', `GET ${base}${WORD.path}?host=${h}`, 405); await asked(h); const r = await words.word(h, { wait: /^(?:0|no|false)$/i.test(String(a.wait ?? '')) ? 0 : WORD.waitMs });
   return { status: 200, body: { ...r, ...(r.word === 'nothing_against_it' ? {} : { before_you_pay: 'Do not pay on this word alone: ask your person, or pay in a way that can be taken back.' }), owner: `Is something wrong? The owner puts it right on the store's own domain (${WORD.file}) and calls POST ${base}${WORD.correct}; free, and no payment changes a word.` } };
 }
+
+// the word as one line for a person: what was found, what was not looked at, and that nothing here is a promise
+const SAYS = { reasons_for_caution: 'reasons for caution', nothing_against_it: 'nothing found against it', too_little_known: 'too little known to say' }, ORDER = ['register', 'operator', 'domain', 'words', 'price', 'use', 'itself', 'reach'];
+export function sayWord(w) { const g = w.grounds, got = ORDER.filter((k) => g[k] && ['for', 'against'].includes(g[k].is)), bad = got.filter((k) => g[k].is === 'against'), good = got.filter((k) => g[k].is === 'for' && !['itself', 'reach'].includes(k)).slice(0, 4), un = ORDER.filter((k) => g[k]?.is === 'nothing_found' && ['register', 'operator', 'domain'].includes(k)); const s = [...bad.map((k) => `against it: ${g[k].says}`), ...good.map((k) => g[k].says), ...un.map((k) => g[k].says)]; return `${w.store}: ${SAYS[w.word]} (${w.looked_at} grounds looked at)${s.length ? `. ${s.map((x) => x[0].toUpperCase() + x.slice(1)).join('. ')}` : ''}. This is no promise that it is safe.`; }
+// "is snocks.com legit", "ist die Seite ooia.de seriös", "example-shop.com scam?" → the domain, or null: a question about trust that names exactly one address and nothing else
+const TRUST = /(?<![\p{L}\p{N}])(?:legit|legitimate|scam|scams|scammy|trustworthy|trusted|trust|fraud|fraudulent|fake|reliable|safe|real|genuine|seriös\p{L}*|betrug\p{L}*|fakeshop|vertrauenswürdig\p{L}*|abzocke|echt|sicher|fiable|arnaque|fiables?|estafa|confiable|fiable|truffa|affidabile)(?![\p{L}\p{N}])/iu, SMALLTALK = /^(?:is|are|the|a|an|this|that|it|to|can|i|we|you|buy|buying|order|from|on|at|in|shop|store|online|website|site|web|page|webshop|onlineshop|or|and|not|for|of|safe|does|do|my|should|ist|sind|der|die|das|den|dem|ein|eine|einen|man|ich|kann|bei|bestellen|kaufen|einkaufen|seite|laden|händler|oder|und|kein|keine|est|le|la|les|un|une|site|ce|cet|es|una|el|tienda|boutique|company|seller|business|how|who|runs|behind|reviews?|check|please|really|actually|wirklich|wer|steckt|dahinter|hinter)$/iu;
+export function trustAsk(text) { const t = String(text || '').slice(0, 200), all = [...t.matchAll(/(?<![\w@.-])(?:https?:\/\/)?((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})(?:\/\S*)?(?![\w-])/giu)]; if (all.length !== 1) return null; const h = storeHost(all[0][1]); if (!h || /\.(?:js|py|md|ts|json|html?|txt|sh|yml|yaml|css|php|zip|exe|pdf)$/.test(h)) return null; const rest = t.replace(all[0][0], ' ').match(/[\p{L}\p{N}'’-]+/gu) || []; return TRUST.test(t.replace(all[0][0], ' ')) || /(?<!\p{L})(?:who (?:runs|is behind)|wer (?:steckt hinter|betreibt))(?!\p{L})/iu.test(t) ? (rest.every((w) => SMALLTALK.test(w) || TRUST.test(w)|| /^(?:betreibt|legit)$/i.test(w)) ? h : null) : null; }

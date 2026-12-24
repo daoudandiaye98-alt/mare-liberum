@@ -87,7 +87,8 @@ import { dress, SKIN_FILES, SKIN_V } from './skin.mjs';
 import { quietDoc, quietEntry } from './untrusted.mjs';
 import { IDENTITY, identityAnswer } from './identity.mjs';
 import { PLEDGE, createPledge, pledgeAnswer, pledged, readSource } from './pledge.mjs';
-import { createStoreWord, storeWordAnswer } from './storeword.mjs';
+import { createStoreWord, storeWordAnswer, sayWord, trustAsk, WORD as STOREWORD } from './storeword.mjs';
+import { createImprint } from './imprint.mjs';
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
 import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
 import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf } from './pay.mjs';
@@ -3711,7 +3712,7 @@ async function handleMd(req, db, cfg = {}) {
 const WEB_PATH = /^\/(?:search(?:\/engines(?:\.json)?)?|searx(?:\/search)?|v[12]\/search|res\/v1\/(?:web|news)\/search|s(?:\/.*)?|extract|config|autocompleter|mcp\/search(?:\/server-card\.json)?)?$/;
 const MCP_DOOR = (p) => p === '/mcp' || p === '/mcp/app' || p === '/mcp/lean' || p === GATEWAY.door || p === SONAR.door || p === WEB.mcp || MCP_ALIASES.has(p) || SSE_OPEN.has(p) || SSE_POST.has(p) || /^\/(harbour|h\/[^/]+)\/mcp$/.test(p);
 // (since 3.250) the pledge on verified answers: what is wrong comes back as free calls (node/pledge.mjs)
-const storeWordOf = (db, cfg, base, sea) => (db.storeWord ||= createStoreWord({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.marketFetch ? { get: cfg.marketFetch } : {}), measure: (h) => sea.marketCheck(h), cautionsOf: async (h) => (await Promise.all((await sea.seenRecent()).filter((x) => String(x?.store || '').replace(/^www\./, '') === h).slice(0, 12).map((x) => sea.seenRecord(x.id)))).filter(Boolean).map((x) => ({ at: x.seen_at, source: `${base}/seen/${x.id}`, signals: x.store_risk?.signals || [] })) }));   // (since 3.250) node/storeword.mjs
+const storeWordOf = (db, cfg, base, sea) => (db.storeWord ||= createStoreWord({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.marketFetch ? { get: cfg.marketFetch } : {}), runsBy: createImprint({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.marketFetch ? { get: cfg.marketFetch } : {}) }), measure: (h) => sea.marketCheck(h), cautionsOf: async (h) => (await Promise.all((await sea.seenRecent()).filter((x) => String(x?.store || '').replace(/^www\./, '') === h).slice(0, 12).map((x) => sea.seenRecord(x.id)))).filter(Boolean).map((x) => ({ at: x.seen_at, source: `${base}/seen/${x.id}`, signals: x.store_risk?.signals || [] })) }));   // (since 3.250) node/storeword.mjs
 const pledgeOf = (db, cfg, base) => (db.pledge ||= createPledge({ kv: cfg.kv || db.kv || memoryKv(), base, attest: cfg.attest || attestOf(), read: cfg.pledgeRead || readSource, thank: (id, o) => sessionsOf(db, cfg).thank(id, o), resting: () => immune.atRest('pledge'), pickOf: exactPick,
   // a row of the book that was wrong or is out of date is taken out of every door at once (node/known.mjs hold). It is found by the address and the place the
   // sea read itself, never by a name the caller sends: only what is signed counts
@@ -3902,6 +3903,8 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.250) an error message: the chart answers at once, nothing is looked up (node/reef.mjs)
     const reefed = reefSays(db, cfg, base, goal, ctx.own || ctx.house); if (reefed) return Promise.resolve({ ticket: { steps: [{}] }, got: { name: 'the reef chart of Mare Liberum', endpoint: reefed.page, stage: reefed.hit.tried ? 'verified' : 'answered', text: reefText(reefed, base) } });
     if (!ctx.readOnly) { const book = bookSays(cfg, goal, ctx.own || ctx.house); if (book) return Promise.resolve(book); }
+    // (since 3.261) "is example-shop.com legit": what is known about that shop, looked at now if nobody has (node/storeword.mjs). It takes seconds, and nothing else answers it
+    const shop = ctx.readOnly ? null : trustAsk(goal); if (shop) return storeWordOf(db, cfg, base, sea).word(shop, { wait: ms < 2000 ? ms : Math.max(ms, STOREWORD.waitMs) }).then((w) => { const text = sayWord(w), at = `${base}${STOREWORD.path}?host=${shop}`; return w.word === 'too_little_known' && !/^[2-8]/.test(w.looked_at) ? null : { ticket: { steps: [{}] }, got: { name: 'the word about a store (Mare Liberum)', endpoint: at, stage: 'answered', found: text, text, at: new Date().toISOString(), answer: { value: w.word, what: `what is known about ${shop}` } } }; }).catch(() => null);
     const whole = immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : (async () => { const r = await sonar.resolve({ goal }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })(); return Object.assign(inTime(whole, ms), { whole }); };
   // what this caller asked before and is answered by now, or null; and what stays open now is looked up on. Never in the way of the answer
   const earlier = async (goal, x, whole) => { try { const L = ctx.readOnly || ctx.own ? null : laterOf(db, cfg, base), who = L && (await threadWho(req, db, cfg)); if (!who) return null; const e = await L.take(who, goal); if (!heldOf(x)) await L.miss(who, goal, whole); return e; } catch (e) { console.error('mare_later', e?.message); return null; } };
