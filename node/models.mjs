@@ -36,4 +36,4 @@ export function findModel(text, rows) {
   if (said.length < 2 || said.some((x) => VERSION.test(x))) return null; let r1 = null; for (const { r, forms } of shapesOf(rows)) for (const f of forms) { const line = f.filter((x) => !LATER.test(x) && !VERSION.test(x)); if (line.length === said.filter((x) => !MAKER.has(x) || line.includes(x)).length && line.length >= 2 && line.every((x) => has.has(x)) && (!r1 || (r[3] || '') > (r1[3] || ''))) r1 = r; }
   return r1;
 }
-export const saysOfModel = (r) => { const n = [...new Set([r[1].toLowerCase().replace(/[()]/g, ''), r[0].split('/')[1]])]; return n.flatMap((x) => ['price', 'pricing', 'cost', 'price per million tokens', 'api price', 'context window', 'context length', 'context size', 'max output tokens'].map((a) => `${x} ${a}`)); };
+export const saysOfModel = (r) => [...new Map([r[1].toLowerCase().replace(/[()]/g, ''), r[0].split('/')[1]].map((n) => [cut(n).join(' '), n])).values()];
