@@ -7,7 +7,7 @@ import { freemem } from 'node:os';
 import { roleOf, OPERATORS } from './atlantis.mjs';
 import { checkSite, safeHost, grab } from './check.mjs';
 import { readUrl, READER_UA } from './reader.mjs';
-import { long } from './longpage.mjs';
+import { long, forQuestions } from './longpage.mjs';
 import { packOf, packTarget, PACK } from './pack.mjs';
 import { RESEARCH, researchOf, partsOf } from './research.mjs';
 import { PACKPAY } from './packpay.mjs';
@@ -108,7 +108,7 @@ export function createLens(h) {
       if (ctx?.readOnly) return { note: 'crawlers read the sea itself; research reads other sites for agents', how: `GET ${RESEARCH.path}?q=<question>` };
       const q = clean(a.q ?? a.question, RESEARCH.q) || ''; if (!partsOf(q)) throw new SeaError('INVALID_ARGUMENT', `ask a question in words: ${RESEARCH.path}?q=heat pump or gas boiler for an old house`);
       if (!ctx?.own) { try { await allow(ctx, 'research', RESEARCH.perHour, 3600); } catch (e) { if (e instanceof SeaError) e.researchLimit = true; throw e; } }
-      return researchOf({ question: q, budget: a.tokens, search, read: (u) => lens.read({ url: u }, { ...ctx, packRead: true }), self });
+      return researchOf({ question: q, budget: a.tokens, search, read: (u) => lens.read({ url: u, whole: true }, { ...ctx, packRead: true }), whole: forQuestions, self });
     },
     // the deal check (node/deal.mjs, since 3.64): one product page read with its price, list price and stock, the same item at
     // other stores (Shopify Global Catalog, live, with checkout links) and the prices agents saw for it through the sea, with a

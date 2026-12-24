@@ -99,6 +99,8 @@ export function readMode(r, { mode, q = '', budget } = {}) {
   if (mode === 'focused') { const f = focus(md, q, { title: r.title, budget: Math.min(8000, Math.max(200, Number(budget) || FOCUS.tokens)) }); return { ...base, question: q, mode: f.mode, markdown: f.markdown, tokens: f.tokens, ...(f.passages ? { passages: f.passages, whole: 'mode=full gives the whole page' } : { note: f.why }) }; }
   return { ...base, mode: 'full', markdown: md };
 }
+// (since 3.261) several questions of one long page, asked together: the passages of all of them once, in the order of the page
+export function forAll(md, qs, { title = '', budget = FOCUS.tokens } = {}) { const seen = new Set(), out = []; for (const q of qs) { const f = focus(md, q, { title, budget }); if (f.mode !== 'focused') continue; for (const b of f.markdown.split(/\n\n(?=## )/)) if (!seen.has(b)) { seen.add(b); out.push(b); } } return out.join('\n\n'); }
 // the same as text: what was cut and how to get the rest stand in one line above it
 export const modeText = (m) => `Title: ${m.title || ''}\nURL Source: ${m.url}\n${m.mode === 'focused' ? `Cut to the question: ${m.tokens} of ${m.tokens_of_page} tokens, whole passages with what limits them. ${m.searched ? `Searched: ${m.searched}. ` : ''}${m.searched ? 'mode=full gives its beginning.' : 'mode=full gives the page.'}` : `${m.searched ? 'The beginning of the page' : 'Whole page'} (${m.note || 'mode=full'})${m.searched ? `. Searched: ${m.searched}.` : ''}`}\n\n${m.markdown}\n\n---\n${m.notice}\n`;
 export function cutTo(r, question) { const f = focus(r.markdown, question, { title: r.title }); return f.mode === 'focused' ? `(Cut to the question: ${f.tokens} of ${f.of} tokens. Ask without a question for the whole page.)\n\n${f.markdown}` : r.markdown; }

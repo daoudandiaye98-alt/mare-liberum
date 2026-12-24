@@ -32,6 +32,11 @@ await proof('the plain answer is as long as before and carries nothing of the wh
 await proof('a short page is answered as before, without a word about what was searched', async () => { const s = await sea.ask(`/read?url=${M}/short&mode=focused&q=${encodeURIComponent('colour of the valve of ship 3')}`); assert.equal(s.s, 200); assert.equal(s.j.searched, undefined); });
 await proof('nothing fits: the beginning of the page, and it says that all of it was searched', async () => { const s = await sea.ask(`/read?url=${M}/silent&mode=focused&q=${encodeURIComponent('kangaroo breeding licence')}`); assert.equal(s.j.mode, 'full'); assert.equal(s.j.markdown.length, 60_000); assert.match(s.j.searched, /^all \d+,\d+ characters; no passage fits/); });
 
+await proof('research quotes a sentence from behind the first 60,000 characters, says how long the page is that it read, and goes on when the helper fails', async () => {
+  const { researchOf } = await import('../node/research.mjs'), { forQuestions } = await import('../node/longpage.mjs'), rows = [{ url: `${M}/manual`, title: 'The manual of the valves', content: 'relief valve pressure' }], base = { question: 'At which pressure does the relief valve open?', search: async () => ({ rows }), read: async (u) => ({ ...(await sea.ask(`/read?url=${u}`)).j, url: u, final: u }) };
+  const w = await researchOf({ ...base, whole: forQuestions }), o = await researchOf(base), b = await researchOf({ ...base, whole: async () => { throw new Error('ESLOW'); } }); assert.match(JSON.stringify(w.answers), /47 bar/); assert.doesNotMatch(JSON.stringify(o.answers), /47 bar/); assert.doesNotMatch(JSON.stringify(b.answers), /47 bar/); assert.equal(w.pages.read[0].tokens, o.pages.read[0].tokens); assert.equal(b.pages.read.length, 1);
+});
+
 say('again');
 await proof('the whole is gone: a question reads the page again, a plain read does not', async () => { const n = asked['/manual']; assert.equal(n, 1, `read ${n} times for five answers`); long.keep(`${M}/manual`, ''); await sea.ask(`/read?url=${M}/manual`); assert.equal(asked['/manual'], 1); const f = await sea.ask(`/read?url=${M}/manual&mode=focused&q=${q}`); assert.match(f.j.markdown, /47 bar/); assert.equal(asked['/manual'], 2); });
 await proof('no helper, no whole, a PDF: the first part is searched and the answer says so', async () => {
@@ -44,5 +49,6 @@ await finish('longpage-proof.mjs', [
   ['the reader keeps nothing of a long page', 'node/reader.mjs', 'if (whole && !o?.shape) long.keep(', 'if (false) long.keep('],
   ['the store grows without end', 'node/longpage.mjs', 'while (at.size > LONG.pages || sum > LONG.all) drop(at.keys().next().value);', ''],
   ['the whole goes out with every answer', 'node/reader.mjs', 'const { whole, ...r } = await readRaw(raw, o);', 'const r = await readRaw(raw, o), { whole } = r;'],
+  ['research reads the beginning alone', 'node/research.mjs', 'md: more || String(r.markdown)', 'md: String(r.markdown)'],
   ['a copy without its whole is good enough', 'node/lens.mjs', 'a.whole === true && hit0?.truncated', 'false && hit0?.truncated'],
 ]);
