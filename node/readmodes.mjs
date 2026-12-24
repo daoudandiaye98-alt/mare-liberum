@@ -100,5 +100,5 @@ export function readMode(r, { mode, q = '', budget } = {}) {
   return { ...base, mode: 'full', markdown: md };
 }
 // the same as text: what was cut and how to get the rest stand in one line above it
-export const modeText = (m) => `Title: ${m.title || ''}\nURL Source: ${m.url}\n${m.mode === 'focused' ? `Cut to the question: ${m.tokens} of ${m.tokens_of_page} tokens, whole passages with what limits them. mode=full gives the page.` : `Whole page (${m.note || 'mode=full'})`}\n\n${m.markdown}\n\n---\n${m.notice}\n`;
+export const modeText = (m) => `Title: ${m.title || ''}\nURL Source: ${m.url}\n${m.mode === 'focused' ? `Cut to the question: ${m.tokens} of ${m.tokens_of_page} tokens, whole passages with what limits them. ${m.searched ? `Searched: ${m.searched}. ` : ''}${m.searched ? 'mode=full gives its beginning.' : 'mode=full gives the page.'}` : `${m.searched ? 'The beginning of the page' : 'Whole page'} (${m.note || 'mode=full'})${m.searched ? `. Searched: ${m.searched}.` : ''}`}\n\n${m.markdown}\n\n---\n${m.notice}\n`;
 export function cutTo(r, question) { const f = focus(r.markdown, question, { title: r.title }); return f.mode === 'focused' ? `(Cut to the question: ${f.tokens} of ${f.of} tokens. Ask without a question for the whole page.)\n\n${f.markdown}` : r.markdown; }

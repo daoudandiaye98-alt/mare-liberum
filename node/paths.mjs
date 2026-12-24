@@ -58,7 +58,7 @@ export const ALIASES = Object.freeze({
   '/plans': '/pricing',
   '/en/pricing': '/pricing',
   // (since 3.260) nobody needs an account here; who looks for the way to one (every day on the list) finds the page that says so and what to do instead. A plugin is installed on /install
-  '/signup': '/start', '/sign-up': '/start', '/register': '/start', '/login': '/start', '/signin': '/start', '/sign-in': '/start', '/get-started': '/start', '/getting-started': '/start', '/plugins': '/install', '/swagger': '/openapi.json', '/swagger.json': '/openapi.json', '/api/swagger.json': '/openapi.json',
+  '/demo': '/demos', '/examples': '/demos', '/proof-pack': '/demos', '/signup': '/start', '/sign-up': '/start', '/register': '/start', '/login': '/start', '/signin': '/start', '/sign-in': '/start', '/get-started': '/start', '/getting-started': '/start', '/plugins': '/install', '/swagger': '/openapi.json', '/swagger.json': '/openapi.json', '/api/swagger.json': '/openapi.json',
   '/doc': '/docs',
   '/api': '/openapi.json',
   '/docs/reader': '/use',
@@ -67,7 +67,7 @@ export const ALIASES = Object.freeze({
 export const POST_ALIASES = Object.freeze({ '/buy': '/api/buy', '/submit': '/api/registry/add', '/submit-url': '/api/registry/add', '/registry': '/api/registry/add' });
 // doors the router matches by pattern, not by an exact literal (so the source scan does not see them)
 const PATTERNED = ['/brain', '/x402/check', '/x402/read', '/x402/deal', '/x402/pack', '/api/keys/new', '/api/r', '/session', '/seat', '/seats',
-  '/settle', '/pay/howto', '/prices.json', '/pricing', '/takt', '/takt.json', '/stay', '/stay.json', '/wake', '/done', '/mandate', '/statement', '/quote', '/de/budget', '/halves', '/de/vergleich', '/research', '/elsewhere', '/elsewhere.json', '/uptime', '/uptime.json', '/with', '/value', '/schemas', '/bets', '/bets.json', '/reef', '/reef.json', '/0800', '/0800.json', '/de/0800', '/zeugnis', '/zeugnis.json', '/de/zeugnis', '/treasury', '/day', '/census', '/feed', '/llms.txt', '/llms-full.txt', '/mcp',
+  '/settle', '/pay/howto', '/prices.json', '/pricing', '/takt', '/takt.json', '/stay', '/stay.json', '/wake', '/done', '/mandate', '/statement', '/quote', '/de/budget', '/halves', '/de/vergleich', '/research', '/demos', '/demos.json', '/elsewhere', '/elsewhere.json', '/uptime', '/uptime.json', '/with', '/value', '/schemas', '/bets', '/bets.json', '/reef', '/reef.json', '/0800', '/0800.json', '/de/0800', '/zeugnis', '/zeugnis.json', '/de/zeugnis', '/treasury', '/day', '/census', '/feed', '/llms.txt', '/llms-full.txt', '/mcp',
   '/reader/credit', '/read', '/check', '/deal', '/pack', '/route', '/search', '/stats', '/api/buy', '/api/today', '/flow.json', '/index.csv'];
 
 let KNOWN = null;
