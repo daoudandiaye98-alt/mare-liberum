@@ -101,7 +101,7 @@ import { checkoutOf, readSeatToken, hostAnswer, seatOffer, payPage, thanksPage, 
 import { wantsMarkdown, mdTwin, asMarkdown, plainTextBytes } from './agentmd.mjs';
 import { POPPY, poppyFile, poppyCount, poppyToday, poppyLabel } from './poppy.mjs';
 import { arrivalsOf } from './arrivals.mjs';
-import { assistUseOf, useOf, useOfPath } from './assistuse.mjs';
+import { assistUseOf, useOf, useOfPath, pageKindOf } from './assistuse.mjs';
 import { onwardOf, dealOpened } from './onward.mjs';
 import { DEAL_OUT, dealOutOf, outOf } from './dealout.mjs';
 import { LOOP, searchCheck, loopData, loopPage, judge } from './loop.mjs';
@@ -3804,8 +3804,8 @@ async function handleOne(req, db, cfg = {}) {
   seen(...late);
   // (since 3.211) connected or used (node/assistuse.mjs): an assistant that opens a page or a data door uses the sea. What a call
   // to an MCP door was stands in its body, so those doors count where they read it (assistUsed(useOf(msg))); the answer is the same
-  const assistUsed = (what) => { if (who.kind === 'assistant' && !ctx.head) assistUseOf(cfg.kv || db.kv)?.count(who, what); };
-  if (!MCP_DOOR(path) && !immune.hostile(door)) assistUsed(useOfPath(path));
+  const assistUsed = (what, page = null) => { if (who.kind === 'assistant' && !ctx.head) assistUseOf(cfg.kv || db.kv)?.count(who, what, page); };
+  if (!MCP_DOOR(path) && !immune.hostile(door)) assistUsed(useOfPath(path), who.kind === 'assistant' ? pageKindOf(path, HUB_SET) : null);
   // (since 3.94) a person who opens a page from an assistant's answer (utm_source or the Referer's host names the assistant):
   // counted by the assistant's name and the kind of page only, once per network and day (node/arrivals.mjs); the answer is the same
   if (who.kind === 'browser' && req.method === 'GET' && counted) {
