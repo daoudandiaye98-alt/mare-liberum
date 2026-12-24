@@ -8,6 +8,7 @@ import { kindOf, THIN_LAKES, BARRED } from './core.mjs';
 import { makerFor, atHome, makes, kindAsked } from './makers.mjs';
 import { createWordIndex, breathe, spent } from './wordix.mjs';
 import { inEnglish } from './tongue.mjs';
+import { USE, useFrom } from './inuse.mjs';
 
 const KINDS = ['mcp', 'a2a', 'x402', 'skill', 'registry', 'catalog', 'api', 'other', 'merchant', 'agent'];
 const MERCHANT = KINDS.indexOf('merchant');
@@ -27,12 +28,12 @@ export function pub(r, full) {
 const alnum = (c) => (c >= 48 && c <= 57) || (c >= 97 && c <= 122) || c > 127;
 // (since 3.135) how well a word of the question meets a word of the entry: the whole word 1, the word with an ending (kettles,
 // postgresql, gpt4) 0.85, the head of a longer compound 0.3 — "kettle" no longer finds kettlebells first
-export const FIT = Object.freeze({ whole: 1, ending: 0.85, compound: 0.3 });
+export const FIT = Object.freeze({ whole: 1, plural: 0.96, ending: 0.85, compound: 0.3 }); // (since 3.259) plural: one thing or several of it
 const ENDINGS = new Set(['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ies', 'ly', 'js', 'ql']);
 function fit(hay, i, len) {
   let j = i + len; while (j < hay.length && alnum(hay.charCodeAt(j))) j++;
   if (j === i + len) return FIT.whole;
-  const rest = hay.slice(i + len, j);
+  const rest = hay.slice(i + len, j); if (rest === 's' || rest === 'es') return FIT.plural;
   return ENDINGS.has(rest) || /^\d+$/.test(rest) ? FIT.ending : FIT.compound;
 }
 // (since 3.135) how well a word meets any text: the best fit among the places where a word starts with it, 0 for none (the search
@@ -69,10 +70,24 @@ export function weigh(hay, toks, merchant = false, share = null, his = null) {
   }
   return w * (hit / toks.length); // entries that answer the whole question rise above entries that share one word
 }
+// (since 3.259) words that stand side by side in a short question mean one thing together: "stock prices" found shops that write of prices and of stock, "company information" anybody who
+// informs about his company. How many of the neighbours of the question are neighbours in the entry too (an ending and a sign or two between them do no harm), 0 to 1
+export const PAIRS = Object.freeze({ most: 5, words: 6, one: 3 });
+export function pairsIn(hay, toks) {
+  if (toks.length < 2 || toks.length > PAIRS.words) return 0; let got = 0;
+  for (let j = 0; j + 1 < toks.length; j++) { const a = toks[j], b = toks[j + 1]; let ok = false;
+    for (let i = hay.indexOf(a); i >= 0 && !ok; i = hay.indexOf(a, i + 1)) { if (i > 0 && alnum(hay.charCodeAt(i - 1))) continue; let k = i + a.length; const e = k; while (k < hay.length && k - e < 4 && alnum(hay.charCodeAt(k))) k++; if (k > e && !ENDINGS.has(hay.slice(e, k))) continue; const s = k; while (k < hay.length && k - s < 2 && !alnum(hay.charCodeAt(k)) && hay.charCodeAt(k) !== 1) k++; ok = k > s && hay.startsWith(b, k); }
+    if (ok) got++; }
+  return got / (toks.length - 1);
+}
 // (since 3.252) how much each word of a question says: a word few entries hold says more than one that every second entry holds (the logarithm of how
 // many do not hold it against how many do), all of them together 1. holds(word) is the number of entries with that word (node/wordix.mjs); its
 // endings count with it, as they do in fit. More than MOST words: the ones that say the most stay, in their order; a word nobody holds goes first
 export const MOST = 16;
+// (since 3.259) a question asks for "stock prices", and an entry offers the "stock price": a word of an entry had to begin with the word asked for, so the plural never met the singular. A word
+// that is a plural is asked in its singular, which meets both (fit); in short needs (PAIRS.one), because a sentence of a stranger's list lost as often as it won by it; only where the index holds that singular at least a fifth as often, and never where the s belongs to the word
+const OWN_S = /(?:ss|us|is|os|as|news|sms|css|dns|aws|gps|cms|ios|rss|sns|https?|kubernetes|postgres|redis|series|species|sales|goods|maps|sports|jobs|docs|apis)$/;
+export function singular(t, holds) { if (t.length < 5 || !t.endsWith('s') || OWN_S.test(t)) return t; for (const s of t.endsWith('ies') ? [`${t.slice(0, -3)}y`] : [t.slice(0, -1), ...(t.endsWith('es') ? [t.slice(0, -2)] : [])]) { const n = holds(s), m = holds(t); if (n && m !== null && n * 5 >= m) return s; } return t; }
 export function raritiesOf(toks, n, holds) {
   const x = toks.map((t) => { let df = holds(t); if (df === null) return null; for (const e of ENDINGS) df += holds(t + e); df = Math.min(n, df); return Math.log(1 + (n - df + 0.5) / (df + 0.5)); });
   if (x.includes(null)) { const kept = toks.slice(0, MOST); return { toks: kept, share: kept.map(() => 1 / kept.length) }; }
@@ -89,7 +104,7 @@ export function bothWays(own, other, isShop) {
   return [...by.values()].sort((a, b) => b.h[0] - a.h[0] || a.w - b.w || a.i - b.i).map((x) => x.h);
 }
 
-export function createMem({ file, base, blobToken } = {}) {
+export function createMem({ file, base, blobToken, use = useFrom(new URL(`../${USE.file}`, import.meta.url)) } = {}) {
   let built = {}; try { built = JSON.parse(readFileSync(file.replace(/[^/]+$/, 'build.json'), 'utf8')); } catch {}
   let buf = Buffer.alloc(0), n = 0;
   // (since 3.248) the words of an entry (its haystack) are no longer kept a second time as a string of their own (about 180 MB of the
@@ -130,6 +145,9 @@ export function createMem({ file, base, blobToken } = {}) {
     if (b2 >= 0 && b2 < e) { if (e - b2 < 40) return false; if (e - b2 >= 121) return true; }
     const h = hayAt(i); return h.length - h.indexOf('\u0001', h.indexOf('\u0001') + 1) >= 40;
   };
+  // (since 3.259) what others use (node/inuse.mjs): points for every entry whose repository or package the table knows, read behind the start in small steps; until then the order is the one it was
+  const used = new Float32Array(n), usedAt = (i) => { try { used[i] = USE.weight * (use.of(row(i))?.points || 0); } catch { /* a line that is no JSON has no use */ } };
+  const usedReady = !use.size ? Promise.resolve() : n <= 3000 ? (() => { for (let i = 0; i < n; i++) usedAt(i); return Promise.resolve(); })() : words.ready.then(async () => { for (let i = 0; i < n; i++) { if (kind[i] <= 1 || kind[i] === 3 || kind[i] === 6) usedAt(i); if ((i & 63) === 63 && spent()) await breathe(); } picks.clear(); }).catch(() => {});
   // a row that has a page of its own (the rule of mare_pages), its line (id, name, kind) and the order of the pages, made once
   const isPage = (i) => { if (!ep[i] || (THIN_LAKES.has(lakes[lake[i]]) && !paid[i] && !dom[i])) return false; return saysAt(i); };
   const lineOf = (i) => { let name = ''; try { name = String(row(i).display_name || ''); } catch {} const h = hayAt(i); return { id: ids[i], name: (name || h.slice(0, Math.max(0, h.indexOf('\u0001'))) || ids[i].split(':').pop()).replace(/\s+/g, ' ').trim().slice(0, 120), kind: KINDS[kind[i]] || 'other' }; };
@@ -176,23 +194,23 @@ export function createMem({ file, base, blobToken } = {}) {
   // entries that can hold a word of the question and how many of them; the ones that can hold all are weighed first, and when no entry
   // with fewer words could still come in front of what is found, the rest stays unread. Every few milliseconds the thread is given away
   // (since 3.252) kept in tenths of a point, so two entries are only alike where they are (FINE); shown as whole points as before
-  // (since 3.254) and up to 120 points inside, so what stands above 100 still has an order (makers' own entries, node/makers.mjs)
-  const FINE = 1200, HOME = 12, KIND = 8, PICKS = { ms: 30_000, max: 400 }, picks = new Map();
+  // (since 3.254) and up to 180 points inside, so what stands above 100 still has an order (makers' own entries, node/makers.mjs)
+  const FINE = 1800, HOME = 12, KIND = 8, PICKS = { ms: 30_000, max: 400 }, picks = new Map();
   let sigOf = null, sigIs = '';
   const liftSig = (l) => { if (!l) return ''; if (l !== sigOf) { sigOf = l; sigIs = JSON.stringify(l); } return sigIs; };
-  async function pickOf({ toks, share, need, ks, wantPaid, score, up, lift, own }) {
+  async function pickOf({ toks, pairs = toks, share, need, ks, wantPaid, score, up, lift, own }) {
     const by = Array.from({ length: FINE + 1 }, () => null), exBy = Array.from({ length: FINE + 1 }, () => null);
     const turn = async () => { while (spent()) await breathe(); };
     await turn();
     const look = (i) => {
       if ((ks.size && !ks.has(kind[i])) || (wantPaid >= 0 && paid[i] !== wantPaid)) return;
-      const w = weigh(hayAt(i), toks, kind[i] === MERCHANT, share, own.his(ids[i], dom[i])); if (w) (by[score(w, qual[i], dom[i], ep[i], (lift ? up(ids[i]) : 0) + own(ids[i], dom[i], kind[i]))] ||= []).push(i);
+      const hay = hayAt(i), w = weigh(hay, toks, kind[i] === MERCHANT, share, own.his(ids[i], dom[i])); if (w) (by[score(w, qual[i] + used[i] + PAIRS.most * pairsIn(hay, pairs), dom[i], ep[i], (lift ? up(ids[i]) : 0) + own(ids[i], dom[i], kind[i]))] ||= []).push(i);
     };
     for (const [id, x] of extra) {
       if (find(id) >= 0) continue;
       const k = KINDS.indexOf(x.r.kind);
       if ((ks.size && !ks.has(k)) || (wantPaid >= 0 && (x.r.pay ? 1 : 0) !== wantPaid)) continue;
-      const w = weigh(x.hay, toks, x.r.kind === 'merchant', share, own.his(id, x.r.attested_by === 'domain')); if (w) (exBy[score(w, Number(x.r.quality || 0), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, up(id) + own(id, x.r.attested_by === 'domain', k))] ||= []).push([id, x.r]);
+      const w = weigh(x.hay, toks, x.r.kind === 'merchant', share, own.his(id, x.r.attested_by === 'domain')); if (w) (exBy[score(w, Number(x.r.quality || 0) + USE.weight * (use.of(x.r)?.points || 0) + PAIRS.most * pairsIn(x.hay, pairs), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, up(id) + own(id, x.r.attested_by === 'domain', k))] ||= []).push([id, x.r]);
     }
     // the first `need` of what is found so far: the highest score first, then by identifier; twins of the same service (one name in one
     // lake) collapse into their best entry
@@ -220,7 +238,7 @@ export function createMem({ file, base, blobToken } = {}) {
     // (since 3.252) the entries in the order of the most they can hold of the question, in 255 steps; what an entry of a step can reach at most:
     // each of these words whole in its name, the best quality, all other points
     const steps = 255, lists = Array.from({ length: steps + 1 }, () => null); for (let i = 0; i < n; i++) if (got[i]) (lists[Math.min(steps, Math.max(1, Math.ceil(got[i] * steps - 1e-3)))] ||= []).push(i);
-    const most = lift ? Object.values(lift).reduce((m, v) => Math.max(m, Number(v) || 0), 0) : 0, reach = (c) => score(5 * toks.length * Math.min(1, c / steps + 1e-4) ** 2, best, 1, 1, most + HOME + (own.kind ? KIND : 0));
+    const most = lift ? Object.values(lift).reduce((m, v) => Math.max(m, Number(v) || 0), 0) : 0, reach = (c) => score(5 * toks.length * Math.min(1, c / steps + 1e-4) ** 2, best + (use.size ? USE.weight * USE.most : 0) + PAIRS.most, 1, 1, most + HOME + (own.kind ? KIND : 0));
     let top = null, m = 0;
     for (let c = steps; c > 0; c--) {
       if (!lists[c]) continue;
@@ -253,7 +271,8 @@ export function createMem({ file, base, blobToken } = {}) {
       // traces of agents lift routes that worked and lower routes that failed (lift: identifier -> points)
       const lift = p.lift && typeof p.lift === 'object' ? p.lift : null, up = (id) => (lift && lift[id]) || 0;
       // what one wording of the question finds
-      const said = async (words0) => {
+      const said = async (asked0) => {
+        const words0 = asked0.length > PAIRS.one ? asked0 : [...new Set(asked0.map((t) => singular(t, words.holds)))];
         const { toks, share } = raritiesOf(words0, n, words.holds), max = 5 * toks.length;
         // (since 3.254) the maker's own entry for a question that names the maker, and an entry of the kind it asks for
         const maker = makerFor(toks), own = (id, attested, k) => HOME * atHome(maker(id, !!attested), toks, share) + (wants >= 0 && k === wants ? KIND : 0); own.kind = wants >= 0; own.his = (id, attested) => makes(maker(id, !!attested));
@@ -263,7 +282,7 @@ export function createMem({ file, base, blobToken } = {}) {
         // (since 3.248) the same question within half a minute (crawlers, the tide, one task asked twice) is picked once
         const sig = JSON.stringify([toks, words.state().ready, lim, off, [...ks].sort(), wantPaid, liftSig(lift), extraN]), was = picks.get(sig);
         let pick = was && Date.now() - was.t < PICKS.ms ? was.p : null;
-        if (!pick) { pick = pickOf({ toks, share, need: off + lim, ks, wantPaid, score, up, lift, own }); picks.delete(sig); picks.set(sig, { t: Date.now(), p: pick }); if (picks.size > PICKS.max) picks.delete(picks.keys().next().value); pick.catch(() => picks.delete(sig)); }
+        if (!pick) { pick = pickOf({ toks, pairs: words0.length <= PAIRS.words ? words0 : toks, share, need: off + lim, ks, wantPaid, score, up, lift, own }); picks.delete(sig); picks.set(sig, { t: Date.now(), p: pick }); if (picks.size > PICKS.max) picks.delete(picks.keys().next().value); pick.catch(() => picks.delete(sig)); }
         return { toks, share, top: await pick };
       };
       // (since 3.254) a question in German, French or Spanish is asked as it stands and in English (node/tongue.mjs), and the better place of an entry counts;
@@ -273,7 +292,9 @@ export function createMem({ file, base, blobToken } = {}) {
       // (since 3.254) fit: how much of what the question says an entry holds in its own words (cover, 0 to 1), and with how many of them; a word that
       // only begins like one of the question is none (node/doers.mjs)
       const fitOf = (h) => { if (!p.fit) return {}; const hay = h[2] ? hayOf(h[2]) : hayAt(h[1]), l = sayings.map(({ toks, share }) => { let cover = 0, held = 0; toks.forEach((t, j) => { if (fitIn(hay, t) >= FIT.ending) { cover += share[j]; held++; } }); return { cover: Math.round(cover * 1000) / 1000, words: held }; }); return { fit: l.sort((a, b) => b.cover - a.cover)[0] }; };
-      return { results: top.slice(off, off + lim).map((h) => ({ ...pub(h[2] || row(h[1]), false), score: Math.max(1, Math.min(100, Math.round(h[0] / 10))), ...fitOf(h) })) };
+      // (since 3.259) what others use stands beside the entry, with the day it was counted; what the table does not know stands nowhere
+      const withUse = (r) => { const o = pub(r, false), u = use.of(r); if (u) { const { points, ...x } = u; o.metadata.use = { ...x, as_of: use.at }; } return o; };
+      return { results: top.slice(off, off + lim).map((h) => ({ ...withUse(h[2] || row(h[1])), score: Math.max(1, Math.min(100, Math.round(h[0] / 10))), ...fitOf(h) })) };
     },
     // identifiers that carry a description and an endpoint: they get a page of their own in the agent-readable web (the
     // thin registrations of THIN_LAKES keep their page, but not a place in the sitemaps)

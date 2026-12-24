@@ -1,0 +1,31 @@
+GOAL: A two-page plain-language brief for the town council on heat pumps in old houses. Readers know nothing about the topic. Due Thursday. The mayor wants one clear request at the end: one adviser for two years.
+
+DONE:
+- Sections 1 and 2 are written, about 610 words, in brief_v3.md.
+- Costs: 28,000 to 41,000 euros before subsidy; subsidy 30 %, up to 70 % for low incomes. Source not named in the record.
+- The examples are dropped, as the user asked.
+- Seasonal factor: 3.1, from Source A (a field study of 77 houses). Source B, a maker's brochure that gives 4.5, is excluded.
+
+DECIDED:
+- User: two pages, plain language.
+- User: drop the examples and use a table with costs instead.
+- User: no content from makers.
+- User: write "town", not "municipality".
+- User: no footnotes. Put the source in brackets.
+- User: end with one request, one adviser for two years.
+- Assistant: state statistics are left out, because the page returned 403. Use them only if the user sends the file.
+
+OPEN:
+1. Section 3 (what an old house needs) is not written. It must explain why a flow temperature under 55 degrees matters.
+2. The costs table is not confirmed in brief_v3.md.
+3. The closing request (one adviser for two years) is not confirmed as written.
+4. The source of the cost and subsidy figures is not recorded. Check that it is not a maker before citing it in brackets.
+5. Length: confirm the brief fits two pages. Sections 1 and 2 are about 610 words.
+
+NEXT: Write section 3 in brief_v3.md, explaining the flow temperature under 55 degrees. Then add the costs table and the closing request.
+
+AVOID:
+- Do not use the maker's brochure or its 4.5 figure.
+- Do not add examples.
+- Do not cite the state statistics, which returned 403.
+- Do not write "municipality". Do not use footnotes.

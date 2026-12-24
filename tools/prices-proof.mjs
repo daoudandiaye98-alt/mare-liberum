@@ -47,7 +47,8 @@ await proof('what is said about charging follows the law of the book: before, on
   assert.match((await get('/prices.json')).unit.charged, /^Nothing is charged by the minute at the moment/);
 });
 await proof('a name in a header is no way not to pay: who said yes is counted in the own account as a crawler too, who did not is counted nowhere; and the days are closed by the hour, not by a visitor', async () => {
-  const T0 = Date.parse('2026-12-24T09:00:30Z'); let t = T0; const D0 = Date.now; Date.now = () => t; try {
+  // tomorrow at nine, whatever day this runs on: on a fixed day the clock stood behind the node's own first minute from 24 December 2026, 09:00 UTC on, and its pace limit said 429
+  const T0 = (Math.floor(Date.now() / 864e5) + 1) * 864e5 + 9 * 3600e3 + 30e3; let t = T0; const D0 = Date.now; Date.now = () => t; try {
     const n = await nodeOf({ cfg: { taktNow: () => t } }), s = K.withMandates(createSessions({ kv: n.cfg.kv }), { kv: n.cfg.kv }), key = async () => { const o = await s.open({ net: `n${Math.random()}` }); await s.grant(sessionHash(o.key), { seat: `s${o.key.slice(4, 9)}`, sale: `b${o.key.slice(4, 9)}`, paths: 900, days: 365 }); return o.key; }, yes = await key(), no = await key();
     assert.equal((await n.ask('/takt', { method: 'POST', body: { join: true }, headers: { authorization: `Bearer ${yes}` } })).s, 200); const mine = async (k) => (await n.ask('/takt.json', { headers: { authorization: `Bearer ${k}` } })).j;
     for (const k of [yes, no]) for (let i = 0; i < 13; i++) { t += 60_000; const r = await n.ask('/brain?q=convert%20heic%20to%20jpg', { ua: 'MareLiberum-session/1.0', headers: { authorization: `Bearer ${k}` } }); assert.equal(r.s, 200); } await new Promise((r) => setTimeout(r, 30));

@@ -98,6 +98,16 @@ function near(a, b, max = 2) {
   return prev[b.length];
 }
 
+// (since 3.259) what an address says in words. An address that is not written in UTF-8 (caf%E9, from an old form or a hand) ended eleven doors with "the node hit an error";
+// it is read as the letters of the West then, and a stray % stays a %.
+export const plain = (s) => { try { return decodeURIComponent(s); } catch { return String(s).replace(/%([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))); } };
+// A body as an agent sends it. Who cuts a text after so many characters cuts an emoji in half ("\ud83d"), and half a letter ended /route and others with an inner error: no address
+// can be made of it. The half becomes the sign for an unreadable letter (U+FFFD), everything else stays as it was sent.
+export const bodyJson = (text) => (/\\u[dD][89a-fA-F]/.test(text) ? JSON.parse(text, (_, v) => (typeof v === 'string' ? v.toWellFormed() : v)) : JSON.parse(text));
+// The task behind /brain/<words>. An agent that wants data writes .json behind it, as every other page here allows; the ending became part of the question, and /brain/web-scraping.json
+// found nothing where /brain/web-scraping had two ways. A file that bears the ending as its name (package.json, tsconfig.json) keeps it.
+const FILE = /^(?:package(?:-lock)?|tsconfig|jsconfig|composer|manifest|openapi|swagger|appsettings|settings|launch|vercel|firebase|angular|deno|turbo|renovate|nest-cli|schema|config|plugin|server|glama)$/i;
+export function askedOf(path) { const raw = plain(String(path).replace(/^\/brain\//, '')).replace(/\/+$/, ''), m = /^(.+)\.json$/i.exec(raw); return (m && !/[ .]/.test(m[1]) && !FILE.test(m[1]) ? m[1] : raw).replace(/-/g, ' ').trim(); }
 // the path meant by an unknown one: { path, why } or null
 export function fixOf(path) {
   const p = String(path || '').replace(/\/+$/, '') || '/';

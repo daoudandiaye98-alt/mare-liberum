@@ -167,9 +167,16 @@ await proof('a page answers while the store of the counter is down, and /funnel.
 });
 
 console.log('kept');
+await proof('(since 3.259) of a page only its kind is kept: an entry, a site, one of the sea\'s own pages by name; never which entry or site, never what was tried', async () => {
+  const { pageKindOf, topPages } = await import('../node/assistuse.mjs'), own = new Set(['/', '/connect', '/facts/exit-codes', '/guides/cut-llm-token-costs']);
+  for (const [p, k] of [['/', '/'], ['/connect/', '/connect'], ['/facts/exit-codes.json', '/facts/exit-codes'], ['/e/urn:air:secret-shop.example', '/e'], ['/site/secret-shop.example', '/site'], ['/r/https://secret.example/page', '/r'], ['/search?q=secret', '/search'], ['/brain.md?q=secret', '/brain'], ['/guides/of-somebody', '/guides'], ['/wp-login.php', 'other'], ['/editor', 'other'], ['/secret-path', 'other']]) assert.equal(pageKindOf(p, own), k, p);
+  const s = memoryKv(), a = createAssistUse(s, { now: () => '2026-12-24T10:00:00.000Z' }), who = { kind: 'assistant', name: 'ChatGPT' }; for (let i = 0; i < 3; i++) a.count(who, 'uses', '/e'); a.count(who, 'uses', '/connect'); a.count(who, 'connects', '/robots.txt'); a.count({ kind: 'browser', name: 'x' }, 'uses', '/e'); a.count(who, 'uses', '/<script>'); await a.settle();
+  assert.deepEqual(await s.get('assistuse:pages:2026-12-24'), { chatgpt: { '/e': 3, '/connect': 1 } }); assert.deepEqual((await a.stats()).pages, { today: [{ page: '/e', uses: 3 }, { page: '/connect', uses: 1 }], last_7_days: [{ page: '/e', uses: 3 }, { page: '/connect', uses: 1 }], by_assistant: { chatgpt: [{ page: '/e', uses: 3 }, { page: '/connect', uses: 1 }] } }); assert.deepEqual(topPages({ a: { '/x': 1 }, b: { '/x': 2, '/y': 9 } }, 1), [{ page: '/y', uses: 9 }]);
+  await call('/e/no-such-entry-4712', { ua: UA.chatgpt }); await call('/site/hidden-shop-4713.com', { ua: UA.chatgpt }); await assistUseOf(kv).settle(); const raw = JSON.stringify(await kv.get(`assistuse:pages:${new Date().toISOString().slice(0, 10)}`)); assert.match(raw, /"\/e":/); assert.match(raw, /"\/site":/); assert.ok(!/471[23]|hidden/.test(raw), raw);
+});
 await proof('the store holds only the assistants\' names and two numbers', async () => {
   await call('/mcp', { method: 'POST', ip: '203.0.113.77', body: rpc('tools/call', { name: 'search', arguments: { q: 'secret-question-4711' } }) }); await assistUseOf(kv).settle();
-  const keys = kv.keys('assistuse:'); assert.ok(keys.length >= 1);
+  const keys = kv.keys('assistuse:day:'); assert.ok(keys.length >= 1); assert.ok(kv.keys('assistuse:').every((k) => /^assistuse:(?:day|pages):\d{4}-\d{2}-\d{2}$/.test(k)));
   for (const k of keys) {
     assert.match(k, /^assistuse:day:\d{4}-\d{2}-\d{2}$/); const v = await kv.get(k), raw = JSON.stringify(v);
     for (const [name, c] of Object.entries(v)) { assert.ok([...Object.values(ASSIST_USE.names), 'other'].includes(name), name); assert.deepEqual(Object.keys(c).sort(), ['connects', 'uses']); assert.ok(Object.values(c).every((n) => Number.isSafeInteger(n) && n >= 0)); }
@@ -181,8 +188,8 @@ console.log('shown');
 await proof('/funnel.json carries assistants right before doors and keeps every field it had', async () => {
   const { j, h } = await funnel(); assert.equal(h['cache-control'], 'no-store');
   assert.deepEqual(Object.keys(j), ['day', 'asked', 'asked_by', 'asked_at', 'asked_rule', 'paid', 'paid_usd', 'what', 'till', 'arrivals', 'onward', 'to_store', 'deal_shape', 'api_buy', 'assistants', 'doors', 'treasury']);
-  assert.deepEqual(Object.keys(j.assistants), ['today', 'last_7_days', 'line', 'rule']); assert.match(j.assistants.line, /^Assistants used the sea \d+ times today \(.*Claude \d+/);
-  assert.match(j.assistants.rule, /does not know whose assistant it is, so the scheduled runs of its own team are in both numbers/); assert.match(j.assistants.rule, /never an address, a tool name, a path or a question/);
+  assert.deepEqual(Object.keys(j.assistants), ['today', 'last_7_days', 'pages', 'line', 'rule']); assert.match(j.assistants.line, /^Assistants used the sea \d+ times today \(.*Claude \d+/);
+  assert.match(j.assistants.rule, /does not know whose assistant it is, so the scheduled runs of its own team are in both numbers/); assert.match(j.assistants.rule, /never which entry or which site\. Nothing else is kept, never an address, a tool name or a question/);
 });
 const TODAY = new Date().toISOString().slice(0, 10), back = (n) => new Date(Date.parse(TODAY) - n * 86400e3).toISOString().slice(0, 10);
 await proof('?day= gives a past day as it was kept, the doors and the two numbers, and none of the fields that stand for today', async () => {
@@ -224,6 +231,8 @@ if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const LEAF = 'node/assistuse.mjs', CORE = 'node/core.mjs', PAY = 'node/readpay.mjs', USED = 'assistUsed(useOf(msg));\n';
   const CONTROLS = [
+    ['which entry it was is kept', LEAF, 'return m ? `/${m[1]}` : \'other\'', 'return m ? p : \'other\''],
+    ['what was tried is kept', LEAF, '`/${m[1]}` : \'other\'', '`/${m[1]}` : p'],
     ['a tool called counted as a connection', LEAF, "new Set(['tools/call', 'resources/read', 'prompts/get'])", "new Set(['resources/read', 'prompts/get'])"],
     ['the list of tools counted as a use', LEAF, "new Set(['tools/call', ", "new Set(['tools/call', 'tools/list', "],
     ['a batch judged by its first call', LEAF, 'methods.some((m) => USES.has(m))', 'USES.has(methods[0])'],
@@ -235,11 +244,11 @@ if (!process.argv.includes('--no-controls')) {
     ['two writes at the same moment', LEAF, 'const flush = () => (chain = chain.then(async () => {', 'const flush = () => (chain = Promise.resolve().then(async () => {'],
     ['a key nobody named shown from the store', LEAF, 'if (KEYS.has(key) && c', 'if (c'],
     ['the client string kept as the name', LEAF, ": 'other', d = now()", ": String(who.name), d = now()"],
-    ['the node counting everyone as an assistant', CORE, "if (who.kind === 'assistant' && !ctx.head) assistUseOf(cfg.kv || db.kv)?.count(who, what);", "if (!ctx.head) assistUseOf(cfg.kv || db.kv)?.count({ ...who, kind: 'assistant' }, what);"],
+    ['the node counting everyone as an assistant', CORE, "if (who.kind === 'assistant' && !ctx.head) assistUseOf(cfg.kv || db.kv)?.count(who, what, page);", "if (!ctx.head) assistUseOf(cfg.kv || db.kv)?.count({ ...who, kind: 'assistant' }, what, page);"],
     ['a HEAD counted', CORE, "if (who.kind === 'assistant' && !ctx.head) assistUseOf", "if (who.kind === 'assistant') assistUseOf"],
     ['an MCP door counted as a page too', CORE, 'if (!MCP_DOOR(path) && !immune.hostile(door)) assistUsed', 'if (!immune.hostile(door)) assistUsed'],
     ['a probe for secrets counted as a use', CORE, 'if (!MCP_DOOR(path) && !immune.hostile(door)) assistUsed', 'if (!MCP_DOOR(path)) assistUsed'],
-    ['the pages forgotten', CORE, ' assistUsed(useOfPath(path));', ' {}'],
+    ['the pages forgotten', CORE, " assistUsed(useOfPath(path), who.kind === 'assistant' ? pageKindOf(path, HUB_SET) : null);", ' {}'],
     ['the gateway forgotten', CORE, `      ${USED}      for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: GATEWAY.door`, "      for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: GATEWAY.door"],
     ['the event stream forgotten', CORE, `      ${USED}      if (working) workMcp(sea, list`, '      if (working) workMcp(sea, list'],
     ['the private harbour forgotten', CORE, `        ${USED}        const hctx`, '        const hctx'],

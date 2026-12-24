@@ -50,10 +50,11 @@ const via = (url, code) => `${url}${url.includes('?') ? '&' : '?'}via=${code}`;
 // seconds until 00:00 UTC of the next day: when the free limits of the day start again
 export const secondsToMidnight = (now = Date.now()) => { const d = new Date(now); return Math.max(1, Math.ceil((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - now) / 1000)); };
 
+const said = (s) => { try { return decodeURIComponent(s); } catch { return s; } };   // an address that is not UTF-8 stays as it was written
 // the task an answer was about: the address it read or checked, the words it searched
 export function topicOf(url, path) {
   const p = url.searchParams, rd = /^\/r\/(.+)$/.exec(path);
-  const host = hostOf(rd ? decodeURIComponent(rd[1]) : p.get('url') || p.get('site') || p.get('target') || p.get('domain') || (/^\/proof\/([^/]+)/.exec(path)?.[1] ?? ''));
+  const host = hostOf(rd ? said(rd[1]) : p.get('url') || p.get('site') || p.get('target') || p.get('domain') || (/^\/proof\/([^/]+)/.exec(path)?.[1] ?? ''));
   const q = clean(p.get('q') || p.get('query') || p.get('task') || p.get('need') || '', 120) || null;
   return { host, q };
 }

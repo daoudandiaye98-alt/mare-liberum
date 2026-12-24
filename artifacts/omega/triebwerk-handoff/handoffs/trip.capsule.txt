@@ -1,0 +1,30 @@
+GOAL: Plan a week in Portugal, 9 to 16 May, for 4 people (one uses a wheelchair), with a budget of 2,800 euros excluding flights.
+
+DONE:
+- Flights are booked by the user: arrival in Porto on 9 May at 13:40.
+- Porto flat: "Ribeira 21" is held until 3 March, ref PRT-7718. Probably the Porto flat (1,240 euros recorded for it); the record does not name the city.
+- Coimbra hotel: Hotel Mondego, step-free entrance, roll-in shower, 118 euros a night double. User said it is good.
+- Recorded spend: 1,240 plus 708, a total of 1,948.
+
+DECIDED:
+- User: Coimbra for the last three nights, not Lisbon (too hilly).
+- User: Hotel Mondego; hold Ribeira 21.
+- User: no trains before 10:00; budget 2,800 euros excluding flights.
+- User: the sister does not eat fish.
+- Assistant: Casa Miradouro is out (no lift).
+
+OPEN:
+1. Ribeira 21 hold ends 3 March (year not stated). Not shown: whether it has a lift or step-free access.
+2. The Coimbra figure looks wrong: 708 is 6 nights at 118, but the plan is 3 nights (about 354).
+3. No train yet from Porto to Coimbra on 13 May. It needs a wheelchair place and a departure after 10:00. CP wheelchair help must be ordered 48 hours ahead.
+4. Restaurants not chosen. No fish for the sister.
+5. Not stated whether the Coimbra hotel is booked or only paid for.
+
+NEXT: Search for trains from Porto to Coimbra on 13 May that leave after 10:00 and offer step-free boarding, and note the 48-hour CP deadline for wheelchair help.
+
+AVOID:
+- Do not suggest Lisbon again.
+- Do not offer Casa Miradouro again.
+- Do not search the Porto flats or Coimbra hotels again. Ribeira 21 and Mondego are chosen.
+- Do not ask about the budget or the flights again. Both are given.
+- Do not propose trains that leave before 10:00.

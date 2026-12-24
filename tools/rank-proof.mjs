@@ -51,7 +51,7 @@ await proof('kettlebell: the kettlebell stores still answer their own word first
   assert.ok(!r.slice(0, 4).some((x) => host(x) === '48e.co'));
 });
 await proof('an ending still counts as the word: kettles, postgresql', async () => {
-  assert.equal(weigh(hayOf(ROWS[7]), ['kettle'], true), 5 * FIT.ending);
+  assert.equal(weigh(hayOf(ROWS[7]), ['kettle'], true), 5 * FIT.plural, '(since 3.259) one thing or several of it: nearly the whole word'); assert.ok(FIT.plural > FIT.ending && FIT.plural < FIT.whole);
   const r = await find('postgres', ['mcp']); assert.equal(host(r[0]), 'pg.example');
 });
 await proof('the head of a compound counts a little, not nothing: pay → payments, kettle → kettlebell', async () => {

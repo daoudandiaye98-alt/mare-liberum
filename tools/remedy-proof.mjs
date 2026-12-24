@@ -7,7 +7,7 @@
 // Runs without the network: node tools/remedy-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
 import { proof, say, finish, noNetwork, nodeOf } from './omega-kit.mjs';
-const { remedyOf, answerOf, votedOf, askForum, plainOf, troubled, remedies, laments, SEFILTER } = await import('../node/remedy.mjs'), { judge, classOf, marksOf, saysNothing } = await import('../node/sonarjudge.mjs');
+const { remedyOf, answerOf, votedOf, askForum, plainOf, troubled, remedies, laments, otherDeed, SEFILTER } = await import('../node/remedy.mjs'), { judge, classOf, marksOf, saysNothing } = await import('../node/sonarjudge.mjs');
 const Q = (id, title, tags, ...answers) => ({ question_id: id, title, tags, link: `https://stackoverflow.com/questions/${id}/x?utm=1`, score: 5, answer_count: answers.length, is_answered: true, last_activity_date: 1.7e9, answers: answers.map(([score, body, ok], i) => ({ answer_id: id * 10 + i, score, is_accepted: !!ok, body })) });
 const NGINX = 'nginx 413 request entity too large fix', ITEMS = [
   Q(1, '413 Request Entity Too Large - Regular Fix Not Working', ['nginx', 'amazon-elastic-beanstalk'], [8, '<p>The <code>nginx</code> setting you are trying to use is for Amazon Linux 1.</p>', true]),
@@ -58,7 +58,28 @@ await proof('the sonar opens the forum, hands on the answer with its link and it
   const a = await open(t); assert.equal(a.stage, 'answered'); assert.match(a.found, /client_max_body_size/); assert.equal(a.source, 'https://stackoverflow.com/questions/2/x#21'); assert.match(a.by, /439 votes/); assert.match(a.text, /CC BY-SA 4\.0/); items = [ITEMS[3]]; const b = await open(t); assert.notEqual(b.stage, 'answered'); assert.match(JSON.stringify(b.lacks), /voted for or accepted/);
 });
 
+await proof('(since 3.259) another deed is another question: the answer for creating a large file is none for finding it; a title that names several needs only one of them', () => {
+  assert.ok(otherDeed('how to find large files in linux', 'Quickly create a large file on a Linux system')); for (const [g, t] of [['how to find large files', 'How to find all large files'], ['delete a remote branch', 'How do I delete a Git branch locally and remotely'], ['python read json file', 'Python read JSON file and modify'], ['how to center a div', 'Create a centered div'], ['undo last commit', 'How do I undo the most recent local commits']]) assert.ok(!otherDeed(g, t), `${g} / ${t}`);
+  const row = (title, line) => ({ title, url: 'https://stackoverflow.com/q/9', body: `Answer (900 votes, accepted; linux, file): ${line}` }), g = 'how to find large files in linux', m = marksOf(g); assert.equal(votedOf([row('Quickly create a large file on a Linux system', 'Use `fallocate -l 10G file` on linux.')], m, true, g), null); assert.match(votedOf([row('How to find large files on Linux', 'Use `find / -size +100M`.')], m, true, g).line, /find \/ -size/);
+});
+const hitsOf = (goal, title, body) => judge('docs.term', goal, `# Results for: ${goal}\n\n1. [${title}](https://example.com/a)\n   ${body}\n\nFrom: x.`, { endpoint: 'https://mareliberum.dev/search?format=json&q=x' }).stage;
+const pageOf = (goal, text) => judge('docs.term', goal, text, { endpoint: 'https://gist.github.com/ann/1' }).stage;
+await proof('(since 3.259) a sentence that promises the answer or points at a command it does not carry is none; one that carries it is', () => {
+  const g = 'difference between git merge and git rebase', t = 'Git rebase vs. git merge: the difference', f = 'how to find large files in linux', l = 'Find large files in Linux';
+  assert.equal(hitsOf(g, t, 'Learn the key differences between git rebase and git merge, when to use each, and how to keep your project history clean and the collaboration of your team smooth.'), 'opened'); assert.equal(hitsOf(g, t, 'The difference is what happens to the history: git merge keeps both lines and adds a commit that joins them, git rebase writes your commits anew on top of the other branch.'), 'answered');
+  assert.equal(pageOf(f, `# ${l}\n\nYou can use Linux, macOS or some other variant of Unix; I came up with the following quick and dirty command to find large files or directories in Linux, and it has served me well for years now.\n`), 'opened'); assert.equal(pageOf(f, `# ${l}\n\nYou can use the following command to find large files in Linux, here all of more than 100 megabytes in your home: \`find ~ -type f -size +100M\`. It needs no other program at all and is quick.\n`), 'answered');
+});
+await proof('(since 3.259) code in another language than the one asked for answers another question, and a paper about a thing is not the thing', () => {
+  const g = 'java read file line by line'; assert.equal(pageOf(g, '# Read a file line by line\n\nYou can use scanner := bufio.NewScanner(file), which reads the file line by line; put it in a loop, scan.Scan(), and check the error of the scanner at the end. It reads UTF-8 and needs no other package.\n'), 'opened'); assert.equal(pageOf(g, '# Read a file line by line in JavaScript\n\nYou can use readline.createInterface(file), it reads a file line by line; put it in a loop with for await and close the stream at the end when you are done with it.\n'), 'opened');
+  assert.equal(pageOf(g, '# Java: read a file line by line\n\nIn Java you can use Files.lines(path), it reads a file line by line and closes it at the end when it stands in a try block. It needs Java 8 or something newer and reads UTF-8 by default.\n'), 'answered');
+  const at = { endpoint: 'https://www.wikidata.org/w/api.php?action=wbsearchentities&search=first+moon+landing&language=en&format=json&limit=5' }, fact = (d) => judge('entity.fact', 'when was the first moon landing', JSON.stringify({ search: [{ label: 'First Moon landing', description: d }] }), at).stage; assert.equal(fact('scientific article published on 01 July 2019'), 'opened'); assert.equal(fact('landing of Apollo 11 on 20 July 1969'), 'answered');
+});
+
 await finish('remedy-proof.mjs', [
+  ['another deed is the same question', 'node/remedy.mjs', 'if (strict && otherDeed(goal, r.title)) continue;', ''],
+  ['a promise counts as an answer', 'node/sonarjudge.mjs', 'if (promises(b)) return false;', ''],
+  ['any language will do', 'node/sonarjudge.mjs', "if (kind === 'docs.term' && !sameTongue(u, goal, endpoint)) continue;", ''],
+  ['a paper about it is the thing', 'node/sonarjudge.mjs', 't = noPapers(t);', ''],
   ['a question of another number fits too', 'node/remedy.mjs', 'if (figures.some((f) =>', 'if (figures.length > 99 && figures.some((f) =>'],
   ['an answer nobody voted for counts', 'node/remedy.mjs', '(x.is_accepted || x.score > 0)', '(x.is_accepted || x.score > -99)'],
   ['a lament counts as an answer', 'node/sonarjudge.mjs', '(remedies(b) && !laments(b.slice(0, 300)) && own.every((w) => u.f.includes(w)))', '(b.length > 0)'],

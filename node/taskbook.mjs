@@ -17,6 +17,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash, createHmac } from 'node:crypto';
 import { tokensOf } from './engine.mjs';
+import { plain } from './paths.mjs';
 import { idOf, valueOf, OMEGA } from './omega.mjs';
 
 export const TASKBOOK = Object.freeze({ path: '/value', header: 'x-mare-task', param: 'mare_task', meta: 'mareliberum.dev/task', see: 'x-mare-value', method: 'task-1', hours: 24, things: 400, live: 5000, body: 4_000_000, out: 5 });
@@ -80,7 +81,7 @@ export async function taskFront(req, run, { book, who = () => '', base = '', car
   const front = `${TASKBOOK.path}/`, isDoor = req.url.includes(front), url = isDoor || said ? new URL(req.url) : null;
   // /value itself is the book of value since 3.140 (node/value.mjs) and stays it: only what stands behind the slash is a task's
   if (isDoor && url.pathname.startsWith(front)) {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return J({ error: { code: 'METHOD', message: 'GET' }, ...valueHow(base) }, 405); const name = decodeURIComponent(url.pathname.slice(TASKBOOK.path.length + 1)); if (!name) return J(valueHow(base)); const id = /^(?:new|1|true|yes)$/i.test(name) ? null : numberOf(name, who(req), secret), r = id && (await book().get(id));
+    if (req.method !== 'GET' && req.method !== 'HEAD') return J({ error: { code: 'METHOD', message: 'GET' }, ...valueHow(base) }, 405); const name = plain(url.pathname.slice(TASKBOOK.path.length + 1)); if (!name) return J(valueHow(base)); const id = /^(?:new|1|true|yes)$/i.test(name) ? null : numberOf(name, who(req), secret), r = id && (await book().get(id));
     if (!r) return J({ error: { code: 'NOT_FOUND', message: `no call carried this number in the last ${TASKBOOK.hours} hours` }, ...valueHow(base) }, 404); const i = num(url.searchParams.get('in'), 10_000), o = num(url.searchParams.get('out'), 10_000); return J(valueDoc(id, r, { base, card, per, price: i === null ? null : { in: i, out: o ?? i * TASKBOOK.out }, usdPerEur: num(url.searchParams.get('usd_per_eur'), 10) }));
   }
   if (!said || als.getStore()) return run(req); const id = numberOf(said, who(req), secret); if (!id) return run(req); let inner = req, asked = 0;

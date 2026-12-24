@@ -1,0 +1,181 @@
+{
+ "what": "the closing board of the order OMEGA II, ten dimensions; a number that was not read is null and its line is unknown",
+ "at": "2026-12-24T03:21:33.853Z",
+ "version": "3.257.0",
+ "rows": [
+  {
+   "id": "organs",
+   "dimension": "Anforderungen aus OMEGA I",
+   "today": "109 von 142 durch eine Prüfung gehalten, 14 teilweise, 7 da und unbewiesen, 6 fehlen, 6 brauchen andere",
+   "goal": "alle Abnahmen der 27 Organe",
+   "state": "Abstand",
+   "evidence": [
+    "docs/omega/OMEGA_STATUS.md"
+   ],
+   "blocker": null,
+   "values": {
+    "total": 142,
+    "already_proven": 109,
+    "partial": 14,
+    "present_unproven": 7,
+    "missing": 6,
+    "blocked_external": 6
+   }
+  },
+  {
+   "id": "quality",
+   "dimension": "Güte, Tokens, Zeit",
+   "today": "68 von 120 blinden Fragen richtig, 27 behauptet und falsch (3.256.0, live), mittlere Antwort in 1.369 ms; zwölf Aufgaben je ein Lauf: 12 statt 10 richtig, 209.000 statt 223.000 Tokens",
+   "goal": "die Tore aus §3: besser als die eigene Suche, belegt mit mehreren Läufen und Modellen",
+   "state": "Abstand",
+   "evidence": [
+    "docs/omega2/blind/README.md",
+    "docs/omega2/comparison.md"
+   ],
+   "blocker": null,
+   "values": {
+    "node": "3.256.0",
+    "asked": 120,
+    "right": 68,
+    "wrong": 27,
+    "p50_ms": 1369
+   }
+  },
+  {
+   "id": "sessions",
+   "dimension": "Fremde Arbeitssitzungen",
+   "today": "40 am letzten vollen Tag (1,7 in der Stunde), 302 in sieben Tagen",
+   "goal": "1 Mio. in der Stunde (Nachfrageziel)",
+   "state": "Abstand",
+   "evidence": [
+    "https://mareliberum.dev/sessions",
+    "https://mareliberum.dev/open.json"
+   ],
+   "blocker": null,
+   "values": {
+    "yesterday": 40,
+    "per_hour": 1.6666666666666667,
+    "last_7_days": 302
+   }
+  },
+  {
+   "id": "agents",
+   "dimension": "Agenten, Auftraggeber, Einbauten",
+   "today": "2.110 Host-Programme öffneten in sieben Tagen eine Tür, 252 davon brachten eine Aufgabe, 1 meldeten, dass es half; mit Guthaben arbeitende Auftraggeber gestern: 0",
+   "goal": "je Kanal bis zur fremden Aufgabe, Rückkehr und Zahlung",
+   "state": "Abstand",
+   "evidence": [
+    "https://mareliberum.dev/adoption",
+    "https://mareliberum.dev/installs"
+   ],
+   "blocker": null,
+   "values": {
+    "installs_7d": 2110,
+    "first_calls_7d": 252,
+    "helped_7d": 1,
+    "principals_on_credit": 0
+   }
+  },
+  {
+   "id": "growth",
+   "dimension": "Rückkehr, Weitergabe, Wachstum",
+   "today": "50 von 252 Sitzungen kamen in sieben Tagen wieder (20 %), 0 durch einen anderen Agenten; die letzten 6 vollen Tage zu den 6 davor: 0,48",
+   "goal": "ein Faktor, der über 1 bleibt",
+   "state": "Abstand",
+   "evidence": [
+    "https://mareliberum.dev/adoption",
+    "https://mareliberum.dev/open.json"
+   ],
+   "blocker": null,
+   "values": {
+    "returned_7d": 50,
+    "return_share_pct": 19.841269841269842,
+    "through_another_7d": 0,
+    "growth_factor": 0.4792079207920792,
+    "over_days": 6
+   }
+  },
+  {
+   "id": "payments",
+   "dimension": "Fremde Zahlungen und Erstattungen",
+   "today": "0 fremde Zahlungen, also auch nichts zu erstatten; eine eigene Probe über 0,99 USD zählt nicht",
+   "goal": "ein Weg, auf dem Fremde wirklich zahlen",
+   "state": "Abstand",
+   "evidence": [
+    "https://mareliberum.dev/treasury"
+   ],
+   "blocker": null,
+   "values": {
+    "foreign_payments": 0,
+    "own_usd": 0.99
+   }
+  },
+  {
+   "id": "money",
+   "dimension": "Geldeingang, Umsatz, Marge",
+   "today": "Geldeingang von Fremden 0,00 USD, Umsatz 0,00 USD, Kosten 10,10 EUR im Monat für den Server",
+   "goal": "500.000 EUR bis zum 31.12.2026",
+   "state": "Abstand",
+   "evidence": [
+    "https://mareliberum.dev/treasury",
+    "https://mareliberum.dev/open.json"
+   ],
+   "blocker": null,
+   "values": {
+    "foreign_usd": 0,
+    "server_eur_month": 10.1,
+    "goal_eur": 500000
+   }
+  },
+  {
+   "id": "ledger",
+   "dimension": "Deckung und offene Lücken",
+   "today": "0,00 Perlen im Umlauf, also keine offene Verbindlichkeit; ihr Buch geht auf; 0 von 8 kritischen Befunden (P0) offen; auf Kredit geliefert und nicht bezahlt: 72 USD (Forderung, kein Geld)",
+   "goal": "keine neuen ungedeckten Ansprüche, keine kritische Lücke",
+   "state": "erreicht",
+   "evidence": [
+    "https://mareliberum.dev/pearls",
+    "https://mareliberum.dev/treasury",
+    "docs/omega/status/omega2.json",
+    "docs/omega/threat-model.md"
+   ],
+   "blocker": null,
+   "values": {
+    "pearls_out": 0,
+    "book_holds": true,
+    "p0": 8,
+    "p0_open": 0,
+    "open_claims_usd": 72
+   }
+  },
+  {
+   "id": "load",
+   "dimension": "Last, Zeit, Fehler, Kosten",
+   "today": "auf diesem Stand nicht gemessen",
+   "goal": "S4 und S5: 100 bis 278 Aufgaben in der Sekunde und mehr, auf mehreren Maschinen",
+   "state": "unknown",
+   "evidence": [
+    "tools/omega-load.mjs"
+   ],
+   "blocker": null,
+   "values": {}
+  },
+  {
+   "id": "channels",
+   "dimension": "Wege nach draußen",
+   "today": "5 live, 2 gesendet und ohne Antwort, 1 vorbereitet, 0 bezahlt",
+   "goal": "fremde Einbauten, die arbeiten",
+   "state": "blocked_external",
+   "evidence": [
+    "docs/omega2/partner-pipeline.md"
+   ],
+   "blocker": "OpenAI (App in Prüfung), neun Partnerprogramme (Antwort), Daouda (npm-Konto, Moltbook-Zugang, Ja zu beacon.host)",
+   "values": {
+    "live": 5,
+    "sent": 2,
+    "ready": 1,
+    "paid": 0
+   }
+  }
+ ]
+}

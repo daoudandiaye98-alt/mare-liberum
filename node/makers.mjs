@@ -22,10 +22,10 @@ export function makerOf(id, attested = false) {
 }
 // who made it, asked only where the address holds a name the question could mean: a search looks at thousands of entries
 export function makerFor(toks) {
-  const names = [...new Set(toks.flatMap((t) => [t, ...(KNOWN[t] || [])]))].map((t) => t.replace(/[^\p{L}\p{N}-]/gu, '')).filter((t) => t.length > 1); if (!names.length) return () => '';
+  const names = [...new Set(toks.flatMap((t) => [t, ...(Object.hasOwn(KNOWN, t) ? KNOWN[t] : [])]))].map((t) => t.replace(/[^\p{L}\p{N}-]/gu, '')).filter((t) => t.length > 1); if (!names.length) return () => '';
   const rx = new RegExp(`[:.](?:${names.join('|')})[:.]`, 'u'); return (id, attested) => (rx.test(id) ? makerOf(id, attested) : '');
 }
-const isHis = (tok, maker) => tok === maker || !!KNOWN[tok]?.includes(maker);
+const isHis = (tok, maker) => tok === maker || (Object.hasOwn(KNOWN, tok) && KNOWN[tok].includes(maker));
 export const makes = (maker) => (maker ? (tok) => isHis(tok, maker) : null);
 // (952 entries of the registry are called "mcp", "server" or "remote", Stripe's among them) a name that says nothing gets its maker in front
 export const namedBy = (name, id) => { const n = String(name || '').trim(); if (!/^(?:mcp|mcps|server|mcp[- _]?server|api|remote|main|agent|app|sse|http)$/i.test(n)) return n; const m = makerOf(id) || String(id || '').split(':')[3]?.split('.').at(-1) || ''; return m && m !== n.toLowerCase() ? `${m} ${n}` : n; };

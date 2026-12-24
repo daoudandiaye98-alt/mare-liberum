@@ -1242,7 +1242,7 @@
    "id": "pg-duplicate",
    "area": "postgres",
    "match": "duplicate key value violates unique constraint \"([^\"]+)\"|23505",
-   "cause": "A row with that key is already there.",
+   "cause": "A row with that key is already there (unique_violation).",
    "ways": [
     "INSERT … ON CONFLICT (<column>) DO UPDATE SET …",
     "after an import the counter is behind: SELECT setval(pg_get_serial_sequence('t', 'id'), max(id)) FROM t"

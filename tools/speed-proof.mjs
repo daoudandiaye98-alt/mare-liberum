@@ -34,13 +34,17 @@ const ROWS = rowsOf(6000, 'p'), JOINED = [...rowsOf(40, 'q'), { ...ROWS[5], desc
 // what speaks for an entry besides its words counts as far as the words fit; the order goes by tenths of a point
 const ENDS = ['s', 'es', 'ed', 'er', 'ers', 'ing', 'ings', 'ies', 'ly', 'js', 'ql'], counted = new Map();
 const countOf = (rows, w) => { let m = counted.get(rows); if (!m) { m = new Map(); for (const { r, joined } of rows) if (!joined) for (const v of new Set(hayOf(r).split(/[^a-z0-9\u0080-\uffff]+/))) m.set(v, (m.get(v) || 0) + 1); counted.set(rows, m); } return m.get(w) || 0; };
+// (since 3.259) in a question of three words or fewer a plural is asked in its singular, where at least a fifth as many entries hold it; and in one of six or fewer the words that stand side by side
+// there and in the entry (an ending, one or two signs between them) bring up to five points
+const KEEPS = /(?:ss|us|is|os|as|news|sms|css|dns|aws|gps|cms|ios|rss|sns|https?|kubernetes|postgres|redis|series|species|sales|goods|maps|sports|jobs|docs|apis)$/, oneOf = (rows, t) => { if (t.length < 5 || !/s$/.test(t) || KEEPS.test(t)) return t; const l = /ies$/.test(t) ? [t.replace(/ies$/, 'y')] : /es$/.test(t) ? [t.slice(0, -1), t.slice(0, -2)] : [t.slice(0, -1)]; return l.find((x) => countOf(rows, x) > 0 && countOf(rows, x) * 5 >= countOf(rows, t)) || t; };
+const beside = (hay, toks) => { if (toks.length < 2 || toks.length > 6) return 0; const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), W = 'a-z0-9\\u0080-\\uffff'; return toks.slice(1).filter((b, i) => new RegExp(`(?<![${W}])${esc(toks[i])}(?:${ENDS.join('|')})?[^${W}\\u0001]{1,2}${esc(b)}`).test(hay)).length / (toks.length - 1); };
 function walk(rows, { toks, limit = 10, offset = 0, kinds = [], paid = null, lift = null }, made = true) {
   // (since 3.254) "mcp" beside other words asks for a kind: it leaves the question, with "server" right behind it, and an MCP entry gets eight points
   const at = toks.findIndex((t) => t === 'mcp' || t === 'mcps'), rest = at < 0 ? toks : toks.filter((t, k) => k !== at && !(k === at + 1 && /^servers?$/.test(t))), wants = at >= 0 && rest.length > 0; if (wants) toks = rest;
-  const need = offset + limit, one = (toks) => {
+  const need = offset + limit, one = (asked) => { const toks = made && asked.length <= 3 ? [...new Set(asked.map((t) => oneOf(rows, t)))] : asked;
   const max = 5 * toks.length, up = (id) => lift?.[id] || 0, hits = [], N = rows.filter((x) => !x.joined).length;
   const say = toks.map((t) => { if (!made) return 1; const df = Math.min(N, countOf(rows, t) + ENDS.reduce((s, e) => s + countOf(rows, t + e), 0)); return Math.log(1 + (N - df + 0.5) / (df + 0.5)); }), all = say.reduce((s, v) => s + v, 0), share = say.map((v) => v / all);
-  for (const { r, joined } of rows) { if (kinds.length && !kinds.includes(r.kind)) continue; if (paid != null && !!r.pay !== paid) continue; const w = weigh(hayOf(r), toks, r.kind === 'merchant', share); if (w) hits.push([Math.max(1, Math.min(1200, Math.round((w / max) * (82 + (joined ? Number(r.quality || 0) : Math.fround(Number(Number(r.quality || 0).toFixed(1)))) + (r.attested_by === 'domain' ? 6 : 0) + ((r.endpoints || []).length ? 2 : 0) + up(r.id) + (wants && r.kind === 'mcp' ? 8 : 0)) * 10))), r, joined]); }
+  for (const { r, joined } of rows) { if (kinds.length && !kinds.includes(r.kind)) continue; if (paid != null && !!r.pay !== paid) continue; const w = weigh(hayOf(r), toks, r.kind === 'merchant', share); if (w) hits.push([Math.max(1, Math.min(1800, Math.round((w / max) * (82 + (joined ? Number(r.quality || 0) : Math.fround(Number(Number(r.quality || 0).toFixed(1)))) + 5 * beside(hayOf(r), toks) + (r.attested_by === 'domain' ? 6 : 0) + ((r.endpoints || []).length ? 2 : 0) + up(r.id) + (wants && r.kind === 'mcp' ? 8 : 0)) * 10))), r, joined]); }
   hits.sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1)); const seen = new Set(), top = [];
   // (since 3.252) less than a twentieth of the best is no answer
   for (const [s, r, joined] of hits) { if (s < hits[0][0] * 0.05) break; const h = hayOf(r), k = `${joined ? 'joined ' : ''}${r.source}|${h.slice(0, h.indexOf('\u0001'))}`; if (seen.has(k)) continue; seen.add(k); top.push([s, { ...JSON.parse(JSON.stringify(pub(r, false))), score: Math.max(1, Math.min(100, Math.round(s / 10))) }]); if (top.length >= need) break; }
@@ -174,7 +178,7 @@ if (!process.argv.includes('--no-controls')) {
     ['what shares only empty words comes along', 'node/mem.mjs', 's > 0 && s >= over', 's > 0'],
     ['points for a domain whatever the words say', 'node/mem.mjs', '(w / max) * (82 + q + d * 6 + e * 2 + u) * 10', '((w / max) * 82 + q + d * 6 + e * 2 + u) * 10'],
     ['a word counted in two entries as one', 'node/wordix.mjs', 'last1[x] = i; m1[x]++;', 'last1[x] = i; m1[x] = 1;'],
-    ['lifts forgotten in what an entry can reach', 'node/mem.mjs', 'best, 1, 1, most + HOME + (own.kind ? KIND : 0));', '0, 0, 0, 0);'],
+    ['lifts forgotten in what an entry can reach', 'node/mem.mjs', 'best + (use.size ? USE.weight * USE.most : 0) + PAIRS.most, 1, 1, most + HOME + (own.kind ? KIND : 0));', '0, 0, 0, 0);'],
     ['twins come twice', 'node/mem.mjs', 'if (!seen.has(key)) { seen.add(key);', 'if (true) { seen.add(key);'],
     ['an unsorted file taken for sorted', 'node/mem.mjs', 'if (n && !(ids[n - 1] < id)) asc = false;', ''],
     ['an old pick after an entry joined', 'node/mem.mjs', 'liftSig(lift), extraN]', 'liftSig(lift)]'],

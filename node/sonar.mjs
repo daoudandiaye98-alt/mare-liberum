@@ -60,7 +60,7 @@ export function cleanGoal(s) {
 const BUDGET = { free: 0, low: 0.01, any: Infinity };
 export function readConstraints(c = {}) {
   const o = c && typeof c === 'object' && !Array.isArray(c) ? c : {}, list = (v) => (Array.isArray(v) ? v : String(v ?? '').split(',')).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
-  const money = o.max_cost_usd !== undefined && o.max_cost_usd !== '' && Number.isFinite(Number(o.max_cost_usd)) ? Math.max(0, Number(o.max_cost_usd)) : BUDGET[String(o.budget || '').toLowerCase()] ?? BUDGET.low;
+  const money = o.max_cost_usd !== undefined && o.max_cost_usd !== '' && Number.isFinite(Number(o.max_cost_usd)) ? Math.max(0, Number(o.max_cost_usd)) : Object.hasOwn(BUDGET, String(o.budget || '').toLowerCase()) ? BUDGET[String(o.budget).toLowerCase()] : BUDGET.low;
   const want = list(o.preferred_protocols ?? o.protocols).map((p) => (p === 'https' || p === 'rest' || p === 'api' ? 'http' : p)).filter((p) => PROTOCOLS.includes(p));
   return { freshness: /^(?:current|live|today|now)$/i.test(String(o.freshness || '')) ? 'current' : 'any', max_cost_usd: money === Infinity ? null : money, access: /^any$/i.test(String(o.access || '')) ? 'any' : 'public', preferred_protocols: want,
     only: [true, 'true', '1', 1].includes(o.only_preferred) && want.length > 0, avoid: list(o.avoid).slice(0, 12), max_steps: Math.min(SONAR.steps, Math.max(1, Number(o.max_steps) || SONAR.steps)), federation: ![false, 'false', '0', 0, 'off', 'none'].includes(o.federation) };
