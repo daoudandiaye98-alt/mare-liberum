@@ -239,6 +239,7 @@
     "proof:maker": "node tools/maker-proof.mjs",
     "proof:steady": "node tools/steady-proof.mjs",
     "proof:facts": "node tools/facts-proof.mjs",
+    "proof:address": "node tools/address-proof.mjs",
     "proof:board": "node tools/board-proof.mjs",
     "proof:remedy": "node tools/remedy-proof.mjs",
     "proof:runs": "node tools/runs-proof.mjs",
