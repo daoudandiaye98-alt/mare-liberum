@@ -208,6 +208,17 @@
   "measured": "24.12.2026: 1.448 offene bezahlte Aufgaben auf sieben Brettern; auf Taskmarket zahlt die Hälfte von 463 höchstens 0,02 USD, bis zu 394 Einreichungen je Aufgabe"
  },
  {
+  "id": "X-VERKAUF",
+  "requirement": "Was Agenten durch Verkaufen einnehmen und was wirklich gekauft wird, täglich gezählt (§5, §10.1)",
+  "state": "already_proven",
+  "evidence": [
+   "node/sales.mjs",
+   "proof:sales"
+  ],
+  "gap": "was ein Verkäufer einnahm, ist gerechnet (Aufrufe mal Festpreis), nicht gesehen",
+  "measured": "24.12.2026: 53.104 bezahlbare Adressen von 3.843 Verkäufern; die Hälfte nahm in 30 Tagen höchstens 0,06 USD ein, 20 über 100 USD; 220 hatten zehn oder mehr verschiedene Zahler"
+ },
+ {
   "id": "X-DEMOS",
   "requirement": "Fünf Vorführungen, üblicher Weg gegen Meer, mit Zeit, Tokens, Ergebnis und Preis (§5.3)",
   "state": "already_proven",

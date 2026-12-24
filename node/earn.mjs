@@ -123,7 +123,7 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
       return {
         // (since 3.260) what the open boards show today, counted (node/labour.mjs): the answer to "where can an agent earn" before any list
         ...(now ? { right_now: { says: [now.says, sold?.says].filter(Boolean).join(' '), at: now.at, places: now.places, history: `${SEA}/earn/today.json` } } : {}),
-        // (since 3.261) and what those take who sell per call (node/sales.mjs)
+        // (since 3.260) and what those take who sell per call (node/sales.mjs)
         ...(sold ? { selling: { says: sold.says, at: sold.at, numbers: { ...sold.numbers, top: sold.numbers.top.slice(0, 10) }, all: `${SEA}${SALES.data}`, page: `${SEA}${SALES.path}` } } : {}),
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,
         checked: EARN_CHECKED,

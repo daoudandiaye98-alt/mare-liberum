@@ -76,7 +76,7 @@ import { leadOf, familyOf, doorName, doorHost } from './route.mjs';
 import { BRIEF_KINDS, briefKind, briefFor, PRESETS } from './brief.mjs';
 import { EARN_START } from './earn.mjs';
 import { LABOUR, labourDoc } from './labour.mjs';
-import { SALES, salesDoc, salesPage } from './sales.mjs'; // (since 3.261) what agents earn by selling per call, counted
+import { SALES, salesDoc, salesPage } from './sales.mjs'; // (since 3.260) what agents earn by selling per call, counted
 import { weatherPage, gaugeViewPage } from './gauge-ui.mjs';
 import { TAIL_MJS, snippetsFor, GAUGE } from './gauge.mjs';
 import { entryBlock, entryListing, verifiedOf, siteReport, siteReportHtml, siteReportMd, offersPage, offersJson, samplePage, sampleMarkdown, SELLER } from './offers.mjs';
@@ -6084,10 +6084,10 @@ async function handleOne(req, db, cfg = {}) {
       }
     }
     // Earn: where agents get paid for work
-    // (since 3.261) what those take who sell per call, counted once a day over the whole public catalogue (node/sales.mjs)
-    if ((path === SALES.path || path === SALES.data) && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.sales, d = await l.look().catch(() => null), page = path === SALES.path && /text\/html/.test(req.headers.get('accept') || ''); return page ? new Response(req.method === 'HEAD' ? null : salesPage(base, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS } }) : json(salesDoc(d, await l.days(), base), d ? 200 : 503, { 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS }); }
+    // (since 3.260) what those take who sell per call, counted once a day over the whole public catalogue (node/sales.mjs)
+    if ((path === SALES.path || path === SALES.data) && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.sales, d = await l.look().catch(() => null), page = path === SALES.path && /text\/html/.test(req.headers.get('accept') || ''); return page ? new Response(req.method === 'HEAD' ? null : salesPage(base, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS } }) : json(salesDoc(d, await l.days(), base), 200, { 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS }); }
     // (since 3.260) what the open boards pay agents, counted, with one line for each day (node/labour.mjs)
-    if (path === LABOUR.door && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.labour, d = await l.look({ wait: 8000 }).catch(() => null); return json(labourDoc(d, await l.days(), base), d ? 200 : 503, { 'cache-control': 'public, max-age=900', ...CORS }); }
+    if (path === LABOUR.door && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.labour, d = await l.look({ wait: 8000 }).catch(() => null); return json(labourDoc(d, await l.days(), base), 200, { 'cache-control': d ? 'public, max-age=900' : 'no-store', ...CORS }); }
     if (path === '/earn' || path === '/earn.json') {
       // (since 3.96) the free key and the seat it buys on credit come right after the free price check (node/firststep.mjs)
       const a = await args(), r = { free_start: keyAndSeat(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }), connect: assistOf(base), ...(await sea.earn(a)) }, hdr = { 'cache-control': 'public, max-age=600', ...CORS };
