@@ -25,9 +25,10 @@ import { EOL_ALIASES, EOL_PRODUCT } from './everyday.mjs';
 import { readKnown, FIGURES, HOLIDAY_LANDS } from './knownread.mjs';
 import { feastsIn } from './feasts.mjs';
 import { HEADERS } from './headers.mjs';
+import { LIMITS, findLimit, saysOf } from './limits.mjs';
 import { PORTS, OWNPORTS, CONSTS, EXITS, CLOCKS, HTTPSAY, OWNHTTP, clocks } from './steady.mjs';
 
-export const KNOWN = Object.freeze({ file: 'config/known/tables.json', days: { figure: 180, countries: 180, eol: 30, http: 365, vat: 30, way: 45, steady: 365, wage: 120 }, everyMs: 7 * 864e5, live: 4000, liveMs: 600_000, words: 14 });
+export const KNOWN = Object.freeze({ file: 'config/known/tables.json', days: { figure: 180, countries: 180, eol: 30, http: 365, vat: 30, way: 45, steady: 365, wage: 120, limit: 30 }, everyMs: 7 * 864e5, live: 4000, liveMs: 600_000, words: 14 });
 const plus = (iso, days) => new Date(Date.parse(iso) + days * 864e5).toISOString().slice(0, 10), group = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const nice = (v, u) => (u === '%' ? `${Math.round(v * 100) / 100} %` : u === 'years' ? `${Math.round(v * 10) / 10} years` : `${Math.abs(v) >= 1000 ? group(Math.round(v)) : Math.round(v * 100) / 100}${u ? ` ${u}` : ''}`);
 const plain = (s) => String(s).normalize('NFKD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss'), umlaut = (s) => s.replace(/[äöüÄÖÜß]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' })[c]);
@@ -150,6 +151,8 @@ export function* rowsOf(T, { names: N = PACKAGES, base = 'https://mareliberum.de
       yield { row: { id: f.id, for: f.for, ...row, until: `${y0 + 5}-01-01` }, cls: 'feast', names: { [EVERY]: f.all }, tails: [y] };
       if (f.date >= today && !next.has(k)) { next.add(k); yield { row: { id: `${k}:next`, for: `next ${f.for.replace(/^date of | \d{4}$/g, '')}`, ...row, until: plus(f.date, 1) }, cls: 'feast', names: { [EVERY]: f.all }, tails: ['next', ''] }; } } }
   if (t.http?.length) for (const [name, [holds, what, at1, doc]] of Object.entries(HEADERS)) { const n = name.toLowerCase(); yield { row: { id: `header:${n}`, for: `HTTP header ${name}`, a: `${name} (${what}): ${holds} (${doc})`, at: at1, by: new URL(at1).hostname.replace(/^www\./, ''), one: true, until: year('http') }, cls: 'header', names: { [EVERY]: [n] }, texts: [...(/-|^(?:ETag|Referer|Vary)$/.test(name) ? HEADSAY.map((x) => `${n} ${x}`) : []), ...(name === 'Retry-After' ? ['header seconds or date', 'seconds or date', 'header format seconds or date', 'header in seconds or date'].map((x) => `${n} ${x}`) : [])] }; }
+  // what services allow: only what the page of the maker said when it was read last (node/limits.mjs)
+  for (const r of LIMITS) { const seen = t[r.page]?.[r.id]; if (seen) yield { row: { id: `limit:${r.id}`, for: r.for, a: r.a, at: r.uri, ...(seen[0] ? { o: seen[0] } : {}), src: r.page, until: plus(at(r.page), KNOWN.days.limit) }, cls: 'limit', names: {}, texts: saysOf(r) }; }
   // ways without an answer: what stands there moves by the day or the minute, the address and the field do not
   const day0 = plus(T.at, KNOWN.days.way);
   for (const [svc, host] of Object.entries(STATUS)) yield { row: { id: `status:${svc}`, for: `is ${svc} down (its own status page)`, at: `https://${host}/api/v2/status.json`, f: '.status.description', until: day0 }, cls: 'service', names: { [EVERY]: svc === 'npm' ? ['npm', 'npm registry'] : [svc] } };
@@ -238,7 +241,7 @@ export function createKnown({ file = null, tables = null, dir = null, now = Date
     entries: () => { const g = rowsOf(T ||= read(), { names: names || namesIn(file), base }); return T.held && Object.keys(T.held).length ? (function* () { for (const e of g) if (!heldOf(e.row.id)) yield e; })() : g; }, get version() { return B?.v || null; },
     // the row for a task in plain words, or null; a long text is no task of one fact
     // (since 3.260) a question may carry words that ask for nothing ("exact", "with source", "details"): only where its own key leads nowhere, they are left out once
-    find(text) { const w = wordsOf(text); if (!w.length || w.length > KNOWN.words) return null; const hit = book.at(keyOfWords(w)); if (hit) return hit; const l = w.filter((x) => !IDLE.has(x)); return l.length > 1 && l.length < w.length && w.length - l.length <= 3 ? book.at(keyOfWords(l)) : null; },
+    find(text) { const w = wordsOf(text); if (!w.length || w.length > KNOWN.words) return null; const hit = book.at(keyOfWords(w)); if (hit) return hit; const l = w.filter((x) => !IDLE.has(x)); const idle = l.length > 1 && l.length < w.length && w.length - l.length <= 3 ? book.at(keyOfWords(l)) : null; if (idle) return idle; const m = B && findLimit(text); return m ? book.row(`limit:${m.id}`) : null; },
     // a question that sets things side by side ("population of Senegal compared to Germany", "capital of Mali and Niger"): the row of each part, or null
     // where one is missing. What the first part asks holds for the others, when they only name another country
     parts(text) {
