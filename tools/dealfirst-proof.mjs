@@ -112,7 +112,7 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['/earn without the paragraph', 'node/pages.mjs', '${labourHtml(r.right_now, esc)}\n${dealFirstHtml(base)}\n', '${labourHtml(r.right_now, esc)}\n'],
+    ['/earn without the paragraph', 'node/pages.mjs', '${dealFirstHtml(base)}\n${keyAndSeatHtml(r.free_start, esc)}\n', '${keyAndSeatHtml(r.free_start, esc)}\n'],
     ['/about without the paragraph', 'node/shore.mjs', '<h1>About Mare Liberum</h1>\n${dealFirstHtml(base)}\n', '<h1>About Mare Liberum</h1>\n'],
     ['/earn.json without price_check', 'node/core.mjs', 'price_check: dealFirst(base), ...r }, 200, hdr)', '...r }, 200, hdr)'],
     ['the card without the deal skill', 'node/core.mjs', '      dealSkill(base),\n', ''],
