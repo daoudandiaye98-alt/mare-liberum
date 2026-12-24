@@ -169,7 +169,7 @@ import { nextOf, withNext, nextHeaders, NEXT_HEADERS, TIERS, MICRO, CLIMB, FIRST
 import { shortWall, wallNext } from './wall.mjs';
 import { KASSE, COMMISSION, notePrice, noteLicence, noteSuccess, noteCommission, noteCommissionKey, commissionKeysOf, kasseOf, eightOf, sixOf } from './kasse.mjs';
 import { createMedia, MEDIA, FIELDS as MEDIA_FIELDS, validate as mediaValidate } from './media.mjs';
-import { ALIASES as PATH_ALIASES, POST_ALIASES, fixOf, plain, askedOf } from './paths.mjs';
+import { ALIASES as PATH_ALIASES, POST_ALIASES, fixOf, plain, askedOf, bodyJson } from './paths.mjs';
 import { SHOP, CATALOG as SHOP_CATALOG, skuOf as shopSku, sellsHere, pricesDoc, buyTerms, buyRequired, refusal as shopRefusal, helpText as shopHelp, createShop, receiptDoc, shopStats, costHeaders, MARE_EXPOSE, isOrderId, DUE_MS, pearlsBuy } from './shop.mjs';
 import { exactFor } from './readpay.mjs';
 import { WEIGHT, newWeight } from './weigh.mjs';
@@ -3729,7 +3729,7 @@ async function handleOne(req, db, cfg = {}) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
   const base = (cfg.base || (await db('mare_state_get', { key: 'base' })) || `${url.origin}`).replace(/\/+$/, '');
-  const body = async () => { try { return await req.json(); } catch { return {}; } };
+  const body = async () => { try { return bodyJson(await req.text()); } catch { return {}; } };
   const sea = seaOf(db, cfg, base), ctx = { ip, ...(isHead(req, cfg) ? { head: true } : {}) };
   // what one request tells the census is written one after the other: two writes at the same moment would lose one
   const seen = (...cs) => { if (!cs.length) return; try { const p = (async () => { for (const c of cs) await sea.seen(c).catch(() => {}); })(); cfg.waitUntil?.(p); } catch {} };
