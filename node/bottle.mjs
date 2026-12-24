@@ -24,6 +24,8 @@ export const BOTTLE = Object.freeze({ path: '/offline', format: 'mare-offline/1'
 const sha = (b) => createHash('sha256').update(b).digest('hex'), CORS = { 'access-control-allow-origin': '*' }, W = (l) => [...new Set(l.map((x) => wordsOf(x).join(' ')))];
 
 // ---------------------------------------------------------------- the book, line by line, in the order of the ids: the same content gives the same bytes on every machine
+// (since 3.260) a list of programs goes into the bottle without the address of each: the first three, each with name and licence (stars move every day); the address of the first is the source of the row
+const short = (cls, a) => (a && (cls === 'instead' || cls === 'need') ? a.split('; ').slice(0, 3).map((x) => x.replace(/\((?:github|gitlab)\.com\/[^,)]+(?:, )?/, '(').replace(/, parts under another licence| with limits on its use/, (m) => (m[0] === ',' ? '' : ', limited')).replace(/(?:, )?[\d,]+ stars\)$/, ')').replace(/ \(\)$/, '')).join('; ') : a);
 export function linesOf(known, live = known.live) {
   const T = known.tables, L = new Map(), put = (id, ...v) => L.set(id, JSON.stringify([id, ...v])), until = {}, groups = new Map(), twice = new Map();
   for (const [c, by] of Object.entries(ASKS)) put(`a:${c}`, Object.fromEntries(Object.entries(by).map(([l, p]) => [l, W(p)])));
@@ -34,7 +36,7 @@ export function linesOf(known, live = known.live) {
     const r = e.row, cc = /^(?:wb|iso|vat|hol):([A-Z]{2,3})\b/.exec(r.id)?.[1], src = r.src || ''; if (src || !r.a) until[src] ||= r.until; /* the ways share one day; an answer without a table of its own carries its day itself */ let names = Object.fromEntries(Object.entries(e.names).map(([l, n]) => [l, W(n)]));
     if (cc) { const g = `n:${cc}`; if (!groups.has(g)) { groups.set(g, 1); put(g, names); } names = g; }
     const more = { ...(r.also ? { also: r.also } : {}), ...(e.texts ? { texts: W(e.texts) } : {}), ...(r.until !== until[src] ? { until: r.until } : {}), ...(nth.has(r.id) ? { nth: nth.get(r.id) } : {}) };
-    put(r.id, e.cls, names, e.tails?.join('|') ? e.tails : 0, r.for, r.a || 0, r.at, r.f || 0, src, Object.keys(more).length ? more : 0);
+    put(r.id, e.cls, names, e.tails?.join('|') ? e.tails : 0, r.for, short(e.cls, r.a) || 0, r.at, r.f || 0, src, Object.keys(more).length ? more : 0);
   }
   for (const [, r] of live) put(r.id, 0, 0, 0, r.for, 0, r.at, 0, '', { texts: W([r.for]), until: r.until });
   put('#', { format: BOTTLE.book, rule: QRULE.id, marks: MARKS, small: STOP, tables_at: T.at, until, sources: Object.fromEntries(Object.entries(T.sources).map(([k, s]) => [k, { by: s.by, uri: s.uri, at: s.at, hash: s.hash, licence: s.licence }])) });
@@ -86,7 +88,8 @@ export function createBottle({ known, attest = null, dir = null, base = 'https:/
   async function make() {
     const t0 = performance.now(); await known.ready(); const text = `${linesOf(known).join('\n')}\n`, id = sha(text); if (pause) await (pause === 'gentle' ? slowly : breathe)();
     const t = await Promise.resolve().then(things).catch((e) => { log('mare_bottle', `the filter: ${e?.message}`); return {}; }), items = [...(t.hosts || []).map(ITEM.host), ...(t.repos || []).map(ITEM.repo), ...(t.tasks || []).map(ITEM.task)].filter((x) => !/:$/.test(x)).slice(0, BOTTLE.max), was = M, wasBook = book, lame = !items.length, f = lame && was?.filter && fileOf(was.filter.file)?.buf || await filterOf(items, { pause }), fid = sha(f);
-    const name = `book-${id.slice(0, 24)}.jsonl.gz`, fname = `filter-${fid.slice(0, 24)}.bin`, gz = was?.book.sha256 === id ? null : gzipSync(text, { level: 9 }); if (gz) keep(name, gz, TYPE(name)); if (was?.filter?.sha256 !== fid) keep(fname, f, TYPE(fname));
+    // (memLevel 6: blocks end earlier, and this text gets a hundredth smaller by it)
+    const name = `book-${id.slice(0, 24)}.jsonl.gz`, fname = `filter-${fid.slice(0, 24)}.bin`, gz = was?.book.sha256 === id ? null : gzipSync(text, { level: 9, memLevel: 6 }); if (gz) keep(name, gz, TYPE(name)); if (was?.filter?.sha256 !== fid) keep(fname, f, TYPE(fname));
     let delta = was?.book.sha256 === id ? was.delta || null : null; if (wasBook && was.book.sha256 !== id) { const d = Buffer.from(JSON.stringify(deltaOf(wasBook, text))), dz = gzipSync(d, { level: 9 }), dn = `delta-${was.book.sha256.slice(0, 24)}-${id.slice(0, 24)}.json.gz`; if (dz.length < (gz?.length || 0) * 0.7) { keep(dn, dz, TYPE(dn)); delta = { file: dn, bytes: dz.length, sha256: sha(d), from: was.book.sha256, to: id }; } }
     const st = known.stats(), body = { format: BOTTLE.format, issuer: base, at: new Date(now()).toISOString(), good_until: new Date(now() + 30 * 864e5).toISOString().slice(0, 10), rule: QRULE.id,
       book: { file: name, bytes: gz?.length ?? was.book.bytes, sha256: id, unpacked: Buffer.byteLength(text), answers: st.answers, ways: st.rows - st.answers + st.live, read_at: st.read_at }, filter: { file: fname, bytes: f.length, sha256: fid, entries: f.readUInt32BE(16), says_yes_wrongly: '1 in 256', ...(f.readUInt32BE(16) ? {} : { empty: true }) }, delta, previous: was && was.book.sha256 !== id ? { at: was.at, book: was.book.sha256 } : was?.previous || null, reader: `${base}${BOTTLE.path}/mare.mjs`, keys: `${base}/.well-known/jwks.json`, licence: 'the sources with their licences stand in the book; the arrangement is CC0-1.0' };

@@ -46,7 +46,7 @@ export const ALIASES = Object.freeze({
   // (since 3.257) who wants to be listed ("/add" stood on the list of 23 December) finds the page that says how
   '/add': '/maker', '/get-listed': '/maker', '/list-your-service': '/maker', '/providers': '/maker', '/makers': '/maker',
   // (since 3.257) the tables of the book by their short names
-  '/ports': '/facts/default-ports', '/exit-codes': '/facts/exit-codes', '/constants': '/facts/constants', '/clock-changes': '/facts/clock-changes', '/minimum-wage': '/facts/minimum-wages', '/vat-rates': '/facts/vat-rates', '/toolbox': '/facts/tools-for-the-job',
+  '/ports': '/facts/default-ports', '/exit-codes': '/facts/exit-codes', '/constants': '/facts/constants', '/clock-changes': '/facts/clock-changes', '/minimum-wage': '/facts/minimum-wages', '/vat-rates': '/facts/vat-rates', '/toolbox': '/facts/tools-for-the-job', '/http-headers': '/facts/http-headers', '/limits': '/facts/service-limits', '/model-prices': '/facts/model-prices', '/llm-prices': '/facts/model-prices', '/rate-limits': '/facts/service-limits', '/easter': '/facts/moving-days', '/alternatives': '/facts/open-source-alternatives', '/open-source-alternatives': '/facts/open-source-alternatives', '/self-hosted': '/facts/open-source-alternatives',
   // (since 3.250) from the same list on 21 and 22 December: the cards of the smaller MCP doors without their ending, two well-known files
   // with a wrong one, the price page in another language, the description under /api
   '/mcp/gateway/server-card': '/mcp/gateway/server-card.json',
@@ -57,6 +57,8 @@ export const ALIASES = Object.freeze({
   '/api/openapi.json': '/openapi.json',
   '/plans': '/pricing',
   '/en/pricing': '/pricing',
+  // (since 3.260) nobody needs an account here; who looks for the way to one (every day on the list) finds the page that says so and what to do instead. A plugin is installed on /install
+  '/shopcheck': '/shop-check', '/is-legit': '/shop-check', '/legit': '/shop-check', '/seller-check': '/shop-check', '/earn/today': '/earn/today.json', '/agent-jobs': '/earn', '/sellers': '/earn/sellers', '/x402-sellers': '/earn/sellers', '/what-sells': '/earn/sellers', '/agent-income': '/earn/sellers', '/demo': '/demos', '/examples': '/demos', '/proof-pack': '/demos', '/signup': '/start', '/sign-up': '/start', '/register': '/start', '/login': '/start', '/signin': '/start', '/sign-in': '/start', '/get-started': '/start', '/getting-started': '/start', '/plugins': '/install', '/swagger': '/openapi.json', '/swagger.json': '/openapi.json', '/api/swagger.json': '/openapi.json',
   '/doc': '/docs',
   '/api': '/openapi.json',
   '/docs/reader': '/use',
@@ -65,7 +67,7 @@ export const ALIASES = Object.freeze({
 export const POST_ALIASES = Object.freeze({ '/buy': '/api/buy', '/submit': '/api/registry/add', '/submit-url': '/api/registry/add', '/registry': '/api/registry/add' });
 // doors the router matches by pattern, not by an exact literal (so the source scan does not see them)
 const PATTERNED = ['/brain', '/x402/check', '/x402/read', '/x402/deal', '/x402/pack', '/api/keys/new', '/api/r', '/session', '/seat', '/seats',
-  '/settle', '/pay/howto', '/prices.json', '/pricing', '/takt', '/takt.json', '/stay', '/stay.json', '/wake', '/done', '/mandate', '/statement', '/quote', '/de/budget', '/halves', '/de/vergleich', '/research', '/elsewhere', '/elsewhere.json', '/uptime', '/uptime.json', '/with', '/value', '/schemas', '/bets', '/bets.json', '/reef', '/reef.json', '/0800', '/0800.json', '/de/0800', '/zeugnis', '/zeugnis.json', '/de/zeugnis', '/treasury', '/day', '/census', '/feed', '/llms.txt', '/llms-full.txt', '/mcp',
+  '/settle', '/pay/howto', '/prices.json', '/pricing', '/takt', '/takt.json', '/stay', '/stay.json', '/wake', '/done', '/mandate', '/statement', '/quote', '/de/budget', '/halves', '/de/vergleich', '/research', '/demos', '/demos.json', '/earn/today.json', '/earn/sellers', '/earn/sellers.json', '/shop-check', '/elsewhere', '/elsewhere.json', '/uptime', '/uptime.json', '/with', '/value', '/schemas', '/bets', '/bets.json', '/reef', '/reef.json', '/0800', '/0800.json', '/de/0800', '/zeugnis', '/zeugnis.json', '/de/zeugnis', '/treasury', '/day', '/census', '/feed', '/llms.txt', '/llms-full.txt', '/mcp',
   '/reader/credit', '/read', '/check', '/deal', '/pack', '/route', '/search', '/stats', '/api/buy', '/api/today', '/flow.json', '/index.csv'];
 
 let KNOWN = null;

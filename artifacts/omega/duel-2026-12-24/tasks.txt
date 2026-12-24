@@ -1,0 +1,12 @@
+1. Newest version of the Python package fastapi, and the day it was released.
+2. Which two kinds of value may the HTTP header Retry-After carry?
+3. Is Cloudflare running normally right now, by its own status?
+4. The latest reference rate EUR to CHF, with its day.
+5. On which day did (or does) Python 3.9 reach its end of life?
+6. An MCP server that reads and writes Google Sheets: its name and the line that starts it.
+7. PostgreSQL error 57014: its name, and the usual reason.
+8. On which date is Corpus Christi (Fronleichnam) in 2027?
+9. CVE-2021-44228: first fixed version of Log4j for Java 8.
+10. Population of Kigali by the last census, and the year of the census.
+11. How much cache may one repository keep in GitHub Actions before it costs or is evicted (default)?
+12. Default value of proxy_read_timeout in nginx.

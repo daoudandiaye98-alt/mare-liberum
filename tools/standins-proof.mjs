@@ -1,0 +1,64 @@
+// Proof of the open programs that stand in for a service (since 3.260; node/standins.mjs, node/knownread.mjs, node/known.mjs, /facts/open-source-alternatives).
+//   read    the archive is unpacked within a fixed size, a file of the list becomes a row; given up, silent or without its source code: no row; half a list replaces nothing; one repository that
+//           does not answer keeps its old row
+//   order   open ones first by their stars, one with limits on its use last and it says so; a copy's stars are not shown
+//   asked   many wordings lead to the line, others to none; "text to speech" and "speech to text" are two things; "is Slack open source" is not answered with a list
+//   page    every service with its programs, for people and as data, with where it comes from
+// Runs without the network: node tools/standins-proof.mjs   (exit code 1 when a proof or a control fails)
+import assert from 'node:assert/strict';
+import { gzipSync } from 'node:zlib';
+import { proof, say, finish, noNetwork, nodeOf } from './omega-kit.mjs';
+noNetwork(() => null);
+const { INSTEAD, NEEDS, REPOS, WANTED, NOTOPEN, untar, yml, takeStandins, takeRepo, standFor, sayStand, standRows, findStand, REPOSOURCE } = await import('../node/standins.mjs'), { readKnown } = await import('../node/knownread.mjs');
+const { readFileSync } = await import('node:fs'), BOOK = JSON.parse(readFileSync(new URL('../config/known/tables.json', import.meta.url), 'utf8')), S = { ...BOOK.tables.standins, ...BOOK.tables.repos };
+const file = (name, text) => { const b = Buffer.from(text), h = Buffer.alloc(512); h.write(name, 0, 'latin1'); h.write(`${b.length.toString(8).padStart(11, '0')}\0`, 124, 'latin1'); h.write('0', 156, 'latin1'); return Buffer.concat([h, b, Buffer.alloc((512 - (b.length % 512)) % 512)]); };
+const one = (o = {}) => { const { name = 'Umami', repo = 'https://github.com/umami-software/umami', stars = 40000, at = '2026-12-03', arch = 'false', lic = ['MIT'], tag = 'Analytics', what = "'It''s simple: web analytics.'" } = o; return `name: ${name}\nwebsite_url: https://example.org/\ndescription: ${what}\nlicenses:\n${lic.map((l) => `  - ${l}\n`).join('')}tags:\n  - ${tag}\n${repo ? `source_code_url: ${repo}\n` : ''}depends_3rdparty: true\nstargazers_count: ${stars}\nupdated_at: '${at}'\narchived: ${arch}\ncurrent_release:\n  tag: v3.5.1\n  published_at: '2026-12-01'\ncommit_history:\n  2026-12: 4\n`; };
+const listOf = (l, n = 900) => [...l, ...Array.from({ length: n }, (_, i) => one({ name: `Other ${i}`, stars: i }))].join('\n---\n');
+
+say('read');
+await proof('the archive gives the files of the programs and nothing else, also past a picture between them; one that unpacks to more than it may is refused', async () => {
+  const tar = Buffer.concat([file('x-master/README.md', 'hello'), file('x-master/software/umami.yml', one()), file('x-master/icons/a.png', 'p'.repeat(1300)), file('x-master/software/zulip.yml', one({ name: 'Zulip' })), file('x-master/tags/a.yml', 'name: no'), Buffer.alloc(1024)]), t = await untar(gzipSync(tar)); assert.equal(t.split('\n---\n').length, 2); assert.match(t, /name: Zulip/); assert.doesNotMatch(t, /hello|name: no/); await assert.rejects(untar(gzipSync(Buffer.alloc(2_000_000)), { most: 1_000_000 }));
+  const y = yml(one()); assert.equal(y.description, "It's simple: web analytics."); assert.deepEqual(y.licenses, ['MIT']); assert.equal(y.source_code_url, 'https://github.com/umami-software/umami'); assert.equal(y.current_release.tag, 'v3.5.1'); assert.equal(y.stargazers_count, '40000');
+});
+await proof('a row holds source, words, licence, stars, day and version; given up, silent for two years, without its code or in half a list: none', () => {
+  const T = takeStandins(listOf([one(), one({ name: 'Matomo', arch: 'true' }), one({ name: 'Redash', at: '2024-11-01' }), one({ name: 'Metabase', repo: '' }), one({ name: 'Mattermost', lic: ['⊘ Proprietary'] }), one({ name: 'n8n', lic: ['Apache-2.0', 'Commons-Clause'] }), one({ name: 'Zulip', what: '<script>alert(1)</script> chat' })]));
+  assert.deepEqual(T.Umami, ['https://github.com/umami-software/umami', "It's simple: web analytics.", 'MIT', 40000, '2026-12-03', 'v3.5.1', 'analytics']); for (const n of ['Matomo', 'Redash', 'Metabase', 'Other 3']) assert.equal(T[n], undefined, n); assert.equal(T.Mattermost[2], 'a licence of its own'); assert.equal(T.n8n[2], 'Apache-2.0 + Commons-Clause'); assert.doesNotMatch(T.Zulip[1], /[<>]/); assert.deepEqual(takeStandins(listOf([one()], 200)), {});
+  const j = { full_name: 'supabase/supabase', pushed_at: '2026-12-24T09:00:00Z', stargazers_count: 116280, license: 'apache-2.0', archived: false }, now = Date.parse('2026-12-24'); assert.deepEqual(takeRepo('Supabase', j, now), ['https://github.com/supabase/supabase', REPOS.Supabase[1], 'Apache-2.0', 116280, '2026-12-24', 0, 0]); assert.equal(takeRepo('Supabase', { ...j, archived: true }, now), null); assert.equal(takeRepo('Supabase', { ...j, pushed_at: '2024-12-24T00:00:00Z' }, now), null); assert.equal(takeRepo('Nobody', j, now), null); assert.equal(takeRepo('Airbyte', { ...j, license: 'other' }, now)[2], 'Elastic-2.0'); assert.equal(takeRepo('GIMP', { ...j, license: 'other' }, now)[3], 0);
+});
+await proof('read with the book: a repository that does not answer keeps its row, one that was given up loses it, and when most are silent the old table stands', async () => {
+  const was = { at: '2026-12-20T00:00:00Z', sources: {}, tables: { repos: BOOK.tables.repos } }, day = new Date(Date.now() - 864e5).toISOString(), ask = (bad) => async (u) => { const repo = decodeURIComponent(String(u).slice(REPOSOURCE.uri.length)); return bad(repo) ? new Response('', { status: 503 }) : new Response(JSON.stringify({ full_name: repo, pushed_at: day, stargazers_count: 7, license: 'mit', archived: repo === 'dokku/dokku' })); };
+  const a = await readKnown({ was, only: (n) => n === 'repos', gapMs: 0, fetchFn: ask((r) => r === 'supabase/supabase') }); assert.deepEqual(a.failed, []); assert.deepEqual(a.book.tables.repos.Supabase, BOOK.tables.repos.Supabase); assert.equal(a.book.tables.repos.Dokku, undefined); assert.equal(a.book.tables.repos.Coolify[3], 7); assert.match(a.book.sources.repos.hash, /^sha256:/);
+  const b = await readKnown({ was: { ...was, tables: {} }, only: (n) => n === 'repos', gapMs: 0, fetchFn: ask(() => true) }); assert.equal(b.failed.length, 1); assert.equal(b.book.tables.repos, undefined);
+});
+
+say('order');
+await proof('open ones by their stars, limited ones behind them with a word about it, a copy without its stars, four at most', () => {
+  const r = (lic, stars) => ['https://github.com/a/b', 'x', lic, stars, '2026-12-01', 0, 0], T = { A: r('MIT', 5), B: r('BUSL-1.1', 900), C: r('AGPL-3.0', 50), D: r('a licence of its own', 1000), E: r('Apache-2.0 + Commons-Clause', 2000) }; assert.deepEqual(standFor(['A', 'B', 'C', 'D', 'E', 'gone'], T).map((x) => x.name), ['C', 'A', 'E', 'D', 'B']); const s = sayStand(standFor(['A', 'B', 'C'], T)); assert.match(s, /^C \(github\.com\/a\/b, AGPL-3\.0, 50 stars\); A .*; B \(github\.com\/a\/b, BUSL-1\.1 with limits on its use, 900 stars\)$/); assert.equal(sayStand(standFor(['A', 'B', 'C', 'D', 'E'], T)).split('; ').length, 4); assert.doesNotMatch(sayStand(standFor(['A'], { A: r('MIT', 0) })), /stars/); for (const l of ['MIT', 'AGPL-3.0', 'BSD-3-Clause', 'EPL-2.0', 'MPL-2.0', 'PostgreSQL']) assert.ok(!NOTOPEN.test(l), l); for (const l of ['SSPL-1.0', 'Elastic-2.0', 'SUL-1.0', 'FSL-1.1-MIT', 'CC-BY-NC-4.0']) assert.ok(NOTOPEN.test(l), l);
+});
+await proof('the book as it is delivered: every line has a program, every program named by hand is there or was taken out for a reason, no name stands for two lines', () => {
+  const rows = standRows(S), n = Object.keys(INSTEAD).length + Object.keys(NEEDS).length; assert.equal(rows.length, n); assert.equal(new Set(rows.map((r) => r.id)).size, n); const lost = [...WANTED, ...Object.keys(REPOS)].filter((x) => !S[x]); assert.ok(lost.length <= 12, lost.join(', ')); const seen = new Map(); for (const [k, all] of [['i', INSTEAD], ['n', NEEDS]]) for (const ks of Object.keys(all)) for (const x of ks.split(',').map((y) => y.trim())) { assert.ok(!seen.has(k + x), `${x} stands twice`); seen.set(k + x, 1); }
+});
+
+say('asked');
+const ASKED = { 'open source alternative to Google Analytics': 'instead:google-analytics', 'What is a good self-hosted alternative to Dropbox?': 'instead:dropbox', 'Open-Source-Alternative zu Trello': 'instead:trello', 'alternative open source à Notion': 'instead:notion', 'alternativa open source a Slack': 'instead:slack', 'self hosted slack': 'instead:slack', 'github copilot alternative open source': 'instead:cursor', 'google docs replacement open-source': 'instead:google-sheets', 'open source alternative to Jira or Linear': 'instead:jira', 'docker alternative': 'instead:docker', 'is there an open source version of figma': 'instead:figma', 'alternatives to claude code': 'instead:cursor', 'best open source password manager': 'need:password-manager', 'open source password manager self hosted': 'need:password-manager', 'selbst gehostete Passwortverwaltung': 'need:password-manager', 'open source crm': 'need:crm', 'free open source video editor for windows': 'need:video-editor', 'open source text to speech': 'need:speech-synthesis', 'speech to text open source': 'need:speech-recognition', 'open source speech synthesis': 'need:speech-synthesis', 'self hosted photo gallery docker': 'need:photo-gallery', 'open source search engine for my website': 'need:search-engine' };
+const NONE = ['is slack open source', 'Slack', 'notion api rate limit', 'open source llm', 'open source license mit', 'alternative energy', 'how to self host n8n', 'open source alternative to Slack or Trello', 'alternative to react', 'self hosted runner github', 'text to speech', 'openai alternative', 'when did docker become open source', 'command line json viewer', 'make'];
+await proof(`${Object.keys(ASKED).length} wordings in four languages lead to their line, ${NONE.length} others to none`, () => { for (const [q, id] of Object.entries(ASKED)) assert.equal(findStand(q), id, q); for (const q of NONE) assert.equal(findStand(q), null, q); });
+const { createKnown } = await import('../node/known.mjs'), known = createKnown({ tables: BOOK, now: () => Date.parse(BOOK.at), pause: false }); await known.ready(); const sea = await nodeOf({ cfg: { known } });
+await proof('through the door of the brain: the programs with licence and stars, their source, and the day the list was read', async () => {
+  const a = await sea.ask(`/brain?fmt=beside&q=${encodeURIComponent('open source alternative to Slack')}`); assert.match(a.x, /Zulip \(github\.com\/zulip\/zulip, Apache-2\.0, [\d,]+ stars\)/); assert.match(a.x, /Mattermost \([^)]*with limits on its use/); const f = await sea.ask(`/brain?fmt=result&q=${encodeURIComponent('self hosted git server')}`); assert.match(f.x, /go-gitea\/gitea/);
+});
+
+say('page');
+await proof('the page and its data: every service with its programs, the limits said, both sources with their licence, no made-up number', async () => {
+  const d = (await sea.ask('/facts/open-source-alternatives.json')).j; assert.equal(d.count, standRows(S).length); assert.deepEqual(d.sources.map((s) => s.by).sort(), ['awesome-selfhosted', 'ecosyste.ms']); assert.ok(d.sources.every((s) => /^CC BY-SA/.test(s.licence) && s.read_at)); const r = d.rows.find((x) => x.id === 'instead:slack'); assert.ok(r.names.includes('microsoft teams')); assert.ok(r.programs.length >= 3 && r.programs.every((p) => /^https:/.test(p.source_code) && typeof p.open_source === 'boolean' && p.last_change)); assert.equal(r.programs.find((p) => p.name === 'Mattermost').open_source, false);
+  const h = (await sea.ask('/facts/open-source-alternatives', { accept: 'text/html' })).x; assert.match(h, /<h3 id="instead-slack">Slack, Microsoft Teams, MS Teams/); assert.match(h, /\(limits its use\)/); assert.match(h, /href="#instead-slack"/); assert.match(h, /by-sa\/4\.0/); assert.doesNotMatch(h, /undefined|NaN|\[object/); assert.ok((await sea.ask('/facts', { accept: 'text/html' })).x.includes('/facts/open-source-alternatives'));
+});
+
+await finish('standins-proof.mjs', [
+  ['a program that was given up is still named', 'node/standins.mjs', "r.archived === 'true' || ", ''],
+  ['limits on its use are not said', 'node/standins.mjs', "${x.open ? '' : ' with limits on its use'}", ''],
+  ['the way from text to speech is not read', 'node/standins.mjs', 'const text = ordered(said)', 'const text = said'],
+  ['a repository that is silent for a moment is gone', 'node/knownread.mjs', 'catch { if (old[k]) t[k] = old[k]; }', 'catch {}'],
+  ['"is Slack open source" gets a list', 'node/standins.mjs', "if (!strong && (!openish || /^", "if (!strong && (!openish || /^@@"],
+  ['half a list is a list', 'node/standins.mjs', 'if (all.length < 800) return {};', ''],
+]);

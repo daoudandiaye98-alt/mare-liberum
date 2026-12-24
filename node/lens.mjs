@@ -7,6 +7,7 @@ import { freemem } from 'node:os';
 import { roleOf, OPERATORS } from './atlantis.mjs';
 import { checkSite, safeHost, grab } from './check.mjs';
 import { readUrl, READER_UA } from './reader.mjs';
+import { long, forQuestions } from './longpage.mjs';
 import { packOf, packTarget, PACK } from './pack.mjs';
 import { RESEARCH, researchOf, partsOf } from './research.mjs';
 import { PACKPAY } from './packpay.mjs';
@@ -107,7 +108,7 @@ export function createLens(h) {
       if (ctx?.readOnly) return { note: 'crawlers read the sea itself; research reads other sites for agents', how: `GET ${RESEARCH.path}?q=<question>` };
       const q = clean(a.q ?? a.question, RESEARCH.q) || ''; if (!partsOf(q)) throw new SeaError('INVALID_ARGUMENT', `ask a question in words: ${RESEARCH.path}?q=heat pump or gas boiler for an old house`);
       if (!ctx?.own) { try { await allow(ctx, 'research', RESEARCH.perHour, 3600); } catch (e) { if (e instanceof SeaError) e.researchLimit = true; throw e; } }
-      return researchOf({ question: q, budget: a.tokens, search, read: (u) => lens.read({ url: u }, { ...ctx, packRead: true }), self });
+      return researchOf({ question: q, budget: a.tokens, search, read: (u) => lens.read({ url: u, whole: true }, { ...ctx, packRead: true }), whole: forQuestions, self });
     },
     // the deal check (node/deal.mjs, since 3.64): one product page read with its price, list price and stock, the same item at
     // other stores (Shopify Global Catalog, live, with checkout links) and the prices agents saw for it through the sea, with a
@@ -484,7 +485,9 @@ export function createLens(h) {
       // under their own key); html/raw: the page's markup beside the Markdown, never kept, so such a read is always a read.
       // fresh (X-No-Cache, maxAge: 0): the copy of the last hour is not handed out; the read counts like any other
       const full = a.full === true, shape = a.shape && typeof a.shape === 'object' ? a.shape : null, markup = !!(shape?.html || shape?.raw);
-      const key = `read:${full ? 'full:' : ''}${shape?.key ? `${shape.key}:` : ''}${(await sha(raw)).slice(0, 24)}`, hit = a.fresh === true || markup ? null : await kv.get(key);
+      const key = `read:${full ? 'full:' : ''}${shape?.key ? `${shape.key}:` : ''}${(await sha(raw)).slice(0, 24)}`, hit0 = a.fresh === true || markup ? null : await kv.get(key),
+        // (since 3.260) a question goes over the whole of a long page (node/longpage.mjs): when only its beginning is still here, the page is read again
+        hit = a.whole === true && hit0?.truncated && !shape && !/pdf/.test(hit0.type || '') && !long.get(hit0.final || hit0.url) ? null : hit0;
       // a paid read (node/readpay.mjs, since 3.48: one cent a page over x402) is not one of the free reads of the day
       // (since 3.59) the pages the pilot reads (node/pack.mjs) are none either: its own limit counts packs, not pages
       // (since 3.64) nor the product page of a deal check (node/deal.mjs): its own limit counts deal checks

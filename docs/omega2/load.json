@@ -1,0 +1,23 @@
+{
+ "gate": "S1 (OMEGA II: 100 Aufrufe in der Sekunde)",
+ "rate": 100,
+ "secs": 40,
+ "p95_ms": 78.7,
+ "errors": 0,
+ "version": "3.260.0",
+ "report": "artifacts/omega/load-2026-12-24/3.260-100.json",
+ "turned_away": 7,
+ "over": {
+  "rate": 300,
+  "served_a_second": 160.8,
+  "p50_ms": 494.9,
+  "p95_ms": 1634.7,
+  "turned_away_pct": 45.5,
+  "told_after_ms": 217.1,
+  "before": {
+   "version": "3.259.0",
+   "p50_ms": 19056.5,
+   "gave_up": 731
+  }
+ }
+}

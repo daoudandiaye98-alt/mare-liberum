@@ -1,0 +1,553 @@
+{
+"what": "questions for a limit, written on 24 December 2026 before the first of them was asked; - where the table must stay silent. First run: 83 of 92 and 40 of 45 right, none wrong; the rest was open and led to words the table takes since",
+"asks": [
+[
+"github-api",
+"what is the rate limit for unauthenticated requests to the GitHub API"
+],
+[
+"github-api",
+"GitHub API requests per hour with a personal access token"
+],
+[
+"github-search",
+"GitHub search API rate limit per minute"
+],
+[
+"github-file",
+"maximum file size GitHub push"
+],
+[
+"github-file",
+"can I commit a 200 MB file to GitHub"
+],
+[
+"actions-cache",
+"GitHub Actions cache size limit"
+],
+[
+"actions-job",
+"how long can a GitHub Actions job run"
+],
+[
+"actions-matrix",
+"max number of matrix jobs GitHub Actions"
+],
+[
+"github-token",
+"GITHUB_TOKEN rate limit"
+],
+[
+"lambda-time",
+"maximum execution time of AWS Lambda"
+],
+[
+"lambda-time",
+"how long can a lambda function run"
+],
+[
+"lambda-memory",
+"AWS Lambda maximum memory"
+],
+[
+"lambda-payload",
+"Lambda synchronous invocation payload limit"
+],
+[
+"lambda-package",
+"lambda deployment package size limit unzipped"
+],
+[
+"lambda-tmp",
+"lambda /tmp size"
+],
+[
+"s3-object",
+"largest object you can store in S3"
+],
+[
+"s3-part",
+"S3 multipart upload minimum part size"
+],
+[
+"sqs-size",
+"SQS message size limit"
+],
+[
+"sqs-keep",
+"SQS message retention maximum"
+],
+[
+"dynamodb-item",
+"DynamoDB maximum item size"
+],
+[
+"dynamodb-batch",
+"BatchWriteItem max items dynamodb"
+],
+[
+"apigw-time",
+"API Gateway integration timeout limit"
+],
+[
+"workers-cpu",
+"Cloudflare Workers CPU time limit paid plan"
+],
+[
+"workers-size",
+"Cloudflare Workers script size limit"
+],
+[
+"workers-subrequests",
+"cloudflare workers subrequest limit"
+],
+[
+"kv-value",
+"Cloudflare KV max value size"
+],
+[
+"d1-size",
+"D1 database size limit cloudflare"
+],
+[
+"vercel-time",
+"Vercel serverless function max duration"
+],
+[
+"vercel-body",
+"vercel function request body size limit 4.5 MB"
+],
+[
+"vercel-deploys",
+"how many deployments per day on Vercel hobby"
+],
+[
+"supabase-edge",
+"Supabase edge function timeout"
+],
+[
+"firestore-doc",
+"Firestore max document size"
+],
+[
+"firestore-free",
+"Firestore free tier reads per day"
+],
+[
+"sheets-api",
+"Google Sheets API quota per minute per user"
+],
+[
+"youtube-api",
+"YouTube Data API daily quota"
+],
+[
+"gmail-api",
+"Gmail API quota units per user per minute"
+],
+[
+"discord-message",
+"Discord message length limit"
+],
+[
+"discord-rate",
+"Discord API global rate limit"
+],
+[
+"telegram-rate",
+"Telegram bot API rate limit messages per second"
+],
+[
+"telegram-file",
+"Telegram bot max file size upload"
+],
+[
+"slack-rate",
+"Slack API rate limits tiers"
+],
+[
+"slack-message",
+"Slack message max characters"
+],
+[
+"stripe-rate",
+"Stripe API rate limit"
+],
+[
+"stripe-metadata",
+"how many metadata keys can a Stripe object have"
+],
+[
+"notion-rate",
+"Notion API requests per second"
+],
+[
+"notion-size",
+"Notion API max blocks per request"
+],
+[
+"airtable",
+"Airtable API rate limit"
+],
+[
+"docker-pull",
+"Docker Hub anonymous pull limit"
+],
+[
+"pg-identifier",
+"PostgreSQL max table name length"
+],
+[
+"pg-columns",
+"how many columns can a Postgres table have"
+],
+[
+"pg-parameters",
+"postgres max number of bind parameters"
+],
+[
+"mysql-connections",
+"MySQL default max_connections"
+],
+[
+"mysql-packet",
+"mysql max_allowed_packet default"
+],
+[
+"mongodb-doc",
+"MongoDB document size limit"
+],
+[
+"redis-value",
+"maximum size of a Redis string"
+],
+[
+"kafka-message",
+"Kafka max message size default"
+],
+[
+"k8s-pods",
+"how many pods per node in Kubernetes"
+],
+[
+"k8s-configmap",
+"ConfigMap size limit"
+],
+[
+"k8s-grace",
+"Kubernetes default termination grace period"
+],
+[
+"pypi-file",
+"PyPI maximum file size"
+],
+[
+"openai-batch",
+"OpenAI Batch API max requests per batch"
+],
+[
+"claude-batch",
+"Anthropic message batches limit requests"
+],
+[
+"nginx-body",
+"nginx default max body size"
+],
+[
+"nginx-proxy",
+"nginx default proxy read timeout"
+],
+[
+"letsencrypt",
+"Let's Encrypt certificates per registered domain per week"
+],
+[
+"excel-rows",
+"maximum number of rows in Excel"
+],
+[
+"excel-cell",
+"max characters in an Excel cell"
+],
+[
+"windows-path",
+"Windows MAX_PATH length"
+],
+[
+"azure-function",
+"Azure Functions consumption plan timeout"
+],
+[
+"x-post",
+"how many characters can a tweet have"
+],
+[
+"sms",
+"how many characters fit in one SMS"
+],
+[
+"heroku-timeout",
+"Heroku request timeout seconds"
+],
+[
+"elastic-window",
+"Elasticsearch max_result_window default"
+],
+[
+"gunicorn-timeout",
+"gunicorn default worker timeout"
+],
+[
+"express-body",
+"express.json default body size limit"
+],
+[
+"nominatim",
+"Nominatim usage policy requests per second"
+],
+[
+"figma",
+"Figma API rate limit"
+],
+[
+"-",
+"why did my lambda time out"
+],
+[
+"-",
+"raise the GitHub API rate limit with an app"
+],
+[
+"-",
+"cheapest way to store files in S3"
+],
+[
+"-",
+"github actions minutes included in the free plan"
+],
+[
+"-",
+"vercel pro plan price"
+],
+[
+"-",
+"how to split a long discord message"
+],
+[
+"-",
+"redis memory usage of a sorted set"
+],
+[
+"-",
+"postgres vacuum settings for large tables"
+],
+[
+"-",
+"mongodb vs postgres document size"
+],
+[
+"-",
+"telegram bot token format"
+],
+[
+"-",
+"best free alternative to docker hub"
+],
+[
+"-",
+"stripe fees europe"
+],
+[
+"-",
+"excel formula to count rows"
+],
+[
+"-",
+"kubernetes node not ready"
+],
+[
+"-",
+"nginx rate limit configuration example"
+],
+[
+"github-api",
+"does GitHub throttle API calls per hour for tokens"
+],
+[
+"github-file",
+"biggest file GitHub accepts"
+],
+[
+"actions-job",
+"GitHub Actions 6 hour job limit"
+],
+[
+"lambda-time",
+"AWS Lambda timeout maximum seconds"
+],
+[
+"lambda-concurrency",
+"default concurrent executions limit AWS Lambda"
+],
+[
+"lambda-env",
+"lambda environment variables size limit"
+],
+[
+"s3-object",
+"AWS S3 5 TB object limit still valid"
+],
+[
+"sqs-visibility",
+"SQS visibility timeout max"
+],
+[
+"dynamodb-query",
+"DynamoDB query 1 MB limit"
+],
+[
+"workers-memory",
+"how much memory does a Cloudflare Worker get"
+],
+[
+"workers-requests",
+"Cloudflare Workers free plan requests per day"
+],
+[
+"kv-write",
+"Workers KV writes per second same key"
+],
+[
+"vercel-memory",
+"Vercel function memory limit hobby plan"
+],
+[
+"vercel-build",
+"Vercel build timeout"
+],
+[
+"vercel-env",
+"Vercel environment variables size limit"
+],
+[
+"discord-message",
+"max embeds per Discord message"
+],
+[
+"telegram-callback",
+"telegram callback_data max length"
+],
+[
+"telegram-caption",
+"telegram photo caption length limit"
+],
+[
+"resend",
+"Resend API rate limit per second"
+],
+[
+"linear",
+"Linear API requests per hour"
+],
+[
+"pg-size",
+"maximum Postgres table size"
+],
+[
+"pg-connections",
+"PostgreSQL max_connections default value"
+],
+[
+"mysql-row",
+"MySQL maximum row size bytes"
+],
+[
+"mysql-identifier",
+"MySQL max column name length"
+],
+[
+"mysql-wait",
+"mysql wait_timeout default"
+],
+[
+"mongodb-index",
+"max indexes per MongoDB collection"
+],
+[
+"redis-clients",
+"Redis maxclients default"
+],
+[
+"node-timeout",
+"Node.js http server requestTimeout default"
+],
+[
+"claude-request",
+"Claude API request size limit MB"
+],
+[
+"gitlab-repo",
+"GitLab.com repository size limit free"
+],
+[
+"jira",
+"Jira Cloud API rate limit"
+],
+[
+"pubsub",
+"Google Pub/Sub max message size"
+],
+[
+"cloudrun-memory",
+"Cloud Run max memory per instance"
+],
+[
+"nginx-keepalive",
+"nginx keepalive_timeout default"
+],
+[
+"heroku-slug",
+"Heroku max slug size"
+],
+[
+"-",
+"which is faster lambda or cloud run"
+],
+[
+"-",
+"increase nginx upload size"
+],
+[
+"-",
+"github api authentication with token"
+],
+[
+"-",
+"discord bot message content intent"
+],
+[
+"-",
+"mysql too many connections fix"
+],
+[
+"-",
+"postgres column types"
+],
+[
+"-",
+"telegram group size"
+],
+[
+"-",
+"s3 storage price per gb"
+],
+[
+"-",
+"slack message formatting"
+],
+[
+"-",
+"cloudflare workers pricing"
+]
+]
+}

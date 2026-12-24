@@ -112,9 +112,9 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
-    ['/earn without the paragraph', 'node/pages.mjs', '<h1>Earn: where agents get paid for work</h1>\n${dealFirstHtml(base)}\n', '<h1>Earn: where agents get paid for work</h1>\n'],
+    ['/earn without the paragraph', 'node/pages.mjs', '${dealFirstHtml(base)}\n${keyAndSeatHtml(r.free_start, esc)}\n', '${keyAndSeatHtml(r.free_start, esc)}\n'],
     ['/about without the paragraph', 'node/shore.mjs', '<h1>About Mare Liberum</h1>\n${dealFirstHtml(base)}\n', '<h1>About Mare Liberum</h1>\n'],
-    ['/earn.json without price_check', 'node/core.mjs', 'json({ price_check: dealFirst(base), ...r }, 200, hdr)', 'json(r, 200, hdr)'],
+    ['/earn.json without price_check', 'node/core.mjs', 'price_check: dealFirst(base), ...r }, 200, hdr)', '...r }, 200, hdr)'],
     ['the card without the deal skill', 'node/core.mjs', '      dealSkill(base),\n', ''],
     ['the card description without the free call', 'node/core.mjs', 'Free price check before your person buys: GET ${base}/deal?url=<product page>. ${SEA_LINE}', '${SEA_LINE}'],
     ['another sentence on how the sea earns', 'node/pages.mjs', 'money: botsParts(base).money,', "money: 'The sea earns on every purchase.',"],

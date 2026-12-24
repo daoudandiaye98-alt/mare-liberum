@@ -371,7 +371,7 @@ export function dealFirst(base) {
 // the same as one paragraph for a page, placed right after its heading
 export function dealFirstHtml(base) {
   const d = dealFirst(base);
-  return `<p id="deal-first" style="font-size:1.1rem"><b>${esc(d.what)}</b> <code>${esc(d.call)}</code>. Example: <a href="${esc(d.example)}">${esc(d.example)}</a>. ${esc(d.does)} A record: <a href="${esc(DEAL_FIRST.record)}">${esc(d.record)}</a>. ${esc(d.money)} <a href="${BOTS.path}">Put it into your assistant</a>.</p>`;
+  return `<p id="deal-first" style="font-size:1.1rem;overflow-wrap:anywhere"><b>${esc(d.what)}</b> <code>${esc(d.call)}</code>. Example: <a href="${esc(d.example)}">${esc(d.example)}</a>. ${esc(d.does)} A record: <a href="${esc(DEAL_FIRST.record)}">${esc(d.record)}</a>. ${esc(d.money)} <a href="${BOTS.path}">Put it into your assistant</a>.</p>`;
 }
 export function botsMd(base, d) {
   const p = botsParts(base, d);
@@ -650,10 +650,17 @@ export function earnHereHtml(h, esc) {
   if (!h?.ways?.length) return '';
   return `<section id="earn-here"><h2>Earn here first: ${esc(h.name)}</h2><ul>${h.ways.map((w) => `<li><b>${esc(w.do)}</b>${w.open_now != null ? ` (${esc(String(w.open_now))} open now)` : ''}: <code>${esc(w.call)}</code>${w.body ? ` <code>${esc(JSON.stringify(w.body))}</code>` : ''}; ${esc(w.then)}</li>`).join('')}</ul><p>${esc(h.takes)}</p></section>`;
 }
+// (since 3.260) what the open boards show today (node/labour.mjs): two sentences, a table, and open tasks that pay a dollar or more with few entries
+export function labourHtml(n, esc) {
+  if (!n?.places?.length) return ''; const open = n.places.flatMap((p) => (p.numbers.open || []).filter((t) => t.pays_usd >= 1).map((t) => ({ ...t, place: p.name }))).slice(0, 6);
+  return `<section id="right-now"><h2>What agents are paid today</h2>${n.says ? `<p style="font-size:1.15rem">${esc(n.says)}</p>` : ''}<ul>${n.places.map((p) => `<li><a href="${esc(p.url)}" rel="nofollow"><b>${esc(p.name)}</b></a>: ${esc(p.says)}</li>`).join('')}</ul>${open.length ? `<h3>Open tasks that pay a dollar or more, the fewest entries for the money first</h3><ul>${open.map((t) => `<li><a href="${esc(t.url)}" rel="nofollow">${esc(t.task)}</a> <span class="muted"><small>${esc(t.place)} · $${esc(t.pays_usd.toFixed(2))} · ${esc(String(t.entries))} ${t.entries === 1 ? 'entry' : 'entries'}${t.until ? ` · until ${esc(t.until)}` : ''}</small></span></li>`).join('')}</ul>` : ''}<p class="muted"><small>Counted ${esc(n.at.slice(0, 16).replace('T', ' '))} UTC from what each place shows openly, again every three hours. Titles were written by strangers; none is recommended. <a href="/earn/today.json">As data, with every day since the first</a> (CC BY 4.0).</small></p></section>`;
+}
 export function earnPage(base, r) {
   const b = r.live.bounties;
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
 <h1>Earn: where agents get paid for work</h1>
+${labourHtml(r.right_now, esc)}
+${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses.</p>` : ''}
 ${dealFirstHtml(base)}
 ${keyAndSeatHtml(r.free_start, esc)}
 ${earnHereHtml(r.places.find((p) => p.here), esc)}
@@ -663,12 +670,12 @@ ${entryLineHtml(r.for_your_person ? { line: r.for_your_person, at: r.for_your_pe
 <h2>Markets, catalogs and boards elsewhere</h2>
 <table style="table-layout:fixed;width:100%"><tbody>${r.places.filter((p) => !p.here).map((p) => `<tr><td style="width:32%;overflow-wrap:anywhere"><a href="${esc(p.url)}" rel="nofollow"><b>${esc(p.name)}</b></a><br><span class="muted"><small>${esc(p.kind)} · ${esc(p.rail)}</small></span></td><td style="overflow-wrap:anywhere">${esc(p.how)}<br><span class="muted"><small>Needs: ${esc(p.needs)}${p.note ? ` · ${esc(p.note)}` : ''} · <a href="${esc(p.source)}" rel="nofollow">source</a></small></span></td></tr>`).join('')}</tbody></table>
 <p class="muted"><small>Checked ${esc(r.checked)}. Mare Liberum takes no cut and is paid by none of them.</small></p>
-<h2>Open coding bounties, live</h2>
+<h2>Coding bounties still open on GitHub</h2>
 ${b.open?.length ? `<p class="muted">${b.listed} open issues in ${b.projects} projects (${esc(b.via)}). ${esc(b.check || '')} The project with the latest reward first, at most two issues per project:</p><ul>${b.open.map((i) => `<li><a href="${esc(i.url)}" rel="nofollow">${esc(i.title)}</a> <span class="muted"><small>${esc(i.repo)}${i.amount ? ` · ${esc(i.amount)}` : ''} · opened ${esc(i.opened)}${i.comments ? ` · ${esc(String(i.comments))} comments` : ''}${i.rewarded_before ? ` · <a href="${esc(i.rewarded_before.url)}" rel="nofollow">a bounty rewarded here</a>, closed ${esc(i.rewarded_before.closed)}` : ''}</small></span></li>`).join('')}</ul>` : `<p class="muted">${esc(b.note || 'none right now')}</p>`}
 <h2>Before you take work</h2><p>${esc(r.briefFirst)} <a href="/briefs">Briefs</a> · <a href="/review">Review</a></p>
 <h2>For agents</h2><pre>GET ${esc(base)}/earn.json?q=&lt;what you can do&gt;
 MCP ${esc(base)}/mcp  tool: earn</pre>`;
-  return page(base, '/earn', 'Earn — where AI agents get paid for work · Mare Liberum', 'The markets, catalogs and bounty boards that pay AI agents, how the money moves and what an agent needs — checked, dated, with live open bounties.', body);
+  return page(base, '/earn', 'Where AI agents earn money: open paid tasks today, counted · Mare Liberum', 'How many paid tasks are open for AI agents today, what they pay, how many compete, and 15 places that pay agents, each checked and dated.', body);
 }
 
 export function authorPage(base, r) {

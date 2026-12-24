@@ -10,6 +10,7 @@
 //   shards    /sitemaps/open-0001.xml lists the entry pages in index order; a shard past the end is 404
 //   strong    (since 3.246) a sea larger than the map of search engines names its strongest entries there, one of each maker, every
 //             kind in turn; /sitemap-all.xml names all of them, and a small sea is named whole as before
+//   forsearch  the card of another website and a brief in another language are no result of Google's, and stay for everyone else
 // Negative controls at the end. Runs without the network: node tools/indexhub-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, cpSync, rmSync } from 'node:fs';
@@ -146,11 +147,31 @@ await proof('strong: a sea larger than the map of search engines names its stron
   const maps = (t) => [...t.matchAll(/\/sitemaps\/([\w-]+)\.xml/g)].map((m) => m[1]), locs = (t) => [...t.matchAll(/<loc>https:\/\/mare\.test\/e\/([^<]+)<\/loc>/g)].map((m) => decodeURIComponent(m[1]));
   try {
     assert.equal((await d2('mare_pages_count', {})).count, 62); assert.ok(maps((await get('/sitemap.xml')).text).includes('0')); assert.ok(!maps((await get('/sitemap.xml')).text).includes('entries'), 'a sea that fits is named whole');
-    SEARCHMAP.most = 12; const top = maps((await get('/sitemap.xml')).text), all = maps((await get('/sitemap-all.xml')).text); assert.ok(top.includes('entries') && !top.some((m) => /^\d+$/.test(m)), top.join(' ')); assert.ok(all.includes('0') && !all.includes('entries')); assert.deepEqual(top.filter((m) => m !== 'entries'), all.filter((m) => !/^\d+$/.test(m)), 'every other map stands in both');
+    SEARCHMAP.most = 12; const top = maps((await get('/sitemap.xml')).text), all = maps((await get('/sitemap-all.xml')).text); assert.ok(top.includes('entries') && !top.some((m) => /^\d+$/.test(m)), top.join(' ')); assert.ok(all.includes('0') && !all.includes('entries')); const far = (m) => /^sites-|^briefs-i18n$/.test(m); assert.deepEqual(top.filter((m) => m !== 'entries'), all.filter((m) => !/^\d+$/.test(m) && !far(m)), 'every other map stands in both, but for the cards of websites and the briefs in other languages (3.260)'); assert.ok(all.includes('sites-live') && all.includes('briefs-i18n'), 'which stay named by the whole list');
     const r = await get('/sitemaps/entries.xml'), l = locs(r.text); assert.equal(r.status, 200); assert.equal(l.length, 12); assert.match(r.text, /<lastmod>2026-12-01<\/lastmod>/);
     assert.equal(l.filter((x) => x.includes('io.github.many')).length <= 1, true, 'one of each maker'); assert.equal(l.filter((x) => x.includes('shop.example')).length, 1); assert.ok(l.slice(0, 2).includes(`${G}:org.maker:tool`), 'a name space of its own domain first'); assert.ok(l.slice(0, 4).some((x) => x.includes(':x402:')) && l.slice(0, 4).filter((x) => x.includes(':x402:')).length === 2, 'the kinds in turn');
     SEARCHMAP.most = 50; const w = locs((await get('/sitemaps/entries.xml')).text); assert.equal(w.length, 14, 'twelve makers of servers, two of paid interfaces'); assert.ok(w.includes(`${G}:io.github.many:tool-007`), 'of a maker the entry that says the most'); assert.equal(locs((await get('/sitemaps/0.xml')).text).length, 62, 'the numbered map keeps them all');
   } finally { SEARCHMAP.most = was; }
+});
+
+await proof('forsearch: the card of another website and a brief in another language tell Googlebot, and nobody else, that they are no search result; a page of the sea itself says nothing of the kind; switched off all is as before (3.260)', async () => {
+  const { FORSEARCH } = await imp('forsearch.mjs'), kv = memoryKv(), cards = createMem({ file: join(dir, 'strong.tsv'), base: BASE });
+  await kv.set('atlas:good-shop.com', { d: 'good-shop.com', h: 'good-shop.com', s: 200, t: 'Good shop', w: 400, at: '2026-12-22' }, 864000);
+  const get = async (p, ua) => { const r = await core.handle(new Request(BASE + p, { headers: { 'user-agent': ua, accept: 'text/html,application/xhtml+xml', 'x-forwarded-for': fresh() } }), cards, { ...cfg, kv }); return { status: r.status, tag: r.headers.get('x-robots-tag'), text: await r.text() }; };
+  const G = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', B = 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)';
+  const brief = ((await get('/sitemaps/briefs-i18n.xml', G)).text.match(/<loc>https:\/\/mare\.test([^<]+)<\/loc>/) || [])[1]; assert.match(brief, /^\/brief\/[a-z-]+\/[a-z]{2}\//);
+  // whoever reads the header reads the same one: it is addressed to Googlebot by its name, so the others keep the page
+  for (const p of ['/site/good-shop.com', brief]) for (const ua of [G, B]) { const r = await get(p, ua); assert.equal(r.status, 200, p); assert.equal(r.tag, 'googlebot: noindex, follow', p); assert.doesNotMatch(r.text, /<meta name="robots" content="noindex/, 'the page itself shuts nobody out'); }
+  assert.ok((await get('/site/good-shop.com', G)).text.includes('good-shop.com'), 'and stands as it was');
+  for (const p of ['/', '/earn', '/index', '/mcp-servers', '/shop-check', '/facts']) { const r = await get(p, G); assert.equal(r.status, 200, p); assert.ok(!/noindex/.test(r.tag || '') && !/<meta name="(?:robots|googlebot)" content="noindex/.test(r.text), `${p} is a result`); }
+  const named = (await get('/sitemap.xml', G)).text; for (const m of ['hubs', 'ways', 'site', 'seen']) assert.ok(named.includes(`/sitemaps/${m}.xml`), m);
+  // and the check reads such a header of others as it is meant: closed to the one it names, not to all
+  const { shutsAll } = await imp('check.mjs');
+  for (const t of ['noindex', 'NOINDEX, nofollow', 'none', 'max-snippet: 20, noindex', 'noindex, googlebot: nofollow', 'unavailable_after: 25 Jun 2030 15:00:00 PST, noindex']) assert.equal(shutsAll(t), true, t);
+  for (const t of ['', null, 'googlebot: noindex, follow', 'googlebot: nofollow, noindex', 'googlebot: noindex, nofollow, otherbot: noindex', 'follow', 'max-snippet: -1', 'noindexing']) assert.equal(shutsAll(t), false, String(t));
+  try {
+    FORSEARCH.on = false; assert.equal((await get('/site/good-shop.com', G)).tag, null); assert.equal((await get(brief, G)).tag, null); assert.ok((await get('/sitemap.xml', G)).text.includes('/sitemaps/sites-live.xml'));
+  } finally { FORSEARCH.on = true; }
 });
 
 if (!process.argv.includes('--no-controls')) {
@@ -162,6 +183,13 @@ if (!process.argv.includes('--no-controls')) {
     ['a maker of many fills the map', 'node/mem.mjs', 'k = `${p[2]}:${ns}`, o = of.get(k);', 'k = ids[i], o = of.get(k);'],
     ['the first entry of a maker, not the one that says the most', 'node/mem.mjs', 'if (!o || s > o.s) of.set(k, { i, s });', 'if (!o) of.set(k, { i, s });'],
     ['the name space of a server is taken for its name', 'node/mem.mjs', "ns = (/\\./.test(p[3] || '') ? p[3] : p[4]) || ''", "ns = p[4] || ''"],
+    ['the card of a website is a result of Google again', 'node/core.mjs', "'noindex, follow' } : farHead()), vary", "'noindex, follow' } : {}), vary"],
+    ['a brief in another language is one again', 'node/core.mjs', "s-maxage=86400', ...farHead(), ...CORS }", "s-maxage=86400', ...CORS }"],
+    ['every search engine is shut out with Google', 'node/forsearch.mjs', "tag: 'googlebot: noindex, follow'", "tag: 'noindex, follow'"],
+    ['the map of search engines names the cards again', 'node/forsearch.mjs', 'maps.filter((m) => !FAR.test(m))', 'maps'],
+    ['the whole list loses them too', 'node/core.mjs', '(path === SEARCHMAP.all ? maps : nearMaps(maps))', 'nearMaps(maps)'],
+    ['a header said to one bot shuts the page to all', 'node/check.mjs', 'if (named) bot = m[1];', ''],
+    ['the switch does nothing', 'node/forsearch.mjs', "(FORSEARCH.on ? { 'x-robots-tag'", "(true ? { 'x-robots-tag'"],
     ['one kind after the other', 'node/mem.mjs', 'for (const l of ls) if (r < l.length) { out.push(l[r].i); more = true; }', 'for (const l of ls) if (r < 1) for (const x of l) out.push(x.i);'],
     ['a name space of its own domain counts nothing', 'node/mem.mjs', '(/^io\\.github\\./.test(ns) ? 0 : 1)', '0'],
   ];

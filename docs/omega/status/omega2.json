@@ -1,15 +1,256 @@
 [
- {"id":"X-P0A","requirement":"Keine Abbuchung ohne veröffentlichten ersten Tag und sieben geschlossene, übereinstimmende Tage davor","state":"already_proven","evidence":["node/taktbook.mjs","proof:taktbook"],"gap":null,"measured":null},
- {"id":"X-P0B","requirement":"Eine Lichtminute wird je Einheit genau einmal genommen, auch wenn der Knoten an jeder Stelle stirbt","state":"already_proven","evidence":["node/taktbook.mjs","node/session.mjs","proof:taktbook"],"gap":null,"measured":null},
- {"id":"X-P0C","requirement":"Ein Idempotency-Key wird nie ein zweiter Kauf, auch nach 24 Stunden, vielen Wiederholungen oder einem Absturz","state":"already_proven","evidence":["node/kontor.mjs","proof:kontor"],"gap":null,"measured":null},
- {"id":"X-P0D","requirement":"Ein Preis an allen Türen, mit einer Preisversion; die Tarifseite sagt, was das Buch wirklich tut","state":"already_proven","evidence":["node/pricever.mjs","node/kontordoor.mjs","proof:prices"],"gap":null,"measured":null},
- {"id":"X-P0E","requirement":"Nichts Privates auf Vermutung nachschlagen, nichts auf Vermutung hinterlegen, keine Anonymität versprechen, kein neuer Weg auf das Wort eines Einzelnen","state":"already_proven","evidence":["node/guess.mjs","node/holdback.mjs","node/quiet.mjs","node/housework.mjs","proof:guess","proof:quiet","proof:marktlife","proof:taskvalue"],"gap":null,"measured":"319 von 355 Fragen einer bekannten Liste verrät der Korb der stillen Frage allein"},
- {"id":"X-P0F","requirement":"Ein Satz mit den richtigen Wörtern zu einer anderen Frage gilt nicht als Antwort","state":"already_proven","evidence":["node/against.mjs","tools/near-misses.json","proof:against"],"gap":null,"measured":"24 Sätze, geschrieben vor dem ersten Lauf: vorher 17 durchgelassen, danach 1, nach einer weiteren Korrektur 0"},
- {"id":"X-P0G","requirement":"Auftraggeber, Agent und Vorgang getrennt gezählt; Flotten hinter einer Adresse sichtbar, kopierte Nummern nicht geglaubt","state":"already_proven","evidence":["node/runs.mjs","proof:runs"],"gap":null,"measured":"gestellter Verkehr, Wahrheit 302: Arbeitssitzungen 103, neue Zählung 261 (19 zu viel, 60 zu wenig)"},
- {"id":"X-P0H","requirement":"Ein Host steht nur dann als Zahler da, wenn sein Inhaber es gezeigt hat; ein Absturz vergisst höchstens 25 Aufrufe","state":"already_proven","evidence":["node/hostproof.mjs","node/freeline.mjs","proof:freeline","proof:zeugnis","proof:reserve"],"gap":null,"measured":null},
- {"id":"X-R0A","requirement":"Zwölf festgelegte Aufgaben mit und ohne das Meer, der stärkste Fehler behoben","state":"partial","evidence":["docs/omega2/comparison.md","proof:exact"],"gap":"ein Lauf je Arm und ein Modell; die vierzig alten Aufgaben und weitere Modelle stehen aus","measured":"richtig 12 gegen 10 von 12, davon eine Aufgabe durch das Meer gewonnen; mittlere Aufgabe 8,2 s gegen 5,4 s"},
- {"id":"X-R0B","requirement":"Ein bezahlter Weg vom Preis bis zum Beleg, mit Fehlern, Wiederholungen und Neustarts","state":"already_proven","evidence":["tools/paidpath-proof.mjs","proof:paidpath"],"gap":null,"measured":null},
- {"id":"X-R0C","requirement":"Ein vorhandener Adapter frisch installiert mit erstem Nutzen","state":"partial","evidence":["clients/claude-code-hook/README.md","proof:stecker","docs/omega2/partner-pipeline.md"],"gap":"der Lauf in einem angemeldeten Claude Code braucht Daoudas PC; ein fremder Nutzer steht aus","measured":"Installation 1,6 s, erster Hinweis 0,8 s"},
- {"id":"X-R1","requirement":"Ein fremder Dienst mit eigener 0800-Nummer","state":"blocked_external","evidence":["node/freeline.mjs"],"gap":"ein Inhaber eines Dienstes, der es selbst will","measured":null},
- {"id":"X-ECO","requirement":"Drei Umsatzmotoren mit ihrer Obergrenze, fehlenden Kunden und dem, was von außen kommen muss","state":"already_proven","evidence":["tools/omega-economics.mjs","proof:economics"],"gap":null,"measured":null}
+ {
+  "id": "X-P0A",
+  "requirement": "Keine Abbuchung ohne veröffentlichten ersten Tag und sieben geschlossene, übereinstimmende Tage davor",
+  "state": "already_proven",
+  "evidence": [
+   "node/taktbook.mjs",
+   "proof:taktbook"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "X-P0B",
+  "requirement": "Eine Lichtminute wird je Einheit genau einmal genommen, auch wenn der Knoten an jeder Stelle stirbt",
+  "state": "already_proven",
+  "evidence": [
+   "node/taktbook.mjs",
+   "node/session.mjs",
+   "proof:taktbook"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "X-P0C",
+  "requirement": "Ein Idempotency-Key wird nie ein zweiter Kauf, auch nach 24 Stunden, vielen Wiederholungen oder einem Absturz",
+  "state": "already_proven",
+  "evidence": [
+   "node/kontor.mjs",
+   "proof:kontor"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "X-P0D",
+  "requirement": "Ein Preis an allen Türen, mit einer Preisversion; die Tarifseite sagt, was das Buch wirklich tut",
+  "state": "already_proven",
+  "evidence": [
+   "node/pricever.mjs",
+   "node/kontordoor.mjs",
+   "proof:prices"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "X-P0E",
+  "requirement": "Nichts Privates auf Vermutung nachschlagen, nichts auf Vermutung hinterlegen, keine Anonymität versprechen, kein neuer Weg auf das Wort eines Einzelnen",
+  "state": "already_proven",
+  "evidence": [
+   "node/guess.mjs",
+   "node/holdback.mjs",
+   "node/quiet.mjs",
+   "node/housework.mjs",
+   "proof:guess",
+   "proof:quiet",
+   "proof:marktlife",
+   "proof:taskvalue"
+  ],
+  "gap": null,
+  "measured": "319 von 355 Fragen einer bekannten Liste verrät der Korb der stillen Frage allein"
+ },
+ {
+  "id": "X-P0F",
+  "requirement": "Ein Satz mit den richtigen Wörtern zu einer anderen Frage gilt nicht als Antwort",
+  "state": "already_proven",
+  "evidence": [
+   "node/against.mjs",
+   "tools/near-misses.json",
+   "proof:against"
+  ],
+  "gap": null,
+  "measured": "24 Sätze, geschrieben vor dem ersten Lauf: vorher 17 durchgelassen, danach 1, nach einer weiteren Korrektur 0"
+ },
+ {
+  "id": "X-P0G",
+  "requirement": "Auftraggeber, Agent und Vorgang getrennt gezählt; Flotten hinter einer Adresse sichtbar, kopierte Nummern nicht geglaubt",
+  "state": "already_proven",
+  "evidence": [
+   "node/runs.mjs",
+   "proof:runs"
+  ],
+  "gap": null,
+  "measured": "gestellter Verkehr, Wahrheit 302: Arbeitssitzungen 103, neue Zählung 261 (19 zu viel, 60 zu wenig)"
+ },
+ {
+  "id": "X-P0H",
+  "requirement": "Ein Host steht nur dann als Zahler da, wenn sein Inhaber es gezeigt hat; ein Absturz vergisst höchstens 25 Aufrufe",
+  "state": "already_proven",
+  "evidence": [
+   "node/hostproof.mjs",
+   "node/freeline.mjs",
+   "proof:freeline",
+   "proof:zeugnis",
+   "proof:reserve"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "X-R0A",
+  "requirement": "Zwölf festgelegte Aufgaben mit und ohne das Meer, der stärkste Fehler behoben",
+  "state": "partial",
+  "evidence": [
+   "docs/omega2/comparison.md",
+   "docs/omega2/blind/README.md",
+   "proof:exact",
+   "proof:moving",
+   "proof:servicelimits"
+  ],
+  "gap": "ein Lauf je Arm und ein Modell; die vierzig alten Aufgaben und weitere Modelle stehen aus",
+  "measured": "erster Tag 12 gegen 10 von 12, zweiter Tag mit neuen Aufgaben 11 gegen 9 von 12; 80 nie gestellte Fragen am laufenden Knoten: 56 richtig, 13 behauptet und falsch"
+ },
+ {
+  "id": "X-R0B",
+  "requirement": "Ein bezahlter Weg vom Preis bis zum Beleg, mit Fehlern, Wiederholungen und Neustarts",
+  "state": "already_proven",
+  "evidence": [
+   "tools/paidpath-proof.mjs",
+   "proof:paidpath"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "X-R0C",
+  "requirement": "Ein vorhandener Adapter frisch installiert mit erstem Nutzen",
+  "state": "partial",
+  "evidence": [
+   "clients/claude-code-hook/README.md",
+   "proof:stecker",
+   "docs/omega2/partner-pipeline.md"
+  ],
+  "gap": "der Lauf in einem angemeldeten Claude Code braucht Daoudas PC; ein fremder Nutzer steht aus",
+  "measured": "Installation 1,6 s, erster Hinweis 0,8 s"
+ },
+ {
+  "id": "X-R1",
+  "requirement": "Ein fremder Dienst mit eigener 0800-Nummer",
+  "state": "blocked_external",
+  "evidence": [
+   "node/freeline.mjs"
+  ],
+  "gap": "ein Inhaber eines Dienstes, der es selbst will",
+  "measured": null
+ },
+ {
+  "id": "X-ECO",
+  "requirement": "Drei Umsatzmotoren mit ihrer Obergrenze, fehlenden Kunden und dem, was von außen kommen muss",
+  "state": "already_proven",
+  "evidence": [
+   "tools/omega-economics.mjs",
+   "proof:economics"
+  ],
+  "gap": null,
+  "measured": null
+ },
+ {
+  "id": "X-LOAD",
+  "requirement": "Mehr Anfragen, als ein Knoten schafft: sofort Bescheid statt Warteschlange, Zahlungen und Schlüssel nie abgewiesen (§9.2)",
+  "state": "already_proven",
+  "evidence": [
+   "node/crowd.mjs",
+   "artifacts/omega/load-2026-12-24/3.260-300.json",
+   "proof:crowd"
+  ],
+  "gap": "zwei Kerne, eine Maschine; 1.000 in der Sekunde und mehr brauchen mehrere Maschinen",
+  "measured": "300 in der Sekunde: 161 bedient (Hälfte unter 0,49 s), der Rest nach 0,22 s beschieden, niemand gibt auf; vorher 19 s Wartezeit und 731 Abbrüche. 100 in der Sekunde: 95 von 100 in 79 ms"
+ },
+ {
+  "id": "X-LIMITS",
+  "requirement": "Zahlen, die ein Modell veraltet im Kopf hat: Grenzen von Diensten und Preise von Modellen, jede an ihrer Quelle gehalten (§2.1, §3.2)",
+  "state": "already_proven",
+  "evidence": [
+   "node/limits.mjs",
+   "node/models.mjs",
+   "proof:servicelimits",
+   "proof:models"
+  ],
+  "gap": null,
+  "measured": "111 Grenzen auf 70 Seiten der Hersteller, wöchentlich neu gelesen; 323 Modelle, täglich; 137 Fragen vor dem ersten Lauf geschrieben: 123 richtig, keine falsch"
+ },
+ {
+  "id": "X-SHOP",
+  "requirement": "Vor dem Bezahlen: wer hinter einem Shop steht, an einem amtlichen Register geprüft (§8, Organ 24)",
+  "state": "already_proven",
+  "evidence": [
+   "node/imprint.mjs",
+   "node/storeword.mjs",
+   "node/shopcheck.mjs",
+   "proof:imprint",
+   "proof:storeword"
+  ],
+  "gap": "große Häuser sperren Leser aus und bleiben ohne Befund",
+  "measured": "von Hand an echten Shops: bei 21 von 24 erreichbaren die USt-Nummer im Impressum gefunden und über VIES bestätigt"
+ },
+ {
+  "id": "X-LOHN",
+  "requirement": "Was Agenten heute für Arbeit bekommen, gezählt statt behauptet (§5, §10.1)",
+  "state": "already_proven",
+  "evidence": [
+   "node/labour.mjs",
+   "proof:labour"
+  ],
+  "gap": null,
+  "measured": "24.12.2026: 1.448 offene bezahlte Aufgaben auf sieben Brettern; auf Taskmarket zahlt die Hälfte von 463 höchstens 0,02 USD, bis zu 394 Einreichungen je Aufgabe"
+ },
+ {
+  "id": "X-VERKAUF",
+  "requirement": "Was Agenten durch Verkaufen einnehmen und was wirklich gekauft wird, täglich gezählt (§5, §10.1)",
+  "state": "already_proven",
+  "evidence": [
+   "node/sales.mjs",
+   "proof:sales"
+  ],
+  "gap": "was ein Verkäufer einnahm, ist gerechnet (Aufrufe mal Festpreis), nicht gesehen",
+  "measured": "24.12.2026: 53.104 bezahlbare Adressen von 3.843 Verkäufern; die Hälfte nahm in 30 Tagen höchstens 0,06 USD ein, 20 über 100 USD; 220 hatten zehn oder mehr verschiedene Zahler"
+ },
+ {
+  "id": "X-DEMOS",
+  "requirement": "Fünf Vorführungen, üblicher Weg gegen Meer, mit Zeit, Tokens, Ergebnis und Preis (§5.3)",
+  "state": "already_proven",
+  "evidence": [
+   "tools/demos.mjs",
+   "config/demos.json",
+   "node/demos.mjs",
+   "proof:demos"
+  ],
+  "gap": null,
+  "measured": "97,6 % weniger Tokens über vier Arbeiten; der einzelne Aufruf dauert beim Meer in vier von vier länger"
+ },
+ {
+  "id": "X-STANDIN",
+  "requirement": "Werkzeugwahl: offenes Programm statt eines Dienstes, mit Lizenz und Nutzung (§8, Organ 6)",
+  "state": "already_proven",
+  "evidence": [
+   "node/standins.mjs",
+   "proof:standins"
+  ],
+  "gap": null,
+  "measured": "275 Zeilen, wöchentlich neu gelesen"
+ },
+ {
+  "id": "X-GOOGLE",
+  "requirement": "Google zeigt, was das Meer selbst sagt, nicht Steckbriefe fremder Websites (§6, Verbreitung)",
+  "state": "partial",
+  "evidence": [
+   "node/forsearch.mjs",
+   "proof:indexhub"
+  ],
+  "gap": "ob es die Ursache war, zeigt die Search Console erst in zwei bis vier Wochen",
+  "measured": "24.12.2026: 880 von 1.000 Beispielen im Index sind /site-Seiten; 2.400 Seiten im Index, 250.000 draußen; Googlebot seit 28.11. fast weg; keine manuelle Maßnahme"
+ }
 ]
