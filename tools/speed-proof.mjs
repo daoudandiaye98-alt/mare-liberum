@@ -174,7 +174,7 @@ if (!process.argv.includes('--no-controls')) {
     ['what shares only empty words comes along', 'node/mem.mjs', 's > 0 && s >= over', 's > 0'],
     ['points for a domain whatever the words say', 'node/mem.mjs', '(w / max) * (82 + q + d * 6 + e * 2 + u) * 10', '((w / max) * 82 + q + d * 6 + e * 2 + u) * 10'],
     ['a word counted in two entries as one', 'node/wordix.mjs', 'last1[x] = i; m1[x]++;', 'last1[x] = i; m1[x] = 1;'],
-    ['lifts forgotten in what an entry can reach', 'node/mem.mjs', 'best, 1, 1, most + HOME + (own.kind ? KIND : 0));', '0, 0, 0, 0);'],
+    ['lifts forgotten in what an entry can reach', 'node/mem.mjs', 'best + (use.size ? USE.weight * USE.most : 0) + PAIRS.most, 1, 1, most + HOME + (own.kind ? KIND : 0));', '0, 0, 0, 0);'],
     ['twins come twice', 'node/mem.mjs', 'if (!seen.has(key)) { seen.add(key);', 'if (true) { seen.add(key);'],
     ['an unsorted file taken for sorted', 'node/mem.mjs', 'if (n && !(ids[n - 1] < id)) asc = false;', ''],
     ['an old pick after an entry joined', 'node/mem.mjs', 'liftSig(lift), extraN]', 'liftSig(lift)]'],

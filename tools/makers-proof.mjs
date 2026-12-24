@@ -38,6 +38,6 @@ await finish('makers-proof.mjs', [
   ['his name in the text counts less than in a name', 'node/mem.mjs', 'his && best < 5 && his(t) ? 5 : best', 'best'],
   ['the words of the kind stay in the question', 'node/mem.mjs', 'const k0 = kindAsked(asked)', 'const k0 = { toks: asked, kind: null }'],
   ['more than a hundred points are shown', 'node/mem.mjs', 'Math.min(100, Math.round(h[0] / 10))', 'Math.round(h[0] / 10)'],
-  ['other names of a maker are not known', 'node/makers.mjs', '|| !!KNOWN[tok]?.includes(maker)', ''],
+  ['other names of a maker are not known', 'node/makers.mjs', '|| (Object.hasOwn(KNOWN, tok) && KNOWN[tok].includes(maker))', ''],
   ['the names of nobody stay', 'node/core.mjs', 's.title || namedBy(nm,', 's.title || ((x) => x)(nm,'],
 ]);

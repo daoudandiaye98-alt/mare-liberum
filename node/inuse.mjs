@@ -1,14 +1,16 @@
 // Mare Liberum · what others really use (order OMEGA-06, since 3.259). The index holds 129,000 MCP servers, and for "web search" two hundred of them fit the words alike. They were put in the
 // order of their identifiers then, so an agent got whoever comes first in the alphabet. This table holds two public counts, gathered by tools/goldmine/10-use.py: the stars of the repository an entry
 // names and the downloads of its package in a week. Among entries whose words fit, the one that others use goes first; words that fit better still win (node/mem.mjs, score).
-//   points   0 to 8, on a scale of ten: 1 for 20 stars or 200 downloads a week, 3 for ten times that, 5 for a hundred times; the higher of the two counts
+//   points   0 to 8: 1 for 20 stars or 200 downloads a week, 3 for ten times that, 5 for a hundred times; the higher of the two counts
 //   whose    stars count in full only where the entry shows that the repository is its own (its name space is io.github.<owner>), or a stranger's list named it; anybody can write a famous
-//            repository into his entry, so else they count as 200 stars at most. The registry and npm check a package's owner, so downloads count in full
+//            repository into his entry, so else they count as 60 stars at most. The registry and npm check a package's owner, so downloads count in full
 //   asleep   a repository its owner has archived gets none; one without a change for two years half
-// What the table does not hold is no judgement: a new server has no use yet, and its answer says nothing about use. Nobody can pay for a place here. A leaf: it reads one file and imports nothing of the sea.
+// What the table does not hold is no judgement: a new server has no use yet, and its answer says nothing about use. Nobody can pay for a place here.
+// Each point weighs three of the hundred that the words of an entry can bring. With one, 9 of 40 everyday needs met a server first that is known to be used (4 without any); with three 25, and a
+// stranger's list of servers was found as often as before: 168 of 250 among ten in the half nobody looked at, 164 without (24 December 2026). A leaf: it reads one file and imports nothing of the sea.
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-export const USE = Object.freeze({ file: 'config/known/use.json.gz', most: 8, stars: 20, week: 200, notShown: 200, oldDays: 730 });
+export const USE = Object.freeze({ file: 'config/known/use.json.gz', most: 8, weight: 3, stars: 20, week: 200, notShown: 60, oldDays: 730 });
 const step = (x, one) => (x >= one ? Math.min(USE.most, 1 + 2 * Math.log10(x / one)) : 0), REPO = /github\.com\/([A-Za-z0-9-]+)\/([\w.-]+)/i;
 export const repoIn = (u) => { const m = REPO.exec(String(u || '')); return m ? `${m[1]}/${m[2].replace(/\.git$/i, '')}`.toLowerCase() : null; };
 export function openUse(table, now = Date.now()) {

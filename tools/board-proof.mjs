@@ -43,6 +43,12 @@ await proof('the ways out are read from their page: live is live, sent is not li
   const l = channelsOf('| Weg | Stand | Nächster Schritt | Wer |\n|---|---|---|---|\n| A | **live**: ja | – | – |\n| B | **gesendet**, in Prüfung | – | – |\n| C | nicht angesprochen. | – | – |\n| D | vorbereitet | – | – |\n'); assert.deepEqual(l.map((c) => c.state), ['live', 'gesendet', 'offen', 'vorbereitet']);
 });
 
+await proof('every negative control in the repository still breaks a line that stands there, and one whose line is gone is named', async () => {
+  const { controlsOf } = await import('./controls.mjs'), now = controlsOf(ROOT); assert.ok(now.read > 2000, `${now.read} read`); assert.deepEqual(now.gone, []);
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), d = mkdtempSync(join(tmpdir(), 'mare-ctl-')); mkdirSync(join(d, 'tools')); mkdirSync(join(d, 'node')); writeFileSync(join(d, 'node/a.mjs'), 'const x = 1;\nconst y = 2;\n'); writeFileSync(join(d, 'tools/a-proof.mjs'), `const L = 'node/a.mjs';\nfinish([['one', 'node/a.mjs', 'const x = 1;', ''], ['two', L, "const z = 3;", 'x'], ['three', 'node/none.mjs', 'q', '']]);\n`);
+  const r = controlsOf(d); rmSync(d, { recursive: true, force: true }); assert.equal(r.read, 2); assert.deepEqual(r.gone, [{ proof: 'a-proof.mjs', file: 'node/a.mjs', line: 'const z = 3;' }]);
+});
+
 const B = 'tools/omega2-status.mjs';
 await finish('board-proof.mjs', [
   ['an own purchase counted as foreign', B, 'const c = n(treasury?.from_others?.count), usd = n(treasury?.from_others?.usd)', 'const c = n(treasury?.own_payments?.count), usd = n(treasury?.total_usd)'],
@@ -51,5 +57,6 @@ await finish('board-proof.mjs', [
   ['a run on the own machine counted as live', B, "blind.filter((b) => b.where === 'live')", 'blind.filter(() => true)'],
   ['open pearls overlooked', B, "out === 0 && holds && !left ? 'erreicht'", "holds && !left ? 'erreicht'"],
   ['a goal called reached beside a small number', B, 'called reached and the number says no', 'x'],
+  ['a control without its line passes', 'tools/controls.mjs', 'if (!code.includes(line)) gone.push(', 'if (false) gone.push('],
   ['a sent request counted as live', B, '(live|gesendet|', '(live|'],
 ]);

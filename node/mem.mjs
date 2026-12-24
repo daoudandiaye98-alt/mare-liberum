@@ -146,7 +146,7 @@ export function createMem({ file, base, blobToken, use = useFrom(new URL(`../${U
     const h = hayAt(i); return h.length - h.indexOf('\u0001', h.indexOf('\u0001') + 1) >= 40;
   };
   // (since 3.259) what others use (node/inuse.mjs): points for every entry whose repository or package the table knows, read behind the start in small steps; until then the order is the one it was
-  const used = new Float32Array(n), usedAt = (i) => { try { used[i] = use.of(row(i))?.points || 0; } catch { /* a line that is no JSON has no use */ } };
+  const used = new Float32Array(n), usedAt = (i) => { try { used[i] = USE.weight * (use.of(row(i))?.points || 0); } catch { /* a line that is no JSON has no use */ } };
   const usedReady = !use.size ? Promise.resolve() : n <= 3000 ? (() => { for (let i = 0; i < n; i++) usedAt(i); return Promise.resolve(); })() : words.ready.then(async () => { for (let i = 0; i < n; i++) { if (kind[i] <= 1 || kind[i] === 3 || kind[i] === 6) usedAt(i); if ((i & 63) === 63 && spent()) await breathe(); } picks.clear(); }).catch(() => {});
   // a row that has a page of its own (the rule of mare_pages), its line (id, name, kind) and the order of the pages, made once
   const isPage = (i) => { if (!ep[i] || (THIN_LAKES.has(lakes[lake[i]]) && !paid[i] && !dom[i])) return false; return saysAt(i); };
@@ -194,8 +194,8 @@ export function createMem({ file, base, blobToken, use = useFrom(new URL(`../${U
   // entries that can hold a word of the question and how many of them; the ones that can hold all are weighed first, and when no entry
   // with fewer words could still come in front of what is found, the rest stays unread. Every few milliseconds the thread is given away
   // (since 3.252) kept in tenths of a point, so two entries are only alike where they are (FINE); shown as whole points as before
-  // (since 3.254) and up to 140 points inside, so what stands above 100 still has an order (makers' own entries, node/makers.mjs)
-  const FINE = 1400, HOME = 12, KIND = 8, PICKS = { ms: 30_000, max: 400 }, picks = new Map();
+  // (since 3.254) and up to 180 points inside, so what stands above 100 still has an order (makers' own entries, node/makers.mjs)
+  const FINE = 1800, HOME = 12, KIND = 8, PICKS = { ms: 30_000, max: 400 }, picks = new Map();
   let sigOf = null, sigIs = '';
   const liftSig = (l) => { if (!l) return ''; if (l !== sigOf) { sigOf = l; sigIs = JSON.stringify(l); } return sigIs; };
   async function pickOf({ toks, pairs = toks, share, need, ks, wantPaid, score, up, lift, own }) {
@@ -210,7 +210,7 @@ export function createMem({ file, base, blobToken, use = useFrom(new URL(`../${U
       if (find(id) >= 0) continue;
       const k = KINDS.indexOf(x.r.kind);
       if ((ks.size && !ks.has(k)) || (wantPaid >= 0 && (x.r.pay ? 1 : 0) !== wantPaid)) continue;
-      const w = weigh(x.hay, toks, x.r.kind === 'merchant', share, own.his(id, x.r.attested_by === 'domain')); if (w) (exBy[score(w, Number(x.r.quality || 0) + (use.of(x.r)?.points || 0) + PAIRS.most * pairsIn(x.hay, pairs), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, up(id) + own(id, x.r.attested_by === 'domain', k))] ||= []).push([id, x.r]);
+      const w = weigh(x.hay, toks, x.r.kind === 'merchant', share, own.his(id, x.r.attested_by === 'domain')); if (w) (exBy[score(w, Number(x.r.quality || 0) + USE.weight * (use.of(x.r)?.points || 0) + PAIRS.most * pairsIn(x.hay, pairs), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, up(id) + own(id, x.r.attested_by === 'domain', k))] ||= []).push([id, x.r]);
     }
     // the first `need` of what is found so far: the highest score first, then by identifier; twins of the same service (one name in one
     // lake) collapse into their best entry
@@ -238,7 +238,7 @@ export function createMem({ file, base, blobToken, use = useFrom(new URL(`../${U
     // (since 3.252) the entries in the order of the most they can hold of the question, in 255 steps; what an entry of a step can reach at most:
     // each of these words whole in its name, the best quality, all other points
     const steps = 255, lists = Array.from({ length: steps + 1 }, () => null); for (let i = 0; i < n; i++) if (got[i]) (lists[Math.min(steps, Math.max(1, Math.ceil(got[i] * steps - 1e-3)))] ||= []).push(i);
-    const most = lift ? Object.values(lift).reduce((m, v) => Math.max(m, Number(v) || 0), 0) : 0, reach = (c) => score(5 * toks.length * Math.min(1, c / steps + 1e-4) ** 2, best + (use.size ? USE.most : 0) + PAIRS.most, 1, 1, most + HOME + (own.kind ? KIND : 0));
+    const most = lift ? Object.values(lift).reduce((m, v) => Math.max(m, Number(v) || 0), 0) : 0, reach = (c) => score(5 * toks.length * Math.min(1, c / steps + 1e-4) ** 2, best + (use.size ? USE.weight * USE.most : 0) + PAIRS.most, 1, 1, most + HOME + (own.kind ? KIND : 0));
     let top = null, m = 0;
     for (let c = steps; c > 0; c--) {
       if (!lists[c]) continue;
