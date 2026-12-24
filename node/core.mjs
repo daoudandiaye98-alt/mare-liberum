@@ -2201,7 +2201,7 @@ const cached = { 'cache-control': 'public, max-age=60' };
 // the live picture, shared by the page, the badge and the data door; one read a minute per instance is plenty
 const liveMemo = new Map();
 async function liveNow(sea, db, cfg, fresh) {
-  const m = liveMemo.get(sea); if (!fresh && m && Date.now() - m.at < 60_000) return m.v;
+  const m = liveMemo.get(sea); if (!fresh && m && Date.now() - m.at < (m.v.brain?.loading || m.v.brain?.stale ? 3000 : 60_000)) return m.v; // (since 3.262) what is not known yet is asked again soon
   const [live, idx, wk] = await Promise.all([sea.live(), db('mare_stats', {}), Promise.resolve().then(() => sea.workDays?.(1)).catch(() => null)]);
   const v = { ...live, version: VERSION, index: { entries: idx.entries, byKind: idx.byKind, paid: idx.paid, publishers: idx.publishers } };
   // (since 3.106) the working sessions from outside today, for the line of the home page that showed a dash until its script ran
@@ -4037,7 +4037,7 @@ async function handleOne(req, db, cfg = {}) {
       let b = path === '/skill.md' ? skillMd(page.body) : page.body;
       if (path === '/llms.txt' || path === '/skill.md' || path === '/trade.md') b = withPrice(b, pricingOf(cfg.pay || payConfig(), base));
       if (path === '/' || path === '/index.html' || path === '/de' || path === '/de/') { try { b = homeHtml(b, await liveNow(sea, db, cfg), path.startsWith('/de') ? 'de' : 'en'); } catch (e) { console.error('mare_home', e?.message); } b = homeButtons(b); }
-      return new Response(b, { headers: { 'content-type': page.type, 'cache-control': 'public, max-age=60', ...CORS } });
+      const not = path === '/' || path.startsWith('/de') ? liveMemo.get(sea)?.v.brain : null; return new Response(b, { headers: { 'content-type': page.type, 'cache-control': not?.loading || not?.stale ? 'public, max-age=3' : 'public, max-age=60', ...CORS } });
     }
     // (since 4.0) the resident skill at its short address, for a host that pastes it into its context: /skills/mare-liberum/SKILL.md
     // and /skills/mare-liberum/ give the same bytes as /skill.md and /.well-known/agent-skills/mare-liberum/SKILL.md, always as

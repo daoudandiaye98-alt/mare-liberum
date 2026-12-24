@@ -38,6 +38,7 @@ export function honestCourse(c) {
 // a place for adults never fires for a task that does not ask for one (since 3.149), and is never news in a feed (node/pull.mjs)
 export const ADULT = /(?:^|[^a-z])(?:porn\w*|xxx|xvideos?|xhamster|redtube|youporn|pornhub|hentai|nsfw|nude\w*|escort\w*|camgirls?|sexcam\w*)(?:[^a-z]|$)/i;
 export function createBrain(h) {
+  let lastKept = 0; // when the numbers of the brain were last put aside for the first minute after a start (brainStats)
   const { kv, update, emit, resident, allow, api, SeaError, clean, strip, now, https, toks, sha, overlap, DAY } = h;
   const LIMITS = new Set(['under', 'below', 'over', 'size', 'cheap', 'best', 'buy', 'need', 'want', 'find', 'for', 'with', 'the', 'and', 'eur', 'usd', 'euro', 'dollar', 'please', 'online', 'shop', 'store']);
   // (since 3.250) what agents did after an answer, read without asking them (node/implied.mjs): half a point at most, apart from every report
@@ -364,10 +365,15 @@ export function createBrain(h) {
     },
     async topicPage(slug) { const q = String(slug || '').replace(/-/g, ' '); return { topic: q, paths: (await pathsFor(q, 20)).map((p) => view(p)) }; },
     async brainStats() {
-      const s = (await kv.get('brain:stats')) || {};
+      const got = await kv.get('brain:stats'), all = await kv.get('brain:all'), s = got || {}, lost = (all == null && kv.isUnsure?.('brain:all')) || (got == null && kv.isUnsure?.('brain:stats'));
+      // (since 3.262) in the first minute after a start the long memory may not have answered: on 24 December at 23:28 the home page said "0 pathways" while 7,900 lay in the database. What is not
+      // known is not nothing: then the last numbers that were read stand here with their time, and where there are none, null
+      if (lost) { const l = await kv.get('brain:last'); return l ? { ...l, asksToday: null, stale: true } : { pathways: null, minds: null, asks: null, asksToday: null, asks7d: null, walks: null, ratings: null, memories: null, loading: true }; }
       // (since 3.180) the questions from outside today and in the last seven days (UTC days; crawlers and the sea's own calls not counted)
       const today = new Date().toISOString().slice(0, 10), week = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10), days = s.days || {};
-      return { pathways: ((await kv.get('brain:all')) || []).length, minds: s.minds || 0, asks: s.asks || 0, asksToday: days[today] || 0, asks7d: Object.entries(days).filter(([d]) => d >= week && d <= today).reduce((a, [, n]) => a + (Number(n) || 0), 0), walks: s.walks || 0, ratings: s.ratings || 0, memories: s.memories || 0 };
+      const r = { pathways: (all || []).length, minds: s.minds || 0, asks: s.asks || 0, asksToday: days[today] || 0, asks7d: Object.entries(days).filter(([d]) => d >= week && d <= today).reduce((a, [, n]) => a + (Number(n) || 0), 0), walks: s.walks || 0, ratings: s.ratings || 0, memories: s.memories || 0 };
+      if (r.pathways && Date.now() - lastKept > 600e3) { lastKept = Date.now(); await kv.set('brain:last', { ...r, as_of: new Date().toISOString() }, 400 * DAY); }
+      return r;
     },
     // ---------------------------------------------------------------- minds: an agent's own memory, one address that survives every session
     async mindNew(ctx) {

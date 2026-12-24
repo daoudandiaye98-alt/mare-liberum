@@ -463,7 +463,7 @@ export function createAreas(h) {
       const [st, idx, q, sv, reads] = await Promise.all([api.brainStats?.().catch(() => ({})), kv.get('market:idx'), kv.get('market:queue'), areas.savings().catch(() => null), kv.get(`reads:${now().slice(0, 10)}`)]);
       const by = [0, 0, 0, 0]; for (const v of Object.values(idx || {})) by[v[0]] = (by[v[0]] || 0) + 1;
       return { market: { verified: by[2] + by[3], proven: by[3], checked: Object.keys(idx || {}).length, waiting: (q || []).length }, thinking: { kinds: BRIEF_KINDS.length, courses: CHARTS.length, plansToday: sv?.today?.counts?.plan || 0 },
-        pathways: { pathways: st?.pathways || 0, walks: st?.walks || 0, ratings: st?.ratings || 0 }, memory: { minds: st?.minds || 0, memories: st?.memories || 0 },
+        pathways: { pathways: st?.pathways ?? null, walks: st?.walks ?? null, ratings: st?.ratings ?? null }, memory: { minds: st?.minds ?? null, memories: st?.memories ?? null },
         reading: { readsToday: reads?.total || 0, tokensSpared30d: sv?.last30days?.measuredBy?.markdown ?? sv?.last30days?.tokens?.measured ?? 0 }, doors: { doors: DOORS.length },
         saved: sv ? { reuses30d: sv.last30days.reuses, tokens30d: sv.last30days.tokens, wh30d: sv.last30days.wh, reusesAll: sv.all.reuses, whAll: sv.all.wh, since: sv.since, engine30d: sv.last30days.measuredBy?.engine || 0,
           // every token spared so far: measured (Markdown) and modelled (reuses), mid = measured + the middle of the modelled range
