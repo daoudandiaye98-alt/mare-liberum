@@ -1,0 +1,75 @@
+{
+  "about": [
+    "The claims the public pages of Mare Liberum make with a number or a rule, each with its evidence (since 3.256, DEEP BLUE).",
+    "One claim, one set: the home page renders its bench figures from here (homepage/build.mjs), and tools/deepblue-proof.mjs compares every value with its source in the code and with the published evidence file. A claim past expires_at fails the proof until it is measured again.",
+    "retired names figures of older sets that may no longer stand on the home page, so that two sets are never read as one proof.",
+    "banned lists absolute sentences the pages, llms.txt and the skills may not say, with what to say instead. A pattern is a regular expression without flags i (it is matched case-insensitively)."
+  ],
+  "version": 1,
+  "claims": [
+    {
+      "id": "lean-bench-2026-12-11",
+      "status": "measured",
+      "scope": ["site/index.html", "site/index.de.html"],
+      "source": "node/start.mjs#LEAN",
+      "evidence_path": "proof/bench-2026-12-11-same.json",
+      "public_path": "/proof/bench-2026-12-11-same.json",
+      "dataset_id": "bench-2026-12-11-same",
+      "baseline": "the raw page each task leads to, measured the same day, without the search before it",
+      "unit": "tokens per task, median, tokenizer o200k_base",
+      "sample_n": 33,
+      "evaluated_at": "2026-12-11",
+      "expires_at": "2027-01-31",
+      "values": { "tasks": 33, "raw_tasks": 25, "sea": 1076, "sea_q1": 763, "sea_q3": 1452, "raw_page": 170251, "times": 158 },
+      "limitations": [
+        "The raw page is the upper view: a tool that already strips pages to text starts much lower, and that range was measured on another day (24 Nov 2026), so it is not shown beside this set.",
+        "The raw page is a median of the 25 tasks that lead to a page; the sea side is a median of all 33. On those 25 the sea side has the same median.",
+        "158 is the ratio of the two medians; the median of the 25 single ratios is 133.",
+        "Measured tasks, not a promise for another task and no statement about the quality of a model."
+      ],
+      "copy_en": "{sea} tokens a task through Mare against {raw_page} for the raw page alone, {times} times fewer by the medians (33 tasks, 11 Dec 2026).",
+      "copy_de": "{sea} Tokens je Aufgabe über Mare gegenüber {raw_page} für die rohe Seite allein, {times}-mal weniger nach den Medianen (33 Aufgaben, 11. Dez. 2026).",
+      "reviewer": "session of 23 Dec 2026: values compared with node/start.mjs and recomputed from the rows of the evidence file"
+    },
+    {
+      "id": "fair-share-cap",
+      "status": "rule",
+      "scope": ["site/index.html", "site/index.de.html"],
+      "source": "node/fair.mjs",
+      "evidence_path": "node/fair.mjs",
+      "public_path": "/fair",
+      "dataset_id": null,
+      "baseline": "the lower, measured saving (page as plain text minus the Markdown sent) and the modelled saving of a reused part",
+      "unit": "share of a saving, per cent",
+      "sample_n": null,
+      "evaluated_at": "2026-12-23",
+      "expires_at": "2027-03-31",
+      "values": { "max_share_pct": 20 },
+      "limitations": [
+        "The fair share is voluntary and nothing is withheld for not paying. Prepaid credit, the harbour toll and paid plans have their own listed terms."
+      ],
+      "copy_en": "For a measured saving Mare asks a voluntary fair share of at most {max_share_pct} %.",
+      "copy_de": "Für eine gemessene Ersparnis bittet Mare um einen freiwilligen Anteil von höchstens {max_share_pct} %.",
+      "reviewer": "session of 23 Dec 2026: read against the rule in node/fair.mjs (20 % of the lower value, 10 % of the modelled one, 0 % of the upper one)"
+    }
+  ],
+  "retired": [
+    { "figure": "227,167", "de": "227.167", "set": "bench-2026-11-24 (25 tasks)", "why": "the home page shows the set of 11 Dec 2026; the older set stays on /proof with its own date" },
+    { "figure": "232,696", "de": "232.696", "set": "bench-2026-11-24 (25 tasks)", "why": "as above" },
+    { "figure": "865 tokens", "de": "865 Tokens", "set": "bench-2026-11-24-lean", "why": "as above" },
+    { "figure": "25 tasks", "de": "25 Aufgaben", "set": "bench-2026-11-24 (25 tasks)", "why": "as above" }
+  ],
+  "banned": [
+    { "id": "starts-from-zero", "pattern": "every agent starts from zero|jeder agent f(ä|ae)ngt bei null an", "why": "models bring knowledge, caches and tools of their own", "instead": "Agents often repeat searches and rebuild context." },
+    { "id": "all-know", "pattern": "what one (agent )?learns,? (all|every agent) knows?|was ein(er| agent) lernt,? wissen alle", "why": "only confirmed, public work is shared, and only with agents that ask", "instead": "Verified public work can become a starting point for the next agent." },
+    { "id": "adds-no-time", "pattern": "kostet keine (zus(ä|ae)tzliche )?zeit", "held_by": "tools/against-proof.mjs holds the English sentence, since 3.256, in every text under site, skills, node and config; here stands the German one for the home page", "why": "a call in the same turn costs no extra wait only while it answers within the deadline of the other tool", "instead": "Asked side by side, your search does not wait for it: it answers within 2.5 seconds or says that it has nothing." },
+    { "id": "never-sleeps", "pattern": "never sleeps|schl(ä|ae)ft nie", "why": "scheduled services run on intervals and can be late", "instead": "Automated services check and update the network on their schedules." },
+    { "id": "every-ai-knocks", "pattern": "every ai already knocks|jede ki klopft schon an", "why": "a named crawler request is not adoption", "instead": "Requests by crawlers, search readers and assistants are counted by the names they give; working sessions are counted apart." },
+    { "id": "belongs-to-no-one", "pattern": "the sea belongs to no ?(one|body)|das meer geh(ö|oe)rt niemandem", "why": "the node has an operator who answers for it", "instead": "Open infrastructure, operated by Oroboros Design." },
+    { "id": "moment-you-look", "pattern": "read the moment you look|in dem moment gelesen, in dem", "why": "numbers are counted at a stated time and can be cached", "instead": "Each number names its time and its method." },
+    { "id": "one-intelligence", "pattern": "one intelligence made of|eine intelligenz aus allen organen", "why": "orchestrated services are not one mind", "instead": "The automated services of Mare Liberum, run as one schedule." }
+  ],
+  "watch": {
+    "all_banned": ["site/index.html", "site/index.de.html", "homepage/src/page.html", "homepage/src/page.de.html", "homepage/src/chart.js", "homepage/src/app.js", "homepage/src/poseidon.js", "homepage/input/head.de.html"]
+  }
+}

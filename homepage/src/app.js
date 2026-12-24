@@ -8,8 +8,8 @@
 (() => {
 'use strict';
 const LIVE = /*@LIVE*/false, B = '/*@B*/';
-const L = Object.assign({ loc: 'en-US', raw: 'tokens for one task if it reads raw HTML', sea: 'tokens through the sea, the same task', rawQ: 'upper bound; pages measured, search loop modelled', seaQ: 'measured; median of 25 tasks, 24 Nov 2026',
-  keep: ['you keep', 'at least 80 %'], share: ['voluntary share', 'at most 20 %'], copied: 'Copied', at: 'read live from /open.json and /savings.json at', lever: ['Hold to clear the noise', 'Clear: 865 tokens, the same task'],
+const L = Object.assign({ loc: 'en-US', raw: 'tokens: the raw page for one task', sea: 'tokens through Mare, the same task', rawQ: 'median of the measured pages; the search before it is not counted', seaQ: 'measured; median of the same tasks',
+  keep: ['you keep', 'at least 80 %'], share: ['voluntary share', 'at most 20 %'], copied: 'Copied', at: 'read from /open.json and /savings.json, counted', lever: ['Hold to clear the noise', 'Clear: the same task through Mare'],
   depths: [[0, 'Enter'], [40, 'Read'], [700, 'Find'], [4500, 'Remember'], [6000, 'Trade']] }, /*@L*/{});
 const D = document, H = D.documentElement, $ = (s) => D.querySelector(s), $$ = (s) => [...D.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -64,7 +64,7 @@ function counter(t) {
   if (!count) return;
   const o = still ? (t > 0.5 && t < 2.5 ? 1 : 0) : smooth(t, 0.5, 0.85) * (1 - smooth(t, 2.12, 2.4));
   count.style.opacity = o.toFixed(3); if (o <= 0) return;
-  const RAW = 227167, SEA = 865;
+  const RAW = /*@RAW*/0, SEA = /*@SEA*/0;
   let v = still ? (t < 1.5 ? RAW : SEA) : t < 1.3 ? RAW * ease(clamp((t - 0.42) / 0.5)) : RAW * Math.pow(SEA / RAW, ease(clamp((t - 1.3) / 0.58)));
   v = Math.round(v); if (v !== shownV) { countN.textContent = fmt(v); shownV = v; }
   const sea = still ? t >= 1.5 : t >= 1.62, l = sea ? L.sea : L.raw, q = sea ? L.seaQ : L.rawQ;
@@ -243,8 +243,9 @@ function depthRead(t) {
   let f = 0; if (y0 <= c[0]) f = 0; else if (y0 >= c[c.length - 1]) f = c.length - 1; else for (let k = 0; k < c.length - 1; k++) if (y0 >= c[k] && y0 < c[k + 1]) { f = k + (y0 - c[k]) / Math.max(1, c[k + 1] - c[k]); break; }
   actGoal = f; const k = Math.round(f); if (k !== actOn) { dps.forEach((el, j) => el.classList.toggle('on', j === k)); actOn = k; }
 }
-// ---- show: a spark on the water for every AI visit, at the pace of yesterday (the number stands beside it in the hero)
-const aiYEl = $('[data-k="aiY"]'), pace = () => { const v = Number(aiYEl && (aiYEl.dataset.v || aiYEl.textContent.replace(/\D/g, ''))) || 0; return Math.min(40, v / 86400); };
+// ---- show: sparks on the water at a calm, fixed pace. They are light on the water and count nothing (3.256: before,
+// each stood for one AI visit of yesterday, which read as adoption)
+const pace = () => 1.6;
 let owe = 0;
 function sparks(t, time, dt) { if (still || t > 0.9 || !n) return; owe += pace() * dt / 1000; while (owe >= 1) { owe -= 1; flash[Math.floor(Math.random() * n)] = time; } }
 // ---- show: the lantern follows the pointer over the painting
@@ -304,7 +305,7 @@ function live(then) {
     const put = (sel, v) => { if (v == null || isNaN(v)) return; for (const el of $$(sel)) { el.dataset.v = String(v); if (anim) countTo(el, v); else el.textContent = fmt(v); } };
     if (o) { put('[data-k="paths"]', o.brain && o.brain.pathways); put('[data-k="market"]', o.market && o.market.verified); put('#n-checked', o.market && o.market.checked); put('#n-work', o.work && o.work.today); }
     const h = s && s.hero; if (h) { put('[data-k="spared"]', h.tokens); const mb = s.engine && s.engine.measuredBy; put('[data-k="sparedM"]', mb && mb.markdown != null ? mb.markdown : h.measured); put('[data-k="sparedN"]', mb ? (mb.engine || 0) : 0); put('[data-k="sparedE"]', h.modelled && h.modelled.mid); const el = $('#n-text'); if (el && h.measuredVsText != null) el.textContent = fmt(h.measuredVsText); }
-    const at = $('#n-at'), when = (o && o.at) || (s && s.at); if (at && (o || s)) at.textContent = `${L.at} ${new Date(when || Date.now()).toLocaleTimeString(L.loc, { hour: '2-digit', minute: '2-digit' })}`;
+    const at = $('#n-at'), when = (o && o.at) || (s && s.at); if (at && (o || s) && when) at.textContent = `${L.at} ${new Date(when).toISOString().slice(11, 16)} UTC`;
   });
 }
 
