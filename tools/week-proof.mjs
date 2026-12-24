@@ -68,7 +68,8 @@ await proof('a week long past holds only the release on its way', async () => {
 });
 console.log('rows');
 await proof('a release given as a row [version, at, pr] counts the same', async () => {
-  const rows = [['9.9.9', null, null], ['9.9.8', '2026-12-01T10:00:00+01:00', 'https://example.test/pull/2'], ['9.9.7', '2026-10-01T10:00:00+01:00', 1]];
+  // the second of them has a change and no day: it waits, and it is not live (since 3.259 here, and not only in the list of the day this runs on)
+  const rows = [['9.9.9', null, null], ['9.9.6', null, 7], ['9.9.8', '2026-12-01T10:00:00+01:00', 'https://example.test/pull/2'], ['9.9.7', '2026-10-01T10:00:00+01:00', 1]];
   assert.deepEqual(weekDoc({ base: BASE, now: NOW, releases: rows }).code.list, [{ version: '9.9.9', at: 'live now', pr: null }, { version: '9.9.8', at: '2026-12-01T10:00:00+01:00', pr: 'https://example.test/pull/2' }]);
   assert.deepEqual(releaseRow({ version: '1.0.0', at: null }), { version: '1.0.0', at: null, pr: null }); assert.deepEqual(releaseRow(null), { version: null, at: null, pr: null });
   assert.deepEqual(weekDoc({ base: BASE, now: NOW, releases: [{ at: null }, null] }).code.list, [], 'a release without a version is not counted');
