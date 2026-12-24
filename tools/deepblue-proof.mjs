@@ -4,8 +4,8 @@
 //   one set   the bench figures of the home page are the registry's, the registry's are the code's (node/start.mjs) and the
 //             code's are the published file's (proof/bench-2026-12-11-same.json, medians counted again from its rows); no
 //             figure of an older set stands on the same page
-//   said      the absolute sentences the registry bans stand on no watched page, in neither language, and the promise that
-//             a second call "adds no time" stands in no text an agent reads
+//   said      the absolute sentences the registry bans stand on no watched page, in neither language (that a second call
+//             costs the search nothing is held in English by tools/against-proof.mjs, in German here)
 //   first     the home page opens with one headline that says what the sea is for, one way to try it, one quieter way to
 //             connect and one link to the measurements; no count of visits on the first screen; the three systems are named
 //   ways      the direct ways (product, developers, proof, trust, pricing, connect) stand in the head and in the menu, trust,
@@ -88,17 +88,11 @@ await proof('one set: both home pages state the figures of that set with its day
   assert.ok(!/\b1[.,]076\b|\b170[.,]251\b/.test(src), 'the sources write no bench figure by hand');
 });
 
-await proof('said: no banned sentence on a watched page, and "adds no time" in no text an agent reads', async () => {
+await proof('said: no banned sentence on a watched page', async () => {
   const hit = (text, b) => new RegExp(b.pattern, 'i').exec(text);
   for (const f of REG.watch.all_banned) { const t = rd(f); for (const b of REG.banned) { const m = hit(t, b); assert.ok(!m, `${f}: “${m?.[0]}” (${b.id}); instead: ${b.instead}`); } }
-  const time = REG.banned.find((b) => b.id === 'adds-no-time');
-  for (const f of REG.watch.adds_no_time) { const m = hit(rd(f), time); assert.ok(!m, `${f}: “${m?.[0]}”`); }
-  // as the node says them: the line beside the tools, the sonar's tool and its instructions, the sentence of /install
-  const { BESIDE_LINE } = await imp('beside.mjs'), sonar = await imp('sonar.mjs'), { ASK_FIRST } = await imp('install.mjs');
-  // (the code is held by what it says to an agent, not by its text: a comment may tell what a line said before)
-  for (const [name, t] of [['BESIDE_LINE', BESIDE_LINE], ['SONAR_INSTRUCTIONS', sonar.SONAR_INSTRUCTIONS], ['SONAR_TOOL', JSON.stringify(sonar.SONAR_TOOL)], ['ASK_FIRST', ASK_FIRST('https://mare.test')]]) { assert.ok(!hit(t, time), name); }
-  // (the words are those of change 345, order OMEGA II P0-F: what the sea can keep is said instead of what nobody can promise for another machine)
-  assert.match(BESIDE_LINE, /it answers within 2\.5 seconds or says that it has nothing/); assert.match(sonar.SONAR_INSTRUCTIONS, /so your search does not wait for it/);
+  // (the English promise that asking first costs the search nothing is held by tools/against-proof.mjs since 3.256, change 345, in every text under site, skills,
+  // node and config, this register among them: one rule, one proof. The register keeps the German sentence, for the German home page)
   assert.equal(rd('site/ask-first.md'), rd('skills/ask-first/SKILL.md'), 'the two copies of the skill are one text');
 });
 
@@ -189,7 +183,7 @@ const CONTROLS = [
   ['a claim that ran out', 'config/content-claims.json', '"expires_at": "2027-01-31"', '"expires_at": "2026-12-01"'],
   ['a claim without its evidence', 'config/content-claims.json', '"evidence_path": "proof/bench-2026-12-11-same.json"', '"evidence_path": "proof/bench-none.json"'],
   ['the factor without its day', 'site/index.html', 'by the medians. Measured 11 Dec 2026, o200k_base.', 'by the medians.'],
-  ['the promise of no added time back in the tool', 'node/beside.mjs', 'it answers within 2.5 seconds or says that it has nothing', 'it adds no time'],
+  ['the German promise of no added time on the German home page', 'site/index.de.html', 'Über die Qualität eines Modells sagt das nichts.', 'Das kostet keine Zeit.'],
   ['a second loud way on the first screen', 'site/index.html', '<a class="ghost" href="/connect">Connect your agent</a>', '<a class="cta" href="/connect">Connect your agent</a>'],
   ['a count of visits back on the first screen', 'site/index.de.html', '<span id="kick">Offene Infrastruktur für KI-Agenten</span>', '<span id="kick">Offene Infrastruktur für KI-Agenten</span> <b data-k="ai">–</b>'],
   ['a price written on the German home page', 'site/index.de.html', 'stehen an einer Stelle:', 'ab 49 € im Monat, alles Weitere:'],
