@@ -2,7 +2,7 @@
 
 Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen“ heißt: Eine Prüfung im Repository hält es fest und wird bei jeder Änderung wieder gefragt. Es heißt nicht: von Fremden benutzt oder bezahlt.
 
-**142 Anforderungen:** 109 bewiesen, 13 teilweise, 7 da, unbewiesen, 7 fehlt, 6 braucht andere.
+**142 Anforderungen:** 109 bewiesen, 14 teilweise, 7 da, unbewiesen, 6 fehlt, 6 braucht andere.
 
 | Organ | Stand |
 |---|---|
@@ -20,7 +20,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | 12 Engine | 6 bewiesen |
 | 13 Lean MCP | 4 bewiesen, 1 da, unbewiesen |
 | 14 Delta | 5 bewiesen |
-| 15 Kapseln | 4 bewiesen, 1 fehlt |
+| 15 Kapseln | 4 bewiesen, 1 teilweise |
 | 16 Stay, Wake, Pull | 5 bewiesen |
 | 17 Kraftwerk | 5 bewiesen, 2 fehlt |
 | 18 Identität | 6 bewiesen, 1 teilweise |
@@ -185,7 +185,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | Sealed, expiry, one-time reading, delete by the holder | bewiesen | `node/capsule.mjs`, `proof:capsule` |  |  |
 | Withdraw one receiver without ending the capsule | bewiesen | `node/capsulework.mjs`, `proof:capsulework` | what was read has been read; a fork a receiver made stays |  |
 | Fork and merge, version conflict | bewiesen | `node/capsulework.mjs merge3`, `proof:capsulework` | over HTTP only; writes are kept apart inside one process, two nodes on one store would not be | 12 at the same moment: one wins, 11 get 409; 1,000 random pairs, no line lost where the merge says it fits |
-| 95 % successful continuation, 80 to 95 % less restart context | fehlt |  | no run with a model |  |
+| 95 % successful continuation, 80 to 95 % less restart context | teilweise | `artifacts/omega/triebwerk-handoff/report.json`, `node/capsule.mjs` | one model, one run per arm, four jobs of our own; asked was what is known, not whether the work was finished well | 39 of 40 questions right from the handoff, 40 of 40 from the whole record; 95.5 % less to read, 18.7 % fewer tokens for the whole run |
 
 ## 16 · Stay, Wake, Pull
 

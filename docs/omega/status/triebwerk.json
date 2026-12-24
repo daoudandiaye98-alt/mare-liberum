@@ -382,10 +382,13 @@
   "id": "OMEGA-15",
   "organ": "Capsules",
   "requirement": "95 % successful continuation, 80 to 95 % less restart context",
-  "state": "missing",
-  "evidence": [],
-  "gap": "no run with a model",
-  "measured": null
+  "state": "partial",
+  "evidence": [
+   "artifacts/omega/triebwerk-handoff/report.json",
+   "node/capsule.mjs"
+  ],
+  "gap": "one model, one run per arm, four jobs of our own; asked was what is known, not whether the work was finished well",
+  "measured": "39 of 40 questions right from the handoff, 40 of 40 from the whole record; 95.5 % less to read, 18.7 % fewer tokens for the whole run"
  },
  {
   "id": "OMEGA-16",

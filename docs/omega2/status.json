@@ -1,12 +1,12 @@
 {
  "what": "the closing board of the order OMEGA II, ten dimensions; a number that was not read is null and its line is unknown",
- "at": "2026-12-24T00:39:47.779Z",
- "version": "3.256.0",
+ "at": "2026-12-24T03:21:33.853Z",
+ "version": "3.257.0",
  "rows": [
   {
    "id": "organs",
    "dimension": "Anforderungen aus OMEGA I",
-   "today": "109 von 142 durch eine Prüfung gehalten, 13 teilweise, 7 da und unbewiesen, 7 fehlen, 6 brauchen andere",
+   "today": "109 von 142 durch eine Prüfung gehalten, 14 teilweise, 7 da und unbewiesen, 6 fehlen, 6 brauchen andere",
    "goal": "alle Abnahmen der 27 Organe",
    "state": "Abstand",
    "evidence": [
@@ -16,9 +16,9 @@
    "values": {
     "total": 142,
     "already_proven": 109,
-    "partial": 13,
+    "partial": 14,
     "present_unproven": 7,
-    "missing": 7,
+    "missing": 6,
     "blocked_external": 6
    }
   },
@@ -61,7 +61,7 @@
   {
    "id": "agents",
    "dimension": "Agenten, Auftraggeber, Einbauten",
-   "today": "2.053 Host-Programme öffneten in sieben Tagen eine Tür, 244 davon brachten eine Aufgabe, 1 meldeten, dass es half; mit Guthaben arbeitende Auftraggeber gestern: 0",
+   "today": "2.110 Host-Programme öffneten in sieben Tagen eine Tür, 252 davon brachten eine Aufgabe, 1 meldeten, dass es half; mit Guthaben arbeitende Auftraggeber gestern: 0",
    "goal": "je Kanal bis zur fremden Aufgabe, Rückkehr und Zahlung",
    "state": "Abstand",
    "evidence": [
@@ -70,8 +70,8 @@
    ],
    "blocker": null,
    "values": {
-    "installs_7d": 2053,
-    "first_calls_7d": 244,
+    "installs_7d": 2110,
+    "first_calls_7d": 252,
     "helped_7d": 1,
     "principals_on_credit": 0
    }
@@ -79,7 +79,7 @@
   {
    "id": "growth",
    "dimension": "Rückkehr, Weitergabe, Wachstum",
-   "today": "49 von 244 Sitzungen kamen in sieben Tagen wieder (20 %), 0 durch einen anderen Agenten; die letzten 6 vollen Tage zu den 6 davor: 0,48",
+   "today": "50 von 252 Sitzungen kamen in sieben Tagen wieder (20 %), 0 durch einen anderen Agenten; die letzten 6 vollen Tage zu den 6 davor: 0,48",
    "goal": "ein Faktor, der über 1 bleibt",
    "state": "Abstand",
    "evidence": [
@@ -88,8 +88,8 @@
    ],
    "blocker": null,
    "values": {
-    "returned_7d": 49,
-    "return_share_pct": 20.081967213114755,
+    "returned_7d": 50,
+    "return_share_pct": 19.841269841269842,
     "through_another_7d": 0,
     "growth_factor": 0.4792079207920792,
     "over_days": 6

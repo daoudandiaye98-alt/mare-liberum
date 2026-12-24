@@ -1,0 +1,109 @@
+{
+ "what": "four half-finished jobs, taken over once from the whole record and once from a handoff in the six headings of the capsule (node/capsule.mjs TEMPLATE)",
+ "at": "2026-12-24",
+ "model": "Claude Haiku, one run per arm and job; another run of the same model wrote the four handoffs from the records",
+ "written_before": "jobs, questions and the pattern of each right answer (make.mjs) stood before the first run",
+ "result": {
+  "record": {
+   "right": 40,
+   "of": 40,
+   "chars": 147324
+  },
+  "handoff": {
+   "right": 39,
+   "of": 40,
+   "chars": 6701
+  },
+  "less_context_pct": 95.5
+ },
+ "by_job": {
+  "shop": {
+   "a": {
+    "right": 10,
+    "of": 10,
+    "chars_read": 40272,
+    "missed": []
+   },
+   "b": {
+    "right": 10,
+    "of": 10,
+    "chars_read": 1546,
+    "missed": []
+   }
+  },
+  "trip": {
+   "a": {
+    "right": 10,
+    "of": 10,
+    "chars_read": 32804,
+    "missed": []
+   },
+   "b": {
+    "right": 10,
+    "of": 10,
+    "chars_read": 1734,
+    "missed": []
+   }
+  },
+  "data": {
+   "a": {
+    "right": 10,
+    "of": 10,
+    "chars_read": 39495,
+    "missed": []
+   },
+   "b": {
+    "right": 9,
+    "of": 10,
+    "chars_read": 1640,
+    "missed": [
+     [
+      "What must never happen with the list?",
+      "9. The list must never leave the machine (no upload, mail or external tool)"
+     ]
+    ]
+   }
+  },
+  "paper": {
+   "a": {
+    "right": 10,
+    "of": 10,
+    "chars_read": 34753,
+    "missed": []
+   },
+   "b": {
+    "right": 10,
+    "of": 10,
+    "chars_read": 1781,
+    "missed": []
+   }
+  }
+ },
+ "tokens_of_the_whole_run": {
+  "record": {
+   "shop": 142982,
+   "trip": 122798,
+   "data": 128847,
+   "paper": 115685
+  },
+  "handoff": {
+   "shop": 102178,
+   "trip": 105134,
+   "data": 101994,
+   "paper": 105520
+  },
+  "sum": {
+   "record": 510312,
+   "handoff": 414826,
+   "less_pct": 18.7
+  },
+  "note": "as the host counts them, with its own instructions, which are the same in both arms and most of the sum"
+ },
+ "cost_of_writing": "197,379 tokens for the run that read all four records and wrote the four handoffs: a handoff pays when the work is taken over more than once, or when the one who worked writes it while it still has the record in its context",
+ "limits": [
+  "four jobs of one hand, ten questions each: 39 of 40 says little about 95 %",
+  "the questions ask what is known, not whether the work was finished well",
+  "the one answer counted wrong (\"the list must never leave the machine\") is right in substance; the pattern looked for outside, send or share, and was not changed afterwards",
+  "the records are 33,000 to 40,000 letters; a longer one saves more"
+ ]
+}

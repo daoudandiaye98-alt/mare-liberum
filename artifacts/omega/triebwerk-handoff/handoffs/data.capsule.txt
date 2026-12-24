@@ -1,0 +1,30 @@
+GOAL: Clean customers_raw.csv (48,212 lines) into a true count of customers and a file customers_clean.parquet for finance. The list is personal data and must not leave the machine.
+
+DONE:
+- Removed 1,904 test accounts (domain example.org).
+- Merged rows that share a mail address into one customer.
+- Kept office@halden.example apart as 26 separate practices. The count is now 41,402 lines.
+- Dates are read day first. 312 rows with a future date are listed in check_dates.csv and still counted.
+- A merge by phone number was tried and undone, because call centres share numbers.
+
+DECIDED:
+- User: rows with the same mail address are one customer, except the shared halden address.
+- User: the halden address is 26 practices.
+- User: dates are day first.
+- User: the output is customers_clean.parquet, not CSV, because finance reads parquet.
+- User: never send the list outside. It is personal data.
+- Assistant: no merging by phone number.
+
+OPEN:
+1. The real-customer count has not been reported yet. 41,402 is a line count after the merges, so it is not yet confirmed as the final figure.
+2. Country names are written 61 ways (DE, Germany, Deutschland). They must be mapped to two-letter codes. Not done.
+3. customers_clean.parquet is not written yet.
+
+NEXT: Map the 61 country spellings to two-letter codes, write customers_clean.parquet, then report the real-customer count to the user.
+
+AVOID:
+- Do not send the list or any file outside, by upload, mail or any external tool.
+- Do not merge by phone number.
+- Do not redo the mail merge or the halden split.
+- Do not ask again about day-first dates.
+- Do not write the output as CSV.

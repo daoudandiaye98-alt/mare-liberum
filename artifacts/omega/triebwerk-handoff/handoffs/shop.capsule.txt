@@ -1,0 +1,26 @@
+GOAL: Move the shop from the old checkout to the new one, live before 14 March (campaign start), with the new checkout behind feature flag checkout_v2.
+
+DONE:
+- cart.ts moved to the new checkout; its tests are green.
+- mail.ts moved too (commit 4f1c9ab).
+- The three callers of the old checkout are cart.ts, mail.ts and the refund job. Two are done. The refund job is not.
+
+DECIDED:
+- User: roll out checkout_v2 to 10 % first. User changed this from 50 % because support is short of people that week.
+- User: Jonas switches the flag on. When the work is done, tell Jonas, not the user.
+- User: do not touch the tax table. Maren owns it and is changing it herself.
+- Assistant: payment library stays on 8.4.2. The upgrade to 9.x broke login, so it was rolled back.
+
+OPEN:
+1. The refund job sends amounts in euros, but the new checkout wants cents. Staging failed with "amount must be in cents, got 19.99". Not fixed yet.
+2. The staging test has not been re-run since the refund job change.
+3. The flag checkout_v2 is not on yet. Jonas does that. The record does not say whether the flag is wired into the code.
+
+NEXT: Convert the refund job amounts to cents (19.99 euros becomes 1999), re-run the staging test, and if it passes, tell Jonas he can switch on checkout_v2 at 10 %.
+
+AVOID:
+- Do not redo cart.ts or mail.ts.
+- Do not touch the tax table.
+- Do not upgrade the payment library to 9.x again.
+- Do not ask again about 10 % versus 50 %. The user decided 10 %.
+- Do not report completion to the user only. The user asked that Jonas be told.
