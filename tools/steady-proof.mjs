@@ -56,6 +56,13 @@ await proof('what the place itself says is verified; one second-hand source, a h
 });
 await proof('a year that is over takes its answer along: on the second of January the minimum wage of last year is stale', () => { const later = createKnown({ tables: T, now: () => Date.parse('2027-01-02T10:00:00Z'), pause: false }); return later.ready().then(() => { assert.equal(later.hitOf(later.find('minimum wage in Germany')), 'stale'); assert.equal(later.hitOf(later.find('Mindestlohn 2027')), 'exact_hit'); }); });
 
+await proof('a node that read its sources itself still gets the tables a later release brings, and keeps its own newer ones', async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), dir = mkdtempSync(join(tmpdir(), 'mare-steady-')); try {
+    const own = structuredClone(T); own.at = '2026-12-30T00:00:00.000Z'; for (const k of Object.keys(STEADY)) { delete own.tables[k]; delete own.sources[k]; } own.tables['SP.POP.TOTL'].KE = [99_000_000, 2026]; own.sources['SP.POP.TOTL'].at = '2026-12-30T00:00:00.000Z'; own.tables.vat.ES = [99, []]; own.sources.vat.at = '2020-01-01T00:00:00.000Z'; writeFileSync(join(dir, 'known.json'), JSON.stringify(own));
+    const k = createKnown({ file: join(ROOT, KNOWN.file), dir, now: () => Date.parse('2026-12-31T10:00:00Z'), pause: false }); await k.ready(); assert.match(k.find('default port of redis').a, /^6379/); assert.match(k.find('population of Kenya').a, /^99,000,000/); assert.match(k.find('taux de TVA en Espagne').a, /^standard 21 %/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 say('first');
 const sea = await nodeOf({ cfg: { known } }), mcp = (name, args, path = '/mcp') => sea.ask(path, { method: 'POST', accept: 'application/json, text/event-stream', headers: { 'mcp-protocol-version': '2025-06-18' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } } });
 await proof('beside the own search: the value, where it comes from, when it was read and the line that checks it, with no call to anybody', async () => {
@@ -71,10 +78,11 @@ await proof('an answer past its day, or with a second witness against it, is not
 
 await finish('steady-proof.mjs', [
   ['the book is not asked first', 'node/core.mjs', 'if (book) return Promise.resolve(book);', 'if (book && 0) return Promise.resolve(book);'],
-  ['a stale row is handed out as good', 'node/core.mjs', "if (!r?.a || k.hitOf(r) !== 'exact_hit') return null;", 'if (!r?.a) return null;'],
+  ['a stale row is handed out as good', 'node/core.mjs', "if (!r.a || k.hitOf(r) !== 'exact_hit') return null;", 'if (!r.a) return null;'],
   ['a second-hand source counts as verified', 'node/reuse.mjs', "status: s && !r.one ? 'verified'", "status: s ? 'verified'"],
   ['statements that quarrel are taken', 'node/steady.mjs', '> 3) return null;', '> 300) return null;'],
   ['the later line of a port wins', 'node/steady.mjs', 'if (!o[n]) o[n] =', 'if (1) o[n] ='],
+  ['the newest file hides the tables of the release', 'node/known.mjs', 'if (!rest1.length) return first;', 'return first;'],
   ['the clock goes the wrong way', 'node/steady.mjs', 'on: o > was', 'on: o < was'],
   ['the sonar does not know the book', 'node/exact.mjs', '|| heldAsk(goal), ofStep:', ', ofStep:'],
 ]);
