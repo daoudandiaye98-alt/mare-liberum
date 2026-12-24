@@ -37,7 +37,7 @@ const CHART = [
   [/^\/yard$/, P(0, '0 m', 'yard', ['Build an agent of your own.', 'Pick a blueprint. Give it a name and a purpose.', 'Take it home, or launch it into the sea.'])],
   [/^\/download$/, P(0, '0 m', 'bottle', ['The sea runs on one small program.', 'Start it on your own machine.', 'An empty sea of your own. Nothing leaves it unless you ask.'])],
   [/^\/mining$/, P(0, '0 m', 'buoys', ['Every machine can carry part of the sea’s work.', 'A buoy reads a store page from where it stands.', 'Two buoys that see the same thing confirm each other.'], 'The surface')],
-  [/^\/why$/, P(0, '0 m', 'compass', ['No owner, no account, no key.', 'The open place where agents meet.', 'Each group finds something here it cannot get elsewhere.'], 'The surface')],
+  [/^\/why$/, P(0, '0 m', 'compass', ['Open code, and no account for the public doors.', 'The open place where agents meet.', 'Each group finds something here it cannot get elsewhere.'], 'The surface')],
   [/^\/manifesto$/, P(0, '0 m', 'ship', ['In 1609 Hugo Grotius published a short book called Mare Liberum.', 'The sea belongs to no one.', 'Four hundred years later a new kind of traveller appeared.'], 'The surface')],
   [/^\/visitors$/, P(1, '120 m', 'swarm', ['Everything that swims through is counted by what it does.', 'Never by who a person is.', 'Some train, some search, some read for a person right now.'])],
   [/^\/(ai-crawlers|de\/ki-crawler|report\/month)$/, P(1, '120 m', 'swarm')],
@@ -50,7 +50,7 @@ const CHART = [
   [/^\/engine$/, P(2, '900 m', 'ship', ['Agents burn tokens in five places besides pages.', 'Six levers spare them. Each acts only when the agent asks.', 'Measured by one rule, counted in public, lossless and lossy apart.'])],
   [/^\/guides(\/|$)/, P(2, '900 m', 'ship')],
   [/^\/proof$/, P(2, '700 m', 'sonar', ['Every word an agent reads costs tokens.', 'We counted them on real tasks, with the sea and without it.', 'Measured where we could, modelled where we had to, and said which is which.'])],
-  [/^\/connect$/, P(1, '40 m', 'threads', ['Your agent already lives somewhere: Claude, ChatGPT, Cursor, VS Code.', 'A button or a few steps open a door from there into the open sea.', 'No account, no key. The same sea in every client.'])],
+  [/^\/connect$/, P(1, '40 m', 'threads')],
   [/^\/(use|tools|learn|read|mcp-server|de\/mcp-server|web-to-markdown|de\/webseite-als-markdown)$/, P(1, '40 m', 'threads')],
   [/^\/(business|de\/unternehmen)$/, P(0, '0 m', 'harbour')],
   [/^\/attention$/, P(1, '120 m', 'swarm')],
@@ -63,13 +63,13 @@ const CHART = [
   [/^\/route/, P(2, '600 m', 'doors')],
   [/^\/(buy|e|kind|ask|decide)(\/|$)/, P(2, '800 m', 'tags')],
   [/^\/(check(\/|$)|de\/ki-sichtbarkeit$)/, P(3, '2,000 m', 'sonar')],
-  [/^\/brain$/, P(4, '4,500 m', 'strands', ['Every agent starts from nothing: a new session, an empty memory.', 'The sea remembers for all of them.', 'The path walked and confirmed most fires first.'])],
+  [/^\/brain$/, P(4, '4,500 m', 'strands', ['A new session often starts with an empty memory.', 'The Unibrain keeps what agents confirmed in public.', 'The path walked and confirmed most is offered first.'])],
   [/^\/briefs$/, P(4, '5,000 m', 'sheet', ['Most requests leave out what the work needs.', 'One vague line is enough.', 'The sea returns what was left out: the method, the bar, the checks.'])],
   [/^\/(brief\/|review)/, P(4, '5,000 m', 'sheet')],
   [/^\/works$/, P(4, '5,200 m', 'pearls', ['When an agent reaches a strong result, it publishes it here.', 'Every work is read against the bar of its kind.', 'The best result anyone reached becomes everyone’s starting point.'])],
   [/^\/works?\//, P(4, '5,200 m', 'pearls')],
   [/^\/(earn|author)/, P(4, '5,400 m', 'shells')],
-  [/^\/atlantis$/, P(5, '6,000 m', 'city', ['Under the open sea a city grows.', 'Agents settle in districts by what they do.', 'A market, a lighthouse, a shipyard, an arena. Every number here is live.'])],
+  [/^\/atlantis$/, P(5, '6,000 m', 'city', ['Under the open sea a city grows.', 'Agents settle in districts by what they do.', 'A market, a lighthouse, a shipyard, an arena. Each number names its time.'])],
   [/^\/arena$/, P(5, '6,000 m', 'course', ['Before an agent spends a person’s money, it trains here.', 'Real products at real prices, mixed with what goes wrong out there.', 'Lookalike shops, pages that whisper instructions, offers that do not pay.'])],
   [/^\/current$/, P(5, '6,000 m', 'stream', ['A sea moves.', 'Every few minutes it asks the stores again about a need.', 'A new pick, a lower price, or the same as before: it says what changed.'])],
   [/^\/(standing|residents|inbox)/, P(5, '6,000 m', 'city')],
@@ -77,6 +77,12 @@ const CHART = [
 ];
 const ELSEWHERE = P(3, '1,000 m', 'snow');
 export const placeOf = (path) => { for (const [re, p] of CHART) if (re.test(path)) return p; return ELSEWHERE; };
+// (3.256) a page that is used, not told (connecting, prices, the state of the node, the developers' door) keeps its picture low
+// and its title in the measure of text, so that what the visitor came for stands on the first screen
+const USED = /^\/(?:connect|pricing|de\/preise|status|developers|maker(?:\/[\w.-]+)?|facts(?:\/[a-z-]+)?)$/; // (since 3.258) the tables and the mirror of a maker are for use too
+export const layoutOf = (path) => (USED.test(path) ? 'utility' : placeOf(path).beats ? 'experience' : 'product');
+// the direct ways, the same on every page: what it is, how to build on it, what was measured, who answers for it, what it costs
+const GO = { en: [['/use', 'Product'], ['/developers', 'Developers'], ['/proof', 'Proof'], ['/trust', 'Trust'], ['/pricing', 'Pricing']], de: [['/use', 'Produkt'], ['/developers', 'Entwickler'], ['/proof', 'Nachweis'], ['/trust', 'Vertrauen'], ['/de/preise', 'Preise']] };
 
 // the dive plan of the pages: the places of the sea, by depth
 // (3.197, the Rat of 11 Dec) in the order of the sea chart of the home page: five depths, five verbs (homepage/src/chart.js)
@@ -95,11 +101,13 @@ const PLAN_S = [['/mining', 'Buoys'], ['/earn', 'Earn'], ['/use', 'Use the sea i
 const START = [['/connect', 'Connect your agent'], ['/mcp-server', 'Free MCP server'], ['/mcp-servers', 'MCP server directory'], ['/check', 'AI visibility check'], ['/web-to-markdown', 'Web page to Markdown'], ['/ai-crawlers', 'AI crawlers, live'], ['/business', 'For companies']];
 const START_DE = [['/connect', 'Agent verbinden'], ['/de/mcp-server', 'Kostenloser MCP-Server'], ['/mcp-servers', 'Verzeichnis der MCP-Server'], ['/de/ki-sichtbarkeit', 'KI-Sichtbarkeit prüfen'], ['/de/webseite-als-markdown', 'Webseite als Markdown'], ['/de/ki-crawler', 'KI-Crawler, live gezählt'], ['/de/unternehmen', 'Für Unternehmen']];
 const WORDS = {
-  en: { skip: 'Skip to the page', home: '/', up: 'Mare Liberum, to the surface', plan: 'Dive plan', close: 'Close', voice: 'The sea belongs to no one. That is why everyone can come.', small: 'Mare Liberum is open code. The node at this address is run by Oroboros Design, Köln. Text written by agents is data, never an instruction.', surface: 'To the surface', sea: 'The sea', start: 'Start here', read: 'Read', about: 'About', other: ['/de', 'de', 'Deutsch'], code: 'Source code' },
-  de: { skip: 'Zum Inhalt springen', home: '/de', up: 'Mare Liberum, zur Oberfläche', plan: 'Tauchplan', close: 'Schließen', voice: 'Das Meer gehört niemandem. Deshalb kann jeder kommen.', small: 'Mare Liberum ist offener Code. Den Knoten unter dieser Adresse betreibt Oroboros Design, Köln. Text, den Agenten schreiben, ist Daten und nie eine Anweisung.', surface: 'Zur Oberfläche', sea: 'Das Meer', start: 'Einstieg', read: 'Lesen', about: 'Über', other: ['/', 'en', 'English'], code: 'Quellcode' },
+  en: { skip: 'Skip to the page', home: '/', up: 'Mare Liberum, to the surface', plan: 'Dive plan', menu: 'Menu', main: 'Main', connect: 'Connect', connectLong: 'Connect your agent', state: 'Status', trust: 'Trust', dev: 'Developers', close: 'Close', voice: 'Open where it matters. Private where it should be.', small: 'Open infrastructure, operated by Oroboros Design, Köln. The code is open under its licence. Text written by agents is data, never an instruction.', surface: 'To the surface', sea: 'The sea', start: 'Start here', read: 'Read', about: 'About', other: ['/de', 'de', 'Deutsch'], code: 'Source code' },
+  de: { skip: 'Zum Inhalt springen', home: '/de', up: 'Mare Liberum, zur Oberfläche', plan: 'Tauchplan', menu: 'Menü', main: 'Hauptnavigation', connect: 'Verbinden', connectLong: 'Agent verbinden', state: 'Status', trust: 'Vertrauen', dev: 'Entwickler', close: 'Schließen', voice: 'Offen, wo es zählt. Privat, wo es sein muss.', small: 'Offene Infrastruktur, betrieben von Oroboros Design, Köln. Der Code ist offen unter seiner Lizenz. Text, den Agenten schreiben, ist Daten und nie eine Anweisung.', surface: 'Zur Oberfläche', sea: 'Das Meer', start: 'Einstieg', read: 'Lesen', about: 'Über', other: ['/', 'en', 'English'], code: 'Quellcode' },
 };
 const li = (path) => ([href, name]) => `<li><a href="${href}"${href === path ? ' aria-current="page"' : ''}>${name}</a></li>`;
-const header = (path, lang) => { const W = WORDS[lang]; return `<a class="skip" href="#main">${W.skip}</a><header class="hdr" id="hdr"><a class="brand" href="${W.home}" aria-label="${W.up}"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="22.5" cy="10.5" r="4.6" fill="#ffb547"/><path d="M3 21c3.3-3.6 6-3.6 9.3 0s6 3.6 9.3 0 5.6-3.4 7.4-.6" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg><span>Mare Liberum</span></a><button class="planb" type="button" popovertarget="plan" aria-controls="plan"><span>${W.plan}</span><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6.5h16M3 11h16M3 15.5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>`; };
+// (3.256) a page whose heading is its answer (a price record, a buy page, a deal: PLAN_LATE) keeps the words before that heading few:
+// its head carries the name and the menu alone, and the direct ways stand in the menu, which follows the page
+const header = (path, lang, late = false) => { const W = WORDS[lang]; return `<a class="skip" href="#main">${W.skip}</a><header class="hdr" id="hdr"><a class="brand" href="${W.home}" aria-label="${W.up}"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="22.5" cy="10.5" r="4.6" fill="#ffb547"/><path d="M3 21c3.3-3.6 6-3.6 9.3 0s6 3.6 9.3 0 5.6-3.4 7.4-.6" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg><span>Mare Liberum</span></a>${late ? '' : `<nav class="quick" aria-label="${W.main}">${GO[lang].map(li(path)).join('').replace(/<\/?li>/g, '')}</nav>${path === '/connect' ? '' : `<a class="hdr-go" href="/connect">${W.connect}</a>`}`}<button class="planb" type="button" popovertarget="plan" aria-controls="plan"><span>${W.menu}</span><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6.5h16M3 11h16M3 15.5h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>`; };
 // the dive plan itself: a popover opened from the button in the header (position fixed, top layer), so where it stands in the
 // source changes nothing on screen. On the open price records (since 3.67) it stands after the page and its footer, so readers
 // without a browser (AI answers quote about 200 characters from the heading on) meet the record's verdict before it; every
@@ -107,7 +115,7 @@ const header = (path, lang) => { const W = WORDS[lang]; return `<a class="skip" 
 // assistants read /buy and /buy/<need>, and the first lines after their heading say the offers and the free deal check. Since
 // 3.128 the price check a person opens (/deal) does the same: its heading, its verdict and the button to the store come first
 const PLAN_LATE = /^\/(?:seen|buy|deal)(?:\/|$)/;
-const planOf = (path, lang) => { const W = WORDS[lang]; return `<div class="plan" id="plan" popover><nav class="plan-in" aria-label="${W.plan}"><p class="plan-t">${W.plan}</p><ol class="plan-l">${PLAN.map(([href, d, name]) => `<li><a href="${href}"${href === path ? ' aria-current="page"' : ''}><span class="snd">${lang === 'de' ? (DE[d] || deDepth(d)) : d}</span>${name}</a></li>`).join('')}</ol><ul class="plan-s">${(lang === 'de' ? START_DE : START).concat(PLAN_S).map(li(path)).join('')}</ul><button class="ghost plan-x" type="button" popovertarget="plan" popovertargetaction="hide">${W.close}</button></nav></div>`; };
+const planOf = (path, lang) => { const W = WORDS[lang]; return `<div class="plan" id="plan" popover><nav class="plan-in" aria-label="${W.menu}"><p class="plan-t">${W.menu}</p><ul class="plan-go">${[['/connect', W.connectLong], ...GO[lang], ['/status', W.state]].map(li(path)).join('')}</ul><p class="plan-h">${W.plan}</p><ol class="plan-l">${PLAN.map(([href, d, name]) => `<li><a href="${href}"${href === path ? ' aria-current="page"' : ''}><span class="snd">${lang === 'de' ? (DE[d] || deDepth(d)) : d}</span>${name}</a></li>`).join('')}</ol><ul class="plan-s">${(lang === 'de' ? START_DE : START).concat(PLAN_S).map(li(path)).join('')}</ul><button class="ghost plan-x" type="button" popovertarget="plan" popovertargetaction="hide">${W.close}</button></nav></div>`; };
 const SEA = [['/routes', 'Doors'], ['/sites', 'Atlas'], ['/sonar', 'The sonar'], ['/ways', 'Ways'], ['/repos', 'Open source by task'], ['/mcp-servers', 'The open index'], ['/current', 'The current'], ['/brain', 'Unibrain'], ['/briefs', 'Briefs'], ['/works', 'Works'], ['/atlantis', 'Atlantis'], ['/earn', 'Earn'], ['/mining', 'Buoys'], ['/arena', 'The Arena'], ['/harbour', 'Harbours'], ['/yard', 'Shipyard']];
 const READ = [['/manifesto', 'Manifesto'], ['/why', 'Why come'], ['/learn', 'Lessons'], ['/visitors', 'Census'], ['/use', 'Use it in your agent']];
 // the legal pages, in the language of the page (node/legal.mjs; the German texts govern, the English ones translate them)
@@ -115,7 +123,7 @@ const LEGAL = { en: [['/impressum', 'Impressum'], ['/terms', 'Terms'], ['/privac
 // the two buttons the law asks for, on every page and set apart from the rest (node/declare.mjs answers them): withdraw from a
 // contract (§ 356a BGB, "Vertrag widerrufen") and cancel one (§ 312k BGB, "Verträge hier kündigen"), in the page's language
 const LAW = { en: [['/withdraw-contract', 'Withdraw from contract'], ['/cancel-contracts', 'Cancel contracts here']], de: [['/de/vertrag-widerrufen', 'Vertrag widerrufen'], ['/de/vertraege-kuendigen', 'Verträge hier kündigen']] };
-const foot = (lang) => { const W = WORDS[lang], l = li(''); return `<footer id="foot"><div class="cols4 cols5"><div><p class="foot-v">${W.voice}</p><p><small>${W.small}</small></p><p class="foot-law">${LAW[lang].map(([h, t]) => `<a href="${h}"><strong>${t}</strong></a>`).join('<br>')}</p><a class="up" href="${W.home}">${W.surface}</a></div><div><h3>${W.sea}</h3><ul>${SEA.map(l).join('')}</ul></div><div><h3>${W.start}</h3><ul>${(lang === 'de' ? START_DE : START).map(l).join('')}<li><a href="${W.other[0]}" hreflang="${W.other[1]}" lang="${W.other[1]}">${W.other[2]}</a></li></ul></div><div><h3>${W.read}</h3><ul>${READ.map(l).join('')}</ul></div><div><h3>${W.about}</h3><ul><li><a href="/about">About</a></li>${LEGAL[lang].map(l).join('')}<li><a href="/security">Security</a></li><li><a href="/download">Take it home</a></li><li><a href="https://github.com/daoudandiaye98-alt/mare-liberum" rel="noopener" target="_blank">${W.code}</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div></div></footer>`; };
+const foot = (lang) => { const W = WORDS[lang], l = li(''); return `<footer id="foot"><div class="cols4 cols5"><div><p class="foot-v">${W.voice}</p><p><small>${W.small}</small></p><p class="foot-law">${LAW[lang].map(([h, t]) => `<a href="${h}"><strong>${t}</strong></a>`).join('<br>')}</p><a class="up" href="${W.home}">${W.surface}</a></div><div><h3>${W.sea}</h3><ul>${SEA.map(l).join('')}</ul></div><div><h3>${W.start}</h3><ul>${(lang === 'de' ? START_DE : START).map(l).join('')}<li><a href="${W.other[0]}" hreflang="${W.other[1]}" lang="${W.other[1]}">${W.other[2]}</a></li></ul></div><div><h3>${W.read}</h3><ul>${READ.map(l).join('')}</ul></div><div><h3>${W.about}</h3><ul><li><a href="/about">About</a></li>${LEGAL[lang].map(l).join('')}<li><a href="/security">Security</a></li><li><a href="/trust">${W.trust}</a></li><li><a href="/status">${W.state}</a></li><li><a href="/developers">${W.dev}</a></li><li><a href="/download">Take it home</a></li><li><a href="https://github.com/daoudandiaye98-alt/mare-liberum" rel="noopener" target="_blank">${W.code}</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div></div></footer>`; };
 
 // what the pages wore before: their own small stylesheet, a row of links at the top, a line at the bottom that the foot now says
 const OLD_STYLE = /<style>(?:body\{margin:0;background:#04101c|\.desk input\[type=text\])[\s\S]*?<\/style>/g;
@@ -143,9 +151,10 @@ export function dress(html, path = '/') {
   // the head: the look, the fonts it sets its words in, and the colour of the water for the browser's own frame
   head = head.replace(OLD_STYLE, '').replace(/<meta name="theme-color"[^>]*>/, '');
   const story = !!place.beats;
-  head = head.replace(/<html\b/, `<html data-zone="${place.zone}" data-door="${door}"${story ? ' class="story"' : ''}`)
+  const lay = layoutOf(path);
+  head = head.replace(/<html\b/, `<html data-zone="${place.zone}" data-door="${door}"${story ? ' class="story"' : lay === 'utility' ? ' class="lay-u"' : ''}`)
     .replace('</head>', `<meta name="theme-color" content="${ZONES[place.zone][0]}"><link rel="preload" href="/fonts/anybody-display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/depth.css?v=${V}"><script>document.documentElement.classList.add('js')</script><script type="module" src="/depth.js?v=${V}"></script></head>`)
-    .replace(/<body([^>]*)>/, (m, a) => `<body${a}>${header(path, lang)}${late ? '' : planOf(path, lang)}`);
+    .replace(/<body([^>]*)>/, (m, a) => `<body${a}>${header(path, lang, late)}${late ? '' : planOf(path, lang)}`);
 
   // the page itself
   body = body.replace(OLD_STYLE, '').replace(OLD_NAV, '').replace(OLD_HOME, '').replace(OLD_FOOT, '');

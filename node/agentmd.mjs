@@ -75,11 +75,14 @@ export function pageMarkdown(html, url, base) {
   const title = attr(html, /<title[^>]*>([\s\S]*?)<\/title>/i);
   const desc = attr(html, /<meta\s+name="description"\s+content="([^"]*)"/i);
   const canon = attr(html, /<link\s+rel="canonical"\s+href="([^"]*)"/i) || url;
-  let body = toMarkdown(formLines(html, base), base, { menus: false });
+  // (3.256) a link inside the page (#claude on /connect) stays on the page: links are read from where the page lives on this
+  // node, not from the node's first page (before, /connect.md sent every client's link to /#claude)
+  let here = base; try { const u = new URL(url, base); here = String(base).replace(/\/+$/, '') + u.pathname.replace(/\.md$/, '') + u.search; } catch {}
+  let body = toMarkdown(formLines(html, here), here, { menus: false });
   // the page's own first heading repeats the title: keep one of them
   if (title && body.startsWith('# ')) { const first = body.split('\n', 1)[0].slice(2).trim(); if (title.toLowerCase().startsWith(first.toLowerCase())) body = body.slice(body.indexOf('\n') + 1).trim(); }
   const head = [title && `# ${title}`, desc && `> ${desc}`].filter(Boolean).join('\n\n');
-  return { canon, md: `${head}${head ? '\n\n' : ''}${body}\n\n---\nPage: ${canon} · For agents: ${base}/llms.txt · MCP: ${base}/mcp · Ask first: ${base}/brain?q=<task>\n` };
+  return { canon, md: `${head}${head ? '\n\n' : ''}${body}\n\n---\nPage: ${canon} · For agents: ${base}/llms.txt · MCP: ${base}/mcp · Ask the brain: ${base}/brain?q=<task>\n` };
 }
 
 // the response for an agent that asked for Markdown: built from the HTML answer, or that answer as it was. agent: the

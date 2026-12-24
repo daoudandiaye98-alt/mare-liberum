@@ -189,6 +189,7 @@
     "proof:firststep": "node tools/firststep-proof.mjs",
     "proof:askfirst": "node tools/askfirst-proof.mjs",
     "proof:start": "node tools/start-proof.mjs",
+    "proof:deepblue": "node tools/deepblue-proof.mjs",
     "proof:everyday": "node tools/everyday-proof.mjs",
     "proof:leancontext": "node tools/leancontext-proof.mjs",
     "proof:returning": "node tools/returning-proof.mjs",

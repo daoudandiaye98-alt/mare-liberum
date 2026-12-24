@@ -1,0 +1,38 @@
+{
+  "what": "DEEP BLUE: where each finding of the audit of 23 Dec 2026 stands. States: planned, implemented, tested_local (proof), tested_browser (looked at in a browser, measured), verified_live, externally_validated, blocked.",
+  "release": "3.257.0",
+  "base": "ded93fcf2 (3.256.0 of change 345); the audit read fd83523 (3.254.0)",
+  "proofs": ["tools/deepblue-proof.mjs (7 proofs, 14 negative controls)", "homepage/qa/deepblue.mjs (browser: first screen, Tab order, menu by keyboard, dock, no script, reduced motion)"],
+  "measured": {
+    "contrast_from_pixels": { "tool": "homepage/qa/contrast.mjs", "before_live": { "390x844": "9 fails, hero label 1.88:1", "768x1024": "9 fails" }, "after_local": { "390x844": "2 fails", "390x844_de": "2 fails", "768x1024": "2 fails", "lowest_real": "4.57:1" }, "note": "the 2 left are artefacts of the tool: the ring number of the dock (SVG text) and the headline, which is ink above the waterline and foam below it while the tool reads one colour" },
+    "browser_matrix": "320x568, 390x844, 768x1024, 1440x900, 1920x1080; English and German; reduced motion; without JavaScript: every check of homepage/qa/deepblue.mjs held (Chrome only; Firefox, WebKit and real devices not run in this session)",
+    "axe": "home 390x844: color-contrast 3 -> 1 (the one left is the line above the headline, which axe reads against the page colour, not the painting; 5.08:1 from pixels), landmark-unique 1 -> 0 (every search form says which search it is); /connect and /pricing: 0 violations; /status: heading-order 1 (the foot of every page sets h3 without an h2 above it; as before)"
+  },
+  "findings": [
+    { "id": "B01", "state": "tested_browser", "what": "first screen: one headline, one try, one quieter connect, the measurements, the three systems; no count of visits; the dock waits below it" },
+    { "id": "B02", "state": "tested_local", "what": "absolute sentences off the home page (scenes, sea chart, Poseidon, foot, German FAQ data) and off three scene lines of sub pages (/brain, /atlantis, /why)", "open": "'the first stop for agents' (OpenAPI info, /brain, four proofs hold it); the body text of the sub pages has not been read through" },
+    { "id": "B03", "state": "tested_local", "what": "confirmed: 158x came from the set of 11 Dec (33 tasks), 227,167 and 865 from the set of 24 Nov (25 tasks). The home page now states one set, from config/content-claims.json", "open": "/proof, /start, llms.txt keep both sets, each with its date" },
+    { "id": "B04", "state": "verified_live", "what": "'adds no time' left llms.txt, the ask-first skill, the tool line, the sonar's tool and /install with change 345 (3.256.0, order OMEGA II P0-F), in its words: it answers within 2.5 seconds or says that it has nothing. This change holds the sentence out by its register and lets the Markdown of a page end with 'Ask the brain'" },
+    { "id": "B05", "state": "tested_local", "what": "home page and /connect say the limits beside 'no account'", "open": "about 60 skill, plugin and tool descriptions still say 'no account, no key'" },
+    { "id": "B06", "state": "tested_local", "what": "home page and the foot of every page: open infrastructure, operated by Oroboros Design", "open": "README, /manifesto (kept as the philosophy), single pages" },
+    { "id": "B08", "state": "tested_browser", "what": "Poseidon on the home page is described as scheduled services; a named request is said to be no adoption", "open": "S07: the long scene still stands on the home page" },
+    { "id": "B09", "state": "tested_browser", "what": "direct ways (product, developers, proof, trust, pricing, connect, status) in the head, first in the menu and in the foot, on the home page and on every page below it", "open": "one typed registry instead of PLAN, PLAN_S, START and the hubs" },
+    { "id": "B10", "state": "planned", "what": "the way on by intent" },
+    { "id": "B11", "state": "tested_browser", "what": "layout 'utility' (low picture, title in the measure of text) for /connect, /pricing, /de/preise, /status, /developers; /connect no longer tells a scrolled scene before its buttons (two screens on a phone before)", "open": "the other utility pages; a 'product' layout between the two" },
+    { "id": "B12", "state": "tested_local", "what": "no 'Live' without a time on the home page; the proof scene names UTC", "open": "the metric object with freshness, stale and unknown" },
+    { "id": "B13", "state": "tested_browser", "what": "/connect: the clients on the first screen, three steps, how to see that the first call worked, how to remove it", "open": "a date and a tested state per client (CHECKED is one date for all, 2026-11-24)" },
+    { "id": "B14", "state": "tested_local", "what": "confirmed and mended: /connect as Markdown linked every client to /#claude; links inside a page now stay on the page" },
+    { "id": "B15", "state": "tested_local", "what": "the German home page says du throughout" },
+    { "id": "B16", "state": "planned", "what": "the old address in the static file is rewritten by serve.mjs; to be checked on the live answer after the release" },
+    { "id": "B17", "state": "planned", "what": "not touched: what /open shows is the operator's decision of 24 Nov 2026 (everything in public)" },
+    { "id": "B18", "state": "planned", "what": "audit of the hubs and index gates" },
+    { "id": "B19", "state": "planned", "what": "one glossary of the units" },
+    { "id": "B20", "state": "tested_browser", "what": "home page measured and looked at; sub pages looked at in samples (/connect, /pricing, /brain)", "open": "Firefox, WebKit, real phones, field data of the Core Web Vitals" }
+  ],
+  "found_besides": [
+    { "state": "tested_local", "what": "the German home page listed prices of packages that are no longer sold (49 EUR a month 'Retter-Paket', 39, 249, 990 EUR), in its last scene and in its FAQ data for search engines; both now point to the price list" },
+    { "state": "tested_browser", "what": "on a 320 px screen the compass form of Poseidon stood 57 px wider than the screen (also on the live page before)" },
+    { "state": "planned", "what": "the FAQ data of the German home page describes questions the page does not show; either show them or take the data out" },
+    { "state": "planned", "what": "homepage/qa/act.mjs asks for a section (#check) the home page has not had since 3.34" }
+  ]
+}

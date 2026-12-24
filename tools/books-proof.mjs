@@ -28,7 +28,7 @@
 //   MARE_BOOKS_REF_DIR=<dir>  that tree already extracted (the controls hand it on; no git in their copies)
 //   MARE_BOOKS_REVIEWED_REF=<ref>, MARE_BOOKS_REVIEWED_REF_DIR=<dir>   the same for the reviewed state of main, to which the app door
 //                            and the pages changed on purpose since are held (default ce672bd: 3.209.0)
-import { appBefore, claudeBefore, menuBefore } from './appbefore.mjs';
+import { appBefore, claudeBefore, menuBefore, frameBefore } from './appbefore.mjs';
 import { NEXT_FRONT } from '../node/nextcall.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync, cpSync, mkdirSync, existsSync } from 'node:fs';
@@ -1084,7 +1084,9 @@ const since0 = (t) => t.replace(/"runningSince":"[^"]*"/g, '"runningSince":"<sta
   .replace(/\n<h2 id="sitz">[\s\S]*?(?=\n<h2 id="zoll">)/g, '');
 // (since 3.197.0, the sea chart) the frame of every page is another one: the dive plan, the way on and the foot are set apart beside the
 // tree without the books, and held to the reviewed state with the rest of the page
-const noFrame = (t) => t.replace(/<div class="plan" id="plan" popover>[\s\S]*?<\/nav><\/div>/, '<plan>').replace(/<a class="next" [\s\S]*?<\/a>/, '<next>').replace(/<footer id="foot">[\s\S]*?<\/footer>/, '<foot>');
+// (since 3.256) the head of a page carries the direct ways and a page that is used keeps its picture low: read as the frame of before
+// (tools/appbefore.mjs, that the new frame stands there: tools/deepblue-proof.mjs)
+const noFrame = (t) => frameBefore(t).replace(/<div class="plan" id="plan" popover>[\s\S]*?<\/nav><\/div>/, '<plan>').replace(/<a class="next" [\s\S]*?<\/a>/, '<next>').replace(/<footer id="foot">[\s\S]*?<\/footer>/, '<foot>');
 // (and the version each tree names: a release bumps it, the answers stay the same; the node the bench ran on may be this very version)
 const vers = (t, v) => { const s = t.replace(/(on a local node of Mare Liberum )\d+\.\d+\.\d+/g, '$1<bench>'); return v ? s.replaceAll(v, '<version>') : s; };
 // (since 3.231) the sums of the till say beside them what came from others and what the operator paid himself: proven in tools/pullpay-proof.mjs

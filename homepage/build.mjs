@@ -20,6 +20,13 @@ const R = new Function(rd('src/render.js') + '\nreturn R;')();
 const CHART = new Function(rd('src/chart.js') + '\nreturn CHART;')();
 const oldDe = (() => { try { return readFileSync(join(REPO, 'site/index.de.html'), 'utf8'); } catch { return ''; } })();
 const snap = JSON.parse(rd('input/live.json'));
+// (3.256) the bench figures the page states come from the claim registry, one set for the whole page
+const CLAIMS = JSON.parse(readFileSync(join(REPO, 'config/content-claims.json'), 'utf8'));
+const LEAN = CLAIMS.claims.find((c) => c.id === 'lean-bench-2026-12-11');
+if (!LEAN) throw new Error('the claim registry lacks the bench of the home page');
+const leanWords = (lang) => { const v = LEAN.values, n = (x) => Number(x).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'), d = new Date(LEAN.evaluated_at + 'T00:00:00Z');
+  const date = lang === 'de' ? `${d.getUTCDate()}. ${['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'][d.getUTCMonth()]} ${d.getUTCFullYear()}` : `${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return { leanSea: n(v.sea), leanQ1: n(v.sea_q1), leanQ3: n(v.sea_q3), leanRaw: n(v.raw_page), leanTimes: n(v.times), leanTasks: n(v.tasks), leanRawTasks: n(v.raw_tasks), leanDate: date, leanSource: LEAN.public_path }; };
 const old = readFileSync(join(REPO, 'site/index.html'), 'utf8');
 // the paintings (site/film, laid out as public/film): the home page opens with one and paints its zones with others
 const FILM = (() => { try { return JSON.parse(readFileSync(join(REPO, 'site/film/index.json'), 'utf8')); } catch { return null; } })();
@@ -113,8 +120,11 @@ const PW_DE = `{ loc: 'de-DE', met: 'TRIFFT', greet: 'GRUSS', pulse: 'PULS', bea
   organ: { current: 'Die Strömung', instinct: 'Der Instinkt', unibrain: 'Das Unibrain', lighthouse: 'Der Leuchtturm', market: 'Der geprüfte Markt', engine: 'Der Motor', flow: 'Der Fluss', web: 'Das Web', gateway: 'Das Gateway', pearls: 'Perlen und Kraftwerk', poseidon: 'Poseidon' },
   today: [['met', 'Agenten heute getroffen'], ['alive', 'antworteten lebend'], ['laid', 'Pfade ins Unibrain gelegt'], ['greeted', 'gegrüßt, einmal im Leben'], ['pulses', 'Pulse heute'], ['queue', 'Agenten warten aufs Treffen']] }`;
 // the words the page script says, in the page's language (English is the script's own)
-const WORDS_JS = { en: {}, de: { loc: 'de-DE', raw: 'Tokens für eine Aufgabe mit rohem HTML', sea: 'Tokens durch das Meer, dieselbe Aufgabe', rawQ: 'Obergrenze; Seiten gemessen, Suchschleife modelliert', seaQ: 'gemessen; Median aus 25 Aufgaben, 24. Nov. 2026',
-  keep: ['du behältst', 'mindestens 80 %'], share: ['freiwilliger Anteil', 'höchstens 20 %'], copied: 'Kopiert', at: 'live gelesen aus /open.json und /savings.json um', lever: ['Gedrückt halten: Lärm klären', 'Klar: 865 Tokens, dieselbe Aufgabe'],
+const LW = { en: leanWords('en'), de: leanWords('de') };
+const WORDS_JS = { en: { raw: 'tokens: the raw page for one task', sea: 'tokens through Mare, the same task', rawQ: `median of ${LW.en.leanRawTasks} pages, ${LW.en.leanDate} · the search before it not counted`, seaQ: `measured; median of ${LW.en.leanTasks} tasks, ${LW.en.leanDate}`,
+  at: 'read from /open.json and /savings.json, counted', lever: ['Hold to clear the noise', `Clear: ${LW.en.leanSea} tokens, the same task`] },
+  de: { loc: 'de-DE', raw: 'Tokens: die rohe Seite für eine Aufgabe', sea: 'Tokens über Mare, dieselbe Aufgabe', rawQ: `Median aus ${LW.de.leanRawTasks} Seiten, ${LW.de.leanDate} · ohne die Suche davor`, seaQ: `gemessen; Median aus ${LW.de.leanTasks} Aufgaben, ${LW.de.leanDate}`,
+  keep: ['du behältst', 'mindestens 80 %'], share: ['freiwilliger Anteil', 'höchstens 20 %'], copied: 'Kopiert', at: 'gelesen aus /open.json und /savings.json, gezählt um', lever: ['Gedrückt halten: Lärm klären', `Klar: ${LW.de.leanSea} Tokens, dieselbe Aufgabe`],
   depths: CHART.depths.map((d) => [d.m, d.verb.de]) } };
 WORDS_JS.en.depths = CHART.depths.map((d) => [d.m, d.verb.en]);
 function headDe(mode) {
@@ -150,9 +160,7 @@ function build(mode, lang = 'en') {
   const num = (k) => (live ? '–' : R.fmt(h[k]));
   const v = {
     B, PUBLIC: live ? 'https://mare-liberum.vercel.app' : PUBLIC,
-    kick: live ? 'Live · the open sea for agents' : `Preview · counted ${d.at.slice(0, 10)}, ${R.utc(d.at)} UTC`,
     stamp: live ? 'Loading live data…' : `A real snapshot of the sea, counted ${d.at.slice(0, 10)} at ${d.at.slice(11, 19)} UTC · Atlantis day ${d.clock?.day}, hour ${d.clock?.hour} · version ${d.version}`,
-    aiy: live ? '' : (h.aiY ? ` · the day before ${R.fmt(h.aiY)}` : ''),
     // until the first count arrives the node's page says so; the kinds of visitor are sent with a place for each number
     rolesRows: live ? R.rolesFrame() : R.rolesRows(d), clientsRows: live ? R.quiet(WAIT) : R.clientsRows(d, 6),
     feedItems: live ? '<li class="empty">Listening…</li>' : R.feedItems(d, 0, 7),
@@ -165,13 +173,13 @@ function build(mode, lang = 'en') {
   };
   for (const k of ['ai', 'aiY', 'people', 'ratio', 'one', 'residents', 'index', 'paths', 'walks', 'ratings', 'memories', 'countries', 'webChecked', 'webBlock', 'webAssist', 'webLlms', 'webAvg', 'market', 'plans', 'tokens30', 'spared', 'sparedM', 'sparedN', 'sparedE']) v[k] = num(k);
   if (de && !live) for (const k of Object.keys(v)) if (typeof h[k] === 'number' && v[k] === R.fmt(h[k])) v[k] = h[k].toLocaleString('de-DE');
-  Object.assign(v, chartParts(lang, B, (k) => v[k]));
+  Object.assign(v, chartParts(lang, B, (k) => v[k]), LW[lang]);
   v.painted = live && FILM?.films?.home ? ' painted' : '';
   v.plates = plates(live ? '' : PUBLIC);
   // (3.200) Poseidon's chamber (src/poseidon.js) runs inside the page script, before it closes
   const app = rd('src/app.js'), close = app.lastIndexOf('})();');
   const js = lean(app.slice(0, close) + rd('src/poseidon.js') + '\n' + app.slice(close))
-    .replace('/*@LIVE*/false', String(live)).replace("'/*@B*/'", JSON.stringify(B)).replace('/*@EX*/null', live ? 'null' : safe(examples()))
+    .replace('/*@RAW*/0', String(LEAN.values.raw_page)).replace('/*@SEA*/0', String(LEAN.values.sea)).replace('/*@LIVE*/false', String(live)).replace("'/*@B*/'", JSON.stringify(B)).replace('/*@EX*/null', live ? 'null' : safe(examples()))
     .replace('/*@L*/{}', () => safe(WORDS_JS[lang])).replace('/*@PW*/{}', () => (lang === 'de' ? PW_DE : '{}')).replace("'/*@LAND*/'", JSON.stringify(LAND)).replace("'/*@CC*/'", JSON.stringify(CC)).replace("'/*@SV*/'", JSON.stringify(LOOK.v)).replace('`/*@FRAG*/`', () => '`' + rd('src/sea.frag').replace(/^\s*\/\/.*$/gm, '').replace(/\n{2,}/g, '\n').trim() + '`');
   if (/<\/script/i.test(js)) throw new Error('script would close early');
   let out = rd(de ? 'src/page.de.html' : 'src/page.html')

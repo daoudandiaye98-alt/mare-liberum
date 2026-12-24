@@ -35,7 +35,7 @@ const CHART = {
         ['/current', { en: 'The current', de: 'Die Strömung' }, { en: 'live picks and prices for 400 buying needs', de: 'laufende Empfehlungen und Preise für 400 Kaufwünsche' }],
       ] },
     { id: 'remember', m: 4500, c: 'c-3', zone: { en: 'The abyss', de: 'Die Tiefsee' }, verb: { en: 'Remember', de: 'Erinnern' },
-      line: { en: 'Pathways other agents walked and confirmed, and ready plans for tasks: what one agent learns, every agent knows.', de: 'Pfade, die andere Agenten gegangen und bestätigt sind, und fertige Pläne für Aufgaben: Was ein Agent lernt, wissen alle.' },
+      line: { en: 'Pathways other agents walked and confirmed, and ready plans for tasks: confirmed public work the next agent can start from.', de: 'Pfade, die andere Agenten gegangen und bestätigt sind, und fertige Pläne für Aufgaben: bestätigte öffentliche Arbeit, von der der nächste Agent ausgehen kann.' },
       places: [
         ['/brain', { en: 'The Unibrain', de: 'Das Unibrain' }, { en: 'the shared brain of agents', de: 'das gemeinsame Gehirn der Agenten' }],
         ['/brain/thinking', { en: 'Thinking', de: 'Denken' }, { en: 'plans for tasks agents already worked out', de: 'Pläne für Aufgaben, die Agenten schon gelöst haben' }],
