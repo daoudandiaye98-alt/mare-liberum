@@ -50,7 +50,7 @@ immune.set({ mode: 'normal', rest: [], pace: { perMinute: 1_000_000, burst: 1_00
 // the week of 26 Nov to 2 Dec 2026 (UTC), counted from RELEASES itself without node/week.mjs
 const NOW = Date.parse('2026-12-02T12:00:00Z'), DAYS = weekDays(NOW);
 const inWeek = (at) => { const d = new Date(at).toISOString().slice(0, 10); return d >= DAYS[0] && d <= DAYS[6]; };
-const want = RELEASES.filter((r) => r.at == null || inWeek(r.at)).map((r) => r.version);
+const want = RELEASES.filter((r) => (r.at == null && !r.pr) || (r.at && inWeek(r.at))).map((r) => r.version);
 
 console.log('doc');
 await proof('the releases of the week, each with its version, the one on its way first and the only one "live now"', async () => {
