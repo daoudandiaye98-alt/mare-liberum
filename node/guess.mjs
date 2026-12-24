@@ -46,8 +46,10 @@ export const rpcDoor = (method, at = null) => (A2A_METHOD.test(method) ? (at ===
 const BELOW = /^\/(?:(?:v1|api)\/)?(?:mcp|a2a)(?:\/(?:lean|sonar|search|gateway|v1))*\/((?:v1\/)?message:(?:send|stream)|\.well-known\/(?:agent|agent-card)\.json|\.well-known\/mcp\/server-card\.json|mcp|sse)$/;
 export function mounted(path, method) {
   const x = BELOW.exec(path); if (x) { const to = /message:/.test(x[1]) ? (method === 'POST' ? `/v1/${x[1].replace(/^v1\//, '')}` : null) : x[1] === 'mcp' || x[1] === 'sse' ? `/${x[1]}` : x[1].startsWith('.well-known/agent') ? '/.well-known/agent-card.json' : `/${x[1]}`; return to && to !== path && !(x[1] === 'mcp' && path === '/mcp') && !(path.startsWith('/a2a/') && /message:/.test(x[1])) ? to : null; }
+  // (since 3.260) the same below /llms.txt, which some take for the address of the server because a list named it
+  const t = /^\/llms\.txt\/(mcp|sse|a2a|\.well-known\/agent(?:-card)?\.json)$/.exec(path); if (t) return `/${t[1].replace('agent.json', 'agent-card.json')}`;
   if (method !== 'GET' && method !== 'HEAD') return null;
-  const s = /^\/(?:agent-)?skills\/([a-z0-9-]{2,60})(?:\/SKILL\.md|\.md)$/.exec(path); if (s) return ['mare-liberum', 'ask-first', 'lean-context'].includes(s[1]) ? null : `/.well-known/agent-skills/${s[1]}/SKILL.md`; // the three have doors of their own
+  const s = /^\/(?:agent-)?skills\/([a-z0-9-]{2,60})(?:\/SKILL\.md|\.md)?$/.exec(path); if (s) return ['mare-liberum', 'ask-first', 'lean-context'].includes(s[1]) ? null : `/.well-known/agent-skills/${s[1]}/SKILL.md`; // the three have doors of their own
   const p = /^(\/[a-z0-9_-]{1,40}(?:\/[a-z0-9_-]{1,40}){0,4})[.,;:!)\]}'"`*>]{1,3}$/i.exec(path) || /^(\/[a-z0-9_-]{1,40}(?:\/[a-z0-9_-]{1,40}){0,4})(?:%(?:2c|3b|3a|22|27|60|3e|29|5d|7d))+$/i.exec(path); return p ? p[1] : null;
 }
 const text = (v) => (typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : Array.isArray(v) && v.length && v.every((x) => typeof x === 'string') ? v[0] : '');

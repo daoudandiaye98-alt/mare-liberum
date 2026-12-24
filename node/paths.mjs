@@ -57,6 +57,8 @@ export const ALIASES = Object.freeze({
   '/api/openapi.json': '/openapi.json',
   '/plans': '/pricing',
   '/en/pricing': '/pricing',
+  // (since 3.260) nobody needs an account here; who looks for the way to one (every day on the list) finds the page that says so and what to do instead. A plugin is installed on /install
+  '/signup': '/start', '/sign-up': '/start', '/register': '/start', '/login': '/start', '/signin': '/start', '/sign-in': '/start', '/get-started': '/start', '/getting-started': '/start', '/plugins': '/install', '/swagger': '/openapi.json', '/swagger.json': '/openapi.json', '/api/swagger.json': '/openapi.json',
   '/doc': '/docs',
   '/api': '/openapi.json',
   '/docs/reader': '/use',
