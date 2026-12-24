@@ -14,10 +14,14 @@ A bench that everybody has seen measures how well one has prepared for it. Each 
 | 1 | the same | 3.256.0, live, 24 Dec 2026 | 23 | 10 | 7 | 1,185 ms |
 | 2 | the same | 3.256.0, live, 24 Dec 2026 | 23 | 8 | 9 | 1,369 ms |
 | 3 | the same | 3.256.0, live, 24 Dec 2026 | 22 | 9 | 9 | 1,065 ms |
+| **4** | 24 Dec 2026, 01:26 | 3.258.0, live, 24 Dec 2026, never asked before | **29** | **5** | **6** | **458 ms** |
+| 1 | the same | 3.258.0, live | 33 | 1 | 6 | 378 ms |
+| 2 | the same | 3.258.0, live | 28 | 2 | 10 | 401 ms |
+| 3 | the same | 3.258.0, live | 32 | 4 | 4 | 429 ms |
 
 How to read this:
 
-- 3.256.0 went live with other work and moved nothing here: 68 of 120 before, 68 of 120 after. The gain of the two rows "on a machine of its own" comes with 3.258 and has to show itself live.
+- 3.256.0 went live with other work and moved nothing here: 68 of 120 before, 68 of 120 after. With 3.258 the three known sets went from 68 to 93 of 120, and the fourth, which nobody had asked before, holds 29 of 40: about what a new question can expect.
 - The live runs stand for programs in `results.json`, from which `docs/omega2/STATUS.md` reads them.
 - The verdict is a pattern, not a judge. It calls a poor answer right when the word stands in it: in set 3 "http 418" counted as right on a sentence about a reverse proxy. Read the lines.
 - The machine of its own is a workspace with two shared cores, whose network Wikipedia and Stack Exchange slow down. Numbers of the live node after a release stand in their own rows.
