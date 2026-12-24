@@ -13,5 +13,11 @@
 {"set": 1, "node": "3.259.0", "where": "live", "day": "2026-12-24", "right": 32, "wrong": 2, "open": 6, "p50_ms": 771},
 {"set": 2, "node": "3.259.0", "where": "live", "day": "2026-12-24", "right": 30, "wrong": 2, "open": 8, "p50_ms": 595},
 {"set": 3, "node": "3.259.0", "where": "live", "day": "2026-12-24", "right": 32, "wrong": 4, "open": 4, "p50_ms": 607},
-{"set": 4, "node": "3.259.0", "where": "live", "day": "2026-12-24", "right": 31, "wrong": 4, "open": 5, "p50_ms": 509}
+{"set": 4, "node": "3.259.0", "where": "live", "day": "2026-12-24", "right": 31, "wrong": 4, "open": 5, "p50_ms": 509},
+{"set": 6, "node": "3.260.0", "where": "live", "day": "2026-12-24", "right": 26, "wrong": 4, "open": 10, "p50_ms": 1056},
+{"set": 1, "node": "3.260.0", "where": "live", "day": "2026-12-24", "right": 34, "wrong": 0, "open": 6, "p50_ms": 558},
+{"set": 2, "node": "3.260.0", "where": "live", "day": "2026-12-24", "right": 33, "wrong": 0, "open": 7, "p50_ms": 574},
+{"set": 3, "node": "3.260.0", "where": "live", "day": "2026-12-24", "right": 32, "wrong": 4, "open": 4, "p50_ms": 577},
+{"set": 4, "node": "3.260.0", "where": "live", "day": "2026-12-24", "right": 32, "wrong": 2, "open": 6, "p50_ms": 438},
+{"set": 5, "node": "3.260.0", "where": "live", "day": "2026-12-24", "right": 32, "wrong": 5, "open": 3, "p50_ms": 576}
 ]
