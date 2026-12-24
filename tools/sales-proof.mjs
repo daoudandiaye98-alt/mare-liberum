@@ -6,6 +6,7 @@
 //   door    /earn/sellers for a person, .json for an agent, nobody waits; the words of strangers come out plain; what the numbers do not say stands there
 // Runs without the network: node tools/sales-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
 const { SALES, tally, priceOf, kindOf, createSales, saySales, salesDoc, salesPage } = await import('../node/sales.mjs');
 const NOW = Date.parse('2026-12-24T17:00:00Z'), USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
@@ -68,8 +69,11 @@ await proof('the brain answers it with what was counted today, the asked half fi
   const b = await ask(two, 'how much do x402 sellers earn'); assert.match(b.answer, /^Selling per call, counted on/); assert.equal(b.source, `${BASE}/earn/sellers`); assert.match(b.value, /^half of 1199 sellers took \$0\.03 or less in 30 days, 1 more than \$100$/); assert.doesNotMatch(b.answer, /open paid tasks/);
   const none = await nodeOf(), c = await ask(none, 'where can an AI agent earn money'); assert.notEqual(c.source, `${BASE}/earn`); assert.equal(sayEarn('selling', null, null, BASE), null);
 });
-await proof('in the first seconds after a start, while the book is being made, a question of the book is waited for and answered, at full speed', async () => {
-  const cold = createKnown({ file: new URL(`../${KNOWN.file}`, import.meta.url).pathname, gentle: true }), sea = await nodeOf({ cfg: { known: cold } }); let hurried = 0; const h = cold.hurry; cold.hurry = () => { hurried++; return h(); }; assert.equal(cold.made, null); cold.ready();
+await proof('in the first seconds after a start, while the book is being made, a question of the book is waited for and answered; an error message has its way off at once', async () => {
+  // a small book that says of itself that it is not made yet, until somebody asks for it in a hurry
+  const all = JSON.parse(readFileSync(new URL(`../${KNOWN.file}`, import.meta.url), 'utf8')), real = createKnown({ tables: { ...all, tables: { consts: all.tables.consts } } }); let open = false, hurried = 0;
+  const cold = new Proxy(real, { get: (t, k) => (k === 'made' ? (open ? t.made : null) : k === 'hurry' ? async () => { hurried++; await t.hurry(); open = true; } : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) }), sea = await nodeOf({ cfg: { known: cold } });
+  const e = (await sea.ask(`/brain?fmt=beside&ms=6000&q=${encodeURIComponent('fatal: refusing to merge unrelated histories')}`)).j; assert.match(e.source, /\/reef\/git-unrelated/); assert.equal(hurried, 0, 'the chart needs no book');
   const a = (await sea.ask('/brain?fmt=beside&ms=6000&q=speed+of+light+in+meters+per+second')).j; assert.equal(a.value, 299792458, JSON.stringify(a).slice(0, 300)); assert.equal(hurried, 1); await sea.ask('/brain?fmt=beside&q=speed+of+light'); assert.equal(hurried, 1, 'once it is made nobody waits');
 });
 
