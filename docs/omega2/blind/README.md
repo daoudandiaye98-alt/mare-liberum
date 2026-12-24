@@ -18,10 +18,16 @@ A bench that everybody has seen measures how well one has prepared for it. Each 
 | 1 | the same | 3.258.0, live | 33 | 1 | 6 | 378 ms |
 | 2 | the same | 3.258.0, live | 28 | 2 | 10 | 401 ms |
 | 3 | the same | 3.258.0, live | 32 | 4 | 4 | 429 ms |
+| **5** | 24 Dec 2026, 08:06 | 3.259.0, live, 24 Dec 2026, never asked before | **27** | **8** | **5** | **897 ms** |
+| 1 | the same | 3.259.0, live | 32 | 2 | 6 | 771 ms |
+| 2 | the same | 3.259.0, live | 30 | 2 | 8 | 595 ms |
+| 3 | the same | 3.259.0, live | 32 | 4 | 4 | 607 ms |
+| 4 | the same | 3.259.0, live | 31 | 4 | 5 | 509 ms |
 
 How to read this:
 
 - 3.256.0 went live with other work and moved nothing here: 68 of 120 before, 68 of 120 after. With 3.258 the three known sets went from 68 to 93 of 120, and the fourth, which nobody had asked before, holds 29 of 40: about what a new question can expect.
+- The fifth set was asked two minutes after 3.259 had started: 27 of 40, no better than the fourth (29). Together 56 of 80 questions nobody had asked before: seven of ten is what a new question can expect. Four of its eight wrong answers were answers to another question on Stack Overflow or in the open web; that rule was missing on one of two ways and stands since 3.260.
 - The live runs stand for programs in `results.json`, from which `docs/omega2/STATUS.md` reads them.
 - The verdict is a pattern, not a judge. It calls a poor answer right when the word stands in it: in set 3 "http 418" counted as right on a sentence about a reverse proxy. Read the lines.
 - The machine of its own is a workspace with two shared cores, whose network Wikipedia and Stack Exchange slow down. Numbers of the live node after a release stand in their own rows.
