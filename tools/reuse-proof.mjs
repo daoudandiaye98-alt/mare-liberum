@@ -52,5 +52,5 @@ await finish('reuse-proof.mjs', [
   ['the sea chooses between two witnesses', 'node/reuse.mjs', "if (hit === 'conflicting') {", 'if (false) {'],
   ['a way nobody confirmed counts as a hit', 'node/reuse.mjs', '(p.worked || 0) >= 1 && (p.worked || 0) > (p.failed || 0)', 'true'],
   ['a missing part is passed over', 'node/known.mjs', 'if (!r) return null; if (!out.includes(r)) out.push(r);', 'if (!r) continue; if (!out.includes(r)) out.push(r);'],
-  ['what nobody read is verified', 'node/reuse.mjs', "status: s ? 'verified' : 'answered', reuse: hit, answer: { ...valueOf(r), ...(r.also", "status: 'verified', reuse: hit, answer: { ...valueOf(r), ...(r.also"],
+  ['what nobody read is verified', 'node/reuse.mjs', "status: s && !r.one ? 'verified' : 'answered', reuse: hit, answer: { ...valueOf(r), ...(r.also", "status: 'verified', reuse: hit, answer: { ...valueOf(r), ...(r.also"],
 ]);
