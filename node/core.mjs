@@ -102,6 +102,7 @@ import { wantsMarkdown, mdTwin, asMarkdown, plainTextBytes } from './agentmd.mjs
 import { POPPY, poppyFile, poppyCount, poppyToday, poppyLabel } from './poppy.mjs';
 import { arrivalsOf } from './arrivals.mjs';
 import { assistUseOf, useOf, useOfPath, pageKindOf } from './assistuse.mjs';
+import { agreedOf, payStep, beforePaying } from './paystep.mjs'; // (since 3.259) what a person agreed to, against what the page says right before paying
 import { onwardOf, dealOpened } from './onward.mjs';
 import { DEAL_OUT, dealOutOf, outOf } from './dealout.mjs';
 import { LOOP, searchCheck, loopData, loopPage, judge } from './loop.mjs';
@@ -2378,7 +2379,7 @@ function openApi(base) {
       [RESEARCH.path]: { get: { operationId: 'research', summary: `One question over several places in one call: taken apart by its grammar, searched, up to ${RESEARCH.pages} pages read (robots.txt followed), and the sentences that answer it quoted word for word with their address, what speaks against it, and what was not found. No model. Free: ${RESEARCH.perHour} an hour per network`, parameters: [q('q', 'the question, in words', true), q('tokens', `the token budget, 400 to ${RESEARCH.most} (default ${RESEARCH.budget})`)], responses: ok('answers by part, each sentence with its source; against, agree, gaps') } },
       [PACKPAY.free]: { get: { operationId: 'pack', summary: `The pilot, free: ${PACKPAY.perHour} packs an hour per network, up to ${PACK.free.pages} pages and ${PACK.free.tokens} tokens each; past that the answer is a 402 with the terms of the paid pack`, parameters: [q('url', 'the website, a docs section or a PDF (https)', true), q('q', 'the question'), q('tokens', `the token budget, 500 to ${PACK.free.tokens} (default ${PACK.free.dflt})`)], responses: ok('the pack: passages, sources, the Markdown, the warden') } },
       [DEAL.path]: { get: { operationId: 'dealPaid', summary: `The deal check for shopping agents: one product page read (robots.txt respected) with the price, list price and stock its own structured data states, the same item at other stores live from the Shopify Global Catalog (up to ${DEAL.offers.paid}, cheapest first, each with its checkout link) and the prices agents saw for it through the sea, with a verdict whose rules are stated; ${(DEAL.micro / 1e6).toFixed(2)} USDC on Base over x402 per check, in one step (an x402 client pays the 402 by itself); a check that finds nothing to compare is not charged`, tags: ['shopping', 'price comparison', 'deals', 'ecommerce'], parameters: [q('url', 'the product page to check (http or https)'), q('q', 'or a product name or GTIN, without a page'), q('country', 'optional: two letters, the country to compare offers for'), q('currency', 'optional: three letters, the currency to compare in when the page names none')], 'x-payment-info': { price: { mode: 'fixed', currency: 'USD', amount: (DEAL.micro / 1e6).toFixed(2) }, protocols: [{ x402: {} }] }, responses: { ...ok('the check: found, product, verdict (word and lines), cheapest, elsewhere, seen, rules, next, and the payment'), 402: { description: 'Payment Required: the terms of x402 (header PAYMENT-REQUIRED, v2; the v1 body)' } } } },
-      [DEAL.free]: { get: { operationId: 'deal', summary: `The deal check, free: ${DEAL.perHour} checks an hour per network, up to ${DEAL.offers.free} other offers each; past that the answer is a 402 with the terms of the paid check`, parameters: [q('url', 'the product page to check (http or https)'), q('q', 'or a product name or GTIN'), q('country', 'optional: two letters'), q('currency', 'optional: three letters')], responses: ok('the check: found, product, verdict, cheapest, elsewhere, seen, rules, next') } },
+      [DEAL.free]: { get: { operationId: 'deal', summary: `The deal check, free: ${DEAL.perHour} checks an hour per network, up to ${DEAL.offers.free} other offers each; past that the answer is a 402 with the terms of the paid check`, parameters: [q('url', 'the product page to check (http or https)'), q('q', 'or a product name or GTIN'), q('country', 'optional: two letters'), q('currency', 'optional: three letters'), q('was', 'right before paying: the price your person agreed to, such as 19.99 EUR; the answer then begins with pay_step (go, ask or stop) from what the page states now')], responses: ok('the check: found, product, verdict, cheapest, elsewhere, seen, rules, next; with was= first pay_step: word (go, ask, stop), agreed, now, lines') } },
     } };
   doc.info['x-guidance'] = OPENAPI_GUIDANCE(base, pr.amount_usd, credit);
   doc['x-service-info'] = { categories: ['web', 'search', 'data', 'ai'], docs: { homepage: `${base}/`, apiReference: `${base}/reader`, llms: `${base}/llms.txt` } };
@@ -5725,15 +5726,18 @@ async function handleOne(req, db, cfg = {}) {
       if (paidDoor) { const rests = tillRests(); if (rests) return rests; }
       let body = {}; if (req.method === 'POST') { try { const raw = await req.text(); if (raw.length <= 8192) body = JSON.parse(raw || '{}') || {}; } catch {} }
       const pick = (k) => { const v = url.searchParams.get(k) ?? body?.[k]; return v == null ? undefined : String(v).slice(0, 2000); };
-      const a = { url: pick('url'), q: pick('q') ?? pick('name'), country: pick('country'), currency: pick('currency'), total: pick('total') };
+      const a = { url: pick('url'), q: pick('q') ?? pick('name'), country: pick('country'), currency: pick('currency') ?? agreedOf(pick('was'))?.currency ?? undefined, total: pick('total') }, was = pick('was');
+      // (since 3.259) with was=<what the person agreed to> the answer begins with go, ask or stop; without it, it names the address to ask right before paying (node/paystep.mjs)
+      const stepped = (r) => { if (!r || typeof r !== 'object' || Array.isArray(r) || !r.rules) return r; if (was !== undefined) return { pay_step: payStep(r, was), ...r }; const again = beforePaying(r, base); return again ? { ...r, before_paying: again } : r; };
+      const run = () => { const go = dealRun(a); return async () => { const x = await go(); return x?.answer ? { ...x, answer: stepped(x.answer) } : x; }; };
       if (paidDoor) {
-        { const free = dealTarget(a.url) ? await onLine([dealTarget(a.url)], dealRun(a)) : null; if (free) return free; }
+        { const free = dealTarget(a.url) ? await onLine([dealTarget(a.url)], run()) : null; if (free) return free; }
         const t = dealTerms(payCfg, { base }), pay = await payOf(body);
         if (!pay) {
           const sv = sessionOf(req.headers);
           if (sv) {
             if (!sv.bad && !dealTarget(a.url) && !dealQuery(a.q)) return json({ error: { code: 'INVALID_ARGUMENT', message: `give the product page: ${base}${DEAL.path}?url=https://shop.example.com/products/… (or a product name or GTIN: ?q=…). Nothing was taken.` } }, 400, paidHdr);
-            return sessionDoor(sv, 'deal', () => dealRequired(t, { base, cors: CORS }), dealRun(a), null, JSON.stringify(a));
+            return sessionDoor(sv, 'deal', () => dealRequired(t, { base, cors: CORS }), run(), null, JSON.stringify(a));
           }
           funnelOf(db, cfg).asked('deal', { kind: ctx.whoKind, at: 'paid_door' }); return dealRequired(t, { base, cors: CORS });
         }
@@ -5741,13 +5745,13 @@ async function handleOne(req, db, cfg = {}) {
         const wrong = dealExact(pay, t); if (wrong) return dealRequired(t, { base, error: wrong, cors: CORS });
         if (!dealTarget(a.url) && !dealQuery(a.q)) return json({ error: { code: 'INVALID_ARGUMENT', message: `give the product page: ${base}${DEAL.path}?url=https://shop.example.com/products/… (or a product name or GTIN: ?q=…). Nothing was charged.` } }, 400, paidHdr);
         const sold = await sellDeal({ a, pay, t }); if (sold.res) return sold.res;
-        return json({ ...sold.answer, paid: sold.paid }, 200, { ...paidHdr, ...sold.headers });
+        return json({ ...stepped(sold.answer), paid: sold.paid }, 200, { ...paidHdr, ...sold.headers });
       }
       if (!a.url && !a.q) return json({ ...dealHow(base), today: await dealTodayOf(sea, cfg.kv || db.kv) }, 200, { 'cache-control': 'public, max-age=60', ...CORS });
       const dlRes = `${base}${path}${url.search}`;
-      if (req.method !== 'HEAD' && !carried(dealTarget(a.url))) { const fp = await freeDoorPay(body, () => dealTerms(payCfg, { base, resource: dlRes }), dealExact, dealRequired); if (fp?.res) return fp.res; if (fp) { const sold = await sellDeal({ a, ...fp }); if (sold.res) return sold.res; return json({ ...sold.answer, paid: sold.paid }, 200, { ...paidHdr, ...sold.headers }); } }
+      if (req.method !== 'HEAD' && !carried(dealTarget(a.url))) { const fp = await freeDoorPay(body, () => dealTerms(payCfg, { base, resource: dlRes }), dealExact, dealRequired); if (fp?.res) return fp.res; if (fp) { const sold = await sellDeal({ a, ...fp }); if (sold.res) return sold.res; return json({ ...stepped(sold.answer), paid: sold.paid }, 200, { ...paidHdr, ...sold.headers }); } }
       let r; try { r = await sea.deal({ ...a, base }, { ...ctx, ...afterMark(url.searchParams), ...viaOf(url), ...templateMark(url.searchParams) }); } catch (e) {
-        if (e instanceof SeaError && e.dealLimit && sessionOf(req.headers)) return sessionDoor(sessionOf(req.headers), 'deal', () => dealRequired(dealTerms(payCfg, { base, resource: dlRes }), { base, cors: CORS }), dealRun(a));
+        if (e instanceof SeaError && e.dealLimit && sessionOf(req.headers)) return sessionDoor(sessionOf(req.headers), 'deal', () => dealRequired(dealTerms(payCfg, { base, resource: dlRes }), { base, cors: CORS }), run());
         if (e instanceof SeaError && e.dealLimit) { funnelOf(db, cfg).asked('deal', { kind: ctx.whoKind, at: fromBuy(url.searchParams) ? 'own_link' : 'free_limit' }); return dealRequired(dealTerms(payCfg, { base, resource: dlRes }), { base, message: `${e.message}; or make this deal check now for 0.01 USDC, with up to ${DEAL.offers.paid} offers and the whole price memory: an x402 client pays this 402 by itself and asks again (GET ${base}${DEAL.path}?url=… any time)`, code: e.code, cors: CORS }); }
         throw e;
       }
@@ -5758,7 +5762,7 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.129) and the link to pass on: the free check of the product page as a page, built from that page alone
       const share = shareOf(r, base); if (share) r = { ...r, share };
       // (since 3.210) and a line to pass on to the person at the end, and first steps when nothing matched (node/dealnext.mjs)
-      const kindOf = similarNeed(r); r = withDealNext(r, base, { day: new Date().toISOString().slice(0, 10), need: kindOf, slug: kindOf ? slugOf(kindOf) : null });
+      r = stepped(r); const kindOf = similarNeed(r); r = withDealNext(r, base, { day: new Date().toISOString().slice(0, 10), need: kindOf, slug: kindOf ? slugOf(kindOf) : null });
       // (since 3.119) a person whose browser opens the check gets the same answer as a page, with similar items of the buy page when
       // nothing matched (node/dealpage.mjs); an agent, format=json, HEAD and POST get JSON as before
       if (path === DEAL.free && req.method === 'GET' && dealWantsPage(req.headers, url.searchParams)) {

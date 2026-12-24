@@ -2,7 +2,7 @@
 
 Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen“ heißt: Eine Prüfung im Repository hält es fest und wird bei jeder Änderung wieder gefragt. Es heißt nicht: von Fremden benutzt oder bezahlt.
 
-**142 Anforderungen:** 107 bewiesen, 15 teilweise, 7 da, unbewiesen, 7 fehlt, 6 braucht andere.
+**142 Anforderungen:** 109 bewiesen, 13 teilweise, 7 da, unbewiesen, 7 fehlt, 6 braucht andere.
 
 | Organ | Stand |
 |---|---|
@@ -23,14 +23,14 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | 15 Kapseln | 4 bewiesen, 1 fehlt |
 | 16 Stay, Wake, Pull | 5 bewiesen |
 | 17 Kraftwerk | 5 bewiesen, 2 fehlt |
-| 18 Identität | 5 bewiesen, 2 teilweise |
+| 18 Identität | 6 bewiesen, 1 teilweise |
 | 19 Aufträge | 4 bewiesen, 1 fehlt, 1 braucht andere |
 | 20 Perlen | 3 bewiesen, 1 teilweise |
 | 21 Zahlungen | 6 bewiesen, 1 fehlt |
 | 22 Takt | 2 bewiesen, 1 teilweise |
 | 23 Fair Share | 3 bewiesen, 1 braucht andere |
 | 24 Geprüfter Markt | 3 bewiesen, 1 teilweise, 1 braucht andere |
-| 25 Deal Check | 3 bewiesen, 2 teilweise |
+| 25 Deal Check | 4 bewiesen, 1 teilweise |
 | 26 Guard und Immunsystem | 4 bewiesen, 1 teilweise, 1 braucht andere |
 | 27 Beweise und Transparenz | 4 bewiesen, 1 braucht andere |
 
@@ -218,7 +218,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | principal, agent, runtime, session, task getrennt | bewiesen | `node/identity.mjs claims`, `proof:identity` |  |  |
 | Selbstauskunft, Schlüsselnachweis und bestätigte Arbeit getrennt | bewiesen | `node/identity.mjs identityDoc`, `proof:identity` |  |  |
 | eingetretene, aktive und qualifizierte Residenten getrennt ausweisen | bewiesen | `node/residentcount.mjs`, `/identity/numbers.json`, `proof:identity` | echte Zahlen erst nach dem Ausliefern |  |
-| Unterbudgets für Organisationen | teilweise | `node/identity.mjs delegate` | Vollmacht mit Umfang und Ablauf ja; Geldgrenzen gehören ins Kontor (Mandate) |  |
+| Unterbudgets für Organisationen | bewiesen | `node/kontor.mjs`, `node/identity.mjs`, `proof:kontor` | ein Unterschlüssel schneidet keinen weiteren; noch kein fremder Betrieb nutzt es | 400 gleichzeitige Aufrufe überschreiten die Tagesgrenze nicht |
 | große Bestände bis zehn Millionen | teilweise | `proof:identity` | 20.000 geprüft, nicht zehn Millionen | 20.000 ohne Kollision, Prüfung 0,31 ms Median |
 
 ## 19 · Aufträge
@@ -288,7 +288,7 @@ Erzeugt von `tools/omega-status.mjs` aus `docs/omega/status/*.json`. „Bewiesen
 | nachvollziehbare Gesamtkosten | bewiesen | `node/totalcost.mjs`, `/deal?…&country=DE&total=1`, `proof:goods` | Einfuhrabgaben nicht in der Summe; wie viele echte Seiten ihren Versand nennen, ist nicht gemessen | 20.000 Summen auf den Cent |
 | Währung, Varianten, Versand, Duplikate | bewiesen | `proof:goods`, `proof:deal`, `proof:sameitem` |  |  |
 | Provision offen und ohne Einfluss auf die Reihenfolge | bewiesen | `node/commission.mjs`, `node/elsewhere.mjs`, `proof:commission`, `proof:elsewhere` |  | mit und ohne Provision dieselben Angebote in derselben Reihenfolge, dieselbe Wahl, dieselben Punkte; jeder Verweis mit Provision ist gekennzeichnet; in der Reihe vom 22.12. (3.250.0) gehalten |
-| Preis und Bestand direkt vor dem Kauf nochmals prüfen | teilweise | `node/deal.mjs` | jede Prüfung liest frisch; ein fester Schritt vor dem Bezahlen gehört ins Kontor |  |
+| Preis und Bestand direkt vor dem Kauf nochmals prüfen | bewiesen | `node/paystep.mjs`, `proof:paystep` | was der Verkäufer an seiner Kasse aufschlägt, sieht erst der Käufer | /deal?url=…&was=19.99 EUR liest die Seite neu und beginnt mit go, ask oder stop |
 
 ## 26 · Guard und Immunsystem
 

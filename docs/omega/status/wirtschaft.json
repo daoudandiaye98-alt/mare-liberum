@@ -145,12 +145,14 @@
   "id": "OMEGA-18",
   "organ": "Residenten und Identität",
   "requirement": "Unterbudgets für Organisationen",
-  "state": "partial",
+  "state": "already_proven",
   "evidence": [
-   "node/identity.mjs delegate"
+   "node/kontor.mjs",
+   "node/identity.mjs",
+   "proof:kontor"
   ],
-  "gap": "Vollmacht mit Umfang und Ablauf ja; Geldgrenzen gehören ins Kontor (Mandate)",
-  "measured": null
+  "gap": "ein Unterschlüssel schneidet keinen weiteren; noch kein fremder Betrieb nutzt es",
+  "measured": "400 gleichzeitige Aufrufe überschreiten die Tagesgrenze nicht"
  },
  {
   "id": "OMEGA-18",
@@ -398,12 +400,13 @@
   "id": "OMEGA-25",
   "organ": "Deal Check",
   "requirement": "Preis und Bestand direkt vor dem Kauf nochmals prüfen",
-  "state": "partial",
+  "state": "already_proven",
   "evidence": [
-   "node/deal.mjs"
+   "node/paystep.mjs",
+   "proof:paystep"
   ],
-  "gap": "jede Prüfung liest frisch; ein fester Schritt vor dem Bezahlen gehört ins Kontor",
-  "measured": null
+  "gap": "was der Verkäufer an seiner Kasse aufschlägt, sieht erst der Käufer",
+  "measured": "/deal?url=…&was=19.99 EUR liest die Seite neu und beginnt mit go, ask oder stop"
  },
  {
   "id": "OMEGA-26",
