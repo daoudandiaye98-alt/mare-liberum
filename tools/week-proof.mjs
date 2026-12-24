@@ -86,11 +86,12 @@ console.log(`\n${passed} of ${passed + failed} proofs passed`);
 let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
-  const LINE = "const shipped = releases.map(releaseRow).filter((r) => r.version && (r.at == null || inWeek(new Date(r.at).toISOString()))).map((r) => ({ version: r.version, at: r.at || 'live now', pr: r.pr || null }));";
+  const LINE = "const shipped = releases.map(releaseRow).filter((r) => r.version && ((r.at == null && !r.pr) || (r.at && inWeek(new Date(r.at).toISOString())))).map((r) => ({ version: r.version, at: r.at || 'live now', pr: r.pr || null }));";
   const CONTROLS = [
     ['the old reading of rows', 'node/week.mjs', LINE, "const shipped = releases.filter((r) => r[1] == null || inWeek(new Date(r[1]).toISOString())).map((r) => ({ version: r[0], at: r[1] || 'live now', pr: r[2] || null }));"],
-    ['the release on its way left out', 'node/week.mjs', 'r.version && (r.at == null || inWeek(', 'r.version && (r.at != null && inWeek('],
-    ['every release of all time', 'node/week.mjs', '(r.at == null || inWeek(new Date(r.at).toISOString()))', 'true'],
+    ['the release on its way left out', 'node/week.mjs', '((r.at == null && !r.pr) || (r.at &&', '((r.at == null && r.pr === 0) || (r.at &&'],
+    ['the one that waits for its day stands as live too', 'node/week.mjs', '(r.at == null && !r.pr)', '(r.at == null)'],
+    ['every release of all time', 'node/week.mjs', '((r.at == null && !r.pr) || (r.at && inWeek(new Date(r.at).toISOString())))', 'true'],
     ['objects not read', 'node/week.mjs', '{ version: r?.version || null, at: r?.at ?? null, pr: r?.pr ?? null }', '{ version: null, at: null, pr: null }'],
     ['rows not read', 'node/week.mjs', '{ version: r[0] || null, at: r[1] ?? null, pr: r[2] ?? null }', '{ version: null, at: null, pr: null }'],
     ['a release without a version counted', 'node/week.mjs', '.filter((r) => r.version && (', '.filter((r) => ('],
