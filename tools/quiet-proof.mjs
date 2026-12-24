@@ -91,6 +91,6 @@ await finish('quiet-proof.mjs', [
   ['the address of a basket is written down', 'node/core.mjs', ".replace(/^\\/(brain\\/quiet|offline)\\/.+/, '/$1/…'), door = doorOf(path);", ', door = doorOf(path);'],
   ['a key of two rows leads to the last one', 'node/known.mjs', 'keys.set(k, -1); ambiguous++;', 'keys.set(k, i);'],
   ['a quarrel is not told', 'node/known.mjs', "r.also?.some((x) => !x.note) ? 'conflicting' : ", ''],
-  ['half a table replaces a whole one', 'node/knownread.mjs', 'if (n < s.least || n < before * 0.8)', 'if (n < 1)'],
+  ['half a table replaces a whole one', 'node/knownread.mjs', 'if (!s.moves && (n < s.least || n < before * 0.8))', 'if (n < 1)'],
   ['a way nobody confirmed is taken over', 'node/brain.mjs', 'if (p?.to && w >= 1 && w > f', 'if (p?.to'],
 ]);
