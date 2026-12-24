@@ -1,0 +1,8 @@
+[
+  { "set": 1, "node": "3.255.0", "where": "live", "day": "2026-12-23", "right": 22, "wrong": 10, "open": 8, "p50_ms": 1286 },
+  { "set": 2, "node": "3.255.0", "where": "live", "day": "2026-12-23", "right": 23, "wrong": 9, "open": 8, "p50_ms": 1241 },
+  { "set": 3, "node": "3.255.0", "where": "live", "day": "2026-12-23", "right": 23, "wrong": 8, "open": 9, "p50_ms": 1006 },
+  { "set": 1, "node": "3.256.0", "where": "live", "day": "2026-12-24", "right": 23, "wrong": 10, "open": 7, "p50_ms": 1185 },
+  { "set": 2, "node": "3.256.0", "where": "live", "day": "2026-12-24", "right": 23, "wrong": 8, "open": 9, "p50_ms": 1369 },
+  { "set": 3, "node": "3.256.0", "where": "live", "day": "2026-12-24", "right": 22, "wrong": 9, "open": 9, "p50_ms": 1065 }
+]
