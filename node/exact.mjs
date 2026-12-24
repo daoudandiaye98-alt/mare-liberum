@@ -366,6 +366,7 @@ export function createExact(h = {}) {
   // at most so many of them at once; who asks for the same meanwhile waits for that one and opens nothing of its own
   const lateFor = (x, own) => { let done; const p = new Promise((ok) => { done = ok; }); return { may: () => { if (behind.size >= EXACT.lateMost || behind.has(x.key)) return false; behind.set(x.key, p); return true; }, got: (v) => { behind.delete(x.key); if (v) { T.late = (T.late || 0) + 1; hold(x, v, warm.get(x.key), own); } done(v || null); } }; };
   async function get(x, { deadlineMs = h.deadlineMs ?? EXACT.deadlineMs, maxAge = Infinity, own = false } = {}) {
+    if (x.held) { if (!own) { T.asked++; T.warm++; } return { ...x.held, ms: 0 }; }
     const t0 = performance.now(), ttl = Math.min(x.free ? EXACT.freeMs : x.ttl, maxAge); if (!own) T.asked++; let had = warm.get(x.key); if (!had && !x.free && h.kv) { had = await Promise.race([Promise.resolve(h.kv.get(`exact:v:${x.key}`)).catch(() => null), new Promise((r) => { setTimeout(() => r(null), 60).unref?.(); })]); if (had?.at) put(x.key, had); }
     if (had?.at && now() - had.at < ttl) { if (!own) { T.warm++; had.hits = (had.hits || 0) + 1; had.last = now(); } return answerOf(x, had, { fresh: false, ms: Math.round(performance.now() - t0) }); }
     if (behind.has(x.key)) { const v = await Promise.race([behind.get(x.key), new Promise((r) => { setTimeout(() => r(null), deadlineMs).unref?.(); })]), k = v && warm.get(x.key); if (k) return answerOf(x, k, { fresh: true, ms: Math.round(performance.now() - t0) }); T.failed++; return { failed: true, tried: [`still on its way after ${deadlineMs} ms`], ms: Math.round(performance.now() - t0) }; }
@@ -390,5 +391,7 @@ export function createExact(h = {}) {
     }
     await keepList(); return out;
   }
-  return { ask: (goal) => ask(goal, { now: now() }), ofStep: askOfStep, get, recheck, size: () => warm.size, stats: () => ({ what: 'questions with one value: read at the place that keeps it, handed over with the line that checks it, and read again in turn before they grow old', ...T, kept: warm.size, changes: log.slice(0, 20) }) };
+  // (since 3.257) what no place is asked for because the book of known answers holds it (node/known.mjs): h.held(goal) → { id, what, name, url, answer } or null
+  const heldAsk = (goal) => { const b = h.held?.(goal); return b ? { id: 'book', key: `book:${b.id}`, kind: 'text', ttl: DAY, name: b.name, door: 'known-book', what: b.what, held: b.answer, ways: [{ url: b.url, pick: b.pick || null, by: b.name }] } : null; };
+  return { ask: (goal) => ask(goal, { now: now() }) || heldAsk(goal), ofStep: askOfStep, get, recheck, size: () => warm.size, stats: () => ({ what: 'questions with one value: read at the place that keeps it, handed over with the line that checks it, and read again in turn before they grow old', ...T, kept: warm.size, changes: log.slice(0, 20) }) };
 }

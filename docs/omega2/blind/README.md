@@ -1,0 +1,20 @@
+# Questions written before they are asked
+
+A bench that everybody has seen measures how well one has prepared for it. Each set here holds forty questions an agent looks up (errors, facts, tools, four languages), written down with what a right answer has to hold **before** the first of them was asked, and not changed afterwards. Once a set has been used to improve the node it is a regression set. What counts for an improvement is the next set, written after the work was done.
+
+`node tools/blind-ask.mjs` asks them at `GET /brain?fmt=beside`, one after the other, as `MareLiberum-session/1.0`, so they are counted nowhere as visits.
+
+| Set | Written | Node | Right | Claimed and wrong | Nothing or left open | p50 |
+|---|---|---|---|---|---|---|
+| 1 | 23 Dec 2026, 22:30 | 3.255.0, live | 22 | 10 | 8 | 1,286 ms |
+| 2 | 23 Dec 2026, 23:05 | 3.255.0, live | 23 | 9 | 8 | 1,241 ms |
+| 2 | the same | the work after set 1, on a machine of its own | 25 | 5 | 10 | 724 ms |
+| 3 | 23 Dec 2026, 23:28 | 3.255.0, live | 23 | 8 | 9 | 1,006 ms |
+| 3 | the same | the work after set 2, on a machine of its own | 33 | 3 | 4 | 337 ms |
+
+How to read this:
+
+- The verdict is a pattern, not a judge. It calls a poor answer right when the word stands in it: in set 3 "http 418" counted as right on a sentence about a reverse proxy. Read the lines.
+- The machine of its own is a workspace with two shared cores, whose network Wikipedia and Stack Exchange slow down. Numbers of the live node after a release stand in their own rows.
+- Forty questions are few. A difference of two or three is noise, one of ten is not.
+- The one who wrote the questions also wrote the code. Whoever wants a fairer measurement writes a set of his own; the file format is three fields a line.

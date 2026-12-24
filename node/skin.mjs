@@ -79,7 +79,7 @@ const ELSEWHERE = P(3, '1,000 m', 'snow');
 export const placeOf = (path) => { for (const [re, p] of CHART) if (re.test(path)) return p; return ELSEWHERE; };
 // (3.256) a page that is used, not told (connecting, prices, the state of the node, the developers' door) keeps its picture low
 // and its title in the measure of text, so that what the visitor came for stands on the first screen
-const USED = /^\/(?:connect|pricing|de\/preise|status|developers)$/;
+const USED = /^\/(?:connect|pricing|de\/preise|status|developers|maker(?:\/[\w.-]+)?|facts(?:\/[a-z-]+)?)$/; // (since 3.258) the tables and the mirror of a maker are for use too
 export const layoutOf = (path) => (USED.test(path) ? 'utility' : placeOf(path).beats ? 'experience' : 'product');
 // the direct ways, the same on every page: what it is, how to build on it, what was measured, who answers for it, what it costs
 const GO = { en: [['/use', 'Product'], ['/developers', 'Developers'], ['/proof', 'Proof'], ['/trust', 'Trust'], ['/pricing', 'Pricing']], de: [['/use', 'Produkt'], ['/developers', 'Entwickler'], ['/proof', 'Nachweis'], ['/trust', 'Vertrauen'], ['/de/preise', 'Preise']] };

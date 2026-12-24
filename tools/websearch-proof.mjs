@@ -25,7 +25,7 @@ const MW = [{ url: 'https://pganalyze.com/postgres-index', title: [{ value: 'Pos
 const HN = { hits: [{ title: 'Tour of Postgres Index Types', url: 'https://citusdata.com/tour', points: 6, num_comments: 1, created_at: '2017-10-25T00:00:00Z', objectID: '7' }, { title: 'Ask HN: index funds', objectID: '8', story_text: 'money' }] };
 function web(o = {}) {
   let t = Date.parse('2026-12-18T15:00:00Z'); const calls = []; const ans = o.ans || {};
-  const F = async (u, init) => { calls.push([String(u), init.headers]); const h = new URL(u).hostname, k = Object.keys({ ...ans, wikipedia: 1, mwmbl: 1, algolia: 1 }).find((x) => h.includes(x)), v = ans[k] ?? { wikipedia: WIKI, mwmbl: MW, algolia: HN }[k]; const r = typeof v === 'function' ? await v(u, init) : v; return r instanceof Response ? r : new Response(typeof r === 'string' ? r : JSON.stringify(r ?? {}), { status: r === undefined ? 404 : 200 }); };
+  const F = async (u, init) => { calls.push([String(u), init.headers]); const h = new URL(u).hostname, k = Object.keys({ ...ans, wikipedia: 1, mwmbl: 1, algolia: 1, stackexchange: 1 }).find((x) => h.includes(x)), v = ans[k] ?? { wikipedia: WIKI, mwmbl: MW, algolia: HN, stackexchange: { items: [] } }[k]; const r = typeof v === 'function' ? await v(u, init) : v; return r instanceof Response ? r : new Response(typeof r === 'string' ? r : JSON.stringify(r ?? {}), { status: r === undefined ? 404 : 200 }); };
   return { w: createWebSearch({ fetch: F, now: () => t, env: o.env || {}, route: o.route || (async () => ({ topics: [], language: 'en' })), own: o.own }), calls, pass: (ms) => { t += ms; } };
 }
 

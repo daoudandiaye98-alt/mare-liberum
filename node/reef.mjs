@@ -14,7 +14,7 @@ export const REEF = Object.freeze({ path: '/reef', data: '/reef.json', maxText: 
 const SAFE = /[^\p{L}\p{N}@._:/\\ -]/gu, clean = (s) => String(s ?? '').replace(SAFE, '').slice(0, 120);
 // the bare form of a message: what is left when everything that belongs to one place is taken out
 export const bare = (line) => String(line || '').replace(/\x1b\[[0-9;]*m/g, '').replace(/(["'`])(?:(?!\1).){0,300}\1/g, '*').replace(/(?:[A-Za-z]:)?(?:[\\/][\w.@~+-]+){2,}/g, '/').replace(/\b[0-9a-f]{7,}\b/gi, '#').replace(/\d+/g, '0').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 200);
-export const looksBroken = (s) => /\b(?:error|exception|fatal|failed|failure|cannot|can't|could not|unable to|not found|undefined|denied|refused|invalid|unexpected|missing|unknown|traceback)\b|\b(?:E[A-Z]{4,}|TS\d{4}|ERR_[A-Z_]+)\b/i.test(String(s || ''));
+export const looksBroken = (s) => /\b(?:error|exception|fatal|failed|failure|cannot|can't|could not|unable to|not found|undefined|denied|refused|invalid|unexpected|missing|unknown|traceback|already in use)\b|\b(?:E[A-Z]{4,}|TS\d{4}|ERR_[A-Z_]+)\b/i.test(String(s || ''));
 
 export function createReef({ entries = [], at = null } = {}) {
   const list = entries.map((e) => ({ ...e, re: new RegExp(e.match, 'i') })), byId = new Map(list.map((e) => [e.id, e]));

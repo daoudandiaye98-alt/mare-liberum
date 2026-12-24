@@ -50,7 +50,7 @@ immune.set({ mode: 'normal', rest: [], pace: { perMinute: 1_000_000, burst: 1_00
 // the week of 26 Nov to 2 Dec 2026 (UTC), counted from RELEASES itself without node/week.mjs
 const NOW = Date.parse('2026-12-02T12:00:00Z'), DAYS = weekDays(NOW);
 const inWeek = (at) => { const d = new Date(at).toISOString().slice(0, 10); return d >= DAYS[0] && d <= DAYS[6]; };
-const want = RELEASES.filter((r) => r.at == null || inWeek(r.at)).map((r) => r.version);
+const want = RELEASES.filter((r) => (r.at == null && !r.pr) || (r.at && inWeek(r.at))).map((r) => r.version);
 
 console.log('doc');
 await proof('the releases of the week, each with its version, the one on its way first and the only one "live now"', async () => {
@@ -86,11 +86,12 @@ console.log(`\n${passed} of ${passed + failed} proofs passed`);
 let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
-  const LINE = "const shipped = releases.map(releaseRow).filter((r) => r.version && (r.at == null || inWeek(new Date(r.at).toISOString()))).map((r) => ({ version: r.version, at: r.at || 'live now', pr: r.pr || null }));";
+  const LINE = "const shipped = releases.map(releaseRow).filter((r) => r.version && ((r.at == null && !r.pr) || (r.at && inWeek(new Date(r.at).toISOString())))).map((r) => ({ version: r.version, at: r.at || 'live now', pr: r.pr || null }));";
   const CONTROLS = [
     ['the old reading of rows', 'node/week.mjs', LINE, "const shipped = releases.filter((r) => r[1] == null || inWeek(new Date(r[1]).toISOString())).map((r) => ({ version: r[0], at: r[1] || 'live now', pr: r[2] || null }));"],
-    ['the release on its way left out', 'node/week.mjs', 'r.version && (r.at == null || inWeek(', 'r.version && (r.at != null && inWeek('],
-    ['every release of all time', 'node/week.mjs', '(r.at == null || inWeek(new Date(r.at).toISOString()))', 'true'],
+    ['the release on its way left out', 'node/week.mjs', '((r.at == null && !r.pr) || (r.at &&', '((r.at == null && r.pr === 0) || (r.at &&'],
+    ['the one that waits for its day stands as live too', 'node/week.mjs', '(r.at == null && !r.pr)', '(r.at == null)'],
+    ['every release of all time', 'node/week.mjs', '((r.at == null && !r.pr) || (r.at && inWeek(new Date(r.at).toISOString())))', 'true'],
     ['objects not read', 'node/week.mjs', '{ version: r?.version || null, at: r?.at ?? null, pr: r?.pr ?? null }', '{ version: null, at: null, pr: null }'],
     ['rows not read', 'node/week.mjs', '{ version: r[0] || null, at: r[1] ?? null, pr: r[2] ?? null }', '{ version: null, at: null, pr: null }'],
     ['a release without a version counted', 'node/week.mjs', '.filter((r) => r.version && (', '.filter((r) => ('],

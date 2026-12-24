@@ -16,9 +16,12 @@ import { grab, safeHost, publicDns } from './check.mjs';
 import { createHash } from 'node:crypto';
 import { foundNothing } from './receipt.mjs';
 import { grepLine } from './exact.mjs';
-import { classOf, judge, bestHits, wanted, saysNothing, askWords } from './sonarjudge.mjs';
+import { classOf, judge, bestHits, wanted, saysNothing, askWords, marksOf } from './sonarjudge.mjs';
+import { remedyOf } from './remedy.mjs';
 
-export const SOPEN = Object.freeze({ hedgeMs: 1200, ms: 5000, bytes: 1_500_000, chars: 5000, perMin: 30, budgetMs: 4500, aloneMs: 900, tries: 7, pages: 3 });
+// (since 3.257) soonMs: a question a dozen places could answer waits this long for the first of them, then the search starts beside it (it brings the voted answers of a forum along)
+const WIDE = /^(?:docs\.term|other|tool\.find)$/;
+export const SOPEN = Object.freeze({ hedgeMs: 1200, soonMs: 250, ms: 5000, bytes: 1_500_000, chars: 5000, perMin: 30, budgetMs: 4500, aloneMs: 900, tries: 7, pages: 3 });
 const DULL = /^(?:_?links?|meta|group_by|facets|nextPageToken|self|href|hreflang|etag|_id|_rev|score|highlight\w*|thumb\w*|icons?|avatar\w*|image_?urls?|gravatar\w*|signatures?|integrity|shasum|fileCount|unpackedSize|_npm\w*|_node\w*|directories|gitHead|maintainers|request_?id|node_id|\w+_url)$/i;
 // what answers a question most often stands first, so that a cut takes the rest
 const FIRST = ['version', 'value', 'name', 'title', 'display_name', 'heading', 'date', 'rates', 'license', 'description', 'summary', 'abstract', 'extract', 'excerpt', 'markdown', 'text', 'url', 'doi'], rank = (k) => { const i = FIRST.indexOf(k); return i < 0 ? 99 : i; };
@@ -64,6 +67,8 @@ export function createOpener(h) {
     if (json.length >= SOPEN.bytes) return done({ status: r.status, error: 'too long' });
     if (/json/i.test(type) || /^\s*[[{]/.test(body)) {
       if (foundNothing(json) || saysNothing(json)) return done({ status: r.status, error: 'it found nothing' }); let j; try { j = JSON.parse(json); } catch { return done({ status: r.status, text: clip(json, SOPEN.chars) }); }
+      // (since 3.257) a forum: not the question of somebody with the same trouble, but the answer that was voted for or accepted (node/remedy.mjs). Without one, nothing is claimed
+      if (u.hostname === 'api.stackexchange.com' && Array.isArray(j.items) && goal) { const m = remedyOf(j.items, marksOf(goal)), o = m ? { name: step.name, endpoint: step.endpoint, ms: Date.now() - t0, status: r.status, class: kind, stage: 'answered', found: m.line, by: `${m.accepted ? 'the answer its asker accepted' : 'the answer readers voted for'} (${m.score} votes)`, source: m.link } : null, hash = (x) => ({ hash: `sha256:${createHash('sha256').update(String(x)).digest('hex')}`, at: new Date(now()).toISOString(), uri: m?.link || step.endpoint }); if (o) return { ...o, proof: hash(raw ?? json), text: clip(m.text, SOPEN.chars) }; return { name: step.name, endpoint: step.endpoint, ms: Date.now() - t0, status: r.status, class: kind, stage: 'opened', lacks: ['an answer to this very question that was voted for or accepted'], proof: hash(raw ?? json), text: thin({ items: j.items.slice(0, 5).map((q) => ({ title: q.title, url: q.link, score: q.score, answers: q.answer_count ?? q.answers?.length })) }) }; }
       // a long text in a record of this node (an article of a law, a passage of a manual, a section of an RFC) is handed on as a page, not cut to 600 characters
       const long = u.hostname === own && typeof (j.markdown ?? j.text) === 'string' && (j.markdown ?? j.text).length > 500 ? j.markdown ?? j.text : null; if (long) return done({ status: r.status }, `# ${[j.name, j.title, j.product, j.heading, j.entry].filter((x) => typeof x === 'string').join(' · ')}\n\n${long}${j.source ? `\n\nSource: ${j.source}` : ''}`);
       let want = null; try { want = goal ? wanted(kind, goal, now()) : null; } catch { /* the order of the source then */ } const o = done({ status: r.status, text: thin(j, SOPEN.chars, want) });
@@ -101,7 +106,7 @@ export function createOpener(h) {
         if (o.text && (!best || (o.lacks?.length || 9) < (best.lacks?.length || 9))) best = { step: n, ...o };
         tried.push({ step: n, name: s.name, why: o.text ? `it opened and lacks ${(o.lacks || []).join(', ') || 'the answer'}` : o.error || 'not opened' });
         if (hits && h.read && pages < SOPEN.pages) { let urls = []; try { urls = bestHits(kind, goal, hits, { max: SOPEN.pages, now: now() }); } catch { /* no hit to read then */ } const at = urls.filter((u) => !KEEP.test(new URL(u).hostname)).slice(0, SOPEN.pages - pages).map((u) => ['page', { name: new URL(u).hostname.replace(/^www\./, ''), protocol: 'http', endpoint: u, page: true }]); pages += at.length; list.splice(next, 0, ...at); }
-        clearTimeout(timer); if (more()) go(); else if (!open1) end(); }); timer = setTimeout(go, /\/search\?format=json/.test(s.endpoint) ? SOPEN.hedgeMs * 2.5 : SOPEN.hedgeMs); timer.unref?.(); };
+        clearTimeout(timer); if (more()) go(); else if (!open1) end(); }); timer = setTimeout(go, /\/search\?format=json/.test(s.endpoint) ? SOPEN.hedgeMs * 2.5 : WIDE.test(kind) && /\/search\?format=json/.test(list[next]?.[1].endpoint || '') ? SOPEN.soonMs : SOPEN.hedgeMs); timer.unref?.(); };
       go();
     });
   }

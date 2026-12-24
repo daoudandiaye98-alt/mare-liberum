@@ -354,7 +354,7 @@ await proof('the sea\'s own calls are not visits, and release dates are stated a
   await call('/open', { ua: UA.own }); await tick(40);
   assert.equal(Object.values((await kv.get(`census:${day}`))?.kinds || {}).reduce((s, v) => s + v, 0), before);
   // a release is dated by the moment it reached main; only the newest may still be on its way (no day, no pull request yet)
-  assert.ok(RELEASES.every((r, i) => /^\d+\.\d+\.\d+$/.test(r.version) && (r.at === null ? i === 0 && !r.pr : !Number.isNaN(Date.parse(r.at)))));
+  assert.ok(RELEASES.every((r, i) => /^\d+\.\d+\.\d+$/.test(r.version) && (r.at === null ? (i === 0 && !r.pr) || (i === 1 && !!r.pr) /* (since 3.258) the one before it went live while this one was proven: it has its change, its day comes with the next release */ : !Number.isNaN(Date.parse(r.at)))));
   assert.equal(RELEASES[0].version, VERSION, 'the newest release is the version this node runs');
   // the releases left the page on 25.11.2026 (owner's decision); they stay in /open.json, newest first
   const o = (await call('/open')).text, j = JSON.parse((await call('/open.json')).text);

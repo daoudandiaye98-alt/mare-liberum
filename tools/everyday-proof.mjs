@@ -48,7 +48,9 @@ const first = (q) => planRoute(q, { base: BASE }).doors[0];
 
 await proof('answers: /time from the clock of the node, /iban checked by the sea; JSON, HEAD without a body, POST refused', async () => {
   const at = new Date('2026-12-11T07:30:00Z');
-  assert.deepEqual(timeOf('Tokyo', at), { status: 200, place: 'Tokyo', zone: 'Asia/Tokyo', local: '2026-12-11T16:30:00+09:00', weekday: 'Friday', utc_offset: '+09:00', utc: '2026-12-11T07:30:00Z', unix: 1796974200, source: 'the clock of the Mare Liberum node with the IANA time zone database of its runtime' });
+  assert.deepEqual(timeOf('Tokyo', at), { status: 200, place: 'Tokyo', zone: 'Asia/Tokyo', local: '2026-12-11T16:30:00+09:00', weekday: 'Friday', utc_offset: '+09:00', utc: '2026-12-11T07:30:00Z', unix: 1796974200, next_change: null, source: 'the clock of the Mare Liberum node with the IANA time zone database of its runtime' });
+  // (since 3.257) when the clocks change there next, and with a year all changes of it
+  assert.deepEqual(timeOf('Berlin', at).next_change, { day: '2027-03-28', clock: '02:00 → 03:00', forward: true, utc: '2027-03-28T01:00:00Z' }); assert.deepEqual(timeOf('New York', at, '2027').changes.map((c) => [c.day, c.forward]), [['2027-03-14', true], ['2027-11-07', false]]); assert.equal((await call('/time?q=Berlin&year=2030')).j.changes.length, 2); assert.equal(timeOf('Berlin', at, 'x').changes, undefined);
   assert.equal(timeOf('New York', at).local, '2026-12-11T02:30:00-05:00'); assert.equal(timeOf('Köln', at).zone, 'Europe/Berlin'); assert.equal(timeOf('Europe/Lisbon', at).utc_offset, '+00:00');
   assert.equal(timeOf('Atlantis', at).status, 404);
   const t = await call('/time?q=Tokyo'); assert.equal(t.status, 200); assert.equal(t.j.zone, 'Asia/Tokyo'); assert.equal(t.h['cache-control'], 'no-store'); assert.equal(t.h['access-control-allow-origin'], '*');

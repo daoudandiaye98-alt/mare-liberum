@@ -4,7 +4,9 @@ Stufen: **vorbereitet** (liegt bereit) · **gesendet** · **angenommen** (die an
 
 | Weg | Stand | Nächster Schritt | Wer |
 |---|---|---|---|
-| Minotauris (Erweiterungs-Store) | **live bei uns** (hat sich am 23.12. selbst eingetragen), Angaben für seinen Store **gesendet** 18:37 Uhr | auf Cedricks Antwort zum Manifest warten | er |
+| Minotauris (Erweiterungs-Store) | **live**, auf beiden Seiten: seine drei Einträge bei uns, unsere Seite seit 23.12., 20:33 Uhr unter minotauris.app/extensions/mare-liberum. Installieren aus dem Store geht dort noch nicht | den ganzen Weg testen, sobald er öffnet | er |
+| Anbieter, die sich selbst eintragen | **live**: 31 fremde Domains bis zum 23.12., meist kleine Agenten, die einen Dienst über x402 verkaufen. Sie kommen zurück und suchen sich selbst (eine 44-mal in sieben Tagen) | Spiegel `/maker/<domain>` ab 3.257; danach zählen, wie viele wiederkommen | Meer |
+| beacon.host (Hosting für Agenten, ohne Konto) | nicht angesprochen. 15 der 31 Domains laufen dort, und jede könnte beim Veröffentlichen mit einem Aufruf (`POST /join`) im Meer stehen | Kontakt nur mit Daoudas Ja | Daouda |
 | Plugin für Claude Code (`mare-hint`) | **live**, frische Installation in 1,6 s, erster Hinweis nach 0,8 s | Probelauf in einem angemeldeten Claude Code | Daoudas PC |
 | Plugins für OpenClaw und Hermes | **live** auf unserem Server | – | – |
 | Offizielles MCP-Register | **live** | mit jeder Version neu melden | Meer |

@@ -31,7 +31,7 @@ export function linesOf(known, live = known.live) {
   for (const e of known.entries()) if (!e.row.a) for (const n of e.names['*'] || []) if (/^(?:run|npm|pypi)$/.test(e.cls === 'runtime' ? 'run' : e.cls)) { const k = wordsOf(n).join(' '); (twice.get(k) || twice.set(k, []).get(k)).push(e.row.id); }
   const nth = new Map(); for (const l of twice.values()) if (new Set(l).size > 1) [...new Set(l)].forEach((id, i) => nth.set(id, i));
   for (const e of known.entries()) {
-    const r = e.row, cc = /^(?:wb|iso|vat|hol):([A-Z]{2,3})\b/.exec(r.id)?.[1], src = r.src || ''; until[src] ||= r.until; let names = Object.fromEntries(Object.entries(e.names).map(([l, n]) => [l, W(n)]));
+    const r = e.row, cc = /^(?:wb|iso|vat|hol):([A-Z]{2,3})\b/.exec(r.id)?.[1], src = r.src || ''; if (src || !r.a) until[src] ||= r.until; /* the ways share one day; an answer without a table of its own carries its day itself */ let names = Object.fromEntries(Object.entries(e.names).map(([l, n]) => [l, W(n)]));
     if (cc) { const g = `n:${cc}`; if (!groups.has(g)) { groups.set(g, 1); put(g, names); } names = g; }
     const more = { ...(r.also ? { also: r.also } : {}), ...(e.texts ? { texts: W(e.texts) } : {}), ...(r.until !== until[src] ? { until: r.until } : {}), ...(nth.has(r.id) ? { nth: nth.get(r.id) } : {}) };
     put(r.id, e.cls, names, e.tails?.join('|') ? e.tails : 0, r.for, r.a || 0, r.at, r.f || 0, src, Object.keys(more).length ? more : 0);

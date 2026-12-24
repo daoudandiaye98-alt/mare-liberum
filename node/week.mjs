@@ -21,7 +21,8 @@ export function weekDoc({ base, now = Date.now(), version, releases = [], keyDay
   // (since 3.113) n = 1: the same document for one UTC day (/day.json), its pace the goal's pace for one day
   const days = weekDays(now, n), from = days[0], to = days[days.length - 1], inWeek = (t) => { const d = String(t || '').slice(0, 10); return d >= from && d <= to; };
   // (since 3.109) RELEASES of node/open.mjs is a list of objects {version, at, pr, what}; a row as [version, at, pr] is still read
-  const shipped = releases.map(releaseRow).filter((r) => r.version && (r.at == null || inWeek(new Date(r.at).toISOString()))).map((r) => ({ version: r.version, at: r.at || 'live now', pr: r.pr || null }));
+  // (since 3.258) one that has its change but not yet its day went live while the next was proven: the next release tells its day, and only the newest is "live now"
+  const shipped = releases.map(releaseRow).filter((r) => r.version && ((r.at == null && !r.pr) || (r.at && inWeek(new Date(r.at).toISOString())))).map((r) => ({ version: r.version, at: r.at || 'live now', pr: r.pr || null }));
   const sum = (k) => (keyDays.length ? keyDays.reduce((a, d) => a + (Number(d?.[k]) || 0), 0) : null);
   const keys = { opened: sum('opened'), used_a_probe: sum('used_keys'), probes_spent: sum('spent_keys'), first_payment: sum('paid_keys'), probe_calls: sum('probe_calls'), by_day: keyDays };
   const workWeek = work?.days ? work.days.filter((d) => days.includes(d.day)) : null;

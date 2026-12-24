@@ -182,7 +182,7 @@
   {
    "id": "node-port-taken",
    "area": "node",
-   "match": "EADDRINUSE.*?:(\\d+)",
+   "match": "(?:EADDRINUSE|address already in use).*?:(\\d+)",
    "cause": "Another process already listens on port {1}, often an older run of the same program.",
    "ways": [
     "see who: lsof -i :{1}   or   ss -ltnp | grep :{1}",
