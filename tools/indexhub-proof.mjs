@@ -165,6 +165,10 @@ await proof('forsearch: the card of another website and a brief in another langu
   assert.ok((await get('/site/good-shop.com', G)).text.includes('good-shop.com'), 'and stands as it was');
   for (const p of ['/', '/earn', '/index', '/mcp-servers', '/shop-check', '/facts']) { const r = await get(p, G); assert.equal(r.status, 200, p); assert.ok(!/noindex/.test(r.tag || '') && !/<meta name="(?:robots|googlebot)" content="noindex/.test(r.text), `${p} is a result`); }
   const named = (await get('/sitemap.xml', G)).text; for (const m of ['hubs', 'ways', 'site', 'seen']) assert.ok(named.includes(`/sitemaps/${m}.xml`), m);
+  // and the check reads such a header of others as it is meant: closed to the one it names, not to all
+  const { shutsAll } = await imp('check.mjs');
+  for (const t of ['noindex', 'NOINDEX, nofollow', 'none', 'max-snippet: 20, noindex', 'noindex, googlebot: nofollow', 'unavailable_after: 25 Jun 2030 15:00:00 PST, noindex']) assert.equal(shutsAll(t), true, t);
+  for (const t of ['', null, 'googlebot: noindex, follow', 'googlebot: nofollow, noindex', 'googlebot: noindex, nofollow, otherbot: noindex', 'follow', 'max-snippet: -1', 'noindexing']) assert.equal(shutsAll(t), false, String(t));
   try {
     FORSEARCH.on = false; assert.equal((await get('/site/good-shop.com', G)).tag, null); assert.equal((await get(brief, G)).tag, null); assert.ok((await get('/sitemap.xml', G)).text.includes('/sitemaps/sites-live.xml'));
   } finally { FORSEARCH.on = true; }
@@ -184,6 +188,7 @@ if (!process.argv.includes('--no-controls')) {
     ['every search engine is shut out with Google', 'node/forsearch.mjs', "tag: 'googlebot: noindex, follow'", "tag: 'noindex, follow'"],
     ['the map of search engines names the cards again', 'node/forsearch.mjs', 'maps.filter((m) => !FAR.test(m))', 'maps'],
     ['the whole list loses them too', 'node/core.mjs', '(path === SEARCHMAP.all ? maps : nearMaps(maps))', 'nearMaps(maps)'],
+    ['a header said to one bot shuts the page to all', 'node/check.mjs', 'if (named) bot = m[1];', ''],
     ['the switch does nothing', 'node/forsearch.mjs', "(FORSEARCH.on ? { 'x-robots-tag'", "(true ? { 'x-robots-tag'"],
     ['one kind after the other', 'node/mem.mjs', 'for (const l of ls) if (r < l.length) { out.push(l[r].i); more = true; }', 'for (const l of ls) if (r < 1) for (const x of l) out.push(x.i);'],
     ['a name space of its own domain counts nothing', 'node/mem.mjs', '(/^io\\.github\\./.test(ns) ? 0 : 1)', '0'],

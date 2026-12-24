@@ -6,7 +6,7 @@
 // Read only from what each site publishes — robots.txt, the home page and the files it names — a handful of small
 // requests per site, once a week, and nothing where robots.txt says no to MareLiberum-Atlas.
 // The same code maps a million sites from GitHub Actions (tools/atlas.mjs) and one site on demand in the sea.
-import { AGENTS, safeHost, publicDns, grab, robotsGroups, robotsAllows, readPage } from './check.mjs';
+import { AGENTS, safeHost, publicDns, grab, robotsGroups, robotsAllows, readPage, shutsAll } from './check.mjs';
 import { entities } from './reader.mjs';
 import { aside } from './aside.mjs';
 
@@ -161,7 +161,7 @@ export async function profileSite(input, { rank, fetch: get = grab, dns = public
   if (read) {
     const { pg, ex } = read;
     if (pg.title) p.t = entities(pg.title).slice(0, 160); if (pg.description) p.ds = entities(pg.description).slice(0, 300); if (pg.lang) p.lg = String(pg.lang).slice(0, 12);
-    p.w = pg.words; if (pg.shell || pg.words < 40) p.sh = 1; if (pg.jsonld.length) p.ld = pg.jsonld.slice(0, 8); if (pg.noindex || /noindex/i.test(home.robotsTag || '')) p.ni = 1;
+    p.w = pg.words; if (pg.shell || pg.words < 40) p.sh = 1; if (pg.jsonld.length) p.ld = pg.jsonld.slice(0, 8); if (pg.noindex || shutsAll(home.robotsTag)) p.ni = 1;
     if (ex.feeds.length) p.fd = ex.feeds; if (ex.nav.length) p.nv = ex.nav; if (ex.dev) p.dv = ex.dev;
     if (ex.forms?.length) p.fm = ex.forms; if (ex.local) p.lc = ex.local; if (ex.api?.length) p.ap = ex.api; if (ex.auth) p.au = 1; if (ex.paywall) p.pw = 1;
     if (ex.opensearch) { const os = new URL(ex.opensearch); if (sameSite(os, host) && usFor(os.pathname)) { const x = await get(os.href, opt(40_000)); const t = x.status === 200 ? openSearchTemplate(x.body, host) : null; if (t) { p.q = t; p.qf = 'opensearch'; } } }
