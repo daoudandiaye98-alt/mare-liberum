@@ -8,6 +8,7 @@ import { kindOf, THIN_LAKES, BARRED } from './core.mjs';
 import { makerFor, atHome, makes, kindAsked } from './makers.mjs';
 import { createWordIndex, breathe, spent } from './wordix.mjs';
 import { inEnglish } from './tongue.mjs';
+import { USE, useFrom } from './inuse.mjs';
 
 const KINDS = ['mcp', 'a2a', 'x402', 'skill', 'registry', 'catalog', 'api', 'other', 'merchant', 'agent'];
 const MERCHANT = KINDS.indexOf('merchant');
@@ -89,7 +90,7 @@ export function bothWays(own, other, isShop) {
   return [...by.values()].sort((a, b) => b.h[0] - a.h[0] || a.w - b.w || a.i - b.i).map((x) => x.h);
 }
 
-export function createMem({ file, base, blobToken } = {}) {
+export function createMem({ file, base, blobToken, use = useFrom(new URL(`../${USE.file}`, import.meta.url)) } = {}) {
   let built = {}; try { built = JSON.parse(readFileSync(file.replace(/[^/]+$/, 'build.json'), 'utf8')); } catch {}
   let buf = Buffer.alloc(0), n = 0;
   // (since 3.248) the words of an entry (its haystack) are no longer kept a second time as a string of their own (about 180 MB of the
@@ -130,6 +131,9 @@ export function createMem({ file, base, blobToken } = {}) {
     if (b2 >= 0 && b2 < e) { if (e - b2 < 40) return false; if (e - b2 >= 121) return true; }
     const h = hayAt(i); return h.length - h.indexOf('\u0001', h.indexOf('\u0001') + 1) >= 40;
   };
+  // (since 3.259) what others use (node/inuse.mjs): points for every entry whose repository or package the table knows, read behind the start in small steps; until then the order is the one it was
+  const used = new Float32Array(n), usedAt = (i) => { try { used[i] = use.of(row(i))?.points || 0; } catch { /* a line that is no JSON has no use */ } };
+  const usedReady = !use.size ? Promise.resolve() : n <= 3000 ? (() => { for (let i = 0; i < n; i++) usedAt(i); return Promise.resolve(); })() : words.ready.then(async () => { for (let i = 0; i < n; i++) { if (kind[i] <= 1 || kind[i] === 3 || kind[i] === 6) usedAt(i); if ((i & 63) === 63 && spent()) await breathe(); } picks.clear(); }).catch(() => {});
   // a row that has a page of its own (the rule of mare_pages), its line (id, name, kind) and the order of the pages, made once
   const isPage = (i) => { if (!ep[i] || (THIN_LAKES.has(lakes[lake[i]]) && !paid[i] && !dom[i])) return false; return saysAt(i); };
   const lineOf = (i) => { let name = ''; try { name = String(row(i).display_name || ''); } catch {} const h = hayAt(i); return { id: ids[i], name: (name || h.slice(0, Math.max(0, h.indexOf('\u0001'))) || ids[i].split(':').pop()).replace(/\s+/g, ' ').trim().slice(0, 120), kind: KINDS[kind[i]] || 'other' }; };
@@ -176,8 +180,8 @@ export function createMem({ file, base, blobToken } = {}) {
   // entries that can hold a word of the question and how many of them; the ones that can hold all are weighed first, and when no entry
   // with fewer words could still come in front of what is found, the rest stays unread. Every few milliseconds the thread is given away
   // (since 3.252) kept in tenths of a point, so two entries are only alike where they are (FINE); shown as whole points as before
-  // (since 3.254) and up to 120 points inside, so what stands above 100 still has an order (makers' own entries, node/makers.mjs)
-  const FINE = 1200, HOME = 12, KIND = 8, PICKS = { ms: 30_000, max: 400 }, picks = new Map();
+  // (since 3.254) and up to 130 points inside, so what stands above 100 still has an order (makers' own entries, node/makers.mjs)
+  const FINE = 1300, HOME = 12, KIND = 8, PICKS = { ms: 30_000, max: 400 }, picks = new Map();
   let sigOf = null, sigIs = '';
   const liftSig = (l) => { if (!l) return ''; if (l !== sigOf) { sigOf = l; sigIs = JSON.stringify(l); } return sigIs; };
   async function pickOf({ toks, share, need, ks, wantPaid, score, up, lift, own }) {
@@ -186,13 +190,13 @@ export function createMem({ file, base, blobToken } = {}) {
     await turn();
     const look = (i) => {
       if ((ks.size && !ks.has(kind[i])) || (wantPaid >= 0 && paid[i] !== wantPaid)) return;
-      const w = weigh(hayAt(i), toks, kind[i] === MERCHANT, share, own.his(ids[i], dom[i])); if (w) (by[score(w, qual[i], dom[i], ep[i], (lift ? up(ids[i]) : 0) + own(ids[i], dom[i], kind[i]))] ||= []).push(i);
+      const w = weigh(hayAt(i), toks, kind[i] === MERCHANT, share, own.his(ids[i], dom[i])); if (w) (by[score(w, qual[i] + used[i], dom[i], ep[i], (lift ? up(ids[i]) : 0) + own(ids[i], dom[i], kind[i]))] ||= []).push(i);
     };
     for (const [id, x] of extra) {
       if (find(id) >= 0) continue;
       const k = KINDS.indexOf(x.r.kind);
       if ((ks.size && !ks.has(k)) || (wantPaid >= 0 && (x.r.pay ? 1 : 0) !== wantPaid)) continue;
-      const w = weigh(x.hay, toks, x.r.kind === 'merchant', share, own.his(id, x.r.attested_by === 'domain')); if (w) (exBy[score(w, Number(x.r.quality || 0), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, up(id) + own(id, x.r.attested_by === 'domain', k))] ||= []).push([id, x.r]);
+      const w = weigh(x.hay, toks, x.r.kind === 'merchant', share, own.his(id, x.r.attested_by === 'domain')); if (w) (exBy[score(w, Number(x.r.quality || 0) + (use.of(x.r)?.points || 0), x.r.attested_by === 'domain' ? 1 : 0, (x.r.endpoints || []).length ? 1 : 0, up(id) + own(id, x.r.attested_by === 'domain', k))] ||= []).push([id, x.r]);
     }
     // the first `need` of what is found so far: the highest score first, then by identifier; twins of the same service (one name in one
     // lake) collapse into their best entry
@@ -220,7 +224,7 @@ export function createMem({ file, base, blobToken } = {}) {
     // (since 3.252) the entries in the order of the most they can hold of the question, in 255 steps; what an entry of a step can reach at most:
     // each of these words whole in its name, the best quality, all other points
     const steps = 255, lists = Array.from({ length: steps + 1 }, () => null); for (let i = 0; i < n; i++) if (got[i]) (lists[Math.min(steps, Math.max(1, Math.ceil(got[i] * steps - 1e-3)))] ||= []).push(i);
-    const most = lift ? Object.values(lift).reduce((m, v) => Math.max(m, Number(v) || 0), 0) : 0, reach = (c) => score(5 * toks.length * Math.min(1, c / steps + 1e-4) ** 2, best, 1, 1, most + HOME + (own.kind ? KIND : 0));
+    const most = lift ? Object.values(lift).reduce((m, v) => Math.max(m, Number(v) || 0), 0) : 0, reach = (c) => score(5 * toks.length * Math.min(1, c / steps + 1e-4) ** 2, best + (use.size ? USE.most : 0), 1, 1, most + HOME + (own.kind ? KIND : 0));
     let top = null, m = 0;
     for (let c = steps; c > 0; c--) {
       if (!lists[c]) continue;
@@ -273,7 +277,9 @@ export function createMem({ file, base, blobToken } = {}) {
       // (since 3.254) fit: how much of what the question says an entry holds in its own words (cover, 0 to 1), and with how many of them; a word that
       // only begins like one of the question is none (node/doers.mjs)
       const fitOf = (h) => { if (!p.fit) return {}; const hay = h[2] ? hayOf(h[2]) : hayAt(h[1]), l = sayings.map(({ toks, share }) => { let cover = 0, held = 0; toks.forEach((t, j) => { if (fitIn(hay, t) >= FIT.ending) { cover += share[j]; held++; } }); return { cover: Math.round(cover * 1000) / 1000, words: held }; }); return { fit: l.sort((a, b) => b.cover - a.cover)[0] }; };
-      return { results: top.slice(off, off + lim).map((h) => ({ ...pub(h[2] || row(h[1]), false), score: Math.max(1, Math.min(100, Math.round(h[0] / 10))), ...fitOf(h) })) };
+      // (since 3.259) what others use stands beside the entry, with the day it was counted; what the table does not know stands nowhere
+      const withUse = (r) => { const o = pub(r, false), u = use.of(r); if (u) { const { points, ...x } = u; o.metadata.use = { ...x, as_of: use.at }; } return o; };
+      return { results: top.slice(off, off + lim).map((h) => ({ ...withUse(h[2] || row(h[1])), score: Math.max(1, Math.min(100, Math.round(h[0] / 10))), ...fitOf(h) })) };
     },
     // identifiers that carry a description and an endpoint: they get a page of their own in the agent-readable web (the
     // thin registrations of THIN_LAKES keep their page, but not a place in the sitemaps)
