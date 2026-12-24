@@ -14,6 +14,7 @@
 // Nothing a caller writes becomes an address: hosts are constants, names pass a pattern of their registry. Names out of open text (a person, a book) are
 // kept in memory for ten minutes and never written down.
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { asLand, countryFigure, countriesIn, STATUS } from './facts.mjs';
 import { EOL_ALIASES } from './everyday.mjs';
 import { readCve, sayCve, packagesOf, ghsaOf, OSV } from './cve.mjs';
@@ -95,6 +96,12 @@ function packAsk(goal, words) {
   if (!left.length) { const m = /(?:\bof|\bvon|packages?|pakets?|crate|gem|formula)\s+([\w@/.-]+)/giu, got = [...clean(goal).matchAll(m)].map((x) => x[1].replace(/\.+$/, '')).filter((x) => !FILL.has(x.toLowerCase()) && !ALL(`${PACK}|${NEWWORDS}|under|unter|steht`).test(x) && !(e.words && ALL(e.words).test(x) && e.id !== 'pypi')); left = got.slice(-1); }
   const n = left.length === 1 ? e.name(left[0]) : null; if (!n) return null;
   return packOf(e.id, n, lic, dated);
+}
+// (since 3.260) "fastapi latest version release date": no registry is said, and only one of them has a package people know by this name (config/known/names.json). A name both have stays a question
+let NAMES = null; const namesOnce = () => { if (!NAMES) { const by = new Map(); try { const l = JSON.parse(readFileSync(new URL('../config/known/names.json', import.meta.url), 'utf8')); for (const id of ['npm', 'pypi']) for (const n of l[id] || []) by.set(n.toLowerCase(), by.has(n.toLowerCase()) ? null : id); } catch { /* without the list nobody is guessed */ } NAMES = by; } return NAMES; };
+function bareAsk(goal, words) {
+  if (ECO.some((e) => e.say.test(goal)) || !W('versions?|releases?|release-date').test(goal) || !W('latest|newest|current|recent|aktuelle\\p{L}*|neueste\\p{L}*|letzte\\p{L}*|date|day|datum').test(goal)) return null; const dated = DATED.test(goal), left = rest(dated ? words.filter((w) => !DATEWORDS.test(w)) : words, ALL(`${PACK}|${NEWWORDS}`)); if (left.length !== 1) return null;
+  const n = left[0].toLowerCase(), id = namesOnce().get(n); return id ? packOf(id, n, false, dated) : null;
 }
 // (since 3.256) "and when was it published": the version from its registry, and the day of that very version from deps.dev, asked for once the version is known.
 // Where the day does not come in time the version stands without it
@@ -184,7 +191,7 @@ const CVEASK = { fixed: ALL('fix|fixed|fixes|patch|patched|patches|remediat\\p{L
 function cveAsk(goal) {
   const g = clean(goal), ids = [...new Set((g.match(/(?<![\w-])cve-\d{4}-\d{4,7}(?![\w-])/giu) || []).map((x) => x.toUpperCase()))]; if (ids.length !== 1 || W('who|wer|why|warum|how (?:to|do|can|did)').test(g)) return null; const id = ids[0], left = rest(wordsIn(g.replace(new RegExp(id, 'giu'), ' ')), CVEASK.also), is = (k) => left.some((w) => CVEASK[k].test(w)), want = is('fixed') ? 'fixed' : is('severity') ? 'severity' : is('affected') ? 'affected' : 'about';
   // what is left names the thing that has the hole, in two words at most; how to break in, how to notice it, and what a distribution did about it do not stand in the record
-  const other = left.filter((w) => !['fixed', 'severity', 'affected'].some((k) => CVEASK[k].test(w))); if (other.length > (want === 'about' ? 0 : 2) || other.some((w) => ALL("when|wann|exploit\\p{L}*|poc|proof|payload|detect\\p{L}*|erkenn\\p{L}*|scan\\p{L}*|mitigat\\p{L}*|workaround|without|ohne|backport\\p{L}*|debian|ubuntu|rhel|red|centos|fedora|suse|alpine|amazon|commit|diff|code|test|check|vs|than|like|similar|and|or|epss|kev|cwe|vector|vektor").test(w))) return null;
+  const other = left.filter((w) => !/^\d+$/.test(w) && !['fixed', 'severity', 'affected'].some((k) => CVEASK[k].test(w))); if (other.length > (want === 'about' ? 0 : 2) || other.some((w) => ALL("when|wann|exploit\\p{L}*|poc|proof|payload|detect\\p{L}*|erkenn\\p{L}*|scan\\p{L}*|mitigat\\p{L}*|workaround|without|ohne|backport\\p{L}*|debian|ubuntu|rhel|red|centos|fedora|suse|alpine|amazon|commit|diff|code|test|check|vs|than|like|similar|and|or|epss|kev|cwe|vector|vektor").test(w))) return null;
   const url = `https://cveawg.mitre.org/api/cve/${id}`; return { id: `cve.${want}`, key: `cve:${id}:${want}`, kind: 'text', ttl: DAY, name: 'the CVE programme (its own record)', door: 'exact-cve', what: want === 'fixed' ? `versions in which ${id} is fixed` : want === 'severity' ? `severity of ${id}` : want === 'affected' ? `what ${id} affects` : id, ways: [{ url, by: 'the record of the CVE programme', own: true, pick: '.cveMetadata.state', page: `https://www.cve.org/CVERecord?id=${id}`,
     row: (d) => { const r = readCve(d), at = r?.products.find((p) => p.fixed.length)?.at; return r?.id === id ? { value: sayCve(r, want), raw: at?.value ?? d.cveMetadata.state, pick: at?.pick ?? '.cveMetadata.state', page: `https://www.cve.org/CVERecord?id=${id}` } : null; },
     afterMs: 1300, after: (_, d) => { const r = readCve(d); return want === 'severity' || r?.state !== 'published' || r.products.some((p) => p.fixed.length) ? null : { url: `${OSV}${id}`, more: packagesOf, next: (q) => { const n = packagesOf(q) ? null : ghsaOf(q); return n ? { url: `${OSV}${n}`, more: packagesOf } : null; } }; } }] };
@@ -306,7 +313,7 @@ function codeAsk(goal, words) {
   const url = 'https://raw.githubusercontent.com/postgres/postgres/master/src/backend/utils/errcodes.txt';
   return { id: 'code.sqlstate', key: `pg:${code}`, kind: 'text', ttl: 30 * DAY, name: 'PostgreSQL (the list of its error codes)', door: 'exact-sqlstate', what: `PostgreSQL error ${code}`, ways: [{ url, scan: new RegExp(`^${code}\\s+[EWS]\\s+\\S+(?:[ \\t]+(\\S+))?[ \\t]*$`, 'mu'), by: 'the source PostgreSQL is built from', own: true, page: 'https://www.postgresql.org/docs/current/errcodes-appendix.html', line: () => `curl -s ${sh(url)} | grep -E '^${code}'  # 1 line`, say: () => (PGDO[code] ? `the sea's own advice: ${PGDO[code]}` : null) }] };
 }
-const ASKERS = [cveAsk, codeAsk, holidaysAsk, paperAsk, rfcAsk, repoAsk, packAsk, cycleAsk, moneyAsk, interestAsk, stateAsk, elementAsk, farAsk, landAsk, feastAsk, thingAsk];
+const ASKERS = [cveAsk, codeAsk, holidaysAsk, paperAsk, rfcAsk, repoAsk, packAsk, cycleAsk, moneyAsk, interestAsk, stateAsk, elementAsk, farAsk, landAsk, feastAsk, bareAsk, thingAsk];
 // the same question in the words of this file: what the tide keeps to ask again after a restart. Never the words of a caller
 const FIGWORD = { 'SP.POP.TOTL': 'population', 'NY.GDP.MKTP.CD': 'GDP', 'NY.GDP.PCAP.CD': 'GDP per capita', 'NY.GDP.MKTP.KD.ZG': 'GDP growth', 'SP.DYN.LE00.IN': 'life expectancy', 'FP.CPI.TOTL.ZG': 'inflation', 'SL.UEM.TOTL.ZS': 'unemployment', 'EN.GHG.CO2.MT.CE.AR5': 'CO2 emissions', 'AG.SRF.TOTL.K2': 'area', 'EN.POP.DNST': 'population density', 'SP.DYN.TFRT.IN': 'fertility rate', 'SI.POV.GINI': 'gini', 'IT.NET.USER.ZS': 'internet users' }, ECOWORD = { npm: 'npm package', pypi: 'pypi package', crate: 'crate', gem: 'gem', composer: 'composer package', nuget: 'nuget package', brew: 'homebrew formula', go: 'go module' };
 export function canon(x) {
