@@ -1,0 +1,12 @@
+1 | fastapi 0.165.1, released 3 Dec 2026 | https://www.ox.security/ox-radar/pypi/fastapi/ | 8 | 1
+2 | An HTTP-date or delay-seconds (a non-negative whole number of seconds) | https://developer.mozilla.org/docs/Web/HTTP/Headers/Retry-After | 3 | 1
+3 | Not clearly normal: the official status page snapshot shows 'Minor Service Outage'; third-party trackers list confirmed issues in CDN Cache Purge and Spectrum | https://www.cloudflare.com/zh-cn/status | 5 | 1
+4 | Newest found: EUR 1 = CHF 0.9438 on 21 Sep 2026 (a mirror of the ECB rate; no newer day was found, so it may be out of date) | https://cbonds.com/indexes/4425/ | 5 | 1
+5 | 31 October 2025 (end of life for Python 3.9; the final security release 3.9.25 came out that day) | https://devguide.python.org/versions.html | 3 | 1
+6 | mcp-gsheets (by freema): npx -y mcp-gsheets@latest | https://cdn.jsdelivr.net/npm/mcp-gsheets@1.8.1/README.md | 4 | 1
+7 | query_canceled; usual reason: the client or a timeout cancels the running query (most often a client-side cancel, or statement_timeout) | https://adhdecode.com/debugging/postgres/pg-error-57014-query-canceled/ | 3 | 1
+8 | Thursday, 27 May 2027 | https://www.smart-rechner.de/feiertage/infothek/fronleichnam.php | 4 | 1
+9 | 2.17.0 per Apache's CVE map for CVE-2021-44228 (Apache's security page now advises 2.17.1 for Java 8) | https://apache.googlesource.com/logging-log4j2/+/68e0f6f0c6ee7490eb7f8dbef34b2a804811aac3/docs/cve-map.md | 6 | 1
+10 | 1,745,555 (City of Kigali, 2022 census; the census was held in 2022) | https://docs.edtechhub.org/lib/TBT8PIBW/download/XALJGVUN | 5 | 1
+11 | 10 GB per repository by default; usage above that is billed at $0.07 per GB-month if the limit is raised, and older entries are evicted beyond the limit | https://github.blog/changelog/2025-11-20-github-actions-cache-size-can-now-exceed-10-gb-per-repository/ | 3 | 1
+12 | 60 seconds (60s) | https://www.getpagespeed.com/server-setup/nginx/nginx-timeout | 5 | 1

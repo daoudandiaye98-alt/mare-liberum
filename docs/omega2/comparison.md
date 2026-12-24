@@ -29,3 +29,19 @@ Zwei Agenten desselben Modells (Claude Haiku) bekamen dieselben zwölf Aufgaben,
 | Server, der PDF liest | Startbefehl ohne Herkunft | mit der Adresse des Quelltexts |
 
 Festgehalten in `tools/exact-proof.mjs` und `tools/against-proof.mjs`.
+
+# Zwölf neue Aufgaben (24. Dezember 2026, 3.258.0 live)
+
+Andere Aufgaben als am Tag davor, Wahrheit vorher aus den Quellen festgehalten (`artifacts/omega/duel-2026-12-24/`). Wieder zwei Agenten desselben Modells (Claude Haiku), ein Lauf je Arm. Beide hatten diesmal nur die Suche und durften keine Seiten öffnen.
+
+| | eigene Suche | mit dem Meer zuerst |
+|---|---|---|
+| richtig und aktuell | 9 von 12 | 11 von 12 |
+| veraltet oder falsch | 3 (fastapi drei Wochen alt, Kurs vom September, Log4j 2.17.0 statt 2.15.0) | 1 (Kurs vom 18. statt vom 23. Dezember) |
+| Aufrufe ins Netz | 12 | 20 |
+| Zeit für den ganzen Lauf | 58 s | 108 s |
+| Tokens des ganzen Laufs | 172.000 | 164.000 |
+
+- **Gewonnen durch das Meer:** Paketversion mit Tag, Cloudflares eigene Statusseite, die Voreinstellung von nginx aus dem Handbuch. Je ein Aufruf.
+- **Verloren an Zeit:** Bei sieben von zwölf hatte das Meer in den Worten des Agenten nichts, und die Suche kam danach dran statt daneben. Darum fast die doppelte Zeit. Eine Anweisung „erst das Meer, dann die Suche“ kostet mehr als „beide zugleich“.
+- **Warum es nichts hatte:** Zusatzwörter. „EUR CHF“ wird beantwortet, „ECB reference rate EUR CHF latest“ nicht; „PostgreSQL error 57014“ ja, „PostgreSQL error code 57014 name reason“ nein. Dazu drei fehlende Klassen: bewegliche Feiertage, HTTP-Kopfzeilen, erste behobene Version zu einer CVE. Das ist die Arbeit für 3.260.

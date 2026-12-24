@@ -1,0 +1,12 @@
+1 | fastapi 0.168.4, released 2026-12-21 | https://pypi.org/pypi/fastapi/json | 8 | 1
+2 | Two kinds: delay-seconds (a non-negative integer) and HTTP-date | https://developer.mozilla.org/docs/Web/HTTP/Headers/Retry-After | 7 | 2
+3 | Partially Degraded Service (per Cloudflare's own status page, as of 2026-12-24) | https://www.cloudflarestatus.com/api/v2/status.json | 4 | 1
+4 | CHF 0.9293 per EUR, 18 Dec 2026 (latest day I found; no 23 or 24 Dec figure seen) | https://www.bancaditalia.it/compiti/operazioni-cambi/cambio/cambi_rif_20261218 | 13 | 3
+5 | 2025-10-31 (support ends, per endoflife.date) | https://endoflife.date/api/v1/products/python/releases/3.9 | 3 | 1
+6 | mcp-gsheets (freema); started with: npx -y mcp-gsheets@latest | https://raw.githubusercontent.com/freema/mcp-gsheets/HEAD/README.md | 10 | 2
+7 | 57014 is query_canceled; usual reason: statement_timeout passed (also user cancel, lock timeout, shutdown) | https://pganalyze.com/docs/log-insights/statements/T81 | 9 | 2
+8 | Thursday, 27 May 2027 | https://www.ferienwiki.de/feiertage/fronleichnam | 11 | 2
+9 | 2.15.0 (SANS table: first fixed for Java 8; Apache's CVE map lists 2.17.0 as the complete fix) | https://isc.sans.edu/diary.html?date=2021-12-29 | 13 | 2
+10 | City of Kigali: 1,745,555 at the 2022 census (fifth census, August 2022) | https://statistics.gov.rw/node/87 | 9 | 2
+11 | 10 GB per repository by default and free; above that it is billed ($0.07 per GB-month, pay-as-you-go) when the limit is raised, otherwise least-recently-used entries are evicted; default retention 7 days | https://github.blog/changelog/2025-11-20-github-actions-cache-size-can-now-exceed-10-gb-per-repository/ | 10 | 2
+12 | 60s (nginx default for proxy_read_timeout) | https://mareliberum.dev/manual?q=nginx%20proxy_read_timeout%20default%20value | 3 | 1
