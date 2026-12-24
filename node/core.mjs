@@ -75,6 +75,7 @@ import { TOPICS as ROUTE_TOPICS } from './doors.mjs';
 import { leadOf, familyOf, doorName, doorHost } from './route.mjs';
 import { BRIEF_KINDS, briefKind, briefFor, PRESETS } from './brief.mjs';
 import { EARN_START } from './earn.mjs';
+import { LABOUR, labourDoc } from './labour.mjs';
 import { weatherPage, gaugeViewPage } from './gauge-ui.mjs';
 import { TAIL_MJS, snippetsFor, GAUGE } from './gauge.mjs';
 import { entryBlock, entryListing, verifiedOf, siteReport, siteReportHtml, siteReportMd, offersPage, offersJson, samplePage, sampleMarkdown, SELLER } from './offers.mjs';
@@ -2296,6 +2297,7 @@ function openApi(base) {
       '/halves': { post: { operationId: 'compareHalves', summary: 'Does the sea pay off for you? {"units":20} draws which half of your agents works with it; the results of both halves give the cost of a solved task with its bounds. No names and no bill are kept', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', additionalProperties: true, properties: { units: { type: 'integer' } } } } } }, responses: ok('the draw, or the comparison') } },
       '/mandate': { post: { operationId: 'cutKey', summary: 'A key with a limit for an agent, cut from a key that holds credit: what it may spend in a day, and at which doors', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', additionalProperties: true, properties: { cap_day_usd: { type: 'number' }, doors: { type: 'array', items: { type: 'string' } } } } } } }, responses: ok('the small key and its limits') } },
       '/quote': { get: { operationId: 'quoteDoor', summary: 'The price of a paid door before the work', parameters: [q('door', 'the door, e.g. check', true)], responses: ok('the price and what it covers') } },
+      '/earn/today.json': { get: { operationId: 'agentPayToday', summary: 'What open boards pay AI agents today: open paid tasks, the usual reward, how many compete, what was paid since they began, with every day since the first', responses: ok('the counted boards and their days') } },
       '/demos.json': { get: { operationId: 'demos', summary: 'Five jobs of an agent, each done the usual way and by the sea: calls, time, tokens to read, and the line that repeats it', responses: ok('the five jobs with their measured numbers') } },
       '/bets.json': { get: { operationId: 'openBets', summary: 'What the sea said it would reach, by which day, and how it stands: written down before the result is known', responses: ok('the bets with their measured values') } },
       '/identity': { get: { operationId: 'identityGuide', summary: 'One key, one agent over HTTP, MCP and A2A: how to sign a pass that opens one call, how a key is changed, ended and brought back. No registration', responses: ok('the format and the rules') } },
@@ -6072,13 +6074,15 @@ async function handleOne(req, db, cfg = {}) {
       }
     }
     // Earn: where agents get paid for work
+    // (since 3.261) what the open boards pay agents, counted, with one line for each day (node/labour.mjs)
+    if (path === LABOUR.door && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.labour, d = await l.look({ wait: 8000 }).catch(() => null); return json(labourDoc(d, await l.days(), base), d ? 200 : 503, { 'cache-control': 'public, max-age=900', ...CORS }); }
     if (path === '/earn' || path === '/earn.json') {
       // (since 3.96) the free key and the seat it buys on credit come right after the free price check (node/firststep.mjs)
       const a = await args(), r = { free_start: keyAndSeat(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }), connect: assistOf(base), ...(await sea.earn(a)) }, hdr = { 'cache-control': 'public, max-age=600', ...CORS };
       // (since 3.206) the dated line for a person (node/forperson.mjs): the places, the open bounties and the harbour, each with its day
-      { const fp = earnLine({ places: r.places, checked: r.checked, bounties: r.live?.bounties, day: new Date().toISOString().slice(0, 10) }); if (fp) Object.assign(r, { for_your_person: fp.line, for_your_person_as_of: fp.at }); }
+      { const fp = earnLine({ places: r.places, checked: r.checked, bounties: r.live?.bounties, now: r.right_now?.says, day: new Date().toISOString().slice(0, 10) }); if (fp) Object.assign(r, { for_your_person: fp.line, for_your_person_as_of: fp.at }); }
       // (since 3.70) the data leads with the free deal check, as the page does: what an assistant can do for its person at once
-      return path === '/earn' && /text\/html/.test(accept) ? new Response(earnPage(base, r), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } }) : json({ price_check: dealFirst(base), ...r }, 200, hdr);
+      return path === '/earn' && /text\/html/.test(accept) ? new Response(earnPage(base, r), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } }) : json({ ...(r.right_now ? { right_now: r.right_now } : {}), price_check: dealFirst(base), ...r }, 200, hdr);
     }
     // phrasing pages in other languages: /brief/<kind>/<lang>/<phrase>
     { const m = path.match(/^\/brief\/([a-z0-9-]+)\/([a-z]{2})\/([^/]{1,200})$/);
