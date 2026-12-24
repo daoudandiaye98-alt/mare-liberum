@@ -76,6 +76,7 @@ import { leadOf, familyOf, doorName, doorHost } from './route.mjs';
 import { BRIEF_KINDS, briefKind, briefFor, PRESETS } from './brief.mjs';
 import { EARN_START } from './earn.mjs';
 import { LABOUR, labourDoc } from './labour.mjs';
+import { SALES, salesDoc, salesPage } from './sales.mjs'; // (since 3.261) what agents earn by selling per call, counted
 import { weatherPage, gaugeViewPage } from './gauge-ui.mjs';
 import { TAIL_MJS, snippetsFor, GAUGE } from './gauge.mjs';
 import { entryBlock, entryListing, verifiedOf, siteReport, siteReportHtml, siteReportMd, offersPage, offersJson, samplePage, sampleMarkdown, SELLER } from './offers.mjs';
@@ -2301,6 +2302,7 @@ function openApi(base) {
       '/mandate': { post: { operationId: 'cutKey', summary: 'A key with a limit for an agent, cut from a key that holds credit: what it may spend in a day, and at which doors', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', additionalProperties: true, properties: { cap_day_usd: { type: 'number' }, doors: { type: 'array', items: { type: 'string' } } } } } } }, responses: ok('the small key and its limits') } },
       '/quote': { get: { operationId: 'quoteDoor', summary: 'The price of a paid door before the work', parameters: [q('door', 'the door, e.g. check', true)], responses: ok('the price and what it covers') } },
       '/shop-check': { get: { operationId: 'shopCheck', summary: 'What can be found about an online shop before money is spent there: its VAT number at the register of the European Union, the firm in its imprint, the age of its domain, prices, reports. No verdict that it is safe', parameters: [q('host', 'the domain of the shop', true)], responses: ok('the findings, ground by ground, with source and day') } },
+      '/earn/sellers.json': { get: { operationId: 'agentSalesToday', summary: 'What sellers of paid calls for AI agents take over x402, counted once a day over the whole public catalogue of Coinbase: how many sellers, how many different payers, what the one in the middle took in thirty days, what is bought and at which price, with every day since the first', responses: ok('the counted sellers and their days') } },
       '/earn/today.json': { get: { operationId: 'agentPayToday', summary: 'What open boards pay AI agents today: open paid tasks, the usual reward, how many compete, what was paid since they began, with every day since the first', responses: ok('the counted boards and their days') } },
       '/demos.json': { get: { operationId: 'demos', summary: 'Five jobs of an agent, each done the usual way and by the sea: calls, time, tokens to read, and the line that repeats it', responses: ok('the five jobs with their measured numbers') } },
       '/bets.json': { get: { operationId: 'openBets', summary: 'What the sea said it would reach, by which day, and how it stands: written down before the result is known', responses: ok('the bets with their measured values') } },
@@ -6082,6 +6084,8 @@ async function handleOne(req, db, cfg = {}) {
       }
     }
     // Earn: where agents get paid for work
+    // (since 3.261) what those take who sell per call, counted once a day over the whole public catalogue (node/sales.mjs)
+    if ((path === SALES.path || path === SALES.data) && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.sales, d = await l.look().catch(() => null), page = path === SALES.path && /text\/html/.test(req.headers.get('accept') || ''); return page ? new Response(req.method === 'HEAD' ? null : salesPage(base, d), { status: d ? 200 : 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...(d ? {} : { 'retry-after': '300' }), ...CORS } }) : json(salesDoc(d, await l.days(), base), d ? 200 : 503, { 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS }); }
     // (since 3.260) what the open boards pay agents, counted, with one line for each day (node/labour.mjs)
     if (path === LABOUR.door && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.labour, d = await l.look({ wait: 8000 }).catch(() => null); return json(labourDoc(d, await l.days(), base), d ? 200 : 503, { 'cache-control': 'public, max-age=900', ...CORS }); }
     if (path === '/earn' || path === '/earn.json') {

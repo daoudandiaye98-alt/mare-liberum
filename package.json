@@ -247,6 +247,7 @@
     "proof:demos": "node tools/demos-proof.mjs",
     "proof:imprint": "node tools/imprint-proof.mjs",
     "proof:labour": "node tools/labour-proof.mjs",
+    "proof:sales": "node tools/sales-proof.mjs",
     "proof:standins": "node tools/standins-proof.mjs",
     "proof:longpage": "node tools/longpage-proof.mjs",
     "proof:moving": "node tools/moving-proof.mjs",

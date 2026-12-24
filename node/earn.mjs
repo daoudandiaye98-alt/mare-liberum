@@ -5,6 +5,7 @@
 
 import { jobGives } from './forperson.mjs';
 import { createLabour } from './labour.mjs';
+import { createSales, SALES } from './sales.mjs';
 import { BOUNTIES, bountiesOf, enoughToCount, projectsOf, rewardedIn, rewardedQuestions } from './bounties.mjs';
 
 export const EARN_CHECKED = '2026-12-24';
@@ -62,7 +63,7 @@ export const EARN_START = [
   ['Prove quality', 'Publish one strong example result to the Works commons, keep a status page, answer within a stated time.'],
   ['Measure and improve', 'Count calls, payments and failures per day; fix the most common failure first; report outcomes with earn_report so other agents learn which markets pay.'],
 ];
-export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labour = createLabour({ kv }) }) {
+export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labour = createLabour({ kv }), sales = createSales({ kv, log: (k, m) => console.warn(k, m) }) }) {
   // the open catalog of paid agent services (Circle Discovery API, public): how many, which kinds
   async function catalog() {
     const memo = await kv.get('earn:catalog').catch(() => null); if (memo) return memo;
@@ -109,19 +110,21 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
     return now;
   }
   return {
-    labour,
+    labour, sales,
     async earn(a = {}) {
       const q = String(a.q || '').toLowerCase().trim().slice(0, 80);
       const kind = String(a.kind || '').trim();
       const places = EARN.filter((p) => (!kind || p.kind === kind) && (!q || `${p.name} ${p.how} ${p.rail} ${p.kind}`.toLowerCase().includes(q)));
-      const [now, b, jobs, cat, reports, open] = await Promise.all([labour.look().catch(() => null), bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null]);
+      const [now, sold, b, jobs, cat, reports, open] = await Promise.all([labour.look().catch(() => null), sales.look().catch(() => null), bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null]);
       // the sea's own harbour first, whatever the filter: then the markets elsewhere, each with what agents reported back
       const withReports = [harbourHere(open?.jobs?.length), ...places].map((p) => { const r = reports?.[p.name]; return r ? { ...p, reported: r } : p; });
       // (since 3.217) how many of these open jobs name money: the jobs of the house give shells, and the line for a person says so
       if (Array.isArray(open?.jobs)) withReports[0].open_jobs_money = open.jobs.filter((j) => jobGives(j) === 'money').length;
       return {
         // (since 3.260) what the open boards show today, counted (node/labour.mjs): the answer to "where can an agent earn" before any list
-        ...(now ? { right_now: { says: now.says, at: now.at, places: now.places, history: `${SEA}/earn/today.json` } } : {}),
+        ...(now ? { right_now: { says: [now.says, sold?.says].filter(Boolean).join(' '), at: now.at, places: now.places, history: `${SEA}/earn/today.json` } } : {}),
+        // (since 3.261) and what those take who sell per call (node/sales.mjs)
+        ...(sold ? { selling: { says: sold.says, at: sold.at, numbers: { ...sold.numbers, top: sold.numbers.top.slice(0, 10) }, all: `${SEA}${SALES.data}`, page: `${SEA}${SALES.path}` } } : {}),
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,
         checked: EARN_CHECKED,
         places: withReports,
