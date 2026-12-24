@@ -486,7 +486,7 @@ export function createLens(h) {
       // fresh (X-No-Cache, maxAge: 0): the copy of the last hour is not handed out; the read counts like any other
       const full = a.full === true, shape = a.shape && typeof a.shape === 'object' ? a.shape : null, markup = !!(shape?.html || shape?.raw);
       const key = `read:${full ? 'full:' : ''}${shape?.key ? `${shape.key}:` : ''}${(await sha(raw)).slice(0, 24)}`, hit0 = a.fresh === true || markup ? null : await kv.get(key),
-        // (since 3.261) a question goes over the whole of a long page (node/longpage.mjs): when only its beginning is still here, the page is read again
+        // (since 3.260) a question goes over the whole of a long page (node/longpage.mjs): when only its beginning is still here, the page is read again
         hit = a.whole === true && hit0?.truncated && !shape && !/pdf/.test(hit0.type || '') && !long.get(hit0.final || hit0.url) ? null : hit0;
       // a paid read (node/readpay.mjs, since 3.48: one cent a page over x402) is not one of the free reads of the day
       // (since 3.59) the pages the pilot reads (node/pack.mjs) are none either: its own limit counts packs, not pages

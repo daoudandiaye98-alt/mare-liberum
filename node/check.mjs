@@ -83,7 +83,7 @@ export async function grab(url, { max = 350_000, ms = 6000, ua = CHECK_UA, pdf =
 }
 
 // an X-Robots-Tag that keeps a page out of every search: a word after a bot's name ("googlebot: noindex") is said to that bot
-// alone, up to the next name (since 3.261; before, a page closed to one bot was read as closed to all)
+// alone, up to the next name (since 3.260; before, a page closed to one bot was read as closed to all)
 const TAG_VALUED = /^(?:unavailable_after|max-(?:snippet|image-preview|video-preview))$/i;
 export function shutsAll(tag) {
   let bot = null;

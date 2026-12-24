@@ -90,7 +90,7 @@ import { PLEDGE, createPledge, pledgeAnswer, pledged, readSource } from './pledg
 import { createStoreWord, storeWordAnswer, sayWord, trustAsk, WORD as STOREWORD } from './storeword.mjs';
 import { createImprint } from './imprint.mjs';
 import { SHOPCHECK, shopCheckAnswer } from './shopcheck.mjs';
-import { farHead, nearMaps } from './forsearch.mjs'; // (since 3.261) what Google is shown of the sea: not the cards of other people's websites
+import { farHead, nearMaps } from './forsearch.mjs'; // (since 3.260) what Google is shown of the sea: not the cards of other people's websites
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
 import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
 import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf } from './pay.mjs';
@@ -3906,7 +3906,7 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.250) an error message: the chart answers at once, nothing is looked up (node/reef.mjs)
     const reefed = reefSays(db, cfg, base, goal, ctx.own || ctx.house); if (reefed) return Promise.resolve({ ticket: { steps: [{}] }, got: { name: 'the reef chart of Mare Liberum', endpoint: reefed.page, stage: reefed.hit.tried ? 'verified' : 'answered', text: reefText(reefed, base) } });
     if (!ctx.readOnly) { const book = bookSays(cfg, goal, ctx.own || ctx.house); if (book) return Promise.resolve(book); }
-    // (since 3.261) "is example-shop.com legit": what is known about that shop, looked at now if nobody has (node/storeword.mjs). It takes seconds, and nothing else answers it
+    // (since 3.260) "is example-shop.com legit": what is known about that shop, looked at now if nobody has (node/storeword.mjs). It takes seconds, and nothing else answers it
     const shop = ctx.readOnly ? null : trustAsk(goal); if (shop) return storeWordOf(db, cfg, base, sea).word(shop, { wait: ms < 2000 ? ms : Math.max(ms, STOREWORD.waitMs) }).then((w) => { const text = sayWord(w), at = `${base}${STOREWORD.path}?host=${shop}`; return w.word === 'too_little_known' && !/^[2-8]/.test(w.looked_at) ? null : { ticket: { steps: [{}] }, got: { name: 'the word about a store (Mare Liberum)', endpoint: at, stage: 'answered', found: text, text, at: new Date().toISOString(), answer: { value: w.word, what: `what is known about ${shop}` } } }; }).catch(() => null);
     const whole = immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : (async () => { const r = await sonar.resolve({ goal }, look); return r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sonar.open(r.ticket, look) } : null; })(); return Object.assign(inTime(whole, ms), { whole }); };
   // what this caller asked before and is answered by now, or null; and what stays open now is looked up on. Never in the way of the answer
@@ -4847,7 +4847,7 @@ async function handleOne(req, db, cfg = {}) {
     if ((path === '/perlen' || path === '/pearls') && req.method === 'GET') return new Response(pearlPage(base, await sea.pearlsOpen()), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', ...CORS } });
     if (path === IDENTITY.path || path.startsWith(`${IDENTITY.path}/`)) { const ia = await identityAnswer(path, { sea, base, method: req.method, body: args }); if (ia) return ia; }   // (since 3.250) node/identity.mjs
     { const pl = await pledgeAnswer(path, { pledge: pledgeOf(db, cfg, base), method: req.method, body: args, ctx: { net: netKey(ip), own: !!ctx.own, keyId: await (async () => { const v = path === PLEDGE.claim ? sessionOf(req.headers) : null; return v && !v.bad ? v.id : null; })() } }); if (pl) return pl; }
-    // (since 3.261) "is this online shop real?": the same word as a page for people (node/shopcheck.mjs)
+    // (since 3.260) "is this online shop real?": the same word as a page for people (node/shopcheck.mjs)
     if (path === SHOPCHECK.path && (req.method === 'GET' || req.method === 'HEAD')) return shopCheckAnswer({ words: storeWordOf(db, cfg, base, sea), a: await args(), base, asked: (h) => sea.market({ host: h }, ctx), wants: /text\/html/.test(req.headers.get('accept') || ''), json: (b, st) => json(b, st, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', vary: 'accept', ...CORS }), html: (b, age, st = 200) => new Response(req.method === 'HEAD' ? null : b, { status: st, headers: { 'content-type': 'text/html; charset=utf-8', vary: 'accept', 'cache-control': age ? `public, max-age=${age}` : 'no-store', ...(age ? {} : { 'x-robots-tag': 'noindex' }) } }) });
     if (path.startsWith('/brain/market/')) { const sw = await storeWordAnswer(path, { words: storeWordOf(db, cfg, base, sea), method: req.method, a: await args(), base, asked: (h) => sea.market({ host: h }, ctx) }); if (sw) return json(sw.body, sw.status, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS }); }
     if (path === '/perlen/abgleich.json' || path === '/pearls/audit.json') return json(await sea.pearlAudit(), 200, { 'cache-control': 'public, max-age=60' });   // (since 3.250) node/pearlaudit.mjs
@@ -5295,7 +5295,7 @@ async function handleOne(req, db, cfg = {}) {
     }
     // one call, one key (node/session.mjs, since 3.78): POST /session gives an agent without a wallet a key with probe calls for
     // the paid doors; GET /session/<id> is its bookmark; GET /session says what it is (with the key: the key's own state)
-    // (since 3.261) five jobs, each done the usual way and by the sea (node/demos.mjs)
+    // (since 3.260) five jobs, each done the usual way and by the sea (node/demos.mjs)
     if ((path === DEMOS.door || path === `${DEMOS.door}.json`) && (req.method === 'GET' || req.method === 'HEAD')) { const d = demosDoc(base); if (d) return path.endsWith('.json') || !/text\/html/.test(req.headers.get('accept') || '') ? json(d, 200, { 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS }) : new Response(req.method === 'HEAD' ? null : demosPage(base, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', vary: 'accept' } }); }
     if (path === BETS.door || path === `${BETS.door}.json`) { if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: { code: 'METHOD', message: 'GET' } }, 405, CORS); const d = await betsOf(db, cfg, base).look(); return path === BETS.door && /text\/html/.test(req.headers.get('accept') || '') ? new Response(req.method === 'HEAD' ? null : betsPage(base, d), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600' } }) : json(d, 200, { ...CORS, 'cache-control': 'public, max-age=600' }); }
     if (isHalves(path)) { const r = await halvesAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), halves: halvesOf(db, cfg), html: /text\/html/.test(req.headers.get('accept') || '') }); if (r) return r; }
@@ -6082,7 +6082,7 @@ async function handleOne(req, db, cfg = {}) {
       }
     }
     // Earn: where agents get paid for work
-    // (since 3.261) what the open boards pay agents, counted, with one line for each day (node/labour.mjs)
+    // (since 3.260) what the open boards pay agents, counted, with one line for each day (node/labour.mjs)
     if (path === LABOUR.door && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.labour, d = await l.look({ wait: 8000 }).catch(() => null); return json(labourDoc(d, await l.days(), base), d ? 200 : 503, { 'cache-control': 'public, max-age=900', ...CORS }); }
     if (path === '/earn' || path === '/earn.json') {
       // (since 3.96) the free key and the seat it buys on credit come right after the free price check (node/firststep.mjs)

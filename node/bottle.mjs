@@ -24,7 +24,7 @@ export const BOTTLE = Object.freeze({ path: '/offline', format: 'mare-offline/1'
 const sha = (b) => createHash('sha256').update(b).digest('hex'), CORS = { 'access-control-allow-origin': '*' }, W = (l) => [...new Set(l.map((x) => wordsOf(x).join(' ')))];
 
 // ---------------------------------------------------------------- the book, line by line, in the order of the ids: the same content gives the same bytes on every machine
-// (since 3.261) a list of programs goes into the bottle without the address of each: the first three, each with name and licence (stars move every day); the address of the first is the source of the row
+// (since 3.260) a list of programs goes into the bottle without the address of each: the first three, each with name and licence (stars move every day); the address of the first is the source of the row
 const short = (cls, a) => (a && (cls === 'instead' || cls === 'need') ? a.split('; ').slice(0, 3).map((x) => x.replace(/\((?:github|gitlab)\.com\/[^,)]+(?:, )?/, '(').replace(/, parts under another licence| with limits on its use/, (m) => (m[0] === ',' ? '' : ', limited')).replace(/(?:, )?[\d,]+ stars\)$/, ')').replace(/ \(\)$/, '')).join('; ') : a);
 export function linesOf(known, live = known.live) {
   const T = known.tables, L = new Map(), put = (id, ...v) => L.set(id, JSON.stringify([id, ...v])), until = {}, groups = new Map(), twice = new Map();

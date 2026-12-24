@@ -1,4 +1,4 @@
-// Proof of the five jobs done twice (since 3.261, order OMEGA II, §5.3; node/demos.mjs, tools/demos.mjs, config/demos.json).
+// Proof of the five jobs done twice (since 3.260, order OMEGA II, §5.3; node/demos.mjs, tools/demos.mjs, config/demos.json).
 //   file    what stands there was measured: whole numbers or nothing, the day, the version, what was opened; a file with a made-up field is no file
 //   page    both ways side by side, also where the sea does not win; no word of the page asks for money or an account; the line to run it is there; JSON for programs
 //   tool    the sign of the answer is fixed before anything is asked, a page counts as its text, the calls bear the name of the sea, nothing is bought

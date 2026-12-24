@@ -161,7 +161,7 @@ export function* rowsOf(T, { names: N = PACKAGES, base = 'https://mareliberum.de
   // what services allow: only what the page of the maker said when it was read last (node/limits.mjs)
   for (const r of LIMITS) { const seen = t[r.page]?.[r.id]; if (seen) yield { row: { id: `limit:${r.id}`, for: r.for, a: r.a, at: r.uri, ...(seen[0] ? { o: seen[0] } : {}), src: r.page, until: plus(at(r.page), KNOWN.days.limit) }, cls: 'limit', names: { [EVERY]: saysOf(r) } }; }
   for (const m of t.models || []) yield { row: { id: `model:${m[0]}`, for: `price and window of ${m[1]}`, a: sayModel(m), at: MODELSOURCE.uri, f: `.data[] | select(.id == "${m[0]}") | .pricing.prompt`, src: 'models', one: true, until: plus(at('models'), KNOWN.days.model) }, cls: 'model', names: { [EVERY]: saysOfModel(m) } };
-  // (since 3.261) the open programs that stand in for a service or do a job on a machine of one's own (node/standins.mjs)
+  // (since 3.260) the open programs that stand in for a service or do a job on a machine of one's own (node/standins.mjs)
   { const S = { ...(t.standins || {}), ...(t.repos || {}) }; if (Object.keys(S).length) for (const r of standRows(S)) yield { row: { id: r.id, for: r.title, a: sayStand(r.list), at: r.list[0].at, src: 'standins', one: true, until: plus([at('standins'), at('repos')].sort()[0], KNOWN.days.stand) }, cls: r.kind, names: { [EVERY]: r.names } }; }
   // ways without an answer: what stands there moves by the day or the minute, the address and the field do not
   const day0 = plus(T.at, KNOWN.days.way);

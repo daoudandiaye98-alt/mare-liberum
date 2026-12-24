@@ -1,4 +1,4 @@
-// Mare Liberum · five jobs, each done twice (since 3.261, order OMEGA II, §5.3): the usual way and by the sea, with the calls, the time and what an agent has to read, measured by
+// Mare Liberum · five jobs, each done twice (since 3.260, order OMEGA II, §5.3): the usual way and by the sea, with the calls, the time and what an agent has to read, measured by
 // tools/demos.mjs at the running node and written to config/demos.json. Whoever thinks of building the sea in sees what it does for work like his, what it costs, and the line that shows it on his
 // own machine. A job the sea does not win stands here as it came out.
 //   GET /demos   a page for people, JSON for everybody else   GET /demos.json   always JSON

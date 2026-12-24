@@ -8,7 +8,7 @@
 //   owner      a file on the store's own domain, /.well-known/mare-correction.json, puts the owner's sentence and evidence beside a ground and
 //              has the store measured again, at most once a day. It never changes a ground by itself; only a new measurement does. Nothing here
 //              can be paid for: the door takes no money and knows no customer
-// (since 3.261) operator and register are looked up: the imprint of the shop, and its VAT number at the register of the European Union (node/imprint.mjs). And who asks
+// (since 3.260) operator and register are looked up: the imprint of the shop, and its VAT number at the register of the European Union (node/imprint.mjs). And who asks
 // for a shop nobody has looked at waits a few seconds and gets the first look, instead of eight times "nobody has looked yet". What the owner writes is a stranger's text.
 import { orders, unseen, leadsInside, WITHHELD } from './untrusted.mjs';
 import { grab } from './check.mjs';
@@ -43,7 +43,7 @@ export function wordOf({ host, rec = null, cautions = null, owner = null, runs =
   for (const x of owner?.corrections || []) if (g[x.about]) g[x.about].owner_says = strip({ text: x.says, evidence: x.evidence, at: day(owner.at) });
   const v = Object.entries(g), against = v.filter(([, x]) => x.is === 'against').map(([k]) => k), looked = v.filter(([, x]) => ['for', 'against', 'nothing_found'].includes(x.is)).map(([k]) => k), good = v.filter(([, x]) => x.is === 'for').map(([k]) => k);
   // a young domain alone is no reason: it says so itself. Beside anything else against the store, or when it names nobody and nothing else is known, it is
-  // (since 3.261) beside an imprint that was looked for and not found it is one, too: a shop a few weeks old that does not say who it is. And that a page answers and is polite alone says nothing
+  // (since 3.260) beside an imprint that was looked for and not found it is one, too: a shop a few weeks old that does not say who it is. And that a page answers and is polite alone says nothing
   const strong = against.filter((k) => k !== 'domain'), hidden = g.domain.is === 'against' && g.operator.is === 'nothing_found' && g.register.is !== 'for', caution = strong.length > 0 || hidden || (against.length > 0 && good.length < 2), word = caution ? 'reasons_for_caution' : looked.length >= WORD.need && good.length >= 2 && good.some((k) => k !== 'reach' && k !== 'words') ? 'nothing_against_it' : 'too_little_known';
   return strip({ store: host, word, because: caution ? [...against, ...(hidden ? ['operator'] : [])] : word === 'nothing_against_it' ? good : undefined, looked_at: `${looked.length} of ${v.length}`, not_looked_at: v.filter(([, x]) => x.is === 'not_looked_at' || x.is === 'out_of_date').map(([k]) => k), grounds: g, never: 'This is no promise that a store is safe, and no verdict on the people behind it. It is what was found, where and when.' });
 }

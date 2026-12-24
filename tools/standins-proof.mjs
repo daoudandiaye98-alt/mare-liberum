@@ -1,4 +1,4 @@
-// Proof of the open programs that stand in for a service (since 3.261; node/standins.mjs, node/knownread.mjs, node/known.mjs, /facts/open-source-alternatives).
+// Proof of the open programs that stand in for a service (since 3.260; node/standins.mjs, node/knownread.mjs, node/known.mjs, /facts/open-source-alternatives).
 //   read    the archive is unpacked within a fixed size, a file of the list becomes a row; given up, silent or without its source code: no row; half a list replaces nothing; one repository that
 //           does not answer keeps its old row
 //   order   open ones first by their stars, one with limits on its use last and it says so; a copy's stars are not shown

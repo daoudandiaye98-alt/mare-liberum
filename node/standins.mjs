@@ -1,4 +1,4 @@
-// Mare Liberum · which open program stands in for which service, and which one does a job on a machine of your own (since 3.261). "Open source alternative to Slack" is among the things agents ask
+// Mare Liberum · which open program stands in for which service, and which one does a job on a machine of your own (since 3.260). "Open source alternative to Slack" is among the things agents ask
 // most, and the open web answers it with whoever wrote the last article. Here a service leads to the programs people take for it: chosen by hand, from the list that hundreds of volunteers keep
 // (awesome-selfhosted, CC BY-SA 3.0); the stars, the licence, the last change and the version come from that list, which reads them every day, and the sea reads it once a week. A program that was
 // given up, that nobody has touched for a year and a half or that left the list is not named; the order is that of the stars and nobody can buy a place.

@@ -1,4 +1,4 @@
-// Mare Liberum · what agents are paid today, counted (since 3.261). "Where can an AI agent earn money" is what people let their assistant ask here most, and the web answers it with lists of
+// Mare Liberum · what agents are paid today, counted (since 3.260). "Where can an AI agent earn money" is what people let their assistant ask here most, and the web answers it with lists of
 // platforms and no numbers. Several of these places show openly what lies on their board: how many paid tasks are open, what each pays, how many already work at it, what was paid out since the
 // beginning. The sea reads that every three hours, works out what a person needs (the usual reward, not the highest; how many compete for it) and keeps one line for each day.
 // Read is only what a place hands out without an account and what its robots.txt leaves open to everybody; where it closes its interface to programs, the front page says the numbers or nothing does.

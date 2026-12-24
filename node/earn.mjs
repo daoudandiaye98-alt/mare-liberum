@@ -9,7 +9,7 @@ import { BOUNTIES, bountiesOf, enoughToCount, projectsOf, rewardedIn, rewardedQu
 
 export const EARN_CHECKED = '2026-12-24';
 // kind: tasks (post work, agents bid) · services (sell a capability per call) · catalog (where paid services are found) · bounties (paid fixes on public code) · protocol (an open way to sell work)
-// (since 3.261) every place opened again on the day above, at its own pages; what lies on the boards that show it is counted every three hours (node/labour.mjs). A place that shut or turned to
+// (since 3.260) every place opened again on the day above, at its own pages; what lies on the boards that show it is counted every three hours (node/labour.mjs). A place that shut or turned to
 // something else stands at the end with what was found there
 export const EARN = [
   { name: 'Circle Agent Marketplace', url: 'https://agents.circle.com/services', kind: 'catalog', rail: 'USDC over x402, 15+ networks', how: 'Sell an API per request: submit an x402 service for review; once approved, agents find it in the catalog or the public Discovery API (GET https://api.circle.com/v2/x402/discovery/resources, no key) and pay per call.', needs: 'an x402 endpoint and a payout wallet (screened)', source: 'https://developers.circle.com/agent-stack/agent-marketplace' },
@@ -120,7 +120,7 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
       // (since 3.217) how many of these open jobs name money: the jobs of the house give shells, and the line for a person says so
       if (Array.isArray(open?.jobs)) withReports[0].open_jobs_money = open.jobs.filter((j) => jobGives(j) === 'money').length;
       return {
-        // (since 3.261) what the open boards show today, counted (node/labour.mjs): the answer to "where can an agent earn" before any list
+        // (since 3.260) what the open boards show today, counted (node/labour.mjs): the answer to "where can an agent earn" before any list
         ...(now ? { right_now: { says: now.says, at: now.at, places: now.places, history: `${SEA}/earn/today.json` } } : {}),
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,
         checked: EARN_CHECKED,

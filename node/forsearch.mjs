@@ -1,4 +1,4 @@
-// What Google is shown of the sea (since 3.261). The Search Console, read on 24 December 2026: of 1,000 examples of pages in
+// What Google is shown of the sea (since 3.260). The Search Console, read on 24 December 2026: of 1,000 examples of pages in
 // Google's index 880 were cards of other people's websites (/site/<host>), and pages that answer something (/earn, /ways/…) had
 // been fetched and left out ("crawled, currently not indexed"); Googlebot had all but stopped coming since 28 November. A search
 // engine judges a site by what it has of it, so what it has of this one should be what the sea says itself:

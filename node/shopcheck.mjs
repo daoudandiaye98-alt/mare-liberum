@@ -1,4 +1,4 @@
-// Mare Liberum · "is this online shop real?" as a page for people (since 3.261), over the word about a store (node/storeword.mjs). A person types a domain and sees, ground by ground, what was
+// Mare Liberum · "is this online shop real?" as a page for people (since 3.260), over the word about a store (node/storeword.mjs). A person types a domain and sees, ground by ground, what was
 // found, where and when: how old the domain is, who the imprint names, whether the VAT number in it is valid at the tax offices of the European Union. An agent gets the same as data.
 //   GET /shop-check                 the question, and what is looked at      GET /shop-check?host=shop.example.com   the findings (never in a search engine: they are about somebody)
 import { page, esc } from './pages.mjs';

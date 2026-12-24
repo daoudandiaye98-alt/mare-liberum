@@ -10,7 +10,7 @@
 //   the minimum wages of Eurostat and of the German law, melting and boiling points at Wikidata
 //   and since 3.260 what services allow, each from the page of its maker (node/limits.mjs): a row whose page does not say its number any more leaves the book (moves);
 //   and what language models cost, from the list of OpenRouter, every day (node/models.mjs)
-//   and since 3.261 the open programs that stand in for a service, from awesome-selfhosted and, one call for each of a hundred repositories, from ecosyste.ms (node/standins.mjs)
+//   and since 3.260 the open programs that stand in for a service, from awesome-selfhosted and, one call for each of a hundred repositories, from ecosyste.ms (node/standins.mjs)
 // Of every answer the time and the SHA-256 of the bytes that came are kept: that is what "read" means here. A source that does not answer, or
 // answers with less than its share (least), leaves the old table standing; half a table never replaces a whole one.
 import { createHash } from 'node:crypto';

@@ -81,7 +81,7 @@ const CONTRA = /problem|criti[cqs]|kriti|limit|grenz|drawback|downside|disadvant
 const tokens = (s) => tokensOf('markdown', String(s || '').length) ?? Math.ceil(String(s || '').length / 4), pool = async (list, n, f) => { const out = []; let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) { const k = i++; out[k] = await f(list[k], k); } })); return out; };
 const plainFig = (f) => f.toLowerCase().replace(/[\s\u00a0\u202f]/g, '').replace(/(?<=\d)[,.'](?=\d{3}(?!\d))/g, '').replace(/,(?=\d{1,2}(?!\d))/, '.').replace(/percent|prozent/, '%').replace(/€|euros?|eur$/, 'eur').replace(/^\$|(?:us)?dollars?|usd$/, 'usd').replace(/^(eur|usd)(.*)$/, '$2$1');
 // search(q) → { rows, answer } (node/websearch.mjs; answer is the one exact value where the question has one) · read(url) → { markdown, title, final, error, blocked }
-// whole(page, questions) → of a page longer than the reader hands out: its passages for these questions, or null (node/longpage.mjs, since 3.261)
+// whole(page, questions) → of a page longer than the reader hands out: its passages for these questions, or null (node/longpage.mjs, since 3.260)
 export async function researchOf({ question, budget, search, read, whole = null, self = '', clock = Date.now }) {
   const p = partsOf(question); if (!p) return { error: 'ask a question in words: /research?q=heat pump or gas boiler for an old house' };
   const t0 = clock(), want = Math.min(RESEARCH.most, Math.max(400, Math.round(Number(budget) || RESEARCH.budget)));

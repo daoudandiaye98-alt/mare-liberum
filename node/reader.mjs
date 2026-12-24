@@ -126,7 +126,7 @@ export function digest(html, base, { full = false, shape = null } = {}) {
 // read one page for an agent; robots(host) returns the site's robots.txt (cached by the caller)
 // shape (since 3.38, node/compat.mjs): { target, remove, html, raw } — raw keeps the page's markup as it came (rawHtml)
 // (since 3.250) what the page says goes on without the characters nobody sees, and a page that commands its reader says so (node/untrusted.mjs)
-// (since 3.261) the whole of a long page stays for the questions asked of it (node/longpage.mjs); the answer itself is as long as before
+// (since 3.260) the whole of a long page stays for the questions asked of it (node/longpage.mjs); the answer itself is as long as before
 export const readUrl = async (raw, o) => { const { whole, ...r } = await readRaw(raw, o); if (whole && !o?.shape) long.keep(r.final || r.url, quietPage({ markdown: whole }).markdown); return quietPage(r); };
 async function readRaw(raw, { robots, full = false, shape = null } = {}) {
   let u; try { u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${String(raw).trim()}`); } catch { return { error: 'not a web address' }; }

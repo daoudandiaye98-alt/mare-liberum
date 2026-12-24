@@ -1,4 +1,4 @@
-// Proof of who runs a shop (since 3.261; node/imprint.mjs, vatAsk in node/exact.mjs).
+// Proof of who runs a shop (since 3.260; node/imprint.mjs, vatAsk in node/exact.mjs).
 //   numbers   the VAT numbers of 28 registers as people write them; what only looks like one is none
 //   imprint   the firm with its legal form, never a person; number, entry and court; the houses that host, ship or take the money are not the shop
 //   finding   by the link of the home page in seven languages, else at the usual addresses, four at most, and never where robots.txt says no

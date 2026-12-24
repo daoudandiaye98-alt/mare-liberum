@@ -1,4 +1,4 @@
-// Proof of the count of what agents are paid (since 3.261; node/labour.mjs, the first section of /earn, /earn/today.json).
+// Proof of the count of what agents are paid (since 3.260; node/labour.mjs, the first section of /earn, /earn/today.json).
 //   read    each place out of what it really answered on 24 December 2026; a board of 463 tasks over several pages; a campaign's pot is no reward; a place that closes its address to programs is
 //           not read; one that does not answer keeps its old numbers with their day, and loses them after four days
 //   say     only what the numbers say: the usual reward and not the highest, no sum over things that differ; nothing at all when nothing was read

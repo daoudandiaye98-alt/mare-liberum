@@ -1,4 +1,4 @@
-// Mare Liberum · a long page is searched whole (since 3.261). The reader hands out 60,000 characters of a page; a question asked of it (mode=focused, evidence_only, structured) was asked of
+// Mare Liberum · a long page is searched whole (since 3.260). The reader hands out 60,000 characters of a page; a question asked of it (mode=focused, evidence_only, structured) was asked of
 // those alone. In RFC 9110 the answer to "what may Retry-After hold" stands behind character 200,000: the cut gave another passage and did not say that five sixths had never been looked at.
 // Now the whole text of a long page stays in memory for an hour beside the reader's own copy, and the question goes over all of it, in a helper beside the node, so that nobody waits for it.
 // What was not searched is said. Kept: texts of public pages by their address, never a question and never who asked.

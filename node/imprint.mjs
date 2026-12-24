@@ -1,4 +1,4 @@
-// Mare Liberum · who runs a shop, by its own imprint and by the VAT register of the European Union (since 3.261). A shop that takes money in the Union has to say who it is, and most write their VAT
+// Mare Liberum · who runs a shop, by its own imprint and by the VAT register of the European Union (since 3.260). A shop that takes money in the Union has to say who it is, and most write their VAT
 // number under it. That number can be asked for at one place, free and without a key: VIES, where the tax offices of 27 states and Northern Ireland answer. A number that is not valid, or that
 // belongs to somebody else, is one of the few hard signs an agent can have before it spends its person's money. A valid one proves less: a number can be copied, and the word says so.
 //   findImprint(host, get)   its imprint, by the link on the home page, else at the usual addresses; robots.txt decides

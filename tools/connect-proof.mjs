@@ -253,7 +253,7 @@ await proof('/sitemap.xml names the hubs first, dated by the newest hub; /sitema
   for (const p of ['/route', '/treasury']) assert.ok(!locs.includes(p), `${p} answers noindex and stands in no sitemap`);
   assert.ok(locs.includes('/atlas/country/de') && locs.some((p) => p.startsWith('/brief/')) && locs.includes('/llms.txt'), 'the other pages stay');
   for (const m of ['site', 'brain', 'buy']) assert.ok(idx.includes(`/sitemaps/${m}.xml`), m);
-  // (3.261.0: the cards of websites and the briefs in other languages are no result of Google's: node/forsearch.mjs; the whole list names their maps)
+  // (3.260.0: the cards of websites and the briefs in other languages are no result of Google's: node/forsearch.mjs; the whole list names their maps)
   const all = (await call('/sitemap-all.xml')).text; for (const m of ['briefs-i18n', 'sites-live']) { assert.ok(!idx.includes(`/sitemaps/${m}.xml`), m); assert.ok(all.includes(`/sitemaps/${m}.xml`), m); }
   assert.ok(idx.includes(`<loc>${BASE}/sitemaps/site.xml</loc></sitemap>`), 'site.xml is not dated by the build');
   assert.ok(!/<lastmod>/.test(site), 'no page of site.xml claims a day it did not change');
@@ -292,7 +292,7 @@ await proof('sites-live.xml lists only sites whose map answered, and none the At
   const x = (await call('/sitemaps/sites-live.xml')).text, locs = [...x.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [`${BASE}/site/good-shop.com`]); assert.ok(x.includes(`<loc>${BASE}/site/good-shop.com</loc><lastmod>2026-11-22</lastmod>`), 'dated by its map');
 });
-await proof('/site/<adult name> says noindex, nofollow; a site never mapped stays 404 for a crawler; a good one is open to every search engine but Google (3.261)', async () => {
+await proof('/site/<adult name> says noindex, nofollow; a site never mapped stays 404 for a crawler; a good one is open to every search engine but Google (3.260)', async () => {
   const a = await call('/site/xfapsters.com', { headers: BOT }); assert.equal(a.status, 200); assert.equal(a.headers.get('x-robots-tag'), 'noindex, nofollow');
   const n = await call('/site/never-mapped-site.com', { headers: BOT }); assert.equal(n.status, 404); assert.match(n.headers.get('x-robots-tag'), /noindex/);
   const g = await call('/site/good-shop.com', { headers: BOT }); assert.equal(g.status, 200); assert.equal(g.headers.get('x-robots-tag'), 'googlebot: noindex, follow');

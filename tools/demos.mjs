@@ -1,4 +1,4 @@
-// Mare Liberum · measures the five demos of the order OMEGA II (§5.3) at a running node and writes config/demos.json, from which /demos is made (node/demos.mjs). Since 3.261.
+// Mare Liberum · measures the five demos of the order OMEGA II (§5.3) at a running node and writes config/demos.json, from which /demos is made (node/demos.mjs). Since 3.260.
 //   NODE_USE_ENV_PROXY=1 node tools/demos.mjs [https://mareliberum.dev]
 // Each demo is one job, done twice: the usual way and by the sea. Counted are the calls, the time, what the agent has to read (letters by four), and whether what came holds the answer; the sign of
 // the answer is written here before anything is asked. The usual way starts at the page that holds the answer: finding it is not counted, so it looks better than it is in life.

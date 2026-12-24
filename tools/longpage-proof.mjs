@@ -1,4 +1,4 @@
-// Proof of the question that goes over the whole of a long page (since 3.261; node/longpage.mjs, node/reader.mjs, node/lens.mjs).
+// Proof of the question that goes over the whole of a long page (since 3.260; node/longpage.mjs, node/reader.mjs, node/lens.mjs).
 //   store   the whole text stays an hour, beside the reader's copy, within a fixed size; a short page is not kept twice
 //   door    /read?mode=focused, evidence_only and structured find what stands behind the first 60,000 characters; the plain answer is as long as before; what was not searched is said
 //   again   a copy whose whole is gone is read anew when a question is asked, and not when the page is asked plainly
