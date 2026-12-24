@@ -46,7 +46,7 @@ export const ALIASES = Object.freeze({
   // (since 3.257) who wants to be listed ("/add" stood on the list of 23 December) finds the page that says how
   '/add': '/maker', '/get-listed': '/maker', '/list-your-service': '/maker', '/providers': '/maker', '/makers': '/maker',
   // (since 3.257) the tables of the book by their short names
-  '/ports': '/facts/default-ports', '/exit-codes': '/facts/exit-codes', '/constants': '/facts/constants', '/clock-changes': '/facts/clock-changes', '/minimum-wage': '/facts/minimum-wages', '/vat-rates': '/facts/vat-rates', '/toolbox': '/facts/tools-for-the-job', '/http-headers': '/facts/http-headers', '/limits': '/facts/service-limits', '/model-prices': '/facts/model-prices', '/llm-prices': '/facts/model-prices', '/rate-limits': '/facts/service-limits', '/easter': '/facts/moving-days',
+  '/ports': '/facts/default-ports', '/exit-codes': '/facts/exit-codes', '/constants': '/facts/constants', '/clock-changes': '/facts/clock-changes', '/minimum-wage': '/facts/minimum-wages', '/vat-rates': '/facts/vat-rates', '/toolbox': '/facts/tools-for-the-job', '/http-headers': '/facts/http-headers', '/limits': '/facts/service-limits', '/model-prices': '/facts/model-prices', '/llm-prices': '/facts/model-prices', '/rate-limits': '/facts/service-limits', '/easter': '/facts/moving-days', '/alternatives': '/facts/open-source-alternatives', '/open-source-alternatives': '/facts/open-source-alternatives', '/self-hosted': '/facts/open-source-alternatives',
   // (since 3.250) from the same list on 21 and 22 December: the cards of the smaller MCP doors without their ending, two well-known files
   // with a wrong one, the price page in another language, the description under /api
   '/mcp/gateway/server-card': '/mcp/gateway/server-card.json',

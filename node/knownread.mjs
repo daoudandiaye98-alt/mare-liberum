@@ -10,6 +10,7 @@
 //   the minimum wages of Eurostat and of the German law, melting and boiling points at Wikidata
 //   and since 3.260 what services allow, each from the page of its maker (node/limits.mjs): a row whose page does not say its number any more leaves the book (moves);
 //   and what language models cost, from the list of OpenRouter, every day (node/models.mjs)
+//   and since 3.261 the open programs that stand in for a service, from awesome-selfhosted and, one call for each of a hundred repositories, from ecosyste.ms (node/standins.mjs)
 // Of every answer the time and the SHA-256 of the bytes that came are kept: that is what "read" means here. A source that does not answer, or
 // answers with less than its share (least), leaves the old table standing; half a table never replaces a whole one.
 import { createHash } from 'node:crypto';
@@ -17,6 +18,7 @@ import { EOL_ALIASES } from './everyday.mjs';
 import { STEADY } from './steady.mjs';
 import { LIMITSOURCES } from './limits.mjs';
 import { MODELSOURCE } from './models.mjs';
+import { STANDINSOURCE, REPOSOURCE } from './standins.mjs';
 const MANY = new Set(Object.values(EOL_ALIASES));
 
 export const KREAD = Object.freeze({ ms: 60_000, bytes: 12_000_000, cycles: 6, many: 24, gapMs: 250 });
@@ -36,7 +38,7 @@ export function sources(year = new Date().getUTCFullYear()) {
     http: { by: 'IANA', licence: 'public domain', uri: 'https://www.iana.org/assignments/http-status-codes/http-status-codes-1.csv', least: 50, take: (t) => t.split(/\r?\n/).slice(1).map(csvLine).filter((l) => /^[1-5]\d\d$/.test(l[0]) && !/unassigned/i.test(l[1])).map((l) => [Number(l[0]), short(l[1].replace(/\((?:OBSOLETED|Unused|TEMPORARY).*$/i, '')), short(l[2].replace(/[[\]]/g, ''), 60)]).filter((l) => l[1]) },
     vat: { by: 'VATcomply', licence: 'open API', uri: 'https://api.vatcomply.com/vat_rates', least: 26, take: (t) => Object.fromEntries(JSON.parse(t).filter((v) => /^[A-Z]{2}$/.test(v.country_code) && Number(v.standard_rate) > 0 && v.member_state !== false).map((v) => [v.country_code === 'EL' ? 'GR' : v.country_code, [Number(v.standard_rate), [...(v.reduced_rates || []), ...(v.super_reduced_rate ? [v.super_reduced_rate] : [])].map(Number).filter((n) => n > 0).sort((a, b) => a - b)]])) },
   };
-  Object.assign(S, STEADY, LIMITSOURCES, { models: MODELSOURCE });
+  Object.assign(S, STEADY, LIMITSOURCES, { models: MODELSOURCE, standins: STANDINSOURCE, repos: REPOSOURCE });
   for (const id of Object.keys(FIGURES)) S[id] = { by: 'World Bank', licence: 'CC BY 4.0', uri: `${WB}/country/all/indicator/${id}?format=json&mrnev=1&per_page=400`, least: 120, figure: true, take: (t) => Object.fromEntries(JSON.parse(t)[1].filter((r) => Number.isFinite(r.value) && /^\d{4}$/.test(r.date) && (/^[A-Z]{2}$/.test(r.country?.id || '') || LANDS.has(r.countryiso3code))).map((r) => [LANDS.has(r.countryiso3code) ? r.countryiso3code : r.country.id, [r.value, Number(r.date)]])) };
   for (const y of [year, year + 1]) for (const cc of HOLIDAY_LANDS) S[`holidays:${cc}:${y}`] = { by: 'Nager.Date', licence: 'MIT', uri: `https://date.nager.at/api/v3/PublicHolidays/${y}/${cc}`, least: 3, take: (t) => JSON.parse(t).filter((h) => day(h.date) && (h.types || ['Public']).includes('Public')).map((h) => [h.date, short(h.name), h.global ? 1 : 0]) };
   return S;
@@ -49,9 +51,12 @@ export async function readKnown({ fetchFn = fetch, now = Date.now, was = null, o
   for (const [name, s] of Object.entries(sources(year))) {
     if (only && !only(name)) continue;
     try {
+      // a source that is asked for one row at a time (each): a row that does not come stays as it was
+      if (s.each) { const old = out.tables[name] || {}, t = {}; for (const [k, path] of s.each) { try { const r = await fetchFn(`${s.uri}${path}`, { headers: { 'user-agent': ua, accept: 'application/json' }, signal: AbortSignal.timeout(KREAD.ms) }); if (!r.ok) throw new Error(String(r.status)); const v = s.one(k, await r.text()); if (v) t[k] = v; } catch { if (old[k]) t[k] = old[k]; } if (gapMs) await new Promise((ok) => setTimeout(ok, gapMs)); }
+        if (sizeOf(t) < s.least) throw new Error(`only ${sizeOf(t)} rows, ${s.least} expected`); out.tables[name] = t; out.sources[name] = { by: s.by, uri: s.uri, licence: s.licence, at: new Date(now()).toISOString(), hash: `sha256:${createHash('sha256').update(JSON.stringify(t)).digest('hex')}`, rows: sizeOf(t) }; continue; }
       const r = await fetchFn(s.uri, { headers: { 'user-agent': ua, accept: s.html ? 'text/html, */*;q=0.1' : 'application/json, text/csv;q=0.9, */*;q=0.1', ...(s.html ? { 'accept-language': 'en' } : {}) }, signal: AbortSignal.timeout(KREAD.ms) }); if (!r.ok) throw new Error(`status ${r.status}`);
       const b = Buffer.from(await r.arrayBuffer()); if (b.length > KREAD.bytes) throw new Error('too long');
-      const t = s.take(b.toString('utf8')), n = sizeOf(t), before = sizeOf(out.tables[name]); if (!s.moves && (n < s.least || n < before * 0.8)) throw new Error(`only ${n} rows, ${Math.max(s.least, Math.ceil(before * 0.8))} expected`);
+      const t = s.take(s.open ? await s.open(b) : b.toString('utf8')), n = sizeOf(t), before = sizeOf(out.tables[name]); if (!s.moves && (n < s.least || n < before * 0.8)) throw new Error(`only ${n} rows, ${Math.max(s.least, Math.ceil(before * 0.8))} expected`);
       if (s.moves) { const lost = { ...(out.lost || {}) }; for (const id of Object.keys(t)) delete lost[id]; for (const id of Object.keys(out.tables[name] || {})) if (!t[id]) lost[id] = out.at.slice(0, 10); out.lost = lost; }
       out.tables[name] = t; out.sources[name] = { by: s.by, uri: s.uri, licence: s.licence, at: new Date(now()).toISOString(), hash: `sha256:${createHash('sha256').update(b).digest('hex')}`, rows: n };
     } catch (e) { failed.push({ name, why: String(e?.message || e).slice(0, 120) }); }

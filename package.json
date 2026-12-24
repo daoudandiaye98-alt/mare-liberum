@@ -245,6 +245,7 @@
     "proof:address": "node tools/address-proof.mjs",
     "proof:board": "node tools/board-proof.mjs",
     "proof:demos": "node tools/demos-proof.mjs",
+    "proof:standins": "node tools/standins-proof.mjs",
     "proof:longpage": "node tools/longpage-proof.mjs",
     "proof:moving": "node tools/moving-proof.mjs",
     "proof:servicelimits": "node tools/servicelimits-proof.mjs",
