@@ -180,7 +180,9 @@ const checks = {
   async families(t) {
     // every family of pages has its map, each map holds at most 50,000 addresses, robots.txt names the index
     const idx = (await t.call('/sitemap.xml')).text;
-    for (const m of ['hubs', 'site', 'briefs-i18n', 'buy', 'brain', 'works', 'sites-live']) assert.ok(idx.includes(`${BASE}/sitemaps/${m}.xml`), m);
+    for (const m of ['hubs', 'site', 'buy', 'brain', 'works']) assert.ok(idx.includes(`${BASE}/sitemaps/${m}.xml`), m);
+    // (since 3.260: the cards of websites and the briefs in other languages are no result of Google's, node/forsearch.mjs: the whole list names their maps)
+    const all = (await t.call('/sitemap-all.xml')).text; for (const m of ['briefs-i18n', 'sites-live']) assert.ok(all.includes(`${BASE}/sitemaps/${m}.xml`) && !idx.includes(`${BASE}/sitemaps/${m}.xml`), m);
     for (const p of ['/route', '/treasury']) assert.ok(!(await t.call('/sitemaps/site.xml')).text.includes(`<loc>${BASE}${p}</loc>`), `${p} answers noindex and stands in no map`);
     const src = readFileSync(join(ROOT, 'node/core.mjs'), 'utf8'); assert.match(src, /const PER_MAP = (\d+);/); assert.ok(Number(/const PER_MAP = (\d+);/.exec(src)[1]) <= 50000); assert.match(src, /ds\.slice\(0, 45000\)/);
     assert.match(readFileSync(join(ROOT, 'site/robots.txt'), 'utf8'), /^Sitemap: https:\/\/mareliberum\.dev\/sitemap\.xml$/m);
