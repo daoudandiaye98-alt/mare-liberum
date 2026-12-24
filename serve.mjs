@@ -14,6 +14,7 @@
 //   MARE_SHIP_DIR      where signed code bundles wait for the updater (default: <MARE_STATE>/ship; see node/ship.mjs)
 // A sea of your own for a team: open http://localhost:<port>/harbour. The package to take home: /download on any node.
 import { createServer } from 'node:http';
+import { createCrowd, busyAnswer, moreDoors } from './node/crowd.mjs';
 import { Readable } from 'node:stream';
 import { join, dirname, normalize, extname, sep } from 'node:path';
 import { readFileSync, statSync, createReadStream } from 'node:fs';
@@ -222,8 +223,12 @@ let open = 0, stopping = false;
 if (process.env.MARE_STATE) ours.uptime = createUptime({ file: join(process.env.MARE_STATE, 'uptime.json'), log });
 const ownCall = (ua) => /^MareLiberum-/.test(String(ua || ''));
 
+// (since 3.260) more than the node can serve: who can come again is told so before anything is opened for him (node/crowd.mjs)
+ours.crowd = createCrowd();
+
 const server = createServer(async (req, res) => {
   open++; res.on('close', () => { open--; });
+  { const away = ours.crowd.turn(req, open); if (away) { const b = busyAnswer(away); res.writeHead(b.status, b.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 503, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : b.body); } }
   try {
     if (req.url.split('?')[0] === '/_ship') return await takeShip(req, res, { dir: shipDir, keys: shipKeysNow, log, dock });
     if (req.url.startsWith(DOCK.path)) {
@@ -266,7 +271,9 @@ const server = createServer(async (req, res) => {
 server.on('error', (e) => { log('mare_listen', e?.message); process.exit(1); });
 // a caller that sends its request drop by drop does not hold a place for long
 server.keepAliveTimeout = 65000; server.headersTimeout = 20000; server.requestTimeout = 45000;
-server.listen(port, host, () => { ours.uptime?.open(); console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`); });
+// (since 3.260) backlog: who knocks while the loop is on a long breath waits in the system's own line. With the usual 511 places a burst lost its knocks and those callers waited 30 seconds for nothing
+let doors = null;
+server.listen({ port, host, backlog: 4096, reusePort: true }, () => { doors = moreDoors(server, { port, host, log }); ours.uptime?.open(); console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`); });
 
 // (since 3.248) one question of the node's own right after the start, counted nowhere: it lays out the tables, the doors and the tools the
 // first caller would otherwise wait for (0.8 seconds instead of 0.03)
@@ -296,7 +303,7 @@ async function stop(sig) {
   try { projects?.flush(); } catch {}
   try { ours.crew?.stop(); ours.bridge?.stop(); ours.receipts?.stop(); await ours.how?.save(); } catch {}
   console.log(`Mare Liberum: ${sig}, closing`);
-  server.close(); server.closeIdleConnections?.(); try { ours.uptime?.close(); } catch {}
+  doors?.close(); server.close(); server.closeIdleConnections?.(); try { ours.uptime?.close(); } catch {}
   for (let i = 0; i < 60 && open > 0; i++) await new Promise((r) => setTimeout(r, 100));
   await Promise.race([Promise.allSettled([...later]), new Promise((r) => setTimeout(r, 5000))]);
   try { await Promise.race([stopBooks(db), new Promise((r) => setTimeout(r, 3000))]); } catch {}
