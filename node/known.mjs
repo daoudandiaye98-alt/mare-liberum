@@ -26,9 +26,10 @@ import { readKnown, FIGURES, HOLIDAY_LANDS } from './knownread.mjs';
 import { feastsIn } from './feasts.mjs';
 import { HEADERS } from './headers.mjs';
 import { LIMITS, findLimit, saysOf } from './limits.mjs';
+import { findModel, sayModel, saysOfModel, MODELSOURCE } from './models.mjs';
 import { PORTS, OWNPORTS, CONSTS, EXITS, CLOCKS, HTTPSAY, OWNHTTP, clocks } from './steady.mjs';
 
-export const KNOWN = Object.freeze({ file: 'config/known/tables.json', days: { figure: 180, countries: 180, eol: 30, http: 365, vat: 30, way: 45, steady: 365, wage: 120, limit: 30 }, everyMs: 7 * 864e5, live: 4000, liveMs: 600_000, words: 14 });
+export const KNOWN = Object.freeze({ file: 'config/known/tables.json', days: { figure: 180, countries: 180, eol: 30, http: 365, vat: 30, way: 45, steady: 365, wage: 120, limit: 30, model: 10 }, everyMs: 7 * 864e5, dailyMs: 864e5, live: 4000, liveMs: 600_000, words: 14 });
 const plus = (iso, days) => new Date(Date.parse(iso) + days * 864e5).toISOString().slice(0, 10), group = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const nice = (v, u) => (u === '%' ? `${Math.round(v * 100) / 100} %` : u === 'years' ? `${Math.round(v * 10) / 10} years` : `${Math.abs(v) >= 1000 ? group(Math.round(v)) : Math.round(v * 100) / 100}${u ? ` ${u}` : ''}`);
 const plain = (s) => String(s).normalize('NFKD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss'), umlaut = (s) => s.replace(/[äöüÄÖÜß]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' })[c]);
@@ -153,6 +154,7 @@ export function* rowsOf(T, { names: N = PACKAGES, base = 'https://mareliberum.de
   if (t.http?.length) for (const [name, [holds, what, at1, doc]] of Object.entries(HEADERS)) { const n = name.toLowerCase(); yield { row: { id: `header:${n}`, for: `HTTP header ${name}`, a: `${name} (${what}): ${holds} (${doc})`, at: at1, by: new URL(at1).hostname.replace(/^www\./, ''), one: true, until: year('http') }, cls: 'header', names: { [EVERY]: [n] }, texts: [...(/-|^(?:ETag|Referer|Vary)$/.test(name) ? HEADSAY.map((x) => `${n} ${x}`) : []), ...(name === 'Retry-After' ? ['header seconds or date', 'seconds or date', 'header format seconds or date', 'header in seconds or date'].map((x) => `${n} ${x}`) : [])] }; }
   // what services allow: only what the page of the maker said when it was read last (node/limits.mjs)
   for (const r of LIMITS) { const seen = t[r.page]?.[r.id]; if (seen) yield { row: { id: `limit:${r.id}`, for: r.for, a: r.a, at: r.uri, ...(seen[0] ? { o: seen[0] } : {}), src: r.page, until: plus(at(r.page), KNOWN.days.limit) }, cls: 'limit', names: {}, texts: saysOf(r) }; }
+  for (const m of t.models || []) yield { row: { id: `model:${m[0]}`, for: `price and window of ${m[1]}`, a: sayModel(m), at: MODELSOURCE.uri, f: `.data[] | select(.id == "${m[0]}") | .pricing.prompt`, src: 'models', one: true, until: plus(at('models'), KNOWN.days.model) }, cls: 'model', names: {}, texts: saysOfModel(m) };
   // ways without an answer: what stands there moves by the day or the minute, the address and the field do not
   const day0 = plus(T.at, KNOWN.days.way);
   for (const [svc, host] of Object.entries(STATUS)) yield { row: { id: `status:${svc}`, for: `is ${svc} down (its own status page)`, at: `https://${host}/api/v2/status.json`, f: '.status.description', until: day0 }, cls: 'service', names: { [EVERY]: svc === 'npm' ? ['npm', 'npm registry'] : [svc] } };
@@ -241,7 +243,7 @@ export function createKnown({ file = null, tables = null, dir = null, now = Date
     entries: () => { const g = rowsOf(T ||= read(), { names: names || namesIn(file), base }); return T.held && Object.keys(T.held).length ? (function* () { for (const e of g) if (!heldOf(e.row.id)) yield e; })() : g; }, get version() { return B?.v || null; },
     // the row for a task in plain words, or null; a long text is no task of one fact
     // (since 3.260) a question may carry words that ask for nothing ("exact", "with source", "details"): only where its own key leads nowhere, they are left out once
-    find(text) { const w = wordsOf(text); if (!w.length || w.length > KNOWN.words) return null; const hit = book.at(keyOfWords(w)); if (hit) return hit; const l = w.filter((x) => !IDLE.has(x)); const idle = l.length > 1 && l.length < w.length && w.length - l.length <= 3 ? book.at(keyOfWords(l)) : null; if (idle) return idle; const m = B && findLimit(text); return m ? book.row(`limit:${m.id}`) : null; },
+    find(text) { const w = wordsOf(text); if (!w.length || w.length > KNOWN.words) return null; const hit = book.at(keyOfWords(w)); if (hit) return hit; const l = w.filter((x) => !IDLE.has(x)); const idle = l.length > 1 && l.length < w.length && w.length - l.length <= 3 ? book.at(keyOfWords(l)) : null; if (idle) return idle; if (!B) return null; const m = findLimit(text); if (m) return book.row(`limit:${m.id}`); const x = findModel(text, T.tables.models); return x ? book.row(`model:${x[0]}`) : null; },
     // a question that sets things side by side ("population of Senegal compared to Germany", "capital of Mali and Niger"): the row of each part, or null
     // where one is missing. What the first part asks holds for the others, when they only name another country
     parts(text) {
@@ -253,8 +255,8 @@ export function createKnown({ file = null, tables = null, dir = null, now = Date
     note(hit) { if (hit in count) count[hit]++; },
     stats: () => ({ rows: B?.rows.length ?? null, answers: B ? B.rows.filter((r) => r.a).length : null, keys: B?.K.length ?? null, ambiguous: B?.ambiguous ?? null, live: live.size, read_at: (T ||= read()).at, made_ms: B?.ms ?? null, hits: { ...count } }),
     // read the sources again; what changed is in the new tables, what a source did not say stays as it was
-    async refresh() { if (!fetchFn) return null; const { book: t, failed } = await readKnown({ fetchFn, now, was: (T ||= read()) }); const moved = changesOf(T, t); t.history = { ...(T.history || {}) }; t.held = { ...(T.held || {}) }; for (const m of moved) { const [, , fig] = m.id.split(':'); t.history[m.id] = [{ value: m.was[0], year: m.was[1], read_on: (T.sources[fig]?.at || T.at).slice(0, 10), kind: m.kind }, ...(t.history[m.id] || [])].slice(0, 5); delete t.held[m.id]; } T = t; saveOwn(); await make(); log('mare_known', `read again: ${moved.length} answers changed, ${failed.length} sources failed`); return { failed, moved }; },
-    start() { make().catch((e) => log('mare_known', e?.message)); if (!fetchFn || timer) return; const turn = () => { if (!rest() && now() - Date.parse((T ||= read()).at) > KNOWN.everyMs) book.refresh().catch((e) => log('mare_known', e?.message)); }; timer = setInterval(turn, 3_600_000); timer.unref?.(); setTimeout(turn, 120_000).unref?.(); },
+    async refresh(only = null) { if (!fetchFn) return null; const { book: t, failed } = await readKnown({ fetchFn, now, only, was: (T ||= read()) }); const moved = changesOf(T, t); t.history = { ...(T.history || {}) }; t.held = { ...(T.held || {}) }; for (const m of moved) { const [, , fig] = m.id.split(':'); t.history[m.id] = [{ value: m.was[0], year: m.was[1], read_on: (T.sources[fig]?.at || T.at).slice(0, 10), kind: m.kind }, ...(t.history[m.id] || [])].slice(0, 5); delete t.held[m.id]; } T = t; saveOwn(); await make(); log('mare_known', `read again: ${moved.length} answers changed, ${failed.length} sources failed`); return { failed, moved }; },
+    start() { make().catch((e) => log('mare_known', e?.message)); if (!fetchFn || timer) return; const turn = () => { if (rest()) return; T ||= read(); const bad = (e) => log('mare_known', e?.message); if (now() - Date.parse(T.full || T.at) > KNOWN.everyMs) book.refresh().catch(bad); else if (now() - Date.parse(T.sources.models?.at || 0) > KNOWN.dailyMs) book.refresh((n) => n === 'models').catch(bad); }; timer = setInterval(turn, 3_600_000); timer.unref?.(); setTimeout(turn, 120_000).unref?.(); },
     stop() { clearInterval(timer); timer = null; },
   };
   return book;
