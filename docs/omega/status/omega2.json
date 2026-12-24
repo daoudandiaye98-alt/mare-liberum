@@ -181,5 +181,65 @@
   ],
   "gap": null,
   "measured": "111 Grenzen auf 70 Seiten der Hersteller, wöchentlich neu gelesen; 323 Modelle, täglich; 137 Fragen vor dem ersten Lauf geschrieben: 123 richtig, keine falsch"
+ },
+ {
+  "id": "X-SHOP",
+  "requirement": "Vor dem Bezahlen: wer hinter einem Shop steht, an einem amtlichen Register geprüft (§8, Organ 24)",
+  "state": "already_proven",
+  "evidence": [
+   "node/imprint.mjs",
+   "node/storeword.mjs",
+   "node/shopcheck.mjs",
+   "proof:imprint",
+   "proof:storeword"
+  ],
+  "gap": "große Häuser sperren Leser aus und bleiben ohne Befund",
+  "measured": "von Hand an echten Shops: bei 21 von 24 erreichbaren die USt-Nummer im Impressum gefunden und über VIES bestätigt"
+ },
+ {
+  "id": "X-LOHN",
+  "requirement": "Was Agenten heute für Arbeit bekommen, gezählt statt behauptet (§5, §10.1)",
+  "state": "already_proven",
+  "evidence": [
+   "node/labour.mjs",
+   "proof:labour"
+  ],
+  "gap": null,
+  "measured": "24.12.2026: 1.448 offene bezahlte Aufgaben auf sieben Brettern; auf Taskmarket zahlt die Hälfte von 463 höchstens 0,02 USD, bis zu 394 Einreichungen je Aufgabe"
+ },
+ {
+  "id": "X-DEMOS",
+  "requirement": "Fünf Vorführungen, üblicher Weg gegen Meer, mit Zeit, Tokens, Ergebnis und Preis (§5.3)",
+  "state": "already_proven",
+  "evidence": [
+   "tools/demos.mjs",
+   "config/demos.json",
+   "node/demos.mjs",
+   "proof:demos"
+  ],
+  "gap": null,
+  "measured": "97,6 % weniger Tokens über vier Arbeiten; der einzelne Aufruf dauert beim Meer in vier von vier länger"
+ },
+ {
+  "id": "X-STANDIN",
+  "requirement": "Werkzeugwahl: offenes Programm statt eines Dienstes, mit Lizenz und Nutzung (§8, Organ 6)",
+  "state": "already_proven",
+  "evidence": [
+   "node/standins.mjs",
+   "proof:standins"
+  ],
+  "gap": null,
+  "measured": "275 Zeilen, wöchentlich neu gelesen"
+ },
+ {
+  "id": "X-GOOGLE",
+  "requirement": "Google zeigt, was das Meer selbst sagt, nicht Steckbriefe fremder Websites (§6, Verbreitung)",
+  "state": "partial",
+  "evidence": [
+   "node/forsearch.mjs",
+   "proof:indexhub"
+  ],
+  "gap": "ob es die Ursache war, zeigt die Search Console erst in zwei bis vier Wochen",
+  "measured": "24.12.2026: 880 von 1.000 Beispielen im Index sind /site-Seiten; 2.400 Seiten im Index, 250.000 draußen; Googlebot seit 28.11. fast weg; keine manuelle Maßnahme"
  }
 ]

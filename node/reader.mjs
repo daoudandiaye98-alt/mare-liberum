@@ -3,6 +3,7 @@
 // A PDF is read too (since 3.59): its text layer, as Markdown, beside the node (node/pdf.mjs).
 import { safeHost, publicDns, grab, robotsGroups, robotsAllows, readPage } from './check.mjs';
 import { aside } from './aside.mjs';
+import { long } from './longpage.mjs';
 import { quietPage } from './untrusted.mjs';
 import { entities, leanMarkdown, parseHtml, attrs, LEAN_MAX } from './lean.mjs';
 export { entities };
@@ -125,7 +126,8 @@ export function digest(html, base, { full = false, shape = null } = {}) {
 // read one page for an agent; robots(host) returns the site's robots.txt (cached by the caller)
 // shape (since 3.38, node/compat.mjs): { target, remove, html, raw } — raw keeps the page's markup as it came (rawHtml)
 // (since 3.250) what the page says goes on without the characters nobody sees, and a page that commands its reader says so (node/untrusted.mjs)
-export const readUrl = async (raw, o) => quietPage(await readRaw(raw, o));
+// (since 3.261) the whole of a long page stays for the questions asked of it (node/longpage.mjs); the answer itself is as long as before
+export const readUrl = async (raw, o) => { const { whole, ...r } = await readRaw(raw, o); if (whole && !o?.shape) long.keep(r.final || r.url, quietPage({ markdown: whole }).markdown); return quietPage(r); };
 async function readRaw(raw, { robots, full = false, shape = null } = {}) {
   let u; try { u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${String(raw).trim()}`); } catch { return { error: 'not a web address' }; }
   if (!/^https?:$/.test(u.protocol)) return { error: 'only http and https pages' };
@@ -155,9 +157,9 @@ async function readRaw(raw, { robots, full = false, shape = null } = {}) {
     let meta, md, found, cut, shaped, clean; try { ({ meta, md, links: found, cut, shaped, html: clean } = await aside(import.meta.url, 'digest', [r.body, final, shape ? { full, shape: { target: shape.target, remove: shape.remove, html: !!shape.html } } : { full }])); } catch (e) { return { url: u.href, final, host, status: r.status, error: e?.code === 'EBUSY' ? e.message : 'this page could not be read in time; it is built in a way that stalls readers' }; }
     // the links the page leads on to, as full addresses (the Markdown writes those on the page's own site as paths)
     const links = (found || []).filter((l) => l.text && l.text.length >= 2).slice(0, 60);
-    return { url: u.href, final, host, status: r.status, htmlBytes: r.body.length, title: meta.title, description: meta.description, lang: meta.lang, words: md.split(/\s+/).filter(Boolean).length, jsOnly: meta.shell || undefined, noindex: meta.noindex || undefined, markdown: md.slice(0, 60_000), truncated: md.length > 60_000 || undefined, partial: cut || undefined, links, full: full || undefined,
+    return { url: u.href, final, host, status: r.status, htmlBytes: r.body.length, title: meta.title, description: meta.description, lang: meta.lang, words: md.split(/\s+/).filter(Boolean).length, jsOnly: meta.shell || undefined, noindex: meta.noindex || undefined, markdown: md.slice(0, 60_000), truncated: md.length > 60_000 || undefined, whole: md.length > 60_000 ? md : undefined, partial: cut || undefined, links, full: full || undefined,
       ...(shape ? { shaped: shaped || undefined, html: shape.html ? clean : undefined, rawHtml: shape.raw ? r.body : undefined, type: shape.raw || shape.html ? (type || undefined) : undefined } : {}) };
   }
-  if (/^text\/|json|markdown|xml/.test(type)) return { url: u.href, final, host, status: r.status, type, markdown: r.body.slice(0, 60_000), truncated: r.body.length > 60_000 || undefined, ...(shape?.raw ? { rawHtml: r.body } : {}) };
+  if (/^text\/|json|markdown|xml/.test(type)) return { url: u.href, final, host, status: r.status, type, markdown: r.body.slice(0, 60_000), truncated: r.body.length > 60_000 || undefined, whole: r.body.length > 60_000 ? r.body : undefined, ...(shape?.raw ? { rawHtml: r.body } : {}) };
   return { url: u.href, final, host, status: r.status, type, error: `this reader reads web pages, text and PDFs, not ${type.split(';')[0] || 'this kind of file'}` };
 }

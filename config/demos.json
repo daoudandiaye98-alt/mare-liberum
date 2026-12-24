@@ -1,0 +1,149 @@
+{
+ "format": "mare.demos/1",
+ "measured": "2026-12-24",
+ "node": "3.259.0",
+ "demos": [
+  {
+   "id": "coding-error",
+   "title": "An error while building",
+   "job": "What helps against \"npm ERR! code ERESOLVE unable to resolve dependency tree\"?",
+   "sign": "legacy-peer-deps",
+   "usual": {
+    "what": "open the page of npm install in its documentation",
+    "calls": 1,
+    "ms": 55,
+    "tokens": 9892,
+    "holds": true,
+    "at": [
+     "https://docs.npmjs.com/cli/v11/commands/npm-install"
+    ]
+   },
+   "sea": {
+    "what": "the reef: cures that were brought about and tried",
+    "calls": 1,
+    "ms": 168,
+    "tokens": 102,
+    "holds": true,
+    "at": [
+     "https://mareliberum.dev/reef?q=npm%20ERR!%20code%20ERESOLVE%20unable%20to%20resolve%20dependency%20tree"
+    ]
+   },
+   "run": "curl -s 'https://mareliberum.dev/reef?q=npm%20ERR!%20code%20ERESOLVE'",
+   "price": "free, no key"
+  },
+  {
+   "id": "which-tool",
+   "title": "Which tool for the job",
+   "job": "An MCP server that queries a PostgreSQL database, one that others use.",
+   "sign": "the name of a server and how much it is used",
+   "usual": {
+    "what": "search the official MCP registry, which does not say how much a server is used",
+    "calls": 1,
+    "ms": 15,
+    "tokens": 5818,
+    "holds": false,
+    "at": [
+     "https://registry.modelcontextprotocol.io/v0/servers?search=postgres&limit=30"
+    ]
+   },
+   "sea": {
+    "what": "the open index: used ones first, with stars or downloads and their day",
+    "calls": 1,
+    "ms": 160,
+    "tokens": 2578,
+    "holds": true,
+    "at": [
+     "https://mareliberum.dev/search?q=postgres+mcp+server&limit=3"
+    ]
+   },
+   "run": "curl -s 'https://mareliberum.dev/search?q=postgres+mcp+server&limit=3'",
+   "price": "free, no key"
+  },
+  {
+   "id": "research",
+   "title": "One passage out of a long document",
+   "job": "What may the HTTP header Retry-After hold? From the standard itself, RFC 9110.",
+   "sign": "HTTP-date or a number of seconds",
+   "usual": {
+    "what": "open RFC 9110 and read it",
+    "calls": 1,
+    "ms": 272,
+    "tokens": 112696,
+    "holds": true,
+    "at": [
+     "https://www.rfc-editor.org/rfc/rfc9110.html"
+    ]
+   },
+   "sea": {
+    "what": "the one section that answers, word for word, with its address",
+    "calls": 1,
+    "ms": 354,
+    "tokens": 289,
+    "holds": true,
+    "at": [
+     "https://mareliberum.dev/rfc/9110?q=what%20may%20the%20Retry-After%20header%20hold"
+    ]
+   },
+   "run": "curl -s 'https://mareliberum.dev/rfc/9110?q=Retry-After'",
+   "price": "free, no key"
+  },
+  {
+   "id": "continuity",
+   "title": "Going on where another one stopped",
+   "job": "Take over a half-done job in a new session.",
+   "sign": "the next step",
+   "usual": {
+    "what": "read the whole record of the session before (measured on four jobs of our own, one model)",
+    "calls": null,
+    "ms": null,
+    "tokens": null,
+    "holds": true,
+    "at": []
+   },
+   "sea": {
+    "what": "a handoff: goal, done, tried, open, next",
+    "calls": 1,
+    "ms": 382,
+    "tokens": 241,
+    "holds": true,
+    "at": [
+     "https://mareliberum.dev/k"
+    ],
+    "left_in_ms": 151
+   },
+   "also": "Four jobs, taken over by Claude Haiku: 40 of 40 questions right from the whole record, 39 of 40 from the handoff, with 95.5 % less to read and 18.7 % fewer tokens for the whole run. One model, one run for each.",
+   "evidence": "artifacts/omega/triebwerk-handoff/report.json",
+   "run": "curl -s -X POST https://mareliberum.dev/k -H 'content-type: application/json' -d '{\"text\":\"GOAL … DONE … OPEN … NEXT …\",\"days\":7}'",
+   "price": "free, no key; gone after the days you name"
+  },
+  {
+   "id": "purchase",
+   "title": "A last look before an agent pays",
+   "job": "The person said yes to 13.99 USD for a bag of coffee. Does that still hold?",
+   "sign": "go, ask or stop",
+   "usual": {
+    "what": "open the product page once more and look for the price",
+    "calls": 1,
+    "ms": 305,
+    "tokens": 1292,
+    "holds": true,
+    "at": [
+     "https://www.deathwishcoffee.com/products/gingerdead-coffee"
+    ]
+   },
+   "sea": {
+    "what": "one word: go, ask or stop, with what the page says now",
+    "calls": 1,
+    "ms": 1348,
+    "tokens": 106,
+    "holds": true,
+    "at": [
+     "https://mareliberum.dev/deal?url=https%3A%2F%2Fwww.deathwishcoffee.com%2Fproducts%2Fgingerdead-coffee&was=13.99%20USD"
+    ]
+   },
+   "also": "A mandate cuts a smaller key from one that holds credit: which doors, how much a call, a day and in all, until when. It is prepaid, so nobody can owe anything. The whole way from the price to the receipt runs in a proof with play money (tools/paidpath-proof.mjs); no stranger has paid for anything yet.",
+   "run": "curl -s 'https://mareliberum.dev/deal?url=<product page>&was=19.99+EUR'",
+   "price": "free up to the limit of the hour, then see /pricing; the mandate itself costs nothing"
+  }
+ ]
+}

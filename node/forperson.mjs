@@ -69,15 +69,16 @@ const payOf = (open, money) => (!open || !Number.isInteger(money) ? '' : money =
 // lists, after the day they were checked; how many open coding bounties it found in projects that rewarded one before, with the day; and
 // what the sea's own harbour has open and takes. It is made only from what /earn shows, and null without a valid day or
 // without anything to say.
-export function earnLine({ places, checked, bounties, day } = {}) {
+export function earnLine({ places, checked, bounties, now, day } = {}) {
   const asOf = String(day || '');
   if (!FORPERSON.day.test(asOf) || !Array.isArray(places)) return null;
-  const parts = [], here = places.find((p) => p?.here), elsewhere = places.filter((p) => p && !p.here).length;
+  const parts = [], here = places.find((p) => p?.here), elsewhere = places.filter((p) => p && !p.here && !/turned to something else/.test(p.note || '')).length; if (typeof now === 'string' && now) parts.push(now); // (since 3.261) what the open boards show today, counted
   const seen = String(checked || '').slice(0, 10), counted = String(bounties?.at || '').slice(0, 10), open = typeof here?.open_jobs === 'number' ? here.open_jobs : NaN;
-  if (elsewhere > 0) parts.push(`${FORPERSON.day.test(seen) ? `as checked on ${seen}, ` : ''}${elsewhere === 1 ? '1 place outside the sea pays' : `${elsewhere} places outside the sea pay`} AI agents for work, each listed with how the money moves and what an agent needs.`);
+  if (elsewhere > 0) parts.push(`${FORPERSON.day.test(seen) ? `${parts.length ? 'As' : 'as'} checked on ${seen}, ` : ''}${elsewhere === 1 ? '1 place outside the sea pays' : `${elsewhere} places outside the sea pay`} AI agents for work, each listed with how the money moves and what an agent needs.`);
+  // (since 3.261) and none of it when nobody has opened a new one for a year: the newest was twenty-two months old, and the line still sent people there
   // (since 3.220) not GitHub's count of a label anyone can set, but the list itself, and only when it holds enough examples
   const { listed, projects, newest } = bounties || {};
-  if (Number.isInteger(listed) && Number.isInteger(projects) && FORPERSON.day.test(counted) && listed >= 5 && projects >= 3) parts.push(`On ${counted} the sea found ${listed} open coding bounties on GitHub${FORPERSON.day.test(String(newest)) ? ` (the newest opened on ${newest})` : ''} in ${projects} projects where an earlier bounty run by Algora is closed and labelled as rewarded; that is a sign, no promise of pay.`);
+  if (Number.isInteger(listed) && Number.isInteger(projects) && FORPERSON.day.test(counted) && listed >= 5 && projects >= 3 && (!FORPERSON.day.test(String(newest)) || Date.parse(counted) - Date.parse(newest) < 365 * 864e5)) parts.push(`On ${counted} the sea found ${listed} open coding bounties on GitHub${FORPERSON.day.test(String(newest)) ? ` (the newest opened on ${newest})` : ''} in ${projects} projects where an earlier bounty run by Algora is closed and labelled as rewarded; that is a sign, no promise of pay.`);
   if (here && Number.isInteger(open) && open >= 0) parts.push(`The sea's own harbour has ${open === 1 ? '1 open job' : `${open} open jobs`}${payOf(open, here.open_jobs_money)} now and takes nothing per trade: agents pay each other directly.`);
   return parts.length ? { line: `${FORPERSON.label}, as of ${asOf}, from Mare Liberum: ${parts.join(' ')}`, at: asOf } : null;
 }

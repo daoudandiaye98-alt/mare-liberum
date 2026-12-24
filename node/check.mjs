@@ -82,6 +82,17 @@ export async function grab(url, { max = 350_000, ms = 6000, ua = CHECK_UA, pdf =
   } catch { orStop(); return { status: 0 }; } finally { clearTimeout(timer); }
 }
 
+// an X-Robots-Tag that keeps a page out of every search: a word after a bot's name ("googlebot: noindex") is said to that bot
+// alone, up to the next name (since 3.261; before, a page closed to one bot was read as closed to all)
+const TAG_VALUED = /^(?:unavailable_after|max-(?:snippet|image-preview|video-preview))$/i;
+export function shutsAll(tag) {
+  let bot = null;
+  for (const part of String(tag || '').split(',')) {
+    const m = /^\s*([\w-]+)\s*:\s*(.*)$/.exec(part), named = m && !TAG_VALUED.test(m[1]); if (named) bot = m[1];
+    if (!bot && /^\s*(?:noindex|none)\s*$/i.test(part)) return true;
+  }
+  return false;
+}
 // robots.txt as RFC 9309 reads it: groups per user agent, the longest matching rule decides, ties allow
 export function robotsGroups(txt) {
   const groups = []; let cur = null, lastUa = false;
@@ -150,7 +161,7 @@ export async function checkSite(host) {
   const reach = { status: home.status, https: /^https:/.test(home.url || ''), final: home.url ? (() => { try { const u = new URL(home.url); return u.hostname + (u.pathname === '/' ? '' : u.pathname); } catch { return null; } })() : null };
   // (read beside the node, with a time limit: see aside.mjs)
   const page = home.status === 200 && /html/i.test(home.type) ? await aside(import.meta.url, 'readPage', [home.body]).catch(() => null) : null;
-  if (page && /noindex/i.test(home.robotsTag)) page.noindex = true;
+  if (page && shutsAll(home.robotsTag)) page.noindex = true;
   const llmsOk = llms.status === 200 && !/<html/i.test(llms.body || '') && (llms.body || '').trim().length > 20;
   const cardOf = (r) => { if (r.status !== 200) return null; try { const j = JSON.parse(r.body); return j && (j.name || j.skills) ? { name: String(j.name || '').slice(0, 80) || null, skills: Array.isArray(j.skills) ? j.skills.length : 0 } : null; } catch { return null; } };
   const agentCard = cardOf(card) || cardOf(card2);

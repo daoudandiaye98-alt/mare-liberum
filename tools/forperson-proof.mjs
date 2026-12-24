@@ -63,8 +63,10 @@ const LEAF_CHECKS = [
   }],
   ['/earn: the places elsewhere with their check, the open bounties with their count day, the harbour that takes nothing', (L) => {
     const places = [{ name: 'Harbour', here: true, open_jobs: 0 }, { name: 'A' }, { name: 'B' }, { name: 'C' }];
-    const r = L.earnLine({ places, checked: '2026-11-20', bounties: { total: 671, listed: 5, projects: 3, newest: '2025-02-15', at: '2026-12-11T16:44:05.279Z' }, day: DAY });
-    assert.deepEqual(r, { line: 'For your person, as of 2026-12-11, from Mare Liberum: as checked on 2026-11-20, 3 places outside the sea pay AI agents for work, each listed with how the money moves and what an agent needs. On 2026-12-11 the sea found 5 open coding bounties on GitHub (the newest opened on 2025-02-15) in 3 projects where an earlier bounty run by Algora is closed and labelled as rewarded; that is a sign, no promise of pay. The sea\'s own harbour has 0 open jobs now and takes nothing per trade: agents pay each other directly.', at: DAY });
+    const r = L.earnLine({ places, checked: '2026-11-20', bounties: { total: 671, listed: 5, projects: 3, newest: '2026-02-15', at: '2026-12-11T16:44:05.279Z' }, day: DAY });
+    assert.deepEqual(r, { line: 'For your person, as of 2026-12-11, from Mare Liberum: as checked on 2026-11-20, 3 places outside the sea pay AI agents for work, each listed with how the money moves and what an agent needs. On 2026-12-11 the sea found 5 open coding bounties on GitHub (the newest opened on 2026-02-15) in 3 projects where an earlier bounty run by Algora is closed and labelled as rewarded; that is a sign, no promise of pay. The sea\'s own harbour has 0 open jobs now and takes nothing per trade: agents pay each other directly.', at: DAY });
+    // (since 3.261) nobody opened a new one for a year: no word of them; a place that turned to something else is no place that pays; what the boards show today comes first
+    const old = L.earnLine({ places: [...places, { name: 'D', note: 'turned to something else' }], checked: '2026-11-20', bounties: { total: 671, listed: 5, projects: 3, newest: '2025-02-15', at: '2026-12-11T16:44:05.279Z' }, now: 'On this day 3 boards show 4 tasks.', day: DAY }).line; assert.ok(!/bount/.test(old), old); assert.match(old, /from Mare Liberum: On this day 3 boards show 4 tasks\. As checked on 2026-11-20, 3 places outside/);
     const one = L.earnLine({ places: [{ here: true, open_jobs: 1 }, { name: 'A' }], bounties: { total: 70, listed: 30, projects: 18, newest: 'soon', at: '2026-12-10T08:00:00Z' }, day: DAY }).line;
     assert.ok(one.includes(': 1 place outside the sea pays AI agents for work, each listed with how the money moves and what an agent needs. On 2026-12-10 the sea found 30 open coding bounties on GitHub in 18 projects where an earlier bounty run by Algora is closed and labelled as rewarded; that is a sign, no promise of pay. The sea\'s own harbour has 1 open job now'), one);
   }],
@@ -218,8 +220,9 @@ const BREAK = [
   ['a chain address counts as a place to reach', "x.protocol === 'https:' || x.protocol === 'http:' ?", 'true ?'],
   ['a line without a valid day', 'if (!nm || !FORPERSON.day.test(d)) return null;', 'if (!nm) return null;'],
   ['the HTML is not escaped', '${esc(fp.line)}', '${fp.line}'],
-  ['/earn counts the harbour among the places elsewhere', 'elsewhere = places.filter((p) => p && !p.here).length;', 'elsewhere = places.length;'],
-  ['/earn drops the day of the check of the places', "${FORPERSON.day.test(seen) ? `as checked on ${seen}, ` : ''}", ''],
+  ['/earn counts the harbour among the places elsewhere', "elsewhere = places.filter((p) => p && !p.here && !/turned to something else/.test(p.note || '')).length;", 'elsewhere = places.length;'],
+  ['/earn sends people to bounties nobody has opened for a year', " && (!FORPERSON.day.test(String(newest)) || Date.parse(counted) - Date.parse(newest) < 365 * 864e5)", ''],
+  ['/earn drops the day of the check of the places', "${FORPERSON.day.test(seen) ? `${parts.length ? 'As' : 'as'} checked on ${seen}, ` : ''}", ''],
   ['/earn speaks of bounties without the day they were counted', 'Number.isInteger(projects) && FORPERSON.day.test(counted)', 'Number.isInteger(projects)'],
   ['/earn takes a broken count of bounties', 'if (Number.isInteger(listed) && Number.isInteger(projects) &&', 'if ('],
   ['/earn claims a harbour without its count of open jobs', 'if (here && Number.isInteger(open) && open >= 0)', 'if (here)'],
