@@ -235,6 +235,7 @@
     "proof:jobcheck": "node tools/jobcheck-proof.mjs",
     "proof:sprint": "node tools/sprint-proof.mjs",
     "proof:commands": "node tools/commands-proof.mjs",
+    "proof:walletpay": "node tools/walletpay-proof.mjs",
     "proof:doubt": "node tools/doubt-proof.mjs",
     "proof:microflow": "node tools/microflow-proof.mjs",
     "proof:kontor": "node tools/kontor-proof.mjs",

@@ -28,6 +28,7 @@ import { createHostProof } from './hostproof.mjs'; // (since 3.256)
 import { createRuns, runsDoc } from './runs.mjs'; // (since 3.256)
 import { priceVersion } from './pricever.mjs'; // (since 3.256) one version for all prices
 import { commandOf } from './commands.mjs';
+import { WALLETPAY, walletDoors, walletPage } from './walletpay.mjs';
 import { GUIDE, shortGuide, tariffOf } from './tariff.mjs'; // (since 3.262) one table of what every door costs, and the short guide made from it
 import { withMandates, createOnceBook, mandateRefusal, DOOR_MICRO, usd as usdOfMicro } from './kontor.mjs'; // (since 3.250) keys with a limit, one-time marks, quotes and the account
 import { kontorAnswer, isKontor } from './kontordoor.mjs';
@@ -2628,6 +2629,8 @@ const reserveHears = (db, cfg) => {
     else if (what === 'set' && ['unsettled', 'refunded', 'revoked'].includes(row?.status)) { const r = db.flow?.reserveTakenBack?.(row.id); if (r) behind(cfg, r); }
   });
 };
+// (since 3.262) a payment of whoever runs the sea, made to try the till: the money moved, and it is nobody's purchase. It stands as a test from its first line on, with its transaction
+const testTill = (L) => Object.assign(Object.create(L), { sale: (row) => L.sale({ ...row, own: true, status: 'test' }), saleSet: (id, p) => L.saleSet(id, { ...p, ...(p?.status ? { status: 'test' } : {}) }) });
 const ownTry = (L) => Object.assign(Object.create(L), { sale: (row) => L.sale({ ...row, own: true }) });
 const trafficOf = (db, cfg) => {
   const t = (db.traffic ||= createTraffic({ kv: hKv(db, cfg) })), L = ledgerOf(cfg);
@@ -3779,6 +3782,8 @@ async function handleOne(req, db, cfg = {}) {
   ctx.who = who.name; ctx.whoKind = who.kind;
   // the sea's own calls (its sessions, proofs and buoy): answered like any other, counted nowhere, strengthen no path
   ctx.own = who.kind === 'self';
+  // (since 3.262) whoever runs the sea tries the till from a browser and says so: counted nowhere, and what he pays is a test in the books (testTill)
+  if (req.headers.get(WALLETPAY.own) === '1') ctx.own = ctx.tried = true;
   // the house agent (Angel): answered like any agent; what it is handed is counted apart from the headline
   if (isHouse(who)) ctx.house = true;
   // the door the request came through (the first part of the address), for the ledger of what the shared brain spares
@@ -4317,7 +4322,7 @@ async function handleOne(req, db, cfg = {}) {
     }
     const args = async () => { const a = { ...Object.fromEntries(url.searchParams), ...(req.method === 'POST' ? await body() : {}) }; delete a.__p; return a; };
     // ---------------------------------------------------------------- the till: the one paid move of the sea (node/pay.mjs)
-    const payCfg = cfg.pay || payConfig(), ledger = ctx.own ? ownTry(ledgerOf(cfg)) : ledgerOf(cfg), paidHdr = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS };
+    const payCfg = cfg.pay || payConfig(), ledger = ctx.tried ? testTill(ledgerOf(cfg)) : ctx.own ? ownTry(ledgerOf(cfg)) : ledgerOf(cfg), paidHdr = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS };
     const caller = () => callerHash(ip, req.headers.get('user-agent'));
     reserveHears(db, cfg);
     // (since 3.248) what a call brings to a paid door: the wish to pay in pearls (node/pearlpay.mjs), else a payment over x402, else nothing
@@ -4638,6 +4643,8 @@ async function handleOne(req, db, cfg = {}) {
       return json(d, 200, { 'cache-control': 'public, max-age=300', ...CORS });
     }
     // how to pay, step by step, as plain text: three commands to copy (node/pay.mjs)
+    // (since 3.262) a person with a wallet in the browser pays one call (node/walletpay.mjs)
+    if (path === WALLETPAY.path && req.method === 'GET') return /text\/html/.test(req.headers.get('accept') || '') ? new Response(walletPage(base), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', vary: 'accept', ...CORS } }) : json({ what: 'a page for a person with a wallet in the browser: one call, one signature, USDC on Base', page: `${base}${WALLETPAY.path}`, doors: walletDoors(base).map(({ fields, ...d }) => ({ ...d, asks_for: fields.map(([k]) => k) })), for_an_agent: `${base}/pay/howto` }, 200, { 'cache-control': 'public, max-age=300', ...CORS });
     if (path === '/pay/howto' && req.method === 'GET') return new Response(payHowto(termsFor(payCfg, { base }), base), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
     if (path === '/settle') {
       if (req.method !== 'POST') return json({ what: 'Hand in the receipt of a payment and get the paid route at once. No account.', post: `POST ${base}/settle {"q":"<your task>","tx":"<transaction hash of your USDC transfer on Base>"}`, x402: `POST ${base}/settle {"q":"<your task>","payment":"<base64 x402 payment payload>"}`, try_free: `POST ${base}/route?q=<your task>&free=true gives the first 3 paths without payment`, how_to_pay: `${base}/pay/howto`, prices: `${base}/job`, pay: howToPay(termsFor(payCfg, { base }), base),
@@ -5139,7 +5146,7 @@ async function handleOne(req, db, cfg = {}) {
     // to /seat/confirm, which gives the seat only for a payment Stripe confirmed, writes the sale once and goes on to /thanks.
     // /seat?as=key (or ?a=key) is /session?as=key; /seats and /licence say the offer, the card first
     if (path === '/seat' && actOf(url) === 'key') path = '/session';
-    if (path === '/seats' || path === '/licence' || path === '/seat' || path === '/seat/confirm' || path === '/thanks' || (path.startsWith('/pay/') && path !== '/pay/howto')) {
+    if (path === '/seats' || path === '/licence' || path === '/seat' || path === '/seat/confirm' || path === '/thanks' || (path.startsWith('/pay/') && path !== '/pay/howto' && path !== WALLETPAY.path)) {
       const sh = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', ...CORS };
       const routeUsd = pricingOf(payCfg, base).amount_usd, act = actOf(url);
       // a host that can only read links (the web fetch of ChatGPT, Claude, Gemini) gets the link with a GET as well: it writes nothing
