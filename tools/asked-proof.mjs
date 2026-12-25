@@ -48,6 +48,28 @@ await proof('(since 3.263) a number belongs to its word and a year to its deed: 
   assert.equal(line('In what year did Oskar Lind join the Traun Workers Union?', 'When the Traun Workers Union won the 1993 Vorderstein election, Oskar Lind joined the council.', 'Oskar Lind'), null);
 });
 await proof('(since 3.263) what was described may be the page itself', () => { assert.match(line('Which bridge was built in 1957 across the river Traun to connect the old market to the station?', 'The Kadel Bridge is made of concrete.\n\nIt was built in 1957 across the river Traun and connects the old market to the station.', 'Kadel Bridge'), /^Kadel Bridge: It was built in 1957/); });
+await proof('(since 3.264) another of the same last name, another award, a note at the foot, and what something was once called', () => {
+  // the page of a namesake: his second name is the first name asked for. The page of the one who was asked for, under a short form of his name, is read
+  assert.equal(line('What day, month, and year was Daniel Harrow, the figure skater, born?', '# Edwin Harrow\n\nSir Edwin Daniel Harrow (19 December 1902 – 10 October 1983) was an English actor.', 'Edwin Harrow'), null);
+  assert.match(line('On what day, month and year was William Harrow born?', '# Bill Harrow\n\nWilliam Harrow (born 19 August 1946) is an American politician.', 'Bill Harrow') || '', /19 August 1946/);
+  assert.match(line('What day, month, and year was Daniel Harrow, the figure skater, born?', '# Daniel Harrow (figure skater)\n\nDaniel Harrow (born 18 August 1987) is a British former figure skater.', 'Daniel Harrow (figure skater)') || '', /18 August 1987/);
+  // the last word of an award's name is not the award
+  assert.equal(line('Who received the Selma Rosenfeld Award in 2010?', '# Marco Ferrante\n\nIn 1996 he won the Italian Prize for Artificial Intelligence and in 2003 the Marie Curie Excellence Award. He is the recipient of an Advanced Grant (2010) given to Luca Bianchi and himself.', 'Marco Ferrante'), null);
+  assert.match(line('Who received the Selma Rosenfeld Award in 2010?', '# Selma Rosenfeld Award\n\nThe award is given every year.\n\n- 2009: Anna Koch\n- 2010: Michio Sato\n- 2011: Peter Holm', 'Selma Rosenfeld Award') || '', /Michio Sato/);
+  assert.match(line('In what year did Karl Friedrich Kolbe receive the American Chemical Society Award in Pure Chemistry?', '# Karl Friedrich Kolbe\n\nKolbe was awarded the ACS Award in Pure Chemistry in 1934.' + `\n\nHe taught organic matter at a college in the north and wrote about radicals that live long. `.repeat(20), 'Karl Friedrich Kolbe') || '', /1934/, 'its short form');
+  assert.equal(line('How many inductees did the Northern Classical Music Hall of Fame have in 2007?', '# Nat Colman\n\n2000: Rock and Roll Hall of Fame inductee\n2007: Hit Parade Hall of Fame inductee 12\n2010: Named among the 50 Great Voices', 'Nat Colman'), null);
+  assert.equal(line('Who founded the municipality of Cucarra, Boyana, Colombia?', '# Cucarra\n\nCucarra is a town and municipality in Boyana.\n\n## Referencias\n\n1. ↑ "Municipalities of Colombia", founded by Carlos Mendez. Cucarra, Boyana.', 'Cucarra'), null);
+  assert.equal(line('What was the original name of the village of Merrien Springs, Michigan?', '# Merrien Springs, Michigan\n\nVillage of Merrien Springs in Berton County, Michigan, United States. Merrien Springs lies on the Saint Anton River in Michigan.', 'Merrien Springs, Michigan'), null);
+  assert.match(line('What was the original name of the village of Merrien Springs, Michigan?', "# Merrien Springs, Michigan\n\nThe village of Merrien Springs was originally called Fox's Prairie, for a chief who lived there.", 'Merrien Springs, Michigan') || '', /Fox's Prairie/);
+  const box = '| Born | Amelia Joselyn Billings 12 April 1976 (age 50) New Zealand |'; assert.equal(line('In which town in New Zealand was Amelia Billings born?', box, 'Amelia Billings'), null); assert.match(line('Where was Amelia Billings born?', box, 'Amelia Billings') || '', /New Zealand/);
+  assert.match(line('In which town in New Zealand was actress Amelia Billings born and raised?', 'Amelia Billings was born and raised in Masterdon, a town in New Zealand.', 'Amelia Billings') || '', /Masterdon/);
+});
+await proof('(since 3.264) an office belongs to its field, a day to the word it stands behind, and a first name to its bearer', () => {
+  const T = 'Rodrigo Alvear', P = '# Rodrigo Alvear\n\nAlvear appointed Antonio Mucho as his first minister of labor in the government. '; assert.equal(line("Who was Rodrigo Alvear's first Minister of Defence in the government?", P, T), null); assert.match(line("Who was Rodrigo Alvear's first Minister of Labour in the government?", P, T) || '', /Antonio Mucho/, 'spelled either way');
+  const J = 'John Bramwell (politician)', Q = 'On what day, month, and year was John Bramwell appointed as a member of the Queensland Legislative Council?'; assert.equal(line(Q, '# John Bramwell\n\nAlthough his membership of the Queensland Legislative Council was a lifetime appointment, Bramwell resigned on 17 November 1869.', J), null); assert.match(line(Q, '# John Bramwell\n\nOn 3 July 1863 he was appointed as a member of the Queensland Legislative Council, and resigned on 17 November 1869.', J) || '', /3 July 1863/); assert.match(line('On what day, month, and year did John Bramwell resign from the Queensland Legislative Council?', '# John Bramwell\n\nBramwell resigned from the Queensland Legislative Council on 17 November 1869.', J) || '', /17 November 1869/);
+  assert.equal(line('In what year did Anna Hambleton first appear in Genova City?', '# List of characters\n\nYolanda Hambleton first appeared in Genova City on June 30, 2005, as the mother of Devon.', 'List of characters'), null); assert.match(line('In what year did Anna Hambleton first appear in Genova City?', '# List of characters\n\nAnna Hambleton first appeared in Genova City on June 25, 2008.', 'List of characters') || '', /2008/);
+  const D = 'In what year did Belinda Mbeto become the Deputy President of South Africa?'; assert.equal(line(D, "# Belinda Mbeto\n\nIn South Africa's first elections in April 1994, Mbeto became a member of the National Assembly of South Africa.", 'Belinda Mbeto'), null); assert.match(line(D, '# Belinda Mbeto\n\nShe became the Deputy President of South Africa in 2008.', 'Belinda Mbeto') || '', /2008/);
+});
 
 say('the judge');
 await proof('a passage about the subject is opened, not answered, and it is said what is missing', () => {
@@ -76,7 +98,16 @@ await proof('short questions that were answered before still are, and rows are r
 await finish('asked-proof.mjs', [
   ['a life counts as a date', 'node/asked.mjs', "if (!ask.life) raw = raw.replace(", 'if (false) raw = raw.replace('],
   ['the references are read as text', 'node/asked.mjs', "siehe auch)$/i.test(h)) continue;", "siehe auch)$/i.test(h) && false) continue;"],
-  ['anybody on the page will do', 'node/asked.mjs', "    if (first && !(first.last.test(f)", "    if (false && !(first.last.test(f)"],
+  ['anybody on the page will do', 'node/asked.mjs', "    if (first && !(says(first, f)", "    if (false && !(says(first, f)"],
+  ['the page of a namesake is read', 'node/asked.mjs', "if (another(ask, T, page)) return null;", ""],
+  ['any award is the award', 'node/asked.mjs', "return !own.length || own.filter((r) => r.test(t)).length * 2 >= own.length ||", "return true ||"],
+  ['any minister will do', 'node/asked.mjs', "if (ask.field && ![f, H.f, T].some((y) => ask.field.test(y))) continue;", ""],
+  ['any office will do', 'node/asked.mjs', "if (ask.role && !ask.role.test(`${T} ${H.f} ${f} ${P}`)) continue;", ""],
+  ['the day he left is the day he came', 'node/asked.mjs', "return !e || W.some((w) => w.rx.test(e[1]));", "return true;"],
+  ['any bearer of the last name', 'node/asked.mjs', "if (own.some((x) => x.g.length === 2 &&", "if (false && own.some((x) => x.g.length === 2 &&"],
+  ['a note at the foot is an answer', 'node/asked.mjs', "if (/^[\\s\\d.*-]*(?:↑|\\^\\s)/.test(raw)) continue;", ""],
+  ['what it is counts as what it was called', 'node/asked.mjs', "if (ask.renamed) c = BEFORE.test(f) ? c.filter((x) => calledSo(f, x)) : [];", ""],
+  ['somebody is his own birthplace', 'node/asked.mjs', "!(ask.life && ask.groups.some((g) =>", "!(false && ask.groups.some((g) =>"],
   ['a figure may be missing', 'node/asked.mjs', "must: by ? false : fig || (!name", "must: by ? false : (!name"],
   ['a passage is enough', 'node/sonarjudge.mjs', "if (strict(ask) && !C[kind]", "if (false && !C[kind]"],
   ['only all words together are looked up', 'node/sonaropen.mjs', "names = ask ? namesFor(ask) : [];", "names = [];"],
@@ -87,7 +118,7 @@ await finish('asked-proof.mjs', [
   ['season 2 is season 4', 'node/asked.mjs', "|| ask.pairs.some((x) => !x.test(f) && !x.test(H.f) && !x.test(T))", ""],
   ['the year of another prize', 'node/asked.mjs', "if (ask.years.length && G.some(", "if (false && G.some("],
   ['the year of an election is one of a deed', 'node/asked.mjs', "return all1.length > 0 && all1.every(", "return false && all1.every("],
-  ['the page itself is never the answer', 'node/asked.mjs', "if (mayBeTitle && !c.length &&", "if (false && !c.length &&"],
+  ['the page itself is never the answer', 'node/asked.mjs', "if (mayBeTitle && !ask.renamed && !c.length &&", "if (false && !c.length &&"],
   ['a number is left behind', 'node/asked.mjs', "return [first, more].filter(Boolean).map(whole);", "return [first, more].filter(Boolean);"],
   ['a search that stumbled is given up', 'node/sonaropen.mjs', "if (r.status >= 500 && /", "if (r.status >= 5000 && /"],
   ['the rest of a long page is not looked at', 'node/sonaropen.mjs', "leanPage(g.whole || g.text)", "leanPage(g.text)"],

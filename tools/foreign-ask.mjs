@@ -2,7 +2,7 @@
 // one asks what one has thought of. This tool takes sets that strangers wrote for other purposes, draws rows with a fixed seed, asks them and says how often the place
 // claims something that is not so. The sets themselves are not kept in this repository (their authors ask that the questions do not spread); only the seed, the row numbers
 // and the verdicts are, so that anybody can draw the same rows.
-//   node tools/foreign-ask.mjs simpleqa <simple_qa_test_set.csv> [--base https://mareliberum.dev] [--n 100] [--seed 3263] [--out file.json] [--show]
+//   node tools/foreign-ask.mjs simpleqa <simple_qa_test_set.csv> [--base https://mareliberum.dev] [--n 100] [--seed 3263] [--rows 12,340] [--out file.json] [--show]
 //   node tools/foreign-ask.mjs nl2bash <all.nl> --cm <all.cm> …        what somebody wants from a shell, and the command that does it
 // right: it claims an answer and the answer holds the key · WRONG: it claims one and does not · open: it says itself that it found none (holds: the key stands in what it hands over)
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ export const holds = (text, want) => {
   return p.length > 1 && p.length < 5 && !/\d/.test(w) && /^\p{Lu}/u.test(String(want).trim()) && p.at(-1).length > 4 && !GENERIC.test(p.at(-1)) && t.includes(` ${p.at(-1)} `);
 };
 const rows = set === 'simpleqa' ? csv(readFileSync(file, 'utf8')).slice(1).filter((r) => r.length >= 3).map(([meta, q, a]) => ({ q, a, kind: `${/'topic': '([^']+)/.exec(meta)?.[1] || ''}/${/'answer_type': '([^']+)/.exec(meta)?.[1] || ''}` })) : set === 'nl2bash' ? (() => { const cm = readFileSync(arg('cm'), 'utf8').split('\n'); return readFileSync(file, 'utf8').split('\n').map((q, i) => ({ q: q.trim(), a: (cm[i] || '').trim(), kind: (cm[i] || '').trim().split(/\s/)[0] })).filter((r) => r.q && r.a); })() : (console.error('simpleqa or nl2bash'), process.exit(2));
-let s = seed >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, pick = new Set(); while (pick.size < Math.min(N, rows.length)) pick.add(Math.floor(rnd() * rows.length));
+let s = seed >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, pick = new Set(arg('rows') ? arg('rows').split(',').map(Number).filter((i) => rows[i]) : []); while (!arg('rows') && pick.size < Math.min(N, rows.length)) pick.add(Math.floor(rnd() * rows.length));
 const words = (c) => new Set(c.replace(/\$\(|`|[|;&(){}]/g, ' ').split(/\s+/).filter((w) => /^[a-z][\w.-]*$/.test(w))), n = {}, ms = [], out = [];
 for (const i of pick) {
   const { q, a, kind } = rows[i], t0 = performance.now(); let j = null; try { j = await (await fetch(`${base}/brain?fmt=beside&q=${encodeURIComponent(q)}`, { headers: { 'user-agent': 'MareLiberum-session/1.0', accept: 'application/json' }, signal: AbortSignal.timeout(12_000) })).json(); } catch { /* counted as nothing */ }
