@@ -2610,7 +2610,7 @@ const bookSays = (cfg, goal, own = false) => {
   const k = knownOf(cfg); if (!k?.find) return null; if (!k.made) return toolSays(goal); const r = k.find(goal); if (!r) return toolSays(goal); if (!r.a || k.hitOf(r) !== 'exact_hit') return null; if (!own) k.note?.('exact_hit');
   const src = k.sourceOf(r), say = `${r.for[0].toUpperCase()}${r.for.slice(1)}: ${r.a}`; return { id: r.id, ticket: { steps: [{}] }, got: { ...(src ? { proof: { hash: src.hash, at: src.at, uri: src.uri } } : {}), name: src?.by || r.by || 'the book of Mare Liberum', endpoint: r.at, stage: src && !r.one ? 'verified' : 'answered', found: say, text: say, at: src?.at, again: againOf(r, printedOf(r)) || undefined, answer: { value: r.v ?? r.a, ...(r.unit ? { unit: r.unit } : {}), what: r.for, ...(r.year ? { as_of: String(r.year) } : {}) } } };
 };
-const reefSays = (db, cfg, base, q, own) => { if (!looksBroken(q)) return null; const a = reefBook().ask(q); if (!a) return null; if (!own) reefCount(db, cfg).hit(a.hit.id); return { ...a, page: `${base}/reef/${a.hit.id}` }; };
+const reefSays = (db, cfg, base, q, own) => { const a = reefBook().ask(q); if (!a || !(looksBroken(q) || (a.hit.sure && !/\b(?:how (?:to|do|can)|command|generate|create|example|tutorial|erstellen|befehl)\b/i.test(q)))) return null; if (!own) reefCount(db, cfg).hit(a.hit.id); return { ...a, page: `${base}/reef/${a.hit.id}` }; };
 const onceOf = (db, cfg) => (db.onceBook ||= createOnceBook({ kv: cfg.kv || db.kv || memoryKv() }));
 // (since 4.0) the installations of the hosts (node/installs.mjs): counted behind the answer, never in its way
 const installsOf = (db, cfg) => (db.installs ||= createInstalls({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey() }));
@@ -3915,7 +3915,7 @@ async function handleOne(req, db, cfg = {}) {
   // the first place for a goal, opened now, or null after ms: no question of its own for the counts, and nothing for a crawler
   const lookNow = (goal, ms, cold = true) => { const look = { own: true, ip: '127.0.0.1' }, sonar = sonarOf(db, cfg, base).sonar;
     // (since 3.250) an error message: the chart answers at once, nothing is looked up (node/reef.mjs)
-    const reefed = reefSays(db, cfg, base, goal, ctx.own || ctx.house); if (reefed) return Promise.resolve({ ticket: { steps: [{}] }, got: { name: 'the reef chart of Mare Liberum', endpoint: reefed.page, stage: reefed.hit.tried ? 'verified' : 'answered', text: reefText(reefed, base) } });
+    const reefed = reefSays(db, cfg, base, goal, ctx.own || ctx.house); if (reefed) return Promise.resolve({ ticket: { steps: [{}] }, got: { name: 'the reef chart of Mare Liberum', endpoint: reefed.page, stage: reefed.hit.tried ? 'verified' : 'answered', ...(reefed.hit.source ? { source: reefed.hit.source } : {}), found: `${reefed.hit.cause} First: ${reefed.hit.ways[0]}`, text: reefText(reefed, base) } });
     // (since 3.261) the book is still being made, in the first seconds after a start: the look goes out at once, and what the book holds goes before it when it is there in time
     if (cold && !ctx.readOnly) { const k = knownOf(cfg); if (k?.hurry && !k.made) { const sent = lookNow(goal, ms, false); return Object.assign(inTime(k.hurry(), ms).then(() => (k.made && bookSays(cfg, goal, ctx.own || ctx.house)) || sent), { whole: sent.whole }); } }
     if (!ctx.readOnly) { const book = bookSays(cfg, goal, ctx.own || ctx.house); if (book) return Promise.resolve(book); }

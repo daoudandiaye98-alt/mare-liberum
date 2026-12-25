@@ -4,7 +4,7 @@
 // it (tools/reef-verify.mjs; config/reef.json says on what and when), or it names the official page it stands on. And each says what only looks like
 // a way off, because that is where the time goes.
 //   GET  /reef?e=<the message>      POST /reef with the message or a whole log as the body (text or {"error": "…"})
-//   GET  /reef.json                 the whole chart, 45 KB: match it on your own machine, and the sea never learns what broke at your place
+//   GET  /reef.json                 the whole chart, 90 KB: match it on your own machine, and the sea never learns what broke at your place
 //   GET  /reef/<id>                 one error on a page of its own
 // Nothing that is sent is kept: only the id of the entry that fitted, per day, and for a message nobody knows the first 12 characters of a hash of
 // its bare form (no names, no paths, no numbers), so the most frequent gap is seen without anybody's text. A leaf: it imports only node:crypto.
@@ -22,19 +22,20 @@ export function createReef({ entries = [], at = null } = {}) {
   function find(text) {
     const lines = String(text || '').slice(0, REEF.maxText).replace(/\x1b\[[0-9;]*m/g, '').split(/\r?\n/).filter((l) => l.trim()).slice(0, REEF.maxLines), hits = new Map();
     lines.forEach((l, i) => { const s = l.slice(0, 1000); for (const e of list) { const m = e.re.exec(s); if (m && m[0].length > (hits.get(e.id)?.n || 0)) hits.set(e.id, { e, n: m[0].length, i, m: m.slice(1).map((x) => x ?? '') }); } });
-    return [...hits.values()].sort((a, b) => b.n - a.n || a.i - b.i);
+    // (since 3.262) of two that explain the same piece, the one that names it stands before the one that caught it with a gap: "No module named 'pkg_resources'" is an entry of its own
+    const gap = (h) => h.m.reduce((s, x) => s + x.length, 0); return [...hits.values()].sort((a, b) => b.n - a.n || gap(a) - gap(b) || a.i - b.i);
   }
   const fill = (s, m) => s.replace(/\{(\d)\}/g, (_, k) => clean(m[Number(k) - 1] || m.find(Boolean) || '') || '…');
-  const say = (h) => { const e = h.e, m = h.m || []; return { id: e.id, error: h.m ? undefined : e.example, cause: fill(e.cause, m), ways: e.ways.map((w) => fill(w, m)), ...(e.avoid ? { not_this: e.avoid } : {}), ...(e.tried ? { tried: `brought about and ended this way on ${e.tried.on}, ${e.tried.at}` } : {}), ...(e.source ? { source: e.source } : {}) }; };
+  const say = (h) => { const e = h.e, m = h.m || []; return { id: e.id, error: h.m ? undefined : e.example, cause: fill(e.cause, m), ways: e.ways.map((w) => fill(w, m)), ...(e.avoid ? { not_this: e.avoid } : {}), ...(e.tried ? { tried: `brought about and ended this way on ${e.tried.on}, ${e.tried.at}` } : {}), ...(e.source ? { source: e.source, ...(e.read ? { read: e.read } : {}) } : {}) }; };
   return {
     size: list.length, tried: list.filter((e) => e.tried).length, at, list, find,
     get: (id) => (byId.has(id) ? say({ e: byId.get(id), m: null }) : null), entry: (id) => byId.get(id) || null,
-    // → { hit, also } or null
-    ask(text) { const h = find(text); return h.length ? { hit: say(h[0]), also: h.slice(1, 3).map((x) => ({ id: x.e.id, cause: fill(x.e.cause, x.m) })) } : null; },
+    // → { hit, also } or null; sure: eight letters of the message or more stand in the pattern itself, so it is this error, also where no word like "error" stands beside it (CrashLoopBackOff)
+    ask(text) { const h = find(text); return h.length ? { hit: Object.defineProperty(say(h[0]), 'sure', { value: h[0].n - h[0].m.join('').length >= 8, enumerable: false }), also: h.slice(1, 3).map((x) => ({ id: x.e.id, cause: fill(x.e.cause, x.m) })) } : null; },
   };
 }
 // the answer in words, short enough to stand in a chat: about 100 to 200 tokens
-export const reefText = (a, base) => [a.hit.cause, '', ...a.hit.ways.map((w, i) => `${i + 1}. ${w}`), ...(a.hit.not_this ? ['', `Not this: ${a.hit.not_this}`] : []), '', a.hit.tried ? `Checked: ${a.hit.tried}.` : `Source: ${a.hit.source}`, ...(a.also.length ? ['', `The same text also fits: ${a.also.map((x) => `${base}${REEF.path}/${x.id}`).join(' · ')}`] : [])].join('\n');
+export const reefText = (a, base) => [a.hit.cause, '', ...a.hit.ways.map((w, i) => `${i + 1}. ${w}`), ...(a.hit.not_this ? ['', `Not this: ${a.hit.not_this}`] : []), '', a.hit.tried ? `Checked: ${a.hit.tried}.` : `Source${a.hit.read ? `, read ${a.hit.read}` : ''}: ${a.hit.source}`, ...(a.also.length ? ['', `The same text also fits: ${a.also.map((x) => `${base}${REEF.path}/${x.id}`).join(' · ')}`] : [])].join('\n');
 
 export function createReefCount({ kv, now = () => Date.now() } = {}) {
   let chain = Promise.resolve(); const day = () => new Date(now()).toISOString().slice(0, 10), bump = (k, id, ttl, most) => (chain = chain.then(async () => { const v = { ...((await kv.get(k)) || {}) }; if (v[id] || Object.keys(v).length < most) { v[id] = (v[id] || 0) + 1; await kv.set(k, v, ttl); } }).catch(() => {}));
