@@ -17,8 +17,10 @@ say('rows');
 // said beside the number and not read there: what it was before, what is worked out, a code
 const BESIDE = { 'lambda-time': [900], 'lambda-memory': [1], 's3-object': [50, 5], 's3-part': [1], 'sqs-size': [256], 'workers-size': [3, 10], 'vercel-body': [413], 'pg-columns': [8], 'pg-size': [8], 'mysql-packet': [64, 1], 'mysql-wait': [8], 'express-body': [413, 5], 'node-timeout': [18], 'claude-request': [32], 'nginx-body': [413, 0],
   // (since 3.262) the second sheet: the paragraph of a law, what a number was before, what follows from it, a sum the page writes as a word, in cents or in the way of its country
-  paddle: [0.5], lemonsqueezy: [0.5], 'shopify-basic': [0.3], 'apple-small': [30], 'gdpr-breach': [33], 'gdpr-fine': [20, 10, 83], 'gdpr-access': [12], 'ch-vat': [100000], 'us-401k': [50], 'us-1099nec': [2026, 600],    };
-const WORDED = { paddle: /50¢/, lemonsqueezy: /50¢/, 'shopify-basic': /30¢/, 'ch-vat': /100'000 Franken/, 'gdpr-fine': /20 000 000 EUR/,   };
+  paddle: [0.5], lemonsqueezy: [0.5], 'shopify-basic': [0.3], 'apple-small': [30], 'gdpr-breach': [33], 'gdpr-fine': [20, 10, 83], 'gdpr-access': [12], 'ch-vat': [100000], 'us-401k': [50], 'us-1099nec': [2026, 600],
+  // the law writes small numbers as words; 20 days follow from 24 working days of a week of six; the ten years were the rule until 2024
+  'de-verzug': [9, 5], 'de-rechnungen': [8, 2024, 10], 'de-gmbh': [25000, 1], 'de-verjaehrung': [3], 'de-urlaub': [20] };
+const WORDED = { paddle: /50¢/, lemonsqueezy: /50¢/, 'shopify-basic': /30¢/, 'ch-vat': /100'000 Franken/, 'gdpr-fine': /20 000 000 EUR/, 'de-verzug': /fünf Prozentpunkte.*neun Prozentpunkte/, 'de-rechnungen': /acht Jahre/, 'de-gmbh': /fünfundzwanzigtausend/, 'de-verjaehrung': /drei Jahre/ };
 await proof('every number of an answer is held to its page; what is not is named here, one by one', () => {
   for (const [id, rx] of Object.entries(WORDED)) assert.match(LIMITS.find((r) => r.id === id).see.source, rx, id);
   const flat = (s) => String(s).replace(/ \?(?=\d{3})/g, '').replace(/(\d)\.(?=\d{3} Euro)/g, '$1').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/(\d) (?=(?:000|500 km)\b)/g, '$1').replace(/(\d),(?=\d{1,2} ?\??[%€P])/g, '$1.'), nums = (s) => [...flat(s).matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));

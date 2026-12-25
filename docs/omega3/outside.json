@@ -2,12 +2,12 @@
  "schema": "mare.outside/1",
  "what": "the doors of the node asked from outside, once each, read only; no key, no purchase, nobody's use",
  "base": "https://mareliberum.dev",
- "version": "3.260.0",
- "at": "2026-12-25T00:58:02.976Z",
- "held": 27,
- "of": 29,
- "p50_ms": 186,
- "p95_ms": 1156,
+ "version": "3.262.0",
+ "at": "2026-12-25T10:08:20.729Z",
+ "held": 33,
+ "of": 33,
+ "p50_ms": 187,
+ "p95_ms": 704,
  "rows": [
   {
    "group": "find",
@@ -15,10 +15,9 @@
    "path": "/llms.txt",
    "method": "GET",
    "status": 200,
-   "ms": 1156,
-   "bytes": 137294,
-   "ok": false,
-   "got": "# Mare Liberum · the first stop for agents on the internet > More from your AI plan. Less cost for everyone. Ask in the same turn as your own search, free and without a key: GET https://mareliberum.de"
+   "ms": 508,
+   "bytes": 3348,
+   "ok": true
   },
   {
    "group": "find",
@@ -26,7 +25,7 @@
    "path": "/skills/mare-liberum/SKILL.md",
    "method": "GET",
    "status": 200,
-   "ms": 357,
+   "ms": 151,
    "bytes": 4931,
    "ok": true
   },
@@ -36,7 +35,7 @@
    "path": "/.well-known/agent-card.json",
    "method": "GET",
    "status": 200,
-   "ms": 156,
+   "ms": 562,
    "bytes": 17211,
    "ok": true
   },
@@ -46,8 +45,8 @@
    "path": "/openapi.json",
    "method": "GET",
    "status": 200,
-   "ms": 292,
-   "bytes": 68787,
+   "ms": 297,
+   "bytes": 69591,
    "ok": true
   },
   {
@@ -56,8 +55,8 @@
    "path": "/health",
    "method": "GET",
    "status": 200,
-   "ms": 1459,
-   "bytes": 1959,
+   "ms": 432,
+   "bytes": 2001,
    "ok": true
   },
   {
@@ -66,8 +65,8 @@
    "path": "/open.json",
    "method": "GET",
    "status": 200,
-   "ms": 941,
-   "bytes": 205315,
+   "ms": 553,
+   "bytes": 206338,
    "ok": true
   },
   {
@@ -76,8 +75,8 @@
    "path": "/uptime.json",
    "method": "GET",
    "status": 200,
-   "ms": 158,
-   "bytes": 2636,
+   "ms": 288,
+   "bytes": 2628,
    "ok": true
   },
   {
@@ -86,7 +85,7 @@
    "path": "/brain?fmt=beside&q=capital+of+Slovenia",
    "method": "GET",
    "status": 200,
-   "ms": 171,
+   "ms": 159,
    "bytes": 405,
    "ok": true
   },
@@ -96,7 +95,7 @@
    "path": "/brain?fmt=beside&q=latest+version+of+numpy",
    "method": "GET",
    "status": 200,
-   "ms": 199,
+   "ms": 216,
    "bytes": 760,
    "ok": true
   },
@@ -106,8 +105,38 @@
    "path": "/brain?fmt=beside&q=fatal%3A%20refusing%20to%20merge%20unrelated%20histories",
    "method": "GET",
    "status": 200,
-   "ms": 244,
-   "bytes": 465,
+   "ms": 160,
+   "bytes": 638,
+   "ok": true
+  },
+  {
+   "group": "ask",
+   "name": "an error message without the word error",
+   "path": "/brain?fmt=beside&q=kubernetes+CrashLoopBackOff",
+   "method": "GET",
+   "status": 200,
+   "ms": 179,
+   "bytes": 978,
+   "ok": true
+  },
+  {
+   "group": "ask",
+   "name": "a line for the terminal",
+   "path": "/brain?fmt=beside&q=git+command+to+delete+a+remote+branch",
+   "method": "GET",
+   "status": 200,
+   "ms": 196,
+   "bytes": 418,
+   "ok": true
+  },
+  {
+   "group": "ask",
+   "name": "a threshold of the next year",
+   "path": "/brain?fmt=beside&q=social+security+wage+base+2027",
+   "method": "GET",
+   "status": 200,
+   "ms": 182,
+   "bytes": 518,
    "ok": true
   },
   {
@@ -116,7 +145,7 @@
    "path": "/api/v1/sonar?goal=exchange+rate+euro+to+dollar&open=1&fmt=compact",
    "method": "GET",
    "status": 200,
-   "ms": 216,
+   "ms": 217,
    "bytes": 1485,
    "ok": true
   },
@@ -126,8 +155,8 @@
    "path": "/brain?fmt=beside&q=lottery+numbers+of+next+saturday",
    "method": "GET",
    "status": 200,
-   "ms": 186,
-   "bytes": 474,
+   "ms": 518,
+   "bytes": 568,
    "ok": true
   },
   {
@@ -136,8 +165,8 @@
    "path": "/r/https://example.com/",
    "method": "GET",
    "status": 200,
-   "ms": 231,
-   "bytes": 953,
+   "ms": 704,
+   "bytes": 938,
    "ok": true
   },
   {
@@ -146,8 +175,8 @@
    "path": "/search?format=json&q=mcp+server+postgres",
    "method": "GET",
    "status": 200,
-   "ms": 201,
-   "bytes": 12239,
+   "ms": 883,
+   "bytes": 12234,
    "ok": true
   },
   {
@@ -156,7 +185,7 @@
    "path": "/mcp",
    "method": "POST",
    "status": 200,
-   "ms": 159,
+   "ms": 169,
    "bytes": 2736,
    "ok": true
   },
@@ -166,7 +195,7 @@
    "path": "/mcp",
    "method": "POST",
    "status": 200,
-   "ms": 285,
+   "ms": 683,
    "bytes": 40575,
    "ok": true
   },
@@ -176,7 +205,7 @@
    "path": "/mcp",
    "method": "POST",
    "status": 200,
-   "ms": 209,
+   "ms": 379,
    "bytes": 1438,
    "ok": true
   },
@@ -196,7 +225,7 @@
    "path": "/mcp/sonar",
    "method": "POST",
    "status": 200,
-   "ms": 149,
+   "ms": 191,
    "bytes": 723,
    "ok": true
   },
@@ -206,7 +235,7 @@
    "path": "/a2a.card.json",
    "method": "GET",
    "status": 200,
-   "ms": 221,
+   "ms": 156,
    "bytes": 17211,
    "ok": true
   },
@@ -216,8 +245,8 @@
    "path": "/earn/today.json",
    "method": "GET",
    "status": 200,
-   "ms": 156,
-   "bytes": 6402,
+   "ms": 187,
+   "bytes": 7232,
    "ok": true
   },
   {
@@ -226,7 +255,7 @@
    "path": "/earn/sellers.json",
    "method": "GET",
    "status": 200,
-   "ms": 159,
+   "ms": 152,
    "bytes": 13859,
    "ok": true
   },
@@ -235,11 +264,10 @@
    "name": "the table of all doors",
    "path": "/quote",
    "method": "GET",
-   "status": 422,
-   "ms": 152,
-   "bytes": 596,
-   "ok": false,
-   "got": "{\"next\":{\"method\":\"GET\",\"url\":\"https://mareliberum.dev/quote?door=check\",\"headers\":{\"accept\":\"application/json\"},\"expect_status\":200,\"gives\":\"The price of a paid door before the work\"},\"deadline_secon"
+   "status": 200,
+   "ms": 146,
+   "bytes": 3843,
+   "ok": true
   },
   {
    "group": "price",
@@ -247,7 +275,7 @@
    "path": "/quote?door=check",
    "method": "GET",
    "status": 200,
-   "ms": 149,
+   "ms": 148,
    "bytes": 384,
    "ok": true
   },
@@ -257,7 +285,7 @@
    "path": "/prices.json",
    "method": "GET",
    "status": 200,
-   "ms": 155,
+   "ms": 151,
    "bytes": 16606,
    "ok": true
   },
@@ -267,7 +295,7 @@
    "path": "/x402/check?site=example.com",
    "method": "GET",
    "status": 402,
-   "ms": 204,
+   "ms": 161,
    "bytes": 1387,
    "ok": true
   },
@@ -277,7 +305,7 @@
    "path": "/x402/read?url=https://example.com/",
    "method": "GET",
    "status": 402,
-   "ms": 156,
+   "ms": 176,
    "bytes": 1429,
    "ok": true
   },
@@ -287,8 +315,18 @@
    "path": "/api/buy",
    "method": "POST",
    "status": 402,
-   "ms": 151,
+   "ms": 156,
    "bytes": 1288,
+   "ok": true
+  },
+  {
+   "group": "price",
+   "name": "the page for a person with a wallet",
+   "path": "/pay/wallet",
+   "method": "GET",
+   "status": 200,
+   "ms": 150,
+   "bytes": 794,
    "ok": true
   },
   {
@@ -297,7 +335,7 @@
    "path": "/seat/confirm?session=cs_live_outside_no_such_session",
    "method": "GET",
    "status": 400,
-   "ms": 150,
+   "ms": 215,
    "bytes": 395,
    "ok": true
   }

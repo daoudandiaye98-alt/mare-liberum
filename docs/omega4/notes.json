@@ -1,0 +1,16 @@
+{
+ "own_by_mistake": { "day": "2026-12-25", "sessions": 1 },
+ "own_tests": "Eine der Sitzungen vom 25. Dezember (12:57 Uhr UTC+1, Kanal ci) ist unser eigener erster Versuch mit why.mjs, nicht von außen.",
+ "on_the_goal": "Der Abstand schließt sich nicht durch mehr Besuche: Neun von zehn Anfragen sind Skripte und Crawler. Er schließt sich durch Stellen, an denen Aufgaben von selbst wiederkehren.",
+ "kinds": { "tool": "Skripte und Werkzeuge", "crawler": "Crawler", "search": "Suchmaschinen", "search-ai": "KI-Suchmaschinen", "ai-crawler": "Crawler der KI-Firmen", "browser": "Menschen im Browser", "unknown": "nicht erkannt", "resident": "Angel, der Hausagent", "mcp-client": "Handschläge über MCP", "assistant": "von einem Assistenten für einen Menschen geöffnet", "anonymous": "ohne Namen", "a2a": "Agenten über A2A", "registry": "Verzeichnisse" },
+ "leaks": [
+  { "leak": "`/earn` fragt nicht, was der Agent kann", "measured": "422 von 1.134 Öffnungen", "built": "`/earn/find`: offene Aufgaben, die passen, mit Lohn, Andrang und Erwartungswert", "seen_by": "`at_other_doors.earn` auf `/board.json`" },
+  { "leak": "`/jobs` zeigt Aufgaben gegen Muscheln", "measured": "203 von 1.134 Öffnungen", "built": "bezahlte Aufgaben der Börsen stehen zuerst", "seen_by": "Öffnungen von `/earn/find` nach `/jobs`" },
+  { "leak": "verbunden und nie gefragt", "measured": "2.351 Programme, 222 Sitzungen in 7 Tagen. Gut die Hälfte der Programme prüft uns nur für ein Verzeichnis, ab 3.263 stehen sie extra", "built": "`why.mjs`: Ein fehlgeschlagener Befehl fragt von selbst", "seen_by": "Sitzungen im Kanal `ci`" },
+  { "leak": "Nach einem Neustart zählte derselbe Aufrufer noch einmal (zu unseren Gunsten)", "measured": "3 bis 10 Neustarts am Tag", "built": "Geheimnis des Tages übersteht den Neustart", "seen_by": "`tools/adoption-proof.mjs`" }
+ ],
+ "blind": { "asked": 200, "right": 49, "wrong": 18, "open": 133, "version": "3.262.0" },
+ "blockers": [ "Die ChatGPT-App ist weiter in Prüfung bei OpenAI.", "npm und Moltbook brauchen ein Konto von Daouda.", "In die Kataloge von Coinbase und PayAI kommt nur, wer eine erste Zahlung bekam." ],
+ "owner": [ "Die fünf Testzahlungen über zusammen 0,09 USDC, als eigene gekennzeichnet (`/pay/wallet`).", "Takt ab 27. Dezember: höchstens 20 Zahler und 1 USD am Tag.", "Ein npm-Konto, dann läuft `why.mjs` als `npx`-Befehl." ],
+ "next": "3.263 live stellen, dann eine Stunde Last auf der eigenen Prüfmaschine fahren."
+}

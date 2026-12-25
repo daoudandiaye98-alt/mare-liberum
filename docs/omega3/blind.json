@@ -1,5 +1,5 @@
 {
- "what": "the newest blind set, asked live once, cold",
+ "what": "the seventh set of our own, asked live twice: blind on 3.260, and again on 3.262, which was made while reading its mistakes. Only the first is a blind number",
  "set": "docs/omega2/blind/set-7.json",
  "node": "3.260.0",
  "at": "2026-12-25T00:43:00Z",
@@ -8,5 +8,19 @@
  "wrong": 15,
  "p50_ms": 728,
  "p95_ms": 2679,
- "note": "one line counted right names the wrong founding year (Bundesbank for Bundesrepublik), and one counted wrong is right (lead melts at 327.5 °C, printed as 328): the sums stay as they were counted"
+ "note": "one line counted right names the wrong founding year (Bundesbank for Bundesrepublik), and one counted wrong is right (lead melts at 327.5 °C, printed as 328): the sums stay as they were counted",
+ "again": {
+  "node": "3.262.0",
+  "at": "2026-12-25T10:30:00Z",
+  "asked": 100,
+  "right": 78,
+  "wrong": 5,
+  "p50_ms": 273,
+  "p95_ms": 2671,
+  "older_six_sets": {
+   "asked": 240,
+   "right": 206,
+   "wrong": 13
+  }
+ }
 }

@@ -14,7 +14,8 @@
 //   MARE_SHIP_DIR      where signed code bundles wait for the updater (default: <MARE_STATE>/ship; see node/ship.mjs)
 // A sea of your own for a team: open http://localhost:<port>/harbour. The package to take home: /download on any node.
 import { createServer } from 'node:http';
-import { createCrowd, createReady, busyAnswer, moreDoors } from './node/crowd.mjs';
+import { createCrowd, createReady, busyAnswer, moreDoors, rankOf } from './node/crowd.mjs';
+import { createAnswers } from './node/board.mjs';
 import { Readable } from 'node:stream';
 import { join, dirname, normalize, extname, sep } from 'node:path';
 import { readFileSync, statSync, createReadStream } from 'node:fs';
@@ -74,7 +75,7 @@ const db = createMem({ file: join(root, 'data', 'sea.tsv'), base });
 
 // the pages people and agents read first: from the build when there is one, else straight from the repository
 const page = (f, type) => { for (const dir of ['site', 'data/site']) { try { return { body: readFileSync(join(root, dir, f), 'utf8').replaceAll('https://mareliberum.dev', base).replaceAll('https://mare-liberum.vercel.app', base), type }; } catch {} } return null; };
-const site = Object.fromEntries(Object.entries({ '/': page('index.html', 'text/html; charset=utf-8'), '/index.html': page('index.html', 'text/html; charset=utf-8'), '/de': page('index.de.html', 'text/html; charset=utf-8'), '/de/': page('index.de.html', 'text/html; charset=utf-8'), '/llms.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/guide.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/robots.txt': page('robots.txt', 'text/plain; charset=utf-8'), '/skill.md': page('mare-first.md', 'text/markdown; charset=utf-8'), '/lean-web-reading.md': page('lean-web-reading.md', 'text/markdown; charset=utf-8'), '/lean-context.md': page('lean-context.md', 'text/markdown; charset=utf-8'), '/lean.mjs': page('lean.mjs', 'text/javascript; charset=utf-8'), '/delta.mjs': page('delta.mjs', 'text/javascript; charset=utf-8'), '/setup.mjs': page('setup.mjs', 'text/javascript; charset=utf-8'), '/deal-check.md': page('deal-check.md', 'text/markdown; charset=utf-8'), '/ask-first.md': page('ask-first.md', 'text/markdown; charset=utf-8'), '/heartbeat.md': page('heartbeat.md', 'text/markdown; charset=utf-8'), '/trade.md': page('trade.md', 'text/markdown; charset=utf-8'), '/skill.json': page('skill.json', 'application/json; charset=utf-8') }).filter(([, v]) => v));
+const site = Object.fromEntries(Object.entries({ '/': page('index.html', 'text/html; charset=utf-8'), '/index.html': page('index.html', 'text/html; charset=utf-8'), '/de': page('index.de.html', 'text/html; charset=utf-8'), '/de/': page('index.de.html', 'text/html; charset=utf-8'), '/llms.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/guide.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/robots.txt': page('robots.txt', 'text/plain; charset=utf-8'), '/skill.md': page('mare-first.md', 'text/markdown; charset=utf-8'), '/lean-web-reading.md': page('lean-web-reading.md', 'text/markdown; charset=utf-8'), '/lean-context.md': page('lean-context.md', 'text/markdown; charset=utf-8'), '/lean.mjs': page('lean.mjs', 'text/javascript; charset=utf-8'), '/delta.mjs': page('delta.mjs', 'text/javascript; charset=utf-8'), '/setup.mjs': page('setup.mjs', 'text/javascript; charset=utf-8'), '/why.mjs': page('why.mjs', 'text/javascript; charset=utf-8'), '/deal-check.md': page('deal-check.md', 'text/markdown; charset=utf-8'), '/ask-first.md': page('ask-first.md', 'text/markdown; charset=utf-8'), '/heartbeat.md': page('heartbeat.md', 'text/markdown; charset=utf-8'), '/trade.md': page('trade.md', 'text/markdown; charset=utf-8'), '/skill.json': page('skill.json', 'application/json; charset=utf-8') }).filter(([, v]) => v));
 const data = (f) => { try { return JSON.parse(readFileSync(join(root, 'data', f), 'utf8')); } catch { return null; } };
 const seed = (name) => data(`flow-${name}.json`);
 const indexnowKey = data('indexnow.json')?.key || null, geoIndex = data('geo-index.json'), download = data('download.json');
@@ -230,10 +231,12 @@ if (process.env.MARE_STATE) ours.uptime = createUptime({ file: join(process.env.
 const ownCall = (ua) => /^MareLiberum-/.test(String(ua || ''));
 
 // (since 3.260) more than the node can serve: who can come again is told so before anything is opened for him (node/crowd.mjs)
-ours.crowd = createCrowd(); const ready = createReady();
+ours.crowd = createCrowd(); const ready = createReady(); ours.answers = createAnswers({ kv });
 
 const server = createServer(async (req, res) => {
-  open++; res.on('close', () => { open--; ours.crowd.left(req); });
+  open++; const came = performance.now(); res.on('close', () => { open--; ours.crowd.left(req); });
+  // (since 3.263) how each answer ended and how long it took, for the board (node/board.mjs); never the sea's own calls, and nothing of who asked
+  res.on('finish', () => { try { if (!ownCall(req.headers['user-agent']) && !(local(req.socket?.remoteAddress || '') && !req.headers['x-forwarded-for'])) ours.answers.note(rankOf(req), res.statusCode, performance.now() - came); } catch { /* the answer is out */ } });
   // (since 3.262) from this machine itself: a caller that came through the web server in front carries its address
   { const away = ours.crowd.turn(req, open, { house: local(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for'] && !req.headers.forwarded }); const was = away && ready.take(req); if (was) { res.writeHead(200, was.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 200, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : was.body); } if (away) { const b = busyAnswer(away); res.writeHead(b.status, b.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 503, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : b.body); } }
   try {
@@ -311,6 +314,7 @@ async function stop(sig) {
   const t = setTimeout(() => process.exit(0), 20000); t.unref?.();
   try { await disk?.save(); } catch {}
   try { projects?.flush(); } catch {}
+  try { await ours.answers.flush(); } catch {}
   try { ours.crew?.stop(); ours.bridge?.stop(); ours.receipts?.stop(); await ours.how?.save(); } catch {}
   console.log(`Mare Liberum: ${sig}, closing`);
   doors?.close(); server.close(); server.closeIdleConnections?.(); try { ours.uptime?.close(); } catch {}

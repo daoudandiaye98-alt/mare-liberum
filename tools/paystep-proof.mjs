@@ -25,6 +25,9 @@ await proof('the four cases an outside audit found on 24 December, and their kin
 });
 await proof('sums are held in whole smallest units: currencies without cents and with three places, and what can be read two ways is not guessed', () => {
   assert.deepEqual([placesOf('EUR'), placesOf('JPY'), placesOf('KWD'), placesOf('XXX')], [2, 0, 3, null]); for (const [t, m] of [['19.99 EUR', 1999], ['500 JPY', 500], ['1.25 KWD', 1250], ['1.299,00 EUR', 129900], ['1.000.000 IDR', 100000000], ['0.1 CHF', 10]]) assert.equal(sumOf(t).minor, m, t);
+  // (since 3.263) the digits make the sum: three places stay three, large sums stay whole, and nothing is rounded on the way
+  for (const [t, m] of [['1,250.125 KWD', 1250125], ['1.250,125 KWD', 1250125], ['1250.125 KWD', 1250125], ['0.125 BHD', 125], ['999,999,999.99 EUR', 99999999999], ['12,345,678 JPY', 12345678], ['1,29,900.50 INR', 12990050], ['019.99 EUR', 1999], ['8.29 EUR', 829], ['1 250,5 SEK', 125050]]) assert.equal(sumOf(t).minor, m, t);
+  for (const t of ['1,234.567 EUR', '1250.125 EUR', '1,250.1255 KWD', '1,250.5 JPY', '1.29.9 EUR', '1,2345,678 EUR', '1,299.000,50 EUR']) assert.ok(sumOf(t).why, t); assert.equal(agreedOf('1,250.125 KWD').price, 1250.125); assert.equal(step({ price: 1250.13, currency: 'KWD' }, '1,250.125 KWD').word, 'ask', 'five thousandths more are more'); assert.equal(step({ price: 1250.125, currency: 'KWD' }, '1,250.125 KWD').word, 'go');
   for (const t of ['19.999 EUR', '1,299 USD', '1.250 KWD', '10.5 JPY', '19.9999 EUR', '-3 EUR', '20 XXX', '$20', '20', '', null, 'free']) assert.ok(sumOf(t).why, String(t)); assert.equal(step({ price: 19.99 }, '19.999 EUR').word, 'ask', 'not read as nineteen thousand'); assert.equal(step({ price: 500, currency: 'JPY' }, '500 JPY').word, 'go'); assert.equal(step({ price: 0.3 }, '0.30 EUR').word, 'go'); assert.match(step({ price: 600, currency: 'JPY' }, '500 JPY').lines[0], /600 JPY now, 100 JPY more/);
 });
 await proof('another article is no go: another GTIN stops, one the page does not name asks, and an address that leads elsewhere asks', () => {
@@ -43,7 +46,7 @@ await proof('the address for later is given only where one price stands', () => 
 await proof('at the door: the check names the address for later, and that address, asked after the price rose and after it was sold out, begins with ask and with stop, from a page read anew', async () => {
   let price = '19.99', stock = 'InStock', reads = 0; const html = () => `<!doctype html><html><head><title>Trail Runner 3</title><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: 'Trail Runner 3', offers: { '@type': 'Offer', price, priceCurrency: 'EUR', availability: `https://schema.org/${stock}` } })}</script></head><body><h1>Trail Runner 3</h1><p>${'A shoe for the trail. '.repeat(20)}</p></body></html>`;
   createRequire(import.meta.url)('node:dns').promises.lookup = async () => [{ address: '93.184.216.34', family: 4 }]; globalThis.fetch = async (u) => { const s = String(u?.url ?? u), x = new URL(s); if (s === 'https://catalog.shopify.com/api/ucp/mcp') return Response.json({ jsonrpc: '2.0', id: 1, result: { structuredContent: { products: [] } } }); if (x.hostname !== 'shop.paystep-proof.dev') throw new Error('no network in this proof'); if (x.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n', { headers: { 'content-type': 'text/plain' } }); reads++; return new Response(html(), { headers: { 'content-type': 'text/html; charset=utf-8' } }); };
-  const { ask } = await nodeOf(), first = await ask(`/deal?url=${encodeURIComponent('https://shop.paystep-proof.dev/p/3')}`); assert.equal(first.s, 200, first.x.slice(0, 300)); assert.ok(!('pay_step' in first.j)); const later = first.j.before_paying; assert.match(later, /^https:\/\/mare\.test\/deal\?url=.+&was=19\.99%20EUR$/); const go = (ip) => ask(later.slice('https://mare.test'.length), { ip }), n = reads;
+  const { ask } = await nodeOf(), bare = await ask('/deal?was=1250.12%20KWD&checkout=1250.125%20KWD'); assert.equal(bare.s, 200); assert.equal(bare.j.pay_step.checkout.state, 'over_limit'); assert.equal(bare.j.pay_step.checkout.over_by, '0.005 KWD'); assert.notEqual(bare.j.pay_step.word, 'go', 'no page was read'); assert.equal(reads, 0, 'no shop is asked for a sum'); const first = await ask(`/deal?url=${encodeURIComponent('https://shop.paystep-proof.dev/p/3')}`); assert.equal(first.s, 200, first.x.slice(0, 300)); assert.ok(!('pay_step' in first.j)); const later = first.j.before_paying; assert.match(later, /^https:\/\/mare\.test\/deal\?url=.+&was=19\.99%20EUR$/); const go = (ip) => ask(later.slice('https://mare.test'.length), { ip }), n = reads;
   const a = await go('203.0.113.51'); assert.equal(Object.keys(a.j)[0], 'pay_step', 'the first thing it says'); assert.equal(a.j.pay_step.word, 'go'); assert.ok(reads > n, 'read anew'); price = '24.99'; const b = await go('203.0.113.52'); assert.equal(b.j.pay_step.word, 'ask'); assert.deepEqual(b.j.pay_step.now, { price: 24.99, currency: 'EUR', in_stock: true }); stock = 'OutOfStock'; const c = await go('203.0.113.53'); assert.equal(c.j.pay_step.word, 'stop');
   const post = await ask('/deal', { method: 'POST', ip: '203.0.113.54', body: { url: 'https://shop.paystep-proof.dev/p/3', was: '19.99 EUR' } }); assert.equal(post.j.pay_step.word, 'stop'); const spec = (await ask('/openapi.json')).j.paths['/deal'].get.parameters.map((x) => x.name); for (const k of ['was', 'checkout', 'limit', 'gtin', 'until']) assert.ok(spec.includes(k), k); price = '19.99'; stock = 'InStock'; const till = await ask(`${later.slice('https://mare.test'.length)}&checkout=24.94%20EUR&limit=25%20EUR`, { ip: '203.0.113.55' }); assert.equal(till.j.pay_step.word, 'go'); assert.deepEqual([till.j.pay_step.checkout.state, till.j.pay_step.checkout.authorized], ['within_limit', false]);
 });
@@ -55,16 +58,20 @@ await finish('paystep-proof.mjs', [
   ['another currency compared as a number', P, 'else if (agreed.currency !== cur) {', 'else if (false) {'],
   ['a stop taken back', P, "if (w === 'stop' || (w === 'ask' && word === 'go')) word = w;", 'word = w;'],
   ['a "from" price taken for the price', P, 'else if (p.price_is) {', 'else if (false) {'],
-  ['thousands read as cents', P, '(marks === 1 && after !== 3)', '(marks === 1)'],
+  ['thousands read as cents', P, '(marks === 1 && !three)', '(marks === 1)'],
+  ['a sum is rounded to two places on the way', P, "const minor = Number(`${x.int}${x.frac.slice(0, e).padEnd(e, '0')}`)", "const minor = Math.round(Math.round(a.price * 100) / 100 * 10 ** e)"],
+  ['places the currency does not have are dropped', P, 'return x.frac.length > e ? {', 'return false ? {'],
+  ['marks in no certain order are read anyway', P, 'if (!x.even) return', 'if (false) return'],
   ['a page that was not read counts as sold out', P, "price = 'not_read'; to('ask'", "price = 'not_read'; to('stop'"],
   ['a page without a currency is taken in the agreed one', P, 'else if (!cur || placesOf(cur) === null) {', 'else if (false) {'],
   ['a price below nothing is a lower price', P, 'else if (now.price < 0) {', 'else if (false) {'],
   ['a price of nothing is a lower price', P, 'else if (now.price === 0) {', 'else if (false) {'],
   ['a stock nobody states is there', P, "if (now.in_stock === null) to('ask',", "if (false) to('ask',"],
-  ['a mark that can be read two ways is guessed', P, 'if (one?.[1].length === 3) return', 'if (false) return'],
+  ['a mark that can be read two ways is guessed', P, 'if (x.one) return', 'if (false) return'],
   ['another article goes through', P, 'else if (g !== h) to(', 'else if (false) to('],
   ['the page alone authorizes the payment', P, 'const base = { authorized: false }', "const base = { authorized: o.checkout === undefined }"],
   ['a cent over the limit is within it', P, 'return last.minor <= cap.minor ?', 'return last.minor <= cap.minor + 1 ?'],
   ['an offer that has run out still counts', P, 't <= Date.parse(at)', 'false'],
+  ['two sums ask a shop', 'node/core.mjs', "if (!paidDoor && was !== undefined && !a.url", "if (false && was !== undefined && !a.url"],
   ['the step left out of the answer', 'node/core.mjs', 'if (was !== undefined) return { pay_step: payStep(', 'if (false) return { pay_step: payStep('],
 ]);

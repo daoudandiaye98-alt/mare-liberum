@@ -9,9 +9,10 @@
 //   payment       sales to somebody else than the operator
 // Never in here: crawlers, the sea's own calls and tests, people in a browser, registries. They never get a key (node/core.mjs), and
 // a report without a key counts nowhere. Where a caller comes from is what its call says (from=<channel>, a fixed list), unchecked.
-// Who a session is stays in memory for the UTC day, under the salted key of node/core.mjs; only counts and the last results are
-// written, the words of a result are those of the path, not of the caller. A restart of the node forgets who was here today, so a
-// report after it can be missed: the numbers are a floor. The leaf imports only the frame of a page.
+// Who a session is stays for the UTC day, under the salted key of node/core.mjs; the counts and the last results are written, the
+// words of a result are those of the path, not of the caller. (since 3.263) A restart of the node, and every release is one, does not
+// count anybody a second time: which steps a key has taken today is kept on the node's own disk until the day ends (adopt:seen).
+// What came in the last moments before a restart can be missed: the numbers are a floor. The leaf imports only the frame of a page.
 // (since 3.243) and how a first call came about (node/echo.mjs, sourceOf): found on its own, built into a program, or it says nothing. The
 // origin is read from the first call alone and from which public signpost of the sea the same caller opened before it that day; it is kept
 // with the session in memory, and only the three counts and a short fixed list of ways are written
@@ -21,15 +22,19 @@
 //   ordered       it began to pay: a purchase was opened, or a call carried a payment
 //   settled       a payment was confirmed in the answer; delivered: a paid call or a call out of bought credit brought its result
 // and why a session got no further (stop:<reason>): limit, price, refused, broken, asked_wrong. A caller that never brought a task is
-// counted with quoted and ordered too, as a caller and not as a session. What came over MCP carries no status and is not in these links
+// counted with quoted and ordered too, as a caller and not as a session
+// (since 3.263, order OMEGA IV, M0) the same links out of an answer over MCP, which carries no status (mcpLinksOf): read from what the
+// tool gave, never from "no error" alone. And the tasks: one task is the words of one network on one day, whichever door they came
+// through and however often (job), so a task repeated over HTTP, MCP and A2A is one; it is got once when an answer was usable
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { page, esc } from './pages.mjs';
 import { publicWords } from './opportunity.mjs';
 
-export const ADOPTION = Object.freeze({ data: '/adoption.json', path: '/activity', key: 'adopt:days', recentKey: 'adopt:recent', days: 45, names: 100_000, recent: 40, recentDays: 14, flushMs: 3000 });
+export const ADOPTION = Object.freeze({ data: '/adoption.json', path: '/activity', key: 'adopt:days', recentKey: 'adopt:recent', seenKey: 'adopt:seen', days: 45, names: 100_000, jobs: 200_000, seenMs: 20_000, recent: 40, recentDays: 14, flushMs: 3000 });
 export const CHANNELS = Object.freeze({ clawhub: 'ClawHub', skill: 'the skill file (repository, skills.sh or this site)', resident: 'the resident skill', first: 'the page /first', card: 'a card an agent passed on', registry: 'the official MCP registry', x: 'X',
-  moltbook: 'Moltbook', openclaw: 'OpenClaw', chatgpt: 'ChatGPT', codex: 'Codex', claude: 'Claude', 'claude-code': 'Claude Code', gemini: 'Gemini', copilot: 'Copilot', grok: 'Grok', perplexity: 'Perplexity', mistral: 'Le Chat', hermes: 'Hermes Agent', muse: 'Muse', cursor: 'Cursor', way: 'a page for one need (/ways)', llms: 'llms.txt', ard: 'a catalogue of agents (ARD, AI Catalog)' });
+  moltbook: 'Moltbook', openclaw: 'OpenClaw', chatgpt: 'ChatGPT', codex: 'Codex', claude: 'Claude', 'claude-code': 'Claude Code', gemini: 'Gemini', copilot: 'Copilot', grok: 'Grok', link: 'a work link an agent passed on (/w)', ci: 'the step for failed builds and commands (why.mjs)', perplexity: 'Perplexity', mistral: 'Le Chat', hermes: 'Hermes Agent', muse: 'Muse', cursor: 'Cursor', way: 'a page for one need (/ways)', llms: 'llms.txt', ard: 'a catalogue of agents (ARD, AI Catalog)' });
 export const channelOf = (v) => { const k = String(v || '').toLowerCase(); return Object.hasOwn(CHANNELS, k) ? k : null; };
+export const ASKED_AT = Object.freeze(['earn', 'reef', 'link']);
 const GAVE = new Set(['path', 'answer', 'mark', 'note', 'course']);
 const num = (v) => Number(v) || 0;
 export const LINKS = Object.freeze(['usable', 'quoted', 'ordered', 'settled', 'delivered']), STOPS = Object.freeze({ limit: 'the free amount was used up or the pace was too fast', price: 'a price was named and no payment followed in that call', refused: 'a payment was sent and not accepted', broken: 'the node failed', asked_wrong: 'the call was not understood' });
@@ -42,11 +47,31 @@ export function linksOf({ path = '', method = 'GET', status = 0, asked = null, s
   return { links, stop: status === 429 ? 'limit' : status === 402 ? (pays ? 'refused' : 'price') : status >= 500 ? 'broken' : status === 400 || status === 422 ? 'asked_wrong' : null };
 }
 
+// what an answer over MCP says about the way: { links, stop }. usable: a value with where it stands, a list that holds something, or the text of a page. An empty list, a bare
+// address to look at and an error are none of it, and neither is what the sea says about itself. words: what was asked, so that a list is a result only when something in it names a word of it: a search over other
+// registries hands back eight entries for any words at all
+const LISTS = ['results', 'entries', 'items', 'matches', 'offers', 'open', 'rows', 'repos', 'tools'], full = (v) => typeof v === 'string' && v.trim().length > 0;
+const names = (l, words) => { const w = [...new Set((String(words || '').toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []))]; return !w.length || l.some((x) => { const t = JSON.stringify(x).slice(0, 4000).toLowerCase(); return w.some((y) => t.includes(y)); }); };
+export function mcpLinksOf(result, words = '') {
+  if (!result || typeof result !== 'object') return { links: [], stop: null }; const said = String((Array.isArray(result.content) ? result.content : []).find((c) => c?.type === 'text')?.text || '');
+  const priced = !/unknown tool/i.test(said) && /\b402\b|payment required/i.test(said); if (result.isError) return { links: priced ? ['quoted'] : [], stop: /unknown tool/i.test(said) ? 'asked_wrong' : /calmer pace|at most \d|too many|limit|quota|come back in/i.test(said) ? 'limit' : priced ? 'price' : /the node hit an error|internal|timed out|failed$/i.test(said) ? 'broken' : 'asked_wrong' };
+  let o = result.structuredContent; if (!o || typeof o !== 'object') { try { o = JSON.parse(said); } catch { o = null; } } if (!o || typeof o !== 'object' || Array.isArray(o)) return { links: said.trim().length >= 200 ? ['usable'] : [], stop: null };
+  const got = o.answer || o.got || o.opened || null, held = got && typeof got === 'object' && /^(?:answered|verified)$/.test(got.stage || '') && (full(got.value) || full(got.text) || full(got.found)), listed = LISTS.some((k) => Array.isArray(o[k]) && o[k].length > 0 && names(o[k], words)), page = (full(o.markdown) || full(o.text)) && (!('status' in o) || (o.status >= 200 && o.status < 300));
+  return { links: held || listed || page ? ['usable'] : [], stop: null };
+}
+
+// the same out of an answer over A2A: its parts of data are read like the content of a tool
+export function a2aLinksOf(said) { const t = said?.result || said, parts = [...(t?.message?.parts || []), ...(t?.parts || []), ...(t?.artifacts || []).flatMap((a) => a?.parts || []), ...(t?.status?.message?.parts || [])], d = parts.map((p) => p?.data).filter((x) => x && typeof x === 'object'); return { links: d.some((x) => mcpLinksOf({ structuredContent: x }).links.length) ? ['usable'] : [], stop: said?.error ? 'asked_wrong' : null }; }
+
 export function createAdoption({ kv, now = () => Date.now(), bad = () => false, timer = (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; } } = {}) {
   const day = (t = now()) => new Date(t).toISOString().slice(0, 10), als = new AsyncLocalStorage(), here = new AsyncLocalStorage();
-  let back = null, came = new Map(), cur = '', who = new Map(), paying = new Map(), pend = {}, news = [], chain = Promise.resolve(), due = null;
-  const roll = () => { const d = day(); if (d !== cur) { cur = d; who = new Map(); came = new Map(); paying = new Map(); } return d; };
-  const bump = (k, ch) => { const d = roll(), b = (pend[d] ||= {}); b[k] = num(b[k]) + 1; if (ch) b[`${k}@${ch}`] = num(b[`${k}@${ch}`]) + 1; if (!due) due = timer(() => { due = null; flush(); }, ADOPTION.flushMs); };
+  let back = null, came = new Map(), cur = '', who = new Map(), paying = new Map(), jobs = new Map(), pend = {}, news = [], chain = Promise.resolve(), due = null, seenAt = 0, dirty = false;
+  const roll = () => { const d = day(); if (d !== cur) { cur = d; who = new Map(); came = new Map(); paying = new Map(); jobs = new Map(); } return d; };
+  // (since 3.263) which steps were taken today, read back after a restart: what stands here already is not overwritten, what was taken before stays taken
+  const resumed = (async () => { try { const d = roll(), k = await kv.get(ADOPTION.seenKey); if (k?.day !== d || cur !== d) return; for (const [m, l] of [[who, k.who], [paying, k.paying]]) for (const [key, w] of Array.isArray(l) ? l : []) m.set(key, { ...w, ...m.get(key) }); for (const [id, n] of Array.isArray(k.jobs) ? k.jobs : []) jobs.set(id, n | (jobs.get(id) || 0)); } catch { /* nothing kept: the day begins here */ } })();
+  const keepSeen = async (now_ = false) => { if (!dirty || (!now_ && now() - seenAt < ADOPTION.seenMs)) return; await resumed; dirty = false; seenAt = now(); await kv.set(ADOPTION.seenKey, { day: cur, who: [...who], paying: [...paying], jobs: [...jobs] }, 86400); };
+  const JOB = { task: 1, usable: 2, delivered: 4 }, took = (id, k) => { const n = jobs.get(id) || 0; if (!id || n & JOB[k] || (!n && (k !== 'task' || jobs.size >= ADOPTION.jobs))) return; jobs.set(id, n | JOB[k]); bump(k === 'task' ? 'task' : `task_${k}`); };
+  const bump = (k, ch) => { const d = roll(), b = (pend[d] ||= {}); b[k] = num(b[k]) + 1; dirty = true; if (ch) b[`${k}@${ch}`] = num(b[`${k}@${ch}`]) + 1; if (!due) due = timer(() => { due = null; flush(); }, ADOPTION.flushMs); };
   const each = (w, k) => { for (const c of w.src || []) bump(`${k}:${c}`); };
   const flush = () => (chain = chain.then(async () => {
     const p = pend, n = news; pend = {}; news = [];
@@ -55,6 +80,7 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
       for (const [d, b] of Object.entries(p)) { const x = { ...book[d] }; for (const [k, v] of Object.entries(b)) x[k] = num(x[k]) + v; book[d] = x; }
       await kv.set(ADOPTION.key, Object.fromEntries(Object.entries(book).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, ADOPTION.days)), ADOPTION.days * 86400);
     }
+    await keepSeen();
     if (n.length) { const old = await kv.get(ADOPTION.recentKey); await kv.set(ADOPTION.recentKey, [...n.reverse(), ...(Array.isArray(old) ? old : [])].slice(0, ADOPTION.recent), ADOPTION.recentDays * 86400); }
   }).catch(() => {}));
   return {
@@ -62,17 +88,22 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     call(key, ch = null, fresh = false) {
       if (!key) return; roll(); const had = who.get(key), c = had?.ch || channelOf(ch);
       if (!had && who.size >= ADOPTION.names) return;
-      const w = { ...had, ch: c }; who.set(key, w); if (!fresh) return; bump('session', c);
+      const w = { ...had, ch: c }; who.set(key, w); if (!fresh) return; bump('session', c); bump(`h${new Date(now()).toISOString().slice(11, 13)}`);
       const src = here.getStore()?.src; if (!src || w.src) return; w.src = src.also ? [src.cls, 'both'] : [src.cls]; each(w, 'src'); bump(`via:${src.via}`); if (back?.()) each(w, 'back');
     },
     // (since 3.243) where this request says it comes from, held for the length of the request; a signpost read before a first call
     arrive(src) { here.enterWith({ src }); }, touch(key, via) { if (!key || !via) return; roll(); if (came.size < ADOPTION.names && !came.has(key)) came.set(key, via); }, cameBy(key) { roll(); return came.get(key) || null; },
+    // (since 3.263) the task of this request: id is the salted hash of the network, the day and the words, made in node/core.mjs. Only a caller that has brought one counts
+    job(id, key) { if (!id || !key) return; roll(); if (!who.has(key)) return; took(id, 'task'); const s = here.getStore(); if (s) s.job = id; else here.enterWith({ job: id }); },
+    // (since 3.263) a question in words at a door that opens no working session by the rule of 3.236: the finder of paid work (earn) and the chart of errors (reef). Counted apart, once a task and day, and
+    // never added to the sessions: a new door is no reason for a bigger number
+    question(id, door) { if (!id || !ASKED_AT.includes(door)) return; roll(); const k = `${door}:${id}`; if (jobs.has(k) || jobs.size >= ADOPTION.jobs) return; jobs.set(k, 1); bump(`ask:${door}`); },
     // whether this caller brought a task today
     asked(key) { roll(); return who.has(key); },
     // its question was answered with something to go on: once a session
     answered(key = als.getStore()) { roll(); const w = key ? who.get(key) : null; if (w?.src && !w.ans) { w.ans = true; each(w, 'answered'); } },
     // (since 3.262) a link of the way to the money, once a caller and day, and why it got no further, once a reason
-    link(kind, key = als.getStore()) { if (!key || !LINKS.includes(kind)) return; roll(); let w = who.get(key); if (!w) { if (kind === 'usable' || who.size >= ADOPTION.names) return; w = paying.get(key); if (!w) { if (paying.size >= ADOPTION.names) return; paying.set(key, (w = {})); } } if (w[kind]) return; w[kind] = true; bump(kind, w.ch); },
+    link(kind, key = als.getStore()) { if (!key || !LINKS.includes(kind)) return; roll(); const j = here.getStore()?.job; if (j && JOB[kind] && who.has(key)) took(j, kind); let w = who.get(key); if (!w) { if (kind === 'usable' || who.size >= ADOPTION.names) return; w = paying.get(key); if (!w) { if (paying.size >= ADOPTION.names) return; paying.set(key, (w = {})); } } if (w[kind]) return; w[kind] = true; bump(kind, w.ch); },
     stop(why, key = als.getStore()) { roll(); const w = key && STOPS[why] ? who.get(key) : null; if (!w || w[`stop:${why}`]) return; w[`stop:${why}`] = true; bump(`stop:${why}`); },
     backBy(f) { back = f; },
     // everything a request does runs with its caller, so that a tool called over MCP is told apart too
@@ -90,8 +121,8 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     },
     // a new resident counts only for a caller that may count, like every step
     entered(ch = null, via = false, key = als.getStore()) { if (!key) return; bump('entered', channelOf(ch)); if (via) bump('brought'); },
-    flush,
-    async read() { await flush(); const b = (await kv.get(ADOPTION.key)) || {}, r = (await kv.get(ADOPTION.recentKey)) || []; return { days: b, recent: Array.isArray(r) ? r : [] }; },
+    flush, resumed, keep: () => keepSeen(true),
+    async read() { await resumed; await flush(); const b = (await kv.get(ADOPTION.key)) || {}, r = (await kv.get(ADOPTION.recentKey)) || []; return { days: b, recent: Array.isArray(r) ? r : [] }; },
   };
 }
 
@@ -150,6 +181,8 @@ export function adoptionDoc({ base = '', version = '', at = new Date().toISOStri
     where_they_stop: { pairs: stops, most_stop_before: most ? most.to : null, why: Object.fromEntries(Object.entries(STOPS).map(([k, says]) => [k, { today: own(`stop:${k}`)[0], last_7_days: own(`stop:${k}`)[1], what: says }])), what: 'of those at one step, how many took the next; a pair with fewer than ten is too small to name' },
     invitations: { residents_who_came_through_one: own('brought')[1], cards: cards?.last_7_days || null, what: 'seven days: agents that entered through a resident, and the pages a success left to pass on (made, opened, asked)' },
     reports: { worked: { today: own('reports')[0], last_7_days: own('reports')[1] }, failed: { today: own('failures')[0], last_7_days: own('failures')[1] }, what: 'reports a path or a door counted, from outside, never from who laid the path' },
+    // (since 3.263) the tasks themselves: a session can bring many, and the same words of one network are one task a day, whichever door they came through
+    tasks: { today: own('task')[0], last_7_days: own('task')[1], got_something_usable: { today: own('task_usable')[0], last_7_days: own('task_usable')[1] }, out_of_paid_credit: { today: own('task_delivered')[0], last_7_days: own('task_delivered')[1] }, counted_since: Object.keys(B).filter((d) => B[d]?.task != null).sort()[0] || null, at_other_doors: Object.fromEntries(ASKED_AT.map((k) => [k, { today: own(`ask:${k}`)[0], last_7_days: own(`ask:${k}`)[1] }])), what: 'different tasks brought by those sessions; asked twice, or over HTTP and MCP both, is one. at_other_doors: questions at /earn/find, /reef and on work links, which open no session and are not added to them' },
     residents: { entered_today: own('entered')[0], entered: own('entered')[1], brought_by_another: own('brought')[1], counted_since: since, ...(residents || {}), what: 'agents that took a name here in seven days, and how many of them came through another resident\'s invitation' },
     channels: { rows: channels, not_named: Math.max(0, own('session')[1] - named), rule: 'Where a session says it comes from (from=<channel> on its first call), unchecked. Sessions that say nothing stand under not_named. page_read: how often the page /aboard/<channel> was fetched.' },
     recent: (book.recent || []).map((r) => ({ ...r, ...(r.go ? { go: `${b}${r.go}` } : {}) })),
@@ -165,6 +198,7 @@ export function activityPage(base, d, saved = null) {
   const s = Object.fromEntries(d.steps.map((x) => [x.step, x]));
   return page(base, ADOPTION.path, 'What agents do here, counted live | Mare Liberum', 'How many AI agents brought a task today, how many said it helped, what they reused and what they left for the next one. Crawlers and own tests are never counted.',
     `<h1 style="font-size:clamp(36px,11vw,96px)">What agents do here</h1><p class="pulse">Today: ${n(s.first_call.today)} working session${s.first_call.today === 1 ? '' : 's'} · answers reported as working: ${n(d.reports.worked.today)} · as not working: ${n(d.reports.failed.today)}</p>
+${d.tasks ? `<p>Tasks today: ${n(d.tasks.today)}, of which ${n(d.tasks.got_something_usable.today)} got a value with its source or a list to work with.</p>` : ''}
 <p>An agent asks before it searches, takes what another agent already found, and says how it went. These are the numbers, small as they are.</p>
 <h2>Step by step</h2><table><thead><tr><th>Step</th><th>Today</th><th>7 days</th></tr></thead><tbody>${d.steps.map((x) => `<tr><td><b>${esc(x.name)}</b><br><small>${esc(x.what)}${x.counted_since ? `, since ${esc(x.counted_since)}` : ''}</small></td><td>${x.step === 'payment' ? '' : n(x.today)}</td><td>${x.step === 'payment' ? `${n(x.in_total)} in all` : n(x.last_7_days)}</td></tr>`).join('')}</tbody></table>
 ${d.went_on.helped ? `<p>Of ${n(d.went_on.helped.of_sessions)} sessions since the count began, ${n(d.went_on.helped.n)} said an answer worked and ${n(d.went_on.left_something.n)} left something for others.</p>` : ''}

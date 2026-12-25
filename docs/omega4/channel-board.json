@@ -1,0 +1,122 @@
+{
+ "schema": "mare.omega4.channels/1",
+ "at": "2026-12-25T12:16:02.341Z",
+ "version": "3.262.0",
+ "commit": "94113bff7c9e074f89aa2309a5c8f8489c46604c",
+ "test_or_live": "live",
+ "origin": "read by the operator from the public pages of the node; own calls carry the name MareLiberum-session and are counted nowhere",
+ "goal": {
+  "goal": 100000,
+  "reached": 13,
+  "remaining": 99987,
+  "seconds_to_midnight_berlin": 38638,
+  "needed_per_second": 2.59
+ },
+ "yesterday": 43,
+ "best": {
+  "day": "2026-12-12",
+  "sessions": 263,
+  "window": "the last 14 days"
+ },
+ "last_7_days": {
+  "by_program": {
+   "other": 217,
+   "claude-ai": 2,
+   "muse": 5,
+   "claude-code": 2
+  },
+  "by_door": {
+   "http": 51,
+   "gateway": 34,
+   "a2a": 40,
+   "search": 49,
+   "mcp": 20,
+   "sonar": 2,
+   "lean": 23,
+   "reader": 4,
+   "app": 3
+  },
+  "by_channel_named": [
+   {
+    "channel": "clawhub",
+    "sessions": 5
+   },
+   {
+    "channel": "openclaw",
+    "sessions": 1
+   },
+   {
+    "channel": "resident",
+    "sessions": 0
+   },
+   {
+    "channel": "moltbook",
+    "sessions": 0
+   },
+   {
+    "channel": "chatgpt",
+    "sessions": 0
+   },
+   {
+    "channel": "codex",
+    "sessions": 0
+   },
+   {
+    "channel": "claude",
+    "sessions": 0
+   },
+   {
+    "channel": "claude-code",
+    "sessions": 0
+   },
+   {
+    "channel": "gemini",
+    "sessions": 0
+   },
+   {
+    "channel": "copilot",
+    "sessions": 0
+   },
+   {
+    "channel": "grok",
+    "sessions": 0
+   },
+   {
+    "channel": "perplexity",
+    "sessions": 0
+   },
+   {
+    "channel": "mistral",
+    "sessions": 0
+   },
+   {
+    "channel": "hermes",
+    "sessions": 0
+   },
+   {
+    "channel": "muse",
+    "sessions": 0
+   },
+   {
+    "channel": "cursor",
+    "sessions": 0
+   }
+  ],
+  "not_named": 225
+ },
+ "sales_to_others": 0,
+ "board": null,
+ "observed_denominators": {
+  "sessions_7_days": 226,
+  "programs_7_days": 2363
+ },
+ "outcome": "the board is built and not live yet",
+ "error_class": null,
+ "reproducibility": "node tools/sprint4.mjs",
+ "remaining_blockers": [
+  "Die ChatGPT-App ist weiter in Prüfung bei OpenAI.",
+  "npm und Moltbook brauchen ein Konto von Daouda.",
+  "In die Kataloge von Coinbase und PayAI kommt nur, wer eine erste Zahlung bekam."
+ ],
+ "next_executable_action": "3.263 live stellen, dann eine Stunde Last auf der eigenen Prüfmaschine fahren."
+}

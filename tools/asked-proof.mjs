@@ -36,6 +36,19 @@ await proof('second is not first, a mother is not a daughter, and somebody else\
   assert.equal(line('Who was the daughter of Ruben Haas?', t, 'Ruben Haas'), null); assert.match(line('Who was the father of Ruben Haas?', t, 'Ruben Haas'), /Otto Haas/); assert.equal(line('On what day, month, and year did Ruben Haas die?', t, 'Ruben Haas'), null);
 });
 
+await proof('(since 3.263) a page as a reader hands it out: the marks of footnotes end no sentence too late, the box beside an article is read by its labels, two dates in brackets are a life', () => {
+  const t = 'Kuno Tarrach\n\nAppointed by\n\n[Selma Voigt](/wiki/Selma_Voigt)\n\nBirth name | Kunibert Tarrach\n\nNamed after | Kuno the Elder\n\nKuno Tarrach (12 March 1908, Graz – 14 January 1997, Vorderstein) was an Austrian judge.[^1] He sat on the high court of Graz.[^2][^3] In 1951 he left the high court for the ministry.[^4] His brother Emil taught music.';
+  assert.match(line('Who appointed the judge Kuno Tarrach?', t, 'Kuno Tarrach'), /Appointed by: Selma Voigt/); assert.equal(line('In what year did Kuno Tarrach leave the high court of Graz?', t, 'Kuno Tarrach'), 'Kuno Tarrach: In 1951 he left the high court for the ministry.');
+  assert.deepEqual(pick(askFor('On what day, month, and year was Kuno Tarrach born?'), t, 'Kuno Tarrach').said, ['12 march 1908']); assert.deepEqual(pick(askFor('On what day, month, and year did Kuno Tarrach die?'), t, 'Kuno Tarrach').said, ['14 january 1997']);
+  assert.equal(line('What breed of horse did Kuno Tarrach keep?', t, 'Kuno Tarrach'), null, 'a label nobody asked for'); assert.equal(line('In what town did Kuno Tarrach have his place of birth?', 'Birth name | Kunibert Tarrach', 'Kuno Tarrach'), null, 'the name of birth is not its place');
+});
+await proof('(since 3.263) a number belongs to its word and a year to its deed: season 2 is not season 4, the prize of 2008 not the one of 2012, and the election of 1993 no year of a joining', () => {
+  assert.equal(line('In Season 2 of Lantern Bay, who finds the hidden map of the lighthouse?', 'Season 4: in hour 2 Karl Petz finds the hidden map of the lighthouse.', 'Lantern Bay'), null); assert.match(line('In Season 4 of Lantern Bay, who finds the hidden map of the lighthouse?', 'Season 4: in hour 2 Karl Petz finds the hidden map of the lighthouse.', 'Lantern Bay'), /Karl Petz/);
+  const w = 'Oskar Lind received the Eberholz Prize in 1997, the Traun Medal in 2008, the Vorderstein Prize in 2012 and a ring.'; assert.equal(line('Which scientist received the Vorderstein Prize in 2008?', w, 'Oskar Lind'), null); assert.match(line('Which scientist received the Vorderstein Prize in 2012?', w, 'Oskar Lind'), /Oskar Lind/);
+  assert.equal(line('In what year did Oskar Lind join the Traun Workers Union?', 'When the Traun Workers Union won the 1993 Vorderstein election, Oskar Lind joined the council.', 'Oskar Lind'), null);
+});
+await proof('(since 3.263) what was described may be the page itself', () => { assert.match(line('Which bridge was built in 1957 across the river Traun to connect the old market to the station?', 'The Kadel Bridge is made of concrete.\n\nIt was built in 1957 across the river Traun and connects the old market to the station.', 'Kadel Bridge'), /^Kadel Bridge: It was built in 1957/); });
+
 say('the judge');
 await proof('a passage about the subject is opened, not answered, and it is said what is missing', () => {
   const q = 'In which year was the Nightingale of Eberholz awarded the Silver Edelweiss?', r = judge(classOf(q), q, JSON.stringify({ pages: [{ title: 'Songs of Eberholz', key: 'Songs_of_Eberholz', description: 'Austrian film', excerpt: 'Marlene Rautek, known as the Nightingale of Eberholz, was awarded the Silver Edelweiss and an honorary ring' }] }), { endpoint: LIST });
@@ -49,6 +62,10 @@ const ticket = (goal) => ({ goal, steps: [{ name: 'Elsewhere', protocol: 'http',
 await proof('the encyclopedia is asked for the names alone, in the language of the question, and the page behind them is read', async () => {
   const seen = [], r = await world({ 'Marlene Rautek': RAUTEK }, seen)(ticket('In which year was the Austrian botanist Marlene Rautek given the Silver Edelweiss by the Austrian Alpine Society?')); assert.equal(r.stage, 'answered'); assert.match(r.found, /1951/); assert.ok(seen.some((x) => /^en:(?=.*marlene rautek)/.test(x)), seen.join(' | ')); assert.ok(!seen.some((x) => /^de:/.test(x)), 'an English question with "was" in it does not go to the German one');
   assert.equal(germanOf('When did Marlene Rautek die?'), false); assert.equal(germanOf('What was the height of the Königstein tower?'), false); assert.equal(germanOf('Wann wurde Marlene Rautek geboren?'), true); assert.equal(germanOf('Was ist die Hauptstadt von Peru?'), true);
+});
+await proof('(since 3.263) a number and a place that belong to a name go with it to the search, and a search that stumbles is asked a second time', async () => {
+  assert.deepEqual(namesFor(askFor('What is the fuselage length of the Traun 430 rotorcraft in meters?')), ['Traun 430']); assert.deepEqual(namesFor(askFor('What year was the municipality of Kadel, Vorderstein, Austria, founded?')), ['Kadel, Vorderstein']);
+  const was = new Set(), o = createOpener({ base: 'https://mare.test', exact: null, search: async () => null, fetch: async (u) => (!was.has(u) && was.add(u) ? new Response('upstream', { status: 500 }) : new Response(JSON.stringify({ pages: [{ title: 'Marlene Rautek', key: 'Marlene_Rautek', description: '', excerpt: '' }] }), { headers: { 'content-type': 'application/json' } })), read: async () => ({ text: `# Marlene Rautek\n\n${RAUTEK}` }) }), t = await o({ goal: 'In which year did Marlene Rautek receive the Silver Edelweiss?', steps: [{ name: 'Wikipedia', protocol: 'http', endpoint: LIST, score: { serves: 1 } }], fallbacks: [] }); assert.equal(t.stage, 'answered', JSON.stringify(t).slice(0, 400));
 });
 await proof('a long page is searched whole, behind the sixty thousand characters the reader hands out', async () => { const filler = Array.from({ length: 900 }, (_, i) => `The garden keeps moss number ${i + 1} behind the old wall near the gate of the lower path.`).join('\n\n'); assert.ok(filler.length > 60_000); const r = await world({ 'Marlene Rautek': `Marlene Rautek was a botanist.\n\n${filler}\n\n## Honours\nIn 1951 Rautek received the Silver Edelweiss of the Austrian Alpine Society.` }, [])(ticket('In which year did Marlene Rautek receive the Silver Edelweiss of the Austrian Alpine Society?')); assert.equal(r.stage, 'answered'); assert.match(r.found, /In 1951/); });
 await proof('short questions that were answered before still are, and rows are ranked by the names they carry', () => {
@@ -64,5 +81,14 @@ await finish('asked-proof.mjs', [
   ['a passage is enough', 'node/sonarjudge.mjs', "if (strict(ask) && !C[kind]", "if (false && !C[kind]"],
   ['only all words together are looked up', 'node/sonaropen.mjs', "names = ask ? namesFor(ask) : [];", "names = [];"],
   ['was is German', 'node/asked.mjs', "return g > e || (!e &&", "return /\\bwas\\b|\\bdie\\b/i.test(s) || g > e || (!e &&"],
+  ['a footnote joins two sentences', 'node/asked.mjs', "s.replace(/\\[\\^[^\\]\\s]{1,24}\\]|", "s.replace(/NEVER|"],
+  ['any label of the box will do', 'node/asked.mjs', "|| (/name/.test(L) && !/name|person/.test(ask.want))) continue; c =", "&& false) continue; c ="],
+  ['a life is two dates like others', 'node/asked.mjs', "if (span && G.some(Tn)) for", "if (false) for"],
+  ['season 2 is season 4', 'node/asked.mjs', "|| ask.pairs.some((x) => !x.test(f) && !x.test(H.f) && !x.test(T))", ""],
+  ['the year of another prize', 'node/asked.mjs', "if (ask.years.length && G.some(", "if (false && G.some("],
+  ['the year of an election is one of a deed', 'node/asked.mjs', "return all1.length > 0 && all1.every(", "return false && all1.every("],
+  ['the page itself is never the answer', 'node/asked.mjs', "if (mayBeTitle && !c.length &&", "if (false && !c.length &&"],
+  ['a number is left behind', 'node/asked.mjs', "return [first, more].filter(Boolean).map(whole);", "return [first, more].filter(Boolean);"],
+  ['a search that stumbled is given up', 'node/sonaropen.mjs', "if (r.status >= 500 && /", "if (r.status >= 5000 && /"],
   ['the rest of a long page is not looked at', 'node/sonaropen.mjs', "leanPage(g.whole || g.text)", "leanPage(g.text)"],
 ]);

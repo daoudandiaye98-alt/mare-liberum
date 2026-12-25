@@ -1,0 +1,21 @@
+{
+ "schema": "mare.omega4.worklink/1",
+ "at": "2026-12-25T12:16:02.341Z",
+ "version": "3.262.0",
+ "commit": "94113bff7c9e074f89aa2309a5c8f8489c46604c",
+ "test_or_live": "live",
+ "origin": "read by the operator from the public pages of the node; own calls carry the name MareLiberum-session and are counted nowhere",
+ "state": "built",
+ "today": null,
+ "K": null,
+ "K_is": "new callers that came by a link, divided by the callers that made one, over fourteen days; reckoned only from ten makers on",
+ "rule_de": "Nach 14 Tagen ohne eine Sitzung über einen Link wird nichts dazugebaut.",
+ "observed_denominators": {
+  "makers": null
+ },
+ "outcome": "nothing to observe before it is live",
+ "error_class": null,
+ "reproducibility": "node tools/worklink-proof.mjs; curl -s https://mareliberum.dev/w",
+ "remaining_blockers": [],
+ "next_executable_action": "look again after fourteen days"
+}

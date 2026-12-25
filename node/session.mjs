@@ -178,6 +178,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         // sixty calls ran on fifty bought ones on 19 December, and an overage that is only written down is no payment
         if (seatLive(rec.seat, t) && rec.seat.used < rec.seat.paths + courtesyOf(rec.seat.paths)) {
           const day = dayOf(t), marked = /^[0-9a-f]{12}$/.test(given || ''), tag = marked ? given : randomBytes(6).toString('hex');
+          if (marked && rec.backs) rec.backs = rec.backs.filter((x) => x !== tag); // (since 3.263) taken again under the same mark, it can come back again
           if (marked) rec.going = Object.fromEntries([[tag, { door: String(door).slice(0, 16), at: t }], ...Object.entries(rec.going || {}).filter(([, x]) => t - x.at < 2 * DAY * 1000)]);
           rec.seat.used += 1; const over = rec.seat.used > rec.seat.paths; if (over) rec.seat.over = (rec.seat.over || 0) + 1;
           rec.calls += 1; rec.rate = { m, n: rec.rate?.m === m ? rec.rate.n + 1 : 1 };

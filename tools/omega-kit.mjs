@@ -31,7 +31,9 @@ export async function nodeOf({ cfg = {}, sea = '' } = {}) {
 }
 // controls: [[name, file, from, to], …]; each runs this proof in a copy of the tree with one line changed, and it has to fail there
 export async function finish(me, controls = []) {
-  if (controls.length && !process.argv.includes('--no-controls')) {
+  // (since 3.263) a proof that is red as it stands is red in every copy too: its controls looked caught, and four of them had never caught anything (3.262)
+  if (failed && controls.length && !process.argv.includes('--no-controls')) say(`\nthe proof itself is red: its ${controls.length} controls would prove nothing and were not run`);
+  else if (controls.length && !process.argv.includes('--no-controls')) {
     say('\nnegative controls: each rule broken in a copy, the proof must fail there'); let caught = 0;
     for (const [name, file, from, to] of controls) {
       const src = readFileSync(join(ROOT, file), 'utf8'); if (!src.includes(from)) { say(`  MISS ${name}: the line is not in ${file} any more`); continue; }
