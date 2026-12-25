@@ -89,7 +89,7 @@ const SERVE = readFileSync(join(ROOT, 'serve.mjs'), 'utf8');
 const { KEPT } = await imp('durable.mjs');
 const { diskKv } = await imp('disk.mjs');
 // the rule serve.mjs gives the copy on disk, read from serve.mjs itself
-const ruleOf = (store) => { const m = SERVE.match(/sea\.ndjson'\), \{ skip: (.+?), log \}\)/); assert.ok(m, 'serve.mjs gives the copy a rule'); return new Function('notCopied', 'KEPT', 'store', `return ${m[1]};`)(notCopied, KEPT, store); };
+const ruleOf = (store) => { const m = SERVE.match(/sea\.ndjson'\), \{ skip: (.+?), log(?:, onFenced: [^}]+)? \}\)/); assert.ok(m, 'serve.mjs gives the copy a rule'); return new Function('notCopied', 'KEPT', 'store', `return ${m[1]};`)(notCopied, KEPT, store); };
 const copyWith = async (name, store) => {
   const f = join(dir, name, 'sea.ndjson'), d = diskKv(f, { everyMs: 3_600_000, skip: ruleOf(store) || (() => false) }); await d.ready;
   for (let i = 0; i < 50; i++) await d.set(buyWallKey('2026-12-09', `c${i}`), 1, 86_400);
