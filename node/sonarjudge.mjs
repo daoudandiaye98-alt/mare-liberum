@@ -15,6 +15,7 @@
 import { speaksAgainst } from './against.mjs';
 import { coinPrice, countryFigure, countriesIn, onePlace, onePage } from './facts.mjs';
 import { sameText } from './family.mjs';
+import { doubtOf } from './doubt.mjs';
 import { troubled, remedies, laments, votedOf } from './remedy.mjs';
 
 export const STAGES = Object.freeze(['opened', 'answered', 'verified']);
@@ -286,7 +287,14 @@ const tells = (u, goal) => { const b = u.body ?? u.raw; if (promises(b)) return 
 // a default, a limit, a size: without a number nobody has said it
 const FIGURED = /(?<![\p{L}])(?:default (?!export|import|branch)|maximum|minimum|max|min|limits?|how (?:many|much|long|big|large)|size of|standardwert|höchst\p{L}*)(?![\p{L}])/iu;
 const HOWDO = /^(?:how (?:to|do|can|would|should)|what(?:['’]s| is) the (?:best |right )?way|wie (?:kann|mache|bekomme|geht|lasse|\p{L}+ ich))(?![\p{L}])/iu;
+// (since 3.262) what a line may be called: an answer nobody else confirms is held against nine reasons not to call it one (node/doubt.mjs). The text stays what it
+// was; the ticket says "opened" and what is missing
 export function judge(kind, goal, text, from = {}) {
+  const r = weighed(kind, goal, text, from); if (r.stage !== 'answered') return r;
+  const row = r.source ? searchRows(text, goal).find((x) => x.url === r.source) : null, why = doubtOf({ goal: cut(goal), line: r.line, title: row?.title || '', source: r.source || String(from.endpoint || ''), voted: /votes\): /.test(r.by || ''), made: !!C[kind]?.made?.test(String(from.endpoint || '')), body: row?.body || '' });
+  return why ? { stage: 'opened', lacks: [why] } : r;
+}
+function weighed(kind, goal, text, from = {}) {
   const k = C[kind] || C.other, now = from.now ?? Date.now(), endpoint = String(from.endpoint || ''); let t = String(text || ''); if (/^entity\./.test(kind) && /wbsearchentities/.test(endpoint) && !/\b(?:article|paper)s?\b/i.test(goal)) t = noPapers(t); t = t.slice(0, JUDGE.chars).replace(ECHOES, ''); if (/\/brief\?/.test(endpoint)) t = t.split(goal).join(' '); if (k.never) return { stage: 'opened', lacks: [k.never] }; if (t.trim().length < 2 || saysNothing(text)) return { stage: 'opened', lacks: [k.want] };
   // (since 3.251) who won: a list of headlines holds the winner, the loser, the bets and the host beside each other. It is opened and never called the answer
   if (WON.test(String(goal)) && /\/search\?|\/brief\?/.test(endpoint)) return { stage: 'opened', lacks: ['one place that names the winner: a list of headlines does not'] };

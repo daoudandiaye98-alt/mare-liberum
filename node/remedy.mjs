@@ -7,6 +7,7 @@
 //   remedyOf(items, marks)   { title, link, accepted, score, line, text } or null
 //   troubled(goal)          does the goal report something that went wrong, or ask how it is put right?
 //   remedies(text)          does a passage say what to do about it?   laments(text)   or does it only say that somebody has the same trouble?
+import { doubtOf } from './doubt.mjs';
 export const SEFILTER = '%21%29RbguYB6LbVfdcI0lErk6R62oUM2.KcC%29hrL'; // questions with title, link, tags, score and their answers (body, votes, accepted); made with /2.3/filters/create
 // the named characters of Latin letters by their parts (&eacute; is e with an acute accent), and the few others that turn up in text
 const MARK = { acute: '\u0301', grave: '\u0300', circ: '\u0302', uml: '\u0308', tilde: '\u0303', cedil: '\u0327', ring: '\u030a', caron: '\u030c' }, SIGNS = { szlig: 'ß', aelig: 'æ', AElig: 'Æ', oelig: 'œ', OElig: 'Œ', oslash: 'ø', Oslash: 'Ø', euro: '€', pound: '£', yen: '¥', copy: '©', reg: '®', deg: '°', middot: '·', bull: '•', laquo: '«', raquo: '»', ldquo: '“', rdquo: '”', bdquo: '„', lsquo: '‘', rsquo: '’', ndash: '–', mdash: '—', hellip: '…', times: '×', frac12: '½', sup2: '²', sup3: '³', iexcl: '¡', iquest: '¿' };
@@ -46,7 +47,7 @@ export const askForum = (words) => { const l = String(words || '').split(/\s+/).
 const VOTED = /^Answer \((\d+) votes(, accepted)?(?:; ([^)]{0,120}))?\): /;
 // goal: the question itself, for its deed (marks leave "find" and "show" out)
 export function votedOf(rows, marks, strict = false, goal = '') {
-  let best = null; for (const r of rows || []) { const m = VOTED.exec(r.body || ''); if (!m) continue; if (strict && otherQuestion(goal, r.title)) continue; const t = `${r.title} ${m[3] || ''}`, fit = fits(t, `${t} ${r.body}`, marks, strict); if (!fit) continue; const rank = fit * 4 + Math.log10(1 + Number(m[1])) + (/`/.test(r.body) ? 0.4 : 0) + (m[2] ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, row: r, votes: Number(m[1]), accepted: !!m[2], line: r.body.slice(m[0].length) }; }
+  let best = null; for (const r of rows || []) { const m = VOTED.exec(r.body || ''); if (!m) continue; if (strict && otherQuestion(goal, r.title)) continue; const t = `${r.title} ${m[3] || ''}`, fit = fits(t, `${t} ${r.body}`, marks, strict); if (!fit) continue; if (goal && doubtOf({ goal, line: r.body.slice(m[0].length), title: t, source: r.url, voted: true })) continue; const rank = fit * 4 + Math.log10(1 + Number(m[1])) + (/`/.test(r.body) ? 0.4 : 0) + (m[2] ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, row: r, votes: Number(m[1]), accepted: !!m[2], line: r.body.slice(m[0].length) }; }
   return best;
 }
 // marks: { words, figures } of the goal, as marksOf of node/sonarjudge.mjs reads them
@@ -54,7 +55,7 @@ export function votedOf(rows, marks, strict = false, goal = '') {
 export function remedyOf(items, marks, strict = false, goal = '') {
   let best = null;
   for (const q of Array.isArray(items) ? items : []) {
-    const a = answerOf(q); if (!a) continue; const title = decode(String(q.title || '')).trim(), { text } = a, fit = strict && otherQuestion(goal, title) ? 0 : fits(`${title} ${(q.tags || []).join(' ')}`, `${title} ${(q.tags || []).join(' ')} ${text}`, marks, strict); if (!fit) continue;
+    const a = answerOf(q); if (!a) continue; const title = decode(String(q.title || '')).trim(), { text } = a, fit = strict && otherQuestion(goal, title) ? 0 : fits(`${title} ${(q.tags || []).join(' ')}`, `${title} ${(q.tags || []).join(' ')} ${text}`, marks, strict); if (!fit || (goal && doubtOf({ goal, line: a.line, title: `${title} ${(q.tags || []).join(' ')}`, source: q.link, voted: true, body: text }))) continue;
     const rank = fit * 4 + Math.log10(1 + Math.max(0, a.score)) + (/`/.test(text) ? 0.4 : 0) + (a.accepted ? 0.3 : 0); if (!best || rank > best.rank) best = { rank, title, link: `${String(q.link || '').split('?')[0]}#${a.id}`, accepted: a.accepted, score: a.score, line: a.line, text: `# ${title}\n\n${text}\n\nSource: ${String(q.link || '').split('?')[0]} (answer ${a.id}, ${a.score} votes${a.accepted ? ', accepted by the asker' : ''}; CC BY-SA 4.0)` };
   }
   if (!best) return null; const { rank, ...out } = best; return out;
