@@ -45,3 +45,16 @@ Andere Aufgaben als am Tag davor, Wahrheit vorher aus den Quellen festgehalten (
 - **Gewonnen durch das Meer:** Paketversion mit Tag, Cloudflares eigene Statusseite, die Voreinstellung von nginx aus dem Handbuch. Je ein Aufruf.
 - **Verloren an Zeit:** Bei sieben von zwölf hatte das Meer in den Worten des Agenten nichts, und die Suche kam danach dran statt daneben. Darum fast die doppelte Zeit. Eine Anweisung „erst das Meer, dann die Suche“ kostet mehr als „beide zugleich“.
 - **Warum es nichts hatte:** Zusatzwörter. „EUR CHF“ wird beantwortet, „ECB reference rate EUR CHF latest“ nicht; „PostgreSQL error 57014“ ja, „PostgreSQL error code 57014 name reason“ nein. Dazu drei fehlende Klassen: bewegliche Feiertage, HTTP-Kopfzeilen, erste behobene Version zu einer CVE. Das ist die Arbeit für 3.260.
+
+## Was danach geändert wurde (3.260, live seit 24. Dezember, 23:28 Uhr)
+
+| Aufgabe | vorher | jetzt |
+|---|---|---|
+| Grenze eines Dienstes („AWS Lambda max timeout“) | die alten 900 Sekunden aus Blogtexten | 1.800 Sekunden, von der Seite des Herstellers |
+| Preis eines Modells | nichts oder veraltet | Preis, Fenster und Tag, täglich gelesen |
+| beweglicher Feiertag | nichts | Tag, Datum und Länder |
+| erste behobene Version einer CVE | eine Beschreibung ohne Version | alle Zweige mit ihrer Version |
+| „ist dieser Shop echt?“ | nichts | Firma, Register, USt-Nummer, Alter der Domain |
+| offene Alternative zu einem Dienst | eine Trefferliste | drei Programme mit Lizenz und Nutzung |
+
+Sechster Fragensatz, nie zuvor gestellt: 26 von 40 in den ersten Minuten nach dem Start, 30 von 40 zehn Minuten später. Was in den ersten Sekunden fehlte, steht seit 3.261 bereit.

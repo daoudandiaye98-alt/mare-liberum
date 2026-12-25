@@ -1,7 +1,7 @@
 {
  "what": "the closing board of the order OMEGA II, ten dimensions; a number that was not read is null and its line is unknown",
- "at": "2026-12-24T03:21:33.853Z",
- "version": "3.257.0",
+ "at": "2026-12-24T22:43:13.414Z",
+ "version": "3.260.0",
  "rows": [
   {
    "id": "organs",
@@ -25,7 +25,7 @@
   {
    "id": "quality",
    "dimension": "Güte, Tokens, Zeit",
-   "today": "68 von 120 blinden Fragen richtig, 27 behauptet und falsch (3.256.0, live), mittlere Antwort in 1.369 ms; zwölf Aufgaben je ein Lauf: 12 statt 10 richtig, 209.000 statt 223.000 Tokens",
+   "today": "189 von 240 blinden Fragen richtig, 15 behauptet und falsch (3.260.0, live), mittlere Antwort in 1.056 ms; zwölf Aufgaben je ein Lauf: 12 statt 10 richtig, 209.000 statt 223.000 Tokens",
    "goal": "die Tore aus §3: besser als die eigene Suche, belegt mit mehreren Läufen und Modellen",
    "state": "Abstand",
    "evidence": [
@@ -34,11 +34,11 @@
    ],
    "blocker": null,
    "values": {
-    "node": "3.256.0",
-    "asked": 120,
-    "right": 68,
-    "wrong": 27,
-    "p50_ms": 1369
+    "node": "3.260.0",
+    "asked": 240,
+    "right": 189,
+    "wrong": 15,
+    "p50_ms": 1056
    }
   },
   {
@@ -61,7 +61,7 @@
   {
    "id": "agents",
    "dimension": "Agenten, Auftraggeber, Einbauten",
-   "today": "2.110 Host-Programme öffneten in sieben Tagen eine Tür, 252 davon brachten eine Aufgabe, 1 meldeten, dass es half; mit Guthaben arbeitende Auftraggeber gestern: 0",
+   "today": "2.398 Host-Programme öffneten in sieben Tagen eine Tür, 284 davon brachten eine Aufgabe, 1 meldeten, dass es half; mit Guthaben arbeitende Auftraggeber gestern: 0",
    "goal": "je Kanal bis zur fremden Aufgabe, Rückkehr und Zahlung",
    "state": "Abstand",
    "evidence": [
@@ -70,8 +70,8 @@
    ],
    "blocker": null,
    "values": {
-    "installs_7d": 2110,
-    "first_calls_7d": 252,
+    "installs_7d": 2398,
+    "first_calls_7d": 284,
     "helped_7d": 1,
     "principals_on_credit": 0
    }
@@ -79,7 +79,7 @@
   {
    "id": "growth",
    "dimension": "Rückkehr, Weitergabe, Wachstum",
-   "today": "50 von 252 Sitzungen kamen in sieben Tagen wieder (20 %), 0 durch einen anderen Agenten; die letzten 6 vollen Tage zu den 6 davor: 0,48",
+   "today": "55 von 284 Sitzungen kamen in sieben Tagen wieder (19 %), 0 durch einen anderen Agenten; die letzten 6 vollen Tage zu den 6 davor: 0,48",
    "goal": "ein Faktor, der über 1 bleibt",
    "state": "Abstand",
    "evidence": [
@@ -88,8 +88,8 @@
    ],
    "blocker": null,
    "values": {
-    "returned_7d": 50,
-    "return_share_pct": 19.841269841269842,
+    "returned_7d": 55,
+    "return_share_pct": 19.366197183098592,
     "through_another_7d": 0,
     "growth_factor": 0.4792079207920792,
     "over_days": 6
@@ -151,14 +151,37 @@
   {
    "id": "load",
    "dimension": "Last, Zeit, Fehler, Kosten",
-   "today": "auf diesem Stand nicht gemessen",
+   "today": "S1 (OMEGA II: 100 Aufrufe in der Sekunde): 100 Anfragen in der Sekunde über 40 s, 95 von 100 in 79 ms, 0 Fehler (3.260.0, eigene Maschine); erreichbar seit 2026-12-23: 100,00 %",
    "goal": "S4 und S5: 100 bis 278 Aufgaben in der Sekunde und mehr, auf mehreren Maschinen",
-   "state": "unknown",
+   "state": "Abstand",
    "evidence": [
-    "tools/omega-load.mjs"
+    "artifacts/omega/load-2026-12-24/3.260-100.json",
+    "https://mareliberum.dev/uptime"
    ],
    "blocker": null,
-   "values": {}
+   "values": {
+    "gate": "S1 (OMEGA II: 100 Aufrufe in der Sekunde)",
+    "rate": 100,
+    "secs": 40,
+    "p95_ms": 78.7,
+    "errors": 0,
+    "version": "3.260.0",
+    "report": "artifacts/omega/load-2026-12-24/3.260-100.json",
+    "turned_away": 7,
+    "over": {
+     "rate": 300,
+     "served_a_second": 160.8,
+     "p50_ms": 494.9,
+     "p95_ms": 1634.7,
+     "turned_away_pct": 45.5,
+     "told_after_ms": 217.1,
+     "before": {
+      "version": "3.259.0",
+      "p50_ms": 19056.5,
+      "gave_up": 731
+     }
+    }
+   }
   },
   {
    "id": "channels",

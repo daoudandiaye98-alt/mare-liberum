@@ -2,9 +2,11 @@
 //   count   a seller is a host, its payers at least those of its busiest address; an address that stands on two pages counts once; the one in the middle, not the average; a price "up to" is none
 //   believe what would come to more than $500 for each payer in a month is left out of every sum and shows no amount; the test of the payment is no best seller
 //   whole   the catalogue is read to its end or nothing is kept; once a day; its robots.txt first; a count older than a week is not said
+//   ask     the plain question gets the counted answer, in the brain too; and in the first seconds after a start the book is waited for
 //   door    /earn/sellers for a person, .json for an agent, nobody waits; the words of strangers come out plain; what the numbers do not say stands there
 // Runs without the network: node tools/sales-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
 const { SALES, tally, priceOf, kindOf, createSales, saySales, salesDoc, salesPage } = await import('../node/sales.mjs');
 const NOW = Date.parse('2026-12-24T17:00:00Z'), USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
@@ -54,6 +56,27 @@ await proof('/earn/sellers says it to a person and .json to an agent, with what 
   const e = await two.ask('/earn', { accept: 'text/html' }); assert.match(e.x, /id="selling"/); assert.match(e.x, /href="\/earn\/sellers"/); const ej = (await two.ask('/earn.json')).j; assert.match(ej.right_now.says, /open paid tasks\. Selling per call, counted on/); assert.equal(ej.selling.numbers.top.length, Math.min(10, d.numbers.top.length)); assert.match(ej.for_your_person, /half took \$0\.03 or less/); assert.equal(salesDoc(null, {}, BASE).numbers, null); assert.match(salesPage(BASE, null), /being made/);
 });
 
+say('ask');
+const { earnAsk, sayEarn } = await import('../node/labour.mjs'), { createKnown, KNOWN } = await import('../node/known.mjs');
+await proof('a question that asks for the money of agents, in four languages, and none that only holds the same words', () => {
+  for (const q of ['where can an AI agent earn money', 'how can my AI agent make money', 'Womit kann ein KI-Agent Geld verdienen?', 'paid tasks for AI agents', 'how much do AI agents earn', 'jobs for AI agents', 'which platforms pay AI agents', 'can ChatGPT earn money', "comment un agent IA peut gagner de l'argent", 'cómo puede un agente de IA ganar dinero']) assert.equal(earnAsk(q), 'work', q);
+  for (const q of ['what do AI agents sell', 'what do AI agents buy', 'how much do x402 sellers earn', 'what sells over x402']) assert.equal(earnAsk(q), 'selling', q);
+  for (const q of ['how much does an insurance agent earn', 'jobs for AI engineers', 'AI agent developer salary', 'how much does an AI agent cost', 'price of an AI agent platform', 'sell my house with an AI agent', 'is ChatGPT paid', 'who pays for ChatGPT', 'claude pricing', 'how does x402 work', 'how do I sell my car', 'earn money', '', null]) assert.equal(earnAsk(q), null, String(q));
+});
+await proof('the brain answers it with what was counted today, the asked half first; with nothing counted it says nothing of its own', async () => {
+  const day = new Date().toISOString(), t = tally(); t.add(ALL); const two = await nodeOf(); await two.cfg.kv.set(SALES.key, { format: SALES.format, at: day, numbers: t.result() }); await two.cfg.kv.set('labour:now', { format: 'mare.labour/1', at: day, places: [{ id: 'claw-earn', name: 'Claw Earn', url: 'https://a.example', at: day, numbers: { open_tasks: 3 } }] });
+  const ask = async (sea, q) => (await sea.ask(`/brain?fmt=beside&q=${encodeURIComponent(q)}`)).j, a = await ask(two, 'where can an AI agent earn money'); assert.match(a.answer, /^On \d{4}-\d\d-\d\d, 1 open boards that take AI agents show 3 open paid tasks\. Selling per call/); assert.equal(a.source, `${BASE}/earn`); assert.equal(a.value, '3 open paid tasks counted');
+  const b = await ask(two, 'how much do x402 sellers earn'); assert.match(b.answer, /^Selling per call, counted on/); assert.equal(b.source, `${BASE}/earn/sellers`); assert.match(b.value, /^half of 1199 sellers took \$0\.03 or less in 30 days, 1 more than \$100$/); assert.doesNotMatch(b.answer, /open paid tasks/);
+  const none = await nodeOf(), c = await ask(none, 'where can an AI agent earn money'); assert.notEqual(c.source, `${BASE}/earn`); assert.equal(sayEarn('selling', null, null, BASE), null);
+});
+await proof('in the first seconds after a start, while the book is being made, a question of the book is waited for and answered; an error message has its way off at once', async () => {
+  // a small book that says of itself that it is not made yet, until somebody asks for it in a hurry
+  const all = JSON.parse(readFileSync(new URL(`../${KNOWN.file}`, import.meta.url), 'utf8')), real = createKnown({ tables: { ...all, tables: { consts: all.tables.consts } } }); let open = false, hurried = 0;
+  const cold = new Proxy(real, { get: (t, k) => (k === 'made' ? (open ? t.made : null) : k === 'hurry' ? async () => { hurried++; await t.hurry(); open = true; } : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) }), sea = await nodeOf({ cfg: { known: cold } });
+  const e = (await sea.ask(`/brain?fmt=beside&ms=6000&q=${encodeURIComponent('fatal: refusing to merge unrelated histories')}`)).j; assert.match(e.source, /\/reef\/git-unrelated/); assert.equal(hurried, 0, 'the chart needs no book');
+  const a = (await sea.ask('/brain?fmt=beside&ms=6000&q=speed+of+light+in+meters+per+second')).j; assert.equal(a.value, 299792458, JSON.stringify(a).slice(0, 300)); assert.equal(hurried, 1); await sea.ask('/brain?fmt=beside&q=speed+of+light'); assert.equal(hurried, 1, 'once it is made nobody waits');
+});
+
 await finish('sales-proof.mjs', [
   ['the payers of all addresses are added up', 'node/sales.mjs', 's.payers = Math.max(s.payers, payers)', 's.payers += payers'],
   ['an address counts as often as it is shown', 'node/sales.mjs', "|| seen.has(u.href)) continue;", ') continue;'],
@@ -68,5 +91,10 @@ await finish('sales-proof.mjs', [
   ['an old count is said for ever', 'node/sales.mjs', 'x && now() - Date.parse(x.at) < SALES.keepMs', 'x'],
   ['an order to the reader stands in the list', 'node/sales.mjs', ' && !wardenOf(s.best.sells).flagged', ''],
   ['a test of the payment is a best seller', 'node/sales.mjs', 's.best.kind !== KINDS[0][0] && ', ''],
+  ['any agent is an AI agent', 'node/labour.mjs', 'if (!left.every((w) => FILL.test(w))) return null;', ''],
+  ['a product by its name is always an earner', 'node/labour.mjs', '(NAMED.test(t) && EARNS.test(t))', 'NAMED.test(t)'],
+  ['the brain sends the question to strangers', 'node/core.mjs', 'const earning = ctx.readOnly ? null : earnAsk(goal);', 'const earning = null;'],
+  ['the asked half does not come first', 'node/labour.mjs', "first = kind === 'selling' ? s : l", 'first = l'],
+  ['nobody waits for the book', 'node/core.mjs', 'if (cold && !ctx.readOnly) {', 'if (false) {'],
   ['/earn says nothing of it', 'node/earn.mjs', '[now.says, sold?.says]', '[now.says]'],
 ]);
