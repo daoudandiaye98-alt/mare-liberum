@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · the files of the order OMEGA IV (since 3.264, §8): one for each lane, out of what the live sea says and what was measured beside it. Nothing here is a forecast.
+// Mare Liberum · the files of the order OMEGA IV (since 3.263, §8): one for each lane, out of what the live sea says and what was measured beside it. Nothing here is a forecast.
 //   node tools/sprint4.mjs            reads the live sea and docs/omega4/notes.json, writes baseline.json (once; --baseline makes it anew), channel-board.json, worklink-experiment.json and sprint.md
 //   node tools/sprint4.mjs --check    asks nobody: ends red when sprint.md is not the page of these files
 // load-evidence.json is written by tools/omega-load.mjs and only read here. What was not read is null. Own calls are named and never counted as use.

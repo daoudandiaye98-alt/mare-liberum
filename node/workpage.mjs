@@ -1,4 +1,4 @@
-// Mare Liberum · the page of the open paid tasks that fit (since 3.264; what fits and what it is worth: node/workfind.mjs)
+// Mare Liberum · the page of the open paid tasks that fit (since 3.263; what fits and what it is worth: node/workfind.mjs)
 import { page, esc } from './pages.mjs';
 import { WORKFIND, KINDS, kindOf, usd, many } from './workfind.mjs';
 

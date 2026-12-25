@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · proof of the board (order OMEGA IV, M0, since 3.264; node/board.mjs, /board, /board.json): each number stands as what it is, what was not measured is null, a crawler and a script are never a
+// Mare Liberum · proof of the board (order OMEGA IV, M0, since 3.263; node/board.mjs, /board, /board.json): each number stands as what it is, what was not measured is null, a crawler and a script are never a
 // session, own calls are in none of them, and the time of an answer is said by the edge it was within. Without the network: node tools/board-proof.mjs
 import assert from 'node:assert/strict'; import { proof, finish, noNetwork, nodeOf } from './omega-kit.mjs';
 const B = await import('../node/board.mjs'), { rankOf } = await import('../node/crowd.mjs'); const store = () => { const m = new Map(); return { m, async get(k) { return structuredClone(m.get(k)) ?? null; }, async set(k, v) { m.set(k, structuredClone(v)); } }; };

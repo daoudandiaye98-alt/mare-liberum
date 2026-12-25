@@ -60,7 +60,7 @@ await proof('GET /installs: per host (chatgpt, claude, grok, gemini, cursor, cop
   for (const h of Object.keys(r.sources)) assert.deepEqual(Object.keys(r.sources[h]), ['today', 'days_7', 'with_key_today', 'with_key_7', 'with_seat_today', 'with_seat_7']);
   assert.equal(r.sources.chatgpt.with_seat_today, 1); assert.ok(r.sources.claude.days_7 >= r.sources.claude.today);
 });
-await proof('(since 3.264) a program that says by its name that it checks or lists servers is no installation and is counted apart, once a day; a client that merely has a name of its own is one', async () => {
+await proof('(since 3.263) a program that says by its name that it checks or lists servers is no installation and is counted apart, once a day; a client that merely has a name of its own is one', async () => {
   const before = await installs(), hand = (name, addr, ua = 'node') => call('/mcp', { method: 'POST', addr, ua, headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name, version: '1' } } } });
   for (const [name, addr] of [['hostedmcp-liveness', '203.0.113.31'], ['hostedmcp-liveness', '203.0.113.31'], ['mcphub-availability-check', '203.0.113.32'], ['ResourceVerifier', '203.0.113.33']]) await hand(name, addr); await hand('x', '203.0.113.34', 'plug.directory-prober/0.2'); await hand('quire', '203.0.113.35'); await hand('LlamaIndex', '203.0.113.36');
   const r = await installs(); assert.equal(r.total.today - before.total.today, 2); assert.equal(r.checked_only.today - before.checked_only.today, 4); assert.equal(r.checked_only.days_7 >= r.checked_only.today, true);

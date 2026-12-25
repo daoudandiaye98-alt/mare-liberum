@@ -235,7 +235,7 @@ ours.crowd = createCrowd(); const ready = createReady(); ours.answers = createAn
 
 const server = createServer(async (req, res) => {
   open++; const came = performance.now(); res.on('close', () => { open--; ours.crowd.left(req); });
-  // (since 3.264) how each answer ended and how long it took, for the board (node/board.mjs); never the sea's own calls, and nothing of who asked
+  // (since 3.263) how each answer ended and how long it took, for the board (node/board.mjs); never the sea's own calls, and nothing of who asked
   res.on('finish', () => { try { if (!ownCall(req.headers['user-agent']) && !(local(req.socket?.remoteAddress || '') && !req.headers['x-forwarded-for'])) ours.answers.note(rankOf(req), res.statusCode, performance.now() - came); } catch { /* the answer is out */ } });
   // (since 3.262) from this machine itself: a caller that came through the web server in front carries its address
   { const away = ours.crowd.turn(req, open, { house: local(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for'] && !req.headers.forwarded }); const was = away && ready.take(req); if (was) { res.writeHead(200, was.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 200, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : was.body); } if (away) { const b = busyAnswer(away); res.writeHead(b.status, b.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 503, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : b.body); } }

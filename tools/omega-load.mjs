@@ -5,7 +5,7 @@
 //   --over (since 3.260): more come than one node can serve, on purpose. Then the test is that those let in are served in time (95 of 100 within 2.5 s), that the others are told so at once
 //   with the seconds to wait (503, code BUSY, node/crowd.mjs), and that nothing else fails
 //   --warm 30 waits before the crowd comes; without it the crowd meets a node that has just started
-//   --sessions 2.35 (since 3.264, order OMEGA IV, S1) working sessions a second instead of a mix of single calls: each of eight calls as an agent makes them (connect, a fact, a look outside, a page read, an
+//   --sessions 2.35 (since 3.263, order OMEGA IV, S1) working sessions a second instead of a mix of single calls: each of eight calls as an agent makes them (connect, a fact, a look outside, a page read, an
 //   error, a table, a handoff, a second question), a few seconds apart, from a network of its own; --noise 6 crawlers beside them; --slow 5 of a hundred outside answers take three to nine seconds. The outside
 //   is made up in the process of the node and asked nowhere. usable: the share of the calls that brought what they were made for. --evidence <file> writes what the board of the order asks for
 //   gates: S0 5 a second · S1 25 · S2 100 · S3 500 (S3 asks for several machines; here it only shows where one node ends)

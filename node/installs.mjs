@@ -6,7 +6,7 @@
 //   host     chatgpt, claude, grok, gemini, cursor, copilot or other, by the client's name in the MCP handshake or its user agent
 //            (node/seat.mjs hostOf); install_source is host and route together, as the contact book keeps it (chatgpt:/mcp)
 //   never    crawlers and search engines, people in a browser, registries, the sea's own calls; a caller counted twice a day
-//   checkers (since 3.264) programs that say by their name that they check, list or measure servers for a directory: 53 of the 97 names of 24 December 2026 did. They are counted under checked_only and
+//   checkers (since 3.263) programs that say by their name that they check, list or measure servers for a directory: 53 of the 97 names of 24 December 2026 did. They are counted under checked_only and
 //            are no installation any more; the days before hold them among the installations and are not reckoned again
 //   keys     a key opened (GET /session?as=key, POST /session, /seat?as=key) counts for the host of the caller that opened it;
 //   seats    a seat paid (node/seat.mjs, Stripe confirmed) counts for the host named in the seat's link
@@ -54,7 +54,7 @@ export function createInstalls({ kv, now = () => Date.now(), secret = randomByte
       const sources = Object.fromEntries(HOSTS.map((h) => [h, { today: it[h], days_7: i7[h], with_key_today: kt[h], with_key_7: k7[h], with_seat_today: st[h], with_seat_7: s7[h] }]));
       const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
       const top = Object.entries(rows[0]?.sources || {}).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([source, n]) => ({ source, n }));
-      return { today: days[0], sources, total: { today: total(it), days_7: total(i7), with_key_today: total(kt), with_key_7: total(k7), with_seat_today: total(st), with_seat_7: total(s7) }, checked_only: { today: rows[0]?.checkers || 0, days_7: rows.reduce((s, r) => s + (r?.checkers || 0), 0), what: 'programs that say by their name that they check or list servers: no installation, counted apart since 3.264' }, top_sources_today: top };
+      return { today: days[0], sources, total: { today: total(it), days_7: total(i7), with_key_today: total(kt), with_key_7: total(k7), with_seat_today: total(st), with_seat_7: total(s7) }, checked_only: { today: rows[0]?.checkers || 0, days_7: rows.reduce((s, r) => s + (r?.checkers || 0), 0), what: 'programs that say by their name that they check or list servers: no installation, counted apart since 3.263' }, top_sources_today: top };
     },
   };
 }

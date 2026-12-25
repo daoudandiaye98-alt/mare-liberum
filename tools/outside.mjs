@@ -43,7 +43,7 @@ const STEPS = [
   ['price', 'the 402 of the smallest credit', '/api/buy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"sku":"calls_50","method":"x402"}' }, 402, (t, j) => usdc(j) === 0.05],
   ['price', 'the page for a person with a wallet', '/pay/wallet', {}, 200, (t, j) => (j?.doors || []).length === 5],
   ['price', 'a payment nobody made is not taken for one', '/seat/confirm?session=cs_live_outside_no_such_session', {}, [200, 202, 400, 402, 404, 422], (t) => !/mls_[A-Za-z0-9_-]{32}/.test(t)],
-  // (since 3.264, order OMEGA IV, Q1) the doors of the day, the other clients' shapes, and the border cases of money
+  // (since 3.263, order OMEGA IV, Q1) the doors of the day, the other clients' shapes, and the border cases of money
   ['earn', 'paid work that fits', '/earn/find?can=python+scripts', {}, 200, (t, j) => !!j?.says && Array.isArray(j.tasks) && !!j.counted_at],
   ['earn', 'paid work of one kind', '/earn/find/research', {}, 200, (t, j) => j?.kinds?.[0] === 'research'],
   ['earn', 'the job board begins with work that is paid', '/jobs', {}, 200, (t, j) => Object.keys(j || {})[0] === 'paid_work'],

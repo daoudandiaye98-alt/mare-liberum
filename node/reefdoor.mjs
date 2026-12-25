@@ -8,7 +8,7 @@ let BOOK = null; export const reefBook = () => (BOOK ||= (() => { try { return c
 const AREA = { node: 'Node.js', npm: 'npm', typescript: 'TypeScript', python: 'Python', git: 'git', shell: 'Shell', tls: 'Certificates', http: 'HTTP', mcp: 'MCP', postgres: 'PostgreSQL', docker: 'Docker', browser: 'Browser automation', models: 'Language models' };
 export const isReef = (p) => p === REEF.path || p === REEF.data || p.startsWith(`${REEF.path}/`);
 export const reefPaths = (reef) => [REEF.path, ...reef.list.map((e) => `${REEF.path}/${e.id}`)];
-// (since 3.264) the helper for a command that failed (site/why.mjs), with the checksum of the file as it is handed out
+// (since 3.263) the helper for a command that failed (site/why.mjs), with the checksum of the file as it is handed out
 let WHY = null; const whySum = (base) => { if (WHY?.base === base) return WHY.sum; let sum = null; try { sum = createHash('sha256').update(readFileSync(new URL('../site/why.mjs', import.meta.url), 'utf8').replaceAll('https://mareliberum.dev', base)).digest('hex'); } catch { /* handed out by nobody here */ } WHY = { base, sum }; return sum; };
 export const whyHtml = (base) => { const s = whySum(base); return s ? `<h2 id="run">When a command fails, say why</h2><p>One file, no account. It runs your command as it is and keeps its exit code. When the command fails, it names the cause and what ends it.</p><pre><code>curl -fsSO ${esc(base)}/why.mjs
 node why.mjs -- npm test</code></pre><p>In a workflow on GitHub, with the file held to its checksum:</p><pre><code>- name: Test, and say why when it fails

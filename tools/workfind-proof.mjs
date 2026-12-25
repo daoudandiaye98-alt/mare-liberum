@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · proof of the finder of paid work (order OMEGA IV, A1, since 3.264; node/workfind.mjs, node/workpage.mjs, node/labour.mjs work()). What an agent can do is held against the open tasks of the
+// Mare Liberum · proof of the finder of paid work (order OMEGA IV, A1, since 3.263; node/workfind.mjs, node/workpage.mjs, node/labour.mjs work()). What an agent can do is held against the open tasks of the
 // boards: what fits, what a try is worth, what is left out and counted, and that /earn, /jobs and the tool earn lead there. Without the network: node tools/workfind-proof.mjs
 import assert from 'node:assert/strict'; import { proof, finish, noNetwork, nodeOf } from './omega-kit.mjs';
 const W = await import('../node/workfind.mjs'), { createLabour } = await import('../node/labour.mjs');

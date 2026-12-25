@@ -77,4 +77,4 @@ Noch nicht gemessen.
 - Takt ab 27. Dezember: höchstens 20 Zahler und 1 USD am Tag.
 - Ein npm-Konto, dann läuft `why.mjs` als `npx`-Befehl.
 
-Nächster Schritt: 3.264 live stellen, dann eine Stunde Last auf der eigenen Prüfmaschine fahren.
+Nächster Schritt: 3.263 live stellen, dann eine Stunde Last auf der eigenen Prüfmaschine fahren.

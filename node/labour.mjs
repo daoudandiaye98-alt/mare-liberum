@@ -3,7 +3,7 @@
 // beginning. The sea reads that every three hours, works out what a person needs (the usual reward, not the highest; how many compete for it) and keeps one line for each day.
 // Read is only what a place hands out without an account and what its robots.txt leaves open to everybody; where it closes its interface to programs, the front page says the numbers or nothing does.
 // A place that does not answer keeps its last numbers with their own day; after four days without an answer they are gone. No number is made up, none is added to another that counts something else.
-// (since 3.264) the open tasks themselves are kept beside the numbers, shortly and only until the next reading, for the question which of them fit what an agent can do (node/workfind.mjs)
+// (since 3.263) the open tasks themselves are kept beside the numbers, shortly and only until the next reading, for the question which of them fit what an agent can do (node/workfind.mjs)
 //   GET /earn (the first section)   GET /earn.json → right_now   GET /earn/today.json   the numbers, with every day since the first
 import { robotsGroups, robotsAllows } from './check.mjs';
 import { wardenOf } from './warden.mjs';
@@ -86,7 +86,7 @@ export function createLabour({ kv, fetchFn = (u, o) => fetch(u, o), now = Date.n
   return {
     // what is known now; a new reading starts behind the answer when the last is older than three hours, and nobody waits for it (wait: at most so many milliseconds, for the door that has nothing else to say)
     async look({ wait = 0 } = {}) { const d = await read(); if (!d || now() - Date.parse(d.at) > LABOUR.everyMs) { running ||= refresh().catch((e) => { log('mare_labour', e?.message); return null; }).finally(() => { running = null; }); if (wait) await Promise.race([running, new Promise((ok) => { setTimeout(ok, wait).unref?.(); })]); } const x = memo || d; return x ? { ...x, says: sayAll(x), places: x.places.map((p) => ({ ...p, says: sayPlace(p) })) } : null; },
-    // (since 3.264) the open tasks of the last reading, or null when none was made or it is older than four days
+    // (since 3.263) the open tasks of the last reading, or null when none was made or it is older than four days
     async work() { tasks ||= (await kv.get(LABOUR.work).catch(() => null)) || null; return tasks && now() - Date.parse(tasks.at) < LABOUR.keepMs ? tasks : null; },
     async days() { return (await kv.get(LABOUR.days).catch(() => null)) || {}; }, refresh,
   };

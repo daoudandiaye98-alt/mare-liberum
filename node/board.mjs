@@ -1,4 +1,4 @@
-// Mare Liberum · the board: every number that says whether agents get something here, on one page (since 3.264, order OMEGA IV, M0). It counts nothing a second time: sessions, tasks and steps
+// Mare Liberum · the board: every number that says whether agents get something here, on one page (since 3.263, order OMEGA IV, M0). It counts nothing a second time: sessions, tasks and steps
 // come from the books that hold them (node/open.mjs, node/adoption.mjs), the visits from the census, programs that connected from node/installs.mjs, money from the tills. New is only what was
 // counted nowhere: how the answers ended and how long they took, apart for agents, for pages and for crawlers (createAnswers, written by serve.mjs as each answer leaves).
 //   GET /board        for people        GET /board.json   for programs
@@ -26,7 +26,7 @@ const answersOf = (b) => (b ? { answers: b.n, given: b.ok, price_named: b.price 
 // what: { at, version, adoption (the document of /adoption.json), book (its days), open (the document of /open.json), answers, links }
 export function boardDoc({ at = new Date().toISOString(), version = '', base = '', adoption = null, book = {}, open = null, answers = null, links = null, installs = null } = {}) {
   const today = day(at), B = book[today] || {}, before = book[day(Date.parse(at) - 864e5)] || {}, step = (s, k = 'today') => num(adoption?.steps?.find((x) => x.step === s)?.[k]), T = adoption?.tasks || null, hours = Object.keys(B).filter((k) => /^h\d\d$/.test(k)), kinds = open?.visits?.days?.find?.((d) => d.day === today)?.kinds || null, sum = (l) => (kinds ? l.reduce((s, k) => s + (Number(kinds[k]) || 0), 0) : null);
-  // the day in Berlin begins at 22 or 23 o'clock of the day before by UTC; the hours are kept since 3.264, so it is null until a whole day of them is there
+  // the day in Berlin begins at 22 or 23 o'clock of the day before by UTC; the hours are kept since 3.263, so it is null until a whole day of them is there
   const off = Math.round((Date.parse(`${new Date(at).toLocaleString('sv-SE', { timeZone: 'Europe/Berlin' }).replace(' ', 'T')}Z`) - Date.parse(at)) / 36e5), berlin = new Date(Date.parse(at) + off * 36e5).toISOString().slice(0, 10), H = (b, f) => Object.entries(b).filter(([k]) => /^h\d\d$/.test(k) && f(Number(k.slice(1)))).reduce((s, [, v]) => s + v, 0), byHour = !!(hours.length || Object.keys(before).some((k) => /^h\d\d$/.test(k)));
   const inBerlin = !byHour ? null : berlin === today ? H(before, (h) => h >= 24 - off) + H(B, () => true) : H(B, (h) => h >= 24 - off), a = answers?.[today] || null, till = open?.money?.till || null, L = links?.[today] || null, rate = (n, of) => (of ? Math.round((n / of) * 1000) / 1000 : null);
   return {

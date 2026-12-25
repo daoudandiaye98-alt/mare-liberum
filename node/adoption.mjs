@@ -10,7 +10,7 @@
 // Never in here: crawlers, the sea's own calls and tests, people in a browser, registries. They never get a key (node/core.mjs), and
 // a report without a key counts nowhere. Where a caller comes from is what its call says (from=<channel>, a fixed list), unchecked.
 // Who a session is stays for the UTC day, under the salted key of node/core.mjs; the counts and the last results are written, the
-// words of a result are those of the path, not of the caller. (since 3.264) A restart of the node, and every release is one, does not
+// words of a result are those of the path, not of the caller. (since 3.263) A restart of the node, and every release is one, does not
 // count anybody a second time: which steps a key has taken today is kept on the node's own disk until the day ends (adopt:seen).
 // What came in the last moments before a restart can be missed: the numbers are a floor. The leaf imports only the frame of a page.
 // (since 3.243) and how a first call came about (node/echo.mjs, sourceOf): found on its own, built into a program, or it says nothing. The
@@ -23,7 +23,7 @@
 //   settled       a payment was confirmed in the answer; delivered: a paid call or a call out of bought credit brought its result
 // and why a session got no further (stop:<reason>): limit, price, refused, broken, asked_wrong. A caller that never brought a task is
 // counted with quoted and ordered too, as a caller and not as a session
-// (since 3.264, order OMEGA IV, M0) the same links out of an answer over MCP, which carries no status (mcpLinksOf): read from what the
+// (since 3.263, order OMEGA IV, M0) the same links out of an answer over MCP, which carries no status (mcpLinksOf): read from what the
 // tool gave, never from "no error" alone. And the tasks: one task is the words of one network on one day, whichever door they came
 // through and however often (job), so a task repeated over HTTP, MCP and A2A is one; it is got once when an answer was usable
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -67,7 +67,7 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
   const day = (t = now()) => new Date(t).toISOString().slice(0, 10), als = new AsyncLocalStorage(), here = new AsyncLocalStorage();
   let back = null, came = new Map(), cur = '', who = new Map(), paying = new Map(), jobs = new Map(), pend = {}, news = [], chain = Promise.resolve(), due = null, seenAt = 0, dirty = false;
   const roll = () => { const d = day(); if (d !== cur) { cur = d; who = new Map(); came = new Map(); paying = new Map(); jobs = new Map(); } return d; };
-  // (since 3.264) which steps were taken today, read back after a restart: what stands here already is not overwritten, what was taken before stays taken
+  // (since 3.263) which steps were taken today, read back after a restart: what stands here already is not overwritten, what was taken before stays taken
   const resumed = (async () => { try { const d = roll(), k = await kv.get(ADOPTION.seenKey); if (k?.day !== d || cur !== d) return; for (const [m, l] of [[who, k.who], [paying, k.paying]]) for (const [key, w] of Array.isArray(l) ? l : []) m.set(key, { ...w, ...m.get(key) }); for (const [id, n] of Array.isArray(k.jobs) ? k.jobs : []) jobs.set(id, n | (jobs.get(id) || 0)); } catch { /* nothing kept: the day begins here */ } })();
   const keepSeen = async (now_ = false) => { if (!dirty || (!now_ && now() - seenAt < ADOPTION.seenMs)) return; await resumed; dirty = false; seenAt = now(); await kv.set(ADOPTION.seenKey, { day: cur, who: [...who], paying: [...paying], jobs: [...jobs] }, 86400); };
   const JOB = { task: 1, usable: 2, delivered: 4 }, took = (id, k) => { const n = jobs.get(id) || 0; if (!id || n & JOB[k] || (!n && (k !== 'task' || jobs.size >= ADOPTION.jobs))) return; jobs.set(id, n | JOB[k]); bump(k === 'task' ? 'task' : `task_${k}`); };
@@ -93,9 +93,9 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     },
     // (since 3.243) where this request says it comes from, held for the length of the request; a signpost read before a first call
     arrive(src) { here.enterWith({ src }); }, touch(key, via) { if (!key || !via) return; roll(); if (came.size < ADOPTION.names && !came.has(key)) came.set(key, via); }, cameBy(key) { roll(); return came.get(key) || null; },
-    // (since 3.264) the task of this request: id is the salted hash of the network, the day and the words, made in node/core.mjs. Only a caller that has brought one counts
+    // (since 3.263) the task of this request: id is the salted hash of the network, the day and the words, made in node/core.mjs. Only a caller that has brought one counts
     job(id, key) { if (!id || !key) return; roll(); if (!who.has(key)) return; took(id, 'task'); const s = here.getStore(); if (s) s.job = id; else here.enterWith({ job: id }); },
-    // (since 3.264) a question in words at a door that opens no working session by the rule of 3.236: the finder of paid work (earn) and the chart of errors (reef). Counted apart, once a task and day, and
+    // (since 3.263) a question in words at a door that opens no working session by the rule of 3.236: the finder of paid work (earn) and the chart of errors (reef). Counted apart, once a task and day, and
     // never added to the sessions: a new door is no reason for a bigger number
     question(id, door) { if (!id || !ASKED_AT.includes(door)) return; roll(); const k = `${door}:${id}`; if (jobs.has(k) || jobs.size >= ADOPTION.jobs) return; jobs.set(k, 1); bump(`ask:${door}`); },
     // whether this caller brought a task today
@@ -181,7 +181,7 @@ export function adoptionDoc({ base = '', version = '', at = new Date().toISOStri
     where_they_stop: { pairs: stops, most_stop_before: most ? most.to : null, why: Object.fromEntries(Object.entries(STOPS).map(([k, says]) => [k, { today: own(`stop:${k}`)[0], last_7_days: own(`stop:${k}`)[1], what: says }])), what: 'of those at one step, how many took the next; a pair with fewer than ten is too small to name' },
     invitations: { residents_who_came_through_one: own('brought')[1], cards: cards?.last_7_days || null, what: 'seven days: agents that entered through a resident, and the pages a success left to pass on (made, opened, asked)' },
     reports: { worked: { today: own('reports')[0], last_7_days: own('reports')[1] }, failed: { today: own('failures')[0], last_7_days: own('failures')[1] }, what: 'reports a path or a door counted, from outside, never from who laid the path' },
-    // (since 3.264) the tasks themselves: a session can bring many, and the same words of one network are one task a day, whichever door they came through
+    // (since 3.263) the tasks themselves: a session can bring many, and the same words of one network are one task a day, whichever door they came through
     tasks: { today: own('task')[0], last_7_days: own('task')[1], got_something_usable: { today: own('task_usable')[0], last_7_days: own('task_usable')[1] }, out_of_paid_credit: { today: own('task_delivered')[0], last_7_days: own('task_delivered')[1] }, counted_since: Object.keys(B).filter((d) => B[d]?.task != null).sort()[0] || null, at_other_doors: Object.fromEntries(ASKED_AT.map((k) => [k, { today: own(`ask:${k}`)[0], last_7_days: own(`ask:${k}`)[1] }])), what: 'different tasks brought by those sessions; asked twice, or over HTTP and MCP both, is one. at_other_doors: questions at /earn/find, /reef and on work links, which open no session and are not added to them' },
     residents: { entered_today: own('entered')[0], entered: own('entered')[1], brought_by_another: own('brought')[1], counted_since: since, ...(residents || {}), what: 'agents that took a name here in seven days, and how many of them came through another resident\'s invitation' },
     channels: { rows: channels, not_named: Math.max(0, own('session')[1] - named), rule: 'Where a session says it comes from (from=<channel> on its first call), unchecked. Sessions that say nothing stand under not_named. page_read: how often the page /aboard/<channel> was fetched.' },

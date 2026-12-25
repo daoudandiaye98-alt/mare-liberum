@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · proof of the work link (order OMEGA IV, B, since 3.264; node/worklink.mjs): a checked result to pass on, made on request out of what is public here, that says for itself whether it still
+// Mare Liberum · proof of the work link (order OMEGA IV, B, since 3.263; node/worklink.mjs): a checked result to pass on, made on request out of what is public here, that says for itself whether it still
 // holds. Nothing of the caller gets into one, reading one opens no session, and the signature covers what is written. Without the network: node tools/worklink-proof.mjs
 import assert from 'node:assert/strict'; import { createHash } from 'node:crypto'; import { proof, finish, noNetwork, nodeOf } from './omega-kit.mjs';
 const W = await import('../node/worklink.mjs'), { loadAttest, verifyWith } = await import('../node/attest.mjs'), { jcs } = await import('../node/pathsign.mjs'), { createReef } = await import('../node/reef.mjs');

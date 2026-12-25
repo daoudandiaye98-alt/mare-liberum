@@ -254,9 +254,9 @@ import { earnLine } from './forperson.mjs';
 // (since 3.207) the same line in the data of an entry, /entry?id= (node/forperson.mjs)
 import { entryLineFields } from './forperson.mjs';
 import { jobsLineFields } from './forperson.mjs';
-import { BOARD, boardDoc, boardPage } from './board.mjs'; // (since 3.264) what agents get here today, on one page
-import { WORKLINK, createWorklinks, worklinkAnswer } from './worklink.mjs'; // (since 3.264) a checked result to pass on, that says whether it still holds
-import { WORKFIND, KINDS as WORK_KINDS, kindOf as workKind, findWork, workDoc } from './workfind.mjs'; import { paidPage } from './workpage.mjs'; // (since 3.264) the open paid tasks that fit what an agent can do
+import { BOARD, boardDoc, boardPage } from './board.mjs'; // (since 3.263) what agents get here today, on one page
+import { WORKLINK, createWorklinks, worklinkAnswer } from './worklink.mjs'; // (since 3.263) a checked result to pass on, that says whether it still holds
+import { WORKFIND, KINDS as WORK_KINDS, kindOf as workKind, findWork, workDoc } from './workfind.mjs'; import { paidPage } from './workpage.mjs'; // (since 3.263) the open paid tasks that fit what an agent can do
 import { notFoundOf } from './notfound.mjs';
 import { askedDomain, wordsFor, searchDomain, domainLine, OWN } from './finddomain.mjs';
 import { MAKER, makerHost, hostOfEntry } from './maker.mjs';
@@ -1288,7 +1288,7 @@ const TOOLS = [
 // the names of the open door's tools: a call of one is counted under its name for /open, anything else as no such tool
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
 // who a working session is, for one UTC day (node/open.mjs): its network (an IPv4 address or an IPv6 /64) and the family of
-// its client, salted with a secret the node draws for the day. (since 3.264) The secret lies on the node's own disk, never in
+// its client, salted with a secret the node draws for the day. (since 3.263) The secret lies on the node's own disk, never in
 // the database, until the day ends, then a new one takes its place. Until 3.263 it was drawn at each start: every release
 // restarts the node, so the tally kept over a restart (node/worktally.mjs) met new keys and counted a caller of the morning
 // again, and a session id given out before the restart was not known after it. The number was too high by that. A session id
@@ -1318,7 +1318,7 @@ const sidMac = (day, nonce) => createHmac('sha256', WORK_SALT).update(`mare-sess
 const newSid = () => { const day = sidDay(), nonce = randomBytes(8).toString('hex'); return `ms1.${day}.${nonce}.${sidMac(day, nonce)}`; };
 const sidOf = (headers) => { const m = SID.exec(String(headers.get('mcp-session-id') || '').trim()); return m && m[1] === sidDay() && m[3] === sidMac(m[1], m[2]) ? m[0] : null; };
 const sidKey = (sid) => hash16(`${WORK_SALT}|${workDay()}|sid|${sid}`);
-// (since 3.264) one task of the day: the words of one network, whichever door they came through; only this salted hash is held, until the day ends (node/adoption.mjs)
+// (since 3.263) one task of the day: the words of one network, whichever door they came through; only this salted hash is held, until the day ends (node/adoption.mjs)
 const jobOf = (ip, words) => { const w = String(words || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 600); return w.length > 2 ? hash16(`${WORK_SALT}|${workDay()}|job|${netKey(ip)}|${w}`) : null; };
 // the words of a tool call over MCP, or the one address it is about; a call without either (stats, find a list) is no task of its own
 const wordsOfCall = (m) => { if (m?.method !== 'tools/call') return ''; const p = m.params || {}, a = (p.name === 'call_tool' ? p.arguments?.arguments : p.arguments) || {}; return wordsIn(a) || [a.url, a.identifier, a.error, a.message, a.need].find((x) => typeof x === 'string' && x.trim()) || ''; };
@@ -2246,7 +2246,7 @@ function memoOf(sea, key, fn, ms = OPEN.memoMs) {
 }
 const fmtN = (n, loc = 'en-US') => (n == null || isNaN(n) ? '–' : Number(n).toLocaleString(loc));
 export function headline(d) {
-  // (since 3.264, order OMEGA IV) who counts as AI here says so of itself: crawlers of AI firms and search engines, and assistants that fetch for a person. Scripts are told apart: on 25 December 2026
+  // (since 3.263, order OMEGA IV) who counts as AI here says so of itself: crawlers of AI firms and search engines, and assistants that fetch for a person. Scripts are told apart: on 25 December 2026
   // 260,231 of 335,542 "visits from AI" were scripts under the name of a browser, and nobody knows what they are
   const roles = d.roles || {}, AI = ([k]) => !['people', 'other', 'resident', 'tools'].includes(k), ai = Object.entries(roles).filter(AI).reduce((s, [, v]) => s + v, 0);
   const aiY = Object.entries(d.rolesYesterday || {}).filter(AI).reduce((s, [, v]) => s + v, 0);
@@ -3993,7 +3993,7 @@ async function handleOne(req, db, cfg = {}) {
       about: async () => { const [st, l] = await Promise.all([db('mare_stats', {}).catch(() => ({})), sea.makersJoined?.() ?? []]), others = l.filter((h) => !new URL(base).hostname.endsWith(h) && !/(?:^|\.)oroboros-design\.com$/.test(h)); return { counts: st?.byKind || {}, makers: others.length, latest: others.slice(-5).reverse() }; } }); if (r) return r; }
     if (path === `${SONAR.door}/server-card.json`) return json(sonarServerCard(base), 200, { ...cached, ...CORS });
     // (since 3.243) one page for one need (node/ways.mjs), and where the sea can be found, looked at by itself (node/echo.mjs)
-    // (since 3.264) a checked result to pass on (node/worklink.mjs): made on request, only out of what stands here in public
+    // (since 3.263) a checked result to pass on (node/worklink.mjs): made on request, only out of what stands here in public
     { const r = path === WORKLINK.path || path.startsWith(`${WORKLINK.path}/`) ? await worklinkAnswer(path, url.searchParams, { links: linksOf_(db, cfg), what: { reef: reefBook(), known: knownOf(cfg), labour: sea.labour, base }, base, html: /text\/html/.test(req.headers.get('accept') || ''), own: !working, method: req.method }) : null; if (r) return r; }
     if (isReef(path)) { if (!['GET', 'HEAD', 'POST'].includes(req.method)) return json({ error: { code: 'METHOD', message: 'GET or POST' } }, 405, CORS); return reefAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), reef: reefBook(), count: reefCount(db, cfg), told: working ? (e) => adoptionOf(db, cfg).question(jobOf(ip, e), 'reef') : null, html: /text\/html/.test(req.headers.get('accept') || ''), own: ctx.own || ctx.house || ctx.uncounted }); }
     if (path === '/sitemaps/reef.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${reefPaths(reefBook()).map((p) => `<url><loc>${base}${p}</loc><lastmod>${reefBook().at}</lastmod></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600', ...CORS } });
@@ -4006,7 +4006,7 @@ async function handleOne(req, db, cfg = {}) {
       return path === ECHO.path && /text\/html/.test(req.headers.get('accept') || '') ? new Response(reachPage(base, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', vary: 'accept', ...CORS } }) : json(d, 200, { 'cache-control': 'public, max-age=60', vary: 'accept', ...CORS });
     }
     // (since 3.243) the catalogue of the interfaces of this domain (RFC 9727): where each one is described for a program and for a person
-    // (since 3.264) the same for the readers of APIs.json (node/ways.mjs)
+    // (since 3.263) the same for the readers of APIs.json (node/ways.mjs)
     if ((path === '/.well-known/apis.json' || path === '/apis.json') && (req.method === 'GET' || req.method === 'HEAD')) return json(apisJson(base, RELEASES[0]?.[1]?.slice(0, 10)), 200, { 'cache-control': 'public, max-age=3600', ...CORS });
     if (path === '/.well-known/api-catalog' && (req.method === 'GET' || req.method === 'HEAD')) return new Response(JSON.stringify(apiCatalog(base)), { headers: { 'content-type': 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"', 'cache-control': 'public, max-age=3600', ...CORS } });
     // (since 3.243) the keys that may sign for this domain at the official MCP registry: those of the house, and the one this node made for itself
@@ -4881,7 +4881,7 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.96) also one job to do at once on a page of the price watch, the seat the key buys on credit and since=<time>
     if (path === '/jobs') {
       // (since 3.217) both answers end with the dated line for a person (node/forperson.mjs): how many of the jobs name money
-      // (since 3.264) who opens this page for a person looks for work that is paid: the open tasks of the boards outside stand first, the sea's own small ones after them
+      // (since 3.263) who opens this page for a person looks for work that is paid: the open tasks of the boards outside stand first, the sea's own small ones after them
       const out = await sea.labour?.work?.().catch(() => null), found = out ? workDoc(findWork('', out), base) : null, paid = found?.tasks.length ? { paid_work: { says: found.says, tasks: found.tasks.slice(0, 6), that_fit_your_agent: found.ask, kinds_of_work: found.kinds_of_work, reckoned: found.reckoned } } : {};
       const told = (o) => json({ ...paid, ...o, ...jobsLineFields(o.jobs, { base, day: new Date().toISOString().slice(0, 10), paid: found?.tasks.length ? found.says : null }) });
       const r = await sea.jobs(await args()); if (r.jobs?.length) return told(r);
@@ -5803,7 +5803,7 @@ async function handleOne(req, db, cfg = {}) {
       const a = { url: pick('url'), q: pick('q') ?? pick('name'), country: pick('country'), currency: pick('currency') ?? agreedOf(pick('was'))?.currency ?? undefined, total: pick('total') }, was = pick('was');
       // (since 3.259) with was=<what the person agreed to> the answer begins with go, ask or stop; without it, it names the address to ask right before paying (node/paystep.mjs)
       const stepped = (r) => { if (!r || typeof r !== 'object' || Array.isArray(r) || !r.rules) return r; if (was !== undefined) return { pay_step: payStep(r, was, undefined, { asked: a.url, gtin: pick('gtin'), checkout: pick('checkout'), limit: pick('limit'), until: pick('until') }), ...r }; const again = beforePaying(r, base); return again ? { ...r, before_paying: again } : r; };
-      // (since 3.264) two sums and no page: whether the checkout stands inside what the person allowed is plain reckoning, asks no shop and takes nothing of the free amount
+      // (since 3.263) two sums and no page: whether the checkout stands inside what the person allowed is plain reckoning, asks no shop and takes nothing of the free amount
       if (!paidDoor && was !== undefined && !a.url && !a.q && (pick('checkout') !== undefined || pick('limit') !== undefined)) return json({ pay_step: payStep(null, was, undefined, { checkout: pick('checkout'), limit: pick('limit'), until: pick('until') }), what: 'the sum at the checkout held against what your person allowed, in whole smallest units; no shop was asked. With url=<product page> the page is read too' }, 200, dlHdr);
       const run = () => { const go = dealRun(a); return async () => { const x = await go(); return x?.answer ? { ...x, answer: stepped(x.answer) } : x; }; };
       if (paidDoor) {
@@ -6147,7 +6147,7 @@ async function handleOne(req, db, cfg = {}) {
     if ((path === SALES.path || path === SALES.data) && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.sales, d = await l.look().catch(() => null), page = path === SALES.path && /text\/html/.test(req.headers.get('accept') || ''); return page ? new Response(req.method === 'HEAD' ? null : salesPage(base, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS } }) : json(salesDoc(d, await l.days(), base), 200, { 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS }); }
     // (since 3.260) what the open boards pay agents, counted, with one line for each day (node/labour.mjs)
     if (path === LABOUR.door && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.labour, d = await l.look({ wait: 8000 }).catch(() => null); return json(labourDoc(d, await l.days(), base), 200, { 'cache-control': d ? 'public, max-age=900' : 'no-store', ...CORS }); }
-    // (since 3.264) which of the open paid tasks fit what the agent can do (node/workfind.mjs)
+    // (since 3.263) which of the open paid tasks fit what the agent can do (node/workfind.mjs)
     if ((path === WORKFIND.path || path.startsWith(`${WORKFIND.path}/`)) && (req.method === 'GET' || req.method === 'HEAD')) {
       const kind = path === WORKFIND.path ? null : workKind(path.slice(WORKFIND.path.length + 1)); if (path !== WORKFIND.path && !kind) return json({ error: { code: 'NOT_FOUND', message: `no such kind of work; one of ${WORK_KINDS.map((k) => k.id).join(', ')}, or say it in words`, ask: `${base}${WORKFIND.path}?can=<what your agent can do>` } }, 404, CORS);
       const a = await args(), can = kind ? '' : String(a.can ?? a.q ?? a.skill ?? '').slice(0, WORKFIND.words), [work, gh, sold] = await Promise.all([sea.labour.look({ wait: 8000 }).catch(() => null).then(() => sea.labour.work()).catch(() => null), sea.bountiesNow().catch(() => null), sea.sales.look().catch(() => null)]);

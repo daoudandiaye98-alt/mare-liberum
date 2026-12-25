@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · proof of the helper for a command that failed (order OMEGA IV, B2, since 3.264; site/why.mjs, the section on /reef). The command runs as it would alone, one cleaned line is all that may leave
+// Mare Liberum · proof of the helper for a command that failed (order OMEGA IV, B2, since 3.263; site/why.mjs, the section on /reef). The command runs as it would alone, one cleaned line is all that may leave
 // the machine, in a private repository nothing does, and a sea that is away changes nothing. Against a server of its own on this machine: node tools/why-proof.mjs
 import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { createHash } from 'node:crypto'; import { createServer } from 'node:http'; import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import { proof, finish, nodeOf, ROOT } from './omega-kit.mjs';
