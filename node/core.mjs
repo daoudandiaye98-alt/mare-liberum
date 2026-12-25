@@ -158,7 +158,7 @@ import { START, startDoc, startText, startPage } from './start.mjs';
 import { DOCS, docsAnswer, createDocs } from './manual.mjs';
 import { rfcAnswer, createRfcs } from './rfcdoor.mjs';
 import { skillsAnswer, skillRows } from './taskskills.mjs';
-import { ADOPTION, createAdoption, watchOutcomes, adoptionDoc, activityPage, channelOf } from './adoption.mjs';
+import { ADOPTION, createAdoption, watchOutcomes, adoptionDoc, activityPage, channelOf, linksOf } from './adoption.mjs';
 import { ENTRIES, entryAnswer, residentSkill, residentText, beatLines, charterAnswer } from './entries.mjs';
 import { dockAnswer } from './dockpages.mjs';
 import { projectsAnswer } from './projectpages.mjs';
@@ -893,7 +893,7 @@ export const waysNow = (db, cfg, base) => sonarOf(db, cfg, base).ways;
 const ECHOS = new WeakMap();
 const echoOf = (db, cfg, base) => { if (cfg.echo) return cfg.echo; const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()); let e = ECHOS.get(kv); if (!e) { e = createEcho({ base, version: VERSION, kv, host: new URL(base).hostname, name: regName(base).split('/')[0], repo: 'daoudandiaye98-alt/mare-liberum', inner: async () => ({ status: 0, text: '' }) }); ECHOS.set(kv, e); } return e; };
 // a sonar whose found ways are told to the book of adoption: the first answer of a session counts once
-const heard = (sonar, told) => ({ ...sonar, resolve: async (...a) => { const t = await sonar.resolve(...a); if (t?.ticket?.steps?.length) told(); return t; } });
+const heard = (sonar, told) => ({ ...sonar, resolve: async (...a) => { const t = await sonar.resolve(...a); if (t?.ticket?.steps?.length) told(/^(?:answered|verified)$/.test(t.got?.stage || t.ticket?.got?.stage || '')); return t; } });
 // the attesting key of the sea (Seerecht section 6): made once per node under MARE_STATE, never shown; a node without a
 // state directory signs nothing and says so
 let ATTEST = null;
@@ -3937,7 +3937,7 @@ async function handleOne(req, db, cfg = {}) {
   try {
     // (since 3.242) the sonar: one goal in, the best way out (node/sonar.mjs), over HTTP, as a page and as one tool at /mcp/sonar
     if (path === SONAR.node || /^\/(?:api\/v1\/sonar|sonar)(?:[/.]|$)/.test(path)) {
-      const sn = sonarOf(db, cfg, base), r = await sonarAnswer(path, url.searchParams, { sonar: working ? heard(sn.sonar, () => adoptionOf(db, cfg).answered(workKey(ip, req.headers))) : sn.sonar, peers: sn.peers, base, version: VERSION, method: req.method, accept: req.headers.get('accept') || '', body, ip, net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, own: !!(ctx.own || ctx.house), quiet: !working || who.name === SCRIPT.name, readOnly: !!ctx.readOnly, search: (q) => sn.web.search({ q, limit: 10 }, { own: true }), bench: () => (cfg.kv || db.kv || db.gwKv)?.get(BENCH.kv), tide: () => sn.exact.stats(),
+      const sn = sonarOf(db, cfg, base), r = await sonarAnswer(path, url.searchParams, { sonar: working ? heard(sn.sonar, (has) => { const k = workKey(ip, req.headers), book = adoptionOf(db, cfg); book.answered(k); if (has) book.link('usable', k); }) : sn.sonar, peers: sn.peers, base, version: VERSION, method: req.method, accept: req.headers.get('accept') || '', body, ip, net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, own: !!(ctx.own || ctx.house), quiet: !working || who.name === SCRIPT.name, readOnly: !!ctx.readOnly, search: (q) => sn.web.search({ q, limit: 10 }, { own: true }), bench: () => (cfg.kv || db.kv || db.gwKv)?.get(BENCH.kv), tide: () => sn.exact.stats(),
         route: (q) => sea.route({ q, limit: 8 }, { ...ctx, readOnly: true, own: true }), stats: async () => ({ entries: (await db('mare_stats', {}).catch(() => null))?.entries, repositories: cfg.repos?.on ? cfg.repos.stats().repositories : null }), allow: async (what, max, window) => !!(await db('mare_rate_hit', { key: `${what}:${ip}`, window, max }))?.ok });
       if (r) return r;
     }
@@ -3986,7 +3986,7 @@ async function handleOne(req, db, cfg = {}) {
       assistUsed(useOf(msg));
       for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: SONAR.door, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
       const wk = working ? workOf(req, ip, list, true) : null; if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'sonar', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));
-      const sn = sonarOf(db, cfg, base), out = []; for (const m of list) { const r = await adoptionOf(db, cfg).within(wk?.key, () => sonarMcp(m, { sonar: wk ? heard(sn.sonar, () => adoptionOf(db, cfg).answered(wk.key)) : sn.sonar, version: VERSION, ctx: { net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house), quiet: !wk || !!sea.workApart?.(wk.key) } })); if (r) out.push(r); }
+      const sn = sonarOf(db, cfg, base), out = []; for (const m of list) { const r = await adoptionOf(db, cfg).within(wk?.key, () => sonarMcp(m, { sonar: wk ? heard(sn.sonar, (has) => { const book = adoptionOf(db, cfg); book.answered(wk.key); if (has) book.link('usable', wk.key); }) : sn.sonar, version: VERSION, ctx: { net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house), quiet: !wk || !!sea.workApart?.(wk.key) } })); if (r) out.push(r); }
       return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, { 'cache-control': 'no-store' }) : new Response(null, { status: 202, headers: CORS }), wk?.sid);
     }
     // (since 3.243) the open web search in the shapes agent frameworks already ask for (node/webdoor.mjs): SearXNG at /search?format=json and /,
@@ -4004,14 +4004,14 @@ async function handleOne(req, db, cfg = {}) {
         const msg = await body(), list = Array.isArray(msg) ? msg : [msg]; if (list.length > 8) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'at most 8 calls in one batch' } }, 400); assistUsed(useOf(msg));
         for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: WEB.mcp, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
         const wk = working ? workOf(req, ip, list, true) : null; if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'search', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));
-        const out = []; for (const m of list) { const r = await webMcp(m, { version: VERSION, search: async (a) => { const wait = who1.own ? 0 : sn.pace(who1.net); if (wait) return { error: `at most ${WEB.perMin} searches a minute for one network; come back in ${wait} seconds` }; const r0 = await sn.web.search(a, { ...who1, door: 'mcp' }); if (wk && r0?.rows?.length) adoptionOf(db, cfg).answered(wk.key); return r0; }, read: readOne }); if (r) out.push(r); }
+        const out = []; for (const m of list) { const r = await webMcp(m, { version: VERSION, search: async (a) => { const wait = who1.own ? 0 : sn.pace(who1.net); if (wait) return { error: `at most ${WEB.perMin} searches a minute for one network; come back in ${wait} seconds` }; const r0 = await sn.web.search(a, { ...who1, door: 'mcp' }); if (wk && r0?.rows?.length) adoptionOf(db, cfg).link('usable', wk.key), adoptionOf(db, cfg).answered(wk.key); return r0; }, read: readOne }); if (r) out.push(r); }
         return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, { 'cache-control': 'no-store' }) : new Response(null, { status: 202, headers: CORS }), wk?.sid);
       }
       let b = null; if (req.method === 'POST') { try { const t = await req.clone().text(), ct = req.headers.get('content-type') || ''; if (t.length <= 65_536) b = /x-www-form-urlencoded/.test(ct) || (!/json/.test(ct) && !/^\s*[{[]/.test(t)) ? Object.fromEntries(new URLSearchParams(t)) : JSON.parse(t); } catch {} if (!b || typeof b !== 'object' || Array.isArray(b)) b = null; }
       const ask = webAsk(path, url.searchParams, req.method, b, req.headers);
       if (ask) { if (ctx.readOnly && who.kind !== 'self') return json({ error: 'crawlers read the sea itself; the search is for agents with a question', how: `${base}/sonar/plug` }, 403, { 'x-robots-tag': 'noindex' });
         if (working && ask.q) { const k = workKey(ip, req.headers), fresh = sea.workSession?.(k, clientFamily(null, req.headers.get('user-agent')), 'search', workNet(ip), false, workRet(ip, req.headers)); adoptionOf(db, cfg).call(k, url.searchParams.get('from'), fresh === true); }
-        return webAnswer(ask, { web: working ? { ...sn.web, search: async (...a) => { const r = await sn.web.search(...a); if (r?.rows?.length) adoptionOf(db, cfg).answered(workKey(ip, req.headers)); return r; } } : sn.web, base, ...who1, pace: sn.pace, read: readOne }); }
+        return webAnswer(ask, { web: working ? { ...sn.web, search: async (...a) => { const r = await sn.web.search(...a); if (r?.rows?.length) { const k = workKey(ip, req.headers), book = adoptionOf(db, cfg); book.answered(k); book.link('usable', k); } return r; } } : sn.web, base, ...who1, pace: sn.pace, read: readOne }); }
     }
     // (since 3.158) the gateway: gateway.mareliberum.dev maps its short paths, then /api/v1/*, /mcp/gateway and its pages
     if (path === GATEWAY.prefix || path.startsWith(`${GATEWAY.prefix}/`)) return gatewayOf(db, cfg, base).rest(req, { path, ip, own: !!ctx.own });
@@ -6303,6 +6303,7 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.250) fmt=beside: asked in the same turn as the agent's own search (node/beside.mjs): the answer itself, under 400 tokens, in time
       if (a.fmt === BESIDE.fmt && !wantsHtml()) {
         const t0 = Date.now(), ms = waitOf(a.ms), task = String(a.q || a.task).replace(/\s+/g, ' ').trim().slice(0, 400), looked = lookNow(task, ms), [r, x] = await Promise.all([inTime(sea.think({ ...a, quick: true }, ctx), ms), looked]); asked(task); const was = await earlier(task, x, looked.whole);
+        if (/^(?:answered|verified)$/.test(x?.got?.stage || '')) adoptionOf(db, cfg).link('usable', ctx.work);
         return vary(ajson({ ...besideOf({ task, short: r ? brainCompact(r, { base, opened: cfg.receipts?.seen }) : {}, ticket: x?.ticket, got: x?.got, base, ms: Date.now() - t0, late: !x || !r }), ...(was ? { earlier: was } : {}) }, 200, { 'cache-control': 'no-store' }));
       }
       // (since 3.248) quick: the short form asks only for what it shows (node/brain.mjs); with post=yes it looks at the places too, as they decide
@@ -7193,6 +7194,8 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.103) every answer of the reader, the MCP doors and the check says what it cost and what it saved (node/shop.mjs)
     if (COSTED(path)) { try { res = await withCost(res, { req, base, ctx, sea, db, cfg }); } catch (e) { console.error('mare_cost', String(e?.message || e).slice(0, 120)); } }
     att?.(res.status, ctx.listing); toldIt(res.status);
+    // (since 3.262) the links between the first call and the money, read from the answer as it leaves (node/adoption.mjs)
+    if (working && ctx.work) { const x = linksOf({ path, method: req.method, status: res.status, asked: req.headers, said: res.headers, credit: !!ctx.creditUsed }), book = adoptionOf(db, cfg); for (const k of x.links) book.link(k, ctx.work); if (x.stop) book.stop(x.stop, ctx.work); }
     if (waiting && res.status >= 300 && res.status < 400 && res.headers.has('location')) { const i = waits.indexOf(waiting); if (i >= 0) waits.splice(i, 1); }
     try { return await sendPage(res, path, door, counted); } catch (e) { console.error('mare_error', door, String(e?.message || 'failed')); return json({ error: { code: 'INTERNAL', message: 'the node hit an error, try again' } }, 500); }
   };

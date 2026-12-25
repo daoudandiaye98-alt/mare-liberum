@@ -15,6 +15,13 @@
 // (since 3.243) and how a first call came about (node/echo.mjs, sourceOf): found on its own, built into a program, or it says nothing. The
 // origin is read from the first call alone and from which public signpost of the sea the same caller opened before it that day; it is kept
 // with the session in memory, and only the three counts and a short fixed list of ways are written
+// (since 3.262, order OMEGA III section 4) the links between the first call and the money, each once a session and a day:
+//   usable        an answer with a value and its source (stage answered or verified), or a list of results: never a status 200 alone
+//   quoted        the caller was told a price: a paid door answered 402, or GET /quote gave one
+//   ordered       it began to pay: a purchase was opened, or a call carried a payment
+//   settled       a payment was confirmed in the answer; delivered: a paid call or a call out of bought credit brought its result
+// and why a session got no further (stop:<reason>): limit, price, refused, broken, asked_wrong. A caller that never brought a task is
+// counted with quoted and ordered too, as a caller and not as a session. What came over MCP carries no status and is not in these links
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { page, esc } from './pages.mjs';
 import { publicWords } from './opportunity.mjs';
@@ -25,11 +32,20 @@ export const CHANNELS = Object.freeze({ clawhub: 'ClawHub', skill: 'the skill fi
 export const channelOf = (v) => { const k = String(v || '').toLowerCase(); return Object.hasOwn(CHANNELS, k) ? k : null; };
 const GAVE = new Set(['path', 'answer', 'mark', 'note', 'course']);
 const num = (v) => Number(v) || 0;
+export const LINKS = Object.freeze(['usable', 'quoted', 'ordered', 'settled', 'delivered']), STOPS = Object.freeze({ limit: 'the free amount was used up or the pace was too fast', price: 'a price was named and no payment followed in that call', refused: 'a payment was sent and not accepted', broken: 'the node failed', asked_wrong: 'the call was not understood' });
+const PAID = ['x-payment', 'payment-signature'], RECEIPT = ['payment-response', 'x-payment-response'];
+// what one answer says about the way to the money: { links, stop }. status and headers only, never the body; a browser is nobody's agent and never gets here
+export function linksOf({ path = '', method = 'GET', status = 0, asked = null, said = null, credit = false }) {
+  const has = (h, l) => l.some((k) => h?.get?.(k)) || /^payment /i.test(h?.get?.('authorization') || ''), pays = has(asked, PAID), got = RECEIPT.some((k) => said?.get?.(k)), good = status >= 200 && status < 300, links = [];
+  if (status === 402 || (path === '/quote' && good)) links.push('quoted'); if (pays || (path === '/api/buy' && method === 'POST' && good)) links.push('ordered');
+  if (pays && got && good) links.push('settled'); if (good && ((pays && got) || credit)) links.push('delivered');
+  return { links, stop: status === 429 ? 'limit' : status === 402 ? (pays ? 'refused' : 'price') : status >= 500 ? 'broken' : status === 400 || status === 422 ? 'asked_wrong' : null };
+}
 
 export function createAdoption({ kv, now = () => Date.now(), bad = () => false, timer = (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; } } = {}) {
   const day = (t = now()) => new Date(t).toISOString().slice(0, 10), als = new AsyncLocalStorage(), here = new AsyncLocalStorage();
-  let back = null, came = new Map(), cur = '', who = new Map(), pend = {}, news = [], chain = Promise.resolve(), due = null;
-  const roll = () => { const d = day(); if (d !== cur) { cur = d; who = new Map(); came = new Map(); } return d; };
+  let back = null, came = new Map(), cur = '', who = new Map(), paying = new Map(), pend = {}, news = [], chain = Promise.resolve(), due = null;
+  const roll = () => { const d = day(); if (d !== cur) { cur = d; who = new Map(); came = new Map(); paying = new Map(); } return d; };
   const bump = (k, ch) => { const d = roll(), b = (pend[d] ||= {}); b[k] = num(b[k]) + 1; if (ch) b[`${k}@${ch}`] = num(b[`${k}@${ch}`]) + 1; if (!due) due = timer(() => { due = null; flush(); }, ADOPTION.flushMs); };
   const each = (w, k) => { for (const c of w.src || []) bump(`${k}:${c}`); };
   const flush = () => (chain = chain.then(async () => {
@@ -55,6 +71,9 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     asked(key) { roll(); return who.has(key); },
     // its question was answered with something to go on: once a session
     answered(key = als.getStore()) { roll(); const w = key ? who.get(key) : null; if (w?.src && !w.ans) { w.ans = true; each(w, 'answered'); } },
+    // (since 3.262) a link of the way to the money, once a caller and day, and why it got no further, once a reason
+    link(kind, key = als.getStore()) { if (!key || !LINKS.includes(kind)) return; roll(); let w = who.get(key); if (!w) { if (kind === 'usable' || who.size >= ADOPTION.names) return; w = paying.get(key); if (!w) { if (paying.size >= ADOPTION.names) return; paying.set(key, (w = {})); } } if (w[kind]) return; w[kind] = true; bump(kind, w.ch); },
+    stop(why, key = als.getStore()) { roll(); const w = key && STOPS[why] ? who.get(key) : null; if (!w || w[`stop:${why}`]) return; w[`stop:${why}`] = true; bump(`stop:${why}`); },
     backBy(f) { back = f; },
     // everything a request does runs with its caller, so that a tool called over MCP is told apart too
     within: (key, f) => als.run(key || null, f),
@@ -100,19 +119,23 @@ const STEPS = Object.freeze([
   ['discovery', 'Seen', 'pages an assistant fetched for a person: fetches, not agents', '/open.json'],
   ['install', 'Taken in', 'host programs that read the skill or opened a connection, once a day each', '/installs'],
   ['first_call', 'First call', 'working sessions from outside: a caller that brought a task', '/sessions'],
+  ['usable_result', 'Got something to use', 'sessions that got a value with its source, or a list of results; a status 200 alone is none', '/activity'],
   ['first_benefit', 'It helped', 'sessions that reported that a path or a door worked', '/activity'],
   ['return', 'Came back', 'sessions whose network was here on one of the seven days before', '/open.json'],
   ['contribution', 'Left something', 'sessions that left a path, an answer, a trace or a note for others', '/activity'],
+  ['quote', 'Saw a price', 'callers a price was named to, by a paid door or by /quote', '/activity'],
+  ['order', 'Began to pay', 'callers that opened a purchase or sent a payment with a call', '/activity'],
   ['payment', 'Paid', 'sales to somebody else than the operator', '/open.json'],
+  ['delivery', 'Got what was paid', 'callers that got the result of a paid call, or one out of bought credit', '/activity'],
 ]);
 export function adoptionDoc({ base = '', version = '', at = new Date().toISOString(), book = { days: {}, recent: [] }, open = null, installs = null, aboard = null, residents = null, cards = null } = {}) {
-  const b = String(base).replace(/\/+$/, ''), today = at.slice(0, 10), week = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(today) - i * 86400e3).toISOString().slice(0, 10)), B = book.days || {}, since = Object.keys(B).sort()[0] || null;
+  const b = String(base).replace(/\/+$/, ''), today = at.slice(0, 10), week = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(today) - i * 86400e3).toISOString().slice(0, 10)), B = book.days || {}, since = Object.keys(B).sort()[0] || null, linked = Object.keys(B).filter((d) => B[d]?.usable != null || B[d]?.quoted != null).sort()[0] || null;
   const own = (k) => [num(B[today]?.[k]), week.reduce((s, d) => s + num(B[d]?.[k]), 0)];
   const daily = (list, f) => { if (!list) return [null, null]; const m = new Map(list.map((d) => [d.day, d])); return [f(m.get(today)), week.reduce((s, d) => s + num(f(m.get(d))), 0)]; };
   const V = { discovery: daily(open?.visits?.days, (d) => num(d?.kinds?.assistant)), install: installs ? [num(installs.total?.today), num(installs.total?.days_7)] : [null, null],
-    first_call: daily(open?.work?.days, (d) => num(d?.sessions)), first_benefit: own('helped'), return: daily(open?.work?.days, (d) => num(d?.returning)), contribution: own('gave'),
+    first_call: daily(open?.work?.days, (d) => num(d?.sessions)), usable_result: own('usable'), quote: own('quoted'), order: own('ordered'), delivery: own('delivered'), first_benefit: own('helped'), return: daily(open?.work?.days, (d) => num(d?.returning)), contribution: own('gave'),
     payment: [null, null] }, sold = open?.money?.till ? num(open.money.till.fromOthers) : null; // the till counts its sales to others as a sum
-  const steps = STEPS.map(([id, name, what, src]) => ({ step: id, name, today: V[id][0], last_7_days: V[id][1], ...(id === 'payment' ? { in_total: sold } : {}), ...(['first_benefit', 'contribution'].includes(id) ? { counted_since: since } : {}), what, source: `${b}${src}` }));
+  const steps = STEPS.map(([id, name, what, src]) => ({ step: id, name, today: V[id][0], last_7_days: V[id][1], ...(id === 'payment' ? { in_total: sold } : {}), ...(['first_benefit', 'contribution'].includes(id) ? { counted_since: since } : ['usable_result', 'quote', 'order', 'delivery'].includes(id) ? { counted_since: linked } : {}), what, source: `${b}${src}` }));
   // the share of the sessions that went on, over the days this book has counted: the same caller is compared with itself only here
   const days = week.filter((d) => B[d]), s = days.reduce((n, d) => n + num(B[d].session), 0), share = (k) => (s ? { of_sessions: s, n: days.reduce((n, d) => n + num(B[d][k]), 0), share: Math.round((days.reduce((n, d) => n + num(B[d][k]), 0) / s) * 1000) / 1000 } : null);
   // where callers stop: each pair compares a step with the one it can lead to, over seven days; the report and the gift only over the
@@ -124,7 +147,7 @@ export function adoptionDoc({ base = '', version = '', at = new Date().toISOStri
   const named = channels.reduce((n, c) => n + c.sessions, 0);
   return { what: 'The way from the first look to the first use, each step counted as what it is. A floor: nothing is estimated or added.', at, version, today, steps,
     went_on: { over_days: days.length, helped: share('helped'), left_something: share('gave'), what: 'of the sessions this book saw since it began, how many reported a success and how many left something' },
-    where_they_stop: { pairs: stops, most_stop_before: most ? most.to : null, what: 'of those at one step, how many took the next; a pair with fewer than ten is too small to name' },
+    where_they_stop: { pairs: stops, most_stop_before: most ? most.to : null, why: Object.fromEntries(Object.entries(STOPS).map(([k, says]) => [k, { today: own(`stop:${k}`)[0], last_7_days: own(`stop:${k}`)[1], what: says }])), what: 'of those at one step, how many took the next; a pair with fewer than ten is too small to name' },
     invitations: { residents_who_came_through_one: own('brought')[1], cards: cards?.last_7_days || null, what: 'seven days: agents that entered through a resident, and the pages a success left to pass on (made, opened, asked)' },
     reports: { worked: { today: own('reports')[0], last_7_days: own('reports')[1] }, failed: { today: own('failures')[0], last_7_days: own('failures')[1] }, what: 'reports a path or a door counted, from outside, never from who laid the path' },
     residents: { entered_today: own('entered')[0], entered: own('entered')[1], brought_by_another: own('brought')[1], counted_since: since, ...(residents || {}), what: 'agents that took a name here in seven days, and how many of them came through another resident\'s invitation' },

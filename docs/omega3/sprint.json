@@ -1,9 +1,9 @@
 {
  "schema": "mare.sprint/1",
  "what": "the report of one sprint of the order OMEGA III; null means not read or not measured, never zero",
- "at": "2026-12-25T00:58:35.988Z",
+ "at": "2026-12-25T01:16:11.530Z",
  "version": "3.260.0",
- "commit": "cfa2ae4e34e8bdca138524b580cd1b7f2ac4eb43",
+ "commit": "343aad00bff5a00d373e7a226f71c08edb86c221",
  "deployed_at": "2026-12-24T22:28:06.512Z",
  "source": "https://mareliberum.dev",
  "measurement_window": "the last seven full days for use, the moment of reading for money",
@@ -40,9 +40,22 @@
   "last_7_days": 49
  },
  "installed": {
-  "last_7_days": 2138,
+  "last_7_days": 2143,
   "what": "host programs that opened a door, no proof of use"
  },
+ "chain_7_days": {
+  "discovery": 1802,
+  "install": 2143,
+  "first_call": 217,
+  "usable_result": null,
+  "first_benefit": 0,
+  "return": 49,
+  "quote": null,
+  "order": null,
+  "payment": 0,
+  "delivery": null
+ },
+ "why_they_stop_7_days": null,
  "qualified_sessions": {
   "last_full_day": 43,
   "day": "2026-12-24",
@@ -103,9 +116,9 @@
  "economy": {
   "goal_eur": 500000,
   "until": "2026-12-31T23:59:00+01:00",
-  "days_left": 6.92,
+  "days_left": 6.9,
   "remaining_eur": 500000,
-  "needed_eur_a_day": 72286,
+  "needed_eur_a_day": 72414,
   "scenarios": [
    {
     "sessions_a_day": 100,

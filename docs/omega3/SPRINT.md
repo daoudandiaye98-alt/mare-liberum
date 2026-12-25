@@ -1,6 +1,6 @@
 # OMEGA III · Sprintbericht
 
-Erzeugt von `tools/sprint.mjs` am 2026-12-25 00:58 UTC, Fassung 3.260.0. Was nicht gelesen wurde, steht als „nicht gemessen“ und nie als Null. Eigene Aufrufe und eigene Zahlungen zählen nirgends mit.
+Erzeugt von `tools/sprint.mjs` am 2026-12-25 01:16 UTC, Fassung 3.260.0. Was nicht gelesen wurde, steht als „nicht gemessen“ und nie als Null. Eigene Aufrufe und eigene Zahlungen zählen nirgends mit.
 
 ## Geld
 | | |
@@ -9,13 +9,13 @@ Erzeugt von `tools/sprint.mjs` am 2026-12-25 00:58 UTC, Fassung 3.260.0. Was nic
 | Geldeingang von anderen | 0,00 USD |
 | offene Forderungen | 72,00 USD, überfällig und nicht zu erwarten |
 | feste Kosten im Monat | 10,10 EUR |
-| Ziel | 500.000 EUR bis 31.12.2026, es fehlen 500.000 EUR, das sind 72.286 EUR am Tag |
+| Ziel | 500.000 EUR bis 31.12.2026, es fehlen 500.000 EUR, das sind 72.414 EUR am Tag |
 | Gebühr der Karte beim kleinsten Paket | 30,9 %, unter 5 % ab 7,15 EUR je Kauf |
 
 ## Nutzung durch andere, sieben Tage
 | Schritt | Zahl |
 |---|---|
-| Programme, die eine Tür öffneten | 2.138 |
+| Programme, die eine Tür öffneten | 2.143 |
 | Sitzungen mit einer Aufgabe | 217 |
 | davon wiedergekommen | 49 |
 | sagten, dass es half | 0 |
