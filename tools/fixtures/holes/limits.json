@@ -1,5 +1,5 @@
 {
-"what": "questions for a limit, written on 24 December 2026 before the first of them was asked; - where the table must stay silent. First run: 83 of 92 and 40 of 45 right, none wrong; the rest was open and led to words the table takes since",
+"what": "questions for a limit, written on 24 December 2026 before the first of them was asked; - where the table must stay silent. First run: 83 of 92 and 40 of 45 right, none wrong; the rest was open and led to words the table takes since. 78 more for the second sheet (fees, thresholds, deadlines), written on 25 December 2026",
 "asks": [
 [
 "github-api",
@@ -354,7 +354,7 @@
 "best free alternative to docker hub"
 ],
 [
-"-",
+"stripe-eu",
 "stripe fees europe"
 ],
 [
@@ -548,6 +548,306 @@
 [
 "-",
 "cloudflare workers pricing"
+],
+[
+"stripe-eu",
+"stripe fee for european cards"
+],
+[
+"stripe-eu",
+"Stripe Gebühren pro Zahlung in Deutschland"
+],
+[
+"stripe-us",
+"stripe fee per transaction in the US"
+],
+[
+"stripe-uk",
+"stripe fees uk"
+],
+[
+"stripe-billing",
+"stripe billing fee percent"
+],
+[
+"paddle",
+"paddle fee per transaction"
+],
+[
+"lemonsqueezy",
+"lemon squeezy pricing fee"
+],
+[
+"gumroad",
+"how much does gumroad take per sale"
+],
+[
+"openrouter",
+"openrouter fee on credit purchases"
+],
+[
+"x402-facilitator",
+"coinbase x402 facilitator price per transaction"
+],
+[
+"apple-small",
+"app store small business program commission rate"
+],
+[
+"kdp-ebook",
+"kindle ebook royalty rate"
+],
+[
+"ebay-us",
+"ebay final value fee 2026"
+],
+[
+"shopify-basic",
+"shopify basic plan price per month"
+],
+[
+"actions-price",
+"github actions price per minute windows runner"
+],
+[
+"resend-price",
+"resend pro plan price"
+],
+[
+"twilio-sms",
+"twilio price per sms in the us"
+],
+[
+"eu-withdrawal",
+"withdrawal period for online purchases in the EU"
+],
+[
+"eu-guarantee",
+"minimum legal guarantee on goods in the EU"
+],
+[
+"eu-flight",
+"compensation for a delayed flight in the EU"
+],
+[
+"eu-oss",
+"EU distance sales VAT threshold OSS"
+],
+[
+"gdpr-breach",
+"deadline to notify a data breach under gdpr"
+],
+[
+"gdpr-breach",
+"DSGVO Datenpanne Meldefrist"
+],
+[
+"gdpr-fine",
+"maximum fine under the gdpr"
+],
+[
+"gdpr-access",
+"how long to respond to a gdpr access request"
+],
+[
+"ie-ct",
+"corporate tax rate in Ireland"
+],
+[
+"ch-vat",
+"Schweiz Mehrwertsteuer Umsatzgrenze"
+],
+[
+"uk-vat",
+"UK VAT registration threshold 2026"
+],
+[
+"uk-ct",
+"corporation tax rate UK"
+],
+[
+"uk-allowance",
+"personal allowance uk"
+],
+[
+"uk-cgt",
+"capital gains tax allowance uk"
+],
+[
+"uk-isa",
+"isa allowance"
+],
+[
+"uk-wage",
+"uk national living wage 2027"
+],
+[
+"uk-late",
+"statutory interest on late invoices uk"
+],
+[
+"us-standard",
+"standard deduction 2026 married filing jointly"
+],
+[
+"us-estate",
+"federal estate tax exemption 2026"
+],
+[
+"us-mileage",
+"IRS standard mileage rate 2026"
+],
+[
+"us-401k",
+"401k contribution limit 2026"
+],
+[
+"us-wagebase",
+"social security wage base 2027"
+],
+[
+"us-1099nec",
+"1099-NEC reporting threshold 2026"
+],
+[
+"us-1099k",
+"1099-K threshold 2026"
+],
+[
+"us-wage",
+"federal minimum wage in the US"
+],
+[
+"de-kleinunternehmer",
+"Kleinunternehmer Umsatzgrenze 2026"
+],
+[
+"de-kleinunternehmer",
+"small business VAT threshold Germany 2026"
+],
+[
+"de-gewerbesteuer",
+"Gewerbesteuer Freibetrag Einzelunternehmen"
+],
+[
+"de-verzug",
+"Verzugszinsen Geschäftskunden Deutschland"
+],
+[
+"de-rechnungen",
+"Aufbewahrungsfrist für Rechnungen in Deutschland"
+],
+[
+"de-kleinbetrag",
+"Kleinbetragsrechnung Grenze"
+],
+[
+"de-widerruf",
+"Widerrufsfrist beim Onlinekauf"
+],
+[
+"de-grundfreibetrag",
+"Grundfreibetrag Einkommensteuer 2026"
+],
+[
+"de-koerperschaftsteuer",
+"Körperschaftsteuersatz GmbH"
+],
+[
+"de-gmbh",
+"Mindestkapital GmbH"
+],
+[
+"de-gwg",
+"GWG Grenze netto"
+],
+[
+"de-verjaehrung",
+"Verjährungsfrist für Rechnungen"
+],
+[
+"de-urlaub",
+"gesetzlicher Mindesturlaub bei 5 Tage Woche"
+],
+[
+"-",
+"how to register for vat in the uk"
+],
+[
+"-",
+"how to avoid stripe fees"
+],
+[
+"-",
+"stripe vs paddle"
+],
+[
+"-",
+"ebay account suspended what to do"
+],
+[
+"-",
+"gdpr compliant analytics tool"
+],
+[
+"-",
+"best 401k provider"
+],
+[
+"-",
+"corporate tax rate in Hungary"
+],
+[
+"-",
+"minimum wage in Poland 2027"
+],
+[
+"-",
+"VAT threshold in Spain"
+],
+[
+"-",
+"does the uk have a wealth tax"
+],
+[
+"-",
+"flight from Berlin to Paris price"
+],
+[
+"-",
+"Kleinunternehmer Rechnung Muster"
+],
+[
+"-",
+"Gewerbesteuer Hebesatz Köln"
+],
+[
+"-",
+"GmbH gründen Kosten Notar"
+],
+[
+"-",
+"Urlaub in Italien"
+],
+[
+"-",
+"sms gateway germany"
+],
+[
+"-",
+"apple stock price"
+],
+[
+"-",
+"kindle paperwhite price"
+],
+[
+"-",
+"1099 form pdf download"
+],
+[
+"-",
+"social security office phone number"
 ]
 ]
 }

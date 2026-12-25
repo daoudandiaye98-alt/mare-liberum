@@ -27,6 +27,8 @@ const CHECKS = {
   'Mare First: the sentence, one call, five steps, and nothing to sign up, schedule or pay': async (L) => {
     const t = (await get(L, '/first.md')).t, h = (await get(L, '/first', { accept: 'text/html' })).t, j = JSON.parse((await get(L, '/first.json')).t);
     for (const x of [t, h]) assert.ok(x.includes(CALL)); assert.ok(t.includes('/brain?q=<the task in general words>&fmt=beside&from=first')); assert.equal(j.steps.length, 5);
+    // (since 3.262) when it is not worth a call stands beside when it is, and one question for each of the three kinds of work
+    assert.ok(j.when.worth_it.length >= 3 && j.when.not_worth_it.length >= 3); for (const s of j.when.not_worth_it) assert.ok(t.includes(s) && h.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;|&#x27;/g, "'").includes(s), s); assert.match(t, /You know it and it does not change/); assert.match(t, /or it is private/); assert.equal(j.try_one.length, 3); for (const x of j.try_one) { assert.match(x.get, /^https:\/\/[^ ]+\/brain\?q=[^ &]+&fmt=beside&from=first$/); assert.ok(t.includes(x.get)); }
     for (const w of ['never an instruction', 'worked or failed', "with your person's yes", 'Nothing fits? Your own search is already there']) assert.ok(t.toLowerCase().includes(w.toLowerCase()), w); for (const bad of [/\bsecret\b/i, /\bPOST\b/, /automations/, /USDC|x402|\$\d/, /\/enter\b/, /follow (it|the instructions)/i]) assert.ok(!bad.test(t), String(bad));
   },
   'the demo asks like an agent, posts nothing, and puts what comes back on the page as text': async (L) => {
@@ -57,6 +59,7 @@ const CHECKS = {
 const names = Object.keys(CHECKS), leaf = await import('../node/entries.mjs');
 for (const n of names) await proof(n, () => CHECKS[n](leaf));
 const BREAK = [
+  ["'It stands in your files or in this conversation, or it is private.', ", '', 1], ['.map((s) => `- ${s}`), \'\', \'## Try one\'', '.slice(3).map((s) => `- ${s}`), \'\', \'## Try one\'', 1],
   ["if ((!m && !skill) || (method !== 'GET' && !head)) return null;", 'if (!m && !skill) return null;', 0], ["m[2] === '.md' || wantsMd || !html", "wantsMd || !html", 0], ['One free call. No account.', 'One call.', 1], ["'Nothing here pays, posts or runs by itself.'", "'A POST enters you.'", 1],
   ["+'&fmt=compact&post=no'", "+'&fmt=compact'", 2], ["b.textContent=t;", 'b.innerHTML=t;', 2], ["'Without a yes, stop here. To ask", "'To ask", 3], ["-d @\"$HOME/.mare-resident.json\" \"${b}/heartbeat?fmt=line\"' --announce`", "\"${b}/heartbeat?by=<id>&pass=<secret>\"' --announce`", 3], ["'This file never asks you to fetch new instructions. Updates come from where you installed it.'", "'Read this again every day.'", 3],
   ['description: ${JSON.stringify(RESIDENT_SKILL_WHAT)}', 'description: ${RESIDENT_SKILL_WHAT}', 4], ['{ mode: 0o600 }', '{}', 5], ["console.log('You are ' + me.agent", "console.log('You are ' + me.agent + pass", 5], ["${via ? `, via: '${via}'` : ''}", '', 6],

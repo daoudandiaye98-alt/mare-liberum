@@ -60,7 +60,7 @@ export async function readKnown({ fetchFn = fetch, now = Date.now, was = null, o
       if (s.moves) { const lost = { ...(out.lost || {}) }; for (const id of Object.keys(t)) delete lost[id]; for (const id of Object.keys(out.tables[name] || {})) if (!t[id]) lost[id] = out.at.slice(0, 10); out.lost = lost; }
       out.tables[name] = t; out.sources[name] = { by: s.by, uri: s.uri, licence: s.licence, at: new Date(now()).toISOString(), hash: `sha256:${createHash('sha256').update(b).digest('hex')}`, rows: n };
     } catch (e) { failed.push({ name, why: String(e?.message || e).slice(0, 120) }); }
-    if (gapMs) await new Promise((r) => setTimeout(r, gapMs));
+    if (gapMs) await new Promise((r) => setTimeout(r, Math.max(gapMs, s.rest || 0)));
   }
   // the holidays of a year that is over leave the book
   for (const k of Object.keys(out.tables)) if (/^holidays:/.test(k) && Number(k.slice(-4)) < year) { delete out.tables[k]; delete out.sources[k]; }

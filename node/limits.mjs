@@ -5,11 +5,12 @@
 // does not say it any more is not in the book. The page is the maker's own; what is said is a fact in our words, with the address.
 //   # who sets it | the page
 //   id ; words that have to be there (groups; a/b either; ?word may be there) ; for ; the answer ; what the page says (a regular expression over its text)
+import { MORE } from './limits-more.mjs';
 import { wordsOf } from './quietkey.mjs';
 
 const PAGES = String.raw`
 # GitHub | https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
-github-api ; github rate/request/requests/api ?api ?rest ?request ?requests ?authenticated ?unauthenticated ?token ?personal ?access ?anonymous ?without ?app ?pat ; rate limit of the GitHub REST API ; 5,000 requests an hour with a token (15,000 for an app of an Enterprise Cloud organization), 60 an hour without one, by IP address ; unauthenticated requests is 60 requests per hour.*?personal rate limit of 5,000 requests per hour.*?15,000 requests per hour
+github-api ; github rate/request/requests/api ?user ?users ?for ?api ?rest ?request ?requests ?authenticated ?unauthenticated ?token ?personal ?access ?anonymous ?without ?app ?pat ; rate limit of the GitHub REST API ; 5,000 requests an hour with a token (15,000 for an app of an Enterprise Cloud organization), 60 an hour without one, by IP address ; unauthenticated requests is 60 requests per hour.*?personal rate limit of 5,000 requests per hour.*?15,000 requests per hour
 github-token ; github_token rate/request/requests/limit ?github ?action ?actions ?api ?repository ?workflow ; rate limit of GITHUB_TOKEN in Actions ; 1,000 requests an hour for each repository (15,000 on Enterprise Cloud) ; rate limit for GITHUB_TOKEN is 1,000 requests per hour per repository\. .*?the limit is 15,000 requests per hour
 github-secondary ; github secondary rate/limit ?api ?concurrent ?points ; secondary rate limits of GitHub ; at most 100 requests at once, 900 points a minute at one REST endpoint and 2,000 points a minute at GraphQL ; No more than 100 concurrent requests are allowed.*?900 points per minute.*?2,000 points per minute
 # GitHub | https://docs.github.com/en/rest/search/search
@@ -192,7 +193,7 @@ figma ; figma rate/request/requests/minute ?api ?rest ?limit ?file ?token ; rate
 `;
 // { id, page, by, uri, need: [[words]], may: [words], for, a, see }; the words by the rule of the quiet question (node/quietkey.mjs), so in the singular and small
 const cut = (w) => wordsOf(w), all = [], byPage = new Map();
-{ let page = null; for (const l of PAGES.split('\n')) { if (!l.trim()) continue; if (l.startsWith('# ')) { const [by, uri] = l.slice(2).split(' | '); page = { key: `limits:${uri.replace(/^https:\/\/(?:(?:www|docs|developers?|support)\.)*/, '').replace(/(?:\.html?|\/)$/, '').replace(/\/(?:en-us|en|latest|current|docs)(?=\/)/g, '')}`, by, uri, rows: [] }; byPage.set(page.key, page); continue; }
+{ let page = null; for (const l of `${PAGES}${MORE}`.split('\n')) { if (!l.trim()) continue; if (l.startsWith('# ')) { const [by, uri] = l.slice(2).split(' | '); page = { key: `limits:${uri.replace(/^https:\/\/(?:(?:www|docs|developers?|support)\.)*/, '').replace(/(?:\.html?|\/)$/, '').replace(/\/(?:en-us|en|latest|current|docs)(?=\/)/g, '')}`, by, uri, rows: [] }; byPage.set(page.key, page); continue; }
   const [id, words, what, a, ...see] = l.split(' ; '), g = words.trim().split(/\s+/), r = { id, page: page.key, by: page.by, uri: page.uri, need: g.filter((x) => x[0] !== '?').map((x) => x.split('/').map(cut).filter((a) => a.length)), may: g.filter((x) => x[0] === '?').flatMap((x) => cut(x.slice(1))), said: g, for: what, a, see: new RegExp(see.join(' ; '), 's') }; page.rows.push(r); all.push(r); } }
 export const LIMITS = Object.freeze(all), LIMITPAGES = byPage;
 // the text of a page, and what of it stands in its source as one piece: that is what the line that checks it looks for
@@ -200,9 +201,11 @@ const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39'
 export const textOf = (html) => String(html).replace(/<(script|style|svg|noscript)\b[^]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&(#?\w+);/g, (m, e) => ENT[e.toLowerCase()] ?? (/^#x?[0-9a-f]+$/i.test(e) ? String.fromCodePoint(Number(e[1] === 'x' || e[1] === 'X' ? `0x${e.slice(2)}` : e.slice(1)) || 32) : m)).replace(/\s+/g, ' ');
 export function pieceOf(found, html) { const w = found.split(' ').slice(0, 60); for (let n = Math.min(9, w.length); n > 0; n--) for (let i = 0; i + n <= w.length; i++) { const p = w.slice(i, i + n).join(' ').replace(/^["']+|["']+$/g, ''); if (/\d/.test(p) && p.length >= (n > 1 ? 4 : 3) && p.length < 80 && !/['"\\<>&]/.test(p) && html.includes(p)) return p; } return null; }
 // what of its rows a page says today: { id: [the piece to look for, the first 160 signs of what stands there] }
-export function readLimits(page, html) { const t = textOf(html); if (t.length < 800) throw new Error('a page without text'); const o = {}; for (const r of page.rows) { const m = r.see.exec(t); if (m) o[r.id] = [pieceOf(m[0], html), m[0].slice(0, 160)]; } return o; }
-// the sources of the book, one for each page (node/knownread.mjs)
-export const LIMITSOURCES = Object.fromEntries([...byPage].map(([k, p]) => [k, { by: p.by, licence: 'a fact, with its address', uri: p.uri, least: 0, moves: true, html: true, take: (t) => readLimits(p, t) }]));
+// (a paragraph of a law is a short page)
+export function readLimits(page, html) { const t = textOf(html); if (t.length < (SLOW.test(page.uri) ? 200 : 800)) throw new Error('a page without text'); const o = {}; for (const r of page.rows) { const m = r.see.exec(t); if (m) o[r.id] = [pieceOf(m[0], html), m[0].slice(0, 160)]; } return o; }
+// the sources of the book, one for each page (node/knownread.mjs). The laws of Germany stand on a server that lets one page through a minute: it is asked no faster
+const SLOW = /^https:\/\/www\.gesetze-im-internet\.de\//;
+export const LIMITSOURCES = Object.fromEntries([...byPage].map(([k, p]) => [k, { by: p.by, licence: 'a fact, with its address', uri: p.uri, least: 0, moves: true, html: true, ...(SLOW.test(p.uri) ? { rest: 50_000 } : {}), take: (t) => readLimits(p, t) }]));
 
 // ---------------------------------------------------------------- asked: every word of the question has to be one the row knows, and one of every group has to be there
 const FREE = new Set(cut('limit limits limitation maximum max maximal size default value quota number count allowed allow permitted per how long large big high many much before one single each every can may be api about roughly over i my does have has get use using make call calls request requests service amount restriction cap threshold upper top biggest largest longest höchste maximale maximal größe grenze limitierung erlaubt wie groß lang viele darf pro stunde minute sekunde tag second hour day minute hours seconds minutes days mb gb kb byte bytes 2026 2027 cost costs evicted wait until or and it zeichen sein lang hat haben höchstens then than default does to from into store stored send sent fit work'));
