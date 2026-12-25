@@ -345,7 +345,7 @@ await proof('the node fills the counter in the page it sends: every token spared
   const m = /data-k="spared" data-v="(\d+)">([\d,]+)</.exec(r.text); assert.ok(m, 'the counter is filled'); assert.ok(Number(m[1]) > 0); assert.equal(m[2], Number(m[1]).toLocaleString('en-US'));
   assert.match(r.text, /data-k="sparedM" data-v="\d+">[\d,]+</); assert.match(r.text, /data-k="sparedE" data-v="\d+">[\d,]+</);
   assert.match(r.text, /data-k="market" data-v="\d+">/); assert.ok(r.text.includes('href="/open">Every number, in public</a>'));
-  const h = headline({ areas: { saved: { tokensAll: { mid: 12, measured: 10, modelled: 2 } } } }); assert.deepEqual([h.spared, h.sparedM, h.sparedE], [12, 10, 2]);
+  const h = headline({ areas: { saved: { tokensAll: { mid: 12, measured: 10, modelled: 2 } } } }); assert.deepEqual([h.spared, h.sparedM, h.sparedE], [12, 10, 2]); assert.equal(headline({ roles: { tools: 9000, training: 5, indexer: 3, search: 2, live: 1, people: 4, other: 9, resident: 7 } }).ai, 11, 'scripts without a name are no visits from AI');
 });
 
 console.log('the census');

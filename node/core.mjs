@@ -2246,8 +2246,10 @@ function memoOf(sea, key, fn, ms = OPEN.memoMs) {
 }
 const fmtN = (n, loc = 'en-US') => (n == null || isNaN(n) ? '–' : Number(n).toLocaleString(loc));
 export function headline(d) {
-  const roles = d.roles || {}, ai = Object.entries(roles).filter(([k]) => !['people', 'other', 'resident'].includes(k)).reduce((s, [, v]) => s + v, 0);
-  const aiY = Object.entries(d.rolesYesterday || {}).filter(([k]) => !['people', 'other', 'resident'].includes(k)).reduce((s, [, v]) => s + v, 0);
+  // (since 3.264, order OMEGA IV) who counts as AI here says so of itself: crawlers of AI firms and search engines, and assistants that fetch for a person. Scripts are told apart: on 25 December 2026
+  // 260,231 of 335,542 "visits from AI" were scripts under the name of a browser, and nobody knows what they are
+  const roles = d.roles || {}, AI = ([k]) => !['people', 'other', 'resident', 'tools'].includes(k), ai = Object.entries(roles).filter(AI).reduce((s, [, v]) => s + v, 0);
+  const aiY = Object.entries(d.rolesYesterday || {}).filter(AI).reduce((s, [, v]) => s + v, 0);
   const people = Number(roles.people) || 0;
   return { ai, aiY, people,
     // machines to people, as the home page states it: 243 to 1 on a normal day, "n to 0" in the first minutes after midnight UTC
@@ -2444,7 +2446,7 @@ function badgeSvg(label, value, title = `${label}: ${value}`) {
 // the live numbers of the front page in one line, for the front page as Markdown
 function liveLine(d, base) {
   const h = headline(d), at = new Date(d.at).toISOString().slice(11, 16);
-  return `Live, counted ${at} UTC: ${fmtN(h.ai)} visits from AI today and ${fmtN(h.people)} from people · ${fmtN(h.index)} places in the open index · ${fmtN(h.paths)} pathways in the Unibrain · ${fmtN(h.spared)} tokens spared for agents so far (measured ${fmtN(h.sparedM)} against raw HTML, an upper bound${h.sparedN ? `, and ${fmtN(h.sparedN)} by the engine room's lossless levers` : ''}; modelled ${fmtN(h.sparedE)}) · version ${VERSION}. Every number: ${base}/open`;
+  return `Live, counted ${at} UTC: ${fmtN(h.ai)} visits from AI crawlers and assistants today, ${fmtN(h.people)} from people${h.r_tools ? ` and ${fmtN(h.r_tools)} from scripts` : ''} · ${fmtN(h.index)} places in the open index · ${fmtN(h.paths)} pathways in the Unibrain · ${fmtN(h.spared)} tokens spared for agents so far (measured ${fmtN(h.sparedM)} against raw HTML, an upper bound${h.sparedN ? `, and ${fmtN(h.sparedN)} by the engine room's lossless levers` : ''}; modelled ${fmtN(h.sparedE)}) · version ${VERSION}. Every number: ${base}/open`;
 }
 // the pages of the sea an assistant reading for a person gets as Markdown: all of them but the via addresses, which
 // carry another site's page and are no page of the sea
@@ -4987,7 +4989,7 @@ async function handleOne(req, db, cfg = {}) {
     // the lens: live numbers, the map and the feed for everyone; the finder for anyone looking for an agent or a site
     if (path === '/live.json') return json(await liveNow(sea, db, cfg, true), 200, { 'cache-control': 'public, max-age=10, s-maxage=10' });
     if (path === '/badge.svg') { const d = await liveNow(sea, db, cfg), h = headline(d), k = url.searchParams.get('show');
-      const [label, value] = k === 'index' ? ['Mare Liberum', `${fmtN(h.index)} places in the open index`] : k === 'brain' ? ['Unibrain', `${fmtN(h.paths)} pathways`] : ['Mare Liberum', `${fmtN(h.ai)} AI visits today`];
+      const [label, value] = k === 'index' ? ['Mare Liberum', `${fmtN(h.index)} places in the open index`] : k === 'brain' ? ['Unibrain', `${fmtN(h.paths)} pathways`] : ['Mare Liberum', `${fmtN(h.ai)} AI crawler visits today`];
       return new Response(badgeSvg(label, value), { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=300, s-maxage=300', ...CORS } }); }
     // the reader as a drop-in (node/compat.mjs, since 3.38): the page that says how, and Firecrawl's scrape on the same reader.
     // No key is needed; an Authorization header is never read, logged, kept or sent on. Options the reader does not have are
