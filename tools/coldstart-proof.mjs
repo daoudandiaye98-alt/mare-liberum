@@ -38,7 +38,17 @@ await proof('a pathway laid in that minute is joined with what the database hold
   const store = base7900(), { kv } = await started(store), cur = await kv.get('brain:all'); assert.equal(cur, null); assert.equal(kv.isUnsure('brain:all'), true); assert.equal(kv.isUnsure('session:x'), false); await kv.set('brain:all', ['new'], 1e6); store.silent = false; for (let i = 0; i < 40 && store.rows.get('brain:all').length < 7901; i++) { await new Promise((r) => setTimeout(r, 20)); await kv.settle?.(); await kv.get('brain:all'); } const l = store.rows.get('brain:all'); assert.equal(l.length, 7901); assert.ok(l.includes('p0') && l.includes('new'));
 });
 
+say('ahead');
+await proof('who holds the offices of the states is read ahead: every question of the list is one the node reads from its source, one after the other, none while many wait; the server does it only where it keeps a state', async () => {
+  const { warmGoals, createWarm, WARM } = await import('../node/warm.mjs'), { ask: exact } = await import('../node/exact.mjs'), l = warmGoals(); assert.ok(l.length > 80 && new Set(l).size === l.length, String(l.length)); const none = l.filter((g) => !JSON.stringify(exact(g) || '').includes('country.head')); assert.deepEqual(none, []);
+  let now = 0, most = 0, waits = 0; const seen = [], w = createWarm({ goals: l.slice(0, 5), busy: () => seen.length === 2 && waits < 3, sleep: async (ms) => { assert.equal(ms, WARM.paceMs); waits++; }, ask: async (p) => { now++; most = Math.max(most, now); await new Promise((r) => setTimeout(r, 2)); now--; seen.push(p); if (seen.length === 3) throw new Error('gone'); return { answer: 'x' }; } });
+  const [a, b] = await Promise.all([w.round(), w.round()]); assert.equal(a, b, 'one round at a time'); assert.equal(most, 1); assert.deepEqual([a.asked, a.held, a.left], [4, 3, 1]); assert.match(seen[0], /^\/brain\?fmt=beside&ms=6000&q=who%20is%20the%20prime%20minister%20of%20France$/); assert.match(WARM.ua, /^MareLiberum-/);
+  const s = (await import('node:fs')).readFileSync(new URL('../serve.mjs', import.meta.url), 'utf8'); assert.match(s, /if \(ownDir && process\.env\.MARE_WARM !== 'off'\)/);
+});
+
 await finish('coldstart-proof.mjs', [
+  ['all are asked at once', 'node/warm.mjs', 'await sleep(paceMs); } last =', '} last ='],
+  ['it asks on while many wait', 'node/warm.mjs', 'if (busy())', 'if (false)'],
   ['what is not known counts as nothing', 'node/brain.mjs', 'if (lost) {', 'if (false) {'],
   ['the last numbers are not put aside', 'node/brain.mjs', "await kv.set('brain:last',", "if (false) await kv.set('brain:last',"],
   ['old numbers stand there as if read now', 'node/brain.mjs', 'asksToday: null, stale: true }', 'asksToday: null }'],

@@ -1,5 +1,6 @@
 // Mare Liberum · proof that a line is not called an answer when something speaks against it (since 3.262, node/doubt.mjs, node/sonarjudge.mjs, node/remedy.mjs)
 //   nine      each of the nine reasons on the very line that was wrong on 25 December 2026 (docs/omega2/blind/set-7.json), and a right line of the same kind that stays
+//   road      a question about the size of a pool is not sent to the shops
 //   next      a forum's second answer is taken where the first one is about another question
 //   maker     what the maker of a fact says and what two places say stays verified; the text of a doubted answer is still handed over, with what it lacks
 // Negative controls at the end. No network. node tools/doubt-proof.mjs [--no-controls]
@@ -35,6 +36,11 @@ await proof('a story and an announcement state nothing, and a sentence about som
   no('Wann wurde die Bundesrepublik Deutschland gegründet', 'Die Deutsche Bundesbank wurde 1957 als Zentralbank der Bundesrepublik Deutschland gegründet.', /something else/); yes('Wann wurde die Bundesrepublik Deutschland gegründet', 'Die Bundesrepublik Deutschland wurde am 23. Mai 1949 gegründet.'); yes('when was the Treaty of Westphalia signed', 'It was signed in October 1648 in Osnabrück and Münster.'); yes('when was the Eiffel Tower built', 'Construction of the Eiffel Tower was completed in 1889.');
 });
 
+say('road');
+await proof('the size of a pool or a font is no size of something to buy; a shoe and a jacket are', async () => {
+  const { exactOf, readTask } = await import('../node/route.mjs'), shop = (q) => (exactOf(readTask(q)) || []).some((x) => x.id === 'sea-decide'); for (const q of ['sqlalchemy QueuePool limit of size 5 overflow 10 reached', 'css font size 12 to rem', 'postgres page size 8', 'eu 27 member states']) assert.equal(shop(q), false, q); for (const q of ['running shoes size 44 that ship to Germany', 'Wanderschuhe Größe 43', 'winter jacket eu 38']) assert.equal(shop(q), true, q);
+});
+
 say('next');
 await proof('the second question of a forum is taken where the first one is about something else, in the interface and in the rows of the search', () => {
   const goal = 'sql query to find duplicate rows', q = (title, body, score, id) => ({ title, link: `https://stackoverflow.com/questions/${id}/x`, tags: ['sql'], answers: [{ answer_id: id, body: `<p>${body}</p>`, score, is_accepted: true }] }), items = [q('Remove duplicate rows in MySQL', 'Add a UNIQUE index on the three columns with ALTER IGNORE TABLE.', 900, 1), q('SQL query to find duplicate rows in a table', 'Group by the columns: SELECT a, COUNT(*) FROM t GROUP BY a HAVING COUNT(*) &gt; 1', 40, 2)];
@@ -50,6 +56,7 @@ await proof('the maker of a fact and two places that agree stay verified; a doub
 
 const D = 'node/doubt.mjs';
 await finish('doubt-proof.mjs', [
+  ['any size is the size of a shoe', 'node/route.mjs', '&& !OTHER_SIZE.test(low)', ''],
   ['the judge does not ask what speaks against it', 'node/sonarjudge.mjs', "return why ? { stage: 'opened', lacks: [why] } : r;", 'return r;'],
   ['a forum takes the first answer that fits', 'node/remedy.mjs', 'if (goal && doubtOf({ goal, line: r.body', 'if (false && doubtOf({ goal, line: r.body'],
   ['the deputy holds the office', D, 'if (!LESSER.test(`${g} `) && rx.test(l))', 'if (false)'],

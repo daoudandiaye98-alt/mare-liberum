@@ -52,6 +52,7 @@ import { createBottle, searchHosts } from './node/bottle.mjs';
 import { createCrew } from './node/crew.mjs';
 import { createBridge, BRIDGE } from './node/bridge.mjs';
 import { bringBack } from './node/joined.mjs';
+import { createWarm, WARM } from './node/warm.mjs';
 import { createReceipts } from './node/receipt.mjs';
 import { SHOW } from './node/show.mjs';
 import { FIRST_SET } from './node/firstset.mjs';
@@ -197,6 +198,8 @@ try {
   ours.repos = createRepos({ file: join(root, REPO_FILES.repos), skills: join(root, REPO_FILES.skills), runs: join(root, REPO_FILES.runs), out: join(root, REPO_FILES.out), dir: ownDir, log, ...(ownDir && process.env.MARE_CREW !== 'off' ? { fresh: { start: true, rest: () => immune.atRest('crew') } } : {}) }); setInterval(() => { ours.repos.save(); }, 300_000).unref();
   // (since 3.250) the book of known answers: read from the file at once, from its open sources again once a week (node/known.mjs). MARE_KNOWN=off reads nothing
   ours.known = createKnown({ gentle: true, file: join(root, KNOWN.file), dir: ownDir, log, base, fetchFn: ownDir && process.env.MARE_KNOWN !== 'off' ? fetch : null, rest: () => immune.atRest('known') }); ours.known.start();
+  // (since 3.262) who holds the offices of the states, read ahead once a day, slowly (node/warm.mjs). MARE_WARM=off leaves it
+  if (ownDir && process.env.MARE_WARM !== 'off') { ours.warm = createWarm({ ask: async (p) => (await inner(p, WARM.ua)).json(), busy: () => open > 12 || immune.atRest('known'), log }); const go = () => { ours.warm.round().catch((e) => log('mare_warm', e?.message)); }; setTimeout(() => { go(); setInterval(go, WARM.everyMs).unref(); }, WARM.firstMs).unref(); }
   // (since 3.250) the bottle post: the same book as one signed file, made once a day (node/bottle.mjs); a node without a folder makes it in memory
   ours.bottle = createBottle({ pause: 'gentle', known: ours.known, attest: loadAttest({ log }), dir: ownDir, base, log, things: async () => { await ours.repos.ready; return { hosts: [...((await Promise.resolve(db('mare_hosts', {})).catch(() => null))?.hosts || []), ...searchHosts()], repos: ours.repos.names(), tasks: await Promise.resolve(seaNow().walkedTasks()).catch(() => []) }; } });
   ours.look = (p) => inner(p, SHOW.ua);
