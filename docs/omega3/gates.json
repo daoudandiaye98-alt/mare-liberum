@@ -103,9 +103,13 @@
     "node/doubt.mjs",
     "node/commands.mjs",
     "node/limits-more.mjs",
-    "config/reef.json"
+    "config/reef.json",
+    "node/asked.mjs",
+    "tools/asked-proof.mjs",
+    "tools/foreign-ask.mjs",
+    "docs/omega3/foreign.json"
    ],
-   "missing": "63 von 100 neuen Fragen richtig, 15 falsch behauptet (3.260); mit 3.262 neu zu messen; Fragen und Schlüssel stammen von uns, nicht von Fremden"
+   "missing": "eigene Fragen: 63 von 100 richtig, 15 falsch behauptet (3.260). Von 200 Fragen, die Fremde geschrieben haben: 16 richtig, 21 falsch behauptet, der Rest offen (3.261). 3.262 liest dafür den Satz aus der Seite und behauptet sonst nichts; beide Messungen stehen für 3.262 noch aus"
   },
   {
    "id": "P03",
