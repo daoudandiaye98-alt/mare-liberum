@@ -5799,6 +5799,8 @@ async function handleOne(req, db, cfg = {}) {
       const a = { url: pick('url'), q: pick('q') ?? pick('name'), country: pick('country'), currency: pick('currency') ?? agreedOf(pick('was'))?.currency ?? undefined, total: pick('total') }, was = pick('was');
       // (since 3.259) with was=<what the person agreed to> the answer begins with go, ask or stop; without it, it names the address to ask right before paying (node/paystep.mjs)
       const stepped = (r) => { if (!r || typeof r !== 'object' || Array.isArray(r) || !r.rules) return r; if (was !== undefined) return { pay_step: payStep(r, was, undefined, { asked: a.url, gtin: pick('gtin'), checkout: pick('checkout'), limit: pick('limit'), until: pick('until') }), ...r }; const again = beforePaying(r, base); return again ? { ...r, before_paying: again } : r; };
+      // (since 3.264) two sums and no page: whether the checkout stands inside what the person allowed is plain reckoning, asks no shop and takes nothing of the free amount
+      if (!paidDoor && was !== undefined && !a.url && !a.q && (pick('checkout') !== undefined || pick('limit') !== undefined)) return json({ pay_step: payStep(null, was, undefined, { checkout: pick('checkout'), limit: pick('limit'), until: pick('until') }), what: 'the sum at the checkout held against what your person allowed, in whole smallest units; no shop was asked. With url=<product page> the page is read too' }, 200, dlHdr);
       const run = () => { const go = dealRun(a); return async () => { const x = await go(); return x?.answer ? { ...x, answer: stepped(x.answer) } : x; }; };
       if (paidDoor) {
         { const free = dealTarget(a.url) ? await onLine([dealTarget(a.url)], run()) : null; if (free) return free; }

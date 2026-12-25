@@ -6,8 +6,8 @@
 import { page, esc } from './pages.mjs';
 
 export const BOARD = Object.freeze({ path: '/board', data: '/board.json', key: 'board:answers', schema: 'mare.board/1', days: 45, everyMs: 60_000, edges: [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10_000, 30_000] });
-// the last blind test of the answers: questions strangers wrote and rated, asked of the live sea (docs/omega3/foreign.json); renewed with a release, never reckoned from use
-export const SAMPLE = Object.freeze({ set: 'SimpleQA, 200 of its 4,326 questions drawn by lot', at: '2026-12-25', version: '3.262.0', asked: 200, right: 49, wrong: 25, open: 126, says: 'most of these questions are left open here; the search of the agent goes on beside it' });
+// the last blind test of the answers: questions strangers wrote and rated, asked of the live sea (tools/foreign-ask.mjs, seed 3264, docs/omega4/blind.json); renewed with a release, never reckoned from use
+export const SAMPLE = Object.freeze({ set: 'SimpleQA, 200 of its 4,326 questions drawn by lot', at: '2026-12-25', version: '3.262.0', asked: 200, right: 49, wrong: 18, open: 133, says: 'most of these questions are left open here; the search of the agent goes on beside it' });
 const GROUPS = { 1: 'agents', 2: 'pages', 3: 'crawlers' }, NAMED = { 402: 'price', 404: 'not_found', 422: 'not_understood', 429: 'too_fast', 503: 'too_full' }, day = (t) => new Date(t).toISOString().slice(0, 10), num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 export function createAnswers({ kv, now = Date.now, timer = (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; } } = {}) {
   let pend = {}, due = null, chain = Promise.resolve(); const add = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = Array.isArray(v) ? v.map((x, i) => x + (a?.[k]?.[i] || 0)) : (a?.[k] || 0) + v; return o; };

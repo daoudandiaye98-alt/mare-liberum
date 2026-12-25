@@ -1,0 +1,443 @@
+{
+ "schema": "mare.omega4.baseline/1",
+ "at": "2026-12-25T12:16:02.341Z",
+ "version": "3.262.0",
+ "commit": "94113bff7c9e074f89aa2309a5c8f8489c46604c",
+ "test_or_live": "live",
+ "origin": "read by the operator from the public pages of the node; own calls carry the name MareLiberum-session and are counted nowhere",
+ "observed_denominators": {
+  "census_days": 15
+ },
+ "outcome": "who came before anything of OMEGA IV was live",
+ "yesterday": {
+  "day": "2026-12-24",
+  "kinds": {
+   "tool": 286797,
+   "crawler": 128822,
+   "unknown": 4151,
+   "search": 12279,
+   "ai-crawler": 6040,
+   "browser": 7696,
+   "search-ai": 8100,
+   "mcp-client": 1435,
+   "registry": 58,
+   "resident": 2376,
+   "assistant": 377,
+   "a2a": 71,
+   "anonymous": 230
+  },
+  "most_read": [
+   {
+    "role": "tools",
+    "path": "/e",
+    "n": 123719
+   },
+   {
+    "role": "tools",
+    "path": "/entry",
+    "n": 52684
+   },
+   {
+    "role": "indexer",
+    "path": "/e",
+    "n": 40569
+   },
+   {
+    "role": "tools",
+    "path": "/repos",
+    "n": 31229
+   },
+   {
+    "role": "tools",
+    "path": "/api",
+    "n": 24519
+   },
+   {
+    "role": "indexer",
+    "path": "/repos",
+    "n": 17352
+   },
+   {
+    "role": "indexer",
+    "path": "/entry",
+    "n": 14820
+   },
+   {
+    "role": "indexer",
+    "path": "/ask",
+    "n": 13242
+   },
+   {
+    "role": "search",
+    "path": "/e",
+    "n": 12261
+   },
+   {
+    "role": "tools",
+    "path": "/via",
+    "n": 11640
+   },
+   {
+    "role": "indexer",
+    "path": "/site",
+    "n": 10929
+   },
+   {
+    "role": "tools",
+    "path": "/site",
+    "n": 9347
+   },
+   {
+    "role": "indexer",
+    "path": "/deal",
+    "n": 7515
+   },
+   {
+    "role": "people",
+    "path": "/e",
+    "n": 5226
+   },
+   {
+    "role": "search",
+    "path": "/entry",
+    "n": 4689
+   },
+   {
+    "role": "indexer",
+    "path": "/api",
+    "n": 4323
+   },
+   {
+    "role": "indexer",
+    "path": "/read",
+    "n": 3608
+   },
+   {
+    "role": "indexer",
+    "path": "/mcp",
+    "n": 3595
+   },
+   {
+    "role": "training",
+    "path": "/site",
+    "n": 3322
+   },
+   {
+    "role": "other",
+    "path": "/mcp",
+    "n": 2716
+   }
+  ]
+ },
+ "opened_by_assistants": {
+  "days": 15,
+  "of": 1126,
+  "pages": [
+   {
+    "path": "/earn",
+    "opened": 416,
+    "share": 0.369
+   },
+   {
+    "path": "/jobs",
+    "opened": 203,
+    "share": 0.18
+   },
+   {
+    "path": "/",
+    "opened": 112,
+    "share": 0.099
+   },
+   {
+    "path": "/e/…",
+    "opened": 110,
+    "share": 0.098
+   },
+   {
+    "path": "/site/…",
+    "opened": 99,
+    "share": 0.088
+   },
+   {
+    "path": "/index/…",
+    "opened": 33,
+    "share": 0.029
+   },
+   {
+    "path": "/earn/sellers",
+    "opened": 20,
+    "share": 0.018
+   },
+   {
+    "path": "/llms.txt",
+    "opened": 14,
+    "share": 0.012
+   },
+   {
+    "path": "/atlas/…",
+    "opened": 13,
+    "share": 0.012
+   },
+   {
+    "path": "/earn/today.json",
+    "opened": 12,
+    "share": 0.011
+   },
+   {
+    "path": "/a2a-agents",
+    "opened": 8,
+    "share": 0.007
+   },
+   {
+    "path": "/ways/…",
+    "opened": 7,
+    "share": 0.006
+   },
+   {
+    "path": "/developers",
+    "opened": 6,
+    "share": 0.005
+   },
+   {
+    "path": "/briefs",
+    "opened": 5,
+    "share": 0.004
+   },
+   {
+    "path": "/open",
+    "opened": 5,
+    "share": 0.004
+   },
+   {
+    "path": "/terms",
+    "opened": 5,
+    "share": 0.004
+   },
+   {
+    "path": "/mcp-servers/…",
+    "opened": 4,
+    "share": 0.004
+   },
+   {
+    "path": "/privacy",
+    "opened": 4,
+    "share": 0.004
+   },
+   {
+    "path": "/for/bots",
+    "opened": 3,
+    "share": 0.003
+   },
+   {
+    "path": "/brain/…",
+    "opened": 3,
+    "share": 0.003
+   }
+  ]
+ },
+ "sessions_by_day": [
+  {
+   "day": "2026-12-12",
+   "recorded": true,
+   "sessions": 263,
+   "hosted": 1
+  },
+  {
+   "day": "2026-12-13",
+   "recorded": true,
+   "sessions": 26,
+   "hosted": 0
+  },
+  {
+   "day": "2026-12-14",
+   "recorded": true,
+   "sessions": 37,
+   "hosted": 0
+  },
+  {
+   "day": "2026-12-15",
+   "recorded": true,
+   "sessions": 42,
+   "hosted": 0
+  },
+  {
+   "day": "2026-12-16",
+   "recorded": true,
+   "sessions": 77,
+   "hosted": 0
+  },
+  {
+   "day": "2026-12-17",
+   "recorded": true,
+   "sessions": 60,
+   "hosted": 0
+  },
+  {
+   "day": "2026-12-18",
+   "recorded": true,
+   "sessions": 72,
+   "hosted": 0
+  },
+  {
+   "day": "2026-12-19",
+   "recorded": true,
+   "sessions": 50,
+   "hosted": 0
+  },
+  {
+   "day": "2026-12-20",
+   "recorded": true,
+   "sessions": 28,
+   "hosted": 0
+  },
+  {
+   "day": "2026-12-21",
+   "recorded": true,
+   "sessions": 27,
+   "hosted": 1
+  },
+  {
+   "day": "2026-12-22",
+   "recorded": true,
+   "sessions": 25,
+   "hosted": 0
+  },
+  {
+   "day": "2026-12-23",
+   "recorded": true,
+   "sessions": 40,
+   "hosted": 3
+  },
+  {
+   "day": "2026-12-24",
+   "recorded": true,
+   "sessions": 43,
+   "hosted": 2
+  },
+  {
+   "day": "2026-12-25",
+   "recorded": true,
+   "sessions": 13,
+   "hosted": 0
+  }
+ ],
+ "chain": [
+  {
+   "step": "discovery",
+   "today": 275,
+   "last_7_days": 2045
+  },
+  {
+   "step": "install",
+   "today": 266,
+   "last_7_days": 2363
+  },
+  {
+   "step": "first_call",
+   "today": 13,
+   "last_7_days": 226
+  },
+  {
+   "step": "usable_result",
+   "today": 6,
+   "last_7_days": 6
+  },
+  {
+   "step": "first_benefit",
+   "today": 0,
+   "last_7_days": 0
+  },
+  {
+   "step": "return",
+   "today": 5,
+   "last_7_days": 52
+  },
+  {
+   "step": "contribution",
+   "today": 1,
+   "last_7_days": 5
+  },
+  {
+   "step": "quote",
+   "today": 0,
+   "last_7_days": 0
+  },
+  {
+   "step": "order",
+   "today": 0,
+   "last_7_days": 0
+  },
+  {
+   "step": "payment",
+   "today": null,
+   "last_7_days": null
+  },
+  {
+   "step": "delivery",
+   "today": 0,
+   "last_7_days": 0
+  }
+ ],
+ "why_they_stop": {
+  "limit": 0,
+  "price": 0,
+  "refused": 0,
+  "broken": 0,
+  "asked_wrong": 0
+ },
+ "asked_for_and_not_there": [
+  {
+   "path": "/.well-known/oauth-protected-resource",
+   "n": 80
+  },
+  {
+   "path": "/.well-known/oauth-authorization-server",
+   "n": 27
+  },
+  {
+   "path": "/.well-known/oauth-protected-resource/mcp/gateway",
+   "n": 18
+  },
+  {
+   "path": "/.well-known/oauth-protected-resource/mcp",
+   "n": 16
+  },
+  {
+   "path": "/.well-known/oauth-protected-resource/mcp/lean",
+   "n": 14
+  },
+  {
+   "path": "/.well-known/oauth-protected-resource/mcp/search",
+   "n": 14
+  },
+  {
+   "path": "/.well-known/oauth-protected-resource/mcp/sonar",
+   "n": 13
+  },
+  {
+   "path": "/.well-known/openid-configuration",
+   "n": 10
+  },
+  {
+   "path": "/wp-json/wc/store/v1/products",
+   "n": 8
+  },
+  {
+   "path": "/products.json",
+   "n": 7
+  },
+  {
+   "path": "/.well-known/sd-card/mcp",
+   "n": 5
+  },
+  {
+   "path": "/llms.txt",
+   "n": 4
+  }
+ ],
+ "own_tests_counted_by_mistake": "Eine der Sitzungen vom 25. Dezember (12:57 Uhr UTC+1, Kanal ci) ist unser eigener erster Versuch mit why.mjs, nicht von außen.",
+ "error_class": null,
+ "reproducibility": "node tools/sprint4.mjs --baseline (the numbers of the day move)",
+ "remaining_blockers": [],
+ "next_executable_action": "3.264 live stellen, dann eine Stunde Last auf der eigenen Prüfmaschine fahren."
+}
