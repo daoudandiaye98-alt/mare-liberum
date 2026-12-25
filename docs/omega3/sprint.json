@@ -1,10 +1,10 @@
 {
  "schema": "mare.sprint/1",
  "what": "the report of one sprint of the order OMEGA III; null means not read or not measured, never zero",
- "at": "2026-12-25T10:31:11.345Z",
- "version": "3.262.0",
- "commit": "6bca60946789fa27997f2b54b61b3f40e7c80bac",
- "deployed_at": "2026-12-25T10:06:24.113Z",
+ "at": "2026-12-25T18:44:08.614Z",
+ "version": "3.263.0",
+ "commit": "cd094732b15a7c34898944742622654a5ae6cea7",
+ "deployed_at": "2026-12-25T18:12:40.590Z",
  "source": "https://mareliberum.dev",
  "measurement_window": "the last seven full days for use, the moment of reading for money",
  "tasks": {
@@ -30,26 +30,26 @@
  },
  "test_origin": "the operator: own questions, own calls, none of them counted as use",
  "independent_external_tasks": {
-  "last_7_days": 222,
+  "last_7_days": 239,
   "what": "working sessions of others that brought a task"
  },
  "reported_benefit": {
   "last_7_days": 0
  },
  "returns": {
-  "last_7_days": 52
+  "last_7_days": 55
  },
  "installed": {
-  "last_7_days": 2321,
+  "last_7_days": 2433,
   "what": "host programs that opened a door, no proof of use"
  },
  "chain_7_days": {
-  "discovery": 1993,
-  "install": 2321,
-  "first_call": 222,
-  "usable_result": 0,
+  "discovery": 2205,
+  "install": 2433,
+  "first_call": 239,
+  "usable_result": 40,
   "first_benefit": 0,
-  "return": 52,
+  "return": 55,
   "quote": 0,
   "order": 0,
   "payment": 0,
@@ -66,15 +66,15 @@
   "last_full_day": 43,
   "day": "2026-12-24",
   "by_channel_7_days": {
-   "http": 48,
-   "gateway": 34,
-   "a2a": 40,
-   "search": 48,
-   "mcp": 20,
+   "http": 54,
+   "gateway": 35,
+   "a2a": 41,
+   "search": 54,
+   "mcp": 21,
    "sonar": 2,
-   "lean": 23,
+   "lean": 24,
    "reader": 4,
-   "app": 3
+   "app": 4
   }
  },
  "paid_orders": 0,
@@ -97,7 +97,7 @@
  "settled_micro_orders": 0,
  "recurring_cohort_cash": 0,
  "sponsored_units": null,
- "free_units": 9,
+ "free_units": 26,
  "unit_margin": null,
  "variable_cost_per_1000_tasks": null,
  "fixed_cost_eur_a_month": 10.1,
@@ -129,9 +129,9 @@
  "economy": {
   "goal_eur": 500000,
   "until": "2026-12-31T23:59:00+01:00",
-  "days_left": 6.52,
+  "days_left": 6.18,
   "remaining_eur": 500000,
-  "needed_eur_a_day": 76695,
+  "needed_eur_a_day": 80946,
   "scenarios": [
    {
     "sessions_a_day": 100,
