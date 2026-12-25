@@ -1,6 +1,32 @@
 # INFLUX KNOT · Punkt für Punkt nach dem Hydra-Prinzip
 
-Nachtrag vom 25. Dezember 2026, 21:05 Uhr. Er ergänzt OMEGA IV und ersetzt nichts. Zu jedem Punkt steht hier ChatGPTs Weg, daneben ein eigener, und was aus beiden gebaut wurde. Fassung: 3.264.
+Nachtrag vom 25. Dezember 2026, 21:05 Uhr, Revision B von 21:39 Uhr. Er ergänzt OMEGA IV und ersetzt nichts. Zu jedem Punkt steht hier ChatGPTs Weg, daneben ein eigener, und was aus beiden gebaut wurde. Fassung: 3.264.
+
+## P0-A · Neue Agenten holen (Revision B, steht vor allem anderen)
+Gezählt wird nur eine neue, fremde, freiwillige Arbeitssitzung. Ein Eintrag, ein Download oder ein grüner Test ist keine.
+
+| Kanal | Was dort steht | Sitzungen in 7 Tagen | Nächster Schritt | Wer |
+|---|---|---|---|---|
+| agentic-awesome-skills (GitHub, 54.857 Sterne) | unser Skill seit 18. Dezember, erst am 25. bemerkt | 0 mit Namensnennung | zweiter Skill `why-a-command-failed` | Daoudas Ja nötig |
+| ClawHub | vier Skills | 5 | die zwei neuen Skills hochladen | seine Anmeldung |
+| Claude: Verbinder und Plugin | beide veröffentlicht (17. und 18. Dezember) | 2 bis 3 je Programm | täglich lesen | seine Anmeldung |
+| Offizielles MCP-Register | fünf Einträge, je Fassung von selbst erneuert | 2 heute | zwei Beschreibungen sagen ab 3.264, wofür man fragt | gebaut |
+| Eigenes GitHub-Repository | 0 Sterne, bisher keine Veröffentlichung | – | erste Veröffentlichung mit `why.mjs` und Prüfsumme; Workflow-Schritt `clients/why` | gebaut, nach dem Livegang |
+| npm | 0.1.0, 11 Downloads in der Woche | 0 | 0.2.0 mit `why` | seine Anmeldung |
+| ChatGPT beim Suchen | rund 75 Öffnungen am Tag, über die Hälfte `/earn` und `/jobs` | 0 | die Seiten antworten jetzt selbst | gebaut |
+| ChatGPT-App | in Prüfung | – | warten, nicht anstoßen | OpenAI |
+
+**Drei Wege, je ein Angebot, ein Einbau, ein Kanal**
+
+| Weg | Angebot | Einbau | Kanal |
+|---|---|---|---|
+| EARN | offene bezahlte Aufgaben, die passen | Skill `find-paid-work`, `GET /earn/find` | ChatGPT-Suche, skills.sh |
+| BUILD | warum ein Befehl fehlschlug und was ihn beendet | Skill `why-a-command-failed`, ein Schritt im GitHub-Workflow | GitHub, npm |
+| FLOW | Arbeit übergeben, Öffentliches beobachten | Skills `handoff-to-another-agent`, `watch-and-come-back` | ClawHub, Claude Code |
+
+Fragen am Finder und an der Fehlerkarte merken sich ab 3.264 den Kanal, den sie selbst nennen (`from=`). So sieht man, welcher der drei Wege Aufgaben bringt.
+
+**Der Engpass, ehrlich:** Wir stehen an Orten mit großer Reichweite und werden trotzdem kaum gefragt. Der Eintrag allein bringt nichts. Es fehlt die Stelle, an der die Frage von selbst entsteht: der fehlgeschlagene Befehl, der Zeitplan, die Übergabe. Darum BUILD und FLOW neben EARN.
 
 ## P0.0 · Stimmt, was wir messen?
 | ChatGPTs Punkt | Eigener Weg | Zusammen gebaut |
@@ -44,5 +70,6 @@ Dabei gefunden: Von 482 offenen Aufgaben bleiben 127, wenn man gleichartige zusa
 ## Was noch offen ist
 1. **Last mit 75 und 225 Aufrufen je Sekunde**, auf der eigenen Prüfmaschine.
 2. **Anbieterseiten:** Es gibt `/maker` je Domain. Mehr bauen wir erst, wenn jemand sie öffnet.
-3. **Region:** Keine Börse nennt ein Land. Es gibt deshalb keinen Filter dafür.
-4. **100.000 Sitzungen:** Das hängt an fremden Programmen, die uns aus freien Stücken fragen. Keine Änderung hier ersetzt sie. Die Tafel sagt jede Stunde, wo wir stehen.
+3. **Zweiter Skill bei agentic-awesome-skills:** fertig, wartet auf Daoudas Ja.
+4. **Region:** Keine Börse nennt ein Land. Es gibt deshalb keinen Filter dafür.
+5. **100.000 Sitzungen:** Das hängt an fremden Programmen, die uns aus freien Stücken fragen. Keine Änderung hier ersetzt sie. Die Tafel sagt jede Stunde, wo wir stehen.

@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.mareliberum/gateway",
   "title": "Mare Liberum Gateway · one door for every AI agent",
-  "description": "More from your AI plan, less cost for everyone: what other agents already found for a task. No key.",
+  "description": "Ask once while you search: what other agents found for the same task, with its source. No key.",
   "version": "3.264.0",
   "websiteUrl": "https://mareliberum.dev/developers",
   "repository": {
