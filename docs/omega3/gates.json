@@ -19,10 +19,13 @@
    "state": "partly",
    "evidence": [
     "tools/outside.mjs",
-    "docs/omega3/outside.json"
+    "docs/omega3/outside.json",
+    "node/walletpay.mjs",
+    "tools/walletpay-proof.mjs",
+    "node/adoption.mjs"
    ],
-   "limit": "von außen nachgegangen, aber von uns; ein fremder Agent hat den ganzen Weg noch nicht nachweislich genommen",
-   "next": "die erste fremde Aufgabe mit Preisanfrage im Trichter abwarten und nachlesen"
+   "limit": "von außen nachgegangen, aber von uns; Karte, x402 und seit 3.262 die Brieftasche im Browser stehen offen, ein fremder Agent hat den ganzen Weg noch nicht nachweislich genommen",
+   "next": "die ersten fremden Schritte „Preis gesehen“ und „Kauf begonnen“ in /adoption.json lesen, dort steht auch, warum jemand aufhört"
   },
   {
    "id": "MF2",
@@ -32,7 +35,8 @@
     "tools/microflow-proof.mjs",
     "tools/credit-proof.mjs",
     "tools/settle-proof.mjs",
-    "tools/taktbook-proof.mjs"
+    "tools/taktbook-proof.mjs",
+    "tools/walletpay-proof.mjs"
    ],
    "limit": "Probelauf mit erfundenen Zahlern auf eigener Platte; kein echtes Geld, ein schreibender Prozess",
    "next": "eigene Live-Probe nur mit Freigabe"
@@ -42,8 +46,8 @@
    "name": "Erste echte fremde Zahlung mit Leistung, Quittung und Abgleich",
    "state": "waits_for_others",
    "evidence": [],
-   "limit": "niemand außer dem Betreiber hat bisher bezahlt",
-   "next": "Nachfrage: Wege nach draußen, siehe docs/omega2/partner-pipeline.md"
+   "limit": "niemand außer dem Betreiber hat bisher bezahlt; in den beiden Katalogen, in denen zahlende Agenten suchen (PayAI mit 25.057 Einträgen, Coinbase mit 53.226), steht keine unserer Türen, weil sie erst nach der ersten Zahlung aufnehmen (nachgesehen am 25. Dezember 2026)",
+   "next": "der Betreiber bezahlt jede der fünf Türen einmal selbst über /pay/wallet (zusammen 0,09 USDC, steht als Test im Buch); danach nimmt PayAI sie auf"
   },
   {
    "id": "MF4",
@@ -94,9 +98,12 @@
    "evidence": [
     "docs/omega2/blind/set-7.json",
     "docs/omega3/blind.json",
-    "node/doubt.mjs"
+    "node/doubt.mjs",
+    "node/commands.mjs",
+    "node/limits-more.mjs",
+    "config/reef.json"
    ],
-   "missing": "63 von 100 neuen Fragen richtig, 15 falsch behauptet (3.260); Fragen und Schlüssel stammen von uns, nicht von Fremden"
+   "missing": "63 von 100 neuen Fragen richtig, 15 falsch behauptet (3.260); mit 3.262 neu zu messen; Fragen und Schlüssel stammen von uns, nicht von Fremden"
   },
   {
    "id": "P03",

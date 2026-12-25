@@ -20,6 +20,9 @@ const STEPS = [
   ['ask', 'a fact', '/brain?fmt=beside&q=capital+of+Slovenia', {}, 200, (t, j) => /Ljubljana/.test(j?.answer || '')],
   ['ask', 'a version from its registry', '/brain?fmt=beside&q=latest+version+of+numpy', {}, 200, (t, j) => /\d+\.\d+/.test(j?.answer || '')],
   ['ask', 'an error message', `/brain?fmt=beside&q=${encodeURIComponent('fatal: refusing to merge unrelated histories')}`, {}, 200, (t, j) => /allow-unrelated-histories/.test(JSON.stringify(j))],
+  ['ask', 'an error message without the word error', '/brain?fmt=beside&q=kubernetes+CrashLoopBackOff', {}, 200, (t, j) => /--previous/.test(j?.answer || '') && /kubernetes\.io/.test(j?.source || '')],
+  ['ask', 'a line for the terminal', '/brain?fmt=beside&q=git+command+to+delete+a+remote+branch', {}, 200, (t, j) => /^git push/.test(j?.value || '')],
+  ['ask', 'a threshold of the next year', '/brain?fmt=beside&q=social+security+wage+base+2027', {}, 200, (t, j) => /\$192,300/.test(j?.answer || '') && /irs\.gov/.test(j?.source || '')],
   ['ask', 'the sonar, opened', '/api/v1/sonar?goal=exchange+rate+euro+to+dollar&open=1&fmt=compact', {}, 200, (t, j) => /\d\.\d/.test(t) && !!j],
   ['ask', 'something nobody can know', '/brain?fmt=beside&q=lottery+numbers+of+next+saturday', {}, 200, (t, j) => !j?.answer],
   ['read', 'a page as Markdown', '/r/https://example.com/', {}, 200, (t) => /Example Domain/.test(t)],
@@ -38,6 +41,7 @@ const STEPS = [
   ['price', 'the 402 of a check', '/x402/check?site=example.com', {}, 402, (t, j) => usdc(j) === 0.01 && /^0x/.test(j.accepts[0].payTo)],
   ['price', 'the 402 of a read', '/x402/read?url=https://example.com/', {}, 402, (t, j) => usdc(j) === 0.01],
   ['price', 'the 402 of the smallest credit', '/api/buy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"sku":"calls_50","method":"x402"}' }, 402, (t, j) => usdc(j) === 0.05],
+  ['price', 'the page for a person with a wallet', '/pay/wallet', {}, 200, (t, j) => (j?.doors || []).length === 5],
   ['price', 'a payment nobody made is not taken for one', '/seat/confirm?session=cs_live_outside_no_such_session', {}, [200, 202, 400, 402, 404, 422], (t) => !/mls_[A-Za-z0-9_-]{32}/.test(t)],
 ];
 const rows = []; let version = null;

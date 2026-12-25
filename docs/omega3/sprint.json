@@ -1,9 +1,9 @@
 {
  "schema": "mare.sprint/1",
  "what": "the report of one sprint of the order OMEGA III; null means not read or not measured, never zero",
- "at": "2026-12-25T01:16:11.530Z",
+ "at": "2026-12-25T02:02:49.382Z",
  "version": "3.260.0",
- "commit": "343aad00bff5a00d373e7a226f71c08edb86c221",
+ "commit": "1c866a187fd024f8c1dcf60e144af65ec6a65589",
  "deployed_at": "2026-12-24T22:28:06.512Z",
  "source": "https://mareliberum.dev",
  "measurement_window": "the last seven full days for use, the moment of reading for money",
@@ -40,12 +40,12 @@
   "last_7_days": 49
  },
  "installed": {
-  "last_7_days": 2143,
+  "last_7_days": 2156,
   "what": "host programs that opened a door, no proof of use"
  },
  "chain_7_days": {
-  "discovery": 1802,
-  "install": 2143,
+  "discovery": 1818,
+  "install": 2156,
   "first_call": 217,
   "usable_result": null,
   "first_benefit": 0,
@@ -116,9 +116,9 @@
  "economy": {
   "goal_eur": 500000,
   "until": "2026-12-31T23:59:00+01:00",
-  "days_left": 6.9,
+  "days_left": 6.87,
   "remaining_eur": 500000,
-  "needed_eur_a_day": 72414,
+  "needed_eur_a_day": 72755,
   "scenarios": [
    {
     "sessions_a_day": 100,
@@ -202,10 +202,13 @@
    "state": "partly",
    "evidence": [
     "tools/outside.mjs",
-    "docs/omega3/outside.json"
+    "docs/omega3/outside.json",
+    "node/walletpay.mjs",
+    "tools/walletpay-proof.mjs",
+    "node/adoption.mjs"
    ],
-   "limit": "von außen nachgegangen, aber von uns; ein fremder Agent hat den ganzen Weg noch nicht nachweislich genommen",
-   "next": "die erste fremde Aufgabe mit Preisanfrage im Trichter abwarten und nachlesen"
+   "limit": "von außen nachgegangen, aber von uns; Karte, x402 und seit 3.262 die Brieftasche im Browser stehen offen, ein fremder Agent hat den ganzen Weg noch nicht nachweislich genommen",
+   "next": "die ersten fremden Schritte „Preis gesehen“ und „Kauf begonnen“ in /adoption.json lesen, dort steht auch, warum jemand aufhört"
   },
   {
    "id": "MF2",
@@ -215,7 +218,8 @@
     "tools/microflow-proof.mjs",
     "tools/credit-proof.mjs",
     "tools/settle-proof.mjs",
-    "tools/taktbook-proof.mjs"
+    "tools/taktbook-proof.mjs",
+    "tools/walletpay-proof.mjs"
    ],
    "limit": "Probelauf mit erfundenen Zahlern auf eigener Platte; kein echtes Geld, ein schreibender Prozess",
    "next": "eigene Live-Probe nur mit Freigabe"
@@ -225,8 +229,8 @@
    "name": "Erste echte fremde Zahlung mit Leistung, Quittung und Abgleich",
    "state": "waits_for_others",
    "evidence": [],
-   "limit": "niemand außer dem Betreiber hat bisher bezahlt",
-   "next": "Nachfrage: Wege nach draußen, siehe docs/omega2/partner-pipeline.md"
+   "limit": "niemand außer dem Betreiber hat bisher bezahlt; in den beiden Katalogen, in denen zahlende Agenten suchen (PayAI mit 25.057 Einträgen, Coinbase mit 53.226), steht keine unserer Türen, weil sie erst nach der ersten Zahlung aufnehmen (nachgesehen am 25. Dezember 2026)",
+   "next": "der Betreiber bezahlt jede der fünf Türen einmal selbst über /pay/wallet (zusammen 0,09 USDC, steht als Test im Buch); danach nimmt PayAI sie auf"
   },
   {
    "id": "MF4",
@@ -277,9 +281,12 @@
    "evidence": [
     "docs/omega2/blind/set-7.json",
     "docs/omega3/blind.json",
-    "node/doubt.mjs"
+    "node/doubt.mjs",
+    "node/commands.mjs",
+    "node/limits-more.mjs",
+    "config/reef.json"
    ],
-   "missing": "63 von 100 neuen Fragen richtig, 15 falsch behauptet (3.260); Fragen und Schlüssel stammen von uns, nicht von Fremden"
+   "missing": "63 von 100 neuen Fragen richtig, 15 falsch behauptet (3.260); mit 3.262 neu zu messen; Fragen und Schlüssel stammen von uns, nicht von Fremden"
   },
   {
    "id": "P03",

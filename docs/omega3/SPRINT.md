@@ -1,6 +1,6 @@
 # OMEGA III · Sprintbericht
 
-Erzeugt von `tools/sprint.mjs` am 2026-12-25 01:16 UTC, Fassung 3.260.0. Was nicht gelesen wurde, steht als „nicht gemessen“ und nie als Null. Eigene Aufrufe und eigene Zahlungen zählen nirgends mit.
+Erzeugt von `tools/sprint.mjs` am 2026-12-25 02:02 UTC, Fassung 3.260.0. Was nicht gelesen wurde, steht als „nicht gemessen“ und nie als Null. Eigene Aufrufe und eigene Zahlungen zählen nirgends mit.
 
 ## Geld
 | | |
@@ -9,13 +9,13 @@ Erzeugt von `tools/sprint.mjs` am 2026-12-25 01:16 UTC, Fassung 3.260.0. Was nic
 | Geldeingang von anderen | 0,00 USD |
 | offene Forderungen | 72,00 USD, überfällig und nicht zu erwarten |
 | feste Kosten im Monat | 10,10 EUR |
-| Ziel | 500.000 EUR bis 31.12.2026, es fehlen 500.000 EUR, das sind 72.414 EUR am Tag |
+| Ziel | 500.000 EUR bis 31.12.2026, es fehlen 500.000 EUR, das sind 72.755 EUR am Tag |
 | Gebühr der Karte beim kleinsten Paket | 30,9 %, unter 5 % ab 7,15 EUR je Kauf |
 
 ## Nutzung durch andere, sieben Tage
 | Schritt | Zahl |
 |---|---|
-| Programme, die eine Tür öffneten | 2.143 |
+| Programme, die eine Tür öffneten | 2.156 |
 | Sitzungen mit einer Aufgabe | 217 |
 | davon wiedergekommen | 49 |
 | sagten, dass es half | 0 |
@@ -31,9 +31,9 @@ Erzeugt von `tools/sprint.mjs` am 2026-12-25 01:16 UTC, Fassung 3.260.0. Was nic
 | Tor | Stand | Beleg | Grenze | nächster Schritt |
 |---|---|---|---|---|
 | MF0 Einheit, Preis, Freigrenze und Zahler je Tür | bestanden | node/tariff.mjs, tools/prices-proof.mjs, node/pricever.mjs | gilt für die sieben Türen, die ein Agent benutzt; die älteren Angebote stehen in /guide.txt | in der nächsten Fassung live nachlesen: GET /quote |
-| MF1 Fremder bekommt erst ein Ergebnis, dann einen Preis, dann die passende Zahlart | teilweise | tools/outside.mjs, docs/omega3/outside.json | von außen nachgegangen, aber von uns; ein fremder Agent hat den ganzen Weg noch nicht nachweislich genommen | die erste fremde Aufgabe mit Preisanfrage im Trichter abwarten und nachlesen |
-| MF2 Kauf, Guthaben, Verbrauch, Abbruch, Erstattung, Wiederholung, Neustart im Probelauf | bestanden | tools/microflow-proof.mjs, tools/credit-proof.mjs, tools/settle-proof.mjs, tools/taktbook-proof.mjs | Probelauf mit erfundenen Zahlern auf eigener Platte; kein echtes Geld, ein schreibender Prozess | eigene Live-Probe nur mit Freigabe |
-| MF3 Erste echte fremde Zahlung mit Leistung, Quittung und Abgleich | wartet auf andere |  | niemand außer dem Betreiber hat bisher bezahlt | Nachfrage: Wege nach draußen, siehe docs/omega2/partner-pipeline.md |
+| MF1 Fremder bekommt erst ein Ergebnis, dann einen Preis, dann die passende Zahlart | teilweise | tools/outside.mjs, docs/omega3/outside.json, node/walletpay.mjs, tools/walletpay-proof.mjs, node/adoption.mjs | von außen nachgegangen, aber von uns; Karte, x402 und seit 3.262 die Brieftasche im Browser stehen offen, ein fremder Agent hat den ganzen Weg noch nicht nachweislich genommen | die ersten fremden Schritte „Preis gesehen“ und „Kauf begonnen“ in /adoption.json lesen, dort steht auch, warum jemand aufhört |
+| MF2 Kauf, Guthaben, Verbrauch, Abbruch, Erstattung, Wiederholung, Neustart im Probelauf | bestanden | tools/microflow-proof.mjs, tools/credit-proof.mjs, tools/settle-proof.mjs, tools/taktbook-proof.mjs, tools/walletpay-proof.mjs | Probelauf mit erfundenen Zahlern auf eigener Platte; kein echtes Geld, ein schreibender Prozess | eigene Live-Probe nur mit Freigabe |
+| MF3 Erste echte fremde Zahlung mit Leistung, Quittung und Abgleich | wartet auf andere |  | niemand außer dem Betreiber hat bisher bezahlt; in den beiden Katalogen, in denen zahlende Agenten suchen (PayAI mit 25.057 Einträgen, Coinbase mit 53.226), steht keine unserer Türen, weil sie erst nach der ersten Zahlung aufnehmen (nachgesehen am 25. Dezember 2026) | der Betreiber bezahlt jede der fünf Türen einmal selbst über /pay/wallet (zusammen 0,09 USDC, steht als Test im Buch); danach nimmt PayAI sie auf |
 | MF4 Wiederkehrende bezahlte Nutzung | wartet auf andere |  | setzt MF3 voraus | nach der ersten Zahlung je Zahler Tage und Nachkauf lesen |
 | MF5 100, 300, 2.222 und 6.667 gemischte Anfragen in der Sekunde | offen | tools/omega-load.mjs, tools/crowd-proof.mjs | eine Maschine; 300 in der Sekunde nur mit Abweisungen, die höheren Stufen brauchen mehrere Knoten | S1 und S2 auf eigener Maschine nachmessen, S3 (mehrere Leseknoten, ein Schreiber) entwerfen und proben |
 | MF6 Takt als Probelauf mit echten Zahlern | wartet auf andere | node/taktbook.mjs, tools/taktbook-proof.mjs | frühestens 27.12.; sieben geschlossene Tage, ein veröffentlichter erster Tag, eine Zustimmung und die Freigabe des Eigentümers fehlen | die sieben Tage bis 27.12. schließen lassen, dann den Eigentümer fragen |
@@ -44,7 +44,7 @@ Erzeugt von `tools/sprint.mjs` am 2026-12-25 01:16 UTC, Fassung 3.260.0. Was nic
 | Nr. | Anforderung | Stand | Beleg | was fehlt |
 |---|---|---|---|---|
 | P01 | Sonar 99,9 % in engen Klassen | teilweise | tools/exact-wide.mjs, artifacts/omega/exact-wide-rest/report.json | eine größere Stichprobe je Klasse, mit Zeitüberschreitungen gezählt |
-| P02 | Sonar bei fremden Aufgaben | teilweise | docs/omega2/blind/set-7.json, docs/omega3/blind.json, node/doubt.mjs | 63 von 100 neuen Fragen richtig, 15 falsch behauptet (3.260); Fragen und Schlüssel stammen von uns, nicht von Fremden |
+| P02 | Sonar bei fremden Aufgaben | teilweise | docs/omega2/blind/set-7.json, docs/omega3/blind.json, node/doubt.mjs, node/commands.mjs, node/limits-more.mjs, config/reef.json | 63 von 100 neuen Fragen richtig, 15 falsch behauptet (3.260); mit 3.262 neu zu messen; Fragen und Schlüssel stammen von uns, nicht von Fremden |
 | P03 | Plan in 100 ms (95 von 100) | teilweise | artifacts/omega/netz-strangers/report.json | getrennte Messung von Plan und Ausführung am vollen Index unter Last |
 | P04 | Kalibrierte Sicherheit | teilweise | node/sonarodds.mjs, tools/sonar-proof.mjs | zu wenige Rückmeldungen von anderen |
 | P05 | Atlas schrittweise aktuell | teilweise | node/capabilities.mjs | Änderungsliste für alle Arten und Kennzeichnung veralteter Einträge |
