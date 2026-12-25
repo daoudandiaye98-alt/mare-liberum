@@ -16,6 +16,7 @@ import { speaksAgainst } from './against.mjs';
 import { coinPrice, countryFigure, countriesIn, onePlace, onePage } from './facts.mjs';
 import { sameText } from './family.mjs';
 import { doubtOf } from './doubt.mjs';
+import { askFor, pickFrom, strict, lacking } from './asked.mjs';
 import { troubled, remedies, laments, votedOf } from './remedy.mjs';
 
 export const STAGES = Object.freeze(['opened', 'answered', 'verified']);
@@ -289,8 +290,13 @@ const FIGURED = /(?<![\p{L}])(?:default (?!export|import|branch)|maximum|minimum
 const HOWDO = /^(?:how (?:to|do|can|would|should)|what(?:['’]s| is) the (?:best |right )?way|wie (?:kann|mache|bekomme|geht|lasse|\p{L}+ ich))(?![\p{L}])/iu;
 // (since 3.262) what a line may be called: an answer nobody else confirms is held against nine reasons not to call it one (node/doubt.mjs). The text stays what it
 // was; the ticket says "opened" and what is missing
+// (since 3.263) a question that asks for one thing (a year, a name, a number) is looked up sentence by sentence first, and where no sentence holds that thing beside the words that
+// tie it, a passage about the subject is not called its answer (node/asked.mjs: of 200 questions strangers wrote, 21 had been told such a passage)
+const ONETHING = /^(?:entity\.(?:fact|about)|other|media\.work)$/;
+export const askedOf = (kind, goal) => (ONETHING.test(kind) ? askFor(cut(goal)) : null);
 export function judge(kind, goal, text, from = {}) {
-  const r = weighed(kind, goal, text, from); if (r.stage !== 'answered') return r;
+  const ask = askedOf(kind, goal), endpoint = String(from.endpoint || ''); if (ask && !(WON.test(String(goal)) && /\/search\?|\/brief\?/.test(endpoint))) { const t = String(text || ''), list = /^\s*(?:# Results for:|\d{1,2}\. \[)/.test(t) ? searchRows(t, goal).map((x) => ({ ...x, title: bare(x.title) })) : null, p = pickFrom(ask, t, list); if (p) { const l = p.line.replace(/\s+/g, ' ').trim(), i = l.length > JUDGE.line + 60 ? Math.max(0, fold(l).indexOf(fold(p.said[0]))) : 0, a = i > 170 ? l.lastIndexOf(' ', i - 150) + 1 : 0; return { stage: 'answered', raw: p.raw.replace(/\s+/g, ' ').trim(), line: l.length > JUDGE.line + 60 ? `${a ? '…' : ''}${l.slice(a, a + JUDGE.line + 40).trim()}…` : l, ...(p.at !== undefined ? { at: p.at } : {}), ...(p.source ? { source: p.source } : p.key && /\.wikipedia\.org\//.test(endpoint) ? { source: `${new URL(endpoint).origin}/wiki/${encodeURIComponent(p.key)}` } : {}) }; } }
+  const r = weighed(kind, goal, text, from); if (r.stage !== 'answered') return r; if (strict(ask) && !C[kind]?.made?.test(endpoint) && !/votes\)/.test(r.by || '')) return { stage: 'opened', lacks: [lacking(ask)] };
   const row = r.source ? searchRows(text, goal).find((x) => x.url === r.source) : null, why = doubtOf({ goal: cut(goal), line: r.line, title: row?.title || '', source: r.source || String(from.endpoint || ''), voted: /votes\): /.test(r.by || ''), made: !!C[kind]?.made?.test(String(from.endpoint || '')), body: row?.body || '' });
   return why ? { stage: 'opened', lacks: [why] } : r;
 }
