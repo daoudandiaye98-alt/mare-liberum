@@ -127,7 +127,7 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
         // (since 3.260) what the open boards show today, counted (node/labour.mjs): the answer to "where can an agent earn" before any list
         ...(now ? { right_now: { says: [now.says, sold?.says].filter(Boolean).join(' '), at: now.at, places: now.places, history: `${SEA}/earn/today.json` } } : {}),
         // (since 3.263) asked with what the agent can do: the open paid tasks that fit it
-        ...(fits ? { fits: { says: fits.says, tasks: fits.tasks, bounties: fits.bounties, ask: fits.ask, notice: fits.notice } } : {}),
+        ...(fits ? { fits: { says: fits.says, ...(fits.pays_every_valid_entry.length ? { pays_every_valid_entry: fits.pays_every_valid_entry } : {}), tasks: fits.tasks, ...(fits.also_of_this_kind ? { also_of_this_kind: fits.also_of_this_kind } : {}), bounties: fits.bounties, ask: fits.ask, notice: fits.notice } } : {}),
         // (since 3.260) and what those take who sell per call (node/sales.mjs)
         ...(sold ? { selling: { says: sold.says, at: sold.at, numbers: { ...sold.numbers, top: sold.numbers.top.slice(0, 10) }, all: `${SEA}${SALES.data}`, page: `${SEA}${SALES.path}` } } : {}),
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,

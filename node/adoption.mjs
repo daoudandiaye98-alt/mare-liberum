@@ -52,8 +52,8 @@ export function linksOf({ path = '', method = 'GET', status = 0, asked = null, s
 // registries hands back eight entries for any words at all
 const LISTS = ['results', 'entries', 'items', 'matches', 'offers', 'open', 'rows', 'repos', 'tools'], full = (v) => typeof v === 'string' && v.trim().length > 0;
 const names = (l, words) => { const w = [...new Set((String(words || '').toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []))]; return !w.length || l.some((x) => { const t = JSON.stringify(x).slice(0, 4000).toLowerCase(); return w.some((y) => t.includes(y)); }); };
-// (since 3.265) text alone, without data beside it: a page that was asked for is what was asked for; anything else is usable when it names where it stands and does not begin by saying that it found nothing.
-// The rest is unsure, and unsure is counted as that: until 3.264 two hundred letters of any kind were a usable answer
+// (since 3.264) text alone, without data beside it: a page that was asked for is what was asked for; anything else is usable when it names where it stands and does not begin by saying that it found nothing.
+// The rest is unsure, and unsure is counted as that: until 3.263 two hundred letters of any kind were a usable answer
 const PAGES = /^(?:read_page|read|fetch|open_page|get_page|web_fetch)$/i, NOTHING = /\b(?:nothing (?:was |is )?(?:found|here|known|open)|no (?:results?|match(?:es)?|answers?|page|entry|entries)\b|not found|found none|did not (?:answer|open))/i;
 export const textLinks = (said, tool = '') => { const t = String(said || '').trim(); if (t.length < 200) return []; if (PAGES.test(tool)) return NOTHING.test(t.slice(0, 120)) ? ['unsure'] : ['usable']; return /https?:\/\/[\w.-]+\.[a-z]{2,}/i.test(t) && !NOTHING.test(t.slice(0, 240)) ? ['usable'] : ['unsure']; };
 export function mcpLinksOf(result, words = '', tool = '') {
@@ -98,7 +98,7 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     // (since 3.243) where this request says it comes from, held for the length of the request; a signpost read before a first call
     // what comes back is what this one request turns out to be: job, its task, and got, that the answer brought something
     arrive(src) { const s = { src }; here.enterWith(s); return s; }, touch(key, via) { if (!key || !via) return; roll(); if (came.size < ADOPTION.names && !came.has(key)) came.set(key, via); }, cameBy(key) { roll(); return came.get(key) || null; },
-    // (since 3.265) one number for the tasks of all doors: the same words of one network on one day are one task, at whatever door they were asked and however often, and usable once. A page that is only
+    // (since 3.264) one number for the tasks of all doors: the same words of one network on one day are one task, at whatever door they were asked and however often, and usable once. A page that is only
     // opened is none, and neither is a work link that is only opened. The sessions stay as they are beside it
     everywhere(id, usable = false) { if (!id) return; roll(); const k = `*:${id}`, n = jobs.get(k) || 0; if (!n && jobs.size >= ADOPTION.jobs) return; if (!(n & 1)) bump('all'); if (usable && !(n & 2)) bump('all_usable'); jobs.set(k, n | 1 | (usable ? 2 : 0)); },
     // (since 3.263) the task of this request: id is the salted hash of the network, the day and the words, made in node/core.mjs. Only a caller that has brought one counts
@@ -106,7 +106,7 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     // (since 3.263) a question in words at a door that opens no working session by the rule of 3.236: the finder of paid work (earn) and the chart of errors (reef). Counted apart, once a task and day, and
     // never added to the sessions: a new door is no reason for a bigger number
     question(id, door, usable = false) { if (!id || !ASKED_AT.includes(door)) return; roll(); if (door !== 'link') this.everywhere(id, usable); const k = `${door}:${id}`; if (jobs.has(k) || jobs.size >= ADOPTION.jobs) return; jobs.set(k, 1); bump(`ask:${door}`); },
-    // (since 3.265) so many minutes of this hour somebody was here to count (c00 to c23): an hour without them is a gap and not a nought
+    // (since 3.264) so many minutes of this hour somebody was here to count (c00 to c23): an hour without them is a gap and not a nought
     tick(minutes = 5) { bump(`c${new Date(now()).toISOString().slice(11, 13)}`, null, minutes); },
     // whether this caller brought a task today
     asked(key) { roll(); return who.has(key); },
