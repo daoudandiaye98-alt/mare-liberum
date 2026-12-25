@@ -108,7 +108,7 @@ await proof('a second node takes the state over: the first writes nothing more a
 say('doors');
 await proof('a key that bought works at its own pace behind one address, a free one is held to 120 an hour; the answer names what was bought', async () => {
   const seen = []; const { ask, db, cfg } = await nodeOf({ sea: '' }); void seen; const s = createSessions({ kv: cfg.kv }), h = sessionHash(keyOf(3)), call = (key, i) => ask(`/x402/read?url=https://no-such-host-${i}.invalid/`, { headers: { 'x-sea-session': key }, ip: '198.51.100.77' }); await s.grant(h, { seat: 'a', sale: 'p', create: true, paths: 12_000 });
-  let busy = 0; for (let i = 0; i < 140; i++) { const r = await call(keyOf(3), i); if (/120 paid moves an hour/.test(r.x)) busy++; } assert.equal(busy, 0, 'a paid key was sent away'); assert.equal((await s.peek(h)).seat.used, 0, 'nothing came of it, nothing was taken'); void db;
+  let busy = 0; for (let i = 0; i < 140; i++) { const r = await call(keyOf(3), i); if (r.s === 429) busy++; } assert.equal(busy, 0, 'a paid key was sent away'); const free = await s.open({ net: 'n' }); let held = 0; for (let i = 0; i < 130; i++) if ((await ask(`/x402/read?url=https://no-such-host-${i}.invalid/`, { headers: { 'x-sea-session': free.key }, ip: '198.51.100.78' })).s === 429) held++; assert.ok(held > 0 && held <= 10, `a free key was held ${held} times in 130 calls`); assert.equal((await s.peek(h)).seat.used, 0, 'nothing came of it, nothing was taken'); void db;
 });
 
 const S = 'node/session.mjs', K = 'node/kontor.mjs', J = 'node/journal.mjs';
