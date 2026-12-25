@@ -1,10 +1,10 @@
 {
  "schema": "mare.sprint/1",
  "what": "the report of one sprint of the order OMEGA III; null means not read or not measured, never zero",
- "at": "2026-12-25T03:17:41.914Z",
- "version": "3.261.0",
- "commit": "417f87dab93c4ab0c1f70c422f059b50dcfda3c2",
- "deployed_at": "2026-12-25T03:06:43.275Z",
+ "at": "2026-12-25T10:31:11.345Z",
+ "version": "3.262.0",
+ "commit": "6bca60946789fa27997f2b54b61b3f40e7c80bac",
+ "deployed_at": "2026-12-25T10:06:24.113Z",
  "source": "https://mareliberum.dev",
  "measurement_window": "the last seven full days for use, the moment of reading for money",
  "tasks": {
@@ -16,54 +16,60 @@
   "set": "docs/omega2/blind/set-7.json"
  },
  "latency_ms": {
-  "doors_p50": 186,
-  "doors_p95": 1156,
+  "doors_p50": 187,
+  "doors_p95": 704,
   "answer_p50": 728,
   "answer_p95": 2679
  },
  "tokens_and_cost": "docs/omega2/comparison.md",
  "outside": {
-  "held": 27,
-  "of": 29,
-  "version": "3.260.0",
-  "at": "2026-12-25T00:58:02.976Z"
+  "held": 33,
+  "of": 33,
+  "version": "3.262.0",
+  "at": "2026-12-25T10:08:20.729Z"
  },
  "test_origin": "the operator: own questions, own calls, none of them counted as use",
  "independent_external_tasks": {
-  "last_7_days": 219,
+  "last_7_days": 222,
   "what": "working sessions of others that brought a task"
  },
  "reported_benefit": {
   "last_7_days": 0
  },
  "returns": {
-  "last_7_days": 51
+  "last_7_days": 52
  },
  "installed": {
-  "last_7_days": 2184,
+  "last_7_days": 2321,
   "what": "host programs that opened a door, no proof of use"
  },
  "chain_7_days": {
-  "discovery": 1845,
-  "install": 2184,
-  "first_call": 219,
-  "usable_result": null,
+  "discovery": 1993,
+  "install": 2321,
+  "first_call": 222,
+  "usable_result": 0,
   "first_benefit": 0,
-  "return": 51,
-  "quote": null,
-  "order": null,
+  "return": 52,
+  "quote": 0,
+  "order": 0,
   "payment": 0,
-  "delivery": null
+  "delivery": 0
  },
- "why_they_stop_7_days": null,
+ "why_they_stop_7_days": {
+  "limit": 0,
+  "price": 0,
+  "refused": 0,
+  "broken": 0,
+  "asked_wrong": 0
+ },
  "qualified_sessions": {
   "last_full_day": 43,
   "day": "2026-12-24",
   "by_channel_7_days": {
    "http": 48,
    "gateway": 34,
-   "a2a": 38,
-   "search": 47,
+   "a2a": 40,
+   "search": 48,
    "mcp": 20,
    "sonar": 2,
    "lean": 23,
@@ -80,7 +86,7 @@
  "operator_own_payments_usd": 0.99,
  "open_receivables": {
   "usd": 72,
-  "past_due_usd": null,
+  "past_due_usd": 72,
   "expected": 0,
   "why": "purchases on credit by keys nobody is known behind; the seat ended on the day it was due"
  },
@@ -91,7 +97,7 @@
  "settled_micro_orders": 0,
  "recurring_cohort_cash": 0,
  "sponsored_units": null,
- "free_units": 6,
+ "free_units": 9,
  "unit_margin": null,
  "variable_cost_per_1000_tasks": null,
  "fixed_cost_eur_a_month": 10.1,
@@ -123,9 +129,9 @@
  "economy": {
   "goal_eur": 500000,
   "until": "2026-12-31T23:59:00+01:00",
-  "days_left": 6.82,
+  "days_left": 6.52,
   "remaining_eur": 500000,
-  "needed_eur_a_day": 73310,
+  "needed_eur_a_day": 76695,
   "scenarios": [
    {
     "sessions_a_day": 100,
@@ -201,7 +207,7 @@
     "node/pricever.mjs"
    ],
    "limit": "gilt für die sieben Türen, die ein Agent benutzt; die älteren Angebote stehen in /guide.txt",
-   "next": "in der nächsten Fassung live nachlesen: GET /quote"
+   "next": "nachgelesen am 25. Dezember auf 3.262: GET /quote nennt alle Türen"
   },
   {
    "id": "MF1",
@@ -293,9 +299,13 @@
     "node/doubt.mjs",
     "node/commands.mjs",
     "node/limits-more.mjs",
-    "config/reef.json"
+    "config/reef.json",
+    "node/asked.mjs",
+    "tools/asked-proof.mjs",
+    "tools/foreign-ask.mjs",
+    "docs/omega3/foreign.json"
    ],
-   "missing": "63 von 100 neuen Fragen richtig, 15 falsch behauptet (3.260); mit 3.262 neu zu messen; Fragen und Schlüssel stammen von uns, nicht von Fremden"
+   "missing": "200 Fragen, die Fremde geschrieben haben, live und beide Male dieselben: 3.261 hatte 16 richtig und 21 falsch behauptet, 3.262 hat 49 richtig und 25 falsch behauptet, 126 bleiben offen. Von den eigenen 100 waren blind 63 richtig (3.260). Es fehlt eine Ziehung, die niemand gelesen hat, und die Hälfte der offenen steht auf der gelesenen Seite"
   },
   {
    "id": "P03",
@@ -578,7 +588,7 @@
   "ChatGPT-App: wartet auf die Prüfung bei OpenAI",
   "Google: der Index zeigt überwiegend Steckbriefe fremder Websites; die neue Regel wirkt erst, wenn Google die Seiten neu liest"
  ],
- "next_action": "3.262 durch die ganze Beweisreihe bringen und einspielen, dann dieselben Türen von außen und die hundert Fragen noch einmal prüfen",
+ "next_action": "3.263 durch die ganze Beweisreihe bringen und einspielen, dann 200 fremde Fragen mit neuem Los stellen",
  "owner_approval_needed": [
   "eine eigene Live-Testzahlung (0,05 USDC oder 0,99 USD), die nie als Umsatz zählt",
   "die Abrechnung nach Takt ab dem 27.12. für höchstens 20 Zahler und 1 USD am Tag",

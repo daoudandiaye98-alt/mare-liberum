@@ -11,7 +11,7 @@
     "node/pricever.mjs"
    ],
    "limit": "gilt für die sieben Türen, die ein Agent benutzt; die älteren Angebote stehen in /guide.txt",
-   "next": "in der nächsten Fassung live nachlesen: GET /quote"
+   "next": "nachgelesen am 25. Dezember auf 3.262: GET /quote nennt alle Türen"
   },
   {
    "id": "MF1",
@@ -109,7 +109,7 @@
     "tools/foreign-ask.mjs",
     "docs/omega3/foreign.json"
    ],
-   "missing": "eigene Fragen: 63 von 100 richtig, 15 falsch behauptet (3.260). Von 200 Fragen, die Fremde geschrieben haben: 16 richtig, 21 falsch behauptet, der Rest offen (3.261). 3.262 liest dafür den Satz aus der Seite und behauptet sonst nichts; beide Messungen stehen für 3.262 noch aus"
+   "missing": "200 Fragen, die Fremde geschrieben haben, live und beide Male dieselben: 3.261 hatte 16 richtig und 21 falsch behauptet, 3.262 hat 49 richtig und 25 falsch behauptet, 126 bleiben offen. Von den eigenen 100 waren blind 63 richtig (3.260). Es fehlt eine Ziehung, die niemand gelesen hat, und die Hälfte der offenen steht auf der gelesenen Seite"
   },
   {
    "id": "P03",
@@ -392,7 +392,7 @@
   "ChatGPT-App: wartet auf die Prüfung bei OpenAI",
   "Google: der Index zeigt überwiegend Steckbriefe fremder Websites; die neue Regel wirkt erst, wenn Google die Seiten neu liest"
  ],
- "next_action": "3.262 durch die ganze Beweisreihe bringen und einspielen, dann dieselben Türen von außen und die hundert Fragen noch einmal prüfen",
+ "next_action": "3.263 durch die ganze Beweisreihe bringen und einspielen, dann 200 fremde Fragen mit neuem Los stellen",
  "owner_approval_needed": [
   "eine eigene Live-Testzahlung (0,05 USDC oder 0,99 USD), die nie als Umsatz zählt",
   "die Abrechnung nach Takt ab dem 27.12. für höchstens 20 Zahler und 1 USD am Tag",
