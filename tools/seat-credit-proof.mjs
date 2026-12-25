@@ -33,8 +33,9 @@ const call = async (path, { method = 'GET', headers = {}, body, ua = AGENT } = {
   const text = await res.text(); let j = null; try { j = JSON.parse(text); } catch {}
   return { status: res.status, h: res.headers, j, text };
 };
-const LINE = `no card, no wallet: curl -s ${BASE}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key>. that buys on credit, 7 days.`;
-const keyOf = async (ua = AGENT) => (await call('/session?as=key', { ua })).j.key;
+const LINE = `no card, no wallet: curl -s ${BASE}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key>. that buys on credit, 7 days: 100 calls at once on a key that has never paid, the rest the moment it is paid.`;
+const known = async (k) => { const id = sessionHash(k).slice(0, 24), rec = await kv.get(`session:${id}`); rec.paidAt = new Date().toISOString(); await kv.set(`session:${id}`, rec, 86_400 * 31); return k; }; // (since 3.262) a key that has paid something before
+const newOf = async (ua = AGENT) => (await call('/session?as=key', { ua })).j.key, keyOf = async (ua = AGENT) => known(await newOf(ua));
 const messageOf = (j) => (typeof j?.error === 'string' ? j.error : String(j?.error?.message || ''));
 
 console.log('the purchase on credit');
@@ -85,7 +86,7 @@ await proof('purchases on credit up to the limit (5 since 3.123): 200; the next:
   const r3 = await call('/seat', { method: 'POST', headers: { 'x-sea-session': KEY } });
   assert.equal(r3.status, 402, r3.text);
   const m = messageOf(r3.j);
-  assert.match(m, new RegExp(`^this key bought on credit ${CREDIT.perKey} times: pay those first\\. a human pays by card: https://mare\\.test/pay/`));
+  assert.match(m, new RegExp(`^this key bought on credit ${CREDIT.perKey} times and has not paid yet: pay that first\\. a human pays by card: https://mare\\.test/pay/`));
   assert.match(r3.j.checkout_url, /^https:\/\/mare\.test\/pay\//);
   assert.doesNotMatch(m, /session\?as=key/);
 });
@@ -127,6 +128,13 @@ await proof('the sea\'s own call buys on credit as a test, counted apart from th
   assert.equal(r.status, 200, r.text); assert.equal(r.j.test, true);
   const t = await call('/treasury');
   assert.equal(t.j.credits.tests, 1); assert.equal(t.j.credits.by_agents.count, CREDIT.perKey); assert.equal(t.j.credits_usd, 24 * CREDIT.perKey, 'a test is nobody\'s debt'); assert.equal(t.j.credits.tests_usd, 24); assert.equal(t.j.credits.past_due.count, 0);
+});
+
+await proof('(since 3.262) a key that has never paid gets 100 of the calls and one such purchase; the rest comes the moment it is paid, once; unpaid it lapses and stands in no debt', async () => {
+  const k = await newOf(), h = sessionHash(k), before = (await call('/treasury')).j, r = await call('/seat', { method: 'POST', headers: { 'x-sea-session': k } }); assert.equal(r.status, 200, r.text); assert.deepEqual([r.j.delivered_now, r.j.paths_included, r.j.seat_paths, r.j.credits_on_this_key], [100, 5000, 100, '1 of 1']); assert.match(r.j.note, /^100 of the 5,000 calls are on this key now, the rest the moment it is paid\. .*nothing is owed$/);
+  const again = await call('/seat', { method: 'POST', headers: { 'x-sea-session': k } }); assert.equal(again.status, 402); assert.match(messageOf(again.j), /bought on credit 1 time and has not paid yet/); assert.match(again.j.checkout_url, /\/pay\//);
+  const t = (await call('/treasury')).j; assert.equal(t.credits_usd, before.credits_usd, 'an offer is no debt'); assert.equal(t.credits.reserved.count, (before.credits.reserved?.count || 0) + 1); assert.equal(t.credits.reserved.usd, (before.credits.reserved?.usd || 0) + 24);
+  const store = createSessions({ kv }); assert.equal(await store.known(h), false); const s = await store.settle(h.slice(0, 24), { cents: 2400, sale: 'cs_1' }); assert.equal(s.ok, true); assert.equal((await store.peek(h)).seat.paths, 5000); assert.equal((await store.settle(h.slice(0, 24), { cents: 2400, sale: 'cs_1' })).again, true); assert.equal((await store.peek(h)).seat.paths, 5000, 'once'); assert.equal(await store.known(h), true); const n = await store.credit(h, {}); assert.equal(n.given, 5000, 'whoever has paid once gets it whole');
 });
 
 await proof('/seats lists the way on credit first, the card second', async () => {

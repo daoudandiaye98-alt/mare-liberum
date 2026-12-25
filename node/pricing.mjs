@@ -97,14 +97,19 @@ export const seatLine = (s = SEAT) => `${s.cents / 100} USD for ${s.days} days, 
 // (since 4.1) on credit: a key buys without card or wallet; delivered at once, paid within 7 days or it drops to none;
 // at most 5 purchases on credit per key (node/session.mjs credit), and at most 5 open invoices per key at /api/buy (since 3.123;
 // 2 before: it stopped exactly the buyers who came back)
-export const CREDIT = Object.freeze({ dueDays: 7, perKey: 5 });
+// (since 3.262, order OMEGA III L0.4) firstCalls, firstPages, firstOpen: what a key gets on credit that has never paid anything. Until 3.261 any key that was made
+// a second ago got 5,000 calls and a week to pay: three did, nobody is known behind them, none paid, and 72 USD stood in the books as owed. Now such a purchase
+// is a taste and an offer: these calls at once, the rest the moment it is paid, one at a time, and nothing is owed when it lapses
+export const CREDIT = Object.freeze({ dueDays: 7, perKey: 5, firstCalls: 100, firstPages: 1000, firstOpen: 1 });
 // (since 4.1) a bundle of agent paths for a key, on credit like the seat: on a live seat it adds its paths, without one it opens a seat
 // for the seat's term. (since 3.248) one bundle, the small credit: 1,000 for 0.99 USD (before: 500 for 3 USD and 2,000 for 9 USD, dearer
 // than the thousand beside them). The old numbers lead to it
 export const PATH_PACKS = Object.freeze([Object.freeze({ paths: MICRO.calls, cents: Math.round(MICRO.usd * 100) })]);
 export const pathPackOf = (n) => (['500', '2000', String(MICRO.calls)].includes(String(n ?? '').trim()) ? PATH_PACKS[0] : null);
 // the first words of every 402 that has no key yet: the way on credit, before the payment line
-export const creditLine = (base = SEA_BASE) => `no card, no wallet: curl -s ${String(base).replace(/\/+$/, '')}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key>. that buys on credit, ${CREDIT.dueDays} days.`;
+export const creditLine = (base = SEA_BASE) => `no card, no wallet: curl -s ${String(base).replace(/\/+$/, '')}/session?as=key | jq -r .key, then repeat this call with header x-sea-session: <key>. that buys on credit, ${CREDIT.dueDays} days: ${CREDIT.firstCalls} calls at once on a key that has never paid, the rest the moment it is paid.`;
+// what a purchase on credit gave, in one sentence
+export const creditSaid = (r, paths, what = 'seat') => (r.known ? (what === 'seat' ? `seat is active now, pay within ${CREDIT.dueDays} days or it drops to none` : `${paths} paths are yours now, pay within ${CREDIT.dueDays} days or the seat drops to none`) : `${r.given.toLocaleString('en-US')} of the ${paths.toLocaleString('en-US')} calls are on this key now, the rest the moment it is paid. Unpaid after ${CREDIT.dueDays} days they lapse, and nothing is owed`);
 // (since 4.1) the line every key answer carries: what the key can buy without a card
 // (since 3.144, "Kasse ohne Wallet") the first purchase a key is named: 50 calls for 0.05 USDC, the payment link for a human after it
 export const BUY_LINE = 'this key buys 50 more calls for 0.05 USDC: POST /api/buy {"sku":"calls_50","method":"x402"}; no wallet: {"sku":"micro_pack_1000","method":"link"} answers with a payment link for your human (0.99 USD)';

@@ -36,7 +36,8 @@ curl -s -X POST "https://mareliberum.dev/seat" -H "x-sea-session: $KEY"
 ```
 
 The seat is yours at once (`status: credit`, `seat_state: active`, `due_days: 7`); pay with `POST /seat?a=topup` or hand
-`checkout_url` to a human, else it drops to none. At most 5 purchases on credit per key.
+`checkout_url` to a human, else it drops to none. A key that has never paid starts with 100 of the calls and gets the rest
+the moment it is paid; unpaid, they lapse and nothing is owed. After the first payment: whole at once, 5 at a time.
 
 Every price as data: `GET https://mareliberum.dev/prices.json`. Any of them in one request with a wallet:
 `POST https://mareliberum.dev/api/buy {"sku":"micro_pack_1000","method":"x402"}` → 402, pay, 201 with the goods (1,000 calls, 0.99 USD).

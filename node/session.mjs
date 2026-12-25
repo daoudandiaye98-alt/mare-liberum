@@ -104,6 +104,8 @@ const seatLive = (seat, t) => !!seat && Date.parse(seat.until) > t && !(seat.due
 export const seatStateOf = (seat, t = Date.now()) => (!seatLive(seat, t) ? 'none' : seat.used > seat.paths ? 'overage' : 'active');
 const seatDoc = (seat, t) => (seat ? { id: seat.id, state: seatStateOf(seat, t), paths: seat.paths, used: seat.used, left: Math.max(0, seat.paths - seat.used), overage_paths: seat.over || 0, from: seat.at, until: seat.until, ...(seat.due ? { credit_due: seat.due } : {}) } : null);
 
+// a key somebody has paid for: a purchase that was settled, a call paid over x402 with the key sent along, a credit that was paid
+export const trusted = (rec) => !!rec && (!!rec.paidAt || (rec.seats || []).some((x) => x.sale && !/^adv:/.test(x.sale)) || (rec.credits || []).some((c) => c.status === 'paid'));
 export const courtesyOf = (paths) => Math.max(20, Math.floor(paths * 0.02));
 export function createSessions({ kv, now = () => Date.now(), secret = randomBytes(32) }) {
   const chains = new Map(), dayKeys = new Map();
@@ -357,26 +359,26 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
     // by then the seat drops to none. At most CREDIT.perKey open at once per key (until 3.247 in its whole life, so a key that paid five could
     // never buy a sixth). → { ok, sale, due, seat } or { ok: false, why: unknown | limit, open }
     // Every purchase also stands in the open list of credits (credit:list, newest first, for /treasury and /day); the key never does
-    credit(h, { kind = 'seat_credit', paths = SEAT.paths, cents = SEAT.cents, days = SEAT.days, pp = cents / 100 / paths, test = false, host = 'other' } = {}) {
+    credit(h, { kind = 'seat_credit', paths = SEAT.paths, cents = SEAT.cents, days = SEAT.days, pp = cents / 100 / paths, test = false, host = 'other', vouched = false } = {}) {
       const id = idOf(h);
       return serial(id, async () => {
         const t = now(), rec = await kv.get(R(id));
         if (!rec || rec.h !== h) return { ok: false, why: 'unknown' };
         if (Date.parse(rec.until) <= t) return { ok: false, why: 'unknown' };
-        const mine = rec.credits || [], open = mine.filter((c) => c.status === 'credit').length;
-        if (open >= CREDIT.perKey) return { ok: false, why: 'limit', open };
+        const mine = rec.credits || [], open = mine.filter((c) => c.status === 'credit').length, known = vouched || trusted(rec), given = known ? paths : Math.min(paths, CREDIT.firstCalls);
+        if (open >= (known ? CREDIT.perKey : CREDIT.firstOpen)) return { ok: false, why: 'limit', open };
         const sale = `cr${t.toString(36)}${randomBytes(4).toString('hex')}`, due = new Date(t + CREDIT.dueDays * DAY * 1000).toISOString(), until = new Date(t + days * DAY * 1000).toISOString();
         const run = rec.seat && Date.parse(rec.seat.until) > t ? rec.seat : null;
-        rec.seat = run ? { ...run, paths: run.paths + paths, until: new Date(Math.max(Date.parse(run.until), Date.parse(until))).toISOString() } : { id: sale, at: new Date(t).toISOString(), until, paths, used: 0, over: 0 };
+        rec.seat = run ? { ...run, paths: run.paths + given, until: new Date(Math.max(Date.parse(run.until), Date.parse(until))).toISOString() } : { id: sale, at: new Date(t).toISOString(), until, paths: given, used: 0, over: 0 };
         if (pp > 0) rec.seat.pp = pp;
-        const c = { sale, kind, cents, paths, at: new Date(t).toISOString(), due, status: 'credit', ...(test ? { test: true } : {}) };
+        const c = { sale, kind, cents, paths, at: new Date(t).toISOString(), due, status: 'credit', ...(known ? {} : { given }), ...(test ? { test: true } : {}) };
         rec.credits = [...mine, c];
         // the seat runs until the earliest credit still open falls due
         rec.seat.due = rec.credits.filter((x) => x.status === 'credit').map((x) => x.due).sort()[0] || null;
         rec.until = new Date(Math.max(Date.parse(rec.until), Date.parse(rec.seat.until))).toISOString();
         await firm(R(id), rec, ttlOf(rec));
         await serial('credit:list', async () => { const list = (await kv.get('credit:list')) || []; await firm('credit:list', [{ ...c, key_id: id, host: String(host || 'other').slice(0, 10), amount_usd: cents / 100 }, ...list].slice(0, 500), 400 * DAY); });
-        return { ok: true, sale, due, id, seat: seatDoc(rec.seat, t), count: open + 1 };
+        return { ok: true, sale, due, id, seat: seatDoc(rec.seat, t), count: open + 1, given, known, most: known ? CREDIT.perKey : CREDIT.firstOpen };
       });
     },
     // (since 4.2) a payment for a key with purchases on credit open (a card payment whose seat link named the key): it pays them,
@@ -398,6 +400,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (!paid.length) return { ok: false, why: 'none' };
         const due = mine.filter((x) => x.status === 'credit').map((x) => x.due).sort()[0] || null;
         if (rec.seat && (!rec.rest || !due)) rec.seat.due = due;
+        // what a key that had never paid was still to get
+        const later = paid.reduce((s, c) => s + (c.given === undefined ? 0 : c.paths - c.given), 0); if (later > 0 && rec.seat) rec.seat.paths += later;
         if (rec.rest && !due) { rec.seat = seatLive(rec.seat, t) ? joined(rec.seat, rec.rest) : { ...rec.rest, due: null }; delete rec.rest; }
         await firm(R(id), rec, ttlOf(rec));
         const done = new Map(paid.map((c) => [c.sale, c]));
@@ -406,6 +410,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
       });
     },
     // (since 4.1) the purchases on credit, newest first (for /treasury and /day): what is open, what is due when, what was paid
+    async known(h) { const rec = await kv.get(R(idOf(h))); return rec?.h === h && trusted(rec); },
     async credits() { return (await kv.get('credit:list')) || []; },
     // (since 4.0) the overage of all seats, for the treasury: paths past a seat's 5,000, today and in all, and what they are worth
     async overage() { const day = dayOf(now()), today = Number(await kv.get(`seat:over:${day}`)) || 0, all = Number(await kv.get('seat:over:all')) || 0; return { day, today_paths: today, paths: all, usd: Math.round(all * SEAT.overCents) / 100, today_usd: Math.round(today * SEAT.overCents) / 100 }; },

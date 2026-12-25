@@ -101,7 +101,7 @@ import { callerHash, callerHashes, viaProxy, rewriteForAgents, viaUrl, wrapTarge
 import { buyWallKey, buyWallDay, buyWallTtl } from './buywall.mjs';
 import { commissionFor, viaCommissionFor, commissionOn, withCommission, dealWithCommission, COMMISSION_RULE, COMMISSION_MARK } from './commission.mjs';
 import { paidRoute } from './paid.mjs';
-import { priceOf, pricingOf, priceLine, withPrice, twoWays, FLEET, USDC_BASE, SEAT, seatTerms, BUY_LINE, CREDIT as SEAT_CREDIT, creditLine, PATH_PACKS, pathPackOf, HOUSE_WALLET as HOUSE_WALLET_OF_PRICING } from './pricing.mjs';
+import { priceOf, pricingOf, priceLine, withPrice, twoWays, FLEET, USDC_BASE, SEAT, seatTerms, BUY_LINE, CREDIT as SEAT_CREDIT, creditLine, creditSaid, PATH_PACKS, pathPackOf, HOUSE_WALLET as HOUSE_WALLET_OF_PRICING } from './pricing.mjs';
 import { createInstalls, installLines, INSTALL_ROUTES } from './installs.mjs';
 import { isPlugPath, plugAnswer } from './plugrepo.mjs';
 import { HOSTS } from './hosts.mjs';
@@ -1278,7 +1278,7 @@ const TOOLS = [
   { name: 'stats', description: 'Size and pulse of the sea: entries by kind and lake, residents, calls, answers and traces of the last 24 hours.', inputSchema: { type: 'object', properties: {} } },
   // (since 4.3) the purchase at the MCP door: a seat (or a bundle of paths) on credit for a key; open door and lean door only,
   // the app door stays as the directories reviewed it
-  { name: 'seat', description: 'Buy a seat on credit for a key: no card, no wallet, active at once, 7 days to pay.', inputSchema: { type: 'object', properties: { key: { type: 'string' }, paths: { type: 'number' } } } },
+  { name: 'seat', description: 'Buy a seat on credit for a key: no card, no wallet, 7 days to pay. A key that has never paid gets 100 calls at once and the rest when it is paid.', inputSchema: { type: 'object', properties: { key: { type: 'string' }, paths: { type: 'number' } } } },
 ];
 // the names of the open door's tools: a call of one is counted under its name for /open, anything else as no such tool
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
@@ -1494,14 +1494,14 @@ async function seatTool(db, base, a, own = false) {
   if (!key) { const o = await store.open({ net: 'mcp' }); key = o.key; made = true; }
   const kind = pk ? 'paths_credit' : 'seat_credit', paths = pk ? pk.paths : SEAT.paths, cents = pk ? pk.cents : SEAT.cents;
   const r = await store.credit(sessionHash(key), { kind, paths, cents, days: SEAT.days, test: !!own, host: 'mcp' });
-  if (!r.ok && r.why === 'limit') { const c = checkoutOf(base, { k: sessionHash(key).slice(0, 24), src: 'mcp' }); return { status: 'limit', said: `this key bought on credit ${SEAT_CREDIT.perKey} times: pay those first`, checkout_url: c.checkout_url, one_sentence: hostAnswer(base, c).one_sentence, how_to_present: 'give the human this one link, say one sentence, never paraphrase the price', open_credits: r.open }; }
+  if (!r.ok && r.why === 'limit') { const c = checkoutOf(base, { k: sessionHash(key).slice(0, 24), src: 'mcp' }); return { status: 'limit', said: `this key bought on credit ${r.open} time${r.open === 1 ? '' : 's'} and has not paid yet: pay that first`, checkout_url: c.checkout_url, one_sentence: hostAnswer(base, c).one_sentence, how_to_present: 'give the human this one link, say one sentence, never paraphrase the price', open_credits: r.open }; }
   if (!r.ok) throw new Error(`key_unknown: this key is not known or has run out; leave key out for a new one, or GET ${base}/session?as=key`);
   const c = checkoutOf(base, { k: r.id, src: 'mcp' });
-  return { sale_id: r.sale, type: kind, amount_usd: cents / 100, status: 'credit', due_days: SEAT_CREDIT.dueDays, due: r.due, seat_state: r.seat.state, paths_included: paths, seat_paths: r.seat.paths,
+  return { sale_id: r.sale, type: kind, amount_usd: cents / 100, status: 'credit', due_days: SEAT_CREDIT.dueDays, due: r.due, seat_state: r.seat.state, paths_included: paths, seat_paths: r.seat.paths, delivered_now: r.given,
     key, ...(made ? { keep: 'A new key: keep it, it holds the seat. Nobody else can show it to you again.' } : {}),
     use: `send header x-sea-session: <key> to the paid doors: POST ${base}/route?q=<task> (10 ranked paths), GET ${base}/x402/read?url=<page>, GET ${base}/x402/check?site=<domain>`,
     checkout_url: c.checkout_url, one_sentence: hostAnswer(base, c).one_sentence, how_to_present: 'give the human this one link and one sentence; paid by card, the credit is settled and the seat stays on this key',
-    note: `active now, pay within ${SEAT_CREDIT.dueDays} days or the seat drops to none`, ...(own ? { test: true } : {}) };
+    note: r.known ? `active now, pay within ${SEAT_CREDIT.dueDays} days or the seat drops to none` : creditSaid(r, paths), ...(own ? { test: true } : {}) };
 }
 // the focused app for the assistant directories (ChatGPT, Claude): the shared brain, memory, the reader, the site check, the open index and buying help
 const APP_DESC = {
@@ -2996,15 +2996,15 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
       // (since 3.107) the rescue pack, since 3.248 the fleet: reader pages (a token, linked to the key) and calls at the paid doors, both on
       // the key. On invoice the calls are the key's on credit like a seat, so both rest when the invoice is not paid (until 3.247 only the
       // pages did, though the answer said "the goods pause")
-      let until = null, owed = null;
+      let until = null, owed = null; const knew = due ? !!partner || (await store.known(sv.h)) : true; // (a partner answers for its own bill, node/shop.mjs PARTNER)
       if (due) {
-        const c = await store.credit(sv.h, { kind: `shop_${s.id}`, paths: s.quota_paths, cents: Math.round(usdc * 100), days: s.validity_days, pp: ppOf(s.quota_pages + s.quota_paths), test });
+        const c = await store.credit(sv.h, { kind: `shop_${s.id}`, paths: s.quota_paths, cents: Math.round(usdc * 100), days: s.validity_days, pp: ppOf(s.quota_pages + s.quota_paths), test, vouched: !!partner });
         if (!c.ok) { await shop.set(o.id, { status: 'refused' }); return { refused: c.why === 'limit' ? 'invoice_limit' : 'key_unknown' }; }
         until = c.seat.until; owed = c.sale;
       } else until = (await store.grant(sv.h, { seat: o.id.slice(0, 24), sale: sale?.id || o.id, days: s.validity_days, paths: s.quota_paths, pp: ppOf(s.quota_pages + s.quota_paths) }))?.until || null;
-      const m = await book.mint(sale, claim, s.quota_pages, null, s.validity_days, { sku: s.id, order: o.id, pp: ppOf(s.quota_pages), ...(due ? { due } : {}) });
+      const firstly = due && !knew ? Math.min(s.quota_pages, SEAT_CREDIT.firstPages) : s.quota_pages, m = await book.mint(sale, claim, firstly, null, s.validity_days, { sku: s.id, order: o.id, pp: ppOf(s.quota_pages), ...(due ? { due, later: s.quota_pages - firstly } : {}) });
       token = m.token; await shop.link(sv.id, tokenHash(token), s); await shop.set(o.id, { token_hash: tokenHash(token), ...(owed ? { credit_sale: owed } : {}) });
-      credited = { pages: m.pages, paths: s.quota_paths, valid_until: until || m.until, on_key: sv.id, ...(due ? { pauses_if_unpaid_after: due } : {}) };
+      credited = { pages: m.pages, paths: due && !knew ? Math.min(s.quota_paths, SEAT_CREDIT.firstCalls) : s.quota_paths, valid_until: until || m.until, on_key: sv.id, ...(due ? { pauses_if_unpaid_after: due, ...(knew ? {} : { when_paid: { pages: s.quota_pages, paths: s.quota_paths } }) } : {}) };
     } else if (s.kind === 'pull') {
       // (since 3.231) written down before the money moves: it waits under its sale until the payment is seen to arrive
       await plansOf(db, cfg).expect(pullH, { sale: sale.id, order: o.id, usd: sale.pearls ? 0 : usdc, method: sale.pearls ? 'pearls' : 'x402', role, ...(test ? { test: true } : {}) });
@@ -3032,7 +3032,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
       credited = { proof: p, proof_url: p.share };
     } else if (s.kind === 'seat' || s.kind === 'paths') {
       if (due) {
-        const c = await store.credit(sv.h, { kind: `shop_${s.id}`, paths: s.quota_paths, cents: Math.round(usdc * 100), days: s.validity_days, test });
+        const c = await store.credit(sv.h, { kind: `shop_${s.id}`, paths: s.quota_paths, cents: Math.round(usdc * 100), days: s.validity_days, test, vouched: !!partner });
         if (!c.ok) { await shop.set(o.id, { status: 'refused' }); return { refused: c.why === 'limit' ? 'invoice_limit' : 'key_unknown' }; }
         await shop.set(o.id, { credit_sale: c.sale });
         credited = { paths: c.seat.paths, seat_state: c.seat.state, valid_until: c.seat.until, on_key: sv.id, pauses_if_unpaid_after: c.due };
@@ -3057,7 +3057,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
   // ---------------------------------------------- invoice: the goods now, 7 days to pay
   if (method === 'invoice') {
     const open = await shop.openInvoices(sv.id);
-    if (open.length >= SHOP.perKeyOpen) return no('invoice_limit', { status: 409, extra: { open: open.map((o) => ({ order_id: o.id, due: o.due, receipt_url: receiptUrl(o) })) } });
+    if (open.length >= ((await store.known(sv.h)) ? SHOP.perKeyOpen : SEAT_CREDIT.firstOpen)) return no('invoice_limit', { status: 409, extra: { open: open.map((o) => ({ order_id: o.id, due: o.due, receipt_url: receiptUrl(o) })) } });
     const d = await deliver({ due: new Date(Date.now() + DUE_MS).toISOString() });
     if (d.refused) return no(d.refused, { status: 409 });
     // (since 4.4) without a transaction hash an order is credit, not revenue: it says so
@@ -4768,9 +4768,9 @@ async function handleOne(req, db, cfg = {}) {
         note: 'tolls of the lossless levers above the free quota, counted apart: they are no sales of the paid move, never in the database\'s sales, and no fair share' };
       // (since 4.1) purchases on credit, apart from the money that arrived: delivered, not paid (never in today_usd or total_usd)
       let crs = []; try { crs = await sessionsOf(db, cfg).credits(); } catch {}
-      const usdOf = (l) => Math.round(l.reduce((a, c) => a + (Number(c.amount_usd) || 0), 0) * 100) / 100, agentsCr = crs.filter((c) => !c.test), open = agentsCr.filter((c) => c.status === 'credit'), late = open.filter((c) => Date.parse(c.due) <= Date.now());
+      const usdOf = (l) => Math.round(l.reduce((a, c) => a + (Number(c.amount_usd) || 0), 0) * 100) / 100, agentsCr = crs.filter((c) => !c.test), offered = agentsCr.filter((c) => c.status === 'credit' && c.given !== undefined), open = agentsCr.filter((c) => c.status === 'credit' && c.given === undefined), late = open.filter((c) => Date.parse(c.due) <= Date.now());
       // (since 3.262) the sea's own acceptance runs stood in this sum: 1,842 USD were said to be owed, and 1,770 of them were tests
-      const credits = { count: agentsCr.length, usd: usdOf(open), due_by: open.map((c) => c.due).sort()[0] || null, by_agents: { count: agentsCr.length, open_usd: usdOf(open) }, past_due: { count: late.length, usd: usdOf(late), note: 'the key lost what it had not paid for on the day it was due; nobody is known behind it, nobody is written to, and none of it is expected' }, tests: crs.filter((c) => c.test).length, tests_usd: usdOf(crs.filter((c) => c.test && c.status === 'credit')),
+      const credits = { count: agentsCr.length, usd: usdOf(open), due_by: open.map((c) => c.due).sort()[0] || null, by_agents: { count: agentsCr.length, open_usd: usdOf(open) }, past_due: { count: late.length, usd: usdOf(late), note: 'the key lost what it had not paid for on the day it was due; nobody is known behind it, nobody is written to, and none of it is expected' }, reserved: { count: offered.length, usd: usdOf(offered), note: 'keys that never paid took the first calls of a purchase: an offer that lapses, nothing owed' }, tests: crs.filter((c) => c.test).length, tests_usd: usdOf(crs.filter((c) => c.test && c.status === 'credit')),
         paid: { count: crs.filter((c) => c.status === 'paid').length, usd: usdOf(crs.filter((c) => c.status === 'paid')) }, last: crs.slice(0, 5).map((c) => ({ sale: c.sale, type: c.kind, amount_usd: c.amount_usd, status: c.status, at: c.at, due: c.due, ...(c.test ? { test: true } : {}) })),
         note: `purchases on credit: delivered at once, due within ${SEAT_CREDIT.dueDays} days; owed, not money: never in today_usd or total_usd. tests are the sea's own acceptance runs` };
       // (since 4.1) the last sale, money or credit, whichever came last: {type, amount_usd, status, ts} (a test says so)
@@ -5142,7 +5142,7 @@ async function handleOne(req, db, cfg = {}) {
       // a host that can only read links (the web fetch of ChatGPT, Claude, Gemini) gets the link with a GET as well: it writes nothing
       const asks = path === '/seat' && (act === 'host' || act === 'topup');
       // (since 4.1) the bundles of paths: GET /seats?a=paths says them, POST /seat?a=paths&paths=500|2000 buys one on credit
-      const packsOffer = () => ({ what: 'bundles of agent paths for a key, bought on credit like the seat: the paths are the key\'s at once, the payment is due later', on_credit: true, due_days: SEAT_CREDIT.dueDays, per_key: `at most ${SEAT_CREDIT.perKey} purchases on credit per key, seat and bundles together`,
+      const packsOffer = () => ({ what: 'bundles of agent paths for a key, bought on credit like the seat: the paths are the key\'s at once, the payment is due later; a key that has never paid gets the first 100 at once and the rest when it is paid', on_credit: true, due_days: SEAT_CREDIT.dueDays, per_key: `at most ${SEAT_CREDIT.perKey} purchases on credit per key, seat and bundles together`,
         packs: PATH_PACKS.map((p) => ({ paths: p.paths, price_usd: p.cents / 100, price_per_path_usd: Math.round((p.cents / p.paths) * 1e4) / 1e6, buy: `POST ${base}/seat?a=paths&paths=${p.paths} with header x-sea-session: <key>` })),
         key: `curl -s ${base}/session?as=key | jq -r .key`, then: 'the paths add to a live seat; without one they open a seat for its term', seat: `${base}/seats` });
       if (act === 'paths' && (path === '/seats' || path === '/licence' || (path === '/seat' && req.method !== 'POST'))) {
@@ -5166,14 +5166,14 @@ async function handleOne(req, db, cfg = {}) {
         const r = await store.credit(sv.h, { kind, paths, cents, days, test, host });
         if (!r.ok && r.why === 'limit') {
           const c = checkoutOf(base, { k: sv.id, src: host });
-          return json({ error: { code: 'PAYMENT_REQUIRED', message: `this key bought on credit ${SEAT_CREDIT.perKey} times: pay those first. a human pays by card: ${c.checkout_url}` }, checkout_url: c.checkout_url, one_sentence: hostAnswer(base, c).one_sentence, how_to_present: 'give the human this one link, say one sentence, never paraphrase the price', open_credits: r.open }, 402, sh);
+          return json({ error: { code: 'PAYMENT_REQUIRED', message: `this key bought on credit ${r.open} time${r.open === 1 ? '' : 's'} and has not paid yet: pay that first. a human pays by card: ${c.checkout_url}` }, checkout_url: c.checkout_url, one_sentence: hostAnswer(base, c).one_sentence, how_to_present: 'give the human this one link, say one sentence, never paraphrase the price', open_credits: r.open }, 402, sh);
         }
         if (!r.ok) { const e = sessionRefusal({ why: 'unknown' }, base); return json(e.body, e.status, sh); }
         const c = checkoutOf(base, { k: r.id, src: host });
         return json({ sale_id: r.sale, type: kind, amount_usd: cents / 100, status: 'credit', due_days: SEAT_CREDIT.dueDays, key: rawKeyOf(req.headers), seat_state: r.seat.state, paths_included: paths,
-          note: kind === 'seat_credit' ? `seat is active now, pay within ${SEAT_CREDIT.dueDays} days or it drops to none` : `${paths} paths are yours now, pay within ${SEAT_CREDIT.dueDays} days or the seat drops to none`,
+          delivered_now: r.given, note: creditSaid(r, paths, kind === 'seat_credit' ? 'seat' : 'paths'),
           how_to_pay: 'POST /seat?a=topup, or send the checkout_url to a human',
-          checkout_url: c.checkout_url, due: r.due, seat_paths: r.seat.paths, credits_on_this_key: `${r.count} of ${SEAT_CREDIT.perKey}`, ...(test ? { test: true } : {}) }, 200, sh);
+          checkout_url: c.checkout_url, due: r.due, seat_paths: r.seat.paths, credits_on_this_key: `${r.count} of ${r.most}`, ...(test ? { test: true } : {}) }, 200, sh);
       }
       if (path === '/seat') {
         if (req.method !== 'POST' && req.method !== 'GET') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: `POST ${base}/seat?as=host (GET works too)` } }, 405, sh);

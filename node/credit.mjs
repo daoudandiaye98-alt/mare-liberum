@@ -171,7 +171,7 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
     async mint(sale, claim = null, pages = CREDIT.pages, given = null, days = CREDIT.days, extra = null) {
       const own = given != null && CREDIT_RE.test(String(given));
       const token = own ? String(given) : `${CREDIT_PREFIX}${randomBytes(24).toString('base64url')}`, h = tokenHash(token), t = now();
-      const ex = extra && typeof extra === 'object' ? { ...(typeof extra.sku === 'string' ? { sku: extra.sku.slice(0, 40) } : {}), ...(typeof extra.order === 'string' ? { order: extra.order.slice(0, 40) } : {}), ...(Number(extra.pp) > 0 ? { pp: Number(extra.pp) } : {}), ...(extra.due && Date.parse(extra.due) ? { due: new Date(Date.parse(extra.due)).toISOString() } : {}) } : {};
+      const ex = extra && typeof extra === 'object' ? { ...(typeof extra.sku === 'string' ? { sku: extra.sku.slice(0, 40) } : {}), ...(typeof extra.order === 'string' ? { order: extra.order.slice(0, 40) } : {}), ...(Number(extra.pp) > 0 ? { pp: Number(extra.pp) } : {}), ...(extra.due && Date.parse(extra.due) ? { due: new Date(Date.parse(extra.due)).toISOString() } : {}), ...(Number.isSafeInteger(extra.later) && extra.later > 0 ? { later: extra.later } : {}) } : {};
       let rec = { pages, left: pages, until: new Date(t + (Number.isSafeInteger(days) && days > 0 ? days : CREDIT.days) * DAY * 1000).toISOString(), at: new Date(t).toISOString(), sale: sale?.id || null, ...ex }, minted = true;
       await serial(h, async () => {
         if (own) { const old = await kv.get(T(h)); if (old) { rec = old; minted = false; return; } }
@@ -203,7 +203,8 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
     async peek(h) { const r = await kv.get(T(h)); return { state: state(r), ...(r ? { pages: r.pages, left: r.revoked ? 0 : r.left, until: r.until, ...(r.sku ? { sku: r.sku } : {}), ...(r.due ? { due: r.due, paid: r.paid || null } : {}) } : {}) }; },
     // (since 3.103) the invoice of a credit is paid (node/shop.mjs): it reads on, also after its due day
     paid(h, at = new Date(now()).toISOString()) {
-      return serial(h, async () => { const r = await kv.get(T(h)); if (!r) return { ok: false, why: 'unknown' }; if (r.paid) return { ok: true, again: true }; r.paid = at; await put(T(h), r, ttlOf(r.until), true); return { ok: true }; });
+      return serial(h, async () => { const r = await kv.get(T(h)); if (!r) return { ok: false, why: 'unknown' }; if (r.paid) return { ok: true, again: true }; r.paid = at; if (r.later) { r.pages += r.later; r.left += r.later; delete r.later; } // (since 3.262) the pages a key that had never paid was still to get
+        await put(T(h), r, ttlOf(r.until), true); return { ok: true }; });
     },
     // the credit of a sale whose payment did not settle is taken back
     async revokeSale(id) {
