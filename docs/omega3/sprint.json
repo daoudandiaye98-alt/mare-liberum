@@ -1,0 +1,559 @@
+{
+ "schema": "mare.sprint/1",
+ "what": "the report of one sprint of the order OMEGA III; null means not read or not measured, never zero",
+ "at": "2026-12-25T00:58:35.988Z",
+ "version": "3.260.0",
+ "commit": "cfa2ae4e34e8bdca138524b580cd1b7f2ac4eb43",
+ "deployed_at": "2026-12-24T22:28:06.512Z",
+ "source": "https://mareliberum.dev",
+ "measurement_window": "the last seven full days for use, the moment of reading for money",
+ "tasks": {
+  "attempted": 100,
+  "correct": 63,
+  "wrong_and_claimed": 15,
+  "abstained": 22,
+  "node": "3.260.0",
+  "set": "docs/omega2/blind/set-7.json"
+ },
+ "latency_ms": {
+  "doors_p50": 186,
+  "doors_p95": 1156,
+  "answer_p50": 728,
+  "answer_p95": 2679
+ },
+ "tokens_and_cost": "docs/omega2/comparison.md",
+ "outside": {
+  "held": 27,
+  "of": 29,
+  "version": "3.260.0",
+  "at": "2026-12-25T00:58:02.976Z"
+ },
+ "test_origin": "the operator: own questions, own calls, none of them counted as use",
+ "independent_external_tasks": {
+  "last_7_days": 217,
+  "what": "working sessions of others that brought a task"
+ },
+ "reported_benefit": {
+  "last_7_days": 0
+ },
+ "returns": {
+  "last_7_days": 49
+ },
+ "installed": {
+  "last_7_days": 2138,
+  "what": "host programs that opened a door, no proof of use"
+ },
+ "qualified_sessions": {
+  "last_full_day": 43,
+  "day": "2026-12-24",
+  "by_channel_7_days": {
+   "http": 48,
+   "gateway": 34,
+   "a2a": 37,
+   "search": 47,
+   "mcp": 20,
+   "sonar": 2,
+   "lean": 22,
+   "reader": 4,
+   "app": 3
+  }
+ },
+ "paid_orders": 0,
+ "payer_principals": 0,
+ "confirmed_cash_by_currency": {
+  "USD": 0
+ },
+ "earned_revenue_eur": 0,
+ "operator_own_payments_usd": 0.99,
+ "open_receivables": {
+  "usd": 72,
+  "past_due_usd": null,
+  "expected": 0,
+  "why": "purchases on credit by keys nobody is known behind; the seat ended on the day it was due"
+ },
+ "refunds": 0,
+ "authorized_billable_units": {
+  "takt": 0
+ },
+ "settled_micro_orders": 0,
+ "recurring_cohort_cash": 0,
+ "sponsored_units": null,
+ "free_units": 4,
+ "unit_margin": null,
+ "variable_cost_per_1000_tasks": null,
+ "fixed_cost_eur_a_month": 10.1,
+ "fee_ratio": {
+  "smallest_card_pack_0_85_eur": 0.3091,
+  "fleet_49_eur": 0.0201,
+  "least_bundle_for_5_percent_eur": 7.15,
+  "rail": {
+   "fixed_eur": 0.25,
+   "share": 0.015,
+   "source": "https://stripe.com/de/pricing"
+  }
+ },
+ "cap_headroom": {
+  "takt": "not charging: shadow until seven closed days, a published first day, a yes and the word of the owner",
+  "canary": {
+   "payers": 20,
+   "usd_a_day": 1
+  }
+ },
+ "load": null,
+ "economy": {
+  "goal_eur": 500000,
+  "until": "2026-12-31T23:59:00+01:00",
+  "days_left": 6.92,
+  "remaining_eur": 500000,
+  "needed_eur_a_day": 72286,
+  "scenarios": [
+   {
+    "sessions_a_day": 100,
+    "eur_per_paying_session": 0.02,
+    "eur_a_day": {
+     "0%": 0,
+     "0.1%": 0,
+     "1%": 0.02,
+     "5%": 0.1,
+     "10%": 0.2,
+     "20%": 0.4
+    }
+   },
+   {
+    "sessions_a_day": 10000,
+    "eur_per_paying_session": 0.02,
+    "eur_a_day": {
+     "0%": 0,
+     "0.1%": 0.2,
+     "1%": 2,
+     "5%": 10,
+     "10%": 20,
+     "20%": 40
+    }
+   },
+   {
+    "sessions_a_day": 100000,
+    "eur_per_paying_session": 0.02,
+    "eur_a_day": {
+     "0%": 0,
+     "0.1%": 2,
+     "1%": 20,
+     "5%": 100,
+     "10%": 200,
+     "20%": 400
+    }
+   },
+   {
+    "sessions_a_day": 1000000,
+    "eur_per_paying_session": 0.02,
+    "eur_a_day": {
+     "0%": 0,
+     "0.1%": 20,
+     "1%": 200,
+     "5%": 1000,
+     "10%": 2000,
+     "20%": 4000
+    }
+   },
+   {
+    "sessions_a_day": 24000000,
+    "eur_per_paying_session": 0.02,
+    "eur_a_day": {
+     "0%": 0,
+     "0.1%": 480,
+     "1%": 4800,
+     "5%": 24000,
+     "10%": 48000,
+     "20%": 96000
+    }
+   }
+  ],
+  "scenarios_are": "arithmetic, no forecast"
+ },
+ "mf_gate_status": [
+  {
+   "id": "MF0",
+   "name": "Einheit, Preis, Freigrenze und Zahler je Tür",
+   "state": "passed",
+   "evidence": [
+    "node/tariff.mjs",
+    "tools/prices-proof.mjs",
+    "node/pricever.mjs"
+   ],
+   "limit": "gilt für die sieben Türen, die ein Agent benutzt; die älteren Angebote stehen in /guide.txt",
+   "next": "in der nächsten Fassung live nachlesen: GET /quote"
+  },
+  {
+   "id": "MF1",
+   "name": "Fremder bekommt erst ein Ergebnis, dann einen Preis, dann die passende Zahlart",
+   "state": "partly",
+   "evidence": [
+    "tools/outside.mjs",
+    "docs/omega3/outside.json"
+   ],
+   "limit": "von außen nachgegangen, aber von uns; ein fremder Agent hat den ganzen Weg noch nicht nachweislich genommen",
+   "next": "die erste fremde Aufgabe mit Preisanfrage im Trichter abwarten und nachlesen"
+  },
+  {
+   "id": "MF2",
+   "name": "Kauf, Guthaben, Verbrauch, Abbruch, Erstattung, Wiederholung, Neustart im Probelauf",
+   "state": "passed",
+   "evidence": [
+    "tools/microflow-proof.mjs",
+    "tools/credit-proof.mjs",
+    "tools/settle-proof.mjs",
+    "tools/taktbook-proof.mjs"
+   ],
+   "limit": "Probelauf mit erfundenen Zahlern auf eigener Platte; kein echtes Geld, ein schreibender Prozess",
+   "next": "eigene Live-Probe nur mit Freigabe"
+  },
+  {
+   "id": "MF3",
+   "name": "Erste echte fremde Zahlung mit Leistung, Quittung und Abgleich",
+   "state": "waits_for_others",
+   "evidence": [],
+   "limit": "niemand außer dem Betreiber hat bisher bezahlt",
+   "next": "Nachfrage: Wege nach draußen, siehe docs/omega2/partner-pipeline.md"
+  },
+  {
+   "id": "MF4",
+   "name": "Wiederkehrende bezahlte Nutzung",
+   "state": "waits_for_others",
+   "evidence": [],
+   "limit": "setzt MF3 voraus",
+   "next": "nach der ersten Zahlung je Zahler Tage und Nachkauf lesen"
+  },
+  {
+   "id": "MF5",
+   "name": "100, 300, 2.222 und 6.667 gemischte Anfragen in der Sekunde",
+   "state": "open",
+   "evidence": [
+    "tools/omega-load.mjs",
+    "tools/crowd-proof.mjs"
+   ],
+   "limit": "eine Maschine; 300 in der Sekunde nur mit Abweisungen, die höheren Stufen brauchen mehrere Knoten",
+   "next": "S1 und S2 auf eigener Maschine nachmessen, S3 (mehrere Leseknoten, ein Schreiber) entwerfen und proben"
+  },
+  {
+   "id": "MF6",
+   "name": "Takt als Probelauf mit echten Zahlern",
+   "state": "waits_for_others",
+   "evidence": [
+    "node/taktbook.mjs",
+    "tools/taktbook-proof.mjs"
+   ],
+   "limit": "frühestens 27.12.; sieben geschlossene Tage, ein veröffentlichter erster Tag, eine Zustimmung und die Freigabe des Eigentümers fehlen",
+   "next": "die sieben Tage bis 27.12. schließen lassen, dann den Eigentümer fragen"
+  }
+ ],
+ "requirements": [
+  {
+   "id": "P01",
+   "name": "Sonar 99,9 % in engen Klassen",
+   "state": "partly",
+   "evidence": [
+    "tools/exact-wide.mjs",
+    "artifacts/omega/exact-wide-rest/report.json"
+   ],
+   "missing": "eine größere Stichprobe je Klasse, mit Zeitüberschreitungen gezählt"
+  },
+  {
+   "id": "P02",
+   "name": "Sonar bei fremden Aufgaben",
+   "state": "partly",
+   "evidence": [
+    "docs/omega2/blind/set-7.json",
+    "docs/omega3/blind.json",
+    "node/doubt.mjs"
+   ],
+   "missing": "63 von 100 neuen Fragen richtig, 15 falsch behauptet (3.260); Fragen und Schlüssel stammen von uns, nicht von Fremden"
+  },
+  {
+   "id": "P03",
+   "name": "Plan in 100 ms (95 von 100)",
+   "state": "partly",
+   "evidence": [
+    "artifacts/omega/netz-strangers/report.json"
+   ],
+   "missing": "getrennte Messung von Plan und Ausführung am vollen Index unter Last"
+  },
+  {
+   "id": "P04",
+   "name": "Kalibrierte Sicherheit",
+   "state": "partly",
+   "evidence": [
+    "node/sonarodds.mjs",
+    "tools/sonar-proof.mjs"
+   ],
+   "missing": "zu wenige Rückmeldungen von anderen"
+  },
+  {
+   "id": "P05",
+   "name": "Atlas schrittweise aktuell",
+   "state": "partly",
+   "evidence": [
+    "node/capabilities.mjs"
+   ],
+   "missing": "Änderungsliste für alle Arten und Kennzeichnung veralteter Einträge"
+  },
+  {
+   "id": "P06",
+   "name": "95 % gelungene Erstaufrufe",
+   "state": "partly",
+   "evidence": [
+    "tools/firsttry-bench.mjs",
+    "artifacts/omega/firsttry-2026-12-22/report.json"
+   ],
+   "missing": "100 fremde Schnittstellen statt der bisherigen Auswahl"
+  },
+  {
+   "id": "P07",
+   "name": "Recherche mit Plan und Gegenbelegen",
+   "state": "partly",
+   "evidence": [
+    "node/research.mjs"
+   ],
+   "missing": "vollständige Prüfung jeder Aussage"
+  },
+  {
+   "id": "P08",
+   "name": "Übergabe an andere Modelle",
+   "state": "partly",
+   "evidence": [
+    "node/capsule.mjs",
+    "artifacts/omega/triebwerk-handoff/report.json"
+   ],
+   "missing": "ein echter Lauf über zwei Anbieter mit Kosten der Übergabe"
+  },
+  {
+   "id": "P09",
+   "name": "Zehn Millionen Identitäten",
+   "state": "partly",
+   "evidence": [
+    "tools/identity-proof.mjs"
+   ],
+   "missing": "ein Lauf in voller Größe außerhalb des Betriebs"
+  },
+  {
+   "id": "P10",
+   "name": "Perlen gedeckt",
+   "state": "partly",
+   "evidence": [
+    "node/reserve.mjs"
+   ],
+   "missing": "die Deckung wird gezeigt und nicht durchgesetzt; das Umschalten gibt der Eigentümer frei"
+  },
+  {
+   "id": "P11",
+   "name": "Takt wirklich abgerechnet",
+   "state": "partly",
+   "evidence": [
+    "node/taktbook.mjs",
+    "tools/taktbook-proof.mjs"
+   ],
+   "missing": "siehe MF6"
+  },
+  {
+   "id": "P12",
+   "name": "Händler gegen Register geprüft",
+   "state": "partly",
+   "evidence": [
+    "node/storeword.mjs",
+    "node/shopcheck.mjs"
+   ],
+   "missing": "Register je Land; 21 von 24 erreichbaren Shops in eigener Probe"
+  },
+  {
+   "id": "P13",
+   "name": "99 % richtige Produktzuordnung",
+   "state": "partly",
+   "evidence": [
+    "node/itemcode.mjs",
+    "node/paystep.mjs",
+    "artifacts/omega/wirtschaft-matching/report.json"
+   ],
+   "missing": "90,2 % gemessen; der Schritt vor dem Bezahlen verlangt jetzt denselben Artikel und dieselbe Währung"
+  },
+  {
+   "id": "P14",
+   "name": "Eigene Aufrufe sicher erkennen",
+   "state": "partly",
+   "evidence": [
+    "node/crowd.mjs",
+    "tools/crowd-proof.mjs"
+   ],
+   "missing": "der Name im Kopf öffnet nichts mehr; Flotten hinter einer Adresse sind noch nicht fremd geprüft"
+  },
+  {
+   "id": "U01",
+   "name": "Unibrain nach Bedeutung",
+   "state": "open",
+   "evidence": [
+    "node/sense.mjs",
+    "tools/sense-proof.mjs"
+   ],
+   "missing": "mehrsprachige unbekannte Umschreibungen mit vorher festgelegter Güte"
+  },
+  {
+   "id": "U02",
+   "name": "95 % der vorhandenen Lösungen gefunden",
+   "state": "open",
+   "evidence": [
+    "tools/known-measure.mjs"
+   ],
+   "missing": "Aufgaben von Fremden"
+  },
+  {
+   "id": "U03",
+   "name": "95 % wiederholbare Wege",
+   "state": "open",
+   "evidence": [
+    "node/plan.mjs"
+   ],
+   "missing": "Wiederholung über mehrere Wochen"
+  },
+  {
+   "id": "U04",
+   "name": "Atlas gegen fremde Listen",
+   "state": "open",
+   "evidence": [
+    "tools/universe-bench.mjs"
+   ],
+   "missing": "ein unabhängig festgelegtes Verzeichnis"
+  },
+  {
+   "id": "U05",
+   "name": "Verbund mit signierten Ständen",
+   "state": "open",
+   "evidence": [
+    "node/sonarnet.mjs"
+   ],
+   "missing": "ein zweiter Betreiber mit Leseknoten"
+  },
+  {
+   "id": "U06",
+   "name": "99,99 % erreichbar",
+   "state": "open",
+   "evidence": [
+    "node/uptime.mjs"
+   ],
+   "missing": "30 Tage Messung von außen"
+  },
+  {
+   "id": "U07",
+   "name": "98 % der passenden Werkzeuge gefunden",
+   "state": "open",
+   "evidence": [
+    "node/leanmcp.mjs",
+    "tools/toolneeds-bench.mjs"
+   ],
+   "missing": "Ziele, die niemand von uns geschrieben hat"
+  },
+  {
+   "id": "M01",
+   "name": "90 % der Abläufe ganz ausgeführt",
+   "state": "open",
+   "evidence": [],
+   "missing": "Läufe mit Modellen und fremder Bewertung; kostet Geld"
+  },
+  {
+   "id": "M02",
+   "name": "95 % richtige Aussagen, 60 % billiger",
+   "state": "open",
+   "evidence": [],
+   "missing": "gepaarte Recherchen gegen die stärkste Vergleichssuche; kostet Geld"
+  },
+  {
+   "id": "M03",
+   "name": "30 % billiger als eine Cloud",
+   "state": "open",
+   "evidence": [
+    "artifacts/omega/wirtschaft-plant/report.json"
+   ],
+   "missing": "der Vergleich mit einer echten Cloud kostet Geld"
+  },
+  {
+   "id": "M04",
+   "name": "Fremde Rechner sicher abgegrenzt",
+   "state": "open",
+   "evidence": [],
+   "missing": "Bescheinigung der Hardware und Grenzen beim Arbeiter"
+  },
+  {
+   "id": "M05",
+   "name": "Arbeitsteilung günstiger als allein",
+   "state": "open",
+   "evidence": [],
+   "missing": "eine bezahlte Aufgabe mit fremdem Käufer und fremden Arbeitern"
+  },
+  {
+   "id": "M06",
+   "name": "MPP als weitere Schiene",
+   "state": "open",
+   "evidence": [
+    "node/mpp.mjs"
+   ],
+   "missing": "der Zugang beim Anbieter; bis dahin wird sie nicht als Zahlart verkauft"
+  },
+  {
+   "id": "E01",
+   "name": "Vergleich mit starker Suche",
+   "state": "waits_for_others",
+   "evidence": [
+    "tools/oracle.mjs"
+   ],
+   "missing": "ein Zugang zur Vergleichssuche, den der Eigentümer freigibt"
+  },
+  {
+   "id": "E02",
+   "name": "95 % vermittelte Aufträge",
+   "state": "waits_for_others",
+   "evidence": [
+    "artifacts/omega/wirtschaft-market/report.json"
+   ],
+   "missing": "bezahlte Aufträge von Fremden"
+  },
+  {
+   "id": "E03",
+   "name": "Fairer Anteil bei einem Betrieb",
+   "state": "waits_for_others",
+   "evidence": [],
+   "missing": "ein Betrieb, der mitmacht"
+  },
+  {
+   "id": "E04",
+   "name": "99 % der Betrugsfälle erkannt",
+   "state": "waits_for_others",
+   "evidence": [
+    "artifacts/omega/wirtschaft-store-word/report.json"
+   ],
+   "missing": "eine lizenzierte Sammlung bekannter Fälle"
+  },
+  {
+   "id": "E05",
+   "name": "Unabhängige Prüfung der Wächter",
+   "state": "waits_for_others",
+   "evidence": [],
+   "missing": "ein fremder Prüfer"
+  },
+  {
+   "id": "E06",
+   "name": "Beweise von Fremden nachgestellt",
+   "state": "waits_for_others",
+   "evidence": [],
+   "missing": "jemand, der die Proben auf eigener Maschine laufen lässt"
+  }
+ ],
+ "blockers": [
+  "Reichweite: etwa 40 fremde Arbeitssitzungen am Tag, und keine hat bisher bezahlt",
+  "ChatGPT-App: wartet auf die Prüfung bei OpenAI",
+  "Google: der Index zeigt überwiegend Steckbriefe fremder Websites; die neue Regel wirkt erst, wenn Google die Seiten neu liest"
+ ],
+ "next_action": "3.262 durch die ganze Beweisreihe bringen und einspielen, dann dieselben Türen von außen und die hundert Fragen noch einmal prüfen",
+ "owner_approval_needed": [
+  "eine eigene Live-Testzahlung (0,05 USDC oder 0,99 USD), die nie als Umsatz zählt",
+  "die Abrechnung nach Takt ab dem 27.12. für höchstens 20 Zahler und 1 USD am Tag",
+  "neue Nachrichten an Fremde, zum Beispiel an den Betreiber von beacon.host",
+  "Geld für Vergleichsläufe mit fremden Modellen"
+ ]
+}

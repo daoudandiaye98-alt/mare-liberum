@@ -1,0 +1,12 @@
+{
+ "what": "the newest blind set, asked live once, cold",
+ "set": "docs/omega2/blind/set-7.json",
+ "node": "3.260.0",
+ "at": "2026-12-25T00:43:00Z",
+ "asked": 100,
+ "right": 63,
+ "wrong": 15,
+ "p50_ms": 728,
+ "p95_ms": 2679,
+ "note": "one line counted right names the wrong founding year (Bundesbank for Bundesrepublik), and one counted wrong is right (lead melts at 327.5 °C, printed as 328): the sums stay as they were counted"
+}
