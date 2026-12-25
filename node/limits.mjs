@@ -203,9 +203,9 @@ export function pieceOf(found, html) { const w = found.split(' ').slice(0, 60); 
 // what of its rows a page says today: { id: [the piece to look for, the first 160 signs of what stands there] }
 // (a paragraph of a law is a short page)
 export function readLimits(page, html) { const t = textOf(html); if (t.length < (SLOW.test(page.uri) ? 200 : 800)) throw new Error('a page without text'); const o = {}; for (const r of page.rows) { const m = r.see.exec(t); if (m) o[r.id] = [pieceOf(m[0], html), m[0].slice(0, 160)]; } return o; }
-// the sources of the book, one for each page (node/knownread.mjs). The laws of Germany stand on a server that lets one page through a minute: it is asked no faster
+// the sources of the book, one for each page (node/knownread.mjs). The laws of Germany stand on a server that lets little through from one address: it is asked slowly
 const SLOW = /^https:\/\/www\.gesetze-im-internet\.de\//;
-export const LIMITSOURCES = Object.fromEntries([...byPage].map(([k, p]) => [k, { by: p.by, licence: 'a fact, with its address', uri: p.uri, least: 0, moves: true, html: true, ...(SLOW.test(p.uri) ? { rest: 50_000 } : {}), take: (t) => readLimits(p, t) }]));
+export const LIMITSOURCES = Object.fromEntries([...byPage].map(([k, p]) => [k, { by: p.by, licence: 'a fact, with its address', uri: p.uri, least: 0, moves: true, html: true, ...(SLOW.test(p.uri) ? { rest: 8_000 } : {}), take: (t) => readLimits(p, t) }]));
 
 // ---------------------------------------------------------------- asked: every word of the question has to be one the row knows, and one of every group has to be there
 const FREE = new Set(cut('limit limits limitation maximum max maximal size default value quota number count allowed allow permitted per how long large big high many much before one single each every can may be api about roughly over i my does have has get use using make call calls request requests service amount restriction cap threshold upper top biggest largest longest höchste maximale maximal größe grenze limitierung erlaubt wie groß lang viele darf pro stunde minute sekunde tag second hour day minute hours seconds minutes days mb gb kb byte bytes 2026 2027 cost costs evicted wait until or and it zeichen sein lang hat haben höchstens then than default does to from into store stored send sent fit work'));
