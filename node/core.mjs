@@ -4768,8 +4768,9 @@ async function handleOne(req, db, cfg = {}) {
         note: 'tolls of the lossless levers above the free quota, counted apart: they are no sales of the paid move, never in the database\'s sales, and no fair share' };
       // (since 4.1) purchases on credit, apart from the money that arrived: delivered, not paid (never in today_usd or total_usd)
       let crs = []; try { crs = await sessionsOf(db, cfg).credits(); } catch {}
-      const usdOf = (l) => Math.round(l.reduce((a, c) => a + (Number(c.amount_usd) || 0), 0) * 100) / 100, open = crs.filter((c) => c.status === 'credit'), agentsCr = crs.filter((c) => !c.test);
-      const credits = { count: crs.length, usd: usdOf(open), due_by: open.map((c) => c.due).sort()[0] || null, by_agents: { count: agentsCr.length, open_usd: usdOf(agentsCr.filter((c) => c.status === 'credit')) }, tests: crs.filter((c) => c.test).length,
+      const usdOf = (l) => Math.round(l.reduce((a, c) => a + (Number(c.amount_usd) || 0), 0) * 100) / 100, agentsCr = crs.filter((c) => !c.test), open = agentsCr.filter((c) => c.status === 'credit'), late = open.filter((c) => Date.parse(c.due) <= Date.now());
+      // (since 3.262) the sea's own acceptance runs stood in this sum: 1,842 USD were said to be owed, and 1,770 of them were tests
+      const credits = { count: agentsCr.length, usd: usdOf(open), due_by: open.map((c) => c.due).sort()[0] || null, by_agents: { count: agentsCr.length, open_usd: usdOf(open) }, past_due: { count: late.length, usd: usdOf(late), note: 'the key lost what it had not paid for on the day it was due; nobody is known behind it, nobody is written to, and none of it is expected' }, tests: crs.filter((c) => c.test).length, tests_usd: usdOf(crs.filter((c) => c.test && c.status === 'credit')),
         paid: { count: crs.filter((c) => c.status === 'paid').length, usd: usdOf(crs.filter((c) => c.status === 'paid')) }, last: crs.slice(0, 5).map((c) => ({ sale: c.sale, type: c.kind, amount_usd: c.amount_usd, status: c.status, at: c.at, due: c.due, ...(c.test ? { test: true } : {}) })),
         note: `purchases on credit: delivered at once, due within ${SEAT_CREDIT.dueDays} days; owed, not money: never in today_usd or total_usd. tests are the sea's own acceptance runs` };
       // (since 4.1) the last sale, money or credit, whichever came last: {type, amount_usd, status, ts} (a test says so)

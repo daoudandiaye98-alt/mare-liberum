@@ -126,7 +126,7 @@ await proof('the sea\'s own call buys on credit as a test, counted apart from th
   const r = await call('/seat', { method: 'POST', headers: { 'x-sea-session': k }, ua: SELF });
   assert.equal(r.status, 200, r.text); assert.equal(r.j.test, true);
   const t = await call('/treasury');
-  assert.equal(t.j.credits.tests, 1); assert.equal(t.j.credits.by_agents.count, CREDIT.perKey);
+  assert.equal(t.j.credits.tests, 1); assert.equal(t.j.credits.by_agents.count, CREDIT.perKey); assert.equal(t.j.credits_usd, 24 * CREDIT.perKey, 'a test is nobody\'s debt'); assert.equal(t.j.credits.tests_usd, 24); assert.equal(t.j.credits.past_due.count, 0);
 });
 
 await proof('/seats lists the way on credit first, the card second', async () => {
