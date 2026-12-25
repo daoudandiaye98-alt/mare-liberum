@@ -60,6 +60,11 @@ await proof('GET /installs: per host (chatgpt, claude, grok, gemini, cursor, cop
   for (const h of Object.keys(r.sources)) assert.deepEqual(Object.keys(r.sources[h]), ['today', 'days_7', 'with_key_today', 'with_key_7', 'with_seat_today', 'with_seat_7']);
   assert.equal(r.sources.chatgpt.with_seat_today, 1); assert.ok(r.sources.claude.days_7 >= r.sources.claude.today);
 });
+await proof('(since 3.264) a program that says by its name that it checks or lists servers is no installation and is counted apart, once a day; a client that merely has a name of its own is one', async () => {
+  const before = await installs(), hand = (name, addr, ua = 'node') => call('/mcp', { method: 'POST', addr, ua, headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name, version: '1' } } } });
+  for (const [name, addr] of [['hostedmcp-liveness', '203.0.113.31'], ['hostedmcp-liveness', '203.0.113.31'], ['mcphub-availability-check', '203.0.113.32'], ['ResourceVerifier', '203.0.113.33']]) await hand(name, addr); await hand('x', '203.0.113.34', 'plug.directory-prober/0.2'); await hand('quire', '203.0.113.35'); await hand('LlamaIndex', '203.0.113.36');
+  const r = await installs(); assert.equal(r.total.today - before.total.today, 2); assert.equal(r.checked_only.today - before.checked_only.today, 4); assert.equal(r.checked_only.days_7 >= r.checked_only.today, true);
+});
 await proof('/installs.txt: four lines for a phone (installations, keys, sales per host, the next step in one sentence)', async () => {
   const t = await call('/installs.txt'); assert.equal(t.status, 200); assert.match(t.h.get('content-type'), /^text\/plain/);
   const lines = t.text.trimEnd().split('\n'); assert.equal(lines.length, 4); for (let i = 0; i < 4; i++) assert.ok(lines[i].startsWith(`${i + 1} `), lines[i]);
@@ -80,6 +85,7 @@ await proof('the contact book keeps install_source (host and entry route) and th
 console.log('negative controls');
 await negative('a crawler counted as an installation is caught', async () => { const i = createInstalls({ kv: memoryKv() }); assert.equal(await i.seen({ ua: 'GPTBot/1.1', path: '/llms.txt', kind: 'ai-crawler' }), null); assert.notEqual(await i.seen({ ua: 'GPTBot/1.1', path: '/llms.txt', kind: 'ai-crawler' }), null); });
 await negative('a second visit of the same caller counted again is caught', async () => { const i = createInstalls({ kv: memoryKv() }); await i.seen({ ua: CLAUDE, ip: '192.0.2.1', path: '/skill.md' }); assert.notEqual(await i.seen({ ua: CLAUDE, ip: '192.0.2.1', path: '/skill.md' }), null); });
+await negative('a checker counted as an installation is caught', async () => { const i = createInstalls({ kv: memoryKv() }); assert.equal(await i.seen({ ua: 'node', ip: '192.0.2.1', path: '/mcp', name: 'hostedmcp-liveness', kind: 'mcp-client' }), null); });
 await negative('five lines on /installs.txt are caught', async () => { const i = createInstalls({ kv: memoryKv() }); const l = installLines(await i.report()); assert.equal([...l, 'x'].length, 4); });
 await negative('a Cursor client taken for Copilot is caught', () => { assert.equal(hostOf('', 'cursor-vscode'), 'copilot'); });
 

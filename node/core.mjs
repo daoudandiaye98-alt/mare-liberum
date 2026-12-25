@@ -2637,7 +2637,7 @@ const bookSays = (cfg, goal, own = false) => {
 const reefSays = (db, cfg, base, q, own) => { const a = reefBook().ask(q); if (!a || !(looksBroken(q) || (a.hit.sure && !/\b(?:how (?:to|do|can)|command|generate|create|example|tutorial|erstellen|befehl)\b/i.test(q)))) return null; if (!own) reefCount(db, cfg).hit(a.hit.id); return { ...a, page: `${base}/reef/${a.hit.id}` }; };
 const onceOf = (db, cfg) => (db.onceBook ||= createOnceBook({ kv: cfg.kv || db.kv || memoryKv() }));
 // (since 4.0) the installations of the hosts (node/installs.mjs): counted behind the answer, never in its way
-const installsOf = (db, cfg) => (db.installs ||= createInstalls({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey() }));
+const installsOf = (db, cfg) => (db.installs ||= createInstalls({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey(), checks: checkerName }));
 // (since 3.118) the traffic report (node/traffic.mjs): visitors and purchases per channel; the till tells it of every sale (once per ledger)
 const TRAFFIC_LISTENED = new WeakSet();
 // (since 3.248) money seen to arrive, told to the reserve behind the pearls (node/reserve.mjs): every sale of the till's books that is
@@ -6373,7 +6373,7 @@ async function handleOne(req, db, cfg = {}) {
       const d = await memoOf(sea, 'adoption', async () => {
         const [v, book, ins, ab, val, cds] = await Promise.all([openOf({ sea, ledger: ledgerOf(cfg), version: VERSION, base, tools: [...TOOL_NAMES] }), adoptionOf(db, cfg).read(), installsOf(db, cfg).report().catch(() => null), aboardOf(db, cfg).stats().catch(() => null), sea.ecoPulse?.().catch(() => null), cardsOf(db, cfg).stats().catch(() => null)]);
         const [ans, lk] = await Promise.all([cfg.answers?.days?.().catch(() => null) ?? null, linksOf_(db, cfg).days().catch(() => null)]); const doc = adoptionDoc({ base, version: VERSION, at: v.at, book, open: v, installs: ins });
-        return { board: boardDoc({ at: v.at, version: VERSION, base, adoption: doc, book: book.days, open: v, answers: ans, links: lk }), d: { ...adoptionDoc({ cards: cds, base, version: VERSION, at: v.at, book, open: v, installs: ins, aboard: ab, residents: { on_a_schedule_24h: val?.activeResidents24h ?? null } }), runs: runsDoc(await runsOf(db, cfg).read(), v.at) }, saved: v.savings ? { since: v.savings.since, measured: v.savings.all.measured } : null };
+        return { board: boardDoc({ at: v.at, version: VERSION, base, adoption: doc, book: book.days, open: v, answers: ans, links: lk, installs: ins }), d: { ...adoptionDoc({ cards: cds, base, version: VERSION, at: v.at, book, open: v, installs: ins, aboard: ab, residents: { on_a_schedule_24h: val?.activeResidents24h ?? null } }), runs: runsDoc(await runsOf(db, cfg).read(), v.at) }, saved: v.savings ? { since: v.savings.since, measured: v.savings.all.measured } : null };
       }, cfg.openMemoMs ?? OPEN.memoMs);
       if (path === BOARD.path || path === BOARD.data) return path === BOARD.path && wantsHtml() ? html(boardPage(base, d.board), 60) : ajson(d.board, 200, { 'cache-control': 'public, max-age=60, s-maxage=60', vary: 'accept', 'x-robots-tag': 'noindex', ...CORS });
       return path === ADOPTION.path && wantsHtml() ? html(activityPage(base, d.d, d.saved), 60) : ajson(d.d, 200, { 'cache-control': 'public, max-age=60, s-maxage=60', vary: 'accept', 'x-robots-tag': 'noindex', ...CORS });

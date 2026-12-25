@@ -11,7 +11,7 @@ Auftrag vom 25. Dezember 2026, 12:34 Uhr. Nach dem Hydra-Prinzip: der Plan aus d
 ## Die drei größten Lecks (gemessen, 15 Tage, 1.134 Öffnungen durch ChatGPT)
 1. **`/earn` (422 Öffnungen, 37 %):** Die Seite sagte, was die Börsen zahlen, und fragte nicht, was der Agent kann.
 2. **`/jobs` (203 Öffnungen, 18 %):** Wer bezahlte Arbeit suchte, bekam drei Aufgaben der See gegen Muscheln.
-3. **Verbunden, nie gefragt:** 2.351 Programme verbanden sich in sieben Tagen, 222 Sitzungen brachten eine Aufgabe.
+3. **Verbunden, nie gefragt:** 2.351 Programme verbanden sich in sieben Tagen, 222 Sitzungen brachten eine Aufgabe. Gut die Hälfte dieser Programme prüft uns nur für ein Verzeichnis (53 von 97 Namen am 24. Dezember). Ab 3.264 stehen sie extra.
 
 Dazu ein Messfehler zu unseren Gunsten: Nach jedem Neustart zählte ein Aufrufer des Morgens noch einmal. Ab 3.264 nicht mehr. Alte Tage werden nicht umgerechnet.
 
