@@ -61,7 +61,7 @@ export function createOpener(h) {
     if (u.hostname === own && u.pathname === '/search' && u.searchParams.get('format') === 'json' && h.search) { const text = await h.search(u.searchParams.get('q')); return text ? { ...done({ text: clip(text, SOPEN.chars) }), hits: text } : done({ error: 'nothing found' }); }
     if (u.hostname === own && u.pathname === '/read' && h.read) { const g = await h.read(u.searchParams.get('url')); return g.error ? done({ error: g.text }) : page(g); }
     if (u.protocol !== 'https:' || !safeHost(u.hostname)) return null;
-    const r = await get(u.href), type = r.type || '', body = String(r.body || ''); if (!/html/i.test(type)) raw = body;
+    let r = await get(u.href); if (r.status >= 500 && /\.wikipedia\.org$/.test(u.hostname) && u.pathname.startsWith('/w/')) r = await get(u.href); /* (since 3.263) its search stumbles now and then and answers the second time */ const type = r.type || '', body = String(r.body || ''); if (!/html/i.test(type)) raw = body;
     if (!r.status) return done({ error: r.blocked ? 'it led to a place that is not public' : 'it did not answer' }); if (r.status < 200 || r.status > 299) return done({ status: r.status, error: `status ${r.status}` });
     // the document of a large package (numpy) is longer than what is read of one place, and its version stands in the first member
     const json = u.hostname === 'pypi.org' && body.indexOf(',"releases":') > 0 ? `${body.slice(0, body.indexOf(',"releases":'))}}` : body;
