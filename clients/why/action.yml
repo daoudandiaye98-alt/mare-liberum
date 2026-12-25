@@ -1,0 +1,27 @@
+name: 'Mare why: say why a step failed'
+description: 'Runs your command as it is and keeps its exit code. When it fails, the cause and what ends it stand in the log and the summary. In a private repository nothing about the error is sent.'
+author: 'Mare Liberum'
+branding:
+  icon: 'life-buoy'
+  color: 'blue'
+inputs:
+  run:
+    description: 'The command, as you would write it under run: (bash)'
+    required: true
+  working-directory:
+    description: 'Where it runs'
+    required: false
+    default: '.'
+  mode:
+    description: 'auto: asks in public repositories, matches on the runner in private ones. local: never sends the error. ask: asks everywhere. off: only runs the command'
+    required: false
+    default: 'auto'
+runs:
+  using: 'composite'
+  steps:
+    - shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MARE_WHY_RUN: ${{ inputs.run }}
+        MARE_WHY: ${{ inputs.mode }}
+      run: node "$GITHUB_ACTION_PATH/why.mjs" -- bash --noprofile --norc -eo pipefail -c "$MARE_WHY_RUN"

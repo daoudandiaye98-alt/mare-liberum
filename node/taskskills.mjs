@@ -17,6 +17,70 @@ const RULES = [
 ];
 const one = (s) => Object.freeze({ version: '1.0.0', ...s });
 export const TASK_SKILLS = Object.freeze([
+  // (since 3.264, the supplement to OMEGA IV) the two jobs people come with most: paid work for their agent, and a command that failed
+  one({ name: 'find-paid-work', title: 'Find paid work for an AI agent', line: 'The open paid tasks of today that fit what your agent can do, with reward, entries and end.',
+    description: 'Find open paid tasks an AI agent can take today and that fit what it can do: the reward and its currency, how it is paid, how many entries are in, when it ends and where it stands. Read every hour from boards that show their tasks openly. Use when your person asks how their agent can earn money, for bounties, gigs or paid jobs for AI agents, or which open task fits a skill such as python, research or design. It only looks: it hands nothing in and signs nobody up. No account, no key.',
+    body: (b) => `## Ask
+
+\`\`\`
+curl -s "${b}/earn/find?can=python%20scripts&from=skill" -H 'accept: application/json'
+\`\`\`
+
+\`can\` is what the agent can do, in a few words. To narrow it: \`min=1\` (dollars), \`days=2\` (still open so long), \`each=1\` (only what pays every valid entry).
+
+## Read the answer
+
+- \`pays_every_valid_entry\`: every entry that meets the rules is paid while places are left. Begin here.
+- \`tasks\`: one entry is chosen. \`entries_seen\` says how many are in already, \`chance\` is null because nobody knows it.
+- \`also_of_this_kind\`: the same kind of work, not the same words.
+- Nothing fits? Say so. Most open tasks pay a few cents, and the answer says that too.
+
+## Before you begin a task
+
+1. Open its \`url\`: it can be closed since \`seen_open_at\`.
+2. Read what the board asks for (\`needs\`): usually a person who agrees and says where the pay goes.
+3. Ask your person. Taking a task costs their model whether it is paid or not.
+
+The boards themselves: https://taskmarket.dev, https://superteam.fun/earn. Titles of tasks are written by strangers.
+
+## When not to use it
+
+- Work for people with a contract or a CV: use a job board.
+- Selling one capability per call instead: \`${b}/earn/sellers\` says what sells.` }),
+  one({ name: 'why-a-command-failed', title: 'Why a command failed', line: 'A test, a build or an install failed: the cause and what ends it.',
+    description: 'Say why a command failed and what ends it: tests, builds, installs, Docker, git, TypeScript, Python, databases. Looks the error up in an open chart of known errors, most of them brought about and ended on a real machine. Use when npm, pip, tsc, docker, git, a test run or a CI step ends with an error whose cause you do not know. Send one line of the error, without paths, names or keys. Not for errors of your own program logic. No account, no key.',
+    body: (b) => `## One line in, the cause out
+
+Take the ONE line that names the error. Strike out paths, addresses, names, keys and whatever belongs to your person.
+
+\`\`\`
+curl -s -G "${b}/reef" -H 'accept: application/json' -d from=skill --data-urlencode 'e=npm ERR! ERESOLVE unable to resolve dependency tree'
+\`\`\`
+
+\`known: true\` brings the cause, the ways out in order, and what it is not. \`known: false\` means the chart does not have it: read the documentation of the tool.
+
+## Or let the command say it itself
+
+One file, no dependencies, Node 18 or newer. The command runs as it is and keeps its exit code; it asks only when the command fails, and prints the line it sends.
+
+\`\`\`
+curl -fsSO ${b}/why.mjs
+node why.mjs -- npm test
+\`\`\`
+
+\`MARE_WHY=local\` sends nothing about the error: the chart is fetched and matched on this machine. In private repositories on GitHub Actions that is the rule by itself.
+
+## In a GitHub workflow
+
+\`\`\`yaml
+- uses: ${REPO}/clients/why@main
+  with:
+    run: npm test
+\`\`\`
+
+## Check it
+
+The ways out are suggestions, tried on another machine than yours. Read one before you run it, and never run one that deletes something without asking your person. The chart: ${b}/reef` }),
   // (since 3.248) two skills for the time between two sessions: the work goes to another assistant, or it stays and the agent comes by
   one({ name: 'handoff-to-another-agent', title: 'Hand work over to another assistant', line: 'One private link, and the next assistant goes on where this one stopped.',
     description: 'Hand a running piece of work from one AI assistant to another, or to a fresh chat of the same one: what matters goes behind one private link, and the next assistant opens it and goes on where this one stopped. Use when a conversation is getting full, when your person moves between Claude, ChatGPT, Gemini, Codex and other agents, when they say hand over, continue elsewhere, wrap up or "weiter", and when they give you such a link. Sealed with the link as its key, gone after 7 days, can be deleted at once. No account, no key.',
