@@ -132,7 +132,7 @@ if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
     ['the first that opens wins', 'node/sonaropen.mjs', "if (o.text && (!goal || o.stage !== 'opened')) {", 'if (o.text) {'],
-    ['no page behind the best hit', 'node/sonaropen.mjs', 'if (hits && h.read && pages < SOPEN.pages) {', 'if (false) {'],
+    ['no page behind the best hit', 'node/sonaropen.mjs', 'if (hits && h.read && pages < most) {', 'if (false) {'],
     ['no end in time', 'node/sonaropen.mjs', 'last = setTimeout(end, budget);', 'last = setTimeout(end, 60_000);'],
     ['the list is cut before it is turned', 'node/sonaropen.mjs', 'if (want) v = lift(v, 3);', ''],
     ['a missing thing is not named', 'node/sonaropen.mjs', '...(v.lacks ? { lacks: v.lacks } : {}),', ''],
