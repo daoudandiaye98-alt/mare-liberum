@@ -10,7 +10,7 @@
   { "leak": "Nach einem Neustart zählte derselbe Aufrufer noch einmal (zu unseren Gunsten)", "measured": "3 bis 10 Neustarts am Tag", "built": "Geheimnis des Tages übersteht den Neustart", "seen_by": "`tools/adoption-proof.mjs`" }
  ],
  "blind": { "asked": 200, "right": 59, "wrong": 13, "open": 128, "version": "3.263.0", "before": { "version": "3.262.0", "right": 49, "wrong": 18, "open": 133 } },
- "blockers": [ "Die ChatGPT-App ist weiter in Prüfung bei OpenAI.", "npm und Moltbook brauchen ein Konto von Daouda.", "In die Kataloge von Coinbase und PayAI kommt nur, wer eine erste Zahlung bekam." ],
- "owner": [ "Die fünf Testzahlungen über zusammen 0,09 USDC, als eigene gekennzeichnet (`/pay/wallet`).", "Takt ab 27. Dezember: höchstens 20 Zahler und 1 USD am Tag.", "Ein npm-Konto, dann läuft `why.mjs` als `npx`-Befehl." ],
+ "blockers": [ "Die ChatGPT-App ist weiter in Prüfung bei OpenAI.", "Moltbook braucht einen Entwicklerantrag von Daouda, npm seine Anmeldung für Fassung 0.2.0.", "In die Kataloge von Coinbase und PayAI kommt nur, wer eine erste Zahlung bekam." ],
+ "owner": [ "Die fünf Testzahlungen über zusammen 0,09 USDC, als eigene gekennzeichnet (`/pay/wallet`).", "Takt ab 27. Dezember: höchstens 20 Zahler und 1 USD am Tag.", "npm: Das Konto gibt es seit dem 10. Dezember, Fassung 0.1.0 ist draußen. Fassung 0.2.0 liegt bereit (`clients/js`) und braucht seine Anmeldung, dann läuft `npx mare-liberum why -- npm test`." ],
  "next": "3.264 durch die Prüfreihe bringen und live stellen, dann 200 neue fremde Fragen stellen, die niemand gelesen hat."
 }

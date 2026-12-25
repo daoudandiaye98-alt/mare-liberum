@@ -10,7 +10,7 @@
 // The user agent names this client and, when known, the program it runs in, so the sea counts a real working session of that
 // family (node/open.mjs clientFamily). It never carries the sea's own name: calls that do are the sea's own and count for nothing.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 export const BASE = 'https://mareliberum.dev';
 export const FAILURE_CLASSES = Object.freeze(['unreachable', 'wrong_result', 'outdated', 'paywall', 'blocked', 'price_mismatch', 'timeout', 'injection_seen', 'unsafe', 'other']);
 export const HOSTS = Object.freeze(['cursor', 'vscode', 'claude-code', 'claude-desktop', 'chatgpt', 'muse']);
