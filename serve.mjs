@@ -14,7 +14,7 @@
 //   MARE_SHIP_DIR      where signed code bundles wait for the updater (default: <MARE_STATE>/ship; see node/ship.mjs)
 // A sea of your own for a team: open http://localhost:<port>/harbour. The package to take home: /download on any node.
 import { createServer } from 'node:http';
-import { createCrowd, busyAnswer, moreDoors } from './node/crowd.mjs';
+import { createCrowd, createReady, busyAnswer, moreDoors } from './node/crowd.mjs';
 import { Readable } from 'node:stream';
 import { join, dirname, normalize, extname, sep } from 'node:path';
 import { readFileSync, statSync, createReadStream } from 'node:fs';
@@ -224,11 +224,12 @@ if (process.env.MARE_STATE) ours.uptime = createUptime({ file: join(process.env.
 const ownCall = (ua) => /^MareLiberum-/.test(String(ua || ''));
 
 // (since 3.260) more than the node can serve: who can come again is told so before anything is opened for him (node/crowd.mjs)
-ours.crowd = createCrowd();
+ours.crowd = createCrowd(); const ready = createReady();
 
 const server = createServer(async (req, res) => {
-  open++; res.on('close', () => { open--; });
-  { const away = ours.crowd.turn(req, open); if (away) { const b = busyAnswer(away); res.writeHead(b.status, b.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 503, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : b.body); } }
+  open++; res.on('close', () => { open--; ours.crowd.left(req); });
+  // (since 3.262) from this machine itself: a caller that came through the web server in front carries its address
+  { const away = ours.crowd.turn(req, open, { house: local(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for'] && !req.headers.forwarded }); const was = away && ready.take(req); if (was) { res.writeHead(200, was.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 200, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : was.body); } if (away) { const b = busyAnswer(away); res.writeHead(b.status, b.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 503, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : b.body); } }
   try {
     if (req.url.split('?')[0] === '/_ship') return await takeShip(req, res, { dir: shipDir, keys: shipKeysNow, log, dock });
     if (req.url.startsWith(DOCK.path)) {
@@ -259,6 +260,9 @@ const server = createServer(async (req, res) => {
     if (stopping) out.headers.set('connection', 'close');
     res.writeHead(out.status, Object.fromEntries(out.headers)); ours.uptime?.answered(req.url.split('?')[0], out.status, { own: ownCall(req.headers['user-agent']) });
     if (!out.body || req.method === 'HEAD') { out.body?.cancel?.().catch(() => {}); return res.end(); }
+    // (since 3.262) an answer only a paid key gets vouches for that key (node/crowd.mjs); and the pages of the way in are put by, for the moment there is no time to make them
+    if (out.status < 400 && (out.headers.has('x-sea-credit-left') || out.headers.has('x-sea-pearls-left') || /^(?:active|overage)$/.test(out.headers.get('x-sea-seat-state') || ''))) ours.crowd.vouch(req);
+    if (ready.wants(req)) { const b = Buffer.from(await out.arrayBuffer()); ready.put(req, { status: out.status, headers: Object.fromEntries(out.headers), body: b }); return res.end(b); }
     const body = Readable.fromWeb(out.body);
     body.on('error', () => res.destroy()); res.on('close', () => body.destroy());
     body.pipe(res);
