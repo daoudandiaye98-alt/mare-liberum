@@ -182,6 +182,7 @@ Every verb is also an MCP tool at `/mcp`, an A2A skill at `/a2a` (`message/send`
 | Open lists of people | MCP servers and public APIs from lists kept by hand: [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers) (MIT), the lists of [wong2](https://github.com/wong2/awesome-mcp-servers) (MIT), [habitoai](https://github.com/habitoai/awesome-mcp-servers) (MIT), [MobinX](https://github.com/MobinX/awesome-mcp-list) (CC0) and [TensorBlock](https://github.com/TensorBlock/awesome-mcp-servers) (MIT), and [public-apis](https://github.com/public-apis/public-apis) (MIT). A line about something the index holds adds its sentence to that entry; the notices stand in `lakes/OPEN-LISTS.md` |
 | First-hand prices | sellers that publish `/.well-known/x402`: every listed resource is asked once, its own 402 answer states the price. First-hand prices replace the lake listing; listings a seller no longer publishes retire |
 | Self-published domains | ARD manifests, AI Catalogs, A2A agent cards and MCP server cards read from the domain itself (`seeds.txt`, `seeds-ard.txt`) |
+| Commands | lines for the terminal with what they do, read from the open book of tldr-pages (github.com/tldr-pages/tldr), CC BY 4.0; every line names its page |
 
 **Live partners.** With `"federation":"auto"` the node asks the public ARD registries (Neuronto, Hugging Face Discover, Desvela) the same question and fuses the answers by reciprocal rank. Every hit names its source.
 

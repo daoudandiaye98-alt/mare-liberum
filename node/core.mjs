@@ -27,6 +27,7 @@ import { certAnswer } from './zeugnisdoor.mjs';
 import { createHostProof } from './hostproof.mjs'; // (since 3.256)
 import { createRuns, runsDoc } from './runs.mjs'; // (since 3.256)
 import { priceVersion } from './pricever.mjs'; // (since 3.256) one version for all prices
+import { commandOf } from './commands.mjs';
 import { GUIDE, shortGuide, tariffOf } from './tariff.mjs'; // (since 3.262) one table of what every door costs, and the short guide made from it
 import { withMandates, createOnceBook, mandateRefusal, DOOR_MICRO, usd as usdOfMicro } from './kontor.mjs'; // (since 3.250) keys with a limit, one-time marks, quotes and the account
 import { kontorAnswer, isKontor } from './kontordoor.mjs';
@@ -2601,7 +2602,9 @@ const reefCount = (db, cfg) => (db.reefCount ||= createReefCount({ kv: cfg.kv ||
 // questions written blind on 23 December, "taux de TVA en Espagne" and "capital de Mongolia" got nothing after three seconds, while both stood in the book, read at the
 // World Bank and the European Commission the day before. Only a row that is still good and has no second witness against it; what moves by the day is no row
 // a need of every day and the tool most people take for it, with its line (node/toolbox.mjs): an answer, never "verified"
-const toolSays = (goal) => { const t = findTool(goal); return t ? { id: `tool:${t.id}`, ticket: { steps: [{}] }, got: { name: 'the toolbox of Mare Liberum', endpoint: t.at, stage: 'answered', found: t.text, text: t.text, at: t.monthly ? counted().at : undefined, answer: { value: t.name, what: 'a tool for this', run: t.run, ...(t.monthly ? { downloads_last_month: t.monthly } : {}) } } } : null; };
+// (since 3.262) and the line for the terminal, from the open book of tldr-pages (node/commands.mjs)
+const lineSays = (goal) => { const c = commandOf(goal); return c ? { id: `line:${c.id}`, ticket: { steps: [{}] }, got: { name: 'tldr-pages, the open book of commands (CC BY 4.0)', endpoint: c.at, stage: 'answered', found: `${c.line} · ${c.does}`, text: c.text, answer: { value: c.line, what: c.does } } } : null; };
+const toolSays = (goal) => { const t = findTool(goal); return !t ? lineSays(goal) : t ? { id: `tool:${t.id}`, ticket: { steps: [{}] }, got: { name: 'the toolbox of Mare Liberum', endpoint: t.at, stage: 'answered', found: t.text, text: t.text, at: t.monthly ? counted().at : undefined, answer: { value: t.name, what: 'a tool for this', run: t.run, ...(t.monthly ? { downloads_last_month: t.monthly } : {}) } } } : null; };
 // (the book is put together when the node starts, in serve.mjs; it takes seconds, so it is never begun while somebody waits for this answer)
 const bookSays = (cfg, goal, own = false) => {
   const k = knownOf(cfg); if (!k?.find) return null; if (!k.made) return toolSays(goal); const r = k.find(goal); if (!r) return toolSays(goal); if (!r.a || k.hitOf(r) !== 'exact_hit') return null; if (!own) k.note?.('exact_hit');
