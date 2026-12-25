@@ -50,8 +50,8 @@ await finish('walletpay-proof.mjs', [
   ['any coin will do', P, " && String(a.asset).toLowerCase() === o.usdc);", ');'],
   ['any sum will do', P, " || Number(t.amount) > o.most)", ')'],
   ['the same number each time', P, "Array.from(o.random(32), (x) => x.toString(16).padStart(2, '0')).join('')", "'11'.repeat(32)"],
-  ['good for a year', P, 'Math.min(600, t.maxTimeoutSeconds || 300)) , nonce', 'x'],
+  ['good for a year', P, 'Math.min(600, t.maxTimeoutSeconds || 300)), nonce', '31536000), nonce'],
   ['the catalogues learn nothing', P, "...(terms.extensions ? { extensions: terms.extensions } : {})", ''],
   ['an own try is a sale', 'node/core.mjs', "ledger = ctx.tried ? testTill(ledgerOf(cfg)) : ", 'ledger = '],
   ['the settlement of a try counts after all', 'node/core.mjs', "...(p?.status ? { status: 'test' } : {}) })", '})'],
-].filter(([n]) => n !== 'good for a year').concat([['good for a year', P, 'Math.min(600, t.maxTimeoutSeconds || 300)), nonce', '31536000), nonce']]));
+]);

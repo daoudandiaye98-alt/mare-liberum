@@ -65,8 +65,8 @@
     "tools/omega-load.mjs",
     "tools/crowd-proof.mjs"
    ],
-   "limit": "eine Maschine; 300 in der Sekunde nur mit Abweisungen, die höheren Stufen brauchen mehrere Knoten",
-   "next": "S1 und S2 auf eigener Maschine nachmessen, S3 (mehrere Leseknoten, ein Schreiber) entwerfen und proben"
+   "limit": "eine Maschine; 300 in der Sekunde nur mit Abweisungen. Ein zweiter lesender Prozess braucht den ganzen Index noch einmal, rund 2 GB; der Knoten nimmt live schon 2,3 bis 2,7 von 8 GB, beim Wechsel der Fassung laufen zwei nebeneinander",
+   "next": "zuerst den heißen Weg eines Knotens messen und kürzen, dann S1 und S2 nachmessen; mehrere Leseknoten erst mit einer größeren oder zweiten Maschine, also nach Freigabe des Geldes"
   },
   {
    "id": "MF6",

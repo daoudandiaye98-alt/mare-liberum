@@ -179,8 +179,8 @@ if (!process.argv.includes('--no-controls')) {
     ['git: a history that forgets its past', 'node/plugrepo.mjs', '${last ? `parent ${last.sha}\\n` : \'\'}', ''],
     ['git: a flat copy that is not told it is one', 'node/plugrepo.mjs', 'if (edge && !theirs.has(edge)) out.push(line(`shallow ${edge}`));', ''],
     ['a plugin counted as a search setting', 'node/echo.mjs', "if (PLUGIN.test(ua)) return built('a plugin of the sea in another program'); ", ''],
-    ['an answered search over MCP not counted', 'node/core.mjs', 'if (wk && r0?.rows?.length) adoptionOf(db, cfg).answered(wk.key); ', ''],
-    ['an answered web search not counted', 'node/core.mjs', 'if (r?.rows?.length) adoptionOf(db, cfg).answered(', 'if (r?.results?.length) adoptionOf(db, cfg).answered('],
+    ['an answered search over MCP not counted', 'node/core.mjs', "if (wk && r0?.rows?.length) adoptionOf(db, cfg).link('usable', wk.key), adoptionOf(db, cfg).answered(wk.key); ", ''],
+    ['an answered web search not counted', 'node/core.mjs', 'if (r?.rows?.length) { const k = workKey(ip, req.headers), book', 'if (r?.results?.length) { const k = workKey(ip, req.headers), book'],
   ];
   for (const [name, f, from, to] of CONTROLS) {
     const d2 = mkdtempSync(join(tmpdir(), 'mare-stecker-ctl-'));
