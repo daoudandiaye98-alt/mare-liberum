@@ -4384,8 +4384,8 @@ async function handleOne(req, db, cfg = {}) {
       if (req.method === 'HEAD') return required(); // a HEAD takes no probe call: it would carry no answer
       const sx = { ...paidHdr, ...SESSION_CORS };
       if (sv.bad) { const r = sessionRefusal(sv, base); return json(r.body, r.status, sx); }
-      // (since 3.262) whoever paid is held to the pace of the key (node/session.mjs: 120 a minute), not to 120 an hour for the address: until 3.261 a thousand bought
-      // calls took a day to use from one machine, and a company behind one address shared them
+      // (since 3.262) whoever paid is held to the pace of the key (node/session.mjs: 120 a minute), not to 120 an hour for the address: until 3.261 a key was let off only after
+      // its first served call (FLEETS), so behind an address whose hour was used up, a new customer never got to that first call
       if (!FLEETS.has(sv.id) && !(await paidKey(sv)) && tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was taken.' } }, 429, { ...sx, 'retry-after': '300' });
       // (since 3.250) the same Idempotency-Key is answered again and taken once (node/kontor.mjs)
       const mark = req.headers.get('idempotency-key');
