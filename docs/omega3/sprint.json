@@ -1,10 +1,10 @@
 {
  "schema": "mare.sprint/1",
  "what": "the report of one sprint of the order OMEGA III; null means not read or not measured, never zero",
- "at": "2026-12-25T02:02:49.382Z",
- "version": "3.260.0",
- "commit": "1c866a187fd024f8c1dcf60e144af65ec6a65589",
- "deployed_at": "2026-12-24T22:28:06.512Z",
+ "at": "2026-12-25T03:17:41.914Z",
+ "version": "3.261.0",
+ "commit": "417f87dab93c4ab0c1f70c422f059b50dcfda3c2",
+ "deployed_at": "2026-12-25T03:06:43.275Z",
  "source": "https://mareliberum.dev",
  "measurement_window": "the last seven full days for use, the moment of reading for money",
  "tasks": {
@@ -30,26 +30,26 @@
  },
  "test_origin": "the operator: own questions, own calls, none of them counted as use",
  "independent_external_tasks": {
-  "last_7_days": 217,
+  "last_7_days": 219,
   "what": "working sessions of others that brought a task"
  },
  "reported_benefit": {
   "last_7_days": 0
  },
  "returns": {
-  "last_7_days": 49
+  "last_7_days": 51
  },
  "installed": {
-  "last_7_days": 2156,
+  "last_7_days": 2184,
   "what": "host programs that opened a door, no proof of use"
  },
  "chain_7_days": {
-  "discovery": 1818,
-  "install": 2156,
-  "first_call": 217,
+  "discovery": 1845,
+  "install": 2184,
+  "first_call": 219,
   "usable_result": null,
   "first_benefit": 0,
-  "return": 49,
+  "return": 51,
   "quote": null,
   "order": null,
   "payment": 0,
@@ -62,11 +62,11 @@
   "by_channel_7_days": {
    "http": 48,
    "gateway": 34,
-   "a2a": 37,
+   "a2a": 38,
    "search": 47,
    "mcp": 20,
    "sonar": 2,
-   "lean": 22,
+   "lean": 23,
    "reader": 4,
    "app": 3
   }
@@ -91,7 +91,7 @@
  "settled_micro_orders": 0,
  "recurring_cohort_cash": 0,
  "sponsored_units": null,
- "free_units": 4,
+ "free_units": 6,
  "unit_margin": null,
  "variable_cost_per_1000_tasks": null,
  "fixed_cost_eur_a_month": 10.1,
@@ -112,13 +112,20 @@
    "usd_a_day": 1
   }
  },
- "load": null,
+ "load": {
+  "served_2xx": 230.1,
+  "turned_away_503": 67.9,
+  "other": 0,
+  "rate": 300,
+  "where": "one process on two cores that it shares with the crowd",
+  "version": "3.262.0"
+ },
  "economy": {
   "goal_eur": 500000,
   "until": "2026-12-31T23:59:00+01:00",
-  "days_left": 6.87,
+  "days_left": 6.82,
   "remaining_eur": 500000,
-  "needed_eur_a_day": 72755,
+  "needed_eur_a_day": 73310,
   "scenarios": [
    {
     "sessions_a_day": 100,
@@ -219,9 +226,10 @@
     "tools/credit-proof.mjs",
     "tools/settle-proof.mjs",
     "tools/taktbook-proof.mjs",
-    "tools/walletpay-proof.mjs"
+    "tools/walletpay-proof.mjs",
+    "docs/omega3/microflow.json"
    ],
-   "limit": "Probelauf mit erfundenen Zahlern auf eigener Platte; kein echtes Geld, ein schreibender Prozess",
+   "limit": "100.000 Aufrufe von 500 erfundenen Zahlern, zehn Abschüsse mittendrin, 0 nicht berechnet, 0 doppelt; auf eigener Platte, kein echtes Geld, ein schreibender Prozess",
    "next": "eigene Live-Probe nur mit Freigabe"
   },
   {
@@ -246,10 +254,11 @@
    "state": "open",
    "evidence": [
     "tools/omega-load.mjs",
-    "tools/crowd-proof.mjs"
+    "tools/crowd-proof.mjs",
+    "docs/omega3/load.json"
    ],
-   "limit": "eine Maschine; 300 in der Sekunde nur mit Abweisungen, die höheren Stufen brauchen mehrere Knoten",
-   "next": "S1 und S2 auf eigener Maschine nachmessen, S3 (mehrere Leseknoten, ein Schreiber) entwerfen und proben"
+   "limit": "eine Maschine: bei 300 in der Sekunde 230 bedient (3.260: 161), der Rest gleich abgewiesen. Ein zweiter lesender Prozess braucht den ganzen Index noch einmal, rund 2 GB; der Knoten nimmt live schon 2,3 bis 2,7 von 8 GB, beim Wechsel der Fassung laufen zwei nebeneinander",
+   "next": "S2 ohne Abweisung ist noch nicht erreicht; weitere heiße Stellen kürzen, mehrere Leseknoten erst mit einer größeren oder zweiten Maschine, also nach Freigabe des Geldes"
   },
   {
    "id": "MF6",

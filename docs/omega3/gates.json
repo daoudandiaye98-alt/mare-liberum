@@ -36,9 +36,10 @@
     "tools/credit-proof.mjs",
     "tools/settle-proof.mjs",
     "tools/taktbook-proof.mjs",
-    "tools/walletpay-proof.mjs"
+    "tools/walletpay-proof.mjs",
+    "docs/omega3/microflow.json"
    ],
-   "limit": "Probelauf mit erfundenen Zahlern auf eigener Platte; kein echtes Geld, ein schreibender Prozess",
+   "limit": "100.000 Aufrufe von 500 erfundenen Zahlern, zehn Abschüsse mittendrin, 0 nicht berechnet, 0 doppelt; auf eigener Platte, kein echtes Geld, ein schreibender Prozess",
    "next": "eigene Live-Probe nur mit Freigabe"
   },
   {
@@ -63,10 +64,11 @@
    "state": "open",
    "evidence": [
     "tools/omega-load.mjs",
-    "tools/crowd-proof.mjs"
+    "tools/crowd-proof.mjs",
+    "docs/omega3/load.json"
    ],
-   "limit": "eine Maschine; 300 in der Sekunde nur mit Abweisungen. Ein zweiter lesender Prozess braucht den ganzen Index noch einmal, rund 2 GB; der Knoten nimmt live schon 2,3 bis 2,7 von 8 GB, beim Wechsel der Fassung laufen zwei nebeneinander",
-   "next": "zuerst den heißen Weg eines Knotens messen und kürzen, dann S1 und S2 nachmessen; mehrere Leseknoten erst mit einer größeren oder zweiten Maschine, also nach Freigabe des Geldes"
+   "limit": "eine Maschine: bei 300 in der Sekunde 230 bedient (3.260: 161), der Rest gleich abgewiesen. Ein zweiter lesender Prozess braucht den ganzen Index noch einmal, rund 2 GB; der Knoten nimmt live schon 2,3 bis 2,7 von 8 GB, beim Wechsel der Fassung laufen zwei nebeneinander",
+   "next": "S2 ohne Abweisung ist noch nicht erreicht; weitere heiße Stellen kürzen, mehrere Leseknoten erst mit einer größeren oder zweiten Maschine, also nach Freigabe des Geldes"
   },
   {
    "id": "MF6",

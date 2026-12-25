@@ -1,0 +1,15 @@
+{
+ "what": "tools/omega-load.mjs on this node alone, crowd and node on the same two cores, a made-up sea of 200,000 entries, nobody outside asked; no request of anybody else",
+ "at": "2026-12-25T03:17:00Z",
+ "rate": 300,
+ "served": 230.1,
+ "refused": 67.9,
+ "other": 0,
+ "where": "one process on two cores that it shares with the crowd",
+ "version": "3.262.0",
+ "p50_ms": 251.3,
+ "p95_ms": 1340.3,
+ "before": { "version": "3.260.0", "served": 160.8, "p50_ms": 494.9, "p95_ms": 1634.7 },
+ "at_100": { "served": 99.7, "refused": 0.3, "p50_ms": 5.8, "p95_ms": 118.3, "p99_ms": 1576.3, "same_hour_3_261": { "p50_ms": 16.9, "p95_ms": 731.5 } },
+ "reports": ["artifacts/omega/load-2026-12-25-100/report.json", "artifacts/omega/load-2026-12-25-300/report.json"]
+}
