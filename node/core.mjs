@@ -3363,7 +3363,7 @@ async function handleMeant(req, db, cfg) {
   if (short) out = short; else { try { out = await withNextCall(out, req, url, db, cfg, via); } catch (e) { console.error('mare_next', e?.message); } }
   if (String(out.headers.get('content-type') || '').startsWith(PLEDGE.type)) { try { out = await pledged(out, pledgeOf(db, cfg, String(cfg.base || url.origin).replace(/\/+$/, ''))); } catch (e) { console.error('mare_pledge', e?.message); } }   // (since 3.250) node/pledge.mjs
   if (inner) return out;
-  if (tk.ok && res.status === 200) behind(cfg, runOf(req, url, db, cfg).catch((e) => console.error('mare_runs', e?.message))); // (since 3.256) node/runs.mjs
+  if (tk.ok && res.status === 200) behind(cfg, runOf(req, url, db, cfg, tk.asks).catch((e) => console.error('mare_runs', e?.message))); // (since 3.256) node/runs.mjs
   try { const t = await withTakt(out, req, url, db, cfg, tk.ok, tk.named); return short ? asLean(t) : t; } catch (e) { console.error('mare_takt', e?.message); return out; }
 }
 // (since 3.248) the Takte of the day (node/takt.mjs): the active minutes of a key or of an MCP session, counted and shown, never charged here.
@@ -3399,10 +3399,12 @@ const taktOf = (db, cfg) => (db.takt ||= createTakt({ kv: cfg.kv || db.kv || mem
 const taktBookOf = (db, cfg) => (db.taktBook ||= (() => { const store = sessionsOf(db, cfg); return createTaktBook({ kv: cfg.kv || db.kv || memoryKv(), mode: cfg.taktState || String(process.env.MARE_TAKT || 'canary').trim().toLowerCase(), ...(cfg.taktFrom ? { from: cfg.taktFrom } : {}), ...(cfg.taktNow ? { now: cfg.taktNow } : {}), credit: async (h) => { const d = await store.peek(h).catch(() => null); return !d?.seat || d.mandate || !(d.seat.left > 0) ? false : d.seat.paths >= SESSION.fleetPaths ? 'covered' : true; }, minute: (h, mark) => store.minute(h, mark), marked: (h) => store.marked(h), log: (tag, w) => console.error(tag, w) }); })());
 // (since 3.256, order OMEGA II P0-G) the second way to count who worked: principal, agent and run apart, on credit, with a number, or unknown (node/runs.mjs)
 const runsOf = (db, cfg) => (db.runs ||= createRuns({ kv: cfg.kv || db.kv || memoryKv(), salt: viaKey() }));
-async function runOf(req, url, db, cfg) {
-  const path = url.pathname; if (!isLight(path) || path.startsWith('/mcp/app')) return null; const sv = sessionOf(req.headers), ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), store = sessionsOf(db, cfg); let key = null, payer = null;
+// (since 3.264) only a request that brought a task stands there, and usable is what the task got, as in node/adoption.mjs: until 3.263 every opening of a connection and
+// every page a program took at these doors was a call with a usable answer, 1,289 of them on 24 December beside 43 working sessions
+async function runOf(req, url, db, cfg, asks) {
+  const path = url.pathname; if (!asks?.job || !isLight(path) || path.startsWith('/mcp/app')) return null; const sv = sessionOf(req.headers), ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), store = sessionsOf(db, cfg); let key = null, payer = null;
   if (sv && !sv.bad) { const d = await store.peek(sv.h).catch(() => null); if (d) { key = sv.id; const p = await store.payer(sv.h).catch(() => null), own = p ? await store.peek(p.h).catch(() => null) : null; if (p && own?.seat?.paths > 0) payer = p.id; } }
-  const p = url.searchParams, what = p.get('q') || p.get('task') || p.get('goal') || p.get('url') || p.get('need') || (path.startsWith('/r/') ? path + url.search : ''); return runsOf(db, cfg).note({ payer, key, run: taskNow() || (path.startsWith('/mcp') ? sidOf(req.headers) : null), net: workNet(ip), unit: workKey(ip, req.headers), usable: 1, what: what ? `${path}|${what}` : '' });
+  const p = url.searchParams, what = p.get('q') || p.get('task') || p.get('goal') || p.get('url') || p.get('need') || (path.startsWith('/r/') ? path + url.search : ''); return runsOf(db, cfg).note({ payer, key, run: taskNow() || (path.startsWith('/mcp') ? sidOf(req.headers) : null), net: workNet(ip), unit: workKey(ip, req.headers), usable: asks.got ? 1 : 0, what: what ? `${path}|${what}` : '' });
 }
 // named (since 3.256): the call calls itself the sea's own, a crawler or a checker, and does not come from this machine. In the public count it is left out as ever;
 // in the account of a payer who said yes it counts, or a name in a header would be a way not to pay
@@ -3897,9 +3899,9 @@ async function handleOne(req, db, cfg = {}) {
     const masked = who.name === SCRIPT.name, flock = (db.followers ||= createFollowers()), rep = req.method === 'GET' ? reportOf(path, url.searchParams) : null, why = rep ? flock.judge(k, rep, { masked, asked: book.asked(k) }) : flock.follows(k) ? 'follows' : null;
     if (rep && why) return json(followAnswer(base, why), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...CORS });
     if ((why || (masked && !book.asked(k))) && /^\/(?:go|d|via)\//.test(path)) ctx.uncounted = true; if (why) working = false;
-    book.arrive(sourceOf({ masked, path, from: channelOf(said) || (cardId(url.searchParams.get('card')) ? 'card' : null), ua: req.headers.get('user-agent') || '', referer: req.headers.get('referer') || '', mcp: MCP_DOOR(path), slot: WEB_PATH.test(path), came: book.cameBy(k), host: url.hostname }));
+    ctx.asks = book.arrive(sourceOf({ masked, path, from: channelOf(said) || (cardId(url.searchParams.get('card')) ? 'card' : null), ua: req.headers.get('user-agent') || '', referer: req.headers.get('referer') || '', mcp: MCP_DOOR(path), slot: WEB_PATH.test(path), came: book.cameBy(k), host: url.hostname }));
   }
-  { const tk = taktAsk.getStore(); if (tk) { tk.ok = working && !ctx.house; tk.named = !tk.ok && !atHome(ip); tk.unit = ctx.work || workKey(ip, req.headers); tk.trace = workRet(ip, req.headers); } }
+  { const tk = taktAsk.getStore(); if (tk) { tk.ok = working && !ctx.house; tk.asks = ctx.asks || null; tk.named = !tk.ok && !atHome(ip); tk.unit = ctx.work || workKey(ip, req.headers); tk.trace = workRet(ip, req.headers); } }
   if (working && WORK_PATH.test(path)) {
     const sp = url.searchParams, gw = path.startsWith('/api/v1/'); let task = sp.get('q') || sp.get('task') || sp.get('need') || sp.get('query') || sp.get('goal') || (path.startsWith('/rate/') ? path : '');
     // (since 3.161) a call of the gateway's REST face with a task in its body counts too, under the door gateway

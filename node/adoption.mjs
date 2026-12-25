@@ -92,7 +92,8 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
       const src = here.getStore()?.src; if (!src || w.src) return; w.src = src.also ? [src.cls, 'both'] : [src.cls]; each(w, 'src'); bump(`via:${src.via}`); if (back?.()) each(w, 'back');
     },
     // (since 3.243) where this request says it comes from, held for the length of the request; a signpost read before a first call
-    arrive(src) { here.enterWith({ src }); }, touch(key, via) { if (!key || !via) return; roll(); if (came.size < ADOPTION.names && !came.has(key)) came.set(key, via); }, cameBy(key) { roll(); return came.get(key) || null; },
+    // what comes back is what this one request turns out to be: job, its task, and got, that the answer brought something
+    arrive(src) { const s = { src }; here.enterWith(s); return s; }, touch(key, via) { if (!key || !via) return; roll(); if (came.size < ADOPTION.names && !came.has(key)) came.set(key, via); }, cameBy(key) { roll(); return came.get(key) || null; },
     // (since 3.263) the task of this request: id is the salted hash of the network, the day and the words, made in node/core.mjs. Only a caller that has brought one counts
     job(id, key) { if (!id || !key) return; roll(); if (!who.has(key)) return; took(id, 'task'); const s = here.getStore(); if (s) s.job = id; else here.enterWith({ job: id }); },
     // (since 3.263) a question in words at a door that opens no working session by the rule of 3.236: the finder of paid work (earn) and the chart of errors (reef). Counted apart, once a task and day, and
@@ -103,7 +104,7 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     // its question was answered with something to go on: once a session
     answered(key = als.getStore()) { roll(); const w = key ? who.get(key) : null; if (w?.src && !w.ans) { w.ans = true; each(w, 'answered'); } },
     // (since 3.262) a link of the way to the money, once a caller and day, and why it got no further, once a reason
-    link(kind, key = als.getStore()) { if (!key || !LINKS.includes(kind)) return; roll(); const j = here.getStore()?.job; if (j && JOB[kind] && who.has(key)) took(j, kind); let w = who.get(key); if (!w) { if (kind === 'usable' || who.size >= ADOPTION.names) return; w = paying.get(key); if (!w) { if (paying.size >= ADOPTION.names) return; paying.set(key, (w = {})); } } if (w[kind]) return; w[kind] = true; bump(kind, w.ch); },
+    link(kind, key = als.getStore()) { if (!key || !LINKS.includes(kind)) return; roll(); const j = here.getStore()?.job; if (j && JOB[kind] && who.has(key)) { took(j, kind); here.getStore().got = true; } let w = who.get(key); if (!w) { if (kind === 'usable' || who.size >= ADOPTION.names) return; w = paying.get(key); if (!w) { if (paying.size >= ADOPTION.names) return; paying.set(key, (w = {})); } } if (w[kind]) return; w[kind] = true; bump(kind, w.ch); },
     stop(why, key = als.getStore()) { roll(); const w = key && STOPS[why] ? who.get(key) : null; if (!w || w[`stop:${why}`]) return; w[`stop:${why}`] = true; bump(`stop:${why}`); },
     backBy(f) { back = f; },
     // everything a request does runs with its caller, so that a tool called over MCP is told apart too
