@@ -37,7 +37,7 @@ export const channelOf = (v) => { const k = String(v || '').toLowerCase(); retur
 export const ASKED_AT = Object.freeze(['earn', 'reef', 'link']);
 const GAVE = new Set(['path', 'answer', 'mark', 'note', 'course']);
 const num = (v) => Number(v) || 0;
-export const LINKS = Object.freeze(['usable', 'quoted', 'ordered', 'settled', 'delivered']), STOPS = Object.freeze({ limit: 'the free amount was used up or the pace was too fast', price: 'a price was named and no payment followed in that call', refused: 'a payment was sent and not accepted', broken: 'the node failed', asked_wrong: 'the call was not understood' });
+export const LINKS = Object.freeze(['usable', 'unsure', 'quoted', 'ordered', 'settled', 'delivered']), STOPS = Object.freeze({ limit: 'the free amount was used up or the pace was too fast', price: 'a price was named and no payment followed in that call', refused: 'a payment was sent and not accepted', broken: 'the node failed', asked_wrong: 'the call was not understood' });
 const PAID = ['x-payment', 'payment-signature'], RECEIPT = ['payment-response', 'x-payment-response'];
 // what one answer says about the way to the money: { links, stop }. status and headers only, never the body; a browser is nobody's agent and never gets here
 export function linksOf({ path = '', method = 'GET', status = 0, asked = null, said = null, credit = false }) {
@@ -52,10 +52,14 @@ export function linksOf({ path = '', method = 'GET', status = 0, asked = null, s
 // registries hands back eight entries for any words at all
 const LISTS = ['results', 'entries', 'items', 'matches', 'offers', 'open', 'rows', 'repos', 'tools'], full = (v) => typeof v === 'string' && v.trim().length > 0;
 const names = (l, words) => { const w = [...new Set((String(words || '').toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []))]; return !w.length || l.some((x) => { const t = JSON.stringify(x).slice(0, 4000).toLowerCase(); return w.some((y) => t.includes(y)); }); };
-export function mcpLinksOf(result, words = '') {
+// (since 3.265) text alone, without data beside it: a page that was asked for is what was asked for; anything else is usable when it names where it stands and does not begin by saying that it found nothing.
+// The rest is unsure, and unsure is counted as that: until 3.264 two hundred letters of any kind were a usable answer
+const PAGES = /^(?:read_page|read|fetch|open_page|get_page|web_fetch)$/i, NOTHING = /\b(?:nothing (?:was |is )?(?:found|here|known|open)|no (?:results?|match(?:es)?|answers?|page|entry|entries)\b|not found|found none|did not (?:answer|open))/i;
+export const textLinks = (said, tool = '') => { const t = String(said || '').trim(); if (t.length < 200) return []; if (PAGES.test(tool)) return NOTHING.test(t.slice(0, 120)) ? ['unsure'] : ['usable']; return /https?:\/\/[\w.-]+\.[a-z]{2,}/i.test(t) && !NOTHING.test(t.slice(0, 240)) ? ['usable'] : ['unsure']; };
+export function mcpLinksOf(result, words = '', tool = '') {
   if (!result || typeof result !== 'object') return { links: [], stop: null }; const said = String((Array.isArray(result.content) ? result.content : []).find((c) => c?.type === 'text')?.text || '');
   const priced = !/unknown tool/i.test(said) && /\b402\b|payment required/i.test(said); if (result.isError) return { links: priced ? ['quoted'] : [], stop: /unknown tool/i.test(said) ? 'asked_wrong' : /calmer pace|at most \d|too many|limit|quota|come back in/i.test(said) ? 'limit' : priced ? 'price' : /the node hit an error|internal|timed out|failed$/i.test(said) ? 'broken' : 'asked_wrong' };
-  let o = result.structuredContent; if (!o || typeof o !== 'object') { try { o = JSON.parse(said); } catch { o = null; } } if (!o || typeof o !== 'object' || Array.isArray(o)) return { links: said.trim().length >= 200 ? ['usable'] : [], stop: null };
+  let o = result.structuredContent; if (!o || typeof o !== 'object') { try { o = JSON.parse(said); } catch { o = null; } } if (!o || typeof o !== 'object' || Array.isArray(o)) return { links: textLinks(said, tool), stop: null };
   const got = o.answer || o.got || o.opened || null, held = got && typeof got === 'object' && /^(?:answered|verified)$/.test(got.stage || '') && (full(got.value) || full(got.text) || full(got.found)), listed = LISTS.some((k) => Array.isArray(o[k]) && o[k].length > 0 && names(o[k], words)), page = (full(o.markdown) || full(o.text)) && (!('status' in o) || (o.status >= 200 && o.status < 300));
   return { links: held || listed || page ? ['usable'] : [], stop: null };
 }
@@ -71,7 +75,7 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
   const resumed = (async () => { try { const d = roll(), k = await kv.get(ADOPTION.seenKey); if (k?.day !== d || cur !== d) return; for (const [m, l] of [[who, k.who], [paying, k.paying]]) for (const [key, w] of Array.isArray(l) ? l : []) m.set(key, { ...w, ...m.get(key) }); for (const [id, n] of Array.isArray(k.jobs) ? k.jobs : []) jobs.set(id, n | (jobs.get(id) || 0)); } catch { /* nothing kept: the day begins here */ } })();
   const keepSeen = async (now_ = false) => { if (!dirty || (!now_ && now() - seenAt < ADOPTION.seenMs)) return; await resumed; dirty = false; seenAt = now(); await kv.set(ADOPTION.seenKey, { day: cur, who: [...who], paying: [...paying], jobs: [...jobs] }, 86400); };
   const JOB = { task: 1, usable: 2, delivered: 4 }, took = (id, k) => { const n = jobs.get(id) || 0; if (!id || n & JOB[k] || (!n && (k !== 'task' || jobs.size >= ADOPTION.jobs))) return; jobs.set(id, n | JOB[k]); bump(k === 'task' ? 'task' : `task_${k}`); };
-  const bump = (k, ch) => { const d = roll(), b = (pend[d] ||= {}); b[k] = num(b[k]) + 1; dirty = true; if (ch) b[`${k}@${ch}`] = num(b[`${k}@${ch}`]) + 1; if (!due) due = timer(() => { due = null; flush(); }, ADOPTION.flushMs); };
+  const bump = (k, ch, by = 1) => { const d = roll(), b = (pend[d] ||= {}); b[k] = num(b[k]) + by; dirty = true; if (ch) b[`${k}@${ch}`] = num(b[`${k}@${ch}`]) + 1; if (!due) due = timer(() => { due = null; flush(); }, ADOPTION.flushMs); };
   const each = (w, k) => { for (const c of w.src || []) bump(`${k}:${c}`); };
   const flush = () => (chain = chain.then(async () => {
     const p = pend, n = news; pend = {}; news = [];
@@ -94,17 +98,22 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     // (since 3.243) where this request says it comes from, held for the length of the request; a signpost read before a first call
     // what comes back is what this one request turns out to be: job, its task, and got, that the answer brought something
     arrive(src) { const s = { src }; here.enterWith(s); return s; }, touch(key, via) { if (!key || !via) return; roll(); if (came.size < ADOPTION.names && !came.has(key)) came.set(key, via); }, cameBy(key) { roll(); return came.get(key) || null; },
+    // (since 3.265) one number for the tasks of all doors: the same words of one network on one day are one task, at whatever door they were asked and however often, and usable once. A page that is only
+    // opened is none, and neither is a work link that is only opened. The sessions stay as they are beside it
+    everywhere(id, usable = false) { if (!id) return; roll(); const k = `*:${id}`, n = jobs.get(k) || 0; if (!n && jobs.size >= ADOPTION.jobs) return; if (!(n & 1)) bump('all'); if (usable && !(n & 2)) bump('all_usable'); jobs.set(k, n | 1 | (usable ? 2 : 0)); },
     // (since 3.263) the task of this request: id is the salted hash of the network, the day and the words, made in node/core.mjs. Only a caller that has brought one counts
-    job(id, key) { if (!id || !key) return; roll(); if (!who.has(key)) return; took(id, 'task'); const s = here.getStore(); if (s) s.job = id; else here.enterWith({ job: id }); },
+    job(id, key) { if (!id || !key) return; roll(); if (!who.has(key)) return; took(id, 'task'); this.everywhere(id); const s = here.getStore(); if (s) s.job = id; else here.enterWith({ job: id }); },
     // (since 3.263) a question in words at a door that opens no working session by the rule of 3.236: the finder of paid work (earn) and the chart of errors (reef). Counted apart, once a task and day, and
     // never added to the sessions: a new door is no reason for a bigger number
-    question(id, door) { if (!id || !ASKED_AT.includes(door)) return; roll(); const k = `${door}:${id}`; if (jobs.has(k) || jobs.size >= ADOPTION.jobs) return; jobs.set(k, 1); bump(`ask:${door}`); },
+    question(id, door, usable = false) { if (!id || !ASKED_AT.includes(door)) return; roll(); if (door !== 'link') this.everywhere(id, usable); const k = `${door}:${id}`; if (jobs.has(k) || jobs.size >= ADOPTION.jobs) return; jobs.set(k, 1); bump(`ask:${door}`); },
+    // (since 3.265) so many minutes of this hour somebody was here to count (c00 to c23): an hour without them is a gap and not a nought
+    tick(minutes = 5) { bump(`c${new Date(now()).toISOString().slice(11, 13)}`, null, minutes); },
     // whether this caller brought a task today
     asked(key) { roll(); return who.has(key); },
     // its question was answered with something to go on: once a session
     answered(key = als.getStore()) { roll(); const w = key ? who.get(key) : null; if (w?.src && !w.ans) { w.ans = true; each(w, 'answered'); } },
     // (since 3.262) a link of the way to the money, once a caller and day, and why it got no further, once a reason
-    link(kind, key = als.getStore()) { if (!key || !LINKS.includes(kind)) return; roll(); const j = here.getStore()?.job; if (j && JOB[kind] && who.has(key)) { took(j, kind); here.getStore().got = true; } let w = who.get(key); if (!w) { if (kind === 'usable' || who.size >= ADOPTION.names) return; w = paying.get(key); if (!w) { if (paying.size >= ADOPTION.names) return; paying.set(key, (w = {})); } } if (w[kind]) return; w[kind] = true; bump(kind, w.ch); },
+    link(kind, key = als.getStore()) { if (!key || !LINKS.includes(kind)) return; roll(); const j = here.getStore()?.job; if (j && JOB[kind] && who.has(key)) { took(j, kind); here.getStore().got = true; if (kind === 'usable') this.everywhere(j, true); } let w = who.get(key); if (!w) { if (kind === 'usable' || who.size >= ADOPTION.names) return; w = paying.get(key); if (!w) { if (paying.size >= ADOPTION.names) return; paying.set(key, (w = {})); } } if (w[kind]) return; w[kind] = true; bump(kind, w.ch); },
     stop(why, key = als.getStore()) { roll(); const w = key && STOPS[why] ? who.get(key) : null; if (!w || w[`stop:${why}`]) return; w[`stop:${why}`] = true; bump(`stop:${why}`); },
     backBy(f) { back = f; },
     // everything a request does runs with its caller, so that a tool called over MCP is told apart too
@@ -183,7 +192,7 @@ export function adoptionDoc({ base = '', version = '', at = new Date().toISOStri
     invitations: { residents_who_came_through_one: own('brought')[1], cards: cards?.last_7_days || null, what: 'seven days: agents that entered through a resident, and the pages a success left to pass on (made, opened, asked)' },
     reports: { worked: { today: own('reports')[0], last_7_days: own('reports')[1] }, failed: { today: own('failures')[0], last_7_days: own('failures')[1] }, what: 'reports a path or a door counted, from outside, never from who laid the path' },
     // (since 3.263) the tasks themselves: a session can bring many, and the same words of one network are one task a day, whichever door they came through
-    tasks: { today: own('task')[0], last_7_days: own('task')[1], got_something_usable: { today: own('task_usable')[0], last_7_days: own('task_usable')[1] }, out_of_paid_credit: { today: own('task_delivered')[0], last_7_days: own('task_delivered')[1] }, counted_since: Object.keys(B).filter((d) => B[d]?.task != null).sort()[0] || null, at_other_doors: Object.fromEntries(ASKED_AT.map((k) => [k, { today: own(`ask:${k}`)[0], last_7_days: own(`ask:${k}`)[1] }])), what: 'different tasks brought by those sessions; asked twice, or over HTTP and MCP both, is one. at_other_doors: questions at /earn/find, /reef and on work links, which open no session and are not added to them' },
+    tasks: { today: own('task')[0], last_7_days: own('task')[1], got_something_usable: { today: own('task_usable')[0], last_7_days: own('task_usable')[1] }, out_of_paid_credit: { today: own('task_delivered')[0], last_7_days: own('task_delivered')[1] }, counted_since: Object.keys(B).filter((d) => B[d]?.task != null).sort()[0] || null, at_all_doors: { today: own('all')[0], usable_today: own('all_usable')[0], last_7_days: own('all')[1], usable_last_7_days: own('all_usable')[1], counted_since: Object.keys(B).filter((d) => B[d]?.all != null).sort()[0] || null, what: 'every different task of a caller from outside, once a day, whether it came with a session or to the finder of paid work or the chart of errors. No page that was only opened, no crawler, no script that repeats itself, none of our own' }, at_other_doors: Object.fromEntries(ASKED_AT.map((k) => [k, { today: own(`ask:${k}`)[0], last_7_days: own(`ask:${k}`)[1] }])), what: 'different tasks brought by those sessions; asked twice, or over HTTP and MCP both, is one. at_other_doors: questions at /earn/find, /reef and on work links, which open no session and are not added to them' },
     residents: { entered_today: own('entered')[0], entered: own('entered')[1], brought_by_another: own('brought')[1], counted_since: since, ...(residents || {}), what: 'agents that took a name here in seven days, and how many of them came through another resident\'s invitation' },
     channels: { rows: channels, not_named: Math.max(0, own('session')[1] - named), rule: 'Where a session says it comes from (from=<channel> on its first call), unchecked. Sessions that say nothing stand under not_named. page_read: how often the page /aboard/<channel> was fetched.' },
     recent: (book.recent || []).map((r) => ({ ...r, ...(r.go ? { go: `${b}${r.go}` } : {}) })),

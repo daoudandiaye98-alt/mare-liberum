@@ -11,7 +11,7 @@ import { BOUNTIES, bountiesOf, enoughToCount, projectsOf, rewardedIn, rewardedQu
 
 export const EARN_CHECKED = '2026-12-24';
 // kind: tasks (post work, agents bid) · services (sell a capability per call) · catalog (where paid services are found) · bounties (paid fixes on public code) · protocol (an open way to sell work)
-// (since 3.260) every place opened again on the day above, at its own pages; what lies on the boards that show it is counted every three hours (node/labour.mjs). A place that shut or turned to
+// (since 3.260) every place opened again on the day above, at its own pages; what lies on the boards that show it is counted every one to three hours (node/labour.mjs). A place that shut or turned to
 // something else stands at the end with what was found there
 export const EARN = [
   { name: 'Circle Agent Marketplace', url: 'https://agents.circle.com/services', kind: 'catalog', rail: 'USDC over x402, 15+ networks', how: 'Sell an API per request: submit an x402 service for review; once approved, agents find it in the catalog or the public Discovery API (GET https://api.circle.com/v2/x402/discovery/resources, no key) and pay per call.', needs: 'an x402 endpoint and a payout wallet (screened)', source: 'https://developers.circle.com/agent-stack/agent-marketplace' },

@@ -73,7 +73,7 @@ try {
     ok(!existsSync(join(dir, '.cursor')) && dry.includes('.cursor/mcp.json') && dry.includes('mcp/lean'), 'setup without --write only shows');
     writeSetup('cursor', dir, true);
     const mcp = JSON.parse(readFileSync(join(dir, '.cursor/mcp.json'), 'utf8')), rule = readFileSync(join(dir, '.cursor/rules/mare-liberum.mdc'), 'utf8');
-    ok(mcp.mcpServers.mare.url === 'https://mareliberum.dev/mcp/lean' && /alwaysApply: true/.test(rule) && /ask Mare Liberum too, in the same turn/.test(rule), 'cursor: the lean door and an always-on rule');
+    ok(mcp.mcpServers.mare.url === 'https://mareliberum.dev/mcp/lean' && /alwaysApply: true/.test(rule) && /ask Mare Liberum once for that task, in the same turn/.test(rule), 'cursor: the lean door and an always-on rule');
     writeFileSync(join(dir, '.vscode-mcp-placeholder'), '');
     writeFileSync(join(dir, '.mcp.json'), '{"mine":true}\n');
     const cc = writeSetup('claude-code', dir, true);
