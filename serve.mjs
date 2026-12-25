@@ -303,6 +303,10 @@ if (process.env.MARE_POSEIDON_BEAT !== 'off' && (process.env.MARE_STATE || proce
   } catch (e) { log('mare_poseidon', e?.message); }
 }
 
+// (since 3.264) the boards of paid work are read by the node itself, so whoever asks for a task finds a fresh list (node/labour.mjs);
+// MARE_LABOUR=off stops it, and a node without its state on disk or without a public address never starts it
+if (process.env.MARE_LABOUR !== 'off' && process.env.MARE_STATE && /^https:/.test(base)) { try { seaNow().labour?.start(); } catch (e) { log('mare_labour', e?.message); } }
+
 // asked to stop: the copy on disk first (before anything that can wait: a stop cut short keeps what was written), then no new
 // callers, the ones here are answered, what waits is written, the copy on disk is made once more
 async function stop(sig) {
@@ -321,6 +325,8 @@ async function stop(sig) {
   for (let i = 0; i < 60 && open > 0; i++) await new Promise((r) => setTimeout(r, 100));
   await Promise.race([Promise.allSettled([...later]), new Promise((r) => setTimeout(r, 5000))]);
   try { await Promise.race([stopBooks(db), new Promise((r) => setTimeout(r, 3000))]); } catch {}
+  // (since 3.264) the work sessions and tool calls since the last tide, at most ten minutes of them, go onto the disk too: a release no longer drops them
+  try { await Promise.race([db.flow?.flushOpen?.(), new Promise((r) => setTimeout(r, 3000))]); } catch {}
   try { await kv.settle?.(); } catch {}
   try { await ledger.settle(); } catch {}
   try { await disk?.close(); } catch {}

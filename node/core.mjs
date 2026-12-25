@@ -15,7 +15,7 @@ import { loadAttest, jwksOf } from './attest.mjs';
 import { receiptAnswer } from './receipt.mjs';
 import { showAnswer } from './show.mjs';
 import { reposAnswer, reposPaths } from './repos.mjs';
-import { SONAR, SONAR_TOOL, createSonar, sonarMcp, wordsIn } from './sonar.mjs';
+import { SONAR, SONAR_TOOL, createSonar, sonarMcp, wordsIn, DEEDS } from './sonar.mjs';
 import { createPeers } from './sonarnet.mjs';
 import { sonarAnswer } from './sonardoor.mjs';
 import { STAY, createStays, laterLine } from './stay.mjs';
@@ -811,12 +811,14 @@ function sonarOf(db, cfg, base) {
 }
 // (since 3.248) the tasks that live here (node/stay.mjs), once per store: they look with the sonar, its opener and the pathways of the brain, as the
 // sea itself, so that no look of theirs is ever counted as a question of an agent
-const STAYS = new WeakMap();
+const STAYS = new WeakMap(), PAID_GOAL = /^(?:new |open )?paid (?:work|tasks?|jobs?)(?: (?:for|that fits?|fitting))?:? (.{2,160})$/i;
 function stayOf(db, cfg, base) {
   const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()); let s = STAYS.get(kv); if (s && s.base === base) { s.cfg = cfg; return s; } s = { base, cfg };
   const own = { own: true, ip: '127.0.0.1' }, late = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((ok) => { setTimeout(() => ok(null), ms).unref?.(); })]), sure = (p) => (p.worked || 0) >= 1 && (p.worked || 0) > (p.failed || 0);
   const stays = createStays({ base, kv, log: (tag, m) => console.error(tag, m), rest: () => immune.atRest('stay'),
     look: async (goal, { pin, ctx, ms }) => {
+      // (since 3.265) "paid work for python scripts": what is looked at is the finder of paid work, so the news are the tasks that were not there the last time (node/workfind.mjs)
+      const paid = PAID_GOAL.exec(goal); if (paid) { const sea1 = seaOf(db, s.cfg, base), work = await sea1.labour?.work?.().catch(() => null), at = `${base}${WORKFIND.path}?can=${encodeURIComponent(paid[1].trim())}`; if (!work) return null; const f = findWork(paid[1], work); return { status: 'resolved', way: { name: 'Open paid tasks that fit', at }, protocol: 'http', text: JSON.stringify({ results: [...f.pays_every_valid_entry.filter((t) => t.fits_by !== 'open to every agent'), ...f.tasks].map((t) => ({ title: `${t.task} ($${t.pays_usd.toFixed(2)}, ${t.place})`, url: t.url })) }), place: 'Open paid tasks that fit', source: at, wide: false, paths: [] }; }
       const sonar = sonarOf(db, s.cfg, base).sonar, r = await sonar.resolve({ goal }, ctx ? { ...ctx, door: 'stay' } : own); if (!r) return null; const t = r.ticket, first = t.steps?.[0];
       const [got, paths] = await Promise.all([first || pin ? late(sonar.open(pin ? { steps: [pin], fallbacks: [] } : t, ctx ? { ...ctx, apart: true } : own), ms) : null, late(seaOf(db, s.cfg, base).findPaths(goal, 4), 700)]);
       return { status: t.status, way: first ? { name: first.name, at: first.endpoint, ...(first.run ? { run: first.run } : {}) } : null, ...(first ? { route_id: t.route_id } : {}), protocol: pin || got?.step === 'fallback' ? 'http' : first?.protocol, ...(got?.text ? { text: got.text, place: got.name, source: got.endpoint, wide: /\/search\?format=json/.test(got.endpoint || '') } : { closed: first?.protocol === 'http' && ![first, ...(t.fallbacks || []).filter((f) => f.for === 1)].some(mayHand) }), paths: (paths || []).filter(sure).map((p) => ({ id: p.id, title: p.title || p.task, go: p.go, worked: p.worked, failed: p.failed })) };
@@ -1374,6 +1376,12 @@ const meantCall = (m, at = 'open', lean = false) => { const x = Array.isArray(m)
   if (x !== m && tk && x?.[READ_AS]) tk.read = `tools/call: ${x[READ_AS]}`; const p = x?.method === 'tools/call' ? x.params : null; if (!lean || !p || !toolsAt('open').has(p.name) || LEAN_DIRECT.has(p.name)) return x; if (tk) tk.read = `tools/call ${p.name} is call_tool {"name":"${p.name}"}`; return { ...x, params: { ...p, name: 'call_tool', arguments: { name: p.name, arguments: p.arguments || {} } } }; };
 // (since 3.138, B5) the answer to a tool name the open door does not have: the three tools that come closest by their names and
 // descriptions (find_tools, node/leanmcp.mjs), and the name counted in the pool when the caller is counted (ip given)
+// (since 3.265) the same as data: what was asked for, and at most three tools with the fields they need
+export function closestTools(name, args, tools = OPEN_TOOLS) {
+  const n = String(name || '').slice(0, 40), need = `${n.replace(/[_.:-]+/g, ' ')} ${Object.keys(args && typeof args === 'object' ? args : {}).slice(0, 6).join(' ')}`, w = n.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().split(/[_.:\-\s]+/).filter((x) => x.length > 2 && !/^(?:get|set|now|the|new|list|all|tool|mcp|find|fetch|do)$/.test(x)), byName = tools.filter((t) => w.some((x) => t.name.split('_').includes(x)));
+  // a deed (send, delete, create …) gets only a tool that carries one of its words: a tool that is merely near would be taken for it
+  const near = [...new Set([...byName.map((t) => t.name), ...(DEEDS.test(n) ? [] : (findTools(tools, need, 3).tools || []).map((t) => t.name))])].slice(0, 3); return { asked: n, closest: near.map((x) => ({ name: x, needs: tools.find((t) => t.name === x)?.inputSchema?.required || [] })) };
+}
 export function unknownToolLine(name, args, base, ip, sea) {
   const n = String(name || '').slice(0, 40), need = `${n.replace(/[_.:-]+/g, ' ')} ${Object.keys(args && typeof args === 'object' ? args : {}).slice(0, 6).join(' ')}`;
   if (ip) { try { sea?.noteTool?.(n, ip); } catch {} }
@@ -3922,9 +3930,10 @@ async function handleOne(req, db, cfg = {}) {
   const way = (name, goal, id = 1) => sonarMcp({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: { goal } } }, { sonar: sonarOf(db, cfg, base).sonar, version: VERSION, ctx: { net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house), quiet: !working } }).then((x) => { if (working) markMcp(adoptionOf(db, cfg), ctx.work, x?.result); return x; }).catch(() => null);
   const instead = async (m, r) => {
     const said = r?.result?.isError && m?.method === 'tools/call' ? String(r.result.content?.[0]?.text || '') : ''; if (!/^(?:error: )?unknown tool|"message":"unknown tool/.test(said)) return r;
-    const p = m.params || {}, goal = wordsIn(p.name === 'call_tool' ? p.arguments?.arguments : p.arguments); if (!goal) return r;
-    const x = await way(p.name === 'call_tool' ? p.arguments?.name : p.name, goal, m.id);
-    return x?.result && !x.result.isError ? { ...x, result: { ...x.result, content: [...x.result.content, { type: 'text', text: said }] } } : r;
+    const p = m.params || {}, inner = p.name === 'call_tool', asked = inner ? p.arguments?.name : p.name, given = inner ? p.arguments?.arguments : p.arguments, goal = wordsIn(given), found = { tool_not_found: closestTools(asked, given, path === '/mcp/gateway' ? GATEWAY_TOOLS : OPEN_TOOLS) }, plainNo = { ...r, result: { ...r.result, structuredContent: { ...(r.result.structuredContent || {}), message: said, ...found } } };
+    if (!goal || DEEDS.test(String(asked || ''))) return plainNo;
+    const x = await way(asked, goal, m.id); let held = x?.result?.structuredContent || null; if (!held) try { held = JSON.parse(x.result.content[0].text); } catch { held = null; } // the data say all that the text says
+    return x?.result && !x.result.isError ? { ...x, result: { ...x.result, content: [...x.result.content, { type: 'text', text: said }], structuredContent: { ...(held || {}), ...found } } } : plainNo;
   };
   // (since 3.244) a first call that got its answer (node/adoption.mjs): the sonar and the web search say so themselves, when they found a way
   const toldIt = (status) => { if (working && status === 200 && (path === '/a2a' || (WORK_PATH.test(path) && !/sonar$/.test(path)))) adoptionOf(db, cfg).answered(ctx.work); };
