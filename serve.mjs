@@ -88,7 +88,7 @@ const waitUntil = (p) => { const x = Promise.resolve(p).catch(() => {}).finally(
 // (since 3.167.1) the count of unpaid asks at the shop (buy402:<day>:<caller>) is never copied: it only matters for its day.
 const store = createMemStore({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET });
 // (since 3.248) what changed is written once a second, the whole only now and then; both ways read and write the same two files
-const disk = process.env.MARE_STATE ? (process.env.MARE_DISK === 'copy' ? diskKv : journalKv)(join(process.env.MARE_STATE, 'sea.ndjson'), { skip: (k) => notCopied(k) || (store ? KEPT.test(k) : false), log }) : null;
+const disk = process.env.MARE_STATE ? (process.env.MARE_DISK === 'copy' ? diskKv : journalKv)(join(process.env.MARE_STATE, 'sea.ndjson'), { skip: (k) => notCopied(k) || (store ? KEPT.test(k) : false), log, onFenced: () => process.exit(75) }) : null; // (since 3.262) another node took this state over: this one ends at once
 if (disk) await disk.ready;
 // a declaration sent through the buttons of node/declare.mjs is written to the copy on disk at once, not with the next minute
 // (one write at a time: a write already running is followed by one more)

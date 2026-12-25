@@ -4364,24 +4364,29 @@ async function handleOne(req, db, cfg = {}) {
     // paid door does, with "session" where "paid" stands; with no probe call left the door's own 402 (its x402 terms) stands
     // (since 3.82) taste: for a key whose probe calls are spent, one answer before the 402 (the route: its first 3 paths and
     // paid_full), once per round of probe calls; then the door's 402 as before
+    const paidKey = async (sv) => { const d = await sessionsOf(db, cfg).peek(sv.h).catch(() => null); return ['active', 'overage'].includes(d?.seat?.state); };
     const sessionDoor = async (sv, door, required, run, taste = null, what = null) => {
       const rests = tillRests(); if (rests) return rests;
       if (req.method === 'HEAD') return required(); // a HEAD takes no probe call: it would carry no answer
       const sx = { ...paidHdr, ...SESSION_CORS };
       if (sv.bad) { const r = sessionRefusal(sv, base); return json(r.body, r.status, sx); }
-      if (!FLEETS.has(sv.id) && tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was taken.' } }, 429, { ...sx, 'retry-after': '300' });
+      // (since 3.262) whoever paid is held to the pace of the key (node/session.mjs: 120 a minute), not to 120 an hour for the address: until 3.261 a thousand bought
+      // calls took a day to use from one machine, and a company behind one address shared them
+      if (!FLEETS.has(sv.id) && !(await paidKey(sv)) && tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was taken.' } }, 429, { ...sx, 'retry-after': '300' });
       // (since 3.250) the same Idempotency-Key is answered again and taken once (node/kontor.mjs)
       const mark = req.headers.get('idempotency-key');
       if (mark) {
-        const o = await onceOf(db, cfg)({ who: sv.h, door, mark, what: `${req.method} ${url.pathname}${url.search} ${what ?? ''}` }, async (free) => { const r = await sessionWork(sv, door, required, run, taste, sx, free), t = await r.text(); return { status: r.status, headers: [...r.headers], body: t, paid: r.status === 200 }; });
+        const o = await onceOf(db, cfg)({ who: sv.h, door, mark, what: `${req.method} ${url.pathname}${url.search} ${what ?? ''}` }, async (free, hold) => { const r = await sessionWork(sv, door, required, run, taste, sx, free, hold), t = await r.text(); return { status: r.status, headers: [...r.headers], body: t, paid: r.status === 200 }; });
         if (o.conflict) return json({ error: { code: 'IDEMPOTENCY_CONFLICT', message: `${o.conflict}. Nothing was taken.` } }, 422, sx);
         if (o.spent) return json({ error: { code: 'IDEMPOTENCY_KEY_USED_UP', message: `${o.spent}. Nothing was taken.` } }, 409, sx);
         return new Response(o.body, { status: o.status, headers: { ...Object.fromEntries(o.headers), ...(o.replay ? { 'idempotent-replay': 'true' } : {}) } });
       }
       return sessionWork(sv, door, required, run, taste, sx, false);
     };
-    const sessionWork = async (sv, door, required, run, taste, sx, free) => {
-      const store = sessionsOf(db, cfg), s = free ? { ok: true, free: true, left: null, id: sv.id } : await store.take(sv.h, door);
+    const sessionWork = async (sv, door, required, run, taste, sx, free, hold = null) => {
+      const store = sessionsOf(db, cfg), cutOff = hold?.begun ? await store.resume(sv.h, hold.tag) : null; if (hold?.begun && !cutOff) free = hold.free = false;
+      const s = free ? { ok: true, free: true, left: null, id: sv.id } : await store.take(sv.h, door, hold ? { tag: hold.tag } : {});
+      if (hold) hold.after = () => store.finished(sv.h, hold.tag);
       if (!s.ok && s.why === 'mandate') { const r = mandateRefusal(s, base); return json(r.body, r.status, sx); }
       if (s.ok && s.fleet) { if (FLEETS.size > 5_000) FLEETS.delete(FLEETS.values().next().value); FLEETS.add(sv.id); } else FLEETS.delete(sv.id);
       if (!s.ok) {
@@ -4400,13 +4405,13 @@ async function handleOne(req, db, cfg = {}) {
       }
       let out; try { out = await run(); } catch (e) { out = { res: json({ error: { code: 'UNAVAILABLE', message: `the work failed (${String(e?.message || e).slice(0, 160)}). The probe call was given back.` } }, 502, sx) }; }
       if (!out || out.res) {
-        const b = free ? { ok: false } : await store.back(sv.h, s), res = out?.res || json({ error: { code: 'UNAVAILABLE', message: 'nothing came of it. The probe call was given back.' } }, 422, sx);
+        if (cutOff) hold.free = false; const b = free ? (cutOff ? await store.back(sv.h, cutOff) : { ok: false }) : await store.back(sv.h, s), res = out?.res || json({ error: { code: 'UNAVAILABLE', message: 'nothing came of it. The probe call was given back.' } }, 422, sx);
         res.headers.set('x-sea-session-left', String(b.ok ? b.left : s.left)); res.headers.set('access-control-expose-headers', SESSION_CORS['access-control-expose-headers']); return res;
       }
       tallyDrop();
       if (free) return (out.lines ? ajson : json)({ ...out.answer, session: { used: 'nothing: this Idempotency-Key was paid before', bookmark: `${base}/session/${s.id}` } }, 200, sx);
       if (s.receipt) { sx['x-mare-receipt'] = s.receipt; sx['access-control-expose-headers'] = `${SESSION_CORS['access-control-expose-headers']},x-mare-receipt`; }
-      const session = s.mandate ? { used: 'one call of a key with a limit', left: s.left, left_usd: usdOfMicro(s.mandate.left_micro), until: s.until, receipt: s.receipt, limits: `${base}/mandate` } : { used: 'one probe call', left: s.left, probe_until: s.until, bookmark: `${base}/session/${s.id}`, ...(s.left > 0 ? {} : { then: `no probe call left: send the same request without the key and pay it over x402 (${base}/.well-known/x402)` }) };
+      const session = s.mandate ? { used: 'one call of a key with a limit', left: s.left, left_usd: usdOfMicro(s.mandate.left_micro), until: s.until, receipt: s.receipt, limits: `${base}/mandate` } : s.seat ? { used: 'one of the calls you bought', left: s.left, until: s.until, bookmark: `${base}/session/${s.id}`, statement: `${base}/statement`, ...(s.left > 0 ? {} : { then: `nothing bought is left: ${base}${SHOP.door} has the price list, the smallest pack is ${shopSku(MICRO.sku).price_usdc} USD` }) } : { used: 'one probe call', left: s.left, probe_until: s.until, bookmark: `${base}/session/${s.id}`, ...(s.left > 0 ? {} : { then: `no probe call left: send the same request without the key and pay it over x402 (${base}/.well-known/x402)` }) };
       return (out.lines ? ajson : json)({ ...out.answer, session }, 200, { ...sx, 'x-sea-session-left': String(s.left) });
     };
     // the words a session gets: how to use the key, on which doors

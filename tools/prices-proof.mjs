@@ -62,7 +62,7 @@ await finish('prices-proof.mjs', [
   ['the quote carries the version of the program', 'node/core.mjs', 'version: priceVersion(), html:', 'version: VERSION, html:'],
   ['the version does not see the free part', 'node/pricever.mjs', 'minute: LAW_MARK, ', ''],
   ['an unknown door costs ten units', 'node/kontor.mjs', 'if (n === null) throw', 'if (n === null) return 10_000; if (n === 0) throw'],
-  ['the price is asked for after the credit was taken', 'node/kontor.mjs', 'const n = priceOf(door), s = await store.take(h, door);', 'const s = await store.take(h, door), n = priceOf(door);'],
+  ['the price is asked for after the credit was taken', 'node/kontor.mjs', "const n = priceOf(door), rid = o.tag ? `c_${o.tag}` : idOf('c', 12), s = await store.take(h, door, o);", "const rid = o.tag ? `c_${o.tag}` : idOf('c', 12), s = await store.take(h, door, o), n = priceOf(door);"],
   ['the tariff page goes on saying nothing is charged', 'node/takt.mjs', 'CHARGING[law?.state] || NOTHING', 'NOTHING'],
   ['the page shows zero whatever was taken', 'node/takt.mjs', 'usd(doc.law?.today?.taken_from_credit_usd || 0)', 'usd(0)'],
   ['a name in a header is a way not to pay', 'node/core.mjs', 'const billed = !ok0 && named && keyed &&', 'const billed = false && !ok0 && named && keyed &&'],

@@ -15,18 +15,25 @@
 //                 flushed before the journal is cut. Whatever moment a crash picks, there is a whole copy and a journal that holds
 //                 everything that came after it, or more. Lines from before the copy do no harm: what they say is not newer than the copy
 //                 for any name whose last change has been written, and every change is written before the copy takes its place
-//   5 at once     a payment does not wait for the second: setNow writes and flushes its line before it returns, as before
+//   5 at once     a payment does not wait for the second: setNow writes and flushes its line before it returns, as before. (since 3.262) What else changed
+//                 in the accounts since the last writing goes down in the same writing (JOURNAL.along): the mark that says a call was paid never
+//                 stands on the disk without the unit it was paid with. Until 3.261 a crash gave the calls of its last second away
 //   6 how much    a crash of the node loses at most the last second (JOURNAL.everyMs); lists whose line is larger than 8 KB (the census of
 //   is lost       the day, the head of the flow) are written every five to six seconds (JOURNAL.bigMs). A stop loses nothing: it takes one writing
+//   7 one writer  (since 3.262) whoever starts writes its mark into <file>.owner. Every writing looks there first: where another node has put its own
+//                 mark meanwhile, nothing is written any more and the node is told (onFenced; serve.mjs ends it at once), so two nodes on one state never
+//                 write one book in turns and spend the same credit twice. The newest starter wins, so an old mark never keeps a node from starting. A
+//                 starter that finds the one before it still alive waits a moment before it reads, so nothing written until then is missed
 // The thread is given away every few milliseconds, and a copy takes at most a third of it. Names that end within two minutes are not
 // written (locks, marks of a pace), unless an older value of the name stands on the disk; names another memory keeps (skip) never are.
 // What was taken away or has ended stays as an old line until the next copy, six hours at most; nobody is answered from it.
-import { openSync, writeSync, readSync, fsyncSync, closeSync, fstatSync, statSync, mkdirSync, renameSync, unlinkSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { openSync, writeSync, readSync, fsyncSync, closeSync, fstatSync, statSync, mkdirSync, renameSync, unlinkSync, readFileSync, writeFileSync } from 'node:fs';
 import { open as openFile, rename } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { breathe, spent } from './wordix.mjs';
 
-export const JOURNAL = Object.freeze({ everyMs: 1000, bigBytes: 8 * 1024, bigMs: 5000, sweepMs: 60_000, copyBytes: 96 * 1024 * 1024, copyMs: 6 * 3600e3, calmMs: 180_000, againMs: 600_000, restMs: 16, piece: 512 * 1024, flushBytes: 8 * 1024 * 1024, firstNames: 20_000 });
+export const JOURNAL = Object.freeze({ everyMs: 1000, bigBytes: 8 * 1024, bigMs: 5000, sweepMs: 60_000, copyBytes: 96 * 1024 * 1024, copyMs: 6 * 3600e3, calmMs: 180_000, againMs: 600_000, restMs: 16, piece: 512 * 1024, flushBytes: 8 * 1024 * 1024, firstNames: 20_000, handMs: 1500, along: /^(?:session|kontor|credit|taktbook):/, alongMost: 4000, alongBytes: 32 * 1024 });
 const GONE = 1; // the time a name taken away ended: the first millisecond of 1970
 
 // every line of a file, read in pieces and split at the line break alone; the last one also when nothing ends it
@@ -44,8 +51,8 @@ async function* linesOf(file) {
   } finally { await h.close(); }
 }
 
-export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = () => {}, now = Date.now, ...o } = {}) {
-  const c = { ...JOURNAL, ...o }, jfile = `${file}.now`, dir = dirname(file), born = Date.now();
+export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = () => {}, now = Date.now, onFenced = () => {}, ...o } = {}) {
+  const c = { ...JOURNAL, ...o }, jfile = `${file}.now`, ofile = `${file}.owner`, mark0 = randomUUID(), dir = dirname(file), born = Date.now();
   // name → { v, e, d: a line of it stands on the disk, n: the size of its last line when it is large, w: when that was written }
   // ghosts: names that left the memory while the disk still holds a line of them and does not know yet. Whoever sets such a name again
   // inherits the mark d, so taking it away a second time, or giving it an end, is written down too (found by the proof: taken away, set and
@@ -59,9 +66,16 @@ export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = (
   const complain = (e) => { if (Date.now() - said > 60_000) { said = Date.now(); log('mare_disk_write', e?.message); } };
   const sizeOf = (f) => { try { return statSync(f).size; } catch { return 0; } };
   try { mkdirSync(dir, { recursive: true }); } catch {}
+  // ---- one writer: the mark of this node, and whether the one before it still lives
+  let fenced = false; const owner = () => { try { return JSON.parse(readFileSync(ofile, 'utf8')); } catch { return null; } };
+  const claim = () => { try { writeFileSync(`${ofile}.${process.pid}`, JSON.stringify({ mark: mark0, pid: process.pid, at: new Date().toISOString() })); renameSync(`${ofile}.${process.pid}`, ofile); } catch (e) { complain(e); } };
+  const before = owner(); let rival = false; if (before?.pid && before.pid !== process.pid) { try { process.kill(before.pid, 0); rival = true; } catch (e) { rival = e?.code === 'EPERM'; } } claim();
+  // a mark that is gone or cannot be read keeps nobody from writing: only the mark of another node does
+  const mine = () => { if (fenced) return false; const o = owner(); if (!o?.mark || o.mark === mark0) { if (!o?.mark) claim(); return true; } fenced = true; clearInterval(every); clearInterval(slow); log('mare_disk_fenced', `another node (${o.pid}, since ${o.at}) writes this state now: nothing is written here any more`); try { onFenced(o); } catch {} return false; };
 
   // ---- reading: the copy, then the journal
   const ready = (async () => {
+    if (rival) await new Promise((ok) => setTimeout(ok, c.handMs));
     const t = now(), began = Date.now();
     const take = (k, e, v) => { if (e && e <= t) m.delete(k); else m.set(k, { v, e: e || 0, d: 1 }); };
     // (a name stands once in a copy; where it stood twice, because it was taken away and written anew while the copy went by, the later line is the newer one)
@@ -100,7 +114,7 @@ export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = (
   }
   // everything that changed, as lines at the end of the journal. all: also the large lists that were written a moment ago
   const writeOut = (all) => alone(async () => {
-    if (!dirty.size) return 0;
+    if (!dirty.size || !mine()) return 0;
     const t0 = performance.now(), names = [...dirty]; let lines = [], size = 0, n = 0, h = null; held = new Set();
     const flushed = async () => { if (!lines.length) return; h ||= await openFile(jfile, 'a'); const b = await append(h, lines); jbytes += b; j.bytes += b; n += lines.length; lines = []; size = 0; };
     try {
@@ -128,7 +142,7 @@ export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = (
   let copying = null;
   const flushDir = async () => { let h; try { h = await openFile(dir, 'r'); await h.sync(); } catch { /* not every system flushes a folder */ } finally { await h?.close().catch(() => {}); } };
   function copy() {
-    if (copying) return copying;
+    if (copying) return copying; if (!mine()) return Promise.resolve(0);
     copying = (async () => {
       const began = Date.now(), t = now(), tmp = `${file}.tmp`, fam = new Map();
       // everything the journal holds up to here is in memory, so the copy holds it, or something newer
@@ -149,7 +163,7 @@ export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = (
         await out(); await h.sync();
       } finally { await h.close(); }
       await writeOut(true);       // every change the copy may hold stands in the journal before the copy takes its place
-      await rename(tmp, file); await flushDir();
+      if (!mine()) throw new Error('another node writes this state'); await rename(tmp, file); await flushDir();
       await cut(from); await flushDir();
       copiedAt = Date.now(); families = Object.fromEntries(fam);
       lastSave = { at: new Date(t).toISOString(), names: n, ms: Date.now() - began, bytes: total };
@@ -193,8 +207,10 @@ export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = (
     // the next second). A name that is in the hands of a writing at this moment is written once more after it: its place in the file
     // is then the last one as well, for a reader that knows no numbers
     setNow(k, v, ttl) {
-      const x = put(k, v, ttl); let b; try { b = Buffer.from(`\n${lineOf(k, x.e, x.v)}\n`); } catch { return false; }
-      try { const f = fd(); let at = 0; while (at < b.length) at += writeSync(f, b, at, b.length - at); fsyncSync(f); x.d = 1; jbytes += b.length; atOnce++; if (held.has(k)) dirty.add(k); else dirty.delete(k); return true; } catch (e) { dirty.add(k); complain(e); return false; }
+      if (!mine()) return false; const x = put(k, v, ttl); let b; const t = now(), with_ = []; try {
+        let more = ''; for (const d of new Set([...dirty, ...held])) { if (with_.length >= c.alongMost) break; if (d === k || !c.along.test(d)) continue; const y = m.get(d); if (!y || y.v === undefined || (y.e && y.e - t < minTtlMs)) continue; const l = lineOf(d, y.e, y.v); if (l.length > c.alongBytes) continue; more += `${l}\n`; with_.push([d, y]); }
+        b = Buffer.from(`\n${more}${lineOf(k, x.e, x.v)}\n`); } catch { return false; }
+      try { const f = fd(); let at = 0; while (at < b.length) at += writeSync(f, b, at, b.length - at); fsyncSync(f); x.d = 1; jbytes += b.length; atOnce++; for (const [d, y] of with_) { y.d = 1; if (!held.has(d)) dirty.delete(d); } if (held.has(k)) dirty.add(k); else dirty.delete(k); return true; } catch (e) { dirty.add(k); complain(e); return false; }
     },
     // taken away, also from the disk (its last line there says that it ended)
     async del(k) { const x = m.get(k); if (!x) return; m.delete(k); if (x.d) { ghosts.add(k); dirty.add(k); } else dirty.delete(k); },
@@ -206,7 +222,7 @@ export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = (
     copy: async () => { await ready; return copy(); },
     // the last writing, for the moment the node is asked to stop; a copy under way is left alone, the files hold everything without it.
     // Only a small state that has no copy at all yet gets its first one here
-    async close() { clearInterval(every); clearInterval(slow); await ready; if (!copying && !lastSave && m.size && m.size <= c.firstNames) await copy(); stopping = true; let n = 0; for (let i = 0; i < 5 && (dirty.size || !i); i++) n += await writeOut(true).catch(() => 0); await copying?.catch(() => {}); if (jfd !== null) { try { fsyncSync(jfd); closeSync(jfd); } catch {} jfd = null; } return n; },
-    state: () => ({ names: m.size, loaded, lastSave, waiting: dirty.size > 0 || held.size > 0, atOnce, families, loadMs, pace, journal: { bytes: jbytes, writings: j.writings, lines: j.lines, written: j.bytes, last: j.last, slowest: j.slowest, copying: !!copying, torn } }),
+    async close() { clearInterval(every); clearInterval(slow); await ready; if (!copying && !lastSave && m.size && m.size <= c.firstNames) await copy(); stopping = true; let n = 0; for (let i = 0; i < 5 && !fenced && (dirty.size || !i); i++) n += await writeOut(true).catch(() => 0); await copying?.catch(() => {}); if (jfd !== null) { try { fsyncSync(jfd); closeSync(jfd); } catch {} jfd = null; } return n; },
+    state: () => ({ names: m.size, loaded, lastSave, waiting: dirty.size > 0 || held.size > 0, atOnce, families, loadMs, pace, ...(fenced ? { fenced } : {}), journal: { bytes: jbytes, writings: j.writings, lines: j.lines, written: j.bytes, last: j.last, slowest: j.slowest, copying: !!copying, torn } }),
   };
 }

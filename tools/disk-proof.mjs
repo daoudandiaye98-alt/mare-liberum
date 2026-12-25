@@ -153,7 +153,7 @@ if (!process.argv.includes('--no-controls')) {
   const J = 'node/journal.mjs', CONTROLS = [
     ['the last place wins instead of the highest number', J, 'if (s < (at.get(k) ?? -1)) continue;', '', 'a payment written at once while'],
     ['no line for what was taken away', J, 'if (x.d) { ghosts.add(k); dirty.add(k); } else dirty.delete(k); },', 'dirty.delete(k); },', 'what was taken away stays away'],
-    ['a writing that does not start on a line of its own', J, "Buffer.from(`\\n${lineOf(k, x.e, x.v)}\\n`)", "Buffer.from(`${lineOf(k, x.e, x.v)}\\n`)", 'cut off at any byte'],
+    ['a writing that does not start on a line of its own', J, "Buffer.from(`\\n${more}${lineOf(k, x.e, x.v)}\\n`)", "Buffer.from(`${more}${lineOf(k, x.e, x.v)}\\n`)", 'cut off at any byte'],
     ['the journal cut before the copy took its place', J, 'await rename(tmp, file); await flushDir();\n      await cut(from);', 'await cut(from); await sleepy(); await rename(tmp, file);', 'killed again'],
     ['the journal cut where it ends now, not where the copy began', J, 'const from = await alone(async () => sizeOf(jfile));', 'let from = 0; setTimeout(() => { from = 1e12; }, 0);', 'changes, payments and things'],
     ['a payment that only says it is written', J, 'while (at < b.length) at += writeSync(f, b, at, b.length - at); fsyncSync(f);', '', 'killed again'],

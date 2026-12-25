@@ -114,6 +114,11 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
   const serial = (k, fn) => { const prev = chains.get(k) || Promise.resolve(); const run = prev.then(fn, fn); const tail = run.then(() => {}, () => {}); chains.set(k, tail); tail.then(() => { if (chains.get(k) === tail) chains.delete(k); }); return run; };
   const R = (id) => `session:${id}`, ttlOf = (rec) => Math.max(DAY, Math.ceil((Date.parse(rec.until) - now()) / 1000) + DAY);
   const count = (k, d, ttl) => serial(k, async () => { const n = Math.max(0, (Number(await kv.get(k)) || 0) + d); await kv.set(k, n, ttl); return n; });
+  // (since 3.262) what was bought is on the disk before anybody is told so (node/journal.mjs setNow): until 3.261 a crash within the next second could
+  // take a confirmed purchase away again. And the mark of a purchase stands under its own name: the key keeps its last twenty, so the first payment of a
+  // key that bought twenty-one times could be handed in a second time and was given again
+  const firm = async (k, v, ttl) => { if (typeof kv.setNow === 'function' && kv.setNow(k, v, ttl) !== false) return; await kv.set(k, v, ttl); };
+  const SOLD = (id, mark) => `session:sale:${id}:${createHash('sha256').update(mark).digest('hex').slice(0, 32)}`, sold = async (id, mark, list) => { if (!mark) return false; if ((list || []).some((x) => x.sale === mark)) return true; return !!(await kv.get(SOLD(id, mark))); };
   const state = (rec, t = now()) => (!rec ? 'unknown' : Date.parse(rec.until) <= t ? 'expired' : 'ok');
   const doc = (rec, t = now()) => ({
     id: rec.id, opened: rec.at, expires: rec.until, state: state(rec, t),
@@ -154,7 +159,9 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
       });
     },
     async marked(h) { const rec = await kv.get(R(idOf(h))); return rec?.h === h ? rec.tk || null : null; },
-    take(h, door) {
+    // (since 3.262) tag: the mark a call carries on its way (node/kontor.mjs, once). It goes down in the same record as the unit, so after a crash the record says
+    // whether the unit of a call without an answer was taken (unfinished); an answer takes the mark away (finished), and so does the unit that comes back
+    take(h, door, { tag: given = null } = {}) {
       const id = idOf(h);
       return serial(id, async () => {
         const t = now(), rec = await kv.get(R(id));
@@ -168,7 +175,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         // (since 3.250) past what was bought the doors answer on for a courtesy of 20 calls or 2 %, whichever is more, and no longer without an end:
         // sixty calls ran on fifty bought ones on 19 December, and an overage that is only written down is no payment
         if (seatLive(rec.seat, t) && rec.seat.used < rec.seat.paths + courtesyOf(rec.seat.paths)) {
-          const day = dayOf(t), tag = randomBytes(6).toString('hex');
+          const day = dayOf(t), marked = /^[0-9a-f]{12}$/.test(given || ''), tag = marked ? given : randomBytes(6).toString('hex');
+          if (marked) rec.going = Object.fromEntries([[tag, { door: String(door).slice(0, 16), at: t }], ...Object.entries(rec.going || {}).filter(([, x]) => t - x.at < 2 * DAY * 1000)]);
           rec.seat.used += 1; const over = rec.seat.used > rec.seat.paths; if (over) rec.seat.over = (rec.seat.over || 0) + 1;
           rec.calls += 1; rec.rate = { m, n: rec.rate?.m === m ? rec.rate.n + 1 : 1 };
           const door1 = !rec.door1; if (door1) rec.door1 = new Date(t).toISOString();
@@ -184,7 +192,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (g > SESSION.probeDay) { await count(gk, -1, 2 * DAY); return { ok: false, why: 'empty', budget: true, id, left: rec.probe.left, used: rec.calls }; }
         rec.probe.left -= 1; rec.calls += 1; rec.rate = { m, n: rec.rate?.m === m ? rec.rate.n + 1 : 1 };
         const door1 = !rec.door1; if (door1) rec.door1 = new Date(t).toISOString();
-        const tag = randomBytes(6).toString('hex');
+        const marked = /^[0-9a-f]{12}$/.test(given || ''), tag = marked ? given : randomBytes(6).toString('hex'); if (marked) rec.going = { ...Object.fromEntries(Object.entries(rec.going || {}).filter(([, x]) => t - x.at < 2 * DAY * 1000)), [tag]: { door: String(door).slice(0, 16), at: t, probe: 1 } };
         rec.last = [{ door: String(door).slice(0, 16), at: new Date(t).toISOString(), day, tag }, ...rec.last].slice(0, SESSION.last);
         // (since 3.103) the probe log of the key: how many it took, when the first and when the last went (the way from probe to payment)
         rec.probes = { taken: (rec.probes?.taken || 0) + 1, first: rec.probes?.first || new Date(t).toISOString(), ...(rec.probe.left === 0 ? { spent: new Date(t).toISOString() } : rec.probes?.spent ? { spent: rec.probes.spent } : {}) };
@@ -203,6 +211,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         const rec = await kv.get(R(id)); if (!rec || rec.h !== h) return { ok: false };
         const c = rec.last.find((x) => x.tag === tag);
         if (c?.back || (rec.backs || []).includes(tag)) return { ok: false };
+        if (rec.going) delete rec.going[tag];
         if (c) c.back = true; else rec.backs = [tag, ...(rec.backs || [])].slice(0, 50);
         if (c?.seat || taken?.seat) {
           // (since 4.0) a path of the seat comes back, and the overage it counted with it
@@ -219,6 +228,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         return { ok: true, left: rec.probe.left, used: rec.calls };
       });
     },
+    async unfinished(h, tag) { const rec = await kv.get(R(idOf(h))), x = rec?.h === h ? rec.going?.[tag] : null; return x ? { ok: true, tag, seat: x.probe ? null : 'active', day: dayOf(x.at), at: x.at, door: x.door } : null; },
+    finished(h, tag) { const id = idOf(h); return serial(id, async () => { const rec = await kv.get(R(id)); if (rec?.h !== h || !rec.going?.[tag]) return; delete rec.going[tag]; await kv.set(R(id), rec, ttlOf(rec)); }); },
     // (since 3.83) a paid answer of this key (a topup, or a paid door with the key sent along): its day counted once; the first
     // payment of the key hands back its callback, once ({ url, host, id, left, used }), marked as being called
     paid(h) {
@@ -273,11 +284,11 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         const t = now(), rec = await kv.get(R(id));
         if (!rec || rec.h !== h) return { ok: false, why: 'unknown' };
         const live = Date.parse(rec.probe.until) > t, before = live ? rec.probe.left : 0;
-        if (mark && (rec.topups || []).some((x) => x.sale === mark)) return { ok: true, again: true, before, left: before, used: rec.calls, id, until: rec.probe.until };
+        if (await sold(id, mark, rec.topups)) return { ok: true, again: true, before, left: before, used: rec.calls, id, until: rec.probe.until };
         rec.probe = { n: SESSION.topup, left: SESSION.topup, until: new Date(t + SESSION.probeDays * DAY * 1000).toISOString() }; rec.round = (rec.round || 0) + 1;
         rec.until = new Date(Math.max(Date.parse(rec.until), t + SESSION.days * DAY * 1000)).toISOString();
         rec.topups = [{ at: new Date(t).toISOString(), sale: mark || null, status: String(status || '').slice(0, 16) || null, before }, ...(rec.topups || [])].slice(0, 20);
-        await kv.set(R(id), rec, ttlOf(rec));
+        await firm(R(id), rec, ttlOf(rec)); if (mark) await firm(SOLD(id, mark), 1, 400 * DAY);
         return { ok: true, before, left: rec.probe.left, used: rec.calls, id, until: rec.probe.until };
       });
     },
@@ -329,7 +340,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
           if (!create || !h) return { ok: false, why: 'unknown' };
           rec = { v: 1, h, id, at: new Date(t).toISOString(), until: new Date(t + SESSION.days * DAY * 1000).toISOString(), probe: { n: 0, left: 0, until: new Date(t).toISOString() }, calls: 0, last: [], rate: { m: 0, n: 0 }, paid: true };
         }
-        if (mark && (rec.seats || []).some((x) => x.sale === mark)) return { ok: true, again: true, id, until: rec.seat?.until || null };
+        if (await sold(id, mark, rec.seats)) return { ok: true, again: true, id, until: rec.seat?.until || null };
         const until = new Date(t + days * DAY * 1000).toISOString();
         // (since 4.1) a seat that still runs keeps its paths and takes the new ones on top, and runs at least as long as the new term
         const run = seatLive(rec.seat, t) ? rec.seat : null;
@@ -338,7 +349,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (pp > 0) rec.seat.pp = pp; // (since 3.248) what one of the calls bought last costs, for x-mare-cost-eur
         rec.seats = [{ id: rec.seat.id, sale: mark || null, at: rec.seat.at }, ...(rec.seats || [])].slice(0, 20);
         rec.until = new Date(Math.max(Date.parse(rec.until), Date.parse(until))).toISOString();
-        await kv.set(R(id), rec, ttlOf(rec));
+        await firm(R(id), rec, ttlOf(rec)); if (mark) await firm(SOLD(id, mark), 1, 400 * DAY);
         return { ok: true, id, until };
       });
     },
@@ -363,8 +374,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         // the seat runs until the earliest credit still open falls due
         rec.seat.due = rec.credits.filter((x) => x.status === 'credit').map((x) => x.due).sort()[0] || null;
         rec.until = new Date(Math.max(Date.parse(rec.until), Date.parse(rec.seat.until))).toISOString();
-        await kv.set(R(id), rec, ttlOf(rec));
-        await serial('credit:list', async () => { const list = (await kv.get('credit:list')) || []; await kv.set('credit:list', [{ ...c, key_id: id, host: String(host || 'other').slice(0, 10), amount_usd: cents / 100 }, ...list].slice(0, 500), 400 * DAY); });
+        await firm(R(id), rec, ttlOf(rec));
+        await serial('credit:list', async () => { const list = (await kv.get('credit:list')) || []; await firm('credit:list', [{ ...c, key_id: id, host: String(host || 'other').slice(0, 10), amount_usd: cents / 100 }, ...list].slice(0, 500), 400 * DAY); });
         return { ok: true, sale, due, id, seat: seatDoc(rec.seat, t), count: open + 1 };
       });
     },
@@ -388,9 +399,9 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         const due = mine.filter((x) => x.status === 'credit').map((x) => x.due).sort()[0] || null;
         if (rec.seat && (!rec.rest || !due)) rec.seat.due = due;
         if (rec.rest && !due) { rec.seat = seatLive(rec.seat, t) ? joined(rec.seat, rec.rest) : { ...rec.rest, due: null }; delete rec.rest; }
-        await kv.set(R(id), rec, ttlOf(rec));
+        await firm(R(id), rec, ttlOf(rec));
         const done = new Map(paid.map((c) => [c.sale, c]));
-        await serial('credit:list', async () => { const list = (await kv.get('credit:list')) || []; for (const e of list) { const c = done.get(e.sale); if (c) { e.status = 'paid'; e.paid_at = c.paid_at; } } await kv.set('credit:list', list, 400 * DAY); });
+        await serial('credit:list', async () => { const list = (await kv.get('credit:list')) || []; for (const e of list) { const c = done.get(e.sale); if (c) { e.status = 'paid'; e.paid_at = c.paid_at; } } await firm('credit:list', list, 400 * DAY); });
         return { ok: true, settled: paid.map((c) => c.sale), seat_paid: paid.some((c) => c.kind === 'seat_credit'), cents: paid.reduce((a, c) => a + c.cents, 0), left_cents: left, until: rec.seat?.until || null };
       });
     },

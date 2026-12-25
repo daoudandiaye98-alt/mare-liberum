@@ -97,7 +97,7 @@ await proof('a quote is a sound mare.quote/1 and says the most; the pages stand 
 await finish('kontor-proof.mjs', [
   ['credit bought with a small key stays on it', 'node/kontor.mjs', 'store.grant(m ? m.holder : h, o)', 'store.grant(h, o)'],
   ['the day is not checked', 'node/kontor.mjs', "u.day + n > m.caps.day ? 'day'", "false ? 'day'"],
-  ['the mark is noted after the payment only', 'node/kontor.mjs', "const free = !!kept; await firm(kept ? { ...kept, again: (kept.again || 0) + 1 } : { fp, at: now(), open: true });", "const free = !!kept; if (kept) await firm({ ...kept, again: (kept.again || 0) + 1 });"],
+  ['the mark is noted after the payment only', 'node/kontor.mjs', "await firm(kept ? { ...kept, again: (kept.again || 0) + 1 } : { fp, at: now(), open: true, tag });", "if (kept) await firm({ ...kept, again: (kept.again || 0) + 1 });"],
   ['answered often enough, it is paid again', 'node/kontor.mjs', "|| (kept.again || 0) >= KONTOR.reruns)) {", "&& false || false)) {"], ['past its day it is new', 'node/kontor.mjs', 'now() - kept.at > KONTOR.idemS * 1000 || ', ''],
   ['calls at once are not put in a row', 'node/kontor.mjs', "return serial(m0.holder.slice(0, 24), async () => {\n      const t = now(), m = await of(h)", "return (async (_, f) => f())(0, async () => {\n      const t = now(), m = structuredClone(await of(h))"],
   ['a small key lives on free calls', 'node/kontor.mjs', 'if (p.ok && (!p.seat || p.over)) {', 'if (false) {'],
