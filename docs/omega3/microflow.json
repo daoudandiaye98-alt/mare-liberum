@@ -1,0 +1,25 @@
+{
+ "what": "tools/microflow-proof.mjs with OPS=100000 KILLS=10, one process, a disk of its own, made-up payers; no real money",
+ "at": "2026-12-25T03:00:00Z",
+ "ops": 100000,
+ "payers": 500,
+ "at_once": 64,
+ "kills": 10,
+ "lines": [
+  "volume",
+  "75,611 delivered and taken, 4,114 empty and given back, 20,275 from packs; 849 calls a second in one process",
+  "ok   100,000 calls of 500 payers, 64 at once, one in ten sent twice: taken is what was delivered, to the last unit",
+  "crash",
+  "10 kills, 75,611 delivered, 0 of them not charged, 0 accounts beside their limit",
+  "ok   killed 10 times in the middle, every unanswered call sent again with its mark: every confirmed purchase is there once, nobody pays for more than was delivered",
+  "buy",
+  "ok   the first of twenty-five payments handed in again gives nothing, by card, by coin and as a topup; confirmed means it was on the disk before the answer",
+  "ok   killed between the unit and an answer that brings nothing: asked again, the unit comes back, once",
+  "ok   killed between the limit of a small key and the credit behind it: done again under its mark, the price stands in the limit once",
+  "writer",
+  "ok   a second node takes the state over: the first writes nothing more and is told; a mark that is gone or broken stops nobody",
+  "doors",
+  "ok   a key that bought works at its own pace behind one address, a free one is held to 120 an hour; the answer names what was bought",
+  "7 proofs held, 0 failed"
+ ]
+}

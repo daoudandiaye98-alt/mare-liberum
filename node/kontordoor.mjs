@@ -46,13 +46,14 @@ export function mandatePage(base, de = false) {
 const csv = (b) => ['id,at,door,usd,mandate,given_back', ...b.lines.map((l) => [l.id, l.at, l.door, usd(l.micro), l.mandate || '', l.back ? 'yes' : ''].join(','))].join('\n') + '\n';
 
 // → a Response, or null when the path is not one of these. json(body, status, headers), key: { h } | { bad } | null, store: withMandates(…)
-export async function kontorAnswer({ path, req, url, base, json, key, store, version, skuOf, html }) {
+export async function kontorAnswer({ path, req, url, base, json, key, store, version, skuOf, html, table = null }) {
   if (!isKontor(path)) return null; const m = req.method, get = m === 'GET' || m === 'HEAD', fail = (status, code, message, more = {}) => json({ error: { code, message }, ...more }, status, H);
   if (path === KONTOR.quote) {
     if (!get && m !== 'POST') return fail(405, 'METHOD', 'GET or POST'); const door = url.searchParams.get('door'), sku = url.searchParams.get('sku'), units = Number(url.searchParams.get('units') || 1);
     if (!Number.isInteger(units) || units < 1 || units > 1_000_000) return fail(422, 'INVALID_ARGUMENT', 'units is a whole number from 1 to 1,000,000');
     if (door && DOORS.includes(door)) return json({ ...quoteOf({ door, units, micro: DOOR_MICRO[door], version, rails: railsOf(door) }), amount_usd: usd(DOOR_MICRO[door] * units), ...byCall(door, units) }, 200, H);
     const s = sku ? skuOf(sku) : null; if (s?.micro) return json({ ...quoteOf({ sku: s.id, units, micro: s.micro, version, rails: s.rails }), amount_usd: usd(s.micro * units), buy: { method: 'POST', url: `${base}/api/buy`, body: { sku: s.id } } }, 200, H);
+    if (!door && !sku && table) return json(table(), 200, { 'cache-control': 'public, max-age=300' }); // (since 3.262) nothing named: the whole table
     return fail(422, 'INVALID_ARGUMENT', 'name a door or an offer priced in dollars', { doors: Object.fromEntries(DOORS.map((d) => [d, usd(DOOR_MICRO[d])])), offers: `${base}/prices.json`, example: `${base}${KONTOR.quote}?door=check&units=10` });
   }
   if (path === KONTOR.statement) {

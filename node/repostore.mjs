@@ -43,6 +43,17 @@ export async function unpack(gz, dir, name) {
   return file;
 }
 
+// (since 3.262) the best `most` of many, without sorting the many: a common word stands in fifty thousand rows, and sorting them all for ten was the dearest line of a question. A heap with the
+// weakest on top; equal points go by the row, the smaller number first, as the sorting did
+export function keepBest(most) {
+  const D = [], S = [], C = [], under = (i, j) => S[i] < S[j] || (S[i] === S[j] && D[i] > D[j]), swap = (i, j) => { [D[i], D[j]] = [D[j], D[i]]; [S[i], S[j]] = [S[j], S[i]]; [C[i], C[j]] = [C[j], C[i]]; };
+  const down = (i) => { for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < D.length && under(l, m)) m = l; if (r < D.length && under(r, m)) m = r; if (m === i) return; swap(i, m); i = m; } };
+  return {
+    add(d, s, c) { if (D.length < most) { D.push(d); S.push(s); C.push(c); let i = D.length - 1; while (i) { const p = (i - 1) >> 1; if (!under(i, p)) break; swap(i, p); i = p; } } else if (most > 0 && (s > S[0] || (s === S[0] && d < D[0]))) { D[0] = d; S[0] = s; C[0] = c; down(0); } },
+    list: () => D.map((d, i) => [d, S[i], C[i]]).sort((a, c) => c[1] - a[1] || a[0] - c[0]),
+  };
+}
+
 // source: {file: an unpacked file} or {gz: a buffer, packed or not}
 export function openStore({ file = null, gz = null }) {
   const fd = file ? openSync(file, 'r') : null, b = fd === null ? (gz[0] === 0x1f ? gunzipSync(gz) : gz) : null, size = fd === null ? b.length : statSync(file).size;
@@ -53,7 +64,8 @@ export function openStore({ file = null, gz = null }) {
   const W = fd === null ? cut(aW, lw) : Buffer.from(cut(aW, lw)), prior = Buffer.from(cut(aX, n)); let at = aT;
   const tab = (len) => { const t = new Uint32Array(len); Buffer.from(t.buffer).set(cut(at, len * 4)); at += len * 4; return t; }, wordOff = tab(m + 1), postOff = tab(m + 1), count = tab(m), rowOff = tab(n + 1);
   const score = new Float32Array(n), hits = new Float32Array(n);
-  const row = (i) => JSON.parse(cut(aR + rowOff[i], rowOff[i + 1] - rowOff[i] - 1).toString('utf8'));
+  // (since 3.262) the lines of the rows asked for last are kept as text: a question looks at a hundred and twenty rows, mostly the well-known ones, and each was a reading of its own
+  const lines = new Map(), lineAt = (i) => { let s = lines.get(i); if (s === undefined) { s = cut(aR + rowOff[i], rowOff[i + 1] - rowOff[i] - 1).toString('utf8'); if (fd !== null) { if (lines.size >= 6000) lines.delete(lines.keys().next().value); lines.set(i, s); } } return s; }, row = (i) => JSON.parse(lineAt(i));
   // names are looked up often (a page, a link): a hash leads to the row, the row itself is read to be sure
   const order = new Uint32Array(n), keys = new Uint32Array(n); { const all = cut(aR, lr), h = new Uint32Array(n); for (let i = 0; i < n; i++) { const a = rowOff[i] + 2; h[i] = hash(all.toString('utf8', a, all.indexOf(34, a)).toLowerCase()); order[i] = i; } order.sort((x, y) => h[x] - h[y]); for (let i = 0; i < n; i++) keys[i] = h[order[i]]; }
   const whereIs = (name) => { const s = String(name).toLowerCase(), h = hash(s); let lo = 0, hi = n; while (lo < hi) { const mid = (lo + hi) >> 1; if (keys[mid] < h) lo = mid + 1; else hi = mid; } for (; lo < n && keys[lo] === h; lo++) if (String(row(order[lo])[0]).toLowerCase() === s) return order[lo]; return -1; };
@@ -67,6 +79,9 @@ export function openStore({ file = null, gz = null }) {
     for (const f of fns) { let best = 0; for (const p of f.ph) if (p.every((w) => have.has(w))) { let s = 0; for (const w of p) s += worth.get(w); if (s > best) best = s; } if (best) out.push({ i: f.i, s: best }); }
     return out.sort((a, c) => c.s - a.s).slice(0, 4);
   };
+  // (since 3.262) how plainly a task names one of the functions, and how many telling words it has, without looking at a single row: whoever only wants to know
+  // whether it is a question for a tool at all asks this first (node/repos.mjs, toolsFor). The numbers are those of the search
+  const feel = (task) => { const single = [...termsOf(task).keys()].filter((w) => !w.includes('_')); if (!single.length) return { full: 0, firm: 0 }; const words = F.language === undefined ? single : single.filter((w) => !LANG[w]), ask = words.length ? words : single; let all = 0; for (const w of ask) { const [wi, x0] = idf(w); all += (wi < 0 ? 5 : x0) * (WEAK.has(w) ? .35 : 1); } return { full: Math.round(Math.min(1, (functionsOf(task)[0]?.s || 0) / Math.max(all, .1)) * 100) / 100, firm: ask.filter((w) => !WEAK.has(w)).length }; };
   // question → rows. The words add up, weighed by how rare they are; rows that hold more of the question rise; a function the task
   // names lifts its rows; how known and how alive a row is decides between equals, the more the plainer the task is
   function search(task, { limit = 10, lift = 1, known = 1, only = null, min = 0, tune = TUNE, more = null } = {}) {
@@ -74,20 +89,20 @@ export function openStore({ file = null, gz = null }) {
     const langs = F.language === undefined ? [] : single.map((w) => LANG[w]).filter(Boolean), words = langs.length ? single.filter((w) => !LANG[w]) : single, ask = words.length ? words : single, add = (wi, g) => each(wi, (d, b2) => { if (!score[d]) touched.push(d); score[d] += g * b2 / 255; });
     let all = 0; for (const w of ask) { const [wi, x0] = idf(w), x = (wi < 0 ? 5 : x0) * (WEAK.has(w) ? .35 : 1), step = WEAK.has(w) ? 1 : 3; all += x; if (wi >= 0) each(wi, (d, b2) => { if (!score[d]) touched.push(d); score[d] += x * b2 / 255; hits[d] += step * Math.min(1, b2 / (255 * T.firm)); }); }
     for (const w of pairs) { const [wi, x] = idf(w); if (wi >= 0) add(wi, T.pair * (w.split('_').some((y) => WEAK.has(y) || LANG[y]) ? .5 : 1) * x); }
-    const fs = functionsOf(task), top = fs[0]?.s || 1, full = Math.min(1, (fs[0]?.s || 0) / Math.max(all, .1)), most = ask.reduce((a, w) => a + (WEAK.has(w) ? 1 : 3), 0), fame = known * (T.known + T.plain * full), out = [];
+    const fs = functionsOf(task), top = fs[0]?.s || 1, full = Math.min(1, (fs[0]?.s || 0) / Math.max(all, .1)), most = ask.reduce((a, w) => a + (WEAK.has(w) ? 1 : 3), 0), fame = known * (T.known + T.plain * full);
+    const bare = single.length <= 2 ? plainName(task) : '', take = langs.length || only || more || bare ? Math.max(120, limit * 6) : limit, best = keepBest(take); let held = 0;
     // a task that is the name of a function wants the repositories of that function: the others step back
     const inside = full >= .45 && T.off < 1 ? new Set() : null;
     for (const f of fs) { const wi = findWord(`fn:${fns[f.i].id}`); if (wi >= 0) { add(wi, lift * (T.lift + T.full * full) * (f.s / top) ** 2); if (inside && f.s >= .6 * top) each(wi, (d) => inside.add(d)); } }
-    for (const d of touched) { const cover = hits[d] / most, raw = score[d] * (T.base + (1 - T.base) * cover), s0 = (T.cap ? T.cap * all * (1 - Math.exp(-raw / (T.cap * all))) : raw) + fame * prior[d] / 255, s = inside && !inside.has(d) ? s0 * T.off : s0; score[d] = 0; hits[d] = 0; if (s > min) out.push([d, s, cover]); }
-    out.sort((a, c) => c[1] - a[1] || a[0] - c[0]);
-    const bare = single.length <= 2 ? plainName(task) : '', take = langs.length || only || more || bare ? Math.max(120, limit * 6) : limit, res = [];
-    for (const [d, s, cover] of out.slice(0, take)) { const r = row(d); if (only && !only(r)) continue; const l = r[F.language], k = langs.length ? (langs.some((x) => x.test(l || '')) ? 1.12 : !l || /^(?:Shell|HTML|CSS|Jupyter Notebook|C\+\+|C)$/.test(l) ? .9 : .72) : 1; res.push({ i: d, s: s * k + (more ? more(r) : 0) + (bare && bare === plainName(r[0]) ? T.named * all + 2 : 0), cover, row: r }); }
+    for (const d of touched) { const cover = hits[d] / most, raw = score[d] * (T.base + (1 - T.base) * cover), s0 = (T.cap ? T.cap * all * (1 - Math.exp(-raw / (T.cap * all))) : raw) + fame * prior[d] / 255, s = inside && !inside.has(d) ? s0 * T.off : s0; score[d] = 0; hits[d] = 0; if (s > min) { held++; best.add(d, s, cover); } }
+    const res = [];
+    for (const [d, s, cover] of best.list()) { const r = row(d); if (only && !only(r)) continue; const l = r[F.language], k = langs.length ? (langs.some((x) => x.test(l || '')) ? 1.12 : !l || /^(?:Shell|HTML|CSS|Jupyter Notebook|C\+\+|C)$/.test(l) ? .9 : .72) : 1; res.push({ i: d, s: s * k + (more ? more(r) : 0) + (bare && bare === plainName(r[0]) ? T.named * all + 2 : 0), cover, row: r }); }
     if (langs.length || more || bare) res.sort((a, c) => c.s - a.s);
-    return { total: out.length, functions: fs.map((f) => fns[f.i].id), full: Math.round(full * 100) / 100, best: all + T.lift + fame, firm: ask.filter((w) => !WEAK.has(w)).length, rows: res.slice(0, limit).map((x) => ({ ...x, s: Math.round(x.s * 100) / 100, cover: Math.round(x.cover * 100) / 100 })) };
+    return { total: held, functions: fs.map((f) => fns[f.i].id), full: Math.round(full * 100) / 100, best: all + T.lift + fame, firm: ask.filter((w) => !WEAK.has(w)).length, rows: res.slice(0, limit).map((x) => ({ ...x, s: Math.round(x.s * 100) / 100, cover: Math.round(x.cover * 100) / 100 })) };
   }
   // the rows of one function, the strongest and best known first
   const listOf = (id, { limit = 50, from = 0 } = {}) => { const wi = findWord(`fn:${id}`), l = []; if (wi < 0) return { total: 0, rows: [] }; each(wi, (d, b2) => l.push([d, b2 / 255 * .5 + prior[d] / 255])); l.sort((a, c) => c[1] - a[1] || a[0] - c[0]); return { total: l.length, rows: l.slice(from, from + limit).map(([d]) => ({ i: d, row: row(d) })) }; };
   const sizeOf = (id) => { const wi = findWord(`fn:${id}`); return wi < 0 ? 0 : count[wi]; };
-  return { head, n, words: m, size, row, at: whereIs, search, listOf, sizeOf, functionsOf: (t) => functionsOf(t).map((f) => fns[f.i].id), functions: fns.map(({ ph, ...f }) => f), has: (w) => findWord(w) >= 0, object: (r) => Object.fromEntries(head.fields.map((k, i) => [k, r[i]]).filter(([, v]) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))), close: () => { if (fd !== null) closeSync(fd); } };
+  return { head, n, words: m, size, row, at: whereIs, search, feel, listOf, sizeOf, functionsOf: (t) => functionsOf(t).map((f) => fns[f.i].id), functions: fns.map(({ ph, ...f }) => f), has: (w) => findWord(w) >= 0, object: (r) => Object.fromEntries(head.fields.map((k, i) => [k, r[i]]).filter(([, v]) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))), close: () => { if (fd !== null) closeSync(fd); } };
 }
 export const readStore = (gzFile) => openStore({ gz: readFileSync(gzFile) });

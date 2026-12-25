@@ -99,7 +99,8 @@ const pay = (value, version = 2) => {
   return { [version === 2 ? 'payment-signature' : 'x-payment']: Buffer.from(JSON.stringify(p)).toString('base64') };
 };
 const MARE = ['x-mare-tokens-in', 'x-mare-tokens-out', 'x-mare-tokens-saved-raw-html', 'x-mare-abo-wert-gesichert-eur', 'x-mare-cost-eur', 'x-mare-balance-pages', 'x-mare-plan', 'x-mare-quota-left-typisch', 'x-mare-next-step'];
-const newKey = async () => { const r = await call('/api/keys/new'); assert.equal(r.status, 200, r.text.slice(0, 200)); return r.j.key; };
+const known = async (k) => { const id = createHash('sha256').update(k).digest('hex').slice(0, 24), rec = await kv.get(`session:${id}`); rec.paidAt = new Date().toISOString(); await kv.set(`session:${id}`, rec, 86_400 * 31); return k; }; // (since 3.262) a key that has paid something before
+const freshKey = async () => { const r = await call('/api/keys/new'); assert.equal(r.status, 200, r.text.slice(0, 200)); return r.j.key; }, newKey = async () => known(await freshKey());
 const B = (k) => ({ authorization: `Bearer ${k}` });
 const idOfKey = (k) => createHash('sha256').update(k).digest('hex').slice(0, 24);
 
@@ -255,6 +256,11 @@ await proof('on invoice: no "business" 400 business_required with its anchor, no
   for (let i = 1; i <= 5; i++) { const ri = await call('/api/buy', { method: 'POST', body: { sku: 'meer_fleet_30', method: 'invoice', business: true, key: k } }); assert.equal(ri.status, 201, `open invoice ${i} of 5, the key in the body: ${ri.text.slice(0, 200)}`); }
   const r6 = await call('/api/buy', { method: 'POST', headers: B(k), body: { sku: 'meer_fleet_30', method: 'invoice', business: true } }); assert.equal(r6.status, 409); assert.equal(r6.j.code, 'invoice_limit'); assert.equal(r6.j.open.length, 5);
   const b = (await call('/api/buy/orders', { headers: B(k) })).j.balance; assert.deepEqual([b.pages_bought, b.seat_paths_left], [500_000, 50_000], 'five fleets and not a sixth'); assert.equal(asked, n0, 'no payment was asked');
+});
+await proof('(since 3.262) a business key that has never paid gets 1,000 pages and 100 calls of the fleet on invoice, one invoice at a time, and the rest of both the moment it is paid', async () => {
+  const key = await freshKey(), buy = (b) => call('/api/buy', { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: b }), r = await buy({ sku: 'meer_fleet_30', method: 'invoice', business: true }); assert.equal(r.status, 201, r.text.slice(0, 400)); assert.deepEqual([r.j.credited.pages, r.j.credited.paths], [1000, 100]); assert.deepEqual(r.j.credited.when_paid, { pages: 100_000, paths: 10_000 });
+  const two = await buy({ sku: 'meer_fleet_30', method: 'invoice', business: true }); assert.equal(two.status, 409, two.text.slice(0, 200)); assert.match(two.text, /invoice_limit/);
+  const { createSessions, sessionHash } = await import('../node/session.mjs'), { createCredit, tokenHash } = await import('../node/credit.mjs'), s = createSessions({ kv }), c = createCredit({ kv }), h = sessionHash(key), t = tokenHash(r.j.token); assert.equal((await c.peek(t)).left, 1000); assert.equal((await s.peek(h)).seat.paths, 100, 'the calls the key can use now, and not only what the receipt says'); await c.paid(t); await c.paid(t); assert.deepEqual([(await c.peek(t)).left, (await c.peek(t)).pages], [100_000, 100_000]); assert.ok((await s.settle(h.slice(0, 24), { cents: 4900, sale: 'x' })).ok); assert.equal((await s.peek(h)).seat.paths, 10_000);
 });
 await proof('past the due day unpaid the pages and the calls pause; the invoice paid over x402 by its order (exactly 49 USDC) opens both again for their full term', async () => {
   const ip = fresh(), seat = async () => (await call('/session', { headers: B(IKEY) })).j.seat; assert.deepEqual([(await seat()).state, (await seat()).left], ['active', 10_000]); T0 += 7 * 86_400_000 + 3_600_000;
@@ -734,7 +740,7 @@ if (!process.argv.includes('--no-controls')) {
     ['still 20 probe calls', 'node/session.mjs', "probe: 40, topup: 20,", "probe: 20, topup: 20,"],
     ['an unpaid invoice never pauses', 'node/credit.mjs', "r.due && !r.paid && Date.parse(r.due) <= now() ? 'unpaid' : ", ''],
     ['the bought pages not linked to the key', 'node/core.mjs', 'await shop.link(sv.id, tokenHash(token), s); await', 'await'],
-    ['no limit of open invoices', 'node/core.mjs', 'if (open.length >= SHOP.perKeyOpen) return', 'if (false) return'],
+    ['no limit of open invoices', 'node/core.mjs', 'if (open.length >= ((await store.known(sv.h)) ? SHOP.perKeyOpen : SEAT_CREDIT.firstOpen)) return', 'if (false) return'],
     ['the partner pays the list (3.106)', 'node/core.mjs', 'const share = partner ? PARTNER.share : 1,', 'const share = 1,'],
     ['a stranger buys on a partner\'s bill (3.106)', 'node/core.mjs', "const pk = await shop.partnerOf(sv.id); if (!pk) return no('not_partner', { status: 403 });", "const pk = (await shop.partnerOf(sv.id)) || { partner: { id: 'x', name: null } };"],
     ['the proof charged though the site cannot be read (3.107)', 'node/core.mjs', "if (!pre) return no('site_unreadable', { status: 422 }); }", "if (!pre) pre = { host: target, at: new Date().toISOString(), score: 0, parts: [], agents: [] }; }"],
@@ -770,14 +776,16 @@ if (!process.argv.includes('--no-controls')) {
     ['a payment buys twice', 'node/core.mjs', "if (claim.used) return buyRequired(t, { base, s, error: 'this payment bought before", "if (false) return buyRequired(t, { base, s, error: 'this payment bought before"],
     ['the fleet at another price (3.248)', 'node/pricing.mjs', 'eur: 49, yearEur: 490', 'eur: 39, yearEur: 490'],
     ['the small credit at another price (3.248)', 'node/nextcall.mjs', "calls: 1_000, usd: 0.99", "calls: 1_000, usd: 1.99"],
-    ['the fleet with a tenth of its pages (3.248)', 'node/core.mjs', 'const m = await book.mint(sale, claim, s.quota_pages,', 'const m = await book.mint(sale, claim, s.quota_pages / 10,'],
+    ['the fleet with a tenth of its pages (3.248)', 'node/core.mjs', 'm = await book.mint(sale, claim, firstly,', 'm = await book.mint(sale, claim, firstly / 10,'],
     ['a tenth offer in the list (3.248)', 'node/shop.mjs', "...WORK.filter((s) => s.id !== 'meer_node_365'), ...PROVIDER]", '...WORK, ...PROVIDER]'],
     ['an old name buys the dearer offer by itself (3.248)', 'node/core.mjs', "if (moved?.dearer) return no('sku_moved'", "if (false) return no('sku_moved'"],
     ['an old name leads nowhere (3.248)', 'node/shop.mjs', ', ...Object.fromEntries(RETIRED.map((r) => [r.id, r.to])) });', ' });'],
     ['an old name answered without a word about it (3.248)', 'node/core.mjs', 'if (moved) renamed = moved.note;', ''],
     ['an order of before names the goods of today (3.248)', 'node/shop.mjs', 'return RETIRED.find((s) => s.id === k) || skuOf(k); };', 'return skuOf(k); };'],
     ['the calls of an unpaid fleet never pause (3.248)', 'node/session.mjs', ' && !(seat.due && Date.parse(seat.due) <= t);', ';'],
-    ['five paid invoices and never a sixth (3.248)', 'node/session.mjs', "open = mine.filter((c) => c.status === 'credit').length;", 'open = mine.length;'],
+    ['five paid invoices and never a sixth (3.248)', 'node/session.mjs', "open = mine.filter((c) => c.status === 'credit').length, known", 'open = mine.length, known'],
+    ['a stranger gets the whole fleet on invoice (3.262)', 'node/session.mjs', 'known = vouched || trusted(rec), given', 'known = true, given'],
+    ['the pages still to come never come (3.262)', 'node/credit.mjs', 'if (r.later) { r.pages += r.later;', 'if (false) { r.pages += r.later;'],
     ['the dearer invoice paid first stays open (3.248)', 'node/core.mjs', ', credit: o.credit_sale })', ' })'],
     ['a small credit takes the place of the resting fleet (3.248)', 'node/session.mjs', 'rec.rest = joined(rec.seat, rec.rest);', ';'],
     ['a page of the small credit at the price of a seat (3.248)', 'node/core.mjs', 'c.seat ? c.pp || SEAT.cents', 'c.seat ? SEAT.cents'],

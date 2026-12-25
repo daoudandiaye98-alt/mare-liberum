@@ -55,7 +55,7 @@ export function todoPage(pages, at, example) {
 // the free key and the seat it buys on credit
 export function keyAndSeat(base, { probe, probeDays, seatUsd, dueDays } = {}) {
   const b = trim(base);
-  return { ...freeStart(b, { probe, probeDays }), then: `with the key, POST ${b}/seat with header x-sea-session: <key> buys a seat (${seatUsd} USD) on credit, ${dueDays} days to pay: no card, no wallet` };
+  return { ...freeStart(b, { probe, probeDays }), then: `with the key, POST ${b}/seat with header x-sea-session: <key> buys a seat (${seatUsd} USD) on credit, ${dueDays} days to pay: no card, no wallet; a key that has never paid starts with 100 of its calls and gets the rest when it is paid` };
 }
 
 // the next step of an empty job list
@@ -99,7 +99,7 @@ export function shelfNext(base, id, { routeUsd, probe, probeDays, seatUsd, dueDa
       price_usd: routeUsd, asset: 'USDC on Base (x402)',
       free_sample: `POST ${b}/route?q=<your task>&free=true gives the first 3`,
       with_key: 'the same call with header x-sea-session: <key> uses one probe call',
-      on_credit: `no card, no wallet: POST ${b}/seat with header x-sea-session: <key> buys a seat (${seatUsd} USD) on credit, ${dueDays} days to pay`,
+      on_credit: `no card, no wallet: POST ${b}/seat with header x-sea-session: <key> buys a seat (${seatUsd} USD) on credit, ${dueDays} days to pay; a key that has never paid starts with 100 calls`,
     },
     ...(BUY_SHELVES.includes(id) ? { deal: dealStep(b) } : {}),
   };

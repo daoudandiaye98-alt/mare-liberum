@@ -450,7 +450,7 @@ if (!process.argv.includes('--no-controls')) {
   const CONTROLS = [
     ['the key kept in clear', 'node/session.mjs', 'const rec = { v: 1, h, id,', 'const rec = { v: 1, key, h, id,'],
     ['the bookmark shows the hash', 'node/session.mjs', 'id: rec.id, opened: rec.at,', 'id: rec.id, h: rec.h, opened: rec.at,'],
-    ['the probe call not given back when nothing came of it', 'node/core.mjs', 'const b = free ? { ok: false } : await store.back(sv.h, s), res = out?.res', 'const b = { ok: false }, res = out?.res'],
+    ['the probe call not given back when nothing came of it', 'node/core.mjs', '{ ok: false }) : await store.back(sv.h, s), res = out?.res', '{ ok: false }) : { ok: false }, res = out?.res'],
     ['a probe call taken before the call is checked (no site)', 'node/core.mjs', "if (!sv.bad && !site) return json(", 'if (false) return json('],
     ['two calls at once both take the last probe call (no serial)', 'node/session.mjs', 'const serial = (k, fn) => {', 'const serial = (k, fn) => fn(); const serial0 = (k, fn) => {'],
     ['no pace per key', 'node/session.mjs', 'if (rec.rate?.m === m && rec.rate.n >= pace)', 'if (false)'],
@@ -468,7 +468,7 @@ if (!process.argv.includes('--no-controls')) {
     ['no cap on topups by unchecked receipts (3.82)', 'node/core.mjs', "had.some((x) => String(x.at).slice(0, 10) === day && x.status === 'unverified')", 'false'],
     ['no supply on the answers (3.81)', 'node/core.mjs', 'const out = spliceFields(text, supplyFields(s, base, price));', 'const out = null;'],
     ['no way_out at 3 calls left (3.81)', 'node/core.mjs', '...(s.left === 3 || s.left === 0 ? { way_out:', '...(s.left === 0 ? { way_out:'],
-    ['one sale fills a key up twice (3.81)', 'node/session.mjs', "if (mark && (rec.topups || []).some((x) => x.sale === mark)) return", 'if (false) return'],
+    ['one sale fills a key up twice (3.81)', 'node/session.mjs', "if (await sold(id, mark, rec.topups)) return", 'if (false) return'],
     ['a topup at another price than one route (3.81)', 'node/core.mjs', "const t = termsFor(payCfg, { base, path: '/route' }), resource = `${base}/route?a=topup`", "const t = termsFor({ ...payCfg, cents: 2 }, { base, path: '/route' }), resource = `${base}/route?a=topup`"],
     ['a local callback kept', 'node/session.mjs', '|| LOCAL.test(host) ||', '||'],
     ['the sea\'s probe calls of the day without a cap', 'node/session.mjs', 'if (g > SESSION.probeDay) {', 'if (false) {'],

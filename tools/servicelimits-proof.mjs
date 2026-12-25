@@ -10,15 +10,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { proof, say, finish, noNetwork, nodeOf, ROOT } from './omega-kit.mjs';
 noNetwork(() => null);
-const { LIMITS, LIMITPAGES, LIMITSOURCES, findLimit, readLimits, textOf, pieceOf, saysOf } = await import('../node/limits.mjs'), { createKnown, KNOWN } = await import('../node/known.mjs'), { readKnown, sources } = await import('../node/knownread.mjs'), { againOf } = await import('../node/reuse.mjs');
+const { LIMITS, LIMITPAGES, LIMITSOURCES, findLimit, readLimits, textOf, pieceOf, saysOf } = await import('../node/limits.mjs'), { createKnown, KNOWN } = await import('../node/known.mjs'), { MOREIDS } = await import('../node/limits-more.mjs'), { readKnown, sources } = await import('../node/knownread.mjs'), { againOf } = await import('../node/reuse.mjs');
 const T = JSON.parse(readFileSync(join(ROOT, KNOWN.file), 'utf8')), now = Date.parse('2026-12-26T10:00:00Z'), known = createKnown({ tables: T, now: () => now, pause: false }); await known.ready();
 
 say('rows');
 // said beside the number and not read there: what it was before, what is worked out, a code
-const BESIDE = { 'lambda-time': [900], 'lambda-memory': [1], 's3-object': [50, 5], 's3-part': [1], 'sqs-size': [256], 'workers-size': [3, 10], 'vercel-body': [413], 'pg-columns': [8], 'pg-size': [8], 'mysql-packet': [64, 1], 'mysql-wait': [8], 'express-body': [413, 5], 'node-timeout': [18], 'claude-request': [32], 'nginx-body': [413, 0] };
+const BESIDE = { 'lambda-time': [900], 'lambda-memory': [1], 's3-object': [50, 5], 's3-part': [1], 'sqs-size': [256], 'workers-size': [3, 10], 'vercel-body': [413], 'pg-columns': [8], 'pg-size': [8], 'mysql-packet': [64, 1], 'mysql-wait': [8], 'express-body': [413, 5], 'node-timeout': [18], 'claude-request': [32], 'nginx-body': [413, 0],
+  // (since 3.262) the second sheet: the paragraph of a law, what a number was before, what follows from it, a sum the page writes as a word, in cents or in the way of its country
+  paddle: [0.5], lemonsqueezy: [0.5], 'shopify-basic': [0.3], 'apple-small': [30], 'gdpr-breach': [33], 'gdpr-fine': [20, 10, 83], 'gdpr-access': [12], 'ch-vat': [100000], 'us-401k': [50], 'us-1099nec': [2026, 600],    };
+const WORDED = { paddle: /50¢/, lemonsqueezy: /50¢/, 'shopify-basic': /30¢/, 'ch-vat': /100'000 Franken/, 'gdpr-fine': /20 000 000 EUR/,   };
 await proof('every number of an answer is held to its page; what is not is named here, one by one', () => {
-  const nums = (s) => [...String(s).replace(/(\d),(?=\d{3})/g, '$1').matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
-  for (const r of LIMITS) { const page = new Set(nums(r.see.source.replace(/\\\./g, '.').replace(/\{[\d,]+\}/g, ''))); for (const n of nums(r.a)) assert.ok(page.has(n) || BESIDE[r.id]?.includes(n), `${r.id}: ${n}`); assert.ok(r.for.length > 8 && r.a.length < 330 && r.need.length >= 1, r.id); assert.match(r.uri, /^https:\/\//); }
+  for (const [id, rx] of Object.entries(WORDED)) assert.match(LIMITS.find((r) => r.id === id).see.source, rx, id);
+  const flat = (s) => String(s).replace(/ \?(?=\d{3})/g, '').replace(/(\d)\.(?=\d{3} Euro)/g, '$1').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/(\d) (?=(?:000|500 km)\b)/g, '$1').replace(/(\d),(?=\d{1,2} ?\??[%€P])/g, '$1.'), nums = (s) => [...flat(s).matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+  for (const r of LIMITS) { const page = new Set(nums(r.see.source.replace(/\\\./g, '.').replace(/\.?\{[\d,]+\}/g, ' '))); for (const n of nums(r.a)) assert.ok(page.has(n) || BESIDE[r.id]?.includes(n), `${r.id}: ${n}`); assert.ok(r.for.length > 8 && r.a.length < 330 && r.need.length >= 1, r.id); assert.match(r.uri, /^https:\/\//); }
   assert.equal(new Set(LIMITS.map((r) => r.id)).size, LIMITS.length); assert.ok(LIMITS.length > 100); assert.equal([...LIMITPAGES.values()].reduce((n, p) => n + p.rows.length, 0), LIMITS.length, 'two pages under one key');
 });
 await proof('each row was read at its page and stands in the book with a day after which it is old', () => { for (const r of LIMITS) { assert.ok(T.tables[r.page]?.[r.id], `${r.id} was not found on ${r.uri}`); const row = known.row(`limit:${r.id}`); assert.equal(row.a, r.a); assert.equal(known.hitOf(row), 'exact_hit'); assert.match(T.sources[r.page].hash, /^sha256:/); const days = (Date.parse(row.until) - Date.parse(T.sources[r.page].at)) / 864e5; assert.ok(days > 28 && days < 31, r.id); } });
@@ -47,10 +51,15 @@ say('doors');
 await proof('beside, sonar and the quiet key: verified, with the line that looks on the page of the maker; the table for people', async () => {
   const sea = await nodeOf({ cfg: { known } }), a = (await sea.ask('/brain?fmt=beside&q=AWS+Lambda+max+timeout')).j; assert.match(a.answer, /: 1,800 seconds \(30 minutes\)/); assert.equal(a.stage, 'verified'); const s = (await sea.ask('/api/v1/sonar?open=1&goal=how+much+cache+may+one+repository+keep+in+GitHub+Actions')).j; assert.match(s.opened.found, /10 GB for each repository/); assert.equal(s.opened.stage, 'verified'); assert.equal(s.opened.endpoint, 'https://docs.github.com/en/actions/reference/limits');
   const line = againOf(known.row('limit:lambda-time')); assert.equal(line, "curl -s 'https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html' | grep -o -m1 '1,800 seconds (30 minutes)' | head -1");
-  const d = (await sea.ask('/facts/service-limits.json')).j; assert.equal(d.count, LIMITS.length); assert.ok(d.sources.every((x) => x.uri && x.read_at)); const h = await sea.ask('/facts/service-limits', { accept: 'text/html' }); assert.match(h.x, /GitHub REST API/); assert.ok(!/undefined|\[object/.test(h.x)); const r = await sea.ask('/rate-limits', { accept: 'text/html' }); assert.ok(r.s === 200 || r.h.get('location')?.endsWith('/facts/service-limits'));
+  const d = (await sea.ask('/facts/service-limits.json')).j; assert.equal(d.count, LIMITS.length - MOREIDS.length); assert.ok(d.sources.every((x) => x.uri && x.read_at)); const h = await sea.ask('/facts/service-limits', { accept: 'text/html' }); assert.match(h.x, /GitHub REST API/); assert.ok(!/undefined|\[object/.test(h.x)); const r = await sea.ask('/rate-limits', { accept: 'text/html' }); assert.ok(r.s === 200 || r.h.get('location')?.endsWith('/facts/service-limits'));
 });
 
+await proof('fees, thresholds and deadlines: a table of their own, none of them among the limits, and the first answer names the number, its page and the day', async () => {
+  const sea = await nodeOf({ cfg: { known } }), d = (await sea.ask('/facts/fees-and-thresholds.json')).j; assert.equal(d.count, MOREIDS.length); assert.ok(d.count >= 40); const l = (await sea.ask('/facts/service-limits.json')).j; for (const id of MOREIDS) assert.ok(!l.rows.some((r) => r.id === `limit:${id}`), id); const h = await sea.ask('/facts/fees-and-thresholds', { accept: 'text/html' }); assert.match(h.x, /\$192,300/); assert.ok(!/undefined|\[object/.test(h.x)); const f = await sea.ask('/fees', { accept: 'text/html' }); assert.ok(f.s === 200 || f.h.get('location')?.endsWith('/facts/fees-and-thresholds'));
+  for (const [q, n, at] of [['social security wage base 2027', /\$192,300/, /irs\.gov/], ['stripe fee for european cards', /1\.5 % \+ 0\.25 EUR/, /stripe\.com\/de/], ['uk minimum wage 2027', /£13\.21/, /gov\.uk/], ['Gewerbesteuer Freibetrag Einzelunternehmen', /24\.500 Euro/, /gesetze-im-internet/]]) { const j = (await sea.ask(`/brain?fmt=beside&q=${encodeURIComponent(q)}`)).j; assert.match(j.answer, n, q); assert.match(j.source, at); assert.equal(j.stage, 'verified'); }
+});
 await finish('servicelimits-proof.mjs', [
+  ['fees stand among the limits', 'node/factpages.mjs', "take: (e) => e.cls === 'limit' && !FEES.has(e.row.id)", "take: (e) => e.cls === 'limit'"],
   ['a number is said that no page is held to', 'node/limits.mjs', '128 MB to 10,240 MB, in steps', '128 MB to 20,480 MB, in steps'],
   ['the page is not asked', 'node/known.mjs', 'const seen = t[r.page]?.[r.id]; if (seen) yield', 'const seen = t[r.page]?.[r.id] || [null]; if (seen) yield'],
   ['a script counts as the page', 'node/limits.mjs', "replace(/<(script|style|svg|noscript)\\b[^]*?<\\/\\1>/gi, ' ').", ''],

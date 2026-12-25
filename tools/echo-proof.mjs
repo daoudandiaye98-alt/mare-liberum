@@ -219,7 +219,7 @@ if (!process.argv.includes('--no-controls')) {
     ['an error booked as an answer', 'node/core.mjs', "if (caller && m?.method === 'tools/call' && r?.result && !r.result.isError)", "if (caller && m?.method === 'tools/call')"],
     ['a share of a handful', 'node/echo.mjs', 'b >= 10 ?', 'b >= 1 ?'],
     ['an answer counted every time', 'node/adoption.mjs', 'w.ans = true;', ''],
-    ['nothing found counted as an answer', 'node/core.mjs', 'if (t?.ticket?.steps?.length) told();', 'told();'],
+    ['nothing found counted as an answer', 'node/core.mjs', 'if (t?.ticket?.steps?.length) told(/^', 'told(/^'],
     ['the first page names no catalogue', 'site/index.html', '<link rel="ard" href="/.well-known/ard.json">', ''],
     ['a name taken from the small words', 'node/facts.mjs', "x && !NONAME.has(x)", 'x'],
     ['the release cycles before the crate', 'node/route.mjs', "if (/^exact-(?:eol|npm|pypi|github|country)$/.test(out[i].id)) out.splice(i, 1);", ''],

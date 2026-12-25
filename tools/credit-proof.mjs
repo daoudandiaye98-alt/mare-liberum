@@ -452,7 +452,7 @@ const BREAK = [
   ['any amount above the price taken', 'node/credit.mjs', 'if (v !== BigInt(t.atomic)) return', 'if (v < BigInt(t.atomic)) return'],
   ['the token kept in clear', 'node/credit.mjs', 'await put(T(h), rec, ttlOf(rec.until), true); if (sale?.id)', 'await put(T(h), { ...rec, token }, ttlOf(rec.until), true); if (sale?.id)'],
   ['any Authorization read as credit', 'node/credit.mjs', "if (a == null || !/^\\s*bearer\\s+mlc_/i.test(a)) return null;", 'if (a == null) return null;'],
-  ['credit spent before the free pages', 'node/lens.mjs', "try { await allow(ctx, 'read', 100, 86400); } catch {\n          // prepaid", "if (ctx?.credit) await ctx.credit.spend(); try { await allow(ctx, 'read', 100, 86400); } catch {\n          // prepaid"],
+  ['credit spent before the free pages', 'node/lens.mjs', "try { await allow(ctx, 'read', FREE.readPerDay, 86400); } catch {\n          // prepaid", "if (ctx?.credit) await ctx.credit.spend(); try { await allow(ctx, 'read', FREE.readPerDay, 86400); } catch {\n          // prepaid"],
   ['expiry ignored', 'node/credit.mjs', "r.revoked ? 'revoked' : Date.parse(r.until) <= now() ? 'expired' :", "r.revoked ? 'revoked' :"],
   ['spending not one after the other (double spend)', 'node/credit.mjs', 'const serial = (k, fn) => {', 'const serial = (k, fn) => fn(); const serial0 = (k, fn) => {'],
   ['a payment buys twice', 'node/core.mjs', 'if (claim.used) return creditRequired(', 'if (false) return creditRequired('],

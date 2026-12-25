@@ -154,6 +154,8 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
       if (v == null) { await kv.set(k, { [GONE]: 1 }, Math.max(Number(ttl) || 0, missTtl)); write(k, null, null); return; }
       await kv.set(k, v, ttl); stored.add(k); write(k, v, ttl, unsure.has(k) || FRESH.test(k));
     },
+    // (since 3.262) the database has not answered about this name yet: a null of it means "not known", never "nothing there"
+    isUnsure: (k) => KEPT.test(k) && unsure.has(k),
     // at once on the disk (node/disk.mjs setNow, since 3.37), for names the database does not keep
     ...(typeof kv.setNow === 'function' ? { setNow: (k, v, ttl) => (KEPT.test(k) ? false : kv.setNow(k, v, ttl)) } : {}),
     // (since 3.248) a name taken away at once where the cache can (node/journal.mjs); a kept name goes from the database as well

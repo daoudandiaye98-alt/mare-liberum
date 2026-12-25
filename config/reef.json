@@ -1,6 +1,6 @@
 {
  "format": "mare.reef/1",
- "at": "2026-12-22",
+ "at": "2026-12-25",
  "tried_on": {
   "node": "v22.23.5",
   "npm": "10.9.9",
@@ -190,10 +190,10 @@
    ],
    "avoid": "Killing every node process: the editor and its language server are among them.",
    "tried": {
-    "at": "2026-12-22",
+    "at": "2026-12-25",
     "on": "Node v22.23.5"
    },
-   "example": "Error: listen EADDRINUSE: address already in use 0.0.0.0:40327"
+   "example": "Error: listen EADDRINUSE: address already in use 0.0.0.0:40277"
   },
   {
    "id": "node-json-html",
@@ -511,7 +511,7 @@
   {
    "id": "ts-types-missing",
    "area": "typescript",
-   "match": "TS2307: Cannot find module '([^']+)' or its corresponding type declarations|TS2591",
+   "match": "(?:TS2307: )?Cannot find module (?:'([^']+)' )?or its corresponding type declarations|TS2591|TS2580|Cannot find name '?(?:process|require|Buffer|__dirname|module)\\b",
    "cause": "The compiler knows no types for {1}: the package is not installed, or it is a part of Node and @types/node is missing.",
    "ways": [
     "npm i -D @types/node   for fs, path, http and the like",
@@ -519,7 +519,7 @@
    ],
    "avoid": "// @ts-ignore: everything from that module becomes any.",
    "tried": {
-    "at": "2026-12-22",
+    "at": "2026-12-25",
     "on": "TypeScript 5.9, Node v22.23.5"
    },
    "example": "a.ts(1,16): error TS2307: Cannot find module 'fs' or its corresponding type declarations."
@@ -588,7 +588,7 @@
   {
    "id": "py-no-module",
    "area": "python",
-   "match": "No module named '([\\w]+)",
+   "match": "No module named '?([\\w]+)",
    "cause": "The package is not installed in the Python that runs, or it is called differently on PyPI (cv2 is opencv-python, PIL is pillow, yaml is pyyaml, sklearn is scikit-learn, bs4 is beautifulsoup4, dotenv is python-dotenv).",
    "ways": [
     "python3 -m pip install {1}   (the same python that runs the program)",
@@ -596,7 +596,7 @@
    ],
    "avoid": "pip install alone: it may belong to another Python.",
    "tried": {
-    "at": "2026-12-22",
+    "at": "2026-12-25",
     "on": "Python 3.13.18"
    },
    "example": "ModuleNotFoundError: No module named 'colorama_nope'"
@@ -1252,7 +1252,7 @@
   {
    "id": "pg-relation",
    "area": "postgres",
-   "match": "relation \"([^\"]+)\" does not exist|42P01",
+   "match": "relation (?:\"([^\"]+)\" )?does not exist|42P01|UndefinedTable",
    "cause": "No table of that name on the search path: another schema, another database, a migration that did not run, or capitals without quotes.",
    "ways": [
     "SELECT schemaname, tablename FROM pg_tables WHERE tablename ILIKE '%{1}%'",
@@ -1288,7 +1288,7 @@
   {
    "id": "docker-daemon",
    "area": "docker",
-   "match": "Cannot connect to the Docker daemon",
+   "match": "Cannot connect to the Docker daemon|permission denied while trying to connect to the docker (?:daemon|API)(?: socket)?",
    "cause": "The service does not run, or you may not speak to it.",
    "ways": [
     "sudo systemctl start docker   or start Docker Desktop",
@@ -1376,6 +1376,1011 @@
     "or fall back to another model"
    ],
    "source": "https://docs.claude.com/en/api/errors"
+  },
+  {
+   "id": "git-413",
+   "area": "git",
+   "match": "RPC failed; HTTP 413|HTTP 413.*(?:git|push)",
+   "cause": "The server, or a proxy before it, takes no push of this size over https.",
+   "ways": [
+    "git remote set-url origin git@host:owner/repo.git   push over ssh, it has no such limit",
+    "your own server: raise client_max_body_size in nginx",
+    "one large file in the history: git rm --cached <file>, amend, and keep it in Git LFS"
+   ],
+   "avoid": "Raising http.postBuffer: it changes how the push is cut, not how much the server takes.",
+   "source": "https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "git-large-file",
+   "area": "git",
+   "match": "GH001: Large files detected|exceeds GitHub's file size limit of 100|this exceeds GitHub",
+   "cause": "A file over 100 MB stands in one of the commits, also when it was deleted later.",
+   "ways": [
+    "in the last commit: git rm --cached <file>; git commit --amend -C HEAD",
+    "further back: git filter-repo --path <file> --invert-paths",
+    "needed there: git lfs track \"*.<ending>\""
+   ],
+   "avoid": "Deleting the file in a new commit: the old commit still carries it.",
+   "source": "https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "git-password",
+   "area": "git",
+   "match": "Support for password authentication was removed|Password authentication is not supported for Git operations|Invalid username or token",
+   "cause": "GitHub takes no account password for git, only a token or an ssh key.",
+   "ways": [
+    "gh auth login   signs in and sets git up",
+    "or a token with the right \"Contents: write\", typed where git asks for the password",
+    "or ssh: git remote set-url origin git@github.com:owner/repo.git"
+   ],
+   "source": "https://docs.github.com/en/get-started/git-basics/about-remote-repositories",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "gh-integration",
+   "area": "github",
+   "match": "Resource not accessible by (?:integration|personal access token)",
+   "cause": "The token of the workflow or app has not the right for this call.",
+   "ways": [
+    "in the workflow: permissions: { contents: write, pull-requests: write }   name only what is needed",
+    "a pull request from a fork gets a token that may only read: do the writing in a workflow_run",
+    "a fine-grained token: add the right in its settings"
+   ],
+   "source": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "gh-workflow-scope",
+   "area": "github",
+   "match": "refusing to allow (?:an OAuth App|a Personal Access Token|a GitHub App|an integration) to create or update workflow",
+   "cause": "A file under .github/workflows changes only with a token that has the right \"workflow\".",
+   "ways": [
+    "gh auth refresh -h github.com -s workflow",
+    "or a token with \"Workflows: write\"",
+    "or push over ssh"
+   ],
+   "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "git-lock",
+   "area": "git",
+   "match": "Unable to create '([^']*index\\.lock)'|Another git process seems to be running",
+   "cause": "Another git still runs, or one was killed and left its lock.",
+   "ways": [
+    "ps aux | grep \"[g]it \"   runs one? let it end",
+    "none runs: rm -f .git/index.lock"
+   ],
+   "avoid": "Deleting the lock while a git runs: it can break the index.",
+   "tried": {
+    "at": "2026-12-25",
+    "on": "git 2.43.0"
+   },
+   "example": "fatal: Unable to create '/work/.git/index.lock': File exists."
+  },
+  {
+   "id": "git-detached",
+   "area": "git",
+   "match": "You are in 'detached HEAD' state|HEAD detached at",
+   "cause": "You stand on a commit and on no branch; a new commit here belongs to nothing.",
+   "ways": [
+    "keep the work: git switch -c <new-branch>",
+    "go back: git switch -"
+   ],
+   "tried": {
+    "at": "2026-12-25",
+    "on": "git 2.43.0"
+   },
+   "example": "You are in 'detached HEAD' state. You can look around, make experimental"
+  },
+  {
+   "id": "git-conflict",
+   "area": "git",
+   "match": "CONFLICT \\((?:content|add/add|modify/delete)\\)|Automatic merge failed; fix conflicts",
+   "cause": "Both sides changed the same lines, and git does not choose.",
+   "ways": [
+    "git diff --name-only --diff-filter=U   the files that wait",
+    "edit them, take out <<<<<<< ======= >>>>>>>, then git add <file> and git commit (in a rebase: git rebase --continue)",
+    "back to before: git merge --abort   or git rebase --abort"
+   ],
+   "avoid": "-X theirs for everything: it throws away one side without a word.",
+   "tried": {
+    "at": "2026-12-25",
+    "on": "git 2.43.0"
+   },
+   "example": "CONFLICT (content): Merge conflict in f"
+  },
+  {
+   "id": "git-nothing",
+   "area": "git",
+   "match": "nothing to commit, working tree clean|nothing added to commit but untracked files present|no changes added to commit",
+   "cause": "Nothing stands in the index: the files are not added, ignored, or as they were.",
+   "ways": [
+    "git add -A; git status --short",
+    "a file stays away: git check-ignore -v <file>"
+   ],
+   "tried": {
+    "at": "2026-12-25",
+    "on": "git 2.43.0"
+   },
+   "example": "nothing added to commit but untracked files present (use \"git add\" to track)"
+  },
+  {
+   "id": "ssh-hostkey",
+   "area": "ssh",
+   "match": "Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED",
+   "cause": "The server shows another key than the one kept, or none is kept and nobody could say yes. A new machine at the old address does that, and so does somebody in between.",
+   "ways": [
+    "was the server set up anew? compare its fingerprint with the owner, then ssh-keygen -R <host>",
+    "in a script: ssh-keyscan -t ed25519 <host> >> ~/.ssh/known_hosts, after the fingerprint was compared once"
+   ],
+   "avoid": "StrictHostKeyChecking=no: it takes the key of whoever answers.",
+   "source": "https://man.openbsd.org/ssh.1",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "ssh-key-open",
+   "area": "ssh",
+   "match": "UNPROTECTED PRIVATE KEY FILE|Permissions \\d+ for '([^']+)' are too open|bad permissions",
+   "cause": "Others on the machine can read the private key, and ssh does not use it then.",
+   "ways": [
+    "chmod 600 {1}",
+    "chmod 700 ~/.ssh"
+   ],
+   "source": "https://man.openbsd.org/ssh.1",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "py-pkg-resources",
+   "area": "python",
+   "match": "No module named '?pkg_resources'?",
+   "cause": "pkg_resources belonged to setuptools and is gone since its version 82; a fresh environment has no setuptools at all.",
+   "ways": [
+    "your own code: importlib.metadata.version(\"x\") and importlib.resources instead",
+    "a package needs it: update that package, or pip install \"setuptools<82\" until it is mended"
+   ],
+   "source": "https://setuptools.pypa.io/en/latest/deprecated/pkg_resources.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "py-distutils",
+   "area": "python",
+   "match": "No module named '?distutils'?",
+   "cause": "distutils left Python with version 3.12.",
+   "ways": [
+    "update the package that asks for it",
+    "or pip install setuptools   it brings a copy",
+    "your own code: shutil, subprocess, packaging.version"
+   ],
+   "source": "https://docs.python.org/3/whatsnew/3.12.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "py-no-version",
+   "area": "python",
+   "match": "Could not find a version that satisfies the requirement|No matching distribution found for (\\S+)",
+   "cause": "No file of this package fits your Python version, system or the version you named, or the name is another one.",
+   "ways": [
+    "pip index versions <package>   shows what there is",
+    "python3 --version   many packages come weeks later for a new Python",
+    "pip --version   shows which Python it belongs to"
+   ],
+   "source": "https://pip.pypa.io/en/stable/cli/pip_index/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "py-wheel",
+   "area": "python",
+   "match": "Failed building wheel for (\\S+)|error: subprocess-exited-with-error|metadata-generation-failed|fatal error: Python\\.h",
+   "cause": "There is no ready file for your Python or processor, so pip builds from source, and a compiler or a header is missing.",
+   "ways": [
+    "pip install --upgrade pip; pip install --only-binary :all: <package>   a version that has a ready file",
+    "or what is needed to build: apt install build-essential python3-dev"
+   ],
+   "source": "https://pip.pypa.io/en/stable/cli/pip_install/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "py-ssl-verify",
+   "area": "python",
+   "match": "CERTIFICATE_VERIFY_FAILED",
+   "cause": "Python found nobody who vouches for the certificate: its own list is missing (Python from python.org on a Mac), or a company proxy signs.",
+   "ways": [
+    "Mac: run \"Install Certificates.command\" in the folder of that Python",
+    "proxy: SSL_CERT_FILE=/path/ca.pem and REQUESTS_CA_BUNDLE=/path/ca.pem",
+    "pip install --upgrade certifi"
+   ],
+   "avoid": "verify=False: whoever stands in between reads along.",
+   "source": "https://docs.openssl.org/master/man7/openssl-env/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "py-recursion",
+   "area": "python",
+   "match": "maximum recursion depth exceeded",
+   "cause": "A function calls itself without an end, often a property or __getattr__ that reads itself.",
+   "ways": [
+    "the last lines of the traceback repeat: the end is missing there",
+    "really that deep: a loop with a list as a stack"
+   ],
+   "avoid": "sys.setrecursionlimit very high: Python then ends without a message.",
+   "tried": {
+    "at": "2026-12-25",
+    "on": "Python 3.13.18"
+   },
+   "example": "RecursionError: maximum recursion depth exceeded"
+  },
+  {
+   "id": "py-key",
+   "area": "python",
+   "match": "KeyError: (.+)",
+   "cause": "The dictionary has no key {1}.",
+   "ways": [
+    "d.get({1})   gives None instead",
+    "print(d.keys())   often a text where a number stands, or the other way round"
+   ],
+   "tried": {
+    "at": "2026-12-25",
+    "on": "Python 3.13.18"
+   },
+   "example": "KeyError: 'b'"
+  },
+  {
+   "id": "py-none-attr",
+   "area": "python",
+   "match": "'NoneType' object (?:has no attribute '([^']+)'|is not (?:subscriptable|iterable|callable))",
+   "cause": "The thing before the dot or bracket is None: a function without return, a search that found nothing, list.sort() taken as a value.",
+   "ways": [
+    "look which call gave None, on the line above",
+    "x = sorted(a) instead of x = a.sort(); m = re.search(...); if m: ..."
+   ],
+   "tried": {
+    "at": "2026-12-25",
+    "on": "Python 3.13.18"
+   },
+   "example": "AttributeError: 'NoneType' object has no attribute 'append'"
+  },
+  {
+   "id": "py-strptime",
+   "area": "python",
+   "match": "time data '([^']*)' does not match format",
+   "cause": "The pattern is another one than the text.",
+   "ways": [
+    "ISO 8601: datetime.fromisoformat('{1}')",
+    "else each part as it stands: datetime.strptime('24.12.2026 18:30', '%d.%m.%Y %H:%M')"
+   ],
+   "tried": {
+    "at": "2026-12-25",
+    "on": "Python 3.13.18"
+   },
+   "example": "ValueError: time data '2026-12-24' does not match format '%d.%m.%Y'"
+  },
+  {
+   "id": "py-circular",
+   "area": "python",
+   "match": "partially initialized module '([^']+)'|most likely due to a circular import|module '([^']+)' has no attribute '[^']+' \\(consider renaming",
+   "cause": "Two files import each other, or your own file has the name of the library ({1}.py).",
+   "ways": [
+    "is there a {1}.py in your folder? rename it and delete __pycache__",
+    "move what both need into a third file, or import inside the function"
+   ],
+   "tried": {
+    "at": "2026-12-25",
+    "on": "Python 3.13.18"
+   },
+   "example": "AttributeError: module 'json' has no attribute 'dumps' (consider renaming '/work/json.py' since it has the same name as the standard library module named 'json' and prevents importing that standard li"
+  },
+  {
+   "id": "py-encode",
+   "area": "python",
+   "match": "UnicodeEncodeError: '(\\w+)' codec can't encode",
+   "cause": "The output is written in {1}, which does not know this character.",
+   "ways": [
+    "open(path, 'w', encoding='utf-8')",
+    "for print: PYTHONIOENCODING=utf-8 or PYTHONUTF8=1"
+   ],
+   "avoid": "errors='ignore': the characters are gone.",
+   "tried": {
+    "at": "2026-12-25",
+    "on": "Python 3.13.18"
+   },
+   "example": "UnicodeEncodeError: 'ascii' codec can't encode character '\\xe4' in position 0: ordinal not in range(128)"
+  },
+  {
+   "id": "py-args",
+   "area": "python",
+   "match": "takes (\\d+) positional arguments? but (\\d+) (?:was|were) given|missing \\d+ required positional argument",
+   "cause": "The call does not fit the function. One too many in a method: self is missing in its definition.",
+   "ways": [
+    "def f(self, x): in a class",
+    "look at it: help(f)"
+   ],
+   "tried": {
+    "at": "2026-12-25",
+    "on": "Python 3.13.18"
+   },
+   "example": "TypeError: A.f() takes 1 positional argument but 2 were given"
+  },
+  {
+   "id": "django-no-table",
+   "area": "django",
+   "match": "no such table(?:: (\\S+))?|OperationalError.*no such table",
+   "cause": "The table was never made in this database: the migrations did not run here, or the program opens another file than you think.",
+   "ways": [
+    "python manage.py makemigrations; python manage.py migrate",
+    "which file is it? print(settings.DATABASES[\"default\"][\"NAME\"]); a relative path depends on the folder you start in",
+    "in tests with sqlite :memory: every connection has a database of its own"
+   ],
+   "avoid": "Deleting the database: the data is gone and the cause stays.",
+   "source": "https://docs.djangoproject.com/en/stable/topics/migrations/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "sqlalchemy-pool",
+   "area": "sqlalchemy",
+   "match": "QueuePool limit of size (\\d+)(?: overflow (\\d+))? reached",
+   "cause": "All connections are lent and none came back in time: sessions that are not closed, or more work at once than connections.",
+   "ways": [
+    "give every one back: with Session(engine) as s: …   in a web app close it at the end of each request",
+    "then, if it is really that much: create_engine(url, pool_size=20, max_overflow=10, pool_pre_ping=True)",
+    "no slow call (http, a model) while a session is open"
+   ],
+   "avoid": "Only raising the pool: a leak empties the larger one too.",
+   "source": "https://docs.sqlalchemy.org/en/20/errors.html#queuepool-limit-of-size-x-overflow-y-reached-connection-timed-out-timeout-z",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "py-pandas-copy",
+   "area": "pandas",
+   "match": "SettingWithCopyWarning|ChainedAssignmentError|A value is trying to be set on a copy of a (?:slice|DataFrame)",
+   "cause": "df[a][b] = x writes into a copy, not into df. Since pandas 3 it never reaches df.",
+   "ways": [
+    "df.loc[df.a > 1, 'b'] = x",
+    "a part you go on with: part = df[df.a > 1].copy()"
+   ],
+   "avoid": "Switching the warning off.",
+   "source": "https://pandas.pydata.org/docs/user_guide/migration.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "py-numpy-abi",
+   "area": "python",
+   "match": "numpy\\.dtype size changed|compiled using NumPy 1\\.x cannot be run in|_ARRAY_API not found",
+   "cause": "A package was built for another major version of NumPy than the one installed.",
+   "ways": [
+    "pip install --upgrade <the package named in the message>",
+    "no new version yet: pip install \"numpy<2\""
+   ],
+   "source": "https://numpy.org/doc/stable/numpy_2_0_migration_guide.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "torch-oom",
+   "area": "models",
+   "match": "CUDA out of memory|OutOfMemoryError: CUDA",
+   "cause": "The model, the batch and what is kept for the gradients do not fit on the card together.",
+   "ways": [
+    "smaller batch, and gradient accumulation in its place",
+    "only answering: with torch.inference_mode():",
+    "half precision or 4 bit; nvidia-smi shows who else holds memory"
+   ],
+   "avoid": "torch.cuda.empty_cache() in the loop: what is still referenced stays.",
+   "source": "https://docs.pytorch.org/docs/2.9/notes/faq.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "react-hydration",
+   "area": "react",
+   "match": "Hydration failed|hydrat(?:ion|ing).*(?:mismatch|didn't match|did not match)|Text content does not match server-rendered HTML",
+   "cause": "The server wrote other HTML than the browser would: a date, a random number, window, a language, or a div inside a p.",
+   "ways": [
+    "what only the browser knows comes after the first picture: useEffect(() => setNow(Date.now()), [])",
+    "whole parts: dynamic(() => import(\"./x\"), { ssr: false })",
+    "in a private window: an extension that changes the page brings it too"
+   ],
+   "avoid": "suppressHydrationWarning everywhere: it hides the message for one level and mends nothing.",
+   "source": "https://react.dev/reference/react-dom/client/hydrateRoot",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "react-rerenders",
+   "area": "react",
+   "match": "Too many re-renders",
+   "cause": "A state is set while the component is drawn, so it is drawn again, and again.",
+   "ways": [
+    "onClick={() => setX(1)} instead of onClick={setX(1)}",
+    "setX in the body: into an event or an effect with its dependencies"
+   ],
+   "source": "https://react.dev/reference/react/useState",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "react-hooks",
+   "area": "react",
+   "match": "Invalid hook call|Rendered (?:more|fewer) hooks than",
+   "cause": "A hook stands outside a component, after a return or an if, or there are two copies of React.",
+   "ways": [
+    "hooks at the top of the component, before every return",
+    "npm ls react   two versions? npm dedupe"
+   ],
+   "source": "https://react.dev/warnings/invalid-hook-call-warning",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "react-child",
+   "area": "react",
+   "match": "Objects are not valid as a React child",
+   "cause": "An object, a Date or a promise stands where text belongs.",
+   "ways": [
+    "{user.name} instead of {user}; {date.toLocaleString()}",
+    "a list: {items.map((x) => <li key={x.id}>{x.name}</li>)}"
+   ],
+   "source": "https://react.dev/reference/react/isValidElement",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "react-key",
+   "area": "react",
+   "match": "Each child in a list should have a unique [\"']?key",
+   "cause": "React cannot tell the entries of the list apart.",
+   "ways": [
+    "<li key={item.id}>   an id of the data"
+   ],
+   "avoid": "The index as key: it mixes up entries as soon as one is inserted or deleted.",
+   "source": "https://react.dev/learn/rendering-lists",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "js-window",
+   "area": "react",
+   "match": "(window|document|localStorage) is not defined",
+   "cause": "The code runs on the server too, and there is no {1} there.",
+   "ways": [
+    "use it inside useEffect, or behind if (typeof window !== \"undefined\")",
+    "a library that needs it: load it only in the browser, dynamic(() => import(\"x\"), { ssr: false })"
+   ],
+   "source": "https://nextjs.org/docs/app/guides/lazy-loading",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "next-client",
+   "area": "react",
+   "match": "You're importing a component that needs `?(\\w+)|only works in a Client Component|needs [`\"']?use client",
+   "cause": "Components are drawn on the server unless they say otherwise, and there is no state and no event there.",
+   "ways": [
+    "'use client' as the first line of the file with the hook",
+    "keep that file small: the page around it can stay on the server"
+   ],
+   "source": "https://react.dev/reference/rsc/use-client",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "js-unexpected-token-html",
+   "area": "javascript",
+   "match": "Unexpected token '?<'?,? .*(?:<!DOCTYPE|<html|is not valid JSON)",
+   "cause": "JSON was expected and an HTML page came: a wrong address, a sign-in page, or an error page.",
+   "ways": [
+    "look first: const r = await fetch(u); console.log(r.status, r.headers.get(\"content-type\"), (await r.text()).slice(0, 200))"
+   ],
+   "avoid": "try/catch around JSON.parse: the page is still no JSON.",
+   "tried": {
+    "at": "2026-12-25",
+    "on": "bash 5.2.21(1)-release"
+   },
+   "example": "SyntaxError: Unexpected token '<', \"<!DOCTYPE html>\" is not valid JSON"
+  },
+  {
+   "id": "node-watchers",
+   "area": "node",
+   "match": "System limit for number of file watchers reached",
+   "cause": "Linux counts how many files may be watched at once, and an editor or a dev server has used them up.",
+   "ways": [
+    "echo fs.inotify.max_user_watches=524288 | sudo tee /etc/sysctl.d/60-watch.conf; sudo sysctl --system",
+    "or watch less: leave node_modules and build folders out"
+   ],
+   "source": "https://docs.kernel.org/admin-guide/sysctl/fs.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "node-openssl-legacy",
+   "area": "node",
+   "match": "ERR_OSSL_EVP_UNSUPPORTED|digital envelope routines::unsupported",
+   "cause": "An old bundler asks for a hash that OpenSSL 3 no longer gives, since Node 17.",
+   "ways": [
+    "update the bundler: webpack 5.61 or later, or the framework that brings it",
+    "for one build only: NODE_OPTIONS=--openssl-legacy-provider npm run build"
+   ],
+   "source": "https://nodejs.org/api/cli.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "node-require-of-esm",
+   "area": "node",
+   "match": "ERR_REQUIRE_ESM|require\\(\\) of ES Module(?: \\S+)?.*not supported",
+   "cause": "The package comes only as an ES module, and this Node cannot load one with require yet.",
+   "ways": [
+    "Node 22.12 or later can: node -v",
+    "or const { default: x } = await import(\"x\")",
+    "or its last version for require: node-fetch@2, chalk@4"
+   ],
+   "source": "https://nodejs.org/api/errors.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "npm-eacces",
+   "area": "npm",
+   "match": "EACCES: permission denied, (?:mkdir|access|open) '([^']*(?:node_modules|\\.npm)[^']*)'",
+   "cause": "npm may not write into the folder of the system.",
+   "ways": [
+    "a Node of your own: nvm install --lts",
+    "or a folder of your own: npm config set prefix ~/.local",
+    "or without installing: npx <package>"
+   ],
+   "avoid": "sudo npm install -g: from then on files in your home belong to root.",
+   "source": "https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "npm-engine",
+   "area": "npm",
+   "match": "EBADENGINE|Unsupported engine",
+   "cause": "The package asks for another version of Node than the one that runs.",
+   "ways": [
+    "node -v; npm view <package> engines",
+    "nvm install <version>; nvm use <version>"
+   ],
+   "source": "https://docs.npmjs.com/cli/v11/configuring-npm/package-json#engines",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "ts-2322",
+   "area": "typescript",
+   "match": "TS2322|Type '([^']+)' is not assignable to type '([^']+)'",
+   "cause": "The value is of another kind than the place takes.",
+   "ways": [
+    "read from the last line of the message upwards: it names the field that does not fit",
+    "a fixed text: { kind: \"a\" } as const   or name the type at the declaration"
+   ],
+   "avoid": "\"as any\": the mistake moves to where it runs.",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "ts-2339",
+   "area": "typescript",
+   "match": "TS2339|Property '([^']+)' does not exist on type '([^']+)'",
+   "cause": "The type says nothing of {1}: a misspelling, a union that was not narrowed, or an answer typed as unknown.",
+   "ways": [
+    "narrow it: if ('{1}' in x) …",
+    "name what comes: const j = (await r.json()) as { {1}: string }"
+   ],
+   "source": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "go-unused",
+   "area": "go",
+   "match": "imported and not used|declared and not used",
+   "cause": "Go does not build with a name nobody uses.",
+   "ways": [
+    "take it out; goimports -w . does it for imports",
+    "needed for its side effect: import _ \"pkg\"; for a moment: _ = x"
+   ],
+   "source": "https://go.dev/doc/faq",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "go-module",
+   "area": "go",
+   "match": "cannot find main module|no required module provides package (\\S+)|cannot find module providing package|go: go\\.mod file not found",
+   "cause": "The package stands in no go.mod, or there is none here.",
+   "ways": [
+    "go mod init example.com/app   when there is no go.mod",
+    "go get {1}; go mod tidy"
+   ],
+   "source": "https://go.dev/ref/mod",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "rust-moved",
+   "area": "rust",
+   "match": "E0382|borrow of moved value|use of moved value",
+   "cause": "The value was handed on and belongs to somebody else now.",
+   "ways": [
+    "lend it: f(&x)",
+    "or give a copy: f(x.clone())",
+    "in a loop: for v in &list"
+   ],
+   "source": "https://doc.rust-lang.org/error_codes/E0382.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "rust-borrow-mut",
+   "area": "rust",
+   "match": "E0502|E0499|cannot borrow [`'\"]?\\S+ as mutable",
+   "cause": "Somebody still reads the value while it is to be changed.",
+   "ways": [
+    "end the reading first: take what you need into its own variable",
+    "or an own block { … } around the first use"
+   ],
+   "source": "https://doc.rust-lang.org/error_codes/E0502.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "java-class-version",
+   "area": "java",
+   "match": "UnsupportedClassVersionError|class file version (\\d+)",
+   "cause": "It was built with a newer Java than the one that runs. The number minus 44 is the Java: 61 is 17, 65 is 21, 69 is 25.",
+   "ways": [
+    "java -version   shows the one that runs; set JAVA_HOME to the newer one",
+    "or build for the older: javac --release 17, in Maven maven.compiler.release"
+   ],
+   "source": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-4.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "k8s-crashloop",
+   "area": "kubernetes",
+   "match": "CrashLoopBackOff",
+   "cause": "The container starts, ends, and is started again after an ever longer pause. This is what Kubernetes does about it, not the cause.",
+   "ways": [
+    "kubectl logs <pod> --previous   what it said before it ended",
+    "kubectl describe pod <pod>   exit code: 1 its own error, 137 out of memory or killed, 127 command not found",
+    "a probe too early? initialDelaySeconds or a startupProbe"
+   ],
+   "avoid": "Deleting the pod: the next one ends the same way.",
+   "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "k8s-imagepull",
+   "area": "kubernetes",
+   "match": "ImagePullBackOff|ErrImagePull",
+   "cause": "The node cannot get the image: a wrong name or tag, a private registry without a secret, or no way there.",
+   "ways": [
+    "kubectl describe pod <pod>   the events at the end say why",
+    "private: kubectl create secret docker-registry … and imagePullSecrets in the pod",
+    "does the tag exist? docker manifest inspect <image>"
+   ],
+   "source": "https://kubernetes.io/docs/concepts/containers/images/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "k8s-oom",
+   "area": "kubernetes",
+   "match": "OOMKilled|exit code 137",
+   "cause": "The container took more memory than its limit, and the kernel ended it.",
+   "ways": [
+    "kubectl top pod <pod> --containers",
+    "raise resources.limits.memory, or tell the program its limit (NODE_OPTIONS=--max-old-space-size, -XX:MaxRAMPercentage)"
+   ],
+   "source": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "k8s-refused",
+   "area": "kubernetes",
+   "match": "connection to the server localhost:8080 was refused",
+   "cause": "kubectl found no configuration and asks its own machine.",
+   "ways": [
+    "export KUBECONFIG=/path/to/config   or put it at ~/.kube/config",
+    "kubectl config get-contexts; kubectl config use-context <name>"
+   ],
+   "source": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "docker-pull-denied",
+   "area": "docker",
+   "match": "pull access denied|repository does not exist or may require|manifest (?:unknown|for \\S+ not found)",
+   "cause": "The name or tag does not exist there, or it is private and you are not signed in.",
+   "ways": [
+    "docker login <registry>",
+    "the whole name: ghcr.io/owner/name:tag   without a registry Docker Hub is asked",
+    "built only here? docker build -t <name> . first, or build: in compose"
+   ],
+   "source": "https://docs.docker.com/reference/cli/docker/login/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "docker-cache-key",
+   "area": "docker",
+   "match": "failed to compute cache key|failed to calculate checksum of ref|COPY failed",
+   "cause": "The file that COPY names is not in the folder that is sent to the build.",
+   "ways": [
+    "the path counts from the folder at the end of docker build … <folder>, not from the Dockerfile",
+    ".dockerignore may keep it out",
+    "docker build -f docker/Dockerfile ."
+   ],
+   "source": "https://docs.docker.com/build/concepts/context/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "docker-space",
+   "area": "docker",
+   "match": "no space left on device.*(?:docker|overlay2|layer)|docker.*no space left on device",
+   "cause": "Old images, stopped containers and the build cache fill the disk.",
+   "ways": [
+    "docker system df   shows what takes how much",
+    "docker system prune; docker builder prune",
+    "images nobody uses too: docker image prune -a"
+   ],
+   "avoid": "--volumes without looking: databases live in volumes.",
+   "source": "https://docs.docker.com/engine/manage-resources/pruning/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "pg-password",
+   "area": "postgres",
+   "match": "password authentication failed for user \"([^\"]+)\"|28P01",
+   "cause": "The password is another one, or the server that answers is another one than you think.",
+   "ways": [
+    "which server is it? psql -h <host> -p <port> -U {1}",
+    "in Docker the password counts only at the first start: an old volume keeps the old one; ALTER USER … PASSWORD '…' sets it",
+    "signs like @ : / # in an address must be written as %40 %3A %2F %23"
+   ],
+   "source": "https://www.postgresql.org/docs/current/client-authentication-problems.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "pg-schema-public",
+   "area": "postgres",
+   "match": "permission denied for schema public|42501",
+   "cause": "Since PostgreSQL 15 only the owner of the database may create tables in the schema public.",
+   "ways": [
+    "GRANT USAGE, CREATE ON SCHEMA public TO <user>;   as the owner",
+    "or a schema of its own: CREATE SCHEMA app AUTHORIZATION <user>"
+   ],
+   "source": "https://www.postgresql.org/docs/current/ddl-schemas.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "pg-group-by",
+   "area": "sql",
+   "match": "must appear in the GROUP BY clause or be used in an aggregate function|42803|only_full_group_by",
+   "cause": "For each group there is one row, and the database does not know which value of this column you mean.",
+   "ways": [
+    "name the column in GROUP BY",
+    "or say which: max(x), min(x)",
+    "the newest row of each group: SELECT DISTINCT ON (a) * FROM t ORDER BY a, at DESC   (PostgreSQL)"
+   ],
+   "source": "https://www.postgresql.org/docs/current/tutorial-agg.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "pg-deadlock",
+   "area": "sql",
+   "match": "deadlock detected|40P01|Deadlock found when trying to get lock",
+   "cause": "Two transactions wait for each other, and the database ended one of them.",
+   "ways": [
+    "do the ended transaction again: that is meant to happen",
+    "and always take the rows in the same order: … ORDER BY id FOR UPDATE"
+   ],
+   "source": "https://www.postgresql.org/docs/current/explicit-locking.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "pg-rls",
+   "area": "supabase",
+   "match": "violates row-level security policy",
+   "cause": "The table lets nobody write whom no policy names, and none fits this row or this caller.",
+   "ways": [
+    "CREATE POLICY own ON t FOR INSERT TO authenticated WITH CHECK ((select auth.uid()) = user_id);",
+    "insert(…).select() needs a policy for SELECT too",
+    "is the caller signed in? without a session it is anon"
+   ],
+   "avoid": "The service_role key in the browser, or switching the protection off: everybody then reads everything.",
+   "source": "https://supabase.com/docs/guides/database/postgres/row-level-security",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "mysql-denied",
+   "area": "mysql",
+   "match": "ERROR 1045|Access denied for user '([^']*)'@'([^']*)'",
+   "cause": "The name, the password or the place it comes from ({2}) does not fit: in MySQL a user is a name and a host.",
+   "ways": [
+    "SELECT user, host FROM mysql.user;",
+    "CREATE USER '{1}'@'%' IDENTIFIED BY '…'; GRANT … ON db.* TO '{1}'@'%';",
+    "localhost means the socket, 127.0.0.1 the network"
+   ],
+   "source": "https://dev.mysql.com/doc/refman/8.4/en/problems-connecting.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "redis-noauth",
+   "area": "redis",
+   "match": "NOAUTH Authentication required|WRONGPASS",
+   "cause": "The server wants a password, and none or another one was sent.",
+   "ways": [
+    "redis://default:<password>@host:6379",
+    "over TLS: rediss:// with two s"
+   ],
+   "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/security/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "nginx-413",
+   "area": "nginx",
+   "match": "413 Request Entity Too Large|client intended to send too large body|413 (?:Payload|Content) Too Large",
+   "cause": "nginx takes bodies up to 1 MB unless it is told otherwise.",
+   "ways": [
+    "client_max_body_size 20m;   in http, server or location",
+    "nginx -t && systemctl reload nginx",
+    "the program behind has a limit of its own"
+   ],
+   "source": "https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "nginx-502",
+   "area": "nginx",
+   "match": "502 Bad Gateway|connect\\(\\) failed \\(111: (?:Connection refused|Unknown error)\\) while connecting to upstream",
+   "cause": "nginx runs, the program behind it does not answer at this address.",
+   "ways": [
+    "curl -i http://127.0.0.1:<port>   from the same machine",
+    "in containers: the name of the service, not localhost",
+    "tail /var/log/nginx/error.log   names the address it tried"
+   ],
+   "source": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "sh-too-many-files",
+   "area": "shell",
+   "match": "Too many open files|EMFILE",
+   "cause": "The program holds more files and connections open than it may.",
+   "ways": [
+    "ulimit -n   the limit; ls /proc/<pid>/fd | wc -l   how many it holds",
+    "does the number grow for ever? something is not closed",
+    "a service: LimitNOFILE=65535 in its systemd unit"
+   ],
+   "tried": {
+    "at": "2026-12-25",
+    "on": "bash 5.2.21(1)-release"
+   },
+   "example": "Error: EMFILE: too many open files, open '/dev/null'"
+  },
+  {
+   "id": "systemd-repeat",
+   "area": "systemd",
+   "match": "Start request repeated too quickly|start-limit-hit",
+   "cause": "The service ended several times in a row, and systemd stopped trying. The cause stands further up.",
+   "ways": [
+    "journalctl -u <unit> -n 100 --no-pager   the first error, not the last",
+    "mended: systemctl reset-failed <unit>; systemctl start <unit>"
+   ],
+   "source": "https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "apt-lock",
+   "area": "shell",
+   "match": "Could not get lock /var/lib/dpkg/lock|Unable to acquire the dpkg frontend lock",
+   "cause": "Another apt runs, often the daily update of the system.",
+   "ways": [
+    "wait for it: apt-get -o DPkg::Lock::Timeout=300 install …",
+    "ps aux | grep -E \"[a]pt|[d]pkg\""
+   ],
+   "avoid": "Deleting the lock file: two at once can break the package list.",
+   "source": "https://manpages.debian.org/bookworm/apt/apt-get.8.en.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "aws-signature",
+   "area": "aws",
+   "match": "SignatureDoesNotMatch|The request signature we calculated does not match",
+   "cause": "The secret key is another one, or the call was changed on its way: a header, the region, a signed address used with another method.",
+   "ways": [
+    "aws sts get-caller-identity   do the keys fit?",
+    "the clock: a few minutes off are enough",
+    "a signed upload address wants exactly the content-type it was signed with"
+   ],
+   "source": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_sigv-troubleshooting.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "aws-denied",
+   "area": "aws",
+   "match": "AccessDenied(?:Exception)?|is not authorized to perform: (\\S+)",
+   "cause": "No policy allows this caller {1}, or one forbids it.",
+   "ways": [
+    "aws sts get-caller-identity   who is calling?",
+    "the message names the action and the resource: allow exactly these two",
+    "S3: s3:ListBucket is for the bucket, s3:GetObject for bucket/*"
+   ],
+   "avoid": "Action \"*\" on Resource \"*\".",
+   "source": "https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "stripe-signature",
+   "area": "stripe",
+   "match": "No signatures found matching the expected signature|StripeSignatureVerificationError|Webhook payload must be provided as a string or a Buffer",
+   "cause": "The body was read as JSON before it was checked, or the secret belongs to another endpoint.",
+   "ways": [
+    "the raw body: express.raw({ type: 'application/json' }) for this route, await req.text() in Next.js",
+    "every endpoint has its own whsec_…; stripe listen shows a third one"
+   ],
+   "source": "https://docs.stripe.com/webhooks/signature",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "stripe-mode",
+   "area": "stripe",
+   "match": "No such (?:customer|price|product|payment_intent|subscription|checkout session): '?(\\w+)|a similar object exists in (?:test|live) mode",
+   "cause": "The key and the object belong to two different worlds: test and live, or two accounts.",
+   "ways": [
+    "sk_test_ finds only what was made with sk_test_, sk_live_ only what was made live",
+    "of a connected account: name it, { stripeAccount: \"acct_…\" }"
+   ],
+   "source": "https://docs.stripe.com/error-codes",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "oauth-redirect",
+   "area": "oauth",
+   "match": "redirect_uri_mismatch|redirect[_ ]ur[il] (?:mismatch|is not (?:whitelisted|allowed|associated))",
+   "cause": "The address you are sent back to is not, letter for letter, one of those entered for the app.",
+   "ways": [
+    "copy it from the message into the settings of the app: http or https, www, the port, the slash at the end",
+    "behind a proxy the program may think it is http: tell it its own address"
+   ],
+   "source": "https://developers.google.com/identity/protocols/oauth2/web-server",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "jwt-expired",
+   "area": "http",
+   "match": "jwt expired|TokenExpiredError|token (?:has|is) expired|ExpiredSignatureError",
+   "cause": "The time in exp is over. It counts in seconds since 1970, not in milliseconds.",
+   "ways": [
+    "get a new one with the refresh token, or sign in again",
+    "too early? Math.floor(Date.now() / 1000) + 3600, and look at the clocks of both machines"
+   ],
+   "avoid": "Switching the check of exp off.",
+   "source": "https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "pw-timeout",
+   "area": "browser",
+   "match": "(?:locator|page)\\.\\w+: (?:Timeout|Test timeout) \\d+ ?ms|waiting for (?:locator|selector)\\(?",
+   "cause": "What was to be clicked never became visible, or something lies over it.",
+   "ways": [
+    "npx playwright test --debug   or read the log under \"Call log\"",
+    "ask for what a person sees: page.getByRole('button', { name: 'Save' })",
+    "in a frame: page.frameLocator(…)"
+   ],
+   "avoid": "waitForTimeout: slower, and it fails on another day.",
+   "source": "https://playwright.dev/docs/actionability",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "chromedriver",
+   "area": "browser",
+   "match": "This version of ChromeDriver only supports Chrome version (\\d+)|session not created",
+   "cause": "Browser and driver are of different versions.",
+   "ways": [
+    "Selenium 4.6 and later fetches the right one itself: take the path to chromedriver out",
+    "pip install --upgrade selenium"
+   ],
+   "source": "https://www.selenium.dev/documentation/selenium_manager/",
+   "read": "2026-12-25"
+  },
+  {
+   "id": "tf-lock",
+   "area": "terraform",
+   "match": "Error acquiring the state lock",
+   "cause": "Another run holds the state, or one was broken off and left its lock.",
+   "ways": [
+    "is another run on? let it end",
+    "surely none: terraform force-unlock <the ID in the message>"
+   ],
+   "avoid": "-lock=false: two runs at once can destroy the state.",
+   "source": "https://developer.hashicorp.com/terraform/language/state/locking",
+   "read": "2026-12-25"
   }
  ]
 }

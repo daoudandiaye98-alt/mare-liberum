@@ -169,8 +169,12 @@ export function createLighthouse(h) {
   const docOf = (c) => { const tf = {}; for (const t of [...(c.tasks || []), c.title, c.kind.replace(/-/g, ' ')]) for (const w of wordsOf(t)) tf[w] = (tf[w] || 0) + 1; return tf; };
 
   // the index of words: one name, read once per question
-  async function index() { const x = await kv.get('light:index'); return x && x.n && x.w ? { k: {}, ...x } : { n: {}, w: {}, k: {} }; }
-  async function indexPut(cs, gone = []) {
+  // (since 3.262) and it is copied out of the memory once a second at most, not for every question: whoever reads it changes nothing in it, and whoever writes a course drops the copy
+  let kept = null;
+  async function index() { if (kept && performance.now() - kept.t < 1000) return kept.x; const x = await kv.get('light:index'), y = x && x.n && x.w ? { k: {}, ...x } : { n: {}, w: {}, k: {} }; kept = { t: performance.now(), x: y }; return y; }
+  async function indexPut(cs, gone = []) { try { return await indexPutNow(cs, gone); } finally { kept = null; } }
+  async function indexPutNow(cs, gone = []) {
+    kept = null;
     const out = new Set([...gone, ...cs.map((c) => c.id)]), docs = cs.map((c) => [c.id, docOf(c)]);
     await update('light:index', LIGHT.keepDays * DAY, (cur) => {
       const x = cur && cur.n && cur.w ? { k: {}, ...cur } : { n: {}, w: {}, k: {} };

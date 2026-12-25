@@ -136,6 +136,8 @@ export function payHowto(t, base) {
     `curl -s -X POST '${base}/settle' -H 'content-type: application/json' -d '{"q":"<task>","tx":"0x<transaction hash>"}'`,
     '   An x402 payment payload works too: {"q":"<task>","payment":"<base64 payload>"}.',
     '',
+    `A person with a wallet in the browser pays one call here: ${base}/pay/wallet`,
+    '',
     `Amounts: maxAmountRequired is written in USDC base units, and USDC has ${p.decimals} decimals.`,
     `${p.maxAmountRequired} means ${(Number(p.maxAmountRequired) / 1e6).toFixed(6)} USDC, that is ${p.amount_usd} US dollars or ${p.human}.`,
     '',

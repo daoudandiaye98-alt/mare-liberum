@@ -30,7 +30,8 @@ const call = async (path, { method = 'GET', headers = {} } = {}) => {
   const text = await res.text(); let j = null; try { j = JSON.parse(text); } catch {}
   return { status: res.status, h: res.headers, j, text };
 };
-const keyOf = async () => (await call('/session?as=key')).j.key;
+const known = async (k) => { const id = sessionHash(k).slice(0, 24), rec = await kv.get(`session:${id}`); rec.paidAt = new Date().toISOString(); await kv.set(`session:${id}`, rec, 86_400 * 31); return k; }; // (since 3.262) a key that has paid something before
+const keyOf = async () => known((await call('/session?as=key')).j.key);
 const store = createSessions({ kv, now: () => Date.now() });
 
 console.log('the bundles of paths');

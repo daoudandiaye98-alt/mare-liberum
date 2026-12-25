@@ -1,0 +1,505 @@
+{
+ "what": "one hundred questions, the seventh set, in the three profiles of order OMEGA III (38 for whoever builds, 37 for whoever researches, 25 for a business), written on 25 Dec 2026 at 01:45 before any of them was asked; want: what a right answer has to hold",
+ "rows": [
+  [
+   "build",
+   "ENOSPC: System limit for number of file watchers reached",
+   "max_user_watches"
+  ],
+  [
+   "build",
+   "error: RPC failed; HTTP 413 curl 22 git push",
+   "postBuffer|too large|size|lfs|ssh"
+  ],
+  [
+   "build",
+   "javascript heap out of memory node",
+   "max-old-space-size"
+  ],
+  [
+   "build",
+   "django.db.utils.OperationalError: no such table",
+   "migrate"
+  ],
+  [
+   "build",
+   "Permission denied (publickey) github ssh",
+   "ssh-add|ssh key|public key|authorized|ssh-keygen"
+  ],
+  [
+   "build",
+   "sqlalchemy QueuePool limit of size 5 overflow 10 reached",
+   "pool_size|max_overflow|close|session"
+  ],
+  [
+   "build",
+   "react Too many re-renders. React limits the number of renders",
+   "setState|onClick|render|useEffect|function|infinite"
+  ],
+  [
+   "build",
+   "terraform Error acquiring the state lock",
+   "force-unlock"
+  ],
+  [
+   "build",
+   "go: cannot find main module",
+   "go mod init"
+  ],
+  [
+   "build",
+   "java.lang.UnsupportedClassVersionError class file version 65.0",
+   "21"
+  ],
+  [
+   "build",
+   "nginx 502 bad gateway upstream php-fpm",
+   "php-fpm|socket|upstream|fastcgi|running"
+  ],
+  [
+   "build",
+   "default port of postgresql",
+   "5432"
+  ],
+  [
+   "build",
+   "default port of kafka",
+   "9092"
+  ],
+  [
+   "build",
+   "port used by prometheus",
+   "9090"
+  ],
+  [
+   "build",
+   "http status 451 meaning",
+   "legal"
+  ],
+  [
+   "build",
+   "exit code 127 in bash",
+   "not found"
+  ],
+  [
+   "build",
+   "latest version of typescript npm package",
+   "\\d+\\.\\d+\\.\\d+"
+  ],
+  [
+   "build",
+   "latest version of fastapi on pypi",
+   "0\\.1\\d\\d|\\d+\\.\\d+"
+  ],
+  [
+   "build",
+   "python 3.11 end of security support",
+   "2027"
+  ],
+  [
+   "build",
+   "when does node.js 24 reach end of life",
+   "2028"
+  ],
+  [
+   "build",
+   "github rest api rate limit for authenticated users",
+   "5[.,\\s]?000"
+  ],
+  [
+   "build",
+   "maximum size of an aws lambda deployment package unzipped",
+   "250"
+  ],
+  [
+   "build",
+   "maximum item size dynamodb",
+   "400"
+  ],
+  [
+   "build",
+   "postgres maximum size of a field",
+   "1 ?GB|1 GB|1 gigabyte"
+  ],
+  [
+   "build",
+   "openssl command to show certificate expiry date of a website",
+   "s_client|enddate"
+  ],
+  [
+   "build",
+   "git command to delete a remote branch",
+   "push .*--delete|push origin :|--delete"
+  ],
+  [
+   "build",
+   "how to list all installed packages with pip and their versions",
+   "pip (list|freeze)"
+  ],
+  [
+   "build",
+   "css property to keep aspect ratio of an image",
+   "aspect-ratio|object-fit"
+  ],
+  [
+   "build",
+   "sql query to find duplicate rows",
+   "having count|group by"
+  ],
+  [
+   "build",
+   "python convert string to datetime",
+   "strptime|fromisoformat"
+  ],
+  [
+   "build",
+   "library for schema validation in typescript",
+   "zod|valibot|yup|ajv|typebox|joi"
+  ],
+  [
+   "build",
+   "python library for schema validation of json",
+   "pydantic|jsonschema|marshmallow"
+  ],
+  [
+   "build",
+   "library to draw diagrams from text",
+   "mermaid|graphviz|plantuml|d2"
+  ],
+  [
+   "build",
+   "open source alternative to Postman",
+   "bruno|insomnia|hoppscotch|httpie"
+  ],
+  [
+   "build",
+   "open source feature flag service",
+   "unleash|flagsmith|growthbook|flipt|openfeature"
+  ],
+  [
+   "build",
+   "MCP server for Jira",
+   "atlassian|jira"
+  ],
+  [
+   "build",
+   "MCP server for reading a local filesystem",
+   "filesystem"
+  ],
+  [
+   "build",
+   "price per million output tokens claude sonnet",
+   "\\$?1[05]|15"
+  ],
+  [
+   "research",
+   "population of Indonesia",
+   "2[78]\\d"
+  ],
+  [
+   "research",
+   "population of Ghana",
+   "3[3-6]"
+  ],
+  [
+   "research",
+   "GDP per capita of Switzerland",
+   "(8|9|10)\\d[.,\\s]?\\d{3}|1[01]\\d[.,\\s]?\\d{3}"
+  ],
+  [
+   "research",
+   "life expectancy in Japan",
+   "8[45]"
+  ],
+  [
+   "research",
+   "capital of Sri Lanka",
+   "Kotte|Colombo"
+  ],
+  [
+   "research",
+   "capital of Bolivia",
+   "Sucre|La Paz"
+  ],
+  [
+   "research",
+   "deepest lake in the world",
+   "Baikal"
+  ],
+  [
+   "research",
+   "longest bone in the human body",
+   "femur"
+  ],
+  [
+   "research",
+   "who developed the theory of general relativity",
+   "Einstein"
+  ],
+  [
+   "research",
+   "who wrote Things Fall Apart",
+   "Achebe"
+  ],
+  [
+   "research",
+   "when was the Treaty of Westphalia signed",
+   "1648"
+  ],
+  [
+   "research",
+   "year the World Wide Web was invented",
+   "1989|1990|1991"
+  ],
+  [
+   "research",
+   "melting point of gallium",
+   "29[.,]\\d|30 ?°|302"
+  ],
+  [
+   "research",
+   "density of mercury",
+   "13[.,]\\d|13[.,]?[56]\\d\\d"
+  ],
+  [
+   "research",
+   "half life of iodine-131",
+   "8([.,]\\d+)? ?(day|d)"
+  ],
+  [
+   "research",
+   "Planck constant value",
+   "6[.,]626"
+  ],
+  [
+   "research",
+   "atomic number of cobalt",
+   "\\b27\\b"
+  ],
+  [
+   "research",
+   "distance between Madrid and Lisbon",
+   "50\\d|49\\d|51\\d|6[0-3]\\d"
+  ],
+  [
+   "research",
+   "surface area of the Baltic Sea",
+   "3[67]\\d[.,\\s]?\\d{3}|4\\d\\d[.,\\s]?\\d{3}"
+  ],
+  [
+   "research",
+   "who is the prime minister of India",
+   "Modi"
+  ],
+  [
+   "research",
+   "who is the managing director of the IMF",
+   "Georgieva"
+  ],
+  [
+   "research",
+   "who won the Nobel Prize in Literature 2025",
+   "Krasznahorkai"
+  ],
+  [
+   "research",
+   "when is Easter 2028",
+   "16 April|April 16|2028-04-16"
+  ],
+  [
+   "research",
+   "when is Chinese New Year 2027",
+   "6 February|February 6|2027-02-06"
+  ],
+  [
+   "research",
+   "when does daylight saving time end in the US in 2027",
+   "7 November|November 7|2027-11-07"
+  ],
+  [
+   "research",
+   "number of member states of the United Nations",
+   "193"
+  ],
+  [
+   "research",
+   "percentage of world electricity from renewables",
+   "3\\d"
+  ],
+  [
+   "research",
+   "systematic reviews on intermittent fasting and weight loss",
+   "fasting"
+  ],
+  [
+   "research",
+   "arxiv paper that introduced the transformer architecture",
+   "Attention|1706\\.03762"
+  ],
+  [
+   "research",
+   "doi of the AlphaFold 2 paper",
+   "s41586-021-03819-2"
+  ],
+  [
+   "research",
+   "Wie viele Einwohner hat Leipzig",
+   "6[0-4]\\d[.,\\s]?\\d{3}"
+  ],
+  [
+   "research",
+   "Wann wurde die Bundesrepublik Deutschland gegründet",
+   "1949"
+  ],
+  [
+   "research",
+   "Wie lang ist der Rhein",
+   "1[.,\\s]?23\\d|1[.,\\s]?3\\d\\d"
+  ],
+  [
+   "research",
+   "Schmelzpunkt von Blei",
+   "327|600"
+  ],
+  [
+   "research",
+   "Quelle est la population de la Côte d'Ivoire",
+   "3[0-3]"
+  ],
+  [
+   "research",
+   "¿Quién escribió Rayuela?",
+   "Cort[aá]zar"
+  ],
+  [
+   "research",
+   "Qual é a capital de Moçambique",
+   "Maputo"
+  ],
+  [
+   "business",
+   "VAT rate in the Netherlands",
+   "21"
+  ],
+  [
+   "business",
+   "VAT rate in Croatia",
+   "25"
+  ],
+  [
+   "business",
+   "reduced VAT rate in France",
+   "5[.,]5|10|2[.,]1"
+  ],
+  [
+   "business",
+   "corporate tax rate in Ireland",
+   "12[.,]5|15"
+  ],
+  [
+   "business",
+   "small business VAT threshold Germany 2026",
+   "25[.,\\s]?000|100[.,\\s]?000"
+  ],
+  [
+   "business",
+   "Gewerbesteuer Freibetrag Einzelunternehmen",
+   "24[.,\\s]?500"
+  ],
+  [
+   "business",
+   "Verzugszinsen Geschäftskunden Deutschland",
+   "9|11[.,]\\d+|10[.,]\\d+"
+  ],
+  [
+   "business",
+   "Aufbewahrungsfrist für Rechnungen in Deutschland",
+   "\\b(8|acht|10|zehn)\\b"
+  ],
+  [
+   "business",
+   "minimum wage in France 2026",
+   "12[.,]\\d\\d|1[.,\\s]?8\\d\\d"
+  ],
+  [
+   "business",
+   "minimum wage in Poland 2027",
+   "\\d"
+  ],
+  [
+   "business",
+   "withdrawal period for online purchases in the EU",
+   "14"
+  ],
+  [
+   "business",
+   "when does the EU AI Act apply in full",
+   "2026|2027|2 August"
+  ],
+  [
+   "business",
+   "maximum GDPR fine",
+   "20 million|4 ?%|20[.,\\s]?000[.,\\s]?000"
+  ],
+  [
+   "business",
+   "exchange rate euro to japanese yen",
+   "1[5-9]\\d"
+  ],
+  [
+   "business",
+   "exchange rate usd to eur today",
+   "0[.,]8\\d|0[.,]9\\d|1[.,][01]\\d"
+  ],
+  [
+   "business",
+   "ecb main refinancing rate",
+   "2[.,]\\d+"
+  ],
+  [
+   "business",
+   "stripe fee for european cards",
+   "1[.,]5"
+  ],
+  [
+   "business",
+   "paypal fee for commercial transactions in germany",
+   "2[.,][49]\\d?"
+  ],
+  [
+   "business",
+   "api to send sms programmatically",
+   "twilio|vonage|messagebird|bird|sinch|plivo|telnyx"
+  ],
+  [
+   "business",
+   "api for shipping labels and tracking",
+   "shippo|easypost|sendcloud|shipengine|dhl|aftership"
+  ],
+  [
+   "business",
+   "open source crm self hosted",
+   "twenty|espocrm|suitecrm|odoo|erpnext|monica|corteza"
+  ],
+  [
+   "business",
+   "open source invoicing software",
+   "invoice ninja|crater|invoiceplane|akaunting|solidinvoice|kimai|invoice"
+  ],
+  [
+   "business",
+   "open source helpdesk software",
+   "zammad|chatwoot|freescout|osticket|helpy|uvdesk"
+  ],
+  [
+   "business",
+   "how can an ai agent accept payments from other agents",
+   "x402|402|usdc|stripe|ap2"
+  ],
+  [
+   "business",
+   "mcp server for stripe",
+   "stripe"
+  ]
+ ]
+}

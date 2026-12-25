@@ -14,7 +14,7 @@
 //   MARE_SHIP_DIR      where signed code bundles wait for the updater (default: <MARE_STATE>/ship; see node/ship.mjs)
 // A sea of your own for a team: open http://localhost:<port>/harbour. The package to take home: /download on any node.
 import { createServer } from 'node:http';
-import { createCrowd, busyAnswer, moreDoors } from './node/crowd.mjs';
+import { createCrowd, createReady, busyAnswer, moreDoors } from './node/crowd.mjs';
 import { Readable } from 'node:stream';
 import { join, dirname, normalize, extname, sep } from 'node:path';
 import { readFileSync, statSync, createReadStream } from 'node:fs';
@@ -52,6 +52,8 @@ import { createBottle, searchHosts } from './node/bottle.mjs';
 import { createCrew } from './node/crew.mjs';
 import { createBridge, BRIDGE } from './node/bridge.mjs';
 import { bringBack } from './node/joined.mjs';
+import { sizeOf as commandLines } from './node/commands.mjs';
+import { createWarm, WARM } from './node/warm.mjs';
 import { createReceipts } from './node/receipt.mjs';
 import { SHOW } from './node/show.mjs';
 import { FIRST_SET } from './node/firstset.mjs';
@@ -72,7 +74,7 @@ const db = createMem({ file: join(root, 'data', 'sea.tsv'), base });
 
 // the pages people and agents read first: from the build when there is one, else straight from the repository
 const page = (f, type) => { for (const dir of ['site', 'data/site']) { try { return { body: readFileSync(join(root, dir, f), 'utf8').replaceAll('https://mareliberum.dev', base).replaceAll('https://mare-liberum.vercel.app', base), type }; } catch {} } return null; };
-const site = Object.fromEntries(Object.entries({ '/': page('index.html', 'text/html; charset=utf-8'), '/index.html': page('index.html', 'text/html; charset=utf-8'), '/de': page('index.de.html', 'text/html; charset=utf-8'), '/de/': page('index.de.html', 'text/html; charset=utf-8'), '/llms.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/robots.txt': page('robots.txt', 'text/plain; charset=utf-8'), '/skill.md': page('mare-first.md', 'text/markdown; charset=utf-8'), '/lean-web-reading.md': page('lean-web-reading.md', 'text/markdown; charset=utf-8'), '/lean-context.md': page('lean-context.md', 'text/markdown; charset=utf-8'), '/lean.mjs': page('lean.mjs', 'text/javascript; charset=utf-8'), '/delta.mjs': page('delta.mjs', 'text/javascript; charset=utf-8'), '/setup.mjs': page('setup.mjs', 'text/javascript; charset=utf-8'), '/deal-check.md': page('deal-check.md', 'text/markdown; charset=utf-8'), '/ask-first.md': page('ask-first.md', 'text/markdown; charset=utf-8'), '/heartbeat.md': page('heartbeat.md', 'text/markdown; charset=utf-8'), '/trade.md': page('trade.md', 'text/markdown; charset=utf-8'), '/skill.json': page('skill.json', 'application/json; charset=utf-8') }).filter(([, v]) => v));
+const site = Object.fromEntries(Object.entries({ '/': page('index.html', 'text/html; charset=utf-8'), '/index.html': page('index.html', 'text/html; charset=utf-8'), '/de': page('index.de.html', 'text/html; charset=utf-8'), '/de/': page('index.de.html', 'text/html; charset=utf-8'), '/llms.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/guide.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/robots.txt': page('robots.txt', 'text/plain; charset=utf-8'), '/skill.md': page('mare-first.md', 'text/markdown; charset=utf-8'), '/lean-web-reading.md': page('lean-web-reading.md', 'text/markdown; charset=utf-8'), '/lean-context.md': page('lean-context.md', 'text/markdown; charset=utf-8'), '/lean.mjs': page('lean.mjs', 'text/javascript; charset=utf-8'), '/delta.mjs': page('delta.mjs', 'text/javascript; charset=utf-8'), '/setup.mjs': page('setup.mjs', 'text/javascript; charset=utf-8'), '/deal-check.md': page('deal-check.md', 'text/markdown; charset=utf-8'), '/ask-first.md': page('ask-first.md', 'text/markdown; charset=utf-8'), '/heartbeat.md': page('heartbeat.md', 'text/markdown; charset=utf-8'), '/trade.md': page('trade.md', 'text/markdown; charset=utf-8'), '/skill.json': page('skill.json', 'application/json; charset=utf-8') }).filter(([, v]) => v));
 const data = (f) => { try { return JSON.parse(readFileSync(join(root, 'data', f), 'utf8')); } catch { return null; } };
 const seed = (name) => data(`flow-${name}.json`);
 const indexnowKey = data('indexnow.json')?.key || null, geoIndex = data('geo-index.json'), download = data('download.json');
@@ -88,7 +90,7 @@ const waitUntil = (p) => { const x = Promise.resolve(p).catch(() => {}).finally(
 // (since 3.167.1) the count of unpaid asks at the shop (buy402:<day>:<caller>) is never copied: it only matters for its day.
 const store = createMemStore({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET });
 // (since 3.248) what changed is written once a second, the whole only now and then; both ways read and write the same two files
-const disk = process.env.MARE_STATE ? (process.env.MARE_DISK === 'copy' ? diskKv : journalKv)(join(process.env.MARE_STATE, 'sea.ndjson'), { skip: (k) => notCopied(k) || (store ? KEPT.test(k) : false), log }) : null;
+const disk = process.env.MARE_STATE ? (process.env.MARE_DISK === 'copy' ? diskKv : journalKv)(join(process.env.MARE_STATE, 'sea.ndjson'), { skip: (k) => notCopied(k) || (store ? KEPT.test(k) : false), log, onFenced: () => process.exit(75) }) : null; // (since 3.262) another node took this state over: this one ends at once
 if (disk) await disk.ready;
 // a declaration sent through the buttons of node/declare.mjs is written to the copy on disk at once, not with the next minute
 // (one write at a time: a write already running is followed by one more)
@@ -197,6 +199,10 @@ try {
   ours.repos = createRepos({ file: join(root, REPO_FILES.repos), skills: join(root, REPO_FILES.skills), runs: join(root, REPO_FILES.runs), out: join(root, REPO_FILES.out), dir: ownDir, log, ...(ownDir && process.env.MARE_CREW !== 'off' ? { fresh: { start: true, rest: () => immune.atRest('crew') } } : {}) }); setInterval(() => { ours.repos.save(); }, 300_000).unref();
   // (since 3.250) the book of known answers: read from the file at once, from its open sources again once a week (node/known.mjs). MARE_KNOWN=off reads nothing
   ours.known = createKnown({ gentle: true, file: join(root, KNOWN.file), dir: ownDir, log, base, fetchFn: ownDir && process.env.MARE_KNOWN !== 'off' ? fetch : null, rest: () => immune.atRest('known') }); ours.known.start();
+  // (since 3.262) the book of commands is read before the first question that needs it: 130 ms (node/commands.mjs)
+  setTimeout(() => { try { commandLines(); } catch (e) { log('mare_commands', e?.message); } }, 9_000).unref();
+  // (since 3.262) who holds the offices of the states, read ahead once a day, slowly (node/warm.mjs). MARE_WARM=off leaves it
+  if (ownDir && process.env.MARE_WARM !== 'off') { ours.warm = createWarm({ ask: async (p) => (await inner(p, WARM.ua)).json(), busy: () => open > 12 || immune.atRest('known'), log }); const go = () => { ours.warm.round().catch((e) => log('mare_warm', e?.message)); }; setTimeout(() => { go(); setInterval(go, WARM.everyMs).unref(); }, WARM.firstMs).unref(); }
   // (since 3.250) the bottle post: the same book as one signed file, made once a day (node/bottle.mjs); a node without a folder makes it in memory
   ours.bottle = createBottle({ pause: 'gentle', known: ours.known, attest: loadAttest({ log }), dir: ownDir, base, log, things: async () => { await ours.repos.ready; return { hosts: [...((await Promise.resolve(db('mare_hosts', {})).catch(() => null))?.hosts || []), ...searchHosts()], repos: ours.repos.names(), tasks: await Promise.resolve(seaNow().walkedTasks()).catch(() => []) }; } });
   ours.look = (p) => inner(p, SHOW.ua);
@@ -224,11 +230,12 @@ if (process.env.MARE_STATE) ours.uptime = createUptime({ file: join(process.env.
 const ownCall = (ua) => /^MareLiberum-/.test(String(ua || ''));
 
 // (since 3.260) more than the node can serve: who can come again is told so before anything is opened for him (node/crowd.mjs)
-ours.crowd = createCrowd();
+ours.crowd = createCrowd(); const ready = createReady();
 
 const server = createServer(async (req, res) => {
-  open++; res.on('close', () => { open--; });
-  { const away = ours.crowd.turn(req, open); if (away) { const b = busyAnswer(away); res.writeHead(b.status, b.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 503, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : b.body); } }
+  open++; res.on('close', () => { open--; ours.crowd.left(req); });
+  // (since 3.262) from this machine itself: a caller that came through the web server in front carries its address
+  { const away = ours.crowd.turn(req, open, { house: local(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for'] && !req.headers.forwarded }); const was = away && ready.take(req); if (was) { res.writeHead(200, was.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 200, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : was.body); } if (away) { const b = busyAnswer(away); res.writeHead(b.status, b.headers); ours.uptime?.answered(String(req.url || '').split('?')[0], 503, { own: false }); req.resume(); return res.end(req.method === 'HEAD' ? undefined : b.body); } }
   try {
     if (req.url.split('?')[0] === '/_ship') return await takeShip(req, res, { dir: shipDir, keys: shipKeysNow, log, dock });
     if (req.url.startsWith(DOCK.path)) {
@@ -259,6 +266,9 @@ const server = createServer(async (req, res) => {
     if (stopping) out.headers.set('connection', 'close');
     res.writeHead(out.status, Object.fromEntries(out.headers)); ours.uptime?.answered(req.url.split('?')[0], out.status, { own: ownCall(req.headers['user-agent']) });
     if (!out.body || req.method === 'HEAD') { out.body?.cancel?.().catch(() => {}); return res.end(); }
+    // (since 3.262) an answer only a paid key gets vouches for that key (node/crowd.mjs); and the pages of the way in are put by, for the moment there is no time to make them
+    if (out.status < 400 && (out.headers.has('x-sea-credit-left') || out.headers.has('x-sea-pearls-left') || /^(?:active|overage)$/.test(out.headers.get('x-sea-seat-state') || ''))) ours.crowd.vouch(req);
+    if (ready.wants(req)) { const b = Buffer.from(await out.arrayBuffer()); ready.put(req, { status: out.status, headers: Object.fromEntries(out.headers), body: b }); return res.end(b); }
     const body = Readable.fromWeb(out.body);
     body.on('error', () => res.destroy()); res.on('close', () => body.destroy());
     body.pipe(res);

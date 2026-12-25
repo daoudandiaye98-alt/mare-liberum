@@ -335,6 +335,8 @@ const SHOP_WORDS = /\b(?:shop|shops|store|stores|seller|webshop|online shop|webs
 const HANDOFF = /(?<![\p{L}\p{N}])(?:hand ?off|hand over|handover|context window|new chat|next (?:agent|run|session|chat)|another agent|sub-?agent|continue (?:in|from) (?:a|the|another|this)|pass (?:the |my )?work(?: to)?|übergabe|übergeben|kontextfenster|nächsten chat|neuen chat)(?![\p{L}\p{N}])/iu;
 // a size or a budget in the task says someone wants to buy ("running shoes size 44", "backpack under 50 USD")
 const BUY_SPEC = /(?<![\p{L}\p{N}])(?:size|größe|taille|talla|eu|us|uk)\s?\d{1,2}(?:[.,]5)?(?![\p{N}])/iu;
+// (since 3.262) and the size of a pool, a font or a batch is nobody's shoe: "QueuePool limit of size 5 overflow 10 reached" was handed a comic book with its price
+const OTHER_SIZE = /(?<![\p{L}])(?:\p{L}*pool|queue|buffer|heap|stack|batch|page|file|font|image|chunk|window|block|memory|array|vector|matrix|tensor|vocab\p{L}*|kernel|index|partition|shard|sample|limit|overflow|timeout|exceed\p{L}*|errors?|exception|failed|fehler\p{L}*|bytes?|kb|mb|gb|regulation|directive|verordnung|richtlinie|member|countries|mitgliedstaaten)(?![\p{L}])/iu;
 // a framework said with its .js ending is published under its short name (next.js is next); chart.js keeps its name
 const JS_NAMES = { 'next.js': 'next', 'nextjs': 'next', 'vue.js': 'vue', 'vuejs': 'vue', 'react.js': 'react', 'reactjs': 'react', 'express.js': 'express', 'expressjs': 'express', 'nuxt.js': 'nuxt', 'three.js': 'three', 'd3.js': 'd3', 'node.js': '', 'nodejs': '' };
 const HOLIDAYS = /(?<![\p{L}])(?:public holidays?|holidays?|bank holidays?|feiertage?|gesetzliche feiertage|jours fériés|días festivos)(?![\p{L}])/iu;
@@ -368,7 +370,7 @@ export function exactOf(t) {
   // two currencies and nothing else to do: the rate between them ("usd to jpy")
   // (since 3.197) or a longer task that says it wants the rate ("exchange rate euro to us dollar today")
   if (t?.cur && t?.cur2 && (shortTask || RATE_ASK.test(low) || AMOUNT_ASK.test(low))) out.push({ id: 'frankfurter', score: 15 });
-  if (BUY_SPEC.test(low) && !t?.cur2) out.push({ id: 'sea-decide', score: 15 });
+  if (BUY_SPEC.test(low) && !OTHER_SIZE.test(low) && !t?.cur2) out.push({ id: 'sea-decide', score: 15 });
   if (HANDOFF.test(low)) out.push({ id: 'sea-capsule', score: 15.5 });
   // (since 3.182) public holidays of a named country (Nager.Date, for the year the task names); an LEI (GLEIF); to book a
   // flight, a hotel or a train is a task for a booking tool or agent (the open index), never for the shelf of books; a table

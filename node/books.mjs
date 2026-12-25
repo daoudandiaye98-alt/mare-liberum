@@ -105,9 +105,9 @@ async function recordsOf(kv, ledger) {
   const out = [], sales = Array.isArray(ledger?.mem?.sales) ? ledger.mem.sales : [];
   const [fp, fb, tb] = await Promise.all(['fair:pay', 'fair:book', 'toll:books'].map((k) => Promise.resolve(kv.get(k)).catch(() => null)));
   for (const s of sales) {
-    if (!s || s.status === 'free_sample' || s.status === 'test') continue;
+    if (!s || s.status === 'free_sample' || (s.status === 'test' && !s.tx)) continue; // (since 3.262) a try of the till that moved money is known by its transaction
     const fair = isFair(s);
-    out.push({ door: fair ? 'fair' : 'till', id: String(s.id || ''), tx: s.tx || null, payer: s.payer || null, units: fair ? (Number.isInteger(s.amount_micro) ? s.amount_micro : null) : Math.round(Number(s.amount_cents) || 0) * 10_000, at: s.ts, status: String(s.status || '') });
+    out.push({ door: fair ? 'fair' : 'till', id: String(s.id || ''), tx: s.tx || null, payer: s.payer || null, units: fair ? (Number.isInteger(s.amount_micro) ? s.amount_micro : null) : Math.round(Number(s.amount_cents) || 0) * 10_000, at: s.ts, status: s.status === 'test' ? 'settled' : String(s.status || '') });
   }
   for (const p of Array.isArray(fp) ? fp : []) if (p?.sale) out.push({ door: 'fair', id: String(p.sale), tx: p.tx || null, payer: null, units: Number.isInteger(p.micro) ? p.micro : null, at: p.at, status: String(p.status || '') });
   for (const b of Array.isArray(fb) ? fb : []) if (b?.sale) out.push({ door: 'fair', id: String(b.sale), tx: b.tx || null, payer: b.payer || null, units: Number.isInteger(b.amount_micro) ? b.amount_micro : null, at: b.settled_at || b.booked, status: 'settled' });
