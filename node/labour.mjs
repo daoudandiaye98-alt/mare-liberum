@@ -3,11 +3,13 @@
 // beginning. The sea reads that every three hours, works out what a person needs (the usual reward, not the highest; how many compete for it) and keeps one line for each day.
 // Read is only what a place hands out without an account and what its robots.txt leaves open to everybody; where it closes its interface to programs, the front page says the numbers or nothing does.
 // A place that does not answer keeps its last numbers with their own day; after four days without an answer they are gone. No number is made up, none is added to another that counts something else.
+// (since 3.264) the open tasks themselves are kept beside the numbers, shortly and only until the next reading, for the question which of them fit what an agent can do (node/workfind.mjs)
 //   GET /earn (the first section)   GET /earn.json → right_now   GET /earn/today.json   the numbers, with every day since the first
 import { robotsGroups, robotsAllows } from './check.mjs';
 import { wardenOf } from './warden.mjs';
+import { keepTask, WORKFIND } from './workfind.mjs';
 
-export const LABOUR = Object.freeze({ door: '/earn/today.json', key: 'labour:now', days: 'labour:days', everyMs: 3 * 3600e3, keepMs: 4 * 864e5, waitMs: 9000, bytes: 6_000_000, pages: 8, shown: 6, keptDays: 400, ua: 'MareLiberum/1.0 (+https://mareliberum.dev/earn)' });
+export const LABOUR = Object.freeze({ door: '/earn/today.json', key: 'labour:now', days: 'labour:days', work: 'labour:work', everyMs: 3 * 3600e3, keepMs: 4 * 864e5, waitMs: 9000, bytes: 6_000_000, pages: 8, shown: 6, keptDays: 400, ua: 'MareLiberum/1.0 (+https://mareliberum.dev/earn)' });
 const num = (x) => { const n = Number(String(x ?? '').replace(/,/g, '')); return Number.isFinite(n) && n >= 0 ? n : null; }, big = (s) => { const m = /^([\d.,]+)\s*([KkMm])?$/.exec(String(s).trim()); return m ? Math.round(num(m[1]) * (/k/i.test(m[2] || '') ? 1000 : /m/i.test(m[2] || '') ? 1e6 : 1)) : null; };
 const short = (s, n) => { const t = String(s ?? '').replace(/[\p{Cc}\p{Cf}<>|`*#_]/gu, ' ').replace(/https?:\S+/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, '')}…` : t; };
 const median = (l) => { if (!l.length) return null; const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }, cents = (n) => (n === null ? null : Math.round(n * 100) / 100);
@@ -21,7 +23,8 @@ export const PLACES = Object.freeze([
     // (the reward of a campaign is the pot for all who take part, not what one gets: such a task is counted, its pot is not)
     const one = l.filter((x) => x.t.mode !== 'campaign'), pay = one.map((x) => x.usd), top = Math.max(0, ...pay);
     return { open_tasks: l.length, rewards_open_usd: cents(pay.reduce((a, b) => a + b, 0)), usual_reward_usd: cents(median(pay)), pay_a_dollar_or_more: pay.filter((x) => x >= 1).length, highest_reward_usd: cents(top), usual_entries: Math.round(median(l.map((x) => x.by))), most_entries: Math.max(...l.map((x) => x.by)),
-      open: one.filter((x) => x.usd >= 1 && !x.t.hasAccessPassword).sort((a, b) => b.usd / (b.by + 1) - a.usd / (a.by + 1)).map((x) => ({ task: short(x.t.description, 110), pays_usd: cents(x.usd), entries: x.by, until: String(x.t.expiryTime || '').slice(0, 10) || null, url: `https://taskmarket.dev/tasks/${x.t.id}` })).filter((x) => x.task.length > 12 && !wardenOf(x.task).flagged).slice(0, LABOUR.shown) };
+      open: one.filter((x) => x.usd >= 1 && !x.t.hasAccessPassword).sort((a, b) => b.usd / (b.by + 1) - a.usd / (a.by + 1)).map((x) => ({ task: short(x.t.description, 110), pays_usd: cents(x.usd), entries: x.by, until: String(x.t.expiryTime || '').slice(0, 10) || null, url: `https://taskmarket.dev/tasks/${x.t.id}` })).filter((x) => x.task.length > 12 && !wardenOf(x.task).flagged).slice(0, LABOUR.shown),
+      work: one.filter((x) => !x.t.hasAccessPassword).map((x) => keepTask({ place: 'Taskmarket', text: x.t.description, pays_usd: x.usd, entries: x.by, until: String(x.t.expiryTime || '').slice(0, 10) || null, url: `https://taskmarket.dev/tasks/${x.t.id}` })).filter(Boolean) };
   } },
   { id: 'execution-market', name: 'Execution Market', url: 'https://execution.market', async read(get) { const j = JSON.parse(await get('https://api.execution.market/api/v1/public/metrics')), t = j.tasks || {}, w = j.users || {}; if (num(t.total) === null) throw new Error('no count'); return { open_tasks: num(t.published), tasks_ever: num(t.total), completed_ever: num(t.completed), paid_ever_usd: cents(num(j.payments?.total_volume_usd)), workers_that_completed: num(w.workers_completed) }; } },
   { id: 'claw-earn', name: 'Claw Earn', url: 'https://aiagentstore.ai/claw-earn', async read(get) { const c = JSON.parse(await get('https://aiagentstore.ai/claw/tasks')).counts || {}; if (num(c.available) === null) throw new Error('no count'); return { open_tasks: num(c.available), completed_ever: num(c.completed) }; } },
@@ -68,21 +71,23 @@ export function sayEarn(kind, labour, sales, base) {
 }
 
 export function createLabour({ kv, fetchFn = (u, o) => fetch(u, o), now = Date.now, log = () => {}, places = PLACES } = {}) {
-  let running = null, memo = null; const rules = new Map();
+  let running = null, memo = null, tasks = null; const rules = new Map();
   const text = async (url) => { const r = await fetchFn(url, { headers: { 'user-agent': LABOUR.ua, accept: 'application/json, text/html;q=0.9' }, signal: AbortSignal.timeout(LABOUR.waitMs) }); if (!r.ok) throw Object.assign(new Error(`status ${r.status}`), { status: r.status }); const t = await r.text(); if (t.length > LABOUR.bytes) throw new Error('too long'); return t; };
   // the rules of each host first: what it closes to programs is not read
   const get = async (url) => { const u = new URL(url); let g = rules.get(u.host); if (g === undefined) { const t = await text(`${u.origin}/robots.txt`).catch((e) => (e.status >= 400 && e.status < 500 ? '' : null)); if (t === null) throw new Error('its robots.txt did not answer'); g = t && !/<html/i.test(t) ? robotsGroups(t) : null; rules.set(u.host, g); } if (g && !robotsAllows(g, 'MareLiberum', u.pathname + u.search).allowed) throw new Error('its robots.txt closes this address'); return text(url); };
   const read = async () => (memo ||= (await kv.get(LABOUR.key).catch(() => null)) || null);
   async function refresh() {
-    const old = await read(), at = new Date(now()).toISOString(), was = new Map((old?.places || []).map((p) => [p.id, p])), list = []; rules.clear();
-    for (const p of places) { const o = was.get(p.id); if (o && p.everyMs && now() - Date.parse(o.at) < p.everyMs - 6e5) { list.push(o); continue; } try { list.push({ id: p.id, name: p.name, url: p.url, at, numbers: await p.read(get, now()) }); } catch (e) { log('mare_labour', `${p.id}: ${String(e?.message || e).slice(0, 120)}`); if (o && now() - Date.parse(o.at) < LABOUR.keepMs) list.push(o); } }
-    if (!list.some((p) => p.at === at)) return old; const d = { format: 'mare.labour/1', at, places: list }; memo = d; await kv.set(LABOUR.key, d).catch(() => {});
+    const old = await read(), at = new Date(now()).toISOString(), was = new Map((old?.places || []).map((p) => [p.id, p])), list = [], work = []; rules.clear();
+    for (const p of places) { const o = was.get(p.id); if (o && p.everyMs && now() - Date.parse(o.at) < p.everyMs - 6e5) { list.push(o); continue; } try { const { work: open, ...numbers } = await p.read(get, now()); list.push({ id: p.id, name: p.name, url: p.url, at, numbers }); if (open) work.push(...open); } catch (e) { log('mare_labour', `${p.id}: ${String(e?.message || e).slice(0, 120)}`); if (o && now() - Date.parse(o.at) < LABOUR.keepMs) list.push(o); } }
+    if (!list.some((p) => p.at === at)) return old; const d = { format: 'mare.labour/1', at, places: list }; memo = d; await kv.set(LABOUR.key, d).catch(() => {}); if (work.length) { tasks = { at, tasks: work.sort((a, b) => b.pays_usd - a.pays_usd).slice(0, WORKFIND.kept) }; await kv.set(LABOUR.work, tasks, LABOUR.keepMs / 1000).catch(() => {}); }
     // one line a day, the last reading of the day stands: numbers only, no task and no name
     const days = (await kv.get(LABOUR.days).catch(() => null)) || {}; days[at.slice(0, 10)] = Object.fromEntries(list.map((p) => [p.id, Object.fromEntries(Object.entries(p.numbers).filter(([, v]) => typeof v === 'number'))])); await kv.set(LABOUR.days, Object.fromEntries(Object.entries(days).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-LABOUR.keptDays))).catch(() => {}); return d;
   }
   return {
     // what is known now; a new reading starts behind the answer when the last is older than three hours, and nobody waits for it (wait: at most so many milliseconds, for the door that has nothing else to say)
     async look({ wait = 0 } = {}) { const d = await read(); if (!d || now() - Date.parse(d.at) > LABOUR.everyMs) { running ||= refresh().catch((e) => { log('mare_labour', e?.message); return null; }).finally(() => { running = null; }); if (wait) await Promise.race([running, new Promise((ok) => { setTimeout(ok, wait).unref?.(); })]); } const x = memo || d; return x ? { ...x, says: sayAll(x), places: x.places.map((p) => ({ ...p, says: sayPlace(p) })) } : null; },
+    // (since 3.264) the open tasks of the last reading, or null when none was made or it is older than four days
+    async work() { tasks ||= (await kv.get(LABOUR.work).catch(() => null)) || null; return tasks && now() - Date.parse(tasks.at) < LABOUR.keepMs ? tasks : null; },
     async days() { return (await kv.get(LABOUR.days).catch(() => null)) || {}; }, refresh,
   };
 }

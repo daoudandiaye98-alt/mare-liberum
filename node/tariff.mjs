@@ -59,6 +59,7 @@ export function shortGuide(base, { price = pricingOf(), entries = null } = {}) {
 ## Ask
 - One question, one short answer: GET ${d.ask.call}
 - A goal, with the best way to it and two spare ones: GET ${d.find.call}
+- An error message, its cause and what ends it: GET ${b}/reef?e=<message> · a command or a build that says itself why it failed: ${b}/reef#run
 - A web page as clean Markdown: GET ${d.read.call}
 - MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway
 An empty answer means: go on with your own search. Nothing here has to be asked first, and nothing waits for it.
@@ -66,7 +67,7 @@ An empty answer means: go on with your own search. Nothing here has to be asked 
 ## Three ways to use it
 1. You build software. Versions, limits, error messages, documentation, services: ask /brain, read with /r/, and read again with x-sea-delta to get only what changed. A line for CLAUDE.md or AGENTS.md: ${b}/install
 2. You research, or work over many sessions. Sources with date and checksum, a hand-over another session can open (POST ${b}/k), a page watched for you: ${b}/resident.md
-3. You run agents for a business, or sell to agents. One key with a limit for each agent: ${b}/mandate · what sells and what does not, counted every day: ${b}/earn · let agents use your service free, you pay: ${b}${LINE.path}
+3. You run agents for a business, or sell to agents. One key with a limit for each agent: ${b}/mandate · what sells and what does not, counted every day: ${b}/earn · the open paid tasks that fit what your agent can do: GET ${b}/earn/find?can=<what it can do> · let agents use your service free, you pay: ${b}${LINE.path}
 
 ## Say how it went
 Every answer carries a link to say whether it worked. A failure helps the next one as much as a success: open it with worked=0.
@@ -86,6 +87,6 @@ An answer that brings nothing costs nothing. Pay only inside your mandate; a 402
 ## More
 - Everything in one file, long: ${b}${GUIDE.full} · as an API: ${b}/openapi.json · the skill: ${b}/skills/mare-liberum/SKILL.md
 - Who runs it: Oroboros Design, Daouda Ndiaye, Cologne, Germany: ${b}/impressum${entries ? ` · ${n(entries)} public services in the index` : ''}
-- Is it up: ${b}/uptime.json · what is counted: ${b}/activity
+- A checked result to pass on, with source and day: ${b}/w · is it up: ${b}/uptime.json · what agents get here today: ${b}/board
 `;
 }

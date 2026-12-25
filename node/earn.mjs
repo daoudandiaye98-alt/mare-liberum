@@ -3,6 +3,7 @@
 // needs to take part — plus live work: open coding bounties on GitHub and the jobs residents post in the sea.
 // Honest by design: these markets are young, many have few buyers; the map says so.
 
+import { findWork, workDoc } from './workfind.mjs';
 import { jobGives } from './forperson.mjs';
 import { createLabour } from './labour.mjs';
 import { createSales, SALES } from './sales.mjs';
@@ -111,11 +112,13 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
   }
   return {
     labour, sales,
+    // (since 3.264) the open bounties of the hour, for the question which paid work fits (node/workfind.mjs)
+    bountiesNow: () => bounties(),
     async earn(a = {}) {
       const q = String(a.q || '').toLowerCase().trim().slice(0, 80);
       const kind = String(a.kind || '').trim();
       const places = EARN.filter((p) => (!kind || p.kind === kind) && (!q || `${p.name} ${p.how} ${p.rail} ${p.kind}`.toLowerCase().includes(q)));
-      const [now, sold, b, jobs, cat, reports, open] = await Promise.all([labour.look().catch(() => null), sales.look().catch(() => null), bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null]);
+      const [now, sold, b, jobs, cat, reports, open, work] = await Promise.all([labour.look().catch(() => null), sales.look().catch(() => null), bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null, labour.work?.().catch(() => null)]), fits = work && q ? workDoc(findWork(a.q, work, { bounties: b?.items || [] }), SEA, { sells: sold?.says }) : null;
       // the sea's own harbour first, whatever the filter: then the markets elsewhere, each with what agents reported back
       const withReports = [harbourHere(open?.jobs?.length), ...places].map((p) => { const r = reports?.[p.name]; return r ? { ...p, reported: r } : p; });
       // (since 3.217) how many of these open jobs name money: the jobs of the house give shells, and the line for a person says so
@@ -123,6 +126,8 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
       return {
         // (since 3.260) what the open boards show today, counted (node/labour.mjs): the answer to "where can an agent earn" before any list
         ...(now ? { right_now: { says: [now.says, sold?.says].filter(Boolean).join(' '), at: now.at, places: now.places, history: `${SEA}/earn/today.json` } } : {}),
+        // (since 3.264) asked with what the agent can do: the open paid tasks that fit it
+        ...(fits ? { fits: { says: fits.says, tasks: fits.tasks, bounties: fits.bounties, ask: fits.ask, notice: fits.notice } } : {}),
         // (since 3.260) and what those take who sell per call (node/sales.mjs)
         ...(sold ? { selling: { says: sold.says, at: sold.at, numbers: { ...sold.numbers, top: sold.numbers.top.slice(0, 10) }, all: `${SEA}${SALES.data}`, page: `${SEA}${SALES.path}` } } : {}),
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,

@@ -25,6 +25,9 @@ await proof('the four cases an outside audit found on 24 December, and their kin
 });
 await proof('sums are held in whole smallest units: currencies without cents and with three places, and what can be read two ways is not guessed', () => {
   assert.deepEqual([placesOf('EUR'), placesOf('JPY'), placesOf('KWD'), placesOf('XXX')], [2, 0, 3, null]); for (const [t, m] of [['19.99 EUR', 1999], ['500 JPY', 500], ['1.25 KWD', 1250], ['1.299,00 EUR', 129900], ['1.000.000 IDR', 100000000], ['0.1 CHF', 10]]) assert.equal(sumOf(t).minor, m, t);
+  // (since 3.264) the digits make the sum: three places stay three, large sums stay whole, and nothing is rounded on the way
+  for (const [t, m] of [['1,250.125 KWD', 1250125], ['1.250,125 KWD', 1250125], ['1250.125 KWD', 1250125], ['0.125 BHD', 125], ['999,999,999.99 EUR', 99999999999], ['12,345,678 JPY', 12345678], ['1,29,900.50 INR', 12990050], ['019.99 EUR', 1999], ['8.29 EUR', 829], ['1 250,5 SEK', 125050]]) assert.equal(sumOf(t).minor, m, t);
+  for (const t of ['1,234.567 EUR', '1250.125 EUR', '1,250.1255 KWD', '1,250.5 JPY', '1.29.9 EUR', '1,2345,678 EUR', '1,299.000,50 EUR']) assert.ok(sumOf(t).why, t); assert.equal(agreedOf('1,250.125 KWD').price, 1250.125); assert.equal(step({ price: 1250.13, currency: 'KWD' }, '1,250.125 KWD').word, 'ask', 'five thousandths more are more'); assert.equal(step({ price: 1250.125, currency: 'KWD' }, '1,250.125 KWD').word, 'go');
   for (const t of ['19.999 EUR', '1,299 USD', '1.250 KWD', '10.5 JPY', '19.9999 EUR', '-3 EUR', '20 XXX', '$20', '20', '', null, 'free']) assert.ok(sumOf(t).why, String(t)); assert.equal(step({ price: 19.99 }, '19.999 EUR').word, 'ask', 'not read as nineteen thousand'); assert.equal(step({ price: 500, currency: 'JPY' }, '500 JPY').word, 'go'); assert.equal(step({ price: 0.3 }, '0.30 EUR').word, 'go'); assert.match(step({ price: 600, currency: 'JPY' }, '500 JPY').lines[0], /600 JPY now, 100 JPY more/);
 });
 await proof('another article is no go: another GTIN stops, one the page does not name asks, and an address that leads elsewhere asks', () => {
@@ -55,13 +58,16 @@ await finish('paystep-proof.mjs', [
   ['another currency compared as a number', P, 'else if (agreed.currency !== cur) {', 'else if (false) {'],
   ['a stop taken back', P, "if (w === 'stop' || (w === 'ask' && word === 'go')) word = w;", 'word = w;'],
   ['a "from" price taken for the price', P, 'else if (p.price_is) {', 'else if (false) {'],
-  ['thousands read as cents', P, '(marks === 1 && after !== 3)', '(marks === 1)'],
+  ['thousands read as cents', P, '(marks === 1 && !three)', '(marks === 1)'],
+  ['a sum is rounded to two places on the way', P, "const minor = Number(`${x.int}${x.frac.slice(0, e).padEnd(e, '0')}`)", "const minor = Math.round(Math.round(a.price * 100) / 100 * 10 ** e)"],
+  ['places the currency does not have are dropped', P, 'return x.frac.length > e ? {', 'return false ? {'],
+  ['marks in no certain order are read anyway', P, 'if (!x.even) return', 'if (false) return'],
   ['a page that was not read counts as sold out', P, "price = 'not_read'; to('ask'", "price = 'not_read'; to('stop'"],
   ['a page without a currency is taken in the agreed one', P, 'else if (!cur || placesOf(cur) === null) {', 'else if (false) {'],
   ['a price below nothing is a lower price', P, 'else if (now.price < 0) {', 'else if (false) {'],
   ['a price of nothing is a lower price', P, 'else if (now.price === 0) {', 'else if (false) {'],
   ['a stock nobody states is there', P, "if (now.in_stock === null) to('ask',", "if (false) to('ask',"],
-  ['a mark that can be read two ways is guessed', P, 'if (one?.[1].length === 3) return', 'if (false) return'],
+  ['a mark that can be read two ways is guessed', P, 'if (x.one) return', 'if (false) return'],
   ['another article goes through', P, 'else if (g !== h) to(', 'else if (false) to('],
   ['the page alone authorizes the payment', P, 'const base = { authorized: false }', "const base = { authorized: o.checkout === undefined }"],
   ['a cent over the limit is within it', P, 'return last.minor <= cap.minor ?', 'return last.minor <= cap.minor + 1 ?'],

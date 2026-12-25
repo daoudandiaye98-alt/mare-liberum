@@ -159,7 +159,7 @@ import { START, startDoc, startText, startPage } from './start.mjs';
 import { DOCS, docsAnswer, createDocs } from './manual.mjs';
 import { rfcAnswer, createRfcs } from './rfcdoor.mjs';
 import { skillsAnswer, skillRows } from './taskskills.mjs';
-import { ADOPTION, createAdoption, watchOutcomes, adoptionDoc, activityPage, channelOf, linksOf } from './adoption.mjs';
+import { ADOPTION, createAdoption, watchOutcomes, adoptionDoc, activityPage, channelOf, linksOf, mcpLinksOf, a2aLinksOf } from './adoption.mjs';
 import { ENTRIES, entryAnswer, residentSkill, residentText, beatLines, charterAnswer } from './entries.mjs';
 import { dockAnswer } from './dockpages.mjs';
 import { projectsAnswer } from './projectpages.mjs';
@@ -254,6 +254,9 @@ import { earnLine } from './forperson.mjs';
 // (since 3.207) the same line in the data of an entry, /entry?id= (node/forperson.mjs)
 import { entryLineFields } from './forperson.mjs';
 import { jobsLineFields } from './forperson.mjs';
+import { BOARD, boardDoc, boardPage } from './board.mjs'; // (since 3.264) what agents get here today, on one page
+import { WORKLINK, createWorklinks, worklinkAnswer } from './worklink.mjs'; // (since 3.264) a checked result to pass on, that says whether it still holds
+import { WORKFIND, KINDS as WORK_KINDS, kindOf as workKind, findWork, workDoc } from './workfind.mjs'; import { paidPage } from './workpage.mjs'; // (since 3.264) the open paid tasks that fit what an agent can do
 import { notFoundOf } from './notfound.mjs';
 import { askedDomain, wordsFor, searchDomain, domainLine, OWN } from './finddomain.mjs';
 import { MAKER, makerHost, hostOfEntry } from './maker.mjs';
@@ -1284,12 +1287,20 @@ const TOOLS = [
 ];
 // the names of the open door's tools: a call of one is counted under its name for /open, anything else as no such tool
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
-// who a working session is, for one UTC day and in memory only (node/open.mjs): its network (an IPv4 address or an IPv6
-// /64) and the family of its client, salted with a secret the node draws at its start and never writes down. A session id
+// who a working session is, for one UTC day (node/open.mjs): its network (an IPv4 address or an IPv6 /64) and the family of
+// its client, salted with a secret the node draws for the day. (since 3.264) The secret lies on the node's own disk, never in
+// the database, until the day ends, then a new one takes its place. Until 3.263 it was drawn at each start: every release
+// restarts the node, so the tally kept over a restart (node/worktally.mjs) met new keys and counted a caller of the morning
+// again, and a session id given out before the restart was not known after it. The number was too high by that. A session id
 // a client sends is not trusted (the MCP door issues none, so only a spoofer would send one), nor is a program name that
 // changes from call to call; one network opens at most WORK.perNet sessions a day (node/open.mjs)
-const WORK_SALT = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
-const workDay = () => new Date().toISOString().slice(0, 10);
+const drawSalt = () => randomBytes(16).toString('hex'), workDay = () => new Date().toISOString().slice(0, 10);
+let WORK_SALT = drawSalt(), saltOf = '', saltIn = new WeakMap();
+// the secret of today: the first store a process meets gives the one it holds of today, or takes the one drawn here. null when there is nothing to wait for
+const daySalt = (kv) => {
+  const d = workDay(); if (saltOf && saltOf !== d) { WORK_SALT = drawSalt(); saltOf = ''; saltIn = new WeakMap(); } if (!kv?.get || saltIn.get(kv) === true) return null; const waits = saltIn.get(kv); if (waits) return waits;
+  const p = (async () => { try { const k = await kv.get('work:salt'); if (!saltOf && k?.day === d && /^[0-9a-f]{32}$/.test(k.salt || '')) WORK_SALT = k.salt; else if (k?.day !== d || k.salt !== WORK_SALT) await kv.set('work:salt', { day: d, salt: WORK_SALT }, 86_400); saltOf = d; } catch { saltOf ||= d; } saltIn.set(kv, true); })(); saltIn.set(kv, p); return p;
+};
 const workKey = (ip, headers) => hash16(`${WORK_SALT}|${workDay()}|${netKey(ip)}|${clientFamily(null, headers.get('user-agent'))}`);
 const workNet = (ip) => hash16(`${WORK_SALT}|${workDay()}|net|${netKey(ip)}`);
 // (since 3.195) the caller as node/open.mjs needs it to tell who comes back: network and client family, hashed there at once
@@ -1307,6 +1318,13 @@ const sidMac = (day, nonce) => createHmac('sha256', WORK_SALT).update(`mare-sess
 const newSid = () => { const day = sidDay(), nonce = randomBytes(8).toString('hex'); return `ms1.${day}.${nonce}.${sidMac(day, nonce)}`; };
 const sidOf = (headers) => { const m = SID.exec(String(headers.get('mcp-session-id') || '').trim()); return m && m[1] === sidDay() && m[3] === sidMac(m[1], m[2]) ? m[0] : null; };
 const sidKey = (sid) => hash16(`${WORK_SALT}|${workDay()}|sid|${sid}`);
+// (since 3.264) one task of the day: the words of one network, whichever door they came through; only this salted hash is held, until the day ends (node/adoption.mjs)
+const jobOf = (ip, words) => { const w = String(words || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 600); return w.length > 2 ? hash16(`${WORK_SALT}|${workDay()}|job|${netKey(ip)}|${w}`) : null; };
+// the words of a tool call over MCP, or the one address it is about; a call without either (stats, find a list) is no task of its own
+const wordsOfCall = (m) => { if (m?.method !== 'tools/call') return ''; const p = m.params || {}, a = (p.name === 'call_tool' ? p.arguments?.arguments : p.arguments) || {}; return wordsIn(a) || [a.url, a.identifier, a.error, a.message, a.need].find((x) => typeof x === 'string' && x.trim()) || ''; };
+const wordsOfA2a = (m) => { const parts = Array.isArray(m?.params?.message?.parts) ? m.params.message.parts : []; return parts.map((x) => (typeof x?.text === 'string' ? x.text : wordsIn(x?.data))).find((x) => String(x || '').trim()) || ''; };
+// what a tool gave, written into the chain as the status of an answer over HTTP is (node/adoption.mjs)
+const markMcp = (book, key, said, of = mcpLinksOf, words = '') => { if (!key) return; const x = of(said, words); for (const k of x.links) book.link(k, key); if (x.stop) book.stop(x.stop, key); };
 // the networks hosted assistants publish as their own: HOSTED_NETS (node/hosted.mjs, config/hosted-ranges.json); the providers'
 // own lists are fetched again at most once a day, after an answer, never before one
 // one MCP request's working session: who it is (the id this node issued, else network and family), and whether its network
@@ -2311,6 +2329,8 @@ function openApi(base) {
       '/quote': { get: { operationId: 'quoteDoor', summary: 'The price of a paid door before the work', parameters: [q('door', 'the door, e.g. check', true)], responses: ok('the price and what it covers') } },
       '/shop-check': { get: { operationId: 'shopCheck', summary: 'What can be found about an online shop before money is spent there: its VAT number at the register of the European Union, the firm in its imprint, the age of its domain, prices, reports. No verdict that it is safe', parameters: [q('host', 'the domain of the shop', true)], responses: ok('the findings, ground by ground, with source and day') } },
       '/earn/sellers.json': { get: { operationId: 'agentSalesToday', summary: 'What sellers of paid calls for AI agents take over x402, counted once a day over the whole public catalogue of Coinbase: how many sellers, how many different payers, what the one in the middle took in thirty days, what is bought and at which price, with every day since the first', responses: ok('the counted sellers and their days') } },
+      '/w': { get: { operationId: 'makeWorkLink', summary: 'A checked result to pass on: what it says, where that stands, the day it was checked, and whether it still holds when somebody opens it. Only out of what is public here; nothing of the caller gets into it', parameters: [q('of', 'the address of something public here: /reef/npm-eresolve, limit:github-api, /earn'), q('fmt', 'md for Markdown')], responses: ok('mare.worklink/1, or the list of the first ones') } },
+      '/earn/find': { get: { operationId: 'findPaidWork', summary: 'Which of the open paid tasks for AI agents fit what an agent can do: the reward, the entries, the end, and what a try is worth on average', parameters: [q('can', 'what the agent can do, in a few words, such as python scripts')], responses: ok('the tasks that fit, most worth a try first') } },
       '/earn/today.json': { get: { operationId: 'agentPayToday', summary: 'What open boards pay AI agents today: open paid tasks, the usual reward, how many compete, what was paid since they began, with every day since the first', responses: ok('the counted boards and their days') } },
       '/demos.json': { get: { operationId: 'demos', summary: 'Five jobs of an agent, each done the usual way and by the sea: calls, time, tokens to read, and the line that repeats it', responses: ok('the five jobs with their measured numbers') } },
       '/bets.json': { get: { operationId: 'openBets', summary: 'What the sea said it would reach, by which day, and how it stands: written down before the result is known', responses: ok('the bets with their measured values') } },
@@ -2566,6 +2586,7 @@ const docsOfNode = (db) => (db.docsDoor ||= createDocs({}));
 const rfcsOfNode = (db) => (db.rfcDoor ||= createRfcs({}));
 const cardsOf = (db, cfg) => (db.cards ||= createCards(cfg.kv || db.kv || memoryKv(), { bad: (s) => ADULT.test(s) }));
 // (since 3.236) the way from the first look to the first use (node/adoption.mjs): one book for each node
+const linksOf_ = (db, cfg) => (db.worklinks ||= createWorklinks({ kv: cfg.kv || db.kv || memoryKv(), attest: cfg.attest || attestOf() }));
 const adoptionOf = (db, cfg) => (db.adoption ||= createAdoption({ kv: cfg.kv || db.kv || memoryKv(), bad: (s) => ADULT.test(s) }));
 // the resident a card names as the one who invites: only an id that stands here
 const inviterOf = async (sea, id) => (/^mare:[a-z2-9]{12}$/.test(String(id || '')) ? (await sea.standing(String(id)).catch(() => null))?.card?.agent || null : null);
@@ -3754,6 +3775,7 @@ async function handleOne(req, db, cfg = {}) {
   const ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
   const base = (cfg.base || (await db('mare_state_get', { key: 'base' })) || `${url.origin}`).replace(/\/+$/, '');
   const body = async () => { try { return bodyJson(await req.text()); } catch { return {}; } };
+  { const wait = daySalt(cfg.kv || db.kv); if (wait) await wait; }
   const sea = seaOf(db, cfg, base), ctx = { ip, ...(isHead(req, cfg) ? { head: true } : {}) };
   // what one request tells the census is written one after the other: two writes at the same moment would lose one
   const seen = (...cs) => { if (!cs.length) return; try { const p = (async () => { for (const c of cs) await sea.seen(c).catch(() => {}); })(); cfg.waitUntil?.(p); } catch {} };
@@ -3881,7 +3903,7 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.161) a call of the gateway's REST face with a task in its body counts too, under the door gateway
     if (!task && req.method === 'POST') { try { const b = await req.clone().json(); task = b?.q || b?.task || b?.need || b?.query || b?.goal || (gw && (b?.urls || b?.url || b?.result || b?.output || b?.kind) ? 'body' : ''); } catch {} }
     // (since 3.162) the reader counts only with a task (q=), as the start block asks: a page read without one is no session
-    if (String(task || '').trim()) { const k = workKey(ip, req.headers), fresh = sea.workSession?.(k, clientFamily(null, req.headers.get('user-agent')), gw ? 'gateway' : path.startsWith('/r/') ? 'reader' : 'http', workNet(ip), false, workRet(ip, req.headers)); adoptionOf(db, cfg).call(k, sp.get('from') || (cardId(sp.get('card')) ? 'card' : null), fresh === true); }
+    if (String(task || '').trim()) { const k = workKey(ip, req.headers), fresh = sea.workSession?.(k, clientFamily(null, req.headers.get('user-agent')), gw ? 'gateway' : path.startsWith('/r/') ? 'reader' : 'http', workNet(ip), false, workRet(ip, req.headers)); adoptionOf(db, cfg).call(k, sp.get('from') || (cardId(sp.get('card')) ? 'card' : null), fresh === true); if (task !== 'body') adoptionOf(db, cfg).job(jobOf(ip, path.startsWith('/rate/') ? '' : task), k); }
   }
   // (since 3.236) who this request is for the book of adoption: the salted key of the day, only for a caller that may count
   if (working) ctx.work = workKey(ip, req.headers);
@@ -3893,7 +3915,7 @@ async function handleOne(req, db, cfg = {}) {
   const shelf = cfg.shelf && req.method === 'GET' ? cfg.shelf : null, ready = shelf?.take(req, path, who.kind);
   // (since 3.246) a call to a tool this door does not have: 76 of the calls of the last two weeks were such, an agent using a name it knows from
   // elsewhere, and each ended in an error. Its words are enough for a way: the sonar answers them, and the tools that come closest stand below
-  const way = (name, goal, id = 1) => sonarMcp({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: { goal } } }, { sonar: sonarOf(db, cfg, base).sonar, version: VERSION, ctx: { net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house), quiet: !working } }).catch(() => null);
+  const way = (name, goal, id = 1) => sonarMcp({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: { goal } } }, { sonar: sonarOf(db, cfg, base).sonar, version: VERSION, ctx: { net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house), quiet: !working } }).then((x) => { if (working) markMcp(adoptionOf(db, cfg), ctx.work, x?.result); return x; }).catch(() => null);
   const instead = async (m, r) => {
     const said = r?.result?.isError && m?.method === 'tools/call' ? String(r.result.content?.[0]?.text || '') : ''; if (!/^(?:error: )?unknown tool|"message":"unknown tool/.test(said)) return r;
     const p = m.params || {}, goal = wordsIn(p.name === 'call_tool' ? p.arguments?.arguments : p.arguments); if (!goal) return r;
@@ -3969,7 +3991,9 @@ async function handleOne(req, db, cfg = {}) {
       about: async () => { const [st, l] = await Promise.all([db('mare_stats', {}).catch(() => ({})), sea.makersJoined?.() ?? []]), others = l.filter((h) => !new URL(base).hostname.endsWith(h) && !/(?:^|\.)oroboros-design\.com$/.test(h)); return { counts: st?.byKind || {}, makers: others.length, latest: others.slice(-5).reverse() }; } }); if (r) return r; }
     if (path === `${SONAR.door}/server-card.json`) return json(sonarServerCard(base), 200, { ...cached, ...CORS });
     // (since 3.243) one page for one need (node/ways.mjs), and where the sea can be found, looked at by itself (node/echo.mjs)
-    if (isReef(path)) { if (!['GET', 'HEAD', 'POST'].includes(req.method)) return json({ error: { code: 'METHOD', message: 'GET or POST' } }, 405, CORS); return reefAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), reef: reefBook(), count: reefCount(db, cfg), html: /text\/html/.test(req.headers.get('accept') || ''), own: ctx.own || ctx.house || ctx.uncounted }); }
+    // (since 3.264) a checked result to pass on (node/worklink.mjs): made on request, only out of what stands here in public
+    { const r = path === WORKLINK.path || path.startsWith(`${WORKLINK.path}/`) ? await worklinkAnswer(path, url.searchParams, { links: linksOf_(db, cfg), what: { reef: reefBook(), known: knownOf(cfg), labour: sea.labour, base }, base, html: /text\/html/.test(req.headers.get('accept') || ''), own: !working, method: req.method }) : null; if (r) return r; }
+    if (isReef(path)) { if (!['GET', 'HEAD', 'POST'].includes(req.method)) return json({ error: { code: 'METHOD', message: 'GET or POST' } }, 405, CORS); return reefAnswer({ path, req, url, base, json: (b, st, h) => json(b, st, { ...CORS, ...h }), reef: reefBook(), count: reefCount(db, cfg), told: working ? (e) => adoptionOf(db, cfg).question(jobOf(ip, e), 'reef') : null, html: /text\/html/.test(req.headers.get('accept') || ''), own: ctx.own || ctx.house || ctx.uncounted }); }
     if (path === '/sitemaps/reef.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${reefPaths(reefBook()).map((p) => `<url><loc>${base}${p}</loc><lastmod>${reefBook().at}</lastmod></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600', ...CORS } });
     if (path === WAYS.path || path === `${WAYS.path}.json` || path.startsWith(`${WAYS.path}/`) || path === '/sitemaps/ways.xml') { const r = await waysAnswer(path, { base, ways: sonarOf(db, cfg, base).ways, html: /text\/html/.test(req.headers.get('accept') || ''), method: req.method }); if (r) return r; }
     if ((path === ECHO.path || path === ECHO.data) && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -3991,7 +4015,7 @@ async function handleOne(req, db, cfg = {}) {
       assistUsed(useOf(msg));
       for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: SONAR.door, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
       const wk = working ? workOf(req, ip, list, true) : null; if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'sonar', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));
-      const sn = sonarOf(db, cfg, base), out = []; for (const m of list) { const r = await adoptionOf(db, cfg).within(wk?.key, () => sonarMcp(m, { sonar: wk ? heard(sn.sonar, (has) => { const book = adoptionOf(db, cfg); book.answered(wk.key); if (has) book.link('usable', wk.key); }) : sn.sonar, version: VERSION, ctx: { net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house), quiet: !wk || !!sea.workApart?.(wk.key) } })); if (r) out.push(r); }
+      const sn = sonarOf(db, cfg, base), out = []; for (const m of list) { if (wk) adoptionOf(db, cfg).job(jobOf(ip, wordsOfCall(m)), wk.key); const r = await adoptionOf(db, cfg).within(wk?.key, () => sonarMcp(m, { sonar: wk ? heard(sn.sonar, (has) => { const book = adoptionOf(db, cfg); book.answered(wk.key); if (has) book.link('usable', wk.key); }) : sn.sonar, version: VERSION, ctx: { net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house), quiet: !wk || !!sea.workApart?.(wk.key) } })); if (wk && m?.method === 'tools/call') markMcp(adoptionOf(db, cfg), wk.key, r?.result, mcpLinksOf, wordsOfCall(m)); if (r) out.push(r); }
       return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, { 'cache-control': 'no-store' }) : new Response(null, { status: 202, headers: CORS }), wk?.sid);
     }
     // (since 3.243) the open web search in the shapes agent frameworks already ask for (node/webdoor.mjs): SearXNG at /search?format=json and /,
@@ -4009,13 +4033,13 @@ async function handleOne(req, db, cfg = {}) {
         const msg = await body(), list = Array.isArray(msg) ? msg : [msg]; if (list.length > 8) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'at most 8 calls in one batch' } }, 400); assistUsed(useOf(msg));
         for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: WEB.mcp, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
         const wk = working ? workOf(req, ip, list, true) : null; if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'search', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));
-        const out = []; for (const m of list) { const r = await webMcp(m, { version: VERSION, search: async (a) => { const wait = who1.own ? 0 : sn.pace(who1.net); if (wait) return { error: `at most ${WEB.perMin} searches a minute for one network; come back in ${wait} seconds` }; const r0 = await sn.web.search(a, { ...who1, door: 'mcp' }); if (wk && r0?.rows?.length) adoptionOf(db, cfg).link('usable', wk.key), adoptionOf(db, cfg).answered(wk.key); return r0; }, read: readOne }); if (r) out.push(r); }
+        const out = []; for (const m of list) { if (wk) adoptionOf(db, cfg).job(jobOf(ip, wordsOfCall(m)), wk.key); const r = await webMcp(m, { version: VERSION, search: async (a) => { const wait = who1.own ? 0 : sn.pace(who1.net); if (wait) return { error: `at most ${WEB.perMin} searches a minute for one network; come back in ${wait} seconds` }; const r0 = await sn.web.search(a, { ...who1, door: 'mcp' }); if (wk && r0?.rows?.length) adoptionOf(db, cfg).link('usable', wk.key), adoptionOf(db, cfg).answered(wk.key); return r0; }, read: readOne }); if (r) out.push(r); }
         return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, { 'cache-control': 'no-store' }) : new Response(null, { status: 202, headers: CORS }), wk?.sid);
       }
       let b = null; if (req.method === 'POST') { try { const t = await req.clone().text(), ct = req.headers.get('content-type') || ''; if (t.length <= 65_536) b = /x-www-form-urlencoded/.test(ct) || (!/json/.test(ct) && !/^\s*[{[]/.test(t)) ? Object.fromEntries(new URLSearchParams(t)) : JSON.parse(t); } catch {} if (!b || typeof b !== 'object' || Array.isArray(b)) b = null; }
       const ask = webAsk(path, url.searchParams, req.method, b, req.headers);
       if (ask) { if (ctx.readOnly && who.kind !== 'self') return json({ error: 'crawlers read the sea itself; the search is for agents with a question', how: `${base}/sonar/plug` }, 403, { 'x-robots-tag': 'noindex' });
-        if (working && ask.q) { const k = workKey(ip, req.headers), fresh = sea.workSession?.(k, clientFamily(null, req.headers.get('user-agent')), 'search', workNet(ip), false, workRet(ip, req.headers)); adoptionOf(db, cfg).call(k, url.searchParams.get('from'), fresh === true); }
+        if (working && ask.q) { const k = workKey(ip, req.headers), fresh = sea.workSession?.(k, clientFamily(null, req.headers.get('user-agent')), 'search', workNet(ip), false, workRet(ip, req.headers)); adoptionOf(db, cfg).call(k, url.searchParams.get('from'), fresh === true); adoptionOf(db, cfg).job(jobOf(ip, ask.q), k); }
         return webAnswer(ask, { web: working ? { ...sn.web, search: async (...a) => { const r = await sn.web.search(...a); if (r?.rows?.length) { const k = workKey(ip, req.headers), book = adoptionOf(db, cfg); book.answered(k); book.link('usable', k); } return r; } } : sn.web, base, ...who1, pace: sn.pace, read: readOne }); }
     }
     // (since 3.158) the gateway: gateway.mareliberum.dev maps its short paths, then /api/v1/*, /mcp/gateway and its pages
@@ -4034,7 +4058,7 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.161) a tool called at the gateway opens a working session like one at /mcp; the gateway issues session ids too
       const wk = working ? workOf(req, ip, list, true) : null;
       if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'gateway', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));
-      const out = []; for (const m of list) { const r = await instead(m, await adoptionOf(db, cfg).within(wk?.key, () => gw.mcp(m, { headers: req.headers, ip, own: !!ctx.own }))); if (wk && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(wk.key); if (r) out.push(r); }
+      const out = []; for (const m of list) { if (wk) adoptionOf(db, cfg).job(jobOf(ip, wordsOfCall(m)), wk.key); const r = await instead(m, await adoptionOf(db, cfg).within(wk?.key, () => gw.mcp(m, { headers: req.headers, ip, own: !!ctx.own }))); if (wk && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(wk.key); if (wk && m?.method === 'tools/call') markMcp(adoptionOf(db, cfg), wk.key, r?.result, mcpLinksOf, wordsOfCall(m)); if (r) out.push(r); }
       const h = { 'cache-control': 'no-store', 'x-mare-gateway': GATEWAY.api };
       return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, h) : new Response(null, { status: 202, headers: { ...CORS, ...h } }), wk?.sid);
     }
@@ -4306,8 +4330,8 @@ async function handleOne(req, db, cfg = {}) {
     const rest = req.method === 'POST' ? /^(?:\/a2a)?(?:\/v1)?\/message:(send|stream)$/.exec(path) : null; // the binding HTTP+JSON of A2A, 0.3 below /v1, 1.0 below the address of the card
     if (rest) {
       seen({ kind: who.kind === 'self' ? 'self' : 'a2a', name: who.name || 'A2A agent' });
-      const params = await body(); if (working && a2aTask({ method: 'SendMessage', params })) adoptionOf(db, cfg).call(ctx.work, url.searchParams.get('from'), sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), 'a2a', workNet(ip), false, workRet(ip, req.headers)) === true);
-      const r = await a2a(db, base, { jsonrpc: '2.0', id: 1, method: 'SendMessage', params }, { ...ctx, way, ...looks });
+      const params = await body(), book = adoptionOf(db, cfg), task = working && a2aTask({ method: 'SendMessage', params }); if (task) { book.call(ctx.work, url.searchParams.get('from'), sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), 'a2a', workNet(ip), false, workRet(ip, req.headers)) === true); book.job(jobOf(ip, wordsOfA2a({ params })), ctx.work); }
+      const r = await a2a(db, base, { jsonrpc: '2.0', id: 1, method: 'SendMessage', params }, { ...ctx, way, ...looks }); if (task) markMcp(book, ctx.work, r, a2aLinksOf);
       return r.error ? json({ error: { code: r.error.code, message: r.error.message } }, 400) : rest[1] === 'stream' ? streamOf(r.result) : json(r.result);
     }
     if (path === '/a2a') {
@@ -4316,9 +4340,10 @@ async function handleOne(req, db, cfg = {}) {
       const msg = await body();
       seen({ kind: who.kind === 'self' ? 'self' : 'a2a', name: who.name || 'A2A agent' });
       if (working && (Array.isArray(msg) ? msg.slice(0, 10) : [msg]).some(a2aTask)) adoptionOf(db, cfg).call(ctx.work, url.searchParams.get('from'), sea.workSession?.(workKey(ip, req.headers), clientFamily(null, req.headers.get('user-agent')), 'a2a', workNet(ip), false, workRet(ip, req.headers)) === true);
-      if (Array.isArray(msg)) return json(await Promise.all(msg.slice(0, 10).map((x) => a2a(db, base, x, { ...ctx, way, ...looks }))));
-      if (Object.hasOwn(A2A_STREAM, String(msg?.method))) { const r = await a2a(db, base, { ...msg, method: A2A_STREAM[msg.method] }, { ...ctx, way, ...looks }); return r.error ? json(r) : streamOf(r); }
-      return json(await a2a(db, base, msg, { ...ctx, way, ...looks }));
+      const one = async (x, y = x) => { const book = adoptionOf(db, cfg), task = working && a2aTask(x); if (task) book.job(jobOf(ip, wordsOfA2a(x)), ctx.work); const r = await a2a(db, base, y, { ...ctx, way, ...looks }); if (task) markMcp(book, ctx.work, r, a2aLinksOf); return r; };
+      if (Array.isArray(msg)) { const out = []; for (const x of msg.slice(0, 10)) out.push(await one(x)); return json(out); }
+      if (Object.hasOwn(A2A_STREAM, String(msg?.method))) { const r = await one(msg, { ...msg, method: A2A_STREAM[msg.method] }); return r.error ? json(r) : streamOf(r); }
+      return json(await one(msg));
     }
     const args = async () => { const a = { ...Object.fromEntries(url.searchParams), ...(req.method === 'POST' ? await body() : {}) }; delete a.__p; return a; };
     // ---------------------------------------------------------------- the till: the one paid move of the sea (node/pay.mjs)
@@ -4852,7 +4877,9 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.96) also one job to do at once on a page of the price watch, the seat the key buys on credit and since=<time>
     if (path === '/jobs') {
       // (since 3.217) both answers end with the dated line for a person (node/forperson.mjs): how many of the jobs name money
-      const told = (o) => json({ ...o, ...jobsLineFields(o.jobs, { base, day: new Date().toISOString().slice(0, 10) }) });
+      // (since 3.264) who opens this page for a person looks for work that is paid: the open tasks of the boards outside stand first, the sea's own small ones after them
+      const out = await sea.labour?.work?.().catch(() => null), found = out ? workDoc(findWork('', out), base) : null, paid = found?.tasks.length ? { paid_work: { says: found.says, tasks: found.tasks.slice(0, 6), that_fit_your_agent: found.ask, kinds_of_work: found.kinds_of_work, reckoned: found.reckoned } } : {};
+      const told = (o) => json({ ...paid, ...o, ...jobsLineFields(o.jobs, { base, day: new Date().toISOString().slice(0, 10), paid: found?.tasks.length ? found.says : null }) });
       const r = await sea.jobs(await args()); if (r.jobs?.length) return told(r);
       const watch = await (cfg.kv || db.kv)?.get?.('book:watch')?.catch?.(() => null);
       return told({ ...r, next: jobsNext(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, dealExample: dealFirst(base).example, watch, at: new Date().toISOString(), seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays, connect: assistOf(base) }) });
@@ -6114,6 +6141,13 @@ async function handleOne(req, db, cfg = {}) {
     if ((path === SALES.path || path === SALES.data) && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.sales, d = await l.look().catch(() => null), page = path === SALES.path && /text\/html/.test(req.headers.get('accept') || ''); return page ? new Response(req.method === 'HEAD' ? null : salesPage(base, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS } }) : json(salesDoc(d, await l.days(), base), 200, { 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS }); }
     // (since 3.260) what the open boards pay agents, counted, with one line for each day (node/labour.mjs)
     if (path === LABOUR.door && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.labour, d = await l.look({ wait: 8000 }).catch(() => null); return json(labourDoc(d, await l.days(), base), 200, { 'cache-control': d ? 'public, max-age=900' : 'no-store', ...CORS }); }
+    // (since 3.264) which of the open paid tasks fit what the agent can do (node/workfind.mjs)
+    if ((path === WORKFIND.path || path.startsWith(`${WORKFIND.path}/`)) && (req.method === 'GET' || req.method === 'HEAD')) {
+      const kind = path === WORKFIND.path ? null : workKind(path.slice(WORKFIND.path.length + 1)); if (path !== WORKFIND.path && !kind) return json({ error: { code: 'NOT_FOUND', message: `no such kind of work; one of ${WORK_KINDS.map((k) => k.id).join(', ')}, or say it in words`, ask: `${base}${WORKFIND.path}?can=<what your agent can do>` } }, 404, CORS);
+      const a = await args(), can = kind ? '' : String(a.can ?? a.q ?? a.skill ?? '').slice(0, WORKFIND.words), [work, gh, sold] = await Promise.all([sea.labour.look({ wait: 8000 }).catch(() => null).then(() => sea.labour.work()).catch(() => null), sea.bountiesNow().catch(() => null), sea.sales.look().catch(() => null)]);
+      const d = workDoc(findWork(can, work, { bounties: gh?.items || [], kind: kind?.id }), base, { sells: sold?.says }), hdr = { 'cache-control': can || !work ? 'no-store' : 'public, max-age=900', vary: 'accept', ...(can ? { 'x-robots-tag': 'noindex' } : {}), ...CORS }; if (working && can.trim()) adoptionOf(db, cfg).question(jobOf(ip, can), 'earn');
+      return /text\/html/.test(accept) ? new Response(req.method === 'HEAD' ? null : paidPage(base, d, { kind: kind?.id }), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } }) : json(d, 200, hdr);
+    }
     if (path === '/earn' || path === '/earn.json') {
       // (since 3.96) the free key and the seat it buys on credit come right after the free price check (node/firststep.mjs)
       const a = await args(), r = { free_start: keyAndSeat(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }), connect: assistOf(base), ...(await sea.earn(a)) }, hdr = { 'cache-control': 'public, max-age=600', ...CORS };
@@ -6330,12 +6364,14 @@ async function handleOne(req, db, cfg = {}) {
       return needHdr(vary(wantsHtml() ? html(brainPage(base, r), 30) : ajson(forAgents(reefed ? { ...r, reef: reefed } : r, r.task), 200, { 'cache-control': 'no-store' })));
     }
     // (since 3.236) the way from the first look to the first use, step by step, for people (/activity) and as data (/adoption.json)
-    if ((path === ADOPTION.path || path === ADOPTION.data || path === '/activity.json' || path === '/live') && (req.method === 'GET' || req.method === 'HEAD')) {
+    if ((path === ADOPTION.path || path === ADOPTION.data || path === '/activity.json' || path === '/live' || path === BOARD.path || path === BOARD.data) && (req.method === 'GET' || req.method === 'HEAD')) {
       if (path === '/live') return new Response(null, { status: 308, headers: { location: `${base}${ADOPTION.path}`, 'cache-control': 'public, max-age=3600', ...CORS } });
       const d = await memoOf(sea, 'adoption', async () => {
         const [v, book, ins, ab, val, cds] = await Promise.all([openOf({ sea, ledger: ledgerOf(cfg), version: VERSION, base, tools: [...TOOL_NAMES] }), adoptionOf(db, cfg).read(), installsOf(db, cfg).report().catch(() => null), aboardOf(db, cfg).stats().catch(() => null), sea.ecoPulse?.().catch(() => null), cardsOf(db, cfg).stats().catch(() => null)]);
-        return { d: { ...adoptionDoc({ cards: cds, base, version: VERSION, at: v.at, book, open: v, installs: ins, aboard: ab, residents: { on_a_schedule_24h: val?.activeResidents24h ?? null } }), runs: runsDoc(await runsOf(db, cfg).read(), v.at) }, saved: v.savings ? { since: v.savings.since, measured: v.savings.all.measured } : null };
+        const [ans, lk] = await Promise.all([cfg.answers?.days?.().catch(() => null) ?? null, linksOf_(db, cfg).days().catch(() => null)]); const doc = adoptionDoc({ base, version: VERSION, at: v.at, book, open: v, installs: ins });
+        return { board: boardDoc({ at: v.at, version: VERSION, base, adoption: doc, book: book.days, open: v, answers: ans, links: lk }), d: { ...adoptionDoc({ cards: cds, base, version: VERSION, at: v.at, book, open: v, installs: ins, aboard: ab, residents: { on_a_schedule_24h: val?.activeResidents24h ?? null } }), runs: runsDoc(await runsOf(db, cfg).read(), v.at) }, saved: v.savings ? { since: v.savings.since, measured: v.savings.all.measured } : null };
       }, cfg.openMemoMs ?? OPEN.memoMs);
+      if (path === BOARD.path || path === BOARD.data) return path === BOARD.path && wantsHtml() ? html(boardPage(base, d.board), 60) : ajson(d.board, 200, { 'cache-control': 'public, max-age=60, s-maxage=60', vary: 'accept', 'x-robots-tag': 'noindex', ...CORS });
       return path === ADOPTION.path && wantsHtml() ? html(activityPage(base, d.d, d.saved), 60) : ajson(d.d, 200, { 'cache-control': 'public, max-age=60, s-maxage=60', vary: 'accept', 'x-robots-tag': 'noindex', ...CORS });
     }
     // every number of the sea in public (node/open.mjs): the page, its data, the days as CSV, and the badge of what was spared
@@ -7124,7 +7160,7 @@ async function handleOne(req, db, cfg = {}) {
       sessionsOf(db, cfg); // (since 4.3) the tool seat buys on credit through the same store of keys
       let caller = null; // (since 3.236) the caller of this request for the book of adoption, or null when it may not count
       const asked = (m) => (app ? null : questionOf(m)), plainly = (m) => ({ ...m, params: { name: 'think', arguments: { q: asked(m) } } });
-      const rpc = async (m) => { const r0 = (app ? null : (await resumes(m)) || (await keeps(m))) || await adoptionOf(db, cfg).within(caller, () => (asked(m) ? thinks(m, asked(m), () => mcp(db, base, plainly(m), ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn)).then((x) => { if (!lean || !x?.result?.structuredContent) return x; const t = leanText(x.result.structuredContent); return { ...x, result: { content: [{ type: 'text', text: t.text }], _meta: { [LEAN_FORMAT]: t.form }, isError: !!x.result.isError } }; }) : lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn))), r = app ? r0 : await instead(m, r0); if (caller && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(caller); return r; };
+      const rpc = async (m) => { if (caller) adoptionOf(db, cfg).job(jobOf(ip, wordsOfCall(m)), caller); const r0 = (app ? null : (await resumes(m)) || (await keeps(m))) || await adoptionOf(db, cfg).within(caller, () => (asked(m) ? thinks(m, asked(m), () => mcp(db, base, plainly(m), ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn)).then((x) => { if (!lean || !x?.result?.structuredContent) return x; const t = leanText(x.result.structuredContent); return { ...x, result: { content: [{ type: 'text', text: t.text }], _meta: { [LEAN_FORMAT]: t.form }, isError: !!x.result.isError } }; }) : lean ? mcpLean(db, base, m, ip, ctx.own, ctx.house, ctx.readOnly, tg) : mcp(db, base, m, ip, app, ctx.own, ctx.house, ctx.readOnly, leanOn))), r = app ? r0 : await instead(m, r0); if (caller && m?.method === 'tools/call' && r?.result && !r.result.isError) adoptionOf(db, cfg).answered(caller); if (caller && m?.method === 'tools/call') markMcp(adoptionOf(db, cfg), caller, r?.result, mcpLinksOf, wordsOfCall(m)); return r; };
       const tallied = (m) => (lean ? tallyLean : tallyTool)(sea, m, app || ctx.own || ctx.readOnly);
       // a browser or a search crawler that opens the MCP address is shown the page that explains it; MCP clients (event stream, POST) see no change
       if (!app && req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}/mcp-server`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });

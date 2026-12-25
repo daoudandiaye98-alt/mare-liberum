@@ -1,0 +1,55 @@
+// Mare Liberum · the board: every number that says whether agents get something here, on one page (since 3.264, order OMEGA IV, M0). It counts nothing a second time: sessions, tasks and steps
+// come from the books that hold them (node/open.mjs, node/adoption.mjs), the visits from the census, programs that connected from node/installs.mjs, money from the tills. New is only what was
+// counted nowhere: how the answers ended and how long they took, apart for agents, for pages and for crawlers (createAnswers, written by serve.mjs as each answer leaves).
+//   GET /board        for people        GET /board.json   for programs
+// What was not measured is null and never 0. A crawler, a script, a handshake and the sea's own calls stand under their own names and never in the sessions.
+import { page, esc } from './pages.mjs';
+
+export const BOARD = Object.freeze({ path: '/board', data: '/board.json', key: 'board:answers', schema: 'mare.board/1', days: 45, everyMs: 60_000, edges: [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10_000, 30_000] });
+// the last blind test of the answers: questions strangers wrote and rated, asked of the live sea (docs/omega3/foreign.json); renewed with a release, never reckoned from use
+export const SAMPLE = Object.freeze({ set: 'SimpleQA, 200 of its 4,326 questions drawn by lot', at: '2026-12-25', version: '3.262.0', asked: 200, right: 49, wrong: 25, open: 126, says: 'most of these questions are left open here; the search of the agent goes on beside it' });
+const GROUPS = { 1: 'agents', 2: 'pages', 3: 'crawlers' }, NAMED = { 402: 'price', 404: 'not_found', 422: 'not_understood', 429: 'too_fast', 503: 'too_full' }, day = (t) => new Date(t).toISOString().slice(0, 10), num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+export function createAnswers({ kv, now = Date.now, timer = (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; } } = {}) {
+  let pend = {}, due = null, chain = Promise.resolve(); const add = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = Array.isArray(v) ? v.map((x, i) => x + (a?.[k]?.[i] || 0)) : (a?.[k] || 0) + v; return o; };
+  const flush = () => (chain = chain.then(async () => { const p = pend; pend = {}; if (!Object.keys(p).length) return; const old = (await kv.get(BOARD.key)) || {}; for (const [d, g] of Object.entries(p)) { const x = { ...old[d] }; for (const [k, v] of Object.entries(g)) x[k] = add(x[k], v); old[d] = x; } await kv.set(BOARD.key, Object.fromEntries(Object.entries(old).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, BOARD.days)), BOARD.days * 86_400); }).catch(() => {}));
+  return {
+    // rank: 1 an agent at a door, 2 a page, 3 a crawler (node/crowd.mjs, rankOf); own calls are left out by the caller
+    note(rank, status, ms) {
+      const g = GROUPS[rank]; if (!g || !(status >= 100)) return; const b = ((pend[day(now())] ||= {})[g] ||= { n: 0, ok: 0, failed: 0, ms: BOARD.edges.map(() => 0).concat(0) }); b.n++; if (status < 400) b.ok++; else if (status >= 500) b.failed++; if (NAMED[status]) b[NAMED[status]] = (b[NAMED[status]] || 0) + 1;
+      const i = BOARD.edges.findIndex((e) => ms <= e); b.ms[i < 0 ? BOARD.edges.length : i]++; if (!due) due = timer(() => { due = null; flush(); }, BOARD.everyMs);
+    }, flush, async days() { await flush(); return (await kv.get(BOARD.key)) || {}; },
+  };
+}
+// the time within which this share of the answers was there: the upper edge of its bucket, or null; over the last edge it is said so
+export function within(ms, share) { const n = (ms || []).reduce((a, b) => a + b, 0); if (!n) return null; let s = 0; for (let i = 0; i < ms.length; i++) { s += ms[i]; if (s >= n * share) return i < BOARD.edges.length ? BOARD.edges[i] : `over ${BOARD.edges.at(-1)}`; } return null; }
+const answersOf = (b) => (b ? { answers: b.n, given: b.ok, price_named: b.price || 0, not_found: b.not_found || 0, not_understood: b.not_understood || 0, told_to_slow_down: b.too_fast || 0, turned_away_full: b.too_full || 0, failed_here: Math.max(0, b.failed - (b.too_full || 0)), half_within_ms: within(b.ms, 0.5), p95_within_ms: within(b.ms, 0.95), p99_within_ms: within(b.ms, 0.99) } : null);
+// what: { at, version, adoption (the document of /adoption.json), book (its days), open (the document of /open.json), answers, links }
+export function boardDoc({ at = new Date().toISOString(), version = '', base = '', adoption = null, book = {}, open = null, answers = null, links = null } = {}) {
+  const today = day(at), B = book[today] || {}, before = book[day(Date.parse(at) - 864e5)] || {}, step = (s, k = 'today') => num(adoption?.steps?.find((x) => x.step === s)?.[k]), T = adoption?.tasks || null, hours = Object.keys(B).filter((k) => /^h\d\d$/.test(k)), kinds = open?.visits?.days?.find?.((d) => d.day === today)?.kinds || null, sum = (l) => (kinds ? l.reduce((s, k) => s + (Number(kinds[k]) || 0), 0) : null);
+  // the day in Berlin begins at 22 or 23 o'clock of the day before by UTC; the hours are kept since 3.264, so it is null until a whole day of them is there
+  const off = Math.round((Date.parse(`${new Date(at).toLocaleString('sv-SE', { timeZone: 'Europe/Berlin' }).replace(' ', 'T')}Z`) - Date.parse(at)) / 36e5), berlin = new Date(Date.parse(at) + off * 36e5).toISOString().slice(0, 10), H = (b, f) => Object.entries(b).filter(([k]) => /^h\d\d$/.test(k) && f(Number(k.slice(1)))).reduce((s, [, v]) => s + v, 0), byHour = !!(hours.length || Object.keys(before).some((k) => /^h\d\d$/.test(k)));
+  const inBerlin = !byHour ? null : berlin === today ? H(before, (h) => h >= 24 - off) + H(B, () => true) : H(B, (h) => h >= 24 - off), a = answers?.[today] || null, till = open?.money?.till || null, L = links?.[today] || null, rate = (n, of) => (of ? Math.round((n / of) * 1000) / 1000 : null);
+  return {
+    schema: BOARD.schema, what: 'whether agents get something here today; null means not measured, never zero', at, version, day_utc: today, day_berlin: berlin,
+    working_sessions_of_others: { today_utc: step('first_call'), today_berlin: inBerlin, yesterday_utc: num(open?.work?.days?.find?.((d) => d.day === day(Date.parse(at) - 864e5))?.sessions), last_7_days: step('first_call', 'last_7_days'), came_back_today: step('return'), rule: `${base}/sessions.json` },
+    tasks: T ? { today: T.today, usable: T.got_something_usable.today, usable_share: rate(T.got_something_usable.today, T.today), out_of_paid_credit: T.out_of_paid_credit.today, at_other_doors: Object.fromEntries(Object.entries(T.at_other_doors || {}).map(([k, v]) => [k, v.today])), counted_since: T.counted_since } : null,
+    reported: adoption?.reports ? { worked: adoption.reports.worked.today, did_not: adoption.reports.failed.today, sessions_helped: step('first_benefit') } : null,
+    programs_that_connected: { today: step('install'), last_7_days: step('install', 'last_7_days'), what: 'handshakes and downloads of the skill, once a program and day; no proof of use' },
+    who_only_looked: kinds ? { crawlers: sum(['crawler', 'ai-crawler', 'search', 'search-ai']), scripts_and_tools: sum(['tool']), fetched_for_a_person: sum(['assistant']), handshakes_of_programs: sum(['mcp-client', 'a2a', 'registry']), people_in_a_browser: sum(['browser']), not_known: sum(['unknown', 'anonymous']), the_house_agent: sum(['resident']), what: 'requests, not agents: none of them is in the sessions' } : null,
+    money: { price_seen: step('quote'), began_to_pay: step('order'), settled: num(B.settled) ?? (adoption ? 0 : null), delivered: step('delivery'), sales_to_others_in_total: num(till?.fromOthers), taken_from_others_usd: num(till?.fromOthersUsd), margin: null },
+    answers: a ? { agents: answersOf(a.agents), pages: answersOf(a.pages), crawlers: answersOf(a.crawlers) } : null, correct_answer_sample: SAMPLE,
+    work_links: links ? { made_today: L?.made || 0, opened_today: L?.opened || 0, sessions_that_came_by_one: num(B['session@link']) ?? 0 } : null, sources: ['/adoption.json', '/sessions.json', '/open.json', '/installs', '/treasury.json'].map((p) => `${base}${p}`),
+  };
+}
+const n = (v) => (v === null || v === undefined ? 'not measured' : typeof v === 'number' ? v.toLocaleString('en-US') : esc(String(v)));
+export function boardPage(base, d) {
+  const T = (rows) => `<table><tbody>${rows.map(([k, v, s]) => `<tr><td>${esc(k)}${s ? `<br><small>${esc(s)}</small>` : ''}</td><td style="text-align:right">${n(v)}</td></tr>`).join('')}</tbody></table>`, w = d.working_sessions_of_others, t = d.tasks, a = d.answers?.agents, l = d.who_only_looked, m = d.money;
+  return page(base, BOARD.path, 'The board: what agents get here today, counted · Mare Liberum', 'Working sessions of others, tasks, usable answers, errors, waiting times and sales of today, each counted as what it is. What was not measured says so.',
+    `<h1>What agents get here today</h1><p style="font-size:1.15rem">${n(w.today_utc)} working sessions of others${t ? `, ${n(t.today)} tasks, ${n(t.usable)} with an answer to work with` : ''}. Yesterday ${n(w.yesterday_utc)} sessions.</p><p class="muted"><small>${esc(d.at.slice(0, 16).replace('T', ' '))} UTC, version ${esc(d.version)}. The day ends at midnight UTC${w.today_berlin === null ? '' : `; by the clock of Berlin it is ${n(w.today_berlin)} sessions so far`}.</small></p>
+<h2>Use</h2>${T([['Working sessions of others', w.today_utc, 'a caller that brought a task'], ['came back', w.came_back_today, 'was here on one of the seven days before'], ...(t ? [['Tasks', t.today, 'the same words of one network are one'], ['with a usable answer', t.usable, 'a value with its source, or a list to work with']] : []), ['Reported as working', d.reported?.worked ?? null], ['Programs that connected', d.programs_that_connected.today, 'no proof of use']])}
+<h2>Answers to agents</h2>${a ? T([['Answers', a.answers], ['half of them within', a.half_within_ms === null ? null : `${a.half_within_ms} ms`], ['95 of 100 within', a.p95_within_ms === null ? null : `${a.p95_within_ms} ms`], ['Not found', a.not_found], ['Told to slow down', a.told_to_slow_down], ['Turned away because it was full', a.turned_away_full], ['Failed here', a.failed_here]]) : '<p>Not measured yet today.</p>'}
+<p>Asked ${n(SAMPLE.asked)} questions strangers wrote, version ${esc(SAMPLE.version)} answered ${n(SAMPLE.right)} rightly and ${n(SAMPLE.wrong)} wrongly, and left ${n(SAMPLE.open)} open.</p>
+<h2>Money</h2>${T([['Saw a price', m.price_seen], ['Began to pay', m.began_to_pay], ['Sales to others, in all', m.sales_to_others_in_total]])}
+<h2>Only looked</h2><p>Requests, not agents. None of them is in the numbers above.</p>${l ? T([['Crawlers and search engines', l.crawlers], ['Scripts and tools', l.scripts_and_tools], ['Pages fetched for a person', l.fetched_for_a_person], ['Handshakes of programs', l.handshakes_of_programs], ['People in a browser', l.people_in_a_browser]]) : '<p>Not measured.</p>'}
+<p><a href="${BOARD.data}">As data</a> · <a href="/activity">Step by step</a> · <a href="/sessions">How a session is counted</a> · <a href="/open">Every other number</a></p>`);
+}

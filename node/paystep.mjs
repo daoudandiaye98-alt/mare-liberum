@@ -10,22 +10,28 @@ const SIGN = Object.freeze({ '€': 'EUR', '£': 'GBP', '¥': null, $: null }), 
 const NONE = new Set('BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF'.split(' ')), THREE = new Set('BHD IQD JOD KWD LYD OMR TND'.split(' '));
 const TWO = new Set('AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CNY COP CRC CUP CVE CZK DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GTQ GYD HKD HNL HTG HUF IDR ILS INR IRR JMD KES KGS KHR KPW KYD KZT LAK LBP LKR LRD LSL MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD PAB PEN PGK PHP PKR PLN QAR RON RSD RUB SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TOP TRY TTD TWD TZS UAH USD UYU UZS VES WST XCD YER ZAR ZMW ZWG'.split(' '));
 export const placesOf = (c) => (NONE.has(c) ? 0 : THREE.has(c) ? 3 : TWO.has(c) ? 2 : null);
-// "19.99 EUR", "EUR 1.299,00", "€19", "1,299" → { price, currency } (currency null when the words name none that is certain) or null
-export function agreedOf(was) {
+// a sum as it is written, taken apart as digits and never as a number of the machine: { int, frac, marks, c } or null. One mark with three digits behind it parts thousands (1,299) unless what stands before it is a nought or longer than three digits
+// (0.125, 1250.125); any other last mark is the decimal one (19.99, 1.299,00). (since 3.264) Until then a sum was rounded to two places on the way: 1,250.125 KWD was held as 1250.13, and 1,234.567 EUR went through as 1234.57 instead of being asked about
+function partsOf(was) {
   const m = new RegExp(`^\\s*(${CUR})?\\s*(\\d[\\d.,'’ \\u00a0]*)\\s*(${CUR})?\\s*$`).exec(String(was ?? '').slice(0, 40)); if (!m || (m[1] && m[3])) return null;
-  let t = m[2].replace(/['’ \u00a0]/g, '').replace(/[.,]$/, ''); const last = Math.max(t.lastIndexOf('.'), t.lastIndexOf(',')), after = last < 0 ? 0 : t.length - last - 1, marks = (t.match(/[.,]/g) || []).length, both = t.includes('.') && t.includes(',');
-  // one mark with three digits behind it parts thousands (1,299), any other last mark is the decimal one (19.99, 1.299,00)
-  t = last >= 0 && (both || (marks === 1 && after !== 3)) ? `${t.slice(0, last).replace(/[.,]/g, '')}.${t.slice(last + 1)}` : t.replace(/[.,]/g, ''); const price = Number(t); if (!Number.isFinite(price) || !(price > 0) || price > 1e9) return null;
-  const c = m[1] || m[3] || ''; return { price: Math.round(price * 100) / 100, currency: c.length === 3 ? c.toUpperCase() : SIGN[c] ?? null };
+  const t = m[2].replace(/['’ \u00a0]/g, '').replace(/[.,]$/, ''), last = Math.max(t.lastIndexOf('.'), t.lastIndexOf(',')), after = last < 0 ? 0 : t.length - last - 1, marks = (t.match(/[.,]/g) || []).length, both = t.includes('.') && t.includes(','), three = marks === 1 && after === 3 && /^[1-9]\d{0,2}[.,]/.test(t);
+  const point = last >= 0 && (both || (marks === 1 && !three)), int = (point ? t.slice(0, last) : t).replace(/[.,]/g, '').replace(/^0+(?=\d)/, ''), frac = point ? t.slice(last + 1) : ''; if (!/^\d{1,12}$/.test(int) || !/^\d*$/.test(frac)) return null;
+  // thousands stand in threes behind the first mark, all with the same one, or in twos before the last three as in India (1,29,900.00): "1.29.9" is written in no way that is certain
+  const head = point ? t.slice(0, last) : t, even = !/[.,]/.test(head) || /^\d{1,3}([.,])\d{3}(?:\1\d{3})*$|^\d{1,2}(?:,\d{2})+,\d{3}$/.test(head); const c = m[1] || m[3] || '';
+  return { int, frac, marks, one: three, even, currency: c.length === 3 ? c.toUpperCase() : SIGN[c] ?? null };
 }
+// "19.99 EUR", "EUR 1.299,00", "€19", "1,299" → { price, currency } (currency null when the words name none that is certain) or null
+export function agreedOf(was) { const x = partsOf(was), price = x ? Number(`${x.int}.${x.frac || 0}`) : NaN; return Number.isFinite(price) && price > 0 && price <= 1e9 ? { price, currency: x.currency } : null; }
 // a number and a currency as whole smallest units, or null: 19.99 EUR is 1999, 500 JPY is 500, 1.250 KWD is 1250. More places than the currency has are no sum of it
 const whole = (n, c) => { const e = placesOf(c), x = Number(n); if (e === null || typeof n === 'boolean' || n === null || n === '' || !Number.isFinite(x)) return null; const v = x * 10 ** e, r = Math.round(v); return Math.abs(v - r) < 1e-6 * Math.max(1, Math.abs(v)) && Number.isSafeInteger(r) ? r : null; };
 // a sum as it has to be written to be counted with: { minor, currency, price } or { why }. A sign that several countries use, and a mark that can be read two ways, are not guessed
 export function sumOf(text) {
   const s = String(text ?? '').trim(), a = agreedOf(s); if (!s) return { why: 'no sum is given' }; if (/^-|-\s*\d/.test(s)) return { why: `"${s.slice(0, 30)}" is below nothing` }; if (!a) return { why: `"${s.slice(0, 30)}" holds no sum` };
   if (!a.currency) return { why: `"${s.slice(0, 30)}" names no certain currency (a sign like $ belongs to several)`, price: a.price }; const e = placesOf(a.currency); if (e === null) return { why: `${a.currency} is no currency of ISO 4217` };
-  const d = (/\d[\d.,'’ \u00a0]*/.exec(s) || [''])[0].replace(/['’ \u00a0]/g, ''), one = /^\d+[.,](\d+)$/.exec(d); if (one?.[1].length === 3) return { why: `"${s.slice(0, 30)}" can be read two ways (thousands or places behind the point); write it without a mark for thousands, such as ${e === 3 ? '1250.0' : '1299'} ${a.currency}`, price: a.price };
-  const minor = whole(a.price, a.currency); return minor === null || (one && one[1].length > e) ? { why: `"${s.slice(0, 30)}" has more places than ${a.currency} knows` } : { minor, currency: a.currency, price: a.price };
+  const x = partsOf(s); if (x.one) return { why: `"${s.slice(0, 30)}" can be read two ways (thousands or places behind the point); write it without a mark for thousands, such as ${e === 3 ? '1250.0' : '1299'} ${a.currency}`, price: a.price };
+  if (!x.even) return { why: `"${s.slice(0, 30)}" sets its marks in no usual way; write it with one point and no mark for thousands`, price: a.price };
+  // the digits themselves make the whole number of smallest units: places the currency does not have are refused, and nothing is rounded
+  const minor = Number(`${x.int}${x.frac.slice(0, e).padEnd(e, '0')}`); return x.frac.length > e ? { why: `"${s.slice(0, 30)}" has more places than ${a.currency} knows` } : Number.isSafeInteger(minor) ? { minor, currency: a.currency, price: a.price } : { why: `"${s.slice(0, 30)}" is too large to count with` };
 }
 const money = (p, c) => `${Number(p).toFixed(placesOf(c) ?? 2)}${c ? ` ${c}` : ''}`, digits = (x) => String(x ?? '').replace(/\D/g, '').replace(/^0+/, '');
 const lastPart = (u) => { try { const x = new URL(u); return `${x.hostname.replace(/^www\./, '')}/${x.pathname.split('/').filter(Boolean).pop() || ''}`.toLowerCase(); } catch { return null; } };

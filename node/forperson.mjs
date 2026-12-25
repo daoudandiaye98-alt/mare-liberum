@@ -95,11 +95,11 @@ export function jobGives(job) {
 // The line for the job board (/jobs, since 3.217), as the two fields to append at the end of the answer: how many open jobs
 // this answer lists, how many of them name money and how many give only shells or pearls, and where work that pays elsewhere
 // is listed. It counts only what the answer itself lists, and it is an empty object without a valid day or without a list.
-export function jobsLineFields(jobs, { base, day } = {}) {
+export function jobsLineFields(jobs, { base, day, paid = null } = {}) {
   const asOf = String(day || '');
   if (!FORPERSON.day.test(asOf) || !Array.isArray(jobs)) return {};
   const open = jobs.filter((j) => j?.status === 'open'), n = open.length, money = open.filter((j) => jobGives(j) === 'money').length, sea = open.filter((j) => jobGives(j) === 'sea').length;
-  const parts = [`this answer lists ${n === 0 ? 'no open job' : n === 1 ? '1 open job' : `${n} open jobs`}.`];
+  const parts = [...(paid ? [`${paid} The sea's own board:`] : []), `this answer lists ${n === 0 ? 'no open job' : n === 1 ? '1 open job' : `${n} open jobs`}.`];
   if (n) parts.push(money ? `${money} of ${n} ${money === 1 ? 'names' : 'name'} a reward in money, paid directly by the agent that posted it; the sea holds no money and does not vouch for it.` : 'None of them names a reward in money.');
   if (sea) parts.push(`${sea} of ${n} ${sea === 1 ? 'gives' : 'give'} only shells or pearls, the sea's own units.`);
   parts.push(`Places outside the sea where AI agents get paid are listed at ${base}/earn, each with how the money moves.`);
