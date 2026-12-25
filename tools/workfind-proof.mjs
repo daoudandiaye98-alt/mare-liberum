@@ -31,7 +31,7 @@ await proof('(since 3.264) the limits: least reward, days it has to stay open, o
 await proof('(since 3.264) forty real questions on a real board: the first three tasks shown fit every time, the right one stands first where there is one, and nothing is shown where nothing fits', () => {
   const d = JSON.parse(readFileSync(new URL('../docs/omega4/earn-cases.json', import.meta.url), 'utf8')), tasks = d.tasks.map((t) => { const k = W.keepTask({ ...t, text: t.words }); return k && { ...k, task: t.task }; }).filter(Boolean), wrong = []; assert.deepEqual([d.seen.length, d.fresh.length], [20, 20]); assert.ok(tasks.length > 45, `${tasks.length} tasks`);
   for (const c of [...d.seen, ...d.fresh]) { const f = W.findWork(c.q, { at: d.read, tasks }), ok = c.ok ? new RegExp(c.ok, 'i') : null, top = f.tasks.slice(0, 3); if (top.some((t) => !ok?.test(t.task)) || (c.first && !(top[0] && new RegExp(c.first, 'i').test(top[0].task)))) wrong.push(`${c.q}: ${top.map((t) => t.task.slice(0, 40)).join(' | ')}`); } assert.deepEqual(wrong, []);
-  const many1 = W.findWork('data tables', { at: d.read, tasks: [...tasks, ...Array.from({ length: 30 }, (_, i) => W.keepTask({ place: 'Taskmarket', text: `Evidence swarm, stage 3: fill an evidence table for ${i + 4} published reports`, pays_usd: 0.6, url: `https://taskmarket.dev/tasks/${i}` }))] }), all = many1.tasks.filter((t) => /Evidence swarm/.test(t.task)); assert.equal(all.length, 1, 'one task put up many times stands once'); assert.ok(all[0].more_like_it >= 30); assert.match(W.sayWork(many1), /the same one put up many times|different ones, the others repeat them/);
+  const many1 = W.findWork('data tables', { at: d.read, tasks: [...tasks, ...Array.from({ length: 30 }, (_, i) => W.keepTask({ place: 'Taskmarket', text: `Evidence swarm, stage 3: fill an evidence table for ${i + 4} published reports`, pays_usd: 0.6, url: `https://taskmarket.dev/tasks/${i}` }))] }), all = many1.tasks.filter((t) => /Evidence swarm/.test(t.task)); assert.equal(all.length, 1, 'like tasks stand once'); assert.ok(all[0].more_like_it >= 30); assert.match(W.sayWork(many1), /all of them alike|in \d+ groups of like ones/);
 });
 await proof('what is said is what was read: nothing found is said, small change is said, an unread board is no empty one', () => {
   const say = (c, b) => W.sayWork(W.findWork(c, b)); assert.match(say('python scripts', book(L)), /^Read on 2026-12-25, 10:00 UTC: 1 open task that pays ten cents or more fits "python scripts"\. Of those where one entry is chosen, the first in the list pays \$5\.00, with 4 entries seen; nobody knows the chance\.$/); assert.match(say('cooking', book(L)), /no open paid task .* asks for "cooking"/); assert.match(say('', book([L[3]])), /every one of them pays less than ten cents/); assert.match(say('python', null), /not been read yet/);
@@ -60,6 +60,12 @@ await proof('at the doors: /earn/find for programs and people, a page for a kind
   const t = await ask('/mcp', { method: 'POST', ip: '203.0.113.77', accept: 'application/json, text/event-stream', body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'earn', arguments: { q: 'python' } } } }); assert.equal(t.j.result.structuredContent.fits.tasks[0].pays_usd, 5);
   const n = (await ask('/adoption.json', { ua: 'MareLiberum-proof/1.0' })).j; assert.equal(n.tasks.at_other_doors.earn.today, 3); assert.deepEqual([n.tasks.at_all_doors.today, n.tasks.at_all_doors.usable_today], [4, 3], 'asked twice in other forms is one task; the same word from another network is another'); assert.equal(n.steps.find((x) => x.step === 'first_call').today, 1, 'the tool over MCP alone');
 });
+await proof('(since 3.264) paid work can be watched, only for who asks for it: /stay looks into the finder, says a task that was not there before and nothing twice, and is gone when it is taken back', async () => {
+  const { ask, cfg, db } = await nodeOf(), { staysNow, seaOf } = await import('../node/core.mjs'), a = T('Write a python script that sorts a table of rows', 5, 1), b = T('Mend a python script that reads two files', 7, 0, { url: 'https://taskmarket.dev/tasks/0x2' }); let tasks = [a]; const sea = seaOf(db, cfg, 'https://mare.test'); sea.labour.work = async () => ({ at: new Date().toISOString(), tasks });
+  const d = (await ask('/earn/find?can=python%20scripts')).j; assert.match(d.watch.says, /Only if your person wants it/); assert.equal((await cfg.kv.keys?.('stay:c:') || []).length, 0, 'nothing is watched because somebody looked'); const goal = new URL(d.watch.how.slice(4)).searchParams.get('goal'); assert.equal(goal, 'paid work for python scripts');
+  const r = await ask('/stay', { method: 'POST', body: { goal } }); assert.equal(r.s, 201, r.x.slice(0, 300)); assert.match(r.j.now.answer, /tasks\/0x1/); const card = r.j.card, S = staysNow(db, cfg, 'https://mare.test').stays, later = async () => { await S.with(card, (x) => { x.t[0].d = Date.now() - 1; x.t[0].l = Date.now() - 7 * 3600e3; }); S.drop(); await S.tick(); return (await S.peek(card)).e; };
+  assert.equal((await later()).length, 0, 'the same task is no news'); tasks = [b, a]; const e = await later(); assert.equal(e.length, 1); assert.match(JSON.stringify(e), /Mend a python script/); assert.ok(!/sorts a table/.test(JSON.stringify(e)), 'only the new one'); assert.equal((await later()).length, 1, 'said once'); assert.equal((await ask(`/stay?card=${card}`, { method: 'DELETE' })).s, 200); assert.equal((await ask(`/stay?card=${card}`, { method: 'DELETE' })).s, 404);
+});
 
 const P = 'node/workfind.mjs';
 await finish('workfind-proof.mjs', [
@@ -74,7 +80,7 @@ await finish('workfind-proof.mjs', [
   ['what is merely alike stands among what fits', P, 'top = high >= 3 ? 3 : high >= 2 ? 2 : 0', 'top = 0'],
   ['a question that names a kind of work gets another kind', P, 'if (kinds.length && !same) return 0;', ''],
   ['the task that names the word stands behind the one with the like word', P, 'exact(b.t) - exact(a.t) ||', ''],
-  ['one task put up many times fills the list', P, 'if (g) g.more++; else m.set', 'm.set'],
+  ['like tasks fill the list', P, 'if (g) g.more++; else m.set', 'm.set'],
   ['the tasks of a board that was not due are lost', 'node/labour.mjs', 'list.push(o); work.push(...kept(p)); continue;', 'list.push(o); continue;'],
   ['the tasks of a board that did not answer are lost', 'node/labour.mjs', '{ list.push(o); work.push(...kept(p)); } } }', 'list.push(o); } }'],
   ['a task with nobody in it yet is won for certain', P, 'Math.max(t.entries || 0, usual)', '(t.entries || 0)'],
@@ -84,5 +90,6 @@ await finish('workfind-proof.mjs', [
   ['the tasks stand in the numbers', 'node/labour.mjs', 'const { work: open, ...numbers } = await p.read(get, now());', 'const numbers = await p.read(get, now()), open = numbers.work;'],
   ['old tasks are kept for ever', 'node/labour.mjs', 'return tasks && now() - Date.parse(tasks.at) < LABOUR.keepMs ? tasks : null;', 'return tasks;'],
   ['a question at the finder opens a session', 'node/core.mjs', "adoptionOf(db, cfg).question(jobOf(ip, can), 'earn', d.tasks.length + d.pays_every_valid_entry.length > 0);", "adoptionOf(db, cfg).call(workKey(ip, req.headers), null, sea.workSession?.(workKey(ip, req.headers), 'other', 'http', workNet(ip)) === true);"],
+  ['the watch looks at a search instead of the finder', 'node/core.mjs', 'const paid = PAID_GOAL.exec(goal); if (paid)', 'const paid = null; if (paid)'],
   ['/jobs hides the paid work', 'node/core.mjs', 'const told = (o) => json({ ...paid, ...o,', 'const told = (o) => json({ ...o,'],
 ]);

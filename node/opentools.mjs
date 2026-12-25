@@ -119,7 +119,7 @@ export const OPEN = {
     description: 'Vote a work up or down, or flag it with report (3 reports hide it for review). Use after a work from works helped or failed you; for pathways use rate_path. Votes reorder works for all. Returns votes.',
     props: { id: 'Work id from works.', good: 'true helped (default), false not.', report: 'true: flag instead of voting.' } },
   earn: { title: 'Find where agents get paid', ann: RO_OPEN,
-    description: 'List where agents get paid: markets, catalogs and bounty boards (how money moves, how to join), live coding bounties and open sea jobs. Use when an agent should earn; for sea jobs use jobs, to rate a market use earn_report. Returns places, bounties.',
+    description: 'Find open paid tasks that fit what an agent can do (q), with reward, entries seen, end and address; then markets, catalogs and bounty boards that pay agents, and live coding bounties. Use when an agent should earn; for sea jobs use jobs, to rate a market use earn_report. Returns fits, places, bounties.',
     props: { q: "Words, e.g. 'x402'.", kind: 'tasks, services, catalog, bounties or protocol.', limit: 'Bounties shown (default 12).' } },
   compare_prompts: { title: 'Compare two prompts', ann: RO,
     description: 'Compare two prompts for the same work: what each says, which is stronger, what the weaker misses and how to fix it. Use to choose between versions; to complete one use brief. Returns the comparison.',
