@@ -5,6 +5,7 @@
 //   crash    the same work, the process killed in the middle of it again and again, the customer asks again whenever no answer came. Every purchase
 //            that was confirmed is there and there once; nobody pays for more than was delivered; what a crash forgets is lost to the sea alone
 //   buy      a payment handed in again gives nothing twice, also after twenty others; confirmed means on the disk
+//   torn     (since 3.263) the journal cut behind every single line, also in the middle of one writing: whatever part of it stands, asked again everything agrees
 //   writer   two nodes on one state: the newer one writes, the older one stops at once
 //   doors    over HTTP: a bought key works at its own pace, not at 120 an hour for the address; a call cut off before an empty answer gets its unit back
 // No money, no network, no customer: every payer here is made up, and nothing of it counts anywhere.
@@ -98,6 +99,36 @@ await proof('killed between the limit of a small key and the credit behind it: d
   const c = await s.mandates.cut(h, { cap_total_usd: '0.02' }), k = sessionHash(c.key), tag = 'a1b2c3d4e5f6'; armed = true; await assert.rejects(s.take(k, 'check', { tag })); assert.equal((await s.mandates.own(k)).used.total, 10_000, 'the limit was written first'); assert.equal(await s.resume(k, tag), null, 'the unit never went'); assert.ok((await s.take(k, 'check', { tag })).ok); assert.equal((await s.mandates.own(k)).used.total, 10_000); await s.finished(k, tag); assert.equal((await s.agrees(h)).ok, true); assert.ok((await s.take(k, 'check', { tag: 'b1b2c3d4e5f6' })).ok); assert.equal((await s.take(k, 'check')).reason, 'total');
 });
 
+// (since 3.263) a kill in the middle of one writing leaves its first lines on the disk and not the rest. Found by the proof above, once in some fifteen runs: a unit
+// was back, its line in the account was not, and asked again the call stood there twice. Here no luck is needed: the journal is cut behind every single line
+say('torn');
+const tornAt = async (small) => folder(async (dir) => {
+  const { journalKv } = await import('../node/journal.mjs'), { mkdirSync, statSync } = await import('node:fs'), key0 = keyOf(7), h0 = sessionHash(key0), OPN = 28, tick = () => new Promise((r) => setImmediate(r));
+  const open = async (d) => { const kv = journalKv(join(d, 's.ndjson'), { everyMs: 1e9, sweepMs: 1e9, now: () => T0 }); await kv.ready; const s = withMandates(createSessions({ kv, now: () => T0 }), { kv, now: () => T0 }); return { kv, s, once: createOnceBook({ kv, now: () => T0 }) }; };
+  const emptyOf = (i) => i % 3 !== 1, one = ({ s, once }, h, i) => once({ who: h, door: 'read', mark: `op${i}`, what: `u${i}` }, async (free, hold) => {
+    let t = hold.begun ? await s.resume(h, hold.tag) : null; if (hold.begun && !t) free = hold.free = false; if (!free) { t = await s.take(h, 'read', { tag: hold.tag }); assert.ok(t.ok, JSON.stringify(t)); } hold.after = () => s.finished(h, hold.tag); if (i % 2) await tick();
+    if (emptyOf(i)) { if (t) { await s.back(h, t); hold.free = false; } return { status: 422, headers: [], body: '', paid: false }; } return { status: 200, headers: [], body: 'x', paid: true }; });
+  const a = await open(dir), jf = join(dir, 's.ndjson.now'); await a.s.grant(h0, { seat: 'a', sale: 'p', create: true, paths: 1000 }); const key = small ? (await a.s.mandates.cut(h0, { cap_total_usd: '5' })).key : key0, h = sessionHash(key), from = statSync(jf).size, answered = [];
+  for (let i = 0; i < OPN; i += 4) await Promise.all([0, 1, 2, 3].map(async (k) => { await one(a, h, i + k); answered[i + k] = statSync(jf).size; })); const all = readFileSync(jf); let cuts = 0, begunAt = 0; const want = Array.from({ length: OPN }, (_, i) => i).filter((i) => !emptyOf(i)).length;
+  for (let at = all.indexOf(10, from - 1); at !== -1; at = all.indexOf(10, at + 1)) {
+    const d = join(dir, `cut${cuts++}`); mkdirSync(d); writeFileSync(join(d, 's.ndjson.now'), all.subarray(0, at + 1)); const b = await open(d); if ((await b.s.peek(h0)).seat.used) begunAt++;
+    for (let i = 0; i < OPN; i++) if (answered[i] > at + 1) await one(b, h, i); const used = (await b.s.peek(h0)).seat.used, st = await b.s.statement(h0, '2026-12'), ag = await b.s.agrees(h0), month = small ? (await b.s.mandates.own(h)).used.month : null;
+    assert.deepEqual({ used, calls: st.calls, micro: st.micro, agrees: ag.ok, month }, { used: want, calls: want, micro: want * 1000, agrees: true, month: small ? want * 1000 : null }, `cut behind byte ${at}, line ${cuts}: ${all.subarray(all.lastIndexOf(10, at - 1) + 1, at).toString().slice(0, 60)}`); await b.kv.close(); rmSync(d, { recursive: true, force: true });
+  }
+  await a.kv.close(); assert.ok(cuts > 120 && begunAt > 60, `${cuts} cuts, ${begunAt} of them with units on their way`); return cuts;
+});
+await proof('the journal cut behind every single line, by a first key and by a small one: asked again, the unit, the limit and the account say the same', async () => { say(`       ${await tornAt(false)} cuts with a first key, ${await tornAt(true)} with a small one`); });
+await proof('taken in the last second of the year and given back in the first of the next: it goes out of the day and the month it was taken in, and the new day keeps what it has spent', async () => {
+  const kv = memoryKv(); let t = Date.parse('2026-12-31T23:59:59.500Z'); const now = () => t, s = withMandates(createSessions({ kv, now }), { kv, now }), h = sessionHash(keyOf(5)); await s.grant(h, { seat: 'a', sale: 'p', create: true, paths: 100, days: 365 });
+  const c = await s.mandates.cut(h, { cap_day_usd: '0.02', cap_month_usd: '0.02', days: 30 }), k = sessionHash(c.key), late = await s.take(k, 'check'), own = await s.take(h, 'read'); assert.ok(late.ok && own.ok); t += 1000; assert.ok((await s.take(k, 'check')).ok); assert.ok((await s.back(k, late)).ok); assert.ok((await s.back(h, own)).ok);
+  assert.deepEqual((await s.mandates.own(k)).used, { day: 10_000, month: 10_000, total: 10_000 }); assert.deepEqual([(await s.statement(h, '2026-12')).micro, (await s.statement(h, '2026-12')).back, (await s.statement(h, '2027-01')).micro, (await s.statement(h, '2027-01')).back], [0, 2, 10_000, 0]); assert.equal((await s.agrees(h)).ok, true);
+  assert.ok((await s.take(k, 'check')).ok); assert.equal((await s.take(k, 'check')).reason, 'day');
+});
+await proof('given back when twenty newer calls have pushed it out of the list, taken again under the same mark: it can come back once more, and no third time', async () => {
+  const kv = memoryKv(), s = withMandates(createSessions({ kv }), { kv }), h = sessionHash(keyOf(6)), tag = 'aabbccddeeff'; await s.grant(h, { seat: 'a', sale: 'p', create: true, paths: 100 });
+  const a = await s.take(h, 'read', { tag }); for (let i = 0; i < 20; i++) await s.take(h, 'read'); assert.ok((await s.back(h, a)).ok); assert.equal((await s.back(h, a)).ok, false); const b = await s.take(h, 'read', { tag }); for (let i = 0; i < 20; i++) await s.take(h, 'read'); assert.ok((await s.back(h, b)).ok, 'the second time too'); assert.equal((await s.back(h, b)).ok, false); assert.equal((await s.peek(h)).seat.used, 40); assert.equal((await s.statement(h)).calls, 40);
+});
+
 say('writer');
 await proof('a second node takes the state over: the first writes nothing more and is told; a mark that is gone or broken stops nobody', () => folder(async (dir) => {
   const { journalKv } = await import('../node/journal.mjs'), f = join(dir, 's.ndjson'); let told = 0; const a = journalKv(f, { onFenced: () => { told++; } }); await a.ready; await a.set('x', 1); assert.equal(a.setNow('credit', 10), true); await a.save(); writeFileSync(`${f}.owner`, 'no json'); assert.equal(a.setNow('credit', 9), true); rmSync(`${f}.owner`); assert.equal(a.setNow('credit', 8), true); assert.ok(existsSync(`${f}.owner`));
@@ -122,6 +153,12 @@ await finish('microflow-proof.mjs', [
   ['a call cut off is counted twice in the limit', K, 'if (!o.tag || !m.going?.[o.tag]) add(m, n, t);', 'add(m, n, t);'],
   ['the unit of a cut-off empty call stays gone', S, 'if (marked) rec.going =', 'if (false) rec.going ='],
   ['the unit does not go down with its mark', J, 'new Set([...dirty, ...held])) { if (with_.length', '[]) { if (with_.length'],
+  ['a call done again stands in the account twice', K, 'else if (b.ids?.includes(line.id)) {', 'else if (false) {'],
+  ['a call a crash cut off is missing in the limit', K, 'if (y && !y.going?.[tag])', 'if (false)'],
+  ['nothing taken is said before it is written', K, 'kv.setNow(J, null, 60) !== false', 'false'],
+  ['a unit given back after midnight wipes out the new day', K, "is > was ? Math.max(0, n) : is === was ? Math.max(0, sum + n) : sum", "Math.max(0, (is === was ? sum : 0) + n)"],
+  ['given back into the wrong month', K, 'mandate, back: true }, whenOf(taken))', 'mandate, back: true }, now())'],
+  ['taken again under a mark, it never comes back', S, 'if (marked && rec.backs)', 'if (false)'],
   ['two nodes write one book', J, 'if (!o?.mark || o.mark === mark0)', 'if (true)'],
   ['a mark that is gone stops the node', J, 'if (!o?.mark || o.mark === mark0)', 'if (o?.mark === mark0)'],
   ['a paid key is held to the pace of an address', 'node/core.mjs', '!(await paidKey(sv)) && tillBusy()', 'tillBusy()'],

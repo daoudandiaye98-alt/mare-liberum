@@ -49,18 +49,25 @@ export function withMandates(store, { kv, now = () => Date.now(), priceOf = door
   const of = async (h) => { const m = await kv.get(M(short(h))); return m && m.h === h ? m : null; };
   // (since 3.262) going: the marks of calls on their way whose price stands in the limit already, so a call done again after a crash is not counted twice there
   const goes = (m, tag) => { if (tag) m.going = { ...Object.fromEntries(Object.entries(m.going || {}).filter(([, t]) => now() - t < 2 * DAY * 1000)), [tag]: now() }; }, gone = (m, tag) => { if (m.going) delete m.going[tag]; };
-  const add = (m, n, t) => { const u = usedOf(m, t); m.used = { d: dayOf(t), day: Math.max(0, u.day + n), m: monthOf(t), month: Math.max(0, u.month + n), total: Math.max(0, u.total + n) }; };
+  // (since 3.263) what belongs to a day that is over changes that day no more, and never the one that runs: a unit taken before midnight and given back after it wiped
+  // out what the new day had spent
+  const add = (m, n, t) => { const u = m.used, d = dayOf(t), mo = monthOf(t), on = (was, is, sum) => (is > was ? Math.max(0, n) : is === was ? Math.max(0, sum + n) : sum); m.used = { d: d > u.d ? d : u.d, day: on(u.d, d, u.day), m: mo > u.m ? mo : u.m, month: on(u.m, mo, u.month), total: Math.max(0, u.total + n) }; };
   // the account of a holder: one record a month. (since 3.262) the sums and the last lines stand under two names: the sums are small, so they go down with every
-  // payment (node/journal.mjs, along), and ids says which calls they hold
+  // payment (node/journal.mjs, along), and ids says which calls they hold. (since 3.263) a call stands in the sums once, whatever a crash left of it: ids are the calls
+  // whose price is in them, outs those whose price went out again. Killed in the middle of a writing, a unit was back and its line was not; asked again, it stood there twice
+  const lineOf = (line, t) => ({ id: line.id, at: new Date(t).toISOString(), door: line.door, micro: line.micro, ...(line.mandate ? { mandate: line.mandate } : {}) });
   const book = async (hid, line, t) => { const k = B(hid, monthOf(t)), lk = L(hid, monthOf(t)), b = (await kv.get(k)) || { v: 1, month: monthOf(t), calls: 0, micro: 0, back: 0, doors: {}, mandates: {} }; let lines = b.lines || (await kv.get(lk)) || []; delete b.lines; const d = (b.doors[line.door] ||= { calls: 0, micro: 0 }), s = line.mandate ? (b.mandates[line.mandate] ||= { calls: 0, micro: 0 }) : null;
-    if (line.back) { const x = lines.find((l) => l.id === line.id); if (x?.back) return; if (x) x.back = true; b.back++; b.calls--; b.micro -= line.micro; d.calls--; d.micro -= line.micro; if (s) { s.calls--; s.micro -= line.micro; } }
-    else { b.calls++; b.micro += line.micro; d.calls++; d.micro += line.micro; if (s) { s.calls++; s.micro += line.micro; } b.ids = [line.id, ...(b.ids || [])].slice(0, 100); lines = [{ id: line.id, at: new Date(t).toISOString(), door: line.door, micro: line.micro, ...(line.mandate ? { mandate: line.mandate } : {}) }, ...lines.filter((l) => l.id !== line.id)].slice(0, KONTOR.lines); }
+    if (line.back) { if (b.outs?.includes(line.id)) return; const x = lines.find((l) => l.id === line.id); if (x) x.back = true; b.ids = (b.ids || []).filter((i) => i !== line.id); b.outs = [line.id, ...(b.outs || [])].slice(0, 100); b.back++; b.calls--; b.micro -= line.micro; d.calls--; d.micro -= line.micro; if (s) { s.calls--; s.micro -= line.micro; } }
+    else if (b.ids?.includes(line.id)) { if (lines.some((l) => l.id === line.id && !l.back)) return; lines = [lineOf(line, t), ...lines.filter((l) => l.id !== line.id)].slice(0, KONTOR.lines); }
+    else { if (b.outs?.includes(line.id)) { b.outs = b.outs.filter((i) => i !== line.id); b.back--; } b.calls++; b.micro += line.micro; d.calls++; d.micro += line.micro; if (s) { s.calls++; s.micro += line.micro; } b.ids = [line.id, ...(b.ids || [])].slice(0, 100); lines = [lineOf(line, t), ...lines.filter((l) => l.id !== line.id)].slice(0, KONTOR.lines); }
     await kv.set(lk, lines, KONTOR.keepMonths * 31 * DAY);
     await kv.set(k, b, KONTOR.keepMonths * 31 * DAY); };
 
+  // the month a unit was taken in is the month it goes back into
+  const whenOf = (s) => (Number.isFinite(s?.at) ? s.at : s?.day && s.day !== dayOf(now()) ? Date.parse(s.day) : now());
   const take = async (h, door, o = {}) => {
     // a key the store knows is taken as ever; the account is kept for keys that run on something that was bought
-    const n = priceOf(door), rid = o.tag ? `c_${o.tag}` : idOf('c', 12), s = await store.take(h, door, o); if (s.ok || s.why !== 'unknown') { if (s.ok && s.seat) { const hid = short(h), id = rid; s.receipt = id; s.micro = n; await serial(`b:${hid}`, () => book(hid, { id, door, micro: n }, now())); } return s; }
+    const n = priceOf(door), rid = o.tag ? `c_${o.tag}` : idOf('c', 12), s = await store.take(h, door, o); if (s.ok || s.why !== 'unknown') { if (s.ok && s.seat) { const hid = short(h), id = rid; s.receipt = id; s.micro = n; await serial(`b:${hid}`, () => book(hid, { id, door, micro: n }, whenOf(s))); } return s; }
     const m0 = await of(h); if (!m0) return s;
     return serial(m0.holder.slice(0, 24), async () => {
       const t = now(), m = await of(h), hid = short(m.holder), st = stateOf(m, t); if (st !== 'active') return { ok: false, why: 'mandate', reason: st, id: short(h) };
@@ -80,15 +87,17 @@ export function withMandates(store, { kv, now = () => Date.now(), priceOf = door
   // missing and takes nothing
   const minute = async (h, mark) => { const s = await store.minute(h, mark); if (!s.ok) return s; const hid = short(h); await serial(`b:${hid}`, async () => { const k = B(hid, mark.m), b = await kv.get(k); if ((b?.tk || 0) >= mark.n) return; const at = monthOf(now()) === mark.m ? now() : Date.parse(`${mark.m}-28T00:00:00Z`); await book(hid, { id: `t${mark.m.replace('-', '')}${String(mark.n).padStart(4, '0')}`, door: 'minute', micro: priceOf('minute') }, at); const c = await kv.get(k); await firm(L(hid, mark.m), (await kv.get(L(hid, mark.m))) || [], KONTOR.keepMonths * 31 * DAY); await firm(k, { ...c, tk: mark.n }, KONTOR.keepMonths * 31 * DAY); }); return s; };
   const back = async (h, taken) => {
-    const done = async (hid, mandate) => { if (taken?.receipt) await serial(`b:${hid}`, () => book(hid, { id: taken.receipt, door: taken.door || 'read', micro: taken.micro || 0, mandate, back: true }, now())); };
+    const done = async (hid, mandate) => { if (taken?.receipt) await serial(`b:${hid}`, () => book(hid, { id: taken.receipt, door: taken.door || 'read', micro: taken.micro || 0, mandate, back: true }, whenOf(taken))); };
     if (!taken?.mandate) { const r = await store.back(h, taken); if (r.ok && taken?.receipt) await done(short(h), null); return r; }
     return serial(taken.mandate.holder.slice(0, 24), async () => { const r = await store.back(taken.mandate.holder, taken); if (!r.ok) return r; const m = await of(h); if (m) { add(m, -taken.micro, taken.at); gone(m, taken.tag); await kv.set(M(m.idh), m, ttlOf(m)); } await done(short(taken.mandate.holder), taken.mandate.id); const left = m ? leftOf(m) : null; return { ok: true, left: left === null ? r.left : Math.min(r.left, Math.floor(left / (taken.micro || 1))), used: r.used, seat: true }; });
   };
-  // a call a crash cut off: null, its unit never went; else what was taken for it, in the form back() gives back. Its line in the account is written if it is missing
+  // a call a crash cut off: null, its unit never went; else what was taken for it, in the form back() gives back. Its line in the account is written if it is missing,
+  // and so is (since 3.263) its price in the limit of a small key
   const resume = async (h, tag) => {
     const own = await store.unfinished(h, tag), m = own ? null : await of(h), x = own || (m ? await store.unfinished(m.holder, tag) : null); if (!x) return null; if (!x.seat) return x;
-    const micro = priceOf(x.door), hid = short(m ? m.holder : h), id = `c_${tag}`; await serial(`b:${hid}`, async () => { if (!(await kv.get(B(hid, monthOf(x.at))))?.ids?.includes(id)) await book(hid, { id, door: x.door, micro, ...(m ? { mandate: m.id } : {}) }, x.at); });
-    return { ...x, receipt: id, micro, ...(m ? { mandate: { id: m.id, holder: m.holder, left_micro: leftOf(m) } } : {}) };
+    const micro = priceOf(x.door), hid = short(m ? m.holder : h), id = `c_${tag}`; await serial(`b:${hid}`, () => book(hid, { id, door: x.door, micro, ...(m ? { mandate: m.id } : {}) }, x.at));
+    const y = m ? await serial(hid, async () => { const y = await of(h); if (y && !y.going?.[tag]) { add(y, micro, x.at); goes(y, tag); await kv.set(M(y.idh), y, ttlOf(y)); } return y; }) : null;
+    return { ...x, receipt: id, micro, ...(m ? { mandate: { id: m.id, holder: m.holder, left_micro: leftOf(y || m) } } : {}) };
   };
   const finished = async (h, tag) => { const m = await of(h); if (m?.going?.[tag]) await serial(m.holder.slice(0, 24), async () => { const x = await of(h); if (x) { gone(x, tag); await kv.set(M(x.idh), x, ttlOf(x)); } }); return store.finished(m ? m.holder : h, tag); };
   const withDoor = async (h, door, o) => { const s = await take(h, door, o); if (s.ok) s.door = door; return s; };
@@ -121,7 +130,7 @@ export function withMandates(store, { kv, now = () => Date.now(), priceOf = door
       end(h, id) { return serial(short(h), async () => { const list = (await kv.get(H(short(h)))) || []; for (const x of list) { const m = await kv.get(M(x)); if (m && m.holder === h && m.id === id) { if (!m.revoked) { m.revoked = new Date(now()).toISOString(); await firm(M(x), m, ttlOf(m)); await firm(H(short(h)), list.filter((y) => y !== x), KONTOR.maxDays * DAY); } return { ok: true, mandate: docOf(m) }; } } return { ok: false }; }); },
       async own(h) { const m = await of(h); return m ? { ...docOf(m), left_micro: leftOf(m) } : null; },
     },
-    async statement(h, month = monthOf(now())) { if (!/^\d{4}-\d\d$/.test(month)) return null; const b = await kv.get(B(short(h), month)); if (b) { const { ids, ...x } = b; return { ...x, lines: b.lines || (await kv.get(L(short(h), month))) || [] }; } return { v: 1, month, calls: 0, micro: 0, back: 0, doors: {}, mandates: {}, lines: [] }; },
+    async statement(h, month = monthOf(now())) { if (!/^\d{4}-\d\d$/.test(month)) return null; const b = await kv.get(B(short(h), month)); if (b) { const { ids, outs, ...x } = b; return { ...x, lines: b.lines || (await kv.get(L(short(h), month))) || [] }; } return { v: 1, month, calls: 0, micro: 0, back: 0, doors: {}, mandates: {}, lines: [] }; },
     // does the account agree with the limits? What every mandate says it spent this month is what the account wrote for it. For the breaker
     async agrees(h) { const b = await this.statement(h), out = []; for (const d of await this.mandates.list(h)) { const w = b.mandates[d.mandate_id]?.micro || 0; if (w !== d.used.month) out.push({ mandate: d.mandate_id, limit: d.used.month, account: w }); } return { ok: !out.length, out }; },
   };
@@ -134,7 +143,7 @@ export function createOnceBook({ kv, now = () => Date.now() } = {}) {
   // (since 3.262) hold.tag: the mark the unit of this call is taken with (node/session.mjs, take). A node killed between the unit and an answer that brought
   // nothing gave it back to nobody: asked again, the call was free and empty, and the unit stayed gone. And killed before the unit, the answer was given away.
   // hold.begun: it was begun and never answered; then the record of the key knows whether the unit went (resume), and whoever does the work says hold.free = false
-  // when it did not. hold.after: what is done when the answer stands on the disk as paid
+  // when it did not. (since 3.263) what went back is on the disk before anybody is told that nothing was taken. hold.after: what is done when the answer stands on the disk as paid
   return async function once({ who, door, mark, what }, run) {
     const s = String(mark ?? '').trim(); if (!s) return run(false); if (s.length > 200) return { conflict: 'an Idempotency-Key has at most 200 characters' };
     const k = sha(`${who}|${door}|${s}`), fp = sha(what), J = `kontor:i:${k}`, other = { conflict: 'this Idempotency-Key was used for another request: take a new one' }; trim();
@@ -148,7 +157,7 @@ export function createOnceBook({ kv, now = () => Date.now() } = {}) {
       // known and past its day, or answered often enough: no answer is left here, and it is no new purchase either
       if (kept && (now() - kept.at > KONTOR.idemS * 1000 || (kept.again || 0) >= KONTOR.reruns)) { drop(); return { spent: `this Idempotency-Key belongs to a call of ${new Date(kept.at).toISOString()} that was ${kept.open ? 'begun' : 'answered and paid'} then, and its answer is no longer kept here. Send a new key for a new call` }; }
       const free = !!kept, tag = kept?.tag || randomBytes(6).toString('hex'), hold = { tag, free, begun: !!(kept?.open && kept.tag), after: null }; await firm(kept ? { ...kept, again: (kept.again || 0) + 1 } : { fp, at: now(), open: true, tag });
-      const r = await run(free, hold); if (!r?.paid) { if (!hold.free) { if (typeof kv.del === 'function') await kv.del(J); else await kv.set(J, null, 60); } drop(); return r; }
+      const r = await run(free, hold); if (!r?.paid) { if (!hold.free) { if (typeof kv.setNow === 'function' && kv.setNow(J, null, 60) !== false) { /* on the disk */ } else if (typeof kv.del === 'function') await kv.del(J); else await kv.set(J, null, 60); } drop(); return r; }
       if (!free || kept.open) await firm({ fp, at: kept?.at || now(), ...(kept ? { again: (kept.again || 0) + 1 } : {}) }); await hold.after?.();
       if ((r.body?.length || 0) <= KONTOR.idemBytes) { line.running = false; settle(r); } else drop(r); return hold.free ? { ...r, replay: true } : r;
     } catch (e) { drop(); throw e; }
