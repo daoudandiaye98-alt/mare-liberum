@@ -1,0 +1,186 @@
+{
+ "schema": "mare.omega.benchmark/1",
+ "run_id": "load-s2-202612250300",
+ "commit": "5c0e436ac2ed3e410f0f93e54943ac13fdd24271",
+ "environment": "local",
+ "origin": "test",
+ "dataset_version": "made-up sea, 200000 entries",
+ "task_class": "load S2",
+ "n_attempted": 4000,
+ "n_valid": 4000,
+ "n_answered": 4000,
+ "n_verified": 240,
+ "baseline": {
+  "tokens": null,
+  "cost_usd": null,
+  "p95_ms": null,
+  "success_rate": null
+ },
+ "variant": {
+  "tokens": null,
+  "cost_usd": null,
+  "p95_ms": 638.7,
+  "success_rate": 1
+ },
+ "confidence_interval": null,
+ "excluded_cases": [],
+ "failures": [],
+ "limitations": [
+  "one node and the crowd shared 2 cores of Intel(R) Xeon(R) Processor @ 2.80GHz with 8 GB, other work may have run beside them",
+  "no outside source was asked: a web search or a page read costs more time than shown here",
+  "a made-up sea answers differently from the real one"
+ ],
+ "decision": "fail",
+ "load": {
+  "gate": "S2",
+  "asked_per_second": 100,
+  "seconds": 40,
+  "answered_per_second": 99,
+  "sent_late": 0,
+  "all": {
+   "n": 3960,
+   "p50_ms": 13.3,
+   "p95_ms": 638.7,
+   "p99_ms": 2545.6,
+   "max_ms": 5045.7
+  },
+  "by": {
+   "brain": {
+    "n": 880,
+    "p50_ms": 19.3,
+    "p95_ms": 2034.6,
+    "p99_ms": 4090,
+    "max_ms": 5045.7,
+    "statuses": {
+     "200": 880
+    }
+   },
+   "search": {
+    "n": 680,
+    "p50_ms": 9.2,
+    "p95_ms": 205.3,
+    "p99_ms": 974.7,
+    "max_ms": 1548.9,
+    "statuses": {
+     "200": 680,
+     "503": 40
+    }
+   },
+   "think (MCP)": {
+    "n": 600,
+    "p50_ms": 32.5,
+    "p95_ms": 2189.3,
+    "p99_ms": 3009.2,
+    "max_ms": 3466.9,
+    "statuses": {
+     "200": 600
+    }
+   },
+   "llms.txt": {
+    "n": 320,
+    "p50_ms": 5.8,
+    "p95_ms": 197.5,
+    "p99_ms": 569.3,
+    "max_ms": 991.8,
+    "statuses": {
+     "200": 320
+    }
+   },
+   "home page": {
+    "n": 200,
+    "p50_ms": 9.1,
+    "p95_ms": 212.1,
+    "p99_ms": 568.1,
+    "max_ms": 577.8,
+    "statuses": {
+     "200": 200
+    }
+   },
+   "an error message": {
+    "n": 320,
+    "p50_ms": 3.1,
+    "p95_ms": 196.1,
+    "p99_ms": 561.5,
+    "max_ms": 897,
+    "statuses": {
+     "200": 320
+    }
+   },
+   "prices": {
+    "n": 240,
+    "p50_ms": 8.4,
+    "p95_ms": 198.2,
+    "p99_ms": 661.2,
+    "max_ms": 848.8,
+    "statuses": {
+     "200": 240
+    }
+   },
+   "quote": {
+    "n": 160,
+    "p50_ms": 8.1,
+    "p95_ms": 167.2,
+    "p99_ms": 774.9,
+    "max_ms": 915.5,
+    "statuses": {
+     "200": 160
+    }
+   },
+   "health": {
+    "n": 240,
+    "p50_ms": 10.2,
+    "p95_ms": 165.8,
+    "p99_ms": 509.2,
+    "max_ms": 942,
+    "statuses": {
+     "200": 240
+    }
+   },
+   "halves": {
+    "n": 80,
+    "p50_ms": 5.3,
+    "p95_ms": 278.6,
+    "p99_ms": 644,
+    "max_ms": 644,
+    "statuses": {
+     "200": 80
+    }
+   },
+   "handoff": {
+    "n": 240,
+    "p50_ms": 2.2,
+    "p95_ms": 192.1,
+    "p99_ms": 665.5,
+    "max_ms": 921.2,
+    "statuses": {
+     "201": 240
+    }
+   }
+  },
+  "turned_away": {
+   "n": 40,
+   "of_hundred": 1,
+   "told_after": {
+    "n": 40,
+    "p50_ms": 66.7,
+    "p95_ms": 634.7,
+    "p99_ms": 900.1,
+    "max_ms": 900.1
+   },
+   "by": {
+    "search": 40
+   }
+  }
+ },
+ "memory_mb": {
+  "start": 257,
+  "peak": 714,
+  "after_restart": 363
+ },
+ "restart": {
+  "first_ms": 1161,
+  "again_ms": 1441,
+  "handoffs_left": 240,
+  "handoffs_lost": 0
+ }
+}

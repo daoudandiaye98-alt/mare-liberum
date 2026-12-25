@@ -79,7 +79,7 @@ export function createRepos({ file = null, skills = null, runs = null, out = nul
     // beside the answer of the brain: at most three, only when the task wants a tool and the first of them really fits
     toolsFor(q, { base = '', limit = 3 } = {}) {
       if (!R) return null; const t = String(q || ''), asksTool = TOOLISH.test(t); if (!cutWords(t).length || (ASKING.test(t) && !/\b(?:tool|library|repo|repository|github|open[- ]source|framework|package|skill)\b/i.test(t))) return null;
-      const r = ask(t, { limit: limit + 2, more: proof }), plain = r.full >= .45 && r.firm >= 2; if (!asksTool && !plain && !DOING.test(t)) return null;
+      const f = R.feel(t), plain = f.full >= .45 && f.firm >= 2; if (!asksTool && !plain && !DOING.test(t)) return null; const r = ask(t, { limit: limit + 2, more: proof });
       // a list of links or a course is no tool; what carries only half of the task is no answer
       const list = R.functions.filter((f) => f.id === 'awesome' || f.id === 'tutorials').map((f) => f.i), told = [...new Set(cutWords(t))].filter((w) => !WEAK.has(w)), of = (row) => (row[7] || []).filter((i) => r.functions.includes(R.functions[i].id)),
         // a tool rests on its own words, not on a mention somewhere in its README: the function that was asked for, or half of the telling words
