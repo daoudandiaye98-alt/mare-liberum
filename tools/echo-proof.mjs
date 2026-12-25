@@ -236,7 +236,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a tool that cannot exist opens one', 'node/core.mjs', 'if (checkerTool(m.params?.name) || ', 'if ('],
     ['a checker asks the sonar', 'node/core.mjs', 'quiet: !wk || !!sea.workApart?.(wk.key)', 'quiet: false'],
     ['a framework is taken for a checker', 'node/open.mjs', '!NO_CHECKS.test(s) && ', ''],
-    ['a deed is answered by looking something up', 'node/core.mjs', "if (!goal || DEEDS.test(String(asked || ''))) return plainNo;", 'if (!goal) return plainNo;'],
+    ['a deed is answered by looking something up', 'node/sonar.mjs', 'export const DEEDS = /^(?:create|delete|send|', 'export const DEEDS = /^(?:nothing|'],
     ['a deed is answered by looking something up at the door of the sonar', 'node/sonar.mjs', 'if (other && DEEDS.test(asked))', 'if (false)'],
     ['the nearest tools are those of another door', 'node/core.mjs', "path === '/mcp/lean' ? LEAN_TOOLS : null", 'null'],
     ['the app door answers foreign names', 'node/core.mjs', 'r = app ? r0 : await instead(m, r0);', 'r = await instead(m, r0);'],
