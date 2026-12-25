@@ -59,7 +59,7 @@ import { RESEARCH, asText as researchText, researchHelp, researchPage } from './
 import { MODES as READ_MODES, modeText } from './readmodes.mjs';
 import { modeOf, cutLong, long as longPages } from './longpage.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
-import { WAYS, apiCatalog, createWays, interfacesFor, waysAnswer, waysPaths } from './ways.mjs';
+import { WAYS, apiCatalog, apisJson, createWays, interfacesFor, waysAnswer, waysPaths } from './ways.mjs';
 import { createFollowers, followAnswer, reportOf } from './follower.mjs';
 import { ECHO, createEcho, reachDoc, reachFunnel, reachPage, sourceOf, surfaceOf } from './echo.mjs';
 import { WEB, WEB_TOOLS, webAsk, webAnswer, webMcp, webStatus, createPace, webConfig } from './webdoor.mjs';
@@ -4006,6 +4006,8 @@ async function handleOne(req, db, cfg = {}) {
       return path === ECHO.path && /text\/html/.test(req.headers.get('accept') || '') ? new Response(reachPage(base, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60', vary: 'accept', ...CORS } }) : json(d, 200, { 'cache-control': 'public, max-age=60', vary: 'accept', ...CORS });
     }
     // (since 3.243) the catalogue of the interfaces of this domain (RFC 9727): where each one is described for a program and for a person
+    // (since 3.264) the same for the readers of APIs.json (node/ways.mjs)
+    if ((path === '/.well-known/apis.json' || path === '/apis.json') && (req.method === 'GET' || req.method === 'HEAD')) return json(apisJson(base, RELEASES[0]?.[1]?.slice(0, 10)), 200, { 'cache-control': 'public, max-age=3600', ...CORS });
     if (path === '/.well-known/api-catalog' && (req.method === 'GET' || req.method === 'HEAD')) return new Response(JSON.stringify(apiCatalog(base)), { headers: { 'content-type': 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"', 'cache-control': 'public, max-age=3600', ...CORS } });
     // (since 3.243) the keys that may sign for this domain at the official MCP registry: those of the house, and the one this node made for itself
     if (path === '/.well-known/mcp-registry-auth') { const lines = [...(cfg.registryLines || []), ...(cfg.registryKey ? [cfg.registryKey.line] : [])]; return lines.length ? new Response(`${lines.join('\n')}\n`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } }) : json({ error: { code: 'NOT_FOUND', message: 'this node signs for nothing at the registry' } }, 404, CORS); }

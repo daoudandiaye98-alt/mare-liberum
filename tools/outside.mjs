@@ -64,6 +64,7 @@ const STEPS = [
   ['find', 'the Unibrain takes a question', '/brain', { headers: { accept: 'text/html' } }, 200, (t) => /<form action="\/brain"/.test(t)],
   ['find', 'the resident skill', '/resident.md', {}, 200, (t) => /^---/.test(t)],
   ['find', 'the card of the MCP server', '/.well-known/mcp/server-card.json', {}, 200, (t, j) => !!j],
+  ['find', 'the catalogue for apis.io', '/.well-known/apis.json', {}, 200, (t, j) => j?.specificationVersion === '0.26' && j.apis.length > 4],
   ['find', 'the map of sites', '/sitemap.xml', {}, 200, (t) => /<sitemapindex|<urlset/.test(t)],
   ['find', 'what a crawler may', '/robots.txt', {}, 200, (t) => /User-agent/i.test(t)],
   ['ask', 'the exit code of a container', '/brain?fmt=beside&q=exit+code+137', {}, 200, (t, j) => /SIGKILL|memory/i.test(j?.answer || '')],
