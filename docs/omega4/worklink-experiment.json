@@ -1,8 +1,8 @@
 {
  "schema": "mare.omega4.worklink/1",
- "at": "2026-12-25T18:44:08.779Z",
+ "at": "2026-12-25T19:18:19.459Z",
  "version": "3.263.0",
- "commit": "cd094732b15a7c34898944742622654a5ae6cea7",
+ "commit": "987ca3907aa5057379affbfbec2afb88ee435115",
  "test_or_live": "live",
  "origin": "read by the operator from the public pages of the node; own calls carry the name MareLiberum-session and are counted nowhere",
  "state": "live",

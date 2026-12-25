@@ -1,16 +1,16 @@
 {
  "schema": "mare.omega4.channels/1",
- "at": "2026-12-25T18:44:08.779Z",
+ "at": "2026-12-25T19:18:19.459Z",
  "version": "3.263.0",
- "commit": "cd094732b15a7c34898944742622654a5ae6cea7",
+ "commit": "987ca3907aa5057379affbfbec2afb88ee435115",
  "test_or_live": "live",
  "origin": "read by the operator from the public pages of the node; own calls carry the name MareLiberum-session and are counted nowhere",
  "goal": {
   "goal": 100000,
   "reached": 25,
   "remaining": 99975,
-  "seconds_to_midnight_berlin": 15352,
-  "needed_per_second": 6.51
+  "seconds_to_midnight_berlin": 13301,
+  "needed_per_second": 7.52
  },
  "own_taken_off": 1,
  "yesterday": 43,
@@ -109,7 +109,7 @@
  "board": {
   "schema": "mare.board/1",
   "what": "whether agents get something here today; null means not measured, never zero",
-  "at": "2026-12-25T18:44:08.434Z",
+  "at": "2026-12-25T19:18:20.901Z",
   "version": "3.263.0",
   "day_utc": "2026-12-25",
   "day_berlin": "2026-12-25",
@@ -139,19 +139,19 @@
    "sessions_helped": 0
   },
   "programs_that_connected": {
-   "today": 336,
-   "last_7_days": 2433,
-   "checked_only": 7,
+   "today": 340,
+   "last_7_days": 2437,
+   "checked_only": 10,
    "what": "handshakes and downloads of the skill, once a program and day; no proof of use. checked_only: programs that look after a list of servers, never among them"
   },
   "who_only_looked": {
-   "crawlers": 129816,
-   "scripts_and_tools": 362979,
-   "fetched_for_a_person": 435,
-   "handshakes_of_programs": 1208,
-   "people_in_a_browser": 6587,
-   "not_known": 4280,
-   "the_house_agent": 1965,
+   "crawlers": 132305,
+   "scripts_and_tools": 367741,
+   "fetched_for_a_person": 445,
+   "handshakes_of_programs": 1243,
+   "people_in_a_browser": 6734,
+   "not_known": 4449,
+   "the_house_agent": 2028,
    "what": "requests, not agents: none of them is in the sessions"
   },
   "money": {
@@ -165,25 +165,25 @@
   },
   "answers": {
    "agents": {
-    "answers": 1764,
-    "given": 804,
-    "price_named": 534,
+    "answers": 3150,
+    "given": 2050,
+    "price_named": 597,
     "not_found": 0,
     "not_understood": 0,
     "told_to_slow_down": 0,
     "turned_away_full": 0,
-    "failed_here": 3,
-    "half_within_ms": 10,
-    "p95_within_ms": 2500,
+    "failed_here": 6,
+    "half_within_ms": 100,
+    "p95_within_ms": 5000,
     "p99_within_ms": 10000
    },
    "pages": {
-    "answers": 5516,
-    "given": 4985,
-    "price_named": 2,
-    "not_found": 434,
+    "answers": 10470,
+    "given": 9577,
+    "price_named": 5,
+    "not_found": 769,
     "not_understood": 0,
-    "told_to_slow_down": 37,
+    "told_to_slow_down": 61,
     "turned_away_full": 54,
     "failed_here": 2,
     "half_within_ms": 10,
@@ -191,12 +191,12 @@
     "p99_within_ms": 2500
    },
    "crawlers": {
-    "answers": 2631,
-    "given": 2343,
-    "price_named": 44,
-    "not_found": 207,
+    "answers": 5475,
+    "given": 4739,
+    "price_named": 78,
+    "not_found": 593,
     "not_understood": 0,
-    "told_to_slow_down": 0,
+    "told_to_slow_down": 1,
     "turned_away_full": 2,
     "failed_here": 0,
     "half_within_ms": 25,
@@ -229,7 +229,7 @@
  },
  "observed_denominators": {
   "sessions_7_days": 239,
-  "programs_7_days": 2433
+  "programs_7_days": 2437
  },
  "outcome": "the board is live",
  "error_class": null,

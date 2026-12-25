@@ -169,6 +169,78 @@
  "remaining_blockers": [
   "5,448 of 8,448 handoffs were refused: the sea kept 3,000 a day for all together. Mended in 3.264: the room of the day counts, not the number"
  ],
- "next_executable_action": "the same load for ten minutes at three times the pace, and with 1 and 20 of 100 outside sources slow",
- "says_de": "8.460 Sitzungen mit je acht Aufrufen in 60 Minuten auf der eigenen Prüfmaschine, das sind 2,35 in der Sekunde oder 203.040 am Tag, dazu 6 Crawler-Aufrufe in der Sekunde. Die Hälfte der Antworten war in 4,7 ms da, 95 von 100 in 660,1 ms, 99 von 100 in 3.895,2 ms. Kein Aufruf schlug fehl, einer wurde abgewiesen. Brauchbar waren 92,0 %: Die Übergaben stießen nach 21 Minuten an eine Grenze von 3.000 am Tag, die 3.264 aufhebt. Speicher höchstens 927 MB. Kein Aufruf davon zählt als Nutzung."
+ "next_executable_action": "none on this machine: more than one node needs a decision about its cost",
+ "says_de": "8.460 Sitzungen mit je acht Aufrufen in 60 Minuten auf der eigenen Prüfmaschine, das sind 2,35 in der Sekunde oder 203.040 am Tag, dazu 6 Crawler-Aufrufe in der Sekunde. Die Hälfte der Antworten war in 4,7 ms da, 95 von 100 in 660,1 ms, 99 von 100 in 3.895,2 ms. Kein Aufruf schlug fehl, einer wurde abgewiesen. Brauchbar waren 92,0 %: Die Übergaben stießen nach 21 Minuten an eine Grenze von 3.000 am Tag, die 3.264 aufhebt. Speicher höchstens 927 MB. Danach fünf Minuten im dreifachen Takt mit der Fassung 3.264 (7,05 Sitzungen in der Sekunde, 609.120 am Tag): 99,9 % brauchbar, kein Fehlschlag, 46 von 18.720 abgewiesen, keine Übergabe verloren. Und vier Minuten, in denen jede fünfte fremde Quelle langsam war: alles brauchbar. Kein Aufruf davon zählt als Nutzung.",
+ "three_times_the_pace": {
+  "commit": "987ca3907aa5057379affbfbec2afb88ee435115",
+  "seconds": 300,
+  "outcome": "fail",
+  "sessions": {
+   "a_second": 7.05,
+   "a_day": 609120,
+   "calls_each": 8,
+   "begun": 2115,
+   "crawler_calls_a_second": 6,
+   "slow_of_hundred": 5,
+   "usable_share": 0.9986,
+   "not_usable": {
+    "a page read 503": 24
+   },
+   "told_429": 0,
+   "turned_away_503": 46
+  },
+  "all": {
+   "n": 18674,
+   "p50_ms": 8.8,
+   "p95_ms": 2351.2,
+   "p99_ms": 3913.1,
+   "max_ms": 12608.6
+  },
+  "memory_mb": {
+   "start": 378,
+   "peak": 999,
+   "after_restart": 449
+  },
+  "restart": {
+   "first_ms": 4258,
+   "again_ms": 4516,
+   "handoffs_left": 2112,
+   "handoffs_lost": 0
+  }
+ },
+ "every_fifth_source_slow": {
+  "commit": "987ca3907aa5057379affbfbec2afb88ee435115",
+  "seconds": 240,
+  "outcome": "pass",
+  "sessions": {
+   "a_second": 2.35,
+   "a_day": 203040,
+   "calls_each": 8,
+   "begun": 564,
+   "crawler_calls_a_second": 6,
+   "slow_of_hundred": 20,
+   "usable_share": 1,
+   "not_usable": {},
+   "told_429": 0,
+   "turned_away_503": 0
+  },
+  "all": {
+   "n": 5952,
+   "p50_ms": 5.2,
+   "p95_ms": 4334.9,
+   "p99_ms": 6949.4,
+   "max_ms": 14079.9
+  },
+  "memory_mb": {
+   "start": 392,
+   "peak": 823,
+   "after_restart": 434
+  },
+  "restart": {
+   "first_ms": 7300,
+   "again_ms": 4436,
+   "handoffs_left": 544,
+   "handoffs_lost": 0
+  }
+ }
 }
