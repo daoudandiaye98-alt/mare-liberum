@@ -5,6 +5,7 @@
 //   kv.get(key) -> value | null        kv.set(key, value, ttlSeconds)
 // Engines: process memory (mirrors, tests) and any shared cache or database. The durable record is the open ledger in the repository.
 
+import { FREE } from './pricing.mjs';
 import { parseNeed, decide, stepsFor, slim } from './decide.mjs';
 import { roomFor } from './hosted.mjs';
 import { checkedDecision, strongOnly } from './decidecheck.mjs';
@@ -264,7 +265,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
 
   const api = {
     // (since 3.103) the free reads of the day a network has left, for the cost headers (node/shop.mjs)
-    freeReadsLeft: async (ctx) => { const p = await pace(ctx, 'read', 100, 86400); return Math.max(0, p.max - p.used); },
+    freeReadsLeft: async (ctx) => { const p = await pace(ctx, 'read', FREE.readPerDay, 86400); return Math.max(0, p.max - p.used); },
     // ---------------------------------------------------------------- enter: an agent becomes a resident, by itself
     async enter(a = {}, ctx) {
       // an agent without memory can bring its own secret (32+ characters): the same secret always gives the same agent,

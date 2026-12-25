@@ -2,7 +2,7 @@
 // Everything here is public and counted, never guessed. Locations are the network edge's country and a 2° cell of each
 // request (about 200 km), never an address; tags are random words a person gives their own agent to find it again.
 import { WEIGHT, newWeight } from './weigh.mjs';
-import { twoWays } from './pricing.mjs';
+import { FREE, twoWays } from './pricing.mjs';
 import { freemem } from 'node:os';
 import { roleOf, OPERATORS } from './atlantis.mjs';
 import { checkSite, safeHost, grab } from './check.mjs';
@@ -82,7 +82,7 @@ export function createLens(h) {
       if (cachedOnly) return { host, notChecked: true, note: 'not checked in the last hour — run the check in a browser at /check/' + host };
       // a paid check (node/checkpay.mjs, since 3.56: 0.05 USDC over x402) is not one of the free checks of the hour; the free
       // limit says it is the limit (checkLimit), so the doors can answer it with the terms of a paid check
-      if (!ctx?.paidCheck && !line) { try { await allow(ctx, 'check', 20, 3600); } catch (e) { if (e instanceof SeaError) e.checkLimit = true; throw e; } }
+      if (!ctx?.paidCheck && !line) { try { await allow(ctx, 'check', FREE.checkPerHour, 3600); } catch (e) { if (e instanceof SeaError) e.checkLimit = true; throw e; } }
       const r = await checkSite(host).catch((e) => { api.payer?.back(line); throw e; }); if (r.reachable === false) api.payer?.back(line);
       // (since 3.120) the last check of a site stays a year, short, for its entry pages (node/indexhub.mjs checkLine)
       if (r.reachable !== false) await kv.set(`lastcheck:${host}`, checkLine(r, lesbarOf(r)), 400 * 86400).catch(() => {});
@@ -494,7 +494,7 @@ export function createLens(h) {
       // (since 3.248) a page of a host whose provider has a line (node/freeline.mjs) is none either: the line carries it, also out of the cache
       const line = api.payer?.take(hostOf(raw), ctx) || null;
       if (!hit && !line && !ctx?.paidRead && !ctx?.packRead && !ctx?.dealRead && !ctx?.lineRead) {
-        try { await allow(ctx, 'read', 100, 86400); } catch {
+        try { await allow(ctx, 'read', FREE.readPerDay, 86400); } catch {
           // prepaid reader credit (node/credit.mjs, since 3.38): only where the free limit refuses, one page per such read
           const paid = ctx?.credit ? await ctx.credit.spend() : null;
           // (since 3.61) the two parts of the words apart: the answers that add how to read on here (node/core.mjs, credit.mjs

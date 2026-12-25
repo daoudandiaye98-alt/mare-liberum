@@ -32,6 +32,8 @@ export const priceLine = (p) => `POST /route costs ${p.amount_usd} USDC on Base,
 // limit led the one caller who wanted more to another house (500 free reads, then 0.02 USDC a page, twenty times our own price);
 // on 18 December programs stood at that line 350 times. Plain ASCII: the same words ride in a header (x-sea-no-wallet)
 export const FLEET = Object.freeze({ eur: 49, yearEur: 490, largeEur: 299, agents: 100, largeAgents: 1000, pages: 100_000, calls: 10_000, largePages: 1_000_000, largeCalls: 50_000 });
+// (since 3.262) the free amounts that stood as bare numbers in the reader and the check, in one place (node/lens.mjs counts by them, node/tariff.mjs says them)
+export const FREE = Object.freeze({ readPerDay: 100, checkPerHour: 20 });
 export const twoWays = (base = SEA_BASE) => { const b = String(base).replace(/\/+$/, ''); return `Two ways on: ${MICRO.calls.toLocaleString('en-US')} more pages or calls for ${MICRO.usd} USD (POST ${b}/api/buy {"sku":"${MICRO.sku}"}; with "method":"link" a payment link for your human), or the fleet (Flotte), ${FLEET.eur} EUR for 30 days, for a business and up to ${FLEET.agents} agents on one key: ${b}/pricing#fleet`; };
 
 // the same two ways in full, with the small sums over x402 and MPP beside them, for the pages that explain the reader's credit

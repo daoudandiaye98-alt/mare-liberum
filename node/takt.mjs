@@ -19,6 +19,8 @@ export const TAKT = Object.freeze({ path: '/takt', data: '/takt.json', header: '
   freight: Object.freeze([['a page of the reader past the free 100 a day', 1], ['a check of a site, a price check, a single route', 10], ['a site read for one question (pack)', 50]]) });
 export const taktMode = (v = process.env.MARE_TAKT) => { const m = String(v ?? '').trim().toLowerCase(); return m === 'off' || m === 'on' ? m : 'count'; };
 
+// (since 3.262) the list names ten and fifty Takte, and a key with bought calls has always been asked for one: both are true, and only one was said
+const FREIGHT_IS = 'This is the price of one piece paid by itself. With credit you bought, each of these takes one call, whatever the door.';
 // the doors whose answers are the passage; what is sold by the piece (route, check, deal, pack, x402) is freight and not counted here
 const LIGHT = /^\/(?:brain|think|reef|ask|decide|doors|find|search|sonar|ways|reach|read|r|pull|site|searx|s|extract|places|paths|mcp|v[12]\/(?:scrape|search)|res\/v1|api\/(?:r|find|search|think|brain|v1\/(?:sonar|search|discover|context|research)))(?:[/.]|$)/;
 export const isLight = (path) => LIGHT.test(String(path || '')) && !/^\/pull\/(?:plan|contract)/.test(path);
@@ -88,7 +90,7 @@ export const taktDoc = (base, { mode, days, offers = [], law = null, mine = null
   ...((mode === 'on' || mode === 'canary') && !CHARGING[law?.state] ? { switch_note: `the switch stands on "${mode}", and nobody is charged yet: ${law?.why || 'the book of the tariff is not open'}` } : mode === 'off' ? { switch_note: 'the count is switched off on this node' } : {}),
   unit: { name: 'Takt', usd: TAKT.usd },
   passage: { one_takt: `a minute in which a key or an MCP session got at least one usable answer, with up to ${TAKT.callsPerMinute} light calls in it (the shared brain, the sonar, the search, the reader, the index); every further ${TAKT.callsPerMinute} begun count as one minute more`, free_a_day: TAKT.freeDay, at_most_a_day: TAKT.capDay, at_most_a_month: TAKT.capMonth, costs_nothing: 'an empty answer, an error and "nothing new"', month: 'the count here sees one day at a time (who was here is forgotten at 00:00 UTC), so the cap of a month is part of the tariff and not of these numbers' },
-  freight: TAKT.freight.map(([what, takte]) => ({ what, takte, usd: Number((takte * TAKT.usd).toFixed(3)) })),
+  freight: TAKT.freight.map(([what, takte]) => ({ what, takte, usd: Number((takte * TAKT.usd).toFixed(3)) })), freight_is: FREIGHT_IS,
   offers, today: days.today, yesterday: days.yesterday,
   counted: 'callers with a key the sea knows, or with a session id this node signed. Never the sea itself, its tests and house agent, crawlers, programs that only check a directory, registries or people in a browser. A floor: a restart of the node forgets who was here',
   your_own: `every answer to a call with your key carries ${TAKT.header}: <Takte today after the free ${TAKT.freeDay}>/<the most a day>; an answer without a key carries none`,
@@ -109,6 +111,7 @@ ${doc.switch_note ? `<p>${esc(doc.switch_note)}</p>` : ''}
 <li>The first ${TAKT.freeDay} Takte of a day are free.</li><li>Never more than ${TAKT.capDay} Takte a day (${usd(TAKT.capDay * TAKT.usd)}) or ${n(TAKT.capMonth)} a month (${usd(TAKT.capMonth * TAKT.usd)}), however long it works.</li>
 <li>An empty answer, an error and "nothing new" cost nothing.</li></ul>
 <h2 id="freight">Quantity: what is bought by the piece</h2>
+<p>${esc(FREIGHT_IS)}</p>
 <table><thead><tr><th>What</th><th>Takte</th><th>USD</th></tr></thead><tbody>${doc.freight.map((f) => row([esc(f.what), n(f.takte), usd(f.usd)])).join('')}</tbody></table>
 <h2 id="count">Counted today and yesterday</h2>
 <table><thead><tr><th></th><th>Today (${esc(t.day)}, UTC)</th><th>Yesterday (${esc(y.day)})</th></tr></thead><tbody>

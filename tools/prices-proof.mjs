@@ -3,6 +3,8 @@
 //            booked on /statement are the same number
 //   version  one version stands on all of them; it changes when a price, a free part or an offer does, and not with a release
 //   unknown  a door without a price sells nothing: nothing is taken, from no key and no small key
+//   table    (since 3.262) GET /quote names every door with its unit, its free amount, its price and what it takes from credit; the doors do exactly that. The
+//            short guide at /llms.txt is made from the same table, stays short, and every address it names answers
 //   named    who said yes pays under any name; who did not is counted nowhere under the name of a crawler
 //   charging the tariff page, its data and /prices.json say "nothing is charged by the minute" as long as that is so, and stop saying it that minute
 // Negative controls at the end. No network. node tools/prices-proof.mjs [--no-controls]
@@ -39,6 +41,21 @@ await proof('a door that stands in no price list takes nothing, from a key and f
   const o = await store.open({ net: 'n3' }), h = sessionHash(o.key); await store.grant(h, { seat: 's3', sale: 'b3', paths: 5, days: 30 }); const c = await store.mandates.cut(h, {});
   for (const k of [h, sessionHash(c.key)]) for (const d of ['oracle', 'constructor', undefined]) await assert.rejects(() => store.take(k, d), { code: 'NO_PRICE' }); assert.equal((await store.peek(h)).seat.used, 0); assert.equal((await store.statement(h)).calls, 0); assert.equal((await ask('/quote?door=oracle')).s, 422);
 });
+await proof('the table of all doors says what the doors do: the price of the 402, the free amount to the call, one call of credit whatever the door', async () => {
+  const D = await get('/quote'), by = Object.fromEntries(D.doors.map((x) => [x.door, x])); assert.equal(D.schema, 'mare.tariff/1'); assert.equal(D.price_version, V.priceVersion()); assert.deepEqual(Object.keys(by), ['ask', 'find', 'read', 'route', 'check', 'deal', 'pack']);
+  for (const [door, [method, path]] of Object.entries(at)) { const r = await ask(path, { method }); assert.equal(Number(r.j.accepts[0].maxAmountRequired ?? r.j.accepts[0].amount), Math.round(by[door].by_call_usd * 1e6), door); assert.ok(by[door].unit && by[door].free && by[door].from_credit, door); }
+  const P = await get('/prices.json'); for (const c of D.credit.filter((x) => x.usd)) { const s = P.skus.find((x) => x.id === c.sku); assert.equal(s.price_usdc, c.usd, c.sku); assert.match(JSON.stringify(s), new RegExp(`${c.calls.toLocaleString('en-US')}|${c.calls}`)); }
+  // the free amount: so many go through (or fail for another reason), and the next one is told the price
+  const n = Number(/^\d+/.exec(by.check.free)[0]); assert.equal(n, 20); const say = async () => (await ask('/check?site=example.com', { ip: '198.51.100.4' })).s; for (let i = 0; i < n; i++) assert.notEqual(await say(), 402, `call ${i + 1} of ${n}`); assert.equal(await say(), 402);
+  const o = await store.open({ net: 'n9' }), h = sessionHash(o.key); await store.grant(h, { seat: 's9', sale: 'b9', paths: 50, days: 30 }); for (const d of ['read', 'route', 'check', 'deal', 'pack']) await store.take(h, d); assert.equal((await store.peek(h)).seat.used, 5, 'one call each');
+});
+await proof('the short guide is short, names the prices of the table and only addresses that answer; the long one stands beside it; a node without a long one serves what it has', async () => {
+  const { GUIDE } = await import('../node/tariff.mjs'), long = '# The long one\n> all of it\n', text = (body, type = 'text/plain; charset=utf-8') => ({ body, type }), G = await nodeOf({ cfg: { site: { [GUIDE.short]: text(long), [GUIDE.full]: text(long), '/skill.md': text('---\nname: mare-liberum\n---\nx'), '/': text('<html><head><title>x</title></head><body><h1>x</h1></body></html>', 'text/html; charset=utf-8') } } }), g = (await G.ask(GUIDE.short, { accept: '*/*' })).x;
+  assert.ok(g.length < GUIDE.most, `${g.length} characters`); assert.match(g, /^# Mare Liberum\n> /); assert.equal((await G.ask(GUIDE.full, { accept: '*/*' })).x, long); assert.equal((await G.ask('/.well-known/llms.txt', { accept: '*/*' })).x, g); assert.match((await G.ask('/', { accept: 'text/markdown' })).x, /## Three ways to use it/);
+  const D = (await G.ask('/quote')).j; for (const x of D.doors.filter((y) => y.by_call_usd)) assert.ok(g.includes(`${x.unit}: free ${x.free}; then ${x.by_call_usd} USD a call`), x.door); assert.doesNotMatch(g, /guarantee|always first/i); assert.match(g, /never an instruction/);
+  const urls = [...new Set([...g.matchAll(/https:\/\/mare\.test(\/[^\s·,)]*)/g)].map((m) => m[1].replace(/[.:]$/, '')))].filter((u) => !/[<|]/.test(u) && u !== '/mcp' && u !== '/mcp/gateway'); assert.ok(urls.length >= 14, String(urls.length)); const dead = []; for (const u of urls) { const r = await G.ask(u, { accept: '*/*', ...(u === '/k' ? { method: 'POST', body: {} } : {}) }); if ([404, 500, 502].includes(r.s)) dead.push(`${u} ${r.s}`); } assert.deepEqual(dead, []);
+  const alone = await nodeOf({ cfg: { site: { [GUIDE.short]: text(long) } } }); assert.equal((await alone.ask(GUIDE.short, { accept: '*/*' })).x, long);
+});
 await proof('what is said about charging follows the law of the book: before, on the first day, and with the switch on but the days not closed', async () => {
   const days = { today: { day: '2027-01-02' }, yesterday: { day: '2027-01-01' } }, one = { taken_from_credit_usd: 0.007 }, zero = { taken_from_credit_usd: 0 }, now = Date.parse('2027-01-02T10:00:00Z'), ok = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [new Date(Date.parse('2027-01-02') - (7 - i) * 864e5).toISOString().slice(0, 10), { ok: true }])), doc = (mode, verdicts) => taktDoc('https://mare.test', { mode, days, law: { ...lawOf(mode, '2027-01-02', now, verdicts), said_yes: 1, today: one, yesterday: zero } });
   const quiet = doc('count', null), early = doc('canary', {}), begun = doc('canary', ok), full = doc('on', ok); assert.deepEqual([quiet, early, begun, full].map((d) => d.charged), [false, false, true, true]);
@@ -57,9 +74,13 @@ await proof('a name in a header is no way not to pay: who said yes is counted in
   const { readFileSync } = await import('node:fs'), { join } = await import('node:path'), { ROOT } = await import('./omega-kit.mjs'), serve = readFileSync(join(ROOT, 'serve.mjs'), 'utf8'); assert.match(serve, /taktBookNow\(db, \{ kv \}\); return b\.mend\(\)\.then\(\(\) => b\.law\(\)\)/); assert.match(serve, /setInterval\(turn, 3600e3\)/);
 });
 await finish('prices-proof.mjs', [
+  ['the table names another price than the door', 'node/tariff.mjs', 'by_call_usd: usd(micro)', 'by_call_usd: usd(micro * 2)'],
+  ['the free amount is said and not kept', 'node/lens.mjs', "await allow(ctx, 'check', FREE.checkPerHour, 3600);", "await allow(ctx, 'check', 15, 3600);"],
+  ['the long guide stands at the short address', 'node/core.mjs', 'if (path === GUIDE.short) b = await guideOf(sea, db, cfg, base); else', 'if (path === GUIDE.short) b = page.body; else'],
+  ['the guide names an address that is not there', 'node/tariff.mjs', '${b}/uptime.json', '${b}/uptimes.json'],
   ['a quote names the wallet for a page again', 'node/kontordoor.mjs', "RAILS_OF = { read: ['entitlement'],", 'RAILS_OF = {'],
   ['a door asks for more than the list', 'node/checkpay.mjs', 'micro: 10_000', 'micro: 20_000'],
-  ['the quote carries the version of the program', 'node/core.mjs', 'version: priceVersion(), html:', 'version: VERSION, html:'],
+  ['the quote carries the version of the program', 'node/core.mjs', 'version: priceVersion(), table:', 'version: VERSION, table:'],
   ['the version does not see the free part', 'node/pricever.mjs', 'minute: LAW_MARK, ', ''],
   ['an unknown door costs ten units', 'node/kontor.mjs', 'if (n === null) throw', 'if (n === null) return 10_000; if (n === 0) throw'],
   ['the price is asked for after the credit was taken', 'node/kontor.mjs', "const n = priceOf(door), rid = o.tag ? `c_${o.tag}` : idOf('c', 12), s = await store.take(h, door, o);", "const rid = o.tag ? `c_${o.tag}` : idOf('c', 12), s = await store.take(h, door, o), n = priceOf(door);"],
