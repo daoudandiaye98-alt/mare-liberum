@@ -70,6 +70,18 @@ await proof('(since 3.264) an office belongs to its field, a day to the word it 
   assert.equal(line('In what year did Anna Hambleton first appear in Genova City?', '# List of characters\n\nYolanda Hambleton first appeared in Genova City on June 30, 2005, as the mother of Devon.', 'List of characters'), null); assert.match(line('In what year did Anna Hambleton first appear in Genova City?', '# List of characters\n\nAnna Hambleton first appeared in Genova City on June 25, 2008.', 'List of characters') || '', /2008/);
   const D = 'In what year did Belinda Mbeto become the Deputy President of South Africa?'; assert.equal(line(D, "# Belinda Mbeto\n\nIn South Africa's first elections in April 1994, Mbeto became a member of the National Assembly of South Africa.", 'Belinda Mbeto'), null); assert.match(line(D, '# Belinda Mbeto\n\nShe became the Deputy President of South Africa in 2008.', 'Belinda Mbeto') || '', /2008/);
 });
+await proof('(since 3.264) what only describes a name ties nothing, what is measured is a number in its unit, and a species carries who described it and when', () => {
+  const yes = (q, text, title, rx) => assert.match(line(q, text, title) || '', rx, q), no = (q, text, title) => assert.equal(line(q, text, title), null, q);
+  yes('What is the surname of the individual who won the Mendola Medal and Prize in 1955?', '# Mendola Medal and Prize\n\n- 1956: Thomas Summers\n- 1955: Peter Grayling\n- 1954: John Rowland', 'Mendola Medal and Prize', /1955: Peter Grayling/);
+  yes('In which year was computer scientist Elisabeth Michelle Bolding named a Fellow of the Institute of Moss and Lichen Engineers?', '# Elisabeth Bolding\n\nBolding was named Fellow of the Institute of Moss and Lichen Engineers (IMLE) in 2014 for her work.', 'Elisabeth Bolding', /2014/);
+  yes('What were the month, day, and year Sir Nathan Brand, English college head, died?', '# Nathan Brand\n\nSir Nathan Brand (c. 1573 – 6 November 1652) was an English college head.', 'Nathan Brand', /6 November 1652/);
+  yes('In which U.S. state was painter David Whalen born?', '# David Whalen\n\nDavid Whalen was born in Bristol, Tennessee, in 1967.', 'David Whalen', /Tennessee/); yes('In what city did the mathematician Josef Ostrow pass away?', '| Died | 29 November 2020 (aged 86) Ankara, Turkey |', 'Josef Ostrow', /Ankara/);
+  yes('In which year was the municipality of Yarumbo, Antioquia, Colombia, founded?', '# Yarumbo\n\nYarumbo is a municipality in Antioquia.\n\nYarumbo was founded in 1787 as San Pablo de Lora.', 'Yarumbo', /1787/); yes('What was the municipality of Yarumbo, Antioquia, Colombia, originally named when it was first founded?', '# Yarumbo\n\nYarumbo, Antioquia was founded in 1787 as San Pablo de Lora.', 'Yarumbo', /San Pablo de Lora/);
+  yes('In what year was the beetle species Conalia minor described?', 'Binomial name\n\nConalia minor Ray, 1946', 'Conalia minor', /Ray, 1946/); no('In what year was the beetle species Conalia minor described?', 'Conalia minor is a beetle. It lives near Conalia major Ray, 1946', 'Conalia minor');
+  yes('What is the peak in meters of the Cochito volcanic group?', '| Highest point |\n| Elevation | 1,435 m (4,708 ft) |', 'Cochito Volcanic Group', /1,435 m/); yes('The Jansen Interceptor (1950), produced from 1950 to 1957, had a wheelbase measurement of what in millimeters?', '| Production | 1950–1957 88 produced |\n| Wheelbase | 112 in (2,845 mm) |', 'Jansen Interceptor (1950)', /2,845 mm/);
+  no('The Jansen Interceptor (1950), produced from 1950 to 1957, had a wheelbase measurement of what in millimeters?', '| Wheelbase | 112 in |', 'Jansen Interceptor (1950)');
+  no('What breed was Molly the Sheep?', 'Molly with her firstborn lamb, Bonnie', 'Molly (sheep)');
+});
 
 say('the judge');
 await proof('a passage about the subject is opened, not answered, and it is said what is missing', () => {
@@ -105,8 +117,12 @@ await finish('asked-proof.mjs', [
   ['any office will do', 'node/asked.mjs', "if (ask.role && !ask.role.test(`${T} ${H.f} ${f} ${P}`)) continue;", ""],
   ['the day he left is the day he came', 'node/asked.mjs', "return !e || W.some((w) => w.rx.test(e[1]));", "return true;"],
   ['any bearer of the last name', 'node/asked.mjs', "if (own.some((x) => x.g.length === 2 &&", "if (false && own.some((x) => x.g.length === 2 &&"],
+  ['a description ties like a deed', 'node/asked.mjs', "ties = W.reduce((n, w, k) => n + (!w.name && !w.fig && !w.by ?", "ties = W.reduce((n, w, k) => n + (!w.name && !w.fig ?"],
+  ['a number without its unit will do', 'node/asked.mjs', "if (ask.units.length) return uniq(ask.units.flatMap((rx) => all(rx))).filter(no);", ""],
+  ['any species will do', 'node/asked.mjs', "i = F.findIndex((f) => rx.test(f)); if (i >= 0)", "i = F.findIndex((f) => /ray, 1946/.test(f)); if (i >= 0)"],
+  ['the words under a picture are the answer', 'node/asked.mjs', "&& !(row && W.some((w, k) => w.fig && !w.by && inS[k]))) continue;", "&& !row) continue;"],
   ['a note at the foot is an answer', 'node/asked.mjs', "if (/^[\\s\\d.*-]*(?:↑|\\^\\s)/.test(raw)) continue;", ""],
-  ['what it is counts as what it was called', 'node/asked.mjs', "if (ask.renamed) c = BEFORE.test(f) ? c.filter((x) => calledSo(f, x)) : [];", ""],
+  ['what it is counts as what it was called', 'node/asked.mjs', ".filter((x) => calledSo(f, x)) : [];", ".filter(() => true) : c;"],
   ['somebody is his own birthplace', 'node/asked.mjs', "!(ask.life && ask.groups.some((g) =>", "!(false && ask.groups.some((g) =>"],
   ['a figure may be missing', 'node/asked.mjs', "must: by ? false : fig || (!name", "must: by ? false : (!name"],
   ['a passage is enough', 'node/sonarjudge.mjs', "if (strict(ask) && !C[kind]", "if (false && !C[kind]"],
