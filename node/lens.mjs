@@ -7,6 +7,7 @@ import { freemem } from 'node:os';
 import { roleOf, OPERATORS } from './atlantis.mjs';
 import { checkSite, safeHost, grab } from './check.mjs';
 import { readUrl, READER_UA } from './reader.mjs';
+import { secondChance, knownWay, hasOfficial } from './chance.mjs';
 import { long, forQuestions } from './longpage.mjs';
 import { packOf, packTarget, PACK } from './pack.mjs';
 import { RESEARCH, researchOf, partsOf } from './research.mjs';
@@ -509,9 +510,16 @@ export function createLens(h) {
       // spent on a read that brings none (robots.txt, no answer, an error of the site, a kind of file it does not read, an empty
       // page) is given back at once, and the answer states what is left as before
       const giveBack = async () => { api.payer?.back(line); if (!ctx?.creditUsed || !ctx.credit?.back) return; const b = await ctx.credit.back().catch(() => null); if (b?.ok) ctx.creditUsed = b; };
-      const r = hit || await readUrl(raw, { full, ...(shape ? { shape } : {}), robots: async (host) => { const k = `robots:${host}`, c = await kv.get(k); if (c) return c; const g = await grab(`https://${host}/robots.txt`, { max: 150_000, ms: 5000, ua: READER_UA }); const v = { status: g.status, body: g.status === 200 && !/<html/i.test(g.body || '') ? g.body : '' }; await kv.set(k, v, 3600); return v; } }).catch(async (err) => { await giveBack(); throw err; });
+      const robots = async (host) => { const k = `robots:${host}`, c = await kv.get(k); if (c) return c; const g = await grab(`https://${host}/robots.txt`, { max: 150_000, ms: 5000, ua: READER_UA }); const v = { status: g.status, body: g.status === 200 && !/<html/i.test(g.body || '') ? g.body : '' }; await kv.set(k, v, 3600); return v; };
+      let r = hit || await readUrl(raw, { full, ...(shape ? { shape } : {}), robots }).catch(async (err) => { await giveBack(); throw err; });
+      // (since 3.265) the second chance (node/chance.mjs): a page that did not open is asked for at the publisher's official interface, where
+      // there is one; else a way of the site that was opened here before. Never for the app door (ctx.chance false: its answers stay as reviewed)
+      if (!hit && !markup && !shape && ctx?.chance !== false) {
+        const c = await secondChance(r, { kv }).catch(() => null);
+        if (c?.page) r = c.page; else if (r.error || r.blocked) { const way = c?.way || (r.status === 429 ? null : await knownWay(kv, r.host, (u) => readUrl(u, { robots })).catch(() => null)); if (way) r = { ...r, way }; }
+      }
       if (!hit && !r.markdown) await giveBack();
-      if (!hit && r.markdown) await kv.set(key, markup ? { ...r, html: undefined, rawHtml: undefined, type: r.type && r.htmlBytes ? undefined : r.type } : r, 3600);
+      if (!hit && r.markdown && !(ctx?.chance !== false && hasOfficial(r))) await kv.set(key, /* (since 3.265) a door that says "wait" is no copy to keep where the text has another way in */ markup ? { ...r, html: undefined, rawHtml: undefined, type: r.type && r.htmlBytes ? undefined : r.type } : r, 3600);
       // the reading area spares what the page weighs as HTML against its Markdown (node/areas.mjs); the size stays out of the answer
       // (an answer that hands the page's markup over spared nothing against it: not counted)
       if (r.markdown && r.htmlBytes && !markup && !shape) api.countBytes?.('read', r.htmlBytes, r.markdown.length, ctx, r.final || r.url);
@@ -526,7 +534,7 @@ export function createLens(h) {
       // (since 3.112) the reading of this read (node/readings.mjs): a page anyone can find, or the reason it stays private; not for a
       // crawler's tool call, not for a read that hands the page's markup over or narrows it in another reader's form
       let reading = null;
-      if (r.host && (r.markdown || r.blocked || (r.status === 200 && !r.error && r.htmlBytes)) && !ctx?.uncounted && !markup && !shape) { try { reading = await readings.keep(r); } catch (e) { reading = null; } }
+      if (r.host && !r.official && (r.markdown || r.blocked || (r.status === 200 && !r.error && r.htmlBytes)) && !ctx?.uncounted && !markup && !shape) { try { reading = await readings.keep(r); } catch (e) { reading = null; } }
       const [site, paths] = r.host ? await Promise.all([kv.get(`check:${r.host}`).then((x) => x || kv.get(`webcheck:${r.host}`)), api.pathsToHost?.(r.host).catch(() => [])]) : [null, []];
       // (since 3.103) what the pages of this request weigh as HTML and as Markdown, for the cost headers of its answer (node/shop.mjs)
       if (r.markdown && r.htmlBytes && !markup) { const w = WEIGHT.getStore() || (ctx && typeof ctx === 'object' ? (ctx.readWeight ||= newWeight()) : null); if (w) { w.htmlBytes += Number(r.htmlBytes) || 0; w.mdChars += r.markdown.length; w.pages += 1; } }

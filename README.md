@@ -31,6 +31,18 @@ One address. Programs that take the address of a SearXNG take it as it is:
 
 Every program in one line: [mareliberum.dev/sonar/plug](https://mareliberum.dev/sonar/plug). Who answers behind it, openly: [search/engines](https://mareliberum.dev/search/engines).
 
+## When a page does not open, ask once
+
+Your agent reads a page itself. Only when that fails (403, empty, only a script) it asks here, and gets the text, the publisher's official interface or a clear no. This compares your own way with it, on your machine:
+
+```sh
+curl -fsSO https://mareliberum.dev/second-chance.mjs
+node second-chance.mjs https://stackoverflow.com/questions/13486927   # one page
+node second-chance.mjs --set                                          # the same 40 public pages for everybody
+```
+
+No account, no key, one file (MIT), also [in Python](https://mareliberum.dev/second_chance.py). Nothing is tried after a login, a payment or a limit of the site, and robots.txt holds. What we measured, and how to put it into Claude Code, LibreChat, Open WebUI or n8n: [mareliberum.dev/second-chance](https://mareliberum.dev/second-chance).
+
 ## When a command fails, say why
 
 ```sh

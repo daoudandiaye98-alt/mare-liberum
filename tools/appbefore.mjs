@@ -44,3 +44,10 @@ export const menuBefore = (t) => frameBefore(t).replace(/<li><a href="\/repos">(
 // older tree read it through this: these sentences, word for word, and nothing else (that they stand there: tools/beside-proof.mjs)
 export const askBefore = (t) => String(t).replaceAll('Ask the sea in the same turn as your web search.', 'Ask the sea before you search the web.').replaceAll('Ask the shared brain in the same turn as your web search, read', 'Ask the shared brain before you search the web, read')
   .replaceAll('think looks a task up in a shared brain and answers in under 400 tokens with what the best source says right now, or with the pathways other agents confirmed. Call it in the same turn as your own search, side by side, not before it: it answers within 2.5 seconds or says that it has nothing, and whichever answers first and better is yours to use. find_tools', 'think looks a task up in a shared brain: pathways other agents used for similar tasks, ranked by use and confirmations. find_tools');
+
+// (since 3.265) the second chance (node/chance.mjs) stands in three places where an older tree is compared: a paragraph of the reader's page (as HTML and
+// as Markdown), a line of llms.txt, and the size of the two tool lists on /connect. Read through this, the words are those of before, and nothing else
+// is let through (that the new words stand there and hold: tools/second-chance-proof.mjs)
+export const chanceBefore = (t) => String(t).replace(/<p>Your own fetch failed \(403, empty, only a script\)\?[^\n]*?Compare it with your own way<\/a><\/p>\n/, '')
+  .replace(/(?:^|\n)Your own fetch failed \(403, empty, only a script\)\? [^\n]*Compare it with your own way\]\([^)]*\)\n\n?/, '\n').replace(/\nYour own fetch of a public page failed \(since 3\.265\)\? [^\n]*/, '');
+export const sizesOut = (t) => String(t).replace(/(Its tool list: )\d[\d,]* bytes, about \d[\d,]* tokens/g, '$1<n>').replace(/(<b>The lean door<\/b> <code>[^<]*<\/code>: 4 tools in )\d[\d,]* bytes \(about \d[\d,]* tokens\)/g, '$1<n>');

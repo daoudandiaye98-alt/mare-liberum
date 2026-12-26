@@ -393,12 +393,22 @@ A place in this index is a listing, not a recommendation, and nobody here checke
 
 The MCP Registry: \`https://registry.modelcontextprotocol.io/v0/servers?search=<word>\`` }),
   one({ name: 'read-webpage-as-markdown', title: 'Read a web page as Markdown', line: 'Any public page as clean Markdown, or only the part that answers a question.',
-    description: 'Read a public web page or PDF as clean Markdown instead of raw HTML: the title, the main text, tables, code and links, without menus and scripts. Use to fetch a URL, to convert a web page to Markdown, to read docs, articles, changelogs or product pages, or to get only the part of a long page that answers a question. Follows robots.txt. No account, no key.',
+    description: 'Read a public web page or PDF as clean Markdown instead of raw HTML: the title, the main text, tables, code and links, without menus and scripts. Use when a page answers 403, stays empty or needs a script in your own fetch tool, to fetch a URL, to convert a web page to Markdown, to read docs, articles, changelogs or product pages, or to get only the part of a long page that answers a question. Follows robots.txt. No account, no key.',
     body: (b) => `Put the address of the page behind the reader:
 
 \`\`\`
 curl -s "${b}/r/https://example.com/"
 \`\`\`
+
+## When your own fetch failed
+
+Read the page yourself first. When that fails, ask once and say why:
+
+\`\`\`
+curl -si "${b}/read?url=<address, percent-encoded>&after=403"
+\`\`\`
+
+\`after\` is the status you got, or \`empty\`, \`script\`, \`timeout\`, \`network\`. The header \`x-mare-chance\` says what came back: \`page\` (the text), \`official\` (the text from the publisher's official interface, with its licence: Stack Exchange, PubMed, PubMed Central, open access papers), \`way\` (an address that just answered) or \`closed\`: then take another source. After 401, 402, 429 and 451 do not ask: those are answers.
 
 ## Three ways to read less
 
