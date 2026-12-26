@@ -242,5 +242,61 @@
    "handoffs_left": 544,
    "handoffs_lost": 0
   }
- }
+ },
+ "faster": [
+  {
+   "at": "2026-12-26T02:45:00.000Z",
+   "version": "3.264.0",
+   "test_or_live": "test, on a machine of our own; nobody outside was asked and nothing of it is use",
+   "seconds": 540,
+   "asked_calls_a_second": 79.0,
+   "sessions_a_second": 9.375,
+   "pace_a_day": 810000,
+   "sessions_begun": 5063,
+   "usable_share": 0.9992,
+   "failed": 0,
+   "turned_away_503": 41,
+   "served_a_second": null,
+   "all": {
+    "n": 42619,
+    "p50_ms": 5.1,
+    "p95_ms": 1656.5,
+    "p99_ms": 2491.8,
+    "max_ms": 3845.6
+   },
+   "memory_mb": {
+    "start": 296,
+    "peak": 1364,
+    "after_restart": 560
+   },
+   "handoffs_lost": 0
+  },
+  {
+   "at": "2026-12-26T02:45:00.000Z",
+   "version": "3.264.0",
+   "test_or_live": "test, on a machine of our own; nobody outside was asked and nothing of it is use",
+   "seconds": 300,
+   "asked_calls_a_second": 229.0,
+   "sessions_a_second": 28.125,
+   "pace_a_day": 2430000,
+   "sessions_begun": 8438,
+   "usable_share": 0.835,
+   "failed": 0,
+   "turned_away_503": 11392,
+   "served_a_second": null,
+   "all": {
+    "n": 57308,
+    "p50_ms": 214,
+    "p95_ms": 1387.1,
+    "p99_ms": 2996.2,
+    "max_ms": 4388
+   },
+   "memory_mb": {
+    "start": 305,
+    "peak": 1248,
+    "after_restart": 596
+   },
+   "handoffs_lost": 0
+  }
+ ]
 }
