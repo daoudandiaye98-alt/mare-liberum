@@ -136,7 +136,7 @@ if (!process.argv.includes('--no-controls')) {
   const CONTROLS = [
     ['the line left off the page', 'node/pages.mjs', '${assistLineHtml(r.connect, esc)}\n', ''],
     ['the paragraph before the free key', 'node/pages.mjs', '${keyAndSeatHtml(r.free_start, esc)}\n${earnHereHtml(r.places.find((p) => p.here), esc)}\n${assistLineHtml(r.connect, esc)}\n', '${assistLineHtml(r.connect, esc)}\n${keyAndSeatHtml(r.free_start, esc)}\n${earnHereHtml(r.places.find((p) => p.here), esc)}\n'],
-    ['connect before free_start in /earn.json', 'node/core.mjs', 'r = { free_start: keyAndSeat(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }), connect: assistOf(base),', 'r = { connect: assistOf(base), free_start: keyAndSeat(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }),'],
+    ['connect before free_start in /earn.json', 'node/core.mjs', 'free_start: keyAndSeat(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }), connect: assistOf(base),', 'connect: assistOf(base), free_start: keyAndSeat(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }),'],
     ['an empty /jobs without connect', 'node/core.mjs', 'dueDays: SEAT_CREDIT.dueDays, connect: assistOf(base) }) });', 'dueDays: SEAT_CREDIT.dueDays }) });'],
     ['connect after come_back', 'node/firststep.mjs', '    ...(connect ? { connect } : {}),\n', ''],
     ['a sum of its own', 'node/assistline.mjs', 'price_usdc: price,', "price_usdc: '0.05',"],

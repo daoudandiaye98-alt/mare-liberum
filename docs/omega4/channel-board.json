@@ -1,17 +1,18 @@
 {
  "schema": "mare.omega4.channels/1",
- "at": "2026-12-25T12:16:02.341Z",
- "version": "3.262.0",
- "commit": "94113bff7c9e074f89aa2309a5c8f8489c46604c",
+ "at": "2026-12-25T19:18:19.459Z",
+ "version": "3.263.0",
+ "commit": "987ca3907aa5057379affbfbec2afb88ee435115",
  "test_or_live": "live",
  "origin": "read by the operator from the public pages of the node; own calls carry the name MareLiberum-session and are counted nowhere",
  "goal": {
   "goal": 100000,
-  "reached": 13,
-  "remaining": 99987,
-  "seconds_to_midnight_berlin": 38638,
-  "needed_per_second": 2.59
+  "reached": 25,
+  "remaining": 99975,
+  "seconds_to_midnight_berlin": 13301,
+  "needed_per_second": 7.52
  },
+ "own_taken_off": 1,
  "yesterday": 43,
  "best": {
   "day": "2026-12-12",
@@ -20,21 +21,21 @@
  },
  "last_7_days": {
   "by_program": {
-   "other": 217,
+   "other": 229,
    "claude-ai": 2,
    "muse": 5,
-   "claude-code": 2
+   "claude-code": 3
   },
   "by_door": {
-   "http": 51,
-   "gateway": 34,
-   "a2a": 40,
-   "search": 49,
-   "mcp": 20,
+   "http": 54,
+   "gateway": 35,
+   "a2a": 41,
+   "search": 54,
+   "mcp": 21,
    "sonar": 2,
-   "lean": 23,
+   "lean": 24,
    "reader": 4,
-   "app": 3
+   "app": 4
   },
   "by_channel_named": [
    {
@@ -102,15 +103,135 @@
     "sessions": 0
    }
   ],
-  "not_named": 225
+  "not_named": 238
  },
  "sales_to_others": 0,
- "board": null,
- "observed_denominators": {
-  "sessions_7_days": 226,
-  "programs_7_days": 2363
+ "board": {
+  "schema": "mare.board/1",
+  "what": "whether agents get something here today; null means not measured, never zero",
+  "at": "2026-12-25T19:18:20.901Z",
+  "version": "3.263.0",
+  "day_utc": "2026-12-25",
+  "day_berlin": "2026-12-25",
+  "working_sessions_of_others": {
+   "today_utc": 26,
+   "today_berlin": null,
+   "yesterday_utc": 43,
+   "last_7_days": 239,
+   "came_back_today": 8,
+   "rule": "https://mareliberum.dev/sessions.json"
+  },
+  "tasks": {
+   "today": 0,
+   "usable": 0,
+   "usable_share": null,
+   "out_of_paid_credit": 0,
+   "at_other_doors": {
+    "earn": 0,
+    "reef": 0,
+    "link": 0
+   },
+   "counted_since": null
+  },
+  "reported": {
+   "worked": 0,
+   "did_not": 0,
+   "sessions_helped": 0
+  },
+  "programs_that_connected": {
+   "today": 340,
+   "last_7_days": 2437,
+   "checked_only": 10,
+   "what": "handshakes and downloads of the skill, once a program and day; no proof of use. checked_only: programs that look after a list of servers, never among them"
+  },
+  "who_only_looked": {
+   "crawlers": 132305,
+   "scripts_and_tools": 367741,
+   "fetched_for_a_person": 445,
+   "handshakes_of_programs": 1243,
+   "people_in_a_browser": 6734,
+   "not_known": 4449,
+   "the_house_agent": 2028,
+   "what": "requests, not agents: none of them is in the sessions"
+  },
+  "money": {
+   "price_seen": 0,
+   "began_to_pay": 0,
+   "settled": 0,
+   "delivered": 0,
+   "sales_to_others_in_total": 0,
+   "taken_from_others_usd": 0,
+   "margin": null
+  },
+  "answers": {
+   "agents": {
+    "answers": 3150,
+    "given": 2050,
+    "price_named": 597,
+    "not_found": 0,
+    "not_understood": 0,
+    "told_to_slow_down": 0,
+    "turned_away_full": 0,
+    "failed_here": 6,
+    "half_within_ms": 100,
+    "p95_within_ms": 5000,
+    "p99_within_ms": 10000
+   },
+   "pages": {
+    "answers": 10470,
+    "given": 9577,
+    "price_named": 5,
+    "not_found": 769,
+    "not_understood": 0,
+    "told_to_slow_down": 61,
+    "turned_away_full": 54,
+    "failed_here": 2,
+    "half_within_ms": 10,
+    "p95_within_ms": 1000,
+    "p99_within_ms": 2500
+   },
+   "crawlers": {
+    "answers": 5475,
+    "given": 4739,
+    "price_named": 78,
+    "not_found": 593,
+    "not_understood": 0,
+    "told_to_slow_down": 1,
+    "turned_away_full": 2,
+    "failed_here": 0,
+    "half_within_ms": 25,
+    "p95_within_ms": 500,
+    "p99_within_ms": 1000
+   }
+  },
+  "correct_answer_sample": {
+   "set": "SimpleQA, 200 of its 4,326 questions drawn by lot",
+   "at": "2026-12-25",
+   "version": "3.262.0",
+   "asked": 200,
+   "right": 49,
+   "wrong": 18,
+   "open": 133,
+   "says": "most of these questions are left open here; the search of the agent goes on beside it"
+  },
+  "work_links": {
+   "made_today": 0,
+   "opened_today": 0,
+   "sessions_that_came_by_one": 0
+  },
+  "sources": [
+   "https://mareliberum.dev/adoption.json",
+   "https://mareliberum.dev/sessions.json",
+   "https://mareliberum.dev/open.json",
+   "https://mareliberum.dev/installs",
+   "https://mareliberum.dev/treasury.json"
+  ]
  },
- "outcome": "the board is built and not live yet",
+ "observed_denominators": {
+  "sessions_7_days": 239,
+  "programs_7_days": 2437
+ },
+ "outcome": "the board is live",
  "error_class": null,
  "reproducibility": "node tools/sprint4.mjs",
  "remaining_blockers": [
@@ -118,5 +239,5 @@
   "npm und Moltbook brauchen ein Konto von Daouda.",
   "In die Kataloge von Coinbase und PayAI kommt nur, wer eine erste Zahlung bekam."
  ],
- "next_executable_action": "3.263 live stellen, dann eine Stunde Last auf der eigenen Prüfmaschine fahren."
+ "next_executable_action": "3.264 durch die Prüfreihe bringen und live stellen, dann 200 neue fremde Fragen stellen, die niemand gelesen hat."
 }

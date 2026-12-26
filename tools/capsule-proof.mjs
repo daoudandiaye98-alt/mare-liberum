@@ -160,6 +160,10 @@ await proof('DELETE /k/<token> and the form POST /k/<token>/drop end it at once;
 });
 
 console.log('limits');
+await proof('(since 3.264) for all together the room of a day counts, not the number: 3,100 short handoffs of many networks are kept, and a thousand of the longest fill it', async () => {
+  const kv = memoryKv(), put = (text, i) => leaf(kv, '/k', { method: 'POST', body: { text }, ip: `10.${(i >> 16) % 256}.${(i >> 8) % 256}.${i % 256}` }); for (let i = 0; i < 3100; i++) assert.equal((await put(HANDOFF, i)).status, 201, `short one ${i + 1}`);
+  const kv2 = memoryKv(), long = `GOAL: x\n${'the river runs to the sea and back again. '.repeat(900)}`.slice(0, CAPSULE.maxChars - 40), n = Math.ceil(CAPSULE.dayChars / long.length); let kept = 0; for (let i = 0; i < n + 3; i++) { const r = await leaf(kv2, '/k', { method: 'POST', body: { text: long }, ip: `10.9.${(i >> 8) % 256}.${i % 256}` }); if (r.status === 201) kept++; else assert.equal(r.status, 429); } assert.ok(Math.abs(kept - n) <= 1, `${kept} of ${n}`);
+});
 await proof('60 new capsules per network a day, then 429; another network still writes; readings are limited per network too', async () => {
   const kv = memoryKv(), ip = '192.0.2.7';
   for (let i = 0; i < CAPSULE.perNetDay; i++) assert.equal((await leaf(kv, '/k', { method: 'POST', body: { text: HANDOFF }, ip })).status, 201, `capsule ${i + 1}`);
@@ -253,6 +257,8 @@ if (!process.argv.includes('--no-controls')) {
     ['a HEAD reads and burns', 'node/capsule.mjs', "method = ctx.head && req.method === 'GET' ? 'HEAD' : req.method;", 'method = req.method;'],
     ['the capsule kept in caches', 'node/capsule.mjs', "const HEAD = { 'cache-control': 'no-store',", "const HEAD = { 'cache-control': 'public, max-age=3600',"],
     ['no limit per network', 'node/capsule.mjs', '`capn:${day}:${netKey(ctx.ip, day)}`, CAPSULE.perNetDay,', '`capn:${day}:${netKey(ctx.ip, day)}`, 1e9,'],
+    ['no limit for all together', 'node/capsule.mjs', '`capchars:${day}`, CAPSULE.dayChars,', '`capchars:${day}`, 1e12,'],
+    ['the number counts again', 'node/capsule.mjs', '2 * DAY, text.length)))', '2 * DAY, 32_000)))'],
     ['days without an upper bound', 'node/capsule.mjs', 'Math.min(CAPSULE.maxDays, Math.floor(d0))', 'Math.floor(d0)'],
     ['an unconfirmed walk before the sea\'s own door', 'node/compact.mjs', 'if (paths.length && !beaten && (sure.length || !made)) {', 'if (paths.length && !beaten) {'],
     ['an unconfirmed path before a door made for the task', 'node/compact.mjs', "const made = own || (r.doors || []).find((d) => d?.for && d.for !== 'general' && (d.go || d.to));", 'const made = own;'],

@@ -183,7 +183,7 @@ if (!process.argv.includes('--no-controls')) {
     ['since= left out', 'node/eco.mjs', '(!since || String(j.at) > since)', '(true)'],
     ['come_back without the time', 'node/firststep.mjs', 'call: `GET ${b}/jobs?since=${when}`', 'call: `GET ${b}/jobs`'],
     ['/earn without the key paragraph', 'node/pages.mjs', '${keyAndSeatHtml(r.free_start, esc)}\n', ''],
-    ['/earn.json without the key', 'node/core.mjs', 'r = { free_start: keyAndSeat(base,', 'r = { no_start: keyAndSeat(base,'],
+    ['/earn.json without the key', 'node/core.mjs', 'free_start: keyAndSeat(base,', 'no_start: keyAndSeat(base,'],
     ['a shelf without free_start', 'node/firststep.mjs', '  return {\n    free_start: freeStart(b, { probe, probeDays }),\n    paid: {', '  return {\n    paid: {'],
     ['the price check on every shelf', 'node/firststep.mjs', '...(BUY_SHELVES.includes(id) ? { deal: dealStep(b) } : {}),', 'deal: dealStep(b),'],
     ['a price of its own instead of the price table', 'node/core.mjs', 'routeUsd: pricingOf(payCfg, base).price_usd', 'routeUsd: 0.5'],

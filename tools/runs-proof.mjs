@@ -36,11 +36,19 @@ await proof('through the whole node: small keys of one credit from one address, 
   const kept = JSON.stringify(await n.cfg.kv.get(RUNS.key)); assert.ok(!/mls_|198\.51|heic|agent \d/.test(kept), kept);
 });
 await proof('a restart begins anew from the sums: what was counted stays, and nothing is counted that did not come', async () => { const { kv, r } = make(); r.note({ payer: 'P', key: 'a', net: 'n', usable: 1, what: '1' }); await r.flush(); const two = createRuns({ kv, now, salt: 's', timer: () => 1 }); assert.equal((await today(two)).on_credit.agents, 1); assert.equal((await today(two)).on_credit.agents, 1); });
+await proof('only what brought a task is a call, and only what brought something is a usable answer: a handshake, a list of tools and a question without an answer', async () => {
+  const n = await nodeOf(), rpc = async (body, h = {}) => n.ask('/mcp', { ip: '198.51.100.40', ua: 'some-agent/1.0', method: 'POST', body, headers: { 'content-type': 'application/json', accept: 'application/json', ...h } }), today1 = async () => { await new Promise((r) => setTimeout(r, 60)); return (await n.ask('/adoption.json')).j.runs.today; };
+  assert.equal((await rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'some-agent', version: '1' } } })).s, 200); assert.equal((await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).s, 200); await n.ask('/reef', { ip: '198.51.100.41', ua: 'some-agent/1.0' });
+  let x = await today1(); assert.deepEqual([x.unknown.calls, x.with_a_number.calls, x.unknown.usable_answers], [0, 0, 0], JSON.stringify(x));
+  await n.ask('/brain?q=convert%20heic%20to%20jpg', { ip: '198.51.100.42', ua: 'some-agent/1.0' }); await n.ask('/brain?q=zzqx%20vvkw%20qqpl', { ip: '198.51.100.43', ua: 'some-agent/1.0' }); x = await today1(); assert.equal(x.unknown.calls, 2, JSON.stringify(x)); assert.ok(x.unknown.usable_answers < 2, JSON.stringify(x));
+});
 await finish('runs-proof.mjs', [
+  ['a handshake is a call', 'node/core.mjs', 'if (!asks?.job || !isLight(path)', 'if (!isLight(path)'],
+  ['every answer is usable', 'node/core.mjs', 'usable: asks.got ? 1 : 0', 'usable: 1'],
   ['a fleet is held to one network', 'node/runs.mjs', 'if (payer) return true;', ''],
   ['free numbers are believed without an end', 'node/runs.mjs', 'if (n >= RUNS.net) return false;', ''],
   ['a retry is a use', 'node/runs.mjs', "if (again) {", 'if (false) {'],
   ['who carries nothing is an agent', 'node/runs.mjs', "if (cohort === 'unknown') return { cohort };", "if (cohort === 'unknown') { bump('number.agents'); return { cohort }; }"],
-  ['the sea counts itself', 'node/core.mjs', 'if (tk.ok && res.status === 200) behind(cfg, runOf(', 'if (res.status === 200) behind(cfg, runOf('],
+  ['the sea and the crawlers count themselves', 'node/core.mjs', 'let working = !ctx.own && !ctx.readOnly && !NOT_WORK.has(who.kind)', 'let working = !ctx.readOnly'],
   ['the holder is not told from the key', 'node/core.mjs', 'if (p && own?.seat?.paths > 0) payer = p.id;', 'if (p && own?.seat?.paths > 0) payer = sv.id;'],
 ]);

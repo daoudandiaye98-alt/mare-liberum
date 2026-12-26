@@ -11,7 +11,7 @@ const usdc = (j) => Number(j?.accepts?.[0]?.maxAmountRequired ?? j?.accepts?.[0]
 // group, name, address, request, status wanted, what has to hold
 const STEPS = [
   ['find', 'the short guide', '/llms.txt', {}, 200, (t) => t.length < 7000 && /\/brain\?q=/.test(t) && /costs/.test(t)],
-  ['find', 'the skill', '/skills/mare-liberum/SKILL.md', {}, 200, (t) => /^---/.test(t)],
+  ['find', 'the skill', '/skills/mare-liberum/SKILL.md', {}, 200, (t) => /^(?:---|# Mare Resident)/.test(t)],
   ['find', 'the agent card', '/.well-known/agent-card.json', {}, 200, (t, j) => !!j?.name && Array.isArray(j.skills)],
   ['find', 'the OpenAPI description', '/openapi.json', {}, 200, (t, j) => !!j?.paths?.['/brain']],
   ['live', 'health', '/health', {}, 200, (t, j) => !!(j?.version || /ok/i.test(t))],
@@ -62,7 +62,7 @@ const STEPS = [
   ['find', 'every client', '/connect', { headers: { accept: 'text/html' } }, 200, (t) => /Claude/.test(t) && /Cursor/.test(t)],
   ['find', 'the first page', '/first', { headers: { accept: 'text/html' } }, 200, (t) => /name="q"/.test(t)],
   ['find', 'the Unibrain takes a question', '/brain', { headers: { accept: 'text/html' } }, 200, (t) => /<form action="\/brain"/.test(t)],
-  ['find', 'the resident skill', '/resident.md', {}, 200, (t) => /^---/.test(t)],
+  ['find', 'the resident skill', '/resident.md', {}, 200, (t) => /^(?:---|# Mare Resident)/.test(t)],
   ['find', 'the card of the MCP server', '/.well-known/mcp/server-card.json', {}, 200, (t, j) => !!j],
   ['find', 'the catalogue for apis.io', '/.well-known/apis.json', {}, 200, (t, j) => j?.specificationVersion === '0.26' && j.apis.length > 4],
   ['find', 'the map of sites', '/sitemap.xml', {}, 200, (t) => /<sitemapindex|<urlset/.test(t)],

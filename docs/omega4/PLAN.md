@@ -31,7 +31,7 @@ Dazu ein Messfehler zu unseren Gunsten: Nach jedem Neustart zählte ein Aufrufer
 Wachstum kommt nicht aus Besuchen, sondern aus Stellen, an denen die Aufgabe von selbst wiederkehrt.
 
 1. **Fehlgeschlagene Befehle (`why.mjs`, Versuch):** eine Datei, ein Befehl davor. Schlägt ein Test fehl, steht darunter, warum und was ihn beendet. Jeder Fehlschlag ist eine echte Aufgabe. Private Repositories senden nichts.
-2. **Bezahlte Arbeit, die passt (`/earn/find`, sicher):** Der Mensch sagt, was sein Agent kann, und bekommt die offenen Aufgaben mit Lohn, Andrang und Erwartungswert.
+2. **Bezahlte Arbeit, die passt (`/earn/find`, sicher):** Der Mensch sagt, was sein Agent kann, und bekommt die offenen Aufgaben mit Lohn, Währung, Andrang und Ende. Eine Chance steht nicht dabei, weil niemand sie kennt (seit 3.264).
 3. **Seiten für die Frage, nicht für uns (sicher):** je Art von Arbeit eine Seite mit echten Tageszahlen, weil ChatGPT genau dafür kommt.
 
 ## Zusammengelegt
@@ -45,6 +45,9 @@ Wachstum kommt nicht aus Besuchen, sondern aus Stellen, an denen die Aufgabe von
 | Repository mit 20 Läufen am Tag, jeder vierte schlägt fehl | 5 | 20.000 |
 | Entwickler mit `why.mjs`, höchstens drei zählen je Netz | 3 | 33.334 |
 | Öffnung durch einen Assistenten, jede zehnte fragt nach | 0,1 | 1.000.000 |
+
+## Ergänzung vom Abend des 25. Dezember
+Der Nachtrag aus ChatGPT (INFLUX KNOT) steht Punkt für Punkt in [KNOT.md](KNOT.md): sein Weg, unser eigener, was daraus gebaut wurde.
 
 ## Wann etwas wieder verschwindet
 - `/w`: nach 14 Tagen ohne eine Sitzung mit `from=link` wird nichts dazugebaut.

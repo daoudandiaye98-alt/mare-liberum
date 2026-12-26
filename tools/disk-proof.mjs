@@ -144,6 +144,13 @@ await proof('killed two seconds after a resident left a note, the next node has 
   s = await up(dir, { MARE_DISK: 'copy' }); assert.equal((await texts()).length, 2); assert.ok((await note('the third note of the proof')).note); await s.end('SIGTERM'); s = await up(dir); assert.equal((await texts()).length, 3); const c = (await s.get('/status.json')).counts; assert.ok(Number.isInteger(c.state_journal_mb) && 'state_write_ms_max_today' in c);
   const q = await s.raw('/heartbeat?fmt=line'), full = await s.raw('/heartbeat'); assert.equal(await q.text(), 'NO_REPLY'); assert.equal(q.headers.get('link'), null, 'the server hangs nothing on a short answer'); assert.equal(q.headers.get('x-agent-hint'), 'see /via/howto'); assert.match(full.headers.get('link'), /llms\.txt/); await full.text(); await s.end('SIGTERM');
 });
+await proof('asked to stop minutes after the last tide: the work sessions of these minutes stand in the count of the next node, once and not twice', async () => {
+  const dir = join(top, 'sessions'); mkdirSync(dir, { recursive: true }); const open = { MARE_PROXY: '1', MARE_BASE: 'https://mare.test', MARE_LABOUR: 'off' }, visit = (s, i) => s.get('/brain?q=parse+a+csv+file&fmt=compact', { headers: { 'user-agent': 'some-agent/2.0', 'x-forwarded-for': `198.51.100.${10 + i}` } }), count = async (s) => Number((await s.get('/sessions.json', { headers: { 'user-agent': 'MareLiberum-proof/1.0' } })).today);
+  let s = await up(dir, open); for (let i = 0; i < 3; i++) await visit(s, i); await sleep(300); const was = await count(s); assert.equal(was, 3, 'three callers, three sessions'); await s.end('SIGTERM');
+  // (the count is kept for a while once it was asked for, so each node is asked once)
+  s = await up(dir, open); assert.equal(await count(s), 3, 'they are there after the stop'); await visit(s, 7); await visit(s, 0); await sleep(300); await s.end('SIGTERM');
+  s = await up(dir, open); assert.equal(await count(s), 4, 'one more, and nobody counted twice'); await s.end('SIGTERM');
+});
 for (const c of running) { c.kill('SIGKILL'); await once(c, 'exit'); } rmSync(top, { recursive: true, force: true });
 
 console.log(`\n${passed} proofs held, ${failed} failed`);
@@ -161,6 +168,7 @@ if (!process.argv.includes('--no-controls')) {
     ['large lists never written again', J, 'Date.now() - x.w < c.bigMs) continue;', 'true) continue;', 'two seconds after a change'],
     ['a change forgotten when the disk refused', J, 'catch (e) { for (const k of held) dirty.add(k); complain(e); throw e; }', 'catch (e) { complain(e); throw e; }', 'setNow says no'],
     ['the server writes the whole again every minute', 'serve.mjs', "(process.env.MARE_DISK === 'copy' ? diskKv : journalKv)", 'diskKv', 'killed two seconds after'],
+    ['the sessions since the last tide dropped at a stop', 'serve.mjs', 'db.flow?.flushOpen?.()', 'null', 'asked to stop minutes after'],
     ['what the copy holds is not known to stand on the disk', J, 'x.d = 1; lines.push(line); size += line.length; n++; if (size >= c.piece) await out();', 'lines.push(line); size += line.length; n++; if (size >= c.piece) await out();', 'a name set, copied'],
     ['a name set again forgets what stands on the disk', J, "|| ghosts.has(k) ? { d: 1 }", "? { d: 1 }", 'what was taken away stays away'],
     ['names of another memory written down', J, "if (skip(k) || (!x.d", "if ((!x.d", 'names another memory keeps'],

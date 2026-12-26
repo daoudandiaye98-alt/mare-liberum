@@ -13,14 +13,15 @@
 //   3. What must never travel is refused before it is sealed: private keys, API keys and tokens, card numbers, IBANs, password
 //      lines. The answer names what was found, never the text itself.
 //   4. It lives 7 days unless asked otherwise (1 to 30), and can burn after the first read. Its owner can delete it at once.
-//   5. Small and fair: 20 to 32,000 characters (about 8,000 tokens), at most 60 new capsules per network a day and 3,000 in all.
+//   5. Small and fair: 20 to 32,000 characters (about 8,000 tokens), at most 60 new capsules per network a day. For all together the day has room for 32 million
+//      characters: what is scarce is the room, not the number (since 3.264; until then 3,000 capsules a day, reached after 21 minutes in the load of a day with 200,000 sessions).
 //   6. Free, without account. The page says where it is kept and points to the free lookup of the sea, as a plain fact.
 // This leaf imports nothing of the sea; node/core.mjs passes the store, the address of the node, who calls and from where.
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 export const CAPSULE = Object.freeze({
   page: '/k', prefix: '/k/', stats: '/k.json', minChars: 20, maxChars: 32_000, days: 7, maxDays: 30,
-  perNetDay: 60, perDay: 3_000, readsPerNetDay: 600, statsDays: 40, token: /^[A-Za-z0-9_-]{32}$/,
+  perNetDay: 60, dayChars: 32_000_000, readsPerNetDay: 600, statsDays: 40, token: /^[A-Za-z0-9_-]{32}$/,
 });
 
 export const TEMPLATE = [
@@ -107,10 +108,10 @@ async function bump(kv, day, field, fam) {
     await kv.set(k, s, CAPSULE.statsDays * DAY);
   } catch { /* a count is never worth a failed answer */ }
 }
-async function take(kv, key, max, ttl) {
+async function take(kv, key, max, ttl, size = 1) {
   const n = Number(await kv.get(key)) || 0;
   if (n >= max) return false;
-  await kv.set(key, n + 1, ttl); return true;
+  await kv.set(key, n + size, ttl); return true;
 }
 
 const HEAD = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow, noarchive', 'referrer-policy': 'no-referrer' };
@@ -228,7 +229,7 @@ export async function capsuleAnswer(req, url, ctx) {
     const d0 = Number(b.days), days = Number.isFinite(d0) && d0 >= 1 ? Math.min(CAPSULE.maxDays, Math.floor(d0)) : CAPSULE.days;
     const burn = b.burn === true || b.burn === 1 || b.burn === '1' || b.burn === 'true';
     if (!(await take(kv, `capn:${day}:${netKey(ctx.ip, day)}`, CAPSULE.perNetDay, 2 * DAY))) return refuse(429, `At most ${CAPSULE.perNetDay} new capsules per network a day.`, 'Try again tomorrow (UTC).');
-    if (!(await take(kv, `capday:${day}`, CAPSULE.perDay, 2 * DAY))) return refuse(429, 'The sea keeps no more new capsules today.', 'Try again tomorrow (UTC).');
+    if (!(await take(kv, `capchars:${day}`, CAPSULE.dayChars, 2 * DAY, text.length))) return refuse(429, 'The sea keeps no more new capsules today.', 'Try again tomorrow (UTC).');
     const token = newToken(), rec = seal(text, token, { at: now, days, burn });
     await kv.set(storeKey(token), rec, days * DAY + 60);
     await bump(kv, day, 'made', fam);

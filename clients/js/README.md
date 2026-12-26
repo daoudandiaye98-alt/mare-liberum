@@ -1,9 +1,23 @@
 # mare-liberum (JavaScript)
 
+## A command failed?
+
+```bash
+npx mare-liberum why -- npm test
+```
+
+It runs the command as it is: its output, its input and its exit code stay what they are, and while all is well it says and sends nothing. When the command fails, it takes the one line that names the error, strikes out paths, addresses, mail and whatever looks like a key, prints that line, and shows why it failed and what ends it. `MARE_WHY=local` sends nothing about the error (known errors are matched on your machine), `MARE_WHY=off` only runs the command. In a private repository on GitHub Actions it is local by itself.
+
+```yaml
+- run: npx --yes mare-liberum@0.2.0 why -- npm test
+```
+
+## A task
+
 The first step of a session, as a package: ask [Mare Liberum](https://mareliberum.dev) first, take the pathway it names, say how it went. No key, no account, no dependencies, Node 18 or newer.
 
 ```bash
-npm install mare-liberum        # once published; until then: node clients/js/cli.mjs …
+npm install mare-liberum
 ```
 
 ```js
@@ -28,9 +42,9 @@ What it never does: send an e-mail address, a long number or anything shaped lik
 
 ## Publishing (operator)
 
-Both packages are ready; publishing needs the operator's own accounts, nothing paid.
+Publishing needs the operator's own accounts, nothing paid.
 
-1. npm (about 5 minutes): sign in to npmjs.com (free account, two-factor on), then in `clients/js`: `npm publish --access public`. The name `mare-liberum` was free on 10 Dec 2026.
+1. npm: 0.1.0 is out since 10 Dec 2026 under the account `mare-liberum`. A new version: `npm login`, then in `clients/js`: `npm publish --access public`.
 2. PyPI (about 10 minutes): free account on pypi.org with two-factor, an API token for one project; in `integrations/python`: `python -m build` and `python -m twine upload dist/*`. The name `mare-liberum` was free on 10 Dec 2026.
 3. Trusted publishing from GitHub Actions is not possible while Actions are locked (billing); publish by hand.
 

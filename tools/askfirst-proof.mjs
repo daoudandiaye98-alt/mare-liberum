@@ -57,7 +57,7 @@ await proof('names: an unknown name in call_tool is said with the closest tools;
 });
 await proof('install: the ask-first line and one step for Claude, ChatGPT, Cursor, VS Code, Claude Code and Gemini; no key in the lines', async () => {
   const j = (await call('/install.json')).j, t = (await call('/install.txt', { accept: 'text/plain' })).text, h = (await call('/install', { accept: 'text/html' })).text;
-  assert.match(j.ask_first, /^With every web search, browser step or outside research for a task, ask Mare Liberum too, in the same turn and not before it: GET https:\/\/mare\.test\/brain\?q=/);
+  assert.match(j.ask_first, /^When a task turns on a public technical fact you do not have .*, ask Mare Liberum once for that task, in the same turn as your own search: GET https:\/\/mare\.test\/brain\?q=[^ ]+[^)]*ms=2000/);
   assert.deepEqual(Object.keys(j.clients), ['claude_ai', 'claude_code_plugin', 'codex_plugin', 'skills_by_task', 'chatgpt', 'cursor', 'vscode', 'gemini_cli']);
   const cfg64 = new URL(j.clients.cursor.replace('cursor://', 'https://')).searchParams.get('config');
   assert.deepEqual(JSON.parse(Buffer.from(cfg64, 'base64').toString()), { url: 'https://mare.test/mcp' });

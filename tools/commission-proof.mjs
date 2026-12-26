@@ -82,7 +82,7 @@ async function asLoaded(t) {
   const out = {}; t.rest(false);
   out.decide = still(await decideHttp(t)); out.ask = still(JSON.parse((await t.call(`/ask?need=${encodeURIComponent(NEED)}&kind=merchant`)).text));
   out.mcp = still(await t.rpc('/mcp', 'decide', { need: NEED })); out.app = await appDecide(t);
-  out.a2a = still(await t.a2a({ skill: 'decide', need: NEED })); out.buy = (await t.call('/buy/trail-running-shoes', { headers: PERSON })).text.replace(/\/ask\/[a-z0-9]{10}/g, '');
+  out.a2a = still(await t.a2a({ skill: 'decide', need: NEED })); out.buy = (await t.call('/buy/trail-running-shoes', { headers: PERSON })).text.replace(/\/ask\/[a-z0-9]{10}/g, '').replace(/(\d{4}-\d\d-\d\d[T ])\d\d:\d\d(?::\d\d(?:\.\d+)?)?/g, '$1hh:mm'); // the minute may turn between two askings
   const w = await t.call(viaOf(t, 'https://www.amazon.de/dp/B0ALPHA'), { headers: PERSON }); out.via = [w.status, w.text, clockless(w.headers)];
   return out;
 }
