@@ -16,7 +16,7 @@ await proof('an empty page says why it is empty and who runs its script, on ever
   assert.match((await tool('/mcp', `${P}/app`)).x, NAMES); assert.match((await tool('/mcp/lean', `${P}/app`)).x, NAMES); const app = (await tool('/mcp/app', `${P}/app`)).x; assert.ok(!NAMES.test(app) && !/elsewhere/.test(app));
 });
 await proof('nobody is named for a page with words, for one that is gone, and least of all where robots.txt says no; what could not be read names another way and no purchase', async () => {
-  for (const p of ['text', 'closed/a', 'gone']) { const a = await ask(`/read?url=${P}/${p}`), b = await ask(`/r/${P}/${p}`, { accept: 'text/markdown' }); assert.ok(!NAMES.test(a.x + b.x), p); assert.equal(a.j.elsewhere, undefined); if (a.s >= 400) { assert.ok(!/api\/buy|price_usd/.test(a.x + (a.h.get('x-mare-next') || '')), p); assert.match(a.j.next.url, /via=glove/); } }
+  for (const p of ['text', 'closed/a', 'gone']) { const a = await ask(`/read?url=${P}/${p}`), b = await ask(`/r/${P}/${p}`, { accept: 'text/markdown' }); assert.ok(!NAMES.test(a.x + b.x), p); assert.equal(a.j.elsewhere, undefined); if (a.s >= 400) { assert.ok(!/api\/buy|price_usd/.test(a.x + (a.h.get('x-mare-next') || '')), p); assert.equal(a.j.next ?? null, null, `${p}: a step was named that nobody opened`); /* (since 3.265) until then the llms.txt of the site was named unseen */ } }
   assert.equal(E.elsewhereFor({ jsOnly: true, words: 0, blocked: true, url: `${P}/x` }), null); assert.equal(E.elsewhereFor({ jsOnly: true, words: 0, error: 'x' }), null); assert.equal(E.elsewhereFor({ jsOnly: true, words: 400 }), null); assert.equal(E.elsewhereFor({ words: 0 }), null);
 });
 await proof('fair: no key first, then the alphabet; a partner is marked and moves nobody; only a whole https link of the operator counts', () => {
@@ -34,5 +34,5 @@ await finish('elsewhere-proof.mjs', [
   ['a partner moves up', 'node/elsewhere.mjs', '=> SERVICES.map((s) => {', '=> [...SERVICES].sort((a, b) => (partners[b.id] ? 1 : 0) - (partners[a.id] ? 1 : 0)).map((s) => {'],
   ['the empty page keeps quiet', 'node/compact.mjs', 'const shell = shellNote(r);', "const shell = '';"],
   ['the reviewed door is changed', 'node/core.mjs', "if (!app && name === 'read_page') { const other", "if (name === 'read_page') { const other"],
-  ['a refusal sells', 'node/core.mjs', "if (res.status >= 400 && h.has('x-mare-glove-next')) {", 'if (false) {'],
+  ['a refusal sells', 'node/core.mjs', "if (res.status >= 400 && h.has('x-mare-glove-why')) {", 'if (false) {'],
 ]);

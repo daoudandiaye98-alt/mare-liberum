@@ -544,10 +544,10 @@ await proof('?via=cfg is counted for the day and taken off: the page read throug
   const c = await call('/api/channels'); assert.equal(c.status, 200); assert.ok(c.j.by_channel.cfg >= 1 && c.j.by_channel.reg >= 1, JSON.stringify(c.j.by_channel)); assert.equal(c.j.by_channel.zzz, undefined);
   assert.ok(c.j.total_requests > 0 && c.j.own_share > 0 && c.j.own_share <= 1, JSON.stringify(c.j)); assert.equal(c.j.target.own_share_by_31_dec, 0.5); assert.ok(c.j.codes.beacon && c.j.codes.glove && c.j.codes.sig);
 });
-await proof('a failed read carries the glove: three lines (why, what the sea would do, the next address) in the body and as X-Mare-Glove-* headers, exposed; /api/numbers/failures counts it by reason and site, never the page address', async () => {
+await proof('a failed read carries the glove: its lines (why, what the sea would do, an address only when it was opened) in the body and as X-Mare-Glove-* headers, exposed; /api/numbers/failures counts it by reason and site, never the page address', async () => {
   const r = await call(`/r/https://down.${W}/secret-path`); assert.equal(r.status, 502, r.text.slice(0, 200));
-  assert.match(r.text, /^Error: /); assert.match(r.text, /\nWhy: the site answered 500\n/); assert.match(r.text, /\nWe would: /); assert.ok(r.text.includes(`\nNext: ${BASE}/r/https://down.${W}/llms.txt?via=glove`), r.text);
-  assert.equal(r.h['x-mare-glove-next'], `${BASE}/r/https://down.${W}/llms.txt?via=glove`); assert.ok(r.h['x-mare-glove-why'] && r.h['x-mare-glove-ask']); assert.match(r.h['access-control-expose-headers'], /x-mare-glove-next/);
+  assert.match(r.text, /^Error: /); assert.match(r.text, /\nWhy: the site answered 500\n/); assert.match(r.text, /\nWe would: /); assert.doesNotMatch(r.text, /\nNext: /, 'no step is named that nobody opened (since 3.265; what is named, and when: tools/second-chance-proof.mjs)');
+  assert.equal(r.h['x-mare-glove-next'], undefined); assert.ok(r.h['x-mare-glove-why'] && r.h['x-mare-glove-ask']); assert.match(r.h['access-control-expose-headers'], /x-mare-glove-next/);
   await tick(); const f = await call('/api/numbers/failures'); assert.ok(f.j.failed_reads >= 1); assert.ok(f.j.by_site.some((x) => x.what === `down.${W}`)); assert.ok(!JSON.stringify(f.j).includes('secret-path'), 'no page address is kept');
 });
 await proof('an agent stuck at the reader\'s free pages is counted once a day per network (402 at the limit), with the way out', async () => {

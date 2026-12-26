@@ -46,6 +46,8 @@ await proof('(since 3.264) each board keeps its own tasks with the time they wer
   const m = new Map(), kv = { async get(k) { return structuredClone(m.get(k)) ?? null; }, async set(k, v) { m.set(k, structuredClone(v)); } }; let t = Date.parse(AT), a = [L[0], L[1]], down = false; const B = { ...T('Write a thread about a lighthouse for people', 300, 2), place: 'B' }, inA = (l) => l.map((x) => ({ ...x, place: 'A' }));
   const places = [{ id: 'a', name: 'A', url: 'https://a.example', read: async () => { if (down) throw new Error('no answer'); return { open_tasks: a.length, work: inA(a) }; } }, { id: 'b', name: 'B', url: 'https://b.example', everyMs: 3 * 3600e3, read: async () => ({ open_tasks: 1, work: [B] }) }], l = createLabour({ kv, places, now: () => t }), at = async () => (await l.work()).tasks.map((x) => [x.place, x.pays_usd, x.seen.slice(11, 13)]);
   await l.refresh(); assert.deepEqual(await at(), [['B', 300, '10'], ['A', 5, '10'], ['A', 5, '10']]); t += 3600e3; a = [L[0]]; await l.refresh(); assert.deepEqual(await at(), [['B', 300, '10'], ['A', 5, '11']], 'B was not due and keeps its hour'); t += 3 * 3600e3; down = true; await l.refresh(); assert.deepEqual(await at(), [['B', 300, '14'], ['A', 5, '11']], 'A does not answer: its last tasks stand with their hour');
+  // (since 3.265) and it is asked again after ten minutes, by whoever looks next; what is said names the hour the tasks were read
+  const f = W.findWork('', await l.work()); assert.equal(f.counted_at.slice(11, 13), '14'); down = false; a = [L[0], L[1]]; t += 5 * 60e3; await l.look({ wait: 50 }); assert.equal((await at()).length, 2, 'not yet'); t += 6 * 60e3; await l.look({ wait: 50 }); assert.deepEqual(await at(), [['B', 300, '14'], ['A', 5, '14'], ['A', 5, '14']]);
 });
 await proof('the tasks come out of the same reading as the numbers and stand beside them, not in them; after four days without a reading there are none', async () => {
   const m = new Map(), kv = { async get(k) { return structuredClone(m.get(k)) ?? null; }, async set(k, v) { m.set(k, structuredClone(v)); } }; let t = Date.parse(AT); const places = [{ id: 'a', name: 'A', url: 'https://a.example', read: async () => ({ open_tasks: 2, work: L.slice(0, 2) }) }, { id: 'b', name: 'B', url: 'https://b.example', read: async () => ({ open_tasks: 1 }) }];
@@ -81,8 +83,9 @@ await finish('workfind-proof.mjs', [
   ['a question that names a kind of work gets another kind', P, 'if (kinds.length && !same) return 0;', ''],
   ['the task that names the word stands behind the one with the like word', P, 'exact(b.t) - exact(a.t) ||', ''],
   ['like tasks fill the list', P, 'if (g) g.more++; else m.set', 'm.set'],
-  ['the tasks of a board that was not due are lost', 'node/labour.mjs', 'list.push(o); work.push(...kept(p)); continue;', 'list.push(o); continue;'],
-  ['the tasks of a board that did not answer are lost', 'node/labour.mjs', '{ list.push(o); work.push(...kept(p)); } } }', 'list.push(o); } }'],
+  ['the tasks of a board that was not due are lost', 'node/labour.mjs', 'list.push(o); work.push(...kept(p, o)); continue;', 'list.push(o); continue;'],
+  ['a board that did not answer waits for the next hour', 'node/labour.mjs', '|| d.places.some(old)', ''],
+  ['the tasks of a board that did not answer are lost', 'node/labour.mjs', '{ list.push(o); work.push(...kept(p, o)); } } }', 'list.push(o); } }'],
   ['a task with nobody in it yet is won for certain', P, 'Math.max(t.entries || 0, usual)', '(t.entries || 0)'],
   ['a task whose day is over is still open', P, '(!t.until || !last || t.until >= last)', 'true'],
   ['small change counts as pay', P, 'least: 0.1,', 'least: 0,'],

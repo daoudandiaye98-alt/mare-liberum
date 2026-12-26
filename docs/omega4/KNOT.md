@@ -11,7 +11,7 @@ Gezählt wird nur eine neue, fremde, freiwillige Arbeitssitzung. Ein Eintrag, ei
 | ClawHub | vier Skills | 5 | die zwei neuen Skills hochladen | seine Anmeldung |
 | Claude: Verbinder und Plugin | beide veröffentlicht (17. und 18. Dezember) | 2 bis 3 je Programm | täglich lesen | seine Anmeldung |
 | Offizielles MCP-Register | fünf Einträge, je Fassung von selbst erneuert | 2 heute | zwei Beschreibungen sagen ab 3.264, wofür man fragt | gebaut |
-| Eigenes GitHub-Repository | 0 Sterne, bisher keine Veröffentlichung | – | erste Veröffentlichung mit `why.mjs` und Prüfsumme; Workflow-Schritt `clients/why` | gebaut, nach dem Livegang |
+| Eigenes GitHub-Repository | 0 Sterne, bisher keine Veröffentlichung | – | Workflow-Schritt `clients/why` steht seit 26. Dezember. Erste Veröffentlichung mit `why.mjs` und Prüfsumme liegt fertig | Veröffentlichen darf nur Daouda (GitHub lehnt die Sitzung ab) |
 | npm | 0.1.0, 11 Downloads in der Woche | 0 | 0.2.0 mit `why` | seine Anmeldung |
 | ChatGPT beim Suchen | rund 75 Öffnungen am Tag, über die Hälfte `/earn` und `/jobs` | 0 | die Seiten antworten jetzt selbst | gebaut |
 | ChatGPT-App | in Prüfung | – | warten, nicht anstoßen | OpenAI |
@@ -64,11 +64,11 @@ Dabei gefunden: Von 482 offenen Aufgaben bleiben 127, wenn man gleichartige zusa
 ## P0.4 · Reicht die Maschine?
 | ChatGPTs Punkt | Eigener Weg | Zusammen gebaut |
 |---|---|---|
-| 10, 25, 75, 225 Aufrufe je Sekunde | zuerst eine ganze Stunde bei 25, weil Ausdauer mehr sagt als Spitze | eine Stunde bei 24,8 je Sekunde: 0 fehlgeschlagen, 1 abgewiesen (`load-evidence.json`) |
+| 10, 25, 75, 225 Aufrufe je Sekunde | zuerst eine ganze Stunde bei 25, weil Ausdauer mehr sagt als Spitze | 25 je Sekunde, eine Stunde: 0 fehlgeschlagen. **75 je Sekunde, neun Minuten: 99,9 % brauchbar, 0 fehlgeschlagen.** 225 je Sekunde, fünf Minuten: 190 bedient, 83,5 % brauchbar, 0 fehlgeschlagen, der Rest bekam sofort die Sekunden zum Warten (`load-evidence.json`) |
 | Grenzen nennen | die engste gefundene heben | Übergaben: Platz statt 3.000 Stück am Tag |
 
 ## Was noch offen ist
-1. **Last mit 75 und 225 Aufrufen je Sekunde**, auf der eigenen Prüfmaschine.
+1. **Eine ganze Stunde bei 75 und 225 Aufrufen je Sekunde.** Gemessen sind neun und fünf Minuten. 100.000 Sitzungen am Tag sind im Schnitt 9 Aufrufe je Sekunde.
 2. **Anbieterseiten:** Es gibt `/maker` je Domain. Mehr bauen wir erst, wenn jemand sie öffnet.
 3. **Zweiter Skill bei agentic-awesome-skills:** fertig, wartet auf Daoudas Ja.
 4. **Region:** Keine Börse nennt ein Land. Es gibt deshalb keinen Filter dafür.

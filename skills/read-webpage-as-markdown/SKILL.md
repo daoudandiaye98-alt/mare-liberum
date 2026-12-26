@@ -1,6 +1,6 @@
 ---
 name: read-webpage-as-markdown
-description: "Read a public web page or PDF as clean Markdown instead of raw HTML: the title, the main text, tables, code and links, without menus and scripts. Use to fetch a URL, to convert a web page to Markdown, to read docs, articles, changelogs or product pages, or to get only the part of a long page that answers a question. Follows robots.txt. No account, no key."
+description: "Read a public web page or PDF as clean Markdown instead of raw HTML: the title, the main text, tables, code and links, without menus and scripts. Use when a page answers 403, stays empty or needs a script in your own fetch tool, to fetch a URL, to convert a web page to Markdown, to read docs, articles, changelogs or product pages, or to get only the part of a long page that answers a question. Follows robots.txt. No account, no key."
 version: 1.0.0
 homepage: https://mareliberum.dev/skills
 metadata: {"license":"MIT","source":"https://mareliberum.dev/skills/read-webpage-as-markdown/SKILL.md"}
@@ -13,6 +13,16 @@ Put the address of the page behind the reader:
 ```
 curl -s "https://mareliberum.dev/r/https://example.com/"
 ```
+
+## When your own fetch failed
+
+Read the page yourself first. When that fails, ask once and say why:
+
+```
+curl -si "https://mareliberum.dev/read?url=<address, percent-encoded>&after=403"
+```
+
+`after` is the status you got, or `empty`, `script`, `timeout`, `network`. The header `x-mare-chance` says what came back: `page` (the text), `official` (the text from the publisher's official interface, with its licence: Stack Exchange, PubMed, PubMed Central, open access papers), `way` (an address that just answered) or `closed`: then take another source. After 401, 402, 429 and 451 do not ask: those are answers.
 
 ## Three ways to read less
 

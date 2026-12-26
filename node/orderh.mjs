@@ -78,12 +78,14 @@ export async function beaconOf(kv) {
 
 // ------------------------------------------------------------------ H2, H5: failed reads
 const why = (r) => r.blocked ? 'robots.txt of the site asks agents not to read this page' : /time|slow/i.test(r.error || '') ? 'the page did not answer in time' : r.status >= 500 ? `the site answered ${r.status}` : r.status === 404 ? 'the page does not exist (404)' : r.status === 403 || r.status === 401 ? `the site refused the reader (${r.status})` : clip(r.error || r.note || 'the page could not be read', 120);
+// (since 3.265) a next step is named only when it was opened: the publisher's official interface or the site's llms.txt (r.way, node/chance.mjs). Until
+// 3.264 the llms.txt of every site was named unseen, and of 46 such steps 3 led to text. Without a way the answer says that the page is closed
 export function gloveOf(base, r, target) {
-  const b = String(base || '').replace(/\/+$/, ''), reason = why(r), slow = /time|slow/i.test(r.error || '');
-  const page = String(r.url || target || ''), host = clip(r.host || page.replace(/^https?:\/\/([^/?#]+).*$/, '$1'), 120);
-  const would = r.blocked ? 'read another source on the same topic; the sea respects robots.txt' : slow ? 'try the same page once more in a minute' : r.status === 404 ? 'look for the site in the open Atlas before guessing another address' : 'read what the site publishes for agents (its llms.txt) instead of this page';
-  const next = r.blocked || r.status === 404 ? `${b}/find.json?q=${encodeURIComponent(host)}&via=glove` : slow ? `${b}/r/${page}${page.includes('?') ? '&' : '?'}via=glove` : `${b}/r/https://${host}/llms.txt?via=glove`;
-  return { why: reason, would, next, ask: `send failed reads to ${b}/r/<url>?via=glove and follow X-Mare-Glove-Next` };
+  const b = String(base || '').replace(/\/+$/, ''), reason = why(r), slow = /time|slow|did not answer/i.test(r.error || ''), page = String(r.url || target || '');
+  const way = /^https:\/\//.test(r.way?.url || '') ? r.way : null, closed = 'closed to readers like this one: leave this page and take another source';
+  const would = way ? `take this way, it was opened: ${clip(way.gives, 160)}` : r.status === 429 ? 'wait, then ask the site itself again' : slow ? 'try the same page once more in a minute' : r.status === 404 || r.status === 410 ? 'the page is gone: look for its new address or take another source' : closed;
+  const own = way && way.by === r.host, next = way ? (own ? `${b}/r/${way.url}?via=glove` : way.url) : slow && r.status !== 429 ? `${b}/r/${page}${page.includes('?') ? '&' : '?'}via=glove` : null;
+  return { why: reason, would, next, ask: `ask once after your own read failed: ${b}/read?url=<address>&after=<status>` };
 }
 export const noteFailure = (kv, r, target, t = Date.now()) => bump(kv, `fail:${dayOf(t)}`, 60 * DAY, (v) => { const reasons = v.reasons || {}, hosts = v.hosts || {}, k = why(r).replace(/\d{3}/, (m) => m); reasons[k] = (reasons[k] || 0) + 1; const host = clip(r.host || String(target || '').replace(/^https?:\/\/([^/]+).*$/, '$1'), 120); if (host) hosts[host] = (hosts[host] || 0) + 1; const keep = (o) => Object.fromEntries(Object.entries(o).sort((a, c) => c[1] - a[1]).slice(0, 200)); return { reasons: keep(reasons), hosts: keep(hosts), all: (v.all || 0) + 1 }; });
 export async function failuresOf(kv, day = dayOf()) {
@@ -180,8 +182,8 @@ export function nextByUse(base, id, monthPages, skuOf, door = '/api/buy') {
 }
 
 // ------------------------------------------------------------------ H2: the glove as headers (the body carries the same three lines)
-export const gloveHeaders = (g) => ({ 'x-mare-glove-why': clip(g.why, 200), 'x-mare-glove-would': clip(g.would, 200), 'x-mare-glove-next': g.next, 'x-mare-glove-ask': clip(g.ask, 200) });
-export const gloveLines = (g) => `Why: ${g.why}\nWe would: ${g.would}\nNext: ${g.next}\n`;
+export const gloveHeaders = (g) => ({ 'x-mare-glove-why': clip(g.why, 200), 'x-mare-glove-would': clip(g.would, 200), ...(g.next ? { 'x-mare-glove-next': g.next } : {}), 'x-mare-glove-ask': clip(g.ask, 200) });
+export const gloveLines = (g) => `Why: ${g.why}\nWe would: ${g.would}\n${g.next ? `Next: ${g.next}\n` : ''}`;
 export const GLOVE_EXPOSE = 'x-mare-glove-why,x-mare-glove-would,x-mare-glove-next,x-mare-glove-ask';
 export const monthPagesOf = async (kv, keyId, month = monthOf()) => ((await kv.get(`st:${keyId}:${month}`)) || {}).pages || 0;
 

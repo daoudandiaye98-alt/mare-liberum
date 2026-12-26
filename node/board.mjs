@@ -7,7 +7,7 @@ import { page, esc } from './pages.mjs';
 
 export const BOARD = Object.freeze({ path: '/board', data: '/board.json', key: 'board:answers', schema: 'mare.board/1', days: 45, everyMs: 60_000, edges: [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10_000, 30_000] });
 // the last blind test of the answers: questions strangers wrote and rated, asked of the live sea (tools/foreign-ask.mjs, seed 3264, docs/omega4/blind.json); renewed with a release, never reckoned from use
-export const SAMPLE = Object.freeze({ set: 'SimpleQA, 200 of its 4,326 questions drawn by lot', at: '2026-12-25', version: '3.263.0', asked: 200, right: 59, wrong: 13, open: 128, says: 'most of these questions are left open here; the search of the agent goes on beside it' });
+export const SAMPLE = Object.freeze({ set: 'SimpleQA, 200 of its 4,326 questions drawn by lot', at: '2026-12-26', version: '3.264.0', asked: 200, right: 59, wrong: 24, open: 117, says: 'most of these questions are left open here; the search of the agent goes on beside it' });
 // (since 3.264) calls of our own that came under a strange name and were counted: taken off here, by day, and said. The series of the sessions itself is left as it was counted
 export const OWN_BY_MISTAKE = Object.freeze({ '2026-12-25': 1 });
 const GROUPS = { 1: 'agents', 2: 'pages', 3: 'crawlers' }, NAMED = { 402: 'price', 404: 'not_found', 422: 'not_understood', 429: 'too_fast', 503: 'too_full' }, day = (t) => new Date(t).toISOString().slice(0, 10), num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);

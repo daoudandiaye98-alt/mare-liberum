@@ -67,15 +67,18 @@
  "blind": {
   "asked": 200,
   "right": 59,
-  "wrong": 13,
-  "open": 128,
-  "version": "3.263.0",
+  "wrong": 24,
+  "open": 117,
+  "version": "3.264.0",
+  "seed": 3265,
   "before": {
-   "version": "3.262.0",
-   "right": 49,
-   "wrong": 18,
-   "open": 133
-  }
+   "version": "3.263.0",
+   "seed": 3264,
+   "right": 59,
+   "wrong": 13,
+   "open": 128
+  },
+  "what": "zwei verschiedene Lose, beide vorher nie gelesen: gleich viele richtige, mehr falsche. Drei der 24 sagen das Richtige in anderen Worten oder abgeschnitten. Dass 3.264 weniger Falsches sagt, ist damit nicht belegt."
  },
  "blockers": [
   "Die ChatGPT-App ist weiter in Prüfung bei OpenAI.",
