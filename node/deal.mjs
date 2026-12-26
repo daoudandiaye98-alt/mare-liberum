@@ -14,7 +14,7 @@
 //            the catalog) is sold: nothing found costs nothing and the claim is given back. Then the till's own path
 //            (node/pay.mjs takePayment, strict) verifies, delivers and settles
 //   found    only GET /x402/deal is listed in the x402 indexes (discoverable, the bazaar extension with JSON Schema)
-import { USDC_BASE } from './pricing.mjs';
+import { USDC_BASE, shelfOf } from './pricing.mjs';
 import { usd6, b64, exactFor } from './readpay.mjs';
 import { orPearls } from './pearlpay.mjs';
 import { packTarget } from './pack.mjs';
@@ -28,7 +28,7 @@ import { titlesSay } from './itemcode.mjs';
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
   offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.61, caution: 30, lone: 60, alike: 3 });
 
-const WHAT = 'Mare Liberum, the deal check for shopping agents: one product page read (robots.txt respected) with the price, list price and stock its own structured data states, the same item at other stores live from the Shopify Global Catalog (each with its checkout link, cheapest first), and the prices other agents saw for it through the sea, with a verdict whose rules are stated; 0.01 USDC per check, no account, no key';
+const WHAT = 'Check a product price before buying: one product page read (robots.txt respected) with the price, list price and stock its own structured data states, the same item at other stores live from the Shopify Global Catalog (each with its checkout link, cheapest first), and the prices other agents saw for it through the sea, with a verdict whose rules are stated; 0.01 USDC per check, no account, no key. By Mare Liberum';
 
 // the product page an agent names (http or https, a public host, no user or password) → the address or null
 export const dealTarget = (x) => packTarget(x);
@@ -438,7 +438,7 @@ export function dealTerms(cfg, { base, resource: at = null }) {
 // sea's error of before stands beside the terms
 export function dealRequired(t, { base, error, message = null, code = 'RESOURCE_EXHAUSTED', cors = {} }) {
   const b = String(base || '').replace(/\/+$/, '');
-  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: dealBazaar(b) } }) };
+  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: dealBazaar(b) } }) };
   const words = { x402Version: 1, accepts: [t.v1], amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', what: t.description,
     call: `GET ${b}${DEAL.path}?url=<product page> (or ?q=<product name or GTIN>; POST {"url": "…"} too); an x402 client pays this 402 by itself and gets the check in the same exchange`,
     pay: ['x402 v2: call again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header holds the terms, base64 JSON)', 'x402 v1: call again with the header X-PAYMENT (the terms are in "accepts" of this body)'], ...orPearls(t),

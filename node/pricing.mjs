@@ -114,3 +114,18 @@ export const creditSaid = (r, paths, what = 'seat') => (r.known ? (what === 'sea
 // (since 3.144, "Kasse ohne Wallet") the first purchase a key is named: 50 calls for 0.05 USDC, the payment link for a human after it
 export const BUY_LINE = 'this key buys 50 more calls for 0.05 USDC: POST /api/buy {"sku":"calls_50","method":"x402"}; no wallet: {"sku":"micro_pack_1000","method":"link"} answers with a payment link for your human (0.99 USD)';
 export const seatSentence = (s = SEAT) => `Give Mare Liberum ${s.cents / 100} USD for a month, ${s.paths} agent paths included`;
+
+// (since 3.266) how a paid door stands on the shelf of the catalogues in which paying agents look (PayAI, Coinbase's Bazaar): a name of at most 32 plain letters, at most five words
+// it is found by, a picture. They read it from the resource of the 402 (docs.x402.org, extensions/bazaar), and until 3.265 ours named none. The name says the work, not the house;
+// who runs it stands in the description. The words are the ones people search with, each true of the door
+const SHELF = Object.freeze({
+  '/x402/read': ['Web page to Markdown', ['web page to markdown', 'read url', 'web scraping', 'pdf to markdown', 'html to markdown']],
+  '/x402/check': ['Agent readiness check', ['agent readiness', 'robots.txt', 'llms.txt', 'site audit', 'ai crawlers']],
+  '/x402/pack': ['Ask a website', ['documentation search', 'site search', 'rag context', 'passages', 'web research']],
+  '/x402/deal': ['Product price check', ['price comparison', 'shopping', 'product price', 'deal check', 'online stores']],
+  '/route': ['Find the API or tool for a task', ['api discovery', 'tool routing', 'agent discovery', 'mcp servers', 'x402 services']],
+  '/reader/credit': ['Web reader credit', ['web reader', 'prepaid', 'markdown', 'read url', 'credit']],
+});
+export function shelfOf(resource) {
+  let u; try { u = new URL(resource); } catch { return {}; } const s = SHELF[u.pathname]; return s ? { serviceName: s[0], tags: [...s[1]], iconUrl: `${u.origin}/icon-512.png` } : {};
+}

@@ -60,7 +60,7 @@ export function shortGuide(base, { price = pricingOf(), entries = null } = {}) {
 - One question, one short answer: GET ${d.ask.call}
 - A goal, with the best way to it and two spare ones: GET ${d.find.call}
 - An error message, its cause and what ends it: GET ${b}/reef?e=<message> · a command or a build that says itself why it failed: ${b}/reef#run
-- A web page as clean Markdown: GET ${d.read.call}
+- A web page as clean Markdown: GET ${d.read.call} · your own fetch failed? Say why and get the text, the official interface or a clear no: GET ${b}/read?url=<address>&after=403
 - MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway
 An empty answer means: go on with your own search. Nothing here has to be asked first, and nothing waits for it.
 

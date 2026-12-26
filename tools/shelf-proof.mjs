@@ -1,102 +1,49 @@
-// Mare Liberum · proof of the shelf's number of answers (3.197, Lotse 11.12. 05:41 Werft 1: the shelf held 10,223 answers at
-// its 96 MB, each with its own key and list of headers beside the bytes it counts, while the free memory of the server fell
-// by about 150 MB an hour).
-// It proves, without the network:
-//   limits   the shelf holds at most 2,000 answers and 32 MB unless it is told otherwise
-//   count    past its number of answers the answers nobody asked for longest make room; an answer asked for again stays
-//   bytes    the size in bytes still holds as before
-//   sweep    answers past their stale time leave at the next keep although nobody asks for them; fresh and stale-but-usable
-//            answers stay; the shelf counts every answer that had to leave
-//   serve    serve.mjs makes its shelf with the limits of the leaf (no number of its own)
-// Negative controls at the end: each rule broken in a copy of node/shelf.mjs (and serve.mjs), and the proofs must fail there.
-// Runs without the network: node tools/shelf-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
+// Mare Liberum · proof of how the paid doors stand in the catalogues paying agents search, and of what the switch from another reader needs (since 3.266, order DIRECT FLOW)
+//   shelf    each paid door names itself in at most 32 plain letters, with at most five words, a picture and a description that begins with the work and ends with who runs it
+//   schema   what each door says about its call fits the schema it ships beside it: the catalogues refuse a door where one is missing
+//   path     a payment reaches the settling service with the description of the door in it, unchanged: that is the only way into both catalogues
+//   honest   a page that was too slow is not named again as a way; the short guide says what to do when the own read failed
+// Negative controls at the end. No network. node tools/shelf-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
+const unb64 = (s) => JSON.parse(Buffer.from(s, 'base64').toString('utf8')), PAYER = '0x1111111111111111111111111111111111111111', sent = [];
+noNetwork((u, o) => { const k = /facilitator\.payai\.network\/(verify|settle)/.exec(u)?.[1]; if (!k) return null; sent.push([k, JSON.parse(o.body)]); return new Response(JSON.stringify(k === 'verify' ? { isValid: true, payer: PAYER } : { success: true, transaction: `0x${'ab'.repeat(32)}`, network: 'eip155:8453', payer: PAYER }), { headers: { 'content-type': 'application/json' } }); });
+const { shelfOf } = await import('../node/pricing.mjs'), { gloveOf } = await import('../node/orderh.mjs'), N = await nodeOf();
+const DOORS = [['GET', '/x402/read'], ['GET', '/x402/check'], ['GET', '/x402/pack'], ['GET', '/x402/deal'], ['POST', '/route'], ['POST', '/reader/credit']], terms = new Map();
+for (const [method, path] of DOORS) { const r = await N.ask(path, { method }); terms.set(path, { s: r.s, t: unb64(r.h.get('payment-required') || 'e30=') }); }
+// as much of JSON Schema as these six use: type, const, enum, required, properties, additionalProperties, items
+const fits = (v, s, at = '') => { const bad = (w) => { throw new Error(`${at || '/'}: ${w}`); }, is = (t) => (t === 'array' ? Array.isArray(v) : t === 'null' ? v === null : t === 'number' ? typeof v === 'number' : t === 'object' ? v !== null && typeof v === 'object' && !Array.isArray(v) : typeof v === t);
+  if (s.type && ![].concat(s.type).some(is)) bad(`is no ${s.type}`); if ('const' in s && v !== s.const) bad(`is not ${s.const}`); if (s.enum && !s.enum.includes(v)) bad(`is none of ${s.enum}`); for (const k of s.required || []) if (!(k in v)) bad(`${k} is missing`);
+  if (s.properties && is('object')) for (const [k, x] of Object.entries(v)) { if (s.properties[k]) fits(x, s.properties[k], `${at}/${k}`); else if (s.additionalProperties === false) bad(`${k} is not named`); } if (s.items && Array.isArray(v)) v.forEach((x, i) => fits(x, s.items, `${at}/${i}`)); };
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-globalThis.fetch = async (u) => { throw new Error(`the proof does not use the network: ${String(u?.url ?? u).slice(0, 80)}`); };
-const req = (path) => new Request(`https://mare.test${path}`);
-const res = (body, cc) => new Response(body, { status: 200, headers: { 'content-type': 'text/html', 'cache-control': cc } });
-const CC = 'public, s-maxage=60';
+say('shelf');
+await proof('every paid door names itself: a name of at most 32 plain letters, one to five words of at most 32, a picture, each name once', () => {
+  const names = new Set(); for (const [path, { s, t }] of terms) { assert.equal(s, 402, path); const r = t.resource; assert.match(r.serviceName, /^[\x20-\x7e]{4,32}$/, path); assert.ok(r.tags.length >= 1 && r.tags.length <= 5 && new Set(r.tags).size === r.tags.length, path); for (const w of r.tags) assert.match(w, /^[\x20-\x7e]{2,32}$/, w); assert.equal(r.iconUrl, `${BASE}/icon-512.png`); names.add(r.serviceName); }
+  assert.equal(names.size, DOORS.length);
+});
+await proof('a description begins with the work and says who runs it; the price in it is the price of the door', () => {
+  for (const [path, { t }] of terms) { const d = t.resource.description, usd = Number(t.accepts[0].amount) / 1e6; assert.match(d, /Mare Liberum/, path); if (path !== '/reader/credit') assert.doesNotMatch(d, /^Mare Liberum/, path); const said = /(\d+\.\d+) USDC per/.exec(d); if (said) assert.equal(Number(said[1]), usd, path); }
+});
+await proof('a page bought where it was read stands on no shelf', () => { assert.deepEqual(shelfOf(`${BASE}/r/https://example.com`), {}); assert.deepEqual(shelfOf('no address'), {}); });
+say('schema');
+await proof('the example of every door fits the schema that stands beside it', () => { for (const [path, { t }] of terms) { const b = t.extensions?.bazaar; assert.ok(b?.info?.input && b.schema?.properties?.input, path); try { fits(b.info, b.schema); } catch (e) { assert.fail(`${path} ${e.message}`); } } });
+say('path');
+await proof('the payment comes to the settling service with resource and extension as the door named them', async () => {
+  const { t } = terms.get('/route'), pay = { x402Version: 2, resource: t.resource, accepted: t.accepts[0], payload: { signature: `0x${'cd'.repeat(65)}`, authorization: { from: PAYER, to: t.accepts[0].payTo, value: t.accepts[0].amount, validAfter: '0', validBefore: String(Math.floor(Date.now() / 1000) + 200), nonce: `0x${'12'.repeat(32)}` } }, extensions: t.extensions };
+  const r = await N.ask('/route?q=read+a+web+page', { method: 'POST', headers: { 'payment-signature': Buffer.from(JSON.stringify(pay)).toString('base64') } }); assert.equal(r.s, 200); assert.ok(sent.length >= 1); for (const [, b] of sent) { assert.deepEqual(b.paymentPayload.resource, t.resource); assert.deepEqual(b.paymentPayload.extensions, t.extensions); }
+});
+say('honest');
+await proof('a page that was too slow is not named as its own way; a way that was opened still is', () => {
+  const slow = gloveOf(BASE, { url: 'https://slow.example/a', host: 'slow.example', error: 'the page did not answer in time (timeout)' }, 'https://slow.example/a'); assert.equal(slow.next, null); assert.match(slow.would, /another source/); assert.doesNotMatch(slow.would, /once more/);
+  const way = gloveOf(BASE, { url: 'https://x.example/a', host: 'x.example', error: 'timeout', way: { url: 'https://x.example/llms.txt', by: 'x.example', gives: 'its own guide' } }, 'https://x.example/a'); assert.match(way.next, /\/r\/https:\/\/x\.example\/llms\.txt/);
+});
+await proof('the short guide says what to do when the own read failed', async () => { const g = await N.ask('/llms.txt', { accept: 'text/plain' }); if (g.s === 200) assert.match(g.x, /your own fetch failed\? .*\/read\?url=<address>&after=403/); const { shortGuide } = await import('../node/tariff.mjs'); assert.match(shortGuide(BASE), /your own fetch failed\? Say why/); });
 
-// The proofs run against a given copy of the leaf and of serve.mjs, so each negative control can run them on a broken copy.
-async function proofs(shelfUrl, serveText, say) {
-  let passed = 0, failed = 0;
-  const proof = async (name, fn) => { try { await fn(); passed++; say(`  ok   ${name}`); } catch (e) { failed++; say(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 4).join('\n       ')}`); } };
-  const { createShelf, SHELF } = await import(shelfUrl);
-
-  await proof('the shelf holds at most 2,000 answers and 32 MB unless it is told otherwise', async () => {
-    assert.equal(SHELF.maxAnswers, 2000); assert.equal(SHELF.maxBytes, 32 * 1024 * 1024);
-    const s = createShelf();
-    for (let i = 0; i < 2100; i++) await s.keep(req(`/n/${i}`), `/n/${i}`, 'b', res('x', CC));
-    assert.equal(s.state().answers, 2000, 'the default number of answers holds');
-    assert.equal(s.state().evicted, 100, 'every answer that had to leave is counted');
-    assert.equal(s.take(req('/n/0'), '/n/0', 'b'), null, 'the oldest made room'); assert.ok(s.take(req('/n/2099'), '/n/2099', 'b'), 'the newest stays');
-  });
-  await proof('past its number of answers the answers nobody asked for longest make room; an answer asked for again stays', async () => {
-    const s = createShelf({ maxAnswers: 3 });
-    for (const p of ['/1', '/2', '/3']) await s.keep(req(p), p, 'b', res('x', CC));
-    assert.ok(s.take(req('/1'), '/1', 'b'));
-    for (const p of ['/4', '/5']) await s.keep(req(p), p, 'b', res('x', CC));
-    assert.equal(s.state().answers, 3);
-    assert.equal(s.take(req('/2'), '/2', 'b'), null); assert.equal(s.take(req('/3'), '/3', 'b'), null);
-    assert.ok(s.take(req('/1'), '/1', 'b'), 'the answer asked for again stayed'); assert.ok(s.take(req('/5'), '/5', 'b'));
-  });
-  await proof('the size in bytes still holds as before', async () => {
-    const s = createShelf({ maxBytes: 5000, maxBody: 2000 });
-    for (const p of ['/1', '/2', '/3', '/4', '/5']) await s.keep(req(p), p, 'b', res('x'.repeat(1000), CC));
-    assert.ok(s.state().bytes <= 5000); assert.ok(s.state().answers < 5); assert.equal(s.take(req('/1'), '/1', 'b'), null);
-  });
-  await proof('answers past their stale time leave at the next keep although nobody asks for them; the others stay', async () => {
-    let t = 0; const s = createShelf({ now: () => t });
-    await s.keep(req('/old'), '/old', 'b', res('old', 'public, s-maxage=10'));
-    await s.keep(req('/swr'), '/swr', 'b', res('swr', 'public, s-maxage=10, stale-while-revalidate=1000'));
-    await s.keep(req('/long'), '/long', 'b', res('long', 'public, s-maxage=3600'));
-    t = 20_000; await s.keep(req('/new'), '/new', 'b', res('new', CC));
-    assert.equal(s.state().answers, 3, 'the answer past its stale time left without being asked for');
-    assert.equal(s.state().evicted, 1);
-    assert.equal(s.take(req('/old'), '/old', 'b'), null);
-    assert.equal(s.take(req('/swr'), '/swr', 'b')?.res.headers.get('x-mare-shelf'), 'stale', 'an answer still in its stale time stays');
-    assert.equal(s.take(req('/long'), '/long', 'b')?.res.headers.get('x-mare-shelf'), 'hit');
-    assert.equal(s.state().bytes, (3 + 512) + (4 + 512) + (3 + 512), 'the bytes of the answer that left are given back');
-  });
-  await proof('serve.mjs makes its shelf with the limits of the leaf', async () => {
-    assert.ok(serveText.includes('const shelf = createShelf();'), 'serve.mjs names no number of its own');
-  });
-  return { passed, failed };
-}
-
-const shelfFile = join(ROOT, 'node/shelf.mjs'), serveFile = join(ROOT, 'serve.mjs');
-const main = await proofs(pathToFileURL(shelfFile).href, readFileSync(serveFile, 'utf8'), (l) => console.log(l));
-
-// Negative controls: each rule broken in a copy, and the proofs must fail there.
-const CONTROLS = [
-  ['no number of answers', 'shelf', 'if (bytes <= maxBytes && m.size <= maxAnswers) break;', 'if (bytes <= maxBytes) break;'],
-  ['the old number again', 'shelf', 'maxBytes: 32 * 1024 * 1024, maxAnswers: 2000,', 'maxBytes: 96 * 1024 * 1024, maxAnswers: 2000,'],
-  ['no size in bytes', 'shelf', 'if (bytes <= maxBytes && m.size <= maxAnswers) break;', 'if (m.size <= maxAnswers) break;'],
-  ['no sweep', 'shelf', '        sweep(at);\n', ''],
-  ['the sweep takes what is still usable', 'shelf', 'if (t >= x.staleUntil) { drop(k); evicted++; }', 'if (t >= x.until) { drop(k); evicted++; }'],
-  ['the sweep keeps the bytes', 'shelf', 'if (t >= x.staleUntil) { drop(k); evicted++; }', 'if (t >= x.staleUntil) { m.delete(k); evicted++; }'],
-  ['nothing counted', 'shelf', 'drop(first); evicted++; }', 'drop(first); }'],
-  ['the most asked for leaves first', 'shelf', 'if (t < x.until) { hits++; m.delete(k); m.set(k, x);', 'if (t < x.until) { hits++;'],
-  ['serve.mjs with a number of its own', 'serve', 'const shelf = createShelf();', 'const shelf = createShelf({ maxAnswers: 50000 });'],
-];
-let caught = 0, missed = 0;
-const quiet = () => {};
-for (const [name, which, from, to] of CONTROLS) {
-  const d = mkdtempSync(join(tmpdir(), 'mare-shelf-ctl-'));
-  try {
-    const src = readFileSync(shelfFile, 'utf8'), sv = readFileSync(serveFile, 'utf8'), txt = which === 'shelf' ? src : sv;
-    if (!txt.includes(from)) { missed++; console.log(`  FAIL control "${name}": the line to break is gone; the control needs updating`); continue; }
-    const f = join(d, 'shelf.mjs'); writeFileSync(f, which === 'shelf' ? src.replace(from, to) : src);
-    const r = await proofs(pathToFileURL(f).href, which === 'serve' ? sv.replace(from, to) : sv, quiet);
-    if (r.failed > 0) { caught++; console.log(`  ok   caught: ${name} (${r.failed} proof${r.failed === 1 ? '' : 's'} failed)`); }
-    else { missed++; console.log(`  FAIL control "${name}" was not caught`); }
-  } finally { try { rmSync(d, { recursive: true, force: true }); } catch {} }
-}
-console.log(`${caught} of ${CONTROLS.length} controls caught`);
-console.log(`\n${main.passed} proofs held, ${main.failed} failed`);
-process.exit(main.failed || missed ? 1 : 0);
+await finish('shelf-proof.mjs', [
+  ['a door without a name', 'node/readpay.mjs', "mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };\n  const body = { x402Version: 1", "mimeType: 'application/json' }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };\n  const body = { x402Version: 1"],
+  ['a name too long for the shelf', 'node/pricing.mjs', "'Ask a website'", "'Ask a website, its documentation or a PDF a question'"],
+  ['the schema of the route left out', 'node/pay.mjs', "  schema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['input'], properties: {\n    input: { type: 'object', required: ['type', 'method', 'bodyType', 'body']", "  scheme: { type: 'object', properties: {\n    input: { type: 'object', required: ['type', 'method', 'bodyType', 'body']"],
+  ['the description lost on the way', 'node/pay.mjs', 'paymentPayload: pay.payload,', 'paymentPayload: { ...pay.payload, extensions: undefined },'],
+  ['the slow page named again', 'node/orderh.mjs', "(own ? `${b}/r/${way.url}?via=glove` : way.url) : null;", "(own ? `${b}/r/${way.url}?via=glove` : way.url) : slow ? `${b}/r/${r.url}` : null;"],
+  ['the guide silent about a failed read', 'node/tariff.mjs', ' · your own fetch failed? Say why', ' · something else: say'],
+]);

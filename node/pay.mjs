@@ -14,7 +14,7 @@
 // (since 3.248) before all of that: a resident that says pay=pearls pays the same sale with pearls at par (node/pearlpay.mjs)
 import { createGrace, GRACE } from './kontor.mjs';
 import { Buffer } from 'node:buffer';
-import { USDC_BASE, HOUSE_WALLET, priceOf, pricingOf, seatLine, CREDIT } from './pricing.mjs';
+import { USDC_BASE, HOUSE_WALLET, priceOf, pricingOf, seatLine, CREDIT, shelfOf } from './pricing.mjs';
 import { SESSION } from './session.mjs';
 import { orPearls, pearlExact, takePearls } from './pearlpay.mjs';
 
@@ -45,14 +45,19 @@ export function bazaarOf(base) {
   return { info: {
     input: { type: 'http', method: 'POST', bodyType: 'json', body: { q: 'find usdc price' } },
     output: { type: 'json', example: { task: 'find usdc price', count: 10, paths: [{ rank: 1, title: 'a USDC price API', kind: 'x402', from: 'the open index', to: `${base}/via/<token>?q=find+usdc+price`, why: 'a place from the open index; paid per call via x402' }], next: { now: 'GET the first "to"' } } },
-  } };
+  },
+  // (since 3.266) the same as JSON Schema: Coinbase's own check of a door refused this one without it ("invalid discovery configuration"), the other paid doors have had it since 3.54
+  schema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['input'], properties: {
+    input: { type: 'object', required: ['type', 'method', 'bodyType', 'body'], properties: { type: { type: 'string', const: 'http' }, method: { type: 'string', enum: ['POST'] }, bodyType: { type: 'string', enum: ['json'] },
+      body: { type: 'object', required: ['q'], properties: { q: { type: 'string', description: 'the task in plain words' } } } } },
+    output: { type: 'object', properties: { type: { type: 'string', const: 'json' }, example: { type: 'object', required: ['paths'], properties: { task: { type: 'string' }, count: { type: 'number' }, paths: { type: 'array', description: 'the 10 best ways: rank, title, kind, why and the address to go', items: { type: 'object' } }, next: { type: 'object' } } } } } } } };
 }
 
 // the terms of one sale, in both shapes x402 knows
 export function termsFor(cfg, { base, q, path = '/route' }) {
   const resource = q ? `${base}${path}?q=${encodeURIComponent(q)}` : `${base}${path}`;
   const atomic = String(cfg.cents * 10000); // USDC has 6 decimals: 1 cent = 10,000
-  const description = 'Mare Liberum: the 10 best agent paths for your task, each a /via/ address, ranked with reasons and the next step';
+  const description = 'Find the API, MCP server or tool for a task in plain words: the 10 best ways from an open index of public services, ranked, each with its reason, its address and the next step. By Mare Liberum';
   const extra = { name: 'USD Coin', version: '2' };
   // v1 catalogs read the call from outputSchema (discoverable: true)
   const outputSchema = { input: { type: 'http', method: 'POST', discoverable: true, bodyType: 'json', bodyFields: { q: { type: 'string', required: true, description: 'the task in plain words' } } }, output: { type: 'object', properties: { task: { type: 'string' }, count: { type: 'number' }, paths: { type: 'array', description: 'the 10 best agent paths, each a /via/ address, with rank, title, why and score' }, next: { type: 'object' } } } };
@@ -74,7 +79,7 @@ export function howToPay(t, base) {
 // without an x402 client understands (amount_usd, human, how_to_pay). Fields are only ever added, never taken away.
 export function paymentRequired(t, { base, error, cors = {} }) {
   const p = t.pricing || pricingOf(t, base);
-  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2], extensions: { bazaar: bazaarOf(base) } };
+  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], extensions: { bazaar: bazaarOf(base) } };
   const body = {
     x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     // maxAmountRequired above is in USDC base units (6 decimals): 20000 is 0.02 USDC

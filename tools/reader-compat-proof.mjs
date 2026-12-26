@@ -139,10 +139,12 @@ const partsOf = (s) => { const L = String(s).split('\n'), out = []; let text = [
 const loose = (lines) => lines.map((x) => x.replace(/[ \t\u00a0]+/g, ' ').trim()).join('\n').replace(/\n(- )?\n(?=- )/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
 const sameButCode = (a, b) => { if (a === b) return true; const A = partsOf(a), B = partsOf(b); return A.length === B.length && A.every((p, i) => ('code' in p) === ('code' in B[i]) && ('code' in p ? p.fence === B[i].fence && p.close === B[i].close && loose(p.code) === loose(B[i].code) : p.t === B[i].t)); };
 // (3.103) the cost headers (x-mare-*) are new on the reader's answers, proven in tools/shop-proof.mjs: set apart here
+// (since 3.266) Accept: application/json on /r/ carries Jina's fields beside the sea's own (jinaBeside): cut off before the comparison, proven below
+const besideBefore = (s) => (/^\{\s*"url"/.test(s) ? s.replace(/,\s*"code":200,\s*"data":\{[\s\S]*\}\s*\}\s*$/, '\n}') : s);
 const noMare = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]));
 // (3.248) a 304 says no more what a browser may send before it asks, nor the doors that stand on every other answer (node/leanhead.mjs)
 const SHORT304 = /^(?:link|access-control-(?:allow-(?:headers|methods)|expose-headers|max-age))$/;
-const same = (a, b, what) => { assert.equal(a.status, b.status, `${what}: status`); if (!sameButCode(steady(a.text), steady(b.text))) assert.equal(steady(a.text), steady(b.text), `${what}: body`); const heads = (x) => Object.fromEntries(Object.entries(noMare(x.h)).filter(([k]) => !(x.status === 304 && SHORT304.test(k))).map(([k, v]) => [k, steady(v)])); assert.deepEqual(heads(a), heads(b), `${what}: headers`); };
+const same = (a0, b, what) => { const a = { ...a0, text: besideBefore(a0.text) }; assert.equal(a.status, b.status, `${what}: status`); if (!sameButCode(steady(a.text), steady(b.text))) assert.equal(steady(a.text), steady(b.text), `${what}: body`); const heads = (x) => Object.fromEntries(Object.entries(noMare(x.h)).filter(([k]) => !(x.status === 304 && SHORT304.test(k))).map(([k, v]) => [k, steady(v)])); assert.deepEqual(heads(a), heads(b), `${what}: headers`); };
 const savingsOf = async (n) => { const v = await n.sea().savings(); return { reads: v?.today?.counts?.reads || 0, readBytes: v?.today?.counts?.readBytes || 0 }; };
 
 const node = await nodeOf(ROOT);
@@ -239,6 +241,13 @@ await proof('Accept: application/json with a Jina header gives Jina\'s JSON {cod
   const b = await node.call('/r/https://closed.reader-proof.dev/page', { ip, accept: 'application/json', headers: { 'x-return-format': 'markdown' } });
   assert.equal(b.status, 403); assert.equal(b.j.code, 403); assert.equal(b.j.data, null); assert.match(b.j.message, /robots\.txt/);
   const plain = await node.call('/r/https://closed.reader-proof.dev/page', { ip, headers: { 'x-return-format': 'markdown' } }); assert.equal(plain.status, 403); assert.match(plain.text, /^Error: .*robots\.txt/);
+});
+
+await proof('a program written for Jina Reader that sends only Accept: application/json finds data.content on /r/; format=json and /read keep the sea\'s own answer', async () => {
+  const ip = fresh(), r = await node.call(`/r/${P}/handbook`, { ip, accept: 'application/json' }), own = await node.call(`/r/${P}/handbook?format=json`, { ip }), read = await node.call(`/read?url=${encodeURIComponent(`${P}/handbook`)}`, { ip, accept: 'application/json' });
+  assert.equal(r.j.code, 200); assert.equal(r.j.data.content, r.j.markdown); assert.equal(r.j.data.title, 'Harbour handbook'); assert.equal(r.j.data.url, `${P}/handbook`); assert.ok(r.j.data.usage.tokens > 0); assert.equal(r.j.status, own.j.status);
+  for (const x of [own, read]) { assert.ok(x.j.markdown); assert.ok(!('data' in x.j) && !('code' in x.j)); }
+  const b = await node.call('/r/https://closed.reader-proof.dev/page', { ip, accept: 'application/json' }); assert.equal(b.status, 403); assert.equal(b.j.code, 403); assert.equal(b.j.data, null); assert.match(b.j.readableMessage, /^RobotsTxtDisallowed: .*robots\.txt/); assert.equal(b.j.blocked, true);
 });
 
 console.log('Firecrawl-compatible: POST /v1/scrape and /v2/scrape');
@@ -369,6 +378,7 @@ await proof('/reader, /reader.md and /reader.json: both ways with copy-paste lin
 // ------------------------------------------------------------------ negative controls
 const BREAK = [
   ['Jina\'s form without a Jina header (the answers of before change)', 'node/compat.mjs', 'if (!named.length && !md.length) return null;', 'if (false) return null;'],
+  ['Jina\'s fields left out for a program without its headers', 'node/core.mjs', "...(path !== '/read' && a.format !== 'json' ? jinaBeside(r, st) : {}) }, st, hdr); }", '}, st, hdr); }'],
   ['the app door changed', 'node/core.mjs', "read_page: 'Read a public web page as clean Markdown (title, description, main text, links), up to 100 pages a day per address.", "read_page: 'Read a public web page as clean Markdown (title, description, main text, links), up to 100 pages a day per network."],
   ['robots.txt skipped for a read in another reader\'s form', 'node/reader.mjs', 'if (!allow.allowed) return { url: u.href, host, blocked: true,', 'if (!allow.allowed && !shape) return { url: u.href, host, blocked: true,'],
   ['the egress gate skipped for a read in another reader\'s form', 'node/reader.mjs', "if (!(await publicDns(host))) return { error: 'this name does not lead to a public website' };", "if (!shape && !(await publicDns(host))) return { error: 'this name does not lead to a public website' };"],

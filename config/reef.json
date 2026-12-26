@@ -1,6 +1,6 @@
 {
  "format": "mare.reef/1",
- "at": "2026-12-25",
+ "at": "2026-12-26",
  "tried_on": {
   "node": "v22.23.5",
   "npm": "10.9.9",
@@ -1206,6 +1206,19 @@
    ],
    "avoid": "Trying again at once: many servers then lock longer.",
    "source": "https://www.rfc-editor.org/rfc/rfc6585#section-4"
+  },
+  {
+   "id": "jina-reader-401",
+   "area": "http",
+   "match": "blocked from performing anonymous queries|r\\.jina\\.ai.{0,80}\\b401\\b|\\b401\\b.{0,80}r\\.jina\\.ai|AuthenticationRequiredError",
+   "cause": "Jina Reader (r.jina.ai) refuses calls without a key from your network, code 40103: servers in clouds share their addresses with others and are often on its list. The page you wanted is not the reason.",
+   "ways": [
+    "a free key from https://jina.ai/reader: curl -H \"Authorization: Bearer $JINA_API_KEY\" https://r.jina.ai/https://example.com",
+    "without a key: put https://mareliberum.dev/r/ where https://r.jina.ai/ stood and leave the key header away. Same headers, same Markdown, data.content with Accept: application/json; 100 pages a day free, scripts of a page are not run"
+   ],
+   "avoid": "Trying again, another user agent or a proxy: the refusal hangs on the network, and going round it is against the rules of the service.",
+   "source": "https://github.com/jina-ai/reader/issues/1255",
+   "read": "2026-12-26"
   },
   {
    "id": "mcp-accept",

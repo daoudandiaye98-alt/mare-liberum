@@ -18,6 +18,17 @@ await proof('every entry has a cause, a way and a proof, and every error that wa
   assert.ok(own / reef.tried >= 0.95, `${own} of ${reef.tried} come first`);
 });
 
+// (since 3.266) the page of an error is found by the words of the error: until 3.265 85 of 170 titles named only the cause
+await proof('every page of an error names the error itself in its title and its heading, without a sign of the pattern', async () => {
+  const D = await import('../node/reefdoor.mjs'); let own = 0; for (const e of reef.list) { const m = D.messageOf(e), h = D.reefEntryPage('https://mare.test', reef, e.id), t = /<title>([\s\S]*?)<\/title>/.exec(h)[1], h1 = /<h1>([\s\S]*?)<\/h1>/.exec(h)[1];
+    assert.ok(m.length >= 8, `${e.id}: ${m}`); assert.doesNotMatch(m, e.example ? /^$/ : /\\|\(\?|\[\^|\|/, `${e.id}: ${m}`); assert.ok(e.example === m || !e.cause.startsWith(m), e.id); const first = m.slice(0, 20).replace(/[^\w ].*$/, '').trim(); if (first.length > 5) { assert.ok(t.includes(first), `${e.id}: ${t}`); assert.ok(h1.includes(first), e.id); } if (reef.ask(m)?.hit.id === e.id) own++; }
+  assert.ok(own / reef.size >= 0.93, `${own} of ${reef.size} find their own entry`);
+});
+await proof('Jina Reader refusing a call without a key: the reason, a key first, our own reader second and named as ours by its address', () => {
+  for (const t of ['{"data":null,"code":401,"name":"AuthenticationRequiredError","status":40103,"message":"You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate."}', 'AuthenticationRequiredError: You have been blocked from performing anonymous queries due to bad IP reputation.', 'GET https://r.jina.ai/https://example.com returned 401']) assert.equal(reef.ask(t)?.hit.id, 'jina-reader-401', t.slice(0, 50));
+  const h = reef.get('jina-reader-401'); assert.match(h.ways[0], /^a free key from https:\/\/jina\.ai/); assert.match(h.ways[1], /mareliberum\.dev\/r\/.*leave the key header away.*scripts of a page are not run/); assert.match(h.not_this, /proxy/);
+});
+
 say('finding');
 const REAL = [
   ['node-port-taken', "node:events:485\n      throw er; // Unhandled 'error' event\n      ^\n\nError: listen EADDRINUSE: address already in use :::3000\n    at Server.setupListenHandle [as _listen2] (node:net:1940:16)", '3000'],
@@ -59,6 +70,7 @@ await proof('messages as agents shorten them find their entry, and the first ans
   const v = await ask('fatal: refusing to merge unrelated histories'); assert.equal(v.stage, 'verified'); assert.match(v.answer, /First: git pull/); assert.notEqual((await ask('openssl generate self signed certificate command')).name, 'the reef chart of Mare Liberum');
 });
 await finish('reef-proof.mjs', [
+  ['the title names only the cause', 'node/reefdoor.mjs', 'name = messageOf(e), ld', 'name = e.example || show(e.cause), ld'],
   ['the caught name wins over the named one', 'node/reef.mjs', 'b.n - a.n || gap(a) - gap(b) ||', 'b.n - a.n ||'], ['only what says "error" is one', 'node/core.mjs', '(looksBroken(q) || (a.hit.sure && !', '(looksBroken(q) || (false && !'], ['a how-to is an error', 'node/core.mjs', '(a.hit.sure && !/', '(a.hit.sure && !/zzzz/i.test(q) || /'], ['the first answer names no way', 'node/core.mjs', "found: `${reefed.hit.cause} First: ${reefed.hit.ways[0]}`, ", ''],
   ['the first line wins, not the longest', 'node/reef.mjs', 'b.n - a.n || gap(a) - gap(b) || a.i - b.i', 'a.i - b.i || a.n - b.n'], ['what was caught comes out as it is', 'node/reef.mjs', "String(s ?? '').replace(SAFE, '').slice(0, 120)", "String(s ?? '')"],
   ['the message is written down', 'node/reef.mjs', "createHash('sha256').update(bare(l)).digest('hex').slice(0, 12)", 'l.slice(0, 200)'], ['the bare form keeps paths', 'node/reef.mjs', ".replace(/(?:[A-Za-z]:)?(?:[\\\\/][\\w.@~+-]+){2,}/g, '/')", ''],

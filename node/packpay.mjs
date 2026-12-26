@@ -10,14 +10,14 @@
 //   free     /pack gives 3 packs an hour per network (up to 8 pages and 4,000 tokens each); past that its answer is a 402 with
 //            the terms of that pack (not listed in the indexes), and one payment there buys it where it was asked
 //   found    only GET /x402/pack is listed in the x402 indexes (discoverable, the bazaar extension with JSON Schema)
-import { USDC_BASE } from './pricing.mjs';
+import { USDC_BASE, shelfOf } from './pricing.mjs';
 import { usd6, b64, exactFor } from './readpay.mjs';
 import { orPearls } from './pearlpay.mjs';
 import { PACK } from './pack.mjs';
 
 export const PACKPAY = Object.freeze({ cents: 5, micro: 50_000, path: '/x402/pack', free: '/pack', perHour: 3 });
 
-const WHAT = `Mare Liberum, the pilot: ask a website, its documentation or a PDF a question and get the passages that answer it, each with its source and a link to the passage, cut to your token budget. It finds the pages itself (llms.txt, the sitemap, the links), reads up to ${PACK.paid.pages} of them (robots.txt respected, PDFs too), removes menus and repeats, ranks every passage (BM25, no language model) and checks each for prompt injection; 0.05 USDC per pack, no account, no key`;
+const WHAT = `Ask a website, its documentation or a PDF a question and get the passages that answer it, each with its source and a link to the passage, cut to your token budget. It finds the pages itself (llms.txt, the sitemap, the links), reads up to ${PACK.paid.pages} of them (robots.txt respected, PDFs too), removes menus and repeats, ranks every passage (BM25, no language model) and checks each for prompt injection; 0.05 USDC per pack, no account, no key. By Mare Liberum`;
 
 // the call and its answer, for discovery catalogs (x402 "bazaar"), also as JSON Schema (AgentCash and x402scan build the call
 // from schema.properties.input.properties.queryParams and read the answer from …output.properties.example)
@@ -66,7 +66,7 @@ export function packTerms(cfg, { base, resource: at = null }) {
 // sea's error stands beside the terms
 export function packRequired(t, { base, error, message = null, code = 'RESOURCE_EXHAUSTED', cors = {} }) {
   const b = String(base || '').replace(/\/+$/, '');
-  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: packBazaar(b) } }) };
+  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: packBazaar(b) } }) };
   const words = { x402Version: 1, accepts: [t.v1], amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', what: t.description,
     call: `GET ${b}${PACKPAY.path}?url=<site, docs section or PDF>&q=<your question>&tokens=<budget> (or POST {"url": …, "q": …, "tokens": …}); an x402 client pays this 402 by itself and gets the pack in the same exchange`,
     pay: ['x402 v2: call again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header holds the terms, base64 JSON)', 'x402 v1: call again with the header X-PAYMENT (the terms are in "accepts" of this body)'], ...orPearls(t),

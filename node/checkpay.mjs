@@ -10,7 +10,7 @@
 //   free     /check stays free as before (20 checks an hour per network); past that its JSON answer is a 402 with the terms
 //            of that site (since 3.56), and one payment of exactly the price there buys the check where it was asked
 //   found    only GET /x402/check is listed in the x402 indexes (discoverable, the bazaar extension with JSON Schema)
-import { USDC_BASE } from './pricing.mjs';
+import { USDC_BASE, shelfOf } from './pricing.mjs';
 import { usd6, b64, exactFor } from './readpay.mjs';
 import { orPearls } from './pearlpay.mjs';
 
@@ -39,7 +39,7 @@ export function checkBazaar(base) {
 // sells the check there too, then not listed in the indexes)
 export function checkTerms(cfg, { base, resource: at = null }) {
   const b = String(base || '').replace(/\/+$/, ''), resource = at || `${b}${CHECKPAY.path}`, atomic = String(CHECKPAY.micro), listed = !at;
-  const description = 'Mare Liberum: how AI agents see a website, as data: robots.txt rules for 18 AI agents, llms.txt, agent card, MCP card, sitemap and the text without JavaScript, with a score out of 100 and the fixes; 0.01 USDC per check, no account, no key';
+  const description = 'Check how AI agents see a website, as data: robots.txt rules for 18 AI agents, llms.txt, agent card, MCP card, sitemap and the text without JavaScript, with a score out of 100 and the fixes; 0.01 USDC per check, no account, no key. By Mare Liberum';
   const extra = { name: 'USD Coin', version: '2' };
   const outputSchema = {
     input: listed ? { type: 'http', method: 'GET', discoverable: true, queryParams: { site: { type: 'string', required: true, description: 'the website to check, e.g. example.com' } } } : { type: 'http', method: 'GET', discoverable: false },
@@ -54,7 +54,7 @@ export function checkTerms(cfg, { base, resource: at = null }) {
 // sea's error of before stands beside the terms
 export function checkRequired(t, { base, error, message = null, code = 'RESOURCE_EXHAUSTED', cors = {} }) {
   const b = String(base || '').replace(/\/+$/, '');
-  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: checkBazaar(b) } }) };
+  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: checkBazaar(b) } }) };
   const words = { x402Version: 1, accepts: [t.v1], amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', what: t.description,
     call: `GET ${b}${CHECKPAY.path}?site=<domain> (or POST {"site": "<domain>"}); an x402 client pays this 402 by itself and gets the check in the same exchange`,
     pay: ['x402 v2: call again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header holds the terms, base64 JSON)', 'x402 v1: call again with the header X-PAYMENT (the terms are in "accepts" of this body)'], ...orPearls(t),
