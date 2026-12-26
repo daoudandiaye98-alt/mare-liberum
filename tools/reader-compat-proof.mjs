@@ -140,7 +140,7 @@ const loose = (lines) => lines.map((x) => x.replace(/[ \t\u00a0]+/g, ' ').trim()
 const sameButCode = (a, b) => { if (a === b) return true; const A = partsOf(a), B = partsOf(b); return A.length === B.length && A.every((p, i) => ('code' in p) === ('code' in B[i]) && ('code' in p ? p.fence === B[i].fence && p.close === B[i].close && loose(p.code) === loose(B[i].code) : p.t === B[i].t)); };
 // (3.103) the cost headers (x-mare-*) are new on the reader's answers, proven in tools/shop-proof.mjs: set apart here
 // (since 3.266) Accept: application/json on /r/ carries Jina's fields beside the sea's own (jinaBeside): cut off before the comparison, proven below
-const besideBefore = (s) => (/^\{\s*"url"/.test(s) ? s.replace(/,\s*"code":200,\s*"data":\{[\s\S]*\}\s*\}\s*$/, '\n}') : s);
+const besideBefore = (s) => (/^\{\s*"url"/.test(s) ? s.replace(/,\s*"code":200,\s*"data":\{[\s\S]*?"usage":\{"tokens":\d+\}\s*\}/, '') : s);
 const noMare = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => !/^x-mare-/.test(k)).map(([k, v]) => [k, k === 'access-control-expose-headers' ? String(v).split(',').filter((x) => !/^x-mare-/.test(x.trim())).join(',') : v]));
 // (3.248) a 304 says no more what a browser may send before it asks, nor the doors that stand on every other answer (node/leanhead.mjs)
 const SHORT304 = /^(?:link|access-control-(?:allow-(?:headers|methods)|expose-headers|max-age))$/;
