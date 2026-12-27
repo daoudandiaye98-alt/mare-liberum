@@ -6,6 +6,8 @@
 //   opens    a task that asks how to read a page or how to search the web without a key, and names no address, opens the way of this node first
 //   keeps    a task with an address keeps the reader itself; a named reader of another house with its refusal (Jina, 401) is the same ask
 //   narrow   a whole site to crawl, a PDF, a library to install, a server of one's own that answers 403, a package, the weather, the law keep their doors
+//   short    the job named the way a catalogue is asked ("web page to markdown", "web search"), nothing else in the task, opens the same two ways
+//   work     paid work for an agent opens the reader of the open boards; an interface to look for opens the index; an error by its name opens the shelf of code
 //   honest   both ways exist as pages of node/ways.mjs, so the door leads to a place that answers
 //   control  the rule taken out: the tasks of "opens" fall back to where they were (so this proof can fail)
 // Runs without the network: node tools/ownhow-proof.mjs   (exit code 1 when a proof or a control fails)
@@ -19,7 +21,7 @@ globalThis.fetch = async (u) => { throw new Error(`the proof does not use the ne
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 4).join('\n       ')}`); } };
 
-const { planRoute, readTask, ownHow } = await imp('route.mjs'), { SEA_EXACT } = await imp('doors.mjs'), { NEEDS, wayOf } = await imp('ways.mjs');
+const { planRoute, readTask, ownHow, FIND_API: FIND } = await imp('route.mjs'), { SEA_EXACT } = await imp('doors.mjs'), { NEEDS, wayOf } = await imp('ways.mjs');
 const BASE = 'https://mare.test', first = (q) => planRoute(q, { base: BASE }).doors?.[0] || {}, own = (q) => ownHow(readTask(q));
 
 const READER = ['read a news article page as markdown when my own fetch gets 403', 'convert a web page to markdown without an API key', 'my agent cannot open a page, it gets 403, how can it read the article',
@@ -37,6 +39,18 @@ await proof('keeps: an address in the task keeps the reader itself, filled with 
   const d = first('read https://example.com as markdown'); assert.equal(d.id, 'sea-reader'); assert.match(d.to || d.url, /\/read\?url=https%3A%2F%2Fexample\.com/); assert.deepEqual(own('summarise https://example.org/a for me, my fetch gets 403'), []);
 });
 await proof('narrow: other asks keep their doors', () => { for (const [q, want] of NARROW) { assert.deepEqual(own(q), [], `ownHow fired on: ${q}`); const d = first(q); assert.ok(!/^sea-(?:reader|search)-how$/.test(d.id || ''), `${q} → ${d.id}`); if (want) assert.equal(d.id, want, q); } });
+const SHORT = [['web page to markdown', 'sea-reader-how'], ['html to markdown', 'sea-reader-how'], ['url to markdown api', 'sea-reader-how'], ['extract article text from url', 'sea-reader-how'], ['read a url for an llm', 'sea-reader-how'], ['fetch page content clean text', 'sea-reader-how'],
+  ['web scraping api', 'sea-reader-how'], ['web search', 'sea-search-how'], ['web search api for ai agents', 'sea-search-how'], ['search the web for ai agents', 'sea-search-how']];
+const LEFT = ['html to markdown in python', 'html to markdown library for node', 'pdf to markdown', 'scrape website', 'web search trends 2026', 'search the web for cheap flights to rome', 'extract text from an image', 'TypeError when I fetch article text', 'read a book for an exam'];
+await proof('short: the job in its short name opens our own way; a longer or another ask does not', () => { for (const [q, want] of SHORT) assert.equal(first(q).id, want, `${q} → ${first(q).id}`); for (const q of LEFT) assert.deepEqual(own(q), [], `ownHow fired on: ${q}`); });
+await proof('work: paid work, an interface to look for and an error by its name open where they belong', () => {
+  for (const q of ['find paid work for my agent', 'bounties for ai agents', 'how can my agent earn money']) { const d = first(q); assert.equal(d.id, 'sea-earn', `${q} → ${d.id}`); assert.match(d.to || d.url, /\/earn\/find\?can=%20$/, q); }
+  assert.match(first('paid tasks for an agent that can write python scripts').to || first('paid tasks for an agent that can write python scripts').url, /can=write%20python%20scripts$/);
+  for (const q of ['paid work as a nurse in Berlin', 'bug bounty programs', 'how to make money with stocks']) assert.notEqual(first(q).id, 'sea-earn', q);
+  for (const q of ['which api gives me live flight prices', 'find an api for weather alerts', 'is there an api for train delays']) assert.equal(first(q).id, 'sea-index', `${q} → ${first(q).id}`);
+  for (const q of ['what is an api', 'I need an api key for openai', 'find the api error in my code']) assert.ok(!FIND.test(q), `an interface to look for: ${q}`);
+  for (const [q, want] of [["ModuleNotFoundError: No module named 'cv2'", 'github-issues'], ["CORS policy: No 'Access-Control-Allow-Origin' header is present", 'mdn'], ['terror attack in 1972', null], ['mirror in the bathroom', null]]) { const d = first(q); if (want) assert.equal(d.id, want, `${q} → ${d.id}`); else assert.ok(!/^(?:github-issues|mdn)$/.test(d.id), `${q} → ${d.id}`); }
+});
 await proof('honest: both doors lead to a way that exists, and say what it costs', () => {
   for (const id of ['sea-reader-how', 'sea-search-how']) { const d = SEA_EXACT.find((x) => x.id === id); assert.ok(d, id); const slug = d.url.replace('{base}/ways/', ''); assert.ok(NEEDS.some((n) => n.slug === slug) && wayOf(slug), `no way ${slug}`); assert.match(d.returns, /no key|without a key/); assert.match(d.returns, /GET \/(?:read\?url=|search\?format=json)/); }
 });
@@ -46,7 +60,7 @@ if (!process.env.OWNHOW_ROOT) await proof('control: with the rule taken out of a
   try {
     cpSync(join(ROOT, 'node'), join(dir, 'node'), { recursive: true }); cpSync(join(ROOT, 'config'), join(dir, 'config'), { recursive: true });
     const f = join(dir, 'node', 'route.mjs'), src = readFileSync(f, 'utf8'), rule = 'for (const id of ownHow(t)) out.push({ id, score: 15.9 });'; assert.ok(src.includes(rule), 'the rule is not where the control looks for it'); writeFileSync(f, src.replace(rule, ''));
-    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, OWNHOW_ROOT: dir }, encoding: 'utf8' }); assert.equal(r.status, 1, 'the proof stayed green without the rule'); assert.match(r.stdout, /FAIL opens: a task that asks how to read a page/); assert.match(r.stdout, /ok   narrow/);
+    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, OWNHOW_ROOT: dir }, encoding: 'utf8' }); assert.equal(r.status, 1, 'the proof stayed green without the rule'); assert.match(r.stdout, /FAIL opens: a task that asks how to read a page/); assert.match(r.stdout, /FAIL short:/); assert.match(r.stdout, /ok   narrow/); assert.match(r.stdout, /ok   work/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 console.log(`\n${passed} passed, ${failed} failed`);
