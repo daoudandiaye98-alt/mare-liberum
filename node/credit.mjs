@@ -25,7 +25,7 @@
 //            nothing taken back. A payment whose transfer holds longer than the terms' time and a minute is not taken.
 import { createHash, randomBytes } from 'node:crypto';
 import { Buffer } from 'node:buffer';
-import { USDC_BASE, twoWays } from './pricing.mjs';
+import { USDC_BASE, twoWays, shelfOf } from './pricing.mjs';
 import { authorizationUsed } from './toll.mjs';
 import { orPearls, pearlExact } from './pearlpay.mjs';
 
@@ -91,7 +91,7 @@ export function creditBazaar(base) {
 }
 export function creditRequired(t, { base, error, cors = {} }) {
   const b = String(base || '').replace(/\/+$/, '');
-  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2], extensions: { bazaar: creditBazaar(b) } };
+  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], extensions: { bazaar: creditBazaar(b) } };
   const body = { x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', what: t.description,
     credit: { pages: CREDIT.pages, days: CREDIT.days, per_page_usd: usd6(CREDIT.micro / CREDIT.pages), exact: 'a payment of exactly this amount; any other is not taken', use: 'x-sea-credit: <token> or Authorization: Bearer <token>', spent: 'one page per read that would count against the free limit, only after the network\'s 100 free pages of the day' },

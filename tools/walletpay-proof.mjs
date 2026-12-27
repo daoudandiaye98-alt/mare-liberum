@@ -38,6 +38,13 @@ await proof('a try of whoever runs the sea is a test from its first line on: no 
   const { N, ledger } = await nodeNew(), x = await run(N, D.route, { q: 'own try' }, { own: true }); assert.equal(x.ok?.status, 200, x.bad); const s = ledger.mem.sales[0]; assert.equal(s.status, 'test'); assert.match(s.tx, /^0x/); let t = await ledger.treasury(); assert.deepEqual([t.total_count, t.total_usd, t.today_count], [0, 0, 0]); const r = (await N.ask('/pearls/reserve.json')).j; assert.ok(!(Number(r?.payments) > 0), 'the reserve was filled by a test');
   const all = []; ledger.listen((what, row) => all.push([what, row.status])); await run(N, D.route, { q: 'own again' }, { own: true }); assert.ok(all.length && all.every(([, v]) => v === 'test'), JSON.stringify(all)); await run(N, D.route, { q: 'a stranger' }); t = await ledger.treasury(); assert.deepEqual([t.total_count, t.total_usd], [1, 0.01]);
 });
+say('every door once');
+await proof('the round buys one call at each door with one signature each, all as tests, stops at a no, and pays nothing when a price is not the one on the page', async () => {
+  const mareRound = new Function(`${W.WALLET_JS}; return mareRound;`)(), { N, ledger } = await nodeNew(), doors = W.walletDoors(BASE), O = (o = {}) => ({ origin: BASE, chain: W.WALLETPAY.chain, usdc: W.WALLETPAY.usdc, most: W.WALLETPAY.most, eth: wallet(o), say: () => {}, now: Date.now, random: (n) => Array.from({ length: n }, () => (nonce = (nonce * 31 + 7) % 251)), b64, unb64, fetch: async (u, i) => { const x = new URL(u), r = await N.ask(x.pathname + x.search, { method: i.method, headers: i.headers, ua: 'Mozilla/5.0 (Macintosh) Safari/605' }); return new Response(r.x, { status: r.s, headers: r.h }); } });
+  assert.ok(doors.every((d) => d.round && Object.keys(d.round).every((k) => d.fields.some(([f]) => f === k)))); const o = O(), seen = [], out = await mareRound(doors, o, (x) => seen.push(x)); assert.equal(out.length, doors.length); assert.deepEqual(seen, out); assert.equal(o.eth.asked.filter(([m]) => m === 'eth_signTypedData_v4').length, doors.length); assert.ok(out.find((x) => x.door === 'route').ok, JSON.stringify(out));
+  assert.ok(ledger.mem.sales.length >= 1 && ledger.mem.sales.every((s) => s.status === 'test'), JSON.stringify(ledger.mem.sales.map((s) => s.status))); assert.equal((await ledger.treasury()).total_count, 0);
+  const no = await mareRound(doors, O({ no: true }), () => {}); assert.deepEqual(no.map((x) => x.says), ['you said no in the wallet']); const p = O(), dear = await mareRound([{ ...doors[0], usd: 0.5 }], p, () => {}); assert.match(dear[0].says, /price has changed/); assert.deepEqual(p.eth.asked, []);
+});
 say('page');
 await proof('a page for a person, the doors as data for a program, and markup in an answer stays text', async () => {
   const { N } = await nodeNew(), h = await N.ask('/pay/wallet', { accept: 'text/html', ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' }); assert.equal(h.s, 200); assert.match(h.x, /<h1>Pay one call with your wallet<\/h1>/); for (const w of ['No network fee for you', 'exactly this sum', 'the right to withdraw ends when it is here', '/de/widerruf#en', '/terms#s5a', '/impressum', '/c/micro', '/pay/howto', 'x-mare-own']) assert.ok(h.x.includes(w), w); const js = h.x.slice(h.x.lastIndexOf('<script>') + 8, h.x.lastIndexOf('</script>')); new Function(js); assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|eval\(|approve/i.test(js)); assert.ok(!/<\/script/i.test(js));
@@ -46,6 +53,8 @@ await proof('a page for a person, the doors as data for a program, and markup in
 
 const P = 'node/walletpay.mjs';
 await finish('walletpay-proof.mjs', [
+  ['the round stands as sales', P, '{ ...o, own: true, agree:', '{ ...o, agree:'],
+  ['the round takes any price', P, 'agree: async (t) => t.usd === d.usd', 'agree: async () => true'],
   ['the wallet is asked before the person', P, "if (!(await o.agree({ usd: Number(t.amount) / 1e6, to: t.payTo, seconds: t.maxTimeoutSeconds || 300 }))) return { stopped: true };", ''],
   ['any coin will do', P, " && String(a.asset).toLowerCase() === o.usdc);", ');'],
   ['any sum will do', P, " || Number(t.amount) > o.most)", ')'],

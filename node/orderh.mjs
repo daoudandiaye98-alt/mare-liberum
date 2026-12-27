@@ -81,10 +81,10 @@ const why = (r) => r.blocked ? 'robots.txt of the site asks agents not to read t
 // (since 3.265) a next step is named only when it was opened: the publisher's official interface or the site's llms.txt (r.way, node/chance.mjs). Until
 // 3.264 the llms.txt of every site was named unseen, and of 46 such steps 3 led to text. Without a way the answer says that the page is closed
 export function gloveOf(base, r, target) {
-  const b = String(base || '').replace(/\/+$/, ''), reason = why(r), slow = /time|slow|did not answer/i.test(r.error || ''), page = String(r.url || target || '');
+  const b = String(base || '').replace(/\/+$/, ''), reason = why(r), slow = /time|slow|did not answer/i.test(r.error || '');
   const way = /^https:\/\//.test(r.way?.url || '') ? r.way : null, closed = 'closed to readers like this one: leave this page and take another source';
-  const would = way ? `take this way, it was opened: ${clip(way.gives, 160)}` : r.status === 429 ? 'wait, then ask the site itself again' : slow ? 'try the same page once more in a minute' : r.status === 404 || r.status === 410 ? 'the page is gone: look for its new address or take another source' : closed;
-  const own = way && way.by === r.host, next = way ? (own ? `${b}/r/${way.url}?via=glove` : way.url) : slow && r.status !== 429 ? `${b}/r/${page}${page.includes('?') ? '&' : '?'}via=glove` : null;
+  const would = way ? `take this way, it was opened: ${clip(way.gives, 160)}` : r.status === 429 ? 'wait, then ask the site itself again' : slow ? 'the site did not answer in time: take another source' : r.status === 404 || r.status === 410 ? 'the page is gone: look for its new address or take another source' : closed;
+  const own = way && way.by === r.host, next = way ? (own ? `${b}/r/${way.url}?via=glove` : way.url) : null; // (since 3.266) until 3.265 a slow page was named again here: measured on 26 December 2026, the same call a second time opened none of six
   return { why: reason, would, next, ask: `ask once after your own read failed: ${b}/read?url=<address>&after=<status>` };
 }
 export const noteFailure = (kv, r, target, t = Date.now()) => bump(kv, `fail:${dayOf(t)}`, 60 * DAY, (v) => { const reasons = v.reasons || {}, hosts = v.hosts || {}, k = why(r).replace(/\d{3}/, (m) => m); reasons[k] = (reasons[k] || 0) + 1; const host = clip(r.host || String(target || '').replace(/^https?:\/\/([^/]+).*$/, '$1'), 120); if (host) hosts[host] = (hosts[host] || 0) + 1; const keep = (o) => Object.fromEntries(Object.entries(o).sort((a, c) => c[1] - a[1]).slice(0, 200)); return { reasons: keep(reasons), hosts: keep(hosts), all: (v.all || 0) + 1 }; });

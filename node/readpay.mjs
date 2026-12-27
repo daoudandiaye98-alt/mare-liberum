@@ -13,7 +13,7 @@
 //            facilitator that settles a payment here can list the door in its catalog, and /openapi.json names it for
 //            the indexes that read that (x402scan)
 // The funnel (createFunnel) counts per UTC day how often each paid door asked (402) and was paid, in the node's state.
-import { USDC_BASE } from './pricing.mjs';
+import { USDC_BASE, shelfOf } from './pricing.mjs';
 import { TOKEN_RATIO, tokensOf } from './proof.mjs';
 import { orPearls, pearlExact } from './pearlpay.mjs';
 
@@ -47,7 +47,7 @@ export function readTerms(cfg, { base, resource: at = null, method = 'GET' }) {
   // where it was); by default the paid read's door. Only that door is listed in the x402 indexes (discoverable, the bazaar
   // extension): a page bought at /r/ or at a scrape door is the same sale, and an index must not list every page as a service
   const b = String(base || '').replace(/\/+$/, ''), resource = at || `${b}${READPAY.path}`, atomic = String(READPAY.micro), listed = !at;
-  const description = 'Mare Liberum: up to 10 public web pages or PDFs per call as clean, token-lean Markdown (robots.txt respected), each with its token count against the raw HTML and a prompt-injection warden; 0.01 USDC per call, so 0.001 USDC a page, no account, no key';
+  const description = 'Read a web page or PDF as clean Markdown: up to 10 public pages per call, menus and scripts left out (robots.txt respected), each with its token count against the raw HTML and a prompt-injection check. 0.01 USDC per call, so 0.001 USDC a page; a page that cannot be read is not charged. No account, no key. By Mare Liberum';
   const extra = { name: 'USD Coin', version: '2' };
   const outputSchema = {
     input: listed ? { type: 'http', method: 'GET', discoverable: true, queryParams: { url: { type: 'string', required: true, description: 'the public page to read (http or https); repeat url= for up to 10 pages in one call' } } } : { type: 'http', method, discoverable: false },
@@ -61,7 +61,7 @@ export function readTerms(cfg, { base, resource: at = null, method = 'GET' }) {
 // the 402: the terms where every x402 client looks for them, and in words
 export function readRequired(t, { base, error, cors = {} }) {
   const b = String(base || '').replace(/\/+$/, '');
-  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };
+  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };
   const body = { x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', what: t.description,
     call: `GET ${b}${READPAY.path}?url=<the page> (repeat url= for up to ${READPAY.pages} pages, or POST {"urls": ["<page>", …]}); one payment reads them all; an x402 client pays this 402 by itself and gets the pages in the same exchange`,
@@ -78,7 +78,7 @@ export function readRequired(t, { base, error, cors = {} }) {
 // ({success: false, code, error}), shape 'reader' the sea's ({error: {code, message}})
 export function readLimitRequired(t, { base, shape = 'reader', code = 'RESOURCE_EXHAUSTED', message = '', headers = {}, cors = {} }) {
   const b = String(base || '').replace(/\/+$/, '');
-  const v2 = { x402Version: 2, error: 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json' }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };
+  const v2 = { x402Version: 2, error: 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };
   const terms = { x402Version: 1, accepts: [t.v1], amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)',
     read_on: `this page for ${usd6(t.micro)} USDC in one step: an x402 client pays this 402 by itself and asks again (header X-PAYMENT, or PAYMENT-SIGNATURE with the PAYMENT-REQUIRED header); a page that cannot be read is not charged`, ...orPearls(t),
     pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, terms: `${b}/terms#s4`,
