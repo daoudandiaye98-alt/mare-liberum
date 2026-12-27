@@ -143,25 +143,33 @@ export const ASKED = Object.freeze({
   at: Object.freeze(['paid_door', 'free_limit', 'own_link', 'key_empty', 'proof_page', 'buy_link']),
   rule: 'asked_by: the kind of caller behind each 402; asked_at: where it was asked. paid_door: the paid door itself without a payment, as an index or a liveness probe does; free_limit: a free door past its free calls of the hour or day; own_link: the same, through a price check link on a buy page of the sea, so more likely a program that follows links than a wish to buy; key_empty: a key without calls left; proof_page: the address /proof/<domain>, which sells a domain proof; buy_link: the purchase door /api/buy opened with GET, as a program does that follows the links on the pages of entries, and as a client does that pays a GET, so paid_door at buy is a purchase begun with POST. Both count since 3.233 and sum up to asked from that day on',
 });
+// (since 3.267) a payment of whoever runs the sea, made to try the till, moves money and is nobody's purchase: it counts under tests, never under paid. On 27 December 2026 the operator's
+// own agent bought one call at each of the five doors under 3.266, which knew no such place and counted them as paid; the five stand as tests in /treasury.json, with their transactions
+export const FUNNEL_TESTS = Object.freeze({ '2026-12-27': Object.freeze({ doors: Object.freeze({ read: 1, route: 1, check: 1, deal: 1, pack: 1 }), micro: 90_000 }) });
 export function createFunnel({ kv, now = () => Date.now() }) {
   const two = (v) => Object.fromEntries(['by', 'at'].map((k) => [k, Object.fromEntries(Object.entries(v?.[k] || {}).map(([d, x]) => [d, { ...x }]))]));
   const said = (c) => ({ asked_by: two(c).by, asked_at: two(c).at });
   const day = () => new Date(now()).toISOString().slice(0, 10);
   let cur = null, curDay = null;
-  const load = async (d) => { if (curDay === d && cur) return cur; const v = await kv.get(`funnel:${d}`); cur = v && typeof v === 'object' ? { asked: { ...(v.asked || {}) }, paid: { ...(v.paid || {}) }, micro: Number(v.micro) || 0, ...two(v) } : { asked: {}, paid: {}, micro: 0, by: {}, at: {} }; curDay = d; return cur; };
+  const load = async (d) => { if (curDay === d && cur) return cur; const v = await kv.get(`funnel:${d}`); cur = v && typeof v === 'object' ? { asked: { ...(v.asked || {}) }, paid: { ...(v.paid || {}) }, micro: Number(v.micro) || 0, tests: { ...(v.tests || {}) }, tmicro: Number(v.tmicro) || 0, ...two(v) } : { asked: {}, paid: {}, micro: 0, tests: {}, tmicro: 0, by: {}, at: {} }; curDay = d; return cur; };
   const one = (o, door, k) => { (o[door] ||= {})[k] = (o[door][k] || 0) + 1; };
-  const bump = async (kind, door, micro = 0, of = null) => { const d = day(), c = await load(d); c[kind][door] = (c[kind][door] || 0) + 1; if (of) { one(c.by, door, ASKED.kinds.includes(of.kind) ? of.kind : 'other'); one(c.at, door, ASKED.at.includes(of.at) ? of.at : 'paid_door'); } if (micro > 0) c.micro += micro; await kv.set(`funnel:${d}`, c, 40 * DAY); };
+  const bump = async (kind, door, micro = 0, of = null) => { const d = day(), c = await load(d); c[kind][door] = (c[kind][door] || 0) + 1; if (of) { one(c.by, door, ASKED.kinds.includes(of.kind) ? of.kind : 'other'); one(c.at, door, ASKED.at.includes(of.at) ? of.at : 'paid_door'); } if (micro > 0) c[kind === 'tests' ? 'tmicro' : 'micro'] += micro; await kv.set(`funnel:${d}`, c, 40 * DAY); };
+  const money = (d, c) => {
+    const paid = { ...(c?.paid || {}) }, tests = { ...(c?.tests || {}) }, m = FUNNEL_TESTS[d]; let micro = Number(c?.micro) || 0, tmicro = Number(c?.tmicro) || 0;
+    if (m && micro >= m.micro && Object.entries(m.doors).every(([k, n]) => (paid[k] || 0) >= n)) { for (const [k, n] of Object.entries(m.doors)) { if (!(paid[k] -= n)) delete paid[k]; tests[k] = (tests[k] || 0) + n; } micro -= m.micro; tmicro += m.micro; }
+    return { paid, paid_usd: usd6(micro), tests, tests_usd: usd6(tmicro), tests_rule: 'payments of whoever runs the sea, made to try the doors: in no sum of paid and in no sale' };
+  };
   return {
     asked: (door, of = {}) => bump('asked', String(door), 0, of || {}).catch(() => {}),
-    paid: (door, micro) => bump('paid', String(door), Math.max(0, Number(micro) || 0)).catch(() => {}),
-    async today() { const d = day(); const c = await load(d).catch(() => null); return { day: d, asked: { ...(c?.asked || {}) }, ...said(c), asked_rule: ASKED.rule, paid: { ...(c?.paid || {}) }, paid_usd: usd6(c?.micro || 0), what: 'per UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered' }; },
+    paid: (door, micro, own = false) => bump(own ? 'tests' : 'paid', String(door), Math.max(0, Number(micro) || 0)).catch(() => {}),
+    async today() { const d = day(); const c = await load(d).catch(() => null); return { day: d, asked: { ...(c?.asked || {}) }, ...said(c), asked_rule: ASKED.rule, ...money(d, c), what: 'per UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered' }; },
     // (since 3.211) one day by its name, as kept (40 days): null when the word is no UTC day or the day is still to come; kept says
     // whether the sea holds a count of that day, so a day it has forgotten is not read as a day without a question
     async of(d) {
       const t = /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? Date.parse(`${d}T00:00:00.000Z`) : NaN;
       if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== d || d > day()) return null;
       const c = await kv.get(`funnel:${d}`), there = !!c && typeof c === 'object';
-      return { day: d, kept: there, asked: { ...(c?.asked || {}) }, ...said(c), paid: { ...(c?.paid || {}) }, paid_usd: usd6(Number(c?.micro) || 0), what: 'one past UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered; kept for 40 days' };
+      return { day: d, kept: there, asked: { ...(c?.asked || {}) }, ...said(c), ...money(d, c), what: 'one past UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered; kept for 40 days' };
     },
   };
 }

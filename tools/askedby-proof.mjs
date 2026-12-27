@@ -60,6 +60,13 @@ await proof('one 402 is one in asked, one kind of caller and one place; a word t
   await f.asked('check', { kind: 'tool', at: 'free_limit' }); await f.asked('check', { kind: 'tool', at: 'own_link' }); await f.asked('check', { kind: 'a person by name', at: 'a secret place' }); await f.asked('check'); await f.paid('check', 10_000);
   const t = await f.today(); assert.deepEqual([t.asked, t.asked_by, t.asked_at, t.paid], [{ check: 4 }, { check: { tool: 2, other: 2 } }, { check: { free_limit: 1, own_link: 1, paid_door: 2 } }, { check: 1 }]); assert.equal(t.asked_rule, ASKED.rule);
 });
+await proof('(since 3.267) a payment of whoever runs the sea counts under tests, never under paid; the five of 27 December 2026 stand there too, and a stranger of that day stays paid', async () => {
+  const f = createFunnel({ kv: memoryKv() }); await f.paid('read', 10_000, true); await f.paid('read', 10_000); const t = await f.today(); assert.deepEqual([t.paid, t.paid_usd, t.tests, t.tests_usd], [{ read: 1 }, '0.010000', { read: 1 }, '0.010000']); assert.match(t.tests_rule, /in no sum of paid/);
+  const k = memoryKv(), d = '2026-12-27', five = { read: 1, route: 1, check: 1, deal: 1, pack: 1 }, on = () => createFunnel({ kv: k, now: () => Date.parse(`${d}T20:00:00Z`) });
+  await k.set(`funnel:${d}`, { asked: {}, paid: { ...five }, micro: 90_000 }, 86400); let x = await on().today(); assert.deepEqual([x.paid, x.paid_usd, x.tests, x.tests_usd], [{}, '0.000000', five, '0.090000']);
+  await on().paid('read', 10_000); x = await on().of(d); assert.deepEqual([x.paid, x.paid_usd, x.tests_usd], [{ read: 1 }, '0.010000', '0.090000']); assert.deepEqual((await k.get(`funnel:${d}`)).paid, { ...five, read: 2 }, 'what was kept is not rewritten');
+  await k.set('funnel:2026-12-26', { asked: {}, paid: { ...five }, micro: 90_000 }, 86400); assert.equal((await on().of('2026-12-26')).paid_usd, '0.090000', 'no other day is touched');
+});
 await proof('a burst loses none; what is handed out cannot change what is kept; a day from before 3.233 goes on being counted', async () => {
   const k2 = memoryKv(), d = new Date().toISOString().slice(0, 10); await k2.set(`funnel:${d}`, { asked: { buy: 5 }, paid: {}, micro: 0 }, 86400);
   const f = createFunnel({ kv: k2 }); assert.deepEqual((await f.today()).asked_by, {}); await Promise.all(Array.from({ length: 20 }, () => f.asked('buy', { kind: 'crawler', at: 'proof_page' })));
@@ -120,9 +127,11 @@ if (!process.argv.includes('--no-controls') && !failed) {
     ['a kind nobody knows kept under its name', PAY, "ASKED.kinds.includes(of.kind) ? of.kind : 'other'", "of.kind || 'other'"],
     ['a place nobody knows kept under its name', PAY, "ASKED.at.includes(of.at) ? of.at : 'paid_door'", "of.at || 'paid_door'"],
     ['a sale counted as a question', PAY, "Math.max(0, Number(micro) || 0))", "Math.max(0, Number(micro) || 0), {})"],
-    ['forgotten at a restart', PAY, 'micro: Number(v.micro) || 0, ...two(v) }', 'micro: Number(v.micro) || 0, by: {}, at: {} }'],
+    ['forgotten at a restart', PAY, 'tmicro: Number(v.tmicro) || 0, ...two(v) }', 'tmicro: Number(v.tmicro) || 0, by: {}, at: {} }'],
     ['handed out as it is kept', PAY, 'const said = (c) => ({ asked_by: two(c).by, asked_at: two(c).at });', 'const said = (c) => ({ asked_by: c?.by || {}, asked_at: c?.at || {} });'],
-    ['a past day without them', PAY, 'asked: { ...(c?.asked || {}) }, ...said(c), paid:', 'asked: { ...(c?.asked || {}) }, paid:'],
+    ['a day beside the five is changed too', PAY, "m = FUNNEL_TESTS[d];", "m = FUNNEL_TESTS['2026-12-27'];"],
+    ['a test stands under paid', PAY, "bump(own ? 'tests' : 'paid',", "bump('paid',"],
+    ['a past day without them', PAY, 'asked: { ...(c?.asked || {}) }, ...said(c), ...money(d, c), what: \'one past', 'asked: { ...(c?.asked || {}) }, ...money(d, c), what: \'one past'],
     ['the free limit of check told as the paid door', CORE, "e.checkLimit) { funnelOf(db, cfg).asked('check', { kind: ctx.whoKind, at: 'free_limit' });", "e.checkLimit) { funnelOf(db, cfg).asked('check', { kind: ctx.whoKind, at: 'paid_door' });"],
     ['the caller at the paid check left out', CORE, "asked('check', { kind: ctx.whoKind, at: 'paid_door' })", "asked('check', { at: 'paid_door' })"],
     ['the caller at the purchase door left out', CORE, "asked('buy', { ...ask, at: ask.at ||", "asked('buy', { at: ask.at ||"],

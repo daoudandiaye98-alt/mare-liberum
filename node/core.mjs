@@ -2724,7 +2724,8 @@ const contactsOf = (db, cfg) => (db.contacts ||= createContacts({ kv: cfg.kv || 
 const shopOf = (db, cfg) => (db.shop ||= createShop({ kv: cfg.kv || db.kv || memoryKv(), secret: viaKey() }));
 const buyExact = exactFor('this purchase');
 // (since 3.248) money counts as money, pearls never do: a sale paid in pearls (node/pearlpay.mjs) is in no sum of the funnel
-const cashIn = (db, cfg, r, door, micro) => { if (!r?.pearls) funnelOf(db, cfg).paid(door, micro); };
+// (since 3.267) nor does a payment of whoever runs the sea: it counts under tests
+const cashIn = (db, cfg, r, door, micro) => { if (!r?.pearls) funnelOf(db, cfg).paid(door, micro, !!r?.sale?.own); };
 // (since 3.231) the contracts of the pull (node/pullplan.mjs): what waits for its payment begins or goes when the till's books hear of it,
 // whoever asked: the answer of the facilitator, also after a restart the chain itself (creditBook's re-check)
 const plansOf = (db, cfg) => {
