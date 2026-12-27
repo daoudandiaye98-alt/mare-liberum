@@ -39,7 +39,12 @@ await proof('a page that was too slow is not named as its own way; a way that wa
 });
 await proof('the short guide says what to do when the own read failed', async () => { const g = await N.ask('/llms.txt', { accept: 'text/plain' }); if (g.s === 200) assert.match(g.x, /your own fetch failed\? .*\/read\?url=<address>&after=403/); const { shortGuide } = await import('../node/tariff.mjs'); assert.match(shortGuide(BASE), /your own fetch failed\? Say why/); });
 
+await proof('the file that makes the entry in the Agent Phonebook ours: both doors on this host, in plain words, each answers', async () => {
+  const r = await N.ask('/.well-known/agent-phonebook.json'); assert.equal(r.s, 200); assert.equal(r.j.agents.length, 2); for (const a of r.j.agents) { assert.ok(a.endpoint.startsWith(`${BASE}/`), a.endpoint); assert.ok(['a2a', 'mcp'].includes(a.protocol)); assert.ok(a.name.length <= 60 && a.description.length <= 300, a.name); assert.doesNotMatch(a.description, /\bsea\b/); assert.notEqual((await N.ask(new URL(a.endpoint).pathname)).s, 404); }
+});
+
 await finish('shelf-proof.mjs', [
+  ['an entry that points somewhere else', 'node/core.mjs', "endpoint: `${base}/a2a`, protocol: 'a2a', homepage: base, tags: ['tool discovery'", "endpoint: 'https://example.com/a2a', protocol: 'a2a', homepage: base, tags: ['tool discovery'"],
   ['a door without a name', 'node/readpay.mjs', "mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };\n  const body = { x402Version: 1", "mimeType: 'application/json' }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };\n  const body = { x402Version: 1"],
   ['a name too long for the shelf', 'node/pricing.mjs', "'Ask a website'", "'Ask a website, its documentation or a PDF a question'"],
   ['the schema of the route left out', 'node/pay.mjs', "  schema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['input'], properties: {\n    input: { type: 'object', required: ['type', 'method', 'bodyType', 'body']", "  scheme: { type: 'object', properties: {\n    input: { type: 'object', required: ['type', 'method', 'bodyType', 'body']"],
