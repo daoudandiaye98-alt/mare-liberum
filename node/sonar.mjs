@@ -25,6 +25,7 @@ import { decodeVia } from './via.mjs';
 import { toolWords, kindsFor, isToolNeed, reachOf, keptVerdict } from './toolpick.mjs';
 import { fitIn, FIT } from './mem.mjs';
 import { onePage } from './facts.mjs';
+import { ownHow, readTask } from './route.mjs';
 import { classOf, neverOf } from './sonarjudge.mjs';
 import { createQuiet } from './sonarquiet.mjs';
 import { createOdds } from './sonarodds.mjs';
@@ -140,9 +141,16 @@ const fromPaths = (list, { base }) => (list || []).filter((p) => p?.to && (p.wor
   fit: Math.min(0.9, 0.62 + 0.08 * Number(p.strength || 0)), opened: {}, worked: p.worked || 0, failed: p.failed || 0, tokens: 6000, cost: 0, risk: 0.15, privacy: 0.2, access: 'public', confirmed: true }; });
 const fromTools = (list) => (list || []).map((t, i) => { const ran = t.tried?.came_out, url = direct(t.url); return { src: 'tool', id: t.name, name: t.name, protocol: 'package', method: 'RUN', endpoint: url, run: t.install, first_run: t.first_run, expects: plain(t.does, 160), licence: t.licence, care: Array.isArray(t.care) ? t.care.map((x) => plain(x, 120)).slice(0, 2) : undefined, card: t.card,
   fit: (ran ? 0.95 : 0.86) - 0.06 * i, opened: ran ? { tried: 1, held: 1, at: t.tried.at } : {}, came_out: ran ? plain(ran, 160) : undefined, worked: t.reports?.worked || 0, failed: t.reports?.failed || 0, ms: 4000, tokens: 1200, cost: 0, risk: ran && t.package_is_theirs ? 0.15 : 0.3, privacy: 0, access: 'public' }; });
+// (since 3.268) what this node does itself, asked for in words (node/route.mjs ownHow): the call, not a page about it. "Free web search API without key for an
+// agent" had been answered with a package to install that gets round captchas, "convert a web page to markdown without an API key" with a search for those words
+const OWN = { 'sea-search-how': (base) => ({ id: 'sea-web', name: 'Mare Liberum open web search', endpoint: `${base}/search?format=json&q={your words}`, takes: 'what you want to find, in a few words', expects: 'up to 20 results with title, address, snippet and date from open search interfaces, no key', tokens: 1800 }),
+  'sea-reader-how': (base) => ({ id: 'sea-reader', name: 'Mare Liberum reader', endpoint: `${base}/read?url={the address of the page}`, takes: 'the address of the page', expects: 'the page or PDF at this address as lean Markdown, hidden text removed, no key; with mode=focused and q= only the passages that answer', tokens: 900 }) };
+const ownWays = (clause, base) => ownHow(readTask(clause)).filter((id) => OWN[id]).map((id) => ({ src: 'door', protocol: 'http', method: 'GET', own: true, fit: 0.985, exact: true, opened: {}, worked: 0, failed: 0, ms: 900, cost: 0, risk: 0.05, privacy: 0.05, access: 'public', ...OWN[id](base) }));
+// this node follows robots.txt and leaves a closed page closed; it does not name a way that is made to get round that
+const ROUND = /\b(?:(?:solv|bypass|break|crack|defeat|evad|circumvent)\w*[^.]{0,40}\b(?:captchas?|recaptcha|hcaptcha|turnstile|bot (?:walls?|detection|protection)|cloudflare|paywalls?)|captcha[- ](?:solv|bypass|break)\w*|undetect(?:ed|able) (?:chrome|browser|scrap\w*|automation)|anti-?(?:bot|detect)[- ](?:bypass|evasion|browser))/iu;
 export function fromIndex(list, words) {
   return (list || []).map((e) => {
-    const text = `${e.displayName || ''} ${e.description || ''} ${(e.tags || []).join(' ')}`, share = words.length ? words.filter((w) => fitIn(text, w) >= FIT.ending).length / words.length : 0; if (share < 0.5) return null;
+    const text = `${e.displayName || ''} ${e.description || ''} ${(e.tags || []).join(' ')}`, share = words.length ? words.filter((w) => fitIn(text, w) >= FIT.ending).length / words.length : 0; if (share < 0.5 || ROUND.test(text)) return null;
     const r = reachOf(e), k = e.metadata?.kind, page = /^https:\/\//.test(String(e.url || '')) ? e.url : null, v = r.url ? keptVerdict(r.url) : null, usd = Number(e.metadata?.pay?.priceUsd ?? e.pay?.priceUsd);
     const protocol = r.how === 'remote' ? 'mcp' : r.how === 'x402' ? 'x402' : r.how === 'package' ? 'package' : k === 'a2a' || k === 'agent' ? 'a2a' : 'http', endpoint = r.url || page; if (!endpoint || v?.ok === false) return null;
     return { src: 'index', id: e.identifier, name: plain(e.displayName, 80), protocol, method: protocol === 'http' ? 'GET' : protocol === 'package' ? 'RUN' : 'POST', endpoint, run: r.run, source: (e.metadata?.endpoints || []).find((x) => x?.transport === 'repository' && /^https:\/\//.test(x.url || ''))?.url, expects: plain(e.description, 160), // (since 3.256) where its code lies: who is to start a program wants to see it
@@ -261,6 +269,8 @@ export function createSonar(h) {
     if (h.web && intent === 'service') list.push({ src: 'door', id: 'sea-web', name: 'Mare Liberum open web search', protocol: 'http', method: 'GET', endpoint: `${base}/search?format=json&q=${encodeURIComponent(said)}`, expects: 'up to 20 results with title, address, snippet and date from open search interfaces, no key', lists: true, own: true, fit: 0.62, opened: {}, worked: 0, failed: 0, ms: 800, tokens: 1800, cost: 0, risk: 0.08, privacy: 0.15, access: 'public' });
     // (since 3.250) the one address that holds the one value stands before everything else, with the place of the value in it (node/exact.mjs)
     { const x = h.exact?.ask(clause); if (x && !x.free && intent !== 'verify') { const at = x.ways[0], same = list.find((c) => c.endpoint === at.url), l = live?.[x.door] || {}; for (const c of list) if (c !== same) c.fit *= 0.65; const c = { src: 'door', id: x.door, name: x.name, protocol: 'http', method: 'GET', endpoint: at.url, opened: { tried: l.t || 0, held: l.o || 0, at: l.at, ok: l.ok }, worked: 0, failed: 0, ms: 300, cost: 0, risk: 0.05, privacy: 0.1, access: 'public', ...(same || {}), expects: plain(`${x.what}${at.pick && !at.row ? `: the value at ${at.pick}` : ''}`, 160), lists: false, tokens: 150, fit: 0.99, exact: true }; if (same) list.splice(list.indexOf(same), 1); list.unshift(c); } }
+    // (since 3.268) what this node does itself stands first, the others behind it as fallbacks
+    { const own = intent === 'verify' ? [] : ownWays(clause, base); if (own.length) { for (let i = list.length - 1; i >= 0; i--) if (own.some((o) => o.id === list[i].id)) list.splice(i, 1); else list[i].fit *= 0.65; list.push(...own); } }
     // a step that must be current does not rest on a pathway somebody walked long ago
     return { half: !thought, intent, topic: think.topics?.[0]?.id, language: think.language, list: fitted(k.freshness === 'current' ? list.filter((c) => c.src !== 'path') : list, clause) };
   }
