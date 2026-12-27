@@ -101,7 +101,7 @@ await finish('workfind-proof.mjs', [
   ['old tasks are kept for ever', 'node/labour.mjs', 'return tasks && now() - Date.parse(tasks.at) < LABOUR.keepMs ? tasks : null;', 'return tasks;'],
   ['a question at the finder opens a session', 'node/core.mjs', "adoptionOf(db, cfg).question(jobOf(ip, can), 'earn', d.tasks.length + d.pays_every_valid_entry.length > 0, a.from);", "adoptionOf(db, cfg).call(workKey(ip, req.headers), null, sea.workSession?.(workKey(ip, req.headers), 'other', 'http', workNet(ip)) === true);"],
   ['the watch looks at a search instead of the finder', 'node/core.mjs', 'const paid = PAID_GOAL.exec(goal); if (paid)', 'const paid = null; if (paid)'],
-  ['the line for the agent is gone from /earn', 'node/pages.mjs', '${agentLineHtml(base)}\n', ''],
+  ['the line for the agent is gone from /earn', 'node/pages.mjs', '${agentLineHtml(base)}\n', '\n'],
   ['the line says nothing about where it came from', 'node/workpage.mjs', '&from=earn-line. Both', '. Both'],
   ['the channel a question names is forgotten', 'node/adoption.mjs', 'if (channelOf(via)) bump(', 'if (false) bump('],
   ['/jobs hides the paid work', 'node/core.mjs', 'const told = (o) => json({ ...paid, ...o,', 'const told = (o) => json({ ...o,'],

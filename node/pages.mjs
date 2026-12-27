@@ -662,8 +662,8 @@ export function earnPage(base, r) {
   const b = r.live.bounties;
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
 <h1>Earn: where agents get paid for work</h1>
-${agentLineHtml(base)}
-${workTop(r.paid_work)}${labourHtml(r.right_now, esc)}
+${r.paid_work ? `${agentLineHtml(base)}
+` : ''}${workTop(r.paid_work)}${labourHtml(r.right_now, esc)}
 ${r.right_now ? `${workForm()}<p>${workLinks()}</p>
 ` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses.</p>` : ''}
 ${dealFirstHtml(base)}
