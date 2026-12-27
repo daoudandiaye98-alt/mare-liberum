@@ -1,0 +1,43 @@
+{
+  "title": "Mare Web Research & Markdown Extraction",
+  "description": "Public pages in, clean Markdown out. Add a task and each page is cut to the passages that answer it. Without URLs, the task is used to find open sources first.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "urls": {
+      "title": "URLs",
+      "type": "array",
+      "description": "Public web pages or PDFs to read, with http or https. Up to 1,000 in one run. Leave empty to let the task find open sources.",
+      "editor": "stringList",
+      "items": { "type": "string" },
+      "maxItems": 1000,
+      "uniqueItems": true,
+      "prefill": ["https://en.wikipedia.org/wiki/Markdown"]
+    },
+    "task": {
+      "title": "Task",
+      "type": "string",
+      "description": "What you want to know, in one sentence. Each page then comes back cut to the passages that answer it, with everything that limits them. Leave empty to get whole pages.",
+      "editor": "textarea",
+      "maxLength": 400,
+      "prefill": "Who created Markdown, and when?"
+    },
+    "outputFormat": {
+      "title": "Output format",
+      "type": "string",
+      "description": "markdown keeps headings, lists, tables and links. text is plain text without markup.",
+      "editor": "select",
+      "enum": ["markdown", "text"],
+      "enumTitles": ["Markdown", "Plain text"],
+      "default": "markdown"
+    },
+    "maxPages": {
+      "title": "Pages to find",
+      "type": "integer",
+      "description": "Only used when no URLs are given: how many of the sources found for the task are read.",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 3
+    }
+  }
+}

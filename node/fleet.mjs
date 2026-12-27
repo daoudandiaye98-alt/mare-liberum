@@ -14,11 +14,12 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { page, esc } from './pages.mjs';
 import { FLEET, FREE } from './pricing.mjs';
+import { focus } from './readmodes.mjs';
 
 export const GATE = Object.freeze({ path: '/fleet', data: '/fleet.json', key: '/fleet/key', max: 20, side: 5, startMs: 25_000, keepDays: 120, backDays: 8, nets: 20_000, trialPages: 1000, trialDays: 14, trialEvery: 90, trialsADay: 50 });
-export const PROGRAMS = Object.freeze({ 'open-webui': 'Open WebUI', librechat: 'LibreChat', openclaw: 'OpenClaw', hermes: 'Hermes Agent', apify: 'Apify', n8n: 'n8n', dify: 'Dify', own: 'a platform of one\'s own' });
+export const PROGRAMS = Object.freeze({ 'open-webui': 'Open WebUI', librechat: 'LibreChat', openclaw: 'OpenClaw', hermes: 'Hermes Agent', apify: 'Apify', n8n: 'n8n', dify: 'Dify', own: 'Your own platform' });
 export const MARK = 'x-mare-program';
-const INNER = /^\/(?:load|search|searx(?:\/search)?|read|r\/.+|extract|config|autocompleter|healthz|v[12]\/(?:scrape|search)|mcp\/search)$/;
+const INNER = /^\/(?:load|search|searx(?:\/search)?|read|r\/.+|extract|brain|config|autocompleter|healthz|v[12]\/(?:scrape|search)|mcp\/search)$/;
 export const programOf = (v) => (Object.hasOwn(PROGRAMS, String(v || '')) ? String(v) : null);
 // the address of a fleet → { program, path } (path null: the program alone), or null for any other address
 export function fleetOf(path) {
@@ -38,7 +39,7 @@ export function loadAsk(b, sp) {
   const list = Array.isArray(b?.urls) ? b.urls : typeof b?.urls === 'string' ? [b.urls] : typeof b?.url === 'string' ? [b.url] : null;
   if (!list) return { error: 'POST {"urls": ["https://…"]}' }; if (list.length > GATE.max) return { error: `at most ${GATE.max} addresses in one call (${list.length} were given)` };
   const urls = [...new Set(list.map((x) => String(x ?? '').trim()).filter((x) => /^https?:\/\/[^\s]+$/i.test(x) && x.length <= 2000))]; if (!urls.length) return { error: 'none of these is an address with http or https' };
-  const day = Number(sp?.get?.('day')); return { urls, asked: list.length, day: Number.isSafeInteger(day) && day > 0 ? day : null };
+  const day = Number(sp?.get?.('day')); return { urls, asked: list.length, day: Number.isSafeInteger(day) && day > 0 ? day : null, task: typeof b.task === 'string' ? b.task.replace(/\s+/g, ' ').trim().slice(0, 400) : '' };
 }
 // several pages side by side; after GATE.startMs no new one is begun, so that a slow site never holds a whole answer. read(url) → the page of the reader, or it throws
 export async function loadPages(urls, read, { now = () => Date.now(), side = GATE.side } = {}) {
@@ -49,7 +50,8 @@ export async function loadPages(urls, read, { now = () => Date.now(), side = GAT
 }
 // the answer in Open WebUI's form. metadata holds plain values only (its store takes nothing else); source is the address that was asked, which is what it cites. A page
 // that was not read is left out, as its other loaders do, and named in the header
-export const asLoader = (got, warden) => got.filter((x) => x.r).map(({ url, r }) => { const w = warden(r.markdown); return { page_content: r.markdown, metadata: { source: url, title: r.title || '', ...(r.description ? { description: r.description } : {}), ...(r.lang ? { language: r.lang } : {}), read_by: 'mare-liberum', instructions_to_ai: w.flagged ? w.hits.map((h) => h.kind).join(', ') : 'none seen' } }; });
+// (with "task": what the pages are read for, each page comes cut to the passages that answer it, as /read?mode=focused gives them; a short page, or one that answers nothing, comes whole)
+export const asLoader = (got, warden, task = '') => got.filter((x) => x.r).map(({ url, r }) => { const w = warden(r.markdown), f = task ? focus(r.markdown, task, { title: r.title }) : null; return { page_content: f ? f.markdown : r.markdown, metadata: { ...(f ? { cut: f.mode === 'focused' ? 'passages' : 'whole page', tokens: f.tokens, tokens_of_page: f.of } : {}),  source: url, title: r.title || '', ...(r.description ? { description: r.description } : {}), ...(r.lang ? { language: r.lang } : {}), read_by: 'mare-liberum', instructions_to_ai: w.flagged ? w.hits.map((h) => h.kind).join(', ') : 'none seen' } }; });
 export const missed = (got) => got.filter((x) => !x.r).map((x) => `${x.why} ${x.url}`.replace(/[^\x20-\x7e]/g, '')).join(' | ').slice(0, 900);
 
 // ------------------------------------------------------------------ the count and the operator's cap
@@ -105,7 +107,7 @@ export const PROMISES = Object.freeze([
 export function fleetDoc(base, counted, trials) {
   const b = String(base).replace(/\/+$/, ''), c = configs(b);
   return { what: 'Set Mare Liberum once as the web backend of your platform; every agent on it searches and reads through it.', programs: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, { name: PROGRAMS[k], where: v.file, settings: v.lines.split('\n'), with_a_key: v.key, way_back: v.back, when_it_fails: v.fails }])),
-    loader: { call: `POST ${b}/fleet/<program>/load {"urls": ["https://…"]} (1 to ${GATE.max})`, answer: '[{"page_content": "…", "metadata": {"source": "…", "title": "…", "instructions_to_ai": "none seen"}}]', headers: { 'x-mare-read': 'pages read of pages asked', 'x-mare-missed': 'what was not read, and why: robots, unreadable, time, limit, cap', 'x-sea-credit-left': 'pages left on the key' }, cap: 'day=<n> in the address: at most so many pages a day' },
+    loader: { call: `POST ${b}/fleet/<program>/load {"urls": ["https://…"]} (1 to ${GATE.max})`, task: 'add "task": "<what the pages are read for>" and each page comes cut to the passages that answer it', answer: '[{"page_content": "…", "metadata": {"source": "…", "title": "…", "instructions_to_ai": "none seen"}}]', headers: { 'x-mare-read': 'pages read of pages asked', 'x-mare-missed': 'what was not read, and why: robots, unreadable, time, limit, cap', 'x-sea-credit-left': 'pages left on the key' }, cap: 'day=<n> in the address: at most so many pages a day' },
     trial: { call: `POST ${b}${GATE.key} {"operator": "<company or domain>", "i_run_this_platform": true}`, gives: `${GATE.trialPages.toLocaleString('en-US')} pages in ${GATE.trialDays} days on one key, no payment data; once for a network in ${GATE.trialEvery} days`, without: `${FREE.readPerDay} pages a day for each network need no key at all` },
     price: { month: `${FLEET.eur} EUR for ${FLEET.pages.toLocaleString('en-US')} pages in 30 days (${(FLEET.eur / FLEET.pages * 1000).toFixed(2)} EUR a thousand)`, large: `${FLEET.largeEur} EUR for ${FLEET.largePages.toLocaleString('en-US')} pages in 30 days (${(FLEET.largeEur / FLEET.largePages * 1000).toFixed(2)} EUR a thousand)`, for: 'businesses, prepaid, nothing renews by itself', buy: `${b}/pricing#fleet`, search: 'searches take nothing from it' },
     promises: PROMISES, ...(counted ? { counted, trials_given_in_14_days: trials ?? 0 } : {}), rule: 'done: calls that brought at least one page or one search result. networks: counted once a day and program as a short keyed hash that is forgotten after eight days; back: seen on one of the seven days before. The sea\'s own calls, its house agent, crawlers and directory checkers are in no number.' };

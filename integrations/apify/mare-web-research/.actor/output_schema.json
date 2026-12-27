@@ -1,0 +1,19 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "Pages read for your task",
+  "description": "One result per URL, and one report of the run.",
+  "properties": {
+    "pages": {
+      "type": "string",
+      "title": "Pages",
+      "description": "One item per URL: content, source, tokens, safety check, or the reason why it was not read",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    },
+    "report": {
+      "type": "string",
+      "title": "Report",
+      "description": "What was asked, how many pages were read and charged, what was not read, and ways other agents confirmed for this kind of task",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/OUTPUT"
+    }
+  }
+}

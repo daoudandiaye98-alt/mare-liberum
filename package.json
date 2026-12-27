@@ -278,6 +278,7 @@
     "proof:omega": "node tools/omega-proof.mjs",
     "proof:second-chance": "node tools/second-chance-proof.mjs",
     "proof:fleet": "node tools/fleet-proof.mjs",
+    "proof:actor": "node tools/actor-proof.mjs",
     "proof:catalog": "node tools/catalog-proof.mjs",
     "proof:shelf": "node tools/shelf-proof.mjs",
     "proof:quiet": "node tools/quiet-proof.mjs",
