@@ -23,8 +23,8 @@ One address. Programs that take the address of a SearXNG take it as it is:
 |---|---|
 | OpenClaw | `SEARXNG_BASE_URL=https://mareliberum.dev` and `tools.web.search.provider searxng` |
 | Hermes Agent | `SEARXNG_URL=https://mareliberum.dev`, and `FIRECRAWL_API_URL=https://mareliberum.dev` to read pages |
-| Open WebUI | `SEARXNG_QUERY_URL="https://mareliberum.dev/search?q=<query>"` |
-| LibreChat | `SEARXNG_INSTANCE_URL=https://mareliberum.dev` |
+| Open WebUI (search and page reading, set once for everybody on it) | `EXTERNAL_WEB_SEARCH_URL=https://mareliberum.dev/fleet/open-webui/search`, `EXTERNAL_WEB_LOADER_URL=https://mareliberum.dev/fleet/open-webui/load` ([all settings](https://mareliberum.dev/fleet)) |
+| LibreChat | `SEARXNG_INSTANCE_URL` and `FIRECRAWL_API_URL`: `https://mareliberum.dev/fleet/librechat` |
 | LangChain, LiteLLM, GPT Researcher | `searx_host=`, `SEARXNG_API_BASE=`, `SEARX_URL=` with the same address |
 | Firecrawl, Tavily and Exa clients | `api_url=`, `api_base_url=`, `base_url=` with the same address |
 | any MCP client | `https://mareliberum.dev/mcp/search`: `web_search` and `read_page` |

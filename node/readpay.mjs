@@ -18,14 +18,29 @@ import { TOKEN_RATIO, tokensOf } from './proof.mjs';
 import { orPearls, pearlExact } from './pearlpay.mjs';
 
 // pages: how many pages one payment reads at the paid read's own door (since 3.57: one cent for up to ten pages)
-export const READPAY = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/read', pages: 10 });
+// batch (since 3.269): the same work under an address of its own that takes a list. A buyer that builds its call from the schema could never hand over more than
+// one page at /x402/read (one url, nothing else allowed), so the ten pages for one cent stood in the words and nowhere in the call
+export const READPAY = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/read', batch: '/x402/read/batch', pages: 10 });
 export const usd6 = (micro) => (Number(micro) / 1e6).toFixed(6);
 export const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
 const DAY = 86400;
 
 // the call and its answer, for discovery catalogs (x402 "bazaar"): what to send and what comes back
-export function readBazaar(base) {
+// (since 3.269) list: the call that carries its pages as a list in the body, POST {"urls": [...]}: the batch door, and a POST to the paid read
+const PAGE_OUT = { url: { type: 'string' }, title: { type: 'string' }, markdown: { type: 'string', description: 'the page as Markdown' }, tokens: { type: 'object' }, warden: { type: 'object', description: 'lines that read like instructions to an AI (prompt injection)' }, error: { type: 'string', description: 'why this page was not read; the others are delivered' } };
+function batchBazaar(b) {
+  const page = (u, t, md) => ({ url: u, title: t, lang: 'en', markdown: md, tokens: { html: 160, markdown: 43, saved: 117, saved_pct: 73 }, warden: { checked: true, flagged: false, hits: [] } });
+  return { info: {
+    input: { type: 'http', method: 'POST', bodyType: 'json', body: { urls: ['https://example.com/', 'https://example.org/'] } },
+    output: { type: 'json', example: { pages: [page('https://example.com/', 'Example Domain', '# Example Domain\n\nThis domain is for use in documentation examples…'), page('https://example.org/', 'Example Domain', '# Example Domain\n\nThis domain is for use in documentation examples…')], read: 2, failed: 0, tokens: { html: 320, markdown: 86, saved: 234 }, warden: { flagged: false, pages: [] }, paid: { amount_usd: '0.010000', status: 'settled', pages: 2, treasury: `${b}/treasury` } } } },
+  schema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['input'], properties: {
+    input: { type: 'object', required: ['type', 'method', 'bodyType', 'body'], properties: { type: { type: 'string', const: 'http' }, method: { type: 'string', enum: ['POST'] }, bodyType: { type: 'string', enum: ['json'] },
+      body: { type: 'object', required: ['urls'], additionalProperties: false, properties: { urls: { type: 'array', minItems: 1, maxItems: READPAY.pages, items: { type: 'string', format: 'uri' }, description: `1 to ${READPAY.pages} public web pages or PDFs (http or https), read in one call for one payment` } } } } },
+    output: { type: 'object', properties: { type: { type: 'string', const: 'json' }, example: { type: 'object', required: ['pages', 'paid'], properties: { pages: { type: 'array', description: 'one entry for each page asked for, in that order', items: { type: 'object', properties: PAGE_OUT } }, read: { type: 'number' }, failed: { type: 'number' }, tokens: { type: 'object' }, warden: { type: 'object' }, paid: { type: 'object' } } } } } } } };
+}
+export function readBazaar(base, { list = false } = {}) {
   const b = String(base || '').replace(/\/+$/, '');
+  if (list) return batchBazaar(b);
   return { info: {
     input: { type: 'http', method: 'GET', queryParams: { url: 'https://example.com/' } },
     output: { type: 'json', example: { url: 'https://example.com/', title: 'Example Domain', lang: 'en', markdown: '# Example Domain\n\nThis domain is for use in documentation examples…', tokens: { html: 160, markdown: 43, saved: 117, saved_pct: 73 }, warden: { checked: true, flagged: false, hits: [] }, paid: { amount_usd: '0.010000', status: 'settled', treasury: `${b}/treasury` } } },
@@ -42,29 +57,31 @@ export function readBazaar(base) {
 }
 
 // the terms of one paid read, in both shapes x402 knows (as the paid route's, node/pay.mjs termsFor)
-export function readTerms(cfg, { base, resource: at = null, method = 'GET' }) {
+// (since 3.269) batch: the door of the list; list: a call that carries a list in its body, at that door or as a POST to the paid read
+export function readTerms(cfg, { base, resource: at = null, method = 'GET', batch = false, list = batch }) {
   // resource: the address the 402 stands on (since 3.54 the reader's own doors sell a page too, so a client pays and asks again
   // where it was); by default the paid read's door. Only that door is listed in the x402 indexes (discoverable, the bazaar
   // extension): a page bought at /r/ or at a scrape door is the same sale, and an index must not list every page as a service
-  const b = String(base || '').replace(/\/+$/, ''), resource = at || `${b}${READPAY.path}`, atomic = String(READPAY.micro), listed = !at;
-  const description = 'Scrape a website page to clean text: fetch a web page, article or PDF, extract its text and content from the URL and read it as Markdown for an LLM or AI agent. One call reads up to 10 pages: 0.01 USDC per call, so 0.001 USDC a page. Web scraping API without an account or key: menus and scripts left out, robots.txt respected, each page with its token count and a prompt-injection check; a page that cannot be read is not charged. By Mare Liberum';
+  const b = String(base || '').replace(/\/+$/, ''), resource = at || `${b}${batch ? READPAY.batch : READPAY.path}`, atomic = String(READPAY.micro), listed = !at;
+  const description = batch ? `Batch extract up to ten URLs in one call: POST a list of 1 to ${READPAY.pages} web pages or PDFs and get each webpage as clean Markdown text for an LLM, RAG or AI agent. 0.01 USDC for the whole batch, so 0.001 USDC per page when you send ten. No account, no key. robots.txt respected, each page with its token count and a prompt-injection check; pages that fail are named, a batch with no readable page is not charged. By Mare Liberum (mareliberum.dev)`
+    : 'Scrape a website page to clean text: fetch a web page, article or PDF, extract the webpage to Markdown for an LLM or AI agent. 0.01 USDC per call; ten URLs in one call cost the same (0.001 USDC a page): repeat url=, or POST a list to /x402/read/batch. Web scraping API without an account or key: menus and scripts left out, robots.txt respected, token count and prompt-injection check included; a page that cannot be read is not charged. By Mare Liberum (mareliberum.dev)';
   const extra = { name: 'USD Coin', version: '2' };
   const outputSchema = {
-    input: listed ? { type: 'http', method: 'GET', discoverable: true, queryParams: { url: { type: 'string', required: true, description: 'the public page to read (http or https); repeat url= for up to 10 pages in one call' } } } : { type: 'http', method, discoverable: false },
+    input: list ? { type: 'http', method: 'POST', discoverable: listed, bodyType: 'json', bodyFields: { urls: { type: 'array', required: true, description: `1 to ${READPAY.pages} public pages to read (http or https)` } } } : listed ? { type: 'http', method: 'GET', discoverable: true, queryParams: { url: { type: 'string', required: true, description: 'the public page to read (http or https); repeat url= for up to 10 pages in one call' } } } : { type: 'http', method, discoverable: false },
     output: { type: 'object', properties: { url: { type: 'string' }, title: { type: 'string' }, markdown: { type: 'string', description: 'the page as Markdown' }, tokens: { type: 'object', description: 'html, markdown, saved, saved_pct (estimated with the calibrated ratio of /proof)' }, warden: { type: 'object', description: 'lines that read like instructions to an AI (prompt injection), by kind and line' }, pages: { type: 'array', description: 'with more than one url=: each page as above, or its error' }, paid: { type: 'object' } } },
   };
   const v1 = { scheme: 'exact', network: 'base', maxAmountRequired: atomic, resource, description, mimeType: 'application/json', outputSchema, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, asset: USDC_BASE, extra };
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, extra };
-  return { cents: READPAY.cents, usd: READPAY.micro / 1e6, atomic, micro: READPAY.micro, resource, description, v1, v2, payTo: cfg.payTo, window: cfg.window, listed };
+  return { cents: READPAY.cents, usd: READPAY.micro / 1e6, atomic, micro: READPAY.micro, resource, description, v1, v2, payTo: cfg.payTo, window: cfg.window, listed, list, ...(listed ? { bazaar: () => readBazaar(b, { list }) } : {}) };
 }
 
 // the 402: the terms where every x402 client looks for them, and in words
 export function readRequired(t, { base, error, cors = {} }) {
   const b = String(base || '').replace(/\/+$/, '');
-  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b) } }) };
+  const v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, accepts: [t.v2], ...(t.listed === false ? {} : { extensions: { bazaar: readBazaar(b, { list: t.list }) } }) };
   const body = { x402Version: 1, error: error || 'X-PAYMENT header is required', accepts: [t.v1],
     amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', what: t.description,
-    call: `GET ${b}${READPAY.path}?url=<the page> (repeat url= for up to ${READPAY.pages} pages, or POST {"urls": ["<page>", …]}); one payment reads them all; an x402 client pays this 402 by itself and gets the pages in the same exchange`,
+    call: `GET ${b}${READPAY.path}?url=<the page> (repeat url= for up to ${READPAY.pages} pages, or POST {"urls": ["<page>", …]} here or at ${b}${READPAY.batch}); one payment reads them all; an x402 client pays this 402 by itself and gets the pages in the same exchange`,
     pay: ['x402 v2: call again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header holds the terms, base64 JSON)', 'x402 v1: call again with the header X-PAYMENT (the terms are in "accepts" of this body)'], ...orPearls(t),
     exact: 'a payment of exactly this amount; any other is not taken. A call whose pages cannot be read (robots.txt, an error) is not charged; with several pages, one read page is enough for the payment and the others are named', warden: 'every paid page names the lines that read like instructions to an AI (prompt injection); the text itself is not changed',
     pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, terms: `${b}/terms#s4`, page: `${b}/reader`,

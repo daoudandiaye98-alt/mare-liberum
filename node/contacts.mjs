@@ -62,7 +62,7 @@ export function prefixOf(ip) {
 export function doorOf(path, method = 'GET') {
   const p = String(path || '');
   if (p === '/route') return 'route';
-  if (p === '/x402/read' || p === '/read' || p.startsWith('/r/')) return 'read';
+  if (p === '/x402/read' || p === '/x402/read/batch' || p === '/read' || p.startsWith('/r/')) return 'read';
   if (p === '/x402/check' || p === '/check') return 'check';
   if (p === '/x402/deal' || p === '/deal') return 'deal';
   if (p === '/x402/pack' || p === '/pack') return 'pack';

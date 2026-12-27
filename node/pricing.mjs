@@ -120,6 +120,8 @@ export const seatSentence = (s = SEAT) => `Give Mare Liberum ${s.cents / 100} US
 // who runs it stands in the description. The words are the ones people search with, each true of the door
 const SHELF = Object.freeze({
   '/x402/read': ['Web page to Markdown, 10 a call', ['web page to markdown', 'scrape website', 'web scraping api', 'pdf to markdown', 'html to markdown']],
+  // (since 3.269) the list has an address of its own, and the shelf says what ten pages cost: a catalogue shows a price a call and never a price a page
+  '/x402/read/batch': ['Batch extract ten URLs, 1 cent', ['batch extract', 'extract webpage to markdown', 'bulk web scraping', 'urls to markdown', 'rag ingestion']],
   '/x402/check': ['Agent readiness check', ['agent readiness', 'website audit', 'robots.txt checker', 'llms.txt', 'ai crawlers']],
   '/x402/pack': ['Ask a website', ['documentation search', 'site search', 'rag context', 'check citation', 'web research']],
   '/x402/deal': ['Product price check', ['price comparison', 'shopping', 'product price', 'deal check', 'online stores']],

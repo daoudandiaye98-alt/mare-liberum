@@ -71,7 +71,7 @@ export function creditTerms(cfg, { base }) {
   const outputSchema = { input: { type: 'http', method: 'POST', discoverable: true, bodyType: 'json', bodyFields: {} }, output: { type: 'object', properties: { token: { type: 'string', description: 'mlc_…, shown once: send it as x-sea-credit or as Authorization: Bearer' }, pages: { type: 'number' }, left: { type: 'number' }, until: { type: 'string' } } } };
   const v1 = { scheme: 'exact', network: 'base', maxAmountRequired: atomic, resource, description, mimeType: 'application/json', outputSchema, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, asset: USDC_BASE, extra };
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, extra };
-  return { cents: CREDIT.cents, usd: CREDIT.micro / 1e6, atomic, micro: CREDIT.micro, resource, description, v1, v2, payTo: cfg.payTo, window: cfg.window };
+  return { cents: CREDIT.cents, usd: CREDIT.micro / 1e6, atomic, micro: CREDIT.micro, resource, description, v1, v2, payTo: cfg.payTo, window: cfg.window, bazaar: () => creditBazaar(b) };
 }
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
 // the 402: the terms where every x402 client looks, and in words

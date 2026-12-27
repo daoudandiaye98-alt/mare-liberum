@@ -47,7 +47,7 @@ export function checkTerms(cfg, { base, resource: at = null }) {
   };
   const v1 = { scheme: 'exact', network: 'base', maxAmountRequired: atomic, resource, description, mimeType: 'application/json', outputSchema, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, asset: USDC_BASE, extra };
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, extra };
-  return { cents: CHECKPAY.cents, usd: CHECKPAY.micro / 1e6, atomic, micro: CHECKPAY.micro, resource, description, v1, v2, payTo: cfg.payTo, window: cfg.window, listed };
+  return { cents: CHECKPAY.cents, usd: CHECKPAY.micro / 1e6, atomic, micro: CHECKPAY.micro, resource, description, v1, v2, payTo: cfg.payTo, window: cfg.window, listed, ...(listed ? { bazaar: () => checkBazaar(b) } : {}) };
 }
 
 // the 402: the terms where every x402 client looks for them, and in words; with message (the free door past its limit) the

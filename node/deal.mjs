@@ -431,7 +431,7 @@ export function dealTerms(cfg, { base, resource: at = null }) {
   };
   const v1 = { scheme: 'exact', network: 'base', maxAmountRequired: atomic, resource, description: WHAT, mimeType: 'application/json', outputSchema, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, asset: USDC_BASE, extra };
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, extra };
-  return { cents: DEAL.cents, usd: DEAL.micro / 1e6, atomic, micro: DEAL.micro, resource, description: WHAT, v1, v2, payTo: cfg.payTo, window: cfg.window, listed };
+  return { cents: DEAL.cents, usd: DEAL.micro / 1e6, atomic, micro: DEAL.micro, resource, description: WHAT, v1, v2, payTo: cfg.payTo, window: cfg.window, listed, ...(listed ? { bazaar: () => dealBazaar(b) } : {}) };
 }
 
 // the 402: the terms where every x402 client looks for them, and in words; with message (the free door past its limit) the
