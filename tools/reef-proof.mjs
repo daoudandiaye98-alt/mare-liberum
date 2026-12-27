@@ -25,7 +25,7 @@ await proof('every page of an error names the error itself in its title and its 
   assert.ok(own / reef.size >= 0.93, `${own} of ${reef.size} find their own entry`);
 });
 await proof('Jina Reader refusing a call without a key: the reason, a key first, our own reader second and named as ours by its address', () => {
-  for (const t of ['{"data":null,"code":401,"name":"AuthenticationRequiredError","status":40103,"message":"You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate."}', 'AuthenticationRequiredError: You have been blocked from performing anonymous queries due to bad IP reputation.', 'GET https://r.jina.ai/https://example.com returned 401']) assert.equal(reef.ask(t)?.hit.id, 'jina-reader-401', t.slice(0, 50));
+  for (const t of ['{"data":null,"code":401,"name":"AuthenticationRequiredError","status":40103,"message":"You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate."}', 'AuthenticationRequiredError: You have been blocked from performing anonymous queries due to bad IP reputation.', 'GET https://r.jina.ai/https://example.com returned 401', 'https://s.jina.ai/?q=x 401 Unauthorized']) assert.equal(reef.ask(t)?.hit.id, 'jina-reader-401', t.slice(0, 50));
   const h = reef.get('jina-reader-401'); assert.match(h.ways[0], /^a free key from https:\/\/jina\.ai/); assert.match(h.ways[1], /mareliberum\.dev\/r\/.*leave the key header away.*scripts of a page are not run/); assert.match(h.not_this, /proxy/);
 });
 

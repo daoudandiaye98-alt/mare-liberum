@@ -43,7 +43,7 @@ node second-chance.mjs --set                                          # the same
 
 No account, no key, one file (MIT), also [in Python](https://mareliberum.dev/second_chance.py). Nothing is tried after a login, a payment or a limit of the site, and robots.txt holds. What we measured, and how to put it into Claude Code, LibreChat, Open WebUI or n8n: [mareliberum.dev/second-chance](https://mareliberum.dev/second-chance).
 
-`r.jina.ai` answers 401 (40103) from your server? [What it means and two ways on](integrations/jina-reader.md).
+`r.jina.ai` or `s.jina.ai` answers 401 (40103) from your server? [What it means and two ways on](integrations/jina-reader.md).
 
 ## When a command fails, say why
 

@@ -1210,11 +1210,11 @@
   {
    "id": "jina-reader-401",
    "area": "http",
-   "match": "blocked from performing anonymous queries|r\\.jina\\.ai.{0,80}\\b401\\b|\\b401\\b.{0,80}r\\.jina\\.ai|AuthenticationRequiredError",
-   "cause": "Jina Reader (r.jina.ai) refuses calls without a key from your network, code 40103: servers in clouds share their addresses with others and are often on its list. The page you wanted is not the reason.",
+   "match": "blocked from performing anonymous queries|[rs]\\.jina\\.ai.{0,80}\\b401\\b|\\b401\\b.{0,80}[rs]\\.jina\\.ai|AuthenticationRequiredError",
+   "cause": "Jina Reader (r.jina.ai) and Jina Search (s.jina.ai) refuse calls without a key from your network, code 40103: servers in clouds share their addresses with others and are often on its list. The page you wanted is not the reason.",
    "ways": [
     "a free key from https://jina.ai/reader: curl -H \"Authorization: Bearer $JINA_API_KEY\" https://r.jina.ai/https://example.com",
-    "without a key: put https://mareliberum.dev/r/ where https://r.jina.ai/ stood and leave the key header away. Same headers, same Markdown, data.content with Accept: application/json; 100 pages a day free, scripts of a page are not run"
+    "without a key: put https://mareliberum.dev/r/ where https://r.jina.ai/ stood, https://mareliberum.dev/s/ for https://s.jina.ai/, and leave the key header away. Same headers, same Markdown, data.content with Accept: application/json; 100 pages a day free, scripts of a page are not run"
    ],
    "avoid": "Trying again, another user agent or a proxy: the refusal hangs on the network, and going round it is against the rules of the service.",
    "source": "https://github.com/jina-ai/reader/issues/1255",
