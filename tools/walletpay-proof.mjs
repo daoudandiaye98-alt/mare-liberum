@@ -35,7 +35,7 @@ await proof('a no of the person signs nothing, a no of the wallet sends nothing,
 });
 say('books');
 await proof('a try of whoever runs the sea is a test from its first line on: no sum of the till, no reserve, no session; the same call of a stranger is a sale', async () => {
-  const { N, ledger } = await nodeNew(), x = await run(N, D.route, { q: 'own try' }, { own: true }); assert.equal(x.ok?.status, 200, x.bad); const s = ledger.mem.sales[0]; assert.equal(s.status, 'test'); assert.match(s.tx, /^0x/); let t = await ledger.treasury(); assert.deepEqual([t.total_count, t.total_usd, t.today_count], [0, 0, 0]); const r = (await N.ask('/pearls/reserve.json')).j; assert.ok(!(Number(r?.payments) > 0), 'the reserve was filled by a test');
+  const { N, ledger } = await nodeNew(), x = await run(N, D.route, { q: 'own try' }, { own: true }); assert.equal(x.ok?.status, 200, x.bad); const s = ledger.mem.sales[0]; assert.equal(s.status, 'test'); assert.match(s.tx, /^0x/); const fu = (await N.ask('/funnel.json', { accept: 'application/json' })).x, fj = typeof fu === 'string' ? JSON.parse(fu) : fu; assert.deepEqual([fj.paid, fj.paid_usd, fj.tests?.route], [{}, '0.000000', 1], '(since 3.267) the public count of paid doors knows a try from a sale'); let t = await ledger.treasury(); assert.deepEqual([t.total_count, t.total_usd, t.today_count], [0, 0, 0]); const r = (await N.ask('/pearls/reserve.json')).j; assert.ok(!(Number(r?.payments) > 0), 'the reserve was filled by a test');
   const all = []; ledger.listen((what, row) => all.push([what, row.status])); await run(N, D.route, { q: 'own again' }, { own: true }); assert.ok(all.length && all.every(([, v]) => v === 'test'), JSON.stringify(all)); await run(N, D.route, { q: 'a stranger' }); t = await ledger.treasury(); assert.deepEqual([t.total_count, t.total_usd], [1, 0.01]);
 });
 say('every door once');
@@ -61,6 +61,7 @@ await finish('walletpay-proof.mjs', [
   ['the same number each time', P, "Array.from(o.random(32), (x) => x.toString(16).padStart(2, '0')).join('')", "'11'.repeat(32)"],
   ['good for a year', P, 'Math.min(600, t.maxTimeoutSeconds || 300)), nonce', '31536000), nonce'],
   ['the catalogues learn nothing', P, "...(terms.extensions ? { extensions: terms.extensions } : {})", ''],
+  ['a try counts as paid in the funnel', 'node/core.mjs', '!!r?.sale?.own', 'false'],
   ['an own try is a sale', 'node/core.mjs', "ledger = ctx.tried ? testTill(ledgerOf(cfg)) : ", 'ledger = '],
   ['the settlement of a try counts after all', 'node/core.mjs', "...(p?.status ? { status: 'test' } : {}) })", '})'],
 ]);

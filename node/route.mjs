@@ -99,6 +99,9 @@ const TRUSTED_TAIL = new Set(['research', 'health', 'reference', 'language', 'ne
 // words that never carry the subject, whatever the shelf
 const ALWAYS = new Set('latest today breaking current recent newest best cheap cheapest price prices info information details overview online website site page guide tutorial aktuell aktuelle aktuellen neueste neuesten heute beste besten günstig günstigste preis preise informationen infos übersicht anleitung dernières prix cher últimas hoy precio barato ultime oggi prezzo últimas hoje preço'.split(' '));
 const ERRORISH = /\b(err|error|errors|exception|exceptions|failed|fails|failing|failure|cannot|can't|unable|traceback|segfault|undefined|crash|crashes|crashing|broken|bug|panic|fehler|fehlermeldung|absturz|erreur|errore|erro|ошибка|hata|błąd)\b|报错|エラー|오류/i;
+// (since 3.267) an error by its own name (ModuleNotFoundError, NullPointerException) and a browser's refusal over CORS are errors too: both
+// opened Wikipedia on 27 December 2026
+const ERRORCASE = /\b[A-Z][A-Za-z]*(?:Error|Exception)\b/, CORSISH = /\bcors (?:policy|error|preflight)\b|access-control-allow-origin/i;
 
 const PACKISH = /\b(package|packages|library|libraries|lib|libs|module|modules|crate|crates|gem|gems|sdk|plugin|plugins|paket|pakete|bibliothek|bibliotheken|bibliothèque|biblioteca|libreria|librería)\b/i;
 
@@ -153,7 +156,7 @@ export function readTask(q) {
   // (since 3.182) a country named in words gives its code where no code was written ("holidays in Germany"), and a year
   // named in the task its year ("2027")
   const named = cc ? null : COUNTRY_NAMES.find(([re]) => re.test(low)), year = (text.match(/\b(20[2-9]\d)\b/) || [])[1];
-  return { text, low, raw, words, set, lang, urls, domains, cve, cur, cur2, cc: cc || named?.[1], ...(year ? { year } : {}), budget, error: ERRORISH.test(text), pack: PACKISH.test(text) };
+  return { text, low, raw, words, set, lang, urls, domains, cve, cur, cur2, cc: cc || named?.[1], ...(year ? { year } : {}), budget, error: ERRORISH.test(text) || ERRORCASE.test(text) || CORSISH.test(text), pack: PACKISH.test(text) };
 }
 // a shelf word also counts with an ending ("hotels", "forschungsbericht"); short words only with a short one, so "photo" is not "photosynthesis"
 const grown = (x, w) => x.length > w.length && x.startsWith(w) && (w.length >= 7 || x.length - w.length <= 3);
@@ -403,6 +406,48 @@ export function exactOf(t) {
   // stays the next door, for an act the sea does not know by name
   const act = actOf(text); if (act && (act.article || /(?<![\p{L}])(?:text|wording|full text|official text|wortlaut|volltext|gesetzestext|read|lesen)(?![\p{L}])/iu.test(low))) out.push({ id: 'sea-law', value: `${act.celex}${act.article ? `?article=${act.article}` : ''}`, score: 15.3 });
   if (/(?<![\p{L}])(?:gdpr|dsgvo|rgpd|eu regulation|eu directive|eu-verordnung|eu-richtlinie|ai act|digital services act|dsa|dma)(?![\p{L}])/iu.test(low)) out.push({ id: 'eurlex', score: 15 }, { id: 'wikipedia', score: 14.9 });
+  // (since 3.267) the house names its own doors: a task that asks how to read a page (as Markdown, or one that the asker's own fetch
+  // could not open) or how to search the web without a key, and names no address, opens the way of this node first (ownHow below)
+  for (const id of ownHow(t)) out.push({ id, score: 15.9 });
+  // paid work for an agent is read by this node from the open boards (node/workfind.mjs); an interface to look for is a question to the index
+  const work = paidWorkOf(t); if (work !== null) out.push({ id: 'sea-earn', value: encodeURIComponent(work) || '%20', score: 15.8 });
+  if (FIND_API.test(low) && !t?.error && !(t?.urls || []).length && !(t?.domains || []).length) out.push({ id: 'sea-index', score: 15.4 });
+  return out;
+}
+// (since 3.267) what this node does itself, asked for in words and without an address. Twelve tasks asked on the live node on 27 December
+// 2026: "read a news article page as markdown when my own fetch gets 403" opened Hacker News and three paid readers of others, "convert a
+// web page to markdown without an API key" Wikipedia, "free web search API without key" a search of the index for those words. Narrow on
+// purpose: one page (never a whole site to crawl, never a PDF to convert, never a tool to install), and for the search the words that say
+// no key. A task with an address keeps the reader itself (READS below); a reader of another house named with its refusal (Jina Reader,
+// r.jina.ai, 401) is the same ask, so there the name of that house does not count as an address
+const OWN_PAGE = /(?<![\p{L}])(?:web ?pages?|pages?|urls?|articles?|links?|webseiten?|seiten?|artikel)(?![\p{L}])/iu;
+const OWN_MD = /(?<![\p{L}])(?:markdown|(?:as|to|into|in|als|zu) (?:clean |plain |lean |llm[- ]ready )?text)(?![\p{L}])/iu;
+const OWN_GET = /(?<![\p{L}])(?:read|reads|reading|fetch|fetches|fetching|open|opens|opening|load|loads|get|lesen|lies|abrufen|öffnen|convert|converts|converting|turn|turns|umwandeln|konvertier\p{L}*)(?![\p{L}])/iu;
+const OWN_SHUT = /(?<![\p{L}\p{N}])(?:40[13]|429|forbidden|blocked|captcha|bot wall|access denied|cannot (?:open|read|fetch)|can['’]?t (?:open|read|fetch)|could not (?:open|read|fetch)|fails? to (?:open|read|fetch|load)|gesperrt|blockiert)(?![\p{L}\p{N}])/iu;
+const OWN_READERS = /(?<![\p{L}])(?:jina reader|r\.jina\.ai|s\.jina\.ai)(?![\p{L}])/iu;
+// the short form, as a catalogue or a tool finder is asked ("web page to markdown", "extract article text from url", "web scraping api"): the
+// whole task is the name of the job. Thirty such tasks were put to the first door on 27 December 2026; nine that this node does itself opened Wikipedia
+const OWN_SHORT = /^(?:an? |the )?(?:web ?page|url|html(?: page)?|article)s? (?:to|into|as) (?:clean |plain |lean )?(?:markdown|md|text)(?: (?:api|converter|tool|service))?$|^(?:an? )?web ?(?:page )?(?:scraping|scraper|reader|extraction) (?:api|tool|service)(?: for (?:ai |my |an? )*(?:agents?|llms?))?$/iu;
+const OWN_TEXT = /(?<![\p{L}])(?:extract|extracting|scrape|scraping|fetch|fetching|get|read|reading|extrahier\p{L}*)(?![\p{L}]).*(?<![\p{L}])(?:(?:article|page|main|clean|plain|readable|full) (?:text|content)|for (?:an? |my |the )?(?:llm|agent|ai(?: agent)?|model|rag)s?)(?![\p{L}])/iu;
+const OWN_WEB = /^(?:an? )?(?:web ?search|websuche)(?: (?:api|tool|engine))?(?: for (?:ai |my |an? )*(?:agents?|llms?))?$|^search the (?:web|internet)(?: for (?:ai |my |an? )*(?:agents?|llms?))?$/iu;
+export const FIND_API = /(?<![\p{L}])(?:which|what (?!is|are|does|do)|find|find me|is there|need|looking for|recommend|suggest) ?(?:\p{L}+ ){0,2}apis?(?![\p{L}])(?! (?:keys?|errors?|design|docs?|documentation|rate|limits?|tokens?|gateway|endpoints?|versions?))/iu;
+const WORK_ASK = /(?<![\p{L}])(?:paid (?:work|tasks?|jobs?|gigs?)|bount(?:y|ies)|earn (?:money|usdc?|crypto|income)|make money|bezahlte (?:arbeit|aufgaben?|jobs?)|geld verdienen)(?![\p{L}])/iu, WORK_WHO = /(?<![\p{L}])(?:agents?|bots?|agenten?)(?![\p{L}])/iu;
+// what is left of the ask once it has said that it is about paid work: what the agent can do, or nothing
+export function paidWorkOf(t) {
+  const low = String(t?.low ?? t?.text ?? '').toLowerCase(); if (t?.error || (t?.urls || []).length || !WORK_ASK.test(low) || !WORK_WHO.test(low)) return null;
+  const can = /(?<![\p{L}])(?:that can|which can|who can|good at|skilled in|able to|der|die|kann) (.{3,80})$/iu.exec(low); return can ? can[1].replace(/[^\p{L}\p{N} +#.-]+/gu, ' ').trim().slice(0, 80) : '';
+}
+const OWN_NOKEY = /(?<![\p{L}])(?:without (?:an? |any )?(?:api[- ])?keys?|no (?:api[- ])?keys?|keyless|key-free|ohne (?:api[- ]?)?(?:schlüssel|key))(?![\p{L}])/iu;
+const OWN_SEARCH = /(?<![\p{L}])(?:web ?search|search (?:the |of the )?(?:open )?web|search api|websuche|suche im (?:web|netz|internet))(?![\p{L}])/iu;
+const OWN_NOT = /(?<![\p{L}])(?:pdfs?|websites?|sites?|crawl\p{L}*|install|library|libraries|package|packages|open source|self-?host\p{L}*|mcp servers?|browser extension|admin|login|nginx|apache|htaccess|wordpress|firewall)(?![\p{L}])/iu;
+// a page that is shut says little alone ("403 when I open my admin page" is a server to mend): it is this ask when a program is the reader
+const OWN_ASKER = /(?<![\p{L}])(?:agents?|bots?|llms?|scrapers?|web_?fetch|fetch tool|(?:my|our|its|the) (?:own )?(?:fetch|request|reader|script)|own fetch)(?![\p{L}])/iu;
+export function ownHow(t) {
+  const low = String(t?.low ?? t?.text ?? '').toLowerCase(), bare = low.trim().replace(/[.?!]+$/, ''), out = [], named = OWN_READERS.test(low);
+  if (!low || (t?.urls || []).length || (!named && (t?.domains || []).length)) return out;
+  if (named ? (OWN_SHUT.test(low) || OWN_NOKEY.test(low) || /(?<![\p{L}])(?:alternatives?|instead|replace\p{L}*|ersatz)(?![\p{L}])/iu.test(low))
+    : !OWN_NOT.test(low) && !t?.error && OWN_SHORT.test(bare) || (!OWN_NOT.test(low) && OWN_PAGE.test(low) && ((OWN_GET.test(low) && (OWN_MD.test(low) || (OWN_SHUT.test(low) && OWN_ASKER.test(low)))) || (!t?.error && OWN_TEXT.test(low))))) out.push('sea-reader-how');
+  if (!named && !OWN_NOT.test(low) && ((OWN_SEARCH.test(low) && OWN_NOKEY.test(low)) || OWN_WEB.test(bare))) out.push('sea-search-how');
   return out;
 }
 // (since 3.171) the words of a task that asks to read a page (several languages): the sea's reader leads for an address
@@ -413,6 +458,8 @@ export function planRoute(q, { base = 'https://mareliberum.dev', limit = ROUTE.d
   if (topic && T.topics.has(topic)) tops = [{ id: topic, title: T.topics.get(topic).title, score: 9, got: [] }, ...tops.filter((x) => x.id !== topic)].slice(0, 2);
   // an address in the task is a question about that site unless the words say otherwise
   if (!tops.length && (t.domains.length || t.urls.length)) tops = [{ id: 'web', title: T.topics.get('web').title, score: 1, got: [] }];
+  // (since 3.267) an error by its own name, or one of CORS, belongs to the shelf of code even where no other word says so
+  if (!tops.length && (ERRORCASE.test(t.text) || CORSISH.test(t.text))) tops = [{ id: 'code', title: T.topics.get('code').title, score: 1, got: [] }];
   const spot = placeOf(t);
   // (since 3.257) the address of a machine is no place: "address already in use :::3000" had been looked up on a map
   if (tops.some((x) => x.id === 'local' && x.got.every((g) => /^address/.test(g))) && /\b(?:ip(?:v[46])?|mac|e-?mail|memory|bind|wallet|contract|web|url|network|gateway|loopback|virtual|physical) address(?:es)?\b|\baddress (?:already )?in use\b/i.test(t.text)) tops = tops.filter((x) => x.id !== 'local');

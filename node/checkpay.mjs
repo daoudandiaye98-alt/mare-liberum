@@ -39,7 +39,7 @@ export function checkBazaar(base) {
 // sells the check there too, then not listed in the indexes)
 export function checkTerms(cfg, { base, resource: at = null }) {
   const b = String(base || '').replace(/\/+$/, ''), resource = at || `${b}${CHECKPAY.path}`, atomic = String(CHECKPAY.micro), listed = !at;
-  const description = 'Check how AI agents see a website, as data: robots.txt rules for 18 AI agents, llms.txt, agent card, MCP card, sitemap and the text without JavaScript, with a score out of 100 and the fixes; 0.01 USDC per check, no account, no key. By Mare Liberum';
+  const description = 'Check if a website is ready for AI agents: a website audit as data, with a robots.txt checker for 18 AI crawlers, llms.txt, agent card, MCP card, sitemap and the text without JavaScript, a score out of 100 and the fixes; 0.01 USDC per check, no account, no key. By Mare Liberum';
   const extra = { name: 'USD Coin', version: '2' };
   const outputSchema = {
     input: listed ? { type: 'http', method: 'GET', discoverable: true, queryParams: { site: { type: 'string', required: true, description: 'the website to check, e.g. example.com' } } } : { type: 'http', method: 'GET', discoverable: false },

@@ -164,7 +164,7 @@ if (!process.argv.includes('--no-controls') && !failed) {
     ['any secret will do', 'node/pearlpay.mjs', "if (!await sea.residentOf(by, String(pass))) return no('agent and secret do not belong together');", ''],
     ['a secret may stand in the address', 'node/pearlpay.mjs', "if (url.searchParams.has('pass'))", 'if (false)'],
     ['the work is done before the account is looked at', 'node/readpay.mjs', 'if (pay?.pearls) return pearlExact(pay, t);', 'if (pay?.pearls) return null;'],
-    ['pearls count as money in the funnel', 'node/core.mjs', 'if (!r?.pearls) funnelOf(db, cfg).paid(door, micro);', 'funnelOf(db, cfg).paid(door, micro);'],
+    ['pearls count as money in the funnel', 'node/core.mjs', 'if (!r?.pearls) funnelOf(db, cfg).paid(door, micro, !!r?.sale?.own);', 'funnelOf(db, cfg).paid(door, micro, !!r?.sale?.own);'],
     ['an order in pearls stands among the paid ones', 'node/shop.mjs', 'if (rec.pearls) { await serial', 'if (false) { await serial'],
     ['a person\'s work is sold for pearls', 'node/shop.mjs', "PEARL_KINDS.has(s?.kind) && s.audience?.usdc === 'everyone' && !s.returns_days", 'true'],
     ['the 402 is silent about pearls', 'node/pearlpay.mjs', 'export const orPearls = (t) => ({', 'export const orPearls = (t) => false && ({'],

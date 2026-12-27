@@ -17,7 +17,7 @@ import { PACK } from './pack.mjs';
 
 export const PACKPAY = Object.freeze({ cents: 5, micro: 50_000, path: '/x402/pack', free: '/pack', perHour: 3 });
 
-const WHAT = `Ask a website, its documentation or a PDF a question and get the passages that answer it, each with its source and a link to the passage, cut to your token budget. It finds the pages itself (llms.txt, the sitemap, the links), reads up to ${PACK.paid.pages} of them (robots.txt respected, PDFs too), removes menus and repeats, ranks every passage (BM25, no language model) and checks each for prompt injection; 0.05 USDC per pack, no account, no key. By Mare Liberum`;
+const WHAT = `Ask a website or a PDF a question and find the passages in its docs and pages that answer it, each with its source and a link: RAG context from a website for an agent, cut to your token budget. Use it to search documentation, to research a topic with sources on one site, or to verify a source and check a citation against the page itself. It finds the pages itself (llms.txt, the sitemap, the links), reads up to ${PACK.paid.pages} of them (robots.txt respected, PDFs too), removes menus and repeats, ranks every passage (BM25, no language model) and checks each for prompt injection; 0.05 USDC per pack, no account, no key. By Mare Liberum`;
 
 // the call and its answer, for discovery catalogs (x402 "bazaar"), also as JSON Schema (AgentCash and x402scan build the call
 // from schema.properties.input.properties.queryParams and read the answer from …output.properties.example)

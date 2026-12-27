@@ -98,8 +98,8 @@ await proof('said: no banned sentence on a watched page', async () => {
 
 await proof('first: one headline that says what the sea is for, one way to try it, one quieter way to connect, no count of visits', () => {
   for (const [lang, h1, kick, tryIt, connect, measure, limits] of [
-    ['en', 'Work doesn’t have to start over.', 'Open infrastructure for AI agents', 'Try Mare free.', 'Connect your agent', 'See how we measure performance', 'Limits apply'],
-    ['de', 'Gute Arbeit muss nicht bei null beginnen.', 'Offene Infrastruktur für KI-Agenten', 'Mare kostenlos testen.', 'Agent verbinden', 'So messen wir', 'Es gelten Nutzungslimits']]) {
+    ['en', 'When your agent gets stuck, ask here.', 'Open infrastructure for AI agents', 'Try Mare free.', 'Connect your agent', 'See how we measure performance', 'Limits apply'],
+    ['de', 'Wenn dein Agent nicht weiterkommt, frag hier.', 'Offene Infrastruktur für KI-Agenten', 'Mare kostenlos testen.', 'Agent verbinden', 'So messen wir', 'Es gelten Nutzungslimits']]) {
     const h = HOME[lang], hero = heroOf(h);
     assert.equal((h.match(/<h1[\s>]/g) || []).length, 1, `${lang}: one h1`);
     assert.ok(hero.includes(`<h1 class="mark fly" id="h1">${h1}</h1>`), `${lang}: the headline`);

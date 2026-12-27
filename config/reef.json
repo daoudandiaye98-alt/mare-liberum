@@ -1211,6 +1211,7 @@
    "id": "jina-reader-401",
    "area": "http",
    "match": "blocked from performing anonymous queries|[rs]\\.jina\\.ai.{0,80}\\b401\\b|\\b401\\b.{0,80}[rs]\\.jina\\.ai|AuthenticationRequiredError",
+   "example": "Jina Reader 401 AuthenticationRequiredError: blocked from performing anonymous queries",
    "cause": "Jina Reader (r.jina.ai) and Jina Search (s.jina.ai) refuse calls without a key from your network, code 40103: servers in clouds share their addresses with others and are often on its list. The page you wanted is not the reason.",
    "ways": [
     "a free key from https://jina.ai/reader: curl -H \"Authorization: Bearer $JINA_API_KEY\" https://r.jina.ai/https://example.com",

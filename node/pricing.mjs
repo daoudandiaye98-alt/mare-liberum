@@ -119,9 +119,9 @@ export const seatSentence = (s = SEAT) => `Give Mare Liberum ${s.cents / 100} US
 // it is found by, a picture. They read it from the resource of the 402 (docs.x402.org, extensions/bazaar), and until 3.265 ours named none. The name says the work, not the house;
 // who runs it stands in the description. The words are the ones people search with, each true of the door
 const SHELF = Object.freeze({
-  '/x402/read': ['Web page to Markdown', ['web page to markdown', 'read url', 'web scraping', 'pdf to markdown', 'html to markdown']],
-  '/x402/check': ['Agent readiness check', ['agent readiness', 'robots.txt', 'llms.txt', 'site audit', 'ai crawlers']],
-  '/x402/pack': ['Ask a website', ['documentation search', 'site search', 'rag context', 'passages', 'web research']],
+  '/x402/read': ['Web page to Markdown, 10 a call', ['web page to markdown', 'scrape website', 'web scraping api', 'pdf to markdown', 'html to markdown']],
+  '/x402/check': ['Agent readiness check', ['agent readiness', 'website audit', 'robots.txt checker', 'llms.txt', 'ai crawlers']],
+  '/x402/pack': ['Ask a website', ['documentation search', 'site search', 'rag context', 'check citation', 'web research']],
   '/x402/deal': ['Product price check', ['price comparison', 'shopping', 'product price', 'deal check', 'online stores']],
   '/route': ['Find the API or tool for a task', ['api discovery', 'tool routing', 'agent discovery', 'mcp servers', 'x402 services']],
   '/reader/credit': ['Web reader credit', ['web reader', 'prepaid', 'markdown', 'read url', 'credit']],
