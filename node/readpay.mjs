@@ -47,7 +47,7 @@ export function readTerms(cfg, { base, resource: at = null, method = 'GET' }) {
   // where it was); by default the paid read's door. Only that door is listed in the x402 indexes (discoverable, the bazaar
   // extension): a page bought at /r/ or at a scrape door is the same sale, and an index must not list every page as a service
   const b = String(base || '').replace(/\/+$/, ''), resource = at || `${b}${READPAY.path}`, atomic = String(READPAY.micro), listed = !at;
-  const description = 'Read a web page or PDF as clean Markdown: up to 10 public pages per call, menus and scripts left out (robots.txt respected), each with its token count against the raw HTML and a prompt-injection check. 0.01 USDC per call, so 0.001 USDC a page; a page that cannot be read is not charged. No account, no key. By Mare Liberum';
+  const description = 'Scrape a website page to clean text: fetch a web page, article or PDF, extract its text and content from the URL and read it as Markdown for an LLM or AI agent. One call reads up to 10 pages: 0.01 USDC per call, so 0.001 USDC a page. Web scraping API without an account or key: menus and scripts left out, robots.txt respected, each page with its token count and a prompt-injection check; a page that cannot be read is not charged. By Mare Liberum';
   const extra = { name: 'USD Coin', version: '2' };
   const outputSchema = {
     input: listed ? { type: 'http', method: 'GET', discoverable: true, queryParams: { url: { type: 'string', required: true, description: 'the public page to read (http or https); repeat url= for up to 10 pages in one call' } } } : { type: 'http', method, discoverable: false },

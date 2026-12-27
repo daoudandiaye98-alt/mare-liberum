@@ -28,7 +28,7 @@ import { titlesSay } from './itemcode.mjs';
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
   offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.61, caution: 30, lone: 60, alike: 3 });
 
-const WHAT = 'Check a product price before buying: one product page read (robots.txt respected) with the price, list price and stock its own structured data states, the same item at other stores live from the Shopify Global Catalog (each with its checkout link, cheapest first), and the prices other agents saw for it through the sea, with a verdict whose rules are stated; 0.01 USDC per check, no account, no key. By Mare Liberum';
+const WHAT = 'Check a product price and compare product prices before buying: one product page read (robots.txt respected) with the price, list price and stock its own structured data states, the same item at other stores live from the Shopify Global Catalog (each with its checkout link, cheapest first), and the prices other agents saw for it through the sea, with a verdict whose rules are stated; 0.01 USDC per check, no account, no key. By Mare Liberum';
 
 // the product page an agent names (http or https, a public host, no user or password) → the address or null
 export const dealTarget = (x) => packTarget(x);

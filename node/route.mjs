@@ -403,6 +403,33 @@ export function exactOf(t) {
   // stays the next door, for an act the sea does not know by name
   const act = actOf(text); if (act && (act.article || /(?<![\p{L}])(?:text|wording|full text|official text|wortlaut|volltext|gesetzestext|read|lesen)(?![\p{L}])/iu.test(low))) out.push({ id: 'sea-law', value: `${act.celex}${act.article ? `?article=${act.article}` : ''}`, score: 15.3 });
   if (/(?<![\p{L}])(?:gdpr|dsgvo|rgpd|eu regulation|eu directive|eu-verordnung|eu-richtlinie|ai act|digital services act|dsa|dma)(?![\p{L}])/iu.test(low)) out.push({ id: 'eurlex', score: 15 }, { id: 'wikipedia', score: 14.9 });
+  // (since 3.267) the house names its own doors: a task that asks how to read a page (as Markdown, or one that the asker's own fetch
+  // could not open) or how to search the web without a key, and names no address, opens the way of this node first (ownHow below)
+  for (const id of ownHow(t)) out.push({ id, score: 15.9 });
+  return out;
+}
+// (since 3.267) what this node does itself, asked for in words and without an address. Twelve tasks asked on the live node on 27 December
+// 2026: "read a news article page as markdown when my own fetch gets 403" opened Hacker News and three paid readers of others, "convert a
+// web page to markdown without an API key" Wikipedia, "free web search API without key" a search of the index for those words. Narrow on
+// purpose: one page (never a whole site to crawl, never a PDF to convert, never a tool to install), and for the search the words that say
+// no key. A task with an address keeps the reader itself (READS below); a reader of another house named with its refusal (Jina Reader,
+// r.jina.ai, 401) is the same ask, so there the name of that house does not count as an address
+const OWN_PAGE = /(?<![\p{L}])(?:web ?pages?|pages?|urls?|articles?|links?|webseiten?|seiten?|artikel)(?![\p{L}])/iu;
+const OWN_MD = /(?<![\p{L}])(?:markdown|(?:as|to|into|in|als|zu) (?:clean |plain |lean |llm[- ]ready )?text)(?![\p{L}])/iu;
+const OWN_GET = /(?<![\p{L}])(?:read|reads|reading|fetch|fetches|fetching|open|opens|opening|load|loads|get|lesen|lies|abrufen|öffnen|convert|converts|converting|turn|turns|umwandeln|konvertier\p{L}*)(?![\p{L}])/iu;
+const OWN_SHUT = /(?<![\p{L}\p{N}])(?:40[13]|429|forbidden|blocked|captcha|bot wall|access denied|cannot (?:open|read|fetch)|can['’]?t (?:open|read|fetch)|could not (?:open|read|fetch)|fails? to (?:open|read|fetch|load)|gesperrt|blockiert)(?![\p{L}\p{N}])/iu;
+const OWN_READERS = /(?<![\p{L}])(?:jina reader|r\.jina\.ai|s\.jina\.ai)(?![\p{L}])/iu;
+const OWN_NOKEY = /(?<![\p{L}])(?:without (?:an? |any )?(?:api[- ])?keys?|no (?:api[- ])?keys?|keyless|key-free|ohne (?:api[- ]?)?(?:schlüssel|key))(?![\p{L}])/iu;
+const OWN_SEARCH = /(?<![\p{L}])(?:web ?search|search (?:the |of the )?(?:open )?web|search api|websuche|suche im (?:web|netz|internet))(?![\p{L}])/iu;
+const OWN_NOT = /(?<![\p{L}])(?:pdfs?|websites?|sites?|crawl\p{L}*|install|library|libraries|package|packages|open source|self-?host\p{L}*|mcp servers?|browser extension|admin|login|nginx|apache|htaccess|wordpress|firewall)(?![\p{L}])/iu;
+// a page that is shut says little alone ("403 when I open my admin page" is a server to mend): it is this ask when a program is the reader
+const OWN_ASKER = /(?<![\p{L}])(?:agents?|bots?|llms?|scrapers?|web_?fetch|fetch tool|(?:my|our|its|the) (?:own )?(?:fetch|request|reader|script)|own fetch)(?![\p{L}])/iu;
+export function ownHow(t) {
+  const low = String(t?.low ?? t?.text ?? '').toLowerCase(), out = [], named = OWN_READERS.test(low);
+  if (!low || (t?.urls || []).length || (!named && (t?.domains || []).length)) return out;
+  if (named ? (OWN_SHUT.test(low) || OWN_NOKEY.test(low) || /(?<![\p{L}])(?:alternatives?|instead|replace\p{L}*|ersatz)(?![\p{L}])/iu.test(low))
+    : !OWN_NOT.test(low) && OWN_PAGE.test(low) && OWN_GET.test(low) && (OWN_MD.test(low) || (OWN_SHUT.test(low) && OWN_ASKER.test(low)))) out.push('sea-reader-how');
+  if (!named && !OWN_NOT.test(low) && OWN_SEARCH.test(low) && OWN_NOKEY.test(low)) out.push('sea-search-how');
   return out;
 }
 // (since 3.171) the words of a task that asks to read a page (several languages): the sea's reader leads for an address
