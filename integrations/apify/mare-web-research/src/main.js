@@ -1,7 +1,7 @@
 // Mare Web Research & Markdown Extraction: public pages in, one result per page out. Charged is the event "page-read", once for every page that was read and handed
 // over, in the same call that writes it to the dataset. A page that was not read is written without a charge and says why. There is no other charge in this code.
 import { Actor, log } from 'apify';
-import { BATCH, readPages, findPages, waysFor, plain } from './mare.js';
+import { BATCH, readPages, findPages, waysFor, plain, pricesOf, roomFor } from './mare.js';
 
 const PAGE = 'page-read', ITEM = 'apify-default-dataset-item';
 await Actor.init();
@@ -10,11 +10,11 @@ const given = [...new Set((Array.isArray(input.urls) ? input.urls : []).map((x) 
 if (!given.length && !task) await Actor.fail('Give at least one URL, or a task to find sources for.');
 
 // the money: what this run may still charge. Asked before a page is read, so that no page is read that could not be handed over
-const till = Actor.getChargingManager(), itemPriced = (till.getPricingInfo().perEventPrices[ITEM] || 0) > 0; // one page, one charge: where the platform's own event for
-const EVENT = itemPriced ? ITEM : PAGE; // a dataset item has a price, that one is the charge, "page-read" stays out, and what was not read goes to the report alone
-const room = () => { const n = till.calculateMaxEventChargeCountWithinLimit(EVENT); return Number.isFinite(n) ? n : Infinity; };
+const till = Actor.getChargingManager(), prices = pricesOf(till.getPricingInfo(), process.env.APIFY_ACTOR_PRICING_INFO), itemPriced = (prices[ITEM] || 0) > 0; // one page, one charge: where the
+const EVENT = itemPriced ? ITEM : PAGE; // platform's own event for a dataset item has a price, that one is the charge, "page-read" stays out, and what was not read goes to the report alone
+const room = () => roomFor(EVENT, { prices, most: till.getMaxTotalChargeUsd(), count: (e) => till.getChargedEventCount(e) });
 const none = { title: null, content: null, contentIs: null, tokens: null, tokensOfPage: null, safety: null, safetyFound: null, description: null, language: null, source: null, readAt: null };
-const report = { task: task || null, asked: given.length, read: 0, notRead: 0, charged: 0, flagged: 0, foundByTask: false, stoppedAtYourLimit: false, waysOtherAgentsUsed: [] };
+const report = { pricePerPageUsd: prices[EVENT] || null, task: task || null, asked: given.length, read: 0, notRead: 0, charged: 0, flagged: 0, foundByTask: false, stoppedAtYourLimit: false, waysOtherAgentsUsed: [] };
 const notRead = async (url, reason) => { report.notRead++; if (itemPriced) (report.notReadPages ||= []).push({ url, reason }); else await Actor.pushData({ url, status: 'not read', ...none, reason }); };
 
 let stop = false; Actor.on('aborting', () => { stop = true; });
@@ -31,7 +31,7 @@ for (let i = 0; i < urls.length && !stop;) {
     const c = await Actor.pushData({ url: p.url, status: 'read', title: p.title, content, contentIs: p.cut, tokens: p.tokens, tokensOfPage: p.of, safety: p.orders ? 'check' : 'clear', safetyFound: p.orders, description: p.description, language: p.language, source: `${p.title || p.url} (${p.url}), read ${p.at.slice(0, 10)}`, readAt: p.at, reason: null }, ...(itemPriced ? [] : [PAGE]));
     if (c && c.chargedCount === 0 && c.eventChargeLimitReached) { report.stoppedAtYourLimit = true; stop = true; break; }
     report.read++; report.charged += c?.chargedCount ?? 0; if (p.orders) report.flagged++;
-    if (c?.eventChargeLimitReached) { report.stoppedAtYourLimit = i + part.length < urls.length || part.at(-1) !== p.url; if (report.stoppedAtYourLimit) { stop = true; break; } }
+    if (c?.eventChargeLimitReached || room() < 1) { report.stoppedAtYourLimit = i + part.length < urls.length || part.at(-1) !== p.url; if (report.stoppedAtYourLimit) { stop = true; break; } }
   }
   i += part.length;
 }
