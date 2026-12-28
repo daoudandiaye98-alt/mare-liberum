@@ -9,6 +9,7 @@
 // other sitemap of the sea.
 import { FRAMEWORKS } from './withs.mjs';
 import { NAMED } from './checkers.mjs';
+import { PLACE_PATHS } from './compared.mjs';
 export const STATIC_DAY = '2026-11-24';
 // [path, how often it changes, live]
 export const HUBS = [
@@ -18,7 +19,8 @@ export const HUBS = [
   // sea dates them by the change it sees (live), never by a day before they existed
   ['/guides', 'weekly', 1], ['/guides/cut-llm-token-costs', 'weekly', 1], ['/guides/lean-mcp-tool-list', 'weekly', 1], ['/guides/read-a-page-again', 'weekly', 1],
   ['/guides/only-the-fields-you-need', 'weekly', 1], ['/guides/compress-litellm-vercel-ai-sdk', 'weekly', 1],
-  ['/pricing', 'weekly', 0], ['/claim', 'weekly', 0], ['/takt', 'hourly', 1], ['/stay', 'hourly', 1], ['/mandate', 'weekly', 1], ['/halves', 'weekly', 1], ['/bets', 'weekly', 1], ['/demos', 'weekly', 1], ['/earn/sellers', 'daily', 1], ['/earn/buyers', 'daily', 1], ...Object.keys(NAMED).map((a) => [`/earn/buyers/${a}`, 'daily', 1]), ['/shop-check', 'monthly', 1], ['/reef', 'weekly', 1], ['/0800', 'daily', 1], ['/zeugnis', 'daily', 1], // (since 3.248) the tariff in one unit, and what was counted
+  ['/pricing', 'weekly', 0], ['/claim', 'weekly', 0], ['/takt', 'hourly', 1], ['/stay', 'hourly', 1], ['/mandate', 'weekly', 1], ['/halves', 'weekly', 1], ['/bets', 'weekly', 1], ['/demos', 'weekly', 1], ['/earn/sellers', 'daily', 1], ['/earn/buyers', 'daily', 1], ...Object.keys(NAMED).map((a) => [`/earn/buyers/${a}`, 'daily', 1]), ['/earn/odds', 'daily', 1], ['/earn/find/each', 'hourly', 1], ...PLACE_PATHS.map((p) => [p, 'daily', 1]), // (since 3.272) which paid tasks pay, what pays every entry, and each place on a page of its own
+  ['/shop-check', 'monthly', 1], ['/reef', 'weekly', 1], ['/0800', 'daily', 1], ['/zeugnis', 'daily', 1], // (since 3.248) the tariff in one unit, and what was counted
   // (since 3.212) how an agent comes aboard, by where it comes from (node/aboard.mjs)
   ['/first', 'weekly', 1], ['/resident', 'weekly', 1], ['/charter', 'monthly', 1], ['/activity', 'hourly', 1], // (since 3.236) the two ways in, and what came of them
   ['/sonar', 'daily', 1], ['/sonar/spec', 'weekly', 1], ['/sonar/plug', 'weekly', 1], ['/sonar/bench', 'daily', 1], ['/ways', 'daily', 1], ['/research', 'weekly', 1], ['/elsewhere', 'weekly', 0], ['/uptime', 'daily', 0], ['/with', 'weekly', 1], ...FRAMEWORKS.map((f) => [`/with/${f.id}`, 'monthly', 1]), ['/reach', 'daily', 1], // (since 3.242) the one call before a way is chosen

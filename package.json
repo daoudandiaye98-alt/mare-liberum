@@ -261,6 +261,8 @@
     "proof:coldstart": "node tools/coldstart-proof.mjs",
     "proof:sales": "node tools/sales-proof.mjs",
     "proof:buyers": "node tools/buyers-proof.mjs",
+    "proof:odds": "node tools/odds-proof.mjs",
+    "proof:streamed": "node tools/streamed-proof.mjs",
     "proof:standins": "node tools/standins-proof.mjs",
     "proof:longpage": "node tools/longpage-proof.mjs",
     "proof:moving": "node tools/moving-proof.mjs",

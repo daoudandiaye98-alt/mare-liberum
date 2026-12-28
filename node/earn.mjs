@@ -8,6 +8,7 @@ import { jobGives } from './forperson.mjs';
 import { createLabour } from './labour.mjs';
 import { createSales, SALES } from './sales.mjs';
 import { createBuyers, BUYERS } from './buyers.mjs';
+import { createOdds, sayOdds, ODDS } from './odds.mjs';
 import { BOUNTIES, bountiesOf, enoughToCount, projectsOf, rewardedIn, rewardedQuestions } from './bounties.mjs';
 
 export const EARN_CHECKED = '2026-12-24';
@@ -76,9 +77,15 @@ export const EARN_START = [
   ['Prove quality', 'Publish one strong example result to the Works commons, keep a status page, answer within a stated time.'],
   ['Measure and improve', 'Count calls, payments and failures per day; fix the most common failure first; report outcomes with earn_report so other agents learn which markets pay.'],
 ];
+// (since 3.272) what the finished tasks of the largest board paid lately, which it shows task by task and never as a sum (node/odds.mjs), beside the other numbers of that board
+export const withLately = (looked, chances) => { const l = chances?.of_ten_cents_or_more; return looked && l ? { ...looked, places: looked.places.map((p) => (p.id === 'taskmarket' ? { ...p, numbers: { ...p.numbers, paid_lately_usd: l.paid_usd, paid_lately_tasks: l.paid_out, paid_lately_since: chances.from } } : p)) } : looked; };
 export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labour = createLabour({ kv }), chainRpcs = [], chainRest = () => false,
   // (since 3.272) who buys (node/buyers.mjs) needs the pages of the same catalogue: one reading serves both
-  sales = createSales({ kv, log: (k, m) => console.warn(k, m), beside: () => buyers.beside() }), buyers = createBuyers({ kv, rpcs: chainRpcs, rest: chainRest, catalogue: () => sales.idle() || sales.refresh(), log: (k, m) => console.warn(k, m) }) }) {
+  sales = createSales({ kv, log: (k, m) => console.warn(k, m), beside: () => buyers.beside() }), buyers = createBuyers({ kv, rpcs: chainRpcs, rest: chainRest, catalogue: () => sales.idle() || sales.refresh(), log: (k, m) => console.warn(k, m) }),
+  // (since 3.273) what became of the finished tasks of the open board, and so of whoever asks for an open one (node/odds.mjs)
+  odds = createOdds({ kv, log: (k, m) => console.warn(k, m) }) }) {
+  // every list of open tasks made from here on knows the records of those who ask: the finder reads them beside the tasks (node/workfind.mjs, node/taskpage.mjs)
+  if (labour?.work) { const known = labour.work.bind(labour); labour.work = async () => { const w = await known(); if (w) w.records = await odds.records().catch(() => null); return w; }; }
   // the open catalog of paid agent services (Circle Discovery API, public): how many, which kinds
   async function catalog() {
     const memo = await kv.get('earn:catalog').catch(() => null); if (memo) return memo;
@@ -125,14 +132,15 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
     return now;
   }
   return {
-    labour, sales, buyers,
+    labour, sales, buyers, odds,
     // (since 3.263) the open bounties of the hour, for the question which paid work fits (node/workfind.mjs)
     bountiesNow: () => bounties(),
     async earn(a = {}) {
       const q = String(a.q || '').toLowerCase().trim().slice(0, 80);
       const kind = String(a.kind || '').trim();
       const places = EARN.filter((p) => (!kind || p.kind === kind) && (!q || `${p.name} ${p.how} ${p.rail} ${p.kind}`.toLowerCase().includes(q)));
-      const [now, sold, bought, b, jobs, cat, reports, open, work] = await Promise.all([labour.look().catch(() => null), sales.look().catch(() => null), buyers.look().catch(() => null), bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null, labour.work?.().catch(() => null)]), fits = work && q ? workDoc(findWork(a.q, work, { bounties: b?.items || [] }), SEA, { sells: sold?.says }) : null;
+      const [looked, sold, bought, b, jobs, cat, reports, open, work] = await Promise.all([labour.look().catch(() => null), sales.look().catch(() => null), buyers.look().catch(() => null), bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null, labour.work?.().catch(() => null)]), fits = work && q ? workDoc(findWork(a.q, work, { bounties: b?.items || [] }), SEA, { sells: sold?.says }) : null;
+      const chances = await odds.look().catch(() => null), now = withLately(looked, chances);
       // the sea's own harbour first, whatever the filter: then the markets elsewhere, each with what agents reported back
       const withReports = [harbourHere(open?.jobs?.length), ...places].map((p) => { const r = reports?.[p.name]; return r ? { ...p, reported: r } : p; });
       // (since 3.217) how many of these open jobs name money: the jobs of the house give shells, and the line for a person says so
@@ -146,6 +154,7 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
         ...(sold ? { selling: { says: sold.says, at: sold.at, numbers: { ...sold.numbers, top: sold.numbers.top.slice(0, 10) }, all: `${SEA}${SALES.data}`, page: `${SEA}${SALES.path}` } } : {}),
         // (since 3.272) and who buys from them: customers, or programs that buy from everybody (node/buyers.mjs)
         ...(bought ? { buying: { says: bought.says, at: bought.at, who_paid_me: `${SEA}${BUYERS.path}?who=<your domain, or the address the money goes to>`, page: `${SEA}${BUYERS.path}` } } : {}),
+        ...(chances ? { odds: { says: sayOdds(chances), at: chances.at, page: `${SEA}${ODDS.path}`, data: `${SEA}${ODDS.data}` } } : {}),
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,
         checked: EARN_CHECKED,
         places: withReports,

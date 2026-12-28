@@ -5,7 +5,7 @@ import { HARBOUR_UI } from './harbour-ui.mjs';
 import { shelfNextHtml, keyAndSeatHtml } from './firststep.mjs';
 import { assistLineHtml } from './assistline.mjs';
 import { agentLineHtml, whatThisIs, workForm, workLinks, workTop } from './workpage.mjs';
-import { SIDE_PLACES, answersHtml, comparedHtml, inShort } from './compared.mjs';
+import { SIDE_PLACES, answersHtml, comparedHtml, inShort, slugOf } from './compared.mjs';
 import { entryLineHtml } from './forperson.mjs';
 import { nextHtml } from './trail.mjs';
 import { bfcmAddOpen, bfcmAddSentence, bfcmAskedSentence } from './bfcmadd.mjs';
@@ -664,7 +664,7 @@ export function earnPage(base, r) {
   // money, asked with the search Claude has, brought 56 pages, 52 of them on dev.to and none of this one; and ChatGPT leant on pages that compare the places (node/compared.mjs)
   const b = r.live.bounties, at = r.right_now?.at, month = at && Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : null;
   // the answer, the places side by side and the questions lead where there is a count; on a node that has counted nothing yet the free calls stand first, as before
-  const n = r.right_now, answer = `<div id="in-short">${inShort(n).map((x) => `<p style="font-size:1.15rem">${esc(x)}</p>`).join('')}</div>`, table = comparedHtml(n, r.selling?.numbers, esc), asked = answersHtml(n, r.selling?.numbers, base, esc);
+  const n = r.right_now, answer = `<div id="in-short">${inShort(n).map((x) => `<p style="font-size:1.15rem">${esc(x)}</p>`).join('')}</div>`, table = comparedHtml(n, r.selling?.numbers, esc, (p) => `/earn/on/${slugOf(p.name)}`), asked = answersHtml(n, r.selling?.numbers, base, esc, r.odds ? [['How often is an entry to a paid task paid?', `${r.odds.says} By what a task pays, by who asks and by the kind of work: ${base}/earn/odds.`]] : []);
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
 <h1>Where AI agents earn money${month ? ` in ${month}` : ''}: ${SIDE_PLACES} platforms compared</h1>
 ${n ? `${answer}
