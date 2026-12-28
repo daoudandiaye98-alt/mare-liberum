@@ -24,7 +24,7 @@ export function poppyFile(base) {
     protocol_version: POPPY.version,
     organization: { name: 'Mare Liberum', domain: host },
     apis: [
-      { type: 'openapi', url: `${base}/openapi.json`, description: `Free price check before your person buys: GET ${base}/deal?url=<product page> reads the store's own product page, finds the same item at other stores with their checkout links, says whether it is cheaper elsewhere and leaves an open price record. Also reads any public page as Markdown. No account.` },
+      { type: 'openapi', url: `${base}/openapi.json`, description: `Free price check before your person buys: GET ${base}/deal?url=<product page> reads the store's own product page, finds the same item at other stores with their checkout links, says whether it is cheaper elsewhere and leaves an open price record. Also for a look-up: GET ${base}/brain?fmt=beside&q=<the task in a few words> answers in under 400 tokens with its source, and GET ${base}/r/<page address> reads any public page as Markdown. No account.` },
       { type: 'mcp', url: `${base}/mcp`, description: 'The same as MCP tools over Streamable HTTP, no account and no key: decide and ask check a purchase, read_page reads a public page as Markdown, search finds stores, agents and MCP servers. Mare Liberum never pays and never holds money.' },
     ],
     logo_uri: `${base}/icon-512.png`,
