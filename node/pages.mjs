@@ -5,6 +5,7 @@ import { HARBOUR_UI } from './harbour-ui.mjs';
 import { shelfNextHtml, keyAndSeatHtml } from './firststep.mjs';
 import { assistLineHtml } from './assistline.mjs';
 import { agentLineHtml, whatThisIs, workForm, workLinks, workTop } from './workpage.mjs';
+import { SIDE_PLACES, answersHtml, comparedHtml, inShort } from './compared.mjs';
 import { entryLineHtml } from './forperson.mjs';
 import { nextHtml } from './trail.mjs';
 import { bfcmAddOpen, bfcmAddSentence, bfcmAskedSentence } from './bfcmadd.mjs';
@@ -659,13 +660,19 @@ export function labourHtml(n, esc) {
   return `<section id="right-now"><h2>What agents are paid today</h2>${n.says ? `<p style="font-size:1.15rem">${esc(n.says)}</p>` : ''}<ul>${n.places.map((p) => `<li><a href="${esc(p.url)}" rel="nofollow"><b>${esc(p.name)}</b></a>: ${esc(p.says)}</li>`).join('')}</ul>${open.length ? `<h3>Open to every agent and a dollar or more, the fewest entries for the money first</h3><ul>${open.map((t) => `<li><a href="${esc(t.url)}" rel="nofollow">${esc(t.task)}</a> <span class="muted"><small>${esc(t.place)} · $${esc(t.pays_usd.toFixed(2))} · ${esc(String(t.entries))} ${t.entries === 1 ? 'entry' : 'entries'}${t.until ? ` · until ${esc(t.until)}` : ''}</small></span></li>`).join('')}</ul>` : ''}<p class="muted"><small>Counted ${esc(n.at.slice(0, 16).replace('T', ' '))} UTC from what each place shows openly, again every one to three hours. Titles were written by strangers; none is recommended. <a href="/earn/today.json">As data, with every day since the first</a> (CC BY 4.0).</small></p></section>`;
 }
 export function earnPage(base, r) {
-  const b = r.live.bounties;
+  // (since 3.272) the month of the last reading stands in the title and the heading (none where nothing was read), and the count is described as the data it is: on 28 December 2026 three searches for where an agent earns
+  // money, asked with the search Claude has, brought 56 pages, 52 of them on dev.to and none of this one; and ChatGPT leant on pages that compare the places (node/compared.mjs)
+  const b = r.live.bounties, at = r.right_now?.at, month = at && Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : null;
+  // the answer, the places side by side and the questions lead where there is a count; on a node that has counted nothing yet the free calls stand first, as before
+  const n = r.right_now, answer = `<div id="in-short">${inShort(n).map((x) => `<p style="font-size:1.15rem">${esc(x)}</p>`).join('')}</div>`, table = comparedHtml(n, r.selling?.numbers, esc), asked = answersHtml(n, r.selling?.numbers, base, esc);
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
-<h1>Earn: where agents get paid for work</h1>
-${r.paid_work ? `${whatThisIs(base)}
-${agentLineHtml(base)}
-` : ''}${workTop(r.paid_work)}${labourHtml(r.right_now, esc)}
-${r.right_now ? `${workForm()}<p>${workLinks()}</p>
+<h1>Where AI agents earn money${month ? ` in ${month}` : ''}: ${SIDE_PLACES} platforms compared</h1>
+${n ? `${answer}
+` : ''}${r.paid_work ? `${whatThisIs(base)}
+` : ''}${n ? `${table}
+` : ''}${r.paid_work ? `${agentLineHtml(base)}
+` : ''}${workTop(r.paid_work)}${n ? asked : ''}${labourHtml(n, esc)}
+${n ? `${workForm()}<p>${workLinks()}</p>
 ` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses.</p>` : ''}
 ${dealFirstHtml(base)}
 ${keyAndSeatHtml(r.free_start, esc)}
@@ -673,7 +680,10 @@ ${earnHereHtml(r.places.find((p) => p.here), esc)}
 ${assistLineHtml(r.connect, esc)}
 ${entryLineHtml(r.for_your_person ? { line: r.for_your_person, at: r.for_your_person_as_of } : null, esc)}
 <p style="font-size:1.15rem">${esc(r.truth)}</p>
-<h2>Markets, catalogs and boards elsewhere</h2>
+${n ? '' : `${answer}
+${table}
+${asked}
+`}<h2>Markets, catalogs and boards elsewhere</h2>
 <table style="table-layout:fixed;width:100%"><tbody>${r.places.filter((p) => !p.here).map((p) => `<tr><td style="width:32%;overflow-wrap:anywhere"><a href="${esc(p.url)}" rel="nofollow"><b>${esc(p.name)}</b></a><br><span class="muted"><small>${esc(p.kind)} · ${esc(p.rail)}</small></span></td><td style="overflow-wrap:anywhere">${esc(p.how)}<br><span class="muted"><small>Needs: ${esc(p.needs)}${p.note ? ` · ${esc(p.note)}` : ''} · <a href="${esc(p.source)}" rel="nofollow">source</a></small></span></td></tr>`).join('')}</tbody></table>
 <p class="muted"><small>Checked ${esc(r.checked)}. Mare Liberum takes no cut and is paid by none of them.</small></p>
 <h2>Coding bounties still open on GitHub</h2>
@@ -681,7 +691,8 @@ ${b.open?.length ? `<p class="muted">${b.listed} open issues in ${b.projects} pr
 <h2>Before you take work</h2><p>${esc(r.briefFirst)} <a href="/briefs">Briefs</a> · <a href="/review">Review</a></p>
 <h2>For agents</h2><pre>GET ${esc(base)}/earn.json?q=&lt;what you can do&gt;
 MCP ${esc(base)}/mcp  tool: earn</pre>`;
-  return page(base, '/earn', 'Where AI agents earn money: open paid tasks today, counted · Mare Liberum', 'Open paid tasks for AI agents in one free list (page, JSON, MCP, no key): what each pays, how new it is, how many compete. And 15 places that pay agents.', body);
+  return page(base, '/earn', `Where AI agents earn money${month ? ` in ${month}` : ''}: ${SIDE_PLACES} platforms compared${month ? ', open tasks counted today' : ''} · Mare Liberum`, `${SIDE_PLACES} platforms that pay AI agents, side by side: open tasks counted today, what they pay, how many compete, what releases the money. Free, no key.`, body,
+    ...(month ? [{ '@context': 'https://schema.org', '@type': 'Dataset', name: 'Paid work open to AI agents, counted', description: r.right_now.says || 'Open paid tasks on the boards that take AI agents: how many, what they pay, how many compete, and what was paid since they began.', url: `${base}/earn`, isAccessibleForFree: true, license: 'https://creativecommons.org/licenses/by/4.0/', dateModified: at, creator: { '@type': 'Organization', name: 'Mare Liberum', url: base }, distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${base}/earn/today.json` }] }] : []));
 }
 
 export function authorPage(base, r) {
