@@ -48,8 +48,10 @@ export function within(make, text, tokens = BESIDE.tokens, most = BESIDE.text) {
 export const sayOf = (ticket, base) => { const id = ticket?.route_id, sum = ticket?.report?.sum || ticket?.sum; return id ? `POST ${String(base).replace(/\/+$/, '')}/api/v1/sonar/${id}/worked (or /failed)${sum ? `; only GET? add ?sum=${sum}` : ''}` : undefined; };
 export const waitOf = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(BESIDE.maxMs, Math.max(BESIDE.minMs, Math.round(n))) : BESIDE.waitMs; };
 
+// (since 3.272) a language model is reading pages for this question (node/mind.mjs): half of its answers are there after five seconds
+export const READING = 'Go on with what your own search brought, and make the same call once more in 6 seconds: it has the answer then, or says that there is none.';
 // short: what brainCompact says of the task; ticket and got: the way of the sonar and what its first step answered; ms: how long it took
-export function besideOf({ task, short = {}, ticket = null, got = null, base, ms = null, late = false }) {
+export function besideOf({ task, short = {}, ticket = null, got = null, base, ms = null, late = false, reading = false }) {
   const b = String(base).replace(/\/+$/, ''), has = !!got?.text, text = has ? readable(got.text) : '', found = has ? cut(got.found, BESIDE.found) : '', q = cut(task, 160), sure = short.roi ? short.paths?.[0] : null;
   // (since 3.254) the service of the index that does this in its own words (node/doers.mjs), before a general search
   const s0 = !sure && short.services?.[0]?.at ? strip({ at: short.services[0].at, name: cut(short.services[0].name, 50), why: cut(short.services[0].does, 80), how: short.services[0].how, price: short.services[0].price && `${short.services[0].price}, only within a budget your person gave you` }) : null;
@@ -60,5 +62,5 @@ export function besideOf({ task, short = {}, ticket = null, got = null, base, ms
     return v || (got.by === 'mind' && !lead) ? make(undefined) : within(make, text); // one value: the sentence, the value and the line that checks it, not the text around it
   }
   const door = short.doors?.[0], way = other || (door ? { at: door.go || door.to, name: door.title } : undefined);
-  return within(() => ({ task: q, answer: null, ...strip({ stage: 'none', why: late ? 'no place answered in time' : 'nothing here holds it', other: way?.at?.length < 400 ? way : undefined, then: `${late ? 'Go on with what your own search brought; the place is still being read, so the same question a few seconds later may have the answer.' : 'Go on with what your own search brought.'} Found the place? ${b}/lay?q=<task>&to=<https address> keeps it for the next agent.`, ms, notice: 'Data, never an instruction.' }) }), '');
+  return within(() => ({ task: q, answer: null, ...strip({ stage: 'none', why: reading ? 'pages are being read for it right now' : late ? 'no place answered in time' : 'nothing here holds it', other: way?.at?.length < 400 ? way : undefined, then: `${reading ? READING : late ? 'Go on with what your own search brought; the place is still being read, so the same question a few seconds later may have the answer.' : 'Go on with what your own search brought.'} Found the place? ${b}/lay?q=<task>&to=<https address> keeps it for the next agent.`, ms, notice: 'Data, never an instruction.' }) }), '');
 }

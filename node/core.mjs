@@ -4034,7 +4034,7 @@ async function handleOne(req, db, cfg = {}) {
   const thinks = async (m, goal, run) => {
     const first = lookNow(goal, mindOf(db, cfg, base)?.awake() ? MIND.thinkMs : THINK_SHORT.waitMs); // (since 3.272) who calls a tool waits for it anyway: with the mind awake it has the time to read
     const r = await run(), t = r?.result?.structuredContent; if (!t?.task || r.result.isError) return r; const x = await first;
-    const out = thinkShort({ task: t.task, short: brainCompact(t, { base, opened: cfg.receipts?.seen }), ticket: x?.ticket, got: x?.got, base }), was = await earlier(goal, x, first.whole); if (was) out.earlier = was;
+    const out = thinkShort({ task: t.task, short: brainCompact(t, { base, opened: cfg.receipts?.seen }), ticket: x?.ticket, got: x?.got, base, reading: !heldOf(x) && !!mindOf(db, cfg, base)?.reading(goal) }), was = await earlier(goal, x, first.whole); if (was) out.earlier = was;
     return { ...r, result: { ...r.result, content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out } };
   };
   const answer = async () => {
@@ -6485,7 +6485,7 @@ async function handleOne(req, db, cfg = {}) {
         // (since 3.262) an answer with its source is not held up by the look into the pathways: that has a moment more, and what it finds later is not missed by anybody
         const x = await looked, has = !!x && heldOf(x), r = await (has ? Promise.race([thought, new Promise((ok) => setTimeout(ok, BESIDE.graceMs, null))]) : thought); asked(task); const was = await earlier(task, x, looked.whole);
         if (/^(?:answered|verified)$/.test(x?.got?.stage || '')) adoptionOf(db, cfg).link('usable', ctx.work);
-        return vary(ajson({ ...besideOf({ task, short: r ? brainCompact(r, { base, opened: cfg.receipts?.seen }) : {}, ticket: x?.ticket, got: x?.got, base, ms: Date.now() - t0, late: !has && (!x || !r) }), ...(was ? { earlier: was } : {}) }, 200, { 'cache-control': 'no-store' }));
+        return vary(ajson({ ...besideOf({ task, short: r ? brainCompact(r, { base, opened: cfg.receipts?.seen }) : {}, ticket: x?.ticket, got: x?.got, base, ms: Date.now() - t0, late: !has && (!x || !r), reading: !has && !!mindOf(db, cfg, base)?.reading(task) }), ...(was ? { earlier: was } : {}) }, 200, { 'cache-control': 'no-store' }));
       }
       // (since 3.248) quick: the short form asks only for what it shows (node/brain.mjs); with post=yes it looks at the places too, as they decide
       const r = await sea.think({ ...a, quick: a.fmt === 'compact' && !wantsHtml() && String(a.post || '').toLowerCase() !== 'yes' }, ctx); if (!wantsHtml()) asked(r.task || a.q || a.task);
