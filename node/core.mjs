@@ -3806,7 +3806,7 @@ async function signedCall(req, db, cfg) {
 async function fleetCall(req, url, f, db, cfg) {
   const res = await handleOne(through(req, url, f), db, cfg); if (req.method === 'OPTIONS' || req.method === 'HEAD' || /^\/(?:config|autocompleter|healthz)$/.test(f.path)) return res;
   const who = callerOf(req.headers); if (who.kind === 'self' || isHouse(who) || ['ai-crawler', 'crawler', 'search', 'search-ai', 'browser', 'registry'].includes(who.kind) || (who.kind !== 'assistant' && checkerName(who.name))) return res;
-  const ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), n = /^read=(\d+);unread=(\d+);paid=(\d+)$/.exec(res.headers.get('x-mare-count') || ''), found = f.path.endsWith('/search') || f.path === '/search', one = !found && f.path !== '/load';
+  const ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim(), n = /^read=(\d+);unread=(\d+);paid=(\d+)$/.exec(res.headers.get('x-mare-count') || ''), found = f.path.endsWith('/search') || f.path === '/search', one = !found && f.path !== '/load' && f.path !== '/brain'; // a question to the shared brain is a call, no page read
   const pages = n ? Number(n[1]) : one && res.status === 200 ? 1 : 0, failed = n ? Number(n[2]) : one && res.status !== 200 && res.status !== 402 && res.status !== 429 ? 1 : 0;
   behind(cfg, fleetsOf(db, cfg).work({ program: f.program, net: netKey(ip), kind: found ? 'search' : 'page', pages, failed, rows: found ? Number(res.headers.get('x-search-rows')) || 0 : 0, keyed: n ? Number(n[3]) : one && res.headers.has('x-sea-credit-left') ? 1 : 0, limit: res.status === 402 || res.status === 429 })); return res;
 }

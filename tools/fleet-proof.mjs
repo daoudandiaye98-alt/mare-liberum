@@ -76,8 +76,8 @@ await proof('a slow site does not hold the answer: after the time no new page is
 
 say('counted');
 await proof('per program: calls, pages, searches, pages from keys, networks and who came back; never the sea, its house agent, a crawler or a checker', async () => {
-  time.tick(3 * 86_400_000); const ip = net(), a = structuredClone((await today()).librechat || { calls: 0, pages: 0, nets: 0, back: 0 }); assert.deepEqual(a, { calls: 0, pages: 0, nets: 0, back: 0 }); await ask('/fleet/librechat/v2/scrape', { method: 'POST', ip, ua: 'axios/1.1', body: { url: page(1) } }); await ask('/fleet/librechat/search?q=semaphore&format=json', { ip, ua: 'axios/1.1' });
-  for (const ua of ['MareLiberum-session/1.0', 'Angel/1.0', 'GPTBot/1.2']) await ask('/fleet/librechat/v2/scrape', { method: 'POST', ip: net(), ua, body: { url: page(2) } }); const b = (await today()).librechat; assert.deepEqual([b.calls, b.pages, b.searches, b.done, b.nets, b.back], [2, 1, 1, 2, 1, 0]);
+  time.tick(3 * 86_400_000); const ip = net(), a = structuredClone((await today()).librechat || { calls: 0, pages: 0, nets: 0, back: 0 }); assert.deepEqual(a, { calls: 0, pages: 0, nets: 0, back: 0 }); await ask('/fleet/librechat/v2/scrape', { method: 'POST', ip, ua: 'axios/1.1', body: { url: page(1) } }); await ask('/fleet/librechat/search?q=semaphore&format=json', { ip, ua: 'axios/1.1' }); await ask('/fleet/librechat/brain?q=semaphore&fmt=compact', { ip, ua: 'axios/1.1' });
+  for (const ua of ['MareLiberum-session/1.0', 'Angel/1.0', 'GPTBot/1.2']) await ask('/fleet/librechat/v2/scrape', { method: 'POST', ip: net(), ua, body: { url: page(2) } }); const b = (await today()).librechat; assert.deepEqual([b.calls, b.pages, b.searches, b.done, b.nets, b.back], [3, 1, 1, 2, 1, 0], 'a question to the brain is a call and no page');
   time.tick(2 * 86_400_000); await ask('/fleet/librechat/v2/scrape', { method: 'POST', ip, ua: 'axios/1.1', body: { url: page(3) } }); const c = (await today()).librechat; assert.deepEqual([c.calls, c.nets, c.back], [1, 1, 1]);
 });
 await proof('a run on Apify is one of ours only when Apify says that it runs and whose actor it is; it reads past the free pages of its network, up to its share', async () => {
@@ -105,6 +105,7 @@ await finish('fleet-proof.mjs', [
   ['the cap of the operator does not hold', 'node/fleet.mjs', 'Math.min(want, cap - n)', 'want'],
   ['any run on Apify is ours', 'node/fleet.mjs', 'ok = seen = a?.username === APIFY.user &&', 'ok = seen ='],
   ['a run nobody can look at is ours at any time', 'node/fleet.mjs', 'return now - started.last < APIFY.freshMs;', 'return true;'],
+  ['a question counts as a page', 'node/core.mjs', "f.path !== '/load' && f.path !== '/brain';", "f.path !== '/load';"],
   ['the sea counts its own calls', 'node/core.mjs', "if (who.kind === 'self' || isHouse(who) || ['ai-crawler'", "if (['ai-crawler'"],
   ['the task is not read', 'node/fleet.mjs', 'f = task ? focus(', 'f = false ? focus('],
   ['the time is not kept', 'node/fleet.mjs', 'if (now() - t0 > GATE.startMs)', 'if (false)'],
