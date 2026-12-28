@@ -143,6 +143,8 @@ async function sha(s) { const d = await crypto.subtle.digest('SHA-256', new Text
 // record id or search words are written down
 const NP_KINDS = new Set(['search-ai', 'ai-crawler', 'search', 'assistant']);
 const WP_KINDS = new Set(['unknown', 'mcp-client', 'a2a']), WP_PATH = /^\/(?:earn|jobs)(?:[/.?]|$)/;
+// (since 3.273) names of tools the census does not know as such: an hour after the list began "Python-urllib/3.12" stood in it as if it were somebody
+const WP_LIB = /^(?:python|urllib|libcurl|curl|wget|go-http|java|okhttp|apache-httpclient|libwww|lwp|ruby|faraday|perl|php|guzzle|axios|node|undici|got|ky|bun|deno|httpx|http\.?rb|aiohttp|requests|scrapy|colly|reqwest|hyper|dart|dio|postman|insomnia|httpie|powershell)\b/i;
 export const npSeg = (path) => { const parts = String(path || '/').split(/[?#]/)[0].split('/'), first = (parts[1] || '').replace(/[|\s]/g, '').slice(0, 30); return `/${first}${parts.length > 2 && parts.slice(2).some(Boolean) ? '/*' : ''}`; };
 // the day's counts turned into { 'kind|name': [{ path, n }] }, the ten most read per reader; a key is split at its last |,
 // because names hold spaces and could hold a | of their own
@@ -635,7 +637,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     },
     // (since 3.272) those programs today, and on how many of the seven days before each of them was here: names and numbers of the census, nothing else. A library or a browser name says nobody's name and is left out
     async paidWorkReaders() {
-      const at = Date.parse(now()), got = await Promise.all(Array.from({ length: 8 }, (_, i) => kv.get(`census:${new Date(at - i * DAY * 1000).toISOString().slice(0, 10)}`))), of = (m) => (m?.wp && typeof m.wp === 'object' ? m.wp : {}), before = got.slice(1).map(of);
+      const at = Date.parse(now()), got = await Promise.all(Array.from({ length: 8 }, (_, i) => kv.get(`census:${new Date(at - i * DAY * 1000).toISOString().slice(0, 10)}`))), of = (m) => Object.fromEntries(Object.entries(m?.wp && typeof m.wp === 'object' ? m.wp : {}).filter(([n]) => !WP_LIB.test(n))), before = got.slice(1).map(of);
       const rows = Object.entries(of(got[0])).map(([name, reads]) => ({ name, reads_today: reads, days_of_the_seven_before: before.filter((m) => m[name]).length })).sort((a, b) => b.reads_today - a.reads_today);
       return { programs_today: rows.length, reads_today: rows.reduce((n, r) => n + r.reads_today, 0), here_before: rows.filter((r) => r.days_of_the_seven_before).length, names: rows.slice(0, 40) };
     },
