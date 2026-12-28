@@ -8,3 +8,5 @@ export const NAMED = Object.freeze({
   '0x20bba3132e2c2c756cf8d19da1d38376688fba1e': { name: 'Agora402', page: 'https://agora402.com/en-vivo', does: 'buys every day from services it measures and checks that they deliver', then: 'Its live page lists the last purchases.' },
   '0x171d8021b98c53dcbb3c9c30cbbbeb1b01850fca': { name: 'PayAPI Market', page: 'https://payapi.market/verified-routes.json', does: 'makes one test payment to a service before it lists it as verified, and publishes the transaction', then: 'Your listing there names that payment.' },
 });
+// wallets whose holder asked not to stand here: they are counted, and never shown in full, on a list or on a page of their own (/privacy)
+export const UNSHOWN = Object.freeze([]);
