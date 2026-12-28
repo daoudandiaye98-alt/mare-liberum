@@ -53,7 +53,7 @@ import { adapterDoc, rightCall } from './firsttry.mjs';
 import { WITHS, withAnswer } from './withs.mjs';
 import { UPTIME, uptimeOf, uptimePage } from './uptime.mjs';
 import { NEXUS, nexusDoc } from './nexus.mjs';
-import { MIND, createMind, gotOf } from './mind.mjs';
+import { MIND, createMind, gotOf, passage } from './mind.mjs';
 import { mindDoc, mindPage } from './mindpage.mjs';
 import { SERVICES, servicesFrom, fits } from './doers.mjs';
 import { namedBy } from './makers.mjs';
@@ -61,6 +61,7 @@ import { ELSEWHERE, elsewhereFor, elsewhereDoc, elsewherePage, isShell } from '.
 import { RESEARCH, asText as researchText, researchHelp, researchPage } from './research.mjs';
 import { MODES as READ_MODES, modeText } from './readmodes.mjs';
 import { modeOf, cutLong, long as longPages } from './longpage.mjs';
+import { aside } from './aside.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
 import { WAYS, apiCatalog, apisJson, createWays, interfacesFor, waysAnswer, waysPaths } from './ways.mjs';
 import { createFollowers, followAnswer, reportOf } from './follower.mjs';
@@ -754,7 +755,7 @@ async function answerNow(db, cfg, base, q, ms = BESIDE.waitMs) {
 // (since 3.272) Poseidon's mind (node/mind.mjs): once per store, and none on a node without a line to a model (cfg.mindLine, serve.mjs)
 const mindOf = (db, cfg, base) => (cfg.mindLine ? (db.mind ||= createMind({ ...cfg.mindLine, kv: hKv(db, cfg), base, log: (tag, m) => console.error(tag, m), clean: (t) => cleanGoal(t).goal, rest: () => immune.atRest('mind') || immune.atRest('sonar'),
   search: async (q) => (await sonarOf(db, cfg, base).web.search({ q, limit: 12 }, { own: true }))?.rows || [],
-  read: async (u, q, tokens) => { const r = await seaOf(db, cfg, base).read({ url: u, whole: true }, { ip: '127.0.0.1', own: true, uncounted: true, packRead: true, readOnly: false }).catch(() => null); if (!r?.markdown || r.error || r.blocked) return null; const m = await modeOf(r, { mode: 'focused', q, budget: tokens }); return { url: r.final || r.url || u, title: r.title, text: m.mode === 'focused' ? m.markdown : r.markdown.slice(0, tokens * 4) }; } })) : null);
+  read: async (u, q, tokens) => { const r = await seaOf(db, cfg, base).read({ url: u, whole: true }, { ip: '127.0.0.1', own: true, uncounted: true, packRead: true, readOnly: false }).catch(() => null); if (!r?.markdown || r.error || r.blocked) return null; const at = r.final || r.url || u, whole = longPages.get(at) || longPages.get(u); return { url: at, title: r.title, text: whole ? await aside(new URL('./mind.mjs', import.meta.url).href, 'passage', [whole, q, { tokens }], { ms: 3000 }).catch(() => passage(r.markdown, q, { tokens })) : passage(r.markdown, q, { tokens }) }; } })) : null);
 // the first place for a goal, opened; and where it does not hold the answer, what the mind reads out of the pages. What is kept from before comes at once. A place whose words
 // a rule took for the answer is looked at once more (it is about the right person, year, thing?); a value from the place that keeps it needs no second look
 async function lookWhole(db, cfg, base, goal, look, { net = null, mind = true } = {}) {
