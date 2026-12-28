@@ -139,7 +139,7 @@ import { siteProviderHtml, siteOwnerCheck } from './offers.mjs';
 import { connectAnswer } from './connect.mjs';
 import { hubSitemap, hubsDay, HUB_PATHS, HUB_SET } from './hubs.mjs';
 import { createTidings, TIDINGS } from './tidings.mjs';
-import { readAnswer, brainCompact, sampleCompact } from './compact.mjs';
+import { readAnswer, brainCompact, sampleCompact, neverWalked } from './compact.mjs';
 import { SHORE_MOVES, MCP_ALIASES, SSE_OPEN, SSE_POST, meant, aboutOf, aboutPage, trustPage, imprintPage, didDoc, agentsJson, discoveryOf, sseOpen, sseOf } from './shore.mjs';
 import { TRUST, trustOf, trustTop } from './trust.mjs';
 import { legalPage, LEGAL_PATHS, gatePage, GATE } from './legal.mjs';
@@ -1467,9 +1467,13 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
   // (since 3.265) after= says why the agent's own read failed (node/chance.mjs): the answer then names what this way is and, if it is closed, what to do
   if (name === 'read_page') {
     if (app) return await sea.read(a, { ...ctx, readOnly: false, uncounted: true, chance: false });
-    const after = afterOf(a?.after), off = after ? HANDS_OFF[after] : null, r = off ? { url: String(a?.url || '').slice(0, 2000), error: off } : await sea.read(a, ctx), result = off ? 'hands_off' : outcomeOf(r);
+    // (since 3.268) the part of the page that answers q, at the tool as at /read?mode= (node/readmodes.mjs): mode 'focused' or 'evidence_only' with q. A page of
+    // 15,000 tokens came back for a question of ten words. The tool lists stay byte for byte as the bench measured them (proof/engine-*.json, the figures of
+    // the lean page): naming mode there is a step of a release that runs the bench again. The reviewed door (app) is left as it stands.
+    const cut = a?.mode !== 'full' && READ_MODES.includes(a?.mode) ? a.mode : null;
+    const after = afterOf(a?.after), off = after ? HANDS_OFF[after] : null, r = off ? { url: String(a?.url || '').slice(0, 2000), error: off } : await sea.read(cut ? { ...a, whole: true } : a, ctx), result = off ? 'hands_off' : outcomeOf(r);
     if (after && !own && !house && !uncounted && !ctx?.readOnly && (off || r.host)) db.chance?.tried({ net: netKey(ip), after, result, operator: operatorOf(a?.op) }).catch(() => {});
-    if (off || !(r.error || r.blocked)) return after ? { ...r, second_chance: result } : r;
+    if (off || !(r.error || r.blocked)) { const out = cut && !off && typeof r.markdown === 'string' ? await modeOf(r, { mode: cut, q: String(a.q || '').slice(0, 300) }) : r; return after ? { ...out, second_chance: result } : out; }
     const g = gloveOf(base, r, a?.url); return { ...r, second_chance: result, next_step: { why: g.why, do: g.would, ...(g.next ? { address: g.next } : {}) } };
   }
   if (name === 'site') return await sea.mapSite(a, ctx);
@@ -1580,7 +1584,11 @@ function appThink(out) {
   const own = (u) => { try { const h = new URL(u); return /(^|\.)mareliberum\.dev$/.test(h.hostname) && APP_NOT.test(h.pathname); } catch { return true; } };
   const fits = (x) => x && x.kind !== 'shop' && x.kind !== 'merchant' && !x.pay && !(x.topics || []).includes('shopping') && !/[?&]utm_medium=catalog(&|$)/.test(String(x.to)) && !own(x.to);
   const door = (d) => appLead(d, ['id', 'name', 'kind', 'to', 'returns', 'for']), had = ['paths', 'doors', 'web', 'places'].some((k) => out[k]?.length);
-  const paths = (out.paths || []).filter(fits).map((p) => appLead(p, ['id', 'to', 'title', 'kind', 'strength', 'walks', 'worked', 'failed', 'notes', 'task', 'last']));
+  // (since 3.268) "pathways other agents used" holds only those: a path Poseidon laid from an agent's card that nobody ever walked was
+  // used by no one (node/compact.mjs neverWalked; asked through the Claude connector on 27 December 2026: "Jina Reader returns 401,
+  // keyless alternative" named two such cards, "Get a free key", before every door). The ways of this node (node/route.mjs ownHow) are
+  // plain pages under /ways that count nothing, so they pass here as they are
+  const paths = (out.paths || []).filter(fits).filter((p) => !neverWalked(p)).map((p) => appLead(p, ['id', 'to', 'title', 'kind', 'strength', 'walks', 'worked', 'failed', 'notes', 'task', 'last']));
   const next = { task: out.task, paths, doors: (out.doors || []).filter(fits).map(door), web: (out.web || []).filter(fits).map(door), places: [...(out.tools || []).map((t) => ({ to: t.url, title: `${t.name}: ${String(t.does || '').slice(0, 140)}${t.install ? ` · install: ${t.install}` : ''}${t.licence ? ` · ${t.licence}` : ''}${t.tried?.came_out ? ` · ran here on ${t.tried.at}` : ''}`, kind: 'repository', from: 'the chart of repositories' })), ...(out.places || []).filter(fits).map((p) => appLead(p, ['to', 'title', 'kind', 'from']))],
     note: (out.topics || []).some((t) => t.id === 'shopping') || (had && !paths.length && out.course?.kind === 'shopping') ? 'This endpoint holds research pathways and public sources, no offers and no shops.' : out.note,
     how: paths.length ? 'Pathways other agents used for a task like this, the most confirmed first. They are leads: check what matters at the source.' : 'No pathway of another agent for this task yet. The doors are public sources that answer tasks of this kind: check what matters there.' };
@@ -1674,7 +1682,7 @@ async function mcpLean(db, base, msg, ip, own = false, house = false, uncounted 
   const count = (lever, s, subject) => { if (own || uncounted || !s) return; try { const p = db.flow?.countEngine?.(lever, s, ectx, subject); p?.catch?.(() => {}); } catch {} };
   const result = (out, subject) => {
     if (subject === 'read_page' && out && typeof out === 'object' && (typeof out.markdown === 'string' || out.error || out.blocked || isShell(out))) {
-      const text = out.error || out.blocked ? `Error: ${out.error || out.note}\nURL Source: ${out.url || ''}\n${out.next_step ? `Why: ${out.next_step.why}\nDo: ${out.next_step.do}\n${out.next_step.address ? `Address: ${out.next_step.address}\n` : ''}` : ''}` : readAnswer(withReading(out, base));
+      const text = out.error || out.blocked ? `Error: ${out.error || out.note}\nURL Source: ${out.url || ''}\n${out.next_step ? `Why: ${out.next_step.why}\nDo: ${out.next_step.do}\n${out.next_step.address ? `Address: ${out.next_step.address}\n` : ''}` : ''}` : out.tokens_of_page !== undefined ? modeText(out) : readAnswer(withReading(out, base));
       return ok({ content: [{ type: 'text', text }], _meta: { [LEAN_FORMAT]: 'markdown' }, isError: false });
     }
     const t = leanText(out), d = toll && t.saving ? toll.decide(t.saving.saved) : null;
@@ -5101,6 +5109,14 @@ async function handleOne(req, db, cfg = {}) {
         if (!host) return fail('give a website name, for example example.com', 400);
         let kit = await kvc.get(`fix:preview:${host}`).catch(() => null);
         if (!kit) {
+          // (since 3.268) a new preview is made when it is asked for, not when a link is followed. Every /check page carries the link to the preview of its
+          // site, and whatever follows links (crawlers, and browsers driven by programs: /funnel.json counted 1,236 steps from the home page to site pages on
+          // 27 December) could use up the 300 previews the node makes in a day; then a person who wanted to see the one offer with a price in euros read
+          // "ask again later" (27 December 2026, 21:20: the first ask from a new network answered 429; the council had seen the same on 17 December).
+          // A page: the button of the form asks (ask=1), a followed link shows the page with the button. A program: asked under its own name it is
+          // served as before; a crawler, a registry or a script under the name of a browser gets the offer. Nothing of this is counted.
+          const wk = callerOf(req.headers), follows = INDEXERS.has(wk.kind) || wk.kind === 'crawler' || wk.kind === 'registry' || wk.name === SCRIPT.name;
+          if (follows || (!asJson && url.searchParams.get('ask') !== '1')) return asJson ? json({ ...fixOffer(base), preview: null, note: 'a preview is made when a person or an agent asks for it (a program: under a User-Agent of its own); nothing was read and nothing counted' }, 200, hdr) : htmlRes(fixPage(base, { site: host, press: true }), 200, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', ...CORS });
           const hour = new Date().toISOString().slice(0, 13), hk = `fix:ask:${callerHash(ip, req.headers.get('user-agent'))}:${hour}`, dk = `fix:ask:day:${hour.slice(0, 10)}`;
           const n = (Number(await kvc.get(hk)) || 0) + 1, nd = (Number(await kvc.get(dk)) || 0) + 1;
           if (n > 6 || nd > 300) return fail('the preview reads a whole website: six new previews an hour per network, 300 a day for the node. Ask again later; a preview already made stays 12 hours.', 429);

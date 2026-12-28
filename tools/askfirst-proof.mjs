@@ -60,8 +60,8 @@ await proof('install: the ask-first line and one step for Claude, ChatGPT, Curso
   assert.match(j.ask_first, /^When a task turns on a public technical fact you do not have .*, ask Mare Liberum once for that task, in the same turn as your own search: GET https:\/\/mare\.test\/brain\?q=[^ ]+[^)]*ms=2000/);
   assert.deepEqual(Object.keys(j.clients), ['claude_ai', 'claude_code_plugin', 'codex_plugin', 'skills_by_task', 'chatgpt', 'cursor', 'vscode', 'gemini_cli']);
   const cfg64 = new URL(j.clients.cursor.replace('cursor://', 'https://')).searchParams.get('config');
-  assert.deepEqual(JSON.parse(Buffer.from(cfg64, 'base64').toString()), { url: 'https://mare.test/mcp' });
-  assert.deepEqual(JSON.parse(decodeURIComponent(j.clients.vscode.slice('vscode:mcp/install?'.length))), { name: 'mare-liberum', type: 'http', url: 'https://mare.test/mcp' });
+  assert.deepEqual(JSON.parse(Buffer.from(cfg64, 'base64').toString()), { url: 'https://mare.test/mcp/lean' });
+  assert.deepEqual(JSON.parse(decodeURIComponent(j.clients.vscode.slice('vscode:mcp/install?'.length))), { name: 'mare-liberum', type: 'http', url: 'https://mare.test/mcp/lean' });
   assert.ok(t.includes(j.ask_first) && Object.values(j.clients).every((x) => t.includes(x)));
   assert.ok(h.includes('Add to Cursor') && h.includes('Add to VS Code') && h.includes('The first step of every task'));
   assert.ok(!/mls_[a-f0-9]{8}/.test(t + JSON.stringify(j)), 'no key in the lines');

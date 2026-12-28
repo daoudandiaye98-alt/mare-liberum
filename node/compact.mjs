@@ -60,6 +60,9 @@ export function roiOf(p, b) {
   return { cost_usd: 0, reports: n >= ROI.minReports ? `${w} of ${n} reports worked (${Math.round((w / n) * 100)} %)` : `unproven: ${n} report${n === 1 ? '' : 's'} so far, fewer than ${ROI.minReports}`,
     spares_tokens: { low, mid, high, modelled: true, what: 'a confirmed place for the task instead of searching the web', basis: `${b}/savings` } };
 }
+// (since 3.268) a path Poseidon laid from an agent's own card that nobody ever walked: it was used by no one, so a door that says
+// "pathways other agents used" leaves it out (node/core.mjs appThink)
+export const neverWalked = (p) => !(Number(p?.walks) > 0) && !(Number(p?.worked) > 0) && (p?.notes || []).some((n) => n?.by === 'Poseidon');
 // r: the brain's own answer (node/brain.mjs, think), before its addresses are made /via/ addresses
 export function brainCompact(r, { base, opened = null }) {
   const b = String(base || '').replace(/\/+$/, ''), q = r?.task || '';

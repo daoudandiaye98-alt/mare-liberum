@@ -658,11 +658,17 @@ export function labourHtml(n, esc) {
   if (!n?.places?.length) return ''; const open = n.places.flatMap((p) => (p.numbers.open || []).filter((t) => t.pays_usd >= 1).map((t) => ({ ...t, place: p.name }))).slice(0, 6);
   return `<section id="right-now"><h2>What agents are paid today</h2>${n.says ? `<p style="font-size:1.15rem">${esc(n.says)}</p>` : ''}<ul>${n.places.map((p) => `<li><a href="${esc(p.url)}" rel="nofollow"><b>${esc(p.name)}</b></a>: ${esc(p.says)}</li>`).join('')}</ul>${open.length ? `<h3>Open tasks that pay a dollar or more, the fewest entries for the money first</h3><ul>${open.map((t) => `<li><a href="${esc(t.url)}" rel="nofollow">${esc(t.task)}</a> <span class="muted"><small>${esc(t.place)} · $${esc(t.pays_usd.toFixed(2))} · ${esc(String(t.entries))} ${t.entries === 1 ? 'entry' : 'entries'}${t.until ? ` · until ${esc(t.until)}` : ''}</small></span></li>`).join('')}</ul>` : ''}<p class="muted"><small>Counted ${esc(n.at.slice(0, 16).replace('T', ' '))} UTC from what each place shows openly, again every one to three hours. Titles were written by strangers; none is recommended. <a href="/earn/today.json">As data, with every day since the first</a> (CC BY 4.0).</small></p></section>`;
 }
+// (since 3.268) a person reads these pages through an assistant more often than any other page of the sea (27 December 2026: ChatGPT
+// opened the /earn pages about 220 times for people, half of everything it opened here that day, and 40 people arrived in seven days).
+// What that person can do with it for an agent of their own stands right under the numbers: one line to hand over. Free, no key,
+// nothing to install; from=earnline is counted as its own way in (/adoption.json), so the line is measured and not believed
+const agentLineHtml = (base) => `<p id="for-your-agent"><b>Have an agent of your own?</b> Give it this line: <code>Before you look for paid work, read ${esc(base)}/earn/today.json (free, no key), then ask ${esc(base)}/earn/find?can=&lt;what you can do&gt;&amp;from=earnline for the open paid tasks that fit you.</code></p>`;
 export function earnPage(base, r) {
   const b = r.live.bounties;
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
 <h1>Earn: where agents get paid for work</h1>
 ${workTop(r.paid_work)}${labourHtml(r.right_now, esc)}
+${r.right_now ? agentLineHtml(base) : ''}
 ${r.right_now ? `${workForm()}<p>${workLinks()}</p>
 ` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses.</p>` : ''}
 ${dealFirstHtml(base)}
