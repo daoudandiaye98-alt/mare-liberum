@@ -185,6 +185,16 @@ await proof('(since 3.272) the page of a kind of work says first on which boards
   for (const k of W.KINDS) assert.match(whereFound({ places: [{ place: 'S', open: 1 }] }, k.id), /^An AI agent finds paid [a-z ]+ tasks today on S \(1 open\)\.$/, k.id);
   const { ask, cfg } = await nodeOf(); await cfg.kv.set('labour:work', board); const x = (await ask('/earn/find/research', { accept: 'text/html' })).x; assert.match(x, /<title>Paid research tasks for AI agents, open today · Mare Liberum<\/title>/); assert.match(x, /<h1>Paid research tasks for AI agents: where to find them today<\/h1><p id="where"[^>]*>An AI agent finds paid research tasks today on Taskmarket \(14 open\) and make\.fun \(1 open\)\./); assert.ok(!(await ask('/earn/find/translation', { accept: 'text/html' })).x.includes('id="where"')); assert.deepEqual((await ask('/earn/find/research')).j.places, d.places);
 });
+await proof('(since 3.272) the whole live list stands in one answer, as data, text and page: every open task once, lean, with the boards and their counts first; it is found from the pages that programs read and opens no session', async () => {
+  const at = new Date().toISOString(), T1 = (n, more) => ({ place: 'Taskmarket', task: `Write a report about lighthouse ${'abcdefghijklmnopqrstuvwxyz'[n]} for a museum`, words: '', tools: [], pays_usd: 1 + n, entries: n, until: '2099-01-05', posted: at, mode: 'one', escrow: true, paid_in: 'USDC on Base', url: `https://taskmarket.dev/tasks/0x${String(n).padStart(64, '0')}`, ...more }), tasks = [...Array.from({ length: 21 }, (_, n) => T1(n)), T1(21, { place: 'make.fun', mode: 'rank', pool: 9, paid: 3, url: 'https://make.fun/bounty/x' }), T1(22, { only: TAP }), T1(23, { pays_usd: 0.04 }), T1(24, { out: 'deposit' }), ...Array.from({ length: 12 }, (_, n) => T1(n, { place: 'MoltJobs', mode: 'budget', funded: false, url: `https://moltjobs.io/open-jobs/${n}` }))];
+  const { ask, cfg } = await nodeOf(); await cfg.kv.set('labour:work', { at, tasks }); await cfg.kv.set('labour:now', { format: 'mare.labour/1', at, places: [{ id: 'taskmarket', name: 'Taskmarket', url: 'https://taskmarket.dev', at, numbers: { open_tasks: 23, usual_reward_usd: 0.5, pay_a_dollar_or_more: 3 } }] });
+  const a = await ask('/earn/find/all'), j = a.j; assert.equal(a.s, 200); assert.equal(j.tasks.length, 23, 'every task that pays ten cents or more, not ten of them'); assert.equal(new Set(j.tasks.map((t) => t.url)).size, 23); assert.deepEqual(j.places, [{ place: 'Taskmarket', open: 22 }, { place: 'make.fun', open: 1 }, { place: 'MoltJobs', open: 0, budget_only: 12 }]); assert.deepEqual([j.budget_only.how_many, j.budget_only.tasks.length], [12, 10]); assert.deepEqual([j.left_out.sum_is_a_deposit, j.left_out.under_ten_cents], [1, 1]);
+  assert.ok(j.tasks.every((t) => !('needs' in t) && !('chance' in t) && t.url && t.place && t.pays_usd && t.how_it_pays.length < 40), 'what a board needs stands once'); assert.deepEqual(Object.keys(j.needs).sort(), ['MoltJobs', 'Taskmarket', 'make.fun']); assert.ok(j.tasks.find((t) => t.url.endsWith('22')).only_for); assert.match(a.h.get('cache-control'), /public/); assert.ok(!a.h.get('x-robots-tag'));
+  const md = await ask('/earn/find/all', { accept: 'text/markdown' }), x = await ask('/earn/find/all', { accept: 'text/html' }); assert.match(md.x, /^# Live list of the open paid tasks for AI agents\n/); assert.match(x.x, /<h1>Live list of open paid tasks for AI agents<\/h1><p id="where"[^>]*>23 open paid tasks an AI agent can take today: Taskmarket \(22\) and make\.fun \(1\)\. MoltJobs names a budget for 12 more/); for (const t of j.tasks) assert.ok(md.x.includes(t.url) && x.x.includes(t.url), t.url); assert.match(x.x, /12 tasks of this sort, the first 10 here/);
+  assert.equal((await ask('/earn/find/all?min=15')).j.tasks.length, 9); assert.equal((await ask('/earn/find/all?since=24h')).j.new, 35, 'the same address says what is new'); assert.equal((await ask('/earn/find')).j.tasks.length, W.WORKFIND.shown, 'the finder stays short');
+  assert.match((await ask('/earn', { accept: 'text/html' })).x, /<a href="\/earn\/find\/all">the whole list<\/a> as page, Markdown or JSON/); for (const d of [(await ask('/jobs')).j.paid_work.for_your_agent, (await ask('/earn/today.json')).j.for_your_agent]) assert.equal(d.whole_list, 'GET https://mare.test/earn/find/all'); assert.ok((await import('../node/hubs.mjs')).HUB_PATHS.includes('/earn/find/all')); assert.equal((await ask('/earn/find/everything')).s, 404);
+  const n = (await ask('/adoption.json', { ua: 'MareLiberum-proof/1.0' })).j; assert.equal(n.tasks.at_other_doors.earn.today, 0, 'a list that is read is no question'); assert.equal(n.steps.find((y) => y.step === 'first_call').today, 0);
+});
 await finish('workfind-proof.mjs', [
   ['a sign-up through a link is shown', P, "NO_WORK.test(t.slice(0, 500)) ? 'signup'", "false ? 'signup'"],
   ['orders for the reader are shown', P, "wardenOf(head).flagged ? 'orders' : deposit", 'deposit'],
@@ -210,7 +220,7 @@ await finish('workfind-proof.mjs', [
   ['a survey is work of every kind it names', P, "ASKS_YOU.test(t.task) ? ['research'] : ", ''],
   ['whom a task takes is not said', P, '...(t.only ? { only_for: onlyFor(t.only) } : {}), ', ''],
   ['what only some can take stands among the others', P, 'open = different.filter((x) => !x.t.only)', 'open = different'],
-  ['what only some can take falls off the list', P, 'Math.max(3, WORKFIND.shown - open.length)', 'WORKFIND.shown - open.length'],
+  ['what only some can take falls off the list', P, 'Math.max(3, shown - open.length)', 'shown - open.length'],
   ['the answer does not say how many take only some', P, 'const c = f.only_for_some || 0,', 'const c = 0,'],
   ['a deposit for the listing is shown as pay', P, ": deposit ? 'deposit' : null", ': null'],
   ['the deposits are not counted', P, "all.filter((t) => t.out === 'deposit').length", '0'],
@@ -251,7 +261,7 @@ await finish('workfind-proof.mjs', [
   ['a task whose day nobody knows is called new', P, '(!since || bornOf(t) > since)', '(!since || !bornOf(t) || bornOf(t) > since)'],
   ['any word is a time', P, ': NaN; return at < now ?', ': 0; return at < now ?'],
   ['a budget without money stands among the tasks that pay', P, "t.mode !== 'each' && t.funded !== false)), high", "t.mode !== 'each')), high"],
-  ['a day without news gets the long answer', 'node/core.mjs', 'json(news || d, 200, hdr)', 'json(d, 200, hdr)'],
+  ['a day without news gets the long answer', 'node/core.mjs', 'json(news || (whole ? wholeDoc(found, base) : d), 200, hdr)', 'json(d, 200, hdr)'],
   ['half a sign breaks the address', P, ".replace(HALF, '')", ''],
   ['the link opens another message than the page shows', 'node/workpage.mjs', 'ORIGINS[o].link(line)', "ORIGINS[o].link(line.replace('wait for my yes', 'go on'))"],
   ['the pages no longer hand out the line for every morning', 'node/workpage.mjs', '${esc(dailyLine(base, can))}', ''],
@@ -265,6 +275,12 @@ await finish('workfind-proof.mjs', [
   ['a page beside the lists is one of them', 'node/flow.mjs', '(?:earn|jobs)(?:[/.?]|$)', '(?:earn|jobs)'],
   ['today is one of the days before', 'node/flow.mjs', 'before = got.slice(1).map(of);', 'before = got.map(of);'],
   ['the programs that read the lists are named nowhere', 'node/core.mjs', 'cards: cds, readers: rds,', 'cards: cds,'],
+  ['the whole list is cut like the others', P, 'const shown = whole ? WORKFIND.whole : WORKFIND.shown;', 'const shown = WORKFIND.shown;'],
+  ['what a board needs stands at every task of the whole list', P, 'fits_by, how_it_pays, ...t }) => ({ ...t,', 'fits_by, how_it_pays, ...t }) => ({ ...t, needs,'],
+  ['the whole list is the short one', 'node/core.mjs', '(whole ? wholeDoc(found, base) : d)', 'd'],
+  ['the page of the whole list is the finder', 'node/workpage.mjs', 'if (d.whole && !news) return wholePage(base, d);', ''],
+  ['nobody who reads the jobs hears of the whole list', P, 'whole_list: `GET ${base}${WORKFIND.path}/all`, what_fits', 'what_fits'],
+  ['the site map leaves the whole list out', 'node/hubs.mjs', " ['/earn/find/all', 'daily', 1],", ''],
   ['the boards are counted after the cut', P, "for (const x of paid) add(x, 'open');", "for (const x of different.slice(0, WORKFIND.shown)) add(x, 'open');"],
   ['a budget counts as an open task', P, "for (const x of named) add(x, 'budget_only', 1 + (x.more || 0));", "for (const x of named) add(x, 'open', 1 + (x.more || 0));"],
   ['the page of a kind does not say where', 'node/workpage.mjs', 'k && whereFound(d, k.id) ?', 'false ?'],
