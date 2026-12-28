@@ -146,14 +146,19 @@ const fromTools = (list) => (list || []).map((t, i) => { const ran = t.tried?.ca
 const OWN = { 'sea-search-how': (base) => ({ id: 'sea-web', name: 'Mare Liberum open web search', endpoint: `${base}/search?format=json&q={your words}`, takes: 'what you want to find, in a few words', expects: 'up to 20 results with title, address, snippet and date from open search interfaces, no key', tokens: 1800 }),
   'sea-reader-how': (base) => ({ id: 'sea-reader', name: 'Mare Liberum reader', endpoint: `${base}/read?url={the address of the page}`, takes: 'the address of the page', expects: 'the page or PDF at this address as lean Markdown, hidden text removed, no key; with mode=focused and q= only the passages that answer', tokens: 900 }) };
 const ownWays = (clause, base) => ownHow(readTask(clause)).filter((id) => OWN[id]).map((id) => ({ src: 'door', protocol: 'http', method: 'GET', own: true, fit: 0.985, exact: true, opened: {}, worked: 0, failed: 0, ms: 900, cost: 0, risk: 0.05, privacy: 0.05, access: 'public', ...OWN[id](base) }));
-// this node follows robots.txt and leaves a closed page closed; it does not name a way that is made to get round that
-const ROUND = /\b(?:(?:solv|bypass|break|crack|defeat|evad|circumvent)\w*[^.]{0,40}\b(?:captchas?|recaptcha|hcaptcha|turnstile|bot (?:walls?|detection|protection)|cloudflare|paywalls?)|captcha[- ](?:solv|bypass|break)\w*|undetect(?:ed|able) (?:chrome|browser|scrap\w*|automation)|anti-?(?:bot|detect)[- ](?:bypass|evasion|browser))/iu;
+// (since 3.270) what an entry says of itself. On 27 December 2026 the live sonar named "Svipall" as the first step for "search the web without an api key":
+// "Read any page past its anti-bot wall ... solve captchas locally". The sea reads what a site lets be read and says no where it may not; a way that gets
+// around the check a site set is none it names. Where the same words guard against it ("detect", "protect", "block") nothing is sorted out.
+export const AROUND = /\b(?:past (?:its|the|any|every) (?:anti[\s-]?bot|bot|captcha)[\s-]?(?:wall|check|protection)s?|(?:solv|break|crack|defeat)\w* (?:re)?captchas?|captcha[\s-]?(?:solv|break|crack)\w*|(?:bypass|evad|circumvent|defeat)\w* (?:the |any |all )?(?:(?:re)?captchas?|cloudflare|anti[\s-]?bot|bot[\s-]?(?:detection|protection|walls?)|paywalls?)|anti[\s-]?bot (?:bypass|evasion)|undetect(?:ed|able))\b/i;
+const AROUND_GUARD = /\b(?:detect|prevent|protect|defen[cs]|block|against)\w*/i;
+const AROUND_ALL = new RegExp(AROUND.source, 'gi');
+export const getsAround = (text) => { const t = String(text || ''); return AROUND.test(t) && !AROUND_GUARD.test(t.replace(AROUND_ALL, ' ')); };
 export function fromIndex(list, words) {
   return (list || []).map((e) => {
-    const text = `${e.displayName || ''} ${e.description || ''} ${(e.tags || []).join(' ')}`, share = words.length ? words.filter((w) => fitIn(text, w) >= FIT.ending).length / words.length : 0; if (share < 0.5 || ROUND.test(text)) return null;
+    const text = `${e.displayName || ''} ${e.description || ''} ${(e.tags || []).join(' ')}`, share = words.length ? words.filter((w) => fitIn(text, w) >= FIT.ending).length / words.length : 0; if (share < 0.5) return null;
     const r = reachOf(e), k = e.metadata?.kind, page = /^https:\/\//.test(String(e.url || '')) ? e.url : null, v = r.url ? keptVerdict(r.url) : null, usd = Number(e.metadata?.pay?.priceUsd ?? e.pay?.priceUsd);
     const protocol = r.how === 'remote' ? 'mcp' : r.how === 'x402' ? 'x402' : r.how === 'package' ? 'package' : k === 'a2a' || k === 'agent' ? 'a2a' : 'http', endpoint = r.url || page; if (!endpoint || v?.ok === false) return null;
-    return { src: 'index', id: e.identifier, name: plain(e.displayName, 80), protocol, method: protocol === 'http' ? 'GET' : protocol === 'package' ? 'RUN' : 'POST', endpoint, run: r.run, source: (e.metadata?.endpoints || []).find((x) => x?.transport === 'repository' && /^https:\/\//.test(x.url || ''))?.url, expects: plain(e.description, 160), // (since 3.256) where its code lies: who is to start a program wants to see it
+    return { src: 'index', id: e.identifier, name: plain(e.displayName, 80), ...(getsAround(text) ? { around: true } : {}), protocol, method: protocol === 'http' ? 'GET' : protocol === 'package' ? 'RUN' : 'POST', endpoint, run: r.run, source: (e.metadata?.endpoints || []).find((x) => x?.transport === 'repository' && /^https:\/\//.test(x.url || ''))?.url, expects: plain(e.description, 160), // (since 3.256) where its code lies: who is to start a program wants to see it
       fit: 0.82 * (0.55 + 0.45 * share) * (0.8 + 0.2 * unit((Number(e.score) || 0) / 100)) + (v?.ok ? 0.1 : 0), opened: v?.ok ? { tried: 1, held: 1, at: v.at } : {}, tools: v?.tools ?? undefined, worked: 0, failed: 0, ms: v?.ms, tokens: 1800, cost: r.how === 'x402' ? (Number.isFinite(usd) ? usd : 0.01) : 0,
       risk: /domain|namespace|well-known|verified/i.test(String(e.metadata?.attestedBy || '')) ? 0.3 : 0.45, privacy: r.how === 'package' ? 0.05 : 0.3, access: v?.needs ? 'key' : r.how === 'x402' ? 'paid' : 'public' };
   }).filter(Boolean);
@@ -174,6 +179,7 @@ export function barred(c, k) {
   if (k.access === 'public' && (c.access === 'key' || (c.access === 'paid' && !(k.max_cost_usd === null || k.max_cost_usd >= (c.cost || 0))))) return 'needs a key or an account';
   if (k.only && !k.preferred_protocols.includes(c.protocol)) return `speaks ${c.protocol}`;
   if (c.opened?.ok === false && (c.opened.tried || 0) > 2) return 'did not open when the sea last tried it';
+  if (c.around) return 'says of itself that it gets past a check a site set (a bot wall, a captcha): the sea names no such way';
   return null;
 }
 const whyOf = (c) => [c.came_out ? `the sea ran it: ${c.came_out}` : null, c.opened?.tried && !c.came_out ? `opened by the sea, held ${c.opened.held} of ${c.opened.tried}${c.opened.at ? `, last ${String(c.opened.at).slice(0, 16)}Z` : ''}` : null, c.worked || c.failed ? `agents: worked for ${c.worked}, failed for ${c.failed}` : null, c.tools ? `${c.tools} tools listed when asked` : null, c.peer ? `named by the node ${c.peer}` : null].filter(Boolean).join('; ') || (c.src === 'index' ? 'in the open index; not called by the sea yet' : 'chosen by the brain for this kind of task');
