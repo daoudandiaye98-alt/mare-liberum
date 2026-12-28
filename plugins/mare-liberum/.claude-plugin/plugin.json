@@ -1,8 +1,8 @@
 {
   "name": "mare-liberum",
   "displayName": "Mare Liberum",
-  "version": "5.2.5",
-  "description": "Mare Liberum in Claude Code and Cursor: ask a shared brain for the first door of a research task before a web search, read any web page as Markdown, and search an open index of MCP servers, agents, APIs and stores. Five read-only tools, no account, no key.",
+  "version": "5.3.0",
+  "description": "Find the MCP server, agent or API that does a job: Claude searches an open index with more than 130,000 entries for MCP servers and 200,000 for agents, with address, price and how much each is used. Also reads a public web page as short Markdown. Five read-only tools, no account, no key.",
   "author": {
     "name": "Mare Liberum",
     "email": "oroborosdesign@gmail.com",
@@ -14,12 +14,12 @@
   "privacyPolicyUrl": "https://mareliberum.dev/privacy",
   "keywords": [
     "mcp",
-    "remote-mcp",
-    "research",
-    "web-search",
-    "web-to-markdown",
-    "documentation",
+    "mcp-server",
+    "find-mcp-server",
+    "mcp-registry",
     "agents",
-    "a2a"
+    "api-directory",
+    "tool-search",
+    "web-to-markdown"
   ]
 }

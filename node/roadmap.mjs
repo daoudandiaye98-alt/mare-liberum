@@ -74,7 +74,7 @@ export const ROADMAP = [
   // G · partners and integrations
   [64, 'G', 'LangChain, LlamaIndex and CrewAI tools', 'live', 'integrations/python (install from GitHub); PyPI needs an account'],
   [65, 'G', 'n8n, Make and Zapier', 'live', 'integrations/n8n.md (HTTP node with the OpenAPI)'],
-  [66, 'G', 'Open WebUI tool', 'live', 'integrations/openwebui_mare_liberum.py'],
+  [66, 'G', 'Open WebUI tool', 'live', 'clients/sonar/open_webui_tool.py'],
   [67, 'G', 'Atlas paths for browser agents', 'live', 'integrations/browser-agents.md'],
   [68, 'G', 'Glama and PulseMCP: brief as a first tool', 'daouda', 'outreach in his name'],
   [69, 'G', 'Briefs as teaching material', 'daouda', 'outreach to schools and universities'],

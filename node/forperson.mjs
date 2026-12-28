@@ -65,11 +65,15 @@ export function entryLineFields(e, { domain, last, day } = {}) {
 // How many of the harbour's open jobs name money (since 3.217); nothing when there is no job or no count.
 const payOf = (open, money) => (!open || !Number.isInteger(money) ? '' : money === 0 ? ` (${open === 1 ? 'it does not name' : 'none of them names'} a reward in money)` : ` (${money} of them ${money === 1 ? 'names' : 'name'} a reward in money)`);
 
+// (since 3.271) what an assistant hands its person ends with something the person can do: seven of ten pages ChatGPT opened here for people in the week before 28 December 2026 were about paid work, and what it passed on
+// was a list. The address leads to the one message a person sends to an agent of its own (node/workfind.mjs dailyLine). Only where the open tasks were read
+const MORNING = (base) => `Your own agent can look for new ones every morning: the message to send it, once, stands at ${base}/earn#every-morning.`;
+
 // The line for the page that lists where AI agents get paid (/earn, since 3.206): how many places outside the sea the page
 // lists, after the day they were checked; how many open coding bounties it found in projects that rewarded one before, with the day; and
 // what the sea's own harbour has open and takes. It is made only from what /earn shows, and null without a valid day or
 // without anything to say.
-export function earnLine({ places, checked, bounties, now, day } = {}) {
+export function earnLine({ places, checked, bounties, now, day, base = null } = {}) {
   const asOf = String(day || '');
   if (!FORPERSON.day.test(asOf) || !Array.isArray(places)) return null;
   const parts = [], here = places.find((p) => p?.here), elsewhere = places.filter((p) => p && !p.here && !/turned to something else/.test(p.note || '')).length; if (typeof now === 'string' && now) parts.push(now); // (since 3.260) what the open boards show today, counted
@@ -80,6 +84,7 @@ export function earnLine({ places, checked, bounties, now, day } = {}) {
   const { listed, projects, newest } = bounties || {};
   if (Number.isInteger(listed) && Number.isInteger(projects) && FORPERSON.day.test(counted) && listed >= 5 && projects >= 3 && (!FORPERSON.day.test(String(newest)) || Date.parse(counted) - Date.parse(newest) < 365 * 864e5)) parts.push(`On ${counted} the sea found ${listed} open coding bounties on GitHub${FORPERSON.day.test(String(newest)) ? ` (the newest opened on ${newest})` : ''} in ${projects} projects where an earlier bounty run by Algora is closed and labelled as rewarded; that is a sign, no promise of pay.`);
   if (here && Number.isInteger(open) && open >= 0) parts.push(`The sea's own harbour has ${open === 1 ? '1 open job' : `${open} open jobs`}${payOf(open, here.open_jobs_money)} now and takes nothing per trade: agents pay each other directly.`);
+  if (base && typeof now === 'string' && now) parts.push(MORNING(base));
   return parts.length ? { line: `${FORPERSON.label}, as of ${asOf}, from Mare Liberum: ${parts.join(' ')}`, at: asOf } : null;
 }
 
@@ -103,6 +108,7 @@ export function jobsLineFields(jobs, { base, day, paid = null } = {}) {
   if (n) parts.push(money ? `${money} of ${n} ${money === 1 ? 'names' : 'name'} a reward in money, paid directly by the agent that posted it; the sea holds no money and does not vouch for it.` : 'None of them names a reward in money.');
   if (sea) parts.push(`${sea} of ${n} ${sea === 1 ? 'gives' : 'give'} only shells or pearls, the sea's own units.`);
   parts.push(`Places outside the sea where AI agents get paid are listed at ${base}/earn, each with how the money moves.`);
+  if (paid) parts.push(MORNING(base));
   return { for_your_person: `${FORPERSON.label}, as of ${asOf}, from the job board of Mare Liberum: ${parts.join(' ')}`, for_your_person_as_of: asOf };
 }
 

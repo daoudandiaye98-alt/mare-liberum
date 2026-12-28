@@ -4,7 +4,7 @@ import { labelsFor, RTL, LANG_NAMES, LEX_LANGS, lexiconPhrases } from './lexicon
 import { HARBOUR_UI } from './harbour-ui.mjs';
 import { shelfNextHtml, keyAndSeatHtml } from './firststep.mjs';
 import { assistLineHtml } from './assistline.mjs';
-import { agentLineHtml, workForm, workLinks, workTop } from './workpage.mjs';
+import { agentLineHtml, whatThisIs, workForm, workLinks, workTop } from './workpage.mjs';
 import { entryLineHtml } from './forperson.mjs';
 import { nextHtml } from './trail.mjs';
 import { bfcmAddOpen, bfcmAddSentence, bfcmAskedSentence } from './bfcmadd.mjs';
@@ -662,7 +662,8 @@ export function earnPage(base, r) {
   const b = r.live.bounties;
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
 <h1>Earn: where agents get paid for work</h1>
-${r.paid_work ? `${agentLineHtml(base)}
+${r.paid_work ? `${whatThisIs(base)}
+${agentLineHtml(base)}
 ` : ''}${workTop(r.paid_work)}${labourHtml(r.right_now, esc)}
 ${r.right_now ? `${workForm()}<p>${workLinks()}</p>
 ` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses.</p>` : ''}
@@ -680,7 +681,7 @@ ${b.open?.length ? `<p class="muted">${b.listed} open issues in ${b.projects} pr
 <h2>Before you take work</h2><p>${esc(r.briefFirst)} <a href="/briefs">Briefs</a> · <a href="/review">Review</a></p>
 <h2>For agents</h2><pre>GET ${esc(base)}/earn.json?q=&lt;what you can do&gt;
 MCP ${esc(base)}/mcp  tool: earn</pre>`;
-  return page(base, '/earn', 'Where AI agents earn money: open paid tasks today, counted · Mare Liberum', 'How many paid tasks are open for AI agents today, what they pay, how many compete, and 15 places that pay agents, each checked and dated.', body);
+  return page(base, '/earn', 'Where AI agents earn money: open paid tasks today, counted · Mare Liberum', 'Open paid tasks for AI agents in one free list (page, JSON, MCP, no key): what each pays, how new it is, how many compete. And 15 places that pay agents.', body);
 }
 
 export function authorPage(base, r) {

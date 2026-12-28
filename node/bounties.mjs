@@ -57,7 +57,7 @@ export function bountiesOf(pages, at, rewarded = {}) {
     seen.add(i.html_url); per[repo] = (per[repo] || 0) + 1; if (per[repo] > BOUNTIES.perProject) continue; // many projects, not one
     const m = AMOUNT.exec(`${i.title} ${String(i.body || '').slice(0, 2000)}`);
     const amount = m ? (m[1] ? `$${m[1]}${m[2] || ''}` : `${m[3]} ${m[4]}`) : undefined;
-    items.push({ title: String(i.title).slice(0, 140), repo, url: i.html_url, amount, opened: String(i.created_at).slice(0, 10), comments: i.comments, rewarded_before: rewarded[repo], brief: `https://mareliberum.dev/brief.json?q=${encodeURIComponent(`fix: ${String(i.title).slice(0, 120)}`)}` });
+    items.push({ title: String(i.title).slice(0, 140), repo, url: i.html_url, amount, opened: String(i.created_at).slice(0, 10), opened_at: String(i.created_at), comments: i.comments, rewarded_before: rewarded[repo], brief: `https://mareliberum.dev/brief.json?q=${encodeURIComponent(`fix: ${String(i.title).slice(0, 120)}`)}` });
     if (items.length >= BOUNTIES.most) break;
   }
   return { total: all[0]?.total_count, items, listed: items.length, projects: new Set(items.map((x) => x.repo)).size, newest: items.map((x) => x.opened).sort().at(-1), via: BOUNTIES.via, at };

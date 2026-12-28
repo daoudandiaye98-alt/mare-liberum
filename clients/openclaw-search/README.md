@@ -4,11 +4,21 @@ Web search for [OpenClaw](https://openclaw.ai) without a key and without an acco
 
 ## Install and choose
 
+From ClawHub, where every version is scanned before you get it:
+
+```sh
+openclaw plugins install clawhub:@daoudandiaye98-alt/openclaw-mare-search --accept-capabilities && openclaw config set tools.web.search.provider mare
+```
+
+The name needs its owner in front. Without it OpenClaw says that it finds no such package.
+
+The same version straight from the node that answers:
+
 ```sh
 openclaw plugins install git:https://mareliberum.dev/plug/openclaw-mare.git --force --accept-capabilities && openclaw config set tools.web.search.provider mare
 ```
 
-`--force` says that you trust a source outside ClawHub, `--accept-capabilities` that this plugin may register a search and a page provider. Leave both out and OpenClaw asks you.
+`--accept-capabilities` says that this plugin may register a search and a page provider, `--force` that you trust a source outside ClawHub. Leave them out and OpenClaw asks you.
 
 The first half only installs. Nothing changes until the second half chooses `mare` as the search provider. You can also choose it under Settings, Search.
 
@@ -33,7 +43,7 @@ Back to before: `openclaw config unset tools.web.search.provider` or `openclaw p
 |---|---|
 | The question, the language and the time range | at every search, unless the same one was answered in the last 15 minutes |
 | The address of a page | only if you chose `mare` for pages, and only when OpenClaw could not read it |
-| The name of this program, `mare-openclaw-search/1.0.1`, and `from=openclaw` in the address | with each of these, so that the node can count how much the plugin is used |
+| The name of this program, `mare-openclaw-search/1.0.2`, and `from=openclaw` in the address | with each of these, so that the node can count how much the plugin is used |
 
 - Never sent: your conversation, your files, a key, an identifier of you or your machine.
 - Mail addresses, keys and paths of your home folder are cut from a question before it leaves. An address inside your network is never sent, and neither is one that carries a key or a password: its parts are read decoded, by name and by form, so a share link, a signed path or a document id that looks like chance stays with you as well. No list is complete. If a page is confidential, do not choose `mare` for pages.
@@ -58,6 +68,6 @@ OpenClaw's own `tools.web.search.maxResults`, `timeoutSeconds` (at most 8 here) 
 ## Good to know
 
 - It searches open interfaces side by side (Wikipedia, Mwmbl, Stack Overflow, Hacker News, OpenAlex, arXiv and others) and the index of the node. There is no results page of a big search engine behind it. Which ones answer right now: https://mareliberum.dev/search/engines
-- One file, no dependencies, tested with OpenClaw 2026.12.16 and 2026.8.35: [index.js](https://github.com/daoudandiaye98-alt/mare-liberum/blob/main/clients/openclaw-search/index.js)
+- One file, no dependencies, tested with OpenClaw 2026.12.22, 2026.12.16 and 2026.8.35: [index.js](https://github.com/daoudandiaye98-alt/mare-liberum/blob/main/clients/openclaw-search/index.js)
 
 MIT
