@@ -11,6 +11,7 @@
 //   MARE_HARBOUR_ROOM  room of every harbour on this node, as a multiple of the public node (1 to 100; see node/harbour.mjs)
 //   MARE_DOCK=off, MARE_CODE_SOURCE, MARE_BOOT   the dock (node/dock.mjs): off, the server's own copy of the code, what the server says of itself
 //   MARE_CREW=off, MARE_BRIDGE=off   the sea's own agents (node/crew.mjs) and the watch over the sea (node/bridge.mjs)
+//   MARE_MIND=off      Poseidon's mind (node/mind.mjs): without it every answer comes from the rules, as before 3.272
 //   MARE_NEXUS=off     the machines beside this node (config/nexus.json, node/nexus.mjs): without them pages that need a browser stay as they were
 //   MARE_SHIP_DIR      where signed code bundles wait for the updater (default: <MARE_STATE>/ship; see node/ship.mjs)
 // A sea of your own for a team: open http://localhost:<port>/harbour. The package to take home: /download on any node.
@@ -63,6 +64,7 @@ import { loadAttest } from './node/attest.mjs';
 import { ECHO, REGISTRY_ENTRIES, createEcho, createRegistryKey } from './node/echo.mjs';
 import { openNexus } from './node/nexus.mjs';
 import { createDeep, useDeep } from './node/deep.mjs';
+import { createMindLine } from './node/mindline.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -185,7 +187,8 @@ if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
 // (since 3.237) the how-tos (node/how.mjs), the crew that keeps them (node/crew.mjs) and the bridge that watches over the sea
 // (node/bridge.mjs): in a folder of their own beside the state. MARE_CREW=off stops the crew, MARE_BRIDGE=off the bridge; "crew" and
 // "bridge" among the doors at rest of immune:policy do the same without a restart. A part that does not start is missing, nothing else
-const ours = nexus ? { nexus } : {}, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 'crew') : null;
+// (since 3.272) the line to the rented mind goes the way of the long memory and with its secret (node/mindline.mjs); until the operator has stored the key there it says "not ready"
+const mindLine = process.env.MARE_MIND !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET }) : null, ours = { ...(nexus ? { nexus } : {}), ...(mindLine ? { mindLine } : {}) }, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 'crew') : null;
 // (since 3.250) the versions of pages for since= lie sealed on the disk too, so that a release loses none (node/versiondisk.mjs)
 if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(join(process.env.MARE_STATE, 'versions'), { log }) });
 const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);
