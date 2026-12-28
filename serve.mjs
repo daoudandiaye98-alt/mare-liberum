@@ -187,10 +187,13 @@ if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
 // (since 3.237) the how-tos (node/how.mjs), the crew that keeps them (node/crew.mjs) and the bridge that watches over the sea
 // (node/bridge.mjs): in a folder of their own beside the state. MARE_CREW=off stops the crew, MARE_BRIDGE=off the bridge; "crew" and
 // "bridge" among the doors at rest of immune:policy do the same without a restart. A part that does not start is missing, nothing else
-// (since 3.272) the line to the rented mind goes the way of the long memory and with its secret (node/mindline.mjs); until the operator has stored the key there it says "not ready"
-const mindLine = process.env.MARE_MIND !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET }) : null, ours = { ...(nexus ? { nexus } : {}), ...(mindLine ? { mindLine } : {}) }, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 'crew') : null;
+const ours = {}, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 'crew') : null;
 // (since 3.250) the versions of pages for since= lie sealed on the disk too, so that a release loses none (node/versiondisk.mjs)
 if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(join(process.env.MARE_STATE, 'versions'), { log }) });
+// (since 3.272) the machines beside this node, and the line to the rented mind: it goes the way of the long memory and with its secret (node/mindline.mjs); until the operator has stored the key
+// there it says "not ready"
+if (nexus) ours.nexus = nexus;
+const mindLine = process.env.MARE_MIND !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET }) : null; if (mindLine) ours.mindLine = mindLine;
 const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);
 const inner = (path, ua, init = {}) => handle(new Request(base + path, { ...init, headers: { 'user-agent': ua, 'x-forwarded-for': '127.0.0.1', accept: 'application/json', ...(init.headers || {}) } }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) });
 try {
