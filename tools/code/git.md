@@ -67,6 +67,7 @@ git diff --quiet HEAD
 
 ## git-stash | git | Put changes aside and take them back
 must: stash/stashing
+not: only one single file specific
 also: git changes save apply pop and restore my work use including untracked files with
 src: https://git-scm.com/docs/git-stash | stash
 says: -u takes new files with it; pop brings them back and removes the entry.
@@ -80,8 +81,8 @@ SNIPPET
 test -f neu
 
 ## git-amend | git | Change the message of the last commit
-must: change/edit/amend/fix/modify/rewrite message/commit git
-also: existing unpushed messages last commit the latest previous text of
+must: change/edit/amend/fix/modify/rewrite message/amend git
+also: commit existing unpushed messages last commit the latest previous text of
 src: https://git-scm.com/docs/git-commit | --amend
 says: It makes a new commit in place of the old one, so only before a push, or with --force-with-lease after it.
 ```bash
@@ -152,6 +153,7 @@ git ls-remote --tags origin | grep -q v1.2.0
 
 ## git-untrack | git | Stop tracking a file but keep it
 must: untrack/stop/remove/ignore/delete/forget track/tracking/tracked/untrack/repository/repo/index/cached git
+not: untracked
 also: make was now .gitignore gitignore a file but keep it local locally from without deleting the already
 src: https://git-scm.com/docs/git-rm | --cached
 says: It leaves the next commit and stays on the disk; in older commits it is still to be read.
@@ -321,7 +323,9 @@ also: docker start up run rebuild in the background detached services and restar
 src: https://docs.docker.com/reference/cli/docker/compose/up/ | compose up
 says: --build builds anew what changed; down stops and removes, volumes stay.
 ```bash
-docker compose up -d --build
+docker compose up -d --build            # with a name behind it only that service: … --build web
+docker compose stop web
+docker compose run --rm web sh          # one command in a fresh container
 docker compose logs -f
 docker compose down
 ```
@@ -380,7 +384,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
+          cache: npm              # setup-python takes cache: pip in the same way
       - run: npm ci
       - uses: actions/cache@v4
         with:
@@ -523,7 +527,7 @@ jobs:
 ```
 
 ## gha-concurrency | github actions | Stop older runs when a new one starts
-must: concurrency/cancel/stop github/workflow actions/action/workflow
+must: concurrency/cancel/stop github/workflow actions/action/workflow concurrency/previous/older/old/redundant/duplicate/progress/running
 also: previous older running runs run in progress when a new one starts duplicate github redundant
 src: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency | cancel-in-progress
 says: One group per branch; leave cancel-in-progress out where a run must not be cut off, as in a deployment.

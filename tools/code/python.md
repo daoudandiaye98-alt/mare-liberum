@@ -83,9 +83,10 @@ src: https://pandas.pydata.org/docs/user_guide/groupby.html | groupby
 says: groupby splits by the column, agg names what comes out of each group.
 ```python
 out = df.groupby("city", as_index=False).agg(total=("amount", "sum"), orders=("amount", "count"))
+more = df.groupby(["city", "year"], as_index=False)["amount"].sum()      # by two columns
 ```
 test: import pandas as pd
-df = pd.DataFrame({"city":["a","a","b"],"amount":[1,2,5]})
+df = pd.DataFrame({"city":["a","a","b"],"amount":[1,2,5],"year":[1,1,1]})
 SNIPPET
 assert out["total"].tolist()==[3,5] and out["orders"].tolist()==[2,1]
 
@@ -310,7 +311,7 @@ today = date.today().isoformat()                                 # 2026-12-28
 test: SNIPPET
 assert now.endswith("+00:00") and len(today)==10
 
-## py-date-parse | python | Parse a date string into a datetime
+## py-date-parse | python | Turn a date string into a datetime and back
 must: parse/convert/read/turn date/datetime/timestamp string/text/str/iso python
 also: to into from object format
 src: https://docs.python.org/3/library/datetime.html | strptime
@@ -320,6 +321,7 @@ from datetime import datetime
 
 a = datetime.fromisoformat("2026-12-28T22:15:00+01:00")
 b = datetime.strptime("28.12.2026 22:15", "%d.%m.%Y %H:%M")
+text = a.strftime("%d.%m.%Y")           # and back into text
 ```
 test: SNIPPET
 assert a.hour==22 and b.month==12
@@ -436,8 +438,9 @@ from collections import Counter
 
 counts = Counter(items)
 top = counts.most_common(3)
+words = Counter(text.lower().split())          # sum(words.values()) is the number of words
 ```
-test: items=list("abca")
+test: items=list("abca"); text="A a b"
 SNIPPET
 assert top[0]==("a",2)
 

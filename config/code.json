@@ -3,6 +3,3169 @@
  "at": "2026-12-28",
  "entries": [
   {
+   "id": "py-list-to-string",
+   "area": "python",
+   "title": "Turn a list into a string and back",
+   "must": "convert/join/turn/concatenate/list list/string string/text python",
+   "also": "a to into and back separated by comma elements items of strings",
+   "says": "join wants strings, so turn numbers into text first.",
+   "lang": "python",
+   "code": "text = \", \".join(str(x) for x in items)\nback = text.split(\", \")",
+   "source": "https://docs.python.org/3/library/stdtypes.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-path-parts",
+   "area": "python",
+   "title": "Take a file path apart",
+   "must": "filename/extension/basename/name/stem path/extension/filename python",
+   "also": "get the from a without file of directory folder and",
+   "says": "pathlib knows the parts by name, on Windows too.",
+   "lang": "python",
+   "code": "from pathlib import Path\n\np = Path(\"/srv/data/report.tar.gz\")\np.name      # report.tar.gz\np.stem      # report.tar\np.suffix    # .gz\np.parent    # /srv/data",
+   "source": "https://docs.python.org/3/library/pathlib.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-list-empty",
+   "area": "python",
+   "title": "Check whether a list is empty",
+   "must": "check/test/know/if/whether list empty python",
+   "also": "a is an whether if",
+   "says": "An empty list counts as false; None does too, so ask for it apart if it matters.",
+   "lang": "python",
+   "code": "if not items:\n    print(\"nothing in it\")",
+   "source": "https://docs.python.org/3/library/stdtypes.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-string-reverse",
+   "area": "python",
+   "title": "Turn a string or a list round",
+   "must": "reverse string/list/text python",
+   "also": "a or in order the",
+   "says": "The slice makes a new one; .reverse() turns a list round in place.",
+   "lang": "python",
+   "code": "back = text[::-1]\nitems_back = items[::-1]",
+   "source": "https://docs.python.org/3/library/functions.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-json-string",
+   "area": "python",
+   "title": "Turn a JSON string into a dictionary and back",
+   "must": "json string/text/str python",
+   "also": "convert parse to into dictionary dict object and back from turn load a",
+   "not": "file",
+   "says": "loads reads from text, dumps writes to text; the s stands for string.",
+   "lang": "python",
+   "code": "import json\n\ndata = json.loads('{\"a\": 1}')\ntext = json.dumps(data, ensure_ascii=False)",
+   "source": "https://docs.python.org/3/library/json.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-get-headers",
+   "area": "python",
+   "title": "Send headers and parameters with requests",
+   "must": "header/headers/parameters/params/authorization/token/auth requests/request/get python/requests",
+   "also": "get send with add custom bearer query http pass a call api and",
+   "says": "params are escaped for you; a token goes into the header, never into the address.",
+   "lang": "python",
+   "code": "import os, requests\n\nr = requests.get(\"https://api.example.com/items\",\n                 params={\"page\": 2, \"q\": \"köln & bonn\"},\n                 headers={\"Authorization\": f\"Bearer {os.environ['API_TOKEN']}\"}, timeout=10)",
+   "source": "https://requests.readthedocs.io/en/latest/user/quickstart/",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-excel-sheets",
+   "area": "python",
+   "title": "Read all sheets of an Excel file",
+   "must": "excel/xlsx sheet/sheets pandas/python",
+   "also": "read file with multiple all the of load every several",
+   "says": "sheet_name=None gives a dictionary: name of the sheet, its DataFrame.",
+   "lang": "python",
+   "code": "import pandas as pd\n\nsheets = pd.read_excel(\"book.xlsx\", sheet_name=None)\nall_rows = pd.concat(sheets, names=[\"sheet\"]).reset_index(level=0)",
+   "source": "https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-df-datetime",
+   "area": "python",
+   "title": "Turn a column into dates in pandas",
+   "must": "datetime/date/dates pandas/dataframe column/convert/parse",
+   "also": "convert column to string a in the into data frame format",
+   "says": "Name the format, else 03.04. is guessed; errors=\"coerce\" makes what is no date empty.",
+   "lang": "python",
+   "code": "df[\"day\"] = pd.to_datetime(df[\"day\"], format=\"%d.%m.%Y\", errors=\"coerce\")\ndf[\"month\"] = df[\"day\"].dt.to_period(\"M\")",
+   "source": "https://pandas.pydata.org/docs/reference/api/pandas.to_datetime.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-async-sleep",
+   "area": "python",
+   "title": "Wait in async code",
+   "must": "async/asyncio sleep/wait/delay python/asyncio",
+   "also": "in a coroutine without blocking await seconds",
+   "says": "time.sleep would stop everything else too.",
+   "lang": "python",
+   "code": "import asyncio\n\nasync def main():\n    await asyncio.sleep(0.5)\n\nasyncio.run(main())",
+   "source": "https://docs.python.org/3/library/asyncio-task.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-pip-github",
+   "area": "python",
+   "title": "Install a package from GitHub with pip",
+   "must": "install pip/python github/git",
+   "also": "a package from with branch private repo repository directly",
+   "says": "After the @ stands a branch, a tag or a commit; a commit is the only one that cannot change.",
+   "lang": "bash",
+   "code": "python -m pip install \"git+https://github.com/owner/repo.git@v1.2.0\"",
+   "source": "https://pip.pypa.io/en/stable/topics/vcs-support/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "py-list-to-file",
+   "area": "python",
+   "title": "Write a list to a file, one item per line",
+   "must": "write/save/store list file python",
+   "also": "a to text one item per line items lines of strings in",
+   "says": "The last line gets its line break as well.",
+   "lang": "python",
+   "code": "from pathlib import Path\n\nPath(\"out.txt\").write_text(\"\".join(f\"{x}\\n\" for x in items), encoding=\"utf-8\")",
+   "source": "https://docs.python.org/3/library/pathlib.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-class",
+   "area": "python",
+   "title": "Write a class",
+   "must": "class/classes write/create/define/make python",
+   "also": "a with an init constructor and method simple in",
+   "says": "What belongs to one object is set in __init__ through self.",
+   "lang": "python",
+   "code": "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def pay_in(self, amount):\n        self.balance += amount\n        return self.balance\n\n    def __repr__(self):\n        return f\"Account({self.owner!r}, {self.balance})\"",
+   "source": "https://docs.python.org/3/tutorial/classes.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-comprehension",
+   "area": "python",
+   "title": "Write a list comprehension with a condition",
+   "must": "comprehension/comprehensions",
+   "also": "list python a with if else condition dictionary dict write filter",
+   "alone": true,
+   "says": "if at the end leaves items out; if else in front chooses a value for each.",
+   "lang": "python",
+   "code": "even = [x for x in numbers if x % 2 == 0]\nsign = [\"+\" if x >= 0 else \"-\" for x in numbers]\nsquares = {x: x * x for x in numbers}",
+   "source": "https://docs.python.org/3/tutorial/datastructures.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-enumerate",
+   "area": "python",
+   "title": "Loop with an index",
+   "must": "loop/iterate/for/enumerate index/enumerate/counter python",
+   "also": "with an over a list access the in and value for",
+   "says": "start= where the counting begins; zip walks through two lists at once.",
+   "lang": "python",
+   "code": "for i, name in enumerate(names, start=1):\n    print(i, name)\n\nfor name, age in zip(names, ages, strict=True):\n    print(name, age)",
+   "source": "https://docs.python.org/3/library/functions.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-df-types",
+   "area": "python",
+   "title": "Look at a new DataFrame",
+   "must": "inspect/describe/explore/show/overview/look/info/shape/size/types pandas/dataframe",
+   "also": "a data frame columns types of column the first rows missing summary get at new count",
+   "says": "Four lines before anything else: size, types, gaps, first rows.",
+   "lang": "python",
+   "code": "print(df.shape)\nprint(df.dtypes)\nprint(df.isna().sum())\nprint(df.head())",
+   "source": "https://pandas.pydata.org/docs/user_guide/basics.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-uppercase",
+   "area": "javascript",
+   "title": "Change a string to capitals",
+   "must": "uppercase/lowercase/capitalize/capital/toupper javascript/js/typescript",
+   "also": "convert a string to first letter the in text make letters",
+   "says": "For the first letter only, take it apart and join it again.",
+   "lang": "js",
+   "code": "const loud = text.toUpperCase();\nconst first = text.charAt(0).toUpperCase() + text.slice(1);",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/toUpperCase",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-last",
+   "area": "javascript",
+   "title": "Get the last item of an array",
+   "must": "last array javascript/js/typescript",
+   "also": "get the element item of an n items in value",
+   "says": "at() counts from the end with a minus; undefined when the array is empty.",
+   "lang": "js",
+   "code": "const last = items.at(-1);\nconst lastThree = items.slice(-3);",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/at",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-array-includes",
+   "area": "javascript",
+   "title": "Check whether an array holds a value",
+   "must": "check/contains/includes/if/whether/find array javascript/js/typescript",
+   "also": "an a value contain exists in item element object is the",
+   "says": "includes for plain values, some with a rule for objects.",
+   "lang": "js",
+   "code": "const has = items.includes(\"b\");\nconst known = users.some((u) => u.id === 7);",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/includes",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-array-merge",
+   "area": "javascript",
+   "title": "Join two arrays",
+   "must": "merge/combine/concatenate/join/concat arrays javascript/js/typescript",
+   "also": "two into one without duplicates and",
+   "says": "A Set around it takes the doubles out.",
+   "lang": "js",
+   "code": "const all = [...a, ...b];\nconst distinct = [...new Set([...a, ...b])];",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-object-merge",
+   "area": "javascript",
+   "title": "Join two objects",
+   "must": "merge/combine/join/concatenate objects javascript/js/typescript",
+   "also": "two into one properties and deep shallow",
+   "not": "array arrays",
+   "says": "The right one wins; it goes one level deep, an object inside is replaced and not joined.",
+   "lang": "js",
+   "code": "const settings = { ...defaults, ...own };",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-number-format",
+   "area": "javascript",
+   "title": "Write numbers and money the way people read them",
+   "must": "format/thousands/thousand/currency/money/decimals/separator number/numbers/currency/money/separator javascript/js/typescript",
+   "also": "with a as to two places separators comma price decimal euro string",
+   "says": "Name the language, else it comes from the machine; toFixed gives text, not a number.",
+   "lang": "js",
+   "code": "const n = new Intl.NumberFormat(\"en-US\").format(1234567.891);                                   // 1,234,567.891\nconst eur = new Intl.NumberFormat(\"de-DE\", { style: \"currency\", currency: \"EUR\" }).format(9.5);   // 9,50 €\nconst two = (3.14159).toFixed(2);                                                               // \"3.14\"",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-random-string",
+   "area": "javascript",
+   "title": "Make a random string that nobody can guess",
+   "must": "random/secure/token string/token/password/id javascript/js/node/typescript",
+   "also": "generate a create unique in of characters length letters",
+   "says": "From the generator made for secrets, not from Math.random.",
+   "lang": "js",
+   "code": "const bytes = crypto.getRandomValues(new Uint8Array(16));\nconst token = Array.from(bytes, (b) => b.toString(16).padStart(2, \"0\")).join(\"\");",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-date-add",
+   "area": "javascript",
+   "title": "Add days to a date",
+   "must": "add/subtract/plus/tomorrow/yesterday date/day/days javascript/js/typescript",
+   "also": "days to a day the month months from get n",
+   "says": "setDate goes over the end of the month by itself; copy the date first, it changes in place.",
+   "lang": "js",
+   "code": "const later = new Date(date);\nlater.setDate(later.getDate() + 7);",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/setDate",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-redirect",
+   "area": "javascript",
+   "title": "Send the browser to another page",
+   "must": "redirect/navigate/go page/url/site javascript/js/browser",
+   "also": "to another a the in website new",
+   "says": "assign keeps the way back, replace does not.",
+   "lang": "js",
+   "code": "location.assign(\"/welcome\");\nlocation.replace(\"/login\");      // the back button does not return here",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/API/Location/assign",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-dom-click",
+   "area": "javascript",
+   "title": "Do something when a button is clicked",
+   "must": "click/clicked/event/listener/addeventlistener/onclick button/element/listener/addeventlistener/click javascript/js",
+   "also": "add an a to on handler do when is event in the",
+   "says": "One listener on the parent also hears buttons that come later.",
+   "lang": "js",
+   "code": "document.querySelector(\"#save\").addEventListener(\"click\", (e) => {\n  e.preventDefault();\n  save();\n});",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-localstorage",
+   "area": "javascript",
+   "title": "Keep data in the browser",
+   "must": "localstorage/browser/local save/store/keep/get/read/use/set/localstorage javascript/js/browser/localstorage",
+   "also": "data object in the and storage an a json how from",
+   "says": "It holds text only and can be switched off, so catch the error; never put a token there.",
+   "lang": "js",
+   "code": "localStorage.setItem(\"cart\", JSON.stringify(cart));\nconst saved = JSON.parse(localStorage.getItem(\"cart\") ?? \"[]\");",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-map-filter",
+   "area": "javascript",
+   "title": "Change, filter and add up an array",
+   "must": "map/filter/reduce/sum array/map/filter/reduce javascript/js/typescript",
+   "also": "an a the and use of numbers objects by property values in total",
+   "says": "Give reduce its start value, without it an empty array is an error.",
+   "lang": "js",
+   "code": "const names = people.map((p) => p.name);\nconst adults = people.filter((p) => p.age >= 18);\nconst sum = people.reduce((n, p) => n + p.age, 0);",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-try",
+   "area": "javascript",
+   "title": "Catch errors of async code",
+   "must": "catch/handle/try error/errors/exception/exceptions/catch javascript/js/typescript/node",
+   "also": "async await with in and promise try block promises",
+   "says": "Only what is awaited inside the block is caught there.",
+   "lang": "js",
+   "code": "try {\n  const data = await load();\n  use(data);\n} catch (e) {\n  console.error(\"load failed:\", e.message);\n} finally {\n  done();\n}",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-npm-init",
+   "area": "javascript",
+   "title": "Start a Node.js project and add packages",
+   "must": "init/start/create/setup/new/initialize node/npm/node.js project/package.json",
+   "also": "a project package set up with and new nodejs",
+   "says": "type=module lets you write import; ci installs exactly what the lock file says.",
+   "lang": "bash",
+   "code": "npm init -y\nnpm pkg set type=module\nnpm install express\nnpm install --save-dev typescript",
+   "source": "https://docs.npmjs.com/cli/v11/commands/npm-init/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-show",
+   "area": "git",
+   "title": "See what a commit changed",
+   "must": "show/see/view/what change/changes/changed/diff/commit commit git",
+   "also": "in last a the what changes files of latest did",
+   "says": "Without a name it is the last commit; --stat shows only the files.",
+   "lang": "bash",
+   "code": "git show\ngit show --stat <commit>\ngit diff                    # not yet staged; --cached for what is staged",
+   "source": "https://git-scm.com/docs/git-show",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-clean",
+   "area": "git",
+   "title": "Delete untracked files",
+   "must": "remove/delete/clean/discard untracked git",
+   "also": "files file all the and folders directories from repo local",
+   "says": "git never knew these files, so they do not come back; -n only shows them.",
+   "lang": "bash",
+   "code": "git clean -nd       # shows what would go\ngit clean -fd       # deletes files and folders",
+   "source": "https://git-scm.com/docs/git-clean",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-branches",
+   "area": "git",
+   "title": "See all branches",
+   "must": "list/show/see/view/all branch/branches git",
+   "also": "all the remote local and in",
+   "not": "delete remove rename merge",
+   "says": "-vv also says which branch of the server each one follows.",
+   "lang": "bash",
+   "code": "git branch --all\ngit branch -vv",
+   "source": "https://git-scm.com/docs/git-branch",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-merge",
+   "area": "git",
+   "title": "Merge a branch into main",
+   "must": "merge branch/main/master git",
+   "also": "a into to the another feature with from two branches",
+   "not": "undo abort revert conflict pr request",
+   "says": "Stand on the branch that takes in; --no-ff keeps a visible merge.",
+   "lang": "bash",
+   "code": "git switch main\ngit pull\ngit merge --no-ff feature",
+   "source": "https://git-scm.com/docs/git-merge",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-new-branch",
+   "area": "git",
+   "title": "Make a branch and push it",
+   "must": "create/make/new/start branch git",
+   "also": "a new and switch to it push from the remote upstream set",
+   "not": "delete move commits",
+   "says": "-u ties it to the server, afterwards git push alone is enough.",
+   "lang": "bash",
+   "code": "git switch -c feature\ngit push -u origin feature",
+   "source": "https://git-scm.com/docs/git-switch",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-push-branch",
+   "area": "git",
+   "title": "Push a branch to the server",
+   "must": "push branch git",
+   "also": "a new local to remote the origin upstream set first time",
+   "not": "delete force tag create",
+   "says": "-u is needed once per branch.",
+   "lang": "bash",
+   "code": "git push -u origin HEAD",
+   "source": "https://git-scm.com/docs/git-push",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-undo-merge",
+   "area": "git",
+   "title": "Undo a merge",
+   "must": "undo/revert/abort/cancel/reverse merge git",
+   "also": "a last commit the pushed in that not",
+   "says": "Pushed already: revert with -m 1. Only here: reset to where main stood before.",
+   "lang": "bash",
+   "code": "git merge --abort                   # while there are still conflicts\ngit reset --hard ORIG_HEAD          # just merged, not pushed\ngit revert -m 1 <merge-commit>      # pushed already",
+   "source": "https://git-scm.com/docs/git-revert",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-stash-file",
+   "area": "git",
+   "title": "Stash only one file",
+   "must": "stash file/files/specific/single/one git",
+   "also": "only a one single specific certain some just",
+   "not": "untracked",
+   "says": "After the two dashes stand the files; everything else stays as it is.",
+   "lang": "bash",
+   "code": "git stash push -m \"only this\" -- path/to/file",
+   "source": "https://git-scm.com/docs/git-stash",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-tag-delete",
+   "area": "git",
+   "title": "Delete a tag, here and on the server",
+   "must": "delete/remove tag/tags git",
+   "also": "a remote local from and the",
+   "says": "Who has fetched it keeps it.",
+   "lang": "bash",
+   "code": "git tag -d v1.2.0\ngit push origin --delete v1.2.0",
+   "source": "https://git-scm.com/docs/git-tag",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-search",
+   "area": "git",
+   "title": "Search the history",
+   "must": "find/search/grep commit/commits/history/log git",
+   "also": "by message a in for text code that changed author with the containing",
+   "not": "deleted lost",
+   "says": "--grep looks into the messages, -S finds the commits that brought or removed a piece of code.",
+   "lang": "bash",
+   "code": "git log --oneline --grep=\"invoice\"\ngit log --oneline -S\"calculateTax\"\ngit log --oneline --author=\"Ada\" --since=\"2 weeks ago\"",
+   "source": "https://git-scm.com/docs/git-log",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-log",
+   "area": "git",
+   "title": "Read the history in short",
+   "must": "log/history show/see/view/log/one/line/graph/pretty git",
+   "also": "commit commits the in one line graph oneline pretty as with of",
+   "not": "file delete remove",
+   "says": "One line for each commit, with the branches drawn beside.",
+   "lang": "bash",
+   "code": "git log --oneline --graph --all -20",
+   "source": "https://git-scm.com/docs/git-log",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "docker-rm",
+   "area": "docker",
+   "title": "Remove a container",
+   "must": "remove/delete/rm container/containers docker",
+   "also": "a stopped running specific single the",
+   "not": "all image images volume",
+   "says": "-f also ends it when it runs; --rm at docker run takes it away by itself.",
+   "lang": "bash",
+   "code": "docker rm -f <container>",
+   "source": "https://docs.docker.com/reference/cli/docker/container/rm/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-restart",
+   "area": "docker",
+   "title": "Restart a container, by hand or by itself",
+   "must": "restart/start/reboot docker/container",
+   "also": "a the container containers automatically always after on policy boot stopped existing",
+   "not": "compose",
+   "says": "unless-stopped brings it back after a crash and after a restart of the machine.",
+   "lang": "bash",
+   "code": "docker restart <container>\ndocker update --restart unless-stopped <container>",
+   "source": "https://docs.docker.com/engine/containers/start-containers-automatically/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-no-cache",
+   "area": "docker",
+   "title": "Build an image anew, without the cache",
+   "must": "cache/no-cache/rebuild docker",
+   "also": "build without an image from scratch force the no completely using",
+   "not": "npm pip mount",
+   "says": "--pull also fetches the newest base image.",
+   "lang": "bash",
+   "code": "docker build --no-cache --pull -t myapp .",
+   "source": "https://docs.docker.com/reference/cli/docker/buildx/build/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-push",
+   "area": "docker",
+   "title": "Push an image to a registry",
+   "must": "push docker/image registry/hub/image/ghcr",
+   "also": "an to the docker hub a private github and",
+   "says": "The name of the image says where it goes.",
+   "lang": "bash",
+   "code": "docker login ghcr.io\ndocker tag myapp ghcr.io/owner/myapp:1.0\ndocker push ghcr.io/owner/myapp:1.0",
+   "source": "https://docs.docker.com/reference/cli/docker/image/push/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-healthcheck",
+   "area": "docker",
+   "title": "Let Docker check whether a service is well",
+   "must": "healthcheck/health docker/compose/container",
+   "also": "add a check to in dockerfile compose service depends on wait for",
+   "says": "The program that asks has to be inside the image; depends_on can wait for it.",
+   "lang": "yaml",
+   "code": "services:\n  web:\n    image: myapp\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"-qO-\", \"http://127.0.0.1:3000/health\"]\n      interval: 30s\n      timeout: 5s\n      retries: 3\n      start_period: 20s\n  worker:\n    image: myworker\n    depends_on:\n      web:\n        condition: service_healthy",
+   "source": "https://docs.docker.com/reference/compose-file/services/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "gha-pull-request",
+   "area": "github actions",
+   "title": "Run a workflow for pull requests",
+   "must": "pull/pr/pull_request/prs github/workflow actions/action/workflow",
+   "also": "run on request requests a when trigger for every push and is opened",
+   "says": "From a fork it runs without your secrets; pull_request_target has them and is dangerous with foreign code.",
+   "lang": "yaml",
+   "code": "on:\n  pull_request:\n    branches: [main]\n  push:\n    branches: [main]",
+   "source": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "gha-checkout-other",
+   "area": "github actions",
+   "title": "Check out another repository in a workflow",
+   "must": "checkout/clone another/other/second/private/different repository/repo github/actions/workflow",
+   "also": "a in actions workflow github the from action",
+   "says": "The token of the run sees only its own repository; for a private one use a key or a fine-grained token.",
+   "lang": "yaml",
+   "code": "jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/checkout@v5\n        with:\n          repository: owner/other-repo\n          path: other\n          token: ${{ secrets.OTHER_REPO_TOKEN }}",
+   "source": "https://github.com/actions/checkout/blob/main/README.md",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-empty",
+   "area": "shell",
+   "title": "Check whether a variable is empty",
+   "must": "empty/unset/set/blank/null variable/string/argument bash/shell/script",
+   "also": "check if a is or whether not in test the",
+   "says": "The second line gives a value instead, the third stops the script with a message.",
+   "lang": "bash",
+   "code": "if [[ -z \"${NAME:-}\" ]]; then echo \"empty\"; fi\nport=\"${PORT:-3000}\"\n: \"${API_KEY:?has to be set}\"",
+   "source": "https://man7.org/linux/man-pages/man1/test.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-read-lines",
+   "area": "shell",
+   "title": "Read a file line by line in Bash",
+   "must": "read/loop/iterate/process line/lines file/bash bash/shell/script/linux",
+   "also": "a by over through each in every of the",
+   "says": "IFS= keeps the blanks at the edges, -r keeps the backslashes.",
+   "lang": "bash",
+   "code": "while IFS= read -r line; do\n  echo \"> $line\"\ndone < file.txt",
+   "source": "https://man7.org/linux/man-pages/man1/bash.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-script-dir",
+   "area": "shell",
+   "title": "Get the folder a script stands in",
+   "must": "directory/dir/folder/path/location script bash/shell/script",
+   "also": "get the of a where current stands is own in",
+   "says": "It holds wherever the script is called from.",
+   "lang": "bash",
+   "code": "here=\"$(cd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\" && pwd)\"\necho \"$here\"",
+   "source": "https://man7.org/linux/man-pages/man1/bash.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-find-name",
+   "area": "shell",
+   "title": "Find a file by its name",
+   "must": "find/search/locate file/files name/named linux/bash/shell/terminal/mac",
+   "also": "a by its the in all with directory recursively",
+   "not": "text containing largest large exclude",
+   "says": "-iname does not mind capitals; the quotes keep the shell from filling in the star.",
+   "lang": "bash",
+   "code": "find /srv -iname '*report*' 2>/dev/null",
+   "source": "https://man7.org/linux/man-pages/man1/find.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-memory",
+   "area": "shell",
+   "title": "See how much memory is free",
+   "must": "memory/ram usage/use/free/check/much/available/used linux/bash/shell/ubuntu",
+   "also": "check the how much is process processes by top",
+   "not": "python java node docker",
+   "says": "Look at available, not at free: Linux uses empty memory as a cache.",
+   "lang": "bash",
+   "code": "free -h\nps aux --sort=-%mem | head -n 6      # who takes the most",
+   "source": "https://man7.org/linux/man-pages/man1/free.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-users",
+   "area": "shell",
+   "title": "List the users of a machine",
+   "must": "list/show/see/all user/users linux/ubuntu/debian",
+   "also": "all the of a on system in get",
+   "says": "People begin at number 1000, below are services.",
+   "lang": "bash",
+   "code": "getent passwd | awk -F: '$3 >= 1000 && $3 < 65000 {print $1}'\nwho                                   # who is logged in now",
+   "source": "https://man7.org/linux/man-pages/man1/getent.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-chown",
+   "area": "shell",
+   "title": "Change the owner of files",
+   "must": "owner/ownership/chown change/chown/set linux/bash/shell/file/files/folder/directory",
+   "also": "of a folder directory recursively and group the all in to user permissions",
+   "says": "User, colon, group; -R goes down through everything.",
+   "lang": "bash",
+   "code": "sudo chown -R me:www-data /srv/site",
+   "source": "https://man7.org/linux/man-pages/man1/chown.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-awk-column",
+   "area": "shell",
+   "title": "Take one column out of text",
+   "must": "column/field awk/cut/text/file/csv/print/extract/output bash/shell/linux/awk",
+   "also": "extract print get a the first second from of a out one specific nth with",
+   "says": "awk takes any run of blanks as the border, cut exactly the sign you name.",
+   "lang": "bash",
+   "code": "awk '{print $2}' file.txt\ncut -d, -f2 data.csv",
+   "source": "https://man7.org/linux/man-pages/man1/cut.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-sort-unique",
+   "area": "shell",
+   "title": "Sort lines and count the doubles",
+   "must": "sort/unique/uniq/duplicate/duplicates/count line/lines/file/text bash/shell/linux",
+   "also": "remove from a the and unique duplicates occurrences in of by most frequent count",
+   "says": "uniq sees only neighbours, so sort comes first.",
+   "lang": "bash",
+   "code": "sort -u file.txt                                  # each line once\nsort file.txt | uniq -c | sort -rn | head         # the most frequent first",
+   "source": "https://man7.org/linux/man-pages/man1/uniq.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-create-table",
+   "area": "postgres",
+   "title": "Create a table with a key that counts up",
+   "must": "create/make table postgres/postgresql/sql",
+   "also": "a with auto increment id primary key serial identity auto-increment autoincrement the simple new",
+   "not": "index view copy from",
+   "says": "identity is the standard form of serial; timestamptz keeps the moment, not only what the clock said.",
+   "lang": "sql",
+   "code": "CREATE TABLE IF NOT EXISTS users (\n  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  email      text NOT NULL UNIQUE,\n  created_at timestamptz NOT NULL DEFAULT now()\n);",
+   "source": "https://www.postgresql.org/docs/current/sql-createtable.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-foreign-key",
+   "area": "postgres",
+   "title": "Add a foreign key",
+   "must": "foreign/reference/references key/constraint/references postgres/postgresql/sql",
+   "also": "a add to an existing table create with on delete cascade",
+   "says": "PostgreSQL makes no index for it by itself, and without one deleting is slow.",
+   "lang": "sql",
+   "code": "ALTER TABLE orders ADD CONSTRAINT orders_user_fk\n  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE;\nCREATE INDEX ON orders (user_id);",
+   "source": "https://www.postgresql.org/docs/current/sql-altertable.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-truncate",
+   "area": "postgres",
+   "title": "Empty a table",
+   "must": "empty/truncate/clear/delete table/rows postgres/postgresql/sql",
+   "also": "all rows from a the data and reset sequence in of",
+   "not": "duplicate duplicates where column",
+   "says": "Every row is gone; RESTART IDENTITY begins the ids at 1 again, CASCADE empties the tables that point here too.",
+   "lang": "sql",
+   "code": "TRUNCATE users RESTART IDENTITY;",
+   "source": "https://www.postgresql.org/docs/current/sql-truncate.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-now",
+   "area": "postgres",
+   "title": "Work with the current time",
+   "must": "current/now/today/last timestamp/date/time/days/day postgres/postgresql/sql",
+   "also": "get rows from the last 7 days in and select n interval where",
+   "not": "per each group",
+   "says": "now() is the start of the transaction; an index on created_at is used only when the column stands alone.",
+   "lang": "sql",
+   "code": "SELECT now(), current_date, now() AT TIME ZONE 'Europe/Berlin';\nSELECT * FROM orders WHERE created_at >= now() - interval '7 days';",
+   "source": "https://www.postgresql.org/docs/current/functions-datetime.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-find-duplicates",
+   "area": "postgres",
+   "title": "Find duplicate rows",
+   "must": "find/show/list/check/select duplicate/duplicates/dupes postgres/postgresql/sql",
+   "also": "rows row values in a table the for column by",
+   "not": "delete remove",
+   "says": "Group by what should be there once and keep the groups with more than one.",
+   "lang": "sql",
+   "code": "SELECT email, count(*) FROM users GROUP BY email HAVING count(*) > 1 ORDER BY 2 DESC;",
+   "source": "https://www.postgresql.org/docs/current/queries-table-expressions.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-join",
+   "area": "postgres",
+   "title": "Join tables",
+   "must": "join tables/table/two/three/multiple/left/inner postgres/postgresql/sql",
+   "also": "two three multiple left inner outer and the in how on with",
+   "says": "JOIN keeps rows with a partner, LEFT JOIN keeps every row of the first table.",
+   "lang": "sql",
+   "code": "SELECT u.email, o.id AS order_id, p.name\nFROM users u\nJOIN orders o ON o.user_id = u.id\nLEFT JOIN products p ON p.id = o.product_id;",
+   "source": "https://www.postgresql.org/docs/current/queries-table-expressions.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "css-image",
+   "area": "css",
+   "title": "Let an image shrink with the page",
+   "must": "image/images/img responsive/scale/fit/resize css",
+   "also": "make an a in to with the its container",
+   "says": "Keep width and height in the HTML, so nothing jumps while it loads.",
+   "lang": "css",
+   "code": "img { max-width: 100%; height: auto; }\n.tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "css-sticky",
+   "area": "css",
+   "title": "Keep a header at the top",
+   "must": "sticky/fixed css/header/navbar/nav",
+   "also": "a header at the top make navbar in position footer with",
+   "says": "sticky needs top, and no parent with overflow hidden.",
+   "lang": "css",
+   "code": "header { position: sticky; top: 0; z-index: 10; background: var(--bg, #fff); }\nhtml { scroll-padding-top: 5rem; }     /* so a jump does not end under it */",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/position",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "css-grid",
+   "area": "css",
+   "title": "A grid that fills itself",
+   "must": "grid/columns css",
+   "also": "responsive a with layout in without media queries auto columns three cards make",
+   "says": "As many columns as fit, none narrower than 16rem, no media query needed.",
+   "lang": "css",
+   "code": ".cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Basic_concepts_of_grid_layout",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "py-strip",
+   "area": "python",
+   "title": "Take blanks off a string",
+   "must": "strip/trim/remove whitespace/spaces/blanks/newline/space python",
+   "also": "from a string text leading trailing all the and characters line",
+   "says": "strip works at the two ends; split and join take out every run of blanks inside.",
+   "lang": "python",
+   "code": "clean = text.strip()\nsingle = \" \".join(text.split())       # one blank between the words\nnone = \"\".join(text.split())",
+   "source": "https://docs.python.org/3/library/stdtypes.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-dict-remove",
+   "area": "python",
+   "title": "Remove a key from a dictionary, or ask for it",
+   "must": "key dictionary/dict remove/delete/check/exists/exist/if/get python",
+   "also": "a from in the if whether exists safely without error default from",
+   "not": "sort value values merge",
+   "says": "get and pop with a second value do not fail when the key is missing.",
+   "lang": "python",
+   "code": "if \"name\" in d: ...\nname = d.get(\"name\", \"unknown\")\nold = d.pop(\"name\", None)            # out of it, and you get the value",
+   "source": "https://docs.python.org/3/library/stdtypes.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-leading-zeros",
+   "area": "python",
+   "title": "Write a number with leading zeros",
+   "must": "zeros/zero/pad/padding/zfill number/int/integer/string/leading python",
+   "also": "convert to with leading a string left fill format add digits",
+   "says": "The 5 is the whole width, digits and zeros together.",
+   "lang": "python",
+   "code": "text = f\"{n:05d}\"            # 00042\nsame = str(n).zfill(5)",
+   "source": "https://docs.python.org/3/library/string.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-process-stop",
+   "area": "python",
+   "title": "Start a program, wait for it and stop it",
+   "must": "subprocess/process/program kill/stop/terminate/timeout python",
+   "also": "a with after running start wait popen external child",
+   "says": "terminate asks, kill does not; wait afterwards, or it stays behind as a zombie.",
+   "lang": "python",
+   "code": "import subprocess\n\np = subprocess.Popen([\"sleep\", \"60\"])\ntry:\n    p.wait(timeout=0.2)\nexcept subprocess.TimeoutExpired:\n    p.terminate()\n    p.wait()",
+   "source": "https://docs.python.org/3/library/subprocess.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-session",
+   "area": "python",
+   "title": "Keep cookies and headers over several requests",
+   "must": "session/sessions/cookie/cookies python/requests",
+   "also": "requests with login keep persistent use a and reuse connection stay logged in",
+   "says": "A Session keeps the cookies and the open connection.",
+   "lang": "python",
+   "code": "import requests\n\nwith requests.Session() as s:\n    s.headers.update({\"Accept\": \"application/json\"})\n    s.post(\"https://api.example.com/items\", json={\"user\": \"me\"}, timeout=10)\n    r = s.get(\"https://api.example.com/items\", timeout=10)      # with the cookie of the first",
+   "source": "https://requests.readthedocs.io/en/latest/user/advanced/",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-csv-plain",
+   "area": "python",
+   "title": "Read and write CSV without pandas",
+   "must": "csv python",
+   "also": "read write a file without create to list of dictionaries dict rows open save parse module and with header",
+   "not": "pandas dataframe duplicates duplicate missing clean polars json excel sql chunks",
+   "says": "newline=\"\" belongs to it, else Windows gets empty lines in between.",
+   "lang": "python",
+   "code": "import csv\n\nwith open(\"in.csv\", newline=\"\", encoding=\"utf-8\") as f:\n    rows = list(csv.DictReader(f))\n\nwith open(\"out.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:\n    w = csv.DictWriter(f, fieldnames=rows[0].keys())\n    w.writeheader()\n    w.writerows(rows)",
+   "source": "https://docs.python.org/3/library/csv.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-csv-german",
+   "area": "python",
+   "title": "Read a CSV with semicolons and decimal commas",
+   "must": "csv semicolon/separator/delimiter/tab/encoding/comma pandas/python",
+   "also": "read with a separated file and german excel decimal load tab utf-8",
+   "says": "This is what a German Excel writes; utf-8-sig takes the invisible mark at the start away.",
+   "lang": "python",
+   "code": "import pandas as pd\n\ndf = pd.read_csv(\"export.csv\", sep=\";\", decimal=\",\", thousands=\".\", encoding=\"utf-8-sig\")",
+   "source": "https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-df-drop-rows",
+   "area": "python",
+   "title": "Delete rows of a DataFrame by a condition",
+   "must": "drop/delete/remove row/rows condition/where/value/based pandas/dataframe",
+   "also": "with by a on column where if data frame certain",
+   "not": "duplicate duplicates missing nan null column empty",
+   "says": "Keep what does not fit the condition; ~ turns it round.",
+   "lang": "python",
+   "code": "df = df[~(df[\"price\"] > 100)].reset_index(drop=True)",
+   "source": "https://pandas.pydata.org/docs/user_guide/indexing.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-df-sort",
+   "area": "python",
+   "title": "Sort a DataFrame",
+   "must": "sort/order pandas/dataframe",
+   "also": "by column columns a values multiple descending ascending data frame value two",
+   "not": "index",
+   "says": "One True or False for each column; empty values go to the end.",
+   "lang": "python",
+   "code": "df = df.sort_values([\"city\", \"price\"], ascending=[True, False], ignore_index=True)",
+   "source": "https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.sort_values.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-df-index",
+   "area": "python",
+   "title": "Set or reset the index in pandas",
+   "must": "index pandas/dataframe reset/set/change",
+   "also": "a the column as of to data frame drop",
+   "says": "drop=True throws the old index away, without it it becomes a column.",
+   "lang": "python",
+   "code": "df = df.reset_index(drop=True)\ndf = df.set_index(\"id\")",
+   "source": "https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.reset_index.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-df-column",
+   "area": "python",
+   "title": "Add a column that depends on others",
+   "must": "add/create/new/calculate/compute column pandas/dataframe",
+   "also": "a new based on other to condition from another values data frame with the two",
+   "says": "Whole columns at once; numpy.where for one condition, map for a table of words.",
+   "lang": "python",
+   "code": "import numpy as np\n\ndf[\"total\"] = df[\"price\"] * df[\"amount\"]\ndf[\"size\"] = np.where(df[\"amount\"] > 10, \"large\", \"small\")\ndf[\"land\"] = df[\"code\"].map({\"DE\": \"Germany\", \"FR\": \"France\"})",
+   "source": "https://pandas.pydata.org/docs/user_guide/basics.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-json-pretty",
+   "area": "python",
+   "title": "Print JSON so that people can read it",
+   "must": "json pretty/prettyprint/indent/format/readable python/bash/shell",
+   "also": "print with a string in python file print",
+   "not": "write save read",
+   "says": "In the shell the module does it alone.",
+   "lang": "python",
+   "code": "import json\n\nprint(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True))\n# in the shell: python3 -m json.tool data.json",
+   "source": "https://docs.python.org/3/library/json.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-string-split",
+   "area": "python",
+   "title": "Split a string",
+   "must": "split string/text/line/sentence python",
+   "also": "a by comma into list words on delimiter the multiple space lines separator",
+   "says": "Without a sign split takes every run of blanks; re.split takes several signs.",
+   "lang": "python",
+   "code": "import re\n\nwords = text.split()\nparts = \"a, b;c\".replace(\" \", \"\").split(\",\")\nmany = re.split(r\"[,;]\\s*\", \"a, b;c\")",
+   "source": "https://docs.python.org/3/library/re.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-string-replace",
+   "area": "python",
+   "title": "Replace text in a string",
+   "must": "replace string/text/character/characters python",
+   "also": "in a all occurrences of with multiple the word regex",
+   "not": "file column dataframe pandas",
+   "says": "replace changes every occurrence and gives a new string.",
+   "lang": "python",
+   "code": "import re\n\nout = text.replace(\"old\", \"new\")\nclean = re.sub(r\"\\s+\", \" \", text)",
+   "source": "https://docs.python.org/3/library/stdtypes.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-list-ops",
+   "area": "python",
+   "title": "Add to a list and join lists",
+   "must": "append/add/extend/insert/merge/combine/join/concatenate list/lists python",
+   "also": "to a an element item two lists elements items into at the end beginning multiple",
+   "not": "string file dictionary dict dataframe",
+   "says": "append adds one thing, extend adds all the things of another list.",
+   "lang": "python",
+   "code": "items.append(\"x\")\nitems.extend([\"y\", \"z\"])\nitems.insert(0, \"first\")\nboth = a + b",
+   "source": "https://docs.python.org/3/tutorial/datastructures.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-min-max",
+   "area": "python",
+   "title": "Largest, smallest, sum and average of a list",
+   "must": "max/maximum/min/minimum/largest/smallest/sum/average/mean list/numbers/values python",
+   "also": "find get the of a in index value and calculate",
+   "says": "max with key compares by anything; default keeps an empty list from being an error.",
+   "lang": "python",
+   "code": "from statistics import mean\n\ntop = max(numbers, default=None)\nplace = numbers.index(top)\nlongest = max(words, key=len)\nprint(sum(numbers), mean(numbers), min(numbers))",
+   "source": "https://docs.python.org/3/library/functions.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-date-diff",
+   "area": "python",
+   "title": "Count with dates",
+   "must": "difference/between/add/subtract/days/yesterday/tomorrow date/dates/datetime/days python",
+   "also": "two in to a calculate of from the and number day hours time",
+   "says": "Two dates give a timedelta; for months take dateutil, they are not equally long.",
+   "lang": "python",
+   "code": "from datetime import date, timedelta\n\ndays = (date(2026, 12, 31) - date(2026, 12, 28)).days\nlater = date.today() + timedelta(days=7)",
+   "source": "https://docs.python.org/3/library/datetime.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-files-by-date",
+   "area": "python",
+   "title": "Copy, move and delete files",
+   "must": "copy/move/delete/remove/rename file/files/folder/directory python",
+   "also": "a to another from the if it exists and directories in with all folder",
+   "not": "list string ftp server duplicate",
+   "says": "missing_ok keeps quiet when the file is gone already; rmtree deletes a folder with all that is in it, without asking.",
+   "lang": "python",
+   "code": "import shutil\nfrom pathlib import Path\n\nshutil.copy2(\"a.txt\", \"b.txt\")            # with its date\nPath(\"b.txt\").rename(\"c.txt\")\nPath(\"c.txt\").unlink(missing_ok=True)\nshutil.rmtree(\"old_folder\", ignore_errors=True)",
+   "source": "https://docs.python.org/3/library/shutil.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-hash",
+   "area": "python",
+   "title": "Make the checksum of a file or a text",
+   "must": "hash/sha256/md5/checksum python",
+   "also": "calculate of a file string get the and compute",
+   "says": "For a checksum only; passwords belong into argon2 or bcrypt.",
+   "lang": "python",
+   "code": "import hashlib\n\ntext_sum = hashlib.sha256(\"hello\".encode()).hexdigest()\nwith open(\"file.bin\", \"rb\") as f:\n    file_sum = hashlib.file_digest(f, \"sha256\").hexdigest()     # Python 3.11 and later",
+   "source": "https://docs.python.org/3/library/hashlib.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-sort-numbers",
+   "area": "javascript",
+   "title": "Sort numbers or dates in an array",
+   "must": "sort/order number/numbers/date/dates/numerically/descending javascript/js/typescript",
+   "also": "an array of ascending descending in by correctly",
+   "says": "Without a rule sort compares as text, and 10 comes before 9.",
+   "lang": "js",
+   "code": "const up = numbers.toSorted((a, b) => a - b);\nconst down = numbers.toSorted((a, b) => b - a);\nconst byDay = dates.toSorted((a, b) => new Date(a) - new Date(b));",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-time-now",
+   "area": "javascript",
+   "title": "Get the hours and minutes of now",
+   "must": "time/hours/minutes/clock current/now/get javascript/js",
+   "also": "in and get format hh:mm the seconds as string of day",
+   "not": "iso execution measure zone",
+   "says": "The clock of the machine; name a timeZone for another place.",
+   "lang": "js",
+   "code": "const hhmm = new Date().toLocaleTimeString(\"de-DE\", { hour: \"2-digit\", minute: \"2-digit\" });   // 22:15",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toLocaleTimeString",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-dom-wait",
+   "area": "javascript",
+   "title": "Wait until an element is on the page",
+   "must": "wait/until/detect element/dom javascript/js",
+   "also": "for to exist appear loaded is an be in the page load added",
+   "says": "The observer reports every change of the page, so nobody has to ask again and again.",
+   "lang": "js",
+   "code": "const appear = (sel) => new Promise((found) => {\n  const now = document.querySelector(sel);\n  if (now) return found(now);\n  const o = new MutationObserver(() => {\n    const el = document.querySelector(sel);\n    if (el) { o.disconnect(); found(el); }\n  });\n  o.observe(document.documentElement, { childList: true, subtree: true });\n});",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-dom-edit",
+   "area": "javascript",
+   "title": "Make, change and remove elements of a page",
+   "must": "element/dom/html/div create/add/remove/append/change/delete/insert javascript/js",
+   "also": "an from the to new text class content of in page a dynamically and",
+   "not": "array listener event object",
+   "says": "textContent takes text as text; innerHTML with foreign words is an open door.",
+   "lang": "js",
+   "code": "const li = document.createElement(\"li\");\nli.textContent = \"new\";\nli.classList.add(\"fresh\");\ndocument.querySelector(\"#list\").append(li);\ndocument.querySelector(\".old\")?.remove();",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/API/Document/createElement",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-undefined",
+   "area": "javascript",
+   "title": "Ask for undefined and null",
+   "must": "undefined/null/nullish check/if/whether/default/test javascript/js/typescript",
+   "also": "is variable a or and not value defined exists for empty",
+   "says": "== null is true for both and for nothing else; ?? leaves 0 and \"\" alone, || does not.",
+   "lang": "js",
+   "code": "if (value == null) { /* undefined or null */ }\nconst name = user?.name ?? \"unknown\";\nif (typeof maybe === \"undefined\") { /* not even declared */ }",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-object-array",
+   "area": "javascript",
+   "title": "Turn an object into an array and back",
+   "must": "convert/turn/transform object array/map javascript/js/typescript",
+   "also": "an to into of and back from entries key value objects",
+   "says": "entries takes it apart into pairs, fromEntries puts it together.",
+   "lang": "js",
+   "code": "const pairs = Object.entries(o);                 // [[\"a\", 1], [\"b\", 2]]\nconst values = Object.values(o);\nconst back = Object.fromEntries(pairs);",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/fromEntries",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-files",
+   "area": "javascript",
+   "title": "List, make and delete files and folders in Node.js",
+   "must": "file/files/directory/folder list/delete/remove/create/make/rename/copy/exists/check node/nodejs/node.js",
+   "also": "a in all if it recursively directories and folders the an exist",
+   "not": "read write",
+   "says": "recursive goes through every folder below; force keeps quiet when there is nothing to delete.",
+   "lang": "js",
+   "code": "import { mkdir, readdir, rm, rename } from \"node:fs/promises\";\nimport { existsSync } from \"node:fs\";\n\nawait mkdir(\"out/2026\", { recursive: true });\nconst files = await readdir(\"out\", { recursive: true });\nif (existsSync(\"a.txt\")) await rename(\"a.txt\", \"b.txt\");\nawait rm(\"out\", { recursive: true, force: true });",
+   "source": "https://nodejs.org/api/fs.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-npm-install",
+   "area": "javascript",
+   "title": "Install, pin and remove an npm package",
+   "must": "install/uninstall/remove/add/delete npm",
+   "also": "a package specific version of and packages dependency dev from the exact",
+   "not": "init update global",
+   "says": "--save-exact writes the version without ^, so nothing newer slips in.",
+   "lang": "bash",
+   "code": "npm install express@5.1.0 --save-exact\nnpm view express versions\nnpm uninstall express",
+   "source": "https://docs.npmjs.com/cli/v11/commands/npm-install/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-ts-types",
+   "area": "typescript",
+   "title": "Describe an object in TypeScript",
+   "must": "type/interface/types typescript/ts",
+   "also": "define a an object with optional property create in of array the for function props describe",
+   "says": "The question mark is for what may be missing; a union says which words are allowed.",
+   "lang": "ts",
+   "code": "type Order = {\n  id: number;\n  items: string[];\n  note?: string;\n  state: \"open\" | \"paid\";\n};\nconst total = (orders: Order[]): number => orders.length;\ntype Draft = Partial<Omit<Order, \"id\">>;",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/objects.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-react-state",
+   "area": "react",
+   "title": "Keep and change a value in a React component",
+   "must": "state/usestate react",
+   "also": "use update an array object in a component hook with change of set useState the how",
+   "says": "Never change the old value, hand over a new one; the function form when it depends on the one before.",
+   "lang": "jsx",
+   "code": "import { useState } from \"react\";\n\nfunction List() {\n  const [items, setItems] = useState([]);\n  const add = (x) => setItems((old) => [...old, x]);\n  const drop = (id) => setItems((old) => old.filter((i) => i.id !== id));\n  return <button onClick={() => add({ id: Date.now() })}>{items.length}</button>;\n}",
+   "source": "https://react.dev/reference/react/useState",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-react-effect",
+   "area": "react",
+   "title": "Load data in a React component",
+   "must": "fetch/load/useeffect react",
+   "also": "data in a component with useEffect hook on mount when loads from api effect use how",
+   "says": "The signal stops an answer that comes too late; the list at the end says when it runs again.",
+   "lang": "jsx",
+   "code": "import { useEffect, useState } from \"react\";\n\nfunction User({ id }) {\n  const [user, setUser] = useState(null);\n  useEffect(() => {\n    const c = new AbortController();\n    fetch(`/api/users/${id}`, { signal: c.signal })\n      .then((r) => r.json()).then(setUser)\n      .catch((e) => { if (e.name !== \"AbortError\") throw e; });\n    return () => c.abort();\n  }, [id]);\n  return <p>{user ? user.name : \"loading\"}</p>;\n}",
+   "source": "https://react.dev/reference/react/useEffect",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-react-condition",
+   "area": "react",
+   "title": "Show something only under a condition in React",
+   "must": "conditional/condition/if/else/conditionally react",
+   "also": "render rendering statement in a component show function possible to use elements on",
+   "says": "A number 0 before && is shown as 0, so compare it.",
+   "lang": "jsx",
+   "code": "return (\n  <section>\n    {user ? <Profile user={user} /> : <Login />}\n    {items.length > 0 && <List items={items} />}\n  </section>\n);",
+   "source": "https://react.dev/learn/conditional-rendering",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-author",
+   "area": "git",
+   "title": "Change the author of the last commit",
+   "must": "author git",
+   "also": "change of the last commit set email name wrong commits for fix user",
+   "says": "It makes a new commit; pushed already, it needs --force-with-lease.",
+   "lang": "bash",
+   "code": "git commit --amend --no-edit --author=\"Ada Lovelace <ada@example.com>\"",
+   "source": "https://git-scm.com/docs/git-commit",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-remote-show",
+   "area": "git",
+   "title": "See the address of the remote",
+   "must": "show/see/get/view/find/check remote/origin git",
+   "also": "url address the of repository repo what is",
+   "not": "branch branches change set tag",
+   "says": "-v shows the address for fetching and for pushing.",
+   "lang": "bash",
+   "code": "git remote -v\ngit remote get-url origin",
+   "source": "https://git-scm.com/docs/git-remote",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-mv",
+   "area": "git",
+   "title": "Rename or move a file",
+   "must": "rename/move file/folder/directory git",
+   "also": "a in repository to another only case keep history and with",
+   "says": "git finds the move by the content; change the content in another commit, then the history stays whole.",
+   "lang": "bash",
+   "code": "git mv old.txt new.txt\ngit commit -m \"rename old.txt\"",
+   "source": "https://git-scm.com/docs/git-mv",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-drop-commit",
+   "area": "git",
+   "title": "Take one commit out of the history",
+   "must": "delete/drop/remove commit/commits git",
+   "also": "a from the history specific in middle one old",
+   "not": "file files branch last untrack",
+   "says": "Everything after it is written anew. Pushed already: use git revert instead.",
+   "lang": "bash",
+   "code": "git rebase --onto <commit>^ <commit>",
+   "source": "https://git-scm.com/docs/git-rebase",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-ignore-local",
+   "area": "git",
+   "title": "Ignore files, for all or only here",
+   "must": "ignore/gitignore/.gitignore/exclude git",
+   "also": "file files a changes locally folder only for me create in local without the add to directory",
+   "not": "tracked tracking forget",
+   "says": ".gitignore goes with the repository, info/exclude stays on your machine; both only work for files git does not track yet.",
+   "lang": "bash",
+   "code": "echo \"node_modules/\" >> .gitignore\necho \"notes.txt\" >> .git/info/exclude\ngit update-index --skip-worktree config.local.json     # a tracked file, changes only here",
+   "source": "https://git-scm.com/docs/gitignore",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-pull-branch",
+   "area": "git",
+   "title": "Fetch and pull",
+   "must": "pull/fetch branch/remote/changes/latest git",
+   "also": "a specific the from origin latest and merge rebase to changes with all difference",
+   "not": "overwrite force request delete",
+   "says": "fetch only looks, pull also joins; --rebase leaves no merge commits behind.",
+   "lang": "bash",
+   "code": "git fetch --all --prune\ngit pull --rebase origin main",
+   "source": "https://git-scm.com/docs/git-pull",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-file-from-branch",
+   "area": "git",
+   "title": "Take one file from another branch",
+   "must": "file/files branch git another/other/different",
+   "also": "merge specific from copy checkout get single a one only the",
+   "not": "list diff changed",
+   "says": "The rest of the branch stays where it is.",
+   "lang": "bash",
+   "code": "git restore --source=feature -- path/to/file",
+   "source": "https://git-scm.com/docs/git-restore",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "docker-volumes-clean",
+   "area": "docker",
+   "title": "List and delete volumes",
+   "must": "volume/volumes delete/remove/list/prune/clean/show docker",
+   "also": "all unused a and the anonymous compose with",
+   "says": "A volume is where the data is: look before you delete.",
+   "lang": "bash",
+   "code": "docker volume ls\ndocker volume rm <name>\ndocker volume prune -a          # every volume no container uses",
+   "source": "https://docs.docker.com/reference/cli/docker/volume/prune/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-stop",
+   "area": "docker",
+   "title": "Stop or rename one container",
+   "must": "stop/kill/rename/pause docker/container",
+   "also": "a the running one single by name containers",
+   "not": "all compose",
+   "says": "stop gives ten seconds to end cleanly, kill none.",
+   "lang": "bash",
+   "code": "docker stop <container>\ndocker rename old-name new-name",
+   "source": "https://docs.docker.com/reference/cli/docker/container/stop/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-save",
+   "area": "docker",
+   "title": "Carry an image to another machine without a registry",
+   "must": "save/load/transfer/export/copy image docker",
+   "also": "an to another host machine server tar without a the from docker as and",
+   "not": "push hub registry file files folder",
+   "says": "Straight through SSH, no file in between.",
+   "lang": "bash",
+   "code": "docker save myapp:1.0 | gzip | ssh me@server 'gunzip | docker load'",
+   "source": "https://docs.docker.com/reference/cli/docker/image/save/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-run-once",
+   "area": "docker",
+   "title": "Run a command once in a fresh container",
+   "must": "run command/once/rm/--rm/one-off/interactive docker/container",
+   "also": "a in and remove container after interactively with the current directory exit automatically it",
+   "says": "--rm takes the container away when the command ends.",
+   "lang": "bash",
+   "code": "docker run --rm -it -v \"$PWD\":/work -w /work node:22 npm test",
+   "source": "https://docs.docker.com/reference/cli/docker/container/run/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-build-args",
+   "area": "docker",
+   "title": "Pass values into a build",
+   "must": "arg/args/argument/arguments/secret/secrets build/dockerfile/docker",
+   "also": "with docker a pass to the in use during variable an image build",
+   "says": "ARG can be read out of the image later, so a secret goes in with --secret.",
+   "lang": "bash",
+   "code": "docker build --build-arg VERSION=1.2.3 -t myapp .\ndocker build --secret id=npm,src=\"$HOME/.npmrc\" -t myapp .\n# Dockerfile: ARG VERSION   ·   RUN --mount=type=secret,id=npm,target=/root/.npmrc npm ci",
+   "source": "https://docs.docker.com/build/building/variables/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-compose-env",
+   "area": "docker",
+   "title": "Environment variables in Docker Compose",
+   "must": "compose environment/env/variables docker/compose",
+   "also": "variables docker file use in set a .env with the pass",
+   "says": ".env beside the file fills in ${…}; only environment and env_file reach the container.",
+   "lang": "yaml",
+   "code": "services:\n  web:\n    image: \"myapp:${TAG:-latest}\"\n    env_file: [.env]\n    environment:\n      LOG_LEVEL: info\n      API_KEY: ${API_KEY:?has to be set}",
+   "source": "https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "gha-timeout",
+   "area": "github actions",
+   "title": "Limit how long a job may run",
+   "must": "timeout/limit github/workflow actions/action/workflow",
+   "also": "set a job step for minutes time how long",
+   "says": "Without it a job that hangs runs for six hours.",
+   "lang": "yaml",
+   "code": "jobs:\n  test:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    steps:\n      - run: npm test\n        timeout-minutes: 10",
+   "source": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "gha-needs",
+   "area": "github actions",
+   "title": "Run a job after another, or only on one branch",
+   "must": "needs/after/dependency/depends/order/branch/main/only github/workflow actions/action/workflow",
+   "also": "run job another jobs on only main a when if branch sequentially push the in step one",
+   "not": "change changed paths file files cache pull",
+   "says": "Jobs run side by side unless needs says otherwise.",
+   "lang": "yaml",
+   "code": "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo test\n  deploy:\n    needs: test\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo deploy",
+   "source": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "gha-approval",
+   "area": "github actions",
+   "title": "Wait for a yes before a deployment",
+   "must": "approval/approve/manual/review/environment github/workflow actions/action/workflow deploy/deployment/approval/protection/required",
+   "also": "a before require with for step reviewers in protection rules",
+   "says": "The people who may say yes stand in the settings of the environment.",
+   "lang": "yaml",
+   "code": "jobs:\n  deploy:\n    runs-on: ubuntu-latest\n    environment:\n      name: production\n      url: https://example.com\n    steps:\n      - run: ./deploy.sh",
+   "source": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-compare",
+   "area": "shell",
+   "title": "Compare strings and numbers in Bash",
+   "must": "compare/equal/equals/comparison/if string/strings/number/numbers/integers bash/shell",
+   "also": "two in are if statement check contains whether else a",
+   "not": "file files",
+   "says": "Double brackets for text, double round ones for numbers.",
+   "lang": "bash",
+   "code": "if [[ \"$a\" == \"$b\" ]]; then echo same; elif [[ \"$a\" == *\"part\"* ]]; then echo contains; fi\nif (( n > 10 )); then echo large; fi",
+   "source": "https://man7.org/linux/man-pages/man1/bash.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-substring",
+   "area": "shell",
+   "title": "Take a piece out of a string in Bash",
+   "must": "substring/cut/slice/extract bash/shell string/text/substring/characters",
+   "also": "a get from first last n of characters in the",
+   "not": "column field file",
+   "says": "Place first, then length; the blank before a minus is needed.",
+   "lang": "bash",
+   "code": "s=\"2026-12-28\"\necho \"${s:0:4}\"       # 2026\necho \"${s: -2}\"       # 28\necho \"${s//-/.}\"      # 2026.12.28\necho \"${#s}\"          # 10",
+   "source": "https://mywiki.wooledge.org/BashFAQ/100",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-args",
+   "area": "shell",
+   "title": "Read the arguments of a script in Bash",
+   "must": "argument/arguments/args/parameters/options/getopts/flags bash/shell/script",
+   "also": "in a script pass to parse read get with command line the all and",
+   "not": "check empty python node docker",
+   "says": "\"$@\" keeps every argument whole; getopts reads short options.",
+   "lang": "bash",
+   "code": "verbose=0\nwhile getopts \"vo:\" opt; do\n  case $opt in v) verbose=1 ;; o) out=\"$OPTARG\" ;; *) exit 2 ;; esac\ndone\nshift $((OPTIND - 1))\necho \"$verbose $out $# first: $1\"",
+   "source": "https://man7.org/linux/man-pages/man1/getopts.1p.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-strict",
+   "area": "shell",
+   "title": "Stop a script at the first error",
+   "must": "exit/stop/error/errors/strict/fail bash/shell/script error/errors/fail/failure/strict/mode",
+   "also": "on a script if any command fails first the set -e when mode in",
+   "not": "python ignore node",
+   "says": "-e at an error, -u at an unset name, pipefail also inside a pipe; the trap says where.",
+   "lang": "bash",
+   "code": "#!/usr/bin/env bash\nset -euo pipefail\ntrap 'echo \"failed in line $LINENO\" >&2' ERR",
+   "source": "https://man7.org/linux/man-pages/man1/bash.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-find-delete",
+   "area": "shell",
+   "title": "Delete old files",
+   "must": "delete/remove old/older file/files",
+   "also": "and than days 30 7 linux bash find in a directory all with folder modified",
+   "says": "Run it with -print first; +30 means more than thirty days.",
+   "lang": "bash",
+   "code": "find /var/tmp/app -type f -mtime +30 -print\nfind /var/tmp/app -type f -mtime +30 -delete",
+   "source": "https://man7.org/linux/man-pages/man1/find.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-rm",
+   "area": "shell",
+   "title": "Delete a folder with everything in it",
+   "must": "delete/remove folder/directory linux/bash/shell/terminal/ubuntu",
+   "also": "a and all its contents recursively non-empty not with files in the from",
+   "not": "old older git empty python node",
+   "says": "No way back and no question asked; look at the path twice, above all with sudo.",
+   "lang": "bash",
+   "code": "rm -r path/to/folder            # -f also hides that something was missing",
+   "source": "https://man7.org/linux/man-pages/man1/rm.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-useradd",
+   "area": "shell",
+   "title": "Create a user on Linux",
+   "must": "create/add/new user linux/ubuntu/debian",
+   "also": "a new with home directory to group sudo and password on",
+   "not": "postgres sql database mysql",
+   "says": "-aG adds a group, -G alone would take the others away.",
+   "lang": "bash",
+   "code": "sudo useradd --create-home --shell /bin/bash ada\nsudo passwd ada\nsudo usermod -aG sudo ada",
+   "source": "https://man7.org/linux/man-pages/man8/useradd.8.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-killall",
+   "area": "shell",
+   "title": "End programs by name or by user",
+   "must": "kill/stop/end/terminate process/processes/program/programs linux/bash/shell/ubuntu/mac",
+   "also": "all of a user by name the running find in on",
+   "not": "port python node docker query",
+   "says": "pgrep shows whom pkill would meet; -9 only when it does not listen.",
+   "lang": "bash",
+   "code": "pgrep -af myapp\npkill -f myapp\nsudo pkill -u ada",
+   "source": "https://man7.org/linux/man-pages/man1/pgrep.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-grep-count",
+   "area": "shell",
+   "title": "Count and show matches with grep",
+   "must": "grep count/number/context/lines/around/before/after/invert/exclude/not",
+   "also": "matches of how many show with occurrences the line pattern a lines matching",
+   "not": "dir directory folder",
+   "alone": true,
+   "says": "-c counts lines, not hits; for every hit take -o and count.",
+   "lang": "bash",
+   "code": "grep -c \"error\" app.log\ngrep -o \"error\" app.log | wc -l\ngrep -n -C 3 \"error\" app.log         # three lines around\ngrep -v \"debug\" app.log              # all but these",
+   "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-sed-lines",
+   "area": "shell",
+   "title": "Delete or print lines with sed",
+   "must": "sed line/lines",
+   "also": "delete remove print a specific the first last matching from file with range between nth insert",
+   "not": "replace",
+   "alone": true,
+   "says": "Without -i the file stays and the result is only shown.",
+   "lang": "bash",
+   "code": "sed '1d' file.txt                # without the first line\nsed '/debug/d' file.txt          # without lines that hold debug\nsed -n '10,20p' file.txt         # only lines 10 to 20",
+   "source": "https://man7.org/linux/man-pages/man1/sed.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-tar-exclude",
+   "area": "shell",
+   "title": "Pack a folder without parts of it",
+   "must": "tar exclude/without/ignore/except",
+   "also": "a folder directory file files when creating with linux the node_modules create",
+   "alone": true,
+   "says": "--exclude has to stand before the folder.",
+   "lang": "bash",
+   "code": "tar --exclude='node_modules' --exclude='*.log' -czf site.tar.gz site/",
+   "source": "https://man7.org/linux/man-pages/man1/tar.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-curl-auth",
+   "area": "shell",
+   "title": "Call an API with a token, and see the status",
+   "must": "curl token/bearer/header/headers/status/auth/authorization/authentication",
+   "also": "with a send only show the code http and response in custom get basic print api",
+   "not": "json post",
+   "alone": true,
+   "says": "The variable keeps the token out of the script; -f makes an error page an error.",
+   "lang": "bash",
+   "code": "curl -fsS -H \"Authorization: Bearer $API_TOKEN\" https://api.example.com/items\ncurl -s -o /dev/null -w '%{http_code}\\n' https://api.example.com/items\ncurl -sI https://api.example.com/items          # only the headers",
+   "source": "https://curl.se/docs/manpage.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-alter-column",
+   "area": "postgres",
+   "title": "Change the type of a column, or drop it",
+   "must": "change/alter/drop/remove/delete/modify column postgres/postgresql/sql",
+   "also": "type data a of from table to the in integer text not null default set",
+   "not": "rename value values",
+   "says": "USING says how old values become new ones; another type often rewrites the whole table and locks it meanwhile.",
+   "lang": "sql",
+   "code": "ALTER TABLE items ALTER COLUMN price TYPE numeric(10,2) USING price::numeric;\nALTER TABLE items ALTER COLUMN price SET NOT NULL;\nALTER TABLE items DROP COLUMN IF EXISTS old_price;",
+   "source": "https://www.postgresql.org/docs/current/sql-altertable.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-roles",
+   "area": "postgres",
+   "title": "List and delete users",
+   "must": "list/show/delete/drop/remove user/users/role/roles postgres/postgresql",
+   "also": "all a the in with who and permissions",
+   "not": "password create",
+   "says": "A role that still owns something cannot be dropped, so hand that over first.",
+   "lang": "sql",
+   "code": "SELECT rolname, rolsuper, rolcanlogin FROM pg_roles WHERE rolname !~ '^pg_';\nREASSIGN OWNED BY old_user TO postgres;\nDROP OWNED BY old_user;\nDROP ROLE old_user;",
+   "source": "https://www.postgresql.org/docs/current/sql-droprole.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-indexes",
+   "area": "postgres",
+   "title": "List indexes, and those nobody uses",
+   "must": "list/show/find/unused/see/check index/indexes/indices postgres/postgresql",
+   "also": "all on a table the of and size in unused",
+   "says": "idx_scan 0 since the last reset means it only costs; unique ones still have their work.",
+   "lang": "sql",
+   "code": "SELECT indexrelname AS index, relname AS \"table\", idx_scan AS used,\n       pg_size_pretty(pg_relation_size(indexrelid)) AS size\nFROM pg_stat_user_indexes ORDER BY idx_scan, pg_relation_size(indexrelid) DESC;",
+   "source": "https://www.postgresql.org/docs/current/monitoring-stats.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-insert-many",
+   "area": "postgres",
+   "title": "Insert many rows at once",
+   "must": "insert/import/load multiple/many/bulk/several/csv/rows postgres/postgresql/sql",
+   "also": "rows into a table at once from file the values data copy with",
+   "not": "update conflict exists",
+   "says": "COPY is the fast way for a file; \\copy in psql reads it from your machine.",
+   "lang": "sql",
+   "code": "INSERT INTO users (email, name) VALUES ('a@x.de', 'Ada'), ('b@x.de', 'Bob') RETURNING *;\n-- a file, in psql: \\copy users (email, name) FROM 'users.csv' WITH (FORMAT csv, HEADER)",
+   "source": "https://www.postgresql.org/docs/current/sql-copy.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-update-from",
+   "area": "postgres",
+   "title": "Update rows from another table",
+   "must": "update another/other/join/from table postgres/postgresql/sql",
+   "also": "a with values from in rows based on column select set the data where",
+   "not": "insert upsert conflict",
+   "says": "The table that is changed stands only once; without the WHERE every row meets every row.",
+   "lang": "sql",
+   "code": "UPDATE products p SET price = n.price\nFROM new_prices n\nWHERE n.sku = p.sku AND n.price IS DISTINCT FROM p.price;",
+   "source": "https://www.postgresql.org/docs/current/sql-update.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-export-csv",
+   "area": "postgres",
+   "title": "Export a query to a CSV file",
+   "must": "export/save/output/write/copy csv postgres/postgresql/psql",
+   "also": "query a table to file result as with header the results into from",
+   "says": "\\copy writes on your machine, COPY on the server; everything on one line.",
+   "lang": "bash",
+   "code": "psql -d mydb -c \"\\copy (SELECT id, email FROM users ORDER BY id) TO 'users.csv' WITH (FORMAT csv, HEADER)\"",
+   "source": "https://www.postgresql.org/docs/current/app-psql.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-count",
+   "area": "postgres",
+   "title": "Count rows",
+   "must": "count rows/number/records postgres/postgresql/sql",
+   "also": "in a table of the all by group for each tables value fast estimate how many",
+   "says": "count(*) reads the whole table; the estimate is there at once.",
+   "lang": "sql",
+   "code": "SELECT count(*) AS all_rows, count(*) FILTER (WHERE paid) AS paid FROM orders;\nSELECT reltuples::bigint AS about FROM pg_class WHERE oid = 'orders'::regclass;",
+   "source": "https://www.postgresql.org/docs/current/sql-expressions.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-transaction",
+   "area": "postgres",
+   "title": "Do several changes together or not at all",
+   "must": "transaction/transactions/rollback/commit/begin postgres/postgresql/sql",
+   "also": "use a start in with example multiple statements and savepoint how",
+   "says": "After an error inside, only ROLLBACK is possible.",
+   "lang": "sql",
+   "code": "BEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE id = 1;\nUPDATE accounts SET balance = balance + 100 WHERE id = 2;\nCOMMIT;            -- or ROLLBACK;",
+   "source": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "css-hover",
+   "area": "css",
+   "title": "Change something under the pointer",
+   "must": "hover css",
+   "also": "change color on of a the button background link effect when in transition add",
+   "says": "The keyboard deserves the same sign, so name focus-visible too.",
+   "lang": "css",
+   "code": ".button { transition: background .15s; }\n.button:hover, .button:focus-visible { background: #0b5; }",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/:hover",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "css-text-center",
+   "area": "css",
+   "title": "Align text",
+   "must": "text center/centre/align/alignment css",
+   "also": "horizontally in a how to right left justify the",
+   "not": "vertical vertically div",
+   "says": "It stands at the box around the text, not at the text itself.",
+   "lang": "css",
+   "code": "h1 { text-align: center; text-wrap: balance; }",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/text-align",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "ai-openai-embeddings",
+   "area": "openai",
+   "title": "Make embeddings with the OpenAI Python SDK",
+   "must": "embedding/embeddings openai",
+   "also": "python create with the api text get for sdk a use of",
+   "says": "Send many texts in one call; the answers come in the same order.",
+   "lang": "python",
+   "code": "from openai import OpenAI\n\nclient = OpenAI()\nr = client.embeddings.create(model=\"<embedding model>\", input=[\"first text\", \"second text\"])\nvectors = [d.embedding for d in r.data]",
+   "source": "https://developers.openai.com/api/docs/guides/embeddings",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "ai-anthropic-count",
+   "area": "anthropic",
+   "title": "Count the tokens of a request to Claude",
+   "must": "count/token/tokens token/tokens anthropic/claude",
+   "also": "python with sdk api of a prompt the message before sending how many in",
+   "not": "limit limits price pricing max",
+   "says": "Free, and it takes the same fields as the request itself.",
+   "lang": "python",
+   "code": "import anthropic\n\nclient = anthropic.Anthropic()\nn = client.messages.count_tokens(model=\"<model>\", messages=[{\"role\": \"user\", \"content\": \"Hello\"}])\nprint(n.input_tokens)",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/token-counting",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "ai-anthropic-cache",
+   "area": "anthropic",
+   "title": "Cache a long prompt with Claude",
+   "must": "cache/caching anthropic/claude",
+   "also": "prompt a long the python sdk api use with system",
+   "says": "Everything up to the mark is kept for five minutes; one changed letter before it and it is read anew.",
+   "lang": "python",
+   "code": "r = client.messages.create(\n    model=\"<model>\", max_tokens=1024,\n    system=[{\"type\": \"text\", \"text\": long_text, \"cache_control\": {\"type\": \"ephemeral\"}}],\n    messages=[{\"role\": \"user\", \"content\": \"Summarise chapter 2.\"}])\nprint(r.usage.cache_creation_input_tokens, r.usage.cache_read_input_tokens)",
+   "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "py-df-to-dicts",
+   "area": "python",
+   "title": "Turn a DataFrame into dictionaries and back",
+   "must": "dataframe/pandas dict/dicts/dictionary/dictionaries/records convert/to/from/turn/create",
+   "also": "list of a into rows from data frame and",
+   "says": "records gives one dictionary for each row.",
+   "lang": "python",
+   "code": "rows = df.to_dict(orient=\"records\")\ndf = pd.DataFrame(rows)",
+   "source": "https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_dict.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-dict-loop",
+   "area": "python",
+   "title": "Loop over a dictionary",
+   "must": "loop/iterate/through/for dictionary/dict python",
+   "also": "a over through keys and values items key value",
+   "not": "sort merge remove",
+   "says": "Change its size only over a copy: for k in list(d).",
+   "lang": "python",
+   "code": "for key, value in d.items():\n    print(key, value)",
+   "source": "https://docs.python.org/3/tutorial/datastructures.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-global",
+   "area": "python",
+   "title": "Change a variable from inside a function",
+   "must": "global/nonlocal/scope variable/function python",
+   "also": "inside in a use the keyword change outside how",
+   "says": "Reading works without it; returning the value is nearly always the better way.",
+   "lang": "python",
+   "code": "count = 0\n\ndef add():\n    global count\n    count += 1\n\nadd()",
+   "source": "https://docs.python.org/3/faq/programming.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-lambda",
+   "area": "python",
+   "title": "Write a lambda",
+   "must": "lambda python",
+   "also": "with if else a function write multiple arguments condition use sort map in",
+   "says": "One expression and no more; as soon as it needs a name, take def.",
+   "lang": "python",
+   "code": "sign = lambda x: \"+\" if x >= 0 else \"-\"\nwords = sorted(words, key=lambda w: (len(w), w))",
+   "source": "https://docs.python.org/3/tutorial/controlflow.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-pool",
+   "area": "python",
+   "title": "Use several processor cores",
+   "must": "multiprocessing/parallel/pool/threads/threading/concurrent/processpool/threadpool python",
+   "also": "a in for loop run function with example map use multiple cores executor",
+   "says": "Processes for computing, threads for waiting on the network; the main guard is needed on Windows and Mac.",
+   "lang": "python",
+   "code": "from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor\n\ndef work(n): return n * n\n\nif __name__ == \"__main__\":\n    with ProcessPoolExecutor() as pool:\n        results = list(pool.map(work, range(10)))\n    with ThreadPoolExecutor(max_workers=8) as pool:\n        pages = list(pool.map(work, [1, 2, 3]))",
+   "source": "https://docs.python.org/3/library/concurrent.futures.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-list-diff",
+   "area": "python",
+   "title": "Compare two lists",
+   "must": "compare/difference/common/intersection/diff list/lists python",
+   "also": "two elements in between of and find not the items",
+   "says": "Sets forget order and doubles; the last line keeps both.",
+   "lang": "python",
+   "code": "both = set(a) & set(b)\nonly_a = set(a) - set(b)\nmissing = [x for x in a if x not in set(b)]",
+   "source": "https://docs.python.org/3/library/stdtypes.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-list-index",
+   "area": "python",
+   "title": "Find the place of an item in a list",
+   "must": "index/position list python",
+   "also": "find of element an item in a the get",
+   "not": "loop enumerate remove sort out range",
+   "says": "index fails with a ValueError when it is not there; next gives a value instead.",
+   "lang": "python",
+   "code": "i = items.index(\"b\")\nj = next((i for i, x in enumerate(items) if x.startswith(\"c\")), None)",
+   "source": "https://docs.python.org/3/tutorial/datastructures.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-mail",
+   "area": "python",
+   "title": "Send an email",
+   "must": "send email/mail/emails python",
+   "also": "an with attachment smtp a via gmail through",
+   "says": "Gmail and most others want an app password here, not the one you sign in with.",
+   "lang": "python",
+   "code": "import os, smtplib\nfrom email.message import EmailMessage\n\nm = EmailMessage()\nm[\"From\"], m[\"To\"], m[\"Subject\"] = \"me@example.com\", \"ada@example.com\", \"Report\"\nm.set_content(\"See the file.\")\nm.add_attachment(open(\"report.pdf\", \"rb\").read(), maintype=\"application\", subtype=\"pdf\", filename=\"report.pdf\")\n\nwith smtplib.SMTP_SSL(\"smtp.example.com\", 465) as s:\n    s.login(\"me@example.com\", os.environ[\"MAIL_PASSWORD\"])\n    s.send_message(m)",
+   "source": "https://docs.python.org/3/library/smtplib.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "py-is-number",
+   "area": "python",
+   "title": "Check whether a string is a number",
+   "must": "check/if/whether/test/is number/numeric/integer/int/float/digit string/text/input python",
+   "also": "a is or an the valid in",
+   "says": "isdecimal knows neither a minus nor a point, so trying is the honest test.",
+   "lang": "python",
+   "code": "def is_number(s):\n    try:\n        float(s)\n        return True\n    except ValueError:\n        return False",
+   "source": "https://docs.python.org/3/library/functions.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-optional",
+   "area": "python",
+   "title": "Say which types a function takes",
+   "must": "type/types/typing/hint/hints/annotation hint/hints/annotation/annotations/optional/function python",
+   "also": "for optional argument arguments parameter with default list dict return and",
+   "says": "Nobody checks them while the program runs; a checker like mypy or pyright does.",
+   "lang": "python",
+   "code": "def find(name: str, tags: list[str] | None = None, *, limit: int = 10) -> dict[str, int]:\n    tags = tags or []\n    return {name: min(limit, len(tags))}",
+   "source": "https://docs.python.org/3/library/typing.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-postgres",
+   "area": "python",
+   "title": "Talk to PostgreSQL from Python",
+   "must": "postgres/postgresql/psycopg/psycopg2 python",
+   "also": "connect to query from database insert with use select a and",
+   "says": "Values go in through %s and never into the text; the with block commits, or takes all back after an error.",
+   "lang": "python",
+   "code": "# pip install \"psycopg[binary]\"\nimport os, psycopg\n\nwith psycopg.connect(os.environ[\"DATABASE_URL\"]) as con:\n    rows = con.execute(\"SELECT id, email FROM users WHERE name = %s\", (\"Ada\",)).fetchall()",
+   "source": "https://www.psycopg.org/psycopg3/docs/basic/usage.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "py-fastapi",
+   "area": "python",
+   "title": "Write an API with FastAPI",
+   "must": "fastapi",
+   "also": "python create write api a simple endpoint with post json body query parameter return hello world how request model",
+   "not": "upload file websocket",
+   "alone": true,
+   "says": "The class checks the body by itself and answers 422 when something is wrong.",
+   "lang": "python",
+   "code": "# pip install \"fastapi[standard]\", run with: fastapi dev main.py\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\nclass Item(BaseModel):\n    name: str\n    price: float\n\n@app.get(\"/items/{item_id}\")\ndef read(item_id: int, q: str | None = None):\n    if item_id > 100:\n        raise HTTPException(404, \"no such item\")\n    return {\"id\": item_id, \"q\": q}\n\n@app.post(\"/items\", status_code=201)\ndef create(item: Item):\n    return item",
+   "source": "https://fastapi.tiangolo.com/tutorial/body/",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-fastapi-upload",
+   "area": "python",
+   "title": "Take a file upload with FastAPI",
+   "must": "fastapi upload/uploadfile/file",
+   "also": "a file files with python save receive handle and",
+   "alone": true,
+   "says": "Read in pieces and stop at a limit; the name the sender gave is never a path.",
+   "lang": "python",
+   "code": "# pip install fastapi python-multipart\nfrom fastapi import FastAPI, HTTPException, UploadFile\n\napp = FastAPI()\n\n@app.post(\"/upload\")\nasync def upload(file: UploadFile):\n    size = 0\n    with open(\"upload.bin\", \"wb\") as out:\n        while part := await file.read(1 << 20):\n            size += len(part)\n            if size > 20 << 20:\n                raise HTTPException(413, \"more than 20 MB\")\n            out.write(part)\n    return {\"name\": file.filename, \"size\": size}",
+   "source": "https://fastapi.tiangolo.com/tutorial/request-files/",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-flask",
+   "area": "python",
+   "title": "Write an API with Flask",
+   "must": "flask",
+   "also": "return json python a simple api post request get data how create endpoint hello world response with",
+   "not": "deploy",
+   "alone": true,
+   "says": "A dictionary or a list becomes JSON by itself; the second value is the status.",
+   "lang": "python",
+   "code": "from flask import Flask, request\n\napp = Flask(__name__)\n\n@app.get(\"/items/<int:item_id>\")\ndef read(item_id):\n    return {\"id\": item_id, \"q\": request.args.get(\"q\")}\n\n@app.post(\"/items\")\ndef create():\n    data = request.get_json()\n    return {\"name\": data[\"name\"]}, 201\n# run with: flask --app main run --debug",
+   "source": "https://flask.palletsprojects.com/en/stable/quickstart/",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "py-django",
+   "area": "python",
+   "title": "Start a Django project",
+   "must": "django create/start/new/superuser/migrate/migrations/setup",
+   "also": "a project app superuser python run migrations and make in admin user how",
+   "alone": true,
+   "says": "makemigrations writes down what changed in the models, migrate carries it out.",
+   "lang": "bash",
+   "code": "python -m pip install django\ndjango-admin startproject shop . && python manage.py startapp orders\npython manage.py makemigrations && python manage.py migrate\npython manage.py createsuperuser\npython manage.py runserver",
+   "source": "https://docs.djangoproject.com/en/stable/intro/tutorial02/",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-await",
+   "area": "javascript",
+   "title": "Use async and await",
+   "must": "async/await use/write/example/function/works javascript/js/typescript/node",
+   "also": "how to in and with the example function functions",
+   "not": "wait promises sleep catch error",
+   "says": "await stands in an async function or at the top of a module; what does not depend on each other starts together.",
+   "lang": "js",
+   "code": "async function load(id) {\n  const user = await getUser(id);                  // one after the other\n  const [posts, friends] = await Promise.all([getPosts(user), getFriends(user)]);\n  return { user, posts, friends };\n}",
+   "source": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS/Promises",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-foreach",
+   "area": "javascript",
+   "title": "Loop over an array",
+   "must": "foreach/for/loop/iterate array/foreach/of javascript/js/typescript",
+   "also": "vs for of in through over an a the and items difference between which each",
+   "not": "object insert index key remove",
+   "says": "for of can stop, wait with await and return; forEach can do none of the three.",
+   "lang": "js",
+   "code": "for (const item of items) {\n  if (!item) break;\n  await handle(item);\n}\nfor (const [i, item] of items.entries()) console.log(i, item);",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...of",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-timestamp",
+   "area": "javascript",
+   "title": "Turn a date into a timestamp and back",
+   "must": "timestamp/unix/epoch/milliseconds date/time/convert javascript/js/node/typescript",
+   "also": "convert a to from and back into get in seconds current now the",
+   "not": "iso",
+   "says": "JavaScript counts in milliseconds, nearly everybody else in seconds.",
+   "lang": "js",
+   "code": "const ms = new Date(\"2026-12-28T00:00:00Z\").getTime();\nconst seconds = Math.floor(Date.now() / 1000);\nconst date = new Date(ms);",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/getTime",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-reverse",
+   "area": "javascript",
+   "title": "Turn a string or an array round",
+   "must": "reverse string/array/list javascript/js/typescript",
+   "also": "a an or in order the",
+   "says": "The three dots keep most emoji whole, split(\"\") would tear them.",
+   "lang": "js",
+   "code": "const back = [...text].reverse().join(\"\");\nconst items2 = items.toReversed();       // reverse() changes the old one",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/toReversed",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-input-value",
+   "area": "javascript",
+   "title": "Read what stands in a form",
+   "must": "input/form/field/checkbox/select value/data/get/read javascript/js",
+   "also": "get of the a from in field element selected values and submit",
+   "not": "node file",
+   "says": "FormData takes every field that has a name.",
+   "lang": "js",
+   "code": "const mail = document.querySelector(\"#email\").value.trim();\n\nform.addEventListener(\"submit\", (e) => {\n  e.preventDefault();\n  const data = Object.fromEntries(new FormData(form));\n});",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/API/FormData",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-import-json",
+   "area": "javascript",
+   "title": "Import a JSON file as a module",
+   "must": "import json javascript/js/node/typescript",
+   "also": "a file from in into es module local",
+   "says": "The type has to be named, so a server cannot slip in code instead.",
+   "lang": "js",
+   "code": "import config from \"./config.json\" with { type: \"json\" };",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/import/with",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "js-npm-scripts",
+   "area": "javascript",
+   "title": "Define npm scripts and give them arguments",
+   "must": "npm script/scripts",
+   "also": "run with arguments define pass argument to package.json in a create multiple how parameters",
+   "not": "install update cron",
+   "says": "What stands after the two dashes goes to the program.",
+   "lang": "bash",
+   "code": "npm pkg set scripts.test=\"node --test\"\nnpm run test -- --test-name-pattern=\"price\"",
+   "source": "https://docs.npmjs.com/cli/v11/commands/npm-run/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-express",
+   "area": "javascript",
+   "title": "Write an API with Express",
+   "must": "express",
+   "also": "js middleware example node api simple server route post json body error handler with a in create how to",
+   "not": "install fastapi",
+   "alone": true,
+   "says": "Order matters: middleware first, the error handler with its four arguments last.",
+   "lang": "js",
+   "code": "import express from \"express\";\n\nconst app = express();\napp.use(express.json({ limit: \"100kb\" }));\napp.use((req, res, next) => { console.log(req.method, req.path); next(); });\n\napp.get(\"/items/:id\", (req, res) => res.json({ id: Number(req.params.id) }));\napp.post(\"/items\", (req, res) => res.status(201).json(req.body));\n\napp.use((err, req, res, next) => res.status(err.status ?? 500).json({ error: \"it failed\" }));\napp.listen(3000);",
+   "source": "https://expressjs.com/en/guide/using-middleware.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-ts-union",
+   "area": "typescript",
+   "title": "Enum or union in TypeScript",
+   "must": "enum/enums/union typescript/ts",
+   "also": "vs type use or an a when const instead of string how define difference between which",
+   "says": "A union costs nothing at run time; as const also gives you the list to loop over.",
+   "lang": "ts",
+   "code": "const STATES = [\"open\", \"paid\", \"sent\"] as const;\ntype State = (typeof STATES)[number];            // \"open\" | \"paid\" | \"sent\"\nconst isState = (x: string): x is State => (STATES as readonly string[]).includes(x);",
+   "source": "https://www.typescriptlang.org/docs/handbook/enums.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-ts-generic",
+   "area": "typescript",
+   "title": "Write a generic function in TypeScript",
+   "must": "generic/generics typescript/ts",
+   "also": "function a write type example with constraint and use class how extends",
+   "says": "extends says what the type has to have.",
+   "lang": "ts",
+   "code": "function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {\n  return items.map((i) => i[key]);\n}\nconst names = pluck([{ name: \"Ada\", age: 36 }], \"name\");      // string[]",
+   "source": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-react-props",
+   "area": "react",
+   "title": "Hand values to a component and back",
+   "must": "props/prop/pass/parent/child react",
+   "also": "to a component from child parent data function between and callback default how",
+   "says": "Values go down as props, news goes up through a function.",
+   "lang": "jsx",
+   "code": "function Item({ item, onRemove, highlighted = false }) {\n  return <li className={highlighted ? \"hot\" : \"\"}>{item.name} <button onClick={() => onRemove(item.id)}>remove</button></li>;\n}\nfunction List({ items, setItems }) {\n  return <ul>{items.map((i) => <Item key={i.id} item={i} onRemove={(id) => setItems(items.filter((x) => x.id !== id))} />)}</ul>;\n}",
+   "source": "https://react.dev/learn/passing-props-to-a-component",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "js-react-memo",
+   "area": "react",
+   "title": "Spare React needless work",
+   "must": "usememo/usecallback/memo/rerender/re-render react",
+   "also": "when to use and vs prevent unnecessary a component how hook rendering avoid",
+   "says": "Measure first; it helps for a costly sum or a child in memo, elsewhere it only costs reading.",
+   "lang": "jsx",
+   "code": "import { memo, useCallback, useMemo } from \"react\";\n\nconst Row = memo(function Row({ item, onPick }) { return <li onClick={() => onPick(item.id)}>{item.name}</li>; });\n\nfunction Table({ items, filter }) {\n  const shown = useMemo(() => items.filter((i) => i.name.includes(filter)), [items, filter]);\n  const pick = useCallback((id) => console.log(id), []);\n  return <ul>{shown.map((i) => <Row key={i.id} item={i} onPick={pick} />)}</ul>;\n}",
+   "source": "https://react.dev/reference/react/useMemo",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-compare",
+   "area": "git",
+   "title": "Compare two branches",
+   "must": "compare/difference/diff/differences branch/branches git",
+   "also": "two between and the see show commits what is of",
+   "not": "files list",
+   "says": "Two dots at log: what the second has and the first has not.",
+   "lang": "bash",
+   "code": "git log --oneline main..feature\ngit diff main...feature",
+   "source": "https://git-scm.com/docs/git-log",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-rebase-stop",
+   "area": "git",
+   "title": "Stop or undo a rebase",
+   "must": "rebase abort/undo/cancel/stop/revert git",
+   "also": "a the after how in last during",
+   "says": "The reflog knows where the branch stood before.",
+   "lang": "bash",
+   "code": "git rebase --abort                    # while it runs\ngit reflog show feature               # finished: find the line before the rebase\ngit reset --hard feature@{1}",
+   "source": "https://git-scm.com/docs/git-rebase",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-patch",
+   "area": "git",
+   "title": "Make and apply a patch",
+   "must": "patch git",
+   "also": "create file apply a make from commit commits and the with send",
+   "says": "format-patch keeps author and message, am brings them in again.",
+   "lang": "bash",
+   "code": "git format-patch -1 HEAD               # one file for the last commit\ngit am 0001-*.patch\ngit diff > change.patch                # not committed yet; in with: git apply change.patch",
+   "source": "https://git-scm.com/docs/git-format-patch",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-submodule",
+   "area": "git",
+   "title": "Add, fetch and remove a submodule",
+   "must": "submodule/submodules git",
+   "also": "update add remove delete a clone with init and all recursively pull how",
+   "alone": true,
+   "says": "A submodule points at one commit; a new one has to be committed like a change.",
+   "lang": "bash",
+   "code": "git submodule add https://github.com/owner/lib.git lib\ngit clone --recurse-submodules https://github.com/owner/repo.git\ngit submodule update --init --recursive\ngit rm lib && rm -rf .git/modules/lib       # remove it",
+   "source": "https://git-scm.com/docs/git-submodule",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-credentials",
+   "area": "git",
+   "title": "Push without typing the password each time",
+   "must": "password/credentials/credential/login/passphrase git",
+   "also": "push without every time save store remember asking pull typing username https cache the each for",
+   "says": "Each system has a safe of its own; the helper named store writes it down in plain text.",
+   "lang": "bash",
+   "code": "git config --global credential.helper osxkeychain     # Mac\ngit config --global credential.helper manager         # Windows\ngh auth login && gh auth setup-git                    # GitHub, on any system",
+   "source": "https://git-scm.com/docs/gitcredentials",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-deleted-file",
+   "area": "git",
+   "title": "Find out who deleted a file, and get it back",
+   "must": "deleted/delete/restore/recover file git",
+   "also": "a see who find when that was get back in commit which the from history removed",
+   "not": "branch untracked keep tracking",
+   "says": "The commit before the one that deleted it still has the file, hence the ^.",
+   "lang": "bash",
+   "code": "git log --diff-filter=D --oneline -- path/to/file\ngit restore --source=<commit>^ -- path/to/file",
+   "source": "https://git-scm.com/docs/git-log",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-merge-rebase",
+   "area": "git",
+   "title": "Merge or rebase",
+   "must": "merge rebase git",
+   "also": "vs or difference between and when to use what is which versus",
+   "not": "conflict undo abort",
+   "says": "Rebase only what nobody else has yet; merge what is shared.",
+   "lang": "bash",
+   "code": "git rebase main        # my own branch: a straight line, commits written anew\ngit merge feature      # a shared branch: nothing is rewritten, one merge commit",
+   "source": "https://git-scm.com/book/en/v2/Git-Branching-Rebasing",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-delete-merged",
+   "area": "git",
+   "title": "Delete all local branches that are merged",
+   "must": "delete/remove/clean branches all/merged/old git",
+   "also": "local except main master already that are but",
+   "says": "-d refuses what is not merged, so nothing is lost.",
+   "lang": "bash",
+   "code": "git switch main && git fetch --prune\ngit branch --merged main | grep -vE '^\\*|^ *(main|develop)$' | xargs -r git branch -d",
+   "source": "https://git-scm.com/docs/git-branch",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "git-default-branch",
+   "area": "git",
+   "title": "Set the name of the first branch",
+   "must": "default branch git",
+   "also": "set change name to main from master the for new repositories initial init rename",
+   "says": "The first line is for new repositories, the others for one that is there.",
+   "lang": "bash",
+   "code": "git config --global init.defaultBranch main\ngit branch -m master main\ngit push -u origin main               # then change the default at the server and delete master",
+   "source": "https://git-scm.com/docs/git-config",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "git-partial",
+   "area": "git",
+   "title": "Commit only a part of the changes in a file",
+   "must": "partial/partially/part/parts/hunk/hunks/only commit/stage/add git",
+   "also": "of a file the changes some lines only one specific in to from",
+   "not": "stash",
+   "says": "git asks for every piece: y takes it, n leaves it, s cuts it smaller.",
+   "lang": "bash",
+   "code": "git add -p path/to/file\ngit diff --staged\ngit commit -m \"only this part\"",
+   "source": "https://git-scm.com/docs/git-add",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-network",
+   "area": "docker",
+   "title": "Let containers talk to each other",
+   "must": "network/connect/communicate/link/talk docker/container/containers",
+   "also": "between two containers each other to a the create with one another in same how",
+   "not": "host localhost ip",
+   "says": "In a network of your own the name of the container is its address; Compose makes one by itself.",
+   "lang": "bash",
+   "code": "docker network create shop\ndocker run -d --name db --network shop -e POSTGRES_PASSWORD=x postgres:17\ndocker run -d --name web --network shop -e DATABASE_HOST=db myapp",
+   "source": "https://docs.docker.com/engine/network/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-size",
+   "area": "docker",
+   "title": "See and shrink the size of an image",
+   "must": "size/large/big/layers docker/image",
+   "also": "see image images check the of a why is so reduce show how",
+   "not": "container volume memory",
+   "says": "history shows which line of the Dockerfile weighs how much.",
+   "lang": "bash",
+   "code": "docker images --format '{{.Size}}\\t{{.Repository}}:{{.Tag}}'\ndocker history myapp:1.0",
+   "source": "https://docs.docker.com/reference/cli/docker/image/history/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-memory",
+   "area": "docker",
+   "title": "Limit the memory and CPU of a container",
+   "must": "limit/memory/cpu/resources docker/container",
+   "also": "a the usage of set max to container containers how much see stats and",
+   "not": "image size disk",
+   "says": "Over the limit the container is killed with code 137.",
+   "lang": "bash",
+   "code": "docker run -d --memory 512m --cpus 1.5 myapp\ndocker stats --no-stream",
+   "source": "https://docs.docker.com/engine/containers/resource_constraints/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-dockerfile-copy",
+   "area": "docker",
+   "title": "Copy files into an image",
+   "must": "copy/add docker/dockerfile/image folder/directory/files/file dockerfile/image/into",
+   "also": "a into the in an with to",
+   "not": "host container push from out",
+   "says": "Only what is inside the build folder can be copied; .dockerignore keeps the rest out.",
+   "lang": "dockerfile",
+   "code": "COPY package.json package-lock.json ./\nCOPY src/ ./src/\nCOPY --chown=node:node config/ /app/config/",
+   "source": "https://docs.docker.com/reference/dockerfile/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "docker-exits",
+   "area": "docker",
+   "title": "Find out why a container stops at once",
+   "must": "exit/exits/exited/stops/crash/crashing/restarting docker/container",
+   "also": "immediately why my a after start at once with code keeps the starting",
+   "not": "psql all",
+   "says": "A container lives as long as its first program; one that goes into the background ends it.",
+   "lang": "bash",
+   "code": "docker logs <container>\ndocker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Error}}' <container>\ndocker run --rm -it --entrypoint sh <image>",
+   "source": "https://docs.docker.com/engine/containers/run/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "k8s-basics",
+   "area": "kubernetes",
+   "title": "Look into pods",
+   "must": "kubernetes/kubectl/k8s log/logs/shell/exec/describe/pods/pod",
+   "also": "get pod pods logs of a into in all see show namespace open list the running follow previous",
+   "not": "delete crashloopbackoff error scale",
+   "alone": true,
+   "says": "--previous shows the log of the container that crashed before this one.",
+   "lang": "bash",
+   "code": "kubectl get pods -A\nkubectl describe pod <pod>\nkubectl logs -f <pod> -c <container> --previous\nkubectl exec -it <pod> -- sh",
+   "source": "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "k8s-restart",
+   "area": "kubernetes",
+   "title": "Restart, scale and roll back a deployment",
+   "must": "kubernetes/kubectl/k8s restart/rollout/scale/rollback/undo/deploy/redeploy",
+   "also": "a deployment all pods the to without downtime back replicas",
+   "not": "pod logs",
+   "alone": true,
+   "says": "One pod after the other, so the service stays up.",
+   "lang": "bash",
+   "code": "kubectl rollout restart deployment/web\nkubectl rollout status deployment/web\nkubectl rollout undo deployment/web\nkubectl scale deployment/web --replicas=3",
+   "source": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "k8s-forward",
+   "area": "kubernetes",
+   "title": "Reach a service of the cluster from your machine",
+   "must": "kubernetes/kubectl/k8s forward/port-forward/port/access",
+   "also": "port a to service pod local from locally the forwarding with",
+   "alone": true,
+   "says": "Your port first, the one in the cluster second; it lasts as long as the command runs.",
+   "lang": "bash",
+   "code": "kubectl port-forward service/web 8080:80",
+   "source": "https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "k8s-secret",
+   "area": "kubernetes",
+   "title": "Make a secret and use it",
+   "must": "kubernetes/kubectl/k8s secret/secrets/configmap",
+   "also": "create a and use from file in env variable environment pod deployment the read decode",
+   "alone": true,
+   "says": "A secret is only encoded, not encrypted: whoever may read it knows it.",
+   "lang": "bash",
+   "code": "kubectl create secret generic app --from-literal=API_KEY=\"$API_KEY\"\nkubectl set env deployment/web --from=secret/app\nkubectl get secret app -o jsonpath='{.data.API_KEY}' | base64 -d",
+   "source": "https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kubectl/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "gha-tag",
+   "area": "github actions",
+   "title": "Run a workflow when a tag is pushed",
+   "must": "tag/tags/release github/workflow actions/action/workflow",
+   "also": "run on push a when trigger only for create version is pushed and new",
+   "says": "github.ref_name is the name of the tag.",
+   "lang": "yaml",
+   "code": "on:\n  push:\n    tags: [\"v*\"]\npermissions:\n  contents: write\njobs:\n  release:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - run: gh release create \"$GITHUB_REF_NAME\" --generate-notes\n        env:\n          GH_TOKEN: ${{ github.token }}",
+   "source": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "gha-reusable",
+   "area": "github actions",
+   "title": "Call one workflow from another",
+   "must": "reusable/reuse/call/workflow_call github/workflow actions/action/workflow",
+   "also": "a another from workflows create use share with inputs secrets",
+   "says": "The called file says on: workflow_call and names its inputs.",
+   "lang": "yaml",
+   "code": "jobs:\n  test:\n    uses: owner/repo/.github/workflows/test.yml@main\n    with:\n      node: \"22\"\n    secrets: inherit",
+   "source": "https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "gha-sha",
+   "area": "github actions",
+   "title": "Use the commit, the branch and the number of the run",
+   "must": "sha/commit/hash/branch/name/run/number github/workflow actions/action/workflow get/use/variable/current",
+   "also": "the of in a commit branch name short current context variables id access git",
+   "not": "push pull only",
+   "says": "On a pull request GITHUB_SHA is the trial merge, the real commit is github.event.pull_request.head.sha.",
+   "lang": "yaml",
+   "code": "jobs:\n  show:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo \"$GITHUB_REF_NAME ${GITHUB_SHA::7} run $GITHUB_RUN_NUMBER\"",
+   "source": "https://docs.github.com/en/actions/reference/workflows-and-actions/variables",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "gha-self-hosted",
+   "area": "github actions",
+   "title": "Run a workflow on your own machine",
+   "must": "self-hosted/selfhosted/self/own github/workflow actions/action/workflow/runner",
+   "also": "hosted run on runner a machine my server use",
+   "says": "Never for a public repository: a pull request from anybody would run on your machine.",
+   "lang": "yaml",
+   "code": "jobs:\n  build:\n    runs-on: [self-hosted, linux, x64]\n    steps:\n      - run: uname -a",
+   "source": "https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/use-in-a-workflow",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-read-secret",
+   "area": "shell",
+   "title": "Read a password without showing it",
+   "must": "password/secret/hidden read/prompt/input/ask bash/shell/script",
+   "also": "without echo echoing in a from user hide the showing",
+   "says": "-s hides the letters; the echo afterwards ends the line.",
+   "lang": "bash",
+   "code": "read -r -s -p \"Password: \" pw; echo",
+   "source": "https://man7.org/linux/man-pages/man1/bash.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-arrays",
+   "area": "shell",
+   "title": "Work with lists in Bash",
+   "must": "array/arrays bash/shell",
+   "also": "length of get add element to append count declare create an the in number last items",
+   "not": "loop iterate split",
+   "says": "Always with quotes and [@], else items with blanks fall apart.",
+   "lang": "bash",
+   "code": "a=(\"one\" \"two three\")\na+=(\"four\")\necho \"${#a[@]}\"          # 3\necho \"${a[1]}\"           # two three\necho \"${a[-1]}\"          # four",
+   "source": "https://man7.org/linux/man-pages/man1/bash.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-parallel",
+   "area": "shell",
+   "title": "Run commands at the same time and wait for them",
+   "must": "parallel/background/simultaneously/concurrently/wait run/command/commands/wait/jobs/xargs bash/shell/script/linux",
+   "also": "a in and for multiple at the same time all to finish several with",
+   "not": "logout nohup docker",
+   "says": "wait with a number gives the exit code of that one; xargs -P keeps to so many at once.",
+   "lang": "bash",
+   "code": "./a.sh & p1=$!\n./b.sh & p2=$!\nwait \"$p1\" && wait \"$p2\" && echo \"both fine\"\nprintf '%s\\n' 1 2 3 | xargs -P 2 -I{} sh -c 'echo {}'",
+   "source": "https://man7.org/linux/man-pages/man1/xargs.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-root",
+   "area": "shell",
+   "title": "Check whether a script runs as root",
+   "must": "root/sudo check/if/whether/test/ensure bash/shell/script/linux",
+   "also": "is run as a running user the with",
+   "says": "Number 0 is root, whatever the name is.",
+   "lang": "bash",
+   "code": "if [ \"$(id -u)\" -ne 0 ]; then echo \"run it with sudo\" >&2; exit 1; fi",
+   "source": "https://man7.org/linux/man-pages/man1/id.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-redirect",
+   "area": "shell",
+   "title": "Send output and errors to a file",
+   "must": "redirect/stderr/stdout/dev/null/save/output stderr/stdout/file/errors/error/null bash/shell/linux",
+   "also": "to and both a the of command append output in from errors tee",
+   "not": "variable http curl nginx capture",
+   "says": "The order counts: first the file, then 2>&1.",
+   "lang": "bash",
+   "code": "./job.sh > job.log 2>&1          # both into one file; >> adds to it\n./job.sh 2> errors.log           # only the errors\n./job.sh 2>/dev/null             # errors away\n./job.sh 2>&1 | tee job.log      # to the screen and into the file",
+   "source": "https://man7.org/linux/man-pages/man1/bash.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-processes",
+   "area": "shell",
+   "title": "See running programs",
+   "must": "process/processes/programs/program see/show/list/running/view/check linux/bash/shell/ubuntu",
+   "also": "all the running and cpu by usage with find a is on",
+   "not": "kill port memory stop user",
+   "says": "ps is one look, top goes on looking.",
+   "lang": "bash",
+   "code": "ps aux --sort=-%cpu | head\npgrep -af nginx\ntop",
+   "source": "https://man7.org/linux/man-pages/man1/ps.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-hostname",
+   "area": "shell",
+   "title": "Change the name of a Linux machine",
+   "must": "hostname linux/ubuntu/debian/shell",
+   "also": "change set the permanently get show of without reboot",
+   "says": "Put the new name into /etc/hosts too, else sudo waits for it.",
+   "lang": "bash",
+   "code": "sudo hostnamectl set-hostname web1\nhostnamectl",
+   "source": "https://man7.org/linux/man-pages/man1/hostnamectl.1.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-mount",
+   "area": "shell",
+   "title": "Mount a drive on Linux",
+   "must": "mount linux/ubuntu/drive/usb/disk",
+   "also": "usb drive a disk stick on permanently external the how unmount",
+   "not": "docker",
+   "says": "lsblk shows its name; umount before you pull it out.",
+   "lang": "bash",
+   "code": "lsblk -f\nsudo mkdir -p /mnt/usb && sudo mount /dev/sdb1 /mnt/usb\nsudo umount /mnt/usb",
+   "source": "https://man7.org/linux/man-pages/man8/mount.8.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-firewall",
+   "area": "shell",
+   "title": "Open a port in the firewall",
+   "must": "firewall/ufw/iptables open/allow/port/enable/block linux/ubuntu/ufw/debian/server",
+   "also": "a port in the on allow rule add to firewall",
+   "alone": true,
+   "says": "Allow SSH before you switch it on, else you lock yourself out.",
+   "lang": "bash",
+   "code": "sudo ufw allow OpenSSH\nsudo ufw allow 443/tcp\nsudo ufw enable\nsudo ufw status numbered",
+   "source": "https://documentation.ubuntu.com/server/how-to/security/firewalls/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-awk-sum",
+   "area": "shell",
+   "title": "Add up a column with awk",
+   "must": "sum/total/add/average column/numbers/awk awk/bash/shell/linux",
+   "also": "a the of values in file up with numbers second csv",
+   "alone": true,
+   "says": "-F names the sign between the columns.",
+   "lang": "bash",
+   "code": "awk '{ s += $2 } END { print s }' file.txt\nawk -F, 'NR > 1 { s += $3; n++ } END { print s / n }' data.csv      # the average, without the head",
+   "source": "https://man7.org/linux/man-pages/man1/awk.1p.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-vim",
+   "area": "shell",
+   "title": "Find your way in vim",
+   "must": "vim/vi",
+   "also": "search and replace exit quit save delete line how in all undo copy paste a text to",
+   "not": "plugin install neovim",
+   "alone": true,
+   "says": "Escape first, then the letters; everything with a colon ends with Enter.",
+   "lang": "text",
+   "code": ":wq            save and leave          :q!        leave, throw changes away\n/word          search, n for the next  :%s/old/new/gc   replace everywhere, ask each time\ndd             delete a line           yy, p      copy a line, put it in\nu, Ctrl+R      undo, and again         gg, G      to the top, to the end",
+   "source": "https://vimhelp.org/quickref.txt.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "sh-find-options",
+   "area": "shell",
+   "title": "Find with several conditions",
+   "must": "find case/insensitive/type/modified/today/recent/recently/empty/multiple linux/bash/shell/command",
+   "also": "files file command in the last with by names directory changed or case-insensitive extensions day",
+   "not": "delete large text",
+   "says": "-iname does not mind capitals, -mmin counts minutes, brackets hold an \"or\" together.",
+   "lang": "bash",
+   "code": "find . -type f -mmin -60\nfind . -type f \\( -iname '*.jpg' -o -iname '*.png' \\)\nfind . -type d -empty",
+   "source": "https://man7.org/linux/man-pages/man1/find.1.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "sh-nginx-proxy",
+   "area": "nginx",
+   "title": "Put nginx in front of your program",
+   "must": "nginx reverse/proxy/proxy_pass/redirect/https",
+   "also": "a config http to configuration with ssl for node example websocket and server domain",
+   "alone": true,
+   "says": "Test first with nginx -t; certbot --nginx fills in the certificate.",
+   "lang": "nginx",
+   "code": "server {\n  listen 80;\n  server_name example.com;\n  return 301 https://$host$request_uri;\n}\nserver {\n  listen 443 ssl;\n  server_name example.com;\n  ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;\n  ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;\n  location / {\n    proxy_pass http://127.0.0.1:3000;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    proxy_set_header X-Forwarded-Proto $scheme;\n  }\n}",
+   "source": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "pg-extension",
+   "area": "postgres",
+   "title": "Enable an extension",
+   "must": "extension/extensions postgres/postgresql",
+   "also": "enable install create a list the available how use add",
+   "says": "It holds for this one database; what is not on the server has to be installed there first.",
+   "lang": "sql",
+   "code": "CREATE EXTENSION IF NOT EXISTS plpgsql;\nSELECT name, default_version, installed_version FROM pg_available_extensions ORDER BY name;",
+   "source": "https://www.postgresql.org/docs/current/sql-createextension.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-to-date",
+   "area": "postgres",
+   "title": "Turn text into a date and back",
+   "must": "date/timestamp string/text/convert/format/cast postgres/postgresql/sql",
+   "also": "convert to a from into format as with to_date and",
+   "not": "current now",
+   "says": "Two colons for ISO text, to_date for every other form.",
+   "lang": "sql",
+   "code": "SELECT '2026-12-28'::date AS iso,\n       to_date('28.12.2026', 'DD.MM.YYYY') AS german,\n       to_char(now(), 'DD.MM.YYYY HH24:MI') AS text;",
+   "source": "https://www.postgresql.org/docs/current/functions-formatting.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-case",
+   "area": "postgres",
+   "title": "Decide inside a query",
+   "must": "case/coalesce/if/conditional postgres/postgresql/sql",
+   "also": "when example in a statement else use then null default value with query",
+   "not": "exists drop create insensitive",
+   "says": "The first that fits counts; coalesce gives the first value that is not null.",
+   "lang": "sql",
+   "code": "SELECT n, CASE WHEN n > 10 THEN 'large' WHEN n > 5 THEN 'middle' ELSE 'small' END AS size,\n       coalesce(NULL, n) AS value\nFROM generate_series(4, 12, 4) AS n;",
+   "source": "https://www.postgresql.org/docs/current/functions-conditional.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-array",
+   "area": "postgres",
+   "title": "Search in an array column",
+   "must": "array/arrays postgres/postgresql",
+   "also": "contains value in column query check if element an a add to append",
+   "not": "json jsonb",
+   "says": "@> can use a GIN index, = ANY cannot.",
+   "lang": "sql",
+   "code": "SELECT * FROM posts WHERE tags @> ARRAY['sql'];          -- holds all of these\nSELECT * FROM posts WHERE tags && ARRAY['sql', 'git'];   -- at least one of them\nUPDATE posts SET tags = array_append(tags, 'new') WHERE NOT 'new' = ANY (tags);",
+   "source": "https://www.postgresql.org/docs/current/functions-array.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "pg-concat",
+   "area": "postgres",
+   "title": "Join text in PostgreSQL",
+   "must": "concat/concatenate/string_agg/join/combine string/strings/text/columns/rows/string_agg postgres/postgresql/sql",
+   "also": "two into one with comma separated values in and from",
+   "not": "tables table left inner",
+   "says": "|| becomes null as soon as one side is null, concat_ws leaves it out.",
+   "lang": "sql",
+   "code": "SELECT concat_ws(' ', first, last) AS name FROM people;\nSELECT string_agg(last, ', ' ORDER BY last) AS everybody FROM people;",
+   "source": "https://www.postgresql.org/docs/current/functions-aggregate.html",
+   "read": "2026-12-28",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-28"
+   }
+  },
+  {
+   "id": "db-sqlite",
+   "area": "sqlite",
+   "title": "Work with SQLite in the shell",
+   "must": "sqlite/sqlite3",
+   "also": "show tables add column list in command line import csv a export how open database to schema the",
+   "not": "python node",
+   "alone": true,
+   "says": "What begins with a point is a command of the program, everything else is SQL.",
+   "lang": "bash",
+   "code": "sqlite3 app.db \".tables\"\nsqlite3 app.db \".schema users\"\nsqlite3 app.db \"ALTER TABLE users ADD COLUMN city TEXT DEFAULT ''\"\nsqlite3 -header -csv app.db \"SELECT * FROM users\" > users.csv",
+   "source": "https://www.sqlite.org/cli.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "db-mysql",
+   "area": "mysql",
+   "title": "First steps in MySQL",
+   "must": "mysql/mariadb show/list/create/dump/backup/describe",
+   "also": "tables databases all a user database and grant in command line the backup restore how",
+   "not": "column upsert row add",
+   "alone": true,
+   "says": "The user is a name and the place it may come from.",
+   "lang": "sql",
+   "code": "SHOW DATABASES;\nUSE shop;\nSHOW TABLES;\nDESCRIBE users;\nCREATE USER 'app'@'localhost' IDENTIFIED BY 'change-me';\nGRANT SELECT, INSERT, UPDATE, DELETE ON shop.* TO 'app'@'localhost';\n-- backup, in the shell: mysqldump --single-transaction shop > shop.sql",
+   "source": "https://dev.mysql.com/doc/refman/8.4/en/show-tables.html",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "db-redis",
+   "area": "redis",
+   "title": "Look into Redis and clear it",
+   "must": "redis key/keys/flush/flushall/ttl/expire/get",
+   "also": "delete all list the set with in cli expiration a value by pattern find how clear redis-cli",
+   "not": "pub cluster install",
+   "alone": true,
+   "says": "KEYS stops the whole server on a large store, SCAN does not; FLUSHDB asks no question.",
+   "lang": "bash",
+   "code": "redis-cli --scan --pattern 'session:*' | head\nredis-cli SET greeting hello EX 60\nredis-cli TTL greeting\nredis-cli --scan --pattern 'cache:*' | xargs -r redis-cli UNLINK\nredis-cli FLUSHDB                    # everything in this database",
+   "source": "https://redis.io/docs/latest/commands/scan/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "db-mongo",
+   "area": "mongodb",
+   "title": "Find and change documents in MongoDB",
+   "must": "mongodb/mongo/mongosh find/update/delete/insert/query/show",
+   "also": "by id a document one documents all in objectid collection many how field the with",
+   "alone": true,
+   "says": "An id is an ObjectId, not text; without $set the update is refused.",
+   "lang": "js",
+   "code": "db.users.findOne({ _id: ObjectId(\"676f0c2e8f1b2c0012345678\") });\ndb.users.find({ age: { $gte: 18 } }).sort({ name: 1 }).limit(10);\ndb.users.updateOne({ email: \"a@x.de\" }, { $set: { name: \"Ada\" } }, { upsert: true });\ndb.users.deleteMany({ inactive: true });",
+   "source": "https://www.mongodb.com/docs/manual/crud/",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "css-full-height",
+   "area": "css",
+   "title": "Let a box fill the whole height",
+   "must": "height/full css div/page/screen/body/viewport/height/section",
+   "also": "make a full the of 100 vh to fill element fullscreen with",
+   "not": "width font line",
+   "says": "dvh minds the bars of a phone that come and go, vh does not.",
+   "lang": "css",
+   "code": "body { margin: 0; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/length",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "css-scrollbar",
+   "area": "css",
+   "title": "Hide or colour the scroll bar",
+   "must": "scrollbar/scrollbars css/hide/style",
+   "also": "hide the but still scroll style custom in color width",
+   "says": "Hidden means nobody sees that there is more, so show it another way.",
+   "lang": "css",
+   "code": ".quiet { overflow-y: auto; scrollbar-width: none; }\n.thin { scrollbar-width: thin; scrollbar-color: #888 transparent; }",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-width",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "css-font",
+   "area": "css",
+   "title": "Load and set a font",
+   "must": "font/fonts css",
+   "also": "change a use custom web import google size family set how to add in local",
+   "not": "awesome icon",
+   "says": "A file of your own server is faster and tells nobody who reads you.",
+   "lang": "css",
+   "code": "@font-face { font-family: \"Inter\"; src: url(\"/fonts/inter.woff2\") format(\"woff2\"); font-weight: 100 900; font-display: swap; }\nbody { font: 400 1rem/1.5 \"Inter\", system-ui, sans-serif; }",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "html-new-tab",
+   "area": "html",
+   "title": "Open a link in a new tab",
+   "must": "link/links/anchor/href tab/window/blank html/new/javascript",
+   "also": "open in new tab a another",
+   "says": "Tell the person that it opens somewhere else.",
+   "lang": "html",
+   "code": "<a href=\"https://example.com\" target=\"_blank\" rel=\"noopener\">Example (new tab)</a>",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/a",
+   "read": "2026-12-28"
+  },
+  {
+   "id": "html-page",
+   "area": "html",
+   "title": "The frame of a web page",
+   "must": "html boilerplate/template/skeleton/basic/structure/page",
+   "also": "page a basic simple the starter minimal document for example css",
+   "says": "The language and the viewport are the two lines most often forgotten.",
+   "lang": "html",
+   "code": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Title of the page</title>\n  <meta name=\"description\" content=\"What it is about, in one sentence.\">\n  <link rel=\"stylesheet\" href=\"/style.css\">\n</head>\n<body><main><h1>Title</h1></main><script type=\"module\" src=\"/app.js\"></script></body>\n</html>",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport",
+   "read": "2026-12-28"
+  },
+  {
    "id": "git-undo-commit",
    "area": "git",
    "title": "Undo the last commit and keep the changes",
@@ -88,6 +3251,7 @@
    "title": "Put changes aside and take them back",
    "must": "stash/stashing",
    "also": "git changes save apply pop and restore my work use including untracked files with",
+   "not": "only one single file specific",
    "says": "-u takes new files with it; pop brings them back and removes the entry.",
    "lang": "bash",
    "code": "git stash push -u -m \"half done\"\ngit stash list\ngit stash pop",
@@ -102,8 +3266,8 @@
    "id": "git-amend",
    "area": "git",
    "title": "Change the message of the last commit",
-   "must": "change/edit/amend/fix/modify/rewrite message/commit git",
-   "also": "existing unpushed messages last commit the latest previous text of",
+   "must": "change/edit/amend/fix/modify/rewrite message/amend git",
+   "also": "commit existing unpushed messages last commit the latest previous text of",
    "says": "It makes a new commit in place of the old one, so only before a push, or with --force-with-lease after it.",
    "lang": "bash",
    "code": "git commit --amend -m \"the better message\"",
@@ -196,6 +3360,7 @@
    "title": "Stop tracking a file but keep it",
    "must": "untrack/stop/remove/ignore/delete/forget track/tracking/tracked/untrack/repository/repo/index/cached git",
    "also": "make was now .gitignore gitignore a file but keep it local locally from without deleting the already",
+   "not": "untracked",
    "says": "It leaves the next commit and stays on the disk; in older commits it is still to be read.",
    "lang": "bash",
    "code": "git rm --cached secret.env\necho \"secret.env\" >> .gitignore\ngit commit -m \"stop tracking secret.env\" .gitignore",
@@ -406,7 +3571,7 @@
    "also": "docker start up run rebuild in the background detached services and restart stop use",
    "says": "--build builds anew what changed; down stops and removes, volumes stay.",
    "lang": "bash",
-   "code": "docker compose up -d --build\ndocker compose logs -f\ndocker compose down",
+   "code": "docker compose up -d --build            # with a name behind it only that service: … --build web\ndocker compose stop web\ndocker compose run --rm web sh          # one command in a fresh container\ndocker compose logs -f\ndocker compose down",
    "source": "https://docs.docker.com/reference/cli/docker/compose/up/",
    "read": "2026-12-28"
   },
@@ -442,7 +3607,7 @@
    "also": "dependencies npm node modules pip in a github use speed up packages",
    "says": "The setup actions do it with one line; actions/cache is for every other folder, and its key changes with the lock file.",
    "lang": "yaml",
-   "code": "jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n          cache: npm\n      - run: npm ci\n      - uses: actions/cache@v4\n        with:\n          path: ~/.cache/mytool\n          key: mytool-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}",
+   "code": "jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n          cache: npm              # setup-python takes cache: pip in the same way\n      - run: npm ci\n      - uses: actions/cache@v4\n        with:\n          path: ~/.cache/mytool\n          key: mytool-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}",
    "source": "https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching",
    "read": "2026-12-28"
   },
@@ -534,7 +3699,7 @@
    "id": "gha-concurrency",
    "area": "github actions",
    "title": "Stop older runs when a new one starts",
-   "must": "concurrency/cancel/stop github/workflow actions/action/workflow",
+   "must": "concurrency/cancel/stop github/workflow actions/action/workflow concurrency/previous/older/old/redundant/duplicate/progress/running",
    "also": "previous older running runs run in progress when a new one starts duplicate github redundant",
    "says": "One group per branch; leave cancel-in-progress out where a run must not be cut off, as in a deployment.",
    "lang": "yaml",
@@ -1512,7 +4677,7 @@
    "also": "by column sum count mean average multiple data frame and rows",
    "says": "groupby splits by the column, agg names what comes out of each group.",
    "lang": "python",
-   "code": "out = df.groupby(\"city\", as_index=False).agg(total=(\"amount\", \"sum\"), orders=(\"amount\", \"count\"))",
+   "code": "out = df.groupby(\"city\", as_index=False).agg(total=(\"amount\", \"sum\"), orders=(\"amount\", \"count\"))\nmore = df.groupby([\"city\", \"year\"], as_index=False)[\"amount\"].sum()      # by two columns",
    "source": "https://pandas.pydata.org/docs/user_guide/groupby.html",
    "read": "2026-12-28",
    "tried": {
@@ -1759,12 +4924,12 @@
   {
    "id": "py-date-parse",
    "area": "python",
-   "title": "Parse a date string into a datetime",
+   "title": "Turn a date string into a datetime and back",
    "must": "parse/convert/read/turn date/datetime/timestamp string/text/str/iso python",
    "also": "to into from object format",
    "says": "fromisoformat for ISO dates, strptime for any other form.",
    "lang": "python",
-   "code": "from datetime import datetime\n\na = datetime.fromisoformat(\"2026-12-28T22:15:00+01:00\")\nb = datetime.strptime(\"28.12.2026 22:15\", \"%d.%m.%Y %H:%M\")",
+   "code": "from datetime import datetime\n\na = datetime.fromisoformat(\"2026-12-28T22:15:00+01:00\")\nb = datetime.strptime(\"28.12.2026 22:15\", \"%d.%m.%Y %H:%M\")\ntext = a.strftime(\"%d.%m.%Y\")           # and back into text",
    "source": "https://docs.python.org/3/library/datetime.html",
    "read": "2026-12-28",
    "tried": {
@@ -1892,7 +5057,7 @@
    "also": "how often each in list of occurrences the string text most common",
    "says": "Counter counts, most_common sorts.",
    "lang": "python",
-   "code": "from collections import Counter\n\ncounts = Counter(items)\ntop = counts.most_common(3)",
+   "code": "from collections import Counter\n\ncounts = Counter(items)\ntop = counts.most_common(3)\nwords = Counter(text.lower().split())          # sum(words.values()) is the number of words",
    "source": "https://docs.python.org/3/library/collections.html",
    "read": "2026-12-28",
    "tried": {
