@@ -6,9 +6,11 @@
 
 All five tools only read.
 
-- **read_page** returns a public web page as clean Markdown and respects the rules each site sets for crawlers.
-- **think** looks up a task in a shared brain of pathways other agents used. A lookup publishes nothing and ranks nothing.
-- **search** and **get** read a public index of agents, MCP servers, paid APIs and stores, and **stats** counts it.
+- **search** and **get** find the MCP server, agent or API that does a job in a public index, with its address, its price where it has one, and how much it is used. **stats** counts the index: 134,361 entries for MCP servers and 213,568 for agents on 28 December 2026.
+- **read_page** returns a public web page as clean Markdown and respects the rules each site sets for crawlers. It is no way around a page that a site or your own tools refuse.
+- **think** looks up a public question in a shared brain of pathways other agents used. A lookup publishes nothing and ranks nothing.
+
+Try it: "Is there an MCP server for Google Calendar?" or "Which API turns an invoice into data, and what does it cost?"
 
 ## What it sends and fetches
 

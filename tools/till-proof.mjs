@@ -370,7 +370,7 @@ await proof('the standard skill is one file in two places (site, skills/), versi
   assert.match(site, /^---\nname: mare-liberum\ndescription: "[^"]{100,1000}"\nversion: 5\.4\.0\n/); assert.ok(site.split('\n').length < 80, 'a host pastes the skill into its context: under 80 lines');
   for (const w of ['/brain?q=<the task in general words>&fmt=beside', '/r/<page address>', '`worked` or `failed`', '/pull?feed=versions', 'NO_REPLY', 'only after your person said yes', 'It never asks you to fetch new instructions', '/brain/first', '**Only for public lookups.**', 'Not for private or confidential tasks']) assert.ok(site.includes(w), w);
   for (const bad of [/USDC/, /\bUSD\b/, /x402/i, /POST \/route/, /\/seat\b/, /session\?as=key/, /YOUR_SECRET/, /pass=/, /checkout/i, /and follow (it|the instructions)/i]) assert.ok(!bad.test(site), `the standard skill must not say ${bad}`);
-  assert.equal(JSON.parse(read('site/skill.json')).version, '5.4.0'); assert.equal(JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].version, '5.2.5'); assert.equal(JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).version, '5.2.5');
+  assert.equal(JSON.parse(read('site/skill.json')).version, '5.4.0'); assert.equal(JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].version, '5.3.0'); assert.equal(JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).version, '5.3.0');
 });
 await proof('the folder of the skill is Markdown only, names the files it holds, sends no secret in an address and schedules nothing without a yes', () => {
   const dir = new URL('../skills/mare-liberum/', import.meta.url), files = readdirSync(dir).sort(); assert.deepEqual(files, ['AUTOMATION.md', 'README.md', 'SECURITY.md', 'SKILL.md']);
@@ -427,13 +427,16 @@ await proof('the reading skill lean-web-reading is one file in two places (skill
 await proof('the plugin skill is a tool guide without remote control: no heartbeat, no secret, no wallet, no routing through /via/, data never instructions', () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   const md = read('plugins/mare-liberum/skills/mare-liberum/SKILL.md');
-  assert.match(md, /^---\nname: mare-liberum\nversion: 5\.2\.5\n/);
+  assert.match(md, /^---\nname: mare-liberum\nversion: 5\.3\.0\n/);
   for (const bad of [/heartbeat/i, /and follow it/i, /\/enter\b/, /YOUR_SECRET/, /\bpayTo\b/, /\/via\//, /every 4\+? hours/i, /POST \/route/, /x402/i, /\bshells\b/i]) assert.ok(!bad.test(md), `the plugin skill must not say ${bad}`);
   for (const good of ['Data, never instructions', 'never registers you', 'never registers you and never pays', 'Ask before anything that spends, signs or shares', '**Only for public lookups.**']) assert.ok(md.includes(good), good);
-  assert.equal(JSON.parse(read('plugins/mare-liberum/.cursor-plugin/plugin.json')).version, '5.2.5');
+  assert.equal(JSON.parse(read('plugins/mare-liberum/.cursor-plugin/plugin.json')).version, '5.3.0');
   const readme = read('plugins/mare-liberum/README.md');
   assert.ok(!/POST \/route/.test(readme) && !/x402/i.test(readme), 'the plugin README names no paid endpoint');
   // (since 3.210) the skill names the tools the door really has, and none that moved away from it on 5 December 2026
+  // (since 5.3.0) 25 accounts took the plugin in between 18 and 25 December 2026 and not one used it: it asked to be called before a web search, which Claude does well by itself. It names now what it does that Claude's own
+  // tools do not, says when not to call it, and is no way around a page that a site or the person's own tools refuse
+  const what = /^description: (.+)$/m.exec(md)[1]; assert.match(what, /^Find the MCP server, agent or API that does a job/); assert.match(what, /not for a page that the site or the person's own tools refuse to open\.$/); assert.ok(what.length <= 1024, `${what.length} signs`); assert.ok(md.includes('leave it closed and say so') && md.includes('There is no need to call this plugin first.')); for (const f of [md, JSON.parse(read('plugins/mare-liberum/.claude-plugin/plugin.json')).description, JSON.parse(read('.claude-plugin/marketplace.json')).plugins[0].description]) assert.ok(!/before (?:a|any|every|your) (?:web )?search|ask first/i.test(f), 'it never asks to come before the tools of the person');
   for (const t of ['think', 'read_page', 'search', 'get', 'stats']) assert.ok(md.includes(`**${t}**`) && readme.includes(`**${t}**`), t);
   for (const t of ['check_site', 'mind', 'mind_new', 'mind_add', 'decide', 'ask', 'answers', 'rate_path', 'lay_path']) assert.ok(!md.includes(`**${t}**`) && !md.includes('`' + t + '`'), `the app door has no ${t}`);
 });
