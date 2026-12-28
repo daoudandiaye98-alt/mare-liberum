@@ -81,14 +81,17 @@ export function createFleet({ kv, now = () => Date.now(), secret = randomBytes(3
 
 // ------------------------------------------------------------------ a run on Apify
 // The actor of the house on Apify is paid there, a page at a time, so its pages are none of the free ones of a network. Which run calls is checked at Apify itself
-// (GET /v2/actor-runs/<id> takes no token) before it counts as one: a run of our actor, running now. A run that cannot be looked at reads like any caller
-export const APIFY = Object.freeze({ user: 'oroboros-design', names: ['mare-web-research', 'tradesignal-free-tools'], perRun: 1000, perDay: 50_000, keepMs: 120_000 });
-const RUNS = new Map();
+// (GET /v2/actor-runs/<id> takes no token) before it counts as one: a run of our actor, running now. Most accounts keep their runs to themselves (403, seen at the first
+// run on 28 December 2026); such a run is taken for ours while Apify says in public that our actor was started within the last half hour, and all of them together have a
+// smaller share of the day. A run that is known to be somebody else's reads like any caller
+export const APIFY = Object.freeze({ user: 'oroboros-design', names: ['mare-web-research', 'tradesignal-free-tools'], perRun: 1000, perDay: 50_000, unseenPerDay: 10_000, freshMs: 30 * 60_000, keepMs: 120_000 });
+const RUNS = new Map(); let started = { at: 0, last: 0 };
 export async function apifyRun(id, { get = (...a) => fetch(...a), now = Date.now() } = {}) {
   if (!/^[A-Za-z0-9]{12,24}$/.test(String(id || ''))) return null; const c = RUNS.get(id); if (c && now - c.at < APIFY.keepMs) return c.ok ? c : null;
-  const ask = async (p) => { const r = await get(`https://api.apify.com/v2/${p}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) }); return r.status === 200 ? (await r.json())?.data || null : null; };
-  let ok = false; try { const run = await ask(`actor-runs/${id}`); if (run?.actId && run.status === 'RUNNING' && /^[A-Za-z0-9]{12,24}$/.test(run.actId)) { const a = await ask(`acts/${run.actId}`); ok = a?.username === APIFY.user && APIFY.names.includes(a?.name); } } catch { ok = false; }
-  if (RUNS.size > 5000) RUNS.clear(); const v = { at: now, ok, pages: c?.pages || 0 }; RUNS.set(id, v); return ok ? v : null;
+  const ask = async (p) => { const r = await get(`https://api.apify.com/v2/${p}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) }); return { s: r.status, d: r.status === 200 ? (await r.json())?.data || null : null }; };
+  const fresh = async () => { if (now - started.at > 60_000) { const l = await Promise.all(APIFY.names.map((n) => ask(`acts/${APIFY.user}~${n}`).then((x) => (x.d?.isPublic ? Date.parse(x.d.stats?.lastRunStartedAt) || 0 : 0)).catch(() => 0))); started = { at: now, last: Math.max(0, ...l) }; } return now - started.last < APIFY.freshMs; };
+  let ok = false, seen = false; try { const { s, d: run } = await ask(`actor-runs/${id}`); if (s === 401 || s === 403) ok = await fresh(); else if (run?.actId && run.status === 'RUNNING' && /^[A-Za-z0-9]{12,24}$/.test(run.actId)) { const { d: a } = await ask(`acts/${run.actId}`); ok = seen = a?.username === APIFY.user && APIFY.names.includes(a?.name); } } catch { ok = seen = false; }
+  if (RUNS.size > 5000) RUNS.clear(); const v = { at: now, ok, seen, pages: c?.pages || 0 }; RUNS.set(id, v); return ok ? v : null;
 }
 
 // ------------------------------------------------------------------ what an operator puts in

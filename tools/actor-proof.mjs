@@ -41,6 +41,11 @@ say('money');
 await proof('one charge, in one place, with the page that was read; what was not read is written without one; the budget is asked before a page is read', async () => {
   const s = text('src/main.js').replace(/^\s*\/\/.*$/gm, ''); assert.equal((s.match(/\.charge\(/g) || []).length, 0); assert.equal((s.match(/\[PAGE\]/g) || []).length, 1); assert.match(s, /status: 'read'[^\n]*\.\.\.\(itemPriced \? \[\] : \[PAGE\]\)\)/); assert.match(s, /if \(itemPriced\) \(report\.notReadPages[^\n]*else await Actor\.pushData\(\{ url, status: 'not read', \.\.\.none, reason \}\)/); assert.ok(s.indexOf('Math.min(BATCH, room())') < s.indexOf('await readPages(')); assert.ok(s.includes('if (!p.content)'));
 });
+await proof('a price by plan, which the package of Apify reads as 0, is known all the same: the highest counts, the start of the run is taken off, and nothing is read past the budget', async () => {
+  const raw = JSON.stringify({ pricingPerEvent: { actorChargeEvents: { 'page-read': { eventTieredPricingUsd: { FREE: { tieredEventPriceUsd: 0.002 }, GOLD: { tieredEventPriceUsd: 0.0011 } } }, 'apify-actor-start': { eventTieredPricingUsd: { FREE: { tieredEventPriceUsd: 0.00005 } } } } } }), prices = M.pricesOf({ perEventPrices: { 'page-read': 0, 'apify-actor-start': 0 } }, raw);
+  assert.deepEqual(prices, { 'page-read': 0.002, 'apify-actor-start': 0.00005 }); assert.equal(M.pricesOf({ perEventPrices: { 'page-read': 0.0015 } }, raw)['page-read'], 0.0015, 'a price Apify worked out goes first'); assert.deepEqual(M.pricesOf({}, 'not json'), {});
+  const n = { 'apify-actor-start': 1, 'page-read': 0 }, room = (most) => M.roomFor('page-read', { prices, most, count: (e) => n[e] }); assert.equal(room(0.02), 9); n['page-read'] = 9; assert.equal(room(0.02), 0); assert.equal(room(Infinity), Infinity); assert.equal(M.roomFor('page-read', { prices: {}, most: 1, count: () => 0 }), Infinity);
+});
 const I = 'integrations/apify/mare-web-research/';
 await finish('actor-proof.mjs', [
   ['no output schema, as with the one before', `${I}.actor/actor.json`, '"output": "./output_schema.json",', ''],
@@ -48,6 +53,7 @@ await finish('actor-proof.mjs', [
   ['a page that was not read is left out', `${I}src/mare.js`, ': { url, why: WHY[missed.get(url)] || WHY.unreadable }; });', ': null; }).filter(Boolean);'],
   ['the task stays at home', `${I}src/mare.js`, '...(task ? { task } : {})', ''],
   ['an order to an AI is kept quiet', `${I}src/mare.js`, "m.instructions_to_ai !== 'none seen' ? m.instructions_to_ai : null", "m.instructions_to_ai !== 'none seen' ? null : null"],
+  ['a price by plan is read as none', `${I}src/mare.js`, '|| Math.max(0, ...Object.values(events[e]?.eventTieredPricingUsd', '|| 0 * Math.max(0, ...Object.values(events[e]?.eventTieredPricingUsd'],
   ['a second charge', `${I}src/main.js`, 'report.read++;', "await Actor.charge({ eventName: PAGE }); report.read++;"],
   ['the platform\'s own event is charged beside ours', `${I}src/main.js`, '...(itemPriced ? [] : [PAGE])', 'PAGE'],
 ]);

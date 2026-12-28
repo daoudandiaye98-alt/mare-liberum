@@ -41,3 +41,15 @@ export async function waysFor(task) {
 
 // Markdown → plain text: the words stay, the marks go
 export const plain = (md) => String(md).replace(/^```.*$/gm, '').replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#{1,6}\s+/gm, '').replace(/^\s*>\s?/gm, '').replace(/^\|?[\s:|-]+\|[\s:|-]*$/gm, '').replace(/^\|(.*)\|\s*$/gm, (_, x) => x.split('|').map((c) => c.trim()).join('\t')).replace(/(\*\*|__|`)(.+?)\1/g, '$2').replace(/\n{3,}/g, '\n\n').trim();
+
+// what an event costs this user. A price with store discounts stands in the run as a list by plan (seen on 28 December 2026), which Apify's package reads as 0: then the
+// highest of them counts, so that a budget is never overrun; whoever pays less has the rest of it left
+export function pricesOf(info, raw) {
+  let events = {}; try { events = JSON.parse(raw || '{}')?.pricingPerEvent?.actorChargeEvents || {}; } catch {} const out = {};
+  for (const e of new Set([...Object.keys(info?.perEventPrices || {}), ...Object.keys(events)])) out[e] = info?.perEventPrices?.[e] || events[e]?.eventPriceUsd || Math.max(0, ...Object.values(events[e]?.eventTieredPricingUsd || {}).map((t) => Number(t?.tieredEventPriceUsd) || 0));
+  return out;
+}
+// how many more of an event fit into the most this run may cost
+export function roomFor(event, { prices, most, count }) {
+  if (!(prices[event] > 0) || !Number.isFinite(most)) return Infinity; const spent = Object.entries(prices).reduce((a, [e, p]) => a + p * (Number(count(e)) || 0), 0); return Math.max(0, Math.floor((most - spent) / prices[event] + 1e-6));
+}
