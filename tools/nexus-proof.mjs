@@ -7,7 +7,7 @@
 //   outside   the wall and the browser refuse every address that is not of the public web; the look from outside counts a failure only when it fails twice
 // Negative controls at the end. No network but this machine's own. node tools/nexus-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, statSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, statSync, existsSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
@@ -76,6 +76,11 @@ await proof('only the public web: names and numbers that lead inwards are refuse
   const unit = readFileSync(join(ROOT, 'deploy/tiefe/tiefe.service'), 'utf8'); assert.match(unit, /^Requires=tiefe-guard\.service$/m); assert.match(unit, /^User=tiefe$/m); assert.match(unit, /^NoNewPrivileges=true$/m); assert.match(unit, /^ProtectSystem=strict$/m); assert.match(unit, /^MemoryMax=/m); assert.ok(!B.FLAGS.some((f) => /no-sandbox|disable-web-security|remote-debugging-port/.test(f)), 'the browser keeps its own walls and opens no port');
   for (const f of ['bootstrap.sh', 'update.sh', 'user-data.sh']) { const p = join(ROOT, 'deploy/tiefe', f); assert.equal(spawnSync('bash', ['-n', p]).status, 0, f); assert.ok(!/(?:password|token|secret|api[_-]?key)\s*=\s*['"]?[A-Za-z0-9]{12,}/i.test(readFileSync(p, 'utf8')), f); } const cf = readFileSync(join(ROOT, 'deploy/tiefe/Caddyfile'), 'utf8'); assert.match(cf, /path \/render\n\s*not remote_ip 10\.7\.0\.0\/16/); assert.match(cf, /handle @strange \{\n\s*respond 404/, 'a bare respond stands behind the door');
 });
+await proof('the other machine follows the branch it was made from until that is part of the sea, then main for good; a git that does not answer changes nothing', () => {
+  const src = readFileSync(join(ROOT, 'deploy/tiefe/update.sh'), 'utf8'), a = src.indexOf('refs=$('), b = src.indexOf("[[ \"$head\""), part = src.slice(a, b), A = 'a'.repeat(40), M = 'b'.repeat(40); assert.ok(a > 0 && b > a);
+  const run = (refs, doc, code = 0) => { const d = mkdtempSync(join(tmpdir(), 'tiefe-')), setup = join(d, 'setup'); writeFileSync(setup, 'GIT=x\nBRANCH=nexus/tiefe\n'); const r = spawnSync('bash', ['-c', `set -uo pipefail\nSETUP='${setup}'; GIT=x; BRANCH=nexus/tiefe\nsay() { :; }\ntimeout() { shift; "$@"; }\ngit() { printf '%b' '${refs}'; return ${code}; }\ncurl() { printf '%s' '${doc}'; [ -n '${doc}' ]; }\njq() { node -e 'const d = JSON.parse(require("fs").readFileSync(0, "utf8")); process.exit(d.nodes.length > 1 ? 0 : 1)'; }\n${part}\necho "$BRANCH $head"`], { encoding: 'utf8' }); return [r.stdout.trim(), readFileSync(setup, 'utf8')]; };
+  const own = `${A}\\trefs/heads/nexus/tiefe\\n`, main = `${M}\\trefs/heads/main\\n`; assert.deepEqual(run(own + main, ''), [`nexus/tiefe ${A}`, 'GIT=x\nBRANCH=nexus/tiefe\n']); assert.deepEqual(run(own + main, '{"nodes":[1]}')[0], `nexus/tiefe ${A}`); assert.deepEqual(run(own + main, '{"nodes":[1,2]}'), [`main ${M}`, 'GIT=x\nBRANCH=main\n']); assert.deepEqual(run(main, ''), [`main ${M}`, 'GIT=x\nBRANCH=main\n']); assert.equal(run('', '', 1)[0], ''); assert.equal(run('', '')[0], 'nexus/tiefe');
+});
 await proof('the look from outside: a look that fails is asked again before it counts, a gap is written down with its reason and its end, and the page says what one place cannot see', async () => {
   let t = Date.parse('2026-12-28T20:00:00Z'), up = true, asks = 0, once = 0; const w = W.createWatch({ url: 'https://mareliberum.dev/robots.txt', now: () => t, sleep: async () => {}, fetchFn: async () => { asks++; if (once) { once--; throw Object.assign(new Error('x'), { cause: { code: 'ECONNRESET' } }); } if (!up) throw Object.assign(new Error('x'), { cause: { code: 'ECONNREFUSED' } }); return new Response('ok'); } });
   await w.look(); once = 1; t += 60_000; assert.equal((await w.look()).ok, true); assert.equal(asks, 3); up = false; t += 60_000; await w.look(); t += 60_000; await w.look(); up = true; t += 60_000; await w.look(); const d = w.doc(); assert.equal(d.looks, 5); assert.equal(d.days[0].answered, 3); assert.deepEqual(d.days[0].out, [{ from: '2026-12-28T20:02:00.000Z', to: '2026-12-28T20:04:00.000Z', why: 'ECONNREFUSED' }]); assert.equal(d.out_now, null); assert.ok(d.answered_pct <= 60 && d.answered_pct > 59); assert.equal(d.limits.length, 2);
@@ -103,5 +108,6 @@ await finish('nexus-proof.mjs', [
   ['a page that shuts readers out is read in the browser', 'node/reader.mjs', 'if (to.host !== was.host && robots)', 'if (false)'],
   ['a shell counts as readable for everybody', 'node/readings.mjs', "r0.browser?.words_before !== undefined ?", 'false ?'],
   ['a hole in the wall is not minded', 'tiefe/serve.mjs', "if (wall && !wall.holds) return answer(503, { ok: false, why: 'the wall around the browser does not hold; no page is opened' });", ''],
+  ['the other machine stays on its old branch', 'deploy/tiefe/update.sh', '[ -z "$head" ] || curl', '[ -z "$BRANCH" ] || curl'],
   ['one lost packet is an outage', 'tiefe/watch.mjs', 'if (!r.ok) { await sleep(WATCH.againMs); r = await once(); }', ''],
 ]);

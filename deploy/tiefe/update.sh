@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Mare Liberum · tiefe follows the code of the sea (as root, every two minutes, by a timer). It takes tiefe/, the two files of node/ it needs and deploy/tiefe/ from
-# the branch named in /etc/mare-tiefe/setup, and changes nothing when they are as they were. A build whose browser does not open is taken back.
+# the branch named in /etc/mare-tiefe/setup (main, once that branch is part of it), and changes nothing when they are as they were. A build whose browser does not open is taken back.
 set -uo pipefail
 ROOT=/srv/tiefe; REL=$ROOT/releases; CUR=$ROOT/current; BOOT=$ROOT/boot; OPS=/var/lib/tiefe-ops; SETUP=/etc/mare-tiefe/setup
 BRANCH=$(grep -s '^BRANCH=' "$SETUP" | cut -d= -f2-); BRANCH="${BRANCH:-main}"; GIT=$(grep -s '^GIT=' "$SETUP" | cut -d= -f2-); GIT="${GIT:-https://mareliberum.dev/dock/mare-liberum.git}"
@@ -14,7 +14,14 @@ status() {
   tail -n 300 "$BOOT/status.txt" > "$BOOT/status.txt.tmp" 2>/dev/null && cat "$BOOT/status.txt.tmp" > "$BOOT/status.txt"; rm -f "$BOOT/status.txt.tmp"
 }
 trap status EXIT
-head=$(timeout 40 git ls-remote "$GIT" "refs/heads/$BRANCH" 2>/dev/null | cut -f1); [[ "$head" =~ ^[0-9a-f]{40}$ ]] || exit 0
+refs=$(timeout 40 git ls-remote "$GIT" "refs/heads/$BRANCH" refs/heads/main 2>/dev/null) || exit 0
+of() { awk -v b="refs/heads/$1" '$2 == b {print $1}' <<<"$refs"; }
+head=$(of "$BRANCH")
+# made from a branch that has become part of the sea (it is gone, or the sea itself names its machines): from then on main, for good
+if [ "$BRANCH" != main ] && [ -n "$(of main)" ] && { [ -z "$head" ] || curl -fsS -m 8 -A 'MareLiberum-self/1.0 (tiefe)' https://mareliberum.dev/.well-known/nexus.json 2>/dev/null | jq -e '(.nodes | length) > 1' >/dev/null 2>&1; }; then
+  say "update: $BRANCH is part of main now; this machine follows main"; BRANCH=main; head=$(of main); mkdir -p "$(dirname "$SETUP")"; { grep -sv '^BRANCH=' "$SETUP"; echo 'BRANCH=main'; } > "$SETUP.new" && mv "$SETUP.new" "$SETUP"
+fi
+[[ "$head" =~ ^[0-9a-f]{40}$ ]] || exit 0
 [ "$head" = "$(cat "$OPS/seen" 2>/dev/null)" ] && exit 0
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"; status' EXIT
 timeout 300 git clone -q --depth 1 --branch "$BRANCH" "$GIT" "$tmp/sea" >/dev/null 2>&1 || { say "update: ${head:0:7} could not be fetched"; exit 0; }
