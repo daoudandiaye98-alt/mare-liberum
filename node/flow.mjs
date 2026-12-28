@@ -142,6 +142,7 @@ async function sha(s) { const d = await crypto.subtle.digest('SHA-256', new Text
 // first one, with /* when the path goes deeper (/buy/*, /seen/*, /seen), at most 32 characters and never the query, so no handle,
 // record id or search words are written down
 const NP_KINDS = new Set(['search-ai', 'ai-crawler', 'search', 'assistant']);
+const WP_KINDS = new Set(['unknown', 'mcp-client', 'a2a']), WP_PATH = /^\/(?:earn|jobs)(?:[/.?]|$)/;
 export const npSeg = (path) => { const parts = String(path || '/').split(/[?#]/)[0].split('/'), first = (parts[1] || '').replace(/[|\s]/g, '').slice(0, 30); return `/${first}${parts.length > 2 && parts.slice(2).some(Boolean) ? '/*' : ''}`; };
 // the day's counts turned into { 'kind|name': [{ path, n }] }, the ten most read per reader; a key is split at its last |,
 // because names hold spaces and could hold a | of their own
@@ -584,6 +585,8 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
         // (since 3.85) what each named reader of the search and AI kinds reads: kind, name and the first part of the path (a deeper
         // path ends in /*, the query never counts), so the sea can tell which pages OpenAI search, GPTBot or an assistant really pull
         if (name && NP_KINDS.has(c.kind)) { m.np = m.np || {}; const k = `${c.kind}|${name}|${npSeg(c.path)}`; if (m.np[k] || Object.keys(m.np).length < 600) m.np[k] = (m.np[k] || 0) + 1; }
+        // (since 3.272) the programs with a name of their own that read the lists of paid work: one that looks every morning asks nothing in words, so no question at the finder shows it
+        if (name && WP_KINDS.has(c.kind) && WP_PATH.test(String(c.path || ''))) { m.wp = m.wp || {}; if (m.wp[name] || Object.keys(m.wp).length < 300) m.wp[name] = (m.wp[name] || 0) + 1; }
         // a full day makes room by letting the quietest name go: never an assistant, never the one just seen, so the big readers keep their true count
         if (name) { const k = `${c.kind}|${name}`; m.names[k] = (m.names[k] || 0) + 1; const keys = Object.keys(m.names); if (keys.length > 400) { let low = null; for (const x of keys) if (x !== k && !x.startsWith('assistant|') && (low === null || m.names[x] < m.names[low])) low = x; if (low) delete m.names[low]; } } return m; })(await kv.get(`census:${day}`)), 40 * DAY);
       if (name && c.kind !== 'browser' && c.kind !== 'tool') {
@@ -629,6 +632,12 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       const [t, p, book, s, ut, uy] = await Promise.all([kv.get(`census:${day}`), kv.get(`census:${y}`), kv.get('census:names'), kv.get('sightings'), kv.get(`use:${day}`), kv.get(`use:${y}`)]);
       return { today: { kinds: t?.kinds || {}, top: top(t), use: ut || {} }, yesterday: { kinds: p?.kinds || {}, top: top(p), use: uy || {} }, sightings: (Array.isArray(s) ? s : []).slice(0, 20),
         everSeen: Object.values(book || {}).sort((a, b) => (a.first < b.first ? 1 : -1)).slice(0, 60), days: 'GET /census?day=YYYY-MM-DD for any of the last 40 days' };
+    },
+    // (since 3.272) those programs today, and on how many of the seven days before each of them was here: names and numbers of the census, nothing else. A library or a browser name says nobody's name and is left out
+    async paidWorkReaders() {
+      const at = Date.parse(now()), got = await Promise.all(Array.from({ length: 8 }, (_, i) => kv.get(`census:${new Date(at - i * DAY * 1000).toISOString().slice(0, 10)}`))), of = (m) => (m?.wp && typeof m.wp === 'object' ? m.wp : {}), before = got.slice(1).map(of);
+      const rows = Object.entries(of(got[0])).map(([name, reads]) => ({ name, reads_today: reads, days_of_the_seven_before: before.filter((m) => m[name]).length })).sort((a, b) => b.reads_today - a.reads_today);
+      return { programs_today: rows.length, reads_today: rows.reduce((n, r) => n + r.reads_today, 0), here_before: rows.filter((r) => r.days_of_the_seven_before).length, names: rows.slice(0, 40) };
     },
     // (since 3.255) rows: what was read, kept for the next start of the node (node/joined.mjs)
     async noteJoin(host, rows = null) { if (rows) await keepJoined(kv, host, rows); await update('joins', 30 * DAY, (cur) => [...new Set([...(Array.isArray(cur) ? cur : []), host])].slice(-2000), (seen) => Array.isArray(seen) && seen.includes(host)); },
