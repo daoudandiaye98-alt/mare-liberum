@@ -29,7 +29,7 @@ import { createRuns, runsDoc } from './runs.mjs'; // (since 3.256)
 import { priceVersion } from './pricever.mjs'; // (since 3.256) one version for all prices
 import { commandOf } from './commands.mjs';
 import { WALLETPAY, walletDoors, walletPage } from './walletpay.mjs';
-import { GUIDE, shortGuide, tariffOf } from './tariff.mjs'; // (since 3.262) one table of what every door costs, and the short guide made from it
+import { GUIDE, doorsOf, shortGuide, tariffOf } from './tariff.mjs'; // (since 3.262) one table of what every door costs, and the short guide made from it
 import { withMandates, createOnceBook, mandateRefusal, DOOR_MICRO, usd as usdOfMicro } from './kontor.mjs'; // (since 3.250) keys with a limit, one-time marks, quotes and the account
 import { kontorAnswer, isKontor } from './kontordoor.mjs';
 import { createTaktBook } from './taktbook.mjs';
@@ -3664,6 +3664,16 @@ export function freeRunOf({ base, method, url, path, sent = null, keyed = false 
   const run = keyed ? curlOf(door) : `KEY=$(curl -sf ${sq(`${base}/session?as=key`)} | jq -r .key) && ${curlOf(door)}`;
   return run.length <= 420 ? run : `curl -s ${base}/session?as=key | jq -r .key gives a key with ${SESSION.probe} free calls: send this call again with x-sea-session: <key>`;
 }
+// (since 3.272) the same thing free with one plain GET, for a caller that has neither a wallet nor a shell. Since the first entry in a catalogue of paid services (27 December 2026) some fifty callers a day look at the paid
+// doors, and the only free way named there was a line for a shell that sets a header. null for a key, which pays or is paid for, and at a free door past its limit, where the free amount is what is missing
+export function plainWayOf({ base, path, url, sent = null, keyed = false }) {
+  if (keyed) return null; const d = Object.fromEntries(doorsOf(base).map((x) => [x.door, x])), b = sent && typeof sent === 'object' ? sent : {}, said = (...names) => { for (const k of names) { const v = url.searchParams.get(k) || (Array.isArray(b[k]) ? b[k][0] : b[k]); if (typeof v === 'string' && v.trim()) return v.trim().slice(0, 600); } return null; };
+  const page = said('url', 'urls'), site = said('site', 'domain'), q = said('q', 'task'), enc = encodeURIComponent, way = (door, call) => `${call || d[door].call} (a plain GET, no key, ${d[door].free})`;
+  if (path === READPAY.path || path === READPAY.batch) return way('read', /^https?:\/\/[^\s<>"]+$/i.test(page || '') ? `${base}/r/${page}` : null);
+  if (path === CHECKPAY.path) return way('check', site && `${base}/check?site=${enc(site)}`); if (path === PACKPAY.path) return way('pack', page && q && `${base}${PACKPAY.free}?url=${enc(page)}&q=${enc(q)}`);
+  if (path === DEAL.path) return way('deal', (page || q) && `${base}${DEAL.free}?${page ? `url=${enc(page)}` : `q=${enc(q)}`}`);
+  return path === '/route' ? `${base}/brain?q=${q ? enc(q) : '<task>'}&from=x402 (the shared brain for the same task: a plain GET, no key)` : null;
+}
 async function paywallAfter({ req, copy, res, db, cfg, url }) {
   const path = url.pathname, method = req.method, base = String(cfg.base || url.origin).replace(/\/+$/, '');
   const who = callerOf(req.headers), ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
@@ -3704,7 +3714,7 @@ async function paywallAfter({ req, copy, res, db, cfg, url }) {
     const here = new URL(`${base}${path}${url.search}`), usd = mpp ? Number(/(\d+(?:\.\d+)?) USD/.exec(String(body.detail || ''))?.[1]) || null : priceOf402(res, body);
     const ways = sk && !body.order_id ? [linkOf(sk.id) ? 'link' : null, sk.methods.includes('card_browser') ? 'card' : null, sk.methods.includes('invoice_seven_days') ? 'invoice' : null].filter(Boolean) : [];
     const ctx = { path, href: path === '/job' || path === '/settle' ? body.accepts?.[0]?.resource || here.toString() : here.toString(), method: path === '/job' ? 'POST' : method, base, mpp, usd, topup: topup ? SESSION.topup : 0, paidStatus: sk || path.startsWith('/reader/credit') ? 201 : 200, fleet: FLEET_NOW(), ref: supply ? checkoutOf(base, { k: sv.id, src: 'api', cents: FLEET.eur * 100 }).token : null,
-      ways, sku: sk?.id || null, human: again && ways.length ? ways[0] : null, free: supply && !(supply.left > 0) ? null : freeRunOf({ base, method, url: here, path, sent, keyed }), supply: supply && !('calls_left' in body) ? { calls_left: supply.left, calls_used: supply.used, seat_state: supply.state } : null };
+      ways, sku: sk?.id || null, human: again && ways.length ? ways[0] : null, plain: topup ? null : plainWayOf({ base, path, url: here, sent, keyed }), free: supply && !(supply.left > 0) ? null : freeRunOf({ base, method, url: here, path, sent, keyed }), supply: supply && !('calls_left' in body) ? { calls_left: supply.left, calls_used: supply.used, seat_state: supply.state } : null };
     const wall = shortWall(body, ctx);
     if (wall) { headers.set('x-mare-next', JSON.stringify(wallNext(ctx))); return new Response(JSON.stringify(wall), { status: 402, statusText: res.statusText, headers }); }
     return new Response(JSON.stringify({ ...body, ...(supply && !('calls_left' in body) ? supplyFields(supply, base, price) : {}) }), { status: 402, statusText: res.statusText, headers });

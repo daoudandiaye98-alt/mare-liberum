@@ -13,7 +13,7 @@
 //            facilitator that settles a payment here can list the door in its catalog, and /openapi.json names it for
 //            the indexes that read that (x402scan)
 // The funnel (createFunnel) counts per UTC day how often each paid door asked (402) and was paid, in the node's state.
-import { USDC_BASE, shelfOf } from './pricing.mjs';
+import { USDC_BASE, FREE, shelfOf } from './pricing.mjs';
 import { TOKEN_RATIO, tokensOf } from './proof.mjs';
 import { orPearls, pearlExact } from './pearlpay.mjs';
 
@@ -63,8 +63,8 @@ export function readTerms(cfg, { base, resource: at = null, method = 'GET', batc
   // where it was); by default the paid read's door. Only that door is listed in the x402 indexes (discoverable, the bazaar
   // extension): a page bought at /r/ or at a scrape door is the same sale, and an index must not list every page as a service
   const b = String(base || '').replace(/\/+$/, ''), resource = at || `${b}${batch ? READPAY.batch : READPAY.path}`, atomic = String(READPAY.micro), listed = !at;
-  const description = batch ? `Batch extract up to ten URLs in one call: POST a list of 1 to ${READPAY.pages} web pages or PDFs and get each webpage as clean Markdown text for an LLM, RAG or AI agent. 0.01 USDC for the whole batch, so 0.001 USDC per page when you send ten. No account, no key. robots.txt respected, each page with its token count and a prompt-injection check; pages that fail are named, a batch with no readable page is not charged. By Mare Liberum (mareliberum.dev)`
-    : 'Scrape a website page to clean text: fetch a web page, article or PDF, extract the webpage to Markdown for an LLM or AI agent. 0.01 USDC per call; ten URLs in one call cost the same (0.001 USDC a page): repeat url=, or POST a list to /x402/read/batch. Web scraping API without an account or key: menus and scripts left out, robots.txt respected, token count and prompt-injection check included; a page that cannot be read is not charged. By Mare Liberum (mareliberum.dev)';
+  const description = batch ? `Batch extract up to ten URLs in one call: POST a list of 1 to ${READPAY.pages} web pages or PDFs and get each webpage as clean Markdown text for an LLM, RAG or AI agent. 0.01 USDC for the whole batch, so 0.001 USDC per page when you send ten. No account, no key. robots.txt respected, each page with its token count and a prompt-injection check; a batch with no readable page is not charged. One page free: GET ${b}/r/<page> (${FREE.readPerDay} a day). By Mare Liberum (mareliberum.dev)`
+    : `Scrape a website page to clean text: fetch a web page, article or PDF, extract the webpage to Markdown for an LLM or AI agent. 0.01 USDC per call; ten URLs in one call cost the same (0.001 USDC a page): repeat url=, or POST a list to /x402/read/batch. Web scraping API without an account or key: menus and scripts left out, robots.txt respected; a page that cannot be read is not charged.${listed ? ` Try it free: GET ${b}/r/<page> (${FREE.readPerDay} a day).` : ''} By Mare Liberum (mareliberum.dev)`;
   const extra = { name: 'USD Coin', version: '2' };
   const outputSchema = {
     input: list ? { type: 'http', method: 'POST', discoverable: listed, bodyType: 'json', bodyFields: { urls: { type: 'array', required: true, description: `1 to ${READPAY.pages} public pages to read (http or https)` } } } : listed ? { type: 'http', method: 'GET', discoverable: true, queryParams: { url: { type: 'string', required: true, description: 'the public page to read (http or https); repeat url= for up to 10 pages in one call' } } } : { type: 'http', method, discoverable: false },

@@ -7,6 +7,7 @@
 //   two offers   this very call, and the fleet; never a third price
 //   one line     what it costs in pearls, where the door knows it (pearls)
 //   one line     the free way, for a caller without a key at a door where a key's first calls are free
+//   one line     (since 3.272) the same thing with one plain GET, for a caller that has no shell and sets no header (free_get)
 //   help         where every way to pay is told step by step
 // and stays under WALL.max characters (tools/wall-proof.mjs). Who came with a card gets the card as the next step, never a wallet.
 // The voluntary share, the toll, the seat, the pull and a publisher's proof write their own 402 and are left alone.
@@ -38,11 +39,12 @@ const CUTS = [
   (o) => { if (o.accepts) o.accepts = o.accepts.map((a) => (a.outputSchema?.input ? { ...a, outputSchema: { input: { type: a.outputSchema.input.type, method: a.outputSchema.input.method, discoverable: a.outputSchema.input.discoverable } } } : a)); },
   (o) => { delete o.pearls; },
   (o) => { delete o.free; },
+  (o) => { delete o.free_get; },
 ];
 export const fitWall = (o, max = WALL.max) => { for (const cut of CUTS) { if (JSON.stringify(o).length < max) break; cut(o); } return o; };
 
 // the body of a 402 as it goes out, or null where it stays as it is. ctx: { path, href, method, base, mpp, usd, topup,
-// fleet, ref, ways, human, free, supply, paidStatus }
+// fleet, ref, ways, human, plain, free, supply, paidStatus }
 export function shortWall(body, ctx) {
   if (!body || typeof body !== 'object' || Array.isArray(body) || !WALL_DOOR.test(ctx.path) || body.toll || body.fair) return null;
   const terms = Array.isArray(body.accepts) ? body.accepts : null; if (!terms && !ctx.mpp) return null;
@@ -60,6 +62,7 @@ export function shortWall(body, ctx) {
   out.offers = offers;
   if (ctx.ways?.length) out.other_methods = ctx.ways;
   if (body.pearls) out.pearls = body.pearls;
+  if (ctx.plain && !body.brain) out.free_get = ctx.plain;
   if (body.brain) out.free = `the shared brain for the same task: ${body.brain}`; else if (ctx.free) out.free = ctx.free;
   if (ctx.supply) Object.assign(out, ctx.supply);
   out.help = `${ctx.base}${body.sku ? '/api/buy/help' : '/pay/howto'}`;

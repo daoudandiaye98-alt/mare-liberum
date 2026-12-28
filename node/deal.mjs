@@ -28,7 +28,7 @@ import { titlesSay } from './itemcode.mjs';
 export const DEAL = Object.freeze({ cents: 1, micro: 10_000, path: '/x402/deal', free: '/deal', perHour: 10,
   offers: Object.freeze({ free: 5, paid: 12 }), seen: Object.freeze({ keepDays: 120, max: 60, calmMin: 10 }), match: 0.61, caution: 30, lone: 60, alike: 3 });
 
-const WHAT = 'Check a product price and compare product prices before buying: one product page read (robots.txt respected) with the price, list price and stock its own structured data states, the same item at other stores live from the Shopify Global Catalog (each with its checkout link, cheapest first), and the prices other agents saw for it through the sea, with a verdict whose rules are stated; 0.01 USDC per check, no account, no key. By Mare Liberum';
+const whatOf = (b, listed) => `Check a product price and compare product prices before buying: one product page read (robots.txt respected) with the price, list price and stock its own structured data states, the same item at other stores live from the Shopify Global Catalog (cheapest first, with checkout links), the prices other agents saw for it, and a verdict whose rules are stated; 0.01 USDC per check, no account, no key.${listed ? ` Try it free: GET ${b}${DEAL.free}?url=<product page> (${DEAL.perHour} an hour).` : ''} By Mare Liberum`;
 
 // the product page an agent names (http or https, a public host, no user or password) → the address or null
 export const dealTarget = (x) => packTarget(x);
@@ -429,9 +429,9 @@ export function dealTerms(cfg, { base, resource: at = null }) {
     input: listed ? { type: 'http', method: 'GET', discoverable: true, queryParams: { url: { type: 'string', required: false, description: 'the product page to check (http or https)' }, q: { type: 'string', required: false, description: 'or a product name or GTIN' }, country: { type: 'string', required: false, description: 'optional: two letters' }, currency: { type: 'string', required: false, description: 'optional: three letters' } } } : { type: 'http', method: 'GET', discoverable: false },
     output: { type: 'object', properties: { found: { type: 'boolean' }, product: { type: 'object' }, verdict: { type: 'object' }, cheapest: { type: 'object' }, elsewhere: { type: 'array' }, seen: { type: 'object' }, paid: { type: 'object' } } },
   };
-  const v1 = { scheme: 'exact', network: 'base', maxAmountRequired: atomic, resource, description: WHAT, mimeType: 'application/json', outputSchema, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, asset: USDC_BASE, extra };
+  const v1 = { scheme: 'exact', network: 'base', maxAmountRequired: atomic, resource, description: whatOf(b, listed), mimeType: 'application/json', outputSchema, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, asset: USDC_BASE, extra };
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, extra };
-  return { cents: DEAL.cents, usd: DEAL.micro / 1e6, atomic, micro: DEAL.micro, resource, description: WHAT, v1, v2, payTo: cfg.payTo, window: cfg.window, listed, ...(listed ? { bazaar: () => dealBazaar(b) } : {}) };
+  return { cents: DEAL.cents, usd: DEAL.micro / 1e6, atomic, micro: DEAL.micro, resource, description: whatOf(b, listed), v1, v2, payTo: cfg.payTo, window: cfg.window, listed, ...(listed ? { bazaar: () => dealBazaar(b) } : {}) };
 }
 
 // the 402: the terms where every x402 client looks for them, and in words; with message (the free door past its limit) the
