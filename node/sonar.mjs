@@ -36,6 +36,9 @@ export const SONAR = Object.freeze({
   scale: Object.freeze({ ms: 10_000, tokens: 20_000, usd: 0.05 }),
   enough: 0.4, // a step stands when its chance to serve is at least this; below it the agent's own search is the better way, and the ticket says so
 });
+// (since 3.268) the ways of this node for what it does itself (node/doors.mjs sea-reader-how, sea-search-how; node/route.mjs ownHow chooses them):
+// asked for "a web search API without a key", the index stood first and the node's own search behind three strangers
+const OWN_WAY = /^sea-(?:reader|search)-how$/;
 // names of tools that do something instead of looking something up
 export const DEEDS = /^(?:create|delete|send|post|update|write|remove|buy|pay|transfer|publish|set|add|insert|submit|book|order|run|execute|upload|move|rename|reply|cancel|refund|approve|invite|schedule)(?=[_\-.A-Z]|$)/;
 export const PROTOCOLS = Object.freeze(['http', 'mcp', 'a2a', 'x402', 'package']);
@@ -140,12 +143,19 @@ const fromPaths = (list, { base }) => (list || []).filter((p) => p?.to && (p.wor
   fit: Math.min(0.9, 0.62 + 0.08 * Number(p.strength || 0)), opened: {}, worked: p.worked || 0, failed: p.failed || 0, tokens: 6000, cost: 0, risk: 0.15, privacy: 0.2, access: 'public', confirmed: true }; });
 const fromTools = (list) => (list || []).map((t, i) => { const ran = t.tried?.came_out, url = direct(t.url); return { src: 'tool', id: t.name, name: t.name, protocol: 'package', method: 'RUN', endpoint: url, run: t.install, first_run: t.first_run, expects: plain(t.does, 160), licence: t.licence, care: Array.isArray(t.care) ? t.care.map((x) => plain(x, 120)).slice(0, 2) : undefined, card: t.card,
   fit: (ran ? 0.95 : 0.86) - 0.06 * i, opened: ran ? { tried: 1, held: 1, at: t.tried.at } : {}, came_out: ran ? plain(ran, 160) : undefined, worked: t.reports?.worked || 0, failed: t.reports?.failed || 0, ms: 4000, tokens: 1200, cost: 0, risk: ran && t.package_is_theirs ? 0.15 : 0.3, privacy: 0, access: 'public' }; });
+// (since 3.268) what an entry says of itself. On 27 December 2026 the live sonar named "Svipall" as the first step for "search the web without an api key":
+// "Read any page past its anti-bot wall ... solve captchas locally". The sea reads what a site lets be read and says no where it may not; a way that gets
+// around the check a site set is none it names. Where the same words guard against it ("detect", "protect", "block") nothing is sorted out.
+export const AROUND = /\b(?:past (?:its|the|any|every) (?:anti[\s-]?bot|bot|captcha)[\s-]?(?:wall|check|protection)s?|(?:solv|break|crack|defeat)\w* (?:re)?captchas?|captcha[\s-]?(?:solv|break|crack)\w*|(?:bypass|evad|circumvent|defeat)\w* (?:the |any |all )?(?:(?:re)?captchas?|cloudflare|anti[\s-]?bot|bot[\s-]?(?:detection|protection|walls?)|paywalls?)|anti[\s-]?bot (?:bypass|evasion)|undetect(?:ed|able))\b/i;
+const AROUND_GUARD = /\b(?:detect|prevent|protect|defen[cs]|block|against)\w*/i;
+const AROUND_ALL = new RegExp(AROUND.source, 'gi');
+export const getsAround = (text) => { const t = String(text || ''); return AROUND.test(t) && !AROUND_GUARD.test(t.replace(AROUND_ALL, ' ')); };
 export function fromIndex(list, words) {
   return (list || []).map((e) => {
     const text = `${e.displayName || ''} ${e.description || ''} ${(e.tags || []).join(' ')}`, share = words.length ? words.filter((w) => fitIn(text, w) >= FIT.ending).length / words.length : 0; if (share < 0.5) return null;
     const r = reachOf(e), k = e.metadata?.kind, page = /^https:\/\//.test(String(e.url || '')) ? e.url : null, v = r.url ? keptVerdict(r.url) : null, usd = Number(e.metadata?.pay?.priceUsd ?? e.pay?.priceUsd);
     const protocol = r.how === 'remote' ? 'mcp' : r.how === 'x402' ? 'x402' : r.how === 'package' ? 'package' : k === 'a2a' || k === 'agent' ? 'a2a' : 'http', endpoint = r.url || page; if (!endpoint || v?.ok === false) return null;
-    return { src: 'index', id: e.identifier, name: plain(e.displayName, 80), protocol, method: protocol === 'http' ? 'GET' : protocol === 'package' ? 'RUN' : 'POST', endpoint, run: r.run, source: (e.metadata?.endpoints || []).find((x) => x?.transport === 'repository' && /^https:\/\//.test(x.url || ''))?.url, expects: plain(e.description, 160), // (since 3.256) where its code lies: who is to start a program wants to see it
+    return { src: 'index', id: e.identifier, name: plain(e.displayName, 80), ...(getsAround(text) ? { around: true } : {}), protocol, method: protocol === 'http' ? 'GET' : protocol === 'package' ? 'RUN' : 'POST', endpoint, run: r.run, source: (e.metadata?.endpoints || []).find((x) => x?.transport === 'repository' && /^https:\/\//.test(x.url || ''))?.url, expects: plain(e.description, 160), // (since 3.256) where its code lies: who is to start a program wants to see it
       fit: 0.82 * (0.55 + 0.45 * share) * (0.8 + 0.2 * unit((Number(e.score) || 0) / 100)) + (v?.ok ? 0.1 : 0), opened: v?.ok ? { tried: 1, held: 1, at: v.at } : {}, tools: v?.tools ?? undefined, worked: 0, failed: 0, ms: v?.ms, tokens: 1800, cost: r.how === 'x402' ? (Number.isFinite(usd) ? usd : 0.01) : 0,
       risk: /domain|namespace|well-known|verified/i.test(String(e.metadata?.attestedBy || '')) ? 0.3 : 0.45, privacy: r.how === 'package' ? 0.05 : 0.3, access: v?.needs ? 'key' : r.how === 'x402' ? 'paid' : 'public' };
   }).filter(Boolean);
@@ -166,6 +176,7 @@ export function barred(c, k) {
   if (k.access === 'public' && (c.access === 'key' || (c.access === 'paid' && !(k.max_cost_usd === null || k.max_cost_usd >= (c.cost || 0))))) return 'needs a key or an account';
   if (k.only && !k.preferred_protocols.includes(c.protocol)) return `speaks ${c.protocol}`;
   if (c.opened?.ok === false && (c.opened.tried || 0) > 2) return 'did not open when the sea last tried it';
+  if (c.around) return 'says of itself that it gets past a check a site set (a bot wall, a captcha): the sea names no such way';
   return null;
 }
 const whyOf = (c) => [c.came_out ? `the sea ran it: ${c.came_out}` : null, c.opened?.tried && !c.came_out ? `opened by the sea, held ${c.opened.held} of ${c.opened.tried}${c.opened.at ? `, last ${String(c.opened.at).slice(0, 16)}Z` : ''}` : null, c.worked || c.failed ? `agents: worked for ${c.worked}, failed for ${c.failed}` : null, c.tools ? `${c.tools} tools listed when asked` : null, c.peer ? `named by the node ${c.peer}` : null].filter(Boolean).join('; ') || (c.src === 'index' ? 'in the open index; not called by the sea yet' : 'chosen by the brain for this kind of task');
@@ -248,7 +259,7 @@ export function createSonar(h) {
     { const u = pageOf(clause); if (u && !doors.some((d) => d.id === 'sea-reader' || d.fit >= 0.97)) list.push({ src: 'door', id: 'sea-reader', name: 'Mare Liberum reader', protocol: 'http', method: 'GET', endpoint: `${base}/read?url=${encodeURIComponent(u)}`, expects: 'the page at this address as lean Markdown, hidden text removed', own: true, fit: 0.95, opened: {}, worked: 0, failed: 0, ms: 900, tokens: 900, cost: 0, risk: 0.05, privacy: 0.05, access: 'public' }); }
     if (intent === 'verify') list.push({ src: 'door', id: 'sea-receipt', name: 'A signed receipt', protocol: 'http', method: 'GET', endpoint: `${base}/receipt?q={the claim or the question}`, expects: 'the sea opens the first source for it now and signs what came back: address, time, status, checksum, a sample', own: true, fit: 0.9, opened: {}, worked: 0, failed: 0, ms: 2500, tokens: 400, cost: 0, risk: 0.05, privacy: 0.1, access: 'public', takes: 'each claim that matters, in plain words' });
     if (FREE_API.test(clause) && !/\b(?:mcp|a2a|agents?)\b/i.test(clause)) for (const [i, a] of (h.free?.(clause) || []).entries()) { const l = live?.[a.id] || {}; list.push({ src: 'door', id: a.id, name: a.name, protocol: 'http', method: 'GET', endpoint: a.example.replace('{base}', base), own: a.id === 'sea-web', expects: plain(a.gives, 160), fit: 0.985 - 0.09 * i, opened: { tried: l.t || 0, held: l.o || 0, at: l.at, ok: l.ok }, worked: 0, failed: 0, ms: median(l.ms) ?? 900, tokens: 1500, cost: 0, risk: 0.05, privacy: 0.1, access: 'public', note: `An open interface, no key; this address is its example. With your own words: ${a.address.replace('{base}', base)}${a.also ? ` ${a.also}` : ''}` }); }
-    if (intent === 'service') list.push(...fromIndex(idx, toolWords(clause)), ...doors.map((d) => ({ ...d, fit: d.fit * 0.6 })), ...fromTools(think.tools).map((t) => ({ ...t, fit: t.fit * 0.6 })));
+    if (intent === 'service') list.push(...fromIndex(idx, toolWords(clause)), ...doors.map((d) => ({ ...d, fit: d.own && OWN_WAY.test(d.id) ? d.fit : d.fit * 0.6 })), ...fromTools(think.tools).map((t) => ({ ...t, fit: t.fit * 0.6 })));
     else if (intent === 'build') list.push(...fromTools(think.tools), ...doors.map((d) => ({ ...d, fit: d.fit * 0.7 })), ...fromPaths(think.paths, at));
     // no shelf fits: an encyclopedia may still hold a fact; for anything else the agent's own search, or its own head, is the better start
     else { const loose = !think.topics?.length && !doors.some((d) => d.own || d.fit > 0.9);
