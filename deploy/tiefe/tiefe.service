@@ -1,0 +1,30 @@
+[Unit]
+Description=Mare Liberum · tiefe, the reader with a browser
+After=network-online.target tiefe-guard.service
+Wants=network-online.target
+# without the wall there is no browser
+Requires=tiefe-guard.service
+
+[Service]
+User=tiefe
+Group=tiefe
+WorkingDirectory=/srv/tiefe/current
+EnvironmentFile=/etc/mare-tiefe/env
+EnvironmentFile=-/srv/tiefe/current/.commit
+ExecStart=/usr/bin/env node tiefe/serve.mjs
+Restart=always
+RestartSec=2
+TimeoutStopSec=10
+LimitNOFILE=65536
+TasksMax=1200
+MemoryHigh=2700M
+MemoryMax=3100M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/tiefe
+
+[Install]
+WantedBy=multi-user.target

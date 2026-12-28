@@ -1,0 +1,31 @@
+# Mare Liberum · the web server in front of tiefe. Open to everybody: how it is doing, the look at the sea from outside, its public key.
+# The door /render answers machines of the sea only, by the address they come from here and by their signature behind it (node/nexus.mjs).
+tiefe.mareliberum.dev {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=63072000"
+		X-Content-Type-Options "nosniff"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	request_body {
+		max_size 16KB
+	}
+	handle /_boot/* {
+		uri strip_prefix /_boot
+		root * /srv/tiefe/boot
+		header Cache-Control "no-store"
+		file_server
+	}
+	@strange {
+		path /render
+		not remote_ip 10.7.0.0/16 62.238.5.151 2a01:4f9:c010:ad2c::/64
+	}
+	respond @strange 404
+	handle {
+		reverse_proxy 127.0.0.1:8790 {
+			lb_try_duration 6s
+			lb_try_interval 250ms
+		}
+	}
+}
