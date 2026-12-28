@@ -37,6 +37,16 @@ await proof('research quotes a sentence from behind the first 60,000 characters,
   const w = await researchOf({ ...base, whole: forQuestions }), o = await researchOf(base), b = await researchOf({ ...base, whole: async () => { throw new Error('ESLOW'); } }); assert.match(JSON.stringify(w.answers), /47 bar/); assert.doesNotMatch(JSON.stringify(o.answers), /47 bar/); assert.doesNotMatch(JSON.stringify(b.answers), /47 bar/); assert.equal(w.pages.read[0].tokens, o.pages.read[0].tokens); assert.equal(b.pages.read.length, 1);
 });
 
+await proof('(since 3.268) read_page over MCP takes mode with q: only the passages that answer, with the tokens of the page beside them; without q or mode the page as before; a long page read with a question says that there is a shorter way, a short one does not; no list of tools grew', async () => {
+  const call = async (door, args) => (await sea.ask(door, { method: 'POST', accept: 'application/json, text/event-stream', body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'read_page', arguments: args } } })).j.result;
+  const f = (await call('/mcp', { url: `${M}/manual`, q: Q, mode: 'focused' })).structuredContent; assert.equal(f.mode, 'focused'); assert.match(f.markdown, /47 bar/); assert.match(f.markdown, /must not be opened by hand/); assert.ok(f.tokens < f.tokens_of_page / 10, `${f.tokens} of ${f.tokens_of_page}`);
+  const l = await call('/mcp/lean', { url: `${M}/manual`, q: Q, mode: 'focused' }); assert.match(l.content[0].text, /Cut to the question: [\d,]+ of [\d,]+ tokens/); assert.match(l.content[0].text, /47 bar/); assert.ok(l.content[0].text.length < 9000);
+  for (const args of [{ url: `${M}/short`, q: Q }, { url: `${M}/short`, mode: 'focused' }, { url: `${M}/short`, q: Q, mode: 'full' }, { url: `${M}/short`, q: Q, mode: 'nonsense' }]) { const s = (await call('/mcp', args)).structuredContent; assert.equal(s.mode, undefined, JSON.stringify(args)); assert.match(s.markdown, /valve of ship 5/); }
+  const w = (await call('/mcp', { url: `${M}/manual`, q: Q })).structuredContent; assert.match(w.shorter, /^This page is about [\d,]+ tokens\. The same call with "mode": "focused" gives only the passages that answer q\.$/); assert.match((await call('/mcp/lean', { url: `${M}/manual`, q: Q })).content[0].text, /"mode": "focused" gives only the passages that answer q\.$/);
+  for (const [door, args] of [['/mcp', { url: `${M}/manual` }], ['/mcp', { url: `${M}/short`, q: Q }], ['/mcp/app', { url: `${M}/manual`, q: Q }]]) assert.equal((await call(door, args)).structuredContent.shorter, undefined, `${door} ${JSON.stringify(args)}`);
+  for (const door of ['/mcp', '/mcp/lean', '/mcp/app']) assert.ok(!JSON.stringify((await sea.ask(door, { method: 'POST', accept: 'application/json, text/event-stream', body: { jsonrpc: '2.0', id: 2, method: 'tools/list' } })).j.result.tools.find((t) => t.name === 'read_page')).includes('mode'), door);
+});
+
 say('again');
 await proof('the whole is gone: a question reads the page again, a plain read does not', async () => { const n = asked['/manual']; assert.equal(n, 1, `read ${n} times for five answers`); long.keep(`${M}/manual`, ''); await sea.ask(`/read?url=${M}/manual`); assert.equal(asked['/manual'], 1); const f = await sea.ask(`/read?url=${M}/manual&mode=focused&q=${q}`); assert.match(f.j.markdown, /47 bar/); assert.equal(asked['/manual'], 2); });
 await proof('no helper, no whole, a PDF: the first part is searched and the answer says so', async () => {
@@ -45,6 +55,8 @@ await proof('no helper, no whole, a PDF: the first part is searched and the answ
 });
 
 await finish('longpage-proof.mjs', [
+  ['read_page over MCP sends the whole page to a question', 'node/core.mjs', "READ_MODES.includes(a?.mode);\n", 'false;\n'],
+  ['a long page says nothing about the shorter way', 'node/core.mjs', '.length > 12_000 ?', '.length > 1e9 ?'],
   ['only the beginning is searched', 'node/longpage.mjs', 'const text = store.get(r.final || r.url)', 'const text = null'],
   ['the reader keeps nothing of a long page', 'node/reader.mjs', 'if (whole && !o?.shape) long.keep(', 'if (false) long.keep('],
   ['the store grows without end', 'node/longpage.mjs', 'while (at.size > LONG.pages || sum > LONG.all) drop(at.keys().next().value);', ''],
