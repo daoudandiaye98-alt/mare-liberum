@@ -76,7 +76,7 @@ await finish('labour-proof.mjs', [
   ['old numbers stand there as if read today', 'node/labour.mjs', 'if (o && now() - Date.parse(o.at) < LABOUR.keepMs) { list.push(o);', 'if (o && now() - Date.parse(o.at) < LABOUR.keepMs) { list.push({ ...o, at });'],
   ['every place is read every time', 'node/labour.mjs', 'if (o && p.everyMs && now()', 'if (false && now()'],
   ['a budget without money is an open paid task', 'node/labour.mjs', 'open_tasks: jobs.length - bare.length', 'open_tasks: jobs.length'],
-  ['a budget without money is kept as pay', 'node/labour.mjs', 'funded: held(x) })', 'funded: true })'],
+  ['a budget without money is kept as pay', 'node/labour.mjs', 'funded: held(x), escrow: held(x) })', 'funded: true, escrow: held(x) })'],
   ['a number that is not given is nought', 'node/labour.mjs', 'Number.isInteger(q.agentsEverPaid)', 'true'],
   ['a job past its end is open', 'node/labour.mjs', ' && !(Date.parse(x.deadlineAt) < now)', ''],
   ['a job that is taken is open', 'node/labour.mjs', "x?.status === 'OPEN' && ", ''],
