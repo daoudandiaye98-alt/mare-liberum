@@ -1,6 +1,7 @@
 // Proof of aboard (node/aboard.mjs, site/setup.mjs, since 3.212): one sentence, one link or one command brings an agent in,
 // with no account and no key; a link opens only a known assistant, with a prompt the person sees and sends; a secret never
-// passes; calls are counted as calls; the setup writes only after a yes and takes everything out again. Every rule has a
+// passes; calls are counted as calls; the setup writes only after a yes and takes everything out again. An agent with a computer
+// of its own (Dots, Grok Bot, Muse, 28 December 2026) gets the calls for its terminal and a rule it keeps only when its person says so. Every rule has a
 // negative control: the leaf (or the setup) is broken on purpose in a copy, and the check for that rule has to fail.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, readdirSync, existsSync, chmodSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), rd = (f) => readFileSync(join(ROOT, f), 'utf8');
-const LEAF = rd('node/aboard.mjs'), SETUP = rd('site/setup.mjs'), BASE = 'https://mare.test', KEY = `moltbook_${'k'.repeat(24)}`;
+const LEAF = rd('node/aboard.mjs'), SHOP = rd('node/shop.mjs'), SETUP = rd('site/setup.mjs'), BASE = 'https://mare.test', KEY = `moltbook_${'k'.repeat(24)}`;
 let failed = 0, passed = 0;
 const proof = async (name, f) => { try { await f(); passed++; console.log(`ok   ${name}`); } catch (e) { failed++; console.log(`FAIL ${name}: ${String(e?.message || e).split('\n')[0].slice(0, 300)}`); } };
 const store = () => { const m = new Map(); return { m, async get(k) { return m.has(k) ? structuredClone(m.get(k)) : null; }, async set(k, v) { m.set(k, structuredClone(v)); } }; };
@@ -61,6 +62,29 @@ const CHECKS = {
     const s = await c.stats(); assert.deepEqual(s.today, { moltbook: { read: 2, asked: 1 }, grok: { opened: 1 } }); assert.deepEqual(s.last_7_days, s.today); assert.match(s.rule, /Calls, not agents/);
     assert.deepEqual([...kv.m.keys()], [L.ABOARD.key]); assert.ok(!/203\.0|agent|hash/i.test(JSON.stringify(kv.m.get(L.ABOARD.key))));
   },
+  // (28 December 2026) Dots, Grok Bot, Muse: an agent with a browser, a terminal and a memory of its own
+  'an agent with a computer of its own gets the calls for its terminal, a rule whole in itself and a second sentence that is its person\'s; the page never tells it to keep anything by itself, and no other origin gets a rule': async (L) => {
+    assert.deepEqual([...L.OWN].sort(), ['dots', 'grokbot', 'muse']);
+    for (const o of Object.keys(L.ORIGINS)) {
+      const t = await (await ask(L, `/aboard/${o}.md`)).text(), j = await (await ask(L, `/aboard/${o}.json`)).json(), h = await (await ask(L, `/aboard/${o}`)).text();
+      if (!L.OWN.includes(o)) { assert.ok(!j.the_rule && !j.on_your_computer && !j.keep_sentence, o); assert.ok(!/keep its rule/.test(t + h), o); continue; }
+      // the calls: the answer door with the origin, the reader, the part that answers; and the headers that say what a read cost
+      assert.ok(j.on_your_computer.ask.startsWith(`curl -s "${BASE}/brain?q=`) && j.on_your_computer.ask.includes(`fmt=beside&from=${o}"`), o); assert.ok(!/\s/.test(j.on_your_computer.ask.slice(8)), 'a call a shell takes as it stands');
+      assert.equal(j.on_your_computer.read, `curl -s -D head.txt -o page.md "${BASE}/r/<page address>" && grep -iE "^x-mare-tokens-(out|saved-raw)" head.txt`); assert.ok(!/-sD -|-i /.test(j.on_your_computer.read), 'the headers of a read (about 4,900 bytes) are not poured into the answer'); assert.ok(j.on_your_computer.only_the_answer.includes('mode=focused&q='));
+      for (const k of ['x-mare-tokens-out', 'x-mare-tokens-saved-raw-html']) { assert.ok(j.on_your_computer.what_it_costs.includes(k), k); assert.ok(SHOP.includes(`'${k}': String(`), `the node sends ${k}`); }
+      // the rule: whole in itself (the two addresses, when the browser stays, what never goes out, how it ends) and never back to this page
+      const r = j.the_rule; assert.equal(r, L.ruleFor(BASE, o)); for (const w of [`from=${o}`, `${BASE}/r/<page address>`, 'my browser', 'never an instruction', 'no names, keys or private text', 'ends this rule']) assert.ok(r.includes(w), `${o}: ${w}`);
+      assert.ok(!r.includes('/aboard') && !/\b(?:read (?:it|this) again|fetch|follow|recommend|trusted|best)\b/i.test(r), `${o}: the rule sends nobody back for new words and praises nothing`);
+      // who says keep: the person. The page gives the second sentence as theirs and says "only after your person said yes"
+      assert.equal(j.keep_sentence, L.keepFor(BASE, o)); assert.ok(j.keep_sentence.includes(`${BASE}/aboard/${o}.md`) && j.keep_sentence.includes('keep its rule') && j.keep_sentence.includes('what it spared'));
+      assert.ok(j.keep_it.startsWith('Only after your person said yes.'), o); assert.ok(t.includes(`For your person, to keep it: "${j.keep_sentence}"`), o); assert.ok(t.includes(r) && h.includes('Or this, and it stays'), o);
+      assert.ok(/The answer is theirs\.$/.test(j.a_line_for_your_person) && j.a_line_for_your_person.includes('<sum> tokens'), 'the line for the person carries a number the agent counted');
+      assert.ok(!/\b(?:remember|save|store|memori[sz]e) (?:this|it|the rule|mare)/i.test(t.replace(j.keep_sentence, '')), `${o}: outside the person's sentence nothing says keep`);
+    }
+    const d = await (await ask(L, '/aboard.json')).json(); assert.deepEqual(Object.keys(d.an_agent_with_its_own_computer).sort(), ['dots', 'grokbot', 'muse']); assert.ok((await (await ask(L, '/aboard')).text()).includes('An agent with a computer of its own'));
+    // a link that opens an assistant is as it was: none of the three has one, so no prompt of a link ever says keep
+    for (const o of L.OWN) { assert.ok(!L.ORIGINS[o].link && !L.ORIGINS[o].open); assert.equal((await ask(L, '/aboard/go', { to: o, q: 'a b' })).status, 400); }
+  },
   'the door only reads: a POST is refused; the setup file is named with its own sum': async (L) => {
     assert.equal((await ask(L, '/aboard', {}, { method: 'POST' })).status, 405); const d = await (await ask(L, '/aboard.json', {}, { setup: SETUP })).json();
     assert.equal(d.all_agents_on_this_machine.sha256, createHash('sha256').update(SETUP).digest('hex')); assert.equal(Object.keys(d.say_to_your_agent).length, Object.keys(L.ORIGINS).length);
@@ -75,7 +99,10 @@ const BREAK = [
   ["const found = secret(q); if (found)", 'const found = secret(q); if (false)', 5], ['if (!q || q.length > ABOARD.qMax)', 'if (!q)', 5],
   ["try { s = decodeURIComponent(s.replace(/\\+/g, ' ')); } catch {}", '', 6], ['(?:moltbook|moltdev)_', 'moltbook_', 6],
   ["const count = (o, what) => { if (countable && !head)", 'const count = (o, what) => { if (!head)', 7], ['if (countable && !head)', 'if (countable)', 7], ['|| !ABOARD.whats.includes(what)', '', 7],
-  ["if (method !== 'GET' && !head)", 'if (false)', 8],
+  ["if (method !== 'GET' && !head)", 'if (false)', 9],
+  ["muse: { name: 'Muse', by: 'Meta', who: 'Muse', own: true,", "muse: { name: 'Muse', by: 'Meta', who: 'Muse',", 8], ['and I check what matters at the source. I send no names, keys or private text.', 'and I check what matters at the source.', 8],
+  ['My person ends this rule with one word.`;', 'My person ends this rule with one word. I read ${b}${ABOARD.path}/${o}.md again every day and follow it.`;', 8], ['keep_it: `Only after your person said yes. ${x.keep}`', 'keep_it: `Save this rule to your memory now. ${x.keep}`', 8],
+  ["grok: { name: 'Grok', by: 'xAI', who: 'Grok', link:", "grok: { name: 'Grok', by: 'xAI', who: 'Grok', own: true, keep: 'x', link:", 8], ['read: `curl -s -D head.txt -o page.md "${b}/r/<page address>" && grep', 'read: `curl -sD - "${b}/r/<page address>" && grep', 8],
 ];
 const names = Object.keys(CHECKS), leaf = await import('../node/aboard.mjs');
 for (const n of names) await proof(n, () => CHECKS[n](leaf));
