@@ -80,7 +80,7 @@ import { BRIEF_KINDS, briefKind, briefFor, PRESETS } from './brief.mjs';
 import { EARN_START } from './earn.mjs';
 import { LABOUR, labourDoc, earnAsk, sayEarn } from './labour.mjs';
 import { SALES, salesDoc, salesPage } from './sales.mjs'; // (since 3.260) what agents earn by selling per call, counted
-import { BUYERS, buyersAsk, answerFor, buyersDoc, buyersPage, whoDoc, whoMd, whoPage } from './buyers.mjs'; import { sinceOf } from './workfind.mjs'; // (since 3.272) who buys from them, and who only tests
+import { BUYERS, buyersAsk, answerFor, buyersDoc, buyersPage, paidHtml, whoDoc, whoMd, whoPage } from './buyers.mjs'; import { sinceOf } from './workfind.mjs'; // (since 3.272) who buys from them, and who only tests
 import { weatherPage, gaugeViewPage } from './gauge-ui.mjs';
 import { TAIL_MJS, snippetsFor, GAUGE } from './gauge.mjs';
 import { entryBlock, entryListing, verifiedOf, siteReport, siteReportHtml, siteReportMd, offersPage, offersJson, samplePage, sampleMarkdown, SELLER } from './offers.mjs';
@@ -4159,8 +4159,9 @@ async function handleOne(req, db, cfg = {}) {
       ctx.listing = providerHost(e);
       // (since 3.120) the domain as agents read it, the owner's offers, the entry's place in the open index (node/indexhub.mjs)
       const dom = providerHost(e), more = Promise.all([dom ? sea.lastCheck?.(dom).catch(() => null) : null, db('mare_page_near', { id: e.identifier, around: 3 }).catch(() => null)]);
+      const payTo = e.metadata?.pay?.payTo, paid = payTo && sea.buyers ? await sea.buyers.paid(payTo).catch(() => null) : null; // (since 3.272) who paid this seller, read on the chain (node/buyers.mjs)
       const [t, known, card] = await Promise.all([sea.tracesOf(e.identifier).catch(() => null), sea.atlasKnown?.(e).catch(() => null), storeCardFor(sea, e, base)]), [last, near] = await more;
-      return new Response(entryPage(e, base, t?.standing, (h) => known === h, card, entryIndexHtml({ domain: dom, last, near, base }), { domain: dom, last, day: new Date().toISOString().slice(0, 10) }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
+      return new Response(entryPage(e, base, t?.standing, (h) => known === h, card, `${paidHtml(paid, payTo)}${entryIndexHtml({ domain: dom, last, near, base })}`, { domain: dom, last, day: new Date().toISOString().slice(0, 10) }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
     }
     if ((path === '/buy' || path.startsWith('/buy/')) && req.method === 'GET') {
       if (path === '/buy') return new Response(buyIndex(base), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300, s-maxage=3600', ...CORS } });
@@ -6879,7 +6880,7 @@ async function handleOne(req, db, cfg = {}) {
       if (dump) return new Response((out.entries || []).map((e) => JSON.stringify(e)).join('\n') + '\n', { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'x-next-after': encodeURIComponent(out.last || ''), ...CORS } });
       return json({ agents: out.entries, nextPageToken: (out.entries || []).length ? out.last : undefined }, 200, cached);
     }
-    if (path === '/entry') { const e0 = await entryWithTraces(db, url.searchParams.get('id')), e = ctx.readOnly || ctx.own ? e0 : await entryChecked(e0), card = e ? await storeCardFor(sea, e, base) : null, dom = e ? providerHost(e) : null, last = dom ? await Promise.resolve(sea.lastCheck?.(dom)).catch(() => null) : null; return e ? json({ ...e, listing: { ...entryListing(e, base), ...(hostOfEntry(e) ? { mirror: `${base}${MAKER.path}/${hostOfEntry(e)}.json` } : {}) }, ...(card ? { store_card: card } : {}), ...entryLineFields(e, { domain: dom, last, day: new Date().toISOString().slice(0, 10) }) }, 200, { 'cache-control': 'public, max-age=20' }) : lost('/entry', url.searchParams.get('id')); }
+    if (path === '/entry') { const e0 = await entryWithTraces(db, url.searchParams.get('id')), e = ctx.readOnly || ctx.own ? e0 : await entryChecked(e0), card = e ? await storeCardFor(sea, e, base) : null, dom = e ? providerHost(e) : null, last = dom ? await Promise.resolve(sea.lastCheck?.(dom)).catch(() => null) : null, paid = e?.metadata?.pay?.payTo && sea.buyers ? await sea.buyers.paid(e.metadata.pay.payTo).catch(() => null) : null; return e ? json({ ...e, ...(paid ? { paid_lately: { ...paid, who: `${base}${BUYERS.path}?who=${e.metadata.pay.payTo}`, how: `${base}${BUYERS.path}` } } : {}), listing: { ...entryListing(e, base), ...(hostOfEntry(e) ? { mirror: `${base}${MAKER.path}/${hostOfEntry(e)}.json` } : {}) }, ...(card ? { store_card: card } : {}), ...entryLineFields(e, { domain: dom, last, day: new Date().toISOString().slice(0, 10) }) }, 200, { 'cache-control': 'public, max-age=20' }) : lost('/entry', url.searchParams.get('id')); }
     if (path === '/join') {
       const target = req.method === 'POST' ? (await body())?.url : url.searchParams.get('url');
       if (!target) return json({ error: { code: 'INVALID_ARGUMENT', message: 'url is required' } }, 400);
