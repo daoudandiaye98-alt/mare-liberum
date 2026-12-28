@@ -105,7 +105,7 @@ export function askedFor(v) { const t = lc(v).trim().slice(0, 400), a = /0x[0-9a
 const WHOSE = /\b(?:who(?:se|m)?|wallet|payer|paid|pays|buyer|buys|bought|customer|address|bot|x402|wem|wer|wessen|käufer|zahlt|bezahlt|gezahlt)\b/i, WHO_BUYS = /^(?:who (?:really |actually )?(?:buys|is buying)(?: things| services| apis?| calls?| data)? from (?:ai|x402|autonomous|paid)[ -]?(?:agents?|sellers?|services?|apis?|endpoints?|calls?)|(?:who|what) (?:are|is) (?:the |my )?(?:buyers?|customers?|payers?) (?:on|of|over|for|in) x402|who (?:just )?paid (?:me|my (?:agent|api|endpoint|service)) (?:over|on|with|via|through) x402|x402 (?:buyers?|customers?|payers?)|how (?:do|can) i (?:get|find) (?:my |the |a )?(?:first )?(?:x402 (?:customers?|buyers?|payments?|sales?)|(?:x402 )?(?:customers?|buyers?|payments?|sales?) (?:over|on|with|for) (?:x402|my (?:x402 )?(?:agent|api|endpoint|service))))$/i;
 export function buyersAsk(text) { const t = String(text || '').replace(/[?!.,;:"“”„]/g, ' ').replace(/\s+/g, ' ').trim(); if (t.length > 200) return null; const a = /0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/.exec(t); if (a) return t.length === 42 || WHOSE.test(t.replace(a[0], ' ')) ? { who: a[0].toLowerCase() } : null; return WHO_BUYS.test(t) ? {} : null; }
 
-export function createBuyers({ kv, rpcs = [], catalogue = null, unshown = UNSHOWN, fetchFn = (u, o) => fetch(u, o), now = Date.now, log = () => {}, pause = (ms) => new Promise((ok) => { setTimeout(ok, ms).unref?.(); }) } = {}) {
+export function createBuyers({ kv, rpcs = [], catalogue = null, unshown = UNSHOWN, rest = () => false, fetchFn = (u, o) => fetch(u, o), now = Date.now, log = () => {}, pause = (ms) => new Promise((ok) => { setTimeout(ok, ms).unref?.(); }) } = {}) {
   let book = null, list = null, parts = null, memo = null, running = null, tried = 0, first = 0, asked = 0, picture = null, rate = BUYERS.perSecond, waiting = null, busy = false; const seen = new Map(), hour = { at: 0, n: 0 };
   const get = (k) => kv.get(k).catch(() => null), today = () => dayOf(now() / 1000);
   // the reading of the chain and a new list of sellers never run beside each other: what one adds, the other would miss
@@ -160,7 +160,7 @@ export function createBuyers({ kv, rpcs = [], catalogue = null, unshown = UNSHOW
   }
   const latest = async () => (memo ||= (await get(BUYERS.now)) || null);
   // read on once an hour, behind whatever answer is just being given; nobody waits for it
-  function nudge() { const due = !book || !book.at || now() - Date.parse(book.at) > BUYERS.everyMs; if (due && rpcs.length && !running && now() - tried > BUYERS.againMs) { tried = now(); running = inLine(refresh).catch((e) => { log('mare_buyers', String(e?.message || e).slice(0, 160)); return null; }).finally(() => { running = null; }); } }
+  function nudge() { if (rest()) return; const due = !book || !book.at || now() - Date.parse(book.at) > BUYERS.everyMs; if (due && rpcs.length && !running && now() - tried > BUYERS.againMs) { tried = now(); running = inLine(refresh).catch((e) => { log('mare_buyers', String(e?.message || e).slice(0, 160)); return null; }).finally(() => { running = null; }); } }
   const dressed = (x) => (x && now() - Date.parse(`${x.numbers.to}T00:00:00Z`) < (BUYERS.window + 2) * 864e5 ? { ...x, says: sayBuyers(x) } : null);
   // a wallet nobody has in a catalogue: its last day, looked up on the chain now, small sums only
   async function live(address) {

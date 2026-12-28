@@ -97,6 +97,7 @@ await proof('Coinbase\'s catalogue comes out of the one reading that counts what
 });
 await proof('read on once an hour behind an answer, and one that fails is not tried again at once', async () => {
   let clock = NOW - 3600e3 * 3; const w = world(), kv = shelf(), b = made(w, { kv, at: () => clock }); w.now = () => clock; assert.equal(await b.look(), null); await b.idle(); const n = w.seen.blocks; await b.look(); assert.equal(b.idle(), null); clock += 2 * 3600e3; await b.look(); assert.ok(b.idle()); await b.idle(); assert.ok(w.seen.blocks > n);
+  let rests = true; const still = world(), r = made(still, { more: { rest: () => rests } }); await r.look(); r.nudge(); assert.equal(r.idle(), null, 'at rest nothing is read'); assert.equal(still.seen.blocks, 0); rests = false; r.nudge(); assert.ok(r.idle()); await r.idle();
   const bad = world({ down: () => true }), c = made(bad, { at: () => clock }); bad.now = () => clock; await c.look(); await c.idle(); const m = bad.seen.blocks; await c.look(); assert.equal(c.idle(), null); clock += BUYERS.againMs + 1000; await c.look(); assert.ok(c.idle()); await c.idle(); assert.ok(bad.seen.blocks > m);
 });
 
@@ -187,6 +188,7 @@ await finish('buyers-proof.mjs', [
   ['half a catalogue is taken', 'node/buyers.mjs', 'at < total * BUYERS.whole', 'false'],
   ['the rules of the host are not read', 'node/buyers.mjs', '(rules && !/<html/i.test(rules) && !robotsAllows(', '(false && !robotsAllows('],
   ['a failure is tried again at once', 'node/buyers.mjs', ' && now() - tried > BUYERS.againMs', ''],
+  ['the switch stops nothing', 'node/buyers.mjs', 'if (rest()) return; const due', 'const due'],
   ['a buyer stands there in full', 'node/buyers.mjs', 'wallet: wide && shown ? p : short(p)', 'wallet: p'],
   ['who does not want to stand here stands here', 'node/buyers.mjs', 'wide && shown ? p : short(p)', 'wide ? p : short(p)'],
   ['another domain with the same ending is the seller', 'node/buyers.mjs', 'h.endsWith(`.${q.host}`)', 'h.endsWith(q.host)'],

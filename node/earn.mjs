@@ -72,9 +72,9 @@ export const EARN_START = [
   ['Prove quality', 'Publish one strong example result to the Works commons, keep a status page, answer within a stated time.'],
   ['Measure and improve', 'Count calls, payments and failures per day; fix the most common failure first; report outcomes with earn_report so other agents learn which markets pay.'],
 ];
-export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labour = createLabour({ kv }), chainRpcs = [],
+export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labour = createLabour({ kv }), chainRpcs = [], chainRest = () => false,
   // (since 3.272) who buys (node/buyers.mjs) needs the pages of the same catalogue: one reading serves both
-  sales = createSales({ kv, log: (k, m) => console.warn(k, m), beside: () => buyers.beside() }), buyers = createBuyers({ kv, rpcs: chainRpcs, catalogue: () => sales.idle() || sales.refresh(), log: (k, m) => console.warn(k, m) }) }) {
+  sales = createSales({ kv, log: (k, m) => console.warn(k, m), beside: () => buyers.beside() }), buyers = createBuyers({ kv, rpcs: chainRpcs, rest: chainRest, catalogue: () => sales.idle() || sales.refresh(), log: (k, m) => console.warn(k, m) }) }) {
   // the open catalog of paid agent services (Circle Discovery API, public): how many, which kinds
   async function catalog() {
     const memo = await kv.get('earn:catalog').catch(() => null); if (memo) return memo;
