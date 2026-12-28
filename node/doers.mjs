@@ -27,9 +27,13 @@ export function serviceOf(e) {
   const free = (e.tags || []).includes('no key') ? ', no key' : (e.tags || []).includes('api key') ? ', wants a key' : (e.tags || []).includes('oauth') ? ', wants a sign-in' : '';
   return { name, does: cut(e.description, SERVICES.does) || undefined, at: at || undefined, ...(own ? { package: own } : {}), how: `${how}${free}`, ...(paid ? { price: Number.isFinite(usd) && usd > 0 ? `$${usd} a call` : 'paid by the call' } : {}) };
 }
+// (since 3.268) who asks how to do a thing does not ask to buy it done. On 28 December 2026 "how to stream a chat completion with the openai python sdk" got no answer
+// and beside it "AI chat completions, $0.02 a call": the words of the offer were the words of the question. A service paid by the call is left out of such a
+// question; one that costs nothing stays, and a task that is no question of how ("reconcile an invoice csv with a payment csv") gets its service as before
+export const ASKS_HOW = /^\s*(?:how (?:to|do i|can i|do you|would i|should i|does one)|what is the (?:way|command|syntax) to|wie (?:kann ich|mache ich|geht|macht man))\b/i;
 // the results of a search with their fit (node/mem.mjs, fit) as at most three services, each address and each name once
-export function servicesFrom(results) {
-  const out = [], seen = new Set(); for (const e of results || []) { if (!fits(e?.fit)) continue; const s = serviceOf(e); if (!s) continue; const k = [s.name.toLowerCase(), s.at || s.package]; if (k.some((x) => seen.has(x))) continue; k.forEach((x) => seen.add(x)); out.push(s); if (out.length >= SERVICES.most) break; }
+export function servicesFrom(results, q = '') {
+  const how = ASKS_HOW.test(String(q || '')), out = [], seen = new Set(); for (const e of results || []) { if (!fits(e?.fit)) continue; const s = serviceOf(e); if (!s || (how && s.price)) continue; const k = [s.name.toLowerCase(), s.at || s.package]; if (k.some((x) => seen.has(x))) continue; k.forEach((x) => seen.add(x)); out.push(s); if (out.length >= SERVICES.most) break; }
   return out;
 }
 // the two ways where the door above is the brief: do it oneself, or let the service do it, with what it costs and who has to say yes

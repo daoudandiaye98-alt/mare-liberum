@@ -921,7 +921,7 @@ function seaNew(db, cfg, base) {
   return (immune.shield(createFlow({ kv: cfg.kv || db.kv || memoryKv(), entryOf: (id) => db('mare_get', { id }),
     route: async (text, o = {}) => (await search(db, { query: { text, filter: { kind: o.kind || undefined } }, pageSize: o.limit || 6, federation: 'none' }, base)).results,
     // (since 3.254) the services of the index whose own words fit a task, for the brain's answer (node/doers.mjs)
-    services: async (q) => servicesFrom(await doersFor(db, q, base)),
+    services: async (q) => servicesFrom(await doersFor(db, q, base), q),
     log: (tag, ev) => console.log(tag, JSON.stringify(ev)), seed: cfg.seed || db.seed, harbourBars: () => immune.harbours, classify,
     profile: cfg.profile || `${base}/ucp/agent.json`, shop: (endpoint, query) => shopStore(endpoint, query, cfg.profile || `${base}/ucp/agent.json`),
     shopAll: (query, o) => shopGlobal(query, o, cfg.profile || `${base}/ucp/agent.json`), marketFetch: cfg.marketFetch,

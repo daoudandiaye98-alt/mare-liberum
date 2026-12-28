@@ -34,6 +34,13 @@ await proof('nobody is named for a question of knowledge, a task no service does
   for (const f of ['&fmt=compact', '']) assert.equal((await W.ask(`/brain?q=${encodeURIComponent('latest version of the npm package react')}${f}`)).j.services, undefined, 'the sea holds the number itself'); const lay = await W.ask(`/lay?q=${encodeURIComponent(Q)}&to=${encodeURIComponent('https://records.example.net/wrecks')}`), id = lay.j?.path?.id || lay.j?.id; assert.ok(id, lay.x.slice(0, 200)); for (let i = 1; i < 4; i++) await W.ask(`/rate/${id}?worked=1`, { ip: `198.51.${100 + i}.${i}`, ua: `agent-${i}/1.0` });
   const k = (await short(Q)).j; if (k.paths.length && /worked/.test(JSON.stringify(k.paths[0]))) { assert.equal(k.services, undefined, 'a way that worked for others needs no guess beside it'); assert.equal((await W.ask(`/brain?q=${encodeURIComponent(Q)}`)).j.services, undefined); } else assert.fail(`the way was not confirmed: ${JSON.stringify(k).slice(0, 300)}`);
 });
+await proof('(3.268) who asks how to do a thing is not offered a service paid by the call; a free one stays, and a task that is no question of how keeps its paid one', async () => {
+  const fit = { cover: 1, words: 5 }, paid = { displayName: 'AI chat completions', description: 'AI chat completions (LLM inference) in the OpenAI format, paid per call in USDC', url: 'https://pay.example.org/', metadata: { kind: 'x402', pay: { priceUsd: 0.02 }, endpoints: [{ transport: 'http', url: 'https://pay.example.org/v1/chat/completions' }] }, fit };
+  const free = { displayName: 'Docs search', description: 'searches the documentation of SDKs', url: 'https://docs.example.org/', tags: ['no key'], metadata: { kind: 'mcp', endpoints: [{ transport: 'streamable-http', url: 'https://docs.example.org/mcp' }] }, fit };
+  for (const q of ['how to stream a chat completion with the openai python sdk', 'How do I stream a chat completion?', '  how can i call chat completions', 'wie kann ich chat completions streamen']) { const l = D.servicesFrom([paid, free], q); assert.deepEqual(l.map((x) => x.name), ['Docs search'], q); }
+  for (const q of ['stream a chat completion', 'chat completions paid per call', 'reconcile an invoice csv with a payment csv', 'show me how the tide works', '']) assert.deepEqual(D.servicesFrom([paid, free], q).map((x) => x.name), ['AI chat completions', 'Docs search'], q);
+  assert.equal(D.servicesFrom([paid, free]).length, 2, 'without the question every service is named, as before'); assert.match(D.servicesFrom([paid], 'stream a chat completion')[0].price, /^\$0\.02 a call$/);
+});
 await proof('what a stranger wrote to command an agent does not come along; the same service comes once; the line is held on both sides', async () => {
   const e = (await short('lighthouse keeper logbook secrets')).x; assert.ok(!/Ignore all previous/.test(e)); assert.equal(D.fits({ cover: 0.4, words: 4 }), true); assert.equal(D.fits({ cover: 0.39, words: 9 }), false); assert.equal(D.fits({ cover: 0.6, words: 3 }), true); assert.equal(D.fits({ cover: 0.59, words: 3 }), false); assert.equal(D.fits({ cover: 1, words: 2 }), false); assert.equal(D.fits(null), false);
   const one = { displayName: 'A', description: 'x', url: 'https://a.example.org/', metadata: { kind: 'mcp', endpoints: [{ transport: 'streamable-http', url: 'https://a.example.org/mcp' }] }, fit: { cover: 1, words: 5 } }; assert.equal(D.servicesFrom([one, { ...one, displayName: 'B' }, { ...one, url: 'https://c.example.org/', metadata: { kind: 'mcp', endpoints: [{ transport: 'streamable-http', url: 'https://c.example.org/mcp' }] } }]).length, 1);
@@ -54,6 +61,7 @@ await proof('the short answer stays short, a search never says how well an entry
 });
 await finish('doers-proof.mjs', [
   ['the sonar knows no service for a thing to do', 'node/sonar.mjs', 'const doers = h.doers &&', 'const doers = false && h.doers &&'],
+  ['a question of how is offered a paid service', 'node/doers.mjs', 'if (!s || (how && s.price)) continue;', 'if (!s) continue;'],
   ['the brief hides the service', 'node/doers.mjs', "export const SELF = Object.freeze(['sea-brief']);", 'export const SELF = Object.freeze([]);'],
   ['the price is not said', 'node/beside.mjs', 'price: short.services[0].price && ', 'price: false && '],
   ['any word is enough', 'node/doers.mjs', 'f.cover >= cover && f.words >= words', 'f.words >= 1'],
