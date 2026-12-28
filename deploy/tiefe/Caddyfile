@@ -21,7 +21,10 @@ tiefe.mareliberum.dev {
 		path /render
 		not remote_ip 10.7.0.0/16 62.238.5.151 2a01:4f9:c010:ad2c::/64
 	}
-	respond @strange 404
+	# (a bare "respond" would stand behind the door below: seen on the first evening, when a stranger got the 401 of the door instead of this 404)
+	handle @strange {
+		respond 404
+	}
 	handle {
 		reverse_proxy 127.0.0.1:8790 {
 			lb_try_duration 6s
