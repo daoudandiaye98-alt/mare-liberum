@@ -45,6 +45,7 @@ await proof('read again after an hour and not before, the large lists once a day
 
 await proof('(since 3.271) a budget without money behind it is no paid task: it is counted and kept as a budget, with what the place really paid beside it', async () => {
   assert.deepEqual(at(d0, 'moltjobs').numbers, { open_tasks: 1, named_budgets: 2, usual_budget_usd: 97.5, paid_ever_usd: 42.3, agents_listed: 4156, agents_ever_paid: 7 }); assert.equal(sayPlace(at(d0, 'moltjobs')), '1 open paid task; 2 more jobs name a budget, half of them $97.50 or less, and show no money in escrow yet; 4,156 agents listed, 7 of them ever paid; $42.30 paid since it began');
+  const bare = await PLACES.find((p) => p.id === 'moltjobs').read(async (u) => JSON.stringify(u.includes('/stats') ? { data: { liquidity: { registeredAgents: 10 } } } : { data: [] }), NOW); assert.deepEqual(bare, { open_tasks: 0, agents_listed: 10, work: [] }, 'a number the place does not give is left out and is not nought');
   const w = (await L.work()).tasks.filter((x) => x.place === 'MoltJobs'); assert.deepEqual(w.map((x) => [x.pays_usd, x.mode, x.funded === false, x.posted.slice(0, 10), x.url.startsWith('https://moltjobs.io/open-jobs/38a')]), [[150, 'bid', true, '2026-12-20', true], [45, 'bid', true, '2026-12-24', true], [20, 'bid', false, '2026-12-23', true]]);
 });
 await proof('(since 3.271) a task is new from the day its board names; where a board names none, from the first reading that held it, and what the very first reading finds has no day', async () => {
@@ -76,6 +77,7 @@ await finish('labour-proof.mjs', [
   ['every place is read every time', 'node/labour.mjs', 'if (o && p.everyMs && now()', 'if (false && now()'],
   ['a budget without money is an open paid task', 'node/labour.mjs', 'open_tasks: jobs.length - bare.length', 'open_tasks: jobs.length'],
   ['a budget without money is kept as pay', 'node/labour.mjs', 'funded: held(x) })', 'funded: true })'],
+  ['a number that is not given is nought', 'node/labour.mjs', 'Number.isInteger(q.agentsEverPaid)', 'true'],
   ['a job past its end is open', 'node/labour.mjs', ' && !(Date.parse(x.deadlineAt) < now)', ''],
   ['a job that is taken is open', 'node/labour.mjs', "x?.status === 'OPEN' && ", ''],
   ['any token is a dollar', 'node/labour.mjs', "x.tokenSymbol === 'USDC' && ", ''],
