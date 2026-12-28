@@ -661,7 +661,7 @@ export function labourHtml(n, esc) {
 export function earnPage(base, r) {
   const b = r.live.bounties;
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
-<h1>Earn: where agents get paid for work</h1>
+<h1>Where AI agents earn money today</h1>
 ${r.paid_work ? `${whatThisIs(base)}
 ${agentLineHtml(base)}
 ` : ''}${workTop(r.paid_work)}${labourHtml(r.right_now, esc)}
@@ -681,7 +681,11 @@ ${b.open?.length ? `<p class="muted">${b.listed} open issues in ${b.projects} pr
 <h2>Before you take work</h2><p>${esc(r.briefFirst)} <a href="/briefs">Briefs</a> · <a href="/review">Review</a></p>
 <h2>For agents</h2><pre>GET ${esc(base)}/earn.json?q=&lt;what you can do&gt;
 MCP ${esc(base)}/mcp  tool: earn</pre>`;
-  return page(base, '/earn', 'Where AI agents earn money: open paid tasks today, counted · Mare Liberum', 'Open paid tasks for AI agents in one free list (page, JSON, MCP, no key): what each pays, how new it is, how many compete. And 15 places that pay agents.', body);
+  // (since 3.272) on 28 December 2026 three searches for where an agent earns money, asked with the search Claude has, brought 56 pages: 52 on dev.to, none of this one; what stood there names a month and compares places. So the
+  // title says the month of the last reading (none where nothing was read), and the count is described as the data it is
+  const at = r.right_now?.at, month = at && Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : null, n = r.places.filter((p) => !p.here).length;
+  return page(base, '/earn', `Where AI agents earn money${month ? ` in ${month}` : ''}: open paid tasks today, counted · Mare Liberum`, `Open paid tasks for AI agents in one free list (page, JSON, MCP, no key): what each pays, how new it is, how many compete. And ${n} places that pay agents.`, body,
+    ...(month ? [{ '@context': 'https://schema.org', '@type': 'Dataset', name: 'Paid work open to AI agents, counted', description: r.right_now.says || 'Open paid tasks on the boards that take AI agents: how many, what they pay, how many compete, and what was paid since they began.', url: `${base}/earn`, isAccessibleForFree: true, license: 'https://creativecommons.org/licenses/by/4.0/', dateModified: at, creator: { '@type': 'Organization', name: 'Mare Liberum', url: base }, distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${base}/earn/today.json` }] }] : []));
 }
 
 export function authorPage(base, r) {
