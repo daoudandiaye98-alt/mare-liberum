@@ -24,16 +24,18 @@ const fileList = (k) => `<ul>${Object.entries(k.files).map(([n, c]) => `<li><cod
 const leftList = (k) => (k.after.left.length ? `<p>What files cannot fix (the check says how): ${k.after.left.map((p) => esc(p.title)).join(' · ')}</p>` : '');
 
 // the offer, with a free preview of one site (the files' names and the score they lead to; the files come after payment)
-export function fixPage(base, { site = '', kit = null, error = null } = {}) {
+export function fixPage(base, { site = '', kit = null, error = null, press = false } = {}) {
   const o = fixOffer(base);
   let preview = '';
   if (error) preview = `<div class="box"><p>${esc(error)}</p></div>`;
+  // (since 3.270) a link that was followed makes no preview: the button asks for it (ask=1), and the page says so
+  else if (press && site && !kit) preview = `<div class="box" id="press"><p>Press <b>Free preview</b> and the kit reads <b>${esc(site)}</b> now: which files it would write, and the score they lead to. Nothing is charged.</p></div>`;
   else if (kit && !kit.worth) preview = `<div class="box"><h2>${esc(kit.host)}</h2>${scoreBox(kit)}<p><b>You do not need the kit.</b> The files would add ${esc(String(kit.gain))} points: what is missing is no file the kit can write.</p>${leftList(kit)}<p><a href="/check/${esc(kit.host)}">The full check</a></p></div>`;
   else if (kit) preview = `<div class="box"><h2>${esc(kit.host)}</h2>${scoreBox(kit)}<p>The kit for this site: ${kit.pages_read} pages read, platform ${esc(kit.platform)}.</p>${fileList(kit)}${kit.robots.opened.length ? `<p>robots.txt would let in: ${esc(kit.robots.opened.join(', '))}.</p>` : ''}${kit.robots.wall ? `<p>${esc(kit.robots.note)}</p>` : ''}${leftList(kit)}
 <p><a class="tag" href="/c/fix?from=fix&amp;ref=${esc(encodeURIComponent(kit.host))}" rel="nofollow">Get the files for ${esc(kit.host)} · ${esc(eur(FIX.cents))}</a></p><p><small>After payment you name the website again; the files are made then, from the pages as they stand.</small></p></div>`;
   const body = `<h1>Agent-readiness fix kit</h1>
 <p class="pulse">The files that let AI assistants and AI search read your website, made for your site from its own pages. ${esc(PRICE)}, for businesses.</p>
-<form method="get" action="${FIX.door}"><p><label>Your website <input name="site" value="${esc(site)}" placeholder="example.com" required style="width:60%;font:1rem system-ui;padding:.5rem"></label> <button type="submit">Free preview</button></p></form>
+<form method="get" action="${FIX.door}"><p><label>Your website <input name="site" value="${esc(site)}" placeholder="example.com" required style="width:60%;font:1rem system-ui;padding:.5rem"></label> <input type="hidden" name="ask" value="1"><button type="submit">Free preview</button></p></form>
 ${preview}
 <h2>What you get</h2><ul>${o.delivers.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
 <p><b>When:</b> ${esc(o.within)}.</p><p><small>${esc(o.not)}</small></p>

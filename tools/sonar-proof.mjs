@@ -16,7 +16,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 globalThis.fetch = async (u) => { throw new Error(`no network in this proof: ${String(u?.url ?? u).slice(0, 80)}`); };
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), BASE = 'https://mare.test';
-const { SONAR, SONAR_TOOL, createSonar, cleanGoal, readConstraints, clausesOf, intentOf, askedOf, compileStep, scoreOf, fromIndex, checkTicket, compactTicket } = await import('../node/sonar.mjs'), { createPeers, farStep, nodeUrl, SONAR_NET } = await import('../node/sonarnet.mjs'), { doorTool, toolsAs, specText, plugText, ticketSchema } = await import('../node/sonardoor.mjs'), { memoryKv } = await import('../node/flow.mjs');
+const { SONAR, SONAR_TOOL, createSonar, cleanGoal, readConstraints, clausesOf, intentOf, askedOf, compileStep, scoreOf, fromIndex, getsAround, checkTicket, compactTicket } = await import('../node/sonar.mjs'), { createPeers, farStep, nodeUrl, SONAR_NET } = await import('../node/sonarnet.mjs'), { doorTool, toolsAs, specText, plugText, ticketSchema } = await import('../node/sonardoor.mjs'), { memoryKv } = await import('../node/flow.mjs');
 let passed = 0, failed = 0; const proof = async (name, f) => { try { await f(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 5).join('\n       ')}`); } };
 const key = () => { const { publicKey, privateKey } = generateKeyPairSync('ed25519'), x = publicKey.export({ format: 'jwk' }).x, kid = `k-${x.slice(0, 6)}`; return { kid, jwk: { kty: 'OKP', crv: 'Ed25519', x, kid }, sign: (b) => edSign(null, b, privateKey).toString('base64url'), verify: (b, s) => edVerify(null, b, publicKey, Buffer.from(s, 'base64url')) }; };
 const canon = (v) => (v === null || typeof v !== 'object' ? JSON.stringify(v) : Array.isArray(v) ? `[${v.map(canon).join(',')}]` : `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}`);
@@ -129,11 +129,28 @@ await proof('the page, the protocol, the schema, the card of the node and the li
 });
 rmSync(dir, { recursive: true, force: true });
 
+console.log('what the sea does not name, and what it does itself');
+await proof('(3.270) a tool that says it gets past a bot wall or solves captchas is sorted out with the reason, a guard against such tools is not; asked for a search without a key, the call at this node stands first', async () => {
+  const e = (n, d) => ({ identifier: n, displayName: n, description: d, score: 95, metadata: { kind: 'mcp', endpoints: [{ transport: 'streamable-http', url: `https://${n}.example/mcp` }], attestedBy: 'domain' } });
+  const sv = e('svipall', 'Read any page past its anti-bot wall, crawl sites, search without an API key, solve captchas locally'), guard = e('botguard', 'Search API that helps detect and block captcha solvers, no api key'), open = e('opensearch', 'web search API without an api key');
+  assert.equal(getsAround(sv.description), true); assert.equal(getsAround(guard.description), false);
+  for (const fine of ['web search without a key', 'reads pages that allow it and follows robots.txt', 'a captcha for your own forms', 'search past issues of a newspaper']) assert.equal(getsAround(fine), false, fine);
+  for (const not of ['Bypass Cloudflare and scrape anything', 'undetected browser automation', 'captcha solver with 99 % success', 'evade bot detection on any site']) assert.equal(getsAround(not), true, not);
+  const got = fromIndex([sv, guard, open], ['search', 'api', 'key']); assert.equal(got.find((x) => x.id === 'svipall').around, true); assert.equal(got.find((x) => x.id === 'opensearch').around, undefined); assert.equal(got.find((x) => x.id === 'botguard').around, undefined);
+  const r = compileStep(got, readConstraints({})); assert.ok(r.excluded.some((x) => x.name === 'svipall' && /gets past a check a site set/.test(x.why)), JSON.stringify(r.excluded)); assert.notEqual(r.best?.c.id, 'svipall'); assert.ok(!r.others.some((o) => o.c.id === 'svipall'));
+  const think = { search: { topics: [{ id: 'tools' }], doors: [door('sea-search-how', { to: `${BASE}/ways/search-the-web-without-a-key`, returns: 'how to search the open web through this node without a key' }), door('hn')] } };
+  const t = await world({ think, index: [sv, open] }).ask('free web search API without key for an agent'); assert.equal(t.intent.kind, 'service'); assert.equal(t.steps[0].endpoint, `${BASE}/search?format=json&q={your words}`, JSON.stringify(t.steps[0]));
+  assert.ok(!/svipall/i.test(JSON.stringify([t.steps, t.fallbacks]))); assert.ok(JSON.stringify(t).includes('gets past a check a site set'));
+  // a need the node does not answer itself goes to the index as before, and a door of the brain stays behind it
+  const s = await world({ index: [e('pg', 'postgres tools')] }).ask('find an mcp server for postgres'); assert.equal(s.steps[0].endpoint, 'https://pg.example/mcp');
+});
 console.log(`\n${passed} proofs held, ${failed} failed`);
 let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
+    ['a way around a check is named', 'node/sonar.mjs', "if (c.around) return 'says of itself", "if (false) return 'says of itself"],
+    ['the own call stands behind the index', 'node/sonar.mjs', 'if (own.length) {', 'if (false) {'],
     ['a page with a known host goes to its search', 'node/sonar.mjs', '!!pageOf(c) || ', ''],
     ['no reader while the doors are slow', 'node/sonar.mjs', "if (u && !doors.some((d) => d.id === 'sea-reader' || d.fit >= 0.97))", 'if (false)'],
     ['a hurried way is kept', 'node/sonar.mjs', 'if (!p.half) kept.set(', 'kept.set('],

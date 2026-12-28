@@ -64,6 +64,18 @@ await proof('/read hands over the part asked for: focused as text or as data, st
 });
 await proof('read_page with a question cuts, without one it gives the page', async () => { const call = async (args) => (await W.ask('/mcp/search', { method: 'POST', body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'read_page', arguments: args } } })).j.result.content[0].text; const c = await call({ url: at, question: 'usual dose for adults' }), w = await call({ url: at }); assert.match(c, /^\(Cut to the question: /); assert.match(c, /must not exceed 4 g/); assert.ok(c.length * 2 < w.length); assert.ok(!/^\(Cut/.test(w)); });
 
+await proof('(3.270) read_page at the open and the lean door takes mode with q: the cut as data at /mcp, as text at /mcp/lean; without mode the page as before; the reviewed door cuts nothing; the lists of tools are the ones they were', async () => {
+  const rpc = async (door, method, params) => (await W.ask(door, { method: 'POST', body: { jsonrpc: '2.0', id: 1, method, params } })).j.result, tool = async (door) => (await rpc(door, 'tools/list', {})).tools.find((t) => t.name === 'read_page');
+  // the lists are measured figures of a public page (tools/reach-pages-proof.mjs holds them to the bench): this change adds no byte to them
+  assert.deepEqual(Object.keys((await tool('/mcp')).inputSchema.properties), ['url', 'q', 'after']); assert.deepEqual(Object.keys((await tool('/mcp/lean')).inputSchema.properties), ['url', 'q', 'after']); assert.deepEqual(Object.keys((await tool('/mcp/app')).inputSchema.properties), ['url']);
+  const q = 'usual dose for adults', open = async (args) => (await rpc('/mcp', 'tools/call', { name: 'read_page', arguments: args })).structuredContent, lean = async (args) => (await rpc('/mcp/lean', 'tools/call', { name: 'read_page', arguments: args })).content[0].text;
+  const whole = await open({ url: at, q }), cut = await open({ url: at, q, mode: 'focused' }); assert.equal(cut.mode, 'focused'); assert.match(cut.markdown, /500 mg every six hours/); assert.match(cut.markdown, /must not exceed 4 g a day, except in hospital/); assert.ok(cut.tokens * 3 < cut.tokens_of_page, `${cut.tokens} of ${cut.tokens_of_page}`); assert.ok(cut.markdown.length * 3 < whole.markdown.length); assert.equal(whole.mode, undefined); assert.match(whole.markdown, /Chapter/);
+  const ev = await open({ url: at, q: 'dose for adults a day', mode: 'evidence_only' }); assert.ok(ev.evidence.some((x) => /4 g a day/.test(x.quote) && /^sha256:/.test(x.hash)));
+  const lt = await lean({ url: at, q, mode: 'focused' }), lw = await lean({ url: at, q }); assert.match(lt, /^Title: /); assert.match(lt, /Cut to the question: \d+ of \d+ tokens/); assert.match(lt, /500 mg every six hours/); assert.ok(lt.length * 3 < lw.length); assert.ok(!/Cut to the question/.test(lw));
+  const viaLean = (await rpc('/mcp/lean', 'tools/call', { name: 'call_tool', arguments: { name: 'read_page', arguments: { url: at, q, mode: 'focused' } } })).content[0].text; assert.match(viaLean, /Cut to the question: \d+ of \d+ tokens/);
+  const app = (await rpc('/mcp/app', 'tools/call', { name: 'read_page', arguments: { url: at, q, mode: 'focused' } })).structuredContent; assert.equal(app.mode, undefined); assert.match(app.markdown, /Chapter/);
+  for (const bad of ['full', 'nonsense']) assert.equal((await open({ url: at, q, mode: bad })).markdown, whole.markdown, bad);
+});
 await proof('(3.250) what the reader\'s page says it counted is what the report holds, and that share of the questions chose nothing', async () => {
   const { COUNTED } = await import('../node/readmodes.mjs'), { readFileSync } = await import('node:fs'), R = JSON.parse(readFileSync(new URL('../artifacts/omega/focus-wide-rest/report.json', import.meta.url), 'utf8')), r1 = (x) => Math.round(x * 1000) / 10;
   assert.equal(R.asked, COUNTED.questions); assert.equal(R.pages, COUNTED.pages); assert.equal(r1(R.answer_in_its_paragraph.share), COUNTED.kept); assert.equal(r1(1 - R.tokens_left.median), COUNTED.fewer); assert.equal(r1(R.sentences_hold_it.share), COUNTED.sentences); assert.equal(R.budget, FOCUS.tokens, 'counted with the numbers in use'); assert.match(R.used_for_building, /^no:/);
@@ -71,6 +83,8 @@ await proof('(3.250) what the reader\'s page says it counted is what the report 
 });
 
 await finish('readmodes-proof.mjs', [
+  ['the tool takes no mode', 'node/core.mjs', "const cut = String(a?.q || '').trim() && a?.mode !== 'full' && READ_MODES.includes(a?.mode);", 'const cut = false;'],
+  ['the lean door hands the cut as a page', 'node/core.mjs', 'out.tokens_of_page && READ_MODES.includes(out.mode) ? modeText(out) :', 'false ? modeText(out) :'],
   ['raised signs are written flat', 'node/lean.mjs', "[...x].every((c) => RAISED[c]) ? [...x].map((c) => RAISED[c]).join('')", '[...x].every((c) => RAISED[c]) ? x'],
   ['the first line is the head, whatever it is', 'node/readmodes.mjs', '&& /\\|/.test(lines[i - 1])) - 1 : -1', '&& /\\|/.test(lines[i - 1])) * 0 : -1'],
   ['a struck price counts', 'node/lean.mjs', 'if (x) out += ` ~~${x}~~ `; continue; }', 'if (x) out += ` ${x} `; continue; }'],

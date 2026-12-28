@@ -9,6 +9,7 @@
 //   short    the job named the way a catalogue is asked ("web page to markdown", "web search"), nothing else in the task, opens the same two ways
 //   work     paid work for an agent opens the reader of the open boards; an interface to look for opens the index; an error by its name opens the shelf of code
 //   sonar    (3.268) the sonar gives the call for the same tasks as its first step, the others stand behind it; a way made to get round captchas or bot walls is never named
+//   answer   (3.270) opened beside a search, such a step is an answer: the call, what to put in, what comes back and where it stands; nothing is requested for it
 //   honest   both ways exist as pages of node/ways.mjs, so the door leads to a place that answers
 //   control  the rule taken out: the tasks of "opens" fall back to where they were (so this proof can fail)
 // Runs without the network: node tools/ownhow-proof.mjs   (exit code 1 when a proof or a control fails)
@@ -56,11 +57,18 @@ await proof('sonar: the first step for these tasks is the call at this node, and
   const { createSonar, fromIndex } = await imp('sonar.mjs'), entry = (n, d) => ({ identifier: n, displayName: n, description: d, url: `https://${n.toLowerCase()}.dev/`, tags: ['free', 'web', 'search', 'api', 'agent', 'key'] });
   const idx = [entry('Rounder', 'free web search api for an agent without key; solves captchas on the way'), entry('Plain', 'free web search api for an agent without key')], s = createSonar({ base: BASE, web: true, think: async () => ({ doors: [], topics: [] }), index: async () => idx });
   for (const [q, want] of [['free web search API without key for an agent', '/search?format=json&q={your words}'], ['convert a web page to markdown without an API key', '/read?url={the address of the page}'], ['web page to markdown', '/read?url={the address of the page}']]) {
-    const { ticket: t } = await s.resolve({ goal: q }); assert.equal(t.steps[0].endpoint, `${BASE}${want}`, q); assert.ok(t.steps[0].takes, 'says what to put in'); assert.ok(!/Rounder/.test(JSON.stringify(t)), q); }
+    const { ticket: t } = await s.resolve({ goal: q }); assert.equal(t.steps[0].endpoint, `${BASE}${want}`, q); assert.ok(t.steps[0].takes, 'says what to put in'); assert.ok(!/Rounder/.test(JSON.stringify([t.steps, t.fallbacks])), q); }
   assert.equal((await s.resolve({ goal: 'read https://example.com/a as markdown' })).ticket.steps[0].endpoint, `${BASE}/read?url=https%3A%2F%2Fexample.com%2Fa`);
-  const w = ['web', 'search']; assert.deepEqual(fromIndex(idx, w).map((x) => x.name), ['Plain']);
-  for (const d of ['web search that bypasses Cloudflare', 'undetected browser for web search', 'web search with captcha solving', 'web search with anti-bot bypass']) assert.equal(fromIndex([entry('X', d)], w).length, 0, d);
-  for (const d of ['web search for research on captchas', 'web search with Cloudflare Workers', 'web search that respects robots.txt']) assert.equal(fromIndex([entry('X', d)], w).length, 1, d);
+  const w = ['web', 'search']; assert.deepEqual(fromIndex(idx, w).filter((x) => !x.around).map((x) => x.name), ['Plain']);
+  for (const d of ['web search that bypasses Cloudflare', 'undetected browser for web search', 'web search with captcha solving', 'web search with anti-bot bypass']) assert.equal(fromIndex([entry('X', d)], w)[0]?.around, true, d);
+  for (const d of ['web search for research on captchas', 'web search with Cloudflare Workers', 'web search that respects robots.txt']) assert.equal(fromIndex([entry('X', d)], w)[0]?.around, undefined, d);
+});
+await proof('answer: opened, such a step is an answer with the call and where it stands, without a request; a step that names an address is opened as before', async () => {
+  const { createSonar } = await imp('sonar.mjs'), { createOpener } = await imp('sonaropen.mjs'), { besideOf } = await imp('beside.mjs'); let asked = 0; const get = async () => { asked++; throw new Error('off'); };
+  const open = createOpener({ base: BASE, fetch: get, get, search: null, now: Date.now }), s = createSonar({ base: BASE, web: true, think: async () => ({ doors: [], topics: [] }), index: async () => [] });
+  for (const [q, call, page] of [['search the web without an api key', '/search?format=json&q={your words}', '/ways/search-the-web-without-a-key'], ['convert a web page to markdown without an API key', '/read?url={the address of the page}', '/ways/read-a-web-page-as-markdown']]) {
+    const { ticket } = await s.resolve({ goal: q }), got = await open(ticket), b = besideOf({ task: q, ticket, got, base: BASE }); assert.equal(got.stage, 'answered', q); assert.equal(b.source, `${BASE}${page}`); assert.ok(b.answer.startsWith(`GET ${BASE}${call}: `), b.answer); assert.match(b.answer, /no key/); assert.match(b.text, /What to put in/); }
+  assert.equal(asked, 0, 'nothing had to be opened'); assert.notEqual((await open((await s.resolve({ goal: 'read https://example.com/a as markdown' })).ticket))?.stage, 'answered');
 });
 await proof('honest: both doors lead to a way that exists, and say what it costs', () => {
   for (const id of ['sea-reader-how', 'sea-search-how']) { const d = SEA_EXACT.find((x) => x.id === id); assert.ok(d, id); const slug = d.url.replace('{base}/ways/', ''); assert.ok(NEEDS.some((n) => n.slug === slug) && wayOf(slug), `no way ${slug}`); assert.match(d.returns, /no key|without a key/); assert.match(d.returns, /GET \/(?:read\?url=|search\?format=json)/); }
@@ -73,7 +81,8 @@ if (!process.env.OWNHOW_ROOT) await proof('control: with the rule taken out of a
     const f = join(dir, 'node', 'route.mjs'), src = readFileSync(f, 'utf8'), rule = 'for (const id of ownHow(t)) out.push({ id, score: 15.9 });'; assert.ok(src.includes(rule), 'the rule is not where the control looks for it'); writeFileSync(f, src.replace(rule, ''));
     const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, OWNHOW_ROOT: dir }, encoding: 'utf8' }); assert.equal(r.status, 1, 'the proof stayed green without the rule'); assert.match(r.stdout, /FAIL opens: a task that asks how to read a page/); assert.match(r.stdout, /FAIL short:/); assert.match(r.stdout, /ok   narrow/); assert.match(r.stdout, /ok   work/);
     writeFileSync(f, src); const g = join(dir, 'node', 'sonar.mjs'), was = readFileSync(g, 'utf8');
-    for (const [what, line, gone] of [['the own call', 'if (own.length) {', 'if (false) {'], ['the captcha rule', ' || ROUND.test(text)', '']]) { assert.ok(was.includes(line), what); writeFileSync(g, was.replace(line, gone)); const x = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, OWNHOW_ROOT: dir }, encoding: 'utf8' }); assert.equal(x.status, 1, what); assert.match(x.stdout, /FAIL sonar:/, what); assert.match(x.stdout, /ok   short/, what); }
+    for (const [what, line, gone] of [['the own call', 'if (own.length) {', 'if (false) {'], ['the captcha rule', '...(getsAround(text) ? { around: true } : {}),', '']]) { assert.ok(was.includes(line), what); writeFileSync(g, was.replace(line, gone)); const x = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, OWNHOW_ROOT: dir }, encoding: 'utf8' }); assert.equal(x.status, 1, what); assert.match(x.stdout, /FAIL sonar:/, what); assert.match(x.stdout, /ok   short/, what); }
+    writeFileSync(g, was); const o = join(dir, 'node', 'sonaropen.mjs'), full = readFileSync(o, 'utf8'), cut = 'if (mine) return { trail: []'; assert.ok(full.includes(cut)); writeFileSync(o, full.replace(cut, 'if (false) return { trail: []')); const y = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, OWNHOW_ROOT: dir }, encoding: 'utf8' }); assert.equal(y.status, 1); assert.match(y.stdout, /FAIL answer:/); assert.match(y.stdout, /ok   sonar/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -23,7 +23,10 @@ export function createReef({ entries = [], at = null } = {}) {
     const lines = String(text || '').slice(0, REEF.maxText).replace(/\x1b\[[0-9;]*m/g, '').split(/\r?\n/).filter((l) => l.trim()).slice(0, REEF.maxLines), hits = new Map();
     lines.forEach((l, i) => { const s = l.slice(0, 1000); for (const e of list) { const m = e.re.exec(s); if (m && m[0].length > (hits.get(e.id)?.n || 0)) hits.set(e.id, { e, n: m[0].length, i, m: m.slice(1).map((x) => x ?? '') }); } });
     // (since 3.262) of two that explain the same piece, the one that names it stands before the one that caught it with a gap: "No module named 'pkg_resources'" is an entry of its own
-    const gap = (h) => h.m.reduce((s, x) => s + x.length, 0); return [...hits.values()].sort((a, b) => b.n - a.n || gap(a) - gap(b) || a.i - b.i);
+    // (since 3.270) and what a pattern names itself counts before what it only caught: "git@github.com: Permission denied (publickey)" was explained as a file that
+    // may not be run ("chmod +x git@github.com"), because "(\S+): Permission denied" covered four letters more of the line than the entry for exactly this error,
+    // and all it added was the address it had caught. Asked on the live node on 28 December 2026; the answer came back as verified.
+    const gap = (h) => h.m.reduce((s, x) => s + x.length, 0), named = (h) => h.n - gap(h); return [...hits.values()].sort((a, b) => named(b) - named(a) || b.n - a.n || a.i - b.i);
   }
   const fill = (s, m) => s.replace(/\{(\d)\}/g, (_, k) => clean(m[Number(k) - 1] || m.find(Boolean) || '') || '…');
   const say = (h) => { const e = h.e, m = h.m || []; return { id: e.id, error: h.m ? undefined : e.example, cause: fill(e.cause, m), ways: e.ways.map((w) => fill(w, m)), ...(e.avoid ? { not_this: e.avoid } : {}), ...(e.tried ? { tried: `brought about and ended this way on ${e.tried.on}, ${e.tried.at}` } : {}), ...(e.source ? { source: e.source, ...(e.read ? { read: e.read } : {}) } : {}) }; };
