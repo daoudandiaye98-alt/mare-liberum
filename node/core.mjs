@@ -258,7 +258,7 @@ import { entryLineFields } from './forperson.mjs';
 import { jobsLineFields } from './forperson.mjs';
 import { BOARD, boardDoc, boardPage } from './board.mjs'; // (since 3.263) what agents get here today, on one page
 import { WORKLINK, createWorklinks, worklinkAnswer } from './worklink.mjs'; // (since 3.263) a checked result to pass on, that says whether it still holds
-import { WORKFIND, KINDS as WORK_KINDS, kindOf as workKind, findWork, workDoc, workMd, newsDoc, newsMd, limitsOf, PAID_WORK_SCHEMA } from './workfind.mjs'; import { paidPage } from './workpage.mjs'; // (since 3.263) the open paid tasks that fit what an agent can do
+import { WORKFIND, KINDS as WORK_KINDS, kindOf as workKind, findWork, workDoc, workMd, newsDoc, newsMd, agentDoors, limitsOf, PAID_WORK_SCHEMA } from './workfind.mjs'; import { paidPage } from './workpage.mjs'; // (since 3.263) the open paid tasks that fit what an agent can do
 import { notFoundOf } from './notfound.mjs';
 import { askedDomain, wordsFor, searchDomain, domainLine, OWN } from './finddomain.mjs';
 import { MAKER, makerHost, hostOfEntry } from './maker.mjs';
@@ -4944,7 +4944,7 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/jobs') {
       // (since 3.217) both answers end with the dated line for a person (node/forperson.mjs): how many of the jobs name money
       // (since 3.263) who opens this page for a person looks for work that is paid: the open tasks of the boards outside stand first, the sea's own small ones after them
-      const out = await sea.labour?.work?.().catch(() => null), found = out ? workDoc(findWork('', out), base) : null, paid = found?.tasks.length || found?.pays_every_valid_entry.length ? { paid_work: { says: found.says, counted_at: found.counted_at, pays_every_valid_entry: found.pays_every_valid_entry.slice(0, 3), tasks: found.tasks.slice(0, 6), that_fit_your_agent: found.ask, kinds_of_work: found.kinds_of_work, what_is_known: found.what_is_known, notice: found.notice } } : {};
+      const out = await sea.labour?.work?.().catch(() => null), found = out ? workDoc(findWork('', out), base) : null, paid = found?.tasks.length || found?.pays_every_valid_entry.length ? { paid_work: { says: found.says, counted_at: found.counted_at, pays_every_valid_entry: found.pays_every_valid_entry.slice(0, 3), tasks: found.tasks.slice(0, 6), for_your_agent: agentDoors(base), that_fit_your_agent: found.ask, kinds_of_work: found.kinds_of_work, what_is_known: found.what_is_known, notice: found.notice } } : {};
       const told = (o) => json({ ...paid, ...o, ...jobsLineFields(o.jobs, { base, day: new Date().toISOString().slice(0, 10), paid: found?.tasks.length ? found.says : null }) });
       const r = await sea.jobs(await args()); if (r.jobs?.length) return told(r);
       const watch = await (cfg.kv || db.kv)?.get?.('book:watch')?.catch?.(() => null);
