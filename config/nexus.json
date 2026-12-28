@@ -1,6 +1,6 @@
 {
   "what": "the machines beside the sea (node/nexus.mjs). private: the address in the Hetzner network \"nexus\" (10.7.0.0/16), which only machines of the sea are in. Taking a line out here ends that machine's part at the next release; MARE_TIEFE=off on the server ends it at the next start.",
   "nodes": [
-    { "id": "tiefe-1", "host": "tiefe.mareliberum.dev", "private": "10.7.0.3", "does": ["render", "watch"], "says": "opens pages that write themselves in a browser, and looks at the sea from outside", "place": "Helsinki, Finland" }
+    { "id": "tiefe-1", "host": "tiefe.mareliberum.dev", "private": "10.7.0.3", "does": ["render", "watch"], "says": "opens pages that write themselves in a browser, and looks at the sea from outside", "place": "Nuremberg, Germany" }
   ]
 }
