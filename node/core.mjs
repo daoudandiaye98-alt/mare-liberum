@@ -2067,7 +2067,9 @@ async function giftsIndexedOf(sea) {
 }
 // (since 3.181) the page of the first door (/brain/first) is told with the lists: it names where an agent starts for each kind of task
 // (since 3.186.1) and /open, the live record of the node (version, work, money): search engines kept a copy a day old
-export const INDEX_LISTS = () => ['/llms.txt', '/brain/first', '/open', '/law/eu', '/openapi.json', '/openapi/reader.json', ...BRIEF_KINDS.map((k) => `/brief/${k.kind}`), ...ROUTE_TOPICS.map((t) => `/routes/${t.id}`), ...SEO_PATHS, ...AGENTS.map((a) => `/web/${agentSlug(a.name)}`), ...waysPaths(), '/offers/sample-report', '/earn/start', '/atlas/study', '/report/month', '/atlas/countries', '/llms-full.txt', '/works.rss', '/report', '/status', '/seen', '/seen/quote'];
+// (28 December 2026) and the ways off an error (/reef/<id>, node/reefdoor.mjs): they stood in a sitemap of their own and were never told. That day Bing fetched
+// 6,277 pages here and at most three of them, the search of OpenAI 269 and at most one
+export const INDEX_LISTS = () => ['/llms.txt', '/brain/first', '/open', '/law/eu', '/openapi.json', '/openapi/reader.json', ...BRIEF_KINDS.map((k) => `/brief/${k.kind}`), ...ROUTE_TOPICS.map((t) => `/routes/${t.id}`), ...SEO_PATHS, ...AGENTS.map((a) => `/web/${agentSlug(a.name)}`), ...waysPaths(), ...reefPaths(reefBook()), '/offers/sample-report', '/earn/start', '/atlas/study', '/report/month', '/atlas/countries', '/llms-full.txt', '/works.rss', '/report', '/status', '/seen', '/seen/quote'];
 async function indexFamilies(sea, base, topics, cfg = null) {
   if (!topics) { topics = []; try { topics = (await sea.topics?.()) || []; } catch {} }
   let mapped = []; try { mapped = (await sea.atlasListOk('live')).slice(0, 1500).map((x) => `/site/${x}`); } catch {}

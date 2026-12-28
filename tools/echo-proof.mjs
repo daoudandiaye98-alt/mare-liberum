@@ -38,7 +38,7 @@ const DB = createMem({ base: BASE }), KV = memKv(), CFG = { openMemoMs: 0, webFe
 await proof('over HTTP: the list, a need, an interface, each as a page and as data; a map that the map of maps names; search engines are told of them', async () => {
   const l = await node('/ways', { accept: 'text/html' }); assert.equal(l.status, 200); assert.match(l.t, /<h1/); for (const w of NEEDS) assert.ok(l.t.includes(`/ways/${w.slug}"`), w.slug); assert.equal((await node('/ways.json')).j.needs.length, NEEDS.length);
   const p = await node('/ways/cve-record', { accept: 'text/html' }); assert.match(p.t, /api\/v1\/sonar\?goal=CVE-2021-44228&amp;open=1&amp;fmt=compact&amp;from=way/); const a = await node('/ways/crossref', { accept: 'text/html' }); assert.equal(a.status, 200); assert.match(a.t, /api\.crossref\.org/); assert.equal((await node('/ways/nothing-like-it')).status, 404);
-  const m = await node('/sitemaps/ways.xml'); assert.equal((m.t.match(/<loc>/g) || []).length, waysPaths().length); assert.match((await node('/sitemap.xml')).t, /sitemaps\/ways\.xml/); const { INDEX_LISTS } = await import('../node/core.mjs'); for (const w of waysPaths()) assert.ok(INDEX_LISTS().includes(w), w);
+  const m = await node('/sitemaps/ways.xml'); assert.equal((m.t.match(/<loc>/g) || []).length, waysPaths().length); assert.match((await node('/sitemap.xml')).t, /sitemaps\/ways\.xml/); const { INDEX_LISTS } = await import('../node/core.mjs'); for (const w of waysPaths()) assert.ok(INDEX_LISTS().includes(w), w); { const { reefPaths, reefBook } = await import('../node/reefdoor.mjs'), told = INDEX_LISTS(); assert.ok(reefPaths(reefBook()).length > 100); for (const w of reefPaths(reefBook())) assert.ok(told.includes(w), `the engines are not told of ${w}`); }
 });
 await proof('the node itself opens a need through its own sonar and an interface by its address: the answer stands on the page, with its source (3.245)', async () => {
   const kv = memKv(), cfg = { base: BASE, kv, openMemoMs: 0, webFetch: async (u) => new Response(/registry\.npmjs\.org\/react\/latest/.test(String(u)) ? '{"name":"react","version":"19.9.9"}' : /crossref/.test(String(u)) ? '{"items":["a work"]}' : '{}', { headers: { 'content-type': 'application/json' } }) }, w = waysNow(DB, cfg, BASE);
@@ -200,6 +200,7 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
+    ['the engines are told of the ways for a need and not of the ways off an error', 'node/core.mjs', '...waysPaths(), ...reefPaths(reefBook()),', '...waysPaths(),'],
     ['a silent place loses its last answer', 'node/ways.mjs', ': was.text ? { text: was.text,', ': false ? { text: was.text,'],
     ['a place that never answers among the ways', 'node/ways.mjs', 'if (t >= WAYS.silent && !o) out.set(slug, t);', ''],
     ['a need asked and its ticket lost on the way', 'node/core.mjs', '(await sonar.resolve({ goal: g }, { own: true }))?.ticket || null', 'sonar.resolve({ goal: g }, { own: true })'],
