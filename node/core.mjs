@@ -762,7 +762,7 @@ async function lookWhole(db, cfg, base, goal, look, { net = null, mind = true } 
   const M = mind ? mindOf(db, cfg, base) : null, kept = M ? await M.held(goal).catch(() => null) : null; if (kept && !kept.none) return gotOf(kept); const sn = sonarOf(db, cfg, base); let run = null; const think = () => (run ||= M && !kept ? M.answer(goal, { net }).catch(() => null) : Promise.resolve(null));
   let exact = null; try { exact = M && sn.exact.ask(goal); } catch {} const t = M && !kept ? (exact ? setTimeout(think, MIND.afterMs) : (think(), null)) : null; t?.unref?.();
   const r = await sn.sonar.resolve({ goal }, look); let x = r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sn.sonar.open(r.ticket, look) } : null; if (t) clearTimeout(t); const g = x?.got, holds = !!g?.text && /^(?:answered|verified)$/.test(g.stage || '');
-  if (holds && M && g.answer?.value === undefined && !String(g.endpoint || '').startsWith(base)) { const yes = await M.holds(goal, `${g.found || ''}\n${g.text}`, g.name); if (yes !== false) return x; x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: 'a second look found that it speaks of something else' } }; } else if (holds) return x;
+  if (holds && M && g.answer?.value === undefined) { const yes = await M.holds(goal, `${g.found || ''}\n${g.text}`, g.name); if (yes !== false) return x; x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: 'a second look, by a language model, found that this is not what was asked' } }; } else if (holds) return x;
   return gotOf(await think()) || x;
 }
 function gatewayOf(db, cfg, base) {
