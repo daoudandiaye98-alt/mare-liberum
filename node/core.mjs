@@ -52,6 +52,7 @@ import { wordsForOpenApi, wordsForTools } from './firstwords.mjs';
 import { adapterDoc, rightCall } from './firsttry.mjs';
 import { WITHS, withAnswer } from './withs.mjs';
 import { UPTIME, uptimeOf, uptimePage } from './uptime.mjs';
+import { NEXUS, nexusDoc } from './nexus.mjs';
 import { SERVICES, servicesFrom, fits } from './doers.mjs';
 import { namedBy } from './makers.mjs';
 import { ELSEWHERE, elsewhereFor, elsewhereDoc, elsewherePage, isShell } from './elsewhere.mjs';
@@ -4340,6 +4341,8 @@ async function handleOne(req, db, cfg = {}) {
       try { kept = (await kvx?.get?.('attest:jwks')) || []; if (at.jwk && !kept.some((k) => k.kid === at.jwk.kid)) { kept = [...kept, { kid: at.jwk.kid, x: at.jwk.x, since: new Date().toISOString() }]; await kvx?.set?.('attest:jwks', kept, 0); } } catch { /* the key in use is answered anyway */ }
       return json({ ...jwksOf(at, kept), signing: at.jwk && !at.off ? 'on' : `off (${at.mode === 'no-state' ? 'this node keeps no state on disk' : at.off && at.jwk ? 'switched off' : at.mode})`, signs: ['the daily Merkle root of the pearl ledger: Ed25519 over "mare-pearl-root/1|day|n|root|last"'], roots: `${base}/perlen/roots.json` }, 200, cached);
     }
+    // (since 3.272) the machines beside the sea and the public keys they sign with (node/nexus.mjs)
+    if (path === NEXUS.path || path === '/nexus.json') return json(await (cfg.nexus ? cfg.nexus.doc() : nexusDoc({ base })), 200, { 'cache-control': 'public, max-age=60', ...CORS });
     if (path === '/.well-known/agents.json') return json(agentsJson(base), 200, cached);
     // (since 3.77) the Poppy file (node/poppy.mjs): what a personal agent such as Meta Muse may call here, without a login;
     // each read is counted for the day by the name the caller gives itself

@@ -488,7 +488,7 @@ export function createLens(h) {
       const full = a.full === true, shape = a.shape && typeof a.shape === 'object' ? a.shape : null, markup = !!(shape?.html || shape?.raw);
       const key = `read:${full ? 'full:' : ''}${shape?.key ? `${shape.key}:` : ''}${(await sha(raw)).slice(0, 24)}`, hit0 = a.fresh === true || markup ? null : await kv.get(key),
         // (since 3.260) a question goes over the whole of a long page (node/longpage.mjs): when only its beginning is still here, the page is read again
-        hit = a.whole === true && hit0?.truncated && !shape && !/pdf/.test(hit0.type || '') && !long.get(hit0.final || hit0.url) ? null : hit0;
+        hit = a.whole === true && hit0?.truncated && !shape && !/pdf/.test(hit0.type || '') && !long.get(hit0.final || hit0.url) ? null : ctx?.chance === false && hit0?.browser ? null : hit0;
       // a paid read (node/readpay.mjs, since 3.48: one cent a page over x402) is not one of the free reads of the day
       // (since 3.59) the pages the pilot reads (node/pack.mjs) are none either: its own limit counts packs, not pages
       // (since 3.64) nor the product page of a deal check (node/deal.mjs): its own limit counts deal checks
@@ -511,7 +511,7 @@ export function createLens(h) {
       // page) is given back at once, and the answer states what is left as before
       const giveBack = async () => { api.payer?.back(line); if (!ctx?.creditUsed || !ctx.credit?.back) return; const b = await ctx.credit.back().catch(() => null); if (b?.ok) ctx.creditUsed = b; };
       const robots = async (host) => { const k = `robots:${host}`, c = await kv.get(k); if (c) return c; const g = await grab(`https://${host}/robots.txt`, { max: 150_000, ms: 5000, ua: READER_UA }); const v = { status: g.status, body: g.status === 200 && !/<html/i.test(g.body || '') ? g.body : '' }; await kv.set(k, v, 3600); return v; };
-      let r = hit || await readUrl(raw, { full, ...(shape ? { shape } : {}), robots }).catch(async (err) => { await giveBack(); throw err; });
+      let r = hit || await readUrl(raw, { full, ...(shape ? { shape } : {}), robots, browser: ctx?.chance !== false /* (since 3.272) the reviewed door answers as before (node/deep.mjs) */ }).catch(async (err) => { await giveBack(); throw err; });
       // (since 3.265) the second chance (node/chance.mjs): a page that did not open is asked for at the publisher's official interface, where
       // there is one; else a way of the site that was opened here before. Never for the app door (ctx.chance false: its answers stay as reviewed)
       if (!hit && !markup && !shape && ctx?.chance !== false) {
@@ -519,7 +519,7 @@ export function createLens(h) {
         if (c?.page) r = c.page; else if (r.error || r.blocked) { const way = c?.way || (r.status === 429 ? null : await knownWay(kv, r.host, (u) => readUrl(u, { robots })).catch(() => null)); if (way) r = { ...r, way }; }
       }
       if (!hit && !r.markdown) await giveBack();
-      if (!hit && r.markdown && !(ctx?.chance !== false && hasOfficial(r))) await kv.set(key, /* (since 3.265) a door that says "wait" is no copy to keep where the text has another way in */ markup ? { ...r, html: undefined, rawHtml: undefined, type: r.type && r.htmlBytes ? undefined : r.type } : r, 3600);
+      if (!hit && r.markdown && !(ctx?.chance === false && hit0?.browser) && !r.browser?.later && !(ctx?.chance !== false && hasOfficial(r))) await kv.set(key, /* (since 3.265) a door that says "wait" is no copy to keep where the text has another way in */ markup ? { ...r, html: undefined, rawHtml: undefined, type: r.type && r.htmlBytes ? undefined : r.type } : r, 3600);
       // the reading area spares what the page weighs as HTML against its Markdown (node/areas.mjs); the size stays out of the answer
       // (an answer that hands the page's markup over spared nothing against it: not counted)
       if (r.markdown && r.htmlBytes && !markup && !shape) api.countBytes?.('read', r.htmlBytes, r.markdown.length, ctx, r.final || r.url);

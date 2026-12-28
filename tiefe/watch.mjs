@@ -1,4 +1,4 @@
-// Mare Liberum · the look from outside (since 3.271). The sea measures by itself how often it was there (node/uptime.mjs), and says what it cannot see: a break in
+// Mare Liberum · the look from outside (since 3.272). The sea measures by itself how often it was there (node/uptime.mjs), and says what it cannot see: a break in
 // the network between it and you. So another machine opens its door once a minute, the way a stranger does, and writes down what it found.
 //   createWatch({ url, file })   look() once; doc() → { since, now, days: [{ day, looks, answered, answered_pct, median_ms, slowest_ms, out }] }
 // A look that fails is asked again after five seconds before it counts, so that a lost packet is no outage. A gap of this machine itself is a gap in "looks".

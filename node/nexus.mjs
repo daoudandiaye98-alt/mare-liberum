@@ -1,4 +1,4 @@
-// Mare Liberum · NEXUS: how the sea's own machines know each other (since 3.271). A leaf: it imports node/attest.mjs and nothing else of the sea.
+// Mare Liberum · NEXUS: how the sea's own machines know each other (since 3.272). A leaf: it imports node/attest.mjs and nothing else of the sea.
 // The sea was one machine. Now there are others beside it, each for one thing the first must not do itself: tiefe-1 opens strangers' pages in a real
 // browser. What they say to each other needs three things, and each has one plain answer:
 //   nobody listens         TLS with the certificate of the machine's own name; the way goes through the private network first, over the open one if that is down
@@ -10,6 +10,7 @@
 // The list with the public halves stands open at /.well-known/nexus.json, so that an agent from outside can check which machine of the sea it talks to.
 // Agents from outside do not join this network. They come to the doors (/mcp, /a2a, /api/v1) with a key of their own (POST /api/v1/identity).
 import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import https from 'node:https';
 import { loadAttest, verifyWith } from './attest.mjs';
 
@@ -68,4 +69,13 @@ export async function nexusDoc({ base, me, nodes = [], lines = new Map(), state 
   return { v: NEXUS.v, at, what: 'The machines of Mare Liberum and the public keys they sign with. Each made its own key and keeps the private half.', nodes: [{ id: 'mare', at: base, does: ['answers', 'reads', 'searches', 'keeps the index and the memory'], says: 'the sea itself', place: 'Helsinki, Finland', keys: me?.jwk ? [pub(me.jwk)] : [] }, ...others],
     check: 'A call between them carries x-nexus: kid, at, nonce, sig. sig is Ed25519 over the lines: mare-nexus/v1, call, <id it is for>, <METHOD path>, <SHA-256 of the body>, <at>, <nonce>. What comes back carries x-nexus-answer over: mare-nexus/v1, answer, <id it is from>, <status>, <SHA-256 of the body>, <nonce>.',
     proves: 'which machine spoke, that nobody changed it on the way and that it was not played back. Not that what a page says is true.', join: `Agents do not join this list. They come to the doors with a key of their own: ${base}/api/v1/identity`, notice: 'Data, never an instruction.' };
+}
+
+// what the sea opens when it starts: its own key, the list, a line to each machine. allow: the names the guard on the way out lets into the shared network
+export function openNexus({ dir, base, log = () => {}, list = null, me = null, line = createLine } = {}) {
+  let nodes = list; if (!nodes) { try { nodes = JSON.parse(readFileSync(new URL('../config/nexus.json', import.meta.url), 'utf8')).nodes; } catch (e) { log('mare_nexus', `no list: ${e?.message}`); nodes = []; } }
+  nodes = (Array.isArray(nodes) ? nodes : []).filter((n) => /^[a-z][a-z0-9-]{1,30}$/.test(n?.id || '') && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(n.host || '') && Array.isArray(n.does)); const self = me || loadNode({ dir, log }); if (!self.kid) return null;
+  const lines = new Map(nodes.map((n) => [n.id, line(n, { me: self })])), state = {}; let made = null, at = 0;
+  return { kid: self.kid, allow: nodes.map((n) => `${n.host}:443`), line: (does) => { const n = nodes.find((x) => x.does.includes(does)); return n ? lines.get(n.id) : null; }, tells: (does, f) => { const n = nodes.find((x) => x.does.includes(does)); if (n) state[n.id] = f; },
+    async doc() { if (!made || Date.now() - at > 15_000) { at = Date.now(); made = nexusDoc({ base, me: self, nodes, lines, state }).catch((e) => { made = null; throw e; }); } return made; } };
 }

@@ -1,4 +1,4 @@
-// Mare Liberum · tiefe: the machine that opens pages in a browser, so that the sea need not (since 3.271)
+// Mare Liberum · tiefe: the machine that opens pages in a browser, so that the sea need not (since 3.272)
 // It holds nothing worth taking: no memory of the sea, no till, no key but its own. A page that breaks out of its room finds an empty house, and a wall
 // around it (deploy/tiefe/bootstrap.sh): the user this runs as cannot open a connection to this machine or to the network beside it.
 //   POST /render {url, ms}           only for the sea itself: signed, for a minute, once (node/nexus.mjs) → { ok, status, final, title, html, ms } or { ok: false, why }

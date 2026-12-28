@@ -31,7 +31,7 @@ function publicJwk(pub) {
 // dir is the node's state directory. Without one (a serverless instance, a laptop) the node signs nothing, because a key
 // that is new at every start would sign roots nobody can check later; proofs ask for a key in memory with memory: true.
 // A key file that others may read is refused: the sea signs nothing rather than sign with a key that leaked.
-// name (since 3.271): the file of another key of this node, made and guarded in the same way (node/nexus.mjs)
+// name (since 3.272): the file of another key of this node, made and guarded in the same way (node/nexus.mjs)
 export function loadAttest({ dir = process.env.MARE_STATE, off = process.env.MARE_ATTEST === 'off', memory = false, log = () => {}, name = FILE } = {}) {
   let priv = null, file = null, mode = 'memory';
   if (dir) {

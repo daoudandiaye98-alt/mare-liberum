@@ -1,4 +1,4 @@
-// Mare Liberum · the deep reader's browser (since 3.271). A leaf: it imports nothing of the sea.
+// Mare Liberum · the deep reader's browser (since 3.272). A leaf: it imports nothing of the sea.
 // Many pages hand out an empty shell and write themselves in the reader's browser: the price list of an API, a register of packages, a board of tasks.
 // The sea reads what a server sends and got nothing from them (16 of 124 pages agents ask for, measured on 28 December 2026). Here such a page is opened
 // in a real browser, and what stands in it afterwards is handed back as markup. Nothing is clicked, nothing is typed, nobody is signed in.
@@ -7,7 +7,8 @@
 // Every page gets a room of its own (a browser context): no cookie, no storage, no cache is carried from one to the next, and it is thrown away.
 // Pictures, films, fonts and downloads are not fetched. A page may ask for 250 files or 20 MB at most. Addresses inside this machine or its network are
 // refused here by name and, for whatever a name resolves to, by the firewall of the machine (deploy/tiefe/bootstrap.sh), which this file cannot loosen.
-// A page that asks whether a person is there is left closed: that question is not answered for anybody.
+// A page that asks whether a person is there is left closed: that question is not answered for anybody, not even when a browser would answer it by itself (the
+// silent questions of a firewall, known by the headers cf-mitigated and x-amzn-waf-action).
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -52,13 +53,13 @@ export function createBrowser({ bin = '/usr/bin/google-chrome-stable', args = []
     try {
       await start(); opened++; ctx = (await send('Target.createBrowserContext', { disposeOnDetach: true })).browserContextId; await send('Browser.setDownloadBehavior', { behavior: 'deny', browserContextId: ctx }).catch(() => {});
       tgt = (await send('Target.createTarget', { url: 'about:blank', browserContextId: ctx, width: 1280, height: 2000 })).targetId; sid = (await send('Target.attachToTarget', { targetId: tgt, flatten: true })).sessionId;
-      let status = null, type = '', files = 0, bytes = 0, inside = 0, moved = now(), dom = false, main = null, dead = null, over = false; const open = new Set();
+      let status = null, type = '', files = 0, bytes = 0, inside = 0, moved = now(), dom = false, main = null, dead = null, over = false, asked = false; const open = new Set();
       rooms.set(sid, (m) => { const p = m.params || {}; switch (m.method) {
         case 'gone': dead = 'the browser ended'; break;
         case 'Fetch.requestPaused': { files++; const top = p.resourceType === 'Document' && p.frameId === main, bad = !outside(p.request.url) || KIND.has(p.resourceType) || (!top && (files > LIMITS.files || bytes > LIMITS.bytes)); if (files > LIMITS.files || bytes > LIMITS.bytes) over = true;
           (p.resourceType === 'Stylesheet' ? send('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: 'text/css' }, { name: 'access-control-allow-origin', value: '*' }], body: '' }, sid) : bad ? send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'BlockedByClient' }, sid) : send('Fetch.continueRequest', { requestId: p.requestId }, sid)).catch(() => {}); break; }
         case 'Network.requestWillBeSent': if (p.type !== 'WebSocket' && p.type !== 'EventSource') { open.add(p.requestId); moved = now(); } break;
-        case 'Network.responseReceived': if (p.type === 'Document' && p.frameId === main) { status = p.response.status; type = p.response.mimeType || ''; } break;
+        case 'Network.responseReceived': if (p.type === 'Document' && p.frameId === main) { status = p.response.status; type = p.response.mimeType || ''; const h = Object.fromEntries(Object.entries(p.response.headers || {}).map(([k, v]) => [k.toLowerCase(), String(v).toLowerCase()])); if (h['x-amzn-waf-action'] || h['cf-mitigated']) asked = true; } break;
         case 'Network.dataReceived': bytes += p.encodedDataLength || 0; break;
         case 'Network.loadingFinished': case 'Network.loadingFailed': open.delete(p.requestId); moved = now(); break;
         case 'Page.domContentEventFired': dom = true; moved = now(); break;
@@ -69,8 +70,9 @@ export function createBrowser({ bin = '/usr/bin/google-chrome-stable', args = []
       await Promise.all([S('Page.enable'), S('Network.enable', { maxTotalBufferSize: 1, maxResourceBufferSize: 1 }), S('Inspector.enable').catch(() => {}), S('Fetch.enable', { patterns: [{ urlPattern: '*' }] }), ua ? S('Network.setUserAgentOverride', { userAgent: ua, acceptLanguage: lang }) : null, S('Page.setWebLifecycleState', { state: 'active' }).catch(() => {}), S('Security.setIgnoreCertificateErrors', { ignore: false }).catch(() => {})]);
       const nav = await S('Page.navigate', { url }); if (nav.errorText) { st.failed++; return { ok: false, status, why: /CERT|SSL/.test(nav.errorText) ? 'its certificate does not hold' : /BLOCKED/.test(nav.errorText) ? 'it leads inwards' : /ABORTED/.test(nav.errorText) ? 'it is a file to download, not a page' : `the page did not open (${nav.errorText.replace('net::', '').slice(0, 40)})` }; }
       // ready: the document is there, nobody is fetched any more for a moment, and the text no longer grows; or the time is up
-      let last = -1; while (now() < end && !dead) { await new Promise((r) => setTimeout(r, 120)); if (!dom || (open.size > 1 && now() - moved < 1500 && !over)) continue; if (now() - moved < LIMITS.quietMs) continue; const n = Number((await S('Runtime.evaluate', { expression: LENGTH, returnByValue: true }).catch(() => null))?.result?.value ?? 0); if (n === last && (n > 200 || now() - moved > 1600)) break; last = n; }
+      let last = -1; while (now() < end && !dead && !asked) { await new Promise((r) => setTimeout(r, 120)); if (!dom || (open.size > 1 && now() - moved < 1500 && !over)) continue; if (now() - moved < LIMITS.quietMs) continue; const n = Number((await S('Runtime.evaluate', { expression: LENGTH, returnByValue: true }).catch(() => null))?.result?.value ?? 0); if (n === last && (n > 200 || now() - moved > 1600)) break; last = n; }
       if (dead) { st.failed++; return { ok: false, status, why: dead }; }
+      if (asked) { st.asked_for_a_person++; return { ok: false, status, why: 'the site asks whether a person is there; it is left closed', person: true }; }
       const got = await S('Runtime.evaluate', { expression: TAKE, returnByValue: true, timeout: 4000 }), page = JSON.parse(got.result.value); inside = page.n;
       if (!outside(page.final)) { st.refused++; return { ok: false, status, why: 'it led away from the public web' }; }
       if (asksForAPerson(page.title, page.text)) { st.asked_for_a_person++; return { ok: false, status, final: page.final, why: 'the site asks whether a person is there; it is left closed', person: true }; }
