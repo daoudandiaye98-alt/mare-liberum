@@ -17,7 +17,9 @@ import { PACK } from './pack.mjs';
 
 export const PACKPAY = Object.freeze({ cents: 5, micro: 50_000, path: '/x402/pack', free: '/pack', perHour: 3 });
 
-const WHAT = `Ask a website or a PDF a question and find the passages in its docs and pages that answer it, each with its source and a link: RAG context from a website for an agent, cut to your token budget. Use it to search documentation, to research a topic with sources on one site, or to verify a source and check a citation against the page itself. It finds the pages itself (llms.txt, the sitemap, the links), reads up to ${PACK.paid.pages} of them (robots.txt respected, PDFs too), removes menus and repeats, ranks every passage (BM25, no language model) and checks each for prompt injection; 0.05 USDC per pack, no account, no key. By Mare Liberum`;
+// (since 3.269) at most 500 characters: Coinbase's facilitator refuses to verify and to settle a payment whose description is longer (docs.cdp.coinbase.com/x402/seller/get-discovered),
+// and until 3.268 this one had 625: nobody could have paid this door through it. tools/catalog-proof.mjs holds every sold door to that length
+const WHAT = `Ask a website or a PDF a question and find the passages in its docs and pages that answer it, each with source and link: RAG context from a website, cut to your token budget. Search documentation, research a topic with sources on one site, or verify a source and check a citation. Finds the pages itself (llms.txt, sitemap, links), reads up to ${PACK.paid.pages} (robots.txt respected, PDFs too), ranks every passage (BM25), checks for prompt injection; 0.05 USDC per pack, no account, no key. By Mare Liberum`;
 
 // the call and its answer, for discovery catalogs (x402 "bazaar"), also as JSON Schema (AgentCash and x402scan build the call
 // from schema.properties.input.properties.queryParams and read the answer from …output.properties.example)
@@ -59,7 +61,7 @@ export function packTerms(cfg, { base, resource: at = null }) {
   };
   const v1 = { scheme: 'exact', network: 'base', maxAmountRequired: atomic, resource, description: WHAT, mimeType: 'application/json', outputSchema, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, asset: USDC_BASE, extra };
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, extra };
-  return { cents: PACKPAY.cents, usd: PACKPAY.micro / 1e6, atomic, micro: PACKPAY.micro, resource, description: WHAT, v1, v2, payTo: cfg.payTo, window: cfg.window, listed };
+  return { cents: PACKPAY.cents, usd: PACKPAY.micro / 1e6, atomic, micro: PACKPAY.micro, resource, description: WHAT, v1, v2, payTo: cfg.payTo, window: cfg.window, listed, ...(listed ? { bazaar: () => packBazaar(b) } : {}) };
 }
 
 // the 402: the terms where every x402 client looks for them, and in words; with message (the free door past its limit) the

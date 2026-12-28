@@ -19,7 +19,7 @@
 //             DELETE /session/<id> 501, an unknown bookmark 404
 //   callback  https, a public host by name, port 443, no user: kept (its host on the bookmark) and never called; http, an
 //             address, a local name, another port, a user, 301 characters: 422
-//   books     /openapi.json lists POST and GET /session and GET /session/{id} as free (security: []), the sold doors stay seven;
+//   books     /openapi.json lists POST and GET /session and GET /session/{id} as free (security: []), the sold doors stay the eight there were;
 //             llms.txt says how; the privacy notice says what is kept, in German and in English
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/session-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
@@ -429,7 +429,7 @@ await proof('/openapi.json: POST and GET /session and GET /session/{id}, free (s
   const o = (await call('/openapi.json', { ip: '127.0.0.1' })).j;
   for (const [p, m] of [['/session', 'post'], ['/session', 'get'], ['/session/{id}', 'get']]) { const op = o.paths[p]?.[m]; assert.ok(op, `${m} ${p}`); assert.deepEqual(op.security, []); assert.equal(op['x-payment-info'], undefined); }
   assert.deepEqual(Object.keys(o.paths['/session'].post.requestBody.content['application/json'].schema.properties), ['callback_url', 'agent']);
-  const paid = Object.entries(o.paths).flatMap(([p, ops]) => Object.entries(ops).filter(([, op]) => op['x-payment-info']).map(([m]) => `${m.toUpperCase()} ${p}`)); assert.equal(paid.length, 7);
+  const paid = Object.entries(o.paths).flatMap(([p, ops]) => Object.entries(ops).filter(([, op]) => op['x-payment-info']).map(([m]) => `${m.toUpperCase()} ${p}`)); assert.equal(paid.length, 8);
 });
 await proof('llms.txt says how (one call, the doors, the header, the bookmark, the limits); the privacy notice says what is kept, in German and in English', async () => {
   const l = (await call('/llms.txt', { ip: '127.0.0.1', accept: 'text/plain' })).text;

@@ -36,6 +36,8 @@ export function payConfig(env = process.env) {
     window: 300,
     facilitator: /^(off|none|0|false)$/i.test(f) ? null : /^https:\/\/[^\s]+$/.test(f) ? f.replace(/\/+$/, '') : FACILITATOR,
     verifyMs: 6000, settleWaitMs: 12000, settleMs: 60000,
+    // (since 3.269) the way to Coinbase's facilitator, where the operator has put a key into it (cdpReady below)
+    relay: env.MARE_DB_URL && env.MARE_DB_SECRET && !/^(off|none|0|false)$/i.test(String(env.MARE_X402_CDP ?? '')) ? { url: env.MARE_DB_URL, anon: env.MARE_DB_KEY || '', secret: env.MARE_DB_SECRET } : null,
   };
 }
 
@@ -63,7 +65,7 @@ export function termsFor(cfg, { base, q, path = '/route' }) {
   const outputSchema = { input: { type: 'http', method: 'POST', discoverable: true, bodyType: 'json', bodyFields: { q: { type: 'string', required: true, description: 'the task in plain words' } } }, output: { type: 'object', properties: { task: { type: 'string' }, count: { type: 'number' }, paths: { type: 'array', description: 'the 10 best agent paths, each a /via/ address, with rank, title, why and score' }, next: { type: 'object' } } } };
   const v1 = { scheme: 'exact', network: 'base', maxAmountRequired: atomic, resource, description, mimeType: 'application/json', outputSchema, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, asset: USDC_BASE, extra };
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, extra };
-  return { cents: cfg.cents, usd: cfg.cents / 100, atomic, resource, description, v1, v2, payTo: cfg.payTo, window: cfg.window, pricing: pricingOf(cfg, base) };
+  return { cents: cfg.cents, usd: cfg.cents / 100, atomic, resource, description, v1, v2, payTo: cfg.payTo, window: cfg.window, pricing: pricingOf(cfg, base), ...(path === '/route' ? { bazaar: () => bazaarOf(base) } : {}) };
 }
 
 // how to pay, in words an agent without an x402 client can follow
@@ -203,12 +205,31 @@ export const payWatch = {
   peek() { return structuredClone(Object.fromEntries(watched)); },
   last: () => ({ reached: lastReached, missed: lastMissed }),
 };
+// (since 3.269) what a catalogue learns of a door from a payment is what the door says of itself: the resource and the bazaar extension of our own 402 go to the
+// facilitator with the payment. Until 3.268 it was what the buyer sent along, so one that sent nothing taught nobody, and one that sent something else could have
+// described our door in his words. The address goes without its question (?q=): the task of a buyer is no name of a door. The signature covers the transfer alone (EIP-3009); this changes nothing about it
+const learned = (pay, t) => (pay.version === 2 && t.bazaar && pay.payload && typeof pay.payload === 'object' ? { ...pay.payload, resource: { url: t.resource.split('?')[0], description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, extensions: { ...(pay.payload.extensions && typeof pay.payload.extensions === 'object' ? pay.payload.extensions : {}), bazaar: t.bazaar() } } : pay.payload);
+
+// (since 3.269) the second facilitator, Coinbase's own (deploy/mare-cdp.ts): its catalogue lists a door only after a payment it settled itself, and it wants an API key.
+// The key stands in the secrets of the Edge Function mare-cdp and nowhere else. The node asks there whether it is in place, at most every ten minutes and never while a
+// payment waits: with a key Coinbase verifies and settles, and where it gives no yes the facilitator of before decides, so no buyer is turned away by its trouble
+export const CDP = Object.freeze({ fn: 'mare-cdp', everyMs: 600_000 });
+const LANE = { at: 0, ready: false, why: 'not asked yet', asking: null };
+const throughRelay = (cfg, action, body, ms, get) => get(`${String(cfg.relay.url).replace(/\/$/, '')}/functions/v1/${CDP.fn}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(cfg.relay.anon ? { apikey: cfg.relay.anon } : {}) }, body: JSON.stringify({ secret: cfg.relay.secret, action, ...(body ? { body } : {}) }), signal: AbortSignal.timeout(ms) });
+export function cdpSoon(cfg, { now = Date.now(), get = (...a) => fetch(...a) } = {}) {
+  if (!cfg?.relay || LANE.asking || (LANE.at && now - LANE.at < CDP.everyMs)) return LANE.asking;
+  LANE.asking = throughRelay(cfg, 'ready', null, 9000, get).then(async (r) => { const j = await r.json().catch(() => null); LANE.ready = r.status === 200 && j?.ready === true; LANE.why = LANE.ready ? null : String(j?.why || `the relay answers ${r.status}`).slice(0, 160); }).catch(() => { LANE.ready = false; LANE.why = 'the relay did not answer'; }).finally(() => { LANE.at = now; LANE.asking = null; });
+  return LANE.asking;
+}
+export const cdpNow = (cfg) => ({ ready: !!cfg?.relay && LANE.ready, ...(cfg?.relay ? (LANE.ready ? {} : { why: LANE.why }) : { why: 'this node has no relay' }) });
+export const cdpForget = () => Object.assign(LANE, { at: 0, ready: false, why: 'not asked yet', asking: null });
+
 // one question to the facilitator: verify (the signature holds, nothing moves) or settle (the USDC moves on chain)
-export async function facilitate(cfg, kind, pay, t, ms, get = (...a) => fetch(...a)) {
-  let r, text;
+export async function facilitate(cfg, kind, pay, t, ms, get = (...a) => fetch(...a), lane = 'house') {
+  let r, text; const ask = { x402Version: pay.version, paymentPayload: learned(pay, t), paymentRequirements: pay.version === 2 ? t.v2 : t.v1 };
   try {
-    r = await get(`${cfg.facilitator}/${kind}`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': UA },
-      body: JSON.stringify({ x402Version: pay.version, paymentPayload: pay.payload, paymentRequirements: pay.version === 2 ? t.v2 : t.v1 }), signal: AbortSignal.timeout(ms) });
+    r = lane === 'cdp' ? await throughRelay(cfg, kind, ask, ms, get) : await get(`${cfg.facilitator}/${kind}`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': UA },
+      body: JSON.stringify(ask), signal: AbortSignal.timeout(ms) });
     text = await r.text();
   } catch (e) { payWatch.note(kind, 'error'); throw e; }
   let body = null; try { body = JSON.parse(text); } catch {}
@@ -230,14 +251,17 @@ export async function takePayment({ cfg, t, pay, q, ledger, work, callerHash, wa
   const local = checkPayment(pay, t);
   if (!local.ok) return { refuse: local.reason };
   let verified = false, reason = null, payer = local.payer;
-  if (cfg.facilitator) {
+  // (since 3.269) Coinbase first where its key is in place; only its yes counts, anything else leaves the word to the facilitator of before. Who verified settles
+  let lane = 'house'; cdpSoon(cfg, { get });
+  if (cdpNow(cfg).ready) { try { const v = await facilitate(cfg, 'verify', pay, t, cfg.verifyMs, get, 'cdp'); if (v.body?.isValid === true) { lane = 'cdp'; verified = true; if (WALLET.test(String(v.body.payer || ''))) payer = v.body.payer; } } catch { /* the facilitator of before is asked */ } }
+  if (lane === 'house' && cfg.facilitator) {
     try {
       const v = await facilitate(cfg, 'verify', pay, t, cfg.verifyMs, get);
       if (v.body?.isValid === false) return { refuse: `the payment was not accepted: ${String(v.body.invalidReason || v.body.error || 'invalid').slice(0, 160)}` };
       if (v.body?.isValid === true) { verified = true; if (WALLET.test(String(v.body.payer || ''))) payer = v.body.payer; }
       else reason = `the facilitator gave no verdict (HTTP ${v.status})`;
     } catch (e) { reason = `the facilitator did not answer (${String(e?.name === 'TimeoutError' ? 'timeout' : e?.message || e).slice(0, 80)})`; }
-  } else reason = 'no facilitator is set on this node';
+  } else if (lane === 'house') reason = 'no facilitator is set on this node';
   // (since 3.250) until 3.249 a payment without a verdict was delivered without an end: a facilitator that is down was an open door. Now it is a
   // gift with a size (node/kontor.mjs GRACE): two for one caller, 25 a day for the whole sea, booked as unverified and never as money
   if (!strict && !verified && !GIFT.may(callerHash)) return { refuse: `${reason}: such answers are given on trust ${GRACE.caller} times a day and that is used up; the payment was not taken and nothing was charged, try again in a moment`, retry: true };
@@ -248,8 +272,8 @@ export async function takePayment({ cfg, t, pay, q, ledger, work, callerHash, wa
   // settle: the money moves now. A settlement that takes longer than the answer goes on behind it.
   const headers = {};
   let status = verified ? 'pending' : 'unverified', tx = null;
-  if (cfg.facilitator) {
-    const going = facilitate(cfg, 'settle', pay, t, cfg.settleMs, get).then((r) => ({ r }), (e) => ({ e }));
+  if (lane === 'cdp' || cfg.facilitator) {
+    const going = facilitate(cfg, 'settle', pay, t, cfg.settleMs, get, lane).then((r) => ({ r }), (e) => ({ e }));
     const done = (x) => {
       const ok = x?.r?.body?.success === true;
       if (ok) {
