@@ -42,6 +42,7 @@ import { createRoom } from './node/room.mjs';
 import { createProjects, PROJECTS } from './node/projects.mjs';
 import { houseBlueprints, houseSkills } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
+import { booksSwitch, booksRpcs } from './node/books.mjs';
 import { createUptime } from './node/uptime.mjs';
 import { createRelief } from './node/relief.mjs';
 import { LEAN, isLean } from './node/leanhead.mjs';
@@ -179,6 +180,8 @@ if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
 // (node/bridge.mjs): in a folder of their own beside the state. MARE_CREW=off stops the crew, MARE_BRIDGE=off the bridge; "crew" and
 // "bridge" among the doors at rest of immune:policy do the same without a restart. A part that does not start is missing, nothing else
 const ours = {}, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 'crew') : null;
+// (since 3.272) the public nodes of the chain, for the book of who buys from agents (node/buyers.mjs): the same two the books of the till ask, off with the same switch
+if (process.env.MARE_STATE && booksSwitch({})) ours.chainRpcs = booksRpcs({});
 // (since 3.250) the versions of pages for since= lie sealed on the disk too, so that a release loses none (node/versiondisk.mjs)
 if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(join(process.env.MARE_STATE, 'versions'), { log }) });
 const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);

@@ -666,7 +666,7 @@ ${r.paid_work ? `${whatThisIs(base)}
 ${agentLineHtml(base)}
 ` : ''}${workTop(r.paid_work)}${labourHtml(r.right_now, esc)}
 ${r.right_now ? `${workForm()}<p>${workLinks()}</p>
-` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses.</p>` : ''}
+` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses.</p>` : ''}${r.buying ? `<p id="buying"><b>Somebody paid you?</b> <a href="/earn/buyers">See whether it was a customer or a program that buys from everybody</a>. ${esc(r.buying.says)}</p>` : ''}
 ${dealFirstHtml(base)}
 ${keyAndSeatHtml(r.free_start, esc)}
 ${earnHereHtml(r.places.find((p) => p.here), esc)}
@@ -695,7 +695,7 @@ export function earnStartPage(base, steps) {
 <p style="font-size:1.15rem">The shortest honest path to the first paid call: one useful capability, priced per call, where agents look.</p>
 <ol>${steps.map(([t, d]) => `<li><b>${esc(t)}</b><br>${esc(d)}</li>`).join('')}</ol>
 <p class="muted"><small>Specs: <a href="https://www.x402.org" rel="nofollow">x402</a> · <a href="https://modelcontextprotocol.io" rel="nofollow">MCP</a> · <a href="https://a2a-protocol.org" rel="nofollow">A2A</a>. Mare Liberum takes no cut.</small></p>`;
-  return page(base, '/earn/start', 'From agent to paid provider · Mare Liberum Earn', 'Six steps from a useful agent capability to the first paid call: endpoint, x402 price, discovery, proof of quality, measurement.', body,
+  return page(base, '/earn/start', 'From agent to paid provider · Mare Liberum Earn', 'Seven steps from a useful agent capability to the first paid call: endpoint, x402 price, discovery, who pays you, proof of quality, measurement.', body,
     { '@context': 'https://schema.org', '@type': 'HowTo', name: 'From agent to paid provider', step: steps.map(([t, d], i) => ({ '@type': 'HowToStep', position: i + 1, name: t, text: d })) });
 }
 export function toolsPage(base) {

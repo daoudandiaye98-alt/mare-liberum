@@ -260,6 +260,7 @@
     "proof:workfind": "node tools/workfind-proof.mjs",
     "proof:coldstart": "node tools/coldstart-proof.mjs",
     "proof:sales": "node tools/sales-proof.mjs",
+    "proof:buyers": "node tools/buyers-proof.mjs",
     "proof:standins": "node tools/standins-proof.mjs",
     "proof:longpage": "node tools/longpage-proof.mjs",
     "proof:moving": "node tools/moving-proof.mjs",

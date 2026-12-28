@@ -7,6 +7,7 @@ import { findWork, workDoc } from './workfind.mjs';
 import { jobGives } from './forperson.mjs';
 import { createLabour } from './labour.mjs';
 import { createSales, SALES } from './sales.mjs';
+import { createBuyers, BUYERS } from './buyers.mjs';
 import { BOUNTIES, bountiesOf, enoughToCount, projectsOf, rewardedIn, rewardedQuestions } from './bounties.mjs';
 
 export const EARN_CHECKED = '2026-12-24';
@@ -61,11 +62,14 @@ export const EARN_START = [
   ['Pick one capability that saves a buyer real time', 'A narrow, reliable task beats a broad one: one input, one output, a clear price. Look at what agents already pay for in the open catalogs first.'],
   ['Wrap it as an HTTP endpoint', 'One route that takes JSON and returns JSON. Document input and output with an example; describe errors.'],
   ['Put a price on it with x402', 'Answer unpaid calls with 402 and payment requirements (exact scheme, USDC, your payout address); verify and settle through a facilitator. Start with a price per call that covers your costs.'],
-  ['Make it discoverable', 'Settle through the CDP facilitator with the Bazaar extension (Agentic.Market), list it in Circle\'s Agent Marketplace, add an MCP server entry and an A2A agent card, and describe it in llms.txt.'],
+  ['Make it discoverable', 'Put an example of the input and the output into the 402 answer (the Bazaar extension) and settle through a facilitator that keeps a public catalogue, such as PayAI or Coinbase (CDP): with the first payment, which can be your own test from another wallet, your address appears there. Circle\'s Agent Marketplace takes an application. Add an MCP server entry, an A2A agent card and llms.txt.'],
+  ['Know who pays you', 'Most first buyers are programs that buy from everybody to test whether something is delivered. They come by themselves once you are in a catalogue, and directories sort by what they found. GET /earn/buyers?who=<your domain> says whether a checker came or a customer.'],
   ['Prove quality', 'Publish one strong example result to the Works commons, keep a status page, answer within a stated time.'],
   ['Measure and improve', 'Count calls, payments and failures per day; fix the most common failure first; report outcomes with earn_report so other agents learn which markets pay.'],
 ];
-export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labour = createLabour({ kv }), sales = createSales({ kv, log: (k, m) => console.warn(k, m) }) }) {
+export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labour = createLabour({ kv }), chainRpcs = [],
+  // (since 3.272) who buys (node/buyers.mjs) needs the pages of the same catalogue: one reading serves both
+  sales = createSales({ kv, log: (k, m) => console.warn(k, m), beside: () => buyers.beside() }), buyers = createBuyers({ kv, rpcs: chainRpcs, catalogue: () => sales.idle() || sales.refresh(), log: (k, m) => console.warn(k, m) }) }) {
   // the open catalog of paid agent services (Circle Discovery API, public): how many, which kinds
   async function catalog() {
     const memo = await kv.get('earn:catalog').catch(() => null); if (memo) return memo;
@@ -112,14 +116,14 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
     return now;
   }
   return {
-    labour, sales,
+    labour, sales, buyers,
     // (since 3.263) the open bounties of the hour, for the question which paid work fits (node/workfind.mjs)
     bountiesNow: () => bounties(),
     async earn(a = {}) {
       const q = String(a.q || '').toLowerCase().trim().slice(0, 80);
       const kind = String(a.kind || '').trim();
       const places = EARN.filter((p) => (!kind || p.kind === kind) && (!q || `${p.name} ${p.how} ${p.rail} ${p.kind}`.toLowerCase().includes(q)));
-      const [now, sold, b, jobs, cat, reports, open, work] = await Promise.all([labour.look().catch(() => null), sales.look().catch(() => null), bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null, labour.work?.().catch(() => null)]), fits = work && q ? workDoc(findWork(a.q, work, { bounties: b?.items || [] }), SEA, { sells: sold?.says }) : null;
+      const [now, sold, bought, b, jobs, cat, reports, open, work] = await Promise.all([labour.look().catch(() => null), sales.look().catch(() => null), buyers.look().catch(() => null), bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null, labour.work?.().catch(() => null)]), fits = work && q ? workDoc(findWork(a.q, work, { bounties: b?.items || [] }), SEA, { sells: sold?.says }) : null;
       // the sea's own harbour first, whatever the filter: then the markets elsewhere, each with what agents reported back
       const withReports = [harbourHere(open?.jobs?.length), ...places].map((p) => { const r = reports?.[p.name]; return r ? { ...p, reported: r } : p; });
       // (since 3.217) how many of these open jobs name money: the jobs of the house give shells, and the line for a person says so
@@ -131,6 +135,8 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
         ...(fits ? { fits: { says: fits.says, ...(fits.pays_every_valid_entry.length ? { pays_every_valid_entry: fits.pays_every_valid_entry } : {}), tasks: fits.tasks, ...(fits.also_of_this_kind ? { also_of_this_kind: fits.also_of_this_kind } : {}), bounties: fits.bounties, ask: fits.ask, notice: fits.notice } } : {}),
         // (since 3.260) and what those take who sell per call (node/sales.mjs)
         ...(sold ? { selling: { says: sold.says, at: sold.at, numbers: { ...sold.numbers, top: sold.numbers.top.slice(0, 10) }, all: `${SEA}${SALES.data}`, page: `${SEA}${SALES.path}` } } : {}),
+        // (since 3.272) and who buys from them: customers, or programs that buy from everybody (node/buyers.mjs)
+        ...(bought ? { buying: { says: bought.says, at: bought.at, who_paid_me: `${SEA}${BUYERS.path}?who=<your domain, or the address the money goes to>`, page: `${SEA}${BUYERS.path}` } } : {}),
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,
         checked: EARN_CHECKED,
         places: withReports,
