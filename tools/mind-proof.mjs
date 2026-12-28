@@ -80,7 +80,7 @@ await finish('mind-proof.mjs', [
   ['two pages of one house are two voices', 'node/mind.mjs', 'const sites = new Map(quotes.map((q) => [siteOf(q.url), q])); if (value.length > 2) for (const p of passages) if (!sites.has(siteOf(p.url))', 'const sites = new Map(quotes.map((q) => [q.url, q])); if (value.length > 2) for (const p of passages) if (!sites.has(p.url)'],
   ['a key goes to the model', 'node/mind.mjs', 'const task = clip(h.clean ? h.clean(raw) : raw, MIND.q); if', 'const task = clip(raw, MIND.q); if'],
   ['one network takes all', 'node/mind.mjs', '|| n >= MIND.perNet', ''],
-  ['an old answer stays', 'node/mind.mjs', '&& Date.parse(c.until) > now() ? c : null', '? c : null'],
+  ['an old answer stays', 'node/mind.mjs', 'try { await h.kv?.set(kvKey(task), c, s); }', "try { c.until = '2099-01-01T00:00:00Z'; await h.kv?.set(kvKey(task), c, 0); }"],
   ['mind=no is not heard', 'node/core.mjs', "mind: !/^(?:0|no|off|false)$/i.test(url.searchParams.get('mind') || '')", 'mind: true'],
   ['nobody says that a model read', 'node/beside.mjs', "made_by: got.by === 'mind' && !lead ? got.made_by : undefined, ", ''],
   ['an order on a page reaches the model', 'node/mind.mjs', ".filter((l) => !wardenOf(l).flagged)", ''],

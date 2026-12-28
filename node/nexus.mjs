@@ -72,10 +72,12 @@ export async function nexusDoc({ base, me, nodes = [], lines = new Map(), state 
 }
 
 // what the sea opens when it starts: its own key, the list, a line to each machine. allow: the names the guard on the way out lets into the shared network
-export function openNexus({ dir, base, log = () => {}, list = null, me = null, line = createLine } = {}) {
+export function openNexus({ dir, base, log = () => {}, list = null, me = null, line = createLine, fetchFn = (...a) => globalThis.fetch(...a) } = {}) {
   let nodes = list; if (!nodes) { try { nodes = JSON.parse(readFileSync(new URL('../config/nexus.json', import.meta.url), 'utf8')).nodes; } catch (e) { log('mare_nexus', `no list: ${e?.message}`); nodes = []; } }
   nodes = (Array.isArray(nodes) ? nodes : []).filter((n) => /^[a-z][a-z0-9-]{1,30}$/.test(n?.id || '') && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(n.host || '') && Array.isArray(n.does)); const self = me || loadNode({ dir, log }); if (!self.kid) return null;
   const lines = new Map(nodes.map((n) => [n.id, line(n, { me: self })])), state = {}; let made = null, at = 0;
-  return { kid: self.kid, allow: nodes.map((n) => `${n.host}:443`), line: (does) => { const n = nodes.find((x) => x.does.includes(does)); return n ? lines.get(n.id) : null; }, tells: (does, f) => { const n = nodes.find((x) => x.does.includes(does)); if (n) state[n.id] = f; },
+  // what the machine outside saw when it opened the door of the sea once a minute (tiefe/watch.mjs), asked for at most once a minute; null while nobody looks
+  const w = nodes.find((n) => n.does.includes('watch')); let seen = null, seenAt = -Infinity; const outside = async () => { if (!w) return null; if (Date.now() - seenAt > 60_000) { seenAt = Date.now(); try { const r = await fetchFn(`https://${w.host}/watch.json`, { headers: { accept: 'application/json', 'user-agent': 'MareLiberum-self/1.0 (nexus)' }, signal: AbortSignal.timeout(3000) }), j = r.ok ? await r.json() : null, d = j?.days?.[0]; seen = j?.looks ? { at: `https://${w.host}/watch.json`, since: j.since, looks: Number(j.looks), answered_pct: Number(j.answered_pct), today: d ? { looks: Number(d.looks), answered: Number(d.answered), median_ms: Number(d.median_ms) || null } : null, out_now: !!j.out_now } : null; } catch { seen = null; } } return seen; };
+  return { kid: self.kid, allow: nodes.map((n) => `${n.host}:443`), line: (does) => { const n = nodes.find((x) => x.does.includes(does)); return n ? lines.get(n.id) : null; }, outside, tells: (does, f) => { const n = nodes.find((x) => x.does.includes(does)); if (n) state[n.id] = f; },
     async doc() { if (!made || Date.now() - at > 15_000) { at = Date.now(); made = nexusDoc({ base, me: self, nodes, lines, state }).catch((e) => { made = null; throw e; }); } return made; } };
 }
