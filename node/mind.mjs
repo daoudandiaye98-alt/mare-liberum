@@ -123,7 +123,7 @@ const inTime = (p, ms) => new Promise((ok) => { const t = setTimeout(() => ok(nu
 export function createMind(h) {
   const L = { ...MIND, ...(h.limits || {}) };
   const now = () => (h.now ? h.now() : Date.now()), day = () => new Date(now()).toISOString().slice(0, 10), log = h.log || (() => {}), busy = new Map(), nets = new Map(), seconds = new Map(), judged = new Map(), st = { day: day(), asked: 0, from_book: 0, looked: 0, answered: 0, verified: 0, not_found: 0, thrown_away: 0, not_a_lookup: 0, no_model: 0, too_many: 0, micro_eur: 0, held: 0, refused: 0 }, took = [], why = {};
-  const turn = () => { const d = day(); if (st.day !== d) { for (const k of Object.keys(st)) st[k] = k === 'day' ? d : 0; nets.clear(); seconds.clear(); for (const k of Object.keys(why)) delete why[k]; } }; let up = null, upAt = -Infinity, off = 0, asking = null, passed = null, last = null, testing = null;
+  const turn = () => { const d = day(); if (st.day !== d) { for (const k of Object.keys(st)) st[k] = k === 'day' ? d : 0; nets.clear(); seconds.clear(); for (const k of Object.keys(why)) delete why[k]; } }; let up = null, upAt = -Infinity, off = 0, asking = null, passed = null, last = null, testing = null, silent = 0, secondOff = 0;
   // is the model there? Asked beside the answers, never in their way: every five minutes, once a minute while it is not
   const wake = () => (asking ||= inTime(h.ready(), 8000).then((v) => { upAt = now(); up = v === true; if (up) return sit(); }).finally(() => { asking = null; }));
   const ready = () => { if (!asking && now() - upAt > (up ? 300_000 : 60_000)) wake(); return !!up && !!passed && now() >= off; };
@@ -166,9 +166,10 @@ export function createMind(h) {
     // is this question being read right now? Then who asks hears that the same call has the answer in a moment
     reading: (raw) => busy.has(keyOf(clip(h.clean ? h.clean(raw) : raw, MIND.q))),
     // does a piece a rule found hold what was asked? true, false, or null when nobody could say in time: then the rule's word stands
+    // (an answer of a rule is not held up again and again by a model that says nothing: after three times in a row the second look rests for two minutes)
     async holds(task, text, title = '', { net = null } = {}) {
-      turn(); const said = `<task>${clip(h.clean ? h.clean(task) : task, MIND.q)}</task>\n<text>${title ? `${clip(title, 160)}\n` : ''}${clip2(text, 2400)}</text>`, k = createHash('sha256').update(said).digest('base64url').slice(0, 24); if (judged.has(k)) return judged.get(k); if (h.rest?.() || !ready()) return null;
-      const n = net ? seconds.get(net) || 0 : 0; if (n >= L.secondPerNet) return null; if (net) seconds.set(net, n + 1); const r = await ask(HOLDS, said, { ms: L.holdsMs, max: 120 }); if (!r) return null; const yes = r.held === 'yes'; yes ? st.held++ : st.refused++; judged.set(k, yes); if (judged.size > 1000) judged.delete(judged.keys().next().value); return yes;
+      turn(); const said = `<task>${clip(h.clean ? h.clean(task) : task, MIND.q)}</task>\n<text>${title ? `${clip(title, 160)}\n` : ''}${clip2(text, 2400)}</text>`, k = createHash('sha256').update(said).digest('base64url').slice(0, 24); if (judged.has(k)) return judged.get(k); if (h.rest?.() || !ready() || now() < secondOff) return null;
+      const n = net ? seconds.get(net) || 0 : 0; if (n >= L.secondPerNet) return null; if (net) seconds.set(net, n + 1); const r = await ask(HOLDS, said, { ms: L.holdsMs, max: 120 }); if (!r) { if (++silent >= 3) { silent = 0; secondOff = now() + 120_000; } return null; } silent = 0; const yes = r.held === 'yes'; yes ? st.held++ : st.refused++; judged.set(k, yes); if (judged.size > 1000) judged.delete(judged.keys().next().value); return yes;
     },
     ready, wake: async () => { await wake(); await testing; return ready(); }, awake: () => ready() && !h.rest?.(), exam: () => last, stats() { turn(); const l = [...took].sort((a, b) => a - b); return { ...st, eur: Math.round(st.micro_eur / 1000) / 1000, micro_eur: undefined, why_thrown_away: { ...why }, median_ms: l.length ? l[l.length >> 1] : null, model: MIND.name, awake: ready() && !h.rest?.(), last_trouble: said1 || undefined }; },
   };
