@@ -198,7 +198,7 @@ await finish('buyers-proof.mjs', [
   ['nobody paid, while nothing was read', 'node/buyers.mjs', "...(isBehind() ? { still_reading: true } : {}),", ''],
   ['a wallet that buys from few gets a page of its own', 'node/core.mjs', 'if (one && (!known || path !==', 'if (one && (path !=='],
   ['an answer to one question goes into the search engines', 'node/core.mjs', "{ 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }; if (path !== BUYERS.data", "{ 'cache-control': 'no-store' }; if (path !== BUYERS.data"],
-  ['nobody counts the question', 'node/core.mjs', "if (working && !one) adoptionOf(db, cfg).question(jobOf(ip, asked), 'buyers', !!w, a.from);", ''],
+  ['nobody counts the question', 'node/core.mjs', "if (working && !one) adoptionOf(db, cfg).question(jobOf(ip, asked), 'buyers', !!w, a.from, workKey(ip, req.headers));", ''],
   ['a page says who paid out of a book that is days behind', 'node/buyers.mjs', 'await open(); if (isBehind()) return null;', 'await open();'],
   ['every payer on the page of a service is a customer', 'node/buyers.mjs', "wide = l.filter(([p]) => O.payers.get(p).wide).length; return { since", 'wide = 0; return { since'],
   ['the brain does not know it', 'node/core.mjs', 'const buys = ctx.readOnly || !sea.buyers ? null : buyersAsk(goal);', 'const buys = null;'],
