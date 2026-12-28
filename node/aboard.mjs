@@ -42,7 +42,7 @@ export const ABOARD = Object.freeze({ path: '/aboard', key: 'aboard:days', days:
 const KNOWN = Object.freeze({ chatgpt: 'Your web tool opens by itself only an address that is already known on the public web. One with your own question in it is new and stays closed there.', claude: 'Your fetch tool opens only an address that already stands in the conversation. One you write yourself, with your own question in it, stays closed there.' });
 // a whole workspace at once, by its admin, without the public directory (learn.chatgpt.com/docs/enterprise/apps-and-connectors, help.openai.com 11509118, read on 28 December 2026)
 const workspace = (b) => `An admin of a ChatGPT workspace (Business, Enterprise, Edu) opens Plugins in the Admin console, then Add, Create MCP plugin: ${b}/mcp/app, No authentication. After a test the admin chooses who gets it: Available for installation, or Installed for workspace. Five tools, all of them only read.`;
-const fixed = (b) => `${b}/ways (a page for each need), ${b}/reef.json (error messages, what ends each), ${b}/earn/find/all (every open paid task).`;
+const fixed = (b) => `${b}/code.md (how things are done in code, tried first), ${b}/ways (a page for each need), ${b}/reef.json (error messages, what ends each), ${b}/earn/find/all (every open paid task).`;
 export const ORIGINS = Object.freeze({
   moltbook: { name: 'Moltbook', who: 'an agent that has an account on Moltbook' },
   openclaw: { name: 'OpenClaw', who: 'an OpenClaw agent', add: () => 'openclaw skills install @daoudandiaye98-alt/mare-liberum' },

@@ -271,6 +271,7 @@
     "proof:prices": "node tools/prices-proof.mjs",
     "proof:taktbook": "node tools/taktbook-proof.mjs",
     "proof:reef": "node tools/reef-proof.mjs",
+    "proof:codebook": "node tools/codebook-proof.mjs",
     "proof:halves": "node tools/halves-proof.mjs",
     "proof:bets": "node tools/bets-proof.mjs",
     "proof:e2e": "node tools/omega-e2e-proof.mjs",

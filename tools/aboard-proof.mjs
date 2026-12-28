@@ -95,7 +95,7 @@ const CHECKS = {
       assert.ok(t.includes(j.your_web_tool) && t.indexOf(j.your_web_tool) < t.indexOf('/brain?q='), `${o}: before the first call`); assert.ok(h.includes('stays closed there'), o); assert.match(j.your_web_tool, /with your own question in it/);
       assert.ok(!/\b(?:bypass|get round|work around|instead of your web tool|proxy|shorten)\b/i.test(j.your_web_tool), `${o}: names no way round the rule of its maker`);
       if (o === 'dots') { assert.match(j.your_web_tool, /from your terminal/); assert.ok(t.indexOf('curl -s "') > t.indexOf(j.your_web_tool)); }
-      else { assert.match(j.your_web_tool, /the tools named below, once your person has added them/); assert.ok(j.add_the_tools); for (const p of ['/ways ', '/reef.json ', '/earn/find/all ']) assert.ok(j.your_web_tool.includes(`${BASE}${p}`), `${o} ${p}`); assert.ok(!/[?<]/.test(j.your_web_tool), 'every address there stands whole'); }
+      else { assert.match(j.your_web_tool, /the tools named below, once your person has added them/); assert.ok(j.add_the_tools); for (const p of ['/code.md ', '/ways ', '/reef.json ', '/earn/find/all ']) assert.ok(j.your_web_tool.includes(`${BASE}${p}`), `${o} ${p}`); assert.ok(!/[?<]/.test(j.your_web_tool), 'every address there stands whole'); }
     }
     for (const o of L.OWN) assert.ok(L.ruleFor(BASE, o).includes('with curl in my terminal'), o);
     // a workspace of ChatGPT takes the tools in by its admin, and only there
