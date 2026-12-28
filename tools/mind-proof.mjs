@@ -107,7 +107,7 @@ await proof('it is said where it has to be said: the privacy texts in both langu
 });
 await finish('mind-proof.mjs', [
   ['a quote nobody wrote goes out', 'node/mind.mjs', "if (!quotes.length) return no('what was quoted does not stand on the page');", "if (!quotes.length) quotes.push({ at: 0, text: 'x', url: passages[0]?.url, title: '' });"],
-  ['a value from nowhere goes out', 'node/mind.mjs', '&& !near.some((t) => holdsValue(t, value))) return no(', '&& false) return no('],
+  ['a value from nowhere goes out', 'node/mind.mjs', "if (!value && !(code && howto)) return no('the value does not stand", "if (false) return no('the value does not stand"],
   ['a number from nowhere goes out', 'node/mind.mjs', 'if (strange.length) return no(', 'if (false) return no('],
   ['another year goes out', 'node/mind.mjs', 'if (years.length && !years.some((y) => near.some((t) => t.includes(y)))) return no(', 'if (false) return no('],
   ['an order goes out', 'node/mind.mjs', "if (ORDERS.test(answer) || wardenOf(", 'if (false && wardenOf('],
@@ -120,7 +120,7 @@ await finish('mind-proof.mjs', [
   ['a page known by heart is not waited for', 'node/mind.mjs', '&& ![...open].some((k) => k < first)', ''],
   ['a loop is taken for an answer', 'node/mind.mjs', '&& !LOOPS.test(JSON.stringify(r.json))', ''],
   ['a command nobody showed goes out', 'node/mind.mjs', 'if (odd.length) return no(', 'if (false) return no('],
-  ['nearly held is enough for a fact', 'node/mind.mjs', "out?.held === 'partly' && isHowTo(task) &&", "out?.held === 'partly' &&"],
+  ['nearly held is enough for a fact', 'node/mind.mjs', "out?.held === 'partly' && howto &&", "out?.held === 'partly' &&"],
   ['yes or no is asked first', 'node/mind.mjs', "schema: S({ value: str(160), held: { type: 'string', enum: ['yes', 'no'] } })", "schema: S({ held: { type: 'string', enum: ['yes', 'no'] }, value: str(160) })"],
   ['a sentence is searched for', 'node/mind.mjs', ".map((q) => asSearch(q || ''))", ".map((q) => String(q || ''))"],
   ['a row of a table is left out', 'node/mind.mjs', "take(i - 1); take(i + 1); if (units[i].row) { take(i + 2); take(i - 2); }", ''],
