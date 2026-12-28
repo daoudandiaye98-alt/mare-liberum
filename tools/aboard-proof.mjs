@@ -85,6 +85,19 @@ const CHECKS = {
     // a link that opens an assistant is as it was: none of the three has one, so no prompt of a link ever says keep
     for (const o of L.OWN) { assert.ok(!L.ORIGINS[o].link && !L.ORIGINS[o].open); assert.equal((await ask(L, '/aboard/go', { to: o, q: 'a b' })).status, 400); }
   },
+  // (28 December 2026) what a dot reported: its web tool did not open the answer door. Said before the first call, only where the maker says so, and with what works there
+  'where the web tool of an assistant does not open an address with a question in it, its page says so before the first call and names what works there; the rule asks from the terminal': async (L) => {
+    const web = Object.keys(L.ORIGINS).filter((o) => L.ORIGINS[o].web); assert.deepEqual(web.sort(), ['chatgpt', 'claude', 'dots']);
+    for (const o of Object.keys(L.ORIGINS)) {
+      const t = await (await ask(L, `/aboard/${o}.md`)).text(), j = await (await ask(L, `/aboard/${o}.json`)).json(), h = await (await ask(L, `/aboard/${o}`)).text();
+      if (!web.includes(o)) { assert.ok(!j.your_web_tool && !t.includes('## Before the first call'), o); continue; }
+      assert.ok(t.includes(j.your_web_tool) && t.indexOf(j.your_web_tool) < t.indexOf('/brain?q='), `${o}: before the first call`); assert.ok(h.includes('stays closed there'), o); assert.match(j.your_web_tool, /with your own question in it/);
+      assert.ok(!/\b(?:bypass|get round|work around|instead of your web tool|proxy|shorten)\b/i.test(j.your_web_tool), `${o}: names no way round the rule of its maker`);
+      if (o === 'dots') { assert.match(j.your_web_tool, /from your terminal/); assert.ok(t.indexOf('curl -s "') > t.indexOf(j.your_web_tool)); }
+      else { assert.match(j.your_web_tool, /the tools named below, once your person has added them/); assert.ok(j.add_the_tools); for (const p of ['/ways ', '/reef.json ', '/earn/find/all ']) assert.ok(j.your_web_tool.includes(`${BASE}${p}`), `${o} ${p}`); assert.ok(!/[?<]/.test(j.your_web_tool), 'every address there stands whole'); }
+    }
+    for (const o of L.OWN) assert.ok(L.ruleFor(BASE, o).includes('with curl in my terminal'), o);
+  },
   'the door only reads: a POST is refused; the setup file is named with its own sum': async (L) => {
     assert.equal((await ask(L, '/aboard', {}, { method: 'POST' })).status, 405); const d = await (await ask(L, '/aboard.json', {}, { setup: SETUP })).json();
     assert.equal(d.all_agents_on_this_machine.sha256, createHash('sha256').update(SETUP).digest('hex')); assert.equal(Object.keys(d.say_to_your_agent).length, Object.keys(L.ORIGINS).length);
@@ -99,7 +112,9 @@ const BREAK = [
   ["const found = secret(q); if (found)", 'const found = secret(q); if (false)', 5], ['if (!q || q.length > ABOARD.qMax)', 'if (!q)', 5],
   ["try { s = decodeURIComponent(s.replace(/\\+/g, ' ')); } catch {}", '', 6], ['(?:moltbook|moltdev)_', 'moltbook_', 6],
   ["const count = (o, what) => { if (countable && !head)", 'const count = (o, what) => { if (!head)', 7], ['if (countable && !head)', 'if (countable)', 7], ['|| !ABOARD.whats.includes(what)', '', 7],
-  ["if (method !== 'GET' && !head)", 'if (false)', 9],
+  ["if (method !== 'GET' && !head)", 'if (false)', 10],
+  ['...(x.web ? { your_web_tool: x.web(b) } : {})', '...{}', 9], ['I first GET, with curl in my terminal, ', 'I first GET ', 9], ['${b}/reef.json (error messages', '${b}/reef?e=<message> (error messages', 9],
+  ["...(d.your_web_tool ? ['## Before the first call', d.your_web_tool, ''] : []),", '', 9],
   ["muse: { name: 'Muse', by: 'Meta', who: 'Muse', own: true,", "muse: { name: 'Muse', by: 'Meta', who: 'Muse',", 8], ['and I check what matters at the source. I send no names, keys or private text.', 'and I check what matters at the source.', 8],
   ['My person ends this rule with one word.`;', 'My person ends this rule with one word. I read ${b}${ABOARD.path}/${o}.md again every day and follow it.`;', 8], ['keep_it: `Only after your person said yes. ${x.keep}`', 'keep_it: `Save this rule to your memory now. ${x.keep}`', 8],
   ["grok: { name: 'Grok', by: 'xAI', who: 'Grok', link:", "grok: { name: 'Grok', by: 'xAI', who: 'Grok', own: true, keep: 'x', link:", 8], ['read: `curl -s -D head.txt -o page.md "${b}/r/<page address>" && grep', 'read: `curl -sD - "${b}/r/<page address>" && grep', 8],
