@@ -748,8 +748,8 @@ function seeChecks(sea, db, cfg) {
 const GATEWAYS = new WeakMap();
 // (since 3.250) what the first place says about a task right now, under BESIDE.waitMs, for the doors that name ways only (A2A, the gateway): { source, stage,
 // found, text, name, read_at, say } or null where no place holds it. The look counts as no question of its own
-async function answerNow(db, cfg, base, q, ms = BESIDE.waitMs) {
-  if (immune.atRest('sonar')) return null; const look = { own: true, ip: '127.0.0.1' }, x = bookSays(cfg, q) || await inTime(lookWhole(db, cfg, base, String(q).slice(0, 400), look), ms);
+async function answerNow(db, cfg, base, q, ms = BESIDE.waitMs, net = null) {
+  if (immune.atRest('sonar')) return null; const look = { own: true, ip: '127.0.0.1' }, x = bookSays(cfg, q) || await inTime(lookWhole(db, cfg, base, String(q).slice(0, 400), look, { net }), ms);
   if (!x?.got || !/^(?:answered|verified)$/.test(x.got.stage)) return null; const { answer, value, unit, as_of, again, quote, made_by, source, stage, name, read_at, text, say } = besideOf({ task: '', ticket: x.ticket, got: x.got, base }); return Object.fromEntries(Object.entries({ found: answer, value, unit, as_of, again, quote, made_by, source, stage, name, read_at, text, say }).filter(([, v]) => v !== undefined));
 }
 // (since 3.272) Poseidon's mind (node/mind.mjs): once per store, and none on a node without a line to a model (cfg.mindLine, serve.mjs)
@@ -762,13 +762,13 @@ async function lookWhole(db, cfg, base, goal, look, { net = null, mind = true } 
   const M = mind ? mindOf(db, cfg, base) : null, kept = M ? await M.held(goal).catch(() => null) : null; if (kept && !kept.none) return gotOf(kept); const sn = sonarOf(db, cfg, base); let run = null; const think = () => (run ||= M && !kept ? M.answer(goal, { net }).catch(() => null) : Promise.resolve(null));
   let exact = null; try { exact = M && sn.exact.ask(goal); } catch {} const t = M && !kept ? (exact ? setTimeout(think, MIND.afterMs) : (think(), null)) : null; t?.unref?.();
   const r = await sn.sonar.resolve({ goal }, look); let x = r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sn.sonar.open(r.ticket, look) } : null; if (t) clearTimeout(t); const g = x?.got, holds = !!g?.text && /^(?:answered|verified)$/.test(g.stage || '');
-  if (holds && M && g.answer?.value === undefined) { const yes = await M.holds(goal, `${g.found || ''}\n${g.text}`, g.name); if (yes !== false) return x; x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: 'a second look, by a language model, found that this is not what was asked' } }; } else if (holds) return x;
+  if (holds && M && g.answer?.value === undefined) { const yes = await M.holds(goal, `${g.found || ''}\n${g.text}`, g.name, { net }); if (yes !== false) return x; x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: 'a second look, by a language model, found that this is not what was asked' } }; } else if (holds) return x;
   return gotOf(await think()) || x;
 }
 function gatewayOf(db, cfg, base) {
   const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()), key = kv;
   let g = GATEWAYS.get(key); if (g && g.base === base) return g.gw;
-  const gw = createGateway({ base, kv, version: VERSION, look: (q) => answerNow(db, cfg, base, q), log: (...m) => console.error(...m),
+  const gw = createGateway({ base, kv, version: VERSION, look: (q, c) => answerNow(db, cfg, base, q, undefined, c?.ip ? workNet(c.ip) : 'gateway') /* one network has its share of the mind here too */, log: (...m) => console.error(...m),
     rate: (k, window, max) => db('mare_rate_hit', { key: k, window, max }),
     call: (name, a, o) => mcpCall(db, base, name, a, o.ip, !!o.own, false, !o.write, GATEWAY.door, !o.write && name !== 'read_page'),
     health: async () => { const st = await db('mare_stats', {}).catch(() => null); return { db: !!st, entries: st?.entries ?? null, index_built_at: st?.builtAt ?? null }; } });
@@ -4030,7 +4030,7 @@ async function handleOne(req, db, cfg = {}) {
     const whole = immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : lookWhole(db, cfg, base, goal, look, { net: workNet(ip), mind: !/^(?:0|no|off|false)$/i.test(url.searchParams.get('mind') || '') }); return Object.assign(inTime(whole, ms), { whole }); };
   // what this caller asked before and is answered by now, or null; and what stays open now is looked up on. Never in the way of the answer
   const earlier = async (goal, x, whole) => { try { const L = ctx.readOnly || ctx.own ? null : laterOf(db, cfg, base), who = L && (await threadWho(req, db, cfg)); if (!who) return null; const e = await L.take(who, goal); if (!heldOf(x)) await L.miss(who, goal, whole); return e; } catch (e) { console.error('mare_later', e?.message); return null; } };
-  const looks = ctx.readOnly ? {} : { look: (q) => answerNow(db, cfg, base, q) };
+  const looks = ctx.readOnly ? {} : { look: (q) => answerNow(db, cfg, base, q, undefined, workNet(ip)) };
   const thinks = async (m, goal, run) => {
     const first = lookNow(goal, mindOf(db, cfg, base)?.awake() ? MIND.thinkMs : THINK_SHORT.waitMs); // (since 3.272) who calls a tool waits for it anyway: with the mind awake it has the time to read
     const r = await run(), t = r?.result?.structuredContent; if (!t?.task || r.result.isError) return r; const x = await first;

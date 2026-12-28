@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { wardenOf } from './warden.mjs';
 import { registrable } from './areas.mjs';
 
-export const MIND = Object.freeze({ v: 'mare-mind/1', models: Object.freeze({ plan: 'qwen', say: 'qwen', holds: 'qwen' }), instead: Object.freeze({ plan: 'elf', say: 'flash', holds: 'elf' }), name: 'Qwen4 35B, an open language model; when it has too much to do, GLM 5.3 Flash or Bienenelfe-1', q: 400, planMs: 4000, searchMs: 2600, readMs: 4200, sayMs: 9000, holdsMs: 1800, restMs: 900, wholeMs: 24_000, pages: 5, perSite: 2, pageTokens: 3200, rounds: 2, thinkMs: 7000, afterMs: 900, atOnce: 6, perNet: 40, perDay: 1500, keep: 5000,
+export const MIND = Object.freeze({ v: 'mare-mind/1', models: Object.freeze({ plan: 'qwen', say: 'qwen', holds: 'qwen' }), instead: Object.freeze({ plan: 'elf', say: 'flash', holds: 'elf' }), name: 'Qwen4 35B, an open language model; when it has too much to do, GLM 5.3 Flash or Bienenelfe-1', q: 400, planMs: 4000, searchMs: 2600, readMs: 4200, sayMs: 9000, holdsMs: 1800, restMs: 900, wholeMs: 24_000, pages: 5, perSite: 2, pageTokens: 3200, rounds: 2, thinkMs: 7000, afterMs: 900, atOnce: 6, perNet: 40, secondPerNet: 300, perDay: 1500, keep: 5000,
   until: Object.freeze({ hours: 3 * 3600, days: 24 * 3600, months: 14 * 86_400, never: 60 * 86_400 }), nothing: 6 * 3600, examEvery: 7 * 86_400_000, examAgain: 6 * 3600_000, examRight: 0.75, examWrong: 0 });
 const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : t; }, hostOf = (u) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } }, siteOf = (u) => registrable(hostOf(u)) || hostOf(u);
 
@@ -122,8 +122,8 @@ const inTime = (p, ms) => new Promise((ok) => { const t = setTimeout(() => ok(nu
 //      kv, now, rest() → true while the mind rests, clean(task) → the task without mail addresses, keys and numbers of a person, base, log }
 export function createMind(h) {
   const L = { ...MIND, ...(h.limits || {}) };
-  const now = () => (h.now ? h.now() : Date.now()), day = () => new Date(now()).toISOString().slice(0, 10), log = h.log || (() => {}), busy = new Map(), nets = new Map(), st = { day: day(), asked: 0, from_book: 0, looked: 0, answered: 0, verified: 0, not_found: 0, thrown_away: 0, not_a_lookup: 0, no_model: 0, too_many: 0, micro_eur: 0, held: 0, refused: 0 }, took = [], why = {};
-  const turn = () => { const d = day(); if (st.day !== d) { for (const k of Object.keys(st)) st[k] = k === 'day' ? d : 0; nets.clear(); for (const k of Object.keys(why)) delete why[k]; } }; let up = null, upAt = -Infinity, off = 0, asking = null, passed = null, last = null, testing = null;
+  const now = () => (h.now ? h.now() : Date.now()), day = () => new Date(now()).toISOString().slice(0, 10), log = h.log || (() => {}), busy = new Map(), nets = new Map(), seconds = new Map(), judged = new Map(), st = { day: day(), asked: 0, from_book: 0, looked: 0, answered: 0, verified: 0, not_found: 0, thrown_away: 0, not_a_lookup: 0, no_model: 0, too_many: 0, micro_eur: 0, held: 0, refused: 0 }, took = [], why = {};
+  const turn = () => { const d = day(); if (st.day !== d) { for (const k of Object.keys(st)) st[k] = k === 'day' ? d : 0; nets.clear(); seconds.clear(); for (const k of Object.keys(why)) delete why[k]; } }; let up = null, upAt = -Infinity, off = 0, asking = null, passed = null, last = null, testing = null;
   // is the model there? Asked beside the answers, never in their way: every five minutes, once a minute while it is not
   const wake = () => (asking ||= inTime(h.ready(), 8000).then((v) => { upAt = now(); up = v === true; if (up) return sit(); }).finally(() => { asking = null; }));
   const ready = () => { if (!asking && now() - upAt > (up ? 300_000 : 60_000)) wake(); return !!up && !!passed && now() >= off; };
@@ -166,7 +166,10 @@ export function createMind(h) {
     // is this question being read right now? Then who asks hears that the same call has the answer in a moment
     reading: (raw) => busy.has(keyOf(clip(h.clean ? h.clean(raw) : raw, MIND.q))),
     // does a piece a rule found hold what was asked? true, false, or null when nobody could say in time: then the rule's word stands
-    async holds(task, text, title = '') { turn(); if (h.rest?.() || !ready()) return null; const r = await ask(HOLDS, `<task>${clip(task, MIND.q)}</task>\n<text>${title ? `${clip(title, 160)}\n` : ''}${clip2(text, 2400)}</text>`, { ms: L.holdsMs, max: 120 }); if (!r) return null; r.held === 'yes' ? st.held++ : st.refused++; return r.held === 'yes'; },
+    async holds(task, text, title = '', { net = null } = {}) {
+      turn(); const said = `<task>${clip(h.clean ? h.clean(task) : task, MIND.q)}</task>\n<text>${title ? `${clip(title, 160)}\n` : ''}${clip2(text, 2400)}</text>`, k = createHash('sha256').update(said).digest('base64url').slice(0, 24); if (judged.has(k)) return judged.get(k); if (h.rest?.() || !ready()) return null;
+      const n = net ? seconds.get(net) || 0 : 0; if (n >= L.secondPerNet) return null; if (net) seconds.set(net, n + 1); const r = await ask(HOLDS, said, { ms: L.holdsMs, max: 120 }); if (!r) return null; const yes = r.held === 'yes'; yes ? st.held++ : st.refused++; judged.set(k, yes); if (judged.size > 1000) judged.delete(judged.keys().next().value); return yes;
+    },
     ready, wake: async () => { await wake(); await testing; return ready(); }, awake: () => ready() && !h.rest?.(), exam: () => last, stats() { turn(); const l = [...took].sort((a, b) => a - b); return { ...st, eur: Math.round(st.micro_eur / 1000) / 1000, micro_eur: undefined, why_thrown_away: { ...why }, median_ms: l.length ? l[l.length >> 1] : null, model: MIND.name, awake: ready() && !h.rest?.(), last_trouble: said1 || undefined }; },
   };
 }
