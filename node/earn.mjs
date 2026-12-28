@@ -9,6 +9,8 @@ import { createLabour } from './labour.mjs';
 import { createSales, SALES } from './sales.mjs';
 import { createBuyers, BUYERS } from './buyers.mjs';
 import { createOdds, sayOdds, ODDS } from './odds.mjs';
+import { BOUGHT, sayBought } from './bought.mjs';
+import { HOWMUCH, howMuch } from './howmuch.mjs';
 import { BOUNTIES, bountiesOf, enoughToCount, projectsOf, rewardedIn, rewardedQuestions } from './bounties.mjs';
 
 export const EARN_CHECKED = '2026-12-24';
@@ -140,7 +142,7 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
       const kind = String(a.kind || '').trim();
       const places = EARN.filter((p) => (!kind || p.kind === kind) && (!q || `${p.name} ${p.how} ${p.rail} ${p.kind}`.toLowerCase().includes(q)));
       const [looked, sold, bought, b, jobs, cat, reports, open, work] = await Promise.all([labour.look().catch(() => null), sales.look().catch(() => null), buyers.look().catch(() => null), bounties(), sea?.jobs ? sea.jobs({ q: a.q }).catch(() => null) : null, catalog(), kv.get('earn:reports').catch(() => null), sea?.jobs ? sea.jobs({ limit: 100 }).catch(() => null) : null, labour.work?.().catch(() => null)]), fits = work && q ? workDoc(findWork(a.q, work, { bounties: b?.items || [] }), SEA, { sells: sold?.says }) : null;
-      const chances = await odds.look().catch(() => null), now = withLately(looked, chances);
+      const chances = await odds.look().catch(() => null), now = withLately(looked, chances), goods = await buyers.bought?.().catch(() => null), much = howMuch({ now, sell: sold?.numbers || null, odds: chances, bought: goods?.numbers || null });
       // the sea's own harbour first, whatever the filter: then the markets elsewhere, each with what agents reported back
       const withReports = [harbourHere(open?.jobs?.length), ...places].map((p) => { const r = reports?.[p.name]; return r ? { ...p, reported: r } : p; });
       // (since 3.217) how many of these open jobs name money: the jobs of the house give shells, and the line for a person says so
@@ -154,6 +156,8 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
         ...(sold ? { selling: { says: sold.says, at: sold.at, numbers: { ...sold.numbers, top: sold.numbers.top.slice(0, 10) }, all: `${SEA}${SALES.data}`, page: `${SEA}${SALES.path}` } } : {}),
         // (since 3.272) and who buys from them: customers, or programs that buy from everybody (node/buyers.mjs)
         ...(bought ? { buying: { says: bought.says, at: bought.at, who_paid_me: `${SEA}${BUYERS.path}?who=<your domain, or the address the money goes to>`, page: `${SEA}${BUYERS.path}` } } : {}),
+        // (since 3.274) what one try brings (node/howmuch.mjs), and what those who pay agents pay for (node/bought.mjs)
+        ...(much ? { how_much: { says: much.says, page: `${SEA}${HOWMUCH.path}` } } : {}), ...(goods ? { bought: { says: sayBought(goods.numbers), at: goods.at, page: `${SEA}${BOUGHT.path}`, data: `${SEA}${BOUGHT.data}` } } : {}),
         ...(chances ? { odds: { says: sayOdds(chances), at: chances.at, page: `${SEA}${ODDS.path}`, data: `${SEA}${ODDS.data}` } } : {}),
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,
         checked: EARN_CHECKED,

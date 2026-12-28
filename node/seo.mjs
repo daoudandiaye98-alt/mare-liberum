@@ -158,7 +158,7 @@ ${faqHtml(qa)}
     graph(ORG(base), crumbs(base, [['Mare Liberum', '/'], ['MCP servers', '/mcp-servers'], [cap(name), `/mcp-servers/${slug}`]]), faqLd(qa), { '@type': 'ItemList', name: `${cap(name)} MCP servers`, numberOfItems: n, itemListElement: results.slice(0, 30).map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.displayName || e.identifier, url: `${base}${pathOf(e.identifier)}` })) }));
 }
 
-export function kindHubPage(base, kind, results, count) {
+export function kindHubPage(base, kind, results, count, first = '') {
   const a2a = kind === 'a2a';
   const name = a2a ? 'A2A agents' : 'x402 APIs', path = a2a ? '/a2a-agents' : '/x402-apis';
   const intro = a2a
@@ -169,6 +169,7 @@ export function kindHubPage(base, kind, results, count) {
     : [['What is x402?', 'An open payment standard on top of HTTP: a server answers 402 Payment Required with a price; the client pays, usually in USDC, and repeats the request with proof of payment.'], ['How do I list my paid API?', 'Name its addresses in /.well-known/x402 on your domain and send the domain to POST /join. The price is read from your own 402 answer. Free, without an account: see /maker.'], ['Does Mare Liberum take a share of what an API earns?', 'No. An agent pays the API itself; that money never passes through Mare Liberum.']];
   const body = `<p class="muted" style="margin:0"><a href="/mcp-servers">Directory</a></p><h1>${esc(name)}</h1>
 <p style="font-size:1.15rem">${fmt(count)} ${esc(name)} in the open index of Mare Liberum. ${esc(intro)}</p>
+${first ? `${first}<h2>From the open index</h2>` : ''}
 <table><tbody>${results.map(entryRow).join('')}</tbody></table>
 ${faqHtml(qa)}
 <p class="muted"><small>For agents: <code>GET ${esc(base)}/search?q=&lt;words&gt;&amp;kind=${a2a ? 'a2a' : 'x402'}</code> · <a href="/maker">List yours</a> · <a href="/mcp-servers">MCP servers</a> · <a href="${a2a ? '/x402-apis' : '/a2a-agents'}">${a2a ? 'x402 APIs' : 'A2A agents'}</a></small></p>`;
