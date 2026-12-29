@@ -271,6 +271,7 @@
     "proof:post": "node tools/post-proof.mjs",
     "proof:early": "node tools/early-proof.mjs",
     "proof:workdoor": "node tools/workdoor-proof.mjs",
+    "proof:answerdoor": "node tools/answerdoor-proof.mjs",
     "proof:nextpages": "node tools/nextpages-proof.mjs",
     "proof:few": "node tools/few-proof.mjs",
     "proof:streamed": "node tools/streamed-proof.mjs",
