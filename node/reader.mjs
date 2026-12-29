@@ -7,6 +7,7 @@ import { long } from './longpage.mjs';
 import { deepReader, wantsBrowser, DEEP } from './deep.mjs';
 import { quietPage } from './untrusted.mjs';
 import { entities, leanMarkdown, parseHtml, attrs, LEAN_MAX } from './lean.mjs';
+import { pieced } from './streamed.mjs';
 export { entities };
 
 export const READER_UA = 'MareLiberum-Reader/1.0 (+https://mareliberum.dev/read; reads one page for an agent and follows robots.txt)';
@@ -115,8 +116,9 @@ export function cleanHtml(html, { main = true } = {}) {
 // shape (since 3.38, asked only in the form of another reader, node/compat.mjs): target/remove narrow the page first
 // (shapeHtml); html: the main part as clean markup beside the Markdown. The page's own words about itself are read from
 // the whole page.
-export function digest(html, base, { full = false, shape = null } = {}) {
-  const meta = readPage(html);
+// (since 3.273) a page that is sent in pieces is put together first, as its own script would (node/streamed.mjs)
+export function digest(raw, base, { full = false, shape = null } = {}) {
+  const html = pieced(raw), meta = readPage(html);
   let src = html, shaped = null;
   if (shape && (shape.target?.length || shape.remove?.length)) { const s = shapeHtml(html, shape); src = s.html; shaped = { matched: s.matched, bad: s.bad, none: s.none || undefined }; }
   const more = shape ? { shaped: shaped || undefined, html: shape.html ? cleanHtml(src, { main: !full }) : undefined } : {};

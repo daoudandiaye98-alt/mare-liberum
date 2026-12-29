@@ -35,6 +35,7 @@ const STEPS = [
   ['a2a', 'a card over A2A', '/a2a.card.json', {}, 200, (t, j) => !!j],
   ['earn', 'where an agent earns', '/earn/today.json', {}, 200, (t, j) => !!j],
   ['earn', 'what sellers take', '/earn/sellers.json', {}, 200, (t, j) => !!j],
+  ['earn', 'who buys, and who only tests', '/earn/buyers.json', {}, 200, (t, j) => !!j],
   ['price', 'the table of all doors', '/quote', {}, 200, (t, j) => j?.schema === 'mare.tariff/1' && j.doors.length > 5],
   ['price', 'a quote before the work', '/quote?door=check', {}, 200, (t, j) => j?.amount_usd === 0.01 && !!j.price_version],
   ['price', 'the price list', '/prices.json', {}, 200, (t, j) => (j?.skus || []).length > 3],

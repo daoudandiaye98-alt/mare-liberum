@@ -59,7 +59,7 @@ export function bazaarOf(base) {
 export function termsFor(cfg, { base, q, path = '/route' }) {
   const resource = q ? `${base}${path}?q=${encodeURIComponent(q)}` : `${base}${path}`;
   const atomic = String(cfg.cents * 10000); // USDC has 6 decimals: 1 cent = 10,000
-  const description = 'Find an API, MCP server or tool for a task: tool discovery for AI agents. Say the task in plain words (which tool should I use to translate a contract?) and get the 10 best ways from an open index of public services, ranked, each with its reason, its address and the next step. By Mare Liberum';
+  const description = `Find an API, MCP server or tool for a task: tool discovery for AI agents. Say the task in plain words (which tool should I use to translate a contract?) and get the 10 best ways from an open index of public services, ranked, each with its reason, its address and the next step. Try it free: GET ${base}/brain?q=<task>&from=x402. By Mare Liberum`;
   const extra = { name: 'USD Coin', version: '2' };
   // v1 catalogs read the call from outputSchema (discoverable: true)
   const outputSchema = { input: { type: 'http', method: 'POST', discoverable: true, bodyType: 'json', bodyFields: { q: { type: 'string', required: true, description: 'the task in plain words' } } }, output: { type: 'object', properties: { task: { type: 'string' }, count: { type: 'number' }, paths: { type: 'array', description: 'the 10 best agent paths, each a /via/ address, with rank, title, why and score' }, next: { type: 'object' } } } };

@@ -44,6 +44,7 @@ import { createRoom } from './node/room.mjs';
 import { createProjects, PROJECTS } from './node/projects.mjs';
 import { houseBlueprints, houseSkills } from './node/blueprints.mjs';
 import { createPulse, textBytes } from './node/pulse.mjs';
+import { booksSwitch, booksRpcs } from './node/books.mjs';
 import { createUptime } from './node/uptime.mjs';
 import { createRelief } from './node/relief.mjs';
 import { LEAN, isLean } from './node/leanhead.mjs';
@@ -188,6 +189,8 @@ if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
 // (node/bridge.mjs): in a folder of their own beside the state. MARE_CREW=off stops the crew, MARE_BRIDGE=off the bridge; "crew" and
 // "bridge" among the doors at rest of immune:policy do the same without a restart. A part that does not start is missing, nothing else
 const ours = {}, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 'crew') : null;
+// (since 3.272) the public nodes of the chain, for the book of who buys from agents (node/buyers.mjs): the same two the books of the till ask, off with the same switch
+if (process.env.MARE_STATE && booksSwitch({})) ours.chainRpcs = booksRpcs({});
 // (since 3.250) the versions of pages for since= lie sealed on the disk too, so that a release loses none (node/versiondisk.mjs)
 if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(join(process.env.MARE_STATE, 'versions'), { log }) });
 // (since 3.272) the machines beside this node, and the line to the rented mind: it goes the way of the long memory and with its secret (node/mindline.mjs); until the operator has stored the key
@@ -318,7 +321,7 @@ if (process.env.MARE_POSEIDON_BEAT !== 'off' && (process.env.MARE_STATE || proce
 
 // (since 3.264) the boards of paid work are read by the node itself, so whoever asks for a task finds a fresh list (node/labour.mjs);
 // MARE_LABOUR=off stops it, and a node without its state on disk or without a public address never starts it
-if (process.env.MARE_LABOUR !== 'off' && process.env.MARE_STATE && /^https:/.test(base)) { try { seaNow().labour?.start(); } catch (e) { log('mare_labour', e?.message); } }
+if (process.env.MARE_LABOUR !== 'off' && process.env.MARE_STATE && /^https:/.test(base)) { try { seaNow().labour?.start(); seaNow().odds?.start(); } catch (e) { log('mare_labour', e?.message); } }
 
 // asked to stop: the copy on disk first (before anything that can wait: a stop cut short keeps what was written), then no new
 // callers, the ones here are answered, what waits is written, the copy on disk is made once more

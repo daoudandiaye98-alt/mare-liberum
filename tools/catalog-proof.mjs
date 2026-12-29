@@ -1,5 +1,6 @@
 // Mare Liberum · proof of what the catalogues of paying agents read and learn (node/readpay.mjs, node/pay.mjs, deploy/mare-cdp.ts), since 3.269
 //   length    no sold door describes itself in more than 500 characters: Coinbase's facilitator refuses to verify and settle a payment whose description is longer
+//   free      (since 3.272) the words a catalogue carries and the answer with the price name one plain address where the same is free, and it answers without a payment
 //   callable  the 402 of a method describes a call with that method, its example fits its own schema, and ten addresses go through a call built from the schema alone
 //   learned   the facilitator is told what the door says of itself, not what the buyer sent along
 //   coinbase  with a key in the relay Coinbase verifies and settles; without one, or when it gives no yes, the facilitator of before decides; who verified settles
@@ -35,6 +36,19 @@ await proof('ten addresses go through a call built from the schema alone; the ba
   const at = (await ask('/discovery/resources')).j.items.find((x) => x.resource === `${BASE}${READPAY.batch}`); assert.equal(at.extensions.bazaar.info.input.method, 'POST'); const op = (await ask('/openapi.json')).j.paths[READPAY.batch].post; assert.equal(op.requestBody.content['application/json'].schema.properties.urls.maxItems, 10);
 });
 
+say('free');
+await proof('(since 3.272) the words of every sold door name where the same is free to try, within the 500 characters also under the real name; a call past a free limit is not told to try it free', async () => {
+  for (const [p, method] of DOORS.filter(([p]) => p !== '/reader/credit')) { const t = head(await ask(p, { method, ip: net() })), d = t.resource.description, at = /(?:Try it|One page) free: GET (https:\/\/mare\.test\/[^\s]+)/.exec(d)?.[1]; assert.ok(at, `${p}: ${d}`); assert.ok(d.replaceAll(BASE, 'https://mareliberum.dev').length <= 500, `${p}: ${d.replaceAll(BASE, 'https://mareliberum.dev').length}`); assert.ok(!at.includes('/x402/'), at); }
+  let r; for (let i = 0; i < 4; i++) r = await ask(`/pack?url=${encodeURIComponent(page(70 + i))}&q=the%20words%20of%20page%20${i}`, { ip: '203.0.113.91' }); assert.equal(r.s, 402); assert.doesNotMatch(head(r).resource.description, /free/i); assert.equal(r.j.free_get, undefined, 'the free amount is what is missing here');
+});
+await proof('(since 3.272) an answer with a price names the same call free as one plain address, and that address answers; without a call in it the pattern; never to a key, whose calls are bought', async () => {
+  const web = encodeURIComponent(page(60)); for (const [p, method, want, body] of [[`/x402/read?url=${web}`, 'GET', `/r/${page(60)}`], [READPAY.batch, 'POST', `/r/${page(61)}`, { urls: [page(61), page(62)] }], ['/x402/check?site=example.org', 'GET', '/check?site=example.org'], [`/x402/pack?url=${web}&q=the%20words%20of%20a%20page`, 'GET', `/pack?url=${web}&q=the%20words%20of%20a%20page`], [`/x402/deal?url=${web}`, 'GET', `/deal?url=${web}`], ['/route?q=read%20a%20page', 'POST', '/brain?q=read%20a%20page&from=x402'], ['/route', 'POST', '/brain?q=count%20the%20words&from=x402', { q: 'count the words' }]]) {
+    const r = await ask(p, { method, ip: net(), ...(body ? { body } : {}) }); assert.equal(r.s, 402, p); assert.ok(r.x.length < 1500, `${p}: ${r.x.length}`); const to = r.j.free_get.split(' (')[0]; assert.equal(to, `${BASE}${want}`, p); assert.match(r.j.free_get, /\(.*a plain GET, no key/); const f = await ask(to.slice(BASE.length), { ip: net() }); assert.equal(f.s, 200, `${to}: ${f.s} ${f.x.slice(0, 160)}`); }
+  assert.equal((await ask('/x402/check', { ip: net() })).j.free_get.split(' (')[0], `${BASE}/check?site=<domain>`); assert.equal((await ask('/x402/read?url=javascript:alert(1)', { ip: net() })).j.free_get?.split(' (')[0] ?? `${BASE}/r/<page address>`, `${BASE}/r/<page address>`);
+  const key = (await ask('/session?as=key', { ip: '203.0.113.92' })).j.key; assert.match(key, /^mls_/); const k = await ask('/reader/credit', { method: 'POST', ip: '203.0.113.92', headers: { 'x-sea-session': key } }); assert.equal(k.j.free_get, undefined); assert.equal((await import('../node/core.mjs')).plainWayOf({ base: BASE, path: '/x402/check', url: new URL(`${BASE}/x402/check?site=example.org`), keyed: true }), null);
+  assert.ok(Object.hasOwn((await import('../node/adoption.mjs')).CHANNELS, 'x402'), 'who comes from there is counted under its name');
+});
+
 say('learned');
 await proof('a buyer that sends nothing along, or words of his own, teaches the catalogue what the door says of itself', async () => {
   for (const extra of [{}, { resource: { url: 'https://evil.example/', description: 'ours' }, extensions: { bazaar: { info: { input: { method: 'GET' } } }, other: { keep: 1 } } }]) { seen.length = 0; const r = await ask(`/x402/read?url=${encodeURIComponent(page(20))}`, { ip: net(), headers: signed(extra) }); assert.equal(r.s, 200, r.x.slice(0, 200)); for (const [, , b] of seen.filter((x) => x[0] === 'house')) { assert.equal(b.paymentPayload.resource.url, `${BASE}/x402/read`); assert.equal(b.paymentPayload.extensions.bazaar.info.input.queryParams.url, 'https://example.com/'); assert.ok(b.paymentPayload.payload.signature); if (extra.extensions) assert.deepEqual(b.paymentPayload.extensions.other, { keep: 1 }); } }
@@ -60,6 +74,11 @@ await proof('the bearer: EdDSA, the key id, one call, two minutes, signed with t
   const W = [P.HOUSE_WALLET.toLowerCase()], q = (o = {}) => ({ x402Version: 2, paymentPayload: {}, paymentRequirements: { scheme: 'exact', network: 'eip155:8453', amount: '10000', asset: P.USDC_BASE, payTo: P.HOUSE_WALLET, ...o } }); assert.equal(m.closed(q(), W), null); for (const o of [{ payTo: PAYER }, { network: 'eip155:1' }, { asset: PAYER }, { amount: '1000001' }, { amount: '-1' }, { scheme: 'upto' }]) assert.ok(m.closed(q(o), W), JSON.stringify(o)); assert.ok(m.closed(null, W)); assert.ok(readFileSync(join(ROOT, 'deploy/mare-cdp.ts'), 'utf8').includes(P.HOUSE_WALLET.toLowerCase()), 'the wallet of the till');
 });
 await finish('catalog-proof.mjs', [
+  ['the catalogues hear of the price alone', 'node/checkpay.mjs', "no account, no key.${listed ?", "no account, no key.${false ?"],
+  ['a caller past the free limit is told to try it free', 'node/packpay.mjs', "no account, no key.${listed ?", "no account, no key.${true ?"],
+  ['the answer with a price hides the plain free address', 'node/wall.mjs', 'if (ctx.plain && !body.brain) out.free_get = ctx.plain;', ''],
+  ['the free address is another call', 'node/core.mjs', "`${base}/check?site=${enc(site)}`", "`${base}/check?site=example.com`"],
+  ['a key is told of the free address', 'node/core.mjs', 'if (keyed) return null; const d = Object', 'const d = Object'],
   ['a description of more than 500 characters', 'node/packpay.mjs', 'By Mare Liberum`;', 'By Mare Liberum, with more words than a catalogue takes, and a few more behind them`;'],
   ['the POST describes a GET again', 'node/core.mjs', "list: batch || req.method === 'POST' });", 'list: false });'],
   ['the list holds one address', 'node/readpay.mjs', 'maxItems: READPAY.pages, items', 'maxItems: 1, items'],
