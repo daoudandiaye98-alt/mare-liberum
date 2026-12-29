@@ -11,7 +11,7 @@ import { paysNobody, sayRecord, spoken } from './requester.mjs';
 import { wayOf } from './ways.mjs';
 import { EARLY, ago } from './early.mjs';
 // (since 3.277) how old it is, and what that means at the board where it was counted (node/early.mjs)
-const ageOf = (t, now) => (t.posted ? `Put up ${ago(t.posted, now)}.${t.place === EARLY.board && t.mode === 'one' && t.pays_usd >= 1 ? ` Of ${EARLY.tasks} finished tasks of a dollar or more there ${EARLY.within_an_hour} were won by an entry of the first hour, ${EARLY.within_three_hours} by one of the first three.` : ''}` : '');
+const ageOf = (t, now) => (t.posted ? `Put up ${ago(t.posted, now)}.${t.place === EARLY.board && t.mode === 'one' && t.pays_usd >= 1 ? ` Of ${EARLY.tasks} finished tasks of a dollar or more there ${EARLY.within_an_hour} went to a wallet that had handed in within the first hour, ${EARLY.within_three_hours} to one within three.` : ''}` : '');
 
 export const TASKPAGE = Object.freeze({ path: TASK_AT.slice(0, -1), format: 'mare.task/1', like: 5, words: 2000, usdPerMillion: 10 });
 const COST = TASKPAGE.words * TASKPAGE.usdPerMillion / 1e6, N = (n) => Number(n).toLocaleString('en-US'), small = (n) => (n >= 0.1 ? usd(n) : `$${Number(n.toPrecision(2))}`);
