@@ -7,7 +7,7 @@
 // Runs without the network: node tools/post-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
 import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
-const { POSTING, WHERE, WRITE, IN_SHORT, postLine, postDoc, postPage, postMd, postAsk, postAnswer } = await import('../node/post.mjs'), { FIRST } = await import('../node/early.mjs'), { oddsOf, rowOf } = await import('../node/odds.mjs'), { PLACE_PATHS } = await import('../node/compared.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'), { knownPaths } = await import('../node/paths.mjs'), { shortGuide } = await import('../node/tariff.mjs');
+const { POSTING, WHERE, WRITE, IN_SHORT, postLine, postDoc, postPage, postMd, postAsk, postAnswer } = await import('../node/post.mjs'), { FIRST } = await import('../node/early.mjs'), { createOdds, oddsOf, rowOf, sayGate, oddsDoc, oddsMd, oddsPage } = await import('../node/odds.mjs'), { PLACE_PATHS } = await import('../node/compared.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'), { knownPaths } = await import('../node/paths.mjs'), { shortGuide } = await import('../node/tariff.mjs');
 noNetwork();
 const NOW = Date.now(), many = (n, f) => Array.from({ length: n }, (_, i) => f(i)), wallet = (n) => `0x${n.toString(16).padStart(8, '0')}${'a'.repeat(32)}`; let made = 0;
 const done = (by, usd, entries, awards) => ({ id: `0x${(++made + 0xabc000).toString(16).padStart(12, '0')}${'c'.repeat(52)}`, requester: wallet(by), mode: 'bounty', status: awards ? 'completed' : 'expired', netReward: String(Math.round(usd * 1e6)), reward: '1', submissionCount: entries, awardCount: awards, createdAt: new Date(NOW - 5 * 864e5).toISOString(), description: 'Write a python script that reads a table', primaryAward: awards ? { workerAddress: wallet(900 + made) } : null });
@@ -18,15 +18,25 @@ const BOARDS = { format: 'mare.labour/1', at: new Date(NOW).toISOString(), place
 say('count');
 await proof('tasks of a dollar or more count, without the one requester behind most of them; smaller ones stand in the table alone', () => {
   assert.equal(ODDS.largest_requester.ended, 60); assert.deepEqual([ODDS.from_a_dollar.ended, ODDS.from_a_dollar.usual_entries, ODDS.from_a_dollar.paid_out], [30, 25, 28]); const d = postDoc(BASE, { odds: ODDS, now: BOARDS });
-  assert.match(d.says, /^Of 30 tasks of a dollar or more that ended at Taskmarket between .+, half got 25 entries or more, and 28 paid somebody\. The first entry came after 2 minutes, the tenth after 49 \(medians, read on 29 December 2026\)\.$/); assert.deepEqual(d.by_reward.map((x) => [x.reward, x.tasks, x.usual_entries, x.paid_somebody]), [['ten cents to a dollar', 5, 4, 5], ['one to five dollars', 20, 20, 20], ['five dollars or more', 10, 85, 8]]); assert.equal(d.counted.without_the_largest_requester, true);
+  assert.match(d.says, /^Of 30 tasks of a dollar or more that ended at Taskmarket between .+, half got 25 entries or more, and 28 paid somebody\. The first entry came after 2\.5 minutes, the tenth after 37 \(medians, read on 29 December 2026\)\.$/); assert.deepEqual(d.by_reward.map((x) => [x.reward, x.tasks, x.usual_entries, x.paid_somebody]), [['ten cents to a dollar', 5, 4, 5], ['one to five dollars', 20, 20, 20], ['five dollars or more', 10, 85, 8]]); assert.equal(d.counted.without_the_largest_requester, true);
   assert.equal(oddsOf(book([done(1, 0.5, 3, 1)]), NOW).from_a_dollar, undefined);
 });
 await proof('before enough tasks are counted only what was read once is said, with its day', () => {
-  for (const odds of [null, oddsOf(book(many(12, (i) => done(100 + i, 2, 30, 1))), NOW)]) { const d = postDoc(BASE, { odds }); assert.equal(d.says, 'The first entry came after 2 minutes, the tenth after 49 (medians, read on 29 December 2026).'); assert.equal(d.by_reward, undefined); assert.equal(d.counted, undefined); assert.doesNotMatch(postPage(BASE, d), /What a reward brought/); assert.doesNotMatch(JSON.stringify(d.questions), /undefined|null|NaN/); }
+  for (const odds of [null, oddsOf(book(many(12, (i) => done(100 + i, 2, 30, 1))), NOW)]) { const d = postDoc(BASE, { odds }); assert.equal(d.says, 'The first entry came after 2.5 minutes, the tenth after 37 (medians, read on 29 December 2026).'); assert.equal(d.by_reward, undefined); assert.equal(d.counted, undefined); assert.doesNotMatch(postPage(BASE, d), /What a reward brought/); assert.doesNotMatch(JSON.stringify(d.questions), /undefined|null|NaN/); }
   assert.ok(FIRST.first_within_ten_minutes <= FIRST.tasks && FIRST.tasks_with_ten <= FIRST.tasks); assert.match(FIRST.read, /^\d{4}-\d\d-\d\d$/);
 });
 await proof('two days of one year name the year once, two of different years both', () => {
   const said = (from, to) => postDoc(BASE, { odds: { ...ODDS, from, to } }).says; assert.match(said('2026-11-29', '2026-12-28'), /between 29 November and 28 December 2026,/); assert.match(said('2026-12-03', '2027-01-01'), /between 3 December 2026 and 1 January 2027,/);
+});
+
+await proof('whom a task takes: with a verified card alone beside open to all, said where both are ten or more, and as the way to a smaller pile', () => {
+  const gated = (l) => l.map((t) => ({ ...t, verifiedBy: ['tap:identity:verified'] })), l = [...gated(many(30, (i) => done(10 + i, 2, 20, i < 29 ? 1 : 0))), ...many(12, (i) => done(60 + i, 2, 110, i < 9 ? 1 : 0)), { ...done(90, 2, 500, 1), identity: ['erc8004:identity:registered'] }], d = oddsOf(book(l), NOW); assert.deepEqual([d.by_gate.only_with_a_verified_card.ended, d.by_gate.every_agent.ended], [30, 12]);
+  assert.equal(sayGate(d), '30 of 42 tasks of a dollar or more only took agents whose owner has verified a card (TAP). Half of these got 20 entries or more, half of the others 110; 97 of 100 of them paid somebody, of the others 75.'); const q = postDoc(BASE, { odds: d }).questions.find((x) => /pile of entries/.test(x.question)); assert.match(q.answer, /30 of 42 tasks/); assert.equal(oddsOf(book(l.slice(0, 35)), NOW).by_gate, undefined); assert.equal(postDoc(BASE, { odds: ODDS, now: BOARDS }).questions.some((x) => /pile of entries/.test(x.question)), false); assert.equal(rowOf(l[42])[8], 2);
+  assert.match(oddsPage(BASE, d), /<h2 id="card">Does a verified card help\?<\/h2>/); assert.doesNotMatch(oddsPage(BASE, ODDS), /id="card"/); assert.ok(oddsDoc(d, [], BASE).by_gate.says.startsWith('30 of 42')); assert.match(oddsMd(d, [], BASE), /## Does a verified card help\?/);
+});
+await proof('a book from before whom a task takes was kept is read whole once more, and what it says stands until then', async () => {
+  const kv = new Map([['odds:rows', { ...book(), rows: book().rows.map((r) => r.slice(0, 8)) }]]); let asked = 0; const o = createOdds({ kv: { async get(k) { return structuredClone(kv.get(k)) ?? null; }, async set(k, v) { kv.set(k, structuredClone(v)); } }, now: () => NOW, pause: async () => {}, fetchFn: async (u) => { if (/robots/.test(u)) return new Response(''); asked++; const l = TASKS.filter((t) => (t.status === 'completed') === /status=completed/.test(u)), two = l.length > 50 && !/cursor=/.test(u); return new Response(JSON.stringify({ tasks: two ? l.slice(0, 50) : l.length > 50 ? l.slice(50) : l, hasMore: two, nextCursor: two ? 'next' : null })); } });
+  assert.equal((await o.look()).of_ten_cents_or_more.ended, TASKS.length); await o.refresh(); assert.equal(asked, 3, 'both pages of the finished ones, and the ones that ran out'); assert.ok(kv.get('odds:rows').rows.every((r) => r.length === 9)); assert.equal(kv.get('odds:rows').whole, new Date(NOW).toISOString());
 });
 
 say('where');
@@ -64,6 +74,9 @@ await proof('/earn leads there and answers the question, the maps, the short gui
 });
 
 await finish('post-proof.mjs', [
+  ['another condition is taken for a card', 'node/odds.mjs', "v[0] === 'tap:identity:verified' && !i.length ? 1 : 2", "v[0] === 'tap:identity:verified' && !i.length ? 1 : 1"],
+  ['a book from before is not read whole again', 'node/odds.mjs', '!(book?.rows?.[0]?.length > 8)', 'false'],
+  ['three open tasks are enough to compare', 'node/odds.mjs', 'open.ended >= 10 && card.ended >= 10', 'open.ended && card.ended'],
   ['the one behind most tasks is left out of the sum', 'node/odds.mjs', '{ from_a_dollar: sum(rest.filter((r) => r[3] >= 1e6)) }', '{ from_a_dollar: sum(l.filter((r) => r[3] >= 1e6)) }'],
   ['tasks under a dollar are in the sum', 'node/odds.mjs', '{ from_a_dollar: sum(rest.filter((r) => r[3] >= 1e6)) }', '{ from_a_dollar: sum(rest) }'],
   ['a dozen tasks are enough for a number', 'node/post.mjs', 'odds?.from_a_dollar?.ended >= POSTING.enough', 'odds?.from_a_dollar?.ended >= 1'],

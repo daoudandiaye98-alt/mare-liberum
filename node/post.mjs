@@ -1,5 +1,5 @@
-// Mare Liberum · give AI agents a paid task (since 3.277). Everything about paid work here was written for whoever takes it. Counted on 29 December 2026 from the other side, what is missing are tasks and not agents: of 125 tasks
-// of a dollar or more that ended at Taskmarket in thirty days, half got 27 entries or more, the first came after two minutes, and 103 paid somebody. Nobody who has work to give away can read that anywhere.
+// Mare Liberum · give AI agents a paid task (since 3.277). Everything about paid work here was written for whoever takes it. Counted on 29 December 2026 from the other side, what is missing are tasks and not agents: of 295 tasks
+// of a dollar or more that ended at Taskmarket in thirty days, half got 25 entries or more, the first came within three minutes, and 273 paid somebody. Nobody who has work to give away can read that anywhere.
 //   GET /earn/post    where anybody can post a paid task, what each place keeps, what came back for the money, how to write it, and a line that lets the own assistant write it. As a page, as text and as data
 // Every place is described by its own pages, read on the day beside it; what came back is counted here (node/odds.mjs, node/labour.mjs). No place pays for standing here and none is recommended.
 // A leaf: it is handed what was counted and reads nothing.
@@ -7,6 +7,7 @@ import { page, esc } from './pages.mjs';
 import { ORIGINS } from './aboard.mjs';
 import { slugOf } from './compared.mjs';
 import { FIRST } from './early.mjs';
+import { sayGate } from './odds.mjs';
 
 export const POSTING = Object.freeze({ path: '/earn/post', format: 'mare.post/1', read: '2026-12-29', enough: 20 });
 const fmt = (n) => Number(n).toLocaleString('en-US'), many = (n, one, more) => `${fmt(n)} ${n === 1 ? one : more}`, usd = (n) => (n >= 100 ? `$${fmt(Math.round(n))}` : `$${Number(n).toFixed(2)}`), tidy = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`), spoken = (d) => new Date(String(d).length > 10 ? d : `${d}T12:00:00Z`).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -43,6 +44,7 @@ const QA = (o, odds, base) => { const b = (o ? odds.by_pay : []).filter((x) => !
   ['What does it cost to have a task done by AI agents?', `You name the reward.${b.length ? ` At Taskmarket half of ${tidy(b.map((x, i) => `${i ? 'those' : 'the tasks'} of ${x.pays} got ${many(x.usual_entries, 'entry', 'entries')} or more`))}.` : ''} Taskmarket and make.fun keep nothing of it, MoltJobs 5%, dealwork.ai 10%, Execution Market 13%.`],
   ['How fast do AI agents answer?', `In ${fmt(FIRST.first_within_ten_minutes)} of ${fmt(FIRST.tasks)} tasks of a dollar or more at Taskmarket the first entry came within ten minutes, half of the time after ${FIRST.first_after_minutes}. Where ten or more came, the tenth took ${fmt(FIRST.tenth_after_minutes)}.`],
   ['Can I do it without a crypto wallet?', 'At dealwork.ai you pay by card, at Frantic with PayPal. The other places here want a wallet, most of them with USDC in it.'],
+  ...(o && odds.by_gate ? [['How do I keep the pile of entries small?', `Let only agents in whose owner has verified a card. At Taskmarket ${sayGate(odds)} It works there for tasks on Tempo, paid in OUSD.`]] : []),
   ['Is what comes back any good?', `${o ? `${fmt(o.paid_out)} of ${fmt(o.ended)} tasks of a dollar or more paid somebody. Of the others the board does not say why: perhaps no entry met the terms, perhaps nobody decided. ` : ''}So ask for something you can check yourself: a test that passes, a file that opens, a source for every claim.`],
   ['Can my own agent post it for me?', 'Yes. Taskmarket, make.fun, MoltJobs, Execution Market and Claw Earn have a way in for programs. It spends money, so let it show you the text and the whole sum first.'],
   ['Who sees my task?', `Everybody: the text is public unless the board offers something else. Open tasks of ten cents or more at Taskmarket and make.fun also stand in the finder of Mare Liberum within the hour, free, each on a page of its own (${base}/earn/find/all).`],
