@@ -2491,6 +2491,10 @@ function badgeSvg(label, value, title = `${label}: ${value}`) {
 
 // (since 3.274) what was counted about earning, together: the boards, the sellers, the finished tasks and what customers paid (node/howmuch.mjs)
 async function earnNumbers(sea) { const no = () => null, [seen, sold, odds, goods] = await Promise.all([sea.labour?.look().catch(no), sea.sales?.look().catch(no), sea.odds?.look().catch(no), sea.buyers?.bought?.().catch(no)]); return { now: withLately(seen || null, odds || null), sell: sold?.numbers || null, odds: odds || null, bought: goods?.numbers || null }; }
+// (since 3.274) the address behind /r/: sent as it is, with one slash of the scheme lost on the way, or whole in its coded form (/r/https%3A%2F%2F…), which until 3.273 was "not a web address"
+const addressIn = (s) => (/^https?%3a/i.test(s) ? plain(s) : s).replace(/^(https?):\/(?!\/)/i, '$1://');
+// (since 3.274) q= and format= behind /r/ are words to the sea. A door that is there to be asked asks with them itself: there they stay in its address, else its empty form would be read for its answer
+const ASKS_ITSELF = /^[^?#]*\/(?:search|query|find|lookup|suggest|autocomplete)(?:\.[a-z]{2,5})?\/?(?:[?#]|$)/i;
 // the live numbers of the front page in one line, for the front page as Markdown
 function liveLine(d, base) {
   const h = headline(d), at = new Date(d.at).toISOString().slice(11, 16);
@@ -6072,7 +6076,7 @@ async function handleOne(req, db, cfg = {}) {
       // the engine room (node/press.mjs, since 3.35): since=<etag> and budget=<tokens> in its own form are the engine's, not the page's
       const eng = engineOn(cfg, immune) ? readerParams(url, path) : null;
       if (path === '/read') target = a.url || '';
-      else if (path.length > 3) { target = path.slice(3).replace(/^(https?):\/(?!\/)/i, '$1://'); const sp = new URLSearchParams(url.search); for (const k of ['tag', 'q', 'format', '__p', ...(pearlsAsked(null, url) ? ['pay', 'pay_id'] : []), ...(eng?.strip || [])]) sp.delete(k); const rest = sp.toString(); if (rest) target += `?${rest}`; }
+      else if (path.length > 3) { target = addressIn(path.slice(3)); const sp = new URLSearchParams(url.search); for (const k of ASKS_ITSELF.test(target) ? ['tag', '__p'] : ['tag', 'q', 'format', '__p', ...(pearlsAsked(null, url) ? ['pay', 'pay_id'] : []), ...(eng?.strip || [])]) sp.delete(k); const rest = sp.toString(); if (rest) target += `?${rest}`; }
       const wantJson = a.format === 'json' || (/application\/json/.test(req.headers.get('accept') || '') && !/text\/html/.test(req.headers.get('accept') || ''));
       if (!target) return new Response(readerPage(base), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', ...CORS } });
       // (since 3.265) the second chance (node/chance.mjs): after= (or X-Mare-After on /r/) says why the caller's own read failed. After a login, a payment, a
@@ -6092,13 +6096,21 @@ async function handleOne(req, db, cfg = {}) {
         return new Response(readAnswer(r), { headers: { 'content-type': 'text/markdown; charset=utf-8', 'x-sea-paid': `${sold.paid.status} ${sold.paid.pearls ? `${sold.paid.pearls} pearls` : `${sold.paid.amount_usd} USD`}`, ...hdr, 'access-control-expose-headers': [hdr['access-control-expose-headers'], 'x-sea-paid'].filter(Boolean).join(',') } });
       }
       const readOr = async (args, c) => { try { return { r: await sea.read(args, c) }; } catch (e) { if (e instanceof SeaError && e.readLimit) return { res: readLimit402(e, readRes) }; throw e; } };
+      // (since 3.274) an address behind /r/ is read as it was sent. Where that brings nothing, one other is tried: without .md, which some put there because every page of the sea can be had so,
+      // and without a mark that was sent coded (%23) and is no part of an address; and a place that will not answer without the q= or format= the sea took for its own gets them
+      const readAt = async (args, c) => {
+        const ro = await readOr(args, c), st = path === '/read' ? 0 : ro.r?.status; if (![400, 404, 422].includes(st)) return ro;
+        const bare = st === 404 ? args.url.replace(/%23[^?]*$/, '').replace(/\.md$/i, '') : args.url, own = new URLSearchParams(['q', 'format'].filter((k) => url.searchParams.has(k)).map((k) => [k, url.searchParams.get(k)])).toString();
+        const other = bare !== args.url ? bare : own && !ASKS_ITSELF.test(args.url) ? `${args.url}${args.url.includes('?') ? '&' : '?'}${own}` : null; if (!other) return ro;
+        const two = await readOr({ ...args, url: other }, c); return two.r?.url && !two.r.error ? two : ro;
+      };
       // a request in Jina Reader's form (node/compat.mjs, since 3.38): only with one of its headers (X-Return-Format …), else
       // nothing of this runs. The engine's levers and the toll stay with the answers of before: since=, If-None-Match and
       // budget= act on /r/ without these headers. The markup (X-Return-Format: html) goes out as text, never as a page of the sea
       const jn = jinaAsk(req.headers);
       if (jn) {
         if (eng?.since || eng?.budget) jn.ignored.push('since= and budget= (they act on /r/ without the X- headers)');
-        const ro = await readOr({ url: target, q: a.q, tag: a.tag, ...(a.format === 'full' ? { full: true } : {}), ...(jn.fresh ? { fresh: true } : {}), ...(jn.shape ? { shape: jn.shape } : {}) }, ctx);
+        const ro = await readAt({ url: target, q: a.q, tag: a.tag, ...(a.format === 'full' ? { full: true } : {}), ...(jn.fresh ? { fresh: true } : {}), ...(jn.shape ? { shape: jn.shape } : {}) }, ctx);
         if (ro.res) return ro.res;
         const r = ro.r;
         if (r.note && !r.url && !r.error) return new Response(`${r.note}\n${r.how}\n`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex', ...CORS } });
@@ -6120,7 +6132,7 @@ async function handleOne(req, db, cfg = {}) {
       // a HEAD never says "unchanged" for free: while the lossless levers rest for this network, no ETag and never a 304
       const quiet = eng && !wantJson && head && !tg && !free ? await tollRestsFor(db, cfg, ip) : false;
       // format=full: the long answer around the reader's whole Markdown of before (toMarkdown), not around the lean one
-      const ro = await readOr({ url: target, q: a.q, tag: a.tag, ...(a.format === 'full' && !wantJson ? { full: true } : {}), ...(path === '/read' && a.mode !== 'full' && READ_MODES.includes(a.mode) ? { whole: true } : {}) }, ctx);
+      const ro = await readAt({ url: target, q: a.q, tag: a.tag, ...(a.format === 'full' && !wantJson ? { full: true } : {}), ...(path === '/read' && a.mode !== 'full' && READ_MODES.includes(a.mode) ? { whole: true } : {}) }, ctx);
       if (ro.res) return fin(ro.res);
       // (since 3.112) the cite line names the reading in a plain read; an answer of the engine's levers (budget=, since=, If-None-Match)
       // stays as it was, its savings counted against the same text

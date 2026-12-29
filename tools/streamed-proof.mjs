@@ -4,9 +4,10 @@
 //   hidden   a hidden box that no line of the script names stays hidden: a browser would not show it either
 //   broken   a box without an end, a call without a box and a place without a mark change nothing and stop nobody
 //   reader   the reader hands over the text, short and full, once; and a page of thousands of parts is read in time
+//   address  what stands behind /r/ is read as it was sent: a file that ends in .md, an address in its coded form, one with a coded mark; who put .md behind a page himself still gets the page; q= and format= stay with a door that asks with them (since 3.274)
 // Runs without the network: node tools/streamed-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
-import { proof, say, finish } from './omega-kit.mjs';
+import { proof, say, finish, noNetwork, nodeOf } from './omega-kit.mjs';
 const { pieced, PIECES } = await import('../node/streamed.mjs'), { digest } = await import('../node/reader.mjs');
 const box = (id, inside) => `<div hidden id="${id}">${inside}</div>`, call = (how, a, b) => `<script>$R${how}("${a}","${b}")</script>`, spot = (id, wait = '<p>Loading</p>') => `<!--$?--><template id="${id}"></template>${wait}<!--/$-->`, LONG = 'The task asks for a table of eleven studies with a source for every row. '.repeat(6);
 const pageOf = (main, rest = '') => `<!doctype html><html lang="en"><head><title>A task</title></head><body><header><a href="/">Home</a></header><main>${main}</main>${rest}</body></html>`;
@@ -50,7 +51,31 @@ await proof('thousands of parts are put in place in time, and a page made to sta
   const deep = pageOf(spot('B:0'), Array.from({ length: 90 }, (_, i) => `${box(`S:${i.toString(16)}`, `<p>Level ${i}</p>${spot(`B:${(i + 1).toString(16)}`)}`)}${call('C', `B:${i.toString(16)}`, `S:${i.toString(16)}`)}`).join('')), q = pieced(deep); assert.match(q, new RegExp(`Level ${PIECES.deep}<`)); assert.ok(q.length < deep.length + 100);
 });
 
+say('address');
+const dns = await import('node:dns'); dns.promises.lookup = async () => [{ address: '93.184.215.14', family: 4 }]; const HOST = 'https://files.example-pages.com', { mdTwin } = await import('../node/agentmd.mjs'), html = (t) => new Response(`<html><head><title>${t}</title></head><body><main><h1>${t}</h1><p>${LONG}</p></main></body></html>`, { headers: { 'content-type': 'text/html' } });
+noNetwork((u) => { if (!u.startsWith(`${HOST}/`)) return null; const path = u.slice(HOST.length); return path === '/a/README.md' ? new Response(`# The readme\n\n${LONG}`, { headers: { 'content-type': 'text/markdown' } }) : path === '/guide' ? html('The guide') : path === '/docs/page.html' ? html('The page') : path === '/search?q=x402' || path === '/search?page=2&q=x402' ? html('Found for x402') : /^\/search(?:\?page=2)?$/.test(path) ? html('The empty form') : path === '/v1/items?q=x402&format=json' ? html('The items') : path.startsWith('/v1/items') ? new Response('q is missing', { status: 400 }) : new Response('gone', { status: 404 }); });
+const W = await nodeOf({}), read = (path, headers = {}) => W.ask(path, { accept: 'text/markdown', headers });
+await proof('a file that ends in .md is read, as text, as data and in the form of Jina Reader; the ending is taken for ours on our own pages alone', async () => {
+  const r = await read(`/r/${HOST}/a/README.md`); assert.equal(r.s, 200, r.x.slice(0, 200)); assert.match(r.x, /# The readme/); assert.match(r.x, new RegExp(`URL Source: ${HOST}/a/README\\.md`)); assert.match((await W.ask(`/r/${HOST}/a/README.md`)).j.markdown, /# The readme/); assert.match((await read(`/r/${HOST}/a/README.md`, { 'x-return-format': 'markdown' })).x, /# The readme/);
+  assert.deepEqual(['/r/https://x.example/README.md', '/s/readme.md', '/earn.md', '/index.md', '/skill.md'].map(mdTwin), [null, null, '/earn', '/', null]);
+});
+await proof('who put .md behind the address of a page gets the page, a coded mark is no part of an address, and what is nowhere is told under the address that was asked', async () => {
+  const g = await read(`/r/${HOST}/guide.md`); assert.equal(g.s, 200, g.x.slice(0, 200)); assert.match(g.x, /# The guide/); const m = await read(`/r/${HOST}/docs/page.html%23part-2`); assert.equal(m.s, 200, m.x.slice(0, 200)); assert.match(m.x, /# The page/); const no = await read(`/r/${HOST}/nothing.md`); assert.notEqual(no.s, 200); assert.match(no.x, new RegExp(`URL Source: ${HOST}/nothing\\.md`));
+});
+await proof('an address sent whole in its coded form, or with one slash lost on the way, is the address it stands for', async () => {
+  for (const a of [`${encodeURIComponent(`${HOST}/a/README.md`)}`, `${encodeURIComponent(`${HOST}/guide`)}`, 'https:/files.example-pages.com/guide']) { const r = await read(`/r/${a}`); assert.equal(r.s, 200, `${a}: ${r.x.slice(0, 160)}`); assert.match(r.x, /# The (?:readme|guide)/); }
+});
+await proof('q= and format= are words to the sea and never reach a page; a door that asks with them keeps them, and so does one that will not answer without', async () => {
+  const g = await read(`/r/${HOST}/guide?q=how+to+begin`); assert.equal(g.s, 200); assert.match(g.x, new RegExp(`URL Source: ${HOST}/guide\\n`)); for (const a of ['/search?q=x402', '/search?page=2&q=x402']) { const r = await read(`/r/${HOST}${a}`); assert.equal(r.s, 200, r.x.slice(0, 160)); assert.match(r.x, /# Found for x402/); }
+  const i = await W.ask(`/r/${HOST}/v1/items?q=x402&format=json`); assert.equal(i.s, 200, i.x.slice(0, 200)); assert.match(i.j.markdown, /# The items/); const e = await read(`/r/${HOST}/search`); assert.match(e.x, /# The empty form/); const no = await read(`/r/${HOST}/v1/items?q=nothing`); assert.notEqual(no.s, 200); assert.match(no.x, new RegExp(`URL Source: ${HOST}/v1/items\\n`));
+});
+
 await finish('streamed-proof.mjs', [
+  ['a search door is read without its question', 'node/core.mjs', "ASKS_ITSELF.test(target) ? ['tag', '__p'] :", "false ? ['tag', '__p'] :"],
+  ['a place that needs q= is asked without it', 'node/core.mjs', "bare !== args.url ? bare : own &&", "bare !== args.url ? bare : false &&"],
+  ['the ending of a file is cut off', 'node/agentmd.mjs', "THEIRS.test(path) || OWN_MD.test(path)", "OWN_MD.test(path)"],
+  ['a coded address is none', 'node/core.mjs', "(/^https?%3a/i.test(s) ? plain(s) : s)", "s"],
+  ['a page with .md behind it is gone', 'node/core.mjs', "const bare = st === 404 ?", "const bare = st === 0 ?"],
   ['a hidden box nobody names is shown', 'node/streamed.mjs', 'if (!into.size) return s;', 'for (const m of s.matchAll(/<template id="([^"]*)B:([0-9a-f]+)"/g)) into.set(`${m[1]}B:${m[2]}`, `${m[1]}S:${m[2]}`);'],
   ['the stand-in stays beside the part', 'node/streamed.mjs', "out += t.slice(i, m.index) + put(part, deep + 1); i = end; re.lastIndex = end;", "out += t.slice(i, m.index) + put(part, deep + 1); i = re.lastIndex;"],
   ['parts inside parts are left where they lie', 'node/streamed.mjs', 'put(part, deep + 1)', 'part'],

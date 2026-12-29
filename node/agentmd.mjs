@@ -28,9 +28,11 @@ export const wantsMarkdown = (accept) => {
 // address had answered with the JSON of the door /heartbeat; since 3.212 the pages of /aboard, each with a Markdown of its own;
 // since 3.216 every skill, the list of the skills, the RFCs and the cards; since 3.222 the files of the code at /dock, since 3.224 those of every project there and its guide)
 const OWN_MD = /^\/(skill|SKILL|learn|heartbeat|trade)\.md$|^\/offers\/sample-report\.md$|^\/\.well-known\/|^\/brief\/[a-z0-9-]+\.md$|^\/site\/[^/]+\.md$|^\/for\/bots\.md$|^\/start\.md$|^\/(?:first|resident|charter)\.md$|^\/aboard(?:\/[a-z-]+)?\.md$|^\/proof\/agents\.md$|^\/tokens\.md$|^\/skills(?:\/[a-z0-9-]+\/SKILL)?\.md$|^\/rfc\/|^\/dock\/(?:raw|tree)\/|^\/dock\/start\.md$|^\/dock\/p\/[^/]+\/[^/]+\/(?:raw|tree)\/|^\/card\/[a-z2-9]+\.md$|^\/read\/.+\.md$|^\/readings\.md$|^\/recipes\/gift-list\.md$|^\/sonar\/(?:spec|plug)\.md$/;
+// (since 3.274) behind these doors stands somebody else's address or words, and the ending belongs to them. Until 3.273 /r/https://…/README.md lost it: README.md, SKILL.md and every other file an agent asks for most were "gone"
+const THEIRS = /^\/(?:r|s|d|go|via)\//;
 // the HTML page an address with .md stands for, or null (/index.md and /.md are the front page)
 export const mdTwin = (path) => {
-  if (!/\.md$/.test(path) || OWN_MD.test(path)) return null;
+  if (!/\.md$/.test(path) || THEIRS.test(path) || OWN_MD.test(path)) return null;
   const p = path.slice(0, -3);
   return p === '' || p === '/index' ? '/' : p;
 };
