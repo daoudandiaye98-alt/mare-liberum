@@ -61,6 +61,7 @@ console.log('the shapes');
 await proof('which request is which shape: what the clients send (read in their code on 18 Dec 2026), and what is none of them', () => {
   const h = (o = {}) => ({ get: (k) => o[k] ?? null }), ask = (path, sp, m = 'GET', b = null, hd = {}) => webAsk(path, new URLSearchParams(sp), m, b, h(hd));
   for (const p of ['/search', '/']) assert.equal(ask(p, 'q=a+b&format=json&pageno=2&time_range=week&language=de&categories=news').shape, 'searxng', p); const x = ask('/search', 'q=a&format=json&pageno=2&time_range=week&language=de&categories=news'); assert.deepEqual([x.page, x.range, x.lang, x.categories], [2, 'week', 'de', 'news']); assert.equal(ask('/search', '', 'POST', { q: 'a', format: 'json' }).shape, 'searxng');
+  for (const p of ['/s/files/1/0680/shoe.jpg', '/s/abc/_/;/WEB-INF/web.xml', '/s/player/1/base.js']) assert.equal(ask(p, ''), null, `${p} is a file, no question`); assert.equal(ask('/s/tcp%2Fip', '').q, 'tcp/ip'); assert.equal(ask('/s/who%20wrote%20Faust%20and/or%20Egmont', '').shape, 'jina');
   assert.equal(ask('/search', 'q=postgres'), null, 'the search of the index'); assert.equal(ask('/search', 'q=postgres&kind=mcp&pageSize=5'), null); assert.equal(ask('/search', '', 'POST', { query: { text: 'postgres' } }), null); assert.equal(ask('/search', '', 'POST', { q: 'postgres' }), null); assert.equal(ask('/', ''), null); assert.equal(ask('/', 'q=x'), null);
   assert.equal(ask('/search', '', 'POST', { query: 'a', max_results: 3, include_raw_content: true }).shape, 'tavily'); assert.equal(ask('/search', '', 'POST', { query: 'a', numResults: 3, type: 'auto' }, { 'x-api-key': 'none' }).limit, 3); assert.equal(ask('/search', '', 'POST', { q: 'a', num: 5 }, { 'x-api-key': 'k' }).shape, 'serper'); assert.equal(ask('/v2/search', '', 'POST', { query: 'a', limit: 3, sources: ['news'] }).categories, 'news'); assert.equal(ask('/v1/search', '', 'GET').bad, true); assert.equal(ask('/res/v1/web/search', 'q=a&count=5').shape, 'brave'); assert.equal(ask('/s/react%20hooks', '').q, 'react hooks'); assert.deepEqual(ask('/extract', '', 'POST', { urls: ['https://a.com', 'ftp://x'] }).urls, ['https://a.com']);
 });
@@ -135,6 +136,7 @@ if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
     ['a pause that is not kept', 'node/websearch.mjs', "if (t < s.rest) return { engine: e.id, why: 'rests' };", ''],
+    ['a file somebody looks for is searched in the web', 'node/webdoor.mjs', "path.startsWith('/s/') && path.slice(3).includes('/')", 'false'],
     ['an empty list, sent in time', 'node/websearch.mjs', 'if (!one && bare()) {', 'if (!one && bare() && timed0) {'.replace(' && timed0', ' && Number(a.ms) > 0')],
     ['who named a time waits longer than that', 'node/websearch.mjs', 'timed ? WEB.ms : WEB.lastMs', 'WEB.lastMs * 2'],
     ['the longest engine is waited for', 'node/websearch.mjs', 'Promise.race([anything, again.then(', 'Promise.race([all, again.then('],
