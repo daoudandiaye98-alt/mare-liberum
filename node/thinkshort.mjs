@@ -24,7 +24,7 @@ export function questionOf(m) {
   const q = String(a.q ?? a.task ?? a.query ?? a.question ?? '').replace(/\s+/g, ' ').trim(); return q.length >= 2 ? q.slice(0, 400) : null;
 }
 // short: what brainCompact says of the same task; ticket and got: the way of the sonar and what its first step answered
-// (since change 388) pages: where nothing holds the answer, up to three pages that speak of the question; paid: a service that costs money is named only to who asks for a service
+// (since change 389) pages: where nothing holds the answer, up to three pages that speak of the question; paid: a service that costs money is named only to who asks for a service
 export function thinkShort({ task, short: all = {}, ticket = null, got = null, base, reading = false, pages = null, paid = true }) {
   const short = paid || !all.services ? all : { ...all, services: all.services.filter((s) => !s.price) }; if (short.services && !short.services.length) delete short.services;
   const s0 = ticket?.steps?.[0], has = !!got?.text, sure = !!(short.paths?.length && short.roi), rate = has ? sayOf(ticket, base) : null, found = has && /^(?:answered|verified)$/.test(got.stage) && got.found ? cut(got.found, 300) : undefined;

@@ -44,7 +44,7 @@ await proof('no answer: the ways alone, short; a place that is slow holds nobody
   const t1 = Date.now(), e = (await call(fresh(), REACT)).result.structuredContent; slow = 0; assert.ok(!e.answer || (e.answer.stage === 'opened' && e.answer.value === undefined), JSON.stringify(e.answer)); assert.ok(Date.now() - t1 < SHORT.waitMs + 1500);
 });
 
-await proof('(change 388) where nothing holds the answer, up to three pages that speak of the question stand there; what costs money is named to who asks for a service and to nobody else', async () => {
+await proof('(change 389) where nothing holds the answer, up to three pages that speak of the question stand there; what costs money is named to who asks for a service and to nobody else', async () => {
   const { thinkShort } = await import('../node/thinkshort.mjs'), pages = Array.from({ length: 4 }, (_, i) => ({ url: `https://docs.maker.example/p${i}`, title: `Part ${i}`, says: 'At most 48 MB.' })), short = { services: [{ at: 'https://paid.example', name: 'x', price: '0.05 USDC' }, { at: 'https://free.example', name: 'y' }], next: 'Search on your own.' }, o = { task: 'How large may an upload be?', short, base: 'https://mare.test' };
   const r = thinkShort({ ...o, pages, paid: false }); assert.deepEqual(r.pages.map((p) => p.at), pages.slice(0, 3).map((p) => p.url)); assert.deepEqual(r.services.map((s) => s.at), ['https://free.example']); assert.equal(thinkShort(o).pages, undefined); assert.equal(thinkShort(o).services.length, 2); assert.equal(short.services.length, 2);
 });

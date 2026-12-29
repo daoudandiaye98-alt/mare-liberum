@@ -204,7 +204,7 @@ if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(j
 // there it says "not ready"
 if (nexus) ours.nexus = nexus;
 const mindLine = process.env.MARE_MIND !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET }) : null; if (mindLine) ours.mindLine = mindLine;
-// (since change 388) the documentation makers publish for programs (node/source.mjs), kept in a folder of its own beside the state. MARE_MAKERS=off leaves it out
+// (since change 389) the documentation makers publish for programs (node/source.mjs), kept in a folder of its own beside the state. MARE_MAKERS=off leaves it out
 if (process.env.MARE_STATE && process.env.MARE_MAKERS !== 'off') { try { const j = JSON.parse(readFileSync(join(root, 'config', 'makers.json'), 'utf8')); ours.makers = { dir: join(process.env.MARE_STATE, 'makers'), book: new Map(Object.entries(j.makers)), first: j.first }; } catch (e) { log('mare_source', e?.message); } }
 const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);
 const inner = (path, ua, init = {}) => handle(new Request(base + path, { ...init, headers: { 'user-agent': ua, 'x-forwarded-for': '127.0.0.1', accept: 'application/json', ...(init.headers || {}) } }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) });

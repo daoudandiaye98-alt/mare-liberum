@@ -57,7 +57,7 @@ export const waitOf = (v) => { const n = Number(v); return Number.isFinite(n) &&
 // (since 3.272) a language model is reading pages for this question (node/mind.mjs): half of its answers are there after five seconds
 export const READING = 'Go on with what your own search brought, and make the same call once more in 6 seconds: it has the answer then, or says that there is none.';
 // short: what brainCompact says of the task; ticket and got: the way of the sonar and what its first step answered; ms: how long it took
-// (since change 388) pages: where nothing here holds the answer, up to three pages that speak of the question, the maker's own first. Until then a place that had only opened was handed out with whatever
+// (since change 389) pages: where nothing here holds the answer, up to three pages that speak of the question, the maker's own first. Until then a place that had only opened was handed out with whatever
 // stood on it: on 29 December 2026 the question for a limit of Taskmarket was given a passage about cable television. paid: a service that costs money is named only to who asks for a service
 export function besideOf({ task, short = {}, ticket = null, got = null, base, ms = null, late = false, reading = false, pages = null, paid = true }) {
   const b = String(base).replace(/\/+$/, ''), has = !!got?.text, text = has ? readable(got.text) : '', found = has ? cut(got.found, BESIDE.found) : '', q = cut(task, 160), sure = short.roi ? short.paths?.[0] : null;
