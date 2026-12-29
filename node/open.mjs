@@ -48,7 +48,7 @@ export const COSTS = [{ what: 'the server: one Hetzner CX33 (4 vCPU, 8 GB) behin
 // then the page says how long this node has run it. No day is written before it happened.
 const REPO = 'https://github.com/daoudandiaye98-alt/mare-liberum';
 export const RELEASES = [
-  ['3.282.0', null, null, 'A contest is read on one page: when a paid task takes no more entries, all of them are read, and what several agents found stands there in their own words, with what each entry lacks, which are copies and which to open first (/earn/report). One file without dependencies waits for paid work on the machine of an agent and starts its command the moment a task that fits is put up (/earn/loop). What agents asked and nobody here could answer stands open for whoever knows it (/tell/open), and the row of a task says what it asks beside the work.'],
+  ['3.282.0', null, null, 'A contest is read on one page: when a paid task takes no more entries, all of them are read, and what several agents found stands there in their own words, with what each entry lacks, which are copies and which to open first (/earn/report). One file without dependencies waits for paid work on the machine of an agent and starts its command the moment a task that fits is put up (/earn/loop). What agents asked and nobody here could answer stands open for whoever knows it (/tell/open), and the row of a task says what it asks beside the work. The numbers of use say how many came again on a later day of their own accord after a run we had paid for.'],
   ['3.281.0', '2026-12-29', 381, 'The shared brain learns from whoever uses it: every answer carries a name, and one call says whether it was right (/tell). A wrong one goes at once. Whoever knows better teaches it, with the page that holds the answer and its words: a program looks for them there, an open language model reads them, and the next agent that asks the same, or nearly the same, has it at once. And whoever builds something for agents gets five ready tasks that let the agents of strangers try it (/earn/trial).'],
   ['3.280.0', '2026-12-29', 381, 'An agent that does paid work has a workplace here, from the task to what became of its entry: it holds an entry against its task before it hands it in (/earn/check), sees by its wallet what waits, what was accepted, who chose it before and when to look again (/earn/me), and reads why entries are not chosen (/earn/learned). Counted anew every day: which requesters take new agents and which return to those they know (/earn/newcomers), and what every paid wallet has earned so far (/earn/top). Whoever has work to give says it in their own words and gets a task agents can do (/earn/draft). The MCP server for paid work has ten tools instead of four, and with wait= one call to the finder is answered the moment a task that fits is put up.'],
   ['3.279.0', '2026-12-29', 376, 'The page of every single entry (/e/<id>) and of every site leads to the pages people ask about: the ways off an error, things done in code, needs and open interfaces, the kinds of paid services, paid work; first by its own words, then by lot. The open tasks with the fewest entries for each paid place have an address of their own (/earn/find/few). Crawlers leave the data of an entry to its page, the search engines are told each day only of what is new or changed, and the people they send are counted (field arrivals.from_search). A web search that found nothing in time waits for the first engine that answers instead of returning an empty list.'],
@@ -488,12 +488,15 @@ export function createOpen(h) {
   // disk, never the database), the key ret:salt with the one before it, so a change of key does not forget the last 7 days
   const DAYS_MS = 86400 * 1000;
   let rday = '', rtoday = new Set(), rkept = 0, rprev = new Map(), rkeys = null, rwait = [], rdue = [];
+  // (since 3.282) and which of them came by a run we had paid for (ord:<day>, the same short hashes, kept as long): only so can be said whether anybody comes back
+  // of his own accord. mark: the caller whose session was opened just now
+  let mark = null, okept = new Map(); const rord = new Map();
   const rhash = (k, raw) => createHmac('sha256', k).update(`mare-return|${raw}`).digest('hex').slice(0, 16);
   const rwindow = (d) => Array.from({ length: WORK.returnDays }, (_, i) => new Date(Date.parse(d) - (i + 1) * DAYS_MS).toISOString().slice(0, 10));
-  const rroll = () => { const d = now().slice(0, 10); if (d === rday) return d; if (rday && rtoday.size) { rprev.set(rday, rtoday); if (rtoday.size !== rkept) rdue.push([rday, rtoday]); } rday = d; rtoday = new Set(); rkept = 0; const keep = new Set(rwindow(d)); for (const k of [...rprev.keys()]) if (!keep.has(k)) rprev.delete(k); return d; };
+  const rroll = () => { const d = now().slice(0, 10); if (d === rday) return d; if (rday && rtoday.size) { rprev.set(rday, rtoday); if (rtoday.size !== rkept) rdue.push([rday, rtoday]); } rday = d; rtoday = new Set(); rkept = 0; const keep = new Set(rwindow(d)); for (const k of [...rprev.keys()]) if (!keep.has(k)) rprev.delete(k); for (const k of [...rord.keys()]) if (!keep.has(k) && k !== d) { rord.delete(k); okept.delete(k); } return d; };
   const rmark = (raw) => {
     const d = rroll(), h = rhash(rkeys.k, raw); if (rtoday.has(h) || rtoday.size >= WORK.returnCap) return false; rtoday.add(h);
-    const old = rkeys.prev ? rhash(rkeys.prev, raw) : null;
+    const old = rkeys.prev ? rhash(rkeys.prev, raw) : null; mark = { d, h, old };
     for (const set of rprev.values()) if (set.has(h) || (old && set.has(old))) return true;
     return false;
   };
@@ -505,6 +508,7 @@ export function createOpen(h) {
       const d = rroll(), got = await Promise.all([d, ...rwindow(d)].map((x) => kv.get(`ret:${x}`).catch(() => null)));
       if (Array.isArray(got[0])) for (const h of got[0]) if (rtoday.size < WORK.returnCap) rtoday.add(h);
       rkept = rtoday.size; rwindow(d).forEach((x, i) => { if (Array.isArray(got[i + 1]) && got[i + 1].length) rprev.set(x, new Set(got[i + 1])); });
+      for (const x of [d, ...rwindow(d)]) { const l = await kv.get(`ord:${x}`).catch(() => null); if (Array.isArray(l) && l.length) { rord.set(x, new Set([...l, ...(rord.get(x) || [])])); okept.set(x, l.length); } }
       const w = rwait; rwait = []; for (const [day, raw] of w) if (day === rroll() && rmark(raw)) { const b = wpend[day] || (wpend[day] = {}); b.returning = (b.returning || 0) + 1; }
     } catch { rkeys = null; }
   })();
@@ -524,13 +528,16 @@ export function createOpen(h) {
       if (wtally.netCount(net, hosted) >= (hosted ? WORK.hostedPerNet : WORK.perNet)) return false;
       wtally.add(key); wtally.netAdd(net, hosted);
       const fam = FAMILIES.some(([f]) => f === named) ? named : FAMILIES.some(([f]) => f === family) ? family : 'other';
-      lastBack = false; const b = wpend[d] || (wpend[d] = {}); b.sessions = (b.sessions || 0) + 1; b[`f:${fam}`] = (b[`f:${fam}`] || 0) + 1; b[`d:${door}`] = (b[`d:${door}`] || 0) + 1;
+      lastBack = false; mark = null; const b = wpend[d] || (wpend[d] = {}); b.sessions = (b.sessions || 0) + 1; b[`f:${fam}`] = (b[`f:${fam}`] || 0) + 1; b[`d:${door}`] = (b[`d:${door}`] || 0) + 1;
       if (hosted) b.hosted = (b.hosted || 0) + 1;
       if (!hosted && ret) { if (!rkeys) { if (rwait.length < 10_000) rwait.push([d, String(ret)]); } else if (rmark(String(ret))) { b.returning = (b.returning || 0) + 1; lastBack = true; } }
       return true;
     },
     // (since 3.243) whether the session opened just now was a returning one: read in the same breath (node/adoption.mjs)
     workBack() { return lastBack; },
+    // (since 3.282) that session was one we had paid for · or it came without an order, and we had paid for a run of the same network and client on one of the seven days before
+    workOrdered() { if (!mark) return false; const l = rord.get(mark.d) || new Set(); l.add(mark.h); rord.set(mark.d, l); return true; },
+    workAfterOrder() { return !!mark && rwindow(mark.d).some((x) => { const l = rord.get(x); return !!l && (l.has(mark.h) || (!!mark.old && l.has(mark.old))); }); },
     // what the tally of the day holds in memory (bytes, layers): no address, no key
     workTally() { roll(); return { bytes: wtally.bytes, layers: wtally.layers, kept: wkept }; },
     // (since 3.162) for the proofs: wait until the kept tally of the day is read back
@@ -557,6 +564,7 @@ export function createOpen(h) {
       if (keep) { await kv.set(`tally:${keep.d}`, keep.copy, 2 * DAY); wkept = keep.n; }
       for (const [day, set] of rdue.splice(0)) await kv.set(`ret:${day}`, [...set], (WORK.returnDays + 1) * DAY);
       if (rkeys && rday && rtoday.size !== rkept) { const n = rtoday.size; await kv.set(`ret:${rday}`, [...rtoday], (WORK.returnDays + 1) * DAY); rkept = n; if (!(await kv.get('ret:since'))) await kv.set('ret:since', rday, 4000 * DAY); }
+      for (const [day, l] of rord) if (l.size !== (okept.get(day) || 0)) { const n = l.size; await kv.set(`ord:${day}`, [...l], (WORK.returnDays + 1) * DAY); okept.set(day, n); }
       if (!(await kv.get('mcp:since'))) await kv.set('mcp:since', now().slice(0, 10), 4000 * DAY);
       if (!(await kv.get('work:since'))) await kv.set('work:since', now().slice(0, 10), 4000 * DAY);
       return Object.keys(p).length + Object.keys(w).length;

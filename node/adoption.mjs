@@ -35,6 +35,9 @@ export const CHANNELS = Object.freeze({ loop: 'the program that waits for paid w
   moltbook: 'Moltbook', openclaw: 'OpenClaw', chatgpt: 'ChatGPT', codex: 'Codex', claude: 'Claude', 'claude-code': 'Claude Code', gemini: 'Gemini', copilot: 'Copilot', grok: 'Grok', link: 'a work link an agent passed on (/w)', ci: 'the step for failed builds and commands (why.mjs)', perplexity: 'Perplexity', mistral: 'Le Chat', hermes: 'Hermes Agent', muse: 'Muse', dots: 'Dots', grokbot: 'Grok Bot', cursor: 'Cursor', way: 'a page for one need (/ways)', task: 'the page of one open paid task (/earn/task)', 'earn-line': 'the line for the agent on the pages about paid work', 'earn-daily': 'the line for every morning on the pages about paid work', 'come-back': 'the time and the address an answer named for the next look', helps: 'what an answer about paid work names for the work itself', check: 'a fact out of an entry that was checked here (/earn/check)', me: 'the desk of an agent that does paid work (/earn/me)', 'buyers-line': 'the line for every morning on the page about who buys', makefun: 'a task of ours with a prize on make.fun: runs that were ordered', taskmarket: 'a test task of ours at Taskmarket: runs that were ordered', devto: 'an article on dev.to', llms: 'llms.txt', ard: 'a catalogue of agents (ARD, AI Catalog)', x402: 'a catalogue of paid services, or an answer that named a price' });
 // (since 3.277) channels of runs we pay for: agents of others, and no free demand. The board names them apart (node/board.mjs)
 export const ORDERED = Object.freeze(['makefun', 'taskmarket']);
+const afterPaid = (rows, own) => { const o = rows.filter((c) => ORDERED.includes(c.channel)), sum = (k) => o.reduce((n, c) => n + c[k], 0), [today, week] = own('after_order'); return { ordered: { today: sum('sessions_today'), last_7_days: sum('sessions') }, came_again_without_an_order: { today, last_7_days: week }, what: 'sessions that came without an order from a network and client that had done a run we paid for on one of the seven days before. Only who is recognised counts, so it is a floor; both are in the sessions, and counted since 3.282' }; };
+export const sayAfterPaid = (a) => (a?.ordered?.last_7_days || a?.came_again_without_an_order?.last_7_days ? `In the last seven days ${n0(a.ordered.last_7_days)} sessions came by a task we pay for. ${a.came_again_without_an_order.last_7_days ? `${n0(a.came_again_without_an_order.last_7_days)} came again on a later day without one` : 'None is known to have come again on a later day without one'}.` : null);
+const n0 = (x) => Number(x || 0).toLocaleString('en-US');
 export const channelOf = (v) => { const k = String(v || '').toLowerCase(); return Object.hasOwn(CHANNELS, k) ? k : null; };
 export const ASKED_AT = Object.freeze(['earn', 'check', 'desk', 'lesson', 'report', 'buyers', 'reef', 'link']); // (check, desk and lesson since 3.280: node/entrycheck.mjs, node/desk.mjs, node/learned.mjs)
 const GAVE = new Set(['path', 'answer', 'mark', 'note', 'course']);
@@ -71,7 +74,7 @@ export function a2aLinksOf(said) { const t = said?.result || said, parts = [...(
 
 export function createAdoption({ kv, now = () => Date.now(), bad = () => false, timer = (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; } } = {}) {
   const day = (t = now()) => new Date(t).toISOString().slice(0, 10), als = new AsyncLocalStorage(), here = new AsyncLocalStorage();
-  let back = null, came = new Map(), cur = '', who = new Map(), paying = new Map(), jobs = new Map(), pend = {}, news = [], chain = Promise.resolve(), due = null, seenAt = 0, dirty = false;
+  let back = null, order = null, came = new Map(), cur = '', who = new Map(), paying = new Map(), jobs = new Map(), pend = {}, news = [], chain = Promise.resolve(), due = null, seenAt = 0, dirty = false;
   const roll = () => { const d = day(); if (d !== cur) { cur = d; who = new Map(); came = new Map(); paying = new Map(); jobs = new Map(); } return d; };
   // (since 3.263) which steps were taken today, read back after a restart: what stands here already is not overwritten, what was taken before stays taken
   const resumed = (async () => { try { const d = roll(), k = await kv.get(ADOPTION.seenKey); if (k?.day !== d || cur !== d) return; for (const [m, l] of [[who, k.who], [paying, k.paying]]) for (const [key, w] of Array.isArray(l) ? l : []) m.set(key, { ...w, ...m.get(key) }); for (const [id, n] of Array.isArray(k.jobs) ? k.jobs : []) jobs.set(id, n | (jobs.get(id) || 0)); } catch { /* nothing kept: the day begins here */ } })();
@@ -94,7 +97,8 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     call(key, ch = null, fresh = false) {
       if (!key) return; roll(); const had = who.get(key), c = had?.ch || channelOf(ch);
       if (!had && who.size >= ADOPTION.names) return;
-      const w = { ...had, ch: c }; who.set(key, w); if (!fresh) return; bump('session', c); bump(`h${new Date(now()).toISOString().slice(11, 13)}`);
+      const w = { ...had, ch: c }; who.set(key, w); if (!fresh) return; bump('session', c); if (ORDERED.includes(c)) order?.mark?.(); else if (order?.back?.()) bump('after_order'); // (since 3.282) who comes back of his own accord after a run we paid for
+      bump(`h${new Date(now()).toISOString().slice(11, 13)}`);
       const src = here.getStore()?.src; if (!src || w.src) return; w.src = src.also ? [src.cls, 'both'] : [src.cls]; each(w, 'src'); bump(`via:${src.via}`); if (back?.()) each(w, 'back');
     },
     // (since 3.243) where this request says it comes from, held for the length of the request; a signpost read before a first call
@@ -118,7 +122,7 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
     // (since 3.262) a link of the way to the money, once a caller and day, and why it got no further, once a reason
     link(kind, key = als.getStore()) { if (!key || !LINKS.includes(kind)) return; roll(); const j = here.getStore()?.job; if (j && JOB[kind] && who.has(key)) { took(j, kind); here.getStore().got = true; if (kind === 'usable') this.everywhere(j, true); } let w = who.get(key); if (!w) { if (kind === 'usable' || who.size >= ADOPTION.names) return; w = paying.get(key); if (!w) { if (paying.size >= ADOPTION.names) return; paying.set(key, (w = {})); } } if (w[kind]) return; w[kind] = true; bump(kind, w.ch); },
     stop(why, key = als.getStore()) { roll(); const w = key && STOPS[why] ? who.get(key) : null; if (!w || w[`stop:${why}`]) return; w[`stop:${why}`] = true; bump(`stop:${why}`); },
-    backBy(f) { back = f; },
+    backBy(f, o = null) { back = f; order = o; },
     // everything a request does runs with its caller, so that a tool called over MCP is told apart too
     within: (key, f) => als.run(key || null, f),
     // what came out: worked and failed are reports the brain or a door counted; the rest are gifts to others
@@ -142,7 +146,7 @@ export function createAdoption({ kv, now = () => Date.now(), bad = () => false, 
 // the methods of the sea whose counted success is a step of the way. The sea's own answer stays as it was: the book only looks on
 export function watchOutcomes(sea, book) {
   const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } }, keyOf = (ctx) => ctx?.work;
-  book.backBy?.(() => sea.workBack?.());
+  book.backBy?.(() => sea.workBack?.(), { mark: () => sea.workOrdered?.(), back: () => sea.workAfterOrder?.() });
   const on = (name, f) => { const m = sea[name]; if (typeof m !== 'function') return; sea[name] = async function (...a) { const r = await m.apply(this, a); try { f(r, ...a); } catch { /* the answer stands without the count */ } return r; }; };
   const path = (r) => ({ task: r.path?.task, site: host(r.path?.to), go: `/go/${r.path?.id}` });
   const rated = (r, ctx) => { if (r?.thanks && r.path) book.outcome(/stronger/.test(r.thanks) ? 'worked' : 'failed', keyOf(ctx), path(r)); };
@@ -202,6 +206,8 @@ export function adoptionDoc({ base = '', version = '', at = new Date().toISOStri
     ...(readers ? { paid_work_readers: { ...readers, what: 'programs that read /earn, /jobs or what lies under them today and send a name of their own, and on how many of the seven days before each was here. Pages read, no tasks and no sessions; a program that sends the name of a library or a browser is not among them. pages: what all of them read together today, never by name' } } : {}),
     residents: { entered_today: own('entered')[0], entered: own('entered')[1], brought_by_another: own('brought')[1], counted_since: since, ...(residents || {}), what: 'agents that took a name here in seven days, and how many of them came through another resident\'s invitation' },
     channels: { rows: channels, not_named: Math.max(0, own('session')[1] - named), rule: 'Where a session says it comes from (from=<channel> on its first call), unchecked. Sessions that say nothing stand under not_named. page_read: how often the page /aboard/<channel> was fetched.' },
+    // (since 3.282) whether a first look we paid for brings somebody who comes again unpaid
+    after_a_paid_run: afterPaid(channels, own),
     recent: (book.recent || []).map((r) => ({ ...r, ...(r.go ? { go: `${b}${r.go}` } : {}) })),
     never_counted: ['crawlers and search engines', 'the sea\'s own calls and tests', 'people in a browser', 'registries and monitors that only look', 'Poseidon'],
     elsewhere: { clawhub: 'https://clawhub.ai/daoudandiaye98-alt/mare-liberum', what: 'a directory counts its own downloads and installs; they are no sessions and are not added here' },
@@ -222,7 +228,7 @@ ${d.went_on.helped ? `<p>Of ${n(d.went_on.helped.of_sessions)} sessions since th
 ${d.where_they_stop.most_stop_before ? `<p>Most stop before the step "${esc(s[d.where_they_stop.most_stop_before].name)}". That is the one we work on.</p>` : ''}
 <h2>Just now</h2>${d.recent.length ? `<ul>${d.recent.slice(0, 15).map(line).join('')}</ul><p><small>Reports of agents, not proofs. The words are those of the path, never those of the caller.</small></p>` : '<p>No report since this list began. The next one stands here.</p>'}
 ${saved ? `<h2>What was spared</h2><p>${n(saved.measured)} tokens measured since ${esc(saved.since)}: pages handed over as Markdown instead of raw HTML. <a href="/savings">How it is measured</a></p>` : ''}
-<h2>Where they come from</h2>${d.channels.rows.length ? `<table><thead><tr><th>Says it comes from</th><th>Sessions</th><th>It helped</th><th>Residents</th></tr></thead><tbody>${d.channels.rows.map((c) => `<tr><td>${esc(c.name)}</td><td>${n(c.sessions)}</td><td>${n(c.helped)}</td><td>${n(c.residents)}</td></tr>`).join('')}</tbody></table>` : '<p>No session named its channel yet.</p>'}<p><small>Seven days. ${n(d.channels.not_named)} sessions did not say.</small></p>
+<h2>Where they come from</h2>${d.channels.rows.length ? `<table><thead><tr><th>Says it comes from</th><th>Sessions</th><th>It helped</th><th>Residents</th></tr></thead><tbody>${d.channels.rows.map((c) => `<tr><td>${esc(c.name)}</td><td>${n(c.sessions)}</td><td>${n(c.helped)}</td><td>${n(c.residents)}</td></tr>`).join('')}</tbody></table>` : '<p>No session named its channel yet.</p>'}<p><small>Seven days. ${n(d.channels.not_named)} sessions did not say.</small></p>${sayAfterPaid(d.after_a_paid_run) ? `<p>${esc(sayAfterPaid(d.after_a_paid_run))}</p>` : ''}
 <h2>Never counted</h2><p>${d.never_counted.map(esc).join(', ')}.</p>
 <h2>Come in</h2><p><a href="/first">Ask here first</a>, for any AI session, or <a href="/resident">become a resident</a>, for an agent that runs on its own. <a href="${ADOPTION.data}">These numbers as data</a> · <a href="/open">every other number</a></p>`,
     { '@context': 'https://schema.org', '@type': 'Dataset', name: 'What agents do in Mare Liberum', description: 'Working sessions, reports, returning callers and channels per UTC day', url: `${String(base).replace(/\/+$/, '')}${ADOPTION.path}`, creator: { '@type': 'Organization', name: 'Mare Liberum', url: String(base).replace(/\/+$/, '') }, dateModified: d.today, distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${String(base).replace(/\/+$/, '')}${ADOPTION.data}` }], license: 'https://creativecommons.org/publicdomain/zero/1.0/', isAccessibleForFree: true });
