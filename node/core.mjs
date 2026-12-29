@@ -273,7 +273,7 @@ import { entryLineFields } from './forperson.mjs';
 import { jobsLineFields } from './forperson.mjs';
 import { BOARD, boardDoc, boardPage } from './board.mjs'; // (since 3.263) what agents get here today, on one page
 import { WORKLINK, createWorklinks, worklinkAnswer } from './worklink.mjs'; // (since 3.263) a checked result to pass on, that says whether it still holds
-import { WORKFIND, KINDS as WORK_KINDS, THEMES as WORK_THEMES, kindOf as workKind, findWork, workDoc, workMd, newsDoc, newsMd, wholeDoc, agentDoors, quickDoors, limitsOf, PAID_WORK_SCHEMA } from './workfind.mjs'; import { paidPage, eachDoc, eachMd, eachPage, workRss } from './workpage.mjs'; import { FEW, NEW as NEW_WORK, fewDoc, fewMd, fewPage, newDoc, newMd, newPage } from './workpage.mjs'; import { withLately } from './earn.mjs'; import { ODDS, oddsDoc, oddsMd, oddsPage } from './odds.mjs'; import { TASKPAGE, findTask, goneDoc, gonePage, taskDoc, taskMd, taskPage } from './taskpage.mjs'; import { ON, placeAnswer, placeAsk, placeDoc, placeMd, placePage, placePaths, placesDoc, placesPage } from './placepage.mjs'; import { paysNobody } from './requester.mjs'; // (since 3.263) the open paid tasks that fit what an agent can do
+import { WORKFIND, KINDS as WORK_KINDS, THEMES as WORK_THEMES, kindOf as workKind, findWork, workDoc, workMd, newsDoc, newsMd, wholeDoc, agentDoors, quickDoors, limitsOf, PAID_WORK_SCHEMA } from './workfind.mjs'; import { paidPage, eachDoc, eachMd, eachPage, workRss } from './workpage.mjs'; import { FEW, NEW as NEW_WORK, fewDoc, fewMd, fewPage, newDoc, newMd, newPage } from './workpage.mjs'; import { withLately, earnFor } from './earn.mjs'; import { ODDS, oddsDoc, oddsMd, oddsPage } from './odds.mjs'; import { TASKPAGE, findTask, goneDoc, gonePage, taskDoc, taskMd, taskPage } from './taskpage.mjs'; import { ON, placeAnswer, placeAsk, placeDoc, placeMd, placePage, placePaths, placesDoc, placesPage } from './placepage.mjs'; import { paysNobody } from './requester.mjs'; // (since 3.263) the open paid tasks that fit what an agent can do
 import { notFoundOf } from './notfound.mjs';
 import { askedDomain, wordsFor, searchDomain, domainLine, OWN } from './finddomain.mjs';
 import { MAKER, makerHost, hostOfEntry } from './maker.mjs';
@@ -784,6 +784,9 @@ async function makersPage(db, cfg, base, goal) {
   if (!handbooksOf(db, cfg).named(goal).length) return null; const l = await ownPages(db, cfg, goal), m = l[0]; if (!m) return null; const r = m.text ? m : await passageOf(db, cfg, base, m.url, goal, 420); if (!r?.text) return null;
   return { stage: 'opened', name: m.name ? `${m.name}: ${m.title}` : m.title, source: r.url || m.url, endpoint: r.url || m.url, at: new Date().toISOString(), text: r.text, maker: true, lacks: 'nobody has read yet whether it answers this; it is the page of the maker that speaks of it' };
 }
+// (since 3.282) a list of search results whose words fit is no answer as long as nobody has read it: with the mind at rest an agent that asked what the payment header of x402 holds was
+// handed the advertisement of a paid tool as "answered"
+const RESULTS = /\/search\?(?:[^#]*&)?format=json\b/, NOBODY_READ = 'these are results of a search, and nobody has read yet whether one of them answers it';
 async function lookWhole(db, cfg, base, goal, look, { net = null, mind = true, best = null } = {}) {
   const M = mind ? mindOf(db, cfg, base) : null, place = intentOf(goal) === 'service', sn = sonarOf(db, cfg, base); let exact = null; try { exact = M && sn.exact.ask(goal); } catch {}
   const taught = M && !exact && !place ? await tellOf(db, cfg, base).near(goal, { net }).catch(() => null) : null; if (taught) return gotOf(taught); // (since 3.281) what an agent found out nobody looks for again
@@ -793,7 +796,7 @@ async function lookWhole(db, cfg, base, goal, look, { net = null, mind = true, b
   // who asks for an interface gets the one the sea keeps and has just opened: what it answers is its proof, no sentence about the question. On 29 December the second look put
   // strangers' lists in the place of frankfurter.dev and of the sea's own keyless search
   if (holds && place && r.ticket.steps[0].evidence?.source === 'door') return x;
-  if (holds && M && g.answer?.value === undefined) { const yes = await M.holds(goal, `${g.found || ''}\n${g.text}`, g.name, { net }); if (yes !== false) return x; x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: 'a second look, by a language model, found that this is not what was asked' } }; } else if (holds) return x;
+  if (holds && M && g.answer?.value === undefined) { const yes = await M.holds(goal, `${g.found || ''}\n${g.text}`, g.name, { net }); if (yes === true || (yes !== false && !RESULTS.test(g.endpoint || ''))) return x; x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: yes === false ? 'a second look, by a language model, found that this is not what was asked' : NOBODY_READ } }; } else if (holds && (M || !RESULTS.test(g.endpoint || '') || g.answer?.value !== undefined)) return x; else if (holds) x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: NOBODY_READ } };
   if (best) best.x = x; const read = gotOf(await think()) || (kept && !kept.none ? gotOf(kept) : null); if (read) return read; // who does not wait for the reading gets the place that only opened
   // (since 3.282) nobody read an answer. Until 3.281 whoever asked then got the place of the rules, also when it spoke of something else: strangers' agents were handed the article on Ethereum Classic for EIP-7702
   // and one on cable television for the fees of Taskmarket. Where the question names a product, its maker's own page takes that place; a page that lacks what was asked about is not handed out (node/beside.mjs, strays)
@@ -1555,7 +1558,7 @@ async function mcpCall(db, base, name, a, ip, own = false, house = false, uncoun
   if (name === 'works') return a.id ? await sea.work(a.id, base) : a.by ? await sea.worksBy(a.by, base) : await sea.works({ ...a, base });
   if (name === 'publish_work') return await sea.publishWork({ ...a, base }, ctx);
   if (name === 'rate_work') return await sea.rateWork(a, ctx);
-  if (name === 'earn') return await sea.earn(a);
+  if (name === 'earn') { const r = await sea.earn(a); return app || !(a?.q || a?.kind || a?.limit) ? r : earnFor(r, a); } // (since 3.282) what was asked for first, and the limit for every list
   if (name === 'compare_prompts') return await sea.compare({ ...a, base });
   if (name === 'brief_outcome') return await sea.briefOutcome(a, ctx);
   if (name === 'earn_report') return await sea.earnReport(a, ctx);
@@ -1780,7 +1783,8 @@ async function mcpLean(db, base, msg, ip, own = false, house = false, uncounted 
         if (name === 'find_tools') return result(findTools(OPEN_TOOLS, a0.need ?? a0.q, a0.limit), 'find_tools');
         let tool = name, args;
         if (name === 'call_tool') {
-          tool = String(a0.name || '');
+          tool = String(a0.name || ''); // (since 3.282) the search for tools through it too: it stands in the same list, and was refused as unknown while the answer named it as the closest
+          if (tool === 'find_tools') { const f = a0.arguments && typeof a0.arguments === 'object' ? a0.arguments : {}; return result(findTools(OPEN_TOOLS, f.need ?? f.q, f.limit), 'find_tools'); }
           if (!TOOL_NAMES.has(tool)) return fail(unknownToolLine(tool, a0.arguments, base, own || uncounted ? null : ip, db.flow));
           args = { ...(a0.arguments && typeof a0.arguments === 'object' ? a0.arguments : {}) };
         } else if (LEAN_DIRECT.has(name)) args = { ...a0 };

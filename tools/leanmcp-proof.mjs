@@ -6,7 +6,7 @@
 // Negative controls at the end: each rule is broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/leanmcp-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
-import { appBefore } from './appbefore.mjs';
+import { appBefore, sizesOut } from './appbefore.mjs'; // (sizesOut: a tool described in other words is another number of bytes)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 import { fromToon, TOON_MIN_GAIN } from '../node/toon.mjs';
 import { savingOf } from '../node/engine.mjs';
 import { leanSentence, findTools } from '../node/leanmcp.mjs';
+import { earnFor } from '../node/earn.mjs';
+import { thinkShort } from '../node/thinkshort.mjs';
 import { freezeTime, refTree, nodeOf, brokenCopy, runIn, drop, headersOf, same, RECEIPT_IDS, REF, OFF, AGAINST } from './engine-kit.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,10 +53,10 @@ await proof(`initialize: the same protocol and capabilities as /mcp; the instruc
   assert.equal((await result('/mcp/lean', 'initialize', { ...INIT, protocolVersion: '2024-11-05' })).protocolVersion, '2024-11-05');
 });
 let LEAN;
-await proof('tools/list: exactly read_page, think, find_tools and call_tool; read_page and think as the open door defines them, byte for byte', async () => {
+await proof('tools/list: exactly read_page, think, find_tools and call_tool; read_page and think as the open door defines them, but for the half sentence of think that names tools of the open door alone', async () => {
   LEAN = (await result('/mcp/lean', 'tools/list')).tools;
   assert.deepEqual(LEAN.map((t) => t.name), ['read_page', 'think', 'find_tools', 'call_tool']);
-  for (const n of ['read_page', 'think']) assert.equal(JSON.stringify(LEAN.find((t) => t.name === n)), JSON.stringify(OPEN.find((t) => t.name === n)), n);
+  for (const n of ['read_page', 'think']) assert.equal(JSON.stringify(LEAN.find((t) => t.name === n)), JSON.stringify(OPEN.find((t) => t.name === n)).replace('; for tools use search; rate with rate_path', ''), n);
   const f = LEAN.find((t) => t.name === 'find_tools'), c = LEAN.find((t) => t.name === 'call_tool');
   assert.deepEqual(f.inputSchema.required, ['need']); assert.equal(f.inputSchema.properties.limit.maximum, 8); assert.deepEqual(c.inputSchema.required, ['name']);
   assert.equal(c.annotations.readOnlyHint, false); assert.equal(c.annotations.destructiveHint, true, 'call_tool can reach tools that change state: clients ask first');
@@ -123,16 +125,33 @@ await proof('find_tools: "buy something" → ask, "read a web page as markdown" 
 });
 await proof('find_tools hands each match with one line and the input schema of the open door; limit 1-8 (default 5); no words → the names of all tools', async () => {
   const r = readLean(await call('/mcp/lean', 'find_tools', { need: 'search the open index for mcp servers' }));
-  assert.equal(r.tools.length, 5); assert.equal(r.of, OPEN.length);
+  assert.ok(r.tools.length >= 1 && r.tools.length <= 5); assert.equal(r.searched, `${OPEN.length} tools`);
   for (const t of r.tools) { const o = OPEN.find((x) => x.name === t.name); assert.deepEqual(t.inputSchema, o.inputSchema); assert.ok(!t.description.includes('\n') && t.description.length <= 200 && o.description.startsWith(t.description.replace(/[.;]$/, ''))); }
-  assert.equal(readLean(await call('/mcp/lean', 'find_tools', { need: 'search', limit: 2 })).tools.length, 2);
-  assert.equal(readLean(await call('/mcp/lean', 'find_tools', { need: 'search the index agents servers stores memory', limit: 50 })).tools.length, 8);
+  assert.equal(readLean(await call('/mcp/lean', 'find_tools', { need: 'search the index agents servers stores memory', limit: 2 })).tools.length, 2);
+  const many = readLean(await call('/mcp/lean', 'find_tools', { need: 'search the index agents servers stores memory', limit: 50 })).tools.length; assert.ok(many > 3 && many <= 8, String(many));
   const e = readLean(await call('/mcp/lean', 'find_tools', { need: '' })); assert.equal(e.tools.length, 0); assert.deepEqual(e.names, OPEN.map((t) => t.name));
   assert.deepEqual(findTools(OPEN, 'buy something', 3), findTools(OPEN, 'buy something', 3));
 });
-await proof('only the tools of the open set: an unknown name, call_tool or find_tools through call_tool are refused with the way to them; an open tool called directly answers as call_tool does (since 3.250, node/guess.mjs)', async () => {
-  for (const n of ['nope', 'call_tool', 'find_tools']) { const r = await viaLean(n, {}); assert.equal(r.isError, true, n); assert.match(r.content[0].text, /find_tools/); }
+await proof('only the tools of the open set: an unknown name or call_tool through call_tool are refused with the way to them, find_tools answers there too (since 3.282); an open tool called directly answers as call_tool does (since 3.250, node/guess.mjs)', async () => {
+  assert.deepEqual(readLean(await viaLean('find_tools', { need: 'read a web page' })), readLean(await call('/mcp/lean', 'find_tools', { need: 'read a web page' })));
+  for (const n of ['nope', 'call_tool']) { const r = await viaLean(n, {}); assert.equal(r.isError, true, n); assert.match(r.content[0].text, /find_tools/); }
   const d = await call('/mcp/lean', 'search', { query: 'x' }), v = await viaLean('search', { query: 'x' }); assert.equal(d.isError, false); assert.equal(d.content[0].text, v.content[0].text); const u = await call('/mcp/lean', 'nope', { query: 'x y' }); assert.match(u.content.at(-1).text, /call_tool|find_tools/);
+});
+// (since 3.282) what 56 agents of strangers stumbled over on 29 December 2026
+await proof('the short list names no tool it does not hold; paid work, a fact of the world and a purchase find their tool first; a need nothing is made for is said first; far worse matches stay out', async () => {
+  const list = (await result('/mcp/lean', 'tools/list')).tools, own = new Set(list.map((t) => t.name)); for (const t of list) for (const x of OPEN) if (!own.has(x.name) && x.name.includes('_')) assert.ok(!JSON.stringify(t).includes(x.name), `${t.name} names ${x.name}`); assert.doesNotMatch(list[1].description, /before (?:your )?web search/i); assert.match(list[1].description, /same turn/);
+  const find = async (need, o = {}) => readLean(await call('/mcp/lean', 'find_tools', { need, ...o }));
+  for (const need of ['find open paid tasks for AI agents', 'Find open paid work where every accepted submission gets paid', 'finde bezahlte Aufgaben für KI-Agenten']) assert.equal((await find(need)).tools[0].name, 'earn', need); assert.equal((await find('Look up the current stable release of a Python package on PyPI')).tools[0].name, 'think'); assert.equal((await find('buy running shoes')).tools[0].name, 'ask');
+  const no = await find('convert a Unix timestamp to UTC'); assert.match(no.fits, /^unsure: none of the tools is plainly made for this/); assert.ok(Object.keys(no).indexOf('fits') < Object.keys(no).indexOf('tools')); assert.match((await find('xyzzy')).fits, /^no: /); const yes = await find('read a public web page as markdown'); assert.equal(yes.fits, undefined); assert.deepEqual(yes.tools.map((t) => t.name), ['read_page']);
+});
+await proof('earn answers what was asked: the tasks first, every list as long as asked, what a task is in plain fields, the rest as one address', () => {
+  const t = (i, o = {}) => ({ task: `Write a python script number ${i}`, place: 'Taskmarket', pays_usd: 5, entries_seen: i, chance: null, until: '2027-01-02', needs: 'a long text about the board'.repeat(20), url: `https://taskmarket.dev/tasks/${i}`, ...o }), all = { right_now: { says: 'A great many numbers.' }, fits: { says: '9 tasks fit.', pays_every_valid_entry: [t(90), t(91), t(92), t(93)], tasks: Array.from({ length: 9 }, (_, i) => t(i)), bounties: [{ task: 'b1' }, { task: 'b2' }, { task: 'b3' }], notice: 'Data.' }, places: [{ name: 'harbour', kind: 'tasks' }, { name: 'Taskmarket', kind: 'tasks', url: 'https://taskmarket.dev' }, { name: 'x402', kind: 'protocol' }], live: { bounties: { open: [{ task: 'g1' }, { task: 'g2' }] } }, report: 'earn_report …' };
+  const a = earnFor(all, { q: 'python', kind: 'tasks', limit: 2 }); assert.equal(a.says, '9 tasks fit.'); assert.equal(a.tasks.length, 2); assert.equal(a.pays_every_valid_entry.length, 2); assert.ok(!('bounties' in a)); assert.ok(!JSON.stringify(a).includes('a long text about the board') && !('chance' in a.tasks[0])); assert.deepEqual(a.places.map((p) => p.name), ['harbour', 'Taskmarket']); assert.match(a.limit_is_for, /each list, 2 at most/); assert.ok(JSON.stringify(a).length < 3000);
+  const b = earnFor(all, { kind: 'bounties', limit: 1 }); assert.deepEqual(b.bounties, [{ task: 'b1' }]); assert.ok(!('tasks' in b)); const none = earnFor({ ...all, fits: null }, { kind: 'tasks' }); assert.deepEqual(none.tasks, []); assert.match(none.says, /being read just now/); assert.equal(earnFor(all, { q: 'python' }).tasks.length, 8);
+});
+await proof('think says plainly that nothing holds it: a place that opened and is silent, or speaks of something else, is no answer; a list of search results nobody read is none either', () => {
+  const at = { task: 'What does EIP-7702 change?', base: 'https://mare.test', short: { paths: [] } }, silent = thinkShort({ ...at, got: { name: 'Wikipedia', endpoint: 'https://en.wikipedia.org/x', stage: 'opened', text: '' } }), stray = thinkShort({ ...at, got: { name: 'Ethereum Classic', endpoint: 'https://en.wikipedia.org/y', stage: 'opened', text: 'Ethereum Classic is a chain.', lacks: 'EIP-7702' } }), lead = thinkShort({ ...at, got: { name: 'A maker', endpoint: 'https://eips.ethereum.org/z', stage: 'opened', text: 'It sets code for one account.', maker: true, lacks: 'nobody has read yet whether it answers this' } });
+  assert.match(silent.answer, /^none: nothing opened here holds it\./); assert.match(stray.answer, /^none: what opened does not speak of EIP-7702\./); assert.equal(lead.answer.text, 'It sets code for one account.'); assert.match(lead.answer.lacks, /nobody has read yet/); assert.match(thinkShort({ ...at, got: null, reading: true }).answer, /being read for it right now/);
 });
 // verify-3.35 I2: a tools/list alone (registry checkers, monitors, scripts) puts no list in front of a model and counts nothing;
 // the lean list's saving counts when a client calls a tool (the ledger keeps it to once a day per network)
@@ -167,7 +186,7 @@ await proof('the same door rules as /mcp: batches of up to 16 answered in order,
 });
 if (theirs) {
   // (since 3.226 the app door's list is shorter: its measured size on /connect is set apart, the rest stays byte for byte)
-  const strip = (t) => V(String(t).replace(RECEIPT_IDS, 'r<id>').replace(/("app":\s*\{[^{}]*?"toolListBytes":\s*)\d+(,\s*"toolListTokens":\s*)\d+/g, '$1<n>$2<n>').replace(/(<div class="box" id="door-app">[\s\S]*?)<\/div>/, (m) => m.replace(/\d[\d,.]*(?= (?:bytes|tokens))/g, '<n>')));
+  const strip = (t) => V(sizesOut(t).replace(RECEIPT_IDS, 'r<id>').replace(/("(?:app|open)":\s*\{[^{}]*?"toolListBytes":\s*)\d+(,\s*"toolListTokens":\s*)\d+/g, '$1<n>$2<n>').replace(/(<div class="box" id="door-app">[\s\S]*?)<\/div>/, (m) => m.replace(/\d[\d,.]*(?= (?:bytes|tokens))/g, '<n>')));
   await proof(`the discovery documents name the lean door in one line each (server card, agent card, /connect), and differ from ${AGAINST} by nothing else`, async () => {
     const sc = JSON.parse((await ours.call('/.well-known/mcp/server-card.json')).text), sc0 = (await theirs.call('/.well-known/mcp/server-card.json')).text;
     assert.deepEqual(sc.remotes[1], { type: 'streamable-http', url: `${BASE}/mcp/lean` }); sc.remotes.splice(1, 1); assert.equal(V(JSON.stringify(sc)), V(sc0));
@@ -214,6 +233,10 @@ if (CONTROLS) {
   const C = [
     ['call_tool skips what an empty answer says next (firstContact)', 'node/core.mjs', "        firstContact(tool, args, out, base);\n        // the shop links of a buying answer, as on the open door", "        // the shop links of a buying answer, as on the open door"],
     ['find_tools ranks the weakest match first', 'node/leanmcp.mjs', '.sort((x, y) => y.s - x.s || x.i - y.i)', '.sort((x, y) => x.s - y.s || x.i - y.i)'],
+    ['the short list names a tool it does not hold', 'node/leanmcp.mjs', "description: th.description.replace(ELSEWHERE, '')", 'description: th.description'],
+    ['a need nothing is made for reads like a match', 'node/leanmcp.mjs', '...(weak || !tools.length ? { fits: NONE(tools.length) } : {}),', ''],
+    ['the limit holds for the bounties alone', 'node/earn.mjs', "tasks = on('tasks') ? cut(f?.tasks).map(task) : []", "tasks = on('tasks') ? (f?.tasks || []).map(task) : []"],
+    ['a silent page counts as an answer', 'node/thinkshort.mjs', 'has = !!got?.text && !stray.length,', 'has = !!got,'],
     ['the lean door lists every tool', 'node/core.mjs', "return ok({ tools: LEAN_TOOLS });", 'return ok({ tools: OPEN_TOOLS });'],
     ['crawlers are counted at the lean door', 'node/core.mjs', 'const count = (lever, s, subject) => { if (own || uncounted || !s) return;', 'const count = (lever, s, subject) => { if (own || !s) return;'],
     ['the app door is answered by the lean door', 'node/core.mjs', "lean = leanOn && path === '/mcp/lean';", "lean = (leanOn && path === '/mcp/lean') || app;"],

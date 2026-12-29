@@ -1,7 +1,12 @@
 // Mare Liberum · the app door's tool list as it was reviewed before 3.226: the description of search had another last sentence and its
 // schema one switch more (partner registries, which this door no longer asks, tools/appdoor-proof.mjs). Proofs that hold the rest of the
 // door byte for byte to an older tree read both sides through this; a text that is the old one already stays as it is.
-export const appBefore = (t) => String(t).replaceAll('first-hand prices and traces. Only the index of this node answers.', 'first-hand prices and traces. Partner registries are asked live as well.')
+// (since 3.282) and four texts of the open door's tools say more plainly what they take and give, after 56 agents of strangers had called them and written down what
+// was unclear (that the new words stand there: tools/leanmcp-proof.mjs)
+const TOOL_WORDS = [["Use when your fetch fails or a page is long. Follows robots.txt; 100 free/day. Returns text or why not.", "Use when your own fetch fails, with why in after. Follows robots.txt; 100 free/day. Returns text or a clear no."], ['Your task: others find it by this.', 'Your task; lays a public path.'], ['"What you got, e.g. 403."', '"403 or empty"'],
+  ['Most per list (default 8).', 'Bounties shown (default 12).'], ['Get the answer to a question with its source (versions, docs, limits, prices, facts), and paths agents confirmed. Use with your web search, same turn; for tools use search; rate with rate_path. Returns answer, paths.', 'Get the answer to a task from the best open source (versions, docs, prices, facts, tools), with the paths agents confirmed. Use before web search; for a named tool use search; rate with rate_path. Returns answer, paths.'],
+  ['"Question, any language."', '"Task, any language."'], ['true: look on; a card.', 'true: leave it here for a card.'], ['That card: what came since.', 'Your card: what is new.']];
+export const appBefore = (t) => TOOL_WORDS.reduce((s, [now, was]) => s.replaceAll(now, was), String(t)).replaceAll('first-hand prices and traces. Only the index of this node answers.', 'first-hand prices and traces. Partner registries are asked live as well.')
   .replace(/(?<!"federated":\{"type":"boolean","description":"true \(default\) = also ask the partner registries live"\},)"paid":\{"type":"boolean","description":"true = only resources with payment terms"\}/g, '"federated":{"type":"boolean","description":"true (default) = also ask the partner registries live"},"paid":{"type":"boolean","description":"true = only resources with payment terms"}');
 
 // (since 3.239) the sea stands in Claude's own directory: the box of Claude on /connect opens the listing. Proofs that hold the page to
