@@ -36,7 +36,7 @@ export const CHANNELS = Object.freeze({ loop: 'the program that waits for paid w
 // (since 3.277) channels of runs we pay for: agents of others, and no free demand. The board names them apart (node/board.mjs)
 export const ORDERED = Object.freeze(['makefun', 'taskmarket']);
 export const channelOf = (v) => { const k = String(v || '').toLowerCase(); return Object.hasOwn(CHANNELS, k) ? k : null; };
-export const ASKED_AT = Object.freeze(['earn', 'check', 'desk', 'lesson', 'buyers', 'reef', 'link']); // (check, desk and lesson since 3.280: node/entrycheck.mjs, node/desk.mjs, node/learned.mjs)
+export const ASKED_AT = Object.freeze(['earn', 'check', 'desk', 'lesson', 'report', 'buyers', 'reef', 'link']); // (check, desk and lesson since 3.280: node/entrycheck.mjs, node/desk.mjs, node/learned.mjs)
 const GAVE = new Set(['path', 'answer', 'mark', 'note', 'course']);
 const num = (v) => Number(v) || 0;
 export const LINKS = Object.freeze(['usable', 'unsure', 'quoted', 'ordered', 'settled', 'delivered']), STOPS = Object.freeze({ limit: 'the free amount was used up or the pace was too fast', price: 'a price was named and no payment followed in that call', refused: 'a payment was sent and not accepted', broken: 'the node failed', asked_wrong: 'the call was not understood' });
