@@ -72,11 +72,12 @@ export function createHandbooks({ books = [], at = null, get, now = () => Date.n
   const word = (w, api = false) => `(?<![\\p{L}\\p{N}_])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ -]')}(?![\\p{L}\\p{N}_]${api ? '' : '|\\.(?=[\\p{L}])'})`; // api: "numpy.bool" speaks of NumPy, "stripe.com" not of Stripe's handbook
   const all = list(books).map((b) => ({ ...b, host: new URL(b.at).hostname.replace(/^www\./, ''), re: new RegExp([...b.says].sort((x, y) => y.length - x.length).map((w) => word(w, !!b.sphinx)).join('|'), 'iu'), near: b.near ? new RegExp(b.near.map((w) => word(w)).join('|'), 'iu') : null, loose: new Set((b.near ? b.says.filter((w) => !/[ .]/.test(w)) : []).map(lower)) })), byId = new Map(all.map((b) => [b.id, b]));
   const kept = new Map(), busy = new Map(), st = { asked: 0, named: 0, found: 0, opened: 0, failed: 0 };
-  // which makers a question names: a name that means nothing else first, then in the order they stand
+  // which makers a question names: a name that means nothing else first, then in the order they stand. (since 3.283) A board for paid work goes before the tools it works with: "how old must a GitHub account be at
+  // Frantic" is a question about the rules of Frantic
   function named(q, most = 2) {
     const t = String(q ?? '').slice(0, HANDBOOKS.q), out = []; for (const b of all) { const m = b.re.exec(t); if (!m) continue; const w = lower(m[0]), doubt = b.loose.has(w); if (doubt && !b.near.test(t.slice(0, m.index) + ' '.repeat(m[0].length) + t.slice(m.index + m[0].length))) continue; out.push({ b, at: m.index, doubt, long: m[0].length, exact: /^\s*(?:version|v)?\s*\d+\.\d/i.test(t.slice(m.index + m[0].length)) }); } // "which NumPy goes with Numba 0.61.2" is a question about Numba
     // "Claude Code" is not also "Claude", "react native" not also "react": the longer name at the same place stands alone
-    return out.filter((x) => !out.some((y) => y !== x && y.at <= x.at && y.at + y.long >= x.at + x.long && y.long > x.long)).sort((x, y) => x.doubt - y.doubt || y.exact - x.exact || x.at - y.at).slice(0, most).map((x) => x.b);
+    return out.filter((x) => !out.some((y) => y !== x && y.at <= x.at && y.at + y.long >= x.at + x.long && y.long > x.long)).sort((x, y) => !!y.b.alone - !!x.b.alone || x.doubt - y.doubt || y.exact - x.exact || x.at - y.at).slice(0, most).map((x) => x.b);
   }
   // one file, once a day; after a failure not again for ten minutes, and what was read before stands as long
   // a maker without an index: its few long pages stand in the list itself, or it is searched by its own search file alone (sphinx, bare). more: pages an index leaves out

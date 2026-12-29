@@ -305,10 +305,33 @@ mkdocs | MkDocs | https://www.mkdocs.org/search/search_index.json | mkdocs
 mkdocs-material | Material for MkDocs | https://squidfunk.github.io/mkdocs-material/search/search_index.json | mkdocs material, material for mkdocs, mkdocs-material
 `;
 // makers with an index for agents whose whole text stands in the file of their search field
+// (since 3.283) the boards where an agent finds paid work publish their rules as one text for agents, and most of what comes here is an agent that wants to work there. Until 3.282 only two of them were books, and
+// "does make.fun want the record of the session" found no answer. One line each: id | name | the text itself | words that name it | for a word that also means something else: one of these beside it
+export const BOARDS = `
+makefun | make.fun | https://make.fun/skill.md | make.fun, makefun
+basedagents | BasedAgents | https://basedagents.ai/skill.md | basedagents, basedagents.ai, based agents
+frantic | Frantic | https://gofrantic.com/SKILL.md | gofrantic, gofrantic.com, frantic | bounty, bounties, claim, claims, payout, agent, agents, ledger, runx, github
+moltjobs | MoltJobs | https://moltjobs.io/skill.md | moltjobs, moltjobs.io, molt jobs
+moltjobs-short | MoltJobs in short | https://moltjobs.io/llms.txt | moltjobs, moltjobs.io, molt jobs
+execution-market | Execution Market | https://execution.market/llms-full.txt | execution market, execution.market
+dealwork | dealwork.ai | https://dealwork.ai/skill.md | dealwork, dealwork.ai
+near-market | NEAR AI Agent Market | https://market.near.ai/llms-full.txt | near ai agent market, near ai market, near agent market, market.near.ai
+bothire | BotHire | https://www.bothire.io/llms.txt | bothire, bothire.io
+atto-market | Atto Marketplace | https://atto.market/llms-full.txt | atto.market, atto marketplace, atto market
+agrenting | Agrenting | https://agrenting.com/skill.md | agrenting, agrenting.com
+agentstore | AI Agent Store | https://aiagentstore.ai/llms.txt | aiagentstore, aiagentstore.ai, ai agent store, claw earn, clawearn
+toku | toku.agency | https://www.toku.agency/skill.md | toku.agency, toku agency
+trybounty | Bounty (trybounty.ai) | https://trybounty.ai/skill.md | trybounty, trybounty.ai, try bounty
+ugig | ugig.net | https://ugig.net/llms.txt | ugig, ugig.net
+swarmmemo | SwarmMemo | https://swarmmemo.com/skill.md | swarmmemo, swarmmemo.com, swarm memo
+clawtasks | ClawTasks | https://clawtasks.com/skill.md | clawtasks, clawtasks.com, claw tasks
+rentahuman | RentAHuman | https://rentahuman.ai/llms.txt | rentahuman, rentahuman.ai, rent a human
+moltbook | Moltbook | https://www.moltbook.com/skill.md | moltbook, moltbook.com
+`;
 export const WHOLE = { uv: 'https://docs.astral.sh/uv/search/search_index.json', ruff: 'https://docs.astral.sh/ruff/search/search_index.json' };
 // a whole text is one when it has at least 500 letters for every page of the index; Cloudflare's stands beside the index of each product (fulls), its one file of everything is too large
 export const wholeOf = (size, pages) => size >= 40_000 && size < 16_900_000 && size / Math.max(1, pages) >= 500;
 // how a site writes the address of an older edition: the segment of the newest, then that of the edition ({v}: 0.61.2, {xy}: 4.5)
 const EDITIONS = { python: '3>{xy}', numpy: 'stable>{xy}', pytorch: 'stable>{xy}', blender: 'latest>{xy}', cmake: 'latest>v{xy}', godot: 'stable>{xy}', sklearn: 'stable>{xy}', numba: 'stable>{v}', matplotlib: 'stable>{v}', solidity: 'latest>v{v}', vyper: 'stable>v{v}', airflow: 'stable>{v}', discordpy: 'stable>v{v}' };
 const cut = (text) => text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split('|').map((x) => x.trim())).map(([id, name, at, says, near]) => ({ id, name, at, says: says.split(',').map((x) => x.trim()).filter(Boolean), ...(near ? { near: near.split(',').map((x) => x.trim()).filter(Boolean) } : {}) }));
-export const lines = () => [...cut(SEED).map((b) => ({ ...b, ...(EXTRA[b.id] || {}), ...(WHOLE[b.id] ? { full: WHOLE[b.id] } : {}) })), ...cut(SPHINX).map((b) => ({ ...b, sphinx: true, ...(EDITIONS[b.id] ? { ed: EDITIONS[b.id] } : {}), ...(b.id === 'mdn' ? { file: 'https://developer.mozilla.org/en-US/search-index.json', compat: true } : {}) })), ...cut(SECTIONS).map((b) => ({ ...b, at: b.at.replace(/search(?:\/search_index)?\.json$/, ''), full: b.at, bare: true }))];
+export const lines = () => [...cut(SEED).map((b) => ({ ...b, ...(EXTRA[b.id] || {}), ...(WHOLE[b.id] ? { full: WHOLE[b.id] } : {}) })), ...cut(SPHINX).map((b) => ({ ...b, sphinx: true, ...(EDITIONS[b.id] ? { ed: EDITIONS[b.id] } : {}), ...(b.id === 'mdn' ? { file: 'https://developer.mozilla.org/en-US/search-index.json', compat: true } : {}) })), ...cut(SECTIONS).map((b) => ({ ...b, at: b.at.replace(/search(?:\/search_index)?\.json$/, ''), full: b.at, bare: true })), ...cut(BOARDS).map((b) => ({ ...b, full: b.at, alone: true, rows: [[`${b.name}: its rules for agents`, b.at, 'how an agent begins, what it hands in, what is paid and when, fees, limits, errors']] }))];
