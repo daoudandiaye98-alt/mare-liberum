@@ -82,7 +82,7 @@ const ownDb = (() => { try { const u = new URL(process.env.MARE_DB_URL); return 
 const nexus = process.env.MARE_STATE && process.env.MARE_NEXUS !== 'off' && /^https:/.test(base) ? openNexus({ dir: process.env.MARE_STATE, base, log }) : null;
 installEgressGuard({ log, allow: [process.env.MARE_EGRESS_ALLOW, ownDb, ...(nexus?.allow || [])].filter(Boolean).join(',') });
 if (nexus?.line('render')) { const deep = useDeep(createDeep({ line: nexus.line('render'), log })); nexus.tells('render', () => deep.state()); }
-// (since change 381) the threads that hold the door (node/front.mjs) open it now, before half a gigabyte is read: until the node is there they answer from the copies the last one left and
+// (since change 383) the threads that hold the door (node/front.mjs) open it now, before half a gigabyte is read: until the node is there they answer from the copies the last one left and
 // hold everything else. MARE_FRONT=off leaves the door to the node itself, =on opens the front on any node; by default only the public one with its state on disk has it
 let counting = () => {}, frontGone = false, openDoor = () => { frontGone = true; };
 const front = process.env.MARE_FRONT === 'on' || (process.env.MARE_FRONT !== 'off' && process.env.MARE_STATE && /^https:/.test(base)) ? openFront({ port, host, file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'front.copies') : null, log, onRows: (rows, lost) => counting(rows, lost), onGone: () => openDoor() }) : null;
@@ -307,7 +307,7 @@ server.on('error', (e) => { log('mare_listen', e?.message); process.exit(1); });
 server.keepAliveTimeout = 65000; server.headersTimeout = 20000; server.requestTimeout = 45000;
 // (since 3.260) backlog: who knocks while the loop is on a long breath waits in the system's own line. With the usual 511 places a burst lost its knocks and those callers waited 30 seconds for nothing
 let doors = null, own = null;
-// (since change 381) with the front the node itself listens at a door only this machine sees, and the threads are told which. Where no thread holds the public door any more, it opens that one too
+// (since change 383) with the front the node itself listens at a door only this machine sees, and the threads are told which. Where no thread holds the public door any more, it opens that one too
 if (front) { ours.front = front; openDoor = () => { own ||= moreDoors(server, { port, host, n: CROWD.doors + 1, log }); }; if (frontGone) openDoor(); }
 // who got a copy from the front is counted as if the node had answered him, by the same rules, when it has air (node/core.mjs, onlyCount)
 const toCount = []; let counter = null; const round = async () => {

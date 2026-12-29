@@ -1,4 +1,4 @@
-// Mare Liberum · the front of the node: small threads that open the door, so that a rush or a standstill of the node keeps nobody waiting (change 381)
+// Mare Liberum · the front of the node: small threads that open the door, so that a rush or a standstill of the node keeps nobody waiting (change 383)
 // Order of Daouda Ndiaye of 29 December 2026, 16:32: the server has to stand and stay quick when a million come at once.
 // The node is one thread, and everything passes through it. Measured that day: three of the four cores had nothing to do, while a light page took 0.37 s in the middle and
 // 4 s at worst, because the one thread stood still for seconds. So the port belongs to a few threads that do nothing else (the hands):
@@ -116,7 +116,7 @@ export function openFront({ port, host = '127.0.0.1', file = null, hands = Math.
   }
   for (let i = 0; i < hands; i++) start(i); setInterval(() => { falls = Math.max(0, falls - 1); }, 60_000).unref();
   return {
-    ready, main(p) { main = p || null; for (const w of live.values()) w.postMessage({ main }); }, save() { live.get(0)?.postMessage({ save: true }); }, close() { ended = true; for (const w of live.values()) w.postMessage({ close: true }); }, async stop() { ended = true; await Promise.all([...live.values()].map((w) => w.terminate())); },
+    ready, threads: () => [...live.values()], main(p) { main = p || null; for (const w of live.values()) w.postMessage({ main }); }, save() { live.get(0)?.postMessage({ save: true }); }, close() { ended = true; for (const w of live.values()) w.postMessage({ close: true }); }, async stop() { ended = true; await Promise.all([...live.values()].map((w) => w.terminate())); },
     stats: () => { const sum = {}; for (const s of stats.values()) for (const [k, v] of Object.entries(s)) sum[k] = Math.round(((sum[k] || 0) + v) * 10) / 10; return { what: 'the threads that hold the door: what they passed on to the node, and how often a copy answered because the node stood still, had too many before it or was not there', hands: live.size, ...sum, told_to_be_counted: told, never_counted: uncounted }; },
   };
 }

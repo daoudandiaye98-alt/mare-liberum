@@ -4015,7 +4015,7 @@ async function handleOne(req, db, cfg = {}) {
   // a read of a listing (/site/<domain>, an entry) by an AI crawler, a search engine or an assistant counts once its answer is known (node/attention.mjs)
   const att = req.method === 'GET' ? attentionOf(db, cfg).hook(path, who, ip) : null;
   // a node that stands alone keeps its own shelf of ready answers (the work a CDN did for it elsewhere); every caller is counted first
-  // (since change 381) and one who already got a copy from the front (node/front.mjs) is only counted
+  // (since change 383) and one who already got a copy from the front (node/front.mjs) is only counted
   if (cfg.onlyCount) { att?.(200); return new Response(null, { status: 204 }); }
   const shelf = cfg.shelf && req.method === 'GET' ? cfg.shelf : null, ready = shelf?.take(req, path, who.kind);
   // (since 3.246) a call to a tool this door does not have: 76 of the calls of the last two weeks were such, an agent using a name it knows from
