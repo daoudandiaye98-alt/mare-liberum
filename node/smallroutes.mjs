@@ -8,11 +8,12 @@ import { PANEL } from './panel.mjs';
 import { PANEL_DOORS, cardDoc, cardPage, lookedDoc, looksIn, panelDoc, panelDoorOf, panelMd, panelPage, pickPage, pickedDoc, planDoc, reportMd, reportPage, siteDoc, tastedDoc, ticketDoc } from './paneldoor.mjs';
 import { ADVANCE, MICRO } from './nextcall.mjs';
 import { freeText, packText, pickText, wholeText } from './customerdoor.mjs';
+import { WATCH, leastOf, sameSays, verdict, watchDoc, watchMd, watchPage } from './watchdoor.mjs';
 import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resultPage, swarmDoc, swarmDoorOf, swarmMd, swarmPage, workDoc, workMd, workPage } from './swarmdoor.mjs';
 
 // every small door that is sold, in the order of the shelf: the lists of the router are made of this one
 export const SMALL_DOORS = Object.freeze([...SHELF, ...SWARM_DOORS, ...PANEL_DOORS]);
-const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
+const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, WATCH.path, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
 const mine = (p) => p === CENTS.path || p === CENTS.data || p === SWARM.path || p === SWARM.data || p.startsWith(`${SWARM.path}/`) || panelled(p) || !!smallDoorOf(p);
 export async function smallRoutes(x) {
   const { path, url, req, base, accept, ip, ctx, json, CORS } = x; if (!mine(path)) return null;
@@ -61,7 +62,7 @@ export async function smallRoutes(x) {
   return wrong('NOT_FOUND', 'nothing stands here', 404, { start: `${base}${SWARM.path}`, work: `${base}${SWARM.work}` });
 }
 // ---- the ten simulated customers: what is free, what a ticket opens, and the page of it
-async function panelRoutes(x, { get1, asPage, hdr, none, net, out, wrong, only }) {
+async function panelRoutes(x, { get1, asPage, asText, hdr, none, net, out, wrong, only }) {
   const { path, req, base, ctx, json, CORS } = x, P = x.panel(), long = { 'cache-control': 'public, max-age=300' }, busy = () => { const p = x.pace(net); return p ? json({ error: { code: 'RESOURCE_EXHAUSTED', message: `that was fast: come back in ${p.minutes} minutes` } }, 429, { ...hdr, ...none, 'retry-after': String(p.minutes * 60) }) : null; };
   const doc = async () => panelDoc(base, { days: await P.numbers().catch(() => []) }), html = (body, h = none, status = 200) => new Response(req.method === 'HEAD' ? null : body, { status, headers: { 'content-type': 'text/html; charset=utf-8', ...hdr, ...h } });
   if (path === PANEL.data) return get1 ? json(await doc(), 200, { ...CORS, ...long }) : only('GET, HEAD');
@@ -71,6 +72,7 @@ async function panelRoutes(x, { get1, asPage, hdr, none, net, out, wrong, only }
   if (!get1 && !(req.method === 'POST' && path !== PANEL.plan)) return only(path === PANEL.plan ? 'GET, HEAD' : 'GET, HEAD, POST');
   if (path === PANEL.card) return byCard(x, { get1, asPage, hdr, none, html, wrong, only });
   if (path === PANEL.run) return byRun(x, { get1, hdr, none, wrong });
+  if (path === WATCH.path) return byWatch(x, { get1, asPage, asText, hdr, none, out, wrong });
   const a = await sentOf(x), wants = req.method !== 'HEAD' && !ctx.readOnly, priced = (d, why) => doorRequired(doorTerms(d, x.payCfg, { base }), { base, error: why, cors: CORS }), failed = async (e, page1) => { if (!e?.code || !e.status) throw e; return asPage && page1 ? html(await page1(`${say(e)}`), none, e.status) : wrong(e.code, say(e), e.status); };
   if (path === PANEL.plan) { if (!a.site && !a.url) return wrong('INVALID_ARGUMENT', `GET ${base}${PANEL.plan}?site=<domain> says which pages would be read, and what all of them cost`); if (!wants) return json({ path: PANEL.plan }, 200, { ...hdr, ...none }); const b = busy(); if (b) return b; try { return json(planDoc(await P.plan(a), base), 200, { ...hdr, ...none }); } catch (e) { return failed(e); } }
   const picking = path === PICKING, asked = picking ? !!(a.a && a.b) || Array.isArray(a.versions) : !!(a.url || a.page || a.target || a.text || a.html || a.panel || a.ticket), D = PANEL_DOORS.find((d) => d.id === (picking ? 'pick' : 'customers'));
@@ -94,6 +96,19 @@ async function byRun(x, { get1, hdr, none, wrong }) {
   if (!run) return wrong('PERMISSION_DENIED', `this door is for runs of our actor on Apify, where a report is paid. For everybody else: ${base}${PANEL.path} (free), POST ${base}${PANEL.card} (by card) and ${base}${PANEL.doors.page.path} (USDC)`, 403);
   const share = run.seen ? 'runs' : 'unseen', may = run.pages + 10 > 1000 ? { ok: false, why: 'a run gets at most 100 reports' } : await P.mayTaste(null, share); if (!may.ok) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: may.why } }, 429, { ...hdr, ...none, 'retry-after': '3600' });
   try { const r = await P.page(await sentOf(x), { paid: true, via: 'apify' }), s = await r.deliver(); run.pages += 10; return json(lookedDoc(s, base), 200, { ...hdr, ...none }); } catch (e) { await P.untaste(null, share); if (!e?.code || !e.status) throw e; return wrong(e.code, say(e), e.status); }
+}
+// ---- a call that may be repeated blindly, after every deploy or every morning (node/watchdoor.mjs): the same ten for this page and this key, nothing taken for a page that has not changed, 422 when
+// fewer find it than were asked for
+async function byWatch(x, { get1, asPage, asText, hdr, none, out, wrong }) {
+  const { base, ctx, json } = x, d = PANEL_DOORS[0], P = x.panel(), { least: want, ...a } = await sentOf(x), named = !!(a.url || a.page || a.target);
+  if (ctx.readOnly || x.req.method === 'HEAD' || (get1 && !named)) { const s = watchDoc(base); return out(s, () => watchMd(s), () => watchPage(base, s), { 'cache-control': 'public, max-age=300' }); }
+  if (!named) return wrong('INVALID_ARGUMENT', 'url is the page the ten come back to; html or text may bring the version that is not online yet'); const least = leastOf(want); if (least === undefined) return wrong('INVALID_ARGUMENT', 'least is a number from 1 to 10, or last: never fewer than the last time');
+  const sv = keyIn(x, a); if (!sv) return wrong('UNAUTHENTICATED', 'this call runs by itself, so it needs a key with bought calls: authorization: Bearer <key>', 401, { open_a_key: { method: 'POST', url: `${base}${PANEL.card}`, body: { url: a.url || a.page || a.target, ...(a.goal ? { goal: a.goal } : {}) }, gives: `the first report at once, the key, and the page where a person pays ${MICRO.usd} USD once for ten` }, with_a_wallet: `${base}${d.path}?url=<page>` });
+  const last = sv.bad ? null : await P.lastOf(sv.h, a), slow = last ? x.pace(`watch:${sv.h}`) : null; if (slow) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: `this key has looked ${slow.most} times in an hour: come back in ${slow.minutes} minutes` } }, 429, { ...hdr, ...none, 'retry-after': String(slow.minutes * 60) });
+  const same = last ? await P.unmoved(last.panel, a).catch(() => null) : null, r = same ? { left: 0 } : await byKey(x, d, { ...a, ...(last ? { panel: last.panel } : {}) }, sv); if (!r.look && !same) return r.res;
+  if (r.look) await P.keepLast(sv.h, a, r.look.panel); const look = r.look || lookedDoc(same, base), v = verdict(look.found, least, last?.found ?? null), left = looksIn(r.look ? r.left : await x.callsOn(sv)), says = same ? sameSays(look, v) : v.says, status = v.ok ? 200 : 422, h = { ...hdr, ...none };
+  if (asPage || asText) return new Response(`**${says}** ${left} ${left === 1 ? 'look is' : 'looks are'} left on this key.${r.pay ? ` To be paid by a person: ${r.pay}` : ''}\n\n${reportMd(look)}`, { status, headers: { 'content-type': 'text/markdown; charset=utf-8', ...h } });
+  return json({ ok: v.ok, ...(v.ok ? {} : { too_few: true }), watch: says, unchanged: !!same, least, ...(last ? { before: last.found } : {}), ...look, looks_left: left, ...(r.pay ? { pay_url: r.pay } : {}) }, status, h);
 }
 // ---- a key with bought calls pays as well (since 29 December 2026), so a person with a card can pay for an agent that holds no wallet: d.units of them for an answer (node/session.mjs take), given back
 // when the work brings nothing. A key whose pack is not paid yet carries the first look, so many a day for everybody. → { res, status, look, refused, left, pay }
