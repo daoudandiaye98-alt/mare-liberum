@@ -310,6 +310,7 @@
     "proof:capabilities": "node tools/capabilities-proof.mjs",
     "proof:searchanswer": "node tools/searchanswer-proof.mjs",
     "proof:standingcert": "node tools/standingcert-proof.mjs",
+    "proof:tell": "node tools/tell-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {
