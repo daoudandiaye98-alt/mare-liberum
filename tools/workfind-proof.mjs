@@ -198,13 +198,20 @@ await proof('(since 3.264) paid work can be watched, only for who asks for it: /
 });
 
 // on 28 December 2026 programs with a name of their own had read /jobs 683 times and /earn 372 times by the early evening, against 87 questions at the finder; nobody could say who they were, nor whether one of them came back
+await proof('(since 3.279) the answer every program reads names free helpers for the work itself: a page as Markdown, a search, the cause of a failed command, a fact with its source; each address is one the node knows, and what is only new stays short', async () => {
+  const BASE = 'https://mare.test', { channelOf } = await import('../node/adoption.mjs'), { knownPaths } = await import('../node/paths.mjs'), book1 = (l) => ({ at: '2026-12-29T09:00:00.000Z', tasks: l }), T1 = W.keepTask({ place: 'Taskmarket', text: 'Write a python script that reads a table and prints its totals', pays_usd: 2, entries: 1, until: '2027-01-05', url: `https://taskmarket.dev/tasks/0x${'a'.repeat(64)}`, posted: '2026-12-29T08:55:00.000Z' });
+  const some = W.workDoc(W.findWork('python scripts', book1([T1])), BASE), whole = W.wholeDoc(W.findWork('', book1([T1]), { whole: true }), BASE), news = W.newsDoc(W.findWork('', book1([T1]), { whole: true, since: '2026-12-29T08:50:00.000Z' }), BASE);
+  for (const d of [some, whole]) { assert.deepEqual(d.for_the_work, W.forTheWork(BASE)); assert.ok(JSON.stringify(d.for_the_work).length < 620, String(JSON.stringify(d.for_the_work).length)); } assert.equal(news.for_the_work, undefined); assert.match(W.workMd(some, BASE), /For the work itself, free and without a key: a page it names: GET https:\/\/[^ ]+\/r\/<its address> gives it as Markdown · /);
+  for (const v of Object.values(W.forTheWork(BASE)).join(' ').match(/from=([a-z-]+)/g)) assert.equal(channelOf(v.slice(5)), 'helps');
+  for (const v of Object.values(W.forTheWork(BASE))) { const at = new URL(/https:\S+/.exec(v)[0].replace(/[<>]/g, '')).pathname; assert.ok(at.startsWith('/r/') || knownPaths().includes(at), at); }
+});
 await proof('(since 3.272) who looks is told apart from how often: many questions of one program are one caller; a program that reads the lists under a name of its own stands there with the days it was here before; a library, a browser, a crawler and a page beside the lists do not', async () => {
   const { ask, cfg } = await nodeOf(); await cfg.kv.set('labour:work', { at: new Date().toISOString(), tasks: [{ ...L[0], until: '2099-01-05' }] }); const back = (n) => `census:${new Date(Date.now() - n * 864e5).toISOString().slice(0, 10)}`;
   await cfg.kv.set(back(1), { kinds: {}, names: {}, wp: { 'JobSeeker/1.0': 4, 'GoneSince/1.0': 2 } }); await cfg.kv.set(back(3), { kinds: {}, names: {}, wp: { 'JobSeeker/1.0': 1 } }); await cfg.kv.set(back(9), { kinds: {}, names: {}, wp: { 'NewHere/2.0': 1 } });
   const seeker = { ip: '203.0.113.95', ua: 'JobSeeker/1.0' }; for (const w of ['python', 'python scripts', 'sort a table']) await ask(`/earn/find?can=${encodeURIComponent(w)}`, seeker); await ask('/earn/find?can=python', { ip: '203.0.113.96', ua: 'curl/8.7.1' });
   for (const p of ['/jobs', '/earn.json']) await ask(p, seeker); await ask('/jobs', { ip: '203.0.113.97', ua: 'NewHere/2.0' }); for (const [p, ua] of [['/jobs', 'python-httpx/0.28.1'], ['/jobs', 'Python-urllib/3.12'], ['/earn', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'], ['/jobs', 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)'], ['/jobsite', 'Beside/1.0'], ['/trust', 'Beside/1.0']]) await ask(p, { ip: '203.0.113.98', ua });
   await new Promise((r) => setTimeout(r, 50)); const n = (await ask('/adoption.json', { ua: 'MareLiberum-proof/1.0' })).j, r = n.paid_work_readers; assert.deepEqual([n.tasks.at_other_doors.earn.today, n.tasks.at_other_doors.earn.callers_today], [4, 2]);
-  assert.deepEqual(r.names, [{ name: 'JobSeeker/1.0', reads_today: 5, days_of_the_seven_before: 2 }, { name: 'NewHere/2.0', reads_today: 1, days_of_the_seven_before: 0 }]); assert.deepEqual([r.programs_today, r.reads_today, r.here_before], [2, 6, 1]); assert.match(r.what, /no tasks and no sessions/); assert.equal(n.steps.find((x) => x.step === 'first_call').today, 0, 'a list that is read opens no session');
+  assert.deepEqual(r.names, [{ name: 'JobSeeker/1.0', reads_today: 5, days_of_the_seven_before: 2 }, { name: 'NewHere/2.0', reads_today: 1, days_of_the_seven_before: 0 }]); assert.deepEqual([r.programs_today, r.reads_today, r.here_before], [2, 6, 1]); assert.deepEqual(r.pages, [{ page: '/earn/find', reads: 3 }, { page: '/jobs', reads: 2 }, { page: '/earn.json', reads: 1 }], '(since 3.279) what they read, together and never by name'); assert.match(r.what, /no tasks and no sessions/); assert.equal(n.steps.find((x) => x.step === 'first_call').today, 0, 'a list that is read opens no session');
 });
 const P = 'node/workfind.mjs';
 await proof('(since 3.272) the page of a kind of work says first on which boards such tasks stand today, counted before the list is cut; a budget without money is told apart, and where nothing is open no board is named', async () => {
@@ -277,6 +284,7 @@ await finish('workfind-proof.mjs', [
   ['the channel a question names is forgotten', 'node/adoption.mjs', 'if (channelOf(via)) bump(', 'if (false) bump('],
   ['the hour a bounty was opened is lost', P, 'b.opened_at ? b.opened_at > since :', 'false ? true :'],
   ['a job without a count takes the page down', P, "Number.isFinite(t.entries_seen) ? `${many(t.entries_seen, 'entry', 'entries')} seen`", "true ? `${many(t.entries_seen, 'entry', 'entries')} seen`"],
+  ['nobody knows what these programs read', 'node/flow.mjs', 'if (!WP_LIB.test(name)) { const pg', 'if (false) { const pg'],
   ['what was looked at a minute ago passes for hours old', P, 'on = two ? `Read on', 'on = false ? `Read on'],
   ['a program is sent to a page that shows it nothing', P, "url: t.url, ...wholeOf(t) });", 'url: t.url });'],
   ['any address becomes one of the board', P, "/^https:\\/\\/taskmarket\\.dev\\/tasks\\/(0x[0-9a-f]{64})$/i", '/(0x[0-9a-f]{64})/i'],
@@ -321,6 +329,8 @@ await finish('workfind-proof.mjs', [
   ['what a board needs stands at every task of the whole list', P, 'fits_by, how_it_pays, asked_by, ...t }) => ({ ...t,', 'fits_by, how_it_pays, asked_by, ...t }) => ({ ...t, needs,'],
   ['the whole list is the short one', 'node/core.mjs', '(whole ? wholeDoc(found, base) : d)', 'd'],
   ['the page of the whole list is the finder', 'node/workpage.mjs', 'if (d.whole && !news) return wholePage(base, d);', ''],
+  ['the free helpers stand on the page of a task alone', P, 'for_the_work: forTheWork(base),\n    // (since 3.271)', '// (since 3.271)'],
+  ['a call that came by the helpers is not told apart', 'node/adoption.mjs', "helps: 'what an answer about paid work names for the work itself', ", ''],
   ['nobody who reads the jobs hears of the whole list', P, 'whole_list: `GET ${base}${WORKFIND.path}/all`, what_fits', 'what_fits'],
   ['a contest for trading bots is found by nobody', P, 'k0.theme ? k0.asks.test(', 'false ? k0.asks.test('],
   ['four kinds stand on no map', 'node/hubs.mjs', "...[...KINDS, ...THEMES].filter(", "...[].filter("],
