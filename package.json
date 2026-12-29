@@ -322,6 +322,8 @@
     "proof:tell": "node tools/tell-proof.mjs",
     "proof:handbooks": "node tools/handbooks-proof.mjs",
     "proof:fulltext": "node tools/fulltext-proof.mjs",
+    "proof:ourselves": "node tools/ourselves-proof.mjs",
+    "proof:chainfacts": "node tools/chainfacts-proof.mjs",
     "proof:boardterms": "node tools/boardterms-proof.mjs",
     "proof:headstart": "node tools/headstart-proof.mjs",
     "proof:screen": "node tools/screen-proof.mjs",

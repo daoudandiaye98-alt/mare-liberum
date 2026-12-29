@@ -109,6 +109,7 @@ import { WITHHELD, quietDoc, quietEntry } from './untrusted.mjs';
 import { IDENTITY, identityAnswer } from './identity.mjs';
 import { PLEDGE, createPledge, pledgeAnswer, pledged, readSource } from './pledge.mjs';
 import { createStoreWord, storeWordAnswer, sayWord, trustAsk, WORD as STOREWORD } from './storeword.mjs';
+import { measureAsk, measureSay } from './measures.mjs'; // (since 3.283) one measure in another
 import { nearest, selfAnswer, selfAsk } from './ourselves.mjs'; // (since 3.283) what this place says about itself
 import { createImprint } from './imprint.mjs';
 import { SHOPCHECK, shopCheckAnswer } from './shopcheck.mjs';
@@ -770,6 +771,7 @@ const GATEWAYS = new WeakMap();
 // gateway where the paid work is was sent to a stranger's list, while the same words at /brain had the numbers. → a promise of { ticket, got }, or null where it is no such question
 function countedWord(db, cfg, base, goal, ms, { sea, ctx = {}, rest = null }) {
   // (since 3.283) "what time is it in Tokyo", "when is the next full moon", "holidays in Bavaria": worked out for homes (node/skysay.mjs, node/homedays.mjs) and asked at every door; the weather keeps its own way
+  const size = ctx.readOnly ? null : measureSay(measureAsk(goal)); if (size) return Promise.resolve({ ticket: { steps: [{}] }, got: { name: size.name, endpoint: size.url, stage: 'answered', found: size.text, text: size.text, at: new Date().toISOString(), answer: { value: size.value, unit: size.unit, what: 'one measure in another' } } });
   const days = ctx.readOnly ? null : daysAsk(goal), sky = days || ctx.readOnly ? null : skyAsk(goal); if (days || (sky && sky.kind !== 'weather')) { const o = { ...(cfg.webFetch ? { fetch: cfg.webFetch } : {}), ms: Math.min(3500, ms) }; return Promise.resolve(days ? daysSay(days, o) : skySay(sky, o)).catch(() => null).then((x) => (x && !x.ask ? { ticket: { steps: [{}] }, got: { name: x.name, endpoint: x.url, stage: 'answered', found: x.text, text: x.text, at: new Date().toISOString(), answer: { value: x.value, what: x.text } } } : rest?.() ?? null)); }
   // (since 3.261) "where can my AI agent earn money": what was counted today (node/labour.mjs, node/sales.mjs), no stranger's listing
   // (since 3.272) "who is 0xa1d1… and why did it pay me", "who buys from AI agents": out of the book of payments (node/buyers.mjs), before the question where agents are paid

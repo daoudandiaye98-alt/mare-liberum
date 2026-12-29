@@ -39,7 +39,7 @@ await proof('a long answer is cut, and where an agent confirmed a way it stands 
 });
 await proof('no answer: the ways alone, short; a place that is slow holds nobody longer than the limit', async () => {
   const W = fresh(), r = (await call(W, { q: 'zzqx flurbish wobbler' })).result.structuredContent; assert.match(r.answer, /^none: nothing opened here holds it/); assert.deepEqual(r.paths, []); assert.ok(r.doors.length >= 1 && r.doors.length <= 2); assert.match(r.next, /^No agent confirmed a pathway/); assert.ok(JSON.stringify(r).length < 1600);
-  slow = 9000; const t0 = Date.now(), s = (await call(fresh(), { q: 'population of Kenya compared to Ghana' })).result.structuredContent, ms = Date.now() - t0; assert.match(s.answer, /^none: /); assert.ok(s.next); assert.ok(ms >= SHORT.waitMs - 100 && ms < SHORT.waitMs + 1500, `${ms} ms`);
+  slow = 9000; const t0 = Date.now(), s = (await call(fresh(), { q: 'population of Kenya compared to Ghana' })).result.structuredContent, ms = Date.now() - t0; assert.match(s.answer, /^none: /); assert.ok(s.next); assert.ok(ms >= SHORT.waitMs - 100 && ms < SHORT.waitMs + 900, `${ms} ms`); // (since 3.282 the look itself ends after five seconds, so the limit has to be told from that one)
   // the registry of an exact question is given up earlier, and nothing that comes instead is called an answer
   const t1 = Date.now(), e = (await call(fresh(), REACT)).result.structuredContent; slow = 0; assert.ok(/^none: /.test(e.answer) || (e.answer.stage === 'opened' && e.answer.value === undefined), JSON.stringify(e.answer)); assert.ok(Date.now() - t1 < SHORT.waitMs + 1500);
 });
