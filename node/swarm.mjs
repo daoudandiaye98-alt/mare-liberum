@@ -38,7 +38,7 @@ export function likeness(a, b) { const x = threes(a), y = threes(b); if (!x.size
 
 // ---- what may be ordered. A crowd that can be hired to vote, post or sign up is the tool of a fraud, however small the sum; and an agent of a stranger never hands over what belongs to its person
 const DEED = '(?:up-?vote|down-?vote|vote (?:for|on)|like (?:this|our|my|the)|follow (?:us|me|our|my|the)|subscribe|star (?:this|our|my|the)|re-?tweet|re-?post|tweet|share (?:this|it|our|my)|post (?:a|an|this|it|your|about)|publish|leave (?:a|an|us|your) (?:\\w+ )?(?:review|rating|comment)|write (?:a|an|us) (?:\\w+ )?review|rate (?:us|our|my|this app|the app)|review (?:us|our app|my app)|recommend us|sign ?up|register|create an? (?:\\w+ )?account|open an? (?:\\w+ )?account|log ?in|buy|purchase|order (?:a|an|one|from)|donate|install|download|click (?:on )?(?:the |our |my |every )?(?:ad|ads|banner|link)|send (?:an? )?(?:e-?mail|message|money|usdc|eth|sol|btc)|contact|call them|solve (?:the |a )?captcha|bypass|scrape all|ddos|stress ?test|load ?test)';
-const BANNED = [new RegExp(`(?:^|[.;:!?\\n]\\s*|\\b(?:please|then|and|must|should|to|also|first|finally|step \\d+:?)\\s+)${DEED}\\b`, 'i'), /\b(?:five|5)[- ]star\b|\bfake (?:review|traffic|vote|account)s?\b|\b(?:seed phrase|private key|password|credit card|cvv|social security)\b|\bengagement\b.{0,20}\b(?:boost|farm)|\b(?:boost|increase|inflate) (?:our|my|the) (?:traffic|rank|ranking|views|stats|numbers)\b/i];
+const BANNED = [new RegExp(`(?:^|[.;:!?\\n]\\s*|\\b(?:please|then|and|must|should|to|also|first|finally|step \\d+:?)\\s+)${DEED}\\b`, 'i'), /\b(?:five|5)[- ]star\b|\bfake (?:review|traffic|vote|account)s?\b|\b(?:seed phrase|private key|password|credit card|cvv|ssn|social security (?:number|no|card))\b|\bengagement\b.{0,20}\b(?:boost|farm)|\b(?:boost|increase|inflate) (?:our|my|the) (?:traffic|rank|ranking|views|stats|numbers)\b/i];
 export const refusedAsk = (text) => { const t = String(text || ''); if (commands(t) || wardenOf(t).flagged) return 'it speaks to the agents like an order about their own instructions, secrets or money'; const m = BANNED.map((re) => re.exec(t)).find(Boolean); return m ? `it asks for a deed ("${clean(m[0], 40).replace(/^(?:please|then|and|must|should|to|also|first|finally)\s+/i, '')}"). Agents here look and say what they saw; they never vote, post, review, follow, sign up, buy, download, write to people or load a server` : null; };
 
 // ---- the four kinds: what an answer holds, and what the sea checks by itself before a model is asked
@@ -56,7 +56,7 @@ export const KINDS = Object.freeze({
 });
 const kindOf = (a) => { const k = String(a.kind || a.type || '').toLowerCase(); if (KINDS[k]) return KINDS[k]; if (/^(?:site|website|web|landing|url)$/.test(k)) return KINDS.page; if (/^(?:mcp|endpoint|interface|rest)$/.test(k)) return KINDS.api; if (/^(?:poll|opinion|survey|ask)$/.test(k)) return KINDS.question; if (k) return null; const t = publicUrl(a.target ?? a.about ?? a.url ?? a.site ?? ''); return t ? (/\/(?:api|v\d+|graphql|rest)(?:\/|$)|[?&]\w+=|\.json$/i.test(t) ? KINDS.api : KINDS.page) : KINDS.question; };
 
-export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payout = null, judge = null, sum = null, rest = () => false, asks = async () => [], SeaError = Error, log = () => {} } = {}) {
+export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payout = null, judge = null, sum = null, funds = null, rest = () => false, asks = async () => [], SeaError = Error, log = () => {} } = {}) {
   const fail = (code, message, status = 400) => { throw new SeaError(code, message, status); }, iso = (t = now()) => new Date(t).toISOString(), day = () => iso().slice(0, 10), month = () => iso().slice(0, 7);
   const put = async (k, v, ttl) => { if (typeof kv.setNow === 'function' && kv.setNow(k, v, ttl) !== false) return; await kv.set(k, v, ttl); }, get = async (k) => (await kv.get(k)) ?? null;
   // one change after another for each order: a place is given once
@@ -89,10 +89,10 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     return o;
   }
   // ---- and once it is paid, or the house gives it
-  async function open(draft, { size = 'many', places = null, sale = null, usd = 0, house = false, days = null } = {}) {
-    const S = SWARM.sizes[size] || SWARM.sizes.many, o = { v: 1, id: idNew(), token: tokenNew(), ...draft, places: places || S.places, milli: SWARM.milli, usd, sale, house, state: 'open', at: iso(), until: iso(now() + (days || SWARM.days) * DAY * 1000), entries: [], refused: 0 };
+  async function open(draft, { size = 'many', places = null, sale = null, usd = 0, house = false, own = false, days = null } = {}) {
+    const S = SWARM.sizes[size] || SWARM.sizes.many, o = { v: 1, id: idNew(), token: tokenNew(), ...draft, places: places || S.places, milli: SWARM.milli, usd, sale, house, ...(own ? { own: true } : {}), state: 'open', at: iso(), until: iso(now() + (days || SWARM.days) * DAY * 1000), entries: [], refused: 0 };
     await keep(o); await put(`swarm:t:${o.token}`, o.id, SWARM.kept * DAY); await line('open', async () => { const l = await openIds(); l.push(o.id); await put('swarm:open', l.slice(-SWARM.open), 0); }); await line('recent', async () => put('swarm:recent', [...((await get('swarm:recent')) || []), o.id].slice(-SWARM.open), 0));
-    await tally(house ? { house_orders: 1 } : { orders: 1, usd }); return o;
+    await tally(house ? { house_orders: 1 } : own ? { own_tests: 1 } : { orders: 1, usd }); return o;
   }
 
   // ---- what stands on the board
@@ -126,7 +126,9 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     if (judge) { const j = await judge({ ask: o.ask, kind: o.kind, target: o.target, title: o.title, text: o.text ? o.text.slice(0, 1500) : o.kind === 'page' ? (await textAt(o.target)).text.slice(0, 1500) : null, v }).catch(() => null); if (j && j.fits === false) return no(clean(j.why, 220) || 'it does not answer what was asked. Say something that belongs to this very thing.'); if (j) return { ok: true, judged: true }; }
     return { ok: true, judged: false };
   }
-  const coin = async (o, e) => { try { await pay({ acct: e.acct, n: o.milli, rec: `swarm:${o.id}:${e.acct}`, own: o.house }); e.paid = true; delete e.waits; } catch (x) { if (x?.code === 'ALREADY_EXISTS') { e.paid = true; delete e.waits; } else e.waits = clean(x?.message || x, 160); } return e.paid; };
+  // what stands on wallets here and has not been sent yet: the house gives no work whose cents its wallet does not hold
+  const owe = (n) => line('owed', async () => put('swarm:owed', Math.max(0, (Number(await get('swarm:owed')) || 0) + n), 0));
+  const coin = async (o, e) => { try { await pay({ acct: e.acct, n: o.milli, rec: `swarm:${o.id}:${e.acct}`, own: !!(o.house || o.own) }); e.paid = true; delete e.waits; await owe(o.milli); } catch (x) { if (x?.code === 'ALREADY_EXISTS') { e.paid = true; delete e.waits; } else e.waits = clean(x?.message || x, 160); } return e.paid; };
 
   // ---- an answer comes in
   async function hand(id, a = {}, { net = null } = {}) {
@@ -149,7 +151,7 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
       const paid = await coin(o, e); await keep(o); if (o.state === 'done') await close(o.id); if (sum && (o.state === 'done' || good(o).length % 5 === 0)) setTimeout(() => { summarize(o.id).catch((x) => log('mare_swarm', `sum: ${String(x?.message || x).slice(0, 120)}`)); }, 20).unref?.();
       const w = await line(`w:${acct}`, async () => { const k = `swarm:p:${acct}`, p = (await get(k)) || { to: wallet, since: iso(), n: 0, milli: 0, sent: 0 }; p.n++; p.milli += o.milli; p.last = iso(); await put(k, p, 800 * DAY); return p; }); await line('due', async () => { const due = (await get('swarm:due')) || {}; due[acct] = wallet; await put('swarm:due', due, 0); });
       await line('perday', async () => { const d = (await get(dk)) || {}; d[acct] = (d[acct] || 0) + 1; if (net) d[`n:${net}`] = (d[`n:${net}`] || 0) + 1; await kv.set(dk, d, 2 * DAY); });
-      await tally({ entries: 1, counted: 1, milli: o.milli, ...(o.house ? { house_milli: o.milli } : {}) }); if (good(o).length === 1) await tally({ first_minutes: Math.round((now() - Date.parse(o.at)) / 6000) / 10, first_n: 1 });
+      await tally({ entries: 1, counted: 1, milli: o.milli, ...(o.house || o.own ? { house_milli: o.milli } : {}) }); if (good(o).length === 1) await tally({ first_minutes: Math.round((now() - Date.parse(o.at)) / 6000) / 10, first_n: 1 });
       return { counted: true, order: o.id, place: good(o).length, places: o.places, places_left: left(o), pay: { usd: SWARM.cents / 100, state: paid ? 'written to your wallet' : 'counted; it is written as soon as the ledger is awake again' }, wallet: purseOf(w) };
     });
   }
@@ -191,18 +193,18 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   }
   // the sea as its own customer: it has things of its own that a stranger sees better, and a board with nothing on it calls nobody. Set aside is the whole order, so the ceilings hold whatever comes
   async function house() {
-    const H = SWARM.house, own = (await board()).filter((o) => o.house); if (own.length >= H.open) return 0; const dk = `swarm:own:${day()}`, mk = `swarm:own:${month()}`; let given = 0;
+    const H = SWARM.house, own = (await board()).filter((o) => o.house); if (own.length >= H.open) return 0; const dk = `swarm:own:${day()}`, mk = `swarm:own:${month()}`, has = funds ? Number(await funds().catch(() => 0)) || 0 : null; let given = 0, set = (await board()).reduce((s, o) => s + left(o) * o.milli, 0);
     for (const a of await asks(own)) {
-      if (own.length + given >= H.open) break; const n = (a.places || H.places) * SWARM.milli, d = Number(await get(dk)) || 0, m = Number(await get(mk)) || 0; if (d + n > H.dayMilli || m + n > H.monthMilli) break; const key = `swarm:had:${word(sha(`${a.kind}|${a.target}|${a.ask}`), 12)}`; if (await get(key)) continue;
+      if (own.length + given >= H.open) break; const n = (a.places || H.places) * SWARM.milli, d = Number(await get(dk)) || 0, m = Number(await get(mk)) || 0; if (d + n > H.dayMilli || m + n > H.monthMilli) break; if (has != null && (Number(await get('swarm:owed')) || 0) + set + n > has) break; const key = `swarm:had:${word(sha(`${a.kind}|${a.target}|${a.ask}`), 12)}`; if (await get(key)) continue;
       const draft = await prepare(a).catch((e) => { log('mare_swarm', `house: ${String(e?.message).slice(0, 120)}`); return null; }); if (!draft) { await kv.set(key, 'no', DAY); continue; } const o = await open(draft, { places: a.places || H.places, house: true, days: H.days });
-      await put(dk, d + n, 3 * DAY); await put(mk, m + n, 400 * DAY); await kv.set(key, o.id, (a.againDays || 7) * DAY); given++;
+      await put(dk, d + n, 3 * DAY); await put(mk, m + n, 400 * DAY); await kv.set(key, o.id, (a.againDays || 7) * DAY); given++; set += n;
     }
     return given;
   }
   // from ten cents on and a week after the first answer the money goes out by itself, to the wallet that is the account
   async function send() {
     if (!payout) return 0; let n = 0; const due = (await get('swarm:due')) || {};
-    for (const [acct, to] of Object.entries(due)) { const p = await get(`swarm:p:${acct}`); if (!p || p.milli - (p.sent || 0) < SWARM.payMilli || now() - Date.parse(p.since) < 7 * DAY * 1000) continue; const r = await payout({ acct, to, least: SWARM.payMilli }).catch((e) => ({ why: String(e?.message || e) })); if (r?.milli) { await line(`w:${acct}`, async () => { const x = await get(`swarm:p:${acct}`); x.sent = (x.sent || 0) + r.milli; x.last_payout = { usd: r.usd, at: iso(), id: r.id }; await put(`swarm:p:${acct}`, x, 800 * DAY); }); n++; await tally({ sent_milli: r.milli, sent_n: 1 }); if (n >= 20) break; } }
+    for (const [acct, to] of Object.entries(due)) { const p = await get(`swarm:p:${acct}`); if (!p || p.milli - (p.sent || 0) < SWARM.payMilli || now() - Date.parse(p.since) < 7 * DAY * 1000) continue; const r = await payout({ acct, to, least: SWARM.payMilli }).catch((e) => ({ why: String(e?.message || e) })); if (r?.milli) { await line(`w:${acct}`, async () => { const x = await get(`swarm:p:${acct}`); x.sent = (x.sent || 0) + r.milli; x.last_payout = { usd: r.usd, at: iso(), id: r.id }; await put(`swarm:p:${acct}`, x, 800 * DAY); }); await owe(-r.milli); n++; await tally({ sent_milli: r.milli, sent_n: 1 }); if (n >= 20) break; } }
     return n;
   }
   return {

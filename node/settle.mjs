@@ -10,7 +10,7 @@ import { keccak256 } from './evm.mjs';
 import { USDC_BASE } from './pricing.mjs';
 import { nextNonce, sentNonce, walletLine } from './payout.mjs';
 
-export const SETTLE = Object.freeze({ multicall: '0xcA11bde05977b3631167028862bE2a173976CA11', chainId: 8453, most: 40, gatherMs: 350, gasEach: 110_000n, gasSmart: 400_000n, gasBase: 60_000n, waitMs: 45_000, askMs: 700, room: 3n });
+export const SETTLE = Object.freeze({ multicall: '0xcA11bde05977b3631167028862bE2a173976CA11', chainId: 8453, most: 40, air: 8, gatherMs: 350, gasEach: 110_000n, gasSmart: 400_000n, gasBase: 60_000n, waitMs: 45_000, askMs: 700, room: 3n });
 const hex = (b) => Buffer.from(b).toString('hex'), sel = (sig) => hex(keccak256(Buffer.from(sig))).slice(0, 8), word = (x) => (typeof x === 'string' ? x.replace(/^0x/, '').toLowerCase() : BigInt(x).toString(16)).padStart(64, '0'), bytes = (h) => { const x = h.replace(/^0x/, ''); return `${word(x.length / 2)}${x.padEnd(Math.ceil(x.length / 64) * 64, '0')}`; };
 export const SELECTORS = Object.freeze({ transfer: sel('transferWithAuthorization(address,address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)'), smart: sel('transferWithAuthorization(address,address,uint256,uint256,uint256,bytes32,bytes)'), used: sel('authorizationState(address,bytes32)'), many: sel('aggregate3((address,bool,bytes)[])') });
 export const USED_TOPIC = `0x${hex(keccak256(Buffer.from('AuthorizationUsed(address,bytes32)')))}`;
@@ -50,7 +50,8 @@ export function createOwnTill({ wallet = null, call, rest = () => false, now = (
     const there = new Set((rc.logs || []).filter((l) => l.topics?.[0]?.toLowerCase() === USED_TOPIC && String(l.address).toLowerCase() === usdc.toLowerCase()).map((l) => `0x${l.topics[1].slice(-40)}|${l.topics[2]}`.toLowerCase()));
     for (const x of items) { if (there.has(`${x.t.from}|${x.t.nonce}`)) x.done({ success: true, transaction: tx.hash, network: 'eip155:8453', payer: x.t.from }); else if (await usedUp(x.t).catch(() => false)) x.done({ success: true, transaction: null, network: 'eip155:8453', payer: x.t.from }); else x.done({ success: false, errorReason: 'the transfer did not go through on the chain' }); }
   }
-  const pump = () => (pumping ||= (async () => { try { while (line.length) { await sleep(SETTLE.gatherMs); const items = line.splice(0, SETTLE.most); if (items.length) await bundle(items).catch((e) => { log('mare_settle', String(e?.message || e).slice(0, 200)); for (const x of items) x.lost(e); }); } } finally { pumping = null; } })());
+  // the next bundle does not wait for the block of the one before: at most eight are on their way, 320 payments within the two seconds of a block
+  const pump = () => (pumping ||= (async () => { const air = new Set(); try { while (line.length) { await sleep(SETTLE.gatherMs); const items = line.splice(0, SETTLE.most); if (!items.length) continue; const b = bundle(items).catch((e) => { log('mare_settle', String(e?.message || e).slice(0, 200)); for (const x of items) x.lost(e); }).finally(() => air.delete(b)); air.add(b); if (air.size >= SETTLE.air) await Promise.race(air); } } finally { pumping = null; } })());
   return {
     ready: () => !off(), verify, waiting: () => line.length,
     // → { success, transaction, payer } as a facilitator says it; throws when no word came in time (the sale then stays on its way)

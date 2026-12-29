@@ -1,106 +1,73 @@
-// Mare Liberum · proof that a card payment settles a purchase on credit (4.2): the human pays the checkout_url of a key that
-// bought on credit; Stripe names the key's seat link as client_reference_id (deploy/mare-mpp.ts hands it back); the payment
-// then pays the open purchase (status paid), the seat stays on the same key and no longer falls due, no second seat is given,
-// the ledger takes the money as a settled sale, /treasury shows the credit paid. A key with only a bundle open gets the bundle
-// paid and the seat it paid for. The same payment twice settles nothing more. Keys without a seat read buy_on_credit from
-// their first call. Negative controls: each check, fed a broken part, must fail.
-// Runs: node tools/settle-proof.mjs  (exit code 1 when a proof or a negative control fails)
+// Mare Liberum · proof of the sea's own settlement (node/settle.mjs, node/pay.mjs, node/payout.mjs), since 29 December 2026
+// The chain of this proof is a small one in memory: it takes the raw transactions apart, checks who signed them and in which order they are numbered, carries out every transfer of a bundle on its own, and writes down what USDC would.
+//   words     the four selectors and the event are the ones USDC and Multicall3 have on Base; the bundle is encoded as the contract reads it
+//   verify    a wrong signature, a used number, an empty wallet, another sum or another wallet is refused before anything is sold
+//   settle    a hundred payments of one moment go out in three transactions, each arrives once; one that fails takes no other with it
+//   line      payouts and bundles share one wallet and never one number, also when the node of the chain has not heard of the last one yet
+//   when      asked only when the facilitator gives no word or cannot settle for a reason of its own; its no stays a no; without ETH, or switched off, nothing is taken
+// Negative controls at the end. No network. node tools/settle-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
-import { handle } from '../node/core.mjs';
-import { createMem } from '../node/mem.mjs';
-import { memoryKv } from '../node/flow.mjs';
-import { createLedger } from '../node/ledger.mjs';
-import { payConfig } from '../node/pay.mjs';
-import { SEAT } from '../node/pricing.mjs';
-import { createSessions, sessionHash } from '../node/session.mjs';
-import { readSeatToken } from '../node/seat.mjs';
-import { setViaKey } from '../node/via.mjs';
+import { randomBytes } from 'node:crypto';
+import { proof, say, finish, noNetwork } from './omega-kit.mjs';
+const { SELECTORS, USED_TOPIC, SETTLE, createOwnTill, manyCall, transferCall } = await import('../node/settle.mjs'), P = await import('../node/pay.mjs'), { addressOf, keccak256, recoverAddress, rlp, signTx1559 } = await import('../node/evm.mjs'), { walletLine, nextNonce, sentNonce } = await import('../node/payout.mjs');
+noNetwork(); process.env.MARE_X402_FACILITATOR = 'https://house.facilitator.test';
+const priv = randomBytes(32), WALLET = addressOf(priv), USDC = P.USDC_BASE.toLowerCase(), TILL = '0x1111111111111111111111111111111111111111', wallet = { address: WALLET, sign: (tx) => signTx1559(tx, priv) }, un = (b, at = 0) => { // RLP, read back
+  const p = b[at], len = (n) => Number(BigInt(`0x${b.subarray(at + 1, at + 1 + n).toString('hex') || '0'}`)); if (p < 0x80) return [b.subarray(at, at + 1), at + 1]; if (p < 0xb8) return [b.subarray(at + 1, at + 1 + p - 0x80), at + 1 + p - 0x80]; if (p < 0xc0) { const n = p - 0xb7, l = len(n); return [b.subarray(at + 1 + n, at + 1 + n + l), at + 1 + n + l]; }
+  const n = p < 0xf8 ? 0 : p - 0xf7, l = n ? len(n) : p - 0xc0, end = at + 1 + n + l, out = []; let i = at + 1 + n; while (i < end) { const [x, j] = un(b, i); out.push(x); i = j; } return [out, end]; };
+const num = (b) => (b.length ? BigInt(`0x${b.toString('hex')}`) : 0n), W = (h, i) => h.slice(i * 64, i * 64 + 64);
 
-let passed = 0, failed = 0, negOk = 0, negBad = 0;
-const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 5).join('\n       ')}`); } };
-const negative = async (name, fn) => { let threw = false; try { await fn(); } catch { threw = true; } if (threw) { negOk++; console.log(`  ok   negative control fails as it must: ${name}`); } else { negBad++; console.log(`  FAIL negative control did not fail: ${name}`); } };
+// the chain: balances of USDC, numbers used, ETH, the count of the wallet; late: how many looks it takes until it has heard of a transaction
+function chainOf({ eth = 10n ** 16n, late = 0 } = {}) {
+  sentNonce(WALLET, -1); const c = { bal: new Map(), used: new Set(), eth, count: 0, sent: [], receipts: new Map(), calls: [], late, lag: 0, bad: new Set(), clash: 0 };
+  const move = (data, dry) => { const h = data.slice(10), from = `0x${W(h, 0).slice(24)}`, to = `0x${W(h, 1).slice(24)}`, v = BigInt(`0x${W(h, 2)}`), before = BigInt(`0x${W(h, 4)}`), nonce = `0x${W(h, 5)}`; if (before * 1000n < BigInt(Date.now())) throw new Error('execution reverted: FiatTokenV2: authorization is expired'); if (c.used.has(`${from}|${nonce}`)) throw new Error('execution reverted: FiatTokenV2: authorization is used or canceled'); if (c.bad.has(nonce)) throw new Error('execution reverted: FiatTokenV2: invalid signature'); if ((c.bal.get(from) || 0n) < v) throw new Error('execution reverted: ERC20: transfer amount exceeds balance'); if (dry) return null; c.bal.set(from, c.bal.get(from) - v); c.bal.set(to, (c.bal.get(to) || 0n) + v); c.used.add(`${from}|${nonce}`); return { address: USDC, topics: [USED_TOPIC, `0x${from.slice(2).padStart(64, '0')}`, nonce], data: '0x' }; };
+  const inner = (data) => { const h = data.slice(10), n = Number(BigInt(`0x${W(h, 1)}`)), base = 128, out = []; for (let i = 0; i < n; i++) { const o = Number(BigInt(`0x${W(h, 2 + i)}`)) * 2 + base, t = h.slice(o), target = `0x${t.slice(24, 64)}`, allow = BigInt(`0x${t.slice(64, 128)}`), at = Number(BigInt(`0x${t.slice(128, 192)}`)) * 2, l = Number(BigInt(`0x${t.slice(at, at + 64)}`)) * 2; assert.equal(target, USDC); assert.equal(allow, 1n); out.push(`0x${t.slice(at + 64, at + 64 + l)}`); } return out; };
+  c.call = async (m, p = []) => { c.calls.push(m);
+    if (m === 'eth_getBalance') return `0x${c.eth.toString(16)}`; if (m === 'eth_getBlockByNumber') return { baseFeePerGas: '0x5b8d80' }; if (m === 'eth_maxPriorityFeePerGas') return '0xf4240'; if (m === 'eth_getTransactionCount') return `0x${Math.max(0, c.count - c.lag).toString(16)}`;
+    if (m === 'eth_call') { const d = p[0].data; if (d.startsWith(`0x${SELECTORS.used}`)) return `0x${(c.used.has(`0x${W(d.slice(10), 0).slice(24)}|0x${W(d.slice(10), 1)}`) ? '1' : '0').padStart(64, '0')}`; move(d, true); return '0x'; }
+    if (m === 'eth_sendRawTransaction') { const raw = Buffer.from(p[0].slice(2), 'hex'), hash = `0x${keccak256(raw).toString('hex')}`; if (c.receipts.has(hash)) throw new Error('eth_sendRawTransaction: already known'); assert.equal(raw[0], 2); const [f] = un(raw, 1), nonce = Number(num(f[1])), to = `0x${f[5].toString('hex')}`, data = `0x${f[7].toString('hex')}`, body = Buffer.concat([Buffer.from([2]), rlp(f.slice(0, 9).map((x) => (Array.isArray(x) ? [] : x)))]); assert.equal(recoverAddress(keccak256(body), { r: num(f[10]), s: num(f[11]), v: Number(num(f[9])) }).toLowerCase(), WALLET.toLowerCase()); if (nonce !== c.count) { c.clash++; throw new Error(`eth_sendRawTransaction: ${nonce < c.count ? 'nonce too low' : 'nonce too high'}`); } c.count++;
+      const logs = []; let ok = true; if (to === SETTLE.multicall.toLowerCase()) { for (const d of inner(data)) try { logs.push(move(d)); } catch { /* it may fail alone */ } } else try { if (data.startsWith('0xa9059cbb')) logs.push({ address: USDC, topics: ['0x0'], data }); else logs.push(move(data)); } catch { ok = false; } c.eth -= num(f[4]) * num(f[3]) / 4n; c.sent.push({ nonce, to, n: logs.length, gas: num(f[4]) }); c.receipts.set(hash, { rc: { status: ok ? '0x1' : '0x0', logs }, looks: c.late }); return hash; }
+    if (m === 'eth_getTransactionReceipt') { const r = c.receipts.get(p[0]); if (!r) return null; return r.looks-- > 0 ? null : r.rc; } throw new Error(m); };
+  return c;
+}
+const terms = (micro = 10_000) => ({ payTo: TILL, atomic: String(micro), micro, usd: micro / 1e6, cents: micro / 10_000, window: 300, resource: 'https://mare.test/x402/answer', description: 'x', v1: {}, v2: {} });
+let k = 0; const payer = () => `0x${(++k).toString(16).padStart(40, 'a')}`, paymentOf = (c, { from = payer(), micro = 10_000, rich = true, to = TILL, before = 300, signature = `0x${'ab'.repeat(64)}1b` } = {}) => { if (rich) c.bal.set(from, (c.bal.get(from) || 0n) + BigInt(micro)); const authorization = { from, to, value: String(micro), validAfter: '0', validBefore: String(Math.floor(Date.now() / 1000) + before), nonce: `0x${randomBytes(32).toString('hex')}` }; return { version: 2, payload: { x402Version: 2, accepted: { amount: String(micro) }, payload: { signature, authorization } } }; };
+const till = (c, o = {}) => createOwnTill({ wallet, call: c.call, sleep: () => new Promise((r) => { setImmediate(r); }), ...o });
 
-setViaKey(Buffer.alloc(32, 7));
-const BASE = 'https://mare.test';
-// the Edge Function, as the node reads it: one Checkout Session per id, with the client_reference_id it carried
-const SESSIONS = new Map();
-const edge = async (_url, init) => { const b = JSON.parse(init.body); const s = SESSIONS.get(b.session); return s ? new Response(JSON.stringify({ ok: true, ...s }), { status: 200 }) : new Response(JSON.stringify({ ok: false, status: 404, message: 'no such session' }), { status: 404 }); };
-const paidSession = (id, ref, cents = SEAT.cents) => SESSIONS.set(id, { id, status: 'complete', payment_status: 'paid', mode: 'payment', payment_link: SEAT.linkId, amount_total: cents, currency: SEAT.currency, payment_intent: `pi_${id.slice(-12)}`, livemode: false, created: 1, client_reference_id: ref });
-const db = createMem({ file: 'data/none.tsv', base: BASE }), kv = memoryKv(), ledger = createLedger({});
-const cfg = () => ({ base: BASE, kv, ledger, pay: payConfig({}), waitUntil: () => {}, creditSweepMs: 0, checkout: { secret: 'q'.repeat(48), url: 'https://db.test', anon: 'anon-test', fetch: edge } });
-const AGENT = 'Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)';
-let ipN = 0;
-const call = async (path, { method = 'GET', headers = {}, body } = {}) => {
-  const res = await handle(new Request(BASE + path, { method, headers: { 'user-agent': AGENT, 'x-forwarded-for': `203.0.113.${(ipN++ % 200) + 1}`, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}), ...headers }, ...(body ? { body } : {}) }), db, cfg());
-  const text = await res.text(); let j = null; try { j = JSON.parse(text); } catch {}
-  return { status: res.status, h: res.headers, j, text };
-};
-const store = createSessions({ kv, now: () => Date.now() });
-const known = async (k) => { const id = sessionHash(k).slice(0, 24), rec = await kv.get(`session:${id}`); rec.paidAt = new Date().toISOString(); await kv.set(`session:${id}`, rec, 86_400 * 31); return k; }; // (since 3.262) a key that has paid something before
-const keyOf = async () => known((await call('/session?as=key')).j.key);
-const tokenOf = (checkoutUrl) => checkoutUrl.replace(/^.*\/pay\//, '');
-
-console.log('a card payment settles a purchase on credit');
-
-let KEY = null, SALE = null, TOKEN = null;
-await proof('the checkout_url of a purchase on credit names the key: its token carries the key\'s id', async () => {
-  KEY = await keyOf();
-  const r = await call('/seat', { method: 'POST', headers: { 'x-sea-session': KEY } });
-  assert.equal(r.status, 200, r.text); SALE = r.j.sale_id; TOKEN = tokenOf(r.j.checkout_url);
-  const t = readSeatToken(TOKEN); assert.equal(t.ok, true); assert.equal(t.k, sessionHash(KEY).slice(0, 24));
+say('words');
+await proof('the calls are the ones the contracts know: read off the real chain on 29 December 2026 and written down here', async () => {
+  assert.deepEqual({ ...SELECTORS }, { transfer: 'e3ee160e', smart: 'cf092995', used: 'e94a0102', many: '82ad56cb' }); assert.equal(USED_TOPIC, '0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5'); const c = chainOf(), t = transferCall(paymentOf(c).payload); assert.equal((t.data.length - 10) / 64, 9); const s = transferCall(paymentOf(c, { signature: `0x${'cd'.repeat(97)}` }).payload); assert.ok(s.data.startsWith('0xcf092995')); assert.equal((s.data.length - 10) % 64, 0); assert.ok(s.gas > t.gas); assert.equal((manyCall(USDC, [t, s]).length - 10) % 64, 0); for (const bad of [{}, { payload: { signature: '0x12', authorization: { from: 'x' } } }, { payload: { signature: 'zz' } }]) assert.equal(transferCall(bad), null);
 });
-
-await proof('the human pays: GET /seat/confirm?session=… settles the credit on the same key, no second seat, the money a settled sale', async () => {
-  paidSession('cs_test_settle0000000000001', TOKEN);
-  const before = await store.peek(sessionHash(KEY)); assert.equal(before.seat.paths, SEAT.paths);
-  const r = await call('/seat/confirm?session=cs_test_settle0000000000001');
-  assert.equal(r.status, 200, r.text); assert.equal(r.j.status, 'active'); assert.doesNotMatch(String(r.j.key || ''), /^mls_/, 'no new key: the agent keeps its own'); assert.equal(r.j.key_id, sessionHash(KEY).slice(0, 24));
-  const after = await store.peek(sessionHash(KEY));
-  assert.equal(after.seat.paths, SEAT.paths, 'the seat on credit is the seat paid: no second 5,000 paths'); assert.equal(after.seat.state, 'active'); assert.equal(after.seat.credit_due ?? null, null);
-  const t = (await call('/treasury')).j;
-  const c = t.credits.last.find((x) => x.sale === SALE); assert.equal(c.status, 'paid');
-  assert.equal(t.credits.paid.count, 1); assert.equal(t.credits.paid.usd, 24); assert.equal(t.credits_usd, 0);
-  assert.equal(t.total_usd, 24); assert.match(t.last_5[0].q, new RegExp(`pays credit ${SALE}`));
+say('verify');
+await proof('a good payment is good; a wrong signature, a used number, an empty wallet, an old one, another sum and another wallet are not', async () => {
+  const c = chainOf(), T = till(c), p = paymentOf(c); assert.equal((await T.verify(p, terms())).isValid, true); assert.equal(c.sent.length, 0, 'nothing was sent for it'); const forged = paymentOf(c); c.bad.add(forged.payload.payload.authorization.nonce); assert.equal((await T.verify(forged, terms())).invalidReason, 'invalid_signature'); assert.equal((await T.verify(paymentOf(c, { rich: false }), terms())).invalidReason, 'insufficient_funds'); assert.equal((await T.verify(paymentOf(c, { before: -5 }), terms())).invalidReason, 'authorization_expired'); assert.equal((await T.verify(paymentOf(c, { micro: 9_999 }), terms())).isValid, false); assert.equal((await T.verify(paymentOf(c, { to: payer() }), terms())).isValid, false); assert.equal((await T.settle(p)).success, true); assert.equal((await T.verify(p, terms())).invalidReason, 'authorization_used');
 });
-
-await proof('the same payment twice: the same answer, nothing settled or given again', async () => {
-  const r = await call('/seat/confirm?session=cs_test_settle0000000000001');
-  assert.equal(r.status, 200); const after = await store.peek(sessionHash(KEY)); assert.equal(after.seat.paths, SEAT.paths);
-  assert.equal((await call('/treasury')).j.total_usd, 24);
+say('settle');
+await proof('a hundred payments of one moment: three transactions, every cent arrives once, and one that fails takes no other with it', async () => {
+  const c = chainOf({ late: 2 }), T = till(c), l = Array.from({ length: 100 }, (_, i) => paymentOf(c, { rich: i !== 7 })), r = await Promise.all(l.map((p) => T.settle(p))); assert.equal(r.filter((x) => x.success).length, 99); assert.equal(r[7].success, false); assert.equal(c.bal.get(TILL), 990_000n); assert.equal(c.sent.length, 3); assert.deepEqual(c.sent.map((x) => x.nonce), [0, 1, 2]); assert.ok(c.sent.every((x) => x.gas <= SETTLE.gasBase + SETTLE.gasEach * BigInt(SETTLE.most))); assert.equal(c.clash, 0); assert.ok(r[0].transaction && r[0].payer);
+  const d = chainOf({ late: 6, eth: 10n ** 18n }), U = till(d), many = Array.from({ length: 1000 }, () => paymentOf(d)), t0 = Date.now(), all = await Promise.all(many.map((p) => U.settle(p))); assert.equal(all.filter((x) => x.success).length, 1000); assert.equal(d.sent.length, 25); assert.equal(d.bal.get(TILL), 10_000_000n); assert.equal(d.clash, 0); assert.ok(Date.now() - t0 < 60_000);
 });
-
-await proof('the seat paid no longer falls due: 8 days on it still runs', async () => {
-  const t0 = Date.parse('2026-01-01T00:00:00Z'); let t = t0; const s2 = createSessions({ kv: memoryKv(), now: () => t });
-  const o = await s2.open(); const h = sessionHash(o.key); await s2.credit(h, {});
-  const st = await s2.settle(h.slice(0, 24), { cents: SEAT.cents, sale: 'pi_x' }); assert.equal(st.ok, true); assert.equal(st.seat_paid, true);
-  t = t0 + 8 * 86400e3; assert.equal((await s2.peek(h)).seat.state, 'active');
+await proof('the same payment handed in twice moves money once, and both hear that it arrived', async () => { const c = chainOf(), T = till(c), p = paymentOf(c), [a, b] = await Promise.all([T.settle(p), T.settle(p)]); assert.equal(a.success && b.success, true); assert.equal(c.bal.get(TILL), 10_000n); assert.equal(await T.arrived(p), true); assert.equal(await T.arrived(paymentOf(c)), false); });
+say('line');
+await proof('a payout between two bundles: one wallet, one line, no number twice, also when the chain has not heard of the last one yet', async () => {
+  const c = chainOf(), T = till(c); c.lag = 1; const pays = async () => walletLine(WALLET, async () => { const n = nextNonce(WALLET, Number(BigInt(await c.call('eth_getTransactionCount', [WALLET, 'pending'])))), s = wallet.sign({ chainId: 8453, nonce: n, maxPriorityFeePerGas: 1n, maxFeePerGas: 10n, gas: 90_000n, to: USDC, data: `0xa9059cbb${'0'.repeat(128)}` }); await c.call('eth_sendRawTransaction', [s.raw]); sentNonce(WALLET, n); }); await Promise.all([T.settle(paymentOf(c)), pays(), T.settle(paymentOf(c)), pays(), T.settle(paymentOf(c))]); await T.settle(paymentOf(c)); assert.equal(c.clash, 0); assert.deepEqual(c.sent.map((x) => x.nonce), c.sent.map((_, i) => i)); assert.equal(c.bal.get(TILL), 40_000n);
 });
-
-await proof('a key with only a bundle on credit: the payment pays the bundle and gives the seat it paid for', async () => {
-  const k = await keyOf();
-  const b = await call('/seat?a=paths&paths=500', { method: 'POST', headers: { 'x-sea-session': k } }); assert.equal(b.status, 200, b.text);
-  paidSession('cs_test_settle0000000000002', tokenOf(b.j.checkout_url));
-  const r = await call('/seat/confirm?session=cs_test_settle0000000000002'); assert.equal(r.status, 200, r.text);
-  const d = await store.peek(sessionHash(k)); assert.equal(d.seat.paths, 1000 + SEAT.paths, '(3.248) the bundle of 500 is the one of 1,000 now'); assert.equal(d.seat.state, 'active');
-  const c = (await call('/treasury')).j.credits.last.find((x) => x.sale === b.j.sale_id); assert.equal(c.status, 'paid');
+say('when');
+const book = () => { const sales = []; return { sales, sale: (r) => { const s = { id: `s${sales.length}`, ...r }; sales.push(s); return s; }, saleSet: (id, p) => Object.assign(sales.find((s) => s.id === id), p) }; }, buy = async (c, { verify, settle, own, ledger = book(), p = null }) => { const asked = [], get = async (u) => { const x = new URL(u).pathname.slice(1); asked.push(x); const v = x === 'verify' ? verify() : settle(); if (v instanceof Error) throw v; return new Response(JSON.stringify(v.body ?? v), { status: v.status || 200 }); }; let done = 0; const r = await P.takePayment({ cfg: { facilitator: 'https://house.facilitator.test', verifyMs: 500, settleMs: 500, settleWaitMs: 3000, own }, t: terms(), pay: p || paymentOf(c), q: 'x', ledger, work: () => { done++; return { ok: true }; }, callerHash: 'c', get, label: 'answer', strict: true }); return { r, asked, done, ledger }; }, yes = () => ({ isValid: true }), paid = () => ({ success: true, transaction: `0x${'9'.repeat(64)}` });
+await proof('the facilitator does its work: the sea sends nothing itself', async () => { const c = chainOf(), x = await buy(c, { verify: yes, settle: paid, own: till(c) }); assert.equal(x.r.sale.status, 'settled'); assert.equal(c.sent.length, 0); assert.deepEqual(x.asked, ['verify', 'settle']); });
+await proof('it is down, or its credits are used up before or after the look: the sea settles, the customer is served, the book says settled', async () => {
+  for (const v of [{ verify: () => new Error('down'), settle: paid }, { verify: () => ({ status: 402, body: { error: 'free credits exhausted' } }), settle: paid }, { verify: yes, settle: () => ({ success: false, errorReason: 'merchant free credits exhausted, top up' }) }, { verify: yes, settle: () => ({ status: 500, body: {} }) }, { verify: yes, settle: () => new Error('timeout') }]) { const c = chainOf(), x = await buy(c, { ...v, own: till(c) }); assert.equal(x.r.refuse, undefined, x.r.refuse); assert.equal(x.r.sale.status, 'settled'); assert.equal(x.ledger.sales[0].status, 'settled'); assert.equal(c.bal.get(TILL), 10_000n); assert.equal(x.done, 1); }
 });
-
-await proof('a payment without a key in its link (no client_reference_id): a new key with a seat, as before', async () => {
-  paidSession('cs_test_settle0000000000003', null);
-  const r = await call('/seat/confirm?session=cs_test_settle0000000000003'); assert.equal(r.status, 200, r.text);
-  assert.match(r.j.key, /^mls_/);
+await proof('its no stays a no, before the work and after it: a payment it calls bad is not tried again', async () => { const c = chainOf(), a = await buy(c, { verify: () => ({ isValid: false, invalidReason: 'invalid_exact_evm_payload_signature' }), settle: paid, own: till(c) }); assert.match(a.r.refuse, /not accepted/); assert.equal(a.done, 0); const b = await buy(c, { verify: yes, settle: () => ({ success: false, errorReason: 'insufficient_funds' }), own: till(c) }); assert.equal(b.r.sale.status, 'unsettled'); assert.equal(c.sent.length, 0); });
+await proof('a payment it did settle although it said otherwise is found on the chain and moves no second cent', async () => { const c = chainOf(), p = paymentOf(c), T = till(c); const x = await buy(c, { p, verify: yes, settle: () => { const a = p.payload.payload.authorization; c.used.add(`${a.from}|${a.nonce}`); c.bal.set(TILL, 10_000n); return new Error('timeout'); }, own: T }); assert.equal(x.r.sale.status, 'settled'); assert.equal(c.bal.get(TILL), 10_000n); });
+await proof('without ETH for the fee, without a wallet, or switched off: nothing is taken and the caller is told to come back', async () => {
+  const c = chainOf({ eth: 10n ** 9n }), down = { verify: () => new Error('down'), settle: paid }; for (const own of [till(c), createOwnTill({ call: c.call }), till(c, { rest: () => true }), null]) { const x = await buy(c, { ...down, own }); assert.match(x.r.refuse, /nothing was charged/); assert.equal(x.done, 0); } process.env.MARE_TILL_OWN = 'off'; assert.equal(till(chainOf()).ready(), false); delete process.env.MARE_TILL_OWN; assert.equal(c.sent.length, 0); assert.equal(P.payWatch.last().reached === null || typeof P.payWatch.last().reached === 'string', true);
 });
-
-await proof('the seat on credit is no word of a served call (since 3.144): neither for a key without a seat nor for one with it', async () => {
-  const k = await keyOf();
-  const r = await call('/route?q=running+shoes', { headers: { 'x-sea-session': k } });
-  assert.ok(r.status === 200 || r.status === 202, r.text.slice(0, 200)); assert.equal(r.j?.buy_on_credit, undefined); assert.equal(r.j?.supply?.buy_on_credit, undefined);
-  const seated = await call('/route?q=running+shoes', { headers: { 'x-sea-session': KEY } });
-  assert.equal(seated.j?.buy_on_credit, undefined);
-});
-
-await negative('a second seat on the paid credit is caught', async () => { const d = await store.peek(sessionHash(KEY)); assert.equal(d.seat.paths, 2 * SEAT.paths); });
-await negative('a credit still open after the payment is caught', async () => { const c = (await call('/treasury')).j.credits.last.find((x) => x.sale === SALE); assert.equal(c.status, 'credit'); });
-
-console.log(`\n${passed} held, ${failed} failed · negative controls: ${negOk} caught, ${negBad} missed`);
-process.exit(failed || negBad ? 1 : 0);
+await finish('settle-proof.mjs', [
+  ['a used number is sent again as good', 'node/settle.mjs', "/used or canceled/i.test(m) ? 'authorization_used' : ", ''],
+  ['another sum passes', 'node/settle.mjs', '|| BigInt(a.value) !== BigInt(terms.atomic)) return', ') return'],
+  ['one that fails counts as arrived', 'node/settle.mjs', "x.done({ success: false, errorReason: 'the transfer did not go through on the chain' })", "x.done({ success: true, transaction: tx.hash })"],
+  ['the number of the last one is forgotten', 'node/payout.mjs', 'Math.max(seen, l.n + 1) : seen;', 'seen : seen;'],
+  ['the no of the facilitator is overruled', 'node/pay.mjs', "ITS_OWN.test(`${r.body.errorReason || ''} ${r.body.error || ''} ${r.body.errorMessage || ''}`)", 'true'],
+  ['its credits end and so does the till', 'node/pay.mjs', '? byOwn() : r)', '? r : r)'],
+  ['the fee is not looked at', 'node/settle.mjs', 'return purse.eth >= purse.fee * (SETTLE.gasBase + SETTLE.gasEach * SETTLE.room); };', 'return true; };'],
+]);

@@ -47,7 +47,7 @@ const say = (e) => String(e?.message || e).replace(/\s*Nothing was charged\.\s*$
 async function order(x, d, a) {
   const S = x.swarm(), draft = await S.prepare(a), first = draft.target ? await x.firstLook(draft).catch(() => null) : null; let o = null;
   const back = async () => { if (o) await S.drop(o.id).catch(() => {}); };
-  return { deliver: async (sale) => { o = await S.open({ ...draft, ...(first ? { extra: first } : {}) }, { size: d.size, sale: sale?.id || null, usd: d.micro / 1e6 }); return orderedDoc(o, x.base); }, undo: back, lost: back };
+  return { deliver: async (sale) => { o = await S.open({ ...draft, ...(first ? { extra: first } : {}) }, { size: d.size, sale: sale?.id || null, usd: d.micro / 1e6, own: !!sale?.own }); return orderedDoc(o, x.base); }, undo: back, lost: back };
 }
 const briefMd = (d) => [`# ${d.ask}`, '', d.state === 'open' ? `One cent for every valid answer, ${d.pays.places_left} places left, about ${d.about_minutes} minutes.` : d.closed, '', ...(d.look_at ? [`Look at: ${d.look_at}`, ''] : []), ...(d.text_to_read ? ['## The text', '', d.text_to_read, ''] : []), '## Hand it in', '', `POST ${d.hand_in.url} as JSON:`, '', ...Object.entries(d.hand_in.body).map(([k, v]) => `- ${k}: ${v}`), '', `Example: ${JSON.stringify(d.example)}`, '', `How it is checked: ${d.how_it_is_checked}.`, '', ...d.rules.map((r) => `- ${r}`), '', `Needed: ${d.needs}.`, '', d.notice, ''].join('\n');
 

@@ -71,7 +71,7 @@ import { ECHO, createEcho, reachDoc, reachFunnel, reachPage, sourceOf, surfaceOf
 import { WEB, WEB_TOOLS, webAsk, webAnswer, webMcp, webStatus, createPace, webConfig } from './webdoor.mjs';
 import { pearlPage } from './pearl-ui.mjs';
 import { embeddingStore } from './kraftwerk.mjs';
-import { PAYOUT, loadWallet } from './payout.mjs'; import { createOwnTill } from './settle.mjs'; import { rpcClient } from './evm.mjs';
+import { PAYOUT, loadWallet } from './payout.mjs'; import { createOwnTill } from './settle.mjs'; import { rpcClient } from './evm.mjs'; import { PEARL } from './pearl.mjs';
 import { kraftwerkPage, buoyPage } from './kraftwerk-ui.mjs';
 import { OFFER_SCHEMA } from './markt.mjs';
 import { homeBuoyScript, homeBuoyCmd, homeBuoySh, releaseBytes } from './heimboje.mjs';
@@ -2550,7 +2550,7 @@ const openDoor = async (u) => { const h = safeHost(u); if (!h || !(await publicD
 export function swarmOf(db, cfg, base) {
   return (db.swarm ||= (() => {
     const sea = seaOf(db, cfg, base), off = () => /^off$/i.test(process.env.MARE_SWARM || '') || !!immune.atRest?.('swarm'), ask = async (m, user, most) => (cfg.mindLine && !immune.atRest?.('mind') ? cfg.mindLine.chat({ model: 'qwen', system: m.system, user, schema: m.schema, max_tokens: most, ms: SWARM.judgeMs }).catch(() => null) : null);
-    return createSwarm({ kv: hKv(db, cfg), SeaError, rest: off, log: (tag, m) => console.error(tag, m), look: cfg.swarmLook || openDoor, pay: (x) => sea.pearlMint({ to: x.acct, n: x.n, src: x.own ? 'own' : 'work', rec: x.rec }), payout: (x) => sea.payoutTo({ agent: x.acct, to: x.to, least: x.least }), asks: async () => (/^off$/i.test(process.env.MARE_SWARM_HOUSE || '') ? [] : houseAsks(base)),
+    return createSwarm({ kv: hKv(db, cfg), SeaError, rest: off, log: (tag, m) => console.error(tag, m), look: cfg.swarmLook || openDoor, pay: (x) => sea.pearlMint({ to: x.acct, n: x.n, src: x.own ? 'own' : 'work', rec: x.rec }), payout: (x) => sea.payoutTo({ agent: x.acct, to: x.to, least: x.least }), asks: async () => (/^off$/i.test(process.env.MARE_SWARM_HOUSE || '') ? [] : houseAsks(base)), funds: async () => (Number((await sea.reserveOpen?.())?.wallet?.usdc) || 0) / PEARL.usdPerPearl * PEARL.milli,
       read: async (u) => { const r = await sea.read({ url: u, whole: true }, HOME), at = r.final || r.url || u; return { text: longPages.get(at) || longPages.get(u) || r.markdown, title: r.title, blocked: r.blocked, error: r.error }; },
       judge: async (x) => { const r = await ask(FITS, `TASK: ${x.ask}\n${x.title || x.target ? `ABOUT: ${[x.title, x.target].filter(Boolean).join(' · ')}\n` : ''}${x.text ? `WHAT STANDS THERE, FROM THE TOP:\n${x.text}\n` : ''}ANSWER OF AN AGENT:\n${Object.entries(x.v).map(([k, v]) => `${k}: ${v}`).join('\n')}`, 160); return r?.ok && r.json ? { fits: r.json.fits !== 'no', why: r.json.why } : null; },
       sum: async (x) => { const r = await ask(SUM, `ASKED: ${x.ask}\n${x.title || x.target ? `ABOUT: ${[x.title, x.target].filter(Boolean).join(' · ')}\n` : ''}ANSWERS:\n${x.answers.map((a) => `${a.n}. ${a.say}`).join('\n')}`, 700); return r?.ok ? r.json : null; } });
