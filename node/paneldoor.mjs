@@ -13,6 +13,10 @@ import { page, esc } from './pages.mjs';
 import { PANEL, KINDS } from './panel.mjs';
 import { MICRO, ADVANCE } from './nextcall.mjs';
 
+// for whoever looks at a website here, most often his own: the same site as customers read it (on /check/<domain> and /site/<domain>). A crawler that follows it moves no model
+export const siteReaders = (host) => `<h2>And how do customers read it?</h2><p>Ten simulated customers read the home page of ${esc(host)} and say which questions it leaves open. Free, about 20 seconds: <a href="${PANEL.path}?url=${encodeURIComponent(`https://${host}/`)}" rel="nofollow">let them read ${esc(host)}</a></p>\n`;
+// the same for an agent that checked a site for its owner
+export const siteAsk = (host, base) => `Ten simulated customers read the home page of ${host} and say which questions it leaves open, the first look is free: GET ${base}${PANEL.path}?url=${encodeURIComponent(`https://${host}/`)}`;
 const root = (base) => String(base || '').replace(/\/+$/, ''), { page: ONE, ten: TEN, pick: PICK } = PANEL.doors, usd = (n) => (n < 1 ? `${Math.round(n * 100)} ${Math.round(n * 100) === 1 ? 'cent' : 'cents'}` : `$${n.toFixed(2)}`), enc = encodeURIComponent;
 export const PANEL_IN_SHORT = 'Ten simulated customers read your page. Each has one question before he buys, signs up or starts, and says whether the page answers it. You get what is missing and the words to paste. After your change the same ten read it again.';
 const P = (says, o = {}) => Object.freeze({ says, type: 'string', ...o });
