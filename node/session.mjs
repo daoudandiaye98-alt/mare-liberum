@@ -47,7 +47,7 @@ import { SEAT, CREDIT } from './pricing.mjs';
 // (since 3.248) a key with 10,000 calls or more in its seat carries a fleet of up to 100 agents: 600 calls a minute, not 30
 export const SESSION = Object.freeze({ prefix: 'mls_', probe: 40, topup: 20, probeDays: 7, days: 30, perMinute: 30, perMinutePaid: 120, fleetPaths: 10_000, perMinuteFleet: 600, perNetDay: 10, probeDay: 20_000, last: 10 });
 export const SESSION_RE = /^mls_[A-Za-z0-9_-]{32}$/;
-export const SESSION_DOORS = Object.freeze(['deal', 'check', 'read', 'route', 'pack', 'answer', 'claims', 'seller']);
+export const SESSION_DOORS = Object.freeze(['deal', 'check', 'read', 'route', 'pack', 'answer', 'claims', 'seller', 'package', 'domain', 'up', 'supplier', 'page', 'search', 'research', 'law', 'rfc', 'error', 'tool', 'site', 'shop', 'work']); // (the last since 29 December 2026: node/cents.mjs, node/wide.mjs)
 export const SESSION_EXPOSE = 'x-sea-session-left,x-sea-session';
 const DAY = 86_400, ID_RE = /^[0-9a-f]{24}$/;
 export const sessionHash = (key) => createHash('sha256').update(String(key)).digest('hex');
