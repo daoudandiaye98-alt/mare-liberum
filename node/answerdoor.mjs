@@ -1,4 +1,4 @@
-// Mare Liberum · one question, one short answer, its source: for an assistant that speaks (since 3.279).
+// Mare Liberum · one question, one short answer, its source: for an assistant that speaks (since 29 December 2026).
 //   POST /mcp/answer                     one tool, web_answer
 //   GET  /answer?q=<question>            the same without MCP: a line of text, or JSON for who asks for JSON
 //   GET  /mcp/answer/server-card.json    its card; the entry of the official registry is server-answer.json, dev.mareliberum/answer

@@ -1,4 +1,4 @@
-// Mare Liberum · /home-assistant and /de/home-assistant: how a home lets its assistant look something up, what leaves the house for it, and what came out when it was tried (since 3.279)
+// Mare Liberum · /home-assistant and /de/home-assistant: how a home lets its assistant look something up, what leaves the house for it, and what came out when it was tried (since 29 December 2026)
 // The door itself is node/answerdoor.mjs. What this page says of Home Assistant was read in its own program (2026.12.4) and tried with it; what it says of the answers was counted.
 import { ANSWERDOOR } from './answerdoor.mjs';
 import { MIND } from './mind.mjs';

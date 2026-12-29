@@ -1,4 +1,4 @@
-// Proof of the door for a question asked aloud (since 3.279; node/answerdoor.mjs, node/homedoor.mjs, node/skysay.mjs, node/homedays.mjs, and the brisk reading of node/mind.mjs)
+// Proof of the door for a question asked aloud (since 29 December 2026; node/answerdoor.mjs, node/homedoor.mjs, node/skysay.mjs, node/homedays.mjs, and the brisk reading of node/mind.mjs)
 //   door     one tool that only reads; its card, the entry of the register, the catalogue and the maps say the same; names from elsewhere are understood
 //   words    one or two sentences with the name of the source and never an address; what is uncertain, unfinished or not found is said in the language of the question
 //   places   the sky, the clock, the moon, holidays and ages come from the place that keeps them or from a calculation, without a model

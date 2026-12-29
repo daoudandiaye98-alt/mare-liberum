@@ -1,4 +1,4 @@
-// Mare Liberum · the days a home asks for: school holidays and public holidays by state, and the change of the clocks (since 3.279)
+// Mare Liberum · the days a home asks for: school holidays and public holidays by state, and the change of the clocks (since 29 December 2026)
 //   daysAsk(question)              → what is asked, or null
 //   daysSay(ask, { fetch, now })   → { value, text, name, url } or null, in German for a question in German
 // School holidays come from the OpenHolidays API (openholidaysapi.org, open data under the ODbL), public holidays from Nager.Date, the clocks from the time zones of the IANA.

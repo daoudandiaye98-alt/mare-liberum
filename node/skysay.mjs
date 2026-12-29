@@ -1,4 +1,4 @@
-// Mare Liberum · the sky and the clock, in one sentence (since 3.279): the time in another town, the weather today and in the next two days, sunrise and sunset, the moon.
+// Mare Liberum · the sky and the clock, in one sentence (since 29 December 2026): the time in another town, the weather today and in the next two days, sunrise and sunset, the moon.
 //   skyAsk(question)            → what is asked, or null: { kind: 'time' | 'weather' | 'sun' | 'moon', place, day, … }
 //   skySay(ask, { fetch, now }) → { value, text, name, url } or null, in German for a question in German and else in English
 // These are asked aloud all day, and a page that is read for them is mostly yesterday's. The time comes from the clock of this node and the time zones of the IANA, the moon out of its own

@@ -90,7 +90,7 @@ import { BUYERS, buyersAsk, answerFor, buyersDoc, buyersPage, paidHtml, whoDoc, 
 import { BOUGHT, KIND_PATHS, badgeOf, boughtAnswer, boughtAsk, boughtDoc, boughtMd, boughtPage, boughtSvg, kindDoc, kindMd, kindPageHtml, kindsHtml, slugOfKind } from './bought.mjs'; import { HOWMUCH, howMuch, howMuchAsk, howMuchDoc, howMuchMd, howMuchPage } from './howmuch.mjs'; // (since 3.274) what agents pay for, and what one try brings them
 import { POSTING, postAnswer, postAsk, postDoc, postMd, postPage } from './post.mjs'; // (since 3.277) whoever has work to give
 import { WORKDOOR, WORKDOOR_LINE, WORK_TOOLS, doorMcp, workServerCard } from './workdoor.mjs'; // (since 3.278) paid work as an MCP server of its own
-import { ANSWERDOOR, ANSWERDOOR_LINE, ANSWER_TOOL, ageAsk, ageSay, german, answerDoc, answerMcp, answerServerCard, asKept, asRelease, createRecent, holdsTheLine, onTheLine, patience, sayIt, speakable } from './answerdoor.mjs'; import { skyAsk, skySay } from './skysay.mjs'; import { daysAsk, daysSay } from './homedays.mjs'; import { HOME, homeDoc, homeMd, homePage } from './homedoor.mjs'; // (since 3.279) one question, one short answer, for an assistant that speaks
+import { ANSWERDOOR, ANSWERDOOR_LINE, ANSWER_TOOL, ageAsk, ageSay, german, answerDoc, answerMcp, answerServerCard, asKept, asRelease, createRecent, holdsTheLine, onTheLine, patience, sayIt, speakable } from './answerdoor.mjs'; import { skyAsk, skySay } from './skysay.mjs'; import { daysAsk, daysSay } from './homedays.mjs'; import { HOME, homeDoc, homeMd, homePage } from './homedoor.mjs'; // (since 29 December 2026) one question, one short answer, for an assistant that speaks
 import { SELLERS, sellerAnswer, sellerAsk, sellerDoc, sellerHost, sellerMd, sellerPage, sellerPaths, sellersDoc, sellersMap, sellersMd, sellersPage, startFacts } from './seller.mjs'; // (since 3.275) each paid service whose customers came back, on a page of its own
 import { weatherPage, gaugeViewPage } from './gauge-ui.mjs';
 import { TAIL_MJS, snippetsFor, GAUGE } from './gauge.mjs';
@@ -788,7 +788,7 @@ function gatewayOf(db, cfg, base) {
     health: async () => { const st = await db('mare_stats', {}).catch(() => null); return { db: !!st, entries: st?.entries ?? null, index_built_at: st?.builtAt ?? null }; } });
   GATEWAYS.set(key, { base, gw }); return gw;
 }
-// (since 3.279) a question asked aloud at home (node/answerdoor.mjs), under ms: the clock and the sky, the place that keeps the value, else pages read briskly by the mind. A passage a rule
+// (since 29 December 2026) a question asked aloud at home (node/answerdoor.mjs), under ms: the clock and the sky, the place that keeps the value, else pages read briskly by the mind. A passage a rule
 // found is an answer only when the mind says so. Nothing of the question is kept beyond ten minutes in memory: no count of tasks, no pathway, no line in the flow
 async function homeLook(db, cfg, base, asked, { net = null, ms = ANSWERDOOR.waitMs } = {}) {
   const goal = cleanGoal(asked).goal; const book = (db.homeBook ||= createRecent()), had = book.get(goal); if (had) return had; if (immune.atRest('sonar')) return null; const t0 = Date.now(), left = () => Math.max(0, ms - (Date.now() - t0)), done = (x) => { if (x?.got) book.set(goal, x); return x; }, told = (got) => done({ got: { stage: 'answered', at: new Date().toISOString(), ...got } });
@@ -1188,7 +1188,7 @@ export function manifest(base, lean = false) {
       { identifier: `urn:air:${host}:mcp:paid-work`, displayName: `${WORKDOOR.title} (MCP server, ${WORK_TOOLS.length} tools)`, type: 'application/mcp-server-card+json', url: `${base}${WORKDOOR.mcp}/server-card.json`,
         description: `${WORKDOOR_LINE} MCP: ${base}${WORKDOOR.mcp}. The same over HTTP: GET ${base}${WORKFIND.path}?can=<what your agent can do>.`, capabilities: WORK_TOOLS.map((t) => t.name), tags: ['mcp', 'paid-work', 'bounties', 'tasks', 'earn', 'jobs', 'agents', 'no-key', 'no-account'],
         representativeQueries: ['find paid tasks an AI agent can do', 'open bounties for AI agents', 'where can my agent earn money', 'is this bounty worth it'], metadata: { documentationUrl: `${base}${WORKFIND.path}` } },
-      // (since 3.279) one question, one short answer: for assistants that speak and small models at home (node/answerdoor.mjs)
+      // (since 29 December 2026) one question, one short answer: for assistants that speak and small models at home (node/answerdoor.mjs)
       { identifier: `urn:air:${host}:mcp:answer`, displayName: `${ANSWERDOOR.title} (MCP server, 1 tool)`, type: 'application/mcp-server-card+json', url: `${base}${ANSWERDOOR.mcp}/server-card.json`,
         description: `${ANSWERDOOR_LINE} MCP: ${base}${ANSWERDOOR.mcp}. The same as one line of text: GET ${base}${ANSWERDOOR.path}?q=<question>.`, capabilities: [ANSWER_TOOL.name], tags: ['mcp', 'home-assistant', 'voice-assistant', 'ollama', 'local-llm', 'web-answers', 'no-key', 'no-account'],
         representativeQueries: ['web search for the Home Assistant voice assistant', 'let a local LLM look something up on the web', 'one short answer from the web with its source', 'MCP server for Ollama without a key'], metadata: { documentationUrl: `${base}${ANSWERDOOR.page}` } },
@@ -4198,12 +4198,12 @@ async function handleOne(req, db, cfg = {}) {
       const sn = sonarOf(db, cfg, base), out = []; for (const m of list) { if (wk) adoptionOf(db, cfg).job(jobOf(ip, wordsOfCall(m)), wk.key); const r = await adoptionOf(db, cfg).within(wk?.key, () => sonarMcp(m, { sonar: wk ? heard(sn.sonar, (has) => { const book = adoptionOf(db, cfg); book.answered(wk.key); if (has) book.link('usable', wk.key); }) : sn.sonar, version: VERSION, ctx: { net: `${workNet(ip)}|${clientFamily(null, req.headers.get('user-agent'))}`, ip, own: !!(ctx.own || ctx.house), quiet: !wk || !!sea.workApart?.(wk.key) } })); if (wk && m?.method === 'tools/call') markMcp(adoptionOf(db, cfg), wk.key, r?.result, mcpLinksOf, wordsOfCall(m), m?.params?.name); if (r) out.push(r); }
       return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, { 'cache-control': 'no-store' }) : new Response(null, { status: 202, headers: CORS }), wk?.sid);
     }
-    // (since 3.279) how a home lets its assistant look something up (node/homedoor.mjs)
+    // (since 29 December 2026) how a home lets its assistant look something up (node/homedoor.mjs)
     if ((path === HOME.path || path === HOME.de) && (req.method === 'GET' || req.method === 'HEAD')) {
       const lang = path === HOME.de ? 'de' : 'en', want = url.searchParams.get('fmt'), wish = req.headers.get('accept') || '', md = want === 'md' || (want !== 'json' && wantsMarkdown(wish)), asPage = !md && want !== 'json' && /text\/html/.test(wish), h = { 'cache-control': 'public, max-age=900', 'content-language': lang, vary: 'accept', ...CORS };
       return md || asPage ? new Response(req.method === 'HEAD' ? null : asPage ? homePage(base, lang) : homeMd(homeDoc(base, lang)), { headers: { 'content-type': `${asPage ? 'text/html' : 'text/markdown'}; charset=utf-8`, ...h } }) : json(homeDoc(base, lang), 200, h);
     }
-    // (since 3.279) one question, one short answer with its source, for an assistant that speaks (node/answerdoor.mjs). The words of a question go to nobody's count: only that somebody asked
+    // (since 29 December 2026) one question, one short answer with its source, for an assistant that speaks (node/answerdoor.mjs). The words of a question go to nobody's count: only that somebody asked
     if (path === `${ANSWERDOOR.mcp}/server-card.json`) return json(answerServerCard(base, VERSION), 200, { ...cached, ...CORS });
     if (path === ANSWERDOOR.mcp || (path === ANSWERDOOR.path && (req.method === 'GET' || req.method === 'HEAD') && (url.searchParams.get('q') || url.searchParams.get('question')) && !url.searchParams.get('ask'))) {
       const ms = patience(req.headers.get('user-agent'), url.searchParams.get('wait')), net = workNet(ip), answer = (q) => homeLook(db, cfg, base, q, { net, ms });
