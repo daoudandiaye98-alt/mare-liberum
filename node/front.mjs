@@ -91,13 +91,14 @@ export function createHand({ limits = FRONT, copies = createCopies({ limits }), 
     const end = (copy) => { if (done) return; done = true; clearTimeout(grace); if (!name) return; there--; if (flying.get(name) === fly) flying.delete(name); for (const j of fly.with) j(copy); };
     if (rest) grace = setTimeout(() => { given = true; give(res, rest, 'copies_in_a_standstill'); }, limits.graceMs);
     up.on('error', () => {
-      end(null); if (given || res.destroyed) return; if (res.headersSent) return res.destroy(); if (rest) return give(res, rest, 'copies_without_the_node');
+      // (since change 384) who has his copy while the node broke off, or turned him away because too many stood before it, is counted like everybody who got one
+      end(null); if (given && rest) note(req); if (given || res.destroyed) return; if (res.headersSent) return res.destroy(); if (rest) { note(req); return give(res, rest, 'copies_without_the_node'); }
       // the connection had been closed on the other side while it lay idle, or the node has just gone: what only reads may ask once more
       if (reads && again < 2) return setTimeout(() => pass(req, res, name, rest, again + 1), again * 300); sorry(res, PAYS(req.headers));
     });
     up.on('response', (r) => {
       const term = name ? termOf(r.statusCode, r.headers) : null, keep = term && !(Number(r.headers['content-length']) > limits.maxBody); clearTimeout(grace);
-      if (!keep) { end(null); if (given) return r.resume(); if (res.destroyed) return r.destroy(); res.writeHead(r.statusCode, pairs(r.rawHeaders)); if (!r.headers['content-length']) res.flushHeaders(); r.on('error', () => res.destroy()); r.on('aborted', () => res.destroy()); return r.pipe(res); }
+      if (!keep) { end(null); if (given && rest && (r.statusCode >= 500 || r.statusCode === 429)) note(req); if (given) return r.resume(); if (res.destroyed) return r.destroy(); res.writeHead(r.statusCode, pairs(r.rawHeaders)); if (!r.headers['content-length']) res.flushHeaders(); r.on('error', () => res.destroy()); r.on('aborted', () => res.destroy()); return r.pipe(res); }
       const bufs = []; let n = 0, over = false; r.on('error', () => { end(null); if (!given) res.destroy(); });
       r.on('data', (d) => { n += d.length; if (over) { if (!given) res.write(d); return; } bufs.push(d); if (n > limits.maxBody) { over = true; end(null); if (!given && !res.destroyed) { res.writeHead(r.statusCode, pairs(r.rawHeaders)); for (const b of bufs) res.write(b); } } });
       r.on('end', () => { if (!r.complete) { end(null); if (!given) res.destroy(); return; } if (over) { if (!given) res.end(); return; } const x = { head: pairs(r.rawHeaders, (k) => k === 'content-length' || k === 'age' || k === 'date'), body: Buffer.concat(bufs), term }; copies.put(name, x); end({ ...x, at: now() }); if (!given && !res.destroyed) { res.writeHead(200, pairs(r.rawHeaders)); res.end(x.body); } });

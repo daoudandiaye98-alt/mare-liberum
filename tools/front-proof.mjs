@@ -54,6 +54,11 @@ await proof('while the node stands still a page with a copy comes after a moment
   } finally { p.end(); }
 });
 
+await proof('who has his copy while the node turns his call away, or breaks off, is counted all the same, once', async () => {
+  let bad = 0, n = 0; const p = await paper(async (req, res) => { if (!bad) return PAGE(`v${++n}`)(req, res); if (bad < 3) await wait(300); if (bad === 1) { res.writeHead(503, { 'retry-after': '5' }); return res.end('busy'); } return req.socket.destroy(); }, { graceMs: 80 });
+  try { await ask(p.port, '/ways'); for (const [k, how] of [[1, /standstill/], [2, /standstill/], [3, /without the node/]]) { bad = k; const r = await ask(p.port, '/ways'); assert.equal(r.x, 'v1'); assert.match(r.front, how); await wait(500); p.hand.flush(); assert.equal(p.told.length, k, `${k}: ${p.told.length} to be counted`); } } finally { p.end(); }
+});
+
 say('rush');
 await proof('six hundred at once for one page: the node hears a handful, everybody has the page soon, each is counted once; a page no hand has yet is asked for by a few and not by all; what is no open page goes on to the node', async () => {
   let made = 0; const p = await paper(async (req, res) => { made++; await wait(60); PAGE('hot')(req, res); }, { atMain: 8 });
@@ -105,7 +110,7 @@ await proof('serve.mjs with the front says the same as without it; who got a cop
     for (let i = 0; i < 100 && !(await ask(b.port, '/robots.txt')).s; i++) await wait(50); // (a node with next to nothing to read is there before its threads are)
     const plain = (t, p) => t.replaceAll(String(p), 'PORT').replace(/\d+/g, 'N'); for (const u of ['/', '/llms.txt', '/earn/start', '/why', '/code/js-debounce', '/robots.txt', '/nothing-here']) { const x = await ask(a.port, u), y = await ask(b.port, u); assert.equal(y.s, x.s, u); assert.equal(plain(y.x, b.port), plain(x.x, a.port), u); assert.deepEqual(Object.keys(y.h).filter((k) => !/date|connection|keep-alive|transfer-encoding|content-length/.test(k)).sort(), Object.keys(x.h).filter((k) => !/date|connection|keep-alive|transfer-encoding|content-length/.test(k)).sort(), u); }
     const mcp = await ask(b.port, '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' }); assert.equal(mcp.s, 200); assert.match(mcp.x, /"tools"/);
-    const bot = { 'user-agent': 'GPTBot/1.2', accept: '*/*' }, count = async () => { const j = JSON.parse((await ask(b.port, '/census', { headers: { 'user-agent': 'MareLiberum-session/1.0', accept: 'application/json' } })).x); return j.today?.kinds?.['ai-crawler'] || 0; }; await ask(b.port, '/why', { headers: bot }); const got = await Promise.all(Array.from({ length: 300 }, () => ask(b.port, '/why', { headers: bot }))); assert.ok(got.every((r) => r.s === 200)); const copies = got.filter((r) => r.front).length; assert.ok(copies > 100, `${copies} copies`);
+    const bot = { 'user-agent': 'GPTBot/1.2', accept: '*/*' }, count = async () => { const j = JSON.parse((await ask(b.port, '/census', { headers: { 'user-agent': 'MareLiberum-session/1.0', accept: 'application/json' } })).x); return j.today?.kinds?.['ai-crawler'] || 0; }; await ask(b.port, '/why', { headers: bot }); const got = await Promise.all(Array.from({ length: 300 }, (_, i) => ask(b.port, '/why', { headers: { ...bot, 'x-forwarded-for': `198.51.100.${(i % 250) + 1}` } }))); assert.ok(got.every((r) => r.s === 200)); const copies = got.filter((r) => r.front).length; assert.ok(copies > 100, `${copies} copies`);
     let n = 0; for (let i = 0; i < 60 && n < 301; i++) { await wait(250); n = await count(); } assert.equal(n, 301, 'as many as came, whoever answered them'); const up = JSON.parse((await ask(b.port, '/uptime.json')).x); assert.equal(up.front.never_counted, 0); assert.ok(up.front.hands >= 1);
     await b.end(); assert.match(readFileSync(join(state, 'front.copies'), 'utf8'), /\/why"/);
   } finally { await Promise.all([a.end(), b.c.exitCode === null && b.c.signalCode === null ? b.end() : null]); }
@@ -119,6 +124,8 @@ await proof('who is only counted is counted like everybody else, and no page is 
   assert.equal((await at({})).status, 200); const r = await at({ onlyCount: true }); assert.equal(r.status, 204); assert.equal(await r.text(), ''); await wait(50); assert.equal((await n.ask('/census', { ua: 'MareLiberum-session/1.0' })).j.today.kinds['ai-crawler'], 2);
 });
 await finish('front-proof.mjs', [
+  ['who was turned away while he had his copy is nobody', 'node/front.mjs', 'if (given && rest && (r.statusCode >= 500 || r.statusCode === 429)) note(req);', ''],
+  ['who had his copy when the node broke off is nobody', 'node/front.mjs', 'end(null); if (given && rest) note(req); if (given', 'end(null); if (given'],
   ['a payment that may have been taken is called not charged', 'node/front.mjs', 'sorry(res, PAYS(req.headers));', 'sorry(res);'],
   ['a rush on the pages that sell goes to the node', 'node/front.mjs', '(?:customers|pick|swarm|cents|(?:de\\/)?home-assistant)$|', ''],
   ['a question is answered with a copy', 'node/front.mjs', 'if (!OPEN.test(u)) return null;', ''],
