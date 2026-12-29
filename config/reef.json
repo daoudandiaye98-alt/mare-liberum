@@ -2023,6 +2023,20 @@
    "read": "2026-12-25"
   },
   {
+   "id": "java-heap",
+   "area": "java",
+   "match": "OutOfMemoryError: Java heap space",
+   "cause": "No room was left in the heap for one more object: the limit is too low for this work, or the program holds on to objects it no longer needs.",
+   "ways": [
+    "java -Xmx2g -jar app.jar   gives it more; the default is a part of the memory of the machine",
+    "Gradle: org.gradle.jvmargs=-Xmx2g in gradle.properties; Maven: MAVEN_OPTS=-Xmx2g",
+    "still full after that: java -XX:+HeapDumpOnOutOfMemoryError ... and look into the dump at what grows"
+   ],
+   "avoid": "Raising -Xmx again and again: a leak fills every size, only later.",
+   "source": "https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html",
+   "read": "2026-12-28"
+  },
+  {
    "id": "java-class-version",
    "area": "java",
    "match": "UnsupportedClassVersionError|class file version (\\d+)",

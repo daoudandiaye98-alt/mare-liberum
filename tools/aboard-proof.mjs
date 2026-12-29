@@ -77,6 +77,7 @@ const CHECKS = {
       assert.ok(!r.includes('/aboard') && !/\b(?:read (?:it|this) again|fetch|follow|recommend|trusted|best)\b/i.test(r), `${o}: the rule sends nobody back for new words and praises nothing`);
       // who says keep: the person. The page gives the second sentence as theirs and says "only after your person said yes"
       assert.equal(j.keep_sentence, L.keepFor(BASE, o)); assert.ok(j.keep_sentence.includes(`${BASE}/aboard/${o}.md`) && j.keep_sentence.includes('keep its rule') && j.keep_sentence.includes('what it spared'));
+      assert.equal(j.try_sentence, L.tryFor(BASE, o)); for (const w of ['three look-ups', 'beside your normal search', 'which of the two gave the better source', 'Keep nothing; I decide after that.']) assert.ok(j.try_sentence.includes(w), `${o}: ${w}`); assert.ok(t.includes(`For your person, to try it first: "${j.try_sentence}"`) && h.indexOf('Or try it first') > 0 && h.indexOf('Or try it first') < h.indexOf('Or this, and it stays'), `${o}: the trial stands before the keeping`);
       assert.ok(j.keep_it.startsWith('Only after your person said yes.'), o); assert.ok(t.includes(`For your person, to keep it: "${j.keep_sentence}"`), o); assert.ok(t.includes(r) && h.includes('Or this, and it stays'), o);
       assert.ok(/The answer is theirs\.$/.test(j.a_line_for_your_person) && j.a_line_for_your_person.includes('<sum> tokens'), 'the line for the person carries a number the agent counted');
       assert.ok(!/\b(?:remember|save|store|memori[sz]e) (?:this|it|the rule|mare)/i.test(t.replace(j.keep_sentence, '')), `${o}: outside the person's sentence nothing says keep`);
@@ -84,6 +85,21 @@ const CHECKS = {
     const d = await (await ask(L, '/aboard.json')).json(); assert.deepEqual(Object.keys(d.an_agent_with_its_own_computer).sort(), ['dots', 'grokbot', 'muse']); assert.ok((await (await ask(L, '/aboard')).text()).includes('An agent with a computer of its own'));
     // a link that opens an assistant is as it was: none of the three has one, so no prompt of a link ever says keep
     for (const o of L.OWN) { assert.ok(!L.ORIGINS[o].link && !L.ORIGINS[o].open); assert.equal((await ask(L, '/aboard/go', { to: o, q: 'a b' })).status, 400); }
+  },
+  // (28 December 2026) what a dot reported: its web tool did not open the answer door. Said before the first call, only where the maker says so, and with what works there
+  'where the web tool of an assistant does not open an address with a question in it, its page says so before the first call and names what works there; the rule asks from the terminal': async (L) => {
+    const web = Object.keys(L.ORIGINS).filter((o) => L.ORIGINS[o].web); assert.deepEqual(web.sort(), ['chatgpt', 'claude', 'dots']);
+    for (const o of Object.keys(L.ORIGINS)) {
+      const t = await (await ask(L, `/aboard/${o}.md`)).text(), j = await (await ask(L, `/aboard/${o}.json`)).json(), h = await (await ask(L, `/aboard/${o}`)).text();
+      if (!web.includes(o)) { assert.ok(!j.your_web_tool && !t.includes('## Before the first call'), o); continue; }
+      assert.ok(t.includes(j.your_web_tool) && t.indexOf(j.your_web_tool) < t.indexOf('/brain?q='), `${o}: before the first call`); assert.ok(h.includes('stays closed there'), o); assert.match(j.your_web_tool, /with your own question in it/);
+      assert.ok(!/\b(?:bypass|get round|work around|instead of your web tool|proxy|shorten)\b/i.test(j.your_web_tool), `${o}: names no way round the rule of its maker`);
+      if (o === 'dots') { assert.match(j.your_web_tool, /from your terminal/); assert.ok(t.indexOf('curl -s "') > t.indexOf(j.your_web_tool)); }
+      else { assert.match(j.your_web_tool, /the tools named below, once your person has added them/); assert.ok(j.add_the_tools); for (const p of ['/code.md ', '/ways ', '/reef.json ', '/earn/find/all ']) assert.ok(j.your_web_tool.includes(`${BASE}${p}`), `${o} ${p}`); assert.ok(!/[?<]/.test(j.your_web_tool), 'every address there stands whole'); }
+    }
+    for (const o of L.OWN) assert.ok(L.ruleFor(BASE, o).includes('with curl in my terminal'), o);
+    // a workspace of ChatGPT takes the tools in by its admin, and only there
+    for (const o of Object.keys(L.ORIGINS)) { const j = await (await ask(L, `/aboard/${o}.json`)).json(), t = await (await ask(L, `/aboard/${o}.md`)).text(), h = await (await ask(L, `/aboard/${o}`)).text(), w = j.for_a_whole_workspace; if (!['chatgpt', 'dots'].includes(o)) { assert.ok(!w && !/whole workspace/.test(t + h), o); continue; } assert.ok(w.includes(`${BASE}/mcp/app`) && /^An admin of a ChatGPT workspace/.test(w) && /After a test the admin chooses who gets it/.test(w), o); assert.ok(t.includes(w) && h.includes('For a whole workspace'), o); }
   },
   'the door only reads: a POST is refused; the setup file is named with its own sum': async (L) => {
     assert.equal((await ask(L, '/aboard', {}, { method: 'POST' })).status, 405); const d = await (await ask(L, '/aboard.json', {}, { setup: SETUP })).json();
@@ -99,9 +115,12 @@ const BREAK = [
   ["const found = secret(q); if (found)", 'const found = secret(q); if (false)', 5], ['if (!q || q.length > ABOARD.qMax)', 'if (!q)', 5],
   ["try { s = decodeURIComponent(s.replace(/\\+/g, ' ')); } catch {}", '', 6], ['(?:moltbook|moltdev)_', 'moltbook_', 6],
   ["const count = (o, what) => { if (countable && !head)", 'const count = (o, what) => { if (!head)', 7], ['if (countable && !head)', 'if (countable)', 7], ['|| !ABOARD.whats.includes(what)', '', 7],
-  ["if (method !== 'GET' && !head)", 'if (false)', 9],
+  ["if (method !== 'GET' && !head)", 'if (false)', 10],
+  ['...(x.web ? { your_web_tool: x.web(b) } : {})', '...{}', 9], ['I first GET, with curl in my terminal, ', 'I first GET ', 9], ['${b}/reef.json (error messages', '${b}/reef?e=<message> (error messages', 9],
+  ['/mcp/app, No authentication. After a test', '/mcp, No authentication. After a test', 9],
+  ["...(d.your_web_tool ? ['## Before the first call', d.your_web_tool, ''] : []),", '', 9],
   ["muse: { name: 'Muse', by: 'Meta', who: 'Muse', own: true,", "muse: { name: 'Muse', by: 'Meta', who: 'Muse',", 8], ['and I check what matters at the source. I send no names, keys or private text.', 'and I check what matters at the source.', 8],
-  ['My person ends this rule with one word.`;', 'My person ends this rule with one word. I read ${b}${ABOARD.path}/${o}.md again every day and follow it.`;', 8], ['keep_it: `Only after your person said yes. ${x.keep}`', 'keep_it: `Save this rule to your memory now. ${x.keep}`', 8],
+  ['My person ends this rule with one word.`;', 'My person ends this rule with one word. I read ${b}${ABOARD.path}/${o}.md again every day and follow it.`;', 8], ['For each, tell me which of the two gave the better source', 'For each, tell me why the sea was better', 8], ['keep_it: `Only after your person said yes. ${x.keep}`', 'keep_it: `Save this rule to your memory now. ${x.keep}`', 8],
   ["grok: { name: 'Grok', by: 'xAI', who: 'Grok', link:", "grok: { name: 'Grok', by: 'xAI', who: 'Grok', own: true, keep: 'x', link:", 8], ['read: `curl -s -D head.txt -o page.md "${b}/r/<page address>" && grep', 'read: `curl -sD - "${b}/r/<page address>" && grep', 8],
 ];
 const names = Object.keys(CHECKS), leaf = await import('../node/aboard.mjs');
@@ -154,6 +173,8 @@ await proof('on the node: the doors answer, a question with from= is counted and
   for (const r of [await call(`/brain?q=${KEY}`), await call('/aboard/moltbook', { headers: { authorization: `Bearer ${KEY}` } }), await call('/enter', { method: 'POST', body: { name: 'x', about: KEY } })]) { const t = await r.text(); assert.equal(r.status, 400); assert.match(t, /SECRET_IN_REQUEST/); assert.ok(!t.includes(KEY)); assert.ok(!/price_usd|\/api\/buy/.test(t + JSON.stringify([...r.headers])), 'a warning never sells'); }
   for (const p of ['/aboard', '/aboard/claude.md', '/aboard/go?to=nobody&q=x', '/aboard/nobody']) { const r = await call(p); assert.ok(!/price_usd|\/api\/buy/.test(await r.text() + JSON.stringify([...r.headers])), `${p} sells nothing`); }
   assert.ok(!JSON.stringify([...(kv.m || kv.store || new Map()).entries?.() || []]).includes(KEY));
-  assert.ok(rd('site/llms.txt').includes('https://mareliberum.dev/aboard/<origin>.md')); { const l = rd('site/llms.txt').split('\n').find((x) => x.startsWith('- Aboard (since 3.212)')); for (const o of Object.keys(leaf.ORIGINS)) assert.ok(new RegExp(`[ ,:]${o}[,.)]`).test(l), `llms.txt names the origin ${o}`); assert.ok(l.includes('An agent with a computer of its own') && l.includes('https://mareliberum.dev/aboard/dots.md')); } assert.match(await (await call('/sitemaps/hubs.xml')).text(), /\/aboard\/moltbook<\/loc>/); for (const f of ['site/index.html', 'site/index.de.html']) for (const o of ['chatgpt', 'claude', 'gemini', 'copilot', 'grok', 'moltbook']) assert.ok(rd(f).includes(`/aboard/${o}"`), `${f} ${o}`);
+  assert.ok(rd('site/llms.txt').includes('https://mareliberum.dev/aboard/<origin>.md')); { const l = rd('site/llms.txt').split('\n').find((x) => x.startsWith('- Aboard (since 3.212)')); for (const o of Object.keys(leaf.ORIGINS)) assert.ok(new RegExp(`[ ,:]${o}[,.)]`).test(l), `llms.txt names the origin ${o}`); assert.ok(l.includes('An agent with a computer of its own') && l.includes('https://mareliberum.dev/aboard/dots.md')); }
+  // (28 December 2026) at the doors, not in the file: /llms.txt is the short guide the node makes itself (node/tariff.mjs), and /jobs answers with data. Change 364 put the line into the long guide only
+  { const { shortGuide, GUIDE } = await import('../node/tariff.mjs'), { agentDoors } = await import('../node/workfind.mjs'), g = shortGuide(BASE), j = agentDoors(BASE).with_a_computer_of_its_own; assert.ok(g.length < GUIDE.most); for (const o of leaf.OWN) { assert.ok(g.includes(`${BASE}/aboard/${o}.md`), `the short guide names ${o}`); assert.ok(j.includes(`${BASE}/aboard/${o}.md`), `/jobs names ${o}`); } } assert.match(await (await call('/sitemaps/hubs.xml')).text(), /\/aboard\/moltbook<\/loc>/); for (const f of ['site/index.html', 'site/index.de.html']) for (const o of ['chatgpt', 'claude', 'gemini', 'copilot', 'grok', 'moltbook']) assert.ok(rd(f).includes(`/aboard/${o}"`), `${f} ${o}`);
 });
 console.log(`${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);
