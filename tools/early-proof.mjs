@@ -36,6 +36,13 @@ await proof('since= takes minutes, and says when to ask again: in ten minutes, i
   assert.match(then('15m'), /again in ten minutes\.$/); assert.match(then('6h'), /again in an hour\.$/); assert.match(then('24h'), /again tomorrow\.$/); const n = newsDoc(findWork('', { at: at(1), tasks: [keep(1, 5, { }), keep(4, 5000)] }, { whole: true, since: sinceOf('15m', NOW) }), BASE); assert.equal(n.new, 1); assert.equal(n.then, undefined);
 });
 
+await proof('an answer names from when on a look is worth it and the address that then gives only what is new; for the same words, the same kind, or the whole list', async () => {
+  const { comeBack, workDoc, wholeDoc, workMd } = await import('../node/workfind.mjs'), { channelOf } = await import('../node/adoption.mjs'), work = { at: at(1), tasks: [keep(1, 5), keep(4, 5000)] }, T = Date.parse('2026-12-29T05:20:31Z');
+  assert.deepEqual(comeBack(BASE, { asked: 'python scripts', now: T }), { at: '2026-12-29T05:31Z', get: `${BASE}/earn/find?can=python%20scripts&since=15m&from=come-back`, gives: 'only what was put up since, or one sentence where nothing was' }); assert.equal(comeBack(BASE, { kind: 'code', now: T }).get, `${BASE}/earn/find/code?since=15m&from=come-back`); assert.equal(comeBack(BASE, { now: T }).get, `${BASE}/earn/find/all?since=15m&from=come-back`); assert.equal(channelOf('come-back'), 'come-back');
+  for (const d of [workDoc(findWork('python', work), BASE), wholeDoc(findWork('', work, { whole: true }), BASE), newDoc(work, BASE)]) { assert.equal(Object.keys(d).indexOf('come_back') > 0, true); const ms = Date.parse(d.come_back.at) - Date.now(); assert.ok(ms > 9 * 60e3 && ms <= 11 * 60e3, String(ms)); assert.match(d.come_back.get, /since=15m&from=come-back$/); }
+  assert.match(workMd(workDoc(findWork('python', work), BASE), BASE), /\nFrom \d{4}-\d\d-\d\dT\d\d:\d\dZ on: GET https:.*can=python&since=15m&from=come-back gives only what was put up since, or one sentence where nothing was\.\n/); const late = (since) => Math.round((Date.parse(newsDoc(findWork('', work, { whole: true, since: sinceOf(since, Date.now()) }), BASE).come_back.at) - Date.now()) / 60e3); assert.ok(Math.abs(late('15m') - 10) <= 1 && Math.abs(late('6h') - 60) <= 1 && Math.abs(late('24h') - 1440) <= 1);
+});
+
 say('page');
 const WORK = { at: at(50), new_at: at(1), tasks: [keep(6, 200, { entries: 0 }), keep(1, 14, { entries: 8 }), keep(2, 130), { ...keep(5, 1), posted: undefined }, OTHER, keep(4, 5000)] };
 await proof('the newest first with how long ago; at least ten of them, and what no board gives a day does not stand there', () => {
@@ -72,7 +79,10 @@ await finish('early-proof.mjs', [
   ['a task known before is called new', 'node/labour.mjs', '...(o ? (o.first ? { first: o.first } : {}) : { first: at })', '...{ first: at }'],
   ['every look is written down', 'node/labour.mjs', 'if (came || gone.size) await kv.set(', 'if (tasks) await kv.set('],
   ['minutes are read as nothing', 'node/workfind.mjs', '(m|min|h|d)$/i', '(h|d)$/i'],
-  ['whoever looks every ten minutes is sent away until tomorrow', 'node/workfind.mjs', "ms <= 2 * 3600e3 ? 'in ten minutes'", "ms <= 0 ? 'in ten minutes'"],
+  ['whoever looks every ten minutes is sent away until tomorrow', 'node/workfind.mjs', "ms <= 2 * 3600e3 ? [10,", "ms <= 0 ? [10,"],
+  ['the appointment lies in the past', 'node/workfind.mjs', 'Math.ceil(now / 60e3 + minutes)', 'Math.floor(now / 60e3 - minutes)'],
+  ['whoever asked for python is sent to the whole list', 'node/workfind.mjs', "${asked ? `?can=${encodeURIComponent(asked)}&` : kind", "${kind"],
+  ['the way back is not told apart', 'node/adoption.mjs', "'come-back': 'the time and the address an answer named for the next look', ", ''],
   ['an older one stands for those that are alike', 'node/workfind.mjs', 'l.sort(newest ? (a, b) => (Date.parse(b.t.posted) || 0) - (Date.parse(a.t.posted) || 0) : (a, b) =>', 'l.sort((a, b) =>'],
   ['the oldest stand first', 'node/workpage.mjs', 'filter(born).sort((a, b) => born(b) - born(a)) : [], today', 'filter(born).sort((a, b) => born(a) - born(b)) : [], today'],
   ['what was counted at a dollar is said of ten cents', 'node/taskpage.mjs', "t.mode === 'one' && t.pays_usd >= 1", "t.mode === 'one'"],
