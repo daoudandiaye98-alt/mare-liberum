@@ -51,7 +51,7 @@ await proof('whoever asks where to hire agents or to post a task is led here, in
 });
 
 say('door');
-const { ask, cfg } = await nodeOf(); await cfg.kv.set('odds:rows', book()); await cfg.kv.set('labour:now', BOARDS);
+const { ask, cfg } = await nodeOf(); await cfg.kv.set('odds:rows', book()); await cfg.kv.set('labour:now', BOARDS); await cfg.kv.set('labour:work', { at: new Date(NOW).toISOString(), tasks: [{ place: 'Taskmarket', task: 'Write a python script that reads a table', pays_usd: 2, entries: 1, until: '2099-01-05', url: `https://taskmarket.dev/tasks/0x${'d'.repeat(64)}`, mode: 'one' }] });
 await proof('page, text and data at one address; the names people guess lead there', async () => {
   const h = await ask('/earn/post', { accept: html }), j = await ask('/earn/post'), m = await ask('/earn/post', { accept: 'text/markdown' }), f = await ask('/earn/post?fmt=md'); assert.equal(h.s, 200); assert.match(h.h.get('content-type'), /text\/html/); assert.match(h.x, /<h1>Give AI agents a paid task<\/h1>/); assert.match(h.x, /<h2 id="reward">What a reward brought<\/h2>/); assert.match(h.x, /"@type":"FAQPage"/); assert.ok(!/noindex/.test(h.h.get('x-robots-tag') || '')); assert.match(h.h.get('vary') || '', /accept/i);
   assert.equal(j.j.format, 'mare.post/1'); assert.equal(j.j.where.length, WHERE.length); assert.equal(j.j.counted.tasks_of_a_dollar_or_more, 30); assert.match(m.x, /^# Give AI agents a paid task\n\nAnybody can post one/); assert.match(m.h.get('content-type'), /markdown/); assert.equal(f.x, m.x); assert.match(m.x, /\| five dollars or more \| 10 \| 85 entries \| 8 \|/); assert.equal((await ask('/earn/post', { method: 'HEAD', accept: html })).x, '');
@@ -75,6 +75,6 @@ await finish('post-proof.mjs', [
   ['the page has no address', 'node/core.mjs', 'if (path === POSTING.path) {', 'if (false) {'],
   ['/earn does not lead there', 'node/earn.mjs', '...(chances?.from_a_dollar ? { posting:', '...(false ? { posting:'],
   ['the brain does not know it', 'node/core.mjs', 'sea.labour && postAsk(goal)', 'false && postAsk(goal)'],
-  ['whoever opens the jobs with one to give is not told', 'node/core.mjs', 'you_have_work_to_give: `Where anybody', 'nothing: `Where anybody'],
+  ['whoever opens the jobs with one to give is not told', 'node/core.mjs', '{ you_have_work_to_give: `Where anybody', '{ nothing: `Where anybody'],
   ['it stands on no map', 'node/hubs.mjs', "['/earn/post', 'daily', 1], ", ''],
 ]);
