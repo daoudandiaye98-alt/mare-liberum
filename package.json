@@ -323,6 +323,7 @@
     "proof:handbooks": "node tools/handbooks-proof.mjs",
     "proof:fulltext": "node tools/fulltext-proof.mjs",
     "proof:boardterms": "node tools/boardterms-proof.mjs",
+    "proof:headstart": "node tools/headstart-proof.mjs",
     "proof:screen": "node tools/screen-proof.mjs",
     "proof:workloop": "node tools/workloop-proof.mjs",
     "proof:report": "node tools/report-proof.mjs",

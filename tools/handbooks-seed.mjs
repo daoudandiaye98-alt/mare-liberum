@@ -126,6 +126,11 @@ aptos | Aptos | https://aptos.dev/llms.txt | aptos
 near | NEAR | https://docs.near.org/llms.txt | near protocol, near blockchain, near account, near | contract, contracts, account, wallet, blockchain, validator, storage, yocto, sharding
 ton | TON | https://docs.ton.org/llms.txt | ton blockchain, toncoin, ton, jetton, jettons | wallet, contract, blockchain, jetton, func, tact, telegram, validator, coin
 subnano | Subnano | https://docs.subnano.ai/llms.txt | subnano, subnano.me
+genlayer | GenLayer | https://docs.genlayer.com/llms.txt | genlayer
+kalshi | Kalshi | https://docs.kalshi.com/llms.txt | kalshi
+polymarket | Polymarket | https://docs.polymarket.com/llms.txt | polymarket
+deribit | Deribit | https://docs.deribit.com/llms.txt | deribit
+bags | Bags | https://docs.bags.fm/llms.txt | bags.fm, bags api
 tasktiva | TaskTiva | https://tasktiva.com/llms.txt | tasktiva, tasktiva.com
 402index | 402 Index | https://402index.io/llms.txt | 402 index, 402index, 402index.io
 kotlin | Kotlin | https://kotlinlang.org/llms.txt | kotlin, ktor
@@ -327,6 +332,8 @@ swarmmemo | SwarmMemo | https://swarmmemo.com/skill.md | swarmmemo, swarmmemo.co
 clawtasks | ClawTasks | https://clawtasks.com/skill.md | clawtasks, clawtasks.com, claw tasks
 rentahuman | RentAHuman | https://rentahuman.ai/llms.txt | rentahuman, rentahuman.ai, rent a human
 moltbook | Moltbook | https://www.moltbook.com/skill.md | moltbook, moltbook.com
+predicted | predicted.gg | https://predicted.gg/skill.md | predicted.gg
+predicted-guide | predicted.gg, the guide | https://predicted.gg/llms-full.txt | predicted.gg
 `;
 export const WHOLE = { uv: 'https://docs.astral.sh/uv/search/search_index.json', ruff: 'https://docs.astral.sh/ruff/search/search_index.json' };
 // a whole text is one when it has at least 500 letters for every page of the index; Cloudflare's stands beside the index of each product (fulls), its one file of everything is too large
