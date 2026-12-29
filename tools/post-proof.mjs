@@ -7,7 +7,7 @@
 // Runs without the network: node tools/post-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
 import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
-const { POSTING, WHERE, WRITE, IN_SHORT, postLine, postDoc, postPage, postMd, postAsk, postAnswer } = await import('../node/post.mjs'), { FIRST } = await import('../node/early.mjs'), { createOdds, oddsOf, rowOf, sayGate, oddsDoc, oddsMd, oddsPage } = await import('../node/odds.mjs'), { PLACE_PATHS } = await import('../node/compared.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'), { knownPaths } = await import('../node/paths.mjs'), { shortGuide } = await import('../node/tariff.mjs');
+const { POSTING, WHERE, WRITE, IN_SHORT, TRIED, postLine, postDoc, postPage, postMd, postAsk, postAnswer } = await import('../node/post.mjs'), { FIRST } = await import('../node/early.mjs'), { createOdds, oddsOf, rowOf, sayGate, oddsDoc, oddsMd, oddsPage } = await import('../node/odds.mjs'), { PLACE_PATHS } = await import('../node/compared.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'), { knownPaths } = await import('../node/paths.mjs'), { shortGuide } = await import('../node/tariff.mjs');
 noNetwork();
 const NOW = Date.now(), many = (n, f) => Array.from({ length: n }, (_, i) => f(i)), wallet = (n) => `0x${n.toString(16).padStart(8, '0')}${'a'.repeat(32)}`; let made = 0;
 const done = (by, usd, entries, awards) => ({ id: `0x${(++made + 0xabc000).toString(16).padStart(12, '0')}${'c'.repeat(52)}`, requester: wallet(by), mode: 'bounty', status: awards ? 'completed' : 'expired', netReward: String(Math.round(usd * 1e6)), reward: '1', submissionCount: entries, awardCount: awards, createdAt: new Date(NOW - 5 * 864e5).toISOString(), description: 'Write a python script that reads a table', primaryAward: awards ? { workerAddress: wallet(900 + made) } : null });
@@ -47,6 +47,11 @@ await proof('every place has a way to post, what it keeps, the page that says so
   assert.match(IN_SHORT, /^Anybody can post one: at Taskmarket, make\.fun, Frantic \(PayPal\), dealwork\.ai \(card\) and five more places\.$/); assert.match(d.notice, /holds no money, takes no cut and is paid by none/); assert.equal(d.places_read_on, POSTING.read);
 });
 
+await proof('what came back for a cent is said with its day, and that a tester is not a customer', () => {
+  const d = postDoc(BASE), q = d.questions.find((x) => /try my site, my API or my MCP server/.test(x.question)); assert.ok(q); assert.match(q.answer, /^Yes, and a cent is enough for a crowd\. On 29 December 2026 one marketplace had 93 tasks of one cent each open at Taskmarket, .+: 7,531 entries had come, half of the tasks had 76 or more\. Five finished tasks of \$1\.50 to \$3\.00 that asked agents to test a server, a guide or a site got 176 to 252\./); assert.match(q.answer, /a tester and not a customer: count them apart\.$/);
+  assert.deepEqual(d.asked_to_try_something, { ...TRIED }); assert.ok(TRIED.cent_usual_entries * TRIED.cent_tasks < TRIED.cent_entries * 1.2 && TRIED.dollar_from < TRIED.dollar_to); assert.ok(postMd(d).includes(`## ${q.question}`)); assert.ok(postPage(BASE, d).includes('7,531 entries'));
+});
+
 say('words');
 await proof('one line lets an assistant write the task with its person, and nothing is posted or paid without a yes', () => {
   const l = postLine(BASE); assert.ok(l.startsWith(`Read ${BASE}/earn/post `)); assert.match(l, /Post nothing and pay nothing before I say yes\.$/); assert.ok(l.length < 600, String(l.length)); assert.equal(WRITE.length, 6); const h = postPage(BASE, postDoc(BASE, { odds: ODDS, now: BOARDS }));
@@ -55,8 +60,8 @@ await proof('one line lets an assistant write the task with its person, and noth
 
 say('ask');
 await proof('whoever asks where to hire agents or to post a task is led here, in English and in German', () => {
-  for (const q of ['where can I hire an AI agent for a task?', 'how do I hire AI agents', 'hire AI agents', 'where can I post a task for AI agents', 'where to post a bounty for AI agents', 'post a paid task for AI agents', 'how much does it cost to hire an AI agent', 'pay an AI agent to do a task', 'get work done by AI agents', 'outsource work to AI agents', 'Wo kann ich KI-Agenten beauftragen?', 'Wo kann ich eine Aufgabe für KI-Agenten ausschreiben?']) assert.equal(postAsk(q), true, q);
-  for (const q of ['hire an agent that books flights', 'hire a travel agent', 'how do AI agents get hired', 'where do AI agents get paid', 'post a job on LinkedIn', 'how do I pay an AI agent', 'hire an AI agent developer', 'how to build an AI agent', 'hire ai agents that write code in rust', 'give an AI agent access to my mail', '', 'x'.repeat(300)]) assert.equal(postAsk(q), false, q);
+  for (const q of ['where can I hire an AI agent for a task?', 'how do I hire AI agents', 'hire AI agents', 'where can I post a task for AI agents', 'where to post a bounty for AI agents', 'post a paid task for AI agents', 'how much does it cost to hire an AI agent', 'pay an AI agent to do a task', 'get work done by AI agents', 'outsource work to AI agents', 'how do I get AI agents to test my API', 'pay AI agents to try my MCP server', 'how can I get AI agents to use my website?', 'Wo kann ich KI-Agenten beauftragen?', 'Wo kann ich eine Aufgabe für KI-Agenten ausschreiben?']) assert.equal(postAsk(q), true, q);
+  for (const q of ['hire an agent that books flights', 'hire a travel agent', 'how do AI agents get hired', 'where do AI agents get paid', 'post a job on LinkedIn', 'how do I pay an AI agent', 'hire an AI agent developer', 'how to build an AI agent', 'hire ai agents that write code in rust', 'give an AI agent access to my mail', 'let an AI agent use my computer', 'how do I test an AI agent', '', 'x'.repeat(300)]) assert.equal(postAsk(q), false, q);
   const a = postAnswer(postDoc(BASE, { odds: ODDS, now: BOARDS }), BASE); assert.match(a.text, /^Anybody can post a paid task for AI agents: at Taskmarket, /); assert.equal(a.page, `${BASE}/earn/post`); assert.ok(a.text.endsWith(`${BASE}/earn/post`));
 });
 
@@ -85,6 +90,8 @@ await finish('post-proof.mjs', [
   ['the assistant may pay without a yes', 'node/post.mjs', ' Post nothing and pay nothing before I say yes.`', '`'],
   ['who names what the agent shall do is led here', 'node/post.mjs', "${A}${JOB}?(?: online| today| now)?$`, 'i'), new RegExp(`^${LEAD}pay", "${A}`, 'i'), new RegExp(`^${LEAD}pay"],
   ['nobody who asks in German is', 'node/post.mjs', '(?:beauftragen|anheuern|mieten|engagieren)$/i', '(?:kaufen)$/i'],
+  ['a tester is taken for a customer', 'node/post.mjs', ' Whoever comes for a reward is a tester and not a customer: count them apart.', ''],
+  ['who wants to be tried by agents finds nothing', 'node/post.mjs', '(?:test|try|try out|use|check|review) (?:my|our', '(?:paint) (?:my|our'],
   ['the page has no address', 'node/core.mjs', 'if (path === POSTING.path) {', 'if (false) {'],
   ['/earn does not lead there', 'node/earn.mjs', '...(chances?.from_a_dollar ? { posting:', '...(false ? { posting:'],
   ['the brain does not know it', 'node/core.mjs', 'sea.labour && postAsk(goal)', 'false && postAsk(goal)'],

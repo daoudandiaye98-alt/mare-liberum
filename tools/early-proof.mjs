@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
 // (the numbers of node/early.mjs were read once and stand there alone: every sentence takes them from it)
-const { EARLY, FIRST, ago, sayEarly, sayOrder } = await import('../node/early.mjs'), { NEWEST, newestOpen, EACH, createLabour } = await import('../node/labour.mjs'), { NEW, newDoc, newPage, newMd, newLine, workRss } = await import('../node/workpage.mjs'), { findWork, keepTask, newsDoc, sinceOf, quickDoors } = await import('../node/workfind.mjs'), { taskDoc } = await import('../node/taskpage.mjs'), { oddsDoc } = await import('../node/odds.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'), { knownPaths } = await import('../node/paths.mjs'), { shortGuide } = await import('../node/tariff.mjs');
+const { EARLY, FIRST, BROWSER, ago, sayEarly, sayOrder, sayBrowser } = await import('../node/early.mjs'), { NEWEST, newestOpen, EACH, createLabour } = await import('../node/labour.mjs'), { NEW, newDoc, newPage, newMd, newLine, workRss } = await import('../node/workpage.mjs'), { findWork, keepTask, newsDoc, sinceOf, quickDoors } = await import('../node/workfind.mjs'), { taskDoc } = await import('../node/taskpage.mjs'), { oddsDoc } = await import('../node/odds.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'), { knownPaths } = await import('../node/paths.mjs'), { shortGuide } = await import('../node/tariff.mjs');
 noNetwork();
 const NOW = Date.now(), at = (minutes) => new Date(NOW - minutes * 60e3).toISOString(), id = (n) => `0x${n.toString(16).padStart(12, '0')}${'c'.repeat(52)}`, url = (n) => `https://taskmarket.dev/tasks/${id(n)}`, html = 'text/html', many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 // (tasks that differ only in a number are shown as one: 1 and 6 are alike, the others are not)
@@ -49,6 +49,7 @@ say('say');
 await proof('when the paid entry came is said where it was counted: a dollar or more, one entry chosen, at that board', () => {
   assert.match(sayEarly(), /of 272 finished tasks of a dollar or more at Taskmarket, 184 went to a wallet that had handed in within the first hour, half of all to one within 21 minutes \(read on 29 December 2026\)/); assert.match(sayOrder(), /58 times out of 139, and in the last quarter 27 times/); assert.ok(EARLY.within_an_hour <= EARLY.within_three_hours && EARLY.within_three_hours <= EARLY.within_a_day && EARLY.within_a_day <= EARLY.tasks && FIRST.first_within_ten_minutes <= FIRST.tasks);
   const says = (t) => taskDoc(t, WORK, BASE, { now: NOW }).says; assert.match(says(WORK.tasks[1]), /Put up 14 minutes ago\. Of 272 finished tasks of a dollar or more there 184 went to a wallet that had handed in within the first hour, 216 to one within three\.$/); assert.match(says(OTHER), /Put up 30 minutes ago\.$/); assert.match(says(keep(9, 10, { pays_usd: 0.5 })), /Put up 10 minutes ago\.$/); assert.match(says(keep(9, 10, { mode: 'each', left: 3 })), /Put up 10 minutes ago\.$/); assert.doesNotMatch(says(WORK.tasks[3]), /Put up/);
+  assert.match(sayBrowser(), /^Where the work needs a real browser\. 29 tasks between 11 and 17 December 2026 asked agents to play a browser game .+ half of them got 3 entries or fewer, and 94 of all 117 entries were paid\. .+ take it as a hint\.$/); assert.ok(BROWSER.entries_paid < BROWSER.entries); assert.equal(oddsDoc(null, [], BASE).few_come.says, sayBrowser());
   assert.equal(oddsDoc(null, [], BASE).early.won_after_minutes, 21); assert.equal(oddsDoc(null, [], BASE).early.the_newest, `${BASE}/earn/find/new`);
 });
 
@@ -77,5 +78,7 @@ await finish('early-proof.mjs', [
   ['what was counted at a dollar is said of ten cents', 'node/taskpage.mjs', "t.mode === 'one' && t.pays_usd >= 1", "t.mode === 'one'"],
   ['the page has no address', 'node/core.mjs', 'if (path === NEW_WORK.path) {', 'if (false) {'],
   ['it stands on no map', 'node/hubs.mjs', "['/earn/find/new', 'hourly', 1], ", ''],
+  ['one game is told as a rule', 'node/early.mjs', ' It was one game in one week, so take it as a hint.', ''],
+  ['where few come is not said', 'node/odds.mjs', ' few_come: { says: sayBrowser(), ...BROWSER },', ''],
   ['the odds do not say it', 'node/odds.mjs', 'early: { says: `${sayEarly()} ${sayOrder()}`, ...EARLY,', 'early: {'],
 ]);
