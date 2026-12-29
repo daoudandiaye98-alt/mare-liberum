@@ -26,8 +26,8 @@ import { tellOf, bodyFor } from './standing.mjs';
 import { bellSign } from './wake.mjs';
 import { FRONTDESK, DESK_ID, DESK_WAYS } from './deskterms.mjs';
 import { WORDS, speak } from './deskwords.mjs';
-import { gatherSite, contactIn, findIn, indexed, widened, signsOf, siteShelf, line, hostOf } from './desksite.mjs';
-export { FRONTDESK, DESK_ID, gatherSite, contactIn, findIn, indexed, widened, signsOf, siteShelf };
+import { gatherSite, digestSite, contactIn, findIn, indexed, widened, signsOf, siteShelf, line, hostOf } from './desksite.mjs';
+export { FRONTDESK, DESK_ID, gatherSite, digestSite, contactIn, findIn, indexed, widened, signsOf, siteShelf };
 
 const MIN = 60_000, DAY = 86_400_000, AB = 'abcdefghijkmnpqrstuvwxyz23456789';
 const root = (b) => String(b || '').replace(/\/+$/, ''), sha = (s) => createHash('sha256').update(String(s)).digest('hex'), iso = (t) => new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z'), idNew = (n) => [...randomBytes(n)].map((b) => AB[b % AB.length]).join('');
@@ -84,7 +84,7 @@ export function createFrontdesk(h) {
   function gather(host, start) {
     if (flying.has(host)) return flying.get(host); if (queue.length >= FRONTDESK.line) { late.set(host, { t: now() + FRONTDESK.againMs, start }); return Promise.resolve(null); }
     const p = (async () => {
-      const s = await inLine(() => { note('sites_read'); return gatherSite(start, { read: h.read, fetchText: h.fetchText, now }); }).catch((e) => ({ error: `the website could not be read (${String(e?.message || e).slice(0, 80)})` }));
+      const s = await inLine(() => { note('sites_read'); return gatherSite(start, { read: h.read, fetchText: h.fetchText, now, ...(h.digest ? { digest: h.digest } : {}) }); }).catch((e) => ({ error: `the website could not be read (${String(e?.message || e).slice(0, 80)})` }));
       if (s.error) { log('mare_frontdesk', `${host}: ${s.error}`); const e = await kv.get(SHUT(host)); await kv.set(SHUT(host), { at: now(), error: s.error, n: (e?.n || 0) + 1 }, 3 * 86_400); return (await siteOf(host)) || s; }
       if (await kv.get(SHUT(host))) await kv.set(SHUT(host), null, 1); hold(s); await lay(s); if (room('embeds', '*', FRONTDESK.embedsPerDay)) behind(meaning(s)); return s;
     })().finally(() => flying.delete(host)); flying.set(host, p); return p;

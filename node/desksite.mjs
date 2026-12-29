@@ -29,7 +29,8 @@ const decodeSafe = (s) => { try { return decodeURIComponent(s); } catch { return
 const belongs = (h, host) => h === host || (h.endsWith(`.${host}`) && /^(?:shop|store|help|hilfe|support|faq|docs?|service|tickets?|kunden|info)\./.test(h));
 
 // read(url) → { markdown, title, final, url, links, error, blocked }, fetchText(url) → { status, body }. → { host, at, pages, passages, contact, words } or { error }
-export async function gatherSite(start, { read, fetchText, now = Date.now, most = FRONTDESK.pages, ms = FRONTDESK.gatherMs }) {
+const besides = (done, host) => aside(import.meta.url, 'digestSite', [done, host], { ms: 12_000, wait: 30_000 });
+export async function gatherSite(start, { read, fetchText, now = Date.now, most = FRONTDESK.pages, ms = FRONTDESK.gatherMs, digest = besides }) {
   const sc = scopeOf(start), t0 = now(), cand = new Map(), done = [], seen = new Set(), kinds = new Map(); let why = null, missed = 0, limit = 1, tries = 2;
   const add = (u, title, plus = 0) => {
     // (an address of more than six hundred letters is no page anybody asks about, and every rule below would be held against all of it)
@@ -62,7 +63,7 @@ export async function gatherSite(start, { read, fetchText, now = Date.now, most 
   // the first page is read alone: its links say where the rest is
   await one(); limit = most; tries = most * 2; await Promise.all(Array.from({ length: FRONTDESK.lanes }, one)); if (!done.length) return { error: `no page of ${sc.host} could be read (${why || 'no text'})` };
   // a stranger's text is taken apart beside the node, with a time limit (node/aside.mjs): a page written to be read for minutes costs its own site the desk, and nobody else a second
-  let d; try { d = await aside(import.meta.url, 'digestSite', [done, sc.host], { ms: 12_000, wait: 30_000 }); } catch (e) { return { error: `the pages of ${sc.host} could not be read in time${e?.code === 'EBUSY' ? '; many sites are being read just now' : ''}` }; }
+  let d; try { d = await digest(done, sc.host); } catch (e) { return { error: `the pages of ${sc.host} could not be read in time${e?.code === 'EBUSY' ? '; many sites are being read just now' : ''}` }; }
   if (!d.passages.length) return { error: `the pages of ${sc.host} hold no text a reader can use` }; return { host: sc.host, at: now(), pages: done.map((p) => ({ url: p.url, title: p.title })), passages: d.passages, contact: d.contact, words: await indexed(d.passages) };
 }
 // the pages of one site → its passages, without what stands on every page, and how a person is reached. An order to an AI on a page is no answer to anybody
