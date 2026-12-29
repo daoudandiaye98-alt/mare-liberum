@@ -279,7 +279,7 @@ await finish('workfind-proof.mjs', [
   ['a question at the finder opens a session', 'node/core.mjs', "adoptionOf(db, cfg).question(jobOf(ip, can), 'earn', d.tasks.length + d.pays_every_valid_entry.length > 0, a.from, workKey(ip, req.headers));", "adoptionOf(db, cfg).call(workKey(ip, req.headers), null, sea.workSession?.(workKey(ip, req.headers), 'other', 'http', workNet(ip)) === true);"],
   ['the watch looks at a search instead of the finder', 'node/core.mjs', 'const paid = PAID_GOAL.exec(goal); if (paid)', 'const paid = null; if (paid)'],
   ['the line for the agent is gone from /earn', 'node/pages.mjs', '${agentLineHtml(base)}\n', '\n'],
-  ['the pages about paid work name no page for an agent with a computer of its own', 'node/workpage.mjs', 'You read it and send it yourself.</p>${ownLine()}${codeLine()}</section>', 'You read it and send it yourself.</p>${codeLine()}</section>'],
+  ['the pages about paid work name no page for an agent with a computer of its own', 'node/workpage.mjs', 'You read it and send it yourself.</p>${atWork()}${ownLine()}${codeLine()}</section>', 'You read it and send it yourself.</p>${atWork()}${codeLine()}</section>'],
   ['the line says nothing about where it came from', 'node/workpage.mjs', '&from=earn-line. Both', '. Both'],
   ['the channel a question names is forgotten', 'node/adoption.mjs', 'if (channelOf(via)) bump(', 'if (false) bump('],
   ['the hour a bounty was opened is lost', P, 'b.opened_at ? b.opened_at > since :', 'false ? true :'],
