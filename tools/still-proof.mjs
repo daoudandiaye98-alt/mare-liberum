@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mare Liberum · proof that nothing the node does at every call copies a giant list (change 381). Seen on 29 December 2026 from the inside (node/xray.mjs): 44 of 100 working milliseconds
+// Mare Liberum · proof that nothing the node does at every call copies a giant list (change 382). Seen on 29 December 2026 from the inside (node/xray.mjs): 44 of 100 working milliseconds
 // went into copying three lists to look one name up in them, and nobody else was served meanwhile.
 //   checked sites  a month's sites stand in small lists: counted once each as before, the old list taken apart once with every name kept, and no value over a few hundred names read again
 //   stores         a store met in a search is written once, together with others; one that is known writes and reads nothing

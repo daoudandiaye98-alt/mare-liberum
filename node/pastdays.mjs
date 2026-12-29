@@ -1,4 +1,4 @@
-// Mare Liberum · what a day held that is over (change 381). Pages with thirty or forty days on them read every day anew out of the state, each time as a copy of all of it: half a second in
+// Mare Liberum · what a day held that is over (change 382). Pages with thirty or forty days on them read every day anew out of the state, each time as a copy of all of it: half a second in
 // which nobody else was served, for numbers that had not changed since the day ended. A day at least two days back is read once an hour, only what the page needs of it is remembered, and
 // between two days somebody else may have his turn. Today and yesterday are read every time, as before. What comes back is for reading, never for changing.
 //   pastDays(kv, name, days, pick, tag)   [pick(value of `${name}:${day}`)] in the order of days; tag names what pick takes, one for each kind of pick

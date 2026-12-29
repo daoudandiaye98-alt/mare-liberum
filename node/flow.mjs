@@ -249,7 +249,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   async function chosenMap() { if (typeof chosen !== 'function') return {}; if (!picked || Date.now() - pickedAt > 60000) { try { picked = (await chosen()) || {}; } catch { picked = {}; } pickedAt = Date.now(); } return picked; }
   async function traceMap(fresh) { if (fresh || !memo || Date.now() - memoAt > 15000) { memo = (await kv.get('traces')) || fromLedger('traces', {}); memoAt = Date.now(); } return memo; }
   const headNow = async () => (await kv.get('flow:head')) || fromLedger('head', []);
-  // (since change 381) the words of an event of the current are found once and not at every task: half a thousand texts, cut into words a quarter of a second long
+  // (since change 382) the words of an event of the current are found once and not at every task: half a thousand texts, cut into words a quarter of a second long
   const wordsOf = new Map(), toksOf = (e) => { const s = `${e.text || ''} ${e.title || ''}`, k = `${e.id} ${s.length}`; let t = e.id ? wordsOf.get(k) : null; if (!t) { t = toks(s); if (e.id) { if (wordsOf.size > 5000) wordsOf.clear(); wordsOf.set(k, t); } } return t; };
   let sellersKnown = null, sellersAt = -Infinity; const sellersNew = new Map(), SELLERS_MS = 600_000;
   const standing = (x) => (x ? strip({ worked: x.w || 0, partly: x.p || 0, failed: x.f || 0, lastPaid: x.paid, currency: x.paid != null ? x.cur || 'USD' : undefined, last: x.t, known_failures: knownFailures(x.fc) }) : undefined);
@@ -443,7 +443,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       return out.slice(0, 12);
     },
     // sellers met in the global catalog become seeds of the sea: the next build reads their own /.well-known/ucp
-    // (since change 381) the list holds 20,000 stores, and every search for goods copied it twice to add a few: known names are remembered here, new ones are written together every ten minutes
+    // (since change 382) the list holds 20,000 stores, and every search for goods copied it twice to add a few: known names are remembered here, new ones are written together every ten minutes
     async noteSellers(list) {
       const fresh = list.filter((p) => p.storeHost && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(p.storeHost)); if (!fresh.length) return;
       sellersKnown ||= Promise.resolve(kv.get('sellers')).then((m) => new Set(m && typeof m === 'object' ? Object.keys(m) : [])); const known = await sellersKnown; if (known.size > 100_000) known.clear();

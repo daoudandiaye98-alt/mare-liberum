@@ -99,7 +99,7 @@ const SECTORS = [['shop', /shop|store|kaufen|buy|fashion|mode|schuh|shoe|cart|wa
   ['news', /news|nachrichten|zeitung|magazin|journal|times|post\b/i], ['software', /software|saas|api|developer|cloud|app\b|platform/i], ['education', /school|schule|univers|course|kurs|academy|akademie|learn/i]];
 export const sectorOf = (r) => { const t = `${r?.page?.title || ''} ${r?.page?.description || ''} ${r?.host || ''}`; for (const [k, re] of SECTORS) if (re.test(t)) return k; return 'other'; };
 export const lesbarOf = (r) => r?.reach?.status === 200 && (r?.page?.words ?? 0) >= 120 && (r?.agents || []).some((a) => a.role !== 'training' && a.allowed) && !r?.page?.noindex;
-// (since change 381) which sites a month has seen already stands in 256 small lists and no longer in the count itself. By 29 December that one value held some 98,000 names: every check of
+// (since change 382) which sites a month has seen already stands in 256 small lists and no longer in the count itself. By 29 December that one value held some 98,000 names: every check of
 // a site copied all of them to find out that it knew the site, a third of a second in which nobody else was served
 const seenList = (month, host) => `sec:seen:${month}:${h12(host).slice(0, 2)}`, laidOut = new WeakMap();
 export const noteCheck = (kv, r, t = Date.now()) => (r?.host ? serial(`sec:${monthOf(t)}`, async () => {

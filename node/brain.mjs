@@ -349,7 +349,7 @@ export function createBrain(h) {
     // the doors and places an answer offered for a task (the router's answer at /route offers its doors here)
     async offer(q, list) { return offerFor(clean(q, 300), list); },
     async pathsToHost(host) {
-      // (since change 381) every page read asked for 1,500 ways to find the few that lead to its site; where a way leads never changes, so it is looked up once
+      // (since change 382) every page read asked for 1,500 ways to find the few that lead to its site; where a way leads never changes, so it is looked up once
       const all = ((await kv.get('brain:all')) || []).slice(-1500), fresh = all.filter((id) => !leadsTo.has(id)); if (leadsTo.size > 20_000) leadsTo.clear();
       for (let i = 0; i < fresh.length; i += 100) { (await Promise.all(fresh.slice(i, i + 100).map((id) => kv.get(`brain:p:${id}`)))).forEach((p, j) => { if (!p) return; let h = ''; try { h = new URL(p.to).hostname.replace(/^www\./, ''); } catch { /* it leads nowhere */ } leadsTo.set(fresh[i + j], h); }); if (i + 100 < fresh.length) await new Promise((ok) => { setImmediate(ok); }); }
       const ps = (await Promise.all(all.filter((id) => leadsTo.get(id)?.endsWith(host)).map((id) => kv.get(`brain:p:${id}`)))).filter((p) => { try { return p && new URL(p.to).hostname.replace(/^www\./, '').endsWith(host); } catch { return false; } });

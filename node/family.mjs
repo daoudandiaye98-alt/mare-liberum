@@ -7,7 +7,7 @@
 export const FAMILY = Object.freeze({ same: 0.55, inside: 0.8, words: 9, title: 6 });
 const fold = (s) => String(s ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 const runs = (w) => { const s = new Set(); for (let i = 0; i + 2 < w.length; i++) s.add(`${w[i]} ${w[i + 1]} ${w[i + 2]}`); return s; };
-// (since change 381) a text is cut into its words once: one search compared a hundred texts with each other, cut both anew at every comparison, and did so again whenever another engine answered
+// (since change 382) a text is cut into its words once: one search compared a hundred texts with each other, cut both anew at every comparison, and did so again whenever another engine answered
 const cut = new Map(), pieceOf = (s) => { const k = String(s ?? ''); let x = cut.get(k); if (!x) { const w = fold(k); x = { w, set: null, nums: null }; if (cut.size > 3000) cut.clear(); cut.set(k, x); } return x; }, runsOf = (x) => (x.set ||= runs(x.w)), numsOf = (x) => (x.nums ||= [...new Set(x.w.filter((t) => /^\d/.test(t)))]);
 export function sameText(a, b) {
   const x = pieceOf(a), y = pieceOf(b); if (Math.min(x.w.length, y.w.length) < FAMILY.words) return false; const p = runsOf(x), q = runsOf(y); let n = 0; for (const r of p) if (q.has(r)) n++;
