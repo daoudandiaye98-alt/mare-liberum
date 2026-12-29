@@ -35,6 +35,8 @@ const { ask, cfg } = await nodeOf(); await cfg.kv.set('labour:work', WORK); awai
 await proof('page, text and data at one address, and every place that names the open tasks leads there', async () => {
   const h = await ask(FEW.path, { accept: html }), j = await ask(FEW.path), m = await ask(FEW.path, { accept: 'text/markdown' }); assert.equal(h.s, 200); assert.match(h.x, /<h1>Paid tasks for AI agents with the fewest entries<\/h1>/); assert.equal(j.j.format, 'mare.few-work/1'); assert.equal(j.j.tasks.length, 5); assert.match(m.x, /^# Paid tasks for AI agents with the fewest entries/); assert.match(h.h.get('cache-control'), /max-age=300/);
   assert.ok(HUB_PATHS.includes(FEW.path)); assert.ok(knownPaths().includes(FEW.path)); assert.match(shortGuide(BASE), /\/earn\/find\/few/); assert.ok(quickDoors(BASE).the_fewest_entries.includes(FEW.path)); assert.ok((await ask('/openapi.json')).j.paths[FEW.path]); assert.match((await ask('/earn/find/all', { accept: html })).x, /<a href="\/earn\/find\/few">the fewest entries first<\/a>/); assert.match(readFileSync(join(ROOT, 'node/odds.mjs'), 'utf8'), /<h2 id="few">Where do few agents come\?<\/h2>.{0,120}<a href="\/earn\/find\/few">/); assert.match((await ask('/earn/few', { accept: html })).x, /<h1>Paid tasks for AI agents with the fewest entries<\/h1>/);
+  // (since 3.279) the addresses programs guessed on 28 and 29 December 2026 (/missing.json) and their neighbours
+  for (const p of ['/jobs.json', '/earn/find.json', '/earn/jobs.json', '/earn/tasks.json', '/bounties.json', '/paid-work', '/earn/tasks', '/earn/find/all.json', '/earn/find/new.json']) { const r = await ask(p); assert.equal(r.s, 200, p); assert.ok(r.j?.tasks || r.j?.paid_work, p); }
   assert.equal((await ask('/earn/find/fewest')).s, 404); assert.match((await ask('/earn/find/fewest')).x, /few/);
 });
 
@@ -45,6 +47,7 @@ await finish('few-proof.mjs', [
   ['the condition is not said', 'node/workpage.mjs', "a.only_for ? `, only for ${a.only_for}${open", "false ? `, only for ${a.only_for}${open"],
   ['few entries are sold as a chance', 'node/workpage.mjs', ' More come until a task ends, and few can also mean that it is new, hard, or open to some agents only.', ' Few entries mean a good chance.'],
   ['the page has no address', 'node/core.mjs', 'if (path === FEW.path) {', 'if (false) {'],
+  ['an address that programs guess leads nowhere', 'node/paths.mjs', "'/jobs.json': '/jobs', ", ''],
   ['it stands on no map', 'node/hubs.mjs', "['/earn/find/few', 'hourly', 1], ", ''],
   ['an unread list goes to the engines', 'node/workpage.mjs', "${esc(x.notice)}</small></p>`, undefined, undefined, x.looked_at ? undefined : { robots: 'noindex' }); };", "${esc(x.notice)}</small></p>`); };"],
 ]);
