@@ -64,7 +64,7 @@ export function robotsFix(body, status, { sitemap = null, day = new Date().toISO
     const keep = starRules(src);
     out = `${out ? `${out}\n\n` : ''}# AI assistants and AI search may read this site for the people who ask them (added ${day})\n${shut.map((n) => `User-agent: ${n}`).join('\n')}\n${[...new Set([...keep, 'Allow: /'])].join('\n')}\n`;
   }
-  if (sitemap && !/^\s*sitemap\s*:/im.test(out)) out = `${out.trimEnd()}${out.trim() ? '\n\n' : ''}Sitemap: ${sitemap}\n`;
+  if (sitemap && !/^[ \t]*sitemap\s*:/im.test(out)) out = `${out.trimEnd()}${out.trim() ? '\n\n' : ''}Sitemap: ${sitemap}\n`;
   if (!out.trim()) { if (!sitemap) return { body: src, changed: [], wall: false, unchanged: true }; out = 'User-agent: *\nAllow: /\n'; }
   // read back with the check's own parser: nothing a reading agent needs stays closed, nothing that was open closes,
   // every training crawler keeps its answer

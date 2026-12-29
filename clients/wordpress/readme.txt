@@ -2,7 +2,7 @@
 Contributors: mareliberum
 Tags: chatbot, faq, customer support, ai, help desk
 Requires at least: 5.8
-Tested up to: 7.0
+Tested up to: 7.2
 Requires PHP: 7.2
 Stable tag: 1.0.0
 License: GPLv2 or later
@@ -18,16 +18,17 @@ Visitors ask about prices, delivery, opening hours or how something works. The f
 * Settled means: the visitor says it helped, or he opens the place that was named and does not ask again for ten minutes. Everything else costs nothing. A paid case that was none you give back with one click.
 * Every number, every address and every quote of an answer is looked for on your pages before the visitor sees it. What does not stand there is not said.
 * No cookies, nothing stored in the browser, no fonts and no pictures from elsewhere.
-* It speaks German and English, by the language of the page.
+* It answers in the language of the question; the window speaks eleven languages, by the language of the page.
 * When you publish or change a page, the desk reads your website again by itself.
+* What a visitor writes for a person comes to you as a mail; you answer it directly. The dashboard shows what was settled and what your pages do not say.
 
 == External services ==
 
 This plugin needs a service: mareliberum.dev, run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany.
 
 * Nothing is sent before an administrator presses the button under Settings > Front Desk. Then the address and the name of the website are sent, and the service reads its public pages, as far as robots.txt allows.
-* From then on every page loads one script from mareliberum.dev. What a visitor writes into the window is sent to the service, which answers it; a language model at Hetzner in the EU words the answer. Questions and answers are kept for 30 days, without a name and without an IP address. What a visitor leaves for a person is passed on to you and not kept.
-* After you publish, change or take back a page the plugin asks the service to read the website again.
+* From then on every page loads one script from mareliberum.dev. What a visitor writes into the window is sent to the service, which answers it; a language model at Hetzner in the EU words the answer. Questions and answers are kept for 30 days, without an IP address. Against misuse the service counts, under a name for the network that is drawn anew every day, how often was asked, and deletes this after two days. What a visitor leaves for a person is passed on to this website, which mails it to the address of the administrator, and is not kept by the service.
+* After you publish, change or take back a page the plugin asks the service to read the website again. While an administrator is logged in it asks at most once an hour how the desk is doing.
 * When you remove the desk or delete the plugin, the service deletes the desk and everything kept of it.
 
 Terms: https://mareliberum.dev/terms

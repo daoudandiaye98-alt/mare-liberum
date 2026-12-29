@@ -43,8 +43,10 @@ export function tellOf(raw, check) {
   if (raw == null || raw === '') return null; const s = String(raw).trim(); if (s.length > STANDING.urlMax) return { bad: `tell is longer than ${STANDING.urlMax} characters` }; let u; try { u = new URL(s); } catch { return { bad: 'tell is an https address' }; } if (u.username || u.password) return { bad: 'tell may not carry a user or a password' };
   const c = check(u.origin); if (!c || c.bad) return { bad: `tell must be a public https address (${String(c?.bad || 'it is empty').replace(/^callback_url /, 'it ')})` }; u.hash = ''; const m = MADE.find(([rx]) => rx.test(c.host)); return { u: u.toString(), host: c.host, as: m?.[1] || 'json', to: m?.[2] || c.host, made: !!m };
 }
+// what a stranger wrote is text in the chat of the owner: no call to everybody (<!channel>, @everyone, <users/all>) and no link that wears another name
+const tame = { slack: (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), discord: (t) => t.replace(/\]\(/g, '] ('), teams: (t) => t.replace(/\]\(/g, '] (').replace(/<at>/gi, '‹at›'), text: (t) => t.replace(/</g, '‹').replace(/>/g, '›') };
 export function bodyFor(as, m) {
-  const text = [`${m.about}: ${m.says}`, ...(m.new || []).slice(0, 5).map((l) => `• ${l}`)].join('\n').slice(0, 1800);
+  const plain = [`${m.about}: ${m.says}`, ...(m.new || []).slice(0, 5).map((l) => `• ${l}`)].join('\n').slice(0, 1800), text = tame[as] ? tame[as](plain) : plain;
   if (as === 'slack' || as === 'text') return { type: 'application/json', text: JSON.stringify({ text }) }; if (as === 'discord') return { type: 'application/json', text: JSON.stringify({ content: text, allowed_mentions: { parse: [] } }) }; if (as === 'plain') return { type: 'text/plain; charset=utf-8', text };
   if (as === 'teams') return { type: 'application/json', text: JSON.stringify({ type: 'message', attachments: [{ contentType: 'application/vnd.microsoft.card.adaptive', content: { $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', type: 'AdaptiveCard', version: '1.4', body: [{ type: 'TextBlock', text, wrap: true }] } }] }) };
   return { type: 'application/json', text: JSON.stringify({ ...m, text }) };

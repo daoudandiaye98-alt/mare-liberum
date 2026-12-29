@@ -1,7 +1,7 @@
 // Mare Liberum · the terms of the front desk (node/frontdesk.mjs) in one place that needs nothing else: what a case costs, how many are free, how long things are kept (since 29 December 2026)
 const MIN = 60_000, DAY = 86_400_000;
-export const FRONTDESK = Object.freeze({ path: '/frontdesk', data: '/frontdesk.json', usd: 0.49, units: 490, free: 10, pages: 40, lanes: 4, gatherMs: 60_000, passages: 700, freshMs: 7 * DAY, days: 400, q: 500, shown: 8, tokens: 2600, sayMs: 9000, waitMs: 12_000,
-  perNetDay: 40, helpedPerNetDay: 3, tryPerDay: 60, freePerDay: 300, gathers: 6, againMs: 10 * MIN, cap: 40, capMost: 5000, cases: 300, caseDays: 30, settleMs: 10 * MIN, backs: 3, backShare: 0.2, madePerNetDay: 30, sitesPerDay: 2000, kept: 60, tickMs: MIN, words: 2000 });
+export const FRONTDESK = Object.freeze({ path: '/frontdesk', data: '/frontdesk.json', usd: 0.49, units: 490, free: 10, loose: 50, pages: 40, lanes: 4, gatherMs: 60_000, passages: 700, freshMs: 7 * DAY, siteDays: 35, days: 400, q: 500, shown: 8, tokens: 2600, sayMs: 9000, waitMs: 12_000,
+  perNetDay: 40, helpedPerNetDay: 3, tryPerDay: 60, freePerDay: 300, asksPerCase: 100, gathers: 6, line: 300, embedsPerDay: 500, againMs: 10 * MIN, lookMs: 60 * MIN, cap: 40, capMost: 5000, cases: 300, caseDays: 30, settleMs: 10 * MIN, backs: 3, backShare: 0.2, madePerNetDay: 30, madePerDay: 20_000, kept: 60, keptSigns: 400, shownPaid: 300, tickMs: MIN, words: 2000 });
 export const DESK_ID = /^fd_[a-z2-9]{14}$/;
 // who led somebody here: counted per day, so that the way that brings desks is seen (node/frontdesk.mjs numbers)
 export const DESK_WAYS = Object.freeze(['page', 'desk', 'site', 'check', 'customers', 'report', 'wordpress', 'mcp', 'agent']);

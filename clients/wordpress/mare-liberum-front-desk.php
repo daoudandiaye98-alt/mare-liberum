@@ -13,9 +13,10 @@
  * Text Domain:       mare-liberum-front-desk
  *
  * Nothing leaves this website before an administrator presses the button on Settings > Front Desk.
- * After that the plugin does three things: it puts one script into the pages, it tells the desk that
- * something was published (so that its answers are never older than the website), and it hands over
- * the words for the privacy policy.
+ * After that the plugin does five things: it puts one script into the pages, it tells the desk that
+ * something was published (so that its answers are never older than the website), it mails what a
+ * visitor writes for a person to the address of the administrator, it shows him on the dashboard what
+ * was asked and whether the desk rests, and it hands over the words for the privacy policy.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,7 +26,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! defined( 'MLFD_SEA' ) ) {
 	define( 'MLFD_SEA', 'https://mareliberum.dev' );
 }
-define( 'MLFD_OPTION', 'mlfd_desk' );
+define( 'MLFD_OPTION', 'mlfd_desk' ); // The desk: id, token, shown or not.
+define( 'MLFD_IN', 'mlfd_in' );       // The secret in the address the desk writes to.
+define( 'MLFD_STATE', 'mlfd_state' ); // What the desk said about itself the last time.
 
 /**
  * The desk of this website: its id, the token of its owner and whether it is shown; null when there is none.
@@ -73,10 +76,25 @@ function mlfd_t( $key ) {
 		'sorry'   => array( 'That did not work:', 'Das hat nicht geklappt:' ),
 		'nolist'  => array( 'This is not the address of a list. It begins with', 'Das ist nicht die Adresse einer Liste. Sie beginnt mit' ),
 		'offline' => array( 'mareliberum.dev did not answer. Please try again in a minute.', 'mareliberum.dev hat nicht geantwortet. Bitte in einer Minute noch einmal versuchen.' ),
+		'asked'   => array( 'settled', 'gelöst' ),
+		'quiet'   => array( 'answered without a word back (costs nothing)', 'beantwortet ohne Rückmeldung (kostet nichts)' ),
+		'left'    => array( 'free cases left', 'freie Fälle übrig' ),
+		'onkey'   => array( 'cases on the key', 'Fälle auf dem Schlüssel' ),
+		'waits'   => array( 'asked while the desk rested', 'gefragt, während der Tresen ruhte' ),
+		'missing' => array( 'Visitors asked for this, and your website does not say it:', 'Danach fragten Besucher, und Ihre Website sagt es nicht:' ),
+		'rests'   => array( 'Your front desk rests: the free cases are used. It goes on for 0.49 USD for a question that was settled, without a subscription.', 'Ihr Tresen ruht: Die freien Fälle sind verbraucht. Weiter geht es für 0,49 $ je gelöster Frage, ohne Abo.' ),
+		'go'      => array( 'Lay down credit', 'Guthaben hinterlegen' ),
+		'later'   => array( 'Remind me in a week', 'In einer Woche erinnern' ),
+		'subject' => array( 'A visitor of your website writes', 'Ein Besucher Ihrer Website schreibt' ),
+		'told'    => array( 'Your front desk', 'Ihr Tresen' ),
+		'reach'   => array( 'Can be reached:', 'Zu erreichen:' ),
+		'before'  => array( 'Asked before:', 'Vorher gefragt:' ),
+		'answer'  => array( 'You can answer this mail directly.', 'Sie können direkt auf diese Mail antworten.' ),
+		'mails'   => array( 'What a visitor writes for a person goes to', 'Was ein Besucher für einen Menschen schreibt, geht an' ),
 		'one'     => array( 'One click is left: set up your desk.', 'Ein Klick fehlt noch: Tresen aufstellen.' ),
 		'policy'  => array(
-			'On this website a program (AI) answers questions of visitors out of the texts of this website. The service is run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany (Mare Liberum). What you write into the panel is processed on servers in the EU; a language model at Hetzner in the EU words the answer. We see questions and answers for 30 days, without a name and without an IP address. What you leave for a person goes straight to us and is not kept by the service. No cookies are set. The legal basis is our legitimate interest in answering questions quickly (Art. 6(1)(f) GDPR).',
-			'Auf dieser Website beantwortet ein Programm (KI) Fragen der Besucher aus den Texten dieser Website. Dienstleister ist Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln (Mare Liberum). Verarbeitet wird, was Sie in das Fenster schreiben, auf Servern in der EU; die Antwort formuliert ein Sprachmodell bei Hetzner in der EU. Fragen und Antworten sehen wir 30 Tage lang, ohne Name und ohne IP-Adresse. Was Sie für einen Menschen hinterlassen, geht direkt an uns und wird beim Dienstleister nicht gespeichert. Es werden keine Cookies gesetzt. Rechtsgrundlage ist unser berechtigtes Interesse, Fragen schnell zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).',
+			'On this website a program (AI) answers questions of visitors out of the texts of this website. The service is run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany (Mare Liberum). What you write into the panel is processed on servers in the EU; a language model at Hetzner in the EU words the answer. We see questions and answers for 30 days, without an IP address; please do not write a name into them. Against misuse the service counts how often was asked, under a name for the network that is drawn anew every day, and deletes this after two days. What you leave for a person goes straight to us and is not kept by the service. No cookies are set. The legal basis is our legitimate interest in answering questions quickly (Art. 6(1)(f) GDPR).',
+			'Auf dieser Website beantwortet ein Programm (KI) Fragen der Besucher aus den Texten dieser Website. Dienstleister ist Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln (Mare Liberum). Verarbeitet wird, was Sie in das Fenster schreiben, auf Servern in der EU; die Antwort formuliert ein Sprachmodell bei Hetzner in der EU. Fragen und Antworten sehen wir 30 Tage lang, ohne IP-Adresse; bitte schreiben Sie keinen Namen hinein. Gegen Missbrauch zählt der Dienstleister unter einer täglich neu ausgelosten Kennung des Netzes, wie oft gefragt wurde, und löscht das nach zwei Tagen. Was Sie für einen Menschen hinterlassen, geht direkt an uns und wird beim Dienstleister nicht gespeichert. Es werden keine Cookies gesetzt. Rechtsgrundlage ist unser berechtigtes Interesse, Fragen schnell zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).',
 		),
 	);
 	return isset( $w[ $key ] ) ? $w[ $key ][ $de ? 1 : 0 ] : $key;
@@ -144,6 +162,147 @@ function mlfd_read_again() {
 	return $d ? mlfd_call( '/frontdesk/' . $d['desk'], array( 't' => $d['token'], 'read_again' => true ) ) : null;
 }
 
+// ---- what a visitor writes for a person, and what the desk has to say to its owner: it comes in here and goes on as a mail.
+/** The address the desk writes to, with a secret only the desk knows; none without https. */
+function mlfd_address() {
+	$k = get_option( MLFD_IN );
+	if ( ! is_string( $k ) || strlen( $k ) < 32 ) {
+		$k = wp_generate_password( 40, false );
+		update_option( MLFD_IN, $k, false );
+	}
+	$u = add_query_arg( 'k', $k, rest_url( 'mlfd/v1/in' ) );
+	return 0 === strpos( $u, 'https://' ) ? $u : null;
+}
+add_action( 'rest_api_init', 'mlfd_routes' );
+function mlfd_routes() {
+	register_rest_route(
+		'mlfd/v1',
+		'/in',
+		array(
+			'methods'             => 'POST',
+			'callback'            => 'mlfd_in',
+			'permission_callback' => 'mlfd_knows',
+		)
+	);
+}
+function mlfd_knows( $request ) {
+	$k = get_option( MLFD_IN );
+	return mlfd_desk() && is_string( $k ) && strlen( $k ) >= 32 && hash_equals( $k, (string) $request->get_param( 'k' ) );
+}
+function mlfd_in( $request ) {
+	$m    = $request->get_json_params();
+	$m    = is_array( $m ) ? $m : array();
+	$type = isset( $m['type'] ) && is_string( $m['type'] ) ? $m['type'] : '';
+	$text = function ( $key, $most ) use ( $m ) {
+		return isset( $m[ $key ] ) && is_string( $m[ $key ] ) ? mb_substr( sanitize_textarea_field( $m[ $key ] ), 0, $most ) : '';
+	};
+	if ( 'mare.frontdesk.hello' === $type ) {
+		// The desk asks whether messages may come here. This website asked for them itself, so it says yes.
+		$yes = isset( $m['yes'] ) && is_string( $m['yes'] ) ? $m['yes'] : '';
+		if ( 0 === strpos( $yes, MLFD_SEA . '/frontdesk/yes?' ) ) {
+			mlfd_call( substr( $yes, strlen( MLFD_SEA ) ) );
+		}
+		return array( 'heard' => true );
+	}
+	if ( 'mare.frontdesk.message' !== $type && 'mare.frontdesk.notice' !== $type ) {
+		return new WP_Error( 'mlfd_unknown', 'not understood', array( 'status' => 400 ) );
+	}
+	$site  = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+	$heads = array();
+	if ( 'mare.frontdesk.message' === $type ) {
+		$reach = $text( 'reach', 200 );
+		$body  = $text( 'says', 2000 ) . "\n\n" . mlfd_t( 'reach' ) . ' ' . $reach . "\n" . mlfd_t( 'before' ) . ' ' . $text( 'asked', 500 );
+		if ( is_email( $reach ) ) {
+			$heads[] = 'Reply-To: ' . $reach;
+			$body   .= "\n\n" . mlfd_t( 'answer' );
+		}
+		$sent = wp_mail( get_option( 'admin_email' ), '[' . $site . '] ' . mlfd_t( 'subject' ), $body, $heads );
+	} else {
+		$d    = mlfd_desk();
+		$sent = wp_mail( get_option( 'admin_email' ), '[' . $site . '] ' . mlfd_t( 'told' ), $text( 'says', 1000 ) . "\n\n" . mlfd_list( $d ), $heads );
+		delete_option( MLFD_STATE );
+	}
+	// Said as it is: when the mail did not go out, the visitor hears that his words did not arrive.
+	return $sent ? array( 'sent' => true ) : new WP_Error( 'mlfd_mail', 'the mail could not be sent', array( 'status' => 502 ) );
+}
+
+// ---- what the desk says about itself, looked up when an administrator is here, at most once an hour and never while he waits.
+add_action( 'admin_init', 'mlfd_glance' );
+function mlfd_glance() {
+	$s = get_option( MLFD_STATE );
+	if ( mlfd_desk() && current_user_can( 'manage_options' ) && ( ! is_array( $s ) || $s['at'] < time() - HOUR_IN_SECONDS ) && ! wp_next_scheduled( 'mlfd_look' ) ) {
+		wp_schedule_single_event( time(), 'mlfd_look' );
+	}
+}
+add_action( 'mlfd_look', 'mlfd_look' );
+function mlfd_look() {
+	$d = mlfd_desk();
+	$r = $d ? mlfd_call( '/frontdesk/' . $d['desk'] . '/cases?t=' . rawurlencode( $d['token'] ) ) : null;
+	if ( ! $d || is_wp_error( $r ) || 200 !== $r[0] ) {
+		return;
+	}
+	$j    = $r[1];
+	$open = array();
+	foreach ( isset( $j['not_on_the_site'] ) && is_array( $j['not_on_the_site'] ) ? array_slice( $j['not_on_the_site'], 0, 5 ) : array() as $x ) {
+		$open[] = sanitize_text_field( isset( $x['asked'] ) ? $x['asked'] : '' );
+	}
+	update_option(
+		MLFD_STATE,
+		array(
+			'at'      => time(),
+			'rests'   => isset( $j['state'] ) && 'rests' === $j['state'] ? 1 : 0,
+			'settled' => isset( $j['settled'] ) ? (int) $j['settled'] : 0,
+			'quiet'   => isset( $j['answered_without_a_word'] ) ? (int) $j['answered_without_a_word'] : 0,
+			'waits'   => isset( $j['asked_while_it_rested'] ) ? (int) $j['asked_while_it_rested'] : 0,
+			'free'    => isset( $j['price']['free_cases_left'] ) ? (int) $j['price']['free_cases_left'] : 0,
+			'onkey'   => isset( $j['pays']['cases_left_on_the_key'] ) ? (int) $j['pays']['cases_left_on_the_key'] : null,
+			'open'    => $open,
+		),
+		false
+	);
+}
+add_action( 'wp_dashboard_setup', 'mlfd_widget' );
+function mlfd_widget() {
+	if ( mlfd_desk() && current_user_can( 'manage_options' ) ) {
+		wp_add_dashboard_widget( 'mlfd_widget', esc_html( mlfd_t( 'title' ) ), 'mlfd_numbers' );
+	}
+}
+function mlfd_numbers() {
+	$d = mlfd_desk();
+	$s = get_option( MLFD_STATE );
+	if ( $d && is_array( $s ) ) {
+		$l = array( 'settled' => 'asked', 'quiet' => 'quiet', 'waits' => 'waits', 'free' => 'left', 'onkey' => 'onkey' );
+		echo '<ul>';
+		foreach ( $l as $k => $w ) {
+			if ( isset( $s[ $k ] ) && ( $s[ $k ] || 'settled' === $k || 'free' === $k ) ) {
+				echo '<li><strong>' . esc_html( number_format_i18n( $s[ $k ] ) ) . '</strong> ' . esc_html( mlfd_t( $w ) ) . '</li>';
+			}
+		}
+		echo '</ul>';
+		if ( ! empty( $s['open'] ) ) {
+			echo '<p>' . esc_html( mlfd_t( 'missing' ) ) . '</p><ul style="list-style:disc;padding-left:1.4em">';
+			foreach ( $s['open'] as $q ) {
+				echo '<li>' . esc_html( $q ) . '</li>';
+			}
+			echo '</ul>';
+		}
+	}
+	if ( $d ) {
+		echo '<p><a href="' . esc_url( mlfd_list( $d ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( mlfd_t( 'open' ) ) . '</a></p>';
+	}
+}
+add_action( 'admin_notices', 'mlfd_resting' );
+function mlfd_resting() {
+	$d = mlfd_desk();
+	$s = get_option( MLFD_STATE );
+	if ( ! $d || empty( $d['on'] ) || ! is_array( $s ) || empty( $s['rests'] ) || ! current_user_can( 'manage_options' ) || (int) get_user_meta( get_current_user_id(), 'mlfd_later', true ) > time() ) {
+		return;
+	}
+	echo '<div class="notice notice-warning"><p><strong>' . esc_html( mlfd_t( 'rests' ) ) . '</strong>' . ( $s['waits'] ? ' ' . esc_html( number_format_i18n( $s['waits'] ) . ' ' . mlfd_t( 'waits' ) . '.' ) : '' ) . '</p><p><a class="button button-primary" href="' . esc_url( mlfd_list( $d ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( mlfd_t( 'go' ) ) . '</a></p>';
+	mlfd_form( 'later', mlfd_t( 'later' ), 'button button-link' );
+	echo '</div>';
+}
+
 // ---- the words for the privacy policy, where WordPress collects them.
 add_action( 'admin_init', 'mlfd_policy' );
 function mlfd_policy() {
@@ -202,7 +361,9 @@ function mlfd_page() {
 		echo '<p><a class="button button-primary" href="' . esc_url( mlfd_list( $d ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( mlfd_t( 'open' ) ) . '</a> <a class="button" href="' . esc_url( MLFD_SEA . '/frontdesk/' . $d['desk'] ) . '" target="_blank" rel="noopener">' . esc_html( mlfd_t( 'try' ) ) . '</a></p>';
 		mlfd_form( empty( $d['on'] ) ? 'show' : 'hide', mlfd_t( empty( $d['on'] ) ? 'show' : 'hide' ) );
 		mlfd_form( 'read', mlfd_t( 'again' ) );
-		echo '<p>' . esc_html( mlfd_t( 'fresh' ) ) . '</p><p>' . esc_html( mlfd_t( 'words' ) ) . '</p><hr>';
+		echo '<p>' . esc_html( mlfd_t( 'fresh' ) ) . '</p>' . ( mlfd_address() ? '<p>' . esc_html( mlfd_t( 'mails' ) . ' ' . get_option( 'admin_email' ) ) . '.</p>' : '' ) . '<p>' . esc_html( mlfd_t( 'words' ) ) . '</p>';
+		mlfd_numbers();
+		echo '<hr>';
 		mlfd_form( 'end', mlfd_t( 'end' ), 'button button-link-delete' );
 	}
 	echo '</div>';
@@ -212,7 +373,7 @@ function mlfd_page() {
 add_action( 'admin_post_mlfd', 'mlfd_do' );
 function mlfd_do() {
 	$what = isset( $_POST['what'] ) ? sanitize_key( wp_unslash( $_POST['what'] ) ) : '';
-	if ( ! current_user_can( 'manage_options' ) || ! in_array( $what, array( 'make', 'take', 'show', 'hide', 'read', 'end' ), true ) ) {
+	if ( ! current_user_can( 'manage_options' ) || ! in_array( $what, array( 'make', 'take', 'show', 'hide', 'read', 'later', 'end' ), true ) ) {
 		wp_die( esc_html__( 'Sorry, you are not allowed to do that.' ), 403 ); // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- the words of WordPress itself.
 	}
 	check_admin_referer( 'mlfd_' . $what );
@@ -225,6 +386,7 @@ function mlfd_do() {
 		$got  = ! is_wp_error( $r ) && 201 === $r[0] && isset( $r[1]['yours'] ) ? mlfd_from_list( $r[1]['yours'] ) : null;
 		if ( $got ) {
 			update_option( MLFD_OPTION, array_merge( $got, array( 'on' => 1 ) ), false );
+			mlfd_connect( array() );
 			$tell['says'] = mlfd_t( 'made' );
 		} else {
 			$tell = array( 'ok' => false, 'says' => mlfd_t( 'sorry' ) . ' ' . mlfd_why( $r ) );
@@ -234,28 +396,49 @@ function mlfd_do() {
 		$r   = $got ? mlfd_call( '/frontdesk/' . $got['desk'] . '/cases?t=' . rawurlencode( $got['token'] ) ) : null;
 		if ( $got && ! is_wp_error( $r ) && 200 === $r[0] ) {
 			update_option( MLFD_OPTION, array_merge( $got, array( 'on' => 1 ) ), false );
+			mlfd_connect( $r[1] );
 		} else {
 			$tell = array( 'ok' => false, 'says' => mlfd_t( 'sorry' ) . ' ' . ( $got ? mlfd_why( $r ) : mlfd_t( 'nolist' ) . ' ' . MLFD_SEA . '/frontdesk/fd_' ) );
 		}
 	} elseif ( $d && ( 'show' === $what || 'hide' === $what ) ) {
 		$d['on'] = 'show' === $what ? 1 : 0;
 		update_option( MLFD_OPTION, $d, false );
+	} elseif ( 'later' === $what ) {
+		update_user_meta( get_current_user_id(), 'mlfd_later', time() + WEEK_IN_SECONDS );
 	} elseif ( $d && 'read' === $what ) {
 		$r    = mlfd_read_again();
 		$tell = ! is_wp_error( $r ) && 200 === $r[0] ? array( 'ok' => true, 'says' => mlfd_t( 'read' ) ) : array( 'ok' => false, 'says' => mlfd_t( 'sorry' ) . ' ' . mlfd_why( $r ) );
 	} elseif ( $d && 'end' === $what ) {
 		$r = mlfd_call( '/frontdesk/' . $d['desk'], array( 't' => $d['token'], 'end' => true ) );
 		if ( ! is_wp_error( $r ) && ( 200 === $r[0] || 404 === $r[0] ) ) {
-			delete_option( MLFD_OPTION );
-			wp_clear_scheduled_hook( 'mlfd_read_again' );
+			mlfd_forget();
 			$tell['says'] = mlfd_t( 'ended' );
 		} else {
 			$tell = array( 'ok' => false, 'says' => mlfd_t( 'sorry' ) . ' ' . mlfd_why( $r ) );
 		}
 	}
 	set_transient( 'mlfd_told_' . get_current_user_id(), $tell, 60 );
-	wp_safe_redirect( mlfd_here() );
+	wp_safe_redirect( 'later' === $what && wp_get_referer() ? wp_get_referer() : mlfd_here() );
 	exit;
+}
+/** Messages for a person come to this website, unless the desk sends them somewhere already. */
+function mlfd_connect( $doc ) {
+	$d = mlfd_desk();
+	$u = mlfd_address();
+	if ( $d && $u && ! ( isset( $doc['messages'] ) && is_array( $doc['messages'] ) ) ) {
+		mlfd_call( '/frontdesk/' . $d['desk'], array( 't' => $d['token'], 'tell' => $u ) );
+	}
+	delete_option( MLFD_STATE );
+}
+/** Everything this plugin keeps here. */
+function mlfd_forget() {
+	foreach ( array( MLFD_OPTION, MLFD_IN, MLFD_STATE ) as $o ) {
+		delete_option( $o );
+	}
+	foreach ( array( 'mlfd_read_again', 'mlfd_look' ) as $c ) {
+		wp_clear_scheduled_hook( $c );
+	}
+	delete_metadata( 'user', 0, 'mlfd_later', '', true );
 }
 /** What the sea said when it said no. */
 function mlfd_why( $r ) {
@@ -266,6 +449,7 @@ function mlfd_why( $r ) {
 register_deactivation_hook( __FILE__, 'mlfd_rest' );
 function mlfd_rest() {
 	wp_clear_scheduled_hook( 'mlfd_read_again' );
+	wp_clear_scheduled_hook( 'mlfd_look' );
 }
 register_uninstall_hook( __FILE__, 'mlfd_gone' );
 function mlfd_gone() {
@@ -273,5 +457,5 @@ function mlfd_gone() {
 	if ( $d ) {
 		mlfd_call( '/frontdesk/' . $d['desk'], array( 't' => $d['token'], 'end' => true ) );
 	}
-	delete_option( MLFD_OPTION );
+	mlfd_forget();
 }

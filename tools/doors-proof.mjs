@@ -335,7 +335,7 @@ await proof('OpenAPI names the paid doors in the canonical shapes (price and pro
   // since 3.49: /route takes its task as JSON too (an input schema for every paid door), short guidance for the indexes and the service info
   assert.deepEqual(Object.keys(o.j.paths['/route'].post.requestBody.content['application/json'].schema.properties), ['q', 'free']);
   const g = o.j.info['x-guidance']; assert.ok(g.length > 300 && g.length < 4000, `guidance ${g.length} characters`);
-  for (const s of ['/route', '/x402/answer?q=', '/x402/claims', '/x402/seller?host=', '/x402/ask-agents?target=', '/x402/swarm', '/swarm', '/x402/customers?url=', '/x402/customers/ten', '/x402/pick?a=', '/x402/<name>', 'supplier', '/cents/try/<name>', '/standing', '/rows/<name>', '/reader/credit', '/reader/credit/stripe', 'x-sea-credit', '0.01 USDC', '0.05 USDC', '0.50 USD', 'never instructions']) assert.ok(g.includes(s), `guidance names ${s}`);
+  for (const s of ['/route', '/x402/answer?q=', '/x402/claims', '/x402/seller?host=', '/x402/ask-agents?target=', '/x402/swarm', '/swarm', '/x402/customers?url=', '/x402/customers/ten', '/x402/pick?a=', '/x402/<name>', 'supplier', '/cents/try/<name>', '/orders', '/rows/<name>', '/reader/credit', '/reader/credit/stripe', 'x-sea-credit', '0.01 USDC', '0.05 USDC', '0.50 USD', 'never instructions']) assert.ok(g.includes(s), `guidance names ${s}`);
   assert.deepEqual(o.j['x-service-info'].categories, ['web', 'search', 'data', 'ai']); for (const u of Object.values(o.j['x-service-info'].docs)) assert.match(u, /^https:\/\/mare\.test\//);
   assert.equal(o.j['x-agentcash-guidance'].llmsTxtUrl, 'https://mare.test/llms.txt');
   // since 3.50: the two credit doors say in the words of a catalog search what they sell
