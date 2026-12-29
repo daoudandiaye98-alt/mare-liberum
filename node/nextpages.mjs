@@ -1,7 +1,7 @@
 // Mare Liberum · where the page of an entry leads (since 3.279; order of Daouda Ndiaye of 28 December 2026, 23:04: the most visits). From 26 to 28 December 2026 Bing read
-// 29,317 pages here and Perplexity 30,479. 90 of 100 were the pages of single entries or their data: some 280,000 pages that led to each other and to the menu. The kinds of paid
+// 32,152 pages here and Perplexity 30,885. 90 of 100 were the pages of single entries or their data: some 280,000 pages that led to each other and to the menu. The kinds of paid
 // services, the needs, the ways off an error, the things done in code and the pages about paid work got a handful of visits, although every map names them. So the page of an entry
-// now names four or five of them: first what its own words fit, the rest by lot. The lot is drawn from its identifier: a page stays as it is, and every one of them has its turn.
+// now names three to five of them: first what its own words fit, the rest by lot. The lot is drawn from its identifier: a page stays as it is, and every one of them has its turn.
 // The page of a site (/site/<domain>), of which Bing alone read 1,067 on 28 December, does the same.
 // The titles come from our own books, never from the entry. Only the page for people and search engines carries them; what an agent gets as data or as Markdown stays as it was.
 import { reefBook, messageOf } from './reefdoor.mjs';
