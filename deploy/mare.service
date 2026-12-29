@@ -10,7 +10,8 @@ WorkingDirectory=/srv/mare/current
 EnvironmentFile=/etc/mare/env
 # name lookups, the disk copy and unpacking share these helpers; four are too few when a tide asks many stores at once
 Environment=UV_THREADPOOL_SIZE=16
-ExecStart=/usr/bin/env node --max-old-space-size=2048 serve.mjs
+# (since change 383) a nursery four times as large: what an answer needs only for itself is gone before it is ever looked at. Measured with 340 answers a second: 566 ms of collecting instead of 1,208
+ExecStart=/usr/bin/env node --max-old-space-size=2048 --max-semi-space-size=64 serve.mjs
 Restart=always
 RestartSec=2
 TimeoutStopSec=30

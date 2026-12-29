@@ -94,7 +94,7 @@ await proof('the page and the data say the same settings, the price of the shop,
   assert.match(d.price.month, /49 EUR for 100,000 pages in 30 days \(0\.49 EUR a thousand\)/); assert.equal(d.programs['open-webui'].way_back, 'WEB_LOADER_ENGINE=safe_web'); assert.ok(!/google|bing/i.test(d.promises.join(' ')));
 });
 await finish('fleet-proof.mjs', [
-  ['Open WebUI is a crawler again', 'node/core.mjs', "  [/^Open WebUI\\b/i, 'tool', 'Open WebUI'],\n", ''],
+  ['Open WebUI is a crawler again', 'node/callers.mjs', "  [/^Open WebUI\\b/i, 'tool', 'Open WebUI'],\n", ''],
   ['a crawler known by name passes at a fleet', 'node/core.mjs', "&& !(who.kind === 'crawler' && programOf", '&& !(programOf'],
   ['the headers about people go on', 'node/fleet.mjs', 'if (ABOUT_PEOPLE.test(k)) h.delete(k);', ''],
   ['what a fleet reads becomes a public reading', 'node/core.mjs', 'if (ctx.fleet) ctx.uncounted = true;', ''],
