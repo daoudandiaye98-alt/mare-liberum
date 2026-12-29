@@ -25,7 +25,7 @@ export async function smallRoutes(x) {
     const make = swarming ? () => order(x, d, a) : looking ? () => looked(x, d, a) : async () => { const r = await centRun(d, a, x.hands()); return { deliver: () => r }; };
     // whoever holds no USDC pays the same by card or Link, from 50 cents on (node/cardsale.mjs)
     const cred = pay ? null : x.card?.has(req.headers); if (cred && x.card.takes(d)) {
-      const slow = x.tooFast?.(); if (slow) return slow; let s; try { s = await x.card.sale({ d, cred, make, own: ctx.own }); } catch (e) { if (!e?.status) console.error('mare_small', d.id, String(e?.message || e).slice(0, 200)); return wrong(e?.code || 'UNAVAILABLE', `${e?.status ? say(e) : 'the work failed here.'} Nothing was charged.`, Number(e?.status) || 502); }
+      const slow = x.tooFast?.(); if (slow) return slow; let s; try { s = await x.card.sale({ d, cred, make, own: ctx.own, asked: x.askedAs?.(a) || null }); } catch (e) { if (!e?.status) console.error('mare_small', d.id, String(e?.message || e).slice(0, 200)); return wrong(e?.code || 'UNAVAILABLE', `${e?.status ? say(e) : 'the work failed here.'} Nothing was charged.`, Number(e?.status) || 502); }
       if (s.refuse) return json(s.refuse, 402, { ...hdr, ...none, 'www-authenticate': x.card.offer(d), 'x-payment-protocol': 'mpp', 'access-control-expose-headers': 'www-authenticate, payment-receipt, x-payment-protocol' });
       return json({ ...s.answer, paid: s.paid }, 200, { ...none, ...CORS, 'payment-receipt': s.receipt, 'access-control-expose-headers': 'payment-receipt' });
     }
@@ -34,7 +34,7 @@ export async function smallRoutes(x) {
       x.funnel().asked(d.id, { kind: ctx.whoKind, at: 'paid_door' }); return required(t, { base, cors: CORS });
     }
     if (pay.bad) return required(t, { base, error: pay.bad, cors: CORS }); if (lacks) return wrong('INVALID_ARGUMENT', `${lacks}. Nothing was charged.`);
-    const sold = await x.sellOne({ d, t, pay, exact: doorExact(d), required, q: String(a.ask ?? a.q ?? a.host ?? a.target ?? a.site ?? a.url ?? '').slice(0, 200), make });
+    const sold = await x.sellOne({ d, t, pay, exact: doorExact(d), required, q: String(a.ask ?? a.q ?? a.host ?? a.target ?? a.site ?? a.url ?? '').slice(0, 200), what: a, make });
     return sold.res || json({ ...sold.answer, paid: sold.paid }, 200, { ...none, ...CORS, ...sold.headers });
   }
 

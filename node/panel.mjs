@@ -112,6 +112,8 @@ const cutText = (t) => { const s = String(t || '').trim(); return s.length <= PA
 
 export function createPanel({ kv, now = () => Date.now(), read, buttons = async () => [], toText = null, pages = null, chat, rest = () => false, SeaError = Error, log = () => {} } = {}) {
   const fail = (code, message, status = 400) => { throw new SeaError(code, `${message}${/Nothing was charged/.test(message) ? '' : ' Nothing was charged.'}`, status); }, iso = (t = now()) => new Date(t).toISOString(), day = () => iso().slice(0, 10);
+  // what was paid for (a ticket, a panel with its report) is written down at once, not with the next round of the disk
+  const put = async (k, v, ttl) => { if (typeof kv.setNow === 'function' && kv.setNow(k, v, ttl) !== false) return; await kv.set(k, v, ttl); };
   const get = async (k) => (await kv.get(k)) ?? null, lines = new Map(), line = (k, f) => { const run = (lines.get(k) || Promise.resolve()).then(f, f), tail = run.catch(() => {}).finally(() => { if (lines.get(k) === tail) lines.delete(k); }); lines.set(k, tail); return run; };
   const tally = (o) => line('day', async () => { const k = `panel:day:${day()}`, d = (await get(k)) || {}; for (const [a, b] of Object.entries(o)) d[a] = Math.round(((d[a] || 0) + b) * 1e6) / 1e6; await kv.set(k, d, 400 * DAY); }).catch(() => {});
 
@@ -183,12 +185,12 @@ export function createPanel({ kv, now = () => Date.now(), read, buttons = async 
   // the last look of a panel, for whoever knows its name: a report to hand on
   async function report(id) { const r = RID.test(String(id)) ? await get(`panel:r:${id}`) : null; return r?.last?.rows ? told(id, r) : null; }
   // "that was no use to me": the next look is on the house, once for each panel, and why is counted
-  const useless = (id, why = '') => line(`u:${id}`, async () => { const k = `panel:r:${id}`, r = RID.test(String(id)) ? await get(k) : null; if (!r) return { bad: 'no panel stands under this name' }; if (r.sorry) return { bad: 'this panel had its free look already' }; r.sorry = clean(why, 200) || 'no reason'; await kv.set(k, r, PANEL.days * DAY); await tally({ useless: 1 }); log('mare_panel', `no use: ${r.sorry}`); return sell({ looks: 1 }); });
+  const useless = (id, why = '') => line(`u:${id}`, async () => { const k = `panel:r:${id}`, r = RID.test(String(id)) ? await get(k) : null; if (!r) return { bad: 'no panel stands under this name' }; if (r.sorry) return { bad: 'this panel had its free look already' }; r.sorry = clean(why, 200) || 'no reason'; await put(k, r, PANEL.days * DAY); await tally({ useless: 1 }); log('mare_panel', `no use: ${r.sorry}`); return sell({ looks: 1 }); });
   // the paid look: all ten, what to change with the words for it, and, for the same ten a second time, what changed
   async function page(a, { paid = true, usd = 0, ticket = null } = {}) {
     const x = await look(a, { paid }), yes = x.rows.filter((r) => r.found === 'yes').map((r) => r.n), changes = await changesFor(x.people, x.rows, x.page, x.w.goal, paid, x.w.lang), id = x.back ? String(a.panel) : idNew('cp', 12), was = x.back?.last?.yes || null, round = (x.back?.rounds || 0) + 1;
     const deliver = async () => {
-      await kv.set(`panel:r:${id}`, { people: x.people, url: x.page.url, goal: x.w.goal, who: x.w.who, kind: x.kind.id, lang: x.w.lang, model: x.model, rounds: round, last: { at: iso(), hash: x.page.hash, yes, rows: x.rows, changes, page: nameOf(x), was }, first: x.back?.first || { at: iso(), found: yes.length } }, PANEL.days * DAY);
+      await put(`panel:r:${id}`, { people: x.people, url: x.page.url, goal: x.w.goal, who: x.w.who, kind: x.kind.id, lang: x.w.lang, model: x.model, rounds: round, last: { at: iso(), hash: x.page.hash, yes, rows: x.rows, changes, page: nameOf(x), was }, first: x.back?.first || { at: iso(), found: yes.length } }, PANEL.days * DAY);
       await tally({ [ticket ? 'by_ticket' : 'paid']: 1, usd, pages: 1, found: yes.length, ...(round > 1 ? { again: 1, gained: yes.length - (was?.length || 0) } : {}), [`k_${x.kind.id}`]: 1, [`f_${x.kind.id}`]: yes.length });
       return told(id, { people: x.people, goal: x.w.goal, rounds: round, first: x.back?.first, last: { yes, rows: x.rows, changes, page: nameOf(x), was } });
     };
@@ -233,10 +235,10 @@ export function createPanel({ kv, now = () => Date.now(), read, buttons = async 
 
   // ---- ten looks bought at once
   const TICKET = /^ct_[a-z2-9]{28}$/;
-  async function sell({ usd = 0, looks = PANEL.doors.ten.looks } = {}) { const t = idNew('ct_', 28), until = iso(now() + PANEL.days * DAY * 1000); await kv.set(`panel:k:${sha(t, 40)}`, { left: looks, of: looks, until }, PANEL.days * DAY); await tally(usd ? { tickets: 1, usd } : { gifts: 1 }); return { ticket: t, looks, until }; }
+  async function sell({ usd = 0, looks = PANEL.doors.ten.looks } = {}) { const t = idNew('ct_', 28), until = iso(now() + PANEL.days * DAY * 1000); await put(`panel:k:${sha(t, 40)}`, { left: looks, of: looks, until }, PANEL.days * DAY); await tally(usd ? { tickets: 1, usd } : { gifts: 1 }); return { ticket: t, looks, until }; }
   // a look is taken before the work and given back when the work brought nothing
-  const takeOne = (t) => line(`k:${t}`, async () => { if (!TICKET.test(String(t || ''))) return { bad: 'this is no ticket: it begins with ct_' }; const k = `panel:k:${sha(t, 40)}`, r = await get(k); if (!r || Date.parse(r.until) <= now()) return { bad: 'this ticket is not known here, or its time is over' }; if (r.left < 1) return { bad: 'every look of this ticket is used' }; r.left--; await kv.set(k, r, Math.max(60, Math.ceil((Date.parse(r.until) - now()) / 1000))); return { left: r.left, of: r.of, until: r.until }; });
-  const giveBack = (t) => line(`k:${t}`, async () => { const k = `panel:k:${sha(t, 40)}`, r = await get(k); if (r && r.left < r.of) { r.left++; await kv.set(k, r, Math.max(60, Math.ceil((Date.parse(r.until) - now()) / 1000))); } });
+  const takeOne = (t) => line(`k:${t}`, async () => { if (!TICKET.test(String(t || ''))) return { bad: 'this is no ticket: it begins with ct_' }; const k = `panel:k:${sha(t, 40)}`, r = await get(k); if (!r || Date.parse(r.until) <= now()) return { bad: 'this ticket is not known here, or its time is over' }; if (r.left < 1) return { bad: 'every look of this ticket is used' }; r.left--; await put(k, r, Math.max(60, Math.ceil((Date.parse(r.until) - now()) / 1000))); return { left: r.left, of: r.of, until: r.until }; });
+  const giveBack = (t) => line(`k:${t}`, async () => { const k = `panel:k:${sha(t, 40)}`, r = await get(k); if (r && r.left < r.of) { r.left++; await put(k, r, Math.max(60, Math.ceil((Date.parse(r.until) - now()) / 1000))); } });
   async function byTicket(t, a) { const k = await takeOne(t); if (k.bad) return k; try { const r = await page(a, { paid: true, ticket: t }); return { left: k.left, of: k.of, until: k.until, answer: await r.deliver() }; } catch (e) { await giveBack(t); throw e; } }
 
   // ---- a free look a few times a day for each network, and a ceiling for all of them, so that the purse of the shared brain stays whole
