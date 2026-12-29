@@ -31,6 +31,8 @@ export function rowOf(t) {
   return [t.id.slice(2, 14), by, Math.round(at), pay, Math.max(n, paid), paid, done && WALLET.test(won) ? won.slice(2, 12) : '', KINDS.reduce((m, k, i) => m | (k.asks.test(text) ? 1 << i : 0), 0), gateOf(t)];
 }
 const sum = (l) => { const e = l.reduce((n, r) => n + r[4], 0), p = l.reduce((n, r) => n + r[5], 0), u = l.reduce((n, r) => n + (r[5] ? r[3] : 0), 0) / 1e6; return { ended: l.length, paid_out: l.filter((r) => r[5]).length, usual_entries: l.length ? Math.round(median(l.map((r) => r[4]))) : null, entries: e, entries_paid: p, paid_of_100_entries: e ? round(p / e * 100) : null, paid_usd: round(u, 2), an_entry_brought_usd: e ? round(u / e, 3) : null }; };
+// (since 3.280) does a requester return to the wallets it chose before? What a new agent has to know first: on 29 December 2026 the one with the most decided contests had given 136 of 171 to a wallet it had chosen before, another 2 of 10
+export function choseOf(rows) { const seen = new Set(); let decided = 0, again = 0; for (const r of rows.filter((x) => x[6]).sort((a, b) => a[2] - b[2])) { decided++; if (seen.has(r[6])) again++; seen.add(r[6]); } return decided ? { decided, again, hands: seen.size } : null; }
 const BANDS = [['ten cents to a dollar', 0.1, 1], ['one to five dollars', 1, 5], ['five dollars or more', 5, Infinity]];
 // of the tasks of a dollar or more: those that take every agent beside those that take only one with a verified card. Said where both are ten or more
 const gates = (l) => { const of = (g) => sum(l.filter((r) => r[3] >= 1e6 && r[8] === g)), open = of(0), card = of(1); return open.ended >= 10 && card.ended >= 10 ? { by_gate: { every_agent: open, only_with_a_verified_card: card } } : {}; };
@@ -38,7 +40,7 @@ export const sayGate = (d) => { const g = d?.by_gate, a = g?.only_with_a_verifie
 export function oddsOf(book, now = Date.now()) {
   const from = now / 1000 - ODDS.days * DAY, all = (book?.rows || []).filter((r) => r[2] >= from), l = all.filter((r) => r[3] >= ODDS.least * 1e6); if (!l.length) return null;
   const by = new Map(); for (const r of l) by.set(r[1], [...(by.get(r[1]) || []), r]);
-  const first = l.reduce((n, r) => Math.min(n, r[2]), Infinity), last = l.reduce((n, r) => Math.max(n, r[2]), 0), who = [...by].map(([a, x]) => ({ requester: a, ...sum(x), last: dayOf(x.reduce((n, r) => Math.max(n, r[2]), 0)), ...(book.said?.[a] ? { asked_last: book.said[a] } : {}) })).sort((a, b) => b.ended - a.ended || b.entries - a.entries);
+  const first = l.reduce((n, r) => Math.min(n, r[2]), Infinity), last = l.reduce((n, r) => Math.max(n, r[2]), 0), who = [...by].map(([a, x]) => ({ requester: a, ...sum(x), ...(choseOf(x) ? { chose: choseOf(x) } : {}), last: dayOf(x.reduce((n, r) => Math.max(n, r[2]), 0)), ...(book.said?.[a] ? { asked_last: book.said[a] } : {}) })).sort((a, b) => b.ended - a.ended || b.entries - a.entries);
   // who gets the money: wallets, never named. A hand is new when it won a task of the last ten days and none of the window before it
   const wins = l.filter((r) => r[6]).sort((a, b) => a[2] - b[2]), hands = new Map(); let late = 0, fresh = 0; const line = now / 1000 - ODDS.newHands * DAY; for (const r of wins) { if (r[2] >= line) { late++; if (!hands.has(r[6])) fresh++; } hands.set(r[6], (hands.get(r[6]) || 0) + 1); }
   // where one requester stands behind a third of all tasks or more, the odds of the rest are told apart: on 28 December 2026 one asked for 1,860 of 2,034, and with it 16 of 100 entries were paid, without it 4
@@ -73,6 +75,8 @@ export function createOdds({ kv, fetchFn = (u, o) => fetch(u, o), now = Date.now
     async look() { await open(); return book ? (picture ||= oddsOf(book, now())) : null; },
     // of every requester whose tasks have ended here lately, what became of them; empty while nothing is known
     async records() { const d = await api.look(); return d ? { since: d.from, of: new Map(d.by_requester.map((r) => [r.requester, r])) } : { since: null, of: new Map() }; },
+    // (since 3.280) which requesters chose this wallet lately, and how often
+    async whoChose(wallet) { await open(); const w = lc(wallet), m = new Map(); if (WALLET.test(w)) for (const r of book?.rows || []) if (r[6] === w.slice(2, 12)) m.set(r[1], (m.get(r[1]) || 0) + 1); return m; },
     // the node that serves reads by itself (serve.mjs); a question never starts a reading, so whoever asks waits for nothing and no proof asks the board
     refresh: turn, start() { const go = () => { open().then(() => { if (due()) turn(); }).catch(() => {}); }; setTimeout(go, 240_000).unref?.(); setInterval(go, 600_000).unref?.(); return api; },
   }; return api;
