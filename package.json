@@ -86,6 +86,7 @@
     "proof:recall": "node tools/recall-proof.mjs",
     "proof:room": "node tools/room-proof.mjs",
     "proof:starter": "node tools/starter-proof.mjs",
+    "proof:source": "node tools/source-proof.mjs",
     "proof:front": "node tools/front-proof.mjs",
     "proof:still": "node tools/still-proof.mjs",
     "proof:openlists": "node tools/openlists-proof.mjs",
