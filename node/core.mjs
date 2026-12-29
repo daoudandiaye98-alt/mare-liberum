@@ -109,6 +109,7 @@ import { WITHHELD, quietDoc, quietEntry } from './untrusted.mjs';
 import { IDENTITY, identityAnswer } from './identity.mjs';
 import { PLEDGE, createPledge, pledgeAnswer, pledged, readSource } from './pledge.mjs';
 import { createStoreWord, storeWordAnswer, sayWord, trustAsk, WORD as STOREWORD } from './storeword.mjs';
+import { nearest, selfAnswer, selfAsk } from './ourselves.mjs'; // (since 3.283) what this place says about itself
 import { createImprint } from './imprint.mjs';
 import { SHOPCHECK, shopCheckAnswer } from './shopcheck.mjs';
 import { nextPagesHtml } from './nextpages.mjs'; import { farHead, nearMaps } from './forsearch.mjs'; // (since 3.260) what Google is shown of the sea: not the cards of other people's websites
@@ -174,7 +175,8 @@ import { pullIdOf, pullIdShown, CARD_PACKS, PROVIDER_PACKS, cardPackOf, cardPack
 import { installDoc, installText, installPage } from './install.mjs';
 import { START, startDoc, startText, startPage } from './start.mjs';
 import { DOCS, docsAnswer, createDocs } from './manual.mjs';
-import { HANDBOOKS, createHandbooks, bookList } from './handbooks.mjs';
+import { HANDBOOKS, createHandbooks, bookList, tokens as stemsOf } from './handbooks.mjs';
+import { cutBook, findIn, termsOf } from './fulltext.mjs';
 import { handbooksAnswer, handbookPaths, handbookApi } from './handbookdoor.mjs';
 import { rfcAnswer, createRfcs } from './rfcdoor.mjs';
 import { skillsAnswer, skillRows } from './taskskills.mjs';
@@ -773,6 +775,8 @@ function countedWord(db, cfg, base, goal, ms, { sea, ctx = {}, rest = null }) {
   // (since 3.272) "who is 0xa1d1… and why did it pay me", "who buys from AI agents": out of the book of payments (node/buyers.mjs), before the question where agents are paid
   // (since 3.274) "what do AI agents pay for", "best paid weather API for agents": what customers bought (node/bought.mjs); "how much can an agent earn": what one try brought (node/howmuch.mjs)
   const page1 = (e, name) => (e ? { ticket: { steps: [{}] }, got: { name, endpoint: e.page, stage: 'answered', found: e.text, text: e.text, at: e.at, answer: { value: e.value, what: e.what } } } : null);
+  // (since 3.283) "what is mareliberum.dev", "does Mare Liberum need an API key", "who runs it": the place about itself, from its own pages (node/ourselves.mjs); what no rule holds is looked for in the long guide
+  const self = ctx.readOnly ? null : selfAsk(goal); if (self) return inTime((self.topic === 'limits' || self.topic === 'price' ? immune.status().then((x) => x.pace?.requestsPerMinutePerAddress).catch(() => null) : Promise.resolve(null)).then((pace) => selfAnswer(self, base, { pace }) || guideSays(db, cfg, base, goal)), Math.max(ms, 1500)).then((e) => (e?.got ? e : page1(e, 'Mare Liberum about itself')));
   const goods = ctx.readOnly || !sea.buyers ? null : boughtAsk(goal); if (goods) return inTime(sea.buyers.bought().then((d) => boughtAnswer(goods, d, base)).catch(() => null), ms).then((e) => page1(e, 'what AI agents pay for, counted on the chain (Mare Liberum)'));
   // (since 3.277) "where can I hire an AI agent for a task", "post a bounty for AI agents": the page for whoever has work to give (node/post.mjs)
   // (since 29 December 2026) "where can AI agents test my website", "ask AI agents for a second opinion": the many agents of this place (node/swarmdoor.mjs)
@@ -791,6 +795,8 @@ function countedWord(db, cfg, base, goal, ms, { sea, ctx = {}, rest = null }) {
   const terms = ctx.readOnly || !sea.labour ? null : termsAsk(goal); if (terms) return inTime(Promise.resolve(sea.labour.work()).then((w) => termsAnswer(terms, w, base)).catch(() => null), ms).then((e) => (e ? { ticket: { steps: [{}] }, got: { name: 'paid work for AI agents, counted at the boards (Mare Liberum)', endpoint: e.page, stage: 'answered', found: e.found, text: e.text, at: e.at, whole: true } } : null));
   const there = ctx.readOnly || !sea.labour ? null : placeAsk(goal); if (there) return inTime(placeAnswer(there, sea, base).catch(() => null), ms).then((e) => (e ? { ticket: { steps: [{}] }, got: { name: 'the places that pay agents, counted (Mare Liberum)', endpoint: e.page, stage: 'answered', found: e.text, text: e.text, at: e.at, answer: { value: e.value, what: e.what } } } : null));
   const earning = ctx.readOnly ? null : earnAsk(goal); if (earning && sea.labour && sea.sales) return inTime(Promise.all([sea.labour.look().catch(() => null), sea.sales.look().catch(() => null)]), ms).then((x) => { const e = x && sayEarn(earning, x[0], x[1], base); return e ? { ticket: { steps: [{}] }, got: { name: 'what agents are paid, counted (Mare Liberum)', endpoint: e.page, stage: 'answered', found: e.text, text: e.text, at: e.at, answer: { value: e.value, what: e.what } } } : null; });
+  // (since 3.260) "is example-shop.com legit": what is known about that shop, looked at now if nobody has (node/storeword.mjs). It takes seconds, and nothing else answers it. (since 3.283) at every door
+  const shop = ctx.readOnly ? null : trustAsk(goal); if (shop) return storeWordOf(db, cfg, base, sea).word(shop, { wait: ms < 2000 ? ms : Math.max(ms, STOREWORD.waitMs) }).then((w) => { const text = sayWord(w), at = `${base}${STOREWORD.path}?host=${shop}`; return w.word === 'too_little_known' && !/^[2-8]/.test(w.looked_at) ? null : { ticket: { steps: [{}] }, got: { name: 'the word about a store (Mare Liberum)', endpoint: at, stage: 'answered', found: text, text, at: new Date().toISOString(), answer: { value: w.word, what: `what is known about ${shop}` } } }; }).catch(() => null);
   return null;
 }
 // (since 3.250) what the first place says about a task right now, under BESIDE.waitMs, for the doors that name ways only (A2A, the gateway): { source, stage,
@@ -2796,6 +2802,11 @@ const HANDBOOK_UA = 'MareLiberum-Handbooks/1.0 (+https://mareliberum.dev/handboo
 const handbooksOf = (db, cfg) => (db.handbooks ||= createHandbooks({ ...bookList(), get: cfg.handbookGet || (async (u, o) => { const r = await grab(u, { ...o, ua: HANDBOOK_UA }); return r?.status ? { status: r.status, text: r.body, url: r.url } : null; }), log: (tag, m) => console.error(tag, m) }));
 // what the maker of a named product wrote about a question: the entry of its documentation, whole, and the pages of its handbook
 const ownPages = async (db, cfg, q, o = {}) => { const [m, l] = await Promise.all([o.hosts ? null : inTime(docsOfNode(db).answer(q).catch(() => null), 1700), handbooksOf(db, cfg).pages_for(q, o).catch(() => [])]); return [...(m?.found && m.source && m.text?.length > 40 ? [{ url: m.source, title: `${m.entry} · ${m.product}${m.version ? ` ${m.version}` : ''}`, text: m.text }] : []), ...l]; };
+// (since 3.283) a question about this place that no rule of node/ourselves.mjs holds: the passage of its long guide that speaks of it, and what the second look reads in it
+const guideSays = async (db, cfg, base, goal) => {
+  const q = goal.replace(/(?:www\.)?mareliberum\.dev|\bmare[\s-]?liberum\b/gi, ' '), words = stemsOf(q), terms = termsOf(q, words), long = cfg.site?.[GUIDE.full]?.body, short = await guideOf(seaOf(db, cfg, base), db, cfg, base).catch(() => null);
+  const find = (t, path) => { const r = t && findIn(t, cutBook(t, `${base}${path}`), terms, { n: 1, sure: 0.5 })[0]; return r ? { ...r, url: `${base}${path}` } : null; }, a = find(short, GUIDE.short), b = find(long && withPrice(long, pricingOf(cfg.pay || payConfig(), base)), GUIDE.full), it = a && (!b || a.sure >= b.sure - 0.15) ? a : b, text = it && nearest(it.text, words); if (!text) return null;
+  const r = await mindOf(db, cfg, base)?.reads?.(goal, text, 'the guide of Mare Liberum').catch(() => null), held = r?.held === true; return { ticket: { steps: [{}] }, got: { name: 'the guide of Mare Liberum', endpoint: it.url, stage: held ? 'answered' : 'opened', ...(held ? { found: r.value || text } : { lacks: 'nobody has read yet whether this passage answers it' }), text, at: new Date().toISOString() } }; };
 const passageOf = async (db, cfg, base, u, q, tokens) => { const r = await seaOf(db, cfg, base).read({ url: u, whole: true }, { ip: '127.0.0.1', own: true, uncounted: true, packRead: true, readOnly: false }).catch(() => null); return !r?.markdown || r.error || r.blocked ? null : { url: r.final || r.url || u, title: r.title, text: passage(r.markdown, q, { tokens }) }; };
 // (since 3.216) one section of one RFC (node/rfcdoor.mjs), and the cards an agent from Moltbook may pass on (node/card.mjs)
 const rfcsOfNode = (db) => (db.rfcDoor ||= createRfcs({}));
@@ -4215,8 +4226,6 @@ async function handleOne(req, db, cfg = {}) {
     if (cold && !ctx.readOnly) { const k = knownOf(cfg); if (k?.hurry && !k.made) { const sent = lookNow(goal, ms, false); return Object.assign(inTime(k.hurry(), ms).then(() => (k.made && bookSays(cfg, goal, ctx.own || ctx.house)) || sent), { whole: sent.whole }); } }
     if (!ctx.readOnly) { const book = bookSays(cfg, goal, ctx.own || ctx.house); if (book) return Promise.resolve(book); }
     const counted = countedWord(db, cfg, base, goal, ms, { sea, ctx, rest: () => (ctx.readOnly || immune.atRest('sonar') ? null : inTime(lookWhole(db, cfg, base, goal, look, { net: workNet(ip) }), ms)) }); if (counted) return counted;
-    // (since 3.260) "is example-shop.com legit": what is known about that shop, looked at now if nobody has (node/storeword.mjs). It takes seconds, and nothing else answers it
-    const shop = ctx.readOnly ? null : trustAsk(goal); if (shop) return storeWordOf(db, cfg, base, sea).word(shop, { wait: ms < 2000 ? ms : Math.max(ms, STOREWORD.waitMs) }).then((w) => { const text = sayWord(w), at = `${base}${STOREWORD.path}?host=${shop}`; return w.word === 'too_little_known' && !/^[2-8]/.test(w.looked_at) ? null : { ticket: { steps: [{}] }, got: { name: 'the word about a store (Mare Liberum)', endpoint: at, stage: 'answered', found: text, text, at: new Date().toISOString(), answer: { value: w.word, what: `what is known about ${shop}` } } }; }).catch(() => null);
     const best = {}, whole = immune.atRest('sonar') || ctx.readOnly ? Promise.resolve(null) : lookWhole(db, cfg, base, goal, look, { net: workNet(ip), mind: !/^(?:0|no|off|false)$/i.test(url.searchParams.get('mind') || ''), best }); return Object.assign(inTime(whole, ms).then((r) => r || best.x || null), { whole }); };
   // what this caller asked before and is answered by now, or null; and what stays open now is looked up on. Never in the way of the answer
   const earlier = async (goal, x, whole) => { try { const L = ctx.readOnly || ctx.own ? null : laterOf(db, cfg, base), who = L && (await threadWho(req, db, cfg)); if (!who) return null; const e = await L.take(who, goal); if (!heldOf(x)) await L.miss(who, goal, whole); return e; } catch (e) { console.error('mare_later', e?.message); return null; } };
