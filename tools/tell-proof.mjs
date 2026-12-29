@@ -115,7 +115,7 @@ await finish('tell-proof.mjs', [
   ['a question about somebody\'s mail stands in public', 'node/tell.mjs', '(h.clean ? h.clean(goal).cut.length : 0) ||', ''],
   ['one network judges the same answer as often as it likes', 'node/tell.mjs', 'if (n.has(id) || n.size >= TELL.perNet) return false;', 'if (n.size >= TELL.perNet) return false;'],
   ['an answer more agents call wrong than right stays', 'node/tell.mjs', 'if (c && m.wrong > m.right) {', 'if (c && m.wrong > m.right + 100) {'],
-  ['the next look is not told what was wrong', 'node/mind.mjs', '.${beware} ${T}`; said =', '. ${T}`; said ='],
+  ['the next look is not told what was wrong', 'node/mind.mjs', '.${beware} ${T}`, said =', '. ${T}`, said ='],
   ['words that stand on no page are taken', 'node/tell.mjs', "if (!v.ok) return no(", "if (!v.ok && /health/.test(v.why)) return no("],
   ['the model reads something else and it is taken', 'node/tell.mjs', 'if (!holdsValue(is, x.value) && !holdsValue(x.value, is) &&', 'if (false &&'],
   ['a sentence that claims more than the page is taken', 'node/tell.mjs', 'if (!y.says) return no(', 'if (false) return no('],

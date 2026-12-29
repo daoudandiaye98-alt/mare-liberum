@@ -3185,7 +3185,7 @@
   {
    "id": "osa-types",
    "area": "macos",
-   "match": "\\(-1700\\)",
+   "match": "can[’']t make .{1,120}? into (?:type )?.{1,40}\\(-1700\\)|\\(-1700\\)",
    "cause": "AppleScript or JavaScript for Automation was given one kind of value and could not make another out of it.",
    "ways": [
     "which one? log class of x (AppleScript), typeof x (JavaScript)",

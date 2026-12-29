@@ -180,6 +180,135 @@ databricks | Databricks | https://docs.databricks.com/llms.txt | databricks, uni
 dbt | dbt | https://docs.getdbt.com/llms.txt | dbt, dbt cloud, dbt core
 airbyte | Airbyte | https://docs.airbyte.com/llms.txt | airbyte
 ghost | Ghost | https://docs.ghost.org/llms.txt | ghost cms, ghost.org, ghost blog
+ffmpeg | FFmpeg | https://ffmpeg.org/documentation.html | ffmpeg, ffprobe, libx264, libx265, libsvtav1
 telegram | Telegram Bot API | https://core.telegram.org/llms.txt | telegram, telegram bot | bot, bots, api, message, messages, webhook, mini app, mini apps, channel, inline, mtproto, file, stars
 `;
-export const lines = () => SEED.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split('|').map((x) => x.trim())).map(([id, name, at, says, near]) => ({ id, name, at, says: says.split(',').map((x) => x.trim()).filter(Boolean), ...(near ? { near: near.split(',').map((x) => x.trim()).filter(Boolean) } : {}) }));
+// what a line cannot say. rows: a maker without an index, whose few long pages are named here with what stands in them. with: whose whole texts are searched too, because this maker's own pages let no program in
+// (solana.com answers 429) or publish no whole text
+export const EXTRA = {
+  ffmpeg: { rows: [
+    ['FFmpeg codecs', 'https://ffmpeg.org/ffmpeg-codecs.html', 'encoder and decoder options: libx264, libx265, libsvtav1, nvenc, h264, hevc, av1, vp9, aac, opus, mp3, preset, crf, tune, profile, bitrate, gop, keyframe, idr, forced-idr, pixel format'],
+    ['ffmpeg command line', 'https://ffmpeg.org/ffmpeg.html', 'main options of the tool: -i, -ss, -t, -to, -map, -c copy, -vf, -af, -filter_complex, -force_key_frames, -r, -s, -pix_fmt, stream copy, stream selection, concat, hwaccel'],
+    ['FFmpeg filters', 'https://ffmpeg.org/ffmpeg-filters.html', 'video and audio filters: scale, crop, pad, overlay, drawtext, fps, setpts, atempo, loudnorm, volume, amix, xfade, concat, subtitles, palettegen, trim, zoompan'],
+    ['FFmpeg formats', 'https://ffmpeg.org/ffmpeg-formats.html', 'muxers and demuxers: mp4, mov, movflags, faststart, hls, dash, segment, matroska, webm, concat demuxer, image2, gif, mpegts'],
+    ['FFmpeg protocols', 'https://ffmpeg.org/ffmpeg-protocols.html', 'http, https, rtmp, rtsp, srt, tcp, udp, pipe, file, reconnect, timeout, headers'],
+    ['ffprobe', 'https://ffmpeg.org/ffprobe.html', 'show_streams, show_format, show_entries, select_streams, print_format json, duration, frame rate, resolution'],
+    ['FFmpeg bitstream filters', 'https://ffmpeg.org/ffmpeg-bitstream-filters.html', 'h264_mp4toannexb, aac_adtstoasc, h264_metadata, setts, noise'],
+    ['FFmpeg utilities', 'https://ffmpeg.org/ffmpeg-utils.html', 'time duration syntax, video size, color, expression evaluation, channel layout'],
+  ] },
+  solana: { with: ['helius', 'jupiter'] },
+  // the index names only the newest edition of the protocol, where sessions and the handshake are gone; most servers that run today speak one of the two before it
+  mcp: { more: [
+    ['Transports: Streamable HTTP, sessions (edition 2025-11-25)', 'https://modelcontextprotocol.io/specification/2025-11-25/basic/transports', 'session management, Mcp-Session-Id header, session terminated, invalid or expired session ID, HTTP 404 Not Found, 400 Bad Request, initialize, resumability, SSE stream, POST, GET, DELETE, MCP-Protocol-Version'],
+    ['Lifecycle: initialize, version negotiation, capabilities (edition 2025-11-25)', 'https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle', 'initialize request, initialized notification, protocolVersion negotiation, capabilities, shutdown, timeouts, handshake'],
+    ['Authorization (edition 2025-11-25)', 'https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization', 'OAuth 2.1, protected resource metadata, WWW-Authenticate, 401, scopes, client id metadata documents, dynamic client registration'],
+    ['Transports: Streamable HTTP, sessions (edition 2025-06-18)', 'https://modelcontextprotocol.io/specification/2025-06-18/basic/transports', 'session management, Mcp-Session-Id header, terminated session, 404 Not Found, stdio, SSE'],
+  ] },
+};
+// (since 3.282) documentations that write no file for agents, but keep one for their own search field (node/sitesearch.mjs). The same five columns; the address is the front page of the edition
+// Sphinx: which word stands on which page (searchindex.js)
+export const SPHINX = `
+python | Python | https://docs.python.org/3/ | python standard library, python stdlib, cpython, python | version, versions, added, module, pep, stdlib, builtin, built-in, asyncio, argparse, pathlib, subprocess, datetime, dataclass, dataclasses, typing, json, logging, multiprocessing, threading, concurrent, futures, executor, itertools, functools, collections, contextlib, unittest, sqlite3, urllib, http.server, zipfile, tarfile, shutil, tempfile, hashlib, decimal, enum, inspect, importlib, pickle, struct, socket, ssl, venv, zoneinfo, tomllib, string, dict, list, tuple, set, bytes, str, int, float, exception, traceback, decorator, generator, coroutine, taskgroup, gil, free-threaded, jit, f-string, t-string, template strings, syntax, keyword, deprecated, removed
+numpy | NumPy | https://numpy.org/doc/stable/ | numpy
+pandas | pandas | https://pandas.pydata.org/docs/ | pandas, read_csv, dataframe.merge, pd.read_csv
+scipy | SciPy | https://docs.scipy.org/doc/scipy/ | scipy
+sklearn | scikit-learn | https://scikit-learn.org/stable/ | scikit-learn, sklearn
+matplotlib | Matplotlib | https://matplotlib.org/stable/ | matplotlib, pyplot
+seaborn | seaborn | https://seaborn.pydata.org/ | seaborn
+statsmodels | statsmodels | https://www.statsmodels.org/stable/ | statsmodels
+sympy | SymPy | https://docs.sympy.org/latest/ | sympy
+networkx | NetworkX | https://networkx.org/documentation/stable/ | networkx
+numba | Numba | https://numba.readthedocs.io/en/stable/ | numba
+cupy | CuPy | https://docs.cupy.dev/en/stable/ | cupy
+dask | Dask | https://docs.dask.org/en/stable/ | dask
+xarray | Xarray | https://docs.xarray.dev/en/stable/ | xarray
+geopandas | GeoPandas | https://geopandas.org/en/stable/ | geopandas
+jax | JAX | https://docs.jax.dev/en/latest/ | jax | python, jit, grad, vmap, pmap, tpu, gpu, numpy, array, xla, flax
+pytorch | PyTorch | https://docs.pytorch.org/docs/stable/ | pytorch, torch.compile, torch.cuda, torch.nn, torch.utils, torch.distributed, torchrun
+rdkit | RDKit | https://www.rdkit.org/docs/ | rdkit
+sqlalchemy | SQLAlchemy | https://docs.sqlalchemy.org/en/20/ | sqlalchemy
+psycopg | psycopg | https://www.psycopg.org/psycopg3/docs/ | psycopg, psycopg3
+redis-py | redis-py | https://redis.readthedocs.io/en/stable/ | redis-py
+flask | Flask | https://flask.palletsprojects.com/en/stable/ | flask
+jinja | Jinja | https://jinja.palletsprojects.com/en/stable/ | jinja, jinja2
+click | Click | https://click.palletsprojects.com/en/stable/ | click, click.option, click.command, click.group | python, cli, @click, decorator, command line
+requests | Requests | https://requests.readthedocs.io/en/latest/ | python requests, requests library, requests.get, requests.post, requests.session
+urllib3 | urllib3 | https://urllib3.readthedocs.io/en/stable/ | urllib3
+aiohttp | aiohttp | https://docs.aiohttp.org/en/stable/ | aiohttp
+tornado | Tornado | https://www.tornadoweb.org/en/stable/ | tornado | python, web, server, ioloop, websocket, handler, async
+twisted | Twisted | https://docs.twisted.org/en/stable/ | twisted | python, reactor, deferred, protocol, event loop
+celery | Celery | https://docs.celeryq.dev/en/stable/ | celery | python, task, tasks, worker, workers, broker, beat, queue, redis, rabbitmq, retry, chord, django, flask
+scrapy | Scrapy | https://docs.scrapy.org/en/latest/ | scrapy
+beautifulsoup | Beautiful Soup | https://www.crummy.com/software/BeautifulSoup/bs4/doc/ | beautiful soup, beautifulsoup, bs4
+trafilatura | Trafilatura | https://trafilatura.readthedocs.io/en/latest/ | trafilatura
+pymupdf | PyMuPDF | https://pymupdf.readthedocs.io/en/latest/ | pymupdf
+pillow | Pillow | https://pillow.readthedocs.io/en/stable/ | pillow, pil.image, python imaging library | python, image, images, pil, jpeg, png, resize, draw, font, exif, thumbnail
+paramiko | Paramiko | https://docs.paramiko.org/en/stable/ | paramiko
+pytest | pytest | https://docs.pytest.org/en/stable/ | pytest
+mypy | mypy | https://mypy.readthedocs.io/en/stable/ | mypy
+pip | pip | https://pip.pypa.io/en/stable/ | pip.conf, pip resolver, pip freeze, pip cache, pip config, pip lock, pip wheel, pip download, pip index
+setuptools | setuptools | https://setuptools.pypa.io/en/latest/ | setuptools, setup.cfg, setup.py
+packaging | Python Packaging User Guide | https://packaging.python.org/en/latest/ | pypi, pyproject.toml, twine, trusted publishing, python wheel, python packaging, sdist
+conda | conda | https://docs.conda.io/projects/conda/en/stable/ | conda, miniconda, condarc
+jupyterlab | JupyterLab | https://jupyterlab.readthedocs.io/en/stable/ | jupyterlab, jupyter lab
+pyodide | Pyodide | https://pyodide.org/en/stable/ | pyodide
+cython | Cython | https://cython.readthedocs.io/en/stable/ | cython
+pybind11 | pybind11 | https://pybind11.readthedocs.io/en/stable/ | pybind11
+rich | Rich | https://rich.readthedocs.io/en/stable/ | rich, rich.console, rich.progress, rich.table | python, textual, progress bar, traceback
+sphinx | Sphinx | https://www.sphinx-doc.org/en/master/ | sphinx | documentation, docs, python, rst, restructuredtext, autodoc, conf.py, html, extension, directive
+readthedocs | Read the Docs | https://docs.readthedocs.com/platform/stable/ | read the docs, readthedocs
+airflow | Apache Airflow | https://airflow.apache.org/docs/apache-airflow/stable/ | airflow
+discordpy | discord.py | https://discordpy.readthedocs.io/en/stable/ | discord.py, discordpy
+python-telegram-bot | python-telegram-bot | https://docs.python-telegram-bot.org/en/stable/ | python-telegram-bot, telegram.ext
+web3py | web3.py | https://web3py.readthedocs.io/en/stable/ | web3.py, web3py
+solidity | Solidity | https://docs.soliditylang.org/en/latest/ | solidity, solc
+vyper | Vyper | https://docs.vyperlang.org/en/stable/ | vyper
+mdn | MDN Web Docs | https://developer.mozilla.org/en-US/docs/Web/ | mdn, css, html, javascript, dom, webview, web view, web api, web apis, browser api, browser support, service worker, indexeddb, webgpu, webrtc, flexbox, css grid, safari, firefox, chrome, browser, browsers | css, html, property, properties, selector, pseudo, element, attribute, tag, method, function, api, event, support, supported, supports, compatibility, array, promise, string, object, regexp, regex, intl, date, map, set, fetch, stream, streams, canvas, svg, input, form, dialog, popover, viewport, media query, container, grid, flex, gap, animation, transition, cookie, cors, module, import, async, await, iterator, generator, proxy, typed array, worker, storage, dom, javascript, mdn, webgl, webgpu, gradient, font, color
+blender | Blender | https://docs.blender.org/manual/en/latest/ | blender
+blender-api | Blender Python API | https://docs.blender.org/api/current/ | bpy, blender python, bpy.ops, bpy.types, bpy.data, bmesh, bpy.context
+godot | Godot | https://docs.godotengine.org/en/stable/ | godot, gdscript
+cmake | CMake | https://cmake.org/cmake/help/latest/ | cmake, cmakelists.txt, cmakelists, ctest
+llvm | LLVM | https://llvm.org/docs/ | llvm, llvm ir, lldb
+micropython | MicroPython | https://docs.micropython.org/en/latest/ | micropython
+esp-idf | ESP-IDF | https://docs.espressif.com/projects/esp-idf/en/stable/esp32/ | esp-idf, esp32, idf.py, espressif
+odoo | Odoo | https://www.odoo.com/documentation/19.0/ | odoo
+certbot | Certbot | https://eff-certbot.readthedocs.io/en/stable/ | certbot
+borg | BorgBackup | https://borgbackup.readthedocs.io/en/stable/ | borgbackup, borg backup, borg create, borg prune
+restic | restic | https://restic.readthedocs.io/en/stable/ | restic
+qpdf | qpdf | https://qpdf.readthedocs.io/en/stable/ | qpdf
+nix | Nix | https://nix.dev/ | nixos, nix flake, nix flakes, nix shell, nix-shell, nixpkgs
+`;
+// MkDocs and its kin: every section with its text (search/search_index.json, search.json)
+export const SECTIONS = `
+fastapi | FastAPI | https://fastapi.tiangolo.com/search.json | fastapi
+starlette | Starlette | https://starlette.dev/search.json | starlette
+uvicorn | Uvicorn | https://uvicorn.dev/search.json | uvicorn
+gunicorn | Gunicorn | https://gunicorn.org/search/search_index.json | gunicorn
+httpx | HTTPX | https://www.python-httpx.org/search/search_index.json | httpx
+typer | Typer | https://typer.tiangolo.com/search.json | typer
+sqlmodel | SQLModel | https://sqlmodel.tiangolo.com/search.json | sqlmodel
+polars | Polars | https://docs.pola.rs/search.json | polars
+textual | Textual | https://textual.textualize.io/search/search_index.json | textual | python, tui, widget, app, terminal, textualize, css, screen
+hatch | Hatch | https://hatch.pypa.io/latest/search/search_index.json | hatch, hatchling | python, build, project, pyproject, environment, env, version, wheel, publish
+docling | Docling | https://docling-project.github.io/docling/search.json | docling
+crawl4ai | Crawl4AI | https://docs.crawl4ai.com/search/search_index.json | crawl4ai
+vllm | vLLM | https://docs.vllm.ai/en/stable/search/search_index.json | vllm
+argo-cd | Argo CD | https://argo-cd.readthedocs.io/en/stable/search/search_index.json | argo cd, argocd
+argo-workflows | Argo Workflows | https://argo-workflows.readthedocs.io/en/latest/search/search_index.json | argo workflows, argo workflow
+traefik | Traefik | https://doc.traefik.io/traefik/search/search_index.json | traefik
+eksctl | eksctl | https://eksctl.io/search/search_index.json | eksctl
+pi-hole | Pi-hole | https://docs.pi-hole.net/search/search_index.json | pi-hole, pihole
+ty | ty | https://docs.astral.sh/ty/search/search_index.json | ty | python, type checker, type, types, astral, mypy, pyright, ruff, uv
+miller | Miller | https://miller.readthedocs.io/en/latest/search/search_index.json | miller, mlr | csv, tsv, json, verb, verbs, dsl, file, files, sort, records, command
+marimo | marimo | https://docs.marimo.io/search/search_index.json | marimo
+mkdocs | MkDocs | https://www.mkdocs.org/search/search_index.json | mkdocs
+mkdocs-material | Material for MkDocs | https://squidfunk.github.io/mkdocs-material/search/search_index.json | mkdocs material, material for mkdocs, mkdocs-material
+`;
+// makers with an index for agents whose whole text stands in the file of their search field
+export const WHOLE = { uv: 'https://docs.astral.sh/uv/search/search_index.json', ruff: 'https://docs.astral.sh/ruff/search/search_index.json' };
+// a whole text is one when it has at least 500 letters for every page of the index; Cloudflare's stands beside the index of each product (fulls), its one file of everything is too large
+export const wholeOf = (size, pages) => size >= 40_000 && size < 16_900_000 && size / Math.max(1, pages) >= 500;
+// how a site writes the address of an older edition: the segment of the newest, then that of the edition ({v}: 0.61.2, {xy}: 4.5)
+const EDITIONS = { python: '3>{xy}', numpy: 'stable>{xy}', pytorch: 'stable>{xy}', blender: 'latest>{xy}', cmake: 'latest>v{xy}', godot: 'stable>{xy}', sklearn: 'stable>{xy}', numba: 'stable>{v}', matplotlib: 'stable>{v}', solidity: 'latest>v{v}', vyper: 'stable>v{v}', airflow: 'stable>{v}', discordpy: 'stable>v{v}' };
+const cut = (text) => text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split('|').map((x) => x.trim())).map(([id, name, at, says, near]) => ({ id, name, at, says: says.split(',').map((x) => x.trim()).filter(Boolean), ...(near ? { near: near.split(',').map((x) => x.trim()).filter(Boolean) } : {}) }));
+export const lines = () => [...cut(SEED).map((b) => ({ ...b, ...(EXTRA[b.id] || {}), ...(WHOLE[b.id] ? { full: WHOLE[b.id] } : {}) })), ...cut(SPHINX).map((b) => ({ ...b, sphinx: true, ...(EDITIONS[b.id] ? { ed: EDITIONS[b.id] } : {}), ...(b.id === 'mdn' ? { file: 'https://developer.mozilla.org/en-US/search-index.json', compat: true } : {}) })), ...cut(SECTIONS).map((b) => ({ ...b, at: b.at.replace(/search(?:\/search_index)?\.json$/, ''), full: b.at, bare: true }))];

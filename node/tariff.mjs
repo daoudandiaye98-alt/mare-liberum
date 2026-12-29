@@ -63,7 +63,7 @@ export function shortGuide(base, { price = pricingOf(), entries = null } = {}) {
 - One question, one short answer: GET ${d.ask.call}
   "answer": null means that nothing was found: go on with your own search. If it says that pages are being read, the same call 6 seconds later has the answer or a no.
 - A goal, with the best way to it and two spare ones: GET ${d.find.call}
-- What the maker of a product wrote about it, found in some 180 handbooks: GET ${b}/handbooks?q=<question with the product's name>
+- What the maker of a product wrote about it, in the documentation of some 270 products: GET ${b}/handbooks?q=<question with the product's name>
 - How a thing is done in code, run before it was written down, with its official page: ${b}/code.md
 - An error message, its cause and what ends it: GET ${b}/reef?e=<message> · a command or a build that says itself why it failed: ${b}/reef#run
 - A web page as clean Markdown: GET ${d.read.call} · to read it again later, open the address the answer gives in its header x-sea-delta: only what changed comes back

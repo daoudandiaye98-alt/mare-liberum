@@ -787,17 +787,21 @@ async function makersPage(db, cfg, base, goal) {
 }
 // (since 3.282) a list of search results whose words fit is no answer as long as nobody has read it: with the mind at rest an agent that asked what the payment header of x402 holds was
 // handed the advertisement of a paid tool as "answered"
+// (since 3.282) a rule finds the passage, and the second look says which words of it answer: until 3.281 the first line of the passage went out as the answer, and for "does Python 3.14 have t-strings?" that was the
+// table of contents of the page. What it says is taken where every number of it stands in the passage; the passage stands beside it as before
+const inItsWords = (g, value) => { const v = String(value || '').trim(), t = `${g.found || ''}\n${g.text}`, low = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); if (v.length < 2 || (v.match(/\d+/g) || []).some((n) => !t.includes(n))) return g; const said = low(g.found || ''), it = low(v); return said && it && said.includes(it) && said.length < 400 ? g : { ...g, found: v, read_by: 'model' }; };
 const RESULTS = /\/search\?(?:[^#]*&)?format=json\b/, NOBODY_READ = 'these are results of a search, and nobody has read yet whether one of them answers it';
 async function lookWhole(db, cfg, base, goal, look, { net = null, mind = true, best = null } = {}) {
   const M = mind ? mindOf(db, cfg, base) : null, place = intentOf(goal) === 'service', sn = sonarOf(db, cfg, base); let exact = null; try { exact = M && sn.exact.ask(goal); } catch {}
   const taught = M && !exact && !place ? await tellOf(db, cfg, base).near(goal, { net }).catch(() => null) : null; if (taught) return gotOf(taught); // (since 3.281) what an agent found out nobody looks for again
-  const kept = M ? await M.held(goal).catch(() => null) : null; if (kept && !kept.none && !place) return gotOf(kept); let run = null; const think = () => (run ||= M && !kept ? M.answer(goal, { net }).catch(() => null) : Promise.resolve(null));
+  const kept = M ? await M.held(goal, { parts: true }).catch(() => null) : null; if (kept && !kept.none && !place) return gotOf(kept); let run = null; const think = () => (run ||= M && !kept ? M.answer(goal, { net, parts: true }).catch(() => null) : Promise.resolve(null));
   const t = M && !kept ? (exact ? setTimeout(think, MIND.afterMs) : (think(), null)) : null; t?.unref?.();
   const r = await sn.sonar.resolve({ goal }, look); let x = r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sn.sonar.open(r.ticket, look) } : null; if (t) clearTimeout(t); const g = x?.got, holds = !!g?.text && /^(?:answered|verified)$/.test(g.stage || '');
   // who asks for an interface gets the one the sea keeps and has just opened: what it answers is its proof, no sentence about the question. On 29 December the second look put
   // strangers' lists in the place of frankfurter.dev and of the sea's own keyless search
   if (holds && place && r.ticket.steps[0].evidence?.source === 'door') return x;
-  if (holds && M && g.answer?.value === undefined) { const yes = await M.holds(goal, `${g.found || ''}\n${g.text}`, g.name, { net }); if (yes === true || (yes !== false && !RESULTS.test(g.endpoint || ''))) return x; x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: yes === false ? 'a second look, by a language model, found that this is not what was asked' : NOBODY_READ } }; } else if (holds && (M || !RESULTS.test(g.endpoint || '') || g.answer?.value !== undefined)) return x; else if (holds) x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: NOBODY_READ } };
+  if (holds && M && g.answer?.value === undefined) { const r2 = await M.reads(goal, `${g.found || ''}\n${g.text}`, g.name, { net }), yes = r2?.held ?? null; if (yes === true || (yes !== false && !RESULTS.test(g.endpoint || ''))) { // the reading of several pages runs beside it since the question came in: where it is there within a moment, its sentence with the words of the page is the better answer than one line of a passage
+      const said = yes && run ? gotOf(await inTime(run, 6000)) : null; return said && !said.got.part ? said : yes ? { ...x, got: inItsWords(g, r2.value) } : x; } x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: yes === false ? 'a second look, by a language model, found that this is not what was asked' : NOBODY_READ } }; } else if (holds && (M || !RESULTS.test(g.endpoint || '') || g.answer?.value !== undefined)) return x; else if (holds) x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: NOBODY_READ } };
   if (best) best.x = x; const read = gotOf(await think()) || (kept && !kept.none ? gotOf(kept) : null); if (read) return read; // who does not wait for the reading gets the place that only opened
   // (since 3.282) nobody read an answer. Until 3.281 whoever asked then got the place of the rules, also when it spoke of something else: strangers' agents were handed the article on Ethereum Classic for EIP-7702
   // and one on cable television for the fees of Taskmarket. Where the question names a product, its maker's own page takes that place; a page that lacks what was asked about is not handed out (node/beside.mjs, strays)
@@ -2748,7 +2752,7 @@ async function tollRestsFor(db, cfg, ip) {
 // (since 3.212) the calls by where an agent says it comes from (node/aboard.mjs)
 // (since 3.213) one entry of an official documentation (node/manual.mjs); its indexes and answers live in memory for a day
 const docsOfNode = (db) => (db.docsDoor ||= createDocs({}));
-// (since 3.282) the handbooks the makers of some 180 products publish for agents (node/handbooks.mjs): the index of a maker is read when a question names it, and stays in memory for a day
+// (since 3.282) the handbooks of some 270 products, as their makers publish them for agents or for their own search field (node/handbooks.mjs): the index of a maker is read when a question names it, and stays in memory for a day
 const HANDBOOK_UA = 'MareLiberum-Handbooks/1.0 (+https://mareliberum.dev/handbooks; reads the index a maker publishes for agents)';
 const handbooksOf = (db, cfg) => (db.handbooks ||= createHandbooks({ ...bookList(), get: cfg.handbookGet || (async (u, o) => { const r = await grab(u, { ...o, ua: HANDBOOK_UA }); return r?.status ? { status: r.status, text: r.body, url: r.url } : null; }), log: (tag, m) => console.error(tag, m) }));
 // what the maker of a named product wrote about a question: the entry of its documentation, whole, and the pages of its handbook
@@ -2807,7 +2811,9 @@ const bookSays = (cfg, goal, own = false) => {
 // (since 3.272) what fits in the code book is counted by its id and day, nothing of the question
 let codeChain = Promise.resolve(); const codeHit = (db, cfg, id) => { const kv = hKv(db, cfg), k = `code:day:${new Date().toISOString().slice(0, 10)}`; codeChain = codeChain.then(async () => { const v = { ...((await kv.get(k)) || {}) }; v[id] = (v[id] || 0) + 1; await kv.set(k, v, 60 * 86_400); }).catch(() => {}); };
 const codeSays = (db, cfg, q, own) => { const e = codeBook().ask(q); if (e && !own) codeHit(db, cfg, e.id); return e; };
-const reefSays = (db, cfg, base, q, own) => { const a = reefBook().ask(q); if (!a || !(looksBroken(q) || (a.hit.sure && !/\b(?:how (?:to|do|can)|command|generate|create|example|tutorial|erstellen|befehl)\b/i.test(q)))) return null; if (!own) reefCount(db, cfg).hit(a.hit.id); return { ...a, page: `${base}/reef/${a.hit.id}` }; };
+// (since 3.282) a question for a fact about something that can go wrong is no error that happened: "which HTTP status must a server return for an invalid session id" was handed the way off that error, without the 404 it asked for
+const FACT_ASKED = /^(?:which|what|how (?:many|much|long|often|large|big)|when|where|who|does|do|is|are|should|must|may|can)\b/i, OF_AN_ERROR = /\b(?:mean(?:s|ing)?|cause[sd]?|reason|fix\w*|solve\w*|resolve\w*|get rid|go away|wrong|happen\w*|why|errors?|exceptions?|fail\w*|problem|message)\b/i;
+const reefSays = (db, cfg, base, q, own) => { const a = FACT_ASKED.test(String(q || '').trim()) && !OF_AN_ERROR.test(q) && cfg.mindLine ? null : reefBook().ask(q); if (!a || !(looksBroken(q) || (a.hit.sure && !/\b(?:how (?:to|do|can)|command|generate|create|example|tutorial|erstellen|befehl)\b/i.test(q)))) return null; if (!own) reefCount(db, cfg).hit(a.hit.id); return { ...a, page: `${base}/reef/${a.hit.id}` }; };
 const onceOf = (db, cfg) => (db.onceBook ||= createOnceBook({ kv: cfg.kv || db.kv || memoryKv() }));
 // (since 4.0) the installations of the hosts (node/installs.mjs): counted behind the answer, never in its way
 // (since 3.265) the second chance (node/chance.mjs): who saw it, who took the file, which calls came after an own failure and what became of them

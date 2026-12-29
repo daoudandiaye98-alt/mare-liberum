@@ -315,6 +315,7 @@
     "proof:standingcert": "node tools/standingcert-proof.mjs",
     "proof:tell": "node tools/tell-proof.mjs",
     "proof:handbooks": "node tools/handbooks-proof.mjs",
+    "proof:fulltext": "node tools/fulltext-proof.mjs",
     "proof:screen": "node tools/screen-proof.mjs",
     "proof:workloop": "node tools/workloop-proof.mjs",
     "proof:report": "node tools/report-proof.mjs",
