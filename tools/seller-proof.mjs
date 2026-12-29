@@ -119,7 +119,7 @@ await finish('seller-proof.mjs', [
   ['an order stays out of the addresses', 'node/core.mjs', '&& e.displayName !== WITHHELD)', ')'],
   ['the lists lead to the pages', 'node/seller.mjs', 'if (!numbers || !d) return numbers;', 'return numbers;'],
   ['the list and the page of a seller say the same', 'node/seller.mjs', '(s.kind === kind ? whole(s) : {})', '{}'],
-  ['the map names them', 'node/core.mjs', "...(shops ? ['sellers'] : []),", ''],
+  ['the map names them', 'node/core.mjs', "maps.splice(maps.indexOf('site') + 1, 0, 'sellers');", ';'],
   ['the guide says what was counted', 'node/core.mjs', 'startFacts({ bought, sellers, buyers })', '{}'],
   ['the page of all sellers leads to them', 'node/core.mjs', 'salesPage(base, d, { slug: slugOfKind, own: ownPage(sea) })', 'salesPage(base, d)'],
 ]);
