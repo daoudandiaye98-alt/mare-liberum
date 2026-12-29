@@ -66,6 +66,8 @@ export function createTell(h) {
   const again = async (r) => { const p = await Promise.resolve(h.whole(r.at)).catch(() => null); if (!p?.text) return now() - r.until < 7 * 864e5; if (!flatText(tidy(String(p.text).slice(0, TELL.text))).includes(flatText(r.t))) { drop(r.id); keep(r.id); await bump('taken_down'); return false; } r.until = now() + (TELL.again[r.c] || TELL.again.months) * 1000; r.seen = iso(); keep(r.id); return true; };
   const api = {
     idOf: (q) => h.mind()?.idOf(plain(q, TELL.q)) || null, load,
+    // the taught answer to exactly this question, out of memory and without a wait, or null (node/websearch.mjs names it above its results)
+    same(goal) { const r = rows.get(h.mind()?.idOf(goal)); if (!r) load(); return r && !r.wait && r.until > now() ? cardOf(r) : null; },
     // the taught answer for a question, as a card of the mind, or null. The same question needs nobody; a near one is read by the model first
     async near(goal, { net = null } = {}) {
       const M = h.mind(); if (!M) return null; if (!(await load()) && !rows.size) return null; const r0 = rows.get(M.idOf(goal)); if (r0 && !r0.wait) return r0.until > now() || (await again(r0)) ? cardOf(r0) : null; if (!rows.size) return null;

@@ -41,6 +41,8 @@ export async function workRoutes(x) {
   if (req.method === 'POST') { const b = await x.args(), d = ctx.readOnly ? { error: 'crawlers leave no lessons' } : await W.learned.leave({ ...(kind ? { kind } : {}), ...b }, { net: x.workNet(ip) }); if (working && d.taken) { const book = x.book(); book.question(x.jobOf(ip, `lesson ${d.lesson.id}`), 'lesson', true, b.from, who()); book.outcome('note', ctx.work); } return json(d.error ? { error: { ...wrong(d), ...(d.see ? { see: d.see } : {}) } } : d, d.error ? status(d) : 201, { 'cache-control': 'no-store', ...CORS }); }
   const d = learnedDoc(await W.learned.all(kind), base, { kind }); return out(200, d, () => learnedMd(d), () => learnedPage(base, d, { kind }), { 'cache-control': 'public, max-age=120' });
 }
+// (since 3.281) who comes from a paid task (from=taskmarket) and asks the brain something hears in one line what else stands here for that work
+export const forPaidWork = (from, base) => (from === 'taskmarket' ? { for_your_paid_work: `Before you hand in: POST ${base}${ENTRY.path} {"task","work"} names what your entry lacks. Afterwards: GET ${base}${DESK.path}/<your wallet> says what became of it.` } : {});
 // the pages of the workplace that stand in the index beside the hubs (a page for each kind of work comes with its first lesson)
 export function workPages() { return []; }
 // how they stand in the description of the interface; q and ok are the router's own helpers
