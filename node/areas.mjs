@@ -13,6 +13,7 @@
 // stated and sourced (SAVE, savingsOf). The sea's own calls and crawlers count nowhere.
 // Nothing here judges a store in public: a store that does not pass is simply not in the market. Only stores that pass are
 // listed; nobody pays to get in, and the market changes no order of offers.
+import { pastDays } from './pastdays.mjs';
 import { briefFor, BRIEF_KINDS } from './brief.mjs';
 import { CHARTS } from './charts.mjs';
 import { DOORS } from './doors.mjs';
@@ -427,9 +428,9 @@ export function createAreas(h) {
       // the days asked for, at least 30, but none before the count began (the ledger keeps 400)
       const day = now().slice(0, 10), since = await kv.get('save:since'), back = since ? Math.floor((Date.parse(day) - Date.parse(since)) / (DAY * 1000)) + 1 : 1;
       const n = Math.max(30, Math.min(400, Number(span) || 30, back)), days = Array.from({ length: n }, (_, i) => new Date(Date.parse(day) - i * DAY * 1000).toISOString().slice(0, 10));
-      const [total, ...ds] = await Promise.all([kv.get('save:total'), ...days.map((d) => kv.get(`save:${d}`))]);
-      const live = (d, v) => add(v, pend[d]);
-      const today = live(day, ds[0]), month = days.slice(0, 30).reduce((s, d, i) => add(s, live(d, ds[i])), {}), all = Object.entries(pend).reduce((s, [, b]) => add(s, b), total || {});
+      const [total, ds] = await Promise.all([kv.get('save:total'), pastDays(kv, 'save', days, (x) => x, '', Date.parse(now()))]);
+      const live = (d, v) => (pend[d] ? add(v, pend[d]) : v || {}), into = (o, b) => { for (const k in b) o[k] = (o[k] || 0) + b[k]; return o; }; // (a day of the past is read as it lies there, and thirty of them are summed up in one)
+      const today = live(day, ds[0]), month = days.slice(0, 30).reduce((s, d, i) => into(s, live(d, ds[i])), {}), all = Object.entries(pend).reduce((s, [, b]) => add(s, b), total || {});
       const view = (n) => ({ counts: strip({ path: n.path, plan: n.plan, market: n.market, reads: n.reads, md: n.md, mdAgent: n.mdAgent, readBytes: n.readBytes, mdBytes: n.mdBytes, mdAgentBytes: n.mdAgentBytes, readHtml: n.readHtml, readOut: n.readOut, mdHtml: n.mdHtml, mdOut: n.mdOut, mdAgentHtml: n.mdAgentHtml, mdAgentOut: n.mdAgentOut }), ...savingsOf(flat(n)) });
       // the same counts by kind (what was spared) and by door (where the agent came in)
       const kinds = (n) => [...Object.entries(MEASURED).map(([k, [answers, name]]) => ({ kind: name, how: 'measured', answers: Number(n[answers]) || 0, bytesHtml: Number(n[`${k}Html`]) || undefined, bytesMarkdown: Number(n[`${k}Out`]) || undefined, bytesSpared: Number(n[`${k}Bytes`]) || 0, tokens: measuredOf(n, k) })),
