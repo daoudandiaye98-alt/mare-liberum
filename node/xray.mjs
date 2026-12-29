@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { cpus, loadavg, freemem, totalmem } from 'node:os';
 import { join } from 'node:path';
 
-export const XRAY = Object.freeze({ mostMs: 20_000, leastMs: 200, everyUs: 1000, names: 45, pieces: 30, pieceMs: 40, huntMs: 20 * 60_000, sliceMs: 15_000, huntUs: 4000, huntOver: 700, huntKeep: 24 });
+export const XRAY = Object.freeze({ mostMs: 20_000, leastMs: 200, everyUs: 1000, names: 45, pieces: 30, pieceMs: 40, huntMs: 20 * 60_000, huntLeast: 1000, huntUs: 4000, huntOver: 700, huntKeep: 24 });
 const KIND = { [PC.NODE_PERFORMANCE_GC_MAJOR]: 'major', [PC.NODE_PERFORMANCE_GC_MINOR]: 'minor', [PC.NODE_PERFORMANCE_GC_INCREMENTAL]: 'incremental', [PC.NODE_PERFORMANCE_GC_WEAKCB]: 'weak' };
 const ms = (us) => Math.round(us / 100) / 10;
 
@@ -20,11 +20,11 @@ export function readProfile(p, { names = XRAY.names, pieces = XRAY.pieces, piece
   const own = new Map(), under = new Map(), all = []; let busy = 0, idle = 0, cur = null, at = 0; const add = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
   for (let i = 0; i < (p.samples || []).length; i++) {
     at += p.timeDeltas[i]; const id = p.samples[i], n = by.get(id), dt = Math.max(0, p.timeDeltas[i + 1] ?? 0); if (n.callFrame.functionName === '(idle)') { idle += dt; if (cur) { all.push(cur); cur = null; } continue; }
-    busy += dt; add(own, nameOf(n), dt); cur ||= { at, us: 0, who: new Map() }; cur.us += dt; for (const k of chain(id)) { add(under, k, dt); add(cur.who, k, dt); }
+    busy += dt; add(own, nameOf(n), dt); cur ||= { at, us: 0, who: new Map(), own: new Map() }; cur.us += dt; add(cur.own, nameOf(n), dt); for (const k of chain(id)) { add(under, k, dt); add(cur.who, k, dt); }
   }
   if (cur) all.push(cur); const top = (m, k) => [...m].filter(([x]) => x !== '(root)').sort((a, b) => b[1] - a[1]).slice(0, k);
   return { busy_percent: busy + idle ? Math.round((busy / (busy + idle)) * 1000) / 10 : 0, own: top(own, names).map(([who, t]) => ({ who, ms: ms(t) })), under: top(under, names + 25).map(([who, t]) => ({ who, ms: ms(t) })),
-    pieces: all.filter((x) => x.us >= pieceMs * 1000).sort((a, b) => b.us - a.us).slice(0, pieces).map((x) => ({ at_ms: Math.round(x.at / 1000), ms: ms(x.us), who: top(x.who, 40).filter(([k]) => /\.mjs:|^\(garbage/.test(k)).slice(0, 8).map(([k, t]) => `${k} ${Math.round(t / 1000)}`) })) };
+    pieces: all.filter((x) => x.us >= pieceMs * 1000).sort((a, b) => b.us - a.us).slice(0, pieces).map((x) => ({ at_ms: Math.round(x.at / 1000), ms: ms(x.us), own: top(x.own, 4).map(([k, t]) => `${k} ${Math.round(t / 1000)}`), who: top(x.who, 40).filter(([k]) => /\.mjs:|^\(garbage/.test(k)).slice(0, 8).map(([k, t]) => `${k} ${Math.round(t / 1000)}`) })) };
 }
 
 // how the machine around the node stands: the load, and what the kernel says of waiting (pressure) and of the room this service has (its cgroup)
@@ -38,24 +38,22 @@ export function machine({ read = (f) => readFileSync(f, 'utf8') } = {}) {
 }
 
 let looking = false, prey = null;
-// (a standstill of seconds comes once in some minutes, and nobody knows when: the hunt looks on, slice after slice and with a coarser eye, for at most twenty minutes, and keeps only
-// the pieces that held everybody up for longer than huntOver. What it caught is asked for afterwards: caught())
-export function hunt({ ms: want = XRAY.huntMs, over = XRAY.huntOver, sliceMs = XRAY.sliceMs } = {}) {
+// (a standstill of seconds comes once in some minutes, and nobody knows when: the hunt looks on with a coarser eye for as long as it is told, at most twenty minutes, and keeps only
+// the pieces that held everybody up for longer than huntOver. It is one look and not many short ones: a loop the engine rewrote while it ran has a name only in the look that saw it
+// happen, else its time stands with the one who called it. What it caught is asked for afterwards: caught())
+export function hunt({ ms: want = XRAY.huntMs, over = XRAY.huntOver } = {}) {
   if (looking) throw Object.assign(new Error('someone is looking already; ask again in a moment'), { status: 409, code: 'CONFLICT' }); looking = true;
-  const t0 = Date.now(), until = t0 + Math.min(XRAY.huntMs, Math.max(sliceMs, Number(want) || XRAY.huntMs)), me = prey = { since: new Date(t0).toISOString(), until: new Date(until).toISOString(), over_ms: over, going: true, looked_ms: 0, pieces: [] };
-  me.done = (async () => {
+  const t0 = Date.now(), span = Math.min(XRAY.huntMs, Math.max(XRAY.huntLeast, Number(want) || XRAY.huntMs)), me = prey = { since: new Date(t0).toISOString(), until: new Date(t0 + span).toISOString(), over_ms: over, going: true, pieces: [] };
+  (async () => {
     const { Session } = await import('node:inspector/promises'), s = new Session();
     try {
-      s.connect(); await s.post('Profiler.enable'); await s.post('Profiler.setSamplingInterval', { interval: XRAY.huntUs });
-      while (Date.now() < until) {
-        const began = Date.now(); await s.post('Profiler.start'); await new Promise((ok) => { setTimeout(ok, sliceMs).unref?.(); }); const { profile } = await s.post('Profiler.stop'); me.looked_ms = Date.now() - t0;
-        for (const x of readProfile(profile, { pieceMs: over }).pieces) me.pieces.push({ at: new Date(began + x.at_ms).toISOString(), ms: x.ms, who: x.who }); me.pieces = me.pieces.sort((a, b) => b.ms - a.ms).slice(0, XRAY.huntKeep);
-      }
+      s.connect(); await s.post('Profiler.enable'); await s.post('Profiler.setSamplingInterval', { interval: XRAY.huntUs }); const began = Date.now(); await s.post('Profiler.start'); await new Promise((ok) => { setTimeout(ok, span).unref?.(); });
+      const { profile } = await s.post('Profiler.stop'), r = readProfile(profile, { pieceMs: over, pieces: XRAY.huntKeep, names: 25 }); Object.assign(me, { looked_ms: Date.now() - began, busy_percent: r.busy_percent, own: r.own, pieces: r.pieces.map((x) => ({ ...x, at: new Date(began + x.at_ms).toISOString() })) });
     } catch (e) { me.why = String(e?.message).slice(0, 120); } finally { try { s.disconnect(); } catch { /* it was never on */ } me.going = false; looking = false; }
   })();
   return caught();
 }
-export const caught = () => (prey ? { ...prey, done: undefined } : null);
+export const caught = () => (prey ? { ...prey } : null);
 export async function xray({ ms: want = 5000 } = {}) {
   if (looking) throw Object.assign(new Error('someone is looking already; ask again in a moment'), { status: 409, code: 'CONFLICT' }); looking = true;
   const span = Math.round(Math.min(XRAY.mostMs, Math.max(XRAY.leastMs, Number(want) || 5000))), gc = {}, watch = new PerformanceObserver((l) => { for (const e of l.getEntries()) { const g = (gc[KIND[e.detail?.kind] || 'other'] ||= { times: 0, ms: 0, longest_ms: 0 }); g.times++; g.ms += e.duration; g.longest_ms = Math.max(g.longest_ms, e.duration); } });
