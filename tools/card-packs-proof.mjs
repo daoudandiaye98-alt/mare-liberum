@@ -15,6 +15,7 @@ import { CARD_PACKS, FLEET_PACKS, OLD_PACKS, skuThen } from '../node/shop.mjs';
 import { KASSE_LINKS } from '../node/kasselinks.mjs';
 import { OFFER } from '../node/seo.mjs';
 import { SEAT } from '../node/pricing.mjs';
+import { CREDITS } from '../node/nextcall.mjs';
 
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 4).join('\n       ')}`); } };
@@ -34,7 +35,7 @@ const keyState = async (key) => (await call('/session', { key })).j;
 
 console.log('the small credit, the fleets, the old packs');
 await proof('the small credit by card: POST /api/buy method card answers 202 with checkout_url; its order door leads to its own Stripe link', async () => {
-  assert.deepEqual(CARD_PACKS.map((p) => p.sku), ['micro_pack_1000']);
+  assert.deepEqual(CARD_PACKS.map((p) => p.sku), ['micro_pack_1000', ...CREDITS.filter((x) => KASSE_LINKS[x.slot]).map((x) => x.sku)], 'the two larger ones as soon as their links stand in config/kasse.json');
   const p = CARD_PACKS[0], r = await call('/api/buy', { method: 'POST', body: { sku: p.sku, method: 'card' } }); assert.equal(r.status, 202, r.text.slice(0, 160));
   assert.equal(r.j.checkout_url, `${BASE}/c/${p.cta}?from=api`); assert.equal(r.j.status, 'awaiting_human');
   const d = await call(`/c/${p.cta}?from=api`, { accept: 'text/html' }); assert.equal(d.status, 302, p.cta); assert.equal(d.h.location, OFFER[p.cta]); assert.match(d.h.location, /^https:\/\/buy\.stripe\.com\//);
