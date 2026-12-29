@@ -2,7 +2,7 @@
 // Every site the sea maps lands here at once and stays, so the map grows without any outside build service.
 // Reading is open (the map is open data); writing needs the node's own secret. Without the three settings the sea works as before.
 const T = 4000;
-// (since 3.279) how many sites the map holds is asked for by every look at /health, and counting them took the database a second each time (7,368 times in the
+// (since change 379) how many sites the map holds is asked for by every look at /health, and counting them took the database a second each time (7,368 times in the
 // days it counted): the number is kept for ten minutes, and while a new one is on its way the last one is said
 export const COUNT_MS = 600_000, COUNT_REST_MS = 30_000;
 

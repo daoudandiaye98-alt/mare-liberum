@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Mare Liberum · proof of the small process that starts git (node/starter.mjs), of the look into the running node (node/xray.mjs) and of the kept size of the
-// atlas (node/atlas-store.mjs), since 3.279
+// atlas (node/atlas-store.mjs), since change 379
 //   the same       what a program says, how it ends, what it is told, that it can be stopped and that it is not there: as with a child of its own
 //   much of it     megabytes both ways, a reader who takes his time, twenty at once: nothing lost, nothing mixed up
 //   quick          a node that holds a lot is held up less than half as long when the helper starts the program

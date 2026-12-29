@@ -1,4 +1,4 @@
-// Mare Liberum · a small process that starts the others (since 3.279)
+// Mare Liberum · a small process that starts the others (since change 379)
 // To start a program, the system first copies the tables of everything the starting process holds. The node holds three gigabytes, so each git it started
 // for the dock held up everybody who was asking for about 50 ms (measured: 1.7 ms at 47 MB, 19 at 1 GB, 49 at 2.5 GB), and one page of the dock starts several.
 // A process that holds next to nothing starts them instead. What comes back looks like the child of node:child_process: stdin, stdout, stderr, kill(), 'close' and

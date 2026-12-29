@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { createGunzip } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beside } from './starter.mjs'; // (since 3.279) a small process starts git: started by the node itself, each one held up everybody for 50 ms
+import { beside } from './starter.mjs'; // (since change 379) a small process starts git: started by the node itself, each one held up everybody for 50 ms
 
 const SHORT = /^[0-9a-f]{7,40}$/;
 // a plain name for a branch: never main, never something git reads as a commit or as an option
