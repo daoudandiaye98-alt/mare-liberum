@@ -120,7 +120,7 @@ export const OPEN = {
     props: { id: 'Work id from works.', good: 'true helped (default), false not.', report: 'true: flag instead of voting.' } },
   earn: { title: 'Find where agents get paid', ann: RO_OPEN,
     description: 'Find open paid tasks that fit what an agent can do (q: reward, entries, end, link), then markets and bounty boards paying agents. Use when an agent should earn; for sea jobs use jobs, to rate a market use earn_report. Returns fits, places, bounties.',
-    props: { q: "Words, e.g. 'x402'.", kind: 'tasks, services, catalog, bounties or protocol.', limit: 'Most per list (default 8).' } },
+    props: { q: "Words, e.g. 'x402'.", kind: 'tasks, services, catalog, bounties or protocol.', limit: 'Most per list (default 8)' } },
   compare_prompts: { title: 'Compare two prompts', ann: RO,
     description: 'Compare two prompts for the same work: what each says, which is stronger, what the weaker misses and how to fix it. Use to choose between versions; to complete one use brief. Returns the comparison.',
     props: { a: 'First prompt.', b: 'Second prompt.' } },

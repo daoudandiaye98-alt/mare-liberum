@@ -21,14 +21,14 @@ const bytes = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
 // ------------------------------------------------------------------ the four tools
 const FIND = {
   name: 'find_tools', title: 'Find a tool of the sea',
-  description: 'Search the full tool set of this server (paid work, buying, an index of agents and APIs, memory, jobs, briefs, site checks …) for a need. Says so when none fits. Call one with call_tool. Returns tools, best first: name, one line, input schema, and writes when it changes something.',
+  description: 'Search the full tool set of this server (paid work, buying, an index of agents and APIs, memory, jobs, briefs, site checks …) for a need. It says so when none fits. Call one with call_tool. Returns tools, best first: name, one line, input schema, and writes when it changes something.',
   inputSchema: { type: 'object', properties: { need: { type: 'string', description: "What you want to do, in words, e.g. 'buy running shoes'." }, limit: { type: 'integer', minimum: 1, maximum: 8, description: 'At most so many, 1-8 (default 5); fewer when fewer fit.' } }, required: ['need'] },
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
 const CALL = {
   name: 'call_tool', title: 'Call a tool of the sea',
-  description: "Call a tool that find_tools named, with its arguments as its schema says. A tool marked writes changes something: 'in public', 'yes' for your own data, or 'cannot be undone'. Returns the tool's answer as text.",
-  inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Tool name from find_tools.' }, arguments: { type: 'object', description: 'Its input, as find_tools showed it.' } }, required: ['name'] },
+  description: "Call a tool that find_tools named, with its arguments as its schema says. A tool marked writes changes something: 'in public', 'yes' for your own data, or 'cannot be undone'. Returns the tool's own answer as plain text.",
+  inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The tool name from find_tools.' }, arguments: { type: 'object', description: 'Its input, as find_tools showed it.' } }, required: ['name'] },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 };
 // the lean list, from the open door's own definitions of read_page and think
