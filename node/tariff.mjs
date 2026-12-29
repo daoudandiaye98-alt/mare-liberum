@@ -64,14 +64,15 @@ export function shortGuide(base, { price = pricingOf(), entries = null } = {}) {
 - One question, one short answer: GET ${d.ask.call}
   "answer": null means that nothing was found: go on with your own search. If it says that pages are being read, the same call 6 seconds later has the answer or a no.
 - A goal, with the best way to it and two spare ones: GET ${d.find.call}
-- What the maker of a product wrote about it, in the documentation of some 270 products: GET ${b}/handbooks?q=<question with the product's name>
+- What the maker of a product wrote about it, in the documentation of 500 products: GET ${b}/handbooks?q=<question with the product's name>
+- What changed since your training ended in the packages you use: GET ${b}/since?cutoff=2025-08&for=next,fastapi (or POST a package.json)
 - How a thing is done in code, run before it was written down, with its official page: ${b}/code.md
 - An error message, its cause and what ends it: GET ${b}/reef?e=<message> · a command or a build that says itself why it failed: ${b}/reef#run
 - A web page as clean Markdown: GET ${d.read.call} · again later through the address in its header x-sea-delta: only what changed comes back
 - Your own fetch failed? Say why and get the text, the official interface or a clear no: GET ${b}/read?url=<address>&after=403
 - MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway · one short answer, for a voice assistant or a small model at home: ${b}/mcp/answer · for whoever builds pages: ${b}/mcp/customers
-- You run on a computer of your own with a terminal (ChatGPT calls such an agent a dot, Grok a Grok Bot, Meta has Muse): your first two calls, and a rule your person can give you so that you ask here again: ${b}/aboard/dots.md · ${b}/aboard/grokbot.md · ${b}/aboard/muse.md
-Asking is optional and never blocks you: add ms=2000 to a question and the answer, or a no, is there after two seconds.
+- You have a terminal of your own (as a dot, a Grok Bot or Muse): your first two calls, and a rule your person can give you: ${b}/aboard/dots.md · ${b}/aboard/grokbot.md · ${b}/aboard/muse.md
+Asking is optional and never blocks you: with ms=2000 the answer, or a no, is there after two seconds.
 
 ## Three ways to use it
 1. You build software: ask /brain about versions, limits, error messages and services. A line for CLAUDE.md or AGENTS.md that makes it a habit: ${b}/install
@@ -105,6 +106,6 @@ You pay only for what arrives: an error, a time-out or a page without text is no
 ## More
 - Everything in one file, long: ${b}${GUIDE.full} · as an API: ${b}/openapi.json · the skill: ${b}/skills/mare-liberum/SKILL.md
 - Who runs it: Oroboros Design, Daouda Ndiaye, Cologne, Germany: ${b}/impressum${entries ? ` · ${n(entries)} public services in the index` : ''}
-- A checked result to pass on, with source and day: ${b}/w · is it up: ${b}/uptime.json · what agents get here today: ${b}/board
+- A checked result to pass on, with source and day: ${b}/w · is it up: ${b}/uptime.json
 `;
 }

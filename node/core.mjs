@@ -179,6 +179,7 @@ import { DOCS, docsAnswer, createDocs } from './manual.mjs';
 import { HANDBOOKS, createHandbooks, bookList, tokens as stemsOf } from './handbooks.mjs';
 import { cutBook, findIn, termsOf } from './fulltext.mjs';
 import { handbooksAnswer, handbookPaths, handbookApi } from './handbookdoor.mjs';
+import { SINCE, createChanged, sinceAnswer, sinceApi, sinceAsk, sinceSay } from './changed.mjs'; // (since 3.283) what changed since a model was trained
 import { rfcAnswer, createRfcs } from './rfcdoor.mjs';
 import { skillsAnswer, skillRows } from './taskskills.mjs';
 import { ADOPTION, createAdoption, watchOutcomes, adoptionDoc, activityPage, channelOf, linksOf, mcpLinksOf, a2aLinksOf } from './adoption.mjs';
@@ -771,12 +772,14 @@ const GATEWAYS = new WeakMap();
 // gateway where the paid work is was sent to a stranger's list, while the same words at /brain had the numbers. → a promise of { ticket, got }, or null where it is no such question
 function countedWord(db, cfg, base, goal, ms, { sea, ctx = {}, rest = null }) {
   // (since 3.283) "what time is it in Tokyo", "when is the next full moon", "holidays in Bavaria": worked out for homes (node/skysay.mjs, node/homedays.mjs) and asked at every door; the weather keeps its own way
+  const page1 = (e, name) => (e ? { ticket: { steps: [{}] }, got: { name, endpoint: e.page, stage: 'answered', found: e.text, text: e.text, at: e.at, answer: { value: e.value, what: e.what } } } : null);
+  // (since 3.283) "what changed in Next.js since August 2025", "latest version of react in June 2025" (node/changed.mjs)
+  const since = ctx.readOnly ? null : sinceAsk(goal); if (since) return inTime(trainedOf(db, cfg).ask(since).then((d) => sinceSay(since, d, base)).catch(() => null), Math.max(ms, 3500)).then((e) => (e ? page1({ ...e, at: new Date().toISOString() }, 'versions then and now (Mare Liberum, from deps.dev and endoflife.date)') : rest?.() ?? null));
   const size = ctx.readOnly ? null : measureSay(measureAsk(goal)); if (size) return Promise.resolve({ ticket: { steps: [{}] }, got: { name: size.name, endpoint: size.url, stage: 'answered', found: size.text, text: size.text, at: new Date().toISOString(), answer: { value: size.value, unit: size.unit, what: 'one measure in another' } } });
   const days = ctx.readOnly ? null : daysAsk(goal), sky = days || ctx.readOnly ? null : skyAsk(goal); if (days || (sky && sky.kind !== 'weather')) { const o = { ...(cfg.webFetch ? { fetch: cfg.webFetch } : {}), ms: Math.min(3500, ms) }; return Promise.resolve(days ? daysSay(days, o) : skySay(sky, o)).catch(() => null).then((x) => (x && !x.ask ? { ticket: { steps: [{}] }, got: { name: x.name, endpoint: x.url, stage: 'answered', found: x.text, text: x.text, at: new Date().toISOString(), answer: { value: x.value, what: x.text } } } : rest?.() ?? null)); }
   // (since 3.261) "where can my AI agent earn money": what was counted today (node/labour.mjs, node/sales.mjs), no stranger's listing
   // (since 3.272) "who is 0xa1d1… and why did it pay me", "who buys from AI agents": out of the book of payments (node/buyers.mjs), before the question where agents are paid
   // (since 3.274) "what do AI agents pay for", "best paid weather API for agents": what customers bought (node/bought.mjs); "how much can an agent earn": what one try brought (node/howmuch.mjs)
-  const page1 = (e, name) => (e ? { ticket: { steps: [{}] }, got: { name, endpoint: e.page, stage: 'answered', found: e.text, text: e.text, at: e.at, answer: { value: e.value, what: e.what } } } : null);
   // (since 3.283) "what is mareliberum.dev", "does Mare Liberum need an API key", "who runs it": the place about itself, from its own pages (node/ourselves.mjs); what no rule holds is looked for in the long guide
   const self = ctx.readOnly ? null : selfAsk(goal); if (self) return inTime((self.topic === 'limits' || self.topic === 'price' ? immune.status().then((x) => x.pace?.requestsPerMinutePerAddress).catch(() => null) : Promise.resolve(null)).then((pace) => selfAnswer(self, base, { pace }) || guideSays(db, cfg, base, goal)), Math.max(ms, 1500)).then((e) => (e?.got ? e : page1(e, 'Mare Liberum about itself')));
   const goods = ctx.readOnly || !sea.buyers ? null : boughtAsk(goal); if (goods) return inTime(sea.buyers.bought().then((d) => boughtAnswer(goods, d, base)).catch(() => null), ms).then((e) => page1(e, 'what AI agents pay for, counted on the chain (Mare Liberum)'));
@@ -2485,6 +2488,7 @@ function openApi(base) {
       '/earn/find/few': { get: { operationId: 'fewestEntries', summary: 'The open paid tasks by how many entries stand against each paid place, the fewest first: where an agent with one hour has the least competition so far', responses: ok('the tasks with entries_for_each_paid_place, pay, end and address, and when it was looked') } },
       ...tellApi(q, ok), // (since 3.281) right, wrong, taught (node/tell.mjs)
       ...handbookApi(q, ok), // (since 3.282) node/handbookdoor.mjs
+      ...sinceApi(q, ok), // (since 3.283) node/changed.mjs
       ...workApi(q, ok), // (since 3.280) the check, the desk, the lessons (node/workroutes.mjs)
       '/earn/find/new': { get: { operationId: 'newestPaidTasks', summary: 'The newest open paid tasks first, with the minutes since each was put up, its pay and its entries. Taskmarket is asked every two minutes: most of its finished tasks of a dollar or more went to whoever had handed in within the first hour', responses: ok('how many came in the last 24 hours, the tasks, when it was looked and when to look again') } },
       '/earn/find/each': { get: { operationId: 'paysEveryEntry', summary: 'The open tasks that pay every valid entry, not only the best one: pay, places left and address of each. Looked for every two minutes, because such tasks are full within the hour; one sentence where there is none', responses: ok('open: how many there are now, the tasks, when it was looked and when to look again') } },
@@ -2804,6 +2808,8 @@ const HANDBOOK_UA = 'MareLiberum-Handbooks/1.0 (+https://mareliberum.dev/handboo
 const handbooksOf = (db, cfg) => (db.handbooks ||= createHandbooks({ ...bookList(), get: cfg.handbookGet || (async (u, o) => { const r = await grab(u, { ...o, ua: HANDBOOK_UA }); return r?.status ? { status: r.status, text: r.body, url: r.url } : null; }), log: (tag, m) => console.error(tag, m) }));
 // what the maker of a named product wrote about a question: the entry of its documentation, whole, and the pages of its handbook
 const ownPages = async (db, cfg, q, o = {}) => { const [m, l] = await Promise.all([o.hosts ? null : inTime(docsOfNode(db).answer(q).catch(() => null), 1700), handbooksOf(db, cfg).pages_for(q, o).catch(() => [])]); return [...(m?.found && m.source && m.text?.length > 40 ? [{ url: m.source, title: `${m.entry} · ${m.product}${m.version ? ` ${m.version}` : ''}`, text: m.text }] : []), ...l]; };
+// (since 3.283) versions and their days, for what changed since a model was trained (node/changed.mjs): two public sources, asked by name
+const trainedOf = (db, cfg) => (db.sinceTrained ||= createChanged({ get: cfg.changedGet || (async (u, o) => { const r = await grab(u, { ...o, ua: HANDBOOK_UA, accept: 'application/json' }); return r?.status ? { status: r.status, text: r.body } : null; }), models: () => knownOf(cfg)?.tables?.tables?.models || [], log: (tag, m) => console.error(tag, m) }));
 // (since 3.283) a question about this place that no rule of node/ourselves.mjs holds: the passage of its long guide that speaks of it, and what the second look reads in it
 const guideSays = async (db, cfg, base, goal) => {
   const q = goal.replace(/(?:www\.)?mareliberum\.dev|\bmare[\s-]?liberum\b/gi, ' '), words = stemsOf(q), terms = termsOf(q, words), long = cfg.site?.[GUIDE.full]?.body, short = await guideOf(seaOf(db, cfg, base), db, cfg, base).catch(() => null);
@@ -6529,6 +6535,8 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.213) one question, one entry of the official documentation (node/manual.mjs)
     // (since 3.282) the handbooks makers publish for agents, one search over all of them (node/handbookdoor.mjs)
     if (path.startsWith(HANDBOOKS.path)) { const hb = await handbooksAnswer(path, url.searchParams, { base, method: req.method, accept, html: /text\/html/.test(accept) && url.searchParams.get('format') !== 'json', books: handbooksOf(db, cfg), read: (u, q, n) => passageOf(db, cfg, base, u, q, n) }); if (hb) return hb; }
+    // (since 3.283) the version then and the version now, for the day a model's training ended (node/changed.mjs). A file somebody sends is read for names and forgotten
+    if (path === SINCE.path || path.startsWith(`${SINCE.path}/`) || path === `${SINCE.path}.json` || path === `${SINCE.path}.md`) { const sent = req.method === 'POST' ? (await req.text().catch(() => '')).slice(0, SINCE.body) : null, r = await sinceAnswer(path, url.searchParams, { base, changed: trainedOf(db, cfg), body: sent, method: req.method, accept, html: /text\/html/.test(accept) && url.searchParams.get('format') !== 'json' }); if (r) return r; }
     if (path === '/sitemaps/handbooks.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${handbookPaths(handbooksOf(db, cfg)).map((p) => `<url><loc>${esc(`${base}${p}`)}</loc></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=86400', ...CORS } });
     if (path === DOCS.path || path === `${DOCS.path}.json`) { const dr = await docsAnswer(path, url.searchParams, { base, method: req.method, accept, docs: docsOfNode(db) }); if (dr) return dr; }
     // (since 3.186.2) the official text of an EU act, or one article of it (node/eulaw.mjs): EUR-Lex shows readers like agents
