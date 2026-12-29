@@ -15,7 +15,7 @@ import { loadAttest, jwksOf } from './attest.mjs';
 import { receiptAnswer } from './receipt.mjs';
 import { showAnswer } from './show.mjs';
 import { reposAnswer, reposPaths } from './repos.mjs';
-import { SONAR, SONAR_TOOL, createSonar, sonarMcp, wordsIn, DEEDS, cleanGoal } from './sonar.mjs';
+import { SONAR, SONAR_TOOL, createSonar, sonarMcp, wordsIn, DEEDS, cleanGoal, intentOf } from './sonar.mjs';
 import { createPeers } from './sonarnet.mjs';
 import { sonarAnswer } from './sonardoor.mjs';
 import { STAY, createStays, laterLine } from './stay.mjs';
@@ -765,11 +765,14 @@ const mindOf = (db, cfg, base) => (cfg.mindLine ? (db.mind ||= createMind({ ...c
 // the first place for a goal, opened; and where it does not hold the answer, what the mind reads out of the pages. What is kept from before comes at once. A place whose words
 // a rule took for the answer is looked at once more (it is about the right person, year, thing?); a value from the place that keeps it needs no second look
 async function lookWhole(db, cfg, base, goal, look, { net = null, mind = true, best = null } = {}) {
-  const M = mind ? mindOf(db, cfg, base) : null, kept = M ? await M.held(goal).catch(() => null) : null; if (kept && !kept.none) return gotOf(kept); const sn = sonarOf(db, cfg, base); let run = null; const think = () => (run ||= M && !kept ? M.answer(goal, { net }).catch(() => null) : Promise.resolve(null));
+  const M = mind ? mindOf(db, cfg, base) : null, kept = M ? await M.held(goal).catch(() => null) : null, place = intentOf(goal) === 'service'; if (kept && !kept.none && !place) return gotOf(kept); const sn = sonarOf(db, cfg, base); let run = null; const think = () => (run ||= M && !kept ? M.answer(goal, { net }).catch(() => null) : Promise.resolve(null));
   let exact = null; try { exact = M && sn.exact.ask(goal); } catch {} const t = M && !kept ? (exact ? setTimeout(think, MIND.afterMs) : (think(), null)) : null; t?.unref?.();
   const r = await sn.sonar.resolve({ goal }, look); let x = r?.ticket?.steps?.length ? { ticket: r.ticket, got: await sn.sonar.open(r.ticket, look) } : null; if (t) clearTimeout(t); const g = x?.got, holds = !!g?.text && /^(?:answered|verified)$/.test(g.stage || '');
+  // who asks for an interface gets the one the sea keeps and has just opened: what it answers is its proof, no sentence about the question. On 29 December the second look put
+  // strangers' lists in the place of frankfurter.dev and of the sea's own keyless search
+  if (holds && place && r.ticket.steps[0].evidence?.source === 'door') return x;
   if (holds && M && g.answer?.value === undefined) { const yes = await M.holds(goal, `${g.found || ''}\n${g.text}`, g.name, { net }); if (yes !== false) return x; x = { ...x, got: { ...g, stage: 'opened', found: undefined, lacks: 'a second look, by a language model, found that this is not what was asked' } }; } else if (holds) return x;
-  if (best) best.x = x; return gotOf(await think()) || x; // who does not wait for the reading gets the place that only opened
+  if (best) best.x = x; return gotOf(await think()) || (kept && !kept.none ? gotOf(kept) : null) || x; // who does not wait for the reading gets the place that only opened
 }
 function gatewayOf(db, cfg, base) {
   const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()), key = kv;

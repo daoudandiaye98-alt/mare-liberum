@@ -312,7 +312,7 @@ test: SNIPPET
 assert now.endswith("+00:00") and len(today)==10
 
 ## py-date-parse | python | Turn a date string into a datetime and back
-must: parse/convert/read/turn date/datetime/timestamp string/text/str/iso python
+must: parse/convert/read/turn/format date/datetime/timestamp string/text/str/iso/format/date python
 also: to into from object format
 src: https://docs.python.org/3/library/datetime.html | strptime
 says: fromisoformat for ISO dates, strptime for any other form.
@@ -366,8 +366,8 @@ SNIPPET
 assert flat==[1,2,3]
 
 ## py-list-unique | python | Remove duplicates from a list and keep the order
-must: remove/drop/deduplicate/unique/dedupe/delete list python
-also: duplicate duplicates from preserving preserve keep order values the while keeping
+must: remove/drop/deduplicate/unique/dedupe/delete/duplicates list python
+also: duplicate duplicates from preserving preserve keep order values the while keeping without duplicates duplicate
 src: https://docs.python.org/3/library/stdtypes.html | dict
 says: A dictionary keeps the order of its keys, so its keys are the list without doubles.
 ```python
@@ -394,7 +394,7 @@ assert "?? n" in r.stdout
 
 ## py-env | python | Read an environment variable
 must: read/get/access/use/load environment/env variable/variables/var/vars python
-also: an from os
+also: an from os with default if missing not set
 src: https://docs.python.org/3/library/os.html | os.environ
 says: The brackets stop at once when it is missing, get gives a value instead.
 ```python
