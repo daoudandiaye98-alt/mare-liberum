@@ -249,6 +249,9 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   async function chosenMap() { if (typeof chosen !== 'function') return {}; if (!picked || Date.now() - pickedAt > 60000) { try { picked = (await chosen()) || {}; } catch { picked = {}; } pickedAt = Date.now(); } return picked; }
   async function traceMap(fresh) { if (fresh || !memo || Date.now() - memoAt > 15000) { memo = (await kv.get('traces')) || fromLedger('traces', {}); memoAt = Date.now(); } return memo; }
   const headNow = async () => (await kv.get('flow:head')) || fromLedger('head', []);
+  // (since change 381) the words of an event of the current are found once and not at every task: half a thousand texts, cut into words a quarter of a second long
+  const wordsOf = new Map(), toksOf = (e) => { const s = `${e.text || ''} ${e.title || ''}`, k = `${e.id} ${s.length}`; let t = e.id ? wordsOf.get(k) : null; if (!t) { t = toks(s); if (e.id) { if (wordsOf.size > 5000) wordsOf.clear(); wordsOf.set(k, t); } } return t; };
+  let sellersKnown = null, sellersAt = -Infinity; const sellersNew = new Map(), SELLERS_MS = 600_000;
   const standing = (x) => (x ? strip({ worked: x.w || 0, partly: x.p || 0, failed: x.f || 0, lastPaid: x.paid, currency: x.paid != null ? x.cur || 'USD' : undefined, last: x.t, known_failures: knownFailures(x.fc) }) : undefined);
   const brief = (e) => strip({ identifier: e.identifier, displayName: e.displayName, kind: e.metadata?.kind, url: e.url, endpoints: (e.metadata?.endpoints || []).slice(0, 2), pay: e.metadata?.pay, attestedBy: e.metadata?.attestedBy });
   const overlap = (a, b) => { let n = 0; for (const t of a) if (b.some((x) => x === t || (t.length > 4 && x.startsWith(t.slice(0, t.length - 1))) || (x.length > 4 && t.startsWith(x.slice(0, x.length - 1))))) n++; return n; };
@@ -440,10 +443,16 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       return out.slice(0, 12);
     },
     // sellers met in the global catalog become seeds of the sea: the next build reads their own /.well-known/ucp
+    // (since change 381) the list holds 20,000 stores, and every search for goods copied it twice to add a few: known names are remembered here, new ones are written together every ten minutes
     async noteSellers(list) {
-      const fresh = list.filter((p) => p.storeHost && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(p.storeHost));
-      if (!fresh.length) return;
-      await kv.set('sellers', ((cur) => { const m = cur && typeof cur === 'object' ? cur : {}; for (const p of fresh) if (!m[p.storeHost]) m[p.storeHost] = { name: clean(p.store, 80), first: now() }; const k = Object.keys(m); for (let i = 0; i < k.length - 20000; i++) delete m[k[i]]; return m; })(await kv.get('sellers')), 90 * DAY);
+      const fresh = list.filter((p) => p.storeHost && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(p.storeHost)); if (!fresh.length) return;
+      sellersKnown ||= Promise.resolve(kv.get('sellers')).then((m) => new Set(m && typeof m === 'object' ? Object.keys(m) : [])); const known = await sellersKnown; if (known.size > 100_000) known.clear();
+      for (const p of fresh) if (!known.has(p.storeHost)) { known.add(p.storeHost); sellersNew.set(p.storeHost, { name: clean(p.store, 80), first: now() }); }
+      if (sellersNew.size && Date.now() - sellersAt >= SELLERS_MS) await api.keepSellers();
+    },
+    async keepSellers() {
+      if (!sellersNew.size) return; sellersAt = Date.now(); const add = [...sellersNew]; sellersNew.clear();
+      await kv.set('sellers', ((cur) => { const m = cur && typeof cur === 'object' ? cur : {}; for (const [h, x] of add) if (!m[h]) m[h] = x; const k = Object.keys(m); for (let i = 0; i < k.length - 20000; i++) delete m[k[i]]; return m; })(await kv.get('sellers')), 90 * DAY);
     },
     // services for the steps after finding: the first residents that offered them, then every resident that declared serves
     async services(traces) {
@@ -459,7 +468,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     },
     async remember(need, skip) {
       const q = toks(need), head = await headNow(), min = q.length > 1 ? 2 : 1;
-      return head.filter((e) => e.id !== skip && e.type !== 'enter' && e.type !== 'leave' && overlap(q, toks(`${e.text || ''} ${e.title || ''}`)) >= min).slice(0, 6);
+      return head.filter((e) => e.id !== skip && e.type !== 'enter' && e.type !== 'leave' && overlap(q, toksOf(e)) >= min).slice(0, 6);
     },
     async carry(ask) {
       const m = living(await kv.get('agents')), q = toks(ask.need), to = [];

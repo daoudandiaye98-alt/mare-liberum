@@ -38,6 +38,7 @@ export function honestCourse(c) {
 // a place for adults never fires for a task that does not ask for one (since 3.149), and is never news in a feed (node/pull.mjs)
 export const ADULT = /(?:^|[^a-z])(?:porn\w*|xxx|xvideos?|xhamster|redtube|youporn|pornhub|hentai|nsfw|nude\w*|escort\w*|camgirls?|sexcam\w*)(?:[^a-z]|$)/i;
 export function createBrain(h) {
+  const leadsTo = new Map(); // the site a way leads to, by the id of the way (pathsToHost)
   let lastKept = 0; // when the numbers of the brain were last put aside for the first minute after a start (brainStats)
   const { kv, update, emit, resident, allow, api, SeaError, clean, strip, now, https, toks, sha, overlap, DAY } = h;
   const LIMITS = new Set(['under', 'below', 'over', 'size', 'cheap', 'best', 'buy', 'need', 'want', 'find', 'for', 'with', 'the', 'and', 'eur', 'usd', 'euro', 'dollar', 'please', 'online', 'shop', 'store']);
@@ -348,8 +349,10 @@ export function createBrain(h) {
     // the doors and places an answer offered for a task (the router's answer at /route offers its doors here)
     async offer(q, list) { return offerFor(clean(q, 300), list); },
     async pathsToHost(host) {
-      const all = ((await kv.get('brain:all')) || []).slice(-1500);
-      const ps = (await Promise.all(all.map((id) => kv.get(`brain:p:${id}`)))).filter((p) => { try { return p && new URL(p.to).hostname.replace(/^www\./, '').endsWith(host); } catch { return false; } });
+      // (since change 381) every page read asked for 1,500 ways to find the few that lead to its site; where a way leads never changes, so it is looked up once
+      const all = ((await kv.get('brain:all')) || []).slice(-1500), fresh = all.filter((id) => !leadsTo.has(id)); if (leadsTo.size > 20_000) leadsTo.clear();
+      for (let i = 0; i < fresh.length; i += 100) { (await Promise.all(fresh.slice(i, i + 100).map((id) => kv.get(`brain:p:${id}`)))).forEach((p, j) => { if (!p) return; let h = ''; try { h = new URL(p.to).hostname.replace(/^www\./, ''); } catch { /* it leads nowhere */ } leadsTo.set(fresh[i + j], h); }); if (i + 100 < fresh.length) await new Promise((ok) => { setImmediate(ok); }); }
+      const ps = (await Promise.all(all.filter((id) => leadsTo.get(id)?.endsWith(host)).map((id) => kv.get(`brain:p:${id}`)))).filter((p) => { try { return p && new URL(p.to).hostname.replace(/^www\./, '').endsWith(host); } catch { return false; } });
       return ps.sort((a, b) => strength(b) - strength(a)).slice(0, 12).map((p) => view(p));
     },
     // every task the brain knows, as topic slugs for the sitemap (strongest first, cached 6 hours)
