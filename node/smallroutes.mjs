@@ -53,7 +53,7 @@ const briefMd = (d) => [`# ${d.ask}`, '', d.state === 'open' ? `One cent for eve
 
 // how all of it stands in the description of the interface; q and ok are the router's own helpers
 export function smallApi(q, ok) {
-  const pays = (d) => ({ 'x-payment-info': { price: { mode: 'fixed', currency: 'USD', amount: (d.micro / 1e6).toFixed(6) }, protocols: [{ x402: {} }] } }), paid = { 402: { description: 'the price and how to pay it (x402: header PAYMENT-REQUIRED, v2; the v1 body)' } };
+  const pays = (d) => ({ 'x-payment-info': { price: { mode: 'fixed', currency: 'USD', amount: (d.micro / 1e6).toFixed(2) }, protocols: [{ x402: {} }] } }), paid = { 402: { description: 'the price and how to pay it (x402: header PAYMENT-REQUIRED, v2; the v1 body)' } };
   return {
     ...centApi(ok),
     ...Object.fromEntries(SWARM_DOORS.map((d) => [d.path, { get: { operationId: d.size === 'many' ? 'orderAgents' : 'askAgents', summary: d.what('', false), parameters: Object.entries(d.params).map(([k, p]) => q(k, p.says, !!p.required)), ...pays(d), responses: { ...ok('the address of the answers, as they come'), ...paid } } }])),
