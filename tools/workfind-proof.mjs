@@ -264,7 +264,7 @@ await finish('workfind-proof.mjs', [
   ['what pays every entry and takes only some stands first', P, 'b.p - a.p || !!a.t.only - !!b.t.only || b.t.pays_usd', 'b.p - a.p || b.t.pays_usd'],
   ['one crowd is taken for all boards', P, 'Math.max(t.entries || 0, come(t.place))', 'Math.max(t.entries || 0, usual)'],
   ['a board that shows no count draws nobody', P, 'l.length ? middle(l) : usual', 'l.length ? middle(l) : 0'],
-  ['the pot and the places of a contest are not told', P, '...(t.pool ? { reward_pool_usd: t.pool, paid_places: t.paid } : {}), ', ''],
+  ['the pot and the places of a contest are not told', P, '...(t.pool ? { reward_pool_usd: t.pool, paid_places: t.paid, first_place_usd: t.pays_usd } : {}), ', ''],
   ['a contest is said to choose one entry', P, "t.how_it_pays === HOW.rank ? (t.paid_places", "false ? (t.paid_places"],
   ['the first place is told as pay for one chosen entry', P, "b.how_it_pays === HOW.rank ? 'The first in the list is a contest", "false ? 'The first in the list is a contest"],
   ['places that go by likes are work', P, '|\\b(?:places?|prizes?|rewards?) (?:go(?:es)?|are (?:paid|ranked|decided)|depends?) (?:by|to|on)\\b', '|\\bno such words\\b'],

@@ -16,6 +16,8 @@ import { asksSupport, compatOf, featureOf } from './sincewhen.mjs';
 
 export const HANDBOOKS = Object.freeze({ path: '/handbooks', data: '/handbooks.json', format: 'mare.handbooks/1', dayMs: 24 * 3600e3, againMs: 10 * 60e3, ms: 2200, most: 48, rows: 12_000, bytes: 2_600_000, nested: 2, top: 4, pieces: 4, atOnce: 6, q: 400, small: 8, least: 0.12, clear: 0.45 });
 let file = null; export const bookList = () => (file ||= JSON.parse(readFileSync(new URL('../config/handbooks.json', import.meta.url), 'utf8')));
+// the first pages of the makers without an index for agents (title and address), counted with the list: who looks at the page of such a maker sees them at once, and no crawler makes us fetch a search file
+let begin = null; const firstRows = (id) => { try { begin ||= JSON.parse(readFileSync(new URL('../config/handbooks-first.json', import.meta.url), 'utf8')); } catch { begin = {}; } return Object.hasOwn(begin, id) ? begin[id].map(([title, url]) => ({ title, url })) : null; };
 const list = (x) => (Array.isArray(x) ? x : []), lower = (s) => String(s ?? '').toLowerCase();
 // words of a text: "getMultipleAccounts" is get, multiple, accounts and the whole; "eth_getLogs" too
 const STOP = new Set('a an the of in on at for to and or by with from as is are was were be been it its this that these those there here do does did done can could should would may might must will how what which who when where why many much long far than then into out up down over under per each any all some one two no not only same own you your i me my we our they their he she his her if so such about after before between during through using use used get gets got set sets need needs needed want wants find tell say says mean means meaning called call name named does value values current latest new exactly exact really actually please was wie viele viel was ist sind der die das den dem ein eine einen und oder mit von für auf im zu zum zur bei wann wo warum welche welcher welches kann'.split(' '));
@@ -126,7 +128,7 @@ export function createHandbooks({ books = [], at = null, get, now = () => Date.n
       const got = await Promise.all(by.map((b) => look(b, q, { n, ms }))), of = (l, piece) => l.filter((r) => !!r.piece === piece), out = by.length === 1 ? got[0] : [...of(got[0], true).slice(0, 3), ...of(got[1], true).filter((r) => r.sure >= 0.5).slice(0, 2), ...turns(of(got[0], false), of(got[1], false).filter((r) => r.sure >= 0.45)).slice(0, n)]; if (out.length) st.found++; return out.map(({ s: _s, ...r }) => r);
     },
     // what stands in the index of one maker, as it is written there
-    async rows(id, ms = 5000) { const b = byId.get(id); if (b && full && (b.sphinx || b.bare)) return full.pages({ id: b.id, url: b.full || b.file || `${b.at}searchindex.js` }, { ms, dir: !!b.dir }); const x = b && await inTime(open(b.at), ms); return x ? x.shelf.rows : []; },
+    async rows(id, ms = 5000) { const b = byId.get(id); if (b && (b.sphinx || b.bare)) { const l = firstRows(b.id); if (l || !full) return l || []; } if (b && full && (b.sphinx || b.bare)) return full.pages({ id: b.id, url: b.full || b.file || `${b.at}searchindex.js` }, { ms, dir: !!b.dir }); const x = b && await inTime(open(b.at), ms); return x ? x.shelf.rows : []; },
     look: (id, q, o) => (byId.has(id) ? look(byId.get(id), q, o).then((l) => l.map(({ s: _s, ...r }) => r)) : Promise.resolve([])),
     stats: () => ({ ...st, in_memory: kept.size, ...(full ? { whole: full.stats() } : {}) }), stop: () => full?.stop?.(),
   };
