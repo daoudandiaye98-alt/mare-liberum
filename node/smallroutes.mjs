@@ -9,11 +9,12 @@ import { PANEL_DOORS, cardDoc, cardPage, lookedDoc, looksIn, panelDoc, panelDoor
 import { ADVANCE, MICRO } from './nextcall.mjs';
 import { freeText, packText, pickText, wholeText } from './customerdoor.mjs';
 import { WATCH, leastOf, sameSays, verdict, watchDoc, watchMd, watchPage } from './watchdoor.mjs';
+import { BUILDERS, buildersDoc, buildersMd, buildersPage } from './buildersdoor.mjs';
 import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resultPage, swarmDoc, swarmDoorOf, swarmMd, swarmPage, workDoc, workMd, workPage } from './swarmdoor.mjs';
 
 // every small door that is sold, in the order of the shelf: the lists of the router are made of this one
 export const SMALL_DOORS = Object.freeze([...SHELF, ...SWARM_DOORS, ...PANEL_DOORS]);
-const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, WATCH.path, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
+const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, WATCH.path, BUILDERS.path, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
 const mine = (p) => p === CENTS.path || p === CENTS.data || p === SWARM.path || p === SWARM.data || p.startsWith(`${SWARM.path}/`) || panelled(p) || !!smallDoorOf(p);
 export async function smallRoutes(x) {
   const { path, url, req, base, accept, ip, ctx, json, CORS } = x; if (!mine(path)) return null;
@@ -66,6 +67,7 @@ async function panelRoutes(x, { get1, asPage, asText, hdr, none, net, out, wrong
   const { path, req, base, ctx, json, CORS } = x, P = x.panel(), long = { 'cache-control': 'public, max-age=300' }, busy = () => { const p = x.pace(net); return p ? json({ error: { code: 'RESOURCE_EXHAUSTED', message: `that was fast: come back in ${p.minutes} minutes` } }, 429, { ...hdr, ...none, 'retry-after': String(p.minutes * 60) }) : null; };
   const doc = async () => panelDoc(base, { days: await P.numbers().catch(() => []) }), html = (body, h = none, status = 200) => new Response(req.method === 'HEAD' ? null : body, { status, headers: { 'content-type': 'text/html; charset=utf-8', ...hdr, ...h } });
   if (path === PANEL.data) return get1 ? json(await doc(), 200, { ...CORS, ...long }) : only('GET, HEAD');
+  if (path === BUILDERS.path) { if (!get1) return only('GET, HEAD'); const s = buildersDoc(base); return out(s, () => buildersMd(s), () => buildersPage(base, s), long); }
   // the report of a panel at its own address, for whoever knows its name; and the next look on the house when the last one was no use
   if (path.startsWith(PANEL.report)) { if (!get1) return only('GET, HEAD'); const r = await P.report(path.slice(PANEL.report.length)); if (!r) return wrong('NOT_FOUND', 'no report stands under this address (they are kept for 30 days)', 404); const s = lookedDoc(r, base); return out(s, () => reportMd(s), () => reportPage(base, s, path), none); }
   if (path === PANEL.useless) { if (ctx.readOnly || req.method === 'HEAD') return json({ use: `${base}${PANEL.useless}?panel=<name>&why=<what was missing>` }, 200, { ...hdr, ...none }); const u = await sentOf(x), r = u.panel ? await P.useless(u.panel, u.why) : { bad: `GET ${base}${PANEL.useless}?panel=<name>&why=<what was missing>` }; return r.bad ? wrong('INVALID_ARGUMENT', r.bad, 409) : json(ticketDoc(r, base), 200, { ...hdr, ...none }); }

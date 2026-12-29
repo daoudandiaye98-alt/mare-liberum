@@ -6141,7 +6141,7 @@ async function handleOne(req, db, cfg = {}) {
     // (since 29 December 2026) the ten simulated customers as an MCP server of their own, for the agent that builds the page (node/customerdoor.mjs). What a page says goes to nobody's count
     if (path === `${CUSTOMERDOOR.mcp}/server-card.json`) return json(customerServerCard(base, VERSION), 200, { ...cached, ...CORS });
     if (path === CUSTOMERDOOR.mcp) {
-      if (req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}${CUSTOMERDOOR.page}`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
+      if (req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}${CUSTOMERDOOR.page}/connect`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
       if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST, OPTIONS', ...CORS } });
       const msg = await body(), list = Array.isArray(msg) ? msg : [msg]; if (list.length > CUSTOMERDOOR.batch) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: `at most ${CUSTOMERDOOR.batch} calls in one batch` } }, 400);
       if (list.length > 1) { const wait = immune.spend(ip, 5 * (list.length - 1)); if (wait) return json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'the sea asks for a calmer pace from this address; come back in a moment' } }, 429, { 'retry-after': String(wait) }); }
