@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { SEED as SEED1 } from './reef-seed.mjs';
 import { SEED2 } from './reef-seed-2.mjs';
 import { SEED3 } from './reef-seed-3.mjs';
-const SEED = [...SEED1, ...SEED2, ...SEED3];
+import { SEED4 } from './reef-seed-4.mjs';
+const SEED = [...SEED1, ...SEED2, ...SEED3, ...SEED4];
 // (since 3.262) an official page is opened and has to hold the words the entry leans on; curl, because it goes through whatever stands between here and the web
 const opened = new Map(), pageOf = (u) => { const a = u.split('#')[0]; if (!opened.has(a)) opened.set(a, spawnSync('curl', ['-sL', '-m', '40', '--compressed', '-A', 'Mozilla/5.0 (compatible; MareLiberum-reef/1.0; +https://mareliberum.dev/reef)', a], { encoding: 'utf8', maxBuffer: 4e7 }).stdout.replace(/<(script|style)[^]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&#x27;|&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ')); return opened.get(a); };
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), OUT = join(ROOT, 'config/reef.json'), args = process.argv.slice(2), dry = args.includes('--dry'), only = args.filter((a) => !a.startsWith('--'));

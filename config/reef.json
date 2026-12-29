@@ -50,12 +50,13 @@
    "cause": "The package {1} is not in node_modules of this project or of a folder above it.",
    "ways": [
     "npm install {1}",
-    "check that you stand in the folder with the package.json: npm prefix"
+    "check that you stand in the folder with the package.json: npm prefix",
+    "the message names an importer outside your project (a linked or mounted folder)? Node looks upward from its real path: install {1} there, or start with node --preserve-symlinks"
    ],
    "avoid": "npm install -g: a global package is not found by require or import.",
    "tried": {
-    "at": "2026-12-22",
-    "on": "Node v22.23.5"
+    "at": "2026-12-29",
+    "on": "Node v22.24.0"
    },
    "example": "Error: Cannot find module 'is-odd'"
   },
@@ -214,15 +215,16 @@
   {
    "id": "node-json-end",
    "area": "node",
-   "match": "Unexpected end of JSON input",
-   "cause": "The text is empty or cut off: an empty answer (204), a file still being written, or a stream read half.",
+   "match": "Unexpected end of JSON input|Unterminated string in JSON",
+   "cause": "The text is empty or cut off: an empty answer (204), a file still being written, a stream read half, or a header or log line cut at a fixed length.",
    "ways": [
     "check the length first; for a 204 do not parse",
-    "write files to a new name and rename them, so nobody reads half a file"
+    "write files to a new name and rename them, so nobody reads half a file",
+    "cut on the way? take it whole: curl -sS -D headers.txt -o body.json <address>"
    ],
    "tried": {
-    "at": "2026-12-22",
-    "on": "Node v22.23.5"
+    "at": "2026-12-29",
+    "on": "Node v22.24.0"
    },
    "example": "SyntaxError: Unexpected end of JSON input"
   },
@@ -591,12 +593,13 @@
    "match": "No module named '?([\\w]+)",
    "cause": "The package is not installed in the Python that runs, or it is called differently on PyPI (cv2 is opencv-python, PIL is pillow, yaml is pyyaml, sklearn is scikit-learn, bs4 is beautifulsoup4, dotenv is python-dotenv).",
    "ways": [
-    "python3 -m pip install {1}   (the same python that runs the program)",
+    "python3 -m pip install {1:pkg}   (the same python that runs the program)",
+    "pip says externally-managed-environment? python3 -m venv .venv && .venv/bin/python -m pip install {1:pkg}, and start the program with .venv/bin/python",
     "which one runs? python3 -c \"import sys; print(sys.executable)\""
    ],
    "avoid": "pip install alone: it may belong to another Python.",
    "tried": {
-    "at": "2026-12-25",
+    "at": "2026-12-29",
     "on": "Python 3.13.18"
    },
    "example": "ModuleNotFoundError: No module named 'colorama_nope'"
@@ -725,14 +728,15 @@
   {
    "id": "py-json-empty",
    "area": "python",
-   "match": "JSONDecodeError: Expecting value: line 1 column 1",
-   "cause": "The text is empty or is no JSON: an error page, a 204, a wrong address.",
+   "match": "JSONDecodeError: Expecting value: line 1 column \\d+",
+   "cause": "The text is empty or is no JSON: an error page, a 204, a wrong address, or an event stream whose JSON stands behind \"data: \".",
    "ways": [
     "print(r.status_code, r.headers.get(\"content-type\"), r.text[:200])   before r.json()",
-    "r.raise_for_status() first"
+    "r.raise_for_status() first",
+    "an MCP server may answer either way: branch on the content-type, and take apart only text/event-stream"
    ],
    "tried": {
-    "at": "2026-12-22",
+    "at": "2026-12-29",
     "on": "Python 3.13.18"
    },
    "example": "json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
@@ -992,7 +996,7 @@
   {
    "id": "sh-not-executable",
    "area": "shell",
-   "match": "(\\S+): Permission denied",
+   "match": "([^\\s:']+)'?: (?:Permission denied|Permission non accord[ée]e|Keine Berechtigung|Permiso denegado|Permesso negato)",
    "cause": "The file may not be run (or not be read) by you.",
    "ways": [
     "chmod +x {1}",
@@ -1001,7 +1005,7 @@
    ],
    "avoid": "sudo: it runs an unknown file with all rights.",
    "tried": {
-    "at": "2026-12-22",
+    "at": "2026-12-29",
     "on": "bash 5.2.21(1)-release"
    },
    "example": "bash: line 1: ./a.sh: Permission denied"
@@ -1197,7 +1201,7 @@
   {
    "id": "http-429",
    "area": "http",
-   "match": "429 Too Many Requests|rate[ _]limit(?:ed| exceeded)",
+   "match": "429 Too Many Requests|TOO_MANY_REQUESTS|read capacity reached|rate[ _]limit(?:ed| exceeded)",
    "cause": "Too many calls in a short time.",
    "ways": [
     "wait as long as the header Retry-After says (seconds, or a date)",
@@ -1618,11 +1622,12 @@
    "match": "KeyError: (.+)",
    "cause": "The dictionary has no key {1}.",
    "ways": [
-    "d.get({1})   gives None instead",
-    "print(d.keys())   often a text where a number stands, or the other way round"
+    "d.get({1:key})   gives None instead",
+    "print(list(d))   shows what is there: often another name, a text where a number stands, or an envelope around the data",
+    "os.environ? the program sees a variable only when it was exported: export NAME=value"
    ],
    "tried": {
-    "at": "2026-12-25",
+    "at": "2026-12-29",
     "on": "Python 3.13.18"
    },
    "example": "KeyError: 'b'"
@@ -2554,7 +2559,7 @@
   {
    "id": "rpc-logs-range",
    "area": "wallet",
-   "match": "query returned more than \\d+ results|block range (?:is )?too (?:large|wide)|ranges? over (\\d+) blocks|exceeds? (?:the )?(?:maximum|max) block range|Log response size exceeded",
+   "match": "query returned more than \\d+ results|block range (?:is )?too (?:large|wide)|block range exceeds|ranges? over (\\d+) blocks|exceeds? (?:the )?(?:maximum|max)(?: allowed)? block range|Log response size exceeded",
    "cause": "A node hands out only so many blocks or logs for one eth_getLogs, a free one very few.",
    "ways": [
     "ask in slices and halve the slice whenever it is refused",
@@ -2864,6 +2869,396 @@
     "there is one on another machine: import that one instead of making a second"
    ],
    "source": "https://docs.taskmarket.dev/reference/cli",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "py-name",
+   "area": "python",
+   "match": "NameError: name '([^']+)' is not defined",
+   "cause": "{1} is used before anything gave it a value: a snippet copied without the line that sets its input, a missing import, a slip of the pen, or a name that lives in another function.",
+   "ways": [
+    "is {1} your input? Set it on the line above: {1} = ...",
+    "is it a module? import {1}",
+    "does it come from another function? Hand it in as a parameter, or return it there"
+   ],
+   "avoid": "Installing a package called {1}: a name in the code is no package.",
+   "tried": {
+    "at": "2026-12-29",
+    "on": "Python 3.13.18"
+   },
+   "example": "NameError: name 'items' is not defined. Did you mean: 'iter'?"
+  },
+  {
+   "id": "py-type-operand",
+   "area": "python",
+   "match": "unsupported operand type\\(s\\) for (\\S+): '(\\w+)' and '(\\w+)'",
+   "cause": "Python does not put a {2} and a {3} together with {1}. Numbers out of JSON, a CSV, the environment or a chain often arrive as text.",
+   "ways": [
+    "convert before you calculate: float(x) / 1e6, int(x)",
+    "which side is it? print(type(a), type(b))",
+    "None on one side: the value was missing; decide what counts then, (x or 0)"
+   ],
+   "tried": {
+    "at": "2026-12-29",
+    "on": "Python 3.13.18"
+   },
+   "example": "TypeError: unsupported operand type(s) for /: 'str' and 'float'"
+  },
+  {
+   "id": "py-attr",
+   "area": "python",
+   "match": "AttributeError: '(\\w+)' object has no attribute '(\\w+)'",
+   "cause": "The value is a {1}, and a {1} has no {2}. Mostly the data has another shape than expected: a list where a dictionary was thought, or the other way round.",
+   "ways": [
+    "print(type(x), str(x)[:200])   on the line before",
+    "a list of dictionaries: for row in x: row.items()   place and value of a list: enumerate(x)",
+    "an object of a library: dir(x) shows what it has; a newer version may call it differently"
+   ],
+   "tried": {
+    "at": "2026-12-29",
+    "on": "Python 3.13.18"
+   },
+   "example": "AttributeError: 'list' object has no attribute 'items'"
+  },
+  {
+   "id": "py-attr-module",
+   "area": "python",
+   "match": "AttributeError: module '([\\w.]+)' has no attribute '(\\w+)'",
+   "cause": "The module {1} has nothing called {2}: a slip of the pen, another version of it, or a file of your own named {1}.py that is taken in its place.",
+   "ways": [
+    "which file was taken? python3 -c \"import {1}; print({1}.__file__)\"",
+    "which version? python3 -m pip show {1:pkg}",
+    "the message often names what was meant: Did you mean ..."
+   ],
+   "tried": {
+    "at": "2026-12-29",
+    "on": "Python 3.13.18"
+   },
+   "example": "AttributeError: module 'json' has no attribute 'load_s'. Did you mean: 'loads'?"
+  },
+  {
+   "id": "py-unhashable",
+   "area": "python",
+   "match": "TypeError: unhashable type: '(\\w+)'",
+   "cause": "A {1} can change, so it cannot be a key of a dictionary or a member of a set.",
+   "ways": [
+    "a list: tuple(x) · a set: frozenset(x)",
+    "a dictionary: json.dumps(x, sort_keys=True), or tuple(sorted(x.items()))",
+    "inside a tuple too: (a, tuple(b))"
+   ],
+   "tried": {
+    "at": "2026-12-29",
+    "on": "Python 3.13.18"
+   },
+   "example": "TypeError: unhashable type: 'list'"
+  },
+  {
+   "id": "py-utcnow",
+   "area": "python",
+   "match": "utcnow\\(\\) is deprecated|utcfromtimestamp\\(\\) is deprecated",
+   "cause": "utcnow() gives a time without a zone, and Python takes it away; the same moment with its zone is another call.",
+   "ways": [
+    "datetime.now(timezone.utc)   from datetime import datetime, timezone; since 3.11 also datetime.UTC",
+    "utcfromtimestamp(t) becomes datetime.fromtimestamp(t, timezone.utc)",
+    "compared with times that carry no zone? .replace(tzinfo=None), or give all of them one"
+   ],
+   "avoid": "Switching the warning off: the call goes away in a later version.",
+   "tried": {
+    "at": "2026-12-29",
+    "on": "Python 3.13.18"
+   },
+   "example": "DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC"
+  },
+  {
+   "id": "py-compiled-part",
+   "area": "python",
+   "match": "No module named '(\\w+)\\.(_\\w+|\\w*_core|\\w*_ext)'",
+   "cause": "The package {1} is there, its compiled part {2} is not: it was made for another version of Python or another machine, or an update broke off.",
+   "ways": [
+    "with the Python of the program: python3 -m pip install --force-reinstall --no-cache-dir {1:pkg}",
+    "a folder of packages copied from elsewhere, or an image with another Python: make it anew there",
+    "does it stand? python3 -c \"import {1}.{2}\""
+   ],
+   "tried": {
+    "at": "2026-12-29",
+    "on": "Python 3.13.18"
+   },
+   "example": "ModuleNotFoundError: No module named 'pydantic_core._pydantic_core'"
+  },
+  {
+   "id": "py-client-index",
+   "area": "python",
+   "match": "ValueError: Client C(\\d+) is not understood",
+   "cause": "PyVRP counts clients from 0 and without the depots; {1} is a number of the file, where the depot is counted too.",
+   "ways": [
+    "with one depot: client index = number of the location minus the number of depots",
+    "take the numbers from the data itself: data = pyvrp.read(path); range(data.num_clients)",
+    "a route of a .sol file is numbered as the clients of the .vrp file: read it with the reader of the library"
+   ],
+   "source": "https://pyvrp.org/stable/api/pyvrp.html",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "node-json-rest",
+   "area": "node",
+   "match": "Unexpected non-whitespace character after JSON at position (\\d+)",
+   "cause": "A whole value ends at position {1}, and something follows: two objects in one text, or a piece of an object without its braces.",
+   "ways": [
+    "one object in each line (JSON Lines): text.trim().split(\"\\n\").map((l) => JSON.parse(l))",
+    "a piece like \"a\": 1 needs its braces: JSON.parse('{' + s + '}')",
+    "look there: text.slice({1} - 40, {1} + 40)"
+   ],
+   "tried": {
+    "at": "2026-12-29",
+    "on": "Node v22.24.0"
+   },
+   "example": "SyntaxError: Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)"
+  },
+  {
+   "id": "node-proxy",
+   "area": "node",
+   "match": "fetch\\b.{0,60}\\bignor\\w*.{0,30}(?:HTTPS?_PROXY|proxy)|(?:HTTPS?_PROXY|proxy).{0,40}ignored by.{0,30}(?:node|fetch|undici)|NODE_USE_ENV_PROXY",
+   "cause": "The fetch of Node does not look at HTTP_PROXY and HTTPS_PROXY by itself.",
+   "ways": [
+    "NODE_USE_ENV_PROXY=1 node app.js   Node 24, and 22 from 22.21 on",
+    "or as a switch: node --use-env-proxy app.js",
+    "older: npm i undici, then setGlobalDispatcher(new EnvHttpProxyAgent())"
+   ],
+   "source": "https://nodejs.org/api/cli.html",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "node-tls-early",
+   "area": "node",
+   "match": "Client network socket disconnected before secure TLS connection was established",
+   "cause": "The other side, or a proxy on the way, hung up before the encrypted connection stood. Often it goes at the next try.",
+   "ways": [
+    "npm: npm install --fetch-retries 4 --fetch-retry-mintimeout 2000",
+    "who hangs up? curl -v https://<host>   from the same machine",
+    "behind a proxy: npm config get https-proxy; for the fetch of Node NODE_USE_ENV_PROXY=1"
+   ],
+   "avoid": "strict-ssl=false: it switches the check of certificates off and does not help here.",
+   "source": "https://docs.npmjs.com/cli/v11/using-npm/config",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "npm-offline",
+   "area": "npm",
+   "match": "ENOTCACHED|cache mode is 'only-if-cached'",
+   "cause": "npm was told to stay offline and does not have this package in its cache.",
+   "ways": [
+    "without --offline; is it set? npm config get offline",
+    "or bring it in first: npm cache add <package>@<version>",
+    "--prefer-offline takes the cache first and the network where something is missing"
+   ],
+   "tried": {
+    "at": "2026-12-29",
+    "on": "npm 10.9.9"
+   },
+   "example": "npm error code ENOTCACHED"
+  },
+  {
+   "id": "cli-unknown",
+   "area": "shell",
+   "match": "error: unknown (option|command) '([^']+)'",
+   "cause": "This program, or this part of it, has no {1} {2}: it stands at another command, or in another version.",
+   "ways": [
+    "<program> --help, and for a command below it <program> <command> --help",
+    "a command may live one level down: not \"my-list\" but \"task my-list\"",
+    "<program> --version: is yours as new as the text you read?"
+   ],
+   "tried": {
+    "at": "2026-12-29",
+    "on": "bash 5.2.21(1)-release"
+   },
+   "example": "error: unknown option '--limit'"
+  },
+  {
+   "id": "curl-23",
+   "area": "shell",
+   "match": "curl: \\(23\\)",
+   "cause": "curl could not hand on what it got: the command behind the pipe (head, grep -q) had enough and closed, or the disk or the folder does not take the file.",
+   "ways": [
+    "behind a pipe it is harmless: the part you wanted is there",
+    "without it: curl -sS -o page.txt <address>; head -c 4000 page.txt",
+    "with -o: does the folder exist, is there room? df -h ."
+   ],
+   "tried": {
+    "at": "2026-12-29",
+    "on": "bash 5.2.21(1)-release"
+   },
+   "example": "curl: (23) Failure writing output to destination"
+  },
+  {
+   "id": "zsh-no-match",
+   "area": "shell",
+   "match": "no matches found: (\\S+)",
+   "cause": "zsh looked for files of this pattern, found none and did not run the command at all.",
+   "ways": [
+    "meant for the program, not for the shell? Put the pattern in quotes: 'report-*.csv'",
+    "none is fine: *.txt(N) for this pattern, or setopt NULL_GLOB",
+    "looking for files: find . -name '*text*'"
+   ],
+   "source": "https://raw.githubusercontent.com/zsh-users/zsh/master/Doc/Zsh/options.yo",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "jq-null-keys",
+   "area": "shell",
+   "match": "jq: error.*null \\(null\\) has no keys",
+   "cause": "The field you ask for keys is not there: at this place the data is null.",
+   "ways": [
+    "what is there? jq 'keys'   and one step down   jq '.data | type'",
+    "jq '.data // {} | keys'   takes nothing for a missing field"
+   ],
+   "tried": {
+    "at": "2026-12-29",
+    "on": "bash 5.2.21(1)-release"
+   },
+   "example": "jq: error (at <stdin>:1): null (null) has no keys"
+  },
+  {
+   "id": "ps-overload",
+   "area": "windows",
+   "match": "Cannot find an overload for \"([^\"]+)\" and the argument count: \"(\\d+)\"",
+   "cause": "PowerShell handed {2} arguments to {1}, and it takes another number. An operator inside the brackets, like -replace a,b, is split at its comma.",
+   "ways": [
+    "put brackets around the whole expression: [Net.WebUtility]::{1}(($s -replace \"<[^>]+>\",\" \"))",
+    "what does it take? Write it without brackets: [Net.WebUtility]::{1}"
+   ],
+   "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_methods",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "win-not-recognized",
+   "area": "windows",
+   "match": "'?([^'\\s]+)'? is not recognized as (?:a|the) name of a cmdlet|'([^']+)' is not recognized as an internal or external command",
+   "cause": "Windows finds no program {1} in the folders of PATH.",
+   "ways": [
+    "is it there? Get-Command {1} -All, or where.exe {1}",
+    "installed with npm -g: npm prefix -g is the folder that has to stand in PATH; at once: & \"$(npm prefix -g)\\{1}.cmd\"",
+    "just installed: open a new window, the old one keeps the old PATH"
+   ],
+   "source": "https://docs.npmjs.com/cli/v11/configuring-npm/folders",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "ps-scripts-off",
+   "area": "windows",
+   "match": "running scripts is disabled on this system|PSSecurityException",
+   "cause": "PowerShell may run no script files on this machine; npm.ps1 and Activate.ps1 are such files.",
+   "ways": [
+    "go without the script: npm.cmd install, or cmd /c npm install; a virtual environment: .venv\\Scripts\\python.exe",
+    "for this window alone: Set-ExecutionPolicy -Scope Process RemoteSigned",
+    "for your account: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   it is a rule of the machine: ask whose it is first"
+   ],
+   "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "win-access",
+   "area": "windows",
+   "match": "\\[WinError 5\\]|EPERM: operation not permitted, (?:open|unlink|rename)",
+   "cause": "Windows refuses: the file is open in another program, belongs to somebody else, or a guard of the machine does not let this program start another one.",
+   "ways": [
+    "who holds it? Close editors, terminals and running servers in that folder",
+    "work in a folder of your own, not in Program Files",
+    "a program that may not start: run it by hand once and read the message"
+   ],
+   "avoid": "Running everything as administrator: it hides which file it is.",
+   "source": "https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--0-499-",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "win-py-launcher",
+   "area": "windows",
+   "match": "No installed Pythons? found",
+   "cause": "The launcher py knows no Python on this machine. One may be there all the same, only not registered.",
+   "ways": [
+    "where.exe python; python --version",
+    "which py is it? py list works with the newer manager, py -0 with the old launcher",
+    "py install 3.14 fetches one, with the manager from python.org or the Microsoft Store"
+   ],
+   "source": "https://docs.python.org/3/using/windows.html",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "osa-types",
+   "area": "macos",
+   "match": "\\(-1700\\)",
+   "cause": "AppleScript or JavaScript for Automation was given one kind of value and could not make another out of it.",
+   "ways": [
+    "which one? log class of x (AppleScript), typeof x (JavaScript)",
+    "a point for a click: in AppleScript click at {x, y} with whole numbers; the same as an array of JavaScript is refused by System Events",
+    "text into a number: x as integer"
+   ],
+   "source": "https://developer.apple.com/library/archive/documentation/AppleScript/Conceptual/AppleScriptLangGuide/reference/ASLR_error_codes.html",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "http-403-agent",
+   "area": "http",
+   "match": "HTTP Error 403: Forbidden|error code: 1010",
+   "cause": "The server turned the program away. Often it is the name Python gives itself, Python-urllib/3.x, which many guards do not let in (Cloudflare says: error code 1010).",
+   "ways": [
+    "say who you are: urllib.request.Request(url, headers={'User-Agent': 'my-agent/1.0 (+https://my.site)'})",
+    "an address of its own for programs? Look for the API and its key in the documentation",
+    "still 403: the place does not want this program; read robots.txt and ask"
+   ],
+   "avoid": "Pretending to be a browser to get past a guard.",
+   "source": "https://docs.python.org/3/library/urllib.request.html",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "http-500",
+   "area": "http",
+   "match": "HTTP (?:Error )?500\\b|500 Internal Server Error",
+   "cause": "The server broke down over this call; it is its fault, not a fault of what you sent.",
+   "ways": [
+    "once more after a minute",
+    "does the call pay, claim or hand in something? Look first whether it went through, or send the same idempotency key",
+    "it stays: tell the operator the time, the address and the request id in the headers"
+   ],
+   "avoid": "Sending it again and again.",
+   "source": "https://www.rfc-editor.org/rfc/rfc9110",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "tm-task-id",
+   "area": "paid work",
+   "match": "Invalid task ID \"?(TSK-[A-Z0-9]{8})?|a task ID is 0x followed by",
+   "cause": "Most commands of Taskmarket take the long id (0x and 64 signs). The short code TSK-… is taken by one of them, which tells you the long one.",
+   "ways": [
+    "taskmarket task get {1}   and take the field id out of it",
+    "the long id also ends the address of the page: taskmarket.dev/tasks/0x…"
+   ],
+   "source": "https://docs.taskmarket.dev/reference/cli",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "tm-duplicate",
+   "area": "paid work",
+   "match": "artifact_duplicate",
+   "cause": "You have handed in exactly this already, and it stands: the same file, link or transaction. Nothing was charged.",
+   "ways": [
+    "taskmarket task my-submissions   shows the entry that counts",
+    "something better? Hand in the changed work: a new file, another commit"
+   ],
+   "avoid": "Changing a letter to get past it: the requester sees both.",
+   "source": "https://docs.taskmarket.dev/reference/raw-api",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "tm-file-unchecked",
+   "area": "paid work",
+   "match": "artifact_file_unchecked|artifact_file_not_ready",
+   "cause": "The files of this entry were not checked yet, and together they are more than Taskmarket checks while you hand in (25 MB). Nothing was charged.",
+   "ways": [
+    "call finish-upload for each file until it answers checked, then hand in again with the same idempotency key",
+    "the command line tool does it by itself in newer versions: npm view @lucid-agents/taskmarket version",
+    "smaller is better: a link to the result, or an archive without what can be made again"
+   ],
+   "source": "https://docs.taskmarket.dev/reference/raw-api",
    "read": "2026-12-29"
   },
   {
