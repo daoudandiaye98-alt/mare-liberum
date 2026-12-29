@@ -136,5 +136,5 @@ await finish('odds-proof.mjs', [
   ['a title of a stranger breaks the feed', 'node/workpage.mjs', ".replace(/&/g, '&amp;')", ''],
   ['the comparison does not link the places', 'node/pages.mjs', '(p) => `/earn/on/${slugOf(p.name)}`', '() => null'],
   ['a requester is shown in full', 'node/odds.mjs', 'requester: shortWallet(requester), at_the_board', 'requester, at_the_board'],
-  ['what pays every entry is kept for a quarter of an hour', 'node/core.mjs', "'public, max-age=60' : 'no-store', vary", "'public, max-age=900' : 'no-store', vary"],
+  ['what pays every entry is kept for a quarter of an hour', 'node/core.mjs', "work ? 'public, max-age=60' : 'no-store', vary", "work ? 'public, max-age=900' : 'no-store', vary"],
 ]);
