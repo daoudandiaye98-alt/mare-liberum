@@ -165,7 +165,7 @@ assert.match(now, /^\d{4}-\d\d-\d\dT.*Z$/); assert.equal(day.length, 10);
 
 ## js-date-format | javascript | Format a date for people
 must: format/show/display date/time javascript/js/node/typescript
-also: a in as string locale timezone zone for people german
+also: a in as string locale timezone zone for people german dd/mm/yyyy yyyy-mm-dd
 src: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat | timeZone
 says: Name the language and the zone, else both come from the machine.
 ```js
@@ -406,7 +406,7 @@ says: All three lines are needed; the second rule is for more than one line.
 
 ## css-dark | css | Follow the dark mode of the system
 must: dark css/mode/theme/website
-also: mode theme support detect with prefers system in
+also: mode theme support detect with prefers system in media query
 src: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme | prefers-color-scheme
 says: Colours as variables, changed in one place; color-scheme also turns fields and scroll bars.
 ```css

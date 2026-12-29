@@ -10,7 +10,8 @@ export const BOARD = Object.freeze({ path: '/board', data: '/board.json', key: '
 // the last blind test of the answers: questions strangers wrote and rated, asked of the live sea (tools/foreign-ask.mjs, seed 3264, docs/omega4/blind.json); renewed with a release, never reckoned from use
 export const SAMPLE = Object.freeze({ set: 'SimpleQA, 200 of its 4,326 questions drawn by lot', at: '2026-12-26', version: '3.264.0', asked: 200, right: 59, wrong: 24, open: 117, says: 'most of these questions are left open here; the search of the agent goes on beside it' });
 // (since 3.264) calls of our own that came under a strange name and were counted: taken off here, by day, and said. The series of the sessions itself is left as it was counted
-export const OWN_BY_MISTAKE = Object.freeze({ '2026-12-25': 1, '2026-12-28': 1 });
+// 28 December: one of a session of ours, two of the operator's own dot (from=dots, the evening he tried it)
+export const OWN_BY_MISTAKE = Object.freeze({ '2026-12-25': 1, '2026-12-28': 3 });
 const GROUPS = { 1: 'agents', 2: 'pages', 3: 'crawlers' }, NAMED = { 402: 'price', 404: 'not_found', 422: 'not_understood', 429: 'too_fast', 503: 'too_full' }, day = (t) => new Date(t).toISOString().slice(0, 10), num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 export function createAnswers({ kv, now = Date.now, timer = (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; } } = {}) {
   let pend = {}, due = null, chain = Promise.resolve(); const add = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = Array.isArray(v) ? v.map((x, i) => x + (a?.[k]?.[i] || 0)) : (a?.[k] || 0) + v; return o; };

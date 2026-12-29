@@ -1,6 +1,6 @@
 {
  "format": "mare.code/1",
- "at": "2026-12-28",
+ "at": "2026-12-29",
  "entries": [
   {
    "id": "py-list-to-string",
@@ -815,30 +815,31 @@
    "title": "Take one column out of text",
    "must": "column/field awk/cut/text/file/csv/print/extract/output bash/shell/linux/awk",
    "also": "extract print get a the first second from of a out one specific nth with",
+   "alone": true,
    "says": "awk takes any run of blanks as the border, cut exactly the sign you name.",
    "lang": "bash",
    "code": "awk '{print $2}' file.txt\ncut -d, -f2 data.csv",
    "source": "https://man7.org/linux/man-pages/man1/cut.1.html",
-   "read": "2026-12-28",
+   "read": "2026-12-29",
    "tried": {
     "on": "Bash 5.2, Linux",
-    "at": "2026-12-28"
+    "at": "2026-12-29"
    }
   },
   {
    "id": "sh-sort-unique",
    "area": "shell",
    "title": "Sort lines and count the doubles",
-   "must": "sort/unique/uniq/duplicate/duplicates/count line/lines/file/text bash/shell/linux",
-   "also": "remove from a the and unique duplicates occurrences in of by most frequent count",
+   "must": "sort/unique/uniq/duplicate/duplicates line/lines/file/text bash/shell/linux",
+   "also": "remove from a the and unique duplicates occurrences in of by most frequent count count",
    "says": "uniq sees only neighbours, so sort comes first.",
    "lang": "bash",
    "code": "sort -u file.txt                                  # each line once\nsort file.txt | uniq -c | sort -rn | head         # the most frequent first",
    "source": "https://man7.org/linux/man-pages/man1/uniq.1.html",
-   "read": "2026-12-28",
+   "read": "2026-12-29",
    "tried": {
     "on": "Bash 5.2, Linux",
-    "at": "2026-12-28"
+    "at": "2026-12-29"
    }
   },
   {
@@ -1415,6 +1416,7 @@
    "title": "Describe an object in TypeScript",
    "must": "type/interface/types typescript/ts",
    "also": "define a an object with optional property create in of array the for function props describe",
+   "not": "vs versus difference",
    "says": "The question mark is for what may be missing; a union says which words are allowed.",
    "lang": "ts",
    "code": "type Order = {\n  id: number;\n  items: string[];\n  note?: string;\n  state: \"open\" | \"paid\";\n};\nconst total = (orders: Order[]): number => orders.length;\ntype Draft = Partial<Omit<Order, \"id\">>;",
@@ -2415,14 +2417,14 @@
    "area": "javascript",
    "title": "Write an API with Express",
    "must": "express",
-   "also": "js middleware example node api simple server route post json body error handler with a in create how to",
+   "also": "js middleware example node api simple server route post json body error handler with a in create how to parse read",
    "not": "install fastapi",
    "alone": true,
    "says": "Order matters: middleware first, the error handler with its four arguments last.",
    "lang": "js",
    "code": "import express from \"express\";\n\nconst app = express();\napp.use(express.json({ limit: \"100kb\" }));\napp.use((req, res, next) => { console.log(req.method, req.path); next(); });\n\napp.get(\"/items/:id\", (req, res) => res.json({ id: Number(req.params.id) }));\napp.post(\"/items\", (req, res) => res.status(201).json(req.body));\n\napp.use((err, req, res, next) => res.status(err.status ?? 500).json({ error: \"it failed\" }));\napp.listen(3000);",
    "source": "https://expressjs.com/en/guide/using-middleware.html",
-   "read": "2026-12-28"
+   "read": "2026-12-29"
   },
   {
    "id": "js-ts-union",
@@ -2707,13 +2709,13 @@
    "area": "kubernetes",
    "title": "Reach a service of the cluster from your machine",
    "must": "kubernetes/kubectl/k8s forward/port-forward/port/access",
-   "also": "port a to service pod local from locally the forwarding with",
+   "also": "port a to service pod local from locally the forwarding with expose",
    "alone": true,
    "says": "Your port first, the one in the cluster second; it lasts as long as the command runs.",
    "lang": "bash",
    "code": "kubectl port-forward service/web 8080:80",
    "source": "https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/",
-   "read": "2026-12-28"
+   "read": "2026-12-29"
   },
   {
    "id": "k8s-secret",
@@ -2939,16 +2941,16 @@
    "area": "shell",
    "title": "Find with several conditions",
    "must": "find case/insensitive/type/modified/today/recent/recently/empty/multiple linux/bash/shell/command",
-   "also": "files file command in the last with by names directory changed or case-insensitive extensions day",
+   "also": "files file command in the last with by names directory changed or case-insensitive extensions day 24 hours hour",
    "not": "delete large text",
    "says": "-iname does not mind capitals, -mmin counts minutes, brackets hold an \"or\" together.",
    "lang": "bash",
-   "code": "find . -type f -mmin -60\nfind . -type f \\( -iname '*.jpg' -o -iname '*.png' \\)\nfind . -type d -empty",
+   "code": "find . -type f -mmin -60                 # the last hour; -mtime -1 the last 24\nfind . -type f \\( -iname '*.jpg' -o -iname '*.png' \\)\nfind . -type d -empty",
    "source": "https://man7.org/linux/man-pages/man1/find.1.html",
-   "read": "2026-12-28",
+   "read": "2026-12-29",
    "tried": {
     "on": "Bash 5.2, Linux",
-    "at": "2026-12-28"
+    "at": "2026-12-29"
    }
   },
   {
@@ -2956,13 +2958,13 @@
    "area": "nginx",
    "title": "Put nginx in front of your program",
    "must": "nginx reverse/proxy/proxy_pass/redirect/https",
-   "also": "a config http to configuration with ssl for node example websocket and server domain",
+   "also": "a config http to configuration with ssl for node example websocket and server domain app application port",
    "alone": true,
    "says": "Test first with nginx -t; certbot --nginx fills in the certificate.",
    "lang": "nginx",
    "code": "server {\n  listen 80;\n  server_name example.com;\n  return 301 https://$host$request_uri;\n}\nserver {\n  listen 443 ssl;\n  server_name example.com;\n  ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;\n  ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;\n  location / {\n    proxy_pass http://127.0.0.1:3000;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    proxy_set_header X-Forwarded-Proto $scheme;\n  }\n}",
    "source": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html",
-   "read": "2026-12-28"
+   "read": "2026-12-29"
   },
   {
    "id": "pg-extension",
@@ -3166,6 +3168,629 @@
    "read": "2026-12-28"
   },
   {
+   "id": "py-list-int",
+   "area": "python",
+   "title": "Turn a list of strings into numbers, and back",
+   "must": "convert/turn/change/cast/parse/map/make string/strings/str int/ints/integer/integers/number/numbers/float/floats/numeric list/lists/array python",
+   "also": "a an of to into all in elements the from",
+   "says": "One piece that is no number raises ValueError; the second line leaves those out.",
+   "lang": "python",
+   "code": "words = [\"1\", \"22\", \"x\", \"-3\"]\ngood = [int(w) for w in words if w.lstrip(\"-\").isdigit()]\nall_of_them = list(map(int, [\"1\", \"22\", \"-3\"]))      # float instead of int for decimals\nback = [str(n) for n in all_of_them]",
+   "source": "https://docs.python.org/3/library/functions.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "git-pull-clean",
+   "area": "git",
+   "title": "Pull without a merge commit",
+   "must": "pull git merge commit/commits/without/avoid/prevent/no/stop",
+   "also": "a an the changes from remote branch main without avoid creating",
+   "not": "request force overwrite conflict conflicts cherry",
+   "says": "--rebase puts your commits after those of the server; --ff-only stops when both sides have new ones.",
+   "lang": "bash",
+   "code": "git pull --rebase\ngit pull --ff-only\ngit config --global pull.rebase true    # from now on, always",
+   "source": "https://git-scm.com/docs/git-pull",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "sh-ssh-copy-id",
+   "area": "shell",
+   "title": "Put your public key on a server",
+   "must": "ssh copy/add/put/install/upload/transfer key/keys server/host/remote/machine/authorized_keys/vps",
+   "also": "my a the public to on ssh-copy-id login without password linux id_ed25519.pub from",
+   "not": "generate create make new private github gitlab",
+   "alone": true,
+   "says": "The second form does the same where ssh-copy-id is missing; only the .pub part goes over.",
+   "lang": "bash",
+   "code": "ssh-copy-id -i ~/.ssh/id_ed25519.pub me@server\ncat ~/.ssh/id_ed25519.pub | ssh me@server 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'",
+   "source": "https://man.openbsd.org/sshd",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "pg-slow",
+   "area": "postgres",
+   "title": "Find slow queries",
+   "must": "slow/slowest/long/expensive query/queries/statement/statements postgres/postgresql/sql",
+   "also": "find log the show identify list in taking running which are my most logging",
+   "not": "kill cancel stop optimize optimise fix speed why mysql sqlite explain",
+   "says": "The first part writes every statement over half a second into the log; the second needs pg_stat_statements in shared_preload_libraries and one restart.",
+   "lang": "sql",
+   "code": "ALTER SYSTEM SET log_min_duration_statement = '500ms';\nSELECT pg_reload_conf();\n\nCREATE EXTENSION IF NOT EXISTS pg_stat_statements;\nSELECT calls, round(mean_exec_time) AS ms, round(total_exec_time) AS ms_in_all, left(query, 80) AS query\nFROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 10;",
+   "source": "https://www.postgresql.org/docs/current/pgstatstatements.html",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "sql-second-highest",
+   "area": "postgres",
+   "title": "Find the second highest value",
+   "must": "second/2nd/nth/third/3rd highest/largest/biggest/maximum/max/greatest/top sql/postgres/postgresql",
+   "also": "salary value salaries number the select get find in a table from query employee employees row n",
+   "not": "per each group department mysql python pandas list array",
+   "says": "Equal values share a rank, so 2 is the second highest value and not the second row; MySQL 8 and SQLite take the same line.",
+   "lang": "sql",
+   "code": "SELECT DISTINCT salary\nFROM (SELECT salary, dense_rank() OVER (ORDER BY salary DESC) AS place FROM employees) AS ranked\nWHERE place = 2;",
+   "source": "https://www.postgresql.org/docs/current/functions-window.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "k8s-logs-previous",
+   "area": "kubernetes",
+   "title": "Read the log of a container that crashed",
+   "must": "log/logs previous/crashed/crash/crashing/crashloopbackoff/terminated/restarted/died/before kubectl/kubernetes/k8s/pod",
+   "also": "last view get show see the of a container pod in from after restart instance for",
+   "not": "lines hour",
+   "says": "--previous shows the run before the last restart; describe names the exit code and the reason.",
+   "lang": "bash",
+   "code": "kubectl logs <pod> --previous                   # with several containers: -c <container>\nkubectl describe pod <pod>                      # \"Last State\": exit code, OOMKilled, probes",
+   "source": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "k8s-logs-tail",
+   "area": "kubernetes",
+   "title": "Read the last lines of a log, or follow it",
+   "must": "log/logs last/tail/follow/following/since/recent/latest/lines/live/watch/stream kubectl/kubernetes/k8s/pod",
+   "also": "get view show see the of a 100 n lines hour hours minutes minute from only pod container for in deployment",
+   "not": "previous crashed before all save",
+   "says": "Without --tail the whole log comes; -f stays and shows each new line.",
+   "lang": "bash",
+   "code": "kubectl logs <pod> --tail=100\nkubectl logs <pod> --since=1h\nkubectl logs -f deployment/<name> --tail=20",
+   "source": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "ai-openai-node-stream",
+   "area": "openai",
+   "title": "Stream an answer with the OpenAI SDK for Node.js",
+   "must": "stream/streaming openai/chatgpt/gpt node/nodejs/node.js/javascript/js/typescript/ts",
+   "also": "response responses a chat completion completions api with the in sdk answer from using text",
+   "not": "python anthropic claude browser",
+   "says": "The answer comes in events; output_text.delta holds the next piece of text.",
+   "lang": "js",
+   "code": "import OpenAI from \"openai\";\n\nconst client = new OpenAI();              // reads OPENAI_API_KEY\nconst stream = await client.responses.create({ model: \"<model>\", input: \"Say hello\", stream: true });\nfor await (const event of stream) {\n  if (event.type === \"response.output_text.delta\") process.stdout.write(event.delta);\n}",
+   "source": "https://developers.openai.com/api/docs/guides/streaming-responses",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "geo-free",
+   "area": "shell",
+   "title": "Get the coordinates of an address, free and without a key",
+   "must": "geocode/geocoding/geocoder/coordinates/latitude address/addresses/place/city/api/apis/free",
+   "also": "free without an key no to from the of get and longitude convert open source for",
+   "not": "reverse google mapbox python javascript js pandas excel ip",
+   "alone": true,
+   "says": "Nominatim (OpenStreetMap) finds addresses, at most one request a second and with the name of your app; Open-Meteo finds towns, free for non-commercial use. Both ask that you name them as the source.",
+   "lang": "bash",
+   "code": "curl -sG https://nominatim.openstreetmap.org/search -A \"your-app/1.0 (you@example.org)\" --data-urlencode \"q=Pariser Platz 1, Berlin\" -d format=jsonv2 -d limit=1\ncurl -s \"https://geocoding-api.open-meteo.com/v1/search?name=Berlin&count=1\"",
+   "source": "https://operations.osmfoundation.org/policies/nominatim/",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "py-json-api",
+   "area": "python",
+   "title": "Read JSON from an API",
+   "must": "read/get/fetch/load/parse/call/request/retrieve json/data/api api/url/endpoint/rest/web python/requests",
+   "also": "a an from the with json data response http",
+   "not": "post key weather free file upload async",
+   "says": "Without a timeout requests waits for ever; raise_for_status turns a 4xx or 5xx into an error before the JSON is read.",
+   "lang": "python",
+   "code": "import requests\n\nr = requests.get(\"https://api.example.com/items\", params={\"page\": 1}, timeout=10)\nr.raise_for_status()\ndata = r.json()",
+   "source": "https://requests.readthedocs.io/en/latest/user/quickstart/",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-random-string",
+   "area": "python",
+   "title": "Make a random string, a password or a token",
+   "must": "random/secure/password/token string/strings/password/passwords/token/tokens python",
+   "also": "generate create make a characters letters alphanumeric with of length secure and digits",
+   "not": "hash check validate jwt login count split",
+   "says": "secrets is made for passwords and tokens; the module random can be guessed.",
+   "lang": "python",
+   "code": "import secrets\nimport string\n\ntoken = secrets.token_urlsafe(32)\npassword = \"\".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(16))",
+   "source": "https://docs.python.org/3/library/secrets.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-cwd",
+   "area": "python",
+   "title": "Get the current folder, and the folder of the script",
+   "must": "current/working/cwd/script/own directory/folder/dir/path python",
+   "also": "get the of a file print show in name absolute",
+   "not": "change create list files delete date",
+   "says": "cwd is where the program was started, parent of __file__ is where the script stands; files next to the script need the second.",
+   "lang": "python",
+   "code": "from pathlib import Path\n\nstarted_in = Path.cwd()\nscript_folder = Path(__file__).resolve().parent",
+   "source": "https://docs.python.org/3/library/pathlib.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-files-ext",
+   "area": "python",
+   "title": "List the files of a folder with one ending",
+   "must": "list/find/get/loop/iterate file/files directory/folder extension/ending/suffix/type/csv/txt/json/pdf/glob python",
+   "also": "all in a with the by over through of certain specific",
+   "not": "read write rename recursive recursively subfolders merge combine",
+   "says": "rglob instead of glob looks into the subfolders as well.",
+   "lang": "python",
+   "code": "from pathlib import Path\n\nfiles = sorted(Path(\"data\").glob(\"*.csv\"))\nfor file in files:\n    print(file.name)",
+   "source": "https://docs.python.org/3/library/pathlib.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-regex-numbers",
+   "area": "python",
+   "title": "Take the numbers out of a text",
+   "must": "extract/find/get/pull number/numbers/digits/integers string/text/regex python",
+   "also": "all from a regex with in the using floats and decimals",
+   "not": "random round count file phone leading even odd",
+   "says": "The pattern takes a sign and decimals along; the result of findall is text until float turns it into a number.",
+   "lang": "python",
+   "code": "import re\n\ntext = \"3 apples for 4.50, down from -7\"\nnumbers = [float(n) for n in re.findall(r\"-?\\d+(?:\\.\\d+)?\", text)]      # [3.0, 4.5, -7.0]",
+   "source": "https://docs.python.org/3/library/re.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-excel-write",
+   "area": "python",
+   "title": "Write a pandas DataFrame to an Excel file",
+   "must": "write/save/export/convert/create dataframe/dataframes/pandas/df excel/xlsx",
+   "also": "to a file python as an with sheet sheets multiple without index several",
+   "not": "read csv format style color",
+   "says": "Needs openpyxl (pip install openpyxl); ExcelWriter puts several sheets into one file.",
+   "lang": "python",
+   "code": "import pandas as pd\n\ndf = pd.DataFrame({\"name\": [\"Ada\"], \"amount\": [3]})\ndf.to_excel(\"out.xlsx\", index=False)\n\nwith pd.ExcelWriter(\"two.xlsx\") as book:\n    df.to_excel(book, sheet_name=\"Orders\", index=False)\n    df.describe().to_excel(book, sheet_name=\"Numbers\")",
+   "source": "https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_excel.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-df-fillna",
+   "area": "python",
+   "title": "Fill empty cells in pandas",
+   "must": "fill/replace/fillna/change/convert nan/na/null/missing/empty/none/fillna/nans pandas/dataframe",
+   "also": "with zero 0 values value in a column the python mean cells string dataframe",
+   "not": "drop count find remove delete infinity",
+   "says": "A dictionary fills each column with something of its own.",
+   "lang": "python",
+   "code": "import pandas as pd\n\ndf = pd.DataFrame({\"amount\": [1.0, None, 3.0], \"city\": [\"Bonn\", None, \"Kiel\"]})\nall_zero = df[[\"amount\"]].fillna(0)\ngaps = all_zero.replace(0, float(\"nan\"))      # the other way round\ndf = df.fillna({\"amount\": df[\"amount\"].mean(), \"city\": \"unknown\"})",
+   "source": "https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.fillna.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18, pandas 3.0.5",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-async-http",
+   "area": "python",
+   "title": "Send many requests side by side with asyncio",
+   "must": "async/asyncio/concurrent/parallel/asynchronous request/requests/http/fetch/download/api python/httpx/asyncio",
+   "also": "multiple many http urls url with get send make several and httpx at once in",
+   "not": "server fastapi sleep post",
+   "says": "requests itself cannot wait side by side; httpx has the same look. The semaphore keeps it to five at a time.",
+   "lang": "python",
+   "code": "import asyncio\nimport httpx\n\nasync def fetch_all(urls, at_once=5):\n    gate = asyncio.Semaphore(at_once)\n    async with httpx.AsyncClient(timeout=10) as client:\n        async def one(url):\n            async with gate:\n                r = await client.get(url)\n                r.raise_for_status()\n                return r.json()\n        return await asyncio.gather(*(one(u) for u in urls))\n\npages = asyncio.run(fetch_all([\"https://api.example.com/items\"] * 3))",
+   "source": "https://www.python-httpx.org/async/",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-pytest-raises",
+   "area": "python",
+   "title": "Test that an error is raised",
+   "must": "test/pytest/assert/unittest exception/exceptions/error/raise/raises/raised python/pytest/unittest",
+   "also": "that an a is unit with a function was in check for raises",
+   "not": "catch multiple install skip importerror modulenotfounderror",
+   "says": "match is a regular expression looked for in the message; without it any ValueError passes.",
+   "lang": "python",
+   "code": "import pytest\n\ndef test_text_is_no_number():\n    with pytest.raises(ValueError, match=\"invalid literal\"):\n        int(\"abc\")",
+   "source": "https://docs.pytest.org/en/stable/how-to/assert.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18, pytest 9.1.1",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-fastapi-file",
+   "area": "python",
+   "title": "Send a file with FastAPI",
+   "must": "fastapi file/files/image/pdf/csv return/send/download/serve",
+   "also": "a response python as an from endpoint",
+   "not": "upload static receive save",
+   "says": "filename makes the browser save the file instead of showing it.",
+   "lang": "python",
+   "code": "from fastapi import FastAPI\nfrom fastapi.responses import FileResponse\n\napp = FastAPI()\n\n@app.get(\"/report\")\ndef report():\n    return FileResponse(\"report.pdf\", media_type=\"application/pdf\", filename=\"report.pdf\")",
+   "source": "https://fastapi.tiangolo.com/advanced/custom-response/",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-flask-json",
+   "area": "python",
+   "title": "Read the JSON body of a request in Flask",
+   "must": "flask json/body/payload/post get/read/parse/receive/access/request/return",
+   "also": "body post data from a request in the python and response return send",
+   "not": "form file upload template test",
+   "says": "A body that is no JSON is answered with 400 by itself; a dictionary that is returned becomes JSON.",
+   "lang": "python",
+   "code": "from flask import Flask, request\n\napp = Flask(__name__)\n\n@app.post(\"/items\")\ndef add_item():\n    data = request.get_json()\n    return {\"name\": data[\"name\"]}, 201",
+   "source": "https://flask.palletsprojects.com/en/stable/api/",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-django-dates",
+   "area": "python",
+   "title": "Filter by date in Django",
+   "must": "django filter/query/queryset date/dates/datetime/day/month/year",
+   "also": "queryset by a range between two today objects field model in last days week",
+   "not": "format template form",
+   "says": "For a DateTimeField ask with __date or with >= and <, a range of two dates ends at 00:00 of the last day.",
+   "lang": "python",
+   "code": "from datetime import timedelta\nfrom django.utils import timezone\n\ntoday = timezone.localdate()\nOrder.objects.filter(created__date=today)\nOrder.objects.filter(created__gte=timezone.now() - timedelta(days=7))\nOrder.objects.filter(created__year=2026, created__month=12)",
+   "source": "https://docs.djangoproject.com/en/stable/ref/models/querysets/",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "py-xml",
+   "area": "python",
+   "title": "Read XML",
+   "must": "xml read/parse/load/extract python",
+   "also": "a file from string data the get values elements in with",
+   "not": "write create html excel convert json soap",
+   "says": "For files from strangers take defusedxml, it has the same functions.",
+   "lang": "python",
+   "code": "import xml.etree.ElementTree as ET\n\nroot = ET.fromstring('<shop><item id=\"1\"><name>Tea</name></item></shop>')      # a file: ET.parse(\"a.xml\").getroot()\nitems = [(i.get(\"id\"), i.findtext(\"name\")) for i in root.iter(\"item\")]",
+   "source": "https://docs.python.org/3/library/xml.etree.elementtree.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-pdf",
+   "area": "python",
+   "title": "Get the text out of a PDF",
+   "must": "pdf read/extract/get/parse/convert text/python/pages python/pypdf",
+   "also": "from a file text to with the of in content",
+   "not": "write create merge split table tables image images ocr scanned",
+   "says": "A scanned page holds no text and gives an empty string; that needs text recognition.",
+   "lang": "python",
+   "code": "from pypdf import PdfReader\n\nreader = PdfReader(\"in.pdf\")\ntext = \"\\n\".join(page.extract_text() or \"\" for page in reader.pages)",
+   "source": "https://pypdf.readthedocs.io/en/stable/user/extract-text.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-timestamp",
+   "area": "python",
+   "title": "Turn a Unix timestamp into a date, and back",
+   "must": "timestamp/timestamps/epoch/unix convert/turn/to/from/get datetime/date/readable/time python",
+   "also": "a unix epoch to into time milliseconds seconds human",
+   "not": "pandas column string file utc timezone",
+   "says": "Always with a zone: without tz the local one is taken silently. Milliseconds are divided by 1000 first.",
+   "lang": "python",
+   "code": "from datetime import datetime, timezone\n\nwhen = datetime.fromtimestamp(1767225600, tz=timezone.utc)      # 2026-01-01 00:00:00+00:00\nseconds = int(when.timestamp())",
+   "source": "https://docs.python.org/3/library/datetime.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-timezone",
+   "area": "python",
+   "title": "Change a time into another time zone",
+   "must": "timezone/timezones/zone/utc/tz convert/conversion/change/local datetime/time/date/timezone/conversion python",
+   "also": "to a from in the another local utc and between different with of",
+   "not": "pandas column timestamp cron docker",
+   "says": "Summer time is handled by the zone; on Windows pip install tzdata.",
+   "lang": "python",
+   "code": "from datetime import datetime, timezone\nfrom zoneinfo import ZoneInfo\n\nutc = datetime(2026, 7, 1, 12, 0, tzinfo=timezone.utc)\nberlin = utc.astimezone(ZoneInfo(\"Europe/Berlin\"))      # 14:00",
+   "source": "https://docs.python.org/3/library/zoneinfo.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "py-zip-dict",
+   "area": "python",
+   "title": "Make a dictionary out of two lists",
+   "must": "list/lists dictionary/dict two/zip/keys/tuples/pairs python",
+   "also": "from a into convert create of and values make to the combine turn",
+   "not": "merge dictionaries sort compare remove",
+   "says": "strict=True stops when one list is longer, otherwise the rest is dropped silently.",
+   "lang": "python",
+   "code": "names, prices = [\"tea\", \"milk\"], [3, 1]\nby_name = dict(zip(names, prices, strict=True))      # a list of pairs: dict(pairs)",
+   "source": "https://docs.python.org/3/library/functions.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Python 3.13.18",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "js-http-get",
+   "area": "javascript",
+   "title": "Get JSON over HTTP in Node.js or in the browser",
+   "must": "make/send/do/get/fetch/call/read/load http/get/api/json/data/rest request/requests/url/api/call/data/json node/nodejs/node.js/javascript/js",
+   "also": "a an from with the http in fetch response using to endpoint",
+   "not": "post put file cancel retry timeout server cors python parse",
+   "says": "fetch throws only when nothing answers; a 404 or 500 has to be looked at by yourself.",
+   "lang": "js",
+   "code": "const r = await fetch(\"https://api.example.com/items\", { signal: AbortSignal.timeout(10_000) });\nif (!r.ok) throw new Error(`HTTP ${r.status}`);\nconst data = await r.json();",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "js-express-cors",
+   "area": "javascript",
+   "title": "Allow calls from other pages in Express (CORS)",
+   "must": "cors express",
+   "also": "enable allow in node a the for middleware origin with nodejs add set up configure how",
+   "alone": true,
+   "says": "npm install cors. Name the pages that may call; without options every page may.",
+   "lang": "js",
+   "code": "import cors from \"cors\";\nimport express from \"express\";\n\nconst app = express();\napp.use(cors({ origin: [\"https://app.example.com\"], credentials: true }));",
+   "source": "https://expressjs.com/en/resources/middleware/cors.html",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "js-react-list",
+   "area": "react",
+   "title": "Show a list in React",
+   "must": "react render/map/show/display/loop/list list/array/items/lists",
+   "also": "with keys key a an of over in items component through map the",
+   "not": "filter sort update state remove delete add virtual",
+   "says": "The key has to belong to the thing itself, not to its place in the list.",
+   "lang": "js",
+   "code": "export function Orders({ orders }) {\n  if (!orders.length) return <p>No orders yet.</p>;\n  return <ul>{orders.map((o) => <li key={o.id}>{o.name}</li>)}</ul>;\n}",
+   "source": "https://react.dev/learn/rendering-lists",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "js-ts-record",
+   "area": "typescript",
+   "title": "A type for an object whose keys are not known before",
+   "must": "typescript/ts dynamic/unknown/any/index/record/arbitrary key/keys/signature/record/object",
+   "also": "type for a an object with of string number the define interface keys dictionary map",
+   "not": "enum",
+   "says": "With noUncheckedIndexedAccess on, a key that may be missing has to be checked first.",
+   "lang": "ts",
+   "code": "type Prices = Record<string, number>;                          // the same: { [name: string]: number }\ntype ByState = Partial<Record<\"open\" | \"paid\", string[]>>;     // only these keys, each may be missing\n\nconst prices: Prices = { tea: 3 };",
+   "source": "https://www.typescriptlang.org/docs/handbook/utility-types.html",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "js-ts-enum",
+   "area": "typescript",
+   "title": "Get the values of an enum as a list",
+   "must": "enum/enums array/list/values/loop/iterate/keys typescript/ts",
+   "also": "convert to a an of get the over all into turn as",
+   "says": "An enum of numbers holds its names as values too, so filter them out; a plain list needs no enum at all.",
+   "lang": "ts",
+   "code": "enum Color { Red = \"red\", Blue = \"blue\" }\nconst colors = Object.values(Color);                                               // of strings\nenum Level { Low, High }\nconst levels = Object.values(Level).filter((v) => typeof v === \"number\");          // of numbers\n\nconst SIZES = [\"s\", \"m\", \"l\"] as const;\ntype Size = (typeof SIZES)[number];",
+   "source": "https://www.typescriptlang.org/docs/handbook/enums.html",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "js-next-env",
+   "area": "react",
+   "title": "Environment variables in Next.js",
+   "must": "next.js/nextjs/next env/environment/.env/next_public variable/variables/file/browser/client/undefined",
+   "also": "in the browser on client side a use access public variables file react is server",
+   "alone": true,
+   "says": "Only names that begin with NEXT_PUBLIC_ reach the browser, and they are fixed when the app is built. Never put a secret there.",
+   "lang": "bash",
+   "code": "# .env.local\nDATABASE_URL=postgres://...              # server only: process.env.DATABASE_URL\nNEXT_PUBLIC_API_URL=https://api.example.com   # also in the browser: process.env.NEXT_PUBLIC_API_URL",
+   "source": "https://nextjs.org/docs/app/guides/environment-variables",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "docker-compose-wait",
+   "area": "docker",
+   "title": "Wait until the database is ready in Docker Compose",
+   "must": "compose wait/depends_on/healthy/order/ready/before database/db/postgres/mysql/service/container/another/other/healthy/ready",
+   "also": "docker for to be is until a the service up another with healthcheck start before on",
+   "not": "restart logs build",
+   "alone": true,
+   "says": "depends_on alone waits only until the container runs, not until the database answers.",
+   "lang": "yaml",
+   "code": "services:\n  app:\n    build: .\n    depends_on:\n      db:\n        condition: service_healthy\n  db:\n    image: postgres:18\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]\n      interval: 5s\n      retries: 10",
+   "source": "https://docs.docker.com/compose/how-tos/startup-order/",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "sh-grep-exclude",
+   "area": "shell",
+   "title": "Search in all files but leave folders out",
+   "must": "grep exclude/ignore/skip/without/excluding directory/directories/folder/folders/file/files/node_modules",
+   "also": "recursive a recursively search in when text with multiple linux",
+   "alone": true,
+   "says": "--exclude-dir takes the name of the folder, not its path.",
+   "lang": "bash",
+   "code": "grep -rn --exclude-dir={node_modules,.git} \"text\" .\ngrep -rn --include='*.py' \"text\" src",
+   "source": "https://man7.org/linux/man-pages/man1/grep.1.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Bash 5.2, Linux",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "sh-systemd-unit",
+   "area": "shell",
+   "title": "Run a program as a service with systemd",
+   "must": "systemd/systemctl/service create/write/make/run/add/new/file/unit/start service/unit/script/program/boot/app",
+   "also": "a as an on linux ubuntu for python node the file at my custom automatically startup",
+   "not": "restart stop status logs docker windows disable timer",
+   "alone": true,
+   "says": "ExecStart needs whole paths; a unit that changed is read again only after daemon-reload.",
+   "lang": "bash",
+   "code": "sudo tee /etc/systemd/system/myapp.service > /dev/null <<'UNIT'\n[Unit]\nDescription=My app\nAfter=network-online.target\n\n[Service]\nUser=www-data\nWorkingDirectory=/srv/myapp\nExecStart=/usr/bin/node /srv/myapp/server.js\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\nUNIT\nsudo systemctl daemon-reload\nsudo systemctl enable --now myapp",
+   "source": "https://man7.org/linux/man-pages/man5/systemd.service.5.html",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "sql-group-count",
+   "area": "postgres",
+   "title": "Count the rows of each group, and keep only the large ones",
+   "must": "count/number/having group/groups/per/each/by/having sql/postgres/postgresql",
+   "also": "rows records a of the with more than one having only in query get customer category row",
+   "not": "month day week year pandas distinct connections tables",
+   "says": "WHERE picks rows before they are grouped, HAVING picks groups after.",
+   "lang": "sql",
+   "code": "SELECT customer, count(*) AS orders\nFROM orders\nGROUP BY customer\nHAVING count(*) > 1\nORDER BY orders DESC;",
+   "source": "https://www.postgresql.org/docs/current/queries-table-expressions.html",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "PostgreSQL 16.15",
+    "at": "2026-12-29"
+   }
+  },
+  {
+   "id": "db-mysql-index",
+   "area": "mysql",
+   "title": "Make an index in MySQL",
+   "must": "index/indexes create/add/make/show/drop/list mysql/mariadb",
+   "also": "an on a table column the of all unique multiple columns how to in",
+   "says": "An index over two columns helps questions about the first one or about both, not about the second alone.",
+   "lang": "sql",
+   "code": "CREATE INDEX idx_orders_customer ON orders (customer_id, created_at);\nSHOW INDEX FROM orders;\nDROP INDEX idx_orders_customer ON orders;",
+   "source": "https://mariadb.com/docs/server/reference/sql-statements/data-definition/create/create-index",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "ai-openai-tools",
+   "area": "openai",
+   "title": "Give an OpenAI model a tool (function calling)",
+   "must": "tool/tools/function/functions call/calling/use/give/define/function/tools openai/gpt/chatgpt",
+   "also": "python api with the a in sdk example responses model an to",
+   "not": "node javascript typescript stream claude anthropic mcp web",
+   "says": "The model only asks for the call; your program does it and sends the result back with the same call_id.",
+   "lang": "python",
+   "code": "import json\nfrom openai import OpenAI\n\nclient = OpenAI()\nMODEL = \"<model>\"\ntools = [{\"type\": \"function\", \"name\": \"get_weather\", \"description\": \"Current weather of a city\", \"strict\": True,\n          \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"], \"additionalProperties\": False}}]\ntalk = [{\"role\": \"user\", \"content\": \"How is the weather in Bonn?\"}]\n\nanswer = client.responses.create(model=MODEL, tools=tools, input=talk)\ntalk += answer.output\nfor item in answer.output:\n    if item.type == \"function_call\" and item.name == \"get_weather\":\n        city = json.loads(item.arguments)[\"city\"]\n        talk.append({\"type\": \"function_call_output\", \"call_id\": item.call_id, \"output\": f\"{city}: 4 degrees, rain\"})\nprint(client.responses.create(model=MODEL, tools=tools, input=talk).output_text)",
+   "source": "https://developers.openai.com/api/docs/guides/function-calling",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "ai-mcp-server-ts",
+   "area": "mcp",
+   "title": "Write an MCP server in TypeScript",
+   "must": "mcp server/servers typescript/ts/node/node.js/nodejs/javascript/js",
+   "also": "a an write create build make tool with in example simple the sdk new add",
+   "not": "python client publish deploy http remote connect",
+   "says": "This is version 2 of the SDK (npm install @modelcontextprotocol/server zod); the older package was @modelcontextprotocol/sdk. Never print to standard output, the protocol runs there.",
+   "lang": "ts",
+   "code": "import { McpServer } from \"@modelcontextprotocol/server\";\nimport { serveStdio } from \"@modelcontextprotocol/server/stdio\";\nimport * as z from \"zod/v4\";\n\nserveStdio(() => {\n  const server = new McpServer({ name: \"demo\", version: \"1.0.0\" });\n  server.registerTool(\n    \"add\",\n    { description: \"Add two numbers\", inputSchema: z.object({ a: z.number(), b: z.number() }) },\n    async ({ a, b }) => ({ content: [{ type: \"text\", text: String(a + b) }] }),\n  );\n  return server;\n});",
+   "source": "https://modelcontextprotocol.io/docs/develop/build-server.md",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "git-branch-from-commit",
+   "area": "git",
+   "title": "Make a branch from an older commit",
+   "must": "create/make/start/new branch git commit/commits/tag/older/old/previous/specific/hash",
+   "also": "a an from the older specific at of start new previous",
+   "not": "move delete merge into recent undo",
+   "says": "The branch begins at that commit; what came after it stays on the other branch.",
+   "lang": "bash",
+   "code": "git log --oneline -n 20\ngit switch -c fix <commit>",
+   "source": "https://git-scm.com/docs/git-switch",
+   "read": "2026-12-29"
+  },
+  {
+   "id": "regex-email",
+   "area": "html",
+   "title": "Check an email address with a regular expression",
+   "must": "regex/regexp/regular/pattern/validate/valid email/emails/e-mail/mail",
+   "also": "match a an address addresses for check expression javascript js in the with is",
+   "not": "send extract find python domain",
+   "alone": true,
+   "says": "This is the pattern browsers use for input type=email. Whether the address exists only a mail to it can tell.",
+   "lang": "js",
+   "code": "const EMAIL = /^[a-zA-Z0-9.!#$%&'*+\\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;\nconst ok = EMAIL.test(\"ada@example.org\");",
+   "source": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/email",
+   "read": "2026-12-29",
+   "tried": {
+    "on": "Node.js 22.23.5",
+    "at": "2026-12-29"
+   }
+  },
+  {
    "id": "git-undo-commit",
    "area": "git",
    "title": "Undo the last commit and keep the changes",
@@ -3202,15 +3827,15 @@
    "area": "git",
    "title": "Squash the last commits into one",
    "must": "squash/combine/merge commit/commits git",
-   "also": "together last three two several multiple n into one the 3 2 4 5",
+   "also": "together last three two several multiple n into one the 3 2 4 5 before",
    "says": "Go back softly over the commits and commit once; the number is how many. After a push it needs --force-with-lease.",
    "lang": "bash",
    "code": "git reset --soft HEAD~3\ngit commit -m \"one commit for the three\"",
    "source": "https://git-scm.com/docs/git-reset",
-   "read": "2026-12-28",
+   "read": "2026-12-29",
    "tried": {
     "on": "Bash 5.2, Linux",
-    "at": "2026-12-28"
+    "at": "2026-12-29"
    }
   },
   {
@@ -3796,12 +4421,12 @@
    "area": "git",
    "title": "Solve a merge conflict",
    "must": "conflict/conflicts git",
-   "also": "merge solve resolve fix a in the and take theirs ours rebase how",
+   "also": "merge solve resolve fix a in the and take theirs ours rebase how keep",
    "says": "In a rebase, ours and theirs are the other way round.",
    "lang": "bash",
    "code": "git status                          # which files\ngit checkout --theirs path/to/file  # or --ours, or edit between <<<<<<< and >>>>>>>\ngit add path/to/file\ngit commit                          # stop it all: git merge --abort",
    "source": "https://git-scm.com/docs/git-merge",
-   "read": "2026-12-28"
+   "read": "2026-12-29"
   },
   {
    "id": "docker-list",
@@ -4044,7 +4669,7 @@
    "area": "javascript",
    "title": "Format a date for people",
    "must": "format/show/display date/time javascript/js/node/typescript",
-   "also": "a in as string locale timezone zone for people german",
+   "also": "a in as string locale timezone zone for people german dd/mm/yyyy yyyy-mm-dd",
    "says": "Name the language and the zone, else both come from the machine.",
    "lang": "js",
    "code": "const text = new Intl.DateTimeFormat(\"de-DE\", {\n  dateStyle: \"medium\", timeStyle: \"short\", timeZone: \"Europe/Berlin\",\n}).format(new Date(\"2026-12-28T21:15:00Z\"));      // 28.12.2026, 22:15",
@@ -4052,7 +4677,7 @@
    "read": "2026-12-28",
    "tried": {
     "on": "Node.js 22.23.5",
-    "at": "2026-12-28"
+    "at": "2026-12-29"
    }
   },
   {
@@ -4321,12 +4946,12 @@
    "area": "css",
    "title": "Follow the dark mode of the system",
    "must": "dark css/mode/theme/website",
-   "also": "mode theme support detect with prefers system in",
+   "also": "mode theme support detect with prefers system in media query",
    "says": "Colours as variables, changed in one place; color-scheme also turns fields and scroll bars.",
    "lang": "css",
    "code": ":root { color-scheme: light dark; --bg: #fff; --ink: #111; }\n@media (prefers-color-scheme: dark) { :root { --bg: #111; --ink: #eee; } }\nbody { background: var(--bg); color: var(--ink); }",
    "source": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme",
-   "read": "2026-12-28"
+   "read": "2026-12-29"
   },
   {
    "id": "js-prop-remove",
@@ -5213,16 +5838,16 @@
    "id": "py-dataclass",
    "area": "python",
    "title": "Define a dataclass",
-   "must": "define/create/make/write/use dataclass/dataclasses",
-   "also": "python with default values a simple list",
+   "must": "dataclass/dataclasses",
+   "also": "python with default values a simple list define create make write use an",
    "says": "The init, the comparison and the printout come by themselves; a list as default needs a factory.",
    "lang": "python",
    "code": "from dataclasses import dataclass, field\n\n@dataclass\nclass Order:\n    id: int\n    items: list[str] = field(default_factory=list)\n    paid: bool = False\n\no = Order(1)",
    "source": "https://docs.python.org/3/library/dataclasses.html",
-   "read": "2026-12-28",
+   "read": "2026-12-29",
    "tried": {
     "on": "Python 3.13.18",
-    "at": "2026-12-28"
+    "at": "2026-12-29"
    }
   },
   {
@@ -5905,8 +6530,8 @@
    "id": "pg-kill-query",
    "area": "postgres",
    "title": "See running queries and stop one",
-   "must": "running/long/kill/cancel/stop/slow query/queries postgres/postgresql",
-   "also": "a see show find list and long the active in terminate that",
+   "must": "running/long/kill/cancel/stop query/queries postgres/postgresql",
+   "also": "a slow see show find list and long the active in terminate that",
    "says": "cancel ends the query, terminate the whole connection.",
    "lang": "sql",
    "code": "SELECT pid, now() - query_start AS runs, state, left(query, 80) AS query\nFROM pg_stat_activity WHERE state <> 'idle' ORDER BY runs DESC;\n\nSELECT pg_cancel_backend(12345);       -- if that is not enough: pg_terminate_backend",
@@ -5914,7 +6539,7 @@
    "read": "2026-12-28",
    "tried": {
     "on": "PostgreSQL 16.15",
-    "at": "2026-12-28"
+    "at": "2026-12-29"
    }
   },
   {
@@ -5937,8 +6562,8 @@
    "id": "pg-explain",
    "area": "postgres",
    "title": "Find out why a query is slow",
-   "must": "slow/explain/analyze/optimize/speed/performance query/queries postgres/postgresql/sql",
-   "also": "a why is in the find out up plan how",
+   "must": "why/explain/analyze/optimize/speed/performance/faster query/queries postgres/postgresql/sql",
+   "also": "a slow make running is in the find out up plan how",
    "says": "ANALYZE really runs the query. Look for a Seq Scan over many rows and for estimates far from the count.",
    "lang": "sql",
    "code": "EXPLAIN (ANALYZE, BUFFERS)\nSELECT * FROM orders WHERE customer_id = 42;",
@@ -5946,7 +6571,7 @@
    "read": "2026-12-28",
    "tried": {
     "on": "PostgreSQL 16.15",
-    "at": "2026-12-28"
+    "at": "2026-12-29"
    }
   },
   {

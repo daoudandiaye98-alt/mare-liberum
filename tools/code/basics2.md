@@ -415,6 +415,7 @@ npm uninstall express
 
 ## js-ts-types | typescript | Describe an object in TypeScript
 must: type/interface/types typescript/ts
+not: vs versus difference
 also: define a an object with optional property create in of array the for function props describe
 src: https://www.typescriptlang.org/docs/handbook/2/objects.html | optional
 says: The question mark is for what may be missing; a union says which words are allowed.

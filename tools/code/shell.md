@@ -363,8 +363,8 @@ test: CREATE TABLE orders(customer_id int, created_at int); INSERT INTO orders V
 SNIPPET
 
 ## pg-kill-query | postgres | See running queries and stop one
-must: running/long/kill/cancel/stop/slow query/queries postgres/postgresql
-also: a see show find list and long the active in terminate that
+must: running/long/kill/cancel/stop query/queries postgres/postgresql
+also: a slow see show find list and long the active in terminate that
 src: https://www.postgresql.org/docs/current/functions-admin.html | pg_cancel_backend
 says: cancel ends the query, terminate the whole connection.
 ```sql
@@ -389,8 +389,8 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO reader;
 test: SNIPPET
 
 ## pg-explain | postgres | Find out why a query is slow
-must: slow/explain/analyze/optimize/speed/performance query/queries postgres/postgresql/sql
-also: a why is in the find out up plan how
+must: why/explain/analyze/optimize/speed/performance/faster query/queries postgres/postgresql/sql
+also: a slow make running is in the find out up plan how
 src: https://www.postgresql.org/docs/current/using-explain.html | EXPLAIN ANALYZE
 says: ANALYZE really runs the query. Look for a Seq Scan over many rows and for estimates far from the count.
 ```sql
