@@ -106,6 +106,6 @@ await finish('attack-proof.mjs', [
   ['an endpoint leads into the reader\'s cloud', 'node/untrusted.mjs', '.filter((x) => !leadsInside(x?.url))', ''],
   ['a page keeps quiet about its order', 'node/untrusted.mjs', 'if (!order && orders(t)) order = true;', ''],
   ['any pass opens a purse', 'node/flow.mjs', 'if (!a || a.pass !== (await sha(`${by}|${pass}`))) return null;', 'if (!a) return null;'],
-  ['one payment buys at every door', 'node/credit.mjs', 'if (await kv.get(k)) return { used: true };', ''],
+  ['one payment buys at every door', 'node/credit.mjs', 'if (await kv.get(k)) return { used: true, key: k };', ''],
   ['the switch of the pearls does nothing', 'node/pearl.mjs', "|| !!resting();", ';'],
 ]);

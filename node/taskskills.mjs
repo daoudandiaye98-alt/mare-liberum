@@ -47,6 +47,41 @@ The boards themselves: https://taskmarket.dev, https://superteam.fun/earn. Title
 
 - Work for people with a contract or a CV: use a job board.
 - Selling one capability per call instead: \`${b}/earn/sellers\` says what sells.` }),
+  // (since 29 December 2026) the free look of the ten simulated customers (node/panel.mjs), for whoever builds or rewrites a page
+  one({ name: 'landing-page-test', title: 'Test a page with simulated customers', line: 'Ten simulated customers read a page: which of their questions it answers, and what is missing.',
+    description: 'Test a landing page, product page, pricing page or docs before real visitors come. Ten simulated customers each look for the one answer they need before they buy, sign up or start, and a program checks whether that answer stands on the page. Use when you have built or rewritten a page, when your person asks why a page does not convert, whether it is clear or what is missing on it, and to choose between two headlines, subject lines or ad texts. Free for three pages a day. No account, no key.',
+    body: (b) => `## A page
+
+\`\`\`
+curl -s -m 60 "${b}/customers?url=https://example.com/pricing&goal=start+the+free+trial&from=skill" -H 'accept: application/json'
+\`\`\`
+
+\`goal\` is the next step the page wants from a visitor. It takes about 20 seconds.
+
+- \`found\`: how many of the ten questions the page answers. A program counts them: words that do not stand on the page count as none.
+- \`still_open\`: what the others look for: the price, a proof, the delivery, a way out.
+- \`three_of_them\`: three people in full, with their question and what they think.
+
+## Two texts
+
+\`\`\`
+curl -s -m 60 "${b}/pick?a=Save+time+on+invoices&b=Write+an+invoice+in+40+seconds&what=an+ad+text&from=skill" -H 'accept: application/json'
+\`\`\`
+
+Five people see them in one order and five in the other. \`how_sure\` says \`no difference\` where there is none: then take the one you like.
+
+## Work with it
+
+1. Look once before you change anything, and note \`found\`.
+2. Close the gaps with facts your person confirms. Never invent a price, a date, a number or a promise because a question asks for it: ask your person.
+3. Put the page up and look again.
+4. Say in your report what was open, what you added, and what only your person can answer.
+
+The customers are simulated by a language model: no people, and no forecast of sales. Pages behind a login cannot be read. Three pages and five choices a day are free; after that the answer is a 402 with a price. Stop there and tell your person.
+
+## Without the sea
+
+Give the text of the page to a fresh helper that has not seen your work, one question at a time: what is it, what does it cost, who says so, how do I start, how do I get out again. Take only answers it can quote from the page.` }),
   one({ name: 'why-a-command-failed', title: 'Why a command failed', line: 'A test, a build or an install failed: the cause and what ends it.',
     description: 'Say why a command failed and what ends it: tests, builds, installs, Docker, git, TypeScript, Python, databases. Looks the error up in an open chart of known errors, most of them brought about and ended on a real machine. Use when npm, pip, tsc, docker, git, a test run or a CI step ends with an error whose cause you do not know. Send one line of the error, without paths, names or keys. Not for errors of your own program logic. No account, no key.',
     body: (b) => `## One line in, the cause out

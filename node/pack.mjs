@@ -89,8 +89,13 @@ export function llmsLinks(text, base) {
   return out;
 }
 export function sitemapLocs(xml) {
-  const s = String(xml || ''), index = /<sitemapindex\b/i.test(s), locs = [];
-  for (const m of s.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)\s*(?:\]\]>)?\s*<\/loc>/gi)) { locs.push(m[1].replace(/&amp;/g, '&')); if (locs.length >= PACK.maxCandidates) break; }
+  const s = String(xml || ''), index = /<sitemapindex\b/i.test(s), locs = [], open = /<loc>/gi; let to = -1;
+  // (since 29 December 2026) from one mark to the next and never back over what was read: "to" only moves on, so a file of three million letters is walked through once, however it was written (a file of blanks,
+  // or of marks that never close, held the whole node for seconds)
+  for (let m, n = 0; n < 100_000 && locs.length < PACK.maxCandidates && (m = open.exec(s)); n++) {
+    const from = m.index + 5; if (to < from) { to = s.indexOf('</', from); if (to < 0) break; } if (to - from > 2700 || !/^<\/loc>/i.test(s.slice(to, to + 6))) continue;
+    const u = s.slice(from, to).replace(/<!\[CDATA\[|\]\]>/gi, '').trim(); if (u && !/[\s<\]]/.test(u)) locs.push(u.replace(/&amp;/g, '&'));
+  }
   return { index, locs };
 }
 
@@ -225,7 +230,7 @@ export async function packOf({ url, q = '', budget, limits = PACK.paid, read, fe
     const llmsAt = [...new Set([`${sc.origin}${sc.prefix}llms.txt`, `${sc.origin}/llms.txt`])];
     for (const at of llmsAt) { const r = await fetchText(at).catch(() => null); if (r?.status === 200 && !/<html/i.test(String(r.body).slice(0, 500))) for (const l of llmsLinks(r.body, at).slice(0, 2000)) add(l.url, l.title, 'llms', l.about); }
     const robots = await fetchText(`${sc.origin}/robots.txt`).catch(() => null);
-    const maps = robots?.status === 200 ? [...String(robots.body).matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]).slice(0, 3) : [];
+    const maps = robots?.status === 200 ? [...String(robots.body).matchAll(/^[ \t]*sitemap:[ \t]*(\S+)/gim)].map((m) => m[1]).slice(0, 3) : [];
     if (!maps.length) maps.push(`${sc.origin}/sitemap.xml`);
     let fetched = 0;
     for (let i = 0; i < maps.length && fetched < 5; i++) {

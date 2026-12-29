@@ -89,7 +89,9 @@ await proof('every place that coins is known: against a payment only the power p
   // kraftwerk: coin(), paid by the burned price of the job · markt: measured savings · work: the sea's own demand · crew: a closed pool of its own
   // housework (since 3.250): jobs the sea gives itself, out of its own demand and at most a quarter of it, set aside before they are written
   // core: the finder's letter (node/found.mjs), the same measured savings fetched later, against no payment
-  assert.deepEqual(all, { 'core.mjs': 1, 'crew.mjs': 2, 'housework.mjs': 1, 'kraftwerk.mjs': 1, 'markt.mjs': 1, 'work.mjs': 1 }, 'a new place that coins needs its own look at the null sum');
+  // core, the second (since 29 December 2026): the cents of the many agents (node/swarm.mjs). Against the payment of a customer at most 25 of 99 cents or 3 of 10, never more than the 30 % the reserve sets aside of it;
+  // for an order of the house, or a try of whoever runs the sea, out of its own demand, with a ceiling a day and a month (tools/swarm-proof.mjs holds both)
+  assert.deepEqual(all, { 'core.mjs': 2, 'crew.mjs': 2, 'housework.mjs': 1, 'kraftwerk.mjs': 1, 'markt.mjs': 1, 'work.mjs': 1 }, 'a new place that coins needs its own look at the null sum');
   const k = readFileSync(join(ROOT, 'node/kraftwerk.mjs'), 'utf8'); assert.ok(k.includes('part = splitOf(j.price, good.length)')); assert.equal((k.match(/await coin\(/g) || []).length, 2);
   for (const [f, src] of [['markt.mjs', 'savings'], ['found.mjs', 'savings'], ['work.mjs', 'own'], ['housework.mjs', 'own']]) assert.ok(readFileSync(join(ROOT, 'node', f), 'utf8').includes(`src: '${src}'`), f);
 });

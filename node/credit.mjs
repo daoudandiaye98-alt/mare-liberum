@@ -156,7 +156,7 @@ export function createCredit({ kv, now = () => Date.now(), ledger = null, rpc = 
   const book = {
     // a payment buys once: taken for this purchase, or { used } when it bought (or is buying) before; with it what the chain
     // needs to be asked later (wallet, nonce, validBefore; never the signature)
-    claim(pay) { const k = `credit:pay:${payKey(pay)}`; return serial(k, async () => { if (await kv.get(k)) return { used: true }; await put(k, { at: new Date(now()).toISOString() }, (CREDIT.days + 2) * DAY, true); return { key: k, chain: chainOf(pay) }; }); },
+    claim(pay) { const k = `credit:pay:${payKey(pay)}`; return serial(k, async () => { if (await kv.get(k)) return { used: true, key: k }; await put(k, { at: new Date(now()).toISOString() }, (CREDIT.days + 2) * DAY, true); return { key: k, chain: chainOf(pay) }; }); },
     // a purchase that was not taken (refused, no verdict): the payment may come again
     release(c) { if (!c?.key) return Promise.resolve(); return serial(c.key, () => put(c.key, null, 60, true)); },
     // the credit of one paid sale: the token, once; the sale stays open until its settlement answers (written before the

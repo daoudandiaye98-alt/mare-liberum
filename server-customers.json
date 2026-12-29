@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.mareliberum/customers",
+  "title": "Simulated customers: ten of them read your page",
+  "description": "Ten simulated customers read your page or draft and say what is missing. Free looks, no key.",
+  "version": "3.279.0",
+  "websiteUrl": "https://mareliberum.dev/customers",
+  "repository": {
+    "url": "https://github.com/daoudandiaye98-alt/mare-liberum",
+    "source": "github",
+    "id": "1462954038"
+  },
+  "icons": [
+    {
+      "src": "https://mareliberum.dev/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mareliberum.dev/mcp/customers"
+    }
+  ]
+}

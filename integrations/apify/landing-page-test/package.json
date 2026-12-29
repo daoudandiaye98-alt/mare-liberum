@@ -1,0 +1,11 @@
+{
+  "name": "landing-page-test",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Landing Page Test with 10 Simulated Customers, an Actor for Apify",
+  "engines": { "node": ">=22.15" },
+  "scripts": { "start": "node src/main.js" },
+  "dependencies": { "apify": "^4.0.0" },
+  "license": "MIT"
+}

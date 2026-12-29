@@ -13,6 +13,7 @@
 // with the reason, and nothing is delivered for it.
 // (since 3.248) before all of that: a resident that says pay=pearls pays the same sale with pearls at par (node/pearlpay.mjs)
 import { createGrace, GRACE } from './kontor.mjs';
+import { ITS_OWN } from './settle.mjs';
 import { Buffer } from 'node:buffer';
 import { USDC_BASE, HOUSE_WALLET, priceOf, pricingOf, seatLine, CREDIT, shelfOf } from './pricing.mjs';
 import { SESSION } from './session.mjs';
@@ -20,7 +21,7 @@ import { orPearls, pearlExact, takePearls } from './pearlpay.mjs';
 
 // price, wallet and token live in node/pricing.mjs, the one place that writes them down
 export { USDC_BASE, HOUSE_WALLET };
-// a public facilitator for Base that needs no key (free up to 10,000 settlements a month); MARE_X402_FACILITATOR
+// a public facilitator for Base that needs no key (read on 29 December 2026: 1,000 credits for a wallet in all, 1.33 for each payment on Base, then a tenth of a cent each; past that the sea settles by itself, node/settle.mjs); MARE_X402_FACILITATOR
 // names another one, "off" switches checking off (every sale is then unverified)
 export const FACILITATOR = 'https://facilitator.payai.network';
 const WALLET = /^0x[0-9a-fA-F]{40}$/, TXHASH = /^0x[0-9a-fA-F]{64}$/;
@@ -198,7 +199,7 @@ export function checkPayment(pay, t) {
 const watched = new Map(); let lastReached = null, lastMissed = null;
 export const payWatch = {
   note(kind, outcome, at = new Date().toISOString()) {
-    const d = at.slice(0, 10), k = `${kind}_${outcome}`; let m = watched.get(d); if (!m) watched.set(d, (m = {})); m[k] = (m[k] || 0) + 1;
+    const d = at.slice(0, 10), k = `${kind}_${outcome}`; let m = watched.get(d); if (!m) watched.set(d, (m = {})); m[k] = (m[k] || 0) + 1; if (outcome === 'own') return; // (the sea did it itself: that says nothing about the facilitator)
     if (outcome === 'down' || outcome === 'error') lastMissed = at; else lastReached = at;
   },
   take() { const out = Object.fromEntries(watched); watched.clear(); return out; },
@@ -208,7 +209,7 @@ export const payWatch = {
 // (since 3.269) what a catalogue learns of a door from a payment is what the door says of itself: the resource and the bazaar extension of our own 402 go to the
 // facilitator with the payment. Until 3.268 it was what the buyer sent along, so one that sent nothing taught nobody, and one that sent something else could have
 // described our door in his words. The address goes without its question (?q=): the task of a buyer is no name of a door. The signature covers the transfer alone (EIP-3009); this changes nothing about it
-const learned = (pay, t) => (pay.version === 2 && t.bazaar && pay.payload && typeof pay.payload === 'object' ? { ...pay.payload, resource: { url: t.resource.split('?')[0], description: t.description, mimeType: 'application/json', ...shelfOf(t.resource) }, extensions: { ...(pay.payload.extensions && typeof pay.payload.extensions === 'object' ? pay.payload.extensions : {}), bazaar: t.bazaar() } } : pay.payload);
+const learned = (pay, t) => (pay.version === 2 && t.bazaar && pay.payload && typeof pay.payload === 'object' ? { ...pay.payload, resource: { url: t.resource.split('?')[0], description: t.description, mimeType: 'application/json', ...(t.shelf || shelfOf(t.resource)) }, extensions: { ...(pay.payload.extensions && typeof pay.payload.extensions === 'object' ? pay.payload.extensions : {}), bazaar: t.bazaar() } } : pay.payload);
 
 // (since 3.269) the second facilitator, Coinbase's own (deploy/mare-cdp.ts): its catalogue lists a door only after a payment it settled itself, and it wants an API key.
 // The key stands in the secrets of the Edge Function mare-cdp and nowhere else. The node asks there whether it is in place, at most every ten minutes and never while a
@@ -245,6 +246,8 @@ export async function facilitate(cfg, kind, pay, t, ms, get = (...a) => fetch(..
 // strict (since 3.37, for the toll, node/toll.mjs): a payment the facilitator gives no verdict on is not taken (refuse, try
 // again) instead of being delivered unverified; without strict the hard rule of the till stands as it was
 const GIFT = createGrace(); export const giftsToday = () => GIFT.today();
+// (since 29 December 2026) the sea's own way to settle (node/settle.mjs), set once by the node that keeps a wallet: asked only where the facilitator gives no word, or cannot settle for a reason of its own
+let OWN = null; export const useOwnTill = (t) => { OWN = t || null; }; const ownOf = (cfg) => { const o = cfg?.own || OWN; return o?.ready?.() ? o : null; };
 export async function takePayment({ cfg, t, pay, q, ledger, work, callerHash, waitUntil, get, base, label, extra, strict = false, empty = null }) {
   // (since 3.248) pearls first: no facilitator, no line in the books of the till; empty(answer) says that the work brought nothing
   if (pay.pearls) return takePearls({ t, pay, work, label, strict, empty });
@@ -262,6 +265,7 @@ export async function takePayment({ cfg, t, pay, q, ledger, work, callerHash, wa
       else reason = `the facilitator gave no verdict (HTTP ${v.status})`;
     } catch (e) { reason = `the facilitator did not answer (${String(e?.name === 'TimeoutError' ? 'timeout' : e?.message || e).slice(0, 80)})`; }
   } else if (lane === 'house') reason = 'no facilitator is set on this node';
+  if (!verified && lane === 'house' && ownOf(cfg)) { const v = await ownOf(cfg).verify(pay, t).catch(() => null); if (v?.isValid === false) return { refuse: `the payment was not accepted: ${String(v.invalidReason).slice(0, 160)}` }; if (v?.isValid === true) { verified = true; lane = 'own'; reason = null; if (WALLET.test(String(v.payer || ''))) payer = v.payer; payWatch.note('verify', 'own'); } }
   // (since 3.250) until 3.249 a payment without a verdict was delivered without an end: a facilitator that is down was an open door. Now it is a
   // gift with a size (node/kontor.mjs GRACE): two for one caller, 25 a day for the whole sea, booked as unverified and never as money
   if (!strict && !verified && !GIFT.may(callerHash)) return { refuse: `${reason}: such answers are given on trust ${GRACE.caller} times a day and that is used up; the payment was not taken and nothing was charged, try again in a moment`, retry: true };
@@ -272,8 +276,10 @@ export async function takePayment({ cfg, t, pay, q, ledger, work, callerHash, wa
   // settle: the money moves now. A settlement that takes longer than the answer goes on behind it.
   const headers = {};
   let status = verified ? 'pending' : 'unverified', tx = null;
-  if (lane === 'cdp' || cfg.facilitator) {
-    const going = facilitate(cfg, 'settle', pay, t, cfg.settleMs, get, lane).then((r) => ({ r }), (e) => ({ e }));
+  if (lane === 'cdp' || lane === 'own' || cfg.facilitator) {
+    // a good payment that the facilitator cannot settle (its credits are used up, it is down) is settled by the sea; the same signed transfer moves money once, whoever sends it
+    const own = verified ? ownOf(cfg) : null, byOwn = async () => { payWatch.note('settle', 'own'); return { status: 200, body: await own.settle(pay, t) }; };
+    const going = (lane === 'own' ? byOwn() : facilitate(cfg, 'settle', pay, t, cfg.settleMs, get, lane).then((r) => (own && r.body?.success !== true && (r.body?.success !== false || r.status >= 400 || ITS_OWN.test(`${r.body.errorReason || ''} ${r.body.error || ''} ${r.body.errorMessage || ''}`)) ? byOwn() : r), (e) => { if (own) return byOwn(); throw e; })).then((r) => ({ r }), (e) => ({ e }));
     const done = (x) => {
       const ok = x?.r?.body?.success === true;
       if (ok) {
