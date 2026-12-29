@@ -6,6 +6,7 @@
 // sea's own server in turn, and carries what agents reported after using it. A door that works rises for every agent
 // after; a door that fails sinks. This is the pathway idea at the level where it carries over: kind of task → place.
 import { coinPrice, countryFigure, onePlace, onePage } from './facts.mjs';
+import { readOf } from './peek.mjs';
 import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER, SEA_EXACT } from './doors.mjs';
 import { timePlaceOf, ibanIn, eolOf, repoNameOf, vatIn, geocodeOf } from './everyday.mjs';
 import { BANGS } from './bangs-data.mjs';
@@ -597,9 +598,9 @@ export function createRoute(h) {
   const base = () => String(h.base || 'https://mareliberum.dev').replace(/\/+$/, '');
   const T = () => table();
   // what agents reported about the doors: one small record for all of them (walks, worked, failed, last use)
-  const statsAll = async () => { const m = await kv.get('door:stats'); return m && typeof m === 'object' ? m : {}; };
+  const statsAll = async () => { const m = await readOf(kv, 'door:stats'); return m && typeof m === 'object' ? m : {}; };
   const bump = (id, change) => update('door:stats', 400 * DAY, (cur) => { const m = { ...(cur && typeof cur === 'object' ? cur : {}) }; m[id] = change({ ...(m[id] || {}) }); return m; }, (seen) => !!seen?.[id]);
-  const liveAll = async () => (await kv.get('door:live')) || {};
+  const liveAll = async () => (await readOf(kv, 'door:live')) || {};
   const ipKey = async (ctx) => (await sha(`${ctx?.ip || 'unknown'}|door|${now().slice(0, 10)}`)).slice(0, 10);
   // the best known sites by name, read once per instance from the open rank list the build wrote
   let BRANDS = null;
