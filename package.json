@@ -322,6 +322,7 @@
     "proof:tell": "node tools/tell-proof.mjs",
     "proof:handbooks": "node tools/handbooks-proof.mjs",
     "proof:fulltext": "node tools/fulltext-proof.mjs",
+    "proof:memorytest": "node tools/memorytest-proof.mjs",
     "proof:changed": "node tools/changed-proof.mjs",
     "proof:ourselves": "node tools/ourselves-proof.mjs",
     "proof:chainfacts": "node tools/chainfacts-proof.mjs",

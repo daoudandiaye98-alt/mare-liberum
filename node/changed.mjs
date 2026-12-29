@@ -82,6 +82,9 @@ export function createChanged({ get, now = Date.now, log = () => {}, models = ()
       await Promise.all(Array.from({ length: SINCE.atOnce }, async () => { while (k < list.length) { const i = k++; rows[i] = await one(list[i], cutoff, l).catch((e) => { log('mare_since', e?.message); return [{ name: list[i].name, failed: true }]; }); } })); const twice = new Set(), r = rows.flat().filter((x) => { const k = `${x.kind || ''}|${x.name}`; return !twice.has(k) && twice.add(k); }), known = r.filter((x) => !x.unknown && !x.failed), moved = (x) => !x.then || x.now.version !== x.then.version && (x.then.line ? x.majors.length > 0 : true) || x.support?.ended;
       st.unknown += r.filter((x) => x.unknown).length; const weight = (x) => (x.kind === 'models' ? 8 : 0) + (x.majors.length ? 4 : 0) + (x.support?.ended ? 2 : 0) + (x.then ? 0 : 1); return { cutoff, usual, asked: list.length, more: names.length > list.length ? names.length - list.length : 0, changed: known.filter(moved).sort((a, b) => weight(b) - weight(a)), same: known.filter((x) => !moved(x)), unknown: r.filter((x) => x.unknown).map((x) => x.name), failed: r.filter((x) => x.failed).map((x) => x.name), at: new Date(now()).toISOString() };
     },
+    // for the memory test (node/memorytest.mjs): the newest version of a package with the first day of its major, and the lines of a product
+    async newest(eco, name) { const l = await versions(eco, name); if (!l) return null; const c = compare(l, '2000-01-01'); if (!c) return null; const m = c.majors.find((x) => x.major === major(c.now.version)); return { version: c.now.version, major: major(c.now.version), since: m?.day || c.now.day }; },
+    async lines(id) { const l = await products(), p = l?.find((x) => x.id === id); return p ? { label: p.label, url: p.url, rel: p.rel } : null; },
     warm: () => products(SINCE.eolMs).catch(() => null), size: () => eol?.length || 0, stats: () => ({ ...st, kept: kept.size, products: eol?.length || 0 }),
   };
 }
