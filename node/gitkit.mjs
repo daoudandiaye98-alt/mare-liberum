@@ -3,10 +3,11 @@
 //   .view(repo) reads one repository: branches, history, files, differences. Answers about a commit never change, so they are kept;
 //               they are kept for each repository by itself, so what one hides no other one shows
 //   .upload     git clone and git fetch over HTTP (reading); .receive the other way round (node/projects.mjs, after it asked who it is)
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createGunzip } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { beside } from './starter.mjs'; // (since 3.279) a small process starts git: started by the node itself, each one held up everybody for 50 ms
 
 const SHORT = /^[0-9a-f]{7,40}$/;
 // a plain name for a branch: never main, never something git reads as a commit or as an option
@@ -14,7 +15,7 @@ export const branchOk = (b) => typeof b === 'string' && b.length <= 100 && /^[A-
 const COMMIT = '%H%x00%P%x00%an%x00%cI%x00%s%x00%b%x1e';
 const commits = (s) => String(s || '').split('\x1e').map((x) => x.replace(/^\n/, '')).filter(Boolean).map((x) => { const [sha, parents, by, at, title, body] = x.split('\0'); return { sha, parents: parents ? parents.split(' ') : [], by, at, title, body: (body || '').trim() }; });
 
-export function createGit({ dir, safe = ['*'], spawnGit = spawn, procs = 3, wait = 24, out = 8 * 1024 * 1024, file = 400_000, diff = 400_000, cacheBytes = 24 * 1024 * 1024, clones = 3, cloneMs = 240_000, perNet = 60, hooks = '/dev/null', box = [], now = () => Date.now() } = {}) {
+export function createGit({ dir, safe = ['*'], spawnGit = beside.spawn, procs = 3, wait = 24, out = 8 * 1024 * 1024, file = 400_000, diff = 400_000, cacheBytes = 24 * 1024 * 1024, clones = 3, cloneMs = 240_000, perNet = 60, hooks = '/dev/null', box = [], now = () => Date.now() } = {}) {
   // (a repository may belong to another user of this machine: git reads it only when it is told so, and the git it starts inside that
   // repository has to hear it too, so it stands in a file and not in the surroundings)
   const env = { PATH: process.env.PATH || '/usr/bin:/bin', HOME: dir, LC_ALL: 'C', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: join(dir, 'gitconfig') };
