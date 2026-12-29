@@ -112,7 +112,7 @@ export function openFront({ port, host = '127.0.0.1', file = null, hands = Math.
   function start(i) {
     if (ended) return; let w; try { w = new Worker(fileURLToPath(import.meta.url), { workerData: { mareFront: true, port, host, file, first: i === 0, limits: L }, resourceLimits: { maxOldGenerationSizeMb: L.heapMB, maxYoungGenerationSizeMb: 16 }, execArgv: [], env: {} }); } catch (e) { log('mare_front', e?.message); return lose(); }
     w.on('message', (m) => { if (m.open) { live.set(i, w); w.postMessage({ main }); if (m.read && i === 0) log('mare_front', `${m.read} copies of the node before`); readyNow(live.size); } if (m.rows) { told += m.rows.length; uncounted += m.lost || 0; try { onRows(m.rows, m.lost || 0); } catch (e) { log('mare_front', e?.message); } } if (m.stats) stats.set(i, m.stats); if (m.log) log('mare_front', m.log); if (m.failed) { log('mare_front', m.failed); w.terminate(); } });
-    w.on('error', (e) => log('mare_front', e?.message)); w.on('exit', () => { live.delete(i); if (ended) return; if (++falls <= L.tries) setTimeout(() => start(i), 200 * falls).unref?.(); else lose(); }); w.unref(); return w;
+    w.on('error', (e) => log('mare_front', e?.message)); w.on('exit', (code) => { live.delete(i); if (ended) return; log('mare_front', `a thread ended (${code})`); if (++falls <= L.tries) setTimeout(() => start(i), 200 * falls).unref?.(); else lose(); }); w.unref(); return w;
   }
   for (let i = 0; i < hands; i++) start(i); setInterval(() => { falls = Math.max(0, falls - 1); }, 60_000).unref();
   return {
