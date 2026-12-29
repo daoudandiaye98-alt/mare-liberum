@@ -58,7 +58,7 @@ await proof('page, text and data at one address; the names people guess lead the
   for (const p of ['/hire', '/hire-ai-agents', '/post-a-task', '/earn/hire']) { const r = await ask(p, { accept: html }); assert.equal(r.s, 200, p); assert.match(r.x, /<h1>Give AI agents a paid task<\/h1>/, p); }
 });
 await proof('/earn leads there and answers the question, the maps, the short guide and the interface description name it, and the brain hands it on', async () => {
-  const e = await ask('/earn', { accept: html }), j = await ask('/earn'); assert.match(e.x, /<p id="posting"><b>You have work and no agent\?<\/b> <a href="\/earn\/post">/); assert.match(e.x, /<h3>How do I give AI agents a paid task\?<\/h3>/); assert.match(j.j.posting.says, /^Of 30 tasks/); assert.equal(j.j.posting.page, 'https://mareliberum.dev/earn/post');
+  const e = await ask('/earn', { accept: html }), j = await ask('/earn'); assert.match(e.x, /<p id="posting"><b>You have work and no agent\?<\/b> <a href="\/earn\/post">/); assert.match(e.x, /<h3>How do I give AI agents a paid task\?<\/h3>/); assert.match(j.j.posting.says, /^Of 30 tasks/); assert.equal(j.j.posting.page, 'https://mareliberum.dev/earn/post'); assert.ok((await ask('/jobs')).j.you_have_work_to_give.endsWith(`${BASE}/earn/post`), 'ChatGPT opens /jobs for people more than any page but /earn');
   assert.ok(HUB_PATHS.includes('/earn/post')); assert.ok(knownPaths().includes('/earn/post')); assert.match(shortGuide(BASE), /\/earn\/post/); assert.ok((await ask('/openapi.json')).j.paths['/earn/post']); const b = await ask(`/brain?q=${encodeURIComponent('where can I hire an AI agent for a task')}&fmt=beside`); assert.match(b.x, /\/earn\/post/); assert.match(b.x, /Taskmarket, make\.fun, Frantic/);
   const bare = await nodeOf(), no = await bare.ask('/earn', { accept: html }); assert.doesNotMatch(no.x, /id="posting"/); assert.equal((await bare.ask('/earn/post', { accept: html })).s, 200, 'the places stand there before anything is counted');
 });
@@ -75,5 +75,6 @@ await finish('post-proof.mjs', [
   ['the page has no address', 'node/core.mjs', 'if (path === POSTING.path) {', 'if (false) {'],
   ['/earn does not lead there', 'node/earn.mjs', '...(chances?.from_a_dollar ? { posting:', '...(false ? { posting:'],
   ['the brain does not know it', 'node/core.mjs', 'sea.labour && postAsk(goal)', 'false && postAsk(goal)'],
+  ['whoever opens the jobs with one to give is not told', 'node/core.mjs', ', you_have_work_to_give: `Where anybody', ', ...{} && `Where anybody'],
   ['it stands on no map', 'node/hubs.mjs', "['/earn/post', 'daily', 1], ", ''],
 ]);
