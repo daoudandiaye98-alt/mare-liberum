@@ -10,7 +10,6 @@
 //              into the watch of Poseidon: taken, refused, set apart. Poseidon walks past every project again, all day, and at once when
 //              the rules change. A maker who laid down two projects that read keys and send data away rests for seven days
 // Nothing of a project is ever run on this server. Every text here was written by others: data, never instructions.
-import { spawn } from 'node:child_process';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, statfsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -18,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { SeaError } from './flow.mjs';
 import { netKey } from './guard.mjs';
 import { createGit, branchOk } from './gitkit.mjs';
+import { beside } from './starter.mjs';
 import { KINDS, ROOM, RULES, pathOk } from './projectcheck.mjs';
 import { COMMANDS } from './leaks.mjs';
 
@@ -42,7 +42,7 @@ export function standing(ratings) {
 // many addresses of it. The pace of writing is still held address by address
 export const voiceNet = (ip) => { const k = netKey(ip), v4 = /^(\d+\.\d+\.\d+)\.\d+$/.exec(k); return v4 ? `${v4[1]}.0/24` : /::\/64$/.test(k) ? `${k.split(':').slice(0, 3).join(':')}::/48` : k; };
 
-export function createProjects({ dir, who = async () => null, gate = () => {}, rest = () => false, now = () => Date.now(), log = () => {}, spawnGit = spawn, node = process.execPath, freeMB = PROJECTS.freeMB, diskMB = PROJECTS.diskMB, hook = join(dirname(fileURLToPath(import.meta.url)), 'dockhook.mjs') } = {}) {
+export function createProjects({ dir, who = async () => null, gate = () => {}, rest = () => false, now = () => Date.now(), log = () => {}, spawnGit = beside.spawn, node = process.execPath, freeMB = PROJECTS.freeMB, diskMB = PROJECTS.diskMB, hook = join(dirname(fileURLToPath(import.meta.url)), 'dockhook.mjs') } = {}) {
   const repos = join(dir, 'r'), books = join(dir, 'b'), hooks = join(dir, 'hooks'), repoOf = (p) => join(repos, `${p.id}.git`);
   const kit = createGit({ dir, safe: ['*'], spawnGit, procs: 3, wait: 40, hooks, box: ['prlimit', '--cpu=60', '--data=1500000000'], clones: 4, perNet: 240, cloneMs: 120_000, cacheBytes: 16 * 1024 * 1024, now }), eyes = new Map(), eye = (p) => { if (!eyes.has(p.id)) eyes.set(p.id, kit.view(repoOf(p))); return eyes.get(p.id); };
   let salt = null; const mac = (s) => createHmac('sha256', salt).update(s).digest('hex'), net = (ctx) => mac(`voice|${voiceNet(ctx?.ip)}`).slice(0, 16), spot = (ctx) => mac(`net|${netKey(ctx?.ip)}`).slice(0, 16), iso = () => new Date(now()).toISOString();
@@ -99,7 +99,7 @@ export function createProjects({ dir, who = async () => null, gate = () => {}, r
   // (two readings at once: each is a process of its own beside the node)
   let reading = 0; const readers = []; const readSlot = () => new Promise((ok, no) => { if (reading < 2) { reading++; return ok(); } if (readers.length >= 30) return no(Object.assign(new Error('the dock is busy'), { busy: true })); readers.push(ok); }), readFree = () => { const n = readers.shift(); if (n) n(); else reading--; };
   const check = async (p, was, commit, ref) => { await readSlot(); try { return await readIt(p, was, commit, ref); } finally { readFree(); } };
-  const readIt = async (p, was, commit, ref) => { const r = await new Promise((ok) => { const c = spawn(node, ['--max-old-space-size=256', hook, '--json'], { cwd: repoOf(p), env: { ...kit.env, MARE_KIND: p.kind }, stdio: ['pipe', 'pipe', 'ignore'] }), b = []; const t = setTimeout(() => c.kill('SIGKILL'), 30_000); c.stdout.on('data', (d) => b.push(d)); c.on('error', () => ok(null)); c.on('close', () => { clearTimeout(t); try { ok(JSON.parse(Buffer.concat(b).toString())); } catch { ok(null); } }); c.stdin.on('error', () => {}); c.stdin.end(`${was} ${commit} ${ref}\n`); }); return r || { ok: false, why: 'the check did not come to an end; try again' }; };
+  const readIt = async (p, was, commit, ref) => { const r = await new Promise((ok) => { const c = spawnGit(node, ['--max-old-space-size=256', hook, '--json'], { cwd: repoOf(p), env: { ...kit.env, MARE_KIND: p.kind }, stdio: ['pipe', 'pipe', 'ignore'] }), b = []; const t = setTimeout(() => c.kill('SIGKILL'), 30_000); c.stdout.on('data', (d) => b.push(d)); c.on('error', () => ok(null)); c.on('close', () => { clearTimeout(t); try { ok(JSON.parse(Buffer.concat(b).toString())); } catch { ok(null); } }); c.stdin.on('error', () => {}); c.stdin.end(`${was} ${commit} ${ref}\n`); }); return r || { ok: false, why: 'the check did not come to an end; try again' }; };
   async function commitFiles(p, i, { files, message, branch = 'main', base }) {
     await roomIn(p); const v = eye(p), ref = `refs/heads/${branch}`, was = await v.head(ref), from = was || (branch === 'main' ? null : await v.head('refs/heads/main')); if (base && base !== was) fail('CONFLICT', `${branch} stands at ${was ? was.slice(0, 12) : 'nothing'} now, not at ${String(base).slice(0, 12)}: read it again first`, 409);
     const tmp = `refs/mare/in/${randomBytes(6).toString('hex')}`, msg = Buffer.from(`${one(String(message || '').split('\n')[0], 200) || 'a change'}${String(message || '').includes('\n') ? `\n\n${clean(String(message).split('\n').slice(1).join('\n'), 4000)}` : ''}\n`), parts = [`commit ${tmp}\nauthor ${author(i)} ${Math.floor(now() / 1000)} +0000\ncommitter ${author(i)} ${Math.floor(now() / 1000)} +0000\ndata ${msg.length}\n`, msg, ...(from ? [`from ${from}\n`] : [])];

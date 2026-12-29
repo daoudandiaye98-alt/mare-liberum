@@ -16,7 +16,9 @@ RestartSec=2
 TimeoutStopSec=30
 KillSignal=SIGTERM
 LimitNOFILE=65536
-MemoryMax=3300M
+# (change 379) 3300M until 29 December 2026: the node stood at 3280 of them all day, every new page had to wait until an old one was written away, and the
+# machine beside it had 4 GB free. A build needs 2.9 GB of the 7.8, so there is room for this and no more
+MemoryMax=4200M
 OOMScoreAdjust=-600
 NoNewPrivileges=true
 ProtectSystem=strict

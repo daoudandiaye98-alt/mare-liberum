@@ -7,13 +7,14 @@
 // request is signed with it. This folder belongs to the node, which has no rights on the server: whoever broke into the node could
 // change what these pages show, never what the server runs. The updater checks each delivery again by itself.
 // Everything from a repository is shown as text: names, files and messages are escaped, raw files are sent as plain text.
-import { spawn } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { RX_KEY, signedBy, validKey, branchOk } from './ship.mjs';
 import { createGit } from './gitkit.mjs';
+import { beside } from './starter.mjs';
+import { xray, hunt, caught } from './xray.mjs';
 
 export const DOCK = Object.freeze({ path: '/dock', name: 'mare-liberum', git: '/dock/mare-liberum.git', api: '/dock/api', first: 300, procs: 3, wait: 24, out: 8 * 1024 * 1024, file: 400_000, diff: 400_000, cacheBytes: 24 * 1024 * 1024,
   clones: 3, cloneMs: 240_000, perNet: 60, title: 300, body: 20_000, note: 5_000, notes: 200, changes: 3000, skew: 300, v: 'mare-dock/v1',
@@ -35,7 +36,7 @@ export function mayMove({ now = Date.now(), last = 0, server = null } = {}) {
   return { ok: !why.length, why };
 }
 
-export function createDock({ dir, source = '', boot = '', archive = '', log = () => {}, now = () => Date.now(), spawnGit = spawn, room = null } = {}) {
+export function createDock({ dir, source = '', boot = '', archive = '', log = () => {}, now = () => Date.now(), spawnGit = beside.spawn, room = null } = {}) {
   const repo = join(dir, 'sea.git'), book = join(dir, 'changes.json'), tmpDir = join(dir, 'tmp');
   // git beside the node, and the eyes on this repository (node/gitkit.mjs)
   const kit = createGit({ dir, safe: [source || '/nowhere', repo], spawnGit, procs: DOCK.procs, wait: DOCK.wait, out: DOCK.out, file: DOCK.file, diff: DOCK.diff, cacheBytes: DOCK.cacheBytes, clones: DOCK.clones, cloneMs: DOCK.cloneMs, perNet: DOCK.perNet, now }), eyes = kit.view(repo);
@@ -149,6 +150,8 @@ export async function takeApi(req, res, { dock = null, projects = null, keys, no
   let b; try { b = JSON.parse(body.toString('utf8')); } catch { b = null; } if (!b || typeof b !== 'object' || Array.isArray(b)) return no(400, 'INVALID_ARGUMENT', 'a JSON object');
   // (since 3.224) a change that others sent to a project of the house (the shipyard's blueprints) is answered, merged or closed here
   if (b.op === 'house') { try { return send(200, { ok: true, ...await projects.house(b) }); } catch (e) { return no(e?.status || 503, e?.code || 'UNAVAILABLE', e?.status ? e.message : 'the projects do not answer just now'); } }
+  // (since change 379) what the node is doing right now, for whoever may bring it a new main anyway (node/xray.mjs): it reads, and changes nothing
+  if (b.op === 'look') { try { return send(200, { ok: true, look: b.caught ? caught() : b.hunt ? hunt({ ms: b.ms }) : await xray({ ms: b.ms }) }); } catch (e) { return no(e?.status || 503, e?.code || 'UNAVAILABLE', e?.status ? e.message : 'the profiler did not answer'); } }
   if (b.op === 'branch') { const r = await dock.takeBranch(null, { commit: await dock.resolve(String(b.commit || '')) || 'x', branch: b.branch, was: b.was }); return r.ok ? send(200, r) : no(r.status, r.status === 409 ? 'CONFLICT' : 'INVALID_ARGUMENT', r.why); }
   const r = await dock.act(b); return r.error ? no(r.status, r.status === 409 ? 'CONFLICT' : r.status === 404 ? 'NOT_FOUND' : 'INVALID_ARGUMENT', r.error) : send(r.status, { ok: true, change: r.change });
 }
