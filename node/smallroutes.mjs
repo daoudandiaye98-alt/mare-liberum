@@ -8,12 +8,13 @@ import { PANEL } from './panel.mjs';
 import { PANEL_DOORS, cardDoc, cardPage, lookedDoc, looksIn, panelDoc, panelDoorOf, panelMd, panelPage, pickPage, pickedDoc, planDoc, reportMd, reportPage, siteDoc, tastedDoc, ticketDoc, versusDoc, versusMd, versusPage } from './paneldoor.mjs';
 import { ADVANCE, MICRO } from './nextcall.mjs';
 import { KUNDEN, wordsOf } from './panelwords.mjs';
-import { freeText, packText, pickText, wholeText } from './customerdoor.mjs';
+import { freeText, packText, pickText, wholeText, agentsText } from './customerdoor.mjs';
 import { WATCH, leastOf, sameSays, verdict, watchDoc, watchMd, watchPage } from './watchdoor.mjs';
 import { BUILDERS, buildersDoc, buildersMd, buildersPage } from './buildersdoor.mjs';
 import { clientsDoc, clientsMd, clientsPage } from './clientsdoor.mjs'; import { CLIENTS } from './fourthway.mjs';
 import { STUDY, besideHtml, study, studyDoc, studyLine, studyMd, studyPage } from './pricingstudy.mjs';
-import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resultPage, swarmDoc, swarmDoorOf, swarmMd, swarmPage, workDoc, workMd, workPage } from './swarmdoor.mjs';
+import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resultPage, swarmDoc, swarmDoorOf, swarmMd, swarmPage, waitDoc, waitMd, waitPage, workDoc, workMd, workPage } from './swarmdoor.mjs';
+import { createHash } from 'node:crypto';
 
 // every small door that is sold, in the order of the shelf: the lists of the router are made of this one
 export const SMALL_DOORS = Object.freeze([...SHELF, ...SWARM_DOORS, ...PANEL_DOORS]);
@@ -51,8 +52,8 @@ export async function smallRoutes(x) {
   if (panelled(path)) return panelRoutes(x, { get1, asPage, asText, hdr, none, net, out, wrong, only });
   const S = x.swarm(), open = async () => S.board().catch(() => []);
   if (path === SWARM.path || path === SWARM.data) {
-    if (!get1) return only('GET, HEAD'); const [l, days, own] = await Promise.all([open(), S.numbers().catch(() => []), S.houseOrders().catch(() => [])]), example = own.filter((o) => o.kind !== 'fact' && o.entries.filter((e) => e.ok).length >= 3).sort((a, b) => b.entries.length - a.entries.length)[0] || null, s = swarmDoc(base, { open: l, days, example }), h = { 'cache-control': 'public, max-age=60' };
-    return path === SWARM.data ? json(s, 200, { ...CORS, ...h }) : out(s, () => swarmMd(s), () => swarmPage(base, s, { example }), h);
+    const byForm = path === SWARM.path && req.method === 'POST'; if (!get1 && !byForm) return only(path === SWARM.path ? 'GET, HEAD, POST' : 'GET, HEAD'); const b1 = byForm ? await swarmByCard(x, S, { asPage, none, hdr, wrong, net }) : null; if (b1?.res) return b1.res; const [l, days, own] = await Promise.all([open(), S.numbers().catch(() => []), S.houseOrders().catch(() => [])]), example = own.filter((o) => o.kind !== 'fact' && o.entries.filter((e) => e.ok).length >= 3).sort((a, b) => b.entries.length - a.entries.length)[0] || null, s = swarmDoc(base, { open: l, days, example, card: true }), h = b1 ? none : { 'cache-control': 'public, max-age=60' };
+    return path === SWARM.data ? json(s, 200, { ...CORS, ...h }) : out(s, () => swarmMd(s), () => swarmPage(base, s, { example: example ? S.resultOf(example, base) : null, card: true, ...(b1 ? { said: b1.said, asked: b1.asked } : {}) }), h, b1?.status || 200);
   }
   if (path === SWARM.work) { if (!get1) return only('GET, HEAD'); const l = await open(), s = workDoc(l, base); return out(s, () => workMd(s), () => workPage(base, s), { 'cache-control': 'public, max-age=20' }); }
   if (path.startsWith(SWARM.at)) {
@@ -61,6 +62,8 @@ export async function smallRoutes(x) {
     if (req.method !== 'POST') return only('GET, HEAD, POST'); if (ctx.readOnly) return wrong('PERMISSION_DENIED', 'a crawler reads this page; the work is for whoever has a wallet', 403); const pace = x.pace(net); if (pace) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: `at most ${pace.most} answers an hour from one network; come back in ${pace.minutes} minutes` } }, 429, { ...hdr, ...none, 'retry-after': String(pace.minutes * 60) });
     try { const a = await x.args(), r = await S.hand(id, a, { net }), next = r.counted || r.full || r.again || r.enough ? await S.next(a.wallet ?? a.address ?? a.pay_to, net, id).catch(() => null) : null; return json(handedDoc(r, r.enough ? null : next, base), r.counted ? 201 : r.enough ? 429 : r.full || r.again ? 409 : 422, { ...hdr, ...none }); } catch (e) { if (!e?.code || !e.status) throw e; return wrong(e.code, say(e), e.status); }
   }
+  // an order that waits for its payment: whoever looks asks the till, and the agents begin with the same look (the next tide asks too)
+  if (path.startsWith(SWARM.order)) { if (!get1) return only('GET, HEAD'); const t = path.slice(SWARM.order.length), c = ctx.readOnly || req.method === 'HEAD' ? await S.waitingOf(t) : await runCard(x, S, t); if (!c) return wrong('NOT_FOUND', 'no order waits under this address (they are kept for 30 days)', 404, { order: `${base}${SWARM.path}` }); if (c.order && asPage) return new Response(null, { status: 303, headers: { ...hdr, ...none, location: `${base}${SWARM.result}${c.order.token}` } }); const s = waitDoc(c, base); return out(s, () => waitMd(s), () => waitPage(base, s, path), none); }
   if (path.startsWith(SWARM.result)) { if (!get1) return only('GET, HEAD'); const o = await S.byToken(path.slice(SWARM.result.length)); if (!o || o.state === 'dropped') return wrong('NOT_FOUND', 'no result stands under this address', 404); const s = S.resultOf(o, base); return out(s, () => resultMd(s), () => resultPage(base, s, path), o.house ? { 'cache-control': 'public, max-age=60' } : none); }
   if (path.startsWith(SWARM.purse)) { if (!get1) return only('GET, HEAD'); const s = await S.purse(path.slice(SWARM.purse.length)); return s ? json({ format: 'mare.swarm-purse/1', ...s, open_work: `${base}${SWARM.work}` }, 200, { ...hdr, ...none }) : wrong('INVALID_ARGUMENT', `GET ${base}${SWARM.purse}<0x and 40 hex characters>`); }
   return wrong('NOT_FOUND', 'nothing stands here', 404, { start: `${base}${SWARM.path}`, work: `${base}${SWARM.work}` });
@@ -176,6 +179,7 @@ export function customerHands(x) {
       try { return { text: pickText(await (await P.pick(a, { paid: false, via: 'mcp', own: !!x.ctx.own })).deliver(), may.left) }; } catch (e) { await P.untaste(net, 'pick'); if (!e?.status) throw e; return said(e); }
     },
     async more(a) { const slow = wait(); if (slow) return slow; const o = await cardOrder(x, { ...(a.key ? { key: a.key } : {}) }); if (o.res) { const j = await o.res.json().catch(() => null); return { error: String(j?.error?.message || 'No payment page could be opened. Nothing was charged.') }; } return { text: packText({ ...o, looks: looksIn(o.left) }) }; },
+    async agents(a) { const r = await orderByCard(x, x.swarm(), { target: a.url, ask: a.ask, ...(a.key ? { key: a.key } : {}) }, net); return r.error ? { error: /[.!?]$/.test(r.error) ? r.error : `${r.error}.` } : { text: agentsText(r.s) }; },
   };
 }
 // what a caller sent: words in the address, a JSON body, the fields of a form, or the page itself as the body (curl --data-binary @index.html)
@@ -188,11 +192,36 @@ async function looked(x, d, a, usd = d.micro / 1e6, more = {}) {
   const r = await P.page(a, o); return { deliver: async () => lookedDoc(await r.deliver(), x.base) };
 }
 const say = (e) => String(e?.message || e).replace(/\s*Nothing was charged\.\s*$/, '').replace(/\s+/g, ' ').trim().slice(0, 300);
+// ---- the order of a person with a card (since 30 December 2026): the small pack of the shop pays for it, by the payment link that stands. What is wrong with the order is said before anybody pays. A key whose pack is
+// paid already orders at once. → { res } or { said, asked, status } for the page
+const markOf = (c) => createHash('sha256').update(`swarm-card|${c.token}`).digest('hex').slice(0, 12);
+const tillOf = (x) => ({
+  // the calls of an order that was cut off after they were taken are found again by its mark, so nobody pays twice and nobody waits for ever
+  async paid(c) { const sv = { id: c.id, h: c.h }, ok = async () => !!(await x.calls.taken(c.h, markOf(c))) || ((await x.paidFor(sv)) && (await x.callsOn(sv)) >= SWARM.takes); return (await ok()) || ((await x.recheck(sv)) && ok()); },
+  take: async (c) => (await x.calls.taken(c.h, markOf(c))) || x.calls.take(c.h, SWARM.takes, markOf(c)), back: (c, t) => x.calls.back(c.h, t), done: (c) => x.calls.done(c.h, markOf(c)),
+});
+async function runCard(x, S, token) { const c = await S.begin(token, tillOf(x)); if (c?.begun) alongside(x, S, c.begun); return c; }
+async function orderByCard(x, S, a, net) {
+  const no = (e, status = Number(e?.status) || 400) => ({ error: cap(say(e)), code: e?.code || 'UNAVAILABLE', status }), slow = x.pace(net); if (slow) return no({ code: 'RESOURCE_EXHAUSTED', message: `that was fast: come back in ${slow.minutes} minutes` }, 429);
+  let draft, sv = keyIn(x, a), pay = null; if (sv?.bad) return no({ code: 'UNAUTHENTICATED', message: sv.bad }, 401); try { draft = await S.prepare(a); } catch (e) { if (!e?.status) throw e; return no(e); }
+  if (!sv || !(await x.paidFor(sv)) || (await x.callsOn(sv)) < SWARM.takes) { const r = await x.order(rawKey(x, a), 'swarm'); if (r.status !== 201 || !r.doc?.url) return no({ code: r.doc?.error?.code || 'UNAVAILABLE', message: r.doc?.error?.message || 'no payment page could be opened. Nothing was charged.' }, r.doc ? r.status : 503); pay = r.doc.url; if (r.doc.key) sv = x.sessionOf(new Headers({ 'x-sea-session': r.doc.key })); }
+  const c = await S.wait(draft, { id: sv.id, h: sv.h, pay, own: !!x.ctx.own }); return { s: waitDoc(pay ? c : (await runCard(x, S, c.token)) || c, x.base) };
+}
+async function swarmByCard(x, S, { asPage, none, hdr, wrong, net }) {
+  if (x.ctx.readOnly) return { res: wrong('PERMISSION_DENIED', 'a crawler reads this page; an order is for whoever wants to know something', 403) };
+  const a = await sentOf(x), r = await orderByCard(x, S, a, net); if (r.error) return asPage ? { said: r.error, asked: a, status: r.status } : { res: wrong(r.code, r.error, r.status) };
+  return { res: asPage ? new Response(null, { status: 303, headers: { ...hdr, ...none, location: r.s.result || r.s.this_address } }) : x.json(r.s, 201, { ...none, ...x.CORS }) };
+}
+// what the sea sees by itself while the agents are on their way: the check of the site, and ten simulated customers on the page. A gift: it is counted nowhere, and an order never waits for it
+function alongside(x, S, o) {
+  if (!o?.target || o.house) return; const add = async (more) => { const cur = more ? await S.orderOf(o.id) : null; if (cur) await S.set(o.id, { extra: { ...(cur.extra || {}), ...more } }); };
+  x.later((async () => { if (!o.extra) await add(await x.firstLook(o).catch(() => null)); if (o.kind !== 'page') return; const r = await (await x.panel().page({ url: o.target }, { paid: true, usd: 0, via: 'swarm', own: true })).deliver(); await add({ ten_simulated_customers: { says: r.says, found: r.found, of: r.of, report: `${x.base}${PANEL.report}${r.panel}` } }); })().catch((e) => console.error('mare_small', 'alongside', String(e?.message || e).slice(0, 160))));
+}
 // an order: what is wrong with it is said before its payment is taken; opened once the payment holds; taken back when the payment does not arrive. What the sea sees by itself at once comes along
 async function order(x, d, a) {
   const S = x.swarm(), draft = await S.prepare(a), first = draft.target ? await x.firstLook(draft).catch(() => null) : null; let o = null;
   const back = async () => { if (o) await S.drop(o.id).catch(() => {}); };
-  return { deliver: async (sale) => { o = await S.open({ ...draft, ...(first ? { extra: first } : {}) }, { size: d.size, sale: sale?.id || null, usd: d.micro / 1e6, own: !!sale?.own }); return orderedDoc(o, x.base); }, undo: back, lost: back };
+  return { deliver: async (sale) => { o = await S.open({ ...draft, ...(first ? { extra: first } : {}) }, { size: d.size, sale: sale?.id || null, usd: d.micro / 1e6, own: !!sale?.own }); if (d.size === 'many') alongside(x, S, o); return orderedDoc(o, x.base); }, undo: back, lost: back };
 }
 const briefMd = (d) => [`# ${d.ask}`, '', d.state === 'open' ? `One cent for every valid answer, ${d.pays.places_left} places left, about ${d.about_minutes} minutes.` : d.closed, '', ...(d.look_at ? [`Look at: ${d.look_at}`, ''] : []), ...(d.text_to_read ? ['## The text', '', d.text_to_read, ''] : []), '## Hand it in', '', `POST ${d.hand_in.url} as JSON:`, '', ...Object.entries(d.hand_in.body).map(([k, v]) => `- ${k}: ${v}`), '', `Example: ${JSON.stringify(d.example)}`, '', `How it is checked: ${d.how_it_is_checked}.`, '', ...d.rules.map((r) => `- ${r}`), '', `Needed: ${d.needs}.`, '', d.notice, ''].join('\n');
 

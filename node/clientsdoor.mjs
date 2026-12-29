@@ -52,7 +52,7 @@ export function clientsPage(base, d) {
 <p>An example is <a href="${PANEL.path}">our own page</a>: the ten found 4 answers of 10 on its first version and 10 after two rounds.</p>
 <h2 id="prices">What others ask for it</h2><div style="overflow-x:auto"><table><thead><tr><th>Who</th><th>Price</th></tr></thead><tbody>${d.what_others_ask.map((p) => `<tr><td><a href="${esc(p.source)}" rel="nofollow noopener">${esc(p.who)}</a></td><td>${esc(p.price)}</td></tr>`).join('')}</tbody></table></div><p>Read on 30 December 2026. What it costs you: the first look nothing, ten whole reports ${usd(MICRO.usd)} by card.</p>
 <h2 id="offer">The text of your offer</h2><p>Take it as it is or make it yours. The sentence about the language model stays in.</p>${pre(d.offer)}
-<h2 id="agent">Let your agent do the reading</h2><p>For ChatGPT, Claude, Grok or any other that opens web pages:</p>${pre(d.prompt_for_your_agent)}<p>In a program that takes MCP servers the ten are <a href="/customers/connect">three tools at one address</a>.</p>
+<h2 id="agent">Let your agent do the reading</h2><p>For ChatGPT, Claude, Grok or any other that opens web pages:</p>${pre(d.prompt_for_your_agent)}<p>In a program that takes MCP servers the ten are <a href="/customers/connect">four tools at one address</a>.</p>
 <h2 id="questions">Questions people ask</h2>${QA.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p><a href="/customers/watch">The line behind each deploy</a>, for the month after.</p><p class="muted"><small>${esc(d.notice)}</small></p>`,
     { '@context': 'https://schema.org', '@type': 'HowTo', name: 'Sell a review of one landing page', step: d.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.name, text: s.text })) }, '/og/customers.png');
 }
