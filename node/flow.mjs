@@ -167,7 +167,7 @@ export function memoryKv() {
 
 // route(text, {kind, limit}) -> entries from the sea · entryOf(id) -> one entry or null · base() -> public address of this node
 // seed(name) -> what the open ledger remembers ('traces' map, 'head' list); a sea that lost its live memory starts again from there
-export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, oneCall = () => null, identityRest = () => false, houseLook = null, houseRest = () => false, houseBad = () => false, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false, payoutHouse = null, poseidonFeed = null, poseidonRest = () => false, poseidonRead = null, poseidonPost = null, poseidonDns = null, howShown = null, toolsFor = null, services = null, moreDuties = null }) {
+export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profile, harbourBars, classify, gaugeFetch, marketFetch, freeMB, chosen, houseCheck, attest = null, oneCall = () => null, identityRest = () => false, houseLook = null, houseRest = () => false, houseBad = () => false, pearlsRest = () => false, kraftwerkFeed = null, kraftwerkKeep = null, kraftwerkRest = () => false, payoutWallet = null, payoutRest = () => false, payoutAuto = false, payoutHouse = null, poseidonFeed = null, poseidonRest = () => false, poseidonRead = null, poseidonPost = null, poseidonDns = null, howShown = null, toolsFor = null, services = null, moreDuties = null, chainRpcs = [], chainRest = () => false }) {
   const ledger = {}; const fromLedger = (name, empty) => { if (!(name in ledger)) { try { ledger[name] = seed?.(name) || null; } catch { ledger[name] = null; } } return ledger[name] ? structuredClone(ledger[name]) : empty; };
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
@@ -692,7 +692,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   Object.assign(api, createAtlas({ kv, update, now, DAY, allow, SeaError, store: atlasStore, ranks: frontier, countries, hunt: async (w) => { const r = route ? await route(w, { limit: 10 }) : []; return (r || []).map((e) => { try { return e.metadata?.publisher || new URL(e.url).hostname; } catch { return null; } }).filter(Boolean); }, base: String(profile || '').replace(/\/ucp\/agent\.json$/, '') }));
   Object.assign(api, createWorks({ url: process.env.MARE_DB_URL, key: process.env.MARE_DB_KEY, secret: process.env.MARE_DB_SECRET, kv, allow, SeaError, clean }));
   Object.assign(api, createBriefs({ kv, update, allow, SeaError, clean, now, DAY, examples: (kind, base) => api.topWorks(kind, base) }));
-  Object.assign(api, createEarn({ kv, sea: api, update, allow, SeaError, DAY }));
+  Object.assign(api, createEarn({ kv, sea: api, update, allow, SeaError, DAY, chainRpcs, chainRest }));
   Object.assign(api, createRoadmap({ kv, update, allow, SeaError, DAY }));
   // the router: from a task to doors that open (public APIs, feeds, search links), learned from what agents report
   Object.assign(api, createRoute({ kv, update, allow, SeaError, sha, now, DAY, api, ranks, base: String(profile || '').replace(/\/ucp\/agent\.json$/, '') }));

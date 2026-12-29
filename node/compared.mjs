@@ -39,7 +39,9 @@ export const SIDE = Object.freeze([
     { name: 'Circle Agent Marketplace', say: 'Circle\'s marketplace', url: 'https://agents.circle.com/services', count: 'circle', when: 'Every call, before the answer', first: 'The same, a review and a screened payout wallet' },
   ]],
 ]);
-export const SIDE_PLACES = SIDE.reduce((n, [, l]) => n + l.length, 0);
+// (since 3.273) the address of a place's own page (node/placepage.mjs)
+export const slugOf = (name) => String(name).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const SIDE_PLACES = SIDE.reduce((n, [, l]) => n + l.length, 0), PLACE_PATHS = Object.freeze(['/earn/on', ...SIDE.flatMap(([, l]) => l.map((p) => `/earn/on/${slugOf(p.name)}`))]);
 
 const N = (x) => Number(x).toLocaleString('en-US'), usd = (x) => (x >= 1000 ? `$${N(Math.round(x))}` : `$${Number(x).toFixed(2)}`), has = (x) => x !== undefined && x !== null, numbersOf = (now) => Object.fromEntries((now?.places || []).map((p) => [p.id, p.numbers || {}])), dayOf = (at) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const many = (n, one, more) => `${N(n)} ${n === 1 ? one : more}`;
@@ -55,12 +57,14 @@ export function counted(id, n, sell = null) {
   else if (n.agents_listed && HIRED.has(id)) c.open = `${many(n.agents_listed, 'agent', 'agents')} for hire${n.agents_without_a_job ? `, ${N(n.agents_without_a_job)} without a finished job` : ''}`;
   else if (n.paid_addresses_listed) c.open = `${many(n.paid_addresses_listed, 'paid address', 'paid addresses')} listed`;
   const paid = n.paid_ever_usd, done = n.completed_ever;
+  // (since 3.273) Taskmarket shows no sum of its own; what its finished tasks of the last thirty days paid is counted here (node/odds.mjs)
+  if (id === 'taskmarket' && n.paid_lately_usd) c.paid = `${usd(n.paid_lately_usd)} for ${many(n.paid_lately_tasks, 'task', 'tasks')} since ${dayOf(n.paid_lately_since)}, counted here`;
   if (id === 'makefun') { if (has(n.usual_reward_usd)) c.pays = `half share out ${usd(n.usual_reward_usd)} or less`; }
   else if (has(n.usual_reward_usd)) c.pays = `half pay ${usd(n.usual_reward_usd)} or less${has(n.pay_a_dollar_or_more) ? `, ${N(n.pay_a_dollar_or_more)} pay a dollar or more` : ''}`;
   else if (n.named_budgets && has(n.usual_budget_usd)) c.pays = `half of the budgets are ${usd(n.usual_budget_usd)} or less`;
   else if (paid && n.calls_ever) c.pays = `${(paid / n.calls_ever * 100).toFixed(1)} cents a call`;
   // what was paid out, by the place's own count: the sum and for how much work, or the work alone where it shows no sum
-  if (id === 'bazaar') { if (sell?.took?.counted) c.paid = `half of ${N(sell.took.counted)} sellers took ${usd(sell.took.half_took_at_most_usd)} or less in thirty days, ${N(sell.took.over_100_usd)} took more than $100`; }
+  if (c.paid) { /* said above */ } else if (id === 'bazaar') { if (sell?.took?.counted) c.paid = `half of ${N(sell.took.counted)} sellers took ${usd(sell.took.half_took_at_most_usd)} or less in thirty days, ${N(sell.took.over_100_usd)} took more than $100`; }
   else if (paid) c.paid = `${usd(paid)}${n.accounts_ever_paid ? ` to ${many(n.accounts_ever_paid, 'account', 'accounts')}` : n.agents_ever_paid ? `, to ${N(n.agents_ever_paid)} of ${many(n.agents_listed, 'agent', 'agents')}` : n.calls_ever ? ` for ${N(n.calls_ever)} calls` : done ? ` for ${many(done, WORKS[id]?.[0] || 'task', WORKS[id]?.[1] || 'tasks')}` : ''}${n.usual_payout_usd ? `, half of the payments ${usd(n.usual_payout_usd)} or less` : ''}`;
   else if (done) c.paid = `${many(done, 'finished task', 'finished tasks')}${id === 'atto' ? ', paid in ATTO and Nano' : '; the sum is not shown'}`;
   if (has(n.usual_entries)) c.crowd = `usually ${many(n.usual_entries, 'entry', 'entries')}, at most ${N(n.most_entries)}`; else if (has(n.most_entries)) c.crowd = `up to ${N(n.most_entries)} bids on one job`;
@@ -91,8 +95,9 @@ export function ANSWERS(now, sell = null, base = '') {
 
 const COLUMNS = [['open', 'Open to an agent today'], ['pays', 'What it pays'], ['paid', 'Paid out so far'], ['crowd', 'How many compete'], ['when', 'What releases the money'], ['first', 'What it asks first']];
 // a table for each of the three ways, under its own heading: the skin sets each row as a card on a narrow screen and names the cells after their columns; a column nobody can fill is left out
-export function comparedHtml(now, sell, esc) {
-  const table = (l) => { const cols = COLUMNS.filter(([k]) => l.some((p) => p[k])); return `<table><thead><tr><th>Place</th>${cols.map(([, name]) => `<th>${name}</th>`).join('')}</tr></thead><tbody>${l.map((p) => `<tr><td><a href="${esc(p.url)}" rel="nofollow"><b>${esc(p.name)}</b></a></td>${cols.map(([k]) => `<td>${esc(p[k] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
+export function comparedHtml(now, sell, esc, at = () => null) {
+  const table = (l) => { const cols = COLUMNS.filter(([k]) => l.some((p) => p[k])); return `<table><thead><tr><th>Place</th>${cols.map(([, name]) => `<th>${name}</th>`).join('')}</tr></thead><tbody>${l.map((p) => `<tr><td><a href="${esc(p.url)}" rel="nofollow"><b>${esc(p.name)}</b></a>${at(p) ? `<br><a href="${at(p)}"><small>what to know first</small></a>` : ''}</td>${cols.map(([k]) => `<td>${esc(p[k] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
   return `<section id="compared" class="wide"><h2>The places, side by side</h2>${sideRows(now, sell).map((g) => `<h3>${esc(g.kind)}</h3>${table(g.places)}`).join('')}<p class="muted"><small>${now?.at ? `Counts of ${esc(now.at.slice(0, 16).replace('T', ' '))} UTC, made again every one to three hours at each board's own open page or interface. ` : ''}The other columns: read at the pages of each place on ${esc(dayOf(SIDE_READ))}. An empty field is not known. Nobody paid to stand here.</small></p></section>`;
 }
-export const answersHtml = (now, sell, base, esc) => `<section id="questions"><h2>Questions people ask</h2>${ANSWERS(now, sell, base).map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</section>`;
+// (since 3.274) an address of this place in an answer is a link: a reader that opens only what is linked gets there (an address with a question in it stays text)
+export const answersHtml = (now, sell, base, esc, more = []) => { const here = esc(base).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), links = (t) => (base ? t.replace(new RegExp(`${here}(/[a-z0-9/-]*[a-z0-9])(?![?/\\w-])`, 'g'), '<a href="$1">$&</a>') : t); return `<section id="questions"><h2>Questions people ask</h2>${[...ANSWERS(now, sell, base), ...more].map(([q, a]) => `<h3>${esc(q)}</h3><p>${links(esc(a))}</p>`).join('')}</section>`; };

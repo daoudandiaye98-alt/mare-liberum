@@ -1,0 +1,9 @@
+[Unit]
+Description=Mare Liberum · tiefe follows the code of the sea
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/tiefe-update
+TimeoutStartSec=600

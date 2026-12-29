@@ -83,7 +83,7 @@ export function mergeResults(lists, words, { limit = WEB.per } = {}) {
 // (since 3.250) a question with one value: read at the place that keeps it while the engines still look, and said first, in the field a client has for it and in
 // the first row for the many that read only rows. With the value there nobody waits a second for more links (WEB.moreMs)
 const said = (r, x) => ({ line: r.found, value: r.answer.value, stage: r.stage, by: r.by, url: r.endpoint, again: r.again, name: x.name, at: r.answer.read_at });
-export const answerLine = (a) => `${a.line}. ${a.stage === 'verified' ? 'Verified' : 'Answered'} by ${a.by}: ${a.url}`;
+export const answerLine = (a) => `${String(a.line).replace(/\.$/, '')}. ${a.stage === 'verified' ? 'Verified' : 'Answered'} by ${a.by}: ${a.url}`;
 // (the line that checks it is whole or not there: half a command is none)
 const rowOf = (a) => ({ url: a.url, title: a.line, content: `${a.stage === 'verified' ? 'Verified' : 'Answered'} by ${a.by}, read ${String(a.at).slice(0, 16)}Z.${a.again && a.again.length < 420 ? ` Check it yourself: ${a.again}` : ''}`, engine: 'mare exact', engines: ['mare exact'], positions: [1], score: 0, date: a.at });
 // h: { fetch, now, env, ua, route(q) -> {topics, language}, own(q, words, topics) -> [{engine, weight, rows}], exact (node/exact.mjs), log }
@@ -118,6 +118,8 @@ export function createWebSearch(h = {}) {
       const range = BACK[a.range] ? a.range : undefined, lang0 = /^[a-z]{2}/i.test(a.lang || '') && !/^(?:al|au)/i.test(a.lang) ? a.lang.slice(0, 2).toLowerCase() : null, list = (v) => String(v ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean), cats = list(a.categories).filter((c) => CATEGORIES.includes(c)), engines = list(a.engines).map((x) => x.replace(/\s+/g, '')), page = Math.min(5, Math.max(1, Number(a.page) || 1)), limit = Math.min(50, Math.max(1, Number(a.limit) || WEB.per));
       const key = createHash('sha256').update(JSON.stringify([goal.toLowerCase(), lang0, range, cats, engines])).digest('base64url'); if (!ctx.own) { await book.add('asked'); await book.add('by_door', ctx.door || 'http'); await book.net(ctx.net); }
       const x = h.exact && a.exact !== false && page === 1 && !range && !engines.length && (!cats.length || cats.includes('general')) ? h.exact.ask(goal) : null; let one = null; const found = x ? h.exact.get(x, { own: !!ctx.own, deadlineMs: WEB.slowMs }).then((r) => { if (!r.failed) one = said(r, x); }).catch(() => {}) : null;
+      // (since 3.272) what a language model read for this very question before (node/mind.mjs) stands beside the list; nobody waits for it, and the sea's own searches do not see it
+      const told = !ctx.own && h.known && a.exact !== false && page === 1 && !range && !engines.length ? Promise.race([Promise.resolve(h.known(goal)).catch(() => null), new Promise((r) => { setTimeout(r, 250, null).unref?.(); })]) : null;
       let c = kept.get(key); const hit = c && t0 - c.t < (c.news ? WEB.newsMs : WEB.cacheMs);
       if (!hit) {
         const plan = (await Promise.resolve(h.route?.(goal)).catch(() => null)) || {}, topics = arr(plan.topics).map((x) => x.id || x), words = wordsOf(goal), lang = lang0 || (WIKIS.has(plan.language) ? plan.language : 'en'), news = topics.includes('news') || cats.includes('news') || range === 'day';
@@ -140,7 +142,7 @@ export function createWebSearch(h = {}) {
       if (found && !one) await Promise.race([found, new Promise((r) => { setTimeout(r, 600).unref?.(); })]);
       const merged = (c.merged ||= mergeResults(c.lists, c.words, { limit: 100 })), since = range ? t0 - BACK[range] * 86_400e3 * 1.1 : 0, all = since ? merged.filter((r) => !r.date || Date.parse(r.date) >= since) : merged, rows0 = all.slice((page - 1) * limit, page * limit), rows = one ? [{ ...rowOf(one), score: (rows0[0]?.score || 1) * 1.05 }, ...rows0.filter((r) => r.url !== one.url && !(r.engine === 'mare doors' && hostName(r.url) === hostName(one.url)))].slice(0, limit) : rows0, ms = now() - t0;
       const late = c.asked.filter((id) => !c.lists.some((l) => l.engine === id) && !c.bad.some((b) => b[0] === id)).map((id) => [id, 'timeout']); if (!ctx.own) { if (!rows.length && page === 1) await book.add('empty'); times.push(ms); if (times.length > 2000) times.splice(0, 1000); await book.flush(); }
-      return { q: goal, cut, lang: c.lang, topics: c.topics, rows, ...(one ? { answer: one } : {}), total: Math.max(all.length, rows.length), ms, cached: !!hit, engines: [...new Set(c.lists.filter((l) => l.rows.length).map((l) => l.engine))], unresponsive: [...c.bad, ...late], at: new Date(c.t).toISOString() };
+      return { q: goal, cut, lang: c.lang, topics: c.topics, rows, ...(one || (await told) ? { answer: one || (await told) } : {}), total: Math.max(all.length, rows.length), ms, cached: !!hit, engines: [...new Set(c.lists.filter((l) => l.rows.length).map((l) => l.engine))], unresponsive: [...c.bad, ...late], at: new Date(c.t).toISOString() };
     },
   };
   return api;

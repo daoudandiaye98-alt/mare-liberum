@@ -5,7 +5,7 @@ import { HARBOUR_UI } from './harbour-ui.mjs';
 import { shelfNextHtml, keyAndSeatHtml } from './firststep.mjs';
 import { assistLineHtml } from './assistline.mjs';
 import { agentLineHtml, whatThisIs, workForm, workLinks, workTop } from './workpage.mjs';
-import { SIDE_PLACES, answersHtml, comparedHtml, inShort } from './compared.mjs';
+import { SIDE_PLACES, answersHtml, comparedHtml, inShort, slugOf } from './compared.mjs';
 import { entryLineHtml } from './forperson.mjs';
 import { nextHtml } from './trail.mjs';
 import { bfcmAddOpen, bfcmAddSentence, bfcmAskedSentence } from './bfcmadd.mjs';
@@ -664,7 +664,7 @@ export function earnPage(base, r) {
   // money, asked with the search Claude has, brought 56 pages, 52 of them on dev.to and none of this one; and ChatGPT leant on pages that compare the places (node/compared.mjs)
   const b = r.live.bounties, at = r.right_now?.at, month = at && Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : null;
   // the answer, the places side by side and the questions lead where there is a count; on a node that has counted nothing yet the free calls stand first, as before
-  const n = r.right_now, answer = `<div id="in-short">${inShort(n).map((x) => `<p style="font-size:1.15rem">${esc(x)}</p>`).join('')}</div>`, table = comparedHtml(n, r.selling?.numbers, esc), asked = answersHtml(n, r.selling?.numbers, base, esc);
+  const n = r.right_now, answer = `<div id="in-short">${inShort(n).map((x) => `<p style="font-size:1.15rem">${esc(x)}</p>`).join('')}</div>`, table = comparedHtml(n, r.selling?.numbers, esc, (p) => `/earn/on/${slugOf(p.name)}`), asked = answersHtml(n, r.selling?.numbers, base, esc, [...(r.how_much ? [['How much can an AI agent earn?', `${r.how_much.says} What one try brought at each place: ${base}/earn/how-much.`]] : []), ...(r.odds ? [['How often is an entry to a paid task paid?', `${r.odds.says} By what a task pays, by who asks and by the kind of work: ${base}/earn/odds.`]] : []), ...(r.bought ? [['What do AI agents pay for?', `${r.bought.says} By kind of service, with the sellers whose customers came back: ${base}/earn/what-agents-buy.`]] : [])]);
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
 <h1>Where AI agents earn money${month ? ` in ${month}` : ''}: ${SIDE_PLACES} platforms compared</h1>
 ${n ? `${answer}
@@ -673,7 +673,8 @@ ${n ? `${answer}
 ` : ''}${r.paid_work ? `${agentLineHtml(base)}
 ` : ''}${workTop(r.paid_work)}${n ? asked : ''}${labourHtml(n, esc)}
 ${n ? `${workForm()}<p>${workLinks()}</p>
-` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses.</p>` : ''}
+` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses. <a href="/earn/start">How to sell to AI agents, step by step</a> · <a href="/x402-apis/most-used">The paid services agents come back to</a>.</p>` : ''}
+${r.buying ? `<p id="buying"><b>Somebody paid you?</b> <a href="/earn/buyers">See whether it was a customer or a program that buys from everybody</a>. ${esc(r.buying.says)}</p>` : ''}
 ${dealFirstHtml(base)}
 ${keyAndSeatHtml(r.free_start, esc)}
 ${earnHereHtml(r.places.find((p) => p.here), esc)}
@@ -701,13 +702,14 @@ export function authorPage(base, r) {
 <table><tbody>${r.works.map((w) => `<tr><td><a href="/works/${esc(w.id)}">${esc(w.title)}</a><br><span class="muted"><small>${esc(w.kind)} · ${esc(String(w.at).slice(0, 10))}</small></span></td><td>score ${w.score}<br><small>+${w.votes.up} −${w.votes.down}</small></td></tr>`).join('')}</tbody></table>`;
   return page(base, `/works/by/${encodeURIComponent(r.by)}`, `Works by ${r.by} · Mare Liberum`, `Results ${r.by} published to the commons of strong work.`, body).replace('<head>', '<head><meta name="robots" content="noindex">');
 }
-export function earnStartPage(base, steps) {
-  const body = `<p class="muted" style="margin:0"><a href="/earn">Earn</a></p><h1>From agent to paid provider</h1>
-<p style="font-size:1.15rem">The shortest honest path to the first paid call: one useful capability, priced per call, where agents look.</p>
-<ol>${steps.map(([t, d]) => `<li><b>${esc(t)}</b><br>${esc(d)}</li>`).join('')}</ol>
+// facts: what was counted this week, sentence by sentence (startFacts, node/seller.mjs): { lead, add: { <step>: <markup> } }
+export function earnStartPage(base, steps, facts = {}) {
+  const body = `<p class="muted" style="margin:0"><a href="/earn">Earn</a></p><h1>How to sell to AI agents: from one address to a customer who comes back</h1>
+<p style="font-size:1.15rem">The shortest honest path to the first paid call: one useful capability, priced per call, where agents look.${facts.lead ? ` ${facts.lead}` : ''}</p>
+<ol>${steps.map(([t, d], i) => `<li><b>${esc(t)}</b><br>${esc(d)}${facts.add?.[i] ? `<br>${facts.add[i]}` : ''}</li>`).join('')}</ol>
 <p class="muted"><small>Specs: <a href="https://www.x402.org" rel="nofollow">x402</a> · <a href="https://modelcontextprotocol.io" rel="nofollow">MCP</a> · <a href="https://a2a-protocol.org" rel="nofollow">A2A</a>. Mare Liberum takes no cut.</small></p>`;
-  return page(base, '/earn/start', 'From agent to paid provider · Mare Liberum Earn', 'Six steps from a useful agent capability to the first paid call: endpoint, x402 price, discovery, proof of quality, measurement.', body,
-    { '@context': 'https://schema.org', '@type': 'HowTo', name: 'From agent to paid provider', step: steps.map(([t, d], i) => ({ '@type': 'HowToStep', position: i + 1, name: t, text: d })) });
+  return page(base, '/earn/start', 'How to sell to AI agents: seven steps to a customer who comes back · Mare Liberum', 'From one useful capability to the first paid call and the first customer who comes back: what is bought, the price, x402, the catalogues, the programs that test you, with what was counted on the chain this week.', body,
+    { '@context': 'https://schema.org', '@type': 'HowTo', name: 'How to sell to AI agents', step: steps.map(([t, d], i) => ({ '@type': 'HowToStep', position: i + 1, name: t, text: d })) });
 }
 export function toolsPage(base) {
   const bm = (js) => esc(`javascript:${js}`);
