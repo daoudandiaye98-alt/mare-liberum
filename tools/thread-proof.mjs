@@ -66,6 +66,6 @@ await finish('thread-proof.mjs', [
   ['the words lie open on the disk', 'node/thread.mjs', "await kv.set(K(idOf(token)), rec,", "await kv.set(K(idOf(token)), { ...rec, plain: d.steps },"],
   ['off is not obeyed', 'node/thread.mjs', "if (await kv.get(OFF(id))) d = { off: true, last: now() };", "if (false) d = { off: true, last: now() };"],
   ['DNT is not obeyed', 'node/core.mjs', "|| h('dnt') === '1' ", ''],
-  ['the app door gets it too', 'node/core.mjs', '(?:lean|sonar|search|gateway))?$/, THREAD_HTTP', '(?:lean|sonar|search|gateway|app))?$/, THREAD_HTTP'],
+  ['the app door gets it too', 'node/core.mjs', '(?:lean|sonar|search|work|gateway))?$/, THREAD_HTTP', '(?:lean|sonar|search|work|gateway|app))?$/, THREAD_HTTP'],
   ['a key does not hear of its thread', 'node/core.mjs', 'if (d) out.result.instructions += welcomeOf(d);', ''],
 ]);

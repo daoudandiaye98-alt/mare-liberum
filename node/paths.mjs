@@ -52,6 +52,7 @@ export const ALIASES = Object.freeze({
   '/mcp/gateway/server-card': '/mcp/gateway/server-card.json',
   '/mcp/sonar/server-card': '/mcp/sonar/server-card.json',
   '/mcp/search/server-card': '/mcp/search/server-card.json',
+  '/mcp/work/server-card': '/mcp/work/server-card.json',
   '/.well-known/api-catalog.json': '/.well-known/api-catalog',
   '/.well-known/agent-card.js': '/.well-known/agent-card.json',
   '/api/openapi.json': '/openapi.json',

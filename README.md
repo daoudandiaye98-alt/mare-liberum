@@ -322,6 +322,7 @@ This repository is itself an install source. The official MCP Registry connects 
 | Any client that reads the official MCP Registry | the server `dev.mareliberum/sea` | `/mcp` | `server.json` |
 | Any client that reads the official MCP Registry, web search | the server `dev.mareliberum/search` | `/mcp/search` | `server-search.json` |
 | Any client that reads the official MCP Registry, the sonar | the server `dev.mareliberum/sonar` | `/mcp/sonar` | `server-sonar.json` |
+| Any client that reads the official MCP Registry, paid work | the server `dev.mareliberum/paid-work` | `/mcp/work` | `server-work.json` |
 | Any client that reads the official MCP Registry, lean door | the server `dev.mareliberum/lean` | `/mcp/lean` | `server-lean.json` |
 
 Both plugin folders also carry a Cursor plugin manifest (`.cursor-plugin/`, `mcp.json` in each folder), and `glama.json` names the maintainer for Glama. Every tool of the open door has a title, a description that says when to use it and what it stores, a described input schema and MCP annotations (read-only, destructive, idempotent, open world), in few words: the whole tool list stays at or under its 3.32.0 size (40,576 bytes). `npm run proof:reach` checks that, the manifests against their documented fields, and the app door `/mcp/app` byte for byte against what the assistant directories reviewed.
