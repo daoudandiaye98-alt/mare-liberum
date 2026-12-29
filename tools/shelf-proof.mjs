@@ -50,5 +50,5 @@ await finish('shelf-proof.mjs', [
   ['the schema of the route left out', 'node/pay.mjs', "  schema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['input'], properties: {\n    input: { type: 'object', required: ['type', 'method', 'bodyType', 'body']", "  scheme: { type: 'object', properties: {\n    input: { type: 'object', required: ['type', 'method', 'bodyType', 'body']"],
   ['the description lost on the way', 'node/pay.mjs', 'paymentPayload: learned(pay, t),', 'paymentPayload: { ...learned(pay, t), extensions: undefined },'],
   ['the slow page named again', 'node/orderh.mjs', "(own ? `${b}/r/${way.url}?via=glove` : way.url) : null;", "(own ? `${b}/r/${way.url}?via=glove` : way.url) : slow ? `${b}/r/${r.url}` : null;"],
-  ['the guide silent about a failed read', 'node/tariff.mjs', ' · your own fetch failed? Say why', ' · something else: say'],
+  ['the guide silent about a failed read', 'node/tariff.mjs', '- Your own fetch failed? Say why', '- Something else: say'],
 ]);
