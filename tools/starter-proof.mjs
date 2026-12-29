@@ -74,6 +74,6 @@ await finish('starter-proof.mjs', [
   ['a dead helper leaves its programs open for ever', 'node/starter.mjs', "for (const p of all) p.over(null, 'SIGKILL');", ''],
   ['the word of a pattern is said', 'node/xray.mjs', "/^RegExp/.test(f.functionName) ? 'a pattern'", "/^NoExp/.test(f.functionName) ? 'a pattern'"],
   ['two look at once', 'node/xray.mjs', "if (looking) throw Object.assign(new Error('someone is looking already; ask again in a moment'), { status: 409, code: 'CONFLICT' }); looking = true;\n  const span", "looking = true;\n  const span"],
-  ['the hunt keeps every small thing', 'node/xray.mjs', '{ pieceMs: over }', '{ pieceMs: 20 }'],
+  ['the hunt keeps every small thing', 'node/xray.mjs', '{ pieceMs: over, ', '{ pieceMs: 20, '],
   ['everybody waits for the count', 'node/atlas-store.mjs', 'asking.catch(() => {}); return size.n;', 'return asking;'],
 ]);
