@@ -4,10 +4,10 @@ export const FRONTDESK = Object.freeze({ path: '/frontdesk', data: '/frontdesk.j
   perNetDay: 40, helpedPerNetDay: 3, tryPerDay: 60, freePerDay: 300, gathers: 6, againMs: 10 * MIN, cap: 40, capMost: 5000, cases: 300, caseDays: 30, settleMs: 10 * MIN, backs: 3, backShare: 0.2, madePerNetDay: 30, sitesPerDay: 2000, kept: 60, tickMs: MIN, words: 2000 });
 export const DESK_ID = /^fd_[a-z2-9]{14}$/;
 // who led somebody here: counted per day, so that the way that brings desks is seen (node/frontdesk.mjs numbers)
-export const DESK_WAYS = Object.freeze(['page', 'desk', 'check', 'customers', 'report', 'wordpress', 'mcp', 'agent']);
+export const DESK_WAYS = Object.freeze(['page', 'desk', 'site', 'check', 'customers', 'report', 'wordpress', 'mcp', 'agent']);
 const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // for whoever has just seen what his page leaves open: one click, and the site he looked at has a desk of its own to try
-export function deskInvite(url, from = 'page') {
+export function deskInvite(url, from = 'page', title = 'And when a visitor asks?') {
   let o = null; try { const u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`); o = /^https?:$/.test(u.protocol) ? u.origin : null; } catch { /* no address, no invitation */ } if (!o) return '';
-  return `<h2>And when a visitor asks?</h2><p>With one line of code ${esc(new URL(o).hostname)} answers him, out of its own pages, day and night. You pay ${FRONTDESK.usd.toFixed(2)} USD for a question that was settled and nothing else; the first ${FRONTDESK.free} are free.</p><form method="post" action="${FRONTDESK.path}?from=${esc(from)}"><input type="hidden" name="site" value="${esc(o)}/"><button type="submit">Try it with this website</button></form>\n`;
+  return `<h2>${esc(title)}</h2><p>With one line of code ${esc(new URL(o).hostname)} answers its visitors, out of its own pages, day and night. You pay ${FRONTDESK.usd.toFixed(2)} USD for a question that was settled and nothing else; the first ${FRONTDESK.free} are free.</p><form method="post" action="${FRONTDESK.path}?from=${esc(from)}"><input type="hidden" name="site" value="${esc(o)}/"><button type="submit">Try it with this website</button></form>\n`;
 }

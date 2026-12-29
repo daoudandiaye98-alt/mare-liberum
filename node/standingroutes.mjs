@@ -1,6 +1,6 @@
 // Mare Liberum · the doors of the standing order (node/standing.mjs) and of the free try (node/wide.mjs) as the router meets them (since 29 December 2026).
 //   GET  /cents/try/<door>?…    the whole answer of a door, free, five a day for one network
-//   POST /standing              lay an order down · GET the orders of a key · /standing/<id> read, change (POST), end (DELETE) · /standing/confirm?code= the yes of an address
+//   POST /orders              lay an order down · GET the orders of a key · /orders/<id> read, change (POST), end (DELETE) · /orders/confirm?code= the yes of an address
 //   POST /on/<token>            an event rings: one piece of work, answered in the same call. A slash command of Slack or Mattermost rings here as well
 //   POST /rows/<door>           a whole list, as JSON or as a table (CSV in, CSV out)
 // A leaf: the router hands in the request and its own helpers (node/smallroutes.mjs). A path it does not know gives null.

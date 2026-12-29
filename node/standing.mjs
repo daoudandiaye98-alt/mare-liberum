@@ -1,7 +1,7 @@
 // Mare Liberum · the standing order (since 29 December 2026): a piece of work of the shelf (node/cents.mjs, node/wide.mjs) that is done again by itself, and paid only when it brings something.
 // Why: whoever buys a cent of work once leaves a cent. Of what was paid that month for work of one to 99 cents in the largest catalogue, nineteen of twenty cents came from customers who call a hundred
 // times a month and more; and the best known seller of a finished piece of work at 0.99 USD sells about 830 of them a month to each customer, because an event in his house orders each one, not a person.
-//   in a rhythm   POST /standing { door, with, every, tell }    looked at every five minutes to every week. Nothing new: nothing said, nothing taken. Something new: one cent, and it is told
+//   in a rhythm   POST /orders { door, with, every, tell }    looked at every five minutes to every week. Nothing new: nothing said, nothing taken. Something new: one cent, and it is told
 //   at an event   the same with every: "event"                   one address (POST /on/<token>) that any program can ring: a shop, a form, a pipeline, a mailbox. Each ring is one piece of work, answered at once
 //   as a list     POST /rows/<door>                              up to a hundred rows in one call, as JSON or as the table somebody has (CSV); a row that brings nothing costs nothing
 // Told where people are already: Slack, Discord, Teams, Google Chat, Telegram, ntfy, Zapier, Make, n8n, or any https address (signed, and only after it said yes); without an address the hits wait here.
@@ -18,7 +18,7 @@ import { page, esc } from './pages.mjs';
 import { bellSign } from './wake.mjs';
 import { keepOf, newsOf } from './wide.mjs';
 
-export const STANDING = Object.freeze({ path: '/standing', data: '/standing.json', on: '/on/', rows: '/rows/', most: 3000, perKey: 50, madePerKeyDay: 60, least: 5, week: 10_080, days: 90, daysMost: 365, hits: 20, tickMs: 30_000, perTick: 60, lanes: 6, passMs: 25_000, runMs: 45_000, failsTold: 3, failsMost: 12, ringsPerMin: 120, rowsMost: 100, rowLanes: 8, sendMs: 8000, tries: Object.freeze([1, 5, 30, 120, 360]), answerMax: 24_000, urlMax: 900 });
+export const STANDING = Object.freeze({ path: '/orders', data: '/orders.json', on: '/on/', rows: '/rows/', most: 3000, perKey: 50, madePerKeyDay: 60, least: 5, week: 10_080, days: 90, daysMost: 365, hits: 20, tickMs: 30_000, perTick: 60, lanes: 6, passMs: 25_000, runMs: 45_000, failsTold: 3, failsMost: 12, ringsPerMin: 120, rowsMost: 100, rowLanes: 8, sendMs: 8000, tries: Object.freeze([1, 5, 30, 120, 360]), answerMax: 24_000, urlMax: 900 });
 const root = (b) => String(b || '').replace(/\/+$/, ''), sha = (s) => createHash('sha256').update(String(s)).digest('hex'), MIN = 60_000, DAY = 86_400_000, iso = (t) => new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const said = (v, n = 300) => String(v ?? '').replace(/[\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
