@@ -9,6 +9,7 @@ import { readFile, writeFile, rename, mkdir, unlink, readdir, stat } from 'node:
 import { deflateRaw, inflateRaw } from 'node:zlib';
 import { promisify } from 'node:util';
 import { scopeOf, llmsLinks, sitemapLocs, boilerplate, passagesOf, terms } from './pack.mjs';
+import { aside } from './aside.mjs';
 import { wardenOf } from './warden.mjs';
 import { FRONTDESK } from './deskterms.mjs';
 
@@ -57,13 +58,15 @@ export async function gatherSite(start, { read, fetchText, now = Date.now, most 
   };
   // the first page is read alone: its links say where the rest is
   await one(); limit = most; tries = most * 2; await Promise.all(Array.from({ length: FRONTDESK.lanes }, one)); if (!done.length) return { error: `no page of ${sc.host} could be read (${why || 'no text'})` };
-  const drop = done.length >= 4 ? boilerplate(done) : new Set(), said = new Set(), contact = contactIn(done, sc.host); let passages = [];
-  for (const [k, p] of done.entries()) {
-    // an order to an AI on a page is no answer to anybody
-    for (const x of passagesOf(p.markdown, { page: k, title: p.title, drop, said })) if (terms(x.text).length > 1 && !wardenOf(x.text).flagged) passages.push({ page: x.page, order: 0, heading: x.heading || [], text: x.text, tokens: x.tokens }); await pause(); if (passages.length >= FRONTDESK.passages) break;
-  }
-  passages = passages.slice(0, FRONTDESK.passages).map((p, order) => ({ ...p, order })); if (!passages.length) return { error: `the pages of ${sc.host} hold no text a reader can use` };
-  return { host: sc.host, at: now(), pages: done.map((p) => ({ url: p.url, title: p.title })), passages, contact, words: await indexed(passages) };
+  // a stranger's text is taken apart beside the node, with a time limit (node/aside.mjs): a page written to be read for minutes costs its own site the desk, and nobody else a second
+  let d; try { d = await aside(import.meta.url, 'digestSite', [done, sc.host], { ms: 12_000, wait: 30_000 }); } catch (e) { return { error: `the pages of ${sc.host} could not be read in time${e?.code === 'EBUSY' ? '; many sites are being read just now' : ''}` }; }
+  if (!d.passages.length) return { error: `the pages of ${sc.host} hold no text a reader can use` }; return { host: sc.host, at: now(), pages: done.map((p) => ({ url: p.url, title: p.title })), passages: d.passages, contact: d.contact, words: await indexed(d.passages) };
+}
+// the pages of one site → its passages, without what stands on every page, and how a person is reached. An order to an AI on a page is no answer to anybody
+export function digestSite(done, host) {
+  const drop = done.length >= 4 ? boilerplate(done) : new Set(), said = new Set(), passages = [];
+  for (const [k, p] of done.entries()) for (const x of passagesOf(p.markdown, { page: k, title: p.title, drop, said })) if (passages.length < FRONTDESK.passages && terms(x.text).length > 1 && !wardenOf(x.text).flagged) passages.push({ page: x.page, order: passages.length, heading: x.heading || [], text: x.text, tokens: x.tokens });
+  return { passages, contact: contactIn(done, host) };
 }
 
 // how a person is reached, as the site itself says it: from its contact page or its imprint, an address of its own domain first
