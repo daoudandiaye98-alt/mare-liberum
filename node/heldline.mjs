@@ -4,7 +4,7 @@
 //   GET /earn/find?can=<what you can do>&wait=50     GET /earn/find/new?wait=50     at most WAIT.most seconds, WAIT.perNet lines of one network
 // The boards are read by the node itself every two minutes (node/labour.mjs); waiting asks no board anything. A leaf: the look, the clock and the pause are handed in.
 export const WAIT = Object.freeze({ most: 50, everyMs: 3000, atOnce: 200, perNet: 4 });
-export const secondsOf = (v) => { const n = Math.floor(Number(v)); return n > 0 ? Math.min(n, WAIT.most) : 0; };
+export const secondsOf = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(n, WAIT.most) : 0; };
 export function createHeldLine({ now = () => Date.now(), pause = (ms) => new Promise((r) => { const t = setTimeout(r, ms); t.unref?.(); }) } = {}) {
   let open = 0; const nets = new Map(), st = { day: '', held: 0, rang: 0, silent: 0, full: 0 };
   return {
