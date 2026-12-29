@@ -42,7 +42,7 @@ const P = 'node/board.mjs';
 await finish('board-proof.mjs', [
   ['programs under the name of a browser are not named', P, "...(masked.last_7_days ? { of_these_under_a_browsers_name: masked } : {}),", ''],
   ['runs that were ordered pass for free demand', P, ' ...(ordered.last_7_days ? { of_these_ordered_by_us: ordered } : {}),', ''],
-  ['only one of the boards counts as ordered', 'node/adoption.mjs', "Object.freeze(['makefun', 'taskmarket'])", "Object.freeze(['makefun'])"],
+  ['only one of the boards counts as ordered', 'node/adoption.mjs', "Object.freeze(['makefun', 'taskmarket', 'swarm'])", "Object.freeze(['makefun', 'swarm'])"],
   ['what was not measured is nought', P, "answers: a ? {", "answers: true ? {"],
   ['scripts are crawlers', P, "sum(['crawler', 'ai-crawler', 'search', 'search-ai'])", "sum(['crawler', 'ai-crawler', 'search', 'search-ai', 'tool'])"],
   ['an own payment is a sale to others', P, 'sales_to_others_in_total: num(till?.fromOthers)', 'sales_to_others_in_total: num(till?.sales)'],

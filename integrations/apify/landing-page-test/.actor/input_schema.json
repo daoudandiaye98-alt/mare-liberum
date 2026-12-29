@@ -1,0 +1,48 @@
+{
+  "title": "Landing Page Test: 10 Simulated Customers",
+  "description": "Give the address of a page, or a draft as text. Ten simulated customers read it and say what they do not find. One report per page.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "urls": {
+      "title": "Pages to test",
+      "type": "array",
+      "description": "Public pages, with https. One report for each. Up to 50 in one run.",
+      "editor": "stringList",
+      "items": { "type": "string" },
+      "maxItems": 50,
+      "uniqueItems": true,
+      "prefill": ["https://mareliberum.dev/customers"]
+    },
+    "goal": {
+      "title": "What should a visitor do next?",
+      "type": "string",
+      "description": "The next step the page wants, in a few words: buy it, start the free trial, book a call. Leave it empty and the kind of page decides.",
+      "editor": "textfield",
+      "maxLength": 160
+    },
+    "audience": {
+      "title": "Who comes to the page?",
+      "type": "string",
+      "description": "Who your customers are, in one sentence. Leave it empty and the ten are chosen from what the page says.",
+      "editor": "textfield",
+      "maxLength": 200
+    },
+    "text": {
+      "title": "Or a draft that is not online yet",
+      "type": "string",
+      "description": "The text or HTML of a page, at least 120 characters. It gets a report of its own.",
+      "editor": "textarea",
+      "maxLength": 400000
+    },
+    "panels": {
+      "title": "After a change: the same ten again",
+      "type": "array",
+      "description": "The panel names of earlier reports. The same ten customers read the page again, and the report says what the change won. With one name and a draft, the ten read the draft.",
+      "editor": "stringList",
+      "items": { "type": "string" },
+      "maxItems": 50,
+      "uniqueItems": true
+    }
+  }
+}

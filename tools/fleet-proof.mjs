@@ -94,7 +94,7 @@ await proof('the page and the data say the same settings, the price of the shop,
   assert.match(d.price.month, /49 EUR for 100,000 pages in 30 days \(0\.49 EUR a thousand\)/); assert.equal(d.programs['open-webui'].way_back, 'WEB_LOADER_ENGINE=safe_web'); assert.ok(!/google|bing/i.test(d.promises.join(' ')));
 });
 await finish('fleet-proof.mjs', [
-  ['Open WebUI is a crawler again', 'node/core.mjs', "  [/^Open WebUI\\b/i, 'tool', 'Open WebUI'],\n", ''],
+  ['Open WebUI is a crawler again', 'node/callers.mjs', "  [/^Open WebUI\\b/i, 'tool', 'Open WebUI'],\n", ''],
   ['a crawler known by name passes at a fleet', 'node/core.mjs', "&& !(who.kind === 'crawler' && programOf", '&& !(programOf'],
   ['the headers about people go on', 'node/fleet.mjs', 'if (ABOUT_PEOPLE.test(k)) h.delete(k);', ''],
   ['what a fleet reads becomes a public reading', 'node/core.mjs', 'if (ctx.fleet) ctx.uncounted = true;', ''],
@@ -104,7 +104,7 @@ await finish('fleet-proof.mjs', [
   ['a trial as often as one likes', 'node/fleet.mjs', "if (await kv.get(k)) return { ok: false, why: 'this network", "if (false) return { ok: false, why: 'this network"],
   ['the cap of the operator does not hold', 'node/fleet.mjs', 'Math.min(want, cap - n)', 'want'],
   ['any run on Apify is ours', 'node/fleet.mjs', 'ok = seen = a?.username === APIFY.user &&', 'ok = seen ='],
-  ['a run nobody can look at is ours at any time', 'node/fleet.mjs', 'return now - started.last < APIFY.freshMs;', 'return true;'],
+  ['a run nobody can look at is ours at any time', 'node/fleet.mjs', 'return now - s.last < APIFY.freshMs;', 'return true;'],
   ['a question counts as a page', 'node/core.mjs', "f.path !== '/load' && f.path !== '/brain';", "f.path !== '/load';"],
   ['the sea counts its own calls', 'node/core.mjs', "if (who.kind === 'self' || isHouse(who) || ['ai-crawler'", "if (['ai-crawler'"],
   ['the task is not read', 'node/fleet.mjs', 'f = task ? focus(', 'f = false ? focus('],

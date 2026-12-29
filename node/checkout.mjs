@@ -82,6 +82,14 @@ export async function checkoutSession(session, { url, anon, secret, fetchFn = fe
   return { ok: false, why: String(p?.message || p?.error || `the payment could not be read (${p?.status || r.status})`).slice(0, 200), status: Number(p?.status || r.status) || 502 };
 }
 
+// (since 29 December 2026) a link order whose buyer paid and closed the window: was it paid? The function looks for the order's own reference among the completed sessions of its payment link.
+// → { ok: true, s } with the session, or { ok: false }: not paid, or nobody could say
+export async function checkoutFind({ link, ref, since }, { url, anon, secret, fetchFn = fetch, timeoutMs = 15_000 } = {}) {
+  if (!url || !secret || !link || !ref) return { ok: false }; let r, p = null;
+  try { r = await fetchFn(`${String(url).replace(/\/$/, '')}/functions/v1/mare-mpp`, { method: 'POST', headers: { 'content-type': 'application/json', ...(anon ? { apikey: anon } : {}) }, body: JSON.stringify({ secret, action: 'paid', link, ref, since }), signal: AbortSignal.timeout(timeoutMs) }); p = await r.json(); } catch { return { ok: false }; }
+  return r.status === 200 && p?.ok === true && p.client_reference_id === ref && SESSION_RE.test(String(p.id)) ? { ok: true, s: p } : { ok: false };
+}
+
 // null when this session paid for exactly this offer, else why not (in words for the buyer)
 export function checkoutPaid(s, o = s && typeof s === 'object' ? tillOffer(s.payment_link) : null) {
   if (!s || typeof s !== 'object') return 'the payment could not be read';

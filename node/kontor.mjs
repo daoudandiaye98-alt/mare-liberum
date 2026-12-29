@@ -27,7 +27,7 @@ import { OMEGA, idOf, problems } from './omega.mjs';
 
 export const KONTOR = Object.freeze({ door: '/mandate', statement: '/statement', quote: '/quote', perHolder: 100, days: 30, maxDays: 400, lines: 200, quoteMs: 15 * 60_000, idemS: 86_400, idemKeep: 400 * 86_400, idemMs: 10 * 60_000, idemMany: 500, idemBytes: 256 * 1024, reruns: 3, keepMonths: 14 });
 // what one call of a door costs at the price list (node/takt.mjs: 1 Takt = 1,000 millionths): a page 1, a check, a price check, a way 10, a pack 50
-export const DOOR_MICRO = Object.freeze({ read: 1_000, pull: 1_000, minute: 1_000, route: 10_000, check: 10_000, deal: 10_000, pack: 50_000 });
+export const DOOR_MICRO = Object.freeze({ read: 1_000, pull: 1_000, minute: 1_000, route: 10_000, check: 10_000, deal: 10_000, pack: 50_000, answer: 10_000, claims: 10_000, seller: 10_000, customers: 100_000, 'customers-ten': 990_000, pick: 10_000 }); // (the last six since 29 December 2026: node/cents.mjs, node/paneldoor.mjs)
 // (since 3.256) a door without a price in the list sells nothing: until 3.255 it was taken for ten units, a price nobody had read anywhere
 export const doorPrice = (door) => { const n = Object.hasOwn(DOOR_MICRO, String(door)) ? DOOR_MICRO[door] : null; if (n === null) throw Object.assign(new Error(`the door ${String(door).slice(0, 40)} has no price`), { code: 'NO_PRICE' }); return n; };
 export const DOORS = Object.freeze(Object.keys(DOOR_MICRO).filter((d) => d !== 'minute'));

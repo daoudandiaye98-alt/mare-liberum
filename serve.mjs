@@ -16,7 +16,7 @@
 //   MARE_SHIP_DIR      where signed code bundles wait for the updater (default: <MARE_STATE>/ship; see node/ship.mjs)
 // A sea of your own for a team: open http://localhost:<port>/harbour. The package to take home: /download on any node.
 import { createServer } from 'node:http';
-import { createCrowd, createReady, busyAnswer, moreDoors, rankOf } from './node/crowd.mjs';
+import { createCrowd, createReady, busyAnswer, moreDoors, rankOf, CROWD } from './node/crowd.mjs';
 import { createAnswers } from './node/board.mjs';
 import { Readable } from 'node:stream';
 import { join, dirname, normalize, extname, sep } from 'node:path';
@@ -30,6 +30,7 @@ import { diskKv } from './node/disk.mjs';
 import { versionDisk } from './node/versiondisk.mjs';
 import { createVersions } from './node/press.mjs';
 import { journalKv } from './node/journal.mjs';
+import { lookAlso } from './node/xray.mjs';
 import { notCopied } from './node/buywall.mjs';
 import { createShelf } from './node/shelf.mjs';
 import { loadGeo } from './node/geoip.mjs';
@@ -66,6 +67,7 @@ import { ECHO, REGISTRY_ENTRIES, createEcho, createRegistryKey } from './node/ec
 import { openNexus } from './node/nexus.mjs';
 import { createDeep, useDeep } from './node/deep.mjs';
 import { createMindLine } from './node/mindline.mjs';
+import { openFront } from './node/front.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -81,6 +83,10 @@ const ownDb = (() => { try { const u = new URL(process.env.MARE_DB_URL); return 
 const nexus = process.env.MARE_STATE && process.env.MARE_NEXUS !== 'off' && /^https:/.test(base) ? openNexus({ dir: process.env.MARE_STATE, base, log }) : null;
 installEgressGuard({ log, allow: [process.env.MARE_EGRESS_ALLOW, ownDb, ...(nexus?.allow || [])].filter(Boolean).join(',') });
 if (nexus?.line('render')) { const deep = useDeep(createDeep({ line: nexus.line('render'), log })); nexus.tells('render', () => deep.state()); }
+// (since change 383) the threads that hold the door (node/front.mjs) open it now, before half a gigabyte is read: until the node is there they answer from the copies the last one left and
+// hold everything else. MARE_FRONT=off leaves the door to the node itself, =on opens the front on any node; by default only the public one with its state on disk has it
+let counting = () => {}, frontGone = false, openDoor = () => { frontGone = true; };
+const front = process.env.MARE_FRONT === 'on' || (process.env.MARE_FRONT !== 'off' && process.env.MARE_STATE && /^https:/.test(base)) ? openFront({ port, host, file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'front.copies') : null, log, onRows: (rows, lost) => counting(rows, lost), onGone: () => openDoor() }) : null;
 const db = createMem({ file: join(root, 'data', 'sea.tsv'), base });
 
 // the pages people and agents read first: from the build when there is one, else straight from the repository
@@ -130,6 +136,7 @@ const shelf = createShelf();
 const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };
 // (since 3.163.1) and which names the state holds, counted by family at each copy (node/disk.mjs), and how many answers the
 // shelf holds
+if (disk?.copied) lookAlso('copies', () => disk.copied());
 const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families, journal: s.journal }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });
 // (since 3.246) pages the node no longer uses go back to the machine when it is short (node/relief.mjs); MARE_RELIEF=off leaves it
 if (process.env.MARE_STATE && process.env.MARE_RELIEF !== 'off') createRelief({ log }).start();
@@ -301,8 +308,16 @@ server.on('error', (e) => { log('mare_listen', e?.message); process.exit(1); });
 // a caller that sends its request drop by drop does not hold a place for long
 server.keepAliveTimeout = 65000; server.headersTimeout = 20000; server.requestTimeout = 45000;
 // (since 3.260) backlog: who knocks while the loop is on a long breath waits in the system's own line. With the usual 511 places a burst lost its knocks and those callers waited 30 seconds for nothing
-let doors = null;
-server.listen({ port, host, backlog: 4096, reusePort: true }, () => { doors = moreDoors(server, { port, host, log }); ours.uptime?.open(); console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`); });
+let doors = null, own = null;
+// (since change 383) with the front the node itself listens at a door only this machine sees, and the threads are told which. Where no thread holds the public door any more, it opens that one too
+if (front) { ours.front = front; openDoor = () => { own ||= moreDoors(server, { port, host, n: CROWD.doors + 1, log }); }; if (frontGone) openDoor(); }
+// who got a copy from the front is counted as if the node had answered him, by the same rules, when it has air (node/core.mjs, onlyCount)
+const toCount = []; let counter = null; const round = async () => {
+  for (const [u, h] of toCount.splice(0, ours.crowd.load() > 0.85 ? 5 : 40)) try { const headers = new Headers(); for (const [k, v] of Object.entries(h)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v); headers.set('x-forwarded-for', String(h['x-forwarded-for'] || '').split(',').pop().trim()); await handle(new Request(base + u, { headers }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours, ...(geoOf ? { geoOf } : {}), onlyCount: true }); } catch (e) { log('mare_front', e?.message); }
+  counter = toCount.length ? setTimeout(round, 50) : null; counter?.unref?.();
+};
+counting = (rows) => { let left = rows.length; for (const r of rows) { if (toCount.length >= 50_000) break; left--; toCount.push(r); } counter ||= setTimeout(round, 50); counter.unref?.(); return left; };
+server.listen({ port: front ? 0 : port, host: front ? '127.0.0.1' : host, backlog: 4096, reusePort: true }, () => { const at = server.address()?.port || port; doors = moreDoors(server, { port: at, host: front ? '127.0.0.1' : host, log }); front?.main(at); ours.uptime?.open(); console.log(`Mare Liberum on ${base} · MCP ${base}/mcp · harbours ${base}/harbour · ${db.size()} entries in the index · state ${disk ? `on disk (${disk.state().loaded} names read)` : 'in memory'} · long memory ${store ? 'on' : 'off'} · immune system ${immune.mode} · countries ${geoOf ? `by table (${geoOf.rows} rows)` : 'off'}${carried.length ? ` · carried over: ${carried.map((c) => `${c.id} (${c.days} days, ${c.names} names, ${c.sightings} sightings)`).join(', ')}` : ''}`); });
 
 // (since 3.248) one question of the node's own right after the start, counted nowhere: it lays out the tables, the doors and the tools the
 // first caller would otherwise wait for (0.8 seconds instead of 0.03)
@@ -332,12 +347,14 @@ async function stop(sig) {
   try { pulse.cause(sig); } catch {}
   try { pulse.end(); } catch {}
   const t = setTimeout(() => process.exit(0), 20000); t.unref?.();
+  try { front?.save(); } catch {}
   try { await disk?.save(); } catch {}
   try { projects?.flush(); } catch {}
   try { await ours.answers.flush(); } catch {}
   try { ours.crew?.stop(); ours.bridge?.stop(); ours.receipts?.stop(); await ours.how?.save(); } catch {}
   console.log(`Mare Liberum: ${sig}, closing`);
-  doors?.close(); server.close(); server.closeIdleConnections?.(); try { ours.uptime?.close(); } catch {}
+  try { front?.main(null); } catch {} // from here the front answers alone, with its copies
+  doors?.close(); own?.close(); server.close(); server.closeIdleConnections?.(); try { ours.uptime?.close(); } catch {}
   for (let i = 0; i < 60 && open > 0; i++) await new Promise((r) => setTimeout(r, 100));
   await Promise.race([Promise.allSettled([...later]), new Promise((r) => setTimeout(r, 5000))]);
   try { await Promise.race([stopBooks(db), new Promise((r) => setTimeout(r, 3000))]); } catch {}

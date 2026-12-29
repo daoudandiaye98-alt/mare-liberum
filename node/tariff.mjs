@@ -38,6 +38,7 @@ export function tariffOf(base, { price = pricingOf(), charged = false } = {}) {
   return {
     schema: 'mare.tariff/1', currency: 'USD', price_version: priceVersion(), what: 'what every door of Mare Liberum costs, what is free, and what one call takes from bought credit',
     doors: doorsOf(b, price),
+    from_one_cent: `${b}/cents`, // (since 29 December 2026) answers, checks and testers for one cent to 99 cents, each with its call (node/cents.mjs)
     credit: [
       { sku: FIRST.sku, usd: FIRST.usd, calls: FIRST.calls, days: FIRST.days, buy: buy(FIRST.sku) },
       { sku: MICRO.sku, usd: MICRO.usd, calls: MICRO.calls, days: MICRO.days, buy: buy(MICRO.sku) },
@@ -68,7 +69,7 @@ export function shortGuide(base, { price = pricingOf(), entries = null } = {}) {
 - An error message, its cause and what ends it: GET ${b}/reef?e=<message> · a command or a build that says itself why it failed: ${b}/reef#run
 - A web page as clean Markdown: GET ${d.read.call} · to read it again later, open the address the answer gives in its header x-sea-delta: only what changed comes back
 - Your own fetch failed? Say why and get the text, the official interface or a clear no: GET ${b}/read?url=<address>&after=403
-- MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway · one tool and one short answer, for a voice assistant or a small model at home: ${b}/mcp/answer
+- MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway · one tool and one short answer, for a voice assistant or a small model at home: ${b}/mcp/answer · for whoever builds pages: ${b}/mcp/customers
 - You run on a computer of your own with a terminal (ChatGPT calls such an agent a dot, Grok a Grok Bot, Meta has Muse): your first two calls, and a rule your person can give you so that you ask here again: ${b}/aboard/dots.md · ${b}/aboard/grokbot.md · ${b}/aboard/muse.md
 Asking is optional and never blocks you: add ms=2000 to a question and the answer, or a no, is there after two seconds.
 
