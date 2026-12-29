@@ -2,13 +2,15 @@
 // sea from an assistant's answer is counted by the assistant's name and the kind of page, and by nothing else. It proves,
 // without the network:
 //   from     utm_source names an assistant only by its exact value (ChatGPT's chatgpt.com, …), a Referer only by its exact host
-//            (www.perplexity.ai, gemini.google.com, …); a look-alike value or host, google.com or no source counts nothing
+//            (www.perplexity.ai, gemini.google.com, …); a look-alike value or host, google.com or no source names no assistant
 //   door     the kind of page comes from the path alone: seen, series, quote, bfcm, history, buy, deal, decide (since 3.95),
 //            atlas, home, trust, other
 //   count    through the node: a navigation with utm_source=chatgpt.com on /seen counts chatgpt/seen once; the same network again
 //            counts nothing that day, another network counts again; a Referer from Perplexity on /about counts perplexity/trust
 //   nobody   a prefetch, the sea's own call, a crawler, an assistant fetching for its person (ChatGPT-User), a driven browser, a
-//            fetch that is no navigation and a Referer from google.com count nothing
+//            fetch that is no navigation count nothing, and a Referer from google.com names no assistant
+//   search   (since 3.279) the people a search engine sends are counted by the same rule and stand apart (from_search): the engine by the
+//            exact host, once per network and day, without the words that were searched, and never among the assistants
 //   kept     the store holds only names and kinds of page: no address, no Referer path, no query, no client string
 //   same     a page answered with utm_source or an assistant's Referer is byte for byte the page answered without
 //   shown    /funnel.json and /open.json carry arrivals (today, total_today, last_7_days, line, rule); the line names the
@@ -37,7 +39,7 @@ for (const k of ['error', 'warn', 'info']) console[k] = () => {};
 const BASE = 'https://mare.test', SITE = { '/llms.txt': { body: readFileSync(join(ROOT, 'site/llms.txt'), 'utf8'), type: 'text/plain; charset=utf-8' } };
 const core = await imp('core.mjs'), { createMem } = await imp('mem.mjs'), { memoryKv } = await imp('flow.mjs');
 const { immune } = await imp('immune.mjs'), { createLedger } = await imp('ledger.mjs'), { payConfig } = await imp('pay.mjs');
-const { ARRIVAL, arrivalFrom, arrivalDoor, arrivalsLine, createArrivals } = await imp('arrivals.mjs');
+const { ARRIVAL, arrivalFrom, arrivalDoor, arrivalsLine, createArrivals, engineFrom, searchLine } = await imp('arrivals.mjs');
 const dir = mkdtempSync(join(tmpdir(), 'mare-arrivals-')), file = join(dir, 'sea.tsv');
 process.once('exit', () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
 writeFileSync(file, ''); writeFileSync(join(dir, 'build.json'), JSON.stringify({ builtAt: '2026-11-20T10:00:00.000Z', entries: 0, lakes: {} }));
@@ -74,9 +76,9 @@ await proof('a Referer names an assistant only by its exact host; its path is ne
 
 console.log('door');
 await proof('the kind of page comes from the path alone', async () => {
-  const want = { '/': 'home', '/seen': 'seen', '/seen.json': 'seen', '/seen/95ed18f796909edf': 'seen', '/seen/quote': 'quote', '/seen/quote.json': 'quote', '/seen/bfcm-2026': 'bfcm', '/seen/series/abc': 'series', '/history/running-shoes': 'history', '/history': 'history', '/buy/e-reader': 'buy', '/buy': 'buy', '/deal': 'deal', '/x402/deal': 'deal', '/decide': 'decide', '/decider': 'other', '/atlas/country/de': 'atlas', '/about': 'trust', '/security': 'trust', '/privacy': 'trust', '/impressum': 'trust', '/learn.md': 'trust', '/earn': 'earn', '/earn.json': 'earn', '/e/crosbynews.com:mcp:weather': 'e', '/site/example.com': 'site', '/index': 'index', '/index/12': 'index', '/routes/shopping': 'other', '/seenery': 'other', '/buyer': 'other', '/e': 'other', '/e/': 'other', '/eat': 'other', '/sites': 'other', '/site': 'other', '/index.csv': 'other', '/index/abc': 'other', '/indexnow.json': 'other', '/earnings': 'other', '/earn/x': 'other' };
+  const want = { '/': 'home', '/seen': 'seen', '/seen.json': 'seen', '/seen/95ed18f796909edf': 'seen', '/seen/quote': 'quote', '/seen/quote.json': 'quote', '/seen/bfcm-2026': 'bfcm', '/seen/series/abc': 'series', '/history/running-shoes': 'history', '/history': 'history', '/buy/e-reader': 'buy', '/buy': 'buy', '/deal': 'deal', '/x402/deal': 'deal', '/decide': 'decide', '/decider': 'other', '/atlas/country/de': 'atlas', '/about': 'trust', '/security': 'trust', '/privacy': 'trust', '/impressum': 'trust', '/learn.md': 'trust', '/earn': 'earn', '/earn.json': 'earn', '/e/crosbynews.com:mcp:weather': 'e', '/site/example.com': 'site', '/index': 'index', '/index/12': 'index', '/routes/shopping': 'other', '/seenery': 'other', '/buyer': 'other', '/e': 'other', '/e/': 'other', '/eat': 'other', '/sites': 'other', '/site': 'other', '/index.csv': 'other', '/index/abc': 'other', '/indexnow.json': 'other', '/earnings': 'other', '/earn/x': 'earn', '/earn/find/few': 'earn', '/reef': 'reef', '/reef/git-push': 'reef', '/reefs': 'other', '/code': 'code', '/code/py-read': 'code', '/codex': 'other', '/ways/npm': 'ways', '/wayside': 'other', '/x402-apis': 'apis', '/x402-apis/news': 'apis' };
   for (const [p, d] of Object.entries(want)) assert.equal(arrivalDoor(p), d, p);
-  assert.equal(arrivalDoor('/seen?utm_source=chatgpt.com'), 'seen'); assert.deepEqual([...ARRIVAL.doors].sort(), ['atlas', 'bfcm', 'buy', 'deal', 'decide', 'e', 'earn', 'history', 'home', 'index', 'other', 'quote', 'seen', 'series', 'site', 'trust']);
+  assert.equal(arrivalDoor('/seen?utm_source=chatgpt.com'), 'seen'); assert.deepEqual([...ARRIVAL.doors].sort(), ['apis', 'atlas', 'bfcm', 'buy', 'code', 'deal', 'decide', 'e', 'earn', 'history', 'home', 'index', 'other', 'quote', 'reef', 'seen', 'series', 'site', 'trust', 'ways']);
 });
 
 console.log('count');
@@ -125,13 +127,23 @@ await proof('a prefetch, the sea\'s own call, a crawler, ChatGPT-User, a driven 
   assert.equal(JSON.stringify(await today()), before);
 });
 
+console.log('search');
+await proof('a person a search engine sends is counted under its name, once per network and day, apart from the assistants; a look-alike host and a crawler are not', async () => {
+  for (const [r, want] of [['https://www.google.com/', 'google'], ['https://www.google.co.uk/search?q=x', 'google'], ['android-app://com.google.android.googlequicksearchbox/', 'google'], ['https://www.bing.com/', 'bing'], ['https://duckduckgo.com/', 'duckduckgo'], ['https://yandex.ru/', 'yandex'], ['https://de.search.yahoo.com/', 'yahoo'], ['https://search.brave.com/', 'brave'], ['https://www.google.com.evil.dev/', null], ['https://notgoogle.com/', null], ['https://mail.google.com/', null], ['https://gemini.google.com/app', null], ['https://chatgpt.com/', null], ['', null], [null, null]]) assert.equal(engineFrom({ referer: r }), want, String(r));
+  const of = async () => (await funnel()).arrivals.from_search, was = await of(), assistants = JSON.stringify(await today()), G = '198.18.7.7', go = (path, referer, o = {}, ip) => call(path, { headers: nav({ referer, ...o }), ...(ip ? { ip } : {}) });
+  await go('/earn/find/few', 'https://www.google.com/search?q=secret+words', {}, G); await go('/earn/find/few', 'https://www.google.com/', {}, G); await go('/reef', 'https://www.google.de/', {}, G); await go('/code', 'https://www.bing.com/search?q=secret+words'); await go('/code', 'https://www.bing.com/', { 'user-agent': UA.gptbot }); await go('/code', 'https://www.bing.com.evil.dev/');
+  const is = await of(), more = (e, d) => (is.today[e]?.[d] || 0) - (was.today[e]?.[d] || 0); assert.equal(more('google', 'earn'), 1); assert.equal(more('google', 'reef'), 1); assert.equal(more('bing', 'code'), 1); assert.equal(is.total_today - was.total_today, 3); assert.equal(JSON.stringify(await today()), assistants, 'none of them stands among the assistants'); assert.match(is.line, /^People who came from a search engine today: \d+ \(Google \d+, Bing \d+\)\.$/); assert.match(is.rule, /what was searched for is not known here/); assert.equal(is.last_7_days.days.length, 7); assert.ok(is.last_7_days.by_engine.google >= 2); assert.ok(!('google' in (await funnel()).arrivals.last_7_days.by_assistant));
+  for (const k of kv.keys('arrival:')) assert.ok(!/secret|words|198\.18/.test(JSON.stringify(await kv.get(k))), 'neither the words nor the address');
+  const o = await call('/open.json', { headers: { accept: 'application/json', 'user-agent': UA.tool }, ip: '127.0.0.1' }); assert.equal(o.j.arrivals.from_search.line, is.line); assert.equal(searchLine({ chatgpt: { earn: 4 } }), 'People who came from a search engine today: 0.');
+});
+
 console.log('kept');
 await proof('the store holds only names and kinds of page: no address, no Referer path, no query, no client string', async () => {
   const keys = kv.keys('arrival:'); assert.ok(keys.length >= 1, 'a day is kept');
   for (const k of keys) {
     assert.match(k, /^arrival:day:\d{4}-\d{2}-\d{2}$/);
     const v = await kv.get(k), raw = JSON.stringify(v);
-    for (const [name, ds] of Object.entries(v)) { assert.ok(ARRIVAL.names.some(([x]) => x === name), name); for (const [d, c] of Object.entries(ds)) { assert.ok(ARRIVAL.doors.includes(d), d); assert.ok(Number.isInteger(c) && c > 0); } }
+    for (const [name, ds] of Object.entries(v)) { assert.ok([...ARRIVAL.names, ...ARRIVAL.engines].some(([x]) => x === name), name); for (const [d, c] of Object.entries(ds)) { assert.ok(ARRIVAL.doors.includes(d), d); assert.ok(Number.isInteger(c) && c > 0); } }
     for (const bad of [A, B, C, '203.0.113', 'is-mare-liberum-safe', 'search', 'utm', 'Mozilla', 'perplexity.ai', 'chatgpt.com']) assert.ok(!raw.includes(bad), `${bad} is not kept`);
   }
 });
@@ -205,8 +217,11 @@ if (!process.argv.includes('--no-controls')) {
     ['an entry of the open index counted as other', 'node/arrivals.mjs', "  if (/^\\/e\\/[^/]+$/.test(p)) return 'e';\n", ''],
     ['a site\'s page counted as other', 'node/arrivals.mjs', "  if (/^\\/site\\/[^/]+$/.test(p)) return 'site';\n", ''],
     ['the index matched as a prefix', 'node/arrivals.mjs', "if (/^\\/index(\\/\\d+)?$/.test(p)) return 'index';", "if (/^\\/index/.test(p)) return 'index';"],
-    ['the earning page counted as other', 'node/arrivals.mjs', "  if (/^\\/earn(\\.json)?$/.test(p)) return 'earn';\n", ''],
-    ['a new kind left out of the kinds kept', 'node/arrivals.mjs', "'trust', 'e', 'site', 'index', 'earn', 'other'", "'trust', 'e', 'site', 'index', 'other'"],
+    ['the earning page counted as other', 'node/arrivals.mjs', "  if (/^\\/earn(\\.json|\\/|$)/.test(p)) return 'earn';\n", ''],
+    ['whom a search engine sends counts nowhere', 'node/arrivals.mjs', ' || engineFrom(at); if', '; if'],
+    ['whom a search engine sends stands among the assistants', 'node/arrivals.mjs', 'per = of(ASSISTANTS), found', 'per = all, found'],
+    ['a host that only looks like an engine counts', 'node/arrivals.mjs', "find(([, , rx]) => rx.test(host))", "find(([n]) => host.includes(n))"],
+    ['a new kind left out of the kinds kept', 'node/arrivals.mjs', "'trust', 'e', 'site', 'index', 'earn', 'reef'", "'trust', 'e', 'site', 'index', 'reef'"],
     ['the kinds of page left out of llms.txt', 'site/llms.txt', 'Arrivals by kind of page (since 3.204): ', 'Arrivals by kind of page: '],
   ];
   for (const [name, f, from, to] of CONTROLS) {

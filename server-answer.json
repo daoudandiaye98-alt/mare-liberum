@@ -3,7 +3,7 @@
   "name": "dev.mareliberum/answer",
   "title": "Web answers: one question, one short answer, its source",
   "description": "One question, one short web answer with its source. For voice assistants and local LLMs. No key.",
-  "version": "3.278.0",
+  "version": "3.279.0",
   "websiteUrl": "https://mareliberum.dev/home-assistant",
   "repository": {
     "url": "https://github.com/daoudandiaye98-alt/mare-liberum",
