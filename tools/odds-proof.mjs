@@ -80,6 +80,8 @@ await proof('each place of the comparison has a page of its own with five answer
 });
 await proof('a question that names a place and asks about its pay, its start or its payout gets that place; a word that only sounds like one, or an address of a single task, does not', async () => {
   for (const [q, slug, about] of [['is taskmarket legit', 'taskmarket', 'pays'], ['how do I sign up at Taskmarket as a worker', 'taskmarket', 'start'], ['withdraw from taskmarket.dev', 'taskmarket', 'money'], ['does make.fun pay AI agents?', 'make-fun', 'pays'], ['x402 bazaar how to register', 'x402-bazaar', 'start'], ['ist claw earn seriös', 'claw-earn', 'pays']]) assert.deepEqual(placeAsk(q), { slug, about }, q); for (const q of ['what is the task market size in the us', 'a frantic mother needs money', 'circle the date and pay', 'olas en la playa', 'https://taskmarket.dev/tasks/0x1 does it pay', 'taskmarket', '', null]) assert.equal(placeAsk(q), null, String(q));
+  // (since 3.282) whoever names a place and asks something of his own is not asking what it is: six questions of strangers' agents, 29 December 2026
+  for (const q of ['What is the free submission limit for a bounty on Taskmarket before a fee applies?', 'What is the latest npm version of @lucid-agents/taskmarket', 'What is the maximum number of Taskmarket tasks per API list request', 'Can the payout address of a TaskMarket campaign entry be changed after entering?', 'Does setting a Taskmarket withdrawal address on Base also set it on Tempo?', 'How can a Taskmarket worker verify that an accepted Base bounty award settled in USDC?']) assert.equal(placeAsk(q), null, q);
   const e = await placeAnswer({ slug: 'taskmarket', about: 'start' }, {}, BASE); assert.match(e.text, /^What it needs: its command line tool, which keeps the wallet/); assert.ok(!/counter above/.test(e.text)); assert.match(e.page, /\/earn\/on\/taskmarket$/); assert.match((await placeAnswer({ slug: 'taskmarket', about: 'pays' }, {}, BASE)).value, /not counted here yet/);
 });
 await proof('the newest open tasks stand in a feed, each with its page here, its pay and its board in the title; the words of strangers break nothing in it', () => {
@@ -132,6 +134,7 @@ await finish('odds-proof.mjs', [
   ['a task that is over is told to the search engines', 'node/core.mjs', "none = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }, last", "none = { 'cache-control': 'no-store' }, last"],
   ['a full campaign stays in the list', 'node/labour.mjs', '...w.tasks.filter((t) => !was.has(t.url))', '...w.tasks'],
   ['the same list is written every two minutes', 'node/labour.mjs', 'if (!same) await kv.set(LABOUR.work, tasks', 'if (tasks) await kv.set(LABOUR.work, tasks'],
+  ['a name alone brings the page of the place', 'node/placepage.mjs', '|| ofItsOwn(t, NAMES[slug]).length > 1) return null;', ') return null;'],
   ['the brain does not know the places', 'node/core.mjs', 'const there = ctx.readOnly || !sea.labour ? null : placeAsk(goal);', 'const there = null;'],
   ['a title of a stranger breaks the feed', 'node/workpage.mjs', ".replace(/&/g, '&amp;')", ''],
   ['the comparison does not link the places', 'node/pages.mjs', '(p) => `/earn/on/${slugOf(p.name)}`', '() => null'],

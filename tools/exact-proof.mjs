@@ -181,7 +181,13 @@ await proof('(3.250) how far two places are apart in a straight line: from both 
   for (const q of ['how far is it from Köln to Dakar?', 'Wie weit ist Hamburg von Berlin entfernt?', 'Entfernung von Köln nach Dakar', 'Luftlinie Berlin Hamburg', 'how many km from Lisbon to Porto', 'What is the distance from New York to Los Angeles?']) assert.equal(ask(q)?.id, 'place.distance', q);
   for (const q of ['driving distance between Berlin and Paris', 'distance between Berlin and Paris by car', 'how far is the moon from earth', 'how long does it take from Berlin to Paris', 'distance from my home to Berlin', 'distance between two points', 'edit distance between strings and lists', 'distance between Trinidad and Tobago and Barbados', 'How far did he run']) assert.notEqual(ask(q)?.id, 'place.distance', q);
 });
+await proof('(3.282) which Node a package of npm asks for: its own engines field, of the version that was said or of the newest; an Ethereum node, a half version and two names are another question', async () => {
+  const of = (q) => X.ask(q); for (const [q, key] of [['What is the minimum Node.js version declared by @sealcove/sdk 0.6.0 on npm?', 'npm:@sealcove/sdk@0.6.0:node'], ['minimum node version for vite', 'npm:vite@latest:node'], ['engines field of express@5.1.0 on npm', 'npm:express@5.1.0:node'], ['which node.js version does @modelcontextprotocol/sdk need', 'npm:@modelcontextprotocol/sdk@latest:node']]) { const a = of(q); assert.equal(a?.key, key, q); assert.equal(a.ways[0].pick, '.engines.node'); assert.match(a.ways[0].url, /^https:\/\/registry\.npmjs\.org\//); }
+  assert.equal(of('What is the minimum Node.js version declared by @sealcove/sdk 0.6.0 on npm?').ways[0].url, 'https://registry.npmjs.org/@sealcove%2Fsdk/0.6.0'); for (const q of ['what node version do I need for an ethereum node', 'which node version does vite 6 require', 'does react 19 require node 20', 'which node do express and vite need', 'node version of my server']) assert.notEqual(of(q)?.id, 'package.node', q); assert.equal(of('latest node version').id, 'runtime.version');
+});
+
 await finish('exact-proof.mjs', [
+  ['the newest version answers for the one that was said', 'node/exact.mjs', "? num[0] : num.length ? null : 'latest';", "? 'latest' : num.length ? null : 'latest';"],
   ['a name both registries have is guessed', 'node/exact.mjs', 'by.has(n.toLowerCase()) ? null : id', 'id'],
   ['a road is measured through the air', 'node/exact.mjs', 'if (ROAD.test(g)) return null; const m = FAR', 'const m = FAR'],
   ['the first of several winners', 'node/exact.mjs', 'if (t.year && many.length !== 1) return null;', ''],
