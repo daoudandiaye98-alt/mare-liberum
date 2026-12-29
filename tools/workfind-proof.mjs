@@ -283,7 +283,7 @@ await finish('workfind-proof.mjs', [
   ['a language far down in the text is not seen', P, 'const tools = madeWith(t);', 'const tools = madeWith(head);'],
   ['an agent that writes Rust is sent to a Python task', P, 'if (mine.size && r.langs.size && !kin) return 0;', ''],
   ['what a person is told ends with a list', 'node/forperson.mjs', 'if (paid) parts.push(MORNING(base));', ''],
-  ['the page of the jobs holds no address for an agent', 'node/core.mjs', 'for_your_agent: agentDoors(base), that_fit', 'that_fit'],
+  ['the page of the jobs holds no address for an agent', 'node/core.mjs', 'for_your_agent: { ...quickDoors(base), ...agentDoors(base) }, that_fit', 'that_fit'],
   ['the agent takes a task without a yes', P, 'and wait for my yes before you take one', 'and take the best one'],
   ['many questions of one program are many callers', 'node/adoption.mjs', 'if (c && !jobs.has(c) && jobs.size', 'if (c && jobs.size'],
   ['a library is a program with a name', 'node/flow.mjs', "new Set(['unknown', 'mcp-client', 'a2a'])", "new Set(['unknown', 'mcp-client', 'a2a', 'tool'])"],

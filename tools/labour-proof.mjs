@@ -171,7 +171,7 @@ await finish('labour-proof.mjs', [
   ['the contests with a fee are not told', 'node/labour.mjs', 'if (n.with_an_entry_fee) s.push', 'if (false) s.push'],
   ['what it paid is hidden', 'node/labour.mjs', 'm?.paid_ever_usd && m.accounts_ever_paid ?', 'false ?'],
   ['the contests wait for the record of payments', 'node/labour.mjs', '.then((t) => JSON.parse(t).summary).catch(() => null)', '.then((t) => JSON.parse(t).summary)'],
-  ['the address people hand to their agents leads nowhere', 'node/labour.mjs', 'for_your_agent: agentDoors(base),', ''],
+  ['the address people hand to their agents leads nowhere', 'node/labour.mjs', 'for_your_agent: { ...quickDoors(base), ...agentDoors(base) },', ''],
   ['the title counts where nothing was read', 'node/pages.mjs', "${month ? ' and what is open today' : ''}", ' and what is open today'],
   ['what was paid is counted by the bounty and not by the place', 'node/labour.mjs', 'each.reduce((n, x) => n + x.price * x.paid, 0)', 'each.reduce((n, x) => n + x.price, 0)'],
   ['a bounty without money is offered', 'node/labour.mjs', "x.visibility === 'public' && x.funded === true &&", "x.visibility === 'public' &&"],
