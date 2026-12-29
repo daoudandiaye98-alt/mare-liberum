@@ -64,4 +64,4 @@ export const FRAGEN = Object.freeze([
   ['Kann es eine Seite lesen, die noch nicht online ist?', 'Ja. Nach dem ersten Bericht fügen Sie den neuen Text oder das HTML einfach ein. Nichts davon wird veröffentlicht, und der Text selbst wird nicht gespeichert.'],
   ['Welches Modell, und wohin geht der Text?', 'Offene Modelle auf Servern von Hetzner in der EU. Hetzner gibt an, nichts von dem zu speichern, was dort gefragt wird. Wir bewahren die zehn Personen, die Zahl, die auf Ihrer Seite gefundenen Worte und unsere Vorschläge 30 Tage auf, damit dieselben zehn wiederkommen können.'],
 ]);
-export const KURZ = 'Zehn simulierte Kunden lesen Ihre Seite. Jeder hat eine Frage, bevor er kauft, anfragt oder bucht, und sagt, ob die Seite sie beantwortet. Sie sehen, was fehlt, und bekommen die Sätze dafür. Nach Ihrer Änderung lesen dieselben zehn noch einmal.';
+export const KURZ = 'Zehn simulierte Kunden lesen Ihre Seite, jeder mit einer Frage vor Kauf, Anfrage oder Buchung. Der Bericht sagt, was fehlt, und gibt Ihnen die Sätze dafür. Kostenlos testen.';
