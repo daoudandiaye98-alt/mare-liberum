@@ -26,6 +26,11 @@ await proof('(since 3.264) a call of our own that was counted by mistake is take
 await proof('(since 3.275) the sessions of programs under the name of a browser stay in the count and are named beside it, for today, yesterday and the week', () => {
   const d1 = new Date(Date.parse(at) - 864e5).toISOString().slice(0, 10), old = new Date(Date.parse(at) - 8 * 864e5).toISOString().slice(0, 10), w = B.boardDoc({ at, adoption, open, mistakes: {}, book: { [day]: { 'src:masked': 2 }, [d1]: { 'src:masked': 30 }, [old]: { 'src:masked': 500 } } }), s = w.working_sessions_of_others; assert.deepEqual([s.of_these_under_a_browsers_name.today, s.of_these_under_a_browsers_name.yesterday, s.of_these_under_a_browsers_name.last_7_days], [2, 30, 32]); assert.deepEqual([s.today_utc, s.yesterday_utc], [12, 43], 'nothing is taken off'); assert.match(B.boardPage('https://mare.test', w), /43<\/[a-z]+> sessions, <?[^,]*30[^,]*of them under the name of a browser|43 sessions, 30 of them under the name of a browser/); assert.equal(B.boardDoc({ at, adoption, open, mistakes: {}, book: {} }).working_sessions_of_others.of_these_under_a_browsers_name, undefined);
 });
+await proof('(since 3.277) runs that were ordered with a task we pay for stay in the count and are named beside it; without any nothing is said', async () => {
+  const { ORDERED, CHANNELS, channelOf } = await import('../node/adoption.mjs'); for (const c of ORDERED) { assert.equal(channelOf(c), c); assert.match(CHANNELS[c], /runs that were ordered$/); } assert.equal(Object.values(CHANNELS).filter((x) => /ordered/.test(x)).length, ORDERED.length, 'every channel of ordered runs is among them');
+  const d1 = new Date(Date.parse(at) - 864e5).toISOString().slice(0, 10), w = B.boardDoc({ at, adoption, open, mistakes: {}, book: { [day]: { 'session@taskmarket': 4, 'session@link': 9 }, [d1]: { 'session@makefun': 5, 'session@taskmarket': 6 } } }), s = w.working_sessions_of_others; assert.deepEqual([s.of_these_ordered_by_us.today, s.of_these_ordered_by_us.yesterday, s.of_these_ordered_by_us.last_7_days], [4, 11, 15]); assert.deepEqual([s.today_utc, s.yesterday_utc], [12, 43], 'nothing is taken off');
+  assert.match(B.boardPage('https://mare.test', w), /Ordered by us, with a task we pay for: 4 today, 11 yesterday\./); const none = B.boardDoc({ at, adoption, open, mistakes: {}, book: { [day]: { 'session@link': 9 } } }); assert.equal(none.working_sessions_of_others.of_these_ordered_by_us, undefined); assert.doesNotMatch(B.boardPage('https://mare.test', none), /Ordered by us/);
+});
 await proof('who an answer was for is told by the door and the name, as the crowd is', () => { assert.deepEqual([rankOf({ url: '/mcp', method: 'POST', headers: {} }), rankOf({ url: '/earn', method: 'GET', headers: { 'user-agent': 'Mozilla/5.0' } }), rankOf({ url: '/earn', method: 'GET', headers: { 'user-agent': 'SomeBot/1.0 (crawler)' } })], [1, 2, 3]); });
 noNetwork(() => null);
 await proof('on the node: the page and the data say the same; own calls and a crawler move nothing', async () => {
@@ -36,6 +41,8 @@ await proof('on the node: the page and the data say the same; own calls and a cr
 const P = 'node/board.mjs';
 await finish('board-proof.mjs', [
   ['programs under the name of a browser are not named', P, "...(masked.last_7_days ? { of_these_under_a_browsers_name: masked } : {}),", ''],
+  ['runs that were ordered pass for free demand', P, ' ...(ordered.last_7_days ? { of_these_ordered_by_us: ordered } : {}),', ''],
+  ['only one of the boards counts as ordered', 'node/adoption.mjs', "Object.freeze(['makefun', 'taskmarket'])", "Object.freeze(['makefun'])"],
   ['what was not measured is nought', P, "answers: a ? {", "answers: true ? {"],
   ['scripts are crawlers', P, "sum(['crawler', 'ai-crawler', 'search', 'search-ai'])", "sum(['crawler', 'ai-crawler', 'search', 'search-ai', 'tool'])"],
   ['an own payment is a sale to others', P, 'sales_to_others_in_total: num(till?.fromOthers)', 'sales_to_others_in_total: num(till?.sales)'],
