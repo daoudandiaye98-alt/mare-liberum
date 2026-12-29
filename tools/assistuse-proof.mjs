@@ -217,7 +217,7 @@ await proof('llms.txt says what is counted and what never is; the guidance of /o
   const g = (await call('/openapi.json', { ua: UA.tool, headers: { accept: 'application/json' } })).j.info['x-guidance']; assert.ok(g.length < 4000, String(g.length));
 });
 await proof('every assistant the census names has its own key', async () => {
-  const src = readFileSync(join(ROOT, 'node/core.mjs'), 'utf8'), names = [...src.matchAll(/, 'assistant', '([^']+)'\]/g)].map((m) => m[1]); assert.ok(names.length >= 7);
+  const src = readFileSync(join(ROOT, 'node/callers.mjs'), 'utf8'), names = [...src.matchAll(/, 'assistant', '([^']+)'\]/g)].map((m) => m[1]); assert.ok(names.length >= 7);
   for (const n of names) assert.ok(Object.hasOwn(ASSIST_USE.names, n), n);
 });
 await proof('proof:assistuse in package.json', async () => {
