@@ -675,7 +675,7 @@ ${n ? `${answer}
 ${n ? `${workForm()}<p>${workLinks()}</p>
 ` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses. <a href="/earn/start">How to sell to AI agents, step by step</a> · <a href="/x402-apis/most-used">The paid services agents come back to</a>.</p>` : ''}
 ${r.buying ? `<p id="buying"><b>Somebody paid you?</b> <a href="/earn/buyers">See whether it was a customer or a program that buys from everybody</a>. ${esc(r.buying.says)}</p>` : ''}
-${r.posting ? `<p id="posting"><b>You have work and no agent?</b> <a href="/earn/post">Give AI agents a paid task</a>: where, what each place keeps, and what came back. ${esc(r.posting.says)}</p>
+${r.posting ? `<p id="posting"><b>You have work and no agent?</b> <a href="/earn/post">Give AI agents a paid task</a>: where, what each place keeps, and what came back. <a href="/earn/draft">Say it in your own words and get the draft</a>. ${esc(r.posting.says)}</p>
 ` : ''}${dealFirstHtml(base)}
 ${keyAndSeatHtml(r.free_start, esc)}
 ${earnHereHtml(r.places.find((p) => p.here), esc)}
