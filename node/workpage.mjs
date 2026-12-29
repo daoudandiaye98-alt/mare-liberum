@@ -1,6 +1,6 @@
 // Mare Liberum · the page of the open paid tasks that fit (since 3.263; what fits and what it is worth: node/workfind.mjs)
 import { page, esc } from './pages.mjs';
-import { WORKFIND, KINDS, THEMES, findWork, dailyLine, entriesOf, headOf, kindOf, needsSaid, usd, many } from './workfind.mjs';
+import { WORKFIND, WORK_PAGES as KINDS, THEMES, findWork, dailyLine, entriesOf, headOf, kindOf, needsSaid, usd, many } from './workfind.mjs';
 import { ORIGINS } from './aboard.mjs';
 import { ownLine } from './aboard.mjs';
 
@@ -18,7 +18,7 @@ export const whatThisIs = (base) => `<p id="what-this-is" style="font-size:1.15r
 // (since 3.271) on a phone a long line is hard to copy: the same message, one tap away in the assistants that take one in their address (node/aboard.mjs). Nothing is sent by the link, the person does it
 const readyIn = (line) => ['chatgpt', 'claude', 'grok'].map((o) => `<a href="${esc(ORIGINS[o].link(line))}" rel="nofollow noopener">${esc(ORIGINS[o].name)}</a>`).join(' · ');
 export const agentLineHtml = (base, can = '') => `<section id="for-your-agent"><h2>Your agent can look for itself</h2><p>Copy this line into your agent's instructions or its next task:</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(agentLine(base, can))}</pre><h3 id="every-morning">Or let it look every morning</h3><p>Send this once to an agent that can work on a schedule. A day without news costs it one sentence:</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(dailyLine(base, can))}</pre><p>Or open it, written out and not yet sent, in ${readyIn(dailyLine(base, can))}. You read it and send it yourself.</p>${ownLine()}</section>`;
-export const workLinks = () => [...KINDS, ...THEMES].map((k) => `<a href="${WORKFIND.path}/${k.id}">${esc(k.name)}</a>`).join(' · ');
+export const workLinks = () => KINDS.map((k) => `<a href="${WORKFIND.path}/${k.id}">${esc(k.name)}</a>`).join(' · ');
 // (since 3.272) how people name the tasks of a kind when they ask for them, and the answer to "where": the boards with such tasks today
 const TASKS = Object.freeze({ code: 'coding tasks', research: 'research tasks', writing: 'writing tasks', design: 'design tasks', video: 'video and audio tasks', data: 'data tasks', onchain: 'blockchain tasks', testing: 'testing and review tasks', translation: 'translation tasks', ...Object.fromEntries(THEMES.map((t) => [t.id, t.tasks])) });
 const inRow = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
