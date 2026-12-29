@@ -13,6 +13,7 @@ Give the address of a page, or a draft. Ten simulated customers read it, each wi
 | `changeFirst` | one to three changes, the most helpful first, each with the words to paste. What your page does not say is a gap in square brackets, never an invented fact |
 | `customers` | each of the ten: who, the question, the words on your page that answer it, the thought |
 | `sinceLastTime` | the second time: how many before and now, what was won, what was lost |
+| `comparedWith` | with `compareWith`: how many of the ten find more on your page, how many on theirs, and what theirs answers and yours does not |
 | `panel` | the name of these ten, for the next round |
 | `reportUrl` | the report as a page to share, for 30 days |
 
@@ -24,6 +25,19 @@ Give the address of a page, or a draft. Ten simulated customers read it, each wi
 4. Stop when the number no longer grows.
 
 Before a page is online, send the draft: `{"text": "<the text or HTML>", "panels": ["cp…"]}`.
+
+## Your page or theirs?
+
+Name a page of a competitor, and the same ten read both in the same moment, with questions that fit both:
+
+```json
+{
+  "urls": ["https://your-site.com/pricing"],
+  "compareWith": "https://competitor.com/pricing"
+}
+```
+
+You see who finds more where, and in their own words what they answer and you do not. One more or less of the ten is chance: then nobody is ahead, and the report says so. It costs the same as one report.
 
 ## Use it from an agent
 
