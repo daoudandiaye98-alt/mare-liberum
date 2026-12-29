@@ -90,6 +90,20 @@ ${x.sellers.length ? `<p>In the order of customers who paid on three days or mor
 <p class="muted"><small>${esc(HOW)}${d ? ` From ${esc(d.from)} to ${esc(d.to)}, new every day.` : ''} ${esc(NOTICE)} As data: <a href="${SELLERS.all}?fmt=json">${SELLERS.all}?fmt=json</a>, CC BY 4.0.</small></p>`,
   d ? { '@context': 'https://schema.org', '@type': 'Dataset', name: 'The x402 services AI agents come back to', description: about, url: `${base}${SELLERS.all}`, license: 'https://creativecommons.org/licenses/by/4.0/', creator: { '@type': 'Organization', name: 'Mare Liberum', url: base }, dateModified: d.at, temporalCoverage: `${d.from}/${d.to}`, isAccessibleForFree: true, distribution: { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${base}${SELLERS.all}?fmt=json` } } : undefined, undefined, d ? {} : { robots: 'noindex' });
 }
+// what the guide for whoever begins to sell (/earn/start, node/pages.mjs) says beside its steps: what was counted, and how the first payment came here. The numbers of the steps are those of EARN_START (node/earn.mjs)
+export function startFacts({ bought = null, sellers = null, buyers = null } = {}) {
+  const n = bought?.numbers, f = buyers?.numbers?.first_payment, K = (n?.kinds || []).filter((k) => k.slug && k.came_back).slice(0, 5), at = (k) => `<a href="${BOUGHT.kinds}/${k.slug}">${esc(k.kind)}</a>`, asked = K.filter((k) => k.usual_price_usd), small = n?.the_others || n, N = Object.keys(sellers?.sellers || {}).length;
+  return {
+    lead: n ? `It is possible, and it is still small: of ${many(small.sellers, 'seller', 'sellers')} with a customer in the seven days to ${spoken(n.to)}, half took ${sum(small.half_took_at_most_usd || 0)} or less.${N ? ` <a href="${SELLERS.all}">${many(N, 'seller', 'sellers')} had customers who came back</a>: that is what these steps are for.` : ''}` : '',
+    add: {
+      ...(K.length ? { 0: `Where most sellers had a customer who came back: ${K.map((k) => `${at(k)} (${fmt(k.came_back)} of ${fmt(k.sellers_listed)})`).join(', ')}. <a href="${BOUGHT.path}">All kinds</a>.` } : {}),
+      ...(asked.length ? { 2: `Half of all sellers ask no more than this for a call: ${asked.map((k) => `${esc(k.kind)} ${usd(k.usual_price_usd)}`).join(', ')}.` } : {}),
+      3: 'So it went here: five payments of our own brought our doors into PayAI\'s catalogue on 27 December 2026, 15:41 UTC. The first payment from outside came 19 hours and 38 minutes later: one cent, from a program that tests sellers.',
+      4: `${f?.after_three_quiet_days ? `Of ${fmt(f.after_three_quiet_days)} sellers that were paid after at least three quiet days, ${fmt(f.came_from_them)} had such a program first. ` : ''}<a href="/earn/buyers">Look up who paid you</a>: your domain is enough.`,
+      5: 'Keep what is bought as it is: the same address, the same price, the same form of answer. Who comes back is a program, and a changed answer breaks it.',
+    },
+  };
+}
 export const sellerPaths = (d) => (d ? Object.keys(d.sellers).map(pathOf) : []);
 export const sellersMap = (d, base) => `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sellerPaths(d).map((p) => `<url><loc>${esc(base + p)}</loc><lastmod>${esc(dayAfter(d.to, 1))}</lastmod></url>`).join('')}</urlset>`;
 

@@ -702,13 +702,14 @@ export function authorPage(base, r) {
 <table><tbody>${r.works.map((w) => `<tr><td><a href="/works/${esc(w.id)}">${esc(w.title)}</a><br><span class="muted"><small>${esc(w.kind)} · ${esc(String(w.at).slice(0, 10))}</small></span></td><td>score ${w.score}<br><small>+${w.votes.up} −${w.votes.down}</small></td></tr>`).join('')}</tbody></table>`;
   return page(base, `/works/by/${encodeURIComponent(r.by)}`, `Works by ${r.by} · Mare Liberum`, `Results ${r.by} published to the commons of strong work.`, body).replace('<head>', '<head><meta name="robots" content="noindex">');
 }
-export function earnStartPage(base, steps) {
-  const body = `<p class="muted" style="margin:0"><a href="/earn">Earn</a></p><h1>From agent to paid provider</h1>
-<p style="font-size:1.15rem">The shortest honest path to the first paid call: one useful capability, priced per call, where agents look.</p>
-<ol>${steps.map(([t, d]) => `<li><b>${esc(t)}</b><br>${esc(d)}</li>`).join('')}</ol>
+// facts: what was counted this week, sentence by sentence (startFacts, node/seller.mjs): { lead, add: { <step>: <markup> } }
+export function earnStartPage(base, steps, facts = {}) {
+  const body = `<p class="muted" style="margin:0"><a href="/earn">Earn</a></p><h1>How to sell to AI agents: from one address to a customer who comes back</h1>
+<p style="font-size:1.15rem">The shortest honest path to the first paid call: one useful capability, priced per call, where agents look.${facts.lead ? ` ${facts.lead}` : ''}</p>
+<ol>${steps.map(([t, d], i) => `<li><b>${esc(t)}</b><br>${esc(d)}${facts.add?.[i] ? `<br>${facts.add[i]}` : ''}</li>`).join('')}</ol>
 <p class="muted"><small>Specs: <a href="https://www.x402.org" rel="nofollow">x402</a> · <a href="https://modelcontextprotocol.io" rel="nofollow">MCP</a> · <a href="https://a2a-protocol.org" rel="nofollow">A2A</a>. Mare Liberum takes no cut.</small></p>`;
-  return page(base, '/earn/start', 'From agent to paid provider · Mare Liberum Earn', 'Seven steps from a useful agent capability to the first paid call: endpoint, x402 price, discovery, who pays you, proof of quality, measurement.', body,
-    { '@context': 'https://schema.org', '@type': 'HowTo', name: 'From agent to paid provider', step: steps.map(([t, d], i) => ({ '@type': 'HowToStep', position: i + 1, name: t, text: d })) });
+  return page(base, '/earn/start', 'How to sell to AI agents: seven steps to a customer who comes back · Mare Liberum', 'From one useful capability to the first paid call and the first customer who comes back: what is bought, the price, x402, the catalogues, the programs that test you, with what was counted on the chain this week.', body,
+    { '@context': 'https://schema.org', '@type': 'HowTo', name: 'How to sell to AI agents', step: steps.map(([t, d], i) => ({ '@type': 'HowToStep', position: i + 1, name: t, text: d })) });
 }
 export function toolsPage(base) {
   const bm = (js) => esc(`javascript:${js}`);

@@ -82,7 +82,7 @@ import { LABOUR, labourDoc, earnAsk, sayEarn } from './labour.mjs';
 import { SALES, salesDoc, salesPage } from './sales.mjs'; // (since 3.260) what agents earn by selling per call, counted
 import { BUYERS, buyersAsk, answerFor, buyersDoc, buyersPage, paidHtml, whoDoc, whoMd, whoPage } from './buyers.mjs'; import { sinceOf } from './workfind.mjs'; // (since 3.272) who buys from them, and who only tests
 import { BOUGHT, KIND_PATHS, badgeOf, boughtAnswer, boughtAsk, boughtDoc, boughtMd, boughtPage, boughtSvg, kindDoc, kindMd, kindPageHtml, kindsHtml, slugOfKind } from './bought.mjs'; import { HOWMUCH, howMuch, howMuchAsk, howMuchDoc, howMuchMd, howMuchPage } from './howmuch.mjs'; // (since 3.274) what agents pay for, and what one try brings them
-import { SELLERS, sellerAnswer, sellerAsk, sellerDoc, sellerHost, sellerMd, sellerPage, sellerPaths, sellersDoc, sellersMap, sellersMd, sellersPage } from './seller.mjs'; // (since 3.275) each paid service whose customers came back, on a page of its own
+import { SELLERS, sellerAnswer, sellerAsk, sellerDoc, sellerHost, sellerMd, sellerPage, sellerPaths, sellersDoc, sellersMap, sellersMd, sellersPage, startFacts } from './seller.mjs'; // (since 3.275) each paid service whose customers came back, on a page of its own
 import { weatherPage, gaugeViewPage } from './gauge-ui.mjs';
 import { TAIL_MJS, snippetsFor, GAUGE } from './gauge.mjs';
 import { entryBlock, entryListing, verifiedOf, siteReport, siteReportHtml, siteReportMd, offersPage, offersJson, samplePage, sampleMarkdown, SELLER } from './offers.mjs';
@@ -6414,7 +6414,7 @@ async function handleOne(req, db, cfg = {}) {
       return /text\/html/.test(accept) ? html(authorPage(base, r), 300) : json(r, 200, CORS);
     }
     if (path === '/works/authors' || path === '/works/authors.json') return json({ authors: await sea.worksAuthors() }, 200, { 'cache-control': 'public, max-age=600', ...CORS });
-    if (path === '/earn/start') return html(earnStartPage(base, EARN_START), 86400);
+    if (path === '/earn/start') { const [bought, sellers, buyers] = await Promise.all([sea.buyers?.bought?.().catch(() => null), sea.buyers?.sellers?.().catch(() => null), sea.buyers?.look?.().catch(() => null)]); return html(earnStartPage(base, EARN_START, startFacts({ bought, sellers, buyers })), bought ? 3600 : 600); }
     if (path === '/tools') return html(toolsPage(base), 86400);
     if (path === '/report' && req.method === 'POST') return json(await immune.report(await args(), ctx));
     if (path === '/report') return html(reportPage(base), 86400);
