@@ -456,7 +456,7 @@ if (!process.argv.includes('--no-controls')) {
     ['no pace per key', 'node/session.mjs', 'if (rec.rate?.m === m && rec.rate.n >= pace)', 'if (false)'],
     ['no limit of new keys per network', 'node/session.mjs', 'if (n > perNetDay) {', 'if (false) {'],
     ['the network written down in clear', 'node/session.mjs', 'const nk = `session:net:${day}:${netOf(day, net)}`;', 'const nk = `session:net:${day}:${net}`;'],
-    ['an empty key gets no x402 terms (403 instead of the door\'s 402)', 'node/core.mjs', "const res = required(); res.headers.set('x-sea-session-left', String(s.left ?? 0));", "const res = json({ error: 'empty' }, 403); res.headers.set('x-sea-session-left', String(s.left ?? 0));"],
+    ['an empty key gets no x402 terms (403 instead of the door\'s 402)', 'node/core.mjs', "const res = required(s); res.headers.set('x-sea-session-left', String(s.left ?? 0));", "const res = json({ error: 'empty' }, 403); res.headers.set('x-sea-session-left', String(s.left ?? 0));"],
     ['a key past its 30 days still works', 'node/session.mjs', "if (Date.parse(rec.until) <= t) return { ok: false, why: 'expired', until: rec.until, left: 0, used: rec.calls };", ''],
     ['the callback called at every payment (3.83)', 'node/session.mjs', 'if (first && rec.cb?.url && !rec.cb.called) {', 'if (rec.cb?.url) {'],
     ['the answer waits for the callback (3.83)', 'node/core.mjs', 'if (pr.call) callBackOnce(db, cfg, base, sv, pr.call);', 'if (pr.call) await callBackOnce(db, cfg, base, sv, pr.call);'],

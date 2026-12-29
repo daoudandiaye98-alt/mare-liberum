@@ -791,7 +791,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a page of the small credit at the price of a seat (3.248)', 'node/core.mjs', 'c.seat ? c.pp || SEAT.cents', 'c.seat ? SEAT.cents'],
     ['a next call without its body (3.248)', 'node/wall.mjs', "...(ctx.method === 'POST' ? { body_is: 'the body you sent first, unchanged' } : {}), ", ''],
     ['a free way named to a key that has none left (3.248)', 'node/core.mjs', 'free: supply && !(supply.left > 0) ? null : freeRunOf(', 'free: freeRunOf('],
-    ['a 402 that sells the fleet only to a key (3.248)', 'node/wall.mjs', '...(body.sku === ctx.fleet.sku ? [] : [fleetOffer(', '...(body.sku === ctx.fleet.sku || !ctx.ref ? [] : [fleetOffer('],
+    ['a 402 that sells the fleet only to a key (3.248)', 'node/wall.mjs', '...(body.sku === ctx.fleet.sku ? [] : [ctx.pack || fleetOffer(', '...(body.sku === ctx.fleet.sku || !ctx.ref ? [] : [ctx.pack || fleetOffer('],
     ['a stuck network counted at every 402 (3.113)', 'node/orderh.mjs', "if (seen[k]) return v; seen[k] = 1;", "seen[k] = 1;"],
   ];
   for (const [name, f, from, to] of CONTROLS) {
