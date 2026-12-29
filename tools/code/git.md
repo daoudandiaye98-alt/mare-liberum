@@ -53,6 +53,7 @@ SNIPPET
 
 ## git-discard | git | Throw away local changes
 must: discard/drop/throw/reset/revert/undo change/changes/modification/edits git
+not: tag
 also: local uncommitted all in a file my unstaged working directory away the
 src: https://git-scm.com/docs/git-restore | restore
 says: What was never committed does not come back; look first with git status.
@@ -251,8 +252,8 @@ docker logs -f --tail 100 <container>
 ```
 
 ## docker-cp | docker | Copy files out of a container or into it
-must: copy/cp/get/move file/files/folder docker/container
-also: from a to the host container into out local docker between and
+must: copy/cp/get/move file/files/folder/container/host docker/container
+also: from a to the host container into out local docker between and file files folder
 src: https://docs.docker.com/reference/cli/docker/container/cp/ | docker cp
 says: It works on stopped containers too.
 ```bash
@@ -380,13 +381,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm              # setup-python takes cache: pip in the same way
       - run: npm ci
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/mytool
           key: mytool-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
@@ -394,7 +395,7 @@ jobs:
 
 ## gha-schedule | github actions | Run a workflow on a schedule
 must: schedule/cron/daily/hourly/nightly/periodically github/workflow actions/action/workflow
-also: a run every day hour on at time scheduled github trigger with
+also: a run every day hour on at time scheduled github trigger with five fifteen minutes hours week
 src: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows | schedule
 says: Times are UTC and only the default branch counts; at full hours it often starts late.
 ```yaml
@@ -424,8 +425,8 @@ jobs:
         node: [20, 22]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
@@ -494,19 +495,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: mkdir dist && echo hi > dist/a.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: dist, path: dist/ }
   use:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: dist, path: dist }
 ```
 
 ## gha-output | github actions | Pass a value from one step to the next
-must: output/outputs/pass/share github/workflow actions/action/workflow step/steps/job/jobs/value
-also: a value from one to another between next set use variable github the in
+must: output/outputs/pass/share github/workflow actions/action/workflow
+also: a value from one to another between next set use variable github the in output step steps job
 src: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands | GITHUB_OUTPUT
 says: The step needs an id; another job reads it through outputs and needs.
 ```yaml
@@ -641,7 +642,7 @@ docker rmi -f $(docker images -q)
 
 ## docker-ip | docker | Find the IP address of a container
 must: ip/address docker/container
-also: get find a the containers from host docker of
+also: get find a the containers from host docker of see show
 src: https://docs.docker.com/reference/cli/docker/inspect/ | --format
 says: Between containers use the name in a network of your own, the address changes with every start.
 ```bash
