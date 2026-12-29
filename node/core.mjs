@@ -5,6 +5,7 @@
 // It carries no traffic between parties: every entry lists its own endpoints, agents connect directly.
 
 import { createFlow, memoryKv, SeaError, SEA_NOTICE } from './flow.mjs';
+import { readOf } from './peek.mjs';
 import { immune } from './immune.mjs';
 import { classify, callerOf, INDEXERS } from './callers.mjs'; export { classify, callerOf, INDEXERS };
 import { HARBOUR_VERBS, harbourMcp } from './harbour.mjs';
@@ -893,7 +894,7 @@ function certsOf(db, cfg, base) {
   const kv = kvIn(db, cfg), s = CERTS.get(kv); if (s) { s.cfg = cfg; return s; } const own = new URL(base || 'https://mareliberum.dev').hostname;
   const c = createCerts({ kv, own, proof: hostProofOf(db, cfg), ...(cfg.zeugnis || {}), log: (tag, m) => console.error(tag, m), rest: () => immune.atRest('zeugnis'), tally: (take) => sonarOf(db, c.cfg, base).sonar.tally(take),
     // the last door the sea opened there by itself: the round of receipts, or the round of the doors
-    last: async (host) => { const live = (await kv.get('door:live')) || {}, seen = []; for (const r of c.cfg.receipts?.data?.().rows || []) if (covers(host, r.site)) seen.push({ at: r.opened, held: r.held, ...(r.why ? { why: r.why } : {}), ms: r.median_ms, round: 'receipts' }); for (const [id, x] of Object.entries(live)) if (x?.at && covers(host, doorHost(id))) seen.push({ at: x.at, held: !!x.ok, ...(x.ok ? {} : { why: typeof x.s === 'number' && x.s ? `status ${x.s}` : 'it did not answer' }), ...(x.ms?.length ? { ms: x.ms.at(-1) } : {}), round: 'doors' }); return seen.sort((a, b) => (a.at < b.at ? 1 : -1))[0] || null; } });
+    last: async (host) => { const live = (await readOf(kv, 'door:live')) || {}, seen = []; for (const r of c.cfg.receipts?.data?.().rows || []) if (covers(host, r.site)) seen.push({ at: r.opened, held: r.held, ...(r.why ? { why: r.why } : {}), ms: r.median_ms, round: 'receipts' }); for (const [id, x] of Object.entries(live)) if (x?.at && covers(host, doorHost(id))) seen.push({ at: x.at, held: !!x.ok, ...(x.ok ? {} : { why: typeof x.s === 'number' && x.s ? `status ${x.s}` : 'it did not answer' }), ...(x.ms?.length ? { ms: x.ms.at(-1) } : {}), round: 'doors' }); return seen.sort((a, b) => (a.at < b.at ? 1 : -1))[0] || null; } });
   c.cfg = cfg; CERTS.set(kv, c); if (process.env.MARE_STATE && process.env.MARE_ZEUGNIS !== 'off') c.start(); return c;
 }
 export const linesNow = linesOf, certsNow = certsOf;
@@ -1472,7 +1473,7 @@ async function doorsOfHost(db, cfg, base, host, { look = false } = {}) {
   const kv = cfg.kv || db.kv || (db.gwKv ||= memoryKv()), doc1 = async (u) => { const x = safeHost(u); if (!x || !(await publicDns(x))) throw new Error('not a public address'); const r = await grab(u, { max: CAPS.bytes, ms: 6000, ua: UA }); if (r.status !== 200) throw new Error(`answered ${r.status || 'nothing'}`); return JSON.parse(r.body); };
   return hostDoc(host, { kv, stateOnly: !look, openapi: doc1, card: doc1, mcp: (u) => probeMcp(u, { safeUrl, ua: UA, version: VERSION, full: true }),
     entries: async (h) => ((await search(db, { query: { text: h }, pageSize: 25, federation: 'none' }, base, { byDomain: true }))?.results || []).filter((e) => { const p = providerHost(e), m = String(e.metadata?.publisher || ''); return p === h || p?.endsWith(`.${h}`) || m === h; }),
-    opened: async (h) => { const live = (await kv.get('door:live')) || {}, stats = (await kv.get('door:stats')) || {}, id = Object.keys(live).find((k) => doorHost(k) === h); return id ? { ok: live[id].ok !== false && (live[id].o || 0) > 0, at: live[id].at || null, worked: stats[id]?.worked || 0 } : null; } });
+    opened: async (h) => { const live = (await readOf(kv, 'door:live')) || {}, stats = (await readOf(kv, 'door:stats')) || {}, id = Object.keys(live).find((k) => doorHost(k) === h); return id ? { ok: live[id].ok !== false && (live[id].o || 0) > 0, at: live[id].at || null, worked: stats[id]?.worked || 0 } : null; } });
 }
 const withKept = (e) => { const r = reachOf(e), v = r.how === 'remote' || r.how === 'x402' ? keptVerdict(r.url) : null; return v ? { ...e, verified: { ...v, kept: true } } : e; };
 async function entryWithTraces(db, id) { const e = quietEntry(await db('mare_get', { id: String(id || '') })); if (!e) return null; const t = db.flow ? await db.flow.tracesOf(e.identifier).catch(() => null) : null; return t ? { ...e, trace: t.standing, traces: t.traces } : e; }

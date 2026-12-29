@@ -67,6 +67,14 @@ await proof('in a long rush, with every place before the node taken by others, o
   try { await ask(p.port, '/earn'); v = 2; const slow = ['/ways', '/code'].map((u) => ask(p.port, u)); await wait(1200); const seen = [], until = Date.now() + 700, before = p.heard.length; await Promise.all(Array.from({ length: 12 }, async () => { while (Date.now() < until) { seen.push([Date.now(), (await ask(p.port, '/earn')).x]); await wait(5); } })); assert.ok(seen.filter(([t]) => t > until - 300).every(([, x]) => x === 'v2'), 'the last ones have the new page'); assert.ok(p.heard.length - before <= 3, `${p.heard.length - before} calls for ${seen.length} readers`); await Promise.all(slow); } finally { p.end(); }
 });
 
+await proof('a page many ask for is pressed once and goes out like that to whoever understands it; it is the same page', async () => {
+  const text = '<p>the sea</p>'.repeat(900), zlib = await import('node:zlib'), p = await paper(PAGE(text, { etag: '"a1"', vary: 'Accept' })), raw = (h) => new Promise((ok, no) => { http.get({ host: '127.0.0.1', port: p.port, path: '/earn', headers: { ...PERSON, ...h } }, (r) => { const l = []; r.on('data', (d) => l.push(d)); r.on('end', () => ok({ h: r.headers, b: Buffer.concat(l) })); }).on('error', no); });
+  try {
+    await ask(p.port, '/earn'); p.hand.main(null); for (const [enc, open, first] of [['gzip, deflate, br, zstd', zlib.brotliDecompressSync, 2], ['gzip', zlib.gunzipSync, 1]]) { for (let i = 0; i < first; i++) assert.ok((await raw({ 'accept-encoding': enc })).b.toString() === text, 'the first ones do not wait for it'); await wait(200); const r = await raw({ 'accept-encoding': enc }); assert.equal(r.h['content-encoding'], open === zlib.gunzipSync ? 'gzip' : 'br'); assert.ok(open(r.b).toString() === text); assert.ok(r.b.length < text.length / 10); assert.equal(Number(r.h['content-length']), r.b.length); assert.equal(r.h.vary, 'Accept, accept-encoding'); assert.equal(r.h.etag, 'W/"a1"'); }
+    for (const enc of [undefined, 'identity', 'br;q=0, gzip;q=0', 'zstd']) { const r = await raw(enc ? { 'accept-encoding': enc } : {}); assert.equal(r.h['content-encoding'], undefined, String(enc)); assert.ok(r.b.toString() === text); assert.equal(r.h.etag, '"a1"'); } assert.ok(p.hand.stats().pressed >= 2);
+  } finally { p.end(); }
+});
+
 say('away');
 await proof('while the node is away the copies answer, everything else waits and is done once when it is back; who waits too long is told when to come again', async () => {
   const p = await paper((req, res) => (req.method === 'POST' ? (res.writeHead(200), res.end('done')) : PAGE('page')(req, res)), { holdMs: 900 });
@@ -121,6 +129,9 @@ await finish('front-proof.mjs', [
   ['a copy grows old in a rush', 'node/front.mjs', '(now() - x.at < x.stale || flying.has(name))', 'true'],
   ['a round does not wait for the one before', 'node/flow.mjs', 'if (before) await before.catch(() => {});', ''],
   ['each writes for himself', 'node/flow.mjs', 'const me = { open: true,', 'const me = { open: false,'],
+  ['pressed for one who cannot read it', 'node/front.mjs', "'gzip' : null; if (!how) return null;", "'gzip' : 'br';"],
+  ['pressed and not said', 'node/front.mjs', ", 'content-encoding', how];", '];'],
+  ['pressed anew for everybody', 'node/front.mjs', 'if (z[how]) return z[how];', ''],
   ['any body is let through', 'node/front.mjs', '(?:_ship|dock\\/)', '(?:)'],
   ['a payment is sent twice', 'node/front.mjs', 'if (reads && again < 2)', 'if (again < 2)'],
   ['the counted is answered and not counted', 'node/core.mjs', 'if (cfg.onlyCount) {', 'if (cfg.onlyCount && false) {'],

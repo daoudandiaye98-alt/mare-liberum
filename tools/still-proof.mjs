@@ -6,6 +6,7 @@
 //   words          the words of an event of the current are found once
 //   days           a day that is over is read once an hour and not at every page, today and yesterday every time; the numbers stay the same
 //   ways           the ways that lead to a site are found without reading 1,500 of them at every page
+//   reading        who only reads a value gets it without a copy (change 384), and what copies cost is told by name
 //   copies         a search that is merged again and again cuts its texts once, and folds the same rows as before
 // Negative controls at the end. No network. node tools/still-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
@@ -39,6 +40,16 @@ await proof('the ways to a site: found as before, a new one at once, and the oth
   const w = watched(), n = await nodeOf({ cfg: { kv: w.kv } }), sea = n.db.flow, ids = Array.from({ length: 1200 }, (_, i) => `p${i}`); for (const [i, id] of ids.entries()) await w.kv.set(`brain:p:${id}`, { id, task: `task ${i}`, to: i % 400 ? `https://a${i}.example/x` : `https://docs.site.example/${i}`, walks: i, at: '2026-12-01T00:00:00Z', last: '2026-12-02T00:00:00Z' }); await w.kv.set('brain:all', ids);
   const a = await sea.pathsToHost('site.example'); assert.equal(a.length, 3); w.log.length = 0; const b = await sea.pathsToHost('site.example'); assert.deepEqual(b.map((x) => x.to), a.map((x) => x.to)); assert.ok(w.log.length <= 5, `${w.log.length} looks`); await w.kv.set('brain:p:new', { id: 'new', task: 'a new one', to: 'https://site.example/new', walks: 9999, at: '2026-12-01T00:00:00Z', last: '2026-12-02T00:00:00Z' }); await w.kv.set('brain:all', [...ids, 'new']); assert.equal((await sea.pathsToHost('site.example')).length, 4); await w.kv.set('brain:p:new', null); assert.equal((await sea.pathsToHost('site.example')).length, 3, 'one that is gone is gone');
 });
+await proof('who only reads gets the value itself and no copy, sees every writing after it, and nothing that has ended or was taken away; the doors the sea opened are read that way, and what copying costs is told by name', async () => {
+  const { journalKv } = await import('../node/journal.mjs'), { durableKv } = await import('../node/durable.mjs'), { readOf } = await import('../node/peek.mjs'), { mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), dir = mkdtempSync(`${tmpdir()}/still-`), j = journalKv(`${dir}/sea.ndjson`, { log: () => {} }); await j.ready;
+  try {
+    const big = Object.fromEntries(Array.from({ length: 30_000 }, (_, i) => [`d${i}`, { ok: true, ms: [1, 2, 3], at: '2026-12-29' }])); await j.set('door:live', big, 60); const a = await readOf(j, 'door:live'); assert.equal(await readOf(j, 'door:live'), a, 'the same thing'); assert.notEqual(await j.get('door:live'), a); assert.deepEqual(a.d7, big.d7); big.d7.ok = false; assert.equal(a.d7.ok, true, 'what is given to be kept is copied'); await j.set('door:live', { d1: { ok: false } }, 60); assert.deepEqual(await readOf(j, 'door:live'), { d1: { ok: false } }); assert.equal(a.d1.ok, true, 'who still reads the old one is not disturbed');
+    await j.set('n', 5); assert.equal(await j.get('n'), 5); await j.set('short', { a: 1 }, 1); time.tick(1500); assert.equal(await readOf(j, 'short'), null); assert.equal(await readOf(j, 'never'), null); await j.set('door:live', null); assert.equal(await readOf(j, 'door:live'), null);
+    const told = j.copied(); assert.match(told[0], /^door:live \d+ times, \d+ ms, at most [\d.]+$/, JSON.stringify(told)); assert.deepEqual(j.copied(), [], 'a new account after each');
+    const db = new Map([['brain:p:x', { id: 'x' }]]), d = durableKv(j, { get: async (ks) => Object.fromEntries(ks.map((k) => [k, db.get(k)])), put: async (l) => { for (const x of l) if (x.v == null) db.delete(x.k); else db.set(x.k, x.v); return l.length; } }, { log: () => {} }); assert.deepEqual(await readOf(d, 'brain:p:x'), { id: 'x' }, 'from the long memory where the short one has none'); await d.set('brain:p:x', null); assert.equal(await readOf(d, 'brain:p:x'), null, 'taken away is taken away'); await d.settle();
+  } finally { await j.close(); rmSync(dir, { recursive: true, force: true }); }
+  const w = watched(), n = await nodeOf({ cfg: { kv: w.kv } }), sea = n.db.flow; await w.kv.set('door:live', Object.fromEntries(Array.from({ length: 3000 }, (_, i) => [`d${i}`, { ok: true, at: '2026-12-29T10:00:00Z' }]))); w.log.length = 0; assert.equal((await sea.doorCounts()).tested, 3000); await sea.route({ q: 'weather in Cologne' }, {}); assert.deepEqual(w.log.filter((x) => x[0] === 'get' && x[1] === 'door:live'), [], 'no copy of the doors for a question');
+});
 await proof('a hundred rows merged twelve times: the texts are cut once, and the copies fold into the same rows', async () => {
   const { familiesOf, sameText } = await import('../node/family.mjs'), body = (i) => `The council of the town decided on day ${i % 20} to build a bridge over the river near the old mill with ${i % 20 + 3} arches and a path for walkers`, rows = Array.from({ length: 100 }, (_, i) => ({ url: `https://s${i}.example/a`, title: `Report number ${i}`, content: `${body(i)}${i % 3 ? '' : ' today'}`, score: 100 - i })), was = String.prototype.normalize; let out, cuts = 0; String.prototype.normalize = function (f) { cuts++; return was.call(this, f); }; try { for (let k = 0; k < 12; k++) out = familiesOf(rows.map((r) => ({ ...r }))); } finally { String.prototype.normalize = was; } assert.equal(out.length, 20); assert.equal(out.reduce((x, r) => x + 1 + (r.copies?.length || 0), 0), 100); assert.ok(cuts <= 240, `${cuts} cuts for 200 texts`); assert.equal(sameText(body(1), body(2)), false, 'other figures, another report'); assert.equal(sameText(body(1), `${body(1)} again`), true);
 });
@@ -51,6 +62,11 @@ await finish('still-proof.mjs', [
   ['past days are read at every page', 'node/pastdays.mjs', 'if (had && now - had.at < HOUR && now >= had.at)', 'if (false)'],
   ['yesterday is taken for over', 'node/pastdays.mjs', '>= 2 * DAY', '>= 0'],
   ['every way is read for every page', 'node/brain.mjs', 'fresh = all.filter((id) => !leadsTo.has(id))', 'fresh = all'],
+  ['a question copies all doors', 'node/route.mjs', "(await readOf(kv, 'door:live'))", "(await kv.get('door:live'))"],
+  ['what has ended is still read', 'node/journal.mjs', 'return !x || (x.e && x.e < now()) ? null : x.v; }', 'return !x ? null : x.v; }'],
+  ['what is kept is not copied', 'node/journal.mjs', 'x = { v: copyOf(k, v),', 'x = { v,'],
+  ['nobody says what a copy costs', 'node/journal.mjs', 'cost.set(f, x);', ''],
+  ['taken away and still read', 'node/durable.mjs', 'if (hit[GONE]) return null;', ''],
   ['texts are cut at every comparison', 'node/family.mjs', 'let x = cut.get(k);', 'let x = null;'],
   ['the words are cut every time', 'node/flow.mjs', 'if (e.id) { if (wordsOf.size > 5000) wordsOf.clear(); wordsOf.set(k, t); }', ''],
 ]);

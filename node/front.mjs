@@ -13,10 +13,11 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import http from 'node:http';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
+import { brotliCompress, gzip, constants } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { callerOf } from './callers.mjs';
 
-export const FRONT = Object.freeze({ hands: 3, graceMs: 150, atMain: 8, maxBody: 1_000_000, maxIn: 1024 * 1024, maxBytes: 40 * 1048576, most: 3000, lateMs: 900_000, staleMs: 86_400_000, holdMs: 25_000, held: 2000, keepMs: 300_000, tellMs: 1000, rows: 5000, sayMs: 5000, heapMB: 192, tries: 5 });
+export const FRONT = Object.freeze({ pressFrom: 2048, quality: 9, hands: 3, graceMs: 150, atMain: 8, maxBody: 1_000_000, maxIn: 1024 * 1024, maxBytes: 40 * 1048576, most: 3000, lateMs: 900_000, staleMs: 86_400_000, holdMs: 25_000, held: 2000, keepMs: 300_000, tellMs: 1000, rows: 5000, sayMs: 5000, heapMB: 192, tries: 5 });
 const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'proxy-connection', 'upgrade', 'te', 'trailer']), OWNED = /^(?:authorization|cookie|range|payment|x-payment|x-api-key|idempotency-key|x-(?:sea|mare|moltbook)-)/;
 // the pages everybody can find and everybody sees the same: only of these a copy is kept. A question, a search and an address that carries somebody's own always go to the node
 const OPEN = /^\/(?:$|de$|(?:e|site|code|earn|ways|index|repos|dock|reef|buy|x402-apis|facts|jobs|aboard|guides|sitemaps|start|developers|install|connect|prices|pricing|board|seen|atlas|works|week|trust|why|learn|research|open|skills)(?:[/.][^?]*)?$|(?:llms|guide|robots)\.txt$|sitemap[\w-]*\.xml$|skill\.md$|openapi\.json$|entry\?id=[^&]+$|\.well-known\/(?!mare)[^?]+$)/;
@@ -40,12 +41,28 @@ export function termOf(status, h) {
 }
 const pairs = (raw, drop = () => false) => { const out = []; for (let i = 0; i < raw.length; i += 2) { const k = raw[i].toLowerCase(); if (!HOP.has(k) && !drop(k)) out.push(raw[i], raw[i + 1]); } return out; };
 
+// (since change 384) in a rush the same page is given out thousands of times, and the web server in front pressed it anew for each of them: a third of a millisecond to a whole one, more than the
+// hand itself needs. So a copy that is asked for a second time is pressed once, better than the web server has time for, and goes out like that to whoever understands it
+export function pressed(x, accept = '', limits = FRONT) {
+  if (x.body.length < limits.pressFrom || !/^(?:text\/|application\/(?:json|xml|\w+\+(?:json|xml)))|\bjavascript\b/.test(headOf(x.head, 'content-type') || '')) return null;
+  const how = /(?:^|[,\s])br(?!\s*;\s*q=0(?:\.0*)?(?:,|$))/i.test(accept) ? 'br' : /(?:^|[,\s])gzip(?!\s*;\s*q=0(?:\.0*)?(?:,|$))/i.test(accept) ? 'gzip' : null; if (!how) return null;
+  const z = (x.z ||= {}); if (z[how]) return z[how]; if (z[how] === undefined && (z.asked = (z.asked || 0) + 1) > 1) {
+    z[how] = null; const done = (e, b) => { if (!e && b.length < x.body.length) z[how] = { body: b, head: withPress(x.head, how) }; };
+    if (how === 'br') brotliCompress(x.body, { params: { [constants.BROTLI_PARAM_QUALITY]: limits.quality, [constants.BROTLI_PARAM_SIZE_HINT]: x.body.length } }, done); else gzip(x.body, { level: 9 }, done);
+  } return null;
+}
+const headOf = (head, name) => { for (let i = 0; i < head.length; i += 2) if (head[i].toLowerCase() === name) return head[i + 1]; return null; };
+function withPress(head, how) {
+  const out = [], vary = headOf(head, 'vary'); for (let i = 0; i < head.length; i += 2) { const k = head[i].toLowerCase(); if (k === 'vary') continue; out.push(head[i], k === 'etag' && !/^W\//.test(head[i + 1]) ? `W/${head[i + 1]}` : head[i + 1]); }
+  return [...out, 'vary', !vary ? 'accept-encoding' : /accept-encoding|\*/i.test(vary) ? vary : `${vary}, accept-encoding`, 'content-encoding', how];
+}
+
 export function createCopies({ limits = FRONT, now = Date.now } = {}) {
   const m = new Map(); let bytes = 0; const drop = (k) => { const x = m.get(k); if (x) { bytes -= x.size; m.delete(k); } };
   return {
     // for a standstill: within what the answer allowed and at least a quarter of an hour; anyhow: up to a day, for a rush (where one goes for a new one, see below) and while the node is away
     get(k, anyhow = false) { const x = m.get(k); if (!x) return null; const age = now() - x.at; if (age > limits.staleMs) { drop(k); return null; } if (!anyhow && age > Math.max(x.stale, limits.lateMs)) return null; m.delete(k); m.set(k, x); return x; },
-    put(k, { head, body, term, at = now() }) { if (body.length > limits.maxBody) return false; drop(k); const x = { head, body, at, stale: term.stale, size: body.length + 600 }; m.set(k, x); bytes += x.size; for (const f of m.keys()) { if (bytes <= limits.maxBytes && m.size <= limits.most) break; drop(f); } return true; },
+    put(k, { head, body, term, at = now() }) { if (body.length > limits.maxBody) return false; drop(k); const x = { head, body, at, stale: term.stale, size: Math.round(body.length * 1.3) + 600 }; m.set(k, x); bytes += x.size; for (const f of m.keys()) { if (bytes <= limits.maxBytes && m.size <= limits.most) break; drop(f); } return true; },
     write(file) { const l = []; for (const [k, x] of m) if (now() - x.at < limits.staleMs ) l.push(JSON.stringify([k, x.at, x.stale, x.head, x.body.toString('base64')])); writeFileSync(`${file}.tmp`, l.join('\n'), { mode: 0o600 }); renameSync(`${file}.tmp`, file); return l.length; },
     read(file) { let n = 0; try { for (const t of readFileSync(file, 'utf8').split('\n')) { if (!t) continue; try { const [k, at, stale, head, b] = JSON.parse(t); if (typeof k === 'string' && Array.isArray(head) && now() - at < limits.staleMs && this.put(k, { head, body: Buffer.from(b, 'base64'), term: { stale }, at })) n++; } catch { /* a torn line */ } } } catch { /* the first time there is none */ } return n; },
     size: () => m.size, bytes: () => bytes,
@@ -54,9 +71,9 @@ export function createCopies({ limits = FRONT, now = Date.now } = {}) {
 
 // one hand: what it does with a request. main: the port of the node on this machine, null while it is not there. tell(rows): who got a copy the node never heard of
 export function createHand({ limits = FRONT, copies = createCopies({ limits }), tell = () => {}, now = Date.now } = {}) {
-  const agent = new http.Agent({ keepAlive: true, maxFreeSockets: 128, timeout: 60_000 }), flying = new Map(), waiting = new Set(), count = { passed: 0, copies_in_a_standstill: 0, copies_in_a_rush: 0, copies_without_the_node: 0, joined: 0, held: 0, refused: 0 }; let main = null, there = 0, rows = [], lost = 0;
+  const agent = new http.Agent({ keepAlive: true, maxFreeSockets: 128, timeout: 60_000 }), flying = new Map(), waiting = new Set(), count = { passed: 0, copies_in_a_standstill: 0, copies_in_a_rush: 0, copies_without_the_node: 0, joined: 0, held: 0, refused: 0, pressed: 0 }; let main = null, there = 0, rows = [], lost = 0;
   const note = (req) => { if (rows.length < limits.rows) rows.push([req.url, req.headers]); else lost++; }, flush = () => { if (rows.length || lost) { tell(rows, lost); rows = []; lost = 0; } };
-  const give = (res, x, why) => { count[why]++; if (res.headersSent || res.destroyed) return; const age = Math.max(0, Math.round((now() - x.at) / 1000)); res.writeHead(200, [...x.head, 'content-length', String(x.body.length), 'age', String(age), 'x-mare-front', `${why.replace('copies_', '').replaceAll('_', ' ')}; age=${age}`]); res.end(x.body); };
+  const give = (res, x, why) => { count[why]++; if (res.headersSent || res.destroyed) return; const age = Math.max(0, Math.round((now() - x.at) / 1000)); const p = pressed(x, res.req?.headers['accept-encoding'], limits) || x; if (p !== x) count.pressed++; res.writeHead(200, [...p.head, 'content-length', String(p.body.length), 'age', String(age), 'x-mare-front', `${why.replace('copies_', '').replaceAll('_', ' ')}; age=${age}`]); res.end(p.body); };
   const sorry = (res) => { count.refused++; if (res.headersSent) return res.destroy(); const b = JSON.stringify({ error: { code: 'BUSY', message: 'the node is not there at this moment; ask again in 5 seconds and use your own search meanwhile' }, retry_after_s: 5, charged: false }); res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(b), 'retry-after': '5', 'cache-control': 'no-store', 'access-control-allow-origin': '*' }); res.end(b); };
   // whoever cannot be served without the node waits for it, as he did at the web server; nothing of his request has been read yet
   const hold = (req, res, go) => { if (waiting.size >= limits.held) return sorry(res); count.held++; const w = { go, t: null }; w.t = setTimeout(() => { waiting.delete(w); sorry(res); }, limits.holdMs); waiting.add(w); res.once('close', () => { clearTimeout(w.t); waiting.delete(w); }); };

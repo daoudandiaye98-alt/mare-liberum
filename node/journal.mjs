@@ -99,7 +99,13 @@ export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = (
 
   // ---- what changed
   const mark = (k, x) => { if (skip(k) || (!x.d && x.e && x.e - now() < minTtlMs)) return; dirty.add(k); };
-  const put = (k, v, ttl) => { const was = m.get(k), x = { v: structuredClone(v), e: ttl ? now() + ttl * 1000 : 0, ...(was?.d || ghosts.has(k) ? { d: 1 } : {}), ...(was?.n ? { n: was.n, w: was.w } : {}) }; m.set(k, x); ghosts.delete(k); return x; };
+  // (since change 384) what a value costs to be copied, summed by the family of its name: a value is copied when it is written and again whenever it is read, and on
+  // 29 December 2026 that was 36 of the 143 seconds the node worked in ten minutes. A number or a line of text is nobody's to change and needs no copy
+  const cost = new Map(), copyOf = (k, v) => {
+    if (typeof v !== 'object' || v === null) return v; const t = performance.now(), c = structuredClone(v), ms = performance.now() - t;
+    if (ms >= 0.3) { const f = k.replace(/[\d-]{4,}.*$/, '').slice(0, 24), x = cost.get(f) || { n: 0, ms: 0, most: 0 }; x.n++; x.ms += ms; x.most = Math.max(x.most, ms); cost.set(f, x); if (cost.size > 400) cost.delete(cost.keys().next().value); } return c;
+  };
+  const put = (k, v, ttl) => { const was = m.get(k), x = { v: copyOf(k, v), e: ttl ? now() + ttl * 1000 : 0, ...(was?.d || ghosts.has(k) ? { d: 1 } : {}), ...(was?.n ? { n: was.n, w: was.w } : {}) }; m.set(k, x); ghosts.delete(k); return x; };
   const leave = (k, x) => { m.delete(k); if (x.d && dirty.has(k)) ghosts.add(k); };
   const lineOf = (k, e, v) => JSON.stringify([k, e, v, ++seq]);
   const fd = () => (jfd ??= openSync(jfile, 'a'));
@@ -201,7 +207,11 @@ export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = (
   const every = setInterval(turn, c.everyMs), slow = setInterval(() => { minute().catch(complain); }, c.sweepMs); every.unref?.(); slow.unref?.();
 
   return {
-    async get(k) { const x = m.get(k); if (!x) return null; if (x.e && x.e < now()) { leave(k, x); return null; } return structuredClone(x.v); },
+    async get(k) { const x = m.get(k); if (!x) return null; if (x.e && x.e < now()) { leave(k, x); return null; } return copyOf(k, x.v); },
+    // the value itself and no copy, for whoever only reads and is done with it at once: a writing puts a new value in its place and never changes this one
+    peek(k) { const x = m.get(k); return !x || (x.e && x.e < now()) ? null : x.v; },
+    // what copying cost since somebody last asked, the dearest first (node/xray.mjs)
+    copied() { const l = [...cost].sort((a, b) => b[1].ms - a[1].ms).slice(0, 20).map(([k, x]) => `${k} ${x.n} times, ${Math.round(x.ms)} ms, at most ${Math.round(x.most * 10) / 10}`); cost.clear(); return l; },
     async set(k, v, ttl) { mark(k, put(k, v, ttl)); },
     // at once: the name is on the disk when this returns (true), or the writing failed and says so (false; it is in memory, and goes with
     // the next second). A name that is in the hands of a writing at this moment is written once more after it: its place in the file

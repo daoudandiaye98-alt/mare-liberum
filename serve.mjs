@@ -30,6 +30,7 @@ import { diskKv } from './node/disk.mjs';
 import { versionDisk } from './node/versiondisk.mjs';
 import { createVersions } from './node/press.mjs';
 import { journalKv } from './node/journal.mjs';
+import { lookAlso } from './node/xray.mjs';
 import { notCopied } from './node/buywall.mjs';
 import { createShelf } from './node/shelf.mjs';
 import { loadGeo } from './node/geoip.mjs';
@@ -135,6 +136,7 @@ const shelf = createShelf();
 const holds = { sea: ((t) => (t === null ? null : t + 17 * db.size()))(textBytes(join(root, 'data', 'sea.tsv'))), geo: geoOf ? ((t) => (t === null ? null : t + 8 * geoOf.rows))(textBytes(join(root, 'data', 'geo-ip.bin.gz'))) : 0 };
 // (since 3.163.1) and which names the state holds, counted by family at each copy (node/disk.mjs), and how many answers the
 // shelf holds
+if (disk?.copied) lookAlso('copies', () => disk.copied());
 const pulse = createPulse({ file: process.env.MARE_STATE ? join(process.env.MARE_STATE, 'pulse.json') : null, log, state: disk ? () => { const s = disk.state(); return { loadMs: s.loadMs, pace: s.pace, names: s.names, bytes: s.lastSave?.bytes, ms: s.lastSave?.ms, families: s.families, journal: s.journal }; } : null, owners: () => { const s = shelf.state(); return { ...holds, shelf: s.bytes, entries: s.answers, evicted: s.evicted }; } });
 // (since 3.246) pages the node no longer uses go back to the machine when it is short (node/relief.mjs); MARE_RELIEF=off leaves it
 if (process.env.MARE_STATE && process.env.MARE_RELIEF !== 'off') createRelief({ log }).start();

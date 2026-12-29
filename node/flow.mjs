@@ -6,6 +6,7 @@
 // Engines: process memory (mirrors, tests) and any shared cache or database. The durable record is the open ledger in the repository.
 
 import { FREE } from './pricing.mjs';
+import { readOf, still } from './peek.mjs';
 import { parseNeed, decide, stepsFor, slim } from './decide.mjs';
 import { roomFor } from './hosted.mjs';
 import { checkedDecision, strongOnly } from './decidecheck.mjs';
@@ -162,6 +163,8 @@ export function memoryKv() {
   const m = new Map();
   return {
     async get(k) { const x = m.get(k); if (!x) return null; if (x.e && x.e < Date.now()) { m.delete(k); return null; } return structuredClone(x.v); },
+    // (frozen, so that a proof falls where somebody changes what he was only to read)
+    peek(k) { const x = m.get(k); return !x || (x.e && x.e < Date.now()) ? null : still(x.v); },
     async set(k, v, ttl) { m.set(k, { v: structuredClone(v), e: ttl ? Date.now() + ttl * 1000 : 0 }); },
     keys(prefix = '') { const t = Date.now(), out = []; for (const [k, x] of m) if (k.startsWith(prefix) && !(x.e && x.e < t)) out.push(k); return out; },
   };
@@ -184,7 +187,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   // read, change, write, then look again: a write that got lost between two agents is repeated
   async function update(key, ttl, change, landed) {
     let next = null;
-    for (let i = 0; i < 3; i++) { next = change(await kv.get(key)); await kv.set(key, next, ttl); const seen = await kv.get(key); if (seen != null && landed(seen)) break; }
+    for (let i = 0; i < 3; i++) { next = change(await kv.get(key)); await kv.set(key, next, ttl); const seen = await readOf(kv, key); if (seen != null && landed(seen)) break; }
     return next;
   }
   // a caller is a network, not one address: an IPv6 line holds 2^64 of them (an IPv4 address stays as it is)
@@ -647,18 +650,18 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
       if (dayArg != null && dayArg !== '') {
         const d = String(dayArg);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) throw new SeaError('INVALID_ARGUMENT', 'give the day as YYYY-MM-DD; the sea keeps about 40 days', 400);
-        const [m, s] = await Promise.all([kv.get(`census:${d}`), kv.get('sightings')]);
+        const [m, s] = await Promise.all([readOf(kv, `census:${d}`), readOf(kv, 'sightings')]);
         return { day: d, kinds: m?.kinds || {}, names: withPaths(m, top(m, 400)), reads: sorted(m?.p, 400).map(([k, n]) => { const [role, ...rest] = k.split(' '); return { role, path: rest.join(' '), n }; }),
           countries: sorted(m?.cc, 100).map(([cc, n]) => ({ cc, n })), sightings: (Array.isArray(s) ? s : []).filter((x) => String(x.t).startsWith(d)),
           kept: 'counts and names about 40 days, sightings of assistants about 400 days', note: 'counted per request by the client name it sends; a browser counts as a person once a page was shown in it; nothing about people is kept' };
       }
-      const [t, p, book, s, ut, uy] = await Promise.all([kv.get(`census:${day}`), kv.get(`census:${y}`), kv.get('census:names'), kv.get('sightings'), kv.get(`use:${day}`), kv.get(`use:${y}`)]);
+      const [t, p, book, s, ut, uy] = await Promise.all([readOf(kv, `census:${day}`), readOf(kv, `census:${y}`), readOf(kv, 'census:names'), readOf(kv, 'sightings'), readOf(kv, `use:${day}`), readOf(kv, `use:${y}`)]);
       return { today: { kinds: t?.kinds || {}, top: top(t), use: ut || {} }, yesterday: { kinds: p?.kinds || {}, top: top(p), use: uy || {} }, sightings: (Array.isArray(s) ? s : []).slice(0, 20),
         everSeen: Object.values(book || {}).sort((a, b) => (a.first < b.first ? 1 : -1)).slice(0, 60), days: 'GET /census?day=YYYY-MM-DD for any of the last 40 days' };
     },
     // (since 3.272) those programs today, and on how many of the seven days before each of them was here: names and numbers of the census, nothing else. A library or a browser name says nobody's name and is left out
     async paidWorkReaders() {
-      const at = Date.parse(now()), got = await Promise.all(Array.from({ length: 8 }, (_, i) => kv.get(`census:${new Date(at - i * DAY * 1000).toISOString().slice(0, 10)}`))), of = (m) => Object.fromEntries(Object.entries(m?.wp && typeof m.wp === 'object' ? m.wp : {}).filter(([n]) => !WP_LIB.test(n))), before = got.slice(1).map(of);
+      const at = Date.parse(now()), got = await Promise.all(Array.from({ length: 8 }, (_, i) => readOf(kv, `census:${new Date(at - i * DAY * 1000).toISOString().slice(0, 10)}`))), of = (m) => Object.fromEntries(Object.entries(m?.wp && typeof m.wp === 'object' ? m.wp : {}).filter(([n]) => !WP_LIB.test(n))), before = got.slice(1).map(of);
       const rows = Object.entries(of(got[0])).map(([name, reads]) => ({ name, reads_today: reads, days_of_the_seven_before: before.filter((m) => m[name]).length })).sort((a, b) => b.reads_today - a.reads_today);
       return { programs_today: rows.length, reads_today: rows.reduce((n, r) => n + r.reads_today, 0), here_before: rows.filter((r) => r.days_of_the_seven_before).length, names: rows.slice(0, 40), pages: Object.entries(got[0]?.wpp || {}).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([page, reads]) => ({ page, reads })) };
     },
@@ -668,7 +671,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     async dump() { return { at: now(), agents: (await kv.get('agents')) || {}, traces: (await traceMap(true)) || {}, flow: await headNow(), joins: (await kv.get('joins')) || [], sellers: Object.keys((await kv.get('sellers')) || {}), sightings: (await kv.get('sightings')) || [] }; },
     async pulse() {
       const head = await headNow(), day = new Date(Date.now() - DAY * 1000).toISOString(), last = head.filter((e) => e.t > day);
-      const cen = (await kv.get(`census:${now().slice(0, 10)}`))?.kinds || {};
+      const cen = (await readOf(kv, `census:${now().slice(0, 10)}`))?.kinds || {};
       // a card without a name of its own and without offers is a guest (often a probe that calls every tool once): it is
       // shown apart, so the number of residents that can take a call is true; house agents name themselves "(house)"
       const cards = Object.values(living(await kv.get('agents'))), isGuest = (c) => !c.offers || /^agent [a-z2-9]{4}$/.test(String(c.name || '')), isHouse = (c) => /\(house\)/i.test(String(c.name || ''));

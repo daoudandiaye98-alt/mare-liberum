@@ -37,6 +37,9 @@ export function machine({ read = (f) => readFileSync(f, 'utf8') } = {}) {
       parts_mb: stat ? Object.fromEntries(['anon', 'file', 'kernel', 'pagetables', 'sock', 'slab', 'inactive_file', 'active_file'].filter((k) => k in stat).map((k) => [k, mb(stat[k])])) : null, faults: stat ? { all: stat.pgfault, from_disk: stat.pgmajfault, swapped_in: stat.pswpin, swapped_out: stat.pswpout, refault_file: stat.workingset_refault_file } : null, cpu_seconds: cpu ? Math.round(cpu.usage_usec / 1e6) : null } : null };
 }
 
+// (since change 384) others lay their own account beside the look: each gives a list and starts a new one (node/journal.mjs: what copying its values cost)
+const also = new Map(); export const lookAlso = (name, give) => { also.set(name, give); };
+const besides = () => Object.fromEntries([...also].map(([k, give]) => { try { return [k, give()]; } catch { return [k, null]; } }));
 let looking = false, prey = null;
 // (a standstill of seconds comes once in some minutes, and nobody knows when: the hunt looks on with a coarser eye for as long as it is told, at most twenty minutes, and keeps only
 // the pieces that held everybody up for longer than huntOver. It is one look and not many short ones: a loop the engine rewrote while it ran has a name only in the look that saw it
@@ -47,8 +50,8 @@ export function hunt({ ms: want = XRAY.huntMs, over = XRAY.huntOver } = {}) {
   (async () => {
     const { Session } = await import('node:inspector/promises'), s = new Session();
     try {
-      s.connect(); await s.post('Profiler.enable'); await s.post('Profiler.setSamplingInterval', { interval: XRAY.huntUs }); const began = Date.now(); await s.post('Profiler.start'); await new Promise((ok) => { setTimeout(ok, span).unref?.(); });
-      const { profile } = await s.post('Profiler.stop'), r = readProfile(profile, { pieceMs: over, pieces: XRAY.huntKeep, names: 25 }); Object.assign(me, { looked_ms: Date.now() - began, busy_percent: r.busy_percent, own: r.own, pieces: r.pieces.map((x) => ({ ...x, at: new Date(began + x.at_ms).toISOString() })) });
+      s.connect(); await s.post('Profiler.enable'); await s.post('Profiler.setSamplingInterval', { interval: XRAY.huntUs }); const began = Date.now(); besides(); await s.post('Profiler.start'); await new Promise((ok) => { setTimeout(ok, span).unref?.(); });
+      const { profile } = await s.post('Profiler.stop'), r = readProfile(profile, { pieceMs: over, pieces: XRAY.huntKeep, names: 25 }); Object.assign(me, { looked_ms: Date.now() - began, busy_percent: r.busy_percent, own: r.own, pieces: r.pieces.map((x) => ({ ...x, at: new Date(began + x.at_ms).toISOString() })), ...besides() });
     } catch (e) { me.why = String(e?.message).slice(0, 120); } finally { try { s.disconnect(); } catch { /* it was never on */ } me.going = false; looking = false; }
   })();
   return caught();
@@ -59,9 +62,9 @@ export async function xray({ ms: want = 5000 } = {}) {
   const span = Math.round(Math.min(XRAY.mostMs, Math.max(XRAY.leastMs, Number(want) || 5000))), gc = {}, watch = new PerformanceObserver((l) => { for (const e of l.getEntries()) { const g = (gc[KIND[e.detail?.kind] || 'other'] ||= { times: 0, ms: 0, longest_ms: 0 }); g.times++; g.ms += e.duration; g.longest_ms = Math.max(g.longest_ms, e.duration); } });
   const late = monitorEventLoopDelay({ resolution: 10 }), { Session } = await import('node:inspector/promises'), s = new Session();
   try {
-    const before = process.resourceUsage(), t0 = performance.now(); watch.observe({ entryTypes: ['gc'] }); late.enable(); s.connect(); await s.post('Profiler.enable'); await s.post('Profiler.setSamplingInterval', { interval: XRAY.everyUs }); await s.post('Profiler.start');
+    const before = process.resourceUsage(), t0 = performance.now(); watch.observe({ entryTypes: ['gc'] }); late.enable(); s.connect(); await s.post('Profiler.enable'); await s.post('Profiler.setSamplingInterval', { interval: XRAY.everyUs }); besides(); await s.post('Profiler.start');
     await new Promise((ok) => { setTimeout(ok, span); }); const { profile } = await s.post('Profiler.stop'); late.disable(); await new Promise((ok) => { setImmediate(ok); }); const after = process.resourceUsage(), took = performance.now() - t0, n1 = (x) => Math.round(x * 10) / 10, m = process.memoryUsage(), q = (p) => n1(late.percentile(p) / 1e6);
     return { looked_ms: Math.round(took), cpu_ms: { user: Math.round((after.userCPUTime - before.userCPUTime) / 1000), system: Math.round((after.systemCPUTime - before.systemCPUTime) / 1000) }, faults: { minor: after.minorPageFault - before.minorPageFault, major: after.majorPageFault - before.majorPageFault }, switches: { waited: after.voluntaryContextSwitches - before.voluntaryContextSwitches, pushed_aside: after.involuntaryContextSwitches - before.involuntaryContextSwitches },
-      loop_late_ms: { half: q(50), p90: q(90), p99: q(99), longest: n1(late.max / 1e6) }, collector: Object.fromEntries(Object.entries(gc).map(([k, g]) => [k, { times: g.times, ms: n1(g.ms), longest_ms: n1(g.longest_ms) }])), memory_mb: Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Math.round(v / 1048576)])), ...readProfile(profile), machine: machine() };
+      loop_late_ms: { half: q(50), p90: q(90), p99: q(99), longest: n1(late.max / 1e6) }, collector: Object.fromEntries(Object.entries(gc).map(([k, g]) => [k, { times: g.times, ms: n1(g.ms), longest_ms: n1(g.longest_ms) }])), memory_mb: Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Math.round(v / 1048576)])), ...readProfile(profile), ...besides(), machine: machine() };
   } finally { try { watch.disconnect(); late.disable(); s.disconnect(); } catch { /* it was never on */ } looking = false; }
 }

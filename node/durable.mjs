@@ -132,24 +132,27 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
     if (j.length <= cur.length) return 0;
     await quiet(kv.set(k, j, 86400 * 30)); write(k, j, null); return j.length - cur.length;
   };
+  // take: how the memory gives it, as a copy (get) or as it lies there (peek, since change 384: for whoever only reads)
+  const read = async (k, take) => {
+    const hit = await take(k);
+    if (!KEPT.test(k)) return hit;
+    if (pending.size && !flushing) flush();
+    if (hit != null && FRESH.test(k) && !hit[GONE] && Date.now() - (freshAt.get(k) || 0) >= freshMs) { freshAt.set(k, Date.now()); hold(freshen(k).catch(() => 0)); }
+    if (hit != null) {
+      if (hit[GONE]) return null;
+      if (adopt && LAZY.test(k) && !stored.has(k)) { stored.add(k); write(k, hit, null); }
+      return hit;
+    }
+    let v; try { v = await ask(k); } catch (e) { doubt(k); await failed(e); return null; }
+    if (v === SKIP) { doubt(k); return null; }
+    unsure.delete(k);
+    if (v === undefined || v === null) { await quiet(kv.set(k, { [GONE]: 1 }, missTtl)); return null; }
+    stored.add(k); await quiet(kv.set(k, v, 86400 * 30));
+    return v;
+  };
   return {
-    async get(k) {
-      const hit = await kv.get(k);
-      if (!KEPT.test(k)) return hit;
-      if (pending.size && !flushing) flush();
-      if (hit != null && FRESH.test(k) && !hit[GONE] && Date.now() - (freshAt.get(k) || 0) >= freshMs) { freshAt.set(k, Date.now()); hold(freshen(k).catch(() => 0)); }
-      if (hit != null) {
-        if (hit[GONE]) return null;
-        if (adopt && LAZY.test(k) && !stored.has(k)) { stored.add(k); write(k, hit, null); }
-        return hit;
-      }
-      let v; try { v = await ask(k); } catch (e) { doubt(k); await failed(e); return null; }
-      if (v === SKIP) { doubt(k); return null; }
-      unsure.delete(k);
-      if (v === undefined || v === null) { await quiet(kv.set(k, { [GONE]: 1 }, missTtl)); return null; }
-      stored.add(k); await quiet(kv.set(k, v, 86400 * 30));
-      return v;
-    },
+    get: (k) => read(k, (x) => kv.get(x)),
+    peek: (k) => read(k, typeof kv.peek === 'function' ? (x) => kv.peek(x) : (x) => kv.get(x)),
     async set(k, v, ttl) {
       if (!KEPT.test(k)) return kv.set(k, v, ttl);
       // taking a kept key away: the cache remembers that it is gone until the database has let go of it too

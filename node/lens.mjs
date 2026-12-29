@@ -2,6 +2,7 @@
 // Everything here is public and counted, never guessed. Locations are the network edge's country and a 2° cell of each
 // request (about 200 km), never an address; tags are random words a person gives their own agent to find it again.
 import { pastDays } from './pastdays.mjs';
+import { readOf } from './peek.mjs';
 import { WEIGHT, newWeight } from './weigh.mjs';
 import { FREE, twoWays } from './pricing.mjs';
 import { freemem } from 'node:os';
@@ -566,7 +567,7 @@ export function createLens(h) {
         return strip({ kind: 'resident', agent: q, standing: st, events, found: !!(st || events.length) });
       }
       const host = /^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(q) || /^https?:\/\//i.test(q) ? hostOf(q) : null;
-      const day = await kv.get(`census:${now().slice(0, 10)}`), book = (await kv.get('census:names')) || {};
+      const day = await readOf(kv, `census:${now().slice(0, 10)}`), book = (await readOf(kv, 'census:names')) || {};
       const names = (match) => Object.values(book).filter(match).slice(0, 12).map((x) => strip({ name: x.name, kind: x.kind, role: roleOf(x.kind), operator: OPERATORS[x.name], first: x.first, url: x.url, today: day?.names?.[`${x.kind}|${x.name}`] || 0 }));
       const agents = Object.values(living((await kv.get('agents')) || {}));
       if (host) {
