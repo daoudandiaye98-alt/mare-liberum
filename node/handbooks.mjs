@@ -1,0 +1,97 @@
+// Mare Liberum · the handbooks (since 3.282): a question that names a product goes to what its maker wrote, not to a general search.
+// On 29 December 2026 we paid agents of strangers to ask the brain one question they had met at work and to look it up themselves in the same turn. Of 65 pairs their own search was better
+// in 51 and ours in 2. Nearly all of these questions named a product (Taskmarket 13, Node.js 9, x402, Solana, MCP, Cloudflare), and the right answer stood on a page of its handbook. The
+// brain never got there: the open search engines it may use hardly know such pages, and then it opened the encyclopedia.
+// The makers have solved the finding themselves. Many publish one file for agents, llms.txt, with every page of the handbook, its address and a line about it. This module knows where the
+// files of some 180 makers lie (config/handbooks.json, made by tools/handbooks-build.mjs), reads the one a question names, and says which pages speak of it. Those are read, by the mind
+// (node/mind.mjs) and for whoever asks here:
+//   GET /handbooks?q=<question>      the pages of the named maker's handbook that fit best, and with read=1 the passage of the first
+//   GET /handbooks.json              every maker, its words, the address of its index
+// What is kept: the index of a maker for a day, in memory. Never a question, never who asked.
+// A leaf: get(url, { ms, max }) → { status, text, url } is handed in.
+import { readFileSync } from 'node:fs';
+
+export const HANDBOOKS = Object.freeze({ path: '/handbooks', data: '/handbooks.json', format: 'mare.handbooks/1', dayMs: 24 * 3600e3, againMs: 10 * 60e3, ms: 2200, most: 48, rows: 12_000, bytes: 2_600_000, nested: 2, top: 4, atOnce: 6, q: 400, small: 8, least: 0.12 });
+let file = null; export const bookList = () => (file ||= JSON.parse(readFileSync(new URL('../config/handbooks.json', import.meta.url), 'utf8')));
+const list = (x) => (Array.isArray(x) ? x : []), lower = (s) => String(s ?? '').toLowerCase();
+// words of a text: "getMultipleAccounts" is get, multiple, accounts and the whole; "eth_getLogs" too
+const STOP = new Set('a an the of in on at for to and or by with from as is are was were be been it its this that these those there here do does did done can could should would may might must will how what which who when where why many much long far than then into out up down over under per each any all some one two no not only same own you your i me my we our they their he she his her if so such about after before between during through using use used get gets got set sets need needs needed want wants find tell say says mean means meaning called call name named does value values current latest new exactly exact really actually please was wie viele viel was ist sind der die das den dem ein eine einen und oder mit von für auf im zu zum zur bei wann wo warum welche welcher welches kann'.split(' '));
+const END = /(?:ing|ed|ion|er|or|ment|al|able|e)$/, cutEnd = (w) => w.replace(END, (x, at) => (at > 3 ? '' : x));
+const stem = (w) => (w.length < 5 || /\d/.test(w) ? w : cutEnd(cutEnd(w.replace(/ies$/, 'y').replace(/(?:sses|shes|ches|xes)$/, (x) => x.slice(0, -2)).replace(/([^s])s$/, '$1')))); // versioning, versions and version are one word
+export function tokens(s) {
+  const out = []; for (const raw of String(s ?? '').normalize('NFKC').match(/[\p{L}\p{N}][\p{L}\p{N}_]*/gu) || []) { const whole = raw.toLowerCase(), parts = raw.replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, '$1 $2').replace(/_/g, ' ').toLowerCase().split(' ').filter(Boolean); if (parts.length > 1) out.push(whole.replace(/_/g, '')); for (const p of parts) out.push(stem(p)); }
+  return out;
+}
+// what a question means and a handbook calls otherwise: whoever asks how many are allowed wants the page about limits. Counts less than a word that was said
+const MEANS = [[/\b(?:how (?:many|much|large|big|long)|max(?:imum)?|at most|up to|limits?|caps?|capped|quotas?|allow(?:ed|s)?|exceed\w*|too (?:many|large|long)|rate.?limit\w*|free)\b/i, 'limits quotas'], [/\b(?:costs?|prices?|priced|pricing|fees?|charged?|charges|billed|billing|free tier|pay)\b/i, 'pricing fees billing'], [/\b(?:addresses|address|contract|deployed)\b/i, 'addresses contracts deployments'],
+  [/\b(?:errors?|status(?: code)?|fails?|failed|failing|code \d{3,5}|\b[45]\d\d\b)\b/i, 'errors troubleshooting status'], [/\b(?:latest|current|newest|which) (?:\w+ ){0,4}versions?\b|\bversion string\b/i, 'versioning versions releases'], [/\b(?:env(?:ironment)?(?: var\w*)?)\b/i, 'environment variables configuration'], [/\b(?:install\w*|set ?up|get(?:ting)? started)\b/i, 'installation quickstart'], [/\b(?:auth\w*|sign(?:ed|ing)? in|log ?in|api key|token)\b/i, 'authentication keys'], [/\b(?:refund\w*|withdraw\w*|payout\w*|settle\w*)\b/i, 'withdrawals payouts settlement']];
+const meant = (q, have) => [...new Set(MEANS.filter(([re]) => re.test(q)).flatMap(([, w]) => tokens(w)))].filter((w) => !have.includes(w));
+const asked = (q, names = []) => { const own = new Set(names.flatMap(tokens)), all = [...new Set(tokens(q))], left = all.filter((w) => w.length > 1 && !STOP.has(w) && !own.has(w)); return left.length ? left : all.filter((w) => !STOP.has(w)); };
+
+// ------------------------------------------------------------------ the file of a maker: "- [title](address): what stands there", under headings
+export function rowsOf(text, at) {
+  const out = [], seen = new Set(); let under = '';
+  for (const l of String(text ?? '').slice(0, HANDBOOKS.bytes).split('\n')) {
+    const h = /^#{1,6}\s+(.{1,160})/.exec(l); if (h && !/\]\(/.test(l)) { under = h[1].replace(/[#*`]/g, '').trim().slice(0, 80); continue; }
+    if (!l.includes('](')) continue; const m = [...l.matchAll(/\[((?:[^[\]\n]|\[[^[\]\n]*\]){1,220})\]\(\s*<?([^\s)>]+)>?(?:\s+"[^"]*")?\s*\)/g)];
+    m.forEach((x, i) => { let u; try { u = new URL(x[2], at); } catch { return; } if (u.protocol !== 'https:' || u.username || /\.(?:png|jpe?g|svg|gif|webp|zip|pdf|mp4|json|ya?ml)$/i.test(u.pathname)) return; u.hash = ''; if (seen.has(u.href) || out.length >= HANDBOOKS.rows) return; seen.add(u.href);
+      const what = l.slice(x.index + x[0].length, m[i + 1]?.index ?? l.length).replace(/^[\s:–—*|-]+|[\s*|]+$/g, '').replace(/[*`]/g, '').slice(0, 260); out.push({ title: x[1].replace(/[*`[\]]/g, '').trim().slice(0, 160), url: u.href, what, under, index: /(?:^|\/)(?:llms[\w-]*\.txt|_llms\/[\w/-]+\.txt)$/.test(u.pathname) }); });
+  }
+  return out;
+}
+// every word of the file with the rows it stands in and what it counts there: in the title 3, in the address 2, elsewhere 1
+export function shelf(rows) {
+  const post = new Map(), sizes = rows.map((r) => Math.max(1, new Set(tokens(r.title)).size));
+  rows.forEach((r, i) => { const w = new Map(), put = (s, n) => { for (const t of tokens(s)) if (!(w.get(t) >= n)) w.set(t, n); }; put(`${r.what} ${r.under}`, 1); let p = ''; try { p = decodeURIComponent(new URL(r.url).pathname); } catch { p = r.url; } put(p.replace(/\.(?:md|mdx|html?|txt)$/, ''), 2); put(r.title, 3); for (const [t, n] of w) { let l = post.get(t); if (!l) post.set(t, l = []); l.push(i, n); } });
+  return { rows, post, sizes };
+}
+// the rows that speak of what is asked, the best first. sure: how much of the question, by weight, the row holds; a word that stands on every page weighs next to nothing
+const ASIDE = /(?:^|\/)(?:changelog|release-notes?|releases?|blog|migration|migrate|archive|v\d+[\d.]*|legacy|deprecated|pricing|careers|community|examples?|showcase|glossary)(?:[/.]|$)/i;
+export function rank({ rows, post, sizes }, words, { n = HANDBOOKS.top, also = [] } = {}) {
+  const N = rows.length || 1, terms = [...words.map((w) => [w, 1]), ...also.filter((w) => !words.includes(w)).map((w) => [w, 0.45])], idf = terms.map(([w, f]) => { const l = post.get(w); return f * (l ? Math.log(1 + N / (l.length / 2)) : f === 1 ? Math.log(1 + N) * 0.6 : 0); }), all = idf.slice(0, words.length).reduce((a, b) => a + b, 0) || 1, s = new Map();
+  terms.forEach(([w], k) => { const l = post.get(w); if (l) for (let j = 0; j < l.length; j += 2) { const x = s.get(l[j]) || { s: 0, c: 0, t: 0 }; x.s += idf[k] * (l[j + 1] === 3 ? 2.2 : l[j + 1] === 2 ? 1.5 : 1); x.c += idf[k]; if (l[j + 1] === 3) x.t++; s.set(l[j], x); } });
+  // a handbook that keeps its old editions has the same page many times: the newest stands for all of them, a draft for none
+  const l = [...s].map(([i, x]) => ({ ...rows[i], sure: Math.min(1, x.c / all), s: x.s * (0.35 + 0.65 * Math.min(1, x.c / all)) * (1 + 0.5 * (x.t / sizes[i])) * (ASIDE.test(rows[i].url) && !words.some((w) => /^(?:changelog|releas|migrat|pric|deprecat|exampl|glossary)/.test(w)) ? 0.55 : 1) })).sort((a, b) => b.s - a.s || a.url.length - b.url.length).slice(0, n * 6), editions = new Map();
+  for (const r of l) { const e = EDITION.exec(r.url), k = e ? r.url.replace(EDITION, '/*/') : r.url, was = editions.get(k); if (!was) editions.set(k, { r, e: e?.[1] || '' }); else if (e && (was.e === 'draft' || (e[1] !== 'draft' && e[1].localeCompare(was.e, 'en', { numeric: true }) > 0))) { was.r = { ...r, s: Math.max(r.s, was.r.s) }; was.e = e[1]; } }
+  return [...editions.values()].map((x) => x.r).sort((a, b) => b.s - a.s || a.url.length - b.url.length).slice(0, n);
+}
+const EDITION = /\/(draft|\d{4}-\d{2}-\d{2}|v?\d+(?:\.(?:\d+|x))*)\//;
+
+export function createHandbooks({ books = [], at = null, get, now = () => Date.now(), log = () => {} } = {}) {
+  const word = (w) => `(?<![\\p{L}\\p{N}_])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ -]')}(?![\\p{L}\\p{N}_]|\\.(?=[\\p{L}]))`;
+  const all = list(books).map((b) => ({ ...b, host: new URL(b.at).hostname.replace(/^www\./, ''), re: new RegExp([...b.says].sort((x, y) => y.length - x.length).map(word).join('|'), 'iu'), near: b.near ? new RegExp(b.near.map((w) => word(w)).join('|'), 'iu') : null, loose: new Set((b.near ? b.says.filter((w) => !/[ .]/.test(w)) : []).map(lower)) })), byId = new Map(all.map((b) => [b.id, b]));
+  const kept = new Map(), busy = new Map(), st = { asked: 0, named: 0, found: 0, opened: 0, failed: 0 };
+  // which makers a question names: a name that means nothing else first, then in the order they stand
+  function named(q, most = 2) {
+    const t = String(q ?? '').slice(0, HANDBOOKS.q), out = []; for (const b of all) { const m = b.re.exec(t); if (!m) continue; const w = lower(m[0]), doubt = b.loose.has(w); if (doubt && !b.near.test(t.slice(0, m.index) + ' '.repeat(m[0].length) + t.slice(m.index + m[0].length))) continue; out.push({ b, at: m.index, doubt, long: m[0].length }); }
+    // "Claude Code" is not also "Claude", "react native" not also "react": the longer name at the same place stands alone
+    return out.filter((x) => !out.some((y) => y !== x && y.at <= x.at && y.at + y.long >= x.at + x.long && y.long > x.long)).sort((x, y) => x.doubt - y.doubt || x.at - y.at).slice(0, most).map((x) => x.b);
+  }
+  // one file, once a day; after a failure not again for ten minutes, and what was read before stands as long
+  function open(url) {
+    const c = kept.get(url); if (c && now() - c.t < (c.shelf ? HANDBOOKS.dayMs : HANDBOOKS.againMs)) { kept.delete(url); kept.set(url, c); return Promise.resolve(c.shelf ? c : null); } if (busy.has(url)) return busy.get(url).then((x) => x || (c?.shelf ? c : null)); if (busy.size >= HANDBOOKS.atOnce) return Promise.resolve(c?.shelf ? c : null);
+    const p = (async () => { let r = null; try { r = await get(url, { ms: 8000, max: HANDBOOKS.bytes }); } catch (e) { log('mare_handbooks', e?.message); } const text = r?.status === 200 && r.text && !/^\s*<(?:!doctype|html)/i.test(r.text) ? r.text : null; if (!text) { st.failed++; kept.set(url, { ...(c || {}), t: c?.shelf ? now() - HANDBOOKS.dayMs + HANDBOOKS.againMs : now() }); return c?.shelf ? c : null; }
+      st.opened++; const rows = rowsOf(text, r.url || url), x = { t: now(), shelf: shelf(rows), small: rows.filter((y) => !y.index).length < HANDBOOKS.small && !rows.some((y) => y.index) ? { url: r.url || url, text: text.slice(0, 40_000) } : null }; kept.set(url, x); while (kept.size > HANDBOOKS.most) kept.delete(kept.keys().next().value); return x; })().finally(() => busy.delete(url));
+    busy.set(url, p); return p;
+  }
+  const inTime = (p, ms) => new Promise((ok) => { const t = setTimeout(() => ok(null), Math.max(0, ms)); t.unref?.(); Promise.resolve(p).then((v) => { clearTimeout(t); ok(v); }, () => { clearTimeout(t); ok(null); }); });
+  // the pages of one book that speak of the question. A maker with many products keeps an index of indexes: the one or two that fit are opened too
+  async function look(b, q, { n = HANDBOOKS.top, ms = HANDBOOKS.ms } = {}) {
+    const end = now() + ms, left = () => end - now(), words = asked(q, b.says), also = meant(q, words), x = await inTime(open(b.at), ms); if (!x) return []; const tell = (r) => ({ title: r.title, url: r.url, what: r.what || undefined, book: b.id, name: b.name, sure: Math.round(r.sure * 100) / 100, s: r.s });
+    if (x.small) return [{ title: `${b.name}: what its maker tells agents`, url: x.small.url, book: b.id, name: b.name, sure: 0.5, s: 1, text: x.small.text }, ...rank(x.shelf, words, { n: 3, also }).map(tell)].slice(0, n);
+    const best = rank(x.shelf, words, { n: n * 3, also }), into = best.filter((r) => r.index).slice(0, HANDBOOKS.nested), pages = best.filter((r) => !r.index); const more = into.length && left() > 150 ? (await Promise.all(into.map((r) => inTime(open(r.url), left()).then((y) => (y ? rank(y.shelf, words.filter((w) => !new Set(tokens(r.title)).has(w)), { n, also }).filter((p) => !p.index).map((p) => ({ ...p, s: p.s * 1.15 })) : []))))).flat() : [];
+    const seen = new Set(); return [...pages, ...more].filter((r) => r.sure >= HANDBOOKS.least && !seen.has(r.url) && seen.add(r.url)).sort((a, c) => c.s - a.s).slice(0, n).map(tell);
+  }
+  return {
+    size: all.length, pages: all.reduce((a, b) => a + (b.pages || 0), 0), at, all, get: (id) => byId.get(id) || null, named,
+    // → [{ title, url, what, book, name, sure, text? }]; hosts: addresses somebody already thought of (the plan of the mind), so a maker that is not named is known by its site
+    async pages_for(q, { hosts = [], n = HANDBOOKS.top, ms = HANDBOOKS.ms } = {}) {
+      st.asked++; const by = named(q), h = list(hosts).map((u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } }).filter(Boolean); for (const b of all) if (by.length < 2 && !by.includes(b) && h.some((x) => x === b.host || (x.endsWith(`.${b.host}`) && b.host.split('.').length > 2))) by.push(b); if (!by.length) return []; st.named++;
+      const got = await Promise.all(by.map((b) => look(b, q, { n, ms }))), out = by.length === 1 ? got[0] : [...got[0].slice(0, Math.max(2, n - 1)), ...got[1].filter((r) => r.sure >= 0.45)].slice(0, n); if (out.length) st.found++; return out.map(({ s: _s, ...r }) => r);
+    },
+    // what stands in the index of one maker, as it is written there
+    async rows(id, ms = 5000) { const b = byId.get(id), x = b && await inTime(open(b.at), ms); return x ? x.shelf.rows : []; },
+    look: (id, q, o) => (byId.has(id) ? look(byId.get(id), q, o).then((l) => l.map(({ s: _s, ...r }) => r)) : Promise.resolve([])),
+    stats: () => ({ ...st, in_memory: kept.size }),
+  };
+}

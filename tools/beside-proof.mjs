@@ -43,7 +43,7 @@ await proof('JSON as lines loses no value: names, numbers with their signs, fals
 say('the time');
 await proof('a place that is slow holds nobody: at the limit the answer says that nothing is here and sends the agent on to what its own search brought', async () => {
   slow = 4000; const t0 = Date.now(), r = await brain('latest version of vue', '&ms=400'), ms = Date.now() - t0; slow = 0; assert.ok(ms < 900, `${ms} ms`); assert.equal(r.j.answer, null); assert.equal(r.j.stage, 'none'); assert.match(r.j.why, /in time/); assert.match(r.j.then, /^Go on with what your own search brought/); assert.ok(B.weigh(r.j) <= 400);
-  assert.deepEqual([undefined, '', 'x', '50', '1000', '99999', '-4'].map(B.waitOf), [2500, 2500, 2500, 300, 1000, 9000, 2500]); const n = await brain('zzqx flurbish wobbler'); assert.equal(n.j.answer, null); assert.match(n.j.why, /holds it|in time/);
+  assert.deepEqual([undefined, '', 'x', '50', '1000', '99999', '-4'].map(B.waitOf), [2500, 2500, 2500, 300, 1000, 20_000, 2500]); const n = await brain('zzqx flurbish wobbler'); assert.equal(n.j.answer, null); assert.match(n.j.why, /holds it|in time/);
 });
 await proof('two calls of one turn: one after the other they add up, side by side they take as long as the longer one', async () => {
   slow = 500; const own = () => new Promise((ok) => setTimeout(ok, 700)), clock = async (f) => { const t = Date.now(); await f(); return Date.now() - t; }; const before = await clock(async () => { await brain('latest version of svelte', '', { ip: '198.51.100.21' }); await own(); }), side = await clock(() => Promise.all([brain('latest version of vue', '', { ip: '198.51.100.22' }), own()])); slow = 0; assert.ok(before >= 1150, `${before}`); assert.ok(side < 950, `${side}`);

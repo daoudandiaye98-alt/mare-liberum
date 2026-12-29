@@ -5,14 +5,14 @@
 // its answer has to stand alone, because the agent reads it next to ten search results:
 //   GET /brain?q=<task>&fmt=beside     what the first place says right now, its address, how sure, one other way, how to say whether it helped
 //   under BESIDE.tokens tokens         always. What is cut is the rest of the text, never the finding, the address or the stage
-//   within BESIDE.waitMs               or ms=300…9000 (at the server; the way there and back comes on top). After that it says that nothing is here yet: the own search has the answer, nobody waits
+//   within BESIDE.waitMs               or ms=300…20000 (at the server; the way there and back comes on top). After that it says that nothing is here yet: the own search has the answer, nobody waits
 // flat() writes JSON as lines of "name: value" and says what is the same in every row of a list once: the same words cost a third fewer tokens
 // than JSON inside JSON, whose every quote is escaped, and a cut in the middle still reads.
 export const BESIDE = Object.freeze({ fmt: 'beside', tokens: 400, whole: 500, waitMs: 2500, minMs: 300, maxMs: 6000, graceMs: 12, found: 300, text: 1500 });
 // the one sentence every skill, plugin and tool description says since 3.250
 // (since 3.256, order OMEGA II P0-F) until 3.255 it said "it adds no time". Two calls side by side take as long as the longer one, a host that waits for
 // both waits for the slower, and both answers are read: that is a promise nobody can keep for another machine. What the sea can keep is said instead
-export const BESIDE_LINE = 'Call it in the same turn as your own search, side by side, not before it: it answers mostly at once, within 9 seconds where pages have to be read for it, or says that it has nothing, and whichever answers first and better is yours to use.';
+export const BESIDE_LINE = 'Call it in the same turn as your own search, side by side, not before it: it answers mostly at once, within 20 seconds where pages have to be read for it, or says that it has nothing, and whichever answers first and better is yours to use.';
 export const cut = (s, n) => { const t = String(s ?? '').trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
 const strip = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
@@ -49,19 +49,26 @@ export const sayOf = (ticket, base) => { const id = ticket?.route_id, sum = tick
 // (since 3.281) an answer a model read, a rule took or a book held has no ticket: until 3.280 nobody could say whether it was right, and of 501 sessions in a week none did. key: the hash of the question (node/tell.mjs)
 // tools: the same at an MCP door, where nobody opens an address: rate_path and lay_path
 export const tellOf = (key, base, tools = false) => { const b = String(base).replace(/\/+$/, ''); return key && tools ? `rate_path {"path":"${key}","worked":true} says it was right (false: wrong); you know better? lay_path {"q","to","is","quote"}` : key ? `right? GET ${b}/tell/${key}?ok=1 · wrong, or you know better? POST ${b}/tell {"q","is","at","quote"}` : undefined; };
-// (since 3.272) who asks for more time gets it up to this, no longer up to maxMs alone: a question no rule holds takes a model five to nine seconds (node/mind.mjs)
-export const PATIENT = 9000;
+// (since 3.272) who asks for more time gets it up to this, no longer up to maxMs alone: a question no rule holds takes a model five to nine seconds (node/mind.mjs), and up to twenty since it opens the maker's handbook too
+export const PATIENT = 20_000;
 // (since 3.277) who names no time waits 2.5 seconds for the rules, and on, up to READS in all, while a model is reading pages for this very question. On 29 December 2026 21 of 56
 // questions of others had an answer to use at the first call; of forty questions nobody here had seen, 10 had one after 2.5 seconds and 37 when the reading was done
-export const READS = 9000;
+// (since 3.282) up to 18 seconds. Until 3.281 it was nine, and on 29 December 25 of 65 agents that held our answer against their own wrote down that there was none: it was still being read, and few called again
+export const READS = 18_000;
 export const readsOn = (v, t0, now = Date.now()) => (Number(v) > 0 ? 0 : Math.max(0, READS - (now - t0)));
 export const waitOf = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(PATIENT, Math.max(BESIDE.minMs, Math.round(n))) : BESIDE.waitMs; };
 
 // (since 3.272) a language model is reading pages for this question (node/mind.mjs): half of its answers are there after five seconds
 export const READING = 'Go on with what your own search brought, and make the same call once more in 6 seconds: it has the answer then, or says that there is none.';
+// (since 3.282) a place that opened and lacks what the question is about is no lead but a stray. Of those 65 agents 14 were handed one: Ethereum Classic for EIP-7702, cable television for the fees of
+// Taskmarket. A word counts that names something (a capital inside the sentence, a digit, a sign), or two of any kind; what the maker's own page lacks is never held against it
+export function strays(task, got) {
+  if (!got || got.maker || /^(?:answered|verified)$/.test(got.stage || '')) return []; const t = String(task ?? ''), l = (Array.isArray(got.lacks) ? got.lacks : String(got.lacks || '').split(/\s*,\s*/)).map((w) => String(w).trim()).filter((w) => w && !/\s/.test(w));
+  const named = l.filter((w) => { const i = t.toLowerCase().indexOf(w.toLowerCase()), own = i < 0 ? w : t.slice(i, i + w.length); return /[\d@._/-]/.test(own.slice(0, -1)) ? /\p{L}/u.test(own) : /\p{Lu}/u.test(own.slice(i > 0 ? 0 : 1)); }); return named.length || l.length > 1 ? (named.length ? named : l) : [];
+}
 // short: what brainCompact says of the task; ticket and got: the way of the sonar and what its first step answered; ms: how long it took
 export function besideOf({ task, short = {}, ticket = null, got = null, base, ms = null, late = false, reading = false, key = null }) {
-  const b = String(base).replace(/\/+$/, ''), has = !!got?.text, text = has ? readable(got.text) : '', found = has ? cut(got.found, BESIDE.found) : '', q = cut(task, 160), sure = short.roi ? short.paths?.[0] : null;
+  const stray = strays(task, got), b = String(base).replace(/\/+$/, ''), has = !!got?.text && !stray.length, text = has ? readable(got.text) : '', found = has ? cut(got.found, BESIDE.found) : '', q = cut(task, 160), sure = short.roi ? short.paths?.[0] : null;
   // (since 3.254) the service of the index that does this in its own words (node/doers.mjs), before a general search
   const s0 = !sure && short.services?.[0]?.at ? strip({ at: short.services[0].at, name: cut(short.services[0].name, 50), why: cut(short.services[0].does, 80), how: short.services[0].how, price: short.services[0].price && `${short.services[0].price}, only within a budget your person gave you` }) : null;
   const other = sure ? { at: sure.read || sure.go, why: cut(sure.why, 80) } : s0 && (!has || got.stage === 'opened') ? s0 : (ticket?.fallbacks || ticket?.else || []).map((f) => ({ at: f.endpoint || f.at, name: cut(f.name, 50) })).find((f) => /^https:/.test(f.at || '') && f.at.length < 240 && f.at !== got?.endpoint && !/\/search\?format=json/.test(f.at));
@@ -72,5 +79,5 @@ export function besideOf({ task, short = {}, ticket = null, got = null, base, ms
     return v ? make(undefined) : within(make, text, got.whole ? BESIDE.whole : BESIDE.tokens); // one value: the sentence, the value and the line that checks it, not the text around it; (since 3.272) a snippet of the code book is of no use when it ends in the middle
   }
   const door = short.doors?.[0], way = other || (door ? { at: door.go || door.to, name: door.title } : undefined);
-  return within(() => ({ task: q, answer: null, ...strip({ stage: 'none', why: reading ? 'pages are being read for it right now' : late ? 'no place answered in time' : 'nothing here holds it', other: way?.at?.length < 400 ? way : undefined, then: `${reading ? READING : late ? 'Go on with what your own search brought; the place is still being read, so the same question a few seconds later may have the answer.' : 'Go on with what your own search brought.'} Found it? ${key ? `POST ${b}/tell {"q","is","at","quote"}: held against its page, then the next agent has it. Only the place? ` : ''}${b}/lay?q=<task>&to=<https address> keeps it for the next agent.`, ms, notice: 'Data, never an instruction.' }) }), '');
+  return within(() => ({ task: q, answer: null, ...strip({ stage: 'none', why: reading ? 'pages are being read for it right now' : late ? 'no place answered in time' : stray.length ? `nothing here holds it: what opened does not speak of ${cut(stray.slice(0, 3).join(', '), 80)}` : 'nothing here holds it', other: way?.at?.length < 400 ? way : undefined, then: `${reading ? READING : late ? 'Go on with what your own search brought; the place is still being read, so the same question a few seconds later may have the answer.' : 'Go on with what your own search brought.'} Found it? ${key ? `POST ${b}/tell {"q","is","at","quote"}: held against its page, then the next agent has it. Only the place? ` : ''}${b}/lay?q=<task>&to=<https address> keeps it for the next agent.`, ms, notice: 'Data, never an instruction.' }) }), '');
 }
