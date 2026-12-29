@@ -4,6 +4,7 @@
 import { safeHost, publicDns, grab, robotsGroups, robotsAllows, readPage } from './check.mjs';
 import { aside } from './aside.mjs';
 import { long } from './longpage.mjs';
+import { deepReader, wantsBrowser, DEEP } from './deep.mjs';
 import { quietPage } from './untrusted.mjs';
 import { entities, leanMarkdown, parseHtml, attrs, LEAN_MAX } from './lean.mjs';
 import { pieced } from './streamed.mjs';
@@ -129,8 +130,14 @@ export function digest(raw, base, { full = false, shape = null } = {}) {
 // shape (since 3.38, node/compat.mjs): { target, remove, html, raw } — raw keeps the page's markup as it came (rawHtml)
 // (since 3.250) what the page says goes on without the characters nobody sees, and a page that commands its reader says so (node/untrusted.mjs)
 // (since 3.260) the whole of a long page stays for the questions asked of it (node/longpage.mjs); the answer itself is as long as before
+const count = (md) => md.split(/\s+/).filter(Boolean).length;
+// the page as the browser left it, read like any other; null when it cannot be read or when the page it ended on does not want readers
+async function readDeep(d, from, { robots, full, shape }) {
+  try { const to = new URL(d.final), was = new URL(from); if (to.host !== was.host && robots) { const rb = await robots(to.hostname); if (rb?.status === 200 && rb.body && !robotsAllows(robotsGroups(rb.body), READER_TOKEN, to.pathname + to.search).allowed) return null; }
+    return await aside(import.meta.url, 'digest', [d.html, d.final, shape ? { full, shape: { target: shape.target, remove: shape.remove, html: !!shape.html } } : { full }], { ms: 5000 }); } catch { return null; }
+}
 export const readUrl = async (raw, o) => { const { whole, ...r } = await readRaw(raw, o); if (whole && !o?.shape) long.keep(r.final || r.url, quietPage({ markdown: whole }).markdown); return quietPage(r); };
-async function readRaw(raw, { robots, full = false, shape = null } = {}) {
+async function readRaw(raw, { robots, full = false, shape = null, browser: may = true } = {}) {
   let u; try { u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${String(raw).trim()}`); } catch { return { error: 'not a web address' }; }
   if (!/^https?:$/.test(u.protocol)) return { error: 'only http and https pages' };
   // web pages live on the web's ports; the reader is not a way to knock on every door of a machine
@@ -157,9 +164,16 @@ async function readRaw(raw, { robots, full = false, shape = null } = {}) {
   if (/html|xml\+xhtml/.test(type) || /^\s*</.test(r.body)) {
     // a page can be written to stall whoever reads it: it is read beside the node, with a time limit
     let meta, md, found, cut, shaped, clean; try { ({ meta, md, links: found, cut, shaped, html: clean } = await aside(import.meta.url, 'digest', [r.body, final, shape ? { full, shape: { target: shape.target, remove: shape.remove, html: !!shape.html } } : { full }])); } catch (e) { return { url: u.href, final, host, status: r.status, error: e?.code === 'EBUSY' ? e.message : 'this page could not be read in time; it is built in a way that stalls readers' }; }
+    // (since 3.272) a page that writes itself in the reader's browser: the machine beside the sea opens it, and what stands there then is read the same way
+    // (node/deep.mjs). words_before says what a reader without a browser found. Only where the page let the reader in; the page it ends on is asked for its robots.txt too
+    let words = count(md), browser, body = r.body, at = final, shell = meta.shell || undefined; const deep = may ? deepReader() : null;
+    if (deep && !shape?.raw && wantsBrowser({ words, html: r.body })) {
+      const d = await deep.open(final), v = d.ok ? await readDeep(d, final, { robots, full, shape }) : null, n = v ? count(v.md) : 0;
+      if (v && n >= Math.max(DEEP.least, words * DEEP.more)) { browser = { words_before: words }; ({ meta, md, links: found, cut, shaped, html: clean } = v); meta.noindex ||= readPage(r.body).noindex; body = r.body; at = d.final; words = n; shell = undefined; } else browser = { why: d.ok ? 'it holds no more text there either' : d.why, ...(d.later ? { later: true } : {}), ...(d.person ? { person: true } : {}) }, shell = d.ok ? undefined : shell || words < DEEP.least || undefined;
+    }
     // the links the page leads on to, as full addresses (the Markdown writes those on the page's own site as paths)
     const links = (found || []).filter((l) => l.text && l.text.length >= 2).slice(0, 60);
-    return { url: u.href, final, host, status: r.status, htmlBytes: r.body.length, title: meta.title, description: meta.description, lang: meta.lang, words: md.split(/\s+/).filter(Boolean).length, jsOnly: meta.shell || undefined, noindex: meta.noindex || undefined, markdown: md.slice(0, 60_000), truncated: md.length > 60_000 || undefined, whole: md.length > 60_000 ? md : undefined, partial: cut || undefined, links, full: full || undefined,
+    return { url: u.href, final: at, host, status: r.status, htmlBytes: body.length, title: meta.title, description: meta.description, lang: meta.lang, words, browser, jsOnly: shell, noindex: meta.noindex || undefined, markdown: md.slice(0, 60_000), truncated: md.length > 60_000 || undefined, whole: md.length > 60_000 ? md : undefined, partial: cut || undefined, links, full: full || undefined,
       ...(shape ? { shaped: shaped || undefined, html: shape.html ? clean : undefined, rawHtml: shape.raw ? r.body : undefined, type: shape.raw || shape.html ? (type || undefined) : undefined } : {}) };
   }
   if (/^text\/|json|markdown|xml/.test(type)) return { url: u.href, final, host, status: r.status, type, markdown: r.body.slice(0, 60_000), truncated: r.body.length > 60_000 || undefined, whole: r.body.length > 60_000 ? r.body : undefined, ...(shape?.raw ? { rawHtml: r.body } : {}) };

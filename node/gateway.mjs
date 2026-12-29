@@ -432,7 +432,7 @@ export function createGateway({ look = null, base, kv, rate, call, health, versi
       inc.has('pathways') || inc.has('course') || inc.has('doors') ? sea('think', { q: a.q }, caller).catch((e) => { if (e.code === 'UPSTREAM_TIMEOUT') return null; throw e; }) : null,
       inc.has('index') ? sea('search', { query: a.q, limit: 5, federated: false }, caller).catch(() => null) : null,
       inc.has('works') ? sea('works', { q: a.q, limit: 3 }, caller).catch(() => null) : null,
-      look && inc.has('doors') ? Promise.resolve(look(a.q)).catch(() => null) : null,
+      look && inc.has('doors') ? Promise.resolve(look(a.q, caller)).catch(() => null) : null,
     ]);
     const items = [], seen = new Set();
     const add = (x) => { const k = x.url || `${x.type}:${x.title}`; if (seen.has(k)) return; seen.add(k); items.push(x); };

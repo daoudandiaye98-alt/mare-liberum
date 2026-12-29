@@ -51,6 +51,8 @@ export function createMemStore({ url, key, secret, fetch: get = fetch } = {}) {
     async get(ks) { const rows = await call('mare_mem_get', { secret, ks }, READ_MS); return Object.fromEntries((rows || []).map((x) => [x.k, x.v])); },
     // items: [{ k, v, ttl }] (ttl in seconds; v null takes the key away)
     async put(items) { let n = 0; for (let i = 0; i < items.length; i += 80) n += Number(await call('mare_mem_put', { secret, items: items.slice(i, i + 80) }, WRITE_MS)) || 0; return n; },
+    // (since 3.272) up to n rows whose name comes after `after`, for the copy of the night (node/ark.mjs)
+    dump: (after, n) => call('mare_mem_dump', { secret, after, n }, 15_000),
   };
 }
 
@@ -187,6 +189,6 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
     async state() { return { on: true, resting: down(), waiting: pending.size, unsure: unsure.size, lastWrite: (await kv.get('durable:ok')) || null, lastError: (await kv.get('durable:err')) || null }; },
     // everything that still waits goes out now (for the end of a run and for the proofs)
     async settle() { for (let i = 0; i < 5 && (flushing || (pending.size && anyDue() && !down())); i++) await (flushing || flush()); return pending.size; },
-    durable: true,
+    durable: true, ...(store.dump ? { dump: store.dump } : {}),
   };
 }

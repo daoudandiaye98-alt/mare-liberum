@@ -1,0 +1,16 @@
+# Mare Liberum · the wall around the browser: the user it runs as (tiefe) opens connections to the public web and to nothing else. Not to this machine, not to
+# the network the sea's machines share, not to the service address of the cloud, whatever a page tries and whatever a name resolves to.
+table inet tiefe_guard
+delete table inet tiefe_guard
+table inet tiefe_guard {
+	chain out {
+		type filter hook output priority 0; policy accept;
+		meta skuid != tiefe accept
+		ct state established,related accept
+		ip daddr 127.0.0.53 meta l4proto { tcp, udp } th dport 53 accept
+		ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.168.0.0/16, 198.18.0.0/15, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/3 } counter reject
+		ip6 daddr { ::/127, ::ffff:0:0/96, 64:ff9b::/96, 2001:db8::/32, fc00::/7, fe80::/10, ff00::/8 } counter reject
+		tcp dport { 80, 443, 8080, 8443 } accept
+		counter reject
+	}
+}
