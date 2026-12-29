@@ -10,11 +10,12 @@ import { ADVANCE, MICRO } from './nextcall.mjs';
 import { freeText, packText, pickText, wholeText } from './customerdoor.mjs';
 import { WATCH, leastOf, sameSays, verdict, watchDoc, watchMd, watchPage } from './watchdoor.mjs';
 import { BUILDERS, buildersDoc, buildersMd, buildersPage } from './buildersdoor.mjs';
+import { STUDY, besideHtml, study, studyDoc, studyMd, studyPage } from './pricingstudy.mjs';
 import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resultPage, swarmDoc, swarmDoorOf, swarmMd, swarmPage, workDoc, workMd, workPage } from './swarmdoor.mjs';
 
 // every small door that is sold, in the order of the shelf: the lists of the router are made of this one
 export const SMALL_DOORS = Object.freeze([...SHELF, ...SWARM_DOORS, ...PANEL_DOORS]);
-const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, WATCH.path, BUILDERS.path, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
+const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, WATCH.path, BUILDERS.path, STUDY.path, STUDY.data, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
 const mine = (p) => p === CENTS.path || p === CENTS.data || p === SWARM.path || p === SWARM.data || p.startsWith(`${SWARM.path}/`) || panelled(p) || !!smallDoorOf(p);
 export async function smallRoutes(x) {
   const { path, url, req, base, accept, ip, ctx, json, CORS } = x; if (!mine(path)) return null;
@@ -68,6 +69,8 @@ async function panelRoutes(x, { get1, asPage, asText, hdr, none, net, out, wrong
   const doc = async () => panelDoc(base, { days: await P.numbers().catch(() => []) }), html = (body, h = none, status = 200) => new Response(req.method === 'HEAD' ? null : body, { status, headers: { 'content-type': 'text/html; charset=utf-8', ...hdr, ...h } });
   if (path === PANEL.data) return get1 ? json(await doc(), 200, { ...CORS, ...long }) : only('GET, HEAD');
   if (path === BUILDERS.path) { if (!get1) return only('GET, HEAD'); const s = buildersDoc(base); return out(s, () => buildersMd(s), () => buildersPage(base, s), long); }
+  // what the pricing pages of well-known makers leave open (node/pricingstudy.mjs), as long as its numbers are here
+  if ((path === STUDY.path || path === STUDY.data) && study()) { if (!get1) return only('GET, HEAD'); const s = studyDoc(base), h = { 'cache-control': 'public, max-age=3600' }; return path === STUDY.data ? json(s, 200, { ...CORS, ...h }) : out(s, () => studyMd(s), () => studyPage(base), h); }
   // the report of a panel at its own address, for whoever knows its name; and the next look on the house when the last one was no use
   if (path.startsWith(PANEL.report)) { if (!get1) return only('GET, HEAD'); const r = await P.report(path.slice(PANEL.report.length)); if (!r) return wrong('NOT_FOUND', 'no report stands under this address (they are kept for 30 days)', 404); const s = lookedDoc(r, base); return out(s, () => reportMd(s), () => reportPage(base, s, path), none); }
   if (path === PANEL.useless) { if (ctx.readOnly || req.method === 'HEAD') return json({ use: `${base}${PANEL.useless}?panel=<name>&why=<what was missing>` }, 200, { ...hdr, ...none }); const u = await sentOf(x), r = u.panel ? await P.useless(u.panel, u.why) : { bad: `GET ${base}${PANEL.useless}?panel=<name>&why=<what was missing>` }; return r.bad ? wrong('INVALID_ARGUMENT', r.bad, 409) : json(ticketDoc(r, base), 200, { ...hdr, ...none }); }
@@ -88,7 +91,7 @@ async function panelRoutes(x, { get1, asPage, asText, hdr, none, net, out, wrong
   const may = await P.mayTaste(net, picking ? 'pick' : 'page'); if (!may.ok) return asPage ? html(picking ? pickPage(base, null, a) : await doc().then((s) => panelPage(base, s, { said: `${may.why[0].toUpperCase()}${may.why.slice(1)}. The next one costs ${picking ? 'one cent' : 'ten cents'}, see below.`, asked: a })), none, 402) : priced(D, `${may.why}; from here on it costs ${(D.micro / 1e6).toFixed(2)} USD`);
   try {
     if (picking) { const r = pickedDoc(await (await P.pick(a, { paid: false, via: viaOf(x), own: !!ctx.own })).deliver(), base, may.left); return asPage ? html(pickPage(base, r, a)) : json(r, 200, { ...hdr, ...none }); }
-    const r = tastedDoc(await P.taste(a, { via: viaOf(x), own: !!ctx.own }), base, may.left); return asPage ? html(panelPage(base, await doc(), { result: r, asked: a })) : json(r, 200, { ...hdr, ...none });
+    const r = tastedDoc(await P.taste(a, { via: viaOf(x), own: !!ctx.own }), base, may.left); return asPage ? html(panelPage(base, await doc(), { result: r, asked: a, beside: besideHtml() })) : json(r, 200, { ...hdr, ...none });
   } catch (e) { await P.untaste(net, picking ? 'pick' : 'page'); return failed(e, async (m) => (picking ? pickPage(base, null, a) : panelPage(base, await doc(), { said: m, asked: a }))); }
 }
 // ---- a run of the sea's own actor on Apify (integrations/apify/landing-page-test, since 29 December 2026): its reports are paid there, one by one, so the whole look is handed over here. Which run asks
