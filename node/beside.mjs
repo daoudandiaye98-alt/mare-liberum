@@ -12,7 +12,7 @@ export const BESIDE = Object.freeze({ fmt: 'beside', tokens: 400, whole: 500, wa
 // the one sentence every skill, plugin and tool description says since 3.250
 // (since 3.256, order OMEGA II P0-F) until 3.255 it said "it adds no time". Two calls side by side take as long as the longer one, a host that waits for
 // both waits for the slower, and both answers are read: that is a promise nobody can keep for another machine. What the sea can keep is said instead
-export const BESIDE_LINE = 'Call it in the same turn as your own search, side by side, not before it: it answers within 2.5 seconds or says that it has nothing, and whichever answers first and better is yours to use.';
+export const BESIDE_LINE = 'Call it in the same turn as your own search, side by side, not before it: it answers mostly at once, within 9 seconds where pages have to be read for it, or says that it has nothing, and whichever answers first and better is yours to use.';
 export const cut = (s, n) => { const t = String(s ?? '').trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
 const strip = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
@@ -48,6 +48,10 @@ export function within(make, text, tokens = BESIDE.tokens, most = BESIDE.text) {
 export const sayOf = (ticket, base) => { const id = ticket?.route_id, sum = ticket?.report?.sum || ticket?.sum; return id ? `POST ${String(base).replace(/\/+$/, '')}/api/v1/sonar/${id}/worked (or /failed)${sum ? `; only GET? add ?sum=${sum}` : ''}` : undefined; };
 // (since 3.272) who asks for more time gets it up to this, no longer up to maxMs alone: a question no rule holds takes a model five to nine seconds (node/mind.mjs)
 export const PATIENT = 9000;
+// (since 3.277) who names no time waits 2.5 seconds for the rules, and on, up to READS in all, while a model is reading pages for this very question. On 29 December 2026 21 of 56
+// questions of others had an answer to use at the first call; of forty questions nobody here had seen, 10 had one after 2.5 seconds and 37 when the reading was done
+export const READS = 9000;
+export const readsOn = (v, t0, now = Date.now()) => (Number(v) > 0 ? 0 : Math.max(0, READS - (now - t0)));
 export const waitOf = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(PATIENT, Math.max(BESIDE.minMs, Math.round(n))) : BESIDE.waitMs; };
 
 // (since 3.272) a language model is reading pages for this question (node/mind.mjs): half of its answers are there after five seconds

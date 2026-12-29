@@ -45,7 +45,7 @@ say('asked');
 const Q = JSON.parse(readFileSync(join(ROOT, 'tools/fixtures/holes/limits.json'), 'utf8')).asks;
 await proof(`${Q.length} questions: never another row; at most one in twenty is left open`, () => { let open = 0; for (const [id, q] of Q) { const r = known.find(q)?.id || '-'; if (id === '-') { assert.ok(!r.startsWith('limit:'), `${q}: ${r}`); continue; } if (r === '-') open++; else assert.equal(r, `limit:${id}`, q); } assert.ok(open <= Q.length * 0.05, `${open} open`); });
 await proof('a question that wants something else is not answered with a number, and a name of several words counts as one', () => {
-  for (const q of ['how to increase lambda timeout', 'lambda pricing', 'github api rate limit exceeded what to do', 'S3 object lock', 'postgres max connections per user with pgbouncer', 'limit', 'maximum size', 'redis cluster max nodes', 'github token']) assert.equal(findLimit(q), null, q);
+  for (const q of ['how to increase lambda timeout', 'lambda pricing', 'github api rate limit exceeded what to do', 'S3 object lock', 'postgres max connections per user with pgbouncer', 'limit', 'maximum size', 'redis cluster max nodes', 'github token', 'postgres find table with column name', 'docker pull image', 'lambda environment variables', 's3 object', 'github actions matrix', 'postgres query parameters']) assert.equal(findLimit(q), null, q);
   assert.equal(findLimit('github rate limit')?.id, 'github-api'); assert.equal(findLimit('GITHUB_TOKEN rate limit')?.id, 'github-token'); assert.equal(findLimit('nginx body size limit')?.id, 'nginx-body'); assert.equal(findLimit('AWS Lambda max timeout', () => false), null); for (const r of LIMITS) for (const s of saysOf(r, 8)) assert.ok(findLimit(s) === null || findLimit(s).id === r.id || r.need.length < 3, `${s} → ${findLimit(s)?.id}, not ${r.id}`);
 });
 
@@ -61,6 +61,7 @@ await proof('fees, thresholds and deadlines: a table of their own, none of them 
   for (const [q, n, at] of [['social security wage base 2027', /\$192,300/, /irs\.gov/], ['stripe fee for european cards', /1\.5 % \+ 0\.25 EUR/, /stripe\.com\/de/], ['uk minimum wage 2027', /£13\.21/, /gov\.uk/], ['Gewerbesteuer Freibetrag Einzelunternehmen', /24\.500 Euro/, /gesetze-im-internet/]]) { const j = (await sea.ask(`/brain?fmt=beside&q=${encodeURIComponent(q)}`)).j; assert.match(j.answer, n, q); assert.match(j.source, at); assert.equal(j.stage, 'verified'); }
 });
 await finish('servicelimits-proof.mjs', [
+  ['a question that asks for no amount gets one', 'node/limits.mjs', 'if (!amount && !SUMS.has(r.id)) continue;', ''],
   ['fees stand among the limits', 'node/factpages.mjs', "take: (e) => e.cls === 'limit' && !FEES.has(e.row.id)", "take: (e) => e.cls === 'limit'"],
   ['a number is said that no page is held to', 'node/limits.mjs', '128 MB to 10,240 MB, in steps', '128 MB to 20,480 MB, in steps'],
   ['the page is not asked', 'node/known.mjs', 'const seen = t[r.page]?.[r.id]; if (seen) yield', 'const seen = t[r.page]?.[r.id] || [null]; if (seen) yield'],

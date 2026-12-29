@@ -830,7 +830,8 @@ img { max-width: 100%; height: auto; }
 
 ## css-sticky | css | Keep a header at the top
 must: sticky/fixed css/header/navbar/nav
-also: a header at the top make navbar in position footer with
+not: footer bottom
+also: a header at the top make navbar in position with
 src: https://developer.mozilla.org/en-US/docs/Web/CSS/position | sticky
 says: sticky needs top, and no parent with overflow hidden.
 ```css

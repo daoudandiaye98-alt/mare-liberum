@@ -31,7 +31,7 @@ await proof('beside a true sentence a near miss changes nothing, in either order
 await proof('no public text promises that asking first adds no time; the line it stands in says how long an answer may take', () => {
   const files = []; for (const d of ['site', 'skills', 'node', 'config']) (function walk(p) { for (const f of readdirSync(p)) { const q = join(p, f); if (statSync(q).isDirectory()) walk(q); else if (/\.(?:md|txt|html|mjs|json)$/.test(f) && statSync(q).size < 3e6) files.push(q); } })(join(ROOT, d));
   assert.ok(files.length > 100); const said = files.filter((f) => /(?:adds?|costs?|takes?) no (?:extra )?time(?! to be)/i.test(readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, ''))).map((f) => f.slice(ROOT.length + 1)); assert.deepEqual(said, []);
-  assert.match(readFileSync(join(ROOT, 'node/beside.mjs'), 'utf8'), /within 2\.5 seconds/);
+  assert.match(readFileSync(join(ROOT, 'node/beside.mjs'), 'utf8'), /within 9 seconds where pages have to be read/);
 });
 const A = 'node/against.mjs', J = 'node/sonarjudge.mjs';
 await finish('against-proof.mjs', [
@@ -44,5 +44,5 @@ await finish('against-proof.mjs', [
   ['the question may no longer ask for the odd kind itself', A, '&& !odd.test(g)) {', ') {'],
   ['the judge does not ask what speaks against it', J, 'if (!made && VALUED.test(kind)) {', 'if (false) {'],
   ['the step no longer says what spoke against it', J, 'lacks: against ? [', 'lacks: false ? ['],
-  ['the promise that it adds no time is back', 'node/beside.mjs', 'within 2.5 seconds', 'at once and adds no time'],
+  ['the promise that it adds no time is back', 'node/beside.mjs', 'mostly at once, within 9 seconds where pages have to be read for it', 'at once and adds no time'],
 ]);
