@@ -163,8 +163,10 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
     async marked(h) { const rec = await kv.get(R(idOf(h))); return rec?.h === h ? rec.tk || null : null; },
     // (since 3.262) tag: the mark a call carries on its way (node/kontor.mjs, once). It goes down in the same record as the unit, so after a crash the record says
     // whether the unit of a call without an answer was taken (unfinished); an answer takes the mark away (finished), and so does the unit that comes back
-    take(h, door, { tag: given = null } = {}) {
-      const id = idOf(h);
+    // (since 29 December 2026) n: what costs more than one of the calls somebody bought takes that many at once (a look of ten simulated customers a hundred, node/paneldoor.mjs), and
+    // bought says that only bought calls pay for it: no free call of a key, no courtesy past what was bought. Where too few are left nothing is taken, and short says how many it needs
+    take(h, door, { tag: given = null, n: many = 1, bought = false } = {}) {
+      const id = idOf(h), n = Number.isSafeInteger(many) && many > 0 ? many : 1, several = n > 1 ? { n } : {};
       return serial(id, async () => {
         const t = now(), rec = await kv.get(R(id));
         if (!rec || rec.h !== h) return { ok: false, why: 'unknown' };
@@ -176,19 +178,20 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         // (since 4.0) a seat that runs: one of its paths, never a probe call; past its paths the door answers all the same
         // (since 3.250) past what was bought the doors answer on for a courtesy of 20 calls or 2 %, whichever is more, and no longer without an end:
         // sixty calls ran on fifty bought ones on 19 December, and an overage that is only written down is no payment
-        if (seatLive(rec.seat, t) && rec.seat.used < rec.seat.paths + courtesyOf(rec.seat.paths)) {
+        if (seatLive(rec.seat, t) && (bought ? rec.seat.used + n <= rec.seat.paths : rec.seat.used < rec.seat.paths + courtesyOf(rec.seat.paths))) {
           const day = dayOf(t), marked = /^[0-9a-f]{12}$/.test(given || ''), tag = marked ? given : randomBytes(6).toString('hex');
           if (marked && rec.backs) rec.backs = rec.backs.filter((x) => x !== tag); // (since 3.263) taken again under the same mark, it can come back again
-          if (marked) rec.going = Object.fromEntries([[tag, { door: String(door).slice(0, 16), at: t }], ...Object.entries(rec.going || {}).filter(([, x]) => t - x.at < 2 * DAY * 1000)]);
-          rec.seat.used += 1; const over = rec.seat.used > rec.seat.paths; if (over) rec.seat.over = (rec.seat.over || 0) + 1;
+          if (marked) rec.going = Object.fromEntries([[tag, { door: String(door).slice(0, 16), at: t, ...several }], ...Object.entries(rec.going || {}).filter(([, x]) => t - x.at < 2 * DAY * 1000)]);
+          rec.seat.used += n; const over = rec.seat.used > rec.seat.paths; if (over) rec.seat.over = (rec.seat.over || 0) + 1;
           rec.calls += 1; rec.rate = { m, n: rec.rate?.m === m ? rec.rate.n + 1 : 1 };
           const door1 = !rec.door1; if (door1) rec.door1 = new Date(t).toISOString();
-          rec.last = [{ door: String(door).slice(0, 16), at: new Date(t).toISOString(), day, tag, seat: true, ...(over ? { over: true } : {}) }, ...rec.last].slice(0, SESSION.last);
+          rec.last = [{ door: String(door).slice(0, 16), at: new Date(t).toISOString(), day, tag, seat: true, ...several, ...(over ? { over: true } : {}) }, ...rec.last].slice(0, SESSION.last);
           await kv.set(R(id), rec, ttlOf(rec));
           if (door1) await count(`session:used:${day}`, 1, 40 * DAY);
           if (over) { await count(`seat:over:${day}`, 1, 400 * DAY); await count('seat:over:all', 1, 4000 * DAY); }
-          return { ok: true, left: Math.max(0, rec.seat.paths - rec.seat.used), used: rec.calls, id, until: rec.seat.until, tag, day, seat: over ? 'overage' : 'active', pp: rec.seat.pp, over, fleet: pace >= SESSION.perMinuteFleet };
+          return { ok: true, left: Math.max(0, rec.seat.paths - rec.seat.used), used: rec.calls, id, until: rec.seat.until, tag, day, seat: over ? 'overage' : 'active', pp: rec.seat.pp, over, ...several, fleet: pace >= SESSION.perMinuteFleet };
         }
+        if (bought) return { ok: false, why: 'empty', short: n, id, left: seatLive(rec.seat, t) ? Math.max(0, rec.seat.paths - rec.seat.used) : 0, used: rec.calls };
         if (!(rec.probe.left > 0) || Date.parse(rec.probe.until) <= t) return { ok: false, why: 'empty', id, left: 0, used: rec.calls };
         const day = dayOf(t), gk = `session:probe:${day}`;
         const g = await count(gk, 1, 2 * DAY);
@@ -219,7 +222,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (c?.seat || taken?.seat) {
           // (since 4.0) a path of the seat comes back, and the overage it counted with it
           const over = !!(c?.over || taken?.over);
-          if (rec.seat) { rec.seat.used = Math.max(0, rec.seat.used - 1); if (over) rec.seat.over = Math.max(0, (rec.seat.over || 0) - 1); }
+          if (rec.seat) { rec.seat.used = Math.max(0, rec.seat.used - (c?.n || taken?.n || 1)); if (over) rec.seat.over = Math.max(0, (rec.seat.over || 0) - 1); }
           rec.calls = Math.max(0, rec.calls - 1);
           await kv.set(R(id), rec, ttlOf(rec));
           if (over) { await count(`seat:over:${c?.day || taken.day || dayOf(now())}`, -1, 400 * DAY); await count('seat:over:all', -1, 4000 * DAY); }
@@ -231,7 +234,7 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         return { ok: true, left: rec.probe.left, used: rec.calls };
       });
     },
-    async unfinished(h, tag) { const rec = await kv.get(R(idOf(h))), x = rec?.h === h ? rec.going?.[tag] : null; return x ? { ok: true, tag, seat: x.probe ? null : 'active', day: dayOf(x.at), at: x.at, door: x.door } : null; },
+    async unfinished(h, tag) { const rec = await kv.get(R(idOf(h))), x = rec?.h === h ? rec.going?.[tag] : null; return x ? { ok: true, tag, seat: x.probe ? null : 'active', day: dayOf(x.at), at: x.at, door: x.door, ...(x.n > 1 ? { n: x.n } : {}) } : null; },
     finished(h, tag) { const id = idOf(h); return serial(id, async () => { const rec = await kv.get(R(id)); if (rec?.h !== h || !rec.going?.[tag]) return; delete rec.going[tag]; await kv.set(R(id), rec, ttlOf(rec)); }); },
     // (since 3.83) a paid answer of this key (a topup, or a paid door with the key sent along): its day counted once; the first
     // payment of the key hands back its callback, once ({ url, host, id, left, used }), marked as being called

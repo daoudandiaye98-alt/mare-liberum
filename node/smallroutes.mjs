@@ -5,12 +5,14 @@ import { CENTS, SHELF, centApi, centOf, centRun, centWrong, doorExact, doorRequi
 import { CARD_LEAST } from './cardsale.mjs';
 import { SWARM } from './swarm.mjs';
 import { PANEL } from './panel.mjs';
-import { PANEL_DOORS, lookedDoc, panelDoc, panelDoorOf, panelMd, panelPage, pickPage, pickedDoc, planDoc, reportMd, reportPage, siteDoc, tastedDoc, ticketDoc } from './paneldoor.mjs';
+import { PANEL_DOORS, cardDoc, cardPage, lookedDoc, looksIn, panelDoc, panelDoorOf, panelMd, panelPage, pickPage, pickedDoc, planDoc, reportMd, reportPage, siteDoc, tastedDoc, ticketDoc } from './paneldoor.mjs';
+import { ADVANCE, MICRO } from './nextcall.mjs';
+import { freeText, packText, pickText, wholeText } from './customerdoor.mjs';
 import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resultPage, swarmDoc, swarmDoorOf, swarmMd, swarmPage, workDoc, workMd, workPage } from './swarmdoor.mjs';
 
 // every small door that is sold, in the order of the shelf: the lists of the router are made of this one
 export const SMALL_DOORS = Object.freeze([...SHELF, ...SWARM_DOORS, ...PANEL_DOORS]);
-const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, PANEL.data, PANEL.plan, PANEL.useless, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
+const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
 const mine = (p) => p === CENTS.path || p === CENTS.data || p === SWARM.path || p === SWARM.data || p.startsWith(`${SWARM.path}/`) || panelled(p) || !!smallDoorOf(p);
 export async function smallRoutes(x) {
   const { path, url, req, base, accept, ip, ctx, json, CORS } = x; if (!mine(path)) return null;
@@ -30,7 +32,8 @@ export async function smallRoutes(x) {
       return json({ ...s.answer, paid: s.paid }, 200, { ...none, ...CORS, 'payment-receipt': s.receipt, 'access-control-expose-headers': 'payment-receipt' });
     }
     if (!pay) {
-      const sv = x.sessionOf(req.headers); if (sv && !swarming && !looking) { if (!sv.bad && lacks) return wrong('INVALID_ARGUMENT', `${lacks}. Nothing was taken.`); return x.sessionDoor(sv, d.id, () => required(t, { base, cors: CORS }), async () => { try { return { answer: await centRun(d, a, x.hands()) }; } catch (e) { return { res: wrong(e?.code || 'UNAVAILABLE', `${say(e)} The probe call was given back.`, Number(e?.status) || 422) }; } }, null, JSON.stringify(a).slice(0, 400)); }
+      const sv = looking ? keyIn(x, a) : x.sessionOf(req.headers); if (sv && looking) { const r = await byKey(x, d, a, sv); return r.res; }
+      if (sv && !swarming) { if (!sv.bad && lacks) return wrong('INVALID_ARGUMENT', `${lacks}. Nothing was taken.`); return x.sessionDoor(sv, d.id, () => required(t, { base, cors: CORS }), async () => { try { return { answer: await centRun(d, a, x.hands()) }; } catch (e) { return { res: wrong(e?.code || 'UNAVAILABLE', `${say(e)} The probe call was given back.`, Number(e?.status) || 422) }; } }, null, JSON.stringify(a).slice(0, 400)); }
       x.funnel().asked(d.id, { kind: ctx.whoKind, at: 'paid_door' }); return required(t, { base, cors: CORS });
     }
     if (pay.bad) return required(t, { base, error: pay.bad, cors: CORS }); if (lacks) return wrong('INVALID_ARGUMENT', `${lacks}. Nothing was charged.`);
@@ -66,11 +69,14 @@ async function panelRoutes(x, { get1, asPage, hdr, none, net, out, wrong, only }
   if (path.startsWith(PANEL.report)) { if (!get1) return only('GET, HEAD'); const r = await P.report(path.slice(PANEL.report.length)); if (!r) return wrong('NOT_FOUND', 'no report stands under this address (they are kept for 30 days)', 404); const s = lookedDoc(r, base); return out(s, () => reportMd(s), () => reportPage(base, s, path), none); }
   if (path === PANEL.useless) { if (ctx.readOnly || req.method === 'HEAD') return json({ use: `${base}${PANEL.useless}?panel=<name>&why=<what was missing>` }, 200, { ...hdr, ...none }); const u = await sentOf(x), r = u.panel ? await P.useless(u.panel, u.why) : { bad: `GET ${base}${PANEL.useless}?panel=<name>&why=<what was missing>` }; return r.bad ? wrong('INVALID_ARGUMENT', r.bad, 409) : json(ticketDoc(r, base), 200, { ...hdr, ...none }); }
   if (!get1 && !(req.method === 'POST' && path !== PANEL.plan)) return only(path === PANEL.plan ? 'GET, HEAD' : 'GET, HEAD, POST');
+  if (path === PANEL.card) return byCard(x, { get1, asPage, hdr, none, html, wrong, only });
   const a = await sentOf(x), wants = req.method !== 'HEAD' && !ctx.readOnly, priced = (d, why) => doorRequired(doorTerms(d, x.payCfg, { base }), { base, error: why, cors: CORS }), failed = async (e, page1) => { if (!e?.code || !e.status) throw e; return asPage && page1 ? html(await page1(`${say(e)}`), none, e.status) : wrong(e.code, say(e), e.status); };
   if (path === PANEL.plan) { if (!a.site && !a.url) return wrong('INVALID_ARGUMENT', `GET ${base}${PANEL.plan}?site=<domain> says which pages would be read, and what all of them cost`); if (!wants) return json({ path: PANEL.plan }, 200, { ...hdr, ...none }); const b = busy(); if (b) return b; try { return json(planDoc(await P.plan(a), base), 200, { ...hdr, ...none }); } catch (e) { return failed(e); } }
   const picking = path === PICKING, asked = picking ? !!(a.a && a.b) || Array.isArray(a.versions) : !!(a.url || a.page || a.target || a.text || a.html || a.panel || a.ticket), D = PANEL_DOORS.find((d) => d.id === (picking ? 'pick' : 'customers'));
   if (!asked || !wants) { if (picking) return asPage ? html(pickPage(base, null), long) : json({ use: `${base}/pick?a=<text>&b=<text>`, more: 'c to f for up to six versions; what, goal and who say what it is, what the reader should do and who he is', free: `${PANEL.free.pick} a day for one network, then ${base}${D.path} for ${(D.micro / 1e6).toFixed(2)} USD`, page: `${base}${PANEL.path}` }, 200, { ...hdr, ...long }); const s = await doc(); return out(s, () => panelMd(s), () => panelPage(base, s), long); }
   const slow = busy(); if (slow) return slow;
+  // a key with bought calls: the page of whoever paid by card comes back here with it
+  const sv = wants && !picking ? keyIn(x, a) : null; if (sv && (a.key || sv.bad || (await x.callsOn(sv)) >= D.units)) { const r = await byKey(x, D, a, sv); return asPage ? html(cardPage(base, { ...r, key: rawKey(x, a), asked: a }), none, r.look ? 200 : r.status) : r.res; }
   // a ticket of ten looks: paid before, so nothing is asked here
   const ticket = a.ticket || req.headers.get('x-customers-ticket'); if (ticket && !picking) { try { const r = await P.byTicket(ticket, a); if (r.bad) return wrong('PERMISSION_DENIED', r.bad, 402, { ten_more: `${base}${PANEL.doors.ten.path}` }); return json({ ...lookedDoc(r.answer, base), ticket: { looks_left: r.left, of: r.of, until: r.until } }, 200, { ...hdr, ...none }); } catch (e) { return failed(e); } }
   if (a.panel && !picking) return priced(D, 'the second look of the same ten is part of the paid look');
@@ -80,11 +86,63 @@ async function panelRoutes(x, { get1, asPage, hdr, none, net, out, wrong, only }
     const r = tastedDoc(await P.taste(a), base, may.left); return asPage ? html(panelPage(base, await doc(), { result: r, asked: a })) : json(r, 200, { ...hdr, ...none });
   } catch (e) { await P.untaste(net, picking ? 'pick' : 'page'); return failed(e, async (m) => (picking ? pickPage(base, null, a) : panelPage(base, await doc(), { said: m, asked: a }))); }
 }
-// what a caller sent: words in the address, a JSON body, or the page itself as the body (curl --data-binary @index.html)
-async function sentOf(x) { const type = String(x.req.headers.get('content-type') || ''); if (x.req.method !== 'POST' || !/^text\/(?:html|markdown|plain)\b/i.test(type)) return x.args(); const body = await x.req.text().catch(() => ''); return { ...Object.fromEntries(x.url.searchParams), [/html/i.test(type) ? 'html' : 'text']: body }; }
+// ---- a key with bought calls pays as well (since 29 December 2026), so a person with a card can pay for an agent that holds no wallet: d.units of them for an answer (node/session.mjs take), given back
+// when the work brings nothing. A key whose pack is not paid yet carries the first look, so many a day for everybody. → { res, status, look, refused, left, pay }
+const rawKey = (x, a) => String((typeof a?.key === 'string' && a.key) || x.req.headers.get('x-sea-session') || /^\s*bearer\s+(mls_\S+)/i.exec(x.req.headers.get('authorization') || '')?.[1] || '').trim() || null;
+const keyIn = (x, a) => { const k = rawKey(x, a); return k ? x.sessionOf(new Headers({ 'x-sea-session': k })) : null; };
+async function byKey(x, d, a, sv) {
+  const { base, json, CORS } = x, none = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }, P = x.panel(), t = doorTerms(d, x.payCfg, { base }), paid = sv.bad ? false : await x.paidFor(sv), pay = sv.bad || paid ? null : await x.payPage(sv); const early = d.id === 'pick' ? 'firstpick' : 'first'; let first = false, look = null;
+  const few = (s) => `an answer here takes ${d.units === 1 ? 'one bought call' : `${d.units.toLocaleString('en-US')} bought calls`}, ${s.left ? `${s.left} are left` : 'none is left'} on this key${pay ? `. Your person has not paid yet: ${pay}` : ''}`, { key: _, ...asked } = a;
+  const res = await x.sessionDoor(sv, d.id, (s) => doorRequired(t, { base, cors: CORS, ...(s?.short ? { error: few(s) } : {}) }), async () => {
+    try {
+      if (!paid) { const may = await P.mayTaste(null, early); if (!may.ok) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: `${may.why}. The calls were given back.` }, ...(pay ? { pay_url: pay } : {}) }, 429, { ...CORS, ...none }) }; first = true; }
+      const w = await looked(x, d, asked, paid ? d.units * MICRO.usd / MICRO.calls : 0); return { answer: await w.deliver() };
+    } catch (e) { if (first) await P.untaste(null, early); if (!e?.status) console.error('mare_small', d.id, String(e?.message || e).slice(0, 200)); return { res: json({ error: { code: e?.code || 'UNAVAILABLE', message: `${e?.status ? say(e) : 'the work failed here.'} The calls were given back.` } }, Number(e?.status) || 502, { ...CORS, ...none }) }; }
+  }, null, JSON.stringify(asked).slice(0, 400), d.units);
+  const doc = await res.clone().json().catch(() => null), left = Number(res.headers.get('x-sea-session-left')) || 0; if (res.status !== 200 || !doc) return { res, status: res.status, look: null, refused: cap(String(doc?.error?.message || (typeof doc?.error === 'string' ? doc.error : '') || 'the key does not open this').split('. Your person has not paid yet')[0].replace(/\.$/, '')), left, pay };
+  const { session, ...said } = doc; look = said; const n = looksIn(left);
+  return { res: json({ ...said, session: { used: session?.used, left, looks_left: n, until: session?.until, ...(pay ? { pay_url: pay, then: `your person pays ${MICRO.usd} USD there once, by card, and the key goes on; unpaid, nothing is owed` } : n ? {} : { ten_more: `POST ${base}${PANEL.card} with this key` }) } }, 200, Object.fromEntries(res.headers)), status: 200, look, left, pay, session };
+}
+const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+// the pack a person pays by card (the small credit of the shop, by its payment link): one call opens the key, gives the first look at once and names the page to pay on. With a key that still has looks no
+// second pack is opened
+async function byCard(x, { get1, asPage, hdr, none, html, wrong, only }) {
+  const { req, base, ctx, json, CORS } = x; if (get1) return json({ use: { method: 'POST', url: `${base}${PANEL.card}`, body: { url: '<page>', goal: '<next step>' } }, gives: cardDoc({ pay: '<the page to pay on>', left: 0 }, base).says, page: `${base}${PANEL.path}` }, 200, { ...hdr, 'cache-control': 'public, max-age=300' }); if (req.method !== 'POST') return only('GET, HEAD, POST');
+  if (ctx.readOnly) return wrong('PERMISSION_DENIED', 'a crawler reads this page; the key is for whoever has a page to look at', 403); const o = await cardOrder(x, await sentOf(x)); if (o.res) return o.res;
+  return asPage ? html(cardPage(base, o), none, 201) : json(cardDoc(o, base), 201, { ...none, ...CORS });
+}
+export async function cardOrder(x, a) {
+  let raw = rawKey(x, a), sv = raw ? keyIn(x, a) : null, opened = null, pay = null, none = null; const d = PANEL_DOORS[0]; if (sv?.bad) return { res: x.json({ error: { code: 'UNAUTHENTICATED', message: sv.bad } }, 401, { ...x.CORS, 'cache-control': 'no-store' }) };
+  if (!sv || ((await x.callsOn(sv)) < d.units && !(pay = await x.payPage(sv)))) { const r = await x.order(raw); if (r.status !== 201 || !r.doc?.url) return { res: x.json(r.doc || { error: { code: 'UNAVAILABLE', message: 'no payment page could be opened. Nothing was charged.' } }, r.doc ? r.status : 503, { ...x.CORS, 'cache-control': 'no-store' }) }; pay = r.doc.url; if (!(r.doc.delivered_now?.calls >= d.units)) none = `A network gets ${ADVANCE.perNetDay} whole looks a day before payment, and they are used`; if (r.doc.key) { opened = r.doc.key; raw = opened; sv = x.sessionOf(new Headers({ 'x-sea-session': opened })); } }
+  const asks = !!(a.url || a.page || a.target || a.text || a.html || a.panel), r = asks && sv && !none ? await byKey(x, d, a, sv) : { left: sv ? await x.callsOn(sv) : 0 };
+  return { look: r.look || null, refused: r.look ? null : none || r.refused || null, left: r.left, pay: pay || r.pay || null, key: opened, ...(asks ? { asked: a } : {}) };
+}
+// the hands of the MCP door (node/customerdoor.mjs): a free look or, with a key, the whole one; a choice; the pack for a person. The key may stand in the call or in the headers of the client
+export function customerHands(x) {
+  const net = x.ctx.own ? null : x.workNet(x.ip), said = (e) => ({ error: `${say(e)}${/[.!?]$/.test(say(e)) ? '' : '.'}` }), wait = () => { const p = x.pace(net); return p ? { error: `That was fast. Come back in ${p.minutes} minutes.` } : null; };
+  const keyed = async (d, a) => { const sv = keyIn(x, a); return sv && (a.key || sv.bad || (await x.callsOn(sv)) >= d.units) ? sv : null; }, none = 'more_looks gives your person a page to pay on (0.99 USD by card for ten whole reports, the first one before anything is paid).';
+  return {
+    async look(a0) {
+      const slow = wait(); if (slow) return slow; const { same_ten: ten, versions: _, ...a1 } = a0, whole = /^cp/.test(String(ten || '')), a = { ...a1, ...(whole ? { panel: String(ten) } : ten ? { ten: String(ten) } : {}) }, d = PANEL_DOORS[0], sv = await keyed(d, a);
+      if (sv) { const r = await byKey(x, d, a, sv); return r.look ? { text: wholeText(r.look, { looks: looksIn(r.left), pay: r.pay }) } : { error: `${r.refused}.${r.pay ? ` Your person has not paid yet: ${r.pay} (${MICRO.usd} USD once, by card).` : ''}` }; }
+      if (whole) return { error: `The ten of a whole report come back with the key it was read with. Without one, leave same_ten out. ${none}` };
+      const P = x.panel(), may = await P.mayTaste(net, 'page'); if (!may.ok) return { error: `${cap(may.why)}; they start again at 00:00 UTC. For more now, ${none}` };
+      try { return { text: freeText(await P.taste(a), may.left) }; } catch (e) { await P.untaste(net, 'page'); if (!e?.status) throw e; return said(e); }
+    },
+    async pick(a) {
+      const slow = wait(); if (slow) return slow; const d = PANEL_DOORS.find((q) => q.id === 'pick'), sv = await keyed(d, a);
+      if (sv) { const r = await byKey(x, d, a, sv); return r.look ? { text: pickText(r.look, null) } : { error: `${r.refused}.` }; }
+      const P = x.panel(), may = await P.mayTaste(net, 'pick'); if (!may.ok) return { error: `${cap(may.why)}; they start again at 00:00 UTC. For more now, ${none}` };
+      try { return { text: pickText(await (await P.pick(a, { paid: false })).deliver(), may.left) }; } catch (e) { await P.untaste(net, 'pick'); if (!e?.status) throw e; return said(e); }
+    },
+    async more(a) { const slow = wait(); if (slow) return slow; const o = await cardOrder(x, { ...(a.key ? { key: a.key } : {}) }); if (o.res) { const j = await o.res.json().catch(() => null); return { error: String(j?.error?.message || 'No payment page could be opened. Nothing was charged.') }; } return { text: packText({ ...o, looks: looksIn(o.left) }) }; },
+  };
+}
+// what a caller sent: words in the address, a JSON body, the fields of a form, or the page itself as the body (curl --data-binary @index.html)
+async function sentOf(x) { const type = String(x.req.headers.get('content-type') || ''); if (x.req.method === 'POST' && /^application\/x-www-form-urlencoded\b/i.test(type)) return Object.fromEntries([...x.url.searchParams, ...new URLSearchParams(await x.req.text().catch(() => ''))].filter(([, v]) => v.trim())); if (x.req.method !== 'POST' || !/^text\/(?:html|markdown|plain)\b/i.test(type)) return x.args(); const body = await x.req.text().catch(() => ''); return { ...Object.fromEntries(x.url.searchParams), [/html/i.test(type) ? 'html' : 'text']: body }; }
 // the work behind the three doors that are sold; it is done before the payment is taken, and written down when it holds
-async function looked(x, d, a) {
-  const P = x.panel(), o = { paid: true, usd: d.micro / 1e6 };
+async function looked(x, d, a, usd = d.micro / 1e6) {
+  const P = x.panel(), o = { paid: true, usd };
   if (d.id === 'pick') { const r = await P.pick(a, o); return { deliver: async () => pickedDoc(await r.deliver(), x.base) }; }
   if (d.id === 'customers-ten') { if (!a.site && !a.url) return { deliver: async () => ticketDoc(await P.sell(o), x.base) }; const r = await P.site(a, o); return { deliver: async () => siteDoc(await r.deliver(), x.base) }; }
   const r = await P.page(a, o); return { deliver: async () => lookedDoc(await r.deliver(), x.base) };

@@ -89,8 +89,8 @@ import { SALES, salesDoc, salesPage } from './sales.mjs'; // (since 3.260) what 
 import { BUYERS, buyersAsk, answerFor, buyersDoc, buyersPage, paidHtml, whoDoc, whoMd, whoPage } from './buyers.mjs'; import { sinceOf } from './workfind.mjs'; // (since 3.272) who buys from them, and who only tests
 import { BOUGHT, KIND_PATHS, badgeOf, boughtAnswer, boughtAsk, boughtDoc, boughtMd, boughtPage, boughtSvg, kindDoc, kindMd, kindPageHtml, kindsHtml, slugOfKind } from './bought.mjs'; import { HOWMUCH, howMuch, howMuchAsk, howMuchDoc, howMuchMd, howMuchPage } from './howmuch.mjs'; // (since 3.274) what agents pay for, and what one try brings them
 import { POSTING, postAnswer, postAsk, postDoc, postMd, postPage } from './post.mjs'; // (since 3.277) whoever has work to give
-import { CENTS, doorTerms } from './cents.mjs'; import { SWARM, createSwarm, FITS, SUM } from './swarm.mjs'; import { finderRows, houseAsks, swarmAnswer, swarmAsk } from './swarmdoor.mjs'; import { SMALL_DOORS, smallApi, smallRoutes } from './smallroutes.mjs'; // (since 29 December 2026) work for one cent, and many agents on one thing
-import { PANEL, buttonsIn, createPanel, siteList } from './panel.mjs'; import { panelAnswer, panelAsk } from './paneldoor.mjs'; import { createCardSale } from './cardsale.mjs'; import { toMarkdown as draftText } from './reader.mjs'; // (since 29 December 2026) ten simulated customers, and work of 50 cents and more by card
+import { CENTS, doorTerms } from './cents.mjs'; import { SWARM, createSwarm, FITS, SUM } from './swarm.mjs'; import { finderRows, houseAsks, swarmAnswer, swarmAsk } from './swarmdoor.mjs'; import { customerHands, SMALL_DOORS, smallApi, smallRoutes } from './smallroutes.mjs'; import { CUSTOMERDOOR, CUSTOMERDOOR_LINE, CUSTOMER_TOOLS, customerMcp, customerServerCard } from './customerdoor.mjs'; // (since 29 December 2026) work for one cent, and many agents on one thing
+import { PANEL, buttonsIn, createPanel, siteList } from './panel.mjs'; import { packOffer, panelAnswer, panelAsk, panelDoorOf } from './paneldoor.mjs'; import { createCardSale } from './cardsale.mjs'; import { toMarkdown as draftText } from './reader.mjs'; // (since 29 December 2026) ten simulated customers, and work of 50 cents and more by card
 import { WORKDOOR, WORKDOOR_LINE, WORK_TOOLS, doorMcp, workServerCard } from './workdoor.mjs'; // (since 3.278) paid work as an MCP server of its own
 import { ANSWERDOOR, ANSWERDOOR_LINE, ANSWER_TOOL, ageAsk, ageSay, german, answerDoc, answerMcp, answerServerCard, asKept, asRelease, createRecent, holdsTheLine, onTheLine, patience, sayIt, speakable } from './answerdoor.mjs'; import { skyAsk, skySay } from './skysay.mjs'; import { daysAsk, daysSay } from './homedays.mjs'; import { HOME, homeDoc, homeMd, homePage } from './homedoor.mjs'; // (since 29 December 2026) one question, one short answer, for an assistant that speaks
 import { SELLERS, sellerAnswer, sellerAsk, sellerDoc, sellerHost, sellerMd, sellerPage, sellerPaths, sellersDoc, sellersMap, sellersMd, sellersPage, startFacts } from './seller.mjs'; // (since 3.275) each paid service whose customers came back, on a page of its own
@@ -1198,6 +1198,9 @@ export function manifest(base, lean = false) {
       { identifier: `urn:air:${host}:mcp:answer`, displayName: `${ANSWERDOOR.title} (MCP server, 1 tool)`, type: 'application/mcp-server-card+json', url: `${base}${ANSWERDOOR.mcp}/server-card.json`,
         description: `${ANSWERDOOR_LINE} MCP: ${base}${ANSWERDOOR.mcp}. The same as one line of text: GET ${base}${ANSWERDOOR.path}?q=<question>.`, capabilities: [ANSWER_TOOL.name], tags: ['mcp', 'home-assistant', 'voice-assistant', 'ollama', 'local-llm', 'web-answers', 'no-key', 'no-account'],
         representativeQueries: ['web search for the Home Assistant voice assistant', 'let a local LLM look something up on the web', 'one short answer from the web with its source', 'MCP server for Ollama without a key'], metadata: { documentationUrl: `${base}${ANSWERDOOR.page}` } },
+      { identifier: `urn:air:${host}:mcp:customers`, displayName: `${CUSTOMERDOOR.title} (MCP server, ${CUSTOMER_TOOLS.length} tools)`, type: 'application/mcp-server-card+json', url: `${base}${CUSTOMERDOOR.mcp}/server-card.json`,
+        description: `${CUSTOMERDOOR_LINE} MCP: ${base}${CUSTOMERDOOR.mcp}. The same over HTTP: GET ${base}${CUSTOMERDOOR.page}?url=<page>.`, capabilities: CUSTOMER_TOOLS.map((t) => t.name), tags: ['mcp', 'landing-page', 'conversion', 'synthetic-users', 'copywriting', 'ab-test', 'no-key', 'no-account'],
+        representativeQueries: ['test my landing page with simulated customers', 'what is missing on this product page', 'which headline works better', 'review the copy of a page before it goes online'], metadata: { documentationUrl: `${base}${CUSTOMERDOOR.page}` } },
       // (since 3.243) the ways: a catalogue of its own, nested here, with one free call per everyday need (node/ways.mjs)
       { identifier: `urn:air:${host}:catalog:ways`, displayName: 'Mare Liberum · ways: one free call per need of an agent', type: 'application/ai-catalog+json', url: `${base}${WAYS.path}/ai-catalog.json`,
         description: `A catalogue of everyday needs of an AI agent, each with one GET that answers it without a key: an exchange rate, a package version, a CVE record, the text of a law, research papers, the weather, a web search, a page as Markdown, an MCP server for a product. Pages with the last live answer: ${base}${WAYS.path}.`, tags: ['api', 'free', 'no-key', 'catalog', 'open', 'no-account'],
@@ -2559,7 +2562,7 @@ function openApi(base) {
 }
 
 // (since 3.250) the own doors as capabilities, kept: for the first call as code and for the right call after one that did not fit
-const ownTools = () => [{ door: '/mcp', list: wordsForTools(OPEN_TOOLS) }, { door: SONAR.door, list: wordsForTools([SONAR_TOOL]) }, { door: WEB.mcp, list: WEB_TOOLS }, { door: WORKDOOR.mcp, list: WORK_TOOLS }, { door: ANSWERDOOR.mcp, list: [ANSWER_TOOL] }], ownKept = new Map();
+const ownTools = () => [{ door: '/mcp', list: wordsForTools(OPEN_TOOLS) }, { door: SONAR.door, list: wordsForTools([SONAR_TOOL]) }, { door: WEB.mcp, list: WEB_TOOLS }, { door: WORKDOOR.mcp, list: WORK_TOOLS }, { door: ANSWERDOOR.mcp, list: [ANSWER_TOOL] }, { door: CUSTOMERDOOR.mcp, list: CUSTOMER_TOOLS }], ownKept = new Map();
 function ownCaps(base) { let l = ownKept.get(base); if (!l) { l = ownCapabilities({ base, version: VERSION, openapi: openApi(base), tools: ownTools() }).capabilities; if (ownKept.size > 8) ownKept.clear(); ownKept.set(base, l); } return l; }
 
 function badgeSvg(label, value, title = `${label}: ${value}`) {
@@ -3840,7 +3843,7 @@ async function paywallAfter({ req, copy, res, db, cfg, url }) {
     // (since 3.248) the short wall (node/wall.mjs): the terms, two offers, the price in pearls, the free way; every other 402 keeps its words
     const here = new URL(`${base}${path}${url.search}`), usd = mpp ? Number(/(\d+(?:\.\d+)?) USD/.exec(String(body.detail || ''))?.[1]) || null : priceOf402(res, body);
     const ways = sk && !body.order_id ? [linkOf(sk.id) ? 'link' : null, sk.methods.includes('card_browser') ? 'card' : null, sk.methods.includes('invoice_seven_days') ? 'invoice' : null].filter(Boolean) : [];
-    const ctx = { path, card: both, href: path === '/job' || path === '/settle' ? body.accepts?.[0]?.resource || here.toString() : here.toString(), method: path === '/job' ? 'POST' : method, base, mpp, usd, topup: topup ? SESSION.topup : 0, paidStatus: sk || path.startsWith('/reader/credit') ? 201 : 200, fleet: FLEET_NOW(), ref: supply ? checkoutOf(base, { k: sv.id, src: 'api', cents: FLEET.eur * 100 }).token : null,
+    const ctx = { path, card: both, href: path === '/job' || path === '/settle' ? body.accepts?.[0]?.resource || here.toString() : here.toString(), method: path === '/job' ? 'POST' : method, base, mpp, usd, topup: topup ? SESSION.topup : 0, paidStatus: sk || path.startsWith('/reader/credit') ? 201 : 200, fleet: FLEET_NOW(), pack: panelDoorOf(path) ? packOffer(base, panelDoorOf(path)) : null, ref: supply ? checkoutOf(base, { k: sv.id, src: 'api', cents: FLEET.eur * 100 }).token : null,
       ways, sku: sk?.id || null, human: again && ways.length ? ways[0] : null, plain: topup ? null : plainWayOf({ base, path, url: here, sent, keyed }), free: supply && !(supply.left > 0) ? null : freeRunOf({ base, method, url: here, path, sent, keyed }), supply: supply && !('calls_left' in body) ? { calls_left: supply.left, calls_used: supply.used, seat_state: supply.state } : null };
     const wall = shortWall(body, ctx);
     if (wall) { headers.set('x-mare-next', JSON.stringify(wallNext(ctx))); return new Response(JSON.stringify(wall), { status: 402, statusText: res.statusText, headers }); }
@@ -3934,7 +3937,7 @@ async function handleMd(req, db, cfg = {}) {
 // every door that speaks MCP (the app, lean and gateway doors, the aliases, the event stream and a private harbour's own)
 // (since 3.243) the paths a request for the open web search can come to; which of them it is, its shape decides (node/webdoor.mjs webAsk)
 const WEB_PATH = /^\/(?:search(?:\/engines(?:\.json)?)?|searx(?:\/search)?|v[12]\/search|res\/v1\/(?:web|news)\/search|s(?:\/.*)?|extract|config|autocompleter|mcp\/search(?:\/server-card\.json)?)?$/;
-const MCP_DOOR = (p) => p === '/mcp' || p === '/mcp/app' || p === '/mcp/lean' || p === GATEWAY.door || p === SONAR.door || p === WEB.mcp || p === WORKDOOR.mcp || p === ANSWERDOOR.mcp || MCP_ALIASES.has(p) || SSE_OPEN.has(p) || SSE_POST.has(p) || /^\/(harbour|h\/[^/]+)\/mcp$/.test(p);
+const MCP_DOOR = (p) => p === '/mcp' || p === '/mcp/app' || p === '/mcp/lean' || p === GATEWAY.door || p === SONAR.door || p === WEB.mcp || p === WORKDOOR.mcp || p === ANSWERDOOR.mcp || p === CUSTOMERDOOR.mcp || MCP_ALIASES.has(p) || SSE_OPEN.has(p) || SSE_POST.has(p) || /^\/(harbour|h\/[^/]+)\/mcp$/.test(p);
 // (since 3.250) the pledge on verified answers: what is wrong comes back as free calls (node/pledge.mjs)
 const storeWordOf = (db, cfg, base, sea) => (db.storeWord ||= createStoreWord({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.marketFetch ? { get: cfg.marketFetch } : {}), runsBy: createImprint({ kv: cfg.kv || db.kv || memoryKv(), ...(cfg.marketFetch ? { get: cfg.marketFetch } : {}) }), measure: (h) => sea.marketCheck(h), cautionsOf: async (h) => (await Promise.all((await sea.seenRecent()).filter((x) => String(x?.store || '').replace(/^www\./, '') === h).slice(0, 12).map((x) => sea.seenRecord(x.id)))).filter(Boolean).map((x) => ({ at: x.seen_at, source: `${base}/seen/${x.id}`, signals: x.store_risk?.signals || [] })) }));   // (since 3.250) node/storeword.mjs
 const pledgeOf = (db, cfg, base) => (db.pledge ||= createPledge({ kv: cfg.kv || db.kv || memoryKv(), base, attest: cfg.attest || attestOf(), read: cfg.pledgeRead || readSource, thank: (id, o) => sessionsOf(db, cfg).thank(id, o), resting: () => immune.atRest('pledge'), pickOf: exactPick,
@@ -4677,7 +4680,8 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.82) taste: for a key whose probe calls are spent, one answer before the 402 (the route: its first 3 paths and
     // paid_full), once per round of probe calls; then the door's 402 as before
     const paidKey = async (sv) => { const d = await sessionsOf(db, cfg).peek(sv.h).catch(() => null); return ['active', 'overage'].includes(d?.seat?.state); };
-    const sessionDoor = async (sv, door, required, run, taste = null, what = null) => {
+    // (since 29 December 2026) costs: how many of the bought calls one answer of this door takes, where it is more than one (node/session.mjs take, n and bought)
+    const sessionDoor = async (sv, door, required, run, taste = null, what = null, costs = null) => {
       const rests = tillRests(); if (rests) return rests;
       if (req.method === 'HEAD') return required(); // a HEAD takes no probe call: it would carry no answer
       const sx = { ...paidHdr, ...SESSION_CORS };
@@ -4688,16 +4692,16 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.250) the same Idempotency-Key is answered again and taken once (node/kontor.mjs)
       const mark = req.headers.get('idempotency-key');
       if (mark) {
-        const o = await onceOf(db, cfg)({ who: sv.h, door, mark, what: `${req.method} ${url.pathname}${url.search} ${what ?? ''}` }, async (free, hold) => { const r = await sessionWork(sv, door, required, run, taste, sx, free, hold), t = await r.text(); return { status: r.status, headers: [...r.headers], body: t, paid: r.status === 200 }; });
+        const o = await onceOf(db, cfg)({ who: sv.h, door, mark, what: `${req.method} ${url.pathname}${url.search} ${what ?? ''}` }, async (free, hold) => { const r = await sessionWork(sv, door, required, run, taste, sx, free, hold, costs), t = await r.text(); return { status: r.status, headers: [...r.headers], body: t, paid: r.status === 200 }; });
         if (o.conflict) return json({ error: { code: 'IDEMPOTENCY_CONFLICT', message: `${o.conflict}. Nothing was taken.` } }, 422, sx);
         if (o.spent) return json({ error: { code: 'IDEMPOTENCY_KEY_USED_UP', message: `${o.spent}. Nothing was taken.` } }, 409, sx);
         return new Response(o.body, { status: o.status, headers: { ...Object.fromEntries(o.headers), ...(o.replay ? { 'idempotent-replay': 'true' } : {}) } });
       }
-      return sessionWork(sv, door, required, run, taste, sx, false);
+      return sessionWork(sv, door, required, run, taste, sx, false, null, costs);
     };
-    const sessionWork = async (sv, door, required, run, taste, sx, free, hold = null) => {
+    const sessionWork = async (sv, door, required, run, taste, sx, free, hold = null, costs = null) => {
       const store = sessionsOf(db, cfg), cutOff = hold?.begun ? await store.resume(sv.h, hold.tag) : null; if (hold?.begun && !cutOff) free = hold.free = false;
-      const s = free ? { ok: true, free: true, left: null, id: sv.id } : await store.take(sv.h, door, hold ? { tag: hold.tag } : {});
+      const s = free ? { ok: true, free: true, left: null, id: sv.id } : await store.take(sv.h, door, { ...(hold ? { tag: hold.tag } : {}), ...(costs ? { n: costs, bought: true } : {}) });
       if (hold) hold.after = () => store.finished(sv.h, hold.tag);
       if (!s.ok && s.why === 'mandate') { const r = mandateRefusal(s, base); return json(r.body, r.status, sx); }
       if (s.ok && s.fleet) { if (FLEETS.size > 5_000) FLEETS.delete(FLEETS.values().next().value); FLEETS.add(sv.id); } else FLEETS.delete(sv.id);
@@ -4711,7 +4715,7 @@ async function handleOne(req, db, cfg = {}) {
           }
         }
         funnelOf(db, cfg).asked(door, { kind: ctx.whoKind, at: 'key_empty' });
-        const res = required(); res.headers.set('x-sea-session-left', String(s.left ?? 0)); res.headers.set('access-control-expose-headers', SESSION_CORS['access-control-expose-headers']);
+        const res = required(s); res.headers.set('x-sea-session-left', String(s.left ?? 0)); res.headers.set('access-control-expose-headers', SESSION_CORS['access-control-expose-headers']);
         if (s.budget) res.headers.set('x-sea-session', 'the probe calls of the day are given out; this door is paid over x402');
         return res;
       }
@@ -4723,7 +4727,7 @@ async function handleOne(req, db, cfg = {}) {
       tallyDrop();
       if (free) return (out.lines ? ajson : json)({ ...out.answer, session: { used: 'nothing: this Idempotency-Key was paid before', bookmark: `${base}/session/${s.id}` } }, 200, sx);
       if (s.receipt) { sx['x-mare-receipt'] = s.receipt; sx['access-control-expose-headers'] = `${SESSION_CORS['access-control-expose-headers']},x-mare-receipt`; }
-      const session = s.mandate ? { used: 'one call of a key with a limit', left: s.left, left_usd: usdOfMicro(s.mandate.left_micro), until: s.until, receipt: s.receipt, limits: `${base}/mandate` } : s.seat ? { used: 'one of the calls you bought', left: s.left, until: s.until, bookmark: `${base}/session/${s.id}`, statement: `${base}/statement`, ...(s.left > 0 ? {} : { then: `nothing bought is left: ${base}${SHOP.door} has the price list, the smallest pack is ${shopSku(MICRO.sku).price_usdc} USD` }) } : { used: 'one probe call', left: s.left, probe_until: s.until, bookmark: `${base}/session/${s.id}`, ...(s.left > 0 ? {} : { then: `no probe call left: send the same request without the key and pay it over x402 (${base}/.well-known/x402)` }) };
+      const session = s.mandate ? { used: 'one call of a key with a limit', left: s.left, left_usd: usdOfMicro(s.mandate.left_micro), until: s.until, receipt: s.receipt, limits: `${base}/mandate` } : s.seat ? { used: s.n > 1 ? `${s.n} of the calls you bought` : 'one of the calls you bought', left: s.left, until: s.until, bookmark: `${base}/session/${s.id}`, statement: `${base}/statement`, ...(s.left > 0 ? {} : { then: `nothing bought is left: ${base}${SHOP.door} has the price list, the smallest pack is ${shopSku(MICRO.sku).price_usdc} USD` }) } : { used: 'one probe call', left: s.left, probe_until: s.until, bookmark: `${base}/session/${s.id}`, ...(s.left > 0 ? {} : { then: `no probe call left: send the same request without the key and pay it over x402 (${base}/.well-known/x402)` }) };
       return (out.lines ? ajson : json)({ ...out.answer, session }, 200, { ...sx, 'x-sea-session-left': String(s.left) });
     };
     // the words a session gets: how to use the key, on which doors
@@ -6147,8 +6151,26 @@ async function handleOne(req, db, cfg = {}) {
       if (claim.key && JSON.stringify(tp.answer).length < 200_000) { const v = { asked, answer: tp.answer, paid }; if (typeof kept.setNow !== 'function' || kept.setNow(`${claim.key}:again`, v, 3600) === false) await kept.set(`${claim.key}:again`, v, 3600); }
       tallyDrop(); cashed(tp, d.id, d.micro); return { answer: tp.answer, headers: tp.headers || {}, paid };
     };
-    { const r = await smallRoutes({ path, url, req, base, accept: req.headers.get('accept') || '', ip, ctx, json, CORS, args, payOf, payCfg, tillRests, sellOne, askedAs, sessionOf, sessionDoor, workNet, wantsMarkdown, funnel: () => funnelOf(db, cfg), swarm: () => swarmOf(db, cfg, base), panel: () => panelOf(db, cfg, base), card: cardOf(db, cfg, base), tooFast: () => (tillBusy() ? json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) : null), hands: () => handsOf(db, cfg, base, workNet(ip)), pace: (net) => handPace(net), oldDoors: () => oldShelf(base),
-      firstLook: async (o) => { const c = await inTime(sea.check(new URL(o.target).hostname, { ...home(), paidCheck: true }), 7000); return c && typeof c.score === 'number' ? { how_agents_see_the_site: `${c.score} of 100`, grade: c.grade, to_fix_first: (c.fixes || []).slice(0, 3), all_of_it: `${base}/check/${c.host}` } : null; } }); if (r) return r; }
+    const smallX = { path, url, req, base, accept: req.headers.get('accept') || '', ip, ctx, json, CORS, args, payOf, payCfg, tillRests, sellOne, askedAs, sessionOf, sessionDoor, workNet, wantsMarkdown, funnel: () => funnelOf(db, cfg), swarm: () => swarmOf(db, cfg, base), panel: () => panelOf(db, cfg, base), card: cardOf(db, cfg, base),
+      // a key and the pack behind it: is it paid for, how many bought calls are left, which payment page is open, and a new one (node/shop.mjs, the small credit by its payment link)
+      paidFor: async (sv) => { const st = sessionsOf(db, cfg); return (await st.known(sv.h)) || !!(await st.peek(sv.h).catch(() => null))?.mandate; }, callsOn: async (sv) => { const p = await sessionsOf(db, cfg).peek(sv.h).catch(() => null); return ['active', 'overage'].includes(p?.seat?.state) ? p.seat.left : 0; },
+      payPage: async (sv) => (await shopOf(db, cfg).byKey(sv.id).catch(() => []) || []).filter((o) => o?.method === 'link' && o.sku === MICRO.sku && o.status === 'awaiting_payment' && o.pay_url).sort((p, q) => String(q.at).localeCompare(String(p.at)))[0]?.pay_url || null,
+      order: async (key) => { const h = new Headers(req.headers); for (const k of ['content-length', 'x-sea-session', 'authorization', 'payment-signature', 'x-payment']) h.delete(k); h.set('content-type', 'application/json'); if (key) h.set('authorization', `Bearer ${key}`); const at = `${base}${SHOP.door}?via=customers`, r = await shopDoor({ req: new Request(at, { method: 'POST', headers: h, body: JSON.stringify({ sku: MICRO.sku, method: 'link' }) }), url: new URL(at), path: SHOP.door, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea, ask: { kind: ctx.whoKind, at: 'customers' } }); return { status: r.status, doc: await r.json().catch(() => null) }; },
+      tooFast: () => (tillBusy() ? json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) : null), hands: () => handsOf(db, cfg, base, workNet(ip)), pace: (net) => handPace(net), oldDoors: () => oldShelf(base),
+      firstLook: async (o) => { const c = await inTime(sea.check(new URL(o.target).hostname, { ...home(), paidCheck: true }), 7000); return c && typeof c.score === 'number' ? { how_agents_see_the_site: `${c.score} of 100`, grade: c.grade, to_fix_first: (c.fixes || []).slice(0, 3), all_of_it: `${base}/check/${c.host}` } : null; } };
+    { const r = await smallRoutes(smallX); if (r) return r; }
+    // (since 29 December 2026) the ten simulated customers as an MCP server of their own, for the agent that builds the page (node/customerdoor.mjs). What a page says goes to nobody's count
+    if (path === `${CUSTOMERDOOR.mcp}/server-card.json`) return json(customerServerCard(base, VERSION), 200, { ...cached, ...CORS });
+    if (path === CUSTOMERDOOR.mcp) {
+      if (req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}${CUSTOMERDOOR.page}`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
+      if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST, OPTIONS', ...CORS } });
+      const msg = await body(), list = Array.isArray(msg) ? msg : [msg]; if (list.length > CUSTOMERDOOR.batch) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: `at most ${CUSTOMERDOOR.batch} calls in one batch` } }, 400);
+      if (list.length > 1) { const wait = immune.spend(ip, 5 * (list.length - 1)); if (wait) return json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'the sea asks for a calmer pace from this address; come back in a moment' } }, 429, { 'retry-after': String(wait) }); }
+      assistUsed(useOf(msg)); for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: CUSTOMERDOOR.mcp, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
+      const wk = working ? workOf(req, ip, list, true) : null; if (wk) workMcp(sea, list, wk.key, req.headers.get('user-agent'), 'customers', wk.net, wk.hosted, wk.also, workRet(ip, req.headers), (k, f) => adoptionOf(db, cfg).call(k, url.searchParams.get('from'), f));
+      const hands = { version: VERSION, ...customerHands(smallX) }, out = []; for (const m of list) { const { answer, got } = await customerMcp(m, hands); if (wk && got) { const b = adoptionOf(db, cfg); b.link('usable', wk.key); b.answered(wk.key); } if (answer) out.push(answer); }
+      return withSid(out.length ? json(Array.isArray(msg) ? out : out[0], 200, { 'cache-control': 'no-store' }) : new Response(null, { status: 202, headers: CORS }), wk?.sid);
+    }
     if (path === CHECKPAY.path) {
       if (req.method !== 'GET' && req.method !== 'POST' && req.method !== 'HEAD') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: `GET ${base}${CHECKPAY.path}?site=<domain> over x402 (0.01 USDC a check)` } }, 405, paidHdr);
       const rests = tillRests(); if (rests) return rests;

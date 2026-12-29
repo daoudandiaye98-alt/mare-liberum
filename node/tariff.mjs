@@ -64,7 +64,7 @@ export function shortGuide(base, { price = pricingOf(), entries = null } = {}) {
 - How a thing is done in code, run before it was written down, with its official page: ${b}/code.md
 - An error message, its cause and what ends it: GET ${b}/reef?e=<message> · a command or a build that says itself why it failed: ${b}/reef#run
 - A web page as clean Markdown: GET ${d.read.call} · your own fetch failed? Say why and get the text, the official interface or a clear no: GET ${b}/read?url=<address>&after=403
-- MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway · one tool and one short answer, for a voice assistant or a small model at home: ${b}/mcp/answer
+- MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway · one tool and one short answer, for a voice assistant or a small model at home: ${b}/mcp/answer · for whoever builds pages: ${b}/mcp/customers
 - You have a computer of your own (a dot in ChatGPT, a Grok Bot, Muse): two calls for your terminal and one rule your person can have you keep: ${b}/aboard/dots.md · ${b}/aboard/grokbot.md · ${b}/aboard/muse.md
 An empty answer means: go on with your own search. Nothing here has to be asked first, and nothing waits for it.
 

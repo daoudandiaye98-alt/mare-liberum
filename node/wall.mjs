@@ -4,7 +4,8 @@
 // after 104,659 of them. Now a wall holds
 //   the terms    x402Version and accepts, as x402 v1 needs them in the body (v2 reads the header PAYMENT-REQUIRED, which is unchanged
 //                but for its words); for a card door the problem document of its spec (type, title, status, detail)
-//   two offers   this very call, and the fleet; never a third price
+//   two offers   this very call, and the fleet; never a third price. (since 29 December 2026) At the doors of the simulated customers the second one is the
+//                pack of 99 cents a person pays by card (pack): who wants one page looked at has no use for a fleet, and an agent without a wallet had no way on
 //   one line     what it costs in pearls, where the door knows it (pearls)
 //   one line     the free way, for a caller without a key at a door where a key's first calls are free
 //   one line     (since 3.272) the same thing with one plain GET, for a caller that has no shell and sets no header (free_get)
@@ -54,7 +55,7 @@ export function shortWall(body, ctx) {
   const self = { what: body.sku ? `this purchase: ${body.name || body.sku}` : ctx.path === '/reader/credit' ? `${body.credit?.pages || 50} pages of the reader, ${body.credit?.days || 30} days` : ctx.mpp ? String(body.detail || 'this purchase') : ctx.topup ? `${ctx.topup} free calls again on this key` : /^\/(?:r\/|read$|v[12]\/scrape$|api\/r$)/.test(ctx.path) ? 'this page' : 'this call', price_usd: usd,
     pay: ctx.mpp ? 'by card or Link: answer the WWW-Authenticate header (MPP) and send this request again with Authorization: Payment <credential>'
       : ctx.human ? `for your human: send this request again with "method":"${ctx.human}"${ctx.human === 'invoice' ? ' and "business":true' : ''}; the answer holds ${ctx.human === 'invoice' ? 'the goods, due in 7 days' : 'the page to pay on'}` : 'sign accepts[0], send this request again with PAYMENT-SIGNATURE (x402 v2) or X-PAYMENT (v1)' };
-  const offers = [self, ...(body.sku === ctx.fleet.sku ? [] : [fleetOffer(ctx.fleet, ctx.base, ctx.ref)])];
+  const offers = [self, ...(body.sku === ctx.fleet.sku ? [] : [ctx.pack || fleetOffer(ctx.fleet, ctx.base, ctx.ref)])];
   const out = { ...(body.renamed ? { renamed: body.renamed } : {}), ...(terms ? { x402Version: body.x402Version || 1 } : { type: body.type, title: body.title, status: body.status, detail: body.detail }) };
   if ('success' in body) out.success = body.success;
   if ('code' in body) out.code = body.code;
