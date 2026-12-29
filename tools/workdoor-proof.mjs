@@ -44,7 +44,7 @@ await proof('what fits stands there with its pay, its entries and its address; a
 });
 await proof('with since only what was put up since; one sentence where nothing was; a span that is none is said to be none', async () => {
   const n = (await call('find_paid_work', { since: '15m' })).t; assert.match(n, /sorts table 2/); assert.doesNotMatch(n, /sorts table 1\b|snail/); const none = (await call('find_paid_work', { can: 'translate', since: '15m' })).t; assert.ok(none.length < 330, `${none.length}: ${none}`); assert.match(none, /nothing new since/); assert.match(none, /Ask again in ten minutes\./); const bad = await call('find_paid_work', { since: 'lately' }); assert.equal(bad.r.isError, true); assert.match(bad.t, /15m, 24h, 7d or/);
-  const empty = await nodeOf(), e = await empty.ask(WORKDOOR.mcp, { method: 'POST', body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_paid_work', arguments: {} } } }); assert.equal(e.j.result.isError, true); assert.match(e.j.result.content[0].text, /not been read yet/);
+  const empty = await nodeOf(), e = await empty.ask(WORKDOOR.mcp, { method: 'POST', body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_paid_work', arguments: {} } } }); assert.equal(e.j.result.isError, undefined, 'a node that is still reading is no error'); assert.match(e.j.result.content[0].text, /not been read yet\. Ask again in a minute\./);
 });
 
 say('check');
