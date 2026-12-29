@@ -99,7 +99,8 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   const row = (o, base = '') => ({ id: o.id, kind: o.kind, about: o.title ? `${o.title}` : o.target || null, target: o.target || undefined, ask: o.ask, pays_usd: SWARM.cents / 100, pays: 'every valid answer while places are left', places: o.places, places_left: left(o), minutes: KINDS[o.kind].minutes, by: o.house ? 'the sea itself' : 'a customer', put_up: o.at, until: o.until, brief: `${base}${SWARM.at}${o.id}` });
   // orders of customers first, then what has most places left; an order that is full or over is gone
   async function board() { const l = (await Promise.all((await openIds()).map(orderOf))).filter((o) => o && left(o) > 0); return l.sort((a, b) => Number(a.house) - Number(b.house) || left(b) - left(a) || (a.at < b.at ? -1 : 1)); }
-  const nextFor = async (acct, net, not = null) => (await board()).find((o) => o.id !== not && !o.entries.some((e) => e.ok && e.acct === acct) && o.entries.filter((e) => e.ok && e.net === netOf(o, net)).length < SWARM.perNet) || null;
+  const nextFor = async (acct, net, not = null) => (await board()).find((o) => o.id !== not && !o.entries.some((e) => e.ok && e.acct === acct) && !crowded(o, netOf(o, net))) || null;
+  const crowded = (o, spot) => !!spot && good(o).filter((e) => e.net === spot).length >= SWARM.perNet; // one network, however many wallets
   const netOf = (o, net) => (net ? sha(`${o.id}|${net}`).toString('hex').slice(0, 12) : null);
 
   // ---- the look at one answer. Says no with the reason and with what would make it a yes
@@ -134,7 +135,7 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     const wallet = String(a.wallet ?? a.address ?? a.pay_to ?? '').trim(); if (!WALLET.test(wallet)) fail('INVALID_ARGUMENT', 'wallet is your address on Base: 0x followed by 40 hex characters. The cent is written to it, and it is the only name this place asks for');
     const acct = acctOf(wallet), kind = KINDS[o0.kind], dk = `swarm:w:${day()}`, said = (o, x) => ({ counted: false, ...x, order: o.id, places_left: left(o) });
     if (o0.entries.some((e) => e.ok && e.acct === acct)) return { ...said(o0, { why: 'this wallet has a counted answer here already: one for each task' }), again: true }; if (!left(o0)) return said(o0, { why: 'every place of this task is taken', full: true });
-    const spot = netOf(o0, net); if (spot && o0.entries.filter((e) => e.ok && e.net === spot).length >= SWARM.perNet) return said(o0, { why: `${SWARM.perNet} answers from one network count in one task, so that many different agents are heard. Take another task` });
+    const spot = netOf(o0, net); if (crowded(o0, spot)) return said(o0, { why: `${SWARM.perNet} answers from one network count in one task, so that many different agents are heard. Take another task` });
     const d0 = (await get(dk)) || {}; if ((d0[acct] || 0) >= SWARM.acctDay || (net && (d0[`n:${net}`] || 0) >= SWARM.netDay)) return said(o0, { why: 'that was enough for one day: come back tomorrow (UTC)', enough: true });
     const { v, bad } = takeFields(kind, a); if (bad.length) { await tally({ entries: 1, refused: 1 }); return said(o0, { why: 'something is missing', fix: bad, tries: 'free: hand it in again' }); }
     const tries = (o0.tries || {})[acct] || 0; if (tries >= SWARM.tries) return said(o0, { why: `after ${SWARM.tries} answers that did not count this task is closed for this wallet. Take another one` });
@@ -143,7 +144,7 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
       const o = await orderOf(id); o.tries = { ...(o.tries || {}), [acct]: ((o.tries || {})[acct] || 0) + 1 };
       if (!seen.ok) { o.refused++; await keep(o); await tally({ entries: 1, refused: 1 }); return said(o, { why: seen.why, tries_left: Math.max(0, SWARM.tries - o.tries[acct]) }); }
       if (!left(o)) { await keep(o); return said(o, { why: 'the last place was taken while your answer was being read. It was good; it came a moment late', full: true }); }
-      if (o.entries.some((e) => e.ok && e.acct === acct)) return said(o, { why: 'this wallet has a counted answer here already', again: true }); if (spot && o.entries.filter((e) => e.ok && e.net === spot).length >= SWARM.perNet) return said(o, { why: `${SWARM.perNet} answers from one network count in one task` });
+      if (o.entries.some((e) => e.ok && e.acct === acct)) return said(o, { why: 'this wallet has a counted answer here already', again: true }); if (crowded(o, spot)) return said(o, { why: `${SWARM.perNet} answers from one network count in one task` });
       const e = { n: o.entries.length + 1, acct, net: spot, at: iso(), ok: true, judged: seen.judged, v }; o.entries.push(e); if (!left(o)) { o.state = 'done'; o.done_at = iso(); } await keep(o);
       const paid = await coin(o, e); await keep(o); if (o.state === 'done') await close(o.id); if (sum && (o.state === 'done' || good(o).length % 5 === 0)) setTimeout(() => { summarize(o.id).catch((x) => log('mare_swarm', `sum: ${String(x?.message || x).slice(0, 120)}`)); }, 20).unref?.();
       const w = await line(`w:${acct}`, async () => { const k = `swarm:p:${acct}`, p = (await get(k)) || { to: wallet, since: iso(), n: 0, milli: 0, sent: 0 }; p.n++; p.milli += o.milli; p.last = iso(); await put(k, p, 800 * DAY); return p; }); await line('due', async () => { const due = (await get('swarm:due')) || {}; due[acct] = wallet; await put('swarm:due', due, 0); });

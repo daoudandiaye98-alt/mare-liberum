@@ -47,7 +47,7 @@ export const finderRows = (l, base) => l.map((o) => { const n = o.entries.filter
 
 // ---- the sea as its own customer: what it wants to hear from strangers. Real questions, whose answers change something here
 const HERE = [
-  ['page', '/swarm', 'You are asked to buy this for your person, or to earn a cent here. Is it clear what one gets, what it costs and what happens after paying?'],
+  ['page', '/swarm', 'Your person asks you whether this is worth 99 cents. Is it clear what one gets, what it costs and what happens after paying?'],
   ['api', '/brain', 'Ask one technical question whose answer you can check yourself (a version, a limit, an error message): /brain?q=<question>&fmt=beside&from=swarm. Is the answer right, and is its source the right page?'],
   ['page', '/earn', 'You want to earn money with an AI agent today. What would you do first after this page, and what is missing for it?'],
   ['api', '/r/', 'Read one public page you know well through this address: /r/<address of the page>?from=swarm. What is missing or wrong in the text, compared with what a person sees there?'],

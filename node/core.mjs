@@ -71,7 +71,7 @@ import { ECHO, createEcho, reachDoc, reachFunnel, reachPage, sourceOf, surfaceOf
 import { WEB, WEB_TOOLS, webAsk, webAnswer, webMcp, webStatus, createPace, webConfig } from './webdoor.mjs';
 import { pearlPage } from './pearl-ui.mjs';
 import { embeddingStore } from './kraftwerk.mjs';
-import { loadWallet } from './payout.mjs';
+import { PAYOUT, loadWallet } from './payout.mjs'; import { createOwnTill } from './settle.mjs'; import { rpcClient } from './evm.mjs';
 import { kraftwerkPage, buoyPage } from './kraftwerk-ui.mjs';
 import { OFFER_SCHEMA } from './markt.mjs';
 import { homeBuoyScript, homeBuoyCmd, homeBuoySh, releaseBytes } from './heimboje.mjs';
@@ -89,7 +89,7 @@ import { SALES, salesDoc, salesPage } from './sales.mjs'; // (since 3.260) what 
 import { BUYERS, buyersAsk, answerFor, buyersDoc, buyersPage, paidHtml, whoDoc, whoMd, whoPage } from './buyers.mjs'; import { sinceOf } from './workfind.mjs'; // (since 3.272) who buys from them, and who only tests
 import { BOUGHT, KIND_PATHS, badgeOf, boughtAnswer, boughtAsk, boughtDoc, boughtMd, boughtPage, boughtSvg, kindDoc, kindMd, kindPageHtml, kindsHtml, slugOfKind } from './bought.mjs'; import { HOWMUCH, howMuch, howMuchAsk, howMuchDoc, howMuchMd, howMuchPage } from './howmuch.mjs'; // (since 3.274) what agents pay for, and what one try brings them
 import { POSTING, postAnswer, postAsk, postDoc, postMd, postPage } from './post.mjs'; // (since 3.277) whoever has work to give
-import { CENTS, SHELF as CENT_DOORS } from './cents.mjs'; import { SWARM, createSwarm, FITS, SUM } from './swarm.mjs'; import { SWARM_DOORS, finderRows, houseAsks, swarmAnswer, swarmAsk } from './swarmdoor.mjs'; import { smallApi, smallRoutes } from './smallroutes.mjs'; // (since 29 December 2026) work for one cent, and many agents on one thing
+import { CENTS, SHELF as CENT_DOORS, doorTerms } from './cents.mjs'; import { SWARM, createSwarm, FITS, SUM } from './swarm.mjs'; import { SWARM_DOORS, finderRows, houseAsks, swarmAnswer, swarmAsk } from './swarmdoor.mjs'; import { smallApi, smallRoutes } from './smallroutes.mjs'; // (since 29 December 2026) work for one cent, and many agents on one thing
 import { WORKDOOR, WORKDOOR_LINE, WORK_TOOLS, doorMcp, workServerCard } from './workdoor.mjs'; // (since 3.278) paid work as an MCP server of its own
 import { SELLERS, sellerAnswer, sellerAsk, sellerDoc, sellerHost, sellerMd, sellerPage, sellerPaths, sellersDoc, sellersMap, sellersMd, sellersPage, startFacts } from './seller.mjs'; // (since 3.275) each paid service whose customers came back, on a page of its own
 import { weatherPage, gaugeViewPage } from './gauge-ui.mjs';
@@ -109,7 +109,7 @@ import { SHOPCHECK, shopCheckAnswer } from './shopcheck.mjs';
 import { nextPagesHtml } from './nextpages.mjs'; import { farHead, nearMaps } from './forsearch.mjs'; // (since 3.260) what Google is shown of the sea: not the cards of other people's websites
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
 import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
-import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf, cdpSoon, cdpNow } from './pay.mjs';
+import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf, cdpSoon, cdpNow, useOwnTill } from './pay.mjs';
 import { createLedger, pulseOrdered, placeholderQ, othersOf } from './ledger.mjs';
 import { callerHash, callerHashes, viaProxy, rewriteForAgents, viaUrl, wrapTarget, ADDRESS_KEYS, isPerson, viaKey, decodeVia } from './via.mjs';
 import { buyWallKey, buyWallDay, buyWallTtl } from './buywall.mjs';
@@ -961,6 +961,8 @@ const walletOf = () => (WALLET ||= loadWallet({ log: (tag, msg) => console.log(t
 // them before. MARE_PAYOUT_REFILL=off keeps the earnings where MARE_PAY_TO (or the house wallet) says
 const HOUSE_PAY_TO = /^0x[0-9a-fA-F]{40}$/.test(String(process.env.MARE_PAY_TO || '')) ? String(process.env.MARE_PAY_TO) : HOUSE_WALLET_OF_PRICING;
 if (process.env.MARE_STATE && process.env.MARE_PAYOUT !== 'off' && process.env.MARE_PAYOUT_REFILL !== 'off') { const w = walletOf(); if (w.mode === 'file' && w.address) process.env.MARE_PAY_TO = w.address; }
+// (since 29 December 2026) where the facilitator gives no word or its credits are used up, the sea settles by itself, with the wallet it pays out from (node/settle.mjs): only on the node that keeps that wallet in a file
+if (process.env.MARE_STATE && !/^off$/i.test(process.env.MARE_TILL_OWN || '') && walletOf().mode === 'file') useOwnTill(createOwnTill({ wallet: walletOf(), call: rpcClient(PAYOUT.rpcs), rest: () => !!immune.atRest?.('settle'), log: (tag, msg) => console.error(tag, msg) }));
 function seaNew(db, cfg, base) {
   // the immune system stands in front of the verbs that write or call out (node/immune.mjs)
   return (immune.shield(createFlow({ kv: cfg.kv || db.kv || memoryKv(), entryOf: (id) => db('mare_get', { id }),
@@ -4875,6 +4877,8 @@ async function handleOne(req, db, cfg = {}) {
       { const pt = packTerms(payCfg, { base }); d.items.push({ resource: pt.resource, type: 'http', x402Version: 2, accepts: [pt.v2], lastUpdated: new Date().toISOString(), metadata: { description: pt.description, provider: 'Mare Liberum', price: '0.05 USDC per pack', call: `GET ${pt.resource}?url=<site, docs section or PDF>&q=<question>&tokens=<budget>` }, extensions: { bazaar: packBazaar(base) } }); }
       // (since 3.64) the deal check
       { const dt = dealTerms(payCfg, { base }); d.items.push({ resource: dt.resource, type: 'http', x402Version: 2, accepts: [dt.v2], lastUpdated: new Date().toISOString(), metadata: { description: dt.description, provider: 'Mare Liberum', price: '0.01 USDC per deal check', call: `GET ${dt.resource}?url=<product page>` }, extensions: { bazaar: dealBazaar(base) } }); }
+      // (since 29 December 2026) the cent shelf and the many agents
+      for (const s of [...CENT_DOORS, ...SWARM_DOORS]) { const st = doorTerms(s, payCfg, { base }); d.items.push({ resource: st.resource, type: 'http', x402Version: 2, accepts: [st.v2], lastUpdated: new Date().toISOString(), metadata: { description: st.description, provider: 'Mare Liberum', price: `${(s.micro / 1e6).toFixed(2)} USDC`, call: s.method === 'GET' ? `GET ${st.resource}?${Object.keys(s.params)[0]}=<${Object.keys(s.params)[0]}>` : `POST ${st.resource} ${JSON.stringify(s.call)}` }, extensions: { bazaar: st.bazaar() } }); }
       d.pagination = { ...d.pagination, limit: d.items.length, total: d.items.length };
       return json(d, 200, { 'cache-control': 'public, max-age=300', ...CORS });
     }
