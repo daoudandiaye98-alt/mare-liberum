@@ -60,7 +60,7 @@ await proof('a free look says the count of both, one thing the other page answer
   const r = await p.report(f.shown); assert.equal(r.free, true); assert.equal(r.found, f.found); assert.deepEqual(r.three_of_them, f.three_of_them); assert.equal(r.people, undefined, 'the other seven are not in it'); const n = p.kv.m.size, d = await p.taste({ text: web[mine] }); assert.equal(d.shown, undefined); assert.ok(![...p.kv.m.keys()].slice(n).some((k) => k.startsWith('panel:f:'))); for (const id of ['cfaaaaaaaaaaaa', 'cf', '../x', null]) assert.equal(await p.report(id), null);
 });
 await proof('there is a picture for every count, of the size the places want, and the link to a result carries its own', async () => {
-  for (const k of [...Array.from({ length: 11 }, (_, i) => `customers-${i}`), 'customers', 'versus']) { const f = join(ROOT, 'site', 'og', `${k}.png`); assert.ok(existsSync(f), k); const b = readFileSync(f); assert.equal(b.subarray(1, 4).toString(), 'PNG'); assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [1200, 630]); assert.ok(b.length < 120_000, `${k}: ${b.length}`); }
+  for (const k of [...Array.from({ length: 11 }, (_, i) => `customers-${i}`), 'customers', 'versus', 'pricing-pages']) { const f = join(ROOT, 'site', 'og', `${k}.png`); assert.ok(existsSync(f), k); const b = readFileSync(f); assert.equal(b.subarray(1, 4).toString(), 'PNG'); assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [1200, 630]); assert.ok(b.length < 120_000, `${k}: ${b.length}`); }
   for (let i = 0; i <= 10; i++) assert.equal(D.pictureOf({ found: i, of: 10 }), `/og/customers-${i}.png`); for (const r of [null, {}, { found: 3.5, of: 10 }, { found: '../x', of: 10 }, { found: 11, of: 10 }]) assert.equal(D.pictureOf(r), '/og/customers.png');
 });
 
