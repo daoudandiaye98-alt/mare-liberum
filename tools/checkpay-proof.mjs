@@ -105,7 +105,7 @@ await proof('/openapi.json names GET /x402/check (x-payment-info 0.01 USD, its 4
   const d = await call('/discovery/resources', { ip: '127.0.0.1' }), it = d.j.items.find((x) => x.resource === `${BASE}/x402/check`);
   assert.ok(it); assert.equal(it.accepts[0].amount, '10000'); assert.ok(it.extensions.bazaar.info.output.example.score); assert.equal(d.j.pagination.total, d.j.items.length);
   const w = await call('/.well-known/x402', { ip: '127.0.0.1' }); assert.ok(w.j.resources.includes(`${BASE}/x402/check`)); const blk = w.j.pricing.find((p) => p.capability === 'check');
-  assert.equal(blk.amount_usd, '0.01'); assert.equal(blk.maxAmountRequired, '10000'); assert.equal(blk.payTo, WALLET); assert.match(w.j.instructions, /sells 11 moves/);
+  assert.equal(blk.amount_usd, '0.01'); assert.equal(blk.maxAmountRequired, '10000'); assert.equal(blk.payTo, WALLET); assert.match(w.j.instructions, /sells 14 moves/);
 });
 
 console.log('paying');

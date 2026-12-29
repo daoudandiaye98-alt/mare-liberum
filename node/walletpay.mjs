@@ -12,6 +12,7 @@ import { page, esc } from './pages.mjs';
 import { doorsOf } from './tariff.mjs';
 import { SHELF } from './cents.mjs';
 import { SWARM_DOORS } from './swarmdoor.mjs';
+import { PANEL_DOORS } from './paneldoor.mjs';
 
 export const WALLETPAY = Object.freeze({ path: '/pay/wallet', most: 1_000_000, chain: 8453, usdc: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', own: 'x-mare-own' });
 // what each door is asked with: its key in the table of prices → [the field, what stands in it, method]
@@ -19,10 +20,10 @@ const ASK = Object.freeze({ read: ['url', 'https://example.com', 'GET', 'A page 
 // what the round asks for: things each door can really answer, checked on 26 December 2026 (a call that brings nothing is not charged, and then nothing is listed)
 const ROUND = Object.freeze({ read: { url: 'https://example.com' }, route: { q: 'read a web page as markdown' }, check: { site: 'example.com' }, deal: { url: 'https://www.gymshark.com/products/gymshark-crest-t-shirt-black-aw21' }, pack: { url: 'https://docs.python.org/3/library/json.html', q: 'how to write json to a file' } });
 // (since 29 December 2026) the cent shelf and the many agents: [the fields with what stands in them, the name]; the same things go through the round
-const SMALL = Object.freeze({ answer: [[['q', 'What is the rate limit of the GitHub REST API with a token?']], 'One fact with its source'], claims: [[['text', 'The Rhine is about 1,230 km long'], ['url', 'https://en.wikipedia.org/wiki/Rhine']], 'Does the source say it?'], seller: [[['host', 'api.strale.io']], 'An x402 service, before you pay it'], 'ask-agents': [[['ask', 'Would you rather read an API reference as one long page or as many short ones, and why?']], 'Ask three AI agents'], swarm: [[['target', 'https://mareliberum.dev/swarm'], ['ask', 'Is it clear what one gets here, what it costs and what happens after paying?']], '25 AI agents test your page'] });
+const SMALL = Object.freeze({ answer: [[['q', 'What is the rate limit of the GitHub REST API with a token?']], 'One fact with its source'], claims: [[['text', 'The Rhine is about 1,230 km long'], ['url', 'https://en.wikipedia.org/wiki/Rhine']], 'Does the source say it?'], seller: [[['host', 'api.strale.io']], 'An x402 service, before you pay it'], customers: [[['url', 'https://mareliberum.dev/pricing'], ['goal', 'buy the fleet for a business']], 'Ten simulated customers read a page'], pick: [[['a', 'Save time on invoices'], ['b', 'Write an invoice in 40 seconds, free for the first ten'], ['what', 'an ad text']], 'Which text wins'], 'customers-ten': [[['site', 'mareliberum.dev']], 'Ten pages of a site, or ten looks'], 'ask-agents': [[['ask', 'Would you rather read an API reference as one long page or as many short ones, and why?']], 'Ask three AI agents'], swarm: [[['target', 'https://mareliberum.dev/swarm'], ['ask', 'Is it clear what one gets here, what it costs and what happens after paying?']], '25 AI agents test your page'] });
 export function walletDoors(base) {
   const b = String(base).replace(/\/+$/, ''), l = doorsOf(b).filter((d) => ASK[d.door]).map((d) => { const [key, value, method, name, more] = ASK[d.door]; return { id: d.door, name, path: d.by_call.replace(b, '').split('?')[0], method, fields: [[key, value], ...(more ? [more] : [])], usd: d.by_call_usd, round: ROUND[d.door] }; });
-  return [...l, ...[...SHELF, ...SWARM_DOORS].filter((d) => SMALL[d.id]).map((d) => ({ id: d.id, name: SMALL[d.id][1], path: d.path, method: d.method, fields: SMALL[d.id][0], usd: d.micro / 1e6, round: Object.fromEntries(SMALL[d.id][0]) }))];
+  return [...l, ...[...SHELF, ...PANEL_DOORS, ...SWARM_DOORS].filter((d) => SMALL[d.id]).map((d) => ({ id: d.id, name: SMALL[d.id][1], path: d.path, method: d.method, fields: SMALL[d.id][0], usd: d.micro / 1e6, round: Object.fromEntries(SMALL[d.id][0]) }))];
 }
 
 // the script of the page. Everything that comes back is put on the page as text. It is a function of its own, so the proof can run it against a wallet and a door made for it

@@ -11,7 +11,7 @@ create or replace function public.mare_mind_book(p_who text, p_model text, p_cal
 language plpgsql security definer set search_path = '' as $$
 declare d date := (now() at time zone 'utc')::date; spent bigint;
 begin
-  if p_who not in ('node', 'session') or length(p_model) > 40 then raise exception 'not a purse'; end if;
+  if p_who not in ('node', 'session', 'paid') or length(p_model) > 40 then raise exception 'not a purse'; end if;
   perform pg_advisory_xact_lock(hashtext('mare_mind:' || p_who));
   select coalesce(sum(micro_eur), 0) into spent from mare.mind_spend where day = d and who = p_who;
   if p_micro > 0 and spent + p_micro > p_cap then return p_cap - spent - p_micro; end if;

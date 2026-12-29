@@ -182,6 +182,7 @@
     "proof:swarm": "node tools/swarm-proof.mjs",
     "proof:cents": "node tools/cents-proof.mjs",
     "proof:ownsettle": "node tools/ownsettle-proof.mjs",
+    "proof:panel": "node tools/panel-proof.mjs",
     "proof:pdf": "node tools/pdf-proof.mjs",
     "proof:pack": "node tools/pack-proof.mjs",
     "proof:checkout": "node tools/checkout-proof.mjs",

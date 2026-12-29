@@ -8,6 +8,7 @@
 //   one line     what it costs in pearls, where the door knows it (pearls)
 //   one line     the free way, for a caller without a key at a door where a key's first calls are free
 //   one line     (since 3.272) the same thing with one plain GET, for a caller that has no shell and sets no header (free_get)
+//   one line     (since 29 December 2026) the same price by card or Link, at a door that takes both (by_card)
 //   help         where every way to pay is told step by step
 // and stays under WALL.max characters (tools/wall-proof.mjs). Who came with a card gets the card as the next step, never a wallet.
 // The voluntary share, the toll, the seat, the pull and a publisher's proof write their own 402 and are left alone.
@@ -15,7 +16,7 @@
 
 export const WALL = Object.freeze({ max: 1500 });
 // the doors that sell a call, a page or an offer
-export const WALL_DOOR = /^\/(?:route$|x402\/|r\/|(?:read|check|deal|pack|settle|job)$|v[12]\/scrape$|reader\/credit(?:\/stripe)?$|api\/(?:buy|r)$|proof\/)/;
+export const WALL_DOOR = /^\/(?:route$|x402\/|r\/|(?:read|check|deal|pack|settle|job|customers|pick)$|v[12]\/scrape$|reader\/credit(?:\/stripe)?$|api\/(?:buy|r)$|proof\/)/;
 const PLAIN = /^(?:X-PAYMENT|PAYMENT-SIGNATURE) header is required$/;
 const num = (n) => Number(n).toLocaleString('en-US');
 
@@ -38,6 +39,7 @@ const CUTS = [
   (o) => { delete o.other_methods; },
   (o) => { if (o.accepts) o.accepts = o.accepts.map((a) => (a.outputSchema?.input ? { ...a, outputSchema: { input: { type: a.outputSchema.input.type, method: a.outputSchema.input.method, discoverable: a.outputSchema.input.discoverable } } } : a)); },
   (o) => { delete o.pearls; },
+  (o) => { if (o.by_card) o.by_card = 'or by card or Link: answer the WWW-Authenticate header (MPP)'; },
   (o) => { delete o.free; },
   (o) => { delete o.free_get; },
 ];
@@ -61,6 +63,7 @@ export function shortWall(body, ctx) {
   for (const k of ['sku', 'price_eur', 'order_id', 'needs']) if (body[k] != null) out[k] = body[k];
   out.offers = offers;
   if (ctx.ways?.length) out.other_methods = ctx.ways;
+  if (ctx.card) out.by_card = `or by card or Link (MPP): mpp pay ${ctx.href}, or answer the WWW-Authenticate header with Authorization: Payment <credential>`;
   if (body.pearls) out.pearls = body.pearls;
   if (ctx.plain && !body.brain) out.free_get = ctx.plain;
   if (body.brain) out.free = `the shared brain for the same task: ${body.brain}`; else if (ctx.free) out.free = ctx.free;
