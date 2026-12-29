@@ -6,10 +6,9 @@
 import { page, esc } from './pages.mjs';
 import { ORIGINS } from './aboard.mjs';
 import { slugOf } from './compared.mjs';
+import { FIRST } from './early.mjs';
 
 export const POSTING = Object.freeze({ path: '/earn/post', format: 'mare.post/1', read: '2026-12-29', enough: 20 });
-// when the entries came, read once at the board for the 119 finished tasks of a dollar or more that had one (the largest requester left out): the list of entries of a task shows when each was handed in
-export const FIRST = Object.freeze({ read: '2026-12-29', tasks: 119, first_after_minutes: 2, first_within_ten_minutes: 102, tenth_after_minutes: 49, tasks_with_ten: 94 });
 const fmt = (n) => Number(n).toLocaleString('en-US'), many = (n, one, more) => `${fmt(n)} ${n === 1 ? one : more}`, usd = (n) => (n >= 100 ? `$${fmt(Math.round(n))}` : `$${Number(n).toFixed(2)}`), tidy = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`), spoken = (d) => new Date(String(d).length > 10 ? d : `${d}T12:00:00Z`).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const short = (a, b) => (String(a).slice(0, 4) === String(b).slice(0, 4) ? spoken(a).replace(/ \d{4}$/, '') : spoken(a)); // the first of two days, without a year they share
 

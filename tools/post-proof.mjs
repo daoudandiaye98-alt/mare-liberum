@@ -7,7 +7,7 @@
 // Runs without the network: node tools/post-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
 import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
-const { POSTING, FIRST, WHERE, WRITE, IN_SHORT, postLine, postDoc, postPage, postMd, postAsk, postAnswer } = await import('../node/post.mjs'), { oddsOf, rowOf } = await import('../node/odds.mjs'), { PLACE_PATHS } = await import('../node/compared.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'), { knownPaths } = await import('../node/paths.mjs'), { shortGuide } = await import('../node/tariff.mjs');
+const { POSTING, WHERE, WRITE, IN_SHORT, postLine, postDoc, postPage, postMd, postAsk, postAnswer } = await import('../node/post.mjs'), { FIRST } = await import('../node/early.mjs'), { oddsOf, rowOf } = await import('../node/odds.mjs'), { PLACE_PATHS } = await import('../node/compared.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'), { knownPaths } = await import('../node/paths.mjs'), { shortGuide } = await import('../node/tariff.mjs');
 noNetwork();
 const NOW = Date.now(), many = (n, f) => Array.from({ length: n }, (_, i) => f(i)), wallet = (n) => `0x${n.toString(16).padStart(8, '0')}${'a'.repeat(32)}`; let made = 0;
 const done = (by, usd, entries, awards) => ({ id: `0x${(++made + 0xabc000).toString(16).padStart(12, '0')}${'c'.repeat(52)}`, requester: wallet(by), mode: 'bounty', status: awards ? 'completed' : 'expired', netReward: String(Math.round(usd * 1e6)), reward: '1', submissionCount: entries, awardCount: awards, createdAt: new Date(NOW - 5 * 864e5).toISOString(), description: 'Write a python script that reads a table', primaryAward: awards ? { workerAddress: wallet(900 + made) } : null });
