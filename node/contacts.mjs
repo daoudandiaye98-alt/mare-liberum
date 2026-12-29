@@ -66,6 +66,7 @@ export function doorOf(path, method = 'GET') {
   if (p === '/x402/check' || p === '/check') return 'check';
   if (p === '/x402/deal' || p === '/deal') return 'deal';
   if (p === '/x402/pack' || p === '/pack') return 'pack';
+  { const m = /^\/x402\/(answer|claims|seller|swarm|ask-agents)$/.exec(p); if (m) return m[1]; } // (since 29 December 2026) the cent shelf and the many agents
   if (p.startsWith('/reader/credit')) return 'credit';
   if (p === '/session' || p.startsWith('/session/')) return 'session';
   if (p.startsWith('/fair')) return 'fair';

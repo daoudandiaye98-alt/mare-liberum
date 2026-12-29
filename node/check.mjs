@@ -53,12 +53,13 @@ export function publicDns(host, { lookup = null, now = Date.now } = {}) {
 // pdf (since 3.59, the reader): a PDF (by its type or its first bytes) comes back as its bytes, not as text, up to maxPdf
 // lang (since 3.186.2): an archive that answers by content negotiation (the EU Publications Office gives an act's text only to a
 // reader that asks for XHTML in one language, and its catalogue data to everyone else) is asked for XHTML in that language
-export async function grab(url, { max = 350_000, ms = 6000, ua = CHECK_UA, pdf = false, maxPdf = max, lang = '' } = {}) {
+// accept (since 29 December 2026): what the caller of an interface sends; the answer then names its x402 terms too, where a paid door keeps them in a header
+export async function grab(url, { max = 350_000, ms = 6000, ua = CHECK_UA, pdf = false, maxPdf = max, lang = '', accept = '' } = {}) {
   orStop(); const ac = new AbortController(), timer = setTimeout(() => ac.abort(), ms);
   try {
     let u = url;
     for (let hop = 0; hop < 4; hop++) {
-      const r = await fetch(u, { redirect: 'manual', signal: withStop(ac.signal), headers: { 'user-agent': ua, ...(lang ? { 'accept-language': lang } : {}), accept: lang ? 'application/xhtml+xml,text/html;q=0.9,text/plain;q=0.8,*/*;q=0.5' : pdf ? 'text/html,text/plain,application/json;q=0.9,application/pdf;q=0.8,*/*;q=0.5' : 'text/html,text/plain,application/json;q=0.9,*/*;q=0.5' } });
+      const r = await fetch(u, { redirect: 'manual', signal: withStop(ac.signal), headers: { 'user-agent': ua, ...(lang ? { 'accept-language': lang } : {}), accept: accept ? accept : lang ? 'application/xhtml+xml,text/html;q=0.9,text/plain;q=0.8,*/*;q=0.5' : pdf ? 'text/html,text/plain,application/json;q=0.9,application/pdf;q=0.8,*/*;q=0.5' : 'text/html,text/plain,application/json;q=0.9,*/*;q=0.5' } });
       if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
         const next = new URL(r.headers.get('location'), u); try { await r.body?.cancel(); } catch {}
         if (next.protocol !== 'https:' && next.protocol !== 'http:') return { status: 0 };
@@ -75,7 +76,7 @@ export async function grab(url, { max = 350_000, ms = 6000, ua = CHECK_UA, pdf =
       }
       const all = new Uint8Array(Math.min(size, cap)); let o = 0; for (const p of parts) { const take = Math.min(p.length, all.length - o); if (take <= 0) break; all.set(p.subarray(0, take), o); o += take; }
       if (pdf && (/pdf/i.test(type) || (all[0] === 0x25 && all[1] === 0x50 && all[2] === 0x44 && all[3] === 0x46))) return { status: r.status, url: u, type, robotsTag: r.headers.get('x-robots-tag') || '', body: '', bytes: all, cut: size > cap || undefined };
-      return { status: r.status, url: u, type, robotsTag: r.headers.get('x-robots-tag') || '', body: textOf(all, type) };
+      return { status: r.status, url: u, type, robotsTag: r.headers.get('x-robots-tag') || '', body: textOf(all, type), ...(accept && r.headers.has('payment-required') ? { required: r.headers.get('payment-required').slice(0, 20_000) } : {}) };
     }
     return { status: 0 };
     // (since 3.250) a caller that went away is no page that did not answer: an error of its own, so that nobody writes it down (node/stopping.mjs)

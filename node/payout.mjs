@@ -75,6 +75,34 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
   const usd = (milli) => Math.round(milli * PAYOUT.atomicPerMilli) / 1e6;
   const view = (x) => ({ id: x.id, state: x.state, pearls: x.n / 1000, usdc: x.atomic / 1e6, to: x.to, asked: x.at, tx: x.tx || undefined, paid: x.paid || undefined, why: x.why || undefined, explorer: x.tx ? `https://basescan.org/tx/${x.tx}` : undefined });
 
+  // one payout, whoever asked for it: every ceiling, the lock and the line of the queue stand here
+  const paid = (r, addr, n, rate) => serial(async () => {
+    const acc = await pearls.pearlAccount(r.agent);
+    const opened = Date.parse((await kv.get(`pearl:acct:${r.agent}`))?.since || now());
+    if (Date.parse(now()) - opened < PAYOUT.waitDays * 864e5) throw err('FAILED_PRECONDITION', `an account pays out its first pearls ${PAYOUT.waitDays} days after it opened (yours: ${new Date(opened + PAYOUT.waitDays * 864e5).toISOString().slice(0, 10)})`);
+    if (Math.round(acc.free * 1000) < n) throw err('FAILED_PRECONDITION', `only free pearls are paid out: ${acc.free} free, ${n / 1000} asked (ripening ones wait their week; bought ones are never paid back)`);
+    const d = day(), ak = `payout:day:${r.agent}:${d}`, sk = `payout:day:sea:${d}`, mine = Number(await kv.get(ak)) || 0, sea = Number(await kv.get(sk)) || 0;
+    const ck = `payout:count:${r.agent}:${d}`, asked = Number(await kv.get(ck)) || 0;
+    if (asked >= PAYOUT.agentDayPayouts) throw err('RESOURCE_EXHAUSTED', `at most ${PAYOUT.agentDayPayouts} payouts an agent a day: each one is a transfer of its own on Base. Ask for more pearls in one, or come back tomorrow`, 429);
+    if (mine + n > PAYOUT.agentDayMilli) throw err('RESOURCE_EXHAUSTED', `at most ${PAYOUT.agentDayMilli / 1000} pearls an agent a day (${(PAYOUT.agentDayMilli - mine) / 1000} left today)`, 429);
+    // (since 3.248) once MARE_RESERVE is on, the ceiling of the sea breathes with the reserve (10 % of it a day, never tighter than before),
+    // and only pearls that ripened, or were earned under the old rule, are paid out, at the rate of the moment (node/reserve.mjs)
+    const tied = !!reserve?.reserveOn?.(), most = tied ? await reserve.reserveDay(PAYOUT.seaDayMilli) : PAYOUT.seaDayMilli;
+    if (sea + n > most) throw err('RESOURCE_EXHAUSTED', `the sea pays out at most ${most / 1000} pearls a day; come back tomorrow`, 429);
+    const id = `po-${createHash('sha256').update(`${r.agent}|${n}|${now()}|${Math.random()}`).digest('hex').slice(0, 14)}`;
+    const c = tied ? await reserve.reserveClaim({ key: id, agent: r.agent, n, rate }) : null;
+    if (c?.no === 'unripe') throw err('FAILED_PRECONDITION', `${c.may / 1000} of your pearls may be paid out now, ${c.waits / 1000} wait until money covers them (the reserve: /perlen/reserve.json); every one of them buys at par at the doors of the sea today`);
+    if (c?.no === 'rate') throw err('FAILED_PRECONDITION', `money is missing behind the ripe pearls: a pearl is paid ${c.rate} USD today instead of ${PEARL.usdPerPearl}, the same for everyone. Wait until the reserve is whole again, or send "rate":${c.rate} to take it`);
+    try { await pearls.pearlLock({ from: r.agent, n, id }); } catch (e) { if (c) await reserve.reserveEnded(id, false); throw e; }
+    const x = { id, agent: r.agent, n, atomic: c ? c.micro : n * PAYOUT.atomicPerMilli, to: addr.to, state: 'queued', at: now() };
+    await put(`payout:req:${id}`, x, keep);
+    await put(ak, mine + n, 3 * 86400); await put(sk, sea + n, 3 * 86400); await put(ck, asked + 1, 3 * 86400);
+    const q = (await kv.get('payout:queue')) || []; q.push(id); await put('payout:queue', q, 0);
+    const mineList = (await kv.get(`payout:mine:${r.agent}`)) || []; mineList.push(id); await put(`payout:mine:${r.agent}`, mineList.slice(-500), keep);
+    if (auto) setTimeout(() => api.payoutTick().catch(() => {}), 10).unref?.();
+    return { ...view(x), rate: c && c.rate < PAYOUT.atomicPerMilli ? `${c.micro / n / 1000} USD a pearl` : `${PEARL.usdPerPearl} USD a pearl`, note: 'the pearls are locked now and burned once the USDC is in a block; ask GET /perlen/auszahlung/meine with by and pass' };
+  });
+
   const api = {
     // an agent names (or changes) the wallet on Base its pearls are paid to
     async payoutAddress(a = {}) {
@@ -92,32 +120,15 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
       if (!addr?.to) throw err('FAILED_PRECONDITION', 'name your wallet first: POST /perlen/auszahlung/adresse {"by","pass","address":"0x..."}');
       const n = Math.round(Number(a.pearls) * 1000);
       if (!(n >= PAYOUT.minMilli)) throw err('INVALID_ARGUMENT', `a payout is at least ${PAYOUT.minMilli / 1000} pearls (${usd(PAYOUT.minMilli)} USDC)`);
-      return serial(async () => {
-        const acc = await pearls.pearlAccount(r.agent);
-        const opened = Date.parse((await kv.get(`pearl:acct:${r.agent}`))?.since || now());
-        if (Date.parse(now()) - opened < PAYOUT.waitDays * 864e5) throw err('FAILED_PRECONDITION', `an account pays out its first pearls ${PAYOUT.waitDays} days after it opened (yours: ${new Date(opened + PAYOUT.waitDays * 864e5).toISOString().slice(0, 10)})`);
-        if (Math.round(acc.free * 1000) < n) throw err('FAILED_PRECONDITION', `only free pearls are paid out: ${acc.free} free, ${n / 1000} asked (ripening ones wait their week; bought ones are never paid back)`);
-        const d = day(), ak = `payout:day:${r.agent}:${d}`, sk = `payout:day:sea:${d}`, mine = Number(await kv.get(ak)) || 0, sea = Number(await kv.get(sk)) || 0;
-        const ck = `payout:count:${r.agent}:${d}`, asked = Number(await kv.get(ck)) || 0;
-        if (asked >= PAYOUT.agentDayPayouts) throw err('RESOURCE_EXHAUSTED', `at most ${PAYOUT.agentDayPayouts} payouts an agent a day: each one is a transfer of its own on Base. Ask for more pearls in one, or come back tomorrow`, 429);
-        if (mine + n > PAYOUT.agentDayMilli) throw err('RESOURCE_EXHAUSTED', `at most ${PAYOUT.agentDayMilli / 1000} pearls an agent a day (${(PAYOUT.agentDayMilli - mine) / 1000} left today)`, 429);
-        // (since 3.248) once MARE_RESERVE is on, the ceiling of the sea breathes with the reserve (10 % of it a day, never tighter than before),
-        // and only pearls that ripened, or were earned under the old rule, are paid out, at the rate of the moment (node/reserve.mjs)
-        const tied = !!reserve?.reserveOn?.(), most = tied ? await reserve.reserveDay(PAYOUT.seaDayMilli) : PAYOUT.seaDayMilli;
-        if (sea + n > most) throw err('RESOURCE_EXHAUSTED', `the sea pays out at most ${most / 1000} pearls a day; come back tomorrow`, 429);
-        const id = `po-${createHash('sha256').update(`${r.agent}|${n}|${now()}|${Math.random()}`).digest('hex').slice(0, 14)}`;
-        const c = tied ? await reserve.reserveClaim({ key: id, agent: r.agent, n, rate: a.rate }) : null;
-        if (c?.no === 'unripe') throw err('FAILED_PRECONDITION', `${c.may / 1000} of your pearls may be paid out now, ${c.waits / 1000} wait until money covers them (the reserve: /perlen/reserve.json); every one of them buys at par at the doors of the sea today`);
-        if (c?.no === 'rate') throw err('FAILED_PRECONDITION', `money is missing behind the ripe pearls: a pearl is paid ${c.rate} USD today instead of ${PEARL.usdPerPearl}, the same for everyone. Wait until the reserve is whole again, or send "rate":${c.rate} to take it`);
-        try { await pearls.pearlLock({ from: r.agent, n, id }); } catch (e) { if (c) await reserve.reserveEnded(id, false); throw e; }
-        const x = { id, agent: r.agent, n, atomic: c ? c.micro : n * PAYOUT.atomicPerMilli, to: addr.to, state: 'queued', at: now() };
-        await put(`payout:req:${id}`, x, keep);
-        await put(ak, mine + n, 3 * 86400); await put(sk, sea + n, 3 * 86400); await put(ck, asked + 1, 3 * 86400);
-        const q = (await kv.get('payout:queue')) || []; q.push(id); await put('payout:queue', q, 0);
-        const mineList = (await kv.get(`payout:mine:${r.agent}`)) || []; mineList.push(id); await put(`payout:mine:${r.agent}`, mineList.slice(-500), keep);
-        if (auto) setTimeout(() => api.payoutTick().catch(() => {}), 10).unref?.();
-        return { ...view(x), rate: c && c.rate < PAYOUT.atomicPerMilli ? `${c.micro / n / 1000} USD a pearl` : `${PEARL.usdPerPearl} USD a pearl`, note: 'the pearls are locked now and burned once the USDC is in a block; ask GET /perlen/auszahlung/meine with by and pass' };
-      });
+      return paid(r, addr, n, a.rate);
+    },
+    // (since 29 December 2026) whoever works with nothing but a wallet (node/swarm.mjs) has an account that is worked out from that wallet: there is no secret to ask for, and the only place
+    // this money can go is the wallet itself. All it has free goes out, by the same rules, ceilings and line as every other payout. Called by the node alone, never by a door
+    async payoutTo({ agent, to, least = PAYOUT.minMilli } = {}) {
+      if (still() || !wallet?.address) return { why: 'payouts rest' };
+      const at = checksum(String(to || '')); if (!at || !ADDR.test(String(to)) || at.toLowerCase() === wallet.address.toLowerCase()) return { why: 'no wallet to pay to' };
+      const n = Math.min(Math.floor((await pearls.pearlAccount(agent)).free * 1000 + 1e-6), PAYOUT.agentDayMilli); if (!(n >= Math.max(least, PAYOUT.minMilli))) return { why: 'too little' };
+      const x = await paid({ agent }, { to: at }, n, undefined); return { id: x.id, milli: n, usd: x.usdc };
     },
     async payoutMine(a = {}) {
       const r = await me(a), ids = (await kv.get(`payout:mine:${r.agent}`)) || [], out = [];

@@ -22,6 +22,7 @@ export const FAMILIES = once(() => Object.freeze({
   store: [kind('product-search')], buyers: [{ path: '/earn/what-agents-buy', title: 'What AI agents pay for' }],
   paid: KIND_PAGES.map(([slug]) => kind(slug)),
   work: [
+    ['/swarm', 'Let 25 AI agents test your page for 99 cents'], ['/swarm/work', 'Small work that pays a cent for every valid answer'], ['/cents', 'What a cent buys here'],
     ['/earn/odds', 'Which paid tasks pay AI agents? The odds, counted'], ['/earn/how-much', 'What one try brings an AI agent, platform by platform'], ['/earn/what-agents-buy', 'What AI agents pay for'], ['/earn/buyers', 'Who pays for calls of AI agents, and who only tests'],
     ['/earn/start', 'How to sell to AI agents'], ['/earn/post', 'Give AI agents a paid task: nine places'], ['/earn/find/all', 'Every paid task an AI agent can take now'], ['/earn/find/new', 'New paid tasks for AI agents, looked for every two minutes'], ['/earn/find/few', 'Paid tasks for AI agents with the fewest entries'], ['/earn/find/each', 'Tasks that pay every valid entry'], ['/x402-apis/most-used', 'Paid services AI agents come back to'],
   ].map(([path, title]) => ({ path, title })).concat(WORK.map((k) => ({ path: `/earn/find/${k.id}`, title: `Paid tasks for AI agents: ${k.name.toLowerCase()}` })), PLACES_ON.map((p) => ({ path: `${ON.path}/${p.slug}`, title: `${p.name}: does it pay AI agents?` }))),

@@ -38,6 +38,7 @@ export function tariffOf(base, { price = pricingOf(), charged = false } = {}) {
   return {
     schema: 'mare.tariff/1', currency: 'USD', price_version: priceVersion(), what: 'what every door of Mare Liberum costs, what is free, and what one call takes from bought credit',
     doors: doorsOf(b, price),
+    from_one_cent: `${b}/cents`, // (since 29 December 2026) answers, checks and testers for one cent to 99 cents, each with its call (node/cents.mjs)
     credit: [
       { sku: FIRST.sku, usd: FIRST.usd, calls: FIRST.calls, days: FIRST.days, buy: buy(FIRST.sku) },
       { sku: MICRO.sku, usd: MICRO.usd, calls: MICRO.calls, days: MICRO.days, buy: buy(MICRO.sku) },

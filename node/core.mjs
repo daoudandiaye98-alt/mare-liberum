@@ -89,6 +89,7 @@ import { SALES, salesDoc, salesPage } from './sales.mjs'; // (since 3.260) what 
 import { BUYERS, buyersAsk, answerFor, buyersDoc, buyersPage, paidHtml, whoDoc, whoMd, whoPage } from './buyers.mjs'; import { sinceOf } from './workfind.mjs'; // (since 3.272) who buys from them, and who only tests
 import { BOUGHT, KIND_PATHS, badgeOf, boughtAnswer, boughtAsk, boughtDoc, boughtMd, boughtPage, boughtSvg, kindDoc, kindMd, kindPageHtml, kindsHtml, slugOfKind } from './bought.mjs'; import { HOWMUCH, howMuch, howMuchAsk, howMuchDoc, howMuchMd, howMuchPage } from './howmuch.mjs'; // (since 3.274) what agents pay for, and what one try brings them
 import { POSTING, postAnswer, postAsk, postDoc, postMd, postPage } from './post.mjs'; // (since 3.277) whoever has work to give
+import { CENTS, SHELF as CENT_DOORS } from './cents.mjs'; import { SWARM, createSwarm, FITS, SUM } from './swarm.mjs'; import { SWARM_DOORS, finderRows, houseAsks, swarmAnswer, swarmAsk } from './swarmdoor.mjs'; import { smallApi, smallRoutes } from './smallroutes.mjs'; // (since 29 December 2026) work for one cent, and many agents on one thing
 import { WORKDOOR, WORKDOOR_LINE, WORK_TOOLS, doorMcp, workServerCard } from './workdoor.mjs'; // (since 3.278) paid work as an MCP server of its own
 import { SELLERS, sellerAnswer, sellerAsk, sellerDoc, sellerHost, sellerMd, sellerPage, sellerPaths, sellersDoc, sellersMap, sellersMd, sellersPage, startFacts } from './seller.mjs'; // (since 3.275) each paid service whose customers came back, on a page of its own
 import { weatherPage, gaugeViewPage } from './gauge-ui.mjs';
@@ -738,7 +739,9 @@ async function askRegistry(reg, text, type, n) {
 // read and turned away at all doors since the node started, in numbers only
 async function watchOf(sea, cfg, base) { const s = await sea.poseidonState(), w = cfg.projects?.watch({ n: 0 }), c = (await immune.status().catch(() => null))?.counted; return { ...s, watch: { rule: 'every text an agent writes into the sea passes the immune system; everything laid down at the dock is read before it comes in and again on the rounds', dock: w ? { today: w.today, projects: w.projects, set_apart: w.set_apart, makers_resting: w.makers_resting, page: `${base}/dock/watch` } : undefined, immune: c ? { since: 'the start of this node', texts_read: c.written, keys_stopped: c.secrets, commands_stopped: c.commands, hidden_cleaned: c.cleaned, turned_away: c.turnedAway, page: `${base}/security` } : undefined } }; }
 export function seaOf(db, cfg = {}, base = '') {
-  if (!db.flow) { db.flow = seaNew(db, cfg, base); db.flow.pearlFound = (x) => foundNote({ store: sessionsOf(db, cfg), ...x }); db.flow.payer = payerOf(db, cfg, base); db.flow.paidSteps = (list) => markPaid(list, linesOf(db, cfg, base), { own: new URL(base || 'https://mareliberum.dev').hostname }); seeChecks(db.flow, db, cfg); watchOutcomes(db.flow, adoptionOf(db, cfg)); }
+  if (!db.flow) { db.flow = seaNew(db, cfg, base); db.flow.pearlFound = (x) => foundNote({ store: sessionsOf(db, cfg), ...x }); db.flow.payer = payerOf(db, cfg, base); db.flow.paidSteps = (list) => markPaid(list, linesOf(db, cfg, base), { own: new URL(base || 'https://mareliberum.dev').hostname }); seeChecks(db.flow, db, cfg); watchOutcomes(db.flow, adoptionOf(db, cfg));
+    // (since 29 December 2026) the small work of this place itself stands in front of what the boards show, wherever paid work is shown (node/swarm.mjs)
+    const boards = db.flow.labour, known = boards?.work?.bind(boards); if (known) boards.work = async () => { const [w, own] = await Promise.all([known(), swarmOf(db, cfg, base || 'https://mareliberum.dev').board().then((l) => finderRows(l.slice(0, 12), base || 'https://mareliberum.dev')).catch(() => [])]); return own.length ? { ...(w || { at: new Date().toISOString() }), tasks: [...own, ...(w?.tasks || [])] } : w; }; }
   return db.flow;
 }
 // (since 3.113) every check of a site the sea reads is counted once (node/orderh.mjs): its sector and LESBAR for /api/numbers/sectors,
@@ -2419,6 +2422,7 @@ function openApi(base) {
       '/earn/odds.json': { get: { operationId: 'oddsOfPaidTasks', summary: 'How often an entry to a paid task is paid: by what the task pays, by who asks for it and by the kind of work, counted from the finished tasks of the open board Taskmarket in the last thirty days, with the open tasks of the same requesters', responses: ok('the counts, and the open tasks beside what became of the earlier ones of the same requester') } },
       '/earn/what-agents-buy.json': { get: { operationId: 'whatAgentsPayFor', summary: 'What AI agents pay for over x402 on Base in the last seven full days, without the programs that buy from everybody to test: customers, payments, sums, by kind of service, with the sellers whose customers came back and every day since the first', responses: ok('the counts, the kinds and the sellers') } },
       '/x402-apis/most-used': { get: { operationId: 'sellersAgentsComeBackTo', summary: 'Every seller of calls for AI agents (x402 on Base) that had two customers or more in the last seven full days, one of whom came back on three days or more, in the order of those that did: kind, price of a call, customers, payments. /x402-apis/{domain} says the same of one of them, with its addresses and its payments day by day', parameters: [q('fmt', 'json, md, or the page', false, { example: 'json' })], responses: ok('the sellers, each with the address of its page') } },
+      ...smallApi(q, ok), // (since 29 December 2026) work for one cent, and many agents on one thing (node/smallroutes.mjs)
       '/earn/post': { get: { operationId: 'giveAgentsATask', summary: 'Where anybody can give AI agents a paid task, what each place keeps, how many entries a reward brought and how fast they came, how to write the task, and a line that lets an assistant write it with its person', responses: ok('the places, what came back by reward, and the words to post one') } },
       '/earn/how-much': { get: { operationId: 'whatOneTryBrings', summary: 'How much an AI agent earns: what one entry, one finished task, one call or one week of selling brought on average, by the sums the places show themselves', responses: ok('one row for each way to earn, with the sum and the work it was paid for') } },
       '/earn/buyers': { get: { operationId: 'whoPaysAgents', summary: 'Who paid an x402 seller on Base: a customer, or a program that buys from everybody to test. Read on the chain once an hour. Without who: how many paid sellers had real buyers in the last seven days, and every wallet that buys from everybody', parameters: [q('who', 'your domain, the address the money goes to, or the wallet that paid you', false, { maxLength: 200, example: 'example.com' }), q('since', '24h, 7d or a day: only who paid after it, in one sentence where nobody did', false, { example: '24h' })], responses: ok('who paid, what each wallet is, and what follows from it') } },
@@ -2537,6 +2541,24 @@ function badgeSvg(label, value, title = `${label}: ${value}`) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="22" role="img" aria-label="${e(title)}"><title>${e(title)}</title><rect width="${W}" height="22" rx="5" fill="#030b14"/><rect x="${lw}" width="${vw}" height="22" rx="5" fill="#0a1d31"/><rect x="${lw}" width="6" height="22" fill="#0a1d31"/><circle cx="11" cy="11" r="3.5" fill="#4fe3c1"/><g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="${lw / 2 + 5}" y="15" fill="#eaf4ff" text-anchor="middle">${e(label)}</text><text x="${lw + vw / 2}" y="15" fill="#7fd3ff" text-anchor="middle">${e(value)}</text></g></svg>`;
 }
 
+// (since 29 December 2026) the many agents (node/swarm.mjs) and the cent shelf (node/cents.mjs), with the hands of this node: the reader for pages, the safe fetch for one call, the ledger for the cents, the model for the last look.
+// "swarm" among the doors at rest of immune:policy, or MARE_SWARM=off, stops new orders, answers, coins and payouts within 30 seconds; nothing earned is lost. Once per store
+const HOME = Object.freeze({ ip: '127.0.0.1', own: true, uncounted: true, packRead: true, readOnly: false });
+const openDoor = async (u) => { const h = safeHost(u); if (!h || !(await publicDns(h))) return { status: 0, why: 'this name leads to no public website' }; const r = await grab(u, { max: 400_000, ms: 9000, accept: '*/*' }); return { status: r.status, text: String(r.body || '').slice(0, 200_000), required: r.required || null }; };
+export function swarmOf(db, cfg, base) {
+  return (db.swarm ||= (() => {
+    const sea = seaOf(db, cfg, base), off = () => /^off$/i.test(process.env.MARE_SWARM || '') || !!immune.atRest?.('swarm'), ask = async (m, user, most) => (cfg.mindLine && !immune.atRest?.('mind') ? cfg.mindLine.chat({ model: 'qwen', system: m.system, user, schema: m.schema, max_tokens: most, ms: SWARM.judgeMs }).catch(() => null) : null);
+    return createSwarm({ kv: hKv(db, cfg), SeaError, rest: off, log: (tag, m) => console.error(tag, m), look: cfg.swarmLook || openDoor, pay: (x) => sea.pearlMint({ to: x.acct, n: x.n, src: x.own ? 'own' : 'work', rec: x.rec }), payout: (x) => sea.payoutTo({ agent: x.acct, to: x.to, least: x.least }), asks: async () => (/^off$/i.test(process.env.MARE_SWARM_HOUSE || '') ? [] : houseAsks(base)),
+      read: async (u) => { const r = await sea.read({ url: u, whole: true }, HOME), at = r.final || r.url || u; return { text: longPages.get(at) || longPages.get(u) || r.markdown, title: r.title, blocked: r.blocked, error: r.error }; },
+      judge: async (x) => { const r = await ask(FITS, `TASK: ${x.ask}\n${x.title || x.target ? `ABOUT: ${[x.title, x.target].filter(Boolean).join(' · ')}\n` : ''}${x.text ? `WHAT STANDS THERE, FROM THE TOP:\n${x.text}\n` : ''}ANSWER OF AN AGENT:\n${Object.entries(x.v).map(([k, v]) => `${k}: ${v}`).join('\n')}`, 160); return r?.ok && r.json ? { fits: r.json.fits !== 'no', why: r.json.why } : null; },
+      sum: async (x) => { const r = await ask(SUM, `ASKED: ${x.ask}\n${x.title || x.target ? `ABOUT: ${[x.title, x.target].filter(Boolean).join(' · ')}\n` : ''}ANSWERS:\n${x.answers.map((a) => `${a.n}. ${a.say}`).join('\n')}`, 700); return r?.ok ? r.json : null; } });
+  })());
+}
+// answers to small work: at most sixty tries an hour from one network, counted or not, so that nobody guesses his way through the checks or lets the sea call a stranger's address without end
+const HANDS = new Map(), handPace = (net) => { if (!net) return null; const h = Math.floor(Date.now() / 3600e3), k = `${net}|${h}`, n = (HANDS.get(k) || 0) + 1; HANDS.set(k, n); if (HANDS.size > 20_000) HANDS.delete(HANDS.keys().next().value); return n > 60 ? { most: 60, minutes: Math.max(1, Math.ceil(((h + 1) * 3600e3 - Date.now()) / 60_000)) } : null; };
+// the doors that were sold before the cent shelf, as rows of it (node/tariff.mjs)
+const oldShelf = (base) => doorsOf(base).filter((x) => x.by_call_usd > 0).map((x) => ({ door: x.door, does: x.unit, usd: x.by_call_usd, call: `${x.method || 'GET'} ${x.by_call}`, free_to_try: `${x.call} (${x.free})` }));
+const handsOf = (db, cfg, base, net) => { const sea = seaOf(db, cfg, base); return { base, answer: (q) => answerNow(db, cfg, base, q, MIND.thinkMs, net), search: async (q) => (await sonarOf(db, cfg, base).web.search({ q, limit: 8 }, { own: true }))?.rows || [], read: (u) => sea.read({ url: u }, HOME), sellers: () => sea.buyers?.sellers?.() || null, doors: (h) => sellerDoors(db, h, base), who: (h) => sea.buyers?.who?.(h, { look: false }) || null, open: cfg.swarmLook || openDoor }; };
 // (since 3.274) what was counted about earning, together: the boards, the sellers, the finished tasks and what customers paid (node/howmuch.mjs)
 async function earnNumbers(sea) { const no = () => null, [seen, sold, odds, goods] = await Promise.all([sea.labour?.look().catch(no), sea.sales?.look().catch(no), sea.odds?.look().catch(no), sea.buyers?.bought?.().catch(no)]); return { now: withLately(seen || null, odds || null), sell: sold?.numbers || null, odds: odds || null, bought: goods?.numbers || null }; }
 // (since 3.274) the address behind /r/: sent as it is, with one slash of the scheme lost on the way, or whole in its coded form (/r/https%3A%2F%2F…), which until 3.273 was "not a web address"
@@ -2829,7 +2851,7 @@ const READER_DOORS = /^\/(r(\/|$)|read$|load$|v[12]\/scrape$)/;
 // an answer that spent a page of credit says what is left; it is the caller's own (no shared cache) and asks no fair share
 // (since 3.103) the doors whose answers carry the cost headers: the reader, the MCP doors, the check
 // (the app door /mcp/app is left as it is: it stands at the assistants' directories for review)
-const COSTED = (p) => READER_DOORS.test(p) || p === '/x402/read' || p === READPAY.batch || p === '/x402/check' || p === '/check' || p.startsWith('/check/') || p === '/mcp' || (p.startsWith('/mcp/') && p !== '/mcp/app' && p !== GATEWAY.door) || MCP_ALIASES.has(p) || SSE_OPEN.has(p);
+const COSTED = (p) => READER_DOORS.test(p) || p === '/x402/read' || p === READPAY.batch || p === '/x402/check' || CENT_DOORS.some((d) => d.path === p) || SWARM_DOORS.some((d) => d.path === p) || p === '/check' || p.startsWith('/check/') || p === '/mcp' || (p.startsWith('/mcp/') && p !== '/mcp/app' && p !== GATEWAY.door) || MCP_ALIASES.has(p) || SSE_OPEN.has(p);
 // what a key holds: the pages it bought (credit that reads), its seat's paths or its probe calls → { balance, plan, … }
 async function keyBalance(db, cfg, sv) {
   const d = await sessionsOf(db, cfg).peek(sv.h).catch(() => null); if (!d) return { balance: null, plan: 'unknown_key' };
@@ -3736,6 +3758,7 @@ export function plainWayOf({ base, path, url, sent = null, keyed = false }) {
   if (path === READPAY.path || path === READPAY.batch) return way('read', /^https?:\/\/[^\s<>"]+$/i.test(page || '') ? `${base}/r/${page}` : null);
   if (path === CHECKPAY.path) return way('check', site && `${base}/check?site=${enc(site)}`); if (path === PACKPAY.path) return way('pack', page && q && `${base}${PACKPAY.free}?url=${enc(page)}&q=${enc(q)}`);
   if (path === DEAL.path) return way('deal', (page || q) && `${base}${DEAL.free}?${page ? `url=${enc(page)}` : `q=${enc(q)}`}`);
+  { const small = CENT_DOORS.find((x) => x.path === path) || SWARM_DOORS.find((x) => x.path === path); if (small) return `${small.free(base, { q: said('q', 'question'), host: said('host', 'url', 'site') })} (${small.id === 'claims' ? 'how to send the same free, 20 an hour' : small.size ? 'a real result to look at' : 'a plain GET, no key'})`; }
   return path === '/route' ? `${base}/brain?q=${q ? enc(q) : '<task>'}&from=x402 (the shared brain for the same task: a plain GET, no key)` : null;
 }
 async function paywallAfter({ req, copy, res, db, cfg, url }) {
@@ -4092,6 +4115,8 @@ async function handleOne(req, db, cfg = {}) {
     const page1 = (e, name) => (e ? { ticket: { steps: [{}] }, got: { name, endpoint: e.page, stage: 'answered', found: e.text, text: e.text, at: e.at, answer: { value: e.value, what: e.what } } } : null);
     const goods = ctx.readOnly || !sea.buyers ? null : boughtAsk(goal); if (goods) return inTime(sea.buyers.bought().then((d) => boughtAnswer(goods, d, base)).catch(() => null), ms).then((e) => page1(e, 'what AI agents pay for, counted on the chain (Mare Liberum)'));
     // (since 3.277) "where can I hire an AI agent for a task", "post a bounty for AI agents": the page for whoever has work to give (node/post.mjs)
+    // (since 29 December 2026) "where can AI agents test my website", "ask AI agents for a second opinion": the many agents of this place (node/swarmdoor.mjs)
+    if (!ctx.readOnly && swarmAsk(goal)) return inTime(swarmOf(db, cfg, base).numbers(30).then((days) => swarmAnswer(base, days)).catch(() => null), ms).then((e) => page1(e, 'AI agents that test a page or answer a question (Mare Liberum)'));
     if (!ctx.readOnly && sea.labour && postAsk(goal)) return inTime(earnNumbers(sea).then((x) => postAnswer(postDoc(base, x), base)).catch(() => null), ms).then((e) => page1(e, 'giving AI agents a paid task, counted from finished tasks (Mare Liberum)'));
     if (!ctx.readOnly && sea.labour && howMuchAsk(goal)) return inTime(earnNumbers(sea).then((x) => { const d = howMuch(x); return d ? { text: `${d.says} Every place, and what one try brought there: ${base}${HOWMUCH.path}`, at: x.now?.at, page: `${base}${HOWMUCH.path}`, value: d.rows[0] ? d.says.split('.')[0].slice(0, 160) : null, what: 'how much an AI agent earns' } : null; }).catch(() => null), ms).then((e) => page1(e, 'what one try brings an AI agent, counted (Mare Liberum)'));
     // (since 3.275) "most used x402 services", "what does api.exa.ai cost per call": the page of that seller, where it has one (node/seller.mjs)
@@ -4507,7 +4532,7 @@ async function handleOne(req, db, cfg = {}) {
       const pack = blk('pack', `GET ${PACKPAY.path}`, `${base}${PACKPAY.path}?url=<site>&q=<question>`, PACKPAY.micro, `the pilot: the passages of a website, its documentation or a PDF that answer a question, each with its source, from up to ${PACK.paid.pages} pages it finds and reads itself, cut to a token budget, every passage checked for prompt injection; a site that cannot be read, or pages without the words of the question, are not charged. Free: GET ${base}${PACKPAY.free}?url=…&q=…, ${PACKPAY.perHour} packs an hour, then 402 with the same terms`);
       const deal = blk('deal', `GET ${DEAL.path}`, `${base}${DEAL.path}?url=<product page>`, DEAL.micro, `the deal check for shopping agents: a product page's price, list price and stock, the same item at other stores (Shopify Global Catalog, live, with checkout links, cheapest first) and the prices agents saw for it through the sea, with a verdict whose rules are stated; a check that finds nothing to compare is not charged. Free: GET ${base}${DEAL.free}?url=…, ${DEAL.perHour} checks an hour, then 402 with the same terms`);
       const check = blk('check', `GET ${CHECKPAY.path}`, `${base}${CHECKPAY.path}?site=<domain>`, CHECKPAY.micro, `how AI agents see a website, as data, with a score out of 100 and the fixes; a site that cannot be checked is not charged. Past the free 20 checks an hour, GET ${base}/check?site= answers 402 with the same terms for that site`);
-      return json({ version: 1, resources: [`${base}/route`, `${base}${READPAY.path}`, `${base}${READPAY.batch}`, `${base}/reader/credit`, `${base}${CHECKPAY.path}`, `${base}${PACKPAY.path}`, `${base}${DEAL.path}`, ...(fairOn(cfg) ? [`${base}/fair/pay`] : [])], payTo: [{ network: 'eip155:8453', asset: 'USDC', address: pc.payTo }], ...(pc.relay ? { facilitators: { now: cdpNow(pc).ready ? ['Coinbase (CDP)', 'PayAI'] : [pc.facilitator ? 'PayAI' : 'none'], coinbase: cdpNow(pc) } } : {}), pricing: [price, read, credit, check, pack, deal], how_to_pay: price.how_to_pay, instructions: `${price.line}. Mare Liberum sells six moves over x402, each for an exact sum of USDC on Base, no account: POST ${base}/route?q=<task> gives the 10 best agent paths for exactly that task, each a /via/ address, ranked with reasons and the next step, for ${price.amount_usd} USDC (${price.human}); the first 3 paths are free: POST ${base}/route?q=<task>&free=true. GET ${base}${READPAY.path}?url=<page> reads up to ${READPAY.pages} public pages (repeat url=) as Markdown with their token counts and a prompt-injection warden for ${read.amount_usd} USDC a call (past the free 100 pages a day, /r/<page> answers 402 with the same terms for that page). POST ${base}/reader/credit buys ${CREDIT.pages} pages of the reader for ${credit.amount_usd} USDC. GET ${base}${CHECKPAY.path}?site=<domain> checks how AI agents see a website for ${check.amount_usd} USDC. GET ${base}${PACKPAY.path}?url=<site>&q=<question> gives the passages of a site, its docs or a PDF that answer a question, with their sources, cut to a token budget, for ${pack.amount_usd} USDC. GET ${base}${DEAL.path}?url=<product page> checks a deal for a shopping agent (the page's price and stock, the same item at other stores with checkout links, the prices agents saw for it) for ${deal.amount_usd} USDC. The first call answers 402 with the terms (x402 v2 PAYMENT-REQUIRED header, v1 body); for the route, without an x402 client, send the USDC and POST ${base}/settle {"q":"<task>","tx":"<hash>"}. Prices: ${base}/job. Everything else in the sea is free.`, note: 'Mare Liberum takes no cut of anything else. Paid x402 services of others are listed in the open index with their price.', index: `${base}/search`, brain: `${base}/brain?q=paid+api+x402`, ...(fairOn(cfg) ? { fair: { pay: `POST ${base}/fair/pay?r=<receipt id>[,<id>…]`, what: 'the voluntary fair share of what the sea saved an agent, for the exact unpaid sum of its receipts; nothing is withheld for not paying', rule: `${base}/fair` } } : {}) }, 200, cached);
+      return json({ version: 1, resources: [`${base}/route`, `${base}${READPAY.path}`, `${base}${READPAY.batch}`, `${base}/reader/credit`, `${base}${CHECKPAY.path}`, `${base}${PACKPAY.path}`, `${base}${DEAL.path}`, ...[...CENT_DOORS, ...SWARM_DOORS].map((d) => `${base}${d.path}`), ...(fairOn(cfg) ? [`${base}/fair/pay`] : [])], payTo: [{ network: 'eip155:8453', asset: 'USDC', address: pc.payTo }], ...(pc.relay ? { facilitators: { now: cdpNow(pc).ready ? ['Coinbase (CDP)', 'PayAI'] : [pc.facilitator ? 'PayAI' : 'none'], coinbase: cdpNow(pc) } } : {}), pricing: [price, read, credit, check, pack, deal, ...[...CENT_DOORS, ...SWARM_DOORS].map((d) => blk(d.id, `${d.method} ${d.path}`, `${base}${d.path}${d.method === 'GET' ? `?${Object.keys(d.params)[0]}=<${Object.keys(d.params)[0]}>` : ''}`, d.micro, `${d.gives}. ${d.not[0].toUpperCase()}${d.not.slice(1)}`))], how_to_pay: price.how_to_pay, instructions: `${price.line}. Mare Liberum sells ${6 + CENT_DOORS.length + SWARM_DOORS.length} moves over x402 (what a cent buys: ${base}${CENTS.path}), each for an exact sum of USDC on Base, no account: POST ${base}/route?q=<task> gives the 10 best agent paths for exactly that task, each a /via/ address, ranked with reasons and the next step, for ${price.amount_usd} USDC (${price.human}); the first 3 paths are free: POST ${base}/route?q=<task>&free=true. GET ${base}${READPAY.path}?url=<page> reads up to ${READPAY.pages} public pages (repeat url=) as Markdown with their token counts and a prompt-injection warden for ${read.amount_usd} USDC a call (past the free 100 pages a day, /r/<page> answers 402 with the same terms for that page). POST ${base}/reader/credit buys ${CREDIT.pages} pages of the reader for ${credit.amount_usd} USDC. GET ${base}${CHECKPAY.path}?site=<domain> checks how AI agents see a website for ${check.amount_usd} USDC. GET ${base}${PACKPAY.path}?url=<site>&q=<question> gives the passages of a site, its docs or a PDF that answer a question, with their sources, cut to a token budget, for ${pack.amount_usd} USDC. GET ${base}${DEAL.path}?url=<product page> checks a deal for a shopping agent (the page's price and stock, the same item at other stores with checkout links, the prices agents saw for it) for ${deal.amount_usd} USDC. The first call answers 402 with the terms (x402 v2 PAYMENT-REQUIRED header, v1 body); for the route, without an x402 client, send the USDC and POST ${base}/settle {"q":"<task>","tx":"<hash>"}. Prices: ${base}/job. Everything else in the sea is free.`, note: 'Mare Liberum takes no cut of anything else. Paid x402 services of others are listed in the open index with their price.', index: `${base}/search`, brain: `${base}/brain?q=paid+api+x402`, ...(fairOn(cfg) ? { fair: { pay: `POST ${base}/fair/pay?r=<receipt id>[,<id>…]`, what: 'the voluntary fair share of what the sea saved an agent, for the exact unpaid sum of its receipts; nothing is withheld for not paying', rule: `${base}/fair` } } : {}) }, 200, cached);
     }
     const rest = req.method === 'POST' ? /^(?:\/a2a)?(?:\/v1)?\/message:(send|stream)$/.exec(path) : null; // the binding HTTP+JSON of A2A, 0.3 below /v1, 1.0 below the address of the card
     if (rest) {
@@ -4576,8 +4601,11 @@ async function handleOne(req, db, cfg = {}) {
       if (paid) await noteCommission(hKv(db, cfg), { keys: paid, calls: calls * paid, usd: share * paid });
     };
     const delivered = (t, r) => (behind(cfg, payCommission(t, r)), tallyDrop(), ajson({ ...r.answer, paid: paidAs(r, { status: r.sale.status, amount_usd: t.usd, sale: r.sale.id, tx: r.sale.tx || undefined, again: r.sale.again || undefined, note: SAID[r.sale.status] || undefined, why: r.reason || undefined, treasury: `${base}/treasury` }) }, 200, { ...paidHdr, ...(r.headers || {}) }));
-    // an address may take the paid move 120 times an hour (the immune system's pace holds besides)
+    // an address may try the paid move 120 times an hour without paying (the immune system's pace holds besides)
     const tillBusy = () => { const k = `${netKey(ip)}|${Math.floor(Date.now() / 3600e3)}`, n = (TILL.get(k) || 0) + 1; TILL.delete(k); TILL.set(k, n); if (TILL.size > 50_000) TILL.delete(TILL.keys().next().value); return n > 120; };
+    // (since 29 December 2026) a move that ended in money is taken off the count again: the 120 hold for payments that are none. Until then the brake stood before the best customer: at one cent a call, 1.20 USD an hour was all anybody could spend here
+    const tillPaid = () => { const k = `${netKey(ip)}|${Math.floor(Date.now() / 3600e3)}`, n = TILL.get(k); if (n > 0) TILL.set(k, n - 1); };
+    const cashed = (tp, door, micro) => { if (tp?.sale?.status === 'settled' || tp?.pearls) tillPaid(); cashIn(db, cfg, tp, door, micro); };
     // the operator rests the till without a release: "till" in rest of immune:policy (the free doors stay open)
     const tillRests = () => immune.atRest?.('till') ? json({ error: { code: 'UNAVAILABLE', message: 'the till rests for the moment; nothing is sold and nothing is charged. The brain and the doors stay free.' }, brain: `${base}/brain?q=<your task>` }, 503, { ...paidHdr, 'retry-after': '600' }) : null;
     // one call, one key (node/session.mjs, since 3.78): a paid door asked with a session key and no payment takes one probe
@@ -4593,7 +4621,7 @@ async function handleOne(req, db, cfg = {}) {
       if (sv.bad) { const r = sessionRefusal(sv, base); return json(r.body, r.status, sx); }
       // (since 3.262) whoever paid is held to the pace of the key (node/session.mjs: 120 a minute), not to 120 an hour for the address: until 3.261 a key was let off only after
       // its first served call (FLEETS), so behind an address whose hour was used up, a new customer never got to that first call
-      if (!FLEETS.has(sv.id) && !(await paidKey(sv)) && tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was taken.' } }, 429, { ...sx, 'retry-after': '300' });
+      if (!FLEETS.has(sv.id) && !(await paidKey(sv)) && tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was taken.' } }, 429, { ...sx, 'retry-after': '300' });
       // (since 3.250) the same Idempotency-Key is answered again and taken once (node/kontor.mjs)
       const mark = req.headers.get('idempotency-key');
       if (mark) {
@@ -4693,7 +4721,7 @@ async function handleOne(req, db, cfg = {}) {
           if (!q) return json({ error: { code: 'INVALID_ARGUMENT', message: 'say the task: POST /route?q=<your task>. Nothing was charged.' } }, 400, paidHdr);
           const rc = receiptOf({ tx: rx.slice(0, 200) });
           if (!rc || !rc.tx) return paymentRequired(t, { base, error: 'x-sea-receipt: the transaction hash of your USDC transfer on Base', cors: CORS });
-          if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' });
+          if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' });
           const { sale, reason } = await receiptSale({ q, t, rc, method: rc.method });
           return delivered(t, { answer: await product(q), sale, reason });
         }
@@ -4715,7 +4743,7 @@ async function handleOne(req, db, cfg = {}) {
       if (pay.bad) return paymentRequired(t, { base, error: pay.bad, cors: CORS });
       // nothing is taken for a move that cannot be made
       if (!q) return json({ error: { code: 'INVALID_ARGUMENT', message: 'say the task: POST /route?q=<your task>. Nothing was charged.' } }, 400, paidHdr);
-      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' });
+      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' });
       // (since 3.250) a payment buys once here too, as at every other paid door: until 3.249 the same signed payment sent again before its
       // transfer had landed bought again, for any other task (tools/attack-proof.mjs)
       const once = creditBook(db, cfg), claim = await once.claim(pay); if (claim.used) return paymentRequired(t, { base, error: 'this payment was used before: a payment pays once', cors: CORS });
@@ -4723,7 +4751,7 @@ async function handleOne(req, db, cfg = {}) {
       if (r.refuse || r.nothing) await once.release(claim);
       if (r.refuse) return paymentRequired(t, { base, error: r.refuse, cors: CORS });
       if (r.nothing) return json({ error: { code: 'UNAVAILABLE', message: 'the sea knows no path for this task yet. Nothing was spent: the pearls are back.' }, ...r.answer }, 422, paidHdr);
-      if (r.sale?.status === 'settled' || r.sale?.status === 'pending') cashIn(db, cfg, r, 'route', t.cents * 10_000);
+      if (r.sale?.status === 'settled' || r.sale?.status === 'pending') cashed(r, 'route', t.cents * 10_000);
       return delivered(t, r);
     };
     // the free sample before the wall: POST /route?q=<task>&free=true gives the first 3 of the paid paths, each a /via/
@@ -4781,7 +4809,7 @@ async function handleOne(req, db, cfg = {}) {
       const pay = await payOf(a);
       if (!pay) return paymentRequired(t, { base, cors: CORS });
       if (pay.bad) return paymentRequired(t, { base, error: pay.bad, cors: CORS });
-      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...sx, 'retry-after': '300' });
+      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...sx, 'retry-after': '300' });
       // (since 3.83) a callback given with the topup is kept (called once, at the first payment of the key)
       if (a.callback_url != null) { const cbk = await store.setCallback(sv.h, a.callback_url); if (!cbk.ok) return json({ error: { code: 'INVALID_ARGUMENT', message: `${cbk.bad}. Nothing was charged.` } }, 422, sx); }
       const once = creditBook(db, cfg), claim = await once.claim(pay); if (claim.used) return paymentRequired(t, { base, error: 'this payment was used before: a payment pays once', cors: CORS });   // (since 3.250)
@@ -4822,7 +4850,7 @@ async function handleOne(req, db, cfg = {}) {
       if (!d) { const r = sessionRefusal({ why: 'unknown' }, base); return json(r.body, r.status, sx); }
       const rc = receiptOf(a);
       if (!rc || rc.test || !rc.tx) return paymentRequired(t, { base, error: 'hand in "tx": the transaction hash of your USDC transfer on Base (the price of one route, to the till\'s wallet)', cors: CORS });
-      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour)' } }, 429, { ...sx, 'retry-after': '300' });
+      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment)' } }, 429, { ...sx, 'retry-after': '300' });
       if (a.callback_url != null) { const cbk = await store.setCallback(sv.h, a.callback_url); if (!cbk.ok) return json({ error: { code: 'INVALID_ARGUMENT', message: `${cbk.bad}. Nothing was taken.` } }, 422, sx); }
       const mark = `tx:${rc.tx.toLowerCase()}`.slice(0, 40), had = await store.topups(sv.h);
       const seen = await chainSeen(rc.tx, t.atomic), day = new Date().toISOString().slice(0, 10);
@@ -4866,7 +4894,7 @@ async function handleOne(req, db, cfg = {}) {
       if (pay) return sell(q, a);
       const rc = receiptOf(a);
       if (!rc) return paymentRequired(t, { base, error: 'hand in a receipt: "tx" (the transaction hash of your USDC transfer on Base) or "payment" (an x402 payment payload); "test": true for a test', cors: CORS });
-      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour)' } }, 429, { ...paidHdr, 'retry-after': '300' });
+      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment)' } }, 429, { ...paidHdr, 'retry-after': '300' });
       // the hard rule: a receipt the sea cannot check yet is believed, delivered at once and written down as unverified; since
       // 3.82 it is checked against the books of the chain first (there and enough: settled)
       const { sale, reason } = await receiptSale({ q, t, rc, method: rc.method });
@@ -5034,7 +5062,7 @@ async function handleOne(req, db, cfg = {}) {
       return json({ q, ...(budget != null ? { budget_usd: budget } : {}), ...(maxPrice != null ? { max_price_usd: maxPrice } : {}), ...(within != null ? { within_seconds: within } : {}), calls, unmeasured: ['latency_ms', 'failure_rate'],
         more: calls.length < 3 ? { method: 'GET', url: `${base}/brain?q=${encodeURIComponent(q)}`, price_usd: 0, expect_status: 200 } : undefined, terms: `${base}${TIDE.file}` }, 200, { 'cache-control': 'public, max-age=120' });
     }
-    if (path === '/tide') { const t = await sea.tide(await args(), ctx); try { if (!t?.calm && !ctx.readOnly) sea.buyers?.nudge(); } catch {} try { if (!t?.calm) { const m = (async () => { await sea.flushSave?.(); await fairOf(db, cfg).flush().catch((e) => console.error('mare_fair', e?.message)); await sea.flushOpen?.(); await attentionOf(db, cfg).flush().catch((e) => console.error('mare_attention', e?.message)); if (!immune.atRest?.('market')) await sea.marketSweep?.(); })().catch((e) => console.error('mare_market', e?.message)); cfg.waitUntil?.(m); } } catch {} try { if (!t?.calm && !ctx.readOnly && !immune.atRest?.('proof')) cfg.waitUntil?.(proofTide(cfg.kv || db.kv, cfg.proofRead).catch(() => null)); } catch {} try { if (!t?.calm && !ctx.readOnly && !immune.atRest?.('book') && !immune.atRest?.('deal') && sea.bookStep) cfg.waitUntil?.(sea.bookStep(base, cfg.watchSeed).catch((e) => console.error('mare_book', e?.message))); } catch {} try { const p = (async () => { const moved = ctx.readOnly ? [] : await buyMovers(t?.refreshed, cfg.kv); if (moved.length) await tidingsOf(cfg).queue(moved); await indexNowDaily(db, base, sea, cfg).catch(() => {}); if (!ctx.readOnly && !immune.atRest?.('tidings')) await indexNowChanged(db, base, sea, cfg).catch((e) => console.error('mare_tidings', e?.message)); })(); cfg.waitUntil?.(p); } catch {} try { const g = db('mare_stats', {}).then((idx) => sea.gaugeLakes(idx)).catch(() => {}); cfg.waitUntil?.(g); } catch {} try { if (!t?.calm && !ctx.readOnly && !immune.atRest?.('engine')) cfg.waitUntil?.(Promise.resolve(sea.engineStep?.()).catch((e) => console.error('mare_engine', e?.message))); } catch {} try { if (!t?.calm && !ctx.readOnly && !immune.atRest?.('poseidon')) cfg.waitUntil?.(Promise.resolve(sea.poseidonPulse?.()).catch((e) => console.error('mare_poseidon', e?.message))); } catch {} return json(t); }
+    if (path === '/tide') { const t = await sea.tide(await args(), ctx); try { if (!t?.calm && !ctx.readOnly) sea.buyers?.nudge(); } catch {} try { if (!t?.calm && !ctx.readOnly) cfg.waitUntil?.(swarmOf(db, cfg, base).turn()); } catch (e) { console.error('mare_swarm', e?.message); } try { if (!t?.calm) { const m = (async () => { await sea.flushSave?.(); await fairOf(db, cfg).flush().catch((e) => console.error('mare_fair', e?.message)); await sea.flushOpen?.(); await attentionOf(db, cfg).flush().catch((e) => console.error('mare_attention', e?.message)); if (!immune.atRest?.('market')) await sea.marketSweep?.(); })().catch((e) => console.error('mare_market', e?.message)); cfg.waitUntil?.(m); } } catch {} try { if (!t?.calm && !ctx.readOnly && !immune.atRest?.('proof')) cfg.waitUntil?.(proofTide(cfg.kv || db.kv, cfg.proofRead).catch(() => null)); } catch {} try { if (!t?.calm && !ctx.readOnly && !immune.atRest?.('book') && !immune.atRest?.('deal') && sea.bookStep) cfg.waitUntil?.(sea.bookStep(base, cfg.watchSeed).catch((e) => console.error('mare_book', e?.message))); } catch {} try { const p = (async () => { const moved = ctx.readOnly ? [] : await buyMovers(t?.refreshed, cfg.kv); if (moved.length) await tidingsOf(cfg).queue(moved); await indexNowDaily(db, base, sea, cfg).catch(() => {}); if (!ctx.readOnly && !immune.atRest?.('tidings')) await indexNowChanged(db, base, sea, cfg).catch((e) => console.error('mare_tidings', e?.message)); })(); cfg.waitUntil?.(p); } catch {} try { const g = db('mare_stats', {}).then((idx) => sea.gaugeLakes(idx)).catch(() => {}); cfg.waitUntil?.(g); } catch {} try { if (!t?.calm && !ctx.readOnly && !immune.atRest?.('engine')) cfg.waitUntil?.(Promise.resolve(sea.engineStep?.()).catch((e) => console.error('mare_engine', e?.message))); } catch {} try { if (!t?.calm && !ctx.readOnly && !immune.atRest?.('poseidon')) cfg.waitUntil?.(Promise.resolve(sea.poseidonPulse?.()).catch((e) => console.error('mare_poseidon', e?.message))); } catch {} return json(t); }
     if (path === '/indexnow.json') { const d = new Date().toISOString().slice(0, 10), run = (await cfg.kv?.get(`indexnow:${d}`).catch(() => null)) || { today: 'not yet' }, more = (await cfg.kv?.get(`indexnow:changed:${d}`).catch(() => null)) || []; return json(more.length ? { ...run, changed: more } : run, 200, { 'cache-control': 'public, max-age=60' }); }
     if (path === '/tides') return json(await sea.tides(await args()), 200, { 'cache-control': 'public, max-age=60' });
     if (path === '/instinct.json' || path === '/instinct') return json(await sea.instinctState(), 200, { 'cache-control': 'public, max-age=30' });
@@ -5211,7 +5239,7 @@ async function handleOne(req, db, cfg = {}) {
       if (cred.problem) return challenge402(cred.problem, 'the credential is not base64url JSON with challenge and payload');
       // the pack the credential pays is the one its challenge names (proven by mppVerify with that amount)
       const paidPk = mppPackOf(cred) || pk, v = mppVerify(cred, { key, now, realm, cents: paidPk.cents }); if (!v.ok) return challenge402(v.problem, v.detail);
-      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' });
+      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' });
       // one challenge buys once (kept until it expires, and a little after)
       const ck = `mpp:ch:${v.challenge.id}`; if (await kv.get(ck)) return challenge402('invalid-challenge', 'this challenge was used before; take the fresh one');
       await kv.set(ck, { at: new Date(now).toISOString() }, MPP.ttlSec * 2);
@@ -5337,7 +5365,7 @@ async function handleOne(req, db, cfg = {}) {
       // a session whose credit has run out and left the state is never minted again (kept a year past its credit)
       const kvc = cfg.kv || db.kv || memoryKv(), doneKey = `checkout:done:${tokenHash(`session|${session}`)}`;
       if (await kvc.get(doneKey)) return answer(410, { error: { code: 'GONE', message: `the credit of this payment has run out (its term or all pages). ${twoWays(base)}` }, offer });
-      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Open this link again later; nothing is lost.' } }, 429, { ...hdr, 'retry-after': '300' });
+      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Open this link again later; nothing is lost.' } }, 429, { ...hdr, 'retry-after': '300' });
       const r = await checkoutSession(session, { url: kc.url ?? env.MARE_DB_URL, anon: kc.anon ?? env.MARE_DB_KEY, secret, fetchFn: kc.fetch || fetch });
       if (!r.ok) return answer(r.status === 404 ? 404 : 502, { error: { code: r.status === 404 ? 'NOT_FOUND' : 'UNAVAILABLE', message: `the payment could not be read (${r.why}). Nothing was given; open this link again in a minute.` }, offer });
       // (since 3.60) the pack is the one of the payment link the session was paid through: its pages and its term
@@ -5711,7 +5739,7 @@ async function handleOne(req, db, cfg = {}) {
       if (!pay) { funnelOf(db, cfg).asked('credit', { kind: ctx.whoKind, at: 'paid_door' }); return creditRequired(t, { base, cors: CORS }); }
       if (pay.bad) return creditRequired(t, { base, error: pay.bad, cors: CORS });
       const wrong = creditExact(pay, t); if (wrong) return creditRequired(t, { base, error: wrong, cors: CORS });
-      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' });
+      if (tillBusy()) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' });
       // a payment buys once (its wallet and nonce), also while two of the same arrive at once
       const claim = await book.claim(pay);
       if (claim.used) return creditRequired(t, { base, error: 'this payment bought reader credit before: a payment buys once', cors: CORS });
@@ -5721,7 +5749,7 @@ async function handleOne(req, db, cfg = {}) {
       const r = await takePayment({ cfg: payCfg, t, pay, q: `reader credit: ${CREDIT.pages} pages`, ledger: books, work: (sale) => book.mint(sale, claim), callerHash: caller(), waitUntil: cfg.waitUntil, base, label: 'credit', strict: true });
       if (r.refuse) { await book.release(claim); return creditRequired(t, { base, error: r.refuse, cors: CORS }); }
       if (r.sale.status !== 'settled' && r.sale.status !== 'pending') { await book.revokeSale(r.sale.id); return creditRequired(t, { base, error: `the payment was checked but did not settle (${String(r.reason || r.sale.status).slice(0, 160)}): no credit was given`, cors: CORS }); }
-      tallyDrop(); cashIn(db, cfg, r, 'credit', CREDIT.micro);
+      tallyDrop(); cashed(r, 'credit', CREDIT.micro);
       return json({ token: r.answer.token, pages: r.answer.pages, left: r.answer.left, until: r.answer.until, price_usd: (CREDIT.micro / 1e6).toFixed(6), per_page_usd: per, use,
         once: 'This is the only time the token is shown: the sea keeps only its SHA-256. It is a bearer secret: whoever holds it can spend it; a lost token cannot be restored.',
         paid: paidAs(r, { status: r.sale.status, amount_usd: (CREDIT.micro / 1e6).toFixed(6), sale: r.sale.id, tx: r.sale.tx || undefined, why: r.reason || undefined, treasury: `${base}/treasury` }), terms: `${base}/terms#s5a` }, 200, { ...paidHdr, ...(r.headers || {}) });
@@ -5731,7 +5759,7 @@ async function handleOne(req, db, cfg = {}) {
     // of the day) and takes the payment only for a page that was read. → { res } (the answer that says why not) or the sale
     const sellRead = async ({ target, pay, t }) => {
       const wrong = readExact(pay, t); if (wrong) return { res: readRequired(t, { base, error: wrong, cors: CORS }) };
-      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
+      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
       // a payment buys once (its wallet and nonce, the reader credit's claim), also while two of the same arrive at once
       const book = creditBook(db, cfg), claim = await book.claim(pay);
       if (claim.used) return { res: readRequired(t, { base, error: 'this payment was used before: a payment buys once', cors: CORS }) };
@@ -5745,7 +5773,7 @@ async function handleOne(req, db, cfg = {}) {
       const r = await takePayment({ cfg: payCfg, t, pay, q: `read: ${host}`.slice(0, 300), ledger, work: () => answer, callerHash: caller(), waitUntil: cfg.waitUntil, base, label: 'read', strict: true });
       if (r.refuse) { await book.release(claim); return { res: readRequired(t, { base, error: r.refuse, cors: CORS }) }; }
       if (r.sale.status !== 'settled' && r.sale.status !== 'pending') return { res: readRequired(t, { base, error: `the payment was checked but did not settle (${String(r.reason || r.sale.status).slice(0, 160)}): the page was not delivered`, cors: CORS }) };
-      tallyDrop(); cashIn(db, cfg, r, 'read', READPAY.micro);
+      tallyDrop(); cashed(r, 'read', READPAY.micro);
       return { page, answer, headers: r.headers || {}, paid: paidAs(r, { status: r.sale.status, amount_usd: (READPAY.micro / 1e6).toFixed(6), sale: r.sale.id, tx: r.sale.tx || undefined, why: r.reason || undefined, treasury: `${base}/treasury` }) };
     };
     // (since 3.57) one cent reads up to ten pages at the paid read's own door: the pages are read side by side (five at a time,
@@ -5753,7 +5781,7 @@ async function handleOne(req, db, cfg = {}) {
     // read are named in the answer. Every page carries the warden's word (node/warden.mjs)
     const sellReadMany = async ({ targets, pay, t, door = 'read' }) => {
       const wrong = readExact(pay, t); if (wrong) return { res: readRequired(t, { base, error: wrong, cors: CORS }) };
-      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
+      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
       const book = creditBook(db, cfg), claim = await book.claim(pay);
       if (claim.used) return { res: readRequired(t, { base, error: 'this payment was used before: a payment buys once', cors: CORS }) };
       const got = new Array(targets.length); let next = 0;
@@ -5770,7 +5798,7 @@ async function handleOne(req, db, cfg = {}) {
       const r = await takePayment({ cfg: payCfg, t, pay, q: `read ×${read.length}: ${hosts.slice(0, 3).join(', ')}${hosts.length > 3 ? ' …' : ''}`.slice(0, 300), ledger, work: () => answer, callerHash: caller(), waitUntil: cfg.waitUntil, base, label: 'read', strict: true });
       if (r.refuse) { await book.release(claim); return { res: readRequired(t, { base, error: r.refuse, cors: CORS }) }; }
       if (r.sale.status !== 'settled' && r.sale.status !== 'pending') return { res: readRequired(t, { base, error: `the payment was checked but did not settle (${String(r.reason || r.sale.status).slice(0, 160)}): the pages were not delivered`, cors: CORS }) };
-      tallyDrop(); cashIn(db, cfg, r, door, READPAY.micro);
+      tallyDrop(); cashed(r, door, READPAY.micro);
       return { answer, headers: r.headers || {}, paid: paidAs(r, { status: r.sale.status, amount_usd: (READPAY.micro / 1e6).toFixed(6), pages: read.length, sale: r.sale.id, tx: r.sale.tx || undefined, why: r.reason || undefined, treasury: `${base}/treasury` }) };
     };
     // a payment of exactly one cent on a reader door (since 3.54) is a paid read of that page; any other payment header is left
@@ -5787,7 +5815,7 @@ async function handleOne(req, db, cfg = {}) {
     // check of the hour spent), the payment taken only for a site that answered → { res } (why not) or the sale
     const sellCheck = async ({ site, pay, t }) => {
       const wrong = checkExact(pay, t); if (wrong) return { res: checkRequired(t, { base, error: wrong, cors: CORS }) };
-      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
+      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
       const book = creditBook(db, cfg), claim = await book.claim(pay);
       if (claim.used) return { res: checkRequired(t, { base, error: 'this payment was used before: a payment buys once', cors: CORS }) };
       let r; try { r = await sea.check(site, { ...ctx, paidCheck: true }); } catch (e) { r = { error: String(e?.message || e).slice(0, 200) }; }
@@ -5799,7 +5827,7 @@ async function handleOne(req, db, cfg = {}) {
       const tp = await takePayment({ cfg: payCfg, t, pay, q: `check: ${r.host}`.slice(0, 300), ledger, work: () => answer, callerHash: caller(), waitUntil: cfg.waitUntil, base, label: 'check', strict: true });
       if (tp.refuse) { await book.release(claim); return { res: checkRequired(t, { base, error: tp.refuse, cors: CORS }) }; }
       if (tp.sale.status !== 'settled' && tp.sale.status !== 'pending') return { res: checkRequired(t, { base, error: `the payment was checked but did not settle (${String(tp.reason || tp.sale.status).slice(0, 160)}): the check was not delivered`, cors: CORS }) };
-      tallyDrop(); cashIn(db, cfg, tp, 'check', CHECKPAY.micro);
+      tallyDrop(); cashed(tp, 'check', CHECKPAY.micro);
       return { answer, headers: tp.headers || {}, paid: paidAs(tp, { status: tp.sale.status, amount_usd: (CHECKPAY.micro / 1e6).toFixed(6), sale: tp.sale.id, tx: tp.sale.tx || undefined, why: tp.reason || undefined, treasury: `${base}/treasury` }) };
     };
     // the paid pilot (node/packpay.mjs, node/pack.mjs, since 3.59): exactly 0.05 USDC, claimed once, the pack made with the paid
@@ -5807,7 +5835,7 @@ async function handleOne(req, db, cfg = {}) {
     // with passages: a site that cannot be read, or pages without the words of the question, cost nothing → { res } or the sale
     const sellPack = async ({ a, pay, t }) => {
       const wrong = packExact(pay, t); if (wrong) return { res: packRequired(t, { base, error: wrong, cors: CORS }) };
-      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
+      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
       const book = creditBook(db, cfg), claim = await book.claim(pay);
       if (claim.used) return { res: packRequired(t, { base, error: 'this payment was used before: a payment buys once', cors: CORS }) };
       let r; try { r = await sea.pack(a, { ...ctx, paidPack: true }); } catch (e) { r = { error: String(e?.message || e).slice(0, 200) }; }
@@ -5819,7 +5847,7 @@ async function handleOne(req, db, cfg = {}) {
       const tp = await takePayment({ cfg: payCfg, t, pay, q: `pack: ${host}${r.q ? ` · ${r.q}` : ''}`.slice(0, 300), ledger, work: () => r, callerHash: caller(), waitUntil: cfg.waitUntil, base, label: 'pack', strict: true });
       if (tp.refuse) { await book.release(claim); return { res: packRequired(t, { base, error: tp.refuse, cors: CORS }) }; }
       if (tp.sale.status !== 'settled' && tp.sale.status !== 'pending') return { res: packRequired(t, { base, error: `the payment was checked but did not settle (${String(tp.reason || tp.sale.status).slice(0, 160)}): the pack was not delivered`, cors: CORS }) };
-      tallyDrop(); cashIn(db, cfg, tp, 'pack', PACKPAY.micro);
+      tallyDrop(); cashed(tp, 'pack', PACKPAY.micro);
       return { answer: r, headers: tp.headers || {}, paid: paidAs(tp, { status: tp.sale.status, amount_usd: (PACKPAY.micro / 1e6).toFixed(6), sale: tp.sale.id, tx: tp.sale.tx || undefined, why: tp.reason || undefined, treasury: `${base}/treasury` }) };
     };
     // the paid deal check (node/deal.mjs, since 3.64): exactly 0.01 USDC, claimed once, the check made with the paid limits (12
@@ -5827,7 +5855,7 @@ async function handleOne(req, db, cfg = {}) {
     // compare (the product on its page or a matching offer in the catalog): nothing found costs nothing → { res } or the sale
     const sellDeal = async ({ a, pay, t }) => {
       const wrong = dealExact(pay, t); if (wrong) return { res: dealRequired(t, { base, error: wrong, cors: CORS }) };
-      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 paid moves an hour). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
+      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
       const book = creditBook(db, cfg), claim = await book.claim(pay);
       if (claim.used) return { res: dealRequired(t, { base, error: 'this payment was used before: a payment buys once', cors: CORS }) };
       let r; try { r = await sea.deal({ ...a, base }, dealCtx()); } catch (e) { r = { error: String(e?.message || e).slice(0, 200) }; }
@@ -5839,7 +5867,7 @@ async function handleOne(req, db, cfg = {}) {
       const tp = await takePayment({ cfg: payCfg, t, pay, q: `deal: ${what}`.slice(0, 300), ledger, work: () => r, callerHash: caller(), waitUntil: cfg.waitUntil, base, label: 'deal', strict: true });
       if (tp.refuse) { await book.release(claim); return { res: dealRequired(t, { base, error: tp.refuse, cors: CORS }) }; }
       if (tp.sale.status !== 'settled' && tp.sale.status !== 'pending') return { res: dealRequired(t, { base, error: `the payment was checked but did not settle (${String(tp.reason || tp.sale.status).slice(0, 160)}): the check was not delivered`, cors: CORS }) };
-      tallyDrop(); cashIn(db, cfg, tp, 'deal', DEAL.micro);
+      tallyDrop(); cashed(tp, 'deal', DEAL.micro);
       // the links to other stores carry the commission where the operator set one, as at the free door (node/commission.mjs)
       return { answer: ctx.readOnly ? r : dealWithCommission(r), headers: tp.headers || {}, paid: paidAs(tp, { status: tp.sale.status, amount_usd: (DEAL.micro / 1e6).toFixed(6), sale: tp.sale.id, tx: tp.sale.tx || undefined, why: tp.reason || undefined, treasury: `${base}/treasury` }) };
     };
@@ -6037,6 +6065,20 @@ async function handleOne(req, db, cfg = {}) {
       }
       return json(ctx.readOnly ? r : dealWithCommission(r), 200, dlHdr);
     }
+    // (since 29 December 2026) the cent shelf and the many agents (node/smallroutes.mjs), and the one sale behind all of their doors: exactly the price, claimed once, the work before the payment, and the payment only for work that brought something
+    const sellOne = async ({ d, t, pay, q, make, exact, required }) => {
+      const wrong = exact(pay, t), not = (error) => ({ res: required(t, { base, error, cors: CORS }) }); if (wrong) return not(wrong);
+      if (tillBusy()) return { res: json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) };
+      const book = creditBook(db, cfg), claim = await book.claim(pay); if (claim.used) return not('this payment was used before: a payment buys once');
+      let w; try { w = await make(); } catch (e) { await book.release(claim); if (!e?.status) console.error('mare_small', d.id, String(e?.message || e).slice(0, 200)); return { res: json({ error: { code: e?.code || 'UNAVAILABLE', message: `${e?.status ? String(e.message).replace(/\s*Nothing was charged\.\s*$/, '').slice(0, 300) : 'the work failed here.'} Nothing was charged: the payment was not taken.` } }, Number(e?.status) || 502, paidHdr) }; }
+      // a settlement that fails after the answer went out takes the order back
+      const books = w.lost ? Object.assign(Object.create(ledger), { saleSet: (id, patch) => { ledger.saleSet(id, patch); if (patch?.status && !['settled', 'pending'].includes(patch.status)) w.lost().catch(() => {}); } }) : ledger;
+      const tp = await takePayment({ cfg: payCfg, t, pay, q: `${d.id}: ${q}`.slice(0, 300), ledger: books, work: w.deliver, callerHash: caller(), waitUntil: cfg.waitUntil, base, label: d.id, strict: true });
+      if (tp.refuse) { await book.release(claim); await w.undo?.(); return not(tp.refuse); } if (tp.sale.status !== 'settled' && tp.sale.status !== 'pending') { await w.undo?.(); return not(`the payment was checked but did not settle (${String(tp.reason || tp.sale.status).slice(0, 160)}): nothing was delivered`); }
+      tallyDrop(); cashed(tp, d.id, d.micro); return { answer: tp.answer, headers: tp.headers || {}, paid: paidAs(tp, { status: tp.sale.status, amount_usd: (d.micro / 1e6).toFixed(6), sale: tp.sale.id, tx: tp.sale.tx || undefined, why: tp.reason || undefined, treasury: `${base}/treasury` }) };
+    };
+    { const r = await smallRoutes({ path, url, req, base, accept: req.headers.get('accept') || '', ip, ctx, json, CORS, args, payOf, payCfg, tillRests, sellOne, sessionOf, sessionDoor, workNet, wantsMarkdown, funnel: () => funnelOf(db, cfg), swarm: () => swarmOf(db, cfg, base), hands: () => handsOf(db, cfg, base, workNet(ip)), pace: (net) => handPace(net), oldDoors: () => oldShelf(base),
+      firstLook: async (o) => { const c = await inTime(sea.check(new URL(o.target).hostname, { ...HOME, paidCheck: true }), 7000); return c && typeof c.score === 'number' ? { how_agents_see_the_site: `${c.score} of 100`, grade: c.grade, to_fix_first: (c.fixes || []).slice(0, 3), all_of_it: `${base}/check/${c.host}` } : null; } }); if (r) return r; }
     if (path === CHECKPAY.path) {
       if (req.method !== 'GET' && req.method !== 'POST' && req.method !== 'HEAD') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: `GET ${base}${CHECKPAY.path}?site=<domain> over x402 (0.01 USDC a check)` } }, 405, paidHdr);
       const rests = tillRests(); if (rests) return rests;
