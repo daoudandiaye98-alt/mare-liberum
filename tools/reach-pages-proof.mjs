@@ -270,7 +270,7 @@ await proof('robots.txt lets the search engines and the AI crawlers read the gui
   const { robotsGroups, robotsAllows } = await import('../node/check.mjs'); const g = robotsGroups(rd('site/robots.txt'));
   for (const ua of ['Googlebot', 'Bingbot', 'Applebot', 'DuckDuckBot', 'GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'Claude-User', 'PerplexityBot']) for (const p of [...PATHS, ...PATHS.map((x) => `${x}.md`), '/openapi/reader.json']) assert.equal(robotsAllows(g, ua, p).allowed, true, `${ua} ${p}`);
 });
-await proof('(since 3.278) a crawler reads an entry once, as its page, and not a second time as data; an agent or an assistant acting for a person gets both', async () => {
+await proof('(since 3.279) a crawler reads an entry once, as its page, and not a second time as data; an agent or an assistant acting for a person gets both', async () => {
   const { robotsGroups, robotsAllows } = await import('../node/check.mjs'); const g = robotsGroups(rd('site/robots.txt')), may = (ua, p) => robotsAllows(g, ua, p).allowed;
   for (const ua of ['Googlebot', 'Bingbot', 'Applebot', 'GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'meta-externalagent']) { assert.equal(may(ua, '/entry?id=urn%3Aair%3Ax'), false, ua); assert.equal(may(ua, '/entry'), false, ua); for (const p of ['/e/registry.modelcontextprotocol.io:x', '/entry-level', '/entries', '/earn', '/earn/find/all', '/x402-apis/web-search']) assert.equal(may(ua, p), true, `${ua} ${p}`); }
   for (const ua of ['ChatGPT-User', 'Claude-User', 'Perplexity-User', 'my-agent/1.0']) assert.equal(may(ua, '/entry?id=urn%3Aair%3Ax'), true, ua);

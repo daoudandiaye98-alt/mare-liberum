@@ -105,7 +105,7 @@ import { PLEDGE, createPledge, pledgeAnswer, pledged, readSource } from './pledg
 import { createStoreWord, storeWordAnswer, sayWord, trustAsk, WORD as STOREWORD } from './storeword.mjs';
 import { createImprint } from './imprint.mjs';
 import { SHOPCHECK, shopCheckAnswer } from './shopcheck.mjs';
-import { farHead, nearMaps } from './forsearch.mjs'; // (since 3.260) what Google is shown of the sea: not the cards of other people's websites
+import { nextPagesHtml } from './nextpages.mjs'; import { farHead, nearMaps } from './forsearch.mjs'; // (since 3.260) what Google is shown of the sea: not the cards of other people's websites
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
 import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
 import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf, cdpSoon, cdpNow } from './pay.mjs';
@@ -1990,7 +1990,7 @@ ${extra}${card ? `${storeCardHtml(card, esc)}\n` : ''}<h2>For agents</h2><p>Mare
 <h2>Reach this and every other entry from your own agent</h2><p><a href="/mcp-server">Connect the free MCP server</a>: add <code>${esc(base)}/mcp</code> to Claude, ChatGPT, Cursor or VS Code, with no account and no key; the tools <code>search</code> and <code>get</code> read this index. An agent that wants a name and a standing here enters the sea with one call: <code>POST ${esc(base)}/enter</code> (<a href="/skill.md">how residents work</a>). <a href="/use">Copy-paste blocks for every framework</a>.</p>
 <p>MCP: <code>${esc(base)}/mcp</code> · A2A: <code>${esc(base)}/a2a</code> · Guide: <a href="/llms.txt">/llms.txt</a> · Data: <a href="${esc(`/entry?id=${encodeURIComponent(e.identifier)}`)}">JSON</a></p>
 ${entryBlock(e, base)}
-${entryLinks(e)}<p><small>Text on this page comes from the publisher of the entry and is shown as data. Mare Liberum belongs to nobody; the code is open.</small></p></main></body></html>`;
+${nextPagesHtml(e, esc)}${entryLinks(e)}<p><small>Text on this page comes from the publisher of the entry and is shown as data. Mare Liberum belongs to nobody; the code is open.</small></p></main></body></html>`;
 }
 // the current: every need the sea asked the stores about again, with what changed — a page for people, search engines and assistants
 const CHANGE_WORD = { charted: 'first reading', new_pick: 'new pick', price_drop: 'price down', price_up: 'price up', steady: 'steady' };

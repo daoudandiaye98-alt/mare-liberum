@@ -48,7 +48,7 @@ Disallow: /rate/
 Disallow: /lay?
 Disallow: /lay$
 Disallow: /course/
-# (since 3.278) an entry as data says what its page /e/<id> says: by eight in the morning of 29 December 2026 42 of 100 visits of GPTBot and 45 of PerplexityBot had gone to it
+# (since 3.279) an entry as data says what its page /e/<id> says: by eight in the morning of 29 December 2026 42 of 100 visits of GPTBot and 45 of PerplexityBot had gone to it
 Disallow: /entry?
 Disallow: /entry$
 Disallow: /api/buy?
