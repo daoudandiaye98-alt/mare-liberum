@@ -2560,7 +2560,6 @@ export function panelOf(db, cfg, base) {
   return (db.panel ||= (() => {
     const sea = seaOf(db, cfg, base), safely = async (u, o) => { const h = safeHost(u); if (!h || !(await publicDns(h))) return { status: 0, body: '' }; return grab(u, o); };
     return createPanel({ kv: hKv(db, cfg), SeaError, rest: () => !cfg.mindLine || /^off$/i.test(process.env.MARE_PANEL || '') || !!immune.atRest?.('panel') || !!immune.atRest?.('mind'), log: (tag, m) => console.error(tag, m), chat: (x) => cfg.mindLine.chat(x), toText: (h, at) => aside(new URL('./reader.mjs', import.meta.url).href, 'toMarkdown', [h, at], { ms: 5000 }), // (a draft is a stranger's text like any page: 20 KB of links that never end held the node for twenty seconds)
-     
       read: async (u, fresh) => { const r = await sea.read({ url: u, whole: true, ...(fresh ? { fresh: true } : {}) }, home()), at = r.final || r.url || u; return { text: longPages.get(at) || longPages.get(u) || r.markdown, title: r.title, blocked: r.blocked, error: r.error }; },
       buttons: cfg.panelButtons || (async (u) => { const r = await safely(u, { max: 3_000_000, ms: 8000, accept: 'text/html,*/*;q=0.5' }); return r.status === 200 ? buttonsIn(r.body) : []; }), pages: cfg.panelPages || ((start) => siteList(start, async (u) => { const g = await safely(u, { max: 3_000_000, ms: 7000 }); return { status: g.status, body: g.body }; })) });
   })());

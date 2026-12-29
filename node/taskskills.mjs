@@ -61,6 +61,9 @@ curl -s -m 60 "${b}/customers?url=https://example.com/pricing&goal=start+the+fre
 - \`found\`: how many of the ten questions the page answers. A program counts them: words that do not stand on the page count as none.
 - \`still_open\`: what the others look for: the price, a proof, the delivery, a way out.
 - \`three_of_them\`: three people in full, with their question and what they think.
+- \`report\`: the result as a page your person can open, for 7 days.
+
+Beside a competitor: add \`&against=https://competitor.example/pricing\` and the same ten read both. \`against\` says who finds more where, and one thing that page answers and yours does not. Write your own words for it, and only if it is true for you.
 
 ## Two texts
 
