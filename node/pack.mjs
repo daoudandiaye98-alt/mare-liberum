@@ -85,7 +85,7 @@ const pathWords = (href) => { try { const u = new URL(href); return decodeURICom
 // ---- what the site says about its pages: llms.txt (links with titles), the sitemap (addresses), links of a page
 export function llmsLinks(text, base) {
   const out = [];
-  for (const m of String(text || '').matchAll(/\[([^\]\n]{1,200})\]\(([^)\s]{1,600})\)(?:\s*[:—–-]\s*([^\n]{0,300}))?/g)) { const url = normal(m[2], base); if (url) out.push({ url, title: m[1].trim(), about: (m[3] || '').trim() }); }
+  for (const m of String(text || '').matchAll(/\[([^[\]\n]{1,200})\]\(([^)\s]{1,600})\)(?:\s*[:—–-]\s*([^\n]{0,300}))?/g)) { const url = normal(m[2], base); if (url) out.push({ url, title: m[1].trim(), about: (m[3] || '').trim() }); }
   return out;
 }
 export function sitemapLocs(xml) {

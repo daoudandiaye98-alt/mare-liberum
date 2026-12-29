@@ -173,6 +173,31 @@ await proof('numbers of every way of writing are covered and days and prices are
   for (const x of ['0221 / 123 45 67', '0176.7921.9526', '+49 (0)221 1234567', '0221-1234567', '+ 43 660 1234567']) assert.equal(F.covered(`Rufen Sie ${x} an`), 'Rufen Sie [number] an', x); for (const x of ['am 24.12.2026 um 10 Uhr', 'am 24.12.2026 10 12 Uhr offen', 'Modell 4711 für 1.299 €', '1.000.000 €', '3 x 25 x 100 cm']) assert.equal(F.covered(x), x); assert.equal(F.covered('a.b-c@post.mail.example schreibt'), '[mail] schreibt');
   const kv = memoryKv(), { d, open } = solo({ kv }), a = await open(), b = await open(); await d.ask(a.id, { q: Q }, { net: 'x', origin: SITE }); assert.ok(await kv.get('fd:s:shop.example')); await d.change(a.id, a.t, { end: true }); assert.ok(await kv.get('fd:s:shop.example'), 'another desk still needs it'); await d.change(b.id, b.t, { end: true }); const left = []; for (const k of kv.keys('fd:')) if (await kv.get(k)) left.push(k); assert.deepEqual(left.filter((k) => !/^fd:(?:day|loose|free):/.test(k)), []);
 });
+await proof('sixteen networks of one customer are paid for like two and not like sixteen; and a key thinks with the money of all who pay for a hundred questions a case, on however many desks and days', async () => {
+  await spend(10); world.mind = GOOD; const key = await keyWith(490 * 40), d = await make({ key: key.k }), one = async (ip) => { const c = (await visit(d.id, Q, { ip })).j?.case; if (c) await tell(d.id, { case: c, helped: true }, { ip }); }; for (let i = 0; i < 16; i++) for (let k = 0; k < 3; k++) await one(`2001:db8:5:${i.toString(16)}::1`); assert.equal(await key.left(), 490 * (40 - FRONTDESK.helpedPerWideDay)); await one('2001:db8:6:1::1'); assert.equal(await key.left(), 490 * (39 - FRONTDESK.helpedPerWideDay), 'the next customer counts for himself');
+  const { d: S, open, log } = solo(); log.bought = 980; const ids = []; for (let i = 0; i < 6; i++) ids.push((await open({}, { key: 'k' })).id); world.asked.length = 0; let i = 0; for (let r = 0; r < 24; r++) for (const id of ids) await S.ask(id, { q: Q }, { net: `q${i++}`, origin: SITE }); time.tick(DAY); for (let r = 0; r < 24; r++) for (const id of ids) await S.ask(id, { q: Q }, { net: `q${i++}`, origin: SITE }); const paid = () => world.asked.filter((x) => x.purse === 'paid').length; assert.equal(world.asked.length, 288); assert.equal(paid(), 2 * FRONTDESK.asksPerCase);
+});
+await proof('the line of a desk is seen where it stands as a script, not where somebody wrote or searched for its address; and only the path of a page of this very site is opened for it', async () => {
+  const opened = [], pages = {}, { d, open } = solo({ fetchText: async (u) => { const x = new URL(u); if (/robots|sitemap|llms/.test(x.pathname)) return null; opened.push(u); return { status: 200, body: x.search ? `<p>Sie suchten: ${decodeURIComponent(x.search)}</p>` : pages[x.pathname] || `<p>Laden ${decodeURIComponent(x.pathname)}</p>` }; } }), a = await open({ also: ['victim.example'] }), src = `${BASE}/frontdesk/${a.id}.js`, seen = async () => (await d.get(a.id)).seen || null, look = async (origin, at) => { time.tick(61 * MIN); await d.look(a.id, origin, at); }; opened.length = 0;
+  for (const [origin, at] of [[SITE, `/?s=<script src="${src}">`], [SITE, `/?s=${src}`], [SITE, `/suche/%3Cscript%20src=${src}%3E`], [SITE, '//evil.example/x'], ['https://victim.example', '/logout?all=1'], [`${SITE}:8443`, '/admin'], ['https://intern.shop.example:9200', '/_search'], ['https://shop.example.evil.example', '/']]) await look(origin, at); assert.equal(await seen(), null); assert.deepEqual([...new Set(opened)].sort(), [`${SITE}/`, 'https://victim.example/'], 'nothing else was opened');
+  pages['/'] = `<p>Kommentar: ${src}</p><a href="${src}">hier</a>`; await look(SITE, '/'); assert.equal(await seen(), null, 'an address somebody wrote is no line'); pages['/laden/helm'] = `<script defer data-x="1" src='${src}?ver=6' id="x"></script>`; await look(SITE, '/laden/helm?x=1#y'); assert.ok(await seen()); assert.ok(opened.includes(`${SITE}/laden/helm`));
+});
+await proof('calls go back to the key that paid them, also when the desk has another one by now and when the credit was renewed in between', async () => {
+  await spend(10); world.mind = GOOD; const a = await keyWith(4900), b = await keyWith(4900), d = await make({ key: a.k }), go = async () => { const ip = net(), c = (await visit(d.id, Q, { ip })).j.case; await tell(d.id, { case: c, helped: true }, { ip }); return Number(c.split('.')[0]); }, one = await go(), two = await go(), back = (k) => ask(`/frontdesk/${d.id}/back`, { method: 'POST', body: { t: d.t, n: k } }); assert.equal(await a.left(), 3920); assert.match((await back(one)).j.says, /on your key again/); assert.equal(await a.left(), 4410); await ask(`/frontdesk/${d.id}`, { method: 'POST', body: { t: d.t, key: b.k } }); assert.match((await back(two)).j.says, /the key again that paid them/); assert.deepEqual([await a.left(), await b.left()], [4900, 4900]);
+  const k = (await ask('/session?as=key', { ip: net() })).j.key, h = sessionHash(k), left = async () => (await db.sessions.peek(h)).seat.left; await db.sessions.grant(h, { seat: 'a'.repeat(24), sale: 'pi_old', days: 3, paths: 1000, pp: 0.001 }); await ask(`/frontdesk/${d.id}`, { method: 'POST', body: { t: d.t, key: k } }); const three = await go(); assert.equal(await left(), 510); time.tick(4 * DAY); await db.sessions.grant(h, { seat: 'b'.repeat(24), sale: 'pi_new', days: 30, paths: 1000, pp: 0.001 }); assert.equal(await left(), 1000); assert.equal((await back(three)).s, 200); assert.equal(await left(), 1490, 'what was paid out of the old credit stands on the new one');
+});
+await proof('a disk that takes nothing costs a desk nothing but its memory; a website that breaks the reader is left alone like one that is shut', async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path'), tmp = mkdtempSync(join(tmpdir(), 'mare-shut-')); writeFileSync(join(tmp, 'no-folder'), 'x');
+  try { const { d, open, log } = solo({ dir: join(tmp, 'no-folder') }), a = await open(), read1 = log.reads; assert.ok(read1 > 0); for (let i = 0; i < 5; i++) assert.match((await d.ask(a.id, { q: Q }, { net: `s${i}`, origin: SITE })).doc.answer || '', /Werktagen/); assert.equal(log.reads, read1, 'read once'); } finally { rmSync(tmp, { recursive: true, force: true }); }
+  let k = 0; const bad = solo({ fetchText: async (u) => { if (/robots/.test(u)) k++; return { status: 200, get body() { throw new Error('torn'); } }; } }), b = await bad.open(); assert.match(b.x.doc.trouble, /torn/); for (let i = 0; i < 4; i++) assert.equal((await bad.d.ask(b.id, { q: Q }, { net: `t${i}`, origin: SITE })).doc.person, true); assert.equal(k, 1);
+});
+await proof('one question brings the owner two messages at most, one customer of a provider five a day, one desk two hundred', async () => {
+  world.mind = GOOD; const sent = [], { d, open } = solo({ send: async (to, m) => { sent.push(m); return { ok: true }; } }), a = await open({ tell: 'https://hooks.slack.com/services/T0/B0/x' }); await new Promise((r) => setTimeout(r, 5)); sent.length = 0; let i = 0; const case1 = async (w) => (await d.ask(a.id, { q: Q }, { net: `m${++i}`, wide: w || `w${i}`, origin: SITE })).doc.case, write = (c, w) => d.say(a.id, { case: c, words: 'Bitte rufen Sie an', contact: '0221 1234567' }, { net: `x${++i}`, wide: w || `v${i}`, origin: SITE });
+  const c = await case1(), s = []; for (let k = 0; k < 8; k++) s.push((await write(c)).status); assert.deepEqual(s, [200, 200, 429, 429, 429, 429, 429, 429]); assert.equal(sent.length, 2); for (let k = 0; k < 8; k++) await write(await case1('one'), 'one'); assert.equal(sent.length, 2 + FRONTDESK.writesPerNetDay); for (let k = 0; k < FRONTDESK.writesPerDay; k++) await write(await case1()); assert.equal(sent.length, FRONTDESK.writesPerDay); time.tick(DAY); assert.equal((await write(await case1())).status, 200);
+});
+await proof('six websites that answer slowly hold up nobody: each gives its place to the next after a while, and more than forty are never open', async () => {
+  let openNow = 0, most = 0, let1 = null; const gate = new Promise((r) => { let1 = r; }), { d, open } = solo({ laneMs: 40, read: async (u) => { if (!/langsam/.test(u)) return read(u); openNow++; most = Math.max(most, openNow); await gate; openNow--; return { error: 'the page answered 404' }; }, fetchText: async () => null }); for (let i = 0; i < 50; i++) d.open({ site: `https://langsam${i}.example` }, { net: `l${i}` }); await new Promise((r) => setTimeout(r, 450)); assert.ok(most > FRONTDESK.gathers && most <= FRONTDESK.gathersMost, `${most} open`); let1(); await new Promise((r) => setTimeout(r, 60)); const t = performance.now(), a = await open(); assert.ok(a.x.doc.read?.pages > 0, JSON.stringify(a.x.doc).slice(0, 200)); assert.ok(performance.now() - t < 2400);
+});
 
 say('tongues');
 await proof('eleven languages, every word of the window in each of them; the node greets in the language of the window', async () => {
@@ -246,10 +271,10 @@ await finish('frontdesk-proof.mjs', [
   ['every desk has ten free ones of its own', 'node/frontdesk.mjs', "FREE = (host) => `fd:free:${host}`,", "FREE = (host) => `fd:free:${host}:${Math.random()}`,"],
   ['a mark is not looked for after a crash', 'node/frontdesk.mjs', "s = (await h.keys.unfinished(r.key, tag).catch(() => null)) || (await", 's = (await'],
   ['a case that is settled is settled again', 'node/frontdesk.mjs', "if (c.state !== 'open') return { doc: { case: c.n, state: c.state }, status: 200 };", "c.state = 'open';"],
-  ['one network says helped without an end', 'node/frontdesk.mjs', 'if ((m[net] || 0) >= FRONTDESK.helpedPerNetDay) return false;', ''],
+  ['one network says helped without an end', 'node/frontdesk.mjs', '(m[net] || 0) >= FRONTDESK.helpedPerNetDay || ', ''],
   ['the limit of the owner is not kept', 'node/frontdesk.mjs', "if (today(r) >= (r.cap || FRONTDESK.cap)) return { ok: false, why: 'cap', left };", ''],
   ['what was opened settles at once', 'node/frontdesk.mjs', 'later(id, c.n, c.opened + FRONTDESK.settleMs)', 'later(id, c.n, 0)'],
-  ['asking again does not count', 'node/frontdesk.mjs', "await askedAgain(id, net, String(a.talk || ''));", ''],
+  ['asking again does not count', 'node/frontdesk.mjs', "await askedAgain(id, net, wide, String(a.talk || ''));", ''],
   ['cases come back without an end', 'node/frontdesk.mjs', 'if (backs >= Math.max(FRONTDESK.backs, Math.floor(paid * FRONTDESK.backShare)))', 'if (false)'],
   ['an address that never said yes gets the message', 'node/frontdesk.mjs', 'ok: t.made ? 1 : 0', 'ok: 1'],
   ['what a visitor typed is kept as it is', 'node/frontdesk.mjs', "line(covered(String(a.q ?? '').slice(0, FRONTDESK.q * 2)), FRONTDESK.q)", "line(String(a.q ?? ''), FRONTDESK.q)"],
@@ -266,8 +291,8 @@ await finish('frontdesk-proof.mjs', [
   ['any number may be paid at once', 'node/shop.mjs', 'n <= (p.many || 1)', 'n <= 1e6'],
   ['half a credit is taken for a whole one', 'node/shop.mjs', 'Number.isInteger(n) && n >= 1', 'n > 0'],
   ['the link of a credit forgets the key', 'node/attention.mjs', '(p.slot ? kasseUrl(p.slot, ref) :', '(p.slot ? kasseUrl(p.slot) :'],
-  ['every site is read at once', 'node/frontdesk.mjs', 'if (busy >= FRONTDESK.gathers) await', 'if (false) await'],
-  ['a site that waited is forgotten', 'node/frontdesk.mjs', 'if (next) next(); else busy--;', 'busy--;'],
+  ['every site is read at once', 'node/frontdesk.mjs', 'busy < FRONTDESK.gathers && open < FRONTDESK.gathersMost', 'true'],
+  ['a site that waited is forgotten', 'node/frontdesk.mjs', 'while (queue.length && free1()) { come(); queue.shift()(); }', ''],
   ['the login page is read', 'node/desksite.mjs', '|my-account|mein-konto|wp-json|wp-admin|wp-login\\.php|feed)', '|wp-json|feed)'],
   ['read again as often as it is said', 'node/frontdesk.mjs', 'if (t > now()) { late.set(host, { t, start }); return iso(t); }', ''],
   ['what was put off is never read', 'node/frontdesk.mjs', 'if (x.t <= now()) { late.delete(host);', 'if (false) { late.delete(host);'],
@@ -279,26 +304,40 @@ await finish('frontdesk-proof.mjs', [
   ['a question goes unescaped into the dashboard', 'clients/wordpress/mare-liberum-front-desk.php', "echo '<li>' . esc_html( $q ) . '</li>';", "echo '<li>' . $q . '</li>';"],
   ['any word is a way', 'node/frontdesk.mjs', "DESK_WAYS.includes(a.from) ? a.from : 'page'", 'a.from'],
   ['blanks in a robots.txt are read over and over', 'node/desksite.mjs', '.slice(0, 512_000).matchAll(/^[ \\t]*sitemap:', '.matchAll(/^\\s*sitemap:'],
-  ['blanks in a sitemap are read over and over', 'node/pack.mjs', '/<loc>([^<]{0,2500}(?:<!\\[CDATA\\[[^<\\]]{0,2500}\\]\\]>)?[^<]{0,200})<\\/loc>/gi', '/<loc>\\s*(?:<!\\[CDATA\\[)?\\s*([^<\\]\\s]+)\\s*(?:\\]\\]>)?\\s*<\\/loc>/gi'],
+  ['the end of a mark in a sitemap is looked for again and again', 'node/pack.mjs', "if (to < from) { to = s.indexOf('</', from); if (to < 0) break; }", "to = s.indexOf('</', from); if (to < 0) continue;"],
   ['every bracket begins a link', 'node/pack.mjs', "LINK = new RegExp(`\\\\[([^[\\\\]]*)", "LINK = new RegExp(`\\\\[([^\\\\]]*)"],
   ['a shut site is knocked at with every question', 'node/frontdesk.mjs', 'return e?.error && now() - e.at < Math.min(24, 2 ** (e.n - 1)) * 60 * MIN ? e : null;', 'return null;'],
   ['forty doors of a shut site', 'node/desksite.mjs', 'const shut = () => !done.length && missed >= 6;', 'const shut = () => false;'],
   ['the meaning is forgotten with the memory', 'node/desksite.mjs', "...(signs && signs.length === passages.length * x.w ? { signs } : {})", ''],
   ['said from anywhere', 'node/frontdesk.mjs', "if (c.where !== where) return bad('PERMISSION_DENIED', 'this question was asked somewhere else', 403);", ''],
-  ['the count of a network begins anew with the node', 'node/frontdesk.mjs', 'const x = await kv.get(NET(id)), m = x?.d === day() ? x.m : {};', 'const x = (globalThis.__nets ||= new WeakMap()).get(due) || { d: day(), m: {} }, m = x.m; globalThis.__nets.set(due, x);'],
-  ['asking again in another window does not count', 'node/frontdesk.mjs', '(c.w === net || `${c.n}.${c.c}` === talk)', '(`${c.n}.${c.c}` === talk)'],
-  ['anybody\'s question ends the window', 'node/frontdesk.mjs', '(c.w === net || `${c.n}.${c.c}` === talk)', 'true'],
+  ['the count of a network begins anew with the node', 'node/frontdesk.mjs', 'const x = await kv.get(NET(id)), m = x?.d === day() ? x.m : {},', 'const x = ((globalThis.__nets ||= new WeakMap()).has(due) || globalThis.__nets.set(due, { d: day(), m: {} }), globalThis.__nets.get(due)), m = x.m,'],
+  ['asking again in another window does not count', 'node/frontdesk.mjs', '(c.w === net || (c.v && c.v === wide) || `${c.n}.${c.c}` === talk)', '(`${c.n}.${c.c}` === talk)'],
+  ['anybody\'s question ends the window', 'node/frontdesk.mjs', '(c.w === net || (c.v && c.v === wide) || `${c.n}.${c.c}` === talk)', 'true'],
   ['small talk is the model\'s', 'node/frontdesk.mjs', 'return { doc: { talk: true, answer: W.gladly }, status: 200 };', 'return { doc: { talk: true, answer: x.answer }, status: 200 };'],
   ['three hundred questions push out a paid case', 'node/frontdesk.mjs', "await done('paid'); await keep(r, c);", "await done('paid');"],
   ['a stranger uses up what is free for the site', 'node/frontdesk.mjs', 'Math.max(0, r.seen ? FRONTDESK.free', 'Math.max(0, true ? FRONTDESK.free'],
   ['the line is believed without a look', 'node/frontdesk.mjs', 'if (!found) return;', ''],
-  ['an empty key thinks with the money of others', 'node/frontdesk.mjs', "const purse = f.left > 0 ? 'paid' : 'taste';", "const purse = r.key ? 'paid' : 'taste';"],
+  ['an empty key thinks with the money of others', 'node/frontdesk.mjs', "const purse = f.left > 0 && (await thinks(r.key, f.left)) ? 'paid' : 'taste';", "const purse = r.key ? 'paid' : 'taste';"],
+  ['a dollar thinks all year', 'node/frontdesk.mjs', 'if (n >= FRONTDESK.asksPerCase * left) return false;', ''],
+  ['65,000 networks are paid for one by one', 'node/frontdesk.mjs', '(many && (m[wide] || 0) >= FRONTDESK.helpedPerWideDay)', 'false'],
+  ['an address somebody wrote is a line', 'node/frontdesk.mjs', "if (/<script\\b[^<>]{0,400}\\bsrc\\s*=\\s*[\"']?$/i.test(t.slice(Math.max(0, at - 440), at))) return true;", 'return true;'],
+  ['the look opens what stands behind a question mark', 'node/frontdesk.mjs', "const p = String(at || '').split(/[?#]/)[0]; return ", "const p = String(at || ''); if (p.startsWith('/')) return p; return "],
+  ['the look opens any door of a host', 'node/frontdesk.mjs', 'const own = o && !o.port && /^https?:$/.test(o.protocol)', 'const own = o'],
+  ['calls go back to the key of today', 'node/frontdesk.mjs', 'h.keys.back(c.taken?.key || r.key, c.taken', 'h.keys.back(r.key, c.taken'],
+  ['calls of an old credit are lost', 'node/session.mjs', 'if (n > 1 && rec.seat.used < n) rec.seat.paths += n - rec.seat.used;', ''],
+  ['a disk that takes nothing stops the desk', 'node/frontdesk.mjs', 'hold(s); await lay(s); if (room', 'await shelf.put(s); hold(s); if (room'],
+  ['a website that breaks the reader is read with every question', 'node/frontdesk.mjs', ".catch((e) => ({ error: `the website could not be read (${String(e?.message || e).slice(0, 80)})` }));", ';'],
+  ['a stranger fills the mailbox with one question', 'node/frontdesk.mjs', '(c.wrote || 0) >= FRONTDESK.writesPerCase || ', ''],
+  ['one customer writes all day', 'node/frontdesk.mjs', ' || !room(`write:${id}`, wide, FRONTDESK.writesPerNetDay)', ''],
+  ['a desk hands on without an end', 'node/frontdesk.mjs', " || !room('write', id, FRONTDESK.writesPerDay)", ''],
+  ['six slow websites hold up all the others', 'node/frontdesk.mjs', 't = setTimeout(leave, h.laneMs || FRONTDESK.laneMs);', 't = setTimeout(() => {}, 1);'],
+  ['any number of slow websites is open', 'node/frontdesk.mjs', ' && open < FRONTDESK.gathersMost', ''],
   ['an empty key asks without an end', 'node/frontdesk.mjs', 'Math.min(20_000, FRONTDESK.freePerDay + FRONTDESK.asksPerCase * f.left)', '(r.key ? 20_000 : FRONTDESK.freePerDay)'],
   ['65,000 networks make 65,000 desks', 'node/frontdeskroutes.mjs', "k.endsWith('::/64') ?", 'false ?'],
   ['a stranger calls everybody in the chat', 'node/standing.mjs', "slack: (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')", 'slack: (t) => t'],
   ['a link wears another name', 'node/standing.mjs', "discord: (t) => t.replace(/\\]\\(/g, '] (')", 'discord: (t) => t'],
   ['a number with dots is no number', 'node/frontdesk.mjs', '[\\s/().·–-]{0,3}\\d){8,}', '[\\s/()-]?\\d){8,}'],
-  ['a day is covered like a number', 'node/frontdesk.mjs', "(m) => (ADAY.test(m) ? m : '[number]')", "() => '[number]'"],
+  ['a day is covered like a number', 'node/frontdesk.mjs', "? m : '[number]'; };", "? '[number]' : '[number]'; };"],
   ['the text of a site outlives its last desk', 'node/frontdesk.mjs', 'await shelf.drop(r.host);', ''],
   ['a crawler makes desks', 'node/frontdeskroutes.mjs', "if (ctx.readOnly) return json({ error: { code: 'PERMISSION_DENIED', message: 'a crawler reads this page; a desk is for whoever has a website' } }, 403, { ...hdr, ...none });", ''],
 ]);

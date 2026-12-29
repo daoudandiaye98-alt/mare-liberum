@@ -91,6 +91,8 @@ function mlfd_t( $key ) {
 		'before'  => array( 'Asked before:', 'Vorher gefragt:' ),
 		'answer'  => array( 'You can answer this mail directly.', 'Sie können direkt auf diese Mail antworten.' ),
 		'mails'   => array( 'What a visitor writes for a person goes to', 'Was ein Besucher für einen Menschen schreibt, geht an' ),
+		'nomail'  => array( 'What a visitor writes for a person does not arrive here yet: the desk could not reach the REST interface of this website. Until it does, visitors read how you are reached according to your contact page.', 'Was ein Besucher für einen Menschen schreibt, kommt hier noch nicht an: Der Tresen erreicht die REST-Schnittstelle dieser Website nicht. Solange lesen Besucher, wie Sie laut Ihrer Kontaktseite zu erreichen sind.' ),
+		'link'    => array( 'Try to connect again', 'Noch einmal verbinden' ),
 		'one'     => array( 'One click is left: set up your desk.', 'Ein Klick fehlt noch: Tresen aufstellen.' ),
 		'policy'  => array(
 			'On this website a program (AI) answers questions of visitors out of the texts of this website. The service is run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany (Mare Liberum). What you write into the panel is processed on servers in the EU; a language model at Hetzner in the EU words the answer. We see questions and answers for 30 days, without an IP address; please do not write a name into them. Against misuse the service counts how often was asked, under a name for the network that is drawn anew every day, and deletes this after two days. What you leave for a person goes straight to us and is not kept by the service. No cookies are set. The legal basis is our legitimate interest in answering questions quickly (Art. 6(1)(f) GDPR).',
@@ -101,9 +103,9 @@ function mlfd_t( $key ) {
 }
 
 /** One call to the sea: array( status, answer ), or a WP_Error when nobody answered. */
-function mlfd_call( $path, $body = null ) {
+function mlfd_call( $path, $body = null, $seconds = 20 ) {
 	$args = array(
-		'timeout'     => 20,
+		'timeout'     => $seconds,
 		'redirection' => 0,
 		'headers'     => array( 'Accept' => 'application/json' ),
 		'user-agent'  => 'MareLiberumFrontDesk/1.0.0 (WordPress plugin)',
@@ -235,14 +237,15 @@ function mlfd_glance() {
 	}
 }
 add_action( 'mlfd_look', 'mlfd_look' );
-function mlfd_look() {
+function mlfd_look( $seconds = 20 ) {
 	$d = mlfd_desk();
-	$r = $d ? mlfd_call( '/frontdesk/' . $d['desk'] . '/cases?t=' . rawurlencode( $d['token'] ) ) : null;
+	$r = $d ? mlfd_call( '/frontdesk/' . $d['desk'] . '/cases?t=' . rawurlencode( $d['token'] ), null, max( 1, (int) $seconds ) ) : null;
 	if ( ! $d || is_wp_error( $r ) || 200 !== $r[0] ) {
 		return;
 	}
 	$j    = $r[1];
 	$open = array();
+	$mail = isset( $j['messages'] ) && is_array( $j['messages'] ) ? $j['messages'] : array();
 	foreach ( isset( $j['not_on_the_site'] ) && is_array( $j['not_on_the_site'] ) ? array_slice( $j['not_on_the_site'], 0, 5 ) : array() as $x ) {
 		$open[] = sanitize_text_field( isset( $x['asked'] ) ? $x['asked'] : '' );
 	}
@@ -257,6 +260,9 @@ function mlfd_look() {
 			'free'    => isset( $j['price']['free_cases_left'] ) ? (int) $j['price']['free_cases_left'] : 0,
 			'onkey'   => isset( $j['pays']['cases_left_on_the_key'] ) ? (int) $j['pays']['cases_left_on_the_key'] : null,
 			'open'    => $open,
+			// Where messages for a person go, and whether that address has said yes.
+			'mails'   => isset( $mail['state'] ) ? ( 'on' === $mail['state'] ? 'on' : 'waits' ) : '',
+			'to'      => isset( $mail['to'] ) && is_string( $mail['to'] ) ? sanitize_text_field( $mail['to'] ) : '',
 		),
 		false
 	);
@@ -332,6 +338,25 @@ function mlfd_notice() {
 	}
 }
 
+/** Where the words of a visitor go: said as the desk says it, and not as it was meant. */
+function mlfd_mails() {
+	$s = get_option( MLFD_STATE );
+	if ( ! is_array( $s ) || $s['at'] < time() - MINUTE_IN_SECONDS ) {
+		mlfd_look( 5 );
+		$s = get_option( MLFD_STATE );
+	}
+	if ( ! is_array( $s ) || ! isset( $s['mails'] ) ) {
+		return;
+	}
+	if ( 'on' === $s['mails'] ) {
+		$here = false !== strpos( $s['to'], (string) wp_parse_url( rest_url(), PHP_URL_HOST ) );
+		echo '<p>' . esc_html( mlfd_t( 'mails' ) . ' ' . ( $here ? get_option( 'admin_email' ) : $s['to'] ) ) . '.</p>';
+	} elseif ( mlfd_address() ) {
+		echo '<p>' . esc_html( mlfd_t( 'nomail' ) ) . '</p>';
+		mlfd_form( 'mail', mlfd_t( 'link' ) );
+	}
+}
+
 /** A form with one button. */
 function mlfd_form( $what, $label, $class = 'button', $inside = '' ) {
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline-block;margin:0 .5em .5em 0"><input type="hidden" name="action" value="mlfd"><input type="hidden" name="what" value="' . esc_attr( $what ) . '">';
@@ -361,7 +386,9 @@ function mlfd_page() {
 		echo '<p><a class="button button-primary" href="' . esc_url( mlfd_list( $d ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( mlfd_t( 'open' ) ) . '</a> <a class="button" href="' . esc_url( MLFD_SEA . '/frontdesk/' . $d['desk'] ) . '" target="_blank" rel="noopener">' . esc_html( mlfd_t( 'try' ) ) . '</a></p>';
 		mlfd_form( empty( $d['on'] ) ? 'show' : 'hide', mlfd_t( empty( $d['on'] ) ? 'show' : 'hide' ) );
 		mlfd_form( 'read', mlfd_t( 'again' ) );
-		echo '<p>' . esc_html( mlfd_t( 'fresh' ) ) . '</p>' . ( mlfd_address() ? '<p>' . esc_html( mlfd_t( 'mails' ) . ' ' . get_option( 'admin_email' ) ) . '.</p>' : '' ) . '<p>' . esc_html( mlfd_t( 'words' ) ) . '</p>';
+		echo '<p>' . esc_html( mlfd_t( 'fresh' ) ) . '</p>';
+		mlfd_mails();
+		echo '<p>' . esc_html( mlfd_t( 'words' ) ) . '</p>';
 		mlfd_numbers();
 		echo '<hr>';
 		mlfd_form( 'end', mlfd_t( 'end' ), 'button button-link-delete' );
@@ -373,7 +400,7 @@ function mlfd_page() {
 add_action( 'admin_post_mlfd', 'mlfd_do' );
 function mlfd_do() {
 	$what = isset( $_POST['what'] ) ? sanitize_key( wp_unslash( $_POST['what'] ) ) : '';
-	if ( ! current_user_can( 'manage_options' ) || ! in_array( $what, array( 'make', 'take', 'show', 'hide', 'read', 'later', 'end' ), true ) ) {
+	if ( ! current_user_can( 'manage_options' ) || ! in_array( $what, array( 'make', 'take', 'show', 'hide', 'read', 'mail', 'later', 'end' ), true ) ) {
 		wp_die( esc_html__( 'Sorry, you are not allowed to do that.' ), 403 ); // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- the words of WordPress itself.
 	}
 	check_admin_referer( 'mlfd_' . $what );
@@ -403,6 +430,8 @@ function mlfd_do() {
 	} elseif ( $d && ( 'show' === $what || 'hide' === $what ) ) {
 		$d['on'] = 'show' === $what ? 1 : 0;
 		update_option( MLFD_OPTION, $d, false );
+	} elseif ( $d && 'mail' === $what ) {
+		mlfd_connect( array() );
 	} elseif ( 'later' === $what ) {
 		update_user_meta( get_current_user_id(), 'mlfd_later', time() + WEEK_IN_SECONDS );
 	} elseif ( $d && 'read' === $what ) {

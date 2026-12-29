@@ -222,7 +222,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (c?.seat || taken?.seat) {
           // (since 4.0) a path of the seat comes back, and the overage it counted with it
           const over = !!(c?.over || taken?.over);
-          if (rec.seat) { rec.seat.used = Math.max(0, rec.seat.used - (c?.n || taken?.n || 1)); if (over) rec.seat.over = Math.max(0, (rec.seat.over || 0) - 1); }
+          // (since 29 December 2026) calls bought many at once that come back after the credit was renewed are put on the new one: what it has used is not theirs
+          const n = c?.n || taken?.n || 1; if (rec.seat) { if (n > 1 && rec.seat.used < n) rec.seat.paths += n - rec.seat.used; rec.seat.used = Math.max(0, rec.seat.used - n); if (over) rec.seat.over = Math.max(0, (rec.seat.over || 0) - 1); }
           rec.calls = Math.max(0, rec.calls - 1);
           await kv.set(R(id), rec, ttlOf(rec));
           if (over) { await count(`seat:over:${c?.day || taken.day || dayOf(now())}`, -1, 400 * DAY); await count('seat:over:all', -1, 4000 * DAY); }

@@ -166,7 +166,7 @@ await proof('free looks think from their own purse, paid ones from theirs; with 
 });
 await finish('customerdoor-proof.mjs', [
   ['a look takes one call instead of a hundred', 'node/session.mjs', 'rec.seat.used += n; const over', 'rec.seat.used += 1; const over'],
-  ['a look that brought nothing gives one call back', 'node/session.mjs', 'rec.seat.used - (c?.n || taken?.n || 1)', 'rec.seat.used - 1'],
+  ['a look that brought nothing gives one call back', 'node/session.mjs', 'rec.seat.used - n); if (over)', 'rec.seat.used - 1); if (over)'],
   ['the last calls are overdrawn', 'node/session.mjs', '(bought ? rec.seat.used + n <= rec.seat.paths : ', '(bought ? rec.seat.used < rec.seat.paths : '],
   ['a free call pays for a look', 'node/session.mjs', "if (bought) return { ok: false, why: 'empty', short: n,", "if (false) return { ok: false, why: 'empty', short: n,"],
   ['a crash leaves a call of one', 'node/session.mjs', "at: t, ...several }], ...Object.entries(rec.going", "at: t }], ...Object.entries(rec.going"],
@@ -198,7 +198,7 @@ await finish('customerdoor-proof.mjs', [
   ['a hidden run has the share of the known ones', 'node/smallroutes.mjs', "run.seen ? 'runs' : 'unseen'", "'runs'"],
   ['a run may ask as often as it likes', 'node/smallroutes.mjs', 'run.pages + 10 > 1000', 'false'],
   ['a look for a run that brought nothing stays taken', 'node/smallroutes.mjs', 'catch (e) { await P.untaste(null, share);', 'catch (e) {'],
-  ['whoever checks his website is led nowhere', 'node/core.mjs', "(typeof r?.score === 'number' && r.host ? siteReaders(r.host) : '') + ", ''],
+  ['whoever checks his website is led nowhere', 'node/core.mjs', "(typeof r?.score === 'number' && r.host ? siteReaders(r.host) + deskInvite(r.host, 'check') : '') + ", ''],
   ['an agent that checked a site is told nothing of the ten', 'node/core.mjs', 'customers: siteAsk(r.host, base), ', ''],
   ['the register does not hear of it', 'node/echo.mjs', "'server-customers.json', ", ''],
   ['the tools call the customers people', 'node/customerdoor.mjs', "The customers are played by a language model: no people, no forecast of sales.", ''],

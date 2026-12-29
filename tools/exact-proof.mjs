@@ -182,7 +182,7 @@ await proof('(3.250) how far two places are apart in a straight line: from both 
   for (const q of ['driving distance between Berlin and Paris', 'distance between Berlin and Paris by car', 'how far is the moon from earth', 'how long does it take from Berlin to Paris', 'distance from my home to Berlin', 'distance between two points', 'edit distance between strings and lists', 'distance between Trinidad and Tobago and Barbados', 'How far did he run']) assert.notEqual(ask(q)?.id, 'place.distance', q);
 });
 await finish('exact-proof.mjs', [
-  ['a name both registries have is guessed', 'node/exact.mjs', 'by.has(n.toLowerCase()) ? null : id', 'id'],
+  ['a name both registries have is guessed', 'node/pkgname.mjs', "by.has(n.toLowerCase()) ? 'both' : id", 'id'],
   ['a road is measured through the air', 'node/exact.mjs', 'if (ROAD.test(g)) return null; const m = FAR', 'const m = FAR'],
   ['the first of several winners', 'node/exact.mjs', 'if (t.year && many.length !== 1) return null;', ''],
   ['what comes late is lost', 'node/exact.mjs', 'if (!onLate || !open || !onLate.may()) return end(null);', 'return end(null);'],
