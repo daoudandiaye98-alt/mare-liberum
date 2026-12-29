@@ -311,6 +311,7 @@
     "proof:searchanswer": "node tools/searchanswer-proof.mjs",
     "proof:standingcert": "node tools/standingcert-proof.mjs",
     "proof:tell": "node tools/tell-proof.mjs",
+    "proof:workloop": "node tools/workloop-proof.mjs",
     "selfcheck": "bash scripts/selfcheck.sh --strict"
   },
   "dependencies": {
