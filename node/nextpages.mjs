@@ -19,6 +19,7 @@ export const FAMILIES = once(() => Object.freeze({
   errors: reefBook().list.map((e) => ({ path: `/reef/${e.id}`, title: `The way off an error: ${cut(messageOf(e), 80)}` })),
   code: codeBook().list.map((e) => ({ path: `/code/${e.id}`, title: `${cut(e.title, 90)} (${e.area})` })),
   ways: [...NEEDS, ...APIS].map(way),
+  house: [{ path: '/home-assistant', title: 'Web answers for Home Assistant and small models at home' }], // (since 29 December 2026) node/homedoor.mjs
   store: [kind('product-search')], buyers: [{ path: '/earn/what-agents-buy', title: 'What AI agents pay for' }],
   paid: KIND_PAGES.map(([slug]) => kind(slug)),
   work: [
@@ -30,9 +31,11 @@ export const FAMILIES = once(() => Object.freeze({
 const lot = (id, salt) => { let h = 2166136261; for (const c of `${salt}:${id}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; }, draw = (l, id, salt) => l[lot(id, salt) % l.length];
 // what stands beside an entry of each kind, in this order; "fits" is what its own words name. Beside a store stands what a shop can use, and no errors, no code and no paid tasks
 const BESIDE = { x402: ['fits', 'work', 'code', 'ways'], merchant: ['store', 'buyers'], site: ['fits', 'ways', 'work'], a2a: ['fits', 'work', 'errors', 'code'], agent: ['fits', 'work', 'errors', 'code'] }, ELSE = ['fits', 'errors', 'code', 'work'];
+// whoever looks at a tool for a home or for a model on the own machine is led to the door that answers such a model
+export const AT_HOME = /\bhome[\s-]?assistant\b|\bopenhab\b|\bsmart[\s-]?home\b|\bollama\b|\blm[\s-]?studio\b|\bopen[\s-]?webui\b|\bvoice[\s-]assistants?\b/i;
 export function nextPages(e) {
-  const id = String(e?.identifier || ''), F = FAMILIES(), slug = slugOfKind(kindOf([e?.displayName, e?.description, ...(e?.tags || [])].join(' ').slice(0, 800))), row = slug ? kindPage(slug) : null, needs = (row?.[4] || []).map((s) => NEEDS.find((n) => n.slug === s)).filter(Boolean);
-  const fits = row ? [kind(slug), ...(needs.length ? [way(draw(needs, id, 'need'))] : [])] : [], out = [];
+  const id = String(e?.identifier || ''), F = FAMILIES(), words = [e?.displayName, e?.description, ...(e?.tags || [])].join(' ').slice(0, 800), slug = slugOfKind(kindOf(words)), row = slug ? kindPage(slug) : null, needs = (row?.[4] || []).map((s) => NEEDS.find((n) => n.slug === s)).filter(Boolean);
+  const fits = row ? [kind(slug), ...(needs.length ? [way(draw(needs, id, 'need'))] : [])] : [], out = AT_HOME.test(words) && e?.metadata?.kind !== 'merchant' ? [...F.house] : [];
   for (const f of BESIDE[e?.metadata?.kind] || ELSE) for (const p of f === 'fits' ? fits : [draw(F[f], id, f)]) if (p && !out.some((x) => x.path === p.path)) out.push(p);
   return out.slice(0, 5);
 }

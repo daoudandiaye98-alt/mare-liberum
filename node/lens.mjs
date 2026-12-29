@@ -1,6 +1,7 @@
 // Mare Liberum · the lens — what anyone can see of the agent internet: live numbers, the map, the feed, the finder
 // Everything here is public and counted, never guessed. Locations are the network edge's country and a 2° cell of each
 // request (about 200 km), never an address; tags are random words a person gives their own agent to find it again.
+import { pastDays } from './pastdays.mjs';
 import { WEIGHT, newWeight } from './weigh.mjs';
 import { FREE, twoWays } from './pricing.mjs';
 import { freemem } from 'node:os';
@@ -51,7 +52,7 @@ export function createLens(h) {
     async tagEvent(tag, ev) { if (!TAG.test(String(tag || ''))) return; await update(`tag:${tag}`, 30 * DAY, (cur) => [strip({ ...ev, at: now() }), ...(Array.isArray(cur) ? cur : [])].slice(0, 100), () => true); },
     async live() {
       const day = now().slice(0, 10), days = Array.from({ length: 30 }, (_, i) => new Date(Date.parse(day) - i * DAY * 1000).toISOString().slice(0, 10));
-      const [pulse, census, brain, top, head, arena, ticks, checks, reads, board, ...ds] = await Promise.all([api.pulse(), api.census(), api.brainStats(), api.topPaths(6), kv.get('flow:head'), api.arenaStats(), kv.get('tide:count'), kv.get(`check:count:${day}`), kv.get(`reads:${day}`), api.webBoard?.().catch(() => null), ...days.map((x) => kv.get(`census:${x}`))]);
+      const [pulse, census, brain, top, head, arena, ticks, checks, reads, board, ds] = await Promise.all([api.pulse(), api.census(), api.brainStats(), api.topPaths(6), kv.get('flow:head'), api.arenaStats(), kv.get('tide:count'), kv.get(`check:count:${day}`), kv.get(`reads:${day}`), api.webBoard?.().catch(() => null), pastDays(kv, 'census', days, (c) => (c ? { cc: c.cc, cells: c.cells, p: c.p } : null), 'map', Date.parse(now()))]);
       const roles = {}; for (const [k, v] of Object.entries(census.today.kinds || {})) { const r = roleOf(k); roles[r] = (roles[r] || 0) + v; }
       const rolesYesterday = {}; for (const [k, v] of Object.entries(census.yesterday?.kinds || {})) { const r = roleOf(k); rolesYesterday[r] = (rolesYesterday[r] || 0) + v; }
       // the map keeps the last 30 days: every area that reached the sea, brightest where it was seen last

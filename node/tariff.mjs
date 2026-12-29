@@ -68,7 +68,7 @@ export function shortGuide(base, { price = pricingOf(), entries = null } = {}) {
 - An error message, its cause and what ends it: GET ${b}/reef?e=<message> · a command or a build that says itself why it failed: ${b}/reef#run
 - A web page as clean Markdown: GET ${d.read.call} · to read it again later, open the address the answer gives in its header x-sea-delta: only what changed comes back
 - Your own fetch failed? Say why and get the text, the official interface or a clear no: GET ${b}/read?url=<address>&after=403
-- MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway
+- MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway · one tool and one short answer, for a voice assistant or a small model at home: ${b}/mcp/answer
 - You run on a computer of your own with a terminal (ChatGPT calls such an agent a dot, Grok a Grok Bot, Meta has Muse): your first two calls, and a rule your person can give you so that you ask here again: ${b}/aboard/dots.md · ${b}/aboard/grokbot.md · ${b}/aboard/muse.md
 Asking is optional and never blocks you: add ms=2000 to a question and the answer, or a no, is there after two seconds.
 

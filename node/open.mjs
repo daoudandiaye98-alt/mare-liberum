@@ -5,6 +5,7 @@
 // the same page for agents, /open/visits.csv and /savings.csv the days to take home, /savings the ledger of what was spared.
 // Aggregated counts only: no address and nothing about a person. The sea's own calls are counted nowhere, crawlers never
 // as agents, measured and modelled stay apart, zero stays zero, and a day without a record says so instead of 0.
+import { pastDays } from './pastdays.mjs';
 import { page, esc } from './pages.mjs';
 import { ORG } from './seo.mjs';
 import { KIND_ORDER } from './gauge.mjs';
@@ -577,8 +578,8 @@ export function createOpen(h) {
     },
     // the census of the last days, oldest first: the visits of each kind; a day the census holds no record of is null
     async censusDays(count = OPEN.days) {
-      const days = dayList(count), got = await Promise.all(days.map((d) => kv.get(`census:${d}`)));
-      return days.map((d, i) => ({ day: d, kinds: got[i]?.kinds && typeof got[i].kinds === 'object' ? { ...got[i].kinds } : null }));
+      const days = dayList(count), got = await pastDays(kv, 'census', days, (c) => (c?.kinds && typeof c.kinds === 'object' ? c.kinds : null), 'kinds', Date.parse(now()));
+      return days.map((d, i) => ({ day: d, kinds: got[i] ? { ...got[i] } : null }));
     },
   };
 }
