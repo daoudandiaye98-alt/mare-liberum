@@ -99,8 +99,22 @@ export function honest(text, page) {
 // a page that asks for secrets under pressure is not made better here
 const BAIT = /\b(?:seed phrase|recovery phrase|private key of your wallet|gift ?card (?:codes?|numbers?)|(?:your|dein|ihr) (?:account|konto) (?:has been|was|will be|wurde|wird) (?:suspended|locked|limited|gesperrt|eingeschränkt)|(?:verify|confirm|bestätigen sie) (?:your|ihre) (?:password|passwort|pin|bank|card details|kartendaten))\b/i;
 export const refusedPage = (text) => { const m = BAIT.exec(String(text || '')); return m ? `it asks people for secrets or money under pressure ("${clean(m[0], 60)}")` : null; };
-// the words a visitor clicks on stand in no Markdown: they are read out of the page itself
-export function buttonsIn(html) { const out = new Set(), h = String(html || '').replace(/<(script|style|svg|template|noscript)\b[\s\S]*?<\/\1>/gi, ' '); for (const m of h.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>|<input\b[^>]*type\s*=\s*["']?(?:submit|button)["']?[^>]*>/gi)) { const t = clean(m[1] != null ? m[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;|&#160;/g, ' ') : /value\s*=\s*["']([^"']+)["']/i.exec(m[0])?.[1], 60); if (t.length > 1 && /\p{L}/u.test(t) && !/^(?:menu|close|open|search|next|previous|prev|zurück|weiter|schließen|menü|suche|×|x)$/i.test(t)) out.add(t); if (out.size >= 14) break; } return [...out]; }
+// the words a visitor clicks on stand in no Markdown: they are read out of the page itself. In one walk from tag to tag, and never back: with patterns that look for the end of a tag from every beginning, 50 KB
+// of '<input type=submit ' held the whole node for a minute (29 December 2026)
+const TAG = /<(\/?)([a-z][a-z0-9]*|[!?])/gi, MUTE = new Set(['script', 'style', 'svg', 'template', 'noscript']), NOBUTTON = /^(?:menu|close|open|search|next|previous|prev|zurück|weiter|schließen|menü|suche|×|x)$/i;
+export function buttonsIn(html) {
+  const h = String(html || ''), out = new Set(), ends = new Map(), tag = new RegExp(TAG); let within = false, text = '', at = 0, inputs = 0;
+  const take = (t) => { const w = clean(t, 60); if (w.length > 1 && /\p{L}/u.test(w) && !NOBUTTON.test(w)) out.add(w); };
+  // the end of what is no text (a script, a picture): looked for from here on, and once it was not found, never again
+  const past = (name, from) => { if (ends.get(name) === null) return -1; const e = ends.get(name) || new RegExp(`</${name}\\b`, 'gi'); e.lastIndex = from; const m = e.exec(h), to = m ? h.indexOf('>', m.index) : -1; ends.set(name, to < 0 ? null : e); return to; };
+  for (let m; out.size < 14 && (m = tag.exec(h));) {
+    if (within && text.length < 600) text += h.slice(at, Math.min(m.index, at + 600)); const end = h.indexOf('>', tag.lastIndex), name = m[2].toLowerCase(), close = !!m[1]; if (end < 0) break; at = tag.lastIndex = end + 1; if (within) text += ' ';
+    if (!close && MUTE.has(name)) { const to = past(name, at); if (to > 0) at = tag.lastIndex = to + 1; }
+    else if (name === 'button') { if (!close) { within = true; text = ''; } else if (within) { within = false; take(text.replace(/&amp;/g, '&').replace(/&nbsp;|&#160;/g, ' ')); } }
+    else if (name === 'input' && !close && inputs < 300) { const t = h.slice(m.index, Math.min(end, m.index + 600)); if (/\btype\s*=\s*["']?(?:submit|button)\b/i.test(t)) { inputs++; take(/\bvalue\s*=\s*["']([^"']+)["']/i.exec(t)?.[1]); } }
+  }
+  return [...out];
+}
 // the pages a site names for itself: its sitemap, the maps of products first; where there is none, its llms.txt
 export async function siteList(start, fetchText) {
   const o = new URL(start).origin, out = [], robots = await fetchText(`${o}/robots.txt`).catch(() => null), maps = robots?.status === 200 ? [...String(robots.body).matchAll(/^[ \t]*sitemap:[ \t]*(\S+)/gim)].map((m) => m[1]).slice(0, 3) : []; if (!maps.length) maps.push(`${o}/sitemap.xml`);
@@ -108,6 +122,8 @@ export async function siteList(start, fetchText) {
   if (out.length < 2) { const r = await fetchText(`${o}/llms.txt`).catch(() => null); if (r?.status === 200 && !/<html/i.test(String(r.body).slice(0, 500))) out.push(...llmsLinks(r.body, `${o}/llms.txt`).map((l) => l.url)); }
   return out;
 }
+// a page without its tags, where nobody handed in a reader: one walk, and what stands in a script or a style is left out
+const bareText = (html) => { const h = String(html), tag = new RegExp(TAG), ends = new Map(); let out = '', at = 0; for (let m; (m = tag.exec(h));) { out += `${h.slice(at, m.index)} `; const end = h.indexOf('>', tag.lastIndex), name = m[2].toLowerCase(); if (end < 0) return out; at = tag.lastIndex = end + 1; if (!m[1] && (name === 'script' || name === 'style') && ends.get(name) !== null) { const e = new RegExp(`</${name}\\b`, 'gi'); e.lastIndex = at; const x = e.exec(h), to = x ? h.indexOf('>', x.index) : -1; if (to < 0) ends.set(name, null); else at = tag.lastIndex = to + 1; } } return out + h.slice(at); };
 const cutText = (t) => { const s = String(t || '').trim(); return s.length <= PANEL.head + PANEL.tail ? s : `${s.slice(0, PANEL.head)}\n\n[… a piece in the middle was left out …]\n\n${s.slice(-PANEL.tail)}`; };
 
 export function createPanel({ kv, now = () => Date.now(), read, buttons = async () => [], toText = null, pages = null, chat, rest = () => false, SeaError = Error, log = () => {} } = {}) {
@@ -132,7 +148,8 @@ export function createPanel({ kv, now = () => Date.now(), read, buttons = async 
   async function pageFor(a, { fresh = true } = {}) {
     const raw = a.url ?? a.page ?? a.target, url = raw == null || raw === '' ? null : publicUrl(/^https?:\/\//i.test(String(raw).trim()) ? String(raw).trim().replace(/^http:/i, 'https:') : `https://${String(raw).trim()}`), html = typeof a.html === 'string' ? a.html : typeof a.text === 'string' && /<(?:html|body|main|h1|div|section)\b/i.test(a.text.slice(0, 4000)) ? a.text : null, text = html == null && typeof a.text === 'string' ? a.text : null;
     if (raw != null && raw !== '' && !url) fail('INVALID_ARGUMENT', 'url has to be a public https address, without a name or password in it.');
-    if (html != null || text != null) { const s = String(html ?? text); if (s.length > PANEL.draftMax) fail('INVALID_ARGUMENT', `a draft holds at most ${PANEL.draftMax.toLocaleString('en-US')} characters.`); const t = html != null ? (toText ? toText(html, url || 'https://draft.example/') : html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')) : s, b = html != null ? buttonsIn(html) : [], title = clean(a.title || /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html || '')?.[1] || /^#\s+(.+)$/m.exec(t)?.[1] || (url ? hostOf(url) : 'a draft'), 160); return finish({ url, title, text: t, buttons: b, draft: true }); }
+    if (html != null || text != null) { const s = String(html ?? text); if (s.length > PANEL.draftMax) fail('INVALID_ARGUMENT', `a draft holds at most ${PANEL.draftMax.toLocaleString('en-US')} characters.`); const t = html == null ? s : toText ? await Promise.resolve(toText(html, url || 'https://draft.example/')).catch(() => null) : bareText(html), b = html != null ? buttonsIn(html) : [], title = clean(a.title || /<title[^<>]{0,200}>([^<]{1,1000})/i.exec(String(html || '').slice(0, 100_000))?.[1] || /^#[ \t]+(\S.{0,400})/m.exec(t || '')?.[1] || (url ? hostOf(url) : 'a draft'), 160);
+      if (t == null) fail('INVALID_ARGUMENT', 'this draft could not be read in time: too much of it is never closed. Send its text instead.', 422); return finish({ url, title, text: t, buttons: b, draft: true }); }
     if (!url) fail('INVALID_ARGUMENT', 'send url, the public https address of the page, or a draft of it as text or html (POST).'); const j = justRead.get(url); if (j) { justRead.delete(url); if (now() - j.at < 20_000) return j.page; }
     const r = await Promise.resolve(read(url, fresh)).catch((e) => ({ error: String(e?.message || e) }));
     if (!r || r.error || r.blocked || !String(r.text || '').trim()) fail('UNAVAILABLE', `the page could not be read (${r?.blocked ? 'its robots.txt does not let the reader in' : clean(r?.error || 'no text came', 160)}). Send its text or html instead (POST).`, 422);

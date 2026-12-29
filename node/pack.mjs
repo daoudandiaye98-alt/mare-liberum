@@ -89,9 +89,13 @@ export function llmsLinks(text, base) {
   return out;
 }
 export function sitemapLocs(xml) {
-  const s = String(xml || ''), index = /<sitemapindex\b/i.test(s), locs = [];
-  // (since 29 December 2026) from one mark to the next, never back over what was read: a file of blanks held the whole node for seconds
-  for (const m of s.matchAll(/<loc>([^<]{0,2500}(?:<!\[CDATA\[[^<\]]{0,2500}\]\]>)?[^<]{0,200})<\/loc>/gi)) { const u = m[1].replace(/<!\[CDATA\[|\]\]>/gi, '').trim(); if (!u || /[\s\]]/.test(u)) continue; locs.push(u.replace(/&amp;/g, '&')); if (locs.length >= PACK.maxCandidates) break; }
+  const s = String(xml || ''), index = /<sitemapindex\b/i.test(s), locs = [], open = /<loc>/gi; let to = -1;
+  // (since 29 December 2026) from one mark to the next and never back over what was read: "to" only moves on, so a file of three million letters is walked through once, however it was written (a file of blanks,
+  // or of marks that never close, held the whole node for seconds)
+  for (let m, n = 0; n < 100_000 && locs.length < PACK.maxCandidates && (m = open.exec(s)); n++) {
+    const from = m.index + 5; if (to < from) { to = s.indexOf('</', from); if (to < 0) break; } if (to - from > 2700 || !/^<\/loc>/i.test(s.slice(to, to + 6))) continue;
+    const u = s.slice(from, to).replace(/<!\[CDATA\[|\]\]>/gi, '').trim(); if (u && !/[\s<\]]/.test(u)) locs.push(u.replace(/&amp;/g, '&'));
+  }
   return { index, locs };
 }
 

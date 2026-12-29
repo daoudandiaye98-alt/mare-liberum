@@ -30,7 +30,8 @@ const belongs = (h, host) => h === host || (h.endsWith(`.${host}`) && /^(?:shop|
 export async function gatherSite(start, { read, fetchText, now = Date.now, most = FRONTDESK.pages, ms = FRONTDESK.gatherMs }) {
   const sc = scopeOf(start), t0 = now(), cand = new Map(), done = [], seen = new Set(), kinds = new Map(); let why = null, missed = 0, limit = 1, tries = 2;
   const add = (u, title, plus = 0) => {
-    let x; try { x = new URL(u, start); } catch { return; } x.hash = '';
+    // (an address of more than six hundred letters is no page anybody asks about, and every rule below would be held against all of it)
+    if (String(u).length > FRONTDESK.address) return; let x; try { x = new URL(u, start); } catch { return; } x.hash = '';
     if (!/^https?:$/.test(x.protocol) || !belongs(bareHost(x.hostname), sc.host) || FILE.test(x.pathname) || HARDLY.test(x.pathname + x.search) || cand.size > 5000) return;
     const k = keyOf(x.href), c = cand.get(k); if (c) { c.s += plus * 0.2; return; }
     const p = decodeSafe(x.pathname), depth = p.split('/').filter(Boolean).length; cand.set(k, { url: x.href, title: line(title, 160), s: plus + (HELPFUL.test(`${p} ${title || ''}`) ? 4 : 0) + (p === '/' ? 6 : 0) - depth * 0.4 - cand.size * 1e-5 });
@@ -41,7 +42,7 @@ export async function gatherSite(start, { read, fetchText, now = Date.now, most 
   const maps = robots?.status === 200 ? [...String(robots.body).slice(0, 512_000).matchAll(/^[ \t]*sitemap:[ \t]*(\S{1,2000})/gim)].map((m) => m[1]).slice(0, 3) : []; if (!maps.length) maps.push(`${sc.origin}/sitemap.xml`);
   for (let i = 0; i < maps.length && i < 6; i++) {
     if (hostOf(maps[i]) !== sc.host) continue; const r = await fetchText(maps[i]).catch(() => null); if (r?.status !== 200) continue; const { index, locs } = sitemapLocs(r.body); await pause();
-    if (index) maps.push(...locs.sort((a, b) => (/page|seite/i.test(b) ? 1 : 0) - (/page|seite/i.test(a) ? 1 : 0)).slice(0, 4)); else for (const l of locs.slice(0, 2000)) add(l, '', 0.5);
+    if (index) maps.push(...locs.sort((a, b) => (/page|seite/i.test(b) ? 1 : 0) - (/page|seite/i.test(a) ? 1 : 0)).slice(0, 4)); else for (const [k, l] of locs.slice(0, 2000).entries()) { add(l, '', 0.5); if (k % 200 === 199) await pause(); }
   }
   // ten pages that begin with the same word (a form for every colleague, a post for every holiday) are not ten times as useful: each one read makes the next one of its kind wait
   const kindOf = (u) => decodeSafe(new URL(u).pathname).toLowerCase().split('/').filter(Boolean).slice(0, 2).map((x) => x.split(/[-_.]/)[0]).join('/');
