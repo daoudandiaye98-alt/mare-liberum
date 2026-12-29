@@ -12,7 +12,7 @@ import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resu
 
 // every small door that is sold, in the order of the shelf: the lists of the router are made of this one
 export const SMALL_DOORS = Object.freeze([...SHELF, ...SWARM_DOORS, ...PANEL_DOORS]);
-const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
+const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
 const mine = (p) => p === CENTS.path || p === CENTS.data || p === SWARM.path || p === SWARM.data || p.startsWith(`${SWARM.path}/`) || panelled(p) || !!smallDoorOf(p);
 export async function smallRoutes(x) {
   const { path, url, req, base, accept, ip, ctx, json, CORS } = x; if (!mine(path)) return null;
@@ -70,6 +70,7 @@ async function panelRoutes(x, { get1, asPage, hdr, none, net, out, wrong, only }
   if (path === PANEL.useless) { if (ctx.readOnly || req.method === 'HEAD') return json({ use: `${base}${PANEL.useless}?panel=<name>&why=<what was missing>` }, 200, { ...hdr, ...none }); const u = await sentOf(x), r = u.panel ? await P.useless(u.panel, u.why) : { bad: `GET ${base}${PANEL.useless}?panel=<name>&why=<what was missing>` }; return r.bad ? wrong('INVALID_ARGUMENT', r.bad, 409) : json(ticketDoc(r, base), 200, { ...hdr, ...none }); }
   if (!get1 && !(req.method === 'POST' && path !== PANEL.plan)) return only(path === PANEL.plan ? 'GET, HEAD' : 'GET, HEAD, POST');
   if (path === PANEL.card) return byCard(x, { get1, asPage, hdr, none, html, wrong, only });
+  if (path === PANEL.run) return byRun(x, { get1, hdr, none, wrong });
   const a = await sentOf(x), wants = req.method !== 'HEAD' && !ctx.readOnly, priced = (d, why) => doorRequired(doorTerms(d, x.payCfg, { base }), { base, error: why, cors: CORS }), failed = async (e, page1) => { if (!e?.code || !e.status) throw e; return asPage && page1 ? html(await page1(`${say(e)}`), none, e.status) : wrong(e.code, say(e), e.status); };
   if (path === PANEL.plan) { if (!a.site && !a.url) return wrong('INVALID_ARGUMENT', `GET ${base}${PANEL.plan}?site=<domain> says which pages would be read, and what all of them cost`); if (!wants) return json({ path: PANEL.plan }, 200, { ...hdr, ...none }); const b = busy(); if (b) return b; try { return json(planDoc(await P.plan(a), base), 200, { ...hdr, ...none }); } catch (e) { return failed(e); } }
   const picking = path === PICKING, asked = picking ? !!(a.a && a.b) || Array.isArray(a.versions) : !!(a.url || a.page || a.target || a.text || a.html || a.panel || a.ticket), D = PANEL_DOORS.find((d) => d.id === (picking ? 'pick' : 'customers'));
@@ -85,6 +86,14 @@ async function panelRoutes(x, { get1, asPage, hdr, none, net, out, wrong, only }
     if (picking) { const r = pickedDoc(await (await P.pick(a, { paid: false, via: viaOf(x), own: !!ctx.own })).deliver(), base, may.left); return asPage ? html(pickPage(base, r, a)) : json(r, 200, { ...hdr, ...none }); }
     const r = tastedDoc(await P.taste(a, { via: viaOf(x), own: !!ctx.own }), base, may.left); return asPage ? html(panelPage(base, await doc(), { result: r, asked: a })) : json(r, 200, { ...hdr, ...none });
   } catch (e) { await P.untaste(net, picking ? 'pick' : 'page'); return failed(e, async (m) => (picking ? pickPage(base, null, a) : panelPage(base, await doc(), { said: m, asked: a }))); }
+}
+// ---- a run of the sea's own actor on Apify (integrations/apify/landing-page-test, since 29 December 2026): its reports are paid there, one by one, so the whole look is handed over here. Which run asks
+// is checked at Apify (node/fleet.mjs apifyRun); a look counts like ten pages of a run, and all of them together have a share of the day. What brought nothing is given back
+async function byRun(x, { get1, hdr, none, wrong }) {
+  const { req, base, json } = x, P = x.panel(), run = get1 ? null : await x.apify(req.headers.get('x-apify-run'));
+  if (!run) return wrong('PERMISSION_DENIED', `this door is for runs of our actor on Apify, where a report is paid. For everybody else: ${base}${PANEL.path} (free), POST ${base}${PANEL.card} (by card) and ${base}${PANEL.doors.page.path} (USDC)`, 403);
+  const share = run.seen ? 'runs' : 'unseen', may = run.pages + 10 > 1000 ? { ok: false, why: 'a run gets at most 100 reports' } : await P.mayTaste(null, share); if (!may.ok) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: may.why } }, 429, { ...hdr, ...none, 'retry-after': '3600' });
+  try { const r = await P.page(await sentOf(x), { paid: true, via: 'apify' }), s = await r.deliver(); run.pages += 10; return json(lookedDoc(s, base), 200, { ...hdr, ...none }); } catch (e) { await P.untaste(null, share); if (!e?.code || !e.status) throw e; return wrong(e.code, say(e), e.status); }
 }
 // ---- a key with bought calls pays as well (since 29 December 2026), so a person with a card can pay for an agent that holds no wallet: d.units of them for an answer (node/session.mjs take), given back
 // when the work brings nothing. A key whose pack is not paid yet carries the first look, so many a day for everybody. → { res, status, look, refused, left, pay }
