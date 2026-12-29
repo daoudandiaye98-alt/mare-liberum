@@ -232,16 +232,18 @@ export const SOLD = Object.freeze(KNOWN.filter(sellsHere).map((s) => s.id));
 // other link. (since 3.248) a fleet is paid in euro and holds pages beside its calls
 export function cardPackOf(linkId) {
   const p = ALL_PACKS.find((x) => x.linkId === linkId), s = p ? skuThen(p.sku) : null; if (!s) return null;
-  const inEur = s.kind === 'fleet' || s.kind === 'provider';
-  return { ...p, cents: Math.round((inEur ? s.price_eur : s.price_usdc) * 100), currency: inEur ? 'eur' : 'usd', paths: s.quota_paths, days: s.validity_days, name: s.name, ...(s.quota_pages ? { pages: s.quota_pages } : {}), ...(s.kind === 'pull' ? { pulls: s.quota_pulls } : {}), ...(s.kind === 'provider' ? { provider: true } : {}) };
+  const inEur = s.kind === 'fleet' || s.kind === 'provider', many = CREDITS.find((c) => c.sku === p.sku)?.many;
+  return { ...p, ...(many ? { many } : {}), cents: Math.round((inEur ? s.price_eur : s.price_usdc) * 100), currency: inEur ? 'eur' : 'usd', paths: s.quota_paths, days: s.validity_days, name: s.name, ...(s.quota_pages ? { pages: s.quota_pages } : {}), ...(s.kind === 'pull' ? { pulls: s.quota_pulls } : {}), ...(s.kind === 'provider' ? { provider: true } : {}) };
 }
+// how many of a pack one payment bought: one, or as many as its link lets the buyer choose (many); null when the amount is none of these
+export const packTimes = (s, p) => { const n = Number(s?.amount_total) / p.cents; return Number.isInteger(n) && n >= 1 && n <= (p.many || 1) ? n : null; };
 // null when this Checkout Session paid for exactly this pack, else why not (in words for the buyer)
 export function cardPackPaid(s, p = s && typeof s === 'object' ? cardPackOf(s.payment_link) : null) {
   if (!s || typeof s !== 'object') return 'the payment could not be read';
   if (!p || s.payment_link !== p.linkId) return 'this payment was not made through the link of a pack';
   if (s.mode !== 'payment') return 'this is not a one-time payment';
   if (s.status !== 'complete' || s.payment_status !== 'paid') return 'this payment is not complete yet; if you have just paid, open the same link again in a minute';
-  if (s.amount_total !== p.cents || String(s.currency || '').toLowerCase() !== p.currency) return `this payment is not for exactly ${p.currency.toUpperCase()} ${(p.cents / 100).toFixed(2)}`;
+  if (!packTimes(s, p) || String(s.currency || '').toLowerCase() !== p.currency) return `this payment is not for exactly ${p.currency.toUpperCase()} ${(p.cents / 100).toFixed(2)}${p.many ? `, or up to ${p.many} times as much` : ''}`;
   return null;
 }
 

@@ -169,7 +169,7 @@ import { developersPage, integrationPage, gatewayDashboard } from './gateway-pag
 import { createFair, withReceipt, fairSwitch, fairData, fairPage, receiptJson, receiptPage, FAIR, usd6 } from './fair.mjs';
 import { engineOn } from './engine.mjs';
 import { tokensOf as tokensFor } from './engine.mjs';
-import { pullIdOf, pullIdShown, CARD_PACKS, PROVIDER_PACKS, cardPackOf, cardPackPaid, linkOf, FLEET_PACKS, movedOf, skuThen, PROOF, nextBestOf, quotaLeftTypical, readerOffer, districtOf, PARTNER, partnerTerms, monetizationOf, ownerInviteOf } from './shop.mjs';
+import { pullIdOf, pullIdShown, CARD_PACKS, PROVIDER_PACKS, cardPackOf, cardPackPaid, packTimes, linkOf, FLEET_PACKS, movedOf, skuThen, PROOF, nextBestOf, quotaLeftTypical, readerOffer, districtOf, PARTNER, partnerTerms, monetizationOf, ownerInviteOf } from './shop.mjs';
 import { installDoc, installText, installPage } from './install.mjs';
 import { START, startDoc, startText, startPage } from './start.mjs';
 import { DOCS, docsAnswer, createDocs } from './manual.mjs';
@@ -5554,12 +5554,14 @@ async function handleOne(req, db, cfg = {}) {
         const r = await checkoutSession(session, { url: kc.url ?? env.MARE_DB_URL, anon: kc.anon ?? env.MARE_DB_KEY, secret: kc.secret ?? env.MARE_DB_SECRET, fetchFn: kc.fetch || fetch });
         if (!r.ok) return { ok: false, status: r.status === 404 ? 404 : r.status === 503 ? 503 : 502, why: `the payment could not be read (${r.why})` };
         // (since 3.134) a card pack (node/shop.mjs CARD_PACKS) comes through the same door: its own link, its own price, its paths
-        const pack = cardPackOf(r.s.payment_link);
+        let pack = cardPackOf(r.s.payment_link);
         // (since 3.248) a fleet holds pages of the reader beside its calls; their token is derived from the session, so the same session
         // opened again or twice at once fills up nothing. Without the node's secret nothing can be derived: the till rests, nothing is lost
         const pageKey = pack?.pages ? checkoutKey(kc.tokenSecret ?? env.MARE_VIA_SECRET ?? kc.secret ?? env.MARE_DB_SECRET) : null;
         if (pack?.pages && !pageKey) return { ok: false, status: 503, why: 'the till rests: nothing is given at the moment. Your payment is safe with Stripe; open this page again later' };
         const why = pack ? cardPackPaid(r.s, pack) : seatPaid(r.s); if (why) return { ok: false, status: 409, why };
+        // (since 29 December 2026) the larger credit may be taken several times in one payment: so many times its calls
+        if (pack?.many) { const n = packTimes(r.s, pack); pack = { ...pack, cents: pack.cents * n, paths: pack.paths * n }; }
         // the payment names its seat by the token it carried (client_reference_id), once the Edge Function hands it back; a token
         // that ran out still names the seat it was made for (now: 0)
         const store = sessionsOf(db, cfg), t = r.s.client_reference_id ? readSeatToken(r.s.client_reference_id, { now: 0 }) : null;
