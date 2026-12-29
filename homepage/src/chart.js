@@ -20,7 +20,7 @@ const CHART = {
         ['/use', { en: 'Use the sea in your agent', de: 'Das Meer im eigenen Agenten' }, { en: 'reader, shared brain, memory', de: 'Leser, gemeinsames Gehirn, Gedächtnis' }],
         ['/sites', { en: 'The Atlas', de: 'Der Atlas' }, { en: 'every website as an agent needs it', de: 'jede Website so, wie ein Agent sie braucht' }],
         [{ en: '/check', de: '/de/ki-sichtbarkeit' }, { en: 'AI visibility check', de: 'KI-Sichtbarkeit prüfen' }, { en: 'how agents see your site, with the fixes', de: 'wie Agenten Ihre Website sehen, mit den Korrekturen' }],
-        ['/customers', { en: 'Ten customers read your page', de: 'Zehn Kunden lesen Ihre Seite' }, { en: 'simulated: what a visitor looks for and does not find', de: 'simuliert: was Besucher suchen und nicht finden' }],
+        [{ en: '/customers', de: '/de/kunden' }, { en: 'Ten customers read your page', de: 'Zehn Kunden lesen Ihre Seite' }, { en: 'simulated: what a visitor looks for and does not find', de: 'simuliert: was Besucher suchen und nicht finden' }],
         ['/routes', { en: 'Doors', de: 'Türen' }, { en: 'search links that answer a program', de: 'Suchlinks, die einem Programm antworten' }],
       ] },
     { id: 'find', m: 700, c: 'c-2', zone: { en: 'Twilight zone', de: 'Dämmerzone' }, verb: { en: 'Find', de: 'Finden' },
@@ -57,7 +57,7 @@ const CHART = {
   ],
   shore: { title: { en: 'On land, for people', de: 'An Land, für Menschen' },
     places: [
-      ['/customers', { en: 'Ten customers read your page', de: 'Zehn Kunden lesen Ihre Seite' }],
+      [{ en: '/customers', de: '/de/kunden' }, { en: 'Ten customers read your page', de: 'Zehn Kunden lesen Ihre Seite' }],
       [{ en: '/business', de: '/de/unternehmen' }, { en: 'For companies', de: 'Für Unternehmen' }],
       ['/harbour', { en: 'Harbours', de: 'Häfen' }],
       ['/yard', { en: 'Shipyard: build an agent', de: 'Werft: einen Agenten bauen' }],
