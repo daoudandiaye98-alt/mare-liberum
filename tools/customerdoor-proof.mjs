@@ -182,7 +182,7 @@ await finish('customerdoor-proof.mjs', [
   ['a crawler orders packs', 'node/smallroutes.mjs', "if (ctx.readOnly) return wrong('PERMISSION_DENIED', 'a crawler reads this page; the key is", "if (false) return wrong('PERMISSION_DENIED', 'a crawler reads this page; the key is"],
   ['an agent without a wallet is offered a fleet', 'node/wall.mjs', '[ctx.pack || fleetOffer(', '[fleetOffer('],
   ['the key of somebody stands in the page as markup', 'node/paneldoor.mjs', 'name="key" value="${esc(o.key || \'\')}"', 'name="key" value="${o.key || \'\'}"'],
-  ['new people come for every draft', 'node/panel.mjs', 'const same = tens ? await get(`panel:p:${tens}`) : null', 'const same = null'],
+  ['new people come for every draft', 'node/panel.mjs', 'const same = tens && (!rival || kept?.two) ? await get(`panel:p:${tens}`) : null', 'const same = null'],
   ['the next step is forgotten between two free looks', 'node/panel.mjs', 'kept = tens ? await get(`panel:w:${tens}`) : null', 'kept = null'],
   ['a failed free look over MCP is counted', 'node/smallroutes.mjs', "catch (e) { await P.untaste(net, 'page'); if (!e?.status) throw e; return said(e); }", 'catch (e) { if (!e?.status) throw e; return said(e); }'],
   ['our own tries count as customers', 'node/panel.mjs', 'if (!own) await tally({ free: 1,', 'await tally({ free: 1,'],

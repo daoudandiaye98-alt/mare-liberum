@@ -185,6 +185,7 @@
     "proof:ownsettle": "node tools/ownsettle-proof.mjs",
     "proof:panel": "node tools/panel-proof.mjs",
     "proof:customerdoor": "node tools/customerdoor-proof.mjs",
+    "proof:versus": "node tools/versus-proof.mjs",
     "proof:pdf": "node tools/pdf-proof.mjs",
     "proof:pack": "node tools/pack-proof.mjs",
     "proof:checkout": "node tools/checkout-proof.mjs",
