@@ -716,6 +716,7 @@ sudo chown -R me:www-data /srv/site
 must: column/field awk/cut/text/file/csv/print/extract/output bash/shell/linux/awk
 also: extract print get a the first second from of a out one specific nth with
 src: https://man7.org/linux/man-pages/man1/cut.1.html | --fields
+alone: 1
 says: awk takes any run of blanks as the border, cut exactly the sign you name.
 ```bash
 awk '{print $2}' file.txt
@@ -725,8 +726,8 @@ test: echo 'a  b' > file.txt; echo '1,2' > data.csv
 SNIPPET | tr '\n' ' ' | grep -qx 'b 2 '
 
 ## sh-sort-unique | shell | Sort lines and count the doubles
-must: sort/unique/uniq/duplicate/duplicates/count line/lines/file/text bash/shell/linux
-also: remove from a the and unique duplicates occurrences in of by most frequent count
+must: sort/unique/uniq/duplicate/duplicates line/lines/file/text bash/shell/linux
+also: remove from a the and unique duplicates occurrences in of by most frequent count count
 src: https://man7.org/linux/man-pages/man1/uniq.1.html | --count
 says: uniq sees only neighbours, so sort comes first.
 ```bash

@@ -26,7 +26,7 @@ git ls-remote --heads origin | grep -q new-name; ! git ls-remote --heads origin 
 
 ## git-squash | git | Squash the last commits into one
 must: squash/combine/merge commit/commits git
-also: together last three two several multiple n into one the 3 2 4 5
+also: together last three two several multiple n into one the 3 2 4 5 before
 src: https://git-scm.com/docs/git-reset | --soft
 says: Go back softly over the commits and commit once; the number is how many. After a push it needs --force-with-lease.
 ```bash
@@ -609,7 +609,7 @@ git config --global user.email "ada@example.com"
 
 ## git-conflict | git | Solve a merge conflict
 must: conflict/conflicts git
-also: merge solve resolve fix a in the and take theirs ours rebase how
+also: merge solve resolve fix a in the and take theirs ours rebase how keep
 src: https://git-scm.com/docs/git-merge | --abort
 says: In a rebase, ours and theirs are the other way round.
 ```bash
