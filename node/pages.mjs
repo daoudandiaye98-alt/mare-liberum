@@ -673,7 +673,7 @@ ${n ? `${answer}
 ` : ''}${r.paid_work ? `${agentLineHtml(base)}
 ` : ''}${workTop(r.paid_work)}${n ? asked : ''}${labourHtml(n, esc)}
 ${n ? `${workForm()}<p>${workLinks()}</p>
-` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses.</p>` : ''}
+` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses. <a href="/earn/start">How to sell to AI agents, step by step</a> · <a href="/x402-apis/most-used">The paid services agents come back to</a>.</p>` : ''}
 ${r.buying ? `<p id="buying"><b>Somebody paid you?</b> <a href="/earn/buyers">See whether it was a customer or a program that buys from everybody</a>. ${esc(r.buying.says)}</p>` : ''}
 ${dealFirstHtml(base)}
 ${keyAndSeatHtml(r.free_start, esc)}
