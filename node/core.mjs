@@ -6,6 +6,7 @@
 
 import { createFlow, memoryKv, SeaError, SEA_NOTICE } from './flow.mjs';
 import { immune } from './immune.mjs';
+import { classify, callerOf, INDEXERS } from './callers.mjs'; export { classify, callerOf, INDEXERS };
 import { HARBOUR_VERBS, harbourMcp } from './harbour.mjs';
 import { yardKinds, buildAgent, parseManifest, agentProgram, slugOf as yardSlug, CHARTER } from './yard.mjs';
 import { NEEDS, slugOf, needOf, buyPage, buyIndex, COUNTRIES } from './needs.mjs';
@@ -1872,42 +1873,7 @@ async function a2a(db, base, msg, ctx) {
 
 const A2A_QUESTION = /\?\s*$|^\s*(?:please\s+)?(?:who|what|when|where|which|why|how|whose|is|are|does|do|did|can|could|should|latest|current|newest|wer|was|wann|wo|welche[rsmn]?|warum|wie|wieso|kann|gibt es)\b/i;
 
-// ------------------------------------------------------------------ census: who comes in
-const WHO = [
-  // (since 3.269) Open WebUI calls itself "Open WebUI (https://github.com/open-webui/open-webui) RAG Bot": a platform with people and agents in front of it, and no crawler. From 3.243
-  // to 3.268 the rule for bots below took it for one, and every search that a platform set up by /sonar/plug asked for was refused with 403
-  [/^Open WebUI\b/i, 'tool', 'Open WebUI'],
-  [/ChatGPT-User/i, 'assistant', 'ChatGPT'], [/OAI-SearchBot/i, 'search-ai', 'OpenAI search'], [/GPTBot/i, 'ai-crawler', 'OpenAI GPTBot'],
-  [/^Angel\//i, 'resident', 'Angel'], [/meta-externalfetcher/i, 'assistant', 'Meta AI'],
-  [/Claude-User.*claude-code/i, 'assistant', 'Claude Code'], [/Claude-User/i, 'assistant', 'Claude'], [/Claude-SearchBot/i, 'search-ai', 'Claude search'], [/ClaudeBot|anthropic-ai/i, 'ai-crawler', 'Anthropic ClaudeBot'],
-  [/Perplexity-User/i, 'assistant', 'Perplexity'], [/PerplexityBot/i, 'search-ai', 'Perplexity'], [/MistralAI-User/i, 'assistant', 'Mistral'],
-  [/DuckAssistBot/i, 'search-ai', 'DuckDuckGo Assist'], [/Google-Agent|GoogleAgent|Gemini-User/i, 'assistant', 'Google agent'], [/Googlebot/i, 'search', 'Google'],
-  [/Google-Extended|GoogleOther|Google-CloudVertexBot/i, 'ai-crawler', 'Google'], [/bingbot|BingPreview|adidxbot/i, 'search', 'Bing'], [/DuckDuckBot/i, 'search', 'DuckDuckGo'], [/Bravebot/i, 'search', 'Brave'],
-  [/YouBot/i, 'search-ai', 'You.com'], [/Amazonbot/i, 'ai-crawler', 'Amazon'], [/Applebot/i, 'search', 'Apple'], [/meta-external|FacebookBot/i, 'ai-crawler', 'Meta'],
-  [/Bytespider/i, 'ai-crawler', 'ByteDance'], [/CCBot/i, 'ai-crawler', 'Common Crawl'], [/YandexBot/i, 'search', 'Yandex'], [/Baiduspider/i, 'search', 'Baidu'],
-  [/Neuronto/i, 'registry', 'Neuronto'], [/a2aregistry|A2A[- ]?Registry/i, 'registry', 'A2A Registry'], [/mcp-registry|modelcontextprotocol/i, 'registry', 'MCP Registry'],
-  [/python-requests|aiohttp|httpx|Go-http-client|curl\/|axios|node-fetch|undici|^node$|okhttp|Java\/|Deno\//i, 'tool', null],
-  [/bot|crawler|spider|slurp|fetcher|scanner|probe|observer|monitor/i, 'crawler', null], [/Mozilla/i, 'browser', null],
-];
-// the name a client gives itself: the bot token inside a browser-like string, else its first word; its page if it names one
-const botName = (u) => clean((/([A-Za-z][\w.-]*(?:bot|crawler|spider|fetcher|scanner|probe|checker|monitor|indexer|observer|scout)[\w.\/-]*)/i.exec(u) || [])[1] || u.split(/[\s;(]/)[0], 40);
-export function classify(ua) {
-  const u = String(ua || '');
-  if (/MareLiberum|mare-proof|first-swimmer|kasse-proof|MareBuoy/i.test(u)) return { kind: 'self' };
-  const url = (/\+?(https?:\/\/[^\s;)"'<>]+)/i.exec(u) || [])[1];
-  for (const [re, kind, name] of WHO) if (re.test(u)) return { kind, name: name || (kind === 'browser' ? 'Mozilla/5.0' : botName(u)), url };
-  return { kind: u ? 'unknown' : 'anonymous', name: botName(u), url };
-}
-// A browser says more than its name: it marks the requests it makes itself (Sec-Fetch-…), and a page it opens also
-// carries Upgrade-Insecure-Requests. A caller that wears a browser's name without any of these marks is a script and is
-// counted as one. On the sea's own server nothing stands in front of the node that would turn such callers away, and
-// the home page says how many of its visits came from people.
-const BROWSER_MARKS = ['sec-fetch-mode', 'sec-fetch-site', 'sec-fetch-dest', 'upgrade-insecure-requests'];
-export const INDEXERS = new Set(['search', 'search-ai', 'ai-crawler']);
-export function callerOf(headers) {
-  const who = classify(headers.get('user-agent'));
-  return who.kind === 'browser' && !BROWSER_MARKS.some((h) => headers.get(h)) ? { ...who, kind: 'tool', name: 'Scripts named like browsers' } : who;
-}
+// ------------------------------------------------------------------ census: who comes in (node/callers.mjs; the front of the node asks the same question, node/front.mjs)
 // The marks alone do not make a person: a program can send them too, and many that read the catalogue do. A person is a
 // browser in which a page of the sea was shown. So every page carries one line at its end, the same for every reader:
 // once the page has been in front of someone (two seconds in view, or the first touch, key or turn of the wheel) it tells
@@ -4049,6 +4015,8 @@ async function handleOne(req, db, cfg = {}) {
   // a read of a listing (/site/<domain>, an entry) by an AI crawler, a search engine or an assistant counts once its answer is known (node/attention.mjs)
   const att = req.method === 'GET' ? attentionOf(db, cfg).hook(path, who, ip) : null;
   // a node that stands alone keeps its own shelf of ready answers (the work a CDN did for it elsewhere); every caller is counted first
+  // (since change 381) and one who already got a copy from the front (node/front.mjs) is only counted
+  if (cfg.onlyCount) { att?.(200); return new Response(null, { status: 204 }); }
   const shelf = cfg.shelf && req.method === 'GET' ? cfg.shelf : null, ready = shelf?.take(req, path, who.kind);
   // (since 3.246) a call to a tool this door does not have: 76 of the calls of the last two weeks were such, an agent using a name it knows from
   // elsewhere, and each ended in an error. Its words are enough for a way: the sonar answers them, and the tools that come closest stand below
@@ -6867,7 +6835,7 @@ async function handleOne(req, db, cfg = {}) {
       return seen1 && r.answers ? html(researchPage(base, r, r.question), 0) : (wantsMarkdown(acc) || a.format === 'md') && r.answers ? new Response(researchText(r), { headers: { 'content-type': 'text/markdown; charset=utf-8', ...hdr, ...CORS } }) : json(r, r.error ? 400 : 200, { ...hdr, ...CORS });
     }
     // (since 3.252) how often the gateway was there and answered (node/uptime.mjs)
-    if (path === UPTIME.path || path === `${UPTIME.path}.json`) { const r = { ...(cfg.uptime ? cfg.uptime.report() : uptimeOf(null, Date.now())), ...(cfg.crowd ? { crowd: cfg.crowd.stats() } : {}) }, o = await cfg.nexus?.outside?.().catch(() => null); if (o) { r.from_outside = o; r.limits = r.limits.map((x) => (/^Measured from inside/.test(x) ? 'The table is measured from inside. What a machine in another data centre saw stands in from_outside; both belong to the same company.' : x)); } return path.endsWith('.json') || !/text\/html/.test(req.headers.get('accept') || '') ? json(r, 200, { 'cache-control': 'public, max-age=30', ...CORS }) : html(uptimePage(base, r), 60); }
+    if (path === UPTIME.path || path === `${UPTIME.path}.json`) { const r = { ...(cfg.uptime ? cfg.uptime.report() : uptimeOf(null, Date.now())), ...(cfg.crowd ? { crowd: cfg.crowd.stats() } : {}), ...(cfg.front ? { front: cfg.front.stats() } : {}) }, o = await cfg.nexus?.outside?.().catch(() => null); if (o) { r.from_outside = o; r.limits = r.limits.map((x) => (/^Measured from inside/.test(x) ? 'The table is measured from inside. What a machine in another data centre saw stands in from_outside; both belong to the same company.' : x)); } return path.endsWith('.json') || !/text\/html/.test(req.headers.get('accept') || '') ? json(r, 200, { 'cache-control': 'public, max-age=30', ...CORS }) : html(uptimePage(base, r), 60); }
     // (since 3.272) what a language model does here, with its numbers and its last examination (node/mind.mjs)
     if (path === '/mind' || path === '/mind.json') { const M = mindOf(db, cfg, base), d = mindDoc(base, M); return path.endsWith('.json') || !/text\/html/.test(req.headers.get('accept') || '') ? json(d, 200, { 'cache-control': 'public, max-age=30', ...CORS }) : html(mindPage(base, d), 60); }
     if (path === ELSEWHERE.path || path === `${ELSEWHERE.path}.json`) return path.endsWith('.json') || !/text\/html/.test(req.headers.get('accept') || '') ? json(elsewhereDoc(base), 200, { 'cache-control': 'public, max-age=300', ...CORS }) : html(elsewherePage(base), 300);
