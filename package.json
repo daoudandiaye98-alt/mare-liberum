@@ -180,7 +180,7 @@
     "proof:checkpay": "node tools/checkpay-proof.mjs",
     "proof:swarm": "node tools/swarm-proof.mjs",
     "proof:cents": "node tools/cents-proof.mjs",
-    "proof:settle": "node tools/settle-proof.mjs",
+    "proof:ownsettle": "node tools/ownsettle-proof.mjs",
     "proof:pdf": "node tools/pdf-proof.mjs",
     "proof:pack": "node tools/pack-proof.mjs",
     "proof:checkout": "node tools/checkout-proof.mjs",
