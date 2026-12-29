@@ -27,7 +27,7 @@ await proof('a whole text is cut at its pages: the title with its source under i
 });
 await proof('the piece that says it comes first, also where the page says it in other words; a page hands out three pieces at most, twins one, and what holds too little of the question stays out', () => {
   const l = find(LAMP, AT, 'What is the maximum number of tasks per list request?'); assert.equal(l[0].url, 'https://docs.lamp.test/api/list', JSON.stringify(l).slice(0, 400)); assert.match(l[0].text, /up to 100/); assert.match(l[0].title, /List tasks/); assert.ok(l[0].sure > 0.3 && l[0].sure <= 1);
-  assert.match(find(LAMP, AT, 'Taskless minimum withdrawal amount and fee')[0].text, /smallest one is 5 USDC/); assert.match(find(LAMP, AT, 'how often is a webhook delivery retried')[0].text, /tried 6 times/); assert.deepEqual(find(LAMP, AT, 'zebra crossing colour'), []);
+  assert.match(find(LAMP, AT, 'Taskless minimum withdrawal amount and fee')[0].text, /smallest one is 5 USDC/); assert.match(find(LAMP, AT, 'how often is a webhook delivery retried')[0].text, /tried 6 times/); assert.deepEqual(find(LAMP, AT, 'zebra crossing colour'), []); assert.deepEqual(find(LAMP, AT, 'zebra crossing colour of the keeper'), [], 'one common word of four');
   const many = Array.from({ length: 9 }, (_, i) => `## Part ${i}\n\nThe anchor chain number ${i} weighs ${i} tons. ${FILL(6)}\n`).join('\n'), long = `# Chains\nSource: https://docs.lamp.test/chains\n\n${many}\n# Copy\nSource: https://docs.lamp.test/copy\n\n${many}\n# Third\nSource: https://docs.lamp.test/third\n\nNothing. ${FILL(3)}\n# Fourth\nSource: https://docs.lamp.test/fourth\n\nNothing. ${FILL(3)}`, r = find(long, AT, 'anchor chain tons', { n: 20 }), per = new Map(); for (const x of r) per.set(x.url, (per.get(x.url) || 0) + 1); assert.ok(r.length > 2 && Math.max(...per.values()) <= F.FULL.perPage, JSON.stringify([...per])); assert.equal(new Set(r.map((x) => x.text.slice(0, 400))).size, r.length, 'the same words twice');
   const names = `# A\nSource: https://docs.lamp.test/a\n\nThe option forced-idr of the encoder. ${FILL(8)}\n# B\nSource: https://docs.lamp.test/b\n\nThe encoder has options. An encoder option, one more option of an encoder. ${FILL(8)}\n# C\nSource: https://docs.lamp.test/c\n\nx ${FILL(8)}\n`; assert.equal(find(names, AT, 'which encoder option is forced-idr')[0].url, 'https://docs.lamp.test/a', 'a name written with a line weighs more than common words');
 });
@@ -99,7 +99,7 @@ await finish('fulltext-proof.mjs', [
   ['a web page counts as a text', 'node/fulltext.mjs', "&& !/^\\s*<(?:!doctype|html)/i.test(r.text) ? r.text : null;", '? r.text : null;'],
   ['the memory never empties', 'node/fulltext.mjs', 'while (books.size > 1 && size() > hold)', 'while (false)'],
   ['a section loses its place on the page', 'node/fulltext.mjs', "url: x.u || p?.url || '',", "url: p?.url || '',"],
-  ['old Sphinx cannot be read', 'node/sitesearch.mjs', 'try { return JSON.parse(s); } catch {', 'try { return JSON.parse(s); } catch { return {}; {'],
+  ['old Sphinx cannot be read', 'node/sitesearch.mjs', 'catch { return JSON.parse(s.replace(', 'catch { return {} || JSON.parse(s.replace('],
   ['any word with the same beginning is a stem', 'node/sitesearch.mjs', '&& ENDING.test(w.slice(t.length))', ''],
   ['the name of a function weighs nothing', 'node/sitesearch.mjs', 'if (f >= 1 && here.length && (exact || here.length < 4)) {', 'if (false) {'],
   ['an old edition counts as much as the one asked for', 'node/sitesearch.mjs', '? 1.6 : named.length ? 0.35 : 1,', '? 1 : 1,'],
