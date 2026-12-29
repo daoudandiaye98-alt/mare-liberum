@@ -105,13 +105,13 @@ function work({ port, host, file, first, limits }) {
 }
 if (!isMainThread && workerData?.mareFront) work(workerData);
 
-// ---- in the node. hands: how many threads; onRows(rows, lost): who got a copy, to be counted; onGone(): no thread holds the door any more, so the node has to open it itself
+// ---- in the node. hands: how many threads; onRows(rows, lost): who got a copy, to be counted (it says how many of them it had no room for); onGone(): no thread holds the door any more, so the node has to open it itself
 export function openFront({ port, host = '127.0.0.1', file = null, hands = Math.min(FRONT.hands, Math.max(1, cpus().length - 1)), limits = {}, onRows = () => {}, onGone = () => {}, log = () => {} } = {}) {
   const L = { ...FRONT, ...limits }, live = new Map(), stats = new Map(); let main = null, ended = false, falls = 0, gone = false, told = 0, uncounted = 0, readyNow; const ready = new Promise((ok) => { readyNow = ok; });
   const lose = () => { if (!live.size && !gone && !ended) { gone = true; readyNow(0); log('mare_front', 'no thread holds the door: the node opens it itself'); onGone(); } };
   function start(i) {
     if (ended) return; let w; try { w = new Worker(fileURLToPath(import.meta.url), { workerData: { mareFront: true, port, host, file, first: i === 0, limits: L }, resourceLimits: { maxOldGenerationSizeMb: L.heapMB, maxYoungGenerationSizeMb: 16 }, execArgv: [], env: {} }); } catch (e) { log('mare_front', e?.message); return lose(); }
-    w.on('message', (m) => { if (m.open) { live.set(i, w); w.postMessage({ main }); if (m.read && i === 0) log('mare_front', `${m.read} copies of the node before`); readyNow(live.size); } if (m.rows) { told += m.rows.length; uncounted += m.lost || 0; try { onRows(m.rows, m.lost || 0); } catch (e) { log('mare_front', e?.message); } } if (m.stats) stats.set(i, m.stats); if (m.log) log('mare_front', m.log); if (m.failed) { log('mare_front', m.failed); w.terminate(); } });
+    w.on('message', (m) => { if (m.open) { live.set(i, w); w.postMessage({ main }); if (m.read && i === 0) log('mare_front', `${m.read} copies of the node before`); readyNow(live.size); } if (m.rows) { told += m.rows.length; uncounted += m.lost || 0; try { uncounted += Number(onRows(m.rows, m.lost || 0)) || 0; } catch (e) { log('mare_front', e?.message); } } if (m.stats) stats.set(i, m.stats); if (m.log) log('mare_front', m.log); if (m.failed) { log('mare_front', m.failed); w.terminate(); } });
     w.on('error', (e) => log('mare_front', e?.message)); w.on('exit', (code) => { live.delete(i); if (ended) return; log('mare_front', `a thread ended (${code})`); if (++falls <= L.tries) setTimeout(() => start(i), 200 * falls).unref?.(); else lose(); }); w.unref(); return w;
   }
   for (let i = 0; i < hands; i++) start(i); setInterval(() => { falls = Math.max(0, falls - 1); }, 60_000).unref();
