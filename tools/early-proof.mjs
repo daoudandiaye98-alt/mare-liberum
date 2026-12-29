@@ -25,6 +25,7 @@ await proof('a task put up a moment ago stands here at the next look, one that w
 });
 await proof('a short answer holds every open task of the board; an empty or a broken one changes nothing; a closed door is not one more task', async () => {
   const a = await labour([keep(2, 90), keep(4, 5000), OTHER], () => ({ tasks: [raw(2, 90)] })); assert.deepEqual(await a.l.fresh(), { came: 0, gone: 1 }); assert.equal((await a.l.work()).tasks.length, 2); const b = await labour([keep(2, 90), OTHER], () => ({ tasks: [] })); assert.equal(await b.l.fresh(), null); assert.equal((await b.l.work()).tasks.length, 2); const c = await labour([keep(2, 90)], () => ({ error: 'busy' })); assert.equal(await c.l.fresh(), null);
+  const e = await labour([keep(2, 90), keep(4, 5000), keep(7, 30, { mode: 'each', left: 3 })], () => ({ tasks: [raw(2, 90)], hasMore: true })); assert.deepEqual(await e.l.fresh(), { came: 0, gone: 0 }, 'a page that is cut short says nothing of what is older, and what pays every entry is looked for by itself'); assert.equal((await e.l.work()).tasks.length, 3);
   assert.equal(await createLabour({ kv: store(), now: () => NOW, places: [], fetchFn: async () => { throw new Error('nobody asks before the first reading'); } }).fresh(), null); assert.equal(newestOpen({ tasks: [raw(1, 2, { hasAccessPassword: true }), raw(2, 2, { status: 'completed' }), raw(3, 2, { expiryTime: at(1) }), { id: 'x' }] }, NOW).length, 0); assert.deepEqual(newestOpen(null, NOW), []); assert.equal(NEWEST.everyMs, 120_000); assert.notEqual(NEWEST.url, EACH.url);
 });
 
@@ -63,7 +64,9 @@ await proof('the maps, the short guide, /earn, /jobs and the interface descripti
 
 await finish('early-proof.mjs', [
   ['a closed task stays', 'node/labour.mjs', '!here.has(t.url) && !gone.has(t.url)', '!here.has(t.url)'],
-  ['whatever is not among the twenty goes', 'node/labour.mjs', 'raw.length < NEWEST.many ? 0 : Math.min(...raw.map((t) => Date.parse(t.createdAt)))', '0'],
+  ['whatever is not among the twenty goes', 'node/labour.mjs', 'raw.length < NEWEST.many && !j.hasMore ? 0 : Math.min(...raw.map((t) => Date.parse(t.createdAt)))', '0'],
+  ['a page that is cut short empties the list', 'node/labour.mjs', 'raw.length < NEWEST.many && !j.hasMore ? 0', 'raw.length < NEWEST.many ? 0'],
+  ['what pays every entry goes and comes', 'node/labour.mjs', "t.mode !== 'each' && !here.has(t.url)", '!here.has(t.url)'],
   ['a task known before is called new', 'node/labour.mjs', '...(o ? (o.first ? { first: o.first } : {}) : { first: at })', '...{ first: at }'],
   ['every look is written down', 'node/labour.mjs', 'if (came || gone.size) await kv.set(', 'if (tasks) await kv.set('],
   ['minutes are read as nothing', 'node/workfind.mjs', '(m|min|h|d)$/i', '(h|d)$/i'],

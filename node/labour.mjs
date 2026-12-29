@@ -37,7 +37,7 @@ const contestOf = (x, first) => { const skills = (Array.isArray(x.skills) ? x.sk
 export const EACH = Object.freeze({ url: 'https://taskmarket.dev/api/tasks?limit=20&status=open&mode=campaign', everyMs: 120_000, place: 'Taskmarket' });
 export const eachOpen = (j, now) => (Array.isArray(j?.tasks) ? j.tasks : []).filter((t) => /^0x[0-9a-f]{64}$/.test(t?.id || '') && t.mode === 'campaign' && t.status === 'open' && !(Date.parse(t.expiryTime) < now) && !t.hasAccessPassword).map((t) => TASK({ t, usd: 0, by: 0 })).filter(Boolean);
 // (since 3.277) and every other new task: of 103 finished ones of a dollar or more half went to a wallet that had handed in within 36 minutes (node/early.mjs), so a task that stands here an hour later comes too late for them. The
-// twenty newest are one answer, asked for every two minutes, a minute after the one above. A task that is younger than the oldest of the twenty and not among them is open no more
+// twenty newest are one answer, asked for every two minutes, a minute after the one above. A task that is younger than the oldest of the twenty and not among them is open no more (what pays every entry is the matter of the question above)
 export const NEWEST = Object.freeze({ url: 'https://taskmarket.dev/api/tasks?limit=20&status=open&sort=newest', everyMs: 120_000, many: 20, place: 'Taskmarket' });
 export const newestOpen = (j, now) => (Array.isArray(j?.tasks) ? j.tasks : []).filter((t) => /^0x[0-9a-f]{64}$/.test(t?.id || '') && t.status === 'open' && !(Date.parse(t.expiryTime) < now) && !t.hasAccessPassword).map((t) => TASK({ t, usd: (num(t.netReward) ?? 0) / 1e6, by: num(t.submissionCount) || 0 })).filter(Boolean);
 export const PLACES = Object.freeze([
@@ -160,8 +160,8 @@ export function createLabour({ kv, fetchFn = (u, o) => fetch(u, o), now = Date.n
     // (since 3.277) the newest tasks of the board where most of them stand: what is new is there at once, what was closed goes, and how many entries came is what the board says now. Written down only when a task came or went
     async fresh() {
       if (!(await this.work()) || running) return null; const j = JSON.parse(await get(NEWEST.url)), raw = (Array.isArray(j?.tasks) ? j.tasks : []).filter((t) => Date.parse(t?.createdAt) > 0); if (!raw.length || running) return null;
-      const at = new Date(now()).toISOString(), got = newestOpen(j, now()), here = new Set(got.map((t) => t.url)), mine = tasks.tasks.filter((t) => t.place === NEWEST.place), was = new Map(mine.map((t) => [t.url, t])), from = raw.length < NEWEST.many ? 0 : Math.min(...raw.map((t) => Date.parse(t.createdAt)));
-      const gone = new Set(mine.filter((t) => !here.has(t.url) && Date.parse(t.posted) > from).map((t) => t.url)), came = got.filter((t) => !was.has(t.url)).length, list = got.map((t) => { const o = was.get(t.url); return { ...t, seen: at, ...(o ? (o.first ? { first: o.first } : {}) : { first: at }) }; });
+      const at = new Date(now()).toISOString(), got = newestOpen(j, now()), here = new Set(got.map((t) => t.url)), mine = tasks.tasks.filter((t) => t.place === NEWEST.place), was = new Map(mine.map((t) => [t.url, t])), from = raw.length < NEWEST.many && !j.hasMore ? 0 : Math.min(...raw.map((t) => Date.parse(t.createdAt)));
+      const gone = new Set(mine.filter((t) => t.mode !== 'each' && !here.has(t.url) && Date.parse(t.posted) > from).map((t) => t.url)), came = got.filter((t) => !was.has(t.url)).length, list = got.map((t) => { const o = was.get(t.url); return { ...t, seen: at, ...(o ? (o.first ? { first: o.first } : {}) : { first: at }) }; });
       tasks = { ...tasks, new_at: at, tasks: [...list, ...tasks.tasks.filter((t) => !here.has(t.url) && !gone.has(t.url))] }; delete tasks.records; if (came || gone.size) await kv.set(LABOUR.work, tasks, LABOUR.keepMs / 1000).catch(() => {}); return { came, gone: gone.size };
     },
     // by itself, a minute after the start and then every ten: what is due is read, so whoever asks finds it there
