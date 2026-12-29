@@ -11,12 +11,13 @@ import { KUNDEN, wordsOf } from './panelwords.mjs';
 import { freeText, packText, pickText, wholeText } from './customerdoor.mjs';
 import { WATCH, leastOf, sameSays, verdict, watchDoc, watchMd, watchPage } from './watchdoor.mjs';
 import { BUILDERS, buildersDoc, buildersMd, buildersPage } from './buildersdoor.mjs';
+import { clientsDoc, clientsMd, clientsPage } from './clientsdoor.mjs'; import { CLIENTS } from './fourthway.mjs';
 import { STUDY, besideHtml, study, studyDoc, studyLine, studyMd, studyPage } from './pricingstudy.mjs';
 import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resultPage, swarmDoc, swarmDoorOf, swarmMd, swarmPage, workDoc, workMd, workPage } from './swarmdoor.mjs';
 
 // every small door that is sold, in the order of the shelf: the lists of the router are made of this one
 export const SMALL_DOORS = Object.freeze([...SHELF, ...SWARM_DOORS, ...PANEL_DOORS]);
-const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, KUNDEN.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, PANEL.versus, WATCH.path, BUILDERS.path, STUDY.path, STUDY.data, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
+const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, KUNDEN.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, PANEL.versus, WATCH.path, BUILDERS.path, CLIENTS.path, STUDY.path, STUDY.data, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
 const mine = (p) => p === CENTS.path || p === CENTS.data || p === SWARM.path || p === SWARM.data || p.startsWith(`${SWARM.path}/`) || panelled(p) || !!smallDoorOf(p);
 export async function smallRoutes(x) {
   const { path, url, req, base, accept, ip, ctx, json, CORS } = x; if (!mine(path)) return null;
@@ -70,6 +71,7 @@ async function panelRoutes(x, { get1, asPage, asText, hdr, none, net, out, wrong
   const doc = async () => panelDoc(base, { days: await P.numbers().catch(() => []) }), html = (body, h = none, status = 200) => new Response(req.method === 'HEAD' ? null : body, { status, headers: { 'content-type': 'text/html; charset=utf-8', ...hdr, ...h } });
   if (path === PANEL.data) return get1 ? json(await doc(), 200, { ...CORS, ...long }) : only('GET, HEAD');
   if (path === BUILDERS.path) { if (!get1) return only('GET, HEAD'); const s = buildersDoc(base); return out(s, () => buildersMd(s), () => buildersPage(base, s), long); }
+  if (path === CLIENTS.path) { if (!get1) return only('GET, HEAD'); const s = clientsDoc(base); return out(s, () => clientsMd(s), () => clientsPage(base, s), long); }
   // what the pricing pages of well-known makers leave open (node/pricingstudy.mjs), as long as its numbers are here
   if (path === STUDY.path || path === STUDY.data) { if (!get1) return only('GET, HEAD'); if (!study()) return wrong('NOT_FOUND', 'there are no numbers here yet', 404, { start: `${base}${PANEL.path}` }); const s = studyDoc(base), h = { 'cache-control': 'public, max-age=3600' }; return path === STUDY.data ? json(s, 200, { ...CORS, ...h }) : out(s, () => studyMd(s), () => studyPage(base), h); }
   // the report of a panel at its own address, for whoever knows its name; and the next look on the house when the last one was no use
@@ -139,7 +141,7 @@ async function byKey(x, d, a, sv) {
   return { res: json({ ...said, session: { used: session?.used, left, looks_left: n, until: session?.until, ...(pay ? { pay_url: pay, then: `your person pays ${MICRO.usd} USD there once, by card, and the key goes on; unpaid, nothing is owed` } : n ? {} : { ten_more: `POST ${base}${PANEL.card} with this key` }) } }, 200, Object.fromEntries(res.headers)), status: 200, look, left, pay, session };
 }
 // how somebody came: by the MCP server, a person in a browser, the skill (from=skill in the address it names), or another program
-const viaOf = (x) => (x.path.startsWith('/mcp/') ? 'mcp' : /text\/html/.test(x.accept) ? 'page' : x.url.searchParams.get('from') === 'skill' ? 'skill' : 'program');
+const viaOf = (x) => (x.path.startsWith('/mcp/') ? 'mcp' : x.url.searchParams.get('from') === CLIENTS.from ? CLIENTS.from : /text\/html/.test(x.accept) ? 'page' : x.url.searchParams.get('from') === 'skill' ? 'skill' : 'program');
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 // the pack a person pays by card (the small credit of the shop, by its payment link): one call opens the key, gives the first look at once and names the page to pay on. With a key that still has looks no
 // second pack is opened
