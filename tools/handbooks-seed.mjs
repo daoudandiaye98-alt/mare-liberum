@@ -112,6 +112,7 @@ thirdweb | thirdweb | https://portal.thirdweb.com/llms.txt | thirdweb
 privy | Privy | https://docs.privy.io/llms.txt | privy
 hyperliquid | Hyperliquid | https://hyperliquid.gitbook.io/hyperliquid-docs/llms.txt | hyperliquid, hyperevm
 jupiter | Jupiter | https://developers.jup.ag/docs/llms.txt | jupiter, jup.ag | swap, solana, token, tokens, api, quote, dex, ultra, lend, perps
+solana | Solana RPC, as QuickNode documents it | https://www.quicknode.com/docs/solana/llms.txt | solana, lamports, lamport, spl token
 helius | Helius | https://www.helius.dev/docs/llms.txt | helius
 quicknode | QuickNode | https://www.quicknode.com/docs/llms.txt | quicknode
 dune | Dune | https://dune.com/docs/llms.txt | dune, dune analytics | query, queries, sql, dashboard, api, onchain, table, tables, analytics, blockchain

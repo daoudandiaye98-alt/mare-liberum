@@ -11,7 +11,7 @@
 // A leaf: get(url, { ms, max }) → { status, text, url } is handed in.
 import { readFileSync } from 'node:fs';
 
-export const HANDBOOKS = Object.freeze({ path: '/handbooks', data: '/handbooks.json', format: 'mare.handbooks/1', dayMs: 24 * 3600e3, againMs: 10 * 60e3, ms: 2200, most: 48, rows: 12_000, bytes: 2_600_000, nested: 2, top: 4, atOnce: 6, q: 400, small: 8, least: 0.12 });
+export const HANDBOOKS = Object.freeze({ path: '/handbooks', data: '/handbooks.json', format: 'mare.handbooks/1', dayMs: 24 * 3600e3, againMs: 10 * 60e3, ms: 2200, most: 48, rows: 12_000, bytes: 2_600_000, nested: 2, top: 4, atOnce: 6, q: 400, small: 8, least: 0.12, clear: 0.45 });
 let file = null; export const bookList = () => (file ||= JSON.parse(readFileSync(new URL('../config/handbooks.json', import.meta.url), 'utf8')));
 const list = (x) => (Array.isArray(x) ? x : []), lower = (s) => String(s ?? '').toLowerCase();
 // words of a text: "getMultipleAccounts" is get, multiple, accounts and the whole; "eth_getLogs" too
@@ -31,11 +31,13 @@ const asked = (q, names = []) => { const own = new Set(names.flatMap(tokens)), a
 // ------------------------------------------------------------------ the file of a maker: "- [title](address): what stands there", under headings
 export function rowsOf(text, at) {
   const out = [], seen = new Set(); let under = '';
+  const put = (title, address, more) => { let u; try { u = new URL(address, at); } catch { return; } if (u.protocol !== 'https:' || u.username || /\.(?:png|jpe?g|svg|gif|webp|zip|pdf|mp4|json|ya?ml)$/i.test(u.pathname)) return; u.hash = ''; if (seen.has(u.href) || out.length >= HANDBOOKS.rows) return; seen.add(u.href);
+    out.push({ title: title.replace(/[*`[\]]/g, '').trim().slice(0, 160), url: u.href, what: more.replace(/^[\s:–—*|-]+|[\s*|]+$/g, '').replace(/[*`]/g, '').slice(0, 260), under, index: /(?:^|\/)(?:llms[\w-]*\.txt|_llms\/[\w/-]+\.txt)$/.test(u.pathname) }); };
   for (const l of String(text ?? '').slice(0, HANDBOOKS.bytes).split('\n')) {
     const h = /^#{1,6}\s+(.{1,160})/.exec(l); if (h && !/\]\(/.test(l)) { under = h[1].replace(/[#*`]/g, '').trim().slice(0, 80); continue; }
-    if (!l.includes('](')) continue; const m = [...l.matchAll(/\[((?:[^[\]\n]|\[[^[\]\n]*\]){1,220})\]\(\s*<?([^\s)>]+)>?(?:\s+"[^"]*")?\s*\)/g)];
-    m.forEach((x, i) => { let u; try { u = new URL(x[2], at); } catch { return; } if (u.protocol !== 'https:' || u.username || /\.(?:png|jpe?g|svg|gif|webp|zip|pdf|mp4|json|ya?ml)$/i.test(u.pathname)) return; u.hash = ''; if (seen.has(u.href) || out.length >= HANDBOOKS.rows) return; seen.add(u.href);
-      const what = l.slice(x.index + x[0].length, m[i + 1]?.index ?? l.length).replace(/^[\s:–—*|-]+|[\s*|]+$/g, '').replace(/[*`]/g, '').slice(0, 260); out.push({ title: x[1].replace(/[*`[\]]/g, '').trim().slice(0, 160), url: u.href, what, under, index: /(?:^|\/)(?:llms[\w-]*\.txt|_llms\/[\w/-]+\.txt)$/.test(u.pathname) }); });
+    // some write a page as "- Its title: https://address" without brackets
+    if (!l.includes('](')) { const y = /^\s*(?:[-*+]|\d+[.)])\s+([^\n]{2,200}?)\s*(?::|–|—|\s-)\s+<?(https:\/\/[^\s<>)\]]+)>?\s*(.{0,260})$/.exec(l); if (y) put(y[1], y[2].replace(/[.,;]$/, ''), y[3]); continue; } const m = [...l.matchAll(/\[((?:[^[\]\n]|\[[^[\]\n]*\]){1,220})\]\(\s*<?([^\s)>]+)>?(?:\s+"[^"]*")?\s*\)/g)];
+    m.forEach((x, i) => put(x[1], x[2], l.slice(x.index + x[0].length, m[i + 1]?.index ?? l.length)));
   }
   return out;
 }
@@ -78,7 +80,8 @@ export function createHandbooks({ books = [], at = null, get, now = () => Date.n
   // the pages of one book that speak of the question. A maker with many products keeps an index of indexes: the one or two that fit are opened too
   async function look(b, q, { n = HANDBOOKS.top, ms = HANDBOOKS.ms } = {}) {
     const end = now() + ms, left = () => end - now(), words = asked(q, b.says), also = meant(q, words), x = await inTime(open(b.at), ms); if (!x) return []; const tell = (r) => ({ title: r.title, url: r.url, what: r.what || undefined, book: b.id, name: b.name, sure: Math.round(r.sure * 100) / 100, s: r.s });
-    if (x.small) return [{ title: `${b.name}: what its maker tells agents`, url: x.small.url, book: b.id, name: b.name, sure: 0.5, s: 1, text: x.small.text }, ...rank(x.shelf, words, { n: 3, also }).map(tell)].slice(0, n);
+    // a short file is a text of its own: it stands first, except where one of its pages plainly speaks of the question
+    if (x.small) { const l = rank(x.shelf, words, { n: 3, also }).map(tell), clear = l.filter((r) => r.sure >= HANDBOOKS.clear); return [...clear, { title: `${b.name}: what its maker tells agents`, url: x.small.url, book: b.id, name: b.name, sure: 0.5, s: 1, text: x.small.text }, ...l.filter((r) => !clear.includes(r))].slice(0, n); }
     const best = rank(x.shelf, words, { n: n * 3, also }), into = best.filter((r) => r.index).slice(0, HANDBOOKS.nested), pages = best.filter((r) => !r.index); const more = into.length && left() > 150 ? (await Promise.all(into.map((r) => inTime(open(r.url), left()).then((y) => (y ? rank(y.shelf, words.filter((w) => !new Set(tokens(r.title)).has(w)), { n, also }).filter((p) => !p.index).map((p) => ({ ...p, s: p.s * 1.15 })) : []))))).flat() : [];
     const seen = new Set(); return [...pages, ...more].filter((r) => r.sure >= HANDBOOKS.least && !seen.has(r.url) && seen.add(r.url)).sort((a, c) => c.s - a.s).slice(0, n).map(tell);
   }

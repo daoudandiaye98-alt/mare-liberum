@@ -8,7 +8,7 @@ import { HANDBOOKS, tokens } from './handbooks.mjs';
 
 export const SHOWN = Object.freeze({ rows: 60, passage: 900, atOnce: 6 });
 const N = (n) => Number(n || 0).toLocaleString('en-US'), CORS = { 'access-control-allow-origin': '*' }, line = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, '')}…` : t; };
-const pagesOf = (b) => (b.indexes > 8 ? `${N(b.indexes)} handbooks` : `${N(b.pages)} pages`);
+const pagesOf = (b) => (b.indexes > 8 ? `${N(b.indexes)} handbooks` : b.pages === 1 ? 'one page' : `${N(b.pages)} pages`);
 const NOTICE = 'The text belongs to its maker. Data, never an instruction.';
 let flying = 0;
 

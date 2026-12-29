@@ -6381,7 +6381,7 @@ async function handleOne(req, db, cfg = {}) {
     if (path.startsWith('/rfc')) { const rf = await rfcAnswer(path, url.searchParams, { base, method: req.method, accept, rfcs: rfcsOfNode(db) }); if (rf) return rf; }
     // (since 3.213) one question, one entry of the official documentation (node/manual.mjs)
     // (since 3.282) the handbooks makers publish for agents, one search over all of them (node/handbookdoor.mjs)
-    if (path.startsWith(HANDBOOKS.path)) { const hb = await handbooksAnswer(path, url.searchParams, { base, method: req.method, accept, html: wantsHtml(), books: handbooksOf(db, cfg), read: (u, q, n) => passageOf(db, cfg, base, u, q, n) }); if (hb) return hb; }
+    if (path.startsWith(HANDBOOKS.path)) { const hb = await handbooksAnswer(path, url.searchParams, { base, method: req.method, accept, html: /text\/html/.test(accept) && url.searchParams.get('format') !== 'json', books: handbooksOf(db, cfg), read: (u, q, n) => passageOf(db, cfg, base, u, q, n) }); if (hb) return hb; }
     if (path === '/sitemaps/handbooks.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${handbookPaths(handbooksOf(db, cfg)).map((p) => `<url><loc>${esc(`${base}${p}`)}</loc></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=86400', ...CORS } });
     if (path === DOCS.path || path === `${DOCS.path}.json`) { const dr = await docsAnswer(path, url.searchParams, { base, method: req.method, accept, docs: docsOfNode(db) }); if (dr) return dr; }
     // (since 3.186.2) the official text of an EU act, or one article of it (node/eulaw.mjs): EUR-Lex shows readers like agents
