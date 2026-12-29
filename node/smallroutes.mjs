@@ -11,7 +11,7 @@ import { KUNDEN, wordsOf } from './panelwords.mjs';
 import { freeText, packText, pickText, wholeText } from './customerdoor.mjs';
 import { WATCH, leastOf, sameSays, verdict, watchDoc, watchMd, watchPage } from './watchdoor.mjs';
 import { BUILDERS, buildersDoc, buildersMd, buildersPage } from './buildersdoor.mjs';
-import { STUDY, besideHtml, study, studyDoc, studyMd, studyPage } from './pricingstudy.mjs';
+import { STUDY, besideHtml, study, studyDoc, studyLine, studyMd, studyPage } from './pricingstudy.mjs';
 import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resultPage, swarmDoc, swarmDoorOf, swarmMd, swarmPage, workDoc, workMd, workPage } from './swarmdoor.mjs';
 
 // every small door that is sold, in the order of the shelf: the lists of the router are made of this one
@@ -86,7 +86,7 @@ async function panelRoutes(x, { get1, asPage, asText, hdr, none, net, out, wrong
   if (path === PANEL.versus && !(mine && a.against && wants)) { const v = versusDoc(base), lack = wants && (mine || a.against) ? `${mine ? 'Name their page as well' : 'Name your page as well'}` : null; return lack && !asPage ? wrong('INVALID_ARGUMENT', `${lack}: GET ${base}${PANEL.path}?url=<your page>&against=<their page>`) : out(v, () => versusMd(v), () => versusPage(base, v, { asked: a, said: lack }), lack ? none : long); }
   if (a.against && !mine && wants && path === PANEL.path && !asPage) return wrong('INVALID_ARGUMENT', `against is the page yours is compared with; url names yours: GET ${base}${PANEL.path}?url=<your page>&against=<their page>`);
   const picking = path === PICKING, asked = picking ? !!(a.a && a.b) || Array.isArray(a.versions) : mine, D = PANEL_DOORS.find((d) => d.id === (picking ? 'pick' : 'customers'));
-  if (!asked || !wants) { if (picking) return asPage ? html(pickPage(base, null), long) : json({ use: `${base}/pick?a=<text>&b=<text>`, more: 'c to f for up to six versions; what, goal and who say what it is, what the reader should do and who he is', free: `${PANEL.free.pick} a day for one network, then ${base}${D.path} for ${(D.micro / 1e6).toFixed(2)} USD`, page: `${base}${PANEL.path}` }, 200, { ...hdr, ...long }); const s = await doc(); return out(s, () => panelMd(s), () => panelPage(base, s, { lang: a.lang }), long); }
+  if (!asked || !wants) { if (picking) return asPage ? html(pickPage(base, null), long) : json({ use: `${base}/pick?a=<text>&b=<text>`, more: 'c to f for up to six versions; what, goal and who say what it is, what the reader should do and who he is', free: `${PANEL.free.pick} a day for one network, then ${base}${D.path} for ${(D.micro / 1e6).toFixed(2)} USD`, page: `${base}${PANEL.path}` }, 200, { ...hdr, ...long }); const s = await doc(); return out(s, () => panelMd(s), () => panelPage(base, s, { lang: a.lang, beside: studyLine(a.lang === 'de' ? 'de' : 'en') }), long); }
   const slow = busy(); if (slow) return slow;
   // a key with bought calls: the page of whoever paid by card comes back here with it
   const sv = wants && !picking ? keyIn(x, a) : null; if (sv && (a.key || sv.bad || (await x.callsOn(sv)) >= D.units)) { const r = await byKey(x, D, a, sv); return asPage ? html(cardPage(base, { ...r, key: rawKey(x, a), asked: a }), none, r.look ? 200 : r.status) : r.res; }
