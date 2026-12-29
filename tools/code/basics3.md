@@ -364,7 +364,7 @@ npm run test -- --test-name-pattern="price"
 ## js-express | javascript | Write an API with Express
 must: express
 not: install fastapi
-also: js middleware example node api simple server route post json body error handler with a in create how to
+also: js middleware example node api simple server route post json body error handler with a in create how to parse read
 src: https://expressjs.com/en/guide/using-middleware.html | next
 alone: 1
 says: Order matters: middleware first, the error handler with its four arguments last.
@@ -644,7 +644,7 @@ kubectl scale deployment/web --replicas=3
 
 ## k8s-forward | kubernetes | Reach a service of the cluster from your machine
 must: kubernetes/kubectl/k8s forward/port-forward/port/access
-also: port a to service pod local from locally the forwarding with
+also: port a to service pod local from locally the forwarding with expose
 src: https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/ | port-forward
 alone: 1
 says: Your port first, the one in the cluster second; it lasts as long as the command runs.
@@ -867,11 +867,11 @@ u, Ctrl+R      undo, and again         gg, G      to the top, to the end
 ## sh-find-options | shell | Find with several conditions
 must: find case/insensitive/type/modified/today/recent/recently/empty/multiple linux/bash/shell/command
 not: delete large text
-also: files file command in the last with by names directory changed or case-insensitive extensions day
+also: files file command in the last with by names directory changed or case-insensitive extensions day 24 hours hour
 src: https://man7.org/linux/man-pages/man1/find.1.html | -mmin
 says: -iname does not mind capitals, -mmin counts minutes, brackets hold an "or" together.
 ```bash
-find . -type f -mmin -60
+find . -type f -mmin -60                 # the last hour; -mtime -1 the last 24
 find . -type f \( -iname '*.jpg' -o -iname '*.png' \)
 find . -type d -empty
 ```
@@ -880,7 +880,7 @@ SNIPPET | grep -c A.JPG | grep -qx 2
 
 ## sh-nginx-proxy | nginx | Put nginx in front of your program
 must: nginx reverse/proxy/proxy_pass/redirect/https
-also: a config http to configuration with ssl for node example websocket and server domain
+also: a config http to configuration with ssl for node example websocket and server domain app application port
 src: https://nginx.org/en/docs/http/ngx_http_proxy_module.html | proxy_set_header
 alone: 1
 says: Test first with nginx -t; certbot --nginx fills in the certificate.

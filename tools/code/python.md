@@ -589,8 +589,8 @@ SNIPPET
 assert I.open("small.jpg").size==(800,200)
 
 ## py-dataclass | python | Define a dataclass
-must: define/create/make/write/use dataclass/dataclasses
-also: python with default values a simple list
+must: dataclass/dataclasses
+also: python with default values a simple list define create make write use an
 src: https://docs.python.org/3/library/dataclasses.html | default_factory
 says: The init, the comparison and the printout come by themselves; a list as default needs a factory.
 ```python
