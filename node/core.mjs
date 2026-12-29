@@ -6218,8 +6218,9 @@ async function handleOne(req, db, cfg = {}) {
       const a = Object.fromEntries(url.searchParams); let target = '';
       // the engine room (node/press.mjs, since 3.35): since=<etag> and budget=<tokens> in its own form are the engine's, not the page's
       const eng = engineOn(cfg, immune) ? readerParams(url, path) : null;
+      // (since 3.282) and from= with a name the sea gave out itself (node/adoption.mjs): until 3.281 the page behind /r/ was asked with our own ?from=taskmarket
       if (path === '/read') target = a.url || '';
-      else if (path.length > 3) { target = addressIn(path.slice(3)); const sp = new URLSearchParams(url.search); for (const k of ASKS_ITSELF.test(target) ? ['tag', '__p'] : ['tag', 'q', 'format', '__p', ...(pearlsAsked(null, url) ? ['pay', 'pay_id'] : []), ...(eng?.strip || [])]) sp.delete(k); const rest = sp.toString(); if (rest) target += `?${rest}`; }
+      else if (path.length > 3) { target = addressIn(path.slice(3)); const sp = new URLSearchParams(url.search); for (const k of ASKS_ITSELF.test(target) ? ['tag', '__p'] : ['tag', 'q', 'format', '__p', ...(pearlsAsked(null, url) ? ['pay', 'pay_id'] : []), ...(eng?.strip || [])]) sp.delete(k); if (channelOf(sp.get('from'))) sp.delete('from'); const rest = sp.toString(); if (rest) target += `?${rest}`; }
       const wantJson = a.format === 'json' || (/application\/json/.test(req.headers.get('accept') || '') && !/text\/html/.test(req.headers.get('accept') || ''));
       if (!target) return new Response(readerPage(base), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', ...CORS } });
       // (since 3.265) the second chance (node/chance.mjs): after= (or X-Mare-After on /r/) says why the caller's own read failed. After a login, a payment, a
