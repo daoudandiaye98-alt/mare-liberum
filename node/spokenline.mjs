@@ -34,7 +34,7 @@ export function asWritten(sentence, line, value, lang = 'en') {
 }
 export function sameLine(sentence, line, value, lang = 'en') {
   const s = String(sentence ?? '').trim(); if (s.length < 8 || s.length > 320 || /https?:|[<>{}\n]/.test(s)) return false;
-  const there = [...figures(line), ...clock24(line)], here = figures(s); if (!here.every((f) => there.some((x) => meets(f, x)))) return false;
+  const there = [...figures(line), ...clock24(line), ...(/(?<!\p{L})(?:one|ein|eine[mnrs]?)(?!\p{L})/iu.test(line) ? [readings('1')] : [])], here = figures(s); if (!here.every((f) => there.some((x) => meets(f, x)))) return false;
   // a month that is said has to be one of the line, by its number or by its name
   const months = new Set([...named(line, 'en'), ...named(line, 'de'), ...[...String(line).matchAll(/\d{4}-(\d\d)(?:-\d\d)?/g)].map((m) => Number(m[1]))]); for (const m of named(s, lang)) if (!months.has(m)) return false;
   // and what was asked for has to be said
@@ -42,5 +42,7 @@ export function sameLine(sentence, line, value, lang = 'en') {
   if (day) return here.some((f) => meets(f, readings(String(Number(day[3]))))) && here.some((f) => meets(f, readings(day[1])));
   if (/^-?[\d.,'’]+$/.test(v)) { const own = readings(v.replace(/^-/, '')); return here.some((f) => meets(f, own) || meets(f, typeof value === 'number' && !Number.isInteger(value) ? [{ raw: v, n: Math.abs(value), d: 9 }] : own)); }
   // "2–6 °C" said as "two to six" is a figure nobody has compared
-  if (!figures(v).every((f) => here.some((x) => meets(x, f)))) return false; if (v.length > 80 || !/\p{L}{3}/u.test(v)) return true; const w = wordly(s); return (v.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).every((x) => w.includes(` ${x} `) || w.includes(` ${x}s `));
+  if (!figures(v).every((f) => here.some((x) => meets(x, f)))) return false; if (v.length > 80 || !/\p{L}{3}/u.test(v)) return true; const w = wordly(s), words = (v.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter((x) => !/^(?:the|and|und|der|die|das)$/.test(x)), said = words.filter((x) => w.includes(` ${x} `) || w.includes(` ${x}s `)).length;
+  // ("William Alexander of the Netherlands" is the king "van Nederland" in Dutch: two words of three are enough where the language is another one)
+  return said === words.length || (!/^(?:en|de)$/.test(lang) && words.length > 2 && said * 3 >= words.length * 2);
 }
