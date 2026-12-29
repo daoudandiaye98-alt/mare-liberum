@@ -34,12 +34,13 @@ const bits = (s) => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean),
 // (MUST, SHOULD and MAY in capitals are words of a standard, in small letters they are words of the question)
 export const askWords = (q, n) => { const t = String(q || '').replace(new RegExp(`\\brfc[\\s-]?0*${n}\\b`, 'gi'), ' '), big = new Set((t.match(/\b(?:MUST|SHOULD|MAY|SHALL|DEFINE)\b/g) || []).map((w) => w.toLowerCase())); return [...new Set(bits(t).filter((w) => big.has(w) || (!STOP.has(w) && (w.length > 1 || /\d/.test(w)))).map(stem))].slice(0, 14); };
 // the sections that answer the words best first: a word in the title counts most, a rare word more than one that stands everywhere
-export function rankSections(list, words) {
-  if (!words.length) return [];
+// (since 3.283) a heading that stands whole in the question is what was asked for: "Too Many Requests" is 4. 429 Too Many Requests, not 5. 431 Request Header Fields Too Large (found by a stranger's agent on 30 December 2026)
+export function rankSections(list, words, q = '') {
+  if (!words.length) return []; const said = ` ${bits(q).join(' ')} `, whole = (t) => { const b = bits(t).filter((w) => !/^\d+$/.test(w)); return b.length > 1 && said.includes(` ${b.join(' ')} `) ? b.length : 0; };
   const rows = list.map((s, i) => { const t = new Set(bits(s.title).map(stem)), body = bits(s.text).map(stem), f = new Map(); for (const w of body) f.set(w, (f.get(w) || 0) + 1); return { s, i, t, f, len: body.length }; });
   const idf = new Map(words.map((w) => [w, Math.log2(1 + rows.length / (1 + rows.filter((r) => r.t.has(w) || r.f.has(w)).length))]));
   const avg = rows.reduce((n, r) => n + r.len, 0) / Math.max(1, rows.length) || 1;
-  for (const r of rows) { r.got = 0; r.score = 0; for (const w of words) { const tf = r.f.get(w) || 0, k = idf.get(w); if (r.t.has(w)) r.score += 3.2 * k; if (tf) r.score += k * (tf * 2.2) / (tf + 1.2 * (0.4 + 0.6 * (r.len / avg))); if (tf || r.t.has(w)) r.got++; } r.score *= 0.5 + r.got / (2 * words.length); if (!r.len) r.score *= 0.3; }
+  for (const r of rows) { r.got = 0; r.score = 0; for (const w of words) { const tf = r.f.get(w) || 0, k = idf.get(w); if (r.t.has(w)) r.score += 3.2 * k; if (tf) r.score += k * (tf * 2.2) / (tf + 1.2 * (0.4 + 0.6 * (r.len / avg))); if (tf || r.t.has(w)) r.got++; } r.score *= 0.5 + r.got / (2 * words.length); if (!r.len) r.score *= 0.3; const w = whole(r.s.title); if (w && r.len) r.score += 6 * w; }
   return rows.filter((r) => r.score > 0).sort((a, b) => b.score - a.score || a.i - b.i);
 }
 // at most `max` characters of a section: whole when it fits, else the paragraphs that hold the words, in their order, or its start
@@ -81,7 +82,7 @@ export function createRfcs({ get = grab, now = () => Date.now() } = {}) {
     const words = askWords(q, n), list = d.sections.map((s) => `${s.n} ${s.title}`), at = (s) => `https://www.rfc-editor.org/rfc/rfc${n}.html#${/^[A-Z]$/.test(s) ? 'appendix' : 'section'}-${s}`;
     // words that stand nowhere in this RFC are named; where they are half of the question or more, another RFC is the place to look
     const all = section ? null : new Set(d.sections.flatMap((x) => bits(`${x.title} ${x.text}`)).map(stem)), missing = all ? words.filter((w) => !all.has(w)) : [];
-    const ranked = section || missing.length * 2 >= Math.max(1, words.length) ? [] : rankSections(d.sections, words), s = section ? d.sections.find((x) => x.n.toLowerCase() === String(section).toLowerCase()) : ranked[0]?.s;
+    const ranked = section || missing.length * 2 >= Math.max(1, words.length) ? [] : rankSections(d.sections, words, q), s = section ? d.sections.find((x) => x.n.toLowerCase() === String(section).toLowerCase()) : ranked[0]?.s;
     if (!s) return { status: 200, found: false, ...about, why: section ? `this RFC has no section ${section}` : words.length ? `not in this RFC: ${missing.join(', ') || 'the words of the question'}` : undefined, sections: shortList(list, !!(section || words.length)), source: `https://www.rfc-editor.org/rfc/rfc${n}.html` };
     // a heading with nothing under it stands for its first subsection
     const i = d.sections.indexOf(s), text = s.text || (d.sections[i + 1]?.n.startsWith(`${s.n}.`) ? `${d.sections[i + 1].n}. ${d.sections[i + 1].title}\n\n${d.sections[i + 1].text}` : ''), c = cutTo(text, words);
