@@ -251,6 +251,8 @@ await proof('the daily IndexNow batch carries every guide among the hubs and /op
   assert.equal(out.status, 202); const paths = indexNowBody.urlList.map((u) => u.slice(BASE.length) || '/');
   for (const p of PATHS) assert.ok(paths.indexOf(p) >= 0 && paths.indexOf(p) < HUB_PATHS.length, `${p} among the hubs`);
   const at = paths.indexOf('/openapi/reader.json'); assert.ok(at >= HUB_PATHS.length, 'the OpenAPI document among the pages that list'); assert.equal(paths[at - 1], '/openapi.json', 'beside /openapi.json');
+  // (since 3.279) and it is not filled up with pages that stayed as they were: 6,743 of the 10,000 told on 29 December 2026
+  assert.ok(!paths.some((p) => /^\/(?:check|atlas\/country|e)\//.test(p)), 'no page a day in turn'); assert.deepEqual(Object.keys(out.order), ['hubs', 'lists', 'changed']);
 });
 await proof('llms.txt: a section "Guides for developers" with each guide and the OpenAPI document; its figures are the sources\'; "Every door" names /openapi/reader.json', () => {
   const l = SITE['/llms.txt'].body, sec = /## Guides for developers\n\n([\s\S]*?)\n## /.exec(l)?.[1]; assert.ok(sec, 'the section');
@@ -366,6 +368,7 @@ const BREAK = [
   // (since 3.40 both scrape doors are served and documented: the control takes one door away instead of writing one in too early)
   ['a scrape door claimed that is not served', 'node/core.mjs', 'const fc = /^\\/v([12])\\/scrape$/.exec(path);', 'const fc = /^\\/v([2])\\/scrape$/.exec(path);'],
   ['a status the code does not answer', 'node/readerapi.mjs', "            413: err(`The body is larger than ${mb} MB.`),", "            413: err(`The body is larger than ${mb} MB.`),\n            418: err('A teapot.'),"],
+  ['the daily post is filled up with pages that stayed as they were', 'node/core.mjs', '[hubs, lists, changed].flat()', '[hubs, lists, changed, CC_LIST.map((c) => `/atlas/country/${c}`)].flat()'],
   ['the OpenAPI document out of the IndexNow lists', 'node/core.mjs', "'/openapi.json', '/openapi/reader.json', ", "'/openapi.json', "],
   ['llms.txt without the guides', 'site/llms.txt', '## Guides for developers\n', '## Guides\n'],
   ['a gateway default changed in its file, not on the page', 'integrations/gateways/litellm_mare_compress.py', '"MARE_COMPRESS_MIN_CHARS", 2000, int)', '"MARE_COMPRESS_MIN_CHARS", 3000, int)'],
