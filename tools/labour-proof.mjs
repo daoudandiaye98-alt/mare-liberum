@@ -153,7 +153,7 @@ await finish('labour-proof.mjs', [
   ['the board does not say how many tasks take only some', 'node/labour.mjs', 'if (n.only_for_some) s.push(', 'if (false) s.push('],
   ['the title names a month nobody read', 'node/pages.mjs', "month: 'long', year: 'numeric', timeZone: 'UTC' }) : null;\n  // the answer,", "month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'December 2026';\n  // the answer,"],
   ['the count is not described as data', 'node/pages.mjs', '...(month ? [{ ', '...(false ? [{ '],
-  ['a deposit for the listing is pay', 'node/labour.mjs', "deposit: DEPOSIT.test(x.t.description || '') }", 'deposit: false }'],
+  ['a deposit for the listing is pay', 'node/labour.mjs', "deposit: DEPOSIT.test(x.t.description || ''), by:", 'deposit: false, by:'],
   ['the deposit counts among the rewards', 'node/labour.mjs', "x.t.mode !== 'campaign' && !DEPOSIT.test(x.t.description || '')", "x.t.mode !== 'campaign'"],
   ['whom a task takes is lost', 'node/labour.mjs', 'only: gatesOf(x.t),', 'only: [],'],
   ['a task for some stands among those for all', 'node/labour.mjs', ' && !gatesOf(x.t).length)', ')'],
@@ -189,6 +189,6 @@ await finish('labour-proof.mjs', [
   ['a sum is told that nobody read', 'node/compared.mjs', "if (now?.at && t && has(t.usual_reward_usd)) pay.push(", "pay.push('The pay is small.'); if (now?.at && t && has(t.usual_reward_usd)) pay.push("],
   ['who pays most is told without a number', 'node/compared.mjs', '...(most.length ? [[', '...(true ? [['],
   ['the page speaks of itself before it answers', 'node/pages.mjs', '<div id="in-short">${inShort(n)', '<div id="later">${inShort(n)'],
-  ['the places stand nowhere side by side', 'node/pages.mjs', 'table = comparedHtml(n, r.selling?.numbers, esc)', "table = ''"],
-  ['the questions are gone', 'node/pages.mjs', 'asked = answersHtml(n, r.selling?.numbers, base, esc)', "asked = ''"],
+  ['the places stand nowhere side by side', 'node/pages.mjs', 'table = comparedHtml(n, r.selling?.numbers, esc, ', "table = ((..._) => '')(n, r.selling?.numbers, esc, "],
+  ['the questions are gone', 'node/pages.mjs', 'asked = answersHtml(n, r.selling?.numbers, base, esc, [', "asked = ((..._) => '')(n, r.selling?.numbers, base, esc, ["],
 ]);

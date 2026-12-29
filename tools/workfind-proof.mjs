@@ -292,7 +292,7 @@ await finish('workfind-proof.mjs', [
   ['today is one of the days before', 'node/flow.mjs', 'before = got.slice(1).map(of);', 'before = got.map(of);'],
   ['the programs that read the lists are named nowhere', 'node/core.mjs', 'cards: cds, readers: rds,', 'cards: cds,'],
   ['the whole list is cut like the others', P, 'const shown = whole ? WORKFIND.whole : WORKFIND.shown;', 'const shown = WORKFIND.shown;'],
-  ['what a board needs stands at every task of the whole list', P, 'fits_by, how_it_pays, ...t }) => ({ ...t,', 'fits_by, how_it_pays, ...t }) => ({ ...t, needs,'],
+  ['what a board needs stands at every task of the whole list', P, 'fits_by, how_it_pays, asked_by, ...t }) => ({ ...t,', 'fits_by, how_it_pays, asked_by, ...t }) => ({ ...t, needs,'],
   ['the whole list is the short one', 'node/core.mjs', '(whole ? wholeDoc(found, base) : d)', 'd'],
   ['the page of the whole list is the finder', 'node/workpage.mjs', 'if (d.whole && !news) return wholePage(base, d);', ''],
   ['nobody who reads the jobs hears of the whole list', P, 'whole_list: `GET ${base}${WORKFIND.path}/all`, what_fits', 'what_fits'],
