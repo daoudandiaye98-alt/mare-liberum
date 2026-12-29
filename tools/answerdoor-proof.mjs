@@ -128,6 +128,12 @@ await proof('the page in two languages, as text and as data: the address, the st
   }
   const t = P.TRIED; assert.equal(t.right + t.wrong + t.nothing, t.questions); assert.ok(t.right > t.questions / 2 && t.rows.length >= 8); for (const r of t.rows) { assert.ok(r.q && r.a && r.s > 0 && /^(?:en|de)$/.test(r.l)); assert.equal(german(r.q), r.l === 'de', r.q); } const { DE, EN } = { DE: (await ask('/de/datenschutz', { accept: 'text/html' })).x, EN: (await ask('/privacy', { accept: 'text/html' })).x }; assert.match(DE, /Antworten für Assistenten zu Hause/); assert.match(DE, /höchstens zehn Minuten im Arbeitsspeicher/); assert.match(EN, /Answers for assistants at home/); assert.match(EN, /ten minutes at most/);
 });
+await proof('an entry about a home or a model of one\'s own leads to the page first, a shop never; whoever comes to it from an assistant or a search engine is counted by its name', async () => {
+  const { nextPages, AT_HOME } = await import('../node/nextpages.mjs'), { arrivalDoor, ARRIVAL } = await import('../node/arrivals.mjs'), e = (description, kind = 'mcp') => ({ identifier: `urn:air:registry.example:com.maker:${kind}`, displayName: 'A tool', description, tags: [], metadata: { kind } });
+  for (const d of ['Control Home Assistant from your agent', 'MCP bridge for Ollama models', 'Smart-home scenes by voice', 'Works with LM Studio and Open WebUI']) { const l = nextPages(e(d)).map((p) => p.path); assert.equal(l[0], '/home-assistant', d); assert.ok(l.length <= 5 && new Set(l).size === l.length); }
+  for (const d of ['Weather forecast for any city', 'An assistant for your home page', 'Search Olla recipes']) assert.ok(!AT_HOME.test(d) && !nextPages(e(d)).some((p) => p.path === '/home-assistant'), d); assert.ok(!nextPages(e('Smart home bulbs and plugs', 'merchant')).some((p) => p.path === '/home-assistant'));
+  assert.equal(arrivalDoor('/home-assistant?utm_source=chatgpt.com'), 'house'); assert.equal(arrivalDoor('/de/home-assistant'), 'house'); assert.equal(arrivalDoor('/de/home-assistants'), 'other'); assert.ok(ARRIVAL.doors.includes('house'));
+});
 clearInterval(HOLD);
 
 await finish('answerdoor-proof.mjs', [
@@ -155,6 +161,9 @@ await finish('answerdoor-proof.mjs', [
   ['the register does not hear of it', 'node/echo.mjs', "'server-answer.json', ", ''],
   ['it stands on no map', 'node/hubs.mjs', "['/home-assistant', 'weekly', 1], ", ''],
   ['it stands in no catalogue', 'node/core.mjs', 'url: `${base}${ANSWERDOOR.mcp}/server-card.json`,', 'url: `${base}/nowhere`,'],
+  ['an entry about a home leads elsewhere', 'node/nextpages.mjs', '? [...F.house] : [];', '? [] : [];'],
+  ['a shop leads to the page for homes', 'node/nextpages.mjs', "AT_HOME.test(words) && e?.metadata?.kind !== 'merchant' ?", 'AT_HOME.test(words) ?'],
+  ['who comes to the page counts among the others', 'node/arrivals.mjs', "return 'house';", "return 'other';"],
   ['the door is shut', 'node/core.mjs', 'if (path === ANSWERDOOR.mcp || (path === ANSWERDOOR.path', 'if (false || (path === ANSWERDOOR.path'],
   ['the page promises what was not counted', 'node/homedoor.mjs', 'questions: 60, right:', 'questions: 61, right:'],
 ]);
