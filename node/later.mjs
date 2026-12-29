@@ -14,7 +14,7 @@ export function openGoal(path, j) {
   if (LATER.sonar.test(path)) return j.signature || !j.route_id ? null : openTicket(j) ? String(j.goal || '') : null;
   if (path === LATER.mcp) { const t = j.result?.structuredContent; return t?.route_id && !j.result.isError && openTicket(t) ? String(t.goal || '') : null; }
   // (since 3.248) the open MCP door: think hands over an answer (node/thinkshort.mjs); without one, or with one that only opened, the goal is open
-  if (path === LATER.open) { const t = j.result?.structuredContent; return t?.task && 'next' in t && !j.result.isError && !(t.paths || []).length && (!t.answer || t.answer.stage === 'opened') ? String(t.task) : null; }
+  if (path === LATER.open) { const t = j.result?.structuredContent; return t?.task && 'next' in t && !j.result.isError && !(t.paths || []).length && (!t.answer || /^none\b/.test(String(t.answer)) || t.answer.stage === 'opened') ? String(t.task) : null; }
   return null;
 }
 // (since 3.248) an agent that has the tools and no way to open an address leaves its task with the tool it already called: think with keep true

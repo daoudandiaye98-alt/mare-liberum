@@ -31,7 +31,7 @@ export function controlsOf(source, has = () => true) {
 // the lines that are gone: [{ proof, file, line }]
 export function lost(root, only = []) {
   const held = new Map(), read = (f) => { if (!held.has(f)) held.set(f, readFileSync(join(root, f), 'utf8')); return held.get(f); };
-  return readdirSync(join(root, 'tools')).filter((f) => f.endsWith('-proof.mjs') && (!only.length || only.includes(f.slice(0, -10)))).flatMap((f) => controlsOf(read(`tools/${f}`), (x) => existsSync(join(root, x)))
+  return (existsSync(join(root, 'tools')) ? readdirSync(join(root, 'tools')) : []).filter((f) => f.endsWith('-proof.mjs') && (!only.length || only.includes(f.slice(0, -10)))).flatMap((f) => controlsOf(read(`tools/${f}`), (x) => existsSync(join(root, x)))
     .filter((c) => !read(c.file).includes(c.line)).map((c) => ({ proof: f.slice(0, -10), ...c })));
 }
 export const said = (l) => l.map((x) => `  ${x.proof}: gone from ${x.file}: ${JSON.stringify(x.line).slice(0, 160)}`).join('\n');

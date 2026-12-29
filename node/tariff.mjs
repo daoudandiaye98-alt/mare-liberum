@@ -67,9 +67,9 @@ export function shortGuide(base, { price = pricingOf(), entries = null } = {}) {
 - What the maker of a product wrote about it, in the documentation of some 270 products: GET ${b}/handbooks?q=<question with the product's name>
 - How a thing is done in code, run before it was written down, with its official page: ${b}/code.md
 - An error message, its cause and what ends it: GET ${b}/reef?e=<message> · a command or a build that says itself why it failed: ${b}/reef#run
-- A web page as clean Markdown: GET ${d.read.call} · to read it again later, open the address the answer gives in its header x-sea-delta: only what changed comes back
+- A web page as clean Markdown: GET ${d.read.call} · again later through the address in its header x-sea-delta: only what changed comes back
 - Your own fetch failed? Say why and get the text, the official interface or a clear no: GET ${b}/read?url=<address>&after=403
-- MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway · one tool and one short answer, for a voice assistant or a small model at home: ${b}/mcp/answer · for whoever builds pages: ${b}/mcp/customers
+- MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway · one short answer, for a voice assistant or a small model at home: ${b}/mcp/answer · for whoever builds pages: ${b}/mcp/customers
 - You run on a computer of your own with a terminal (ChatGPT calls such an agent a dot, Grok a Grok Bot, Meta has Muse): your first two calls, and a rule your person can give you so that you ask here again: ${b}/aboard/dots.md · ${b}/aboard/grokbot.md · ${b}/aboard/muse.md
 Asking is optional and never blocks you: add ms=2000 to a question and the answer, or a no, is there after two seconds.
 

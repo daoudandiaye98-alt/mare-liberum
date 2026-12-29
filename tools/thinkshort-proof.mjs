@@ -38,10 +38,10 @@ await proof('a long answer is cut, and where an agent confirmed a way it stands 
   assert.deepEqual(x.paths, [{ go: 'g' }]); assert.match(x.next, /^Read g\. Use the answer above/); assert.equal(x.answer.run, 'npm i x'); assert.equal(x.doors, undefined); const o = thinkShort({ task: 't', short: {}, ticket: { route_id: 'sonar_1', steps: [{}] }, got: { text: 'y', stage: 'opened' }, base: BASE }); assert.match(o.next, /only opened: check/);
 });
 await proof('no answer: the ways alone, short; a place that is slow holds nobody longer than the limit', async () => {
-  const W = fresh(), r = (await call(W, { q: 'zzqx flurbish wobbler' })).result.structuredContent; assert.equal(r.answer, undefined); assert.deepEqual(r.paths, []); assert.ok(r.doors.length >= 1 && r.doors.length <= 2); assert.match(r.next, /^No agent confirmed a pathway/); assert.ok(JSON.stringify(r).length < 1600);
-  slow = 9000; const t0 = Date.now(), s = (await call(fresh(), { q: 'population of Kenya compared to Ghana' })).result.structuredContent, ms = Date.now() - t0; assert.equal(s.answer, undefined); assert.ok(s.next); assert.ok(ms >= SHORT.waitMs - 100 && ms < SHORT.waitMs + 1500, `${ms} ms`);
+  const W = fresh(), r = (await call(W, { q: 'zzqx flurbish wobbler' })).result.structuredContent; assert.match(r.answer, /^none: nothing opened here holds it/); assert.deepEqual(r.paths, []); assert.ok(r.doors.length >= 1 && r.doors.length <= 2); assert.match(r.next, /^No agent confirmed a pathway/); assert.ok(JSON.stringify(r).length < 1600);
+  slow = 9000; const t0 = Date.now(), s = (await call(fresh(), { q: 'population of Kenya compared to Ghana' })).result.structuredContent, ms = Date.now() - t0; assert.match(s.answer, /^none: /); assert.ok(s.next); assert.ok(ms >= SHORT.waitMs - 100 && ms < SHORT.waitMs + 1500, `${ms} ms`);
   // the registry of an exact question is given up earlier, and nothing that comes instead is called an answer
-  const t1 = Date.now(), e = (await call(fresh(), REACT)).result.structuredContent; slow = 0; assert.ok(!e.answer || (e.answer.stage === 'opened' && e.answer.value === undefined), JSON.stringify(e.answer)); assert.ok(Date.now() - t1 < SHORT.waitMs + 1500);
+  const t1 = Date.now(), e = (await call(fresh(), REACT)).result.structuredContent; slow = 0; assert.ok(/^none: /.test(e.answer) || (e.answer.stage === 'opened' && e.answer.value === undefined), JSON.stringify(e.answer)); assert.ok(Date.now() - t1 < SHORT.waitMs + 1500);
 });
 
 console.log('the doors');
