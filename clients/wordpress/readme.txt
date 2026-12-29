@@ -1,0 +1,59 @@
+=== Front Desk by Mare Liberum ===
+Contributors: mareliberum
+Tags: chatbot, faq, customer support, ai, help desk
+Requires at least: 5.8
+Tested up to: 7.0
+Requires PHP: 7.2
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Your website answers its visitors, out of what stands on its own pages. You pay for a question that was settled, and nothing else.
+
+== Description ==
+
+Visitors ask about prices, delivery, opening hours or how something works. The front desk answers at once, with what stands on your pages, and shows the place it stands at. What your pages do not say goes to you, and you see which questions those were.
+
+* 0.49 USD for a question that was settled; the first 10 are free. No account, no subscription, no contract.
+* Settled means: the visitor says it helped, or he opens the place that was named and does not ask again for ten minutes. Everything else costs nothing. A paid case that was none you give back with one click.
+* Every number, every address and every quote of an answer is looked for on your pages before the visitor sees it. What does not stand there is not said.
+* No cookies, nothing stored in the browser, no fonts and no pictures from elsewhere.
+* It speaks German and English, by the language of the page.
+* When you publish or change a page, the desk reads your website again by itself.
+
+== External services ==
+
+This plugin needs a service: mareliberum.dev, run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany.
+
+* Nothing is sent before an administrator presses the button under Settings > Front Desk. Then the address and the name of the website are sent, and the service reads its public pages, as far as robots.txt allows.
+* From then on every page loads one script from mareliberum.dev. What a visitor writes into the window is sent to the service, which answers it; a language model at Hetzner in the EU words the answer. Questions and answers are kept for 30 days, without a name and without an IP address. What a visitor leaves for a person is passed on to you and not kept.
+* After you publish, change or take back a page the plugin asks the service to read the website again.
+* When you remove the desk or delete the plugin, the service deletes the desk and everything kept of it.
+
+Terms: https://mareliberum.dev/terms
+Privacy: https://mareliberum.dev/privacy
+
+== Installation ==
+
+1. Plugins > Add New > Upload Plugin, choose the file, activate it.
+2. Settings > Front Desk: press the button.
+3. Press "Try it" and ask what your customers ask.
+
+== Frequently Asked Questions ==
+
+= What happens after the 10 free questions? =
+
+The desk rests until you lay down a key with credit on the page "Questions, answers and settings". You buy one there by card, without an account. You also set how many cases a day you pay for at most.
+
+= Does it make things up? =
+
+A language model writes the answer. A program then looks for every quote, number and address of it on your pages. What it does not find is not shown; the visitor hears that the website does not say, and how you are reached.
+
+= Do I have to change my privacy policy? =
+
+Yes. The words for it stand under Settings > Privacy > Policy Guide.
+
+== Changelog ==
+
+= 1.0.0 =
+* The first version.

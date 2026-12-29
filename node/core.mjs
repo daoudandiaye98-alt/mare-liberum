@@ -6202,7 +6202,7 @@ async function handleOne(req, db, cfg = {}) {
       const msg = await body(), list = Array.isArray(msg) ? msg : [msg]; if (list.length > FRONTDESKMCP.batch) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: `at most ${FRONTDESKMCP.batch} calls in one batch` } }, 400);
       if (list.length > 1) { const wait = immune.spend(ip, 5 * (list.length - 1)); if (wait) return json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'the sea asks for a calmer pace from this address; come back in a moment' } }, 429, { 'retry-after': String(wait) }); }
       for (const x of list) if (x?.method === 'initialize' && who.kind !== 'self') behind(cfg, installsOf(db, cfg).seen({ ua: req.headers.get('user-agent') || '', ip, path: FRONTDESKMCP.mcp, name: String(x.params?.clientInfo?.name || '').slice(0, 60), kind: who.kind === 'registry' ? 'registry' : 'mcp-client' }));
-      const F = frontdeskOf(db, cfg, base), out = []; for (const m of list) { const answer = await frontdeskMcp(m, { version: VERSION, open: (a) => F.open(a, { net: ctx.own ? 'own' : workNet(ip) }), read: (id, t) => F.cases(id, t) }); if (answer) out.push(answer); }
+      const F = frontdeskOf(db, cfg, base), out = []; for (const m of list) { const answer = await frontdeskMcp(m, { version: VERSION, open: (a) => F.open({ ...a, from: 'mcp' }, { net: ctx.own ? 'own' : workNet(ip) }), read: (id, t) => F.cases(id, t) }); if (answer) out.push(answer); }
       return out.length ? json(Array.isArray(msg) ? out : out[0], 200, { 'cache-control': 'no-store' }) : new Response(null, { status: 202, headers: CORS });
     }
     if (path === CHECKPAY.path) {
