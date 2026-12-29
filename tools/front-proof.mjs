@@ -20,7 +20,7 @@ const { nameOf, termOf, createCopies, createHand, openFront, FRONT } = await imp
 const PERSON = { host: 'mareliberum.dev', 'user-agent': 'Mozilla/5.0 (X11) Chrome/126', 'sec-fetch-mode': 'navigate', accept: 'text/html', 'x-forwarded-for': '203.0.113.9' }, listen = (s) => new Promise((ok) => { s.listen(0, '127.0.0.1', () => ok(s.address().port)); });
 const ask = (port, path, { method = 'GET', headers = {}, body } = {}) => new Promise((ok) => { const t = performance.now(), r = http.request({ host: '127.0.0.1', port, path, method, headers: { ...PERSON, ...headers }, agent: false }, (x) => { const b = []; let first = 0; x.on('data', (d) => { first ||= performance.now() - t; b.push(d); }); x.on('end', () => ok({ s: x.statusCode, h: x.headers, raw: x.rawHeaders, x: Buffer.concat(b).toString(), ms: performance.now() - t, first, front: x.headers['x-mare-front'] || null })); x.on('error', (e) => ok({ s: 0, e: e.code })); }); r.on('error', (e) => ok({ s: 0, e: e.code, ms: performance.now() - t })); if (body !== undefined) r.write(body); r.end(); });
 // a node of paper: page(req, n) says what it answers to the n-th call; everything it heard stands in heard
-const paper = async (page, limits = {}) => { const heard = [], told = [], node = http.createServer(async (req, res) => { const b = []; for await (const d of req) b.push(d); heard.push({ m: req.method, u: req.url, h: req.headers, b: Buffer.concat(b).toString() }); await page(req, res, heard.length); }), at = await listen(node), hand = createHand({ limits: { ...FRONT, ...limits }, tell: (rows, lost) => told.push(...rows, ...Array(lost).fill(null)) }), door = http.createServer(hand.hand), port = await listen(door); hand.main(at); return { heard, told, node, at, hand, port, end() { hand.close(); for (const s of [door, node]) { s.close(); s.closeAllConnections(); } } }; };
+const paper = async (page, limits = {}) => { const heard = [], told = [], node = http.createServer(async (req, res) => { const b = []; try { for await (const d of req) b.push(d); } catch { return heard.push({ m: req.method, u: req.url, broken: true }); } heard.push({ m: req.method, u: req.url, h: req.headers, b: Buffer.concat(b).toString() }); await page(req, res, heard.length); }), at = await listen(node), hand = createHand({ limits: { ...FRONT, ...limits }, tell: (rows, lost) => told.push(...rows, ...Array(lost).fill(null)) }), door = http.createServer(hand.hand), port = await listen(door); hand.main(at); return { heard, told, node, at, hand, port, end() { hand.close(); for (const s of [door, node]) { s.close(); s.closeAllConnections(); } } }; };
 const PAGE = (t, more = {}) => (req, res) => { res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'public, max-age=300', ...more }); res.end(typeof t === 'function' ? t(req) : t); };
 
 say('names');
@@ -40,6 +40,7 @@ await proof('in a quiet hour everything passes as it is: a page, a body, a strea
     for (let i = 0; i < 3; i++) { const r = await ask(p.port, '/earn'); assert.deepEqual([r.s, r.x, r.h['x-one'], r.front], [200, '<h1>203.0.113.9</h1>', '1', null]); } assert.equal(p.heard.length, 3, 'nobody is answered behind the back of the node'); assert.equal(p.hand.stats().copies, 1);
     const b = await ask(p.port, '/mcp', { method: 'POST', body: '{"a":"ä"}', headers: { 'content-type': 'application/json' } }); assert.equal(b.x, 'POST'); assert.equal(p.heard.at(-1).b, '{"a":"ä"}'); assert.equal(p.heard.at(-1).h['x-forwarded-for'], '203.0.113.9'); assert.equal(p.heard.at(-1).h.host, 'mareliberum.dev');
     const s = await ask(p.port, '/sse'); assert.equal(s.x, 'data: 1\n\ndata: 2\n\n'); assert.ok(s.first < 200, `the first piece after ${s.first} ms`); const two = await ask(p.port, '/two'); assert.equal(two.s, 201); assert.deepEqual(two.h['set-cookie'], ['a=1', 'b=2']); assert.ok(two.raw.includes('X-Case')); assert.deepEqual([(await ask(p.port, '/gone')).s, (await ask(p.port, '/gone', { method: 'HEAD' })).x], [404, '']); const g = await ask(p.port, '/x', { headers: { 'content-length': '2' }, body: 'hi' }); assert.equal(g.x, 'GET', 'a GET with a body does not hang');
+    const much = 'x'.repeat(2_000_000), n0 = p.heard.length; for (const h of [{ 'content-length': '2000000' }, {}]) { const r = await ask(p.port, '/mcp', { method: 'POST', body: much, headers: h }); assert.ok(r.s === 413 || r.e, JSON.stringify(r).slice(0, 200)); } await wait(50); assert.ok(p.heard.length <= n0 + 1, 'a body over a megabyte does not reach the node whole'); assert.equal((await ask(p.port, '/_ship', { method: 'POST', body: much })).x, 'POST'); assert.equal(p.heard.at(-1).b.length, 2_000_000);
     const big = await ask(p.port, '/dock/big'); assert.equal(big.x.length, 3_000_000); assert.equal(p.hand.stats().copies, 1, 'too large to keep');
   } finally { p.end(); }
 });
@@ -101,6 +102,10 @@ await proof('serve.mjs with the front says the same as without it; who got a cop
     await b.end(); assert.match(readFileSync(join(state, 'front.copies'), 'utf8'), /\/why"/);
   } finally { await Promise.all([a.end(), b.c.exitCode === null && b.c.signalCode === null ? b.end() : null]); }
 });
+await proof('many who come at the same moment are written down together: nobody is lost, and the day is not written once a head', async () => {
+  const { together, memoryKv } = await import('../node/flow.mjs'), kv = memoryKv(), set = kv.set; let sets = 0; kv.set = async (...a) => { sets++; await wait(2); return set(...a); };
+  await Promise.all(Array.from({ length: 500 }, async (_, i) => { if (i % 3) await wait(i % 20); await together(kv, 'day', 60, (v) => (v || 0) + 1); })); assert.equal(await kv.get('day'), 500); assert.ok(sets < 100, `${sets} writings`);
+});
 await proof('who is only counted is counted like everybody else, and no page is made for him', async () => {
   const { nodeOf } = await import('./omega-kit.mjs'), n = await nodeOf(), at = (more) => nodeAsk(n, more), { handle } = await import('../node/core.mjs'); async function nodeAsk(n, more) { return handle(new Request('https://mare.test/why', { headers: { 'user-agent': 'GPTBot/1.2', accept: '*/*', 'x-forwarded-for': '203.0.113.5' } }), n.db, { ...n.cfg, ...more }); }
   assert.equal((await at({})).status, 200); const r = await at({ onlyCount: true }); assert.equal(r.status, 204); assert.equal(await r.text(), ''); await wait(50); assert.equal((await n.ask('/census', { ua: 'MareLiberum-session/1.0' })).j.today.kinds['ai-crawler'], 2);
@@ -114,6 +119,9 @@ await finish('front-proof.mjs', [
   ['the whole rush stands before the node', 'node/front.mjs', 'const full = there >= limits.atMain,', 'const full = false,'],
   ['who got a copy is forgotten', 'node/front.mjs', 'if (rows.length < limits.rows) rows.push([req.url, req.headers]); else lost++;', ''],
   ['a copy grows old in a rush', 'node/front.mjs', '(now() - x.at < x.stale || flying.has(name))', 'true'],
+  ['a round does not wait for the one before', 'node/flow.mjs', 'if (before) await before.catch(() => {});', ''],
+  ['each writes for himself', 'node/flow.mjs', 'const me = { open: true,', 'const me = { open: false,'],
+  ['any body is let through', 'node/front.mjs', '(?:_ship|dock\\/)', '(?:)'],
   ['a payment is sent twice', 'node/front.mjs', 'if (reads && again < 2)', 'if (again < 2)'],
   ['the counted is answered and not counted', 'node/core.mjs', 'if (cfg.onlyCount) {', 'if (cfg.onlyCount && false) {'],
   ['nobody writes down who got a copy', 'serve.mjs', 'toCount.push(r); }', '}'],

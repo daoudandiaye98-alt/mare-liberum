@@ -16,7 +16,7 @@ import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { callerOf } from './callers.mjs';
 
-export const FRONT = Object.freeze({ hands: 3, graceMs: 150, atMain: 8, maxBody: 1_000_000, maxBytes: 40 * 1048576, most: 3000, lateMs: 900_000, staleMs: 86_400_000, holdMs: 25_000, held: 2000, keepMs: 300_000, tellMs: 1000, rows: 5000, sayMs: 5000, heapMB: 192, tries: 5 });
+export const FRONT = Object.freeze({ hands: 3, graceMs: 150, atMain: 8, maxBody: 1_000_000, maxIn: 1024 * 1024, maxBytes: 40 * 1048576, most: 3000, lateMs: 900_000, staleMs: 86_400_000, holdMs: 25_000, held: 2000, keepMs: 300_000, tellMs: 1000, rows: 5000, sayMs: 5000, heapMB: 192, tries: 5 });
 const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'proxy-connection', 'upgrade', 'te', 'trailer']), OWNED = /^(?:authorization|cookie|range|payment|x-payment|x-api-key|idempotency-key|x-(?:sea|mare|moltbook)-)/;
 // the pages everybody can find and everybody sees the same: only of these a copy is kept. A question, a search and an address that carries somebody's own always go to the node
 const OPEN = /^\/(?:$|de$|(?:e|site|code|earn|ways|index|repos|dock|reef|buy|x402-apis|facts|jobs|aboard|guides|sitemaps|start|developers|install|connect|prices|pricing|board|seen|atlas|works|week|trust|why|learn|research|open|skills)(?:[/.][^?]*)?$|(?:llms|guide|robots)\.txt$|sitemap[\w-]*\.xml$|skill\.md$|openapi\.json$|entry\?id=[^&]+$|\.well-known\/(?!mare)[^?]+$)/;
@@ -60,8 +60,11 @@ export function createHand({ limits = FRONT, copies = createCopies({ limits }), 
   const sorry = (res) => { count.refused++; if (res.headersSent) return res.destroy(); const b = JSON.stringify({ error: { code: 'BUSY', message: 'the node is not there at this moment; ask again in 5 seconds and use your own search meanwhile' }, retry_after_s: 5, charged: false }); res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(b), 'retry-after': '5', 'cache-control': 'no-store', 'access-control-allow-origin': '*' }); res.end(b); };
   // whoever cannot be served without the node waits for it, as he did at the web server; nothing of his request has been read yet
   const hold = (req, res, go) => { if (waiting.size >= limits.held) return sorry(res); count.held++; const w = { go, t: null }; w.t = setTimeout(() => { waiting.delete(w); sorry(res); }, limits.holdMs); waiting.add(w); res.once('close', () => { clearTimeout(w.t); waiting.delete(w); }); };
+  // (the node says the same after a megabyte, and closes; its word would be lost on the way while the rest still comes in. A bundle of code and what git sends have ceilings of their own)
+  const tooLarge = (res) => { if (res.headersSent) return res.destroy(); res.writeHead(413, { 'content-type': 'application/json', connection: 'close' }); res.end('{"error":{"code":"TOO_LARGE","message":"at most 1 MB"}}'); }, mostOf = (u) => (/^\/(?:_ship|dock\/)/.test(u) ? Infinity : limits.maxIn);
   // on to the node. name: the answer may be kept under it. rest: a copy for the case that the node does not come round in time
   function pass(req, res, name = null, rest = null, again = 0) {
+    const most = req.method === 'GET' || req.method === 'HEAD' ? Infinity : mostOf(req.url); if (Number(req.headers['content-length']) > most) return tooLarge(res);
     if (main === null) return rest ? give(res, rest, 'copies_without_the_node') : hold(req, res, () => pass(req, res, name, rest, again));
     const headers = { ...req.headers }; for (const k of HOP) if (k !== 'transfer-encoding') delete headers[k]; delete headers.expect; const reads = req.method === 'GET' || req.method === 'HEAD'; if (reads) { delete headers['content-length']; delete headers['transfer-encoding']; }
     const up = http.request({ host: '127.0.0.1', port: main, method: req.method, path: req.url, headers, agent }); let grace = null, given = false, done = false; count.passed++;
@@ -81,7 +84,7 @@ export function createHand({ limits = FRONT, copies = createCopies({ limits }), 
       r.on('end', () => { if (!r.complete) { end(null); if (!given) res.destroy(); return; } if (over) { if (!given) res.end(); return; } const x = { head: pairs(r.rawHeaders, (k) => k === 'content-length' || k === 'age' || k === 'date'), body: Buffer.concat(bufs), term }; copies.put(name, x); end({ ...x, at: now() }); if (!given && !res.destroyed) { res.writeHead(200, pairs(r.rawHeaders)); res.end(x.body); } });
     });
     res.once('close', () => { if (!res.writableFinished && !name) up.destroy(); }); // (an answer worth keeping is fetched to its end, also when the one who asked has gone)
-    if (reads) { req.resume(); up.end(); } else { req.on('error', () => up.destroy()); req.on('aborted', () => up.destroy()); req.pipe(up); }
+    if (reads) { req.resume(); up.end(); } else { req.on('error', () => up.destroy()); req.on('aborted', () => up.destroy()); if (most < Infinity) { let n = 0; req.on('data', (d) => { n += d.length; if (n > most && !given) { given = true; tooLarge(res); up.destroy(); } }); } req.pipe(up); }
   }
   function hand(req, res) {
     res.on('error', () => {}); const name = nameOf(req); if (!name) return pass(req, res);
