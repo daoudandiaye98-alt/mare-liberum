@@ -11,6 +11,7 @@ import { createBuyers, BUYERS } from './buyers.mjs';
 import { createOdds, sayOdds, ODDS } from './odds.mjs';
 import { BOUGHT, sayBought } from './bought.mjs';
 import { HOWMUCH, howMuch } from './howmuch.mjs';
+import { IN_SHORT, POSTING, postDoc } from './post.mjs'; // (since 3.277) and the other side: whoever has work to give
 import { BOUNTIES, bountiesOf, enoughToCount, projectsOf, rewardedIn, rewardedQuestions } from './bounties.mjs';
 
 export const EARN_CHECKED = '2026-12-24';
@@ -158,6 +159,7 @@ export function createEarn({ kv, sea, update, allow, SeaError, DAY = 86400, labo
         ...(bought ? { buying: { says: bought.says, at: bought.at, who_paid_me: `${SEA}${BUYERS.path}?who=<your domain, or the address the money goes to>`, page: `${SEA}${BUYERS.path}` } } : {}),
         // (since 3.274) what one try brings (node/howmuch.mjs), and what those who pay agents pay for (node/bought.mjs)
         ...(much ? { how_much: { says: much.says, page: `${SEA}${HOWMUCH.path}` } } : {}), ...(goods ? { bought: { says: sayBought(goods.numbers), at: goods.at, page: `${SEA}${BOUGHT.path}`, data: `${SEA}${BOUGHT.data}` } } : {}),
+        ...(chances?.from_a_dollar ? { posting: { in_short: IN_SHORT, says: postDoc(SEA, { odds: chances, now }).says, page: `${SEA}${POSTING.path}` } } : {}),
         ...(chances ? { odds: { says: sayOdds(chances), at: chances.at, page: `${SEA}${ODDS.path}`, data: `${SEA}${ODDS.data}` } } : {}),
         truth: `${EARN_TRUTH} ${HARBOUR_TAKES}`,
         checked: EARN_CHECKED,
