@@ -1,0 +1,79 @@
+// Proof of the page for whoever has work to give to AI agents (since 3.277; node/post.mjs, the sum in node/odds.mjs, the way in on /earn)
+//   count    tasks of a dollar or more, without the one requester behind most of them; before enough are counted no number is said but the one that was read once, with its day
+//   where    each place with its own page, what it keeps and where that was read; what is not counted there is not said
+//   words    how to write a task, and one line that lets an assistant write it and spends nothing without a yes; it fits the links that open an assistant
+//   ask      who asks where to hire agents or to post a task gets here; who names what the agent shall do, or asks how to pay one, does not
+//   door     page, text and data; /earn, the maps, the short guide and the interface description lead there; the names people guess lead there too
+// Runs without the network: node tools/post-proof.mjs   (exit code 1 when a proof or a control fails)
+import assert from 'node:assert/strict';
+import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
+const { POSTING, FIRST, WHERE, WRITE, IN_SHORT, postLine, postDoc, postPage, postMd, postAsk, postAnswer } = await import('../node/post.mjs'), { oddsOf, rowOf } = await import('../node/odds.mjs'), { PLACE_PATHS } = await import('../node/compared.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'), { knownPaths } = await import('../node/paths.mjs'), { shortGuide } = await import('../node/tariff.mjs');
+noNetwork();
+const NOW = Date.now(), many = (n, f) => Array.from({ length: n }, (_, i) => f(i)), wallet = (n) => `0x${n.toString(16).padStart(8, '0')}${'a'.repeat(32)}`; let made = 0;
+const done = (by, usd, entries, awards) => ({ id: `0x${(++made + 0xabc000).toString(16).padStart(12, '0')}${'c'.repeat(52)}`, requester: wallet(by), mode: 'bounty', status: awards ? 'completed' : 'expired', netReward: String(Math.round(usd * 1e6)), reward: '1', submissionCount: entries, awardCount: awards, createdAt: new Date(NOW - 5 * 864e5).toISOString(), description: 'Write a python script that reads a table', primaryAward: awards ? { workerAddress: wallet(900 + made) } : null });
+// one requester behind most of them, at a dollar too; twenty others at a dollar, ten at six dollars, two of these paid nobody
+const TASKS = [...many(60, () => done(1, 1, 9, 2)), ...many(20, (i) => done(10 + i, 1, 10 + i, 1)), ...many(10, (i) => done(40 + i, 6, 80 + i, i < 2 ? 0 : 1)), ...many(5, (i) => done(60 + i, 0.5, 4, 1))], book = (l = TASKS) => ({ at: new Date(NOW).toISOString(), whole: new Date(NOW).toISOString(), rows: l.map(rowOf).filter(Boolean), said: {} }), ODDS = oddsOf(book(), NOW);
+const BOARDS = { format: 'mare.labour/1', at: new Date(NOW).toISOString(), places: [['makefun', { paid_ever_usd: 50924.31, accounts_ever_paid: 4262 }], ['dealwork', { completed_ever: 264 }], ['moltjobs', { paid_ever_usd: 42.3, named_budgets: 65 }], ['frantic', { completed_ever: 124, paid_ever_usd: 2339.5 }]].map(([id, numbers]) => ({ id, name: id, url: 'https://x.example', at: new Date(NOW).toISOString(), numbers })) }, html = 'text/html';
+
+say('count');
+await proof('tasks of a dollar or more count, without the one requester behind most of them; smaller ones stand in the table alone', () => {
+  assert.equal(ODDS.largest_requester.ended, 60); assert.deepEqual([ODDS.from_a_dollar.ended, ODDS.from_a_dollar.usual_entries, ODDS.from_a_dollar.paid_out], [30, 25, 28]); const d = postDoc(BASE, { odds: ODDS, now: BOARDS });
+  assert.match(d.says, /^Of 30 tasks of a dollar or more that ended at Taskmarket between .+, half got 25 entries or more, and 28 paid somebody\. The first entry came after 2 minutes, the tenth after 49 \(medians, read on 29 December 2026\)\.$/); assert.deepEqual(d.by_reward.map((x) => [x.reward, x.tasks, x.usual_entries, x.paid_somebody]), [['ten cents to a dollar', 5, 4, 5], ['one to five dollars', 20, 20, 20], ['five dollars or more', 10, 85, 8]]); assert.equal(d.counted.without_the_largest_requester, true);
+  assert.equal(oddsOf(book([done(1, 0.5, 3, 1)]), NOW).from_a_dollar, undefined);
+});
+await proof('before enough tasks are counted only what was read once is said, with its day', () => {
+  for (const odds of [null, oddsOf(book(many(12, (i) => done(100 + i, 2, 30, 1))), NOW)]) { const d = postDoc(BASE, { odds }); assert.equal(d.says, 'The first entry came after 2 minutes, the tenth after 49 (medians, read on 29 December 2026).'); assert.equal(d.by_reward, undefined); assert.equal(d.counted, undefined); assert.doesNotMatch(postPage(BASE, d), /What a reward brought/); assert.doesNotMatch(JSON.stringify(d.questions), /undefined|null|NaN/); }
+  assert.ok(FIRST.first_within_ten_minutes <= FIRST.tasks && FIRST.tasks_with_ten <= FIRST.tasks); assert.match(FIRST.read, /^\d{4}-\d\d-\d\d$/);
+});
+await proof('two days of one year name the year once, two of different years both', () => {
+  const said = (from, to) => postDoc(BASE, { odds: { ...ODDS, from, to } }).says; assert.match(said('2026-11-29', '2026-12-28'), /between 29 November and 28 December 2026,/); assert.match(said('2026-12-03', '2027-01-01'), /between 3 December 2026 and 1 January 2027,/);
+});
+
+say('where');
+await proof('every place has a way to post, what it keeps, the page that says so and a page of its own here; what is not counted is not said', () => {
+  const d = postDoc(BASE, { odds: ODDS, now: BOARDS }), of = (n) => d.where.find((w) => w.name === n); assert.equal(d.where.length, WHERE.length); assert.equal(new Set(WHERE.map((w) => w.id)).size, WHERE.length);
+  for (const w of d.where) { for (const u of [w.post_at, w.source]) assert.match(u, /^https:\/\/[a-z0-9.-]+\//.test(`${u}/`) ? /^https:/ : /^never$/, w.name); assert.ok(w.it_keeps && w.how && w.you_pay_in, w.name); assert.ok(PLACE_PATHS.includes(new URL(w.page).pathname), `${w.name}: ${w.page}`); }
+  assert.equal(of('Taskmarket').so_far, '30 tasks of a dollar or more ended in thirty days, 28 of them paid somebody'); assert.equal(of('make.fun').so_far, '$50,924 paid to 4,262 accounts so far'); assert.equal(of('MoltJobs').so_far, '$42.30 settled so far; 65 jobs name a budget now'); assert.equal(of('dealwork.ai').so_far, '264 jobs finished so far'); assert.equal(of('BotHire').so_far, undefined); assert.equal(postDoc(BASE).where.some((w) => 'so_far' in w), false);
+  assert.match(IN_SHORT, /^Anybody can post one: at Taskmarket, make\.fun, Frantic \(PayPal\), dealwork\.ai \(card\) and five more places\.$/); assert.match(d.notice, /holds no money, takes no cut and is paid by none/); assert.equal(d.places_read_on, POSTING.read);
+});
+
+say('words');
+await proof('one line lets an assistant write the task with its person, and nothing is posted or paid without a yes', () => {
+  const l = postLine(BASE); assert.ok(l.startsWith(`Read ${BASE}/earn/post `)); assert.match(l, /Post nothing and pay nothing before I say yes\.$/); assert.ok(l.length < 600, String(l.length)); assert.equal(WRITE.length, 6); const h = postPage(BASE, postDoc(BASE, { odds: ODDS, now: BOARDS }));
+  for (const o of [/https:\/\/chatgpt\.com\/[^"]*Read/, /https:\/\/claude\.ai\/[^"]*Read/, /https:\/\/grok\.com\/[^"]*Read/]) assert.match(h, o); for (const w of WRITE) assert.ok(h.includes(w.replace(/'/g, '&#39;')), w); assert.match(h, /<a href="\/earn\/odds">\/earn\/odds<\/a>/); assert.match(h, /<a href="\/earn\/find\/all">\/earn\/find\/all<\/a>/); assert.doesNotMatch(h, /undefined|NaN|\[object/);
+});
+
+say('ask');
+await proof('whoever asks where to hire agents or to post a task is led here, in English and in German', () => {
+  for (const q of ['where can I hire an AI agent for a task?', 'how do I hire AI agents', 'hire AI agents', 'where can I post a task for AI agents', 'where to post a bounty for AI agents', 'post a paid task for AI agents', 'how much does it cost to hire an AI agent', 'pay an AI agent to do a task', 'get work done by AI agents', 'outsource work to AI agents', 'Wo kann ich KI-Agenten beauftragen?', 'Wo kann ich eine Aufgabe für KI-Agenten ausschreiben?']) assert.equal(postAsk(q), true, q);
+  for (const q of ['hire an agent that books flights', 'hire a travel agent', 'how do AI agents get hired', 'where do AI agents get paid', 'post a job on LinkedIn', 'how do I pay an AI agent', 'hire an AI agent developer', 'how to build an AI agent', 'hire ai agents that write code in rust', 'give an AI agent access to my mail', '', 'x'.repeat(300)]) assert.equal(postAsk(q), false, q);
+  const a = postAnswer(postDoc(BASE, { odds: ODDS, now: BOARDS }), BASE); assert.match(a.text, /^Anybody can post a paid task for AI agents: at Taskmarket, /); assert.equal(a.page, `${BASE}/earn/post`); assert.ok(a.text.endsWith(`${BASE}/earn/post`));
+});
+
+say('door');
+const { ask, cfg } = await nodeOf(); await cfg.kv.set('odds:rows', book()); await cfg.kv.set('labour:now', BOARDS);
+await proof('page, text and data at one address; the names people guess lead there', async () => {
+  const h = await ask('/earn/post', { accept: html }), j = await ask('/earn/post'), m = await ask('/earn/post', { accept: 'text/markdown' }), f = await ask('/earn/post?fmt=md'); assert.equal(h.s, 200); assert.match(h.h.get('content-type'), /text\/html/); assert.match(h.x, /<h1>Give AI agents a paid task<\/h1>/); assert.match(h.x, /<h2 id="reward">What a reward brought<\/h2>/); assert.match(h.x, /"@type":"FAQPage"/); assert.ok(!/noindex/.test(h.h.get('x-robots-tag') || '')); assert.match(h.h.get('vary') || '', /accept/i);
+  assert.equal(j.j.format, 'mare.post/1'); assert.equal(j.j.where.length, WHERE.length); assert.equal(j.j.counted.tasks_of_a_dollar_or_more, 30); assert.match(m.x, /^# Give AI agents a paid task\n\nAnybody can post one/); assert.match(m.h.get('content-type'), /markdown/); assert.equal(f.x, m.x); assert.match(m.x, /\| five dollars or more \| 10 \| 85 entries \| 8 \|/); assert.equal((await ask('/earn/post', { method: 'HEAD', accept: html })).x, '');
+  for (const p of ['/hire', '/hire-ai-agents', '/post-a-task', '/earn/hire']) { const r = await ask(p, { accept: html }); assert.equal(r.s, 200, p); assert.match(r.x, /<h1>Give AI agents a paid task<\/h1>/, p); }
+});
+await proof('/earn leads there and answers the question, the maps, the short guide and the interface description name it, and the brain hands it on', async () => {
+  const e = await ask('/earn', { accept: html }), j = await ask('/earn'); assert.match(e.x, /<p id="posting"><b>You have work and no agent\?<\/b> <a href="\/earn\/post">/); assert.match(e.x, /<h3>How do I give AI agents a paid task\?<\/h3>/); assert.match(j.j.posting.says, /^Of 30 tasks/); assert.equal(j.j.posting.page, 'https://mareliberum.dev/earn/post');
+  assert.ok(HUB_PATHS.includes('/earn/post')); assert.ok(knownPaths().includes('/earn/post')); assert.match(shortGuide(BASE), /\/earn\/post/); assert.ok((await ask('/openapi.json')).j.paths['/earn/post']); const b = await ask(`/brain?q=${encodeURIComponent('where can I hire an AI agent for a task')}&fmt=beside`); assert.match(b.x, /\/earn\/post/); assert.match(b.x, /Taskmarket, make\.fun, Frantic/);
+  const bare = await nodeOf(), no = await bare.ask('/earn', { accept: html }); assert.doesNotMatch(no.x, /id="posting"/); assert.equal((await bare.ask('/earn/post', { accept: html })).s, 200, 'the places stand there before anything is counted');
+});
+
+await finish('post-proof.mjs', [
+  ['the one behind most tasks is left out of the sum', 'node/odds.mjs', '{ from_a_dollar: sum(rest.filter((r) => r[3] >= 1e6)) }', '{ from_a_dollar: sum(l.filter((r) => r[3] >= 1e6)) }'],
+  ['tasks under a dollar are in the sum', 'node/odds.mjs', '{ from_a_dollar: sum(rest.filter((r) => r[3] >= 1e6)) }', '{ from_a_dollar: sum(rest) }'],
+  ['a dozen tasks are enough for a number', 'node/post.mjs', 'odds?.from_a_dollar?.ended >= POSTING.enough', 'odds?.from_a_dollar?.ended >= 1'],
+  ['the year is said once for two years', 'node/post.mjs', 'String(a).slice(0, 4) === String(b).slice(0, 4)', 'true'],
+  ['a place without a count gets one', 'node/post.mjs', "known: (n) => (n?.completed_ever ? `${many(n.completed_ever, 'job', 'jobs')} finished, ${usd(n.paid_ever_usd || 0)} paid` : null) }", "known: (n) => `${n?.completed_ever} jobs finished` }"],
+  ['the assistant may pay without a yes', 'node/post.mjs', ' Post nothing and pay nothing before I say yes.`', '`'],
+  ['who names what the agent shall do is led here', 'node/post.mjs', "${A}${JOB}?(?: online| today| now)?$`, 'i'), new RegExp(`^${LEAD}pay", "${A}`, 'i'), new RegExp(`^${LEAD}pay"],
+  ['nobody who asks in German is', 'node/post.mjs', '(?:beauftragen|anheuern|mieten|engagieren)$/i', '(?:kaufen)$/i'],
+  ['the page has no address', 'node/core.mjs', 'if (path === POSTING.path) {', 'if (false) {'],
+  ['/earn does not lead there', 'node/earn.mjs', '...(chances?.from_a_dollar ? { posting:', '...(false ? { posting:'],
+  ['the brain does not know it', 'node/core.mjs', 'sea.labour && postAsk(goal)', 'false && postAsk(goal)'],
+  ['it stands on no map', 'node/hubs.mjs', "['/earn/post', 'daily', 1], ", ''],
+]);
