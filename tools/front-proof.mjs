@@ -25,8 +25,8 @@ const PAGE = (t, more = {}) => (req, res) => { res.writeHead(200, { 'content-typ
 
 say('names');
 await proof('only an open page, asked for without a key, a payment, a cookie or a question, has a name; kind of caller, language, form and host stand in it, the marks of a link do not', () => {
-  const at = (url, h = {}, method = 'GET') => nameOf({ method, url, headers: { ...PERSON, ...h } }); for (const u of ['/', '/earn', '/earn/find/writing', '/e/a.example:mcp:x', '/entry?id=urn:air:a', '/code/js-debounce.md', '/llms.txt', '/sitemaps/entries.xml', '/dock/commits']) assert.ok(at(u), u);
-  for (const u of ['/brain?q=x', '/search?q=x', '/read?url=https://a.example', '/r/https://a.example', '/m/secret', '/h/secret', '/k/abc', '/pass/abc', '/health', '/status.json', '/mcp', '/earn?q=my+words', '/entry?id=a&q=b', '/via/x', '/operator', '/earnings', '/thread/x', '/handoff/abc', '/.well-known/mare-secret', `/e/${'x'.repeat(700)}`]) assert.equal(at(u), null, u);
+  const at = (url, h = {}, method = 'GET') => nameOf({ method, url, headers: { ...PERSON, ...h } }); for (const u of ['/', '/earn', '/earn/find/writing', '/e/a.example:mcp:x', '/entry?id=urn:air:a', '/code/js-debounce.md', '/llms.txt', '/sitemaps/entries.xml', '/dock/commits', '/customers', '/pick', '/swarm', '/cents', '/home-assistant', '/de/home-assistant']) assert.ok(at(u), u);
+  for (const u of ['/brain?q=x', '/search?q=x', '/read?url=https://a.example', '/r/https://a.example', '/m/secret', '/h/secret', '/k/abc', '/pass/abc', '/health', '/status.json', '/mcp', '/earn?q=my+words', '/entry?id=a&q=b', '/via/x', '/operator', '/earnings', '/thread/x', '/handoff/abc', '/customers?url=https://a.example', '/customers/r/cpabcdefghijkl', '/customers/card', '/pick?a=x&b=y', '/swarm/r/secret', '/x402/customers', '/.well-known/mare-secret', `/e/${'x'.repeat(700)}`]) assert.equal(at(u), null, u);
   for (const h of [{ authorization: 'x' }, { cookie: 'a=b' }, { range: 'bytes=0-1' }, { 'x-payment': 'x' }, { 'payment-signature': 'x' }, { 'x-sea-credit': 'x' }, { 'x-sea-session': 'x' }, { 'x-mare-pass': 'x' }, { 'x-api-key': 'x' }, { 'idempotency-key': 'x' }, { 'x-forwarded-for': undefined }]) assert.equal(at('/earn', h), null, JSON.stringify(h)); assert.equal(at('/earn', {}, 'POST'), null); assert.equal(at('/earn', {}, 'HEAD'), null);
   const n = at('/earn'); for (const h of [{ accept: 'application/json' }, { accept: 'text/markdown' }, { 'accept-language': 'de-DE,de' }, { 'user-agent': 'GPTBot/1.2' }, { 'user-agent': 'ChatGPT-User/1.0' }, { 'user-agent': 'curl/8' }, { 'sec-fetch-mode': undefined }, { host: 'hz.mareliberum.dev' }]) assert.notEqual(at('/earn', h), n, JSON.stringify(h));
   assert.notEqual(at('/earn', { 'user-agent': 'ChatGPT-User/1.0' }), at('/earn', { 'user-agent': 'Claude-User/1.0' })); assert.equal(at('/earn?utm_source=chatgpt.com&utm_medium=x&fbclid=y'), n); assert.equal(at('/earn', { 'user-agent': 'Mozilla/5.0 (Mac) Safari/18', 'x-forwarded-for': '198.51.100.3' }), n);
@@ -85,7 +85,7 @@ await proof('while the node is away the copies answer, everything else waits and
 });
 await proof('a node that breaks off: a read is asked again, a page has its copy, and a call that writes is never sent a second time', async () => {
   let bad = 0; const p = await paper((req, res) => { if (bad-- > 0) return req.socket.destroy(); return PAGE('fine')(req, res); });
-  try { bad = 1; const r = await ask(p.port, '/brain?q=x'); assert.deepEqual([r.s, r.x, p.heard.length], [200, 'fine', 2]); await ask(p.port, '/earn'); bad = 1; const c = await ask(p.port, '/earn'); assert.equal(c.x, 'fine'); bad = 1; const n = p.heard.length, w = await ask(p.port, '/mcp', { method: 'POST', body: 'pay' }); assert.equal(w.s, 503); assert.equal(p.heard.length, n + 1); } finally { p.end(); }
+  try { bad = 1; const r = await ask(p.port, '/brain?q=x'); assert.deepEqual([r.s, r.x, p.heard.length], [200, 'fine', 2]); await ask(p.port, '/earn'); bad = 1; const c = await ask(p.port, '/earn'); assert.equal(c.x, 'fine'); bad = 1; const n = p.heard.length, w = await ask(p.port, '/mcp', { method: 'POST', body: 'pay' }); assert.equal(w.s, 503); assert.equal(p.heard.length, n + 1); assert.equal(JSON.parse(w.x).charged, false); for (const h of [{ 'payment-signature': 'x' }, { 'x-payment': 'x' }, { authorization: 'Payment abc' }]) { bad = 1; const y = await ask(p.port, '/x402/customers', { method: 'POST', body: 'pay', headers: h }); assert.equal(y.s, 503); assert.equal(JSON.parse(y.x).charged, undefined, 'nobody here knows whether the payment was taken'); assert.match(y.x, /the same payment.*not charged twice/); } } finally { p.end(); }
 });
 
 say('threads');
@@ -119,6 +119,8 @@ await proof('who is only counted is counted like everybody else, and no page is 
   assert.equal((await at({})).status, 200); const r = await at({ onlyCount: true }); assert.equal(r.status, 204); assert.equal(await r.text(), ''); await wait(50); assert.equal((await n.ask('/census', { ua: 'MareLiberum-session/1.0' })).j.today.kinds['ai-crawler'], 2);
 });
 await finish('front-proof.mjs', [
+  ['a payment that may have been taken is called not charged', 'node/front.mjs', 'sorry(res, PAYS(req.headers));', 'sorry(res);'],
+  ['a rush on the pages that sell goes to the node', 'node/front.mjs', '(?:customers|pick|swarm|cents|(?:de\\/)?home-assistant)$|', ''],
   ['a question is answered with a copy', 'node/front.mjs', 'if (!OPEN.test(u)) return null;', ''],
   ['a key gets the copy of a stranger', 'node/front.mjs', 'for (const k in h) if (OWNED.test(k)) return null;', ''],
   ['an answer that is for one alone is kept', 'node/front.mjs', "|| /private|no-store/.test(cc) || h['set-cookie']", ''],
