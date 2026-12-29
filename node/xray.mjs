@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { cpus, loadavg, freemem, totalmem } from 'node:os';
 import { join } from 'node:path';
 
-export const XRAY = Object.freeze({ mostMs: 20_000, leastMs: 200, everyUs: 1000, names: 45, pieces: 30, pieceMs: 40 });
+export const XRAY = Object.freeze({ mostMs: 20_000, leastMs: 200, everyUs: 1000, names: 45, pieces: 30, pieceMs: 40, huntMs: 20 * 60_000, sliceMs: 15_000, huntUs: 4000, huntOver: 700, huntKeep: 24 });
 const KIND = { [PC.NODE_PERFORMANCE_GC_MAJOR]: 'major', [PC.NODE_PERFORMANCE_GC_MINOR]: 'minor', [PC.NODE_PERFORMANCE_GC_INCREMENTAL]: 'incremental', [PC.NODE_PERFORMANCE_GC_WEAKCB]: 'weak' };
 const ms = (us) => Math.round(us / 100) / 10;
 
@@ -37,7 +37,25 @@ export function machine({ read = (f) => readFileSync(f, 'utf8') } = {}) {
       parts_mb: stat ? Object.fromEntries(['anon', 'file', 'kernel', 'pagetables', 'sock', 'slab', 'inactive_file', 'active_file'].filter((k) => k in stat).map((k) => [k, mb(stat[k])])) : null, faults: stat ? { all: stat.pgfault, from_disk: stat.pgmajfault, refault_file: stat.workingset_refault_file } : null, cpu_seconds: cpu ? Math.round(cpu.usage_usec / 1e6) : null } : null };
 }
 
-let looking = false;
+let looking = false, prey = null;
+// (a standstill of seconds comes once in some minutes, and nobody knows when: the hunt looks on, slice after slice and with a coarser eye, for at most twenty minutes, and keeps only
+// the pieces that held everybody up for longer than huntOver. What it caught is asked for afterwards: caught())
+export function hunt({ ms: want = XRAY.huntMs, over = XRAY.huntOver, sliceMs = XRAY.sliceMs } = {}) {
+  if (looking) throw Object.assign(new Error('someone is looking already; ask again in a moment'), { status: 409, code: 'CONFLICT' }); looking = true;
+  const t0 = Date.now(), until = t0 + Math.min(XRAY.huntMs, Math.max(sliceMs, Number(want) || XRAY.huntMs)), me = prey = { since: new Date(t0).toISOString(), until: new Date(until).toISOString(), over_ms: over, going: true, looked_ms: 0, pieces: [] };
+  me.done = (async () => {
+    const { Session } = await import('node:inspector/promises'), s = new Session();
+    try {
+      s.connect(); await s.post('Profiler.enable'); await s.post('Profiler.setSamplingInterval', { interval: XRAY.huntUs });
+      while (Date.now() < until) {
+        const began = Date.now(); await s.post('Profiler.start'); await new Promise((ok) => { setTimeout(ok, sliceMs).unref?.(); }); const { profile } = await s.post('Profiler.stop'); me.looked_ms = Date.now() - t0;
+        for (const x of readProfile(profile, { pieceMs: over }).pieces) me.pieces.push({ at: new Date(began + x.at_ms).toISOString(), ms: x.ms, who: x.who }); me.pieces = me.pieces.sort((a, b) => b.ms - a.ms).slice(0, XRAY.huntKeep);
+      }
+    } catch (e) { me.why = String(e?.message).slice(0, 120); } finally { try { s.disconnect(); } catch { /* it was never on */ } me.going = false; looking = false; }
+  })();
+  return caught();
+}
+export const caught = () => (prey ? { ...prey, done: undefined } : null);
 export async function xray({ ms: want = 5000 } = {}) {
   if (looking) throw Object.assign(new Error('someone is looking already; ask again in a moment'), { status: 409, code: 'CONFLICT' }); looking = true;
   const span = Math.round(Math.min(XRAY.mostMs, Math.max(XRAY.leastMs, Number(want) || 5000))), gc = {}, watch = new PerformanceObserver((l) => { for (const e of l.getEntries()) { const g = (gc[KIND[e.detail?.kind] || 'other'] ||= { times: 0, ms: 0, longest_ms: 0 }); g.times++; g.ms += e.duration; g.longest_ms = Math.max(g.longest_ms, e.duration); } });

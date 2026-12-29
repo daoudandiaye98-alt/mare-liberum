@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { RX_KEY, signedBy, validKey, branchOk } from './ship.mjs';
 import { createGit } from './gitkit.mjs';
 import { beside } from './starter.mjs';
-import { xray } from './xray.mjs';
+import { xray, hunt, caught } from './xray.mjs';
 
 export const DOCK = Object.freeze({ path: '/dock', name: 'mare-liberum', git: '/dock/mare-liberum.git', api: '/dock/api', first: 300, procs: 3, wait: 24, out: 8 * 1024 * 1024, file: 400_000, diff: 400_000, cacheBytes: 24 * 1024 * 1024,
   clones: 3, cloneMs: 240_000, perNet: 60, title: 300, body: 20_000, note: 5_000, notes: 200, changes: 3000, skew: 300, v: 'mare-dock/v1',
@@ -151,7 +151,7 @@ export async function takeApi(req, res, { dock = null, projects = null, keys, no
   // (since 3.224) a change that others sent to a project of the house (the shipyard's blueprints) is answered, merged or closed here
   if (b.op === 'house') { try { return send(200, { ok: true, ...await projects.house(b) }); } catch (e) { return no(e?.status || 503, e?.code || 'UNAVAILABLE', e?.status ? e.message : 'the projects do not answer just now'); } }
   // (since change 379) what the node is doing right now, for whoever may bring it a new main anyway (node/xray.mjs): it reads, and changes nothing
-  if (b.op === 'look') { try { return send(200, { ok: true, look: await xray({ ms: b.ms }) }); } catch (e) { return no(e?.status || 503, e?.code || 'UNAVAILABLE', e?.status ? e.message : 'the profiler did not answer'); } }
+  if (b.op === 'look') { try { return send(200, { ok: true, look: b.caught ? caught() : b.hunt ? hunt({ ms: b.ms }) : await xray({ ms: b.ms }) }); } catch (e) { return no(e?.status || 503, e?.code || 'UNAVAILABLE', e?.status ? e.message : 'the profiler did not answer'); } }
   if (b.op === 'branch') { const r = await dock.takeBranch(null, { commit: await dock.resolve(String(b.commit || '')) || 'x', branch: b.branch, was: b.was }); return r.ok ? send(200, r) : no(r.status, r.status === 409 ? 'CONFLICT' : 'INVALID_ARGUMENT', r.why); }
   const r = await dock.act(b); return r.error ? no(r.status, r.status === 409 ? 'CONFLICT' : r.status === 404 ? 'NOT_FOUND' : 'INVALID_ARGUMENT', r.error) : send(r.status, { ok: true, change: r.change });
 }

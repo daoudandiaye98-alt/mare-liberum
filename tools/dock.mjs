@@ -12,6 +12,7 @@
 //                                              ledger does it; code goes through a change and its proofs
 //   node tools/dock.mjs house merge|note|close <project> <n> ["<text>"]   a change others sent to a project of the house (werft/…)
 //   node tools/dock.mjs xray [seconds]         what the node is doing for so long (5 when none are given, at most 20): who has the time, what holds everybody up
+//   node tools/dock.mjs xray hunt [minutes] | xray caught   lies in wait (at most 20 minutes) for what holds everybody up longer than 0.7 s · what it caught
 //   node tools/dock.mjs status                 main, what runs, whether main may move now, whether this key is valid
 // Clone: git clone https://mareliberum.dev/dock/mare-liberum.git · the proofs: node tools/prove.mjs --report <n>
 //   MARE_DOCK_URL (https://mareliberum.dev) · MARE_SHIP_URL (https://hz.mareliberum.dev) · MARE_SHIP_HOME (~/.mare-ship) · MARE_WHO (a name)
@@ -99,7 +100,7 @@ async function cli(argv) {
   if (cmd === 'deliver') return deliver({ mirror: !flag('--no-mirror') });
   if (cmd === 'house') { const [, move, project, n, text] = plain; const r = await api({ op: 'house', move, project, n: Number(n), text }); return r; }
   if (cmd === 'merge') return merge(Number(a), { wait: flag('--wait'), mirror: !flag('--no-mirror') });
-  if (cmd === 'xray') return (await api({ op: 'look', ms: Math.round((Number(a) || 5) * 1000) })).look;
+  if (cmd === 'xray') return (await api(a === 'caught' ? { op: 'look', caught: true } : a === 'hunt' ? { op: 'look', hunt: true, ms: Math.round((Number(b) || 20) * 60_000) } : { op: 'look', ms: Math.round((Number(a) || 5) * 1000) })).look;
   if (cmd === 'status') { const d = await get(`${DOCK.path}.json`), s = await fetch(`${SHIPS}${SHIP.path}`, { headers: UA }).then((r) => r.json()).catch(() => ({})); return { ...d, keys_valid: s.keys_valid ?? null, waiting: s.pending ?? null, my_key: existsSync(PUB) ? readFileSync(PUB, 'utf8').trim().slice(0, 8) : null }; }
   return stop('node tools/dock.mjs key | push | open | list | show | note | edit | close | reopen | merge | deliver | house | status');
 }

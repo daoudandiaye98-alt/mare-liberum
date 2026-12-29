@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { proof, finish, noNetwork, ROOT } from './omega-kit.mjs';
 const home = globalThis.fetch; noNetwork((u, o) => (/^http:\/\/127\.0\.0\.1:/.test(u) ? home(u, o) : null));
-const { createStarter, frames } = await import('../node/starter.mjs'), { xray, readProfile, XRAY } = await import('../node/xray.mjs'), { takeApi, apiMessage, DOCK } = await import('../node/dock.mjs'), { createAtlasStore, COUNT_MS, COUNT_REST_MS } = await import('../node/atlas-store.mjs');
+const { createStarter, frames } = await import('../node/starter.mjs'), { xray, readProfile, XRAY, hunt, caught } = await import('../node/xray.mjs'), { takeApi, apiMessage, DOCK } = await import('../node/dock.mjs'), { createAtlasStore, COUNT_MS, COUNT_REST_MS } = await import('../node/atlas-store.mjs');
 const N = process.execPath, all = (c, input) => new Promise((ok) => { const o = [], e = []; let err = null, ends = 0; c.stdout?.on('data', (d) => o.push(d)); c.stderr?.on('data', (d) => e.push(d)); c.on('error', (x) => { err = x; }); c.on('close', (code, signal) => { ends++; setImmediate(() => ok({ code, signal, out: Buffer.concat(o), err: Buffer.concat(e).toString(), error: err?.code || null, ends })); }); if (input !== undefined) c.stdin.end(input); });
 const s = createStarter();
 await proof('a program says, ends and hears the same as a child of its own', async () => {
@@ -49,6 +49,10 @@ await proof('the look says who had the time and what held everybody up, and no w
   const node = (id, functionName, url, children = []) => ({ id, callFrame: { functionName, url, lineNumber: 4 }, children }), p = readProfile({ nodes: [node(1, '(root)', '', [2, 3, 4]), node(2, 'f', 'file:///srv/x/a.mjs?secret=1'), node(3, '(idle)', ''), node(4, 'RegExp: my private word', '')], samples: [2, 2, 3, 4, 3], timeDeltas: [0, 50_000, 50_000, 10_000, 60_000] });
   assert.deepEqual(p.own, [{ who: 'f a.mjs:5', ms: 100 }, { who: 'a pattern', ms: 60 }]); assert.deepEqual(p.pieces.map((x) => x.ms), [100, 60]); assert.doesNotMatch(JSON.stringify(p), /private|secret|srv/); assert.equal((await xray({ ms: 1 })).looked_ms < 2000, true);
 });
+await proof('the hunt lies in wait, keeps only what held everybody up for long, and ends by itself', async () => {
+  function longWork(ms) { const t = performance.now(); while (performance.now() - t < ms); } assert.equal(caught(), null); const started = hunt({ ms: 1500, over: 300, sliceMs: 500 }); assert.equal(started.going, true); assert.throws(() => hunt(), (e) => e.status === 409); await assert.rejects(() => xray({ ms: 200 }), (e) => e.status === 409);
+  setTimeout(longWork, 100, 100); setTimeout(longWork, 700, 420); await new Promise((ok) => { setTimeout(ok, 2600); }); const r = caught(); assert.equal(r.going, false); assert.equal(r.done, undefined); assert.equal(r.pieces.length, 1, JSON.stringify(r)); assert.ok(r.pieces[0].ms >= 380); assert.ok(r.pieces[0].who.some((w) => /^longWork starter-proof\.mjs/.test(w))); assert.ok(Math.abs(Date.parse(r.pieces[0].at) - Date.parse(r.since) - 700) < 400); assert.ok((await xray({ ms: 200 })).looked_ms >= 200, 'then others may look again');
+});
 await proof('only a key that is valid now may look', async () => {
   const pair = () => { const { publicKey, privateKey } = generateKeyPairSync('ed25519'); return { pub: publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64'), privateKey }; }, A = pair(), B = pair(), keys = async () => [{ pub: A.pub, expires_at: new Date(Date.now() + 3600e3).toISOString() }];
   const server = createServer((req, res) => { takeApi(req, res, { dock: {}, keys }); }); await new Promise((ok) => { server.listen(0, '127.0.0.1', ok); }); const ask = async (k, body = '{"op":"look","ms":200}', at = String(Math.floor(Date.now() / 1000))) => { const r = await fetch(`http://127.0.0.1:${server.address().port}${DOCK.api}`, { method: 'POST', headers: { 'x-mare-dock-at': at, 'x-mare-dock-key': k.pub, 'x-mare-dock-sig': sign(null, Buffer.from(apiMessage(Buffer.from(body), at)), k.privateKey).toString('base64') }, body }); return { status: r.status, j: await r.json() }; };
@@ -69,6 +73,7 @@ await finish('starter-proof.mjs', [
   ['the dock starts git by itself again', 'node/gitkit.mjs', 'spawnGit = beside.spawn', 'spawnGit = null'],
   ['a dead helper leaves its programs open for ever', 'node/starter.mjs', "for (const p of all) p.over(null, 'SIGKILL');", ''],
   ['the word of a pattern is said', 'node/xray.mjs', "/^RegExp/.test(f.functionName) ? 'a pattern'", "/^NoExp/.test(f.functionName) ? 'a pattern'"],
-  ['two look at once', 'node/xray.mjs', 'if (looking) throw', 'if (false) throw'],
+  ['two look at once', 'node/xray.mjs', "if (looking) throw Object.assign(new Error('someone is looking already; ask again in a moment'), { status: 409, code: 'CONFLICT' }); looking = true;\n  const span", "looking = true;\n  const span"],
+  ['the hunt keeps every small thing', 'node/xray.mjs', '{ pieceMs: over }', '{ pieceMs: 20 }'],
   ['everybody waits for the count', 'node/atlas-store.mjs', 'asking.catch(() => {}); return size.n;', 'return asking;'],
 ]);
