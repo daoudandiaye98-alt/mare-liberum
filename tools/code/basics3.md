@@ -603,9 +603,9 @@ COPY --chown=node:node config/ /app/config/
 ```
 
 ## docker-exits | docker | Find out why a container stops at once
-must: exit/exits/exited/stops/crash/crashing/restarting docker/container
+must: exit/exits/exited/stops/crash/crashing/keeps docker/container
 not: psql all
-also: immediately why my a after start at once with code keeps the starting
+also: immediately why my a after start at once with code restarting restart the starting
 src: https://docs.docker.com/engine/containers/run/ | exit
 says: A container lives as long as its first program; one that goes into the background ends it.
 ```bash
@@ -679,7 +679,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: gh release create "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -791,9 +791,9 @@ SNIPPET > /dev/null
 grep -qx err job.log; grep -qx err errors.log
 
 ## sh-processes | shell | See running programs
-must: process/processes/programs/program see/show/list/running/view/check linux/bash/shell/ubuntu
+must: process/processes/programs/program/cpu see/show/list/running/view/check/cpu linux/bash/shell/ubuntu
 not: kill port memory stop user
-also: all the running and cpu by usage with find a is on
+also: all the running and cpu by usage with find a is on check load high show see
 src: https://man7.org/linux/man-pages/man1/ps.1.html | aux
 says: ps is one look, top goes on looking.
 ```bash
@@ -1051,7 +1051,7 @@ says: Hidden means nobody sees that there is more, so show it another way.
 ## css-font | css | Load and set a font
 must: font/fonts css
 not: awesome icon
-also: change a use custom web import google size family set how to add in local
+also: change a use custom web import google size family set how to add in local the
 src: https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face | font-display
 says: A file of your own server is faster and tells nobody who reads you.
 ```css

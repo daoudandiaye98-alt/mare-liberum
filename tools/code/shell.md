@@ -13,7 +13,7 @@ SNIPPET | grep -c x.log | grep -qx 2
 
 ## sh-du | shell | See how much disk space a folder uses
 must: disk/size/big/large/du folder/directory/usage/directories/folders/space
-also: check see how much usage of a uses in linux bash the get find largest shell
+also: check see how much usage of a uses in linux bash the get find largest shell space
 src: https://man7.org/linux/man-pages/man1/du.1.html | --max-depth
 says: du counts folders, df whole disks.
 ```bash
@@ -26,7 +26,7 @@ du -sh . ; du -h --max-depth=1 . | sort -h; df -h > /dev/null
 
 ## sh-cron | shell | Run a script regularly with cron
 must: cron/crontab/every/hourly/daily/schedule cron/crontab/linux/bash/script
-also: run a python script every hour with day minute at job schedule linux bash hourly daily on shell command
+also: run a python script every hour with day minute at job schedule linux bash hourly daily on shell command five ten fifteen thirty two 5 10 15 30 minutes hours night midnight week month monday
 src: https://man7.org/linux/man-pages/man5/crontab.5.html | minute
 alone: 1
 says: Minute, hour, day, month, weekday. cron knows neither your folder nor your PATH, so write whole paths.
@@ -193,6 +193,7 @@ ssh-copy-id me@server                  # or paste ~/.ssh/id_ed25519.pub at GitHu
 must: copy/transfer/upload/send/download/sync file/files/folder/directory ssh/scp/rsync/server/remote
 also: to a from over with the and local linux between
 src: https://man7.org/linux/man-pages/man1/rsync.1.html | --archive
+alone: 1
 says: scp for one file, rsync for folders: it sends only what changed.
 ```bash
 scp report.pdf me@server:/srv/files/
