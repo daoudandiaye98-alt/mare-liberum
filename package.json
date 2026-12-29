@@ -269,6 +269,7 @@
     "proof:post": "node tools/post-proof.mjs",
     "proof:early": "node tools/early-proof.mjs",
     "proof:workdoor": "node tools/workdoor-proof.mjs",
+    "proof:answerdoor": "node tools/answerdoor-proof.mjs",
     "proof:streamed": "node tools/streamed-proof.mjs",
     "proof:standins": "node tools/standins-proof.mjs",
     "proof:longpage": "node tools/longpage-proof.mjs",
