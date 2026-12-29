@@ -11,7 +11,7 @@
 import { Worker } from 'node:worker_threads';
 import { kindOf, sectionsBook, sphinxBook, titlesBook, findSphinx, firstPages } from './sitesearch.mjs';
 
-export const FULL = Object.freeze({ most: 17_000_000, hold: 40_000_000, least: 3000, dayMs: 24 * 3600e3, againMs: 30 * 60e3, getMs: 20_000, askMs: 2600, top: 4, perPage: 3, piece: 2400, small: 240, shown: 2600, window: 420, sure: 0.3, heapMb: 512 });
+export const FULL = Object.freeze({ most: 17_000_000, hold: 40_000_000, least: 3000, dayMs: 24 * 3600e3, againMs: 30 * 60e3, getMs: 45_000, askMs: 2600, top: 4, perPage: 3, piece: 2400, small: 240, shown: 2600, window: 420, sure: 0.3, heapMb: 512 });
 const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), plain = (s) => String(s ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\{#[\w-]+\}/g, '').replace(/[*`_#[\]]/g, '').replace(/\s+/g, ' ').trim(), titleKey = (s) => plain(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 export { titleKey };

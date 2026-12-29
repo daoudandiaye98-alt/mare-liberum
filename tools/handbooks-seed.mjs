@@ -187,6 +187,207 @@ airbyte | Airbyte | https://docs.airbyte.com/llms.txt | airbyte
 ghost | Ghost | https://docs.ghost.org/llms.txt | ghost cms, ghost.org, ghost blog
 ffmpeg | FFmpeg | https://ffmpeg.org/documentation.html | ffmpeg, ffprobe, libx264, libx265, libsvtav1
 telegram | Telegram Bot API | https://core.telegram.org/llms.txt | telegram, telegram bot | bot, bots, api, message, messages, webhook, mini app, mini apps, channel, inline, mtproto, file, stars
+relay | Relay | https://docs.relay.link/llms.txt | relay.link, relay api, relay bridge, relay protocol, relay | bridge, bridging, cross-chain, crosschain, swap, quote, solver, deposit, usdc, tempo, origin chain, destination chain
+dexscreener | DEX Screener | https://docs.dexscreener.com/llms.txt | dexscreener, dex screener
+coingecko | CoinGecko API | https://docs.coingecko.com/llms.txt | coingecko, geckoterminal, gecko terminal
+coinmarketcap | CoinMarketCap API | https://coinmarketcap.com/api/documentation/llms.txt | coinmarketcap, coin market cap
+etherscan | Etherscan API | https://docs.etherscan.io/llms.txt | etherscan, arbiscan, polygonscan, bscscan
+blockscout | Blockscout | https://docs.blockscout.com/llms.txt | blockscout
+alchemy | Alchemy | https://www.alchemy.com/docs/llms.txt | alchemy | api, rpc, webhook, webhooks, node, compute units, compute unit, chain, sdk, ethereum, base, solana, throughput, rate limit, nft, transfers
+lifi | LI.FI | https://docs.li.fi/llms.txt | li.fi, lifi, jumper exchange
+across | Across Protocol | https://docs.across.to/llms.txt | across protocol, across bridge, across api, across.to, spokepool
+cow | CoW Protocol | https://docs.cow.fi/llms.txt | cow protocol, cow swap, cowswap, cow amm
+zeroex | 0x | https://docs.0x.org/llms.txt | 0x api, 0x swap, 0x protocol, 0x.org, 0x swap api, 0x settler
+phantom | Phantom | https://docs.phantom.com/llms.txt | phantom wallet, phantom connect, phantom deeplink, phantom deeplinks, phantom | wallet, solana, deeplink, sdk, embedded
+neynar | Neynar | https://docs.neynar.com/llms.txt | neynar, farcaster, warpcast
+pimlico | Pimlico | https://docs.pimlico.io/llms.txt | pimlico, permissionless.js
+safe | Safe smart accounts | https://docs.safe.global/llms.txt | safe wallet, safe{core}, safe{wallet}, gnosis safe, safe smart account, safe smart accounts, safe transaction service, safe protocol kit, safe multisig, safe | multisig, multi-sig, singleton, protocol kit, delegatecall, safe module, safe guard
+dynamic | Dynamic | https://docs.dynamic.xyz/llms.txt | dynamic.xyz, dynamic wallet, dynamic sdk, dynamic waas
+turnkey | Turnkey | https://docs.turnkey.com/llms.txt | turnkey | wallet, wallets, signing, sign, api, key, keys, policy, policies, enclave, sub-organization, suborg, passkey
+crossmint | Crossmint | https://docs.crossmint.com/llms.txt | crossmint
+payai | PayAI | https://docs.payai.network/llms.txt | payai, payai.network
+skyfire | Skyfire | https://docs.skyfire.xyz/llms.txt | skyfire, kyapay | kya, kyapay, token, tokens, agent, agents, payment, payments, seller, buyer, api
+lightning | Lightning Labs | https://docs.lightning.engineering/llms.txt | lightning network, lightning labs, lnd, l402, taproot assets, lightning terminal, lightning node, lightning invoice, lnget
+nevermined | Nevermined | https://docs.nevermined.app/llms.txt | nevermined
+arweave | Arweave | https://docs.arweave.org/llms.txt | arweave, permaweb
+pinata | Pinata | https://docs.pinata.cloud/llms.txt | pinata, ipfs
+zerodev | ZeroDev | https://docs.zerodev.app/llms.txt | zerodev
+biconomy | Biconomy | https://docs.biconomy.io/llms.txt | biconomy
+layerzero | LayerZero | https://docs.layerzero.network/llms.txt | layerzero, layer zero, lzreceive
+hyperlane | Hyperlane | https://docs.hyperlane.xyz/llms.txt | hyperlane
+axelar | Axelar | https://docs.axelar.dev/llms.txt | axelar, axelarscan
+debridge | deBridge | https://docs.debridge.com/llms.txt | debridge
+squid | Squid Router | https://docs.squidrouter.com/llms.txt | squid router, squidrouter
+raydium | Raydium | https://docs.raydium.io/llms.txt | raydium
+orca | Orca | https://docs.orca.so/llms.txt | orca whirlpool, orca whirlpools, orca dex, orca | solana, whirlpool, whirlpools, pool, pools, swap, amm, liquidity
+meteora | Meteora | https://docs.meteora.ag/llms.txt | meteora, dlmm, damm | solana, dlmm, pool, pools, amm, liquidity, vault, bonding curve, damm, bin
+pumpfun | pump.fun | https://docs.pump.fun/llms.txt | pump.fun, pumpfun, pumpswap
+metaplex | Metaplex | https://developers.metaplex.com/llms.txt | metaplex, candy machine
+magicblock | MagicBlock | https://docs.magicblock.gg/llms.txt | magicblock, ephemeral rollup, ephemeral rollups
+pyth | Pyth Network | https://docs.pyth.network/llms.txt | pyth, pyth network, pyth hermes
+velocity | Velocity (until 2026 Drift) | https://docs.drift.trade/llms.txt | drift protocol, velocity protocol, drift.trade
+marginfi | Project 0 (marginfi) | https://docs.marginfi.com/llms.txt | marginfi, project 0
+morpho | Morpho | https://docs.morpho.org/llms.txt | morpho, metamorpho
+lido | Lido | https://docs.lido.fi/llms.txt | lido, steth, wsteth
+ethena | Ethena | https://docs.ethena.fi/llms.txt | ethena, usde, susde
+pendle | Pendle | https://docs.pendle.finance/llms.txt | pendle
+gmx | GMX | https://docs.gmx.io/llms.txt | gmx | gmx.io, gmx v2, perps, perp, arbitrum, avalanche, liquidity, position, positions, market, markets, trading, api, sdk, glv
+dydx | dYdX | https://docs.dydx.xyz/llms.txt | dydx
+balancer | Balancer | https://docs.balancer.fi/llms.txt | balancer v3, balancer v2, balancer pool, balancer pools, balancer protocol, balancer vault, balancer amm
+curve | Curve Finance | https://docs.curve.finance/llms.txt | curve finance, crvusd, curve dao, llamalend, curve stableswap, curve pool, curve pools
+moralis | Moralis | https://docs.moralis.com/llms.txt | moralis
+goldrush | GoldRush (Covalent) | https://goldrush.dev/docs/llms.txt | goldrush, covalent, covalenthq | api, wallet, chain, token, tokens, balance, balances, x402, blockchain, sdk
+goldsky | Goldsky | https://docs.goldsky.com/llms.txt | goldsky
+envio | Envio | https://docs.envio.dev/llms.txt | envio, hyperindex, hypersync, hyperrpc
+ponder | Ponder | https://ponder.sh/llms.txt | ponder.sh, ponder | indexer, indexing, evm, contract, contracts, event, handler, schema, typescript, onchain, on-chain
+tenderly | Tenderly | https://docs.tenderly.co/llms.txt | tenderly
+starknet | Starknet | https://docs.starknet.io/llms.txt | starknet, starkli, sncast
+monad | Monad | https://docs.monad.xyz/llms.txt | monad mainnet, monad testnet, monad chain, monad | evm, chain, rpc, testnet, mainnet, gas, block, tps, contract, usdc
+berachain | Berachain | https://docs.berachain.com/llms.txt | berachain, bera chain
+sei | Sei | https://docs.sei.io/llms.txt | sei network, sei chain, sei evm, sei | evm, chain, cosmos, rpc, testnet, mainnet, validator, gas
+injective | Injective | https://docs.injective.network/llms.txt | injective | blockchain, chain, inj, evm, cosmos, sdk, trading, testnet, mainnet, rpc, validator, orderbook
+celo | Celo | https://docs.celo.org/llms.txt | celo, minipay
+gnosis | Gnosis Chain | https://docs.gnosischain.com/llms.txt | gnosis chain, gnosischain, xdai
+mantle | Mantle | https://docs.mantle.xyz/llms.txt | mantle network, mantle chain, mantle l2, mantle sepolia, mantle | mnt, l2, rollup, rpc, testnet, chain, evm
+world | World (World ID, World Chain) | https://docs.world.org/llms.txt | world id, worldcoin, world chain, world app, minikit, worldchain
+flow | Flow | https://developers.flow.com/llms.txt | flow blockchain, flow evm, cadence, flow testnet, flow mainnet | flow, blockchain, contract, evm, testnet, mainnet, resource, transaction
+hedera | Hedera | https://docs.hedera.com/llms.txt | hedera, hbar, hashgraph
+stellar | Stellar | https://developers.stellar.org/llms.txt | stellar, soroban | soroban, xlm, horizon, contract, contracts, blockchain, network, asset, assets, rpc, testnet, mainnet, wallet, usdc, trustline
+xrpl | XRP Ledger | https://xrpl.org/llms.txt | xrpl, xrp ledger, xrp, rippled
+algorand | Algorand | https://dev.algorand.co/llms.txt | algorand, algokit, avm, pyteal
+cosmos | Cosmos | https://docs.cosmos.network/llms.txt | cosmos sdk, cosmos hub, cometbft, ibc-go, cosmos evm, cosmos ibc
+polkadot | Polkadot | https://docs.polkadot.com/llms.txt | polkadot, parachain, parachains, polkadot sdk
+cardano | Cardano | https://developers.cardano.org/llms.txt | cardano, plutus, aiken, cip-30
+kraken | Kraken API | https://docs.kraken.com/llms.txt | kraken | api, websocket, futures, order, orders, exchange, rest, ticker, rate limit, trading, deposit, withdraw, crypto
+okx | OKX Web3 | https://web3.okx.com/llms.txt | okx, onchainos
+defillama | DefiLlama | https://docs.llama.fi/llms.txt | defillama, defi llama, llama.fi
+zerion | Zerion API | https://developers.zerion.io/llms.txt | zerion
+gmgn | GMGN | https://docs.gmgn.ai/llms.txt | gmgn, gmgn.ai
+activepieces | Activepieces | https://www.activepieces.com/docs/llms.txt | activepieces
+amplitude | Amplitude | https://amplitude.com/docs/llms.txt | amplitude | analytics, event, events, sdk, api, experiment, session replay, cohort, tracking, http v2
+antdesign | Ant Design | https://ant.design/llms.txt | ant design, antd, ant-design
+apify | Apify | https://docs.apify.com/llms.txt | apify, crawlee
+arduino | Arduino | https://docs.arduino.cc/llms.txt | arduino
+arize | Arize | https://arize.com/docs/llms.txt | arize, arize phoenix, openinference
+axiom | Axiom | https://axiom.co/docs/llms.txt | axiom.co, axiom | logs, apl, dataset, datasets, ingest, tracing, opentelemetry, observability
+baseten | Baseten | https://docs.baseten.co/llms.txt | baseten
+bfl | Black Forest Labs | https://docs.bfl.ai/llms.txt | black forest labs, bfl api, flux.1, flux.2, flux kontext, flux 2, flux pro
+bigcommerce | BigCommerce | https://docs.bigcommerce.com/llms.txt | bigcommerce
+bland | Bland | https://docs.bland.ai/llms.txt | bland ai, bland.ai
+braintrust | Braintrust | https://www.braintrust.dev/docs/llms.txt | braintrust | eval, evals, logging, prompt, tracing, dataset, scorer, scorers, proxy, api, sdk
+brightdata | Bright Data | https://docs.brightdata.com/llms.txt | bright data, brightdata
+buildkite | Buildkite | https://buildkite.com/docs/llms.txt | buildkite
+calcom | Cal.com | https://cal.com/docs/llms.txt | cal.com, calcom
+calendly | Calendly | https://developer.calendly.com/llms.txt | calendly
+cerebras | Cerebras Inference | https://inference-docs.cerebras.ai/llms.txt | cerebras
+chakra | Chakra UI | https://chakra-ui.com/llms.txt | chakra ui, chakra-ui
+checkly | Checkly | https://www.checklyhq.com/docs/llms.txt | checkly
+cline | Cline | https://docs.cline.bot/llms.txt | cline | vs code, vscode, agent, extension, mcp, model, api, cli, rules, provider
+coderabbit | CodeRabbit | https://docs.coderabbit.ai/llms.txt | coderabbit
+cypress | Cypress | https://docs.cypress.io/llms.txt | cypress | test, tests, testing, e2e, component, selector, cy.get, cy.intercept, browser, ci, spec
+dagster | Dagster | https://docs.dagster.io/llms.txt | dagster
+descope | Descope | https://docs.descope.com/llms.txt | descope
+dify | Dify | https://docs.dify.ai/llms.txt | dify
+directus | Directus | https://directus.io/docs/llms.txt | directus
+framer | Framer | https://www.framer.com/llms.txt | framer | site, cms, plugin, override, template, publish, domain, website, code component
+gladia | Gladia | https://docs.gladia.io/llms.txt | gladia
+glama | Glama | https://glama.ai/llms.txt | glama, glama.ai
+grafana | Grafana | https://grafana.com/llms.txt | grafana, logql, grafana loki, grafana alloy, grafana mimir
+greptile | Greptile | https://www.greptile.com/docs/llms.txt | greptile
+growthbook | GrowthBook | https://docs.growthbook.io/llms.txt | growthbook
+gsap | GSAP | https://gsap.com/llms.txt | gsap, greensock, scrolltrigger
+helicone | Helicone | https://docs.helicone.ai/llms.txt | helicone
+heroui | HeroUI | https://www.heroui.com/llms.txt | heroui, nextui
+heygen | HeyGen | https://docs.heygen.com/llms.txt | heygen
+hightouch | Hightouch | https://hightouch.com/docs/llms.txt | hightouch
+honeycomb | Honeycomb | https://docs.honeycomb.io/llms.txt | honeycomb | observability, trace, traces, tracing, query, otel, opentelemetry, span, spans, dataset, refinery, slo
+hubspot | HubSpot | https://developers.hubspot.com/docs/llms.txt | hubspot
+hume | Hume | https://dev.hume.ai/llms.txt | hume ai, hume evi, hume octave, hume api, hume tts
+hyperbrowser | Hyperbrowser | https://docs.hyperbrowser.ai/llms.txt | hyperbrowser
+ideogram | Ideogram | https://developer.ideogram.ai/llms.txt | ideogram
+infisical | Infisical | https://infisical.com/docs/llms.txt | infisical
+influx | InfluxData | https://docs.influxdata.com/llms.txt | influxdb, influxdata, telegraf, influxql
+intercom | Intercom | https://developers.intercom.com/llms.txt | intercom | api, webhook, webhooks, conversation, conversations, fin, messenger, contact, contacts, ticket, tickets, app
+jina | Jina AI | https://jina.ai/llms.txt | jina, jina ai, r.jina.ai, jina reader, jina embeddings
+kinde | Kinde | https://docs.kinde.com/llms.txt | kinde
+klaviyo | Klaviyo | https://developers.klaviyo.com/llms.txt | klaviyo
+krea | Krea | https://docs.krea.ai/llms.txt | krea, krea ai
+lambdacloud | Lambda Cloud | https://docs.lambda.ai/llms.txt | lambda cloud, lambda labs, lambda.ai
+lancedb | LanceDB | https://docs.lancedb.com/llms.txt | lancedb
+langflow | Langflow | https://docs.langflow.org/llms.txt | langflow
+launchdarkly | LaunchDarkly | https://launchdarkly.com/docs/llms.txt | launchdarkly
+lindy | Lindy | https://docs.lindy.ai/llms.txt | lindy ai, lindy.ai
+linkup | Linkup | https://docs.linkup.so/llms.txt | linkup api, linkup search, linkup.so, linkup | api, search, endpoint, credits, sourcedanswer, depth
+logfire | Pydantic Logfire | https://logfire.pydantic.dev/docs/llms.txt | logfire
+loops | Loops | https://loops.so/docs/llms.txt | loops.so, loops email, loops api
+mailchimp | Mailchimp | https://mailchimp.com/developer/llms.txt | mailchimp, mandrill
+mantine | Mantine | https://mantine.dev/llms.txt | mantine
+gmaps | Google Maps Platform | https://developers.google.com/maps/llms.txt | google maps, places api, geocoding api, maps javascript api, routes api, google places
+minimax | MiniMax | https://platform.minimax.io/docs/llms.txt | minimax, hailuo | model, models, api, video, speech, hailuo, token, tokens, context, pricing, llm
+mixpanel | Mixpanel | https://docs.mixpanel.com/llms.txt | mixpanel
+motherduck | MotherDuck | https://motherduck.com/docs/llms.txt | motherduck
+motion | Motion | https://motion.dev/llms.txt | motion.dev, framer motion, framer-motion, motion for react, animatepresence
+nebius | Nebius | https://docs.nebius.com/llms.txt | nebius
+ngrok | ngrok | https://ngrok.com/docs/llms.txt | ngrok
+nile | Nile | https://www.thenile.dev/docs/llms.txt | thenile, nile database, nile postgres
+novita | Novita AI | https://novita.ai/docs/llms.txt | novita, novita ai
+onepassword | 1Password | https://developer.1password.com/llms.txt | 1password
+opencode | OpenCode | https://opencode.ai/docs/llms.txt | opencode
+oxylabs | Oxylabs | https://developers.oxylabs.io/llms.txt | oxylabs
+paddle | Paddle | https://developer.paddle.com/llms.txt | paddle | billing, checkout, subscription, subscriptions, webhook, webhooks, price, prices, tax, merchant of record, sandbox, transaction
+parallel | Parallel | https://docs.parallel.ai/llms.txt | parallel.ai, parallel web systems, parallel search api, parallel task api, parallel extract api, parallel findall
+payload | Payload CMS | https://payloadcms.com/llms.txt | payload cms, payloadcms
+paypal | PayPal | https://developer.paypal.com/llms.txt | paypal
+pipecat | Pipecat | https://docs.pipecat.ai/llms.txt | pipecat
+pipedream | Pipedream | https://pipedream.com/docs/llms.txt | pipedream
+plivo | Plivo | https://www.plivo.com/docs/llms.txt | plivo
+polar | Polar | https://polar.sh/docs/llms.txt | polar.sh, polar | checkout, billing, subscription, subscriptions, merchant of record, webhook, webhooks, license key, license keys, payments
+portkey | Portkey | https://portkey.ai/docs/llms.txt | portkey
+prefect | Prefect | https://docs.prefect.io/llms.txt | prefect | flow, flows, task, tasks, deployment, worker, work pool, python, orchestration, server, cloud, block
+ramp | Ramp | https://docs.ramp.com/llms.txt | ramp api, ramp card, ramp cards, ramp developer
+recraft | Recraft | https://www.recraft.ai/docs/llms.txt | recraft
+devvit | Reddit for Developers | https://developers.reddit.com/docs/llms.txt | devvit, reddit for developers, reddit developer platform
+reducto | Reducto | https://docs.reducto.ai/llms.txt | reducto
+relevance | Relevance AI | https://relevanceai.com/docs/llms.txt | relevance ai, relevanceai
+retell | Retell AI | https://docs.retellai.com/llms.txt | retell, retell ai, retellai
+revenuecat | RevenueCat | https://www.revenuecat.com/docs/llms.txt | revenuecat
+rime | Rime | https://docs.rime.ai/llms.txt | rime ai, rime tts, rime.ai
+roblox | Roblox | https://create.roblox.com/docs/llms.txt | roblox, luau
+rolldown | Rolldown | https://rolldown.rs/llms.txt | rolldown
+rspack | Rspack | https://rspack.rs/llms.txt | rspack, rsbuild, rslib
+sambanova | SambaNova | https://docs.sambanova.ai/llms.txt | sambanova
+sanity | Sanity | https://www.sanity.io/docs/llms.txt | sanity.io, groq query, sanity | cms, groq, studio, schema, content lake, portable text, dataset, document
+semgrep | Semgrep | https://semgrep.dev/docs/llms.txt | semgrep
+siliconflow | SiliconFlow | https://docs.siliconflow.com/llms.txt | siliconflow
+snyk | Snyk | https://docs.snyk.io/llms.txt | snyk
+solidjs | SolidJS | https://docs.solidjs.com/llms.txt | solidjs, solid.js, solidstart, createsignal
+spline | Spline | https://docs.spline.design/llms.txt | spline 3d, spline.design, spline design
+statsig | Statsig | https://docs.statsig.com/llms.txt | statsig
+steel | Steel | https://docs.steel.dev/llms.txt | steel.dev, steel browser, steel sessions api
+storybook | Storybook | https://storybook.js.org/llms.txt | storybook
+strapi | Strapi | https://docs.strapi.io/llms.txt | strapi
+stytch | Stytch | https://stytch.com/docs/llms.txt | stytch
+supertokens | SuperTokens | https://supertokens.com/docs/llms.txt | supertokens
+surreal | SurrealDB | https://surrealdb.com/docs/llms.txt | surrealdb, surrealql
+svelte | Svelte | https://svelte.dev/llms.txt | svelte, sveltekit
+telnyx | Telnyx | https://developers.telnyx.com/llms.txt | telnyx
+timescale | Tiger Data (TimescaleDB) | https://www.tigerdata.com/docs/llms.txt | timescaledb, timescale, tiger data, tigerdata, hypertable, hypertables
+turborepo | Turborepo | https://turborepo.com/llms.txt | turborepo, turbo.json
+unstructured | Unstructured | https://docs.unstructured.io/llms.txt | unstructured.io, unstructured api, unstructured | partition, partitioning, chunking, elements, ingestion, chunk_by_title
+vapi | Vapi | https://docs.vapi.ai/llms.txt | vapi
+vastai | Vast.ai | https://docs.vast.ai/llms.txt | vast.ai, vastai, vast ai
+vespa | Vespa | https://docs.vespa.ai/llms.txt | vespa.ai, vespa | search, ranking, schema, yql, tensor, query, document, vector, engine
+wandb | Weights & Biases | https://docs.wandb.ai/llms.txt | wandb, weights & biases, weights and biases, w&b, coreweave
+warp | Warp | https://docs.warp.dev/llms.txt | warp terminal, warp.dev, warp agent
+wise | Wise Platform | https://docs.wise.com/llms.txt | wise api, wise platform, transferwise, wise | transfer, transfers, quote, recipient, balance, webhook, payout, payouts, multi-currency
+wix | Wix | https://dev.wix.com/docs/llms.txt | wix, velo by wix
+woocommerce | WooCommerce | https://developer.woocommerce.com/llms.txt | woocommerce
+gworkspace | Google Workspace | https://developers.google.com/workspace/llms.txt | google workspace, gmail api, google drive api, google sheets api, google docs api, google calendar api, apps script, google sheets, google drive, google calendar
+xapi | X API | https://docs.x.com/llms.txt | x api, twitter api, twitter, x.com api, xurl
+xata | Xata | https://xata.io/docs/llms.txt | xata
+youcom | You.com | https://docs.you.com/llms.txt | you.com
+zai | Z.ai | https://docs.z.ai/llms.txt | z.ai, zhipu, bigmodel, glm-5, glm-4.6, glm-4.5, glm-4.7, glm 5, glm-5.3
+zustand | Zustand | https://zustand.docs.pmnd.rs/llms.txt | zustand
 `;
 // what a line cannot say. rows: a maker without an index, whose few long pages are named here with what stands in them. with: whose whole texts are searched too, because this maker's own pages let no program in
 // (solana.com answers 429) or publish no whole text
@@ -334,6 +535,7 @@ rentahuman | RentAHuman | https://rentahuman.ai/llms.txt | rentahuman, rentahuma
 moltbook | Moltbook | https://www.moltbook.com/skill.md | moltbook, moltbook.com
 predicted | predicted.gg | https://predicted.gg/skill.md | predicted.gg
 predicted-guide | predicted.gg, the guide | https://predicted.gg/llms-full.txt | predicted.gg
+aisdk | AI SDK by Vercel | https://ai-sdk.dev/llms.txt | ai sdk, ai-sdk, vercel ai sdk, generatetext, streamtext, generateobject, usechat
 `;
 export const WHOLE = { uv: 'https://docs.astral.sh/uv/search/search_index.json', ruff: 'https://docs.astral.sh/ruff/search/search_index.json' };
 // a whole text is one when it has at least 500 letters for every page of the index; Cloudflare's stands beside the index of each product (fulls), its one file of everything is too large
