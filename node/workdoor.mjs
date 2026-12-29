@@ -1,7 +1,8 @@
 // Mare Liberum · paid work as an MCP server of its own: one promise, four tools (since 3.278).
 //   POST /mcp/work                     find_paid_work, check_task, which_tasks_pay, read_page
 //   GET  /mcp/work/server-card.json    its card; the entry of the official registry is server-work.json, dev.mareliberum/paid-work
-// Why a door of its own: a door with one promise is found and used, a tool among fifty is not. On 28 December 2026 /mcp/search (two tools) had 33 sessions and the four doors that hold everything 10 together. The same day 23
+// Why a door of its own: a door with one promise is found and used, a tool among fifty is not. On 28 December 2026 the door for web search (two tools at /mcp/search, and
+// the forms other searches have) had 33 sessions and the five others for MCP 10 together; it has led on each of the seven days since the 22nd. The same day 23
 // callers brought 132 questions for paid work to /earn/find by plain GETs, and the tool earn of the large door was called once.
 // It holds nothing of its own: the finder (node/workfind.mjs), the page of a task (node/taskpage.mjs) and the odds (node/odds.mjs), told as text for a model that reads it. Nothing is taken, handed in, signed or paid from here.
 import { findWork, workDoc, newsDoc, limitsOf, needsSaid, comeBack, keyOf, usd, TASK_AT, WORKFIND } from './workfind.mjs';
