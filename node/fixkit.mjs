@@ -16,6 +16,7 @@
 // The score the files lead to is reckoned with the check's own weights (node/check.mjs): only the parts a file fixes move.
 import { AGENTS, robotsGroups, robotsAllows, readPage, grab, safeHost, publicDns, checkSite, decode } from './check.mjs';
 import { toMarkdown } from './reader.mjs';
+import { aside } from './aside.mjs';
 import { createHmac } from 'node:crypto';
 import { jsonIn } from './worker.mjs';
 
@@ -64,7 +65,7 @@ export function robotsFix(body, status, { sitemap = null, day = new Date().toISO
     const keep = starRules(src);
     out = `${out ? `${out}\n\n` : ''}# AI assistants and AI search may read this site for the people who ask them (added ${day})\n${shut.map((n) => `User-agent: ${n}`).join('\n')}\n${[...new Set([...keep, 'Allow: /'])].join('\n')}\n`;
   }
-  if (sitemap && !/^\s*sitemap\s*:/im.test(out)) out = `${out.trimEnd()}${out.trim() ? '\n\n' : ''}Sitemap: ${sitemap}\n`;
+  if (sitemap && !/^[ \t]*sitemap\s*:/im.test(out)) out = `${out.trimEnd()}${out.trim() ? '\n\n' : ''}Sitemap: ${sitemap}\n`;
   if (!out.trim()) { if (!sitemap) return { body: src, changed: [], wall: false, unchanged: true }; out = 'User-agent: *\nAllow: /\n'; }
   // read back with the check's own parser: nothing a reading agent needs stays closed, nothing that was open closes,
   // every training crawler keeps its answer
@@ -108,6 +109,10 @@ const iconOf = (html, base) => { for (const m of String(html || '').matchAll(/<l
 const one = (s, n) => decode(String(s || '')).replace(/\s+/g, ' ').trim().slice(0, n);
 const nameOf = (page, html) => one(metaOf(html, 'og:site_name') || String(page?.title || '').split(/\s+[|·–—-]\s+/)[0], 80);
 
+// what is taken out of one page, and what out of the home page: run beside the node by gather, never in it
+export const kitPage = (url, h) => { const p = readPage(h); return { url, title: one(p.title, 120), description: one(p.description, 300), words: p.words, lang: p.lang, jsonld: p.jsonld, text: one(toMarkdown(h, url, { menus: false }).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'), 1500) }; };
+export const kitHome = (html, base) => { const page = kitPage(base, html), { pages: links, social } = linksOf(html, base); return { ...page, name: nameOf(page, html), links, social, platform: platformOf(html), icon: iconOf(html, base) }; };
+
 // ------------------------------------------------------------------ reading the site
 // what the kit needs of a site, read the way the check reads it (its user agent, its limits): the check itself, robots.txt,
 // the home page and up to FIX.pages pages the home page links to (those robots.txt does not close to the check)
@@ -120,13 +125,15 @@ export async function gather(raw, { grabFn = grab, checkFn = checkSite, dnsFn = 
   if (!home?.status || home.status >= 400 || !/html/i.test(home.type || '')) return { ok: false, why: `the home page did not answer with a page (${home?.status || 'no reply'})`, host, check };
   const base = home.url || `${root}/`, html = home.body || '';
   const robotsOk = robots?.status === 200 && !/<html/i.test(robots.body || ''), groups = robotsOk ? robotsGroups(robots.body) : [];
-  const { pages: links, social } = linksOf(html, base);
+  // (since 29 December 2026) every page of a stranger is taken apart beside the node, with a time limit (node/aside.mjs): 40 KB of links that never end held the whole node for minutes, and the preview is free
+  const first = await aside(import.meta.url, 'kitHome', [html, base], { ms: 6000, wait: 20_000 }).catch(() => null); if (!first) return { ok: false, why: 'the home page could not be read in time', host, check };
+  const { links, social, platform, icon, ...page } = first;
   const open = links.filter((u) => { try { return robotsAllows(groups, CHECK_NAME, new URL(u).pathname).allowed; } catch { return false; } }).slice(0, Math.max(0, pages - 1));
   const read = [];
   for (let i = 0; i < open.length; i += 4) read.push(...(await Promise.all(open.slice(i, i + 4).map(async (u) => { const r = await grabFn(u, { max: FIX.maxPage }).catch(() => ({ status: 0 })); return r?.status === 200 && /html/i.test(r.type || '') ? { url: r.url || u, html: r.body } : null; }))));
-  const pageOf = (url, h) => { const p = readPage(h); return { url, title: one(p.title, 120), description: one(p.description, 300), words: p.words, lang: p.lang, jsonld: p.jsonld, text: one(toMarkdown(h, url, { menus: false }).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'), 1500) }; };
-  return { ok: true, host, root, base, check, robots: { status: robots?.status || 0, body: robotsOk ? robots.body : null }, home: { ...pageOf(base, html), html },
-    pages: read.filter(Boolean).map((p) => pageOf(p.url, p.html)).filter((p) => p.words >= 20), links, social, platform: platformOf(html), icon: iconOf(html, base) };
+  const others = await Promise.all(read.filter(Boolean).map((p) => aside(import.meta.url, 'kitPage', [p.url, p.html], { ms: 4000, wait: 20_000 }).catch(() => null)));
+  return { ok: true, host, root, base, check, robots: { status: robots?.status || 0, body: robotsOk ? robots.body : null }, home: { ...page, html },
+    pages: others.filter((p) => p && p.words >= 20), links, social, platform, icon };
 }
 
 // ------------------------------------------------------------------ the files
@@ -145,7 +152,7 @@ export const workerPrompt = (g) => [`Website: ${g.host}`, `Home page: ${g.home.u
   ...g.pages.map((p) => `Page: ${p.url}\nTitle: ${p.title}\nDescription: ${p.description || '(none)'}\nText: ${p.text.slice(0, 900)}`)].join('\n\n---\n\n').slice(0, 24_000);
 
 export function llmsTxt(g, words = null) {
-  const name = nameOf(g.home, g.home.html) || g.host;
+  const name = (g.home.name ?? nameOf(g.home, g.home.html)) || g.host;
   const summary = words?.summary || one(g.home.description || g.home.text.split(/(?<=[.!?])\s/)[0], 300) || `The website of ${name}.`;
   const lines = [`# ${mdLine(name)}`, '', `> ${mdLine(summary)}`, ''];
   if (words?.details) lines.push(mdLine(words.details), '');
@@ -154,7 +161,7 @@ export function llmsTxt(g, words = null) {
   return `${lines.join('\n')}\n`;
 }
 export function jsonLd(g, words = null) {
-  const have = new Set((g.home.jsonld || []).map((t) => String(t).toLowerCase())), name = nameOf(g.home, g.home.html) || g.host, out = [];
+  const have = new Set((g.home.jsonld || []).map((t) => String(t).toLowerCase())), name = (g.home.name ?? nameOf(g.home, g.home.html)) || g.host, out = [];
   if (!have.has('organization') && !have.has('localbusiness') && !have.has('corporation')) out.push({ '@context': 'https://schema.org', '@type': 'Organization', name, url: g.root,
     ...(g.icon ? { logo: g.icon } : {}), ...((words?.description || g.home.description) ? { description: one(words?.description || g.home.description, 300) } : {}), ...(g.social.length ? { sameAs: g.social } : {}) });
   if (!have.has('website')) out.push({ '@context': 'https://schema.org', '@type': 'WebSite', name, url: g.root, ...(g.home.lang ? { inLanguage: g.home.lang } : {}) });
