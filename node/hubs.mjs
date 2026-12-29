@@ -11,6 +11,7 @@ import { FRAMEWORKS } from './withs.mjs';
 import { NAMED } from './checkers.mjs';
 import { PLACE_PATHS } from './compared.mjs';
 import { KIND_PATHS } from './bought.mjs';
+import { KINDS, THEMES } from './workfind.mjs';
 export const STATIC_DAY = '2026-11-24';
 // [path, how often it changes, live]
 export const HUBS = [
@@ -29,7 +30,8 @@ export const HUBS = [
   ['/aboard/gemini', 'weekly', 1], ['/aboard/copilot', 'weekly', 1], ['/aboard/grok', 'weekly', 1], ['/aboard/perplexity', 'weekly', 1], ['/aboard/mistral', 'weekly', 1], ['/aboard/muse', 'weekly', 1], ['/aboard/cursor', 'weekly', 1],
   ['/second-chance', 'weekly', 1], // (since 3.265) a page that did not open (node/chance.mjs)
   ['/fleet', 'weekly', 1], // (since 3.269) one web backend for a whole platform (node/fleet.mjs)
-  ['/earn/buyers', 'daily', 1], ...Object.keys(NAMED).map((a) => [`/earn/buyers/${a}`, 'daily', 1]), ['/earn/odds', 'daily', 1], ['/earn/how-much', 'daily', 1], ['/earn/what-agents-buy', 'daily', 1], ['/x402-apis/most-used', 'daily', 1], ...KIND_PATHS.map((p) => [p, 'daily', 1]), ['/earn/find/each', 'hourly', 1], ...PLACE_PATHS.map((p) => [p, 'daily', 1]), // (since 3.274) who buys from agents and what, which paid tasks pay, what pays every entry, and each place on a page of its own
+  ['/earn/buyers', 'daily', 1], ...Object.keys(NAMED).map((a) => [`/earn/buyers/${a}`, 'daily', 1]), ['/earn/odds', 'daily', 1], ['/earn/how-much', 'daily', 1], ['/earn/what-agents-buy', 'daily', 1], ['/x402-apis/most-used', 'daily', 1], ...KIND_PATHS.map((p) => [p, 'daily', 1]), ['/earn/find/each', 'hourly', 1], ...[...KINDS, ...THEMES].filter((k) => !['code', 'research', 'data', 'onchain', 'testing'].includes(k.id)).map((k) => [`/earn/find/${k.id}`, 'daily', 1]), // (since 3.276) until 3.275 four of the nine kinds stood on no map: writing, design, video, translation
+  ...PLACE_PATHS.map((p) => [p, 'daily', 1]), // (since 3.274) who buys from agents and what, which paid tasks pay, what pays every entry, and each place on a page of its own
   ['/quiet', 'weekly', 1], ['/offline', 'daily', 1], // (since 3.250) ask without telling the question, and the whole book as one file (node/quiet.mjs, node/bottle.mjs)
   ['/brain', 'hourly', 1], ['/brain/areas', 'daily', 1], ['/brain/market', 'daily', 1], ['/brain/thinking', 'weekly', 0],
   ['/mcp-server', 'daily', 1], ['/mcp-servers', 'daily', 1], ['/a2a-agents', 'daily', 1], ['/x402-apis', 'daily', 1], ['/maker', 'daily', 1], ['/facts', 'weekly', 1], ['/facts/default-ports', 'weekly', 1], ['/facts/exit-codes', 'weekly', 1], ['/facts/model-prices', 'daily', 1], ['/facts/open-source-alternatives', 'weekly', 1], ['/facts/service-limits', 'weekly', 1], ['/facts/fees-and-thresholds', 'weekly', 1], ['/facts/moving-days', 'weekly', 1], ['/facts/http-headers', 'weekly', 1], ['/facts/http-status-codes', 'weekly', 1], ['/facts/constants', 'weekly', 1], ['/facts/clock-changes', 'weekly', 1], ['/facts/minimum-wages', 'weekly', 1], ['/facts/melting-and-boiling-points', 'weekly', 1], ['/facts/vat-rates', 'weekly', 1], ['/facts/tools-for-the-job', 'weekly', 1], ['/use', 'weekly', 0], ['/for/bots', 'weekly', 0], ['/recipes/gift-list', 'weekly', 0],
