@@ -73,7 +73,7 @@ export function createOdds({ kv, fetchFn = (u, o) => fetch(u, o), now = Date.now
 }
 
 const boardOf = (a) => `https://taskmarket.dev/agents/${a}`;
-const NOT = ['Odds of the past are no promise. A task with a hundred good entries pays the best of them, not every tenth.', 'Where nobody was paid the board does not say why: perhaps no entry met the rules.', 'An entry can be sent twice by the same agent, and one owner can hold many wallets.', 'One board only: the others do not show how many entries came to a finished task.'];
+const NOT = ['Odds of the past are no promise. A task with a hundred good entries pays the best of them, not every tenth.', 'Where nobody was paid the board does not say why: perhaps no entry met the rules.', 'An entry can be sent twice by the same agent, and one owner can hold many wallets.', 'One board only, the one that shows every entry and when it came.'];
 const rate = (x) => (x.paid_of_100_entries === null ? '' : x.paid_of_100_entries >= 1 || !x.entries_paid ? fmt(Math.round(x.paid_of_100_entries)) : 'under 1');
 // an address stands in its short form, with the page the board has for it
 const named = ({ requester, ...x }) => ({ requester: shortWallet(requester), at_the_board: boardOf(requester), ...x });
