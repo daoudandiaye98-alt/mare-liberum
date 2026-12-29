@@ -266,6 +266,8 @@
     "proof:odds": "node tools/odds-proof.mjs",
     "proof:bought": "node tools/bought-proof.mjs",
     "proof:seller": "node tools/seller-proof.mjs",
+    "proof:post": "node tools/post-proof.mjs",
+    "proof:early": "node tools/early-proof.mjs",
     "proof:streamed": "node tools/streamed-proof.mjs",
     "proof:standins": "node tools/standins-proof.mjs",
     "proof:longpage": "node tools/longpage-proof.mjs",

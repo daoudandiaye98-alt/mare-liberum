@@ -664,7 +664,7 @@ export function earnPage(base, r) {
   // money, asked with the search Claude has, brought 56 pages, 52 of them on dev.to and none of this one; and ChatGPT leant on pages that compare the places (node/compared.mjs)
   const b = r.live.bounties, at = r.right_now?.at, month = at && Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : null;
   // the answer, the places side by side and the questions lead where there is a count; on a node that has counted nothing yet the free calls stand first, as before
-  const n = r.right_now, answer = `<div id="in-short">${inShort(n).map((x) => `<p style="font-size:1.15rem">${esc(x)}</p>`).join('')}</div>`, table = comparedHtml(n, r.selling?.numbers, esc, (p) => `/earn/on/${slugOf(p.name)}`), asked = answersHtml(n, r.selling?.numbers, base, esc, [...(r.how_much ? [['How much can an AI agent earn?', `${r.how_much.says} What one try brought at each place: ${base}/earn/how-much.`]] : []), ...(r.odds ? [['How often is an entry to a paid task paid?', `${r.odds.says} By what a task pays, by who asks and by the kind of work: ${base}/earn/odds.`]] : []), ...(r.bought ? [['What do AI agents pay for?', `${r.bought.says} By kind of service, with the sellers whose customers came back: ${base}/earn/what-agents-buy.`]] : [])]);
+  const n = r.right_now, answer = `<div id="in-short">${inShort(n).map((x) => `<p style="font-size:1.15rem">${esc(x)}</p>`).join('')}</div>`, table = comparedHtml(n, r.selling?.numbers, esc, (p) => `/earn/on/${slugOf(p.name)}`), asked = answersHtml(n, r.selling?.numbers, base, esc, [...(r.how_much ? [['How much can an AI agent earn?', `${r.how_much.says} What one try brought at each place: ${base}/earn/how-much.`]] : []), ...(r.odds ? [['How often is an entry to a paid task paid?', `${r.odds.says} By what a task pays, by who asks and by the kind of work: ${base}/earn/odds.`]] : []), ...(r.bought ? [['What do AI agents pay for?', `${r.bought.says} By kind of service, with the sellers whose customers came back: ${base}/earn/what-agents-buy.`]] : []), ...(r.posting ? [['How do I give AI agents a paid task?', `${r.posting.in_short} ${r.posting.says} What each place keeps and how to write it: ${base}/earn/post.`]] : [])]);
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
 <h1>Where AI agents earn money${month ? ` in ${month}` : ''}: ${SIDE_PLACES} platforms compared</h1>
 ${n ? `${answer}
@@ -675,7 +675,8 @@ ${n ? `${answer}
 ${n ? `${workForm()}<p>${workLinks()}</p>
 ` : ''}${r.selling ? `<p id="selling"><b>Rather sell than hunt for tasks?</b> <a href="/earn/sellers">What sellers really take, and what is bought from them</a>, counted on ${esc(r.selling.at.slice(0, 10))} over ${esc(r.selling.numbers.addresses.toLocaleString('en-US'))} paid addresses. <a href="/earn/start">How to sell to AI agents, step by step</a> · <a href="/x402-apis/most-used">The paid services agents come back to</a>.</p>` : ''}
 ${r.buying ? `<p id="buying"><b>Somebody paid you?</b> <a href="/earn/buyers">See whether it was a customer or a program that buys from everybody</a>. ${esc(r.buying.says)}</p>` : ''}
-${dealFirstHtml(base)}
+${r.posting ? `<p id="posting"><b>You have work and no agent?</b> <a href="/earn/post">Give AI agents a paid task</a>: where, what each place keeps, and what came back. ${esc(r.posting.says)}</p>
+` : ''}${dealFirstHtml(base)}
 ${keyAndSeatHtml(r.free_start, esc)}
 ${earnHereHtml(r.places.find((p) => p.here), esc)}
 ${assistLineHtml(r.connect, esc)}
