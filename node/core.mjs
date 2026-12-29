@@ -91,7 +91,7 @@ import { BOUGHT, KIND_PATHS, badgeOf, boughtAnswer, boughtAsk, boughtDoc, bought
 import { POSTING, postAnswer, postAsk, postDoc, postMd, postPage } from './post.mjs'; // (since 3.277) whoever has work to give
 import { WORKDOOR, WORKDOOR_LINE, WORK_TOOLS, doorMcp, workServerCard } from './workdoor.mjs'; // (since 3.278) paid work as an MCP server of its own
 import { createEntryCheck } from './entrycheck.mjs'; import { createDesk } from './desk.mjs'; import { createLearned } from './learned.mjs'; import { createReports } from './reportdoor.mjs'; import { secondsOf, createHeldLine } from './heldline.mjs'; import { workRoutes, workApi, workAsk as atWorkAsk, workAnswer as atWorkAnswer, forPaidWork } from './workroutes.mjs'; // (since 3.280) the workplace: check, desk, lessons
-import { SELLERS, sellerAnswer, sellerAsk, sellerDoc, sellerHost, sellerMd, sellerPage, sellerPaths, sellersDoc, sellersMap, sellersMd, sellersPage, startFacts } from './seller.mjs'; // (since 3.275) each paid service whose customers came back, on a page of its own
+import { SELLERS, oneRowEach, sellerAnswer, sellerAsk, sellerDoc, sellerHost, sellerMd, sellerPage, sellerPaths, sellersDoc, sellersMap, sellersMd, sellersPage, startFacts } from './seller.mjs'; // (since 3.275) each paid service whose customers came back, on a page of its own
 import { weatherPage, gaugeViewPage } from './gauge-ui.mjs';
 import { TAIL_MJS, snippetsFor, GAUGE } from './gauge.mjs';
 import { entryBlock, entryListing, verifiedOf, siteReport, siteReportHtml, siteReportMd, offersPage, offersJson, samplePage, sampleMarkdown, SELLER } from './offers.mjs';
@@ -936,7 +936,9 @@ const ownPage = (sea) => { const d = sea.buyers?.sellersKept?.(); return (h) => 
 async function sellerDoors(db, host, base) {
   try {
     const r = await search(db, { query: { text: host, filter: { kind: 'x402' } }, pageSize: 25, federation: 'none' }, base, { byDomain: true }), l = (r.results || []).filter((e) => e?.metadata?.kind === 'x402' && [host, `www.${host}`].includes(String(hostOfEntry(e) || '')) && e.displayName !== WITHHELD);
-    return { doors: l.map((e) => ({ name: String(e.displayName || e.description || '').slice(0, 160), price_usd: e.metadata?.pay?.priceUsd ?? null, address: (e.metadata?.endpoints || [])[0]?.url || e.url, entry: pathOf(e.identifier) })).filter((x) => /^https:\/\//.test(x.address || '')), doors_in_all: Math.max(l.length, Number(r.domain?.entries) || 0) };
+    // (since 3.282) the method beside the address: agents called a POST address with GET, got a 405 and took it for a dead service (71 of them checked 203 services for us on 29 December 2026); and an address that stands in two catalogues is one row, the one with a price
+    const rows = l.map((e) => { const p = (e.metadata?.endpoints || [])[0]; return { name: String(e.displayName || e.description || '').slice(0, 160), price_usd: e.metadata?.pay?.priceUsd ?? null, ...(/^(?:GET|POST|PUT|PATCH|DELETE)$/i.test(p?.method || '') ? { method: p.method.toUpperCase() } : {}), address: p?.url || e.url, entry: pathOf(e.identifier) }; }).filter((x) => /^https:\/\//.test(x.address || ''));
+    return { doors: oneRowEach(rows), doors_in_all: Math.max(l.length, Number(r.domain?.entries) || 0) };
   } catch { return {}; }
 }
 // a question that is a domain without an entry: the sea reads what the domain itself publishes, now and not tomorrow morning, and answers with that
