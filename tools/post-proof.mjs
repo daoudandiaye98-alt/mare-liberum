@@ -75,6 +75,6 @@ await finish('post-proof.mjs', [
   ['the page has no address', 'node/core.mjs', 'if (path === POSTING.path) {', 'if (false) {'],
   ['/earn does not lead there', 'node/earn.mjs', '...(chances?.from_a_dollar ? { posting:', '...(false ? { posting:'],
   ['the brain does not know it', 'node/core.mjs', 'sea.labour && postAsk(goal)', 'false && postAsk(goal)'],
-  ['whoever opens the jobs with one to give is not told', 'node/core.mjs', ', you_have_work_to_give: `Where anybody', ', ...{} && `Where anybody'],
+  ['whoever opens the jobs with one to give is not told', 'node/core.mjs', 'you_have_work_to_give: `Where anybody', 'nothing: `Where anybody'],
   ['it stands on no map', 'node/hubs.mjs', "['/earn/post', 'daily', 1], ", ''],
 ]);
