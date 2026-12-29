@@ -11,6 +11,8 @@
 //   MARE_HARBOUR_ROOM  room of every harbour on this node, as a multiple of the public node (1 to 100; see node/harbour.mjs)
 //   MARE_DOCK=off, MARE_CODE_SOURCE, MARE_BOOT   the dock (node/dock.mjs): off, the server's own copy of the code, what the server says of itself
 //   MARE_CREW=off, MARE_BRIDGE=off   the sea's own agents (node/crew.mjs) and the watch over the sea (node/bridge.mjs)
+//   MARE_MIND=off      Poseidon's mind (node/mind.mjs): without it every answer comes from the rules, as before 3.272
+//   MARE_NEXUS=off     the machines beside this node (config/nexus.json, node/nexus.mjs): without them pages that need a browser stay as they were
 //   MARE_SHIP_DIR      where signed code bundles wait for the updater (default: <MARE_STATE>/ship; see node/ship.mjs)
 // A sea of your own for a team: open http://localhost:<port>/harbour. The package to take home: /download on any node.
 import { createServer } from 'node:http';
@@ -60,6 +62,9 @@ import { SHOW } from './node/show.mjs';
 import { FIRST_SET } from './node/firstset.mjs';
 import { loadAttest } from './node/attest.mjs';
 import { ECHO, REGISTRY_ENTRIES, createEcho, createRegistryKey } from './node/echo.mjs';
+import { openNexus } from './node/nexus.mjs';
+import { createDeep, useDeep } from './node/deep.mjs';
+import { createMindLine } from './node/mindline.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 8787);
@@ -70,7 +75,11 @@ const log = (tag, m) => console.error(tag, m);
 // nothing this node fetches for a caller may reach the machine it runs on or the network beside it (node/guard.mjs)
 // (the long memory is the operator's own choice of address and stays reachable wherever it stands)
 const ownDb = (() => { try { const u = new URL(process.env.MARE_DB_URL); return `${u.hostname}:${u.port || (u.protocol === 'http:' ? 80 : 443)}`; } catch { return ''; } })();
-installEgressGuard({ log, allow: [process.env.MARE_EGRESS_ALLOW, ownDb].filter(Boolean).join(',') });
+// (since 3.272) the machines beside the sea (config/nexus.json, node/nexus.mjs): the only names that may lead into the network they share. Only the public node has them:
+// a sea of somebody else's own signs with a key those machines do not know
+const nexus = process.env.MARE_STATE && process.env.MARE_NEXUS !== 'off' && /^https:/.test(base) ? openNexus({ dir: process.env.MARE_STATE, base, log }) : null;
+installEgressGuard({ log, allow: [process.env.MARE_EGRESS_ALLOW, ownDb, ...(nexus?.allow || [])].filter(Boolean).join(',') });
+if (nexus?.line('render')) { const deep = useDeep(createDeep({ line: nexus.line('render'), log })); nexus.tells('render', () => deep.state()); }
 const db = createMem({ file: join(root, 'data', 'sea.tsv'), base });
 
 // the pages people and agents read first: from the build when there is one, else straight from the repository
@@ -181,6 +190,10 @@ if (process.env.MARE_STATE && process.env.MARE_DOCK !== 'off') {
 const ours = {}, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 'crew') : null;
 // (since 3.250) the versions of pages for since= lie sealed on the disk too, so that a release loses none (node/versiondisk.mjs)
 if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(join(process.env.MARE_STATE, 'versions'), { log }) });
+// (since 3.272) the machines beside this node, and the line to the rented mind: it goes the way of the long memory and with its secret (node/mindline.mjs); until the operator has stored the key
+// there it says "not ready"
+if (nexus) ours.nexus = nexus;
+const mindLine = process.env.MARE_MIND !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET }) : null; if (mindLine) ours.mindLine = mindLine;
 const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);
 const inner = (path, ua, init = {}) => handle(new Request(base + path, { ...init, headers: { 'user-agent': ua, 'x-forwarded-for': '127.0.0.1', accept: 'application/json', ...(init.headers || {}) } }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) });
 try {

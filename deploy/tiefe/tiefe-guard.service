@@ -1,0 +1,12 @@
+[Unit]
+Description=Mare Liberum · the wall around the browser of tiefe
+After=network-pre.target
+Before=tiefe.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/mare-tiefe/guard.nft
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

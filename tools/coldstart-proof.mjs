@@ -4,6 +4,7 @@
 //   last      where the numbers were read before, those stand there, with their time and marked as old
 //   known     once it answers, every door says the same number; a brain that is really empty still says 0
 //   nothing   lost: what is written in that minute is joined with what the database holds
+//   ark       (since 3.272) the whole memory lies on the node's own disk every morning, and comes back from there: what is missing, never over what is there
 // Runs without the network: node tools/coldstart-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -46,6 +47,23 @@ await proof('who holds the offices of the states is read ahead: every question o
   const s = (await import('node:fs')).readFileSync(new URL('../serve.mjs', import.meta.url), 'utf8'); assert.match(s, /if \(ownDir && process\.env\.MARE_WARM !== 'off'\)/);
 });
 
+say('the ark');
+await proof('once a night the whole memory lies packed on the disk, page by page and whole or not at all; three nights stay, and one that lost half of its names takes nobody\'s place', async () => {
+  const { createArk, rowsOf, ARK } = await import('../node/ark.mjs'), { mkdtempSync, readdirSync, statSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path'), dir = join(mkdtempSync(join(tmpdir(), 'ark-')), 'ark');
+  const mem = new Map(Array.from({ length: 1003 }, (_, i) => [`brain:p:${String(i).padStart(5, '0')}`, { k: `brain:p:${String(i).padStart(5, '0')}`, v: { n: i, t: 'a\n"b" ü' }, at: '2026-12-28T20:00:00Z', exp: i === 7 ? '2099-01-01T00:00:00Z' : null }])), asked = []; let gone = false, now = Date.parse('2026-12-29T00:30:00Z');
+  const dump = async (after, n) => { asked.push(after); if (gone) throw new Error('long memory mare_mem_dump: 500'); return [...mem.values()].sort((a, b) => (a.k < b.k ? -1 : 1)).filter((x) => x.k > after).slice(0, n); }, a = createArk({ dir, dump, now: () => now, sleep: async () => {} }), files = () => readdirSync(dir).filter((x) => x.endsWith('.gz')).sort();
+  assert.ok(await a.beat(), 'the first one at once'); assert.deepEqual(files(), ['memory-2026-12-29.ndjson.gz']); assert.equal(asked.length, 3); assert.equal(statSync(join(dir, files()[0])).mode & 0o777, 0o600); const rows = []; for await (const x of rowsOf(join(dir, files()[0]))) rows.push(x); assert.equal(rows.length, 1003); assert.deepEqual(rows[7], mem.get('brain:p:00007')); assert.equal(rows[8].exp, undefined); assert.equal(a.state().last.names, 1003);
+  now += 3600e3; assert.equal(a.beat(), null, 'once a day'); now = Date.parse('2026-12-30T01:30:00Z'); assert.equal(a.due(), false, 'half past two in Cologne'); now = Date.parse('2026-12-30T02:01:00Z'); gone = true; assert.equal(await a.beat(), null); assert.match(a.state().trouble.why, /500/); assert.deepEqual(files(), ['memory-2026-12-29.ndjson.gz'], 'nothing half lies there'); assert.equal(a.beat(), null, 'not again at once'); gone = false; now += ARK.againMs; assert.ok(await a.beat()); assert.equal(a.state().trouble, undefined);
+  for (const d of ['2026-12-31', '2027-01-01']) { now = Date.parse(`${d}T03:00:00Z`); assert.ok(await a.beat(), d); } assert.deepEqual(files(), ['memory-2026-12-30.ndjson.gz', 'memory-2026-12-31.ndjson.gz', 'memory-2027-01-01.ndjson.gz']); const all = [...mem]; mem.clear(); for (const x of all.slice(0, 300)) mem.set(...x); now = Date.parse('2027-01-02T03:00:00Z'); assert.equal(await a.beat(), null); assert.match(a.state().trouble.why, /300 names instead of 1003/); assert.equal(files().filter((x) => /^memory/.test(x)).length, 3); assert.ok(files().includes('smaller.ndjson.gz')); assert.equal(createArk({ dir, dump, now: () => now }).state().last.names, 1003, 'known after a restart');
+});
+await proof('and it comes back: what is missing goes in, what is there stays as it is, what had ended stays away; /durable.json says when it last ran, and only a node with a state and such a database makes one', async () => {
+  const { createArk, bring } = await import('../node/ark.mjs'), { mkdtempSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path'), dir = mkdtempSync(join(tmpdir(), 'ark-')), rows = [{ k: 'brain:all', v: ['p1', 'p2'], at: '2026-12-28T20:00:00Z', exp: null }, { k: 'mind:abc', v: { sealed: 'x' }, at: '2026-12-28T20:00:00Z', exp: '2026-12-30T00:00:00Z' }, { k: 'rep:a', v: 3, at: '2026-12-28T20:00:00Z', exp: '2026-12-29T01:00:00Z' }], a = createArk({ dir, dump: async (after, n) => rows.filter((x) => x.k > after).slice(0, n), now: () => Date.parse('2026-12-29T03:00:00Z') }); const one = await a.run(), f = join(dir, one.file);
+  const now = () => Date.parse('2026-12-29T12:00:00Z'), have = new Map([['brain:all', ['p1', 'p2', 'p3']]]), put = [], store = { get: async (ks) => Object.fromEntries(ks.filter((k) => have.has(k)).map((k) => [k, have.get(k)])), put: async (l) => { put.push(...l); for (const x of l) have.set(x.k, x.v); return l.length; } };
+  assert.deepEqual(await bring(f, store, { now, dry: true }), { read: 3, there: 1, ended: 1, back: 1 }); assert.equal(put.length, 0); assert.deepEqual(await bring(f, store, { now }), { read: 3, there: 1, ended: 1, back: 1 }); assert.deepEqual(put, [{ k: 'mind:abc', v: { sealed: 'x' }, ttl: 43_200 }]); assert.equal(have.get('brain:all').length, 3); assert.equal((await bring(f, store, { now, over: true, only: 'brain:' })).back, 1); assert.equal(have.get('brain:all').length, 2);
+  const src = base7900(); src.silent = false; src.dump = async () => rows; const was = process.env.MARE_STATE; try { delete process.env.MARE_STATE; const { sea } = await started(src); assert.equal((await sea.ask('/durable.json')).j.ark, undefined); process.env.MARE_STATE = dir; const two = await started(src); assert.equal((await two.sea.ask('/durable.json')).j.ark.last, null); await two.sea.ask('/tide'); for (let i = 0; i < 50 && !(await two.sea.ask('/durable.json')).j.ark.last; i++) await new Promise((r) => setTimeout(r, 20)); const d = (await two.sea.ask('/durable.json')).j.ark; assert.equal(d.last.names, 3); assert.ok(!JSON.stringify(d).includes('mind:')); } finally { if (was === undefined) delete process.env.MARE_STATE; else process.env.MARE_STATE = was; }
+  assert.match(readFileSync(new URL('../deploy/mare-ark.sql', import.meta.url), 'utf8'), /raise exception 'not allowed'/);
+});
+
 await finish('coldstart-proof.mjs', [
   ['all are asked at once', 'node/warm.mjs', 'await sleep(paceMs); } last =', '} last ='],
   ['it asks on while many wait', 'node/warm.mjs', 'if (busy())', 'if (false)'],
@@ -54,5 +72,8 @@ await finish('coldstart-proof.mjs', [
   ['old numbers stand there as if read now', 'node/brain.mjs', 'asksToday: null, stale: true }', 'asksToday: null }'],
   ['the open numbers turn null into 0', 'node/open.mjs', 'pathways: brain.pathways ?? null', 'pathways: brain.pathways || 0'],
   ['a loading home page is kept for a minute', 'node/core.mjs', "not?.loading || not?.stale ? 'public, max-age=3' : 'public, max-age=60'", "'public, max-age=60'"],
+  ['a memory that lost half of itself pushes the good copies out', 'node/ark.mjs', 'if (last && rows < last.rows * ARK.least)', 'if (false)'],
+  ['half a copy is taken for a whole one', 'node/ark.mjs', "rmSync(`${at}.new`, { force: true }); throw e;", 'renameSync(`${at}.new`, at); return null;'],
+  ['what comes back is written over what is there', 'node/ark.mjs', 'const have = over ? {} : await store.get(', 'const have = true ? {} : await store.get('],
   ['an empty brain says unknown', 'node/durable.mjs', 'isUnsure: (k) => KEPT.test(k) && unsure.has(k),', 'isUnsure: (k) => KEPT.test(k),'],
 ]);
