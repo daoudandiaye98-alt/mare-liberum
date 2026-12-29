@@ -10,6 +10,7 @@
 // Negative controls at the end. No network, no model: both are imitated. node tools/panel-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
 process.env.MARE_X402_FACILITATOR = 'https://house.facilitator.test'; process.env.MARE_SWARM_HOUSE = 'off';
 const P = await import('../node/panel.mjs'), D = await import('../node/paneldoor.mjs'), C = await import('../node/cents.mjs'), X = await import('../node/pay.mjs'), { mppCredential } = await import('../node/mpp.mjs');
@@ -130,7 +131,26 @@ await proof('a price in both shapes of x402, in words a catalogue takes; the she
   for (const q of ['How do I test my landing page?', 'What is missing on my product page?', 'Which headline is better: "Save time" or "Done in 40 seconds"', 'synthetic users for a pricing page', 'A/B test two subject lines', 'improve the conversion rate of my shop', 'How can I get feedback on my website']) assert.ok(D.panelAsk(q), q); for (const q of ['How do I test my Postgres connection?', 'What is the capital of France?', 'Which version of Node is better for AWS Lambda?', 'read https://example.com', 'convert 5 euros to dollars', 'What does the landing gear of a Boeing 737 weigh?', 'write unit tests for my page object']) assert.ok(!D.panelAsk(q), q);
   const b = await ask(`/brain?q=${E('How do I test my landing page?')}&fmt=beside`, { ip: net() }); assert.match(b.x, /\/customers/);
 });
+say('guard');
+// a page of a stranger can be written so that reading it takes minutes; the node has one thread. Each of these was slow before 30 December 2026 (found by the session GEGENLOTSE)
+await proof('a page, a map or a robots.txt written to hold the node is walked through once; a draft is read beside the node', async () => {
+  const { sitemapLocs } = await import('../node/pack.mjs'), quick = async (what, f) => { const t = performance.now(), v = await f(), ms = performance.now() - t; assert.ok(ms < 1500, `${what}: ${Math.round(ms)} ms`); return v; };
+  for (const [what, x] of [['inputs that never close', '<input type=submit '.repeat(40_000)], ['buttons that never close', '<button '.repeat(60_000)], ['buttons without an end', '<button>'.repeat(60_000)], ['scripts without an end', '<script>'.repeat(60_000)], ['pictures without an end', '<svg><style>'.repeat(40_000)], ['signs only', '<'.repeat(400_000)]]) await quick(what, () => P.buttonsIn(x));
+  assert.deepEqual(P.buttonsIn(`<script>${'x'.repeat(9)}<button>No</button></script><button class="a"><b>Buy</b> now</button><input type="submit" value="Start free"><input value='Try it' type='button'><button>Menu</button><svg><button>Neither</button></svg>`), ['Buy now', 'Start free', 'Try it']);
+  assert.deepEqual((await quick('a map of marks', () => sitemapLocs(`${'<loc>'.repeat(90_000)}${' '.repeat(2_000_000)}</`))).locs, []); assert.deepEqual((await quick('a map of blanks', () => sitemapLocs(`<urlset>${`<loc>${' '.repeat(20_000)}`.repeat(100)}</urlset>`))).locs, []);
+  assert.deepEqual(sitemapLocs('<urlset><url><loc>\n https://a.example/1?x=1&amp;y=2 </loc></url><url><LOC><![CDATA[https://a.example/2]]></LOC></url><url><loc>not one</loc></url></urlset>'), { index: false, locs: ['https://a.example/1?x=1&y=2', 'https://a.example/2'] });
+  await quick('a robots.txt of empty lines', () => P.siteList('https://blank.example/', async (u) => ({ status: 200, body: /robots/.test(u) ? '\n'.repeat(150_000) : '' }))); const seenMaps = []; await P.siteList('https://two.example/', async (u) => { seenMaps.push(u); return { status: 200, body: /robots/.test(u) ? 'User-agent: *\n\n  Sitemap: https://two.example/a.xml\r\nsitemap:https://two.example/b.xml' : '' }; }); assert.deepEqual(seenMaps.slice(1, 3), ['https://two.example/a.xml', 'https://two.example/b.xml']);
+  const core = readFileSync(new URL('../node/core.mjs', import.meta.url), 'utf8'); assert.match(core, /toText: \(h, at\) => aside\(new URL\('\.\/reader\.mjs', import\.meta\.url\)\.href, 'toMarkdown', \[h, at\], \{ ms: 5000 \}\)/);
+  const p = P.createPanel({ kv: make().kv ?? { get: async () => null, set: async () => {} }, SeaError: Err, chat, read: async () => ({ error: 'no' }), toText: async () => { throw new Error('no time'); } }); await assert.rejects(p.look({ html: `<main>${'<a href="'.repeat(4000)}</main>`, goal: 'buy' }, { paid: true }), (e) => /could not be read in time/.test(e.message));
+  await quick('a draft without a reader', () => P.createPanel({ kv: { get: async () => null, set: async () => {} }, SeaError: Err, chat, read: async () => ({ error: 'no' }) }).look({ html: `<main>${LAMP}${'<style>'.repeat(40_000)}`.slice(0, P.PANEL.draftMax), goal: 'buy' }, { paid: true }).catch(() => null));
+});
+
 await finish('panel-proof.mjs', [
+  ['the end of a script is looked for from every script again', 'node/panel.mjs', 'if (ends.get(name) === null) return -1; const e', 'const e'],
+  ['the empty lines of a robots.txt are walked through from each of them', 'node/panel.mjs', '/^[ \\t]*sitemap:[ \\t]*(\\S+)/gim', '/^\\s*sitemap:\\s*(\\S+)/gim'],
+  ['the end of a mark in a map is looked for from every mark again', 'node/pack.mjs', 'if (to < from) { to =', 'if (true) { to ='],
+  ['a draft is read by the node itself', 'node/core.mjs', "toText: (h, at) => aside(new URL('./reader.mjs', import.meta.url).href, 'toMarkdown', [h, at], { ms: 5000 })", 'toText: (h) => h'],
+  ['a draft that could not be read is taken for an empty one', 'node/panel.mjs', "if (t == null) fail('INVALID_ARGUMENT', 'this draft could not be read in time", "if (false) fail('INVALID_ARGUMENT', 'this draft could not be read in time"],
   ['an answer without its words on the page counts', 'node/panel.mjs', "found = v.found === 'yes' && (one || two) ? 'yes'", "found = v.found === 'yes' ? 'yes'"],
   ['the model keeps the count of what is gone', 'node/panel.mjs', "return o?.found === 'yes' && o.words && stands(o.words, page.bare) ?", "return o?.found === 'yes' ?"],
   ['the same page is charged twice', 'node/panel.mjs', 'if (back && back.last?.hash === page.hash && (!rival || back.last.against?.hash === rival.hash)) fail(', 'if (false) fail('],
