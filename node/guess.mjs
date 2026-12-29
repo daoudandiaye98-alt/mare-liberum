@@ -43,7 +43,7 @@ export const rpcDoor = (method, at = null) => (A2A_METHOD.test(method) ? (at ===
 
 // (since 3.257) an address hung below a door: a client that was given https://…/v1/mcp or /a2a as the home of an agent asks there for the card, the message or
 // the stream (seen every day at /v1/mcp/v1/message:send, /v1/mcp/.well-known/agent.json, /v1/mcp/sse); a skill under /skills/; an address out of a sentence with its full stop
-const BELOW = /^\/(?:(?:v1|api)\/)?(?:mcp|a2a)(?:\/(?:lean|sonar|search|gateway|v1))*\/((?:v1\/)?message:(?:send|stream)|\.well-known\/(?:agent|agent-card)\.json|\.well-known\/mcp\/server-card\.json|mcp|sse)$/;
+const BELOW = /^\/(?:(?:v1|api)\/)?(?:mcp|a2a)(?:\/(?:lean|sonar|search|work|gateway|v1))*\/((?:v1\/)?message:(?:send|stream)|\.well-known\/(?:agent|agent-card)\.json|\.well-known\/mcp\/server-card\.json|mcp|sse)$/;
 export function mounted(path, method) {
   const x = BELOW.exec(path); if (x) { const to = /message:/.test(x[1]) ? (method === 'POST' ? `/v1/${x[1].replace(/^v1\//, '')}` : null) : x[1] === 'mcp' || x[1] === 'sse' ? `/${x[1]}` : x[1].startsWith('.well-known/agent') ? '/.well-known/agent-card.json' : `/${x[1]}`; return to && to !== path && !(x[1] === 'mcp' && path === '/mcp') && !(path.startsWith('/a2a/') && /message:/.test(x[1])) ? to : null; }
   // (since 3.260) the same below /llms.txt, which some take for the address of the server because a list named it
