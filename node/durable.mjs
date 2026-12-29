@@ -132,7 +132,7 @@ export function durableKv(kv, store, { waitUntil, log = () => {}, missTtl = 2160
     if (j.length <= cur.length) return 0;
     await quiet(kv.set(k, j, 86400 * 30)); write(k, j, null); return j.length - cur.length;
   };
-  // take: how the memory gives it, as a copy (get) or as it lies there (peek, since change 384: for whoever only reads)
+  // take: how the memory gives it, as a copy (get) or as it lies there (peek, since change 383: for whoever only reads)
   const read = async (k, take) => {
     const hit = await take(k);
     if (!KEPT.test(k)) return hit;

@@ -41,7 +41,7 @@ export function termOf(status, h) {
 }
 const pairs = (raw, drop = () => false) => { const out = []; for (let i = 0; i < raw.length; i += 2) { const k = raw[i].toLowerCase(); if (!HOP.has(k) && !drop(k)) out.push(raw[i], raw[i + 1]); } return out; };
 
-// (since change 384) in a rush the same page is given out thousands of times, and the web server in front pressed it anew for each of them: a third of a millisecond to a whole one, more than the
+// (since change 383) in a rush the same page is given out thousands of times, and the web server in front pressed it anew for each of them: a third of a millisecond to a whole one, more than the
 // hand itself needs. So a copy that is asked for a second time is pressed once, better than the web server has time for, and goes out like that to whoever understands it
 export function pressed(x, accept = '', limits = FRONT) {
   if (x.body.length < limits.pressFrom || !/^(?:text\/|application\/(?:json|xml|\w+\+(?:json|xml)))|\bjavascript\b/.test(headOf(x.head, 'content-type') || '')) return null;

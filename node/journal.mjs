@@ -99,7 +99,7 @@ export function journalKv(file, { minTtlMs = 120000, skip = () => false, log = (
 
   // ---- what changed
   const mark = (k, x) => { if (skip(k) || (!x.d && x.e && x.e - now() < minTtlMs)) return; dirty.add(k); };
-  // (since change 384) what a value costs to be copied, summed by the family of its name: a value is copied when it is written and again whenever it is read, and on
+  // (since change 383) what a value costs to be copied, summed by the family of its name: a value is copied when it is written and again whenever it is read, and on
   // 29 December 2026 that was 36 of the 143 seconds the node worked in ten minutes. A number or a line of text is nobody's to change and needs no copy
   const cost = new Map(), copyOf = (k, v) => {
     if (typeof v !== 'object' || v === null) return v; const t = performance.now(), c = structuredClone(v), ms = performance.now() - t;

@@ -6,7 +6,7 @@
 //   words          the words of an event of the current are found once
 //   days           a day that is over is read once an hour and not at every page, today and yesterday every time; the numbers stay the same
 //   ways           the ways that lead to a site are found without reading 1,500 of them at every page
-//   reading        who only reads a value gets it without a copy (change 384), and what copies cost is told by name
+//   reading        who only reads a value gets it without a copy (change 383), and what copies cost is told by name
 //   copies         a search that is merged again and again cuts its texts once, and folds the same rows as before
 // Negative controls at the end. No network. node tools/still-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';

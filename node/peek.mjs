@@ -1,4 +1,4 @@
-// Mare Liberum · reading without a copy (change 384). A leaf: it imports nothing.
+// Mare Liberum · reading without a copy (change 383). A leaf: it imports nothing.
 // The store gives a copy of a value to whoever asks for it, so that nobody changes what others see. Most who ask only read, and are done with it at once. On 29 December 2026 the
 // copies took 36 of the 143 seconds the node worked in ten minutes, most of them of a few large maps (the doors the sea has opened, the count of the day). readOf gives the value
 // itself where the store can (peek). Whoever wants to change it takes get.

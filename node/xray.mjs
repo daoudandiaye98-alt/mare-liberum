@@ -37,7 +37,7 @@ export function machine({ read = (f) => readFileSync(f, 'utf8') } = {}) {
       parts_mb: stat ? Object.fromEntries(['anon', 'file', 'kernel', 'pagetables', 'sock', 'slab', 'inactive_file', 'active_file'].filter((k) => k in stat).map((k) => [k, mb(stat[k])])) : null, faults: stat ? { all: stat.pgfault, from_disk: stat.pgmajfault, swapped_in: stat.pswpin, swapped_out: stat.pswpout, refault_file: stat.workingset_refault_file } : null, cpu_seconds: cpu ? Math.round(cpu.usage_usec / 1e6) : null } : null };
 }
 
-// (since change 384) others lay their own account beside the look: each gives a list and starts a new one (node/journal.mjs: what copying its values cost)
+// (since change 383) others lay their own account beside the look: each gives a list and starts a new one (node/journal.mjs: what copying its values cost)
 const also = new Map(); export const lookAlso = (name, give) => { also.set(name, give); };
 const besides = () => Object.fromEntries([...also].map(([k, give]) => { try { return [k, give()]; } catch { return [k, null]; } }));
 let looking = false, prey = null;
