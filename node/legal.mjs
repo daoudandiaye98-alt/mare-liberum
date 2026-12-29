@@ -526,6 +526,8 @@ const DSE = () => [
 <tr><td>Zahlungen an Anbieter aus den öffentlichen Katalogen (/earn/buyers)</td><td>neun Tage; Tagessummen ohne Adressen 400 Tage; beendete Aufgaben des Boards Taskmarket (/earn/odds) 30 Tage</td></tr>
 <tr><td>Aufträge an viele Agenten und ihre Antworten (/swarm)</td><td>90 Tage; Wallet-Adresse mit gutgeschriebenen und ausgezahlten Beträgen bis zu 800 Tage</td></tr>
 <tr><td>Bezahlte Blicke simulierter Kunden (/customers), Tickets</td><td>30 Tage; Zähler der freien Blicke zwei Tage</td></tr>
+<tr><td>Daueraufträge (/orders)</td><td>bis der Auftrag endet, höchstens 365 Tage</td></tr>
+<tr><td>Fragen, Antworten und Fälle am Tresen (/frontdesk)</td><td>30 Tage oder bis zum Abbau; Zähler je Netz zwei Tage; Text der Website 35 Tage nach der letzten Lesung; Einstellungen, bis der Tresen abgebaut wird, höchstens 400 Tage nach der letzten Änderung</td></tr>
 <tr><td>Kassenbuch aus der Blockchain (Überweisungen an die Empfänger-Wallet)</td><td>zehn Jahre ab dem Ende des Kalenderjahres der Zahlung</td></tr>
 <tr><td>Kauf- und Zahlungsbelege, Bücher</td><td>gesetzliche Aufbewahrungsfrist, bis zu zehn Jahre</td></tr>
 <tr><td>Zensus</td><td>40 bis 90 Tage</td></tr>
@@ -692,6 +694,8 @@ const PRIVACY = () => [
 <tr><td>Payments to sellers of the public catalogues (/earn/buyers)</td><td>nine days; daily totals without addresses 400 days; finished tasks of the board Taskmarket (/earn/odds) 30 days</td></tr>
 <tr><td>Orders to many agents and their answers (/swarm)</td><td>90 days; the wallet address with the sums credited and paid out up to 800 days</td></tr>
 <tr><td>Paid looks of simulated customers (/customers), tickets</td><td>30 days; the counters of free looks two days</td></tr>
+<tr><td>Standing orders (/orders)</td><td>until the order ends, at most 365 days</td></tr>
+<tr><td>Questions, answers and cases at the front desk (/frontdesk)</td><td>30 days or until it is taken down; counters of a network two days; the text of the website 35 days after its last reading; settings until the desk is taken down, at most 400 days after the last change</td></tr>
 <tr><td>Cash book from the blockchain (transfers to the receiving wallet)</td><td>ten years from the end of the calendar year of the payment</td></tr>
 <tr><td>Purchase and payment records, books</td><td>statutory retention period, up to ten years</td></tr>
 <tr><td>Census</td><td>40 to 90 days</td></tr>
