@@ -28,7 +28,7 @@ import { READPAY } from './readpay.mjs';
 import { CHECKPAY } from './checkpay.mjs';
 import { PACKPAY } from './packpay.mjs';
 import { DEAL } from './deal.mjs';
-import { MICRO, FIRST } from './nextcall.mjs';
+import { MICRO, CREDITS, FIRST } from './nextcall.mjs';
 import { PLAN, PULL_ID } from './pullplan.mjs';
 import { orPearls } from './pearlpay.mjs';
 import { LINE, CERT } from './provider.mjs';
@@ -105,6 +105,9 @@ export const CATALOG = Object.freeze([...DOORS, ...SMALL, ...FLEETS, ...WORK.fil
 // chat host hands its human, the rooms for teams, a person's check and report, the proofs, the broker)
 const ASIDE = [
   ...WORK.filter((s) => s.id === 'meer_node_365'),
+  // (since 29 December 2026) the small credit in two larger sizes (node/nextcall.mjs CREDITS)
+  ...CREDITS.map((c) => sku({ id: c.sku, name: `Credit: ${num(c.calls)} Takte for a key`, kind: 'paths', price_usdc: c.usd, billing: 'once', validity_days: c.days, quota_paths: c.calls, takte: c.calls, benefit: `${num(c.calls / 490)} settled questions at a front desk, or ${num(c.calls / 10)} pieces of work of a cent, valid for a year.`, audience: { usdc: 'everyone' }, methods: ['x402_usdc_base', ...(KASSE_LINKS[c.slot] ? ['card_browser'] : [])], ...(KASSE_LINKS[c.slot] ? { card: `/c/${c.cta}` } : {}),
+    requires: 'nothing: bought without a key, the paid request opens one and the answer names it once', price_rule: TAKT_RULE, delivery: `${num(c.calls)} calls at the paid doors of the sea on the key's seat at once (a seat is opened for them when there is none), ${c.days} days`, docs: '/frontdesk' })),
   sku({ id: 'read_page', name: 'One page read past the free limit', kind: 'door', price_usdc: READPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${READPAY.path}?url=<page>`, example: `GET ${READPAY.path}?url=https://example.com (then the same call with PAYMENT-SIGNATURE)`, delivery: `the page as Markdown, paid only when it was read; up to ${READPAY.pages} pages in one call`, docs: '/reader' }),
   sku({ id: 'check_site', name: 'How agents see a site, past the free checks', kind: 'door', price_usdc: CHECKPAY.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${CHECKPAY.path}?site=<domain>`, example: `GET ${CHECKPAY.path}?site=example.com`, delivery: 'the check of the site with its score', docs: '/check' }),
   sku({ id: 'deal_check', name: 'Price check of a product page', kind: 'door', price_usdc: DEAL.cents / 100, billing: 'per_call', audience: { usdc: 'everyone' }, methods: ['x402_usdc_base'], door: `GET ${DEAL.path}?url=<product page>`, example: `GET ${DEAL.path}?url=https://shop.example/products/x`, delivery: 'the product, its offers elsewhere and the cheapest', docs: '/deal' }),
@@ -191,7 +194,8 @@ export const FLEET_PACKS = Object.freeze(FLEET_SLOTS.filter(([, , slot]) => KASS
 export const PROVIDER_PACKS = Object.freeze(PROVIDER.filter((s) => KASSE_LINKS[s.slot]).map((s) => Object.freeze({ sku: s.id, cta: s.card.slice(3), slot: s.slot, linkId: KASSE_LINKS[s.slot].linkId })));
 export const CARD_PACKS = Object.freeze([
   ['micro_pack_1000', 'micro', 'plink_1UiWns4IVkazyZLzJwFFkFrS'],
-].map(([sku, cta, linkId]) => Object.freeze({ sku, cta, linkId })));
+  ...CREDITS.filter((c) => KASSE_LINKS[c.slot]).map((c) => [c.sku, c.cta, KASSE_LINKS[c.slot].linkId, c.slot]),
+].map(([sku, cta, linkId, slot]) => Object.freeze({ sku, cta, linkId, ...(slot ? { slot } : {}) })));
 export const OLD_PACKS = Object.freeze([
   ['paths_500', 'paths500', 'plink_1UiWoD4IVkazyZLzWWc1XzlH'],
   ['paths_2000', 'paths2000', 'plink_1UiWoE4IVkazyZLzl91czW99'],
@@ -205,7 +209,7 @@ const ALL_PACKS = [...CARD_PACKS, ...FLEET_PACKS, ...PROVIDER_PACKS, ...OLD_PACK
 // (since 3.135, the order of 3 Dec, 12:16) "method":"link": one call, 201 with the order and the Stripe payment link itself, booked
 // by itself once paid (/seat/confirm). Only where the payment books itself and no order page stands before it (an offer in euro is for a
 // business and goes through its order page, so a fleet is bought with "method":"card")
-export const linkOf = (id) => (id === MICRO.sku ? 'micro' : id === PLAN.sku ? 'pull' : id === 'seat_30d' ? 'seat' : null);
+export const linkOf = (id) => (id === MICRO.sku ? 'micro' : CREDITS.some((c) => c.sku === id && KASSE_LINKS[c.slot]) ? CREDITS.find((c) => c.sku === id).cta : id === PLAN.sku ? 'pull' : id === 'seat_30d' ? 'seat' : null);
 const KNOWN = [...CATALOG, ...UNLISTED];
 // a name a SKU had before still finds its offer: the packs of before 3.248 the offer their name leads to (since 3.107:
 // owner_plus_report is owner_plus_report_39)

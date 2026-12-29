@@ -4,6 +4,7 @@
     "Price, currency and goods stand on the SKU in node/shop.mjs and nowhere else: /seat/confirm gives nothing unless link number, amount and currency of the paid session are exactly those.",
     "flotte_monat, flotte_jahr, flotte_gross: after paying, Stripe leads to https://mareliberum.dev/seat/confirm?session={CHECKOUT_SESSION_ID}. kanzlei_jahr: to /de/kanzleien?danke=1. website_mensch: to /fix/paid?session={CHECKOUT_SESSION_ID}; empty on purpose, it binds a person's time and is not offered.",
     "nummer_0800 (99 EUR, once) and zeugnis (19 EUR, once): after paying, Stripe leads to https://mareliberum.dev/seat/confirm?session={CHECKOUT_SESSION_ID} as with the fleets. The link is only handed out for an order that names its host or address (POST /api/buy with method card), never on its own.",
+    "guthaben_10 (9.80 USD, once: 9,800 calls) and guthaben_49 (49 USD, once: 49,000 calls), both valid 365 days and for everyone: after paying, Stripe leads to https://mareliberum.dev/seat/confirm?session={CHECKOUT_SESSION_ID}, as with the small credit. Empty until the operator has made the links; until then both are sold over x402 only.",
     "Older links (the packs of before 3.248) stand in node/seo.mjs OFFER, node/checkout.mjs and node/shop.mjs; they are no longer offered and are redeemed as before."
   ],
   "flotte_monat": { "url": "https://buy.stripe.com/eVq6oAa9W5wUaBp8zres00N", "link_id": "plink_1UoP3o4IVkazyZLz5cm9K1Wm" },
@@ -12,5 +13,7 @@
   "website_mensch": { "url": "", "link_id": "" },
   "kanzlei_jahr": { "url": "https://buy.stripe.com/4gMfZadm8bVi6l94jbes00Q", "link_id": "plink_1UoP3q4IVkazyZLzlWGN5SVR" },
   "nummer_0800": { "url": "https://buy.stripe.com/9B6bIU81O2kI8thcPHes00R", "link_id": "plink_1UoWEn4IVkazyZLzGD0wYPg8" },
-  "zeugnis": { "url": "https://buy.stripe.com/8x26oA95S1gE8th9Dves00S", "link_id": "plink_1UoWEo4IVkazyZLzAlL2mFEV" }
+  "zeugnis": { "url": "https://buy.stripe.com/8x26oA95S1gE8th9Dves00S", "link_id": "plink_1UoWEo4IVkazyZLzAlL2mFEV" },
+  "guthaben_10": { "url": "", "link_id": "" },
+  "guthaben_49": { "url": "", "link_id": "" }
 }

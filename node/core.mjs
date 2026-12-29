@@ -192,7 +192,7 @@ import { CONFIG_LINE, SOURCE_LINE, CHANNELS, noteChannel, notePaid, channelsOf, 
 import { createPublishers, offerOf, proofWall, PUB, domainOf } from './publishers.mjs';
 import { proofSave, proofGet, proofLatest, proofPage as domainProofPage, PROOF_PATH } from './proofdomain.mjs';
 import { qrSvg } from './qr.mjs';
-import { nextOf, withNext, nextHeaders, NEXT_HEADERS, TIERS, MICRO, CLIMB, FIRST, ADVANCE, linkCall, secondsToMidnight } from './nextcall.mjs';
+import { nextOf, withNext, nextHeaders, NEXT_HEADERS, TIERS, MICRO, CREDITS, CLIMB, FIRST, ADVANCE, linkCall, secondsToMidnight } from './nextcall.mjs';
 import { shortWall, wallNext } from './wall.mjs';
 import { KASSE, COMMISSION, notePrice, noteLicence, noteSuccess, noteCommission, noteCommissionKey, commissionKeysOf, kasseOf, eightOf, sixOf } from './kasse.mjs';
 import { createMedia, MEDIA, FIELDS as MEDIA_FIELDS, validate as mediaValidate } from './media.mjs';
@@ -3177,7 +3177,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
   // and the answer names it once; asked without a payment, the 402 with the terms comes first, no key needed to read them. Anyone
   // may buy it now (before 4.4 only a key that had used 150 of its free calls)
   // (since 3.144) the first calls (0.05 USDC) the same way
-  const opensKey = s.id === MICRO.sku || s.id === FIRST.sku;
+  const opensKey = s.id === MICRO.sku || s.id === FIRST.sku || CREDITS.some((c) => c.sku === s.id);
   if (!keyed && opensKey && method === 'x402' && pay && !pay.bad && !(pay.pearls && pearlExact(pay, { atomic: Math.round(s.price_usdc * 1e6) }))) {
     const k = await store.open({ net: `buy:${caller()}`, agent: s.id === FIRST.sku ? 'first calls' : 'micro pack' });
     if (k && !k.refuse && k.key) { opened = k.key; sv = sessionOf(new Headers({ 'x-sea-session': k.key })); keyed = true; kd = await store.peek(sv.h); }
