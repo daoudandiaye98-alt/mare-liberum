@@ -10,6 +10,9 @@
 //            as an HMAC under a key the process draws for itself and never writes down, as connect holds its presses
 //   same     the page itself is the same for everyone: an arrival changes no byte of what is answered
 //   shown    /funnel.json and /open.json, field arrivals: today by assistant and kind of page, the last seven days, one line
+//   search   (since 3.279) the same count, by the same rule, for the people a search engine sends (field arrivals.from_search): its name from the
+//            host of the Referer, and never the words that were searched, which no engine sends along. Until then nobody could say whether
+//            the 10,000 pages a day the engines read here ever brought a person
 // The module imports only connect's rule and the guard's network name; nothing here leads to the deal check or the flow.
 import { createHmac, randomBytes } from 'node:crypto';
 import { countable } from './connect.mjs';
@@ -24,14 +27,18 @@ export const ARRIVAL = Object.freeze({
   names: Object.freeze([['chatgpt', 'ChatGPT'], ['perplexity', 'Perplexity'], ['gemini', 'Gemini'], ['copilot', 'Copilot'], ['grok', 'Grok'], ['claude', 'Claude'], ['meta', 'Meta AI']]),
   // the kinds of page an arrival is counted on (since 3.204 also an entry of the open index, a site's page, the index pages and
   // the earning page, which were counted as other before)
-  doors: Object.freeze(['seen', 'series', 'quote', 'bfcm', 'history', 'buy', 'deal', 'decide', 'atlas', 'home', 'trust', 'e', 'site', 'index', 'earn', 'other']),
+  // (since 3.279) the pages below /earn count as earn, and the ways off an error, the code book, the needs and the paid services have a kind of their own: they were other before
+  doors: Object.freeze(['seen', 'series', 'quote', 'bfcm', 'history', 'buy', 'deal', 'decide', 'atlas', 'home', 'trust', 'e', 'site', 'index', 'earn', 'reef', 'code', 'ways', 'apis', 'other']),
+  // the search engines a person can come from, by the host a Referer names (since 3.279); an app of Google on a phone names itself instead of a host
+  engines: Object.freeze([['google', 'Google', /^(?:(?:www\.)?google\.(?:com?\.)?[a-z]{2,3}|com\.google\.android\.googlequicksearchbox)$/], ['bing', 'Bing', /^(?:www\.|cn\.)?bing\.com$/], ['duckduckgo', 'DuckDuckGo', /^(?:html\.|lite\.|www\.)?duckduckgo\.com$/], ['yandex', 'Yandex', /^(?:www\.)?(?:yandex\.(?:com|ru|kz|by|uz|com\.tr)|ya\.ru)$/], ['yahoo', 'Yahoo', /^(?:[a-z]{2}\.)?search\.yahoo\.(?:com|co\.jp)$/], ['brave', 'Brave', /^search\.brave\.com$/], ['ecosia', 'Ecosia', /^(?:www\.)?ecosia\.org$/], ['startpage', 'Startpage', /^(?:www\.)?startpage\.com$/], ['qwant', 'Qwant', /^(?:www\.)?qwant\.com$/], ['kagi', 'Kagi', /^kagi\.com$/], ['baidu', 'Baidu', /^(?:www\.|m\.)?baidu\.com$/], ['naver', 'Naver', /^(?:m\.)?search\.naver\.com$/], ['seznam', 'Seznam', /^search\.seznam\.cz$/]]),
   keepSeconds: 9 * 86400,
   days: 7,
   // at most this many networks a day are held in memory; past that nothing more is counted that day
   limit: 50000,
 });
 
-const NAMES = new Set(ARRIVAL.names.map(([n]) => n));
+const ASSISTANTS = new Set(ARRIVAL.names.map(([n]) => n)), ENGINES = new Set(ARRIVAL.engines.map(([n]) => n)), NAMES = new Set([...ASSISTANTS, ...ENGINES]);
+export const SEARCH_RULE = 'The same count for the people a search engine sends: a browser that opens a page of the sea with a Referer from the engine\'s host, once per network, engine, kind of page and UTC day. Only the engine\'s name and the kind of page are kept; what was searched for is not known here. Many browsers and engines send no Referer, so this is the least it can have been.';
 export const ARRIVAL_RULE = 'A person counts as arriving from an answer when a browser opens a page of the sea with utm_source naming an assistant or a Referer from an assistant\'s host: once per network (an IPv4 address or an IPv6 /64), assistant, kind of page and UTC day. Only the assistant\'s name and the kind of page are kept, never the link the person came from, the address or anything about the person. The sea\'s own calls, crawlers, programs, driven browsers and prefetches count nowhere, and the page is the same for everyone.';
 
 // The assistant an arrival came from: utm_source first, else the Referer's host; null for anything else.
@@ -41,6 +48,12 @@ export function arrivalFrom({ utm, referer } = {}) {
   let host = '';
   try { host = referer ? new URL(String(referer)).hostname.toLowerCase() : ''; } catch { host = ''; }
   return host && Object.hasOwn(ARRIVAL.hosts, host) ? ARRIVAL.hosts[host] : null;
+}
+
+// (since 3.279) The search engine an arrival came from, by the host of its Referer; null for anything else.
+export function engineFrom({ referer } = {}) {
+  let host = ''; try { host = referer ? new URL(String(referer)).hostname.toLowerCase() : ''; } catch { host = ''; }
+  return (host && ARRIVAL.engines.find(([, , rx]) => rx.test(host))?.[0]) || null;
 }
 
 // The kind of page a path is (the path only, never its query).
@@ -62,13 +75,18 @@ export function arrivalDoor(path) {
   if (/^\/e\/[^/]+$/.test(p)) return 'e';
   if (/^\/site\/[^/]+$/.test(p)) return 'site';
   if (/^\/index(\/\d+)?$/.test(p)) return 'index';
-  if (/^\/earn(\.json)?$/.test(p)) return 'earn';
+  if (/^\/earn(\.json|\/|$)/.test(p)) return 'earn';
+  if (/^\/reef(\/|$)/.test(p)) return 'reef';
+  if (/^\/code(\/|$)/.test(p)) return 'code';
+  if (/^\/ways(\/|$)/.test(p)) return 'ways';
+  if (/^\/x402-apis(\/|$)/.test(p)) return 'apis';
   return 'other';
 }
 
 const bump = (into, name, door, n = 1) => { const c = (into[name] ||= {}); c[door] = (Number(c[door]) || 0) + n; };
 const merge = (a, b) => { const o = {}; for (const src of [a, b]) for (const [name, ds] of Object.entries(src || {})) if (NAMES.has(name) && ds && typeof ds === 'object') for (const [d, n] of Object.entries(ds)) if (ARRIVAL.doors.includes(d)) bump(o, name, d, Number(n) || 0); return o; };
 const sumOf = (o) => Object.values(o || {}).reduce((s, ds) => s + Object.values(ds).reduce((t, n) => t + (Number(n) || 0), 0), 0);
+const only = (o, names) => Object.fromEntries(Object.entries(o || {}).filter(([name]) => names.has(name)));
 const byName = (o) => Object.fromEntries(Object.entries(o || {}).map(([name, ds]) => [name, Object.values(ds).reduce((t, n) => t + (Number(n) || 0), 0)]));
 
 // The one line a person and the Lotse read: the people of a day and the assistants they came from, most first.
@@ -76,6 +94,12 @@ export function arrivalsLine(today) {
   const counts = byName(today), total = sumOf(today), words = new Map(ARRIVAL.names);
   const parts = ARRIVAL.names.map(([n]) => n).filter((n) => counts[n]).sort((a, b) => counts[b] - counts[a]).map((n) => `${words.get(n)} ${counts[n]}`);
   return `People who came from an assistant's answer today: ${total}${parts.length ? ` (${parts.join(', ')})` : ''}.`;
+}
+
+// (since 3.279) and the same line for the search engines
+export function searchLine(today) {
+  const counts = byName(only(today, ENGINES)), parts = ARRIVAL.engines.filter(([n]) => counts[n]).sort(([a], [b]) => counts[b] - counts[a]).map(([n, w]) => `${w} ${counts[n]}`);
+  return `People who came from a search engine today: ${sumOf(only(today, ENGINES))}${parts.length ? ` (${parts.join(', ')})` : ''}.`;
 }
 
 // The counter of one node. kv: the node's store; now: the clock (ISO); key: the HMAC key for the networks of a day (drawn here
@@ -93,7 +117,7 @@ export function createArrivals(kv, { now = () => new Date().toISOString(), key =
     // m: what connect's rule reads (own, readOnly, kind, driven, mode, dest, purpose) and the address (ip); at: {path, utm, referer}
     count(m, at = {}) {
       if (!kv || !countable(m, 'go')) return false;
-      const name = arrivalFrom(at); if (!name) return false;
+      const name = arrivalFrom(at) || engineFrom(at); if (!name) return false;
       const door = arrivalDoor(at.path), d = now().slice(0, 10);
       if (d !== day0) { day0 = d; held = new Set(); }
       const h = createHmac('sha256', key).update(`${d}|${netKey(m.ip)}|${name}|${door}`).digest('base64url').slice(0, 22);
@@ -106,12 +130,13 @@ export function createArrivals(kv, { now = () => new Date().toISOString(), key =
       await chain;
       const today = now().slice(0, 10), days = Array.from({ length: ARRIVAL.days }, (_, i) => new Date(Date.parse(today) - i * 86400e3).toISOString().slice(0, 10));
       const got = await Promise.all(days.map((d) => Promise.resolve(kv?.get(dayKey(d))).catch(() => null)));
-      const per = days.map((d, i) => merge(got[i], pend[d]));
-      const week = per.reduce((s, x) => merge(s, x), {});
+      const all = days.map((d, i) => merge(got[i], pend[d])), of = (names) => all.map((x) => only(x, names)), per = of(ASSISTANTS), found = of(ENGINES);
+      const week = per.reduce((s, x) => merge(s, x), {}), sought = found.reduce((s, x) => merge(s, x), {});
       return {
         today: per[0], total_today: sumOf(per[0]),
         last_7_days: { by_assistant: byName(week), total: sumOf(week), days: days.map((d, i) => ({ day: d, people: sumOf(per[i]) })) },
         line: arrivalsLine(per[0]), rule: ARRIVAL_RULE,
+        from_search: { today: found[0], total_today: sumOf(found[0]), last_7_days: { by_engine: byName(sought), total: sumOf(sought), days: days.map((d, i) => ({ day: d, people: sumOf(found[i]) })) }, line: searchLine(found[0]), rule: SEARCH_RULE },
       };
     },
   };
