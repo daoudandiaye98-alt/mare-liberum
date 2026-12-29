@@ -270,6 +270,11 @@ await proof('robots.txt lets the search engines and the AI crawlers read the gui
   const { robotsGroups, robotsAllows } = await import('../node/check.mjs'); const g = robotsGroups(rd('site/robots.txt'));
   for (const ua of ['Googlebot', 'Bingbot', 'Applebot', 'DuckDuckBot', 'GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'Claude-User', 'PerplexityBot']) for (const p of [...PATHS, ...PATHS.map((x) => `${x}.md`), '/openapi/reader.json']) assert.equal(robotsAllows(g, ua, p).allowed, true, `${ua} ${p}`);
 });
+await proof('(since 3.278) a crawler reads an entry once, as its page, and not a second time as data; an agent or an assistant acting for a person gets both', async () => {
+  const { robotsGroups, robotsAllows } = await import('../node/check.mjs'); const g = robotsGroups(rd('site/robots.txt')), may = (ua, p) => robotsAllows(g, ua, p).allowed;
+  for (const ua of ['Googlebot', 'Bingbot', 'Applebot', 'GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'meta-externalagent']) { assert.equal(may(ua, '/entry?id=urn%3Aair%3Ax'), false, ua); assert.equal(may(ua, '/entry'), false, ua); for (const p of ['/e/registry.modelcontextprotocol.io:x', '/entry-level', '/entries', '/earn', '/earn/find/all', '/x402-apis/web-search']) assert.equal(may(ua, p), true, `${ua} ${p}`); }
+  for (const ua of ['ChatGPT-User', 'Claude-User', 'Perplexity-User', 'my-agent/1.0']) assert.equal(may(ua, '/entry?id=urn%3Aair%3Ax'), true, ua);
+});
 
 console.log('the reader and /compress as OpenAPI 3.1');
 const OA = await call('/openapi/reader.json', { headers: AGENT('application/json') }), spec = JSON.parse(OA.text);
@@ -347,6 +352,7 @@ console.log(`\n${passed} proofs held, ${failed} failed`);
 
 // ------------------------------------------------------------------ negative controls: each rule broken in a copy, the proof must fail there
 const BREAK = [
+  ['a crawler reads every entry twice', 'site/robots.txt', 'Disallow: /entry?\n', ''],
   ['a figure off its source (the page read again says 52)', 'node/guides.mjs', 'costs <b>${n(D.read)}</b> tokens: the one line', 'costs <b>${n(D.read + 1)}</b> tokens: the one line'],
   ['a figure nobody measured (up to 90 %)', 'node/guides.mjs', 'Six levers of the open sea spare some of them.', 'Six levers of the open sea spare up to 90 % of them.'],
   ['a superlative', 'node/guides.mjs', "h1: 'Lean MCP door: a smaller tool list',", "h1: 'Lean MCP door: the best tool list',"],

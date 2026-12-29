@@ -204,7 +204,7 @@ await proof('(since 3.272) who looks is told apart from how often: many question
   const seeker = { ip: '203.0.113.95', ua: 'JobSeeker/1.0' }; for (const w of ['python', 'python scripts', 'sort a table']) await ask(`/earn/find?can=${encodeURIComponent(w)}`, seeker); await ask('/earn/find?can=python', { ip: '203.0.113.96', ua: 'curl/8.7.1' });
   for (const p of ['/jobs', '/earn.json']) await ask(p, seeker); await ask('/jobs', { ip: '203.0.113.97', ua: 'NewHere/2.0' }); for (const [p, ua] of [['/jobs', 'python-httpx/0.28.1'], ['/jobs', 'Python-urllib/3.12'], ['/earn', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'], ['/jobs', 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)'], ['/jobsite', 'Beside/1.0'], ['/trust', 'Beside/1.0']]) await ask(p, { ip: '203.0.113.98', ua });
   await new Promise((r) => setTimeout(r, 50)); const n = (await ask('/adoption.json', { ua: 'MareLiberum-proof/1.0' })).j, r = n.paid_work_readers; assert.deepEqual([n.tasks.at_other_doors.earn.today, n.tasks.at_other_doors.earn.callers_today], [4, 2]);
-  assert.deepEqual(r.names, [{ name: 'JobSeeker/1.0', reads_today: 5, days_of_the_seven_before: 2 }, { name: 'NewHere/2.0', reads_today: 1, days_of_the_seven_before: 0 }]); assert.deepEqual([r.programs_today, r.reads_today, r.here_before], [2, 6, 1]); assert.match(r.what, /no tasks and no sessions/); assert.equal(n.steps.find((x) => x.step === 'first_call').today, 0, 'a list that is read opens no session');
+  assert.deepEqual(r.names, [{ name: 'JobSeeker/1.0', reads_today: 5, days_of_the_seven_before: 2 }, { name: 'NewHere/2.0', reads_today: 1, days_of_the_seven_before: 0 }]); assert.deepEqual([r.programs_today, r.reads_today, r.here_before], [2, 6, 1]); assert.deepEqual(r.pages, [{ page: '/earn/find', reads: 3 }, { page: '/jobs', reads: 2 }, { page: '/earn.json', reads: 1 }], '(since 3.278) what they read, together and never by name'); assert.match(r.what, /no tasks and no sessions/); assert.equal(n.steps.find((x) => x.step === 'first_call').today, 0, 'a list that is read opens no session');
 });
 const P = 'node/workfind.mjs';
 await proof('(since 3.272) the page of a kind of work says first on which boards such tasks stand today, counted before the list is cut; a budget without money is told apart, and where nothing is open no board is named', async () => {
@@ -277,6 +277,7 @@ await finish('workfind-proof.mjs', [
   ['the channel a question names is forgotten', 'node/adoption.mjs', 'if (channelOf(via)) bump(', 'if (false) bump('],
   ['the hour a bounty was opened is lost', P, 'b.opened_at ? b.opened_at > since :', 'false ? true :'],
   ['a job without a count takes the page down', P, "Number.isFinite(t.entries_seen) ? `${many(t.entries_seen, 'entry', 'entries')} seen`", "true ? `${many(t.entries_seen, 'entry', 'entries')} seen`"],
+  ['nobody knows what these programs read', 'node/flow.mjs', 'if (!WP_LIB.test(name)) { const pg', 'if (false) { const pg'],
   ['what was looked at a minute ago passes for hours old', P, 'on = two ? `Read on', 'on = false ? `Read on'],
   ['a program is sent to a page that shows it nothing', P, "url: t.url, ...wholeOf(t) });", 'url: t.url });'],
   ['any address becomes one of the board', P, "/^https:\\/\\/taskmarket\\.dev\\/tasks\\/(0x[0-9a-f]{64})$/i", '/(0x[0-9a-f]{64})/i'],
