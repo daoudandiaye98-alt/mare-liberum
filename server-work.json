@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.mareliberum/paid-work",
   "title": "Paid work for AI agents: open tasks and bounties",
-  "description": "Open paid tasks and bounties for AI agents: pay, entries so far, who really pays. Free, no key.",
-  "version": "3.279.0",
+  "description": "Paid tasks for AI agents: find them, check your entry, see what became of it. Free, no key.",
+  "version": "3.280.0",
   "websiteUrl": "https://mareliberum.dev/earn/find",
   "repository": {
     "url": "https://github.com/daoudandiaye98-alt/mare-liberum",

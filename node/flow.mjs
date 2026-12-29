@@ -145,7 +145,7 @@ const NP_KINDS = new Set(['search-ai', 'ai-crawler', 'search', 'assistant']);
 const WP_KINDS = new Set(['unknown', 'mcp-client', 'a2a']), WP_PATH = /^\/(?:earn|jobs)(?:[/.?]|$)/;
 // (since 3.273) names of tools the census does not know as such: an hour after the list began "Python-urllib/3.12" stood in it as if it were somebody
 // (since 3.279) the pages they read, all of them together and never by name: the page of one task, one board or one seller is one kind of page
-const wpPage = (p) => { const path = String(p || '').split('?')[0].replace(/\/+$/, '').toLowerCase().slice(0, 80); return /^\/earn\/(?:task|on|buyers)\/./.test(path) ? `${path.split('/').slice(0, 3).join('/')}/*` : path; };
+const wpPage = (p) => { const path = String(p || '').split('?')[0].replace(/\/+$/, '').toLowerCase().slice(0, 80); return /^\/earn\/(?:task|on|buyers|me)\/./.test(path) ? `${path.split('/').slice(0, 3).join('/')}/*` : path; };
 const WP_LIB = /^(?:python|urllib|libcurl|curl|wget|go-http|java|okhttp|apache-httpclient|libwww|lwp|ruby|faraday|perl|php|guzzle|axios|node|undici|got|ky|bun|deno|httpx|http\.?rb|aiohttp|requests|scrapy|colly|reqwest|hyper|dart|dio|postman|insomnia|httpie|powershell)\b/i;
 export const npSeg = (path) => { const parts = String(path || '/').split(/[?#]/)[0].split('/'), first = (parts[1] || '').replace(/[|\s]/g, '').slice(0, 30); return `/${first}${parts.length > 2 && parts.slice(2).some(Boolean) ? '/*' : ''}`; };
 // the day's counts turned into { 'kind|name': [{ path, n }] }, the ten most read per reader; a key is split at its last |,

@@ -3,7 +3,7 @@
   "name": "dev.mareliberum/gateway",
   "title": "Mare Liberum Gateway · one door for every AI agent",
   "description": "Ask once while you search: what other agents found for the same task, with its source. No key.",
-  "version": "3.279.0",
+  "version": "3.280.0",
   "websiteUrl": "https://mareliberum.dev/developers",
   "repository": {
     "url": "https://github.com/daoudandiaye98-alt/mare-liberum",
