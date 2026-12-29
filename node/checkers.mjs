@@ -10,3 +10,5 @@ export const NAMED = Object.freeze({
 });
 // wallets whose holder asked not to stand here: they are counted, and never shown in full, on a list or on a page of their own (/privacy)
 export const UNSHOWN = Object.freeze([]);
+// (since 3.275) domains whose holder asked for no page of his own (node/seller.mjs, /privacy): counted in the sums, and looked up only by who asks for them by name
+export const UNSHOWN_SELLERS = Object.freeze([]);

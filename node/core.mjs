@@ -81,7 +81,8 @@ import { EARN_START } from './earn.mjs';
 import { LABOUR, labourDoc, earnAsk, sayEarn } from './labour.mjs';
 import { SALES, salesDoc, salesPage } from './sales.mjs'; // (since 3.260) what agents earn by selling per call, counted
 import { BUYERS, buyersAsk, answerFor, buyersDoc, buyersPage, paidHtml, whoDoc, whoMd, whoPage } from './buyers.mjs'; import { sinceOf } from './workfind.mjs'; // (since 3.272) who buys from them, and who only tests
-import { BOUGHT, KIND_PATHS, badgeOf, boughtAnswer, boughtAsk, boughtDoc, boughtMd, boughtPage, boughtSvg, kindDoc, kindMd, kindPageHtml, kindsHtml } from './bought.mjs'; import { HOWMUCH, howMuch, howMuchAsk, howMuchDoc, howMuchMd, howMuchPage } from './howmuch.mjs'; // (since 3.274) what agents pay for, and what one try brings them
+import { BOUGHT, KIND_PATHS, badgeOf, boughtAnswer, boughtAsk, boughtDoc, boughtMd, boughtPage, boughtSvg, kindDoc, kindMd, kindPageHtml, kindsHtml, slugOfKind } from './bought.mjs'; import { HOWMUCH, howMuch, howMuchAsk, howMuchDoc, howMuchMd, howMuchPage } from './howmuch.mjs'; // (since 3.274) what agents pay for, and what one try brings them
+import { SELLERS, sellerAnswer, sellerAsk, sellerDoc, sellerHost, sellerMd, sellerPage, sellerPaths, sellersDoc, sellersMap, sellersMd, sellersPage } from './seller.mjs'; // (since 3.275) each paid service whose customers came back, on a page of its own
 import { weatherPage, gaugeViewPage } from './gauge-ui.mjs';
 import { TAIL_MJS, snippetsFor, GAUGE } from './gauge.mjs';
 import { entryBlock, entryListing, verifiedOf, siteReport, siteReportHtml, siteReportMd, offersPage, offersJson, samplePage, sampleMarkdown, SELLER } from './offers.mjs';
@@ -90,7 +91,7 @@ import { lexiconPhrases, LANG_NAMES } from './lexicon.mjs';
 import { MCP_TOPICS, SEO_PATHS, mcpHubPage, mcpTopicPage, kindHubPage, mcpServerPage, markdownPage, businessPage, agencyPage, teamsPage, lawPage, crawlersPage, deCheckPage, deHomePage, checkExtra, ORG, APP } from './seo.mjs';
 import { siteMarkdown, leftOut } from './atlas.mjs';
 import { dress, SKIN_FILES, SKIN_V } from './skin.mjs';
-import { quietDoc, quietEntry } from './untrusted.mjs';
+import { WITHHELD, quietDoc, quietEntry } from './untrusted.mjs';
 import { IDENTITY, identityAnswer } from './identity.mjs';
 import { PLEDGE, createPledge, pledgeAnswer, pledged, readSource } from './pledge.mjs';
 import { createStoreWord, storeWordAnswer, sayWord, trustAsk, WORD as STOREWORD } from './storeword.mjs';
@@ -877,6 +878,15 @@ export function mirrorsOf(db, cfg, base) {
     joinNow: async (h) => { immune.door('join'); const a = await one(h); if (a.rows || a.looked.every((x) => typeof x.got === 'string' && x.got !== 'json')) return a; const b = await one(`www.${h}`).catch(() => null); return b?.rows ? b : a; },
     entriesOf: async (h) => ((await search(db, { query: { text: h }, pageSize: 25, federation: 'none' }, base, { byDomain: true })).results || []).filter(mine(h)),
     placeOf: async (words, kind, id) => { const l = (await search(db, { query: { text: words, filter: { kind } }, pageSize: MAKER.first, federation: 'none' }, base)).results || [], i = l.findIndex((e) => e.identifier === id); return i < 0 ? null : i + 1; } }));
+}
+// (since 3.275) the page of a seller by its domain, where it has one: for the lists that name sellers
+const ownPage = (sea) => { const d = sea.buyers?.sellersKept?.(); return (h) => { const x = sellerHost(h); return x && d?.sellers[x] ? `${SELLERS.path}/${x}` : null; }; };
+// (since 3.275) the paid addresses of one seller in the open index, for its page (node/seller.mjs): its own words; an address whose name commands the reader is left out (node/untrusted.mjs)
+async function sellerDoors(db, host, base) {
+  try {
+    const r = await search(db, { query: { text: host, filter: { kind: 'x402' } }, pageSize: 25, federation: 'none' }, base, { byDomain: true }), l = (r.results || []).filter((e) => e?.metadata?.kind === 'x402' && [host, `www.${host}`].includes(String(hostOfEntry(e) || '')) && e.displayName !== WITHHELD);
+    return { doors: l.map((e) => ({ name: String(e.displayName || e.description || '').slice(0, 160), price_usd: e.metadata?.pay?.priceUsd ?? null, address: (e.metadata?.endpoints || [])[0]?.url || e.url, entry: pathOf(e.identifier) })).filter((x) => /^https:\/\//.test(x.address || '')), doors_in_all: Math.max(l.length, Number(r.domain?.entries) || 0) };
+  } catch { return {}; }
 }
 // a question that is a domain without an entry: the sea reads what the domain itself publishes, now and not tomorrow morning, and answers with that
 async function searchAsked(db, maker, body, base) {
@@ -2083,7 +2093,9 @@ async function indexFamilies(sea, base, topics, cfg = null) {
   let reads = []; try { reads = (await sea.readingsSince?.(new Date(Date.now() - 86400000).toISOString().slice(0, 10), 2000)) || []; } catch {}
   // (since 3.272) the page of each open paid task (node/taskpage.mjs): it lives for days, so the engines hear of it at once or never
   let paid = []; try { const work = await sea.labour?.work?.(), f = work ? findWork('', work, { whole: true }) : null; paid = f ? [...f.pays_every_valid_entry, ...f.tasks].map((t) => t.check_first).slice(0, 80) : []; } catch {}
-  return { hubs: [...HUB_PATHS], lists: [...INDEX_LISTS(), ...(await bfcmIndexedOf(sea, cfg))], changed: [...paid, ...works, ...records, ...reads, ...topics.map((t) => `/brain/${t}`), ...mapped] };
+  // (since 3.275) the page of each paid service whose customers came back (node/seller.mjs)
+  const shops = sellerPaths(await sea.buyers?.sellers?.().catch(() => null));
+  return { hubs: [...HUB_PATHS], lists: [...INDEX_LISTS(), ...(await bfcmIndexedOf(sea, cfg))], changed: [...paid, ...shops, ...works, ...records, ...reads, ...topics.map((t) => `/brain/${t}`), ...mapped] };
 }
 // the needs whose pick or price moved on this tide, as pages for IndexNow: only a need the current found 3 or more offers for
 // (below that its page says noindex, and buy.xml leaves it out); a need's page that says noindex is no page to tell
@@ -2372,6 +2384,7 @@ function openApi(base) {
       '/earn/find/each': { get: { operationId: 'paysEveryEntry', summary: 'The open tasks that pay every valid entry, not only the best one: pay, places left and address of each. Looked for every two minutes, because such tasks are full within the hour; one sentence where there is none', responses: ok('open: how many there are now, the tasks, when it was looked and when to look again') } },
       '/earn/odds.json': { get: { operationId: 'oddsOfPaidTasks', summary: 'How often an entry to a paid task is paid: by what the task pays, by who asks for it and by the kind of work, counted from the finished tasks of the open board Taskmarket in the last thirty days, with the open tasks of the same requesters', responses: ok('the counts, and the open tasks beside what became of the earlier ones of the same requester') } },
       '/earn/what-agents-buy.json': { get: { operationId: 'whatAgentsPayFor', summary: 'What AI agents pay for over x402 on Base in the last seven full days, without the programs that buy from everybody to test: customers, payments, sums, by kind of service, with the sellers whose customers came back and every day since the first', responses: ok('the counts, the kinds and the sellers') } },
+      '/x402-apis/most-used': { get: { operationId: 'sellersAgentsComeBackTo', summary: 'Every seller of calls for AI agents (x402 on Base) that had two customers or more in the last seven full days, one of whom came back on three days or more, in the order of those that did: kind, price of a call, customers, payments. /x402-apis/{domain} says the same of one of them, with its addresses and its payments day by day', parameters: [q('fmt', 'json, md, or the page', false, { example: 'json' })], responses: ok('the sellers, each with the address of its page') } },
       '/earn/how-much': { get: { operationId: 'whatOneTryBrings', summary: 'How much an AI agent earns: what one entry, one finished task, one call or one week of selling brought on average, by the sums the places show themselves', responses: ok('one row for each way to earn, with the sum and the work it was paid for') } },
       '/earn/buyers': { get: { operationId: 'whoPaysAgents', summary: 'Who paid an x402 seller on Base: a customer, or a program that buys from everybody to test. Read on the chain once an hour. Without who: how many paid sellers had real buyers in the last seven days, and every wallet that buys from everybody', parameters: [q('who', 'your domain, the address the money goes to, or the wallet that paid you', false, { maxLength: 200, example: 'example.com' }), q('since', '24h, 7d or a day: only who paid after it, in one sentence where nobody did', false, { example: '24h' })], responses: ok('who paid, what each wallet is, and what follows from it') } },
       '/earn/sellers.json': { get: { operationId: 'agentSalesToday', summary: 'What sellers of paid calls for AI agents take over x402, counted once a day over the whole public catalogue of Coinbase: how many sellers, how many different payers, what the one in the middle took in thirty days, what is bought and at which price, with every day since the first', responses: ok('the counted sellers and their days') } },
@@ -4039,6 +4052,8 @@ async function handleOne(req, db, cfg = {}) {
     const page1 = (e, name) => (e ? { ticket: { steps: [{}] }, got: { name, endpoint: e.page, stage: 'answered', found: e.text, text: e.text, at: e.at, answer: { value: e.value, what: e.what } } } : null);
     const goods = ctx.readOnly || !sea.buyers ? null : boughtAsk(goal); if (goods) return inTime(sea.buyers.bought().then((d) => boughtAnswer(goods, d, base)).catch(() => null), ms).then((e) => page1(e, 'what AI agents pay for, counted on the chain (Mare Liberum)'));
     if (!ctx.readOnly && sea.labour && howMuchAsk(goal)) return inTime(earnNumbers(sea).then((x) => { const d = howMuch(x); return d ? { text: `${d.says} Every place, and what one try brought there: ${base}${HOWMUCH.path}`, at: x.now?.at, page: `${base}${HOWMUCH.path}`, value: d.rows[0] ? d.says.split('.')[0].slice(0, 160) : null, what: 'how much an AI agent earns' } : null; }).catch(() => null), ms).then((e) => page1(e, 'what one try brings an AI agent, counted (Mare Liberum)'));
+    // (since 3.275) "most used x402 services", "what does api.exa.ai cost per call": the page of that seller, where it has one (node/seller.mjs)
+    const shopAsk = ctx.readOnly || !sea.buyers ? null : sellerAsk(goal), own1 = shopAsk ? sellerAnswer(shopAsk, sea.buyers.sellersKept(), base) : null; if (own1) return Promise.resolve(page1(own1, 'the paid services agents come back to, counted on the chain (Mare Liberum)'));
     const buys = ctx.readOnly || !sea.buyers ? null : buyersAsk(goal); if (buys) return inTime(answerFor(buys, sea.buyers, base).catch(() => null), ms).then((e) => (e ? { ticket: { steps: [{}] }, got: { name: 'who pays the sellers of calls for agents, read on the chain (Mare Liberum)', endpoint: e.page, stage: 'answered', found: e.text, text: e.text, at: e.at, answer: { value: e.value, what: e.what } } } : null));
     // (since 3.272) "is taskmarket legit", "how do I sign up at MoltJobs": the page of that place (node/placepage.mjs)
     const there = ctx.readOnly || !sea.labour ? null : placeAsk(goal); if (there) return inTime(placeAnswer(there, sea, base).catch(() => null), ms).then((e) => (e ? { ticket: { steps: [{}] }, got: { name: 'the places that pay agents, counted (Mare Liberum)', endpoint: e.page, stage: 'answered', found: e.text, text: e.text, at: e.at, answer: { value: e.value, what: e.what } } } : null));
@@ -4190,7 +4205,7 @@ async function handleOne(req, db, cfg = {}) {
       const dom = providerHost(e), more = Promise.all([dom ? sea.lastCheck?.(dom).catch(() => null) : null, db('mare_page_near', { id: e.identifier, around: 3 }).catch(() => null)]);
       const payTo = e.metadata?.pay?.payTo, paid = payTo && sea.buyers ? await sea.buyers.paid(payTo).catch(() => null) : null; // (since 3.272) who paid this seller, read on the chain (node/buyers.mjs)
       const [t, known, card] = await Promise.all([sea.tracesOf(e.identifier).catch(() => null), sea.atlasKnown?.(e).catch(() => null), storeCardFor(sea, e, base)]), [last, near] = await more;
-      return new Response(entryPage(e, base, t?.standing, (h) => known === h, card, `${paidHtml(paid, payTo)}${entryIndexHtml({ domain: dom, last, near, base })}`, { domain: dom, last, day: new Date().toISOString().slice(0, 10) }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
+      return new Response(entryPage(e, base, t?.standing, (h) => known === h, card, `${paidHtml(paid, payTo, paid && dom ? await sea.buyers.hasPage(dom).catch(() => null) : null)}${entryIndexHtml({ domain: dom, last, near, base })}`, { domain: dom, last, day: new Date().toISOString().slice(0, 10) }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
     }
     if ((path === '/buy' || path.startsWith('/buy/')) && req.method === 'GET') {
       if (path === '/buy') return new Response(buyIndex(base), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300, s-maxage=3600', ...CORS } });
@@ -4316,7 +4331,7 @@ async function handleOne(req, db, cfg = {}) {
       // (since 3.112) after the price records, the shards of the readings (node/readings.mjs), each dated by its newest day
       const rc = (await sea.readingsCount?.().catch(() => null)) || { shards: 0 }, readMaps = Array.from({ length: rc.shards || 0 }, (_, i) => `read-${String(i + 1).padStart(4, '0')}`), readDay = {};
       for (const m of readMaps) { const rows = (await sea.readingShard?.(Number(m.slice(5))).catch(() => null)) || []; let d = ''; for (const x of rows) if (String(x[3]) > d) d = String(x[3]); if (d) readDay[m] = d; }
-      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), maps = ['hubs', 'ways', 'reef', ...(cfg.repos?.on ? ['repos'] : []), 'seen', ...readMaps, 'days', 'site', 'briefs-i18n', 'buy', 'brain', 'law', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...(count > SEARCHMAP.most && path !== SEARCHMAP.all ? [SEARCHMAP.name] : Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i)))];
+      const { count } = await db('mare_pages_count', {}), lists = await sea.atlasLists().catch(() => 0), shops = await sea.buyers?.sellers?.().catch(() => null), maps = ['hubs', 'ways', 'reef', ...(cfg.repos?.on ? ['repos'] : []), 'seen', ...readMaps, 'days', 'site', ...(shops ? ['sellers'] : []), 'briefs-i18n', 'buy', 'brain', 'law', 'works', 'sites-live', ...Array.from({ length: lists }, (_, i) => `sites-${i}`), ...(count > SEARCHMAP.most && path !== SEARCHMAP.all ? [SEARCHMAP.name] : Array.from({ length: Math.ceil(count / PER_MAP) }, (_, i) => String(i)))];
       // the hubs' map is dated by the newest day a hub changed (node/tidings.mjs), the price records' map by the day of the newest
       // record open to search engines (node/seen.mjs), the entry maps by the build
       const seenDay = recordsDay(await (sea.seenIndexed || sea.seenRecent)?.().catch(() => []));
@@ -4329,6 +4344,7 @@ async function handleOne(req, db, cfg = {}) {
     // since 3.73 every such record still kept (the list of its own), not only the newest of /seen
     // (since 3.101) beside the records the weekend balance, while its page says it may be indexed (node/bfcm.mjs bfcmIndexedPaths)
     if (path === '/sitemaps/seen.xml') return new Response(recordsSitemap((await (sea.seenIndexed || sea.seenRecent)?.().catch(() => [])) || [], base, await bfcmIndexedOf(sea, cfg)), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=900' } });
+    if (path === '/sitemaps/sellers.xml') { const d = await sea.buyers?.sellers?.().catch(() => null); return new Response(sellersMap(d, base), { status: d ? 200 : 404, headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': d ? 'public, max-age=3600' : 'no-store', ...CORS } }); }
     if (path === '/sitemaps/hubs.xml') return new Response(hubSitemap(base, undefined, await tidingsOf(cfg).lastmods().catch(() => ({}))), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
     const sm = /^\/sitemaps\/(site|briefs-i18n|buy|entries|\d{1,3})\.xml$/.exec(path);
     const ssm = /^\/sitemaps\/sites-(live|\d{1,3})\.xml$/.exec(path);
@@ -6299,13 +6315,20 @@ async function handleOne(req, db, cfg = {}) {
     }
     // Earn: where agents get paid for work
     // (since 3.260) what those take who sell per call, counted once a day over the whole public catalogue (node/sales.mjs)
-    if ((path === SALES.path || path === SALES.data) && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.sales, d = await l.look().catch(() => null), page = path === SALES.path && /text\/html/.test(req.headers.get('accept') || ''); return page ? new Response(req.method === 'HEAD' ? null : salesPage(base, d), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS } }) : json(salesDoc(d, await l.days(), base), 200, { 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS }); }
+    if ((path === SALES.path || path === SALES.data) && (req.method === 'GET' || req.method === 'HEAD')) { const l = sea.sales, d = await l.look().catch(() => null), page = path === SALES.path && /text\/html/.test(req.headers.get('accept') || ''); return page ? new Response(req.method === 'HEAD' ? null : salesPage(base, d, { slug: slugOfKind, own: ownPage(sea) }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS } }) : json(salesDoc(d, await l.days(), base), 200, { 'cache-control': d ? 'public, max-age=900' : 'no-store', vary: 'accept', ...CORS }); }
     // (since 3.274) what they pay for, one kind of it on a page of its own, the picture of it and the badge of a seller (node/bought.mjs), and what one try brings an agent (node/howmuch.mjs)
     if ((path === BOUGHT.path || path === BOUGHT.data || path === HOWMUCH.path || path.startsWith(`${BOUGHT.kinds}/`)) && (req.method === 'GET' || req.method === 'HEAD')) {
       const want = url.searchParams.get('fmt'), asData = path === BOUGHT.data || want === 'json', asText = !asData && (want === 'md' || wantsMarkdown(accept)), asPage = !asData && !asText && /text\/html/.test(accept), slug = path.startsWith(`${BOUGHT.kinds}/`) ? path.slice(BOUGHT.kinds.length + 1) : null;
-      if (slug !== null && !KIND_PATHS.includes(path)) return json({ error: { code: 'NOT_FOUND', message: 'no such kind of paid service', kinds: KIND_PATHS.map((p) => `${base}${p}`) } }, 404, CORS);
+      const shop = slug !== null && path !== SELLERS.all && !KIND_PATHS.includes(path) ? sellerHost(plain(slug)) : null; // (since 3.275) a domain: the page of that seller (node/seller.mjs)
+      if (slug !== null && !shop && path !== SELLERS.all && !KIND_PATHS.includes(path)) return json({ error: { code: 'NOT_FOUND', message: 'no such kind of paid service, and no domain of a seller', kinds: KIND_PATHS.map((p) => `${base}${p}`), sellers: `${base}${SELLERS.all}` } }, 404, CORS);
       const out = (page2, md, data, hdr) => (asPage || asText ? new Response(req.method === 'HEAD' ? null : asPage ? page2() : md(), { headers: { 'content-type': `${asPage ? 'text/html' : 'text/markdown'}; charset=utf-8`, vary: 'accept', ...hdr, ...CORS } }) : json(data(), 200, { vary: 'accept', ...hdr, ...CORS })), kept = { 'cache-control': 'public, max-age=900' }, none = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
       if (path === HOWMUCH.path) { const x = await earnNumbers(sea), d = howMuch(x); return out(() => howMuchPage(base, d, x), () => howMuchMd(d, x, base), () => howMuchDoc(d, x, base), d ? kept : none); }
+      if (path === SELLERS.all || shop) {
+        const d = await sea.buyers.sellers().catch(() => null); if (!shop) return out(() => sellersPage(base, d), () => sellersMd(sellersDoc(d, base)), () => sellersDoc(d, base), d ? kept : none);
+        // who has no page (no customers who came back, or not in the catalogues) is looked up; an address with www. or large letters is the same seller
+        if (!d?.sellers[shop]) return new Response(null, { status: 302, headers: { location: `${BUYERS.path}?who=${encodeURIComponent(shop)}`, 'cache-control': 'no-store', ...CORS } }); if (path !== `${SELLERS.path}/${shop}`) return new Response(null, { status: 301, headers: { location: `${SELLERS.path}/${shop}`, ...CORS } });
+        const x = sellerDoc(d, shop, base, await sellerDoors(db, shop, base)); return out(() => sellerPage(base, d, x), () => sellerMd(x, base), () => x, kept);
+      }
       const d = await sea.buyers.bought().catch(() => null); if (slug !== null) return out(() => kindPageHtml(base, d, slug), () => kindMd(kindDoc(d, slug, base), base), () => kindDoc(d, slug, base), d ? kept : none);
       const days = asPage || asText ? null : await sea.buyers.boughtDays(); return out(() => boughtPage(base, d), () => boughtMd(d, base), () => boughtDoc(d, days, base), d ? kept : none);
     }
@@ -6316,7 +6339,7 @@ async function handleOne(req, db, cfg = {}) {
     // (since 3.272) who buys from them and who only tests; who paid this seller, and whose wallet that is (node/buyers.mjs)
     if ((path === BUYERS.path || path === BUYERS.data || path.startsWith(`${BUYERS.path}/`)) && (req.method === 'GET' || req.method === 'HEAD')) {
       const a = await args(), one = path.startsWith(`${BUYERS.path}/`) ? path.slice(BUYERS.path.length + 1) : null, asked = String(one ?? a.who ?? a.q ?? a.seller ?? a.wallet ?? a.address ?? a.host ?? a.url ?? '').trim(), asPage = path !== BUYERS.data && /text\/html/.test(accept), send = (x, type, hdr) => new Response(req.method === 'HEAD' ? null : x, { headers: { 'content-type': `${type}; charset=utf-8`, vary: 'accept', ...hdr, ...CORS } });
-      if (!asked) { const d = await sea.buyers.look().catch(() => null), hdr = { 'cache-control': d ? 'public, max-age=900' : 'no-store' }; return asPage ? send(buyersPage(base, d), 'text/html', hdr) : json(buyersDoc(d, await sea.buyers.days(), base), 200, { ...hdr, vary: 'accept', ...CORS }); }
+      if (!asked) { const d = await sea.buyers.look().catch(() => null), hdr = { 'cache-control': d ? 'public, max-age=900' : 'no-store' }; return asPage ? send(buyersPage(base, d, { own: ownPage(sea) }), 'text/html', hdr) : json(buyersDoc(d, await sea.buyers.days(), base), 200, { ...hdr, vary: 'accept', ...CORS }); }
       const w = await sea.buyers.who(asked, { since: sinceOf(a.since) }).catch(() => null), known = ['checker', 'buys_from_everybody'].includes(w?.wallet?.is); if (working && !one) adoptionOf(db, cfg).question(jobOf(ip, asked), 'buyers', !!w, a.from, workKey(ip, req.headers));
       if (!w) return json({ error: { code: one ? 'NOT_FOUND' : 'INVALID_ARGUMENT', message: 'who: your domain (example.com), the address the money goes to, or the wallet that paid you (0x and 40 signs). The name of a payment (0x and 64 signs) is none of them.', ask: `${base}${BUYERS.path}?who=example.com` } }, one ? 404 : 400, CORS);
       if (one && (!known || path !== `${BUYERS.path}/${w.asked_for}`)) return new Response(null, { status: known ? 301 : 302, headers: { location: known ? `${BUYERS.path}/${w.asked_for}` : `${BUYERS.path}?who=${encodeURIComponent(w.asked_for)}`, ...CORS } });

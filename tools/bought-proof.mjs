@@ -129,7 +129,7 @@ await finish('bought-proof.mjs', [
   ['many kinds are a shop of many tools', 'node/sales.mjs', 'named.length >= 4 ? MIX', 'false ? MIX'],
   ['a door with two prices is one door', 'node/buyers.mjs', 'if (s.i !== i) { s.i = i;', 'if (true) { s.i = i;'],
   ['not before yesterday was read to its end', 'node/buyers.mjs', "if (Date.parse(book.at) / 1000 >= midnight(t)) await sold(t)", "if (true) await sold(t)"],
-  ['the same day is not counted twice', 'node/buyers.mjs', "if ((await goodsNow())?.numbers?.to === daysBefore(t, 1)) return;", ''],
+  ['the same day is not counted twice', 'node/buyers.mjs', "if ((await goodsNow())?.numbers?.to === daysBefore(t, 1) && (await shopsNow())?.to === daysBefore(t, 1)) return;", ''],
   ['old numbers are not said', 'node/buyers.mjs', 'return d && now() - Date.parse(d.at) < BOUGHT.staleMs ? d : null;', 'return d;'],
   ['a median with "or less" is rounded up', 'node/howmuch.mjs', "const upTo = (x) => brought(Math.ceil(Math.round(x * 1e6) / 1e4) / 100);", "const upTo = (x) => brought(Math.floor(Math.round(x * 1e6) / 1e4) / 100);"],
   ['what a place does not show is left out', 'node/howmuch.mjs', 'if (sum > 0 && count > 0) R.push', 'R.push'],
