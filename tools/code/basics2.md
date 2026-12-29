@@ -170,9 +170,9 @@ SNIPPET
 assert df.iloc[0][["total","size","land"]].tolist()==[22,"large","Germany"]
 
 ## py-json-pretty | python | Print JSON so that people can read it
-must: json pretty/prettyprint/indent/format/readable python/bash/shell
+must: json/dictionary/dict pretty/prettyprint/indent/format/readable python/bash/shell
 not: write save read
-also: print with a string in python file print
+also: print with a string in python file print dictionary dict
 src: https://docs.python.org/3/library/json.html | json.tool
 says: In the shell the module does it alone.
 ```python
@@ -251,6 +251,7 @@ assert (top,place,longest)==(3,1,"bb")
 
 ## py-date-diff | python | Count with dates
 must: difference/between/add/subtract/days/yesterday/tomorrow date/dates/datetime/days python
+not: yesterday tomorrow
 also: two in to a calculate of from the and number day hours time
 src: https://docs.python.org/3/library/datetime.html | timedelta
 says: Two dates give a timedelta; for months take dateutil, they are not equally long.
@@ -404,8 +405,9 @@ assert.deepEqual(files, ["2026"]);
 ## js-npm-install | javascript | Install, pin and remove an npm package
 must: install/uninstall/remove/add/delete npm
 not: init update global
-also: a package specific version of and packages dependency dev from the exact
+also: a package specific version of and packages dependency dev from the exact as save dependencies development
 src: https://docs.npmjs.com/cli/v11/commands/npm-install/ | npm install
+alone: 1
 says: --save-exact writes the version without ^, so nothing newer slips in.
 ```bash
 npm install express@5.1.0 --save-exact
@@ -759,7 +761,7 @@ test ! -f a.log; test -f b.log
 ## sh-rm | shell | Delete a folder with everything in it
 must: delete/remove folder/directory linux/bash/shell/terminal/ubuntu
 not: old older git empty python node
-also: a and all its contents recursively non-empty not with files in the from
+also: a and all its contents recursively non-empty not with files in the from content contents inside everything
 src: https://man7.org/linux/man-pages/man1/rm.1.html | --recursive
 says: No way back and no question asked; look at the path twice, above all with sudo.
 ```bash
@@ -962,7 +964,7 @@ SNIPPET
 
 ## css-hover | css | Change something under the pointer
 must: hover css
-also: change color on of a the button background link effect when in transition add
+also: change color on of a the button background link effect when in transition add text bold underline scale make
 src: https://developer.mozilla.org/en-US/docs/Web/CSS/:hover | :hover
 says: The keyboard deserves the same sign, so name focus-visible too.
 ```css

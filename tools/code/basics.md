@@ -552,7 +552,7 @@ docker rm -f <container>
 
 ## docker-restart | docker | Restart a container, by hand or by itself
 must: restart/start/reboot docker/container
-not: compose
+not: compose keeps why loop
 also: a the container containers automatically always after on policy boot stopped existing
 src: https://docs.docker.com/engine/containers/start-containers-automatically/ | unless-stopped
 says: unless-stopped brings it back after a crash and after a restart of the machine.
@@ -627,8 +627,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: owner/other-repo
           path: other
@@ -673,9 +673,9 @@ echo "$here"
 test: SNIPPET | grep -qx "$(pwd)"
 
 ## sh-find-name | shell | Find a file by its name
-must: find/search/locate file/files name/named linux/bash/shell/terminal/mac
+must: find/search/locate file/files name/named/search/locate linux/bash/shell/terminal/mac
 not: text containing largest large exclude
-also: a by its the in all with directory recursively
+also: a by its the in all with directory recursively search
 src: https://man7.org/linux/man-pages/man1/find.1.html | -iname
 says: -iname does not mind capitals; the quotes keep the shell from filling in the star.
 ```bash

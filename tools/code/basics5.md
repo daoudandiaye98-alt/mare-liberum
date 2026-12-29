@@ -411,7 +411,7 @@ if grep -q '^./node_modules' "${TMPDIR:-/tmp}/out.$$"; then exit 1; fi; grep -q 
 must: systemd/systemctl/service create/write/make/run/add/new/file/unit/start service/unit/script/program/boot/app
 not: restart stop status logs docker windows disable timer
 alone: 1
-also: a as an on linux ubuntu for python node the file at my custom automatically startup
+also: a as an on linux ubuntu for python node the file at my custom automatically startup enable
 src: https://man7.org/linux/man-pages/man5/systemd.service.5.html | ExecStart
 says: ExecStart needs whole paths; a unit that changed is read again only after daemon-reload.
 ```bash

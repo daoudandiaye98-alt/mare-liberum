@@ -369,8 +369,9 @@ test: SNIPPET | grep -qx abc
 
 ## js-npm-update | javascript | See and install newer versions of npm packages
 must: update/upgrade/outdated npm/node_modules/package.json
-also: package.json each in packages package dependencies all to latest version a the major
+also: package.json each in packages package dependencies all to latest version a the major all my
 src: https://docs.npmjs.com/cli/v11/commands/npm-outdated/ | outdated
+alone: 1
 says: update stays inside the range of package.json; a new major version you ask for by name.
 ```bash
 npm outdated
