@@ -47,7 +47,7 @@ await proof('pages read over any entrance count in one account of the network, a
 });
 
 say(`MCP ${V}`);
-const DM = ['/mcp', '/mcp/lean', '/mcp/sonar', '/mcp/search', '/mcp/work', '/mcp/answer', '/mcp/gateway'];
+const DM = ['/mcp', '/mcp/lean', '/mcp/sonar', '/mcp/search', '/mcp/work', '/mcp/answer', '/mcp/customers', '/mcp/gateway'];
 await proof('server/discover at every door: versions, capabilities, instructions, who it is, how long it holds; no session id', async () => {
   for (const d of DM) { const r = await mod(d, 'server/discover'), x = r.j.result; assert.equal(r.s, 200, d); assert.equal(x.resultType, 'complete'); assert.deepEqual(x.supportedVersions, [V, ...ERA.legacy]); assert.deepEqual(x.capabilities, { tools: {} }); assert.ok(x.instructions.length > 40); assert.ok(x.ttlMs > 0 && x.cacheScope === 'public'); assert.ok(x._meta['io.modelcontextprotocol/serverInfo'].name); assert.equal(r.h.get('mcp-session-id'), null); assert.equal(x.protocolVersion, undefined); }
 });

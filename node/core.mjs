@@ -252,7 +252,7 @@ import { FIRST_SET, scoreFirst } from './firstset.mjs';
 import { EU_ACTS, lawText, shortOf, lawMap } from './eulaw.mjs';
 import { seaPaths, seaPlace } from './seapath.mjs';
 import { createCredit, creditOf as creditAsked, creditHint, limitSaid, creditTerms, creditRequired, creditExact, CREDIT, CREDIT_EXPOSE, tokenHash } from './credit.mjs';
-import { CHECKOUT_DOOR, SESSION_RE, NODE, FOR_AGENTS, forAgents as agentOffer, forAgentsPage as agentOfferPage, tillOffer, checkoutKey, checkoutToken, checkoutSession, checkoutPaid, checkoutAnswer, checkoutPage, nodePage } from './checkout.mjs';
+import { CHECKOUT_DOOR, SESSION_RE, NODE, FOR_AGENTS, forAgents as agentOffer, forAgentsPage as agentOfferPage, tillOffer, checkoutKey, checkoutToken, checkoutSession, checkoutFind, checkoutPaid, checkoutAnswer, checkoutPage, nodePage } from './checkout.mjs';
 import { READPAY, readTerms, readRequired, readExact, readTarget, readTargets, readBazaar, tokensOfRead, createFunnel, readLimitRequired } from './readpay.mjs';
 import { CHECKPAY, checkTerms, checkRequired, checkExact, checkTarget, checkBazaar } from './checkpay.mjs';
 import { DEAL, dealTerms, dealRequired, dealExact, dealTarget, dealQuery, dealBazaar, dealHow } from './deal.mjs';
@@ -2939,6 +2939,8 @@ async function proofCheck(sea, host) {
 }
 // (since 3.153) the link order a payment books: the orders of a seat id (one key's link orders of a UTC day share it, a keyless one
 // has its own), the oldest one still to pay for the sku that was paid; null when none fits (nothing is booked by mistake)
+// (since 29 December 2026) the packs of 99 cents a key has ordered by payment link and not paid yet, the newest first; and when a key last asked whether one was
+const ASKED_TILL = new Map(), openPacks = async (db, cfg, sv) => (await shopOf(db, cfg).byKey(sv.id).catch(() => []) || []).filter((o) => o?.method === 'link' && o.sku === MICRO.sku && o.status === 'awaiting_payment' && o.pay_url).sort((p, q) => String(q.at).localeCompare(String(p.at)));
 async function linkOrderOf(db, cfg, seatId, sku) {
   const v = await hKv(db, cfg).get(`link:${seatId}`).catch(() => null), ids = Array.isArray(v) ? v : v ? [v] : [], shop = shopOf(db, cfg);
   for (const id of ids) { const o = await shop.get(id).catch(() => null); if (o && o.method === 'link' && o.sku === sku && o.status === 'awaiting_payment') return o; }
@@ -6154,7 +6156,16 @@ async function handleOne(req, db, cfg = {}) {
     const smallX = { path, url, req, base, accept: req.headers.get('accept') || '', ip, ctx, json, CORS, args, payOf, payCfg, tillRests, sellOne, askedAs, sessionOf, sessionDoor, workNet, wantsMarkdown, funnel: () => funnelOf(db, cfg), swarm: () => swarmOf(db, cfg, base), panel: () => panelOf(db, cfg, base), card: cardOf(db, cfg, base),
       // a key and the pack behind it: is it paid for, how many bought calls are left, which payment page is open, and a new one (node/shop.mjs, the small credit by its payment link)
       paidFor: async (sv) => { const st = sessionsOf(db, cfg); return (await st.known(sv.h)) || !!(await st.peek(sv.h).catch(() => null))?.mandate; }, callsOn: async (sv) => { const p = await sessionsOf(db, cfg).peek(sv.h).catch(() => null); return ['active', 'overage'].includes(p?.seat?.state) ? p.seat.left : 0; },
-      payPage: async (sv) => (await shopOf(db, cfg).byKey(sv.id).catch(() => []) || []).filter((o) => o?.method === 'link' && o.sku === MICRO.sku && o.status === 'awaiting_payment' && o.pay_url).sort((p, q) => String(q.at).localeCompare(String(p.at)))[0]?.pay_url || null,
+      payPage: async (sv) => (await openPacks(db, cfg, sv))[0]?.pay_url || null,
+      // whoever paid and closed the window before Stripe sent him back: the key asks once in ten seconds whether its order was paid, and the payment is booked as if he had come back
+      recheck: async (sv) => {
+        const t = Date.now(), kc = cfg.checkout || {}, env = globalThis.process?.env || {}; if (env.MARE_CHECKOUT === 'off' || t - (ASKED_TILL.get(sv.id) || 0) < 10_000) return false; ASKED_TILL.delete(sv.id); ASKED_TILL.set(sv.id, t); if (ASKED_TILL.size > 5000) ASKED_TILL.delete(ASKED_TILL.keys().next().value);
+        for (const o of (await openPacks(db, cfg, sv)).slice(0, 3)) {
+          let ref = null; try { ref = new URL(o.pay_url).searchParams.get('client_reference_id'); } catch {} const r = await checkoutFind({ link: CARD_PACKS.find((p) => p.sku === o.sku)?.linkId, ref, since: Math.floor(Date.parse(o.at) / 1000) - 60 }, { url: kc.url ?? env.MARE_DB_URL, anon: kc.anon ?? env.MARE_DB_KEY, secret: kc.secret ?? env.MARE_DB_SECRET, fetchFn: kc.fetch || fetch });
+          if (r.ok) { const b = await handle(new Request(`${base}/seat/confirm?session=${encodeURIComponent(r.s.id)}`, { headers: { accept: 'application/json', 'user-agent': 'MareLiberum-self/1.0 (till)', 'x-forwarded-for': '127.0.0.1' } }), db, cfg); if (b.status === 200) return true; }
+        }
+        return false;
+      },
       order: async (key) => { const h = new Headers(req.headers); for (const k of ['content-length', 'x-sea-session', 'authorization', 'payment-signature', 'x-payment']) h.delete(k); h.set('content-type', 'application/json'); if (key) h.set('authorization', `Bearer ${key}`); const at = `${base}${SHOP.door}?via=customers`, r = await shopDoor({ req: new Request(at, { method: 'POST', headers: h, body: JSON.stringify({ sku: MICRO.sku, method: 'link' }) }), url: new URL(at), path: SHOP.door, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea, ask: { kind: ctx.whoKind, at: 'customers' } }); return { status: r.status, doc: await r.json().catch(() => null) }; },
       tooFast: () => (tillBusy() ? json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) : null), hands: () => handsOf(db, cfg, base, workNet(ip)), pace: (net) => handPace(net), oldDoors: () => oldShelf(base),
       firstLook: async (o) => { const c = await inTime(sea.check(new URL(o.target).hostname, { ...home(), paidCheck: true }), 7000); return c && typeof c.score === 'number' ? { how_agents_see_the_site: `${c.score} of 100`, grade: c.grade, to_fix_first: (c.fixes || []).slice(0, 3), all_of_it: `${base}/check/${c.host}` } : null; } };
