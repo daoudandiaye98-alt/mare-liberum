@@ -1,0 +1,16 @@
+{
+  "actorSpecification": 1,
+  "name": "landing-page-test",
+  "title": "Landing Page Test: 10 Simulated Customers",
+  "description": "Ten simulated customers read your landing page, shop page, docs or draft, each with one question. See what they do not find and get the words to paste. After your change the same ten read it again and you see what it won. You pay only for reports you get.",
+  "version": "1.0",
+  "buildTag": "latest",
+  "dockerfile": "./Dockerfile",
+  "readme": "./README.md",
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "storages": { "dataset": "./dataset_schema.json" },
+  "defaultMemoryMbytes": 256,
+  "minMemoryMbytes": 256,
+  "maxMemoryMbytes": 1024
+}

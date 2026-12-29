@@ -104,7 +104,7 @@ await finish('fleet-proof.mjs', [
   ['a trial as often as one likes', 'node/fleet.mjs', "if (await kv.get(k)) return { ok: false, why: 'this network", "if (false) return { ok: false, why: 'this network"],
   ['the cap of the operator does not hold', 'node/fleet.mjs', 'Math.min(want, cap - n)', 'want'],
   ['any run on Apify is ours', 'node/fleet.mjs', 'ok = seen = a?.username === APIFY.user &&', 'ok = seen ='],
-  ['a run nobody can look at is ours at any time', 'node/fleet.mjs', 'return now - started.last < APIFY.freshMs;', 'return true;'],
+  ['a run nobody can look at is ours at any time', 'node/fleet.mjs', 'return now - s.last < APIFY.freshMs;', 'return true;'],
   ['a question counts as a page', 'node/core.mjs', "f.path !== '/load' && f.path !== '/brain';", "f.path !== '/load';"],
   ['the sea counts its own calls', 'node/core.mjs', "if (who.kind === 'self' || isHouse(who) || ['ai-crawler'", "if (['ai-crawler'"],
   ['the task is not read', 'node/fleet.mjs', 'f = task ? focus(', 'f = false ? focus('],

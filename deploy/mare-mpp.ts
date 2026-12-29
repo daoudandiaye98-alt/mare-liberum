@@ -7,7 +7,9 @@
 // challenge and token), only amounts of 0.50 to 100.00 USD. Nothing here is secret; deployed as the Edge Function "mare-mpp"
 // (it does its own check, so it runs without a JWT). Since 4.2 a session also gives back its client_reference_id, when it
 // has the shape of a seat token (letters, digits, - and _): the sea's own link, never anything about the buyer, so the node
-// can tell which key the payment was for and settle that key's purchase on credit.
+// can tell which key the payment was for and settle that key's purchase on credit. Since 29 December 2026 (action "paid") the
+// node may ask whether a link order was paid whose buyer never came back to the sea: the completed sessions of that one payment
+// link since the order was made are looked through for its own reference, and only a session that carries it is answered.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const json = (v: unknown, status = 200) =>
@@ -28,12 +30,39 @@ async function writer(url: string, anon: string, secret: string): Promise<boolea
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method !== "POST") return json({ error: "POST { secret, spt, challenge, amount, currency } or { secret, action: \"session\", session }" }, 405);
+  if (req.method !== "POST") return json({ error: "POST { secret, spt, challenge, amount, currency } or { secret, action: \"session\", session } or { secret, action: \"paid\", link, ref, since }" }, 405);
   let b: Record<string, unknown> | null = null;
   try { b = await req.json(); } catch { /* not JSON */ }
   const secret = String(b?.secret ?? "");
   if (secret.length < 32 || secret.length > 256) return json({ error: "not allowed" }, 403);
   const url = Deno.env.get("SUPABASE_URL") ?? "", anon = Deno.env.get("SUPABASE_ANON_KEY") ?? "", key = Deno.env.get("STRIPE_MPP_KEY") ?? "";
+
+  const told = (s: Record<string, any> | null) => {
+    const pi = s?.payment_intent;
+    return json({ ok: true, id: s?.id ?? null, status: s?.status ?? null, payment_status: s?.payment_status ?? null, mode: s?.mode ?? null,
+      payment_link: s?.payment_link ?? null, amount_total: s?.amount_total ?? null, currency: s?.currency ?? null,
+      payment_intent: typeof pi === "string" ? pi : pi?.id ?? null, livemode: s?.livemode ?? null, created: s?.created ?? null,
+      client_reference_id: typeof s?.client_reference_id === "string" && REF.test(s.client_reference_id) ? s.client_reference_id : null });
+  };
+  // since 29 December 2026: was this link order paid? At most five hundred sessions are looked through, the newest first
+  if (b?.action === "paid") {
+    const link = String(b?.link ?? ""), ref = String(b?.ref ?? ""), since = Number(b?.since);
+    if (!/^plink_[A-Za-z0-9]{8,64}$/.test(link) || ref.length < 40 || !REF.test(ref) || !Number.isSafeInteger(since) || since < 1_700_000_000) return json({ error: "bad request" }, 400);
+    if (!url || !anon || !key) return json({ error: "not ready" }, 503);
+    if (!(await writer(url, anon, secret))) return json({ error: "not allowed" }, 403);
+    let after = "";
+    for (let i = 0; i < 5; i++) {
+      const q = new URLSearchParams({ payment_link: link, status: "complete", limit: "100", "created[gte]": String(since), ...(after ? { starting_after: after } : {}) });
+      let l: Record<string, any> | null = null, r: Response;
+      try { r = await fetch(`https://api.stripe.com/v1/checkout/sessions?${q}`, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(12_000) }); l = await r.json(); } catch { return json({ ok: false, status: 504, message: "Stripe did not answer" }, 504); }
+      if (!r.ok || !Array.isArray(l?.data)) return json({ ok: false, status: r.status, code: l?.error?.code ?? null, message: "Stripe did not give the list" }, 502);
+      const hit = l.data.find((s: Record<string, any>) => s?.client_reference_id === ref && s?.payment_status === "paid");
+      if (hit) return told(hit);
+      if (!l.has_more || !l.data.length) break;
+      after = String(l.data[l.data.length - 1].id);
+    }
+    return json({ ok: false, status: 404, message: "not paid" }, 404);
+  }
 
   // since 3.55: read one Checkout Session (the operators' till), answer only what the node needs to decide
   if (b?.action === "session") {
@@ -48,11 +77,7 @@ Deno.serve(async (req: Request) => {
     let s: Record<string, any> | null = null;
     try { s = await r.json(); } catch { /* not JSON */ }
     if (!r.ok) return json({ ok: false, status: r.status, code: s?.error?.code ?? null, message: String(s?.error?.message ?? "Stripe did not give the session").replace(/(rk|sk)_(live|test)_[A-Za-z0-9*]+/g, "[key]").slice(0, 300) }, r.status === 404 ? 404 : 502);
-    const pi = s?.payment_intent;
-    return json({ ok: true, id: s?.id ?? null, status: s?.status ?? null, payment_status: s?.payment_status ?? null, mode: s?.mode ?? null,
-      payment_link: s?.payment_link ?? null, amount_total: s?.amount_total ?? null, currency: s?.currency ?? null,
-      payment_intent: typeof pi === "string" ? pi : pi?.id ?? null, livemode: s?.livemode ?? null, created: s?.created ?? null,
-      client_reference_id: typeof s?.client_reference_id === "string" && REF.test(s.client_reference_id) ? s.client_reference_id : null });
+    return told(s);
   }
 
   const spt = String(b?.spt ?? ""), ch = String(b?.challenge ?? ""), amount = Number(b?.amount), currency = String(b?.currency ?? "");

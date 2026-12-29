@@ -1,0 +1,19 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "What the ten say",
+  "description": "One report per page, and one summary of the run.",
+  "properties": {
+    "reports": {
+      "type": "string",
+      "title": "Reports",
+      "description": "One item per page: how many of ten find what they need, what stays open, what to change with the words to paste, and each of the ten",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    },
+    "summary": {
+      "type": "string",
+      "title": "Summary",
+      "description": "Pages asked, tested and charged, the average, and the panel names for the next round",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/OUTPUT"
+    }
+  }
+}
