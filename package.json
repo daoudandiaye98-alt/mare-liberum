@@ -34,6 +34,7 @@
     "proof:pearlbook": "node tools/pearlbook-proof.mjs",
     "proof:plantlife": "node tools/plantlife-proof.mjs",
     "proof:storeword": "node tools/storeword-proof.mjs",
+    "proof:stranger": "node tools/stranger-proof.mjs",
     "proof:goods": "node tools/goods-proof.mjs",
     "proof:marktlife": "node tools/marktlife-proof.mjs",
     "proof:attack": "node tools/attack-proof.mjs",

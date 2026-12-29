@@ -158,7 +158,7 @@ export async function checkSite(host) {
   const robotsNone = robots.status === 404 || robots.status === 410, robotsWall = !robotsOk && !robotsNone;
   const groups = robotsOk ? robotsGroups(robots.body) : [];
   const agents = AGENTS.map((a) => (robotsWall ? { ...a, allowed: null, named: false } : { ...a, ...robotsAllows(groups, a.name) }));
-  const sitemap = robotsOk && /^\s*sitemap\s*:/im.test(robots.body) ? true : (await Promise.all([grab(`${root}/sitemap.xml`, { max: 4000 }), grab(`${root}/sitemap_index.xml`, { max: 4000 })])).some((r) => r.status === 200);
+  const sitemap = robotsOk && /^[ \t]*sitemap[ \t]*:/im.test(robots.body) ? true : (await Promise.all([grab(`${root}/sitemap.xml`, { max: 4000 }), grab(`${root}/sitemap_index.xml`, { max: 4000 })])).some((r) => r.status === 200);
   const reach = { status: home.status, https: /^https:/.test(home.url || ''), final: home.url ? (() => { try { const u = new URL(home.url); return u.hostname + (u.pathname === '/' ? '' : u.pathname); } catch { return null; } })() : null };
   // (read beside the node, with a time limit: see aside.mjs)
   const page = home.status === 200 && /html/i.test(home.type) ? await aside(import.meta.url, 'readPage', [home.body]).catch(() => null) : null;
