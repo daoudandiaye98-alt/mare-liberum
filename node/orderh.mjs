@@ -99,7 +99,17 @@ const SECTORS = [['shop', /shop|store|kaufen|buy|fashion|mode|schuh|shoe|cart|wa
   ['news', /news|nachrichten|zeitung|magazin|journal|times|post\b/i], ['software', /software|saas|api|developer|cloud|app\b|platform/i], ['education', /school|schule|univers|course|kurs|academy|akademie|learn/i]];
 export const sectorOf = (r) => { const t = `${r?.page?.title || ''} ${r?.page?.description || ''} ${r?.host || ''}`; for (const [k, re] of SECTORS) if (re.test(t)) return k; return 'other'; };
 export const lesbarOf = (r) => r?.reach?.status === 200 && (r?.page?.words ?? 0) >= 120 && (r?.agents || []).some((a) => a.role !== 'training' && a.allowed) && !r?.page?.noindex;
-export const noteCheck = (kv, r, t = Date.now()) => (r?.host ? bump(kv, `sec:${monthOf(t)}`, 400 * DAY, (v) => { const s = sectorOf(r), seen = v.seen || {}; if (seen[r.host]) return v; seen[r.host] = 1; const x = v[s] || { sites: 0, lesbar: 0 }; x.sites++; if (lesbarOf(r)) x.lesbar++; return { ...v, seen, [s]: x }; }) : null);
+// (since change 382) which sites a month has seen already stands in 256 small lists and no longer in the count itself. By 29 December that one value held some 98,000 names: every check of
+// a site copied all of them to find out that it knew the site, a third of a second in which nobody else was served
+const seenList = (month, host) => `sec:seen:${month}:${h12(host).slice(0, 2)}`, laidOut = new WeakMap();
+export const noteCheck = (kv, r, t = Date.now()) => (r?.host ? serial(`sec:${monthOf(t)}`, async () => {
+  const month = monthOf(t), key = `sec:${month}`, done = laidOut.get(kv) || laidOut.set(kv, new Set()).get(kv);
+  if (!done.has(month)) { // the first check after the start: a count that still carries its names is taken apart once
+    const v = await kv.get(key); if (v?.seen) { const lists = new Map(); for (const h of Object.keys(v.seen)) { const k = seenList(month, h); (lists.get(k) || lists.set(k, {}).get(k))[h] = 1; } for (const [k, l] of lists) await kv.set(k, { ...((await kv.get(k)) || {}), ...l }, 62 * DAY); const { seen, ...rest } = v; await kv.set(key, rest, 400 * DAY); } done.add(month);
+  }
+  const k = seenList(month, r.host), seen = (await kv.get(k)) || {}; if (Object.hasOwn(seen, r.host)) return null; seen[r.host] = 1; await kv.set(k, seen, 62 * DAY);
+  const v = (await kv.get(key)) || {}, s = sectorOf(r), x = v[s] || { sites: 0, lesbar: 0 }; x.sites++; if (lesbarOf(r)) x.lesbar++; const next = { ...v, [s]: x }; await kv.set(key, next, 400 * DAY); return next;
+}) : null);
 export async function sectorsOf(kv, month = monthOf()) {
   const v = (await kv.get(`sec:${month}`)) || {}, rows = Object.entries(v).filter(([k]) => k !== 'seen').map(([sector, x]) => ({ sector, sites: x.sites, lesbar: x.lesbar, share_lesbar: x.sites ? Math.round((x.lesbar / x.sites) * 1000) / 1000 : null })).sort((a, b) => (a.share_lesbar ?? 1) - (b.share_lesbar ?? 1));
   return { month, weakest_first: rows, rule: 'every site a check of the sea read this month, once; LESBAR as in the domain proof; the sector is a rough sort by the words of the title and description, named as such' };

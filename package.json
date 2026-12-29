@@ -87,6 +87,7 @@
     "proof:room": "node tools/room-proof.mjs",
     "proof:starter": "node tools/starter-proof.mjs",
     "proof:front": "node tools/front-proof.mjs",
+    "proof:still": "node tools/still-proof.mjs",
     "proof:openlists": "node tools/openlists-proof.mjs",
     "proof:doers": "node tools/doers-proof.mjs",
     "proof:makers": "node tools/makers-proof.mjs",
