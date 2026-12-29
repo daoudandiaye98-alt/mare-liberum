@@ -28,7 +28,7 @@ export const ARRIVAL = Object.freeze({
   // the kinds of page an arrival is counted on (since 3.204 also an entry of the open index, a site's page, the index pages and
   // the earning page, which were counted as other before)
   // (since 3.279) the pages below /earn count as earn, and the ways off an error, the code book, the needs and the paid services have a kind of their own: they were other before
-  doors: Object.freeze(['seen', 'series', 'quote', 'bfcm', 'history', 'buy', 'deal', 'decide', 'atlas', 'home', 'trust', 'e', 'site', 'index', 'earn', 'reef', 'code', 'ways', 'apis', 'other']),
+  doors: Object.freeze(['seen', 'series', 'quote', 'bfcm', 'history', 'buy', 'deal', 'decide', 'atlas', 'home', 'trust', 'e', 'site', 'index', 'earn', 'reef', 'code', 'ways', 'apis', 'house', 'other']), // house (since 29 December 2026): web answers for an assistant at home (node/homedoor.mjs)
   // the search engines a person can come from, by the host a Referer names (since 3.279); an app of Google on a phone names itself instead of a host
   engines: Object.freeze([['google', 'Google', /^(?:(?:www\.)?google\.(?:com?\.)?[a-z]{2,3}|com\.google\.android\.googlequicksearchbox)$/], ['bing', 'Bing', /^(?:www\.|cn\.)?bing\.com$/], ['duckduckgo', 'DuckDuckGo', /^(?:html\.|lite\.|www\.)?duckduckgo\.com$/], ['yandex', 'Yandex', /^(?:www\.)?(?:yandex\.(?:com|ru|kz|by|uz|com\.tr)|ya\.ru)$/], ['yahoo', 'Yahoo', /^(?:[a-z]{2}\.)?search\.yahoo\.(?:com|co\.jp)$/], ['brave', 'Brave', /^search\.brave\.com$/], ['ecosia', 'Ecosia', /^(?:www\.)?ecosia\.org$/], ['startpage', 'Startpage', /^(?:www\.)?startpage\.com$/], ['qwant', 'Qwant', /^(?:www\.)?qwant\.com$/], ['kagi', 'Kagi', /^kagi\.com$/], ['baidu', 'Baidu', /^(?:www\.|m\.)?baidu\.com$/], ['naver', 'Naver', /^(?:m\.)?search\.naver\.com$/], ['seznam', 'Seznam', /^search\.seznam\.cz$/]]),
   keepSeconds: 9 * 86400,
@@ -80,6 +80,7 @@ export function arrivalDoor(path) {
   if (/^\/code(\/|$)/.test(p)) return 'code';
   if (/^\/ways(\/|$)/.test(p)) return 'ways';
   if (/^\/x402-apis(\/|$)/.test(p)) return 'apis';
+  if (/^(?:\/de)?\/home-assistant$/.test(p)) return 'house';
   return 'other';
 }
 

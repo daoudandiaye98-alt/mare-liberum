@@ -63,6 +63,11 @@ await proof('two runners for one question: the quick one answers from the best r
   const once = make({ plan: { search: [TASK] }, say: () => no }); await once.m.wake(); assert.equal((await once.m.answer(TASK)).none, 'not found'); assert.equal(once.log.say.length, 1, 'the same pages, the same question: asked once'); assert.equal(once.m.stats().not_found, 1);
   const mine = 'what did my doctor write about the Polanyi Medal', p = make({ task: mine, plan: { kind: 'personal', search: [] } }); await p.m.wake(); assert.equal((await p.m.answer(mine)).none, 'personal'); await wait(0, 100); assert.deepEqual(p.log.read, []); assert.equal(p.m.stats().not_a_lookup, 1); clearInterval(stay);
 });
+await proof('a page that came too late for the first look is there for the second, also where nobody is in a hurry', async () => {
+  const stay = setInterval(() => {}, 200), say = [], wait = (v, ms) => new Promise((r) => { setTimeout(() => r(v), ms); }), no = { held: 'no', answer: '', value: '', quotes: [], missing: 'the winner', look: ['Polanyi Medal laureates'] }, page = (u) => ({ url: u, title: u.includes('late') ? 'The whole list' : 'Something else', text: u.includes('late') ? 'The Polanyi Medal of 2006 went to Horst Hippler, Karlsruhe.' : 'A page that says a lot about medals and nothing about that year at all.' });
+  const m = M.createMind({ kv: memoryKv(), exam: false, base: 'https://mareliberum.dev', limits: { quickReadMs: 50, gatherMs: 120, restMs: 40 }, ready: async () => true, search: async (q) => (q === 'Polanyi Medal laureates' ? [{ url: 'https://d.example/p', title: 'd', content: '' }] : ['https://a.example/p', 'https://b.example/p', 'https://c.example/p', 'https://late.example/p'].map((url) => ({ url, title: url, content: '' }))), read: (u) => wait(page(u), u.includes('late') ? 160 : 5), chat: async (a) => { if (a.schema === M.PLAN.schema) return { ok: true, json: { ask: 'x', search: ['Polanyi Medal'], pages: [], must: [], changes: 'never', kind: 'lookup' } }; say.push(a.user); await wait(0, 200); const i = [...a.user.matchAll(/^\[(\d+)\] (.*?) \(/gm)].find((x) => x[2] === 'The whole list')?.[1]; return { ok: true, json: i ? { ...good, quotes: [{ p: Number(i), text: 'The Polanyi Medal of 2006 went to Horst Hippler' }] } : no }; } });
+  await m.wake(); const c = await m.answer(TASK); assert.equal(c.value, 'Horst Hippler', JSON.stringify(c)); assert.equal(c.quotes[0].url, 'https://late.example/p'); assert.ok(!/The whole list/.test(say[0])); clearInterval(stay);
+});
 await proof('small models judge last: in both questions the place and the answer stand before yes or no; searches written as sentences become searches; when one model has too much to do, the other one is asked', async () => {
   const at = (q, k) => Object.keys(q.schema.properties).indexOf(k); assert.ok(at(M.SAY, 'quotes') < at(M.SAY, 'answer') && at(M.SAY, 'answer') < at(M.SAY, 'held')); assert.ok(at(M.HOLDS, 'value') < at(M.HOLDS, 'held')); assert.deepEqual(M.HOLDS.schema.required, ['value', 'held']);
   for (const [a, b] of [["Search for 'List of monarchs of Nepal' or 'Shah dynasty kings of Nepal'", 'List of monarchs of Nepal'], ["Search for 'Flag of Tolima' on Wikipedia", 'Flag of Tolima'], ["Demon's Souls starting classes", "Demon's Souls starting classes"], ['Look up Toshiba calculator history.', 'Toshiba calculator history'], ['Find My iPhone', 'Find My iPhone']]) assert.equal(M.asSearch(a), b);
@@ -155,8 +160,9 @@ await finish('mind-proof.mjs', [
   ['the slower one goes on asking', 'node/mind.mjs', "on('thorough')(null); }); }); done = true;", "on('thorough')(null); }); });"],
   ['the same pages are asked about twice', 'node/mind.mjs', 'if (!said1.has(k)) said1.set(k,', 'said1.set(k,'],
   ['pages are read for what is in my inbox', 'node/mind.mjs', 'if (OWN.test(task)) {', 'if (false) {'],
-  ['the slowest page is waited for', 'node/mind.mjs', '.length >= enough &&', '.length >= 99 &&'],
-  ['a page known by heart is not waited for', 'node/mind.mjs', '&& ![...open].some((k) => k < first)', ''],
+  ['the slowest page is waited for', 'node/mind.mjs', 'if (have >= enough ||', 'if (have >= 99 ||'],
+  ['a page known by heart is not waited for', 'node/mind.mjs', 'if (t || [...open].some((k) => k < first)) return;', 'if (t) return;'],
+  ['what came too late for the first look is lost', 'node/mind.mjs', 'passages.push(...later, ...fresh);', 'passages.push(...fresh);'],
   ['a loop is taken for an answer', 'node/mind.mjs', '&& !LOOPS.test(JSON.stringify(r.json))', ''],
   ['a command nobody showed goes out', 'node/mind.mjs', 'if (odd.length) return no(', 'if (false) return no('],
   ['nearly held is enough for a fact', 'node/mind.mjs', "out?.held === 'partly' && howto &&", "out?.held === 'partly' &&"],
