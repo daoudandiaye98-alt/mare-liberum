@@ -25,5 +25,6 @@ const entries = []; let bad = 0; for (const [id, area, match, cause, ways, avoid
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}${ok ? '' : `\n     bad: ${hit ? 'as expected' : a.out.trim().slice(-260).replace(/\n/g, ' | ')}\n     good: ${b.code}${b.code ? ` ${b.out.trim().slice(-260).replace(/\n/g, ' | ')}` : ''}`}`);
   if (ok) entries.push({ ...e, tried: { at: today, on: area === 'typescript' ? `TypeScript 5.9, Node ${on.node}` : area === 'python' ? `Python ${on.python}` : area === 'git' ? `git ${on.git}` : area === 'npm' ? `npm ${on.npm}` : area === 'node' ? `Node ${on.node}` : `bash ${on.bash}` }, example: hit.trim().replace(/\/tmp\/mare-reef-\w+/g, '/work').slice(0, 200) });
 }
+for (const e of old.entries) if (!entries.some((x) => x.id === e.id)) { entries.push(e); console.log(`kept ${e.id}: it stands in the chart alone, not in a seed`); } // (since 3.282) until then a run of this tool dropped such an entry
 if (!dry) writeFileSync(OUT, `${JSON.stringify({ format: 'mare.reef/1', at: today, tried_on: on, entries }, null, 1)}\n`);
 console.log(`\n${entries.filter((e) => e.tried).length} tried, ${entries.filter((e) => e.source).length} with a source, ${bad} failed${dry ? '' : `; written to ${OUT}`}`); process.exit(bad ? 1 : 0);
