@@ -96,6 +96,16 @@ await proof('a value from the place that keeps it is not touched, mind=no asks n
   const src = readFileSync(join(ROOT, 'node/core.mjs'), 'utf8'); assert.match(src, /const yes = await M\.holds\(goal, /); held = 'no'; assert.equal(await W.db.mind.holds(TASK, 'The Nobel Prize of 2006'), false); held = 'yes'; assert.equal(await W.db.mind.holds(TASK, 'Hippler'), true);
   calls.length = 0; assert.equal(await W.db.mind.holds(TASK, 'Hippler'), true); assert.equal(calls.length, 0, 'judged once'); for (let i = 0; i < M.MIND.secondPerNet + 5; i++) await W.db.mind.holds(TASK, `piece ${i}`, '', { net: 'n9' }); assert.equal(calls.length, M.MIND.secondPerNet); assert.equal(await W.db.mind.holds(TASK, 'one more', '', { net: 'n9' }), null, 'then the word of the rule stands'); assert.match(src, /answerNow\(db, cfg, base, q, undefined, workNet\(ip\)\)/); assert.match(src, /c\?\.ip \? workNet\(c\.ip\) : 'gateway'/);
 });
+await proof('who names no time waits for a reading that goes on for this very question, up to nine seconds and no longer; who names one gets it; where nobody reads nobody waits', async () => {
+  const at = (q, more = '') => ask(`/brain?q=${encodeURIComponent(q)}&fmt=beside${more}`), clock = async (f) => { const t0 = performance.now(), r = await f(); return [r.j, performance.now() - t0]; };
+  slow = 1600; held = 'no'; const [a, ms] = await clock(() => at('Which chemist was given the Polanyi Medal of 2006?')); assert.equal(a.value, 'Horst Hippler', JSON.stringify(a).slice(0, 300)); assert.ok(ms > 2600 && ms < 9500, `${Math.round(ms)} ms`);
+  const [b, short] = await clock(() => at('Which chemist holds the Polanyi Medal of the year 2006?', '&ms=900')); assert.equal(b.answer ?? null, null); assert.ok(short < 2400, `${Math.round(short)} ms`);
+  const [c, off] = await clock(() => at('Whose name stands beside 2006 in the list of the Polanyi Medal?', '&mind=no')); assert.equal(c.made_by, undefined); assert.ok(off < 3600, `${Math.round(off)} ms`);
+  const m = await ask('/a2a', { method: 'POST', body: { jsonrpc: '2.0', id: 5, method: 'message/send', params: { message: { role: 'user', messageId: 'm5', parts: [{ kind: 'text', text: 'Which chemist took home the Polanyi Medal in 2006?' }] } } } }); assert.match(JSON.stringify(m.j), /Horst Hippler won it in 2006/, JSON.stringify(m.j).slice(0, 400)); slow = 5; held = 'yes';
+  const w = await ask('/a2a', { method: 'POST', body: { jsonrpc: '2.0', id: 6, method: 'message/send', params: { message: { role: 'user', messageId: 'm6', parts: [{ kind: 'data', data: { skill: 'think', q: 'Which chemist took home the Polanyi Medal in 2006?' } }] } } } }); assert.match(JSON.stringify(w.j), /Horst Hippler won it in 2006/);
+  const n = calls.length, x = await ask('/a2a', { method: 'POST', body: { jsonrpc: '2.0', id: 7, method: 'message/send', params: { message: { role: 'user', messageId: 'm7', parts: [{ kind: 'text', text: 'I need somebody who paints a wooden boat blue' }] } } } }); assert.match(JSON.stringify(x.j), /is in the sea/); assert.equal(calls.length, n, 'a wish is no question');
+  assert.equal(B.readsOn(undefined, 1000, 4000), B.READS - 3000); assert.equal(B.readsOn(undefined, 0, 99_000), 0); assert.equal(B.readsOn('800', 0, 0), 0); assert.ok(M.MIND.thinkMs >= B.READS);
+});
 await proof('who asks for an interface gets the one the sea keeps and has just opened; no model judges it away, and nothing it read before stands in its place', async () => {
   const q = 'free API for currency exchange rates without an API key'; held = 'no'; calls.length = 0; const r = (await brain(q)).j; assert.match(String(r.source), /api\.frankfurter\.dev/, JSON.stringify(r).slice(0, 300)); assert.equal(r.stage, 'answered'); assert.equal(r.made_by, undefined); assert.equal(calls.filter((c) => c.schema === M.HOLDS.schema).length, 0, 'no second look');
   held = 'yes'; await W.db.mind.answer(q); assert.ok(await W.db.mind.held(q), 'the mind has an answer of its own by now'); assert.match(String((await brain(q)).j.source), /api\.frankfurter\.dev/);
@@ -134,6 +144,10 @@ await finish('mind-proof.mjs', [
   ['an old answer stays', 'node/mind.mjs', 'try { await h.kv?.set(kvKey(task), c, s); }', "try { c.until = '2099-01-01T00:00:00Z'; await h.kv?.set(kvKey(task), c, 0); }"],
   ['mind=no is not heard', 'node/core.mjs', "mind: !/^(?:0|no|off|false)$/i.test(url.searchParams.get('mind') || '')", 'mind: true'],
   ['the search door does not carry what was read', 'node/core.mjs', 'return g ? { line: c.answer,', 'return false ? { line: c.answer,'],
+  ['the answer comes when the agent has gone', 'node/core.mjs', 'readsOn(a.ms, t0) : 0; if (more)', '0 : 0; if (more)'],
+  ['who names a time is kept waiting', 'node/beside.mjs', '(Number(v) > 0 ? 0 : ', '(false ? 0 : '],
+  ['a message to the A2A door is answered before the reading is done', 'node/core.mjs', 'x = await inTime(whole, readsOn(undefined, t0)) || x;', ''],
+  ['a question at the A2A door is only laid into the sea', 'node/core.mjs', " || (verb === 'ask' && !data && A2A_QUESTION.test(text))", ''],
   ['a model judges the interfaces of the sea', 'node/core.mjs', "if (holds && place && r.ticket.steps[0].evidence?.source === 'door') return x;", ''],
   ['what was read before stands before the interface', 'node/core.mjs', 'if (kept && !kept.none && !place) return gotOf(kept);', 'if (kept && !kept.none) return gotOf(kept);'],
   ['the place that opened is held back', 'node/core.mjs', 'then((r) => r || best.x || null)', 'then((r) => r || null)'],

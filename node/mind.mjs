@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { wardenOf } from './warden.mjs';
 import { registrable } from './areas.mjs';
 
-export const MIND = Object.freeze({ v: 'mare-mind/1', models: Object.freeze({ plan: 'qwen', say: 'qwen', holds: 'qwen' }), instead: Object.freeze({ plan: 'elf', say: 'flash', holds: 'elf' }), name: 'Qwen4 35B, an open language model; when it has too much to do, GLM 5.3 Flash or Bienenelfe-1', q: 400, planMs: 4000, searchMs: 2600, readMs: 4200, sayMs: 9000, holdsMs: 1800, restMs: 900, wholeMs: 24_000, pages: 5, perSite: 2, pageTokens: 3200, rounds: 2, thinkMs: 7000, afterMs: 900, atOnce: 6, perNet: 40, secondPerNet: 300, perDay: 1500, keep: 5000,
+export const MIND = Object.freeze({ v: 'mare-mind/1', models: Object.freeze({ plan: 'qwen', say: 'qwen', holds: 'qwen' }), instead: Object.freeze({ plan: 'elf', say: 'flash', holds: 'elf' }), name: 'Qwen4 35B, an open language model; when it has too much to do, GLM 5.3 Flash or Bienenelfe-1', q: 400, planMs: 4000, searchMs: 2600, readMs: 4200, sayMs: 9000, holdsMs: 1800, restMs: 900, wholeMs: 24_000, pages: 5, perSite: 2, pageTokens: 3200, rounds: 2, thinkMs: 9000, afterMs: 900, atOnce: 6, perNet: 40, secondPerNet: 300, perDay: 1500, keep: 5000,
   until: Object.freeze({ hours: 3 * 3600, days: 24 * 3600, months: 14 * 86_400, never: 60 * 86_400 }), nothing: 6 * 3600, examEvery: 7 * 86_400_000, examAgain: 6 * 3600_000, examRight: 0.75, examWrong: 0 });
 const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : t; }, hostOf = (u) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } }, siteOf = (u) => registrable(hostOf(u)) || hostOf(u);
 

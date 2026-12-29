@@ -234,7 +234,7 @@ import { createPlanways, PLANWAYS } from './planways.mjs';
 import { workflowOf, checkWork } from './workflow.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
-import { BESIDE, BESIDE_LINE, besideOf, waitOf } from './beside.mjs';
+import { BESIDE, BESIDE_LINE, besideOf, readsOn, waitOf } from './beside.mjs';
 import { guessOf, readAs, toolCall, createGuessBook, READ_AS } from './guess.mjs';
 import { holdBack, heldDoc } from './holdback.mjs'; // (since 3.256)
 import { createLater, heldOf } from './earlier.mjs';
@@ -755,7 +755,10 @@ const GATEWAYS = new WeakMap();
 // (since 3.250) what the first place says about a task right now, under BESIDE.waitMs, for the doors that name ways only (A2A, the gateway): { source, stage,
 // found, text, name, read_at, say } or null where no place holds it. The look counts as no question of its own
 async function answerNow(db, cfg, base, q, ms = BESIDE.waitMs, net = null) {
-  if (immune.atRest('sonar')) return null; const look = { own: true, ip: '127.0.0.1' }, x = bookSays(cfg, q) || await inTime(lookWhole(db, cfg, base, String(q).slice(0, 400), look, { net }), ms);
+  if (immune.atRest('sonar')) return null; const look = { own: true, ip: '127.0.0.1' }, goal = String(q).slice(0, 400), t0 = Date.now(), whole = bookSays(cfg, q) || lookWhole(db, cfg, base, goal, look, { net }); let x = await inTime(whole, ms);
+  // (since 3.277) these doors wait for a reading too: who sends a task here has no second call in mind
+  if (!heldOf(x) && mindOf(db, cfg, base)?.reading(goal)) x = await inTime(whole, readsOn(undefined, t0)) || x;
+ 
   if (!x?.got || !/^(?:answered|verified)$/.test(x.got.stage)) return null; const { answer, value, unit, as_of, again, quote, made_by, source, stage, name, read_at, text, say } = besideOf({ task: '', ticket: x.ticket, got: x.got, base }); return Object.fromEntries(Object.entries({ found: answer, value, unit, as_of, again, quote, made_by, source, stage, name, read_at, text, say }).filter(([, v]) => v !== undefined));
 }
 // (since 3.272) Poseidon's mind (node/mind.mjs): once per store, and none on a node without a line to a model (cfg.mindLine, serve.mjs)
@@ -1838,7 +1841,8 @@ async function a2a(db, base, msg, ctx) {
   if (verb === 'decide') { args.compact = true; args.kind ||= 'merchant'; }
   try {
     // (since 3.250) a task in words, or the skill think: what the first place says stands first, as at every other door; the ways follow. full: true gives all
-    const looked = ctx?.look && (verb === 'think' || (verb === 'route' && !data)) ? ctx.look(args.q || args.task || text) : null; looked?.catch?.(() => {});
+    // (since 3.277) and a question in plain words that no shelf knows: it was laid into the sea as a call, and the reply was where to ask again, although an answer stood here
+    const looked = ctx?.look && (verb === 'think' || (verb === 'route' && !data) || (verb === 'ask' && !data && A2A_QUESTION.test(text))) ? ctx.look(args.q || args.task || text) : null; looked?.catch?.(() => {});
     const sea = db.flow, out0 = forTool ? await toolNeed(db, base, args) : verb === 'answers' ? await sea.getAsk(args.ask) : await sea[A2A_VERBS[verb]](args, ctx);
     // the shop links of a buying answer carry the commission where the operator set one, and say so (node/commission.mjs)
     const out = (verb === 'ask' || verb === 'decide') && !ctx?.readOnly ? withCommission(out0) : out0;
@@ -1860,6 +1864,8 @@ async function a2a(db, base, msg, ctx) {
     throw e;
   }
 }
+
+const A2A_QUESTION = /\?\s*$|^\s*(?:please\s+)?(?:who|what|when|where|which|why|how|whose|is|are|does|do|did|can|could|should|latest|current|newest|wer|was|wann|wo|welche[rsmn]?|warum|wie|wieso|kann|gibt es)\b/i;
 
 // ------------------------------------------------------------------ census: who comes in
 const WHO = [
@@ -6612,7 +6618,8 @@ async function handleOne(req, db, cfg = {}) {
       if (a.fmt === BESIDE.fmt && !wantsHtml()) {
         const t0 = Date.now(), ms = waitOf(a.ms), task = String(a.q || a.task).replace(/\s+/g, ' ').trim().slice(0, 400), looked = lookNow(task, ms), thought = inTime(sea.think({ ...a, quick: true }, ctx), ms); thought.catch(() => {});
         // (since 3.262) an answer with its source is not held up by the look into the pathways: that has a moment more, and what it finds later is not missed by anybody
-        const x = await looked, has = !!x && heldOf(x), r = await (has ? Promise.race([thought, new Promise((ok) => setTimeout(ok, BESIDE.graceMs, null))]) : thought); asked(task); const was = await earlier(task, x, looked.whole);
+        let x = await looked; { const more = !heldOf(x) && !/^(?:0|no|off|false)$/i.test(String(a.mind ?? '')) && mindOf(db, cfg, base)?.reading(task) ? readsOn(a.ms, t0) : 0; if (more) x = await inTime(looked.whole, more) || x; }
+        const has = !!x && heldOf(x), r = await (has ? Promise.race([thought, new Promise((ok) => setTimeout(ok, BESIDE.graceMs, null))]) : thought); asked(task); const was = await earlier(task, x, looked.whole);
         if (/^(?:answered|verified)$/.test(x?.got?.stage || '')) adoptionOf(db, cfg).link('usable', ctx.work);
         return vary(ajson({ ...besideOf({ task, short: r ? brainCompact(r, { base, opened: cfg.receipts?.seen }) : {}, ticket: x?.ticket, got: x?.got, base, ms: Date.now() - t0, late: !has && (!x || !r), reading: !has && !!mindOf(db, cfg, base)?.reading(task) }), ...(was ? { earlier: was } : {}) }, 200, { 'cache-control': 'no-store' }));
       }
