@@ -22,7 +22,17 @@ export const MODELS: Record<string, { id: string; in: number; cached: number; ou
   big: { id: "zai-org/GLM-5.3", in: 749_700, cached: 188_020, out: 2_998_800, quiet: "low" },
 };
 const EMBED = { id: "BAAI/bge-m3", in: 11_900 };
-const DAY = { node: Number(Deno.env.get("MARE_MIND_DAY_NODE") ?? 600_000), session: Number(Deno.env.get("MARE_MIND_DAY_SESSION") ?? 1_500_000), paid: Number(Deno.env.get("MARE_MIND_DAY_PAID") ?? 3_000_000), taste: Number(Deno.env.get("MARE_MIND_DAY_TASTE") ?? 2_000_000) };
+// What a day may cost. (29 December 2026, 21:19 and 21:53, the owner: raise the budget as far as a breakthrough needs; it shall be enough to earn the 500,000 euros)
+// base   what may be spent without a cent coming in. Until the end of 31 December (UTC) the shared brain 3.00, the free looks of the simulated customers 10.00, the building 2.50 euros; from
+//        1 January 2027 on 0.60, 2.00 and 1.50 again, by itself. Paid looks keep 3.00, which is what 75 dollars of sales cost
+// share  so that no ceiling ever stops a sale, the ceilings grow with what came in: by thirty cents for paid work, ten for free looks and five for the shared brain with every euro of today's sales
+//        (mare.sales: settled, never a test of our own). Paid work costs 3 to 20 hundredths of its price, so its ceiling always rises faster than its bill
+// top    where somebody has to look, whatever the books say: some 3,300 euros of sales in a day
+type Purse = "node" | "session" | "paid" | "taste";
+const DAY: Record<Purse, number> = { node: Number(Deno.env.get("MARE_MIND_DAY_NODE") ?? 600_000), session: Number(Deno.env.get("MARE_MIND_DAY_SESSION") ?? 1_500_000), paid: Number(Deno.env.get("MARE_MIND_DAY_PAID") ?? 3_000_000), taste: Number(Deno.env.get("MARE_MIND_DAY_TASTE") ?? 2_000_000) };
+const MORE = { until: Date.parse("2027-01-01T00:00:00Z"), node: 3_000_000, session: 2_500_000, paid: 3_000_000, taste: 10_000_000 } as const;
+const SHARE: Record<Purse, number> = { node: 0.05, session: 0, paid: 0.30, taste: 0.10 }, TOP: Record<Purse, number> = { node: 100_000_000, session: 2_500_000, paid: 1_000_000_000, taste: 300_000_000 };
+export const capOf = (who: Purse, came: number, now = Date.now()) => Math.min(TOP[who], Math.max(DAY[who], now < MORE.until ? MORE[who] : 0) + Math.floor(SHARE[who] * Math.max(0, came)));
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const env = (k: string) => Deno.env.get(k) ?? "";
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -48,6 +58,13 @@ async function session(key: string, at: string, sig: string, said: string): Prom
 const book = async (who: string, model: string, d: { calls: number; tin: number; tout: number; micro: number }, cap: number): Promise<number | null> => {
   try { const r = await rpc("mare_mind_book", { p_who: who, p_model: model, p_calls: d.calls, p_in: d.tin, p_out: d.tout, p_micro: d.micro, p_cap: cap }, env("SUPABASE_SERVICE_ROLE_KEY")); return r.ok ? Number(await r.json()) : null; } catch { return null; }
 };
+// what strangers paid today, in micro-euros, as the books of the sea hold it; asked once a minute. No answer from the books: what was known last, and at the start nothing
+let came = 0, cameAt = 0, cameDay = "", asking: Promise<void> | null = null;
+const income = async (): Promise<number> => {
+  const day = new Date().toISOString().slice(0, 10); if (day !== cameDay) { came = 0; cameAt = 0; cameDay = day; }
+  if (Date.now() - cameAt > 60_000) await (asking ??= (async () => { try { const r = await rpc("mare_mind_income", {}, env("SUPABASE_SERVICE_ROLE_KEY"), 3000), n = r.ok ? Number(await r.json()) : NaN; if (Number.isFinite(n) && n >= 0) came = n; } catch { /* the books did not answer */ } cameAt = Date.now(); })().finally(() => { asking = null; }));
+  return came;
+};
 const later = (p: Promise<unknown>) => { try { (globalThis as any).EdgeRuntime.waitUntil(p); } catch { /* the instance waits for it anyway */ } };
 const weigh = (s: string) => Math.ceil(new TextEncoder().encode(s).length / 2.6);
 
@@ -57,7 +74,8 @@ Deno.serve(async (req: Request) => {
   const op = String(b?.op ?? ""), said = JSON.stringify(b?.body ?? null); if (!["ready", "chat", "embed", "spent"].includes(op)) return json({ error: "bad request" }, 400);
   const own = typeof b?.secret === "string" ? ((await writer(b.secret)) ? "node" : "") : ((await session(String(b?.key ?? ""), String(b?.at ?? ""), String(b?.sig ?? ""), `${op}\n${said}`)) ? "session" : "");
   if (!own) return json({ error: "not allowed" }, 403); const who = own === "node" && ["paid", "taste"].includes(b?.body?.purse) ? b.body.purse : own;
-  const key = env("HETZNER_INFERENCE_KEY").trim(), cap = DAY[who as "node" | "session" | "paid" | "taste"]; if (op === "spent") return json({ who, day_micro_eur: await book(who, "-", { calls: 0, tin: 0, tout: 0, micro: 0 }, 1e15), cap_micro_eur: cap });
+  const key = env("HETZNER_INFERENCE_KEY").trim(), cap = capOf(who as Purse, op === "ready" || !SHARE[who as Purse] && op !== "spent" ? 0 : await income());
+  if (op === "spent") return json({ who, day_micro_eur: await book(who, "-", { calls: 0, tin: 0, tout: 0, micro: 0 }, 1e15), cap_micro_eur: cap, came_in_today_micro_eur: came, caps: Object.fromEntries((["node", "session", "paid", "taste"] as Purse[]).map((w) => [w, capOf(w, came)])) });
   if (!key) return json({ ready: false, why: "no key yet" }, op === "ready" ? 200 : 503);
   const auth = { authorization: `Bearer ${key}`, "content-type": "application/json", accept: "application/json" };
   if (op === "ready") { try { const r = await fetch(`${API}/models`, { headers: auth, signal: AbortSignal.timeout(8000) }), j = r.ok ? await r.json() : (await r.body?.cancel(), null); return json({ ready: r.ok, ...(r.ok ? { models: (j?.data ?? []).map((m: any) => m.id).slice(0, 20) } : { why: `Hetzner answers ${r.status}` }) }); } catch { return json({ ready: false, why: "Hetzner did not answer" }); } }
@@ -90,3 +108,4 @@ Deno.serve(async (req: Request) => {
   later(book(who, name, { calls: 0, tin: tin - size, tout: tout - most, micro: micro - max }, 1e15));
   return json({ ok: true, text: String(j.choices?.[0]?.message?.content ?? ""), ended: j.choices?.[0]?.finish_reason ?? null, model: m.id, tokens: { in: tin, cached: hit, out: tout }, micro_eur: micro, purse: who, ms: Date.now() - t0 });
 });
+

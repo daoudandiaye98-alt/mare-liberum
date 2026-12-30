@@ -78,8 +78,24 @@ await proof('kept: only short hashes under ret:<day>, never the network; ret: ne
   assert.deepEqual([WORK.returnDays, WORK.saltDays], [7, 30]);
 });
 
+await proof('(since 3.282) after a run we paid for: who comes again on a later day without an order is told apart, over a restart and a change of key; nobody else is, and no hosted network', async () => {
+  const s = store(), paid = (o, raw, by = true, h = {}) => { const fresh = visit(o, raw, h); return [fresh, fresh && by ? o.workOrdered() : null, fresh && !by ? o.workAfterOrder() : null]; };
+  at('2026-12-01'); const a = await node(s); assert.deepEqual(paid(a, '203.0.113.7|other'), [true, true, null]); assert.deepEqual(paid(a, '198.51.100.9|other', false), [true, null, false]); assert.deepEqual(paid(a, '203.0.113.7|other'), [false, null, null], 'the second call of a day opens nothing'); await a.flushOpen();
+  const kept = await s.kv.get('ord:2026-12-01'); assert.ok(Array.isArray(kept) && kept.length === 1 && /^[0-9a-f]{16}$/.test(kept[0]), JSON.stringify(kept)); assert.equal(KEPT.test('ord:2026-12-01'), false);
+  at('2026-12-02'); const b = await node(s); assert.equal(paid(b, '203.0.113.7|other', false)[2], true, 'here again of its own accord'); assert.equal(paid(b, '198.51.100.9|other', false)[2], false, 'was here, but never ordered'); assert.equal(paid(b, '192.0.2.44|other', false)[2], false); assert.equal((await today(b)).returning, 2, 'the count of those who come back stays what it was');
+  at('2026-12-09'); const c = await node(s); assert.equal(paid(c, '203.0.113.7|other', false)[2], false, 'eight days later it is new'); at('2026-12-10'); assert.deepEqual(paid(c, '160.79.104.10|claude-ai', true, { hosted: true }), [true, false, null], 'nothing is kept for a hosted network');
+  const t = store(); at('2026-11-10'); const d = await node(t); visit(d, '203.0.113.50|other'); await d.flushOpen(); at('2026-12-08'); const e = await node(t); paid(e, '203.0.113.60|other'); await e.flushOpen(); at('2026-12-11'); const f = await node(t); assert.equal(paid(f, '203.0.113.60|other', false)[2], true, 'known under the key before');
+  // the book of steps: an ordered session marks, any other asks, and the public report says both
+  const { createAdoption, adoptionDoc, sayAfterPaid } = await imp('adoption.mjs'); const said = [], book = createAdoption({ kv: memoryKv(), now: () => Date.parse('2026-12-12T10:00:00Z') }); let was = false; book.backBy(() => false, { mark: () => said.push('mark'), back: () => { said.push('ask'); return was; } });
+  book.call('k1', 'taskmarket', true); book.call('k1', null, false); book.call('k2', null, true); was = true; book.call('k3', 'link', true); book.call('k4', 'makefun', true); assert.deepEqual(said, ['mark', 'ask', 'ask', 'mark']);
+  assert.equal(sayAfterPaid({ ordered: { today: 0, last_7_days: 0 }, came_again_without_an_order: { today: 0, last_7_days: 0 } }), null); assert.match(sayAfterPaid({ ordered: { last_7_days: 176 }, came_again_without_an_order: { last_7_days: 12 } }), /176 sessions came by a task we pay for\. 12 came again on a later day without one\./); assert.match(sayAfterPaid({ ordered: { last_7_days: 3 }, came_again_without_an_order: { last_7_days: 0 } }), /None is known/);
+});
+
 // negative controls: each change must turn a proof red
 const CONTROLS = [
+  ['whoever was here before counts as won by an order', 'node/open.mjs', 'const l = rord.get(x); return !!l &&', 'const l = rprev.get(x); return !!l &&'],
+  ['the order is forgotten at a restart', 'node/open.mjs', 'if (Array.isArray(l) && l.length) { rord.set(', 'if (false) { rord.set('],
+  ['an ordered run asks instead of marking', 'node/adoption.mjs', 'if (ORDERED.includes(c)) order?.mark?.(); else if (order', 'if (order'],
   ['a window of 30 days', 'node/open.mjs', 'Array.from({ length: WORK.returnDays }, (_, i) =>', 'Array.from({ length: 30 }, (_, i) =>'],
   ['the network kept as it is', 'node/open.mjs', 'if (rtoday.has(h) || rtoday.size >= WORK.returnCap) return false; rtoday.add(h);', 'if (rtoday.has(h) || rtoday.size >= WORK.returnCap) return false; rtoday.add(raw);'],
   ['a new key at every start', 'node/open.mjs', 'if (cur?.k && cur.at &&', 'if (false && cur?.k && cur.at &&'],

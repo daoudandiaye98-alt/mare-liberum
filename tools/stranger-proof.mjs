@@ -24,8 +24,13 @@ async function stood(f) { let last = performance.now(), most = 0; const t = setI
 const DOORS = {
   'the check of a website': (h) => ask(`/check?site=${h}`, { ip: ip() }), 'the page of a website': (h) => ask(`/site/${h}`, { ip: ip(), accept: 'text/html' }), 'the repair kit': (h) => ask(`/fix.json?site=${h}`, { ip: ip() }), 'the reader': (h) => ask(`/r/https://${h}/`, { ip: ip() }), 'the ten customers': (h) => ask(`/customers?url=https://${h}/`, { ip: ip() }), 'the page of a competitor beside it': (h) => ask(`/customers?url=https://${host()}/&against=https://${h}/`, { ip: ip() }), 'the plan of a website': (h) => ask(`/customers/plan?site=https://${h}/`, { ip: ip() }), 'the desk of a website': async (h) => { const r = await ask('/frontdesk', { method: 'POST', ip: ip(), body: { site: `https://${h}/` } }); await new Promise((z) => setTimeout(z, 400)); return r; }, 'an order of 25 agents': (h) => ask('/swarm', { method: 'POST', body: { target: `https://${h}/` }, ip: ip() }),
   'the pictures of a website': (h) => ask('/alt', { method: 'POST', ip: ip(), body: { site: `https://${h}/` } }),
+  // (since 3.282) the doors of the workplace and of the shared brain that open an address somebody names
+  'a link in an entry': (h) => ask('/earn/check', { method: 'POST', ip: ip(), body: { task: 'Write a page of at most 300 words about bicycles in Cologne and hand in its address.', entry: `Fahrräder in Köln, die Seite steht hier: https://${h}/x` } }),
+  'a task at an address': (h) => ask('/earn/check', { method: 'POST', ip: ip(), body: { task: `https://${h}/x`, entry: 'Fahrräder in Köln seit 1998, repariert in drei Tagen, mit einem Preis und einer Adresse.' } }),
+  'the source of a taught answer': (h) => ask('/tell', { method: 'POST', ip: ip(), body: { q: `since when does ${h} repair bicycles`, is: '1998', at: `https://${h}/x`, quote: 'reparieren Fahrräder in Köln seit 1998' } }),
 };
 await ask('/check?site=warm.strangers.dev'); // (the first call loads what the others share)
+await ask('/brain?q=when+did+the+warm+shop+open&fmt=beside'); await DOORS['a link in an entry'](host()); await DOORS['the source of a taught answer'](host());
 
 say('web');
 const ALL = [...Object.entries(HTML).map(([k, t]) => [k, { html: t }]), ['a robots.txt of blanks', { robots: WEB.robots }], ['a map of marks', { map: WEB.map }], ['a map of blanks', { map: WEB['map of blanks'] }], ['an llms.txt of brackets', { llms: WEB.llms }]];
@@ -38,6 +43,14 @@ await proof('a draft handed to the ten customers, as a page or as text', async (
 await proof('a capsule of nothing but blanks', async () => { for (const t of [rep(' ', 90_000), `x${rep(' \t', 90_000)}x`, rep('\n', 90_000)]) { const ms = await stood(() => ask('/k', { method: 'POST', ip: ip(), body: { text: t } })); assert.ok(ms < MOST, `${Math.round(ms)} ms`); } });
 
 await proof('what a visitor asks at a desk, and what he leaves for a person', async () => { const h = host(), d = (await ask('/frontdesk', { method: 'POST', ip: ip(), body: { site: `https://${h}/` } })).j.desk, head = { origin: `https://${h}`, 'content-type': 'text/plain' }; assert.match(d, /^fd_/); const r = await every(['1 ', '1.', '12.12.2026 ', '+', 'a@', '@a', 'DE12 ', '(', ' ', '\n', 'ä', 'Wie lange dauert der Versand? '].map((x) => [JSON.stringify(x), x]), ([, x]) => ask(`/frontdesk/${d}/ask`, { method: 'POST', ip: ip(), headers: head, body: JSON.stringify({ q: rep(x, 19_000) }) })); assert.deepEqual(r.slow, []); const w = await every([['words', rep(' \t', 19_000)]], ([, x]) => ask(`/frontdesk/${d}/say`, { method: 'POST', ip: ip(), headers: head, body: JSON.stringify({ case: '1.x', words: x, contact: x }) })); assert.deepEqual(w.slow, []); });
+// (since 3.282) the doors of the workplace and of the shared brain that take a text: an entry before it is handed in, the task it is held against, the words for a task, a lesson, an answer to teach
+const TEXTS = { ...HTML, blanks: rep(' ', 90_000), 'blanks and lines': rep(' \n', 90_000), 'open brackets': rep('[', 90_000), 'links without an end': rep('[a](', 90_000), 'ticks': rep('```', 90_000), 'stars': rep('**', 90_000), 'a word of letters': rep('a', 90_000), 'dots': rep('.', 90_000), 'numbers': rep('1,', 90_000), 'quotes': rep('"', 90_000), 'braces': rep('{"a":', 90_000), 'addresses': rep('https://a.', 90_000), 'dashes': rep('- ', 90_000), 'rows of a table': rep('| - |', 90_000) };
+const TASKED = 'Write a page of at most 300 words about bicycles in Cologne, as JSON with the fields title and text. Name three sources with their address.', TAKES = {
+  'an entry before it is handed in': (t) => ask('/earn/check', { method: 'POST', ip: ip(), body: { task: TASKED, entry: `Fahrräder in Köln. ${t}\n${t.slice(0, 2000)} x` } }), 'the task it is held against': (t) => ask('/earn/check', { method: 'POST', ip: ip(), body: { task: `${TASKED} ${t} x`, entry: 'Fahrräder in Köln seit 1998, https://a.dev/x' } }),
+  'the words for a task': (t) => ask('/earn/draft', { method: 'POST', ip: ip(), body: { want: `Ich brauche Texte über Fahrräder. ${t} x` } }), 'a lesson': (t) => ask('/earn/learned', { method: 'POST', ip: ip(), body: { lesson: `They wanted sources with an address and took the entry that had them. ${t} x`, kind: 'writing' } }),
+  'an answer to teach': (t) => ask('/tell', { method: 'POST', ip: ip(), body: { q: `how many bicycles are there in Cologne ${t}`, is: `42 ${t}`, at: 'https://a.dev/x', quote: `There are 42 bicycles ${t} x` } }), 'a question to the brain': (t) => ask(`/brain?q=${encodeURIComponent(`how many bicycles ${t}`.slice(0, 7000))}&fmt=beside`, { ip: ip() }),
+};
+for (const [name, f] of Object.entries(TAKES)) await proof(`${name}: a text written to hold the node keeps nobody else waiting`, async () => { const r = await every(Object.entries(TEXTS), ([, t]) => f(t)); assert.deepEqual(r.slow, []); assert.ok(r.ok >= Object.keys(TEXTS).length - 1, `${r.ok} answers`); });
 
 say('same');
 await proof('an ordinary page brings what it brought: its buttons, the addresses of its map, its title and its text', async () => {
@@ -55,5 +68,6 @@ await finish('stranger-proof.mjs', [
   ['the repair kit takes a page apart in the node', 'node/fixkit.mjs', "await aside(import.meta.url, 'kitHome', [html, base], { ms: 6000, wait: 20_000 })", "await Promise.resolve().then(() => kitHome(html, base))"],
   ['a robots.txt of blanks is read from every line', 'node/panel.mjs', '/^[ \\t]*sitemap:[ \\t]*(\\S+)/gim', '/^\\s*sitemap:\\s*(\\S+)/gim'],
   ['the end of a mark in a sitemap is looked for again and again', 'node/pack.mjs', "if (to < from) { to = s.indexOf('</', from); if (to < 0) break; }", "to = s.indexOf('</', from) < 0 ? s.replace(/x/g, 'y').length : s.indexOf('</', from);"],
+  ['the blanks before the end of an entry are read from each one', 'node/entrycheck.mjs', '(?<!\\s)\\s*```$', '\\s*```$'],
   ['the blanks of a capsule are read from each one', 'node/capsule.mjs', '(?<![ \\t])[ \\t]+\\n', '[ \\t]+\\n'],
 ]);

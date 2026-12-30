@@ -84,5 +84,5 @@ await finish('steady-proof.mjs', [
   ['the later line of a port wins', 'node/steady.mjs', 'if (!o[n]) o[n] =', 'if (1) o[n] ='],
   ['the newest file hides the tables of the release', 'node/known.mjs', 'if (!rest1.length) return first;', 'return first;'],
   ['the clock goes the wrong way', 'node/steady.mjs', 'on: o > was', 'on: o < was'],
-  ['the sonar does not know the book', 'node/exact.mjs', '|| heldAsk(goal), ofStep:', ', ofStep:'],
+  ['the sonar does not know the book', 'node/exact.mjs', '|| heldAsk(goal); }, ofStep:', '; }, ofStep:'],
 ]);

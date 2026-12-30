@@ -27,7 +27,7 @@
 import { generateKeyPairSync, createPrivateKey, createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { addressOf, checksum, signTx1559, transferData, balanceOfData, rpcClient } from './evm.mjs';
+import { addressOf, checksum, signPermit, signTx1559, transferData, balanceOfData, rpcClient } from './evm.mjs';
 import { USDC_BASE } from './pricing.mjs';
 import { PEARL } from './pearl.mjs';
 
@@ -62,7 +62,7 @@ export function loadWallet({ dir = process.env.MARE_STATE, memory = false, log =
   } catch (e) { log('mare_payout', `the wallet could not be read or made: ${String(e?.code || e?.message).slice(0, 80)}`); return { address: null, mode: 'unreadable' }; }
   if (!d) return { address: null, mode: 'no-state' };
   const priv = Buffer.from(d, 'base64url');
-  return { address: addressOf(priv), mode, sign: (tx) => signTx1559(tx, priv) };
+  return { address: addressOf(priv), mode, sign: (tx) => signTx1559(tx, priv), permit: (a, dom) => signPermit(a, dom, priv) };
 }
 
 export function createPayout({ kv, now = () => new Date().toISOString(), pearls, resident, SeaError, wallet = null, rpc = null, resting = () => false, auto = false, house = null, reserve = null, log = () => {} }) {

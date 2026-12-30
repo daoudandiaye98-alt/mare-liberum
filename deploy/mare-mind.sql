@@ -23,3 +23,13 @@ begin
 end $$;
 revoke all on function public.mare_mind_book(text, text, int, bigint, bigint, bigint, bigint) from public, anon, authenticated;
 grant execute on function public.mare_mind_book(text, text, int, bigint, bigint, bigint, bigint) to service_role;
+-- (since 3.282) what strangers paid today, in millionths of a euro: the ceilings of the purses grow with it (deploy/mare-mind.ts). A cent of a dollar counts as 0.9 cent of a euro; tests of our own
+-- and sales that were not settled count as nothing. Read by the edge function once a minute, by nobody else
+create or replace function public.mare_mind_income() returns bigint
+language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(s.amount_cents), 0)::bigint * 9000 from mare.sales s
+  where s.status = 'settled' and s.amount_cents > 0 and coalesce(s.method, '') <> 'test'
+    and coalesce(s.settled_at, s.ts) >= (date_trunc('day', now() at time zone 'utc') at time zone 'utc')
+$$;
+revoke all on function public.mare_mind_income() from public, anon, authenticated;
+grant execute on function public.mare_mind_income() to service_role;

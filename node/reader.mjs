@@ -8,6 +8,7 @@ import { deepReader, wantsBrowser, DEEP } from './deep.mjs';
 import { quietPage } from './untrusted.mjs';
 import { entities, leanMarkdown, parseHtml, attrs, LEAN_MAX } from './lean.mjs';
 import { pieced } from './streamed.mjs';
+import { SCREEN, screenOf, nextPageOf } from './screen.mjs';
 export { entities };
 
 export const READER_UA = 'MareLiberum-Reader/1.0 (+https://mareliberum.dev/read; reads one page for an agent and follows robots.txt)';
@@ -130,7 +131,7 @@ export function digest(raw, base, { full = false, shape = null } = {}) {
   if (shape && (shape.target?.length || shape.remove?.length)) { const s = shapeHtml(html, shape); src = s.html; shaped = { matched: s.matched, bad: s.bad, none: s.none || undefined }; }
   const more = shape ? { shaped: shaped || undefined, html: shape.html ? cleanHtml(src, { main: !full }) : undefined } : {};
   if (full) { const md = toMarkdown(src, base), links = [], seen = new Set(); for (const m of md.matchAll(/\[([^\]]{2,120})\]\((https?:[^)\s]+)\)/g)) { if (seen.has(m[2]) || links.length >= 60) continue; seen.add(m[2]); links.push({ text: m[1], url: m[2] }); } return { meta, md, links, full: true, ...more }; }
-  const { md, links, cut } = leanMarkdown(src, base); return { meta, md, links, cut, ...more };
+  const { md, links, cut } = leanMarkdown(src, base), screen = !shape && count(md) < SCREEN.few ? screenOf(src, base) : null; const next = shape ? null : nextPageOf(src, base); return { meta, md, links, cut, screen, next, ...more }; // (since 3.282) a page that is a program: node/screen.mjs
 }
 
 // read one page for an agent; robots(host) returns the site's robots.txt (cached by the caller)
@@ -170,17 +171,19 @@ async function readRaw(raw, { robots, full = false, shape = null, browser: may =
   }
   if (/html|xml\+xhtml/.test(type) || /^\s*</.test(r.body)) {
     // a page can be written to stall whoever reads it: it is read beside the node, with a time limit
-    let meta, md, found, cut, shaped, clean; try { ({ meta, md, links: found, cut, shaped, html: clean } = await aside(import.meta.url, 'digest', [r.body, final, shape ? { full, shape: { target: shape.target, remove: shape.remove, html: !!shape.html } } : { full }])); } catch (e) { return { url: u.href, final, host, status: r.status, error: e?.code === 'EBUSY' ? e.message : 'this page could not be read in time; it is built in a way that stalls readers' }; }
+    let meta, md, found, cut, shaped, clean, screen, next; try { ({ meta, md, links: found, cut, shaped, html: clean, screen, next } = await aside(import.meta.url, 'digest', [r.body, final, shape ? { full, shape: { target: shape.target, remove: shape.remove, html: !!shape.html } } : { full }])); } catch (e) { return { url: u.href, final, host, status: r.status, error: e?.code === 'EBUSY' ? e.message : 'this page could not be read in time; it is built in a way that stalls readers' }; }
     // (since 3.272) a page that writes itself in the reader's browser: the machine beside the sea opens it, and what stands there then is read the same way
     // (node/deep.mjs). words_before says what a reader without a browser found. Only where the page let the reader in; the page it ends on is asked for its robots.txt too
     let words = count(md), browser, body = r.body, at = final, shell = meta.shell || undefined; const deep = may ? deepReader() : null;
     if (deep && !shape?.raw && wantsBrowser({ words, html: r.body })) {
-      const d = await deep.open(final), v = d.ok ? await readDeep(d, final, { robots, full, shape }) : null, n = v ? count(v.md) : 0;
-      if (v && n >= Math.max(DEEP.least, words * DEEP.more)) { browser = { words_before: words }; ({ meta, md, links: found, cut, shaped, html: clean } = v); meta.noindex ||= readPage(r.body).noindex; body = r.body; at = d.final; words = n; shell = undefined; } else browser = { why: d.ok ? 'it holds no more text there either' : d.why, ...(d.later ? { later: true } : {}), ...(d.person ? { person: true } : {}) }, shell = d.ok ? undefined : shell || words < DEEP.least || undefined;
+      const d = await deep.open(final), v = d.ok ? await readDeep(d, final, { robots, full, shape }) : null, n = v ? count(v.md) : 0; if (v?.screen && v.screen.words > (screen?.words || 0)) screen = v.screen;
+      if (v && n >= Math.max(DEEP.least, words * DEEP.more)) { browser = { words_before: words }; ({ meta, md, links: found, cut, shaped, html: clean, next } = v); meta.noindex ||= readPage(r.body).noindex; body = r.body; at = d.final; words = n; shell = undefined; } else browser = { why: d.ok ? 'it holds no more text there either' : d.why, ...(d.later ? { later: true } : {}), ...(d.person ? { person: true } : {}) }, shell = d.ok ? undefined : shell || words < DEEP.least || undefined;
     }
+    // (since 3.282) hardly any text, with or without the browser: then the buttons, fields and menus are the page, and they are written down instead of nothing
+    const app = !full && !shape && words < SCREEN.few && screen && screen.words >= Math.max(3, words * 1.2) ? true : undefined; if (app) { md = `(${SCREEN.note})\n\n${screen.md}`; words = count(md); if (browser?.why) browser = { ...browser, why: undefined }; shell = undefined; }
     // the links the page leads on to, as full addresses (the Markdown writes those on the page's own site as paths)
-    const links = (found || []).filter((l) => l.text && l.text.length >= 2).slice(0, 60);
-    return { url: u.href, final: at, host, status: r.status, htmlBytes: body.length, title: meta.title, description: meta.description, lang: meta.lang, day: meta.day, words, browser, jsOnly: shell, noindex: meta.noindex || undefined, markdown: md.slice(0, 60_000), truncated: md.length > 60_000 || undefined, whole: md.length > 60_000 ? md : undefined, partial: cut || undefined, links, full: full || undefined,
+    const links = (found || []).filter((l) => l.text && l.text.length >= 2).slice(0, 60); if (next && !app && words >= SCREEN.few && !full && md.length <= 60_000 && !links.some((l) => l.url === next)) { md = `${md}\n\nNext page: ${next}`; links.push({ text: 'Next page', url: next }); }
+    return { url: u.href, final: at, host, status: r.status, htmlBytes: body.length, title: meta.title, description: meta.description, lang: meta.lang, day: meta.day, words, browser, app, nothing: !words && !shell && !browser?.person ? true : undefined, jsOnly: shell, noindex: meta.noindex || undefined, markdown: md.slice(0, 60_000), truncated: md.length > 60_000 || undefined, whole: md.length > 60_000 ? md : undefined, partial: cut || undefined, links, full: full || undefined,
       ...(shape ? { shaped: shaped || undefined, html: shape.html ? clean : undefined, rawHtml: shape.raw ? r.body : undefined, type: shape.raw || shape.html ? (type || undefined) : undefined } : {}) };
   }
   if (/^text\/|json|markdown|xml/.test(type)) return { url: u.href, final, host, status: r.status, type, markdown: r.body.slice(0, 60_000), truncated: r.body.length > 60_000 || undefined, whole: r.body.length > 60_000 ? r.body : undefined, ...(shape?.raw ? { rawHtml: r.body } : {}) };

@@ -21,6 +21,7 @@ import { gzipSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import { choose, mapFile } from './touched.mjs';
 import { ranThrough, cleared } from './cover.mjs';
+import { lost, said } from './controls.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), argv = process.argv.slice(2), take = (k) => { const i = argv.indexOf(k); return i < 0 ? undefined : argv.splice(i, 2)[1]; };
 const resume = argv.includes('--resume'); if (resume) argv.splice(argv.indexOf('--resume'), 1);
@@ -34,6 +35,8 @@ if (report && base && want.length < all.length) {
   const at = await (await import('./dock.mjs')).standing(report), from = git('rev-parse', base);
   if (at !== from) { const why = `the results at change ${report} are of ${at ? at.slice(0, 9) : 'no commit yet'}, not of ${from.slice(0, 9)}`; if (!touchedSince) { console.error(`${why}: nothing can be carried over`); process.exit(2); } console.log(`${why}: the whole row runs`); want.splice(0, want.length, ...all); chosen.all = 'nothing to carry over'; }
 }
+// (since 3.282) a control that breaks a line which no longer stands makes its proof red after its whole run: a second of comparing text says so before the row begins
+if (want.length === all.length) { const gone = lost(root); if (gone.length) { console.error(`the row is not begun: ${gone.length} controls break a line that no longer stands\n${said(gone)}`); process.exit(2); } }
 if (chosen) console.log(`${want.length} of ${all.length} proofs can see what changed${chosen.all ? ` (all: ${chosen.all})` : ''}`);
 // the whole row, clean, and nobody said no: every proof writes down what it ran through, for the changes that come after this commit
 const mapping = want.length === all.length && !dirty() && !process.env.MARE_PROVE_NOMAP, map = {}; if (mapping) mkdirSync(join(logs, 'ran'), { recursive: true });

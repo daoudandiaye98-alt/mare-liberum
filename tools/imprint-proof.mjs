@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { proof, say, finish, noNetwork } from './omega-kit.mjs';
 noNetwork(() => null);
-const { vatOf, vatsIn, readImprint, imprintLinks, findImprint, readVies, sameFirm, createImprint, groundsOf, IMPRINT, VATLANDS } = await import('../node/imprint.mjs'), { ask, canon, createExact } = await import('../node/exact.mjs');
+const { vatOf, vatsIn, readImprint, imprintLinks, findImprint, readVies, sameFirm, createImprint, groundsOf, isImprint, IMPRINT, VATLANDS } = await import('../node/imprint.mjs'), { ask, canon, createExact } = await import('../node/exact.mjs');
 
 say('numbers');
 await proof('a number of each state is read as people write it; a letter too many, another state or a phone number is none', () => {
@@ -31,6 +31,15 @@ const web = (pages) => { const asked = []; return { asked, get: async (u) => { a
 await proof('by its link in seven languages, on its own domain alone; else at the usual addresses, four pages at most; its foot on the home page is enough', async () => {
   for (const [t, h] of [['Impressum', '/a'], ['Mentions légales', '/b'], ['Aviso legal', '/c'], ['Note legali', '/d'], ['Colofon', '/e'], ['Legal notice', '/f'], ['Informacje o firmie', '/g']]) assert.deepEqual(imprintLinks(`<a href="/cart">Cart</a><a class="x" href="${h}"><span>${t}</span></a>`, 'https://shop.example.com/'), [`https://shop.example.com${h}`], t); assert.deepEqual(imprintLinks('<a href="https://evil.example.net/impressum">Impressum</a><a href="mailto:x@y.z">Impressum</a>', 'https://shop.example.com/'), []);
   const l = web({ 'https://s.example.com/': '<a href="/wir">Impressum</a>', 'https://s.example.com/wir': IM }), f = await findImprint('s.example.com', l.get); assert.equal(f.url, 'https://s.example.com/wir'); assert.equal(f.company, 'Beispiel Schuhe GmbH'); const u = web({ 'https://s.example.com/': 'hello', 'https://s.example.com/policies/legal-notice': IM }); assert.equal((await findImprint('s.example.com', u.get)).vat[0], 'DE123456789'); const n = web({ 'https://s.example.com/': 'hello' }), none = await findImprint('s.example.com', n.get); assert.equal(none.none, true); assert.ok(n.asked.length <= 2 + IMPRINT.tries, String(n.asked.length)); const foot = web({ 'https://s.example.com/': IM }); assert.equal((await findImprint('s.example.com', foot.get)).url, 'https://s.example.com/'); assert.equal(foot.asked.length, 2);
+});
+await proof('the imprint of a sole trader without a VAT number is an imprint: it is not called missing, and the person is not named', async () => {
+  const SOLE = '<nav><a href="/">Start</a></nav><h1>Impressum</h1><p>Angaben gemäß § 5 DDG</p><p>Erika Musterfrau</p><p>Muster Design (Einzelunternehmen)</p><p>Musterweg 3, 50667 Köln</p><p>E-Mail: hallo@s.example.com</p><p>Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>';
+  for (const pages of [{ 'https://s.example.com/': '<a href="/wer">Impressum</a>', 'https://s.example.com/wer': SOLE }, { 'https://s.example.com/': 'hello', 'https://s.example.com/impressum': SOLE }]) { const f = await findImprint('s.example.com', web(pages).get), at = Object.keys(pages)[1]; assert.deepEqual(f, { url: at, stands: true }); assert.doesNotMatch(JSON.stringify(f), /Erika|Muster/); }
+  const g = groundsOf({ at: '2026-12-30T00:00:00Z', url: 'https://s.example.com/impressum', stands: true }, 's.example.com'); assert.equal(g.operator[0], 'for'); assert.match(g.operator[1], /has an imprint/); assert.match(g.operator[2].not, /not named here/); assert.equal(g.register[0], 'nothing_found');
+  // a page at that address that is none stays none: an error page, a shop page with a mail address, a law quoted without anybody to write to
+  for (const x of ['<h1>Page not found</h1><p>mail us: a@b.com</p>', '<h1>Sale</h1><p>shoes@b.com</p>', '<p>§ 5 DDG asks for an imprint.</p>']) assert.equal((await findImprint('s.example.com', web({ 'https://s.example.com/': 'hello', 'https://s.example.com/impressum': x }).get)).none, true, x); assert.equal(isImprint('Inhaberin: X, hallo (at) laden.de'), true);
+  // a firm found later, or a number, goes before it
+  const both = await findImprint('s.example.com', web({ 'https://s.example.com/': 'hello', 'https://s.example.com/impressum': SOLE, 'https://s.example.com/imprint': IM }).get); assert.equal(both.company, 'Beispiel Schuhe GmbH');
 });
 await proof('where robots.txt says no it is not read, and that is said', async () => { const a = web({ 'https://s.example.com/robots.txt': 'User-agent: *\nDisallow: /\n', 'https://s.example.com/': IM }); assert.deepEqual(await findImprint('s.example.com', a.get), { closed: true }); assert.equal(a.asked.length, 1); const b = web({ 'https://s.example.com/robots.txt': 'User-agent: *\nDisallow: /wir\n', 'https://s.example.com/': '<a href="/wir">Impressum</a>', 'https://s.example.com/wir': IM }); assert.equal((await findImprint('s.example.com', b.get)).none, true); assert.ok(!b.asked.includes('https://s.example.com/wir')); });
 
@@ -55,6 +64,8 @@ await finish('imprint-proof.mjs', [
   ['a silent office means invalid', 'node/imprint.mjs', "e === 'INVALID' && j.isValid === false", 'j?.isValid === false'],
   ['a person is named', 'node/imprint.mjs', ': n ? { person: true } : {})', ': n ? { name: n } : {})'],
   ['robots.txt is not followed', 'node/imprint.mjs', "if (!may(base)) return { closed: true };", ''],
+  ['a sole trader has no imprint', 'node/imprint.mjs', "  return best || stands || { none: true", "  return best || { none: true"],
+  ['every page is an imprint', 'node/imprint.mjs', 'return SPEAKS.test(t) && REACH.test(t);', 'return true;'],
   ['any long number is a VAT number', 'node/imprint.mjs', 'if (!NEAR.test(t.slice(Math.max(0, m.index - 90), m.index + 12))) continue;', ''],
   ['every firm is the same firm', 'node/imprint.mjs', '.length * 2 >= x.size; }', '.length >= 0; }'],
   ['a number is kept to be asked again', 'node/exact.mjs', "if (a === 'vies') return null;", "if (a === 'vies') return last;"],
