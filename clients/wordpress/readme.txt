@@ -44,7 +44,7 @@ Privacy: https://mareliberum.dev/privacy
 
 = What happens after the 10 free questions? =
 
-The desk rests until you lay down a key with credit on the page "Questions, answers and settings". You buy one there by card, without an account. You also set how many cases a day you pay for at most.
+The desk rests until you load credit on the page "Questions, answers and settings": by card, once, without an account and without a subscription. The credit then lies at the desk by itself. You also set how many cases a day you pay for at most.
 
 = Does it make things up? =
 
