@@ -54,7 +54,7 @@ export const menuBefore = (t) => frameBefore(t).replace(/<li><a href="\/repos">(
   // (since 30 December 2026) the ten simulated customers stand in the menu and in the foot, in both languages
   .replace(/<li><a href="(?:\/customers|\/de\/kunden)"(?: aria-current="page")?>(?:<span class="snd">[^<]*<\/span>)?(?:Ten customers read your page|Zehn Kunden lesen Ihre Seite)<\/a><\/li>/g, '')
   // and so do the front desk of a website and the texts for its pictures
-  .replace(/<li><a href="(?:\/frontdesk|\/de\/tresen|\/alt|\/de\/alternativtexte)"(?: aria-current="page")?>(?:<span class="snd">[^<]*<\/span>)?(?:A front desk for your site|Ein Tresen für Ihre Website|Words for your pictures|Worte für Ihre Bilder)<\/a><\/li>/g, '');
+  .replace(/<li><a href="(?:\/frontdesk|\/de\/tresen|\/alt|\/de\/alternativtexte)"(?: aria-current="page")?>(?:<span class="snd">[^<]*<\/span>)?(?:A front desk|Ein Tresen für Ihre Website|Words for pictures|Worte für Ihre Bilder)<\/a><\/li>/g, '');
 
 // (since 3.250) the sea is asked in the same turn as the agent's own search and no longer before it (node/beside.mjs). Proofs that hold a text to an
 // older tree read it through this: these sentences, word for word, and nothing else (that they stand there: tools/beside-proof.mjs)
