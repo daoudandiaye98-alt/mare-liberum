@@ -17,6 +17,7 @@ const joined = (t) => String(t ?? '').normalize('NFKC').replace(/(?<!\d)(\d{1,2}
 // what a figure may mean: "1.025" is a thousand and twenty-five in Cologne and one and a bit in London
 function readings(tok) {
   const out = [{ raw: tok }], digits = tok.replace(/[.,'’]/g, ''); if (/^\d+$/.test(tok)) return [{ raw: tok, n: Number(tok), d: 0 }];
+  if (/^(?:[01]?\d|2[0-4])\.[0-5]\d$/.test(tok)) out.push({ raw: tok.replace('.', ':').replace(/^0/, '') }); // (eight in the evening is "20.00 uur" in Utrecht)
   if (/^\d{1,2}:\d\d$/.test(tok)) return [{ raw: tok.replace(/^0/, '') }]; if (/^\d{1,3}(?:[.,'’]\d{3})+$/.test(tok)) out.push({ raw: tok, n: Number(digits), d: 0 });
   const m = /^(\d[\d.,'’]*?)[.,](\d+)$/.exec(tok); if (m && !/[.,]/.test(m[1].replace(/[.,'’](?=\d{3}(?:\D|$))/g, ''))) out.push({ raw: tok, n: Number(`${m[1].replace(/\D/g, '')}.${m[2]}`), d: m[2].length }); return out;
 }
@@ -25,6 +26,7 @@ const figures = (t) => (joined(t).match(/\d(?:[\d.,'’:]*\d)?/g) || []).map(rea
 const meets = (a, b) => a.some((x) => b.some((y) => x.raw === y.raw || (x.n !== undefined && y.n !== undefined && (x.n === y.n || (x.d > 0 && y.d > x.d && Number(y.n.toFixed(x.d)) === x.n)))));
 const clock24 = (t) => [...String(t).matchAll(/(\d{1,2}):(\d\d) ?([ap])\.?m/gi)].map((m) => [{ raw: `${(Number(m[1]) % 12) + (/p/i.test(m[3]) ? 12 : 0)}:${m[2]}` }]);
 const MONTHS = new Map(), monthsOf = (l) => { if (!MONTHS.has(l)) { let v = []; try { v = Array.from({ length: 12 }, (_, i) => { const at = new Date(Date.UTC(2026, i, 15)); return [...new Set(['long', 'short'].flatMap((w) => [new Intl.DateTimeFormat(l, { month: w, timeZone: 'UTC' }).format(at), new Intl.DateTimeFormat(l, { day: 'numeric', month: w, timeZone: 'UTC' }).formatToParts(at).find((p) => p.type === 'month')?.value]))].filter(Boolean).map((x) => x.toLowerCase().replace(/\.$/, '')).filter((x) => x.length > 3 || /^(?:mai|may|mei|jun|jul)$/.test(x)); }); } catch { /* a language without a table */ } MONTHS.set(l, v); } return MONTHS.get(l); };
+const WEEK = new Map(), weekOf = (l) => { if (!WEEK.has(l)) { let v = []; try { v = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(l, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 4 + i))).toLowerCase()); } catch { /* a language this machine does not know */ } WEEK.set(l, v); } return WEEK.get(l); }, weekday = (t, l) => { const w = wordly(t), s = new Set(); weekOf(l).forEach((d, i) => { if (d && w.includes(wordly(d))) s.add(i); }); return s; };
 const wordly = (t) => ` ${String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `, named = (t, l) => { const w = wordly(t), s = new Set(); monthsOf(l).forEach((x, i) => { if (x.some((m) => w.includes(` ${m} `))) s.add(i + 1); }); return s; };
 
 // the figures of the line in the spelling of the language: a small model leaves the commas of the thousands where they stood. A decimal point is only touched in the value itself, never in "Python 3.14"
@@ -48,6 +50,8 @@ export function sameLine(sentence, line, value, lang = 'en') {
   const there = [...figures(line), ...clock24(line), ...(/(?<!\p{L})(?:one|ein|eine[mnrs]?)(?!\p{L})/iu.test(line) ? [readings('1')] : [])], here = figures(s); if (!here.every((f) => there.some((x) => meets(f, x)))) return false;
   // a month that is said has to be one of the line, by its number or by its name
   const months = new Set([...named(line, 'en'), ...named(line, 'de'), ...[...String(line).matchAll(/\d{4}-(\d\d)(?:-\d\d)?/g)].map((m) => Number(m[1]))]); for (const m of named(s, lang)) if (!months.has(m)) return false;
+  // and a day of the week has to be the one of the line: a small model made a Friday of a Thursday in Polish
+  const days = weekday(line, 'en'); weekday(line, 'de').forEach((d) => days.add(d)); for (const d of weekday(s, lang)) if (!days.has(d)) return false;
   // and what was asked for has to be said
   if (value === undefined || value === null || value === '') return true; const v = String(value).trim(), day = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v);
   if (day) return here.some((f) => meets(f, readings(String(Number(day[3]))))) && here.some((f) => meets(f, readings(day[1])));
