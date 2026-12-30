@@ -28,6 +28,13 @@
       "editor": "textfield",
       "maxLength": 200
     },
+    "compareWith": {
+      "title": "Compare with a competitor's page",
+      "type": "string",
+      "description": "A public page of somebody else. The same ten read both, and the report says who finds more where, and what the other page answers and yours does not. The price stays the same.",
+      "editor": "textfield",
+      "maxLength": 600
+    },
     "text": {
       "title": "Or a draft that is not online yet",
       "type": "string",

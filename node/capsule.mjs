@@ -70,7 +70,7 @@ export function secretIn(text) {
 }
 
 // The text as it is kept: line endings in one form, no trailing spaces at line ends, at most two empty lines in a row
-export const tidy = (text) => String(text ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
+export const tidy = (text) => String(text ?? '').replace(/\r\n?/g, '\n').replace(/(?<![ \t])[ \t]+\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim(); // (from the first blank of a row, not from each one again: 100,000 blanks held the node for six seconds)
 export const tokensOf = (text) => Math.ceil(String(text ?? '').length / 4);
 
 export function seal(text, token, { at, days, burn = false } = {}) {

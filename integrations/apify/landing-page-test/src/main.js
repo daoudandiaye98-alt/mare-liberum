@@ -3,15 +3,16 @@
 import { Actor, log } from 'apify';
 import { NONE, asksOf, itemOf, look, pricesOf, roomFor } from './mare.js';
 
-const REPORT = 'report', AT_ONCE = 3;
+const REPORT = 'report', ITEM = 'apify-default-dataset-item', AT_ONCE = 3;
 await Actor.init();
 const { asks, bad } = asksOf((await Actor.getInput()) || {});
 if (!asks.length && !bad.length) await Actor.fail('Give at least one page (urls), a draft (text) or the panel name of an earlier report (panels).');
 
-// the money: what this run may still charge. Asked before the ten read, so that no report is made that could not be handed over
-const till = Actor.getChargingManager(), prices = pricesOf(till.getPricingInfo(), process.env.APIFY_ACTOR_PRICING_INFO), room = () => roomFor(REPORT, { prices, most: till.getMaxTotalChargeUsd(), count: (e) => till.getChargedEventCount(e) });
-const sum = { pricePerReportUsd: prices[REPORT] || null, asked: asks.length + bad.length, tested: 0, notTested: 0, charged: 0, averageFound: null, stoppedAtYourLimit: false, panels: [] }; let found = 0, stop = false; Actor.on('aborting', () => { stop = true; });
-const notTested = async (ask, reason) => { sum.notTested++; await Actor.pushData({ url: ask.url || null, status: 'not tested', ...NONE, panel: ask.panel || null, reason }); };
+// the money: what this run may still charge. Asked before the ten read, so that no report is made that could not be handed over. One report, one charge: where the platform's own event for a
+// dataset item has a price, that one is the charge, "report" stays out, and what was not tested goes to the summary alone
+const till = Actor.getChargingManager(), prices = pricesOf(till.getPricingInfo(), process.env.APIFY_ACTOR_PRICING_INFO), itemPriced = (prices[ITEM] || 0) > 0, EVENT = itemPriced ? ITEM : REPORT, room = () => roomFor(EVENT, { prices, most: till.getMaxTotalChargeUsd(), count: (e) => till.getChargedEventCount(e) });
+const sum = { pricePerReportUsd: prices[EVENT] || null, asked: asks.length + bad.length, tested: 0, notTested: 0, charged: 0, averageFound: null, stoppedAtYourLimit: false, panels: [] }; let found = 0, stop = false; Actor.on('aborting', () => { stop = true; });
+const notTested = async (ask, reason) => { sum.notTested++; if (itemPriced) (sum.notTestedPages ||= []).push({ url: ask.url || null, panel: ask.panel || null, reason }); else await Actor.pushData({ url: ask.url || null, status: 'not tested', ...NONE, panel: ask.panel || null, reason }); };
 for (const b of bad) await notTested(b, b.reason);
 
 for (let i = 0; i < asks.length && !stop;) {
@@ -19,7 +20,7 @@ for (let i = 0; i < asks.length && !stop;) {
   await Actor.setStatusMessage(`${sum.tested} of ${asks.length} tested, the ten are reading`);
   for (const [k, r] of (await Promise.all(part.map((ask) => look(ask)))).entries()) {
     if (!r.ok) { await notTested(part[k], r.reason); if (r.over) { log.warning(r.reason); stop = true; } continue; }
-    const item = itemOf(part[k], r.report), c = await Actor.pushData(item, REPORT);
+    const item = itemOf(part[k], r.report), c = await Actor.pushData(item, ...(itemPriced ? [] : [REPORT]));
     if (c && c.chargedCount === 0 && c.eventChargeLimitReached) { sum.stoppedAtYourLimit = true; stop = true; break; }
     sum.tested++; sum.charged += c?.chargedCount ?? 0; found += item.found; sum.panels.push({ url: item.url, found: item.found, panel: item.panel, reportUrl: item.reportUrl });
   }

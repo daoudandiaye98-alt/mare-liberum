@@ -77,7 +77,7 @@ await proof('the node: the door answers with the passage it read on the spot, th
 await finish('handbooks-proof.mjs', [
   ['who asks for a limit gets no page of the limits', 'node/handbooks.mjs', 'if (!LIMITED.test(q)) return [];', 'return [];'],
   ['the page of the limits is read for every question', 'node/handbooks.mjs', 'if (!LIMITED.test(q)) return [];', ''],
-  ['a word that means something else finds a maker too', 'node/handbooks.mjs', "if (doubt && !b.near.test(", "if (false && !b.near.test("],
+  ['a word that means something else finds a maker too', 'node/handbooks.mjs', "if (doubt && !beside(b).test(", "if (false && !beside(b).test("],
   ['the shorter name stands beside the longer one', 'node/handbooks.mjs', "return out.filter((x) => !out.some((y) => y !== x && y.at <= x.at && y.at + y.long >= x.at + x.long && y.long > x.long))", 'return out'],
   ['an old edition stands beside the new one', 'node/handbooks.mjs', "k = e ? r.url.replace(EDITION, '/*/') : r.url", 'k = r.url'],
   ['how many are allowed does not mean the page about limits', 'node/handbooks.mjs', "'limits quotas'],", "''],"],
