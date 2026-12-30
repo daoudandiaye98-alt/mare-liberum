@@ -77,7 +77,7 @@ say('way on');
 await proof('under the three answers stands the order of the twenty-five with everything filled in, and no second free button; when the tries are used up the button is gone everywhere', async () => {
   const r = await form({ target: page, ask: 'What does it cost?', free: '1' }, '203.0.113.25'), u = at(r.h.get('location')), id = (await ask('/swarm/work')).j.tasks.map((t) => at(t.brief)); for (let i = 1; i <= 3; i++) for (const b of id) await ask(b, { method: 'POST', body: answer(i), ip: `203.0.113.${40 + i}` });
   const x = (await ask(u, { accept: 'text/html' })).x; assert.match(x, /And with 25\?/); assert.match(x, /3 agents are 3 opinions/); assert.match(x, /the sea pays these agents/); assert.doesNotMatch(x, /\$0\.00/); assert.deepEqual(buttons(x), [['Order 25 agents for $0.99', false]]); assert.ok(x.includes(`value="${page}"`)); const j = (await ask(u)).j; assert.equal(j.free_try, true); assert.equal(j.agents, 3);
-  has = 0; const p = (await ask('/swarm', { accept: 'text/html' })).x; assert.deepEqual(buttons(p), [['Order 25 agents for $0.99', false]]); assert.doesNotMatch((await ask('/swarm', { accept: 'text/markdown' })).x, /Free: 3 agents/); const n = await form({ target: page, free: '1' }, '203.0.113.26'); assert.equal(n.s, 429); assert.match(n.x, /The free tries of today are used up/);
+  has = 0; const p = (await ask('/swarm', { accept: 'text/html' })).x; assert.deepEqual(buttons(p), [['Order 25 agents for $0.99', false]]); assert.match(p, /The free tries of today are used up[\s\S]{0,80}<a href="\/customers">Ten simulated customers<\/a> read your page at once, free/); assert.doesNotMatch(x, /The free tries of today/, 'his own try is no news to him'); assert.doesNotMatch((await ask('/swarm', { accept: 'text/markdown' })).x, /Free: 3 agents/); const n = await form({ target: page, free: '1' }, '203.0.113.26'); assert.equal(n.s, 429); assert.match(n.x, /The free tries of today are used up/);
 });
 
 await finish('swarmfree-proof.mjs', [
@@ -98,5 +98,5 @@ await finish('swarmfree-proof.mjs', [
   ['the free button leads to the till', 'node/smallroutes.mjs', 'r = await (isFree(a) ? orderFree : orderByCard)(x, S, a, net); if (r.error) return asPage', 'r = await orderByCard(x, S, a, net); if (r.error) return asPage'],
   ['the ten say nothing of the real agents', 'node/smallroutes.mjs', 'base, may.left, await triesLeft(x));', 'base, may.left);'],
   ['a try is offered beside the ten when there is none', 'node/paneldoor.mjs', '...(agents > 0 && r.page?.url ?', '...(r.page?.url ?'],
-  ['three answers lead nowhere', 'node/swarmdoor.mjs', "orderForm(d.by ? {} : { target: d.target, ask: d.ask }, d.by ? free : 0)", "orderForm({}, free)"],
+  ['three answers lead nowhere', 'node/swarmdoor.mjs', "orderForm(d.by ? {} : { target: d.target, ask: d.ask }, d.by ? free : null)", "orderForm({}, free)"],
 ]);
