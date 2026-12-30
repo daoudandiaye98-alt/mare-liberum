@@ -83,7 +83,7 @@ await proof('an answer that is refused is counted under the rule that refused it
 
 await finish('mended-proof.mjs', [
   ['nobody can say why an answer was refused', 'node/swarm.mjs', '[`no_${whyOf(seen.why)}`]: 1 }); return said(o,', '}); return said(o,'],
-  ['four cents are called enough for a payment', 'node/swarmdoor.mjs', 'rows.length * SWARM.milli >= SWARM.payMilli', 'rows.length > 1'],
+  ['four cents are called enough for a payment', 'node/swarmdoor.mjs', 'p * SWARM.milli >= SWARM.payMilli', 'p > 1'],
   ['a list needs its empty lines', 'node/sonarjudge.mjs', 'm[4].split(PARAGRAPH)', 'm[4].split(/\\n\\s*\\n/)'],
   ['the amount stands behind the cut', 'node/sonarjudge.mjs', 'best = sums.length && chosen.length > JUDGE.line && lines.length > 1 ?', 'best = false ?'],
   ['two labels are one word', 'node/lean.mjs', "(label && beside === at - 1 && twoWords(said, x) ? ' ' : '') + x", 'x'],

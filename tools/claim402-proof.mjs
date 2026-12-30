@@ -56,7 +56,7 @@ await finish('claim402-proof.mjs', [
   ['the token is shown in place of the hash', 'node/echo.mjs', 'k.keep({ token: t, hash: v, at', 'k.keep({ token: t, hash: t, at'],
   ['everybody on the machine reads the token', 'node/echo.mjs', 'writeFileSync(f, JSON.stringify(c), { mode: 0o600 })', 'writeFileSync(f, JSON.stringify(c), { mode: 0o644 })'],
   ['it is looked at before it stands there', 'node/echo.mjs', "if (line?.status !== 200 || line.text.trim() !== k.hash)", 'if (false)'],
-  ['a confirmed domain is claimed again', 'node/echo.mjs', 'return c.claim?.verified ? found(', 'return false ? found('],
+  ['a confirmed domain is claimed again', 'node/echo.mjs', 'return c.claim?.verified ? { ...found(', 'return false ? { ...found('],
   ['a claim that ran out is kept', 'node/echo.mjs', '!k.hash || !(now() - Date.parse(k.at) < CLAIM402.keptMs)', '!k.hash'],
   ['whatever the list gives is shown', 'node/echo.mjs', "if (v !== createHash('sha256').update(t).digest('hex')) return", 'if (false) return'],
   ['doors of others are put on a shelf', 'node/echo.mjs', 'return new URL(s.url).hostname === h.host;', 'return Boolean(new URL(s.url).hostname);'],
