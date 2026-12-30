@@ -13,7 +13,7 @@
 //   errors     a body that is no JSON is -32700, one that is no message -32600, both with 400
 // The reviewed app door /mcp/app is not behind it.
 import { stopRun, paying } from './stopping.mjs';
-export const ERA = Object.freeze({ modern: '2026-07-28', legacy: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'], doors: /^\/mcp(?:\/(?:lean|sonar|search|work|answer|customers|gateway))?$|^\/h\/[^/]+\/mcp$|^\/harbour\/mcp$/, slowMs: 900, everyMs: 1000, mostMs: 60_000, ttlMs: 3_600_000, body: 1_000_000 });
+export const ERA = Object.freeze({ modern: '2026-07-28', legacy: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'], doors: /^\/mcp(?:\/(?:lean|sonar|search|work|answer|research|customers|gateway))?$|^\/h\/[^/]+\/mcp$|^\/harbour\/mcp$/, slowMs: 900, everyMs: 1000, mostMs: 60_000, ttlMs: 3_600_000, body: 1_000_000 });
 const P = 'io.modelcontextprotocol/', SPOKEN = [ERA.modern, ...ERA.legacy], LISTS = new Set(['tools/list', 'server/discover']), GONE = new Set(['initialize', 'ping', 'logging/setLevel']);
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const plain = (v) => { const m = /^=\?base64\?(.*)\?=$/s.exec(v || ''); if (!m) return v; try { return new TextDecoder().decode(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0))); } catch { return null; } };

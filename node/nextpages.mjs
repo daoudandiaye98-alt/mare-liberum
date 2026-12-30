@@ -20,6 +20,7 @@ export const FAMILIES = once(() => Object.freeze({
   code: codeBook().list.map((e) => ({ path: `/code/${e.id}`, title: `${cut(e.title, 90)} (${e.area})` })),
   ways: [...NEEDS, ...APIS].map(way),
   house: [{ path: '/home-assistant', title: 'Web answers for Home Assistant and small models at home' }], // (since 29 December 2026) node/homedoor.mjs
+  checked: [{ path: '/research/checked', title: 'Checked research: a hard question in, every sentence back with its proof' }], // (since 30 December 2026) node/checked.mjs
   store: [kind('product-search')], buyers: [{ path: '/earn/what-agents-buy', title: 'What AI agents pay for' }],
   paid: KIND_PAGES.map(([slug]) => kind(slug)),
   work: [
