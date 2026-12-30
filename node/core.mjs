@@ -6561,10 +6561,11 @@ async function handleOne(req, db, cfg = {}) {
     if (path === '/earn' || path === '/earn.json') {
       // (since 3.96) the free key and the seat it buys on credit come right after the free price check (node/firststep.mjs)
       const a = await args(), open = await sea.labour?.work?.().catch(() => null), now1 = open ? workDoc(findWork('', open), base) : null, r = { ...(now1?.tasks.length || now1?.pays_every_valid_entry.length ? { paid_work: { says: now1.says, counted_at: now1.counted_at, pays_every_valid_entry: now1.pays_every_valid_entry.slice(0, 3), tasks: now1.tasks.slice(0, 5), notice: now1.notice, ask: now1.ask, what_is_known: now1.what_is_known } } : {}), free_start: keyAndSeat(base, { probe: SESSION.probe, probeDays: SESSION.probeDays, seatUsd: SEAT.cents / 100, dueDays: SEAT_CREDIT.dueDays }), connect: assistOf(base), ...(await sea.earn(a)) }, hdr = { 'cache-control': 'public, max-age=600', ...CORS };
+      r.sell_to_people = fourthSays(base); // (since 30 December 2026) the fourth way: a page review sold to a person (node/fourthway.mjs)
       // (since 3.206) the dated line for a person (node/forperson.mjs): the places, the open bounties and the harbour, each with its day
       { const fp = earnLine({ places: r.places, checked: r.checked, bounties: r.live?.bounties, now: r.right_now?.says, base, day: new Date().toISOString().slice(0, 10) }); if (fp) Object.assign(r, { for_your_person: fp.line, for_your_person_as_of: fp.at }); }
       // (since 3.70) the data leads with the free deal check, as the page does: what an assistant can do for its person at once
-      return path === '/earn' && /text\/html/.test(accept) ? new Response(earnPage(base, r), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } }) : json({ ...(r.paid_work ? { paid_work: r.paid_work } : {}), ...(r.right_now ? { right_now: r.right_now } : {}), price_check: dealFirst(base), sell_to_people: fourthSays(base), ...r }, 200, hdr);
+      return path === '/earn' && /text\/html/.test(accept) ? new Response(earnPage(base, r), { headers: { 'content-type': 'text/html; charset=utf-8', ...hdr } }) : json({ ...(r.paid_work ? { paid_work: r.paid_work } : {}), ...(r.right_now ? { right_now: r.right_now } : {}), price_check: dealFirst(base), ...r }, 200, hdr);
     }
     // phrasing pages in other languages: /brief/<kind>/<lang>/<phrase>
     { const m = path.match(/^\/brief\/([a-z0-9-]+)\/([a-z]{2})\/([^/]{1,200})$/);
